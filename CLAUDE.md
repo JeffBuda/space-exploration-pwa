@@ -26,6 +26,30 @@ All code MUST adhere to these principles:
 - Use `src/components/ui/` for shared primitives (Button, Drawer, etc.).
 - Use `src/components/` feature folders for domain-specific components.
 
+### Elemental UI Composition (MANDATORY)
+
+**All screen-level and game components MUST be composed from the elemental UI components in `src/components/elements/`, not raw HTML elements or ad-hoc Tailwind styling.**
+
+The elemental components are the design system's building blocks:
+
+- `ActionButton` — every button (variants: default/secondary/destructive/outline/ghost/icon).
+- `StatusBadge` — every status, count, tier, or label chip.
+- `InputControls` — Stepper, ToggleSwitch, PillGroup, SearchField for form/input needs.
+- `DropdownAndMenu` — select dropdowns and overflow/action menus.
+- `Tabs` — tab navigation (elemental `ElementalTabs`).
+- `Drawer` / `DrawerInTab` — bottom sheets (Vaul).
+- `ProgressMeter` — every progress/meter bar.
+- `ModalSheet` — modals, dialogs, and confirmation sheets.
+- `CadenceClickerButton` — cadence-scaling tap interactions.
+
+**Rules:**
+
+- Do **NOT** use raw `<button>`, `<select>`, `<input>`, or hand-rolled progress/status/badge markup when an elemental component exists.
+- Do **NOT** re-implement button variants, status tones, or progress bars inline with bespoke Tailwind class sets.
+- Compose screen components by importing from `@/components/elements/*`. Screen components should be mostly composition; domain-specific logic stays in hooks/lib.
+- Use semantic CSS variables (`hsl(var(--primary))`, `var(--sat)`, etc.) and the Tailwind tokens defined in `tailwind.config.js` — never hardcode colors or inject `<style>` tags.
+- When a new UI primitive is needed, add it to `src/components/elements/` (or `src/components/ui/` as its shadcn base) and write a Storybook story before using it in screens.
+
 ### Enforced Budgets (ESLint)
 
 - Shared UI primitives (`src/components/**`): ≤ 60 lines / complexity ≤ 10 / depth ≤ 4 per function.
