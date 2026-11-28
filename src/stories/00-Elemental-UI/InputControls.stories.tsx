@@ -1,0 +1,190 @@
+import type { Meta, StoryObj } from '@storybook/react';
+import { InputControls } from '@/components/elements/InputControls';
+import { useState } from 'react';
+
+const meta: Meta<typeof InputControlsDemo> = {
+  title: '00-Elemental-UI/InputControls',
+  component: InputControlsDemo,
+  tags: ['autodocs'],
+  parameters: {
+    layout: 'fullscreen',
+    viewport: { defaultViewport: 'iphone14' },
+    docs: {
+      description: {
+        component:
+          '**InputControls**: Elemental form input primitives solving quantity, toggle, filter, and text entry problems. Composes: Stepper (-/+/Max + integer Input), ToggleSwitch (shadcn/ui Switch), PillGroup (ToggleGroup for filter/mode), SearchField (Input with clear button). Covers stepper bounds/direct entry, switch on/off, multi-option pills, and text empty/filled/disabled states.',
+      },
+    },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof InputControlsDemo>;
+
+// Demo wrapper to manage local state for interactive stories
+function InputControlsDemo() {
+  const [stepperValue, setStepperValue] = useState(10);
+  const [switchOn, setSwitchOn] = useState(false);
+  const [pillValue, setPillValue] = useState('option-a');
+  const [searchValue, setSearchValue] = useState('');
+
+  return (
+    <div className="flex flex-col gap-6 p-4">
+      <div className="space-y-4">
+        <h3 className="text-sm font-semibold text-foreground">Stepper (Quantity)</h3>
+        <InputControls.Stepper
+          value={stepperValue}
+          min={0}
+          max={100}
+          onChange={setStepperValue}
+          label="Quantity"
+          maxButtonLabel="Max"
+        />
+      </div>
+
+      <div className="space-y-4 border-t pt-4">
+        <h3 className="text-sm font-semibold text-foreground">Toggle Switch</h3>
+        <InputControls.ToggleSwitch
+          checked={switchOn}
+          onChange={setSwitchOn}
+          label="Enable Feature"
+        />
+      </div>
+
+      <div className="space-y-4 border-t pt-4">
+        <h3 className="text-sm font-semibold text-foreground">Pill Group (Filter / Mode)</h3>
+        <InputControls.PillGroup
+          value={pillValue}
+          onChange={setPillValue}
+          options={[
+            { value: 'option-a', label: 'Option A' },
+            { value: 'option-b', label: 'Option B' },
+            { value: 'option-c', label: 'Option C' },
+          ]}
+        />
+      </div>
+
+      <div className="space-y-4 border-t pt-4">
+        <h3 className="text-sm font-semibold text-foreground">Search Field</h3>
+        <InputControls.SearchField
+          value={searchValue}
+          onChange={setSearchValue}
+          placeholder="Search items..."
+          clearable
+        />
+        <p className="text-[10px] text-muted-foreground">Current: {searchValue || '(empty)'}</p>
+      </div>
+
+      <div className="space-y-4 border-t pt-4">
+        <h3 className="text-sm font-semibold text-foreground">Disabled States</h3>
+        <InputControls.Stepper value={5} min={0} max={10} onChange={() => {}} disabled />
+        <InputControls.ToggleSwitch checked={true} onChange={() => {}} disabled />
+        <InputControls.PillGroup
+          value="opt-a"
+          onChange={() => {}}
+          options={[{ value: 'opt-a', label: 'A' }]}
+          disabled
+        />
+        <InputControls.SearchField value="locked" onChange={() => {}} disabled />
+      </div>
+    </div>
+  );
+}
+
+export const _01_StepperVariants: Story = {
+  name: '01_StepperVariants',
+  render: () => <InputControlsDemo />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Interactive stepper with -/+ buttons, direct integer entry, Max button, bounds enforcement (0-100). Shows label `Quantity`. Neutral sample per Section 1 rules.',
+      },
+    },
+  },
+};
+
+export const _02_ToggleSwitch: Story = {
+  name: '02_ToggleSwitch',
+  render: () => (
+    <div className="flex flex-col gap-4 p-4">
+      <InputControls.ToggleSwitch checked={false} onChange={() => {}} label="Off" />
+      <InputControls.ToggleSwitch checked={true} onChange={() => {}} label="On" />
+      <InputControls.ToggleSwitch checked={false} onChange={() => {}} label="Disabled" disabled />
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'ToggleSwitch on/off/disabled states. Uses shadcn/ui Switch (@radix-ui/react-switch) with 44px touch hitbox. Neutral labels.',
+      },
+    },
+  },
+};
+
+export const _03_PillGroup: Story = {
+  name: '03_PillGroup',
+  render: () => (
+    <div className="flex flex-col gap-4 p-4">
+      <InputControls.PillGroup
+        value="option-a"
+        onChange={() => {}}
+        options={[
+          { value: 'option-a', label: 'Option A' },
+          { value: 'option-b', label: 'Option B' },
+          { value: 'option-c', label: 'Option C' },
+        ]}
+      />
+      <InputControls.PillGroup
+        value="mode-1"
+        onChange={() => {}}
+        options={[
+          { value: 'mode-1', label: 'Mode 1' },
+          { value: 'mode-2', label: 'Mode 2' },
+        ]}
+      />
+      <InputControls.PillGroup
+        value="option-a"
+        onChange={() => {}}
+        options={[
+          { value: 'option-a', label: 'Option A' },
+          { value: 'option-b', label: 'Option B' },
+        ]}
+        disabled
+      />
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'PillGroup (ToggleGroup) for filter/mode selection. Single-select, 44px touch targets. Neutral Option A/B/C labels. Disabled state shown.',
+      },
+    },
+  },
+};
+
+export const _04_SearchField: Story = {
+  name: '04_SearchField',
+  render: () => (
+    <div className="flex flex-col gap-4 p-4">
+      <InputControls.SearchField value="" onChange={() => {}} placeholder="Search..." />
+      <InputControls.SearchField value="query text" onChange={() => {}} placeholder="Search..." />
+      <InputControls.SearchField
+        value="locked"
+        onChange={() => {}}
+        placeholder="Search..."
+        disabled
+      />
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'SearchField with clear button (shows when value present), empty/filled/disabled states. Uses shadcn/ui Input with ActionButton clear. Neutral placeholder.',
+      },
+    },
+  },
+};

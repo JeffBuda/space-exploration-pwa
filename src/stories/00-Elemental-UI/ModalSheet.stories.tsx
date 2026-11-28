@@ -1,0 +1,119 @@
+import type { Meta, StoryObj } from '@storybook/react';
+import { ModalSheet } from '@/components/elements/ModalSheet';
+
+const meta: Meta<typeof ModalSheet> = {
+  title: '00-Elemental-UI/ModalSheet',
+  component: ModalSheet,
+  tags: ['autodocs'],
+  parameters: {
+    layout: 'fullscreen',
+    viewport: { defaultViewport: 'iphone14' },
+    docs: {
+      description: {
+        component:
+          '**ModalSheet**: Elemental modal/sheet using shadcn/ui Dialog (@radix-ui/react-dialog). Open/closed states, scrollable body content, primary/secondary footer actions, and non-modal vs. explicit-dismiss behavior. No native alert/confirm/prompt dialogs. Neutral Primary Action / Secondary Action labels per Section 1.',
+      },
+    },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof ModalSheet>;
+
+export const _01_StandardModal: Story = {
+  name: '01_StandardModal',
+  render: () => (
+    <div className="w-full space-y-4 p-4">
+      <p className="text-sm text-secondary-foreground/60">
+        Body content scrolls independently while header/footer stay fixed.
+      </p>
+      <div className="h-48 overflow-y-auto rounded-lg border bg-card p-4">
+        <p className="text-[10px] text-muted-foreground">Scrollable body content...</p>
+        {Array.from({ length: 12 }, (_, i) => (
+          <div key={i} className="mt-2 rounded-lg border bg-card p-3">
+            <p className="text-[10px] text-secondary-foreground/60">Block {i + 1}</p>
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className="flex min-h-[44px] flex-1 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+        >
+          <span>Primary Action</span>
+        </button>
+        <button
+          type="button"
+          className="flex min-h-[44px] flex-1 items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-secondary-foreground"
+        >
+          <span>Secondary Action</span>
+        </button>
+      </div>
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '**ModalSheet** standard modal: open/closed via Dialog, scrollable body (h-48 with overflow-y-auto), primary/secondary footer actions. Neutral labels.',
+      },
+    },
+  },
+};
+
+export const _02_ExplicitDismiss: Story = {
+  name: '02_ExplicitDismiss',
+  render: () => (
+    <ModalSheet
+      open
+      explicitDismiss
+      title="Confirm"
+      description="This dialog requires an explicit action to close."
+      primaryActionLabel="Confirm"
+      onPrimaryAction={() => {}}
+      secondaryActionLabel="Cancel"
+      onSecondaryAction={() => {}}
+      className="w-full"
+    >
+      <p className="text-[10px] text-muted-foreground">Confirm or cancel before closing.</p>
+    </ModalSheet>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '**ModalSheet** explicit-dismiss mode: requires primary/secondary actions to close; no default close affordance. Used for destructive confirmations.',
+      },
+    },
+  },
+};
+
+export const _03_Alert: Story = {
+  name: '03_Alert',
+  render: () => (
+    <ModalSheet
+      open
+      title="Warning"
+      description="This action cannot be undone."
+      primaryActionLabel="Continue"
+      onPrimaryAction={() => {}}
+      secondaryActionLabel="Keep Safe"
+      onSecondaryAction={() => {}}
+    >
+      <div className="flex items-center gap-2 rounded-lg border bg-card p-3">
+        <span className="text-destructive">AlertTriangle</span>
+        <span className="text-[10px] text-muted-foreground">
+          This action is destructive and irreversible.
+        </span>
+      </div>
+    </ModalSheet>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '**ModalSheet** alert-style usage: destructive action confirmation with primary/secondary footer actions.',
+      },
+    },
+  },
+};
