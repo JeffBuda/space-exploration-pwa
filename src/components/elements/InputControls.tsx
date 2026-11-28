@@ -46,10 +46,12 @@ function StepperInput({
   localValue,
   handleInput,
   disabled,
+  ariaLabel,
 }: {
   localValue: number;
   handleInput: (e: ChangeEvent<HTMLInputElement>) => void;
   disabled: boolean;
+  ariaLabel?: string;
 }) {
   return (
     <Input
@@ -59,6 +61,7 @@ function StepperInput({
       disabled={disabled}
       inputMode="numeric"
       className="w-20 text-center font-mono text-sm"
+      aria-label={ariaLabel}
     />
   );
 }
@@ -73,6 +76,7 @@ function StepperButtons({
   handleIncrement,
   handleSetMax,
   handleInput,
+  ariaLabel,
 }: {
   localValue: number;
   min: number;
@@ -83,6 +87,7 @@ function StepperButtons({
   handleIncrement: () => void;
   handleSetMax: () => void;
   handleInput: (e: ChangeEvent<HTMLInputElement>) => void;
+  ariaLabel?: string;
 }) {
   return (
     <div className="flex items-center gap-2">
@@ -93,7 +98,12 @@ function StepperButtons({
       >
         -
       </StepperButton>
-      <StepperInput localValue={localValue} handleInput={handleInput} disabled={disabled} />
+      <StepperInput
+        localValue={localValue}
+        handleInput={handleInput}
+        disabled={disabled}
+        ariaLabel={ariaLabel}
+      />
       <StepperButton
         disabled={disabled || localValue >= max}
         label="Increment"
@@ -122,6 +132,7 @@ function StepperControls({
   disabled,
   maxButtonLabel,
   onChange,
+  ariaLabel,
 }: {
   localValue: number;
   setLocalValue: (v: number) => void;
@@ -130,6 +141,7 @@ function StepperControls({
   disabled: boolean;
   maxButtonLabel?: string;
   onChange: (v: number) => void;
+  ariaLabel?: string;
 }) {
   const commit = (v: number) => {
     const c = Math.max(min, Math.min(max, Math.floor(v)));
@@ -147,6 +159,7 @@ function StepperControls({
       handleIncrement={() => commit(localValue + 1)}
       handleSetMax={() => commit(max)}
       handleInput={(e) => commit(parseInt(e.target.value, 10) || min)}
+      ariaLabel={ariaLabel}
     />
   );
 }
@@ -174,6 +187,7 @@ export function Stepper({
         disabled={disabled}
         maxButtonLabel={maxButtonLabel}
         onChange={onChange}
+        ariaLabel={label}
       />
     </div>
   );
@@ -216,6 +230,7 @@ export interface PillGroupProps {
   className?: string;
 }
 
+/** Filter/mode selector pills using ToggleGroup. */
 function PillGroup({ value, onChange, options, disabled = false, className }: PillGroupProps) {
   return (
     <ToggleGroup
@@ -248,6 +263,7 @@ export interface SearchFieldProps {
   className?: string;
 }
 
+/** Text/search field with optional clear button. */
 function SearchField({
   value,
   onChange,

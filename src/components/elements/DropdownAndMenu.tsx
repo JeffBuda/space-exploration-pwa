@@ -69,7 +69,7 @@ function SelectControl({
 }) {
   return (
     <Select value={selected} onValueChange={onValueChange} disabled={disabled}>
-      <SelectTrigger>
+      <SelectTrigger aria-label={placeholder}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

@@ -104,15 +104,21 @@ export const _01_StepperVariants: Story = {
   },
 };
 
+function ToggleSwitchDemo() {
+  const [checked, setChecked] = useState(false);
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      <InputControls.ToggleSwitch checked={checked} onChange={setChecked} label="Enable Feature" />
+      <p className="text-[10px] text-muted-foreground">
+        State: <span className="font-medium">{checked ? 'On' : 'Off'}</span>
+      </p>
+    </div>
+  );
+}
+
 export const _02_ToggleSwitch: Story = {
   name: '02_ToggleSwitch',
-  render: () => (
-    <div className="flex flex-col gap-4 p-4">
-      <InputControls.ToggleSwitch checked={false} onChange={() => {}} label="Off" />
-      <InputControls.ToggleSwitch checked={true} onChange={() => {}} label="On" />
-      <InputControls.ToggleSwitch checked={false} onChange={() => {}} label="Disabled" disabled />
-    </div>
-  ),
+  render: () => <ToggleSwitchDemo />,
   parameters: {
     docs: {
       description: {
@@ -123,38 +129,29 @@ export const _02_ToggleSwitch: Story = {
   },
 };
 
-export const _03_PillGroup: Story = {
-  name: '03_PillGroup',
-  render: () => (
+function PillGroupDemo() {
+  const [value, setValue] = useState('option-a');
+  return (
     <div className="flex flex-col gap-4 p-4">
       <InputControls.PillGroup
-        value="option-a"
-        onChange={() => {}}
+        value={value}
+        onChange={setValue}
         options={[
           { value: 'option-a', label: 'Option A' },
           { value: 'option-b', label: 'Option B' },
           { value: 'option-c', label: 'Option C' },
         ]}
       />
-      <InputControls.PillGroup
-        value="mode-1"
-        onChange={() => {}}
-        options={[
-          { value: 'mode-1', label: 'Mode 1' },
-          { value: 'mode-2', label: 'Mode 2' },
-        ]}
-      />
-      <InputControls.PillGroup
-        value="option-a"
-        onChange={() => {}}
-        options={[
-          { value: 'option-a', label: 'Option A' },
-          { value: 'option-b', label: 'Option B' },
-        ]}
-        disabled
-      />
+      <p className="text-[10px] text-muted-foreground">
+        Selected: <span className="font-medium">{value}</span>
+      </p>
     </div>
-  ),
+  );
+}
+
+export const _03_PillGroup: Story = {
+  name: '03_PillGroup',
+  render: () => <PillGroupDemo />,
   parameters: {
     docs: {
       description: {
@@ -165,20 +162,26 @@ export const _03_PillGroup: Story = {
   },
 };
 
+function SearchFieldDemo() {
+  const [value, setValue] = useState('');
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      <InputControls.SearchField
+        value={value}
+        onChange={setValue}
+        placeholder="Search items..."
+        clearable
+      />
+      <p className="text-[10px] text-muted-foreground">
+        Current: <span className="font-medium">{value || '(empty)'}</span>
+      </p>
+    </div>
+  );
+}
+
 export const _04_SearchField: Story = {
   name: '04_SearchField',
-  render: () => (
-    <div className="flex flex-col gap-4 p-4">
-      <InputControls.SearchField value="" onChange={() => {}} placeholder="Search..." />
-      <InputControls.SearchField value="query text" onChange={() => {}} placeholder="Search..." />
-      <InputControls.SearchField
-        value="locked"
-        onChange={() => {}}
-        placeholder="Search..."
-        disabled
-      />
-    </div>
-  ),
+  render: () => <SearchFieldDemo />,
   parameters: {
     docs: {
       description: {

@@ -39,6 +39,8 @@ export const _01_SnapPoints: Story = {
 export const _02_LongScrollableList: Story = {
   name: '02_LongScrollableList',
   args: {
+    snapPoints: [0.2, 0.5, 0.85],
+    activeSnapPoint: 0.5,
     items: Array.from({ length: 25 }, (_, i) => ({
       label: `Item ${String(i + 1).padStart(2, '0')}`,
     })),
@@ -47,7 +49,7 @@ export const _02_LongScrollableList: Story = {
     docs: {
       description: {
         story:
-          'Long scrollable list (25 items) inside overscroll-contain. Inner scroll does not conflict with sheet drag gesture.',
+          'Long scrollable list (25 items) inside overscroll-contain. Sheet opens at 50% snap point so the scrollable list is clearly visible. Inner scroll does not conflict with sheet drag gesture.',
       },
     },
   },
