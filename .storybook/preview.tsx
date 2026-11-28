@@ -36,6 +36,8 @@ export const parameters = {
     default: 'space',
     values: [{ name: 'space', value: 'hsl(var(--background))' }],
   },
+  // Fullscreen layout by default for all stories
+  layout: 'fullscreen',
   // iOS safe-area simulator decorator
   decorators: [
     (Story: any) => (

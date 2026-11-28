@@ -1,4 +1,6 @@
 import { cn } from '@/lib/utils';
+import { ActionButton } from '@/components/elements/ActionButton';
+import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ELEMENTS } from '@/lib/elements';
 import { RARITY_COLORS, RARITY_RING } from '@/lib/game';
 
@@ -20,7 +22,7 @@ export function ElementSelector({ selectedSymbol, onSelect }: ElementSelectorPro
               type="button"
               onClick={() => onSelect(element.symbol)}
               className={cn(
-                'flex flex-col items-center gap-1 rounded-lg border px-2 py-1.5 text-[10px]',
+                'flex flex-col items-center gap-1 rounded border p-1 text-sm',
                 active
                   ? `${RARITY_RING[element.rarity]} border-primary bg-secondary/40 text-foreground`
                   : 'border-border/50 bg-background/20 text-rarity-common hover:border-primary/30'
@@ -30,7 +32,7 @@ export function ElementSelector({ selectedSymbol, onSelect }: ElementSelectorPro
                 {element.symbol}
               </span>
               <span className={cn(active ? 'text-primary' : 'text-muted-foreground')}>
-                +{element.baselineValue}
+                {element.baselineValue}s
               </span>
             </button>
           );
