@@ -43,15 +43,13 @@ function TabRowRender({
   selectedRow: string | null;
   onSelectRow: (id: string) => void;
 }) {
+  const isSelected = selectedRow === row.id;
   return (
-    <button
-      type="button"
-      onClick={() => onSelectRow(row.id)}
+    <div
       className={cn(
         'flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-lg border p-3 text-left transition-colors',
-        selectedRow === row.id ? 'border-primary bg-primary/10' : 'border-border bg-card'
+        isSelected ? 'border-primary bg-primary/10' : 'border-border bg-card'
       )}
-      aria-label={`Select ${row.title}`}
     >
       <div className="min-w-0">
         <StatusBadge tone={row.tag} compact>
@@ -59,12 +57,12 @@ function TabRowRender({
         </StatusBadge>
         <p className="text-sm font-medium text-foreground">{row.title}</p>
       </div>
-      {selectedRow !== row.id && (
+      {!isSelected && (
         <ActionButton variant="outline" size="sm" onClick={() => onSelectRow(row.id)}>
           View
         </ActionButton>
       )}
-    </button>
+    </div>
   );
 }
 

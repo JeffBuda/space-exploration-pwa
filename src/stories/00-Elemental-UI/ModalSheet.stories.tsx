@@ -24,16 +24,13 @@ export const _01_StandardModal: Story = {
   name: '01_StandardModal',
   render: () => (
     <div className="w-full space-y-4 p-4">
-      <p className="text-sm text-secondary-foreground/60">
-        Body content scrolls independently while header/footer stay fixed.
-      </p>
-      <div className="h-48 overflow-y-auto rounded-lg border bg-card p-4">
-        <p className="text-[10px] text-muted-foreground">Scrollable body content...</p>
-        {Array.from({ length: 12 }, (_, i) => (
-          <div key={i} className="mt-2 rounded-lg border bg-card p-3">
-            <p className="text-[10px] text-secondary-foreground/60">Block {i + 1}</p>
-          </div>
-        ))}
+      <p className="text-sm text-secondary-foreground/60">Body content area.</p>
+      <div className="h-48 rounded-lg border bg-card p-4">
+        <p className="text-[10px] text-muted-foreground">Block 1</p>
+        <p className="text-[10px] text-muted-foreground">Block 2</p>
+        <p className="text-[10px] text-muted-foreground">Block 3</p>
+        <p className="text-[10px] text-muted-foreground">Block 4</p>
+        <p className="text-[10px] text-muted-foreground">Block 5</p>
       </div>
       <div className="flex gap-2">
         <button
@@ -101,7 +98,7 @@ export const _03_Alert: Story = {
       onSecondaryAction={() => {}}
     >
       <div className="flex items-center gap-2 rounded-lg border bg-card p-3">
-        <span className="text-destructive">AlertTriangle</span>
+        <span className="text-muted-foreground">AlertTriangle</span>
         <span className="text-[10px] text-muted-foreground">
           This action is destructive and irreversible.
         </span>

@@ -77,15 +77,32 @@ function InputControlsDemo() {
 
       <div className="space-y-4 border-t pt-4">
         <h3 className="text-sm font-semibold text-foreground">Disabled States</h3>
-        <InputControls.Stepper value={5} min={0} max={10} onChange={() => {}} disabled />
-        <InputControls.ToggleSwitch checked={true} onChange={() => {}} disabled />
+        <InputControls.Stepper
+          value={5}
+          min={0}
+          max={10}
+          onChange={() => {}}
+          disabled
+          label="Quantity (Disabled)"
+        />
+        <InputControls.ToggleSwitch
+          checked={true}
+          onChange={() => {}}
+          disabled
+          label="Enable Feature (Disabled)"
+        />
         <InputControls.PillGroup
           value="opt-a"
           onChange={() => {}}
           options={[{ value: 'opt-a', label: 'A' }]}
           disabled
         />
-        <InputControls.SearchField value="locked" onChange={() => {}} disabled />
+        <InputControls.SearchField
+          value="locked"
+          onChange={() => {}}
+          disabled
+          placeholder="Search (Disabled)"
+        />
       </div>
     </div>
   );
