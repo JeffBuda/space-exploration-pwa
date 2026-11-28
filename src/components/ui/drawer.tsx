@@ -28,6 +28,18 @@ export const DrawerTrigger = React.forwardRef<
 ));
 DrawerTrigger.displayName = 'DrawerTrigger';
 
+export const DrawerClose = React.forwardRef<
+  React.ElementRef<typeof Vaul.Drawer.Close>,
+  React.ComponentPropsWithoutRef<typeof Vaul.Drawer.Close>
+>(({ className, ...props }, ref) => (
+  <Vaul.Drawer.Close
+    ref={ref}
+    className={cn('inline-flex items-center justify-center', className)}
+    {...props}
+  />
+));
+DrawerClose.displayName = 'DrawerClose';
+
 export const DrawerOverlay = React.forwardRef<
   React.ElementRef<typeof Vaul.Drawer.Overlay>,
   React.ComponentPropsWithoutRef<typeof Vaul.Drawer.Overlay>
