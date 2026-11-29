@@ -7,6 +7,7 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import boundaries from 'eslint-plugin-boundaries';
 import globals from 'globals';
 import eslintConfigPrettier from 'eslint-config-prettier';
+import noDuplicateComponentNames from './eslint-rules/no-duplicate-component-names.js';
 
 export default tseslint.config(
   {
@@ -40,6 +41,11 @@ export default tseslint.config(
       'jsx-a11y': jsxA11y,
       'react-refresh': reactRefresh,
       boundaries: boundaries,
+      'no-duplicate-component-names': {
+        rules: {
+          'no-duplicate-component-names': noDuplicateComponentNames,
+        },
+      },
     },
     settings: {
       react: { version: '18.3' },
@@ -74,6 +80,8 @@ export default tseslint.config(
       'max-depth': ['error', 5],
       // DRY — no duplicate import statements
       'no-duplicate-imports': 'error',
+      // Prevent duplicate component names across files
+      'no-duplicate-component-names/no-duplicate-component-names': 'error',
       // React composition best practices for small components
       'react/jsx-key': 'error',
       'react/jsx-no-duplicate-props': 'error',
@@ -269,7 +277,9 @@ export default tseslint.config(
       'jsx-a11y': jsxA11y,
     },
     languageOptions: {
-      ecmaFeatures: { jsx: true },
+      parserOptions: {
+        ecmaFeatures: { jsx: true },
+      },
     },
     rules: {
       ...reactHooks.configs.recommended.rules,

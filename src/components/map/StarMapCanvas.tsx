@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/refs */
-import { useMemo, type RefObject } from 'react';
-import { useStarMapViewport } from '@/hooks/useStarMapViewport';
+import { useCallback, useMemo, type RefObject } from 'react';
 import { lyToCanvasPx } from '@/engine/constants';
+import { useStarMapViewport } from '@/hooks/useStarMapViewport';
 import type {
   ActiveTransitVisual,
   MapInteractionMode,
@@ -12,7 +12,7 @@ import type {
 import { MapModeSwitcher } from './MapModeSwitcher';
 import { ZoomControls } from './ZoomControls';
 import { RouteEdgeLayer } from './RouteEdgeLayer';
-import { StarNodeView } from './StarNodeView';
+import { StarNodeLayer } from './StarNodeLayer';
 import { TransitMarker } from './TransitMarker';
 import { RecenterButton } from './RecenterButton';
 
@@ -27,10 +27,12 @@ export interface StarMapCanvasProps {
   onModeChange: (mode: MapInteractionMode) => void;
   onEditModeNodeTap: (nodeId: string) => void;
   onInfoModeNodeTap: (nodeId: string) => void;
-  initialZoom?: number;
+  /** Bottom region (CSS px) occluded by an overlay such as a bottom drawer.
+   *  Auto-fit centers content in the visible area above the inset. Default 0. */
+  insetBottomPx?: number;
 }
 
-/** Interactive Star Map: pan/pinch, zoom, auto-center, mode switcher, re-center button. */
+/** Interactive Star Map: pan/pinch, wheel-zoom, auto-center, mode switcher, re-center button. */
 // eslint-disable-next-line max-lines-per-function
 export function StarMapCanvas(props: StarMapCanvasProps) {
   const {
@@ -44,23 +46,23 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     onModeChange,
     onEditModeNodeTap,
     onInfoModeNodeTap,
-    initialZoom = 1,
+    insetBottomPx = 0,
   } = props;
 
-  const viewport = useStarMapViewport({ nodes, currentLocationId, initialZoom });
-  const anchoredChain = useMemo(
-    () => [currentLocationId, ...activeRoute],
-    [currentLocationId, activeRoute]
-  );
+  const viewport = useStarMapViewport({ nodes, currentLocationId, insetBottomPx });
+  const anchoredChain = useMemo(() => activeRoute, [activeRoute]);
 
-  const handleNodeTap = (nodeId: string) => {
-    if (viewport.shouldIgnoreTap()) return;
-    if (mode === 'info') {
-      onInfoModeNodeTap(nodeId);
-    } else {
-      onEditModeNodeTap(nodeId);
-    }
-  };
+  const handleNodeTap = useCallback(
+    (nodeId: string) => {
+      if (viewport.shouldIgnoreTap()) return;
+      if (mode === 'info') {
+        onInfoModeNodeTap(nodeId);
+      } else {
+        onEditModeNodeTap(nodeId);
+      }
+    },
+    [viewport, mode, onInfoModeNodeTap, onEditModeNodeTap]
+  );
 
   const showLabels = viewport.showLabels;
 
@@ -83,12 +85,24 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     };
   }, [activeTransit, nodes]);
 
+  // ── Wheel zoom ─────────────────────────────────────────────────────────
+  // Wheel up (deltaY < 0) zooms in, wheel down zooms out.
+  const onWheel = useCallback(
+    (e: React.WheelEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const delta = e.deltaY > 0 ? -0.25 : 0.25;
+      viewport.zoomBy(delta);
+    },
+    [viewport]
+  );
+
   const onPointerDown = viewport.handlePointerDown;
   const onPointerMove = viewport.handlePointerMove;
   const onPointerUp = viewport.handlePointerUp;
   const onPointerCancel = viewport.handlePointerUp;
-  const zoomBy = viewport.zoomBy;
   const recenterOnShip = viewport.recenterOnShip;
+
+  const nodeList = Object.values(nodes);
 
   return (
     <div
@@ -99,9 +113,10 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
+      onWheel={onWheel}
     >
       <MapModeSwitcher mode={mode} onModeChange={onModeChange} />
-      <ZoomControls scale={viewport.transform.scale} onZoom={zoomBy} />
+      <ZoomControls scale={viewport.transform.scale} onZoom={viewport.zoomBy} />
       <svg className="h-full w-full">
         <g
           transform={`translate(${viewport.transform.x}, ${viewport.transform.y}) scale(${viewport.transform.scale})`}
@@ -112,24 +127,16 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
             anchoredChain={anchoredChain}
             showLabels={showLabels}
           />
-          {Object.values(nodes).map((node) => {
-            const isCurrent = node.id === currentLocationId;
-            const isSelected = activeRoute.includes(node.id);
-            const isInspected = node.id === inspectedNodeId;
-            return (
-              <StarNodeView
-                key={node.id}
-                node={node}
-                isCurrent={isCurrent}
-                isSelected={isSelected}
-                isInspected={isInspected}
-                showLabels={showLabels}
-                hitSlopSize={viewport.hitSlopSize}
-                onNodeTap={handleNodeTap}
-                showShipAura={transitMarker === null}
-              />
-            );
-          })}
+          <StarNodeLayer
+            nodes={nodeList}
+            currentLocationId={currentLocationId}
+            activeRoute={activeRoute}
+            inspectedNodeId={inspectedNodeId}
+            showLabels={showLabels}
+            hitSlopSize={viewport.hitSlopSize}
+            onNodeTap={handleNodeTap}
+            transitMarkerActive={transitMarker === null}
+          />
           {transitMarker && <TransitMarker transit={activeTransit!} nodes={nodes} />}
         </g>
       </svg>

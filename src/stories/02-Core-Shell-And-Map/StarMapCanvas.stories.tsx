@@ -16,7 +16,6 @@ interface StarMapDemoProps {
   mode?: MapInteractionMode;
   inspectedNodeId?: string | null;
   activeTransit?: ActiveTransitVisual | null;
-  initialZoom?: number;
 }
 
 /**
@@ -33,7 +32,6 @@ function StarMapDemo({
   mode: initialMode = 'edit_route',
   inspectedNodeId: initialInspected = null,
   activeTransit = null,
-  initialZoom = 0.2,
 }: StarMapDemoProps) {
   const controller = useStarMap({
     initialRoute,
@@ -45,17 +43,18 @@ function StarMapDemo({
   const [mode, setMode] = useState<MapInteractionMode>(initialMode);
   const [inspectedId, setInspectedId] = useState<string | null>(initialInspected);
 
-  const currentNode = controller.nodes[controller.currentSystem];
+  const originId = controller.route[0] ?? controller.currentSystem;
+  const currentNode = controller.nodes[originId];
   const summary = computeRouteSummary(
     controller.nodes,
     controller.edges,
-    controller.currentSystem,
-    controller.route,
+    originId,
+    controller.route.slice(1),
     controller.energy
   );
 
   return (
-    <div className="relative h-screen w-full overflow-hidden bg-background">
+    <div className="flex h-screen flex-col overflow-hidden bg-background">
       <StarMapCanvas
         nodes={controller.nodes}
         edges={[...controller.edges]}
@@ -67,9 +66,8 @@ function StarMapDemo({
         onModeChange={setMode}
         onEditModeNodeTap={controller.plotStar}
         onInfoModeNodeTap={setInspectedId}
-        initialZoom={initialZoom}
       />
-      <div className="absolute inset-x-0 bottom-0 z-50 max-h-[65vh] overflow-y-auto rounded-t-xl border bg-card shadow-lg">
+      <div className="max-h-[65vh] shrink-0 overflow-y-auto rounded-t-xl border bg-card shadow-lg">
         <RouteTab
           currentNode={currentNode}
           summary={summary}
@@ -80,7 +78,7 @@ function StarMapDemo({
           routeError={null}
           isScanningFrontier={false}
           frontierScanRemainingSeconds={GAME_CONSTANTS.FRONTIER_SCAN_DURATION_SECONDS / 60}
-          onRemoveStopAtIndex={() => {}}
+          onRemoveStopAtIndex={(index) => controller.removeStopAt(index)}
           onClearRoute={controller.clearRoute}
           onEngageWarp={controller.engage}
           onCloseInspectedNode={() => setInspectedId(null)}

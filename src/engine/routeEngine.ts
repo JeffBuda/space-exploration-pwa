@@ -270,6 +270,21 @@ export function resolveEmergencyDropNodeId(
   return progressRatio < 0.5 ? fromNodeId : toNodeId;
 }
 
+/**
+ * Remove the stop at itinerary `stopIndex` and every stop after it.
+ *
+ * `fullRoute` is the canonical chain `[origin, ...stops]`. Itinerary leg
+ * `stopIndex` connects `fullRoute[stopIndex]` → `fullRoute[stopIndex + 1]`,
+ * so removing that leg drops `fullRoute[stopIndex + 1]` and everything
+ * downstream, keeping `fullRoute.slice(0, stopIndex + 1)`.
+ *
+ * Never removes the origin (always keeps at least the first element).
+ */
+export function removeRouteStopAtIndex(fullRoute: readonly string[], stopIndex: number): string[] {
+  const keepCount = Math.max(1, stopIndex + 1);
+  return fullRoute.slice(0, keepCount);
+}
+
 // ── Frontier expansion ──────────────────────────────────────────────────
 
 // Deterministic name pool for procedural frontier nodes.

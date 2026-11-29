@@ -1,6 +1,7 @@
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { formatDuration } from '@/lib/game';
 import type { MapInteractionMode, RouteSummary, StarNode } from '@/engine/mapTypes';
+import { ScrollableList } from '@/components/ui/ScrollableList';
 
 export interface RouteTabProps {
   currentNode: StarNode;
@@ -162,7 +163,7 @@ function RouteItinerary({
     );
   }
   return (
-    <div className="max-h-40 space-y-1 overflow-y-auto pr-1">
+    <ScrollableList maxHeight="max-h-40" className="space-y-1 pr-1">
       {legs.map((leg) => (
         <div
           key={leg.toNodeId}
@@ -189,7 +190,7 @@ function RouteItinerary({
           </div>
         </div>
       ))}
-    </div>
+    </ScrollableList>
   );
 }
 

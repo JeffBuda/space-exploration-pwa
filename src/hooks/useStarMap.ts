@@ -104,6 +104,10 @@ export function useStarMap(
 
   const engage = useCallback(() => dispatch({ type: 'ENGAGE' }), [dispatch]);
   const clearRoute = useCallback(() => dispatch({ type: 'CLEAR_ROUTE' }), [dispatch]);
+  const removeStopAt = useCallback(
+    (index: number) => dispatch({ type: 'REMOVE_STOP_AT', index }),
+    [dispatch]
+  );
   const cancelHop = useCallback(() => dispatch({ type: 'CANCEL_HOP' }), [dispatch]);
   const plotStar = useCallback(
     (starId: string) => dispatch({ type: 'PLOT_STAR', starId }),
@@ -182,6 +186,7 @@ export function useStarMap(
     // Actions
     engage,
     clearRoute,
+    removeStopAt,
     cancelHop,
     plotStar,
     triggerTimeSkip,
