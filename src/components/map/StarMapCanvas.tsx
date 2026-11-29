@@ -108,7 +108,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     <div
       ref={viewport.containerRef as unknown as RefObject<HTMLDivElement>}
       data-testid="star-map-canvas"
-      className="relative h-full w-full flex-1 min-h-[300px] touch-none select-none overflow-hidden bg-background font-sans text-foreground"
+      className="relative h-full min-h-[300px] w-full flex-1 touch-none select-none overflow-hidden bg-background font-sans text-foreground"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
