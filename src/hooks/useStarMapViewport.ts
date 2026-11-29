@@ -16,8 +16,10 @@ export interface UseStarMapViewportOptions {
   nodes: Record<string, StarNode>;
   /** The id of the current/active ship location. */
   currentLocationId: string;
-  /** Optional initial zoom; defaults to 1.0. */
-  initialZoom?: number;
+  /** Bottom region (CSS px) occluded by an overlay (e.g. bottom drawer). Auto-fit
+   *  centers content in the visible area above the inset and pan clamps so content
+   *  stays reachable. Defaults to 0. */
+  insetBottomPx?: number;
 }
 
 /** API surface returned by the hook. */
@@ -76,6 +78,35 @@ function computeWorldBounds(nodes: Record<string, StarNode>): WorldBounds {
   return { minX, maxX, minY, maxY };
 }
 
+interface ViewportSize {
+  width: number;
+  height: number;
+}
+
+/**
+ * Compute a transform that fits the whole cluster inside the viewport,
+ * centered on the cluster's bounding-box center, with uniform padding.
+ */
+function computeFitTransform(bounds: WorldBounds, size: ViewportSize): ViewportTransform {
+  const pad = GAME_CONSTANTS.FIT_VIEWPORT_PADDING_PX;
+  const availW = Math.max(1, size.width - pad * 2);
+  const availH = Math.max(1, size.height - pad * 2);
+  const spanX = Math.max(1, bounds.maxX - bounds.minX);
+  const spanY = Math.max(1, bounds.maxY - bounds.minY);
+  const fitScale = Math.min(availW / spanX, availH / spanY);
+  const scale = Math.min(
+    Math.max(fitScale, GAME_CONSTANTS.MIN_MAP_ZOOM),
+    GAME_CONSTANTS.MAX_MAP_ZOOM
+  );
+  const centerX = (bounds.minX + bounds.maxX) / 2;
+  const centerY = (bounds.minY + bounds.maxY) / 2;
+  return {
+    x: size.width / 2 - centerX * scale,
+    y: size.height / 2 - centerY * scale,
+    scale,
+  };
+}
+
 /**
  * Interactive Star Map viewport: pan / pinch-to-zoom, bounding-box clamp,
  * initial auto-centering on the ship, label visibility threshold, and
@@ -84,23 +115,29 @@ function computeWorldBounds(nodes: Record<string, StarNode>): WorldBounds {
 export function useStarMapViewport({
   nodes,
   currentLocationId,
-  initialZoom = 1,
+  insetBottomPx = 0,
 }: UseStarMapViewportOptions): StarMapViewportApi {
   const containerRef = useRef<HTMLDivElement>(null);
   const [viewportSize, setViewportSize] = useState(INITIAL_VIEWPORT_SIZE);
-  const [transform, setTransform] = useState<ViewportTransform>({
-    x: INITIAL_VIEWPORT_SIZE.width / 2,
-    y: INITIAL_VIEWPORT_SIZE.height * 0.45,
-    scale: initialZoom,
-  });
-
-  const hasInitializedCenter = useRef(false);
-  const activePointers = useRef(new Map<number, { x: number; y: number }>());
-  const lastPinchDist = useRef<number | null>(null);
-  const pointerMovedDistance = useRef<number>(0);
 
   // ── World bounds ───────────────────────────────────────────────────────
   const worldBounds = useMemo(() => computeWorldBounds(nodes), [nodes]);
+
+  const insetBottom = insetBottomPx;
+  const initialViewportHeight = INITIAL_VIEWPORT_SIZE.height - insetBottom;
+
+  const [transform, setTransform] = useState<ViewportTransform>(() =>
+    computeFitTransform(worldBounds, {
+      width: INITIAL_VIEWPORT_SIZE.width,
+      height: initialViewportHeight,
+    })
+  );
+
+  const hasInitializedCenter = useRef(false);
+  const activePointers = useRef(new Map<number, { x: number; y: number }>());
+  const capturedPointers = useRef(new Set<number>());
+  const lastPinchDist = useRef<number | null>(null);
+  const pointerMovedDistance = useRef<number>(0);
 
   // ── Clamp transform within pan bounds ───────────────────────────────────
   const clampTransform = useCallback(
@@ -110,9 +147,10 @@ export function useStarMapViewport({
         GAME_CONSTANTS.MAX_MAP_ZOOM
       );
       const pad = GAME_CONSTANTS.PAN_PADDING_PX;
+      const effectiveHeight = viewportSize.height - insetBottom;
       const minTranslateX = viewportSize.width - pad - worldBounds.maxX * scale;
       const maxTranslateX = pad - worldBounds.minX * scale;
-      const minTranslateY = viewportSize.height - pad - worldBounds.maxY * scale;
+      const minTranslateY = effectiveHeight - pad - worldBounds.maxY * scale;
       const maxTranslateY = pad - worldBounds.minY * scale;
 
       const x =
@@ -126,7 +164,7 @@ export function useStarMapViewport({
 
       return { x, y, scale };
     },
-    [viewportSize, worldBounds]
+    [viewportSize, worldBounds, insetBottom]
   );
 
   // ── Re-center on ship ──────────────────────────────────────────────────
@@ -163,22 +201,20 @@ export function useStarMapViewport({
       }
       if (!hasInitializedCenter.current) {
         hasInitializedCenter.current = true;
-        const shipNode = nodes[currentLocationId];
-        if (shipNode) {
-          setTransform({
-            x: entry.contentRect.width / 2 - lyToCanvasPx(shipNode.x) * initialZoom,
-            y: entry.contentRect.height * 0.45 - lyToCanvasPx(shipNode.y) * initialZoom,
-            scale: initialZoom,
-          });
-        }
+        const fit = computeFitTransform(worldBounds, {
+          width: entry.contentRect.width,
+          height: entry.contentRect.height - insetBottom,
+        });
+        setTransform(fit);
       }
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [nodes, currentLocationId, initialZoom]);
+  }, [nodes, currentLocationId, worldBounds, insetBottom]);
 
   // ── Derived display values ─────────────────────────────────────────────
-  const showLabels = transform.scale >= GAME_CONSTANTS.LABEL_HIDE_ZOOM_THRESHOLD;
+  // Labels are always shown per design requirement — each node displays its system name.
+  const showLabels = true;
   const hitSlopSize = Math.max(
     GAME_CONSTANTS.MIN_TOUCH_TARGET_PX,
     Math.ceil(GAME_CONSTANTS.MIN_TOUCH_TARGET_PX / transform.scale)
@@ -186,7 +222,6 @@ export function useStarMapViewport({
 
   // ── Pointer handlers ───────────────────────────────────────────────────
   const handlePointerDown = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     pointerMovedDistance.current = 0;
   }, []);
@@ -199,6 +234,17 @@ export function useStarMapViewport({
       const dy = e.clientY - prev.y;
       pointerMovedDistance.current += Math.hypot(dx, dy);
       activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      // Capture the pointer only once a real pan/pinch gesture is detected.
+      // Capturing on pointerdown would redirect the synthesized `click` to the
+      // container and prevent node taps from selecting a system.
+      if (
+        pointerMovedDistance.current > TAP_TOLERANCE_PX &&
+        !capturedPointers.current.has(e.pointerId)
+      ) {
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        capturedPointers.current.add(e.pointerId);
+      }
 
       if (activePointers.current.size === 1) {
         setTransform((t) => clampTransform({ ...t, x: t.x + dx, y: t.y + dy }));
@@ -217,6 +263,7 @@ export function useStarMapViewport({
 
   const handlePointerUp = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
     activePointers.current.delete(e.pointerId);
+    capturedPointers.current.delete(e.pointerId);
     if (activePointers.current.size < 2) {
       lastPinchDist.current = null;
     }

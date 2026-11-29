@@ -16,7 +16,6 @@ interface StarMapDemoProps {
   mode?: MapInteractionMode;
   inspectedNodeId?: string | null;
   activeTransit?: ActiveTransitVisual | null;
-  initialZoom?: number;
 }
 
 /**
@@ -33,7 +32,6 @@ function StarMapDemo({
   mode: initialMode = 'edit_route',
   inspectedNodeId: initialInspected = null,
   activeTransit = null,
-  initialZoom = 0.2,
 }: StarMapDemoProps) {
   const controller = useStarMap({
     initialRoute,
@@ -55,7 +53,7 @@ function StarMapDemo({
   );
 
   return (
-    <div className="relative h-screen w-full overflow-hidden bg-background">
+    <div className="flex h-screen flex-col overflow-hidden bg-background">
       <StarMapCanvas
         nodes={controller.nodes}
         edges={[...controller.edges]}
@@ -67,9 +65,8 @@ function StarMapDemo({
         onModeChange={setMode}
         onEditModeNodeTap={controller.plotStar}
         onInfoModeNodeTap={setInspectedId}
-        initialZoom={initialZoom}
       />
-      <div className="absolute inset-x-0 bottom-0 z-50 max-h-[65vh] overflow-y-auto rounded-t-xl border bg-card shadow-lg">
+      <div className="max-h-[65vh] shrink-0 overflow-y-auto rounded-t-xl border bg-card shadow-lg">
         <RouteTab
           currentNode={currentNode}
           summary={summary}

@@ -4,14 +4,13 @@ import {
   START_SYSTEM_ID,
   ROUTE_EDGES,
   buildRouteHops,
-  findEdgeBetween,
   isPirateHazardSystem,
   type StarNode as StarmapStarNode,
   type RouteEdge as StarmapRouteEdge,
 } from './starmap';
+import { selectNodeInEditMode, expandSectorFrontier } from '@/engine/routeEngine';
 import { INITIAL_ENERGY, INITIAL_CREDITS } from './game';
 import { GAME_CONSTANTS } from '@/engine/constants';
-import { expandSectorFrontier } from '@/engine/routeEngine';
 import type { StarNode, RouteEdge } from '@/engine/mapTypes';
 
 /** Cargo slot for pirate-ambush loot. */
@@ -166,50 +165,37 @@ function withHazardAmbush(state: StarMapState): StarMapState {
   };
 }
 
-/** Handler: plot star / extend route / tail-sever. */
+/** Handler: plot star / extend route / tail-sever.
+ *
+ * Delegates route computation to the pure, unit-tested
+ * `selectNodeInEditMode` from the route engine so there is a single
+ * canonical implementation of node/edge/route selection logic.
+ */
 function handlePlotStar(state: StarMapState, starId: string): StarMapState {
   if (state.phase !== 'idle') return state;
 
-  const node = STAR_CLUSTER.find((n) => n.id === starId);
-  if (!node) return state;
+  const currentLocationId = state.route[0] ?? START_SYSTEM_ID;
+  const activeRoute = state.route.slice(1);
 
-  if (state.route.length === 0) {
-    const edge = findEdgeBetween(START_SYSTEM_ID, starId);
-    if (!edge) return state;
-    return {
-      ...state,
-      route: [START_SYSTEM_ID, starId],
-      droppedAt: null,
-      arrivedAt: null,
-      lastMessage: null,
-      ambush: resetAmbush(state.ambush),
-    };
-  }
+  const result = selectNodeInEditMode({
+    currentLocationId,
+    activeRoute,
+    tappedNodeId: starId,
+    nodes: state.nodes,
+    edges: state.edges,
+  });
 
-  const last = state.route[state.route.length - 1];
-  const idx = state.route.indexOf(starId);
-
-  if (idx >= 0) {
-    // Tail-severing: keep prefix through this star
-    return {
-      ...state,
-      route: state.route.slice(0, idx + 1),
-      droppedAt: null,
-      arrivedAt: null,
-      lastMessage: null,
-      ambush: resetAmbush(state.ambush),
-    };
-  }
-
-  const edge = findEdgeBetween(last, starId);
-  if (!edge) return state;
+  const nextRoute =
+    result.activeRoute.length === 0
+      ? [currentLocationId]
+      : [currentLocationId, ...result.activeRoute];
 
   return {
     ...state,
-    route: [...state.route, starId],
+    route: nextRoute,
     droppedAt: null,
     arrivedAt: null,
-    lastMessage: null,
+    lastMessage: result.error ?? null,
     ambush: resetAmbush(state.ambush),
   };
 }

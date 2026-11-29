@@ -26,12 +26,13 @@ export const GAME_CONSTANTS = {
   CLICKER_DECAY_MS: 800,
 
   // ── Map viewport ─────────────────────────────────────────────────────
-  MIN_MAP_ZOOM: 0.5,
-  MAX_MAP_ZOOM: 2.5,
-  LABEL_HIDE_ZOOM_THRESHOLD: 0.7,
+  MIN_MAP_ZOOM: 0.1,
+  MAX_MAP_ZOOM: 3.0,
   PIXELS_PER_LY: 24,
   MIN_TOUCH_TARGET_PX: 44,
   PAN_PADDING_PX: 160,
+  /** Padding (CSS px) kept inside the viewport edges when auto-fitting the cluster. */
+  FIT_VIEWPORT_PADDING_PX: 32,
 } as const;
 
 export type GameConstants = typeof GAME_CONSTANTS;
