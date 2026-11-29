@@ -2,15 +2,26 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 
 const meta: Meta<typeof ScrollableList> = {
-  title: '02-Core-Shell-And-Map/ScrollableList',
+  title: '00-Elemental-UI/ScrollableList',
   component: ScrollableList,
   tags: ['autodocs'],
+  parameters: {
+    layout: 'fullscreen',
+    viewport: { defaultViewport: 'iphone14' },
+    docs: {
+      description: {
+        component:
+          '**ScrollableList**: Reusable scrollable-list primitive. Always renders a visible scrollbar track so users can tell the region is scrollable before it overflows. Supports vertical (`overflow-y-scroll`, default) and horizontal (`overflow-x-scroll`) orientations with an optional `maxHeight`.',
+      },
+    },
+  },
 };
 
 export default meta;
 type Story = StoryObj<typeof ScrollableList>;
 
 export const Default: Story = {
+  name: 'Default',
   args: {
     maxHeight: 'max-h-48',
     children: (
@@ -27,9 +38,18 @@ export const Default: Story = {
       </>
     ),
   },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Vertical list (12 stops) with a visible scrollbar track. The list scrolls within its bounded region without pushing surrounding content.',
+      },
+    },
+  },
 };
 
 export const Horizontal: Story = {
+  name: 'Horizontal',
   args: {
     maxHeight: 'max-h-16',
     horizontal: true,
@@ -46,9 +66,17 @@ export const Horizontal: Story = {
       </>
     ),
   },
+  parameters: {
+    docs: {
+      description: {
+        story: 'Horizontal list (8 items) scrolling left-to-right within its bounded region.',
+      },
+    },
+  },
 };
 
 export const NoMaxHeight: Story = {
+  name: 'No Max Height',
   args: {
     children: (
       <>
@@ -59,5 +87,13 @@ export const NoMaxHeight: Story = {
         ))}
       </>
     ),
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Short list (5 items) without a max-height bound — no scrollbar needed as content fits.',
+      },
+    },
   },
 };
