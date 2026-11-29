@@ -8,7 +8,11 @@ import {
   type StarNode as StarmapStarNode,
   type RouteEdge as StarmapRouteEdge,
 } from './starmap';
-import { selectNodeInEditMode, expandSectorFrontier } from '@/engine/routeEngine';
+import {
+  selectNodeInEditMode,
+  expandSectorFrontier,
+  removeRouteStopAtIndex,
+} from '@/engine/routeEngine';
 import { INITIAL_ENERGY, INITIAL_CREDITS } from './game';
 import { GAME_CONSTANTS } from '@/engine/constants';
 import type { StarNode, RouteEdge } from '@/engine/mapTypes';
@@ -92,6 +96,7 @@ export type MapPhase = 'idle' | 'in-transit' | 'arrived';
 export type StarMapAction =
   | { type: 'PLOT_STAR'; starId: string }
   | { type: 'CLEAR_ROUTE' }
+  | { type: 'REMOVE_STOP_AT'; index: number }
   | { type: 'ENGAGE' }
   | { type: 'TICK' }
   | { type: 'TIME_SKIP'; seconds: number }
@@ -196,6 +201,20 @@ function handlePlotStar(state: StarMapState, starId: string): StarMapState {
     droppedAt: null,
     arrivedAt: null,
     lastMessage: result.error ?? null,
+    ambush: resetAmbush(state.ambush),
+  };
+}
+
+/** Handler: remove the stop at `index` and every stop after it. */
+function handleRemoveStopAt(state: StarMapState, index: number): StarMapState {
+  if (state.phase !== 'idle') return state;
+
+  return {
+    ...state,
+    route: removeRouteStopAtIndex(state.route, index),
+    droppedAt: null,
+    arrivedAt: null,
+    lastMessage: null,
     ambush: resetAmbush(state.ambush),
   };
 }
@@ -469,6 +488,8 @@ export function starMapReducer(state: StarMapState, action: StarMapAction): Star
       return handlePlotStar(state, action.starId);
     case 'CLEAR_ROUTE':
       return handleClearRoute(state);
+    case 'REMOVE_STOP_AT':
+      return handleRemoveStopAt(state, action.index);
     case 'ENGAGE':
       return handleEngage(state);
     case 'TICK':

@@ -7,6 +7,7 @@ import {
   computeRouteSummary,
   resolveEmergencyDropNodeId,
   expandSectorFrontier,
+  removeRouteStopAtIndex,
 } from './routeEngine';
 import { GAME_CONSTANTS, lyToCanvasPx, canvasPxToLy } from './constants';
 import type { StarNode, RouteEdge } from './mapTypes';
@@ -251,6 +252,36 @@ describe('computeRouteSummary', () => {
     const frozenRoute = Object.freeze(['B']);
     computeRouteSummary(frozenNodes, frozenEdges, 'A', frozenRoute, 100);
     expect(frozenRoute).toEqual(['B']);
+  });
+});
+
+// ── removeRouteStopAtIndex ─────────────────────────────────────────────────
+
+describe('removeRouteStopAtIndex', () => {
+  it('keeps origin and removes the first stop and everything after', () => {
+    expect(removeRouteStopAtIndex(['A', 'B', 'C', 'D'], 0)).toEqual(['A']);
+  });
+
+  it('keeps up to and including the stop at the given index', () => {
+    expect(removeRouteStopAtIndex(['A', 'B', 'C', 'D'], 1)).toEqual(['A', 'B']);
+  });
+
+  it('removes only the tail stop when the last index is given', () => {
+    expect(removeRouteStopAtIndex(['A', 'B', 'C', 'D'], 2)).toEqual(['A', 'B', 'C']);
+  });
+
+  it('never removes the origin even for a negative index', () => {
+    expect(removeRouteStopAtIndex(['A', 'B'], -1)).toEqual(['A']);
+  });
+
+  it('returns a single element for a single-element route', () => {
+    expect(removeRouteStopAtIndex(['A'], 0)).toEqual(['A']);
+  });
+
+  it('does not mutate the input array', () => {
+    const frozen = Object.freeze(['A', 'B', 'C']);
+    expect(removeRouteStopAtIndex(frozen, 1)).toEqual(['A', 'B']);
+    expect(frozen).toEqual(['A', 'B', 'C']);
   });
 });
 

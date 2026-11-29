@@ -43,12 +43,13 @@ function StarMapDemo({
   const [mode, setMode] = useState<MapInteractionMode>(initialMode);
   const [inspectedId, setInspectedId] = useState<string | null>(initialInspected);
 
-  const currentNode = controller.nodes[controller.currentSystem];
+  const originId = controller.route[0] ?? controller.currentSystem;
+  const currentNode = controller.nodes[originId];
   const summary = computeRouteSummary(
     controller.nodes,
     controller.edges,
-    controller.currentSystem,
-    controller.route,
+    originId,
+    controller.route.slice(1),
     controller.energy
   );
 
@@ -77,7 +78,7 @@ function StarMapDemo({
           routeError={null}
           isScanningFrontier={false}
           frontierScanRemainingSeconds={GAME_CONSTANTS.FRONTIER_SCAN_DURATION_SECONDS / 60}
-          onRemoveStopAtIndex={() => {}}
+          onRemoveStopAtIndex={(index) => controller.removeStopAt(index)}
           onClearRoute={controller.clearRoute}
           onEngageWarp={controller.engage}
           onCloseInspectedNode={() => setInspectedId(null)}

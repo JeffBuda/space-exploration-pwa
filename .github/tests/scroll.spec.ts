@@ -140,4 +140,31 @@ test.describe('Star Map routing', () => {
 
     await expect.poll(() => countActiveEdges(page)).toBe(1);
   });
+
+  test('clicking the X removes that node and all nodes after it', async ({ page }) => {
+    await page.goto(`/iframe.html?id=${STORY_MULTI_HOP}&viewMode=story`);
+
+    await expect(page.locator('[role="button"]')).toHaveCount(7);
+    await expect.poll(() => countActiveEdges(page)).toBe(2);
+
+    // Click the X on the Proxima Centauri itinerary row (leg index 0).
+    // This should remove Proxima Centauri and everything after it → route [sol].
+    await page.locator('[aria-label="Remove Proxima Centauri"]').click();
+
+    await expect.poll(() => countActiveEdges(page)).toBe(0);
+
+    // The itinerary should be back to the empty state.
+    await expect(page.getByText(/Tap any star node on the map/)).toBeVisible();
+  });
+
+  test('clicking an X mid-route shortens the active edges', async ({ page }) => {
+    await page.goto(`/iframe.html?id=${STORY_MULTI_HOP}&viewMode=story`);
+
+    await expect.poll(() => countActiveEdges(page)).toBe(2);
+
+    // Click the X on Kepler-186 (leg index 1) → remove Kepler-186 → [sol, proxima].
+    await page.locator('[aria-label="Remove Kepler-186"]').click();
+
+    await expect.poll(() => countActiveEdges(page)).toBe(1);
+  });
 });
