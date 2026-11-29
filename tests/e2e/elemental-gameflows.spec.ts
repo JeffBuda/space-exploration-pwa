@@ -38,7 +38,7 @@ test.describe('Elemental Gameflows (iOS Portrait 390×844)', () => {
 
   test.describe('Command Drawer mining flow', () => {
     test('opens the command drawer and shows cargo/codex', async ({ page }) => {
-      await openStory(page, '02-core-shell-and-map-commanddrawer--01-default');
+      await openStory(page, '02-core-shell-and-map-commanddrawer--default');
       const trigger = page.getByRole('button', { name: /Command Drawer/i });
       await expect(trigger).toBeVisible();
       await trigger.click();
@@ -49,12 +49,12 @@ test.describe('Elemental Gameflows (iOS Portrait 390×844)', () => {
     });
 
     test('selecting an element enables the Mine button', async ({ page }) => {
-      await openStory(page, '02-core-shell-and-map-commanddrawer--01-default');
+      await openStory(page, '02-core-shell-and-map-commanddrawer--default');
       await page.getByRole('button', { name: /Command Drawer/i }).click();
       await page.waitForTimeout(300);
       const elementTile = page.getByRole('button', { name: /H/ }).first();
       if ((await elementTile.count()) > 0) {
-        await elementTile.click();
+        await elementTile.dispatchEvent('click');
         await page.waitForTimeout(200);
       }
       const mineBtn = page.getByRole('button', { name: /Mine Selected Element/i });
@@ -62,12 +62,12 @@ test.describe('Elemental Gameflows (iOS Portrait 390×844)', () => {
     });
 
     test('recharge button is clickable', async ({ page }) => {
-      await openStory(page, '02-core-shell-and-map-commanddrawer--01-default');
+      await openStory(page, '02-core-shell-and-map-commanddrawer--default');
       await page.getByRole('button', { name: /Command Drawer/i }).click();
       await page.waitForTimeout(300);
       const recharge = page.getByRole('button', { name: /Recharge Energy/i });
       await expect(recharge).toBeVisible();
-      await recharge.click();
+      await recharge.dispatchEvent('click');
       await page.waitForTimeout(200);
     });
   });

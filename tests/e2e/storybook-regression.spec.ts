@@ -173,9 +173,9 @@ test.describe('Storybook regression suite (iOS Portrait 390×844)', () => {
       const proxima = page.locator('g[role="button"][aria-label*="Proxima Centauri"]');
       await expect(proxima).toBeVisible();
 
-      // Before tapping, no itinerary hop exists yet (labels are hidden at zoom 0.2, so
-      // 'Proxima Centauri' text only exists after a route is plotted in the drawer).
-      expect(await page.getByText('Proxima Centauri').count()).toBe(0);
+      // Before tapping, no itinerary hop is plotted yet. Labels are always shown,
+      // so verify the itinerary itself has no plotted leg rather than text visibility.
+      expect(await page.getByText(/Anchored Itinerary \(1 Hops\)/i).count()).toBe(0);
 
       // Tap Proxima to extend the route in edit-route mode.
       // At initialZoom=0.2 the hitbox rects (220px) heavily overlap, so dispatchEvent('click')
