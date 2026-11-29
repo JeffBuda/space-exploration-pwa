@@ -3,6 +3,17 @@ import { test, expect } from '@playwright/test';
 const STORY_SOL_IDLE = '02-core-shell-and-map-starmapcanvas--01-sol-idle-default';
 const STORY_MULTI_HOP = '02-core-shell-and-map-starmapcanvas--03-multi-hop-itinerary';
 
+/** Navigate to a Storybook iframe story and wait for the canvas to mount. */
+async function gotoStory(page: import('@playwright/test').Page, storyId: string) {
+  await page.goto(`http://127.0.0.1:6006/iframe.html?id=${storyId}&viewMode=story`, {
+    waitUntil: 'domcontentloaded',
+  });
+  await page.waitForSelector('[data-testid="star-map-canvas"]', {
+    state: 'visible',
+    timeout: 30000,
+  });
+}
+
 /** Count hyperlane lines that are currently rendered as active (solid, thick). */
 async function countActiveEdges(page: import('@playwright/test').Page): Promise<number> {
   return page.locator('[data-testid^="route-edge-"] line[stroke-width="2.5"]').count();
@@ -10,7 +21,7 @@ async function countActiveEdges(page: import('@playwright/test').Page): Promise<
 
 test.describe('Star Map scrolling', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(`/iframe.html?id=${STORY_SOL_IDLE}&viewMode=story`);
+    await gotoStory(page, STORY_SOL_IDLE);
   });
 
   test('auto-fit shows entire cluster within viewport', async ({ page }) => {
@@ -78,12 +89,8 @@ test.describe('Star Map scrolling', () => {
 
     const transformBefore = await svgGroup.getAttribute('transform');
 
-    // Wheel over the canvas center to zoom in
-    const box = await canvas.boundingBox();
-    expect(box).not.toBeNull();
-    if (!box) return;
-
-    await page.mouse.wheel(box.x + box.width / 2, box.y + box.height / 4, 0, -100);
+    // Dispatch a wheel event on the canvas to zoom in (negative deltaY).
+    await canvas.dispatchEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true });
 
     const transformAfter = await svgGroup.getAttribute('transform');
     expect(transformAfter).not.toBe(transformBefore);
@@ -91,7 +98,7 @@ test.describe('Star Map scrolling', () => {
 
   test('itinerary list renders a visible scroll region', async ({ page }) => {
     // Navigate to the multi-hop story so legs are rendered inside ScrollableList
-    await page.goto(`/iframe.html?id=${STORY_MULTI_HOP}&viewMode=story`);
+    await gotoStory(page, STORY_MULTI_HOP);
 
     const list = page.locator('[data-testid="scrollable-list"]').first();
     await expect(list).toBeVisible();
@@ -106,7 +113,7 @@ test.describe('Star Map routing', () => {
     page,
   }) => {
     // Multi-hop story: sol → proxima → kepler (2 consecutive hops)
-    await page.goto(`/iframe.html?id=${STORY_MULTI_HOP}&viewMode=story`);
+    await gotoStory(page, STORY_MULTI_HOP);
 
     await expect(page.locator('[role="button"]')).toHaveCount(7);
     // Exactly 2 active hyperlanes for a 3-node chain
@@ -115,8 +122,18 @@ test.describe('Star Map routing', () => {
     // Extend the route by tapping Epsilon Eridani (kepler → epsilon is an edge).
     await page.locator('[aria-label="Epsilon Eridani"]').click();
 
-    // Now 4 nodes in the chain → exactly 3 consecutive active edges
+    // Epsilon is appended at the END of the itinerary (never inserted mid-route),
+    // and exactly 3 consecutive active edges result.
+    await expect(page.getByTestId('scrollable-list').getByText('Epsilon Eridani')).toBeVisible();
     await expect.poll(() => countActiveEdges(page)).toBe(3);
+
+    // The itinerary order must be sol → proxima → kepler → epsilon (epsilon last).
+    const itineraryLabels = await page
+      .locator('[aria-label^="Remove "]')
+      .evaluateAll((els) =>
+        els.map((e) => (e.getAttribute('aria-label') ?? '').replace('Remove ', ''))
+      );
+    expect(itineraryLabels).toEqual(['Proxima Centauri', 'Kepler-186', 'Epsilon Eridani']);
 
     // The non-consecutive sol↔epsilon hyperlane must NOT be active.
     const solEpsilon = await page
@@ -129,7 +146,7 @@ test.describe('Star Map routing', () => {
   });
 
   test('tapping the tail node pops it and reduces active edges', async ({ page }) => {
-    await page.goto(`/iframe.html?id=${STORY_MULTI_HOP}&viewMode=story`);
+    await gotoStory(page, STORY_MULTI_HOP);
 
     await expect(page.locator('[role="button"]')).toHaveCount(7);
     await expect.poll(() => countActiveEdges(page)).toBe(2);
@@ -142,7 +159,7 @@ test.describe('Star Map routing', () => {
   });
 
   test('clicking the X removes that node and all nodes after it', async ({ page }) => {
-    await page.goto(`/iframe.html?id=${STORY_MULTI_HOP}&viewMode=story`);
+    await gotoStory(page, STORY_MULTI_HOP);
 
     await expect(page.locator('[role="button"]')).toHaveCount(7);
     await expect.poll(() => countActiveEdges(page)).toBe(2);
@@ -158,7 +175,7 @@ test.describe('Star Map routing', () => {
   });
 
   test('clicking an X mid-route shortens the active edges', async ({ page }) => {
-    await page.goto(`/iframe.html?id=${STORY_MULTI_HOP}&viewMode=story`);
+    await gotoStory(page, STORY_MULTI_HOP);
 
     await expect.poll(() => countActiveEdges(page)).toBe(2);
 

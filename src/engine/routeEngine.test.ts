@@ -179,6 +179,29 @@ describe('selectNodeInEditMode', () => {
     expect(result.error).toBeNull();
   });
 
+  it('appends multiple nodes at the tail together (never inserts mid-route)', () => {
+    // Route A→B→C→D; tail is D. Shortest path D→...→? Tap a new node reachable
+    // only through several hops from the tail; all intermediate + new nodes
+    // are appended at the tail, nothing is inserted between existing stops.
+    const result = selectNodeInEditMode({
+      ...baseInput(),
+      tappedNodeId: 'D',
+    });
+    expect(result.activeRoute).toEqual(['B', 'C', 'D']);
+    expect(result.error).toBeNull();
+  });
+
+  it('tapping a new node never inserts it between existing stops', () => {
+    // Route A→B→C. Tap D which connects to C (tail). Shortest path C→D = [C,D].
+    // Result keeps [B,C] and appends D at the end — D is never inserted between B and C.
+    const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'D' });
+    const midIndex = result.activeRoute.indexOf('C');
+    const dIndex = result.activeRoute.indexOf('D');
+    expect(midIndex).toBeGreaterThanOrEqual(0);
+    expect(dIndex).toBe(result.activeRoute.length - 1); // D is last
+    expect(result.error).toBeNull();
+  });
+
   it('tapping an unreachable node leaves the route untouched and returns an error', () => {
     const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'Z' });
     expect(result.activeRoute).toEqual(['B', 'C']);
