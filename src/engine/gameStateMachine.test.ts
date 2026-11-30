@@ -5,10 +5,7 @@ import {
   type GameState,
   type GameAction,
 } from './gameStateMachine';
-import {
-  TOTAL_CODEX_ELEMENTS,
-  PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
-} from './constants';
+import { TOTAL_CODEX_ELEMENTS, PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
 import { cycleDurationForRarity } from '@/lib/game';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

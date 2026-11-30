@@ -339,29 +339,29 @@ export const StarSystemHub: Story = {
       {() => {
         return (
           <StarSystemScreen
-          routeSummary={{
-            legs: [
-              {
-                legIndex: 0,
-                fromNodeId: 'sol',
-                toNodeId: 'proxima',
-                toNodeName: 'Proxima Centauri',
-                distanceLY: 4.2,
-                energyCost: 42,
-                durationSeconds: 126,
-              },
-            ],
-            totalDistanceLY: 4.2,
-            totalEnergyCost: 42,
-            totalDurationSeconds: 126,
-            canAfford: true,
-            energyShortfall: 0,
-          }}
-          onSelectBody={() => {}}
-          onOpenSpaceport={() => {}}
-          onContinueRoute={() => {}}
-        />
-        )
+            routeSummary={{
+              legs: [
+                {
+                  legIndex: 0,
+                  fromNodeId: 'sol',
+                  toNodeId: 'proxima',
+                  toNodeName: 'Proxima Centauri',
+                  distanceLY: 4.2,
+                  energyCost: 42,
+                  durationSeconds: 126,
+                },
+              ],
+              totalDistanceLY: 4.2,
+              totalEnergyCost: 42,
+              totalDurationSeconds: 126,
+              canAfford: true,
+              energyShortfall: 0,
+            }}
+            onSelectBody={() => {}}
+            onOpenSpaceport={() => {}}
+            onContinueRoute={() => {}}
+          />
+        );
       }}
     </DemoShell>
   ),

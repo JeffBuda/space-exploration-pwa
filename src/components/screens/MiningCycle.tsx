@@ -36,10 +36,7 @@ function CyclePanel({
   );
 }
 
-export function MiningCycle({
-  element,
-  onCycleComplete,
-}: MiningCycleProps) {
+export function MiningCycle({ element, onCycleComplete }: MiningCycleProps) {
   const cycleDuration = element ? cycleDurationForRarity(element.rarity) : 0;
   const mountedRef = useRef(true);
   const cycleRef = useRef<ReturnType<typeof useCountdownTimer> | null>(null);
