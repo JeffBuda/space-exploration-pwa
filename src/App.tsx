@@ -12,7 +12,6 @@ import {
   selectNodeInEditMode,
 } from '@/engine/routeEngine';
 import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
-import { GAME_CONSTANTS } from '@/engine/constants';
 import { buildEngineNodes, buildEngineEdges } from '@/lib/starmapState';
 import { getPortMarket } from '@/lib/market';
 import { getElementBySymbol, SOL_BODIES, type CelestialBody } from '@/lib/game';
@@ -31,7 +30,6 @@ import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
 import { LandingScreen } from '@/components/screens/LandingScreen';
 import { MiningScreen } from '@/components/screens/MiningScreen';
 import { UnsafeRecoveryModal } from '@/components/screens/UnsafeRecoveryModal';
-import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
 
 const SEED = 'sol-prime-001';
 const ROUTE_SLOT_ID = 'slot-1';
@@ -398,7 +396,7 @@ export const App = () => {
   const bodyById = useMemo(() => buildBodyMap(), []);
   const [mapNodes, setMapNodes] = useState<Record<string, StarNode>>(buildEngineNodes());
   const [mapEdges, setMapEdges] = useState<RouteEdge[]>(buildEngineEdges());
-  const [routeError, setRouteError] = useState<string | null>(null);
+  const [, setRouteError] = useState<string | null>(null);
 
   const summary = computeRouteSummary(
     mapNodes,
@@ -499,26 +497,6 @@ export const App = () => {
     onContinueRoute: handleEngageWarp,
     onEditModeNodeTap: handleEditModeNodeTap,
     onRemoveStopAtIndex: handleRemoveStopAtIndex,
-    onChartFrontierEdge: handleChartFrontierEdge,
-    onSaveRouteSlot: handleSaveRouteSlot,
-    onLoadRouteSlot: handleLoadRouteSlot,
-  };
-
-  const drawerData: BottomDrawerTabData = {
-    nodes: mapNodes,
-    edges: mapEdges,
-    currentLocationId: state.currentLocationId,
-    activeRoute: [...state.activeRoute],
-    currentEnergy: state.currentEnergy,
-    maxEnergy: state.maxEnergy,
-    cargoHold: cargoSlots(state.cargo),
-    discoveredElementIds: state.discoveredElementIds,
-    summary,
-    routeError,
-    onEditModeNodeTap: handleEditModeNodeTap,
-    onClearRoute: () => dispatch({ type: 'CLEAR_ROUTE' }),
-    onRemoveStopAtIndex: handleRemoveStopAtIndex,
-    onEngageWarp: handleEngageWarp,
     onChartFrontierEdge: handleChartFrontierEdge,
     onSaveRouteSlot: handleSaveRouteSlot,
     onLoadRouteSlot: handleLoadRouteSlot,

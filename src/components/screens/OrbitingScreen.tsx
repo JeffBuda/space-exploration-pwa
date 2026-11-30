@@ -137,11 +137,11 @@ function PreScanPanel({
         showValue
         className="w-full"
       />
-      {complete && (
+      {complete ? (
         <div className="w-full rounded-lg border border-success bg-success-bg p-3">
           <p className="text-xs font-medium text-success">Scan Complete — Resources Identified</p>
         </div>
-      )}
+      ) : null}
       <CadenceClickerButton label="Accelerate Scan" onTap={onTap} disabled={complete} />
     </>
   );
@@ -193,7 +193,9 @@ export function OrbitingScreen({
     <div className="flex flex-col items-center justify-start gap-4 p-4">
       <div className="flex items-center gap-2 text-center">
         <h2 className="text-lg font-bold text-foreground">{bodyName}</h2>
-        {isScanned && safety && <BodyClassification safety={safety} />}
+        {isScanned && safety ? (
+          <BodyClassification safety={safety} />
+        ) : null}
       </div>
 
       {!isScanned ? (
@@ -208,7 +210,9 @@ export function OrbitingScreen({
         <ScannedElementsPanel elements={minableElements} />
       )}
 
-      {isScanned && <ApproachButton onClick={onApproachLanding} disabled={!onApproachLanding} />}
+      {isScanned ? (
+        <ApproachButton onClick={onApproachLanding} disabled={!onApproachLanding} />
+      ) : null}
       <ActionButton variant="outline" className="w-full" onClick={onBackToSystem}>
         Back to System
       </ActionButton>

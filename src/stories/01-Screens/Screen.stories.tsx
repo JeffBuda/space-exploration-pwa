@@ -199,7 +199,7 @@ function DemoShell({ phase, children }: { phase: string; children: (api: DemoApi
   const [discoveredElementIds, setDiscoveredElementIds] = useState<number[]>(
     initial.discoveredElementIds ?? []
   );
-  const [logEntries, setLogEntries] = useState<LogEntry[]>(initial.logEntries ?? []);
+  const [logEntries] = useState<LogEntry[]>(initial.logEntries ?? []);
   const [activeTab, setActiveTab] = useState<DrawerTabId>('nav');
 
   const addCredits = (delta: number) => setCredits((c) => c + Math.floor(delta));
@@ -336,8 +336,9 @@ export const StarSystemHub: Story = {
   },
   render: () => (
     <DemoShell phase="STAR_SYSTEM_HUB">
-      {(api) => (
-        <StarSystemScreen
+      {() => {
+        return (
+          <StarSystemScreen
           routeSummary={{
             legs: [
               {
@@ -360,7 +361,8 @@ export const StarSystemHub: Story = {
           onOpenSpaceport={() => {}}
           onContinueRoute={() => {}}
         />
-      )}
+        )
+      }}
     </DemoShell>
   ),
 };

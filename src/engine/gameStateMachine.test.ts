@@ -5,7 +5,11 @@ import {
   type GameState,
   type GameAction,
 } from './gameStateMachine';
-import { TOTAL_CODEX_ELEMENTS, PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
+import {
+  TOTAL_CODEX_ELEMENTS,
+  PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
+} from './constants';
+import { cycleDurationForRarity } from '@/lib/game';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -697,6 +701,148 @@ describe('LANDED_MINING', () => {
     const state = freshState({ gamePhase: 'LANDED_MINING', miningElement: 'Fe' });
     const result = gameReducer(state, { type: 'TAKE_OFF' });
     expect(result.miningElement).toBeNull();
+    expect(result.gamePhase).toBe('ORBITING_BODY');
+  });
+});
+
+// ── Slice 3: Cycle duration mapping (Design Bible §8) ────────────────────────
+
+describe('Cycle durations (§8)', () => {
+  it('common tier has 30s cycle', () => {
+    expect(cycleDurationForRarity('common')).toBe(30);
+  });
+  it('uncommon tier has 90s cycle', () => {
+    expect(cycleDurationForRarity('uncommon')).toBe(90);
+  });
+  it('rare tier has 300s (5m) cycle', () => {
+    expect(cycleDurationForRarity('rare')).toBe(300);
+  });
+  it('epic (EXOTIC) tier has 900s (15m) cycle', () => {
+    expect(cycleDurationForRarity('epic')).toBe(900);
+  });
+  it('legendary (SUPERHEAVY) tier has 2700s (45m) cycle', () => {
+    expect(cycleDurationForRarity('legendary')).toBe(2700);
+  });
+});
+
+// ── Slice 3: detailed mining flow ──────────────────────────────────────────
+
+describe('LANDED_MINING detailed', () => {
+  it('mining multiple units accumulates cargo and logs discovery', () => {
+    let state = freshState({
+      gamePhase: 'LANDED_MINING',
+      cargo: {},
+      discoveredElementIds: [],
+    });
+    state = gameReducer(state, {
+      type: 'ADVANCE_MINING',
+      payload: { elementSymbol: 'Fe', units: 5, atomicNumber: 26 },
+    });
+    expect(state.cargo).toEqual({ Fe: 5 });
+    expect(state.discoveredElementIds).toEqual([26]);
+
+    state = gameReducer(state, {
+      type: 'ADVANCE_MINING',
+      payload: { elementSymbol: 'Fe', units: 3, atomicNumber: 26 },
+    });
+    expect(state.cargo).toEqual({ Fe: 8 });
+    expect(state.discoveredElementIds).toEqual([26]); // no duplicate
+  });
+
+  it('mining different elements creates separate cargo stacks', () => {
+    const state = freshState({
+      gamePhase: 'LANDED_MINING',
+      cargo: {},
+      discoveredElementIds: [],
+    });
+    const r1 = gameReducer(state, {
+      type: 'ADVANCE_MINING',
+      payload: { elementSymbol: 'Fe', units: 1, atomicNumber: 26 },
+    });
+    const r2 = gameReducer(r1, {
+      type: 'ADVANCE_MINING',
+      payload: { elementSymbol: 'Au', units: 2, atomicNumber: 79 },
+    });
+    expect(r2.cargo).toEqual({ Fe: 1, Au: 2 });
+    expect(r2.discoveredElementIds).toEqual([26, 79]);
+  });
+
+  it('ADVANCE_MINING with units: 0 is a no-op', () => {
+    const state = freshState({
+      gamePhase: 'LANDED_MINING',
+      cargo: { Fe: 3 },
+    });
+    const result = gameReducer(state, {
+      type: 'ADVANCE_MINING',
+      payload: { elementSymbol: 'Fe', units: 0, atomicNumber: 26 },
+    });
+    expect(result).toBe(state);
+    expect(result.cargo).toEqual({ Fe: 3 });
+  });
+
+  it('SELECT_MINING_ELEMENT then TAKE_OFF clears target', () => {
+    const state = freshState({
+      gamePhase: 'LANDED_MINING',
+      miningElement: 'Fe',
+    });
+    const result = gameReducer(state, { type: 'TAKE_OFF' });
+    expect(result.miningElement).toBeNull();
+    expect(result.gamePhase).toBe('ORBITING_BODY');
+  });
+});
+
+// ── Slice 3: complete planetary flow variations ────────────────────────────
+
+describe('Slice 3 planetary flow variations', () => {
+  it('Unsafe landing preserves cargo until tow recovery, then wipes it', () => {
+    let state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      cargo: { Fe: 10, Au: 3 },
+      lastSpaceportSystemId: 'sol',
+    });
+    state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'mercury' } });
+    state = gameReducer(state, { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'mercury' } });
+    state = gameReducer(state, { type: 'APPROACH_LANDING' });
+    state = gameReducer(state, { type: 'ADVANCE_LANDING', payload: { safety: 'Unsafe' } });
+
+    // Cargo still held during UNSAFE_RECOVERY
+    expect(state.gamePhase).toBe('UNSAFE_RECOVERY');
+    expect(state.cargo).toEqual({ Fe: 10, Au: 3 });
+
+    // Tow recovery wipes cargo and relocates
+    state = gameReducer(state, { type: 'ACCEPT_TOW_RECOVERY' });
+    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(state.cargo).toEqual({});
+    expect(state.currentLocationId).toBe('sol');
+    expect(state.activeRoute).toEqual([]);
+    expect(state.activeHop).toBeNull();
+  });
+
+  it('Back to System from orbit clears selection and returns to hub', () => {
+    const state = freshState({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: 'earth',
+      scannedBodyIds: ['earth'],
+    });
+    const result = gameReducer(state, { type: 'BACK_TO_SYSTEM' });
+    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(result.selectedBodyId).toBeNull();
+  });
+
+  it('Abort Landing returns to ORBITING_BODY', () => {
+    const state = freshState({ gamePhase: 'LANDING_APPROACH' });
+    const result = gameReducer(state, { type: 'ABORT_LANDING' });
+    expect(result.gamePhase).toBe('ORBITING_BODY');
+  });
+
+  it('APPROACH_LANDING is rejected when body not scanned', () => {
+    const state = freshState({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: 'earth',
+      scannedBodyIds: [],
+    });
+    const result = gameReducer(state, { type: 'APPROACH_LANDING' });
+    expect(result).toBe(state);
     expect(result.gamePhase).toBe('ORBITING_BODY');
   });
 });

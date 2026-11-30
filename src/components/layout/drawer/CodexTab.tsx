@@ -1,24 +1,11 @@
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import { ELEMENTS, type ElementRarity, type PeriodicElement } from '@/lib/elements';
+import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
 import { cn } from '@/lib/utils';
 
 interface CodexTabProps {
   /** Atomic numbers discovered so far, live from the reducer. */
   discoveredElementIds: readonly number[];
-}
-
-function rarityTone(rarity: ElementRarity) {
-  switch (rarity) {
-    case 'common':
-    case 'uncommon':
-      return 'secondary';
-    case 'rare':
-      return 'alert';
-    case 'epic':
-    case 'legendary':
-      return 'destructive';
-  }
 }
 
 function CodexCell({ el, discovered }: { el: PeriodicElement; discovered: boolean }) {

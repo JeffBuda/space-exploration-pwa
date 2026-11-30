@@ -106,7 +106,7 @@ export function useCountdownTimer({
     if (rafRef.current === null) {
       rafRef.current = requestAnimationFrame(tick);
     }
-  }, []);
+  }, [cancelFrame]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pause = useCallback(() => {
     setIsRunning(false);
