@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { StatusBar } from './StatusBar';
-import { BottomDrawer, type BottomDrawerTab, type DrawerState } from './BottomDrawer';
-import type { StarNode, RouteEdge, CargoSlot } from '@/engine/mapTypes';
+import {
+  BottomDrawer,
+  type BottomDrawerTab,
+  type BottomDrawerTabData,
+  type DrawerState,
+} from './BottomDrawer';
 
 export type DrawerTabId = BottomDrawerTab;
 
@@ -32,20 +36,8 @@ export interface ScreenProps {
   /** Active drawer tab */
   activeTab?: DrawerTabId;
   onActiveTabChange?: (tab: DrawerTabId) => void;
-  /** Data for drawer tabs */
-  drawerData?: {
-    /** Nav tab: map nodes/edges for StarMapCanvas */
-    nodes?: Record<string, StarNode>;
-    edges?: RouteEdge[];
-    currentLocationId?: string;
-    activeRoute?: string[];
-    /** Cargo tab */
-    cargoHold?: CargoSlot[];
-    /** Codex tab */
-    discoveredCount?: number;
-    /** Log tab */
-    logEntries?: LogEntry[];
-  };
+  /** Data (and nav callbacks) for drawer tabs, wired to gameReducer by the shell. */
+  drawerData?: BottomDrawerTabData;
 }
 
 export interface LogEntry {
@@ -64,16 +56,9 @@ function resolveDisplaySystemName(
   return `${systemName} → ${transitTargetName}`;
 }
 
-function resolveDrawerData(drawerData: ScreenProps['drawerData']) {
-  return {
-    nodes: drawerData?.nodes,
-    edges: drawerData?.edges,
-    currentLocationId: drawerData?.currentLocationId,
-    activeRoute: drawerData?.activeRoute,
-    cargoHold: drawerData?.cargoHold,
-    discoveredCount: drawerData?.discoveredCount,
-    logEntries: drawerData?.logEntries,
-  };
+// Pass drawer content (and nav callbacks) straight through to the drawer.
+function resolveDrawerData(drawerData: BottomDrawerTabData | undefined): BottomDrawerTabData {
+  return drawerData ?? {};
 }
 
 interface ScreenStatusBarSlotProps {

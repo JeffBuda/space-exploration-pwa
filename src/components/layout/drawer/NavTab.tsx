@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { RouteTab } from '@/components/drawer/RouteTab';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import { ActionButton } from '@/components/elements/ActionButton';
@@ -13,12 +13,18 @@ interface NavTabProps {
   activeRoute?: string[];
   currentEnergy?: number;
   maxEnergy?: number;
-  onEngageWarp?: () => void;
+  summary?: RouteSummary;
+  routeError?: string | null;
+  onEditModeNodeTap?: (nodeId: string) => void;
   onClearRoute?: () => void;
   onRemoveStopAtIndex?: (idx: number) => void;
-  onCloseInspectedNode?: () => void;
-  onTriggerFrontierScan?: (id: string) => void;
+  onEngageWarp?: () => void;
+  onChartFrontierEdge?: (id: string) => void;
+  onSaveRouteSlot?: (slotId: string) => void;
+  onLoadRouteSlot?: (slotId: string) => void;
 }
+
+const DEFAULT_SLOT_ID = 'slot-1';
 
 interface NavTabConfig {
   nodes: Record<string, StarNode>;
@@ -35,7 +41,7 @@ function resolveNavConfig(props: NavTabProps): NavTabConfig {
     nodes: props.nodes ?? {},
     edges: props.edges ?? [],
     currentLocationId,
-    activeRoute: props.activeRoute ?? [currentLocationId],
+    activeRoute: props.activeRoute ?? [],
     currentEnergy: props.currentEnergy ?? 100,
     maxEnergy: props.maxEnergy ?? 100,
   };
@@ -66,22 +72,60 @@ function buildSummary(route: string[], currentEnergy: number): RouteSummary {
   };
 }
 
+function RouteErrorBanner({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-3 py-2 text-xs text-[hsl(var(--color-danger))]">
+      {children}
+    </div>
+  );
+}
+
+function NavSlotBar({
+  hasRoute,
+  onSave,
+  onLoad,
+}: {
+  hasRoute: boolean;
+  onSave: () => void;
+  onLoad: () => void;
+}) {
+  return (
+    <div className="flex gap-2">
+      {hasRoute && (
+        <ActionButton variant="outline" size="sm" onClick={onSave} className="flex-1">
+          Save Route
+        </ActionButton>
+      )}
+      <ActionButton variant="outline" size="sm" onClick={onLoad} className="flex-1">
+        Load Route
+      </ActionButton>
+    </div>
+  );
+}
+
 function MapOverlay({
   nodes,
   edges,
   currentLocationId,
   activeRoute,
   onClose,
+  onEditModeNodeTap,
 }: {
   nodes: Record<string, StarNode>;
   edges: RouteEdge[];
   currentLocationId: string;
   activeRoute: string[];
   onClose: () => void;
+  onEditModeNodeTap: (id: string) => void;
 }) {
   const [mode, setMode] = useState<MapInteractionMode>('edit_route');
   const [inspected, setInspected] = useState<string | null>(null);
-  const handleEditTap = useCallback((_id: string) => setInspected(null), []);
+  const handleEditTap = useCallback(
+    (id: string) => {
+      onEditModeNodeTap(id);
+    },
+    [onEditModeNodeTap]
+  );
   const handleInfoTap = useCallback((id: string) => setInspected(id), []);
   return (
     <div className="z-70 fixed inset-0 flex flex-col bg-background">
@@ -118,7 +162,7 @@ function resolveCurrentNode(nodes: Record<string, StarNode>, currentLocationId: 
       isDiscovered: true,
       hasSpaceport: false,
       isFrontier: false,
-      safety: 'Safe' as const,
+      safety: 'Safe',
       bodyCount: 0,
       resourceHints: [],
     }
@@ -126,30 +170,67 @@ function resolveCurrentNode(nodes: Record<string, StarNode>, currentLocationId: 
 }
 
 /**
- * NavTab — route itinerary and CTA plus a full-screen StarMapCanvas overlay.
- * Reuses the RouteTab elemental pattern for the itinerary / peek card.
+ * NavTab — route itinerary and CTA plus a full-screen StarMapCanvas overlay,
+ * rendered inside the PersistentBottomDrawer's Nav tab. All route mutations
+ * flow through callbacks wired to gameReducer by the shell (App.tsx).
  */
 export function NavTab(props: NavTabProps) {
-  const { nodes, edges, currentLocationId, activeRoute, currentEnergy, maxEnergy } =
-    resolveNavConfig(props);
-  const { onEngageWarp, onClearRoute, onRemoveStopAtIndex, onTriggerFrontierScan } = props;
-
+  const {
+    nodes,
+    edges,
+    currentLocationId,
+    activeRoute,
+    currentEnergy,
+    maxEnergy,
+    summary: summaryProp,
+    routeError,
+    onEditModeNodeTap,
+    onClearRoute,
+    onRemoveStopAtIndex,
+    onEngageWarp,
+    onChartFrontierEdge,
+    onSaveRouteSlot,
+    onLoadRouteSlot,
+  } = props;
+  const config = resolveNavConfig(props);
   const [mapOpen, setMapOpen] = useState(false);
   const [mode] = useState<MapInteractionMode>('edit_route');
   const [inspected, setInspected] = useState<StarNode | null>(null);
 
-  const summary = buildSummary(activeRoute, currentEnergy);
-  const currentNode = resolveCurrentNode(nodes, currentLocationId);
-
-  const handleRemove = useCallback(
-    (idx: number) => onRemoveStopAtIndex?.(idx),
-    [onRemoveStopAtIndex]
-  );
-  const handleClear = useCallback(() => onClearRoute?.(), [onClearRoute]);
-  const handleEngage = useCallback(() => onEngageWarp?.(), [onEngageWarp]);
+  const summary = summaryProp ?? buildSummary(config.activeRoute, config.currentEnergy);
+  const currentNode = resolveCurrentNode(config.nodes, config.currentLocationId);
 
   return (
     <div className="space-y-2">
+      {routeError && <RouteErrorBanner>{routeError}</RouteErrorBanner>}
+      <NavSlotBar
+        hasRoute={config.activeRoute.length > 0}
+        onSave={() => onSaveRouteSlot?.(DEFAULT_SLOT_ID)}
+        onLoad={() => onLoadRouteSlot?.(DEFAULT_SLOT_ID)}
+      />
+      <RouteTab
+        currentNode={currentNode}
+        summary={summary}
+        currentEnergy={config.currentEnergy}
+        maxEnergy={config.maxEnergy}
+        mode={mode}
+        inspectedNode={inspected}
+        routeError={null}
+        onRemoveStopAtIndex={(idx) => {
+          onRemoveStopAtIndex?.(idx);
+          setInspected(null);
+        }}
+        onClearRoute={() => {
+          onClearRoute?.();
+          setInspected(null);
+        }}
+        onEngageWarp={() => {
+          onEngageWarp?.();
+          setMapOpen(false);
+        }}
+        onCloseInspectedNode={() => setInspected(null)}
+        onTriggerFrontierScan={onChartFrontierEdge}
+      />
       <ActionButton
         variant="outline"
         className="w-full justify-center"
@@ -157,27 +238,16 @@ export function NavTab(props: NavTabProps) {
       >
         <Map className="mr-2 h-4 w-4" /> Open Star Map
       </ActionButton>
-      <RouteTab
-        currentNode={currentNode}
-        summary={summary}
-        currentEnergy={currentEnergy}
-        maxEnergy={maxEnergy}
-        mode={mode}
-        inspectedNode={inspected}
-        routeError={null}
-        onRemoveStopAtIndex={handleRemove}
-        onClearRoute={handleClear}
-        onEngageWarp={handleEngage}
-        onCloseInspectedNode={() => setInspected(null)}
-        onTriggerFrontierScan={onTriggerFrontierScan}
-      />
       {mapOpen && (
         <MapOverlay
-          nodes={nodes}
-          edges={edges}
-          currentLocationId={currentLocationId}
-          activeRoute={activeRoute}
+          nodes={config.nodes}
+          edges={config.edges}
+          currentLocationId={config.currentLocationId}
+          activeRoute={config.activeRoute}
           onClose={() => setMapOpen(false)}
+          onEditModeNodeTap={(id) => {
+            onEditModeNodeTap?.(id);
+          }}
         />
       )}
     </div>

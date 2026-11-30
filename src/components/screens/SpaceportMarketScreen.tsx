@@ -1,113 +1,128 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { ModalSheet } from '@/components/elements/ModalSheet';
+import { InputControls } from '@/components/elements/InputControls';
 import { DropdownAndMenu } from '@/components/elements/DropdownAndMenu';
-import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
-import { getElementBySymbol } from '@/lib/game';
+import type { PortMarket, PortPrice } from '@/lib/market';
 
-interface TradeRecord {
-  symbol: string;
-  qty: number;
-  direction: 'buy' | 'sell';
-}
-
-interface TradeFormProps {
-  selectedSymbol: string;
-  onBuy?: (element: PeriodicElement, qty: number) => void;
-  onSell?: (element: PeriodicElement, qty: number) => void;
+interface SpaceportMarketScreenProps {
+  credits: number;
+  cargoHold?: { symbol: string; quantity: number }[];
+  market: PortMarket;
+  onBuy?: (symbol: string, quantity: number, price: number, atomicNumber: number) => void;
+  onSell?: (symbol: string, quantity: number, price: number, atomicNumber: number) => void;
   onLeaveMarket?: () => void;
 }
 
-function TradeDropdown({ selectedSymbol, onBuy, onSell, onLeaveMarket }: TradeFormProps) {
-  const el = getElementBySymbol(selectedSymbol) ?? ELEMENTS[0];
-  const bid = Math.floor(el.baselineValue * 0.7);
-  const ask = Math.max(Math.ceil(el.baselineValue * 1.1), Math.floor(el.baselineValue * 1.4) + 1);
+/**
+ * SpaceportMarketScreen — static seeded bid/ask market at the current port
+ * (SPACEPORT_MARKET). Bid within [0.70x, 1.40x] base value, ask within
+ * [1.10x, 1.80x], whole-integer CR, ask strictly above bid. Element
+ * selector with -1 / +1 / MAX integer quantity stepper; Buy / Sell dispatch
+ * EXECUTE_TRADE and credits/cargo update immediately.
+ */
 
-  return (
-    <div className="w-full space-y-2 rounded-lg border border-border bg-card p-3">
-      <p className="text-xs font-medium text-secondary-foreground">Trade</p>
-      <DropdownAndMenu
-        value={selectedSymbol}
-        onSelect={(v) => onBuy?.(getElementBySymbol(v) ?? ELEMENTS[0], 1)}
-        placeholder="Select Element"
-        options={ELEMENTS.map((e) => ({
-          value: e.symbol,
-          label: `${e.symbol} — ${e.name} (${e.baselineValue}cr)`,
-        }))}
-      />
-      <div className="flex gap-2">
-        <ActionButton variant="default" className="flex-1" onClick={() => onBuy?.(el, 1)}>
-          Buy @ {bid}
-        </ActionButton>
-        <ActionButton variant="secondary" className="flex-1" onClick={() => onSell?.(el, 1)}>
-          Sell @ {ask}
-        </ActionButton>
-      </div>
-      <ActionButton variant="outline" className="w-full" onClick={onLeaveMarket}>
-        Leave Market
-      </ActionButton>
-    </div>
-  );
+function canBuy(price: PortPrice | undefined, credits: number, qty: number): boolean {
+  return !!price && qty >= 1 && credits >= price.ask * qty;
 }
 
-function TradePanel({
-  onBuy,
-  onSell,
-  onLeaveMarket,
-}: {
-  onBuy?: (element: PeriodicElement, qty: number) => void;
-  onSell?: (element: PeriodicElement, qty: number) => void;
-  onLeaveMarket?: () => void;
-}) {
-  const [selectedSymbol] = useState('Fe');
-  const [qty, setQty] = useState(1);
+function canSell(price: PortPrice | undefined, cargoQty: number, qty: number): boolean {
+  return !!price && qty >= 1 && cargoQty >= qty;
+}
 
-  return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4">
-      <TradeDropdown
-        selectedSymbol={selectedSymbol}
-        onBuy={onBuy}
-        onSell={onSell}
-        onLeaveMarket={onLeaveMarket}
-      />
-      <div className="flex gap-2">
-        <ActionButton
-          variant="outline"
-          className="flex-1"
-          onClick={() => setQty((q) => Math.max(1, q - 1))}
-        >
-          -
-        </ActionButton>
-        <span className="font-mono text-xs">{qty}</span>
-        <ActionButton
-          variant="outline"
-          className="flex-1"
-          onClick={() => setQty((q) => Math.min(10, q + 1))}
-        >
-          +
-        </ActionButton>
-      </div>
-      <ActionButton variant="outline" className="w-full" onClick={onLeaveMarket}>
-        Leave Market
-      </ActionButton>
-    </div>
-  );
+function priceDisplay(price: PortPrice | undefined): { bid: number; ask: number } {
+  return { bid: price?.bid ?? 0, ask: price?.ask ?? 0 };
+}
+
+function cargoQtyFor(
+  cargoHold: { symbol: string; quantity: number }[] | undefined,
+  symbol: string
+): number {
+  return cargoHold?.find((c) => c.symbol === symbol)?.quantity ?? 0;
 }
 
 export function SpaceportMarketScreen({
+  credits = 0,
+  cargoHold,
+  market,
   onBuy,
   onSell,
   onLeaveMarket,
-}: {
-  credits: number;
-  cargoHold?: { symbol: string; quantity: number }[];
-  discoveredCount?: number;
-  onBuy?: (element: PeriodicElement, qty: number) => void;
-  onSell?: (element: PeriodicElement, qty: number) => void;
-  onLeaveMarket?: () => void;
-  onTrade?: (record: TradeRecord) => void;
-}) {
+}: SpaceportMarketScreenProps) {
+  const [selectedSymbol, setSelectedSymbol] = useState(Object.keys(market.prices)[0] ?? 'Fe');
+  const [qty, setQty] = useState(1);
+
+  const price = market.prices[selectedSymbol];
+  const cargoQty = cargoQtyFor(cargoHold, selectedSymbol);
+  const buyMax = price ? Math.floor(credits / price.ask) : 0;
+  const stepMax = Math.max(buyMax, cargoQty, 1);
+
+  const handleSelectElement = useCallback((value: string) => {
+    setSelectedSymbol(value);
+    setQty(1);
+  }, []);
+
+  const handleBuy = useCallback(() => {
+    if (!price || qty < 1 || credits < price.ask * qty) return;
+    onBuy?.(selectedSymbol, qty, price.ask, price.atomicNumber);
+  }, [price, selectedSymbol, qty, credits, onBuy]);
+
+  const handleSell = useCallback(() => {
+    if (!price || qty < 1 || cargoQty < qty) return;
+    onSell?.(selectedSymbol, qty, price.bid, price.atomicNumber);
+  }, [price, selectedSymbol, qty, cargoQty, onSell]);
+
+  const { bid, ask } = priceDisplay(price);
+
   return (
-    <TradePanel onBuy={onBuy} onSell={onSell} onLeaveMarket={onLeaveMarket} />
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
+      <DropdownAndMenu
+        value={selectedSymbol}
+        onSelect={handleSelectElement}
+        placeholder="Select Element"
+        options={Object.values(market.prices).map((p) => ({
+          value: p.symbol,
+          label: `${p.symbol} — ${p.name} (bid ${p.bid} CR · ask ${p.ask} CR)`,
+        }))}
+      />
+      <div className="flex gap-2 text-xs text-muted-foreground">
+        <StatusBadge tone="secondary" compact>
+          Bid {bid} CR
+        </StatusBadge>
+        <StatusBadge tone="default" compact>
+          Ask {ask} CR
+        </StatusBadge>
+      </div>
+      <InputControls.Stepper
+        value={qty}
+        min={1}
+        max={stepMax}
+        onChange={setQty}
+        label="Quantity"
+        disabled={stepMax < 1}
+        maxButtonLabel="Max"
+      />
+      <div className="flex w-full gap-2">
+        <ActionButton
+          variant="default"
+          className="flex-1"
+          disabled={!canBuy(price, credits, qty)}
+          onClick={handleBuy}
+        >
+          Buy {qty} @ {ask} CR
+        </ActionButton>
+        <ActionButton
+          variant="secondary"
+          className="flex-1"
+          disabled={!canSell(price, cargoQty, qty)}
+          onClick={handleSell}
+        >
+          Sell {qty} @ {bid} CR
+        </ActionButton>
+      </div>
+      <ActionButton variant="outline" className="w-full" onClick={onLeaveMarket}>
+        Leave Market
+      </ActionButton>
+    </div>
   );
 }

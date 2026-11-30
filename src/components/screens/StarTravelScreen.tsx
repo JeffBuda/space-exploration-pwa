@@ -1,123 +1,131 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActionButton } from '@/components/elements/ActionButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
-import { useCadenceClicker } from '@/hooks/useCadenceClicker';
-import { calculateTravelTimeSeconds, formatTimeHMS } from '@/lib/game';
+import { StatusBadge } from '@/components/elements/StatusBadge';
+import { Zap } from 'lucide-react';
+import { formatTimeHMS } from '@/lib/game';
+import { GAME_CONSTANTS } from '@/engine/constants';
 
 export interface StarTravelScreenProps {
   fromNodeId: string;
   toNodeId: string;
-  distanceLY: number;
+  legDurationSeconds: number;
   energyCost: number;
-  onTimeSkip: () => void;
+  remainingSeconds: number;
+  legsRemaining: number;
+  onTick: (seconds: number) => void;
+  onTimeSkip: (comboTier: number) => void;
   onCancelHop: () => void;
-  onEmergencyDrop: (progressRatio: number) => void;
-  droppedAt?: string | null;
-  arrivedAt?: string | null;
-  phase: 'transit' | 'arrived' | 'dropped' | 'none';
-}
-
-function TransitCard({
-  fromNodeId,
-  toNodeId,
-  distanceLY,
-  secondsRemaining,
-  onTimeSkip,
-  onCancelHop,
-}: {
-  fromNodeId: string;
-  toNodeId: string;
-  distanceLY: number;
-  secondsRemaining: number;
-  onTimeSkip: () => void;
-  onCancelHop: () => void;
-}) {
-  return (
-    <div className="w-full max-w-[360px] space-y-4 rounded-2xl border border-border bg-card p-5 shadow-2xl">
-      <div className="text-sm font-semibold text-foreground">
-        {fromNodeId} → {toNodeId}
-      </div>
-      <div className="space-y-1 text-center">
-        <ProgressMeter value={1 - secondsRemaining / calculateTravelTimeSeconds(distanceLY)} />
-        <div className="text-center font-mono text-2xl font-bold text-primary">
-          {formatTimeHMS(secondsRemaining)}
-        </div>
-        <div className="text-[10px] uppercase text-muted-foreground">Remaining</div>
-      </div>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={onCancelHop}
-          className="flex-1 rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] py-2.5 text-xs font-bold text-[hsl(var(--color-danger))]"
-        >
-          ✕ Cancel Hop (Emergency Drop)
-        </button>
-        <button
-          type="button"
-          className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-bold text-primary-foreground"
-          onClick={onTimeSkip}
-        >
-          Time-Skip
-        </button>
-      </div>
-    </div>
-  );
 }
 
 /**
  * StarTravelScreen — full-viewport single-leg warp transit (IN_TRANSIT).
- * Live MM:SS countdown, goal-gradient progress bar, and Cancel Hop (Emergency Drop).
+ * Live MM:SS countdown driven by requestAnimationFrame + timestamp deltas
+ * (never setInterval), goal-gradient progress bar, exponential time-skip
+ * clicker, and Cancel Hop (Emergency Drop). No bottom drawer.
  */
 export function StarTravelScreen({
   fromNodeId,
   toNodeId,
-  distanceLY,
+  legDurationSeconds,
   energyCost,
+  remainingSeconds,
+  legsRemaining,
+  onTick,
   onTimeSkip,
   onCancelHop,
-  onEmergencyDrop,
-  phase,
 }: StarTravelScreenProps) {
-  const cadence = useCadenceClicker();
-  const [secondsRemaining, setSecondsRemaining] = useState(calculateTravelTimeSeconds(distanceLY));
+  const remainingRef = useRef(remainingSeconds);
+  const onTickRef = useRef(onTick);
 
-  const handleTimeSkip = useCallback(() => {
-    if (phase !== 'transit') return;
-    const skip = Math.min(Math.floor(Math.pow(1.35, cadence.comboTier + 1)), 300);
-    onTimeSkip?.();
-    setSecondsRemaining((prev) => Math.max(0, prev - skip));
-  }, [onTimeSkip, cadence.comboTier, phase]);
-
+  // Keep refs in sync with props (run after commit, never during render).
   useEffect(() => {
-    if (phase !== 'transit') return;
-    const id = setInterval(() => {
-      setSecondsRemaining((s) => Math.max(0, s - 1));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [phase]);
+    remainingRef.current = remainingSeconds;
+    onTickRef.current = onTick;
+  }, [remainingSeconds, onTick]);
 
-  const handleCancel = useCallback(() => {
-    onCancelHop?.();
-    console.log('Cancel hop called');
-  }, [onCancelHop]);
+  // ── Delta-driven transit tick (wall-clock via performance.now) ────────
+  // Accumulates elapsed milliseconds and dispatches one tick per elapsed
+  // second so background-tab throttling never loses or duplicates seconds.
+  useEffect(() => {
+    if (remainingRef.current <= 0) return;
+    let lastTimestamp: number | null = null;
+    let accumulator = 0;
+    let animationFrameId = 0;
 
-  const handleEmergency = useCallback(
-    (ratio: number) => {
-      onEmergencyDrop(ratio);
-      console.log('Emergency drop at', ratio);
-    },
-    [onEmergencyDrop]
-  );
+    const step = (now: number): void => {
+      if (lastTimestamp === null) {
+        lastTimestamp = now;
+      } else {
+        accumulator += now - lastTimestamp;
+        lastTimestamp = now;
+        while (accumulator >= 1000 && remainingRef.current > 0) {
+          accumulator -= 1000;
+          remainingRef.current -= 1;
+          onTickRef.current(1);
+        }
+      }
+      animationFrameId = requestAnimationFrame(step);
+    };
+
+    animationFrameId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(animationFrameId);
+  }, []);
+
+  // ── Exponential time-skip clicker (800 ms cadence decay) ──────────────
+  const [comboTier, setComboTier] = useState(0);
+  const [secondsPerTap, setSecondsPerTap] = useState(1);
+  const lastTapRef = useRef(0);
+
+  const handleTimeSkipTap = useCallback(() => {
+    const now = performance.now();
+    const newCombo =
+      now - lastTapRef.current > GAME_CONSTANTS.CLICKER_DECAY_MS ? 0 : Math.min(comboTier + 1, 20);
+    setComboTier(newCombo);
+    lastTapRef.current = now;
+    const skip = newCombo <= 0 ? 1 : Math.floor(Math.pow(1.35, newCombo));
+    setSecondsPerTap(skip);
+    onTimeSkip(newCombo);
+  }, [comboTier, onTimeSkip]);
+
+  const progress =
+    legDurationSeconds > 0
+      ? ((legDurationSeconds - remainingSeconds) / legDurationSeconds) * 100
+      : 0;
+  const legsLabel =
+    legsRemaining > 0
+      ? `${legsRemaining} leg${legsRemaining > 1 ? 's' : ''} remaining`
+      : 'Final leg';
 
   return (
     <div className="fixed inset-0 z-50 flex select-none flex-col items-center justify-center bg-background/95 p-6 font-sans backdrop-blur-sm">
-      <TransitCard
-        fromNodeId={fromNodeId}
-        toNodeId={toNodeId}
-        distanceLY={distanceLY}
-        secondsRemaining={secondsRemaining}
-        onTimeSkip={handleTimeSkip}
-        onCancelHop={handleCancel}
-      />
+      <div className="w-full max-w-[360px] space-y-4 rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-semibold">{fromNodeId}</span>
+          <span className="font-mono text-xs text-muted-foreground">{energyCost} EN</span>
+          <span className="text-sm font-semibold">{toNodeId}</span>
+        </div>
+        <div className="space-y-1 text-center">
+          <ProgressMeter value={progress} label="Warp progress" accelerateTail />
+          <div className="font-mono text-2xl font-bold text-primary">
+            {formatTimeHMS(remainingSeconds)}
+          </div>
+          <StatusBadge tone="secondary" compact>
+            {legsLabel}
+          </StatusBadge>
+        </div>
+        <div className="flex gap-2">
+          <ActionButton variant="default" onClick={handleTimeSkipTap} className="flex-1">
+            <Zap className="mr-2 h-4 w-4" /> Spool Drive ×{secondsPerTap}
+          </ActionButton>
+          <ActionButton variant="destructive" onClick={onCancelHop} className="flex-1">
+            ✕ Cancel Hop (Emergency Drop)
+          </ActionButton>
+        </div>
+        <p className="text-center font-mono text-[10px] text-muted-foreground">
+          Combo {comboTier}x · decays after {GAME_CONSTANTS.CLICKER_DECAY_MS} ms pause
+        </p>
+      </div>
     </div>
   );
 }

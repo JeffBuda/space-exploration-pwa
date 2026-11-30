@@ -8,7 +8,7 @@ import { CargoTab } from './drawer/CargoTab';
 import { CodexTab } from './drawer/CodexTab';
 import { LogTab } from './drawer/LogTab';
 import { DebugTab } from './drawer/DebugTab';
-import type { StarNode, RouteEdge, CargoSlot } from '@/engine/mapTypes';
+import type { StarNode, RouteEdge, CargoSlot, RouteSummary } from '@/engine/mapTypes';
 
 export type BottomDrawerTab = 'nav' | 'cargo' | 'codex' | 'log' | 'debug';
 
@@ -20,12 +20,26 @@ export interface BottomDrawerTabData {
   edges?: RouteEdge[];
   currentLocationId?: string;
   activeRoute?: string[];
+  currentEnergy?: number;
+  maxEnergy?: number;
+  /** Computed anchored route summary (energy cost, affordability, legs). */
+  summary?: RouteSummary;
+  /** Transient route error from the last map tap (displayed in the Nav tab). */
+  routeError?: string | null;
   /** Cargo tab */
   cargoHold?: CargoSlot[];
   /** Codex tab */
   discoveredCount?: number;
   /** Log tab */
   logEntries?: { timestamp: number; phase: string; message: string }[];
+  /** Nav tab callbacks, wired to gameReducer by the shell. */
+  onEditModeNodeTap?: (nodeId: string) => void;
+  onClearRoute?: () => void;
+  onRemoveStopAtIndex?: (idx: number) => void;
+  onEngageWarp?: () => void;
+  onChartFrontierEdge?: (frontierNodeId: string) => void;
+  onSaveRouteSlot?: (slotId: string) => void;
+  onLoadRouteSlot?: (slotId: string) => void;
 }
 
 interface BottomDrawerProps {
@@ -112,6 +126,17 @@ function renderDrawerPanel(tab: BottomDrawerTab, data: BottomDrawerTabData) {
           edges={data.edges}
           currentLocationId={data.currentLocationId}
           activeRoute={data.activeRoute}
+          currentEnergy={data.currentEnergy}
+          maxEnergy={data.maxEnergy}
+          summary={data.summary}
+          routeError={data.routeError}
+          onEditModeNodeTap={data.onEditModeNodeTap}
+          onClearRoute={data.onClearRoute}
+          onRemoveStopAtIndex={data.onRemoveStopAtIndex}
+          onEngageWarp={data.onEngageWarp}
+          onChartFrontierEdge={data.onChartFrontierEdge}
+          onSaveRouteSlot={data.onSaveRouteSlot}
+          onLoadRouteSlot={data.onLoadRouteSlot}
         />
       );
     case 'cargo':

@@ -13,7 +13,8 @@ import { MiningScreen } from '@/components/screens/MiningScreen';
 import { PirateScreen } from '@/components/screens/PirateScreen';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
-import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
+import { ELEMENTS } from '@/lib/elements';
+import { getPortMarket } from '@/lib/market';
 import type { CargoSlot } from '@/engine/mapTypes';
 
 const MAX_ENERGY = 100;
@@ -191,7 +192,7 @@ function DemoShell({ phase, children }: { phase: string; children: (api: DemoApi
   const [energy, setEnergy] = useState(initial.energy ?? MAX_ENERGY);
   const [cargoHold, setCargoHold] = useState<CargoSlot[]>(initial.cargoHold ?? []);
   const [discoveredCount, setDiscoveredCount] = useState(initial.discoveredCount ?? 0);
-  const [logEntries] = useState<LogEntry[]>(initial.logEntries ?? []);
+  const [logEntries, setLogEntries] = useState<LogEntry[]>(initial.logEntries ?? []);
   const [activeTab, setActiveTab] = useState<DrawerTabId>('nav');
 
   const addCredits = (delta: number) => setCredits((c) => c + Math.floor(delta));
@@ -324,7 +325,7 @@ export const StarSystemHub: Story = {
   },
   render: () => (
     <DemoShell phase="STAR_SYSTEM_HUB">
-      {(_api) => (
+      {(api) => (
         <StarSystemScreen
           routeSummary={{
             legs: [
@@ -368,8 +369,6 @@ export const SpaceportWelcome: Story = {
       {(api) => (
         <SpaceportWelcomeScreen
           credits={api.credits}
-          cargoHold={api.cargoHold}
-          discoveredCount={api.discoveredCount}
           onEnterMarket={() => {}}
           onUndock={() => {}}
           onContinueRoute={() => {}}
@@ -385,7 +384,7 @@ export const SpaceportMarket: Story = {
     docs: {
       description: {
         story:
-          'Bid/Ask order book with interactive element selector, -1/+1/MAX stepper, Buy/Sell execution updating Credits & Cargo, TradeConfirmationModal, and Leave Market.',
+          'Static seeded bid/ask market with element selector, -1/+1/MAX stepper, Buy/Sell execution updating Credits & Cargo immediately, and Leave Market.',
       },
     },
   },
@@ -395,17 +394,16 @@ export const SpaceportMarket: Story = {
         <SpaceportMarketScreen
           credits={api.credits}
           cargoHold={api.cargoHold}
-          discoveredCount={api.discoveredCount}
-          onBuy={(_element: PeriodicElement, qty: number) => {
-            api.addCredits(-(_element.baselineValue * 0.7 * qty));
-            api.addCargo(_element.symbol, qty);
+          market={getPortMarket('sol')}
+          onBuy={(symbol, qty, price) => {
+            api.addCredits(-price * qty);
+            api.addCargo(symbol, qty);
           }}
-          onSell={(_element: PeriodicElement, qty: number) => {
-            api.addCredits(_element.baselineValue * 1.1 * qty);
-            api.addCargo(_element.symbol, -qty);
+          onSell={(symbol, qty, price) => {
+            api.addCredits(price * qty);
+            api.addCargo(symbol, -qty);
           }}
           onLeaveMarket={() => {}}
-          onTrade={() => {}}
         />
       )}
     </DemoShell>
@@ -428,14 +426,13 @@ export const InTransit: Story = {
         <StarTravelScreen
           fromNodeId="Sol"
           toNodeId="Proxima"
-          distanceLY={4.2}
-          energyCost={42}
+          legDurationSeconds={120}
+          energyCost={7}
+          remainingSeconds={45}
+          legsRemaining={1}
+          onTick={() => {}}
           onTimeSkip={() => {}}
           onCancelHop={() => {}}
-          onEmergencyDrop={() => {}}
-          droppedAt={null}
-          arrivedAt={null}
-          phase="transit"
         />
       )}
     </DemoShell>
