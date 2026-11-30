@@ -141,10 +141,32 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(result.selectedBodyId).toBe('earth');
   });
 
-  it('ENTER_SPACEPORT moves to SPACEPORT_WELCOME', () => {
+  it('ENTER_SPACEPORT with hasSpaceport: true moves to SPACEPORT_WELCOME', () => {
     const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
-    const result = gameReducer(state, { type: 'ENTER_SPACEPORT' });
+    const result = gameReducer(state, {
+      type: 'ENTER_SPACEPORT',
+      payload: { hasSpaceport: true },
+    });
     expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
+  });
+
+  it('ENTER_SPACEPORT rejects hasSpaceport: false', () => {
+    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
+    const result = gameReducer(state, {
+      type: 'ENTER_SPACEPORT',
+      payload: { hasSpaceport: false },
+    });
+    expect(result).toBe(state);
+    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
+  });
+
+  it('ENTER_SPACEPORT rejects a non-hub phase', () => {
+    const state = freshState({ gamePhase: 'IN_TRANSIT' });
+    const result = gameReducer(state, {
+      type: 'ENTER_SPACEPORT',
+      payload: { hasSpaceport: true },
+    });
+    expect(result).toBe(state);
   });
 
   it('ENGAGE_WARP requires a non-empty route and enough energy', () => {
@@ -167,6 +189,52 @@ describe('STAR_SYSTEM_HUB', () => {
         payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 },
       })
     ).toBe(poor);
+  });
+
+  it('ENGAGE_WARP requires STAR_SYSTEM_HUB or SPACEPORT_WELCOME phase', () => {
+    const inTransit = freshState({
+      gamePhase: 'IN_TRANSIT',
+      activeRoute: ['proxima'],
+      currentEnergy: 100,
+    });
+    expect(
+      gameReducer(inTransit, {
+        type: 'ENGAGE_WARP',
+        payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 },
+      })
+    ).toBe(inTransit);
+
+    const orbiting = freshState({
+      gamePhase: 'ORBITING_BODY',
+      activeRoute: ['proxima'],
+      currentEnergy: 100,
+    });
+    expect(
+      gameReducer(orbiting, {
+        type: 'ENGAGE_WARP',
+        payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 },
+      })
+    ).toBe(orbiting);
+  });
+
+  it('ENGAGE_WARP rejects a non-positive first leg energy cost', () => {
+    const state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      activeRoute: ['proxima'],
+      currentEnergy: 100,
+    });
+    expect(
+      gameReducer(state, {
+        type: 'ENGAGE_WARP',
+        payload: { firstLegEnergyCost: 0, firstLegSeconds: 60 },
+      })
+    ).toBe(state);
+    expect(
+      gameReducer(state, {
+        type: 'ENGAGE_WARP',
+        payload: { firstLegEnergyCost: -3, firstLegSeconds: 60 },
+      })
+    ).toBe(state);
   });
 
   it('ENGAGE_WARP deducts leg energy, sets the hop, and moves to IN_TRANSIT', () => {
@@ -797,7 +865,7 @@ describe('purity (zero mutation)', () => {
     const actions: GameAction[] = [
       { type: 'SELECT_BODY', payload: { bodyId: 'earth' } },
       { type: 'BACK_TO_SYSTEM' },
-      { type: 'ENTER_SPACEPORT' },
+      { type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } },
       { type: 'ENTER_MARKET' },
       { type: 'UNDOCK_TO_ORBIT' },
       { type: 'LEAVE_MARKET' },
@@ -844,5 +912,110 @@ describe('purity (zero mutation)', () => {
     expect(state.activeHop?.remainingSeconds).toBe(60);
     expect(state.routeSlots).toEqual({ s1: ['a'] });
     expect(Object.isFrozen(state.cargo)).toBe(true);
+  });
+});
+
+// ── Slice 2 end-to-end: hub ↔ market ↔ transit flow ───────────────────────
+
+describe('Slice 2 end-to-end flow', () => {
+  it('walks a full hub → market → route plot → transit → cancel loop', () => {
+    // ── Arrive at a spaceport ──
+    let state = freshState({
+      gamePhase: 'SPACEPORT_WELCOME',
+      credits: 200,
+      currentEnergy: 100,
+      currentLocationId: 'sol',
+    });
+    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
+
+    // ── Market: buy then sell at integer CR prices ──
+    state = gameReducer(state, { type: 'ENTER_MARKET' });
+    expect(state.gamePhase).toBe('SPACEPORT_MARKET');
+
+    state = gameReducer(state, {
+      type: 'EXECUTE_TRADE',
+      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: 10, atomicNumber: 26 },
+    });
+    expect(state.credits).toBe(170);
+    expect(state.cargo).toEqual({ Fe: 3 });
+    expect(state.discoveredElementIds).toEqual([26]);
+
+    state = gameReducer(state, {
+      type: 'EXECUTE_TRADE',
+      payload: { direction: 'SELL', symbol: 'Fe', quantity: 1, price: 14, atomicNumber: 26 },
+    });
+    expect(state.credits).toBe(184);
+    expect(state.cargo).toEqual({ Fe: 2 });
+
+    state = gameReducer(state, { type: 'LEAVE_MARKET' });
+    expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
+
+    // ── Plot a 2-hop route anchored at Sol ──
+    state = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'proxima' } });
+    state = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'epsilon' } });
+    expect(state.activeRoute).toEqual(['proxima', 'epsilon']);
+    expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
+
+    // ── Engage warp on leg 1 (Sol → Proxima, 5 EN / 60s) ──
+    state = gameReducer(state, {
+      type: 'ENGAGE_WARP',
+      payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 },
+    });
+    expect(state.gamePhase).toBe('IN_TRANSIT');
+    expect(state.currentEnergy).toBe(95);
+    expect(state.activeHop).toEqual(hop('sol', 'proxima', 60, 5));
+    expect(state.activeRoute).toEqual(['proxima', 'epsilon']);
+
+    // ── Exponential time-skip clicker (tier 3 → floor(1.35^3) = 2s) ──
+    state = gameReducer(state, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } });
+    expect(state.activeHop?.remainingSeconds).toBe(58);
+
+    // ── Tick to arrival at the intermediate spaceport → route shifts ──
+    state = gameReducer(state, {
+      type: 'TICK_TRANSIT',
+      payload: { seconds: 58, destinationHasSpaceport: true },
+    });
+    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(state.currentLocationId).toBe('proxima');
+    expect(state.activeRoute).toEqual(['epsilon']);
+    expect(state.activeHop).toBeNull();
+
+    // ── Re-engage from the spaceport for leg 2, then emergency-drop home ──
+    state = gameReducer(state, {
+      type: 'ENGAGE_WARP',
+      payload: { firstLegEnergyCost: 7, firstLegSeconds: 100 },
+    });
+    expect(state.gamePhase).toBe('IN_TRANSIT');
+    expect(state.activeHop?.fromNodeId).toBe('proxima');
+    expect(state.activeHop?.toNodeId).toBe('epsilon');
+
+    state = gameReducer(state, { type: 'CANCEL_HOP' });
+    expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(state.currentLocationId).toBe('proxima'); // origin, never the target
+    expect(state.currentEnergy).toBe(88); // spent energy is not refunded
+    expect(state.activeRoute).toEqual([]);
+    expect(state.activeHop).toBeNull();
+  });
+
+  it('LOAD_ROUTE_SLOT auto-reverses when at the saved route destination', () => {
+    const saved = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      currentLocationId: 'epsilon',
+      activeRoute: ['proxima'],
+      routeSlots: { 'slot-1': ['proxima', 'epsilon'] },
+    });
+    const loaded = gameReducer(saved, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } });
+    expect(loaded.activeRoute).toEqual(['epsilon', 'proxima']); // reversed for the trip home
+
+    const notAtDestination = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      currentLocationId: 'sol',
+      activeRoute: [],
+      routeSlots: { 'slot-1': ['proxima', 'epsilon'] },
+    });
+    expect(
+      gameReducer(notAtDestination, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } })
+        .activeRoute
+    ).toEqual(['proxima', 'epsilon']);
   });
 });
