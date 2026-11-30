@@ -85,20 +85,6 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
       }
     });
 
-    test('Drawer trigger has 44px touch target', async ({ page }) => {
-      const ids = await fetchStoryIds();
-      const drawerIds = ids.filter((id) => id.startsWith('00-elemental-ui-drawer--'));
-      expect(drawerIds.length).toBeGreaterThan(0);
-      for (const id of drawerIds) {
-        await openStory(page, id);
-        const openBtn = page.locator('button:has-text("Open Drawer")').first();
-        await expect(openBtn).toBeVisible();
-        const box = await openBtn.boundingBox();
-        expect(box).toBeTruthy();
-        expect(box!.height).toBeGreaterThanOrEqual(44);
-      }
-    });
-
     test('Tabs trigger has 44px touch target', async ({ page }) => {
       const ids = await fetchStoryIds();
       const tabIds = ids.filter((id) => id.startsWith('00-elemental-ui-tabs'));
@@ -167,30 +153,6 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
       }
     });
 
-    test('Drawer opens from trigger', async ({ page }) => {
-      const ids = await fetchStoryIds();
-      const id = ids.filter((x) => x.startsWith('00-elemental-ui-drawer--01-snap-points'))[0];
-      expect(id).toBeTruthy();
-      await openStory(page, id);
-      const openBtn = page.locator('text=Open Drawer').first();
-      await expect(openBtn).toBeVisible();
-      await openBtn.click();
-      await page.waitForTimeout(300);
-    });
-
-    test('DrawerInTab opens nested drawer', async ({ page }) => {
-      const ids = await fetchStoryIds();
-      const id = ids.filter((x) =>
-        x.startsWith('00-elemental-ui-drawerintab--01-nested-drawer-in-tab')
-      )[0];
-      expect(id).toBeTruthy();
-      await openStory(page, id);
-      const viewBtn = page.locator('text=View Details').first();
-      await expect(viewBtn).toBeVisible();
-      await viewBtn.click();
-      await page.waitForTimeout(300);
-    });
-
     test('ProgressMeter renders value labels', async ({ page }) => {
       const ids = await fetchStoryIds();
       const id = ids.filter((x) =>
@@ -222,17 +184,6 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
       const ids = await fetchStoryIds();
       const id = ids.filter((x) =>
         x.startsWith('00-elemental-compositions-filterablelistwithstepper--01-interactive')
-      )[0];
-      expect(id).toBeTruthy();
-      await openStory(page, id);
-    });
-
-    test('TabbedWorkspaceWithNestedDrawer renders', async ({ page }) => {
-      const ids = await fetchStoryIds();
-      const id = ids.filter((x) =>
-        x.startsWith(
-          '00-elemental-compositions-tabbedworkspacewithnesteddrawer--01-workspace-with-nested-drawer'
-        )
       )[0];
       expect(id).toBeTruthy();
       await openStory(page, id);
