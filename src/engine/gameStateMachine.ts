@@ -1,0 +1,141 @@
+/**
+ * Pure finite state machine for the Space Exploration Idle PWA.
+ *
+ * Enforces the 12 canonical `GamePhase` states and their transitions per the
+ * Living Design & Architecture Bible. Zero React, zero DOM, no `window` /
+ * `Date` / `Math.random` — every reducer handler is pure and copy-on-write.
+ * The input `GameState` is never mutated; arrays are never touched with
+ * `.push()`, `.pop()`, `.splice()`, `.shift()`, `.unshift()`, `.sort()`, or
+ * `.reverse()`.
+ *
+ * Handler implementations live in `gameStateMachine.transitions.ts` and
+ * `gameStateMachine.orbits.ts`; this module owns the types, the initial
+ * state, the helpers, the dispatch table, and the exported `gameReducer`.
+ */
+import type { GamePhase, GameState, GameAction, ActiveHop } from './gameStateMachine.types';
+import { GAME_CONSTANTS } from './constants';
+import {
+  toggleSystemMenu,
+  toggleDebugConsole,
+  resetNewRun,
+  handleCompleteInstall,
+  handleSelectBody,
+  handleEnterSpaceport,
+  handleEngageWarp,
+  handleEnterMarket,
+  handleUndockToOrbit,
+  handleLeaveMarket,
+  handleExecuteTrade,
+  handleTickTransit,
+  handleTimeSkipClick,
+  handleCancelHop,
+  handleTriggerPirateAmbush,
+  handleEvadePulse,
+  handlePirateBreach,
+  handleAcknowledgePirateLoss,
+} from './gameStateMachine.transitions';
+import {
+  handleStartOrAdvanceScan,
+  handleApproachLanding,
+  handleBackToSystem,
+  handleAdvanceLanding,
+  handleAbortLanding,
+  handleAcceptTowRecovery,
+  handleSelectMiningElement,
+  handleAdvanceMining,
+  handleTakeOff,
+  handleContinueEndlessMode,
+  handlePlotRouteNode,
+  handleClearRoute,
+  handleSaveRouteSlot,
+  handleLoadRouteSlot,
+  handleChartFrontierEdge,
+} from './gameStateMachine.orbits';
+
+// Re-export the public API from a single module.
+export type { GamePhase, GameState, GameAction, ActiveHop };
+
+// ── Initial state ────────────────────────────────────────────────────────────
+
+/**
+ * Build the deterministic starting state for a new run.
+ *
+ * `_seed` is accepted for future deterministic sector generation; this slice
+ * keeps the starting location at Sol and the install gate as the entry phase.
+ */
+export function createInitialGameState(_seed: string): GameState {
+  return {
+    gamePhase: 'INSTALL_GATE',
+    credits: GAME_CONSTANTS.INITIAL_CREDITS,
+    currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
+    maxEnergy: GAME_CONSTANTS.MAX_ENERGY,
+    cargo: {},
+    discoveredElementIds: [],
+    endlessMode: false,
+    currentLocationId: 'sol',
+    lastSpaceportSystemId: 'sol',
+    activeRoute: [],
+    activeHop: null,
+    selectedBodyId: null,
+    scannedBodyIds: [],
+    miningElement: null,
+    ambushTriggeredThisLeg: false,
+    routeSlots: {},
+    systemMenuOpen: false,
+    debugConsoleOpen: false,
+  };
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+// ── Dispatch table (keeps `gameReducer` itself below the complexity budget) ─
+
+type StateHandler = (state: GameState, action: GameAction) => GameState;
+
+const HANDLERS: Record<string, StateHandler> = {
+  COMPLETE_INSTALL: (state, action) => handleCompleteInstall(state, action),
+  SELECT_BODY: (state, action) => handleSelectBody(state, action),
+  ENTER_SPACEPORT: handleEnterSpaceport,
+  ENGAGE_WARP: (state, action) => handleEngageWarp(state, action),
+  ENTER_MARKET: handleEnterMarket,
+  UNDOCK_TO_ORBIT: handleUndockToOrbit,
+  LEAVE_MARKET: handleLeaveMarket,
+  EXECUTE_TRADE: (state, action) => handleExecuteTrade(state, action),
+  TICK_TRANSIT: (state, action) => handleTickTransit(state, action),
+  TIME_SKIP_CLICK: (state, action) => handleTimeSkipClick(state, action),
+  CANCEL_HOP: handleCancelHop,
+  TRIGGER_PIRATE_AMBUSH: handleTriggerPirateAmbush,
+  EVADE_PULSE: (state, action) => handleEvadePulse(state, action),
+  PIRATE_BREACH: handlePirateBreach,
+  ACKNOWLEDGE_PIRATE_LOSS: (state, action) => handleAcknowledgePirateLoss(state, action),
+  START_OR_ADVANCE_SCAN: (state, action) => handleStartOrAdvanceScan(state, action),
+  APPROACH_LANDING: handleApproachLanding,
+  BACK_TO_SYSTEM: handleBackToSystem,
+  ADVANCE_LANDING: (state, action) => handleAdvanceLanding(state, action),
+  ABORT_LANDING: handleAbortLanding,
+  ACCEPT_TOW_RECOVERY: handleAcceptTowRecovery,
+  SELECT_MINING_ELEMENT: (state, action) => handleSelectMiningElement(state, action),
+  ADVANCE_MINING: (state, action) => handleAdvanceMining(state, action),
+  TAKE_OFF: handleTakeOff,
+  CONTINUE_ENDLESS_MODE: handleContinueEndlessMode,
+  RESET_NEW_RUN: resetNewRun,
+  TOGGLE_SYSTEM_MENU: toggleSystemMenu,
+  TOGGLE_DEBUG_CONSOLE: toggleDebugConsole,
+  PLOT_ROUTE_NODE: (state, action) => handlePlotRouteNode(state, action),
+  CLEAR_ROUTE: handleClearRoute,
+  SAVE_ROUTE_SLOT: (state, action) => handleSaveRouteSlot(state, action),
+  LOAD_ROUTE_SLOT: (state, action) => handleLoadRouteSlot(state, action),
+  CHART_FRONTIER_EDGE: (state, action) => handleChartFrontierEdge(state, action),
+};
+
+// ── Reducer ──────────────────────────────────────────────────────────────────
+
+/**
+ * Pure finite-state reducer. Returns a new `GameState` for every action;
+ * never mutates the input. Unknown action types return state unchanged.
+ */
+export function gameReducer(state: GameState, action: GameAction): GameState {
+  const handler = HANDLERS[action.type];
+  if (!handler) return state;
+  return handler(state, action);
+}
