@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useCadenceClicker } from './useCadenceClicker';
-import type {
-  StarMapState,
-  StarMapAction,
-  AmbushState,
-} from '@/lib/starmapState';
+import type { StarMapState, StarMapAction, AmbushState } from '@/lib/starmapState';
 // eslint-disable-next-line no-duplicate-imports
 import { starMapReducer, createInitialState } from '@/lib/starmapState';
 import { buildRouteHops, STARTER_CARGO, START_SYSTEM_ID } from '@/lib/starmap';
