@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CLICKER_DECAY_MS } from '@/lib/game';
 
 /**
  * Cadence-scaling clicker shared by story demos.
  *
  * Initial tap = -1s, scaling exponentially via Math.pow(1.35, comboTier),
- * decaying back to 1s when tapping pauses (> 1s between taps). Combo caps at 20.
+ * decaying back to 1s when tapping pauses (> CLICKER_DECAY_MS between taps).
+ * Combo caps at 20.
  *
  * Extracted from PersistentCommandDrawer.stories.tsx so the clicker logic lives
  * in one place instead of being duplicated across demos.
@@ -28,7 +30,7 @@ export function useCadenceClicker() {
     (now: number) => {
       clearDecay();
       let newCombo: number;
-      if (now - lastTap > 1000) {
+      if (now - lastTap > CLICKER_DECAY_MS) {
         newCombo = 0;
       } else {
         newCombo = Math.min(comboTier + 1, 20);
@@ -41,7 +43,7 @@ export function useCadenceClicker() {
         setComboTier(0);
         setSecondsPerTap(1);
         decayTimer.current = null;
-      }, 1000);
+      }, CLICKER_DECAY_MS);
       return skip;
     },
     [comboTier, lastTap, clearDecay]

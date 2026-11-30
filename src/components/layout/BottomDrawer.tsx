@@ -28,8 +28,8 @@ export interface BottomDrawerTabData {
   routeError?: string | null;
   /** Cargo tab */
   cargoHold?: CargoSlot[];
-  /** Codex tab */
-  discoveredCount?: number;
+  /** Codex tab: atomic numbers discovered so far (live from gameReducer). */
+  discoveredElementIds?: readonly number[];
   /** Log tab */
   logEntries?: { timestamp: number; phase: string; message: string }[];
   /** Nav tab callbacks, wired to gameReducer by the shell. */
@@ -142,7 +142,7 @@ function renderDrawerPanel(tab: BottomDrawerTab, data: BottomDrawerTabData) {
     case 'cargo':
       return <CargoTab cargoHold={data.cargoHold} />;
     case 'codex':
-      return <CodexTab discoveredCount={data.discoveredCount} />;
+      return <CodexTab discoveredElementIds={data.discoveredElementIds ?? []} />;
     case 'log':
       return <LogTab logEntries={data.logEntries} />;
     case 'debug':

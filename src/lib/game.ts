@@ -71,6 +71,27 @@ export const MAX_ENERGY = 100;
 export const ENERGY_REGEN_PER_MINUTE = 1; // 1.0 EN/min passive solar regen (no offline cap)
 export const SPACEPORT_CHANCE = 0.1; // ~10% of safe systems have a Spaceport
 
+// ── Slice 3: Design Bible §8 — rarity tiers & mining cycle durations ────
+// The 118-element Periodic Table (src/lib/elements.ts) uses the code-tier
+// names common/uncommon/rare/epic/legendary; the Bible's COMMON/UNCOMMON/
+// RARE/EXOTIC/SUPERHEAVY tiers map 1:1 in order. Cycle duration is derived
+// from rarity tier, not the per-element extractionDuration field, so every
+// tier mines at its canonical duration (§8).
+export const CYCLE_DURATION_SECONDS_BY_RARITY: Record<ElementRarity, number> = {
+  common: 30, // Tier 1 COMMON (24 elements) — 30s cycle, 5–15 CR base
+  uncommon: 90, // Tier 2 UNCOMMON (30 elements) — 90s cycle, 20–50 CR base
+  rare: 300, // Tier 3 RARE (30 elements) — 300s (5m) cycle, 75–180 CR base
+  epic: 900, // Tier 4 EXOTIC (20 elements) — 900s (15m) cycle, 250–600 CR base
+  legendary: 2700, // Tier 5 SUPERHEAVY (14 elements) — 2700s (45m) cycle, 1,000–2,500 CR base
+};
+
+export function cycleDurationForRarity(rarity: ElementRarity): number {
+  return CYCLE_DURATION_SECONDS_BY_RARITY[rarity];
+}
+
+// Exponential time-skip clicker: combo tier decays to 0 after this pause.
+export const CLICKER_DECAY_MS = 800;
+
 // Energy cost per light-year (simple linear scaling)
 export function calculateWarpEnergyCost(distanceLy: number): number {
   return Math.ceil(distanceLy * 10);
@@ -80,6 +101,72 @@ export function calculateTravelTimeSeconds(distanceLy: number): number {
   // 1 LY = 30 seconds base travel time
   return Math.ceil(distanceLy * 30);
 }
+
+// ── Sol celestial bodies (canonical starter system) ─────────────────────
+// Shared by the Star System Hub screen and the App shell wiring. Minable
+// elements are revealed post-scan; cycle durations follow §8 tier durations.
+function solMinable(...symbols: string[]): CelestialBody['minableElements'] {
+  return symbols.map((symbol) => {
+    const element = getElementBySymbol(symbol);
+    return {
+      symbol,
+      extractionDuration: element ? cycleDurationForRarity(element.rarity) : 30,
+    };
+  });
+}
+
+export const SOL_BODIES: CelestialBody[] = [
+  {
+    id: 'mercury',
+    name: 'Mercury',
+    type: 'planet',
+    safety: 'unsafe',
+    preScanHints: ['Fe', 'Si', 'Mg'],
+    scanned: false,
+    minableElements: solMinable('Fe', 'Si', 'Mg'),
+    landingDuration: 30,
+  },
+  {
+    id: 'venus',
+    name: 'Venus',
+    type: 'planet',
+    safety: 'unsafe',
+    preScanHints: ['C', 'S', 'Fe'],
+    scanned: false,
+    minableElements: solMinable('C', 'S', 'Fe'),
+    landingDuration: 45,
+  },
+  {
+    id: 'earth',
+    name: 'Earth',
+    type: 'planet',
+    safety: 'safe',
+    preScanHints: ['H', 'O', 'Fe', 'Si', 'Al'],
+    scanned: false,
+    minableElements: solMinable('H', 'O', 'Fe', 'Si', 'Al'),
+    landingDuration: 20,
+  },
+  {
+    id: 'moon',
+    name: 'Moon',
+    type: 'moon',
+    safety: 'safe',
+    preScanHints: ['Si', 'Fe', 'Al', 'Ca', 'Ti'],
+    scanned: false,
+    minableElements: solMinable('Si', 'Fe', 'Al', 'Ca', 'Ti'),
+    landingDuration: 10,
+  },
+  {
+    id: 'mars',
+    name: 'Mars',
+    type: 'planet',
+    safety: 'safe',
+    preScanHints: ['Fe', 'Si', 'Mg', 'Al', 'Ca'],
+    scanned: false,
+    minableElements: solMinable('Fe', 'Si', 'Mg', 'Al', 'Ca'),
+    landingDuration: 20,
+  },
+];
 
 // ── Element helpers ──────────────────────────────────────────────────────
 export function getElementBySymbol(symbol: string): PeriodicElement | undefined {

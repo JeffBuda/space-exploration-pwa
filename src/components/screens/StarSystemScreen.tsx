@@ -1,61 +1,8 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { Globe, Shield, ShieldAlert, Store, ArrowRight, ScanLine } from 'lucide-react';
-import type { CelestialBody } from '@/lib/game';
+import { SOL_BODIES, type CelestialBody } from '@/lib/game';
 import type { RouteSummary } from '@/engine/mapTypes';
-
-const SOL_BODIES: CelestialBody[] = [
-  {
-    id: 'mercury',
-    name: 'Mercury',
-    type: 'planet',
-    safety: 'unsafe',
-    preScanHints: ['Fe', 'Si', 'Mg'],
-    scanned: false,
-    minableElements: [],
-    landingDuration: 30,
-  },
-  {
-    id: 'venus',
-    name: 'Venus',
-    type: 'planet',
-    safety: 'unsafe',
-    preScanHints: ['C', 'S', 'Fe'],
-    scanned: false,
-    minableElements: [],
-    landingDuration: 45,
-  },
-  {
-    id: 'earth',
-    name: 'Earth',
-    type: 'planet',
-    safety: 'safe',
-    preScanHints: ['H', 'O', 'Fe', 'Si', 'Al'],
-    scanned: false,
-    minableElements: [],
-    landingDuration: 20,
-  },
-  {
-    id: 'moon',
-    name: 'Moon',
-    type: 'moon',
-    safety: 'safe',
-    preScanHints: ['Si', 'Fe', 'Al', 'Ca', 'Ti'],
-    scanned: false,
-    minableElements: [],
-    landingDuration: 10,
-  },
-  {
-    id: 'mars',
-    name: 'Mars',
-    type: 'planet',
-    safety: 'safe',
-    preScanHints: ['Fe', 'Si', 'Mg', 'Al', 'Ca'],
-    scanned: false,
-    minableElements: [],
-    landingDuration: 20,
-  },
-];
 
 interface StarSystemScreenProps {
   /** Current star system name */

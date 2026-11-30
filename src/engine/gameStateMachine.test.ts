@@ -915,6 +915,70 @@ describe('purity (zero mutation)', () => {
   });
 });
 
+// ── Slice 3 end-to-end: planetary flow ────────────────────────────────────
+
+describe('Slice 3 end-to-end planetary flow', () => {
+  it('walks orbit → scan → land (Safe) → mine → take off → orbit → land (Unsafe) → tow recovery', () => {
+    // ── Arrive in the hub and select Earth ──
+    let state = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
+    state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });
+    expect(state.gamePhase).toBe('ORBITING_BODY');
+    expect(state.selectedBodyId).toBe('earth');
+    expect(state.scannedBodyIds).toEqual([]);
+
+    // ── Scan Earth, then approach landing ──
+    state = gameReducer(state, { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'earth' } });
+    expect(state.gamePhase).toBe('ORBITING_BODY');
+    expect(state.scannedBodyIds).toEqual(['earth']);
+
+    state = gameReducer(state, { type: 'APPROACH_LANDING' });
+    expect(state.gamePhase).toBe('LANDING_APPROACH');
+
+    // ── Safe landing → LANDED_MINING ──
+    state = gameReducer(state, { type: 'ADVANCE_LANDING', payload: { safety: 'Safe' } });
+    expect(state.gamePhase).toBe('LANDED_MINING');
+
+    // ── Select Fe and mine one unit ──
+    state = gameReducer(state, { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } });
+    expect(state.miningElement).toBe('Fe');
+
+    state = gameReducer(state, {
+      type: 'ADVANCE_MINING',
+      payload: { elementSymbol: 'Fe', units: 1, atomicNumber: 26 },
+    });
+    expect(state.cargo).toEqual({ Fe: 1 });
+    expect(state.discoveredElementIds).toEqual([26]);
+    expect(state.gamePhase).toBe('LANDED_MINING');
+
+    // ── Take off → back to ORBITING_BODY ──
+    state = gameReducer(state, { type: 'TAKE_OFF' });
+    expect(state.gamePhase).toBe('ORBITING_BODY');
+    expect(state.miningElement).toBeNull();
+
+    // ── Select Mercury (Unsafe), scan, approach ──
+    state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'mercury' } });
+    state = gameReducer(state, { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'mercury' } });
+    state = gameReducer(state, { type: 'APPROACH_LANDING' });
+    expect(state.gamePhase).toBe('LANDING_APPROACH');
+
+    // ── Unsafe landing → UNSAFE_RECOVERY ──
+    state = gameReducer(state, { type: 'ADVANCE_LANDING', payload: { safety: 'Unsafe' } });
+    expect(state.gamePhase).toBe('UNSAFE_RECOVERY');
+    expect(state.cargo).toEqual({ Fe: 1 }); // cargo still held before recovery
+
+    // ── Accept tow → cargo wiped, relocated to last spaceport (sol), SPACEPORT_WELCOME ──
+    state = gameReducer(state, { type: 'ACCEPT_TOW_RECOVERY' });
+    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(state.cargo).toEqual({});
+    expect(state.currentLocationId).toBe('sol');
+    expect(state.lastSpaceportSystemId).toBe('sol');
+    expect(state.activeRoute).toEqual([]);
+    expect(state.activeHop).toBeNull();
+    expect(state.ambushTriggeredThisLeg).toBe(false);
+    expect(state.selectedBodyId).toBe('mercury'); // tow does not clear the selection
+  });
+});
+
 // ── Slice 2 end-to-end: hub ↔ market ↔ transit flow ───────────────────────
 
 describe('Slice 2 end-to-end flow', () => {

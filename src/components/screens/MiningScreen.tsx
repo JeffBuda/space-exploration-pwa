@@ -1,58 +1,43 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
-import { DropdownAndMenu } from '@/components/elements/DropdownAndMenu';
-import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
-import { AlertTriangle } from 'lucide-react';
+import { useCountdownTimer } from '@/hooks/useCountdownTimer';
+import { cycleDurationForRarity, formatDuration } from '@/lib/game';
+import { type PeriodicElement } from '@/lib/elements';
 
-interface MiningScreenProps {
-  credits?: number;
-  cargoHold?: { symbol: string; quantity: number }[];
-  discoveredCount?: number;
-  energy?: number;
-  maxEnergy?: number;
-  selectedElement?: PeriodicElement | null;
-  elements?: PeriodicElement[];
-  onSelectElement?: (symbol: string) => void;
-  onAccelerateExtraction?: (skipSeconds: number) => void;
-  onTakeOff?: () => void;
-  onLogVictory?: () => void;
-}
-
-function resolveElement(
-  selectedElement: PeriodicElement | null,
-  elements: PeriodicElement[]
-): PeriodicElement | null {
-  if (selectedElement) return selectedElement;
-  return elements[0] ?? null;
-}
-
-function resolveHeld(
-  cargoHold: { symbol: string; quantity: number }[],
-  symbol: string | null
-): number {
-  if (!symbol) return 0;
-  const slot = cargoHold.find((c) => c.symbol === symbol);
-  return slot ? slot.quantity : 0;
-}
-
-function resolveName(el: PeriodicElement | null): string {
-  return el ? el.name : 'Surface Mining';
-}
-
-function resolveSkip(tier: number): number {
-  return tier > 0 ? Math.floor(Math.pow(1.35, tier)) : 1;
-}
-
-function MiningHeader({
-  name,
-  credits,
-}: {
-  name: string;
+export interface MiningScreenProps {
+  bodyName: string;
+  /** The landed body's minable Periodic Table elements. */
+  elements: PeriodicElement[];
+  selectedElement: PeriodicElement | null;
+  cargo: Readonly<Record<string, number>>;
   credits: number;
+  onSelectElement: (symbol: string) => void;
+  /** Fired whenever an extraction cycle completes: { elementSymbol, atomicNumber }. */
+  onCycleComplete: (payload: { elementSymbol: string; atomicNumber: number }) => void;
+  onTakeOff: () => void;
+}
+
+function MiningHead({
+  bodyName,
+  el,
+  credits,
+  cargo,
+}: {
+  bodyName: string;
+  el: PeriodicElement | null;
+  credits: number;
+  cargo: Readonly<Record<string, number>>;
 }) {
+  const held = el ? (cargo[el.symbol] ?? 0) : 0;
+  return (
+    <MiningHeader name={bodyName ?? el?.name ?? 'Surface Mining'} credits={credits} held={held} />
+  );
+}
+
+function MiningHeader({ name, credits, held }: { name: string; credits: number; held: number }) {
   return (
     <div className="flex w-full items-center justify-between">
       <h2 className="text-lg font-bold text-foreground">{name}</h2>
@@ -60,114 +45,211 @@ function MiningHeader({
         <StatusBadge tone="default" compact>
           {credits.toLocaleString()} CR
         </StatusBadge>
-        <StatusBadge tone="destructive" compact>
-          0 EN/m
+        <StatusBadge tone="default" compact>
+          {held} units held
         </StatusBadge>
-        <span className="text-[10px] text-muted-foreground">(Mining)</span>
+        <StatusBadge tone="inactive" compact>
+          0 EN/m (Mining)
+        </StatusBadge>
       </div>
     </div>
   );
 }
 
-function MiningControls({
-  elements,
-  selectedElement,
+function rarityTone(rarity: PeriodicElement['rarity']) {
+  switch (rarity) {
+    case 'common':
+    case 'uncommon':
+      return 'secondary';
+    case 'rare':
+      return 'alert';
+    case 'epic':
+    case 'legendary':
+      return 'destructive';
+  }
+}
+
+function MiningElementRow({
+  element,
+  active,
   onSelect,
-  held,
-  cycleSeconds,
-  onAccelerate,
-  onTakeOff,
-  onLogVictory,
+}: {
+  element: PeriodicElement;
+  active: boolean;
+  onSelect: (symbol: string) => void;
+}) {
+  const cycleSeconds = cycleDurationForRarity(element.rarity);
+  return (
+    <ActionButton
+      variant={active ? 'default' : 'outline'}
+      onClick={() => onSelect(element.symbol)}
+      className="flex w-full items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-xs transition-colors"
+    >
+      <div className="flex items-center gap-2">
+        <StatusBadge tone="default" compact className="font-mono font-bold">
+          {element.symbol}
+        </StatusBadge>
+        <span className="text-xs text-foreground">{element.name}</span>
+      </div>
+      <div className="flex items-center gap-1">
+        <StatusBadge tone={rarityTone(element.rarity)} compact className="text-[10px]">
+          {element.rarity}
+        </StatusBadge>
+        <StatusBadge tone="secondary" compact className="font-mono text-[10px]">
+          {formatDuration(cycleSeconds)}
+        </StatusBadge>
+      </div>
+    </ActionButton>
+  );
+}
+
+function MiningElementList({
+  elements,
+  selectedSymbol,
+  onSelect,
 }: {
   elements: PeriodicElement[];
-  selectedElement: PeriodicElement | null;
+  selectedSymbol: string | null;
   onSelect: (symbol: string) => void;
-  held: number;
-  cycleSeconds: number;
-  onAccelerate: (skip: number, tier: number) => void;
-  onTakeOff: () => void;
-  onLogVictory: () => void;
 }) {
-  const complete = cycleSeconds <= 0;
   return (
-    <div className="w-full space-y-2 rounded-lg border border-border bg-card p-3">
-      <p className="text-xs font-medium text-secondary-foreground">Select Element</p>
-      <DropdownAndMenu
-        value={selectedElement?.symbol ?? 'Iron'}
-        onSelect={onSelect}
-        placeholder="Select Element"
-        options={elements.map((e) => ({
-          value: e.symbol,
-          label: `${e.symbol} — ${e.name} (${e.extractionDuration}s)`,
-        }))}
-      />
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-        <span>Quantity</span>
-        <span className="font-mono font-bold">{held}</span>
+    <div className="w-full space-y-1">
+      <p className="text-xs font-medium text-secondary-foreground">Element to Mine</p>
+      <div className="space-y-0.5">
+        {elements.map((element) => (
+          <MiningElementRow
+            key={element.symbol}
+            element={element}
+            active={selectedSymbol === element.symbol}
+            onSelect={onSelect}
+          />
+        ))}
       </div>
-      <p className="text-xs font-medium text-secondary-foreground">Extraction Cycle</p>
-      <ProgressMeter
-        value={Math.max(0, Math.min(100, ((30 - cycleSeconds) / 30) * 100))}
-        label="Cycle"
-        showValue
-        className="w-full"
-      />
-      {complete ? (
-        <div className="flex gap-2">
-          <ActionButton variant="destructive" className="flex-1" onClick={onLogVictory}>
-            <AlertTriangle className="mr-2 h-4 w-4" /> Log 118th Element → Victory
-          </ActionButton>
-          <ActionButton variant="outline" className="flex-1" onClick={onTakeOff}>
-            Take Off
-          </ActionButton>
-        </div>
-      ) : (
-        <CadenceClickerButton label="Accelerate Extraction" onTap={onAccelerate} />
-      )}
     </div>
+  );
+}
+
+function CyclePanel({
+  cycle,
+  cycleDuration,
+  onAccelerate,
+  disabled,
+}: {
+  cycle: ReturnType<typeof useCountdownTimer>;
+  cycleDuration: number;
+  onAccelerate: (skip: number) => void;
+  disabled: boolean;
+}) {
+  const progress =
+    cycleDuration > 0 ? ((cycleDuration - cycle.remainingSeconds) / cycleDuration) * 100 : 0;
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-medium text-secondary-foreground">Extraction Cycle</p>
+      <ProgressMeter label="Cycle" value={progress} showValue className="w-full" />
+      <CadenceClickerButton
+        label="Accelerate Extraction"
+        onTap={onAccelerate}
+        disabled={disabled}
+      />
+    </div>
+  );
+}
+
+function MiningCycle({
+  element,
+  onCycleComplete,
+}: {
+  element: PeriodicElement | null;
+  onCycleComplete: (payload: { elementSymbol: string; atomicNumber: number }) => void;
+}) {
+  const cycleDuration = element ? cycleDurationForRarity(element.rarity) : 0;
+  const mountedRef = useRef(true);
+  const cycleRef = useRef<ReturnType<typeof useCountdownTimer> | null>(null);
+
+  const handleCycleComplete = useCallback(() => {
+    if (!element || !mountedRef.current) return;
+    onCycleComplete({ elementSymbol: element.symbol, atomicNumber: element.atomicNumber });
+    cycleRef.current?.reset();
+    cycleRef.current?.start();
+  }, [element, onCycleComplete, mountedRef]);
+
+  const cycle = useCountdownTimer({
+    durationSeconds: cycleDuration,
+    onComplete: handleCycleComplete,
+  });
+
+  useEffect(() => {
+    cycleRef.current = cycle;
+  }, [cycle]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!element) {
+      cycle.pause();
+      return;
+    }
+    cycle.setDuration(cycleDuration);
+    cycle.reset();
+    cycle.start();
+  }, [element, cycleDuration, cycle]);
+
+  const handleAccelerate = useCallback(
+    (skip: number) => {
+      cycle.advance(skip);
+    },
+    [cycle]
+  );
+
+  return (
+    <CyclePanel
+      cycle={cycle}
+      cycleDuration={cycleDuration}
+      onAccelerate={handleAccelerate}
+      disabled={!element}
+    />
   );
 }
 
 /**
  * MiningScreen — surface continuous idle mining (LANDED_MINING).
- * 0 EN/min active solar regen badge, Select Element dropdown, continuous
- * cycle progress bar, Accelerate Extraction cadence clicker incrementing cargo,
- * Take Off / Leave Surface, log-118th-element victory button.
+ * Select an element from the landed body's minable list; the extraction cycle
+ * runs continuously (requestAnimationFrame deltas) until the element changes or
+ * the player takes off. Each completed cycle dispatches ADVANCE_MINING (1 unit,
+ * atomic number logged to the codex). Accelerate Extraction applies the
+ * exponential time-skip clicker to the active cycle.
  */
 export function MiningScreen({
-  credits = 0,
-  cargoHold = [],
-  energy = 100,
+  bodyName = 'Surface',
+  elements = [],
   selectedElement = null,
-  elements = ELEMENTS.slice(0, 10),
+  cargo = {},
+  credits = 0,
   onSelectElement,
-  onAccelerateExtraction,
+  onCycleComplete,
   onTakeOff,
-  onLogVictory,
 }: MiningScreenProps) {
-  const [cycleSeconds, setCycleSeconds] = useState(30);
-  const el = resolveElement(selectedElement, elements);
-  const held = resolveHeld(cargoHold, el?.symbol ?? null);
-
-  const handleAccelerate = (_skip: number, tier: number) => {
-    const skip = resolveSkip(tier);
-    setCycleSeconds((prev) => Math.max(0, prev - skip));
-    onAccelerateExtraction?.(skip);
-  };
+  const el = selectedElement;
 
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
-      <MiningHeader name={resolveName(el)} credits={credits} />
-      <MiningControls
-        elements={elements}
-        selectedElement={selectedElement}
-        onSelect={(v) => onSelectElement?.(v)}
-        held={held}
-        cycleSeconds={cycleSeconds}
-        onAccelerate={handleAccelerate}
-        onTakeOff={() => onTakeOff?.()}
-        onLogVictory={() => onLogVictory?.()}
-      />
+      <MiningHead bodyName={bodyName} el={el} credits={credits} cargo={cargo} />
+      <div className="w-full space-y-2 rounded-lg border border-border bg-card p-3">
+        <MiningElementList
+          elements={elements}
+          selectedSymbol={el?.symbol ?? null}
+          onSelect={onSelectElement}
+        />
+        <MiningCycle element={el} onCycleComplete={onCycleComplete} />
+      </div>
+      <ActionButton variant="outline" className="w-full" onClick={onTakeOff}>
+        Take Off / Leave Surface
+      </ActionButton>
     </div>
   );
 }

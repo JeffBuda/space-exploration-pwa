@@ -1,16 +1,28 @@
-import { useState } from 'react';
+import { useCallback } from 'react';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
+import { useCountdownTimer } from '@/hooks/useCountdownTimer';
+import { cycleDurationForRarity, formatDuration } from '@/lib/game';
+import { type PeriodicElement } from '@/lib/elements';
 import { Shield, ShieldAlert } from 'lucide-react';
+
+const SCAN_DURATION_SECONDS = 30;
 
 export interface OrbitingScreenProps {
   bodyName: string;
-  safety: 'safe' | 'unsafe';
+  /** Whether the body has been scanned (Safe/Unsafe + minables revealed). */
+  isScanned: boolean;
+  /** Safe/Unsafe classification — only shown when isScanned. */
+  safety?: 'safe' | 'unsafe';
+  /** Pre-scan spectral resource hints (element symbols). */
   spectralHints: string[];
-  onBackToSystem?: () => void;
-  onApproachLanding?: () => void;
+  /** Exact minable Periodic Table elements — only populated when isScanned. */
+  minableElements: PeriodicElement[];
   onScanComplete?: () => void;
+  onApproachLanding?: () => void;
+  onBackToSystem?: () => void;
 }
 
 function BodyClassification({ safety }: { safety: 'safe' | 'unsafe' }) {
@@ -28,62 +40,175 @@ function BodyClassification({ safety }: { safety: 'safe' | 'unsafe' }) {
   );
 }
 
-/**
- * OrbitingScreen — focused orbital view around a celestial body.
- * Scan -> Accelerate Scan cadence clicker reduces scan time to completion,
- * revealing Safe/Unsafe classification and minable elements.
- */
-export function OrbitingScreen({
-  bodyName = 'Earth',
-  safety = 'safe',
-  spectralHints = ['H', 'O', 'Fe', 'Si', 'Al'],
-  onBackToSystem,
-  onApproachLanding,
-  onScanComplete,
-}: OrbitingScreenProps) {
-  const [scanSeconds, setScanSeconds] = useState(30);
-
-  const handleScanTap = (skip: number, tier: number) => {
-    const effective = tier > 0 ? Math.floor(Math.pow(1.35, tier)) * (skip > 0 ? skip : 1) : skip;
-    setScanSeconds((prev) => {
-      const next = Math.max(0, prev - effective);
-      if (next === 0) {
-        onScanComplete?.();
-      }
-      return next;
-    });
-  };
-
-  const complete = scanSeconds <= 0;
-
+function SpectralHintsPanel({ hints }: { hints: string[] }) {
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4">
-      <div className="flex items-center gap-2 text-center">
-        <h2 className="text-lg font-bold text-foreground">{bodyName}</h2>
-        <BodyClassification safety={safety} />
+    <div className="w-full rounded-lg border border-border bg-muted/30 p-3">
+      <p className="mb-2 text-xs font-medium text-secondary-foreground">Spectral Hints</p>
+      <div className="flex flex-wrap gap-1">
+        {hints.map((s) => (
+          <StatusBadge key={s} tone="secondary" compact>
+            {s}
+          </StatusBadge>
+        ))}
       </div>
-      <div className="w-full rounded-lg border border-border bg-muted/30 p-3">
-        <p className="mb-2 text-xs font-medium text-secondary-foreground">Spectral Hints</p>
-        <div className="flex flex-wrap gap-1">
-          {spectralHints.map((s) => (
-            <StatusBadge key={s} tone="secondary" compact>
-              {s}
-            </StatusBadge>
-          ))}
-        </div>
+    </div>
+  );
+}
+
+function rarityTone(rarity: PeriodicElement['rarity']) {
+  switch (rarity) {
+    case 'common':
+    case 'uncommon':
+      return 'secondary';
+    case 'rare':
+      return 'alert';
+    case 'epic':
+    case 'legendary':
+      return 'destructive';
+  }
+}
+
+function MinableElementRow({
+  element,
+  cycleSeconds,
+}: {
+  element: PeriodicElement;
+  cycleSeconds: number;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-lg border border-border/50 bg-background/20 px-2 py-1.5">
+      <div className="flex items-center gap-2">
+        <StatusBadge tone="default" compact className="font-mono font-bold">
+          {element.symbol}
+        </StatusBadge>
+        <span className="text-xs text-foreground">{element.name}</span>
       </div>
+      <div className="flex items-center gap-1">
+        <StatusBadge tone={rarityTone(element.rarity)} compact className="text-[10px]">
+          {element.rarity}
+        </StatusBadge>
+        <StatusBadge tone="secondary" compact className="font-mono text-[10px]">
+          {formatDuration(cycleSeconds)}
+        </StatusBadge>
+      </div>
+    </div>
+  );
+}
+
+function ScannedElementsPanel({ elements }: { elements: PeriodicElement[] }) {
+  return (
+    <div className="w-full space-y-1">
+      <p className="text-xs font-medium text-secondary-foreground">Minable Elements</p>
+      <div className="space-y-0.5">
+        {elements.map((element) => (
+          <MinableElementRow
+            key={element.symbol}
+            element={element}
+            cycleSeconds={cycleDurationForRarity(element.rarity)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PreScanPanel({
+  hints,
+  isRunning,
+  complete,
+  secondsRemaining,
+  onTap,
+}: {
+  hints: string[];
+  isRunning: boolean;
+  complete: boolean;
+  secondsRemaining: number;
+  onTap: (skip: number) => void;
+}) {
+  return (
+    <>
+      <SpectralHintsPanel hints={hints} />
+      <div className="text-[10px] text-muted-foreground">
+        {isRunning ? 'Scanning…' : 'Awaiting scan start'}
+      </div>
+      <ProgressMeter
+        label="Scan"
+        value={((SCAN_DURATION_SECONDS - secondsRemaining) / SCAN_DURATION_SECONDS) * 100}
+        showValue
+        className="w-full"
+      />
       {complete && (
         <div className="w-full rounded-lg border border-success bg-success-bg p-3">
           <p className="text-xs font-medium text-success">Scan Complete — Resources Identified</p>
         </div>
       )}
-      {complete ? (
-        <ActionButton variant="default" className="w-full" onClick={onApproachLanding}>
-          Approach / Prepare Landing
-        </ActionButton>
+      <CadenceClickerButton label="Accelerate Scan" onTap={onTap} disabled={complete} />
+    </>
+  );
+}
+
+function ApproachButton({ onClick, disabled }: { onClick?: () => void; disabled?: boolean }) {
+  return (
+    <ActionButton variant="default" className="w-full" disabled={disabled} onClick={onClick}>
+      Approach / Prepare Landing
+    </ActionButton>
+  );
+}
+
+/**
+ * OrbitingScreen — focused orbital view around a celestial body.
+ * Pre-scan: spectral hints only, Safe/Unsafe hidden, Approach Landing disabled.
+ * Tap Accelerate Scan to run the foreground scan timer (requestAnimationFrame
+ * deltas + exponential time-skip clicker); at 0 the parent dispatches
+ * START_OR_ADVANCE_SCAN, revealing Safe/Unsafe status and minable elements.
+ * Post-scan: Approach Landing enabled once scanned.
+ */
+export function OrbitingScreen({
+  bodyName = 'Earth',
+  isScanned = false,
+  safety,
+  spectralHints = [],
+  minableElements = [],
+  onScanComplete,
+  onApproachLanding,
+  onBackToSystem,
+}: OrbitingScreenProps) {
+  const scan = useCountdownTimer({
+    durationSeconds: SCAN_DURATION_SECONDS,
+    onComplete: () => {
+      onScanComplete?.();
+    },
+  });
+  const complete = scan.remainingSeconds <= 0;
+
+  const handleScanTap = useCallback(
+    (skip: number) => {
+      if (!scan.isRunning) scan.start();
+      scan.advance(skip);
+    },
+    [scan]
+  );
+
+  return (
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
+      <div className="flex items-center gap-2 text-center">
+        <h2 className="text-lg font-bold text-foreground">{bodyName}</h2>
+        {isScanned && safety && <BodyClassification safety={safety} />}
+      </div>
+
+      {!isScanned ? (
+        <PreScanPanel
+          hints={spectralHints}
+          isRunning={scan.isRunning}
+          complete={complete}
+          secondsRemaining={scan.remainingSeconds}
+          onTap={handleScanTap}
+        />
       ) : (
-        <CadenceClickerButton label="Accelerate Scan" onTap={handleScanTap} />
+        <ScannedElementsPanel elements={minableElements} />
       )}
+
+      {isScanned && <ApproachButton onClick={onApproachLanding} disabled={!onApproachLanding} />}
       <ActionButton variant="outline" className="w-full" onClick={onBackToSystem}>
         Back to System
       </ActionButton>
