@@ -37,6 +37,12 @@ export const GAME_CONSTANTS = {
 
 export type GameConstants = typeof GAME_CONSTANTS;
 
+/** Energy drained (clamped at 0) when pirates breach an empty cargo hold. */
+export const PIRATE_EMPTY_HOLD_ENERGY_PENALTY = 5;
+
+/** Total number of Periodic Table elements required for Codex victory. */
+export const TOTAL_CODEX_ELEMENTS = 118;
+
 /** Convert light-years to canvas pixels at the canonical map scale. */
 export function lyToCanvasPx(lightYears: number): number {
   return lightYears * GAME_CONSTANTS.PIXELS_PER_LY;

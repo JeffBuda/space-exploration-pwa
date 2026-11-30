@@ -1,0 +1,848 @@
+import { describe, it, expect } from 'vitest';
+import {
+  gameReducer,
+  createInitialGameState,
+  type GameState,
+  type GameAction,
+} from './gameStateMachine';
+import { TOTAL_CODEX_ELEMENTS, PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+/** Deep-freeze a value so any reducer mutation throws in strict mode. */
+function deepFreeze<T>(value: T): T {
+  Object.freeze(value);
+  if (value && typeof value === 'object') {
+    for (const key of Object.keys(value)) {
+      const child = (value as Record<string, unknown>)[key];
+      if (child && typeof child === 'object' && !Object.isFrozen(child)) {
+        deepFreeze(child);
+      }
+    }
+  }
+  return value;
+}
+
+function freshState(overrides: Partial<GameState> = {}): GameState {
+  return deepFreeze({
+    ...createInitialGameState('test-seed'),
+    ...overrides,
+  });
+}
+
+function hop(fromNodeId: string, toNodeId: string, remainingSeconds = 60, energyCost = 5) {
+  return { fromNodeId, toNodeId, remainingSeconds, energyCost };
+}
+
+// ── createInitialGameState ──────────────────────────────────────────────────
+
+describe('createInitialGameState', () => {
+  it('starts at INSTALL_GATE with Sol, initial credits/energy, empty cargo', () => {
+    const state = createInitialGameState('seed-123');
+    expect(state.gamePhase).toBe('INSTALL_GATE');
+    expect(state.currentLocationId).toBe('sol');
+    expect(state.lastSpaceportSystemId).toBe('sol');
+    expect(state.credits).toBe(100);
+    expect(state.currentEnergy).toBe(100);
+    expect(state.maxEnergy).toBe(100);
+    expect(state.cargo).toEqual({});
+    expect(state.discoveredElementIds).toEqual([]);
+    expect(state.endlessMode).toBe(false);
+    expect(state.activeRoute).toEqual([]);
+    expect(state.activeHop).toBeNull();
+  });
+
+  it('is deterministic for the same seed', () => {
+    expect(createInitialGameState('seed-123')).toEqual(createInitialGameState('seed-123'));
+  });
+});
+
+// ── Unknown action ──────────────────────────────────────────────────────────
+
+describe('unknown actions', () => {
+  it('return state unchanged', () => {
+    const state = freshState();
+    const result = gameReducer(state, { type: 'NO_SUCH_ACTION' } as unknown as GameAction);
+    expect(result).toBe(state);
+  });
+});
+
+// ── COMPLETE_INSTALL ────────────────────────────────────────────────────────
+
+describe('COMPLETE_INSTALL', () => {
+  it('does not transition when isStandalone is false', () => {
+    const state = freshState();
+    const result = gameReducer(state, {
+      type: 'COMPLETE_INSTALL',
+      payload: { isStandalone: false, existingRun: false },
+    });
+    expect(result).toBe(state);
+    expect(result.gamePhase).toBe('INSTALL_GATE');
+  });
+
+  it('new run → SPACEPORT_WELCOME at sol with initial credits/energy', () => {
+    const state = freshState({
+      credits: 999,
+      currentEnergy: 10,
+      cargo: { Fe: 5 },
+      discoveredElementIds: [26],
+      endlessMode: true,
+    });
+    const result = gameReducer(state, {
+      type: 'COMPLETE_INSTALL',
+      payload: { isStandalone: true, existingRun: false },
+    });
+    expect(result).not.toBe(state);
+    expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(result.currentLocationId).toBe('sol');
+    expect(result.lastSpaceportSystemId).toBe('sol');
+    expect(result.credits).toBe(100);
+    expect(result.currentEnergy).toBe(100);
+    expect(result.cargo).toEqual({});
+    expect(result.discoveredElementIds).toEqual([]);
+    expect(result.endlessMode).toBe(false);
+    expect(result.activeRoute).toEqual([]);
+    expect(result.activeHop).toBeNull();
+  });
+
+  it('existing run → STAR_SYSTEM_HUB at sol, preserving credits/energy/cargo', () => {
+    const state = freshState({ credits: 250, currentEnergy: 60, cargo: { Fe: 3 } });
+    const result = gameReducer(state, {
+      type: 'COMPLETE_INSTALL',
+      payload: { isStandalone: true, existingRun: true },
+    });
+    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(result.currentLocationId).toBe('sol');
+    expect(result.credits).toBe(250);
+    expect(result.currentEnergy).toBe(60);
+    expect(result.cargo).toEqual({ Fe: 3 });
+    expect(result.endlessMode).toBe(false);
+  });
+
+  it('does not mutate the input state', () => {
+    const state = freshState({ credits: 50 });
+    gameReducer(state, {
+      type: 'COMPLETE_INSTALL',
+      payload: { isStandalone: true, existingRun: false },
+    });
+    expect(state.credits).toBe(50);
+    expect(state.gamePhase).toBe('INSTALL_GATE');
+    expect(state.cargo).toEqual({});
+  });
+});
+
+// ── SELECT_BODY / STAR_SYSTEM_HUB ───────────────────────────────────────────
+
+describe('STAR_SYSTEM_HUB', () => {
+  it('SELECT_BODY sets selectedBodyId and moves to ORBITING_BODY', () => {
+    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
+    const result = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });
+    expect(result.gamePhase).toBe('ORBITING_BODY');
+    expect(result.selectedBodyId).toBe('earth');
+  });
+
+  it('ENTER_SPACEPORT moves to SPACEPORT_WELCOME', () => {
+    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
+    const result = gameReducer(state, { type: 'ENTER_SPACEPORT' });
+    expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
+  });
+
+  it('ENGAGE_WARP requires a non-empty route and enough energy', () => {
+    const noRoute = freshState({ gamePhase: 'STAR_SYSTEM_HUB', activeRoute: [] });
+    expect(
+      gameReducer(noRoute, {
+        type: 'ENGAGE_WARP',
+        payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 },
+      })
+    ).toBe(noRoute);
+
+    const poor = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      activeRoute: ['proxima'],
+      currentEnergy: 3,
+    });
+    expect(
+      gameReducer(poor, {
+        type: 'ENGAGE_WARP',
+        payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 },
+      })
+    ).toBe(poor);
+  });
+
+  it('ENGAGE_WARP deducts leg energy, sets the hop, and moves to IN_TRANSIT', () => {
+    const state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      currentLocationId: 'sol',
+      currentEnergy: 100,
+      activeRoute: ['proxima', 'centauri'],
+    });
+    const result = gameReducer(state, {
+      type: 'ENGAGE_WARP',
+      payload: { firstLegEnergyCost: 7, firstLegSeconds: 120 },
+    });
+    expect(result.gamePhase).toBe('IN_TRANSIT');
+    expect(result.currentEnergy).toBe(93);
+    expect(result.activeHop).toEqual(hop('sol', 'proxima', 120, 7));
+    expect(result.activeRoute).toEqual(['proxima', 'centauri']);
+  });
+
+  it('does not mutate input state on ENGAGE_WARP', () => {
+    const state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      currentEnergy: 100,
+      activeRoute: ['proxima'],
+    });
+    gameReducer(state, {
+      type: 'ENGAGE_WARP',
+      payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 },
+    });
+    expect(state.currentEnergy).toBe(100);
+    expect(state.activeHop).toBeNull();
+  });
+});
+
+// ── SPACEPORT_WELCOME ────────────────────────────────────────────────────────
+
+describe('SPACEPORT_WELCOME', () => {
+  it('ENTER_MARKET moves to SPACEPORT_MARKET', () => {
+    const state = freshState({ gamePhase: 'SPACEPORT_WELCOME' });
+    expect(gameReducer(state, { type: 'ENTER_MARKET' }).gamePhase).toBe('SPACEPORT_MARKET');
+  });
+
+  it('UNDOCK_TO_ORBIT moves to STAR_SYSTEM_HUB', () => {
+    const state = freshState({ gamePhase: 'SPACEPORT_WELCOME' });
+    expect(gameReducer(state, { type: 'UNDOCK_TO_ORBIT' }).gamePhase).toBe('STAR_SYSTEM_HUB');
+  });
+
+  it('ENGAGE_WARP from spaceport deducts energy and moves to IN_TRANSIT', () => {
+    const state = freshState({
+      gamePhase: 'SPACEPORT_WELCOME',
+      currentLocationId: 'sol',
+      currentEnergy: 100,
+      activeRoute: ['proxima'],
+    });
+    const result = gameReducer(state, {
+      type: 'ENGAGE_WARP',
+      payload: { firstLegEnergyCost: 4, firstLegSeconds: 90 },
+    });
+    expect(result.gamePhase).toBe('IN_TRANSIT');
+    expect(result.currentEnergy).toBe(96);
+    expect(result.activeHop?.fromNodeId).toBe('sol');
+    expect(result.activeHop?.toNodeId).toBe('proxima');
+  });
+});
+
+// ── SPACEPORT_MARKET ─────────────────────────────────────────────────────────
+
+describe('SPACEPORT_MARKET', () => {
+  it('EXECUTE_TRADE BUY deducts credits, adds cargo, logs discovery', () => {
+    const state = freshState({
+      gamePhase: 'SPACEPORT_MARKET',
+      credits: 100,
+      cargo: {},
+      discoveredElementIds: [],
+    });
+    const result = gameReducer(state, {
+      type: 'EXECUTE_TRADE',
+      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: 10, atomicNumber: 26 },
+    });
+    expect(result.credits).toBe(70);
+    expect(result.cargo).toEqual({ Fe: 3 });
+    expect(result.discoveredElementIds).toEqual([26]);
+    expect(result.gamePhase).toBe('SPACEPORT_MARKET');
+  });
+
+  it('EXECUTE_TRADE BUY refuses when insufficient credits', () => {
+    const state = freshState({ gamePhase: 'SPACEPORT_MARKET', credits: 5, cargo: {} });
+    const result = gameReducer(state, {
+      type: 'EXECUTE_TRADE',
+      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: 10, atomicNumber: 26 },
+    });
+    expect(result).toBe(state);
+    expect(result.cargo).toEqual({});
+  });
+
+  it('EXECUTE_TRADE SELL adds credits and removes cargo', () => {
+    const state = freshState({
+      gamePhase: 'SPACEPORT_MARKET',
+      credits: 100,
+      cargo: { Fe: 5 },
+      discoveredElementIds: [],
+    });
+    const result = gameReducer(state, {
+      type: 'EXECUTE_TRADE',
+      payload: { direction: 'SELL', symbol: 'Fe', quantity: 2, price: 10, atomicNumber: 26 },
+    });
+    expect(result.credits).toBe(120);
+    expect(result.cargo).toEqual({ Fe: 3 });
+  });
+
+  it('EXECUTE_TRADE SELL refuses when insufficient cargo', () => {
+    const state = freshState({ gamePhase: 'SPACEPORT_MARKET', credits: 100, cargo: { Fe: 1 } });
+    const result = gameReducer(state, {
+      type: 'EXECUTE_TRADE',
+      payload: { direction: 'SELL', symbol: 'Fe', quantity: 5, price: 10, atomicNumber: 26 },
+    });
+    expect(result).toBe(state);
+    expect(result.credits).toBe(100);
+  });
+
+  it('LEAVE_MARKET moves to STAR_SYSTEM_HUB', () => {
+    const state = freshState({ gamePhase: 'SPACEPORT_MARKET' });
+    expect(gameReducer(state, { type: 'LEAVE_MARKET' }).gamePhase).toBe('STAR_SYSTEM_HUB');
+  });
+});
+
+// ── IN_TRANSIT ───────────────────────────────────────────────────────────────
+
+describe('IN_TRANSIT', () => {
+  const transitState = (overrides: Partial<GameState> = {}) =>
+    freshState({
+      gamePhase: 'IN_TRANSIT',
+      currentLocationId: 'sol',
+      activeRoute: ['proxima'],
+      activeHop: hop('sol', 'proxima'),
+      ...overrides,
+    });
+
+  it('TICK_TRANSIT counts down remainingSeconds without arriving', () => {
+    const state = transitState({ activeHop: hop('sol', 'proxima', 30, 5) });
+    const result = gameReducer(state, { type: 'TICK_TRANSIT', payload: { seconds: 10 } });
+    expect(result.gamePhase).toBe('IN_TRANSIT');
+    expect(result.activeHop?.remainingSeconds).toBe(20);
+  });
+
+  it('TICK_TRANSIT arrival at a spaceport → SPACEPORT_WELCOME, shifts route', () => {
+    const state = transitState({
+      activeHop: hop('sol', 'proxima', 5, 5),
+      activeRoute: ['proxima', 'centauri'],
+    });
+    const result = gameReducer(state, {
+      type: 'TICK_TRANSIT',
+      payload: { seconds: 10, destinationHasSpaceport: true },
+    });
+    expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(result.currentLocationId).toBe('proxima');
+    expect(result.activeRoute).toEqual(['centauri']);
+    expect(result.activeHop).toBeNull();
+  });
+
+  it('TICK_TRANSIT arrival at non-spaceport → STAR_SYSTEM_HUB', () => {
+    const state = transitState({ activeHop: hop('sol', 'proxima', 5, 5) });
+    const result = gameReducer(state, {
+      type: 'TICK_TRANSIT',
+      payload: { seconds: 10, destinationHasSpaceport: false },
+    });
+    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(result.currentLocationId).toBe('proxima');
+  });
+
+  it('TIME_SKIP_CLICK uses exponential cadence (floor 1.35^tier)', () => {
+    const state = transitState({ activeHop: hop('sol', 'proxima', 10, 5) });
+    const t0 = gameReducer(state, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } });
+    expect(t0.activeHop?.remainingSeconds).toBe(9); // 10 - floor(1.35^0)=1
+
+    const t3 = gameReducer(state, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } });
+    // floor(1.35^3) = floor(2.46) = 2
+    expect(t3.activeHop?.remainingSeconds).toBe(8);
+  });
+
+  it('CANCEL_HOP always returns to origin (never target), keeps energy spent', () => {
+    const state = transitState({
+      currentLocationId: 'sol',
+      activeHop: hop('sol', 'proxima', 30, 5),
+      currentEnergy: 95, // already spent 5 EN
+    });
+    const result = gameReducer(state, { type: 'CANCEL_HOP' });
+    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(result.currentLocationId).toBe('sol'); // origin, not 'proxima'
+    expect(result.currentEnergy).toBe(95); // energy NOT refunded
+    expect(result.activeRoute).toEqual([]);
+    expect(result.activeHop).toBeNull();
+    expect(result.ambushTriggeredThisLeg).toBe(false);
+  });
+
+  it('CANCEL_HOP with no activeHop is a no-op', () => {
+    const state = transitState({ activeHop: null });
+    expect(gameReducer(state, { type: 'CANCEL_HOP' })).toBe(state);
+  });
+
+  it('TRIGGER_PIRATE_AMBUSH requires non-Sol origin and not already triggered', () => {
+    // From Sol → immune
+    const fromSol = transitState({
+      currentLocationId: 'sol',
+      activeHop: hop('sol', 'proxima', 30, 5),
+    });
+    expect(gameReducer(fromSol, { type: 'TRIGGER_PIRATE_AMBUSH' }).gamePhase).toBe('IN_TRANSIT');
+
+    // From non-Sol → PIRATE_ENCOUNTER
+    const fromElsewhere = transitState({
+      currentLocationId: 'alpha',
+      activeHop: hop('alpha', 'beta', 30, 5),
+    });
+    const result = gameReducer(fromElsewhere, { type: 'TRIGGER_PIRATE_AMBUSH' });
+    expect(result.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(result.ambushTriggeredThisLeg).toBe(true);
+
+    // Already triggered this leg → no-op
+    const again = gameReducer(result, { type: 'TRIGGER_PIRATE_AMBUSH' });
+    expect(again.gamePhase).toBe('PIRATE_ENCOUNTER');
+  });
+
+  it('does not mutate input state on CANCEL_HOP', () => {
+    const state = transitState({ currentEnergy: 95, activeHop: hop('sol', 'proxima', 30, 5) });
+    gameReducer(state, { type: 'CANCEL_HOP' });
+    expect(state.currentLocationId).toBe('sol');
+    expect(state.activeRoute).toEqual(['proxima']);
+    expect(state.activeHop?.remainingSeconds).toBe(30);
+  });
+});
+
+// ── PIRATE_ENCOUNTER ─────────────────────────────────────────────────────────
+
+describe('PIRATE_ENCOUNTER', () => {
+  const encounter = (overrides: Partial<GameState> = {}) =>
+    freshState({
+      gamePhase: 'PIRATE_ENCOUNTER',
+      activeHop: hop('alpha', 'beta', 30, 5),
+      ...overrides,
+    });
+
+  it('EVADE_PULSE evaded → resumes IN_TRANSIT', () => {
+    const state = encounter();
+    const result = gameReducer(state, { type: 'EVADE_PULSE', payload: { evaded: true } });
+    expect(result.gamePhase).toBe('IN_TRANSIT');
+  });
+
+  it('EVADE_PULSE not evaded → PIRATE_LOSS', () => {
+    const state = encounter();
+    const result = gameReducer(state, { type: 'EVADE_PULSE', payload: { evaded: false } });
+    expect(result.gamePhase).toBe('PIRATE_LOSS');
+  });
+
+  it('PIRATE_BREACH → PIRATE_LOSS', () => {
+    const state = encounter();
+    expect(gameReducer(state, { type: 'PIRATE_BREACH' }).gamePhase).toBe('PIRATE_LOSS');
+  });
+});
+
+// ── PIRATE_LOSS ──────────────────────────────────────────────────────────────
+
+describe('PIRATE_LOSS', () => {
+  it('ACKNOWLEDGE_PIRATE_LOSS removes stolen cargo units and resumes IN_TRANSIT', () => {
+    const state = freshState({
+      gamePhase: 'PIRATE_LOSS',
+      cargo: { Fe: 5, O: 2 },
+      activeHop: hop('alpha', 'beta', 30, 5),
+    });
+    const result = gameReducer(state, {
+      type: 'ACKNOWLEDGE_PIRATE_LOSS',
+      payload: { stolenCargo: { Fe: 2 } },
+    });
+    expect(result.cargo).toEqual({ Fe: 3, O: 2 });
+    expect(result.gamePhase).toBe('IN_TRANSIT');
+  });
+
+  it('ACKNOWLEDGE_PIRATE_LOSS wipes a stolen stack to zero and drops the key', () => {
+    const state = freshState({
+      gamePhase: 'PIRATE_LOSS',
+      cargo: { Fe: 2 },
+      activeHop: hop('alpha', 'beta', 30, 5),
+    });
+    const result = gameReducer(state, {
+      type: 'ACKNOWLEDGE_PIRATE_LOSS',
+      payload: { stolenCargo: { Fe: 5 } },
+    });
+    expect(result.cargo).toEqual({});
+    expect(result.gamePhase).toBe('IN_TRANSIT');
+  });
+
+  it('ACKNOWLEDGE_PIRATE_LOSS with empty hold drains 5 EN clamped at 0', () => {
+    const full = freshState({
+      gamePhase: 'PIRATE_LOSS',
+      cargo: {},
+      currentEnergy: 10,
+      activeHop: hop('alpha', 'beta', 30, 5),
+    });
+    const r1 = gameReducer(full, { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } });
+    expect(r1.currentEnergy).toBe(5);
+    expect(r1.gamePhase).toBe('IN_TRANSIT');
+
+    const low = freshState({
+      gamePhase: 'PIRATE_LOSS',
+      cargo: {},
+      currentEnergy: 3,
+      activeHop: hop('alpha', 'beta', 30, 5),
+    });
+    const r2 = gameReducer(low, { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } });
+    expect(r2.currentEnergy).toBe(0); // clamped at 0, not negative
+    expect(r2.gamePhase).toBe('IN_TRANSIT');
+  });
+
+  it('uses the PIRATE_EMPTY_HOLD_ENERGY_PENALTY constant (= 5)', () => {
+    expect(PIRATE_EMPTY_HOLD_ENERGY_PENALTY).toBe(5);
+  });
+
+  it('if hop timer was 0, acknowledges then arrives (spaceport → SPACEPORT_WELCOME)', () => {
+    const state = freshState({
+      gamePhase: 'PIRATE_LOSS',
+      cargo: {},
+      currentEnergy: 10,
+      activeHop: hop('alpha', 'beta', 0, 5), // timer already 0
+    });
+    const result = gameReducer(state, {
+      type: 'ACKNOWLEDGE_PIRATE_LOSS',
+      payload: { stolenCargo: {}, destinationHasSpaceport: true },
+    });
+    expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(result.currentLocationId).toBe('beta');
+    expect(result.activeHop).toBeNull();
+  });
+});
+
+// ── ORBITING_BODY ────────────────────────────────────────────────────────────
+
+describe('ORBITING_BODY', () => {
+  it('START_OR_ADVANCE_SCAN marks the body scanned and stays in ORBITING_BODY', () => {
+    const state = freshState({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: null,
+      scannedBodyIds: [],
+    });
+    const result = gameReducer(state, {
+      type: 'START_OR_ADVANCE_SCAN',
+      payload: { bodyId: 'earth' },
+    });
+    expect(result.gamePhase).toBe('ORBITING_BODY');
+    expect(result.selectedBodyId).toBe('earth');
+    expect(result.scannedBodyIds).toEqual(['earth']);
+
+    // Re-scanning the same body does not duplicate.
+    const again = gameReducer(result, {
+      type: 'START_OR_ADVANCE_SCAN',
+      payload: { bodyId: 'earth' },
+    });
+    expect(again.scannedBodyIds).toEqual(['earth']);
+  });
+
+  it('APPROACH_LANDING requires the body to be scanned', () => {
+    const notScanned = freshState({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: 'earth',
+      scannedBodyIds: [],
+    });
+    expect(gameReducer(notScanned, { type: 'APPROACH_LANDING' })).toBe(notScanned);
+
+    const scanned = freshState({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: 'earth',
+      scannedBodyIds: ['earth'],
+    });
+    expect(gameReducer(scanned, { type: 'APPROACH_LANDING' }).gamePhase).toBe('LANDING_APPROACH');
+  });
+
+  it('BACK_TO_SYSTEM clears selectedBodyId and returns to STAR_SYSTEM_HUB', () => {
+    const state = freshState({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: 'earth',
+      scannedBodyIds: ['earth'],
+    });
+    const result = gameReducer(state, { type: 'BACK_TO_SYSTEM' });
+    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(result.selectedBodyId).toBeNull();
+  });
+});
+
+// ── LANDING_APPROACH ─────────────────────────────────────────────────────────
+
+describe('LANDING_APPROACH', () => {
+  it('ADVANCE_LANDING Safe → LANDED_MINING', () => {
+    const state = freshState({ gamePhase: 'LANDING_APPROACH' });
+    const result = gameReducer(state, { type: 'ADVANCE_LANDING', payload: { safety: 'Safe' } });
+    expect(result.gamePhase).toBe('LANDED_MINING');
+  });
+
+  it('ADVANCE_LANDING Unsafe → UNSAFE_RECOVERY', () => {
+    const state = freshState({ gamePhase: 'LANDING_APPROACH' });
+    const result = gameReducer(state, { type: 'ADVANCE_LANDING', payload: { safety: 'Unsafe' } });
+    expect(result.gamePhase).toBe('UNSAFE_RECOVERY');
+  });
+
+  it('ABORT_LANDING → ORBITING_BODY', () => {
+    const state = freshState({ gamePhase: 'LANDING_APPROACH' });
+    expect(gameReducer(state, { type: 'ABORT_LANDING' }).gamePhase).toBe('ORBITING_BODY');
+  });
+});
+
+// ── UNSAFE_RECOVERY ──────────────────────────────────────────────────────────
+
+describe('UNSAFE_RECOVERY', () => {
+  it('ACCEPT_TOW_RECOVERY wipes cargo, relocates to last spaceport, clears route, → SPACEPORT_WELCOME', () => {
+    const state = freshState({
+      gamePhase: 'UNSAFE_RECOVERY',
+      cargo: { Fe: 10, Au: 3 },
+      currentLocationId: 'some-dangerous-system',
+      lastSpaceportSystemId: 'sol',
+      activeRoute: ['x', 'y'],
+      activeHop: hop('x', 'y', 10, 5),
+      ambushTriggeredThisLeg: true,
+    });
+    const result = gameReducer(state, { type: 'ACCEPT_TOW_RECOVERY' });
+    expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(result.cargo).toEqual({});
+    expect(result.currentLocationId).toBe('sol');
+    expect(result.activeRoute).toEqual([]);
+    expect(result.activeHop).toBeNull();
+    expect(result.ambushTriggeredThisLeg).toBe(false);
+  });
+});
+
+// ── LANDED_MINING ────────────────────────────────────────────────────────────
+
+describe('LANDED_MINING', () => {
+  it('SELECT_MINING_ELEMENT sets the active mining target', () => {
+    const state = freshState({ gamePhase: 'LANDED_MINING', miningElement: null });
+    const result = gameReducer(state, {
+      type: 'SELECT_MINING_ELEMENT',
+      payload: { elementSymbol: 'Fe' },
+    });
+    expect(result.miningElement).toBe('Fe');
+    expect(result.gamePhase).toBe('LANDED_MINING');
+  });
+
+  it('ADVANCE_MINING adds integer units, logs discovery, stays in LANDED_MINING', () => {
+    const state = freshState({
+      gamePhase: 'LANDED_MINING',
+      cargo: {},
+      discoveredElementIds: [],
+    });
+    const result = gameReducer(state, {
+      type: 'ADVANCE_MINING',
+      payload: { elementSymbol: 'Fe', units: 7, atomicNumber: 26 },
+    });
+    expect(result.cargo).toEqual({ Fe: 7 });
+    expect(result.discoveredElementIds).toEqual([26]);
+    expect(result.gamePhase).toBe('LANDED_MINING');
+  });
+
+  it('TAKE_OFF clears the mining target and returns to ORBITING_BODY', () => {
+    const state = freshState({ gamePhase: 'LANDED_MINING', miningElement: 'Fe' });
+    const result = gameReducer(state, { type: 'TAKE_OFF' });
+    expect(result.miningElement).toBeNull();
+    expect(result.gamePhase).toBe('ORBITING_BODY');
+  });
+});
+
+// ── CODEX_VICTORY ────────────────────────────────────────────────────────────
+
+describe('CODEX_VICTORY', () => {
+  const victory = (overrides: Partial<GameState> = {}) =>
+    freshState({
+      gamePhase: 'CODEX_VICTORY',
+      discoveredElementIds: Array.from({ length: TOTAL_CODEX_ELEMENTS }, (_, i) => i + 1),
+      ...overrides,
+    });
+
+  it('CONTINUE_ENDLESS_MODE sets endlessMode, clears route, returns to sol → STAR_SYSTEM_HUB', () => {
+    const state = victory({
+      currentLocationId: 'far-system',
+      activeRoute: ['a', 'b'],
+      endlessMode: false,
+    });
+    const result = gameReducer(state, { type: 'CONTINUE_ENDLESS_MODE' });
+    expect(result.endlessMode).toBe(true);
+    expect(result.activeRoute).toEqual([]);
+    expect(result.currentLocationId).toBe('sol');
+    expect(result.activeHop).toBeNull();
+    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
+  });
+
+  it('RESET_NEW_RUN resets to initial run state at sol → SPACEPORT_WELCOME', () => {
+    const state = victory({
+      credits: 9999,
+      currentEnergy: 10,
+      cargo: { Fe: 100 },
+      endlessMode: true,
+      currentLocationId: 'far-system',
+      activeRoute: ['a'],
+      miningElement: 'Fe',
+    });
+    const result = gameReducer(state, { type: 'RESET_NEW_RUN' });
+    expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(result.credits).toBe(100);
+    expect(result.currentEnergy).toBe(100);
+    expect(result.cargo).toEqual({});
+    expect(result.discoveredElementIds).toEqual([]);
+    expect(result.endlessMode).toBe(false);
+    expect(result.currentLocationId).toBe('sol');
+    expect(result.activeRoute).toEqual([]);
+    expect(result.activeHop).toBeNull();
+    expect(result.miningElement).toBeNull();
+  });
+});
+
+// ── Orthogonal overlays (preserve gamePhase) ────────────────────────────────
+
+describe('orthogonal overlays', () => {
+  it('TOGGLE_SYSTEM_MENU flips the flag without changing gamePhase', () => {
+    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', systemMenuOpen: false });
+    const result = gameReducer(state, { type: 'TOGGLE_SYSTEM_MENU' });
+    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(result.systemMenuOpen).toBe(true);
+    const again = gameReducer(result, { type: 'TOGGLE_SYSTEM_MENU' });
+    expect(again.systemMenuOpen).toBe(false);
+  });
+
+  it('TOGGLE_DEBUG_CONSOLE flips the flag without changing gamePhase', () => {
+    const state = freshState({ gamePhase: 'IN_TRANSIT', debugConsoleOpen: false });
+    const result = gameReducer(state, { type: 'TOGGLE_DEBUG_CONSOLE' });
+    expect(result.gamePhase).toBe('IN_TRANSIT');
+    expect(result.debugConsoleOpen).toBe(true);
+  });
+
+  it('RESET_NEW_RUN from any phase resets to SPACEPORT_WELCOME at sol', () => {
+    const state = freshState({
+      gamePhase: 'CODEX_VICTORY',
+      credits: 5000,
+      currentEnergy: 1,
+      cargo: { Fe: 50 },
+      discoveredElementIds: [1, 2, 3],
+      endlessMode: true,
+      currentLocationId: 'x',
+      activeRoute: ['y'],
+    });
+    const result = gameReducer(state, { type: 'RESET_NEW_RUN' });
+    expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(result.currentLocationId).toBe('sol');
+    expect(result.credits).toBe(100);
+    expect(result.currentEnergy).toBe(100);
+    expect(result.cargo).toEqual({});
+    expect(result.discoveredElementIds).toEqual([]);
+    expect(result.endlessMode).toBe(false);
+  });
+});
+
+// ── Route / map actions preserve gamePhase ──────────────────────────────────
+
+describe('route / map actions', () => {
+  it('PLOT_ROUTE_NODE appends a node and preserves gamePhase', () => {
+    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', activeRoute: ['a'] });
+    const result = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'b' } });
+    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(result.activeRoute).toEqual(['a', 'b']);
+    // Duplicate is ignored.
+    expect(
+      gameReducer(result, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'b' } }).activeRoute
+    ).toEqual(['a', 'b']);
+  });
+
+  it('CLEAR_ROUTE empties the route and preserves gamePhase', () => {
+    const state = freshState({ gamePhase: 'ORBITING_BODY', activeRoute: ['a', 'b'] });
+    expect(gameReducer(state, { type: 'CLEAR_ROUTE' }).activeRoute).toEqual([]);
+  });
+
+  it('SAVE_ROUTE_SLOT / LOAD_ROUTE_SLOT round-trip and preserve gamePhase', () => {
+    const state = freshState({ gamePhase: 'IN_TRANSIT', activeRoute: ['a', 'b'] });
+    const saved = gameReducer(state, { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'slot-1' } });
+    expect(saved.gamePhase).toBe('IN_TRANSIT');
+
+    const cleared = gameReducer(saved, { type: 'CLEAR_ROUTE' });
+    expect(cleared.activeRoute).toEqual([]);
+
+    const loaded = gameReducer(cleared, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } });
+    expect(loaded.activeRoute).toEqual(['a', 'b']);
+    expect(loaded.gamePhase).toBe('IN_TRANSIT');
+
+    // Missing slot is a no-op.
+    expect(gameReducer(cleared, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'missing' } })).toBe(
+      cleared
+    );
+  });
+
+  it('CHART_FRONTIER_EDGE deducts 5 EN and preserves gamePhase', () => {
+    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', currentEnergy: 100 });
+    const result = gameReducer(state, {
+      type: 'CHART_FRONTIER_EDGE',
+      payload: { frontierNodeId: 'frontier-1' },
+    });
+    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(result.currentEnergy).toBe(95);
+  });
+
+  it('CHART_FRONTIER_EDGE refuses when energy < 5', () => {
+    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', currentEnergy: 4 });
+    expect(
+      gameReducer(state, { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: 'f' } })
+    ).toBe(state);
+  });
+});
+
+// ── Immutability / purity ────────────────────────────────────────────────────
+
+describe('purity (zero mutation)', () => {
+  it('every transition leaves a deeply-frozen input untouched', () => {
+    const state = deepFreeze(
+      freshState({
+        gamePhase: 'STAR_SYSTEM_HUB',
+        credits: 100,
+        currentEnergy: 100,
+        cargo: { Fe: 1 },
+        discoveredElementIds: [1],
+        activeRoute: ['a'],
+        activeHop: hop('sol', 'a', 60, 5),
+        routeSlots: { s1: ['a'] },
+      })
+    );
+
+    const actions: GameAction[] = [
+      { type: 'SELECT_BODY', payload: { bodyId: 'earth' } },
+      { type: 'BACK_TO_SYSTEM' },
+      { type: 'ENTER_SPACEPORT' },
+      { type: 'ENTER_MARKET' },
+      { type: 'UNDOCK_TO_ORBIT' },
+      { type: 'LEAVE_MARKET' },
+      {
+        type: 'EXECUTE_TRADE',
+        payload: { direction: 'BUY', symbol: 'He', quantity: 1, price: 5, atomicNumber: 2 },
+      },
+      { type: 'CANCEL_HOP' },
+      { type: 'TRIGGER_PIRATE_AMBUSH' },
+      { type: 'EVADE_PULSE', payload: { evaded: true } },
+      { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } },
+      { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'earth' } },
+      { type: 'APPROACH_LANDING' },
+      { type: 'ADVANCE_LANDING', payload: { safety: 'Safe' } },
+      { type: 'ABORT_LANDING' },
+      { type: 'ACCEPT_TOW_RECOVERY' },
+      { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } },
+      { type: 'ADVANCE_MINING', payload: { elementSymbol: 'Fe', units: 1, atomicNumber: 26 } },
+      { type: 'TAKE_OFF' },
+      { type: 'RESET_NEW_RUN' },
+      { type: 'TOGGLE_SYSTEM_MENU' },
+      { type: 'TOGGLE_DEBUG_CONSOLE' },
+      { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'b' } },
+      { type: 'CLEAR_ROUTE' },
+      { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 's1' } },
+      { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 's1' } },
+      { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: 'f' } },
+    ];
+
+    for (const action of actions) {
+      // Set a phase that makes the action meaningful where needed, then run.
+      const base =
+        state.gamePhase === 'STAR_SYSTEM_HUB' && action.type === 'APPROACH_LANDING'
+          ? ({ ...state, gamePhase: 'LANDING_APPROACH' } as GameState)
+          : state;
+      gameReducer(base, action);
+    }
+
+    expect(state.credits).toBe(100);
+    expect(state.currentEnergy).toBe(100);
+    expect(state.cargo).toEqual({ Fe: 1 });
+    expect(state.discoveredElementIds).toEqual([1]);
+    expect(state.activeRoute).toEqual(['a']);
+    expect(state.activeHop?.remainingSeconds).toBe(60);
+    expect(state.routeSlots).toEqual({ s1: ['a'] });
+    expect(Object.isFrozen(state.cargo)).toBe(true);
+  });
+});
