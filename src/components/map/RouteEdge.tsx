@@ -9,8 +9,6 @@ export interface RouteEdgeProps {
   travelMinutes: number;
   showLabels: boolean;
 }
-
-// eslint-disable-next-line max-lines-per-function
 export function RouteEdge({
   edge,
   nodes,

@@ -1,0 +1,254 @@
+import type { Meta, StoryObj } from '@storybook/react';
+import { useState } from 'react';
+import { StatusBar } from '@/components/layout/StatusBar';
+import {
+  BottomDrawer,
+  type BottomDrawerTab,
+  type BottomDrawerTabData,
+  type DrawerState,
+} from '@/components/layout/BottomDrawer';
+
+const MOCK_LOG_ENTRIES = [
+  { timestamp: Date.now() - 3000, phase: 'landing', message: 'Landing approach initiated' },
+  { timestamp: Date.now() - 2000, phase: 'landing_complete', message: 'Landed on Mars' },
+  { timestamp: Date.now() - 1000, phase: 'mining_started', message: 'Mining operation started' },
+];
+
+const MOCK_NAV_DATA: BottomDrawerTabData = {
+  nodes: {
+    sol: {
+      id: 'sol',
+      name: 'Sol',
+      x: 195,
+      y: 422,
+      isDiscovered: true,
+      hasSpaceport: true,
+      isFrontier: false,
+      safety: 'Safe',
+      bodyCount: 6,
+      resourceHints: ['H', 'He', 'C', 'N', 'O'],
+    },
+  },
+  edges: [],
+  currentLocationId: 'sol',
+  activeRoute: ['sol'],
+};
+
+const meta: Meta<typeof BottomDrawer> = {
+  title: '02-Bottom-Drawer/BottomDrawer',
+  component: BottomDrawer,
+  tags: ['autodocs'],
+  parameters: {
+    layout: 'fullscreen',
+    viewport: {
+      defaultViewport: 'iphone14',
+    },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof BottomDrawer>;
+
+function header() {
+  return (
+    <StatusBar systemName="Sol" credits={100} energy={100} maxEnergy={100} regenLabel="+1.0 EN/m" />
+  );
+}
+
+/**
+ * Story shell that mirrors `Screen`: a status bar, a scrollable middle
+ * viewport, and the drawer docked at the bottom.
+ */
+function DrawerStory({
+  children,
+  drawerState,
+}: {
+  children: React.ReactNode;
+  drawerState?: DrawerState;
+}) {
+  return (
+    <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col border border-border bg-background pb-[var(--sab)]">
+      {header()}
+      <main
+        className={
+          drawerState === 'collapsed'
+            ? 'flex-1 space-y-4 overflow-y-auto overscroll-contain p-4'
+            : 'h-[35%] space-y-4 overflow-y-auto overscroll-contain p-4'
+        }
+      >
+        {children}
+      </main>
+    </div>
+  );
+}
+
+// ── 01 Collapsed dock ───────────────────────────────────────────────────
+
+export const Collapsed: Story = {
+  name: 'Collapsed',
+  args: {
+    defaultState: 'collapsed',
+    defaultTab: 'cargo',
+    drawerData: {
+      cargoHold: [
+        { symbol: 'Fe', quantity: 12 },
+        { symbol: 'Au', quantity: 3 },
+      ],
+    },
+  },
+  render: (args) => (
+    <DrawerStory drawerState="collapsed">
+      <p className="text-[10px] text-muted-foreground">
+        Middle viewport content stays visible and interactive behind the dock.
+      </p>
+      <BottomDrawer {...args} />
+    </DrawerStory>
+  ),
+};
+
+// ── 02 Expanded (Cargo / Codex / Log / Debug) ───────────────────────────
+
+export const ExpandedCargo: Story = {
+  name: 'Expanded: Cargo',
+  args: {
+    defaultState: 'expanded',
+    defaultTab: 'cargo',
+    drawerData: {
+      cargoHold: [
+        { symbol: 'Fe', quantity: 12 },
+        { symbol: 'Au', quantity: 3 },
+      ],
+    },
+  },
+  render: (args) => (
+    <DrawerStory drawerState="expanded">
+      <p className="text-[10px] text-muted-foreground">
+        Drawer expanded to ~55% height; middle viewport stays visible above.
+      </p>
+      <BottomDrawer {...args} />
+    </DrawerStory>
+  ),
+};
+
+export const ExpandedCodex: Story = {
+  name: 'Expanded: Codex',
+  args: {
+    defaultState: 'expanded',
+    defaultTab: 'codex',
+    drawerData: { discoveredCount: 14 },
+  },
+  render: (args) => (
+    <DrawerStory drawerState="expanded">
+      <BottomDrawer {...args} />
+    </DrawerStory>
+  ),
+};
+
+export const ExpandedLog: Story = {
+  name: 'Expanded: Log',
+  args: {
+    defaultState: 'expanded',
+    defaultTab: 'log',
+    drawerData: { logEntries: MOCK_LOG_ENTRIES },
+  },
+  render: (args) => (
+    <DrawerStory drawerState="expanded">
+      <BottomDrawer {...args} />
+    </DrawerStory>
+  ),
+};
+
+export const ExpandedDebug: Story = {
+  name: 'Expanded: Debug',
+  args: {
+    defaultState: 'expanded',
+    defaultTab: 'debug',
+  },
+  render: (args) => (
+    <DrawerStory drawerState="expanded">
+      <BottomDrawer {...args} />
+    </DrawerStory>
+  ),
+};
+
+// ── 03 Fullscreen (Nav) ─────────────────────────────────────────────────
+
+export const FullscreenNav: Story = {
+  name: 'Fullscreen: Nav',
+  args: {
+    defaultState: 'fullscreen',
+    defaultTab: 'nav',
+    drawerData: MOCK_NAV_DATA,
+  },
+  render: (args) => (
+    <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col border border-border bg-background pb-[var(--sab)]">
+      {header()}
+      {/* Fullscreen hides the middle viewport; the drawer fills below the status bar. */}
+      <BottomDrawer {...args} />
+    </div>
+  ),
+};
+
+// ── 04 Interactive (controlled: tab switching & collapse toggle) ─────────
+
+/**
+ * BottomDrawerInteractiveDemo — fully controlled demo driving the drawer from
+ * external state (buttons) while tabs and the handle remain directly
+ * interactive.
+ */
+function BottomDrawerInteractiveDemo() {
+  const [activeTab, setActiveTab] = useState<BottomDrawerTab>('cargo');
+  const [drawerState, setDrawerState] = useState<DrawerState>('collapsed');
+
+  return (
+    <DrawerStory drawerState={drawerState}>
+      <div className="space-y-2">
+        <p className="text-[10px] font-medium text-secondary-foreground">State</p>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setDrawerState('collapsed')}
+            className="flex-1 rounded-lg border border-border bg-background px-2 py-1.5 text-[10px] font-medium hover:bg-secondary/30"
+          >
+            Collapsed
+          </button>
+          <button
+            onClick={() => setDrawerState('expanded')}
+            className="flex-1 rounded-lg border border-border bg-background px-2 py-1.5 text-[10px] font-medium hover:bg-secondary/30"
+          >
+            Expanded
+          </button>
+          <button
+            onClick={() => setDrawerState('fullscreen')}
+            className="flex-1 rounded-lg border border-border bg-background px-2 py-1.5 text-[10px] font-medium hover:bg-secondary/30"
+          >
+            Fullscreen
+          </button>
+        </div>
+        <p className="text-[10px] font-medium text-secondary-foreground">
+          Active tab: <span className="font-mono text-primary">{activeTab}</span>
+        </p>
+        <p className="text-[10px] text-muted-foreground">
+          Tap any tab to switch (Nav &rarr; fullscreen), tap the active tab or the handle to
+          collapse.
+        </p>
+        <BottomDrawer
+          drawerState={drawerState}
+          onDrawerStateChange={setDrawerState}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          drawerData={{
+            cargoHold: [{ symbol: 'Fe', quantity: 7 }],
+            discoveredCount: 7,
+            logEntries: MOCK_LOG_ENTRIES,
+            ...MOCK_NAV_DATA,
+          }}
+        />
+      </div>
+    </DrawerStory>
+  );
+}
+
+export const Interactive: Story = {
+  name: 'Interactive',
+  render: () => <BottomDrawerInteractiveDemo />,
+};

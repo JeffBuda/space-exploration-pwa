@@ -1,9 +1,9 @@
+import { useState } from 'react';
 import { StatusBar } from './StatusBar';
-import { PersistentBottomDrawer } from './PersistentBottomDrawer';
-import { cn } from '@/lib/utils';
+import { BottomDrawer, type BottomDrawerTab, type DrawerState } from './BottomDrawer';
 import type { StarNode, RouteEdge, CargoSlot } from '@/engine/mapTypes';
 
-export type DrawerTabId = 'nav' | 'cargo' | 'codex' | 'log' | 'game' | 'debug';
+export type DrawerTabId = BottomDrawerTab;
 
 export interface ScreenProps {
   /** Render the status bar (hidden on pre-game gates) */
@@ -24,11 +24,11 @@ export interface ScreenProps {
   regenLabel?: string;
   /** Middle viewport content */
   children: React.ReactNode;
-  /** Initial drawer snap point (default: collapsed = 0.15) */
-  defaultDrawerSnap?: number;
-  /** Controlled drawer open state */
-  drawerOpen?: boolean;
-  onDrawerOpenChange?: (open: boolean) => void;
+  /** Initial drawer state (default: collapsed) */
+  defaultDrawerState?: DrawerState;
+  /** Controlled drawer state */
+  drawerState?: DrawerState;
+  onDrawerStateChange?: (state: DrawerState) => void;
   /** Active drawer tab */
   activeTab?: DrawerTabId;
   onActiveTabChange?: (tab: DrawerTabId) => void;
@@ -64,119 +64,135 @@ function resolveDisplaySystemName(
   return `${systemName} → ${transitTargetName}`;
 }
 
-function resolveActiveSnapPoint(open: boolean | undefined, defaultSnap: number): number {
-  const snap = defaultSnap;
-  if (!open) return snap;
-  if (snap !== 0.15) return snap;
-  return 0.4;
+function resolveDrawerData(drawerData: ScreenProps['drawerData']) {
+  return {
+    nodes: drawerData?.nodes,
+    edges: drawerData?.edges,
+    currentLocationId: drawerData?.currentLocationId,
+    activeRoute: drawerData?.activeRoute,
+    cargoHold: drawerData?.cargoHold,
+    discoveredCount: drawerData?.discoveredCount,
+    logEntries: drawerData?.logEntries,
+  };
 }
 
-interface ScreenLayoutProps {
+interface ScreenStatusBarSlotProps {
   showStatusBar: boolean;
-  systemName: string;
+  displaySystemName: string;
   credits: number;
   energy: number;
   maxEnergy: number;
   regenLabel?: string;
+}
+
+function ScreenStatusBarSlot({
+  showStatusBar,
+  displaySystemName,
+  credits,
+  energy,
+  maxEnergy,
+  regenLabel,
+}: ScreenStatusBarSlotProps) {
+  if (showStatusBar) {
+    return (
+      <StatusBar
+        systemName={displaySystemName}
+        credits={credits}
+        energy={energy}
+        maxEnergy={maxEnergy}
+        regenLabel={regenLabel}
+      />
+    );
+  }
+  return <div className="h-[var(--sat)]" aria-hidden="true" />;
+}
+
+interface ScreenMainProps {
   children: React.ReactNode;
-  defaultDrawerSnap: number;
-  open: boolean | undefined;
-  onOpenChange?: (open: boolean) => void;
-  activeTab: DrawerTabId;
-  onActiveTabChange?: (tab: DrawerTabId) => void;
-  drawerData: ScreenProps['drawerData'];
+  drawerState: DrawerState;
+}
+
+/**
+ * ScreenMain — middle viewport. Hidden entirely when the drawer is fullscreen
+ * so drawer panels (e.g. the Nav star map and route list) run full width below
+ * the status bar; shrunk to ~35% when the drawer is expanded.
+ */
+function ScreenMain({ children, drawerState }: ScreenMainProps) {
+  if (drawerState === 'fullscreen') {
+    return null;
+  }
+  return (
+    <main
+      className={
+        drawerState === 'collapsed'
+          ? 'flex-1 overflow-y-auto overscroll-contain'
+          : 'h-[35%] overflow-y-auto overscroll-contain'
+      }
+    >
+      {children}
+    </main>
+  );
 }
 
 /**
  * Screen — composite layout shell with three vertical tiers:
  * 1. Top StatusBar — read-only metrics (system, credits, energy, regen)
  * 2. Dynamic Middle Viewport — active primary screen content
- * 3. Collapsible & Expandable Bottom Drawer — 6 persistent tabs
+ * 3. Collapsible & Expandable Bottom Drawer — 5 persistent tabs (Nav, Cargo, Codex, Log, Debug)
  */
 export function Screen(props: ScreenProps) {
   const {
-    showStatusBar = true,
     systemName = 'Sol',
     credits = 0,
     energy = 100,
     maxEnergy = 100,
-    inTransit = false,
+    showStatusBar,
+    inTransit,
     transitTargetName,
     regenLabel,
     children,
-    defaultDrawerSnap = 0.15,
-    drawerOpen,
-    onDrawerOpenChange,
-    activeTab = 'nav',
-    onActiveTabChange,
-    drawerData = {},
-  } = props;
-
-  const displaySystemName = resolveDisplaySystemName(inTransit, transitTargetName, systemName);
-  const activeSnapPoint = resolveActiveSnapPoint(drawerOpen, defaultDrawerSnap);
-
-  return (
-    <ScreenLayout
-      showStatusBar={showStatusBar}
-      systemName={displaySystemName}
-      credits={credits}
-      energy={energy}
-      maxEnergy={maxEnergy}
-      regenLabel={regenLabel}
-      children={children}
-      defaultDrawerSnap={defaultDrawerSnap}
-      open={drawerOpen}
-      onOpenChange={onDrawerOpenChange}
-      activeTab={activeTab}
-      onActiveTabChange={onActiveTabChange}
-      drawerData={drawerData}
-    />
-  );
-}
-
-function ScreenLayout(props: ScreenLayoutProps) {
-  const {
-    showStatusBar,
-    systemName,
-    credits,
-    energy,
-    maxEnergy,
-    regenLabel,
-    children,
-    defaultDrawerSnap,
-    open,
-    onOpenChange,
+    defaultDrawerState,
+    drawerState: drawerStateProp,
+    onDrawerStateChange,
     activeTab,
     onActiveTabChange,
     drawerData,
   } = props;
 
+  const [internalDrawerState, setInternalDrawerState] = useState<DrawerState>(
+    defaultDrawerState ?? 'collapsed'
+  );
+  const drawerState = drawerStateProp ?? internalDrawerState;
+  const displaySystemName = resolveDisplaySystemName(
+    inTransit ?? false,
+    transitTargetName,
+    systemName
+  );
+
+  const handleDrawerStateChange = (next: DrawerState) => {
+    setInternalDrawerState(next);
+    onDrawerStateChange?.(next);
+  };
+
   return (
     <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col bg-background pb-[var(--sab)]">
-      {showStatusBar && (
-        <StatusBar
-          systemName={systemName}
-          credits={credits}
-          energy={energy}
-          maxEnergy={maxEnergy}
-          regenLabel={regenLabel}
-        />
-      )}
-      {!showStatusBar && <div className="h-[var(--sat)]" aria-hidden="true" />}
-      <main className="flex-1 overflow-y-auto overscroll-contain">{children}</main>
-      <PersistentBottomDrawer
-        defaultSnap={defaultDrawerSnap}
-        open={open}
-        onOpenChange={onOpenChange}
+      <ScreenStatusBarSlot
+        showStatusBar={showStatusBar ?? true}
+        displaySystemName={displaySystemName}
+        credits={credits}
+        energy={energy}
+        maxEnergy={maxEnergy}
+        regenLabel={regenLabel}
+      />
+      <ScreenMain children={children} drawerState={drawerState} />
+      <BottomDrawer
+        drawerState={drawerState}
+        onDrawerStateChange={handleDrawerStateChange}
         activeTab={activeTab}
-        onActiveTabChange={onActiveTabChange}
-        nodes={drawerData?.nodes}
-        edges={drawerData?.edges}
-        currentLocationId={drawerData?.currentLocationId}
-        activeRoute={drawerData?.activeRoute}
-        cargoHold={drawerData?.cargoHold}
-        discoveredCount={drawerData?.discoveredCount}
-        logEntries={drawerData?.logEntries}
+        onTabChange={onActiveTabChange}
+        defaultTab="nav"
+        defaultState={defaultDrawerState}
+        drawerData={resolveDrawerData(drawerData)}
       />
     </div>
   );

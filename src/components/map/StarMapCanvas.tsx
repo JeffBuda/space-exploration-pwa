@@ -33,7 +33,6 @@ export interface StarMapCanvasProps {
 }
 
 /** Interactive Star Map: pan/pinch, wheel-zoom, auto-center, mode switcher, re-center button. */
-// eslint-disable-next-line max-lines-per-function
 export function StarMapCanvas(props: StarMapCanvasProps) {
   const {
     nodes,

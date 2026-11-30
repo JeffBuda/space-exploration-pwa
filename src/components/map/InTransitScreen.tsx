@@ -58,7 +58,6 @@ function TransitTimeSkipButton({
   );
 }
 
-// eslint-disable-next-line max-lines-per-function
 function TransitBottomControls(props: {
   comboTier: number;
   secondsPerTap: number;
