@@ -106,8 +106,9 @@ test.describe('Storybook regression suite (iOS Portrait 390×844)', () => {
           await expect(svg).toBeVisible();
           const svgBox = await svg.boundingBox();
           expect(svgBox).toBeTruthy();
-          expect(svgBox!.width).toBeGreaterThanOrEqual(300);
-          expect(svgBox!.height).toBeGreaterThanOrEqual(300);
+          if (!svgBox) throw new Error('Expected svg bounding box');
+          expect(svgBox.width).toBeGreaterThanOrEqual(300);
+          expect(svgBox.height).toBeGreaterThanOrEqual(300);
 
           // Hyperlane edges are rendered as <line> elements inside the SVG.
           const edges = page.locator('svg line');

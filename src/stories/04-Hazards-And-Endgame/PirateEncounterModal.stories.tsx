@@ -26,7 +26,6 @@ interface StolenCargo {
 }
 
 const PirateEncounterModal = ({
-  onClose,
   cargoHold = [
     { symbol: 'Au', name: 'Gold', quantity: 15 },
     { symbol: 'Fe', name: 'Iron', quantity: 40 },
@@ -70,7 +69,7 @@ const PirateEncounterModal = ({
   const gauge = Math.min(100, comboTier * 5); // rises as the player taps faster
 
   const handleAttemptEvade = () => {
-    const skip = handleTap(Date.now());
+    handleTap(Date.now());
     const success = randomFloat(100) < gauge;
     if (success) {
       setPhase('evaded');

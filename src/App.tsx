@@ -323,6 +323,7 @@ function renderLandedMining(state: GameState, dispatch: GameDispatch) {
 }
 
 function renderShellScreen(state: GameState, view: HubView) {
+  // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
   switch (state.gamePhase) {
     case 'STAR_SYSTEM_HUB':
       return renderShell(state, renderStarSystemHub(state, view));
@@ -480,6 +481,7 @@ export const App = () => {
     firstLegDurationSeconds: summary.legs[0]?.durationSeconds ?? 0,
   };
 
+  // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
   switch (state.gamePhase) {
     case 'INSTALL_GATE':
       return renderInstallGate(dispatch);

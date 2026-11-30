@@ -1,6 +1,5 @@
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
 
 export interface TopHudBarProps {

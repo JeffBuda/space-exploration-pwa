@@ -1,6 +1,4 @@
 import { cn } from '@/lib/utils';
-import { ActionButton } from '@/components/elements/ActionButton';
-import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ELEMENTS } from '@/lib/elements';
 import { RARITY_COLORS, RARITY_RING } from '@/lib/game';
 

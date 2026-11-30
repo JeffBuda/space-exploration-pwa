@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { TopHudBar } from '@/components/game/TopHudBar';
-import { X } from 'lucide-react';
 
 const meta: Meta<typeof TopHudBar> = {
   title: '02-Core-Shell-And-Map/TopHudBar',

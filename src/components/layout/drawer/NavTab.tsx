@@ -194,7 +194,7 @@ export function NavTab(props: NavTabProps) {
   } = props;
   const config = resolveNavConfig(props);
   const [mapOpen, setMapOpen] = useState(false);
-  const [mode, setMode] = useState<MapInteractionMode>('edit_route');
+  const [mode] = useState<MapInteractionMode>('edit_route');
   const [inspected, setInspected] = useState<StarNode | null>(null);
 
   const summary = summaryProp ?? buildSummary(config.activeRoute, config.currentEnergy);

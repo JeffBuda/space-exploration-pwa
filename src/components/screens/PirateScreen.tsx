@@ -35,11 +35,6 @@ export function PirateScreen({
 }: PirateScreenProps) {
   const [phaseState, setPhaseState] = useState<'none' | 'active' | 'evaded' | 'failed'>(phase);
 
-  const handleDismiss = () => {
-    onDismiss?.();
-    setPhaseState('none');
-  };
-
   const handleOverlayTap = () => {
     if (phaseState !== 'active') return;
     onTap();
