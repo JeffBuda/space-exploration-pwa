@@ -97,7 +97,7 @@ function BodyCard({
     <ActionButton
       variant="secondary"
       onClick={() => onSelect?.(body)}
-      className="w-full flex items-center justify-between rounded-lg border border-border bg-muted/30 p-2.5 text-xs transition-colors hover:bg-muted/50"
+      className="flex w-full items-center justify-between rounded-lg border border-border bg-muted/30 p-2.5 text-xs transition-colors hover:bg-muted/50"
     >
       <div className="flex items-center gap-2">
         <Globe className="h-4 w-4 text-muted-foreground" />

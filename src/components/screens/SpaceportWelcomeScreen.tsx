@@ -56,7 +56,9 @@ function SpaceportSummary({
       </div>
       <div className="flex items-center justify-between text-sm">
         <span className="text-muted-foreground">Energy</span>
-        <span className="font-mono font-bold">{energy} / {maxEnergy} EN</span>
+        <span className="font-mono font-bold">
+          {energy} / {maxEnergy} EN
+        </span>
       </div>
       <div className="flex items-center justify-between text-sm">
         <span className="text-muted-foreground">Cargo Units</span>
@@ -150,7 +152,12 @@ export function SpaceportWelcomeScreen({
     <div className="flex flex-col items-center justify-start gap-4 p-4">
       <SpaceportHeader systemName={systemName} />
       <SpaceportHighlights />
-      <SpaceportSummary credits={credits} energy={energy} maxEnergy={maxEnergy} cargoCount={cargoCount} />
+      <SpaceportSummary
+        credits={credits}
+        energy={energy}
+        maxEnergy={maxEnergy}
+        cargoCount={cargoCount}
+      />
       <SpaceportActions
         hasRoute={cta.hasRoute}
         canAfford={cta.canAfford}

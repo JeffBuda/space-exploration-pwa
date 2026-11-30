@@ -103,7 +103,10 @@ function renderStarTravel(state: GameState, view: TransitView) {
       remainingSeconds={hop.remainingSeconds}
       legsRemaining={Math.max(0, state.activeRoute.length - 1)}
       onTick={(seconds) =>
-        view.dispatch({ type: 'TICK_TRANSIT', payload: { seconds, destinationHasSpaceport: view.destinationHasSpaceport } })
+        view.dispatch({
+          type: 'TICK_TRANSIT',
+          payload: { seconds, destinationHasSpaceport: view.destinationHasSpaceport },
+        })
       }
       onTimeSkip={(comboTier) => view.dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })}
       onCancelHop={() => view.dispatch({ type: 'CANCEL_HOP' })}
@@ -165,7 +168,15 @@ function renderVictory(dispatch: GameDispatch) {
 // ── Composite Screen shell (TopHudBar + phase screen + 6-tab BottomDrawer) ─
 
 function renderShell(state: GameState, children: React.ReactNode) {
-  const { credits, currentEnergy, maxEnergy, currentLocationId, cargo, discoveredElementIds, activeRoute } = state;
+  const {
+    credits,
+    currentEnergy,
+    maxEnergy,
+    currentLocationId,
+    cargo,
+    discoveredElementIds,
+    activeRoute,
+  } = state;
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
@@ -339,7 +350,13 @@ export const App = () => {
   const [mapEdges, setMapEdges] = useState<RouteEdge[]>(buildEngineEdges());
   const [routeError, setRouteError] = useState<string | null>(null);
 
-  const summary = computeRouteSummary(mapNodes, mapEdges, state.currentLocationId, state.activeRoute, state.currentEnergy);
+  const summary = computeRouteSummary(
+    mapNodes,
+    mapEdges,
+    state.currentLocationId,
+    state.activeRoute,
+    state.currentEnergy
+  );
   const node = resolveMapNode(state.currentLocationId, mapNodes);
   const destinationHasSpaceport = !!(
     state.activeHop && mapNodes[state.activeHop.toNodeId]?.hasSpaceport
@@ -399,14 +416,20 @@ export const App = () => {
     if (!firstLeg || !summary.canAfford) return;
     dispatch({
       type: 'ENGAGE_WARP',
-      payload: { firstLegEnergyCost: firstLeg.energyCost, firstLegSeconds: firstLeg.durationSeconds },
+      payload: {
+        firstLegEnergyCost: firstLeg.energyCost,
+        firstLegSeconds: firstLeg.durationSeconds,
+      },
     });
   };
 
   const handleChartFrontierEdge = (frontierNodeId: string) => {
     // The engine owns the affordability guard; only expand the client-side
     // graph when the charge actually went through.
-    const preview = gameReducer(state, { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId } });
+    const preview = gameReducer(state, {
+      type: 'CHART_FRONTIER_EDGE',
+      payload: { frontierNodeId },
+    });
     if (preview.currentEnergy === state.currentEnergy) return;
     dispatch({ type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId } });
     const expansion = expandSectorFrontier(frontierNodeId, mapNodes, mapEdges);
@@ -414,8 +437,10 @@ export const App = () => {
     setMapEdges([...expansion.edges]);
   };
 
-  const handleSaveRouteSlot = () => dispatch({ type: 'SAVE_ROUTE_SLOT', payload: { slotId: ROUTE_SLOT_ID } });
-  const handleLoadRouteSlot = () => dispatch({ type: 'LOAD_ROUTE_SLOT', payload: { slotId: ROUTE_SLOT_ID } });
+  const handleSaveRouteSlot = () =>
+    dispatch({ type: 'SAVE_ROUTE_SLOT', payload: { slotId: ROUTE_SLOT_ID } });
+  const handleLoadRouteSlot = () =>
+    dispatch({ type: 'LOAD_ROUTE_SLOT', payload: { slotId: ROUTE_SLOT_ID } });
 
   const view: HubView = {
     dispatch,

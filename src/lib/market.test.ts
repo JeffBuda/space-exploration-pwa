@@ -42,8 +42,8 @@ describe('getPortMarket', () => {
     for (const el of ELEMENTS) {
       const price: PortPrice = market.prices[el.symbol];
       const base = el.baselineValue;
-      expect(price.bid).toBeGreaterThanOrEqual(Math.floor(base * 0.70));
-      expect(price.bid).toBeLessThanOrEqual(Math.ceil(base * 1.40));
+      expect(price.bid).toBeGreaterThanOrEqual(Math.floor(base * 0.7));
+      expect(price.bid).toBeLessThanOrEqual(Math.ceil(base * 1.4));
     }
   });
 
@@ -52,8 +52,8 @@ describe('getPortMarket', () => {
     for (const el of ELEMENTS) {
       const price: PortPrice = market.prices[el.symbol];
       const base = el.baselineValue;
-      expect(price.ask).toBeGreaterThanOrEqual(Math.floor(base * 1.10));
-      expect(price.ask).toBeLessThanOrEqual(Math.ceil(base * 1.80));
+      expect(price.ask).toBeGreaterThanOrEqual(Math.floor(base * 1.1));
+      expect(price.ask).toBeLessThanOrEqual(Math.ceil(base * 1.8));
     }
   });
 

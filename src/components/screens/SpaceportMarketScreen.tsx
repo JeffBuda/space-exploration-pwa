@@ -102,7 +102,7 @@ export function SpaceportMarketScreen({
         disabled={stepMax < 1}
         maxButtonLabel="Max"
       />
-      <div className="flex gap-2 w-full">
+      <div className="flex w-full gap-2">
         <ActionButton
           variant="default"
           className="flex-1"

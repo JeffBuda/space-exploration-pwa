@@ -88,9 +88,7 @@ export function handleSelectBody(state: GameState, action: GameAction): GameStat
 }
 
 export function handleEnterSpaceport(state: GameState, action: GameAction): GameState {
-  const { hasSpaceport } = (
-    action as { payload: { hasSpaceport: boolean } }
-  ).payload;
+  const { hasSpaceport } = (action as { payload: { hasSpaceport: boolean } }).payload;
   if (!hasSpaceport) return state;
   if (state.gamePhase !== 'STAR_SYSTEM_HUB') return state;
   return { ...state, gamePhase: 'SPACEPORT_WELCOME' };
@@ -100,7 +98,8 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
   const { firstLegEnergyCost, firstLegSeconds } = (
     action as { payload: { firstLegEnergyCost: number; firstLegSeconds: number } }
   ).payload;
-  if (state.gamePhase !== 'STAR_SYSTEM_HUB' && state.gamePhase !== 'SPACEPORT_WELCOME') return state;
+  if (state.gamePhase !== 'STAR_SYSTEM_HUB' && state.gamePhase !== 'SPACEPORT_WELCOME')
+    return state;
   if (state.activeRoute.length === 0) return state;
   if (!(firstLegEnergyCost > 0)) return state;
   if (state.currentEnergy < firstLegEnergyCost) return state;

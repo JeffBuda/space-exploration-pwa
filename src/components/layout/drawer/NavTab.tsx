@@ -231,7 +231,11 @@ export function NavTab(props: NavTabProps) {
         onCloseInspectedNode={() => setInspected(null)}
         onTriggerFrontierScan={onChartFrontierEdge}
       />
-      <ActionButton variant="outline" className="w-full justify-center" onClick={() => setMapOpen(true)}>
+      <ActionButton
+        variant="outline"
+        className="w-full justify-center"
+        onClick={() => setMapOpen(true)}
+      >
         <Map className="mr-2 h-4 w-4" /> Open Star Map
       </ActionButton>
       {mapOpen && (

@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { StatusBar } from './StatusBar';
-import { BottomDrawer, type BottomDrawerTab, type BottomDrawerTabData, type DrawerState } from './BottomDrawer';
+import {
+  BottomDrawer,
+  type BottomDrawerTab,
+  type BottomDrawerTabData,
+  type DrawerState,
+} from './BottomDrawer';
 
 export type DrawerTabId = BottomDrawerTab;
 

@@ -45,8 +45,8 @@ export function getPortMarket(systemId: string): PortMarket {
 
   for (const el of ELEMENTS) {
     const base = el.baselineValue;
-    const bid = Math.floor(base * (0.70 + rng() * 0.70)); // [0.70x, 1.40x) base
-    let ask = Math.floor(base * (1.10 + rng() * 0.70)); // [1.10x, 1.80x) base
+    const bid = Math.floor(base * (0.7 + rng() * 0.7)); // [0.70x, 1.40x) base
+    let ask = Math.floor(base * (1.1 + rng() * 0.7)); // [1.10x, 1.80x) base
 
     // Clamp ask into range and guarantee ask > bid with whole-integer CR.
     const maxAsk = Math.floor(base * 1.8);
