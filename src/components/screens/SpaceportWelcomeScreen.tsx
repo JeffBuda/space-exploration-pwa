@@ -1,19 +1,7 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { Store, RotateCcw, ArrowRight, Shield } from 'lucide-react';
-import type { StarSystem } from '@/lib/game';
-
-export interface SpaceportWelcomeScreenProps {
-  system?: StarSystem;
-  credits?: number;
-  cargoCount?: number;
-  cargoHold?: { symbol: string; quantity: number }[];
-  discoveredCount?: number;
-  routeSummary?: { legs: { toNodeName: string; energyCost: number }[] };
-  onEnterMarket?: () => void;
-  onUndock?: () => void;
-  onContinueRoute?: () => void;
-}
+import type { RouteSummary } from '@/engine/mapTypes';
 
 const SPACEPORT_HIGHLIGHTS = [
   'Local Market Active',
@@ -21,13 +9,13 @@ const SPACEPORT_HIGHLIGHTS = [
   'Refuel: +100 EN (Free)',
 ];
 
-function SpaceportHeader({ system }: { system: StarSystem }) {
+function SpaceportHeader({ systemName }: { systemName: string }) {
   return (
     <div className="flex flex-col items-center gap-2 text-center">
       <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
         <Store className="h-6 w-6 text-primary" />
       </div>
-      <h2 className="text-lg font-bold text-foreground">{system?.name ?? 'Spaceport'} Spaceport</h2>
+      <h2 className="text-lg font-bold text-foreground">{systemName} Spaceport</h2>
       <StatusBadge tone="active" compact>
         <Shield className="h-3 w-3" /> Port Secure
       </StatusBadge>
@@ -48,13 +36,27 @@ function SpaceportHighlights() {
   );
 }
 
-function SpaceportSummary({ credits, cargoCount }: { credits: number; cargoCount: number }) {
+function SpaceportSummary({
+  credits,
+  energy,
+  maxEnergy,
+  cargoCount,
+}: {
+  credits: number;
+  energy: number;
+  maxEnergy: number;
+  cargoCount: number;
+}) {
   return (
     <div className="w-full space-y-1 rounded-lg border border-border bg-muted/30 p-3">
       <p className="text-xs font-medium text-secondary-foreground">Summary</p>
       <div className="flex items-center justify-between text-sm">
         <span className="text-muted-foreground">Credits</span>
         <span className="font-mono font-bold">{credits.toLocaleString()} CR</span>
+      </div>
+      <div className="flex items-center justify-between text-sm">
+        <span className="text-muted-foreground">Energy</span>
+        <span className="font-mono font-bold">{energy} / {maxEnergy} EN</span>
       </div>
       <div className="flex items-center justify-between text-sm">
         <span className="text-muted-foreground">Cargo Units</span>
@@ -64,18 +66,32 @@ function SpaceportSummary({ credits, cargoCount }: { credits: number; cargoCount
   );
 }
 
+function continueRouteCTA(routeSummary: RouteSummary | undefined) {
+  const firstLeg = routeSummary?.legs[0];
+  return {
+    hasRoute: !!firstLeg,
+    canAfford: routeSummary?.canAfford ?? false,
+    energyShortfall: routeSummary?.energyShortfall ?? 0,
+    firstLeg,
+  };
+}
+
 function SpaceportActions({
   hasRoute,
+  canAfford,
+  energyShortfall,
+  firstLeg,
   onEnterMarket,
   onUndock,
   onContinueRoute,
-  routeSummary,
 }: {
   hasRoute: boolean;
+  canAfford: boolean;
+  energyShortfall: number;
+  firstLeg?: { toNodeName: string; energyCost: number };
   onEnterMarket?: () => void;
   onUndock?: () => void;
   onContinueRoute?: () => void;
-  routeSummary?: { legs: { toNodeName: string; energyCost: number }[] };
 }) {
   return (
     <div className="w-full space-y-2">
@@ -86,10 +102,16 @@ function SpaceportActions({
         <RotateCcw className="mr-2 h-4 w-4" /> Undock to System Orbit
       </ActionButton>
       {hasRoute && (
-        <ActionButton variant="default" className="w-full" onClick={onContinueRoute}>
+        <ActionButton
+          variant="default"
+          className="w-full"
+          disabled={!canAfford}
+          onClick={onContinueRoute}
+        >
           <ArrowRight className="mr-2 h-4 w-4" />
-          Continue Route → {routeSummary?.legs[0].toNodeName ?? 'Next'} (
-          {routeSummary?.legs[0].energyCost ?? 0} EN)
+          {canAfford
+            ? `Continue Route → ${firstLeg?.toNodeName ?? 'Next'} (${firstLeg?.energyCost ?? 0} EN)`
+            : `Insufficient Energy (Need ${energyShortfall} EN)`}
         </ActionButton>
       )}
     </div>
@@ -98,33 +120,42 @@ function SpaceportActions({
 
 /**
  * SpaceportWelcomeScreen — arrival at a Spaceport (SPACEPORT_WELCOME).
- * Greeting, economy highlights, Credits/Cargo summary, Enter Market,
- * Undock to System Orbit, Continue Route when queued legs remain.
+ * Port greeting, Credits / Energy / Cargo summary, Enter Market, Undock to
+ * System Orbit, and Continue Route when queued legs remain.
  */
 export function SpaceportWelcomeScreen({
-  system,
+  systemName = 'Spaceport',
   credits = 0,
+  energy = 0,
+  maxEnergy = 0,
   cargoCount = 0,
-  cargoHold,
-  discoveredCount,
   routeSummary,
   onEnterMarket,
   onUndock,
   onContinueRoute,
-}: SpaceportWelcomeScreenProps) {
-  void cargoHold;
-  void discoveredCount;
-  const resolvedSystem = system ?? ({ name: 'Spaceport' } as StarSystem);
-  const hasRoute = (routeSummary?.legs.length ?? 0) > 0;
+}: {
+  systemName?: string;
+  credits?: number;
+  energy?: number;
+  maxEnergy?: number;
+  cargoCount?: number;
+  routeSummary?: RouteSummary;
+  onEnterMarket?: () => void;
+  onUndock?: () => void;
+  onContinueRoute?: () => void;
+}) {
+  const cta = continueRouteCTA(routeSummary);
 
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
-      <SpaceportHeader system={resolvedSystem} />
+      <SpaceportHeader systemName={systemName} />
       <SpaceportHighlights />
-      <SpaceportSummary credits={credits} cargoCount={cargoCount} />
+      <SpaceportSummary credits={credits} energy={energy} maxEnergy={maxEnergy} cargoCount={cargoCount} />
       <SpaceportActions
-        hasRoute={hasRoute}
-        routeSummary={routeSummary}
+        hasRoute={cta.hasRoute}
+        canAfford={cta.canAfford}
+        energyShortfall={cta.energyShortfall}
+        firstLeg={cta.firstLeg}
         onEnterMarket={onEnterMarket}
         onUndock={onUndock}
         onContinueRoute={onContinueRoute}

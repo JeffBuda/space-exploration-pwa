@@ -2,6 +2,7 @@ import { GAME_CONSTANTS } from '@/engine/constants';
 import { formatDuration } from '@/lib/game';
 import type { MapInteractionMode, RouteSummary, StarNode } from '@/engine/mapTypes';
 import { ScrollableList } from '@/components/ui/ScrollableList';
+import { ActionButton } from '@/components/elements/ActionButton';
 
 export interface RouteTabProps {
   currentNode: StarNode;
@@ -205,35 +206,30 @@ function RouteActionBar({
   onClearRoute: () => void;
   onEngageWarp: () => void;
 }) {
+  const firstLeg = summary.legs[0];
+  const hasLegs = summary.legs.length > 0;
+  const canAfford = summary.canAfford;
+  const label = hasLegs
+    ? canAfford
+      ? `Engage Hop 1 (${firstLeg.energyCost} EN)`
+      : `Insufficient Energy (Need ${summary.energyShortfall} EN · Max ${maxEnergy})`
+    : 'Select Destination';
   return (
-    <div className="flex gap-2 pt-1">
-      {summary.legs.length > 0 && (
-        <button
-          type="button"
-          onClick={onClearRoute}
-          className="rounded-xl border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-4 py-3 text-xs font-bold text-[hsl(var(--color-danger))]"
-        >
+    <div className="flex flex-wrap gap-2 pt-1">
+      {hasLegs && (
+        <ActionButton variant="destructive" size="sm" onClick={onClearRoute} className="flex-1">
           Clear
-        </button>
+        </ActionButton>
       )}
-      <button
-        type="button"
+      <ActionButton
+        variant="default"
+        size="sm"
+        disabled={!hasLegs || !canAfford}
         onClick={onEngageWarp}
-        disabled={summary.legs.length === 0 || !summary.canAfford}
-        className={`flex-1 rounded-xl px-4 py-3 text-sm font-bold shadow-lg transition-colors ${
-          summary.legs.length === 0
-            ? 'cursor-not-allowed bg-muted text-muted-foreground'
-            : !summary.canAfford
-              ? 'cursor-not-allowed border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] text-[hsl(var(--color-danger))]'
-              : 'bg-primary text-primary-foreground active:scale-[0.99]'
-        }`}
+        className="flex-1"
       >
-        {summary.legs.length === 0
-          ? 'Select Destination'
-          : !summary.canAfford
-            ? `Insufficient Energy (Need ${summary.energyShortfall} EN · Max ${maxEnergy})`
-            : `Engage Hop 1 (${summary.legs[0].energyCost} EN)`}
-      </button>
+        {label}
+      </ActionButton>
     </div>
   );
 }
