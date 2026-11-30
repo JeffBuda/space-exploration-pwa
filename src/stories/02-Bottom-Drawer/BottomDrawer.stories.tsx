@@ -135,7 +135,7 @@ export const ExpandedCodex: Story = {
   args: {
     defaultState: 'expanded',
     defaultTab: 'codex',
-    drawerData: { discoveredCount: 14 },
+    drawerData: { discoveredElementIds: [1, 6, 8, 26] },
   },
   render: (args) => (
     <DrawerStory drawerState="expanded">
@@ -238,7 +238,7 @@ function BottomDrawerInteractiveDemo() {
           onTabChange={setActiveTab}
           drawerData={{
             cargoHold: [{ symbol: 'Fe', quantity: 7 }],
-            discoveredCount: 7,
+            discoveredElementIds: [7, 26],
             logEntries: MOCK_LOG_ENTRIES,
             ...MOCK_NAV_DATA,
           }}

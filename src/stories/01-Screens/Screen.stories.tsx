@@ -13,7 +13,7 @@ import { MiningScreen } from '@/components/screens/MiningScreen';
 import { PirateScreen } from '@/components/screens/PirateScreen';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
-import { ELEMENTS } from '@/lib/elements';
+import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
 import { getPortMarket } from '@/lib/market';
 import type { CargoSlot } from '@/engine/mapTypes';
 
@@ -31,12 +31,12 @@ interface DemoApi {
   credits: number;
   energy: number;
   cargoHold: CargoSlot[];
-  discoveredCount: number;
+  discoveredElementIds: number[];
   logEntries: LogEntry[];
   addCredits: (delta: number) => void;
   addEnergy: (delta: number) => void;
   addCargo: (symbol: string, qty: number) => void;
-  setDiscovered: (count: number) => void;
+  addDiscovered: (atomicNumber: number) => void;
   reset: () => void;
 }
 
@@ -99,7 +99,7 @@ function phaseInitialState(phase: string): {
   credits?: number;
   energy?: number;
   cargoHold?: { symbol: string; quantity: number }[];
-  discoveredCount?: number;
+  discoveredElementIds?: number[];
   logEntries?: LogEntry[];
 } {
   const base: { credits?: number; energy?: number } = { credits: 100, energy: MAX_ENERGY };
@@ -107,69 +107,74 @@ function phaseInitialState(phase: string): {
     case 'INSTALL_GATE':
       return { ...base, logEntries: buildLogEntries(phase) };
     case 'WELCOME_BRIEFING':
-      return { ...base, discoveredCount: 0, logEntries: buildLogEntries(phase) };
+      return { ...base, discoveredElementIds: [], logEntries: buildLogEntries(phase) };
     case 'STAR_SYSTEM_HUB':
       return {
         ...base,
         cargoHold: [{ symbol: 'Au', quantity: 15 }],
-        discoveredCount: 5,
+        discoveredElementIds: [26, 79],
         logEntries: buildLogEntries(phase),
       };
     case 'SPACEPORT_WELCOME':
       return {
         ...base,
         cargoHold: [{ symbol: 'C', quantity: 30 }],
-        discoveredCount: 14,
+        discoveredElementIds: [26],
         logEntries: buildLogEntries(phase),
       };
     case 'SPACEPORT_MARKET':
       return {
         ...base,
         cargoHold: [{ symbol: 'Fe', quantity: 40 }],
-        discoveredCount: 14,
+        discoveredElementIds: [26],
         logEntries: buildLogEntries(phase),
       };
     case 'IN_TRANSIT':
       return {
         ...base,
         cargoHold: [{ symbol: 'Fe', quantity: 10 }],
-        discoveredCount: 14,
+        discoveredElementIds: [26],
         logEntries: buildLogEntries(phase),
       };
     case 'ORBITING_BODY':
       return {
         ...base,
         cargoHold: [{ symbol: 'Fe', quantity: 10 }],
-        discoveredCount: 14,
+        discoveredElementIds: [26],
         logEntries: buildLogEntries(phase),
       };
     case 'LANDING_APPROACH':
       return {
         ...base,
         cargoHold: [{ symbol: 'Fe', quantity: 10 }],
-        discoveredCount: 14,
+        discoveredElementIds: [26],
         logEntries: buildLogEntries(phase),
       };
     case 'LANDED_MINING':
-      return { ...base, discoveredCount: 0, logEntries: buildLogEntries(phase) };
+      return { ...base, discoveredElementIds: [], logEntries: buildLogEntries(phase) };
     case 'PIRATE_ENCOUNTER':
       return {
         ...base,
         cargoHold: [{ symbol: 'Au', quantity: 15 }],
-        discoveredCount: 14,
+        discoveredElementIds: [26],
         logEntries: buildLogEntries(phase),
       };
     case 'PIRATE_LOSS':
-      return { ...base, cargoHold: [], discoveredCount: 14, logEntries: buildLogEntries(phase) };
+      return {
+        ...base,
+        cargoHold: [],
+        discoveredElementIds: [26],
+        logEntries: buildLogEntries(phase),
+      };
     case 'CODEX_VICTORY':
       return {
         ...base,
         cargoHold: [{ symbol: 'Au', quantity: 15 }],
-        discoveredCount: 118,
+        discoveredElementIds: Array.from({ length: 118 }, (_, i) => i + 1),
         logEntries: buildLogEntries(phase),
       };
     default:
-      return { ...base, logEntries: buildLogEntries(phase) };
+      return { ...base, discoveredElementIds: [], logEntries: buildLogEntries(phase) };
   }
 }
 
@@ -191,8 +196,10 @@ function DemoShell({ phase, children }: { phase: string; children: (api: DemoApi
   const [credits, setCredits] = useState(initial.credits ?? 0);
   const [energy, setEnergy] = useState(initial.energy ?? MAX_ENERGY);
   const [cargoHold, setCargoHold] = useState<CargoSlot[]>(initial.cargoHold ?? []);
-  const [discoveredCount, setDiscoveredCount] = useState(initial.discoveredCount ?? 0);
-  const [logEntries, setLogEntries] = useState<LogEntry[]>(initial.logEntries ?? []);
+  const [discoveredElementIds, setDiscoveredElementIds] = useState<number[]>(
+    initial.discoveredElementIds ?? []
+  );
+  const [logEntries] = useState<LogEntry[]>(initial.logEntries ?? []);
   const [activeTab, setActiveTab] = useState<DrawerTabId>('nav');
 
   const addCredits = (delta: number) => setCredits((c) => c + Math.floor(delta));
@@ -205,23 +212,27 @@ function DemoShell({ phase, children }: { phase: string; children: (api: DemoApi
       const updated = hold.map((s, i) => (i === idx ? { ...s, quantity: s.quantity + qty } : s));
       return updated.filter((s) => s.quantity > 0);
     });
+  const addDiscovered = (atomicNumber: number) =>
+    setDiscoveredElementIds((prev) =>
+      prev.includes(atomicNumber) ? prev : [...prev, atomicNumber]
+    );
   const reset = () => {
     setCredits(0);
     setEnergy(MAX_ENERGY);
     setCargoHold([]);
-    setDiscoveredCount(0);
+    setDiscoveredElementIds([]);
   };
 
   const api: DemoApi = {
     credits,
     energy,
     cargoHold,
-    discoveredCount,
+    discoveredElementIds,
     logEntries,
     addCredits,
     addEnergy,
     addCargo,
-    setDiscovered: setDiscoveredCount,
+    addDiscovered,
     reset,
   };
 
@@ -245,7 +256,7 @@ function DemoShell({ phase, children }: { phase: string; children: (api: DemoApi
         currentLocationId: 'sol',
         activeRoute: ['sol'],
         cargoHold,
-        discoveredCount,
+        discoveredElementIds,
         logEntries,
       }}
     >
@@ -304,7 +315,7 @@ export const WelcomeBriefing: Story = {
     <DemoShell phase="WELCOME_BRIEFING">
       {(api) => (
         <WelcomeScreen
-          hasExistingSave={api.discoveredCount > 5}
+          hasExistingSave={api.discoveredElementIds.length > 5}
           initialCredits={api.credits}
           initialEnergy={api.energy}
         />
@@ -325,31 +336,33 @@ export const StarSystemHub: Story = {
   },
   render: () => (
     <DemoShell phase="STAR_SYSTEM_HUB">
-      {(api) => (
-        <StarSystemScreen
-          routeSummary={{
-            legs: [
-              {
-                legIndex: 0,
-                fromNodeId: 'sol',
-                toNodeId: 'proxima',
-                toNodeName: 'Proxima Centauri',
-                distanceLY: 4.2,
-                energyCost: 42,
-                durationSeconds: 126,
-              },
-            ],
-            totalDistanceLY: 4.2,
-            totalEnergyCost: 42,
-            totalDurationSeconds: 126,
-            canAfford: true,
-            energyShortfall: 0,
-          }}
-          onSelectBody={() => {}}
-          onOpenSpaceport={() => {}}
-          onContinueRoute={() => {}}
-        />
-      )}
+      {() => {
+        return (
+          <StarSystemScreen
+            routeSummary={{
+              legs: [
+                {
+                  legIndex: 0,
+                  fromNodeId: 'sol',
+                  toNodeId: 'proxima',
+                  toNodeName: 'Proxima Centauri',
+                  distanceLY: 4.2,
+                  energyCost: 42,
+                  durationSeconds: 126,
+                },
+              ],
+              totalDistanceLY: 4.2,
+              totalEnergyCost: 42,
+              totalDurationSeconds: 126,
+              canAfford: true,
+              energyShortfall: 0,
+            }}
+            onSelectBody={() => {}}
+            onOpenSpaceport={() => {}}
+            onContinueRoute={() => {}}
+          />
+        );
+      }}
     </DemoShell>
   ),
 };
@@ -454,8 +467,12 @@ export const OrbitingBodyAndScanning: Story = {
       {() => (
         <OrbitingScreen
           bodyName="Earth"
+          isScanned={true}
           safety="safe"
           spectralHints={['H', 'He', 'C', 'N', 'O']}
+          minableElements={['Fe', 'O', 'Si']
+            .map((symbol) => ELEMENTS.find((el) => el.symbol === symbol))
+            .filter((el): el is PeriodicElement => el !== undefined)}
           onBackToSystem={() => {}}
           onApproachLanding={() => {}}
           onScanComplete={() => {}}
@@ -481,11 +498,10 @@ export const LandingApproachAndHazard: Story = {
         <LandingScreen
           bodyName="Mars"
           safety="unsafe"
-          landingDuration={20}
+          landingDurationSeconds={20}
           onBackToOrbit={() => {}}
           onLand={() => {}}
           onLeave={() => {}}
-          onUnsafeRecovery={() => {}}
         />
       )}
     </DemoShell>
@@ -506,20 +522,17 @@ export const LandedMining: Story = {
     <DemoShell phase="LANDED_MINING">
       {(api) => (
         <MiningScreen
+          bodyName="Earth"
           credits={api.credits}
-          cargoHold={api.cargoHold}
-          discoveredCount={api.discoveredCount}
-          energy={api.energy}
-          maxEnergy={MAX_ENERGY}
+          cargo={Object.fromEntries(api.cargoHold.map((slot) => [slot.symbol, slot.quantity]))}
           selectedElement={ELEMENTS.find((e) => e.symbol === 'Fe') ?? null}
           elements={ELEMENTS.slice(0, 5)}
           onSelectElement={() => {}}
-          onAccelerateExtraction={() => {
-            api.addCargo('Fe', 1);
-            api.setDiscovered(Math.min(118, api.discoveredCount + 1));
+          onCycleComplete={({ elementSymbol, atomicNumber }) => {
+            api.addCargo(elementSymbol, 1);
+            api.addDiscovered(atomicNumber);
           }}
           onTakeOff={() => {}}
-          onLogVictory={() => api.setDiscovered(118)}
         />
       )}
     </DemoShell>

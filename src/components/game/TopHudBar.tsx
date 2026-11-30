@@ -6,10 +6,18 @@ export interface TopHudBarProps {
   systemName: string;
   credits: number;
   energy: number;
+  /** Solar regen status (e.g. "+1.0 EN/m" or "0 EN/m (Mining)"). */
+  regenLabel?: string;
   onSettingsClick?: () => void;
 }
 
-export function TopHudBar({ systemName, credits, energy, onSettingsClick }: TopHudBarProps) {
+export function TopHudBar({
+  systemName,
+  credits,
+  energy,
+  regenLabel,
+  onSettingsClick,
+}: TopHudBarProps) {
   return (
     <div className="fixed left-0 right-0 top-0 z-10 mx-auto max-w-[430px] border-b border-border bg-background px-4 py-3 shadow-sm">
       <div className="flex items-center justify-between">
@@ -31,6 +39,11 @@ export function TopHudBar({ systemName, credits, energy, onSettingsClick }: TopH
             </StatusBadge>
             <span className="text-[10px] text-muted-foreground">EN</span>
           </div>
+          {regenLabel && (
+            <StatusBadge tone="secondary" compact className="flex-shrink-0">
+              {regenLabel}
+            </StatusBadge>
+          )}
           <ActionButton aria-label="Settings" onClick={onSettingsClick} className="flex-shrink-0">
             <X className="h-4 w-4" />
           </ActionButton>

@@ -1,4 +1,4 @@
-import { useReducer, useState } from 'react';
+import { useMemo, useReducer, useState, type ReactNode } from 'react';
 import {
   gameReducer,
   createInitialGameState,
@@ -12,10 +12,10 @@ import {
   selectNodeInEditMode,
 } from '@/engine/routeEngine';
 import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
-import { GAME_CONSTANTS } from '@/engine/constants';
 import { buildEngineNodes, buildEngineEdges } from '@/lib/starmapState';
 import { getPortMarket } from '@/lib/market';
-import { getElementBySymbol } from '@/lib/game';
+import { getElementBySymbol, SOL_BODIES, type CelestialBody } from '@/lib/game';
+import type { PeriodicElement } from '@/lib/elements';
 import { TopHudBar } from '@/components/game/TopHudBar';
 import { InstallScreen } from '@/components/screens/InstallScreen';
 import { StarTravelScreen } from '@/components/screens/StarTravelScreen';
@@ -29,7 +29,7 @@ import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScree
 import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
 import { LandingScreen } from '@/components/screens/LandingScreen';
 import { MiningScreen } from '@/components/screens/MiningScreen';
-import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
+import { UnsafeRecoveryModal } from '@/components/screens/UnsafeRecoveryModal';
 
 const SEED = 'sol-prime-001';
 const ROUTE_SLOT_ID = 'slot-1';
@@ -57,6 +57,15 @@ function resolveMapNode(currentLocationId: string, nodes: Record<string, StarNod
       resourceHints: [],
     }
   );
+}
+
+/** Lookup of the starter system's celestial bodies by id (minables populated post-scan). */
+function buildBodyMap(): Record<string, CelestialBody> {
+  const map: Record<string, CelestialBody> = {};
+  for (const body of SOL_BODIES) {
+    map[body.id] = body;
+  }
+  return map;
 }
 
 type GameDispatch = (action: GameAction) => void;
@@ -180,7 +189,12 @@ function renderShell(state: GameState, children: React.ReactNode) {
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
-      <TopHudBar systemName={currentLocationId} credits={credits} energy={currentEnergy} />
+      <TopHudBar
+        systemName={currentLocationId}
+        credits={credits}
+        energy={currentEnergy}
+        regenLabel={state.gamePhase === 'LANDED_MINING' ? '0 EN/m (Mining)' : '+1.0 EN/m'}
+      />
       <Screen
         systemName={currentLocationId}
         credits={credits}
@@ -188,11 +202,12 @@ function renderShell(state: GameState, children: React.ReactNode) {
         maxEnergy={maxEnergy}
         showStatusBar={false}
         inTransit={false}
+        regenLabel={state.gamePhase === 'LANDED_MINING' ? '0 EN/m (Mining)' : '+1.0 EN/m'}
         drawerData={{
           currentLocationId,
           activeRoute: [...activeRoute],
           cargoHold: cargoSlots(cargo),
-          discoveredCount: discoveredElementIds.length,
+          discoveredElementIds,
         }}
       >
         {children}
@@ -261,68 +276,98 @@ function renderSpaceportMarket(state: GameState, dispatch: GameDispatch) {
   );
 }
 
-function renderOrbitingBody(state: GameState, dispatch: GameDispatch) {
-  const scanned = state.scannedBodyIds.includes(state.selectedBodyId ?? '');
+function renderOrbitingBody(
+  state: GameState,
+  dispatch: GameDispatch,
+  bodyById: Record<string, CelestialBody>
+) {
+  const bodyId = state.selectedBodyId ?? '';
+  const body = bodyById[bodyId];
+  const scanned = state.scannedBodyIds.includes(bodyId);
   return (
     <OrbitingScreen
-      bodyName={state.selectedBodyId ?? 'Body'}
-      safety={scanned ? 'safe' : 'unsafe'}
-      spectralHints={[]}
-      onBackToSystem={() => dispatch({ type: 'BACK_TO_SYSTEM' })}
-      onApproachLanding={() => dispatch({ type: 'APPROACH_LANDING' })}
-      onScanComplete={() =>
-        dispatch({
-          type: 'START_OR_ADVANCE_SCAN',
-          payload: { bodyId: state.selectedBodyId ?? 'sol' },
-        })
+      bodyName={body?.name ?? bodyId ?? 'Body'}
+      isScanned={scanned}
+      safety={scanned ? (body?.safety ?? 'safe') : undefined}
+      spectralHints={body?.preScanHints ?? []}
+      minableElements={
+        scanned
+          ? (body?.minableElements ?? [])
+              .map((minable) => getElementBySymbol(minable.symbol))
+              .filter((element): element is PeriodicElement => element !== undefined)
+          : []
       }
+      onScanComplete={() => dispatch({ type: 'START_OR_ADVANCE_SCAN', payload: { bodyId } })}
+      onApproachLanding={() => dispatch({ type: 'APPROACH_LANDING' })}
+      onBackToSystem={() => dispatch({ type: 'BACK_TO_SYSTEM' })}
     />
   );
 }
 
-function renderLandingApproach(state: GameState, dispatch: GameDispatch) {
+function renderLandingApproach(
+  state: GameState,
+  dispatch: GameDispatch,
+  bodyById: Record<string, CelestialBody>,
+  descentComplete = false
+): ReactNode {
+  const bodyId = state.selectedBodyId ?? '';
+  const body = bodyById[bodyId];
+  const safety = body?.safety ?? 'safe';
+  const safetyAction = body?.safety === 'safe' ? 'Safe' : 'Unsafe';
   return (
-    <LandingScreen
-      bodyName={state.selectedBodyId ?? 'Body'}
-      safety={state.scannedBodyIds.includes(state.selectedBodyId ?? '') ? 'safe' : 'unsafe'}
-      landingDuration={20}
-      onBackToOrbit={() => dispatch({ type: 'ABORT_LANDING' })}
-      onLand={() => dispatch({ type: 'ADVANCE_LANDING', payload: { safety: 'Safe' } })}
-      onLeave={() => dispatch({ type: 'BACK_TO_SYSTEM' })}
-      onUnsafeRecovery={() => dispatch({ type: 'ACCEPT_TOW_RECOVERY' })}
-    />
+    <>
+      <LandingScreen
+        bodyName={body?.name ?? bodyId ?? 'Body'}
+        safety={safety}
+        landingDurationSeconds={body?.landingDuration ?? 20}
+        descentComplete={descentComplete}
+        onBackToOrbit={() => dispatch({ type: 'ABORT_LANDING' })}
+        onLand={() => dispatch({ type: 'ADVANCE_LANDING', payload: { safety: safetyAction } })}
+        onLeave={() => dispatch({ type: 'BACK_TO_SYSTEM' })}
+      />
+      {state.gamePhase === 'UNSAFE_RECOVERY' && (
+        <UnsafeRecoveryModal open onAccept={() => dispatch({ type: 'ACCEPT_TOW_RECOVERY' })} />
+      )}
+    </>
   );
 }
 
-function renderLandedMining(state: GameState, dispatch: GameDispatch) {
+function renderLandedMining(
+  state: GameState,
+  dispatch: GameDispatch,
+  bodyById: Record<string, CelestialBody>
+) {
   const element = state.miningElement ? getElementBySymbol(state.miningElement) : undefined;
+  const body = state.selectedBodyId ? bodyById[state.selectedBodyId] : undefined;
+  const elements = (body?.minableElements ?? [])
+    .map((minable) => getElementBySymbol(minable.symbol))
+    .filter((element): element is PeriodicElement => element !== undefined);
   return (
     <MiningScreen
-      credits={state.credits}
-      cargoHold={cargoSlots(state.cargo)}
-      energy={state.currentEnergy}
-      maxEnergy={state.maxEnergy}
+      bodyName={body?.name ?? state.selectedBodyId ?? 'Surface'}
+      elements={elements}
       selectedElement={element ?? null}
+      cargo={state.cargo}
+      credits={state.credits}
       onSelectElement={(symbol) =>
         dispatch({ type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: symbol } })
       }
-      onAccelerateExtraction={(units) =>
+      onCycleComplete={({ elementSymbol, atomicNumber }) =>
         dispatch({
           type: 'ADVANCE_MINING',
-          payload: {
-            elementSymbol: state.miningElement ?? 'Fe',
-            units,
-            atomicNumber: element?.atomicNumber ?? 26,
-          },
+          payload: { elementSymbol, units: 1, atomicNumber },
         })
       }
       onTakeOff={() => dispatch({ type: 'TAKE_OFF' })}
-      onLogVictory={() => {}}
     />
   );
 }
 
-function renderShellScreen(state: GameState, view: HubView) {
+function renderShellScreen(
+  state: GameState,
+  view: HubView,
+  bodyById: Record<string, CelestialBody>
+) {
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
   switch (state.gamePhase) {
     case 'STAR_SYSTEM_HUB':
@@ -332,12 +377,13 @@ function renderShellScreen(state: GameState, view: HubView) {
     case 'SPACEPORT_MARKET':
       return renderShell(state, renderSpaceportMarket(state, view.dispatch));
     case 'ORBITING_BODY':
-      return renderShell(state, renderOrbitingBody(state, view.dispatch));
+      return renderShell(state, renderOrbitingBody(state, view.dispatch, bodyById));
     case 'LANDING_APPROACH':
+      return renderShell(state, renderLandingApproach(state, view.dispatch, bodyById, false));
     case 'UNSAFE_RECOVERY':
-      return renderShell(state, renderLandingApproach(state, view.dispatch));
+      return renderShell(state, renderLandingApproach(state, view.dispatch, bodyById, true));
     case 'LANDED_MINING':
-      return renderShell(state, renderLandedMining(state, view.dispatch));
+      return renderShell(state, renderLandedMining(state, view.dispatch, bodyById));
     default:
       return renderShell(state, null);
   }
@@ -347,9 +393,10 @@ function renderShellScreen(state: GameState, view: HubView) {
 
 export const App = () => {
   const [state, dispatch] = useReducer(gameReducer, SEED, createInitialGameState);
+  const bodyById = useMemo(() => buildBodyMap(), []);
   const [mapNodes, setMapNodes] = useState<Record<string, StarNode>>(buildEngineNodes());
   const [mapEdges, setMapEdges] = useState<RouteEdge[]>(buildEngineEdges());
-  const [routeError, setRouteError] = useState<string | null>(null);
+  const [, setRouteError] = useState<string | null>(null);
 
   const summary = computeRouteSummary(
     mapNodes,
@@ -455,26 +502,6 @@ export const App = () => {
     onLoadRouteSlot: handleLoadRouteSlot,
   };
 
-  const drawerData: BottomDrawerTabData = {
-    nodes: mapNodes,
-    edges: mapEdges,
-    currentLocationId: state.currentLocationId,
-    activeRoute: [...state.activeRoute],
-    currentEnergy: state.currentEnergy,
-    maxEnergy: state.maxEnergy,
-    cargoHold: cargoSlots(state.cargo),
-    discoveredCount: state.discoveredElementIds.length,
-    summary,
-    routeError,
-    onEditModeNodeTap: handleEditModeNodeTap,
-    onClearRoute: () => dispatch({ type: 'CLEAR_ROUTE' }),
-    onRemoveStopAtIndex: handleRemoveStopAtIndex,
-    onEngageWarp: handleEngageWarp,
-    onChartFrontierEdge: handleChartFrontierEdge,
-    onSaveRouteSlot: handleSaveRouteSlot,
-    onLoadRouteSlot: handleLoadRouteSlot,
-  };
-
   const transitView: TransitView = {
     dispatch,
     destinationHasSpaceport,
@@ -494,7 +521,7 @@ export const App = () => {
     case 'CODEX_VICTORY':
       return renderVictory(dispatch);
     default:
-      return renderShellScreen(state, view);
+      return renderShellScreen(state, view, bodyById);
   }
 };
 
