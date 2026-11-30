@@ -136,7 +136,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
             onNodeTap={handleNodeTap}
             transitMarkerActive={transitMarker === null}
           />
-          {transitMarker && <TransitMarker transit={activeTransit!} nodes={nodes} />}
+          {activeTransit && <TransitMarker transit={activeTransit} nodes={nodes} />}
         </g>
       </svg>
       <RecenterButton onClick={recenterOnShip} />

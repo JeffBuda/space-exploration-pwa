@@ -1,5 +1,4 @@
 import { useState, useCallback, useEffect } from 'react';
-import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { useCadenceClicker } from '@/hooks/useCadenceClicker';
 import { calculateTravelTimeSeconds, formatTimeHMS } from '@/lib/game';
@@ -21,22 +20,16 @@ function TransitCard({
   fromNodeId,
   toNodeId,
   distanceLY,
-  energyCost,
   secondsRemaining,
   onTimeSkip,
   onCancelHop,
-  onEmergencyDrop,
-  phase,
 }: {
   fromNodeId: string;
   toNodeId: string;
   distanceLY: number;
-  energyCost: number;
   secondsRemaining: number;
   onTimeSkip: () => void;
   onCancelHop: () => void;
-  onEmergencyDrop: (progressRatio: number) => void;
-  phase: StarTravelScreenProps['phase'];
 }) {
   return (
     <div className="w-full max-w-[360px] space-y-4 rounded-2xl border border-border bg-card p-5 shadow-2xl">
@@ -82,8 +75,6 @@ export function StarTravelScreen({
   onTimeSkip,
   onCancelHop,
   onEmergencyDrop,
-  droppedAt,
-  arrivedAt,
   phase,
 }: StarTravelScreenProps) {
   const cadence = useCadenceClicker();
@@ -123,12 +114,9 @@ export function StarTravelScreen({
         fromNodeId={fromNodeId}
         toNodeId={toNodeId}
         distanceLY={distanceLY}
-        energyCost={energyCost}
         secondsRemaining={secondsRemaining}
         onTimeSkip={handleTimeSkip}
         onCancelHop={handleCancel}
-        onEmergencyDrop={handleEmergency}
-        phase={phase}
       />
     </div>
   );

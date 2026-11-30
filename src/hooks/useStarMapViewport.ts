@@ -229,7 +229,8 @@ export function useStarMapViewport({
   const handlePointerMove = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
       if (!activePointers.current.has(e.pointerId)) return;
-      const prev = activePointers.current.get(e.pointerId)!;
+      const prev = activePointers.current.get(e.pointerId);
+      if (!prev) return;
       const dx = e.clientX - prev.x;
       const dy = e.clientY - prev.y;
       pointerMovedDistance.current += Math.hypot(dx, dy);

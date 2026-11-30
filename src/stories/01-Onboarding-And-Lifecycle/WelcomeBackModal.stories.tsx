@@ -20,7 +20,6 @@ interface WelcomeBackModalProps {
 }
 
 const WelcomeBackModal = ({
-  onClose,
   offlineDurationSeconds = 42 * 60,
   energyRegenerated = 42, // 42 min * 1.0 EN/min
   logEntries = [],

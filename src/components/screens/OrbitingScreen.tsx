@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { Shield, ShieldAlert } from 'lucide-react';
 
@@ -43,14 +42,12 @@ export function OrbitingScreen({
   onScanComplete,
 }: OrbitingScreenProps) {
   const [scanSeconds, setScanSeconds] = useState(30);
-  const [scanComplete, setScanComplete] = useState(false);
 
   const handleScanTap = (skip: number, tier: number) => {
     const effective = tier > 0 ? Math.floor(Math.pow(1.35, tier)) * (skip > 0 ? skip : 1) : skip;
     setScanSeconds((prev) => {
       const next = Math.max(0, prev - effective);
       if (next === 0) {
-        setScanComplete(true);
         onScanComplete?.();
       }
       return next;

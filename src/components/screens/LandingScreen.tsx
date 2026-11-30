@@ -115,29 +115,6 @@ export function LandingScreen({
   const [isLanding, setIsLanding] = useState(false);
   const [showUnsafeModal, setShowUnsafeModal] = useState(false);
 
-  const handleLand = useCallback(() => {
-    if (isLanding) return;
-    setIsLanding(true);
-    let progress = 0;
-    const interval = setInterval(
-      () => {
-        progress += 10;
-        if (progress >= 100) {
-          setLandProgress(100);
-          setIsLanding(false);
-          onLand?.();
-          if (safety === 'unsafe') {
-            setShowUnsafeModal(true);
-          }
-          clearInterval(interval);
-        } else {
-          setLandProgress(progress);
-        }
-      },
-      (landingDuration * 1000) / 100
-    );
-  }, [isLanding, landingDuration, onLand, safety]);
-
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
       <LandingHeader bodyName={bodyName} safety={safety} />

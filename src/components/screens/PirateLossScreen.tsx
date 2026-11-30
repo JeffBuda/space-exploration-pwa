@@ -24,7 +24,7 @@ export function PirateLossScreen({
   hasEmptyHold = false,
   onContinueTransit,
 }: PirateLossScreenProps) {
-  const [showEmptyHold, setShowEmptyHold] = useState(!hasEmptyHold);
+  const [showEmptyHold] = useState(!hasEmptyHold);
   const damage = hasEmptyHold ? 0 : 5;
   const clampedEnergy = Math.max(0, energy - damage);
 

@@ -20,7 +20,6 @@ export interface RouteTabProps {
   onTriggerFrontierScan?: (frontierNodeId: string) => void;
 }
 
-// eslint-disable-next-line max-lines-per-function
 function SystemInfoPeekCard({
   node,
   mode,

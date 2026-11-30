@@ -55,11 +55,15 @@ export default tseslint.config(
         },
       },
       'boundaries/elements': [
+        { type: 'app', pattern: 'src/App.tsx', mode: 'full' },
+        { type: 'app', pattern: 'src/main.tsx', mode: 'full' },
         { type: 'engine', pattern: 'src/engine/**' },
         { type: 'db', pattern: 'src/db/**' },
+        { type: 'lib', pattern: 'src/lib/**' },
         { type: 'utils', pattern: 'src/utils/**' },
         { type: 'hooks', pattern: 'src/hooks/**' },
         { type: 'components', pattern: 'src/components/**' },
+        { type: 'stories', pattern: 'src/stories/**' },
         { type: 'e2e', pattern: 'tests/e2e/**' },
       ],
       'boundaries/files': [{ category: 'test', pattern: 'src/**/*.test.{ts,tsx}' }],
@@ -70,25 +74,62 @@ export default tseslint.config(
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
-      // SOLID / single-purpose component enforcement
+
+      // ---- Strict TypeScript escape-hatch bans ----
       '@typescript-eslint/no-explicit-any': 'error',
-      // Single-purpose functions: keep cyclomatic complexity low
+      '@typescript-eslint/no-non-null-assertion': 'error',
+      '@typescript-eslint/ban-ts-comment': [
+        'error',
+        {
+          'ts-ignore': true,
+          'ts-nocheck': true,
+          'ts-expect-error': 'allow-with-description',
+        },
+      ],
+      '@typescript-eslint/consistent-type-imports': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+
+      // ---- SOLID / single-purpose & file-size budgets ----
       complexity: ['error', { max: 20 }],
-      // Small functions; skip blank/comment lines for realistic budgets
+      'max-lines': ['warn', { max: 350, skipBlankLines: true, skipComments: true }],
       'max-lines-per-function': ['error', { max: 200, skipBlankLines: true, skipComments: true }],
-      // Shallow nesting depth guardrail
       'max-depth': ['error', 5],
-      // DRY — no duplicate import statements
       'no-duplicate-imports': 'error',
-      // Prevent duplicate component names across files
       'no-duplicate-component-names/no-duplicate-component-names': 'error',
-      // React composition best practices for small components
+
+      // ---- React & iOS PWA guardrails ----
       'react/jsx-key': 'error',
       'react/jsx-no-duplicate-props': 'error',
       'react/no-unstable-nested-components': 'error',
-      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
-      // ---- Ban Math.random() — use crypto.getRandomValues() for entropy,
-      // ---- or createSeededRNG() from src/utils/rng.ts for deterministic RNG ----
+      'react/self-closing-comp': 'error',
+      'react/jsx-no-leaked-render': 'warn',
+      'no-alert': 'error',
+
+      // ---- Banned stack drift ----
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'solid-js',
+              message: 'This project uses React 18+, not SolidJS.',
+            },
+            {
+              name: 'corvu',
+              message: 'Use Vaul (Drawer) + shadcn/ui instead of Corvu.',
+            },
+          ],
+          patterns: [
+            {
+              group: ['@kobalte/*'],
+              message: 'Use shadcn/ui + Radix primitives instead of Kobalte.',
+            },
+          ],
+        },
+      ],
+
+      // ---- Ban Math.random() & setInterval() ----
       'no-restricted-properties': [
         'error',
         {
@@ -97,8 +138,16 @@ export default tseslint.config(
           message:
             'Math.random() is banned project-wide. Use crypto.getRandomValues() for entropy, or createSeededRNG() from src/utils/rng.ts for deterministic randomness.',
         },
+        {
+          object: 'window',
+          property: 'setInterval',
+          message:
+            'window.setInterval is banned due to iOS Safari background throttling. Use requestAnimationFrame + timestamp deltas.',
+        },
       ],
+
       // ---- Architectural boundary enforcement ----
+      'boundaries/no-unknown-files': 'error',
       'boundaries/dependencies': [
         'error',
         {
@@ -109,7 +158,7 @@ export default tseslint.config(
               from: { element: { type: 'engine' } },
               disallow: {
                 to: {
-                  element: { types: ['db', 'hooks', 'components'] },
+                  element: { types: ['db', 'hooks', 'components', 'stories'] },
                 },
               },
             },
@@ -119,7 +168,7 @@ export default tseslint.config(
               disallow: {
                 to: {
                   element: {
-                    types: ['engine', 'hooks', 'components', 'utils'],
+                    types: ['engine', 'hooks', 'components', 'utils', 'stories'],
                   },
                 },
               },
@@ -147,7 +196,7 @@ export default tseslint.config(
               disallow: {
                 to: {
                   element: {
-                    types: ['engine', 'db', 'hooks', 'components'],
+                    types: ['engine', 'db', 'hooks', 'components', 'stories'],
                   },
                 },
               },
@@ -158,10 +207,7 @@ export default tseslint.config(
                 to: { file: { categories: 'test' } },
               },
             },
-            // E2E tests: interact with the app via browser UI only — must NOT
-            // import from any internal source layer (engine, db, hooks, utils,
-            // components). See docs/e2e-testing-guide.md §3 for the
-            // injectGameState-before-page.goto pattern.
+            // E2E tests: interact with the app via browser UI only
             {
               from: { element: { type: 'e2e' } },
               disallow: {
@@ -182,51 +228,35 @@ export default tseslint.config(
     files: ['src/components/**/*.{ts,tsx}'],
     rules: {
       complexity: ['error', { max: 10 }],
-      'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['warn', { max: 220, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { max: 100, skipBlankLines: true, skipComments: true }],
       'max-depth': ['error', 4],
     },
   },
-  // Leaf elemental UI primitives — composed elements may need a bit more room
-  {
-    files: ['src/components/elements/**/*.{ts,tsx}'],
-    rules: {
-      'max-lines-per-function': ['error', { max: 150, skipBlankLines: true, skipComments: true }],
-    },
-  },
-  // Composite screens and feature views (Screen shell, StarMapCanvas, screen features)
-  {
-    files: [
-      'src/components/layout/**/*.{ts,tsx}',
-      'src/components/map/**/*.{ts,tsx}',
-      'src/components/screens/**/*.{ts,tsx}',
-    ],
-    rules: {
-      'max-lines-per-function': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
-    },
-  },
-  // Pure engine modules and hooks
-  {
-    files: ['src/engine/**/*.ts', 'src/hooks/**/*.{ts,tsx}'],
-    rules: {
-      'max-lines-per-function': ['error', { max: 350, skipBlankLines: true, skipComments: true }],
-    },
-  },
-  // Storybook demo files — no line limit; keep complexity/depth guards
+  // Storybook demo files get a looser budget
   {
     files: ['src/stories/**/*.{ts,tsx}'],
     rules: {
       complexity: ['error', { max: 30 }],
-      'max-lines-per-function': 'off',
+      'max-lines': 'off',
+      'max-lines-per-function': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
       'max-depth': ['error', 6],
     },
   },
-  // ---- Code-level restrictions for the engine layer ----
-  // Engine must not use localStorage/sessionStorage, must use IndexedDB via db layer
-  // Engine must not access window/document — must remain pure
-  // Engine must not use Date — pass currentTime as parameter for determinism
+  // Unit test files exempt from file-level line caps
+  {
+    files: ['src/**/*.test.{ts,tsx}'],
+    rules: {
+      'max-lines': 'off',
+      'max-lines-per-function': 'off',
+    },
+  },
+  // ---- Code-level restrictions & immutability for the engine layer ----
   {
     files: ['src/engine/**/*.ts'],
+    ignores: ['src/engine/**/*.test.ts'],
     rules: {
+      'no-param-reassign': ['error', { props: true }],
       'no-restricted-globals': [
         'error',
         {
@@ -249,11 +279,23 @@ export default tseslint.config(
           name: 'Date',
           message: 'Engine must not use Date — pass currentTime as a parameter for determinism',
         },
+        {
+          name: 'setInterval',
+          message: 'Engine must not use setInterval — use pure timestamp deltas',
+        },
+      ],
+      'no-restricted-syntax': [
+        'warn',
+        {
+          selector:
+            'CallExpression[callee.property.name=/^(push|pop|splice|shift|unshift|sort|reverse)$/]',
+          message:
+            'Engine functions must be pure and immutable. Use spread copies or .toSorted() instead of mutating arrays in place.',
+        },
       ],
     },
   },
   // ---- Code-level restrictions for the db layer ----
-  // DB layer must use IndexedDB only
   {
     files: ['src/db/**/*.ts'],
     rules: {
@@ -271,8 +313,6 @@ export default tseslint.config(
     },
   },
   // ---- E2E test restrictions ----
-  // tests/e2e/*.spec.ts must inject deterministic seeds via injectGameState —
-  // never override or call crypto.getRandomValues directly. See docs/e2e-testing-guide.md §3.
   {
     files: ['tests/e2e/**/*.ts'],
     rules: {

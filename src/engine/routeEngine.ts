@@ -147,7 +147,9 @@ export function findShortestPath(
   let cursor = toNodeId;
   while (cursor !== fromNodeId) {
     path.push(cursor);
-    cursor = prev.get(cursor)!;
+    const next = prev.get(cursor);
+    if (next === undefined) break;
+    cursor = next;
   }
   path.push(fromNodeId);
   return path.reverse();

@@ -49,13 +49,9 @@ function resolveSkip(tier: number): number {
 function MiningHeader({
   name,
   credits,
-  held,
-  energy,
 }: {
   name: string;
   credits: number;
-  held: number;
-  energy: number;
 }) {
   return (
     <div className="flex w-full items-center justify-between">
@@ -141,9 +137,7 @@ function MiningControls({
 export function MiningScreen({
   credits = 0,
   cargoHold = [],
-  discoveredCount = 0,
   energy = 100,
-  maxEnergy = 100,
   selectedElement = null,
   elements = ELEMENTS.slice(0, 10),
   onSelectElement,
@@ -163,7 +157,7 @@ export function MiningScreen({
 
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
-      <MiningHeader name={resolveName(el)} credits={credits} held={held} energy={energy} />
+      <MiningHeader name={resolveName(el)} credits={credits} />
       <MiningControls
         elements={elements}
         selectedElement={selectedElement}

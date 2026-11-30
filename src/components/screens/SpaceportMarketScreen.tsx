@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { InputControls } from '@/components/elements/InputControls';
 import { ModalSheet } from '@/components/elements/ModalSheet';
 import { DropdownAndMenu } from '@/components/elements/DropdownAndMenu';
 import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
@@ -52,40 +50,16 @@ function TradeDropdown({ selectedSymbol, onBuy, onSell, onLeaveMarket }: TradeFo
   );
 }
 
-function TradeModal({
-  onAccept,
-  onClose,
-  tradeDirection,
-}: {
-  onAccept: () => void;
-  onClose: () => void;
-  tradeDirection: 'buy' | 'sell';
-}) {
-  return (
-    <ModalSheet
-      title="Trade Executed"
-      primaryActionLabel="OK"
-      onPrimaryAction={onAccept}
-      secondaryActionLabel={tradeDirection === 'buy' ? 'Cancel' : undefined}
-      onSecondaryAction={onClose}
-    >
-      <p className="text-xs text-muted-foreground">Trade confirmation modal.</p>
-    </ModalSheet>
-  );
-}
-
 function TradePanel({
-  credits,
   onBuy,
   onSell,
   onLeaveMarket,
 }: {
-  credits: number;
   onBuy?: (element: PeriodicElement, qty: number) => void;
   onSell?: (element: PeriodicElement, qty: number) => void;
   onLeaveMarket?: () => void;
 }) {
-  const [selectedSymbol, setSelectedSymbol] = useState('Fe');
+  const [selectedSymbol] = useState('Fe');
   const [qty, setQty] = useState(1);
 
   return (
@@ -121,13 +95,9 @@ function TradePanel({
 }
 
 export function SpaceportMarketScreen({
-  credits = 0,
-  cargoHold,
-  discoveredCount,
   onBuy,
   onSell,
   onLeaveMarket,
-  onTrade,
 }: {
   credits: number;
   cargoHold?: { symbol: string; quantity: number }[];
@@ -138,6 +108,6 @@ export function SpaceportMarketScreen({
   onTrade?: (record: TradeRecord) => void;
 }) {
   return (
-    <TradePanel credits={credits} onBuy={onBuy} onSell={onSell} onLeaveMarket={onLeaveMarket} />
+    <TradePanel onBuy={onBuy} onSell={onSell} onLeaveMarket={onLeaveMarket} />
   );
 }
