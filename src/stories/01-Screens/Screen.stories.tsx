@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState, type ReactNode } from 'react';
-import { Screen } from '@/components/layout/Screen';
+import { Screen, type DrawerTabId } from '@/components/layout/Screen';
 import { InstallScreen } from '@/components/screens/InstallScreen';
 import { WelcomeScreen } from '@/components/screens/WelcomeScreen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
@@ -17,8 +17,6 @@ import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
 import type { CargoSlot } from '@/engine/mapTypes';
 
 const MAX_ENERGY = 100;
-
-type DrawerTabId = 'nav' | 'cargo' | 'codex' | 'log' | 'game' | 'debug';
 
 export interface LogEntry {
   timestamp: number;
@@ -194,7 +192,7 @@ function DemoShell({ phase, children }: { phase: string; children: (api: DemoApi
   const [cargoHold, setCargoHold] = useState<CargoSlot[]>(initial.cargoHold ?? []);
   const [discoveredCount, setDiscoveredCount] = useState(initial.discoveredCount ?? 0);
   const [logEntries, setLogEntries] = useState<LogEntry[]>(initial.logEntries ?? []);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<DrawerTabId>('nav');
 
   const addCredits = (delta: number) => setCredits((c) => c + Math.floor(delta));
   const addEnergy = (delta: number) =>
@@ -238,11 +236,8 @@ function DemoShell({ phase, children }: { phase: string; children: (api: DemoApi
       inTransit={phase === 'IN_TRANSIT'}
       transitTargetName={phase === 'IN_TRANSIT' ? 'Proxima' : undefined}
       regenLabel={resolveRegenLabel(phase)}
-      defaultDrawerSnap={0.15}
-      drawerOpen={drawerOpen}
-      onDrawerOpenChange={setDrawerOpen}
-      activeTab={'nav' as DrawerTabId}
-      onActiveTabChange={() => {}}
+      activeTab={activeTab}
+      onActiveTabChange={setActiveTab}
       drawerData={{
         nodes: undefined,
         edges: undefined,

@@ -46,8 +46,6 @@ function PirateClickerButton({
     </button>
   );
 }
-
-// eslint-disable-next-line max-lines-per-function
 export function PirateAmbushOverlay(props: PirateAmbushOverlayProps) {
   const {
     remainingSeconds,

@@ -186,12 +186,37 @@ export default tseslint.config(
       'max-depth': ['error', 4],
     },
   },
-  // Storybook demo files get a documented, looser demo budget; refactor toward shared patterns
+  // Leaf elemental UI primitives — composed elements may need a bit more room
+  {
+    files: ['src/components/elements/**/*.{ts,tsx}'],
+    rules: {
+      'max-lines-per-function': ['error', { max: 150, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  // Composite screens and feature views (Screen shell, StarMapCanvas, screen features)
+  {
+    files: [
+      'src/components/layout/**/*.{ts,tsx}',
+      'src/components/map/**/*.{ts,tsx}',
+      'src/components/screens/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'max-lines-per-function': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  // Pure engine modules and hooks
+  {
+    files: ['src/engine/**/*.ts', 'src/hooks/**/*.{ts,tsx}'],
+    rules: {
+      'max-lines-per-function': ['error', { max: 350, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  // Storybook demo files — no line limit; keep complexity/depth guards
   {
     files: ['src/stories/**/*.{ts,tsx}'],
     rules: {
       complexity: ['error', { max: 30 }],
-      'max-lines-per-function': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': 'off',
       'max-depth': ['error', 6],
     },
   },

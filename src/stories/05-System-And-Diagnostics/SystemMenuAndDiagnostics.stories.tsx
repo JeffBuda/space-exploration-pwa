@@ -1,13 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import {
-  Drawer,
-  DrawerContent,
-  DrawerOverlay,
-  DrawerTitle,
-  DrawerTrigger,
-} from '@/components/ui/drawer';
 import {
   Terminal,
   Wrench,
@@ -22,16 +15,6 @@ import {
 } from 'lucide-react';
 import { formatCredits, INITIAL_CREDITS, INITIAL_ENERGY } from '@/lib/game';
 import { ELEMENTS } from '@/lib/elements';
-
-interface DiagnosticState {
-  versionTaps: number;
-  hasTriggeredDebug: boolean;
-}
-
-const INITIAL_STATE_DIAG: DiagnosticState = {
-  versionTaps: 0,
-  hasTriggeredDebug: false,
-};
 
 // ── Mock log entries ────────────────────────────────────────────────────
 const MOCK_LOGS = [
