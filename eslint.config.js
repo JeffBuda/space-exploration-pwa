@@ -251,6 +251,13 @@ export default tseslint.config(
       'max-lines-per-function': 'off',
     },
   },
+  // E2E scenario specs are narrative by nature; exempt from file-level line cap
+  {
+    files: ['tests/e2e/*.spec.ts'],
+    rules: {
+      'max-lines': 'off',
+    },
+  },
   // ---- Code-level restrictions & immutability for the engine layer ----
   {
     files: ['src/engine/**/*.ts'],
