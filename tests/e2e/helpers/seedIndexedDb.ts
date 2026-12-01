@@ -13,7 +13,10 @@ export interface SeedGameRunOptions {
  * Reloading is required because the app reads IndexedDB once during mount;
  * writing after mount would race that read and be overwritten.
  */
-async function seedIndexedDbInPage(payload: { state: unknown; lastTimestampMs: number }): Promise<boolean> {
+async function seedIndexedDbInPage(payload: {
+  state: unknown;
+  lastTimestampMs: number;
+}): Promise<boolean> {
   // Inlined constants: page.evaluate serializes function source, not closure scope.
   const DB_NAME = 'space_idle_db';
   const STORE_NAME = 'gameState';

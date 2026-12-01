@@ -42,4 +42,7 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
 
       - name: Run storybook accessibility + elemental UI audit
-        run: npm run test:e2e:storybook
+        run: |
+          echo "=== Starting Storybook audit ==="
+          npx playwright test --project=chromium-storybook-audit --project=webkit-storybook-audit --verbose
+          echo "=== Storybook audit complete ==="

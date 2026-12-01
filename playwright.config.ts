@@ -80,7 +80,7 @@ export default defineConfig({
       command: 'npm run storybook -- --ci',
       url: 'http://localhost:6006',
       reuseExistingServer: !process.env.CI,
-      timeout: 180000,
+      timeout: 300000,
     },
     {
       // Serves the app-ci project against the built PWA.

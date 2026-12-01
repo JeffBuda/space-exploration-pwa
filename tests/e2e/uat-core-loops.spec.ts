@@ -43,7 +43,11 @@ function attachErrorTracking(page: Page): { pageErrors: string[]; consoleErrors:
   return { pageErrors, consoleErrors };
 }
 
-async function assertQuiet(pageErrors: string[], consoleErrors: string[], where: string): Promise<void> {
+async function assertQuiet(
+  pageErrors: string[],
+  consoleErrors: string[],
+  where: string
+): Promise<void> {
   expect(pageErrors, `page JS errors during ${where}: ${pageErrors.join('; ')}`).toEqual([]);
   expect(consoleErrors, `console errors during ${where}: ${consoleErrors.join('; ')}`).toEqual([]);
 }
@@ -58,7 +62,9 @@ async function tap(page: Page, locator: Locator): Promise<void> {
 
 async function topHudCredits(page: Page): Promise<number> {
   const text = await page.evaluate((): string | null => {
-    const label = Array.from(document.querySelectorAll('span')).find((node) => node.textContent === 'Credits');
+    const label = Array.from(document.querySelectorAll('span')).find(
+      (node) => node.textContent === 'Credits'
+    );
     return label?.previousElementSibling?.textContent?.trim() ?? null;
   });
   return text ? Number(text) : -1;
@@ -66,7 +72,9 @@ async function topHudCredits(page: Page): Promise<number> {
 
 async function topHudEnergy(page: Page): Promise<number> {
   const text = await page.evaluate((): string | null => {
-    const label = Array.from(document.querySelectorAll('span')).find((node) => node.textContent === 'EN');
+    const label = Array.from(document.querySelectorAll('span')).find(
+      (node) => node.textContent === 'EN'
+    );
     return label?.previousElementSibling?.textContent?.trim() ?? null;
   });
   return text ? Number(text) : -1;
@@ -74,7 +82,12 @@ async function topHudEnergy(page: Page): Promise<number> {
 
 // ── Cadence clicker helper: tap until a condition becomes visible -----------
 
-async function tapClickerUntil(page: Page, clicker: Locator, until: Locator, maxTaps = 200): Promise<void> {
+async function tapClickerUntil(
+  page: Page,
+  clicker: Locator,
+  until: Locator,
+  maxTaps = 200
+): Promise<void> {
   for (let i = 0; i < maxTaps; i++) {
     if (await until.isVisible()) return;
     if (!(await clicker.isEnabled())) return;
@@ -130,9 +143,13 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     const tradeElement =
       commonElements.find((el) => {
         const price = market.prices[el.symbol];
-        return price && price.ask * 2 <= 100 && Number.isInteger(price.bid) && Number.isInteger(price.ask);
-      }) ??
-      commonElements.find((el) => el.symbol in market.prices);
+        return (
+          price &&
+          price.ask * 2 <= 100 &&
+          Number.isInteger(price.bid) &&
+          Number.isInteger(price.ask)
+        );
+      }) ?? commonElements.find((el) => el.symbol in market.prices);
     if (!tradeElement) {
       throw new Error('no purchasable common element in Sol market');
     }
@@ -142,7 +159,10 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     expect(ask > bid && Number.isInteger(ask) && Number.isInteger(bid)).toBe(true);
 
     await tap(page, page.getByRole('combobox', { name: 'Select Element', exact: true }));
-    await page.getByRole('option', { name: new RegExp(`^${symbol} — `), exact: false }).first().click();
+    await page
+      .getByRole('option', { name: new RegExp(`^${symbol} — `), exact: false })
+      .first()
+      .click();
     await expect(page.getByText(`Bid ${bid} CR`, { exact: true })).toBeVisible();
     await expect(page.getByText(`Ask ${ask} CR`, { exact: true })).toBeVisible();
 
@@ -150,13 +170,17 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     const creditsBeforeBuy = await topHudCredits(page);
     expect(creditsBeforeBuy).toBe(100);
     await tap(page, page.getByRole('button', { name: 'Increment', exact: true }));
-    await expect(page.getByRole('button', { name: `Buy 2 @ ${ask} CR`, exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: `Buy 2 @ ${ask} CR`, exact: true })
+    ).toBeVisible();
     await tap(page, page.getByRole('button', { name: `Buy 2 @ ${ask} CR`, exact: true }));
     expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask);
 
     // Sell 1 unit.
     await tap(page, page.getByRole('button', { name: 'Decrement', exact: true }));
-    await expect(page.getByRole('button', { name: `Sell 1 @ ${bid} CR`, exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: `Sell 1 @ ${bid} CR`, exact: true })
+    ).toBeVisible();
     await tap(page, page.getByRole('button', { name: `Sell 1 @ ${bid} CR`, exact: true }));
     expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask + bid);
 
@@ -193,7 +217,9 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     consoleErrors = tracked.consoleErrors;
   });
 
-  test.skip('scans Earth, lands, mines Hydrogen and takes off with solar regen restored', async ({ page }) => {
+  test.skip('scans Earth, lands, mines Hydrogen and takes off with solar regen restored', async ({
+    page,
+  }) => {
     await goToHub(page);
 
     // Select Earth (safe starter body) → ORBITING_BODY.
@@ -220,7 +246,10 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     await tap(page, approach);
 
     // Descent: accelerate until touchdown on a Safe body → LANDED_MINING.
-    const descentClicker = page.getByRole('button', { name: /Land \/ Accelerate Descent/, exact: false });
+    const descentClicker = page.getByRole('button', {
+      name: /Land \/ Accelerate Descent/,
+      exact: false,
+    });
     await tapClickerUntil(page, descentClicker, page.getByText('Touchdown'));
     await expect(page.getByText('Touchdown')).toBeVisible();
     await expect(page.getByText('Element to Mine')).toBeVisible();
@@ -228,7 +257,10 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
 
     // Select Hydrogen (30s COMMON cycle) and accelerate extraction until ≥ 1 unit.
     await tap(page, page.getByRole('button', { name: /Hydrogen/, exact: false }).first());
-    const extractClicker = page.getByRole('button', { name: /Accelerate Extraction/, exact: false });
+    const extractClicker = page.getByRole('button', {
+      name: /Accelerate Extraction/,
+      exact: false,
+    });
     await tapClickerUntil(page, extractClicker, page.getByText('1 units held'));
     await expect(page.getByText('1 units held')).toBeVisible();
 
@@ -252,7 +284,9 @@ test.describe('UAT 3 — Unsafe Planet Soft-Failure Recovery', () => {
     consoleErrors = tracked.consoleErrors;
   });
 
-  test('unsafe landing wipes cargo and tows to the spaceport without a full reset', async ({ page }) => {
+  test('unsafe landing wipes cargo and tows to the spaceport without a full reset', async ({
+    page,
+  }) => {
     const unsafeSeed: SeedState = {
       gamePhase: 'ORBITING_BODY',
       credits: 300,
@@ -282,11 +316,16 @@ test.describe('UAT 3 — Unsafe Planet Soft-Failure Recovery', () => {
     await tap(page, page.getByRole('button', { name: /Approach/, exact: false }));
 
     // Complete descent → UNSAFE_RECOVERY (modal, not a game-over reset).
-    const descentClicker = page.getByRole('button', { name: /Land \/ Accelerate Descent/, exact: false });
+    const descentClicker = page.getByRole('button', {
+      name: /Land \/ Accelerate Descent/,
+      exact: false,
+    });
     await tapClickerUntil(page, descentClicker, page.getByText('Ship Destroyed'));
     await expect(page.getByText('Ship Destroyed')).toBeVisible();
     await expect(page.getByText('Total Cargo Loss — Hold Wiped')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Accept Tow to Spaceport', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Accept Tow to Spaceport', exact: true })
+    ).toBeVisible();
 
     // Accept the tow → cargo wiped, back at Sol spaceport.
     await tap(page, page.getByRole('button', { name: 'Accept Tow to Spaceport', exact: true }));
@@ -314,7 +353,9 @@ test.describe('UAT 4 — Nav Star Map Multi-Hop, Frontier Scan & Emergency Drop'
     consoleErrors = tracked.consoleErrors;
   });
 
-  test.skip('plots a 2-hop route, charts a frontier edge, engages warp and cancels the hop', async ({ page }) => {
+  test.skip('plots a 2-hop route, charts a frontier edge, engages warp and cancels the hop', async ({
+    page,
+  }) => {
     await goToHub(page);
 
     // Open the Nav drawer fullscreen and open the star map overlay.
@@ -336,18 +377,21 @@ test.describe('UAT 4 — Nav Star Map Multi-Hop, Frontier Scan & Emergency Drop'
 
     // Verify contiguous route + cumulative Energy/Time summary.
     await expect(page.getByText('Anchored Itinerary (2 Hops)')).toBeVisible();
-    await expect(page.getByText('80 / 100 EN')).toBeVisible();   // RouteTab route energy (single node)
+    await expect(page.getByText('80 / 100 EN')).toBeVisible(); // RouteTab route energy (single node)
     await expect(page.getByText('4m')).toBeVisible();
     await expect(page.getByText('Proxima Centauri')).toBeVisible();
     await expect(page.getByText('Tau Ceti')).toBeVisible();
-    expect(await topHudEnergy(page)).toBe(100);                 // energy not spent until engage
+    expect(await topHudEnergy(page)).toBe(100); // energy not spent until engage
 
     // Re-open the map and chart the frontier sector edge at Epsilon Eridani: -5 EN, +2 nodes.
     await tap(page, page.getByRole('button', { name: 'Open Star Map', exact: true }));
     await tap(page, page.getByRole('button', { name: 'System Info', exact: true }));
     await tap(page, page.locator('svg g[aria-label="Epsilon Eridani"]'));
     await expect(page.getByText('Chart Sector Edge (5 EN · 2m)')).toBeVisible();
-    await tap(page, page.getByRole('button', { name: 'Chart Sector Edge (5 EN · 2m)', exact: true }));
+    await tap(
+      page,
+      page.getByRole('button', { name: 'Chart Sector Edge (5 EN · 2m)', exact: true })
+    );
     expect(await topHudEnergy(page)).toBe(95);
 
     // Engage warp → full-viewport StarTravelScreen, bottom drawer hidden.
@@ -414,13 +458,17 @@ test.describe('UAT 5 — Pirate Ambush Evasion (5A) & Empty-Hold Breach (5B)', (
     await assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5A');
   });
 
-  test.skip('5B — ambush expiry on an empty hold deducts the -5 EN thruster penalty', async ({ page }) => {
+  test.skip('5B — ambush expiry on an empty hold deducts the -5 EN thruster penalty', async ({
+    page,
+  }) => {
     const tracked = attachErrorTracking(page);
     await seedGameRun(page, { state: pirateSeed, lastTimestampMs: Date.now() });
 
     // Let the 30s ambush countdown expire (no evasion taps).
     await expect(page.getByText('Pirate Loss')).toBeVisible({ timeout: 35000 });
-    await expect(page.getByText('Hold Breached — Cargo Hold Was Empty (0 Units Stolen)')).toBeVisible();
+    await expect(
+      page.getByText('Hold Breached — Cargo Hold Was Empty (0 Units Stolen)')
+    ).toBeVisible();
     await expect(page.getByText('-5 EN Thruster Damage')).toBeVisible();
     await expect(page.getByText('Energy now: 45 / 100')).toBeVisible();
 
@@ -447,7 +495,9 @@ test.describe('UAT 6 — Offline Delta Resolution & Welcome Back Modal', () => {
     consoleErrors = tracked.consoleErrors;
   });
 
-  test('one-hour offline wake resolves mining + regen and shows the Welcome Back modal', async ({ page }) => {
+  test('one-hour offline wake resolves mining + regen and shows the Welcome Back modal', async ({
+    page,
+  }) => {
     const offlineSeed: SeedState = {
       gamePhase: 'LANDED_MINING',
       credits: 100,
@@ -495,7 +545,9 @@ test.describe('UAT 7 — PWA Cache Invalidation Preserves IndexedDB', () => {
     consoleErrors = tracked.consoleErrors;
   });
 
-  test('777 CR survives a reload after opening the Game tab and exporting a save', async ({ page }) => {
+  test('777 CR survives a reload after opening the Game tab and exporting a save', async ({
+    page,
+  }) => {
     const cacheSeed: SeedState = {
       gamePhase: 'SPACEPORT_WELCOME',
       credits: 777,

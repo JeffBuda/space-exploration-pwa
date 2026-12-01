@@ -657,14 +657,7 @@ export const App = () => {
       content = renderVictory(dispatch);
       break;
     default:
-      content = renderShellScreen(
-        state,
-        view,
-        bodyById,
-        gameTabCallbacks,
-        mapNodes,
-        mapEdges
-      );
+      content = renderShellScreen(state, view, bodyById, gameTabCallbacks, mapNodes, mapEdges);
   }
 
   return (
