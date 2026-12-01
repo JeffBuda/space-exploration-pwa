@@ -319,7 +319,10 @@ function renderLandedMining(
 function renderShell(
   state: GameState,
   children: React.ReactNode,
-  gameTabCallbacks: GameTabProps
+  gameTabCallbacks: GameTabProps,
+  view: HubView,
+  mapNodes: Record<string, StarNode>,
+  mapEdges: RouteEdge[]
 ): React.ReactNode {
   const {
     credits,
@@ -354,6 +357,14 @@ function renderShell(
           cargoHold: cargoSlots(cargo),
           discoveredElementIds,
           game: gameTabCallbacks,
+          nodes: mapNodes,
+          edges: mapEdges,
+          onEditModeNodeTap: view.onEditModeNodeTap,
+          onRemoveStopAtIndex: view.onRemoveStopAtIndex,
+          onEngageWarp: view.onContinueRoute,
+          onChartFrontierEdge: view.onChartFrontierEdge,
+          onSaveRouteSlot: view.onSaveRouteSlot,
+          onLoadRouteSlot: view.onLoadRouteSlot,
         }}
       >
         {children}
@@ -366,42 +377,77 @@ function renderShellScreen(
   state: GameState,
   view: HubView,
   bodyById: Record<string, CelestialBody>,
-  gameTabCallbacks: GameTabProps
+  gameTabCallbacks: GameTabProps,
+  mapNodes: Record<string, StarNode>,
+  mapEdges: RouteEdge[]
 ): React.ReactNode {
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
   switch (state.gamePhase) {
     case 'STAR_SYSTEM_HUB':
-      return renderShell(state, renderStarSystemHub(state, view), gameTabCallbacks);
+      return renderShell(
+        state,
+        renderStarSystemHub(state, view),
+        gameTabCallbacks,
+        view,
+        mapNodes,
+        mapEdges
+      );
     case 'SPACEPORT_WELCOME':
-      return renderShell(state, renderSpaceportWelcome(state, view), gameTabCallbacks);
+      return renderShell(
+        state,
+        renderSpaceportWelcome(state, view),
+        gameTabCallbacks,
+        view,
+        mapNodes,
+        mapEdges
+      );
     case 'SPACEPORT_MARKET':
-      return renderShell(state, renderSpaceportMarket(state, view.dispatch), gameTabCallbacks);
+      return renderShell(
+        state,
+        renderSpaceportMarket(state, view.dispatch),
+        gameTabCallbacks,
+        view,
+        mapNodes,
+        mapEdges
+      );
     case 'ORBITING_BODY':
       return renderShell(
         state,
         renderOrbitingBody(state, view.dispatch, bodyById),
-        gameTabCallbacks
+        gameTabCallbacks,
+        view,
+        mapNodes,
+        mapEdges
       );
     case 'LANDING_APPROACH':
       return renderShell(
         state,
         renderLandingApproach(state, view.dispatch, bodyById, false),
-        gameTabCallbacks
+        gameTabCallbacks,
+        view,
+        mapNodes,
+        mapEdges
       );
     case 'UNSAFE_RECOVERY':
       return renderShell(
         state,
         renderLandingApproach(state, view.dispatch, bodyById, true),
-        gameTabCallbacks
+        gameTabCallbacks,
+        view,
+        mapNodes,
+        mapEdges
       );
     case 'LANDED_MINING':
       return renderShell(
         state,
         renderLandedMining(state, view.dispatch, bodyById),
-        gameTabCallbacks
+        gameTabCallbacks,
+        view,
+        mapNodes,
+        mapEdges
       );
     default:
-      return renderShell(state, null, gameTabCallbacks);
+      return renderShell(state, null, gameTabCallbacks, view, mapNodes, mapEdges);
   }
 }
 
@@ -611,7 +657,14 @@ export const App = () => {
       content = renderVictory(dispatch);
       break;
     default:
-      content = renderShellScreen(state, view, bodyById, gameTabCallbacks);
+      content = renderShellScreen(
+        state,
+        view,
+        bodyById,
+        gameTabCallbacks,
+        mapNodes,
+        mapEdges
+      );
   }
 
   return (

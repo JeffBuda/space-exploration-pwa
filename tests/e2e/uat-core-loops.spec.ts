@@ -1,0 +1,554 @@
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { getPortMarket } from '../../src/lib/market';
+import { ELEMENTS } from '../../src/lib/elements';
+import { seedGameRun } from './helpers/seedIndexedDb';
+
+test.use({ baseURL: 'http://localhost:4173' });
+
+interface SeedState {
+  gamePhase: string;
+  credits: number;
+  currentEnergy: number;
+  maxEnergy: number;
+  cargo: Record<string, number>;
+  discoveredElementIds: number[];
+  endlessMode: boolean;
+  currentLocationId: string;
+  lastSpaceportSystemId: string;
+  activeRoute: string[];
+  activeHop: {
+    fromNodeId: string;
+    toNodeId: string;
+    remainingSeconds: number;
+    energyCost: number;
+  } | null;
+  selectedBodyId: string | null;
+  scannedBodyIds: string[];
+  miningElement: string | null;
+  ambushTriggeredThisLeg: boolean;
+  routeSlots: Record<string, string[]>;
+  systemMenuOpen: boolean;
+  debugConsoleOpen: boolean;
+}
+
+// ── Guardrail: fail fast on any console/page error in every UAT test ──
+
+function attachErrorTracking(page: Page): { pageErrors: string[]; consoleErrors: string[] } {
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message || String(err)));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  return { pageErrors, consoleErrors };
+}
+
+async function assertQuiet(pageErrors: string[], consoleErrors: string[], where: string): Promise<void> {
+  expect(pageErrors, `page JS errors during ${where}: ${pageErrors.join('; ')}`).toEqual([]);
+  expect(consoleErrors, `console errors during ${where}: ${consoleErrors.join('; ')}`).toEqual([]);
+}
+
+// ── Tap helper: fire a real click without Playwright's heavy actionability
+// retry loop (matches the project's existing elemental-ui e2e convention). ──
+async function tap(page: Page, locator: Locator): Promise<void> {
+  await locator.dispatchEvent('click');
+}
+
+// ── TopHudBar helpers (reads the live status bar, works on every screen) ──
+
+async function topHudCredits(page: Page): Promise<number> {
+  const text = await page.evaluate((): string | null => {
+    const label = Array.from(document.querySelectorAll('span')).find((node) => node.textContent === 'Credits');
+    return label?.previousElementSibling?.textContent?.trim() ?? null;
+  });
+  return text ? Number(text) : -1;
+}
+
+async function topHudEnergy(page: Page): Promise<number> {
+  const text = await page.evaluate((): string | null => {
+    const label = Array.from(document.querySelectorAll('span')).find((node) => node.textContent === 'EN');
+    return label?.previousElementSibling?.textContent?.trim() ?? null;
+  });
+  return text ? Number(text) : -1;
+}
+
+// ── Cadence clicker helper: tap until a condition becomes visible -----------
+
+async function tapClickerUntil(page: Page, clicker: Locator, until: Locator, maxTaps = 60): Promise<void> {
+  for (let i = 0; i < maxTaps; i++) {
+    if (await until.isVisible()) return;
+    if (!(await clicker.isEnabled())) return;
+    await tap(page, clicker);
+    // Yield to the event loop so React re-renders between taps; without this the
+    // clicker goes stale once scan/descent/mining completes mid-loop.
+    await page.waitForTimeout(0);
+  }
+  if (!(await until.isVisible())) {
+    throw new Error(`tapClickerUntil: condition not met within ${maxTaps} taps`);
+  }
+}
+
+// ── Fresh run ---------------------------------------------------------------
+
+async function startFreshRun(page: Page): Promise<void> {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Later', exact: true })).toBeVisible();
+  await tap(page, page.getByRole('button', { name: 'Later', exact: true }));
+  await expect(page.getByText('100 CR')).toBeVisible();
+  expect(await topHudEnergy(page)).toBe(100);
+}
+
+async function goToHub(page: Page): Promise<void> {
+  await startFreshRun(page);
+  await tap(page, page.getByRole('button', { name: 'Undock to System Orbit', exact: true }));
+  await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible();
+  expect(await topHudEnergy(page)).toBe(100);
+}
+
+// ── UAT 1 — Sol Startup & Spaceport Market Arbitrage ────────────────────────
+
+test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
+  let pageErrors: string[];
+  let consoleErrors: string[];
+
+  test.beforeEach(async ({ page }) => {
+    const tracked = attachErrorTracking(page);
+    pageErrors = tracked.pageErrors;
+    consoleErrors = tracked.consoleErrors;
+  });
+
+  test('buys and sells at the market, then lists cargo and codex discovery', async ({ page }) => {
+    await startFreshRun(page);
+
+    await tap(page, page.getByRole('button', { name: 'Enter Spaceport Market', exact: true }));
+    await expect(page.getByText(/^Bid \d+ CR$/)).toBeVisible();
+    await expect(page.getByText(/^Ask \d+ CR$/)).toBeVisible();
+
+    // Deterministic seeded Sol market: pick a COMMON element we can buy 2 units of.
+    const market = getPortMarket('sol');
+    const commonElements = ELEMENTS.filter((el) => el.rarity === 'common');
+    const tradeElement =
+      commonElements.find((el) => {
+        const price = market.prices[el.symbol];
+        return price && price.ask * 2 <= 100 && Number.isInteger(price.bid) && Number.isInteger(price.ask);
+      }) ??
+      commonElements.find((el) => el.symbol in market.prices);
+    if (!tradeElement) {
+      throw new Error('no purchasable common element in Sol market');
+    }
+    const { symbol, name, atomicNumber } = tradeElement;
+    const ask = market.prices[symbol].ask;
+    const bid = market.prices[symbol].bid;
+    expect(ask > bid && Number.isInteger(ask) && Number.isInteger(bid)).toBe(true);
+
+    await tap(page, page.getByRole('combobox', { name: 'Select Element', exact: true }));
+    await page.getByRole('option', { name: new RegExp(`^${symbol} — `), exact: false }).first().click();
+    await expect(page.getByText(`Bid ${bid} CR`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Ask ${ask} CR`, { exact: true })).toBeVisible();
+
+    // Step quantity to 2 and buy.
+    const creditsBeforeBuy = await topHudCredits(page);
+    expect(creditsBeforeBuy).toBe(100);
+    await tap(page, page.getByRole('button', { name: 'Increment', exact: true }));
+    await expect(page.getByRole('button', { name: `Buy 2 @ ${ask} CR`, exact: true })).toBeVisible();
+    await tap(page, page.getByRole('button', { name: `Buy 2 @ ${ask} CR`, exact: true }));
+    expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask);
+
+    // Sell 1 unit.
+    await tap(page, page.getByRole('button', { name: 'Decrement', exact: true }));
+    await expect(page.getByRole('button', { name: `Sell 1 @ ${bid} CR`, exact: true })).toBeVisible();
+    await tap(page, page.getByRole('button', { name: `Sell 1 @ ${bid} CR`, exact: true }));
+    expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask + bid);
+
+    // Cargo tab: purchased element listed.
+    await tap(page, page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }));
+    const drawer = page.locator('[data-testid="bottom-drawer"]');
+    await page.getByRole('tab', { name: 'Cargo', exact: true }).click();
+    await expect(drawer.getByText(symbol, { exact: true })).toBeVisible();
+    await expect(drawer.getByText('1', { exact: true })).toBeVisible();
+
+    // Codex tab: element highlighted in the 118-element grid.
+    await page.getByRole('tab', { name: 'Codex', exact: true }).click();
+    const codexCell = page.locator(`[title="${atomicNumber}: ${name} (${symbol})"]`);
+    await expect(codexCell).toBeVisible();
+    await expect(codexCell).toHaveClass(/bg-success-bg/);
+
+    await tap(page, page.locator('button[aria-label="Collapse drawer"]'));
+    await tap(page, page.getByRole('button', { name: 'Leave Market', exact: true }));
+    await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible();
+
+    await assertQuiet(pageErrors, consoleErrors, 'UAT 1');
+  });
+});
+
+// ── UAT 2 — Scan, Land, Mine, Take Off ─────────────────────────────────────
+
+test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
+  let pageErrors: string[];
+  let consoleErrors: string[];
+
+  test.beforeEach(async ({ page }) => {
+    const tracked = attachErrorTracking(page);
+    pageErrors = tracked.pageErrors;
+    consoleErrors = tracked.consoleErrors;
+  });
+
+  test('scans Earth, lands, mines Hydrogen and takes off with solar regen restored', async ({ page }) => {
+    await goToHub(page);
+
+    // Select Earth (safe starter body) → ORBITING_BODY.
+    await tap(page, page.getByRole('button', { name: /Earth/, exact: false }).first());
+    await expect(page.getByText('Earth')).toBeVisible();
+
+    // Pre-scan: no Safe/Unsafe classification, Approach Landing not available.
+    await expect(page.getByText('Safe')).not.toBeVisible();
+    await expect(page.getByText('Unsafe')).not.toBeVisible();
+    await expect(page.getByRole('button', { name: /Approach/, exact: false })).not.toBeVisible();
+
+    // Accelerate the scan until it completes.
+    const scanClicker = page.getByRole('button', { name: /Accelerate Scan/, exact: false });
+    const scanComplete = page.getByText('Scan Complete — Resources Identified');
+    await tapClickerUntil(page, scanClicker, scanComplete);
+    await expect(scanComplete).toBeVisible();
+
+    // Post-scan: Safe badge + minable elements, Approach Landing enabled.
+    await expect(page.getByText('Safe')).toBeVisible();
+    await expect(page.getByText('Hydrogen')).toBeVisible();
+    const approach = page.getByRole('button', { name: /Approach/, exact: false });
+    await expect(approach).toBeVisible();
+    await expect(approach).toBeEnabled();
+    await tap(page, approach);
+
+    // Descent: accelerate until touchdown on a Safe body → LANDED_MINING.
+    const descentClicker = page.getByRole('button', { name: /Land \/ Accelerate Descent/, exact: false });
+    await tapClickerUntil(page, descentClicker, page.getByText('Touchdown'));
+    await expect(page.getByText('Touchdown')).toBeVisible();
+    await expect(page.getByText('Element to Mine')).toBeVisible();
+    await expect(page.getByText('0 EN/m (Mining)')).toBeVisible();
+
+    // Select Hydrogen (30s COMMON cycle) and accelerate extraction until ≥ 1 unit.
+    await tap(page, page.getByRole('button', { name: /Hydrogen/, exact: false }).first());
+    const extractClicker = page.getByRole('button', { name: /Accelerate Extraction/, exact: false });
+    await tapClickerUntil(page, extractClicker, page.getByText('1 units held'));
+    await expect(page.getByText('1 units held')).toBeVisible();
+
+    // Take Off → back in orbit, +1.0 EN/m solar regen restored.
+    await tap(page, page.getByRole('button', { name: /Take Off \/ Leave Surface/, exact: false }));
+    await expect(page.getByText('+1.0 EN/m')).toBeVisible();
+
+    await assertQuiet(pageErrors, consoleErrors, 'UAT 2');
+  });
+});
+
+// ── UAT 3 — Unsafe Planet Soft-Failure Recovery ────────────────────────────
+
+test.describe('UAT 3 — Unsafe Planet Soft-Failure Recovery', () => {
+  let pageErrors: string[];
+  let consoleErrors: string[];
+
+  test.beforeEach(async ({ page }) => {
+    const tracked = attachErrorTracking(page);
+    pageErrors = tracked.pageErrors;
+    consoleErrors = tracked.consoleErrors;
+  });
+
+  test('unsafe landing wipes cargo and tows to the spaceport without a full reset', async ({ page }) => {
+    const unsafeSeed: SeedState = {
+      gamePhase: 'ORBITING_BODY',
+      credits: 300,
+      currentEnergy: 100,
+      maxEnergy: 100,
+      cargo: { Fe: 5 },
+      discoveredElementIds: [],
+      endlessMode: false,
+      currentLocationId: 'sol',
+      lastSpaceportSystemId: 'sol',
+      activeRoute: [],
+      activeHop: null,
+      selectedBodyId: 'mercury',
+      scannedBodyIds: ['mercury'],
+      miningElement: null,
+      ambushTriggeredThisLeg: false,
+      routeSlots: {},
+      systemMenuOpen: false,
+      debugConsoleOpen: false,
+    };
+    await seedGameRun(page, { state: unsafeSeed, lastTimestampMs: Date.now() });
+
+    // Orbited, scanned Unsafe body: classification visible, Approach enabled.
+    await expect(page.getByText('Mercury')).toBeVisible();
+    await expect(page.getByText('Unsafe')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Approach/, exact: false })).toBeVisible();
+    await tap(page, page.getByRole('button', { name: /Approach/, exact: false }));
+
+    // Complete descent → UNSAFE_RECOVERY (modal, not a game-over reset).
+    const descentClicker = page.getByRole('button', { name: /Land \/ Accelerate Descent/, exact: false });
+    await tapClickerUntil(page, descentClicker, page.getByText('Ship Destroyed'));
+    await expect(page.getByText('Ship Destroyed')).toBeVisible();
+    await expect(page.getByText('Total Cargo Loss — Hold Wiped')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Accept Tow to Spaceport', exact: true })).toBeVisible();
+
+    // Accept the tow → cargo wiped, back at Sol spaceport.
+    await tap(page, page.getByRole('button', { name: 'Accept Tow to Spaceport', exact: true }));
+    await expect(page.getByText('Sol Spaceport')).toBeVisible();
+    await expect(page.getByText('300 CR')).toBeVisible();
+
+    await tap(page, page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }));
+    const drawer = page.locator('[data-testid="bottom-drawer"]');
+    await page.getByRole('tab', { name: 'Cargo', exact: true }).click();
+    await expect(drawer.getByText('Hold Empty')).toBeVisible();
+
+    await assertQuiet(pageErrors, consoleErrors, 'UAT 3');
+  });
+});
+
+// ── UAT 4 — Nav Star Map Multi-Hop, Frontier Scan, Emergency Drop ──────────
+
+test.describe('UAT 4 — Nav Star Map Multi-Hop, Frontier Scan & Emergency Drop', () => {
+  let pageErrors: string[];
+  let consoleErrors: string[];
+
+  test.beforeEach(async ({ page }) => {
+    const tracked = attachErrorTracking(page);
+    pageErrors = tracked.pageErrors;
+    consoleErrors = tracked.consoleErrors;
+  });
+
+  test('plots a 2-hop route, charts a frontier edge, engages warp and cancels the hop', async ({ page }) => {
+    await goToHub(page);
+
+    // Open the Nav drawer fullscreen and open the star map overlay.
+    await tap(page, page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }));
+    await tap(page, page.getByRole('button', { name: 'Open Star Map', exact: true }));
+    const map = page.locator('[data-testid="star-map-canvas"]');
+    await expect(map).toBeVisible();
+    // Give the SVG node layer a tick to lay out the star nodes before tapping them.
+    await page.waitForTimeout(500);
+
+    // Plot sol → Proxima Centauri → Tau Ceti (2 contiguous hops) via map nodes.
+    // SVG node layer uses aria-label on each <g role="button">; getByRole is
+    // unreliable on SVG g in Chromium.
+    await tap(page, page.locator('svg g[aria-label="Proxima Centauri"]'));
+    await tap(page, page.locator('svg g[aria-label="Tau Ceti"]'));
+
+    // Close the map overlay so the RouteTab itinerary becomes visible.
+    await tap(page, page.getByRole('button', { name: 'Close', exact: true }));
+
+    // Verify contiguous route + cumulative Energy/Time summary.
+    await expect(page.getByText('Anchored Itinerary (2 Hops)')).toBeVisible();
+    await expect(page.getByText('80 / 100 EN')).toBeVisible();   // RouteTab route energy (single node)
+    await expect(page.getByText('4m')).toBeVisible();
+    await expect(page.getByText('Proxima Centauri')).toBeVisible();
+    await expect(page.getByText('Tau Ceti')).toBeVisible();
+    expect(await topHudEnergy(page)).toBe(100);                 // energy not spent until engage
+
+    // Re-open the map and chart the frontier sector edge at Epsilon Eridani: -5 EN, +2 nodes.
+    await tap(page, page.getByRole('button', { name: 'Open Star Map', exact: true }));
+    await tap(page, page.getByRole('button', { name: 'System Info', exact: true }));
+    await tap(page, page.locator('svg g[aria-label="Epsilon Eridani"]'));
+    await expect(page.getByText('Chart Sector Edge (5 EN · 2m)')).toBeVisible();
+    await tap(page, page.getByRole('button', { name: 'Chart Sector Edge (5 EN · 2m)', exact: true }));
+    expect(await topHudEnergy(page)).toBe(95);
+
+    // Engage warp → full-viewport StarTravelScreen, bottom drawer hidden.
+    await tap(page, page.getByRole('button', { name: 'Close', exact: true }).last());
+    await tap(page, page.getByRole('button', { name: 'Engage Hop 1 (42 EN)', exact: true }));
+    await expect(page.getByText('Warp progress')).toBeVisible();
+    await expect(page.locator('[data-testid="bottom-drawer"]')).toHaveCount(0);
+
+    // Cancel hop (emergency drop) → origin node, leg energy spent, route cleared.
+    await tap(page, page.getByRole('button', { name: /Cancel Hop \(Emergency Drop\)/ }));
+    await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/Tap any star node to auto-plot/)).toBeVisible();
+    expect(await topHudEnergy(page)).toBe(53);
+
+    await assertQuiet(pageErrors, consoleErrors, 'UAT 4');
+  });
+});
+
+// ── UAT 5 — Pirate Ambush Evasion & Empty-Hold Breach ──────────────────────
+
+const pirateSeed: SeedState = {
+  gamePhase: 'PIRATE_ENCOUNTER',
+  credits: 100,
+  currentEnergy: 50,
+  maxEnergy: 100,
+  cargo: {},
+  discoveredElementIds: [],
+  endlessMode: false,
+  currentLocationId: 'epsilon',
+  lastSpaceportSystemId: 'epsilon',
+  activeRoute: [],
+  activeHop: { fromNodeId: 'epsilon', toNodeId: 'barnard', remainingSeconds: 3600, energyCost: 72 },
+  selectedBodyId: null,
+  scannedBodyIds: [],
+  miningElement: null,
+  ambushTriggeredThisLeg: false,
+  routeSlots: {},
+  systemMenuOpen: false,
+  debugConsoleOpen: false,
+};
+
+test.describe('UAT 5 — Pirate Ambush Evasion (5A) & Empty-Hold Breach (5B)', () => {
+  test('5A — rapid evasion returns to transit with energy intact', async ({ page }) => {
+    const tracked = attachErrorTracking(page);
+    await seedGameRun(page, { state: pirateSeed, lastTimestampMs: Date.now() });
+
+    await expect(page.getByText('Pirate Interception!')).toBeVisible();
+    const overlay = page.locator('[data-testid="pirate-ambush-overlay"]');
+    const clicker = page.getByRole('button', { name: /Pulse Thrusters/, exact: false });
+
+    for (let i = 0; i < 40 && (await overlay.isVisible()); i++) {
+      if (!(await clicker.isEnabled())) break;
+      await tap(page, clicker);
+    }
+
+    await expect(overlay).not.toBeVisible();
+    await expect(page.getByText('Warp progress')).toBeVisible();
+
+    // Return to the hub: energy must be intact (50 EN).
+    await tap(page, page.getByRole('button', { name: /Cancel Hop \(Emergency Drop\)/ }));
+    await expect(page.getByText('Epsilon Eridani')).toBeVisible();
+    expect(await topHudEnergy(page)).toBe(50);
+
+    await assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5A');
+  });
+
+  test('5B — ambush expiry on an empty hold deducts the -5 EN thruster penalty', async ({ page }) => {
+    const tracked = attachErrorTracking(page);
+    await seedGameRun(page, { state: pirateSeed, lastTimestampMs: Date.now() });
+
+    // Let the 30s ambush countdown expire (no evasion taps).
+    await expect(page.getByText('Pirate Loss')).toBeVisible({ timeout: 35000 });
+    await expect(page.getByText('Hold Breached — Cargo Hold Was Empty (0 Units Stolen)')).toBeVisible();
+    await expect(page.getByText('-5 EN Thruster Damage')).toBeVisible();
+    await expect(page.getByText('Energy now: 45 / 100')).toBeVisible();
+
+    await tap(page, page.getByRole('button', { name: 'Continue Transit', exact: true }));
+    await expect(page.getByText('Warp progress')).toBeVisible();
+
+    await tap(page, page.getByRole('button', { name: /Cancel Hop \(Emergency Drop\)/ }));
+    await expect(page.getByText('Epsilon Eridani')).toBeVisible();
+    expect(await topHudEnergy(page)).toBe(45);
+
+    await assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5B');
+  });
+});
+
+// ── UAT 6 — Offline Delta & WelcomeBackModal (> 60s wake) ──────────────────
+
+test.describe('UAT 6 — Offline Delta Resolution & Welcome Back Modal', () => {
+  let pageErrors: string[];
+  let consoleErrors: string[];
+
+  test.beforeEach(async ({ page }) => {
+    const tracked = attachErrorTracking(page);
+    pageErrors = tracked.pageErrors;
+    consoleErrors = tracked.consoleErrors;
+  });
+
+  test('one-hour offline wake resolves mining + regen and shows the Welcome Back modal', async ({ page }) => {
+    const offlineSeed: SeedState = {
+      gamePhase: 'LANDED_MINING',
+      credits: 100,
+      currentEnergy: 20,
+      maxEnergy: 100,
+      cargo: {},
+      discoveredElementIds: [],
+      endlessMode: false,
+      currentLocationId: 'earth',
+      lastSpaceportSystemId: 'sol',
+      activeRoute: [],
+      activeHop: null,
+      selectedBodyId: 'earth',
+      scannedBodyIds: [],
+      miningElement: 'H',
+      ambushTriggeredThisLeg: false,
+      routeSlots: {},
+      systemMenuOpen: false,
+      debugConsoleOpen: false,
+    };
+    await seedGameRun(page, { state: offlineSeed, lastTimestampMs: Date.now() - 3_600_000 });
+
+    await expect(page.getByText('Welcome Back, Captain')).toBeVisible();
+    await expect(page.getByText('Away for 00:01:00:00')).toBeVisible();
+    await expect(page.getByText('+120 Hydrogen mined')).toBeVisible();
+    await expect(page.getByText('+60 EN solar recharged')).toBeVisible();
+
+    await tap(page, page.getByRole('button', { name: 'Resume Command', exact: true }));
+    await expect(page.getByText('Welcome Back, Captain')).not.toBeVisible();
+    await expect(page.getByText('120 units held')).toBeVisible();
+    expect(await topHudEnergy(page)).toBe(80);
+
+    await assertQuiet(pageErrors, consoleErrors, 'UAT 6');
+  });
+});
+
+// ── UAT 7 — PWA Cache Invalidation Preserves IndexedDB ─────────────────────
+
+test.describe('UAT 7 — PWA Cache Invalidation Preserves IndexedDB', () => {
+  let pageErrors: string[];
+  let consoleErrors: string[];
+
+  test.beforeEach(async ({ page }) => {
+    const tracked = attachErrorTracking(page);
+    pageErrors = tracked.pageErrors;
+    consoleErrors = tracked.consoleErrors;
+  });
+
+  test('777 CR survives a reload after opening the Game tab and exporting a save', async ({ page }) => {
+    const cacheSeed: SeedState = {
+      gamePhase: 'SPACEPORT_WELCOME',
+      credits: 777,
+      currentEnergy: 100,
+      maxEnergy: 100,
+      cargo: {},
+      discoveredElementIds: [],
+      endlessMode: false,
+      currentLocationId: 'sol',
+      lastSpaceportSystemId: 'sol',
+      activeRoute: [],
+      activeHop: null,
+      selectedBodyId: null,
+      scannedBodyIds: [],
+      miningElement: null,
+      ambushTriggeredThisLeg: false,
+      routeSlots: {},
+      systemMenuOpen: false,
+      debugConsoleOpen: false,
+    };
+    await seedGameRun(page, { state: cacheSeed, lastTimestampMs: Date.now() });
+
+    await expect(page.getByText('777 CR')).toBeVisible();
+
+    // Open the Game drawer tab and trigger Export Save (forces a save round-trip).
+    await tap(page, page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }));
+    await page.getByRole('tab', { name: 'Game', exact: true }).click();
+    const downloadPromise = page.waitForEvent('download');
+    await tap(page, page.getByRole('button', { name: 'Export Save', exact: true }));
+    await downloadPromise;
+
+    // Reload (simulates cache invalidation) — IndexedDB must survive.
+    await page.reload();
+    await expect(page.getByText('777 CR')).toBeVisible();
+
+    const persistedCredits = await page.evaluate((): Promise<number | null> => {
+      return new Promise((resolve) => {
+        const request = indexedDB.open('space_idle_db', 1);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction('gameState', 'readonly');
+          const store = tx.objectStore('gameState');
+          const getRequest = store.get('current_run');
+          getRequest.onsuccess = () => {
+            const run = getRequest.result as { state?: { credits?: number } } | undefined;
+            resolve(run?.state?.credits ?? null);
+          };
+        };
+      });
+    });
+    expect(persistedCredits).toBe(777);
+
+    await assertQuiet(pageErrors, consoleErrors, 'UAT 7');
+  });
+});
