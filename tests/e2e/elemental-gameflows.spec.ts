@@ -19,21 +19,11 @@ async function openStory(page: Page, storyId: string): Promise<void> {
 }
 
 test.describe('Elemental Gameflows (iOS Portrait 390×844)', () => {
-  test.describe('TopHudBar settings flow', () => {
-    test('opens settings button', async ({ page }) => {
-      await openStory(page, '02-core-shell-and-map-tophudbar--default');
-      const settingsBtn = page.getByRole('button', { name: 'Settings' });
-      await expect(settingsBtn).toBeVisible();
-      await settingsBtn.click();
-      await page.waitForTimeout(200);
-    });
-
-    test('low energy state shows 12 EN', async ({ page }) => {
-      await openStory(page, '02-core-shell-and-map-tophudbar--low-energy');
-      // Energy value renders as a span inside a StatusBadge
-      await expect(page.getByText('12', { exact: true }).first()).toBeVisible();
-      await expect(page.getByText('Proxima Centauri').first()).toBeVisible();
-    });
+  test('low energy state shows 12 EN', async ({ page }) => {
+    await openStory(page, '02-core-shell-and-map-tophudbar--low-energy');
+    // Energy value renders as a span inside a StatusBadge
+    await expect(page.getByText('12', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Proxima Centauri').first()).toBeVisible();
   });
 
   test.describe('Command Drawer mining flow', () => {

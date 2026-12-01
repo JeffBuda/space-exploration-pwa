@@ -348,6 +348,9 @@ function renderShell(
         inTransit={false}
         regenLabel={state.gamePhase === 'LANDED_MINING' ? '0 EN/m (Mining)' : '+1.0 EN/m'}
         tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
+        // TopHudBar above is position: fixed (~54 px). Push Screen content down so the
+        // BottomDrawer (and its close/minimize handle) never renders under the status bar.
+        className="pt-14"
         drawerData={{
           currentLocationId,
           activeRoute: [...activeRoute],
