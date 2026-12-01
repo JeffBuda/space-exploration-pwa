@@ -554,16 +554,9 @@ export const PirateEncounter: Story = {
       {() => (
         <PirateScreen
           remainingSeconds={60}
-          charge={0}
-          threshold={3}
-          comboTier={0}
-          secondsPerTap={1}
-          onTap={() => {}}
-          cargoLost={null}
-          phase="active"
-          onDismiss={() => {}}
           onEvade={() => {}}
           onFail={() => {}}
+          onDismiss={() => {}}
         />
       )}
     </DemoShell>

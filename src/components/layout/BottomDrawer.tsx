@@ -1,16 +1,17 @@
 import { useCallback, useState } from 'react';
-import { Bug, BookOpen, FileText, Map, Package, X } from 'lucide-react';
+import { Bug, BookOpen, FileText, Map, Package, Save, X } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { cn } from '@/lib/utils';
 import { NavTab } from './drawer/NavTab';
 import { CargoTab } from './drawer/CargoTab';
 import { CodexTab } from './drawer/CodexTab';
+import { GameTab, type GameTabProps } from './drawer/GameTab';
 import { LogTab } from './drawer/LogTab';
 import { DebugTab } from './drawer/DebugTab';
 import type { StarNode, RouteEdge, CargoSlot, RouteSummary } from '@/engine/mapTypes';
 
-export type BottomDrawerTab = 'nav' | 'cargo' | 'codex' | 'log' | 'debug';
+export type BottomDrawerTab = 'nav' | 'cargo' | 'codex' | 'log' | 'game' | 'debug';
 
 export type DrawerState = 'collapsed' | 'expanded' | 'fullscreen';
 
@@ -32,6 +33,8 @@ export interface BottomDrawerTabData {
   discoveredElementIds?: readonly number[];
   /** Log tab */
   logEntries?: { timestamp: number; phase: string; message: string }[];
+  /** Game tab: Export / Import Save, New Run, guides. */
+  game?: GameTabProps;
   /** Nav tab callbacks, wired to gameReducer by the shell. */
   onEditModeNodeTap?: (nodeId: string) => void;
   onClearRoute?: () => void;
@@ -70,6 +73,7 @@ const TAB_ICONS: Record<BottomDrawerTab, React.ElementType> = {
   cargo: Package,
   codex: BookOpen,
   log: FileText,
+  game: Save,
   debug: Bug,
 };
 
@@ -78,6 +82,7 @@ const TAB_LABELS: Record<BottomDrawerTab, string> = {
   cargo: 'Cargo',
   codex: 'Codex',
   log: 'Log',
+  game: 'Game',
   debug: 'Debug',
 };
 
@@ -145,6 +150,8 @@ function renderDrawerPanel(tab: BottomDrawerTab, data: BottomDrawerTabData) {
       return <CodexTab discoveredElementIds={data.discoveredElementIds ?? []} />;
     case 'log':
       return <LogTab logEntries={data.logEntries} />;
+    case 'game':
+      return <GameTab {...(data.game ?? {})} />;
     case 'debug':
       return <DebugTab />;
   }
