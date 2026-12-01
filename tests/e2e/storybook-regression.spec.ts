@@ -229,16 +229,19 @@ test.describe('App preview smoke test', () => {
       pageErrors.push(err.message || String(err));
     });
 
-    await page.goto(PREVIEW_URL);
+    // The app is served from the /space-exploration-pwa/ base path on GitHub Pages,
+    // so exercise the preview at the matching mounted path.
+    await page.goto(`${PREVIEW_URL}/space-exploration-pwa/`);
     await page.waitForLoadState('domcontentloaded');
     await page.waitForTimeout(1000);
 
-    expect(consoleErrors).toEqual([]);
-    expect(pageErrors).toEqual([]);
+    expect(consoleErrors, `console errors: ${consoleErrors.join('; ')}`).toEqual([]);
+    expect(pageErrors, `page errors: ${pageErrors.join('; ')}`).toEqual([]);
 
-    // The app is currently a placeholder ("Hello World") — verify it loads with visible content.
-    const h1 = page.locator('h1');
-    await expect(h1).toBeVisible();
-    await expect(h1).toContainText('Hello World');
+    // The app boots into the Install/Welcome gate — the real app (not the old
+    // "Hello World" placeholder) must load and be interactive.
+    await expect(page.getByRole('button', { name: 'Later' })).toBeVisible();
+    await expect(page.getByText('Install Required')).toBeVisible();
+    await expect(page.getByText(/Add Space Explorer to your Home Screen/)).toBeVisible();
   });
 });
