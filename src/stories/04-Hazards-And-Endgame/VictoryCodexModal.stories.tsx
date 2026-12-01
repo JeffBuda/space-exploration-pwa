@@ -3,11 +3,7 @@ import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Target, Trophy, Menu, X } from 'lucide-react';
 
-interface VictoryCodexModalProps {
-  onClose?: () => void;
-}
-
-const VictoryCodexModal = ({ onClose }: VictoryCodexModalProps) => {
+const VictoryCodexModal = (): JSX.Element | null => {
   const [open, setOpen] = useState(true);
 
   if (!open) return null;

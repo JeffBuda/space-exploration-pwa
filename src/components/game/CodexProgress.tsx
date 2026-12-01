@@ -1,5 +1,4 @@
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
-import { StatusBadge } from '@/components/elements/StatusBadge';
 
 interface CodexProgressProps {
   discoveredCount: number;

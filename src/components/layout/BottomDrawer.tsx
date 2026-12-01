@@ -1,16 +1,17 @@
 import { useCallback, useState } from 'react';
-import { Bug, BookOpen, FileText, Map, Package, X } from 'lucide-react';
+import { Bug, BookOpen, FileText, Map, Package, Save, X } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { cn } from '@/lib/utils';
 import { NavTab } from './drawer/NavTab';
 import { CargoTab } from './drawer/CargoTab';
 import { CodexTab } from './drawer/CodexTab';
+import { GameTab, type GameTabProps } from './drawer/GameTab';
 import { LogTab } from './drawer/LogTab';
 import { DebugTab } from './drawer/DebugTab';
-import type { StarNode, RouteEdge, CargoSlot } from '@/engine/mapTypes';
+import type { StarNode, RouteEdge, CargoSlot, RouteSummary } from '@/engine/mapTypes';
 
-export type BottomDrawerTab = 'nav' | 'cargo' | 'codex' | 'log' | 'debug';
+export type BottomDrawerTab = 'nav' | 'cargo' | 'codex' | 'log' | 'game' | 'debug';
 
 export type DrawerState = 'collapsed' | 'expanded' | 'fullscreen';
 
@@ -20,12 +21,28 @@ export interface BottomDrawerTabData {
   edges?: RouteEdge[];
   currentLocationId?: string;
   activeRoute?: string[];
+  currentEnergy?: number;
+  maxEnergy?: number;
+  /** Computed anchored route summary (energy cost, affordability, legs). */
+  summary?: RouteSummary;
+  /** Transient route error from the last map tap (displayed in the Nav tab). */
+  routeError?: string | null;
   /** Cargo tab */
   cargoHold?: CargoSlot[];
-  /** Codex tab */
-  discoveredCount?: number;
+  /** Codex tab: atomic numbers discovered so far (live from gameReducer). */
+  discoveredElementIds?: readonly number[];
   /** Log tab */
   logEntries?: { timestamp: number; phase: string; message: string }[];
+  /** Game tab: Export / Import Save, New Run, guides. */
+  game?: GameTabProps;
+  /** Nav tab callbacks, wired to gameReducer by the shell. */
+  onEditModeNodeTap?: (nodeId: string) => void;
+  onClearRoute?: () => void;
+  onRemoveStopAtIndex?: (idx: number) => void;
+  onEngageWarp?: () => void;
+  onChartFrontierEdge?: (frontierNodeId: string) => void;
+  onSaveRouteSlot?: (slotId: string) => void;
+  onLoadRouteSlot?: (slotId: string) => void;
 }
 
 interface BottomDrawerProps {
@@ -56,6 +73,7 @@ const TAB_ICONS: Record<BottomDrawerTab, React.ElementType> = {
   cargo: Package,
   codex: BookOpen,
   log: FileText,
+  game: Save,
   debug: Bug,
 };
 
@@ -64,6 +82,7 @@ const TAB_LABELS: Record<BottomDrawerTab, string> = {
   cargo: 'Cargo',
   codex: 'Codex',
   log: 'Log',
+  game: 'Game',
   debug: 'Debug',
 };
 
@@ -112,14 +131,27 @@ function renderDrawerPanel(tab: BottomDrawerTab, data: BottomDrawerTabData) {
           edges={data.edges}
           currentLocationId={data.currentLocationId}
           activeRoute={data.activeRoute}
+          currentEnergy={data.currentEnergy}
+          maxEnergy={data.maxEnergy}
+          summary={data.summary}
+          routeError={data.routeError}
+          onEditModeNodeTap={data.onEditModeNodeTap}
+          onClearRoute={data.onClearRoute}
+          onRemoveStopAtIndex={data.onRemoveStopAtIndex}
+          onEngageWarp={data.onEngageWarp}
+          onChartFrontierEdge={data.onChartFrontierEdge}
+          onSaveRouteSlot={data.onSaveRouteSlot}
+          onLoadRouteSlot={data.onLoadRouteSlot}
         />
       );
     case 'cargo':
       return <CargoTab cargoHold={data.cargoHold} />;
     case 'codex':
-      return <CodexTab discoveredCount={data.discoveredCount} />;
+      return <CodexTab discoveredElementIds={data.discoveredElementIds ?? []} />;
     case 'log':
       return <LogTab logEntries={data.logEntries} />;
+    case 'game':
+      return <GameTab {...(data.game ?? {})} />;
     case 'debug':
       return <DebugTab />;
   }

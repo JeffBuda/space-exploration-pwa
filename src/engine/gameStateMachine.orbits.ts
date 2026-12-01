@@ -128,7 +128,15 @@ export function handleSaveRouteSlot(state: GameState, action: GameAction): GameS
 export function handleLoadRouteSlot(state: GameState, action: GameAction): GameState {
   const slot = state.routeSlots[(action as { payload: { slotId: string } }).payload.slotId];
   if (!slot) return state;
-  return { ...state, activeRoute: [...slot] };
+  // Auto-reverse when the ship is already at the saved route's destination so
+  // loading the slot heads back the way it came.
+  let route: readonly string[] = slot;
+  if (route.length > 0 && state.currentLocationId === route[route.length - 1]) {
+    const reversed = new Array<string>(route.length);
+    for (let i = 0; i < route.length; i++) reversed[i] = route[route.length - 1 - i];
+    route = reversed;
+  }
+  return { ...state, activeRoute: [...route] };
 }
 
 export function handleChartFrontierEdge(state: GameState, _action: GameAction): GameState {

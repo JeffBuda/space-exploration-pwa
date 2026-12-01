@@ -6,6 +6,7 @@ import {
   type GameAction,
 } from './gameStateMachine';
 import { TOTAL_CODEX_ELEMENTS, PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
+import { cycleDurationForRarity } from '@/lib/game';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -141,10 +142,32 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(result.selectedBodyId).toBe('earth');
   });
 
-  it('ENTER_SPACEPORT moves to SPACEPORT_WELCOME', () => {
+  it('ENTER_SPACEPORT with hasSpaceport: true moves to SPACEPORT_WELCOME', () => {
     const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
-    const result = gameReducer(state, { type: 'ENTER_SPACEPORT' });
+    const result = gameReducer(state, {
+      type: 'ENTER_SPACEPORT',
+      payload: { hasSpaceport: true },
+    });
     expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
+  });
+
+  it('ENTER_SPACEPORT rejects hasSpaceport: false', () => {
+    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
+    const result = gameReducer(state, {
+      type: 'ENTER_SPACEPORT',
+      payload: { hasSpaceport: false },
+    });
+    expect(result).toBe(state);
+    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
+  });
+
+  it('ENTER_SPACEPORT rejects a non-hub phase', () => {
+    const state = freshState({ gamePhase: 'IN_TRANSIT' });
+    const result = gameReducer(state, {
+      type: 'ENTER_SPACEPORT',
+      payload: { hasSpaceport: true },
+    });
+    expect(result).toBe(state);
   });
 
   it('ENGAGE_WARP requires a non-empty route and enough energy', () => {
@@ -167,6 +190,52 @@ describe('STAR_SYSTEM_HUB', () => {
         payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 },
       })
     ).toBe(poor);
+  });
+
+  it('ENGAGE_WARP requires STAR_SYSTEM_HUB or SPACEPORT_WELCOME phase', () => {
+    const inTransit = freshState({
+      gamePhase: 'IN_TRANSIT',
+      activeRoute: ['proxima'],
+      currentEnergy: 100,
+    });
+    expect(
+      gameReducer(inTransit, {
+        type: 'ENGAGE_WARP',
+        payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 },
+      })
+    ).toBe(inTransit);
+
+    const orbiting = freshState({
+      gamePhase: 'ORBITING_BODY',
+      activeRoute: ['proxima'],
+      currentEnergy: 100,
+    });
+    expect(
+      gameReducer(orbiting, {
+        type: 'ENGAGE_WARP',
+        payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 },
+      })
+    ).toBe(orbiting);
+  });
+
+  it('ENGAGE_WARP rejects a non-positive first leg energy cost', () => {
+    const state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      activeRoute: ['proxima'],
+      currentEnergy: 100,
+    });
+    expect(
+      gameReducer(state, {
+        type: 'ENGAGE_WARP',
+        payload: { firstLegEnergyCost: 0, firstLegSeconds: 60 },
+      })
+    ).toBe(state);
+    expect(
+      gameReducer(state, {
+        type: 'ENGAGE_WARP',
+        payload: { firstLegEnergyCost: -3, firstLegSeconds: 60 },
+      })
+    ).toBe(state);
   });
 
   it('ENGAGE_WARP deducts leg energy, sets the hop, and moves to IN_TRANSIT', () => {
@@ -633,6 +702,148 @@ describe('LANDED_MINING', () => {
   });
 });
 
+// ── Slice 3: Cycle duration mapping (Design Bible §8) ────────────────────────
+
+describe('Cycle durations (§8)', () => {
+  it('common tier has 30s cycle', () => {
+    expect(cycleDurationForRarity('common')).toBe(30);
+  });
+  it('uncommon tier has 90s cycle', () => {
+    expect(cycleDurationForRarity('uncommon')).toBe(90);
+  });
+  it('rare tier has 300s (5m) cycle', () => {
+    expect(cycleDurationForRarity('rare')).toBe(300);
+  });
+  it('epic (EXOTIC) tier has 900s (15m) cycle', () => {
+    expect(cycleDurationForRarity('epic')).toBe(900);
+  });
+  it('legendary (SUPERHEAVY) tier has 2700s (45m) cycle', () => {
+    expect(cycleDurationForRarity('legendary')).toBe(2700);
+  });
+});
+
+// ── Slice 3: detailed mining flow ──────────────────────────────────────────
+
+describe('LANDED_MINING detailed', () => {
+  it('mining multiple units accumulates cargo and logs discovery', () => {
+    let state = freshState({
+      gamePhase: 'LANDED_MINING',
+      cargo: {},
+      discoveredElementIds: [],
+    });
+    state = gameReducer(state, {
+      type: 'ADVANCE_MINING',
+      payload: { elementSymbol: 'Fe', units: 5, atomicNumber: 26 },
+    });
+    expect(state.cargo).toEqual({ Fe: 5 });
+    expect(state.discoveredElementIds).toEqual([26]);
+
+    state = gameReducer(state, {
+      type: 'ADVANCE_MINING',
+      payload: { elementSymbol: 'Fe', units: 3, atomicNumber: 26 },
+    });
+    expect(state.cargo).toEqual({ Fe: 8 });
+    expect(state.discoveredElementIds).toEqual([26]); // no duplicate
+  });
+
+  it('mining different elements creates separate cargo stacks', () => {
+    const state = freshState({
+      gamePhase: 'LANDED_MINING',
+      cargo: {},
+      discoveredElementIds: [],
+    });
+    const r1 = gameReducer(state, {
+      type: 'ADVANCE_MINING',
+      payload: { elementSymbol: 'Fe', units: 1, atomicNumber: 26 },
+    });
+    const r2 = gameReducer(r1, {
+      type: 'ADVANCE_MINING',
+      payload: { elementSymbol: 'Au', units: 2, atomicNumber: 79 },
+    });
+    expect(r2.cargo).toEqual({ Fe: 1, Au: 2 });
+    expect(r2.discoveredElementIds).toEqual([26, 79]);
+  });
+
+  it('ADVANCE_MINING with units: 0 is a no-op', () => {
+    const state = freshState({
+      gamePhase: 'LANDED_MINING',
+      cargo: { Fe: 3 },
+    });
+    const result = gameReducer(state, {
+      type: 'ADVANCE_MINING',
+      payload: { elementSymbol: 'Fe', units: 0, atomicNumber: 26 },
+    });
+    expect(result).toBe(state);
+    expect(result.cargo).toEqual({ Fe: 3 });
+  });
+
+  it('SELECT_MINING_ELEMENT then TAKE_OFF clears target', () => {
+    const state = freshState({
+      gamePhase: 'LANDED_MINING',
+      miningElement: 'Fe',
+    });
+    const result = gameReducer(state, { type: 'TAKE_OFF' });
+    expect(result.miningElement).toBeNull();
+    expect(result.gamePhase).toBe('ORBITING_BODY');
+  });
+});
+
+// ── Slice 3: complete planetary flow variations ────────────────────────────
+
+describe('Slice 3 planetary flow variations', () => {
+  it('Unsafe landing preserves cargo until tow recovery, then wipes it', () => {
+    let state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      cargo: { Fe: 10, Au: 3 },
+      lastSpaceportSystemId: 'sol',
+    });
+    state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'mercury' } });
+    state = gameReducer(state, { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'mercury' } });
+    state = gameReducer(state, { type: 'APPROACH_LANDING' });
+    state = gameReducer(state, { type: 'ADVANCE_LANDING', payload: { safety: 'Unsafe' } });
+
+    // Cargo still held during UNSAFE_RECOVERY
+    expect(state.gamePhase).toBe('UNSAFE_RECOVERY');
+    expect(state.cargo).toEqual({ Fe: 10, Au: 3 });
+
+    // Tow recovery wipes cargo and relocates
+    state = gameReducer(state, { type: 'ACCEPT_TOW_RECOVERY' });
+    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(state.cargo).toEqual({});
+    expect(state.currentLocationId).toBe('sol');
+    expect(state.activeRoute).toEqual([]);
+    expect(state.activeHop).toBeNull();
+  });
+
+  it('Back to System from orbit clears selection and returns to hub', () => {
+    const state = freshState({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: 'earth',
+      scannedBodyIds: ['earth'],
+    });
+    const result = gameReducer(state, { type: 'BACK_TO_SYSTEM' });
+    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(result.selectedBodyId).toBeNull();
+  });
+
+  it('Abort Landing returns to ORBITING_BODY', () => {
+    const state = freshState({ gamePhase: 'LANDING_APPROACH' });
+    const result = gameReducer(state, { type: 'ABORT_LANDING' });
+    expect(result.gamePhase).toBe('ORBITING_BODY');
+  });
+
+  it('APPROACH_LANDING is rejected when body not scanned', () => {
+    const state = freshState({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: 'earth',
+      scannedBodyIds: [],
+    });
+    const result = gameReducer(state, { type: 'APPROACH_LANDING' });
+    expect(result).toBe(state);
+    expect(result.gamePhase).toBe('ORBITING_BODY');
+  });
+});
+
 // ── CODEX_VICTORY ────────────────────────────────────────────────────────────
 
 describe('CODEX_VICTORY', () => {
@@ -797,7 +1008,7 @@ describe('purity (zero mutation)', () => {
     const actions: GameAction[] = [
       { type: 'SELECT_BODY', payload: { bodyId: 'earth' } },
       { type: 'BACK_TO_SYSTEM' },
-      { type: 'ENTER_SPACEPORT' },
+      { type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } },
       { type: 'ENTER_MARKET' },
       { type: 'UNDOCK_TO_ORBIT' },
       { type: 'LEAVE_MARKET' },
@@ -844,5 +1055,174 @@ describe('purity (zero mutation)', () => {
     expect(state.activeHop?.remainingSeconds).toBe(60);
     expect(state.routeSlots).toEqual({ s1: ['a'] });
     expect(Object.isFrozen(state.cargo)).toBe(true);
+  });
+});
+
+// ── Slice 3 end-to-end: planetary flow ────────────────────────────────────
+
+describe('Slice 3 end-to-end planetary flow', () => {
+  it('walks orbit → scan → land (Safe) → mine → take off → orbit → land (Unsafe) → tow recovery', () => {
+    // ── Arrive in the hub and select Earth ──
+    let state = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
+    state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });
+    expect(state.gamePhase).toBe('ORBITING_BODY');
+    expect(state.selectedBodyId).toBe('earth');
+    expect(state.scannedBodyIds).toEqual([]);
+
+    // ── Scan Earth, then approach landing ──
+    state = gameReducer(state, { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'earth' } });
+    expect(state.gamePhase).toBe('ORBITING_BODY');
+    expect(state.scannedBodyIds).toEqual(['earth']);
+
+    state = gameReducer(state, { type: 'APPROACH_LANDING' });
+    expect(state.gamePhase).toBe('LANDING_APPROACH');
+
+    // ── Safe landing → LANDED_MINING ──
+    state = gameReducer(state, { type: 'ADVANCE_LANDING', payload: { safety: 'Safe' } });
+    expect(state.gamePhase).toBe('LANDED_MINING');
+
+    // ── Select Fe and mine one unit ──
+    state = gameReducer(state, { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } });
+    expect(state.miningElement).toBe('Fe');
+
+    state = gameReducer(state, {
+      type: 'ADVANCE_MINING',
+      payload: { elementSymbol: 'Fe', units: 1, atomicNumber: 26 },
+    });
+    expect(state.cargo).toEqual({ Fe: 1 });
+    expect(state.discoveredElementIds).toEqual([26]);
+    expect(state.gamePhase).toBe('LANDED_MINING');
+
+    // ── Take off → back to ORBITING_BODY ──
+    state = gameReducer(state, { type: 'TAKE_OFF' });
+    expect(state.gamePhase).toBe('ORBITING_BODY');
+    expect(state.miningElement).toBeNull();
+
+    // ── Select Mercury (Unsafe), scan, approach ──
+    state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'mercury' } });
+    state = gameReducer(state, { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'mercury' } });
+    state = gameReducer(state, { type: 'APPROACH_LANDING' });
+    expect(state.gamePhase).toBe('LANDING_APPROACH');
+
+    // ── Unsafe landing → UNSAFE_RECOVERY ──
+    state = gameReducer(state, { type: 'ADVANCE_LANDING', payload: { safety: 'Unsafe' } });
+    expect(state.gamePhase).toBe('UNSAFE_RECOVERY');
+    expect(state.cargo).toEqual({ Fe: 1 }); // cargo still held before recovery
+
+    // ── Accept tow → cargo wiped, relocated to last spaceport (sol), SPACEPORT_WELCOME ──
+    state = gameReducer(state, { type: 'ACCEPT_TOW_RECOVERY' });
+    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(state.cargo).toEqual({});
+    expect(state.currentLocationId).toBe('sol');
+    expect(state.lastSpaceportSystemId).toBe('sol');
+    expect(state.activeRoute).toEqual([]);
+    expect(state.activeHop).toBeNull();
+    expect(state.ambushTriggeredThisLeg).toBe(false);
+    expect(state.selectedBodyId).toBe('mercury'); // tow does not clear the selection
+  });
+});
+
+// ── Slice 2 end-to-end: hub ↔ market ↔ transit flow ───────────────────────
+
+describe('Slice 2 end-to-end flow', () => {
+  it('walks a full hub → market → route plot → transit → cancel loop', () => {
+    // ── Arrive at a spaceport ──
+    let state = freshState({
+      gamePhase: 'SPACEPORT_WELCOME',
+      credits: 200,
+      currentEnergy: 100,
+      currentLocationId: 'sol',
+    });
+    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
+
+    // ── Market: buy then sell at integer CR prices ──
+    state = gameReducer(state, { type: 'ENTER_MARKET' });
+    expect(state.gamePhase).toBe('SPACEPORT_MARKET');
+
+    state = gameReducer(state, {
+      type: 'EXECUTE_TRADE',
+      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: 10, atomicNumber: 26 },
+    });
+    expect(state.credits).toBe(170);
+    expect(state.cargo).toEqual({ Fe: 3 });
+    expect(state.discoveredElementIds).toEqual([26]);
+
+    state = gameReducer(state, {
+      type: 'EXECUTE_TRADE',
+      payload: { direction: 'SELL', symbol: 'Fe', quantity: 1, price: 14, atomicNumber: 26 },
+    });
+    expect(state.credits).toBe(184);
+    expect(state.cargo).toEqual({ Fe: 2 });
+
+    state = gameReducer(state, { type: 'LEAVE_MARKET' });
+    expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
+
+    // ── Plot a 2-hop route anchored at Sol ──
+    state = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'proxima' } });
+    state = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'epsilon' } });
+    expect(state.activeRoute).toEqual(['proxima', 'epsilon']);
+    expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
+
+    // ── Engage warp on leg 1 (Sol → Proxima, 5 EN / 60s) ──
+    state = gameReducer(state, {
+      type: 'ENGAGE_WARP',
+      payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 },
+    });
+    expect(state.gamePhase).toBe('IN_TRANSIT');
+    expect(state.currentEnergy).toBe(95);
+    expect(state.activeHop).toEqual(hop('sol', 'proxima', 60, 5));
+    expect(state.activeRoute).toEqual(['proxima', 'epsilon']);
+
+    // ── Exponential time-skip clicker (tier 3 → floor(1.35^3) = 2s) ──
+    state = gameReducer(state, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } });
+    expect(state.activeHop?.remainingSeconds).toBe(58);
+
+    // ── Tick to arrival at the intermediate spaceport → route shifts ──
+    state = gameReducer(state, {
+      type: 'TICK_TRANSIT',
+      payload: { seconds: 58, destinationHasSpaceport: true },
+    });
+    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(state.currentLocationId).toBe('proxima');
+    expect(state.activeRoute).toEqual(['epsilon']);
+    expect(state.activeHop).toBeNull();
+
+    // ── Re-engage from the spaceport for leg 2, then emergency-drop home ──
+    state = gameReducer(state, {
+      type: 'ENGAGE_WARP',
+      payload: { firstLegEnergyCost: 7, firstLegSeconds: 100 },
+    });
+    expect(state.gamePhase).toBe('IN_TRANSIT');
+    expect(state.activeHop?.fromNodeId).toBe('proxima');
+    expect(state.activeHop?.toNodeId).toBe('epsilon');
+
+    state = gameReducer(state, { type: 'CANCEL_HOP' });
+    expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(state.currentLocationId).toBe('proxima'); // origin, never the target
+    expect(state.currentEnergy).toBe(88); // spent energy is not refunded
+    expect(state.activeRoute).toEqual([]);
+    expect(state.activeHop).toBeNull();
+  });
+
+  it('LOAD_ROUTE_SLOT auto-reverses when at the saved route destination', () => {
+    const saved = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      currentLocationId: 'epsilon',
+      activeRoute: ['proxima'],
+      routeSlots: { 'slot-1': ['proxima', 'epsilon'] },
+    });
+    const loaded = gameReducer(saved, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } });
+    expect(loaded.activeRoute).toEqual(['epsilon', 'proxima']); // reversed for the trip home
+
+    const notAtDestination = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      currentLocationId: 'sol',
+      activeRoute: [],
+      routeSlots: { 'slot-1': ['proxima', 'epsilon'] },
+    });
+    expect(
+      gameReducer(notAtDestination, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } })
+        .activeRoute
+    ).toEqual(['proxima', 'epsilon']);
   });
 });

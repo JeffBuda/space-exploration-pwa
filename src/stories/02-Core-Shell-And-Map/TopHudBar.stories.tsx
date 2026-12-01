@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { TopHudBar } from '@/components/game/TopHudBar';
-import { X } from 'lucide-react';
 
 const meta: Meta<typeof TopHudBar> = {
   title: '02-Core-Shell-And-Map/TopHudBar',
@@ -12,7 +11,7 @@ const meta: Meta<typeof TopHudBar> = {
     docs: {
       description: {
         component:
-          '**TopHudBar**: Read-only persistent header displaying: System Name (Sol), Credits as integer (100 CR), Remaining Energy (100 / 100 EN), and Settings/Menu button (⚙). Composed from elemental components: ActionButton (settings), StatusBadge (credits/energy). All on iOS portrait viewport (390×844px).',
+          '**TopHudBar**: Read-only persistent header displaying: System Name (Sol), Credits as integer (100 CR), Remaining Energy (100 / 100 EN), and solar regen label. Composed from elemental components: StatusBadge (system/credits/energy/regen). All on iOS portrait viewport (390×844px).',
       },
     },
   },
@@ -26,13 +25,12 @@ export const Default: Story = {
     systemName: 'Sol',
     credits: 100,
     energy: 100,
-    onSettingsClick: () => console.log('Settings opened'),
   },
   parameters: {
     docs: {
       description: {
         story:
-          'Default state: System Sol with full energy (100/100 EN) and 100 credits. Settings button uses ActionButton.',
+          'Default state: System Sol with full energy (100/100 EN) and 100 credits. Read-only header — no interactive actions.',
       },
     },
   },
@@ -43,7 +41,6 @@ export const LowEnergy: Story = {
     systemName: 'Proxima Centauri',
     credits: 0,
     energy: 12,
-    onSettingsClick: () => console.log('Settings opened'),
   },
   parameters: {
     docs: {

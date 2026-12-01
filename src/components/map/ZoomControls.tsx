@@ -1,6 +1,5 @@
 import { ActionButton } from '@/components/elements/ActionButton';
 import { GAME_CONSTANTS } from '@/engine/constants';
-import { cn } from '@/lib/utils';
 
 export interface ZoomControlsProps {
   scale: number;

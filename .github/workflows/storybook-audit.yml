@@ -1,0 +1,51 @@
+name: Storybook & Accessibility Audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/components/**'
+      - 'src/stories/**'
+  push:
+    branches: [main]
+    paths:
+      - 'src/components/**'
+      - 'src/stories/**'
+  schedule:
+    - cron: '0 2 * * *' # nightly
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  storybook-audit:
+    name: Storybook + Accessibility (axe-core) Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Vite app (needed by preview webServer)
+        run: npm run build
+
+      - name: Build Storybook (needed for the storybook-audit webServer)
+        run: npm run build-storybook
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Run storybook accessibility + elemental UI audit
+        run: |
+          echo "=== Starting Storybook audit ==="
+          npx playwright test --project=chromium-storybook-audit --project=webkit-storybook-audit --reporter=list
+          echo "=== Storybook audit complete ==="

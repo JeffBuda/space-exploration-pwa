@@ -1,7 +1,12 @@
 import { useState } from 'react';
+import { cn } from '@/lib/utils';
 import { StatusBar } from './StatusBar';
-import { BottomDrawer, type BottomDrawerTab, type DrawerState } from './BottomDrawer';
-import type { StarNode, RouteEdge, CargoSlot } from '@/engine/mapTypes';
+import {
+  BottomDrawer,
+  type BottomDrawerTab,
+  type BottomDrawerTabData,
+  type DrawerState,
+} from './BottomDrawer';
 
 export type DrawerTabId = BottomDrawerTab;
 
@@ -32,20 +37,12 @@ export interface ScreenProps {
   /** Active drawer tab */
   activeTab?: DrawerTabId;
   onActiveTabChange?: (tab: DrawerTabId) => void;
-  /** Data for drawer tabs */
-  drawerData?: {
-    /** Nav tab: map nodes/edges for StarMapCanvas */
-    nodes?: Record<string, StarNode>;
-    edges?: RouteEdge[];
-    currentLocationId?: string;
-    activeRoute?: string[];
-    /** Cargo tab */
-    cargoHold?: CargoSlot[];
-    /** Codex tab */
-    discoveredCount?: number;
-    /** Log tab */
-    logEntries?: LogEntry[];
-  };
+  /** Ordered drawer tabs (default: nav, cargo, codex, log, debug). */
+  tabs?: BottomDrawerTab[];
+  /** Data (and nav callbacks) for drawer tabs, wired to gameReducer by the shell. */
+  drawerData?: BottomDrawerTabData;
+  /** Optional extra classes merged onto the root element (e.g. top clearance for a fixed header). */
+  className?: string;
 }
 
 export interface LogEntry {
@@ -64,16 +61,9 @@ function resolveDisplaySystemName(
   return `${systemName} → ${transitTargetName}`;
 }
 
-function resolveDrawerData(drawerData: ScreenProps['drawerData']) {
-  return {
-    nodes: drawerData?.nodes,
-    edges: drawerData?.edges,
-    currentLocationId: drawerData?.currentLocationId,
-    activeRoute: drawerData?.activeRoute,
-    cargoHold: drawerData?.cargoHold,
-    discoveredCount: drawerData?.discoveredCount,
-    logEntries: drawerData?.logEntries,
-  };
+// Pass drawer content (and nav callbacks) straight through to the drawer.
+function resolveDrawerData(drawerData: BottomDrawerTabData | undefined): BottomDrawerTabData {
+  return drawerData ?? {};
 }
 
 interface ScreenStatusBarSlotProps {
@@ -93,18 +83,18 @@ function ScreenStatusBarSlot({
   maxEnergy,
   regenLabel,
 }: ScreenStatusBarSlotProps) {
-  if (showStatusBar) {
-    return (
-      <StatusBar
-        systemName={displaySystemName}
-        credits={credits}
-        energy={energy}
-        maxEnergy={maxEnergy}
-        regenLabel={regenLabel}
-      />
-    );
+  if (!showStatusBar) {
+    return null;
   }
-  return <div className="h-[var(--sat)]" aria-hidden="true" />;
+  return (
+    <StatusBar
+      systemName={displaySystemName}
+      credits={credits}
+      energy={energy}
+      maxEnergy={maxEnergy}
+      regenLabel={regenLabel}
+    />
+  );
 }
 
 interface ScreenMainProps {
@@ -156,7 +146,9 @@ export function Screen(props: ScreenProps) {
     onDrawerStateChange,
     activeTab,
     onActiveTabChange,
+    tabs,
     drawerData,
+    className,
   } = props;
 
   const [internalDrawerState, setInternalDrawerState] = useState<DrawerState>(
@@ -175,7 +167,12 @@ export function Screen(props: ScreenProps) {
   };
 
   return (
-    <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col bg-background pb-[var(--sab)]">
+    <div
+      className={cn(
+        'relative mx-auto flex h-dvh w-full max-w-[430px] flex-col bg-background pb-[var(--sab)]',
+        className
+      )}
+    >
       <ScreenStatusBarSlot
         showStatusBar={showStatusBar ?? true}
         displaySystemName={displaySystemName}
@@ -190,6 +187,7 @@ export function Screen(props: ScreenProps) {
         onDrawerStateChange={handleDrawerStateChange}
         activeTab={activeTab}
         onTabChange={onActiveTabChange}
+        tabs={tabs}
         defaultTab="nav"
         defaultState={defaultDrawerState}
         drawerData={resolveDrawerData(drawerData)}

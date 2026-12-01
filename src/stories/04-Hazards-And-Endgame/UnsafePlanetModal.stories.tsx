@@ -11,7 +11,6 @@ interface UnsafePlanetModalProps {
 }
 
 const UnsafePlanetModal = ({
-  onClose,
   previousSpaceport = 'Sol Spaceport',
   lostCargo = [
     { symbol: 'Au', quantity: 15 },

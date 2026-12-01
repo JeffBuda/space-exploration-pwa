@@ -55,7 +55,7 @@ export interface GameState {
 export type GameAction =
   | { type: 'COMPLETE_INSTALL'; payload: { isStandalone: boolean; existingRun: boolean } }
   | { type: 'SELECT_BODY'; payload: { bodyId: string } }
-  | { type: 'ENTER_SPACEPORT' }
+  | { type: 'ENTER_SPACEPORT'; payload: { hasSpaceport: boolean } }
   | { type: 'ENGAGE_WARP'; payload: { firstLegEnergyCost: number; firstLegSeconds: number } }
   | { type: 'ENTER_MARKET' }
   | { type: 'UNDOCK_TO_ORBIT' }
