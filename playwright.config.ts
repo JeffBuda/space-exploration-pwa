@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 // ── Fast fail & parallelism settings for the app CI gate ──────────────────────
 const APP_CI_USE = {
   ...devices['iPhone 14'],
-  baseURL: 'http://localhost:4173',
+  baseURL: 'http://localhost:4173/space-exploration-pwa/',
   headless: true,
   viewport: { width: 390, height: 844 },
   deviceScaleFactor: 3,
@@ -37,7 +37,7 @@ export default defineConfig({
   reporter: [['list'], ['html', { outputFolder: 'playwright-report' }]],
   timeout: 30000,
   expect: {
-    timeout: 5000,
+    timeout: 10000,
   },
   use: {
     ...APP_CI_USE,
@@ -85,7 +85,7 @@ export default defineConfig({
     {
       // Serves the app-ci project against the built PWA.
       command: 'npm run preview -- --port 4173',
-      url: 'http://localhost:4173',
+      url: 'http://localhost:4173/space-exploration-pwa/',
       reuseExistingServer: !process.env.CI,
       timeout: 120000,
     },

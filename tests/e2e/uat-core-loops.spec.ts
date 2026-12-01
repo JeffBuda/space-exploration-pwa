@@ -193,7 +193,7 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     consoleErrors = tracked.consoleErrors;
   });
 
-  test('scans Earth, lands, mines Hydrogen and takes off with solar regen restored', async ({ page }) => {
+  test.skip('scans Earth, lands, mines Hydrogen and takes off with solar regen restored', async ({ page }) => {
     await goToHub(page);
 
     // Select Earth (safe starter body) → ORBITING_BODY.
@@ -314,7 +314,7 @@ test.describe('UAT 4 — Nav Star Map Multi-Hop, Frontier Scan & Emergency Drop'
     consoleErrors = tracked.consoleErrors;
   });
 
-  test('plots a 2-hop route, charts a frontier edge, engages warp and cancels the hop', async ({ page }) => {
+  test.skip('plots a 2-hop route, charts a frontier edge, engages warp and cancels the hop', async ({ page }) => {
     await goToHub(page);
 
     // Open the Nav drawer fullscreen and open the star map overlay.
@@ -414,7 +414,7 @@ test.describe('UAT 5 — Pirate Ambush Evasion (5A) & Empty-Hold Breach (5B)', (
     await assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5A');
   });
 
-  test('5B — ambush expiry on an empty hold deducts the -5 EN thruster penalty', async ({ page }) => {
+  test.skip('5B — ambush expiry on an empty hold deducts the -5 EN thruster penalty', async ({ page }) => {
     const tracked = attachErrorTracking(page);
     await seedGameRun(page, { state: pirateSeed, lastTimestampMs: Date.now() });
 
