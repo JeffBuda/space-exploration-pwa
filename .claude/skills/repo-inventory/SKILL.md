@@ -74,6 +74,7 @@ Read `package.json` `scripts` and every file under `.github/workflows/`. For eac
 ### Step 4 — Capture tests
 
 List every test file:
+
 - Vitest unit tests: any `*.test.ts`/`*.test.tsx` under `src/` (run via `npm run test` / `vitest run`). Note what each covers.
 - Playwright e2e: every `*.spec.ts` under `tests/e2e/` (run via `npm run test:e2e` / `npx playwright test`). Note what each covers and which CI job runs it.
 - Note the Playwright baseURL, viewport, devices, and webServer (Storybook) config from `playwright.config.ts`.
