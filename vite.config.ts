@@ -4,7 +4,7 @@ import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
-  base: '/',
+  base: process.env.NODE_ENV === 'production' ? '/space-exploration-pwa/' : '/',
   build: {
     outDir: 'dist',
   },
