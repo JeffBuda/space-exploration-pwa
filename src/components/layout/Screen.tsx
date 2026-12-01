@@ -36,6 +36,8 @@ export interface ScreenProps {
   /** Active drawer tab */
   activeTab?: DrawerTabId;
   onActiveTabChange?: (tab: DrawerTabId) => void;
+  /** Ordered drawer tabs (default: nav, cargo, codex, log, debug). */
+  tabs?: BottomDrawerTab[];
   /** Data (and nav callbacks) for drawer tabs, wired to gameReducer by the shell. */
   drawerData?: BottomDrawerTabData;
 }
@@ -141,6 +143,7 @@ export function Screen(props: ScreenProps) {
     onDrawerStateChange,
     activeTab,
     onActiveTabChange,
+    tabs,
     drawerData,
   } = props;
 
@@ -175,6 +178,7 @@ export function Screen(props: ScreenProps) {
         onDrawerStateChange={handleDrawerStateChange}
         activeTab={activeTab}
         onTabChange={onActiveTabChange}
+        tabs={tabs}
         defaultTab="nav"
         defaultState={defaultDrawerState}
         drawerData={resolveDrawerData(drawerData)}

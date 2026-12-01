@@ -1,10 +1,6 @@
-import { useMemo, useReducer, useState, type ReactNode } from 'react';
-import {
-  gameReducer,
-  createInitialGameState,
-  type GameState,
-  type GameAction,
-} from '@/engine/gameStateMachine';
+import { useMemo, useState, type ReactNode } from 'react';
+import { gameReducer, type GameState, type GameAction } from '@/engine/gameStateMachine';
+import { formatElapsedDuration, type OfflineResolution } from '@/engine/offlineProgression';
 import {
   computeRouteSummary,
   expandSectorFrontier,
@@ -22,6 +18,7 @@ import { StarTravelScreen } from '@/components/screens/StarTravelScreen';
 import { PirateScreen } from '@/components/screens/PirateScreen';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
+import { WelcomeBackModal } from '@/components/screens/WelcomeBackModal';
 import { Screen } from '@/components/layout/Screen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
 import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScreen';
@@ -30,8 +27,9 @@ import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
 import { LandingScreen } from '@/components/screens/LandingScreen';
 import { MiningScreen } from '@/components/screens/MiningScreen';
 import { UnsafeRecoveryModal } from '@/components/screens/UnsafeRecoveryModal';
+import { usePersistentGame } from '@/hooks/usePersistentGame';
+import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 
-const SEED = 'sol-prime-001';
 const ROUTE_SLOT_ID = 'slot-1';
 
 function cargoSlots(cargo: Readonly<Record<string, number>>) {
@@ -123,21 +121,16 @@ function renderStarTravel(state: GameState, view: TransitView) {
   );
 }
 
-function renderPirateEncounter(state: GameState, dispatch: GameDispatch) {
-  const hop = state.activeHop;
-  if (!hop) return null;
+/** Ambush countdown duration in seconds (defensive: Sol-origin hops never ambush). */
+const AMBUSH_COUNTDOWN_SECONDS = 30;
+
+function renderPirateEncounter(dispatch: GameDispatch) {
   return (
     <PirateScreen
-      remainingSeconds={hop.remainingSeconds}
-      charge={0}
-      threshold={10}
-      comboTier={0}
-      secondsPerTap={1}
-      phase="active"
-      onTap={() => dispatch({ type: 'EVADE_PULSE', payload: { evaded: true } })}
-      onDismiss={() => dispatch({ type: 'EVADE_PULSE', payload: { evaded: false } })}
+      remainingSeconds={AMBUSH_COUNTDOWN_SECONDS}
       onEvade={() => dispatch({ type: 'EVADE_PULSE', payload: { evaded: true } })}
       onFail={() => dispatch({ type: 'PIRATE_BREACH' })}
+      onDismiss={() => dispatch({ type: 'PIRATE_BREACH' })}
     />
   );
 }
@@ -175,46 +168,6 @@ function renderVictory(dispatch: GameDispatch) {
 }
 
 // ── Composite Screen shell (TopHudBar + phase screen + 6-tab BottomDrawer) ─
-
-function renderShell(state: GameState, children: React.ReactNode) {
-  const {
-    credits,
-    currentEnergy,
-    maxEnergy,
-    currentLocationId,
-    cargo,
-    discoveredElementIds,
-    activeRoute,
-  } = state;
-
-  return (
-    <div className="relative h-full w-full overflow-hidden bg-background">
-      <TopHudBar
-        systemName={currentLocationId}
-        credits={credits}
-        energy={currentEnergy}
-        regenLabel={state.gamePhase === 'LANDED_MINING' ? '0 EN/m (Mining)' : '+1.0 EN/m'}
-      />
-      <Screen
-        systemName={currentLocationId}
-        credits={credits}
-        energy={currentEnergy}
-        maxEnergy={maxEnergy}
-        showStatusBar={false}
-        inTransit={false}
-        regenLabel={state.gamePhase === 'LANDED_MINING' ? '0 EN/m (Mining)' : '+1.0 EN/m'}
-        drawerData={{
-          currentLocationId,
-          activeRoute: [...activeRoute],
-          cargoHold: cargoSlots(cargo),
-          discoveredElementIds,
-        }}
-      >
-        {children}
-      </Screen>
-    </div>
-  );
-}
 
 function renderStarSystemHub(state: GameState, view: HubView) {
   const { dispatch, node, summary, onContinueRoute } = view;
@@ -363,36 +316,156 @@ function renderLandedMining(
   );
 }
 
+function renderShell(
+  state: GameState,
+  children: React.ReactNode,
+  gameTabCallbacks: GameTabProps
+): React.ReactNode {
+  const {
+    credits,
+    currentEnergy,
+    maxEnergy,
+    currentLocationId,
+    cargo,
+    discoveredElementIds,
+    activeRoute,
+  } = state;
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-background">
+      <TopHudBar
+        systemName={currentLocationId}
+        credits={credits}
+        energy={currentEnergy}
+        regenLabel={state.gamePhase === 'LANDED_MINING' ? '0 EN/m (Mining)' : '+1.0 EN/m'}
+      />
+      <Screen
+        systemName={currentLocationId}
+        credits={credits}
+        energy={currentEnergy}
+        maxEnergy={maxEnergy}
+        showStatusBar={false}
+        inTransit={false}
+        regenLabel={state.gamePhase === 'LANDED_MINING' ? '0 EN/m (Mining)' : '+1.0 EN/m'}
+        tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
+        drawerData={{
+          currentLocationId,
+          activeRoute: [...activeRoute],
+          cargoHold: cargoSlots(cargo),
+          discoveredElementIds,
+          game: gameTabCallbacks,
+        }}
+      >
+        {children}
+      </Screen>
+    </div>
+  );
+}
+
 function renderShellScreen(
   state: GameState,
   view: HubView,
-  bodyById: Record<string, CelestialBody>
-) {
+  bodyById: Record<string, CelestialBody>,
+  gameTabCallbacks: GameTabProps
+): React.ReactNode {
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
   switch (state.gamePhase) {
     case 'STAR_SYSTEM_HUB':
-      return renderShell(state, renderStarSystemHub(state, view));
+      return renderShell(state, renderStarSystemHub(state, view), gameTabCallbacks);
     case 'SPACEPORT_WELCOME':
-      return renderShell(state, renderSpaceportWelcome(state, view));
+      return renderShell(state, renderSpaceportWelcome(state, view), gameTabCallbacks);
     case 'SPACEPORT_MARKET':
-      return renderShell(state, renderSpaceportMarket(state, view.dispatch));
+      return renderShell(state, renderSpaceportMarket(state, view.dispatch), gameTabCallbacks);
     case 'ORBITING_BODY':
-      return renderShell(state, renderOrbitingBody(state, view.dispatch, bodyById));
+      return renderShell(
+        state,
+        renderOrbitingBody(state, view.dispatch, bodyById),
+        gameTabCallbacks
+      );
     case 'LANDING_APPROACH':
-      return renderShell(state, renderLandingApproach(state, view.dispatch, bodyById, false));
+      return renderShell(
+        state,
+        renderLandingApproach(state, view.dispatch, bodyById, false),
+        gameTabCallbacks
+      );
     case 'UNSAFE_RECOVERY':
-      return renderShell(state, renderLandingApproach(state, view.dispatch, bodyById, true));
+      return renderShell(
+        state,
+        renderLandingApproach(state, view.dispatch, bodyById, true),
+        gameTabCallbacks
+      );
     case 'LANDED_MINING':
-      return renderShell(state, renderLandedMining(state, view.dispatch, bodyById));
+      return renderShell(
+        state,
+        renderLandedMining(state, view.dispatch, bodyById),
+        gameTabCallbacks
+      );
     default:
-      return renderShell(state, null);
+      return renderShell(state, null, gameTabCallbacks);
   }
+}
+
+/** Download a serialized save as a `.json` file (Export Save). */
+function downloadSaveFile(json: string): void {
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'space-idle-save.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function resolveWelcomeBackLine1(
+  mapNodes: Record<string, StarNode>,
+  resolution: OfflineResolution
+): string {
+  const { summary } = resolution;
+  if (summary.mined) return `+${summary.mined.units} ${summary.mined.name} mined`;
+  if (summary.arrivedAt) {
+    const node = mapNodes[summary.arrivedAt];
+    return `Arrived at ${node?.name ?? summary.arrivedAt}`;
+  }
+  return 'Transit progress updated';
+}
+
+interface RenderWelcomeBackPanelProps {
+  welcomeBack: OfflineResolution;
+  acknowledgeWelcomeBack: () => void;
+  line1: string;
+  line2: string;
+}
+
+function renderWelcomeBackPanel({
+  welcomeBack,
+  acknowledgeWelcomeBack,
+  line1,
+  line2,
+}: RenderWelcomeBackPanelProps): React.ReactNode {
+  return (
+    <WelcomeBackModal
+      open
+      onClose={acknowledgeWelcomeBack}
+      offlineDurationFormatted={formatElapsedDuration(welcomeBack.elapsedSeconds)}
+      line1={line1}
+      line2={line2}
+    />
+  );
 }
 
 // ── Root shell router ────────────────────────────────────────────────────────
 
 export const App = () => {
-  const [state, dispatch] = useReducer(gameReducer, SEED, createInitialGameState);
+  const {
+    state,
+    dispatch,
+    welcomeBack,
+    acknowledgeWelcomeBack,
+    exportSave: exportSaveGame,
+    importSave,
+  } = usePersistentGame();
   const bodyById = useMemo(() => buildBodyMap(), []);
   const [mapNodes, setMapNodes] = useState<Record<string, StarNode>>(buildEngineNodes());
   const [mapEdges, setMapEdges] = useState<RouteEdge[]>(buildEngineEdges());
@@ -508,21 +581,52 @@ export const App = () => {
     firstLegDurationSeconds: summary.legs[0]?.durationSeconds ?? 0,
   };
 
+  const gameTabCallbacks: GameTabProps = {
+    onViewGuide: () => {},
+    onInstallGuide: () => {},
+    onForceUpdate: () => {},
+    onExportSave: () => downloadSaveFile(exportSaveGame()),
+    onImportSave: (json) => {
+      void importSave(json);
+    },
+    onNewRun: () => dispatch({ type: 'RESET_NEW_RUN' }),
+  };
+
+  let content: ReactNode;
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
   switch (state.gamePhase) {
     case 'INSTALL_GATE':
-      return renderInstallGate(dispatch);
+      content = renderInstallGate(dispatch);
+      break;
     case 'IN_TRANSIT':
-      return renderStarTravel(state, transitView);
+      content = renderStarTravel(state, transitView);
+      break;
     case 'PIRATE_ENCOUNTER':
-      return renderPirateEncounter(state, dispatch);
+      content = renderPirateEncounter(dispatch);
+      break;
     case 'PIRATE_LOSS':
-      return renderPirateLoss(state, dispatch);
+      content = renderPirateLoss(state, dispatch);
+      break;
     case 'CODEX_VICTORY':
-      return renderVictory(dispatch);
+      content = renderVictory(dispatch);
+      break;
     default:
-      return renderShellScreen(state, view, bodyById);
+      content = renderShellScreen(state, view, bodyById, gameTabCallbacks);
   }
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-background">
+      {content}
+      {welcomeBack
+        ? renderWelcomeBackPanel({
+            welcomeBack,
+            acknowledgeWelcomeBack,
+            line1: resolveWelcomeBackLine1(mapNodes, welcomeBack),
+            line2: `+${welcomeBack.summary.energyRecharged} EN solar recharged`,
+          })
+        : null}
+    </div>
+  );
 };
 
 export default App;
