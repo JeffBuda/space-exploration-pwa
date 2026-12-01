@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { cn } from '@/lib/utils';
 import { StatusBar } from './StatusBar';
 import {
   BottomDrawer,
@@ -40,6 +41,8 @@ export interface ScreenProps {
   tabs?: BottomDrawerTab[];
   /** Data (and nav callbacks) for drawer tabs, wired to gameReducer by the shell. */
   drawerData?: BottomDrawerTabData;
+  /** Optional extra classes merged onto the root element (e.g. top clearance for a fixed header). */
+  className?: string;
 }
 
 export interface LogEntry {
@@ -80,18 +83,18 @@ function ScreenStatusBarSlot({
   maxEnergy,
   regenLabel,
 }: ScreenStatusBarSlotProps) {
-  if (showStatusBar) {
-    return (
-      <StatusBar
-        systemName={displaySystemName}
-        credits={credits}
-        energy={energy}
-        maxEnergy={maxEnergy}
-        regenLabel={regenLabel}
-      />
-    );
+  if (!showStatusBar) {
+    return null;
   }
-  return <div className="h-[var(--sat)]" aria-hidden="true" />;
+  return (
+    <StatusBar
+      systemName={displaySystemName}
+      credits={credits}
+      energy={energy}
+      maxEnergy={maxEnergy}
+      regenLabel={regenLabel}
+    />
+  );
 }
 
 interface ScreenMainProps {
@@ -145,6 +148,7 @@ export function Screen(props: ScreenProps) {
     onActiveTabChange,
     tabs,
     drawerData,
+    className,
   } = props;
 
   const [internalDrawerState, setInternalDrawerState] = useState<DrawerState>(
@@ -163,7 +167,12 @@ export function Screen(props: ScreenProps) {
   };
 
   return (
-    <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col bg-background pb-[var(--sab)]">
+    <div
+      className={cn(
+        'relative mx-auto flex h-dvh w-full max-w-[430px] flex-col bg-background pb-[var(--sab)]',
+        className
+      )}
+    >
       <ScreenStatusBarSlot
         showStatusBar={showStatusBar ?? true}
         displaySystemName={displaySystemName}
