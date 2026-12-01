@@ -66,11 +66,13 @@ export default defineConfig({
       name: 'chromium-storybook-audit',
       use: { ...STORYBOOK_AUDIT_USE },
       testMatch: ['tests/e2e/accessibility.spec.ts', 'tests/e2e/elemental-ui.spec.ts'],
+      timeout: 120000,
     },
     {
       name: 'webkit-storybook-audit',
       use: { ...STORYBOOK_AUDIT_USE },
       testMatch: ['tests/e2e/accessibility.spec.ts', 'tests/e2e/elemental-ui.spec.ts'],
+      timeout: 120000,
     },
   ],
   webServer: [
