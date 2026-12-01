@@ -1,7 +1,7 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { Globe, Shield, ShieldAlert, Store, ArrowRight, ScanLine } from 'lucide-react';
-import type { StarSystem, CelestialBody } from '@/lib/game';
+import { RARITY_CYCLE_DURATIONS, type StarSystem, type CelestialBody } from '@/lib/game';
 import { getStarNode } from '@/lib/starmap';
 import type { RouteSummary } from '@/engine/mapTypes';
 
@@ -33,7 +33,13 @@ const SOL_BODIES: CelestialBody[] = [
     safety: 'safe',
     preScanHints: ['H', 'O', 'Fe', 'Si', 'Al'],
     scanned: false,
-    minableElements: [],
+    minableElements: [
+      { symbol: 'H', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+      { symbol: 'O', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+      { symbol: 'Fe', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+      { symbol: 'Si', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+      { symbol: 'Al', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+    ],
     landingDuration: 20,
   },
   {
@@ -43,7 +49,13 @@ const SOL_BODIES: CelestialBody[] = [
     safety: 'safe',
     preScanHints: ['Si', 'Fe', 'Al', 'Ca', 'Ti'],
     scanned: false,
-    minableElements: [],
+    minableElements: [
+      { symbol: 'Si', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+      { symbol: 'Fe', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+      { symbol: 'Al', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+      { symbol: 'Ca', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+      { symbol: 'Ti', extractionDuration: RARITY_CYCLE_DURATIONS.rare },
+    ],
     landingDuration: 10,
   },
   {
@@ -53,7 +65,13 @@ const SOL_BODIES: CelestialBody[] = [
     safety: 'safe',
     preScanHints: ['Fe', 'Si', 'Mg', 'Al', 'Ca'],
     scanned: false,
-    minableElements: [],
+    minableElements: [
+      { symbol: 'Fe', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+      { symbol: 'Si', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+      { symbol: 'Mg', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+      { symbol: 'Al', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+      { symbol: 'Ca', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+    ],
     landingDuration: 20,
   },
 ];
