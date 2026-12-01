@@ -73,7 +73,7 @@ export default tseslint.config(
       ...jsxA11y.configs.recommended.rules,
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      'react-refresh/only-export-components': ['error', { allowConstantExport: true }],
 
       // ---- Strict TypeScript escape-hatch bans ----
       '@typescript-eslint/no-explicit-any': 'error',

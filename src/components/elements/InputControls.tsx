@@ -201,7 +201,7 @@ export interface ToggleSwitchProps {
   className?: string;
 }
 
-function ToggleSwitch({
+export function ToggleSwitch({
   checked,
   onChange,
   label,
@@ -231,7 +231,7 @@ export interface PillGroupProps {
 }
 
 /** Filter/mode selector pills using ToggleGroup. */
-function PillGroup({ value, onChange, options, disabled = false, className }: PillGroupProps) {
+export function PillGroup({ value, onChange, options, disabled = false, className }: PillGroupProps) {
   return (
     <ToggleGroup
       type="single"
@@ -264,7 +264,7 @@ export interface SearchFieldProps {
 }
 
 /** Text/search field with optional clear button. */
-function SearchField({
+export function SearchField({
   value,
   onChange,
   placeholder,
@@ -296,11 +296,3 @@ function SearchField({
     </div>
   );
 }
-
-/** Re-export all controls as a namespace object for convenient importing. */
-export const InputControls = {
-  Stepper,
-  ToggleSwitch,
-  PillGroup,
-  SearchField,
-};
