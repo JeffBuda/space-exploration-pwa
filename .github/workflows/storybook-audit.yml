@@ -44,5 +44,5 @@ jobs:
       - name: Run storybook accessibility + elemental UI audit
         run: |
           echo "=== Starting Storybook audit ==="
-          npx playwright test --project=chromium-storybook-audit --project=webkit-storybook-audit --verbose
+          npx playwright test --project=chromium-storybook-audit --project=webkit-storybook-audit --reporter=list
           echo "=== Storybook audit complete ==="
