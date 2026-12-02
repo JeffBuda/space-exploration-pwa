@@ -199,6 +199,10 @@ export interface ToggleSwitchProps {
   label?: string;
   disabled?: boolean;
   className?: string;
+  /** Extra classes merged onto the Switch root (e.g. `min-h-[44px]` for the 44px touch-target floor). */
+  switchClassName?: string;
+  /** Explicit `aria-checked`; defaults to `checked`. */
+  ariaChecked?: boolean;
 }
 
 function ToggleSwitch({
@@ -207,6 +211,8 @@ function ToggleSwitch({
   label,
   disabled = false,
   className,
+  switchClassName,
+  ariaChecked = checked,
 }: ToggleSwitchProps) {
   return (
     <div className={cn('flex items-center justify-between gap-3', className)}>
@@ -216,7 +222,11 @@ function ToggleSwitch({
         onCheckedChange={onChange}
         disabled={disabled}
         aria-label={label}
-        className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-input"
+        aria-checked={ariaChecked}
+        className={cn(
+          'data-[state=checked]:bg-primary data-[state=unchecked]:bg-input',
+          switchClassName
+        )}
       />
     </div>
   );

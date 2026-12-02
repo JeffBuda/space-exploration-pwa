@@ -103,8 +103,22 @@ async function tapClickerUntil(
 
 // ── Fresh run ---------------------------------------------------------------
 
+/** Drop `space_idle_db` so the app always hydrates from a clean install gate. */
+async function clearIndexedDb(page: Page): Promise<void> {
+  await page.evaluate((): Promise<void> => {
+    return new Promise((resolve) => {
+      const request = indexedDB.deleteDatabase('space_idle_db');
+      request.onsuccess = () => resolve();
+      request.onerror = () => resolve();
+      request.onblocked = () => resolve();
+    });
+  });
+}
+
 async function startFreshRun(page: Page): Promise<void> {
   await page.goto('/');
+  await clearIndexedDb(page);
+  await page.reload();
   await expect(page.getByRole('button', { name: 'Later', exact: true })).toBeVisible();
   await tap(page, page.getByRole('button', { name: 'Later', exact: true }));
   await expect(page.getByText('100 CR')).toBeVisible();

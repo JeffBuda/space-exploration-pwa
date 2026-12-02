@@ -2,7 +2,9 @@ import { useCallback, useState } from 'react';
 import { Bug, BookOpen, FileText, Map, Package, Save, X } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { StatusBadge } from '@/components/elements/StatusBadge';
 import { cn } from '@/lib/utils';
+import { FEATURE_REGISTRY, type DrawerTabId } from '@/lib/featureFlags';
 import { NavTab } from './drawer/NavTab';
 import { CargoTab } from './drawer/CargoTab';
 import { CodexTab } from './drawer/CodexTab';
@@ -11,7 +13,8 @@ import { LogTab } from './drawer/LogTab';
 import { DebugTab } from './drawer/DebugTab';
 import type { StarNode, RouteEdge, CargoSlot, RouteSummary } from '@/engine/mapTypes';
 
-export type BottomDrawerTab = 'nav' | 'cargo' | 'codex' | 'log' | 'game' | 'debug';
+export type BottomDrawerTab = DrawerTabId;
+export type { DrawerTabId } from '@/lib/featureFlags';
 
 export type DrawerState = 'collapsed' | 'expanded' | 'fullscreen';
 
@@ -35,6 +38,10 @@ export interface BottomDrawerTabData {
   logEntries?: { timestamp: number; phase: string; message: string }[];
   /** Game tab: Export / Import Save, New Run, guides. */
   game?: GameTabProps;
+  /** Debug tab: in-memory 'Show WIP Features' toggle state. Never persisted. */
+  showWipFeatures?: boolean;
+  /** Debug tab: handler for toggling 'Show WIP Features'. */
+  onToggleShowWipFeatures?: () => void;
   /** Nav tab callbacks, wired to gameReducer by the shell. */
   onEditModeNodeTap?: (nodeId: string) => void;
   onClearRoute?: () => void;
@@ -122,28 +129,45 @@ function resolveTabs(
   return list;
 }
 
+function renderNavPanel(data: BottomDrawerTabData) {
+  return (
+    <NavTab
+      nodes={data.nodes}
+      edges={data.edges}
+      currentLocationId={data.currentLocationId}
+      activeRoute={data.activeRoute}
+      currentEnergy={data.currentEnergy}
+      maxEnergy={data.maxEnergy}
+      summary={data.summary}
+      routeError={data.routeError}
+      onEditModeNodeTap={data.onEditModeNodeTap}
+      onClearRoute={data.onClearRoute}
+      onRemoveStopAtIndex={data.onRemoveStopAtIndex}
+      onEngageWarp={data.onEngageWarp}
+      onChartFrontierEdge={data.onChartFrontierEdge}
+      onSaveRouteSlot={data.onSaveRouteSlot}
+      onLoadRouteSlot={data.onLoadRouteSlot}
+    />
+  );
+}
+
+function renderGamePanel(data: BottomDrawerTabData) {
+  return <GameTab {...(data.game ?? {})} showWipFeatures={data.showWipFeatures ?? false} />;
+}
+
+function renderDebugPanel(data: BottomDrawerTabData) {
+  return (
+    <DebugTab
+      showWipFeatures={data.showWipFeatures ?? false}
+      onToggleShowWipFeatures={data.onToggleShowWipFeatures ?? (() => {})}
+    />
+  );
+}
+
 function renderDrawerPanel(tab: BottomDrawerTab, data: BottomDrawerTabData) {
   switch (tab) {
     case 'nav':
-      return (
-        <NavTab
-          nodes={data.nodes}
-          edges={data.edges}
-          currentLocationId={data.currentLocationId}
-          activeRoute={data.activeRoute}
-          currentEnergy={data.currentEnergy}
-          maxEnergy={data.maxEnergy}
-          summary={data.summary}
-          routeError={data.routeError}
-          onEditModeNodeTap={data.onEditModeNodeTap}
-          onClearRoute={data.onClearRoute}
-          onRemoveStopAtIndex={data.onRemoveStopAtIndex}
-          onEngageWarp={data.onEngageWarp}
-          onChartFrontierEdge={data.onChartFrontierEdge}
-          onSaveRouteSlot={data.onSaveRouteSlot}
-          onLoadRouteSlot={data.onLoadRouteSlot}
-        />
-      );
+      return renderNavPanel(data);
     case 'cargo':
       return <CargoTab cargoHold={data.cargoHold} />;
     case 'codex':
@@ -151,9 +175,9 @@ function renderDrawerPanel(tab: BottomDrawerTab, data: BottomDrawerTabData) {
     case 'log':
       return <LogTab logEntries={data.logEntries} />;
     case 'game':
-      return <GameTab {...(data.game ?? {})} />;
+      return renderGamePanel(data);
     case 'debug':
-      return <DebugTab />;
+      return renderDebugPanel(data);
   }
 }
 
@@ -283,6 +307,7 @@ function BottomDrawerTabBar({
       <TabsList className="flex items-center gap-1 overflow-x-auto rounded-none bg-muted p-1">
         {tabs.map((tab) => {
           const Icon = TAB_ICONS[tab];
+          const isWipTab = FEATURE_REGISTRY.drawerTabs[tab]?.readiness === 'wip';
           return (
             <TabsTrigger
               key={tab}
@@ -292,6 +317,11 @@ function BottomDrawerTabBar({
             >
               <Icon className="h-4 w-4" />
               <span className="leading-none">{TAB_LABELS[tab]}</span>
+              {isWipTab && (
+                <StatusBadge tone="alert" compact data-testid="wip-badge">
+                  WIP
+                </StatusBadge>
+              )}
             </TabsTrigger>
           );
         })}
