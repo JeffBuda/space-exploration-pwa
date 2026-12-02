@@ -29,6 +29,7 @@ import { MiningScreen } from '@/components/screens/MiningScreen';
 import { UnsafeRecoveryModal } from '@/components/screens/UnsafeRecoveryModal';
 import { usePersistentGame } from '@/hooks/usePersistentGame';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
+import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
 
 const ROUTE_SLOT_ID = 'slot-1';
 
@@ -322,7 +323,8 @@ function renderShell(
   gameTabCallbacks: GameTabProps,
   view: HubView,
   mapNodes: Record<string, StarNode>,
-  mapEdges: RouteEdge[]
+  mapEdges: RouteEdge[],
+  debug: BottomDrawerTabData['debug']
 ): React.ReactNode {
   const {
     credits,
@@ -368,6 +370,7 @@ function renderShell(
           onChartFrontierEdge: view.onChartFrontierEdge,
           onSaveRouteSlot: view.onSaveRouteSlot,
           onLoadRouteSlot: view.onLoadRouteSlot,
+          debug,
         }}
       >
         {children}
@@ -382,7 +385,8 @@ function renderShellScreen(
   bodyById: Record<string, CelestialBody>,
   gameTabCallbacks: GameTabProps,
   mapNodes: Record<string, StarNode>,
-  mapEdges: RouteEdge[]
+  mapEdges: RouteEdge[],
+  debug: BottomDrawerTabData['debug']
 ): React.ReactNode {
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
   switch (state.gamePhase) {
@@ -393,7 +397,8 @@ function renderShellScreen(
         gameTabCallbacks,
         view,
         mapNodes,
-        mapEdges
+        mapEdges,
+        debug
       );
     case 'SPACEPORT_WELCOME':
       return renderShell(
@@ -402,7 +407,8 @@ function renderShellScreen(
         gameTabCallbacks,
         view,
         mapNodes,
-        mapEdges
+        mapEdges,
+        debug
       );
     case 'SPACEPORT_MARKET':
       return renderShell(
@@ -411,7 +417,8 @@ function renderShellScreen(
         gameTabCallbacks,
         view,
         mapNodes,
-        mapEdges
+        mapEdges,
+        debug
       );
     case 'ORBITING_BODY':
       return renderShell(
@@ -420,7 +427,8 @@ function renderShellScreen(
         gameTabCallbacks,
         view,
         mapNodes,
-        mapEdges
+        mapEdges,
+        debug
       );
     case 'LANDING_APPROACH':
       return renderShell(
@@ -429,7 +437,8 @@ function renderShellScreen(
         gameTabCallbacks,
         view,
         mapNodes,
-        mapEdges
+        mapEdges,
+        debug
       );
     case 'UNSAFE_RECOVERY':
       return renderShell(
@@ -438,7 +447,8 @@ function renderShellScreen(
         gameTabCallbacks,
         view,
         mapNodes,
-        mapEdges
+        mapEdges,
+        debug
       );
     case 'LANDED_MINING':
       return renderShell(
@@ -447,10 +457,11 @@ function renderShellScreen(
         gameTabCallbacks,
         view,
         mapNodes,
-        mapEdges
+        mapEdges,
+        debug
       );
     default:
-      return renderShell(state, null, gameTabCallbacks, view, mapNodes, mapEdges);
+      return renderShell(state, null, gameTabCallbacks, view, mapNodes, mapEdges, debug);
   }
 }
 
@@ -514,6 +525,9 @@ export const App = () => {
     acknowledgeWelcomeBack,
     exportSave: exportSaveGame,
     importSave,
+    getLogSnapshotSync,
+    copyLogs,
+    copyError,
   } = usePersistentGame();
   const bodyById = useMemo(() => buildBodyMap(), []);
   const [mapNodes, setMapNodes] = useState<Record<string, StarNode>>(buildEngineNodes());
@@ -660,7 +674,11 @@ export const App = () => {
       content = renderVictory(dispatch);
       break;
     default:
-      content = renderShellScreen(state, view, bodyById, gameTabCallbacks, mapNodes, mapEdges);
+      content = renderShellScreen(state, view, bodyById, gameTabCallbacks, mapNodes, mapEdges, {
+        getLogSnapshotSync,
+        copyLogs,
+        copyError,
+      });
   }
 
   return (

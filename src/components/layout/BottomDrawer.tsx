@@ -10,6 +10,7 @@ import { GameTab, type GameTabProps } from './drawer/GameTab';
 import { LogTab } from './drawer/LogTab';
 import { DebugTab } from './drawer/DebugTab';
 import type { StarNode, RouteEdge, CargoSlot, RouteSummary } from '@/engine/mapTypes';
+import { type LogEntry, type RuntimeError } from '@/lib/logStorage';
 
 export type BottomDrawerTab = 'nav' | 'cargo' | 'codex' | 'log' | 'game' | 'debug';
 
@@ -35,6 +36,16 @@ export interface BottomDrawerTabData {
   logEntries?: { timestamp: number; phase: string; message: string }[];
   /** Game tab: Export / Import Save, New Run, guides. */
   game?: GameTabProps;
+  /** Debug tab: synchronous log snapshot + Copy Logs / Copy Error api. */
+  debug?: {
+    getLogSnapshotSync: () => {
+      entries: readonly LogEntry[];
+      errors: readonly RuntimeError[];
+      initialSnapshot: unknown;
+    };
+    copyLogs: () => void;
+    copyError: () => void;
+  };
   /** Nav tab callbacks, wired to gameReducer by the shell. */
   onEditModeNodeTap?: (nodeId: string) => void;
   onClearRoute?: () => void;
@@ -153,7 +164,7 @@ function renderDrawerPanel(tab: BottomDrawerTab, data: BottomDrawerTabData) {
     case 'game':
       return <GameTab {...(data.game ?? {})} />;
     case 'debug':
-      return <DebugTab />;
+      return <DebugTab debug={data.debug} />;
   }
 }
 
