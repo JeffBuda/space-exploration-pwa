@@ -57,7 +57,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     codex: { readiness: 'verified', label: 'Codex' },
     game: { readiness: 'verified', label: 'Game' },
     debug: { readiness: 'verified', label: 'Debug' },
-    log: { readiness: 'wip', label: "Captain's Log" },
+    log: { readiness: 'verified', label: "Captain's Log" },
   } as const,
   controls: {
     // ── Verified: wired to a gameReducer dispatch or real local UI state ──
@@ -99,14 +99,17 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'game.import-save': { readiness: 'verified', label: 'Import Save' },
     'game.new-run': { readiness: 'verified', label: 'New Run / Reset' },
     'debug.show-wip-features': { readiness: 'verified', label: 'Show WIP Features' },
+    // ── Verified log controls: wired to the live logStorage ring buffer ──
+    'debug.copy-logs': { readiness: 'verified', label: 'Copy Logs' },
+    'debug.copy-error': { readiness: 'verified', label: 'Copy Error' },
+    'debug.clear-logs': { readiness: 'verified', label: 'Clear Logs' },
+    'debug.export-logs': { readiness: 'verified', label: 'Export Logs' },
     // ── WIP: stubbed / no-op / placeholder — hidden unless showWipFeatures ──
     'victory.inspect-codex': { readiness: 'wip', label: 'Inspect Full Codex' },
     'install.how-to-install': { readiness: 'wip', label: 'How to Install Guide' },
     'game.view-guide': { readiness: 'wip', label: 'View Game Guide' },
     'game.install-guide': { readiness: 'wip', label: 'iOS Install Guide' },
     'game.force-update': { readiness: 'wip', label: 'Force UI Update (Preserve Save)' },
-    'debug.clear-logs': { readiness: 'wip', label: 'Clear Logs' },
-    'debug.export-logs': { readiness: 'wip', label: 'Export Logs' },
   } as const,
 };
 

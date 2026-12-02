@@ -189,3 +189,62 @@ describe('formatDiagnosticBundle', () => {
     expect(md).toContain('expect(finalState.gamePhase).toBe("STAR_SYSTEM_HUB");');
   });
 });
+
+// ── Gameplay: the game generates logs ────────────────────────────────────────
+
+describe('gameplay generates state-transition logs', () => {
+  it('logs a sample playthrough: select body, spaceport, trade, warp, arrival', () => {
+    const { reducer, entries } = collectEntries();
+    let state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      credits: 100,
+      cargo: {},
+      activeRoute: ['proxima'],
+    });
+
+    state = reducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });
+    state = reducer(state, { type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } });
+    state = reducer(state, {
+      type: 'EXECUTE_TRADE',
+      payload: { direction: 'BUY', symbol: 'Fe', quantity: 2, price: 10, atomicNumber: 26 },
+    });
+    state = reducer(state, { type: 'BACK_TO_SYSTEM' });
+    state = reducer(state, {
+      type: 'ENGAGE_WARP',
+      payload: { firstLegEnergyCost: 7, firstLegSeconds: 60 },
+    });
+    // Arrival tick changes phase → logged; steady-state ticks are suppressed.
+    state = reducer(state, {
+      type: 'TICK_TRANSIT',
+      payload: { seconds: 60, destinationHasSpaceport: true },
+    });
+
+    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(entries).toHaveLength(6);
+    expect(entries.map((e) => e.action.type)).toEqual([
+      'SELECT_BODY',
+      'ENTER_SPACEPORT',
+      'EXECUTE_TRADE',
+      'BACK_TO_SYSTEM',
+      'ENGAGE_WARP',
+      'TICK_TRANSIT',
+    ]);
+    expect(entries.map((e) => e.seq)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(entries.every((e) => typeof e.timestampMs === 'number' && e.timestampMs > 0)).toBe(true);
+    const arrival = entries[entries.length - 1];
+    expect(arrival.fromPhase).toBe('IN_TRANSIT');
+    expect(arrival.toPhase).toBe('SPACEPORT_WELCOME');
+  });
+
+  it('suppresses steady-state ticks so only discrete transitions are logged', () => {
+    const { reducer, entries } = collectEntries();
+    let state = freshState({
+      gamePhase: 'IN_TRANSIT',
+      activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 300, energyCost: 42 },
+    });
+    state = reducer(state, { type: 'TICK_TRANSIT', payload: { seconds: 60 } });
+    state = reducer(state, { type: 'TICK_TRANSIT', payload: { seconds: 60 } });
+    expect(state.gamePhase).toBe('IN_TRANSIT');
+    expect(entries).toHaveLength(0);
+  });
+});

@@ -3,6 +3,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { ScrollableList } from '@/components/ui/ScrollableList';
+import { isControlEnabled } from '@/lib/featureFlags';
 import { copyTextSyncSafe, logStorage, type LogEntry, type RuntimeError } from '@/lib/logStorage';
 
 export type DebugCategory = 'ALL' | 'TRANSITIONS' | 'ECONOMY' | 'NAVIGATION';
@@ -92,23 +93,34 @@ function DebugRow({ entry }: { entry: LogEntry }) {
 interface WipFeaturesToggleProps {
   showWipFeatures: boolean;
   onToggleShowWipFeatures: () => void;
+  /** Copy the full log snapshot to the clipboard (injected by the shell; falls back to raw JSON). */
+  copyLogs: () => void;
+  /** Copy the last captured error + trailing transitions to the clipboard. */
+  copyError: () => void;
 }
 
-/** WIP-gated controls: shown only when 'Show WIP Features' is enabled. */
-function WipFeaturesToggle({ showWipFeatures, onToggleShowWipFeatures }: WipFeaturesToggleProps) {
+/** Debug log controls. Each button is gated on the feature registry:
+ *  `verified` controls are shown by default; only genuinely WIP controls stay
+ *  behind the in-memory 'Show WIP Features' session toggle. */
+function WipFeaturesToggle({
+  showWipFeatures,
+  onToggleShowWipFeatures,
+  copyLogs,
+  copyError,
+}: WipFeaturesToggleProps) {
   const [copyFeedback, setCopyFeedback] = useState<'idle' | 'logs' | 'error'>('idle');
 
   const handleCopyLogs = useCallback((): void => {
-    logStorageCopyLogs();
+    copyLogs();
     setCopyFeedback('logs');
     setTimeout((): void => setCopyFeedback('idle'), 1500);
-  }, []);
+  }, [copyLogs]);
 
   const handleCopyError = useCallback((): void => {
-    logStorageCopyError();
+    copyError();
     setCopyFeedback('error');
     setTimeout((): void => setCopyFeedback('idle'), 1500);
-  }, []);
+  }, [copyError]);
 
   const handleClearLogs = useCallback((): void => {
     logStorage.clearLogs();
@@ -116,27 +128,25 @@ function WipFeaturesToggle({ showWipFeatures, onToggleShowWipFeatures }: WipFeat
 
   return (
     <div className="flex flex-wrap gap-2">
-      {showWipFeatures && (
-        <>
-          <ActionButton variant="secondary" onClick={handleCopyLogs}>
-            {copyFeedback === 'logs' ? 'Copied!' : 'Copy Logs'}
-          </ActionButton>
-          <ActionButton variant="outline" onClick={handleCopyError}>
-            {copyFeedback === 'error' ? 'Error Bundle Copied!' : 'Copy Error'}
-          </ActionButton>
-          <ActionButton variant="outline" size="sm" onClick={handleClearLogs}>
-            Clear Logs{' '}
-            <StatusBadge tone="alert" compact className="ml-2">
-              WIP
-            </StatusBadge>
-          </ActionButton>
-          <ActionButton variant="outline" size="sm" onClick={() => undefined}>
-            Export Logs{' '}
-            <StatusBadge tone="alert" compact className="ml-2">
-              WIP
-            </StatusBadge>
-          </ActionButton>
-        </>
+      {isControlEnabled('debug.copy-logs', showWipFeatures) && (
+        <ActionButton variant="secondary" onClick={handleCopyLogs}>
+          {copyFeedback === 'logs' ? 'Copied!' : 'Copy Logs'}
+        </ActionButton>
+      )}
+      {isControlEnabled('debug.copy-error', showWipFeatures) && (
+        <ActionButton variant="outline" onClick={handleCopyError}>
+          {copyFeedback === 'error' ? 'Error Bundle Copied!' : 'Copy Error'}
+        </ActionButton>
+      )}
+      {isControlEnabled('debug.clear-logs', showWipFeatures) && (
+        <ActionButton variant="outline" size="sm" onClick={handleClearLogs}>
+          Clear Logs
+        </ActionButton>
+      )}
+      {isControlEnabled('debug.export-logs', showWipFeatures) && (
+        <ActionButton variant="outline" size="sm" onClick={handleCopyLogs}>
+          Export Logs
+        </ActionButton>
       )}
       <InputControls.ToggleSwitch
         checked={showWipFeatures}
@@ -151,8 +161,10 @@ function WipFeaturesToggle({ showWipFeatures, onToggleShowWipFeatures }: WipFeat
 
 /**
  * DebugTab — human-readable state-transition log viewer. Also hosts the
- * session-only 'Show WIP Features' toggle which reveals Copy Logs / Copy
- * Error / Clear Logs / Export Logs behind it.
+ * session-only 'Show WIP Features' toggle, which reveals genuinely WIP
+ * controls elsewhere in the shell (Game tab guides). The log controls
+ * (Copy Logs / Copy Error / Clear Logs / Export Logs) are verified and shown
+ * by default.
  *
  * Reads from the shared `logStorage` mirror (or an injected `debug` api) so
  * clipboard handlers never `await` IndexedDB inside a user tap.
@@ -185,6 +197,8 @@ export function DebugTab({
         <WipFeaturesToggle
           showWipFeatures={showWipFeatures}
           onToggleShowWipFeatures={onToggleShowWipFeatures}
+          copyLogs={debug?.copyLogs ?? logStorageCopyLogs}
+          copyError={debug?.copyError ?? logStorageCopyError}
         />
       </div>
       <p className="text-[10px] text-muted-foreground">

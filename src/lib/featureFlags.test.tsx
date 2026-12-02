@@ -122,15 +122,27 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(FEATURE_REGISTRY.screens.WELCOME_BRIEFING.readiness).toBe('wip');
   });
 
-  it('marks nav/cargo/codex/game/debug verified and log wip', () => {
+  it('marks every drawer tab verified, including the log tab', () => {
     expect(FEATURE_REGISTRY.drawerTabs.nav.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.cargo.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.codex.readiness).toBe('verified');
+    expect(FEATURE_REGISTRY.drawerTabs.log.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.game.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.debug.readiness).toBe('verified');
-    expect(FEATURE_REGISTRY.drawerTabs.log.readiness).toBe('wip');
-    expect(getVisibleDrawerTabs(false)).toEqual(['nav', 'cargo', 'codex', 'game', 'debug']);
+    expect(getVisibleDrawerTabs(false)).toEqual(['nav', 'cargo', 'codex', 'log', 'game', 'debug']);
     expect(getVisibleDrawerTabs(true)).toEqual(['nav', 'cargo', 'codex', 'log', 'game', 'debug']);
+  });
+
+  it('log controls are verified and enabled by default (no showWipFeatures gate)', () => {
+    expect(isControlEnabled('debug.copy-logs', false)).toBe(true);
+    expect(isControlEnabled('debug.copy-error', false)).toBe(true);
+    expect(isControlEnabled('debug.clear-logs', false)).toBe(true);
+    expect(isControlEnabled('debug.export-logs', false)).toBe(true);
+    expect(isControlEnabled('debug.copy-logs', true)).toBe(true);
+    expect(isControlEnabled('debug.clear-logs', true)).toBe(true);
+    // Genuinely WIP controls stay gated.
+    expect(isControlEnabled('game.view-guide', false)).toBe(false);
+    expect(isControlEnabled('game.view-guide', true)).toBe(true);
   });
 
   it('isFeatureEnabled gates wip on the toggle and always passes verified', () => {
@@ -144,11 +156,11 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(isScreenEnabled('STAR_SYSTEM_HUB', false)).toBe(true);
     expect(isScreenEnabled('WELCOME_BRIEFING', false)).toBe(false);
     expect(isScreenEnabled('WELCOME_BRIEFING', true)).toBe(true);
-    expect(isDrawerTabEnabled('log', false)).toBe(false);
+    expect(isDrawerTabEnabled('log', false)).toBe(true);
     expect(isDrawerTabEnabled('log', true)).toBe(true);
     expect(isDrawerTabEnabled('debug', false)).toBe(true);
     expect(isControlEnabled('debug.show-wip-features', false)).toBe(true);
-    expect(isControlEnabled('debug.clear-logs', false)).toBe(false);
+    expect(isControlEnabled('debug.clear-logs', false)).toBe(true);
     expect(isControlEnabled('debug.clear-logs', true)).toBe(true);
     expect(isControlEnabled('victory.inspect-codex', false)).toBe(false);
     expect(isControlEnabled('market.buy', false)).toBe(true);
@@ -185,10 +197,11 @@ describe('App.tsx route coverage for verified screens', () => {
 
 describe('BottomDrawer tabs', () => {
   it('renders only verified tabs in default mode, each with a non-empty panel', () => {
-    const verifiedTabMarkers: Record<Exclude<DrawerTabId, 'log'>, string> = {
+    const verifiedTabMarkers: Record<DrawerTabId, string> = {
       nav: 'Open Star Map',
       cargo: 'Cargo Hold',
       codex: 'Discovery Codex', // '118 elements' is SSR-split ('118<!-- -->elements') and not asserted
+      log: 'Captain&#x27;s Log', // SSR escapes the apostrophe in text content
       game: 'Game Utilities',
       debug: 'Debug Logs',
     };
@@ -203,31 +216,55 @@ describe('BottomDrawer tabs', () => {
       );
       expect(html, `${tab} panel renders`).toContain(marker);
     }
-    // The default drawer tab bar contains no Log tab and no WIP badges.
+    // The default drawer tab bar contains the Log tab trigger and no WIP badges.
     const tabBar = renderToString(
       <BottomDrawer tabs={getVisibleDrawerTabs(false)} drawerData={{}} />
     );
-    expect(tabBar).not.toContain("Captain's Log"); // log tab hidden by default
-    expect(tabBar).not.toMatch(/>WIP</); // no WIP badges (toggle label 'Show WIP Features' doesn't match)
+    expect(tabBar).toMatch(/aria-label="Log"/); // log tab trigger visible by default
+    expect(tabBar).not.toMatch(/>WIP</); // no WIP badges
   });
 
-  it('renders the wip Log tab with a WIP badge when showWipFeatures is on', () => {
+  it('renders the verified Log tab by default with no WIP badge', () => {
     const tabBar = renderToString(
-      <BottomDrawer tabs={getVisibleDrawerTabs(true)} drawerData={{}} />
+      <BottomDrawer tabs={getVisibleDrawerTabs(false)} drawerData={{}} />
     );
-    expect(tabBar).toMatch(/aria-label="Log"/); // log tab trigger visible in WIP mode
-    expect(tabBar).toMatch(/>WIP</); // WIP badge on the Log tab trigger
+    expect(tabBar).toMatch(/aria-label="Log"/); // log tab trigger visible by default
+    expect(tabBar).not.toMatch(/>WIP</); // no WIP badge on the Log tab trigger
 
-    const logPanel = renderToString(
+    const emptyLogPanel = renderToString(
       <BottomDrawer
-        tabs={getVisibleDrawerTabs(true)}
+        tabs={['log']}
         activeTab="log"
         drawerState="expanded"
-        drawerData={{}}
+        drawerData={{ logEntries: [] }}
       />
     );
-    expect(logPanel).toContain('Captain'); // 'Captain&#x27;s Log' is SSR-escaped
-    expect(logPanel).toContain('Log Empty'); // log panel renders placeholder content
+    // SSR escapes the apostrophe: 'Captain&#x27;s Log'.
+    expect(emptyLogPanel).toContain('Captain&#x27;s Log');
+    expect(emptyLogPanel).toContain('Log Empty'); // empty state when no entries yet
+  });
+
+  it('renders the Log tab with real log entries when provided', () => {
+    const entries = [
+      {
+        timestamp: 1_000,
+        phase: 'STAR_SYSTEM_HUB → ORBITING_BODY',
+        message: 'Selected body earth',
+      },
+      { timestamp: 2_000, phase: 'ORBITING_BODY → LANDING_APPROACH', message: 'Approach landing' },
+    ];
+    const logPanel = renderToString(
+      <BottomDrawer
+        tabs={['log']}
+        activeTab="log"
+        drawerState="expanded"
+        drawerData={{ logEntries: entries }}
+      />
+    );
+    expect(logPanel).toContain('Captain&#x27;s Log');
+    expect(logPanel).toContain('Selected body earth');
+    expect(logPanel).toContain('Approach landing');
+    expect(logPanel).not.toContain('Log Empty');
   });
 });
 
@@ -238,27 +275,31 @@ describe('DebugTab', () => {
     onToggle.mockClear();
   });
 
-  it('defaults to off: toggle aria-checked=false, no wip buttons, status note present', () => {
+  it('defaults to off: all verified log buttons shown, no WIP badges, toggle off', () => {
     const html = renderToString(
       <DebugTab showWipFeatures={false} onToggleShowWipFeatures={onToggle} />
     );
     expect(html).toContain('aria-checked="false"');
     expect(html).toContain('Show WIP Features');
     expect(html).toContain('Default: Verified features only (in-memory session toggle)');
-    expect(html).not.toContain('Clear Logs');
-    expect(html).not.toContain('Export Logs');
-    expect(html).not.toMatch(/>WIP</); // toggle label mentions WIP; no WIP badges yet
+    expect(html).toContain('Copy Logs');
+    expect(html).toContain('Copy Error');
+    expect(html).toContain('Clear Logs');
+    expect(html).toContain('Export Logs');
+    expect(html).not.toMatch(/>WIP</); // no WIP badges: log controls are verified
     expect(onToggle).not.toHaveBeenCalled();
   });
 
-  it('reveals wip buttons with WIP badges when the toggle is on', () => {
+  it('toggle on keeps the same verified log buttons, no WIP badges', () => {
     const html = renderToString(
       <DebugTab showWipFeatures={true} onToggleShowWipFeatures={onToggle} />
     );
     expect(html).toContain('aria-checked="true"');
+    expect(html).toContain('Copy Logs');
+    expect(html).toContain('Copy Error');
     expect(html).toContain('Clear Logs');
     expect(html).toContain('Export Logs');
-    expect((html.match(/>WIP</g) ?? []).length).toBe(2); // one WIP badge per revealed WIP stub
+    expect(html).not.toMatch(/>WIP</);
     expect(onToggle).not.toHaveBeenCalled();
   });
 });
