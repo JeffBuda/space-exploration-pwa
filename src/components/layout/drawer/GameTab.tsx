@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { StatusBadge } from '@/components/elements/StatusBadge';
 
 export interface GameTabProps {
   onViewGuide?: () => void;
@@ -9,6 +10,8 @@ export interface GameTabProps {
   onExportSave?: () => void;
   onImportSave?: (saveJson: string) => void;
   onNewRun?: () => void;
+  /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
+  showWipFeatures?: boolean;
 }
 
 /**
@@ -17,8 +20,15 @@ export interface GameTabProps {
  * network. The shell validates and restores the run.
  */
 export function GameTab(props: GameTabProps) {
-  const { onViewGuide, onInstallGuide, onForceUpdate, onExportSave, onImportSave, onNewRun } =
-    props;
+  const {
+    onViewGuide,
+    onInstallGuide,
+    onForceUpdate,
+    onExportSave,
+    onImportSave,
+    onNewRun,
+    showWipFeatures = false,
+  } = props;
   const importFileInput = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState(false);
 
@@ -49,15 +59,30 @@ export function GameTab(props: GameTabProps) {
     <div className="space-y-2">
       <p className="text-xs font-medium text-secondary-foreground">Game Utilities</p>
       <div className="space-y-2">
-        <ActionButton variant="outline" className="w-full justify-start" onClick={onViewGuide}>
-          <span>View Game Guide</span>
-        </ActionButton>
-        <ActionButton variant="outline" className="w-full justify-start" onClick={onInstallGuide}>
-          <span>iOS Install Guide</span>
-        </ActionButton>
-        <ActionButton variant="outline" className="w-full justify-start" onClick={onForceUpdate}>
-          <span>Force UI Update (Preserve Save)</span>
-        </ActionButton>
+        {showWipFeatures && (
+          <ActionButton variant="outline" className="w-full justify-start" onClick={onViewGuide}>
+            <span>View Game Guide</span>
+            <StatusBadge tone="alert" compact className="ml-2">
+              WIP
+            </StatusBadge>
+          </ActionButton>
+        )}
+        {showWipFeatures && (
+          <ActionButton variant="outline" className="w-full justify-start" onClick={onInstallGuide}>
+            <span>iOS Install Guide</span>
+            <StatusBadge tone="alert" compact className="ml-2">
+              WIP
+            </StatusBadge>
+          </ActionButton>
+        )}
+        {showWipFeatures && (
+          <ActionButton variant="outline" className="w-full justify-start" onClick={onForceUpdate}>
+            <span>Force UI Update (Preserve Save)</span>
+            <StatusBadge tone="alert" compact className="ml-2">
+              WIP
+            </StatusBadge>
+          </ActionButton>
+        )}
         <div className="border-t border-border pt-2" />
         <ActionButton variant="outline" className="w-full justify-start" onClick={onExportSave}>
           <span>Export Save</span>

@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { getVisibleDrawerTabs } from '@/lib/featureFlags';
 import { gameReducer, type GameState, type GameAction } from '@/engine/gameStateMachine';
 import { formatElapsedDuration, type OfflineResolution } from '@/engine/offlineProgression';
 import {
@@ -88,12 +89,13 @@ interface TransitView {
 
 // ── Full-screen / dedicated views ────────────────────────────────────────────
 
-function renderInstallGate(dispatch: GameDispatch) {
+function renderInstallGate(dispatch: GameDispatch, showWipFeatures: boolean) {
   return (
     <InstallScreen
       onDismiss={() =>
         dispatch({ type: 'COMPLETE_INSTALL', payload: { isStandalone: true, existingRun: false } })
       }
+      showWipFeatures={showWipFeatures}
     />
   );
 }
@@ -157,12 +159,13 @@ function renderPirateLoss(state: GameState, dispatch: GameDispatch) {
   );
 }
 
-function renderVictory(dispatch: GameDispatch) {
+function renderVictory(dispatch: GameDispatch, showWipFeatures: boolean) {
   return (
     <VictoryScreen
       onEndlessMode={() => dispatch({ type: 'CONTINUE_ENDLESS_MODE' })}
       onInspectCodex={() => {}}
       onNewRun={() => dispatch({ type: 'RESET_NEW_RUN' })}
+      showWipFeatures={showWipFeatures}
     />
   );
 }
@@ -322,7 +325,9 @@ function renderShell(
   gameTabCallbacks: GameTabProps,
   view: HubView,
   mapNodes: Record<string, StarNode>,
-  mapEdges: RouteEdge[]
+  mapEdges: RouteEdge[],
+  showWipFeatures: boolean,
+  onToggleShowWipFeatures: () => void
 ): React.ReactNode {
   const {
     credits,
@@ -350,7 +355,7 @@ function renderShell(
         showStatusBar={false}
         inTransit={false}
         regenLabel={state.gamePhase === 'LANDED_MINING' ? '0 EN/m (Mining)' : '+1.0 EN/m'}
-        tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
+        tabs={getVisibleDrawerTabs(showWipFeatures)}
         // TopHudBar above is position: fixed (~54 px). Push Screen content down so the
         // BottomDrawer (and its close/minimize handle) never renders under the status bar.
         className="pt-14"
@@ -368,6 +373,8 @@ function renderShell(
           onChartFrontierEdge: view.onChartFrontierEdge,
           onSaveRouteSlot: view.onSaveRouteSlot,
           onLoadRouteSlot: view.onLoadRouteSlot,
+          showWipFeatures,
+          onToggleShowWipFeatures,
         }}
       >
         {children}
@@ -382,7 +389,9 @@ function renderShellScreen(
   bodyById: Record<string, CelestialBody>,
   gameTabCallbacks: GameTabProps,
   mapNodes: Record<string, StarNode>,
-  mapEdges: RouteEdge[]
+  mapEdges: RouteEdge[],
+  showWipFeatures: boolean,
+  onToggleShowWipFeatures: () => void
 ): React.ReactNode {
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
   switch (state.gamePhase) {
@@ -393,7 +402,9 @@ function renderShellScreen(
         gameTabCallbacks,
         view,
         mapNodes,
-        mapEdges
+        mapEdges,
+        showWipFeatures,
+        onToggleShowWipFeatures
       );
     case 'SPACEPORT_WELCOME':
       return renderShell(
@@ -402,7 +413,9 @@ function renderShellScreen(
         gameTabCallbacks,
         view,
         mapNodes,
-        mapEdges
+        mapEdges,
+        showWipFeatures,
+        onToggleShowWipFeatures
       );
     case 'SPACEPORT_MARKET':
       return renderShell(
@@ -411,7 +424,9 @@ function renderShellScreen(
         gameTabCallbacks,
         view,
         mapNodes,
-        mapEdges
+        mapEdges,
+        showWipFeatures,
+        onToggleShowWipFeatures
       );
     case 'ORBITING_BODY':
       return renderShell(
@@ -420,7 +435,9 @@ function renderShellScreen(
         gameTabCallbacks,
         view,
         mapNodes,
-        mapEdges
+        mapEdges,
+        showWipFeatures,
+        onToggleShowWipFeatures
       );
     case 'LANDING_APPROACH':
       return renderShell(
@@ -429,7 +446,9 @@ function renderShellScreen(
         gameTabCallbacks,
         view,
         mapNodes,
-        mapEdges
+        mapEdges,
+        showWipFeatures,
+        onToggleShowWipFeatures
       );
     case 'UNSAFE_RECOVERY':
       return renderShell(
@@ -438,7 +457,9 @@ function renderShellScreen(
         gameTabCallbacks,
         view,
         mapNodes,
-        mapEdges
+        mapEdges,
+        showWipFeatures,
+        onToggleShowWipFeatures
       );
     case 'LANDED_MINING':
       return renderShell(
@@ -447,10 +468,21 @@ function renderShellScreen(
         gameTabCallbacks,
         view,
         mapNodes,
-        mapEdges
+        mapEdges,
+        showWipFeatures,
+        onToggleShowWipFeatures
       );
     default:
-      return renderShell(state, null, gameTabCallbacks, view, mapNodes, mapEdges);
+      return renderShell(
+        state,
+        null,
+        gameTabCallbacks,
+        view,
+        mapNodes,
+        mapEdges,
+        showWipFeatures,
+        onToggleShowWipFeatures
+      );
   }
 }
 
@@ -515,6 +547,7 @@ export const App = () => {
     exportSave: exportSaveGame,
     importSave,
   } = usePersistentGame();
+  const [showWipFeatures, setShowWipFeatures] = useState(false);
   const bodyById = useMemo(() => buildBodyMap(), []);
   const [mapNodes, setMapNodes] = useState<Record<string, StarNode>>(buildEngineNodes());
   const [mapEdges, setMapEdges] = useState<RouteEdge[]>(buildEngineEdges());
@@ -645,7 +678,7 @@ export const App = () => {
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
   switch (state.gamePhase) {
     case 'INSTALL_GATE':
-      content = renderInstallGate(dispatch);
+      content = renderInstallGate(dispatch, showWipFeatures);
       break;
     case 'IN_TRANSIT':
       content = renderStarTravel(state, transitView);
@@ -657,10 +690,19 @@ export const App = () => {
       content = renderPirateLoss(state, dispatch);
       break;
     case 'CODEX_VICTORY':
-      content = renderVictory(dispatch);
+      content = renderVictory(dispatch, showWipFeatures);
       break;
     default:
-      content = renderShellScreen(state, view, bodyById, gameTabCallbacks, mapNodes, mapEdges);
+      content = renderShellScreen(
+        state,
+        view,
+        bodyById,
+        gameTabCallbacks,
+        mapNodes,
+        mapEdges,
+        showWipFeatures,
+        () => setShowWipFeatures((current: boolean) => !current)
+      );
   }
 
   return (
