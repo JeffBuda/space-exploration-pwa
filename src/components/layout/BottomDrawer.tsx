@@ -12,6 +12,7 @@ import { GameTab, type GameTabProps } from './drawer/GameTab';
 import { LogTab } from './drawer/LogTab';
 import { DebugTab } from './drawer/DebugTab';
 import type { StarNode, RouteEdge, CargoSlot, RouteSummary } from '@/engine/mapTypes';
+import { type LogEntry, type RuntimeError } from '@/lib/logStorage';
 
 export type BottomDrawerTab = DrawerTabId;
 export type { DrawerTabId } from '@/lib/featureFlags';
@@ -38,6 +39,16 @@ export interface BottomDrawerTabData {
   logEntries?: { timestamp: number; phase: string; message: string }[];
   /** Game tab: Export / Import Save, New Run, guides. */
   game?: GameTabProps;
+  /** Debug tab: synchronous log snapshot + Copy Logs / Copy Error api. */
+  debug?: {
+    getLogSnapshotSync: () => {
+      entries: readonly LogEntry[];
+      errors: readonly RuntimeError[];
+      initialSnapshot: unknown;
+    };
+    copyLogs: () => void;
+    copyError: () => void;
+  };
   /** Debug tab: in-memory 'Show WIP Features' toggle state. Never persisted. */
   showWipFeatures?: boolean;
   /** Debug tab: handler for toggling 'Show WIP Features'. */
@@ -177,7 +188,13 @@ function renderDrawerPanel(tab: BottomDrawerTab, data: BottomDrawerTabData) {
     case 'game':
       return renderGamePanel(data);
     case 'debug':
-      return renderDebugPanel(data);
+      return (
+        <DebugTab
+          debug={data.debug}
+          showWipFeatures={data.showWipFeatures ?? false}
+          onToggleShowWipFeatures={data.onToggleShowWipFeatures ?? (() => {})}
+        />
+      );
   }
 }
 

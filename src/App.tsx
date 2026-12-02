@@ -30,6 +30,7 @@ import { MiningScreen } from '@/components/screens/MiningScreen';
 import { UnsafeRecoveryModal } from '@/components/screens/UnsafeRecoveryModal';
 import { usePersistentGame } from '@/hooks/usePersistentGame';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
+import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
 
 const ROUTE_SLOT_ID = 'slot-1';
 
@@ -326,6 +327,7 @@ function renderShell(
   view: HubView,
   mapNodes: Record<string, StarNode>,
   mapEdges: RouteEdge[],
+  debug: BottomDrawerTabData['debug'],
   showWipFeatures: boolean,
   onToggleShowWipFeatures: () => void
 ): React.ReactNode {
@@ -373,6 +375,7 @@ function renderShell(
           onChartFrontierEdge: view.onChartFrontierEdge,
           onSaveRouteSlot: view.onSaveRouteSlot,
           onLoadRouteSlot: view.onLoadRouteSlot,
+          debug,
           showWipFeatures,
           onToggleShowWipFeatures,
         }}
@@ -390,6 +393,7 @@ function renderShellScreen(
   gameTabCallbacks: GameTabProps,
   mapNodes: Record<string, StarNode>,
   mapEdges: RouteEdge[],
+  debug: BottomDrawerTabData['debug'],
   showWipFeatures: boolean,
   onToggleShowWipFeatures: () => void
 ): React.ReactNode {
@@ -403,6 +407,7 @@ function renderShellScreen(
         view,
         mapNodes,
         mapEdges,
+        debug,
         showWipFeatures,
         onToggleShowWipFeatures
       );
@@ -414,6 +419,7 @@ function renderShellScreen(
         view,
         mapNodes,
         mapEdges,
+        debug,
         showWipFeatures,
         onToggleShowWipFeatures
       );
@@ -425,6 +431,7 @@ function renderShellScreen(
         view,
         mapNodes,
         mapEdges,
+        debug,
         showWipFeatures,
         onToggleShowWipFeatures
       );
@@ -436,6 +443,7 @@ function renderShellScreen(
         view,
         mapNodes,
         mapEdges,
+        debug,
         showWipFeatures,
         onToggleShowWipFeatures
       );
@@ -447,6 +455,7 @@ function renderShellScreen(
         view,
         mapNodes,
         mapEdges,
+        debug,
         showWipFeatures,
         onToggleShowWipFeatures
       );
@@ -458,6 +467,7 @@ function renderShellScreen(
         view,
         mapNodes,
         mapEdges,
+        debug,
         showWipFeatures,
         onToggleShowWipFeatures
       );
@@ -469,6 +479,7 @@ function renderShellScreen(
         view,
         mapNodes,
         mapEdges,
+        debug,
         showWipFeatures,
         onToggleShowWipFeatures
       );
@@ -480,6 +491,7 @@ function renderShellScreen(
         view,
         mapNodes,
         mapEdges,
+        debug,
         showWipFeatures,
         onToggleShowWipFeatures
       );
@@ -546,6 +558,9 @@ export const App = () => {
     acknowledgeWelcomeBack,
     exportSave: exportSaveGame,
     importSave,
+    getLogSnapshotSync,
+    copyLogs,
+    copyError,
   } = usePersistentGame();
   const [showWipFeatures, setShowWipFeatures] = useState(false);
   const bodyById = useMemo(() => buildBodyMap(), []);
@@ -700,6 +715,7 @@ export const App = () => {
         gameTabCallbacks,
         mapNodes,
         mapEdges,
+        { getLogSnapshotSync, copyLogs, copyError },
         showWipFeatures,
         () => setShowWipFeatures((current: boolean) => !current)
       );

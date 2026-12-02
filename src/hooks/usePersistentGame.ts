@@ -6,6 +6,11 @@ import {
   type GameAction,
 } from '@/engine/gameStateMachine';
 import {
+  formatDiagnosticBundle,
+  type StateTransitionLogEntry,
+  withStateTransitionLogging,
+} from '@/engine/stateLogger';
+import {
   resolveOfflineProgression,
   type OfflineResolution,
   OFFLINE_WELCOME_BACK_THRESHOLD_MS,
@@ -16,9 +21,26 @@ import {
   loadSavedRun,
   persistRun,
 } from '@/lib/persistence';
+import { copyTextSyncSafe, type LogEntry, type RuntimeError, logStorage } from '@/lib/logStorage';
 
 const SEED = 'sol-prime-001';
 const DEBOUNCE_SNAPSHOT_MS = 5000;
+const APP_VERSION = '1.0.0';
+
+const USER_AGENT = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+
+const isStandalone = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  return Boolean(window.matchMedia?.('(display-mode: standalone)').matches);
+};
+
+/** Wrap the pure reducer so every discrete action is logged to the ring buffer. */
+const loggedReducer = withStateTransitionLogging(gameReducer, {
+  clock: () => Date.now(),
+  onEntry: (entry: StateTransitionLogEntry): void => {
+    logStorage.appendEntry(entry);
+  },
+});
 
 export interface UsePersistentGameReturn {
   state: GameState;
@@ -33,6 +55,18 @@ export interface UsePersistentGameReturn {
   exportSave: () => string;
   /** Validate + replace state with an imported save. False on invalid payload. */
   importSave: (json: string) => boolean;
+  /** Synchronous snapshot of the in-memory log mirror (no IndexedDB await). */
+  getLogSnapshotSync: () => {
+    entries: readonly LogEntry[];
+    errors: readonly RuntimeError[];
+    initialSnapshot: unknown;
+  };
+  /** Copy the full filtered log buffer + Vitest replay bundle to the clipboard (synchronous, iOS-safe). */
+  copyLogs: () => void;
+  /** Copy the last captured error + trailing 25 transitions + Vitest bundle to the clipboard. */
+  copyError: () => void;
+  /** Build a Replay-First diagnostic bundle (logs or error mode). */
+  getDiagnosticBundle: (mode: 'logs' | 'error') => string;
 }
 
 /**
@@ -60,26 +94,33 @@ export function usePersistentGame(): UsePersistentGameReturn {
   const dispatch = useCallback(
     (action: GameAction): void => {
       setState((prev: GameState): GameState => {
-        const next = gameReducer(prev, action);
+        const next = loggedReducer(prev, action);
         persistNow(next);
+        if (action.type === 'RESET_NEW_RUN') {
+          logStorage.resetBaseline(next);
+        }
         return next;
       });
     },
     [persistNow]
   );
 
-  // Boot: hydrate from IndexedDB and resolve the offline delta immediately.
+  // Boot: hydrate the log mirror from IndexedDB, resolve the offline delta,
+  // and seed the baseline snapshot for a fresh run.
   useEffect((): (() => void) => {
     let cancelled = false;
     const boot = async (): Promise<void> => {
+      void logStorage.hydrate();
       const saved = await loadSavedRun();
       if (cancelled) return;
       if (!saved) {
+        logStorage.resetBaseline(createInitialGameState(SEED));
         setHydrated(true);
         return;
       }
       const resolution = resolveOfflineProgression(saved.state, Date.now(), saved.lastTimestampMs);
       setState(resolution.state);
+      logStorage.resetBaseline(resolution.state);
       if (resolution.showWelcomeBack) setWelcomeBack(resolution);
       setHydrated(true);
     };
@@ -160,6 +201,36 @@ export function usePersistentGame(): UsePersistentGameReturn {
     return true;
   }, []);
 
+  const bundleParams = useCallback(
+    (mode: 'logs' | 'error') => {
+      const snapshot = logStorage.getLogSnapshotSync();
+      return {
+        entries: snapshot.entries as unknown as StateTransitionLogEntry[],
+        errors: snapshot.errors,
+        initialSnapshot: snapshot.initialSnapshot,
+        currentState: state,
+        appVersion: APP_VERSION,
+        userAgent: USER_AGENT,
+        isStandalone: isStandalone(),
+        mode,
+      };
+    },
+    [state]
+  );
+
+  const copyLogs = useCallback((): void => {
+    copyTextSyncSafe(formatDiagnosticBundle(bundleParams('logs')));
+  }, [bundleParams]);
+
+  const copyError = useCallback((): void => {
+    copyTextSyncSafe(formatDiagnosticBundle(bundleParams('error')));
+  }, [bundleParams]);
+
+  const getDiagnosticBundle = useCallback(
+    (mode: 'logs' | 'error'): string => formatDiagnosticBundle(bundleParams(mode)),
+    [bundleParams]
+  );
+
   return {
     state,
     dispatch,
@@ -168,5 +239,9 @@ export function usePersistentGame(): UsePersistentGameReturn {
     acknowledgeWelcomeBack,
     exportSave,
     importSave,
+    getLogSnapshotSync: () => logStorage.getLogSnapshotSync(),
+    copyLogs,
+    copyError,
+    getDiagnosticBundle,
   };
 }

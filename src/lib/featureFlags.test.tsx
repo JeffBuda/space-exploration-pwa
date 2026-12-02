@@ -40,6 +40,10 @@ const defaultHookReturn = {
   acknowledgeWelcomeBack: vi.fn(),
   exportSave: () => '{}',
   importSave: () => false,
+  getLogSnapshotSync: () => ({ entries: [], errors: [], initialSnapshot: null }),
+  copyLogs: vi.fn(),
+  copyError: vi.fn(),
+  getDiagnosticBundle: () => '',
 };
 
 const phaseOverrides: Record<GamePhase, Partial<GameState>> = {
