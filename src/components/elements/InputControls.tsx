@@ -231,7 +231,13 @@ export interface PillGroupProps {
 }
 
 /** Filter/mode selector pills using ToggleGroup. */
-export function PillGroup({ value, onChange, options, disabled = false, className }: PillGroupProps) {
+export function PillGroup({
+  value,
+  onChange,
+  options,
+  disabled = false,
+  className,
+}: PillGroupProps) {
   return (
     <ToggleGroup
       type="single"
