@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { InputControls } from '@/components/elements/InputControls';
+import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 
