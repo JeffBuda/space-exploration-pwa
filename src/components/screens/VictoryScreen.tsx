@@ -13,6 +13,8 @@ export interface VictoryScreenProps {
   onEndlessMode?: () => void;
   onInspectCodex?: () => void;
   onNewRun?: () => void;
+  /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
+  showWipFeatures?: boolean;
 }
 
 /**
@@ -25,6 +27,7 @@ export function VictoryScreen({
   onEndlessMode,
   onInspectCodex,
   onNewRun,
+  showWipFeatures = false,
 }: VictoryScreenProps) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 p-4 text-center">
@@ -53,9 +56,14 @@ export function VictoryScreen({
         <ActionButton variant="default" className="w-full" onClick={onEndlessMode}>
           Continue in Endless Play Mode
         </ActionButton>
-        <ActionButton variant="secondary" className="w-full" onClick={onInspectCodex}>
-          <ArrowLeft className="mr-2 h-4 w-4" /> Inspect Full Codex
-        </ActionButton>
+        {showWipFeatures && (
+          <ActionButton variant="secondary" className="w-full" onClick={onInspectCodex}>
+            <ArrowLeft className="mr-2 h-4 w-4" /> Inspect Full Codex
+            <StatusBadge tone="alert" compact className="ml-2">
+              WIP
+            </StatusBadge>
+          </ActionButton>
+        )}
         <ActionButton variant="destructive" className="w-full" onClick={onNewRun}>
           Start New Run
         </ActionButton>

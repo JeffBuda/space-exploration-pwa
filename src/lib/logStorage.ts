@@ -1,0 +1,237 @@
+/**
+ * logStorage.ts — Capped ring buffer (1,000 entries) for state-transition log
+ * entries, backed by IndexedDB (`space_idle_logs`) with a synchronous
+ * in-memory mirror.
+ *
+ * Isolated from `space_idle_db` save data so clearing logs never touches
+ * player saves. All IndexedDB access is confined to this module. The
+ * synchronous mirror (`getLogSnapshotSync`) is updated immediately on every
+ * entry/error and hydrated asynchronously on startup, so UI clipboard
+ * handlers never `await` IndexedDB inside a user tap.
+ *
+ * The `action` / `initialSnapshot` fields are typed as `unknown` here because
+ * this lib layer must not import from `src/engine` (enforced by eslint
+ * boundaries). The concrete `GameAction`/`GameState` typing lives in
+ * `src/engine/stateLogger.ts`; the hooks layer casts at the boundary.
+ */
+
+const DB_NAME = 'space_idle_logs';
+const STORE_NAME = 'space_idle_logs';
+const VERSION = 1;
+const MAX_ENTRIES = 1000;
+const MAX_ERRORS = 50;
+
+export interface LogEntry {
+  seq: number;
+  timestampMs: number;
+  action: unknown; // GameAction (typed at the hooks boundary)
+  fromPhase: string; // GamePhase
+  toPhase: string; // GamePhase
+  stateDiff: Record<string, { prev: unknown; next: unknown }>;
+  executionTimeMs?: number;
+}
+
+export interface RuntimeError {
+  timestampMs: number;
+  message: string;
+  type: 'error' | 'unhandledrejection';
+}
+
+export interface LogSnapshot {
+  entries: readonly LogEntry[];
+  initialSnapshot: unknown; // GameState at session/run start
+  errors: readonly RuntimeError[];
+}
+
+export interface LogStorage {
+  appendEntry(entry: LogEntry): void;
+  recordError(message: string, type?: RuntimeError['type']): void;
+  resetBaseline(snapshot: unknown): void;
+  clearLogs(): void;
+  getLogSnapshotSync(): LogSnapshot;
+  hydrate(): Promise<void>;
+}
+
+function isIndexedDBAvailable(): boolean {
+  return typeof indexedDB !== 'undefined' && !!indexedDB;
+}
+
+function openDatabase(): Promise<IDBDatabase | null> {
+  if (!isIndexedDBAvailable()) return Promise.resolve(null);
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => resolve(null);
+  });
+}
+
+export function createLogStorage(): LogStorage {
+  let entries: LogEntry[] = [];
+  let initialSnapshot: unknown = null;
+  let errors: RuntimeError[] = [];
+
+  const commit = (): Promise<void> =>
+    openDatabase().then((db) => {
+      if (!db) return;
+      return new Promise<void>((resolve) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        store.put(entries, 'ring_buffer');
+        store.put(initialSnapshot, 'snapshot');
+        store.put(errors, 'errors');
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          resolve(); // IndexedDB failures are non-fatal.
+        };
+      });
+    });
+
+  const enqueuePersist = (): void => {
+    void commit().catch(() => {
+      // IndexedDB failures are non-fatal: the in-memory mirror remains live.
+    });
+  };
+
+  return {
+    appendEntry(entry: LogEntry): void {
+      entries = [...entries, entry];
+      if (entries.length > MAX_ENTRIES) {
+        entries = entries.slice(entries.length - MAX_ENTRIES);
+      }
+      enqueuePersist();
+    },
+
+    recordError(message: string, type: RuntimeError['type'] = 'error'): void {
+      const now =
+        typeof performance !== 'undefined' && typeof performance.now === 'function'
+          ? performance.now()
+          : Date.now();
+      errors = [...errors, { timestampMs: now, message, type }];
+      if (errors.length > MAX_ERRORS) {
+        errors = errors.slice(errors.length - MAX_ERRORS);
+      }
+      enqueuePersist();
+    },
+
+    resetBaseline(snapshot: unknown): void {
+      initialSnapshot = snapshot;
+      enqueuePersist();
+    },
+
+    clearLogs(): void {
+      entries = [];
+      initialSnapshot = null;
+      errors = [];
+      enqueuePersist();
+      void openDatabase()
+        .then((db) => {
+          if (!db) return;
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          const store = tx.objectStore(STORE_NAME);
+          store.clear();
+          tx.oncomplete = () => {
+            db.close();
+          };
+        })
+        .catch(() => {
+          // best-effort
+        });
+    },
+
+    getLogSnapshotSync(): LogSnapshot {
+      return {
+        entries: [...entries],
+        initialSnapshot,
+        errors: [...errors],
+      };
+    },
+
+    hydrate(): Promise<void> {
+      return openDatabase().then((db) => {
+        if (!db) return;
+        return new Promise<void>((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const store = tx.objectStore(STORE_NAME);
+          const requests = {
+            entries: store.get('ring_buffer'),
+            snapshot: store.get('snapshot'),
+            errors: store.get('errors'),
+          };
+          let settled = 0;
+          const done = (): void => {
+            settled += 1;
+            if (settled === 3) {
+              db.close();
+              resolve();
+            }
+          };
+          requests.entries.onsuccess = () => {
+            entries = (requests.entries.result as LogEntry[] | undefined) ?? [];
+            done();
+          };
+          requests.snapshot.onsuccess = () => {
+            initialSnapshot = requests.snapshot.result;
+            done();
+          };
+          requests.errors.onsuccess = () => {
+            errors = (requests.errors.result as RuntimeError[] | undefined) ?? [];
+            done();
+          };
+          [requests.entries, requests.snapshot, requests.errors].forEach((request) => {
+            request.onerror = done;
+          });
+        });
+      });
+    },
+  };
+}
+
+/** Default app-wide log storage singleton. */
+export const logStorage = createLogStorage();
+
+/**
+ * Synchronous iOS-safe clipboard helper.
+ *
+ * On iOS Safari PWAs, awaiting an async bridge before
+ * `navigator.clipboard.writeText()` throws `NotAllowedError`. This helper
+ * invokes `writeText` synchronously inside the tap handler (no await before
+ * it), with a hidden `<textarea>` + `document.execCommand('copy')` fallback
+ * when the Clipboard API is unavailable.
+ */
+export function copyTextSyncSafe(text: string): void {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    // Issue the write synchronously (fire-and-forget) — iOS-safe when invoked
+    // directly from a user tap handler; never await before this point.
+    void navigator.clipboard.writeText(text).catch(() => {
+      // Rejection cannot be detected synchronously here; swallowed to avoid an
+      // unhandled rejection. The write was issued synchronously within the tap.
+    });
+    return;
+  }
+  // Fallback: hidden <textarea> + document.execCommand('copy').
+  if (typeof document === 'undefined') return;
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'absolute';
+  textarea.style.left = '-9999px';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  try {
+    document.execCommand('copy');
+  } catch {
+    // best-effort
+  }
+  document.body.removeChild(textarea);
+}

@@ -64,6 +64,9 @@ export function MiningCycle({ element, onCycleComplete }: MiningCycleProps) {
     };
   }, []);
 
+  // `cycle.reset`/`start`/`setDuration` are stable useCallback identities, so
+  // `cycle` itself need not be a dependency — including it would reset the
+  // running cycle on every re-render (its object identity changes per render).
   useEffect(() => {
     if (!element) {
       cycle.pause();
@@ -72,7 +75,7 @@ export function MiningCycle({ element, onCycleComplete }: MiningCycleProps) {
     cycle.setDuration(cycleDuration);
     cycle.reset();
     cycle.start();
-  }, [element, cycleDuration, cycle]);
+  }, [element, cycleDuration]);
 
   const handleAccelerate = useCallback(
     (skip: number) => {

@@ -199,14 +199,20 @@ export interface ToggleSwitchProps {
   label?: string;
   disabled?: boolean;
   className?: string;
+  /** Extra classes merged onto the Switch root (e.g. `min-h-[44px]` for the 44px touch-target floor). */
+  switchClassName?: string;
+  /** Explicit `aria-checked`; defaults to `checked`. */
+  ariaChecked?: boolean;
 }
 
-function ToggleSwitch({
+export function ToggleSwitch({
   checked,
   onChange,
   label,
   disabled = false,
   className,
+  switchClassName,
+  ariaChecked = checked,
 }: ToggleSwitchProps) {
   return (
     <div className={cn('flex items-center justify-between gap-3', className)}>
@@ -216,7 +222,11 @@ function ToggleSwitch({
         onCheckedChange={onChange}
         disabled={disabled}
         aria-label={label}
-        className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-input"
+        aria-checked={ariaChecked}
+        className={cn(
+          'data-[state=checked]:bg-primary data-[state=unchecked]:bg-input',
+          switchClassName
+        )}
       />
     </div>
   );
@@ -231,7 +241,13 @@ export interface PillGroupProps {
 }
 
 /** Filter/mode selector pills using ToggleGroup. */
-function PillGroup({ value, onChange, options, disabled = false, className }: PillGroupProps) {
+export function PillGroup({
+  value,
+  onChange,
+  options,
+  disabled = false,
+  className,
+}: PillGroupProps) {
   return (
     <ToggleGroup
       type="single"
@@ -264,7 +280,7 @@ export interface SearchFieldProps {
 }
 
 /** Text/search field with optional clear button. */
-function SearchField({
+export function SearchField({
   value,
   onChange,
   placeholder,
@@ -296,11 +312,3 @@ function SearchField({
     </div>
   );
 }
-
-/** Re-export all controls as a namespace object for convenient importing. */
-export const InputControls = {
-  Stepper,
-  ToggleSwitch,
-  PillGroup,
-  SearchField,
-};

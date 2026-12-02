@@ -5,6 +5,8 @@ import { Smartphone, Share2 } from 'lucide-react';
 interface InstallScreenProps {
   onHowToInstall?: () => void;
   onDismiss?: () => void;
+  /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
+  showWipFeatures?: boolean;
 }
 
 /**
@@ -12,7 +14,11 @@ interface InstallScreenProps {
  * Step-by-step Share -> "Add to Home Screen" instructions plus a
  * "How to Install Guide" button.
  */
-export function InstallScreen({ onHowToInstall, onDismiss }: InstallScreenProps) {
+export function InstallScreen({
+  onHowToInstall,
+  onDismiss,
+  showWipFeatures = false,
+}: InstallScreenProps) {
   return (
     <div className="flex flex-col items-center justify-center gap-6 p-4 text-center">
       <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-primary/10">
@@ -42,9 +48,14 @@ export function InstallScreen({ onHowToInstall, onDismiss }: InstallScreenProps)
         </div>
       </div>
       <div className="flex w-full gap-2">
-        <ActionButton variant="default" className="flex-1" onClick={onHowToInstall}>
-          <Smartphone className="mr-2 h-4 w-4" /> How to Install Guide
-        </ActionButton>
+        {showWipFeatures && (
+          <ActionButton variant="default" className="flex-1" onClick={onHowToInstall}>
+            <Smartphone className="mr-2 h-4 w-4" /> How to Install Guide
+            <StatusBadge tone="alert" compact className="ml-2">
+              WIP
+            </StatusBadge>
+          </ActionButton>
+        )}
         <ActionButton variant="ghost" className="flex-1" onClick={onDismiss}>
           Later
         </ActionButton>

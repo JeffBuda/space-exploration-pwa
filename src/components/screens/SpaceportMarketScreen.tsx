@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { InputControls } from '@/components/elements/InputControls';
+import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { DropdownAndMenu } from '@/components/elements/DropdownAndMenu';
 import type { PortMarket, PortPrice } from '@/lib/market';
 
