@@ -30,6 +30,7 @@ import { MiningScreen } from '@/components/screens/MiningScreen';
 import { UnsafeRecoveryModal } from '@/components/screens/UnsafeRecoveryModal';
 import { usePersistentGame } from '@/hooks/usePersistentGame';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
+import { formatLogEntry } from '@/components/layout/drawer/logFormat';
 import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
 
 const ROUTE_SLOT_ID = 'slot-1';
@@ -366,6 +367,18 @@ function renderShell(
           activeRoute: [...activeRoute],
           cargoHold: cargoSlots(cargo),
           discoveredElementIds,
+          // Captain's Log: actual state-transition log entries from the live
+          // logStorage mirror (synchronous — no IndexedDB await during render).
+          logEntries:
+            debug?.getLogSnapshotSync()?.entries.map((entry) =>
+              formatLogEntry({
+                timestampMs: entry.timestampMs,
+                fromPhase: entry.fromPhase,
+                toPhase: entry.toPhase,
+                action: entry.action as
+                  { type: string; payload?: Record<string, unknown> } | undefined,
+              })
+            ) ?? [],
           game: gameTabCallbacks,
           nodes: mapNodes,
           edges: mapEdges,
