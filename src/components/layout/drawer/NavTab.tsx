@@ -176,12 +176,6 @@ function resolveCurrentNode(nodes: Record<string, StarNode>, currentLocationId: 
  */
 export function NavTab(props: NavTabProps) {
   const {
-    nodes,
-    edges,
-    currentLocationId,
-    activeRoute,
-    currentEnergy,
-    maxEnergy,
     summary: summaryProp,
     routeError,
     onEditModeNodeTap,
