@@ -62,8 +62,12 @@ interface DebugTabDebugApi {
   copyError: () => void;
 }
 
-interface DebugTabProps {
+export interface DebugTabProps {
   debug?: DebugTabDebugApi;
+  /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
+  showWipFeatures?: boolean;
+  /** Fired when the 'Show WIP Features' toggle is clicked. */
+  onToggleShowWipFeatures?: () => void;
 }
 
 function DebugRow({ entry }: { entry: LogEntry }) {
@@ -85,14 +89,60 @@ function DebugRow({ entry }: { entry: LogEntry }) {
   );
 }
 
+interface WipFeaturesToggleProps {
+  showWipFeatures: boolean;
+  onToggleShowWipFeatures: () => void;
+  onClearLogs: () => void;
+}
+
+/** WIP-gated controls: shown only when 'Show WIP Features' is enabled. */
+function WipFeaturesToggle({
+  showWipFeatures,
+  onToggleShowWipFeatures,
+  onClearLogs,
+}: WipFeaturesToggleProps) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {showWipFeatures && (
+        <>
+          <ActionButton variant="outline" size="sm" onClick={onClearLogs}>
+            Clear Logs{' '}
+            <StatusBadge tone="alert" compact className="ml-2">
+              WIP
+            </StatusBadge>
+          </ActionButton>
+          <ActionButton variant="outline" size="sm" onClick={() => undefined}>
+            Export Logs{' '}
+            <StatusBadge tone="alert" compact className="ml-2">
+              WIP
+            </StatusBadge>
+          </ActionButton>
+        </>
+      )}
+      <InputControls.ToggleSwitch
+        checked={showWipFeatures}
+        onChange={onToggleShowWipFeatures}
+        label="Show WIP Features"
+        switchClassName="min-h-[44px]"
+        ariaChecked={showWipFeatures}
+      />
+    </div>
+  );
+}
+
 /**
  * DebugTab — human-readable state-transition log viewer with synchronous
- * iOS-safe Copy Logs / Copy Error buttons and Clear Logs.
+ * iOS-safe Copy Logs / Copy Error buttons. Also hosts the session-only
+ * 'Show WIP Features' toggle (gates WIP-only controls behind it).
  *
  * Reads from the shared `logStorage` mirror (or an injected `debug` api) so
  * clipboard handlers never `await` IndexedDB inside a user tap.
  */
-export function DebugTab({ debug }: DebugTabProps = {}) {
+export function DebugTab({
+  debug,
+  showWipFeatures = false,
+  onToggleShowWipFeatures = () => {},
+}: DebugTabProps = {}) {
   const [filter, setFilter] = useState<DebugCategory>('ALL');
   const [copyFeedback, setCopyFeedback] = useState<'idle' | 'logs' | 'error'>('idle');
 
@@ -131,22 +181,27 @@ export function DebugTab({ debug }: DebugTabProps = {}) {
           options={FILTER_OPTIONS}
         />
       </div>
-      <div className="flex gap-2">
-        <ActionButton variant="outline" size="sm" onClick={handleClearLogs}>
-          Clear Logs
-        </ActionButton>
+      <div className="flex flex-wrap gap-2">
         <ActionButton variant="secondary" onClick={handleCopyLogs}>
           {copyFeedback === 'logs' ? 'Copied!' : 'Copy Logs'}
         </ActionButton>
         <ActionButton variant="outline" onClick={handleCopyError}>
           {copyFeedback === 'error' ? 'Error Bundle Copied!' : 'Copy Error'}
         </ActionButton>
+        <WipFeaturesToggle
+          showWipFeatures={showWipFeatures}
+          onToggleShowWipFeatures={onToggleShowWipFeatures}
+          onClearLogs={handleClearLogs}
+        />
       </div>
       {copyFeedback === 'logs' ? (
         <p className="text-[10px] text-success">Logs copied to clipboard</p>
       ) : copyFeedback === 'error' ? (
         <p className="text-[10px] text-success">Error bundle copied to clipboard</p>
       ) : null}
+      <p className="text-[10px] text-muted-foreground">
+        Default: Verified features only (in-memory session toggle)
+      </p>
       <ScrollableList maxHeight="max-h-[240px]" className="space-y-1 font-mono text-[10px]">
         {filtered.length === 0 ? (
           <div className="py-4 text-center text-muted-foreground">No logs</div>

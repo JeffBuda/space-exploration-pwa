@@ -296,7 +296,9 @@ export const InstallGate: Story = {
   },
   render: () => (
     <DemoShell phase="INSTALL_GATE">
-      {() => <InstallScreen onHowToInstall={() => {}} onDismiss={() => {}} />}
+      {() => (
+        <InstallScreen onHowToInstall={() => {}} onDismiss={() => {}} showWipFeatures={true} />
+      )}
     </DemoShell>
   ),
 };
@@ -610,6 +612,7 @@ export const CodexVictory: Story = {
           onEndlessMode={() => {}}
           onInspectCodex={() => {}}
           onNewRun={() => {}}
+          showWipFeatures={true}
         />
       )}
     </DemoShell>
