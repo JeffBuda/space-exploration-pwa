@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { InputControls } from '@/components/elements/InputControls';
+import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { useState } from 'react';
 
 const meta: Meta<typeof InputControlsDemo> = {
