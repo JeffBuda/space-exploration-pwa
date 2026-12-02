@@ -42,8 +42,6 @@ async function tap(page: Page, locator: Locator): Promise<void> {
 async function assertNoWipDefaults(page: Page): Promise<void> {
   // exact match: the toggle label 'Show WIP Features' must not be flagged as a WIP badge
   await expect(page.getByText('WIP', { exact: true })).toHaveCount(0);
-  // The Log tab is verified: visible by default, no WIP badge.
-  await expect(page.getByRole('tab', { name: 'Log', exact: true })).toHaveCount(1);
 }
 
 // ── IndexedDB read of the persisted run (used to observe state changes that
@@ -91,6 +89,21 @@ async function waitForRouteSlotsChange(page: Page, beforeJson: string): Promise<
 
 // ── Generic sweep: every visible, enabled control must produce a change ───
 
+/** Returns true when a control's effect isn't a DOM/URL change:
+ *  Copy Logs / Copy Error / Export Logs write to the clipboard; Clear Logs
+ *  mutates the in-memory log buffer (panel text only changes when entries exist).
+ *  A successful tap + no JS errors proves these are wired. */
+function isNoDomChangeControl(label: string): boolean {
+  return (
+    label === 'Copy Logs' ||
+    label === 'Copied!' ||
+    label === 'Copy Error' ||
+    label === 'Error Bundle Copied!' ||
+    label === 'Export Logs' ||
+    label === 'Clear Logs'
+  );
+}
+
 async function sweepControls(
   page: Page,
   where: string,
@@ -137,11 +150,7 @@ async function sweepControls(
     // Copy Logs / Copy Error / Export Logs write to the clipboard; Clear Logs
     // mutates the in-memory log buffer (its panel text only changes when
     // entries exist). A successful tap + no JS errors proves they are wired.
-    const noDomChange =
-      info.label === 'Copy Logs' ||
-      info.label === 'Copy Error' ||
-      info.label === 'Export Logs' ||
-      info.label === 'Clear Logs';
+    const noDomChange = isNoDomChangeControl(info.label);
     if (info.label.includes('Save Route')) {
       beforeSlots = await readRouteSlots(page);
     } else if (info.label === 'Export Save') {
@@ -493,9 +502,11 @@ test.describe('Show WIP Features toggle (Debug drawer tab)', () => {
     await page.getByRole('tab', { name: 'Debug', exact: true }).click({ force: true });
     await tap(page, toggle);
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    // Verified log controls remain visible on the Debug tab.
+    await expect(drawer.getByText('Copy Logs')).toBeVisible();
+    // WIP Game controls disappear.
     await page.getByRole('tab', { name: 'Game', exact: true }).click({ force: true });
     await expect(drawer.getByText('View Game Guide', { exact: true })).toHaveCount(0);
-    await expect(drawer.getByText('Copy Logs')).toBeVisible();
     await expect(page.getByText('WIP', { exact: true })).toHaveCount(0);
 
     await assertQuiet(pageErrors, consoleErrors, 'WIP toggle reveals WIP Game controls');
