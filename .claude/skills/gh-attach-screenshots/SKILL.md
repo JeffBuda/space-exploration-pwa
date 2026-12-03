@@ -112,6 +112,46 @@ gh pr edit 35 --repo JeffBuda/space-exploration-pwa \
 - **Keep aspect ratio:** `-resize 768x` (height omitted) preserves proportions.
 - **PNG is fine:** GitHub displays PNG attachments natively; no need to convert to JPEG.
 
+## Remove / delete screenshots from a PR or issue
+
+There is **no `gh pr attachment delete` or `gh issue attachment delete` command** — `gh` cannot purge uploaded assets directly. The only way to remove an attached screenshot from a PR/issue is to strip its image markdown reference (`![alt](url)`) from the body. The underlying GitHub asset may still exist in storage, but it will no longer render on the PR.
+
+**Workaround:**
+
+1. Dump the current PR body to a temp file:
+
+   ```bash
+   gh api repos/JeffBuda/space-exploration-pwa/pulls/35 --jq '.body' > /tmp/pr35_body.md
+   ```
+
+2. Remove the outdated image line(s) (and any adjacent blank lines). Inspect first:
+
+   ```bash
+   grep -n "user-attachments" /tmp/pr35_body.md
+   ```
+
+   Then delete the line range containing the unwanted attachment(s), e.g. lines 104–114:
+
+   ```bash
+   sed '104,114d' /tmp/pr35_body.md > /tmp/pr35_body_new.md
+   ```
+
+3. Verify only the desired attachments remain:
+
+   ```bash
+   grep -c "user-attachments" /tmp/pr35_body_new.md   # expect 5
+   ```
+
+4. Write the cleaned body back:
+
+   ```bash
+   gh pr edit 35 --repo JeffBuda/space-exploration-pwa --body-file /tmp/pr35_body_new.md
+   ```
+
+   The PR updates in place; the removed screenshots no longer render.
+
+**Tip:** When re-attaching corrected screenshots (e.g. after a code fix), do the body-cleanup *first*, then attach the new set — otherwise you'll end up with duplicates (5 outdated + 5 current = 10 references), as happened on PR #35.
+
 ## Behavior notes
 
 - Attachments upload as GitHub assets; references already in the body (e.g. `![alt](./file.png)`) are rewritten to point at the uploaded asset.
