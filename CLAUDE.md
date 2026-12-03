@@ -122,4 +122,15 @@ src/
      - Engine & Type Diffs (verbatim diffs for `src/engine/` and `src/types/`)
      - UI / Component Summary (files touched, state consumed, actions dispatched, intentional omissions)
 
-> **Note:** Screenshots are intentionally omitted from this workflow — T3 Code's GitHub tools lack an image-upload path, so screenshots cannot be embedded programmatically. If you want screenshots, paste them manually into the GitHub.com PR editor after the PR is created.
+4. **Generate and manage screenshots for every PR using Playwright.** Before creating or updating a PR, capture screenshots of every screen affected by the change so the reviewer can verify visual behavior without running the app:
+   - Build the app: `npm run build`
+   - Serve it locally: `npm run preview -- --port 4173` (keep running in the background)
+   - Launch Playwright against `http://localhost:4173/space-exploration-pwa/` using the iPhone 14 device profile (390×844) defined in `playwright.config.ts`
+   - Navigate to each affected screen. Use the `seedGameRun` helper from `tests/e2e/helpers/seedIndexedDb.ts` to land directly in specific `gamePhase` states (e.g. `STAR_SYSTEM_HUB`, `IN_TRANSIT`, `SPACEPORT_WELCOME`, `LANDED_MINING`)
+   - Capture a full-page screenshot of each affected screen and save to `screenshots/<branch-name>/<screen-name>.png` (e.g. `screenshots/fix/hud-screen-name/system-hub.png`)
+   - **Attach** every screenshot to the PR — paste into the GitHub.com PR editor after creation
+   - **Delete** screenshots from previous versions of the PR that are no longer relevant
+   - **Update** any screenshot whose rendered output changed since the last PR version
+   - Stop the preview server when done
+
+   Screenshots must show the HUD bar screen name clearly so the Principal Dev can verify the fix against the issue.

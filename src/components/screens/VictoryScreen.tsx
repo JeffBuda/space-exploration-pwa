@@ -1,3 +1,4 @@
+import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { Sparkles, ArrowLeft } from 'lucide-react';
@@ -9,6 +10,12 @@ export interface PrestigeStats {
 }
 
 export interface VictoryScreenProps {
+  /** HUD bar: contextual screen name */
+  systemName: string;
+  /** HUD bar: current credits */
+  credits: number;
+  /** HUD bar: current energy */
+  energy: number;
   prestige?: PrestigeStats;
   onEndlessMode?: () => void;
   onInspectCodex?: () => void;
@@ -23,6 +30,9 @@ export interface VictoryScreenProps {
  * Full Codex / Start New Run.
  */
 export function VictoryScreen({
+  systemName,
+  credits,
+  energy,
   prestige = { systemsDiscovered: 12, planetsDiscovered: 4, totalResourcesMined: 314 },
   onEndlessMode,
   onInspectCodex,
@@ -30,7 +40,8 @@ export function VictoryScreen({
   showWipFeatures = false,
 }: VictoryScreenProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-4 p-4 text-center">
+    <div className="flex flex-col items-center justify-center gap-4 p-4 pt-14 text-center">
+      <TopHudBar systemName={systemName} credits={credits} energy={energy} />
       <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success-bg p-2">
         <Sparkles className="h-8 w-8 text-success" />
       </div>

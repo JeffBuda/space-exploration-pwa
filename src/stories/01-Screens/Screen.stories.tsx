@@ -341,6 +341,10 @@ export const StarSystemHub: Story = {
       {() => {
         return (
           <StarSystemScreen
+            systemName="Sol"
+            hudSystemName="Star System Hub"
+            credits={100}
+            energy={100}
             routeSummary={{
               legs: [
                 {
@@ -383,7 +387,10 @@ export const SpaceportWelcome: Story = {
     <DemoShell phase="SPACEPORT_WELCOME">
       {(api) => (
         <SpaceportWelcomeScreen
+          systemName="Sol"
+          hudSystemName="In Space Port Sol"
           credits={api.credits}
+          energy={api.energy}
           onEnterMarket={() => {}}
           onUndock={() => {}}
           onContinueRoute={() => {}}
@@ -407,7 +414,9 @@ export const SpaceportMarket: Story = {
     <DemoShell phase="SPACEPORT_MARKET">
       {(api) => (
         <SpaceportMarketScreen
+          systemName="In Space Port Sol"
           credits={api.credits}
+          energy={api.energy}
           cargoHold={api.cargoHold}
           market={getPortMarket('sol')}
           onBuy={(symbol, qty, price) => {
@@ -445,6 +454,10 @@ export const InTransit: Story = {
           energyCost={7}
           remainingSeconds={45}
           legsRemaining={1}
+          systemName="Traveling Sol → Proxima"
+          credits={50}
+          energy={75}
+          regenLabel="+1.0 EN/m"
           onTick={() => {}}
           onTimeSkip={() => {}}
           onCancelHop={() => {}}
@@ -468,6 +481,9 @@ export const OrbitingBodyAndScanning: Story = {
     <DemoShell phase="ORBITING_BODY">
       {() => (
         <OrbitingScreen
+          systemName="Orbiting Earth in Sol"
+          credits={100}
+          energy={100}
           bodyName="Earth"
           isScanned={true}
           safety="safe"
@@ -498,6 +514,9 @@ export const LandingApproachAndHazard: Story = {
     <DemoShell phase="LANDING_APPROACH">
       {() => (
         <LandingScreen
+          systemName="Landing on Mars in Sol"
+          credits={100}
+          energy={100}
           bodyName="Mars"
           safety="unsafe"
           landingDurationSeconds={20}
@@ -524,8 +543,10 @@ export const LandedMining: Story = {
     <DemoShell phase="LANDED_MINING">
       {(api) => (
         <MiningScreen
-          bodyName="Earth"
+          systemName="Mining Earth in Sol"
           credits={api.credits}
+          energy={api.energy}
+          bodyName="Earth"
           cargo={Object.fromEntries(api.cargoHold.map((slot) => [slot.symbol, slot.quantity]))}
           selectedElement={ELEMENTS.find((e) => e.symbol === 'Fe') ?? null}
           elements={ELEMENTS.slice(0, 5)}
@@ -556,6 +577,10 @@ export const PirateEncounter: Story = {
       {() => (
         <PirateScreen
           remainingSeconds={60}
+          systemName="Ambush Traveling to Barnard"
+          credits={50}
+          energy={75}
+          regenLabel="+1.0 EN/m"
           onEvade={() => {}}
           onFail={() => {}}
           onDismiss={() => {}}
@@ -582,7 +607,10 @@ export const PirateLoss: Story = {
           stolenCargo={[{ symbol: 'Au', name: 'Gold', quantity: 15 }]}
           energy={api.energy}
           maxEnergy={MAX_ENERGY}
+          systemName="Cargo Lost Traveling to Barnard"
+          credits={api.credits ?? 50}
           hasEmptyHold={false}
+          regenLabel="+1.0 EN/m"
           onContinueTransit={() => {}}
         />
       )}
@@ -604,6 +632,9 @@ export const CodexVictory: Story = {
     <DemoShell phase="CODEX_VICTORY">
       {() => (
         <VictoryScreen
+          systemName="Victory — Codex Complete"
+          credits={500}
+          energy={100}
           prestige={{
             systemsDiscovered: 12,
             planetsDiscovered: 42,

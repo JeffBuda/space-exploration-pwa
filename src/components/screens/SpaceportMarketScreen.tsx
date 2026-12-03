@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
@@ -6,7 +7,12 @@ import { DropdownAndMenu } from '@/components/elements/DropdownAndMenu';
 import type { PortMarket, PortPrice } from '@/lib/market';
 
 interface SpaceportMarketScreenProps {
+  /** HUD bar: contextual screen name (e.g. "In Space Port Sol") */
+  systemName: string;
+  /** HUD bar: current credits */
   credits: number;
+  /** HUD bar: current energy */
+  energy: number;
   cargoHold?: { symbol: string; quantity: number }[];
   market: PortMarket;
   onBuy?: (symbol: string, quantity: number, price: number, atomicNumber: number) => void;
@@ -42,7 +48,9 @@ function cargoQtyFor(
 }
 
 export function SpaceportMarketScreen({
+  systemName,
   credits = 0,
+  energy = 0,
   cargoHold,
   market,
   onBuy,
@@ -75,7 +83,8 @@ export function SpaceportMarketScreen({
   const { bid, ask } = priceDisplay(price);
 
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4">
+    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
+      <TopHudBar systemName={systemName} credits={credits} energy={energy} />
       <DropdownAndMenu
         value={selectedSymbol}
         onSelect={handleSelectElement}
