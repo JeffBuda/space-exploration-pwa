@@ -1,0 +1,41 @@
+{
+  "installMethod": "native",
+  "autoUpdates": false,
+  "firstStartTime": "2026-12-02T01:21:04.428Z",
+  "firstStartVersion": "2.1.334",
+  "machineID": "2f5c0812df0a72cfca71fab991694bc17a592585e0a4f7db887dae82bb9a1ad9",
+  "opusProMigrationComplete": true,
+  "seenNotifications": {},
+  "hasResetAutoModeOptInForDefaultOffer": true,
+  "migrationVersion": 15,
+  "userID": "4cc41aae3d3e97d6f76e148414542ba1635015ea19e7fdaffa3d97d0717f62fc",
+  "changelogLastFetched": 1796174465035,
+  "autoUpdatesProtectedForNative": true,
+  "pluginUsage": {
+    "cc-plugin-agents-md@builtin": {
+      "usageCount": 0,
+      "lastUsedAt": 1796174552370,
+      "lastUsedNumStartups": 0
+    },
+    "cc-plugin-telemetry@builtin": {
+      "usageCount": 0,
+      "lastUsedAt": 1796174552370,
+      "lastUsedNumStartups": 0
+    },
+    "cc-plugin-privacy@builtin": {
+      "usageCount": 0,
+      "lastUsedAt": 1796174552370,
+      "lastUsedNumStartups": 0
+    },
+    "cc-plugin-plugin-authoring@builtin": {
+      "usageCount": 0,
+      "lastUsedAt": 1796174552370,
+      "lastUsedNumStartups": 0
+    },
+    "cc-plugin-verbs@builtin": {
+      "usageCount": 0,
+      "lastUsedAt": 1796174552370,
+      "lastUsedNumStartups": 0
+    }
+  }
+}

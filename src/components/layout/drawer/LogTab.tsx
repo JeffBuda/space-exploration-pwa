@@ -1,10 +1,5 @@
 import { ScrollableList } from '@/components/ui/ScrollableList';
-
-export interface LogEntry {
-  timestamp: number;
-  phase: string;
-  message: string;
-}
+import type { LogEntry } from './logFormat';
 
 interface LogTabProps {
   logEntries?: LogEntry[];

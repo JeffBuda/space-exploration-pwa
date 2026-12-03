@@ -50,12 +50,12 @@ export default defineConfig({
     {
       name: 'chromium-app-ci',
       use: { ...APP_CI_USE },
-      testMatch: ['tests/e2e/uat-core-loops.spec.ts'],
+      testMatch: ['tests/e2e/uat-core-loops.spec.ts', 'tests/e2e/verified-controls.spec.ts'],
     },
     {
       name: 'webkit-app-ci',
       use: { ...APP_CI_USE },
-      testMatch: ['tests/e2e/uat-core-loops.spec.ts'],
+      testMatch: ['tests/e2e/uat-core-loops.spec.ts', 'tests/e2e/verified-controls.spec.ts'],
     },
 
     // ──────────────────────────────────────────────────────────────────────
