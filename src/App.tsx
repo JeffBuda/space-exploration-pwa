@@ -5,14 +5,14 @@ import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { formatElapsedDuration, type OfflineResolution } from '@/engine/offlineProgression';
 import {
   computeRouteSummary,
-  expandSectorFrontier,
   removeRouteStopAtIndex,
   selectNodeInEditMode,
 } from '@/engine/routeEngine';
 import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
-import { buildEngineNodes, buildEngineEdges } from '@/lib/starmapState';
+import { getVisibleUniverseEdges, getVisibleUniverseNodes } from '@/engine/universeGenerator';
+import type { CelestialBody as EngineCelestialBody } from '@/engine/gameStateMachine.types';
 import { getPortMarket } from '@/lib/market';
-import { getElementBySymbol, SOL_BODIES, type CelestialBody } from '@/lib/game';
+import { cycleDurationForRarity, getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
 import { TopHudBar } from '@/components/game/TopHudBar';
 import { InstallScreen } from '@/components/screens/InstallScreen';
@@ -64,11 +64,31 @@ function resolveMapNode(currentLocationId: string, nodes: Record<string, StarNod
   );
 }
 
-/** Lookup of the starter system's celestial bodies by id (minables populated post-scan). */
-function buildBodyMap(): Record<string, CelestialBody> {
+/** Map an engine celestial body to the screen-layer body shape. */
+function toScreenBody(body: EngineCelestialBody): CelestialBody {
+  return {
+    id: body.id,
+    name: body.name,
+    type: body.kind,
+    safety: body.safety === 'Safe' ? 'safe' : 'unsafe',
+    preScanHints: [...body.resourceHints],
+    scanned: false,
+    minableElements: body.minableElements.map((symbol) => {
+      const element = getElementBySymbol(symbol);
+      return {
+        symbol,
+        extractionDuration: element ? cycleDurationForRarity(element.rarity) : 30,
+      };
+    }),
+    landingDuration: body.kind === 'moon' ? 10 : 20,
+  };
+}
+
+/** Lookup of a system's celestial bodies by id (minables populated post-scan). */
+function buildBodyMap(bodies: readonly EngineCelestialBody[]): Record<string, CelestialBody> {
   const map: Record<string, CelestialBody> = {};
-  for (const body of SOL_BODIES) {
-    map[body.id] = body;
+  for (const body of bodies) {
+    map[body.id] = toScreenBody(body);
   }
   return map;
 }
@@ -78,6 +98,7 @@ type GameDispatch = (action: GameAction) => void;
 interface HubView {
   dispatch: GameDispatch;
   node: StarNode;
+  bodies: readonly CelestialBody[];
   summary: RouteSummary;
   onContinueRoute: () => void;
   onEditModeNodeTap: (nodeId: string) => void;
@@ -216,7 +237,7 @@ function renderVictory(state: GameState, dispatch: GameDispatch) {
 // ── Composite Screen shell (TopHudBar + phase screen + 6-tab BottomDrawer) ─
 
 function renderStarSystemHub(state: GameState, view: HubView) {
-  const { dispatch, node, summary, onContinueRoute } = view;
+  const { dispatch, node, bodies, summary, onContinueRoute } = view;
   return (
     <StarSystemScreen
       systemName={node.name}
@@ -225,6 +246,7 @@ function renderStarSystemHub(state: GameState, view: HubView) {
       energy={state.currentEnergy}
       systemSafety={node.safety}
       hasSpaceport={node.hasSpaceport}
+      bodies={bodies}
       routeSummary={summary}
       onSelectBody={(body) => dispatch({ type: 'SELECT_BODY', payload: { bodyId: body.id } })}
       onOpenSpaceport={
@@ -672,9 +694,21 @@ export const App = () => {
     resolved: false,
   });
   const ambushResolved = ambush.key === ambushKey && ambush.resolved;
-  const bodyById = useMemo(() => buildBodyMap(), []);
-  const [mapNodes, setMapNodes] = useState<Record<string, StarNode>>(buildEngineNodes());
-  const [mapEdges, setMapEdges] = useState<RouteEdge[]>(buildEngineEdges());
+  const systemBodies = state.universeBodies[state.currentLocationId] ?? [];
+  const bodyById = useMemo(() => buildBodyMap(systemBodies), [systemBodies]);
+  const screenBodies = useMemo(() => systemBodies.map(toScreenBody), [systemBodies]);
+  // Fog of war: only revealed systems reach the map. Revealed systems render as
+  // discovered so the player can see and tap the frontier they have uncovered.
+  const mapNodes = useMemo<Record<string, StarNode>>(() => {
+    const visible = getVisibleUniverseNodes(state.universeNodes, state.revealedNodeIds);
+    return Object.fromEntries(
+      Object.entries(visible).map(([id, mapNode]) => [id, { ...mapNode, isDiscovered: true }])
+    );
+  }, [state.universeNodes, state.revealedNodeIds]);
+  const mapEdges = useMemo<RouteEdge[]>(
+    () => [...getVisibleUniverseEdges(state.universeEdges, state.revealedNodeIds)],
+    [state.universeEdges, state.revealedNodeIds]
+  );
   const [, setRouteError] = useState<string | null>(null);
 
   const summary = computeRouteSummary(
@@ -751,17 +785,14 @@ export const App = () => {
   };
 
   const handleChartFrontierEdge = (frontierNodeId: string) => {
-    // The engine owns the affordability guard; only expand the client-side
-    // graph when the charge actually went through.
+    // The engine owns both the affordability guard and the fog-of-war reveal;
+    // the full graph already lives in the persisted universe.
     const preview = gameReducer(state, {
       type: 'CHART_FRONTIER_EDGE',
       payload: { frontierNodeId },
     });
     if (preview.currentEnergy === state.currentEnergy) return;
     dispatch({ type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId } });
-    const expansion = expandSectorFrontier(frontierNodeId, mapNodes, mapEdges);
-    setMapNodes(expansion.nodes);
-    setMapEdges([...expansion.edges]);
   };
 
   const handleSaveRouteSlot = () =>
@@ -772,6 +803,7 @@ export const App = () => {
   const view: HubView = {
     dispatch,
     node,
+    bodies: screenBodies,
     summary,
     onContinueRoute: handleEngageWarp,
     onEditModeNodeTap: handleEditModeNodeTap,

@@ -6,6 +6,7 @@ import {
   type GameAction,
 } from './gameStateMachine';
 import { TOTAL_CODEX_ELEMENTS, PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
+import { getAdjacentNodeIds } from './universeGenerator';
 import { cycleDurationForRarity } from '@/lib/game';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -1224,5 +1225,77 @@ describe('Slice 2 end-to-end flow', () => {
       gameReducer(notAtDestination, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } })
         .activeRoute
     ).toEqual(['proxima', 'epsilon']);
+  });
+});
+
+// ── Deterministic universe & fog of war ─────────────────────────────────────
+
+describe('deterministic universe & fog of war', () => {
+  it('persists the generated universe and a Sol-centered fog-of-war set', () => {
+    const state = createInitialGameState('fog-seed');
+    expect(state.originalSeed).toBe('fog-seed');
+    expect(Object.keys(state.universeNodes).length).toBeGreaterThan(1);
+    expect(state.universeEdges.length).toBeGreaterThan(0);
+    expect(state.revealedNodeIds).toContain('sol');
+    for (const neighborId of getAdjacentNodeIds('sol', state.universeEdges)) {
+      expect(state.revealedNodeIds).toContain(neighborId);
+    }
+    expect(state.revealedNodeIds.length).toBeLessThan(Object.keys(state.universeNodes).length);
+  });
+
+  it('RESET_NEW_RUN replaces the seed and rebuilds a fresh universe', () => {
+    const state = freshState({ gamePhase: 'CODEX_VICTORY' });
+    const result = gameReducer(state, { type: 'RESET_NEW_RUN' });
+    expect(result.originalSeed).not.toBe(state.originalSeed);
+    expect(result.universeNodes).not.toBe(state.universeNodes);
+    expect(result.revealedNodeIds).not.toBe(state.revealedNodeIds);
+    expect(result.currentLocationId).toBe('sol');
+    expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
+  });
+
+  it('TICK_TRANSIT arrival reveals the destination and its 1-hop neighbors', () => {
+    const state = freshState({
+      gamePhase: 'IN_TRANSIT',
+      activeHop: hop('sol', 'sys-001', 0, 5),
+      activeRoute: ['sys-001'],
+    });
+    const result = gameReducer(state, { type: 'TICK_TRANSIT', payload: { seconds: 1 } });
+    expect(result.currentLocationId).toBe('sys-001');
+    expect(result.revealedNodeIds).toContain('sys-001');
+    for (const neighborId of getAdjacentNodeIds('sys-001', result.universeEdges)) {
+      expect(result.revealedNodeIds).toContain(neighborId);
+    }
+  });
+
+  it('CHART_FRONTIER_EDGE reveals the charted system and its neighbors', () => {
+    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', currentEnergy: 100 });
+    const target =
+      Object.keys(state.universeNodes).find(
+        (id) => id !== 'sol' && !state.revealedNodeIds.includes(id)
+      ) ?? 'sys-001';
+    const result = gameReducer(state, {
+      type: 'CHART_FRONTIER_EDGE',
+      payload: { frontierNodeId: target },
+    });
+    expect(result.currentEnergy).toBe(95);
+    expect(result.revealedNodeIds).toContain(target);
+    for (const neighborId of getAdjacentNodeIds(target, result.universeEdges)) {
+      expect(result.revealedNodeIds).toContain(neighborId);
+    }
+  });
+
+  it('CONTINUE_ENDLESS_MODE preserves the universe and fog of war', () => {
+    const state = freshState({
+      gamePhase: 'CODEX_VICTORY',
+      currentLocationId: 'far-system',
+      activeRoute: ['a'],
+    });
+    const result = gameReducer(state, { type: 'CONTINUE_ENDLESS_MODE' });
+    expect(result.originalSeed).toBe(state.originalSeed);
+    expect(result.universeNodes).toBe(state.universeNodes);
+    expect(result.universeEdges).toBe(state.universeEdges);
+    expect(result.universeBodies).toBe(state.universeBodies);
+    expect(result.revealedNodeIds).toBe(state.revealedNodeIds);
+    expect(result.currentLocationId).toBe('sol');
   });
 });

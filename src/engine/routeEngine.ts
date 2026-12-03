@@ -8,6 +8,7 @@
  * All functions are side-effect free and have no React dependencies.
  */
 import { GAME_CONSTANTS } from './constants';
+import { generateCodexSystemName } from './codexNaming';
 import type {
   EditModeSelectionResult,
   FrontierExpansionResult,
@@ -289,25 +290,6 @@ export function removeRouteStopAtIndex(fullRoute: readonly string[], stopIndex: 
 
 // ── Frontier expansion ──────────────────────────────────────────────────
 
-// Deterministic name pool for procedural frontier nodes.
-const FRONTIER_NAMES = [
-  'Tau Ceti',
-  'Luyten 726-8',
-  'Gliese 581',
-  'Wolf 359',
-  "Barnard's Star",
-  'Ross 154',
-  'Ross 248',
-  'Epsilon Indi',
-  'Lacaille 9352',
-  'Struve 2398',
-  'Groombridge 34',
-  'Luyten b',
-  "Kapteyn's Star",
-  'Lalande 21185',
-  'DX Cancri',
-];
-
 /** Simple deterministic RNG seeded from a string + optional extra seed. */
 function createSeededRng(seedStr: string, extraSeed = 7): () => number {
   let state = 0;
@@ -334,14 +316,9 @@ function isValidPosition(
   return true;
 }
 
-/** Generate a deterministic star name not already used. */
-function generateStarName(rng: () => number, used: Set<string>): string {
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const name = FRONTIER_NAMES[Math.floor(rng() * FRONTIER_NAMES.length)];
-    if (!used.has(name)) return name;
-  }
-  // Fallback
-  return `System ${Math.floor(rng() * 10000)}`;
+/** Generate a unique Star Codex system name not already used. */
+function generateStarName(seedKey: string, used: ReadonlySet<string>): string {
+  return generateCodexSystemName(seedKey, seedKey, used).name;
 }
 
 /**
@@ -389,7 +366,7 @@ export function expandSectorFrontier(
       };
     }
 
-    const name = generateStarName(rng, usedNames);
+    const name = generateStarName(`${frontierNodeId}::chart-${i + 1}`, usedNames);
     usedNames.add(name);
     const id = `${frontierNodeId}-chart-${i + 1}`;
 

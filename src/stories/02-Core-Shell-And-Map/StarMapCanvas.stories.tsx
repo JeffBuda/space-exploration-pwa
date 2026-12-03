@@ -5,7 +5,29 @@ import { RouteTab } from '@/components/drawer/RouteTab';
 import { useStarMap } from '@/hooks/useStarMap';
 import { computeRouteSummary } from '@/engine/routeEngine';
 import { GAME_CONSTANTS } from '@/engine/constants';
+import { generateUniverseFromSeed, getAdjacentNodeIds } from '@/engine/universeGenerator';
 import type { ActiveTransitVisual, MapInteractionMode } from '@/engine/mapTypes';
+
+// The demo sector is generated once from a fixed seed, exactly like a real run.
+const UNIVERSE = generateUniverseFromSeed('storybook-sector-2026');
+const NODES = UNIVERSE.universeNodes;
+const EDGES = UNIVERSE.universeEdges;
+
+/** Build a contiguous chain of node ids (sol → neighbor → neighbor …). */
+function buildChain(length: number): string[] {
+  const chain = ['sol'];
+  while (chain.length < length) {
+    const last = chain[chain.length - 1];
+    const next = getAdjacentNodeIds(last, EDGES).find((id) => !chain.includes(id));
+    if (!next) break;
+    chain.push(next);
+  }
+  return chain;
+}
+
+const CHAIN_TWO = buildChain(3); // sol + 2 hops
+const CHAIN_THREE = buildChain(4); // sol + 3 hops
+const nameOf = (id: string): string => NODES[id]?.name ?? id;
 
 interface StarMapDemoProps {
   initialRoute?: readonly string[];
@@ -19,9 +41,9 @@ interface StarMapDemoProps {
 }
 
 /**
- * Self-contained Star Map demo: drives the interactive canvas with the
- * `useStarMap` controller and renders the RouteTab planner (including the
- * frontier "Chart Sector Edge" affordance) beneath it.
+ * Self-contained Star Map demo: drives the interactive canvas with a generated
+ * universe and renders the RouteTab planner (including the frontier "Chart
+ * Sector Edge" affordance) beneath it.
  */
 function StarMapDemo({
   initialRoute = ['sol'],
@@ -39,6 +61,8 @@ function StarMapDemo({
     initialCredits,
     initialPhase,
     initialAmbush,
+    initialNodes: NODES,
+    initialEdges: EDGES,
   });
   const [mode, setMode] = useState<MapInteractionMode>(initialMode);
   const [inspectedId, setInspectedId] = useState<string | null>(initialInspected);
@@ -113,7 +137,7 @@ export const _01_SolIdleDefault: Story = {
     docs: {
       description: {
         story:
-          'Starting in Sol with adjacent unknown systems visible. Sol is active (green), adjacent nodes dimmed but reachable. No route plotted. 44×44px minimum touch hitboxes on every node.',
+          'Starting in Sol with adjacent charted systems visible. Sol is active (green), adjacent nodes reachable. No route plotted. 44×44px minimum touch hitboxes on every node.',
       },
     },
   },
@@ -122,7 +146,7 @@ export const _01_SolIdleDefault: Story = {
 export const _02_SingleHopSelected: Story = {
   name: '02_SingleHopSelected',
   args: {
-    initialRoute: ['sol', 'proxima'],
+    initialRoute: [CHAIN_TWO[0], CHAIN_TWO[1]],
     initialEnergy: 100,
     initialCredits: 100,
     mode: 'edit_route',
@@ -130,8 +154,9 @@ export const _02_SingleHopSelected: Story = {
   parameters: {
     docs: {
       description: {
-        story:
-          'Single hop selected: Sol → Proxima Centauri. RouteTab shows energy cost and travel time. Tap Proxima again to sever, tap another reachable star to extend.',
+        story: `Single hop selected: Sol → ${nameOf(
+          CHAIN_TWO[1]
+        )}. RouteTab shows energy cost and travel time. Tap the neighbor again to sever, tap another reachable star to extend.`,
       },
     },
   },
@@ -140,7 +165,7 @@ export const _02_SingleHopSelected: Story = {
 export const _03_MultiHopItinerary: Story = {
   name: '03_MultiHopItinerary',
   args: {
-    initialRoute: ['sol', 'proxima', 'kepler'],
+    initialRoute: CHAIN_TWO,
     initialEnergy: 100,
     initialCredits: 100,
     mode: 'edit_route',
@@ -148,8 +173,9 @@ export const _03_MultiHopItinerary: Story = {
   parameters: {
     docs: {
       description: {
-        story:
-          'Multi-hop contiguous route: Sol → Proxima Centauri → Kepler-186. Route lines animate along active edges. Tap an intermediate node to sever the tail, tap another reachable star to extend.',
+        story: `Multi-hop contiguous route: Sol → ${nameOf(
+          CHAIN_TWO[1]
+        )} → ${nameOf(CHAIN_TWO[2])}. Route lines animate along active edges. Tap an intermediate node to sever the tail, tap another reachable star to extend.`,
       },
     },
   },
@@ -158,18 +184,19 @@ export const _03_MultiHopItinerary: Story = {
 export const _04_SystemInfoMode_ReadOnlyPeekAndFrontierScan: Story = {
   name: '04_SystemInfoMode_ReadOnlyPeekAndFrontierScan',
   args: {
-    initialRoute: ['sol', 'proxima'],
+    initialRoute: CHAIN_TWO,
     initialEnergy: 100,
     initialCredits: 100,
     mode: 'info',
-    // Proxima Centauri is a discovered frontier system → Chart Sector Edge is available.
-    inspectedNodeId: 'proxima',
+    // The first neighbor is a charted frontier system → Chart Sector Edge is available.
+    inspectedNodeId: CHAIN_TWO[1],
   },
   parameters: {
     docs: {
       description: {
-        story:
-          'Info mode (read-only): tapping Proxima Centauri opens the System Telemetry peek card. Because it is a frontier system, the "Chart Sector Edge (5 EN · 2m)" button is enabled — tapping it deducts 5 EN and charts two new procedural star systems live on the canvas.',
+        story: `Info mode (read-only): tapping ${nameOf(
+          CHAIN_TWO[1]
+        )} opens the System Telemetry peek card. Because it is a frontier system, the "Chart Sector Edge (5 EN · 2m)" button is enabled — tapping it deducts 5 EN and reveals the next procedural systems.`,
       },
     },
   },
@@ -178,19 +205,22 @@ export const _04_SystemInfoMode_ReadOnlyPeekAndFrontierScan: Story = {
 export const _05_InTransitWithCancelNearestNode: Story = {
   name: '05_InTransitWithCancelNearestNode',
   args: {
-    initialRoute: ['sol', 'proxima', 'tauceti'],
+    initialRoute: CHAIN_THREE,
     initialEnergy: 100,
     initialCredits: 100,
     initialPhase: 'in-transit',
     mode: 'edit_route',
-    // Live fractional transit visual: ship interpolating along the Sol → Proxima edge.
-    activeTransit: { fromNodeId: 'sol', toNodeId: 'proxima', progressRatio: 0.35 },
+    // Live fractional transit visual: ship interpolating along the Sol → neighbor edge.
+    activeTransit: { fromNodeId: 'sol', toNodeId: CHAIN_THREE[1], progressRatio: 0.35 },
   },
   parameters: {
     docs: {
       description: {
-        story:
-          'In transit: active warp for Sol → Proxima Centauri → Tau Ceti. The glowing TransitMarker interpolates along the Sol→Proxima hyperlane (progressRatio 0.35). RouteTab shows the hop progress bar, Cancel Hop, and the live Exponential Time-Skip Clicker (-1s initial tap, scaling via Math.pow(1.35, comboTier)).',
+        story: `In transit: active warp for Sol → ${nameOf(CHAIN_THREE[1])} → ${nameOf(
+          CHAIN_THREE[2]
+        )}. The glowing TransitMarker interpolates along the Sol→${nameOf(
+          CHAIN_THREE[1]
+        )} hyperlane (progressRatio 0.35). RouteTab shows the hop progress bar, Cancel Hop, and the live Exponential Time-Skip Clicker (-1s initial tap, scaling via Math.pow(1.35, comboTier)).`,
       },
     },
   },
@@ -199,7 +229,7 @@ export const _05_InTransitWithCancelNearestNode: Story = {
 export const _06_PirateAmbushEncounter: Story = {
   name: '06_PirateAmbushEncounter',
   args: {
-    initialRoute: ['sol', 'proxima', 'kepler', 'cygnus'],
+    initialRoute: CHAIN_THREE,
     initialEnergy: 100,
     initialCredits: 100,
     initialPhase: 'arrived',
@@ -208,8 +238,9 @@ export const _06_PirateAmbushEncounter: Story = {
   parameters: {
     docs: {
       description: {
-        story:
-          'Arriving at frontier system Cygnus-X triggers a pirate ambush! Evasion uses the cadence-scaling clicker mechanic — tap faster to build the probability gauge, then attempt evasion. A failed ambush loses a random cargo slot.',
+        story: `Arriving at frontier system ${nameOf(
+          CHAIN_THREE[2]
+        )} triggers a pirate ambush! Evasion uses the cadence-scaling clicker mechanic — tap faster to build the probability gauge, then attempt evasion. A failed ambush loses a random cargo slot.`,
       },
     },
   },

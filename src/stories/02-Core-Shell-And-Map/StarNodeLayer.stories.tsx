@@ -1,6 +1,27 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { StarNodeLayer } from '@/components/map/StarNodeLayer';
 import type { StarNode } from '@/engine/mapTypes';
+import { generateUniverseFromSeed, getAdjacentNodeIds } from '@/engine/universeGenerator';
+
+// Generated sector: Sol plus its first two 1-hop neighbors.
+const UNIVERSE = generateUniverseFromSeed('storybook-nodes-2026');
+const EDGES = UNIVERSE.universeEdges;
+
+function buildChain(length: number): string[] {
+  const chain = ['sol'];
+  while (chain.length < length) {
+    const last = chain[chain.length - 1];
+    const next = getAdjacentNodeIds(last, EDGES).find((id) => !chain.includes(id));
+    if (!next) break;
+    chain.push(next);
+  }
+  return chain;
+}
+
+const CHAIN = buildChain(3);
+const NODES: StarNode[] = CHAIN.map((id) => UNIVERSE.universeNodes[id]).filter(
+  (node): node is StarNode => node !== undefined
+);
 
 const meta: Meta<typeof StarNodeLayer> = {
   title: '02-Core-Shell-And-Map/StarNodeLayer',
@@ -11,45 +32,6 @@ const meta: Meta<typeof StarNodeLayer> = {
 export default meta;
 type Story = StoryObj<typeof StarNodeLayer>;
 
-const NODES: StarNode[] = [
-  {
-    id: 'sol',
-    name: 'Sol',
-    x: 20,
-    y: 14,
-    isDiscovered: true,
-    hasSpaceport: true,
-    isFrontier: false,
-    safety: 'Safe',
-    bodyCount: 8,
-    resourceHints: ['H', 'He', 'C'],
-  },
-  {
-    id: 'proxima',
-    name: 'Proxima Centauri',
-    x: 9,
-    y: 10,
-    isDiscovered: true,
-    hasSpaceport: true,
-    isFrontier: false,
-    safety: 'Safe',
-    bodyCount: 3,
-    resourceHints: ['H', 'Fe'],
-  },
-  {
-    id: 'kepler',
-    name: 'Kepler-186',
-    x: 30,
-    y: 7,
-    isDiscovered: false,
-    hasSpaceport: false,
-    isFrontier: true,
-    safety: 'Unsafe',
-    bodyCount: 6,
-    resourceHints: ['He', 'O'],
-  },
-];
-
 /** Renders StarNodeLayer inside a fixed SVG viewport. */
 function NodeLayerDemo({ showLabels = true }: { showLabels?: boolean }) {
   return (
@@ -58,8 +40,8 @@ function NodeLayerDemo({ showLabels = true }: { showLabels?: boolean }) {
         <StarNodeLayer
           nodes={NODES}
           currentLocationId="sol"
-          activeRoute={['sol', 'proxima']}
-          inspectedNodeId="proxima"
+          activeRoute={[CHAIN[0], CHAIN[1]]}
+          inspectedNodeId={CHAIN[1]}
           showLabels={showLabels}
           hitSlopSize={44}
           onNodeTap={() => {}}

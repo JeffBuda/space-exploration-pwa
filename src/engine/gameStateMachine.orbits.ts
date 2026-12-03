@@ -5,6 +5,7 @@
  */
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
+import { revealAroundNode } from './universeGenerator';
 
 // ── Orbiting body ────────────────────────────────────────────────────────────
 
@@ -48,6 +49,11 @@ export function handleAcceptTowRecovery(state: GameState): GameState {
     ...state,
     cargo: {},
     currentLocationId: state.lastSpaceportSystemId,
+    revealedNodeIds: revealAroundNode(
+      state.revealedNodeIds,
+      state.lastSpaceportSystemId,
+      state.universeEdges
+    ),
     activeRoute: [],
     activeHop: null,
     ambushTriggeredThisLeg: false,
@@ -139,12 +145,14 @@ export function handleLoadRouteSlot(state: GameState, action: GameAction): GameS
   return { ...state, activeRoute: [...route] };
 }
 
-export function handleChartFrontierEdge(state: GameState, _action: GameAction): GameState {
+export function handleChartFrontierEdge(state: GameState, action: GameAction): GameState {
   if (state.currentEnergy < GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST) return state;
+  const { frontierNodeId } = (action as { payload: { frontierNodeId: string } }).payload;
   return {
     ...state,
     currentEnergy: state.currentEnergy - GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST,
-    // Graph expansion (`expandSectorFrontier`) is applied by the shell/map layer
-    // which owns the full node/edge graph; this layer charges the energy cost.
+    // Charting uncovers the charted system and its immediate 1-hop neighbors.
+    // The full graph already lives in `universeNodes`/`universeEdges`.
+    revealedNodeIds: revealAroundNode(state.revealedNodeIds, frontierNodeId, state.universeEdges),
   };
 }

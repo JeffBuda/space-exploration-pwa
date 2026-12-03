@@ -10,6 +10,7 @@
  */
 import type { GameState } from './gameStateMachine.types';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
+import { revealAroundNode } from './universeGenerator';
 import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 
 // ── Thresholds ────────────────────────────────────────────────────────────────
@@ -169,6 +170,11 @@ export function resolveOfflineProgression(
         next = {
           ...next,
           currentLocationId: hop.toNodeId,
+          revealedNodeIds: revealAroundNode(
+            state.revealedNodeIds,
+            hop.toNodeId,
+            state.universeEdges
+          ),
           activeRoute: state.activeRoute.slice(1),
           activeHop: null,
           ambushTriggeredThisLeg: false,
