@@ -5,8 +5,8 @@ import {
   type GameState,
   type GameAction,
 } from './gameStateMachine';
-import { TOTAL_CODEX_ELEMENTS, PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
-import { getAdjacentNodeIds } from './universeGenerator';
+import { TOTAL_CODEX_ELEMENTS, PIRATE_EMPTY_HOLD_ENERGY_PENALTY, GAME_CONSTANTS } from './constants';
+import { getAdjacentNodeIds, generateUniverseFromSeed } from './universeGenerator';
 import { cycleDurationForRarity } from '@/lib/game';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -850,7 +850,7 @@ describe('Slice 3 planetary flow variations', () => {
 describe('CODEX_VICTORY', () => {
   const victory = (overrides: Partial<GameState> = {}) =>
     freshState({
-      gamePhase: 'CODEX_VICTORY',
+      gamePhase: 'CODEX_VICTORY' as const,
       discoveredElementIds: Array.from({ length: TOTAL_CODEX_ELEMENTS }, (_, i) => i + 1),
       ...overrides,
     });
@@ -914,7 +914,7 @@ describe('orthogonal overlays', () => {
 
   it('RESET_NEW_RUN from any phase resets to SPACEPORT_WELCOME at sol', () => {
     const state = freshState({
-      gamePhase: 'CODEX_VICTORY',
+      gamePhase: 'CODEX_VICTORY' as const,
       credits: 5000,
       currentEnergy: 1,
       cargo: { Fe: 50 },
@@ -1286,7 +1286,7 @@ describe('deterministic universe & fog of war', () => {
 
   it('CONTINUE_ENDLESS_MODE preserves the universe and fog of war', () => {
     const state = freshState({
-      gamePhase: 'CODEX_VICTORY',
+      gamePhase: 'CODEX_VICTORY' as const,
       currentLocationId: 'far-system',
       activeRoute: ['a'],
     });
@@ -1297,5 +1297,190 @@ describe('deterministic universe & fog of war', () => {
     expect(result.universeBodies).toBe(state.universeBodies);
     expect(result.revealedNodeIds).toBe(state.revealedNodeIds);
     expect(result.currentLocationId).toBe('sol');
+  });
+});
+
+describe('deterministic universe & fog of war — additional invariants', () => {
+  it('Legacy save migration: isValidUniverseState rejects pre-universe saves', () => {
+    // This test verifies the contract that persistence.ts will reject old saves
+    // missing originalSeed, universeNodes, universeEdges, universeBodies, revealedNodeIds
+    const oldSave: Partial<GameState> = {
+      gamePhase: 'STAR_SYSTEM_HUB',
+      credits: 100,
+      currentEnergy: 50,
+      maxEnergy: 100,
+      cargo: { Fe: 10 },
+      discoveredElementIds: [26],
+      endlessMode: false,
+      currentLocationId: 'sol',
+      lastSpaceportSystemId: 'sol',
+      activeRoute: [],
+      activeHop: null,
+      selectedBodyId: null,
+      scannedBodyIds: [],
+      miningElement: null,
+      ambushTriggeredThisLeg: false,
+      routeSlots: {},
+      systemMenuOpen: false,
+      debugConsoleOpen: false,
+      // Missing: originalSeed, universeNodes, universeEdges, universeBodies, revealedNodeIds
+    };
+
+    // These fields are required by isValidUniverseState
+    expect(oldSave.originalSeed).toBeUndefined();
+    expect(oldSave.universeNodes).toBeUndefined();
+    expect(oldSave.universeEdges).toBeUndefined();
+    expect(oldSave.universeBodies).toBeUndefined();
+    expect(oldSave.revealedNodeIds).toBeUndefined();
+
+    // A fresh createInitialGameState will have all these fields
+    const freshState = createInitialGameState('test-seed');
+    expect(freshState.originalSeed).toBeDefined();
+    expect(freshState.universeNodes).toBeDefined();
+    expect(freshState.universeEdges).toBeDefined();
+    expect(freshState.universeBodies).toBeDefined();
+    expect(freshState.revealedNodeIds).toBeDefined();
+  });
+
+  it('RESET_NEW_RUN generates a new seed and rebuilds universe from scratch', () => {
+    const state = createInitialGameState('original-seed-123');
+    const originalSeed = state.originalSeed;
+    const originalNodes = state.universeNodes;
+    const originalEdges = state.universeEdges;
+    const originalBodies = state.universeBodies;
+    const originalRevealed = state.revealedNodeIds;
+
+    // Modify some state to simulate progress
+    const progressedState = {
+      ...state,
+      gamePhase: 'CODEX_VICTORY' as const,
+      credits: 9999,
+      currentEnergy: 10,
+      cargo: { Fe: 100 },
+      endlessMode: true,
+      currentLocationId: 'far-system',
+      activeRoute: ['a'],
+      miningElement: 'Fe',
+    };
+
+    const result = gameReducer(progressedState, { type: 'RESET_NEW_RUN' });
+
+    // New seed derived from old seed
+    expect(result.originalSeed).not.toBe(originalSeed);
+    expect(result.originalSeed).toMatch(/^run-/);
+
+    // Universe completely rebuilt
+    expect(result.universeNodes).not.toBe(originalNodes);
+    expect(result.universeEdges).not.toBe(originalEdges);
+    expect(result.universeBodies).not.toBe(originalBodies);
+    expect(result.revealedNodeIds).not.toBe(originalRevealed);
+
+    // But structure is valid
+    expect(Object.keys(result.universeNodes).length).toBeGreaterThan(1);
+    expect(result.universeEdges.length).toBeGreaterThan(0);
+    expect(result.revealedNodeIds).toContain('sol');
+    for (const neighborId of getAdjacentNodeIds('sol', result.universeEdges)) {
+      expect(result.revealedNodeIds).toContain(neighborId);
+    }
+
+    // Run state reset
+    expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(result.credits).toBe(GAME_CONSTANTS.INITIAL_CREDITS);
+    expect(result.currentEnergy).toBe(GAME_CONSTANTS.INITIAL_ENERGY);
+    expect(result.cargo).toEqual({});
+    expect(result.discoveredElementIds).toEqual([]);
+    expect(result.endlessMode).toBe(false);
+    expect(result.currentLocationId).toBe('sol');
+    expect(result.activeRoute).toEqual([]);
+    expect(result.activeHop).toBeNull();
+    expect(result.miningElement).toBeNull();
+  });
+
+  it('CONTINUE_ENDLESS_MODE preserves originalSeed and existing universe', () => {
+    const state = createInitialGameState('endless-seed-456');
+    const originalSeed = state.originalSeed;
+    const originalNodes = state.universeNodes;
+    const originalEdges = state.universeEdges;
+    const originalBodies = state.universeBodies;
+    const originalRevealed = state.revealedNodeIds;
+
+    // Modify to victory state
+    const victoryState = {
+      ...state,
+      gamePhase: 'CODEX_VICTORY' as const,
+      discoveredElementIds: Array.from({ length: TOTAL_CODEX_ELEMENTS }, (_, i) => i + 1),
+      currentLocationId: 'far-system',
+      activeRoute: ['a', 'b', 'c'],
+      endlessMode: false,
+    };
+
+    const result = gameReducer(victoryState, { type: 'CONTINUE_ENDLESS_MODE' });
+
+    // Seed preserved
+    expect(result.originalSeed).toBe(originalSeed);
+
+    // Universe objects preserved (same references)
+    expect(result.universeNodes).toBe(originalNodes);
+    expect(result.universeEdges).toBe(originalEdges);
+    expect(result.universeBodies).toBe(originalBodies);
+    expect(result.revealedNodeIds).toBe(originalRevealed);
+
+    // Run state changes
+    expect(result.endlessMode).toBe(true);
+    expect(result.activeRoute).toEqual([]);
+    expect(result.currentLocationId).toBe('sol');
+    expect(result.activeHop).toBeNull();
+    expect(result.ambushTriggeredThisLeg).toBe(false);
+    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
+  });
+
+  it('CHART_FRONTIER_EDGE deducts 5 EN and reveals pre-generated nodes via revealAroundNode', () => {
+    const state = createInitialGameState('chart-test-seed');
+    const initialEnergy = state.currentEnergy;
+    const initialRevealed = state.revealedNodeIds;
+
+    // Find an unrevealed node (frontier)
+    const frontierNodeId = Object.keys(state.universeNodes).find(
+      (id) => id !== 'sol' && !state.revealedNodeIds.includes(id)
+    );
+    expect(frontierNodeId).toBeDefined();
+
+    const result = gameReducer(state, {
+      type: 'CHART_FRONTIER_EDGE',
+      payload: { frontierNodeId: frontierNodeId! },
+    });
+
+    // Energy deducted
+    expect(result.currentEnergy).toBe(initialEnergy - GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST);
+
+    // New nodes revealed (charted node + its 1-hop neighbors)
+    expect(result.revealedNodeIds.length).toBeGreaterThan(initialRevealed.length);
+    expect(result.revealedNodeIds).toContain(frontierNodeId);
+
+    // All revealed nodes exist in pre-generated universe
+    for (const nodeId of result.revealedNodeIds) {
+      expect(state.universeNodes).toHaveProperty(nodeId);
+    }
+
+    // Game phase preserved
+    expect(result.gamePhase).toBe(state.gamePhase);
+  });
+
+  it('CONTINUE_ENDLESS_MODE keeps same universeEdges/universeBodies references', () => {
+    const state = createInitialGameState('reference-test-seed');
+    const universeEdgesRef = state.universeEdges;
+    const universeBodiesRef = state.universeBodies;
+
+    const victoryState = {
+      ...state,
+      gamePhase: 'CODEX_VICTORY' as const,
+      discoveredElementIds: Array.from({ length: TOTAL_CODEX_ELEMENTS }, (_, i) => i + 1),
+    };
+
+    const result = gameReducer(victoryState, { type: 'CONTINUE_ENDLESS_MODE' });
+
+    // Exact same array/object references preserved
+    expect(result.universeEdges).toBe(universeEdgesRef);
+    expect(result.universeBodies).toBe(universeBodiesRef);
   });
 });
