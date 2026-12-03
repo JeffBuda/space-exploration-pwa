@@ -1,0 +1,78 @@
+---
+name: gh-attach-screenshots
+description: Upload screenshot images to GitHub PRs/issues via the gh CLI --attach flag, including alt text and multi-file batches.
+---
+
+# Upload Screenshot Images to GitHub PRs/Issues via gh
+
+Use this skill whenever you need to attach local image (or video) files to a GitHub pull request, issue, or comment. The `gh --attach` flag was added in gh CLI v2.106.0 (late 2026); older versions do not support it.
+
+## Prerequisites
+
+- GitHub CLI installed and authenticated (`gh auth login`, `gh auth status`).
+- gh version ≥ `2.106.0` (check with `gh --version`).
+- You know the target repo (`--repo owner/name`) and the PR/issue number.
+
+## Verify gh version
+
+```bash
+gh --version
+```
+
+If below `2.106.0`, upgrade the CLI before using `--attach`.
+
+## Attach to an existing PR or issue (comment)
+
+Use `gh pr comment <number>` or `gh issue comment <number>`:
+
+```bash
+gh pr comment 35 --repo JeffBuda/space-exploration-pwa \
+  --body "US-012 screenshot captures (390×844 iOS portrait):" \
+  --attach 'artifacts/pr-screenshots/01-star-system-hub.png#Star System Hub' \
+  --attach 'artifacts/pr-screenshots/02-spaceport-market.png#Spaceport Market'
+```
+
+## Attach when editing an existing PR/issue body
+
+Use `gh pr edit <number>` or `gh issue edit <number>` (the attachment is appended to the body):
+
+```bash
+gh pr edit 35 --repo JeffBuda/space-exploration-pwa \
+  --attach 'artifacts/pr-screenshots/03-in-transit.png#In Transit'
+```
+
+## Attach when creating a new PR or issue
+
+Pass `--attach` to `gh pr create` or `gh issue create`:
+
+```bash
+gh pr create --title "Fix UI alignment" --body "Updated layout." \
+  --attach './screenshot.png#Before fix' \
+  --attach './after.png#After fix' \
+  --repo JeffBuda/space-exploration-pwa
+```
+
+## Critical shell quoting rule
+
+Always **quote each `--attach` value** in single quotes, including the `#alt-text` suffix. The shell treats `#` and spaces as argument separators, so unquoted values get split into multiple positional args and the command fails with `accepts at most 1 arg(s)`.
+
+- ✅ Correct: `--attach 'file.png#Alt text'`
+- ❌ Broken: `--attach file.png#Alt text` (shell splits into 2 args)
+
+## Multi-file batches
+
+Repeat `--attach` once per file, up to 50 files per command. Each file can have its own alt text:
+
+```bash
+gh pr edit 35 --repo JeffBuda/space-exploration-pwa \
+  --attach 'a.png#First' \
+  --attach 'b.png#Second' \
+  --attach 'c.png#Third'
+```
+
+## Behavior notes
+
+- Attachments upload as GitHub assets; references already in the body (e.g. `![alt](./file.png)`) are rewritten to point at the uploaded asset.
+- Attachments not referenced in the body are appended to the end of the comment/body.
+- If some attachments upload and others fail, the PR/issue is still updated with the successful ones, but the command exits non-zero and prints the URL.
+- Video renders as a player and cannot be given alt text.
