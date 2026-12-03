@@ -29,14 +29,14 @@ export function StatusBar({
   return (
     <div
       className={cn(
-        'flex items-center justify-between border-b border-border bg-background/80 px-3 py-2',
+        'flex flex-col gap-1 border-b border-border bg-background/80 px-3 py-2',
         'pt-[var(--sat)]'
       )}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex w-full items-center gap-2">
         <span className="truncate text-sm font-semibold text-foreground">{systemName}</span>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex w-full items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <StatusBadge tone="default" compact>
             {credits.toLocaleString()}

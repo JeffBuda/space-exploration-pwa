@@ -142,12 +142,12 @@ export function StarTravelScreen({
             {computeLegsLabel(legsRemaining)}
           </StatusBadge>
         </div>
-        <div className="flex gap-2">
-          <ActionButton variant="default" onClick={handleTimeSkipTap} className="flex-1">
-            <Zap className="mr-2 h-4 w-4" /> Spool Drive ×{secondsPerTap}
+        <div className="w-full flex-col gap-2">
+          <ActionButton variant="default" onClick={handleTimeSkipTap} className="w-full">
+            <Zap className="mr-2 h-4 w-4" /> Go Faster ×{secondsPerTap}
           </ActionButton>
-          <ActionButton variant="destructive" onClick={onCancelHop} className="flex-1">
-            ✕ Cancel Hop (Emergency Drop)
+          <ActionButton variant="destructive" onClick={onCancelHop} className="w-full">
+            ✕ Cancel Travel
           </ActionButton>
         </div>
         <p className="text-center font-mono text-[10px] text-muted-foreground">
