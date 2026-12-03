@@ -292,7 +292,7 @@ export function StarSystemScreenActionDock({
   const hasRoute = !!firstLeg;
 
   return (
-    <div className="flex w-full flex-wrap gap-2">
+    <div className="flex w-full flex-col gap-2">
       <PrimaryDockButton
         hasRoute={hasRoute}
         hasSpaceport={hasSpaceport}

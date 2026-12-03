@@ -171,14 +171,14 @@ interface MiningScreenActionDockProps {
 
 /**
  * MiningScreenActionDock — state-change action bar for the mining screen.
- * Secondary: Take Off / Leave Surface.
+ * Primary: Take Off / Leave Surface.
  */
 export function MiningScreenActionDock({ onTakeOff }: MiningScreenActionDockProps) {
   return (
-    <div className="flex w-full gap-2">
+    <div className="flex w-full flex-col gap-2">
       <ActionButton
-        variant="secondary"
-        className="min-h-[48px] min-w-[44px] flex-1"
+        variant="default"
+        className="min-h-[48px] w-full min-w-[44px]"
         onClick={onTakeOff}
       >
         Take Off / Leave Surface

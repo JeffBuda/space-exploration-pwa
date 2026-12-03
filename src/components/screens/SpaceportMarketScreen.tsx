@@ -132,17 +132,17 @@ interface SpaceportMarketScreenActionDockProps {
 
 /**
  * SpaceportMarketScreenActionDock — state-change action bar for the spaceport
- * market. Secondary: Leave Market.
+ * market. Primary: Leave Market.
  */
 export function SpaceportMarketScreenActionDock({
   onLeaveMarket,
 }: SpaceportMarketScreenActionDockProps) {
   return (
-    <div className="flex w-full gap-2">
+    <div className="flex w-full flex-col gap-2">
       {onLeaveMarket && (
         <ActionButton
-          variant="secondary"
-          className="min-h-[48px] min-w-[44px] flex-1"
+          variant="default"
+          className="min-h-[48px] w-full min-w-[44px]"
           onClick={onLeaveMarket}
         >
           Leave Market

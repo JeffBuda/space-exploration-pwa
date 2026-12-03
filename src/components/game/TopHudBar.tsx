@@ -22,7 +22,7 @@ export function TopHudBar({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           {screenTitle && (
-            <StatusBadge tone="secondary" compact className="max-w-[120px] flex-shrink-0 truncate">
+            <StatusBadge tone="outline" compact className="max-w-[140px] flex-shrink-0 truncate">
               {screenTitle}
             </StatusBadge>
           )}
