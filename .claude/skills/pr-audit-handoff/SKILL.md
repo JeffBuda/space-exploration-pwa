@@ -51,7 +51,25 @@ Scan all modified and newly created files (`git diff --name-only HEAD`) to verif
 
 ---
 
-## Step 3: Inspect Git Diff & Working Tree
+## Step 3: Generate and Attach PR Screenshots
+
+Capture screenshots of every screen affected by the change using Playwright so the reviewer can verify visual behavior without running the app:
+
+1. **Build the app:** `npm run build`
+2. **Serve locally:** `npm run preview -- --port 4173` (keep running in the background)
+3. **Launch Playwright** against `http://localhost:4173/space-exploration-pwa/` using the iPhone 14 device profile (390×844) defined in `playwright.config.ts`
+4. **Navigate to each affected screen.** Use the `seedGameRun` helper from `tests/e2e/helpers/seedIndexedDb.ts` to land directly in specific `gamePhase` states (e.g. `STAR_SYSTEM_HUB`, `IN_TRANSIT`, `SPACEPORT_WELCOME`, `LANDED_MINING`)
+5. **Capture full-page screenshots** and save to `screenshots/<branch-name>/<screen-name>.png` (e.g. `screenshots/fix/hud-screen-name/system-hub.png`)
+6. **Attach** every screenshot to the PR — paste markdown image links using `raw.githubusercontent.com` URLs into the PR editor after creation
+7. **Delete** screenshots from previous versions of the PR that are no longer relevant
+8. **Update** any screenshot whose rendered output changed since the last PR version
+9. Stop the preview server when done
+
+Screenshots must show the HUD bar screen name clearly so the Principal Dev can verify the fix against the issue.
+
+---
+
+## Step 4: Inspect Git Diff & Working Tree
 
 Gather exact evidence of every change made in this branch/worktree:
 
@@ -65,7 +83,7 @@ If any new files were created in `src/engine/`, `src/types/`, or `src/components
 
 ---
 
-## Step 4: Output the Principal Dev Handoff Bundle
+## Step 5: Output the Principal Dev Handoff Bundle
 
 Format your final response using the exact structure below so the Designer can paste it directly to the Principal Dev (Hydrogen) for line-by-line verification against the **Living Design & Architecture Bible**:
 
