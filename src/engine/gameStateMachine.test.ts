@@ -1444,10 +1444,11 @@ describe('deterministic universe & fog of war — additional invariants', () => 
       (id) => id !== 'sol' && !state.revealedNodeIds.includes(id)
     );
     expect(frontierNodeId).toBeDefined();
+    if (!frontierNodeId) throw new Error('No frontier node found');
 
     const result = gameReducer(state, {
       type: 'CHART_FRONTIER_EDGE',
-      payload: { frontierNodeId: frontierNodeId! },
+      payload: { frontierNodeId },
     });
 
     // Energy deducted
