@@ -133,6 +133,10 @@ function MiningElementList({
  * the player takes off. Each completed cycle dispatches ADVANCE_MINING (1 unit,
  * atomic number logged to the codex). Accelerate Extraction applies the
  * exponential time-skip clicker to the active cycle.
+ *
+ * The element selector, extraction meter, and Accelerate Extraction clicker
+ * stay in the scrollable middle area; Take Off / Leave Surface (secondary)
+ * lives in the action dock.
  */
 export function MiningScreen({
   bodyName = 'Surface',
@@ -157,7 +161,26 @@ export function MiningScreen({
         />
         <MiningCycle element={el} onCycleComplete={onCycleComplete} />
       </div>
-      <ActionButton variant="outline" className="w-full" onClick={onTakeOff}>
+    </div>
+  );
+}
+
+interface MiningScreenActionDockProps {
+  onTakeOff: () => void;
+}
+
+/**
+ * MiningScreenActionDock — state-change action bar for the mining screen.
+ * Secondary: Take Off / Leave Surface.
+ */
+export function MiningScreenActionDock({ onTakeOff }: MiningScreenActionDockProps) {
+  return (
+    <div className="flex w-full gap-2">
+      <ActionButton
+        variant="secondary"
+        className="min-h-[48px] min-w-[44px] flex-1"
+        onClick={onTakeOff}
+      >
         Take Off / Leave Surface
       </ActionButton>
     </div>

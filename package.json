@@ -17,6 +17,7 @@
     "test:e2e": "playwright test --project=chromium-app-ci --project=webkit-app-ci",
     "test:e2e:storybook": "playwright test --project=chromium-storybook-audit --project=webkit-storybook-audit",
     "test:e2e:all": "playwright test",
+    "screenshots": "playwright test tests/e2e/capture-screenshots.spec.ts --project=chromium-app-ci",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit",

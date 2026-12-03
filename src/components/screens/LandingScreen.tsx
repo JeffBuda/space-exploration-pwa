@@ -49,6 +49,10 @@ function LandingHeader({ bodyName, safety }: { bodyName: string; safety: 'safe' 
  * the parent dispatches ADVANCE_LANDING with the body's safety: Safe →
  * LANDED_MINING, Unsafe → UNSAFE_RECOVERY (UnsafeRecoveryModal overlays this
  * screen). Leave / Abort Descent returns to ORBITING_BODY / STAR_SYSTEM_HUB.
+ *
+ * The descent meter and Accelerate Descent clicker stay in the scrollable
+ * middle area; Abort Descent and Leave to System (both secondary) live in the
+ * action dock.
  */
 export function LandingScreen({
   bodyName = 'Mars',
@@ -101,14 +105,40 @@ export function LandingScreen({
       {!complete ? (
         <CadenceClickerButton label="Land / Accelerate Descent" onTap={handleDescentTap} />
       ) : null}
-      <div className="flex w-full flex-wrap gap-2">
-        <ActionButton variant="outline" className="flex-1" onClick={onBackToOrbit}>
+    </div>
+  );
+}
+
+interface LandingScreenActionDockProps {
+  onBackToOrbit?: () => void;
+  onLeave?: () => void;
+}
+
+/**
+ * LandingScreenActionDock — state-change action bar for the landing screen.
+ * Secondary: Abort Descent and Leave to System.
+ */
+export function LandingScreenActionDock({ onBackToOrbit, onLeave }: LandingScreenActionDockProps) {
+  return (
+    <div className="flex w-full flex-wrap gap-2">
+      {onBackToOrbit && (
+        <ActionButton
+          variant="secondary"
+          className="min-h-[48px] min-w-[44px] flex-1"
+          onClick={onBackToOrbit}
+        >
           Abort Descent
         </ActionButton>
-        <ActionButton variant="outline" className="flex-1" onClick={onLeave}>
+      )}
+      {onLeave && (
+        <ActionButton
+          variant="secondary"
+          className="min-h-[48px] min-w-[44px] flex-1"
+          onClick={onLeave}
+        >
           <ArrowLeft className="mr-2 h-4 w-4" /> Leave to System
         </ActionButton>
-      </div>
+      )}
     </div>
   );
 }

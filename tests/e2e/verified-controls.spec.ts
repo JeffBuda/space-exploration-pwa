@@ -396,6 +396,55 @@ test.describe('Verified controls — default mode (showWipFeatures off)', () => 
   });
 });
 
+// ── US-012: action dock verification ───────────────────────────────────────
+
+test.describe('Screen action dock', () => {
+  let pageErrors: string[];
+  let consoleErrors: string[];
+
+  test.beforeEach(async ({ page }) => {
+    const tracked = attachErrorTracking(page);
+    pageErrors = tracked.pageErrors;
+    consoleErrors = tracked.consoleErrors;
+  });
+
+  test('renders above the bottom drawer at 390x844 with >=48px buttons and zero overlap', async ({
+    page,
+  }) => {
+    await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
+    await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible();
+
+    const dock = page.locator('[data-testid="screen-action-dock"]');
+    await expect(dock).toBeVisible();
+
+    const drawer = page.locator('[data-testid="bottom-drawer"]');
+    await expect(drawer).toBeVisible();
+
+    const dockBox = await dock.boundingBox();
+    const drawerBox = await drawer.boundingBox();
+    expect(dockBox).not.toBeNull();
+    expect(drawerBox).not.toBeNull();
+    if (!dockBox || !drawerBox) return;
+
+    // The action bar sits directly above the bottom drawer / tab bar.
+    expect(dockBox.y + dockBox.height).toBeLessThanOrEqual(drawerBox.y + 1);
+
+    // Every dock button clears the 48px x 44px touch-target floor.
+    const buttons = dock.locator('button');
+    const count = await buttons.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i++) {
+      const box = await buttons.nth(i).boundingBox();
+      expect(box).not.toBeNull();
+      if (!box) continue;
+      expect(box.height).toBeGreaterThanOrEqual(48);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+
+    await assertQuiet(pageErrors, consoleErrors, 'screen action dock');
+  });
+});
+
 // ── WIP mode: the toggle reveals wip controls with WIP badges ──────────────
 
 test.describe('Show WIP Features toggle (Debug drawer tab)', () => {

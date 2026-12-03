@@ -78,76 +78,26 @@ function continueRouteCTA(routeSummary: RouteSummary | undefined) {
   };
 }
 
-function SpaceportActions({
-  hasRoute,
-  canAfford,
-  energyShortfall,
-  firstLeg,
-  onEnterMarket,
-  onUndock,
-  onContinueRoute,
-}: {
-  hasRoute: boolean;
-  canAfford: boolean;
-  energyShortfall: number;
-  firstLeg?: { toNodeName: string; energyCost: number };
-  onEnterMarket?: () => void;
-  onUndock?: () => void;
-  onContinueRoute?: () => void;
-}) {
-  return (
-    <div className="w-full space-y-2">
-      <ActionButton variant="default" className="w-full" onClick={onEnterMarket}>
-        <Store className="mr-2 h-4 w-4" /> Enter Spaceport Market
-      </ActionButton>
-      <ActionButton variant="secondary" className="w-full" onClick={onUndock}>
-        <RotateCcw className="mr-2 h-4 w-4" /> Undock to System Orbit
-      </ActionButton>
-      {hasRoute && (
-        <ActionButton
-          variant="default"
-          className="w-full"
-          disabled={!canAfford}
-          onClick={onContinueRoute}
-        >
-          <ArrowRight className="mr-2 h-4 w-4" />
-          {canAfford
-            ? `Continue Route → ${firstLeg?.toNodeName ?? 'Next'} (${firstLeg?.energyCost ?? 0} EN)`
-            : `Insufficient Energy (Need ${energyShortfall} EN)`}
-        </ActionButton>
-      )}
-    </div>
-  );
-}
-
-/**
- * SpaceportWelcomeScreen — arrival at a Spaceport (SPACEPORT_WELCOME).
- * Port greeting, Credits / Energy / Cargo summary, Enter Market, Undock to
- * System Orbit, and Continue Route when queued legs remain.
- */
-export function SpaceportWelcomeScreen({
-  systemName = 'Spaceport',
-  credits = 0,
-  energy = 0,
-  maxEnergy = 0,
-  cargoCount = 0,
-  routeSummary,
-  onEnterMarket,
-  onUndock,
-  onContinueRoute,
-}: {
+interface SpaceportWelcomeScreenBodyProps {
   systemName?: string;
   credits?: number;
   energy?: number;
   maxEnergy?: number;
   cargoCount?: number;
-  routeSummary?: RouteSummary;
-  onEnterMarket?: () => void;
-  onUndock?: () => void;
-  onContinueRoute?: () => void;
-}) {
-  const cta = continueRouteCTA(routeSummary);
+}
 
+/**
+ * SpaceportWelcomeScreenBody — scrollable middle content for the spaceport
+ * welcome screen. Port greeting, highlights, and Credits / Energy / Cargo
+ * summary. State-change buttons live in SpaceportWelcomeScreenActionDock.
+ */
+export function SpaceportWelcomeScreenBody({
+  systemName = 'Spaceport',
+  credits = 0,
+  energy = 0,
+  maxEnergy = 0,
+  cargoCount = 0,
+}: SpaceportWelcomeScreenBodyProps) {
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
       <SpaceportHeader systemName={systemName} />
@@ -158,15 +108,63 @@ export function SpaceportWelcomeScreen({
         maxEnergy={maxEnergy}
         cargoCount={cargoCount}
       />
-      <SpaceportActions
-        hasRoute={cta.hasRoute}
-        canAfford={cta.canAfford}
-        energyShortfall={cta.energyShortfall}
-        firstLeg={cta.firstLeg}
-        onEnterMarket={onEnterMarket}
-        onUndock={onUndock}
-        onContinueRoute={onContinueRoute}
-      />
     </div>
   );
 }
+
+interface SpaceportWelcomeScreenActionDockProps {
+  routeSummary?: RouteSummary;
+  onEnterMarket?: () => void;
+  onUndock?: () => void;
+  onContinueRoute?: () => void;
+}
+
+/**
+ * SpaceportWelcomeScreenActionDock — state-change action bar for the spaceport
+ * welcome screen. Primary: Enter Spaceport Market. Secondary: Continue Route
+ * (when active) and Undock to System Orbit.
+ */
+export function SpaceportWelcomeScreenActionDock({
+  routeSummary,
+  onEnterMarket,
+  onUndock,
+  onContinueRoute,
+}: SpaceportWelcomeScreenActionDockProps) {
+  const cta = continueRouteCTA(routeSummary);
+
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <ActionButton
+        variant="default"
+        className="min-h-[48px] w-full min-w-[44px]"
+        onClick={onEnterMarket}
+      >
+        <Store className="mr-2 h-4 w-4" /> Enter Spaceport Market
+      </ActionButton>
+      {cta.hasRoute && onContinueRoute && (
+        <ActionButton
+          variant="secondary"
+          className="min-h-[48px] w-full min-w-[44px]"
+          disabled={!cta.canAfford}
+          onClick={onContinueRoute}
+        >
+          <ArrowRight className="mr-2 h-4 w-4" />
+          {cta.canAfford
+            ? `Continue Route → ${cta.firstLeg?.toNodeName ?? 'Next'} (${cta.firstLeg?.energyCost ?? 0} EN)`
+            : `Insufficient Energy (Need ${cta.energyShortfall} EN)`}
+        </ActionButton>
+      )}
+      {onUndock && (
+        <ActionButton
+          variant="secondary"
+          className="min-h-[48px] w-full min-w-[44px]"
+          onClick={onUndock}
+        >
+          <RotateCcw className="mr-2 h-4 w-4" /> Undock to System Orbit
+        </ActionButton>
+      )}
+    </div>
+  );
+}
+
+export { SpaceportWelcomeScreenBody as SpaceportWelcomeScreen };

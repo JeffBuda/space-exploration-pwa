@@ -1,6 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { getVisibleDrawerTabs } from '@/lib/featureFlags';
-import { gameReducer, type GameState, type GameAction } from '@/engine/gameStateMachine';
+import {
+  gameReducer,
+  type GameState,
+  type GameAction,
+  type GamePhase,
+} from '@/engine/gameStateMachine';
 import { formatElapsedDuration, type OfflineResolution } from '@/engine/offlineProgression';
 import {
   computeRouteSummary,
@@ -21,12 +26,21 @@ import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
 import { WelcomeBackModal } from '@/components/screens/WelcomeBackModal';
 import { Screen } from '@/components/layout/Screen';
-import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
-import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScreen';
-import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScreen';
-import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
-import { LandingScreen } from '@/components/screens/LandingScreen';
-import { MiningScreen } from '@/components/screens/MiningScreen';
+import {
+  StarSystemScreenBody as StarSystemScreen,
+  StarSystemScreenActionDock,
+} from '@/components/screens/StarSystemScreen';
+import {
+  SpaceportWelcomeScreenBody as SpaceportWelcomeScreen,
+  SpaceportWelcomeScreenActionDock,
+} from '@/components/screens/SpaceportWelcomeScreen';
+import {
+  SpaceportMarketScreen,
+  SpaceportMarketScreenActionDock,
+} from '@/components/screens/SpaceportMarketScreen';
+import { OrbitingScreen, OrbitingScreenActionDock } from '@/components/screens/OrbitingScreen';
+import { LandingScreen, LandingScreenActionDock } from '@/components/screens/LandingScreen';
+import { MiningScreen, MiningScreenActionDock } from '@/components/screens/MiningScreen';
 import { UnsafeRecoveryModal } from '@/components/screens/UnsafeRecoveryModal';
 import { usePersistentGame } from '@/hooks/usePersistentGame';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
@@ -159,13 +173,11 @@ function renderPirateLoss(state: GameState, dispatch: GameDispatch) {
   );
 }
 
-function renderVictory(dispatch: GameDispatch, showWipFeatures: boolean) {
+function renderVictory(dispatch: GameDispatch) {
   return (
     <VictoryScreen
       onEndlessMode={() => dispatch({ type: 'CONTINUE_ENDLESS_MODE' })}
-      onInspectCodex={() => {}}
       onNewRun={() => dispatch({ type: 'RESET_NEW_RUN' })}
-      showWipFeatures={showWipFeatures}
     />
   );
 }
@@ -173,26 +185,50 @@ function renderVictory(dispatch: GameDispatch, showWipFeatures: boolean) {
 // ── Composite Screen shell (TopHudBar + phase screen + 6-tab BottomDrawer) ─
 
 function renderStarSystemHub(state: GameState, view: HubView) {
-  const { dispatch, node, summary, onContinueRoute } = view;
+  const { dispatch, node } = view;
   return (
     <StarSystemScreen
       systemName={node.name}
       systemSafety={node.safety}
-      hasSpaceport={node.hasSpaceport}
-      routeSummary={summary}
       onSelectBody={(body) => dispatch({ type: 'SELECT_BODY', payload: { bodyId: body.id } })}
-      onOpenSpaceport={
-        node.hasSpaceport
-          ? () => dispatch({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } })
-          : undefined
-      }
-      onContinueRoute={onContinueRoute}
     />
   );
 }
 
+/** Map the active GamePhase to a read-only screen title for the top HUD bar. */
+function screenTitleForPhase(gamePhase: GamePhase): string {
+  switch (gamePhase) {
+    case 'INSTALL_GATE':
+      return 'Install';
+    case 'STAR_SYSTEM_HUB':
+      return 'Star System';
+    case 'SPACEPORT_WELCOME':
+      return 'Spaceport';
+    case 'SPACEPORT_MARKET':
+      return 'Market';
+    case 'IN_TRANSIT':
+      return 'Star Travel';
+    case 'ORBITING_BODY':
+      return 'Orbiting';
+    case 'LANDING_APPROACH':
+      return 'Landing';
+    case 'LANDED_MINING':
+      return 'Mining';
+    case 'PIRATE_ENCOUNTER':
+      return 'Pirate Ambush';
+    case 'PIRATE_LOSS':
+      return 'Breach Report';
+    case 'UNSAFE_RECOVERY':
+      return 'Unsafe Recovery';
+    case 'CODEX_VICTORY':
+      return 'Codex Victory';
+    default:
+      return '';
+  }
+}
+
 function renderSpaceportWelcome(state: GameState, view: HubView) {
-  const { dispatch, node, summary, onContinueRoute } = view;
+  const { node } = view;
   return (
     <SpaceportWelcomeScreen
       systemName={node.name}
@@ -200,10 +236,6 @@ function renderSpaceportWelcome(state: GameState, view: HubView) {
       energy={state.currentEnergy}
       maxEnergy={state.maxEnergy}
       cargoCount={totalCargoUnits(state.cargo)}
-      routeSummary={summary}
-      onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
-      onUndock={() => dispatch({ type: 'UNDOCK_TO_ORBIT' })}
-      onContinueRoute={onContinueRoute}
     />
   );
 }
@@ -227,7 +259,6 @@ function renderSpaceportMarket(state: GameState, dispatch: GameDispatch) {
           payload: { direction: 'SELL', symbol, quantity, price, atomicNumber },
         })
       }
-      onLeaveMarket={() => dispatch({ type: 'LEAVE_MARKET' })}
     />
   );
 }
@@ -327,7 +358,8 @@ function renderShell(
   mapNodes: Record<string, StarNode>,
   mapEdges: RouteEdge[],
   showWipFeatures: boolean,
-  onToggleShowWipFeatures: () => void
+  onToggleShowWipFeatures: () => void,
+  actionDock?: React.ReactNode
 ): React.ReactNode {
   const {
     credits,
@@ -343,6 +375,7 @@ function renderShell(
     <div className="relative h-full w-full overflow-hidden bg-background">
       <TopHudBar
         systemName={currentLocationId}
+        screenTitle={screenTitleForPhase(state.gamePhase)}
         credits={credits}
         energy={currentEnergy}
         regenLabel={state.gamePhase === 'LANDED_MINING' ? '0 EN/m (Mining)' : '+1.0 EN/m'}
@@ -359,6 +392,7 @@ function renderShell(
         // TopHudBar above is position: fixed (~54 px). Push Screen content down so the
         // BottomDrawer (and its close/minimize handle) never renders under the status bar.
         className="pt-14"
+        actionDock={actionDock}
         drawerData={{
           currentLocationId,
           activeRoute: [...activeRoute],
@@ -395,7 +429,8 @@ function renderShellScreen(
 ): React.ReactNode {
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
   switch (state.gamePhase) {
-    case 'STAR_SYSTEM_HUB':
+    case 'STAR_SYSTEM_HUB': {
+      const { dispatch, node, summary, onContinueRoute } = view;
       return renderShell(
         state,
         renderStarSystemHub(state, view),
@@ -404,9 +439,25 @@ function renderShellScreen(
         mapNodes,
         mapEdges,
         showWipFeatures,
-        onToggleShowWipFeatures
+        onToggleShowWipFeatures,
+        <StarSystemScreenActionDock
+          hasSpaceport={node.hasSpaceport}
+          routeSummary={summary}
+          onOpenSpaceport={
+            node.hasSpaceport
+              ? () => dispatch({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } })
+              : undefined
+          }
+          onContinueRoute={onContinueRoute}
+          onSelectBody={(body: CelestialBody) =>
+            dispatch({ type: 'SELECT_BODY', payload: { bodyId: body.id } })
+          }
+          showWipFeatures={showWipFeatures}
+        />
       );
-    case 'SPACEPORT_WELCOME':
+    }
+    case 'SPACEPORT_WELCOME': {
+      const { dispatch, node, summary, onContinueRoute } = view;
       return renderShell(
         state,
         renderSpaceportWelcome(state, view),
@@ -415,19 +466,29 @@ function renderShellScreen(
         mapNodes,
         mapEdges,
         showWipFeatures,
-        onToggleShowWipFeatures
+        onToggleShowWipFeatures,
+        <SpaceportWelcomeScreenActionDock
+          routeSummary={summary}
+          onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
+          onUndock={() => dispatch({ type: 'UNDOCK_TO_ORBIT' })}
+          onContinueRoute={onContinueRoute}
+        />
       );
-    case 'SPACEPORT_MARKET':
+    }
+    case 'SPACEPORT_MARKET': {
+      const { dispatch } = view;
       return renderShell(
         state,
-        renderSpaceportMarket(state, view.dispatch),
+        renderSpaceportMarket(state, dispatch),
         gameTabCallbacks,
         view,
         mapNodes,
         mapEdges,
         showWipFeatures,
-        onToggleShowWipFeatures
+        onToggleShowWipFeatures,
+        <SpaceportMarketScreenActionDock onLeaveMarket={() => dispatch({ type: 'LEAVE_MARKET' })} />
       );
+    }
     case 'ORBITING_BODY':
       return renderShell(
         state,
@@ -437,7 +498,12 @@ function renderShellScreen(
         mapNodes,
         mapEdges,
         showWipFeatures,
-        onToggleShowWipFeatures
+        onToggleShowWipFeatures,
+        <OrbitingScreenActionDock
+          onApproachLanding={() => view.dispatch({ type: 'APPROACH_LANDING' })}
+          onBackToSystem={() => view.dispatch({ type: 'BACK_TO_SYSTEM' })}
+          isScanned={state.scannedBodyIds.includes(state.selectedBodyId ?? '')}
+        />
       );
     case 'LANDING_APPROACH':
       return renderShell(
@@ -448,7 +514,11 @@ function renderShellScreen(
         mapNodes,
         mapEdges,
         showWipFeatures,
-        onToggleShowWipFeatures
+        onToggleShowWipFeatures,
+        <LandingScreenActionDock
+          onBackToOrbit={() => view.dispatch({ type: 'ABORT_LANDING' })}
+          onLeave={() => view.dispatch({ type: 'BACK_TO_SYSTEM' })}
+        />
       );
     case 'UNSAFE_RECOVERY':
       return renderShell(
@@ -459,7 +529,11 @@ function renderShellScreen(
         mapNodes,
         mapEdges,
         showWipFeatures,
-        onToggleShowWipFeatures
+        onToggleShowWipFeatures,
+        <LandingScreenActionDock
+          onBackToOrbit={() => view.dispatch({ type: 'ABORT_LANDING' })}
+          onLeave={() => view.dispatch({ type: 'BACK_TO_SYSTEM' })}
+        />
       );
     case 'LANDED_MINING':
       return renderShell(
@@ -470,7 +544,8 @@ function renderShellScreen(
         mapNodes,
         mapEdges,
         showWipFeatures,
-        onToggleShowWipFeatures
+        onToggleShowWipFeatures,
+        <MiningScreenActionDock onTakeOff={() => view.dispatch({ type: 'TAKE_OFF' })} />
       );
     default:
       return renderShell(
@@ -690,7 +765,7 @@ export const App = () => {
       content = renderPirateLoss(state, dispatch);
       break;
     case 'CODEX_VICTORY':
-      content = renderVictory(dispatch, showWipFeatures);
+      content = renderVictory(dispatch);
       break;
     default:
       content = renderShellScreen(

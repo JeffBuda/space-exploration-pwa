@@ -43,6 +43,8 @@ export interface ScreenProps {
   drawerData?: BottomDrawerTabData;
   /** Optional extra classes merged onto the root element (e.g. top clearance for a fixed header). */
   className?: string;
+  /** State-change action bar rendered between the scrollable middle content and the bottom drawer. */
+  actionDock?: React.ReactNode;
 }
 
 export interface LogEntry {
@@ -149,6 +151,7 @@ export function Screen(props: ScreenProps) {
     tabs,
     drawerData,
     className,
+    actionDock,
   } = props;
 
   const [internalDrawerState, setInternalDrawerState] = useState<DrawerState>(
@@ -182,6 +185,14 @@ export function Screen(props: ScreenProps) {
         regenLabel={regenLabel}
       />
       <ScreenMain children={children} drawerState={drawerState} />
+      {actionDock ? (
+        <div
+          data-testid="screen-action-dock"
+          className="flex flex-col gap-1 border-t border-border bg-card/95 p-2 pb-1 pt-1"
+        >
+          {actionDock}
+        </div>
+      ) : null}
       <BottomDrawer
         drawerState={drawerState}
         onDrawerStateChange={handleDrawerStateChange}

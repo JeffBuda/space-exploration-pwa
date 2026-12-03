@@ -8,3 +8,4 @@ storybook-static/
 .env.local
 /test-results/
 /playwright-report/
+/artifacts/

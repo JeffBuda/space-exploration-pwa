@@ -11,7 +11,6 @@ interface SpaceportMarketScreenProps {
   market: PortMarket;
   onBuy?: (symbol: string, quantity: number, price: number, atomicNumber: number) => void;
   onSell?: (symbol: string, quantity: number, price: number, atomicNumber: number) => void;
-  onLeaveMarket?: () => void;
 }
 
 /**
@@ -20,6 +19,10 @@ interface SpaceportMarketScreenProps {
  * [1.10x, 1.80x], whole-integer CR, ask strictly above bid. Element
  * selector with -1 / +1 / MAX integer quantity stepper; Buy / Sell dispatch
  * EXECUTE_TRADE and credits/cargo update immediately.
+ *
+ * The element selector, quantity stepper, Buy, and Sell stay in the scrollable
+ * middle area; Leave Market moves to the action dock (see
+ * SpaceportMarketScreenActionDock).
  */
 
 function canBuy(price: PortPrice | undefined, credits: number, qty: number): boolean {
@@ -47,7 +50,6 @@ export function SpaceportMarketScreen({
   market,
   onBuy,
   onSell,
-  onLeaveMarket,
 }: SpaceportMarketScreenProps) {
   const [selectedSymbol, setSelectedSymbol] = useState(Object.keys(market.prices)[0] ?? 'Fe');
   const [qty, setQty] = useState(1);
@@ -120,9 +122,32 @@ export function SpaceportMarketScreen({
           Sell {qty} @ {bid} CR
         </ActionButton>
       </div>
-      <ActionButton variant="outline" className="w-full" onClick={onLeaveMarket}>
-        Leave Market
-      </ActionButton>
+    </div>
+  );
+}
+
+interface SpaceportMarketScreenActionDockProps {
+  onLeaveMarket?: () => void;
+}
+
+/**
+ * SpaceportMarketScreenActionDock — state-change action bar for the spaceport
+ * market. Secondary: Leave Market.
+ */
+export function SpaceportMarketScreenActionDock({
+  onLeaveMarket,
+}: SpaceportMarketScreenActionDockProps) {
+  return (
+    <div className="flex w-full gap-2">
+      {onLeaveMarket && (
+        <ActionButton
+          variant="secondary"
+          className="min-h-[48px] min-w-[44px] flex-1"
+          onClick={onLeaveMarket}
+        >
+          Leave Market
+        </ActionButton>
+      )}
     </div>
   );
 }

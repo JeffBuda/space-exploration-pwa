@@ -191,7 +191,15 @@ function resolveRegenLabel(phase: string): string {
  * game state (credits, energy, cargo, codex, log) so the Screen top bar,
  * drawer tabs, and middle viewport all reflect live changes.
  */
-function DemoShell({ phase, children }: { phase: string; children: (api: DemoApi) => ReactNode }) {
+function DemoShell({
+  phase,
+  children,
+  actionDock,
+}: {
+  phase: string;
+  children: (api: DemoApi) => ReactNode;
+  actionDock?: ReactNode;
+}) {
   const initial = phaseInitialState(phase);
   const [credits, setCredits] = useState(initial.credits ?? 0);
   const [energy, setEnergy] = useState(initial.energy ?? MAX_ENERGY);
@@ -250,6 +258,7 @@ function DemoShell({ phase, children }: { phase: string; children: (api: DemoApi
       regenLabel={resolveRegenLabel(phase)}
       activeTab={activeTab}
       onActiveTabChange={setActiveTab}
+      actionDock={actionDock}
       drawerData={{
         nodes: undefined,
         edges: undefined,
@@ -338,33 +347,7 @@ export const StarSystemHub: Story = {
   },
   render: () => (
     <DemoShell phase="STAR_SYSTEM_HUB">
-      {() => {
-        return (
-          <StarSystemScreen
-            routeSummary={{
-              legs: [
-                {
-                  legIndex: 0,
-                  fromNodeId: 'sol',
-                  toNodeId: 'proxima',
-                  toNodeName: 'Proxima Centauri',
-                  distanceLY: 4.2,
-                  energyCost: 42,
-                  durationSeconds: 126,
-                },
-              ],
-              totalDistanceLY: 4.2,
-              totalEnergyCost: 42,
-              totalDurationSeconds: 126,
-              canAfford: true,
-              energyShortfall: 0,
-            }}
-            onSelectBody={() => {}}
-            onOpenSpaceport={() => {}}
-            onContinueRoute={() => {}}
-          />
-        );
-      }}
+      {() => <StarSystemScreen systemName="Sol" systemSafety="Safe" onSelectBody={() => {}} />}
     </DemoShell>
   ),
 };
@@ -384,9 +367,9 @@ export const SpaceportWelcome: Story = {
       {(api) => (
         <SpaceportWelcomeScreen
           credits={api.credits}
-          onEnterMarket={() => {}}
-          onUndock={() => {}}
-          onContinueRoute={() => {}}
+          energy={api.energy}
+          maxEnergy={MAX_ENERGY}
+          cargoCount={0}
         />
       )}
     </DemoShell>
@@ -418,7 +401,6 @@ export const SpaceportMarket: Story = {
             api.addCredits(price * qty);
             api.addCargo(symbol, -qty);
           }}
-          onLeaveMarket={() => {}}
         />
       )}
     </DemoShell>
@@ -610,9 +592,7 @@ export const CodexVictory: Story = {
             totalResourcesMined: 314,
           }}
           onEndlessMode={() => {}}
-          onInspectCodex={() => {}}
           onNewRun={() => {}}
-          showWipFeatures={true}
         />
       )}
     </DemoShell>

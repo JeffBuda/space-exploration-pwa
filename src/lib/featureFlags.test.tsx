@@ -19,6 +19,7 @@ import {
   isDrawerTabEnabled,
   isFeatureEnabled,
   isScreenEnabled,
+  getControlReadiness,
   type DrawerTabId,
 } from './featureFlags';
 import { BottomDrawer } from '@/components/layout/BottomDrawer';
@@ -149,6 +150,34 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(isControlEnabled('victory.inspect-codex', false)).toBe(false);
     expect(isControlEnabled('market.buy', false)).toBe(true);
     expect(isControlEnabled('does-not-exist', false)).toBe(false);
+  });
+
+  it('action-dock control IDs are registered and verified by default', () => {
+    // Every state-change button promoted to the action dock must be present in
+    // the readiness registry and verified (visible without the WIP toggle).
+    const dockControls = [
+      'star-system.continue-route',
+      'star-system.enter-spaceport',
+      'star-system.select-body',
+      'spaceport.enter-market',
+      'spaceport.continue-route',
+      'spaceport.undock',
+      'market.leave-market',
+      'orbiting.approach-landing',
+      'orbiting.back-to-system',
+      'landing.abort-descent',
+      'landing.leave-to-system',
+      'mining.take-off',
+      'transit.cancel-hop',
+      'pirate-loss.continue-transit',
+      'recovery.accept-tow',
+      'victory.endless-mode',
+      'victory.new-run',
+    ];
+    for (const controlId of dockControls) {
+      expect(isControlEnabled(controlId, false), `${controlId} should be verified`).toBe(true);
+      expect(getControlReadiness(controlId)).toBe('verified');
+    }
   });
 });
 

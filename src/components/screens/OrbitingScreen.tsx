@@ -147,14 +147,6 @@ function PreScanPanel({
   );
 }
 
-function ApproachButton({ onClick, disabled }: { onClick?: () => void; disabled?: boolean }) {
-  return (
-    <ActionButton variant="default" className="w-full" disabled={disabled} onClick={onClick}>
-      Approach / Prepare Landing
-    </ActionButton>
-  );
-}
-
 /**
  * OrbitingScreen — focused orbital view around a celestial body.
  * Pre-scan: spectral hints only, Safe/Unsafe hidden, Approach Landing disabled.
@@ -162,6 +154,10 @@ function ApproachButton({ onClick, disabled }: { onClick?: () => void; disabled?
  * deltas + exponential time-skip clicker); at 0 the parent dispatches
  * START_OR_ADVANCE_SCAN, revealing Safe/Unsafe status and minable elements.
  * Post-scan: Approach Landing enabled once scanned.
+ *
+ * The scan meter and Accelerate Scan clicker stay in the scrollable middle
+ * area; Approach Landing (primary) and Back to System (secondary) live in the
+ * action dock.
  */
 export function OrbitingScreen({
   bodyName = 'Earth',
@@ -207,13 +203,44 @@ export function OrbitingScreen({
       ) : (
         <ScannedElementsPanel elements={minableElements} />
       )}
+    </div>
+  );
+}
 
-      {isScanned ? (
-        <ApproachButton onClick={onApproachLanding} disabled={!onApproachLanding} />
-      ) : null}
-      <ActionButton variant="outline" className="w-full" onClick={onBackToSystem}>
-        Back to System
+interface OrbitingScreenActionDockProps {
+  onApproachLanding?: () => void;
+  onBackToSystem?: () => void;
+  isScanned: boolean;
+}
+
+/**
+ * OrbitingScreenActionDock — state-change action bar for the orbiting screen.
+ * Primary: Approach Landing (enabled after scan). Secondary: Back to System.
+ */
+export function OrbitingScreenActionDock({
+  onApproachLanding,
+  onBackToSystem,
+  isScanned,
+}: OrbitingScreenActionDockProps) {
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <ActionButton
+        variant="default"
+        className="min-h-[48px] w-full min-w-[44px]"
+        disabled={!isScanned || !onApproachLanding}
+        onClick={onApproachLanding}
+      >
+        Approach / Prepare Landing
       </ActionButton>
+      {onBackToSystem && (
+        <ActionButton
+          variant="secondary"
+          className="min-h-[48px] w-full min-w-[44px]"
+          onClick={onBackToSystem}
+        >
+          Back to System
+        </ActionButton>
+      )}
     </div>
   );
 }

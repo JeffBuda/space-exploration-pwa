@@ -1,6 +1,6 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { Sparkles, ArrowLeft } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 
 export interface PrestigeStats {
   systemsDiscovered: number;
@@ -11,23 +11,18 @@ export interface PrestigeStats {
 export interface VictoryScreenProps {
   prestige?: PrestigeStats;
   onEndlessMode?: () => void;
-  onInspectCodex?: () => void;
   onNewRun?: () => void;
-  /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
-  showWipFeatures?: boolean;
 }
 
 /**
  * VictoryScreen — win state upon logging all 118 Periodic Table elements.
- * Displays all 3 Prestige counters; Continue in Endless Play Mode / Inspect
- * Full Codex / Start New Run.
+ * Displays all 3 Prestige counters; Continue in Endless Play Mode (primary)
+ * and Start New Run (secondary) live in the bottom action dock.
  */
 export function VictoryScreen({
   prestige = { systemsDiscovered: 12, planetsDiscovered: 4, totalResourcesMined: 314 },
   onEndlessMode,
-  onInspectCodex,
   onNewRun,
-  showWipFeatures = false,
 }: VictoryScreenProps) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 p-4 text-center">
@@ -52,21 +47,28 @@ export function VictoryScreen({
           <span className="font-mono text-lg font-bold">{prestige.totalResourcesMined}</span>
         </div>
       </div>
-      <div className="flex w-full flex-col gap-2">
-        <ActionButton variant="default" className="w-full" onClick={onEndlessMode}>
-          Continue in Endless Play Mode
-        </ActionButton>
-        {showWipFeatures && (
-          <ActionButton variant="secondary" className="w-full" onClick={onInspectCodex}>
-            <ArrowLeft className="mr-2 h-4 w-4" /> Inspect Full Codex
-            <StatusBadge tone="alert" compact className="ml-2">
-              WIP
-            </StatusBadge>
+      <div
+        className="w-full border-t border-border bg-card/95 p-2 pb-1 pt-1"
+        data-testid="screen-action-dock"
+      >
+        <div className="flex w-full flex-col gap-2">
+          <ActionButton
+            variant="default"
+            className="min-h-[48px] w-full min-w-[44px]"
+            onClick={onEndlessMode}
+          >
+            Continue in Endless Play Mode
           </ActionButton>
-        )}
-        <ActionButton variant="destructive" className="w-full" onClick={onNewRun}>
-          Start New Run
-        </ActionButton>
+          {onNewRun && (
+            <ActionButton
+              variant="secondary"
+              className="min-h-[48px] w-full min-w-[44px]"
+              onClick={onNewRun}
+            >
+              Start New Run
+            </ActionButton>
+          )}
+        </div>
       </div>
     </div>
   );

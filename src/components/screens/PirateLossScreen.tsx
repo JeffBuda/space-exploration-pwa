@@ -16,6 +16,8 @@ export interface PirateLossScreenProps {
  * PirateLossScreen — defeat resolution (PIRATE_LOSS). Shows stolen cargo,
  * empty-hold override ("Hold Breached — Cargo Hold Was Empty (0 Units Stolen)"),
  * -5 EN thruster-damage penalty clamped at 0 EN, Continue Transit.
+ *
+ * Continue Transit (primary) lives in the bottom action dock.
  */
 export function PirateLossScreen({
   stolenCargo = [],
@@ -61,9 +63,18 @@ export function PirateLossScreen({
           Energy now: {clampedEnergy} / {maxEnergy}
         </p>
       </div>
-      <ActionButton variant="default" className="w-full" onClick={onContinueTransit}>
-        <HeartPulse className="mr-2 h-4 w-4" /> Continue Transit
-      </ActionButton>
+      <div
+        className="w-full border-t border-border bg-card/95 p-2 pb-1 pt-1"
+        data-testid="screen-action-dock"
+      >
+        <ActionButton
+          variant="default"
+          className="min-h-[48px] w-full min-w-[44px]"
+          onClick={onContinueTransit}
+        >
+          <HeartPulse className="mr-2 h-4 w-4" /> Continue Transit
+        </ActionButton>
+      </div>
     </div>
   );
 }
