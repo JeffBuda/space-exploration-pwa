@@ -109,6 +109,10 @@ function renderStarTravel(state: GameState, view: TransitView) {
       energyCost={hop.energyCost}
       remainingSeconds={hop.remainingSeconds}
       legsRemaining={Math.max(0, state.activeRoute.length - 1)}
+      systemName="Traveling"
+      credits={state.credits}
+      energy={state.currentEnergy}
+      regenLabel={'+1.0 EN/m'}
       onTick={(seconds) =>
         view.dispatch({
           type: 'TICK_TRANSIT',
@@ -124,10 +128,14 @@ function renderStarTravel(state: GameState, view: TransitView) {
 /** Ambush countdown duration in seconds (defensive: Sol-origin hops never ambush). */
 const AMBUSH_COUNTDOWN_SECONDS = 30;
 
-function renderPirateEncounter(dispatch: GameDispatch) {
+function renderPirateEncounter(state: GameState, dispatch: GameDispatch) {
   return (
     <PirateScreen
       remainingSeconds={AMBUSH_COUNTDOWN_SECONDS}
+      systemName="Ambush"
+      credits={state.credits}
+      energy={state.currentEnergy}
+      regenLabel={'+1.0 EN/m'}
       onEvade={() => dispatch({ type: 'EVADE_PULSE', payload: { evaded: true } })}
       onFail={() => dispatch({ type: 'PIRATE_BREACH' })}
       onDismiss={() => dispatch({ type: 'PIRATE_BREACH' })}
@@ -146,7 +154,10 @@ function renderPirateLoss(state: GameState, dispatch: GameDispatch) {
       stolenCargo={stolen}
       energy={state.currentEnergy}
       maxEnergy={state.maxEnergy}
+      systemName="Cargo Lost"
+      credits={state.credits}
       hasEmptyHold={empty}
+      regenLabel={'+1.0 EN/m'}
       onContinueTransit={() =>
         dispatch({
           type: 'ACKNOWLEDGE_PIRATE_LOSS',
@@ -662,7 +673,7 @@ export const App = () => {
       content = renderStarTravel(state, transitView);
       break;
     case 'PIRATE_ENCOUNTER':
-      content = renderPirateEncounter(dispatch);
+      content = renderPirateEncounter(state, dispatch);
       break;
     case 'PIRATE_LOSS':
       content = renderPirateLoss(state, dispatch);

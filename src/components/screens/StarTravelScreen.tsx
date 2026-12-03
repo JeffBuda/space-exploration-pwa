@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { TopHudBar } from '@/components/game/TopHudBar';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
@@ -16,6 +17,26 @@ export interface StarTravelScreenProps {
   onTick: (seconds: number) => void;
   onTimeSkip: (comboTier: number) => void;
   onCancelHop: () => void;
+  /** HUD bar metrics */
+  systemName: string;
+  credits: number;
+  energy: number;
+  regenLabel?: string;
+}
+
+/** Warp progress percentage (0–100). */
+function computeWarpProgress(legDurationSeconds: number, remainingSeconds: number): number {
+  return legDurationSeconds > 0
+    ? ((legDurationSeconds - remainingSeconds) / legDurationSeconds) * 100
+    : 0;
+}
+
+/** Human-readable remaining legs label. */
+function computeLegsLabel(legsRemaining: number): string {
+  if (legsRemaining > 0) {
+    return `${legsRemaining} leg${legsRemaining > 1 ? 's' : ''} remaining`;
+  }
+  return 'Final leg';
 }
 
 /**
@@ -34,6 +55,10 @@ export function StarTravelScreen({
   onTick,
   onTimeSkip,
   onCancelHop,
+  systemName,
+  credits,
+  energy,
+  regenLabel,
 }: StarTravelScreenProps) {
   const remainingRef = useRef(remainingSeconds);
   const onTickRef = useRef(onTick);
@@ -88,17 +113,16 @@ export function StarTravelScreen({
     onTimeSkip(newCombo);
   }, [comboTier, onTimeSkip]);
 
-  const progress =
-    legDurationSeconds > 0
-      ? ((legDurationSeconds - remainingSeconds) / legDurationSeconds) * 100
-      : 0;
-  const legsLabel =
-    legsRemaining > 0
-      ? `${legsRemaining} leg${legsRemaining > 1 ? 's' : ''} remaining`
-      : 'Final leg';
-
   return (
-    <div className="fixed inset-0 z-50 flex select-none flex-col items-center justify-center bg-background/95 p-6 font-sans backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex select-none flex-col items-center justify-start bg-background/95 p-6 pt-14 font-sans backdrop-blur-sm">
+      <TopHudBar
+        systemName={systemName}
+        credits={credits}
+        energy={energy}
+        regenLabel={regenLabel}
+        inTransit={true}
+        transitTargetName={toNodeId}
+      />
       <div className="w-full max-w-[360px] space-y-4 rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-semibold">{fromNodeId}</span>
@@ -106,12 +130,16 @@ export function StarTravelScreen({
           <span className="text-sm font-semibold">{toNodeId}</span>
         </div>
         <div className="space-y-1 text-center">
-          <ProgressMeter value={progress} label="Warp progress" accelerateTail />
+          <ProgressMeter
+            value={computeWarpProgress(legDurationSeconds, remainingSeconds)}
+            label="Warp progress"
+            accelerateTail
+          />
           <div className="font-mono text-2xl font-bold text-primary">
             {formatTimeHMS(remainingSeconds)}
           </div>
           <StatusBadge tone="secondary" compact>
-            {legsLabel}
+            {computeLegsLabel(legsRemaining)}
           </StatusBadge>
         </div>
         <div className="flex gap-2">

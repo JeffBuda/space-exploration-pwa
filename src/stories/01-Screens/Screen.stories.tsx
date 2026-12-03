@@ -443,6 +443,10 @@ export const InTransit: Story = {
           energyCost={7}
           remainingSeconds={45}
           legsRemaining={1}
+          systemName="Traveling"
+          credits={50}
+          energy={75}
+          regenLabel="+1.0 EN/m"
           onTick={() => {}}
           onTimeSkip={() => {}}
           onCancelHop={() => {}}
@@ -554,6 +558,10 @@ export const PirateEncounter: Story = {
       {() => (
         <PirateScreen
           remainingSeconds={60}
+          systemName="Ambush"
+          credits={50}
+          energy={75}
+          regenLabel="+1.0 EN/m"
           onEvade={() => {}}
           onFail={() => {}}
           onDismiss={() => {}}
@@ -580,7 +588,10 @@ export const PirateLoss: Story = {
           stolenCargo={[{ symbol: 'Au', name: 'Gold', quantity: 15 }]}
           energy={api.energy}
           maxEnergy={MAX_ENERGY}
+          systemName="Cargo Lost"
+          credits={api.credits ?? 50}
           hasEmptyHold={false}
+          regenLabel="+1.0 EN/m"
           onContinueTransit={() => {}}
         />
       )}

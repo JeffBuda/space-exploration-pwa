@@ -1,3 +1,4 @@
+import { TopHudBar } from '@/components/game/TopHudBar';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { CargoHoldList } from '@/components/game/CargoHoldList';
@@ -10,6 +11,10 @@ export interface PirateLossScreenProps {
   maxEnergy?: number;
   hasEmptyHold?: boolean;
   onContinueTransit?: () => void;
+  /** HUD bar metrics */
+  systemName: string;
+  credits: number;
+  regenLabel?: string;
 }
 
 /**
@@ -23,6 +28,9 @@ export function PirateLossScreen({
   maxEnergy = 100,
   hasEmptyHold = false,
   onContinueTransit,
+  systemName,
+  credits,
+  regenLabel,
 }: PirateLossScreenProps) {
   // Empty hold → thruster-damage energy penalty (clamped at 0 by the reducer).
   // Non-empty hold → cargo stolen; no energy penalty.
@@ -34,7 +42,13 @@ export function PirateLossScreen({
     : stolenCargo.map((c) => ({ symbol: c.symbol, quantity: c.quantity }));
 
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4">
+    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
+      <TopHudBar
+        systemName={systemName}
+        credits={credits}
+        energy={energy ?? 0}
+        regenLabel={regenLabel}
+      />
       <div className="flex items-center gap-2 text-center">
         <StatusBadge tone="destructive" compact>
           <ShieldAlert className="h-3 w-3" /> Captured

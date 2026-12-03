@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { TopHudBar } from '@/components/game/TopHudBar';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { useCadenceClicker } from '@/hooks/useCadenceClicker';
 import { useCountdownTimer } from '@/hooks/useCountdownTimer';
@@ -13,6 +14,11 @@ export interface PirateScreenProps {
   onEvade: () => void;
   onFail: () => void;
   onDismiss: () => void;
+  /** HUD bar metrics */
+  systemName: string;
+  credits: number;
+  energy: number;
+  regenLabel?: string;
 }
 
 /**
@@ -22,7 +28,16 @@ export interface PirateScreenProps {
  * evade (meter reaches 100% first) → continue transit with 0 cargo lost;
  * timer expires first → PIRATE_BREACH → PirateLossScreen.
  */
-export function PirateScreen({ remainingSeconds, onEvade, onFail, onDismiss }: PirateScreenProps) {
+export function PirateScreen({
+  remainingSeconds,
+  onEvade,
+  onFail,
+  onDismiss,
+  systemName,
+  credits,
+  energy,
+  regenLabel,
+}: PirateScreenProps) {
   const [charge, setCharge] = useState(0);
   const timer = useCountdownTimer({
     durationSeconds: remainingSeconds,
@@ -45,7 +60,13 @@ export function PirateScreen({ remainingSeconds, onEvade, onFail, onDismiss }: P
     charge >= EVASION_THRESHOLD ? 'evaded' : timer.remainingSeconds <= 0 ? 'failed' : 'active';
 
   return (
-    <div className="z-60 fixed inset-0 flex flex-col items-center justify-center bg-background/95 p-6 backdrop-blur-sm">
+    <div className="z-60 fixed inset-0 flex flex-col items-center justify-start bg-background/95 p-6 pt-14 backdrop-blur-sm">
+      <TopHudBar
+        systemName={systemName}
+        credits={credits}
+        energy={energy}
+        regenLabel={regenLabel}
+      />
       <PirateAmbushOverlay
         remainingSeconds={timer.remainingSeconds}
         charge={pct}
