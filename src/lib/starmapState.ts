@@ -3,10 +3,10 @@ import {
   STARTER_CARGO,
   START_SYSTEM_ID,
   ROUTE_EDGES,
-  buildRouteHops,
   isPirateHazardSystem,
   type StarNode as StarmapStarNode,
   type RouteEdge as StarmapRouteEdge,
+  type RouteHop as StarmapRouteHop,
 } from './starmap';
 import {
   selectNodeInEditMode,
@@ -91,6 +91,52 @@ export function buildEngineEdges(): RouteEdge[] {
   return ROUTE_EDGES.map(toEngineRouteEdge);
 }
 
+/** Energy cost for a hyperlane of the given distance (ceiled integer). */
+function energyCostForDistance(distanceLY: number): number {
+  return Math.ceil(distanceLY * GAME_CONSTANTS.ENERGY_PER_LY);
+}
+
+/** Travel time in whole minutes (rounded, minimum 1 minute). */
+function durationSecondsForDistance(distanceLY: number): number {
+  const minutes = Math.max(1, Math.round((distanceLY * GAME_CONSTANTS.SECONDS_PER_LY) / 60));
+  return minutes * 60;
+}
+
+/**
+ * Build the contiguous hop list for a route against an explicit edge list.
+ *
+ * Unlike the static `buildRouteHops` helper, this uses the injected graph so
+ * Storybook demos can drive a generated universe.
+ */
+export function buildHops(
+  route: readonly string[],
+  edges: readonly RouteEdge[]
+): StarmapRouteHop[] {
+  const hops: StarmapRouteHop[] = [];
+  for (let i = 0; i < route.length - 1; i++) {
+    const fromId = route[i];
+    const toId = route[i + 1];
+    const edge = edges.find(
+      (e) =>
+        (e.sourceId === fromId && e.targetId === toId) ||
+        (e.sourceId === toId && e.targetId === fromId)
+    );
+    if (!edge) return [];
+    const distanceLY = edge.distanceLY;
+    const travelSeconds = durationSecondsForDistance(distanceLY);
+    const energyCost = energyCostForDistance(distanceLY);
+    hops.push({
+      fromId,
+      toId,
+      edge: { ...edge, travelSeconds, energyCost },
+      distanceLY,
+      travelSeconds,
+      energyCost,
+    });
+  }
+  return hops;
+}
+
 export type MapPhase = 'idle' | 'in-transit' | 'arrived';
 
 export type StarMapAction =
@@ -142,7 +188,7 @@ export function createInitialState(overrides: Partial<StarMapState> = {}): StarM
 }
 
 /** Helper: total energy for a list of hops. */
-function hopTotalEnergy(hops: ReturnType<typeof buildRouteHops>): number {
+function hopTotalEnergy(hops: ReturnType<typeof buildHops>): number {
   return hops.reduce((sum, h) => sum + h.energyCost, 0);
 }
 
@@ -219,18 +265,21 @@ function handleRemoveStopAt(state: StarMapState, index: number): StarMapState {
   };
 }
 
-/** Handler: clear route back to Sol. */
+/** Handler: clear route back to Sol (keeps the injected universe intact). */
 function handleClearRoute(state: StarMapState): StarMapState {
   return {
-    ...createInitialState(),
+    ...state,
     route: [START_SYSTEM_ID],
-    ambush: state.ambush,
+    droppedAt: null,
+    arrivedAt: null,
+    lastMessage: null,
+    ambush: resetAmbush(state.ambush),
   };
 }
 
 /** Handler: engage warp on plotted route if energy is sufficient. */
 function handleEngage(state: StarMapState): StarMapState {
-  const hops = buildRouteHops(state.route);
+  const hops = buildHops(state.route, state.edges);
   if (hops.length === 0) return state;
 
   const totalEnergy = hopTotalEnergy(hops);
@@ -254,7 +303,7 @@ function handleEngage(state: StarMapState): StarMapState {
 function handleTick(state: StarMapState): StarMapState {
   if (state.phase !== 'in-transit') return state;
 
-  const hops = buildRouteHops(state.route);
+  const hops = buildHops(state.route, state.edges);
   const hop = hops[state.hopIndex];
   if (!hop) {
     const arrivedAt = state.route[state.route.length - 1] ?? 'unknown';
@@ -316,7 +365,7 @@ function handleTimeSkip(state: StarMapState, seconds: number): StarMapState {
   if (state.phase !== 'in-transit') return state;
   if (!seconds || seconds <= 0) return state;
 
-  const hops = buildRouteHops(state.route);
+  const hops = buildHops(state.route, state.edges);
   const hop = hops[state.hopIndex];
   if (!hop) return state;
 
@@ -365,7 +414,7 @@ function handleTimeSkip(state: StarMapState, seconds: number): StarMapState {
 function handleCancelHop(state: StarMapState): StarMapState {
   if (state.phase !== 'in-transit') return state;
 
-  const hops = buildRouteHops(state.route);
+  const hops = buildHops(state.route, state.edges);
   const hop = hops[state.hopIndex];
   if (!hop) return state;
 

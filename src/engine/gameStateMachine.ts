@@ -14,6 +14,7 @@
  */
 import type { GamePhase, GameState, GameAction, ActiveHop } from './gameStateMachine.types';
 import { GAME_CONSTANTS } from './constants';
+import { generateUniverseFromSeed } from './universeGenerator';
 import {
   toggleSystemMenu,
   toggleDebugConsole,
@@ -60,11 +61,17 @@ export type { GamePhase, GameState, GameAction, ActiveHop };
 /**
  * Build the deterministic starting state for a new run.
  *
- * `_seed` is accepted for future deterministic sector generation; this slice
- * keeps the starting location at Sol and the install gate as the entry phase.
+ * The entire sector (systems, hyperlanes, bodies, names, fog of war) is
+ * generated deterministically from `seed` so every run is reproducible.
  */
-export function createInitialGameState(_seed: string): GameState {
+export function createInitialGameState(seed: string): GameState {
+  const universe = generateUniverseFromSeed(seed);
   return {
+    originalSeed: universe.originalSeed,
+    universeNodes: universe.universeNodes,
+    universeEdges: universe.universeEdges,
+    universeBodies: universe.universeBodies,
+    revealedNodeIds: universe.revealedNodeIds,
     gamePhase: 'INSTALL_GATE',
     credits: GAME_CONSTANTS.INITIAL_CREDITS,
     currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,

@@ -154,10 +154,17 @@ function isValidSavePayload(value: unknown): value is PersistedRun {
   return isValidGameState(run.state) && isValidTimestamp(run.lastTimestampMs);
 }
 
-function isValidGameState(value: unknown): value is GameState {
-  const state = value as Partial<GameState> | undefined;
-  if (state === null || typeof state !== 'object') return false;
-  if (!VALID_PHASES.includes(state.gamePhase as GamePhase)) return false;
+function isValidUniverseState(state: Partial<GameState>): boolean {
+  return (
+    isString(state.originalSeed) &&
+    isPlainRecord(state.universeNodes) &&
+    Array.isArray(state.universeEdges) &&
+    isPlainRecord(state.universeBodies) &&
+    isStringArray(state.revealedNodeIds)
+  );
+}
+
+function isValidRunState(state: Partial<GameState>): boolean {
   return (
     isValidCredits(state.credits) &&
     isValidEnergyPair(state.currentEnergy, state.maxEnergy) &&
@@ -174,6 +181,13 @@ function isValidGameState(value: unknown): value is GameState {
     isString(state.lastSpaceportSystemId) &&
     (state.activeHop === null || isActiveHop(state.activeHop))
   );
+}
+
+function isValidGameState(value: unknown): value is GameState {
+  const state = value as Partial<GameState> | undefined;
+  if (state === null || typeof state !== 'object') return false;
+  if (!VALID_PHASES.includes(state.gamePhase as GamePhase)) return false;
+  return isValidUniverseState(state) && isValidRunState(state);
 }
 
 function isValidTimestamp(value: unknown): boolean {

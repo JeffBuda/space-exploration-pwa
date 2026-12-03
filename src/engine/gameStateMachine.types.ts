@@ -4,6 +4,7 @@
  * Kept in a leaf module so the handler modules can import the types without
  * creating a circular dependency on the reducer module.
  */
+import type { RouteEdge, StarNode } from './mapTypes';
 
 // ── Game phases ──────────────────────────────────────────────────────────────
 export type GamePhase =
@@ -29,7 +30,35 @@ export interface ActiveHop {
   energyCost: number;
 }
 
+/** A pre-generated planet or moon with its minable Periodic Table elements. */
+export interface CelestialBody {
+  readonly id: string;
+  readonly systemId: string;
+  /** null for planets, the parent planet's id for moons. */
+  readonly parentBodyId: string | null;
+  readonly kind: 'planet' | 'moon';
+  readonly name: string;
+  readonly safety: 'Safe' | 'Unsafe';
+  /** Pre-scan spectral clues derived from `minableElements`. */
+  readonly resourceHints: readonly string[];
+  /** Empty [] on barren or Unsafe bodies. */
+  readonly minableElements: readonly string[];
+}
+
 export interface GameState {
+  // ── Seed & pre-generated universe ─────────────────────────────────────────
+  /** The run's foundational seed; preserved on CONTINUE_ENDLESS_MODE. */
+  originalSeed: string;
+  /** All pre-generated star systems in the sector graph. */
+  universeNodes: Readonly<Record<string, StarNode>>;
+  /** All pre-generated hyperlane edges (single connected component). */
+  universeEdges: readonly RouteEdge[];
+  /** Pre-generated celestial bodies keyed by system nodeId. */
+  universeBodies: Readonly<Record<string, readonly CelestialBody[]>>;
+  /** Fog of war: ['sol', ...directNeighborsOfSol] at new-game start. */
+  revealedNodeIds: readonly string[];
+
+  // ── Existing run & navigation state ───────────────────────────────────────
   gamePhase: GamePhase;
   credits: number;
   currentEnergy: number;

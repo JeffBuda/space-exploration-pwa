@@ -17,6 +17,8 @@ interface StarSystemScreenProps {
   systemSafety?: 'Safe' | 'Unsafe';
   /** Whether the current system hosts a Spaceport */
   hasSpaceport?: boolean;
+  /** Celestial bodies in the current system (defaults to the Sol starter set). */
+  bodies?: readonly CelestialBody[];
   /** Active route summary for the "Continue Route" CTA */
   routeSummary?: RouteSummary;
   onSelectBody?: (body: CelestialBody) => void;
@@ -128,6 +130,7 @@ export function StarSystemScreen({
   energy = 0,
   systemSafety = 'Safe',
   hasSpaceport = false,
+  bodies = SOL_BODIES,
   routeSummary,
   onSelectBody,
   onOpenSpaceport,
@@ -141,7 +144,7 @@ export function StarSystemScreen({
         <h2 className="text-lg font-bold text-foreground">{systemName}</h2>
       </div>
       <div className="grid w-full gap-1.5">
-        {SOL_BODIES.map((body) => (
+        {bodies.map((body) => (
           <BodyCard key={body.id} body={body} onSelect={onSelectBody} />
         ))}
       </div>

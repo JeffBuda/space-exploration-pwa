@@ -8,6 +8,8 @@ import {
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
   TOTAL_CODEX_ELEMENTS,
 } from './constants';
+import { createScopedRng } from './codexNaming';
+import { generateUniverseFromSeed, revealAroundNode } from './universeGenerator';
 
 // ── Phase-independent overlays ───────────────────────────────────────────────
 
@@ -19,9 +21,21 @@ export function toggleDebugConsole(state: GameState): GameState {
   return { ...state, debugConsoleOpen: !state.debugConsoleOpen };
 }
 
+/** Derive a fresh, deterministic seed from the current run's seed. */
+function deriveFreshSeed(originalSeed: string): string {
+  const rng = createScopedRng(`${originalSeed}::reset-new-run`);
+  return `run-${Math.floor(rng() * 1_000_000_000).toString(36)}`;
+}
+
 export function resetNewRun(state: GameState): GameState {
+  const universe = generateUniverseFromSeed(deriveFreshSeed(state.originalSeed));
   return {
     ...state,
+    originalSeed: universe.originalSeed,
+    universeNodes: universe.universeNodes,
+    universeEdges: universe.universeEdges,
+    universeBodies: universe.universeBodies,
+    revealedNodeIds: universe.revealedNodeIds,
     credits: GAME_CONSTANTS.INITIAL_CREDITS,
     currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
     cargo: {},
@@ -191,6 +205,7 @@ function applyTick(state: GameState, remaining: number, hasSpaceport: boolean): 
   return {
     ...state,
     currentLocationId: hop.toNodeId,
+    revealedNodeIds: revealAroundNode(state.revealedNodeIds, hop.toNodeId, state.universeEdges),
     activeRoute: state.activeRoute.slice(1),
     activeHop: null,
     ambushTriggeredThisLeg: false,
@@ -231,6 +246,7 @@ export function handleCancelHop(state: GameState): GameState {
   return {
     ...state,
     currentLocationId: hop.fromNodeId,
+    revealedNodeIds: revealAroundNode(state.revealedNodeIds, hop.fromNodeId, state.universeEdges),
     activeRoute: [],
     activeHop: null,
     ambushTriggeredThisLeg: false,
@@ -292,6 +308,7 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
     return {
       ...next,
       currentLocationId: hop.toNodeId,
+      revealedNodeIds: revealAroundNode(state.revealedNodeIds, hop.toNodeId, state.universeEdges),
       activeRoute: state.activeRoute.slice(1),
       activeHop: null,
       ambushTriggeredThisLeg: false,
