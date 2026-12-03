@@ -432,6 +432,9 @@ test.describe('Verified controls — default mode (showWipFeatures off)', () => 
   test('PIRATE_ENCOUNTER — docked ambush screen; Pulse Thrusters fills the meter', async ({
     page,
   }) => {
+    // The sweep walks the ambush, then the 30s breach → Pirate Loss → transit
+    // path, which is longer than a single-screen sweep (notably on WebKit).
+    test.setTimeout(180_000);
     await seedGameRun(page, {
       state: {
         ...hubSeed,
