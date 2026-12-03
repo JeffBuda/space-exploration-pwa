@@ -54,8 +54,9 @@ function LandingHeader({ bodyName, safety }: { bodyName: string; safety: 'safe' 
  * Tap Land / Accelerate Descent to run the foreground descent timer
  * (requestAnimationFrame deltas + exponential time-skip clicker). On completion
  * the parent dispatches ADVANCE_LANDING with the body's safety: Safe →
- * LANDED_MINING, Unsafe → UNSAFE_RECOVERY (UnsafeRecoveryModal overlays this
- * screen). Leave / Abort Descent returns to ORBITING_BODY / STAR_SYSTEM_HUB.
+ * LANDED_MINING, Unsafe → UNSAFE_RECOVERY (the standard docked
+ * UnsafeRecoveryScreen). Leave / Abort Descent returns to ORBITING_BODY /
+ * STAR_SYSTEM_HUB.
  */
 export function LandingScreen({
   systemName,

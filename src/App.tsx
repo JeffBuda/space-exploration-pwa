@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { getVisibleDrawerTabs } from '@/lib/featureFlags';
 import { gameReducer, type GameState, type GameAction } from '@/engine/gameStateMachine';
+import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { formatElapsedDuration, type OfflineResolution } from '@/engine/offlineProgression';
 import {
   computeRouteSummary,
@@ -16,7 +17,7 @@ import type { PeriodicElement } from '@/lib/elements';
 import { TopHudBar } from '@/components/game/TopHudBar';
 import { InstallScreen } from '@/components/screens/InstallScreen';
 import { StarTravelScreen } from '@/components/screens/StarTravelScreen';
-import { PirateScreen } from '@/components/screens/PirateScreen';
+import { PirateScreen, PirateScreenActionDock } from '@/components/screens/PirateScreen';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
 import { WelcomeBackModal } from '@/components/screens/WelcomeBackModal';
@@ -27,7 +28,10 @@ import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScree
 import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
 import { LandingScreen } from '@/components/screens/LandingScreen';
 import { MiningScreen } from '@/components/screens/MiningScreen';
-import { UnsafeRecoveryModal } from '@/components/screens/UnsafeRecoveryModal';
+import {
+  UnsafeRecoveryScreen,
+  UnsafeRecoveryScreenActionDock,
+} from '@/components/screens/UnsafeRecoveryScreen';
 import { usePersistentGame } from '@/hooks/usePersistentGame';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { formatLogEntry } from '@/components/layout/drawer/logFormat';
@@ -110,6 +114,14 @@ interface TransitView {
   firstLegDurationSeconds: number;
 }
 
+/** Pirate ambush progress shared by the screen body and its action dock. */
+interface AmbushView {
+  /** Whether the evasion meter is full (Continue Transit enabled). */
+  resolved: boolean;
+  /** Fired once the meter fills. */
+  onResolved: () => void;
+}
+
 // ── Full-screen / dedicated views ────────────────────────────────────────────
 
 function renderInstallGate(dispatch: GameDispatch, showWipFeatures: boolean) {
@@ -158,7 +170,8 @@ const AMBUSH_COUNTDOWN_SECONDS = 30;
 function renderPirateEncounter(
   state: GameState,
   dispatch: GameDispatch,
-  mapNodes: Record<string, StarNode>
+  mapNodes: Record<string, StarNode>,
+  onResolved: () => void
 ) {
   const hopDest = state.activeHop
     ? (mapNodes[state.activeHop.toNodeId]?.name ?? state.activeHop.toNodeId)
@@ -166,13 +179,12 @@ function renderPirateEncounter(
   return (
     <PirateScreen
       remainingSeconds={AMBUSH_COUNTDOWN_SECONDS}
-      systemName={`Ambush Traveling to ${hopDest}`}
+      systemName={`Pirate Ambush — Traveling to ${hopDest}`}
       credits={state.credits}
       energy={state.currentEnergy}
       regenLabel={'+1.0 EN/m'}
-      onEvade={() => dispatch({ type: 'EVADE_PULSE', payload: { evaded: true } })}
       onFail={() => dispatch({ type: 'PIRATE_BREACH' })}
-      onDismiss={() => dispatch({ type: 'PIRATE_BREACH' })}
+      onResolved={onResolved}
     />
   );
 }
@@ -331,32 +343,38 @@ function renderOrbitingBody(
 function renderLandingApproach(
   state: GameState,
   dispatch: GameDispatch,
-  bodyById: Record<string, CelestialBody>,
-  systemName: string,
-  descentComplete = false
+  bodyById: Record<string, CelestialBody>
 ): ReactNode {
   const bodyId = state.selectedBodyId ?? '';
   const body = bodyById[bodyId];
   const safety = body?.safety ?? 'safe';
   const safetyAction = body?.safety === 'safe' ? 'Safe' : 'Unsafe';
   return (
-    <>
-      <LandingScreen
-        bodyName={body?.name ?? bodyId ?? 'Body'}
-        systemName="Landing Approach"
-        credits={state.credits}
-        energy={state.currentEnergy}
-        safety={safety}
-        landingDurationSeconds={body?.landingDuration ?? 20}
-        descentComplete={descentComplete}
-        onBackToOrbit={() => dispatch({ type: 'ABORT_LANDING' })}
-        onLand={() => dispatch({ type: 'ADVANCE_LANDING', payload: { safety: safetyAction } })}
-        onLeave={() => dispatch({ type: 'BACK_TO_SYSTEM' })}
-      />
-      {state.gamePhase === 'UNSAFE_RECOVERY' && (
-        <UnsafeRecoveryModal open onAccept={() => dispatch({ type: 'ACCEPT_TOW_RECOVERY' })} />
-      )}
-    </>
+    <LandingScreen
+      bodyName={body?.name ?? bodyId ?? 'Body'}
+      systemName="Landing Approach"
+      credits={state.credits}
+      energy={state.currentEnergy}
+      safety={safety}
+      landingDurationSeconds={body?.landingDuration ?? 20}
+      onBackToOrbit={() => dispatch({ type: 'ABORT_LANDING' })}
+      onLand={() => dispatch({ type: 'ADVANCE_LANDING', payload: { safety: safetyAction } })}
+      onLeave={() => dispatch({ type: 'BACK_TO_SYSTEM' })}
+    />
+  );
+}
+
+/** UNSAFE_RECOVERY — standard docked recovery screen (hull loss + tow CTA). */
+function renderUnsafeRecovery(state: GameState, totalElements: number) {
+  return (
+    <UnsafeRecoveryScreen
+      systemName="Unsafe Recovery"
+      credits={state.credits}
+      energy={state.currentEnergy}
+      cargoHold={cargoSlots(state.cargo)}
+      discoveredCount={state.discoveredElementIds.length}
+      totalElements={totalElements}
+    />
   );
 }
 
@@ -403,7 +421,8 @@ function renderShell(
   mapEdges: RouteEdge[],
   debug: BottomDrawerTabData['debug'],
   showWipFeatures: boolean,
-  onToggleShowWipFeatures: () => void
+  onToggleShowWipFeatures: () => void,
+  actionDock?: React.ReactNode
 ): React.ReactNode {
   const {
     credits,
@@ -427,6 +446,7 @@ function renderShell(
         // TopHudBar is rendered inside each screen component (~54 px fixed). Push Screen
         // content down so the BottomDrawer never renders under the status bar.
         className="pt-14"
+        actionDock={actionDock}
         drawerData={{
           currentLocationId,
           activeRoute: [...activeRoute],
@@ -473,7 +493,8 @@ function renderShellScreen(
   mapEdges: RouteEdge[],
   debug: BottomDrawerTabData['debug'],
   showWipFeatures: boolean,
-  onToggleShowWipFeatures: () => void
+  onToggleShowWipFeatures: () => void,
+  ambush: AmbushView
 ): React.ReactNode {
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
   switch (state.gamePhase) {
@@ -528,7 +549,7 @@ function renderShellScreen(
     case 'LANDING_APPROACH':
       return renderShell(
         state,
-        renderLandingApproach(state, view.dispatch, bodyById, view.node.name, false),
+        renderLandingApproach(state, view.dispatch, bodyById),
         gameTabCallbacks,
         view,
         mapNodes,
@@ -540,14 +561,35 @@ function renderShellScreen(
     case 'UNSAFE_RECOVERY':
       return renderShell(
         state,
-        renderLandingApproach(state, view.dispatch, bodyById, view.node.name, true),
+        renderUnsafeRecovery(state, TOTAL_CODEX_ELEMENTS),
         gameTabCallbacks,
         view,
         mapNodes,
         mapEdges,
         debug,
         showWipFeatures,
-        onToggleShowWipFeatures
+        onToggleShowWipFeatures,
+        <UnsafeRecoveryScreenActionDock
+          onAccept={() => view.dispatch({ type: 'ACCEPT_TOW_RECOVERY' })}
+        />
+      );
+    case 'PIRATE_ENCOUNTER':
+      return renderShell(
+        state,
+        renderPirateEncounter(state, view.dispatch, mapNodes, ambush.onResolved),
+        gameTabCallbacks,
+        view,
+        mapNodes,
+        mapEdges,
+        debug,
+        showWipFeatures,
+        onToggleShowWipFeatures,
+        <PirateScreenActionDock
+          resolved={ambush.resolved}
+          onContinueTransit={() =>
+            view.dispatch({ type: 'EVADE_PULSE', payload: { evaded: true } })
+          }
+        />
       );
     case 'LANDED_MINING':
       return renderShell(
@@ -641,6 +683,17 @@ export const App = () => {
     copyError,
   } = usePersistentGame();
   const [showWipFeatures, setShowWipFeatures] = useState(false);
+  // Pirate ambush evasion progress: the screen body reports "meter full" so the
+  // action dock can enable Continue Transit. Keyed by phase + hop so a later
+  // ambush starts locked again without an effect-driven reset.
+  const ambushKey = `${state.gamePhase}:${state.activeHop?.fromNodeId ?? ''}:${
+    state.activeHop?.toNodeId ?? ''
+  }`;
+  const [ambush, setAmbush] = useState<{ key: string; resolved: boolean }>({
+    key: '',
+    resolved: false,
+  });
+  const ambushResolved = ambush.key === ambushKey && ambush.resolved;
   const systemBodies = state.universeBodies[state.currentLocationId] ?? [];
   const bodyById = useMemo(() => buildBodyMap(systemBodies), [systemBodies]);
   const screenBodies = useMemo(() => systemBodies.map(toScreenBody), [systemBodies]);
@@ -786,9 +839,6 @@ export const App = () => {
     case 'IN_TRANSIT':
       content = renderStarTravel(state, transitView, mapNodes);
       break;
-    case 'PIRATE_ENCOUNTER':
-      content = renderPirateEncounter(state, dispatch, mapNodes);
-      break;
     case 'PIRATE_LOSS':
       content = renderPirateLoss(state, dispatch, mapNodes);
       break;
@@ -805,7 +855,11 @@ export const App = () => {
         mapEdges,
         { getLogSnapshotSync, copyLogs, copyError },
         showWipFeatures,
-        () => setShowWipFeatures((current: boolean) => !current)
+        () => setShowWipFeatures((current: boolean) => !current),
+        {
+          resolved: ambushResolved,
+          onResolved: () => setAmbush({ key: ambushKey, resolved: true }),
+        }
       );
   }
 

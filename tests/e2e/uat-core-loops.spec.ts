@@ -475,16 +475,22 @@ test.describe('UAT 5 — Pirate Ambush Evasion (5A) & Empty-Hold Breach (5B)', (
     await seedGameRun(page, { state: pirateSeed, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
-    const overlay = page.locator('[data-testid="pirate-ambush-overlay"]');
+    const panel = page.locator('[data-testid="pirate-ambush-overlay"]');
     const clicker = page.getByRole('button', { name: /Pulse Thrusters/, exact: false });
 
-    for (let i = 0; i < 40 && (await overlay.isVisible()); i++) {
+    // Fill the evasion meter (Pulse Thrusters cadence clicker).
+    for (let i = 0; i < 40; i++) {
+      if (await page.getByText('Evasion Successful').isVisible()) break;
       if (!(await clicker.isEnabled())) break;
       await tap(page, clicker);
     }
 
-    await expect(overlay).not.toBeVisible();
+    // Meter full → Continue Transit (bottom action dock) resumes the hop.
+    await expect(panel).toBeVisible();
+    await expect(page.getByText('Evasion Successful')).toBeVisible();
+    await tap(page, page.getByRole('button', { name: 'Continue Transit', exact: true }));
     await expect(page.getByText('Warp progress')).toBeVisible();
+    await expect(panel).not.toBeVisible();
 
     // Return to the hub: energy must be intact (50 EN).
     await tap(page, page.getByRole('button', { name: /Cancel Hop \(Emergency Drop\)/ }));

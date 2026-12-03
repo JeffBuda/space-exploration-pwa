@@ -10,8 +10,12 @@ import { StarTravelScreen } from '@/components/screens/StarTravelScreen';
 import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
 import { LandingScreen } from '@/components/screens/LandingScreen';
 import { MiningScreen } from '@/components/screens/MiningScreen';
-import { PirateScreen } from '@/components/screens/PirateScreen';
+import { PirateScreen, PirateScreenActionDock } from '@/components/screens/PirateScreen';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
+import {
+  UnsafeRecoveryScreen,
+  UnsafeRecoveryScreenActionDock,
+} from '@/components/screens/UnsafeRecoveryScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
 import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
 import { getPortMarket } from '@/lib/market';
@@ -33,6 +37,9 @@ interface DemoApi {
   cargoHold: CargoSlot[];
   discoveredElementIds: number[];
   logEntries: LogEntry[];
+  /** Pirate ambush: whether the evasion meter is full (Continue Transit enabled). */
+  ambushResolved: boolean;
+  resolveAmbush: () => void;
   addCredits: (delta: number) => void;
   addEnergy: (delta: number) => void;
   addCargo: (symbol: string, qty: number) => void;
@@ -85,6 +92,10 @@ function buildLogEntries(phase: string): LogEntry[] {
       break;
     case 'PIRATE_LOSS':
       push(100, 'loss_screen', 'Pirate loss screen displayed');
+      break;
+    case 'UNSAFE_RECOVERY':
+      push(2000, 'landing_complete', 'Descent completed on an Unsafe body');
+      push(1000, 'ship_destroyed', 'Vessel destroyed — Cargo Hold wiped');
       break;
     case 'CODEX_VICTORY':
       push(500, 'victory_screen', 'Codex complete — all 118 elements discovered');
@@ -166,6 +177,13 @@ function phaseInitialState(phase: string): {
         discoveredElementIds: [26],
         logEntries: buildLogEntries(phase),
       };
+    case 'UNSAFE_RECOVERY':
+      return {
+        ...base,
+        cargoHold: [{ symbol: 'Fe', quantity: 12 }],
+        discoveredElementIds: [26, 79],
+        logEntries: buildLogEntries(phase),
+      };
     case 'CODEX_VICTORY':
       return {
         ...base,
@@ -190,8 +208,19 @@ function resolveRegenLabel(phase: string): string {
  * DemoShell — shared interactive wrapper used by every story. Owns the
  * game state (credits, energy, cargo, codex, log) so the Screen top bar,
  * drawer tabs, and middle viewport all reflect live changes.
+ *
+ * `actionDock` is a render prop so docked state-change CTAs can read the same
+ * demo state (e.g. the pirate ambush's Continue Transit enablement).
  */
-function DemoShell({ phase, children }: { phase: string; children: (api: DemoApi) => ReactNode }) {
+function DemoShell({
+  phase,
+  actionDock,
+  children,
+}: {
+  phase: string;
+  actionDock?: (api: DemoApi) => ReactNode;
+  children: (api: DemoApi) => ReactNode;
+}) {
   const initial = phaseInitialState(phase);
   const [credits, setCredits] = useState(initial.credits ?? 0);
   const [energy, setEnergy] = useState(initial.energy ?? MAX_ENERGY);
@@ -201,6 +230,7 @@ function DemoShell({ phase, children }: { phase: string; children: (api: DemoApi
   );
   const [logEntries] = useState<LogEntry[]>(initial.logEntries ?? []);
   const [activeTab, setActiveTab] = useState<DrawerTabId>('nav');
+  const [ambushResolved, setAmbushResolved] = useState(false);
 
   const addCredits = (delta: number) => setCredits((c) => c + Math.floor(delta));
   const addEnergy = (delta: number) =>
@@ -229,6 +259,8 @@ function DemoShell({ phase, children }: { phase: string; children: (api: DemoApi
     cargoHold,
     discoveredElementIds,
     logEntries,
+    ambushResolved,
+    resolveAmbush: () => setAmbushResolved(true),
     addCredits,
     addEnergy,
     addCargo,
@@ -250,6 +282,7 @@ function DemoShell({ phase, children }: { phase: string; children: (api: DemoApi
       regenLabel={resolveRegenLabel(phase)}
       activeTab={activeTab}
       onActiveTabChange={setActiveTab}
+      actionDock={actionDock?.(api)}
       drawerData={{
         nodes: undefined,
         edges: undefined,
@@ -282,7 +315,7 @@ const meta: Meta<typeof Screen> = {
 export default meta;
 type Story = StoryObj<typeof Screen>;
 
-// ── 12 stories ─────────────────────────────────────────────────────
+// ── 13 stories ─────────────────────────────────────────────────────
 
 export const InstallGate: Story = {
   name: '01 Install Gate',
@@ -506,7 +539,7 @@ export const LandingApproachAndHazard: Story = {
     docs: {
       description: {
         story:
-          'Descent staging and active countdown with Safe vs Unsafe toggle, Land (cadence acceleration), Scan, Leave; completing landing on Unsafe triggers UnsafeRecoveryModal.',
+          'Descent staging and active countdown with Safe vs Unsafe toggle, Land (cadence acceleration), Scan, Leave; completing landing on Unsafe routes to the standard docked Unsafe Recovery screen.',
       },
     },
   },
@@ -568,22 +601,26 @@ export const PirateEncounter: Story = {
     docs: {
       description: {
         story:
-          'Full-screen mid-hop pirate ambush with Evade / Pulse Thrusters cadence clicker filling the evasion meter against the countdown timer; evade or fail.',
+          'Standard docked mid-hop pirate ambush: TopHudBar, inline countdown + evasion meter + Pulse Thrusters cadence clicker in the scrollable middle, and the primary Continue Transit CTA in the bottom action dock above the drawer tab bar (enabled once the meter is full).',
       },
     },
   },
   render: () => (
-    <DemoShell phase="PIRATE_ENCOUNTER">
-      {() => (
+    <DemoShell
+      phase="PIRATE_ENCOUNTER"
+      actionDock={(api) => (
+        <PirateScreenActionDock resolved={api.ambushResolved} onContinueTransit={() => {}} />
+      )}
+    >
+      {(api) => (
         <PirateScreen
           remainingSeconds={60}
-          systemName="Ambush Traveling to Barnard"
-          credits={50}
-          energy={75}
+          systemName="Pirate Ambush — Traveling to Barnard"
+          credits={api.credits}
+          energy={api.energy}
           regenLabel="+1.0 EN/m"
-          onEvade={() => {}}
           onFail={() => {}}
-          onDismiss={() => {}}
+          onResolved={api.resolveAmbush}
         />
       )}
     </DemoShell>
@@ -618,8 +655,37 @@ export const PirateLoss: Story = {
   ),
 };
 
+export const UnsafeRecovery: Story = {
+  name: '12 Unsafe Recovery',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Standard docked UNSAFE_RECOVERY screen: TopHudBar, hull-loss alert, wiped Cargo Hold summary, and preserved Credits & Codex readout in the scrollable middle; the primary Accept Tow to Spaceport CTA sits in the bottom action dock above the drawer tab bar (no modal).',
+      },
+    },
+  },
+  render: () => (
+    <DemoShell
+      phase="UNSAFE_RECOVERY"
+      actionDock={() => <UnsafeRecoveryScreenActionDock onAccept={() => {}} />}
+    >
+      {(api) => (
+        <UnsafeRecoveryScreen
+          systemName="Unsafe Recovery"
+          credits={api.credits}
+          energy={api.energy}
+          cargoHold={api.cargoHold}
+          discoveredCount={api.discoveredElementIds.length}
+          totalElements={ELEMENTS.length}
+        />
+      )}
+    </DemoShell>
+  ),
+};
+
 export const CodexVictory: Story = {
-  name: '12 Codex Victory',
+  name: '13 Codex Victory',
   parameters: {
     docs: {
       description: {

@@ -71,7 +71,7 @@ const phaseMarkers: Record<GamePhase, string> = {
   IN_TRANSIT: 'Warp progress',
   ORBITING_BODY: 'Sol b',
   LANDING_APPROACH: 'Sol b',
-  UNSAFE_RECOVERY: 'Touchdown', // descentComplete=true shell renders 'Touchdown' (Radix Dialog content doesn't survive SSR)
+  UNSAFE_RECOVERY: 'Ship Destroyed', // standard docked recovery screen (no modal)
   LANDED_MINING: 'Element to Mine',
   PIRATE_ENCOUNTER: 'Pirate Interception!',
   PIRATE_LOSS: 'Pirate Loss',
