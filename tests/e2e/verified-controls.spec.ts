@@ -188,6 +188,49 @@ async function sweepControls(
   await assertQuiet(errors.pageErrors, errors.consoleErrors, where);
 }
 
+// ── Action dock geometry: state-change CTAs sit above the drawer tab bar ──
+
+/**
+ * Assert that `buttonName` renders inside [data-testid="screen-action-dock"],
+ * directly above the bottom drawer tab bar, with a >= 48x44 touch target and
+ * zero overlap with the drawer (iOS portrait 390x844).
+ */
+async function expectDockedActionButton(
+  page: Page,
+  where: string,
+  buttonName: string
+): Promise<void> {
+  const dock = page.locator('[data-testid="screen-action-dock"]');
+  const drawer = page.locator('[data-testid="bottom-drawer"]');
+  await expect(dock, `${where}: screen action dock missing`).toBeVisible();
+  await expect(drawer, `${where}: bottom drawer missing`).toBeVisible();
+
+  const dockBox = await dock.boundingBox();
+  const drawerBox = await drawer.boundingBox();
+  expect(dockBox, `${where}: action dock has no layout box`).not.toBeNull();
+  expect(drawerBox, `${where}: bottom drawer has no layout box`).not.toBeNull();
+  if (!dockBox || !drawerBox) return;
+
+  // The dock is a flex sibling above the drawer: no overlap, fully above it.
+  expect(dockBox.y + dockBox.height, `${where}: dock overlaps the drawer`).toBeLessThanOrEqual(
+    drawerBox.y + 1
+  );
+  expect(dockBox.y, `${where}: dock must sit above the drawer`).toBeLessThan(drawerBox.y);
+
+  const button = dock.getByRole('button', { name: buttonName, exact: true });
+  await expect(button, `${where}: ${buttonName} missing from the dock`).toBeVisible();
+  const buttonBox = await button.boundingBox();
+  expect(buttonBox, `${where}: ${buttonName} has no layout box`).not.toBeNull();
+  if (!buttonBox) return;
+
+  expect(buttonBox.height, `${where}: ${buttonName} height`).toBeGreaterThanOrEqual(48);
+  expect(buttonBox.width, `${where}: ${buttonName} width`).toBeGreaterThanOrEqual(44);
+  expect(
+    buttonBox.y + buttonBox.height,
+    `${where}: ${buttonName} overlaps the drawer tab bar`
+  ).toBeLessThanOrEqual(drawerBox.y + 1);
+}
+
 // ── Seeded states per verified GamePhase ───────────────────────────────────
 
 function baseSeed(): Record<string, unknown> {
@@ -327,7 +370,7 @@ test.describe('Verified controls — default mode (showWipFeatures off)', () => 
     await sweepControls(page, 'LANDING_APPROACH', { pageErrors, consoleErrors });
   });
 
-  test('UNSAFE_RECOVERY — Ship Destroyed modal; Accept Tow navigates to spaceport', async ({
+  test('UNSAFE_RECOVERY — Ship Destroyed screen; Accept Tow (docked) navigates to spaceport', async ({
     page,
   }) => {
     await seedGameRun(page, {
@@ -342,6 +385,9 @@ test.describe('Verified controls — default mode (showWipFeatures off)', () => 
     await expect(page.getByText('Ship Destroyed')).toBeVisible();
     await expect(page.getByText('Total Cargo Loss — Hold Wiped')).toBeVisible();
     await assertNoWipDefaults(page);
+    // Standard docked screen: no modal overlay, CTA in the bottom action dock.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expectDockedActionButton(page, 'UNSAFE_RECOVERY', 'Accept Tow to Spaceport');
     await tap(page, page.getByRole('button', { name: 'Accept Tow to Spaceport', exact: true }));
     await expect(page.getByText('Sol Spaceport')).toBeVisible();
     await sweepControls(page, 'UNSAFE_RECOVERY (post-tow)', { pageErrors, consoleErrors });
@@ -364,7 +410,9 @@ test.describe('Verified controls — default mode (showWipFeatures off)', () => 
     await sweepControls(page, 'LANDED_MINING', { pageErrors, consoleErrors });
   });
 
-  test('PIRATE_ENCOUNTER — Pulse Thrusters produces a change', async ({ page }) => {
+  test('PIRATE_ENCOUNTER — docked ambush screen; Pulse Thrusters fills the meter', async ({
+    page,
+  }) => {
     await seedGameRun(page, {
       state: {
         ...hubSeed,
@@ -380,6 +428,10 @@ test.describe('Verified controls — default mode (showWipFeatures off)', () => 
     });
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
     await assertNoWipDefaults(page);
+    // Standard docked screen: HUD + drawer stay visible, CTA in the action dock.
+    await expect(page.locator('[data-testid="pirate-ambush-overlay"]')).toBeVisible();
+    await expect(page.getByText('Pirate Ambush')).toBeVisible();
+    await expectDockedActionButton(page, 'PIRATE_ENCOUNTER', 'Continue Transit');
     await sweepControls(page, 'PIRATE_ENCOUNTER', { pageErrors, consoleErrors });
   });
 
