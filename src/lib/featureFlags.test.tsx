@@ -206,6 +206,27 @@ describe('App.tsx route coverage for verified screens', () => {
     expect(appSrc).not.toContain('import { WelcomeScreen }');
     expect(appSrc).not.toContain("from '@/components/screens/WelcomeScreen'");
   });
+
+  it('renders the GamePhase screen title in TopHudBar for shell-rendered screens', () => {
+    // Only screens routed through renderShell render TopHudBar with a screenTitle.
+    // Full-viewport overlays (IN_TRANSIT, PIRATE_ENCOUNTER, PIRATE_LOSS, CODEX_VICTORY)
+    // and INSTALL_GATE do not render the shell HUD, so they are excluded here.
+    const screenTitles: Record<GamePhase, string> = {
+      STAR_SYSTEM_HUB: 'Star System',
+      SPACEPORT_WELCOME: 'Spaceport',
+      SPACEPORT_MARKET: 'Market',
+      ORBITING_BODY: 'Orbiting',
+      LANDING_APPROACH: 'Landing',
+      LANDED_MINING: 'Mining',
+      UNSAFE_RECOVERY: 'Unsafe Recovery',
+    };
+    for (const [phase, expectedTitle] of Object.entries(screenTitles)) {
+      const html = renderAppForPhase(phase as GamePhase);
+      expect(html, `${phase} renders screen title '${expectedTitle}' in TopHudBar`).toContain(
+        expectedTitle
+      );
+    }
+  });
 });
 
 describe('BottomDrawer tabs', () => {
