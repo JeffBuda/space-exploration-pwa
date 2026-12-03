@@ -7,8 +7,26 @@ import {
   type FileChooser,
 } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
+import type { GameState } from '../../src/lib/universe';
+import {
+  buildSeedState,
+  getFirstNeighborId,
+  getSafeSolBody,
+  getSecondNeighborId,
+  getUnsafeBody,
+} from './helpers/universe';
 
 test.use({ baseURL: 'http://localhost:4173/space-exploration-pwa/' });
+
+// Deterministic generated-sector ids/names (seed is hard-coded in the helper).
+const N1 = getFirstNeighborId();
+const N2 = getSecondNeighborId();
+const SAFE_BODY = getSafeSolBody();
+const UNSAFE = getUnsafeBody();
+
+// The generic control sweep walks every generated body card and screen, which
+// is a longer path than the old static five-body Sol cluster.
+test.setTimeout(120_000);
 
 // ── Shared guards (same convention as uat-core-loops.spec.ts) ──────────────
 
@@ -190,8 +208,8 @@ async function sweepControls(
 
 // ── Seeded states per verified GamePhase ───────────────────────────────────
 
-function baseSeed(): Record<string, unknown> {
-  return {
+function baseSeed(overrides: Partial<GameState> = {}): GameState {
+  return buildSeedState({
     credits: 100,
     currentEnergy: 100,
     maxEnergy: 100,
@@ -209,15 +227,15 @@ function baseSeed(): Record<string, unknown> {
     routeSlots: {},
     systemMenuOpen: false,
     debugConsoleOpen: false,
-  };
+    ...overrides,
+  });
 }
 
-const hubSeed = {
-  ...baseSeed(),
-  gamePhase: 'STAR_SYSTEM_HUB' as const,
-  activeRoute: ['proxima'],
-  routeSlots: { 'slot-1': ['tauceti', 'proxima'] },
-};
+const hubSeed = baseSeed({
+  gamePhase: 'STAR_SYSTEM_HUB',
+  activeRoute: [N1],
+  routeSlots: { 'slot-1': [N2, N1] },
+});
 
 // ── Default mode: one test per verified GamePhase ──────────────────────────
 
@@ -280,7 +298,7 @@ test.describe('Verified controls — default mode (showWipFeatures off)', () => 
         gamePhase: 'IN_TRANSIT',
         activeHop: {
           fromNodeId: 'sol',
-          toNodeId: 'proxima',
+          toNodeId: N1,
           remainingSeconds: 300,
           energyCost: 42,
         },
@@ -299,12 +317,12 @@ test.describe('Verified controls — default mode (showWipFeatures off)', () => 
       state: {
         ...hubSeed,
         gamePhase: 'ORBITING_BODY',
-        selectedBodyId: 'earth',
-        scannedBodyIds: ['earth'],
+        selectedBodyId: SAFE_BODY.id,
+        scannedBodyIds: [SAFE_BODY.id],
       },
       lastTimestampMs: Date.now(),
     });
-    await expect(page.getByText('Earth')).toBeVisible();
+    await expect(page.getByText(SAFE_BODY.name)).toBeVisible();
     await expect(page.getByText('Safe')).toBeVisible();
     await assertNoWipDefaults(page);
     await sweepControls(page, 'ORBITING_BODY', { pageErrors, consoleErrors });
@@ -317,12 +335,12 @@ test.describe('Verified controls — default mode (showWipFeatures off)', () => 
       state: {
         ...hubSeed,
         gamePhase: 'LANDING_APPROACH',
-        selectedBodyId: 'earth',
-        scannedBodyIds: ['earth'],
+        selectedBodyId: SAFE_BODY.id,
+        scannedBodyIds: [SAFE_BODY.id],
       },
       lastTimestampMs: Date.now(),
     });
-    await expect(page.getByText('Earth')).toBeVisible();
+    await expect(page.getByText(SAFE_BODY.name)).toBeVisible();
     await assertNoWipDefaults(page);
     await sweepControls(page, 'LANDING_APPROACH', { pageErrors, consoleErrors });
   });
@@ -334,8 +352,9 @@ test.describe('Verified controls — default mode (showWipFeatures off)', () => 
       state: {
         ...hubSeed,
         gamePhase: 'UNSAFE_RECOVERY',
-        selectedBodyId: 'mercury',
-        scannedBodyIds: ['mercury'],
+        currentLocationId: UNSAFE.systemId,
+        selectedBodyId: UNSAFE.body.id,
+        scannedBodyIds: [UNSAFE.body.id],
       },
       lastTimestampMs: Date.now(),
     });
@@ -353,8 +372,8 @@ test.describe('Verified controls — default mode (showWipFeatures off)', () => 
       state: {
         ...hubSeed,
         gamePhase: 'LANDED_MINING',
-        selectedBodyId: 'earth',
-        scannedBodyIds: ['earth'],
+        selectedBodyId: SAFE_BODY.id,
+        scannedBodyIds: [SAFE_BODY.id],
         miningElement: null,
       },
       lastTimestampMs: Date.now(),
@@ -370,8 +389,8 @@ test.describe('Verified controls — default mode (showWipFeatures off)', () => 
         ...hubSeed,
         gamePhase: 'PIRATE_ENCOUNTER',
         activeHop: {
-          fromNodeId: 'epsilon',
-          toNodeId: 'barnard',
+          fromNodeId: N1,
+          toNodeId: N2,
           remainingSeconds: 300,
           energyCost: 72,
         },

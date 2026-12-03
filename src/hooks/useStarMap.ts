@@ -4,6 +4,7 @@ import type { StarMapState, StarMapAction, AmbushState } from '@/lib/starmapStat
 // eslint-disable-next-line no-duplicate-imports
 import { starMapReducer, createInitialState } from '@/lib/starmapState';
 import { buildRouteHops, STARTER_CARGO, START_SYSTEM_ID } from '@/lib/starmap';
+import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 
 function buildInitialState(opts: {
   initialRoute?: readonly string[];
@@ -11,12 +12,16 @@ function buildInitialState(opts: {
   initialCredits?: number;
   initialPhase?: 'idle' | 'in-transit' | 'arrived';
   initialAmbush?: boolean;
+  initialNodes?: Readonly<Record<string, StarNode>>;
+  initialEdges?: readonly RouteEdge[];
 }): Partial<StarMapState> {
   const overrides: Partial<StarMapState> = {};
 
   if (opts.initialRoute) overrides.route = [...opts.initialRoute];
   if (opts.initialEnergy !== undefined) overrides.energy = opts.initialEnergy;
   if (opts.initialCredits !== undefined) overrides.credits = opts.initialCredits;
+  if (opts.initialNodes) overrides.nodes = { ...opts.initialNodes };
+  if (opts.initialEdges) overrides.edges = [...opts.initialEdges];
 
   if (opts.initialPhase) {
     overrides.phase = opts.initialPhase;
@@ -53,6 +58,8 @@ export function useStarMap(
     initialCredits?: number;
     initialPhase?: 'idle' | 'in-transit' | 'arrived';
     initialAmbush?: boolean;
+    initialNodes?: Readonly<Record<string, StarNode>>;
+    initialEdges?: readonly RouteEdge[];
   } = {}
 ) {
   const [state, setState] = useState<StarMapState>(() =>
