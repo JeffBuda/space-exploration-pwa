@@ -35,9 +35,9 @@ export function TopHudBar({
     <div className="fixed left-0 right-0 top-0 z-10 mx-auto max-w-[430px] border-b border-border bg-background px-4 py-3 shadow-sm">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <StatusBadge tone="default" compact>
+          <span className="truncate text-sm font-semibold text-foreground">
             {displaySystemName}
-          </StatusBadge>
+          </span>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">

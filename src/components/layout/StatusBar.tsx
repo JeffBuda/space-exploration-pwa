@@ -34,9 +34,7 @@ export function StatusBar({
       )}
     >
       <div className="flex items-center gap-2">
-        <StatusBadge tone="default" compact>
-          {systemName}
-        </StatusBadge>
+        <span className="truncate text-sm font-semibold text-foreground">{systemName}</span>
       </div>
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-1">
