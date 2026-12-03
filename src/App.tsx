@@ -98,9 +98,11 @@ function renderInstallGate(dispatch: GameDispatch) {
   );
 }
 
-function renderStarTravel(state: GameState, view: TransitView) {
+function renderStarTravel(state: GameState, view: TransitView, mapNodes: Record<string, StarNode>) {
   const hop = state.activeHop;
   if (!hop) return null;
+  const fromName = mapNodes[hop.fromNodeId]?.name ?? hop.fromNodeId;
+  const toName = mapNodes[hop.toNodeId]?.name ?? hop.toNodeId;
   return (
     <StarTravelScreen
       fromNodeId={hop.fromNodeId}
@@ -109,7 +111,7 @@ function renderStarTravel(state: GameState, view: TransitView) {
       energyCost={hop.energyCost}
       remainingSeconds={hop.remainingSeconds}
       legsRemaining={Math.max(0, state.activeRoute.length - 1)}
-      systemName="Traveling"
+      systemName={`Traveling ${fromName} → ${toName}`}
       credits={state.credits}
       energy={state.currentEnergy}
       regenLabel={'+1.0 EN/m'}
@@ -688,7 +690,7 @@ export const App = () => {
       content = renderInstallGate(dispatch);
       break;
     case 'IN_TRANSIT':
-      content = renderStarTravel(state, transitView);
+      content = renderStarTravel(state, transitView, mapNodes);
       break;
     case 'PIRATE_ENCOUNTER':
       content = renderPirateEncounter(state, dispatch, mapNodes);
