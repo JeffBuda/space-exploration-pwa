@@ -70,6 +70,48 @@ gh pr edit 35 --repo JeffBuda/space-exploration-pwa \
   --attach 'c.png#Third'
 ```
 
+## Image sizing — scale screenshots for standard monitors
+
+Raw mobile screenshots (e.g. 390×844 iOS portrait at @3x device scale) can render uncomfortably large on standard-resolution desktop monitors when attached to GitHub. Scale them down before attaching so they fit comfortably within a typical PR comment/viewport.
+
+Check if ImageMagick is available:
+
+```bash
+magick --version   # ImageMagick 7
+# or
+convert --version  # ImageMagick 6
+```
+
+Scale a screenshot to a max width of 768px (reasonable for standard monitors), preserving aspect ratio:
+
+```bash
+# ImageMagick 7
+magick artifacts/pr-screenshots/01-star-system-hub.png -resize 768x artifacts/pr-screenshots/01-star-system-hub.scaled.png
+
+# ImageMagick 6
+convert artifacts/pr-screenshots/01-star-system-hub.png -resize 768x artifacts/pr-screenshots/01-star-system-hub.scaled.png
+```
+
+Batch-scale all screenshots in a directory:
+
+```bash
+for f in artifacts/pr-screenshots/*.png; do
+  magick "$f" -resize 768x "${f%.png}.scaled.png"
+done
+```
+
+Then attach the scaled copies (e.g. `*.scaled.png`) to the PR/issue:
+
+```bash
+gh pr edit 35 --repo JeffBuda/space-exploration-pwa \
+  --attach 'artifacts/pr-screenshots/01-star-system-hub.scaled.png#Star System Hub' \
+  --attach 'artifacts/pr-screenshots/02-spaceport-market.scaled.png#Spaceport Market'
+```
+
+- **Target max width:** ~768px fits most standard monitors without horizontal scrolling.
+- **Keep aspect ratio:** `-resize 768x` (height omitted) preserves proportions.
+- **PNG is fine:** GitHub displays PNG attachments natively; no need to convert to JPEG.
+
 ## Behavior notes
 
 - Attachments upload as GitHub assets; references already in the body (e.g. `![alt](./file.png)`) are rewritten to point at the uploaded asset.
