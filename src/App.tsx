@@ -337,18 +337,29 @@ function renderShell(
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
       <TopHudBar
-        systemName={currentLocationId}
+        systemName={view.node.name}
         credits={credits}
         energy={currentEnergy}
         regenLabel={state.gamePhase === 'LANDED_MINING' ? '0 EN/m (Mining)' : '+1.0 EN/m'}
+        inTransit={state.gamePhase === 'IN_TRANSIT'}
+        transitTargetName={
+          state.activeHop
+            ? (mapNodes[state.activeHop.toNodeId]?.name ?? state.activeHop.toNodeId)
+            : undefined
+        }
       />
       <Screen
-        systemName={currentLocationId}
+        systemName={view.node.name}
         credits={credits}
         energy={currentEnergy}
         maxEnergy={maxEnergy}
         showStatusBar={false}
-        inTransit={false}
+        inTransit={state.gamePhase === 'IN_TRANSIT'}
+        transitTargetName={
+          state.activeHop
+            ? (mapNodes[state.activeHop.toNodeId]?.name ?? state.activeHop.toNodeId)
+            : undefined
+        }
         regenLabel={state.gamePhase === 'LANDED_MINING' ? '0 EN/m (Mining)' : '+1.0 EN/m'}
         tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
         // TopHudBar above is position: fixed (~54 px). Push Screen content down so the
