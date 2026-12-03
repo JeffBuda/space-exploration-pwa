@@ -5,8 +5,10 @@ import { Globe, Shield, ShieldAlert, Store, ArrowRight, ScanLine } from 'lucide-
 import { SOL_BODIES, type CelestialBody } from '@/lib/game';
 import type { RouteSummary } from '@/engine/mapTypes';
 interface StarSystemScreenProps {
-  /** HUD bar: contextual screen name (e.g. "In Star System Sol") */
+  /** Screen heading: simple system name (e.g. "Sol") */
   systemName: string;
+  /** HUD bar: contextual screen name (e.g. "Star System Hub") */
+  hudSystemName: string;
   /** HUD bar: current credits */
   credits: number;
   /** HUD bar: current energy */
@@ -121,6 +123,7 @@ function StarSystemActions({
  */
 export function StarSystemScreen({
   systemName = 'Sol',
+  hudSystemName = 'Star System Hub',
   credits = 0,
   energy = 0,
   systemSafety = 'Safe',
@@ -132,7 +135,7 @@ export function StarSystemScreen({
 }: StarSystemScreenProps) {
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
-      <TopHudBar systemName={systemName} credits={credits} energy={energy} />
+      <TopHudBar systemName={hudSystemName} credits={credits} energy={energy} />
       <div className="flex items-center gap-2 text-center">
         <SafetyBadge safety={systemSafety} />
         <h2 className="text-lg font-bold text-foreground">{systemName}</h2>

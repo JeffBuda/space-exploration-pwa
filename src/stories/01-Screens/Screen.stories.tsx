@@ -341,7 +341,8 @@ export const StarSystemHub: Story = {
       {() => {
         return (
           <StarSystemScreen
-            systemName="In Star System Sol"
+            systemName="Sol"
+            hudSystemName="Star System Hub"
             credits={100}
             energy={100}
             routeSummary={{
@@ -386,7 +387,8 @@ export const SpaceportWelcome: Story = {
     <DemoShell phase="SPACEPORT_WELCOME">
       {(api) => (
         <SpaceportWelcomeScreen
-          systemName="In Space Port Sol"
+          systemName="Sol"
+          hudSystemName="In Space Port Sol"
           credits={api.credits}
           energy={api.energy}
           onEnterMarket={() => {}}

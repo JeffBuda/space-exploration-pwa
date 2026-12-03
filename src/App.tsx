@@ -191,7 +191,7 @@ function renderPirateLoss(
 function renderVictory(state: GameState, dispatch: GameDispatch) {
   return (
     <VictoryScreen
-      systemName="Victory — Codex Complete"
+      systemName="Victory"
       credits={state.credits}
       energy={state.currentEnergy}
       onEndlessMode={() => dispatch({ type: 'CONTINUE_ENDLESS_MODE' })}
@@ -207,7 +207,8 @@ function renderStarSystemHub(state: GameState, view: HubView) {
   const { dispatch, node, summary, onContinueRoute } = view;
   return (
     <StarSystemScreen
-      systemName={`In Star System ${node.name}`}
+      systemName={node.name}
+      hudSystemName="Star System Hub"
       credits={state.credits}
       energy={state.currentEnergy}
       systemSafety={node.safety}
@@ -228,7 +229,8 @@ function renderSpaceportWelcome(state: GameState, view: HubView) {
   const { dispatch, node, summary, onContinueRoute } = view;
   return (
     <SpaceportWelcomeScreen
-      systemName={`In Space Port ${node.name}`}
+      systemName={node.name}
+      hudSystemName={`In Space Port ${node.name}`}
       credits={state.credits}
       energy={state.currentEnergy}
       maxEnergy={state.maxEnergy}
@@ -284,7 +286,7 @@ function renderOrbitingBody(
   return (
     <OrbitingScreen
       bodyName={body?.name ?? bodyId ?? 'Body'}
-      systemName={`Orbiting ${body?.name ?? bodyId ?? 'Body'} in ${systemName}`}
+      systemName="Orbiting Body"
       credits={state.credits}
       energy={state.currentEnergy}
       isScanned={scanned}
@@ -319,7 +321,7 @@ function renderLandingApproach(
     <>
       <LandingScreen
         bodyName={body?.name ?? bodyId ?? 'Body'}
-        systemName={`Landing on ${body?.name ?? bodyId ?? 'Body'} in ${systemName}`}
+        systemName="Landing Approach"
         credits={state.credits}
         energy={state.currentEnergy}
         safety={safety}
@@ -350,7 +352,7 @@ function renderLandedMining(
   return (
     <MiningScreen
       bodyName={body?.name ?? state.selectedBodyId ?? 'Surface'}
-      systemName={`Mining ${body?.name ?? state.selectedBodyId ?? 'Surface'} in ${systemName}`}
+      systemName="Landed Mining"
       credits={state.credits}
       energy={state.currentEnergy}
       elements={elements}

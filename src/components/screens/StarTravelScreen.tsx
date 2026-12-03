@@ -147,7 +147,7 @@ export function StarTravelScreen({
             <Zap className="mr-2 h-4 w-4" /> Go Faster ×{secondsPerTap}
           </ActionButton>
           <ActionButton variant="destructive" onClick={onCancelHop} className="w-full">
-            ✕ Cancel Travel
+            ✕ Cancel Hop (Emergency Drop)
           </ActionButton>
         </div>
         <p className="text-center font-mono text-[10px] text-muted-foreground">
