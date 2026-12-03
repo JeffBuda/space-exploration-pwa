@@ -1,11 +1,16 @@
+import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { Globe, Shield, ShieldAlert, Store, ArrowRight, ScanLine } from 'lucide-react';
 import { SOL_BODIES, type CelestialBody } from '@/lib/game';
 import type { RouteSummary } from '@/engine/mapTypes';
 interface StarSystemScreenProps {
-  /** Current star system name */
-  systemName?: string;
+  /** HUD bar: contextual screen name (e.g. "In Star System Sol") */
+  systemName: string;
+  /** HUD bar: current credits */
+  credits: number;
+  /** HUD bar: current energy */
+  energy: number;
   /** Current system safety classification */
   systemSafety?: 'Safe' | 'Unsafe';
   /** Whether the current system hosts a Spaceport */
@@ -116,6 +121,8 @@ function StarSystemActions({
  */
 export function StarSystemScreen({
   systemName = 'Sol',
+  credits = 0,
+  energy = 0,
   systemSafety = 'Safe',
   hasSpaceport = false,
   routeSummary,
@@ -124,7 +131,8 @@ export function StarSystemScreen({
   onContinueRoute,
 }: StarSystemScreenProps) {
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4">
+    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
+      <TopHudBar systemName={systemName} credits={credits} energy={energy} />
       <div className="flex items-center gap-2 text-center">
         <SafetyBadge safety={systemSafety} />
         <h2 className="text-lg font-bold text-foreground">{systemName}</h2>

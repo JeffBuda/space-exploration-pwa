@@ -128,11 +128,18 @@ function renderStarTravel(state: GameState, view: TransitView) {
 /** Ambush countdown duration in seconds (defensive: Sol-origin hops never ambush). */
 const AMBUSH_COUNTDOWN_SECONDS = 30;
 
-function renderPirateEncounter(state: GameState, dispatch: GameDispatch) {
+function renderPirateEncounter(
+  state: GameState,
+  dispatch: GameDispatch,
+  mapNodes: Record<string, StarNode>
+) {
+  const hopDest = state.activeHop
+    ? (mapNodes[state.activeHop.toNodeId]?.name ?? state.activeHop.toNodeId)
+    : state.currentLocationId;
   return (
     <PirateScreen
       remainingSeconds={AMBUSH_COUNTDOWN_SECONDS}
-      systemName="Ambush"
+      systemName={`Ambush Traveling to ${hopDest}`}
       credits={state.credits}
       energy={state.currentEnergy}
       regenLabel={'+1.0 EN/m'}
@@ -143,18 +150,25 @@ function renderPirateEncounter(state: GameState, dispatch: GameDispatch) {
   );
 }
 
-function renderPirateLoss(state: GameState, dispatch: GameDispatch) {
+function renderPirateLoss(
+  state: GameState,
+  dispatch: GameDispatch,
+  mapNodes: Record<string, StarNode>
+) {
   const empty = totalCargoUnits(state.cargo) === 0;
   const stolen = cargoSlots(state.cargo).map((slot) => {
     const el = getElementBySymbol(slot.symbol);
     return { symbol: slot.symbol, name: el?.name ?? slot.symbol, quantity: slot.quantity };
   });
+  const hopDest = state.activeHop
+    ? (mapNodes[state.activeHop.toNodeId]?.name ?? state.activeHop.toNodeId)
+    : state.currentLocationId;
   return (
     <PirateLossScreen
       stolenCargo={stolen}
       energy={state.currentEnergy}
       maxEnergy={state.maxEnergy}
-      systemName="Cargo Lost"
+      systemName={`Cargo Lost Traveling to ${hopDest}`}
       credits={state.credits}
       hasEmptyHold={empty}
       regenLabel={'+1.0 EN/m'}
@@ -168,9 +182,12 @@ function renderPirateLoss(state: GameState, dispatch: GameDispatch) {
   );
 }
 
-function renderVictory(dispatch: GameDispatch) {
+function renderVictory(state: GameState, dispatch: GameDispatch) {
   return (
     <VictoryScreen
+      systemName="Victory — Codex Complete"
+      credits={state.credits}
+      energy={state.currentEnergy}
       onEndlessMode={() => dispatch({ type: 'CONTINUE_ENDLESS_MODE' })}
       onInspectCodex={() => {}}
       onNewRun={() => dispatch({ type: 'RESET_NEW_RUN' })}
@@ -184,7 +201,9 @@ function renderStarSystemHub(state: GameState, view: HubView) {
   const { dispatch, node, summary, onContinueRoute } = view;
   return (
     <StarSystemScreen
-      systemName={node.name}
+      systemName={`In Star System ${node.name}`}
+      credits={state.credits}
+      energy={state.currentEnergy}
       systemSafety={node.safety}
       hasSpaceport={node.hasSpaceport}
       routeSummary={summary}
@@ -203,7 +222,7 @@ function renderSpaceportWelcome(state: GameState, view: HubView) {
   const { dispatch, node, summary, onContinueRoute } = view;
   return (
     <SpaceportWelcomeScreen
-      systemName={node.name}
+      systemName={`In Space Port ${node.name}`}
       credits={state.credits}
       energy={state.currentEnergy}
       maxEnergy={state.maxEnergy}
@@ -216,11 +235,18 @@ function renderSpaceportWelcome(state: GameState, view: HubView) {
   );
 }
 
-function renderSpaceportMarket(state: GameState, dispatch: GameDispatch) {
+function renderSpaceportMarket(
+  state: GameState,
+  dispatch: GameDispatch,
+  mapNodes: Record<string, StarNode>
+) {
   const market = getPortMarket(state.currentLocationId);
+  const systemName = mapNodes[state.currentLocationId]?.name ?? state.currentLocationId;
   return (
     <SpaceportMarketScreen
+      systemName={`In Space Port ${systemName}`}
       credits={state.credits}
+      energy={state.currentEnergy}
       cargoHold={cargoSlots(state.cargo)}
       market={market}
       onBuy={(symbol, quantity, price, atomicNumber) =>
@@ -243,7 +269,8 @@ function renderSpaceportMarket(state: GameState, dispatch: GameDispatch) {
 function renderOrbitingBody(
   state: GameState,
   dispatch: GameDispatch,
-  bodyById: Record<string, CelestialBody>
+  bodyById: Record<string, CelestialBody>,
+  systemName: string
 ) {
   const bodyId = state.selectedBodyId ?? '';
   const body = bodyById[bodyId];
@@ -251,6 +278,9 @@ function renderOrbitingBody(
   return (
     <OrbitingScreen
       bodyName={body?.name ?? bodyId ?? 'Body'}
+      systemName={`Orbiting ${body?.name ?? bodyId ?? 'Body'} in ${systemName}`}
+      credits={state.credits}
+      energy={state.currentEnergy}
       isScanned={scanned}
       safety={scanned ? (body?.safety ?? 'safe') : undefined}
       spectralHints={body?.preScanHints ?? []}
@@ -272,6 +302,7 @@ function renderLandingApproach(
   state: GameState,
   dispatch: GameDispatch,
   bodyById: Record<string, CelestialBody>,
+  systemName: string,
   descentComplete = false
 ): ReactNode {
   const bodyId = state.selectedBodyId ?? '';
@@ -282,6 +313,9 @@ function renderLandingApproach(
     <>
       <LandingScreen
         bodyName={body?.name ?? bodyId ?? 'Body'}
+        systemName={`Landing on ${body?.name ?? bodyId ?? 'Body'} in ${systemName}`}
+        credits={state.credits}
+        energy={state.currentEnergy}
         safety={safety}
         landingDurationSeconds={body?.landingDuration ?? 20}
         descentComplete={descentComplete}
@@ -299,7 +333,8 @@ function renderLandingApproach(
 function renderLandedMining(
   state: GameState,
   dispatch: GameDispatch,
-  bodyById: Record<string, CelestialBody>
+  bodyById: Record<string, CelestialBody>,
+  systemName: string
 ) {
   const element = state.miningElement ? getElementBySymbol(state.miningElement) : undefined;
   const body = state.selectedBodyId ? bodyById[state.selectedBodyId] : undefined;
@@ -309,10 +344,12 @@ function renderLandedMining(
   return (
     <MiningScreen
       bodyName={body?.name ?? state.selectedBodyId ?? 'Surface'}
+      systemName={`Mining ${body?.name ?? state.selectedBodyId ?? 'Surface'} in ${systemName}`}
+      credits={state.credits}
+      energy={state.currentEnergy}
       elements={elements}
       selectedElement={element ?? null}
       cargo={state.cargo}
-      credits={state.credits}
       onSelectElement={(symbol) =>
         dispatch({ type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: symbol } })
       }
@@ -347,34 +384,15 @@ function renderShell(
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
-      <TopHudBar
-        systemName={view.node.name}
-        credits={credits}
-        energy={currentEnergy}
-        regenLabel={state.gamePhase === 'LANDED_MINING' ? '0 EN/m (Mining)' : '+1.0 EN/m'}
-        inTransit={state.gamePhase === 'IN_TRANSIT'}
-        transitTargetName={
-          state.activeHop
-            ? (mapNodes[state.activeHop.toNodeId]?.name ?? state.activeHop.toNodeId)
-            : undefined
-        }
-      />
       <Screen
         systemName={view.node.name}
         credits={credits}
         energy={currentEnergy}
         maxEnergy={maxEnergy}
         showStatusBar={false}
-        inTransit={state.gamePhase === 'IN_TRANSIT'}
-        transitTargetName={
-          state.activeHop
-            ? (mapNodes[state.activeHop.toNodeId]?.name ?? state.activeHop.toNodeId)
-            : undefined
-        }
-        regenLabel={state.gamePhase === 'LANDED_MINING' ? '0 EN/m (Mining)' : '+1.0 EN/m'}
         tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
-        // TopHudBar above is position: fixed (~54 px). Push Screen content down so the
-        // BottomDrawer (and its close/minimize handle) never renders under the status bar.
+        // TopHudBar is rendered inside each screen component (~54 px fixed). Push Screen
+        // content down so the BottomDrawer never renders under the status bar.
         className="pt-14"
         drawerData={{
           currentLocationId,
@@ -429,7 +447,7 @@ function renderShellScreen(
     case 'SPACEPORT_MARKET':
       return renderShell(
         state,
-        renderSpaceportMarket(state, view.dispatch),
+        renderSpaceportMarket(state, view.dispatch, mapNodes),
         gameTabCallbacks,
         view,
         mapNodes,
@@ -438,7 +456,7 @@ function renderShellScreen(
     case 'ORBITING_BODY':
       return renderShell(
         state,
-        renderOrbitingBody(state, view.dispatch, bodyById),
+        renderOrbitingBody(state, view.dispatch, bodyById, view.node.name),
         gameTabCallbacks,
         view,
         mapNodes,
@@ -447,7 +465,7 @@ function renderShellScreen(
     case 'LANDING_APPROACH':
       return renderShell(
         state,
-        renderLandingApproach(state, view.dispatch, bodyById, false),
+        renderLandingApproach(state, view.dispatch, bodyById, view.node.name, false),
         gameTabCallbacks,
         view,
         mapNodes,
@@ -456,7 +474,7 @@ function renderShellScreen(
     case 'UNSAFE_RECOVERY':
       return renderShell(
         state,
-        renderLandingApproach(state, view.dispatch, bodyById, true),
+        renderLandingApproach(state, view.dispatch, bodyById, view.node.name, true),
         gameTabCallbacks,
         view,
         mapNodes,
@@ -465,7 +483,7 @@ function renderShellScreen(
     case 'LANDED_MINING':
       return renderShell(
         state,
-        renderLandedMining(state, view.dispatch, bodyById),
+        renderLandedMining(state, view.dispatch, bodyById, view.node.name),
         gameTabCallbacks,
         view,
         mapNodes,
@@ -673,13 +691,13 @@ export const App = () => {
       content = renderStarTravel(state, transitView);
       break;
     case 'PIRATE_ENCOUNTER':
-      content = renderPirateEncounter(state, dispatch);
+      content = renderPirateEncounter(state, dispatch, mapNodes);
       break;
     case 'PIRATE_LOSS':
-      content = renderPirateLoss(state, dispatch);
+      content = renderPirateLoss(state, dispatch, mapNodes);
       break;
     case 'CODEX_VICTORY':
-      content = renderVictory(dispatch);
+      content = renderVictory(state, dispatch);
       break;
     default:
       content = renderShellScreen(state, view, bodyById, gameTabCallbacks, mapNodes, mapEdges);

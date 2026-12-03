@@ -1,3 +1,4 @@
+import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { Store, RotateCcw, ArrowRight, Shield } from 'lucide-react';
@@ -149,7 +150,8 @@ export function SpaceportWelcomeScreen({
   const cta = continueRouteCTA(routeSummary);
 
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4">
+    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
+      <TopHudBar systemName={systemName} credits={credits} energy={energy} />
       <SpaceportHeader systemName={systemName} />
       <SpaceportHighlights />
       <SpaceportSummary

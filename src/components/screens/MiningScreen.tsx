@@ -1,3 +1,4 @@
+import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
@@ -5,12 +6,17 @@ import { type PeriodicElement } from '@/lib/elements';
 import { MiningCycle } from './MiningCycle';
 
 export interface MiningScreenProps {
+  /** HUD bar: contextual screen name (e.g. "Mining Earth in Sol") */
+  systemName: string;
+  /** HUD bar: current credits */
+  credits: number;
+  /** HUD bar: current energy */
+  energy: number;
   bodyName: string;
   /** The landed body's minable Periodic Table elements. */
   elements: PeriodicElement[];
   selectedElement: PeriodicElement | null;
   cargo: Readonly<Record<string, number>>;
-  credits: number;
   onSelectElement: (symbol: string) => void;
   /** Fired whenever an extraction cycle completes: { elementSymbol, atomicNumber }. */
   onCycleComplete: (payload: { elementSymbol: string; atomicNumber: number }) => void;
@@ -135,11 +141,13 @@ function MiningElementList({
  * exponential time-skip clicker to the active cycle.
  */
 export function MiningScreen({
+  systemName,
+  credits,
+  energy,
   bodyName = 'Surface',
   elements = [],
   selectedElement = null,
   cargo = {},
-  credits = 0,
   onSelectElement,
   onCycleComplete,
   onTakeOff,
@@ -147,7 +155,8 @@ export function MiningScreen({
   const el = selectedElement;
 
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4">
+    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
+      <TopHudBar systemName={systemName} credits={credits} energy={energy} />
       <MiningHead bodyName={bodyName} el={el} credits={credits} cargo={cargo} />
       <div className="w-full space-y-2 rounded-lg border border-border bg-card p-3">
         <MiningElementList

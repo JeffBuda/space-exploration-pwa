@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
@@ -11,6 +12,12 @@ import { Shield, ShieldAlert } from 'lucide-react';
 const SCAN_DURATION_SECONDS = 30;
 
 export interface OrbitingScreenProps {
+  /** HUD bar: contextual screen name (e.g. "Orbiting Earth in Sol") */
+  systemName: string;
+  /** HUD bar: current credits */
+  credits: number;
+  /** HUD bar: current energy */
+  energy: number;
   bodyName: string;
   /** Whether the body has been scanned (Safe/Unsafe + minables revealed). */
   isScanned: boolean;
@@ -164,6 +171,9 @@ function ApproachButton({ onClick, disabled }: { onClick?: () => void; disabled?
  * Post-scan: Approach Landing enabled once scanned.
  */
 export function OrbitingScreen({
+  systemName,
+  credits,
+  energy,
   bodyName = 'Earth',
   isScanned = false,
   safety,
@@ -190,7 +200,8 @@ export function OrbitingScreen({
   );
 
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4">
+    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
+      <TopHudBar systemName={systemName} credits={credits} energy={energy} />
       <div className="flex items-center gap-2 text-center">
         <h2 className="text-lg font-bold text-foreground">{bodyName}</h2>
         {isScanned && safety ? <BodyClassification safety={safety} /> : null}
