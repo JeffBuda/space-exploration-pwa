@@ -40,8 +40,8 @@ export function CommandDrawer({
 
   return (
     <div className="flex w-full flex-col">
-      <button
-        type="button"
+      <ActionButton
+        variant="default"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label={open ? 'Collapse Command Drawer' : 'Open Command Drawer'}
@@ -49,7 +49,7 @@ export function CommandDrawer({
       >
         {open ? <X className="h-4 w-4" /> : <Zap className="h-4 w-4" />}
         <span>Command Drawer</span>
-      </button>
+      </ActionButton>
       <div
         className={cn(
           'overflow-hidden transition-all duration-200 ease-out',

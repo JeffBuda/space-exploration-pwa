@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 import { ELEMENTS } from '@/lib/elements';
 import { RARITY_COLORS, RARITY_RING } from '@/lib/game';
+import { ActionButton } from '@/components/elements/ActionButton';
 
 interface ElementSelectorProps {
   selectedSymbol: string | null;
@@ -15,9 +16,9 @@ export function ElementSelector({ selectedSymbol, onSelect }: ElementSelectorPro
         {ELEMENTS.map((element) => {
           const active = selectedSymbol === element.symbol;
           return (
-            <button
+            <ActionButton
               key={element.symbol}
-              type="button"
+              variant={active ? 'default' : 'outline'}
               onClick={() => onSelect(element.symbol)}
               className={cn(
                 'flex flex-col items-center gap-1 rounded border p-1 text-sm',
@@ -32,7 +33,7 @@ export function ElementSelector({ selectedSymbol, onSelect }: ElementSelectorPro
               <span className={cn(active ? 'text-primary' : 'text-muted-foreground')}>
                 {element.baselineValue}s
               </span>
-            </button>
+            </ActionButton>
           );
         })}
       </div>
