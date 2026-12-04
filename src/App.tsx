@@ -120,14 +120,6 @@ interface TransitView {
   firstLegDurationSeconds: number;
 }
 
-/** Pirate ambush progress shared by the screen body and its action dock. */
-interface AmbushView {
-  /** Whether the evasion meter is full (Continue Transit enabled). */
-  resolved: boolean;
-  /** Fired once the meter fills. */
-  onResolved: () => void;
-}
-
 // ── Full-screen / dedicated views ────────────────────────────────────────────
 
 function renderInstallGate(dispatch: GameDispatch, showWipFeatures: boolean) {
@@ -227,22 +219,11 @@ function renderStarTravel(
 /** Ambush countdown duration in seconds (defensive: Sol-origin hops never ambush). */
 const AMBUSH_COUNTDOWN_SECONDS = 30;
 
-function renderPirateEncounter(
-  state: GameState,
-  dispatch: GameDispatch,
-  mapNodes: Record<string, StarNode>,
-  onResolved: () => void
-) {
+function renderPirateEncounter(state: GameState, mapNodes: Record<string, StarNode>) {
   const hopDest = state.activeHop
     ? (mapNodes[state.activeHop.toNodeId]?.name ?? state.activeHop.toNodeId)
     : state.currentLocationId;
-  return (
-    <PirateScreen
-      ambushRemainingSeconds={state.ambushRemainingSeconds}
-      onResolved={onResolved}
-      onTimeSkip={(comboTier) => dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })}
-    />
-  );
+  return <PirateScreen ambushRemainingSeconds={state.ambushRemainingSeconds} />;
 }
 
 function renderPirateLoss(state: GameState) {
@@ -514,8 +495,7 @@ function renderShellScreen(
   mapEdges: RouteEdge[],
   debug: BottomDrawerTabData['debug'],
   showWipFeatures: boolean,
-  onToggleShowWipFeatures: () => void,
-  ambush: AmbushView
+  onToggleShowWipFeatures: () => void
 ): React.ReactNode {
   const shell = (content: React.ReactNode, actionDock?: React.ReactNode) =>
     renderShell(
@@ -602,7 +582,7 @@ function renderShellScreen(
       );
     case 'PIRATE_ENCOUNTER': {
       return shell(
-        renderPirateEncounter(state, view.dispatch, mapNodes, ambush.onResolved),
+        renderPirateEncounter(state, mapNodes),
         <PirateScreenActionDock
           ambushRemainingSeconds={state.ambushRemainingSeconds}
           onTimeSkip={(comboTier) =>
@@ -610,12 +590,6 @@ function renderShellScreen(
           }
           onContinueTransit={() =>
             view.dispatch({ type: 'EVADE_PULSE', payload: { evaded: true } })
-          }
-          onResolved={() =>
-            view.dispatch({
-              type: 'ACKNOWLEDGE_PIRATE_LOSS',
-              payload: { stolenCargo: {} as Readonly<Record<string, number>> },
-            })
           }
         />
       );
@@ -713,17 +687,6 @@ export const App = () => {
   const [showWipFeatures, setShowWipFeatures] = useState(false);
   // Tick speed multiplier for testing (1x = real-time, higher = fast-forward)
   const [tickSpeedMultiplier, setTickSpeedMultiplier] = useState(1);
-  // Pirate ambush evasion progress: the screen body reports "meter full" so the
-  // action dock can enable Continue Transit. Keyed by phase + hop so a later
-  // ambush starts locked again without an effect-driven reset.
-  const ambushKey = `${state.gamePhase}:${state.activeHop?.fromNodeId ?? ''}:${
-    state.activeHop?.toNodeId ?? ''
-  }`;
-  const [ambush, setAmbush] = useState<{ key: string; resolved: boolean }>({
-    key: '',
-    resolved: false,
-  });
-  const ambushResolved = ambush.key === ambushKey && ambush.resolved;
 
   // ── Centralized tick loop (single RAF-driven clock) ─────────────────────────
   // Dispatches a TICK action with deltaMs/deltaSeconds into the pure reducer.
@@ -900,11 +863,7 @@ export const App = () => {
         mapEdges,
         { getLogSnapshotSync, copyLogs, copyError },
         showWipFeatures,
-        () => setShowWipFeatures((current: boolean) => !current),
-        {
-          resolved: ambushResolved,
-          onResolved: () => setAmbush({ key: ambushKey, resolved: true }),
-        }
+        () => setShowWipFeatures((current: boolean) => !current)
       );
   }
 
@@ -921,5 +880,3 @@ export const App = () => {
     </div>
   );
 };
-
-export default App;

@@ -492,6 +492,18 @@ describe('PIRATE_ENCOUNTER', () => {
     expect(result.gamePhase).toBe('IN_TRANSIT');
   });
 
+  it('EVADE_PULSE evaded keeps energy, cargo and the hop intact (no loss penalty)', () => {
+    const state = deepFreeze(
+      encounter({ currentEnergy: 50, cargo: { Fe: 3 }, ambushRemainingSeconds: 12 })
+    );
+    const result = gameReducer(state, { type: 'EVADE_PULSE', payload: { evaded: true } });
+    expect(result.gamePhase).toBe('IN_TRANSIT');
+    expect(result.currentEnergy).toBe(50);
+    expect(result.cargo).toEqual({ Fe: 3 });
+    expect(result.activeHop).toEqual(state.activeHop);
+    expect(result.ambushRemainingSeconds).toBe(0);
+  });
+
   it('EVADE_PULSE not evaded → PIRATE_LOSS', () => {
     const state = encounter();
     const result = gameReducer(state, { type: 'EVADE_PULSE', payload: { evaded: false } });

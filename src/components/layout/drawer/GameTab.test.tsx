@@ -1,0 +1,69 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { GameTab } from './GameTab';
+
+const WIP_LABELS = ['View Game Guide', 'iOS Install Guide', 'Force UI Update (Preserve Save)'];
+
+describe('GameTab', () => {
+  it('default: only verified utilities render and no WIP badge leaks', () => {
+    render(<GameTab onExportSave={vi.fn()} onImportSave={vi.fn()} onNewRun={vi.fn()} />);
+    expect(screen.getByText('Game Utilities')).toBeInTheDocument();
+    for (const label of WIP_LABELS) expect(screen.queryByText(label)).not.toBeInTheDocument();
+    expect(screen.queryByText('WIP')).not.toBeInTheDocument();
+    for (const name of ['Export Save', 'Import Save', 'New Run / Reset']) {
+      expect(screen.getByRole('button', { name })).toBeEnabled();
+    }
+  });
+
+  it('showWipFeatures: the three WIP guides appear, each with a WIP badge and a callback', async () => {
+    const handlers = { onViewGuide: vi.fn(), onInstallGuide: vi.fn(), onForceUpdate: vi.fn() };
+    render(<GameTab showWipFeatures {...handlers} />);
+    expect(screen.getAllByText('WIP')).toHaveLength(3);
+    for (const label of WIP_LABELS) {
+      await userEvent.click(screen.getByText(label).closest('button') as HTMLElement);
+    }
+    for (const fn of Object.values(handlers)) expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('Export Save and New Run / Reset fire their callbacks', async () => {
+    const onExportSave = vi.fn();
+    const onNewRun = vi.fn();
+    render(<GameTab onExportSave={onExportSave} onNewRun={onNewRun} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Export Save' }));
+    await userEvent.click(screen.getByRole('button', { name: 'New Run / Reset' }));
+    expect(onExportSave).toHaveBeenCalledTimes(1);
+    expect(onNewRun).toHaveBeenCalledTimes(1);
+  });
+
+  it('Import Save is disabled without a handler', () => {
+    render(<GameTab />);
+    expect(screen.getByRole('button', { name: 'Import Save' })).toBeDisabled();
+  });
+
+  it('Import Save opens the file chooser and passes the chosen file contents on', async () => {
+    const onImportSave = vi.fn();
+    const { container } = render(<GameTab onImportSave={onImportSave} />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const clickSpy = vi.spyOn(input, 'click');
+    await userEvent.click(screen.getByRole('button', { name: 'Import Save' }));
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+
+    const file = new File(['{"v":1}'], 'save.json', { type: 'application/json' });
+    Object.defineProperty(file, 'text', { value: () => Promise.resolve('{"v":1}') });
+    fireEvent.change(input, { target: { files: [file] } });
+    await waitFor(() => expect(onImportSave).toHaveBeenCalledWith('{"v":1}'));
+  });
+
+  it('Import Save shows "Invalid save file" when the handler throws', async () => {
+    const onImportSave = vi.fn(() => {
+      throw new Error('bad');
+    });
+    const { container } = render(<GameTab onImportSave={onImportSave} />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(['nope'], 'bad.json');
+    Object.defineProperty(file, 'text', { value: () => Promise.resolve('nope') });
+    fireEvent.change(input, { target: { files: [file] } });
+    expect(await screen.findByText('Invalid save file')).toBeInTheDocument();
+  });
+});

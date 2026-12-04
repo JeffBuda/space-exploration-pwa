@@ -35,7 +35,6 @@ export interface RouteHop {
 }
 
 // ── Deterministic star cluster (seeded by "sol-prime-001") ───────────────
-export const ORIGINAL_SEED = 'sol-prime-001';
 export const START_SYSTEM_ID = 'sol';
 
 export const STAR_CLUSTER: readonly StarNode[] = [
@@ -190,11 +189,6 @@ export function buildRouteHops(route: readonly string[]): RouteHop[] {
     });
   }
   return hops;
-}
-
-export function isRouteContiguous(route: readonly string[]): boolean {
-  if (route.length < 2) return true;
-  return buildRouteHops(route).length === route.length - 1;
 }
 
 export function isPirateHazardSystem(nodeId: string | null): boolean {

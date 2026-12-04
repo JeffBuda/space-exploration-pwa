@@ -50,3 +50,12 @@ export function resolveHudRegenLabel(phase: GamePhase): string | undefined {
   }
   return undefined;
 }
+
+/**
+ * Display value for the HUD energy readout. Engine energy is a live float
+ * (solar regen ticks), so show whole EN, rounded down: the HUD never promises
+ * more energy than the player can spend. Engine state is left untouched.
+ */
+export function formatHudEnergy(energy: number): number {
+  return Math.max(0, Math.floor(energy + 1e-9));
+}

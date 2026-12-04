@@ -47,12 +47,6 @@ export interface ScreenProps {
   actionDock?: React.ReactNode;
 }
 
-export interface LogEntry {
-  timestamp: number;
-  phase: string;
-  message: string;
-}
-
 function resolveDisplaySystemName(
   inTransit: boolean,
   transitTargetName: string | undefined,

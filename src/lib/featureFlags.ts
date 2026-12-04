@@ -132,10 +132,6 @@ export function isControlEnabled(controlId: ControlId, showWipFeatures: boolean)
   return isFeatureEnabled(entry.readiness, showWipFeatures);
 }
 
-export function getControlReadiness(controlId: ControlId): FeatureReadiness | undefined {
-  return FEATURE_REGISTRY.controls[controlId]?.readiness;
-}
-
 /** Canonical drawer tab order (mirrors the shell's default tab list). */
 const DRAWER_TAB_ORDER: ReadonlyArray<DrawerTabId> = [
   'nav',

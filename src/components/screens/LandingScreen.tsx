@@ -120,7 +120,7 @@ export function LandingApproachActionDock({
       {!complete && onTimeSkip && (
         <CadenceClickerButton
           label="Land / Accelerate Descent"
-          onTap={onTimeSkip}
+          onTap={(_skip, tier) => onTimeSkip(tier)}
           className="min-h-[48px] w-full min-w-[44px]"
         />
       )}

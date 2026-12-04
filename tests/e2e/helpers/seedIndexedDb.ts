@@ -7,11 +7,7 @@ export interface SeedGameRunOptions {
 
 /**
  * Writes `{ state, lastTimestampMs }` into `space_idle_db` / `gameState` /
- * `current_run` (matching src/lib/persistence.ts) in the page's main world,
- * then reloads so the app re-hydrates from the seeded run on mount.
- *
- * Reloading is required because the app reads IndexedDB once during mount;
- * writing after mount would race that read and be overwritten.
+ * `current_run` (matching src/lib/persistence.ts) in the page's main world.
  */
 async function seedIndexedDbInPage(payload: {
   state: unknown;
@@ -46,17 +42,27 @@ async function seedIndexedDbInPage(payload: {
   });
 }
 
+/** Same-origin stub page: gives us the app's IndexedDB origin without mounting the app. */
+const SEED_STUB_PATH = '/__seed-stub__';
+
 /**
  * Seed `space_idle_db` deterministically so tests can load mid-run states and
  * offline wake deltas without waiting in real time.
  *
- * 1. Navigate to `/` to establish the origin and mount the app once.
+ * 1. Open a same-origin stub page — NOT the app. Mounting the app first would
+ *    make its `pagehide` handler persist the pristine INSTALL_GATE state over
+ *    the seeded run when we navigate away, so every seeded test would silently
+ *    land on a fresh run.
  * 2. Write the run into IndexedDB in the page's main world.
- * 3. Reload so the app re-hydrates from the seeded `current_run` on mount.
+ * 3. Navigate to the app so it hydrates from the seeded `current_run` on mount.
  */
 export async function seedGameRun(page: Page, options: SeedGameRunOptions): Promise<void> {
-  await page.goto('/');
+  await page.route(`**${SEED_STUB_PATH}`, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>seed</title>' })
+  );
+  await page.goto(SEED_STUB_PATH);
   await page.evaluate(seedIndexedDbInPage, options);
-  await page.reload();
+  await page.unroute(`**${SEED_STUB_PATH}`);
+  await page.goto('/');
   await page.waitForLoadState('domcontentloaded');
 }

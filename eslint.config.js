@@ -82,6 +82,8 @@ export default tseslint.config(
         { type: 'hooks', pattern: 'src/hooks/**' },
         { type: 'components', pattern: 'src/components/**' },
         { type: 'stories', pattern: 'src/stories/**' },
+        // Shared Vitest helpers (jsdom setup, deepFreeze) — imported only by *.test files.
+        { type: 'test-support', pattern: 'src/test/**' },
         { type: 'e2e', pattern: 'tests/e2e/**' },
       ],
       'boundaries/files': [{ category: 'test', pattern: 'src/**/*.test.{ts,tsx}' }],

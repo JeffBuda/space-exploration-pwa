@@ -1,4 +1,5 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { formatHudEnergy } from '@/lib/hudTitle';
 import { cn } from '@/lib/utils';
 
 export interface TopHudBarProps {
@@ -67,7 +68,7 @@ export function TopHudBar({
           </div>
           <div className="flex items-center gap-1">
             <StatusBadge tone="default" compact>
-              {energy}
+              {formatHudEnergy(energy)}
             </StatusBadge>
             <span className="text-[10px] text-muted-foreground">EN</span>
           </div>

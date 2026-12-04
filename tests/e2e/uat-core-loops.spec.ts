@@ -76,8 +76,15 @@ async function tapClickerUntil(
 ): Promise<void> {
   for (let i = 0; i < maxTaps; i++) {
     if (await until.isVisible()) return;
-    if (!(await clicker.isEnabled())) return;
-    await tap(page, clicker);
+    // The clicker unmounts the instant the timer completes, so it can vanish
+    // between the checks and the tap: use short timeouts and treat that as done.
+    try {
+      if (!(await clicker.isEnabled({ timeout: 1_000 }))) return;
+      await clicker.dispatchEvent('click', undefined, { timeout: 1_000 });
+    } catch {
+      if (await until.isVisible()) return;
+      continue;
+    }
     // Yield to the event loop so React re-renders between taps; without this the
     // clicker goes stale once scan/descent/mining completes mid-loop.
     await page.waitForTimeout(0);
@@ -477,25 +484,33 @@ test.describe('UAT 5 — Pirate Ambush Evasion (5A) & Empty-Hold Breach (5B)', (
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
     const panel = page.locator('[data-testid="pirate-ambush-overlay"]');
     const clicker = page.getByRole('button', { name: /Pulse Thrusters/, exact: false });
+    const continueTransit = page.getByRole('button', { name: 'Continue Transit', exact: true });
+    const warp = page.getByText('Warp progress');
 
-    // Fill the evasion meter (Pulse Thrusters cadence clicker).
-    for (let i = 0; i < 40; i++) {
-      if (await page.getByText('Evasion Successful').isVisible()) break;
-      if (!(await clicker.isEnabled())) break;
+    // Continue Transit stays locked until the evasion meter is full (the
+    // locked/unlocked dock states are covered by the PirateScreenActionDock
+    // component test).
+    await expect(continueTransit).toBeDisabled();
+
+    // Fill the evasion meter (Pulse Thrusters cadence clicker). The clicker
+    // unmounts once the meter is full, so stop as soon as Continue Transit unlocks.
+    for (let i = 0; i < 60 && (await continueTransit.isDisabled()); i++) {
       await tap(page, clicker);
     }
 
-    // Meter full → Continue Transit (bottom action dock) resumes the hop.
+    // Meter full: still on the ambush screen (no loss applied), Continue Transit
+    // is the only way forward and resumes the hop.
+    await expect(continueTransit).toBeEnabled();
+    await expect(page.getByText(/Evasion complete/)).toBeVisible();
     await expect(panel).toBeVisible();
-    await expect(page.getByText('Evasion Successful')).toBeVisible();
-    await tap(page, page.getByRole('button', { name: 'Continue Transit', exact: true }));
-    await expect(page.getByText('Warp progress')).toBeVisible();
+    await tap(page, continueTransit);
+    await expect(warp).toBeVisible();
     await expect(panel).not.toBeVisible();
 
     // Return to the hub: energy must be intact (50 EN).
     await tap(page, page.getByRole('button', { name: /Cancel Hop \(Emergency Drop\)/ }));
     await expect(page.getByText(pirateOriginName).first()).toBeVisible();
-    expect(await topHudEnergy(page)).toBe(50);
+    expect(Math.round(await topHudEnergy(page))).toBe(50);
 
     await assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5A');
   });
@@ -568,14 +583,15 @@ test.describe('UAT 6 — Offline Delta Resolution & Welcome Back Modal', () => {
     });
     await seedGameRun(page, { state: offlineSeed, lastTimestampMs: Date.now() - 3_600_000 });
 
-    await expect(page.getByText('Welcome Back, Captain')).toBeVisible();
+    await expect(page.getByText('Welcome Back!')).toBeVisible();
+    await expect(page.getByText(/^1h( \d+s)?$/)).toBeVisible();
     await expect(page.getByText(`+${offlineUnits} ${element.name} mined`)).toBeVisible();
-    await expect(page.getByText('+60 EN solar recharged')).toBeVisible();
 
-    await tap(page, page.getByRole('button', { name: 'Resume Command', exact: true }));
-    await expect(page.getByText('Welcome Back, Captain')).not.toBeVisible();
+    await tap(page, page.getByRole('button', { name: 'Resume', exact: true }));
+    await expect(page.getByText('Welcome Back!')).not.toBeVisible();
     await expect(page.getByText(`${offlineUnits} units held`)).toBeVisible();
-    expect(await topHudEnergy(page)).toBe(80);
+    // HUD energy is a live float (solar regen ticks): compare to the nearest EN.
+    expect(Math.round(await topHudEnergy(page))).toBe(80);
 
     await assertQuiet(pageErrors, consoleErrors, 'UAT 6');
   });

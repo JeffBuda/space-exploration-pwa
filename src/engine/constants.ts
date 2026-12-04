@@ -35,8 +35,6 @@ export const GAME_CONSTANTS = {
   FIT_VIEWPORT_PADDING_PX: 32,
 } as const;
 
-export type GameConstants = typeof GAME_CONSTANTS;
-
 /** Energy drained (clamped at 0) when pirates breach an empty cargo hold. */
 export const PIRATE_EMPTY_HOLD_ENERGY_PENALTY = 5;
 

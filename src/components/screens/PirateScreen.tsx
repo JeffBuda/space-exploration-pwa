@@ -1,9 +1,8 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { HeartPulse } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { PirateAmbushPanel } from '@/components/map/PirateAmbushPanel';
-import { GAME_CONSTANTS } from '@/engine/constants';
 
 /** Charge units required to fill the evasion meter (100%). */
 const EVASION_THRESHOLD = 10;
@@ -68,29 +67,23 @@ export function PirateScreenActionDock({
   const [charge, setCharge] = useState(0);
   const [comboTier, setComboTier] = useState(0);
   const [secondsPerTap, setSecondsPerTap] = useState(1);
-  const lastTapRef = useRef(0);
 
   const resolved = charge >= EVASION_THRESHOLD;
 
-  const handleTap = useCallback(() => {
-    if (resolved) return;
-    const next = Math.min(EVASION_THRESHOLD, charge + secondsPerTap);
-    setCharge(next);
-    // Dispatch TIME_SKIP_CLICK to reduce ambushRemainingSeconds in engine
-    onTimeSkip?.(comboTier);
-    // Update cadence clicker state
-    const now = performance.now();
-    const newCombo =
-      now - lastTapRef.current > GAME_CONSTANTS.CLICKER_DECAY_MS ? 0 : Math.min(comboTier + 1, 20);
-    setComboTier(newCombo);
-    lastTapRef.current = now;
-    const nextSkip =
-      newCombo <= 0 ? 1 : Math.floor(Math.pow(GAME_CONSTANTS.CLICKER_COMBO_BASE, newCombo));
-    setSecondsPerTap(nextSkip);
-    if (next >= EVASION_THRESHOLD) {
-      onResolved?.();
-    }
-  }, [charge, comboTier, secondsPerTap, onTimeSkip, onResolved]);
+  // CadenceClickerButton owns the cadence math and reports (skip, tier): this tap
+  // charges the meter by `skip` and time-skips the engine by combo `tier`.
+  const handleTap = useCallback(
+    (skip: number, tier: number) => {
+      if (resolved) return;
+      const next = Math.min(EVASION_THRESHOLD, charge + skip);
+      setCharge(next);
+      setComboTier(tier);
+      setSecondsPerTap(skip);
+      onTimeSkip?.(tier);
+      if (next >= EVASION_THRESHOLD) onResolved?.();
+    },
+    [resolved, charge, onTimeSkip, onResolved]
+  );
 
   const pct = Math.round((charge / EVASION_THRESHOLD) * 100);
 

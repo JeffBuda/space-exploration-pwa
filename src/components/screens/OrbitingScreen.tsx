@@ -224,7 +224,7 @@ export function OrbitingActionDock({
       {!isScanned && !complete && onTimeSkip && (
         <CadenceClickerButton
           label="Accelerate Scan"
-          onTap={onTimeSkip}
+          onTap={(_skip, tier) => onTimeSkip(tier)}
           className="min-h-[48px] w-full min-w-[44px]"
         />
       )}
