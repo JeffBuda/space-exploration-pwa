@@ -164,6 +164,8 @@ function renderStarTravel(
 ) {
   const hop = state.activeHop;
   if (!hop) return null;
+  // Time-skip arrival must resolve the same way a tick arrival does.
+  const destinationHasSpaceport = Boolean(state.universeNodes[hop.toNodeId]?.hasSpaceport);
   const fromName = mapNodes[hop.fromNodeId]?.name ?? hop.fromNodeId;
   // Create a minimal HubView-compatible object for renderShell
   const transitNode = mapNodes[hop.fromNodeId] ?? {
@@ -216,7 +218,12 @@ function renderStarTravel(
     <StarTravelActionDock
       comboTier={0}
       secondsPerTap={1}
-      onTimeSkip={(comboTier) => view.dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })}
+      onTimeSkip={(comboTier) =>
+        view.dispatch({
+          type: 'TIME_SKIP_CLICK',
+          payload: { comboTier, destinationHasSpaceport },
+        })
+      }
       onCancelHop={() => view.dispatch({ type: 'CANCEL_HOP' })}
     />
   );

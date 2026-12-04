@@ -109,7 +109,10 @@ export type GameAction =
         atomicNumber: number;
       };
     }
-  | { type: 'TICK'; payload: { deltaMs: number; deltaSeconds: number } }
+  | {
+      type: 'TICK';
+      payload: { deltaMs: number; deltaSeconds: number; destinationHasSpaceport?: boolean };
+    }
   | {
       type: 'TIME_SKIP_CLICK';
       payload: { comboTier: number; destinationHasSpaceport?: boolean };

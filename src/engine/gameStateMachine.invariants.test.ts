@@ -1727,13 +1727,24 @@ describe('regression: TIME_SKIP_CLICK arrival parity with TICK', () => {
     }
   );
 
-  it('matches TICK arrival at a spaceport on every field except lastSpaceportSystemId and solar regen', () => {
+  it('matches TICK arrival at a spaceport on every field except solar regen', () => {
     const state = finishing(PORT_NODE);
     const viaTick = run(state, tick(1));
     const viaSkip = run(state, skipTo(true));
-    expect(viaSkip.gamePhase).toBe(viaTick.gamePhase);
-    const ignore = { lastSpaceportSystemId: 'sol', currentEnergy: 0 };
-    expect({ ...viaSkip, ...ignore }).toEqual({ ...viaTick, ...ignore });
+    expect(viaSkip.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect({ ...viaSkip, currentEnergy: 0 }).toEqual({ ...viaTick, currentEnergy: 0 });
+  });
+
+  it('with no explicit flag, derives the spaceport from the universe like TICK does', () => {
+    const r = run(finishing(PORT_NODE), skipTo(undefined));
+    expect(r.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(r.lastSpaceportSystemId).toBe(PORT_NODE);
+  });
+
+  it('an explicit false overrides the universe lookup', () => {
+    const r = run(finishing(PORT_NODE), skipTo(false));
+    expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(r.lastSpaceportSystemId).toBe('sol');
   });
 
   it('a skip that does not finish the hop stays IN_TRANSIT even when the flag is true', () => {
@@ -1745,6 +1756,72 @@ describe('regression: TIME_SKIP_CLICK arrival parity with TICK', () => {
     expect(r.gamePhase).toBe('IN_TRANSIT');
     expect(r.activeHop?.remainingSeconds).toBe(99);
     expect(r.lastSpaceportSystemId).toBe(state.lastSpaceportSystemId);
+  });
+});
+
+describe('regression: TICK arrival records lastSpaceportSystemId', () => {
+  const finishing = (to: string, o: Partial<GameState> = {}): GameState =>
+    transit({
+      currentLocationId: 'sol',
+      activeHop: hop('sol', to, 1),
+      activeRoute: [to, NODE_B],
+      ambushTriggeredThisLeg: true,
+      lastSpaceportSystemId: 'sol',
+      ...o,
+    });
+  const tickTo = (destinationHasSpaceport?: boolean): GameAction => ({
+    type: 'TICK',
+    payload: { deltaMs: 1000, deltaSeconds: 1, destinationHasSpaceport },
+  });
+
+  it('arriving at a spaceport system → SPACEPORT_WELCOME and lastSpaceportSystemId = destination', () => {
+    const r = run(finishing(PORT_NODE), tick(1));
+    expect(r.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(r.currentLocationId).toBe(PORT_NODE);
+    expect(r.lastSpaceportSystemId).toBe(PORT_NODE);
+    expect(r.activeRoute).toEqual([NODE_B]);
+    expect(r.activeHop).toBeNull();
+    expect(r.ambushTriggeredThisLeg).toBe(false);
+  });
+
+  it('arriving at a system without a spaceport → HUB and lastSpaceportSystemId untouched', () => {
+    const r = run(finishing(NO_PORT_NODE, { lastSpaceportSystemId: PORT_NODE }), tick(1));
+    expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(r.lastSpaceportSystemId).toBe(PORT_NODE);
+  });
+
+  it('an unfinished hop leaves lastSpaceportSystemId alone', () => {
+    const state = finishing(PORT_NODE, { activeHop: hop('sol', PORT_NODE, 100) });
+    const r = run(state, tick(1));
+    expect(r.gamePhase).toBe('IN_TRANSIT');
+    expect(r.lastSpaceportSystemId).toBe('sol');
+  });
+
+  it('an explicit boolean overrides the universe lookup in both directions', () => {
+    const forcedPort = run(finishing(NO_PORT_NODE), tickTo(true));
+    expect(forcedPort.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(forcedPort.lastSpaceportSystemId).toBe(NO_PORT_NODE);
+    const forcedHub = run(finishing(PORT_NODE), tickTo(false));
+    expect(forcedHub.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(forcedHub.lastSpaceportSystemId).toBe('sol');
+  });
+
+  it('an unknown destination id is treated as having no spaceport', () => {
+    // Direct reducer call: a hop to a nonexistent node is unrealistic input, so the
+    // global revealedNodeIds invariant (checked by `run`) intentionally does not apply.
+    const r = gameReducer(deepFreeze(finishing('no-such-node')), tick(1));
+    expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(r.lastSpaceportSystemId).toBe('sol');
+  });
+
+  it('a tow after a tick arrival returns to that newly recorded spaceport', () => {
+    const docked = run(finishing(PORT_NODE), tick(1));
+    const stranded = {
+      ...docked,
+      gamePhase: 'UNSAFE_RECOVERY' as const,
+      currentLocationId: NODE_A,
+    };
+    expect(run(stranded, { type: 'ACCEPT_TOW_RECOVERY' }).currentLocationId).toBe(PORT_NODE);
   });
 });
 
