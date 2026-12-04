@@ -297,7 +297,8 @@ function knownMap(state: GameState): KnownMap {
   const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
     state.universeNodes,
     state.universeEdges,
-    state.revealedNodeIds
+    state.revealedNodeIds,
+    state.scannedSystemIds
   );
   return { nodes: knownNodes, table: shortestPaths(knownEdges, state.currentLocationId) };
 }
