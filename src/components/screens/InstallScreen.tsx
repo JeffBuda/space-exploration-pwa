@@ -7,6 +7,8 @@ interface InstallScreenProps {
   onDismiss?: () => void;
   /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
   showWipFeatures?: boolean;
+  /** Optional action dock rendered at bottom of screen (pinned above drawer). */
+  actionDock?: React.ReactNode;
 }
 
 /**
@@ -18,9 +20,10 @@ export function InstallScreen({
   onHowToInstall,
   onDismiss,
   showWipFeatures = false,
+  actionDock,
 }: InstallScreenProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-6 p-4 text-center">
+    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
       <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-primary/10">
         <Share2 className="h-8 w-8 text-primary" />
       </div>
@@ -40,26 +43,29 @@ export function InstallScreen({
         </div>
         <div className="flex items-center gap-2">
           <span>2.</span>
-          <span>Scroll to “Add to Home Screen”</span>
+          <span>Scroll to "Add to Home Screen"</span>
         </div>
         <div className="flex items-center gap-2">
           <span>3.</span>
           <span>Tap Add → launch standalone</span>
         </div>
       </div>
-      <div className="flex w-full gap-2">
-        {showWipFeatures && (
-          <ActionButton variant="default" className="flex-1" onClick={onHowToInstall}>
-            <Smartphone className="mr-2 h-4 w-4" /> How to Install Guide
-            <StatusBadge tone="alert" compact className="ml-2">
-              WIP
-            </StatusBadge>
+      {actionDock ? null : (
+        <div className="flex w-full gap-2">
+          {showWipFeatures && (
+            <ActionButton variant="default" className="flex-1" onClick={onHowToInstall}>
+              <Smartphone className="mr-2 h-4 w-4" /> How to Install Guide
+              <StatusBadge tone="alert" compact className="ml-2">
+                WIP
+              </StatusBadge>
+            </ActionButton>
+          )}
+          <ActionButton variant="ghost" className="flex-1" onClick={onDismiss}>
+            Later
           </ActionButton>
-        )}
-        <ActionButton variant="ghost" className="flex-1" onClick={onDismiss}>
-          Later
-        </ActionButton>
-      </div>
+        </div>
+      )}
+      {actionDock}
     </div>
   );
 }

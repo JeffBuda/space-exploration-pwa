@@ -8,6 +8,8 @@ import { StarSystemActionDock } from '@/components/screens/StarSystemScreen';
 import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScreen';
 import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScreen';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { StatusBadge } from '@/components/elements/StatusBadge';
+import { Smartphone } from 'lucide-react';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
 import { OrbitingScreen, OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { LandingScreen, LandingApproachActionDock } from '@/components/screens/LandingScreen';
@@ -328,9 +330,21 @@ export const InstallGate: Story = {
     },
   },
   render: () => (
-    <DemoShell phase="INSTALL_GATE">
+    <DemoShell phase="INSTALL_GATE" actionDock={() => (
+      <div className="flex w-full gap-2">
+        <ActionButton variant="default" className="flex-1" onClick={() => {}}>
+          <Smartphone className="mr-2 h-4 w-4" /> How to Install Guide
+          <StatusBadge tone="alert" compact className="ml-2">
+            WIP
+          </StatusBadge>
+        </ActionButton>
+        <ActionButton variant="ghost" className="flex-1" onClick={() => {}}>
+          Later
+        </ActionButton>
+      </div>
+    )}>
       {() => (
-        <InstallScreen onHowToInstall={() => {}} onDismiss={() => {}} showWipFeatures={true} />
+        <InstallScreen onHowToInstall={() => {}} onDismiss={() => {}} />
       )}
     </DemoShell>
   ),
