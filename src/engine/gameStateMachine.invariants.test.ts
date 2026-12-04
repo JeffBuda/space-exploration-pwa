@@ -189,9 +189,10 @@ function make(overrides: Partial<GameState> = {}): GameState {
   return { ...BASE, ...overrides };
 }
 
-/** A and B are both known (as if A had been visited and scanned), so A→B is plottable. */
+/** A and B are both known and A is scanned (its lanes are charted), so A→B is plottable. */
 const KNOWN_AB: Partial<GameState> = {
   revealedNodeIds: [...new Set([...BASE.revealedNodeIds, NODE_A, NODE_B])],
+  scannedSystemIds: [...new Set([...BASE.scannedSystemIds, NODE_A])],
 };
 
 const transit = (o: Partial<GameState> = {}): GameState =>
@@ -1826,14 +1827,15 @@ describe('universeGenerator invariants', () => {
       const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
         universe.universeNodes,
         edges,
-        universe.revealedNodeIds
+        universe.revealedNodeIds,
+        universe.scannedSystemIds
       );
       expect(Object.keys(knownNodes).sort()).toEqual([...universe.revealedNodeIds].sort());
       const revealed = new Set(universe.revealedNodeIds);
       for (const e of knownEdges) {
         expect(revealed.has(e.sourceId) && revealed.has(e.targetId)).toBe(true);
       }
-      const empty = getKnownUniverseSubgraph(universe.universeNodes, edges, []);
+      const empty = getKnownUniverseSubgraph(universe.universeNodes, edges, [], []);
       expect(empty.knownEdges).toEqual([]);
       expect(empty.knownNodes).toEqual({});
     });

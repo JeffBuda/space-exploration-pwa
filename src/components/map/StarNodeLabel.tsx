@@ -31,7 +31,7 @@ export function StarNodeLabel({ node, isCurrent, isSelected }: StarNodeLabelProp
           [PORT]
         </text>
       )}
-      {!node.hasSpaceport && node.isFrontier && (
+      {!node.hasSpaceport && node.isFrontier && !isCurrent && (
         <text
           y="30"
           textAnchor="middle"

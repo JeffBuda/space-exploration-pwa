@@ -97,7 +97,11 @@ export function getKnownIdsAfterScan(systemId: string): readonly string[] {
 /** Display names of the systems present in the known subgraph for `revealedIds`. */
 export function knownNodeNames(revealedIds: readonly string[]): string[] {
   return Object.values(
-    getKnownUniverseSubgraph(UAT_UNIVERSE.universeNodes, UAT_UNIVERSE.universeEdges, revealedIds)
-      .knownNodes
+    getKnownUniverseSubgraph(
+      UAT_UNIVERSE.universeNodes,
+      UAT_UNIVERSE.universeEdges,
+      revealedIds,
+      UAT_UNIVERSE.scannedSystemIds
+    ).knownNodes
   ).map((n) => n.name);
 }

@@ -730,8 +730,15 @@ export const App = () => {
         universeEdges: state.universeEdges,
         revealedNodeIds: state.revealedNodeIds,
         scannedSystemIds: state.scannedSystemIds,
+        currentLocationId: state.currentLocationId,
       }),
-    [state.universeNodes, state.universeEdges, state.revealedNodeIds, state.scannedSystemIds]
+    [
+      state.universeNodes,
+      state.universeEdges,
+      state.revealedNodeIds,
+      state.scannedSystemIds,
+      state.currentLocationId,
+    ]
   );
   const [routeError, setRouteError] = useState<string | null>(null);
 
