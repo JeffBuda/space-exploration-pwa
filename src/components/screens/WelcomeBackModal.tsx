@@ -5,27 +5,24 @@ import { StatusBadge } from '@/components/elements/StatusBadge';
 export interface WelcomeBackModalProps {
   open: boolean;
   onClose: () => void;
-  /** Formatted offline duration, e.g. `00:08:00:00`. Computed by the shell via
-   * `formatElapsedDuration` from the engine (components may not import engine). */
-  offlineDurationFormatted: string;
+  /** Formatted offline duration in DHMS, e.g. `1d 2h 30m 15s`. Computed by the shell via
+   * `formatElapsedDurationDHMS` from the engine (components may not import engine). */
+  offlineDurationDHMS: string;
   /** First summary line, e.g. `+960 Iron mined` / `Arrived at Proxima` / `Transit progress updated`. */
   line1: string;
-  /** Second summary line, e.g. `+480 EN solar recharged`. */
-  line2: string;
 }
 
 /**
  * WelcomeBackModal — shown after the page was hidden longer than 60 seconds.
- * Displays the offline duration and a two-line summary of what the offline
- * delta engine resolved; tapping Resume Command dismisses onto the resolved
- * screen. Pure composition over elemental components — no engine import.
+ * Displays the offline duration in days/hours/minutes/seconds and a summary
+ * line of what the offline delta engine resolved; tapping Resume dismisses
+ * onto the resolved screen. Pure composition over elemental components — no engine import.
  */
 export function WelcomeBackModal({
   open,
   onClose,
-  offlineDurationFormatted,
+  offlineDurationDHMS,
   line1,
-  line2,
 }: WelcomeBackModalProps) {
   const handleClose = useCallback(() => onClose(), [onClose]);
 
@@ -37,26 +34,17 @@ export function WelcomeBackModal({
         className="w-full max-w-md space-y-2 rounded-2xl border border-border bg-card p-6 shadow-2xl shadow-black/30"
         style={{ maxHeight: '90vh' }}
       >
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold text-foreground">Welcome Back, Captain</h2>
-            <p className="text-sm text-secondary-foreground/60">
-              Away for <span className="font-mono font-bold">{offlineDurationFormatted}</span>
-            </p>
-          </div>
+        <div className="mb-6 flex flex-col items-center text-center">
+          <h2 className="text-xl font-bold text-foreground">Welcome Back!</h2>
+          <p className="text-sm text-secondary-foreground/60">
+            Away for <span className="font-mono font-bold">{offlineDurationDHMS}</span>
+          </p>
         </div>
 
-        <div className="space-y-2">
-          <StatusBadge tone="default" compact>
-            {line1}
-          </StatusBadge>
-          <StatusBadge tone="secondary" compact>
-            {line2}
-          </StatusBadge>
-        </div>
+        <div className="py-2 text-center text-sm text-secondary-foreground">{line1}</div>
 
-        <ActionButton variant="default" className="w-full" onClick={handleClose}>
-          Resume Command
+        <ActionButton variant="default" className="mt-4 w-full" onClick={handleClose}>
+          Resume
         </ActionButton>
       </div>
     </div>

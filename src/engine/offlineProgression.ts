@@ -74,6 +74,24 @@ export function formatElapsedDuration(totalSeconds: number): string {
   );
 }
 
+/**
+ * Format elapsed seconds as human-readable `Xd Yh Zm Ws`.
+ * Omits zero units for cleaner display.
+ */
+export function formatElapsedDurationDHMS(totalSeconds: number): string {
+  const total = Math.max(0, Math.floor(totalSeconds));
+  const d = Math.floor(total / 86400);
+  const h = Math.floor((total % 86400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const parts: string[] = [];
+  if (d > 0) parts.push(`${d}d`);
+  if (h > 0) parts.push(`${h}h`);
+  if (m > 0) parts.push(`${m}m`);
+  if (s > 0 || parts.length === 0) parts.push(`${s}s`);
+  return parts.join(' ');
+}
+
 /** Passive solar regeneration: +1.0 EN/min, clamped at maxEnergy. */
 function applySolarRegen(state: GameState, idleSeconds: number): GameState {
   const regen = Math.floor((idleSeconds / 60) * GAME_CONSTANTS.PASSIVE_SOLAR_REGEN_PER_MIN);

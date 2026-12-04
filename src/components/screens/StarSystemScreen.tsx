@@ -4,6 +4,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { Globe, Shield, ShieldAlert, Store, ArrowRight, ScanLine } from 'lucide-react';
 import { SOL_BODIES, type CelestialBody } from '@/lib/game';
 import type { RouteSummary } from '@/engine/mapTypes';
+
 interface StarSystemScreenProps {
   /** Screen heading: simple system name (e.g. "Sol") */
   systemName: string;
@@ -23,7 +24,6 @@ interface StarSystemScreenProps {
   routeSummary?: RouteSummary;
   onSelectBody?: (body: CelestialBody) => void;
   onOpenSpaceport?: () => void;
-  onContinueRoute?: () => void;
 }
 
 function SafetyBadge({ safety }: { safety: 'Safe' | 'Unsafe' }) {
@@ -79,20 +79,13 @@ function BodyCard({
   );
 }
 
-function StarSystemActions({
+function StarSystemActionsContent({
   hasSpaceport,
-  routeSummary,
   onOpenSpaceport,
-  onContinueRoute,
 }: {
   hasSpaceport: boolean;
-  routeSummary?: RouteSummary;
   onOpenSpaceport?: () => void;
-  onContinueRoute?: () => void;
 }) {
-  const firstLeg = routeSummary?.legs[0];
-  const hasRoute = !!firstLeg;
-  const canAfford = routeSummary?.canAfford ?? false;
   return (
     <div className="flex w-full gap-2">
       {hasSpaceport && (
@@ -100,10 +93,49 @@ function StarSystemActions({
           <Store className="mr-2 h-4 w-4" /> Spaceport
         </ActionButton>
       )}
-      {hasRoute && (
+    </div>
+  );
+}
+
+export interface StarSystemActionDockProps {
+  /** Whether the current system hosts a Spaceport. */
+  hasSpaceport: boolean;
+  /** Active route summary for the "Continue Route" CTA. */
+  routeSummary?: RouteSummary;
+  /** Fired when the player taps Enter Spaceport. */
+  onOpenSpaceport?: () => void;
+  /** Fired when the player taps Continue Route. */
+  onContinueRoute?: () => void;
+}
+
+/**
+ * StarSystemActionDock — state-change action bar for star system hub.
+ * Renders: Spaceport (if available), Continue Route (if route exists).
+ */
+export function StarSystemActionDock({
+  hasSpaceport,
+  routeSummary,
+  onOpenSpaceport,
+  onContinueRoute,
+}: StarSystemActionDockProps) {
+  const firstLeg = routeSummary?.legs[0];
+  const hasRoute = !!firstLeg;
+  const canAfford = routeSummary?.canAfford ?? false;
+  return (
+    <div className="flex w-full flex-col gap-2">
+      {hasSpaceport && onOpenSpaceport && (
+        <ActionButton
+          variant="secondary"
+          className="min-h-[48px] w-full min-w-[44px]"
+          onClick={onOpenSpaceport}
+        >
+          <Store className="mr-2 h-4 w-4" /> Spaceport
+        </ActionButton>
+      )}
+      {hasRoute && onContinueRoute && (
         <ActionButton
           variant="default"
-          className="flex-1"
+          className="min-h-[48px] w-full min-w-[44px]"
           disabled={!canAfford}
           onClick={onContinueRoute}
         >
@@ -120,8 +152,8 @@ function StarSystemActions({
 /**
  * StarSystemScreen — orbital hub at a star system (STAR_SYSTEM_HUB).
  * Shows system name + safety badge, celestial bodies with pre-scan spectral
- * resource hints, Select Body per body, Enter Spaceport (when the system has
- * one), and a contextual Continue Route CTA when queued legs remain.
+ * resource hints, Select Body per body.
+ * CTA buttons (Spaceport, Continue Route) are rendered via the Screen's actionDock prop.
  */
 export function StarSystemScreen({
   systemName = 'Sol',
@@ -134,7 +166,6 @@ export function StarSystemScreen({
   routeSummary,
   onSelectBody,
   onOpenSpaceport,
-  onContinueRoute,
 }: StarSystemScreenProps) {
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
@@ -148,12 +179,7 @@ export function StarSystemScreen({
           <BodyCard key={body.id} body={body} onSelect={onSelectBody} />
         ))}
       </div>
-      <StarSystemActions
-        hasSpaceport={hasSpaceport}
-        routeSummary={routeSummary}
-        onOpenSpaceport={onOpenSpaceport}
-        onContinueRoute={onContinueRoute}
-      />
+      <StarSystemActionsContent hasSpaceport={hasSpaceport} onOpenSpaceport={onOpenSpaceport} />
     </div>
   );
 }

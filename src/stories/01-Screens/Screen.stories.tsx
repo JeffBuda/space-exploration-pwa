@@ -398,7 +398,6 @@ export const StarSystemHub: Story = {
             }}
             onSelectBody={() => {}}
             onOpenSpaceport={() => {}}
-            onContinueRoute={() => {}}
           />
         );
       }}
@@ -492,8 +491,6 @@ export const InTransit: Story = {
           energy={75}
           regenLabel="+1.0 EN/m"
           onTick={() => {}}
-          onTimeSkip={() => {}}
-          onCancelHop={() => {}}
         />
       )}
     </DemoShell>
@@ -524,9 +521,9 @@ export const OrbitingBodyAndScanning: Story = {
           minableElements={['Fe', 'O', 'Si']
             .map((symbol) => ELEMENTS.find((el) => el.symbol === symbol))
             .filter((el): el is PeriodicElement => el !== undefined)}
-          onBackToSystem={() => {}}
-          onApproachLanding={() => {}}
-          onScanComplete={() => {}}
+          scanProgress={100}
+          scanComplete={true}
+          scanRemainingSeconds={0}
         />
       )}
     </DemoShell>
@@ -553,9 +550,9 @@ export const LandingApproachAndHazard: Story = {
           bodyName="Mars"
           safety="unsafe"
           landingDurationSeconds={20}
-          onBackToOrbit={() => {}}
-          onLand={() => {}}
-          onLeave={() => {}}
+          descentProgress={50}
+          descentComplete={false}
+          descentRemainingSeconds={10}
         />
       )}
     </DemoShell>
@@ -588,7 +585,6 @@ export const LandedMining: Story = {
             api.addCargo(elementSymbol, 1);
             api.addDiscovered(atomicNumber);
           }}
-          onTakeOff={() => {}}
         />
       )}
     </DemoShell>

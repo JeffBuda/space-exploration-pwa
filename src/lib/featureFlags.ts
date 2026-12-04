@@ -100,10 +100,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'game.new-run': { readiness: 'verified', label: 'New Run / Reset' },
     'debug.show-wip-features': { readiness: 'verified', label: 'Show WIP Features' },
     // ── Verified log controls: wired to the live logStorage ring buffer ──
-    'debug.copy-logs': { readiness: 'verified', label: 'Copy Logs' },
-    'debug.copy-error': { readiness: 'verified', label: 'Copy Error' },
-    'debug.clear-logs': { readiness: 'verified', label: 'Clear Logs' },
-    'debug.export-logs': { readiness: 'verified', label: 'Export Logs' },
+    'log.copy-logs': { readiness: 'verified', label: 'Copy Logs' },
     // ── WIP: stubbed / no-op / placeholder — hidden unless showWipFeatures ──
     'victory.inspect-codex': { readiness: 'wip', label: 'Inspect Full Codex' },
     'install.how-to-install': { readiness: 'wip', label: 'How to Install Guide' },

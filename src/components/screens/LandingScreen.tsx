@@ -1,10 +1,9 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
-import { useCountdownTimer } from '@/hooks/useCountdownTimer';
 import { Shield, ShieldAlert, ArrowLeft } from 'lucide-react';
 
 export interface LandingScreenProps {
@@ -17,11 +16,12 @@ export interface LandingScreenProps {
   bodyName: string;
   safety: 'safe' | 'unsafe';
   landingDurationSeconds: number;
-  /** Set by the shell once descent has completed (UNSAFE_RECOVERY overlay owns the outcome). */
-  descentComplete?: boolean;
-  onBackToOrbit?: () => void;
-  onLand?: () => void;
-  onLeave?: () => void;
+  /** Current descent progress (0-100). */
+  descentProgress: number;
+  /** Whether descent is complete. */
+  descentComplete: boolean;
+  /** Remaining seconds until touchdown. */
+  descentRemainingSeconds: number;
 }
 
 function SafetyBadge({ safety }: { safety: 'safe' | 'unsafe' }) {
@@ -50,13 +50,8 @@ function LandingHeader({ bodyName, safety }: { bodyName: string; safety: 'safe' 
 
 /**
  * LandingScreen — descent staging and active countdown (LANDING_APPROACH /
- * UNSAFE_RECOVERY).
- * Tap Land / Accelerate Descent to run the foreground descent timer
- * (requestAnimationFrame deltas + exponential time-skip clicker). On completion
- * the parent dispatches ADVANCE_LANDING with the body's safety: Safe →
- * LANDED_MINING, Unsafe → UNSAFE_RECOVERY (the standard docked
- * UnsafeRecoveryScreen). Leave / Abort Descent returns to ORBITING_BODY /
- * STAR_SYSTEM_HUB.
+ * UNSAFE_RECOVERY). Pure presentational component; timer logic lives in
+ * LandingApproachActionDock.
  */
 export function LandingScreen({
   systemName,
@@ -65,31 +60,10 @@ export function LandingScreen({
   bodyName = 'Mars',
   safety = 'safe',
   landingDurationSeconds = 20,
+  descentProgress = 0,
   descentComplete = false,
-  onBackToOrbit,
-  onLand,
-  onLeave,
+  descentRemainingSeconds = 0,
 }: LandingScreenProps) {
-  const descent = useCountdownTimer({
-    durationSeconds: landingDurationSeconds,
-    onComplete: () => {
-      onLand?.();
-    },
-  });
-  const complete = descentComplete || descent.remainingSeconds <= 0;
-  const progress =
-    landingDurationSeconds > 0
-      ? ((landingDurationSeconds - descent.remainingSeconds) / landingDurationSeconds) * 100
-      : 0;
-
-  const handleDescentTap = useCallback(
-    (skip: number) => {
-      if (!descent.isRunning) descent.start();
-      descent.advance(skip);
-    },
-    [descent]
-  );
-
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
       <TopHudBar systemName={systemName} credits={credits} energy={energy} />
@@ -97,23 +71,142 @@ export function LandingScreen({
       <div className="w-full rounded-lg border border-border bg-muted/30 p-3">
         <p className="mb-2 text-xs font-medium text-secondary-foreground">Descent</p>
         <ProgressMeter
-          label={complete ? 'Touchdown' : 'Descent'}
-          value={progress}
+          label={descentComplete ? 'Touchdown' : 'Descent'}
+          value={descentProgress}
           showValue
           className="w-full"
         />
         <div className="text-[10px] text-muted-foreground">
-          {complete ? (
+          {descentComplete ? (
             <span>Surface: {safety.charAt(0).toUpperCase() + safety.slice(1)}</span>
           ) : (
-            <span>Time to landing: {Math.ceil(descent.remainingSeconds)}s</span>
+            <span>Time to landing: {Math.ceil(descentRemainingSeconds)}s</span>
           )}
         </div>
       </div>
-      {!complete ? (
-        <CadenceClickerButton label="Land / Accelerate Descent" onTap={handleDescentTap} />
-      ) : null}
-      <div className="flex w-full flex-wrap gap-2">
+    </div>
+  );
+}
+
+export interface LandingApproachActionDockProps {
+  /** Total descent duration in seconds. */
+  landingDurationSeconds: number;
+  /** Whether descent has completed (touchdown). */
+  descentComplete: boolean;
+  /** Safety rating for the landing (Safe/Unsafe). */
+  safety: 'safe' | 'unsafe';
+  /** Fired when descent completes (touchdown). */
+  onLand?: () => void;
+  /** Fired when the player taps Abort Descent. */
+  onBackToOrbit?: () => void;
+  /** Fired when the player taps Leave to System. */
+  onLeave?: () => void;
+}
+
+/**
+ * LandingApproachActionDock — state-change action bar for landing approach.
+ * Owns the descent timer and cadence clicker. Renders:
+ * - CadenceClickerButton for Land / Accelerate Descent (while descending)
+ * - Abort Descent, Leave to System (always)
+ */
+export function LandingApproachActionDock({
+  landingDurationSeconds = 20,
+  descentComplete,
+  safety,
+  onLand,
+  onBackToOrbit,
+  onLeave,
+}: LandingApproachActionDockProps) {
+  const [remainingSeconds, setRemainingSeconds] = useState(landingDurationSeconds);
+  const [isRunning, setIsRunning] = useState(false);
+  const [comboTier, setComboTier] = useState(0);
+  const [secondsPerTap, setSecondsPerTap] = useState(1);
+  const lastTapRef = useRef(0);
+  const animationFrameRef = useRef(0);
+  const startTimeRef = useRef(0);
+  const tickRef = useRef<((now: number) => void) | null>(null);
+
+  // Sync remainingSeconds with descentComplete prop
+  if (descentComplete && remainingSeconds > 0) {
+    setRemainingSeconds(0);
+  }
+
+  // Tick function stored in ref to avoid circular dependency
+  const tick = useCallback(
+    (now: number) => {
+      if (!isRunning || descentComplete) return;
+      const elapsed = (now - startTimeRef.current) / 1000;
+      const remaining = Math.max(0, landingDurationSeconds - elapsed);
+      setRemainingSeconds(remaining);
+      if (remaining <= 0) {
+        setIsRunning(false);
+        onLand?.();
+      } else {
+        const currentTick = tickRef.current;
+        if (currentTick) {
+          animationFrameRef.current = requestAnimationFrame(currentTick);
+        }
+      }
+    },
+    [isRunning, descentComplete, landingDurationSeconds, onLand]
+  );
+
+  // Update tickRef when tick changes
+  useEffect(() => {
+    tickRef.current = tick;
+  }, [tick]);
+
+  // Start the timer when the component mounts or when descentComplete becomes false
+  const startTimer = useCallback(() => {
+    if (isRunning || descentComplete) return;
+    setIsRunning(true);
+    startTimeRef.current = performance.now();
+    const currentTick = tickRef.current;
+    if (currentTick) {
+      animationFrameRef.current = requestAnimationFrame(currentTick);
+    }
+  }, [isRunning, descentComplete]);
+
+  // Cleanup on unmount
+  const stopTimer = useCallback(() => {
+    setIsRunning(false);
+    cancelAnimationFrame(animationFrameRef.current);
+  }, []);
+
+  const handleTimerStart = useCallback(() => {
+    startTimer();
+  }, [startTimer]);
+
+  const handleTap = useCallback(
+    (skip: number) => {
+      handleTimerStart();
+      const now = performance.now();
+      const newCombo = now - lastTapRef.current > 800 ? 0 : Math.min(comboTier + 1, 20);
+      setComboTier(newCombo);
+      lastTapRef.current = now;
+      const nextSkip = newCombo <= 0 ? 1 : Math.floor(Math.pow(1.35, newCombo));
+      setSecondsPerTap(nextSkip);
+      setRemainingSeconds((prev) => Math.max(0, prev - nextSkip));
+      if (nextSkip >= remainingSeconds) {
+        stopTimer();
+        onLand?.();
+      }
+    },
+    [comboTier, handleTimerStart, onLand, remainingSeconds, stopTimer]
+  );
+
+  const complete = descentComplete || remainingSeconds <= 0;
+
+  return (
+    <div className="flex w-full flex-col gap-2">
+      {!complete && (
+        <CadenceClickerButton
+          label="Land / Accelerate Descent"
+          onTap={handleTap}
+          className="min-h-[48px] w-full min-w-[44px]"
+        />
+      )}
+      <div className="flex w-full gap-2">
         <ActionButton variant="outline" className="flex-1" onClick={onBackToOrbit}>
           Abort Descent
         </ActionButton>

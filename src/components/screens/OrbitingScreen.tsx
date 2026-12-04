@@ -1,13 +1,12 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
-import { useCountdownTimer } from '@/hooks/useCountdownTimer';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
-import { Shield, ShieldAlert } from 'lucide-react';
+import { Shield, ShieldAlert, ArrowLeft } from 'lucide-react';
 
 const SCAN_DURATION_SECONDS = 30;
 
@@ -27,9 +26,12 @@ export interface OrbitingScreenProps {
   spectralHints: string[];
   /** Exact minable Periodic Table elements — only populated when isScanned. */
   minableElements: PeriodicElement[];
-  onScanComplete?: () => void;
-  onApproachLanding?: () => void;
-  onBackToSystem?: () => void;
+  /** Current scan progress (0-100). */
+  scanProgress: number;
+  /** Whether scan is complete. */
+  scanComplete: boolean;
+  /** Remaining seconds until scan completes. */
+  scanRemainingSeconds: number;
 }
 
 function BodyClassification({ safety }: { safety: 'safe' | 'unsafe' }) {
@@ -121,55 +123,39 @@ function ScannedElementsPanel({ elements }: { elements: PeriodicElement[] }) {
 
 function PreScanPanel({
   hints,
-  isRunning,
-  complete,
-  secondsRemaining,
-  onTap,
+  scanProgress,
+  scanComplete,
+  scanRemainingSeconds,
 }: {
   hints: string[];
-  isRunning: boolean;
-  complete: boolean;
-  secondsRemaining: number;
-  onTap: (skip: number) => void;
+  scanProgress: number;
+  scanComplete: boolean;
+  scanRemainingSeconds: number;
 }) {
   return (
     <>
       <SpectralHintsPanel hints={hints} />
       <div className="text-[10px] text-muted-foreground">
-        {isRunning ? 'Scanning…' : 'Awaiting scan start'}
+        {scanComplete ? 'Scan Complete' : 'Scanning…'}
       </div>
-      <ProgressMeter
-        label="Scan"
-        value={((SCAN_DURATION_SECONDS - secondsRemaining) / SCAN_DURATION_SECONDS) * 100}
-        showValue
-        className="w-full"
-      />
-      {complete ? (
+      <ProgressMeter label="Scan" value={scanProgress} showValue className="w-full" />
+      {scanComplete && (
         <div className="w-full rounded-lg border border-success bg-success-bg p-3">
           <p className="text-xs font-medium text-success">Scan Complete — Resources Identified</p>
         </div>
-      ) : null}
-      <CadenceClickerButton label="Accelerate Scan" onTap={onTap} disabled={complete} />
+      )}
     </>
-  );
-}
-
-function ApproachButton({ onClick, disabled }: { onClick?: () => void; disabled?: boolean }) {
-  return (
-    <ActionButton variant="default" className="w-full" disabled={disabled} onClick={onClick}>
-      Approach / Prepare Landing
-    </ActionButton>
   );
 }
 
 /**
  * OrbitingScreen — focused orbital view around a celestial body.
- * Pre-scan: spectral hints only, Safe/Unsafe hidden, Approach Landing disabled.
- * Tap Accelerate Scan to run the foreground scan timer (requestAnimationFrame
- * deltas + exponential time-skip clicker); at 0 the parent dispatches
- * START_OR_ADVANCE_SCAN, revealing Safe/Unsafe status and minable elements.
- * Post-scan: Approach Landing enabled once scanned.
+ * Pre-scan: spectral hints only, Safe/Unsafe hidden.
+ * Scan timer and cadence clicker are owned by OrbitingActionDock.
+ * Post-scan: minable elements revealed.
+ * CTA buttons are rendered via the Screen's actionDock prop.
  */
+// eslint-disable-next-line complexity
 export function OrbitingScreen({
   systemName,
   credits,
@@ -179,26 +165,10 @@ export function OrbitingScreen({
   safety,
   spectralHints = [],
   minableElements = [],
-  onScanComplete,
-  onApproachLanding,
-  onBackToSystem,
+  scanProgress = 0,
+  scanComplete = false,
+  scanRemainingSeconds = 0,
 }: OrbitingScreenProps) {
-  const scan = useCountdownTimer({
-    durationSeconds: SCAN_DURATION_SECONDS,
-    onComplete: () => {
-      onScanComplete?.();
-    },
-  });
-  const complete = scan.remainingSeconds <= 0;
-
-  const handleScanTap = useCallback(
-    (skip: number) => {
-      if (!scan.isRunning) scan.start();
-      scan.advance(skip);
-    },
-    [scan]
-  );
-
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
       <TopHudBar systemName={systemName} credits={credits} energy={energy} />
@@ -210,20 +180,134 @@ export function OrbitingScreen({
       {!isScanned ? (
         <PreScanPanel
           hints={spectralHints}
-          isRunning={scan.isRunning}
-          complete={complete}
-          secondsRemaining={scan.remainingSeconds}
-          onTap={handleScanTap}
+          scanProgress={scanProgress}
+          scanComplete={scanComplete}
+          scanRemainingSeconds={scanRemainingSeconds}
         />
       ) : (
         <ScannedElementsPanel elements={minableElements} />
       )}
+    </div>
+  );
+}
 
-      {isScanned ? (
-        <ApproachButton onClick={onApproachLanding} disabled={!onApproachLanding} />
-      ) : null}
+export interface OrbitingActionDockProps {
+  /** Whether the body has been scanned. */
+  isScanned: boolean;
+  /** Fired when the player taps Accelerate Scan (cadence clicker). */
+  onScanComplete?: () => void;
+  /** Fired when the player taps Approach / Prepare Landing. */
+  onApproachLanding?: () => void;
+  /** Fired when the player taps Back to System. */
+  onBackToSystem?: () => void;
+}
+
+/**
+ * OrbitingActionDock — state-change action bar for orbiting body.
+ * Owns the scan timer and cadence clicker. Renders:
+ * - CadenceClickerButton for Accelerate Scan (pre-scan, while scanning)
+ * - Approach / Prepare Landing (post-scan)
+ * - Back to System (always)
+ */
+export function OrbitingActionDock({
+  isScanned,
+  onScanComplete,
+  onApproachLanding,
+  onBackToSystem,
+}: OrbitingActionDockProps) {
+  const [remainingSeconds, setRemainingSeconds] = useState(SCAN_DURATION_SECONDS);
+  const [isRunning, setIsRunning] = useState(false);
+  const [comboTier, setComboTier] = useState(0);
+  const [secondsPerTap, setSecondsPerTap] = useState(1);
+  const lastTapRef = useRef(0);
+  const animationFrameRef = useRef(0);
+  const startTimeRef = useRef(0);
+  const tickRef = useRef<((now: number) => void) | null>(null);
+
+  // Tick function stored in ref to avoid circular dependency
+  const tick = useCallback(
+    (now: number) => {
+      if (!isRunning || isScanned) return;
+      const elapsed = (now - startTimeRef.current) / 1000;
+      const remaining = Math.max(0, SCAN_DURATION_SECONDS - elapsed);
+      setRemainingSeconds(remaining);
+      if (remaining <= 0) {
+        setIsRunning(false);
+        onScanComplete?.();
+      } else {
+        const currentTick = tickRef.current;
+        if (currentTick) {
+          animationFrameRef.current = requestAnimationFrame(currentTick);
+        }
+      }
+    },
+    [isRunning, isScanned, onScanComplete]
+  );
+
+  // Update tickRef when tick changes
+  useEffect(() => {
+    tickRef.current = tick;
+  }, [tick]);
+
+  const startTimer = useCallback(() => {
+    if (isRunning || isScanned) return;
+    setIsRunning(true);
+    startTimeRef.current = performance.now();
+    const currentTick = tickRef.current;
+    if (currentTick) {
+      animationFrameRef.current = requestAnimationFrame(currentTick);
+    }
+  }, [isRunning, isScanned]);
+
+  const stopTimer = useCallback(() => {
+    setIsRunning(false);
+    cancelAnimationFrame(animationFrameRef.current);
+  }, []);
+
+  const handleTap = useCallback(
+    (skip: number) => {
+      startTimer();
+      const now = performance.now();
+      const newCombo = now - lastTapRef.current > 800 ? 0 : Math.min(comboTier + 1, 20);
+      setComboTier(newCombo);
+      lastTapRef.current = now;
+      const nextSkip = newCombo <= 0 ? 1 : Math.floor(Math.pow(1.35, newCombo));
+      setSecondsPerTap(nextSkip);
+      setRemainingSeconds((prev) => Math.max(0, prev - nextSkip));
+      if (nextSkip >= remainingSeconds) {
+        stopTimer();
+        onScanComplete?.();
+      }
+    },
+    [comboTier, onScanComplete, remainingSeconds, startTimer, stopTimer]
+  );
+
+  const progress =
+    SCAN_DURATION_SECONDS > 0
+      ? ((SCAN_DURATION_SECONDS - remainingSeconds) / SCAN_DURATION_SECONDS) * 100
+      : 0;
+  const scanComplete = remainingSeconds <= 0 || isScanned;
+
+  return (
+    <div className="flex w-full flex-col gap-2">
+      {!isScanned && !scanComplete && (
+        <CadenceClickerButton
+          label="Accelerate Scan"
+          onTap={handleTap}
+          className="min-h-[48px] w-full min-w-[44px]"
+        />
+      )}
+      {isScanned && onApproachLanding && (
+        <ActionButton
+          variant="default"
+          className="min-h-[48px] w-full min-w-[44px]"
+          onClick={onApproachLanding}
+        >
+          Approach / Prepare Landing
+        </ActionButton>
+      )}
       <ActionButton variant="outline" className="w-full" onClick={onBackToSystem}>
-        Back to System
+        <ArrowLeft className="mr-2 h-4 w-4" /> Back to System
       </ActionButton>
     </div>
   );

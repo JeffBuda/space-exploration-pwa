@@ -20,7 +20,6 @@ export interface MiningScreenProps {
   onSelectElement: (symbol: string) => void;
   /** Fired whenever an extraction cycle completes: { elementSymbol, atomicNumber }. */
   onCycleComplete: (payload: { elementSymbol: string; atomicNumber: number }) => void;
-  onTakeOff: () => void;
 }
 
 function MiningHead({
@@ -139,6 +138,8 @@ function MiningElementList({
  * the player takes off. Each completed cycle dispatches ADVANCE_MINING (1 unit,
  * atomic number logged to the codex). Accelerate Extraction applies the
  * exponential time-skip clicker to the active cycle.
+ * CTA button (Take Off) is rendered via the Screen's actionDock prop.
+ * Element to Mine section is stacked towards the bottom of the content area.
  */
 export function MiningScreen({
   systemName,
@@ -150,7 +151,6 @@ export function MiningScreen({
   cargo = {},
   onSelectElement,
   onCycleComplete,
-  onTakeOff,
 }: MiningScreenProps) {
   const el = selectedElement;
 
@@ -159,14 +159,34 @@ export function MiningScreen({
       <TopHudBar systemName={systemName} credits={credits} energy={energy} />
       <MiningHead bodyName={bodyName} el={el} credits={credits} cargo={cargo} />
       <div className="w-full space-y-2 rounded-lg border border-border bg-card p-3">
+        <MiningCycle element={el} onCycleComplete={onCycleComplete} />
         <MiningElementList
           elements={elements}
           selectedSymbol={el?.symbol ?? null}
           onSelect={onSelectElement}
         />
-        <MiningCycle element={el} onCycleComplete={onCycleComplete} />
       </div>
-      <ActionButton variant="outline" className="w-full" onClick={onTakeOff}>
+    </div>
+  );
+}
+
+export interface MiningActionDockProps {
+  /** Fired when the player taps Take Off / Leave Surface. */
+  onTakeOff: () => void;
+}
+
+/**
+ * MiningActionDock — state-change action bar for landed mining.
+ * Renders: Take Off / Leave Surface.
+ */
+export function MiningActionDock({ onTakeOff }: MiningActionDockProps) {
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <ActionButton
+        variant="outline"
+        className="min-h-[48px] w-full min-w-[44px]"
+        onClick={onTakeOff}
+      >
         Take Off / Leave Surface
       </ActionButton>
     </div>

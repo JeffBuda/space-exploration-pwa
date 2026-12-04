@@ -1,14 +1,46 @@
+import { useCallback, useState } from 'react';
+import { ActionButton } from '@/components/elements/ActionButton';
 import { ScrollableList } from '@/components/ui/ScrollableList';
-import type { LogEntry } from './logFormat';
+import { isControlEnabled } from '@/lib/featureFlags';
+import { copyTextSyncSafe, logStorage } from '@/lib/logStorage';
+import { type LogEntry, formatLogEntry } from './logFormat';
 
 interface LogTabProps {
   logEntries?: LogEntry[];
 }
 
 export function LogTab({ logEntries = [] }: LogTabProps) {
+  const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied'>('idle');
+
+  const handleCopyLogs = useCallback((): void => {
+    const snapshot = logStorage.getLogSnapshotSync();
+    // Use unknown to bypass type conflict between logStorage.LogEntry and formatted LogEntry
+    const rawEntries = (
+      snapshot as unknown as {
+        entries: Array<{
+          timestampMs: number;
+          fromPhase: string;
+          toPhase: string;
+          action: { type: string; payload?: Record<string, unknown> } | undefined;
+        }>;
+      }
+    ).entries;
+    const formatted = rawEntries.map(formatLogEntry).join('\n');
+    copyTextSyncSafe(formatted);
+    setCopyFeedback('copied');
+    setTimeout(() => setCopyFeedback('idle'), 1500);
+  }, []);
+
   return (
     <div className="space-y-2">
-      <p className="text-xs font-medium text-secondary-foreground">Captain's Log</p>
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-medium text-secondary-foreground">Debug Log</p>
+        {logEntries.length > 0 && isControlEnabled('log.copy-logs', true) && (
+          <ActionButton variant="secondary" size="sm" onClick={handleCopyLogs}>
+            {copyFeedback === 'copied' ? 'Copied!' : 'Copy Logs'}
+          </ActionButton>
+        )}
+      </div>
       {logEntries.length === 0 ? (
         <p className="text-sm text-muted-foreground">Log Empty</p>
       ) : (
