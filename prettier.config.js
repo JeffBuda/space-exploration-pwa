@@ -7,6 +7,6 @@ export default {
   trailingComma: 'es5',
   bracketSpacing: true,
   arrowParens: 'always',
-  endOfLine: 'lf',
+  endOfLine: 'crlf',
   plugins: ['prettier-plugin-tailwindcss'],
 };
