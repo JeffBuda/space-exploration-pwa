@@ -227,10 +227,20 @@ function applyTick(state: GameState, remaining: number, hasSpaceport: boolean): 
   };
 }
 
-function timeSkipTransit(state: GameState, skip: number, hasSpaceport: boolean): GameState {
+/**
+ * Whether the hop's destination has a spaceport: an explicit boolean from the
+ * action wins, otherwise it is derived from the universe data. Shared by TICK
+ * and TIME_SKIP_CLICK so both arrival paths resolve identically.
+ */
+function resolveHasSpaceport(state: GameState, toNodeId: string, explicit?: boolean): boolean {
+  return explicit ?? Boolean(state.universeNodes[toNodeId]?.hasSpaceport);
+}
+
+function timeSkipTransit(state: GameState, skip: number, explicit?: boolean): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
-  return applyTick(state, Math.max(0, hop.remainingSeconds - skip), hasSpaceport);
+  const remaining = Math.max(0, hop.remainingSeconds - skip);
+  return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit));
 }
 
 function timeSkipLandingApproach(state: GameState, skip: number): GameState {
@@ -286,7 +296,7 @@ export function handleTimeSkipClick(state: GameState, action: GameAction): GameS
 
   switch (next.gamePhase) {
     case 'IN_TRANSIT':
-      next = timeSkipTransit(next, skip, destinationHasSpaceport === true);
+      next = timeSkipTransit(next, skip, destinationHasSpaceport);
       break;
     case 'LANDING_APPROACH':
       next = timeSkipLandingApproach(next, skip);
@@ -399,6 +409,7 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
     return {
       ...next,
       currentLocationId: hop.toNodeId,
+      lastSpaceportSystemId: destinationHasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
       revealedNodeIds: revealAroundNode(state.revealedNodeIds, hop.toNodeId, state.universeEdges),
       activeRoute: state.activeRoute.slice(1),
       activeHop: null,
@@ -427,23 +438,11 @@ function applySolarRegen(state: GameState, deltaSeconds: number): GameState {
   };
 }
 
-function tickTransit(state: GameState, deltaSeconds: number): GameState {
+function tickTransit(state: GameState, deltaSeconds: number, explicit?: boolean): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
   const remaining = Math.max(0, hop.remainingSeconds - deltaSeconds);
-  if (remaining <= 0) {
-    const hasSpaceport = state.universeNodes[hop.toNodeId]?.hasSpaceport ?? false;
-    return {
-      ...state,
-      currentLocationId: hop.toNodeId,
-      revealedNodeIds: revealAroundNode(state.revealedNodeIds, hop.toNodeId, state.universeEdges),
-      activeRoute: state.activeRoute.slice(1),
-      activeHop: null,
-      ambushTriggeredThisLeg: false,
-      gamePhase: hasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
-    };
-  }
-  return { ...state, activeHop: { ...hop, remainingSeconds: remaining } };
+  return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit));
 }
 
 function tickOrbitingBody(state: GameState, deltaSeconds: number): GameState {
@@ -486,8 +485,11 @@ function tickPirateEncounter(state: GameState, deltaSeconds: number): GameState 
 
 // eslint-disable-next-line complexity
 export function handleTick(state: GameState, action: GameAction): GameState {
-  const { deltaSeconds } = (action as { payload: { deltaMs: number; deltaSeconds: number } })
-    .payload;
+  const { deltaSeconds, destinationHasSpaceport } = (
+    action as {
+      payload: { deltaMs: number; deltaSeconds: number; destinationHasSpaceport?: boolean };
+    }
+  ).payload;
   if (deltaSeconds <= 0) return state;
 
   let next = applySolarRegen(state, deltaSeconds);
@@ -495,7 +497,7 @@ export function handleTick(state: GameState, action: GameAction): GameState {
   // Phase-specific tick handling
   switch (next.gamePhase) {
     case 'IN_TRANSIT':
-      next = tickTransit(next, deltaSeconds);
+      next = tickTransit(next, deltaSeconds, destinationHasSpaceport);
       break;
     case 'ORBITING_BODY':
       next = tickOrbitingBody(next, deltaSeconds);

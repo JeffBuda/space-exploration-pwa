@@ -16,7 +16,7 @@ import type {
   GamePhase,
   GameState,
 } from '@/engine/gameStateMachine.types';
-import { createInitialGameState } from '@/engine/gameStateMachine';
+import { createInitialGameState, gameReducer } from '@/engine/gameStateMachine';
 import { deepFreeze } from '@/test/deepFreeze';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
@@ -70,8 +70,11 @@ const hud = () => screen.getByTestId('top-hud-bar');
 const dock = () => screen.getByTestId('screen-action-dock');
 const dockButton = (name: string | RegExp) => within(dock()).getByRole('button', { name });
 /** The first tap of a combo is tier 0: the payload carries the TIER, never the skip. */
-const expectTimeSkipDispatched = (comboTier = 0) =>
-  expect(dispatch).toHaveBeenCalledWith({ type: 'TIME_SKIP_CLICK', payload: { comboTier } });
+const expectTimeSkipDispatched = (comboTier = 0, extraPayload: Record<string, unknown> = {}) =>
+  expect(dispatch).toHaveBeenCalledWith({
+    type: 'TIME_SKIP_CLICK',
+    payload: { comboTier, ...extraPayload },
+  });
 const expectNoWip = () => expect(screen.queryByText('WIP')).not.toBeInTheDocument();
 
 beforeEach(() => {
@@ -140,19 +143,58 @@ describe('SPACEPORT screens', () => {
 });
 
 describe('IN_TRANSIT', () => {
-  const hop = { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 300, energyCost: 42 };
+  const PORT_NODE = need(
+    Object.values(BASE.universeNodes).find((n) => n.id !== 'sol' && n.hasSpaceport),
+    'non-Sol spaceport node'
+  );
+  const NO_PORT_NODE = need(
+    Object.values(BASE.universeNodes).find((n) => n.id !== 'sol' && !n.hasSpaceport),
+    'non-Sol node without a spaceport'
+  );
+  const hopTo = (toNodeId: string) => ({
+    fromNodeId: 'sol',
+    toNodeId,
+    remainingSeconds: 300,
+    energyCost: 42,
+  });
 
   it('shows warp progress and wires Go Faster / Cancel Hop', async () => {
-    renderPhase('IN_TRANSIT', { activeHop: hop });
+    renderPhase('IN_TRANSIT', { activeHop: hopTo(NO_PORT_NODE.id) });
     expect(hud()).toHaveTextContent(/^Traveling .+ → .+/);
     expect(screen.getByText('Warp progress')).toBeInTheDocument();
     expectNoWip();
     await userEvent.click(dockButton(/Go Faster/));
     await userEvent.click(dockButton(/Go Faster/));
-    expectTimeSkipDispatched(0);
-    expectTimeSkipDispatched(1);
+    expectTimeSkipDispatched(0, { destinationHasSpaceport: false });
+    expectTimeSkipDispatched(1, { destinationHasSpaceport: false });
     await userEvent.click(dockButton(/Cancel Hop/));
     expect(dispatch).toHaveBeenCalledWith({ type: 'CANCEL_HOP' });
+  });
+
+  it('time-skip toward a spaceport system passes destinationHasSpaceport: true', async () => {
+    renderPhase('IN_TRANSIT', { activeHop: hopTo(PORT_NODE.id) });
+    await userEvent.click(dockButton(/Go Faster/));
+    expectTimeSkipDispatched(0, { destinationHasSpaceport: true });
+  });
+
+  it('the dispatched time-skip completes the hop at a spaceport via the real reducer', async () => {
+    const state = renderPhase('IN_TRANSIT', {
+      activeHop: { ...hopTo(PORT_NODE.id), remainingSeconds: 1 },
+      activeRoute: [PORT_NODE.id],
+    });
+    await userEvent.click(dockButton(/Go Faster/));
+    const action = need(dispatch.mock.calls[0]?.[0], 'dispatched action');
+    const next = gameReducer(state, action);
+    expect(next.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(next.currentLocationId).toBe(PORT_NODE.id);
+    expect(next.lastSpaceportSystemId).toBe(PORT_NODE.id);
+    expect(next.activeHop).toBeNull();
+  });
+
+  it('time-skip toward an unknown node falls back to destinationHasSpaceport: false', async () => {
+    renderPhase('IN_TRANSIT', { activeHop: hopTo('no-such-node') });
+    await userEvent.click(dockButton(/Go Faster/));
+    expectTimeSkipDispatched(0, { destinationHasSpaceport: false });
   });
 });
 
