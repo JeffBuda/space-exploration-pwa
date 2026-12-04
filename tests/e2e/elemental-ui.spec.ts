@@ -80,7 +80,8 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
         for (const btn of buttons.slice(0, 6)) {
           const box = await btn.boundingBox();
           expect(box).toBeTruthy();
-          expect(box!.height).toBeGreaterThanOrEqual(44);
+          if (!box) throw new Error('Expected bounding box');
+          expect(box.height).toBeGreaterThanOrEqual(44);
         }
       }
     });
@@ -94,7 +95,9 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
         const triggers = page.locator('[role="tab"]');
         for (let i = 0; i < Math.min(await triggers.count(), 4); i++) {
           const box = await getVisibleButtonBox(page, triggers, i);
-          expect(box!.height).toBeGreaterThanOrEqual(44);
+          expect(box).toBeTruthy();
+          if (!box) throw new Error('Expected bounding box');
+          expect(box.height).toBeGreaterThanOrEqual(44);
         }
       }
     });

@@ -10,9 +10,6 @@ export interface PrestigeStats {
 
 export interface VictoryScreenProps {
   prestige?: PrestigeStats;
-  onEndlessMode?: () => void;
-  onInspectCodex?: () => void;
-  onNewRun?: () => void;
 }
 
 /**
@@ -22,9 +19,6 @@ export interface VictoryScreenProps {
  */
 export function VictoryScreen({
   prestige = { systemsDiscovered: 12, planetsDiscovered: 4, totalResourcesMined: 314 },
-  onEndlessMode,
-  onInspectCodex,
-  onNewRun,
 }: VictoryScreenProps) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 p-4 text-center">
@@ -49,17 +43,41 @@ export function VictoryScreen({
           <span className="font-mono text-lg font-bold">{prestige.totalResourcesMined}</span>
         </div>
       </div>
-      <div className="flex w-full flex-col gap-2">
-        <ActionButton variant="default" className="w-full" onClick={onEndlessMode}>
-          Continue in Endless Play Mode
-        </ActionButton>
-        <ActionButton variant="secondary" className="w-full" onClick={onInspectCodex}>
+    </div>
+  );
+}
+
+export interface VictoryActionDockProps {
+  onEndlessMode?: () => void;
+  onInspectCodex?: () => void;
+  onNewRun?: () => void;
+  /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
+  showWipFeatures?: boolean;
+}
+
+/** VictoryActionDock — Endless Mode / Inspect Codex / New Run CTAs for the action dock. */
+export function VictoryActionDock({
+  onEndlessMode,
+  onInspectCodex,
+  onNewRun,
+  showWipFeatures = false,
+}: VictoryActionDockProps) {
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <ActionButton variant="default" className="min-h-[48px] w-full" onClick={onEndlessMode}>
+        Continue in Endless Play Mode
+      </ActionButton>
+      {showWipFeatures && (
+        <ActionButton variant="secondary" className="min-h-[48px] w-full" onClick={onInspectCodex}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Inspect Full Codex
+          <StatusBadge tone="alert" compact className="ml-2">
+            WIP
+          </StatusBadge>
         </ActionButton>
-        <ActionButton variant="destructive" className="w-full" onClick={onNewRun}>
-          Start New Run
-        </ActionButton>
-      </div>
+      )}
+      <ActionButton variant="destructive" className="min-h-[48px] w-full" onClick={onNewRun}>
+        Start New Run
+      </ActionButton>
     </div>
   );
 }

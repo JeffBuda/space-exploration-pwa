@@ -8,6 +8,11 @@ import {
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
   TOTAL_CODEX_ELEMENTS,
 } from './constants';
+import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
+import { createScopedRng } from './codexNaming';
+import { generateUniverseFromSeed } from './universeGenerator';
+import { getKnownUniverseSubgraph, revealArrivedSystemOnly } from './starMapDiscovery';
+import { isValidAnchoredRoute } from './routeEngine';
 
 // ── Phase-independent overlays ───────────────────────────────────────────────
 
@@ -19,9 +24,22 @@ export function toggleDebugConsole(state: GameState): GameState {
   return { ...state, debugConsoleOpen: !state.debugConsoleOpen };
 }
 
+/** Derive a fresh, deterministic seed from the current run's seed. */
+function deriveFreshSeed(originalSeed: string): string {
+  const rng = createScopedRng(`${originalSeed}::reset-new-run`);
+  return `run-${Math.floor(rng() * 1_000_000_000).toString(36)}`;
+}
+
 export function resetNewRun(state: GameState): GameState {
+  const universe = generateUniverseFromSeed(deriveFreshSeed(state.originalSeed));
   return {
     ...state,
+    originalSeed: universe.originalSeed,
+    universeNodes: universe.universeNodes,
+    universeEdges: universe.universeEdges,
+    universeBodies: universe.universeBodies,
+    revealedNodeIds: universe.revealedNodeIds,
+    scannedSystemIds: universe.scannedSystemIds,
     credits: GAME_CONSTANTS.INITIAL_CREDITS,
     currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
     cargo: {},
@@ -37,6 +55,9 @@ export function resetNewRun(state: GameState): GameState {
     scannedBodyIds: [],
     routeSlots: {},
     gamePhase: 'SPACEPORT_WELCOME',
+    descentRemainingSeconds: 0,
+    scanRemainingSeconds: 0,
+    ambushRemainingSeconds: 0,
   };
 }
 
@@ -80,16 +101,23 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
 // ── Star system hub ──────────────────────────────────────────────────────────
 
 export function handleSelectBody(state: GameState, action: GameAction): GameState {
+  const { bodyId } = (action as { payload: { bodyId: string } }).payload;
   return {
     ...state,
-    selectedBodyId: (action as { payload: { bodyId: string } }).payload.bodyId,
+    selectedBodyId: bodyId,
     gamePhase: 'ORBITING_BODY',
+    // Start the orbital scan timer for a body that has not been scanned yet;
+    // without it the scan never runs and the player is stuck pre-scan.
+    scanRemainingSeconds: state.scannedBodyIds.includes(bodyId)
+      ? 0
+      : GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS,
   };
 }
 
-export function handleEnterSpaceport(state: GameState): GameState {
-  // Guard: the shell ensures the current system hasSpaceport === true before
-  // dispatching; the engine layer has no system data to check itself.
+export function handleEnterSpaceport(state: GameState, action: GameAction): GameState {
+  const { hasSpaceport } = (action as { payload: { hasSpaceport: boolean } }).payload;
+  if (!hasSpaceport) return state;
+  if (state.gamePhase !== 'STAR_SYSTEM_HUB') return state;
   return { ...state, gamePhase: 'SPACEPORT_WELCOME' };
 }
 
@@ -97,10 +125,21 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
   const { firstLegEnergyCost, firstLegSeconds } = (
     action as { payload: { firstLegEnergyCost: number; firstLegSeconds: number } }
   ).payload;
+  if (state.gamePhase !== 'STAR_SYSTEM_HUB' && state.gamePhase !== 'SPACEPORT_WELCOME')
+    return state;
   if (state.activeRoute.length === 0) return state;
+  if (!(firstLegEnergyCost > 0)) return state;
   if (state.currentEnergy < firstLegEnergyCost) return state;
 
+  // The WHOLE route must be a contiguous chain of hyperlanes inside the
+  // known/revealed subgraph, anchored at the current system.
   const toNodeId = state.activeRoute[0];
+  const { knownEdges } = getKnownUniverseSubgraph(
+    state.universeNodes,
+    state.universeEdges,
+    state.revealedNodeIds
+  );
+  if (!isValidAnchoredRoute(state.currentLocationId, state.activeRoute, knownEdges)) return state;
   return {
     ...state,
     currentEnergy: state.currentEnergy - firstLegEnergyCost,
@@ -142,20 +181,23 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
       };
     }
   ).payload;
-  if (quantity <= 0) return state;
+  if (!Number.isFinite(quantity) || quantity <= 0) return state;
+  // Negative or non-finite prices would mint credits on BUY / drain them below
+  // zero on SELL; reject them outright so credits stay non-negative integers.
+  if (!Number.isFinite(price) || price < 0) return state;
 
   const total = Math.floor(price * quantity);
   let next: GameState = { ...state };
 
   if (direction === 'BUY') {
     if (state.credits < total) return state;
-    next = { ...state, credits: Math.floor(state.credits - total) };
+    next = { ...state, credits: Math.max(0, Math.floor(state.credits - total)) };
     const current = next.cargo[symbol] ?? 0;
     next.cargo = { ...next.cargo, [symbol]: current + quantity };
   } else {
     const current = state.cargo[symbol] ?? 0;
     if (current < quantity) return state;
-    next = { ...state, credits: Math.floor(state.credits + total) };
+    next = { ...state, credits: Math.max(0, Math.floor(state.credits + total)) };
     const nextCargo = { ...next.cargo };
     const remaining = current - quantity;
     if (remaining === 0) {
@@ -187,6 +229,8 @@ function applyTick(state: GameState, remaining: number, hasSpaceport: boolean): 
   return {
     ...state,
     currentLocationId: hop.toNodeId,
+    lastSpaceportSystemId: hasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
+    revealedNodeIds: revealArrivedSystemOnly(state.revealedNodeIds, hop.toNodeId),
     activeRoute: state.activeRoute.slice(1),
     activeHop: null,
     ambushTriggeredThisLeg: false,
@@ -194,29 +238,98 @@ function applyTick(state: GameState, remaining: number, hasSpaceport: boolean): 
   };
 }
 
-export function handleTickTransit(state: GameState, action: GameAction): GameState {
-  const { seconds, destinationHasSpaceport } = (
-    action as { payload: { seconds: number; destinationHasSpaceport?: boolean } }
-  ).payload;
-  const hop = state.activeHop;
-  if (!hop) return state;
-  return applyTick(
-    state,
-    Math.max(0, hop.remainingSeconds - seconds),
-    destinationHasSpaceport ?? false
-  );
+/**
+ * Whether the hop's destination has a spaceport: an explicit boolean from the
+ * action wins, otherwise it is derived from the universe data. Shared by TICK
+ * and TIME_SKIP_CLICK so both arrival paths resolve identically.
+ */
+function resolveHasSpaceport(state: GameState, toNodeId: string, explicit?: boolean): boolean {
+  return explicit ?? Boolean(state.universeNodes[toNodeId]?.hasSpaceport);
 }
 
-export function handleTimeSkipClick(state: GameState, action: GameAction): GameState {
-  const skip = Math.floor(
-    Math.pow(
-      GAME_CONSTANTS.CLICKER_COMBO_BASE,
-      (action as { payload: { comboTier: number } }).payload.comboTier
-    )
-  );
+function timeSkipTransit(state: GameState, skip: number, explicit?: boolean): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
-  return applyTick(state, Math.max(0, hop.remainingSeconds - skip), false);
+  const remaining = Math.max(0, hop.remainingSeconds - skip);
+  return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit));
+}
+
+function timeSkipLandingApproach(state: GameState, skip: number): GameState {
+  if (state.descentRemainingSeconds <= 0) return state;
+  const remaining = Math.max(0, state.descentRemainingSeconds - skip);
+  let next = { ...state, descentRemainingSeconds: remaining };
+  if (remaining <= 0) {
+    const bodyId = next.selectedBodyId;
+    const safety = bodyId
+      ? (next.universeBodies[next.currentLocationId]?.find((b) => b.id === bodyId)?.safety ??
+        'Safe')
+      : 'Safe';
+    next = {
+      ...next,
+      descentRemainingSeconds: 0,
+      gamePhase: safety === 'Safe' ? 'LANDED_MINING' : 'UNSAFE_RECOVERY',
+    };
+  }
+  return next;
+}
+
+function timeSkipOrbitingBody(state: GameState, skip: number): GameState {
+  if (state.scanRemainingSeconds <= 0) return state;
+  const remaining = Math.max(0, state.scanRemainingSeconds - skip);
+  let next = { ...state, scanRemainingSeconds: remaining };
+  if (remaining <= 0) {
+    const bodyId = next.selectedBodyId;
+    if (bodyId && !next.scannedBodyIds.includes(bodyId)) {
+      next = { ...next, scannedBodyIds: [...next.scannedBodyIds, bodyId] };
+    }
+  }
+  return next;
+}
+
+function timeSkipPirateEncounter(state: GameState, skip: number): GameState {
+  if (state.ambushRemainingSeconds <= 0) return state;
+  const remaining = Math.max(0, state.ambushRemainingSeconds - skip);
+  let next = { ...state, ambushRemainingSeconds: remaining };
+  if (remaining <= 0) {
+    next = { ...next, gamePhase: 'PIRATE_LOSS' };
+  }
+  return next;
+}
+
+// eslint-disable-next-line complexity
+export function handleTimeSkipClick(state: GameState, action: GameAction): GameState {
+  const { comboTier, destinationHasSpaceport } = (
+    action as { payload: { comboTier: number; destinationHasSpaceport?: boolean } }
+  ).payload;
+  const skip = Math.floor(Math.pow(GAME_CONSTANTS.CLICKER_COMBO_BASE, comboTier));
+
+  let next: GameState = state;
+
+  switch (next.gamePhase) {
+    case 'IN_TRANSIT':
+      next = timeSkipTransit(next, skip, destinationHasSpaceport);
+      break;
+    case 'LANDING_APPROACH':
+      next = timeSkipLandingApproach(next, skip);
+      break;
+    case 'ORBITING_BODY':
+      next = timeSkipOrbitingBody(next, skip);
+      break;
+    case 'PIRATE_ENCOUNTER':
+      next = timeSkipPirateEncounter(next, skip);
+      break;
+    case 'LANDED_MINING':
+    case 'STAR_SYSTEM_HUB':
+    case 'SPACEPORT_WELCOME':
+    case 'SPACEPORT_MARKET':
+    case 'UNSAFE_RECOVERY':
+    case 'PIRATE_LOSS':
+    case 'CODEX_VICTORY':
+    case 'INSTALL_GATE':
+      break;
+  }
+
+  return next;
 }
 
 export function handleCancelHop(state: GameState): GameState {
@@ -227,9 +340,11 @@ export function handleCancelHop(state: GameState): GameState {
   return {
     ...state,
     currentLocationId: hop.fromNodeId,
+    revealedNodeIds: revealArrivedSystemOnly(state.revealedNodeIds, hop.fromNodeId),
     activeRoute: [],
     activeHop: null,
     ambushTriggeredThisLeg: false,
+    ambushRemainingSeconds: 0,
     gamePhase: 'STAR_SYSTEM_HUB',
   };
 }
@@ -240,15 +355,20 @@ export function handleTriggerPirateAmbush(state: GameState): GameState {
   // Sol is pirate-immune; an ambush can only fire once per leg.
   if (hop.fromNodeId === 'sol') return state;
   if (state.ambushTriggeredThisLeg) return state;
-  return { ...state, ambushTriggeredThisLeg: true, gamePhase: 'PIRATE_ENCOUNTER' };
+  return {
+    ...state,
+    ambushTriggeredThisLeg: true,
+    gamePhase: 'PIRATE_ENCOUNTER',
+    ambushRemainingSeconds: 30,
+  };
 }
 
 // ── Pirate encounter ─────────────────────────────────────────────────────────
 
 export function handleEvadePulse(state: GameState, action: GameAction): GameState {
   return (action as { payload: { evaded: boolean } }).payload.evaded
-    ? { ...state, gamePhase: 'IN_TRANSIT' }
-    : { ...state, gamePhase: 'PIRATE_LOSS' };
+    ? { ...state, gamePhase: 'IN_TRANSIT', ambushRemainingSeconds: 0 }
+    : { ...state, gamePhase: 'PIRATE_LOSS', ambushRemainingSeconds: 0 };
 }
 
 export function handlePirateBreach(state: GameState): GameState {
@@ -284,10 +404,24 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
   }
 
   const hop = state.activeHop;
-  if (hop && hop.remainingSeconds <= 0) {
+  if (!hop) {
+    // No leg to resume: never strand the player in IN_TRANSIT without a hop.
+    return {
+      ...next,
+      ambushTriggeredThisLeg: false,
+      ambushRemainingSeconds: 0,
+      lastSpaceportSystemId: destinationHasSpaceport
+        ? state.currentLocationId
+        : state.lastSpaceportSystemId,
+      gamePhase: destinationHasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
+    };
+  }
+  if (hop.remainingSeconds <= 0) {
     return {
       ...next,
       currentLocationId: hop.toNodeId,
+      lastSpaceportSystemId: destinationHasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
+      revealedNodeIds: revealArrivedSystemOnly(state.revealedNodeIds, hop.toNodeId),
       activeRoute: state.activeRoute.slice(1),
       activeHop: null,
       ambushTriggeredThisLeg: false,
@@ -295,4 +429,107 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
     };
   }
   return { ...next, gamePhase: 'IN_TRANSIT' };
+}
+
+// ── Centralized tick handler ──────────────────────────────────────────────────
+// Handles all time-based progression across phases:
+// - IN_TRANSIT: warp hop countdown, ambush trigger check
+// - ORBITING_BODY: scan countdown
+// - LANDING_APPROACH: descent countdown
+// - PIRATE_ENCOUNTER: ambush evasion countdown
+// - All phases: passive solar energy regeneration
+
+function applySolarRegen(state: GameState, deltaSeconds: number): GameState {
+  const regenPerSecond = GAME_CONSTANTS.PASSIVE_SOLAR_REGEN_PER_MIN / 60;
+  const energyRegen = deltaSeconds * regenPerSecond;
+  if (energyRegen <= 0) return state;
+  return {
+    ...state,
+    currentEnergy: Math.min(state.maxEnergy, state.currentEnergy + energyRegen),
+  };
+}
+
+function tickTransit(state: GameState, deltaSeconds: number, explicit?: boolean): GameState {
+  const hop = state.activeHop;
+  if (!hop) return state;
+  const remaining = Math.max(0, hop.remainingSeconds - deltaSeconds);
+  return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit));
+}
+
+function tickOrbitingBody(state: GameState, deltaSeconds: number): GameState {
+  if (state.scanRemainingSeconds <= 0) return state;
+  const remaining = Math.max(0, state.scanRemainingSeconds - deltaSeconds);
+  let next = { ...state, scanRemainingSeconds: remaining };
+  if (remaining <= 0) {
+    const bodyId = next.selectedBodyId;
+    if (bodyId && !next.scannedBodyIds.includes(bodyId)) {
+      next = { ...next, scannedBodyIds: [...next.scannedBodyIds, bodyId] };
+    }
+  }
+  return next;
+}
+
+function tickLandingApproach(state: GameState, deltaSeconds: number): GameState {
+  if (state.descentRemainingSeconds <= 0) return state;
+  const remaining = Math.max(0, state.descentRemainingSeconds - deltaSeconds);
+  let next = { ...state, descentRemainingSeconds: remaining };
+  if (remaining <= 0) {
+    const bodyId = next.selectedBodyId;
+    const safety = bodyId
+      ? (next.universeBodies[next.currentLocationId]?.find((b) => b.id === bodyId)?.safety ??
+        'Safe')
+      : 'Safe';
+    next = { ...next, gamePhase: safety === 'Safe' ? 'LANDED_MINING' : 'UNSAFE_RECOVERY' };
+  }
+  return next;
+}
+
+function tickPirateEncounter(state: GameState, deltaSeconds: number): GameState {
+  if (state.ambushRemainingSeconds <= 0) return state;
+  const remaining = Math.max(0, state.ambushRemainingSeconds - deltaSeconds);
+  let next = { ...state, ambushRemainingSeconds: remaining };
+  if (remaining <= 0) {
+    next = { ...next, gamePhase: 'PIRATE_LOSS' };
+  }
+  return next;
+}
+
+// eslint-disable-next-line complexity
+export function handleTick(state: GameState, action: GameAction): GameState {
+  const { deltaSeconds, destinationHasSpaceport } = (
+    action as {
+      payload: { deltaMs: number; deltaSeconds: number; destinationHasSpaceport?: boolean };
+    }
+  ).payload;
+  if (deltaSeconds <= 0) return state;
+
+  let next = applySolarRegen(state, deltaSeconds);
+
+  // Phase-specific tick handling
+  switch (next.gamePhase) {
+    case 'IN_TRANSIT':
+      next = tickTransit(next, deltaSeconds, destinationHasSpaceport);
+      break;
+    case 'ORBITING_BODY':
+      next = tickOrbitingBody(next, deltaSeconds);
+      break;
+    case 'LANDING_APPROACH':
+      next = tickLandingApproach(next, deltaSeconds);
+      break;
+    case 'PIRATE_ENCOUNTER':
+      next = tickPirateEncounter(next, deltaSeconds);
+      break;
+    case 'LANDED_MINING':
+    case 'STAR_SYSTEM_HUB':
+    case 'SPACEPORT_WELCOME':
+    case 'SPACEPORT_MARKET':
+    case 'UNSAFE_RECOVERY':
+    case 'PIRATE_LOSS':
+    case 'CODEX_VICTORY':
+    case 'INSTALL_GATE':
+      // No phase-specific tick logic needed
+      break;
+  }
+
+  return next;
 }

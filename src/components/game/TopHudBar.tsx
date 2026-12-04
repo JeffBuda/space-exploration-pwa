@@ -1,25 +1,65 @@
-import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { formatHudEnergy } from '@/lib/hudTitle';
 import { cn } from '@/lib/utils';
-import { X } from 'lucide-react';
 
 export interface TopHudBarProps {
+  /** Active screen / game-state title (e.g. "Star System Hub"). */
   systemName: string;
+  /** Current location / system, shown beside the title when it differs. */
+  locationName?: string;
+  /** Integer credits. */
   credits: number;
+  /** Current energy. */
   energy: number;
-  onSettingsClick?: () => void;
+  /** Solar regen status (e.g. "+1.0 EN/m" or "0 EN/m (Mining)"). */
+  regenLabel?: string;
+  /** When mid-hop, show "Origin → Destination" instead of just the origin. */
+  inTransit?: boolean;
+  /** Display name of the hop target, resolved from map nodes. */
+  transitTargetName?: string;
+  className?: string;
 }
 
-export function TopHudBar({ systemName, credits, energy, onSettingsClick }: TopHudBarProps) {
+function resolveHudSystemName(
+  inTransit: boolean | undefined,
+  transitTargetName: string | undefined,
+  systemName: string
+): string {
+  if (!inTransit || !transitTargetName) return systemName;
+  return `${systemName} → ${transitTargetName}`;
+}
+
+/**
+ * TopHudBar — read-only HUD pinned at the top of the Screen shell (in normal
+ * flow, so the middle content and drawer never render underneath it).
+ */
+export function TopHudBar({
+  systemName,
+  locationName,
+  credits,
+  energy,
+  regenLabel,
+  inTransit,
+  transitTargetName,
+  className,
+}: TopHudBarProps) {
+  const title = resolveHudSystemName(inTransit, transitTargetName, systemName);
   return (
-    <div className="fixed left-0 right-0 top-0 z-10 mx-auto max-w-[430px] border-b border-border bg-background px-4 py-3 shadow-sm">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <StatusBadge tone="default" compact>
-            {systemName}
-          </StatusBadge>
+    <div
+      data-testid="top-hud-bar"
+      className={cn(
+        'w-full shrink-0 border-b border-border bg-background px-4 pb-3 pt-[max(0.75rem,var(--sat))] shadow-sm',
+        className
+      )}
+    >
+      <div className="flex flex-col gap-1 px-2">
+        <div className="flex w-full items-center justify-between gap-2">
+          <span className="truncate text-sm font-semibold text-foreground">{title}</span>
+          {locationName && locationName !== title ? (
+            <span className="truncate text-[10px] text-muted-foreground">{locationName}</span>
+          ) : null}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex w-full items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <StatusBadge tone="default" compact>
               {credits}
@@ -28,13 +68,15 @@ export function TopHudBar({ systemName, credits, energy, onSettingsClick }: TopH
           </div>
           <div className="flex items-center gap-1">
             <StatusBadge tone="default" compact>
-              {energy}
+              {formatHudEnergy(energy)}
             </StatusBadge>
             <span className="text-[10px] text-muted-foreground">EN</span>
           </div>
-          <ActionButton aria-label="Settings" onClick={onSettingsClick} className="flex-shrink-0">
-            <X className="h-4 w-4" />
-          </ActionButton>
+          {regenLabel && (
+            <StatusBadge tone="secondary" compact className="flex-shrink-0">
+              {regenLabel}
+            </StatusBadge>
+          )}
         </div>
       </div>
     </div>

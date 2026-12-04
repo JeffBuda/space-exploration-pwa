@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { CargoHoldList } from '@/components/game/CargoHoldList';
+import { PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from '@/engine/constants';
 import { ShieldAlert, HeartPulse } from 'lucide-react';
 
 export interface PirateLossScreenProps {
@@ -9,7 +9,6 @@ export interface PirateLossScreenProps {
   energy?: number;
   maxEnergy?: number;
   hasEmptyHold?: boolean;
-  onContinueTransit?: () => void;
 }
 
 /**
@@ -22,13 +21,13 @@ export function PirateLossScreen({
   energy = 0,
   maxEnergy = 100,
   hasEmptyHold = false,
-  onContinueTransit,
 }: PirateLossScreenProps) {
-  const [showEmptyHold, setShowEmptyHold] = useState(!hasEmptyHold);
-  const damage = hasEmptyHold ? 0 : 5;
+  // Empty hold → thruster-damage energy penalty (clamped at 0 by the reducer).
+  // Non-empty hold → cargo stolen; no energy penalty.
+  const damage = hasEmptyHold ? PIRATE_EMPTY_HOLD_ENERGY_PENALTY : 0;
   const clampedEnergy = Math.max(0, energy - damage);
 
-  const stolenCargoList = showEmptyHold
+  const stolenCargoList = hasEmptyHold
     ? []
     : stolenCargo.map((c) => ({ symbol: c.symbol, quantity: c.quantity }));
 
@@ -40,7 +39,7 @@ export function PirateLossScreen({
         </StatusBadge>
         <h2 className="text-lg font-bold text-foreground">Pirate Loss</h2>
       </div>
-      {showEmptyHold && (
+      {hasEmptyHold && (
         <div className="bg-destructive-bg w-full rounded-lg border border-destructive/50 p-3 text-center">
           <p className="text-sm font-bold text-destructive">
             Hold Breached — Cargo Hold Was Empty (0 Units Stolen)
@@ -60,9 +59,23 @@ export function PirateLossScreen({
           Energy now: {clampedEnergy} / {maxEnergy}
         </p>
       </div>
-      <ActionButton variant="default" className="w-full" onClick={onContinueTransit}>
-        <HeartPulse className="mr-2 h-4 w-4" /> Continue Transit
-      </ActionButton>
     </div>
+  );
+}
+
+export interface PirateLossActionDockProps {
+  onContinueTransit?: () => void;
+}
+
+/** PirateLossActionDock — primary Continue Transit CTA for the Screen action dock. */
+export function PirateLossActionDock({ onContinueTransit }: PirateLossActionDockProps) {
+  return (
+    <ActionButton
+      variant="default"
+      className="min-h-[48px] w-full min-w-[44px]"
+      onClick={onContinueTransit}
+    >
+      <HeartPulse className="mr-2 h-4 w-4" /> Continue Transit
+    </ActionButton>
   );
 }

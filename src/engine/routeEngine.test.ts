@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   computeDistanceLY,
   sanitizeAnchoredRoute,
+  buildAnchoredChain,
   findShortestPath,
   selectNodeInEditMode,
   computeRouteSummary,
@@ -154,6 +155,93 @@ describe('selectNodeInEditMode', () => {
     };
   };
 
+  /** Tap each node in order, feeding every result back in like the app does. */
+  function tapSequence(taps: readonly string[], start: readonly string[] = []) {
+    const { nodes, edges } = makeGraph();
+    return taps.reduce<string[]>(
+      (route, tappedNodeId) =>
+        selectNodeInEditMode({
+          currentLocationId: 'A',
+          activeRoute: route,
+          tappedNodeId,
+          nodes,
+          edges,
+        }).activeRoute,
+      [...start]
+    );
+  }
+
+  it('Hop 1 always starts at currentLocationId', () => {
+    const { nodes, edges } = makeGraph();
+    const route = tapSequence(['B', 'C', 'D']);
+    expect(route).not.toContain('A');
+    expect(buildAnchoredChain('A', route)[0]).toBe('A');
+    const summary = computeRouteSummary(nodes, edges, 'A', route, 100);
+    expect(summary.legs[0].fromNodeId).toBe('A');
+    expect(summary.legs[0].toNodeId).toBe('B');
+  });
+
+  it('Hop 1 starts at currentLocationId even when a stale route repeats the origin', () => {
+    const { nodes, edges } = makeGraph();
+    const summary = computeRouteSummary(nodes, edges, 'A', ['A', 'B', 'C'], 100);
+    expect(summary.legs.map((l) => [l.fromNodeId, l.toNodeId])).toEqual([
+      ['A', 'B'],
+      ['B', 'C'],
+    ]);
+  });
+
+  it('each subsequent hop increments from the previous hop destination', () => {
+    const { nodes, edges } = makeGraph();
+    const route = tapSequence(['B', 'C', 'D']);
+    expect(route).toEqual(['B', 'C', 'D']);
+    const { legs } = computeRouteSummary(nodes, edges, 'A', route, 100);
+    expect(legs.map((l) => l.legIndex)).toEqual([0, 1, 2]);
+    expect(legs[0].fromNodeId).toBe('A');
+    for (let i = 1; i < legs.length; i++) {
+      expect(legs[i].fromNodeId).toBe(legs[i - 1].toNodeId);
+    }
+  });
+
+  it('appends a node directly connected to the tail', () => {
+    const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'D' });
+    expect(result.activeRoute).toEqual(['B', 'C', 'D']);
+    expect(result.error).toBeNull();
+  });
+
+  it('appends from the origin when the route is empty and the node is adjacent', () => {
+    const result = selectNodeInEditMode({ ...baseInput(), activeRoute: [], tappedNodeId: 'B' });
+    expect(result.activeRoute).toEqual(['B']);
+    expect(result.error).toBeNull();
+  });
+
+  it('rejects a node that is not directly connected to the tail without mutating the route', () => {
+    // Tail is B; D connects only to C. No auto-bridge through C.
+    const input = { ...baseInput(), activeRoute: ['B'] };
+    const result = selectNodeInEditMode({ ...input, tappedNodeId: 'D' });
+    expect(result.activeRoute).toEqual(['B']);
+    expect(result.error).toMatch(/No direct charted hyperlane from B to D/);
+    expect(input.activeRoute).toEqual(['B']);
+  });
+
+  it('rejects a non-adjacent tap from the origin instead of bridging a path', () => {
+    const result = selectNodeInEditMode({ ...baseInput(), activeRoute: [], tappedNodeId: 'D' });
+    expect(result.activeRoute).toEqual([]);
+    expect(result.error).toMatch(/No direct charted hyperlane from A to D/);
+  });
+
+  it('rejects an unconnected node and leaves the route untouched', () => {
+    const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'Z' });
+    expect(result.activeRoute).toEqual(['B', 'C']);
+    expect(result.error).toMatch(/to Z/);
+  });
+
+  it('never routes back through the origin to reach a sibling of an earlier stop', () => {
+    // Tail B (reached from A); C is adjacent to B so it appends, but A never re-enters.
+    const result = selectNodeInEditMode({ ...baseInput(), activeRoute: ['B'], tappedNodeId: 'C' });
+    expect(result.activeRoute).toEqual(['B', 'C']);
+    expect(result.activeRoute).not.toContain('A');
+  });
+
   it('tapping the current location clears the route', () => {
     const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'A' });
     expect(result.activeRoute).toEqual([]);
@@ -166,53 +254,24 @@ describe('selectNodeInEditMode', () => {
     expect(result.error).toBeNull();
   });
 
-  it('tapping an earlier mid-route node severs all downstream stops', () => {
-    const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'B' });
+  it('tapping an earlier stop truncates every downstream hop', () => {
+    const route = tapSequence(['B', 'C', 'D']);
+    const result = selectNodeInEditMode({
+      ...baseInput(),
+      activeRoute: route,
+      tappedNodeId: 'B',
+    });
     expect(result.activeRoute).toEqual(['B']);
     expect(result.error).toBeNull();
   });
 
-  it('tapping a distant reachable node appends the shortest path from the tail', () => {
-    const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'D' });
-    // Tail is C; shortest path C→D = ['C','D']; append the remainder.
-    expect(result.activeRoute).toEqual(['B', 'C', 'D']);
-    expect(result.error).toBeNull();
-  });
-
-  it('appends multiple nodes at the tail together (never inserts mid-route)', () => {
-    // Route A→B→C→D; tail is D. Shortest path D→...→? Tap a new node reachable
-    // only through several hops from the tail; all intermediate + new nodes
-    // are appended at the tail, nothing is inserted between existing stops.
+  it('sanitizes a route that repeats the origin before applying the tap', () => {
     const result = selectNodeInEditMode({
       ...baseInput(),
-      tappedNodeId: 'D',
+      activeRoute: ['A', 'B'],
+      tappedNodeId: 'C',
     });
-    expect(result.activeRoute).toEqual(['B', 'C', 'D']);
-    expect(result.error).toBeNull();
-  });
-
-  it('tapping a new node never inserts it between existing stops', () => {
-    // Route A→B→C. Tap D which connects to C (tail). Shortest path C→D = [C,D].
-    // Result keeps [B,C] and appends D at the end — D is never inserted between B and C.
-    const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'D' });
-    const midIndex = result.activeRoute.indexOf('C');
-    const dIndex = result.activeRoute.indexOf('D');
-    expect(midIndex).toBeGreaterThanOrEqual(0);
-    expect(dIndex).toBe(result.activeRoute.length - 1); // D is last
-    expect(result.error).toBeNull();
-  });
-
-  it('tapping an unreachable node leaves the route untouched and returns an error', () => {
-    const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'Z' });
     expect(result.activeRoute).toEqual(['B', 'C']);
-    expect(result.error).toMatch(/No charted hyperlane path to Z/);
-  });
-
-  it('appends from the origin when the route is empty', () => {
-    const result = selectNodeInEditMode({ ...baseInput(), activeRoute: [], tappedNodeId: 'D' });
-    // Shortest path A→D = ['A','B','C','D']; append remainder.
-    expect(result.activeRoute).toEqual(['B', 'C', 'D']);
-    expect(result.error).toBeNull();
   });
 
   it('is pure on frozen inputs', () => {

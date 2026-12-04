@@ -1,21 +1,26 @@
 import { useState } from 'react';
-import { StatusBar } from './StatusBar';
-import { BottomDrawer, type BottomDrawerTab, type DrawerState } from './BottomDrawer';
-import type { StarNode, RouteEdge, CargoSlot } from '@/engine/mapTypes';
+import { cn } from '@/lib/utils';
+import { TopHudBar } from '@/components/game/TopHudBar';
+import {
+  BottomDrawer,
+  type BottomDrawerTab,
+  type BottomDrawerTabData,
+  type DrawerState,
+} from './BottomDrawer';
 
 export type DrawerTabId = BottomDrawerTab;
 
 export interface ScreenProps {
   /** Render the status bar (hidden on pre-game gates) */
   showStatusBar?: boolean;
-  /** System name for status bar */
+  /** Active screen / game-state title shown in the Top HUD (defaults to the location). */
+  hudTitle?: string;
+  /** Current location / system name for the Top HUD */
   systemName?: string;
   /** Integer credits */
   credits?: number;
   /** Current energy */
   energy?: number;
-  /** Max energy */
-  maxEnergy?: number;
   /** In transit format: "Sol → Proxima" */
   inTransit?: boolean;
   /** Transit target name when inTransit */
@@ -32,26 +37,14 @@ export interface ScreenProps {
   /** Active drawer tab */
   activeTab?: DrawerTabId;
   onActiveTabChange?: (tab: DrawerTabId) => void;
-  /** Data for drawer tabs */
-  drawerData?: {
-    /** Nav tab: map nodes/edges for StarMapCanvas */
-    nodes?: Record<string, StarNode>;
-    edges?: RouteEdge[];
-    currentLocationId?: string;
-    activeRoute?: string[];
-    /** Cargo tab */
-    cargoHold?: CargoSlot[];
-    /** Codex tab */
-    discoveredCount?: number;
-    /** Log tab */
-    logEntries?: LogEntry[];
-  };
-}
-
-export interface LogEntry {
-  timestamp: number;
-  phase: string;
-  message: string;
+  /** Ordered drawer tabs (default: nav, cargo, codex, log, debug). */
+  tabs?: BottomDrawerTab[];
+  /** Data (and nav callbacks) for drawer tabs, wired to gameReducer by the shell. */
+  drawerData?: BottomDrawerTabData;
+  /** Optional extra classes merged onto the root element (e.g. top clearance for a fixed header). */
+  className?: string;
+  /** State-change action bar rendered between the scrollable middle content and the bottom drawer. */
+  actionDock?: React.ReactNode;
 }
 
 function resolveDisplaySystemName(
@@ -64,16 +57,9 @@ function resolveDisplaySystemName(
   return `${systemName} → ${transitTargetName}`;
 }
 
-function resolveDrawerData(drawerData: ScreenProps['drawerData']) {
-  return {
-    nodes: drawerData?.nodes,
-    edges: drawerData?.edges,
-    currentLocationId: drawerData?.currentLocationId,
-    activeRoute: drawerData?.activeRoute,
-    cargoHold: drawerData?.cargoHold,
-    discoveredCount: drawerData?.discoveredCount,
-    logEntries: drawerData?.logEntries,
-  };
+// Pass drawer content (and nav callbacks) straight through to the drawer.
+function resolveDrawerData(drawerData: BottomDrawerTabData | undefined): BottomDrawerTabData {
+  return drawerData ?? {};
 }
 
 interface ScreenStatusBarSlotProps {
@@ -81,8 +67,8 @@ interface ScreenStatusBarSlotProps {
   displaySystemName: string;
   credits: number;
   energy: number;
-  maxEnergy: number;
   regenLabel?: string;
+  hudTitle?: string;
 }
 
 function ScreenStatusBarSlot({
@@ -90,21 +76,21 @@ function ScreenStatusBarSlot({
   displaySystemName,
   credits,
   energy,
-  maxEnergy,
   regenLabel,
+  hudTitle,
 }: ScreenStatusBarSlotProps) {
-  if (showStatusBar) {
-    return (
-      <StatusBar
-        systemName={displaySystemName}
-        credits={credits}
-        energy={energy}
-        maxEnergy={maxEnergy}
-        regenLabel={regenLabel}
-      />
-    );
+  if (!showStatusBar) {
+    return null;
   }
-  return <div className="h-[var(--sat)]" aria-hidden="true" />;
+  return (
+    <TopHudBar
+      systemName={hudTitle ?? displaySystemName}
+      locationName={hudTitle ? displaySystemName : undefined}
+      credits={credits}
+      energy={energy}
+      regenLabel={regenLabel}
+    />
+  );
 }
 
 interface ScreenMainProps {
@@ -135,17 +121,18 @@ function ScreenMain({ children, drawerState }: ScreenMainProps) {
 }
 
 /**
- * Screen — composite layout shell with three vertical tiers:
- * 1. Top StatusBar — read-only metrics (system, credits, energy, regen)
- * 2. Dynamic Middle Viewport — active primary screen content
- * 3. Collapsible & Expandable Bottom Drawer — 5 persistent tabs (Nav, Cargo, Codex, Log, Debug)
+ * Screen — the single composite layout shell used by every screen and story:
+ * 1. Top HUD (TopHudBar) — screen title, location, credits, energy, regen
+ * 2. Dynamic middle viewport — screen-specific content (children)
+ * 3. Action dock — CTA button stack touching the top edge of the drawer
+ * 4. Bottom drawer — Nav / Cargo / Codex / Log / Game / Debug tabs
  */
 export function Screen(props: ScreenProps) {
   const {
+    hudTitle,
     systemName = 'Sol',
     credits = 0,
     energy = 100,
-    maxEnergy = 100,
     showStatusBar,
     inTransit,
     transitTargetName,
@@ -156,7 +143,10 @@ export function Screen(props: ScreenProps) {
     onDrawerStateChange,
     activeTab,
     onActiveTabChange,
+    tabs,
     drawerData,
+    className,
+    actionDock,
   } = props;
 
   const [internalDrawerState, setInternalDrawerState] = useState<DrawerState>(
@@ -175,21 +165,35 @@ export function Screen(props: ScreenProps) {
   };
 
   return (
-    <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col bg-background pb-[var(--sab)]">
+    <div
+      className={cn(
+        'relative mx-auto flex h-dvh w-full max-w-[430px] flex-col bg-background pb-[var(--sab)]',
+        className
+      )}
+    >
       <ScreenStatusBarSlot
         showStatusBar={showStatusBar ?? true}
         displaySystemName={displaySystemName}
         credits={credits}
         energy={energy}
-        maxEnergy={maxEnergy}
         regenLabel={regenLabel}
+        hudTitle={hudTitle}
       />
       <ScreenMain children={children} drawerState={drawerState} />
+      {actionDock ? (
+        <div
+          data-testid="screen-action-dock"
+          className="flex flex-col gap-1 border-t border-border bg-card/95 p-2 pb-1 pt-1"
+        >
+          {actionDock}
+        </div>
+      ) : null}
       <BottomDrawer
         drawerState={drawerState}
         onDrawerStateChange={handleDrawerStateChange}
         activeTab={activeTab}
         onTabChange={onActiveTabChange}
+        tabs={tabs}
         defaultTab="nav"
         defaultState={defaultDrawerState}
         drawerData={resolveDrawerData(drawerData)}

@@ -1,88 +1,160 @@
-import { useState } from 'react';
+import { useReducer, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import { RouteTab } from '@/components/drawer/RouteTab';
-import { useStarMap } from '@/hooks/useStarMap';
 import { computeRouteSummary } from '@/engine/routeEngine';
 import { GAME_CONSTANTS } from '@/engine/constants';
+import { createInitialGameState, gameReducer } from '@/engine/gameStateMachine';
+import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
+import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import type { ActiveTransitVisual, MapInteractionMode } from '@/engine/mapTypes';
+import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
+import {
+  arriveOutward,
+  exploreOutward,
+  hopTo,
+  newlyKnownIds,
+  nextOutwardSystem,
+  plotPathTo,
+  run,
+} from './explorationScenarios';
+
+/**
+ * Storybook drives the REAL engine: `createInitialGameState` generates the sector
+ * with `generateUniverseFromSeed`, the map renders `getKnownUniverseSubgraph`
+ * (via `buildKnownMapView`), and scanning calls `revealAdjacentOnSystemScan`
+ * through the `SCAN_CURRENT_SYSTEM` reducer action — exactly like the app.
+ */
+const SEED = 'storybook-sector-2026';
+const INITIAL: GameState = { ...createInitialGameState(SEED), gamePhase: 'STAR_SYSTEM_HUB' };
+
+const nameOf = (id: string): string => INITIAL.universeNodes[id]?.name ?? id;
+
+const SOL_NEIGHBORS = getDirectNeighborIds('sol', INITIAL.universeEdges);
+const FIRST_HOP = SOL_NEIGHBORS[0];
+const SECOND_NEIGHBOR = SOL_NEIGHBORS[1] ?? FIRST_HOP;
+
+/** A system two hops from Sol, reachable through `FIRST_HOP` once it is charted. */
+const AFTER_SCAN_OF_FIRST: GameState = run(INITIAL, {
+  type: 'CHART_FRONTIER_EDGE',
+  payload: { frontierNodeId: FIRST_HOP },
+});
+const SECOND_RING = getDirectNeighborIds(FIRST_HOP, INITIAL.universeEdges).find(
+  (id) => id !== 'sol' && !SOL_NEIGHBORS.includes(id)
+);
+
+const ARRIVED_UNSCANNED: GameState = hopTo(INITIAL, FIRST_HOP);
+const ARRIVED_AND_SCANNED: GameState = run(ARRIVED_UNSCANNED, { type: 'SCAN_CURRENT_SYSTEM' });
+const SINGLE_HOP: GameState = run(INITIAL, ...planEditModeTap(INITIAL, FIRST_HOP).actions);
+/** Sol → FIRST_HOP → SECOND_RING: Hop 2 is tapped from the end of Hop 1, never from Sol. */
+const MULTI_HOP: GameState = SECOND_RING
+  ? plotPathTo(AFTER_SCAN_OF_FIRST, SECOND_RING)
+  : SINGLE_HOP;
+
+/** Explored corridor: 3 systems hopped to and scanned in one direction out of Sol. */
+const CORRIDOR: GameState = exploreOutward(INITIAL, 3);
+const CORRIDOR_RETURN: GameState = plotPathTo(CORRIDOR, 'sol');
+
+/** Edge-of-the-known-universe sequence: arrive → scan → plot → arrive again. */
+const EDGE_ARRIVED: GameState = arriveOutward(CORRIDOR);
+const EDGE_SCANNED: GameState = run(EDGE_ARRIVED, { type: 'SCAN_CURRENT_SYSTEM' });
+const EDGE_NEW_IDS = newlyKnownIds(EDGE_ARRIVED, EDGE_SCANNED);
+const EDGE_TARGET = EDGE_NEW_IDS[0] ?? nextOutwardSystem(EDGE_SCANNED) ?? 'sol';
+const EDGE_PLOTTED: GameState = run(
+  EDGE_SCANNED,
+  ...planEditModeTap(EDGE_SCANNED, EDGE_TARGET).actions
+);
+const EDGE_NEXT_ARRIVED: GameState = hopTo(EDGE_SCANNED, EDGE_TARGET);
 
 interface StarMapDemoProps {
-  initialRoute?: readonly string[];
-  initialEnergy?: number;
-  initialCredits?: number;
-  initialPhase?: 'idle' | 'in-transit' | 'arrived';
-  initialAmbush?: boolean;
+  start?: GameState;
   mode?: MapInteractionMode;
   inspectedNodeId?: string | null;
   activeTransit?: ActiveTransitVisual | null;
 }
 
+/** Engine-backed reducer for the demo: hops complete instantly when engaged. */
+function demoReducer(state: GameState, action: GameAction): GameState {
+  if (action.type !== 'ENGAGE_WARP') return gameReducer(state, action);
+  const hopped = gameReducer(state, action);
+  return hopped.activeHop
+    ? gameReducer(hopped, {
+        type: 'TICK',
+        payload: { deltaMs: 0, deltaSeconds: hopped.activeHop.remainingSeconds + 1 },
+      })
+    : hopped;
+}
+
 /**
- * Self-contained Star Map demo: drives the interactive canvas with the
- * `useStarMap` controller and renders the RouteTab planner (including the
- * frontier "Chart Sector Edge" affordance) beneath it.
+ * Self-contained Star Map demo: the interactive canvas renders only the known
+ * subgraph and the RouteTab planner shows the "Scan System" CTA at unscanned stars.
  */
 function StarMapDemo({
-  initialRoute = ['sol'],
-  initialEnergy = 100,
-  initialCredits = 100,
-  initialPhase = 'idle',
-  initialAmbush = false,
+  start = INITIAL,
   mode: initialMode = 'edit_route',
   inspectedNodeId: initialInspected = null,
   activeTransit = null,
 }: StarMapDemoProps) {
-  const controller = useStarMap({
-    initialRoute,
-    initialEnergy,
-    initialCredits,
-    initialPhase,
-    initialAmbush,
-  });
+  const [state, dispatch] = useReducer(demoReducer, start);
   const [mode, setMode] = useState<MapInteractionMode>(initialMode);
   const [inspectedId, setInspectedId] = useState<string | null>(initialInspected);
+  const [routeError, setRouteError] = useState<string | null>(null);
 
-  const originId = controller.route[0] ?? controller.currentSystem;
-  const currentNode = controller.nodes[originId];
+  const { nodes, edges } = buildKnownMapView(state);
   const summary = computeRouteSummary(
-    controller.nodes,
-    controller.edges,
-    originId,
-    controller.route.slice(1),
-    controller.energy
+    nodes,
+    edges,
+    state.currentLocationId,
+    state.activeRoute,
+    state.currentEnergy
   );
+  const firstLeg = summary.legs[0];
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-background">
       <StarMapCanvas
-        nodes={controller.nodes}
-        edges={[...controller.edges]}
-        currentLocationId={controller.currentSystem}
-        activeRoute={controller.route}
+        nodes={nodes}
+        edges={edges}
+        currentLocationId={state.currentLocationId}
+        activeRoute={[...state.activeRoute]}
         mode={mode}
         inspectedNodeId={inspectedId}
         activeTransit={activeTransit}
         onModeChange={setMode}
-        onEditModeNodeTap={controller.plotStar}
+        onEditModeNodeTap={(id) => {
+          const plan = planEditModeTap(state, id);
+          setRouteError(plan.error);
+          plan.actions.forEach(dispatch);
+        }}
         onInfoModeNodeTap={setInspectedId}
       />
       <div className="max-h-[65vh] shrink-0 overflow-y-auto rounded-t-xl border bg-card shadow-lg">
         <RouteTab
-          currentNode={currentNode}
+          currentNode={nodes[state.currentLocationId]}
           summary={summary}
-          currentEnergy={controller.energy}
+          currentEnergy={state.currentEnergy}
           maxEnergy={GAME_CONSTANTS.MAX_ENERGY}
           mode={mode}
-          inspectedNode={inspectedId ? controller.nodes[inspectedId] : null}
-          routeError={null}
-          isScanningFrontier={false}
-          frontierScanRemainingSeconds={GAME_CONSTANTS.FRONTIER_SCAN_DURATION_SECONDS / 60}
-          onRemoveStopAtIndex={(index) => controller.removeStopAt(index)}
-          onClearRoute={controller.clearRoute}
-          onEngageWarp={controller.engage}
+          inspectedNode={inspectedId ? (nodes[inspectedId] ?? null) : null}
+          routeError={routeError}
+          isCurrentSystemScanned={state.scannedSystemIds.includes(state.currentLocationId)}
+          onRemoveStopAtIndex={() => dispatch({ type: 'CLEAR_ROUTE' })}
+          onClearRoute={() => {
+            setRouteError(null);
+            dispatch({ type: 'CLEAR_ROUTE' });
+          }}
+          onEngageWarp={() =>
+            firstLeg &&
+            dispatch({
+              type: 'ENGAGE_WARP',
+              payload: {
+                firstLegEnergyCost: firstLeg.energyCost,
+                firstLegSeconds: firstLeg.durationSeconds,
+              },
+            })
+          }
           onCloseInspectedNode={() => setInspectedId(null)}
-          onTriggerFrontierScan={controller.triggerFrontierScan}
+          onScanSystem={() => dispatch({ type: 'SCAN_CURRENT_SYSTEM' })}
         />
       </div>
     </div>
@@ -104,16 +176,12 @@ type Story = StoryObj<typeof StarMapDemo>;
 
 export const _01_SolIdleDefault: Story = {
   name: '01_SolIdleDefault',
-  args: {
-    initialRoute: ['sol'],
-    initialEnergy: 100,
-    initialCredits: 100,
-  },
+  args: { start: INITIAL },
   parameters: {
     docs: {
       description: {
         story:
-          'Starting in Sol with adjacent unknown systems visible. Sol is active (green), adjacent nodes dimmed but reachable. No route plotted. 44×44px minimum touch hitboxes on every node.',
+          'New-game fog of war: Sol is known AND pre-scanned, revealing only its 1–5 direct neighbors (hollow stars with a dashed amber ring are known but unscanned). Everything deeper stays hidden. Every star is separated by ≥ 2.8 LY (≥ 67px) so hitboxes and labels never overlap.',
       },
     },
   },
@@ -121,17 +189,13 @@ export const _01_SolIdleDefault: Story = {
 
 export const _02_SingleHopSelected: Story = {
   name: '02_SingleHopSelected',
-  args: {
-    initialRoute: ['sol', 'proxima'],
-    initialEnergy: 100,
-    initialCredits: 100,
-    mode: 'edit_route',
-  },
+  args: { start: SINGLE_HOP },
   parameters: {
     docs: {
       description: {
-        story:
-          'Single hop selected: Sol → Proxima Centauri. RouteTab shows energy cost and travel time. Tap Proxima again to sever, tap another reachable star to extend.',
+        story: `Single hop selected: Sol → ${nameOf(
+          FIRST_HOP
+        )}. Energy cost and travel time scale with the hyperlane's LY distance. Engage to hop instantly in this demo.`,
       },
     },
   },
@@ -139,77 +203,163 @@ export const _02_SingleHopSelected: Story = {
 
 export const _03_MultiHopItinerary: Story = {
   name: '03_MultiHopItinerary',
-  args: {
-    initialRoute: ['sol', 'proxima', 'kepler'],
-    initialEnergy: 100,
-    initialCredits: 100,
-    mode: 'edit_route',
-  },
+  args: { start: MULTI_HOP },
   parameters: {
     docs: {
       description: {
-        story:
-          'Multi-hop contiguous route: Sol → Proxima Centauri → Kepler-186. Route lines animate along active edges. Tap an intermediate node to sever the tail, tap another reachable star to extend.',
+        story: `Multi-hop route across the known subgraph only (Sol → ${nameOf(
+          FIRST_HOP
+        )} → ${nameOf(
+          SECOND_RING ?? SECOND_NEIGHBOR
+        )}). ${nameOf(FIRST_HOP)} was scanned, which charted the next system. Routes can never cross unrevealed space.`,
       },
     },
   },
 };
 
-export const _04_SystemInfoMode_ReadOnlyPeekAndFrontierScan: Story = {
-  name: '04_SystemInfoMode_ReadOnlyPeekAndFrontierScan',
-  args: {
-    initialRoute: ['sol', 'proxima'],
-    initialEnergy: 100,
-    initialCredits: 100,
-    mode: 'info',
-    // Proxima Centauri is a discovered frontier system → Chart Sector Edge is available.
-    inspectedNodeId: 'proxima',
-  },
+export const _04_ArrivedAtUnscannedSystem: Story = {
+  name: '04_ArrivedAtUnscannedSystem',
+  args: { start: ARRIVED_UNSCANNED },
   parameters: {
     docs: {
       description: {
-        story:
-          'Info mode (read-only): tapping Proxima Centauri opens the System Telemetry peek card. Because it is a frontier system, the "Chart Sector Edge (5 EN · 2m)" button is enabled — tapping it deducts 5 EN and charts two new procedural star systems live on the canvas.',
+        story: `Arrived at ${nameOf(
+          FIRST_HOP
+        )}: only the arrived system became known — its outgoing neighbors stay hidden under fog of war. Tap "Scan System (5 EN)" in the drawer to reveal its 1–5 outgoing routes live.`,
       },
     },
   },
 };
 
-export const _05_InTransitWithCancelNearestNode: Story = {
-  name: '05_InTransitWithCancelNearestNode',
-  args: {
-    initialRoute: ['sol', 'proxima', 'tauceti'],
-    initialEnergy: 100,
-    initialCredits: 100,
-    initialPhase: 'in-transit',
-    mode: 'edit_route',
-    // Live fractional transit visual: ship interpolating along the Sol → Proxima edge.
-    activeTransit: { fromNodeId: 'sol', toNodeId: 'proxima', progressRatio: 0.35 },
-  },
+export const _05_ScannedSystemRevealsNeighbors: Story = {
+  name: '05_ScannedSystemRevealsNeighbors',
+  args: { start: ARRIVED_AND_SCANNED },
   parameters: {
     docs: {
       description: {
-        story:
-          'In transit: active warp for Sol → Proxima Centauri → Tau Ceti. The glowing TransitMarker interpolates along the Sol→Proxima hyperlane (progressRatio 0.35). RouteTab shows the hop progress bar, Cancel Hop, and the live Exponential Time-Skip Clicker (-1s initial tap, scaling via Math.pow(1.35, comboTier)).',
+        story: `After scanning ${nameOf(
+          FIRST_HOP
+        )}: it is marked scanned (solid node, no Scan prompt) and its adjacent systems plus hyperlanes are revealed. Backtrack along known lanes or hop onward and scan again.`,
       },
     },
   },
 };
 
-export const _06_PirateAmbushEncounter: Story = {
-  name: '06_PirateAmbushEncounter',
+export const _06_SystemInfoMode_ReadOnlyPeek: Story = {
+  name: '06_SystemInfoMode_ReadOnlyPeek',
+  args: { start: INITIAL, mode: 'info', inspectedNodeId: FIRST_HOP },
+  parameters: {
+    docs: {
+      description: {
+        story: `Info mode (read-only): tapping ${nameOf(
+          FIRST_HOP
+        )} opens the System Telemetry peek card without touching the route.`,
+      },
+    },
+  },
+};
+
+export const _07_InTransitMarker: Story = {
+  name: '07_InTransitMarker',
   args: {
-    initialRoute: ['sol', 'proxima', 'kepler', 'cygnus'],
-    initialEnergy: 100,
-    initialCredits: 100,
-    initialPhase: 'arrived',
-    initialAmbush: true,
+    start: SINGLE_HOP,
+    activeTransit: { fromNodeId: 'sol', toNodeId: FIRST_HOP, progressRatio: 0.35 },
   },
   parameters: {
     docs: {
       description: {
-        story:
-          'Arriving at frontier system Cygnus-X triggers a pirate ambush! Evasion uses the cadence-scaling clicker mechanic — tap faster to build the probability gauge, then attempt evasion. A failed ambush loses a random cargo slot.',
+        story: `In transit: the TransitMarker interpolates along the Sol→${nameOf(
+          FIRST_HOP
+        )} hyperlane (progressRatio 0.35), drawn to the same LY length that drives duration and energy.`,
+      },
+    },
+  },
+};
+
+const CONTROLS =
+  'The map is fully interactive: drag to pan at any zoom (the pan stops 160px past the outermost system), pinch or use +/- to zoom, and tap a star to plot a route.';
+
+export const _08_ExploredCorridor: Story = {
+  name: '08_ExploredCorridor',
+  args: { start: CORRIDOR },
+  parameters: {
+    docs: {
+      description: {
+        story: `A veteran run: the pilot hopped Sol → … → ${nameOf(
+          CORRIDOR.currentLocationId
+        )} and scanned every stop (solid stars, no Scan prompt). Dashed amber rings mark the known-but-unscanned systems left on the corridor's edges. ${CONTROLS}`,
+      },
+    },
+  },
+};
+
+export const _09_ExploredCorridorReturnRoute: Story = {
+  name: '09_ExploredCorridorReturnRoute',
+  args: { start: CORRIDOR_RETURN },
+  parameters: {
+    docs: {
+      description: {
+        story: `Routing home across scanned space: tapping Sol from ${nameOf(
+          CORRIDOR.currentLocationId
+        )} plots a multi-hop itinerary along the charted corridor. Every hop is a known hyperlane — unrevealed systems can never be routed through.`,
+      },
+    },
+  },
+};
+
+export const _10_EdgeOfKnownUniverse_1_Arrived: Story = {
+  name: '10_Edge_1_ArrivedAtTheEdge',
+  args: { start: EDGE_ARRIVED },
+  parameters: {
+    docs: {
+      description: {
+        story: `Step 1 of 4. The pilot pushes past the scanned corridor and arrives at ${nameOf(
+          EDGE_ARRIVED.currentLocationId
+        )}. It is known (the pulsing ship marker with a dashed amber ring) but unscanned, so nothing beyond it is visible: this is the edge of the known universe. Press "Scan System (5 EN)" in the drawer to play step 2 live.`,
+      },
+    },
+  },
+};
+
+export const _11_EdgeOfKnownUniverse_2_Scanned: Story = {
+  name: '11_Edge_2_ScanRevealsNewSystems',
+  args: { start: EDGE_SCANNED },
+  parameters: {
+    docs: {
+      description: {
+        story: `Step 2 of 4. One scan (5 EN) marks ${nameOf(
+          EDGE_SCANNED.currentLocationId
+        )} scanned and reveals its ${EDGE_NEW_IDS.length} previously hidden neighbor${
+          EDGE_NEW_IDS.length === 1 ? '' : 's'
+        } (${EDGE_NEW_IDS.map(nameOf).join(', ')}) plus the hyperlanes to them. The map re-fits so the new systems come into view.`,
+      },
+    },
+  },
+};
+
+export const _12_EdgeOfKnownUniverse_3_Plotted: Story = {
+  name: '12_Edge_3_PlotRouteToNewSystem',
+  args: { start: EDGE_PLOTTED },
+  parameters: {
+    docs: {
+      description: {
+        story: `Step 3 of 4. A freshly revealed system, ${nameOf(
+          EDGE_TARGET
+        )}, is now a legal destination: tapping it plots a one-hop route with its energy and travel time. Engage warp to hop there instantly in this demo.`,
+      },
+    },
+  },
+};
+
+export const _13_EdgeOfKnownUniverse_4_NextEdge: Story = {
+  name: '13_Edge_4_ArrivedAtNewEdge',
+  args: { start: EDGE_NEXT_ARRIVED },
+  parameters: {
+    docs: {
+      description: {
+        story: `Step 4 of 4. Arrived at ${nameOf(
+          EDGE_TARGET
+        )}: again only this system is revealed and a new fog frontier lies beyond it. Scan again to keep pushing the map outward.`,
       },
     },
   },

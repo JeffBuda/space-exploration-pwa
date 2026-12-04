@@ -14,6 +14,7 @@
  */
 import type { GamePhase, GameState, GameAction, ActiveHop } from './gameStateMachine.types';
 import { GAME_CONSTANTS } from './constants';
+import { generateUniverseFromSeed } from './universeGenerator';
 import {
   toggleSystemMenu,
   toggleDebugConsole,
@@ -26,13 +27,13 @@ import {
   handleUndockToOrbit,
   handleLeaveMarket,
   handleExecuteTrade,
-  handleTickTransit,
   handleTimeSkipClick,
   handleCancelHop,
   handleTriggerPirateAmbush,
   handleEvadePulse,
   handlePirateBreach,
   handleAcknowledgePirateLoss,
+  handleTick,
 } from './gameStateMachine.transitions';
 import {
   handleStartOrAdvanceScan,
@@ -46,10 +47,12 @@ import {
   handleTakeOff,
   handleContinueEndlessMode,
   handlePlotRouteNode,
+  handleTapRouteNode,
   handleClearRoute,
   handleSaveRouteSlot,
   handleLoadRouteSlot,
   handleChartFrontierEdge,
+  handleScanCurrentSystem,
 } from './gameStateMachine.orbits';
 
 // Re-export the public API from a single module.
@@ -60,11 +63,18 @@ export type { GamePhase, GameState, GameAction, ActiveHop };
 /**
  * Build the deterministic starting state for a new run.
  *
- * `_seed` is accepted for future deterministic sector generation; this slice
- * keeps the starting location at Sol and the install gate as the entry phase.
+ * The entire sector (systems, hyperlanes, bodies, names, fog of war) is
+ * generated deterministically from `seed` so every run is reproducible.
  */
-export function createInitialGameState(_seed: string): GameState {
+export function createInitialGameState(seed: string): GameState {
+  const universe = generateUniverseFromSeed(seed);
   return {
+    originalSeed: universe.originalSeed,
+    universeNodes: universe.universeNodes,
+    universeEdges: universe.universeEdges,
+    universeBodies: universe.universeBodies,
+    revealedNodeIds: universe.revealedNodeIds,
+    scannedSystemIds: universe.scannedSystemIds,
     gamePhase: 'INSTALL_GATE',
     credits: GAME_CONSTANTS.INITIAL_CREDITS,
     currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
@@ -83,6 +93,9 @@ export function createInitialGameState(_seed: string): GameState {
     routeSlots: {},
     systemMenuOpen: false,
     debugConsoleOpen: false,
+    descentRemainingSeconds: 0,
+    scanRemainingSeconds: 0,
+    ambushRemainingSeconds: 0,
   };
 }
 
@@ -101,7 +114,7 @@ const HANDLERS: Record<string, StateHandler> = {
   UNDOCK_TO_ORBIT: handleUndockToOrbit,
   LEAVE_MARKET: handleLeaveMarket,
   EXECUTE_TRADE: (state, action) => handleExecuteTrade(state, action),
-  TICK_TRANSIT: (state, action) => handleTickTransit(state, action),
+  TICK: (state, action) => handleTick(state, action),
   TIME_SKIP_CLICK: (state, action) => handleTimeSkipClick(state, action),
   CANCEL_HOP: handleCancelHop,
   TRIGGER_PIRATE_AMBUSH: handleTriggerPirateAmbush,
@@ -122,9 +135,11 @@ const HANDLERS: Record<string, StateHandler> = {
   TOGGLE_SYSTEM_MENU: toggleSystemMenu,
   TOGGLE_DEBUG_CONSOLE: toggleDebugConsole,
   PLOT_ROUTE_NODE: (state, action) => handlePlotRouteNode(state, action),
+  TAP_ROUTE_NODE: (state, action) => handleTapRouteNode(state, action),
   CLEAR_ROUTE: handleClearRoute,
   SAVE_ROUTE_SLOT: (state, action) => handleSaveRouteSlot(state, action),
   LOAD_ROUTE_SLOT: (state, action) => handleLoadRouteSlot(state, action),
+  SCAN_CURRENT_SYSTEM: handleScanCurrentSystem,
   CHART_FRONTIER_EDGE: (state, action) => handleChartFrontierEdge(state, action),
 };
 

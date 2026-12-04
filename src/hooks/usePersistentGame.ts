@@ -1,0 +1,247 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  gameReducer,
+  createInitialGameState,
+  type GameState,
+  type GameAction,
+} from '@/engine/gameStateMachine';
+import {
+  formatDiagnosticBundle,
+  type StateTransitionLogEntry,
+  withStateTransitionLogging,
+} from '@/engine/stateLogger';
+import {
+  resolveOfflineProgression,
+  type OfflineResolution,
+  OFFLINE_WELCOME_BACK_THRESHOLD_MS,
+} from '@/engine/offlineProgression';
+import {
+  exportSave as exportSaveGame,
+  importSave as importSaveGame,
+  loadSavedRun,
+  persistRun,
+} from '@/lib/persistence';
+import { copyTextSyncSafe, type LogEntry, type RuntimeError, logStorage } from '@/lib/logStorage';
+
+const SEED = 'sol-prime-001';
+const DEBOUNCE_SNAPSHOT_MS = 5000;
+const APP_VERSION = '1.0.0';
+
+const USER_AGENT = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+
+const isStandalone = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  return Boolean(window.matchMedia?.('(display-mode: standalone)').matches);
+};
+
+/** Wrap the pure reducer so every discrete action is logged to the ring buffer. */
+const loggedReducer = withStateTransitionLogging(gameReducer, {
+  clock: () => Date.now(),
+  onEntry: (entry: StateTransitionLogEntry): void => {
+    logStorage.appendEntry(entry);
+  },
+});
+
+export interface UsePersistentGameReturn {
+  state: GameState;
+  dispatch: (action: GameAction) => void;
+  /** True once the initial IndexedDB hydration has finished. */
+  hydrated: boolean;
+  /** Unacknowledged offline resolution waiting for the player to resume. */
+  welcomeBack: OfflineResolution | null;
+  /** Dismiss the WelcomeBackModal and continue onto the resolved screen. */
+  acknowledgeWelcomeBack: () => void;
+  /** JSON payload for Export Save (the shell downloads/copies it). */
+  exportSave: () => string;
+  /** Validate + replace state with an imported save. False on invalid payload. */
+  importSave: (json: string) => boolean;
+  /** Synchronous snapshot of the in-memory log mirror (no IndexedDB await). */
+  getLogSnapshotSync: () => {
+    entries: readonly LogEntry[];
+    errors: readonly RuntimeError[];
+    initialSnapshot: unknown;
+  };
+  /** Copy the full filtered log buffer + Vitest replay bundle to the clipboard (synchronous, iOS-safe). */
+  copyLogs: () => void;
+  /** Copy the last captured error + trailing 25 transitions + Vitest bundle to the clipboard. */
+  copyError: () => void;
+  /** Build a Replay-First diagnostic bundle (logs or error mode). */
+  getDiagnosticBundle: (mode: 'logs' | 'error') => string;
+}
+
+/**
+ * Persistence + page-visibility lifecycle for a single run.
+ *
+ * Hydrates `GameState` from `space_idle_db` on mount, resolves the offline
+ * delta immediately, persists on `pagehide`/`visibilitychange=hidden`,
+ * re-resolves on `visibilitychange=visible`, and snapshots debounced every
+ * 5s while visible so force-closed iOS PWA sessions lose minimal time.
+ * Engine stays pure — all Date/IndexedDB access lives in this hook and the db
+ * layer.
+ */
+export function usePersistentGame(): UsePersistentGameReturn {
+  const [state, setState] = useState<GameState>(createInitialGameState(SEED));
+  const [hydrated, setHydrated] = useState(false);
+  const [welcomeBack, setWelcomeBack] = useState<OfflineResolution | null>(null);
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const persistNow = useCallback((next: GameState): void => {
+    persistRun(next, Date.now()).catch(() => {
+      // IndexedDB failures are non-fatal: the run continues in memory.
+    });
+  }, []);
+
+  const dispatch = useCallback(
+    (action: GameAction): void => {
+      setState((prev: GameState): GameState => {
+        const next = loggedReducer(prev, action);
+        persistNow(next);
+        if (action.type === 'RESET_NEW_RUN') {
+          logStorage.resetBaseline(next);
+        }
+        return next;
+      });
+    },
+    [persistNow]
+  );
+
+  // Boot: hydrate the log mirror from IndexedDB, resolve the offline delta,
+  // and seed the baseline snapshot for a fresh run.
+  useEffect((): (() => void) => {
+    let cancelled = false;
+    const boot = async (): Promise<void> => {
+      void logStorage.hydrate();
+      const saved = await loadSavedRun();
+      if (cancelled) return;
+      if (!saved) {
+        logStorage.resetBaseline(createInitialGameState(SEED));
+        setHydrated(true);
+        return;
+      }
+      const resolution = resolveOfflineProgression(saved.state, Date.now(), saved.lastTimestampMs);
+      setState(resolution.state);
+      logStorage.resetBaseline(resolution.state);
+      if (resolution.showWelcomeBack) setWelcomeBack(resolution);
+      setHydrated(true);
+    };
+    boot();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Page visibility lifecycle: persist on hide, resolve + welcome back on show.
+  useEffect((): (() => void) => {
+    const resolveOnWake = async (): Promise<void> => {
+      const saved = await loadSavedRun();
+      if (!saved) return;
+      const elapsedMs = Date.now() - saved.lastTimestampMs;
+      if (elapsedMs > OFFLINE_WELCOME_BACK_THRESHOLD_MS) {
+        const resolution = resolveOfflineProgression(state, Date.now(), saved.lastTimestampMs);
+        setState(resolution.state);
+        if (resolution.showWelcomeBack) setWelcomeBack(resolution);
+      }
+    };
+
+    const handleVisibilityChange = (): void => {
+      if (document.visibilityState === 'hidden') {
+        persistRun(state, Date.now()).catch(() => {
+          // IndexedDB failures are non-fatal.
+        });
+      } else {
+        resolveOnWake();
+      }
+    };
+
+    const handlePageHide = (): void => {
+      persistRun(state, Date.now()).catch(() => {
+        // IndexedDB failures are non-fatal.
+      });
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', handlePageHide);
+    return (): void => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, [state]);
+
+  // Debounced snapshot while visible: force-closed sessions lose <= one interval.
+  useEffect((): (() => void) | void => {
+    if (document.visibilityState !== 'visible') return;
+    if (debounceTimer.current !== null) clearTimeout(debounceTimer.current);
+    debounceTimer.current = setTimeout((): void => {
+      persistRun(state, Date.now()).catch(() => {
+        // IndexedDB failures are non-fatal.
+      });
+      debounceTimer.current = null;
+    }, DEBOUNCE_SNAPSHOT_MS);
+    return (): void => {
+      if (debounceTimer.current !== null) clearTimeout(debounceTimer.current);
+      debounceTimer.current = null;
+    };
+  }, [state]);
+
+  const acknowledgeWelcomeBack = useCallback((): void => {
+    setWelcomeBack(null);
+  }, []);
+
+  const exportSave = useCallback((): string => {
+    return exportSaveGame(state, Date.now());
+  }, [state]);
+
+  const importSave = useCallback((json: string): boolean => {
+    const restored = importSaveGame(json);
+    if (!restored) return false;
+    setState(restored.state);
+    persistRun(restored.state, restored.lastTimestampMs).catch(() => {
+      // IndexedDB failures are non-fatal.
+    });
+    return true;
+  }, []);
+
+  const bundleParams = useCallback(
+    (mode: 'logs' | 'error') => {
+      const snapshot = logStorage.getLogSnapshotSync();
+      return {
+        entries: snapshot.entries as unknown as StateTransitionLogEntry[],
+        errors: snapshot.errors,
+        initialSnapshot: snapshot.initialSnapshot,
+        currentState: state,
+        appVersion: APP_VERSION,
+        userAgent: USER_AGENT,
+        isStandalone: isStandalone(),
+        mode,
+      };
+    },
+    [state]
+  );
+
+  const copyLogs = useCallback((): void => {
+    copyTextSyncSafe(formatDiagnosticBundle(bundleParams('logs')));
+  }, [bundleParams]);
+
+  const copyError = useCallback((): void => {
+    copyTextSyncSafe(formatDiagnosticBundle(bundleParams('error')));
+  }, [bundleParams]);
+
+  const getDiagnosticBundle = useCallback(
+    (mode: 'logs' | 'error'): string => formatDiagnosticBundle(bundleParams(mode)),
+    [bundleParams]
+  );
+
+  return {
+    state,
+    dispatch,
+    hydrated,
+    welcomeBack,
+    acknowledgeWelcomeBack,
+    exportSave,
+    importSave,
+    getLogSnapshotSync: () => logStorage.getLogSnapshotSync(),
+    copyLogs,
+    copyError,
+    getDiagnosticBundle,
+  };
+}

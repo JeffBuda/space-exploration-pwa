@@ -1,70 +1,61 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { InputControls } from '@/components/elements/InputControls';
-import { ScrollableList } from '@/components/ui/ScrollableList';
+import { InputControls } from '@/components/elements/InputControlsNamespace';
+import { isControlEnabled } from '@/lib/featureFlags';
+import { copyTextSyncSafe, logStorage } from '@/lib/logStorage';
 
-export type DebugCategory = 'ALL' | 'ENGINE' | 'ECONOMY' | 'NAVIGATION';
-
-export interface DebugLogEntry {
-  timestamp: number;
-  category: Exclude<DebugCategory, 'ALL'>;
-  message: string;
+export interface DebugTabProps {
+  /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
+  showWipFeatures?: boolean;
+  /** Fired when the 'Show WIP Features' toggle is clicked. */
+  onToggleShowWipFeatures?: () => void;
 }
 
-const FILTER_OPTIONS = [
-  { value: 'ALL', label: 'All' },
-  { value: 'ENGINE', label: 'Engine' },
-  { value: 'ECONOMY', label: 'Economy' },
-  { value: 'NAVIGATION', label: 'Nav' },
-];
+interface WipFeaturesToggleProps {
+  showWipFeatures: boolean;
+  onToggleShowWipFeatures: () => void;
+}
 
-const DEFAULT_LOGS: DebugLogEntry[] = [
-  { timestamp: 1, category: 'ENGINE', message: 'Star map initialized (10 systems)' },
-  { timestamp: 2, category: 'ECONOMY', message: 'Spaceport prices generated for Sol' },
-  { timestamp: 3, category: 'NAVIGATION', message: 'Route plotted: sol → proxima → tauceti' },
-];
-
-function DebugRow({ log }: { log: DebugLogEntry }) {
+/** Debug log controls. Each button is gated on the feature registry:
+ *  `verified` controls are shown by default; only genuinely WIP controls stay
+ *  behind the in-memory 'Show WIP Features' session toggle. */
+function WipFeaturesToggle({ showWipFeatures, onToggleShowWipFeatures }: WipFeaturesToggleProps) {
   return (
-    <div className="rounded bg-muted/50 px-2 py-1 text-left">
-      <span className="mx-1 text-warning">[{log.category}]</span>
-      <span>{log.message}</span>
+    <div className="flex flex-wrap gap-2">
+      {isControlEnabled('debug.show-wip-features', showWipFeatures) && (
+        <InputControls.ToggleSwitch
+          checked={showWipFeatures}
+          onChange={onToggleShowWipFeatures}
+          label="Show WIP Features"
+          switchClassName="min-h-[44px]"
+          ariaChecked={showWipFeatures}
+        />
+      )}
     </div>
   );
 }
 
 /**
- * DebugTab — filterable developer ring-buffer log viewer.
- * Rightmost drawer tab; ALL / ENGINE / ECONOMY / NAVIGATION filters.
+ * DebugTab — hosts the session-only 'Show WIP Features' toggle,
+ * which reveals genuinely WIP controls elsewhere in the shell (Game tab guides).
+ * The actual debug log viewer has moved to the Debug Log tab.
  */
-export function DebugTab({ logs = DEFAULT_LOGS }: { logs?: DebugLogEntry[] }) {
-  const [filter, setFilter] = useState<DebugCategory>('ALL');
-  const filtered = logs.filter((l) => filter === 'ALL' || l.category === filter);
+export function DebugTab({
+  showWipFeatures = false,
+  onToggleShowWipFeatures = () => {},
+}: DebugTabProps = {}) {
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-secondary-foreground">Debug Logs</p>
-        <InputControls.PillGroup
-          value={filter}
-          onChange={(v: string) => setFilter(v as DebugCategory)}
-          options={FILTER_OPTIONS}
+      <p className="text-xs font-medium text-secondary-foreground">Debug</p>
+      <div className="flex flex-wrap gap-2">
+        <WipFeaturesToggle
+          showWipFeatures={showWipFeatures}
+          onToggleShowWipFeatures={onToggleShowWipFeatures}
         />
       </div>
-      <div className="flex gap-2">
-        <ActionButton variant="outline" size="sm" onClick={() => undefined}>
-          Clear Logs
-        </ActionButton>
-        <ActionButton variant="outline" size="sm" onClick={() => undefined}>
-          Export Logs
-        </ActionButton>
-      </div>
-      <ScrollableList maxHeight="max-h-[240px]" className="space-y-1 font-mono text-[10px]">
-        {filtered.length === 0 ? (
-          <div className="py-4 text-center text-muted-foreground">No logs</div>
-        ) : (
-          filtered.map((log) => <DebugRow key={`${log.timestamp}-${log.category}`} log={log} />)
-        )}
-      </ScrollableList>
+      <p className="text-[10px] text-muted-foreground">
+        Default: Verified features only (in-memory session toggle)
+      </p>
     </div>
   );
 }

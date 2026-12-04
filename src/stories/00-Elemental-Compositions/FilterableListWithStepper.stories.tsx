@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useMemo, useState } from 'react';
-import { InputControls } from '@/components/elements/InputControls';
+import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { cn } from '@/lib/utils';

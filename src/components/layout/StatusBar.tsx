@@ -1,7 +1,5 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import { ActionButton } from '@/components/elements/ActionButton';
 import { cn } from '@/lib/utils';
-import { X } from 'lucide-react';
 
 export interface StatusBarProps {
   /** System name (e.g., "Sol" or "Sol → Proxima" when in transit) */
@@ -14,13 +12,12 @@ export interface StatusBarProps {
   maxEnergy: number;
   /** Solar regen label (e.g., "+1.0 EN/m" or "0 EN/m (Mining)") */
   regenLabel?: string;
-  /** Optional settings action */
-  onSettingsClick?: () => void;
 }
 
 /**
  * StatusBar — non-fixed top status bar for the Screen shell.
- * Composes elemental StatusBadge and ActionButton.
+ * Read-only display of system, credits, energy, and regen; no interactive actions.
+ * Composes elemental StatusBadge only.
  */
 export function StatusBar({
   systemName,
@@ -28,21 +25,18 @@ export function StatusBar({
   energy,
   maxEnergy,
   regenLabel = '+1.0 EN/m',
-  onSettingsClick,
 }: StatusBarProps) {
   return (
     <div
       className={cn(
-        'flex items-center justify-between border-b border-border bg-background/80 px-3 py-2',
+        'flex flex-col gap-1 border-b border-border bg-background/80 px-3 py-2',
         'pt-[var(--sat)]'
       )}
     >
-      <div className="flex items-center gap-2">
-        <StatusBadge tone="default" compact>
-          {systemName}
-        </StatusBadge>
+      <div className="flex w-full items-center gap-2">
+        <span className="truncate text-sm font-semibold text-foreground">{systemName}</span>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex w-full items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <StatusBadge tone="default" compact>
             {credits.toLocaleString()}
@@ -60,9 +54,6 @@ export function StatusBar({
             {regenLabel}
           </StatusBadge>
         )}
-        <ActionButton aria-label="Settings" onClick={onSettingsClick} className="flex-shrink-0">
-          <X className="h-4 w-4" />
-        </ActionButton>
       </div>
     </div>
   );

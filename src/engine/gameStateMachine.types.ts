@@ -4,6 +4,7 @@
  * Kept in a leaf module so the handler modules can import the types without
  * creating a circular dependency on the reducer module.
  */
+import type { RouteEdge, StarNode } from './mapTypes';
 
 // ── Game phases ──────────────────────────────────────────────────────────────
 export type GamePhase =
@@ -29,7 +30,39 @@ export interface ActiveHop {
   energyCost: number;
 }
 
+/** A pre-generated planet or moon with its minable Periodic Table elements. */
+export interface CelestialBody {
+  readonly id: string;
+  readonly systemId: string;
+  /** null for planets, the parent planet's id for moons. */
+  readonly parentBodyId: string | null;
+  readonly kind: 'planet' | 'moon';
+  readonly name: string;
+  readonly safety: 'Safe' | 'Unsafe';
+  /** Pre-scan spectral clues derived from `minableElements`. */
+  readonly resourceHints: readonly string[];
+  /** Empty [] on barren or Unsafe bodies. */
+  readonly minableElements: readonly string[];
+  /** Seconds required to land on this body. */
+  readonly landingDuration: number;
+}
+
 export interface GameState {
+  // ── Seed & pre-generated universe ─────────────────────────────────────────
+  /** The run's foundational seed; preserved on CONTINUE_ENDLESS_MODE. */
+  originalSeed: string;
+  /** All pre-generated star systems in the sector graph. */
+  universeNodes: Readonly<Record<string, StarNode>>;
+  /** All pre-generated hyperlane edges (single connected component). */
+  universeEdges: readonly RouteEdge[];
+  /** Pre-generated celestial bodies keyed by system nodeId. */
+  universeBodies: Readonly<Record<string, readonly CelestialBody[]>>;
+  /** Fog of war: ['sol', ...directNeighborsOfSol] at new-game start. */
+  revealedNodeIds: readonly string[];
+  /** Systems whose outgoing hyperlanes have been revealed by a System Scan. */
+  scannedSystemIds: readonly string[];
+
+  // ── Existing run & navigation state ───────────────────────────────────────
   gamePhase: GamePhase;
   credits: number;
   currentEnergy: number;
@@ -48,6 +81,14 @@ export interface GameState {
   routeSlots: Readonly<Record<string, readonly string[]>>;
   systemMenuOpen: boolean;
   debugConsoleOpen: boolean;
+
+  // ── Timer state for centralized tick ──────────────────────────────────────
+  /** Seconds remaining on landing descent (LANDING_APPROACH phase). */
+  descentRemainingSeconds: number;
+  /** Seconds remaining on orbiting scan (ORBITING_BODY phase). */
+  scanRemainingSeconds: number;
+  /** Seconds remaining on pirate ambush evasion (PIRATE_ENCOUNTER phase). */
+  ambushRemainingSeconds: number;
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────────
@@ -55,7 +96,7 @@ export interface GameState {
 export type GameAction =
   | { type: 'COMPLETE_INSTALL'; payload: { isStandalone: boolean; existingRun: boolean } }
   | { type: 'SELECT_BODY'; payload: { bodyId: string } }
-  | { type: 'ENTER_SPACEPORT' }
+  | { type: 'ENTER_SPACEPORT'; payload: { hasSpaceport: boolean } }
   | { type: 'ENGAGE_WARP'; payload: { firstLegEnergyCost: number; firstLegSeconds: number } }
   | { type: 'ENTER_MARKET' }
   | { type: 'UNDOCK_TO_ORBIT' }
@@ -70,8 +111,14 @@ export type GameAction =
         atomicNumber: number;
       };
     }
-  | { type: 'TICK_TRANSIT'; payload: { seconds: number; destinationHasSpaceport?: boolean } }
-  | { type: 'TIME_SKIP_CLICK'; payload: { comboTier: number } }
+  | {
+      type: 'TICK';
+      payload: { deltaMs: number; deltaSeconds: number; destinationHasSpaceport?: boolean };
+    }
+  | {
+      type: 'TIME_SKIP_CLICK';
+      payload: { comboTier: number; destinationHasSpaceport?: boolean };
+    }
   | { type: 'CANCEL_HOP' }
   | { type: 'TRIGGER_PIRATE_AMBUSH' }
   | { type: 'EVADE_PULSE'; payload: { evaded: boolean } }
@@ -97,7 +144,9 @@ export type GameAction =
   | { type: 'TOGGLE_SYSTEM_MENU' }
   | { type: 'TOGGLE_DEBUG_CONSOLE' }
   | { type: 'PLOT_ROUTE_NODE'; payload: { nodeId: string } }
+  | { type: 'TAP_ROUTE_NODE'; payload: { nodeId: string } }
   | { type: 'CLEAR_ROUTE' }
   | { type: 'SAVE_ROUTE_SLOT'; payload: { slotId: string } }
   | { type: 'LOAD_ROUTE_SLOT'; payload: { slotId: string } }
+  | { type: 'SCAN_CURRENT_SYSTEM' }
   | { type: 'CHART_FRONTIER_EDGE'; payload: { frontierNodeId: string } };

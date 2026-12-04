@@ -1,18 +1,19 @@
-import { useState, useCallback } from 'react';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
-import { ModalSheet } from '@/components/elements/ModalSheet';
+import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { Shield, ShieldAlert, ArrowLeft } from 'lucide-react';
 
 export interface LandingScreenProps {
   bodyName: string;
   safety: 'safe' | 'unsafe';
-  landingDuration: number;
-  onBackToOrbit?: () => void;
-  onLand?: () => void;
-  onLeave?: () => void;
-  onUnsafeRecovery?: () => void;
+  landingDurationSeconds: number;
+  /** Current descent progress (0-100). */
+  descentProgress: number;
+  /** Whether descent is complete. */
+  descentComplete: boolean;
+  /** Remaining seconds until touchdown. */
+  descentRemainingSeconds: number;
 }
 
 function SafetyBadge({ safety }: { safety: 'safe' | 'unsafe' }) {
@@ -39,125 +40,98 @@ function LandingHeader({ bodyName, safety }: { bodyName: string; safety: 'safe' 
   );
 }
 
-function LandingBottom({
-  isLanding,
-  landProgress,
-  onBackToOrbit,
-  onLand,
-}: {
-  isLanding: boolean;
-  landProgress: number;
-  onBackToOrbit?: () => void;
-  onLand?: () => void;
-}) {
-  if (isLanding) {
-    return (
-      <ProgressMeter
-        value={landProgress}
-        label="Landing"
-        showValue
-        accelerateTail
-        className="w-full"
-      />
-    );
-  }
-  return (
-    <div className="flex w-full flex-wrap gap-2">
-      <ActionButton variant="secondary" className="flex-1" onClick={onBackToOrbit}>
-        Scan
-      </ActionButton>
-      <ActionButton variant="default" className="flex-1" onClick={onLand}>
-        Land
-      </ActionButton>
-    </div>
-  );
-}
-
-function LandingUnsafeModal({
-  open,
-  onAccept,
-  onClose,
-}: {
-  open: boolean;
-  onAccept: () => void;
-  onClose: () => void;
-}) {
-  if (!open) return null;
-  return (
-    <ModalSheet
-      title="Unsafe Recovery"
-      description="Ship destroyed — Cargo Hold wiped."
-      primaryActionLabel="Accept Tow to Nearest Spaceport"
-      onPrimaryAction={onAccept}
-      onSecondaryAction={onClose}
-      explicitDismiss
-    >
-      <p className="text-sm text-warning">All cargo lost. Ship towed to nearest Spaceport.</p>
-    </ModalSheet>
-  );
-}
-
 /**
- * LandingScreen — descent staging and active countdown (LANDING_APPROACH / BODY_LANDING).
- * Safe vs Unsafe toggle, Land (cadence acceleration), Scan, Leave.
- * Completing landing on Unsafe triggers UnsafeRecoveryModal.
+ * LandingScreen — descent staging and active countdown (LANDING_APPROACH /
+ * UNSAFE_RECOVERY). Pure presentational component; timer state lives in engine.
  */
 export function LandingScreen({
   bodyName = 'Mars',
   safety = 'safe',
-  landingDuration = 20,
-  onBackToOrbit,
-  onLand,
-  onLeave,
-  onUnsafeRecovery,
+  landingDurationSeconds = 20,
+  descentProgress = 0,
+  descentComplete = false,
+  descentRemainingSeconds = 0,
 }: LandingScreenProps) {
-  const [landProgress, setLandProgress] = useState(0);
-  const [isLanding, setIsLanding] = useState(false);
-  const [showUnsafeModal, setShowUnsafeModal] = useState(false);
-
-  const handleLand = useCallback(() => {
-    if (isLanding) return;
-    setIsLanding(true);
-    let progress = 0;
-    const interval = setInterval(
-      () => {
-        progress += 10;
-        if (progress >= 100) {
-          setLandProgress(100);
-          setIsLanding(false);
-          onLand?.();
-          if (safety === 'unsafe') {
-            setShowUnsafeModal(true);
-          }
-          clearInterval(interval);
-        } else {
-          setLandProgress(progress);
-        }
-      },
-      (landingDuration * 1000) / 100
-    );
-  }, [isLanding, landingDuration, onLand, safety]);
-
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
       <LandingHeader bodyName={bodyName} safety={safety} />
-      <LandingBottom
-        isLanding={isLanding}
-        landProgress={landProgress}
-        onBackToOrbit={onBackToOrbit}
-        onLand={onLand}
-      />
-      <ActionButton variant="outline" className="w-full" onClick={onLeave}>
-        <ArrowLeft className="mr-2 h-4 w-4" /> Leave
-      </ActionButton>
-      <LandingUnsafeModal
-        open={showUnsafeModal}
-        onAccept={() => {
-          setShowUnsafeModal(false);
-          onUnsafeRecovery?.();
-        }}
-        onClose={() => setShowUnsafeModal(false)}
-      />
+      <div className="w-full rounded-lg border border-border bg-muted/30 p-3">
+        <p className="mb-2 text-xs font-medium text-secondary-foreground">Descent</p>
+        <ProgressMeter
+          label={descentComplete ? 'Touchdown' : 'Descent'}
+          value={descentProgress}
+          showValue
+          className="w-full"
+        />
+        <div className="text-[10px] text-muted-foreground">
+          {descentComplete ? (
+            <span>Surface: {safety.charAt(0).toUpperCase() + safety.slice(1)}</span>
+          ) : (
+            <span>Time to landing: {Math.ceil(descentRemainingSeconds)}s</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export interface LandingApproachActionDockProps {
+  /** Total descent duration in seconds. */
+  landingDurationSeconds: number;
+  /** Current remaining seconds (from engine state). */
+  descentRemainingSeconds: number;
+  /** Whether descent has completed (touchdown). */
+  descentComplete: boolean;
+  /** Safety rating for the landing (Safe/Unsafe). */
+  safety: 'safe' | 'unsafe';
+  /** Fired when the player taps Land / Accelerate Descent (dispatches TIME_SKIP_CLICK). */
+  onTimeSkip?: (comboTier: number) => void;
+  /** Fired when the player taps Abort Descent. */
+  onBackToOrbit?: () => void;
+  /** Fired when the player taps Leave to System. */
+  onLeave?: () => void;
+}
+
+/**
+ * LandingApproachActionDock — state-change action bar for landing approach.
+ * Reads descent timer from engine state (via props). Cadence clicker dispatches
+ * TIME_SKIP_CLICK to accelerate descent.
+ * Renders:
+ * - CadenceClickerButton for Land / Accelerate Descent (while descending)
+ * - Abort Descent, Leave to System (always)
+ */
+export function LandingApproachActionDock({
+  landingDurationSeconds = 20,
+  descentRemainingSeconds = 0,
+  descentComplete,
+  safety,
+  onTimeSkip,
+  onBackToOrbit,
+  onLeave,
+}: LandingApproachActionDockProps) {
+  const progress =
+    landingDurationSeconds > 0
+      ? ((landingDurationSeconds - descentRemainingSeconds) / landingDurationSeconds) * 100
+      : 100;
+  const complete = descentComplete || descentRemainingSeconds <= 0;
+
+  return (
+    <div className="flex w-full flex-col gap-2">
+      {!complete && onTimeSkip && (
+        <CadenceClickerButton
+          label="Land / Accelerate Descent"
+          onTap={(_skip, tier) => onTimeSkip(tier)}
+          className="min-h-[48px] w-full min-w-[44px]"
+        />
+      )}
+      <div className="flex w-full gap-2">
+        <ActionButton variant="outline" className="flex-1" onClick={onBackToOrbit}>
+          Abort Descent
+        </ActionButton>
+        <ActionButton variant="outline" className="flex-1" onClick={onLeave}>
+          <ArrowLeft className="mr-2 h-4 w-4" /> Leave to System
+        </ActionButton>
+      </div>
     </div>
   );
 }

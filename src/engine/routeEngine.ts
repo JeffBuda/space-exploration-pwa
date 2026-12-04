@@ -8,6 +8,8 @@
  * All functions are side-effect free and have no React dependencies.
  */
 import { GAME_CONSTANTS } from './constants';
+import { generateCodexSystemName } from './codexNaming';
+import { getEdgeTravelMetrics } from './starMapDiscovery';
 import type {
   EditModeSelectionResult,
   FrontierExpansionResult,
@@ -18,17 +20,6 @@ import type {
 } from './mapTypes';
 
 // ── Helpers ──────────────────────────────────────────────────────────────
-
-/** Energy cost for a hyperlane of the given distance (ceiled integer). */
-function energyCostForDistance(distanceLY: number): number {
-  return Math.ceil(distanceLY * GAME_CONSTANTS.ENERGY_PER_LY);
-}
-
-/** Travel time in whole minutes (rounded, minimum 1 minute). */
-function durationSecondsForDistance(distanceLY: number): number {
-  const minutes = Math.max(1, Math.round((distanceLY * GAME_CONSTANTS.SECONDS_PER_LY) / 60));
-  return minutes * 60;
-}
 
 /** Find an edge between two nodes (bidirectional). */
 function findEdge(
@@ -86,6 +77,19 @@ export function sanitizeAnchoredRoute(
   return tail;
 }
 
+/**
+ * The single anchored chain `[currentLocationId, ...sanitizedActiveRoute]`.
+ * Hop `i + 1` always runs `chain[i] -> chain[i + 1]`, so Hop 1 starts at the
+ * ship's current location. Every consumer (summary, renderer) derives its legs
+ * from this one function.
+ */
+export function buildAnchoredChain(
+  currentLocationId: string,
+  activeRoute: readonly string[]
+): string[] {
+  return [currentLocationId, ...sanitizeAnchoredRoute(currentLocationId, activeRoute)];
+}
+
 // ── Shortest path (Dijkstra) ─────────────────────────────────────────────
 
 /**
@@ -102,7 +106,7 @@ export function findShortestPath(
   // Build adjacency map with energy costs
   const adj = new Map<string, Array<{ to: string; cost: number }>>();
   for (const e of edges) {
-    const cost = energyCostForDistance(e.distanceLY);
+    const cost = getEdgeTravelMetrics(e.distanceLY).energyCost;
     const aList = adj.get(e.sourceId) ?? [];
     aList.push({ to: e.targetId, cost });
     adj.set(e.sourceId, aList);
@@ -147,10 +151,28 @@ export function findShortestPath(
   let cursor = toNodeId;
   while (cursor !== fromNodeId) {
     path.push(cursor);
-    cursor = prev.get(cursor)!;
+    const next = prev.get(cursor);
+    if (next === undefined) break;
+    cursor = next;
   }
   path.push(fromNodeId);
   return path.reverse();
+}
+
+/**
+ * Whole-route validator: `route` must be exactly the canonical post-origin stop
+ * list (no origin, no duplicates) and every hop of `[currentLocationId, ...route]`
+ * must run along a direct edge of `edges`. An empty route is valid. Reducers use
+ * this so no client can persist or engage a broken chain.
+ */
+export function isValidAnchoredRoute(
+  currentLocationId: string,
+  route: readonly string[],
+  edges: readonly RouteEdge[]
+): boolean {
+  if (sanitizeAnchoredRoute(currentLocationId, route).length !== route.length) return false;
+  const chain = [currentLocationId, ...route];
+  return chain.every((id, i) => i === 0 || findEdge(edges, chain[i - 1], id) !== undefined);
 }
 
 // ── Edit-mode selection logic ────────────────────────────────────────────
@@ -164,43 +186,43 @@ export interface EditModeSelectionInput {
 }
 
 /**
- * Apply a node tap in edit-route mode.
+ * Apply a node tap in edit-route mode over the anchored chain
+ * `[currentLocationId, ...activeRoute]`.
  *
  * Rules:
- * - Tapping current location clears the route.
+ * - Tapping the current location clears the route.
  * - Tapping the tail node pops it.
- * - Tapping an earlier middle node severs all downstream stops.
- * - Tapping any other reachable node appends the shortest path from the tail.
- * - Tapping an unreachable node leaves the route unchanged and returns an error.
+ * - Tapping an earlier stop truncates every downstream hop.
+ * - Tapping any other node appends it ONLY when a direct charted edge joins it
+ *   to the current tail, so each new hop starts where the previous one ended.
+ *   Otherwise the route is left unchanged (never auto-bridged) and a
+ *   non-blocking error hint is returned.
  */
 export function selectNodeInEditMode(input: EditModeSelectionInput): EditModeSelectionResult {
-  const { currentLocationId, activeRoute, tappedNodeId, nodes, edges } = input;
+  const { currentLocationId, tappedNodeId, nodes, edges } = input;
+  const activeRoute = sanitizeAnchoredRoute(currentLocationId, input.activeRoute);
 
-  // Tap on current location → clear route
   if (tappedNodeId === currentLocationId) {
     return { activeRoute: [], error: null };
   }
 
   const existingIndex = activeRoute.indexOf(tappedNodeId);
   if (existingIndex !== -1) {
-    // Tail pop or middle sever
-    if (existingIndex === activeRoute.length - 1) {
-      // Tap on tail → pop
-      return { activeRoute: activeRoute.slice(0, -1), error: null };
-    }
-    // Tap on middle → keep up to and including tapped node
-    return { activeRoute: activeRoute.slice(0, existingIndex + 1), error: null };
+    // Tail tap pops it; an earlier tap keeps everything up to and including it.
+    const keepCount = existingIndex === activeRoute.length - 1 ? existingIndex : existingIndex + 1;
+    return { activeRoute: activeRoute.slice(0, keepCount), error: null };
   }
 
-  // Tap on new node → append shortest path from current tail
   const tailId = activeRoute.length > 0 ? activeRoute[activeRoute.length - 1] : currentLocationId;
-  const path = findShortestPath(edges, tailId, tappedNodeId);
-  if (!path) {
+  if (!findEdge(edges, tailId, tappedNodeId)) {
+    const tailName = nodes[tailId]?.name ?? tailId;
     const name = nodes[tappedNodeId]?.name ?? tappedNodeId;
-    return { activeRoute: [...activeRoute], error: `No charted hyperlane path to ${name}.` };
+    return {
+      activeRoute,
+      error: `No direct charted hyperlane from ${tailName} to ${name}. Tap a system connected to ${tailName}.`,
+    };
   }
-  // Path includes tailId at index 0; append the rest
-  return { activeRoute: [...activeRoute, ...path.slice(1)], error: null };
+  return { activeRoute: [...activeRoute, tappedNodeId], error: null };
 }
 
 // ── Route summary ────────────────────────────────────────────────────────
@@ -215,8 +237,7 @@ export function computeRouteSummary(
   activeRoute: readonly string[],
   currentEnergy: number
 ): RouteSummary {
-  const sanitized = sanitizeAnchoredRoute(currentLocationId, activeRoute);
-  const chain = [currentLocationId, ...sanitized];
+  const chain = buildAnchoredChain(currentLocationId, activeRoute);
   const legs: RouteLeg[] = [];
 
   for (let i = 0; i < chain.length - 1; i++) {
@@ -226,8 +247,7 @@ export function computeRouteSummary(
     if (!toNode) continue;
 
     const distanceLY = resolveLegDistance(nodes, edges, fromId, toId);
-    const energyCost = energyCostForDistance(distanceLY);
-    const durationSeconds = durationSecondsForDistance(distanceLY);
+    const { energyCost, durationSeconds } = getEdgeTravelMetrics(distanceLY);
 
     legs.push({
       legIndex: i,
@@ -287,25 +307,6 @@ export function removeRouteStopAtIndex(fullRoute: readonly string[], stopIndex: 
 
 // ── Frontier expansion ──────────────────────────────────────────────────
 
-// Deterministic name pool for procedural frontier nodes.
-const FRONTIER_NAMES = [
-  'Tau Ceti',
-  'Luyten 726-8',
-  'Gliese 581',
-  'Wolf 359',
-  "Barnard's Star",
-  'Ross 154',
-  'Ross 248',
-  'Epsilon Indi',
-  'Lacaille 9352',
-  'Struve 2398',
-  'Groombridge 34',
-  'Luyten b',
-  "Kapteyn's Star",
-  'Lalande 21185',
-  'DX Cancri',
-];
-
 /** Simple deterministic RNG seeded from a string + optional extra seed. */
 function createSeededRng(seedStr: string, extraSeed = 7): () => number {
   let state = 0;
@@ -332,14 +333,9 @@ function isValidPosition(
   return true;
 }
 
-/** Generate a deterministic star name not already used. */
-function generateStarName(rng: () => number, used: Set<string>): string {
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const name = FRONTIER_NAMES[Math.floor(rng() * FRONTIER_NAMES.length)];
-    if (!used.has(name)) return name;
-  }
-  // Fallback
-  return `System ${Math.floor(rng() * 10000)}`;
+/** Generate a unique Star Codex system name not already used. */
+function generateStarName(seedKey: string, used: ReadonlySet<string>): string {
+  return generateCodexSystemName(seedKey, seedKey, used).name;
 }
 
 /**
@@ -387,7 +383,7 @@ export function expandSectorFrontier(
       };
     }
 
-    const name = generateStarName(rng, usedNames);
+    const name = generateStarName(`${frontierNodeId}::chart-${i + 1}`, usedNames);
     usedNames.add(name);
     const id = `${frontierNodeId}-chart-${i + 1}`;
 

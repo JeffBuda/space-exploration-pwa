@@ -51,6 +51,8 @@ export interface StarMapViewportApi {
 /** Initial viewport size used before the container is measured. */
 const INITIAL_VIEWPORT_SIZE = { width: 390, height: 560 };
 const TAP_TOLERANCE_PX = 8;
+/** Extra auto-fit margin so star labels (half-width / below the core) are never clipped. */
+const FIT_LABEL_ALLOWANCE_PX = { x: 64, y: 40 } as const;
 
 /** Simple bounds for clamping panning. */
 interface WorldBounds {
@@ -89,8 +91,8 @@ interface ViewportSize {
  */
 function computeFitTransform(bounds: WorldBounds, size: ViewportSize): ViewportTransform {
   const pad = GAME_CONSTANTS.FIT_VIEWPORT_PADDING_PX;
-  const availW = Math.max(1, size.width - pad * 2);
-  const availH = Math.max(1, size.height - pad * 2);
+  const availW = Math.max(1, size.width - (pad + FIT_LABEL_ALLOWANCE_PX.x) * 2);
+  const availH = Math.max(1, size.height - (pad + FIT_LABEL_ALLOWANCE_PX.y) * 2);
   const spanX = Math.max(1, bounds.maxX - bounds.minX);
   const spanY = Math.max(1, bounds.maxY - bounds.minY);
   const fitScale = Math.min(availW / spanX, availH / spanY);
@@ -187,6 +189,17 @@ export function useStarMapViewport({
     [clampTransform]
   );
 
+  // ── Re-fit when scanning reveals new systems ────────────────────────────
+  // Fog of war grows the known cluster (e.g. after a System Scan); re-arm the
+  // auto-fit so the newly revealed systems are brought into view.
+  const nodeCount = Object.keys(nodes).length;
+  const lastNodeCount = useRef(nodeCount);
+  useEffect(() => {
+    if (lastNodeCount.current === nodeCount) return;
+    lastNodeCount.current = nodeCount;
+    hasInitializedCenter.current = false;
+  }, [nodeCount]);
+
   // ── ResizeObserver: measure container + initial centering ───────────────
   useEffect(() => {
     const el = containerRef.current;
@@ -229,7 +242,8 @@ export function useStarMapViewport({
   const handlePointerMove = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
       if (!activePointers.current.has(e.pointerId)) return;
-      const prev = activePointers.current.get(e.pointerId)!;
+      const prev = activePointers.current.get(e.pointerId);
+      if (!prev) return;
       const dx = e.clientX - prev.x;
       const dy = e.clientY - prev.y;
       pointerMovedDistance.current += Math.hypot(dx, dy);

@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ActionButton } from './ActionButton';
 import { Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { CLICKER_DECAY_MS } from '@/lib/game';
 
 export interface CadenceClickerButtonProps {
   label?: string;
@@ -56,7 +57,7 @@ function CadenceClickerButton({
     (now: number) => {
       if (disabled) return 0;
       clearDecay();
-      const newCombo = now - lastTap > 1000 ? 0 : Math.min(comboTier + 1, 20);
+      const newCombo = now - lastTap > CLICKER_DECAY_MS ? 0 : Math.min(comboTier + 1, 20);
       setComboTier(newCombo);
       setLastTap(now);
       const skip = newCombo <= 0 ? 1 : Math.floor(Math.pow(1.35, newCombo));
@@ -65,7 +66,7 @@ function CadenceClickerButton({
         setComboTier(0);
         setSecondsPerTap(1);
         decayTimer.current = null;
-      }, 1000);
+      }, CLICKER_DECAY_MS);
       onTap?.(skip, newCombo);
       return skip;
     },

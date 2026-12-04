@@ -1,0 +1,365 @@
+/**
+ * Fast component-level replacement for the per-phase checks that used to live
+ * in tests/e2e/verified-controls.spec.ts: for every verified GamePhase, the
+ * App shell renders the right HUD title, screen copy and action-dock CTAs, the
+ * CTAs dispatch the right reducer action, and no WIP control leaks by default.
+ *
+ * `usePersistentGame` is mocked, so there is no IndexedDB, browser or server.
+ * State inputs are deep-frozen: any mutation by the UI throws.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type {
+  CelestialBody,
+  GameAction,
+  GamePhase,
+  GameState,
+} from '@/engine/gameStateMachine.types';
+import { createInitialGameState, gameReducer } from '@/engine/gameStateMachine';
+import { deepFreeze } from '@/test/deepFreeze';
+
+vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
+
+import { usePersistentGame } from '@/hooks/usePersistentGame';
+import { App } from '@/App';
+
+const mockUsePersistentGame = vi.mocked(usePersistentGame);
+const dispatch = vi.fn<(action: GameAction) => void>();
+
+const BASE = createInitialGameState('test-seed');
+const SOL_BODIES = BASE.universeBodies['sol'] ?? [];
+const SAFE_BODY = SOL_BODIES.find((b) => b.safety === 'Safe' && b.minableElements.length > 0);
+const UNSAFE_ENTRY = Object.entries(BASE.universeBodies).find(([, bodies]) =>
+  bodies.some((b) => b.safety === 'Unsafe')
+);
+
+function need<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`fixture missing: ${what}`);
+  return value;
+}
+
+const safeBody: CelestialBody = need(SAFE_BODY, 'safe Sol body');
+
+function renderPhase(phase: GamePhase, overrides: Partial<GameState> = {}): GameState {
+  const state = deepFreeze({
+    ...BASE,
+    gamePhase: phase,
+    credits: 100,
+    currentEnergy: 100,
+    ...overrides,
+  });
+  mockUsePersistentGame.mockReturnValue({
+    state,
+    dispatch,
+    hydrated: true,
+    welcomeBack: null,
+    acknowledgeWelcomeBack: vi.fn(),
+    exportSave: () => '{}',
+    importSave: () => false,
+    getLogSnapshotSync: () => ({ entries: [], errors: [], initialSnapshot: null }),
+    copyLogs: vi.fn(),
+    copyError: vi.fn(),
+    getDiagnosticBundle: () => '',
+  });
+  render(<App />);
+  return state;
+}
+
+const hud = () => screen.getByTestId('top-hud-bar');
+const dock = () => screen.getByTestId('screen-action-dock');
+const dockButton = (name: string | RegExp) => within(dock()).getByRole('button', { name });
+/** The first tap of a combo is tier 0: the payload carries the TIER, never the skip. */
+const expectTimeSkipDispatched = (comboTier = 0, extraPayload: Record<string, unknown> = {}) =>
+  expect(dispatch).toHaveBeenCalledWith({
+    type: 'TIME_SKIP_CLICK',
+    payload: { comboTier, ...extraPayload },
+  });
+const expectNoWip = () => expect(screen.queryByText('WIP')).not.toBeInTheDocument();
+
+beforeEach(() => {
+  dispatch.mockReset();
+});
+
+describe('INSTALL_GATE', () => {
+  it('shows only Later in the dock (How to Install Guide is WIP-gated) and dismisses', async () => {
+    renderPhase('INSTALL_GATE');
+    expect(screen.getByText('Install Required')).toBeInTheDocument();
+    expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
+    expect(screen.queryByText('How to Install Guide')).not.toBeInTheDocument();
+    expectNoWip();
+    await userEvent.click(dockButton('Later'));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'COMPLETE_INSTALL',
+      payload: { isStandalone: true, existingRun: false },
+    });
+  });
+});
+
+describe('STAR_SYSTEM_HUB', () => {
+  it('titles the HUD, lists bodies and docks the Spaceport CTA', async () => {
+    renderPhase('STAR_SYSTEM_HUB');
+    expect(hud()).toHaveTextContent('Star System Hub');
+    expect(hud()).toHaveTextContent('100');
+    expect(screen.getByRole('heading', { name: 'Sol' })).toBeInTheDocument();
+    expectNoWip();
+    await userEvent.click(dockButton(/Spaceport/));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'ENTER_SPACEPORT',
+      payload: { hasSpaceport: true },
+    });
+  });
+
+  it('selecting a body card dispatches SELECT_BODY', async () => {
+    renderPhase('STAR_SYSTEM_HUB');
+    const card = screen.getByText(safeBody.name, { exact: true }).closest('button') as HTMLElement;
+    await userEvent.click(card);
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'SELECT_BODY',
+      payload: { bodyId: safeBody.id },
+    });
+  });
+});
+
+describe('SPACEPORT screens', () => {
+  it('SPACEPORT_WELCOME titles the HUD and wires Enter Market / Undock', async () => {
+    renderPhase('SPACEPORT_WELCOME');
+    expect(hud()).toHaveTextContent('In Space Port Sol');
+    expectNoWip();
+    await userEvent.click(screen.getByRole('button', { name: /Enter Spaceport Market/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Undock to System Orbit/ }));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'ENTER_MARKET' });
+    expect(dispatch).toHaveBeenCalledWith({ type: 'UNDOCK_TO_ORBIT' });
+  });
+
+  it('SPACEPORT_MARKET shows bid/ask and Leave Market dispatches LEAVE_MARKET', async () => {
+    renderPhase('SPACEPORT_MARKET');
+    expect(hud()).toHaveTextContent('In Space Port Sol');
+    expect(screen.getByText(/^Bid \d+ CR$/)).toBeInTheDocument();
+    expectNoWip();
+    await userEvent.click(screen.getByRole('button', { name: /Leave Market/ }));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'LEAVE_MARKET' });
+  });
+});
+
+describe('IN_TRANSIT', () => {
+  const PORT_NODE = need(
+    Object.values(BASE.universeNodes).find((n) => n.id !== 'sol' && n.hasSpaceport),
+    'non-Sol spaceport node'
+  );
+  const NO_PORT_NODE = need(
+    Object.values(BASE.universeNodes).find((n) => n.id !== 'sol' && !n.hasSpaceport),
+    'non-Sol node without a spaceport'
+  );
+  const hopTo = (toNodeId: string) => ({
+    fromNodeId: 'sol',
+    toNodeId,
+    remainingSeconds: 300,
+    energyCost: 42,
+  });
+
+  it('shows warp progress and wires Go Faster / Cancel Hop', async () => {
+    renderPhase('IN_TRANSIT', { activeHop: hopTo(NO_PORT_NODE.id) });
+    expect(hud()).toHaveTextContent(/^Traveling .+ → .+/);
+    expect(screen.getByText('Warp progress')).toBeInTheDocument();
+    expectNoWip();
+    await userEvent.click(dockButton(/Go Faster/));
+    await userEvent.click(dockButton(/Go Faster/));
+    expectTimeSkipDispatched(0, { destinationHasSpaceport: false });
+    expectTimeSkipDispatched(1, { destinationHasSpaceport: false });
+    await userEvent.click(dockButton(/Cancel Hop/));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'CANCEL_HOP' });
+  });
+
+  it('time-skip toward a spaceport system passes destinationHasSpaceport: true', async () => {
+    renderPhase('IN_TRANSIT', { activeHop: hopTo(PORT_NODE.id) });
+    await userEvent.click(dockButton(/Go Faster/));
+    expectTimeSkipDispatched(0, { destinationHasSpaceport: true });
+  });
+
+  it('the dispatched time-skip completes the hop at a spaceport via the real reducer', async () => {
+    const state = renderPhase('IN_TRANSIT', {
+      activeHop: { ...hopTo(PORT_NODE.id), remainingSeconds: 1 },
+      activeRoute: [PORT_NODE.id],
+    });
+    await userEvent.click(dockButton(/Go Faster/));
+    const action = need(dispatch.mock.calls[0]?.[0], 'dispatched action');
+    const next = gameReducer(state, action);
+    expect(next.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(next.currentLocationId).toBe(PORT_NODE.id);
+    expect(next.lastSpaceportSystemId).toBe(PORT_NODE.id);
+    expect(next.activeHop).toBeNull();
+  });
+
+  it('time-skip toward an unknown node falls back to destinationHasSpaceport: false', async () => {
+    renderPhase('IN_TRANSIT', { activeHop: hopTo('no-such-node') });
+    await userEvent.click(dockButton(/Go Faster/));
+    expectTimeSkipDispatched(0, { destinationHasSpaceport: false });
+  });
+});
+
+describe('ORBITING_BODY', () => {
+  const orbit = { selectedBodyId: safeBody.id, scanRemainingSeconds: 10 };
+
+  it('unscanned: shows Accelerate Scan, hides Approach, Back to System dispatches', async () => {
+    renderPhase('ORBITING_BODY', orbit);
+    expect(hud()).toHaveTextContent('Orbiting Body');
+    expect(screen.getByRole('heading', { name: safeBody.name })).toBeInTheDocument();
+    expect(screen.queryByText('Safe')).not.toBeInTheDocument();
+    expect(within(dock()).queryByRole('button', { name: /Approach/ })).not.toBeInTheDocument();
+    await userEvent.click(dockButton(/Accelerate Scan/));
+    expectTimeSkipDispatched();
+    await userEvent.click(dockButton(/Back to System/));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'BACK_TO_SYSTEM' });
+  });
+
+  it('scanned: reveals Safe badge and Approach / Prepare Landing', async () => {
+    renderPhase('ORBITING_BODY', {
+      ...orbit,
+      scanRemainingSeconds: 0,
+      scannedBodyIds: [safeBody.id],
+    });
+    expect(screen.getByText('Safe')).toBeInTheDocument();
+    expect(
+      within(dock()).queryByRole('button', { name: /Accelerate Scan/ })
+    ).not.toBeInTheDocument();
+    await userEvent.click(dockButton('Approach / Prepare Landing'));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'APPROACH_LANDING' });
+  });
+});
+
+describe('LANDING_APPROACH', () => {
+  it('wires Land / Accelerate Descent, Abort Descent and Leave to System', async () => {
+    renderPhase('LANDING_APPROACH', {
+      selectedBodyId: safeBody.id,
+      scannedBodyIds: [safeBody.id],
+      descentRemainingSeconds: 15,
+    });
+    expect(hud()).toHaveTextContent('Landing Approach');
+    expectNoWip();
+    await userEvent.click(dockButton(/Land \/ Accelerate Descent/));
+    await userEvent.click(dockButton('Abort Descent'));
+    await userEvent.click(dockButton('Leave to System'));
+    expectTimeSkipDispatched();
+    expect(dispatch).toHaveBeenCalledWith({ type: 'ABORT_LANDING' });
+    expect(dispatch).toHaveBeenCalledWith({ type: 'BACK_TO_SYSTEM' });
+  });
+});
+
+describe('UNSAFE_RECOVERY', () => {
+  it('is a docked screen (no modal) and Accept Tow dispatches ACCEPT_TOW_RECOVERY', async () => {
+    const [systemId, bodies] = need(UNSAFE_ENTRY, 'unsafe body');
+    const body = need(
+      bodies.find((b) => b.safety === 'Unsafe'),
+      'unsafe body'
+    );
+    renderPhase('UNSAFE_RECOVERY', { currentLocationId: systemId, selectedBodyId: body.id });
+    expect(hud()).toHaveTextContent('Unsafe Recovery');
+    expect(screen.getByText('Ship Destroyed')).toBeInTheDocument();
+    expect(screen.getByText('Total Cargo Loss — Hold Wiped')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expectNoWip();
+    await userEvent.click(dockButton('Accept Tow to Spaceport'));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'ACCEPT_TOW_RECOVERY' });
+  });
+});
+
+describe('LANDED_MINING', () => {
+  it('lists minable elements, selecting dispatches SELECT_MINING_ELEMENT, Take Off dispatches TAKE_OFF', async () => {
+    renderPhase('LANDED_MINING', {
+      selectedBodyId: safeBody.id,
+      scannedBodyIds: [safeBody.id],
+      miningElement: null,
+    });
+    expect(hud()).toHaveTextContent('Landed Mining');
+    expect(hud()).toHaveTextContent('0 EN/m (Mining)');
+    expect(screen.getByText('Element to Mine')).toBeInTheDocument();
+    expectNoWip();
+    const symbol = need(safeBody.minableElements[0], 'minable element');
+    const list = screen.getByText('Element to Mine').parentElement as HTMLElement;
+    await userEvent.click(within(list).getAllByRole('button')[0]);
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'SELECT_MINING_ELEMENT',
+      payload: { elementSymbol: symbol },
+    });
+    await userEvent.click(dockButton('Take Off / Leave Surface'));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'TAKE_OFF' });
+  });
+});
+
+describe('PIRATE_ENCOUNTER', () => {
+  it('is a docked ambush screen with Continue Transit locked until the meter fills', async () => {
+    renderPhase('PIRATE_ENCOUNTER', {
+      activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 300, energyCost: 72 },
+      ambushRemainingSeconds: 30,
+    });
+    expect(screen.getByText('Pirate Interception!')).toBeInTheDocument();
+    expect(screen.getByTestId('pirate-ambush-overlay')).toBeInTheDocument();
+    expect(hud()).toHaveTextContent(/Pirate Ambush — Traveling to/);
+    expect(hud()).toHaveTextContent('+1.0 EN/m');
+    expect(dockButton('Continue Transit')).toBeDisabled();
+    await userEvent.click(dockButton(/Pulse Thrusters/));
+    expectTimeSkipDispatched();
+    expect(dockButton('Continue Transit')).toBeDisabled();
+  });
+
+  it('a full evasion meter never dispatches a loss; Continue Transit evades with EVADE_PULSE', async () => {
+    const state = renderPhase('PIRATE_ENCOUNTER', {
+      cargo: { Fe: 3 },
+      currentEnergy: 50,
+      activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 300, energyCost: 72 },
+      ambushRemainingSeconds: 30,
+    });
+    const pulse = dockButton(/Pulse Thrusters/);
+    for (
+      let i = 0;
+      i < 60 &&
+      !within(dock()).getByRole('button', { name: 'Continue Transit' }).matches(':enabled');
+      i++
+    ) {
+      await userEvent.click(pulse);
+    }
+    expect(dockButton('Continue Transit')).toBeEnabled();
+    // Ignore the app's free-running TICK clock; only player actions matter here.
+    const actions = dispatch.mock.calls.map(([a]) => a).filter((a) => a.type !== 'TICK');
+    expect(actions.every((a) => a.type === 'TIME_SKIP_CLICK')).toBe(true);
+    expect(actions.map((a) => (a as { payload: { comboTier: number } }).payload)).toEqual(
+      actions.map((_, tier) => ({ comboTier: tier }))
+    );
+
+    dispatch.mockClear();
+    await userEvent.click(dockButton('Continue Transit'));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'EVADE_PULSE', payload: { evaded: true } });
+    expect(state.currentEnergy).toBe(50);
+    expect(state.cargo).toEqual({ Fe: 3 });
+  });
+});
+
+describe('PIRATE_LOSS', () => {
+  it('shows the loss screen and Continue Transit acknowledges it', async () => {
+    renderPhase('PIRATE_LOSS', { cargo: { Fe: 1 } });
+    expect(screen.getByText('Pirate Loss')).toBeInTheDocument();
+    expect(hud()).toHaveTextContent(/Cargo Lost Traveling to/);
+    expectNoWip();
+    await userEvent.click(dockButton('Continue Transit'));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'ACKNOWLEDGE_PIRATE_LOSS',
+      payload: { stolenCargo: {} },
+    });
+  });
+});
+
+describe('CODEX_VICTORY', () => {
+  it('offers Endless Mode / New Run and omits WIP Inspect Full Codex', async () => {
+    renderPhase('CODEX_VICTORY', {
+      discoveredElementIds: Array.from({ length: 118 }, (_, i) => i + 1),
+    });
+    expect(screen.getByText('CODEX COMPLETE')).toBeInTheDocument();
+    expect(screen.queryByText('Inspect Full Codex')).not.toBeInTheDocument();
+    expectNoWip();
+    await userEvent.click(dockButton('Continue in Endless Play Mode'));
+    await userEvent.click(dockButton('Start New Run'));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'CONTINUE_ENDLESS_MODE' });
+    expect(dispatch).toHaveBeenCalledWith({ type: 'RESET_NEW_RUN' });
+  });
+});

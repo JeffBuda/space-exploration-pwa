@@ -1,75 +1,26 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { Globe, Shield, ShieldAlert, Store, ArrowRight, ScanLine } from 'lucide-react';
-import type { StarSystem, CelestialBody } from '@/lib/game';
-import { getStarNode } from '@/lib/starmap';
+import { SOL_BODIES, type CelestialBody } from '@/lib/game';
 import type { RouteSummary } from '@/engine/mapTypes';
 
-const SOL_BODIES: CelestialBody[] = [
-  {
-    id: 'mercury',
-    name: 'Mercury',
-    type: 'planet',
-    safety: 'unsafe',
-    preScanHints: ['Fe', 'Si', 'Mg'],
-    scanned: false,
-    minableElements: [],
-    landingDuration: 30,
-  },
-  {
-    id: 'venus',
-    name: 'Venus',
-    type: 'planet',
-    safety: 'unsafe',
-    preScanHints: ['C', 'S', 'Fe'],
-    scanned: false,
-    minableElements: [],
-    landingDuration: 45,
-  },
-  {
-    id: 'earth',
-    name: 'Earth',
-    type: 'planet',
-    safety: 'safe',
-    preScanHints: ['H', 'O', 'Fe', 'Si', 'Al'],
-    scanned: false,
-    minableElements: [],
-    landingDuration: 20,
-  },
-  {
-    id: 'moon',
-    name: 'Moon',
-    type: 'moon',
-    safety: 'safe',
-    preScanHints: ['Si', 'Fe', 'Al', 'Ca', 'Ti'],
-    scanned: false,
-    minableElements: [],
-    landingDuration: 10,
-  },
-  {
-    id: 'mars',
-    name: 'Mars',
-    type: 'planet',
-    safety: 'safe',
-    preScanHints: ['Fe', 'Si', 'Mg', 'Al', 'Ca'],
-    scanned: false,
-    minableElements: [],
-    landingDuration: 20,
-  },
-];
-
 interface StarSystemScreenProps {
-  /** Current star system */
-  system?: StarSystem;
-  /** Active route summary for "Continue Route" button */
+  /** Screen heading: simple system name (e.g. "Sol") */
+  systemName: string;
+  /** Current system safety classification */
+  systemSafety?: 'Safe' | 'Unsafe';
+  /** Whether the current system hosts a Spaceport */
+  hasSpaceport?: boolean;
+  /** Celestial bodies in the current system (defaults to the Sol starter set). */
+  bodies?: readonly CelestialBody[];
+  /** Active route summary for the "Continue Route" CTA */
   routeSummary?: RouteSummary;
   onSelectBody?: (body: CelestialBody) => void;
   onOpenSpaceport?: () => void;
-  onContinueRoute?: () => void;
 }
 
-function SafetyBadge({ safety }: { safety: 'safe' | 'unsafe' }) {
-  if (safety === 'unsafe') {
+function SafetyBadge({ safety }: { safety: 'Safe' | 'Unsafe' }) {
+  if (safety === 'Unsafe') {
     return (
       <StatusBadge tone="destructive" compact>
         <ShieldAlert className="h-3 w-3" /> Unsafe
@@ -91,8 +42,8 @@ function BodyCard({
   onSelect?: (b: CelestialBody) => void;
 }) {
   return (
-    <button
-      type="button"
+    <ActionButton
+      variant="secondary"
       onClick={() => onSelect?.(body)}
       className="flex w-full items-center justify-between rounded-lg border border-border bg-muted/30 p-2.5 text-xs transition-colors hover:bg-muted/50"
     >
@@ -117,49 +68,56 @@ function BodyCard({
         )}
         <ScanLine className="h-4 w-4 text-muted-foreground" />
       </div>
-    </button>
+    </ActionButton>
   );
 }
 
-function SolDefaultSystem(): StarSystem {
-  const node = getStarNode('sol');
-  return {
-    id: 'sol',
-    name: 'Sol',
-    x: node?.x ?? 0,
-    y: node?.y ?? 0,
-    tier: 1,
-    bodies: SOL_BODIES,
-    hasSpaceport: true,
-    spaceportPrices: {},
-    discovered: true,
-  };
+export interface StarSystemActionDockProps {
+  /** Whether the current system hosts a Spaceport. */
+  hasSpaceport: boolean;
+  /** Active route summary for the "Continue Route" CTA. */
+  routeSummary?: RouteSummary;
+  /** Fired when the player taps Enter Spaceport. */
+  onOpenSpaceport?: () => void;
+  /** Fired when the player taps Continue Route. */
+  onContinueRoute?: () => void;
 }
 
-function StarSystemActions({
-  resolvedSystem,
+/**
+ * StarSystemActionDock — state-change action bar for star system hub.
+ * Renders: Spaceport (if available), Continue Route (if route exists).
+ */
+export function StarSystemActionDock({
+  hasSpaceport,
   routeSummary,
   onOpenSpaceport,
   onContinueRoute,
-}: {
-  resolvedSystem: StarSystem;
-  routeSummary?: RouteSummary;
-  onOpenSpaceport?: () => void;
-  onContinueRoute?: () => void;
-}) {
-  const hasRoute = (routeSummary?.legs.length ?? 0) > 0;
+}: StarSystemActionDockProps) {
+  const firstLeg = routeSummary?.legs[0];
+  const hasRoute = !!firstLeg;
+  const canAfford = routeSummary?.canAfford ?? false;
   return (
-    <div className="flex w-full gap-2">
-      {resolvedSystem.hasSpaceport && (
-        <ActionButton variant="secondary" className="flex-1" onClick={onOpenSpaceport}>
+    <div className="flex w-full flex-col gap-2">
+      {hasSpaceport && onOpenSpaceport && (
+        <ActionButton
+          variant="secondary"
+          className="min-h-[48px] w-full min-w-[44px]"
+          onClick={onOpenSpaceport}
+        >
           <Store className="mr-2 h-4 w-4" /> Spaceport
         </ActionButton>
       )}
-      {hasRoute && (
-        <ActionButton variant="default" className="flex-1" onClick={onContinueRoute}>
+      {hasRoute && onContinueRoute && (
+        <ActionButton
+          variant="default"
+          className="min-h-[48px] w-full min-w-[44px]"
+          disabled={!canAfford}
+          onClick={onContinueRoute}
+        >
           <ArrowRight className="mr-2 h-4 w-4" />
-          Continue Route → {routeSummary?.legs[0].toNodeName ?? 'Next'} (
-          {routeSummary?.legs[0].energyCost ?? 0} EN)
+          {canAfford
+            ? `Continue Route → ${firstLeg.toNodeName} (${firstLeg.energyCost} EN)`
+            : `Insufficient Energy (Need ${routeSummary.energyShortfall} EN)`}
         </ActionButton>
       )}
     </div>
@@ -168,36 +126,30 @@ function StarSystemActions({
 
 /**
  * StarSystemScreen — orbital hub at a star system (STAR_SYSTEM_HUB).
- * Shows system safety badge, celestial bodies with pre-scan spectral hints,
- * Select Body, Open Spaceport Market (~10% of systems), and Continue Route
- * CTA when queued legs remain.
+ * Shows system name + safety badge, celestial bodies with pre-scan spectral
+ * resource hints, Select Body per body.
+ * CTA buttons (Spaceport, Continue Route) are rendered via the Screen's actionDock prop.
  */
 export function StarSystemScreen({
-  system,
+  systemName = 'Sol',
+  systemSafety = 'Safe',
+  hasSpaceport = false,
+  bodies = SOL_BODIES,
   routeSummary,
   onSelectBody,
   onOpenSpaceport,
-  onContinueRoute,
 }: StarSystemScreenProps) {
-  const resolvedSystem = system ?? SolDefaultSystem();
-
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
       <div className="flex items-center gap-2 text-center">
-        <SafetyBadge safety={resolvedSystem.hasSpaceport ? 'safe' : 'safe'} />
-        <h2 className="text-lg font-bold text-foreground">{resolvedSystem.name}</h2>
+        <SafetyBadge safety={systemSafety} />
+        <h2 className="text-lg font-bold text-foreground">{systemName}</h2>
       </div>
       <div className="grid w-full gap-1.5">
-        {resolvedSystem.bodies.map((body) => (
+        {bodies.map((body) => (
           <BodyCard key={body.id} body={body} onSelect={onSelectBody} />
         ))}
       </div>
-      <StarSystemActions
-        resolvedSystem={resolvedSystem}
-        routeSummary={routeSummary}
-        onOpenSpaceport={onOpenSpaceport}
-        onContinueRoute={onContinueRoute}
-      />
     </div>
   );
 }

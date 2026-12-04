@@ -1,8 +1,6 @@
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { RouteTab } from '@/components/drawer/RouteTab';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
-import { ActionButton } from '@/components/elements/ActionButton';
-import { Map } from 'lucide-react';
 import { buildRouteHops, getStarName } from '@/lib/starmap';
 import type { StarNode, RouteEdge, RouteSummary, MapInteractionMode } from '@/engine/mapTypes';
 
@@ -13,11 +11,15 @@ interface NavTabProps {
   activeRoute?: string[];
   currentEnergy?: number;
   maxEnergy?: number;
-  onEngageWarp?: () => void;
+  summary?: RouteSummary;
+  routeError?: string | null;
+  onEditModeNodeTap?: (nodeId: string) => void;
   onClearRoute?: () => void;
   onRemoveStopAtIndex?: (idx: number) => void;
-  onCloseInspectedNode?: () => void;
-  onTriggerFrontierScan?: (id: string) => void;
+  onEngageWarp?: () => void;
+  /** False when the current system has not been scanned yet (shows the Scan System CTA). */
+  isCurrentSystemScanned?: boolean;
+  onScanSystem?: () => void;
 }
 
 interface NavTabConfig {
@@ -35,7 +37,7 @@ function resolveNavConfig(props: NavTabProps): NavTabConfig {
     nodes: props.nodes ?? {},
     edges: props.edges ?? [],
     currentLocationId,
-    activeRoute: props.activeRoute ?? [currentLocationId],
+    activeRoute: props.activeRoute ?? [],
     currentEnergy: props.currentEnergy ?? 100,
     maxEnergy: props.maxEnergy ?? 100,
   };
@@ -66,44 +68,13 @@ function buildSummary(route: string[], currentEnergy: number): RouteSummary {
   };
 }
 
-function MapOverlay({
-  nodes,
-  edges,
-  currentLocationId,
-  activeRoute,
-  onClose,
-}: {
-  nodes: Record<string, StarNode>;
-  edges: RouteEdge[];
-  currentLocationId: string;
-  activeRoute: string[];
-  onClose: () => void;
-}) {
-  const [mode, setMode] = useState<MapInteractionMode>('edit_route');
-  const [inspected, setInspected] = useState<string | null>(null);
-  const handleEditTap = useCallback((_id: string) => setInspected(null), []);
-  const handleInfoTap = useCallback((id: string) => setInspected(id), []);
+function RouteErrorBanner({ children }: { children: React.ReactNode }) {
   return (
-    <div className="z-70 fixed inset-0 flex flex-col bg-background">
-      <div className="flex items-center justify-between border-b border-border p-2">
-        <span className="text-xs font-bold uppercase text-muted-foreground">Star Map</span>
-        <ActionButton variant="outline" size="sm" onClick={onClose}>
-          Close
-        </ActionButton>
-      </div>
-      <div className="flex-1">
-        <StarMapCanvas
-          nodes={nodes}
-          edges={edges}
-          currentLocationId={currentLocationId}
-          activeRoute={activeRoute}
-          mode={mode}
-          inspectedNodeId={inspected}
-          onModeChange={setMode}
-          onEditModeNodeTap={handleEditTap}
-          onInfoModeNodeTap={handleInfoTap}
-        />
-      </div>
+    <div
+      role="status"
+      className="mx-4 mt-2 rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-3 py-2 text-xs text-[hsl(var(--color-danger))]"
+    >
+      {children}
     </div>
   );
 }
@@ -118,7 +89,7 @@ function resolveCurrentNode(nodes: Record<string, StarNode>, currentLocationId: 
       isDiscovered: true,
       hasSpaceport: false,
       isFrontier: false,
-      safety: 'Safe' as const,
+      safety: 'Safe',
       bodyCount: 0,
       resourceHints: [],
     }
@@ -126,60 +97,67 @@ function resolveCurrentNode(nodes: Record<string, StarNode>, currentLocationId: 
 }
 
 /**
- * NavTab — route itinerary and CTA plus a full-screen StarMapCanvas overlay.
- * Reuses the RouteTab elemental pattern for the itinerary / peek card.
+ * NavTab — the Star Map canvas on top, with the anchored hop list and the
+ * Go! / Clear CTAs below it, rendered inside the PersistentBottomDrawer's Nav
+ * tab. All route mutations flow through callbacks wired to gameReducer by the
+ * shell (App.tsx).
  */
 export function NavTab(props: NavTabProps) {
-  const { nodes, edges, currentLocationId, activeRoute, currentEnergy, maxEnergy } =
-    resolveNavConfig(props);
-  const { onEngageWarp, onClearRoute, onRemoveStopAtIndex, onTriggerFrontierScan } = props;
-
-  const [mapOpen, setMapOpen] = useState(false);
+  const {
+    summary: summaryProp,
+    routeError,
+    onEditModeNodeTap,
+    onClearRoute,
+    onRemoveStopAtIndex,
+    onEngageWarp,
+    isCurrentSystemScanned,
+    onScanSystem,
+  } = props;
+  const config = resolveNavConfig(props);
   const [mode, setMode] = useState<MapInteractionMode>('edit_route');
-  const [inspected, setInspected] = useState<StarNode | null>(null);
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
 
-  const summary = buildSummary(activeRoute, currentEnergy);
-  const currentNode = resolveCurrentNode(nodes, currentLocationId);
-
-  const handleRemove = useCallback(
-    (idx: number) => onRemoveStopAtIndex?.(idx),
-    [onRemoveStopAtIndex]
-  );
-  const handleClear = useCallback(() => onClearRoute?.(), [onClearRoute]);
-  const handleEngage = useCallback(() => onEngageWarp?.(), [onEngageWarp]);
+  const summary = summaryProp ?? buildSummary(config.activeRoute, config.currentEnergy);
+  const currentNode = resolveCurrentNode(config.nodes, config.currentLocationId);
+  const handleEditTap = useCallback((id: string) => onEditModeNodeTap?.(id), [onEditModeNodeTap]);
 
   return (
-    <div className="space-y-2">
-      <ActionButton
-        variant="outline"
-        className="w-full justify-center"
-        onClick={() => setMapOpen(true)}
-      >
-        <Map className="mr-2 h-4 w-4" /> Open Star Map
-      </ActionButton>
+    <div className="flex flex-col">
+      <div className="h-[42vh] min-h-[300px] shrink-0 border-b border-border">
+        <StarMapCanvas
+          nodes={config.nodes}
+          edges={config.edges}
+          currentLocationId={config.currentLocationId}
+          activeRoute={config.activeRoute}
+          mode={mode}
+          inspectedNodeId={inspectedId}
+          onModeChange={setMode}
+          onEditModeNodeTap={handleEditTap}
+          onInfoModeNodeTap={setInspectedId}
+        />
+      </div>
+      {routeError && <RouteErrorBanner>{routeError}</RouteErrorBanner>}
       <RouteTab
         currentNode={currentNode}
         summary={summary}
-        currentEnergy={currentEnergy}
-        maxEnergy={maxEnergy}
+        currentEnergy={config.currentEnergy}
+        maxEnergy={config.maxEnergy}
         mode={mode}
-        inspectedNode={inspected}
+        inspectedNode={inspectedId ? (config.nodes[inspectedId] ?? null) : null}
         routeError={null}
-        onRemoveStopAtIndex={handleRemove}
-        onClearRoute={handleClear}
-        onEngageWarp={handleEngage}
-        onCloseInspectedNode={() => setInspected(null)}
-        onTriggerFrontierScan={onTriggerFrontierScan}
+        onRemoveStopAtIndex={(idx) => {
+          onRemoveStopAtIndex?.(idx);
+          setInspectedId(null);
+        }}
+        onClearRoute={() => {
+          onClearRoute?.();
+          setInspectedId(null);
+        }}
+        onEngageWarp={() => onEngageWarp?.()}
+        onCloseInspectedNode={() => setInspectedId(null)}
+        isCurrentSystemScanned={isCurrentSystemScanned}
+        onScanSystem={onScanSystem}
       />
-      {mapOpen && (
-        <MapOverlay
-          nodes={nodes}
-          edges={edges}
-          currentLocationId={currentLocationId}
-          activeRoute={activeRoute}
-          onClose={() => setMapOpen(false)}
-        />
-      )}
     </div>
   );
 }

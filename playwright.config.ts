@@ -1,50 +1,52 @@
 import { defineConfig, devices } from '@playwright/test';
 
+/**
+ * Playwright config for the app-ci gate: true end-to-end journeys against the
+ * built PWA (`vite preview`, :4173) — gameplay loops, IndexedDB persistence,
+ * offline wake and PWA cache behavior, plus a few browser-only layout/API
+ * checks. Component rendering, copy, WIP gating and per-control wiring live in
+ * fast Vitest + React Testing Library tests (`src/**\/*.test.tsx`), not here.
+ *
+ * Storybook audits (axe + elemental UI) have their own config:
+ * `playwright.storybook.config.ts` (so app runs never boot Storybook).
+ */
+export const BASE_USE = {
+  ...devices['iPhone 14'],
+  headless: true,
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 3,
+  isMobile: true,
+  hasTouch: true,
+  trace: 'on-first-retry',
+  screenshot: 'only-on-failure',
+  video: 'retain-on-failure',
+} as const;
+
+const APP_URL = 'http://localhost:4173/space-exploration-pwa/';
+const APP_MATCH = ['tests/e2e/uat-core-loops.spec.ts', 'tests/e2e/browser-controls.spec.ts'];
+
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: '**/*.spec.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: [['list'], ['html', { outputFolder: 'playwright-report' }]],
-  timeout: 120000,
-  expect: {
-    timeout: 10000,
-  },
-  use: {
-    headless: true,
-    viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 3,
-    isMobile: true,
-    hasTouch: true,
-    baseURL: 'http://localhost:6006',
-    trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
-  },
+  // Fail fast: one retry in CI (flake guard), none locally; stop a doomed CI run early.
+  retries: process.env.CI ? 1 : 0,
+  maxFailures: process.env.CI ? 5 : undefined,
+  workers: process.env.CI ? 2 : 4,
+  reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
+  timeout: 25_000,
+  globalTimeout: 10 * 60_000,
+  expect: { timeout: 8_000 },
+  use: { ...BASE_USE, baseURL: APP_URL },
   projects: [
-    {
-      name: 'chromium-ios-portrait',
-      use: { ...devices['iPhone 14'] },
-    },
-    {
-      name: 'webkit-ios-portrait',
-      use: { ...devices['iPhone 14'] },
-    },
+    { name: 'chromium-app-ci', use: { ...BASE_USE, baseURL: APP_URL }, testMatch: APP_MATCH },
+    { name: 'webkit-app-ci', use: { ...BASE_USE, baseURL: APP_URL }, testMatch: APP_MATCH },
   ],
-  webServer: [
-    {
-      command: 'npm run storybook -- --ci',
-      url: 'http://localhost:6006',
-      reuseExistingServer: !process.env.CI,
-      timeout: 120000,
-    },
-    {
-      command: 'npm run preview -- --port 4173',
-      url: 'http://localhost:4173',
-      reuseExistingServer: !process.env.CI,
-      timeout: 120000,
-    },
-  ],
+  webServer: {
+    command: 'npm run preview -- --port 4173',
+    url: APP_URL,
+    reuseExistingServer: !process.env.CI,
+    timeout: 60_000,
+  },
 });
