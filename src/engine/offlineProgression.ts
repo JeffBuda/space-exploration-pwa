@@ -10,7 +10,7 @@
  */
 import type { GameState } from './gameStateMachine.types';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
-import { revealArrivedSystemOnly } from './starMapDiscovery';
+import { applyArrivalDiscovery } from './starMapDiscovery';
 import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 
 // ── Thresholds ────────────────────────────────────────────────────────────────
@@ -188,7 +188,7 @@ export function resolveOfflineProgression(
         next = {
           ...next,
           currentLocationId: hop.toNodeId,
-          revealedNodeIds: revealArrivedSystemOnly(state.revealedNodeIds, hop.toNodeId),
+          ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
           activeRoute: state.activeRoute.slice(1),
           activeHop: null,
           ambushTriggeredThisLeg: false,

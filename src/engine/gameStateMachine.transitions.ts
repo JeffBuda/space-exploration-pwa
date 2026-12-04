@@ -11,7 +11,7 @@ import {
 import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed } from './universeGenerator';
-import { getKnownUniverseSubgraph, revealArrivedSystemOnly } from './starMapDiscovery';
+import { applyArrivalDiscovery, getKnownUniverseSubgraph } from './starMapDiscovery';
 import { isValidAnchoredRoute } from './routeEngine';
 
 // ── Phase-independent overlays ───────────────────────────────────────────────
@@ -137,7 +137,8 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
   const { knownEdges } = getKnownUniverseSubgraph(
     state.universeNodes,
     state.universeEdges,
-    state.revealedNodeIds
+    state.revealedNodeIds,
+    state.scannedSystemIds
   );
   if (!isValidAnchoredRoute(state.currentLocationId, state.activeRoute, knownEdges)) return state;
   return {
@@ -230,7 +231,7 @@ function applyTick(state: GameState, remaining: number, hasSpaceport: boolean): 
     ...state,
     currentLocationId: hop.toNodeId,
     lastSpaceportSystemId: hasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
-    revealedNodeIds: revealArrivedSystemOnly(state.revealedNodeIds, hop.toNodeId),
+    ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
     activeRoute: state.activeRoute.slice(1),
     activeHop: null,
     ambushTriggeredThisLeg: false,
@@ -340,7 +341,7 @@ export function handleCancelHop(state: GameState): GameState {
   return {
     ...state,
     currentLocationId: hop.fromNodeId,
-    revealedNodeIds: revealArrivedSystemOnly(state.revealedNodeIds, hop.fromNodeId),
+    ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.fromNodeId),
     activeRoute: [],
     activeHop: null,
     ambushTriggeredThisLeg: false,
@@ -421,7 +422,7 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
       ...next,
       currentLocationId: hop.toNodeId,
       lastSpaceportSystemId: destinationHasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
-      revealedNodeIds: revealArrivedSystemOnly(state.revealedNodeIds, hop.toNodeId),
+      ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
       activeRoute: state.activeRoute.slice(1),
       activeHop: null,
       ambushTriggeredThisLeg: false,

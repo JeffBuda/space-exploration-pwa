@@ -3,15 +3,19 @@ import { deepFreeze } from '@/test/deepFreeze';
 import { createInitialGameState, gameReducer } from './gameStateMachine';
 import type { GameAction, GameState } from './gameStateMachine.types';
 import type { RouteEdge, StarNode } from './mapTypes';
+import { planEditModeTap, buildKnownMapView } from '@/lib/knownMap';
 import { findShortestPath, selectNodeInEditMode } from './routeEngine';
 import {
   DISCOVERY_CONSTANTS,
+  applyArrivalDiscovery,
+  assertValidDiscoveryInvariants,
   createInitialDiscoveryState,
   enforceNonOverlappingCoordinates,
   getDirectNeighborIds,
   getEdgeTravelMetrics,
   getKnownUniverseSubgraph,
   getSystemNeighborQuota,
+  markSystemVisited,
   revealAdjacentOnSystemScan,
   revealArrivedSystemOnly,
   syncEdgeDistancesToCoordinates,
@@ -120,7 +124,7 @@ describe('neighbor quota & determinism', () => {
     expect(() => {
       revealArrivedSystemOnly(revealed, 'sys-001');
       revealAdjacentOnSystemScan(nodes, revealed, scanned, 'sol', edges);
-      getKnownUniverseSubgraph(nodes, edges, revealed);
+      getKnownUniverseSubgraph(nodes, edges, revealed, scanned);
       enforceNonOverlappingCoordinates(nodes);
       syncEdgeDistancesToCoordinates(nodes, edges);
       getDirectNeighborIds('sol', edges);
@@ -279,7 +283,8 @@ describe('arrival vs scan visibility', () => {
     const { knownEdges } = getKnownUniverseSubgraph(
       scanned.universeNodes,
       scanned.universeEdges,
-      scanned.revealedNodeIds
+      scanned.revealedNodeIds,
+      scanned.scannedSystemIds
     );
     for (const id of neighbors) {
       expect(knownEdges.some((e) => e.sourceId === id || e.targetId === id)).toBe(true);
@@ -348,7 +353,8 @@ describe('strict known-node pathfinding', () => {
     const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
       state.universeNodes,
       state.universeEdges,
-      state.revealedNodeIds
+      state.revealedNodeIds,
+      state.scannedSystemIds
     );
     const tap = (currentLocationId: string, activeRoute: string[], tappedNodeId: string) =>
       selectNodeInEditMode({
@@ -382,7 +388,8 @@ describe('strict known-node pathfinding', () => {
     const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
       state.universeNodes,
       state.universeEdges,
-      state.revealedNodeIds
+      state.revealedNodeIds,
+      state.scannedSystemIds
     );
     const selection = selectNodeInEditMode({
       currentLocationId: 'sol',
@@ -430,16 +437,176 @@ describe('known universe subgraph', () => {
     const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
       deepFreeze(u.universeNodes),
       deepFreeze(u.universeEdges),
-      u.revealedNodeIds
+      u.revealedNodeIds,
+      u.scannedSystemIds
     );
     expect(Object.keys(knownNodes).sort()).toEqual([...u.revealedNodeIds].sort());
     const known = new Set(u.revealedNodeIds);
     for (const e of knownEdges) {
       expect(known.has(e.sourceId) && known.has(e.targetId)).toBe(true);
     }
-    expect(getKnownUniverseSubgraph(u.universeNodes, u.universeEdges, [])).toEqual({
+    expect(getKnownUniverseSubgraph(u.universeNodes, u.universeEdges, [], [])).toEqual({
       knownNodes: {},
       knownEdges: [],
     });
+  });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Frontier / charted-lane regression: visited systems are never [FRONTIER] and
+// lanes out of an unscanned system stay uncharted until it is scanned.
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('frontier state & uncharted lanes regression', () => {
+  /**
+   * Sol (scanned) reveals A and B, which share a cross-lane A—B. A also leads to C.
+   *   sol — a, sol — b, a — b, a — c
+   */
+  function crossLaneWorld(): { state: GameState; a: string; b: string; c: string } {
+    const frontier = (id: string): StarNode => ({ ...node(id, 0, 0), isFrontier: true });
+    const sol: StarNode = { ...node('sol', 0, 0), isDiscovered: true, hasSpaceport: true };
+    const universeNodes = { sol, a: frontier('a'), b: frontier('b'), c: frontier('c') };
+    const universeEdges = [edge('sol', 'a'), edge('sol', 'b'), edge('a', 'b'), edge('a', 'c')];
+    const state = deepFreeze<GameState>({
+      ...createInitialGameState(SEED),
+      gamePhase: 'STAR_SYSTEM_HUB',
+      universeNodes,
+      universeEdges,
+      universeBodies: {},
+      revealedNodeIds: ['sol', 'a', 'b'],
+      scannedSystemIds: ['sol'],
+      currentLocationId: 'sol',
+    });
+    return { state, a: 'a', b: 'b', c: 'c' };
+  }
+
+  const known = (s: GameState) =>
+    getKnownUniverseSubgraph(
+      s.universeNodes,
+      s.universeEdges,
+      s.revealedNodeIds,
+      s.scannedSystemIds
+    );
+
+  const hasLane = (s: GameState, x: string, y: string) =>
+    known(s).knownEdges.some(
+      (e) => (e.sourceId === x && e.targetId === y) || (e.sourceId === y && e.targetId === x)
+    );
+
+  it('arriving at a frontier node clears isFrontier and sets isDiscovered', () => {
+    const { state, a } = crossLaneWorld();
+    expect(state.universeNodes[a].isFrontier).toBe(true);
+    const arrived = hopTo(state, a);
+    expect(arrived.currentLocationId).toBe(a);
+    expect(arrived.universeNodes[a].isFrontier).toBe(false);
+    expect(arrived.universeNodes[a].isDiscovered).toBe(true);
+    expect(arrived.scannedSystemIds).not.toContain(a);
+    // Neighbors the player has not visited are untouched.
+    expect(arrived.universeNodes.b.isFrontier).toBe(true);
+    expect(() => assertValidDiscoveryInvariants(arrived)).not.toThrow();
+    expect(buildKnownMapView(arrived).nodes[a].isFrontier).toBe(false);
+  });
+
+  it('keeps the cross-lane A—B hidden and unroutable until A is scanned', () => {
+    const { state, a, b } = crossLaneWorld();
+    expect(hasLane(state, 'sol', a)).toBe(true);
+    expect(hasLane(state, 'sol', b)).toBe(true);
+    expect(hasLane(state, a, b)).toBe(false);
+    const arrived = hopTo(state, a);
+    expect(hasLane(arrived, a, b)).toBe(false);
+    expect(findShortestPath(known(arrived).knownEdges, a, b)?.join('>')).toBe(
+      ['a', 'sol', 'b'].join('>')
+    );
+  });
+
+  it('rejects plotting a route out of an unscanned system', () => {
+    const { state, a, b } = crossLaneWorld();
+    const arrived = hopTo(state, a);
+    const { nodes, edges } = buildKnownMapView(arrived);
+    const tap = selectNodeInEditMode({
+      currentLocationId: a,
+      activeRoute: [],
+      tappedNodeId: b,
+      nodes,
+      edges,
+    });
+    expect(tap.error).not.toBeNull();
+    expect(tap.activeRoute).toEqual([]);
+    expect(gameReducer(arrived, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: b } })).toBe(arrived);
+    expect(gameReducer(arrived, { type: 'TAP_ROUTE_NODE', payload: { nodeId: b } })).toBe(arrived);
+    const forged = { ...arrived, activeRoute: [b] };
+    expect(
+      gameReducer(forged, {
+        type: 'ENGAGE_WARP',
+        payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 },
+      })
+    ).toBe(forged);
+  });
+
+  it('scanning A costs 5 EN, marks A scanned, and charts A—B so it becomes routable', () => {
+    const { state, a, b, c } = crossLaneWorld();
+    const arrived = hopTo(state, a);
+    const scanned = run(arrived, { type: 'SCAN_CURRENT_SYSTEM' });
+    expect(scanned.currentEnergy).toBe(arrived.currentEnergy - 5);
+    expect(scanned.scannedSystemIds).toContain(a);
+    expect(scanned.universeNodes[a].isFrontier).toBe(false);
+    expect(scanned.universeNodes[a].isDiscovered).toBe(true);
+    expect(scanned.revealedNodeIds).toContain(c);
+    expect(hasLane(scanned, a, b)).toBe(true);
+    expect(hasLane(scanned, a, c)).toBe(true);
+    expect(() => assertValidDiscoveryInvariants(scanned)).not.toThrow();
+
+    const plotted = run(scanned, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: b } });
+    expect(plotted.activeRoute).toEqual([b]);
+    expect(planEditModeTap(scanned, b).error).toBeNull();
+  });
+
+  it('CHART_FRONTIER_EDGE on a remote frontier also clears its frontier flag', () => {
+    const { state, a } = crossLaneWorld();
+    const charted = run(state, { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: a } });
+    expect(charted.scannedSystemIds).toContain(a);
+    expect(charted.universeNodes[a].isFrontier).toBe(false);
+    expect(charted.universeNodes[a].isDiscovered).toBe(true);
+    expect(buildKnownMapView(charted).nodes[a].isFrontier).toBe(false);
+  });
+
+  it('never renders the current system as frontier, even for a stale flag', () => {
+    const { state, a } = crossLaneWorld();
+    const stale = { ...state, currentLocationId: a, revealedNodeIds: [...state.revealedNodeIds] };
+    expect(stale.universeNodes[a].isFrontier).toBe(true);
+    expect(buildKnownMapView(stale).nodes[a].isFrontier).toBe(false);
+    expect(buildKnownMapView(stale).nodes.b.isFrontier).toBe(true);
+  });
+
+  it('assertValidDiscoveryInvariants flags each violation', () => {
+    const { state, a } = crossLaneWorld();
+    expect(() => assertValidDiscoveryInvariants(state)).not.toThrow();
+    const at = (patch: Partial<GameState>) => ({ ...state, ...patch });
+    expect(() => assertValidDiscoveryInvariants(at({ currentLocationId: a }))).toThrow(
+      /isFrontier/
+    );
+    expect(() =>
+      assertValidDiscoveryInvariants(at({ currentLocationId: 'c', revealedNodeIds: ['sol'] }))
+    ).toThrow(/revealedNodeIds/);
+    expect(() => assertValidDiscoveryInvariants(at({ scannedSystemIds: ['sol', a] }))).toThrow(
+      /Scanned system "a"/
+    );
+    const undiscovered = {
+      ...state.universeNodes,
+      sol: { ...state.universeNodes.sol, isDiscovered: false },
+    };
+    expect(() => assertValidDiscoveryInvariants(at({ universeNodes: undiscovered }))).toThrow(
+      /isDiscovered/
+    );
+  });
+
+  it('markSystemVisited / applyArrivalDiscovery are pure and idempotent', () => {
+    const { state, a } = crossLaneWorld();
+    const once = applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, a);
+    expect(once.universeNodes[a]).toMatchObject({ isDiscovered: true, isFrontier: false });
+    expect(once.universeNodes).not.toBe(state.universeNodes);
+    expect(state.universeNodes[a].isFrontier).toBe(true);
+    expect(markSystemVisited(once.universeNodes, a)).toBe(once.universeNodes);
+    expect(markSystemVisited(state.universeNodes, 'ghost')).toBe(state.universeNodes);
   });
 });
