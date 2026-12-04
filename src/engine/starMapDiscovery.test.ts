@@ -343,35 +343,35 @@ describe('strict known-node pathfinding', () => {
     return { state: scanned, a, b };
   }
 
-  it('plots multi-hop paths and backtracks across the known subgraph', () => {
+  it('plots multi-hop paths hop by hop and backtracks across the known subgraph', () => {
     const { state, a, b } = chartedWorld();
     const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
       state.universeNodes,
       state.universeEdges,
       state.revealedNodeIds
     );
-    const outbound = selectNodeInEditMode({
-      currentLocationId: 'sol',
-      activeRoute: [],
-      tappedNodeId: b,
-      nodes: { ...knownNodes },
-      edges: knownEdges,
-    });
+    const tap = (currentLocationId: string, activeRoute: string[], tappedNodeId: string) =>
+      selectNodeInEditMode({
+        currentLocationId,
+        activeRoute,
+        tappedNodeId,
+        nodes: { ...knownNodes },
+        edges: knownEdges,
+      });
+
+    // b is two hops from Sol: a direct tap is rejected, tapping a then b plots Sol → a → b.
+    expect(tap('sol', [], b).error).not.toBeNull();
+    const first = tap('sol', [], a);
+    const outbound = tap('sol', first.activeRoute, b);
     expect(outbound.error).toBeNull();
-    expect(outbound.activeRoute[outbound.activeRoute.length - 1]).toBe(b);
-    for (const id of outbound.activeRoute) expect(knownNodes[id]).toBeDefined();
+    expect(outbound.activeRoute).toEqual([a, b]);
 
     const there = hopTo(hopTo(state, a), b);
     expect(there.currentLocationId).toBe(b);
-    const back = selectNodeInEditMode({
-      currentLocationId: b,
-      activeRoute: [],
-      tappedNodeId: 'sol',
-      nodes: { ...knownNodes },
-      edges: knownEdges,
-    });
+    const stepBack = tap(b, [], a);
+    const back = tap(b, stepBack.activeRoute, 'sol');
     expect(back.error).toBeNull();
-    expect(back.activeRoute[back.activeRoute.length - 1]).toBe('sol');
+    expect(back.activeRoute).toEqual([a, 'sol']);
   });
 
   it('rejects selecting or plotting any unrevealed system', () => {

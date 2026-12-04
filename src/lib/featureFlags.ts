@@ -61,12 +61,9 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
   } as const,
   controls: {
     // ── Verified: wired to a gameReducer dispatch or real local UI state ──
-    'nav.save-route': { readiness: 'verified', label: 'Save Route' },
-    'nav.load-route': { readiness: 'verified', label: 'Load Route' },
-    'nav.open-star-map': { readiness: 'verified', label: 'Open Star Map' },
     'nav.remove-stop': { readiness: 'verified', label: 'Remove Route Stop' },
     'nav.clear-route': { readiness: 'verified', label: 'Clear Route' },
-    'nav.engage-warp': { readiness: 'verified', label: 'Engage Hop / Warp' },
+    'nav.engage-warp': { readiness: 'verified', label: 'Go! (Engage Hop)' },
     'nav.chart-frontier': { readiness: 'verified', label: 'Chart Sector Edge' },
     'star-system.enter-spaceport': { readiness: 'verified', label: 'Enter Spaceport' },
     'star-system.continue-route': { readiness: 'verified', label: 'Continue Route' },

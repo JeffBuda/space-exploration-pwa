@@ -31,7 +31,7 @@ const MOCK_NAV_DATA: BottomDrawerTabData = {
   },
   edges: [],
   currentLocationId: 'sol',
-  activeRoute: ['sol'],
+  activeRoute: [],
 };
 
 const meta: Meta<typeof BottomDrawer> = {

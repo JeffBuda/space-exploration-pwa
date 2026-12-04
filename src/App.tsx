@@ -8,7 +8,11 @@ import {
   formatElapsedDurationDHMS,
   type OfflineResolution,
 } from '@/engine/offlineProgression';
-import { computeRouteSummary, removeRouteStopAtIndex } from '@/engine/routeEngine';
+import {
+  buildAnchoredChain,
+  computeRouteSummary,
+  removeRouteStopAtIndex,
+} from '@/engine/routeEngine';
 import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
 import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
 import type { CelestialBody as EngineCelestialBody } from '@/engine/gameStateMachine.types';
@@ -37,8 +41,6 @@ import { usePersistentGame } from '@/hooks/usePersistentGame';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { formatLogEntry } from '@/components/layout/drawer/logFormat';
 import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
-
-const ROUTE_SLOT_ID = 'slot-1';
 
 /** Orbital scan progress (0-100) from the engine's remaining-seconds timer. */
 function scanProgressPercent(scanned: boolean, remainingSeconds: number): number {
@@ -111,10 +113,11 @@ interface HubView {
   onContinueRoute: () => void;
   onEditModeNodeTap: (nodeId: string) => void;
   onRemoveStopAtIndex: (legIndex: number) => void;
+  onClearRoute: () => void;
+  /** Non-blocking hint from the last rejected route tap. */
+  routeError: string | null;
   isCurrentSystemScanned: boolean;
   onScanSystem: () => void;
-  onSaveRouteSlot: () => void;
-  onLoadRouteSlot: () => void;
 }
 
 interface TransitView {
@@ -191,10 +194,10 @@ function renderStarTravel(
     onContinueRoute: () => {},
     onEditModeNodeTap: () => {},
     onRemoveStopAtIndex: () => {},
+    onClearRoute: () => {},
+    routeError: null,
     isCurrentSystemScanned: true,
     onScanSystem: () => {},
-    onSaveRouteSlot: () => {},
-    onLoadRouteSlot: () => {},
   };
   return renderShell(
     state,
@@ -487,11 +490,11 @@ function renderShell(
           edges: mapEdges,
           onEditModeNodeTap: view.onEditModeNodeTap,
           onRemoveStopAtIndex: view.onRemoveStopAtIndex,
+          onClearRoute: view.onClearRoute,
+          routeError: view.routeError,
           onEngageWarp: view.onContinueRoute,
           isCurrentSystemScanned: view.isCurrentSystemScanned,
           onScanSystem: view.onScanSystem,
-          onSaveRouteSlot: view.onSaveRouteSlot,
-          onLoadRouteSlot: view.onLoadRouteSlot,
           debug,
           showWipFeatures,
           onToggleShowWipFeatures,
@@ -730,7 +733,7 @@ export const App = () => {
       }),
     [state.universeNodes, state.universeEdges, state.revealedNodeIds, state.scannedSystemIds]
   );
-  const [, setRouteError] = useState<string | null>(null);
+  const [routeError, setRouteError] = useState<string | null>(null);
 
   const summary = computeRouteSummary(
     mapNodes,
@@ -756,7 +759,7 @@ export const App = () => {
   };
 
   const handleRemoveStopAtIndex = (legIndex: number) => {
-    const chain = [state.currentLocationId, ...state.activeRoute];
+    const chain = buildAnchoredChain(state.currentLocationId, state.activeRoute);
     const kept = removeRouteStopAtIndex(chain, legIndex);
     const next = kept.slice(1);
     if (next.length === 0) {
@@ -785,10 +788,10 @@ export const App = () => {
   // graph already lives in the persisted universe.
   const handleScanSystem = () => dispatch({ type: 'SCAN_CURRENT_SYSTEM' });
 
-  const handleSaveRouteSlot = () =>
-    dispatch({ type: 'SAVE_ROUTE_SLOT', payload: { slotId: ROUTE_SLOT_ID } });
-  const handleLoadRouteSlot = () =>
-    dispatch({ type: 'LOAD_ROUTE_SLOT', payload: { slotId: ROUTE_SLOT_ID } });
+  const handleClearRoute = () => {
+    setRouteError(null);
+    dispatch({ type: 'CLEAR_ROUTE' });
+  };
 
   const view: HubView = {
     dispatch,
@@ -798,10 +801,10 @@ export const App = () => {
     onContinueRoute: handleEngageWarp,
     onEditModeNodeTap: handleEditModeNodeTap,
     onRemoveStopAtIndex: handleRemoveStopAtIndex,
+    onClearRoute: handleClearRoute,
+    routeError,
     isCurrentSystemScanned: state.scannedSystemIds.includes(state.currentLocationId),
     onScanSystem: handleScanSystem,
-    onSaveRouteSlot: handleSaveRouteSlot,
-    onLoadRouteSlot: handleLoadRouteSlot,
   };
 
   const transitView: TransitView = {

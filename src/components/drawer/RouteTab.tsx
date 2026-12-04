@@ -166,7 +166,8 @@ function RouteItinerary({
   if (legs.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-border bg-muted/30 px-3 py-3 text-xs text-muted-foreground">
-        Tap any star node on the map to auto-plot a contiguous route anchored at {currentNode.name}.
+        Tap a system connected to {currentNode.name} on the map to start plotting. Each new hop
+        continues from the end of the previous one.
       </div>
     );
   }
@@ -213,30 +214,33 @@ function RouteActionBar({
   onClearRoute: () => void;
   onEngageWarp: () => void;
 }) {
-  const firstLeg = summary.legs[0];
   const hasLegs = summary.legs.length > 0;
-  const canAfford = summary.canAfford;
-  const label = hasLegs
-    ? canAfford
-      ? `Engage Hop 1 (${firstLeg.energyCost} EN)`
-      : `Insufficient Energy (Need ${summary.energyShortfall} EN · Max ${maxEnergy})`
-    : 'Select Destination';
+  const showShortfall = hasLegs && !summary.canAfford;
   return (
-    <div className="flex flex-wrap gap-2 pt-1">
-      {hasLegs && (
-        <ActionButton variant="destructive" size="sm" onClick={onClearRoute} className="flex-1">
+    <div className="space-y-1.5 pt-1">
+      {showShortfall && (
+        <div className="text-center text-xs text-[hsl(var(--color-danger))]">
+          {`Insufficient Energy (Need ${summary.energyShortfall} EN · Max ${maxEnergy})`}
+        </div>
+      )}
+      <div className="flex gap-2">
+        <ActionButton
+          variant="secondary"
+          disabled={!hasLegs}
+          onClick={onClearRoute}
+          className="flex-1"
+        >
           Clear
         </ActionButton>
-      )}
-      <ActionButton
-        variant="default"
-        size="sm"
-        disabled={!hasLegs || !canAfford}
-        onClick={onEngageWarp}
-        className="flex-1"
-      >
-        {label}
-      </ActionButton>
+        <ActionButton
+          variant="default"
+          disabled={!hasLegs || !summary.canAfford}
+          onClick={onEngageWarp}
+          className="flex-[2]"
+        >
+          Go!
+        </ActionButton>
+      </div>
     </div>
   );
 }

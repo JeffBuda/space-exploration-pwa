@@ -11,11 +11,8 @@ import {
 import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed } from './universeGenerator';
-import {
-  getDirectNeighborIds,
-  getKnownUniverseSubgraph,
-  revealArrivedSystemOnly,
-} from './starMapDiscovery';
+import { getKnownUniverseSubgraph, revealArrivedSystemOnly } from './starMapDiscovery';
+import { isValidAnchoredRoute } from './routeEngine';
 
 // ── Phase-independent overlays ───────────────────────────────────────────────
 
@@ -134,14 +131,15 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
   if (!(firstLegEnergyCost > 0)) return state;
   if (state.currentEnergy < firstLegEnergyCost) return state;
 
-  // The first leg must run along a hyperlane inside the known/revealed subgraph.
+  // The WHOLE route must be a contiguous chain of hyperlanes inside the
+  // known/revealed subgraph, anchored at the current system.
   const toNodeId = state.activeRoute[0];
   const { knownEdges } = getKnownUniverseSubgraph(
     state.universeNodes,
     state.universeEdges,
     state.revealedNodeIds
   );
-  if (!getDirectNeighborIds(state.currentLocationId, knownEdges).includes(toNodeId)) return state;
+  if (!isValidAnchoredRoute(state.currentLocationId, state.activeRoute, knownEdges)) return state;
   return {
     ...state,
     currentEnergy: state.currentEnergy - firstLegEnergyCost,

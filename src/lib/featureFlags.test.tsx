@@ -194,7 +194,7 @@ describe('App.tsx route coverage for verified screens', () => {
 describe('BottomDrawer tabs', () => {
   it('renders only verified tabs in default mode, each with a non-empty panel', () => {
     const verifiedTabMarkers: Record<DrawerTabId, string> = {
-      nav: 'Open Star Map',
+      nav: 'Anchored Itinerary',
       cargo: 'Cargo Hold',
       codex: 'Discovery Codex', // '118 elements' is SSR-split ('118<!-- -->elements') and not asserted
       log: 'Debug Log',

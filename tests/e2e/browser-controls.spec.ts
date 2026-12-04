@@ -9,7 +9,6 @@
  *  - action-dock layout: CTAs sit above the drawer tab bar with >= 48x44 targets
  *  - Export Save triggers a real file download
  *  - Import Save opens a real file chooser
- *  - Save Route persists routeSlots to IndexedDB (space_idle_db)
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
@@ -70,27 +69,6 @@ const hubSeed = baseSeed({
   activeRoute: [N1],
   routeSlots: { 'slot-1': [N2, N1] },
 });
-
-async function readRouteSlots(page: Page): Promise<Record<string, string[]>> {
-  return page.evaluate<Record<string, string[]>>(async () => {
-    const request = indexedDB.open('space_idle_db', 1);
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    const getRequest = db
-      .transaction('gameState', 'readonly')
-      .objectStore('gameState')
-      .get('current_run');
-    const result = await new Promise<
-      { state?: { routeSlots?: Record<string, string[]> } } | undefined
-    >((resolve) => {
-      getRequest.onsuccess = () => resolve(getRequest.result);
-    });
-    db.close();
-    return result?.state?.routeSlots ?? {};
-  });
-}
 
 /**
  * Assert `buttonName` renders inside the action dock, directly above the bottom
@@ -173,21 +151,5 @@ test.describe('Browser-only Game/Nav controls', () => {
     await page.getByRole('button', { name: 'Import Save', exact: true }).click({ force: true });
     await chooser;
     expectQuiet(errors, 'Export/Import Save');
-  });
-
-  test('Save Route persists the active route into IndexedDB routeSlots', async ({ page }) => {
-    const errors = attachErrorTracking(page);
-    await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    const before = JSON.stringify(await readRouteSlots(page));
-
-    await page
-      .getByRole('button', { name: 'Expand drawer, Nav tab', exact: true })
-      .click({ force: true });
-    await page.getByRole('button', { name: /Save Route/ }).click({ force: true });
-
-    await expect
-      .poll(async () => JSON.stringify(await readRouteSlots(page)), { timeout: 5_000 })
-      .not.toBe(before);
-    expectQuiet(errors, 'Save Route');
   });
 });

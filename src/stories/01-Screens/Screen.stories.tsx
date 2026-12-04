@@ -290,7 +290,7 @@ function DemoShell({
         nodes: undefined,
         edges: undefined,
         currentLocationId: 'sol',
-        activeRoute: ['sol'],
+        activeRoute: [],
         cargoHold,
         discoveredElementIds,
         logEntries,

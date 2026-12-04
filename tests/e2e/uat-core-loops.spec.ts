@@ -390,16 +390,11 @@ const MAP_SELECTOR = '[data-testid="star-map-canvas"]';
 
 async function openNavMap(page: Page): Promise<Locator> {
   await tap(page, page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }));
-  await tap(page, page.getByRole('button', { name: 'Open Star Map', exact: true }));
   const map = page.locator(MAP_SELECTOR);
   await expect(map).toBeVisible();
   // Give the SVG node layer a tick to lay out (and auto-fit) the star nodes.
   await page.waitForTimeout(500);
   return map;
-}
-
-async function closeMap(page: Page): Promise<void> {
-  await tap(page, page.getByRole('button', { name: 'Close', exact: true }).last());
 }
 
 /** Names of every star node currently rendered on the canvas. */
@@ -471,11 +466,10 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
 
     // Plot Sol → target by tapping the known neighbor, then close the map.
     await tap(page, page.locator(`svg g[aria-label="${targetName}"]`));
-    await closeMap(page);
     await expect(page.getByText('Anchored Itinerary (1 Hops)')).toBeVisible();
 
     // Engage warp, accelerate through transit with the time-skip clicker, arrive at the HUB.
-    await tap(page, page.getByRole('button', { name: /^Engage Hop 1/ }));
+    await tap(page, page.getByRole('button', { name: 'Go!', exact: true }));
     await tap(page, page.locator('button[aria-label="Collapse drawer"]'));
     await expect(page.getByText('Warp progress')).toBeVisible();
     await tapClickerUntil(
@@ -489,13 +483,11 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     const energyBeforeScan = await topHudEnergy(page);
     await tap(page, page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }));
     await expect(page.getByText(/Outgoing routes from .* are uncharted/)).toBeVisible();
-    await tap(page, page.getByRole('button', { name: 'Open Star Map', exact: true }));
     await page.waitForTimeout(500);
     expect((await renderedStarNames(page)).sort()).toEqual([...startNames].sort());
     for (const hidden of hiddenUntilScan) {
       await expect(page.locator(`svg g[aria-label="${hidden}"]`)).toHaveCount(0);
     }
-    await closeMap(page);
 
     // Scan System: -5 EN, the prompt disappears and 1..5 new neighbors appear on the map.
     await tap(page, page.getByRole('button', { name: 'Scan System (5 EN)', exact: true }));
@@ -503,7 +495,6 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     const energyAfterScan = await topHudEnergy(page);
     expect(energyBeforeScan - energyAfterScan).toBeGreaterThanOrEqual(4);
     expect(energyBeforeScan - energyAfterScan).toBeLessThanOrEqual(6);
-    await tap(page, page.getByRole('button', { name: 'Open Star Map', exact: true }));
     await page.waitForTimeout(500);
     expect((await renderedStarNames(page)).sort()).toEqual([...scannedNames].sort());
     expect(await overlappingHitboxPairs(page)).toEqual([]);
@@ -540,8 +531,9 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     if (!firstLeg) throw new Error('generated route has no first leg');
 
     await openNavMap(page);
+    // Hop 2 continues from the end of Hop 1: tap n1 first, then n2 (never directly from Sol).
+    await tap(page, page.locator(`svg g[aria-label="${n1Name}"]`));
     await tap(page, page.locator(`svg g[aria-label="${n2Name}"]`));
-    await closeMap(page);
 
     // Verify contiguous route + cumulative Energy/Time summary.
     await expect(page.getByText('Anchored Itinerary (2 Hops)')).toBeVisible();
@@ -552,10 +544,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     expect(await topHudEnergy(page)).toBe(100); // energy not spent until engage
 
     // Engage warp → full-viewport StarTravelScreen, bottom drawer hidden.
-    await tap(
-      page,
-      page.getByRole('button', { name: `Engage Hop 1 (${firstLeg.energyCost} EN)`, exact: true })
-    );
+    await tap(page, page.getByRole('button', { name: 'Go!', exact: true }));
     await tap(page, page.locator('button[aria-label="Collapse drawer"]'));
     await expect(page.getByText('Warp progress')).toBeVisible();
 

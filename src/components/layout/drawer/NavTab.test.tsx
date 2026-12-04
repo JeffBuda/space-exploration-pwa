@@ -96,7 +96,6 @@ describe('NavTab', () => {
 
   it('System Info tap on a node opens read-only telemetry', async () => {
     renderNav({ activeRoute: [] });
-    await userEvent.click(screen.getByRole('button', { name: 'Open Star Map' }));
     await userEvent.click(screen.getByRole('button', { name: 'System Info' }));
     await userEvent.click(screen.getByLabelText('BBB'));
 
@@ -123,8 +122,54 @@ describe('NavTab', () => {
   it('Edit Route tap forwards the node id to the route handler', async () => {
     const onEditModeNodeTap = vi.fn();
     renderNav({ activeRoute: [], onEditModeNodeTap });
-    await userEvent.click(screen.getByRole('button', { name: 'Open Star Map' }));
     await userEvent.click(screen.getByLabelText('AAA'));
     expect(onEditModeNodeTap).toHaveBeenCalledWith('aaa');
+  });
+
+  it('lays out the star map first, then the hop list, inline in the tab', () => {
+    renderNav();
+    const canvas = screen.getByTestId('star-map-canvas');
+    const itinerary = screen.getByText('Anchored Itinerary (2 Hops)');
+    expect(
+      canvas.compareDocumentPosition(itinerary) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open Star Map' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+  });
+
+  it('has no Save Route / Load Route buttons', () => {
+    renderNav();
+    expect(screen.queryByRole('button', { name: /Save Route/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Load Route/ })).not.toBeInTheDocument();
+  });
+
+  it('Go! engages the route and Clear clears it', async () => {
+    const onEngageWarp = vi.fn();
+    const onClearRoute = vi.fn();
+    renderNav({ onEngageWarp, onClearRoute });
+    await userEvent.click(screen.getByRole('button', { name: 'Go!' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(onEngageWarp).toHaveBeenCalledTimes(1);
+    expect(onClearRoute).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables Go! and Clear when no route is plotted', () => {
+    renderNav({
+      activeRoute: [],
+      summary: { ...SUMMARY, legs: [], totalEnergyCost: 0, totalDurationSeconds: 0 },
+    });
+    expect(screen.getByRole('button', { name: 'Go!' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
+  });
+
+  it('disables Go! and explains the shortfall when the route is unaffordable', () => {
+    renderNav({ summary: { ...SUMMARY, canAfford: false, energyShortfall: 3 } });
+    expect(screen.getByRole('button', { name: 'Go!' })).toBeDisabled();
+    expect(screen.getByText(/Insufficient Energy \(Need 3 EN/)).toBeInTheDocument();
+  });
+
+  it('shows the non-blocking route error hint from a rejected tap', () => {
+    renderNav({ routeError: 'No direct charted hyperlane from SOL to BBB.' });
+    expect(screen.getByText('No direct charted hyperlane from SOL to BBB.')).toBeInTheDocument();
   });
 });

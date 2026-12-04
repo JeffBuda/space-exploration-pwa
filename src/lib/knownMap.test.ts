@@ -51,8 +51,25 @@ describe('planEditModeTap', () => {
   it('clears the route when the current system is tapped', () => {
     const state = start();
     const target = getDirectNeighborIds('sol', state.universeEdges)[0];
-    const plan = planEditModeTap(applyPlan(state, target), 'sol');
-    expect(plan.actions).toEqual([{ type: 'CLEAR_ROUTE' }]);
+    const plotted = applyPlan(state, target);
+    const plan = planEditModeTap(plotted, 'sol');
+    expect(plan.error).toBeNull();
+    expect(plan.actions.reduce(gameReducer, plotted).activeRoute).toEqual([]);
+  });
+
+  it('rejects a known but non-adjacent system with a hint and no actions', () => {
+    const state = start();
+    const first = getDirectNeighborIds('sol', state.universeEdges)[0];
+    const charted = gameReducer(state, {
+      type: 'CHART_FRONTIER_EDGE',
+      payload: { frontierNodeId: first },
+    });
+    const far = getDirectNeighborIds(first, state.universeEdges).find(
+      (id) => id !== 'sol' && !state.revealedNodeIds.includes(id)
+    );
+    const plan = planEditModeTap(charted, far ?? '');
+    expect(plan.actions).toEqual([]);
+    expect(plan.error).toMatch(/No direct charted hyperlane/);
   });
 
   it('rejects an unrevealed system with an error and no actions', () => {

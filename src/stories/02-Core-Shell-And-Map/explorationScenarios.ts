@@ -1,6 +1,6 @@
 import { gameReducer } from '@/engine/gameStateMachine';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
-import { computeRouteSummary } from '@/engine/routeEngine';
+import { computeRouteSummary, findShortestPath } from '@/engine/routeEngine';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
 
@@ -13,6 +13,19 @@ import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
 /** Apply `actions` to `state` in order. */
 export const run = (state: GameState, ...actions: readonly GameAction[]): GameState =>
   actions.reduce(gameReducer, state);
+
+/**
+ * Plot a multi-hop route to `targetId` the way a player would: one tap per hop
+ * along the lowest-energy known path, each tap continuing from the previous tail.
+ * Returns `state` unchanged when no known path exists.
+ */
+export function plotPathTo(state: GameState, targetId: string): GameState {
+  const { edges } = buildKnownMapView(state);
+  const path = findShortestPath(edges, state.currentLocationId, targetId) ?? [];
+  return path
+    .slice(1)
+    .reduce<GameState>((s, id) => run(s, ...planEditModeTap(s, id).actions), state);
+}
 
 /** Plot `nodeId`, engage the first leg, and complete the hop instantly. */
 export function hopTo(state: GameState, nodeId: string): GameState {
