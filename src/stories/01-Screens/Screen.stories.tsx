@@ -7,6 +7,7 @@ import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
 import { StarSystemActionDock } from '@/components/screens/StarSystemScreen';
 import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScreen';
 import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScreen';
+import { ActionButton } from '@/components/elements/ActionButton';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
 import { OrbitingScreen, OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { LandingScreen, LandingApproachActionDock } from '@/components/screens/LandingScreen';
@@ -645,7 +646,12 @@ export const PirateEncounter: Story = {
   },
   render: () => (
     <DemoShell phase="PIRATE_ENCOUNTER" actionDock={(api) => (
-      <PirateScreenActionDock resolved={api.ambushResolved} onContinueTransit={() => {}} />
+      <PirateScreenActionDock
+        ambushRemainingSeconds={60}
+        onTimeSkip={() => {}}
+        onContinueTransit={() => {}}
+        onResolved={api.resolveAmbush}
+      />
     )}>
       {() => (
         <PirateScreen
