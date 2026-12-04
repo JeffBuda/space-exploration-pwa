@@ -522,7 +522,9 @@ test.describe('Show WIP Features toggle (Debug drawer tab)', () => {
 
     // The Debug Log tab is verified: in the drawer by default, no WIP badge.
     await expect(page.getByRole('tab', { name: 'Debug Log', exact: true })).toBeVisible();
-    await expect(drawer.getByRole('tab', { name: 'Debug Log', exact: true })).not.toContainText('WIP');
+    await expect(drawer.getByRole('tab', { name: 'Debug Log', exact: true })).not.toContainText(
+      'WIP'
+    );
 
     // Verified log controls are visible by default with no WIP badges.
     await expect(drawer.getByText('Copy Logs')).toBeVisible();
