@@ -409,6 +409,7 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
     return {
       ...next,
       currentLocationId: hop.toNodeId,
+      lastSpaceportSystemId: destinationHasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
       revealedNodeIds: revealAroundNode(state.revealedNodeIds, hop.toNodeId, state.universeEdges),
       activeRoute: state.activeRoute.slice(1),
       activeHop: null,

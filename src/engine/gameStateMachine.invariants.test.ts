@@ -1825,6 +1825,63 @@ describe('regression: TICK arrival records lastSpaceportSystemId', () => {
   });
 });
 
+describe('regression: ACKNOWLEDGE_PIRATE_LOSS hop completion records lastSpaceportSystemId', () => {
+  const ack = (destinationHasSpaceport?: boolean): GameAction => ({
+    type: 'ACKNOWLEDGE_PIRATE_LOSS',
+    payload: { stolenCargo: { Fe: 1 }, destinationHasSpaceport },
+  });
+  const finished = (remainingSeconds: number, o: Partial<GameState> = {}): GameState => ({
+    ...PHASE_STATES.PIRATE_LOSS,
+    currentLocationId: NODE_A,
+    lastSpaceportSystemId: 'sol',
+    activeHop: hop(NODE_A, PORT_NODE, remainingSeconds),
+    activeRoute: [PORT_NODE, NODE_B],
+    ...o,
+  });
+
+  it.each([0, -1])(
+    'remainingSeconds %s + destinationHasSpaceport: true → SPACEPORT_WELCOME, port recorded',
+    (remaining) => {
+      const state = finished(remaining);
+      expect(state.gamePhase).toBe('PIRATE_LOSS');
+      const r = run(state, ack(true));
+      expect(r.gamePhase).toBe('SPACEPORT_WELCOME');
+      expect(r.currentLocationId).toBe(PORT_NODE);
+      expect(r.lastSpaceportSystemId).toBe(PORT_NODE);
+      expect(r.activeRoute).toEqual([NODE_B]);
+      expect(r.activeHop).toBeNull();
+      expect(r.ambushTriggeredThisLeg).toBe(false);
+      expect(r.revealedNodeIds).toContain(PORT_NODE);
+    }
+  );
+
+  it.each([false, undefined])(
+    'destinationHasSpaceport: %s → STAR_SYSTEM_HUB, lastSpaceportSystemId preserved',
+    (flag) => {
+      const r = run(finished(0, { lastSpaceportSystemId: NODE_A }), ack(flag));
+      expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
+      expect(r.currentLocationId).toBe(PORT_NODE);
+      expect(r.lastSpaceportSystemId).toBe(NODE_A);
+    }
+  );
+
+  it('an unfinished hop (time remaining) resumes IN_TRANSIT and never records a spaceport', () => {
+    const r = run(finished(10), ack(true));
+    expect(r.gamePhase).toBe('IN_TRANSIT');
+    expect(r.lastSpaceportSystemId).toBe('sol');
+  });
+
+  it('a tow after a pirate-loss arrival returns to the newly recorded spaceport', () => {
+    const docked = run(finished(0), ack(true));
+    const stranded = {
+      ...docked,
+      gamePhase: 'UNSAFE_RECOVERY' as const,
+      currentLocationId: NODE_A,
+    };
+    expect(run(stranded, { type: 'ACCEPT_TOW_RECOVERY' }).currentLocationId).toBe(PORT_NODE);
+  });
+});
+
 describe('regression: CHART_FRONTIER_EDGE unknown node id', () => {
   it.each(['no-such-node', '', 'constructor', '__proto__', 'toString'])(
     'unknown id %j returns the same state and costs no energy',
