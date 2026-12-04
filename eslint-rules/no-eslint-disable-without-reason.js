@@ -47,6 +47,31 @@ module.exports = {
     const sourceCode = context.getSourceCode();
     const comments = sourceCode.getAllComments();
 
+    function hasValidReason(comment) {
+      const text = comment.value.trim();
+
+      // Check for ticket/issue ID pattern
+      if (/(?:TD|GH|JIRA|ISSUE|PR|FIXME|TODO|XXX)[-\s]?\d+/i.test(text)) {
+        return true;
+      }
+
+      // Check for descriptive reason keywords
+      if (
+        /\b(because|since|reason|workaround|temporary|legacy|deprecated|todo|fixme|xxx|hack|quickfix)\b/i.test(
+          text
+        )
+      ) {
+        return true;
+      }
+
+      // Check if it's a rule-specific disable with rule name
+      if (/eslint-disable(-next-line|-line)?\s+[\w-]+/.test(text)) {
+        return true;
+      }
+
+      return false;
+    }
+
     for (const comment of comments) {
       // Check for eslint-disable comments
       if (comment.type === 'Block' || comment.type === 'Line') {
@@ -78,28 +103,3 @@ module.exports = {
     return {};
   },
 };
-
-function hasValidReason(comment) {
-  const text = comment.value.trim();
-
-  // Check for ticket/issue ID pattern
-  if (/(?:TD|GH|JIRA|ISSUE|PR|FIXME|TODO|XXX)[-\s]?\d+/i.test(text)) {
-    return true;
-  }
-
-  // Check for descriptive reason keywords
-  if (
-    /\b(because|since|reason|workaround|temporary|legacy|deprecated|todo|fixme|xxx|hack|quickfix)\b/i.test(
-      text
-    )
-  ) {
-    return true;
-  }
-
-  // Check if it's a rule-specific disable with rule name
-  if (/eslint-disable(-next-line|-line)?\s+[\w-]+/.test(text)) {
-    return true;
-  }
-
-  return false;
-}
