@@ -1059,7 +1059,7 @@ describe('route / map actions', () => {
     const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', currentEnergy: 100 });
     const result = gameReducer(state, {
       type: 'CHART_FRONTIER_EDGE',
-      payload: { frontierNodeId: 'frontier-1' },
+      payload: { frontierNodeId: 'sol' }, // must be a real universe node id
     });
     expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(result.currentEnergy).toBe(95);

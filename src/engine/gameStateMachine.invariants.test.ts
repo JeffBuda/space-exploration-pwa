@@ -1680,6 +1680,204 @@ describe('universeGenerator invariants', () => {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
+// 9b. Regression tests for the four edge cases found by this suite
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('regression: TIME_SKIP_CLICK arrival parity with TICK', () => {
+  const finishing = (to: string, o: Partial<GameState> = {}): GameState =>
+    transit({
+      currentLocationId: 'sol',
+      activeHop: hop('sol', to, 1),
+      activeRoute: [to, NODE_B],
+      ambushTriggeredThisLeg: true,
+      lastSpaceportSystemId: 'sol',
+      ...o,
+    });
+  const skipTo = (destinationHasSpaceport?: boolean): GameAction => ({
+    type: 'TIME_SKIP_CLICK',
+    payload: { comboTier: 10, destinationHasSpaceport },
+  });
+
+  it('destinationHasSpaceport: true → SPACEPORT_WELCOME, records the port, completes the hop', () => {
+    const state = finishing(PORT_NODE);
+    const r = run(state, skipTo(true));
+    expect(r.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(r.currentLocationId).toBe(PORT_NODE);
+    expect(r.lastSpaceportSystemId).toBe(PORT_NODE);
+    expect(r.activeRoute).toEqual([NODE_B]);
+    expect(r.activeHop).toBeNull();
+    expect(r.ambushTriggeredThisLeg).toBe(false);
+    expect(r.revealedNodeIds).toEqual(
+      revealAroundNode(state.revealedNodeIds, PORT_NODE, state.universeEdges)
+    );
+  });
+
+  it.each([false, undefined])(
+    'destinationHasSpaceport: %s → STAR_SYSTEM_HUB, last spaceport unchanged',
+    (flag) => {
+      const state = finishing(NO_PORT_NODE, { lastSpaceportSystemId: NODE_A });
+      const r = run(state, skipTo(flag));
+      expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
+      expect(r.currentLocationId).toBe(NO_PORT_NODE);
+      expect(r.lastSpaceportSystemId).toBe(NODE_A);
+      expect(r.activeRoute).toEqual([NODE_B]);
+      expect(r.activeHop).toBeNull();
+      expect(r.ambushTriggeredThisLeg).toBe(false);
+      expect(r.revealedNodeIds).toContain(NO_PORT_NODE);
+    }
+  );
+
+  it('matches TICK arrival at a spaceport on every field except lastSpaceportSystemId and solar regen', () => {
+    const state = finishing(PORT_NODE);
+    const viaTick = run(state, tick(1));
+    const viaSkip = run(state, skipTo(true));
+    expect(viaSkip.gamePhase).toBe(viaTick.gamePhase);
+    const ignore = { lastSpaceportSystemId: 'sol', currentEnergy: 0 };
+    expect({ ...viaSkip, ...ignore }).toEqual({ ...viaTick, ...ignore });
+  });
+
+  it('a skip that does not finish the hop stays IN_TRANSIT even when the flag is true', () => {
+    const state = transit({ activeHop: hop('sol', PORT_NODE, 100) });
+    const r = run(state, {
+      type: 'TIME_SKIP_CLICK',
+      payload: { comboTier: 0, destinationHasSpaceport: true },
+    });
+    expect(r.gamePhase).toBe('IN_TRANSIT');
+    expect(r.activeHop?.remainingSeconds).toBe(99);
+    expect(r.lastSpaceportSystemId).toBe(state.lastSpaceportSystemId);
+  });
+});
+
+describe('regression: CHART_FRONTIER_EDGE unknown node id', () => {
+  it.each(['no-such-node', '', 'constructor', '__proto__', 'toString'])(
+    'unknown id %j returns the same state and costs no energy',
+    (frontierNodeId) => {
+      const state = make({ currentEnergy: 50 });
+      const r = run(state, { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId } });
+      expect(r).toBe(state);
+      expect(r.currentEnergy).toBe(50);
+      for (const id of r.revealedNodeIds) expect(r.universeNodes[id]).toBeDefined();
+    }
+  );
+
+  it('a known id still charts', () => {
+    const r = run(make({ currentEnergy: 50 }), {
+      type: 'CHART_FRONTIER_EDGE',
+      payload: { frontierNodeId: UNREVEALED_NODE },
+    });
+    expect(r.currentEnergy).toBe(45);
+    expect(r.revealedNodeIds).toContain(UNREVEALED_NODE);
+  });
+});
+
+describe('regression: EXECUTE_TRADE price guard', () => {
+  const market = (o: Partial<GameState> = {}) =>
+    make({ gamePhase: 'SPACEPORT_MARKET', credits: 100, cargo: { Fe: 5 }, ...o });
+
+  it.each([-1, -0.01, -1000])(
+    'SELL at price %s returns the same state; credits never drop',
+    (price) => {
+      const state = market({ credits: 3 });
+      const r = run(state, trade('SELL', 2, price));
+      expect(r).toBe(state);
+      expect(r.credits).toBe(3);
+      expect(r.cargo).toEqual({ Fe: 5 });
+    }
+  );
+
+  it('SELL at a negative price with 0 credits cannot go below 0', () => {
+    const state = market({ credits: 0 });
+    expect(run(state, trade('SELL', 1, -5))).toBe(state);
+  });
+
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    'BUY at price %s returns the same state (no minted credits)',
+    (price) => {
+      const state = market();
+      expect(run(state, trade('BUY', 1, price))).toBe(state);
+    }
+  );
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY])(
+    'non-finite quantity %s is rejected',
+    (quantity) => {
+      const state = market();
+      expect(run(state, trade('BUY', quantity, 1))).toBe(state);
+      expect(run(state, trade('SELL', quantity, 1))).toBe(state);
+    }
+  );
+
+  it('a free (price 0) trade is still allowed and keeps credits an integer', () => {
+    const r = run(market(), trade('SELL', 2, 0));
+    expect(r.credits).toBe(100);
+    expect(r.cargo).toEqual({ Fe: 3 });
+    expect(Number.isInteger(r.credits)).toBe(true);
+  });
+});
+
+describe('regression: ACKNOWLEDGE_PIRATE_LOSS with no activeHop', () => {
+  const ack = (
+    stolenCargo: Record<string, number>,
+    destinationHasSpaceport?: boolean
+  ): GameAction => ({
+    type: 'ACKNOWLEDGE_PIRATE_LOSS',
+    payload: { stolenCargo, destinationHasSpaceport },
+  });
+  const noHop = (o: Partial<GameState> = {}): GameState => ({
+    ...PHASE_STATES.PIRATE_LOSS,
+    currentLocationId: NODE_A,
+    lastSpaceportSystemId: 'sol',
+    activeHop: null,
+    activeRoute: [],
+    ...o,
+  });
+
+  it('destinationHasSpaceport: true → SPACEPORT_WELCOME and records the current system', () => {
+    const r = run(noHop(), ack({ Fe: 1 }, true));
+    expect(r.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(r.lastSpaceportSystemId).toBe(NODE_A);
+    expect(r.activeHop).toBeNull();
+    expect(r.ambushTriggeredThisLeg).toBe(false);
+    expect(r.currentLocationId).toBe(NODE_A);
+  });
+
+  it.each([false, undefined])('destinationHasSpaceport: %s → STAR_SYSTEM_HUB', (flag) => {
+    const r = run(noHop(), ack({ Fe: 1 }, flag));
+    expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(r.lastSpaceportSystemId).toBe('sol');
+    expect(r.ambushTriggeredThisLeg).toBe(false);
+  });
+
+  it('still applies the cargo loss', () => {
+    const r = run(noHop({ cargo: { Fe: 4, Au: 2 } }), ack({ Fe: 1, Au: 2 }));
+    expect(r.cargo).toEqual({ Fe: 3 });
+    expect(r.currentEnergy).toBe(noHop().currentEnergy);
+  });
+
+  it('still applies the empty-hold -5 EN penalty, clamped at 0', () => {
+    expect(run(noHop({ cargo: {}, currentEnergy: 50 }), ack({})).currentEnergy).toBe(45);
+    expect(run(noHop({ cargo: {}, currentEnergy: 3 }), ack({})).currentEnergy).toBe(0);
+    expect(run(noHop({ cargo: {}, currentEnergy: 0 }), ack({})).currentEnergy).toBe(0);
+  });
+
+  it.each([true, false, undefined])(
+    'never yields IN_TRANSIT with a null hop (flag %s) in any starting phase',
+    (flag) => {
+      for (const phase of ALL_PHASES) {
+        const r = run({ ...PHASE_STATES[phase], activeHop: null }, ack({ Fe: 1 }, flag));
+        expect(r.gamePhase === 'IN_TRANSIT' && r.activeHop === null, phase).toBe(false);
+      }
+    }
+  );
+
+  it('with an unfinished hop it still resumes IN_TRANSIT (unchanged)', () => {
+    const r = run(PHASE_STATES.PIRATE_LOSS, ack({ Fe: 1 }, true));
+    expect(r.gamePhase).toBe('IN_TRANSIT');
+    expect(r.activeHop).toEqual(PHASE_STATES.PIRATE_LOSS.activeHop);
+  });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
 // 10. Coverage ledger — runs last (vitest executes a file's tests in order)
 // ═════════════════════════════════════════════════════════════════════════════
 

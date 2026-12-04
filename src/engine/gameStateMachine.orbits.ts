@@ -161,8 +161,10 @@ export function handleLoadRouteSlot(state: GameState, action: GameAction): GameS
 }
 
 export function handleChartFrontierEdge(state: GameState, action: GameAction): GameState {
-  if (state.currentEnergy < GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST) return state;
   const { frontierNodeId } = (action as { payload: { frontierNodeId: string } }).payload;
+  // Own-property check: ids like 'constructor' must not resolve via the prototype.
+  if (!Object.prototype.hasOwnProperty.call(state.universeNodes, frontierNodeId)) return state;
+  if (state.currentEnergy < GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST) return state;
   return {
     ...state,
     currentEnergy: state.currentEnergy - GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST,

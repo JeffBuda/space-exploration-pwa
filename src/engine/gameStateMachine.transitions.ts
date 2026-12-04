@@ -170,7 +170,10 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
       };
     }
   ).payload;
-  if (quantity <= 0) return state;
+  if (!Number.isFinite(quantity) || quantity <= 0) return state;
+  // Negative or non-finite prices would mint credits on BUY / drain them below
+  // zero on SELL; reject them outright so credits stay non-negative integers.
+  if (!Number.isFinite(price) || price < 0) return state;
 
   const total = Math.floor(price * quantity);
   let next: GameState = { ...state };
@@ -215,6 +218,7 @@ function applyTick(state: GameState, remaining: number, hasSpaceport: boolean): 
   return {
     ...state,
     currentLocationId: hop.toNodeId,
+    lastSpaceportSystemId: hasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
     revealedNodeIds: revealAroundNode(state.revealedNodeIds, hop.toNodeId, state.universeEdges),
     activeRoute: state.activeRoute.slice(1),
     activeHop: null,
@@ -223,10 +227,10 @@ function applyTick(state: GameState, remaining: number, hasSpaceport: boolean): 
   };
 }
 
-function timeSkipTransit(state: GameState, skip: number): GameState {
+function timeSkipTransit(state: GameState, skip: number, hasSpaceport: boolean): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
-  return applyTick(state, Math.max(0, hop.remainingSeconds - skip), false);
+  return applyTick(state, Math.max(0, hop.remainingSeconds - skip), hasSpaceport);
 }
 
 function timeSkipLandingApproach(state: GameState, skip: number): GameState {
@@ -273,14 +277,16 @@ function timeSkipPirateEncounter(state: GameState, skip: number): GameState {
 
 // eslint-disable-next-line complexity
 export function handleTimeSkipClick(state: GameState, action: GameAction): GameState {
-  const comboTier = (action as { payload: { comboTier: number } }).payload.comboTier;
+  const { comboTier, destinationHasSpaceport } = (
+    action as { payload: { comboTier: number; destinationHasSpaceport?: boolean } }
+  ).payload;
   const skip = Math.floor(Math.pow(GAME_CONSTANTS.CLICKER_COMBO_BASE, comboTier));
 
   let next: GameState = state;
 
   switch (next.gamePhase) {
     case 'IN_TRANSIT':
-      next = timeSkipTransit(next, skip);
+      next = timeSkipTransit(next, skip, destinationHasSpaceport === true);
       break;
     case 'LANDING_APPROACH':
       next = timeSkipLandingApproach(next, skip);
@@ -377,7 +383,19 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
   }
 
   const hop = state.activeHop;
-  if (hop && hop.remainingSeconds <= 0) {
+  if (!hop) {
+    // No leg to resume: never strand the player in IN_TRANSIT without a hop.
+    return {
+      ...next,
+      ambushTriggeredThisLeg: false,
+      ambushRemainingSeconds: 0,
+      lastSpaceportSystemId: destinationHasSpaceport
+        ? state.currentLocationId
+        : state.lastSpaceportSystemId,
+      gamePhase: destinationHasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
+    };
+  }
+  if (hop.remainingSeconds <= 0) {
     return {
       ...next,
       currentLocationId: hop.toNodeId,
