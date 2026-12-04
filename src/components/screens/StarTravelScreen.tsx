@@ -3,7 +3,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { Zap } from 'lucide-react';
-import { formatDuration, formatTimeDHMS } from '@/lib/game';
+import { formatDuration, formatRemainingTime } from '@/lib/game';
 import { GAME_CONSTANTS } from '@/engine/constants';
 import type { GameDispatch } from '@/App';
 
@@ -60,7 +60,7 @@ export function StarTravelScreen({
             accelerateTail
           />
           <div className="font-mono text-2xl font-bold text-primary">
-            {formatTimeDHMS(remainingSeconds)}
+            {formatRemainingTime(remainingSeconds)}
           </div>
           <StatusBadge tone="secondary" compact>
             {computeLegsLabel(legsRemaining)}

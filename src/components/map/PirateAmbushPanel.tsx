@@ -1,5 +1,6 @@
 import { AlertTriangle } from 'lucide-react';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
+import { formatRemainingTime } from '@/lib/game';
 
 export interface PirateAmbushPanelProps {
   /** Seconds left on the ambush countdown. */
@@ -67,7 +68,9 @@ export function PirateAmbushPanel({ remainingSeconds, charge, phase }: PirateAmb
                 ? 'Cargo was stolen from the hold'
                 : 'Mid-warp ambush — pulse thrusters to evade'}
           </div>
-          <div className="font-mono text-xs text-muted-foreground">{remainingSeconds}s</div>
+          <div className="font-mono text-xs text-muted-foreground">
+            {formatRemainingTime(remainingSeconds)}
+          </div>
         </div>
       </div>
 
@@ -75,7 +78,8 @@ export function PirateAmbushPanel({ remainingSeconds, charge, phase }: PirateAmb
 
       {!isResolved && (
         <p className="text-center text-[10px] text-muted-foreground">
-          Tap "Pulse Thrusters" to fill the evasion meter before {remainingSeconds}s expires
+          Tap "Pulse Thrusters" to fill the evasion meter — {formatRemainingTime(remainingSeconds)}{' '}
+          left
         </p>
       )}
     </div>
