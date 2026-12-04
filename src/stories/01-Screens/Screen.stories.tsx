@@ -246,7 +246,9 @@ function DemoShell({
       return updated.filter((s) => s.quantity > 0);
     });
   const addDiscovered = (atomicNumber: number) =>
-    setDiscoveredElementIds((prev) => (prev.includes(atomicNumber) ? prev : [...prev, atomicNumber]));
+    setDiscoveredElementIds((prev) =>
+      prev.includes(atomicNumber) ? prev : [...prev, atomicNumber]
+    );
   const reset = () => {
     setCredits(0);
     setEnergy(MAX_ENERGY);
@@ -329,22 +331,23 @@ export const InstallGate: Story = {
     },
   },
   render: () => (
-    <DemoShell phase="INSTALL_GATE" actionDock={() => (
-      <div className="flex w-full gap-2">
-        <ActionButton variant="default" className="flex-1" onClick={() => {}}>
-          <Smartphone className="mr-2 h-4 w-4" /> How to Install Guide
-          <StatusBadge tone="alert" compact className="ml-2">
-            WIP
-          </StatusBadge>
-        </ActionButton>
-        <ActionButton variant="ghost" className="flex-1" onClick={() => {}}>
-          Later
-        </ActionButton>
-      </div>
-    )}>
-      {() => (
-        <InstallScreen onHowToInstall={() => {}} onDismiss={() => {}} />
+    <DemoShell
+      phase="INSTALL_GATE"
+      actionDock={() => (
+        <div className="flex w-full gap-2">
+          <ActionButton variant="default" className="flex-1" onClick={() => {}}>
+            <Smartphone className="mr-2 h-4 w-4" /> How to Install Guide
+            <StatusBadge tone="alert" compact className="ml-2">
+              WIP
+            </StatusBadge>
+          </ActionButton>
+          <ActionButton variant="ghost" className="flex-1" onClick={() => {}}>
+            Later
+          </ActionButton>
+        </div>
       )}
+    >
+      {() => <InstallScreen onHowToInstall={() => {}} onDismiss={() => {}} />}
     </DemoShell>
   ),
 };
@@ -383,7 +386,22 @@ export const StarSystemHub: Story = {
     },
   },
   render: () => (
-    <DemoShell phase="STAR_SYSTEM_HUB" actionDock={(api) => <StarSystemActionDock hasSpaceport={true} routeSummary={{ legs: [], totalDistanceLY: 0, totalEnergyCost: 0, totalDurationSeconds: 0, canAfford: true, energyShortfall: 0 }} />}>
+    <DemoShell
+      phase="STAR_SYSTEM_HUB"
+      actionDock={(api) => (
+        <StarSystemActionDock
+          hasSpaceport={true}
+          routeSummary={{
+            legs: [],
+            totalDistanceLY: 0,
+            totalEnergyCost: 0,
+            totalDurationSeconds: 0,
+            canAfford: true,
+            energyShortfall: 0,
+          }}
+        />
+      )}
+    >
       {() => (
         <StarSystemScreen
           systemName="Sol"
@@ -429,19 +447,34 @@ export const SpaceportWelcome: Story = {
     },
   },
   render: () => (
-    <DemoShell phase="SPACEPORT_WELCOME" actionDock={(api) => (
-      <>
-        <ActionButton variant="default" className="min-h-[48px] w-full min-w-[44px]" onClick={() => {}}>
-          Enter Market
-        </ActionButton>
-        <ActionButton variant="outline" className="min-h-[48px] w-full min-w-[44px]" onClick={() => {}}>
-          Undock to System Orbit
-        </ActionButton>
-        <ActionButton variant="default" className="min-h-[48px] w-full min-w-[44px]" onClick={() => {}}>
-          Continue Route
-        </ActionButton>
-      </>
-    )}>
+    <DemoShell
+      phase="SPACEPORT_WELCOME"
+      actionDock={(api) => (
+        <>
+          <ActionButton
+            variant="default"
+            className="min-h-[48px] w-full min-w-[44px]"
+            onClick={() => {}}
+          >
+            Enter Market
+          </ActionButton>
+          <ActionButton
+            variant="outline"
+            className="min-h-[48px] w-full min-w-[44px]"
+            onClick={() => {}}
+          >
+            Undock to System Orbit
+          </ActionButton>
+          <ActionButton
+            variant="default"
+            className="min-h-[48px] w-full min-w-[44px]"
+            onClick={() => {}}
+          >
+            Continue Route
+          </ActionButton>
+        </>
+      )}
+    >
       {(api) => (
         <SpaceportWelcomeScreen
           systemName="Sol"
@@ -470,11 +503,18 @@ export const SpaceportMarket: Story = {
     },
   },
   render: () => (
-    <DemoShell phase="SPACEPORT_MARKET" actionDock={(api) => (
-      <ActionButton variant="outline" className="min-h-[48px] w-full min-w-[44px]" onClick={() => {}}>
-        Leave Market
-      </ActionButton>
-    )}>
+    <DemoShell
+      phase="SPACEPORT_MARKET"
+      actionDock={(api) => (
+        <ActionButton
+          variant="outline"
+          className="min-h-[48px] w-full min-w-[44px]"
+          onClick={() => {}}
+        >
+          Leave Market
+        </ActionButton>
+      )}
+    >
       {(api) => (
         <SpaceportMarketScreen
           systemName="In Space Port Sol"
@@ -508,14 +548,17 @@ export const InTransit: Story = {
     },
   },
   render: () => (
-    <DemoShell phase="IN_TRANSIT" actionDock={(api) => (
-      <StarTravelActionDock
-        comboTier={0}
-        secondsPerTap={1}
-        onTimeSkip={() => {}}
-        onCancelHop={() => {}}
-      />
-    )}>
+    <DemoShell
+      phase="IN_TRANSIT"
+      actionDock={(api) => (
+        <StarTravelActionDock
+          comboTier={0}
+          secondsPerTap={1}
+          onTimeSkip={() => {}}
+          onCancelHop={() => {}}
+        />
+      )}
+    >
       {() => (
         <StarTravelScreen
           fromNodeId="Sol"
@@ -545,16 +588,19 @@ export const OrbitingBodyAndScanning: Story = {
     },
   },
   render: () => (
-    <DemoShell phase="ORBITING_BODY" actionDock={(api) => (
-      <OrbitingActionDock
-        isScanned={true}
-        scanRemainingSeconds={0}
-        scanComplete={true}
-        onTimeSkip={() => {}}
-        onApproachLanding={() => {}}
-        onBackToSystem={() => {}}
-      />
-    )}>
+    <DemoShell
+      phase="ORBITING_BODY"
+      actionDock={(api) => (
+        <OrbitingActionDock
+          isScanned={true}
+          scanRemainingSeconds={0}
+          scanComplete={true}
+          onTimeSkip={() => {}}
+          onApproachLanding={() => {}}
+          onBackToSystem={() => {}}
+        />
+      )}
+    >
       {() => (
         <OrbitingScreen
           systemName="Orbiting Earth in Sol"
@@ -587,17 +633,20 @@ export const LandingApproachAndHazard: Story = {
     },
   },
   render: () => (
-    <DemoShell phase="LANDING_APPROACH" actionDock={(api) => (
-      <LandingApproachActionDock
-        landingDurationSeconds={20}
-        descentRemainingSeconds={10}
-        descentComplete={false}
-        safety="unsafe"
-        onTimeSkip={() => {}}
-        onBackToOrbit={() => {}}
-        onLeave={() => {}}
-      />
-    )}>
+    <DemoShell
+      phase="LANDING_APPROACH"
+      actionDock={(api) => (
+        <LandingApproachActionDock
+          landingDurationSeconds={20}
+          descentRemainingSeconds={10}
+          descentComplete={false}
+          safety="unsafe"
+          onTimeSkip={() => {}}
+          onBackToOrbit={() => {}}
+          onLeave={() => {}}
+        />
+      )}
+    >
       {() => (
         <LandingScreen
           systemName="Landing on Mars in Sol"
@@ -626,9 +675,10 @@ export const LandedMining: Story = {
     },
   },
   render: () => (
-    <DemoShell phase="LANDED_MINING" actionDock={(api) => (
-      <MiningActionDock onTakeOff={() => {}} />
-    )}>
+    <DemoShell
+      phase="LANDED_MINING"
+      actionDock={(api) => <MiningActionDock onTakeOff={() => {}} />}
+    >
       {(api) => (
         <MiningScreen
           systemName="Mining Earth in Sol"
@@ -658,14 +708,17 @@ export const PirateEncounter: Story = {
     },
   },
   render: () => (
-    <DemoShell phase="PIRATE_ENCOUNTER" actionDock={(api) => (
-      <PirateScreenActionDock
-        ambushRemainingSeconds={60}
-        onTimeSkip={() => {}}
-        onContinueTransit={() => {}}
-        onResolved={api.resolveAmbush}
-      />
-    )}>
+    <DemoShell
+      phase="PIRATE_ENCOUNTER"
+      actionDock={(api) => (
+        <PirateScreenActionDock
+          ambushRemainingSeconds={60}
+          onTimeSkip={() => {}}
+          onContinueTransit={() => {}}
+          onResolved={api.resolveAmbush}
+        />
+      )}
+    >
       {(api) => (
         <PirateScreen
           ambushRemainingSeconds={60}

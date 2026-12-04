@@ -97,9 +97,7 @@ export function PirateScreenActionDock({
     // Update cadence clicker state
     const now = performance.now();
     const newCombo =
-      now - lastTapRef.current > GAME_CONSTANTS.CLICKER_DECAY_MS
-        ? 0
-        : Math.min(comboTier + 1, 20);
+      now - lastTapRef.current > GAME_CONSTANTS.CLICKER_DECAY_MS ? 0 : Math.min(comboTier + 1, 20);
     setComboTier(newCombo);
     lastTapRef.current = now;
     const nextSkip =

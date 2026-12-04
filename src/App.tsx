@@ -684,11 +684,18 @@ function renderShellScreen(
         onToggleShowWipFeatures,
         <PirateScreenActionDock
           ambushRemainingSeconds={state.ambushRemainingSeconds}
-          onTimeSkip={(comboTier) => view.dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })}
+          onTimeSkip={(comboTier) =>
+            view.dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })
+          }
           onContinueTransit={() =>
             view.dispatch({ type: 'EVADE_PULSE', payload: { evaded: true } })
           }
-          onResolved={() => view.dispatch({ type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} as Readonly<Record<string, number>> } })}
+          onResolved={() =>
+            view.dispatch({
+              type: 'ACKNOWLEDGE_PIRATE_LOSS',
+              payload: { stolenCargo: {} as Readonly<Record<string, number>> },
+            })
+          }
         />
       );
     }
