@@ -113,25 +113,6 @@ function isInsideHandler(node) {
     }
     current = current.parent;
   }
-  return false;
-}
-
-const REACT_HOOKS = new Set([
-  'useState',
-  'useReducer',
-  'useRef',
-  'useMemo',
-  'useCallback',
-  'useEffect',
-  'useLayoutEffect',
-  'useImperativeHandle',
-  'useDebugValue',
-  'useDeferredValue',
-  'useId',
-  'useSyncExternalStore',
-  'useInsertionEffect',
-]);
-
 function isUseStateSetter(node, scope) {
   // Check if this is a call to a function that was returned from useState
   // We track variables that are destructured from useState calls
