@@ -110,7 +110,10 @@ export type GameAction =
       };
     }
   | { type: 'TICK'; payload: { deltaMs: number; deltaSeconds: number } }
-  | { type: 'TIME_SKIP_CLICK'; payload: { comboTier: number } }
+  | {
+      type: 'TIME_SKIP_CLICK';
+      payload: { comboTier: number; destinationHasSpaceport?: boolean };
+    }
   | { type: 'CANCEL_HOP' }
   | { type: 'TRIGGER_PIRATE_AMBUSH' }
   | { type: 'EVADE_PULSE'; payload: { evaded: boolean } }
