@@ -549,7 +549,7 @@ function renderShellScreen(
   onToggleShowWipFeatures: () => void,
   ambush: AmbushView
 ): React.ReactNode {
-  // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
+  // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check -- exhaustive over GamePhase union
   switch (state.gamePhase) {
     case 'STAR_SYSTEM_HUB': {
       const hasSpaceport = view.node.hasSpaceport;
@@ -942,7 +942,7 @@ export const App = () => {
   };
 
   let content: ReactNode;
-  // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
+  // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check -- exhaustive over GamePhase union
   switch (state.gamePhase) {
     case 'INSTALL_GATE':
       content = renderInstallGate(dispatch, showWipFeatures);

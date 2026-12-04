@@ -136,7 +136,7 @@ const rule = {
   create(context) {
     return {
       CallExpression(node) {
-        const scope = context.getScope();
+        const scope = context.sourceCode.getScope(node);
         if (!isUseStateSetter(node, scope)) return;
 
         // Allow if inside a handler/callback

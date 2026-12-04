@@ -57,8 +57,8 @@ const rule = {
           if (text.startsWith('eslint-enable')) continue;
 
           // Check if it's eslint-disable with a rule name (which serves as reason)
-          // e.g., "eslint-disable no-unused-vars"
-          const disableMatch = text.match(/^eslint-disable(-next-line|-line)?\s+([\w-]+)/);
+          // e.g., "eslint-disable no-unused-vars" or "eslint-disable @typescript-eslint/no-explicit-any"
+          const disableMatch = text.match(/^eslint-disable(-next-line|-line)?\s+(@?[\w-]+(?:\/[\w-]+)*)/);
           if (disableMatch && disableMatch[2]) {
             // Has a rule name, that's a reason
             continue;
