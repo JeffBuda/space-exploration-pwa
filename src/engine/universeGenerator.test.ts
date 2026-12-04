@@ -156,7 +156,8 @@ describe('universeGenerator (full-universe seed generation)', () => {
     const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
       frozenNodes,
       frozenEdges,
-      frozenRevealed
+      frozenRevealed,
+      universe.scannedSystemIds
     );
     expect(Object.keys(knownNodes).length).toBe(frozenRevealed.length);
     const revealedSet = new Set(frozenRevealed);
@@ -215,7 +216,8 @@ describe('universeGenerator — additional invariants', () => {
     const visibleEdges = getKnownUniverseSubgraph(
       universe.universeNodes,
       universe.universeEdges,
-      expandedRevealed
+      expandedRevealed,
+      [...universe.scannedSystemIds, frontierNodeId]
     ).knownEdges;
     for (const edge of visibleEdges) {
       expect(allEdgeIds).toContain(edge.id);

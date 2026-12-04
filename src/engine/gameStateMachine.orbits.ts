@@ -7,9 +7,9 @@ import type { GameState, GameAction } from './gameStateMachine.types';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
 import {
   DISCOVERY_CONSTANTS,
+  applyArrivalDiscovery,
   getKnownUniverseSubgraph,
   revealAdjacentOnSystemScan,
-  revealArrivedSystemOnly,
 } from './starMapDiscovery';
 import { isValidAnchoredRoute, sanitizeAnchoredRoute, selectNodeInEditMode } from './routeEngine';
 
@@ -70,7 +70,11 @@ export function handleAcceptTowRecovery(state: GameState): GameState {
     ...state,
     cargo: {},
     currentLocationId: state.lastSpaceportSystemId,
-    revealedNodeIds: revealArrivedSystemOnly(state.revealedNodeIds, state.lastSpaceportSystemId),
+    ...applyArrivalDiscovery(
+      state.universeNodes,
+      state.revealedNodeIds,
+      state.lastSpaceportSystemId
+    ),
     activeRoute: [],
     activeHop: null,
     ambushTriggeredThisLeg: false,
@@ -144,7 +148,8 @@ export function handlePlotRouteNode(state: GameState, action: GameAction): GameS
   const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
     state.universeNodes,
     state.universeEdges,
-    state.revealedNodeIds
+    state.revealedNodeIds,
+    state.scannedSystemIds
   );
   if (!hasNode(knownNodes, nodeId)) return state;
   const next = [...state.activeRoute, nodeId];
@@ -162,7 +167,8 @@ export function handleTapRouteNode(state: GameState, action: GameAction): GameSt
   const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
     state.universeNodes,
     state.universeEdges,
-    state.revealedNodeIds
+    state.revealedNodeIds,
+    state.scannedSystemIds
   );
   if (nodeId !== state.currentLocationId && !hasNode(knownNodes, nodeId)) return state;
   const result = selectNodeInEditMode({
@@ -195,7 +201,8 @@ export function handleLoadRouteSlot(state: GameState, action: GameAction): GameS
   const { knownEdges } = getKnownUniverseSubgraph(
     state.universeNodes,
     state.universeEdges,
-    state.revealedNodeIds
+    state.revealedNodeIds,
+    state.scannedSystemIds
   );
   // Auto-reverse when the ship is already at the saved route's destination so
   // loading the slot heads back the way it came.
@@ -233,6 +240,7 @@ function scanSystem(state: GameState, targetId: string): GameState {
     currentEnergy: state.currentEnergy - DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST,
     revealedNodeIds: scan.revealedNodeIds,
     scannedSystemIds: scan.scannedSystemIds,
+    universeNodes: scan.universeNodes,
   };
 }
 

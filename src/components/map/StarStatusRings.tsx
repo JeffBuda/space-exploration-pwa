@@ -8,8 +8,8 @@ export interface StarStatusRingsProps {
 
 /**
  * Renders aura / inspection / spaceport / frontier rings around a star.
- * `node.isFrontier` means "known but not yet scanned": a dashed amber ring marks
- * systems whose outgoing hyperlanes are still uncharted.
+ * `node.isFrontier` means "known but neither visited nor scanned": a dashed amber
+ * ring marks such systems. The current system never shows it.
  */
 export function StarStatusRings({ node, isCurrent, isInspected }: StarStatusRingsProps) {
   return (
@@ -25,7 +25,7 @@ export function StarStatusRings({ node, isCurrent, isInspected }: StarStatusRing
           strokeOpacity="0.85"
         />
       )}
-      {node.isFrontier && (
+      {node.isFrontier && !isCurrent && (
         <circle
           r="13.5"
           fill="none"

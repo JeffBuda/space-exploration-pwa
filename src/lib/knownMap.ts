@@ -11,7 +11,7 @@ import { getKnownUniverseSubgraph } from '@/engine/starMapDiscovery';
 
 type KnownMapSource = Pick<
   GameState,
-  'universeNodes' | 'universeEdges' | 'revealedNodeIds' | 'scannedSystemIds'
+  'universeNodes' | 'universeEdges' | 'revealedNodeIds' | 'scannedSystemIds' | 'currentLocationId'
 >;
 
 export interface KnownMapView {
@@ -20,22 +20,28 @@ export interface KnownMapView {
 }
 
 /**
- * Known-only map: unrevealed systems and hyperlanes never appear. Known systems
- * render as discovered; `isFrontier` marks known-but-unscanned systems whose
- * outgoing hyperlanes are still uncharted.
+ * Known-only map: unrevealed systems and hyperlanes never appear (a hyperlane is
+ * charted only once one endpoint is scanned). Known systems render as discovered;
+ * `isFrontier` marks known systems that have been neither visited nor scanned, so
+ * the current and scanned systems are never frontier.
  */
 export function buildKnownMapView(source: KnownMapSource): KnownMapView {
   const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
     source.universeNodes,
     source.universeEdges,
-    source.revealedNodeIds
+    source.revealedNodeIds,
+    source.scannedSystemIds
   );
   const scanned = new Set(source.scannedSystemIds);
   return {
     nodes: Object.fromEntries(
       Object.entries(knownNodes).map(([id, node]) => [
         id,
-        { ...node, isDiscovered: true, isFrontier: !scanned.has(id) },
+        {
+          ...node,
+          isDiscovered: true,
+          isFrontier: node.isFrontier && !scanned.has(id) && id !== source.currentLocationId,
+        },
       ])
     ),
     edges: [...knownEdges],

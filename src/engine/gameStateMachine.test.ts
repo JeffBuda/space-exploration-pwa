@@ -11,7 +11,7 @@ import {
   GAME_CONSTANTS,
 } from './constants';
 import { generateUniverseFromSeed } from './universeGenerator';
-import { getDirectNeighborIds } from './starMapDiscovery';
+import { assertValidDiscoveryInvariants, getDirectNeighborIds } from './starMapDiscovery';
 import { cycleDurationForRarity } from '@/lib/game';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -31,7 +31,8 @@ function deepFreeze<T>(value: T): T {
 }
 
 // Real ids from the seeded universe: NA is a Sol neighbor (no spaceport) that has a
-// further neighbor NB; both are known so Sol → NA → NB is a legal known-space route.
+// further neighbor NB; both are known and NA is scanned, so Sol → NA → NB is a legal
+// charted route (a lane out of an unscanned system is never routable).
 const WORLD = createInitialGameState('test-seed');
 const NA = must(
   getDirectNeighborIds('sol', WORLD.universeEdges).find(
@@ -56,6 +57,7 @@ function freshState(overrides: Partial<GameState> = {}): GameState {
   return deepFreeze({
     ...createInitialGameState('test-seed'),
     revealedNodeIds: KNOWN_AB,
+    scannedSystemIds: [...WORLD.scannedSystemIds, NA],
     ...overrides,
   });
 }
@@ -1091,7 +1093,11 @@ describe('route / map actions', () => {
   });
 
   it('CHART_FRONTIER_EDGE deducts 5 EN and preserves gamePhase', () => {
-    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', currentEnergy: 100 });
+    const state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      currentEnergy: 100,
+      scannedSystemIds: WORLD.scannedSystemIds, // NA is revealed but not yet scanned
+    });
     const result = gameReducer(state, {
       type: 'CHART_FRONTIER_EDGE',
       payload: { frontierNodeId: NA }, // must be a revealed, unscanned universe node id
@@ -1411,7 +1417,11 @@ describe('deterministic universe & fog of war', () => {
   });
 
   it('CHART_FRONTIER_EDGE reveals the neighbors of the charted system', () => {
-    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', currentEnergy: 100 });
+    const state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      currentEnergy: 100,
+      scannedSystemIds: WORLD.scannedSystemIds, // NA is revealed but not yet scanned
+    });
     const result = gameReducer(state, {
       type: 'CHART_FRONTIER_EDGE',
       payload: { frontierNodeId: NA },
@@ -1623,5 +1633,88 @@ describe('deterministic universe & fog of war — additional invariants', () => 
     // Exact same array/object references preserved
     expect(result.universeEdges).toBe(universeEdgesRef);
     expect(result.universeBodies).toBe(universeBodiesRef);
+  });
+});
+
+// ── Discovery invariants across every arrival / scan path ───────────────────
+
+describe('discovery invariants: visited & scanned systems are never frontier', () => {
+  const base = (overrides: Partial<GameState> = {}): GameState =>
+    deepFreeze({
+      ...createInitialGameState('test-seed'),
+      revealedNodeIds: KNOWN_AB,
+      gamePhase: 'IN_TRANSIT' as const,
+      ...overrides,
+    });
+  const tick = { type: 'TICK', payload: { deltaMs: 1000, deltaSeconds: 1 } } as const;
+
+  const expectVisited = (state: GameState, id: string) => {
+    expect(state.currentLocationId).toBe(id);
+    expect(state.universeNodes[id].isFrontier).toBe(false);
+    expect(state.universeNodes[id].isDiscovered).toBe(true);
+    assertValidDiscoveryInvariants(state);
+  };
+
+  it('the initial state satisfies the invariants', () => {
+    expect(NA).not.toBe('sol');
+    assertValidDiscoveryInvariants(createInitialGameState('test-seed'));
+    expect(createInitialGameState('test-seed').universeNodes[NA].isFrontier).toBe(true);
+  });
+
+  it('TICK arrival marks the destination visited, not frontier', () => {
+    const arrived = gameReducer(base({ activeHop: hop('sol', NA, 0, 5), activeRoute: [NA] }), tick);
+    expectVisited(arrived, NA);
+    expect(arrived.scannedSystemIds).not.toContain(NA);
+  });
+
+  it('TIME_SKIP_CLICK arrival marks the destination visited, not frontier', () => {
+    const arrived = gameReducer(base({ activeHop: hop('sol', NA, 1, 5), activeRoute: [NA] }), {
+      type: 'TIME_SKIP_CLICK',
+      payload: { comboTier: 0 },
+    });
+    expectVisited(arrived, NA);
+  });
+
+  it('CANCEL_HOP back to the origin clears a stale frontier flag', () => {
+    const cancelled = gameReducer(
+      base({ currentLocationId: NA, activeHop: hop(NA, NB, 30, 5), activeRoute: [NB] }),
+      { type: 'CANCEL_HOP' }
+    );
+    expectVisited(cancelled, NA);
+  });
+
+  it('ACCEPT_TOW_RECOVERY clears the frontier flag of the recovery port', () => {
+    const towed = gameReducer(
+      base({ gamePhase: 'UNSAFE_RECOVERY', currentLocationId: NB, lastSpaceportSystemId: NA }),
+      { type: 'ACCEPT_TOW_RECOVERY' }
+    );
+    expectVisited(towed, NA);
+  });
+
+  it('ACKNOWLEDGE_PIRATE_LOSS arrival marks the destination visited', () => {
+    const arrived = gameReducer(
+      base({
+        gamePhase: 'PIRATE_LOSS',
+        activeHop: hop('sol', NA, 0, 5),
+        activeRoute: [NA],
+      }),
+      { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } }
+    );
+    expectVisited(arrived, NA);
+  });
+
+  it('SCAN_CURRENT_SYSTEM and CHART_FRONTIER_EDGE mark the scanned system non-frontier', () => {
+    const arrived = gameReducer(base({ activeHop: hop('sol', NA, 0, 5), activeRoute: [NA] }), tick);
+    const scanned = gameReducer(arrived, { type: 'SCAN_CURRENT_SYSTEM' });
+    expect(scanned.scannedSystemIds).toContain(NA);
+    expectVisited(scanned, NA);
+
+    const hub = base({ gamePhase: 'STAR_SYSTEM_HUB', scannedSystemIds: WORLD.scannedSystemIds });
+    const charted = gameReducer(hub, {
+      type: 'CHART_FRONTIER_EDGE',
+      payload: { frontierNodeId: NA },
+    });
+    expect(charted.universeNodes[NA]).toMatchObject({ isFrontier: false, isDiscovered: true });
+    assertValidDiscoveryInvariants(charted);
   });
 });

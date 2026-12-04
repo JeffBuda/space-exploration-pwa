@@ -11,6 +11,9 @@
  *    its unvisited neighbors stay hidden under fog of war.
  *  - Scanning a system (`revealAdjacentOnSystemScan`) reveals its neighbors and
  *    the hyperlanes that connect them.
+ *  - Visited and scanned systems are never `isFrontier` (`markSystemVisited`).
+ *  - A hyperlane is charted (visible + routable) only when both ends are revealed
+ *    AND at least one end is scanned; lanes out of an unscanned system stay hidden.
  *  - Pathfinding / rendering operate on `getKnownUniverseSubgraph` only.
  */
 import { GAME_CONSTANTS } from './constants';
@@ -33,12 +36,6 @@ export interface PositionedNode {
   readonly id: string;
   readonly x: number;
   readonly y: number;
-}
-
-export interface SystemScanResult {
-  readonly revealedNodeIds: readonly string[];
-  readonly scannedSystemIds: readonly string[];
-  readonly newlyRevealedIds: readonly string[];
 }
 
 export interface KnownUniverseSubgraph {
@@ -103,9 +100,56 @@ export function revealArrivedSystemOnly(
 }
 
 /**
- * System scan rule: scanning `systemId` marks it scanned and reveals its adjacent
- * nodes (1..5 seeded neighbors) plus the connecting hyperlanes. Unknown node IDs
- * are ignored so `revealedNodeIds ⊆ universeNodes` always holds.
+ * Returns `universeNodes` with `systemId` marked visited: `isDiscovered: true`
+ * and `isFrontier: false`. A visited or scanned system is never a frontier.
+ * Immutable; the same reference is returned when nothing changes (or the id is
+ * unknown), so callers can cheaply preserve referential equality.
+ */
+export function markSystemVisited(
+  universeNodes: Readonly<Record<string, StarNode>>,
+  systemId: string
+): Readonly<Record<string, StarNode>> {
+  const node = Object.prototype.hasOwnProperty.call(universeNodes, systemId)
+    ? universeNodes[systemId]
+    : undefined;
+  if (!node || (node.isDiscovered && !node.isFrontier)) return universeNodes;
+  return { ...universeNodes, [systemId]: { ...node, isDiscovered: true, isFrontier: false } };
+}
+
+/** Discovery fields that change when the ship arrives at (or returns to) a system. */
+export interface ArrivalDiscoveryPatch {
+  readonly revealedNodeIds: readonly string[];
+  readonly universeNodes: Readonly<Record<string, StarNode>>;
+}
+
+/**
+ * Full arrival rule: reveal ONLY the arrived system (never its neighbors) and
+ * mark it visited so it can never render or behave as `[FRONTIER]`.
+ */
+export function applyArrivalDiscovery(
+  universeNodes: Readonly<Record<string, StarNode>>,
+  revealedNodeIds: readonly string[],
+  arrivedNodeId: string
+): ArrivalDiscoveryPatch {
+  return {
+    revealedNodeIds: revealArrivedSystemOnly(revealedNodeIds, arrivedNodeId),
+    universeNodes: markSystemVisited(universeNodes, arrivedNodeId),
+  };
+}
+
+/** Result of scanning a system: discovery ids plus the updated node records. */
+export interface SystemScanResult {
+  readonly revealedNodeIds: readonly string[];
+  readonly scannedSystemIds: readonly string[];
+  readonly newlyRevealedIds: readonly string[];
+  readonly universeNodes: Readonly<Record<string, StarNode>>;
+}
+
+/**
+ * System scan rule: scanning `systemId` marks it scanned (and no longer frontier)
+ * and reveals its adjacent nodes (1..5 seeded neighbors) plus the connecting
+ * hyperlanes. Unknown node IDs are ignored so `revealedNodeIds ⊆ universeNodes`
+ * always holds.
  */
 export function revealAdjacentOnSystemScan(
   universeNodes: Readonly<Record<string, StarNode>>,
@@ -119,6 +163,7 @@ export function revealAdjacentOnSystemScan(
       revealedNodeIds: [...revealedNodeIds],
       scannedSystemIds: [...scannedSystemIds],
       newlyRevealedIds: [],
+      universeNodes,
     };
   }
   const knownSet = new Set(revealedNodeIds);
@@ -129,27 +174,72 @@ export function revealAdjacentOnSystemScan(
     revealedNodeIds: dedupeIds([...revealedNodeIds, systemId, ...validNeighbors]),
     scannedSystemIds: dedupeIds([...scannedSystemIds, systemId]),
     newlyRevealedIds: validNeighbors.filter((id) => !knownSet.has(id)),
+    universeNodes: markSystemVisited(universeNodes, systemId),
   };
 }
 
 /**
  * Fog-of-war subgraph selector: filters nodes and edges strictly to known systems
  * so pathfinding and UI rendering never traverse or expose unknown space.
+ *
+ * A hyperlane is only charted — visible AND routable — when both endpoints are
+ * revealed AND at least one endpoint has been scanned (the lane was mapped from
+ * that end). Outgoing lanes of an unscanned system, including a cross-lane
+ * between two revealed-but-unscanned neighbors, stay hidden until a scan.
  */
 export function getKnownUniverseSubgraph(
   universeNodes: Readonly<Record<string, StarNode>>,
   universeEdges: readonly RouteEdge[],
-  revealedNodeIds: readonly string[]
+  revealedNodeIds: readonly string[],
+  scannedSystemIds: readonly string[]
 ): KnownUniverseSubgraph {
   const knownSet = new Set(revealedNodeIds);
+  const scannedSet = new Set(scannedSystemIds);
   return {
     knownNodes: Object.fromEntries(
       Object.entries(universeNodes).filter(([id]) => knownSet.has(id))
     ),
     knownEdges: universeEdges.filter(
-      (edge) => knownSet.has(edge.sourceId) && knownSet.has(edge.targetId)
+      (edge) =>
+        knownSet.has(edge.sourceId) &&
+        knownSet.has(edge.targetId) &&
+        (scannedSet.has(edge.sourceId) || scannedSet.has(edge.targetId))
     ),
   };
+}
+
+/** Subset of `GameState` the discovery invariants inspect. */
+export interface DiscoveryInvariantState {
+  readonly currentLocationId: string;
+  readonly revealedNodeIds: readonly string[];
+  readonly scannedSystemIds: readonly string[];
+  readonly universeNodes: Readonly<Record<string, StarNode>>;
+}
+
+function assertSystemIsKnownNotFrontier(
+  nodes: Readonly<Record<string, StarNode>>,
+  systemId: string,
+  label: string
+): void {
+  const node = Object.prototype.hasOwnProperty.call(nodes, systemId) ? nodes[systemId] : undefined;
+  if (!node) throw new Error(`${label} "${systemId}" is missing from universeNodes`);
+  if (node.isFrontier) throw new Error(`${label} "${systemId}" must not be isFrontier`);
+  if (!node.isDiscovered) throw new Error(`${label} "${systemId}" must be isDiscovered`);
+}
+
+/**
+ * Pure invariant check: the current system is revealed, discovered and never a
+ * frontier; every scanned system is likewise discovered and non-frontier.
+ * Throws a descriptive Error on the first violation; returns void otherwise.
+ */
+export function assertValidDiscoveryInvariants(state: DiscoveryInvariantState): void {
+  if (!state.revealedNodeIds.includes(state.currentLocationId)) {
+    throw new Error(`currentLocationId "${state.currentLocationId}" is not in revealedNodeIds`);
+  }
+  assertSystemIsKnownNotFrontier(state.universeNodes, state.currentLocationId, 'Current system');
+  state.scannedSystemIds.forEach((id) =>
+    assertSystemIsKnownNotFrontier(state.universeNodes, id, 'Scanned system')
+  );
 }
 
 // ── Generator-time layout spacing ────────────────────────────────────────────
