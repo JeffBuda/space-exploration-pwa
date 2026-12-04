@@ -653,7 +653,7 @@ export const PirateEncounter: Story = {
         onResolved={api.resolveAmbush}
       />
     )}>
-      {() => (
+      {(api) => (
         <PirateScreen
           ambushRemainingSeconds={60}
           systemName="Pirate Ambush — Traveling to Barnard"
