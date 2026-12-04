@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
 import { getVisibleDrawerTabs } from '@/lib/featureFlags';
 import { gameReducer, type GameState, type GameAction } from '@/engine/gameStateMachine';
-import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
+import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import {
   formatElapsedDuration,
   formatElapsedDurationDHMS,
@@ -43,7 +43,13 @@ import { formatLogEntry } from '@/components/layout/drawer/logFormat';
 import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
 
 const ROUTE_SLOT_ID = 'slot-1';
-const SCAN_DURATION_SECONDS = 30;
+
+/** Orbital scan progress (0-100) from the engine's remaining-seconds timer. */
+function scanProgressPercent(scanned: boolean, remainingSeconds: number): number {
+  if (scanned) return 100;
+  const total = GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS;
+  return Math.round(Math.min(1, Math.max(0, 1 - remainingSeconds / total)) * 100);
+}
 
 function cargoSlots(cargo: Readonly<Record<string, number>>) {
   return Object.entries(cargo).map(([symbol, quantity]) => ({ symbol, quantity }));
@@ -335,9 +341,9 @@ function renderOrbitingBody(
               .filter((element): element is PeriodicElement => element !== undefined)
           : []
       }
-      scanProgress={0} // Controlled by action dock
+      scanProgress={scanProgressPercent(scanned, state.scanRemainingSeconds)}
       scanComplete={scanned}
-      scanRemainingSeconds={SCAN_DURATION_SECONDS} // Controlled by action dock
+      scanRemainingSeconds={state.scanRemainingSeconds}
     />
   );
 }
@@ -452,6 +458,11 @@ function renderShell(
         drawerData={{
           currentLocationId,
           activeRoute: [...activeRoute],
+          currentEnergy,
+          maxEnergy: state.maxEnergy,
+          // Engine-computed summary (generated-universe edges); NavTab's legacy fallback
+          // only knows the static starmap edges and renders 0 hops for generated routes.
+          summary: view.summary,
           cargoHold: cargoSlots(cargo),
           discoveredElementIds,
           // Captain's Log: actual state-transition log entries from the live

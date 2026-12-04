@@ -110,6 +110,7 @@ function MapOverlay({
   activeRoute,
   onClose,
   onEditModeNodeTap,
+  onInspectNode,
 }: {
   nodes: Record<string, StarNode>;
   edges: RouteEdge[];
@@ -117,6 +118,8 @@ function MapOverlay({
   activeRoute: string[];
   onClose: () => void;
   onEditModeNodeTap: (id: string) => void;
+  /** Info-mode tap: lets the parent open the System Telemetry panel for the node. */
+  onInspectNode: (id: string) => void;
 }) {
   const [mode, setMode] = useState<MapInteractionMode>('edit_route');
   const [inspected, setInspected] = useState<string | null>(null);
@@ -126,7 +129,13 @@ function MapOverlay({
     },
     [onEditModeNodeTap]
   );
-  const handleInfoTap = useCallback((id: string) => setInspected(id), []);
+  const handleInfoTap = useCallback(
+    (id: string) => {
+      setInspected(id);
+      onInspectNode(id);
+    },
+    [onInspectNode]
+  );
   return (
     <div className="z-70 fixed inset-0 flex flex-col bg-background">
       <div className="flex items-center justify-between border-b border-border p-2">
@@ -242,6 +251,7 @@ export function NavTab(props: NavTabProps) {
           onEditModeNodeTap={(id) => {
             onEditModeNodeTap?.(id);
           }}
+          onInspectNode={(id) => setInspected(config.nodes[id] ?? null)}
         />
       )}
     </div>

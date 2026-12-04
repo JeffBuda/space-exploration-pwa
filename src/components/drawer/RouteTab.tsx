@@ -1,5 +1,6 @@
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { formatDuration } from '@/lib/game';
+import { formatHudEnergy } from '@/lib/hudTitle';
 import type { MapInteractionMode, RouteSummary, StarNode } from '@/engine/mapTypes';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 import { ActionButton } from '@/components/elements/ActionButton';
@@ -126,7 +127,7 @@ function RouteTelemetryHeader({
         <div
           className={`font-mono text-sm font-bold ${summary.canAfford ? 'text-[hsl(var(--color-warning))]' : 'text-[hsl(var(--color-danger))]'}`}
         >
-          {summary.totalEnergyCost} / {currentEnergy} EN
+          {summary.totalEnergyCost} / {formatHudEnergy(currentEnergy)} EN
         </div>
       </div>
       <div className="text-right">

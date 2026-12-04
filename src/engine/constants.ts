@@ -15,6 +15,10 @@ export const GAME_CONSTANTS = {
   INITIAL_ENERGY: 100,
   MAX_ENERGY: 100,
 
+  // ── Orbital body scan ────────────────────────────────────────────────
+  /** Seconds to scan a celestial body from orbit (before time-skip taps). */
+  BODY_SCAN_DURATION_SECONDS: 30,
+
   // ── Frontier charting ────────────────────────────────────────────────
   FRONTIER_SCAN_ENERGY_COST: 5,
   FRONTIER_SCAN_DURATION_SECONDS: 120,

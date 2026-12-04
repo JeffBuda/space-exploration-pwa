@@ -98,10 +98,16 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
 // ── Star system hub ──────────────────────────────────────────────────────────
 
 export function handleSelectBody(state: GameState, action: GameAction): GameState {
+  const { bodyId } = (action as { payload: { bodyId: string } }).payload;
   return {
     ...state,
-    selectedBodyId: (action as { payload: { bodyId: string } }).payload.bodyId,
+    selectedBodyId: bodyId,
     gamePhase: 'ORBITING_BODY',
+    // Start the orbital scan timer for a body that has not been scanned yet;
+    // without it the scan never runs and the player is stuck pre-scan.
+    scanRemainingSeconds: state.scannedBodyIds.includes(bodyId)
+      ? 0
+      : GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS,
   };
 }
 

@@ -1,0 +1,115 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
+import { deepFreeze } from '@/test/deepFreeze';
+import { NavTab } from './NavTab';
+
+const node = (id: string, x: number, overrides: Partial<StarNode> = {}): StarNode => ({
+  id,
+  name: id.toUpperCase(),
+  x,
+  y: 0,
+  isDiscovered: true,
+  hasSpaceport: id === 'sol',
+  isFrontier: false,
+  safety: 'Safe',
+  bodyCount: 2,
+  resourceHints: ['He'],
+  ...overrides,
+});
+
+const NODES = deepFreeze<Record<string, StarNode>>({
+  sol: node('sol', 0),
+  aaa: node('aaa', 3),
+  bbb: node('bbb', 6, { isFrontier: true }),
+});
+const EDGES = deepFreeze<RouteEdge[]>([
+  { id: 'sol-aaa', sourceId: 'sol', targetId: 'aaa', distanceLY: 3 },
+  { id: 'aaa-bbb', sourceId: 'aaa', targetId: 'bbb', distanceLY: 3 },
+]);
+const SUMMARY = deepFreeze<RouteSummary>({
+  legs: [
+    {
+      legIndex: 0,
+      fromNodeId: 'sol',
+      toNodeId: 'aaa',
+      toNodeName: 'AAA',
+      distanceLY: 3,
+      energyCost: 4,
+      durationSeconds: 180,
+    },
+    {
+      legIndex: 1,
+      fromNodeId: 'aaa',
+      toNodeId: 'bbb',
+      toNodeName: 'BBB',
+      distanceLY: 3,
+      energyCost: 4,
+      durationSeconds: 180,
+    },
+  ],
+  totalDistanceLY: 6,
+  totalEnergyCost: 8,
+  totalDurationSeconds: 360,
+  canAfford: true,
+  energyShortfall: 0,
+});
+
+function renderNav(overrides: Partial<Parameters<typeof NavTab>[0]> = {}) {
+  const props = {
+    nodes: NODES,
+    edges: EDGES,
+    currentLocationId: 'sol',
+    activeRoute: ['aaa', 'bbb'],
+    currentEnergy: 91.13415,
+    maxEnergy: 100,
+    summary: SUMMARY,
+    onChartFrontierEdge: vi.fn(),
+    ...overrides,
+  };
+  render(<NavTab {...props} />);
+  return props;
+}
+
+describe('NavTab', () => {
+  // jsdom has no ResizeObserver; the star map viewport hook needs one.
+  beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('renders the engine-supplied itinerary summary (hops, cost) instead of a legacy fallback', () => {
+    renderNav();
+    expect(screen.getByText('Anchored Itinerary (2 Hops)')).toBeInTheDocument();
+    expect(screen.getByText('8 / 91 EN')).toBeInTheDocument(); // energy floored like the HUD
+  });
+
+  it('System Info tap on a frontier node opens telemetry and charts the sector edge', async () => {
+    const props = renderNav({ activeRoute: [] });
+    await userEvent.click(screen.getByRole('button', { name: 'Open Star Map' }));
+    await userEvent.click(screen.getByRole('button', { name: 'System Info' }));
+    await userEvent.click(screen.getByLabelText('BBB'));
+
+    expect(screen.getByText('System Telemetry', { exact: false })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Chart Sector Edge/ }));
+    expect(props.onChartFrontierEdge).toHaveBeenCalledWith('bbb');
+  });
+
+  it('Edit Route tap forwards the node id to the route handler', async () => {
+    const onEditModeNodeTap = vi.fn();
+    renderNav({ activeRoute: [], onEditModeNodeTap });
+    await userEvent.click(screen.getByRole('button', { name: 'Open Star Map' }));
+    await userEvent.click(screen.getByLabelText('AAA'));
+    expect(onEditModeNodeTap).toHaveBeenCalledWith('aaa');
+  });
+});

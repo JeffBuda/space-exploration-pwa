@@ -147,6 +147,27 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(result.selectedBodyId).toBe('earth');
   });
 
+  it('SELECT_BODY on an unscanned body starts the scan timer (and it can complete)', () => {
+    const state = deepFreeze(freshState({ gamePhase: 'STAR_SYSTEM_HUB', scanRemainingSeconds: 0 }));
+    const orbit = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });
+    expect(orbit.scanRemainingSeconds).toBe(30);
+    expect(orbit.scannedBodyIds).toEqual([]);
+
+    const done = gameReducer(orbit, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 20 } });
+    expect(done.scanRemainingSeconds).toBe(0);
+    expect(done.scannedBodyIds).toEqual(['earth']);
+  });
+
+  it('SELECT_BODY on an already-scanned body does not restart the scan', () => {
+    const state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      scannedBodyIds: ['earth'],
+      scanRemainingSeconds: 12,
+    });
+    const orbit = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });
+    expect(orbit.scanRemainingSeconds).toBe(0);
+  });
+
   it('ENTER_SPACEPORT with hasSpaceport: true moves to SPACEPORT_WELCOME', () => {
     const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
     const result = gameReducer(state, {
@@ -513,6 +534,49 @@ describe('PIRATE_ENCOUNTER', () => {
   it('PIRATE_BREACH → PIRATE_LOSS', () => {
     const state = encounter();
     expect(gameReducer(state, { type: 'PIRATE_BREACH' }).gamePhase).toBe('PIRATE_LOSS');
+  });
+
+  it('TICK counts the ambush countdown down without resolving it', () => {
+    const state = deepFreeze(encounter({ ambushRemainingSeconds: 30 }));
+    const result = gameReducer(state, {
+      type: 'TICK',
+      payload: { deltaMs: 10000, deltaSeconds: 10 },
+    });
+    expect(result.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(result.ambushRemainingSeconds).toBe(20);
+  });
+
+  it('TICK expiry of the ambush countdown → PIRATE_LOSS (clamped at 0)', () => {
+    const state = deepFreeze(encounter({ ambushRemainingSeconds: 5, cargo: {} }));
+    const result = gameReducer(state, {
+      type: 'TICK',
+      payload: { deltaMs: 30000, deltaSeconds: 30 },
+    });
+    expect(result.gamePhase).toBe('PIRATE_LOSS');
+    expect(result.ambushRemainingSeconds).toBe(0);
+  });
+
+  it('ambush expiry on an empty hold, then acknowledging, costs exactly 5 EN and resumes transit', () => {
+    const state = deepFreeze(
+      encounter({ currentEnergy: 50, cargo: {}, ambushRemainingSeconds: 30 })
+    );
+    const lost = gameReducer(state, {
+      type: 'TICK',
+      payload: { deltaMs: 30000, deltaSeconds: 30 },
+    });
+    expect(lost.gamePhase).toBe('PIRATE_LOSS');
+    // Solar regen keeps ticking during the ambush; the penalty applies on acknowledge only.
+    expect(lost.currentEnergy).toBeGreaterThanOrEqual(50);
+
+    const resumed = gameReducer(lost, {
+      type: 'ACKNOWLEDGE_PIRATE_LOSS',
+      payload: { stolenCargo: {} },
+    });
+    expect(resumed.gamePhase).toBe('IN_TRANSIT');
+    expect(resumed.currentEnergy).toBeCloseTo(
+      lost.currentEnergy - PIRATE_EMPTY_HOLD_ENERGY_PENALTY
+    );
+    expect(resumed.activeHop).toEqual(state.activeHop);
   });
 });
 

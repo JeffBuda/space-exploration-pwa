@@ -14,10 +14,10 @@ export function handleStartOrAdvanceScan(state: GameState, action: GameAction): 
   const scanned = state.scannedBodyIds.includes(bodyId)
     ? state.scannedBodyIds
     : [...state.scannedBodyIds, bodyId];
-  // Initialize scan timer on first scan attempt (30 seconds)
+  // Initialize scan timer on first scan attempt
   const scanRemainingSeconds = state.scannedBodyIds.includes(bodyId)
     ? state.scanRemainingSeconds
-    : 30;
+    : GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS;
   return {
     ...state,
     selectedBodyId: bodyId,
