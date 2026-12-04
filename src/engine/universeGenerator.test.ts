@@ -4,12 +4,14 @@ import {
   type CelestialBody,
   FULL_PERIODIC_ELEMENTS,
   generateUniverseFromSeed,
-  getAdjacentNodeIds,
-  getVisibleUniverseEdges,
-  getVisibleUniverseNodes,
-  revealAroundNode,
   rollInitialBodyElements,
 } from './universeGenerator';
+import {
+  getDirectNeighborIds,
+  getKnownUniverseSubgraph,
+  revealAdjacentOnSystemScan,
+  revealArrivedSystemOnly,
+} from './starMapDiscovery';
 import { createScopedRng } from './codexNaming';
 
 function deepFreeze<T>(value: T): T {
@@ -37,7 +39,7 @@ function collectAllReachableFromSol(
     for (const id of nextFrontier) {
       visited.add(id);
     }
-    const neighbors = nextFrontier.flatMap((id) => getAdjacentNodeIds(id, edges));
+    const neighbors = nextFrontier.flatMap((id) => getDirectNeighborIds(id, edges));
     step(neighbors);
   };
   if (nodes['sol']) {
@@ -140,7 +142,7 @@ describe('universeGenerator (full-universe seed generation)', () => {
     const frozenEdges = deepFreeze(universe.universeEdges);
     const frozenRevealed = deepFreeze(universe.revealedNodeIds);
 
-    const directSolNeighbors = getAdjacentNodeIds('sol', frozenEdges);
+    const directSolNeighbors = getDirectNeighborIds('sol', frozenEdges);
     expect(directSolNeighbors.length).toBeGreaterThan(0);
 
     expect(frozenRevealed).toContain('sol');
@@ -151,22 +153,32 @@ describe('universeGenerator (full-universe seed generation)', () => {
     const totalSystemsCount = Object.keys(frozenNodes).length;
     expect(frozenRevealed.length).toBeLessThan(totalSystemsCount);
 
-    const visibleInitialNodes = getVisibleUniverseNodes(frozenNodes, frozenRevealed);
-    expect(Object.keys(visibleInitialNodes).length).toBe(frozenRevealed.length);
-
-    const visibleInitialEdges = getVisibleUniverseEdges(frozenEdges, frozenRevealed);
+    const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
+      frozenNodes,
+      frozenEdges,
+      frozenRevealed
+    );
+    expect(Object.keys(knownNodes).length).toBe(frozenRevealed.length);
     const revealedSet = new Set(frozenRevealed);
-    for (const edge of visibleInitialEdges) {
+    for (const edge of knownEdges) {
       expect(revealedSet.has(edge.sourceId)).toBe(true);
       expect(revealedSet.has(edge.targetId)).toBe(true);
     }
 
+    // Arrival reveals only the arrived system; scanning it reveals its neighbors.
     const targetNeighbor = directSolNeighbors[0];
-    const expandedRevealed = revealAroundNode(frozenRevealed, targetNeighbor, frozenEdges);
-    expect(expandedRevealed).not.toBe(frozenRevealed);
-    expect(expandedRevealed.length).toBeGreaterThanOrEqual(frozenRevealed.length);
-    for (const n of getAdjacentNodeIds(targetNeighbor, frozenEdges)) {
-      expect(expandedRevealed).toContain(n);
+    const arrived = revealArrivedSystemOnly(frozenRevealed, targetNeighbor);
+    expect(arrived).toEqual(frozenRevealed);
+    const scanned = revealAdjacentOnSystemScan(
+      frozenNodes,
+      frozenRevealed,
+      universe.scannedSystemIds,
+      targetNeighbor,
+      frozenEdges
+    );
+    expect(scanned.revealedNodeIds).not.toBe(frozenRevealed);
+    for (const n of getDirectNeighborIds(targetNeighbor, frozenEdges)) {
+      expect(scanned.revealedNodeIds).toContain(n);
     }
   });
 });
@@ -179,18 +191,20 @@ describe('universeGenerator — additional invariants', () => {
     const allNodeIds = Object.keys(universe.universeNodes);
     const allEdgeIds = universe.universeEdges.map((e) => e.id);
 
-    // Simulate charting a frontier node
-    const frontierNodeId = allNodeIds.find(
-      (id) => id !== 'sol' && !universe.revealedNodeIds.includes(id)
+    // Simulate scanning a revealed, unscanned frontier node
+    const frontierNodeId = universe.revealedNodeIds.find(
+      (id) => !universe.scannedSystemIds.includes(id)
     );
     expect(frontierNodeId).toBeDefined();
     if (!frontierNodeId) throw new Error('No frontier node found');
 
-    const expandedRevealed = revealAroundNode(
+    const expandedRevealed = revealAdjacentOnSystemScan(
+      universe.universeNodes,
       universe.revealedNodeIds,
+      universe.scannedSystemIds,
       frontierNodeId,
       universe.universeEdges
-    );
+    ).revealedNodeIds;
 
     // All newly revealed nodes must exist in the original universe
     for (const nodeId of expandedRevealed) {
@@ -198,7 +212,11 @@ describe('universeGenerator — additional invariants', () => {
     }
 
     // All visible edges must exist in the original universe
-    const visibleEdges = getVisibleUniverseEdges(universe.universeEdges, expandedRevealed);
+    const visibleEdges = getKnownUniverseSubgraph(
+      universe.universeNodes,
+      universe.universeEdges,
+      expandedRevealed
+    ).knownEdges;
     for (const edge of visibleEdges) {
       expect(allEdgeIds).toContain(edge.id);
     }

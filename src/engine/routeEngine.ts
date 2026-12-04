@@ -9,6 +9,7 @@
  */
 import { GAME_CONSTANTS } from './constants';
 import { generateCodexSystemName } from './codexNaming';
+import { getEdgeTravelMetrics } from './starMapDiscovery';
 import type {
   EditModeSelectionResult,
   FrontierExpansionResult,
@@ -19,17 +20,6 @@ import type {
 } from './mapTypes';
 
 // ── Helpers ──────────────────────────────────────────────────────────────
-
-/** Energy cost for a hyperlane of the given distance (ceiled integer). */
-function energyCostForDistance(distanceLY: number): number {
-  return Math.ceil(distanceLY * GAME_CONSTANTS.ENERGY_PER_LY);
-}
-
-/** Travel time in whole minutes (rounded, minimum 1 minute). */
-function durationSecondsForDistance(distanceLY: number): number {
-  const minutes = Math.max(1, Math.round((distanceLY * GAME_CONSTANTS.SECONDS_PER_LY) / 60));
-  return minutes * 60;
-}
 
 /** Find an edge between two nodes (bidirectional). */
 function findEdge(
@@ -103,7 +93,7 @@ export function findShortestPath(
   // Build adjacency map with energy costs
   const adj = new Map<string, Array<{ to: string; cost: number }>>();
   for (const e of edges) {
-    const cost = energyCostForDistance(e.distanceLY);
+    const cost = getEdgeTravelMetrics(e.distanceLY).energyCost;
     const aList = adj.get(e.sourceId) ?? [];
     aList.push({ to: e.targetId, cost });
     adj.set(e.sourceId, aList);
@@ -154,6 +144,31 @@ export function findShortestPath(
   }
   path.push(fromNodeId);
   return path.reverse();
+}
+
+/**
+ * Chain legs from `fromId` through each of `stops` over `edges`: a direct
+ * hyperlane is taken as-is, otherwise the lowest-energy path is used. Returns
+ * the post-origin node list (every intermediate system included), or null when
+ * any leg is unreachable. Keeps plotted routes inside the known subgraph.
+ */
+export function expandRouteThroughEdges(
+  fromId: string,
+  stops: readonly string[],
+  edges: readonly RouteEdge[]
+): string[] | null {
+  return (
+    stops.reduce<{ tail: string; path: string[] } | null>(
+      (acc, stop) => {
+        if (acc === null) return null;
+        const leg = findEdge(edges, acc.tail, stop)
+          ? [acc.tail, stop]
+          : findShortestPath(edges, acc.tail, stop);
+        return leg === null ? null : { tail: stop, path: [...acc.path, ...leg.slice(1)] };
+      },
+      { tail: fromId, path: [] }
+    )?.path ?? null
+  );
 }
 
 // ── Edit-mode selection logic ────────────────────────────────────────────
@@ -229,8 +244,7 @@ export function computeRouteSummary(
     if (!toNode) continue;
 
     const distanceLY = resolveLegDistance(nodes, edges, fromId, toId);
-    const energyCost = energyCostForDistance(distanceLY);
-    const durationSeconds = durationSecondsForDistance(distanceLY);
+    const { energyCost, durationSeconds } = getEdgeTravelMetrics(distanceLY);
 
     legs.push({
       legIndex: i,

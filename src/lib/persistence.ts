@@ -91,12 +91,25 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const store = tx.objectStore(STORE_NAME);
       const request = store.get(KEY);
-      request.onsuccess = () => resolve((request.result as PersistedRun | undefined) ?? null);
+      request.onsuccess = () => resolve(toValidPersistedRun(request.result));
       request.onerror = () => reject(request.error);
       tx.oncomplete = () => db.close();
       tx.onerror = () => reject(tx.error);
     });
   });
+}
+
+/**
+ * Accept a stored run only when it still matches the current save shape. Legacy
+ * saves (e.g. missing `scannedSystemIds` or universe fields) resolve to null so
+ * the app boots a fresh seeded run instead of crashing on undefined fields.
+ */
+function toValidPersistedRun(value: unknown): PersistedRun | null {
+  const run = value as { state?: unknown; lastTimestampMs?: unknown } | null | undefined;
+  if (run === null || run === undefined || typeof run !== 'object') return null;
+  return isValidGameState(run.state) && isValidTimestamp(run.lastTimestampMs)
+    ? (run as PersistedRun)
+    : null;
 }
 
 /** Drop the persisted run (used by New Run / Reset). */
@@ -160,7 +173,8 @@ function isValidUniverseState(state: Partial<GameState>): boolean {
     isPlainRecord(state.universeNodes) &&
     Array.isArray(state.universeEdges) &&
     isPlainRecord(state.universeBodies) &&
-    isStringArray(state.revealedNodeIds)
+    isStringArray(state.revealedNodeIds) &&
+    isStringArray(state.scannedSystemIds)
   );
 }
 

@@ -1,20 +1,16 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
 import { getVisibleDrawerTabs } from '@/lib/featureFlags';
-import { gameReducer, type GameState, type GameAction } from '@/engine/gameStateMachine';
+import type { GameState, GameAction } from '@/engine/gameStateMachine';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import {
   formatElapsedDuration,
   formatElapsedDurationDHMS,
   type OfflineResolution,
 } from '@/engine/offlineProgression';
-import {
-  computeRouteSummary,
-  removeRouteStopAtIndex,
-  selectNodeInEditMode,
-} from '@/engine/routeEngine';
+import { computeRouteSummary, removeRouteStopAtIndex } from '@/engine/routeEngine';
 import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
-import { getVisibleUniverseEdges, getVisibleUniverseNodes } from '@/engine/universeGenerator';
+import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
 import type { CelestialBody as EngineCelestialBody } from '@/engine/gameStateMachine.types';
 import { getPortMarket } from '@/lib/market';
 import { cycleDurationForRarity, getElementBySymbol, type CelestialBody } from '@/lib/game';
@@ -115,7 +111,8 @@ interface HubView {
   onContinueRoute: () => void;
   onEditModeNodeTap: (nodeId: string) => void;
   onRemoveStopAtIndex: (legIndex: number) => void;
-  onChartFrontierEdge: (frontierNodeId: string) => void;
+  isCurrentSystemScanned: boolean;
+  onScanSystem: () => void;
   onSaveRouteSlot: () => void;
   onLoadRouteSlot: () => void;
 }
@@ -194,7 +191,8 @@ function renderStarTravel(
     onContinueRoute: () => {},
     onEditModeNodeTap: () => {},
     onRemoveStopAtIndex: () => {},
-    onChartFrontierEdge: () => {},
+    isCurrentSystemScanned: true,
+    onScanSystem: () => {},
     onSaveRouteSlot: () => {},
     onLoadRouteSlot: () => {},
   };
@@ -490,7 +488,8 @@ function renderShell(
           onEditModeNodeTap: view.onEditModeNodeTap,
           onRemoveStopAtIndex: view.onRemoveStopAtIndex,
           onEngageWarp: view.onContinueRoute,
-          onChartFrontierEdge: view.onChartFrontierEdge,
+          isCurrentSystemScanned: view.isCurrentSystemScanned,
+          onScanSystem: view.onScanSystem,
           onSaveRouteSlot: view.onSaveRouteSlot,
           onLoadRouteSlot: view.onLoadRouteSlot,
           debug,
@@ -720,17 +719,16 @@ export const App = () => {
   const systemBodies = state.universeBodies[state.currentLocationId] ?? [];
   const bodyById = useMemo(() => buildBodyMap(systemBodies), [systemBodies]);
   const screenBodies = useMemo(() => systemBodies.map(toScreenBody), [systemBodies]);
-  // Fog of war: only revealed systems reach the map. Revealed systems render as
-  // discovered so the player can see and tap the frontier they have uncovered.
-  const mapNodes = useMemo<Record<string, StarNode>>(() => {
-    const visible = getVisibleUniverseNodes(state.universeNodes, state.revealedNodeIds);
-    return Object.fromEntries(
-      Object.entries(visible).map(([id, mapNode]) => [id, { ...mapNode, isDiscovered: true }])
-    );
-  }, [state.universeNodes, state.revealedNodeIds]);
-  const mapEdges = useMemo<RouteEdge[]>(
-    () => [...getVisibleUniverseEdges(state.universeEdges, state.revealedNodeIds)],
-    [state.universeEdges, state.revealedNodeIds]
+  // Fog of war: only the known subgraph reaches the map and pathfinding.
+  const { nodes: mapNodes, edges: mapEdges } = useMemo(
+    () =>
+      buildKnownMapView({
+        universeNodes: state.universeNodes,
+        universeEdges: state.universeEdges,
+        revealedNodeIds: state.revealedNodeIds,
+        scannedSystemIds: state.scannedSystemIds,
+      }),
+    [state.universeNodes, state.universeEdges, state.revealedNodeIds, state.scannedSystemIds]
   );
   const [, setRouteError] = useState<string | null>(null);
 
@@ -747,38 +745,14 @@ export const App = () => {
   );
 
   // ── Route / map handlers ───────────────────────────────────────────────
-  // Route edits are computed with the pure route engine (selectNodeInEditMode
-  // gives contiguous tail-pop / middle-sever via slice(0, index + 1)) and then
-  // applied through the reducer with PLOT_ROUTE_NODE / CLEAR_ROUTE.
+  // Route edits are planned on the known subgraph (selectNodeInEditMode gives
+  // contiguous tail-pop / middle-sever) and applied through the reducer with
+  // PLOT_ROUTE_NODE / CLEAR_ROUTE.
 
   const handleEditModeNodeTap = (nodeId: string) => {
-    const result = selectNodeInEditMode({
-      currentLocationId: state.currentLocationId,
-      activeRoute: state.activeRoute,
-      tappedNodeId: nodeId,
-      nodes: mapNodes,
-      edges: mapEdges,
-    });
-    setRouteError(result.error ?? null);
-    if (result.error) return;
-    if (result.activeRoute.length === 0) {
-      dispatch({ type: 'CLEAR_ROUTE' });
-      return;
-    }
-    const current = state.activeRoute;
-    const next = result.activeRoute;
-    // Plain tail append → a single append action.
-    if (
-      next.length === current.length + 1 &&
-      next[next.length - 1] === nodeId &&
-      current.every((id, i) => next[i] === id)
-    ) {
-      dispatch({ type: 'PLOT_ROUTE_NODE', payload: { nodeId } });
-      return;
-    }
-    // Tail pop or middle sever → rebuild the canonical stop list.
-    dispatch({ type: 'CLEAR_ROUTE' });
-    for (const id of next) dispatch({ type: 'PLOT_ROUTE_NODE', payload: { nodeId: id } });
+    const plan = planEditModeTap(state, nodeId);
+    setRouteError(plan.error);
+    plan.actions.forEach(dispatch);
   };
 
   const handleRemoveStopAtIndex = (legIndex: number) => {
@@ -807,16 +781,9 @@ export const App = () => {
     });
   };
 
-  const handleChartFrontierEdge = (frontierNodeId: string) => {
-    // The engine owns both the affordability guard and the fog-of-war reveal;
-    // the full graph already lives in the persisted universe.
-    const preview = gameReducer(state, {
-      type: 'CHART_FRONTIER_EDGE',
-      payload: { frontierNodeId },
-    });
-    if (preview.currentEnergy === state.currentEnergy) return;
-    dispatch({ type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId } });
-  };
+  // The engine owns the affordability guard and the fog-of-war reveal; the full
+  // graph already lives in the persisted universe.
+  const handleScanSystem = () => dispatch({ type: 'SCAN_CURRENT_SYSTEM' });
 
   const handleSaveRouteSlot = () =>
     dispatch({ type: 'SAVE_ROUTE_SLOT', payload: { slotId: ROUTE_SLOT_ID } });
@@ -831,7 +798,8 @@ export const App = () => {
     onContinueRoute: handleEngageWarp,
     onEditModeNodeTap: handleEditModeNodeTap,
     onRemoveStopAtIndex: handleRemoveStopAtIndex,
-    onChartFrontierEdge: handleChartFrontierEdge,
+    isCurrentSystemScanned: state.scannedSystemIds.includes(state.currentLocationId),
+    onScanSystem: handleScanSystem,
     onSaveRouteSlot: handleSaveRouteSlot,
     onLoadRouteSlot: handleLoadRouteSlot,
   };

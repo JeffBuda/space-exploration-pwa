@@ -59,6 +59,8 @@ export interface GameState {
   universeBodies: Readonly<Record<string, readonly CelestialBody[]>>;
   /** Fog of war: ['sol', ...directNeighborsOfSol] at new-game start. */
   revealedNodeIds: readonly string[];
+  /** Systems whose outgoing hyperlanes have been revealed by a System Scan. */
+  scannedSystemIds: readonly string[];
 
   // ── Existing run & navigation state ───────────────────────────────────────
   gamePhase: GamePhase;
@@ -145,4 +147,5 @@ export type GameAction =
   | { type: 'CLEAR_ROUTE' }
   | { type: 'SAVE_ROUTE_SLOT'; payload: { slotId: string } }
   | { type: 'LOAD_ROUTE_SLOT'; payload: { slotId: string } }
+  | { type: 'SCAN_CURRENT_SYSTEM' }
   | { type: 'CHART_FRONTIER_EDGE'; payload: { frontierNodeId: string } };

@@ -10,7 +10,12 @@ import {
 } from './constants';
 import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 import { createScopedRng } from './codexNaming';
-import { generateUniverseFromSeed, revealAroundNode } from './universeGenerator';
+import { generateUniverseFromSeed } from './universeGenerator';
+import {
+  getDirectNeighborIds,
+  getKnownUniverseSubgraph,
+  revealArrivedSystemOnly,
+} from './starMapDiscovery';
 
 // ── Phase-independent overlays ───────────────────────────────────────────────
 
@@ -37,6 +42,7 @@ export function resetNewRun(state: GameState): GameState {
     universeEdges: universe.universeEdges,
     universeBodies: universe.universeBodies,
     revealedNodeIds: universe.revealedNodeIds,
+    scannedSystemIds: universe.scannedSystemIds,
     credits: GAME_CONSTANTS.INITIAL_CREDITS,
     currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
     cargo: {},
@@ -128,7 +134,14 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
   if (!(firstLegEnergyCost > 0)) return state;
   if (state.currentEnergy < firstLegEnergyCost) return state;
 
+  // The first leg must run along a hyperlane inside the known/revealed subgraph.
   const toNodeId = state.activeRoute[0];
+  const { knownEdges } = getKnownUniverseSubgraph(
+    state.universeNodes,
+    state.universeEdges,
+    state.revealedNodeIds
+  );
+  if (!getDirectNeighborIds(state.currentLocationId, knownEdges).includes(toNodeId)) return state;
   return {
     ...state,
     currentEnergy: state.currentEnergy - firstLegEnergyCost,
@@ -180,13 +193,13 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
 
   if (direction === 'BUY') {
     if (state.credits < total) return state;
-    next = { ...state, credits: Math.floor(state.credits - total) };
+    next = { ...state, credits: Math.max(0, Math.floor(state.credits - total)) };
     const current = next.cargo[symbol] ?? 0;
     next.cargo = { ...next.cargo, [symbol]: current + quantity };
   } else {
     const current = state.cargo[symbol] ?? 0;
     if (current < quantity) return state;
-    next = { ...state, credits: Math.floor(state.credits + total) };
+    next = { ...state, credits: Math.max(0, Math.floor(state.credits + total)) };
     const nextCargo = { ...next.cargo };
     const remaining = current - quantity;
     if (remaining === 0) {
@@ -219,7 +232,7 @@ function applyTick(state: GameState, remaining: number, hasSpaceport: boolean): 
     ...state,
     currentLocationId: hop.toNodeId,
     lastSpaceportSystemId: hasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
-    revealedNodeIds: revealAroundNode(state.revealedNodeIds, hop.toNodeId, state.universeEdges),
+    revealedNodeIds: revealArrivedSystemOnly(state.revealedNodeIds, hop.toNodeId),
     activeRoute: state.activeRoute.slice(1),
     activeHop: null,
     ambushTriggeredThisLeg: false,
@@ -329,7 +342,7 @@ export function handleCancelHop(state: GameState): GameState {
   return {
     ...state,
     currentLocationId: hop.fromNodeId,
-    revealedNodeIds: revealAroundNode(state.revealedNodeIds, hop.fromNodeId, state.universeEdges),
+    revealedNodeIds: revealArrivedSystemOnly(state.revealedNodeIds, hop.fromNodeId),
     activeRoute: [],
     activeHop: null,
     ambushTriggeredThisLeg: false,
@@ -410,7 +423,7 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
       ...next,
       currentLocationId: hop.toNodeId,
       lastSpaceportSystemId: destinationHasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
-      revealedNodeIds: revealAroundNode(state.revealedNodeIds, hop.toNodeId, state.universeEdges),
+      revealedNodeIds: revealArrivedSystemOnly(state.revealedNodeIds, hop.toNodeId),
       activeRoute: state.activeRoute.slice(1),
       activeHop: null,
       ambushTriggeredThisLeg: false,

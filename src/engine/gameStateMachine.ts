@@ -51,6 +51,7 @@ import {
   handleSaveRouteSlot,
   handleLoadRouteSlot,
   handleChartFrontierEdge,
+  handleScanCurrentSystem,
 } from './gameStateMachine.orbits';
 
 // Re-export the public API from a single module.
@@ -72,6 +73,7 @@ export function createInitialGameState(seed: string): GameState {
     universeEdges: universe.universeEdges,
     universeBodies: universe.universeBodies,
     revealedNodeIds: universe.revealedNodeIds,
+    scannedSystemIds: universe.scannedSystemIds,
     gamePhase: 'INSTALL_GATE',
     credits: GAME_CONSTANTS.INITIAL_CREDITS,
     currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
@@ -135,6 +137,7 @@ const HANDLERS: Record<string, StateHandler> = {
   CLEAR_ROUTE: handleClearRoute,
   SAVE_ROUTE_SLOT: (state, action) => handleSaveRouteSlot(state, action),
   LOAD_ROUTE_SLOT: (state, action) => handleLoadRouteSlot(state, action),
+  SCAN_CURRENT_SYSTEM: handleScanCurrentSystem,
   CHART_FRONTIER_EDGE: (state, action) => handleChartFrontierEdge(state, action),
 };
 

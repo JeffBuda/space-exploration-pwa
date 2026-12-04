@@ -9,13 +9,13 @@
  *     minable Periodic Table elements, and matching pre-scan resource hints.
  *  3. Guaranteed coverage of all 118 Periodic Table elements (atomic numbers
  *     1..118) across Safe minable bodies.
- *  4. Initial fog-of-war visibility (`revealedNodeIds`) containing only `sol`
- *     and its immediate 1-hop neighbor systems, plus immutable expansion helpers.
+ *  4. Initial fog-of-war visibility (`revealedNodeIds` / `scannedSystemIds`):
+ *     `sol` is known and pre-scanned, revealing its 1..5 direct neighbors.
+ *     Discovery rules live in `starMapDiscovery.ts`.
  *
  * Strictly pure TypeScript: zero React, DOM, Date, or Math.random() calls,
  * and zero array mutations (`.push`, `.pop`, `.splice`, `.sort`, `.reverse`).
  */
-import { GAME_CONSTANTS } from './constants';
 import type { RouteEdge, StarNode } from './mapTypes';
 import type { CelestialBody } from './gameStateMachine.types';
 import {
@@ -27,6 +27,13 @@ import {
   randomIntInclusive,
   type SeededRng,
 } from './codexNaming';
+import {
+  DISCOVERY_CONSTANTS,
+  createInitialDiscoveryState,
+  enforceNonOverlappingCoordinates,
+  getSystemNeighborQuota,
+  syncEdgeDistancesToCoordinates,
+} from './starMapDiscovery';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -47,6 +54,7 @@ export interface GeneratedUniverse {
   readonly universeEdges: readonly RouteEdge[];
   readonly universeBodies: Readonly<Record<string, readonly CelestialBody[]>>;
   readonly revealedNodeIds: readonly string[];
+  readonly scannedSystemIds: readonly string[];
 }
 
 // ── Canonical 118-Element Table (Atomic Numbers 1..118) ──────────────────────
@@ -366,9 +374,42 @@ function radialRingForIndex(index: number, totalSystems: number): number {
 }
 
 function baseRadiusForRing(radialRing: number, rng: SeededRng): number {
-  if (radialRing === 1) return 3.2 + rng() * 3.8;
-  if (radialRing === 2) return 7.2 + rng() * 6.5;
-  return 14.0 + rng() * 9.0;
+  if (radialRing === 1) return 3.2 + rng() * 3.2;
+  if (radialRing === 2) return 6.4 + rng() * 4.6;
+  return 11.0 + rng() * 5.0;
+}
+
+/** Hyperlane reach used while placing: leaves headroom under MAX_EDGE_DISTANCE_LY for relaxation. */
+const TETHER_GAPS_LY: readonly number[] = [6.4, 5.8, 5.2, 4.6, 4.0, 3.4, 3.0];
+
+/**
+ * Keeps every system within hyperlane reach of an already-placed one: a candidate
+ * that landed too far from the cluster is pulled toward its nearest neighbor
+ * (first gap that still respects the minimum spacing wins).
+ */
+function tetherToCluster(
+  candidate: Coord,
+  existing: readonly RawNodeDraft[],
+  minSpacing: number
+): Coord {
+  const nearest = existing.reduce<RawNodeDraft | null>(
+    (best, node) =>
+      best === null ||
+      Math.hypot(candidate.x - node.x, candidate.y - node.y) <
+        Math.hypot(candidate.x - best.x, candidate.y - best.y)
+        ? node
+        : best,
+    null
+  );
+  if (nearest === null) return candidate;
+  const dist = Math.hypot(candidate.x - nearest.x, candidate.y - nearest.y);
+  if (dist <= TETHER_GAPS_LY[0] || dist === 0) return candidate;
+  const pulledAt = (gap: number): Coord => ({
+    x: roundOneDecimal(nearest.x + ((candidate.x - nearest.x) * gap) / dist),
+    y: roundOneDecimal(nearest.y + ((candidate.y - nearest.y) * gap) / dist),
+  });
+  const gap = TETHER_GAPS_LY.find((g) => isFarEnough(pulledAt(g), existing, minSpacing));
+  return gap === undefined ? candidate : pulledAt(gap);
 }
 
 function placeNode(
@@ -383,7 +424,11 @@ function placeNode(
   const baseRadius = baseRadiusForRing(radialRing, rng);
   // Golden-angle spiral keeps successive systems spread around the sector.
   const baseAngle = (index * 2.399963229728653 + rng() * 0.45) % (Math.PI * 2);
-  const coord = resolveValidCoord(baseRadius, baseAngle, existing, minSpacing);
+  const coord = tetherToCluster(
+    resolveValidCoord(baseRadius, baseAngle, existing, minSpacing),
+    existing,
+    minSpacing
+  );
   return {
     id: `sys-${String(index).padStart(3, '0')}`,
     x: coord.x,
@@ -393,27 +438,35 @@ function placeNode(
 }
 
 /**
- * Generates deterministic, non-overlapping star system coordinates outward from Sol (0, 0).
+ * Generates deterministic, non-overlapping star system coordinates outward from
+ * Sol (0, 0). Candidate placement avoids collisions up front; a final relaxation
+ * pass guarantees every pair is at least `MIN_LAYOUT_SPACING_LY` apart.
  */
 export function generateNodeCoordinates(
   originalSeed: string,
   totalSystems: number
 ): readonly RawNodeDraft[] {
   const rng = createScopedRng(`${originalSeed}::sector-layout`);
-  const minSpacing = Math.max(GAME_CONSTANTS.MIN_NODE_SPACING_LY * 1.6, 2.4);
-  return Array.from({ length: totalSystems }).reduce<readonly RawNodeDraft[]>(
+  const minSpacing = DISCOVERY_CONSTANTS.MIN_LAYOUT_SPACING_LY;
+  const placed = Array.from({ length: totalSystems }).reduce<readonly RawNodeDraft[]>(
     (acc, _, idx) => [...acc, placeNode(idx, acc, totalSystems, minSpacing, rng)],
     []
   );
+  const spaced = enforceNonOverlappingCoordinates(
+    Object.fromEntries(placed.map((draft) => [draft.id, draft]))
+  );
+  return placed.map((draft) => spaced[draft.id]);
 }
 
-// ── Connected Hyperlane Graph ────────────────────────────────────────────────
+// ── Connected Hyperlane Graph (1..5 outgoing links per system) ───────────────
 
 interface NodePair {
   readonly from: RawNodeDraft;
   readonly to: RawNodeDraft;
   readonly dist: number;
 }
+
+const SOL_ID = 'sol';
 
 function hasEdgeBetween(edgeList: readonly RouteEdge[], aId: string, bId: string): boolean {
   return edgeList.some(
@@ -425,11 +478,31 @@ function degreeOf(edgeList: readonly RouteEdge[], nodeId: string): number {
   return edgeList.filter((e) => e.sourceId === nodeId || e.targetId === nodeId).length;
 }
 
+/**
+ * Maximum degree a node may reach. Sol is capped at its seeded 1..5 quota so its
+ * starter horizon is exactly that many neighbors; every other system may link to
+ * up to `MAX_OUTGOING_EDGES`.
+ */
+function degreeCapFor(originalSeed: string, nodeId: string): number {
+  return nodeId === SOL_ID
+    ? getSystemNeighborQuota(originalSeed, SOL_ID)
+    : DISCOVERY_CONSTANTS.MAX_OUTGOING_EDGES;
+}
+
+function makeEdge(a: RawNodeDraft, b: RawNodeDraft, dist: number): RouteEdge {
+  return {
+    id: `${a.id}--${b.id}`,
+    sourceId: a.id,
+    targetId: b.id,
+    distanceLY: Math.max(DISCOVERY_CONSTANTS.MIN_EDGE_DISTANCE_LY, dist),
+  };
+}
+
 function nearestPairFor(
   candidate: RawNodeDraft,
-  connected: readonly RawNodeDraft[]
+  anchors: readonly RawNodeDraft[]
 ): NodePair | null {
-  return connected.reduce<NodePair | null>((innerBest, anchor) => {
+  return anchors.reduce<NodePair | null>((innerBest, anchor) => {
     const dist = distanceBetweenCoords(anchor, candidate);
     return innerBest === null || dist < innerBest.dist
       ? { from: anchor, to: candidate, dist }
@@ -438,11 +511,11 @@ function nearestPairFor(
 }
 
 function findNearestPair(
-  connected: readonly RawNodeDraft[],
+  anchors: readonly RawNodeDraft[],
   unconnected: readonly RawNodeDraft[]
 ): NodePair | null {
   return unconnected.reduce<NodePair | null>((best, candidate) => {
-    const nearest = nearestPairFor(candidate, connected);
+    const nearest = nearestPairFor(candidate, anchors);
     if (nearest === null) return best;
     return best === null || nearest.dist < best.dist ? nearest : best;
   }, null);
@@ -453,65 +526,82 @@ interface MstAcc {
   readonly edges: readonly RouteEdge[];
 }
 
-/** Prim's Minimum Spanning Tree rooted at index 0 ('sol') — guarantees reachability. */
-function buildMstEdges(drafts: readonly RawNodeDraft[]): readonly RouteEdge[] {
+/**
+ * Prim's Minimum Spanning Tree rooted at 'sol' — guarantees reachability while
+ * respecting each node's degree cap. A freshly attached node always has spare
+ * capacity, so the tree can never stall.
+ */
+function buildMstEdges(
+  originalSeed: string,
+  drafts: readonly RawNodeDraft[]
+): readonly RouteEdge[] {
   const initial: MstAcc = { connectedIds: new Set([drafts[0].id]), edges: [] };
   return Array.from({ length: drafts.length - 1 }).reduce<MstAcc>((acc) => {
-    const connected = drafts.filter((d) => acc.connectedIds.has(d.id));
+    const anchors = drafts.filter(
+      (d) =>
+        acc.connectedIds.has(d.id) && degreeOf(acc.edges, d.id) < degreeCapFor(originalSeed, d.id)
+    );
     const unconnected = drafts.filter((d) => !acc.connectedIds.has(d.id));
-    const best = findNearestPair(connected, unconnected);
+    const best = findNearestPair(anchors, unconnected);
     if (best === null) return acc;
-    const edge: RouteEdge = {
-      id: `${best.from.id}--${best.to.id}`,
-      sourceId: best.from.id,
-      targetId: best.to.id,
-      distanceLY: Math.max(1.0, best.dist),
-    };
     return {
       connectedIds: new Set([...acc.connectedIds, best.to.id]),
-      edges: [...acc.edges, edge],
+      edges: [...acc.edges, makeEdge(best.from, best.to, best.dist)],
     };
   }, initial).edges;
 }
 
-/** Adds short secondary hyperlane loops for strategic multi-hop route choices. */
-function addLoopEdges(
+function nearestLinkableNeighbor(
+  originalSeed: string,
+  node: RawNodeDraft,
   drafts: readonly RawNodeDraft[],
-  mstEdges: readonly RouteEdge[],
-  rng: SeededRng
+  edges: readonly RouteEdge[]
+): NodePair | null {
+  const candidates = drafts.filter(
+    (other) =>
+      other.id !== node.id &&
+      !hasEdgeBetween(edges, node.id, other.id) &&
+      distanceBetweenCoords(node, other) <= DISCOVERY_CONSTANTS.MAX_EDGE_DISTANCE_LY &&
+      degreeOf(edges, other.id) < degreeCapFor(originalSeed, other.id)
+  );
+  return nearestPairFor(node, candidates);
+}
+
+/** Adds the nearest in-range links until `node` reaches its seeded neighbor quota. */
+function fillNodeToQuota(
+  originalSeed: string,
+  node: RawNodeDraft,
+  drafts: readonly RawNodeDraft[],
+  edges: readonly RouteEdge[]
 ): readonly RouteEdge[] {
-  return drafts.reduce<readonly RouteEdge[]>((accEdges, nodeA, idxA) => {
-    const candidates = drafts
-      .slice(idxA + 1)
-      .map((nodeB) => ({ nodeB, dist: distanceBetweenCoords(nodeA, nodeB) }))
-      .filter(({ dist }) => dist <= 7.5);
-    return candidates.reduce<readonly RouteEdge[]>((innerEdges, { nodeB, dist }) => {
-      if (hasEdgeBetween(innerEdges, nodeA.id, nodeB.id)) return innerEdges;
-      if (degreeOf(innerEdges, nodeA.id) >= 4 || degreeOf(innerEdges, nodeB.id) >= 4)
-        return innerEdges;
-      if (rng() > 0.38) return innerEdges;
-      const loopEdge: RouteEdge = {
-        id: `${nodeA.id}--${nodeB.id}`,
-        sourceId: nodeA.id,
-        targetId: nodeB.id,
-        distanceLY: Math.max(1.0, dist),
-      };
-      return [...innerEdges, loopEdge];
-    }, accEdges);
-  }, mstEdges);
+  const quota = Math.min(
+    getSystemNeighborQuota(originalSeed, node.id),
+    degreeCapFor(originalSeed, node.id)
+  );
+  if (degreeOf(edges, node.id) >= quota) return edges;
+  const pair = nearestLinkableNeighbor(originalSeed, node, drafts, edges);
+  if (pair === null) return edges;
+  return fillNodeToQuota(originalSeed, node, drafts, [
+    ...edges,
+    makeEdge(pair.to, pair.from, pair.dist),
+  ]);
 }
 
 /**
- * Builds a guaranteed-connected hyperlane graph (MST + short local loops)
- * using purely immutable operations.
+ * Builds a guaranteed-connected hyperlane graph: an MST backbone plus seeded
+ * local links so every system ends with 1..5 neighbors at varied distances
+ * (`MIN_EDGE_DISTANCE_LY`..`MAX_EDGE_DISTANCE_LY` where geometry allows).
+ * Purely immutable.
  */
 export function generateConnectedEdges(
   originalSeed: string,
   drafts: readonly RawNodeDraft[]
 ): readonly RouteEdge[] {
-  const rng = createScopedRng(`${originalSeed}::sector-edges`);
   if (drafts.length <= 1) return [];
-  return addLoopEdges(drafts, buildMstEdges(drafts), rng);
+  return drafts.reduce<readonly RouteEdge[]>(
+    (edges, node) => fillNodeToQuota(originalSeed, node, drafts, edges),
+    buildMstEdges(originalSeed, drafts)
+  );
 }
 
 // ── Body Composition ─────────────────────────────────────────────────────────
@@ -734,64 +824,6 @@ export function ensureAll118ElementsCovered(
   );
 }
 
-// ── Fog of War Selectors & Expansion Helpers ─────────────────────────────────
-
-/**
- * Returns the immediate 1-hop neighbor system IDs connected to `nodeId`.
- */
-export function getAdjacentNodeIds(nodeId: string, edges: readonly RouteEdge[]): readonly string[] {
-  const neighbors = edges.flatMap((edge) =>
-    edge.sourceId === nodeId ? [edge.targetId] : edge.targetId === nodeId ? [edge.sourceId] : []
-  );
-  return dedupeStrings(neighbors);
-}
-
-/**
- * Computes the updated fog-of-war `revealedNodeIds` after arriving at or charting
- * `focusNodeId`, revealing `focusNodeId` and its direct 1-hop adjacent systems
- * without mutating inputs.
- */
-export function revealAroundNode(
-  revealedNodeIds: readonly string[],
-  focusNodeId: string,
-  edges: readonly RouteEdge[]
-): readonly string[] {
-  return dedupeStrings([
-    ...revealedNodeIds,
-    focusNodeId,
-    ...getAdjacentNodeIds(focusNodeId, edges),
-  ]);
-}
-
-/**
- * Pure selector returning only the star systems currently revealed through fog of war.
- */
-export function getVisibleUniverseNodes(
-  universeNodes: Readonly<Record<string, StarNode>>,
-  revealedNodeIds: readonly string[]
-): Readonly<Record<string, StarNode>> {
-  const revealedSet = new Set(revealedNodeIds);
-  return Object.fromEntries(Object.entries(universeNodes).filter(([id]) => revealedSet.has(id)));
-}
-
-/**
- * Pure selector returning hyperlane edges visible under fog of war.
- *
- * An edge is visible only when both endpoints are revealed. Because arriving
- * at or charting a node reveals its direct 1-hop neighbors, every hyperlane
- * incident to a revealed system is charted, while edges between two
- * unrevealed systems stay hidden.
- */
-export function getVisibleUniverseEdges(
-  universeEdges: readonly RouteEdge[],
-  revealedNodeIds: readonly string[]
-): readonly RouteEdge[] {
-  const revealedSet = new Set(revealedNodeIds);
-  return universeEdges.filter(
-    (edge) => revealedSet.has(edge.sourceId) && revealedSet.has(edge.targetId)
-  );
-}
-
 // ── Main Entry Point ─────────────────────────────────────────────────────────
 
 interface UniverseBuildAcc {
@@ -869,7 +901,7 @@ export function generateUniverseFromSeed(
   const clampedSystemCount = Math.max(12, Math.floor(systemCount));
 
   const drafts = generateNodeCoordinates(normalizedSeed, clampedSystemCount);
-  const edges = generateConnectedEdges(normalizedSeed, drafts);
+  const rawEdges = generateConnectedEdges(normalizedSeed, drafts);
 
   const built = drafts.reduce<UniverseBuildAcc>(
     (acc, draft) => buildSystemEntry(acc, draft, normalizedSeed),
@@ -878,14 +910,17 @@ export function generateUniverseFromSeed(
 
   const bodiesWithFullCoverage = ensureAll118ElementsCovered(normalizedSeed, drafts, built.bodies);
   const syncedNodes = syncSystemResourceHints(built.nodes, bodiesWithFullCoverage);
-  // Initial fog of war: reveal only 'sol' and its immediate 1-hop neighbor systems.
-  const initialRevealed = revealAroundNode(['sol'], 'sol', edges);
+  // Keep every hyperlane's distance (and thus energy/duration) equal to its drawn length.
+  const edges = syncEdgeDistancesToCoordinates(syncedNodes, rawEdges);
+  // Initial fog of war: 'sol' is known and pre-scanned, revealing its 1..5 neighbors.
+  const discovery = createInitialDiscoveryState(edges);
 
   return {
     originalSeed: normalizedSeed,
     universeNodes: syncedNodes,
     universeEdges: edges,
     universeBodies: bodiesWithFullCoverage,
-    revealedNodeIds: initialRevealed,
+    revealedNodeIds: discovery.revealedNodeIds,
+    scannedSystemIds: discovery.scannedSystemIds,
   };
 }

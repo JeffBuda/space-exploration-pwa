@@ -6,11 +6,12 @@
  * fixtures can build the same hard-coded-seed universe the app persists,
  * without crossing that boundary.
  */
+export { generateUniverseFromSeed, type CelestialBody } from '../engine/universeGenerator';
 export {
-  generateUniverseFromSeed,
-  getAdjacentNodeIds,
-  type CelestialBody,
-} from '../engine/universeGenerator';
+  getDirectNeighborIds,
+  getKnownUniverseSubgraph,
+  revealAdjacentOnSystemScan,
+} from '../engine/starMapDiscovery';
 export { createInitialGameState } from '../engine/gameStateMachine';
 export type { GameState } from '../engine/gameStateMachine.types';
 export { computeRouteSummary } from '../engine/routeEngine';

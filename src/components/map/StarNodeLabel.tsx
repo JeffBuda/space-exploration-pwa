@@ -35,7 +35,7 @@ export function StarNodeLabel({ node, isCurrent, isSelected }: StarNodeLabelProp
         <text
           y="30"
           textAnchor="middle"
-          fill="hsl(var(--accent))"
+          fill="hsl(var(--color-warning))"
           fontSize="7.5"
           className="font-mono"
         >

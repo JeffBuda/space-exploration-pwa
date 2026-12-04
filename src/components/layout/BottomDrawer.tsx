@@ -59,7 +59,9 @@ export interface BottomDrawerTabData {
   onClearRoute?: () => void;
   onRemoveStopAtIndex?: (idx: number) => void;
   onEngageWarp?: () => void;
-  onChartFrontierEdge?: (frontierNodeId: string) => void;
+  /** False until the current system is scanned (drives the Scan System CTA). */
+  isCurrentSystemScanned?: boolean;
+  onScanSystem?: () => void;
   onSaveRouteSlot?: (slotId: string) => void;
   onLoadRouteSlot?: (slotId: string) => void;
 }
@@ -156,7 +158,8 @@ function renderNavPanel(data: BottomDrawerTabData) {
       onClearRoute={data.onClearRoute}
       onRemoveStopAtIndex={data.onRemoveStopAtIndex}
       onEngageWarp={data.onEngageWarp}
-      onChartFrontierEdge={data.onChartFrontierEdge}
+      isCurrentSystemScanned={data.isCurrentSystemScanned}
+      onScanSystem={data.onScanSystem}
       onSaveRouteSlot={data.onSaveRouteSlot}
       onLoadRouteSlot={data.onLoadRouteSlot}
     />

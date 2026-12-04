@@ -2,16 +2,19 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { getPortMarket } from '../../src/lib/market';
 import { ELEMENTS } from '../../src/lib/elements';
 import { cycleDurationForRarity, formatDuration, getElementBySymbol } from '../../src/lib/game';
-import { computeRouteSummary } from '../../src/lib/universe';
+import { computeRouteSummary, type GameState } from '../../src/lib/universe';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import {
+  INITIAL_KNOWN_IDS,
   UAT_UNIVERSE,
-  buildChain,
   buildSeedState,
   getFirstNeighborId,
+  getFrontierNeighborId,
+  getKnownIdsAfterScan,
   getSafeSolBody,
   getSecondNeighborId,
   getUnsafeBody,
+  knownNodeNames,
   nodeName,
 } from './helpers/universe';
 
@@ -122,7 +125,7 @@ async function startFreshRun(page: Page): Promise<void> {
  * Land on the Sol STAR_SYSTEM_HUB inside the deterministic UAT universe. A fresh run
  * generates its own sector, so tests that look up bodies/systems by name must seed.
  */
-async function seedSolHub(page: Page): Promise<void> {
+async function seedSolHub(page: Page, overrides: Partial<GameState> = {}): Promise<void> {
   const hubSeed = buildSeedState({
     gamePhase: 'STAR_SYSTEM_HUB',
     credits: 100,
@@ -142,6 +145,7 @@ async function seedSolHub(page: Page): Promise<void> {
     routeSlots: {},
     systemMenuOpen: false,
     debugConsoleOpen: false,
+    ...overrides,
   });
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
   await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible();
@@ -380,9 +384,59 @@ test.describe('UAT 3 — Unsafe Planet Soft-Failure Recovery', () => {
   });
 });
 
-// ── UAT 4 — Nav Star Map Multi-Hop, Frontier Scan, Emergency Drop ──────────
+// ── UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing ────────────────
 
-test.describe('UAT 4 — Nav Star Map Multi-Hop, Frontier Scan & Emergency Drop', () => {
+const MAP_SELECTOR = '[data-testid="star-map-canvas"]';
+
+async function openNavMap(page: Page): Promise<Locator> {
+  await tap(page, page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }));
+  await tap(page, page.getByRole('button', { name: 'Open Star Map', exact: true }));
+  const map = page.locator(MAP_SELECTOR);
+  await expect(map).toBeVisible();
+  // Give the SVG node layer a tick to lay out (and auto-fit) the star nodes.
+  await page.waitForTimeout(500);
+  return map;
+}
+
+async function closeMap(page: Page): Promise<void> {
+  await tap(page, page.getByRole('button', { name: 'Close', exact: true }).last());
+}
+
+/** Names of every star node currently rendered on the canvas. */
+async function renderedStarNames(page: Page): Promise<string[]> {
+  return page
+    .locator(`${MAP_SELECTOR} svg g[role="button"]`)
+    .evaluateAll((groups) =>
+      groups.map((g) => (g.getAttribute('aria-label') ?? '').replace(' (Current Location)', ''))
+    );
+}
+
+/** Pairs of rendered node hitboxes whose on-screen bounding boxes overlap. */
+async function overlappingHitboxPairs(page: Page): Promise<string[]> {
+  return page.locator(`${MAP_SELECTOR} svg g[role="button"]`).evaluateAll((groups) => {
+    const boxes = groups.map((g) => ({
+      name: g.getAttribute('aria-label') ?? '',
+      rect: (g.querySelector('rect') ?? g).getBoundingClientRect(),
+    }));
+    const overlaps: string[] = [];
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i].rect;
+        const b = boxes[j].rect;
+        const tolerance = 0.5; // sub-pixel rounding
+        const separated =
+          a.right <= b.left + tolerance ||
+          b.right <= a.left + tolerance ||
+          a.bottom <= b.top + tolerance ||
+          b.bottom <= a.top + tolerance;
+        if (!separated) overlaps.push(`${boxes[i].name} × ${boxes[j].name}`);
+      }
+    }
+    return overlaps;
+  });
+}
+
+test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () => {
   let pageErrors: string[];
   let consoleErrors: string[];
 
@@ -392,14 +446,87 @@ test.describe('UAT 4 — Nav Star Map Multi-Hop, Frontier Scan & Emergency Drop'
     consoleErrors = tracked.consoleErrors;
   });
 
-  test('plots a 2-hop route, charts a frontier edge, engages warp and cancels the hop', async ({
+  test('4A — warp to a known neighbor keeps its links hidden until Scan System reveals them', async ({
     page,
   }) => {
     await seedSolHub(page);
+    const target = getFrontierNeighborId();
+    const targetName = nodeName(target);
+    const startNames = knownNodeNames(INITIAL_KNOWN_IDS);
+    const scannedNames = knownNodeNames(getKnownIdsAfterScan(target));
+    const hiddenUntilScan = scannedNames.filter((name) => !startNames.includes(name));
+    expect(hiddenUntilScan.length).toBeGreaterThanOrEqual(1);
+    expect(hiddenUntilScan.length).toBeLessThanOrEqual(5);
 
-    const chain = buildChain(3); // sol → n1 → n2
-    const n1 = chain[1];
-    const n2 = chain[2];
+    // Fog of war at start: only Sol + its 1..5 neighbors are on the map.
+    const map = await openNavMap(page);
+    const svg = map.locator('> svg');
+    const box = await svg.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(300);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(300);
+    expect((await renderedStarNames(page)).sort()).toEqual([...startNames].sort());
+    expect(INITIAL_KNOWN_IDS.length - 1).toBeGreaterThanOrEqual(1);
+    expect(INITIAL_KNOWN_IDS.length - 1).toBeLessThanOrEqual(5);
+    expect(await overlappingHitboxPairs(page)).toEqual([]);
+
+    // Plot Sol → target by tapping the known neighbor, then close the map.
+    await tap(page, page.locator(`svg g[aria-label="${targetName}"]`));
+    await closeMap(page);
+    await expect(page.getByText('Anchored Itinerary (1 Hops)')).toBeVisible();
+
+    // Engage warp, accelerate through transit with the time-skip clicker, arrive at the HUB.
+    await tap(page, page.getByRole('button', { name: /^Engage Hop 1/ }));
+    await tap(page, page.locator('button[aria-label="Collapse drawer"]'));
+    await expect(page.getByText('Warp progress')).toBeVisible();
+    await tapClickerUntil(
+      page,
+      page.getByRole('button', { name: /Go Faster/ }),
+      page.getByText('Star System Hub'),
+      400
+    );
+
+    // Arrival exposes ONLY the arrived system: no new nodes, and Scan System is offered.
+    const energyBeforeScan = await topHudEnergy(page);
+    await tap(page, page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }));
+    await expect(page.getByText(/Outgoing routes from .* are uncharted/)).toBeVisible();
+    await tap(page, page.getByRole('button', { name: 'Open Star Map', exact: true }));
+    await page.waitForTimeout(500);
+    expect((await renderedStarNames(page)).sort()).toEqual([...startNames].sort());
+    for (const hidden of hiddenUntilScan) {
+      await expect(page.locator(`svg g[aria-label="${hidden}"]`)).toHaveCount(0);
+    }
+    await closeMap(page);
+
+    // Scan System: -5 EN, the prompt disappears and 1..5 new neighbors appear on the map.
+    await tap(page, page.getByRole('button', { name: 'Scan System (5 EN)', exact: true }));
+    await expect(page.getByRole('button', { name: /Scan System/ })).toHaveCount(0);
+    const energyAfterScan = await topHudEnergy(page);
+    expect(energyBeforeScan - energyAfterScan).toBeGreaterThanOrEqual(4);
+    expect(energyBeforeScan - energyAfterScan).toBeLessThanOrEqual(6);
+    await tap(page, page.getByRole('button', { name: 'Open Star Map', exact: true }));
+    await page.waitForTimeout(500);
+    expect((await renderedStarNames(page)).sort()).toEqual([...scannedNames].sort());
+    expect(await overlappingHitboxPairs(page)).toEqual([]);
+    expect(await renderedStarNames(page)).toContain(targetName);
+
+    await assertQuiet(pageErrors, consoleErrors, 'UAT 4A');
+  });
+
+  test('4B — plots a multi-hop route across scanned space, engages warp and cancels the hop', async ({
+    page,
+  }) => {
+    // Seed the player at Sol having already scanned the frontier neighbor, so its own
+    // neighbors (not adjacent to Sol) are known and a 2-hop route is legal.
+    const n1 = getFrontierNeighborId();
+    const n2 = UAT_UNIVERSE.universeEdges
+      .filter((e) => e.sourceId === n1 || e.targetId === n1)
+      .map((e) => (e.sourceId === n1 ? e.targetId : e.sourceId))
+      .find((id) => id !== 'sol' && !INITIAL_KNOWN_IDS.includes(id));
+    if (!n2) throw new Error('frontier neighbor has no hidden neighbor');
+    await seedSolHub(page, {
+      revealedNodeIds: [...getKnownIdsAfterScan(n1)],
+      scannedSystemIds: ['sol', n1],
+    });
     const n1Name = nodeName(n1);
     const n2Name = nodeName(n2);
     const summary = computeRouteSummary(
@@ -412,22 +539,9 @@ test.describe('UAT 4 — Nav Star Map Multi-Hop, Frontier Scan & Emergency Drop'
     const firstLeg = summary.legs[0];
     if (!firstLeg) throw new Error('generated route has no first leg');
 
-    // Open the Nav drawer fullscreen and open the star map overlay.
-    await tap(page, page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }));
-    await tap(page, page.getByRole('button', { name: 'Open Star Map', exact: true }));
-    const map = page.locator('[data-testid="star-map-canvas"]');
-    await expect(map).toBeVisible();
-    // Give the SVG node layer a tick to lay out the star nodes before tapping them.
-    await page.waitForTimeout(500);
-
-    // Plot sol → n1 → n2 (2 contiguous hops) via map nodes.
-    // SVG node layer uses aria-label on each <g role="button">; getByRole is
-    // unreliable on SVG g in Chromium.
-    await tap(page, page.locator(`svg g[aria-label="${n1Name}"]`));
+    await openNavMap(page);
     await tap(page, page.locator(`svg g[aria-label="${n2Name}"]`));
-
-    // Close the map overlay so the RouteTab itinerary becomes visible.
-    await tap(page, page.getByRole('button', { name: 'Close', exact: true }));
+    await closeMap(page);
 
     // Verify contiguous route + cumulative Energy/Time summary.
     await expect(page.getByText('Anchored Itinerary (2 Hops)')).toBeVisible();
@@ -437,25 +551,11 @@ test.describe('UAT 4 — Nav Star Map Multi-Hop, Frontier Scan & Emergency Drop'
     await expect(page.getByText(n2Name).first()).toBeVisible();
     expect(await topHudEnergy(page)).toBe(100); // energy not spent until engage
 
-    // Re-open the map and chart the frontier sector edge at n1: -5 EN, reveals neighbors.
-    await tap(page, page.getByRole('button', { name: 'Open Star Map', exact: true }));
-    await tap(page, page.getByRole('button', { name: 'System Info', exact: true }));
-    await tap(page, page.locator(`svg g[aria-label="${n1Name}"]`));
-    await expect(page.getByText('Chart Sector Edge (5 EN · 2m)')).toBeVisible();
-    await tap(
-      page,
-      page.getByRole('button', { name: 'Chart Sector Edge (5 EN · 2m)', exact: true })
-    );
-    expect(await topHudEnergy(page)).toBe(95);
-
     // Engage warp → full-viewport StarTravelScreen, bottom drawer hidden.
-    await tap(page, page.getByRole('button', { name: 'Close', exact: true }).last());
     await tap(
       page,
       page.getByRole('button', { name: `Engage Hop 1 (${firstLeg.energyCost} EN)`, exact: true })
     );
-    // The tabbed BottomDrawer persists during transit; collapse the fullscreen Nav
-    // drawer to reveal the warp screen.
     await tap(page, page.locator('button[aria-label="Collapse drawer"]'));
     await expect(page.getByText('Warp progress')).toBeVisible();
 
@@ -464,9 +564,9 @@ test.describe('UAT 4 — Nav Star Map Multi-Hop, Frontier Scan & Emergency Drop'
     await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible();
     await expect(page.getByText('Star System Hub')).toBeVisible();
     await expect(page.getByRole('button', { name: /Continue Route/ })).toHaveCount(0);
-    expect(await topHudEnergy(page)).toBe(95 - firstLeg.energyCost); // 100 - chart(5) - leg
+    expect(await topHudEnergy(page)).toBe(100 - firstLeg.energyCost);
 
-    await assertQuiet(pageErrors, consoleErrors, 'UAT 4');
+    await assertQuiet(pageErrors, consoleErrors, 'UAT 4B');
   });
 });
 

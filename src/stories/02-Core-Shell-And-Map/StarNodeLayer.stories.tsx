@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { StarNodeLayer } from '@/components/map/StarNodeLayer';
 import type { StarNode } from '@/engine/mapTypes';
-import { generateUniverseFromSeed, getAdjacentNodeIds } from '@/engine/universeGenerator';
+import { generateUniverseFromSeed } from '@/engine/universeGenerator';
+import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 
 // Generated sector: Sol plus its first two 1-hop neighbors.
 const UNIVERSE = generateUniverseFromSeed('storybook-nodes-2026');
@@ -11,7 +12,7 @@ function buildChain(length: number): string[] {
   const chain = ['sol'];
   while (chain.length < length) {
     const last = chain[chain.length - 1];
-    const next = getAdjacentNodeIds(last, EDGES).find((id) => !chain.includes(id));
+    const next = getDirectNeighborIds(last, EDGES).find((id) => !chain.includes(id));
     if (!next) break;
     chain.push(next);
   }
