@@ -27,7 +27,7 @@ function isComponentLikeInitializer(init) {
   );
 }
 
-export default {
+module.exports = {
   meta: {
     type: 'problem',
     docs: {

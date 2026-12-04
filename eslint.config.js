@@ -7,10 +7,10 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import boundaries from 'eslint-plugin-boundaries';
 import globals from 'globals';
 import eslintConfigPrettier from 'eslint-config-prettier';
-import noDuplicateComponentNames from './eslint-rules/no-duplicate-component-names.js';
-import noSetStateInRender from './eslint-rules/no-setstate-in-render.js';
-import noEslintDisableWithoutReason from './eslint-rules/no-eslint-disable-without-reason.js';
-import noRawHtmlControlsInScreens from './eslint-rules/no-raw-html-controls-in-screens.js';
+import noDuplicateComponentNames from './eslint-rules/no-duplicate-component-names.cjs';
+import noSetStateInRender from './eslint-rules/no-setstate-in-render.cjs';
+import noEslintDisableWithoutReason from './eslint-rules/no-eslint-disable-without-reason.cjs';
+import noRawHtmlControlsInScreens from './eslint-rules/no-raw-html-controls-in-screens.cjs';
 
 export default tseslint.config(
   {

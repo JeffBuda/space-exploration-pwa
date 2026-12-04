@@ -27,34 +27,6 @@ function hasValidReason(comment) {
   return false;
 }
 
-/**
- * Custom ESLint rule: no-eslint-disable-without-reason
- *
- * Requires an explanatory reason or ticket/ID on eslint-disable comments.
- * Bare `eslint-disable`, `eslint-disable-next-line`, or `eslint-disable-line`
- * without a reason are forbidden.
- *
- * Valid reasons include:
- * - A ticket/issue ID (e.g., "TD-008", "GH-123", "JIRA-456")
- * - A descriptive reason (e.g., "temporary workaround for X", "legacy API")
- * - A specific rule name being disabled with justification
- */
-
-const TICKET_PATTERN = /(?:TD|GH|JIRA|ISSUE|PR|FIXME|TODO|XXX)[-\s]?\d+/i;
-const REASON_PATTERN =
-  /\b(because|since|reason|workaround|temporary|legacy|deprecated|todo|fixme|xxx|hack|quickfix)\b/i;
-
-function hasValidReason(comment) {
-  const text = comment.value.trim();
-  // Check for ticket/issue ID
-  if (TICKET_PATTERN.test(text)) return true;
-  // Check for descriptive reason
-  if (REASON_PATTERN.test(text)) return true;
-  // Check if it's a rule-specific disable with rule name
-  if (/eslint-disable(-next-line|-line)?\s+[\w-]+/.test(text)) return true;
-  return false;
-}
-
 const rule = {
   meta: {
     type: 'suggestion',
@@ -107,19 +79,4 @@ const rule = {
   },
 };
 
-function hasValidReason(comment) {
-  const text = comment.value.trim();
-  // Check for ticket/issue ID
-  if (TICKET_PATTERN.test(text)) return true;
-  // Check for descriptive reason
-  if (REASON_PATTERN.test(text)) return true;
-  // Check if it's a rule-specific disable with rule name
-  if (/eslint-disable(-next-line|-line)?\s+[\w-]+/.test(text)) return true;
-  return false;
-}
-
-const TICKET_PATTERN = /(?:TD|GH|JIRA|ISSUE|PR|FIXME|TODO|XXX)[-\s]?\d+/i;
-const REASON_PATTERN =
-  /\b(because|since|reason|workaround|temporary|legacy|deprecated|todo|fixme|xxx|hack|quickfix)\b/i;
-
-export default rule;
+module.exports = rule;
