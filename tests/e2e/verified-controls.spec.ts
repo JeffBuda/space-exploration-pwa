@@ -507,11 +507,11 @@ test.describe('Show WIP Features toggle (Debug drawer tab)', () => {
   }) => {
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
 
-    // Open the drawer and switch to the Debug Log tab (force click so the drawer's
+    // Open the drawer and switch to the Debug tab (force click so the drawer's
     // height-transition animation can't stall Playwright's actionability checks).
     await tap(page, page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }));
     const drawer = page.locator('[data-testid="bottom-drawer"]');
-    await page.getByRole('tab', { name: 'Debug Log', exact: true }).click({ force: true });
+    await page.getByRole('tab', { name: 'Debug', exact: true }).click({ force: true });
 
     const toggle = drawer.getByRole('switch', { name: 'Show WIP Features', exact: true });
     await expect(toggle).toBeVisible();
@@ -557,8 +557,8 @@ test.describe('Show WIP Features toggle (Debug drawer tab)', () => {
     await expect(drawer.getByText('View Game Guide', { exact: true })).toHaveCount(0);
     await expect(page.getByText('WIP', { exact: true })).toHaveCount(0);
 
-    // Flip the toggle on (the switch lives on the Debug Log tab).
-    await page.getByRole('tab', { name: 'Debug Log', exact: true }).click({ force: true });
+    // Flip the toggle on (the switch lives on the Debug tab).
+    await page.getByRole('tab', { name: 'Debug', exact: true }).click({ force: true });
     const toggle = drawer.getByRole('switch', { name: 'Show WIP Features', exact: true });
     await tap(page, toggle);
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
@@ -568,7 +568,7 @@ test.describe('Show WIP Features toggle (Debug drawer tab)', () => {
     await expect(drawer.getByText('View Game Guide', { exact: true })).toBeVisible();
 
     // Flip it off again; WIP controls disappear, verified log controls stay.
-    await page.getByRole('tab', { name: 'Debug Log', exact: true }).click({ force: true });
+    await page.getByRole('tab', { name: 'Debug', exact: true }).click({ force: true });
     await tap(page, toggle);
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
     // Verified log controls remain visible on the Debug Log tab.
