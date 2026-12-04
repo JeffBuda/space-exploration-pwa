@@ -50,7 +50,9 @@ const rule = {
 
     return {
       JSXOpeningElement(node) {
-        const elementName = node.name.name;
+        // Handle JSXIdentifier (simple elements like <button>) and JSXMemberExpression (like <Foo.Bar>)
+        const elementName = node.name.type === 'JSXIdentifier' ? node.name.name : null;
+        if (!elementName) return;
 
         if (FORBIDDEN_ELEMENTS.has(elementName.toLowerCase())) {
           context.report({
@@ -61,7 +63,8 @@ const rule = {
         }
       },
       JSXSelfClosingElement(node) {
-        const elementName = node.name.name;
+        const elementName = node.name.type === 'JSXIdentifier' ? node.name.name : null;
+        if (!elementName) return;
 
         if (FORBIDDEN_ELEMENTS.has(elementName.toLowerCase())) {
           context.report({
