@@ -8,4 +8,5 @@ Whenever opening a PR, preparing a handoff, or finishing a feature/bugfix task f
 
 - Skill: `.claude/skills/pr-audit-handoff/SKILL.md` (mirrored at `.agents/skills/pr-audit-handoff/SKILL.md`)
 - The skill runs `tsc --noEmit`, `npm run lint`, `npm run test -- --run`, `npx knip || true`, `npm run build`, performs the AI-slop audit, refreshes `docs/CODEBASE_SNAPSHOT.md` via `scripts/generate-snapshot.mjs`, and emits the compact `## 🔍 Principal Dev Audit Bundle` that must be the last substantive section of the PR description.
+- On successful completion of work, always create a Draft PR (or push to the existing one) without being asked.
 - PRs are created as Draft and never merged without explicit user approval (see `CLAUDE.md` § PR Workflow Instructions).
