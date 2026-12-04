@@ -144,6 +144,7 @@ export type GameAction =
   | { type: 'TOGGLE_SYSTEM_MENU' }
   | { type: 'TOGGLE_DEBUG_CONSOLE' }
   | { type: 'PLOT_ROUTE_NODE'; payload: { nodeId: string } }
+  | { type: 'TAP_ROUTE_NODE'; payload: { nodeId: string } }
   | { type: 'CLEAR_ROUTE' }
   | { type: 'SAVE_ROUTE_SLOT'; payload: { slotId: string } }
   | { type: 'LOAD_ROUTE_SLOT'; payload: { slotId: string } }

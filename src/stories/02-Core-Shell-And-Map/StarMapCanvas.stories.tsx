@@ -15,6 +15,7 @@ import {
   hopTo,
   newlyKnownIds,
   nextOutwardSystem,
+  plotPathTo,
   run,
 } from './explorationScenarios';
 
@@ -45,13 +46,14 @@ const SECOND_RING = getDirectNeighborIds(FIRST_HOP, INITIAL.universeEdges).find(
 const ARRIVED_UNSCANNED: GameState = hopTo(INITIAL, FIRST_HOP);
 const ARRIVED_AND_SCANNED: GameState = run(ARRIVED_UNSCANNED, { type: 'SCAN_CURRENT_SYSTEM' });
 const SINGLE_HOP: GameState = run(INITIAL, ...planEditModeTap(INITIAL, FIRST_HOP).actions);
+/** Sol → FIRST_HOP → SECOND_RING: Hop 2 is tapped from the end of Hop 1, never from Sol. */
 const MULTI_HOP: GameState = SECOND_RING
-  ? run(AFTER_SCAN_OF_FIRST, ...planEditModeTap(AFTER_SCAN_OF_FIRST, SECOND_RING).actions)
+  ? plotPathTo(AFTER_SCAN_OF_FIRST, SECOND_RING)
   : SINGLE_HOP;
 
 /** Explored corridor: 3 systems hopped to and scanned in one direction out of Sol. */
 const CORRIDOR: GameState = exploreOutward(INITIAL, 3);
-const CORRIDOR_RETURN: GameState = run(CORRIDOR, ...planEditModeTap(CORRIDOR, 'sol').actions);
+const CORRIDOR_RETURN: GameState = plotPathTo(CORRIDOR, 'sol');
 
 /** Edge-of-the-known-universe sequence: arrive → scan → plot → arrive again. */
 const EDGE_ARRIVED: GameState = arriveOutward(CORRIDOR);
@@ -96,6 +98,7 @@ function StarMapDemo({
   const [state, dispatch] = useReducer(demoReducer, start);
   const [mode, setMode] = useState<MapInteractionMode>(initialMode);
   const [inspectedId, setInspectedId] = useState<string | null>(initialInspected);
+  const [routeError, setRouteError] = useState<string | null>(null);
 
   const { nodes, edges } = buildKnownMapView(state);
   const summary = computeRouteSummary(
@@ -118,7 +121,11 @@ function StarMapDemo({
         inspectedNodeId={inspectedId}
         activeTransit={activeTransit}
         onModeChange={setMode}
-        onEditModeNodeTap={(id) => planEditModeTap(state, id).actions.forEach(dispatch)}
+        onEditModeNodeTap={(id) => {
+          const plan = planEditModeTap(state, id);
+          setRouteError(plan.error);
+          plan.actions.forEach(dispatch);
+        }}
         onInfoModeNodeTap={setInspectedId}
       />
       <div className="max-h-[65vh] shrink-0 overflow-y-auto rounded-t-xl border bg-card shadow-lg">
@@ -129,10 +136,13 @@ function StarMapDemo({
           maxEnergy={GAME_CONSTANTS.MAX_ENERGY}
           mode={mode}
           inspectedNode={inspectedId ? (nodes[inspectedId] ?? null) : null}
-          routeError={null}
+          routeError={routeError}
           isCurrentSystemScanned={state.scannedSystemIds.includes(state.currentLocationId)}
           onRemoveStopAtIndex={() => dispatch({ type: 'CLEAR_ROUTE' })}
-          onClearRoute={() => dispatch({ type: 'CLEAR_ROUTE' })}
+          onClearRoute={() => {
+            setRouteError(null);
+            dispatch({ type: 'CLEAR_ROUTE' });
+          }}
           onEngageWarp={() =>
             firstLeg &&
             dispatch({

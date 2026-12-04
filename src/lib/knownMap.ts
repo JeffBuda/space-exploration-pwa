@@ -48,23 +48,11 @@ export interface EditModeTapPlan {
   readonly error: string | null;
 }
 
-function isPlainAppend(current: readonly string[], next: readonly string[], nodeId: string) {
-  return (
-    next.length === current.length + 1 &&
-    next[next.length - 1] === nodeId &&
-    current.every((id, i) => next[i] === id)
-  );
-}
-
-const plotAction = (nodeId: string): GameAction => ({
-  type: 'PLOT_ROUTE_NODE',
-  payload: { nodeId },
-});
-
 /**
- * Plan the reducer actions for tapping `nodeId` in edit-route mode. Selection runs
- * on the known subgraph, so taps on (or routes through) unrevealed systems are
- * rejected with an error and no actions.
+ * Plan the reducer actions for tapping `nodeId` in edit-route mode. The reducer's
+ * `TAP_ROUTE_NODE` owns every rule (anchoring, tail adjacency, truncation); this
+ * only asks the same engine function for the user-facing hint when a tap would be
+ * rejected, so callers can show it. Rejected taps produce no actions.
  */
 export function planEditModeTap(state: GameState, nodeId: string): EditModeTapPlan {
   const { nodes, edges } = buildKnownMapView(state);
@@ -76,13 +64,5 @@ export function planEditModeTap(state: GameState, nodeId: string): EditModeTapPl
     edges,
   });
   if (result.error) return { actions: [], error: result.error };
-  if (result.activeRoute.length === 0) return { actions: [{ type: 'CLEAR_ROUTE' }], error: null };
-  // Plain tail append → a single plot; tail pop / middle sever → rebuild the stop list.
-  if (isPlainAppend(state.activeRoute, result.activeRoute, nodeId)) {
-    return { actions: [plotAction(nodeId)], error: null };
-  }
-  return {
-    actions: [{ type: 'CLEAR_ROUTE' }, ...result.activeRoute.map(plotAction)],
-    error: null,
-  };
+  return { actions: [{ type: 'TAP_ROUTE_NODE', payload: { nodeId } }], error: null };
 }

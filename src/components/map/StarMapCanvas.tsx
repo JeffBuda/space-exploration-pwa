@@ -49,7 +49,6 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
   } = props;
 
   const viewport = useStarMapViewport({ nodes, currentLocationId, insetBottomPx });
-  const anchoredChain = useMemo(() => activeRoute, [activeRoute]);
 
   const handleNodeTap = useCallback(
     (nodeId: string) => {
@@ -123,7 +122,8 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
           <RouteEdgeLayer
             edges={edges}
             nodes={nodes}
-            anchoredChain={anchoredChain}
+            currentLocationId={currentLocationId}
+            activeRoute={activeRoute}
             showLabels={showLabels}
           />
           <StarNodeLayer

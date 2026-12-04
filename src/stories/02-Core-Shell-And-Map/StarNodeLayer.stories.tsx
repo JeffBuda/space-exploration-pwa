@@ -41,7 +41,7 @@ function NodeLayerDemo({ showLabels = true }: { showLabels?: boolean }) {
         <StarNodeLayer
           nodes={NODES}
           currentLocationId="sol"
-          activeRoute={[CHAIN[0], CHAIN[1]]}
+          activeRoute={[CHAIN[1]]}
           inspectedNodeId={CHAIN[1]}
           showLabels={showLabels}
           hitSlopSize={44}

@@ -318,6 +318,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   TOGGLE_SYSTEM_MENU: { type: 'TOGGLE_SYSTEM_MENU' },
   TOGGLE_DEBUG_CONSOLE: { type: 'TOGGLE_DEBUG_CONSOLE' },
   PLOT_ROUTE_NODE: { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NODE_A } },
+  TAP_ROUTE_NODE: { type: 'TAP_ROUTE_NODE', payload: { nodeId: NODE_A } },
   CLEAR_ROUTE: { type: 'CLEAR_ROUTE' },
   SAVE_ROUTE_SLOT: { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'slot-1' } },
   LOAD_ROUTE_SLOT: { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } },
@@ -378,9 +379,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (34 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(34);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(34);
+  it('the action table covers the whole GameAction union (35 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(35);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(35);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -619,7 +620,7 @@ describe('ENGAGE_WARP', () => {
     type: 'ENGAGE_WARP',
     payload: { firstLegEnergyCost: cost, firstLegSeconds: seconds },
   });
-  const ready = make({ gamePhase: 'STAR_SYSTEM_HUB', activeRoute: [NODE_A, NODE_B] });
+  const ready = make({ gamePhase: 'STAR_SYSTEM_HUB', ...KNOWN_AB, activeRoute: [NODE_A, NODE_B] });
 
   it.each(['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME'] as const)(
     'launches from %s: spends energy, builds the hop from current location to route[0]',
@@ -647,6 +648,18 @@ describe('ENGAGE_WARP', () => {
 
   it.each([0, -3, Number.NaN])('rejects a non-positive / NaN energy cost (%s)', (cost) => {
     expect(run(ready, engage(cost))).toBe(ready);
+  });
+
+  it('rejects a route that is not a contiguous chain from the current system (same reference)', () => {
+    // B is known but is not adjacent to Sol: Sol → B is not a hyperlane.
+    const skipped = { ...ready, activeRoute: [NODE_B] };
+    expect(run(skipped, engage(5))).toBe(skipped);
+    // First hop is fine but the second hop B → A runs back over a non-chain (duplicate stop).
+    const repeated = { ...ready, activeRoute: [NODE_A, NODE_B, NODE_A] };
+    expect(run(repeated, engage(5))).toBe(repeated);
+    // The route may never contain the current system.
+    const withOrigin = { ...ready, activeRoute: ['sol', NODE_A] };
+    expect(run(withOrigin, engage(5))).toBe(withOrigin);
   });
 
   it('rejects an empty route', () => {
@@ -1460,12 +1473,20 @@ describe('route / map actions', () => {
       }
     });
 
-    it('plots multi-hop paths across known space and rejects paths that need unknown space', () => {
-      // B is reachable via A (both known) even when it is not adjacent to Sol.
-      const viaA = run(make({ gamePhase: 'STAR_SYSTEM_HUB', ...KNOWN_AB }), plot(NODE_B));
-      expect(viaA.activeRoute[viaA.activeRoute.length - 1]).toBe(NODE_B);
+    it('plots multi-hop routes one adjacent hop at a time, never bridging', () => {
+      // B is known but not adjacent to Sol: plotting it directly is rejected (no auto-bridge).
+      expect(run(hub, plot(NODE_B))).toBe(hub);
+      const viaA = runAll(hub, [plot(NODE_A), plot(NODE_B)]);
+      expect(viaA.activeRoute).toEqual([NODE_A, NODE_B]);
       const knownSet = new Set(viaA.revealedNodeIds);
       for (const id of viaA.activeRoute) expect(knownSet.has(id)).toBe(true);
+    });
+
+    it('rejects plotting the current system or a node not adjacent to the tail (same reference)', () => {
+      expect(run(hub, plot('sol'))).toBe(hub);
+      const atA = run(hub, plot(NODE_A));
+      expect(run(atA, plot('sol'))).toBe(atA);
+      expect(atA.activeRoute).not.toContain('sol');
     });
 
     it('CLEAR_ROUTE empties the route', () => {
@@ -1478,6 +1499,29 @@ describe('route / map actions', () => {
       const state = PHASE_STATES[phase];
       expect(run(state, plot('sol')).gamePhase).toBe(phase);
       expect(run(state, { type: 'CLEAR_ROUTE' }).gamePhase).toBe(phase);
+    });
+  });
+
+  describe('TAP_ROUTE_NODE', () => {
+    const tap = (nodeId: string): GameAction => ({ type: 'TAP_ROUTE_NODE', payload: { nodeId } });
+
+    it('appends one adjacent hop at a time and rejects non-adjacent taps (same reference)', () => {
+      expect(run(hub, tap(NODE_B))).toBe(hub);
+      const r = runAll(hub, [tap(NODE_A), tap(NODE_B)]);
+      expect(r.activeRoute).toEqual([NODE_A, NODE_B]);
+    });
+
+    it('pops the tail, truncates at an earlier stop, and clears on the current system', () => {
+      const full = runAll(hub, [tap(NODE_A), tap(NODE_B)]);
+      expect(run(full, tap(NODE_B)).activeRoute).toEqual([NODE_A]);
+      expect(run(full, tap(NODE_A)).activeRoute).toEqual([NODE_A]);
+      expect(run(full, tap('sol')).activeRoute).toEqual([]);
+    });
+
+    it('rejects unrevealed and nonexistent systems (same reference)', () => {
+      for (const nodeId of [UNREVEALED_NODE, 'no-such-node', 'constructor']) {
+        expect(run(hub, tap(nodeId))).toBe(hub);
+      }
     });
   });
 
@@ -1500,6 +1544,11 @@ describe('route / map actions', () => {
 
     it('rejects a saved slot that includes an unrevealed system (same reference)', () => {
       const state = make({ routeSlots: { s1: [NODE_A, UNREVEALED_NODE] } });
+      expect(run(state, load('s1'))).toBe(state);
+    });
+
+    it('rejects a saved slot that is not a contiguous chain from here (same reference)', () => {
+      const state = make({ ...KNOWN_AB, routeSlots: { s1: [NODE_B] } }); // Sol → B is not a lane
       expect(run(state, load('s1'))).toBe(state);
     });
 

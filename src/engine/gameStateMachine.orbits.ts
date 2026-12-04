@@ -11,7 +11,7 @@ import {
   revealAdjacentOnSystemScan,
   revealArrivedSystemOnly,
 } from './starMapDiscovery';
-import { expandRouteThroughEdges } from './routeEngine';
+import { isValidAnchoredRoute, sanitizeAnchoredRoute, selectNodeInEditMode } from './routeEngine';
 
 // ── Orbiting body ────────────────────────────────────────────────────────────
 
@@ -134,9 +134,10 @@ function hasNode(nodes: Readonly<Record<string, unknown>>, nodeId: string): bool
 }
 
 /**
- * Plot a stop onto the route. Pathfinding runs on the known/revealed subgraph
- * only, so routes can never target or cross unrevealed systems. Intermediate
- * known systems on the shortest known path are appended with the stop.
+ * Plot a stop onto the route. The stop must be a known system joined to the
+ * current tail by a direct known hyperlane, so every hop starts where the
+ * previous one ended. Anything else (unknown, duplicate, the origin, a
+ * non-adjacent system) leaves the state untouched; nothing is ever bridged.
  */
 export function handlePlotRouteNode(state: GameState, action: GameAction): GameState {
   const { nodeId } = (action as { payload: { nodeId: string } }).payload;
@@ -146,13 +147,32 @@ export function handlePlotRouteNode(state: GameState, action: GameAction): GameS
     state.revealedNodeIds
   );
   if (!hasNode(knownNodes, nodeId)) return state;
-  if (state.activeRoute.includes(nodeId)) return state;
-  const tailId = state.activeRoute[state.activeRoute.length - 1] ?? state.currentLocationId;
-  const extension = expandRouteThroughEdges(tailId, [nodeId], knownEdges);
-  if (extension === null) return state;
-  const visited = new Set([state.currentLocationId, ...state.activeRoute]);
-  if (extension.some((id) => visited.has(id))) return state;
-  return { ...state, activeRoute: [...state.activeRoute, ...extension] };
+  const next = [...state.activeRoute, nodeId];
+  if (!isValidAnchoredRoute(state.currentLocationId, next, knownEdges)) return state;
+  return { ...state, activeRoute: next };
+}
+
+/**
+ * Edit-mode tap, resolved atomically over the known subgraph: the current
+ * system clears, the tail pops, an earlier stop truncates, and a system directly
+ * joined to the tail appends. Rejected taps leave the state untouched.
+ */
+export function handleTapRouteNode(state: GameState, action: GameAction): GameState {
+  const { nodeId } = (action as { payload: { nodeId: string } }).payload;
+  const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
+    state.universeNodes,
+    state.universeEdges,
+    state.revealedNodeIds
+  );
+  if (nodeId !== state.currentLocationId && !hasNode(knownNodes, nodeId)) return state;
+  const result = selectNodeInEditMode({
+    currentLocationId: state.currentLocationId,
+    activeRoute: state.activeRoute,
+    tappedNodeId: nodeId,
+    nodes: { ...knownNodes },
+    edges: knownEdges,
+  });
+  return result.error === null ? { ...state, activeRoute: result.activeRoute } : state;
 }
 
 export function handleClearRoute(state: GameState): GameState {
@@ -172,7 +192,7 @@ export function handleSaveRouteSlot(state: GameState, action: GameAction): GameS
 export function handleLoadRouteSlot(state: GameState, action: GameAction): GameState {
   const slot = state.routeSlots[(action as { payload: { slotId: string } }).payload.slotId];
   if (!slot) return state;
-  const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
+  const { knownEdges } = getKnownUniverseSubgraph(
     state.universeNodes,
     state.universeEdges,
     state.revealedNodeIds
@@ -181,15 +201,13 @@ export function handleLoadRouteSlot(state: GameState, action: GameAction): GameS
   // loading the slot heads back the way it came.
   let route: readonly string[] = slot;
   if (route.length > 0 && state.currentLocationId === route[route.length - 1]) {
-    const reversed = new Array<string>(route.length);
-    for (let i = 0; i < route.length; i++) reversed[i] = route[route.length - 1 - i];
-    route = reversed;
+    route = [...route].reverse();
   }
-  // Every stop must be known, and every leg must be reachable over known hyperlanes.
-  if (!route.every((id) => hasNode(knownNodes, id))) return state;
-  const expanded = expandRouteThroughEdges(state.currentLocationId, route, knownEdges);
-  if (expanded === null) return state;
-  return { ...state, activeRoute: expanded };
+  // Drop a leading stop equal to the current system, then require the whole
+  // chain to be contiguous over known hyperlanes (this also rejects unrevealed stops).
+  const stops = sanitizeAnchoredRoute(state.currentLocationId, route);
+  if (!isValidAnchoredRoute(state.currentLocationId, stops, knownEdges)) return state;
+  return { ...state, activeRoute: stops };
 }
 
 /**

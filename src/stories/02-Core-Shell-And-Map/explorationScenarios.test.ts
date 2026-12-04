@@ -8,6 +8,7 @@ import {
   hopTo,
   newlyKnownIds,
   nextOutwardSystem,
+  plotPathTo,
   run,
 } from './explorationScenarios';
 
@@ -42,9 +43,26 @@ describe('Star Map exploration scenarios (storybook seed)', () => {
     expect(dist(corridor)).toBeGreaterThan(dist(exploreOutward(START, 1)));
   });
 
-  it('plots a multi-hop return route across the scanned corridor', () => {
-    const { actions } = planEditModeTap(corridor, 'sol');
-    expect(run(corridor, ...actions).activeRoute.length).toBeGreaterThanOrEqual(1);
+  it('rejects a non-adjacent tap, then plots the return route one hop at a time', () => {
+    expect(planEditModeTap(corridor, 'sol').actions).toEqual([]);
+    const plotted = plotPathTo(corridor, 'sol');
+    expect(plotted.activeRoute.length).toBeGreaterThanOrEqual(2);
+    expect(plotted.activeRoute[plotted.activeRoute.length - 1]).toBe('sol');
+  });
+
+  it('every plotted story route is a contiguous chain anchored at the current location', () => {
+    const plotted = plotPathTo(corridor, 'sol');
+    expect(plotted.activeRoute).not.toContain(plotted.currentLocationId);
+    expect(new Set(plotted.activeRoute).size).toBe(plotted.activeRoute.length);
+    const chain = [plotted.currentLocationId, ...plotted.activeRoute];
+    for (let i = 0; i < chain.length - 1; i++) {
+      const linked = plotted.universeEdges.some(
+        (e) =>
+          (e.sourceId === chain[i] && e.targetId === chain[i + 1]) ||
+          (e.sourceId === chain[i + 1] && e.targetId === chain[i])
+      );
+      expect(linked, `hop ${i + 1}: ${chain[i]} -> ${chain[i + 1]}`).toBe(true);
+    }
   });
 
   describe('edge-of-the-known-universe sequence', () => {

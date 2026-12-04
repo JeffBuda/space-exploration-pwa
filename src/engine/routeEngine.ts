@@ -77,6 +77,19 @@ export function sanitizeAnchoredRoute(
   return tail;
 }
 
+/**
+ * The single anchored chain `[currentLocationId, ...sanitizedActiveRoute]`.
+ * Hop `i + 1` always runs `chain[i] -> chain[i + 1]`, so Hop 1 starts at the
+ * ship's current location. Every consumer (summary, renderer) derives its legs
+ * from this one function.
+ */
+export function buildAnchoredChain(
+  currentLocationId: string,
+  activeRoute: readonly string[]
+): string[] {
+  return [currentLocationId, ...sanitizeAnchoredRoute(currentLocationId, activeRoute)];
+}
+
 // ── Shortest path (Dijkstra) ─────────────────────────────────────────────
 
 /**
@@ -147,28 +160,19 @@ export function findShortestPath(
 }
 
 /**
- * Chain legs from `fromId` through each of `stops` over `edges`: a direct
- * hyperlane is taken as-is, otherwise the lowest-energy path is used. Returns
- * the post-origin node list (every intermediate system included), or null when
- * any leg is unreachable. Keeps plotted routes inside the known subgraph.
+ * Whole-route validator: `route` must be exactly the canonical post-origin stop
+ * list (no origin, no duplicates) and every hop of `[currentLocationId, ...route]`
+ * must run along a direct edge of `edges`. An empty route is valid. Reducers use
+ * this so no client can persist or engage a broken chain.
  */
-export function expandRouteThroughEdges(
-  fromId: string,
-  stops: readonly string[],
+export function isValidAnchoredRoute(
+  currentLocationId: string,
+  route: readonly string[],
   edges: readonly RouteEdge[]
-): string[] | null {
-  return (
-    stops.reduce<{ tail: string; path: string[] } | null>(
-      (acc, stop) => {
-        if (acc === null) return null;
-        const leg = findEdge(edges, acc.tail, stop)
-          ? [acc.tail, stop]
-          : findShortestPath(edges, acc.tail, stop);
-        return leg === null ? null : { tail: stop, path: [...acc.path, ...leg.slice(1)] };
-      },
-      { tail: fromId, path: [] }
-    )?.path ?? null
-  );
+): boolean {
+  if (sanitizeAnchoredRoute(currentLocationId, route).length !== route.length) return false;
+  const chain = [currentLocationId, ...route];
+  return chain.every((id, i) => i === 0 || findEdge(edges, chain[i - 1], id) !== undefined);
 }
 
 // ── Edit-mode selection logic ────────────────────────────────────────────
@@ -182,43 +186,43 @@ export interface EditModeSelectionInput {
 }
 
 /**
- * Apply a node tap in edit-route mode.
+ * Apply a node tap in edit-route mode over the anchored chain
+ * `[currentLocationId, ...activeRoute]`.
  *
  * Rules:
- * - Tapping current location clears the route.
+ * - Tapping the current location clears the route.
  * - Tapping the tail node pops it.
- * - Tapping an earlier middle node severs all downstream stops.
- * - Tapping any other reachable node appends the shortest path from the tail.
- * - Tapping an unreachable node leaves the route unchanged and returns an error.
+ * - Tapping an earlier stop truncates every downstream hop.
+ * - Tapping any other node appends it ONLY when a direct charted edge joins it
+ *   to the current tail, so each new hop starts where the previous one ended.
+ *   Otherwise the route is left unchanged (never auto-bridged) and a
+ *   non-blocking error hint is returned.
  */
 export function selectNodeInEditMode(input: EditModeSelectionInput): EditModeSelectionResult {
-  const { currentLocationId, activeRoute, tappedNodeId, nodes, edges } = input;
+  const { currentLocationId, tappedNodeId, nodes, edges } = input;
+  const activeRoute = sanitizeAnchoredRoute(currentLocationId, input.activeRoute);
 
-  // Tap on current location → clear route
   if (tappedNodeId === currentLocationId) {
     return { activeRoute: [], error: null };
   }
 
   const existingIndex = activeRoute.indexOf(tappedNodeId);
   if (existingIndex !== -1) {
-    // Tail pop or middle sever
-    if (existingIndex === activeRoute.length - 1) {
-      // Tap on tail → pop
-      return { activeRoute: activeRoute.slice(0, -1), error: null };
-    }
-    // Tap on middle → keep up to and including tapped node
-    return { activeRoute: activeRoute.slice(0, existingIndex + 1), error: null };
+    // Tail tap pops it; an earlier tap keeps everything up to and including it.
+    const keepCount = existingIndex === activeRoute.length - 1 ? existingIndex : existingIndex + 1;
+    return { activeRoute: activeRoute.slice(0, keepCount), error: null };
   }
 
-  // Tap on new node → append shortest path from current tail
   const tailId = activeRoute.length > 0 ? activeRoute[activeRoute.length - 1] : currentLocationId;
-  const path = findShortestPath(edges, tailId, tappedNodeId);
-  if (!path) {
+  if (!findEdge(edges, tailId, tappedNodeId)) {
+    const tailName = nodes[tailId]?.name ?? tailId;
     const name = nodes[tappedNodeId]?.name ?? tappedNodeId;
-    return { activeRoute: [...activeRoute], error: `No charted hyperlane path to ${name}.` };
+    return {
+      activeRoute,
+      error: `No direct charted hyperlane from ${tailName} to ${name}. Tap a system connected to ${tailName}.`,
+    };
   }
-  // Path includes tailId at index 0; append the rest
-  return { activeRoute: [...activeRoute, ...path.slice(1)], error: null };
+  return { activeRoute: [...activeRoute, tappedNodeId], error: null };
 }
 
 // ── Route summary ────────────────────────────────────────────────────────
@@ -233,8 +237,7 @@ export function computeRouteSummary(
   activeRoute: readonly string[],
   currentEnergy: number
 ): RouteSummary {
-  const sanitized = sanitizeAnchoredRoute(currentLocationId, activeRoute);
-  const chain = [currentLocationId, ...sanitized];
+  const chain = buildAnchoredChain(currentLocationId, activeRoute);
   const legs: RouteLeg[] = [];
 
   for (let i = 0; i < chain.length - 1; i++) {
