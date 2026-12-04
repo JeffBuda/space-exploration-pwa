@@ -10,7 +10,8 @@ import {
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
   GAME_CONSTANTS,
 } from './constants';
-import { getAdjacentNodeIds, generateUniverseFromSeed } from './universeGenerator';
+import { generateUniverseFromSeed } from './universeGenerator';
+import { getDirectNeighborIds } from './starMapDiscovery';
 import { cycleDurationForRarity } from '@/lib/game';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -29,9 +30,32 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
+// Real ids from the seeded universe: NA is a Sol neighbor (no spaceport) that has a
+// further neighbor NB; both are known so Sol → NA → NB is a legal known-space route.
+const WORLD = createInitialGameState('test-seed');
+const NA = must(
+  getDirectNeighborIds('sol', WORLD.universeEdges).find(
+    (id) =>
+      !WORLD.universeNodes[id]?.hasSpaceport &&
+      getDirectNeighborIds(id, WORLD.universeEdges).some((n) => n !== 'sol')
+  ),
+  'sol neighbour without a spaceport that has a further neighbour'
+);
+const NB = must(
+  getDirectNeighborIds(NA, WORLD.universeEdges).find((n) => n !== 'sol'),
+  'non-sol neighbour of NA'
+);
+const KNOWN_AB: readonly string[] = [...new Set([...WORLD.revealedNodeIds, NA, NB])];
+
+function must<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`test setup: missing ${what}`);
+  return value;
+}
+
 function freshState(overrides: Partial<GameState> = {}): GameState {
   return deepFreeze({
     ...createInitialGameState('test-seed'),
+    revealedNodeIds: KNOWN_AB,
     ...overrides,
   });
 }
@@ -207,7 +231,7 @@ describe('STAR_SYSTEM_HUB', () => {
 
     const poor = freshState({
       gamePhase: 'STAR_SYSTEM_HUB',
-      activeRoute: ['proxima'],
+      activeRoute: [NA],
       currentEnergy: 3,
     });
     expect(
@@ -221,7 +245,7 @@ describe('STAR_SYSTEM_HUB', () => {
   it('ENGAGE_WARP requires STAR_SYSTEM_HUB or SPACEPORT_WELCOME phase', () => {
     const inTransit = freshState({
       gamePhase: 'IN_TRANSIT',
-      activeRoute: ['proxima'],
+      activeRoute: [NA],
       currentEnergy: 100,
     });
     expect(
@@ -233,7 +257,7 @@ describe('STAR_SYSTEM_HUB', () => {
 
     const orbiting = freshState({
       gamePhase: 'ORBITING_BODY',
-      activeRoute: ['proxima'],
+      activeRoute: [NA],
       currentEnergy: 100,
     });
     expect(
@@ -247,7 +271,7 @@ describe('STAR_SYSTEM_HUB', () => {
   it('ENGAGE_WARP rejects a non-positive first leg energy cost', () => {
     const state = freshState({
       gamePhase: 'STAR_SYSTEM_HUB',
-      activeRoute: ['proxima'],
+      activeRoute: [NA],
       currentEnergy: 100,
     });
     expect(
@@ -269,7 +293,7 @@ describe('STAR_SYSTEM_HUB', () => {
       gamePhase: 'STAR_SYSTEM_HUB',
       currentLocationId: 'sol',
       currentEnergy: 100,
-      activeRoute: ['proxima', 'centauri'],
+      activeRoute: [NA, NB],
     });
     const result = gameReducer(state, {
       type: 'ENGAGE_WARP',
@@ -277,15 +301,15 @@ describe('STAR_SYSTEM_HUB', () => {
     });
     expect(result.gamePhase).toBe('IN_TRANSIT');
     expect(result.currentEnergy).toBe(93);
-    expect(result.activeHop).toEqual(hop('sol', 'proxima', 120, 7));
-    expect(result.activeRoute).toEqual(['proxima', 'centauri']);
+    expect(result.activeHop).toEqual(hop('sol', NA, 120, 7));
+    expect(result.activeRoute).toEqual([NA, NB]);
   });
 
   it('does not mutate input state on ENGAGE_WARP', () => {
     const state = freshState({
       gamePhase: 'STAR_SYSTEM_HUB',
       currentEnergy: 100,
-      activeRoute: ['proxima'],
+      activeRoute: [NA],
     });
     gameReducer(state, {
       type: 'ENGAGE_WARP',
@@ -314,7 +338,7 @@ describe('SPACEPORT_WELCOME', () => {
       gamePhase: 'SPACEPORT_WELCOME',
       currentLocationId: 'sol',
       currentEnergy: 100,
-      activeRoute: ['proxima'],
+      activeRoute: [NA],
     });
     const result = gameReducer(state, {
       type: 'ENGAGE_WARP',
@@ -323,7 +347,7 @@ describe('SPACEPORT_WELCOME', () => {
     expect(result.gamePhase).toBe('IN_TRANSIT');
     expect(result.currentEnergy).toBe(96);
     expect(result.activeHop?.fromNodeId).toBe('sol');
-    expect(result.activeHop?.toNodeId).toBe('proxima');
+    expect(result.activeHop?.toNodeId).toBe(NA);
   });
 });
 
@@ -395,13 +419,13 @@ describe('IN_TRANSIT', () => {
     freshState({
       gamePhase: 'IN_TRANSIT',
       currentLocationId: 'sol',
-      activeRoute: ['proxima'],
-      activeHop: hop('sol', 'proxima'),
+      activeRoute: [NA],
+      activeHop: hop('sol', NA),
       ...overrides,
     });
 
   it('TICK counts down remainingSeconds without arriving', () => {
-    const state = transitState({ activeHop: hop('sol', 'proxima', 30, 5) });
+    const state = transitState({ activeHop: hop('sol', NA, 30, 5) });
     const result = gameReducer(state, {
       type: 'TICK',
       payload: { deltaMs: 10000, deltaSeconds: 10 },
@@ -412,8 +436,8 @@ describe('IN_TRANSIT', () => {
 
   it('TICK arrival at a non-spaceport system → STAR_SYSTEM_HUB, shifts route', () => {
     const state = transitState({
-      activeHop: hop('sol', 'proxima', 5, 5),
-      activeRoute: ['proxima', 'centauri'],
+      activeHop: hop('sol', NA, 5, 5),
+      activeRoute: [NA, NB],
     });
     const result = gameReducer(state, {
       type: 'TICK',
@@ -421,23 +445,23 @@ describe('IN_TRANSIT', () => {
     });
     // In the test seed, proxima doesn't have a spaceport
     expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(result.currentLocationId).toBe('proxima');
-    expect(result.activeRoute).toEqual(['centauri']);
+    expect(result.currentLocationId).toBe(NA);
+    expect(result.activeRoute).toEqual([NB]);
     expect(result.activeHop).toBeNull();
   });
 
   it('TICK arrival at non-spaceport → STAR_SYSTEM_HUB', () => {
-    const state = transitState({ activeHop: hop('sol', 'proxima', 5, 5) });
+    const state = transitState({ activeHop: hop('sol', NA, 5, 5) });
     const result = gameReducer(state, {
       type: 'TICK',
       payload: { deltaMs: 10000, deltaSeconds: 10 },
     });
     expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(result.currentLocationId).toBe('proxima');
+    expect(result.currentLocationId).toBe(NA);
   });
 
   it('TIME_SKIP_CLICK uses exponential cadence (floor 1.35^tier)', () => {
-    const state = transitState({ activeHop: hop('sol', 'proxima', 10, 5) });
+    const state = transitState({ activeHop: hop('sol', NA, 10, 5) });
     const t0 = gameReducer(state, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } });
     expect(t0.activeHop?.remainingSeconds).toBe(9); // 10 - floor(1.35^0)=1
 
@@ -449,12 +473,12 @@ describe('IN_TRANSIT', () => {
   it('CANCEL_HOP always returns to origin (never target), keeps energy spent', () => {
     const state = transitState({
       currentLocationId: 'sol',
-      activeHop: hop('sol', 'proxima', 30, 5),
+      activeHop: hop('sol', NA, 30, 5),
       currentEnergy: 95, // already spent 5 EN
     });
     const result = gameReducer(state, { type: 'CANCEL_HOP' });
     expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(result.currentLocationId).toBe('sol'); // origin, not 'proxima'
+    expect(result.currentLocationId).toBe('sol'); // origin, not NA
     expect(result.currentEnergy).toBe(95); // energy NOT refunded
     expect(result.activeRoute).toEqual([]);
     expect(result.activeHop).toBeNull();
@@ -470,7 +494,7 @@ describe('IN_TRANSIT', () => {
     // From Sol → immune
     const fromSol = transitState({
       currentLocationId: 'sol',
-      activeHop: hop('sol', 'proxima', 30, 5),
+      activeHop: hop('sol', NA, 30, 5),
     });
     expect(gameReducer(fromSol, { type: 'TRIGGER_PIRATE_AMBUSH' }).gamePhase).toBe('IN_TRANSIT');
 
@@ -489,10 +513,10 @@ describe('IN_TRANSIT', () => {
   });
 
   it('does not mutate input state on CANCEL_HOP', () => {
-    const state = transitState({ currentEnergy: 95, activeHop: hop('sol', 'proxima', 30, 5) });
+    const state = transitState({ currentEnergy: 95, activeHop: hop('sol', NA, 30, 5) });
     gameReducer(state, { type: 'CANCEL_HOP' });
     expect(state.currentLocationId).toBe('sol');
-    expect(state.activeRoute).toEqual(['proxima']);
+    expect(state.activeRoute).toEqual([NA]);
     expect(state.activeHop?.remainingSeconds).toBe(30);
   });
 });
@@ -1022,14 +1046,25 @@ describe('orthogonal overlays', () => {
 
 describe('route / map actions', () => {
   it('PLOT_ROUTE_NODE appends a node and preserves gamePhase', () => {
-    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', activeRoute: ['a'] });
-    const result = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'b' } });
+    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', activeRoute: [NA] });
+    const result = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NB } });
     expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(result.activeRoute).toEqual(['a', 'b']);
+    expect(result.activeRoute).toEqual([NA, NB]);
     // Duplicate is ignored.
     expect(
-      gameReducer(result, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'b' } }).activeRoute
-    ).toEqual(['a', 'b']);
+      gameReducer(result, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NB } }).activeRoute
+    ).toEqual([NA, NB]);
+  });
+
+  it('PLOT_ROUTE_NODE rejects unrevealed or unknown nodes and never routes through fog', () => {
+    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', revealedNodeIds: ['sol', NA] });
+    const hidden = Object.keys(state.universeNodes).find(
+      (id) => !state.revealedNodeIds.includes(id)
+    );
+    expect(hidden).toBeDefined();
+    for (const nodeId of [hidden ?? '', 'no-such-node']) {
+      expect(gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId } })).toBe(state);
+    }
   });
 
   it('CLEAR_ROUTE empties the route and preserves gamePhase', () => {
@@ -1038,7 +1073,7 @@ describe('route / map actions', () => {
   });
 
   it('SAVE_ROUTE_SLOT / LOAD_ROUTE_SLOT round-trip and preserve gamePhase', () => {
-    const state = freshState({ gamePhase: 'IN_TRANSIT', activeRoute: ['a', 'b'] });
+    const state = freshState({ gamePhase: 'IN_TRANSIT', activeRoute: [NA, NB] });
     const saved = gameReducer(state, { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'slot-1' } });
     expect(saved.gamePhase).toBe('IN_TRANSIT');
 
@@ -1046,7 +1081,7 @@ describe('route / map actions', () => {
     expect(cleared.activeRoute).toEqual([]);
 
     const loaded = gameReducer(cleared, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } });
-    expect(loaded.activeRoute).toEqual(['a', 'b']);
+    expect(loaded.activeRoute).toEqual([NA, NB]);
     expect(loaded.gamePhase).toBe('IN_TRANSIT');
 
     // Missing slot is a no-op.
@@ -1059,7 +1094,7 @@ describe('route / map actions', () => {
     const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', currentEnergy: 100 });
     const result = gameReducer(state, {
       type: 'CHART_FRONTIER_EDGE',
-      payload: { frontierNodeId: 'sol' }, // must be a real universe node id
+      payload: { frontierNodeId: NA }, // must be a revealed, unscanned universe node id
     });
     expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(result.currentEnergy).toBe(95);
@@ -1243,9 +1278,9 @@ describe('Slice 2 end-to-end flow', () => {
     expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
 
     // ── Plot a 2-hop route anchored at Sol ──
-    state = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'proxima' } });
-    state = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'epsilon' } });
-    expect(state.activeRoute).toEqual(['proxima', 'epsilon']);
+    state = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NA } });
+    state = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NB } });
+    expect(state.activeRoute).toEqual([NA, NB]);
     expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
 
     // ── Engage warp on leg 1 (Sol → Proxima, 5 EN / 60s) ──
@@ -1255,8 +1290,8 @@ describe('Slice 2 end-to-end flow', () => {
     });
     expect(state.gamePhase).toBe('IN_TRANSIT');
     expect(state.currentEnergy).toBe(95);
-    expect(state.activeHop).toEqual(hop('sol', 'proxima', 60, 5));
-    expect(state.activeRoute).toEqual(['proxima', 'epsilon']);
+    expect(state.activeHop).toEqual(hop('sol', NA, 60, 5));
+    expect(state.activeRoute).toEqual([NA, NB]);
 
     // ── Exponential time-skip clicker (tier 3 → floor(1.35^3) = 2s) ──
     state = gameReducer(state, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } });
@@ -1269,8 +1304,8 @@ describe('Slice 2 end-to-end flow', () => {
     });
     // In the test seed, proxima doesn't have a spaceport
     expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(state.currentLocationId).toBe('proxima');
-    expect(state.activeRoute).toEqual(['epsilon']);
+    expect(state.currentLocationId).toBe(NA);
+    expect(state.activeRoute).toEqual([NB]);
     expect(state.activeHop).toBeNull();
 
     // ── Re-engage from the system hub for leg 2, then emergency-drop home ──
@@ -1279,12 +1314,12 @@ describe('Slice 2 end-to-end flow', () => {
       payload: { firstLegEnergyCost: 7, firstLegSeconds: 100 },
     });
     expect(state.gamePhase).toBe('IN_TRANSIT');
-    expect(state.activeHop?.fromNodeId).toBe('proxima');
-    expect(state.activeHop?.toNodeId).toBe('epsilon');
+    expect(state.activeHop?.fromNodeId).toBe(NA);
+    expect(state.activeHop?.toNodeId).toBe(NB);
 
     state = gameReducer(state, { type: 'CANCEL_HOP' });
     expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(state.currentLocationId).toBe('proxima'); // origin, never the target
+    expect(state.currentLocationId).toBe(NA); // origin, never the target
     // Energy includes solar regen during transit (58s tick + 2s time-skip = 60s = 1 EN)
     // 100 - 7 (first warp) - 7 (second warp) + 1 (solar) = 87, plus 58/60 from arrival tick = 88.966...
     expect(state.currentEnergy).toBeCloseTo(88.96666666666667);
@@ -1295,23 +1330,23 @@ describe('Slice 2 end-to-end flow', () => {
   it('LOAD_ROUTE_SLOT auto-reverses when at the saved route destination', () => {
     const saved = freshState({
       gamePhase: 'STAR_SYSTEM_HUB',
-      currentLocationId: 'epsilon',
-      activeRoute: ['proxima'],
-      routeSlots: { 'slot-1': ['proxima', 'epsilon'] },
+      currentLocationId: NB,
+      activeRoute: [NA],
+      routeSlots: { 'slot-1': [NA, NB] },
     });
     const loaded = gameReducer(saved, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } });
-    expect(loaded.activeRoute).toEqual(['epsilon', 'proxima']); // reversed for the trip home
+    expect(loaded.activeRoute).toEqual([NA]); // heads back the way it came
 
     const notAtDestination = freshState({
       gamePhase: 'STAR_SYSTEM_HUB',
       currentLocationId: 'sol',
       activeRoute: [],
-      routeSlots: { 'slot-1': ['proxima', 'epsilon'] },
+      routeSlots: { 'slot-1': [NA, NB] },
     });
     expect(
       gameReducer(notAtDestination, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } })
         .activeRoute
-    ).toEqual(['proxima', 'epsilon']);
+    ).toEqual([NA, NB]);
   });
 });
 
@@ -1324,7 +1359,7 @@ describe('deterministic universe & fog of war', () => {
     expect(Object.keys(state.universeNodes).length).toBeGreaterThan(1);
     expect(state.universeEdges.length).toBeGreaterThan(0);
     expect(state.revealedNodeIds).toContain('sol');
-    for (const neighborId of getAdjacentNodeIds('sol', state.universeEdges)) {
+    for (const neighborId of getDirectNeighborIds('sol', state.universeEdges)) {
       expect(state.revealedNodeIds).toContain(neighborId);
     }
     expect(state.revealedNodeIds.length).toBeLessThan(Object.keys(state.universeNodes).length);
@@ -1340,36 +1375,49 @@ describe('deterministic universe & fog of war', () => {
     expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
   });
 
-  it('TICK arrival reveals the destination and its 1-hop neighbors', () => {
-    const state = freshState({
-      gamePhase: 'IN_TRANSIT',
-      activeHop: hop('sol', 'sys-001', 0, 5),
-      activeRoute: ['sys-001'],
-    });
-    const result = gameReducer(state, {
-      type: 'TICK',
-      payload: { deltaMs: 1000, deltaSeconds: 1 },
-    });
-    expect(result.currentLocationId).toBe('sys-001');
-    expect(result.revealedNodeIds).toContain('sys-001');
-    for (const neighborId of getAdjacentNodeIds('sys-001', result.universeEdges)) {
+  it('TICK arrival reveals ONLY the destination; its neighbors stay hidden until scanned', () => {
+    const state = createInitialGameState('test-seed');
+    const result = gameReducer(
+      { ...state, gamePhase: 'IN_TRANSIT', activeHop: hop('sol', NA, 0, 5), activeRoute: [NA] },
+      { type: 'TICK', payload: { deltaMs: 1000, deltaSeconds: 1 } }
+    );
+    expect(result.currentLocationId).toBe(NA);
+    expect(result.revealedNodeIds).toContain(NA);
+    expect(result.revealedNodeIds).toEqual(state.revealedNodeIds);
+    expect(result.scannedSystemIds).not.toContain(NA);
+    for (const neighborId of getDirectNeighborIds(NA, result.universeEdges)) {
+      if (!state.revealedNodeIds.includes(neighborId)) {
+        expect(result.revealedNodeIds).not.toContain(neighborId);
+      }
+    }
+  });
+
+  it('SCAN_CURRENT_SYSTEM after arrival reveals the neighbors for 5 EN', () => {
+    const arrived = gameReducer(
+      {
+        ...createInitialGameState('test-seed'),
+        gamePhase: 'IN_TRANSIT',
+        activeHop: hop('sol', NA, 0, 5),
+        activeRoute: [NA],
+      },
+      { type: 'TICK', payload: { deltaMs: 1000, deltaSeconds: 1 } }
+    );
+    const result = gameReducer(arrived, { type: 'SCAN_CURRENT_SYSTEM' });
+    expect(result.currentEnergy).toBe(arrived.currentEnergy - 5);
+    expect(result.scannedSystemIds).toContain(NA);
+    for (const neighborId of getDirectNeighborIds(NA, result.universeEdges)) {
       expect(result.revealedNodeIds).toContain(neighborId);
     }
   });
 
-  it('CHART_FRONTIER_EDGE reveals the charted system and its neighbors', () => {
+  it('CHART_FRONTIER_EDGE reveals the neighbors of the charted system', () => {
     const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', currentEnergy: 100 });
-    const target =
-      Object.keys(state.universeNodes).find(
-        (id) => id !== 'sol' && !state.revealedNodeIds.includes(id)
-      ) ?? 'sys-001';
     const result = gameReducer(state, {
       type: 'CHART_FRONTIER_EDGE',
-      payload: { frontierNodeId: target },
+      payload: { frontierNodeId: NA },
     });
     expect(result.currentEnergy).toBe(95);
-    expect(result.revealedNodeIds).toContain(target);
-    for (const neighborId of getAdjacentNodeIds(target, result.universeEdges)) {
+    for (const neighborId of getDirectNeighborIds(NA, result.universeEdges)) {
       expect(result.revealedNodeIds).toContain(neighborId);
     }
   });
@@ -1469,7 +1517,7 @@ describe('deterministic universe & fog of war — additional invariants', () => 
     expect(Object.keys(result.universeNodes).length).toBeGreaterThan(1);
     expect(result.universeEdges.length).toBeGreaterThan(0);
     expect(result.revealedNodeIds).toContain('sol');
-    for (const neighborId of getAdjacentNodeIds('sol', result.universeEdges)) {
+    for (const neighborId of getDirectNeighborIds('sol', result.universeEdges)) {
       expect(result.revealedNodeIds).toContain(neighborId);
     }
 
@@ -1524,14 +1572,16 @@ describe('deterministic universe & fog of war — additional invariants', () => 
     expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
   });
 
-  it('CHART_FRONTIER_EDGE deducts 5 EN and reveals pre-generated nodes via revealAroundNode', () => {
+  it('CHART_FRONTIER_EDGE deducts 5 EN and reveals pre-generated nodes via revealAdjacentOnSystemScan', () => {
     const state = createInitialGameState('chart-test-seed');
     const initialEnergy = state.currentEnergy;
     const initialRevealed = state.revealedNodeIds;
 
-    // Find an unrevealed node (frontier)
-    const frontierNodeId = Object.keys(state.universeNodes).find(
-      (id) => id !== 'sol' && !state.revealedNodeIds.includes(id)
+    // A revealed-but-unscanned system whose own neighbors are still hidden
+    const frontierNodeId = state.revealedNodeIds.find(
+      (id) =>
+        !state.scannedSystemIds.includes(id) &&
+        getDirectNeighborIds(id, state.universeEdges).some((n) => !initialRevealed.includes(n))
     );
     expect(frontierNodeId).toBeDefined();
     if (!frontierNodeId) throw new Error('No frontier node found');

@@ -6,20 +6,16 @@ export interface StarStatusRingsProps {
   isInspected: boolean;
 }
 
-/** Renders aura / inspection / spaceport / frontier rings around a star. */
+/**
+ * Renders aura / inspection / spaceport / frontier rings around a star.
+ * `node.isFrontier` means "known but not yet scanned": a dashed amber ring marks
+ * systems whose outgoing hyperlanes are still uncharted.
+ */
 export function StarStatusRings({ node, isCurrent, isInspected }: StarStatusRingsProps) {
   return (
     <>
       {isCurrent && <circle r="18" fill="hsl(var(--color-success))" opacity="0.22" />}
-      {isInspected && (
-        <circle
-          r="14"
-          fill="none"
-          stroke="hsl(var(--color-warning))"
-          strokeWidth="1.75"
-          strokeDasharray="3 2"
-        />
-      )}
+      {isInspected && <circle r="17" fill="none" stroke="hsl(var(--primary))" strokeWidth="1.75" />}
       {node.hasSpaceport && (
         <circle
           r="11"
@@ -29,13 +25,13 @@ export function StarStatusRings({ node, isCurrent, isInspected }: StarStatusRing
           strokeOpacity="0.85"
         />
       )}
-      {node.isFrontier && !node.hasSpaceport && (
+      {node.isFrontier && (
         <circle
-          r="10.5"
+          r="13.5"
           fill="none"
-          stroke="hsl(var(--accent))"
-          strokeWidth="1.25"
-          strokeDasharray="2 2"
+          stroke="hsl(var(--color-warning))"
+          strokeWidth="1.5"
+          strokeDasharray="3 2"
         />
       )}
     </>

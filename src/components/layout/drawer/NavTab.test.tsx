@@ -65,7 +65,7 @@ function renderNav(overrides: Partial<Parameters<typeof NavTab>[0]> = {}) {
     currentEnergy: 91.13415,
     maxEnergy: 100,
     summary: SUMMARY,
-    onChartFrontierEdge: vi.fn(),
+    onScanSystem: vi.fn(),
     ...overrides,
   };
   render(<NavTab {...props} />);
@@ -94,15 +94,30 @@ describe('NavTab', () => {
     expect(screen.getByText('8 / 91 EN')).toBeInTheDocument(); // energy floored like the HUD
   });
 
-  it('System Info tap on a frontier node opens telemetry and charts the sector edge', async () => {
-    const props = renderNav({ activeRoute: [] });
+  it('System Info tap on a node opens read-only telemetry', async () => {
+    renderNav({ activeRoute: [] });
     await userEvent.click(screen.getByRole('button', { name: 'Open Star Map' }));
     await userEvent.click(screen.getByRole('button', { name: 'System Info' }));
     await userEvent.click(screen.getByLabelText('BBB'));
 
     expect(screen.getByText('System Telemetry', { exact: false })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /Chart Sector Edge/ }));
-    expect(props.onChartFrontierEdge).toHaveBeenCalledWith('bbb');
+    expect(screen.queryByRole('button', { name: /Scan System/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the Scan System CTA only for an unscanned current system and dispatches the scan', async () => {
+    const props = renderNav({ activeRoute: [], isCurrentSystemScanned: false });
+    await userEvent.click(screen.getByRole('button', { name: 'Scan System (5 EN)' }));
+    expect(props.onScanSystem).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides the Scan System CTA once the current system is scanned', () => {
+    renderNav({ activeRoute: [], isCurrentSystemScanned: true });
+    expect(screen.queryByRole('button', { name: /Scan System/ })).not.toBeInTheDocument();
+  });
+
+  it('disables the Scan System CTA when energy is below the scan cost', () => {
+    renderNav({ activeRoute: [], isCurrentSystemScanned: false, currentEnergy: 4 });
+    expect(screen.getByRole('button', { name: 'Scan System (5 EN)' })).toBeDisabled();
   });
 
   it('Edit Route tap forwards the node id to the route handler', async () => {

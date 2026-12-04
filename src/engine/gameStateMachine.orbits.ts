@@ -5,7 +5,13 @@
  */
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
-import { revealAroundNode } from './universeGenerator';
+import {
+  DISCOVERY_CONSTANTS,
+  getKnownUniverseSubgraph,
+  revealAdjacentOnSystemScan,
+  revealArrivedSystemOnly,
+} from './starMapDiscovery';
+import { expandRouteThroughEdges } from './routeEngine';
 
 // ── Orbiting body ────────────────────────────────────────────────────────────
 
@@ -64,11 +70,7 @@ export function handleAcceptTowRecovery(state: GameState): GameState {
     ...state,
     cargo: {},
     currentLocationId: state.lastSpaceportSystemId,
-    revealedNodeIds: revealAroundNode(
-      state.revealedNodeIds,
-      state.lastSpaceportSystemId,
-      state.universeEdges
-    ),
+    revealedNodeIds: revealArrivedSystemOnly(state.revealedNodeIds, state.lastSpaceportSystemId),
     activeRoute: [],
     activeHop: null,
     ambushTriggeredThisLeg: false,
@@ -126,10 +128,31 @@ export function handleContinueEndlessMode(state: GameState): GameState {
 
 // ── Route / map actions (preserve underlying gamePhase) ──────────────────────
 
+/** Own-property node lookup: ids like 'constructor' must not resolve via the prototype. */
+function hasNode(nodes: Readonly<Record<string, unknown>>, nodeId: string): boolean {
+  return Object.prototype.hasOwnProperty.call(nodes, nodeId);
+}
+
+/**
+ * Plot a stop onto the route. Pathfinding runs on the known/revealed subgraph
+ * only, so routes can never target or cross unrevealed systems. Intermediate
+ * known systems on the shortest known path are appended with the stop.
+ */
 export function handlePlotRouteNode(state: GameState, action: GameAction): GameState {
   const { nodeId } = (action as { payload: { nodeId: string } }).payload;
+  const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
+    state.universeNodes,
+    state.universeEdges,
+    state.revealedNodeIds
+  );
+  if (!hasNode(knownNodes, nodeId)) return state;
   if (state.activeRoute.includes(nodeId)) return state;
-  return { ...state, activeRoute: [...state.activeRoute, nodeId] };
+  const tailId = state.activeRoute[state.activeRoute.length - 1] ?? state.currentLocationId;
+  const extension = expandRouteThroughEdges(tailId, [nodeId], knownEdges);
+  if (extension === null) return state;
+  const visited = new Set([state.currentLocationId, ...state.activeRoute]);
+  if (extension.some((id) => visited.has(id))) return state;
+  return { ...state, activeRoute: [...state.activeRoute, ...extension] };
 }
 
 export function handleClearRoute(state: GameState): GameState {
@@ -149,6 +172,11 @@ export function handleSaveRouteSlot(state: GameState, action: GameAction): GameS
 export function handleLoadRouteSlot(state: GameState, action: GameAction): GameState {
   const slot = state.routeSlots[(action as { payload: { slotId: string } }).payload.slotId];
   if (!slot) return state;
+  const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
+    state.universeNodes,
+    state.universeEdges,
+    state.revealedNodeIds
+  );
   // Auto-reverse when the ship is already at the saved route's destination so
   // loading the slot heads back the way it came.
   let route: readonly string[] = slot;
@@ -157,19 +185,46 @@ export function handleLoadRouteSlot(state: GameState, action: GameAction): GameS
     for (let i = 0; i < route.length; i++) reversed[i] = route[route.length - 1 - i];
     route = reversed;
   }
-  return { ...state, activeRoute: [...route] };
+  // Every stop must be known, and every leg must be reachable over known hyperlanes.
+  if (!route.every((id) => hasNode(knownNodes, id))) return state;
+  const expanded = expandRouteThroughEdges(state.currentLocationId, route, knownEdges);
+  if (expanded === null) return state;
+  return { ...state, activeRoute: expanded };
+}
+
+/**
+ * System Scan: spend `SYSTEM_SCAN_ENERGY_COST`, mark `targetId` scanned, and
+ * reveal its 1..5 adjacent systems plus the connecting hyperlanes. Unknown,
+ * unrevealed, or already-scanned systems — and unaffordable scans — leave the
+ * state untouched, preserving `scanned ⊆ revealed ⊆ universeNodes`.
+ */
+function scanSystem(state: GameState, targetId: string): GameState {
+  if (!hasNode(state.universeNodes, targetId)) return state;
+  if (!state.revealedNodeIds.includes(targetId)) return state;
+  if (state.scannedSystemIds.includes(targetId)) return state;
+  if (state.currentEnergy < DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST) return state;
+  const scan = revealAdjacentOnSystemScan(
+    state.universeNodes,
+    state.revealedNodeIds,
+    state.scannedSystemIds,
+    targetId,
+    state.universeEdges
+  );
+  return {
+    ...state,
+    currentEnergy: state.currentEnergy - DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST,
+    revealedNodeIds: scan.revealedNodeIds,
+    scannedSystemIds: scan.scannedSystemIds,
+  };
+}
+
+/** Scan the system the ship is currently in (not available mid-hop). */
+export function handleScanCurrentSystem(state: GameState): GameState {
+  if (state.activeHop !== null) return state;
+  return scanSystem(state, state.currentLocationId);
 }
 
 export function handleChartFrontierEdge(state: GameState, action: GameAction): GameState {
   const { frontierNodeId } = (action as { payload: { frontierNodeId: string } }).payload;
-  // Own-property check: ids like 'constructor' must not resolve via the prototype.
-  if (!Object.prototype.hasOwnProperty.call(state.universeNodes, frontierNodeId)) return state;
-  if (state.currentEnergy < GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST) return state;
-  return {
-    ...state,
-    currentEnergy: state.currentEnergy - GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST,
-    // Charting uncovers the charted system and its immediate 1-hop neighbors.
-    // The full graph already lives in `universeNodes`/`universeEdges`.
-    revealedNodeIds: revealAroundNode(state.revealedNodeIds, frontierNodeId, state.universeEdges),
-  };
+  return scanSystem(state, frontierNodeId);
 }

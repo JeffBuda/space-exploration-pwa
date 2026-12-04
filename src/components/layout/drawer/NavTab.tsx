@@ -19,7 +19,9 @@ interface NavTabProps {
   onClearRoute?: () => void;
   onRemoveStopAtIndex?: (idx: number) => void;
   onEngageWarp?: () => void;
-  onChartFrontierEdge?: (id: string) => void;
+  /** False when the current system has not been scanned yet (shows the Scan System CTA). */
+  isCurrentSystemScanned?: boolean;
+  onScanSystem?: () => void;
   onSaveRouteSlot?: (slotId: string) => void;
   onLoadRouteSlot?: (slotId: string) => void;
 }
@@ -191,7 +193,8 @@ export function NavTab(props: NavTabProps) {
     onClearRoute,
     onRemoveStopAtIndex,
     onEngageWarp,
-    onChartFrontierEdge,
+    isCurrentSystemScanned,
+    onScanSystem,
     onSaveRouteSlot,
     onLoadRouteSlot,
   } = props;
@@ -232,7 +235,8 @@ export function NavTab(props: NavTabProps) {
           setMapOpen(false);
         }}
         onCloseInspectedNode={() => setInspected(null)}
-        onTriggerFrontierScan={onChartFrontierEdge}
+        isCurrentSystemScanned={isCurrentSystemScanned}
+        onScanSystem={onScanSystem}
       />
       <ActionButton
         variant="outline"

@@ -1,4 +1,5 @@
 import { GAME_CONSTANTS } from '@/engine/constants';
+import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { formatDuration } from '@/lib/game';
 import { formatHudEnergy } from '@/lib/hudTitle';
 import type { MapInteractionMode, RouteSummary, StarNode } from '@/engine/mapTypes';
@@ -13,34 +14,25 @@ export interface RouteTabProps {
   mode: MapInteractionMode;
   inspectedNode: StarNode | null;
   routeError: string | null;
-  isScanningFrontier?: boolean;
-  frontierScanRemainingSeconds?: number;
+  /** True once the current system's outgoing hyperlanes have been revealed. */
+  isCurrentSystemScanned?: boolean;
   onRemoveStopAtIndex: (legIndex: number) => void;
   onClearRoute: () => void;
   onEngageWarp: () => void;
   onCloseInspectedNode: () => void;
-  onTriggerFrontierScan?: (frontierNodeId: string) => void;
+  /** Scan the current system (reveals its 1–5 outgoing routes). Omit to hide the prompt. */
+  onScanSystem?: () => void;
 }
 
 function SystemInfoPeekCard({
   node,
   mode,
   onClose,
-  onTriggerFrontierScan,
-  isScanningFrontier,
-  frontierScanRemainingSeconds,
-  currentEnergy,
 }: {
   node: StarNode;
   mode: MapInteractionMode;
   onClose: () => void;
-  onTriggerFrontierScan?: (id: string) => void;
-  isScanningFrontier?: boolean;
-  frontierScanRemainingSeconds?: number;
-  currentEnergy: number;
 }) {
-  const canAffordFrontierScan = currentEnergy >= GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST;
-
   return (
     <div className="space-y-2 rounded-xl border border-[hsl(var(--color-warning-border))] bg-popover p-3.5 text-popover-foreground shadow-md">
       <div className="flex items-start justify-between gap-2">
@@ -88,19 +80,34 @@ function SystemInfoPeekCard({
           {node.resourceHints.join(', ')}
         </span>
       </div>
+    </div>
+  );
+}
 
-      {node.isFrontier && onTriggerFrontierScan && (
-        <button
-          type="button"
-          disabled={!canAffordFrontierScan || isScanningFrontier}
-          onClick={() => onTriggerFrontierScan(node.id)}
-          className="w-full rounded-lg bg-accent px-3 py-2 text-xs font-bold text-accent-foreground transition-opacity disabled:opacity-40"
-        >
-          {isScanningFrontier
-            ? `Scanning Sector Edge... (${frontierScanRemainingSeconds ?? 0}s)`
-            : `Chart Sector Edge (${GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST} EN · ${GAME_CONSTANTS.FRONTIER_SCAN_DURATION_SECONDS / 60}m)`}
-        </button>
-      )}
+function ScanSystemPrompt({
+  systemName,
+  currentEnergy,
+  onScan,
+}: {
+  systemName: string;
+  currentEnergy: number;
+  onScan: () => void;
+}) {
+  const cost = DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST;
+  return (
+    <div className="space-y-2 rounded-xl border border-[hsl(var(--color-warning-border))] bg-popover p-3 text-popover-foreground">
+      <div className="text-xs text-muted-foreground">
+        Outgoing routes from {systemName} are uncharted. Scan the system to reveal its neighbors.
+      </div>
+      <ActionButton
+        variant="default"
+        size="sm"
+        className="w-full"
+        disabled={currentEnergy < cost}
+        onClick={onScan}
+      >
+        {`Scan System (${cost} EN)`}
+      </ActionButton>
     </div>
   );
 }
@@ -243,26 +250,25 @@ export function RouteTab(props: RouteTabProps) {
     mode,
     inspectedNode,
     routeError,
-    isScanningFrontier = false,
-    frontierScanRemainingSeconds = 0,
+    isCurrentSystemScanned = true,
     onRemoveStopAtIndex,
     onClearRoute,
     onEngageWarp,
     onCloseInspectedNode,
-    onTriggerFrontierScan,
+    onScanSystem,
   } = props;
 
   return (
     <div className="select-none space-y-3.5 bg-card p-4 font-sans text-card-foreground">
       {inspectedNode && (
-        <SystemInfoPeekCard
-          node={inspectedNode}
-          mode={mode}
-          onClose={onCloseInspectedNode}
-          onTriggerFrontierScan={onTriggerFrontierScan}
-          isScanningFrontier={isScanningFrontier}
-          frontierScanRemainingSeconds={frontierScanRemainingSeconds}
+        <SystemInfoPeekCard node={inspectedNode} mode={mode} onClose={onCloseInspectedNode} />
+      )}
+
+      {onScanSystem && !isCurrentSystemScanned && (
+        <ScanSystemPrompt
+          systemName={currentNode.name}
           currentEnergy={currentEnergy}
+          onScan={onScanSystem}
         />
       )}
 

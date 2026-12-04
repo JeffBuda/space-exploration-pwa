@@ -27,12 +27,14 @@ import {
 import {
   FULL_PERIODIC_ELEMENTS,
   generateUniverseFromSeed,
-  getAdjacentNodeIds,
-  getVisibleUniverseEdges,
-  getVisibleUniverseNodes,
-  revealAroundNode,
   type CelestialBody,
 } from './universeGenerator';
+import {
+  getDirectNeighborIds,
+  getKnownUniverseSubgraph,
+  revealAdjacentOnSystemScan,
+  revealArrivedSystemOnly,
+} from './starMapDiscovery';
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Harness
@@ -106,6 +108,10 @@ function assertInvariants(state: GameState, label: string): void {
   for (const id of state.revealedNodeIds) {
     expect(state.universeNodes[id], `${ctx} revealed ${id} exists`).toBeDefined();
   }
+  expect(hasDuplicates(state.scannedSystemIds), `${ctx} scanned has no dupes`).toBe(false);
+  for (const id of state.scannedSystemIds) {
+    expect(state.revealedNodeIds, `${ctx} scanned ${id} is revealed`).toContain(id);
+  }
 }
 
 // ── Reducer wrappers ────────────────────────────────────────────────────────
@@ -134,10 +140,10 @@ function runAll(state: GameState, actions: readonly GameAction[]): GameState {
 
 const BASE: GameState = deepFreeze(createInitialGameState(SEED));
 const NODE_IDS = Object.keys(BASE.universeNodes);
-const SOL_NEIGHBORS = getAdjacentNodeIds('sol', BASE.universeEdges);
+const SOL_NEIGHBORS = getDirectNeighborIds('sol', BASE.universeEdges);
 /** Neighbours of `id` other than Sol (Sol is pirate-immune and auto-reverses routes). */
 const nonSolNeighbors = (id: string): readonly string[] =>
-  getAdjacentNodeIds(id, BASE.universeEdges).filter((n) => n !== 'sol' && n !== id);
+  getDirectNeighborIds(id, BASE.universeEdges).filter((n) => n !== 'sol' && n !== id);
 const NODE_A = must(
   SOL_NEIGHBORS.find((id) => nonSolNeighbors(id).length > 0),
   'sol neighbour with a non-sol neighbour'
@@ -182,6 +188,11 @@ const hop = (from: string, to: string, remainingSeconds = 60, energyCost = 5) =>
 function make(overrides: Partial<GameState> = {}): GameState {
   return { ...BASE, ...overrides };
 }
+
+/** A and B are both known (as if A had been visited and scanned), so A→B is plottable. */
+const KNOWN_AB: Partial<GameState> = {
+  revealedNodeIds: [...new Set([...BASE.revealedNodeIds, NODE_A, NODE_B])],
+};
 
 const transit = (o: Partial<GameState> = {}): GameState =>
   make({
@@ -310,6 +321,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   CLEAR_ROUTE: { type: 'CLEAR_ROUTE' },
   SAVE_ROUTE_SLOT: { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'slot-1' } },
   LOAD_ROUTE_SLOT: { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } },
+  SCAN_CURRENT_SYSTEM: { type: 'SCAN_CURRENT_SYSTEM' },
   CHART_FRONTIER_EDGE: { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: NODE_A } },
 };
 const ALL_ACTION_TYPES = Object.keys(SAMPLE_ACTIONS) as ActionType[];
@@ -366,9 +378,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (33 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(33);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(33);
+  it('the action table covers the whole GameAction union (34 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(34);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(34);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -432,6 +444,9 @@ describe('GamePhase reachability (all 12 phases)', () => {
     expect(s.gamePhase).toBe('IN_TRANSIT');
     s = go(s, tick(60));
     expect(s.currentLocationId).toBe(NODE_A);
+    // Arrival only reveals A itself; scanning A charts its neighbors (incl. B).
+    s = go(s, { type: 'SCAN_CURRENT_SYSTEM' });
+    expect(s.scannedSystemIds).toContain(NODE_A);
     s = go(s, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NODE_B } });
     s = go(s, { type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 } });
     s = go(s, { type: 'TRIGGER_PIRATE_AMBUSH' });
@@ -802,9 +817,11 @@ describe('TICK', () => {
       expect(r.activeHop).toBeNull();
       expect(r.ambushTriggeredThisLeg).toBe(false);
       expect(r.revealedNodeIds).toContain(NO_PORT_NODE);
-      for (const n of getAdjacentNodeIds(NO_PORT_NODE, BASE.universeEdges)) {
-        expect(r.revealedNodeIds).toContain(n);
-      }
+      // Arrival reveals ONLY the arrived system; its other neighbors stay hidden.
+      expect(r.revealedNodeIds).toEqual(
+        revealArrivedSystemOnly(state.revealedNodeIds, NO_PORT_NODE)
+      );
+      expect(r.scannedSystemIds).toEqual(state.scannedSystemIds);
     });
 
     it('arrival at a spaceport system → SPACEPORT_WELCOME', () => {
@@ -984,9 +1001,7 @@ describe('CANCEL_HOP', () => {
     expect(r.activeRoute).toEqual([]);
     expect(r.activeHop).toBeNull();
     expect(r.ambushTriggeredThisLeg).toBe(false);
-    expect(r.revealedNodeIds).toEqual(
-      revealAroundNode(state.revealedNodeIds, NODE_A, state.universeEdges)
-    );
+    expect(r.revealedNodeIds).toEqual(revealArrivedSystemOnly(state.revealedNodeIds, NODE_A));
   });
 
   it('uses hop.fromNodeId even when currentLocationId disagrees', () => {
@@ -1430,13 +1445,27 @@ describe('route / map actions', () => {
     type: 'CHART_FRONTIER_EDGE',
     payload: { frontierNodeId },
   });
-  const hub = make({ gamePhase: 'STAR_SYSTEM_HUB' });
+  const hub = make({ gamePhase: 'STAR_SYSTEM_HUB', ...KNOWN_AB });
 
   describe('PLOT_ROUTE_NODE / CLEAR_ROUTE', () => {
     it('appends in order and ignores duplicates (same reference)', () => {
       const r = runAll(hub, [plot(NODE_A), plot(NODE_B)]);
       expect(r.activeRoute).toEqual([NODE_A, NODE_B]);
       expect(run(r, plot(NODE_A))).toBe(r);
+    });
+
+    it('rejects unrevealed and nonexistent nodes without touching the route', () => {
+      for (const nodeId of [UNREVEALED_NODE, 'no-such-node', 'constructor']) {
+        expect(run(hub, plot(nodeId))).toBe(hub);
+      }
+    });
+
+    it('plots multi-hop paths across known space and rejects paths that need unknown space', () => {
+      // B is reachable via A (both known) even when it is not adjacent to Sol.
+      const viaA = run(make({ gamePhase: 'STAR_SYSTEM_HUB', ...KNOWN_AB }), plot(NODE_B));
+      expect(viaA.activeRoute[viaA.activeRoute.length - 1]).toBe(NODE_B);
+      const knownSet = new Set(viaA.revealedNodeIds);
+      for (const id of viaA.activeRoute) expect(knownSet.has(id)).toBe(true);
     });
 
     it('CLEAR_ROUTE empties the route', () => {
@@ -1461,8 +1490,17 @@ describe('route / map actions', () => {
     });
 
     it('loads a saved slot into activeRoute', () => {
-      const state = make({ routeSlots: { s1: [NODE_A, NODE_B] }, activeRoute: [NO_PORT_NODE] });
+      const state = make({
+        ...KNOWN_AB,
+        routeSlots: { s1: [NODE_A, NODE_B] },
+        activeRoute: [NO_PORT_NODE],
+      });
       expect(run(state, load('s1')).activeRoute).toEqual([NODE_A, NODE_B]);
+    });
+
+    it('rejects a saved slot that includes an unrevealed system (same reference)', () => {
+      const state = make({ routeSlots: { s1: [NODE_A, UNREVEALED_NODE] } });
+      expect(run(state, load('s1'))).toBe(state);
     });
 
     it('unknown slot is a no-op (same reference)', () => {
@@ -1471,8 +1509,13 @@ describe('route / map actions', () => {
     });
 
     it('auto-reverses when already standing at the saved destination', () => {
-      const state = make({ currentLocationId: NODE_B, routeSlots: { s1: [NODE_A, NODE_B] } });
-      expect(run(state, load('s1')).activeRoute).toEqual([NODE_B, NODE_A]);
+      const state = make({
+        ...KNOWN_AB,
+        currentLocationId: NODE_B,
+        routeSlots: { s1: [NODE_A, NODE_B] },
+      });
+      // Heads back the way it came: the leading stop equal to the current system is dropped.
+      expect(run(state, load('s1')).activeRoute).toEqual([NODE_A]);
     });
 
     it('an empty saved route loads as an empty route', () => {
@@ -1481,10 +1524,14 @@ describe('route / map actions', () => {
     });
 
     it('save → load round-trips and never mutates the stored slot', () => {
-      const state = make({ currentLocationId: NODE_B, activeRoute: [NODE_A, NODE_B] });
+      const state = make({
+        ...KNOWN_AB,
+        currentLocationId: NODE_B,
+        activeRoute: [NODE_A, NODE_B],
+      });
       const saved = run(state, save('s1'));
       const loaded = run(saved, load('s1'));
-      expect(loaded.activeRoute).toEqual([NODE_B, NODE_A]);
+      expect(loaded.activeRoute).toEqual([NODE_A]);
       expect(loaded.routeSlots).toEqual({ s1: [NODE_A, NODE_B] });
     });
 
@@ -1495,38 +1542,83 @@ describe('route / map actions', () => {
     });
   });
 
-  describe('CHART_FRONTIER_EDGE', () => {
-    it('costs 5 EN and reveals the frontier node plus its 1-hop neighbours', () => {
+  describe('CHART_FRONTIER_EDGE (system scan of a known, unscanned system)', () => {
+    it('costs 5 EN, marks the system scanned and reveals its neighbours', () => {
       const state = make({ currentEnergy: 50 });
-      const r = run(state, chart(UNREVEALED_NODE));
+      const r = run(state, chart(NODE_A));
       expect(GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST).toBe(5);
       expect(r.currentEnergy).toBe(45);
-      expect(r.revealedNodeIds).toContain(UNREVEALED_NODE);
-      for (const n of getAdjacentNodeIds(UNREVEALED_NODE, state.universeEdges)) {
+      expect(r.scannedSystemIds).toContain(NODE_A);
+      for (const n of getDirectNeighborIds(NODE_A, state.universeEdges)) {
         expect(r.revealedNodeIds).toContain(n);
       }
       expect(r.revealedNodeIds.length).toBeGreaterThan(state.revealedNodeIds.length);
     });
 
     it('can spend exactly the last 5 EN, but not when below the cost', () => {
-      expect(run(make({ currentEnergy: 5 }), chart(UNREVEALED_NODE)).currentEnergy).toBe(0);
+      expect(run(make({ currentEnergy: 5 }), chart(NODE_A)).currentEnergy).toBe(0);
       const poor = make({ currentEnergy: 4.99 });
-      expect(run(poor, chart(UNREVEALED_NODE))).toBe(poor);
+      expect(run(poor, chart(NODE_A))).toBe(poor);
     });
 
-    it('charting an already-revealed node still costs energy but adds no duplicates', () => {
-      const r = run(make({ currentEnergy: 10 }), chart('sol'));
-      expect(r.currentEnergy).toBe(5);
-      expect(r.revealedNodeIds).toEqual(BASE.revealedNodeIds);
+    it('is a free no-op on an already-scanned system', () => {
+      const state = make({ currentEnergy: 10 });
+      expect(state.scannedSystemIds).toContain('sol');
+      expect(run(state, chart('sol'))).toBe(state);
+    });
+
+    it('cannot scan a system that is not yet revealed (no fog-of-war bypass)', () => {
+      const state = make({ currentEnergy: 50 });
+      expect(run(state, chart(UNREVEALED_NODE))).toBe(state);
     });
 
     it('is cumulative and preserves gamePhase', () => {
       const r = runAll(make({ gamePhase: 'SPACEPORT_MARKET', currentEnergy: 20 }), [
-        chart(UNREVEALED_NODE),
-        chart(UNREVEALED_NODE),
+        chart(NODE_A),
+        chart(NODE_A),
       ]);
-      expect(r.currentEnergy).toBe(10);
+      expect(r.currentEnergy).toBe(15);
       expect(r.gamePhase).toBe('SPACEPORT_MARKET');
+    });
+  });
+
+  describe('SCAN_CURRENT_SYSTEM', () => {
+    const scan: GameAction = { type: 'SCAN_CURRENT_SYSTEM' };
+    const atA = (o: Partial<GameState> = {}) =>
+      make({ gamePhase: 'STAR_SYSTEM_HUB', currentLocationId: NODE_A, ...o });
+
+    it('arriving at an unscanned system keeps its neighbours hidden until scanned', () => {
+      const arrived = run(transit({ activeHop: hop('sol', NODE_A, 1) }), tick(5));
+      expect(arrived.currentLocationId).toBe(NODE_A);
+      expect(arrived.scannedSystemIds).not.toContain(NODE_A);
+      const hidden = getDirectNeighborIds(NODE_A, arrived.universeEdges).filter(
+        (n) => !BASE.revealedNodeIds.includes(n)
+      );
+      for (const n of hidden) expect(arrived.revealedNodeIds).not.toContain(n);
+    });
+
+    it('costs 5 EN, marks the current system scanned and reveals 1..5 neighbours', () => {
+      const r = run(atA({ currentEnergy: 50 }), scan);
+      expect(r.currentEnergy).toBe(45);
+      expect(r.scannedSystemIds).toContain(NODE_A);
+      const neighbours = getDirectNeighborIds(NODE_A, r.universeEdges);
+      expect(neighbours.length).toBeGreaterThanOrEqual(1);
+      expect(neighbours.length).toBeLessThanOrEqual(5);
+      for (const n of neighbours) expect(r.revealedNodeIds).toContain(n);
+    });
+
+    it('is a same-reference no-op when already scanned, unaffordable, or mid-hop', () => {
+      const scanned = atA({ scannedSystemIds: ['sol', NODE_A], currentEnergy: 50 });
+      expect(run(scanned, scan)).toBe(scanned);
+      const poor = atA({ currentEnergy: 4 });
+      expect(run(poor, scan)).toBe(poor);
+      const mid = transit();
+      expect(run(mid, scan)).toBe(mid);
+    });
+
+    it('is a same-reference no-op for a current location missing from the universe', () => {
+      const ghost = atA({ currentLocationId: 'no-such-node', currentEnergy: 50 });
+      expect(run(ghost, scan)).toBe(ghost);
     });
   });
 });
@@ -1590,7 +1682,7 @@ describe('universeGenerator invariants', () => {
     const seen = new Set<string>(['sol']);
     const queue = ['sol'];
     for (let i = 0; i < queue.length; i++) {
-      for (const n of getAdjacentNodeIds(must(queue[i], 'queue item'), universe.universeEdges)) {
+      for (const n of getDirectNeighborIds(must(queue[i], 'queue item'), universe.universeEdges)) {
         if (!seen.has(n)) {
           seen.add(n);
           queue.push(n);
@@ -1601,7 +1693,7 @@ describe('universeGenerator invariants', () => {
   });
 
   it('initial fog of war is exactly sol + its direct neighbours, deduped', () => {
-    const expected = new Set(['sol', ...getAdjacentNodeIds('sol', universe.universeEdges)]);
+    const expected = new Set(['sol', ...getDirectNeighborIds('sol', universe.universeEdges)]);
     expect(new Set(universe.revealedNodeIds)).toEqual(expected);
     expect(hasDuplicates(universe.revealedNodeIds)).toBe(false);
     expect(universe.revealedNodeIds.length).toBeLessThan(
@@ -1645,36 +1737,56 @@ describe('universeGenerator invariants', () => {
   describe('fog-of-war helpers', () => {
     const edges = deepFreeze(universe.universeEdges);
 
-    it('getAdjacentNodeIds is symmetric and deduped; unknown ids have no neighbours', () => {
-      for (const n of getAdjacentNodeIds(NODE_A, edges)) {
-        expect(getAdjacentNodeIds(n, edges)).toContain(NODE_A);
+    it('getDirectNeighborIds is symmetric and deduped; unknown ids have no neighbours', () => {
+      for (const n of getDirectNeighborIds(NODE_A, edges)) {
+        expect(getDirectNeighborIds(n, edges)).toContain(NODE_A);
       }
-      expect(hasDuplicates(getAdjacentNodeIds('sol', edges))).toBe(false);
-      expect(getAdjacentNodeIds('no-such-node', edges)).toEqual([]);
+      expect(hasDuplicates(getDirectNeighborIds('sol', edges))).toBe(false);
+      expect(getDirectNeighborIds('no-such-node', edges)).toEqual([]);
     });
 
-    it('revealAroundNode is pure, idempotent, order-preserving and adds no duplicates', () => {
+    it('revealArrivedSystemOnly is pure, idempotent, order-preserving and adds only the arrival', () => {
       const revealed = deepFreeze(['sol']);
-      const once = revealAroundNode(revealed, NODE_A, edges);
+      const once = revealArrivedSystemOnly(revealed, NODE_A);
       expect(revealed).toEqual(['sol']);
-      expect(once[0]).toBe('sol');
-      expect(once).toContain(NODE_A);
-      expect(hasDuplicates(once)).toBe(false);
-      expect(revealAroundNode(once, NODE_A, edges)).toEqual(once);
+      expect(once).toEqual(['sol', NODE_A]);
+      expect(revealArrivedSystemOnly(once, NODE_A)).toEqual(once);
     });
 
-    it('visible selectors only expose revealed nodes / fully revealed edges', () => {
-      const visibleNodes = getVisibleUniverseNodes(
+    it('revealAdjacentOnSystemScan reveals neighbours, ignores unknown ids, never mutates', () => {
+      const nodes = deepFreeze(universe.universeNodes);
+      const scan = revealAdjacentOnSystemScan(
+        nodes,
+        deepFreeze(['sol']),
+        deepFreeze(['sol']),
+        NODE_A,
+        edges
+      );
+      expect(scan.scannedSystemIds).toEqual(['sol', NODE_A]);
+      expect(hasDuplicates(scan.revealedNodeIds)).toBe(false);
+      for (const n of getDirectNeighborIds(NODE_A, edges)) {
+        expect(scan.revealedNodeIds).toContain(n);
+      }
+      const ghost = revealAdjacentOnSystemScan(nodes, ['sol'], ['sol'], 'no-such-node', edges);
+      expect(ghost.revealedNodeIds).toEqual(['sol']);
+      expect(ghost.scannedSystemIds).toEqual(['sol']);
+      expect(ghost.newlyRevealedIds).toEqual([]);
+    });
+
+    it('known subgraph only exposes revealed nodes / fully revealed edges', () => {
+      const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
         universe.universeNodes,
+        edges,
         universe.revealedNodeIds
       );
-      expect(Object.keys(visibleNodes).sort()).toEqual([...universe.revealedNodeIds].sort());
+      expect(Object.keys(knownNodes).sort()).toEqual([...universe.revealedNodeIds].sort());
       const revealed = new Set(universe.revealedNodeIds);
-      for (const e of getVisibleUniverseEdges(edges, universe.revealedNodeIds)) {
+      for (const e of knownEdges) {
         expect(revealed.has(e.sourceId) && revealed.has(e.targetId)).toBe(true);
       }
-      expect(getVisibleUniverseEdges(edges, [])).toEqual([]);
-      expect(getVisibleUniverseNodes(universe.universeNodes, [])).toEqual({});
+      const empty = getKnownUniverseSubgraph(universe.universeNodes, edges, []);
+      expect(empty.knownEdges).toEqual([]);
+      expect(empty.knownNodes).toEqual({});
     });
   });
 });
@@ -1707,9 +1819,7 @@ describe('regression: TIME_SKIP_CLICK arrival parity with TICK', () => {
     expect(r.activeRoute).toEqual([NODE_B]);
     expect(r.activeHop).toBeNull();
     expect(r.ambushTriggeredThisLeg).toBe(false);
-    expect(r.revealedNodeIds).toEqual(
-      revealAroundNode(state.revealedNodeIds, PORT_NODE, state.universeEdges)
-    );
+    expect(r.revealedNodeIds).toEqual(revealArrivedSystemOnly(state.revealedNodeIds, PORT_NODE));
   });
 
   it.each([false, undefined])(
@@ -1894,13 +2004,13 @@ describe('regression: CHART_FRONTIER_EDGE unknown node id', () => {
     }
   );
 
-  it('a known id still charts', () => {
+  it('a revealed, unscanned id still charts', () => {
     const r = run(make({ currentEnergy: 50 }), {
       type: 'CHART_FRONTIER_EDGE',
-      payload: { frontierNodeId: UNREVEALED_NODE },
+      payload: { frontierNodeId: NODE_A },
     });
     expect(r.currentEnergy).toBe(45);
-    expect(r.revealedNodeIds).toContain(UNREVEALED_NODE);
+    expect(r.revealedNodeIds).toContain(NODE_B);
   });
 });
 

@@ -35,8 +35,6 @@ export interface RouteHop {
 }
 
 // ── Deterministic star cluster (seeded by "sol-prime-001") ───────────────
-export const START_SYSTEM_ID = 'sol';
-
 export const STAR_CLUSTER: readonly StarNode[] = [
   {
     id: 'sol',
@@ -141,22 +139,6 @@ export const ROUTE_EDGES: readonly RouteEdge[] = [
   makeEdge('tauceti', 'kepler', 6.7, 201, 67),
 ];
 
-// ── Pirate hazard system (ambush triggers on arrival) ───────────────────
-export const PIRATE_HAZARD_SYSTEM_IDS = ['cygnus'] as const;
-
-// ── Starter cargo (for pirate ambush demo) ───────────────────────────────
-export interface CargoSlot {
-  symbol: string;
-  name: string;
-  quantity: number;
-}
-
-export const STARTER_CARGO: readonly CargoSlot[] = [
-  { symbol: 'Fe', name: 'Iron', quantity: 40 },
-  { symbol: 'Au', name: 'Gold', quantity: 15 },
-  { symbol: 'Si', name: 'Silicon', quantity: 25 },
-];
-
 // ── Pure helpers ─────────────────────────────────────────────────────────
 
 export function getStarNode(id: string): StarNode | undefined {
@@ -189,9 +171,4 @@ export function buildRouteHops(route: readonly string[]): RouteHop[] {
     });
   }
   return hops;
-}
-
-export function isPirateHazardSystem(nodeId: string | null): boolean {
-  if (!nodeId) return false;
-  return (PIRATE_HAZARD_SYSTEM_IDS as readonly string[]).includes(nodeId);
 }

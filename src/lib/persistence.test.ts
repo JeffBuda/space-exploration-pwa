@@ -152,6 +152,26 @@ describe('persistRun / loadSavedRun round trip', () => {
     expect(await loadSavedRun()).toBeNull();
   });
 
+  it('round-trips scannedSystemIds and revealedNodeIds', async () => {
+    const state = deepFreeze({ ...baseState(), scannedSystemIds: ['sol', 'sys-001'] });
+    await persistRun(state, SAVED_AT);
+    const loaded = await loadSavedRun();
+    expect(loaded?.state.scannedSystemIds).toEqual(['sol', 'sys-001']);
+    expect(loaded?.state.revealedNodeIds).toEqual(state.revealedNodeIds);
+  });
+
+  it('treats a legacy save without scannedSystemIds as no save (fresh seeded run)', async () => {
+    const legacy = { ...baseState(), scannedSystemIds: undefined } as unknown as GameState;
+    await persistRun(legacy, SAVED_AT);
+    expect(await loadSavedRun()).toBeNull();
+  });
+
+  it('treats a legacy save missing universe fields as no save', async () => {
+    const legacy = { ...baseState(), universeNodes: undefined } as unknown as GameState;
+    await persistRun(legacy, SAVED_AT);
+    expect(await loadSavedRun()).toBeNull();
+  });
+
   it('persisting again overwrites the previous run', async () => {
     const first = baseState();
     const second = deepFreeze({ ...baseState(), credits: 250, currentEnergy: 60 });
@@ -231,6 +251,14 @@ describe('importSave', () => {
   it('rejects missing required fields', () => {
     const bad = deepFreeze({ ...baseState(), scannedBodyIds: undefined } as unknown as GameState);
     expect(importSave(validPayload(bad))).toBeNull();
+  });
+
+  it('rejects a legacy save missing scannedSystemIds', () => {
+    const legacy = deepFreeze({
+      ...baseState(),
+      scannedSystemIds: undefined,
+    } as unknown as GameState);
+    expect(importSave(validPayload(legacy))).toBeNull();
   });
 
   it('rejects negative cargo quantities', () => {

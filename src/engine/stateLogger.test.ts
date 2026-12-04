@@ -25,6 +25,13 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
+/** A real Sol neighbor without a spaceport: a legal first leg whose arrival lands in the HUB. */
+const WORLD = createInitialGameState('test-seed');
+const PLAIN_NEIGHBOR = Object.values(WORLD.universeNodes).find(
+  (n) => n.id !== 'sol' && !n.hasSpaceport && WORLD.revealedNodeIds.includes(n.id)
+)?.id;
+if (!PLAIN_NEIGHBOR) throw new Error('test setup: no spaceport-free Sol neighbor');
+
 function freshState(overrides: Partial<GameState> = {}): GameState {
   return deepFreeze({
     ...createInitialGameState('test-seed'),
@@ -73,7 +80,7 @@ describe('stateLogger tick filtering', () => {
       type: 'TICK',
       payload: { deltaMs: 10000, deltaSeconds: 10 },
     });
-    // In the test seed, proxima doesn't have a spaceport, so arrival goes to STAR_SYSTEM_HUB
+    // The chosen neighbor has no spaceport, so arrival goes to STAR_SYSTEM_HUB
     expect(next.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(entries).toHaveLength(1);
     expect(entries[0].fromPhase).toBe('IN_TRANSIT');
@@ -200,7 +207,7 @@ describe('gameplay generates state-transition logs', () => {
       gamePhase: 'STAR_SYSTEM_HUB',
       credits: 100,
       cargo: {},
-      activeRoute: ['proxima'],
+      activeRoute: [PLAIN_NEIGHBOR],
     });
 
     state = reducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });

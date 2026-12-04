@@ -8,7 +8,9 @@
 import {
   createInitialGameState,
   generateUniverseFromSeed,
-  getAdjacentNodeIds,
+  getDirectNeighborIds,
+  getKnownUniverseSubgraph,
+  revealAdjacentOnSystemScan,
   type CelestialBody,
   type GameState,
 } from '../../../src/lib/universe';
@@ -30,24 +32,10 @@ export function nodeName(id: string): string {
 }
 
 /** Direct 1-hop neighbors of Sol in the generated sector. */
-export const SOL_NEIGHBOR_IDS: readonly string[] = getAdjacentNodeIds(
+export const SOL_NEIGHBOR_IDS: readonly string[] = getDirectNeighborIds(
   'sol',
   UAT_UNIVERSE.universeEdges
 );
-
-/** Build a contiguous chain of `length` node ids starting at `start`. */
-export function buildChain(length: number, start = 'sol'): string[] {
-  const chain = [start];
-  while (chain.length < length) {
-    const last = chain[chain.length - 1];
-    const next = getAdjacentNodeIds(last, UAT_UNIVERSE.universeEdges).find(
-      (id) => !chain.includes(id)
-    );
-    if (!next) break;
-    chain.push(next);
-  }
-  return chain;
-}
 
 /** First Sol body that is Safe and has at least one minable element. */
 export function getSafeSolBody(): CelestialBody {
@@ -76,4 +64,40 @@ export function getFirstNeighborId(): string {
 /** Second direct neighbor of Sol, or the first when only one exists. */
 export function getSecondNeighborId(): string {
   return SOL_NEIGHBOR_IDS[1] ?? getFirstNeighborId();
+}
+
+/** Systems the player knows at new-game start: Sol plus its 1..5 direct neighbors. */
+export const INITIAL_KNOWN_IDS: readonly string[] = UAT_UNIVERSE.revealedNodeIds;
+
+/**
+ * A Sol neighbor with no spaceport (arrival lands in the HUB) whose own neighbors are
+ * still hidden under fog of war until it is scanned.
+ */
+export function getFrontierNeighborId(): string {
+  const known = new Set(INITIAL_KNOWN_IDS);
+  const hasHiddenNeighbors = (id: string): boolean =>
+    getDirectNeighborIds(id, UAT_UNIVERSE.universeEdges).some((n) => !known.has(n));
+  const candidates = SOL_NEIGHBOR_IDS.filter(hasHiddenNeighbors);
+  const id = candidates.find((n) => !UAT_UNIVERSE.universeNodes[n]?.hasSpaceport) ?? candidates[0];
+  if (!id) throw new Error('generated Sol has no neighbor with hidden neighbors');
+  return id;
+}
+
+/** Known system ids after scanning `systemId` on top of the starting horizon. */
+export function getKnownIdsAfterScan(systemId: string): readonly string[] {
+  return revealAdjacentOnSystemScan(
+    UAT_UNIVERSE.universeNodes,
+    INITIAL_KNOWN_IDS,
+    ['sol'],
+    systemId,
+    UAT_UNIVERSE.universeEdges
+  ).revealedNodeIds;
+}
+
+/** Display names of the systems present in the known subgraph for `revealedIds`. */
+export function knownNodeNames(revealedIds: readonly string[]): string[] {
+  return Object.values(
+    getKnownUniverseSubgraph(UAT_UNIVERSE.universeNodes, UAT_UNIVERSE.universeEdges, revealedIds)
+      .knownNodes
+  ).map((n) => n.name);
 }
