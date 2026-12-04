@@ -490,7 +490,6 @@ export const InTransit: Story = {
           credits={50}
           energy={75}
           regenLabel="+1.0 EN/m"
-          onTick={() => {}}
         />
       )}
     </DemoShell>
@@ -610,13 +609,13 @@ export const PirateEncounter: Story = {
     >
       {(api) => (
         <PirateScreen
-          remainingSeconds={60}
+          ambushRemainingSeconds={60}
           systemName="Pirate Ambush — Traveling to Barnard"
           credits={api.credits}
           energy={api.energy}
           regenLabel="+1.0 EN/m"
-          onFail={() => {}}
           onResolved={api.resolveAmbush}
+          onTimeSkip={() => {}}
         />
       )}
     </DemoShell>

@@ -8,6 +8,7 @@ import {
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
   TOTAL_CODEX_ELEMENTS,
 } from './constants';
+import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed, revealAroundNode } from './universeGenerator';
 
@@ -51,6 +52,9 @@ export function resetNewRun(state: GameState): GameState {
     scannedBodyIds: [],
     routeSlots: {},
     gamePhase: 'SPACEPORT_WELCOME',
+    descentRemainingSeconds: 0,
+    scanRemainingSeconds: 0,
+    ambushRemainingSeconds: 0,
   };
 }
 
@@ -213,29 +217,86 @@ function applyTick(state: GameState, remaining: number, hasSpaceport: boolean): 
   };
 }
 
-export function handleTickTransit(state: GameState, action: GameAction): GameState {
-  const { seconds, destinationHasSpaceport } = (
-    action as { payload: { seconds: number; destinationHasSpaceport?: boolean } }
-  ).payload;
-  const hop = state.activeHop;
-  if (!hop) return state;
-  return applyTick(
-    state,
-    Math.max(0, hop.remainingSeconds - seconds),
-    destinationHasSpaceport ?? false
-  );
-}
-
-export function handleTimeSkipClick(state: GameState, action: GameAction): GameState {
-  const skip = Math.floor(
-    Math.pow(
-      GAME_CONSTANTS.CLICKER_COMBO_BASE,
-      (action as { payload: { comboTier: number } }).payload.comboTier
-    )
-  );
+function timeSkipTransit(state: GameState, skip: number): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
   return applyTick(state, Math.max(0, hop.remainingSeconds - skip), false);
+}
+
+function timeSkipLandingApproach(state: GameState, skip: number): GameState {
+  if (state.descentRemainingSeconds <= 0) return state;
+  const remaining = Math.max(0, state.descentRemainingSeconds - skip);
+  let next = { ...state, descentRemainingSeconds: remaining };
+  if (remaining <= 0) {
+    const bodyId = next.selectedBodyId;
+    const safety = bodyId
+      ? (next.universeBodies[next.currentLocationId]?.find((b) => b.id === bodyId)?.safety ??
+        'Safe')
+      : 'Safe';
+    next = {
+      ...next,
+      descentRemainingSeconds: 0,
+      gamePhase: safety === 'Safe' ? 'LANDED_MINING' : 'UNSAFE_RECOVERY',
+    };
+  }
+  return next;
+}
+
+function timeSkipOrbitingBody(state: GameState, skip: number): GameState {
+  if (state.scanRemainingSeconds <= 0) return state;
+  const remaining = Math.max(0, state.scanRemainingSeconds - skip);
+  let next = { ...state, scanRemainingSeconds: remaining };
+  if (remaining <= 0) {
+    const bodyId = next.selectedBodyId;
+    if (bodyId && !next.scannedBodyIds.includes(bodyId)) {
+      next = { ...next, scannedBodyIds: [...next.scannedBodyIds, bodyId] };
+    }
+  }
+  return next;
+}
+
+function timeSkipPirateEncounter(state: GameState, skip: number): GameState {
+  if (state.ambushRemainingSeconds <= 0) return state;
+  const remaining = Math.max(0, state.ambushRemainingSeconds - skip);
+  let next = { ...state, ambushRemainingSeconds: remaining };
+  if (remaining <= 0) {
+    next = { ...next, gamePhase: 'PIRATE_LOSS' };
+  }
+  return next;
+}
+
+// eslint-disable-next-line complexity
+export function handleTimeSkipClick(state: GameState, action: GameAction): GameState {
+  const comboTier = (action as { payload: { comboTier: number } }).payload.comboTier;
+  const skip = Math.floor(Math.pow(GAME_CONSTANTS.CLICKER_COMBO_BASE, comboTier));
+
+  let next: GameState = state;
+
+  switch (next.gamePhase) {
+    case 'IN_TRANSIT':
+      next = timeSkipTransit(next, skip);
+      break;
+    case 'LANDING_APPROACH':
+      next = timeSkipLandingApproach(next, skip);
+      break;
+    case 'ORBITING_BODY':
+      next = timeSkipOrbitingBody(next, skip);
+      break;
+    case 'PIRATE_ENCOUNTER':
+      next = timeSkipPirateEncounter(next, skip);
+      break;
+    case 'LANDED_MINING':
+    case 'STAR_SYSTEM_HUB':
+    case 'SPACEPORT_WELCOME':
+    case 'SPACEPORT_MARKET':
+    case 'UNSAFE_RECOVERY':
+    case 'PIRATE_LOSS':
+    case 'CODEX_VICTORY':
+    case 'INSTALL_GATE':
+      break;
+  }
+
+  return next;
 }
 
 export function handleCancelHop(state: GameState): GameState {
@@ -250,6 +311,7 @@ export function handleCancelHop(state: GameState): GameState {
     activeRoute: [],
     activeHop: null,
     ambushTriggeredThisLeg: false,
+    ambushRemainingSeconds: 0,
     gamePhase: 'STAR_SYSTEM_HUB',
   };
 }
@@ -260,15 +322,20 @@ export function handleTriggerPirateAmbush(state: GameState): GameState {
   // Sol is pirate-immune; an ambush can only fire once per leg.
   if (hop.fromNodeId === 'sol') return state;
   if (state.ambushTriggeredThisLeg) return state;
-  return { ...state, ambushTriggeredThisLeg: true, gamePhase: 'PIRATE_ENCOUNTER' };
+  return {
+    ...state,
+    ambushTriggeredThisLeg: true,
+    gamePhase: 'PIRATE_ENCOUNTER',
+    ambushRemainingSeconds: 30,
+  };
 }
 
 // ── Pirate encounter ─────────────────────────────────────────────────────────
 
 export function handleEvadePulse(state: GameState, action: GameAction): GameState {
   return (action as { payload: { evaded: boolean } }).payload.evaded
-    ? { ...state, gamePhase: 'IN_TRANSIT' }
-    : { ...state, gamePhase: 'PIRATE_LOSS' };
+    ? { ...state, gamePhase: 'IN_TRANSIT', ambushRemainingSeconds: 0 }
+    : { ...state, gamePhase: 'PIRATE_LOSS', ambushRemainingSeconds: 0 };
 }
 
 export function handlePirateBreach(state: GameState): GameState {
@@ -316,4 +383,116 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
     };
   }
   return { ...next, gamePhase: 'IN_TRANSIT' };
+}
+
+// ── Centralized tick handler ──────────────────────────────────────────────────
+// Handles all time-based progression across phases:
+// - IN_TRANSIT: warp hop countdown, ambush trigger check
+// - ORBITING_BODY: scan countdown
+// - LANDING_APPROACH: descent countdown
+// - PIRATE_ENCOUNTER: ambush evasion countdown
+// - All phases: passive solar energy regeneration
+
+function applySolarRegen(state: GameState, deltaSeconds: number): GameState {
+  const regenPerSecond = GAME_CONSTANTS.PASSIVE_SOLAR_REGEN_PER_MIN / 60;
+  const energyRegen = deltaSeconds * regenPerSecond;
+  if (energyRegen <= 0) return state;
+  return {
+    ...state,
+    currentEnergy: Math.min(state.maxEnergy, state.currentEnergy + energyRegen),
+  };
+}
+
+function tickTransit(state: GameState, deltaSeconds: number): GameState {
+  const hop = state.activeHop;
+  if (!hop) return state;
+  const remaining = Math.max(0, hop.remainingSeconds - deltaSeconds);
+  if (remaining <= 0) {
+    const hasSpaceport = state.universeNodes[hop.toNodeId]?.hasSpaceport ?? false;
+    return {
+      ...state,
+      currentLocationId: hop.toNodeId,
+      revealedNodeIds: revealAroundNode(state.revealedNodeIds, hop.toNodeId, state.universeEdges),
+      activeRoute: state.activeRoute.slice(1),
+      activeHop: null,
+      ambushTriggeredThisLeg: false,
+      gamePhase: hasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
+    };
+  }
+  return { ...state, activeHop: { ...hop, remainingSeconds: remaining } };
+}
+
+function tickOrbitingBody(state: GameState, deltaSeconds: number): GameState {
+  if (state.scanRemainingSeconds <= 0) return state;
+  const remaining = Math.max(0, state.scanRemainingSeconds - deltaSeconds);
+  let next = { ...state, scanRemainingSeconds: remaining };
+  if (remaining <= 0) {
+    const bodyId = next.selectedBodyId;
+    if (bodyId && !next.scannedBodyIds.includes(bodyId)) {
+      next = { ...next, scannedBodyIds: [...next.scannedBodyIds, bodyId] };
+    }
+  }
+  return next;
+}
+
+function tickLandingApproach(state: GameState, deltaSeconds: number): GameState {
+  if (state.descentRemainingSeconds <= 0) return state;
+  const remaining = Math.max(0, state.descentRemainingSeconds - deltaSeconds);
+  let next = { ...state, descentRemainingSeconds: remaining };
+  if (remaining <= 0) {
+    const bodyId = next.selectedBodyId;
+    const safety = bodyId
+      ? (next.universeBodies[next.currentLocationId]?.find((b) => b.id === bodyId)?.safety ??
+        'Safe')
+      : 'Safe';
+    next = { ...next, gamePhase: safety === 'Safe' ? 'LANDED_MINING' : 'UNSAFE_RECOVERY' };
+  }
+  return next;
+}
+
+function tickPirateEncounter(state: GameState, deltaSeconds: number): GameState {
+  if (state.ambushRemainingSeconds <= 0) return state;
+  const remaining = Math.max(0, state.ambushRemainingSeconds - deltaSeconds);
+  let next = { ...state, ambushRemainingSeconds: remaining };
+  if (remaining <= 0) {
+    next = { ...next, gamePhase: 'PIRATE_LOSS' };
+  }
+  return next;
+}
+
+// eslint-disable-next-line complexity
+export function handleTick(state: GameState, action: GameAction): GameState {
+  const { deltaSeconds } = (action as { payload: { deltaMs: number; deltaSeconds: number } })
+    .payload;
+  if (deltaSeconds <= 0) return state;
+
+  let next = applySolarRegen(state, deltaSeconds);
+
+  // Phase-specific tick handling
+  switch (next.gamePhase) {
+    case 'IN_TRANSIT':
+      next = tickTransit(next, deltaSeconds);
+      break;
+    case 'ORBITING_BODY':
+      next = tickOrbitingBody(next, deltaSeconds);
+      break;
+    case 'LANDING_APPROACH':
+      next = tickLandingApproach(next, deltaSeconds);
+      break;
+    case 'PIRATE_ENCOUNTER':
+      next = tickPirateEncounter(next, deltaSeconds);
+      break;
+    case 'LANDED_MINING':
+    case 'STAR_SYSTEM_HUB':
+    case 'SPACEPORT_WELCOME':
+    case 'SPACEPORT_MARKET':
+    case 'UNSAFE_RECOVERY':
+    case 'PIRATE_LOSS':
+    case 'CODEX_VICTORY':
+    case 'INSTALL_GATE':
+      // No phase-specific tick logic needed
+      break;
+  }
+
+  return next;
 }

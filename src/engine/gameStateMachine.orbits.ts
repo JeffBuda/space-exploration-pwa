@@ -14,16 +14,30 @@ export function handleStartOrAdvanceScan(state: GameState, action: GameAction): 
   const scanned = state.scannedBodyIds.includes(bodyId)
     ? state.scannedBodyIds
     : [...state.scannedBodyIds, bodyId];
-  return { ...state, selectedBodyId: bodyId, scannedBodyIds: scanned, gamePhase: 'ORBITING_BODY' };
+  // Initialize scan timer on first scan attempt (30 seconds)
+  const scanRemainingSeconds = state.scannedBodyIds.includes(bodyId)
+    ? state.scanRemainingSeconds
+    : 30;
+  return {
+    ...state,
+    selectedBodyId: bodyId,
+    scannedBodyIds: scanned,
+    gamePhase: 'ORBITING_BODY',
+    scanRemainingSeconds,
+  };
 }
 
 export function handleApproachLanding(state: GameState): GameState {
   if (!state.selectedBodyId || !state.scannedBodyIds.includes(state.selectedBodyId)) return state;
-  return { ...state, gamePhase: 'LANDING_APPROACH' };
+  const body = state.universeBodies[state.currentLocationId]?.find(
+    (b) => b.id === state.selectedBodyId
+  );
+  const landingDuration = body?.landingDuration ?? 20;
+  return { ...state, gamePhase: 'LANDING_APPROACH', descentRemainingSeconds: landingDuration };
 }
 
 export function handleBackToSystem(state: GameState): GameState {
-  return { ...state, selectedBodyId: null, gamePhase: 'STAR_SYSTEM_HUB' };
+  return { ...state, selectedBodyId: null, gamePhase: 'STAR_SYSTEM_HUB', scanRemainingSeconds: 0 };
 }
 
 // ── Landing approach ─────────────────────────────────────────────────────────
@@ -35,11 +49,12 @@ export function handleAdvanceLanding(state: GameState, action: GameAction): Game
       (action as { payload: { safety: 'Safe' | 'Unsafe' } }).payload.safety === 'Safe'
         ? 'LANDED_MINING'
         : 'UNSAFE_RECOVERY',
+    descentRemainingSeconds: 0,
   };
 }
 
 export function handleAbortLanding(state: GameState): GameState {
-  return { ...state, gamePhase: 'ORBITING_BODY' };
+  return { ...state, gamePhase: 'ORBITING_BODY', descentRemainingSeconds: 0 };
 }
 
 // ── Unsafe recovery ──────────────────────────────────────────────────────────

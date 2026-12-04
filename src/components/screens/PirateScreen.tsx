@@ -1,22 +1,21 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { HeartPulse } from 'lucide-react';
 import { TopHudBar } from '@/components/game/TopHudBar';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { PirateAmbushPanel } from '@/components/map/PirateAmbushPanel';
-import { useCadenceClicker } from '@/hooks/useCadenceClicker';
-import { useCountdownTimer } from '@/hooks/useCountdownTimer';
+import { GAME_CONSTANTS } from '@/engine/constants';
 
 /** Charge units required to fill the evasion meter (100%). */
 const EVASION_THRESHOLD = 10;
 
 export interface PirateScreenProps {
-  /** Ambush countdown duration in seconds. */
-  remainingSeconds: number;
-  /** Fired when the countdown expires before the meter fills. */
-  onFail: () => void;
-  /** Fired once the evasion meter is full (enables the dock's Continue Transit). */
+  /** Current ambush remaining seconds (from engine state). */
+  ambushRemainingSeconds: number;
+  /** Fired when the evasion meter is full (enables Continue Transit). */
   onResolved?: () => void;
+  /** Fired when player taps Pulse Thrusters (dispatches TIME_SKIP_CLICK). */
+  onTimeSkip?: (comboTier: number) => void;
   /** HUD bar metrics */
   systemName: string;
   credits: number;
@@ -32,26 +31,24 @@ export interface PirateScreenProps {
  * by PirateScreenActionDock in the fixed bottom action dock (above the drawer
  * tab bar), so the TopHudBar and BottomDrawer stay visible and accessible.
  *
- * The countdown (requestAnimationFrame delta) races the clicker: fill the meter
- * first → Evasion Successful → Continue Transit resumes the hop with 0 cargo
- * lost; the timer expiring first → PIRATE_BREACH → PirateLossScreen.
+ * The ambush countdown is driven by the centralized TICK action in App.tsx.
+ * The evasion meter is filled by the player via the cadence clicker.
+ * Fill the meter first → Evasion Successful → Continue Transit resumes the hop.
+ * The timer expiring first (ambushRemainingSeconds <= 0) → PIRATE_LOSS (handled by centralized tick).
  */
 export function PirateScreen({
-  remainingSeconds,
-  onFail,
+  ambushRemainingSeconds,
   onResolved,
+  onTimeSkip,
   systemName,
   credits,
   energy,
   regenLabel,
 }: PirateScreenProps) {
   const [charge, setCharge] = useState(0);
-  const { remainingSeconds: secondsLeft, pause } = useCountdownTimer({
-    durationSeconds: remainingSeconds,
-    onComplete: onFail,
-    autoStart: true,
-  });
-  const { comboTier, secondsPerTap } = useCadenceClicker();
+  const [comboTier, setComboTier] = useState(0);
+  const [secondsPerTap, setSecondsPerTap] = useState(1);
+  const lastTapRef = useRef(0);
 
   const resolved = charge >= EVASION_THRESHOLD;
 
@@ -60,18 +57,28 @@ export function PirateScreen({
       if (resolved) return;
       const next = Math.min(EVASION_THRESHOLD, charge + skip);
       setCharge(next);
+      // Dispatch TIME_SKIP_CLICK to reduce ambushRemainingSeconds in engine
+      onTimeSkip?.(comboTier);
+      // Update cadence clicker state
+      const now = performance.now();
+      const newCombo =
+        now - lastTapRef.current > GAME_CONSTANTS.CLICKER_DECAY_MS
+          ? 0
+          : Math.min(comboTier + 1, 20);
+      setComboTier(newCombo);
+      lastTapRef.current = now;
+      const nextSkip =
+        newCombo <= 0 ? 1 : Math.floor(Math.pow(GAME_CONSTANTS.CLICKER_COMBO_BASE, newCombo));
+      setSecondsPerTap(nextSkip);
       if (next >= EVASION_THRESHOLD) {
-        // Meter full: freeze the countdown and hand the continue decision to
-        // the action dock (Continue Transit).
-        pause();
         onResolved?.();
       }
     },
-    [charge, resolved, pause, onResolved]
+    [charge, comboTier, onResolved, onTimeSkip]
   );
 
   const pct = Math.round((charge / EVASION_THRESHOLD) * 100);
-  const phase = resolved ? 'evaded' : secondsLeft <= 0 ? 'failed' : 'active';
+  const phase = resolved ? 'evaded' : ambushRemainingSeconds <= 0 ? 'failed' : 'active';
 
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
@@ -81,7 +88,7 @@ export function PirateScreen({
         energy={energy}
         regenLabel={regenLabel}
       />
-      <PirateAmbushPanel remainingSeconds={secondsLeft} charge={pct} phase={phase} />
+      <PirateAmbushPanel remainingSeconds={ambushRemainingSeconds} charge={pct} phase={phase} />
       {!resolved ? (
         <>
           <CadenceClickerButton

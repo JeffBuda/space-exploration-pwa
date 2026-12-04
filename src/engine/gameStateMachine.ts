@@ -27,13 +27,13 @@ import {
   handleUndockToOrbit,
   handleLeaveMarket,
   handleExecuteTrade,
-  handleTickTransit,
   handleTimeSkipClick,
   handleCancelHop,
   handleTriggerPirateAmbush,
   handleEvadePulse,
   handlePirateBreach,
   handleAcknowledgePirateLoss,
+  handleTick,
 } from './gameStateMachine.transitions';
 import {
   handleStartOrAdvanceScan,
@@ -90,6 +90,9 @@ export function createInitialGameState(seed: string): GameState {
     routeSlots: {},
     systemMenuOpen: false,
     debugConsoleOpen: false,
+    descentRemainingSeconds: 0,
+    scanRemainingSeconds: 0,
+    ambushRemainingSeconds: 0,
   };
 }
 
@@ -108,7 +111,7 @@ const HANDLERS: Record<string, StateHandler> = {
   UNDOCK_TO_ORBIT: handleUndockToOrbit,
   LEAVE_MARKET: handleLeaveMarket,
   EXECUTE_TRADE: (state, action) => handleExecuteTrade(state, action),
-  TICK_TRANSIT: (state, action) => handleTickTransit(state, action),
+  TICK: (state, action) => handleTick(state, action),
   TIME_SKIP_CLICK: (state, action) => handleTimeSkipClick(state, action),
   CANCEL_HOP: handleCancelHop,
   TRIGGER_PIRATE_AMBUSH: handleTriggerPirateAmbush,

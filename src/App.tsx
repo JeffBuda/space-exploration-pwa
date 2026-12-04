@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useCentralizedTick } from '@/hooks/useCentralizedTick';
 import { getVisibleDrawerTabs } from '@/lib/featureFlags';
 import { gameReducer, type GameState, type GameAction } from '@/engine/gameStateMachine';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
@@ -198,12 +199,6 @@ function renderStarTravel(
       credits={state.credits}
       energy={state.currentEnergy}
       regenLabel={'+1.0 EN/m'}
-      onTick={(seconds) =>
-        view.dispatch({
-          type: 'TICK_TRANSIT',
-          payload: { seconds, destinationHasSpaceport: view.destinationHasSpaceport },
-        })
-      }
     />,
     gameTabCallbacks,
     shellView,
@@ -235,13 +230,13 @@ function renderPirateEncounter(
     : state.currentLocationId;
   return (
     <PirateScreen
-      remainingSeconds={AMBUSH_COUNTDOWN_SECONDS}
+      ambushRemainingSeconds={state.ambushRemainingSeconds}
       systemName={`Pirate Ambush — Traveling to ${hopDest}`}
       credits={state.credits}
       energy={state.currentEnergy}
       regenLabel={'+1.0 EN/m'}
-      onFail={() => dispatch({ type: 'PIRATE_BREACH' })}
       onResolved={onResolved}
+      onTimeSkip={(comboTier) => dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })}
     />
   );
 }
@@ -608,6 +603,7 @@ function renderShellScreen(
       const bodyId = state.selectedBodyId ?? '';
       const body = bodyById[bodyId];
       const scanned = state.scannedBodyIds.includes(bodyId);
+      const scanComplete = state.scanRemainingSeconds <= 0;
       return renderShell(
         state,
         renderOrbitingBody(state, view.dispatch, bodyById, view.node.name),
@@ -620,8 +616,10 @@ function renderShellScreen(
         onToggleShowWipFeatures,
         <OrbitingActionDock
           isScanned={scanned}
-          onScanComplete={() =>
-            view.dispatch({ type: 'START_OR_ADVANCE_SCAN', payload: { bodyId } })
+          scanRemainingSeconds={state.scanRemainingSeconds}
+          scanComplete={scanComplete}
+          onTimeSkip={(comboTier) =>
+            view.dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })
           }
           onApproachLanding={() => view.dispatch({ type: 'APPROACH_LANDING' })}
           onBackToSystem={() => view.dispatch({ type: 'BACK_TO_SYSTEM' })}
@@ -634,9 +632,7 @@ function renderShellScreen(
       const safety = body?.safety ?? 'safe';
       const safetyAction = safety === 'safe' ? 'Safe' : 'Unsafe';
       const bodyLandingDuration = body?.landingDuration ?? 20;
-      // descentComplete is always false during LANDING_APPROACH phase;
-      // the action dock owns the timer and determines completion.
-      const descentComplete = false;
+      const descentComplete = state.descentRemainingSeconds <= 0;
       return renderShell(
         state,
         renderLandingApproach(state, view.dispatch, bodyById),
@@ -649,10 +645,11 @@ function renderShellScreen(
         onToggleShowWipFeatures,
         <LandingApproachActionDock
           landingDurationSeconds={bodyLandingDuration}
+          descentRemainingSeconds={state.descentRemainingSeconds}
           descentComplete={descentComplete}
           safety={safety}
-          onLand={() =>
-            view.dispatch({ type: 'ADVANCE_LANDING', payload: { safety: safetyAction } })
+          onTimeSkip={(comboTier) =>
+            view.dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })
           }
           onBackToOrbit={() => view.dispatch({ type: 'ABORT_LANDING' })}
           onLeave={() => view.dispatch({ type: 'BACK_TO_SYSTEM' })}
@@ -674,7 +671,7 @@ function renderShellScreen(
           onAccept={() => view.dispatch({ type: 'ACCEPT_TOW_RECOVERY' })}
         />
       );
-    case 'PIRATE_ENCOUNTER':
+    case 'PIRATE_ENCOUNTER': {
       return renderShell(
         state,
         renderPirateEncounter(state, view.dispatch, mapNodes, ambush.onResolved),
@@ -692,6 +689,7 @@ function renderShellScreen(
           }
         />
       );
+    }
     case 'LANDED_MINING':
       return renderShell(
         state,
@@ -782,6 +780,8 @@ export const App = () => {
     copyError,
   } = usePersistentGame();
   const [showWipFeatures, setShowWipFeatures] = useState(false);
+  // Tick speed multiplier for testing (1x = real-time, higher = fast-forward)
+  const [tickSpeedMultiplier, setTickSpeedMultiplier] = useState(1);
   // Pirate ambush evasion progress: the screen body reports "meter full" so the
   // action dock can enable Continue Transit. Keyed by phase + hop so a later
   // ambush starts locked again without an effect-driven reset.
@@ -793,6 +793,18 @@ export const App = () => {
     resolved: false,
   });
   const ambushResolved = ambush.key === ambushKey && ambush.resolved;
+
+  // ── Centralized tick loop (single RAF-driven clock) ─────────────────────────
+  // Dispatches a TICK action with deltaMs/deltaSeconds into the pure reducer.
+  // All foreground time progression (transit, mining, scanning, energy regen)
+  // flows through this one loop. Supports a configurable speed multiplier for
+  // testing/fast-forwarding.
+  useCentralizedTick({
+    state,
+    dispatch,
+    speedMultiplier: tickSpeedMultiplier,
+  });
+
   const systemBodies = state.universeBodies[state.currentLocationId] ?? [];
   const bodyById = useMemo(() => buildBodyMap(systemBodies), [systemBodies]);
   const screenBodies = useMemo(() => systemBodies.map(toScreenBody), [systemBodies]);

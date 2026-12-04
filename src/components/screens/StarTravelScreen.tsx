@@ -20,8 +20,6 @@ export interface StarTravelScreenProps {
   credits: number;
   energy: number;
   regenLabel?: string;
-  /** Dispatch function for transit tick. */
-  onTick: (seconds: number) => void;
 }
 
 /** Warp progress percentage (0–100). */
@@ -41,8 +39,7 @@ function computeLegsLabel(legsRemaining: number): string {
 
 /**
  * StarTravelScreen — single-leg warp transit (IN_TRANSIT).
- * Live countdown driven by requestAnimationFrame + timestamp deltas,
- * goal-gradient progress bar.
+ * Live countdown driven by centralized TICK action from App.tsx.
  * CTA buttons (Go Faster, Cancel Hop) rendered via Screen's actionDock prop.
  * Bottom drawer is visible like all other screens.
  */
@@ -57,45 +54,7 @@ export function StarTravelScreen({
   credits,
   energy,
   regenLabel,
-  onTick,
 }: StarTravelScreenProps) {
-  const remainingRef = useRef(remainingSeconds);
-  const onTickRef = useRef(onTick);
-
-  // Keep refs in sync with props (run after commit, never during render).
-  useEffect(() => {
-    remainingRef.current = remainingSeconds;
-    onTickRef.current = onTick;
-  }, [remainingSeconds, onTick]);
-
-  // ── Delta-driven transit tick (wall-clock via performance.now) ────────
-  // Accumulates elapsed milliseconds and dispatches one tick per elapsed
-  // second so background-tab throttling never loses or duplicates seconds.
-  useEffect(() => {
-    if (remainingRef.current <= 0) return;
-    let lastTimestamp: number | null = null;
-    let accumulator = 0;
-    let animationFrameId = 0;
-
-    const step = (now: number): void => {
-      if (lastTimestamp === null) {
-        lastTimestamp = now;
-      } else {
-        accumulator += now - lastTimestamp;
-        lastTimestamp = now;
-        while (accumulator >= 1000 && remainingRef.current > 0) {
-          accumulator -= 1000;
-          remainingRef.current -= 1;
-          onTickRef.current(1);
-        }
-      }
-      animationFrameId = requestAnimationFrame(step);
-    };
-
-    animationFrameId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(animationFrameId);
-  }, []);
-
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
       <TopHudBar

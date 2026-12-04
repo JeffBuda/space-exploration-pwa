@@ -17,6 +17,7 @@
  */
 import { GAME_CONSTANTS } from './constants';
 import type { RouteEdge, StarNode } from './mapTypes';
+import type { CelestialBody } from './gameStateMachine.types';
 import {
   createScopedRng,
   generateCodexMoonName,
@@ -37,16 +38,8 @@ export interface PeriodicElementSpec {
   readonly rarity: ElementRarityTier;
 }
 
-export interface CelestialBody {
-  readonly id: string;
-  readonly systemId: string;
-  readonly parentBodyId: string | null; // null for planets, planet.id for moons
-  readonly kind: 'planet' | 'moon';
-  readonly name: string;
-  readonly safety: 'Safe' | 'Unsafe';
-  readonly resourceHints: readonly string[];
-  readonly minableElements: readonly string[]; // Empty [] if barren or Unsafe
-}
+// Re-export CelestialBody from gameStateMachine.types for consumers
+export type { CelestialBody } from './gameStateMachine.types';
 
 export interface GeneratedUniverse {
   readonly originalSeed: string;
@@ -602,6 +595,7 @@ function buildMoonBody(
     safety: moonSafety,
     resourceHints: moonElements,
     minableElements: moonElements,
+    landingDuration: 10,
   };
   return { bodies: [...acc.bodies, moonBody], usedNames: moonNameAlloc.usedNames };
 }
@@ -633,6 +627,7 @@ function buildPlanetWithMoons(
     safety: planetSafety,
     resourceHints: planetElements,
     minableElements: planetElements,
+    landingDuration: 20,
   };
   const moonCount =
     isSol && planetIndex === 0 ? 1 : rng() < 0.45 ? randomIntInclusive(rng, 1, 2) : 0;

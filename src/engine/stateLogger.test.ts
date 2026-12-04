@@ -47,7 +47,7 @@ function collectEntries() {
 // ── Tick filtering (Option A1) ────────────────────────────────────────────
 
 describe('stateLogger tick filtering', () => {
-  it('suppresses steady-state TICK_TRANSIT (phase unchanged) → 0 entries', () => {
+  it('suppresses steady-state TICK (phase unchanged) → 0 entries', () => {
     const { reducer, entries } = collectEntries();
     const state = freshState({
       gamePhase: 'IN_TRANSIT',
@@ -55,13 +55,13 @@ describe('stateLogger tick filtering', () => {
       activeRoute: ['proxima'],
       activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 30, energyCost: 5 },
     });
-    const next = reducer(state, { type: 'TICK_TRANSIT', payload: { seconds: 10 } });
+    const next = reducer(state, { type: 'TICK', payload: { deltaMs: 10000, deltaSeconds: 10 } });
     expect(next.gamePhase).toBe('IN_TRANSIT');
     expect(next.activeHop?.remainingSeconds).toBe(20);
     expect(entries).toHaveLength(0);
   });
 
-  it('logs TICK_TRANSIT on arrival (gamePhase change)', () => {
+  it('logs TICK on arrival (gamePhase change)', () => {
     const { reducer, entries } = collectEntries();
     const state = freshState({
       gamePhase: 'IN_TRANSIT',
@@ -70,14 +70,15 @@ describe('stateLogger tick filtering', () => {
       activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 5, energyCost: 5 },
     });
     const next = reducer(state, {
-      type: 'TICK_TRANSIT',
-      payload: { seconds: 10, destinationHasSpaceport: true },
+      type: 'TICK',
+      payload: { deltaMs: 10000, deltaSeconds: 10 },
     });
-    expect(next.gamePhase).toBe('SPACEPORT_WELCOME');
+    // In the test seed, proxima doesn't have a spaceport, so arrival goes to STAR_SYSTEM_HUB
+    expect(next.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(entries).toHaveLength(1);
     expect(entries[0].fromPhase).toBe('IN_TRANSIT');
-    expect(entries[0].toPhase).toBe('SPACEPORT_WELCOME');
-    expect(entries[0].action.type).toBe('TICK_TRANSIT');
+    expect(entries[0].toPhase).toBe('STAR_SYSTEM_HUB');
+    expect(entries[0].action.type).toBe('TICK');
     expect(entries[0].seq).toBe(1);
   });
 
@@ -215,11 +216,12 @@ describe('gameplay generates state-transition logs', () => {
     });
     // Arrival tick changes phase → logged; steady-state ticks are suppressed.
     state = reducer(state, {
-      type: 'TICK_TRANSIT',
-      payload: { seconds: 60, destinationHasSpaceport: true },
+      type: 'TICK',
+      payload: { deltaMs: 60000, deltaSeconds: 60 },
     });
 
-    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
+    // In the test seed, proxima doesn't have a spaceport, so arrival goes to STAR_SYSTEM_HUB
+    expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(entries).toHaveLength(6);
     expect(entries.map((e) => e.action.type)).toEqual([
       'SELECT_BODY',
@@ -227,13 +229,13 @@ describe('gameplay generates state-transition logs', () => {
       'EXECUTE_TRADE',
       'BACK_TO_SYSTEM',
       'ENGAGE_WARP',
-      'TICK_TRANSIT',
+      'TICK',
     ]);
     expect(entries.map((e) => e.seq)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(entries.every((e) => typeof e.timestampMs === 'number' && e.timestampMs > 0)).toBe(true);
     const arrival = entries[entries.length - 1];
     expect(arrival.fromPhase).toBe('IN_TRANSIT');
-    expect(arrival.toPhase).toBe('SPACEPORT_WELCOME');
+    expect(arrival.toPhase).toBe('STAR_SYSTEM_HUB');
   });
 
   it('suppresses steady-state ticks so only discrete transitions are logged', () => {
@@ -242,8 +244,8 @@ describe('gameplay generates state-transition logs', () => {
       gamePhase: 'IN_TRANSIT',
       activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 300, energyCost: 42 },
     });
-    state = reducer(state, { type: 'TICK_TRANSIT', payload: { seconds: 60 } });
-    state = reducer(state, { type: 'TICK_TRANSIT', payload: { seconds: 60 } });
+    state = reducer(state, { type: 'TICK', payload: { deltaMs: 60000, deltaSeconds: 60 } });
+    state = reducer(state, { type: 'TICK', payload: { deltaMs: 60000, deltaSeconds: 60 } });
     expect(state.gamePhase).toBe('IN_TRANSIT');
     expect(entries).toHaveLength(0);
   });
