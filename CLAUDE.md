@@ -109,11 +109,13 @@ src/
 
 **Every agent MUST follow these rules when creating/managing PRs:**
 
-1. **Always create PRs as Draft** — never open a PR as "ready for review" by default. Use `gh pr create --draft` or the equivalent API call.
+1. **Invoke `pr-audit-handoff` before review** — whenever opening a PR, preparing a handoff, or finishing a feature/bugfix task for review, invoke and follow the `pr-audit-handoff` skill (`.claude/skills/pr-audit-handoff/SKILL.md`, mirrored at `.agents/skills/pr-audit-handoff/SKILL.md`) before concluding the turn, and include the resulting Principal Dev Audit Bundle as the last substantive section of the PR description.
 
-2. **Never merge PRs without explicit user approval** — after all checks pass, wait for the user to say "merge" or "proceed" before merging. Do not auto-merge.
+2. **Always create PRs as Draft** — never open a PR as "ready for review" by default. Use `gh pr create --draft` or the equivalent API call.
 
-3. **Structure every PR description as: natural-language summary → audit bundle (last).** After completing implementation work:
+3. **Never merge PRs without explicit user approval** — after all checks pass, wait for the user to say "merge" or "proceed" before merging. Do not auto-merge.
+
+4. **Structure every PR description as: natural-language summary → audit bundle (last).** After completing implementation work:
    - Open with a natural-language summary of what changed in the PR.
    - Then invoke the `pr-audit-handoff` skill and append its entire output (the Principal Dev Handoff Bundle in the exact format specified by that skill). The audit bundle **must be the last substantive section** in the PR description so the Principal Dev (Hydrogen) can cross-check against the Living Design & Architecture Bible via the GitHub app without hunting past unrelated text.
    - The audit bundle must include:
@@ -122,7 +124,7 @@ src/
      - Engine & Type Diffs (verbatim diffs for `src/engine/` and `src/types/`)
      - UI / Component Summary (files touched, state consumed, actions dispatched, intentional omissions)
 
-4. **Generate and manage screenshots for every PR using Playwright.** Before creating or updating a PR, capture screenshots of every screen affected by the change so the reviewer can verify visual behavior without running the app:
+5. **Generate and manage screenshots for every PR using Playwright.** Before creating or updating a PR, capture screenshots of every screen affected by the change so the reviewer can verify visual behavior without running the app:
    - Build the app: `npm run build`
    - Serve it locally: `npm run preview -- --port 4173` (keep running in the background)
    - Launch Playwright against `http://localhost:4173/space-exploration-pwa/` using the iPhone 14 device profile (390×844) defined in `playwright.config.ts`
