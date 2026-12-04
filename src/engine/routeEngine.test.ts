@@ -32,7 +32,7 @@ function makeNode(id: string, x: number, y: number, overrides: Partial<StarNode>
 }
 
 function makeEdge(id: string, sourceId: string, targetId: string, distanceLY: number): RouteEdge {
-  return { id, sourceId, targetId, distanceLY };
+  return { id, sourceId, targetId, distanceLY, hasPirates: false };
 }
 
 /** Simple 4-node line graph plus an unreachable node. */

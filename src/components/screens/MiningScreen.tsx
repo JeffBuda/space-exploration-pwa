@@ -13,8 +13,10 @@ export interface MiningScreenProps {
   selectedElement: PeriodicElement | null;
   cargo: Readonly<Record<string, number>>;
   onSelectElement: (symbol: string) => void;
-  /** Fired whenever an extraction cycle completes: { elementSymbol, atomicNumber }. */
-  onCycleComplete: (payload: { elementSymbol: string; atomicNumber: number }) => void;
+  /** Engine-owned seconds accrued toward the current extraction cycle. */
+  cycleProgressSeconds: number;
+  /** Cadence-clicker tap on Accelerate Extraction (shell dispatches TIME_SKIP_CLICK). */
+  onAccelerate: (comboTier: number) => void;
 }
 
 function MiningHead({
@@ -130,8 +132,8 @@ function MiningElementList({
  * MiningScreen — surface continuous idle mining (LANDED_MINING).
  * Select an element from the landed body's minable list; the extraction cycle
  * runs continuously (requestAnimationFrame deltas) until the element changes or
- * the player takes off. Each completed cycle dispatches ADVANCE_MINING (1 unit,
- * atomic number logged to the codex). Accelerate Extraction applies the
+ * the player takes off. The cycle timer is engine-owned (TICK adds a unit and
+ * logs the codex entry per completed cycle); Accelerate Extraction applies the
  * exponential time-skip clicker to the active cycle.
  * CTA button (Take Off) is rendered via the Screen's actionDock prop.
  * Element to Mine section is stacked towards the bottom of the content area.
@@ -143,7 +145,8 @@ export function MiningScreen({
   selectedElement = null,
   cargo = {},
   onSelectElement,
-  onCycleComplete,
+  cycleProgressSeconds,
+  onAccelerate,
 }: MiningScreenProps) {
   const el = selectedElement;
 
@@ -151,7 +154,11 @@ export function MiningScreen({
     <div className="flex flex-col items-center justify-start gap-4 p-4">
       <MiningHead bodyName={bodyName} el={el} credits={credits} cargo={cargo} />
       <div className="w-full space-y-2 rounded-lg border border-border bg-card p-3">
-        <MiningCycle element={el} onCycleComplete={onCycleComplete} />
+        <MiningCycle
+          element={el}
+          progressSeconds={cycleProgressSeconds}
+          onAccelerate={onAccelerate}
+        />
         <MiningElementList
           elements={elements}
           selectedSymbol={el?.symbol ?? null}

@@ -662,9 +662,10 @@ export const LandedMining: Story = {
           selectedElement={ELEMENTS.find((e) => e.symbol === 'Fe') ?? null}
           elements={ELEMENTS.slice(0, 5)}
           onSelectElement={() => {}}
-          onCycleComplete={({ elementSymbol, atomicNumber }) => {
-            api.addCargo(elementSymbol, 1);
-            api.addDiscovered(atomicNumber);
+          cycleProgressSeconds={12}
+          onAccelerate={() => {
+            api.addCargo('Fe', 1);
+            api.addDiscovered(26);
           }}
         />
       )}

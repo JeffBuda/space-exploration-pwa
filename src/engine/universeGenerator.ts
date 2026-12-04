@@ -16,6 +16,7 @@
  * Strictly pure TypeScript: zero React, DOM, Date, or Math.random() calls,
  * and zero array mutations (`.push`, `.pop`, `.splice`, `.sort`, `.reverse`).
  */
+import { PIRATE_EDGE_RATE } from './pirates';
 import type { RouteEdge, StarNode } from './mapTypes';
 import type { CelestialBody } from './gameStateMachine.types';
 import {
@@ -495,6 +496,7 @@ function makeEdge(a: RawNodeDraft, b: RawNodeDraft, dist: number): RouteEdge {
     sourceId: a.id,
     targetId: b.id,
     distanceLY: Math.max(DISCOVERY_CONSTANTS.MIN_EDGE_DISTANCE_LY, dist),
+    hasPirates: false,
   };
 }
 
@@ -890,6 +892,27 @@ function syncSystemResourceHints(
 }
 
 /**
+ * Seeds which hyperlanes are pirated: one draw per edge (in edge order) from a
+ * dedicated RNG stream, so adding this pass never perturbs other generation.
+ * Sol lanes are pirate-immune; lanes touching an Unsafe system are riskier.
+ */
+export function assignPirateEdges(
+  originalSeed: string,
+  nodes: Readonly<Record<string, StarNode>>,
+  edges: readonly RouteEdge[]
+): readonly RouteEdge[] {
+  const rng = createScopedRng(`${originalSeed}::pirate-edges`);
+  return edges.map((edge) => {
+    const draw = rng();
+    if (edge.sourceId === 'sol' || edge.targetId === 'sol') return { ...edge, hasPirates: false };
+    const unsafe =
+      nodes[edge.sourceId]?.safety === 'Unsafe' || nodes[edge.targetId]?.safety === 'Unsafe';
+    const rate = unsafe ? PIRATE_EDGE_RATE.unsafe : PIRATE_EDGE_RATE.safe;
+    return { ...edge, hasPirates: draw < rate };
+  });
+}
+
+/**
  * Generates the entire procedural universe deterministically from `originalSeed`
  * at new-game start.
  */
@@ -911,7 +934,11 @@ export function generateUniverseFromSeed(
   const bodiesWithFullCoverage = ensureAll118ElementsCovered(normalizedSeed, drafts, built.bodies);
   const syncedNodes = syncSystemResourceHints(built.nodes, bodiesWithFullCoverage);
   // Keep every hyperlane's distance (and thus energy/duration) equal to its drawn length.
-  const edges = syncEdgeDistancesToCoordinates(syncedNodes, rawEdges);
+  const edges = assignPirateEdges(
+    normalizedSeed,
+    syncedNodes,
+    syncEdgeDistancesToCoordinates(syncedNodes, rawEdges)
+  );
   // Initial fog of war: 'sol' is known and pre-scanned, revealing its 1..5 neighbors.
   const discovery = createInitialDiscoveryState(edges);
 

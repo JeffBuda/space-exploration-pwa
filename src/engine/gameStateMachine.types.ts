@@ -89,6 +89,8 @@ export interface GameState {
   scanRemainingSeconds: number;
   /** Seconds remaining on pirate ambush evasion (PIRATE_ENCOUNTER phase). */
   ambushRemainingSeconds: number;
+  /** Seconds accrued toward the current extraction cycle (LANDED_MINING phase). */
+  miningProgressSeconds: number;
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────────
@@ -125,7 +127,11 @@ export type GameAction =
   | { type: 'PIRATE_BREACH' }
   | {
       type: 'ACKNOWLEDGE_PIRATE_LOSS';
-      payload: { stolenCargo: Readonly<Record<string, number>>; destinationHasSpaceport?: boolean };
+      payload: {
+        /** Omit to apply the engine's pirate toll (`computePirateToll`). */
+        stolenCargo?: Readonly<Record<string, number>>;
+        destinationHasSpaceport?: boolean;
+      };
     }
   | { type: 'START_OR_ADVANCE_SCAN'; payload: { bodyId: string } }
   | { type: 'APPROACH_LANDING' }

@@ -96,6 +96,7 @@ export function createInitialGameState(seed: string): GameState {
     descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
     ambushRemainingSeconds: 0,
+    miningProgressSeconds: 0,
   };
 }
 

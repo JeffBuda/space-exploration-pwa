@@ -802,7 +802,14 @@ describe('TICK', () => {
 
   it.each(
     ALL_PHASES.filter(
-      (p) => !['IN_TRANSIT', 'ORBITING_BODY', 'LANDING_APPROACH', 'PIRATE_ENCOUNTER'].includes(p)
+      (p) =>
+        ![
+          'IN_TRANSIT',
+          'ORBITING_BODY',
+          'LANDING_APPROACH',
+          'PIRATE_ENCOUNTER',
+          'LANDED_MINING',
+        ].includes(p)
     )
   )('in %s only regenerates energy', (phase) => {
     const state = { ...PHASE_STATES[phase], currentEnergy: 50 };
@@ -991,7 +998,14 @@ describe('TIME_SKIP_CLICK', () => {
 
   it.each(
     ALL_PHASES.filter(
-      (p) => !['IN_TRANSIT', 'ORBITING_BODY', 'LANDING_APPROACH', 'PIRATE_ENCOUNTER'].includes(p)
+      (p) =>
+        ![
+          'IN_TRANSIT',
+          'ORBITING_BODY',
+          'LANDING_APPROACH',
+          'PIRATE_ENCOUNTER',
+          'LANDED_MINING',
+        ].includes(p)
     )
   )('is inert (same reference) in %s', (phase) => {
     const state = PHASE_STATES[phase];

@@ -19,12 +19,14 @@
  * Modelling notes (the reducer is deliberately thin, so the "world" supplies
  * what the UI normally supplies):
  *  - Timers are advanced with a single `TICK` of the remaining duration.
- *  - A mining "sweep" is one `ADVANCE_MINING` carrying N units (the UI emits
- *    1 unit per cycle; cycle duration is a UI concern and is not simulated).
- *  - Pirate ambushes are fired by the world via `TRIGGER_PIRATE_AMBUSH` (the
- *    app never dispatches it yet); the optimal response is `EVADE_PULSE`.
+ *  - Mining time is engine-owned: the bot pays every extraction cycle by
+ *    ticking the clock (`TICK`), so simulated game time is tracked and reported.
+ *  - Pirates are a seeded property of hyperlanes (`RouteEdge.hasPirates`); the
+ *    engine ambushes the first hop through one. The optimal response is
+ *    `EVADE_PULSE`; the engine decides the toll if the evasion fails.
  *  - Unsafe landings are never chosen by the bot. The world can force one
- *    (`ADVANCE_LANDING` with `safety: 'Unsafe'`) to exercise tow recovery.
+ *    (`ADVANCE_LANDING` with `safety: 'Unsafe'`) and can breach an ambush
+ *    (`PIRATE_BREACH`) to exercise tow recovery and the pirate-loss branch.
  */
 import { describe, expect, test } from 'vitest';
 import {
@@ -45,7 +47,7 @@ import {
 } from '@/engine/starMapDiscovery';
 import { withStateTransitionLogging, type StateTransitionLogEntry } from '@/engine/stateLogger';
 import { ELEMENTS, type ElementRarity, type PeriodicElement } from '@/lib/elements';
-import { cycleDurationForRarity } from '@/lib/game';
+import { miningCycleSeconds } from '@/engine/mining';
 import { getPortMarket, type PortMarket } from '@/lib/market';
 import { deepFreeze } from '@/test/deepFreeze';
 
@@ -68,8 +70,6 @@ const RARITY_WEIGHT: Readonly<Record<ElementRarity, number>> = {
 const HIGH_TIER: ReadonlySet<ElementRarity> = new Set(['rare', 'epic', 'legendary']);
 /** Highest ask multiplier the market can charge (see `lib/market.ts`). */
 const MAX_ASK_MULTIPLIER = 1.8;
-/** Pirates take this fraction of the single most valuable cargo stack. */
-const PIRATE_TOLL_FRACTION = 0.5;
 const UNSAFE_SYSTEM_SCORE_FACTOR = 0.7;
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -449,19 +449,20 @@ function decideDescent(state: GameState): Decision {
   return decide({ type: 'ADVANCE_LANDING', payload: { safety } }, 'descent complete');
 }
 
-function mineAction(state: GameState, symbol: string, units: number, reason: string): Decision {
+/** Select the element, then tick the clock through `cycles` extraction cycles. */
+function mineAction(state: GameState, symbol: string, cycles: number, reason: string): Decision {
   if (state.miningElement !== symbol) {
     return decide({ type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: symbol } }, reason);
   }
-  const payload = { elementSymbol: symbol, units, atomicNumber: elementOf(symbol).atomicNumber };
-  return decide({ type: 'ADVANCE_MINING', payload }, reason);
+  const seconds = cycles * miningCycleSeconds(symbol) - state.miningProgressSeconds;
+  return wait(seconds, `${reason}: ${cycles} cycle(s) of ${symbol}`);
 }
 
 /** Highest credits-per-second element on the body (cycle time from the rarity tier). */
 function bestSweepSymbol(body: CelestialBody): string {
   const rate = (symbol: string): number => {
     const e = elementOf(symbol);
-    return e.baselineValue / cycleDurationForRarity(e.rarity);
+    return e.baselineValue / miningCycleSeconds(symbol);
   };
   return [...body.minableElements].sort((a, b) => rate(b) - rate(a) || (a < b ? -1 : 1))[0];
 }
@@ -473,7 +474,7 @@ function decideMining(state: GameState): Decision {
   if (next) return mineAction(state, next, 1, `discover ${next}`);
   if (sweepWanted(state, body)) {
     const units = Math.min(SURPLUS_SWEEP_UNITS, HOLD_LIMIT_UNITS - cargoUnits(state));
-    return mineAction(state, bestSweepSymbol(body), units, 'surplus sweep for arbitrage');
+    return mineAction(state, bestSweepSymbol(body), units, 'surplus mining for arbitrage');
   }
   return decide({ type: 'TAKE_OFF' }, 'hold full or body exhausted');
 }
@@ -487,15 +488,6 @@ function decideMarket(state: GameState): Decision {
   return decide(trade, `${direction} ${quantity} ${symbol} @ ${price}`);
 }
 
-/** The world's toll: half of the most valuable stack (empty hold → engine energy penalty). */
-function pirateToll(cargo: Readonly<Record<string, number>>): Record<string, number> {
-  const stacks = Object.entries(cargo).filter(([, qty]) => qty > 0);
-  if (stacks.length === 0) return {};
-  const value = ([symbol, qty]: [string, number]): number => elementOf(symbol).baselineValue * qty;
-  const [symbol, qty] = stacks.reduce((a, b) => (value(b) > value(a) ? b : a));
-  return { [symbol]: Math.max(1, Math.floor(qty * PIRATE_TOLL_FRACTION)) };
-}
-
 function decideTransit(state: GameState): Decision {
   const hop = state.activeHop;
   if (!hop) throw new Error('SOLVER_STUCK: IN_TRANSIT without an activeHop');
@@ -503,12 +495,14 @@ function decideTransit(state: GameState): Decision {
 }
 
 function decidePirateLoss(state: GameState): Decision {
-  const stolenCargo = pirateToll(state.cargo);
   const destinationHasSpaceport = Boolean(
     state.universeNodes[state.currentLocationId]?.hasSpaceport
   );
-  const payload = { stolenCargo, destinationHasSpaceport };
-  return decide({ type: 'ACKNOWLEDGE_PIRATE_LOSS', payload }, 'pay toll, resume transit');
+  const payload = { destinationHasSpaceport };
+  return decide(
+    { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload },
+    'accept the engine-applied toll, resume transit'
+  );
 }
 
 const PHASE_DECIDERS: Readonly<Record<GamePhase, (state: GameState) => Decision>> = {
@@ -548,9 +542,7 @@ export function solveNextAction(state: GameState): GameAction {
 // ═════════════════════════════════════════════════════════════════════════════
 
 export interface AdversityProfile {
-  /** Chance a warp hop (from a non-Sol origin) is ambushed; ×1.5 into Unsafe systems. */
-  readonly ambushRate: number;
-  /** Chance an ambush breaches before the pulse lands (→ PIRATE_LOSS). */
+  /** Chance an ambush (seeded onto the lane by the universe) breaches before the pulse lands. */
   readonly breachRate: number;
   /** Chance a landing approach ends in an Unsafe touchdown (→ UNSAFE_RECOVERY). */
   readonly unsafeTouchdownRate: number;
@@ -563,13 +555,6 @@ interface WorldEvent {
 
 interface World {
   next(state: GameState): WorldEvent | null;
-}
-
-const UNSAFE_AMBUSH_MULTIPLIER = 1.5;
-
-function ambushChance(state: GameState, base: number): number {
-  const toNode = state.activeHop ? state.universeNodes[state.activeHop.toNodeId] : undefined;
-  return Math.min(1, toNode?.safety === 'Unsafe' ? base * UNSAFE_AMBUSH_MULTIPLIER : base);
 }
 
 /**
@@ -592,10 +577,6 @@ function createWorld(seed: string, profile: AdversityProfile): World {
       const entered = state.gamePhase !== lastPhase;
       lastPhase = state.gamePhase;
       if (!entered) return null;
-      if (state.gamePhase === 'IN_TRANSIT' && !state.ambushTriggeredThisLeg) {
-        const { hit, draw } = roll(ambushChance(state, profile.ambushRate));
-        return hit ? event({ type: 'TRIGGER_PIRATE_AMBUSH' }, draw, 'pirate ambush') : null;
-      }
       if (state.gamePhase === 'PIRATE_ENCOUNTER') {
         const { hit, draw } = roll(profile.breachRate);
         return hit ? event({ type: 'PIRATE_BREACH' }, draw, 'pirates breach shields') : null;
@@ -640,6 +621,8 @@ interface SimStats {
   readonly towRecoveries: number;
   readonly trades: number;
   readonly warps: number;
+  /** Simulated game time (sum of clock ticks that actually elapsed). */
+  readonly gameSeconds: number;
 }
 
 interface SimOutcome {
@@ -679,6 +662,12 @@ function isCompleteCodex(state: GameState): boolean {
   return state.gamePhase === 'CODEX_VICTORY' && covered && ids.size === TOTAL_CODEX_ELEMENTS;
 }
 
+/** Clock time a record consumed: TICK deltas, except the tick that merely springs an ambush. */
+function elapsedGameSeconds(r: TrailRecord): number {
+  if (r.action.type !== 'TICK' || r.toPhase === 'PIRATE_ENCOUNTER') return 0;
+  return r.action.payload.deltaSeconds;
+}
+
 function summarize(trail: readonly TrailRecord[]): SimStats {
   const count = (pred: (r: TrailRecord) => boolean): number => trail.filter(pred).length;
   return {
@@ -687,6 +676,7 @@ function summarize(trail: readonly TrailRecord[]): SimStats {
     towRecoveries: count((r) => r.action.type === 'ACCEPT_TOW_RECOVERY'),
     trades: count((r) => r.action.type === 'EXECUTE_TRADE'),
     warps: count((r) => r.action.type === 'ENGAGE_WARP'),
+    gameSeconds: trail.reduce((sum, r) => sum + elapsedGameSeconds(r), 0),
   };
 }
 
@@ -864,7 +854,7 @@ function assertOk(outcome: SimOutcome): void {
 // 5. SUITE
 // ═════════════════════════════════════════════════════════════════════════════
 
-const CALM: AdversityProfile = { ambushRate: 0, breachRate: 0, unsafeTouchdownRate: 0 };
+const CALM: AdversityProfile = { breachRate: 0, unsafeTouchdownRate: 0 };
 
 interface BasketEntry {
   readonly seed: string;
@@ -882,43 +872,43 @@ const BASKET: readonly BasketEntry[] = [
   {
     seed: '53',
     label: 'high hazard: 25 unsafe systems, one Sol lane, pirate-heavy',
-    adversity: { ambushRate: 0.6, breachRate: 0.5, unsafeTouchdownRate: 0.1 },
+    adversity: { breachRate: 0.5, unsafeTouchdownRate: 0.1 },
   },
   {
     seed: '136',
     label: 'scarce market: Sol is the only spaceport, unsafe touchdowns',
-    adversity: { ambushRate: 0.1, breachRate: 0.3, unsafeTouchdownRate: 0.15 },
+    adversity: { breachRate: 0.3, unsafeTouchdownRate: 0.15 },
   },
   {
     seed: '259',
     label: 'resource-scarce: fewest minable bodies, one Sol lane',
-    adversity: { ambushRate: 0.3, breachRate: 0.5, unsafeTouchdownRate: 0.1 },
+    adversity: { breachRate: 0.5, unsafeTouchdownRate: 0.1 },
   },
   {
     seed: '272',
     label: 'deep sector: farthest element is 14 jumps from Sol',
-    adversity: { ambushRate: 0.2, breachRate: 0.4, unsafeTouchdownRate: 0.05 },
+    adversity: { breachRate: 0.4, unsafeTouchdownRate: 0.05 },
   },
   { seed: '2', label: 'single Sol lane, 9 jumps deep, no hazards', adversity: CALM },
   {
     seed: '89',
     label: 'spaceport-rich: 11 ports, pirates always breach',
-    adversity: { ambushRate: 0.3, breachRate: 1, unsafeTouchdownRate: 0 },
+    adversity: { breachRate: 1, unsafeTouchdownRate: 0 },
   },
   {
     seed: '361',
     label: 'wide Sol hub, 25 unsafe systems, heavy pirates + unsafe recovery',
-    adversity: { ambushRate: 0.6, breachRate: 0.5, unsafeTouchdownRate: 0.15 },
+    adversity: { breachRate: 0.5, unsafeTouchdownRate: 0.15 },
   },
   {
     seed: '301',
     label: 'high hazard with 9 ports: arbitrage under pressure',
-    adversity: { ambushRate: 0.4, breachRate: 0.5, unsafeTouchdownRate: 0.2 },
+    adversity: { breachRate: 0.5, unsafeTouchdownRate: 0.2 },
   },
   {
     seed: '187',
     label: 'deep + hazardous: 24 unsafe systems, unsafe-recovery heavy',
-    adversity: { ambushRate: 0.3, breachRate: 0.5, unsafeTouchdownRate: 0.25 },
+    adversity: { breachRate: 0.5, unsafeTouchdownRate: 0.25 },
   },
 ];
 
@@ -944,8 +934,11 @@ describe('QA-003 endgame playthrough bot', () => {
     const { pirateEncounters, pirateLosses, towRecoveries, trades, warps } = outcome.stats;
     expect(warps).toBeGreaterThan(0);
     expect(trades).toBeGreaterThan(0);
-    expect(pirateEncounters > 0).toBe(entry.adversity.ambushRate > 0);
-    if (entry.adversity.breachRate > 0) expect(pirateLosses).toBeGreaterThan(0);
+    // Pirates are seeded onto lanes by the universe; every basket route meets some.
+    expect(pirateEncounters).toBeGreaterThan(0);
+    // The bot always evades, so a pirate loss only happens when the world breaches.
+    expect(pirateLosses > 0).toBe(entry.adversity.breachRate > 0);
+    expect(outcome.stats.gameSeconds).toBeGreaterThan(0);
     expect(towRecoveries > 0).toBe(entry.adversity.unsafeTouchdownRate > 0);
   });
 
@@ -954,7 +947,11 @@ describe('QA-003 endgame playthrough bot', () => {
     if (completed.length < BASKET.length) return;
     const total = completed.reduce((sum, o) => sum + o.elapsedMs, 0);
     const totalSteps = completed.reduce((sum, o) => sum + o.steps, 0);
-    console.info(`endgame-sim basket: ${totalSteps} actions in ${total.toFixed(1)}ms`);
+    const hours = completed.reduce((sum, o) => sum + o.stats.gameSeconds, 0) / 3600;
+    console.info(
+      `endgame-sim basket: ${totalSteps} actions, ${hours.toFixed(0)} simulated game-hours, ` +
+        `${total.toFixed(1)}ms wall clock`
+    );
     expect(total).toBeLessThan(SLA_MS);
   });
 

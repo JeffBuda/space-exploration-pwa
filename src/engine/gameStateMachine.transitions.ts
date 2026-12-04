@@ -13,6 +13,8 @@ import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed } from './universeGenerator';
 import { applyArrivalDiscovery, getKnownUniverseSubgraph } from './starMapDiscovery';
 import { isValidAnchoredRoute } from './routeEngine';
+import { advanceMiningTime } from './mining';
+import { computePirateToll, isAmbushPending } from './pirates';
 
 // ── Phase-independent overlays ───────────────────────────────────────────────
 
@@ -58,6 +60,7 @@ export function resetNewRun(state: GameState): GameState {
     descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
     ambushRemainingSeconds: 0,
+    miningProgressSeconds: 0,
   };
 }
 
@@ -251,6 +254,7 @@ function resolveHasSpaceport(state: GameState, toNodeId: string, explicit?: bool
 function timeSkipTransit(state: GameState, skip: number, explicit?: boolean): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
+  if (isAmbushPending(state)) return handleTriggerPirateAmbush(state);
   const remaining = Math.max(0, hop.remainingSeconds - skip);
   return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit));
 }
@@ -320,6 +324,8 @@ export function handleTimeSkipClick(state: GameState, action: GameAction): GameS
       next = timeSkipPirateEncounter(next, skip);
       break;
     case 'LANDED_MINING':
+      next = advanceMiningTime(next, skip);
+      break;
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
@@ -381,7 +387,10 @@ export function handlePirateBreach(state: GameState): GameState {
 export function handleAcknowledgePirateLoss(state: GameState, action: GameAction): GameState {
   const { stolenCargo, destinationHasSpaceport } = (
     action as {
-      payload: { stolenCargo: Readonly<Record<string, number>>; destinationHasSpaceport?: boolean };
+      payload: {
+        stolenCargo?: Readonly<Record<string, number>>;
+        destinationHasSpaceport?: boolean;
+      };
     }
   ).payload;
   const next: GameState = { ...state };
@@ -389,7 +398,7 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
   const totalUnits = Object.values(state.cargo).reduce((sum, qty) => sum + qty, 0);
   if (totalUnits > 0) {
     const nextCargo = { ...state.cargo };
-    for (const [symbol, units] of Object.entries(stolenCargo)) {
+    for (const [symbol, units] of Object.entries(stolenCargo ?? computePirateToll(state.cargo))) {
       const current = nextCargo[symbol] ?? 0;
       const remaining = Math.max(0, current - units);
       if (remaining === 0) {
@@ -453,6 +462,8 @@ function applySolarRegen(state: GameState, deltaSeconds: number): GameState {
 function tickTransit(state: GameState, deltaSeconds: number, explicit?: boolean): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
+  // A pirated lane ambushes before any of this tick's travel time is applied.
+  if (isAmbushPending(state)) return handleTriggerPirateAmbush(state);
   const remaining = Math.max(0, hop.remainingSeconds - deltaSeconds);
   return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit));
 }
@@ -521,6 +532,8 @@ export function handleTick(state: GameState, action: GameAction): GameState {
       next = tickPirateEncounter(next, deltaSeconds);
       break;
     case 'LANDED_MINING':
+      next = advanceMiningTime(next, deltaSeconds);
+      break;
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':

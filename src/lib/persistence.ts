@@ -172,6 +172,7 @@ function isValidUniverseState(state: Partial<GameState>): boolean {
     isString(state.originalSeed) &&
     isPlainRecord(state.universeNodes) &&
     Array.isArray(state.universeEdges) &&
+    state.universeEdges.every((edge) => isBoolean(edge?.hasPirates)) &&
     isPlainRecord(state.universeBodies) &&
     isStringArray(state.revealedNodeIds) &&
     isStringArray(state.scannedSystemIds)
@@ -189,6 +190,7 @@ function isValidRunState(state: Partial<GameState>): boolean {
     isRouteSlotsRecord(state.routeSlots) &&
     isBoolean(state.endlessMode) &&
     isBoolean(state.ambushTriggeredThisLeg) &&
+    isValidCredits(state.miningProgressSeconds) &&
     isBoolean(state.systemMenuOpen) &&
     isBoolean(state.debugConsoleOpen) &&
     isString(state.currentLocationId) &&
