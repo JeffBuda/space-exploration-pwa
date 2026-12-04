@@ -688,7 +688,7 @@ function renderShellScreen(
           onContinueTransit={() =>
             view.dispatch({ type: 'EVADE_PULSE', payload: { evaded: true } })
           }
-          onResolved={() => view.dispatch({ type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } })}
+          onResolved={() => view.dispatch({ type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} as Readonly<Record<string, number>> } })}
         />
       );
     }
