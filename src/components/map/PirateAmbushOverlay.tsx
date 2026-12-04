@@ -1,3 +1,4 @@
+import { formatRemainingTime } from '@/lib/game';
 import { cn } from '@/lib/utils';
 
 export interface PirateAmbushOverlayProps {
@@ -81,7 +82,9 @@ export function PirateAmbushOverlay(props: PirateAmbushOverlayProps) {
               Mid-warp ambush — rapid tap to evade
             </div>
           </div>
-          <div className="font-mono text-xs text-muted-foreground">{remainingSeconds}s</div>
+          <div className="font-mono text-xs text-muted-foreground">
+            {formatRemainingTime(remainingSeconds)}
+          </div>
         </div>
 
         <PirateChargeBar charge={charge} threshold={threshold} />
@@ -116,7 +119,7 @@ export function PirateAmbushOverlay(props: PirateAmbushOverlayProps) {
               onClick={onTap}
             />
             <div className="text-center text-[10px] text-muted-foreground">
-              Tap rapidly to fill charge bar before {remainingSeconds}s expires
+              Tap rapidly to fill charge bar — {formatRemainingTime(remainingSeconds)} left
             </div>
           </div>
         )}

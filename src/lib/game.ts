@@ -46,19 +46,27 @@ export function formatDuration(seconds: number): string {
   return mm > 0 ? `${h}h ${mm}m` : `${h}h`;
 }
 
-export function formatTimeHMS(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
-  return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-}
+const REMAINING_TIME_UNITS = [
+  { label: 'day', seconds: 86_400 },
+  { label: 'hour', seconds: 3_600 },
+  { label: 'minute', seconds: 60 },
+  { label: 'second', seconds: 1 },
+] as const;
 
-export function formatTimeDHMS(seconds: number): string {
-  const d = Math.floor(seconds / 86400);
-  const h = Math.floor((seconds % 86400) / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
-  return `${d}d ${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+/**
+ * Formats a remaining time span as "X days, Y hours, Z minutes, Q seconds".
+ * Whole units only (fractions are floored); zero-valued units are omitted.
+ * Negative or zero input renders as "0 seconds".
+ */
+export function formatRemainingTime(totalSeconds: number): string {
+  let remaining = Math.max(0, Math.floor(totalSeconds));
+  const parts: string[] = [];
+  for (const unit of REMAINING_TIME_UNITS) {
+    const count = Math.floor(remaining / unit.seconds);
+    remaining -= count * unit.seconds;
+    if (count > 0) parts.push(`${count} ${unit.label}${count === 1 ? '' : 's'}`);
+  }
+  return parts.length > 0 ? parts.join(', ') : '0 seconds';
 }
 
 // ── Game constants ──────────────────────────────────────────────────────

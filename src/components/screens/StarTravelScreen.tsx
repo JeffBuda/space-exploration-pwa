@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { useCadenceClicker } from '@/hooks/useCadenceClicker';
-import { calculateTravelTimeSeconds, formatTimeHMS } from '@/lib/game';
+import { calculateTravelTimeSeconds, formatRemainingTime } from '@/lib/game';
 
 export interface StarTravelScreenProps {
   fromNodeId: string;
@@ -46,7 +46,7 @@ function TransitCard({
       <div className="space-y-1 text-center">
         <ProgressMeter value={1 - secondsRemaining / calculateTravelTimeSeconds(distanceLY)} />
         <div className="text-center font-mono text-2xl font-bold text-primary">
-          {formatTimeHMS(secondsRemaining)}
+          {formatRemainingTime(secondsRemaining)}
         </div>
         <div className="text-[10px] uppercase text-muted-foreground">Remaining</div>
       </div>
@@ -72,7 +72,7 @@ function TransitCard({
 
 /**
  * StarTravelScreen — full-viewport single-leg warp transit (IN_TRANSIT).
- * Live MM:SS countdown, goal-gradient progress bar, and Cancel Hop (Emergency Drop).
+ * Live remaining-time countdown, goal-gradient progress bar, and Cancel Hop (Emergency Drop).
  */
 export function StarTravelScreen({
   fromNodeId,

@@ -1,5 +1,5 @@
 import { GAME_CONSTANTS } from '@/engine/constants';
-import { formatDuration } from '@/lib/game';
+import { formatDuration, formatRemainingTime } from '@/lib/game';
 import type { MapInteractionMode, RouteSummary, StarNode } from '@/engine/mapTypes';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 
@@ -96,7 +96,7 @@ function SystemInfoPeekCard({
           className="w-full rounded-lg bg-accent px-3 py-2 text-xs font-bold text-accent-foreground transition-opacity disabled:opacity-40"
         >
           {isScanningFrontier
-            ? `Scanning Sector Edge... (${frontierScanRemainingSeconds ?? 0}s)`
+            ? `Scanning Sector Edge... (${formatRemainingTime(frontierScanRemainingSeconds ?? 0)} remaining)`
             : `Chart Sector Edge (${GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST} EN · ${GAME_CONSTANTS.FRONTIER_SCAN_DURATION_SECONDS / 60}m)`}
         </button>
       )}

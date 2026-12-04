@@ -1,3 +1,5 @@
+import { formatRemainingTime } from '@/lib/game';
+
 export interface InTransitScreenProps {
   fromName: string;
   toName: string;
@@ -15,12 +17,6 @@ export interface InTransitScreenProps {
   droppedAt?: string | null;
   arrivedAt?: string | null;
   phase: 'transit' | 'arrived' | 'dropped' | 'none';
-}
-
-function formatClock(totalSeconds: number): string {
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = totalSeconds % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 function TransitProgress({ progressRatio }: { progressRatio: number }) {
@@ -175,7 +171,7 @@ export function InTransitScreen(props: InTransitScreenProps) {
 
         <div className="text-center">
           <div className="font-mono text-2xl font-bold text-primary">
-            {formatClock(remainingSeconds)}
+            {formatRemainingTime(remainingSeconds)}
           </div>
           <div className="text-[10px] uppercase text-muted-foreground">Remaining</div>
         </div>
