@@ -186,7 +186,11 @@ describe('universeGenerator — additional invariants', () => {
     expect(frontierNodeId).toBeDefined();
     if (!frontierNodeId) throw new Error('No frontier node found');
 
-    const expandedRevealed = revealAroundNode(universe.revealedNodeIds, frontierNodeId, universe.universeEdges);
+    const expandedRevealed = revealAroundNode(
+      universe.revealedNodeIds,
+      frontierNodeId,
+      universe.universeEdges
+    );
 
     // All newly revealed nodes must exist in the original universe
     for (const nodeId of expandedRevealed) {

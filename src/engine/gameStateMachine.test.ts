@@ -5,7 +5,11 @@ import {
   type GameState,
   type GameAction,
 } from './gameStateMachine';
-import { TOTAL_CODEX_ELEMENTS, PIRATE_EMPTY_HOLD_ENERGY_PENALTY, GAME_CONSTANTS } from './constants';
+import {
+  TOTAL_CODEX_ELEMENTS,
+  PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
+  GAME_CONSTANTS,
+} from './constants';
 import { getAdjacentNodeIds, generateUniverseFromSeed } from './universeGenerator';
 import { cycleDurationForRarity } from '@/lib/game';
 
