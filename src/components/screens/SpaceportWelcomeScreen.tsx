@@ -1,4 +1,3 @@
-import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { Store, RotateCcw, ArrowRight, Shield } from 'lucide-react';
@@ -128,7 +127,6 @@ function SpaceportActions({
  */
 export function SpaceportWelcomeScreen({
   systemName = 'Sol',
-  hudSystemName = 'In Space Port Sol',
   credits = 0,
   energy = 0,
   maxEnergy = 0,
@@ -140,7 +138,6 @@ export function SpaceportWelcomeScreen({
 }: {
   systemName?: string;
   /** HUD bar: contextual screen name (e.g. "In Space Port Sol") */
-  hudSystemName?: string;
   credits?: number;
   energy?: number;
   maxEnergy?: number;
@@ -153,8 +150,7 @@ export function SpaceportWelcomeScreen({
   const cta = continueRouteCTA(routeSummary);
 
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
-      <TopHudBar systemName={hudSystemName} credits={credits} energy={energy} />
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
       <SpaceportHeader systemName={systemName} />
       <SpaceportHighlights />
       <SpaceportSummary

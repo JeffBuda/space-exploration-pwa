@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Supersede in-flight runs for the same PR/branch so stale pushes never queue e2e.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint-and-typecheck:
     name: Lint, TypeCheck, Format
@@ -40,6 +45,11 @@ jobs:
       - name: Format check
         run: npm run format:check
 
+      # Blocking gate: fails the build on unused files, exports, types or
+      # dependencies (knip.json). Runs on every PR and push to main.
+      - name: Unused code & dependencies (knip)
+        run: npm run knip
+
   build:
     name: Build
     runs-on: ubuntu-latest
@@ -66,7 +76,7 @@ jobs:
         run: npm run build-storybook
 
   unit-tests:
-    name: Unit Tests (vitest)
+    name: Unit + Component Tests (vitest)
     runs-on: ubuntu-latest
     needs: lint-and-typecheck
     steps:
@@ -91,28 +101,52 @@ jobs:
     name: UAT Core Loops (built PWA)
     runs-on: ubuntu-latest
     needs: build
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           line-endings: crlf
+          fetch-depth: 2
+
+      # Skip the (slow) browser suite when only docs, screenshots, stories or
+      # unit/component tests changed. The job still reports success, so the
+      # required check is satisfied. Any doubt (odd history) => run.
+      - name: Detect app-affecting changes
+        id: changes
+        run: |
+          if changed=$(git diff --name-only HEAD^ HEAD 2>/dev/null) && [ -n "$changed" ]; then
+            if echo "$changed" | grep -qvE '^(docs/|screenshots/|src/stories/)|\.md$|\.test\.tsx?$|storybook-audit\.yml$'; then
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              echo "Only docs/stories/unit-test files changed; skipping browser e2e."
+            fi
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Node
+        if: steps.changes.outputs.run == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
 
       - name: Install dependencies
+        if: steps.changes.outputs.run == 'true'
         run: npm ci
 
       - name: Build Vite app (needed by preview webServer)
+        if: steps.changes.outputs.run == 'true'
         run: npm run build
 
       - name: Install Playwright browsers
+        if: steps.changes.outputs.run == 'true'
         run: npx playwright install --with-deps chromium webkit
 
       - name: Run UAT core loops against the built PWA (Chromium + WebKit)
+        if: steps.changes.outputs.run == 'true'
         run: |
           echo "=== Starting UAT core loops E2E ==="
           npm run test:e2e

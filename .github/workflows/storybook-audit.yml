@@ -5,11 +5,13 @@ on:
     branches: [main]
     paths:
       - 'src/components/**'
+      - '!src/components/**/*.test.tsx'
       - 'src/stories/**'
   push:
     branches: [main]
     paths:
       - 'src/components/**'
+      - '!src/components/**/*.test.tsx'
       - 'src/stories/**'
   schedule:
     - cron: '0 2 * * *' # nightly
@@ -47,5 +49,5 @@ jobs:
       - name: Run storybook accessibility + elemental UI audit
         run: |
           echo "=== Starting Storybook audit ==="
-          npx playwright test --project=chromium-storybook-audit --project=webkit-storybook-audit --reporter=list
+          npx playwright test --config=playwright.storybook.config.ts --reporter=list
           echo "=== Storybook audit complete ==="

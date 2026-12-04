@@ -28,7 +28,7 @@ export interface StateLoggerOptions {
   executionTimer?: () => number;
 }
 
-const TICK_PREFIX = 'TICK_';
+const TICK_PREFIX = 'TICK';
 
 // Keys whose change marks a discrete state milestone worth logging even for a
 // TICK_* action that does not change gamePhase.

@@ -209,6 +209,3 @@ export function useStarMap(
     computeTimeSkipSeconds,
   };
 }
-
-/** The controller/view-model returned by useStarMap. */
-export type StarMapController = ReturnType<typeof useStarMap>;

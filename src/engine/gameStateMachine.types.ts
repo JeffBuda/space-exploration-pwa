@@ -43,6 +43,8 @@ export interface CelestialBody {
   readonly resourceHints: readonly string[];
   /** Empty [] on barren or Unsafe bodies. */
   readonly minableElements: readonly string[];
+  /** Seconds required to land on this body. */
+  readonly landingDuration: number;
 }
 
 export interface GameState {
@@ -77,6 +79,14 @@ export interface GameState {
   routeSlots: Readonly<Record<string, readonly string[]>>;
   systemMenuOpen: boolean;
   debugConsoleOpen: boolean;
+
+  // ── Timer state for centralized tick ──────────────────────────────────────
+  /** Seconds remaining on landing descent (LANDING_APPROACH phase). */
+  descentRemainingSeconds: number;
+  /** Seconds remaining on orbiting scan (ORBITING_BODY phase). */
+  scanRemainingSeconds: number;
+  /** Seconds remaining on pirate ambush evasion (PIRATE_ENCOUNTER phase). */
+  ambushRemainingSeconds: number;
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────────
@@ -99,7 +109,7 @@ export type GameAction =
         atomicNumber: number;
       };
     }
-  | { type: 'TICK_TRANSIT'; payload: { seconds: number; destinationHasSpaceport?: boolean } }
+  | { type: 'TICK'; payload: { deltaMs: number; deltaSeconds: number } }
   | { type: 'TIME_SKIP_CLICK'; payload: { comboTier: number } }
   | { type: 'CANCEL_HOP' }
   | { type: 'TRIGGER_PIRATE_AMBUSH' }

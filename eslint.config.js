@@ -7,7 +7,10 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import boundaries from 'eslint-plugin-boundaries';
 import globals from 'globals';
 import eslintConfigPrettier from 'eslint-config-prettier';
-import noDuplicateComponentNames from './eslint-rules/no-duplicate-component-names.js';
+import noDuplicateComponentNames from './eslint-rules/no-duplicate-component-names.cjs';
+import noSetStateInRender from './eslint-rules/no-setstate-in-render.cjs';
+import noEslintDisableWithoutReason from './eslint-rules/no-eslint-disable-without-reason.cjs';
+import noRawHtmlControlsInScreens from './eslint-rules/no-raw-html-controls-in-screens.cjs';
 
 export default tseslint.config(
   {
@@ -46,6 +49,21 @@ export default tseslint.config(
           'no-duplicate-component-names': noDuplicateComponentNames,
         },
       },
+      'no-setstate-in-render': {
+        rules: {
+          'no-setstate-in-render': noSetStateInRender,
+        },
+      },
+      'no-eslint-disable-without-reason': {
+        rules: {
+          'no-eslint-disable-without-reason': noEslintDisableWithoutReason,
+        },
+      },
+      'no-raw-html-controls-in-screens': {
+        rules: {
+          'no-raw-html-controls-in-screens': noRawHtmlControlsInScreens,
+        },
+      },
     },
     settings: {
       react: { version: '18.3' },
@@ -64,6 +82,8 @@ export default tseslint.config(
         { type: 'hooks', pattern: 'src/hooks/**' },
         { type: 'components', pattern: 'src/components/**' },
         { type: 'stories', pattern: 'src/stories/**' },
+        // Shared Vitest helpers (jsdom setup, deepFreeze) — imported only by *.test files.
+        { type: 'test-support', pattern: 'src/test/**' },
         { type: 'e2e', pattern: 'tests/e2e/**' },
       ],
       'boundaries/files': [{ category: 'test', pattern: 'src/**/*.test.{ts,tsx}' }],
@@ -74,6 +94,11 @@ export default tseslint.config(
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',
       'react-refresh/only-export-components': ['error', { allowConstantExport: true }],
+
+      // ---- Custom rules ----
+      'no-setstate-in-render/no-setstate-in-render': 'error',
+      'no-eslint-disable-without-reason/no-eslint-disable-without-reason': 'error',
+      'no-raw-html-controls-in-screens/no-raw-html-controls-in-screens': 'error',
 
       // ---- Strict TypeScript escape-hatch bans ----
       '@typescript-eslint/no-explicit-any': 'error',
@@ -143,6 +168,19 @@ export default tseslint.config(
           property: 'setInterval',
           message:
             'window.setInterval is banned due to iOS Safari background throttling. Use requestAnimationFrame + timestamp deltas.',
+        },
+      ],
+
+      // ---- Restrict useEffect to hooks layer ----
+      // Components should be pure; side-effects belong in hooks or the centralized tick loop in App.tsx
+      // useCallback is allowed in components for event handler memoization (standard React pattern)
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.name='useEffect'][callee.type='Identifier'][arguments.length>0]",
+          message:
+            'useEffect is restricted to src/hooks/** and src/App.tsx. Use the centralized tick loop in App.tsx for time-based logic, or move side-effects to a custom hook.',
         },
       ],
 
@@ -231,6 +269,27 @@ export default tseslint.config(
       'max-lines': ['warn', { max: 220, skipBlankLines: true, skipComments: true }],
       'max-lines-per-function': ['error', { max: 100, skipBlankLines: true, skipComments: true }],
       'max-depth': ['error', 4],
+    },
+  },
+  // Allow useEffect in hooks layer and App.tsx (centralized tick loop)
+  {
+    files: ['src/hooks/**/*.{ts,tsx}', 'src/App.tsx'],
+    rules: {
+      'no-restricted-syntax': 'off',
+    },
+  },
+  // Story files are demos and may use useEffect for demo purposes
+  {
+    files: ['src/stories/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': 'off',
+    },
+  },
+  // MiningCycle has a repeating cycle timer that's screen-specific
+  {
+    files: ['src/components/screens/MiningCycle.tsx'],
+    rules: {
+      'no-restricted-syntax': 'off',
     },
   },
   // Storybook demo files get a looser budget

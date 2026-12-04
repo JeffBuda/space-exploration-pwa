@@ -12,7 +12,8 @@ import { GameTab, type GameTabProps } from './drawer/GameTab';
 import { LogTab } from './drawer/LogTab';
 import { DebugTab } from './drawer/DebugTab';
 import type { StarNode, RouteEdge, CargoSlot, RouteSummary } from '@/engine/mapTypes';
-import { type LogEntry, type RuntimeError } from '@/lib/logStorage';
+import { type LogEntry as FormattedLogEntry, type RuntimeError } from '@/lib/logStorage';
+import { type LogEntry } from './drawer/logFormat';
 
 export type BottomDrawerTab = DrawerTabId;
 export type { DrawerTabId } from '@/lib/featureFlags';
@@ -35,14 +36,14 @@ export interface BottomDrawerTabData {
   cargoHold?: CargoSlot[];
   /** Codex tab: atomic numbers discovered so far (live from gameReducer). */
   discoveredElementIds?: readonly number[];
-  /** Log tab */
-  logEntries?: { timestamp: number; phase: string; message: string }[];
+  /** Log tab - formatted entries for display */
+  logEntries?: LogEntry[];
   /** Game tab: Export / Import Save, New Run, guides. */
   game?: GameTabProps;
   /** Debug tab: synchronous log snapshot + Copy Logs / Copy Error api. */
   debug?: {
     getLogSnapshotSync: () => {
-      entries: readonly LogEntry[];
+      entries: readonly FormattedLogEntry[];
       errors: readonly RuntimeError[];
       initialSnapshot: unknown;
     };
@@ -99,7 +100,7 @@ const TAB_LABELS: Record<BottomDrawerTab, string> = {
   nav: 'Nav',
   cargo: 'Cargo',
   codex: 'Codex',
-  log: 'Log',
+  log: 'Debug Log',
   game: 'Game',
   debug: 'Debug',
 };
@@ -188,13 +189,7 @@ function renderDrawerPanel(tab: BottomDrawerTab, data: BottomDrawerTabData) {
     case 'game':
       return renderGamePanel(data);
     case 'debug':
-      return (
-        <DebugTab
-          debug={data.debug}
-          showWipFeatures={data.showWipFeatures ?? false}
-          onToggleShowWipFeatures={data.onToggleShowWipFeatures ?? (() => {})}
-        />
-      );
+      return renderDebugPanel(data);
   }
 }
 
@@ -321,7 +316,7 @@ function BottomDrawerTabBar({
 }: BottomDrawerTabBarProps) {
   return (
     <Tabs value={activeTab} onValueChange={onTabChange} className="flex h-full min-h-0 flex-col">
-      <TabsList className="flex items-center gap-1 overflow-x-auto rounded-none bg-muted p-1">
+      <TabsList className="flex items-center gap-1 overflow-x-auto rounded-none p-1">
         {tabs.map((tab) => {
           const Icon = TAB_ICONS[tab];
           const isWipTab = FEATURE_REGISTRY.drawerTabs[tab]?.readiness === 'wip';

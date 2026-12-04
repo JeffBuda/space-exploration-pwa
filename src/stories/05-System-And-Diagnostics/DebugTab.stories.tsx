@@ -65,26 +65,7 @@ type Story = StoryObj<typeof DebugTab>;
 export const Default: Story = {
   name: 'Default',
   args: {
-    debug: {
-      getLogSnapshotSync: () => logStorage.getLogSnapshotSync(),
-      copyLogs: () => {
-        const snapshot = logStorage.getLogSnapshotSync();
-        copyTextSyncSafe(
-          formatDiagnosticBundle({
-            entries: snapshot.entries as unknown as StateTransitionLogEntry[],
-            errors: snapshot.errors,
-            initialSnapshot: snapshot.initialSnapshot,
-            currentState: { gamePhase: 'SPACEPORT_MARKET', currentLocationId: 'proxima' },
-            appVersion: '1.0.0',
-            userAgent: 'storybook',
-            isStandalone: true,
-            mode: 'logs',
-          })
-        );
-      },
-      copyError: () => {
-        copyTextSyncSafe('No captured errors in this demo.');
-      },
-    },
+    showWipFeatures: false,
+    onToggleShowWipFeatures: () => {},
   },
 };

@@ -15,6 +15,10 @@ export const GAME_CONSTANTS = {
   INITIAL_ENERGY: 100,
   MAX_ENERGY: 100,
 
+  // ── Orbital body scan ────────────────────────────────────────────────
+  /** Seconds to scan a celestial body from orbit (before time-skip taps). */
+  BODY_SCAN_DURATION_SECONDS: 30,
+
   // ── Frontier charting ────────────────────────────────────────────────
   FRONTIER_SCAN_ENERGY_COST: 5,
   FRONTIER_SCAN_DURATION_SECONDS: 120,
@@ -34,8 +38,6 @@ export const GAME_CONSTANTS = {
   /** Padding (CSS px) kept inside the viewport edges when auto-fitting the cluster. */
   FIT_VIEWPORT_PADDING_PX: 32,
 } as const;
-
-export type GameConstants = typeof GAME_CONSTANTS;
 
 /** Energy drained (clamped at 0) when pirates breach an empty cargo hold. */
 export const PIRATE_EMPTY_HOLD_ENERGY_PENALTY = 5;

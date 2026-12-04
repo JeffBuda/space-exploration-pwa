@@ -34,7 +34,7 @@ Run the repository's verification commands sequentially and fix any failures bef
 4. **Dead code & unused exports (Knip, if configured):**
 
    ```bash
-   npx knip || true
+   npm run knip
    ```
 
 5. **Build verification:**

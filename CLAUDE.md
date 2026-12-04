@@ -65,6 +65,7 @@ Before declaring work complete, **every agent MUST run** and pass:
 npm run lint      # ESLint (must exit 0, no errors)
 npm run format    # Prettier (must exit 0, no changes)
 npm run typecheck # TypeScript (must exit 0, no errors)
+npm run knip      # Unused files/exports/types/deps (must exit 0)
 ```
 
 - Fix all lint errors and formatting issues before finishing.
@@ -77,7 +78,7 @@ npm run typecheck # TypeScript (must exit 0, no errors)
 src/
 ├── components/
 │   ├── ui/           # Shared primitives (Button, Drawer, etc.) — small, single-purpose
-│   └── game/         # Game feature components (TopHudBar, CommandDrawer, CargoHoldList, ElementSelector, MiningControls, CodexProgress, StarMapBackground) — small, presentational
+│   └── game/         # Game feature components (TopHudBar, CargoHoldList) — small, presentational
 ├── hooks/
 │   ├── useGame.ts        # React binding for pure game state (useReducer + bound actions)
 │   └── useCadenceClicker.ts # Shared cadence-scaling clicker hook for demos

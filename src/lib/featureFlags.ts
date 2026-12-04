@@ -100,10 +100,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'game.new-run': { readiness: 'verified', label: 'New Run / Reset' },
     'debug.show-wip-features': { readiness: 'verified', label: 'Show WIP Features' },
     // ── Verified log controls: wired to the live logStorage ring buffer ──
-    'debug.copy-logs': { readiness: 'verified', label: 'Copy Logs' },
-    'debug.copy-error': { readiness: 'verified', label: 'Copy Error' },
-    'debug.clear-logs': { readiness: 'verified', label: 'Clear Logs' },
-    'debug.export-logs': { readiness: 'verified', label: 'Export Logs' },
+    'log.copy-logs': { readiness: 'verified', label: 'Copy Logs' },
     // ── WIP: stubbed / no-op / placeholder — hidden unless showWipFeatures ──
     'victory.inspect-codex': { readiness: 'wip', label: 'Inspect Full Codex' },
     'install.how-to-install': { readiness: 'wip', label: 'How to Install Guide' },
@@ -133,10 +130,6 @@ export function isControlEnabled(controlId: ControlId, showWipFeatures: boolean)
   const entry = FEATURE_REGISTRY.controls[controlId];
   if (!entry) return false;
   return isFeatureEnabled(entry.readiness, showWipFeatures);
-}
-
-export function getControlReadiness(controlId: ControlId): FeatureReadiness | undefined {
-  return FEATURE_REGISTRY.controls[controlId]?.readiness;
 }
 
 /** Canonical drawer tab order (mirrors the shell's default tab list). */
