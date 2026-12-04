@@ -41,6 +41,9 @@ const MILESTONE_KEYS: ReadonlyArray<keyof GameState> = [
 ];
 
 function isEqual(a: unknown, b: unknown): boolean {
+  // Copy-on-write reducers keep untouched slices referentially identical, so the
+  // identity check skips serialising the (large) universe slices on every action.
+  if (a === b) return true;
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
