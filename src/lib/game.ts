@@ -29,6 +29,17 @@ export const RARITY_RING: Record<ElementRarity, string> = {
   legendary: 'ring-rarity-legendary',
 };
 
+// ── Rarity cycle durations (extraction seconds per unit) ──────────────────
+// Deterministic mining cycle duration by rarity tier:
+// COMMON = 30s, UNCOMMON = 90s, RARE = 300s, EXOTIC = 900s, SUPERHEAVY = 2700s
+export const RARITY_CYCLE_DURATIONS: Record<ElementRarity, number> = {
+  common: 30,
+  uncommon: 90,
+  rare: 300,
+  epic: 900,
+  legendary: 2700,
+};
+
 export function formatCredits(credits: number): string {
   return Math.floor(credits).toLocaleString(undefined, {
     minimumFractionDigits: 0,
@@ -269,7 +280,13 @@ export function generateStarSystems(seed: number, count: number = 50): StarSyste
         safety: 'safe',
         preScanHints: ['H', 'O', 'Fe', 'Si', 'Al'],
         scanned: false,
-        minableElements: [],
+        minableElements: [
+          { symbol: 'H', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+          { symbol: 'O', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+          { symbol: 'Fe', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+          { symbol: 'Si', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+          { symbol: 'Al', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+        ],
         landingDuration: 20,
       },
       {
@@ -279,7 +296,13 @@ export function generateStarSystems(seed: number, count: number = 50): StarSyste
         safety: 'safe',
         preScanHints: ['Si', 'Fe', 'Al', 'Ca', 'Ti'],
         scanned: false,
-        minableElements: [],
+        minableElements: [
+          { symbol: 'Si', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+          { symbol: 'Fe', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+          { symbol: 'Al', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+          { symbol: 'Ca', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+          { symbol: 'Ti', extractionDuration: RARITY_CYCLE_DURATIONS.rare },
+        ],
         landingDuration: 10,
       },
       {
@@ -289,7 +312,13 @@ export function generateStarSystems(seed: number, count: number = 50): StarSyste
         safety: 'safe',
         preScanHints: ['Fe', 'Si', 'Mg', 'Al', 'Ca'],
         scanned: false,
-        minableElements: [],
+        minableElements: [
+          { symbol: 'Fe', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+          { symbol: 'Si', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+          { symbol: 'Mg', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+          { symbol: 'Al', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+          { symbol: 'Ca', extractionDuration: RARITY_CYCLE_DURATIONS.common },
+        ],
         landingDuration: 20,
       },
     ],
@@ -354,7 +383,10 @@ export function generateStarSystems(seed: number, count: number = 50): StarSyste
           (e) =>
             e.rarity === 'common' ? 5 : e.rarity === 'uncommon' ? 3 : e.rarity === 'rare' ? 2 : 1
         );
-        minable.push({ symbol: el.symbol, extractionDuration: el.extractionDuration });
+        minable.push({
+          symbol: el.symbol,
+          extractionDuration: RARITY_CYCLE_DURATIONS[el.rarity],
+        });
       }
 
       bodies.push({
@@ -495,4 +527,22 @@ export function calculateRouteMetrics(hops: RouteHop[]): {
     }),
     { totalEnergy: 0, totalTime: 0 }
   );
+}
+
+// ── Body lookup ─────────────────────────────────────────────────────────────
+
+let _systemsCache: StarSystem[] | null = null;
+
+function getStarSystemsCached(seed: number): StarSystem[] {
+  if (!_systemsCache) {
+    _systemsCache = generateStarSystems(seed);
+  }
+  return _systemsCache;
+}
+
+/** Look up a celestial body by system ID and body ID. Returns undefined if not found. */
+export function getBodyById(systemId: string, bodyId: string): CelestialBody | undefined {
+  const systems = getStarSystemsCached(1); // numeric seed 1 → deterministic Sol + sector
+  const system = systems.find((s) => s.id === systemId);
+  return system?.bodies.find((b) => b.id === bodyId);
 }

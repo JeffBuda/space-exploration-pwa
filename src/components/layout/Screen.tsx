@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { StatusBar } from './StatusBar';
+import { TopHudBar } from '@/components/game/TopHudBar';
 import {
   BottomDrawer,
   type BottomDrawerTab,
@@ -13,14 +13,14 @@ export type DrawerTabId = BottomDrawerTab;
 export interface ScreenProps {
   /** Render the status bar (hidden on pre-game gates) */
   showStatusBar?: boolean;
-  /** System name for status bar */
+  /** Active screen / game-state title shown in the Top HUD (defaults to the location). */
+  hudTitle?: string;
+  /** Current location / system name for the Top HUD */
   systemName?: string;
   /** Integer credits */
   credits?: number;
   /** Current energy */
   energy?: number;
-  /** Max energy */
-  maxEnergy?: number;
   /** In transit format: "Sol → Proxima" */
   inTransit?: boolean;
   /** Transit target name when inTransit */
@@ -73,8 +73,8 @@ interface ScreenStatusBarSlotProps {
   displaySystemName: string;
   credits: number;
   energy: number;
-  maxEnergy: number;
   regenLabel?: string;
+  hudTitle?: string;
 }
 
 function ScreenStatusBarSlot({
@@ -82,18 +82,18 @@ function ScreenStatusBarSlot({
   displaySystemName,
   credits,
   energy,
-  maxEnergy,
   regenLabel,
+  hudTitle,
 }: ScreenStatusBarSlotProps) {
   if (!showStatusBar) {
     return null;
   }
   return (
-    <StatusBar
-      systemName={displaySystemName}
+    <TopHudBar
+      systemName={hudTitle ?? displaySystemName}
+      locationName={hudTitle ? displaySystemName : undefined}
       credits={credits}
       energy={energy}
-      maxEnergy={maxEnergy}
       regenLabel={regenLabel}
     />
   );
@@ -127,17 +127,18 @@ function ScreenMain({ children, drawerState }: ScreenMainProps) {
 }
 
 /**
- * Screen — composite layout shell with three vertical tiers:
- * 1. Top StatusBar — read-only metrics (system, credits, energy, regen)
- * 2. Dynamic Middle Viewport — active primary screen content
- * 3. Collapsible & Expandable Bottom Drawer — 5 persistent tabs (Nav, Cargo, Codex, Log, Debug)
+ * Screen — the single composite layout shell used by every screen and story:
+ * 1. Top HUD (TopHudBar) — screen title, location, credits, energy, regen
+ * 2. Dynamic middle viewport — screen-specific content (children)
+ * 3. Action dock — CTA button stack touching the top edge of the drawer
+ * 4. Bottom drawer — Nav / Cargo / Codex / Log / Game / Debug tabs
  */
 export function Screen(props: ScreenProps) {
   const {
+    hudTitle,
     systemName = 'Sol',
     credits = 0,
     energy = 100,
-    maxEnergy = 100,
     showStatusBar,
     inTransit,
     transitTargetName,
@@ -181,8 +182,8 @@ export function Screen(props: ScreenProps) {
         displaySystemName={displaySystemName}
         credits={credits}
         energy={energy}
-        maxEnergy={maxEnergy}
         regenLabel={regenLabel}
+        hudTitle={hudTitle}
       />
       <ScreenMain children={children} drawerState={drawerState} />
       {actionDock ? (

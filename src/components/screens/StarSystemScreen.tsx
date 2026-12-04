@@ -1,4 +1,3 @@
-import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { Globe, Shield, ShieldAlert, Store, ArrowRight, ScanLine } from 'lucide-react';
@@ -8,12 +7,6 @@ import type { RouteSummary } from '@/engine/mapTypes';
 interface StarSystemScreenProps {
   /** Screen heading: simple system name (e.g. "Sol") */
   systemName: string;
-  /** HUD bar: contextual screen name (e.g. "Star System Hub") */
-  hudSystemName: string;
-  /** HUD bar: current credits */
-  credits: number;
-  /** HUD bar: current energy */
-  energy: number;
   /** Current system safety classification */
   systemSafety?: 'Safe' | 'Unsafe';
   /** Whether the current system hosts a Spaceport */
@@ -79,24 +72,6 @@ function BodyCard({
   );
 }
 
-function StarSystemActionsContent({
-  hasSpaceport,
-  onOpenSpaceport,
-}: {
-  hasSpaceport: boolean;
-  onOpenSpaceport?: () => void;
-}) {
-  return (
-    <div className="flex w-full gap-2">
-      {hasSpaceport && (
-        <ActionButton variant="secondary" className="flex-1" onClick={onOpenSpaceport}>
-          <Store className="mr-2 h-4 w-4" /> Spaceport
-        </ActionButton>
-      )}
-    </div>
-  );
-}
-
 export interface StarSystemActionDockProps {
   /** Whether the current system hosts a Spaceport. */
   hasSpaceport: boolean;
@@ -157,9 +132,6 @@ export function StarSystemActionDock({
  */
 export function StarSystemScreen({
   systemName = 'Sol',
-  hudSystemName = 'Star System Hub',
-  credits = 0,
-  energy = 0,
   systemSafety = 'Safe',
   hasSpaceport = false,
   bodies = SOL_BODIES,
@@ -168,8 +140,7 @@ export function StarSystemScreen({
   onOpenSpaceport,
 }: StarSystemScreenProps) {
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
-      <TopHudBar systemName={hudSystemName} credits={credits} energy={energy} />
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
       <div className="flex items-center gap-2 text-center">
         <SafetyBadge safety={systemSafety} />
         <h2 className="text-lg font-bold text-foreground">{systemName}</h2>
@@ -179,7 +150,6 @@ export function StarSystemScreen({
           <BodyCard key={body.id} body={body} onSelect={onSelectBody} />
         ))}
       </div>
-      <StarSystemActionsContent hasSpaceport={hasSpaceport} onOpenSpaceport={onOpenSpaceport} />
     </div>
   );
 }

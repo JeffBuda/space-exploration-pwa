@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { TopHudBar } from '@/components/game/TopHudBar';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
@@ -15,11 +14,6 @@ export interface StarTravelScreenProps {
   energyCost: number;
   remainingSeconds: number;
   legsRemaining: number;
-  /** HUD bar metrics */
-  systemName: string;
-  credits: number;
-  energy: number;
-  regenLabel?: string;
 }
 
 /** Warp progress percentage (0–100). */
@@ -50,21 +44,9 @@ export function StarTravelScreen({
   energyCost,
   remainingSeconds,
   legsRemaining,
-  systemName,
-  credits,
-  energy,
-  regenLabel,
 }: StarTravelScreenProps) {
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
-      <TopHudBar
-        systemName={systemName}
-        credits={credits}
-        energy={energy}
-        regenLabel={regenLabel}
-        inTransit={true}
-        transitTargetName={toNodeId}
-      />
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
       <div className="w-full space-y-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-semibold">{fromNodeId}</span>

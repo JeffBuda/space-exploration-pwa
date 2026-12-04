@@ -1,16 +1,11 @@
 import { ShieldAlert, Ship, BookOpen, Coins } from 'lucide-react';
-import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { CargoHoldList } from '@/components/game/CargoHoldList';
 
 export interface UnsafeRecoveryScreenProps {
-  /** HUD bar: contextual screen name. */
-  systemName: string;
   /** HUD bar: current credits (preserved by the tow). */
   credits: number;
-  /** HUD bar: current energy. */
-  energy: number;
   /** Cargo that was on board and is wiped by the recovery tow. */
   cargoHold?: { symbol: string; quantity: number }[];
   /** Codex elements logged so far (preserved by the tow). */
@@ -88,16 +83,13 @@ function PreservedReadout({
  * visible and accessible.
  */
 export function UnsafeRecoveryScreen({
-  systemName,
   credits,
-  energy,
   cargoHold = [],
   discoveredCount,
   totalElements,
 }: UnsafeRecoveryScreenProps) {
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
-      <TopHudBar systemName={systemName} credits={credits} energy={energy} />
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
       <RecoveryHeader />
       <HullLossAlert />
       <WipedCargoSummary cargoHold={cargoHold} />

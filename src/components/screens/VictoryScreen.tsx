@@ -1,4 +1,3 @@
-import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { Sparkles, ArrowLeft } from 'lucide-react';
@@ -10,18 +9,7 @@ export interface PrestigeStats {
 }
 
 export interface VictoryScreenProps {
-  /** HUD bar: contextual screen name */
-  systemName: string;
-  /** HUD bar: current credits */
-  credits: number;
-  /** HUD bar: current energy */
-  energy: number;
   prestige?: PrestigeStats;
-  onEndlessMode?: () => void;
-  onInspectCodex?: () => void;
-  onNewRun?: () => void;
-  /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
-  showWipFeatures?: boolean;
 }
 
 /**
@@ -30,18 +18,10 @@ export interface VictoryScreenProps {
  * Full Codex / Start New Run.
  */
 export function VictoryScreen({
-  systemName,
-  credits,
-  energy,
   prestige = { systemsDiscovered: 12, planetsDiscovered: 4, totalResourcesMined: 314 },
-  onEndlessMode,
-  onInspectCodex,
-  onNewRun,
-  showWipFeatures = false,
 }: VictoryScreenProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-4 p-4 pt-14 text-center">
-      <TopHudBar systemName={systemName} credits={credits} energy={energy} />
+    <div className="flex flex-col items-center justify-center gap-4 p-4 text-center">
       <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success-bg p-2">
         <Sparkles className="h-8 w-8 text-success" />
       </div>
@@ -63,22 +43,41 @@ export function VictoryScreen({
           <span className="font-mono text-lg font-bold">{prestige.totalResourcesMined}</span>
         </div>
       </div>
-      <div className="flex w-full flex-col gap-2">
-        <ActionButton variant="default" className="w-full" onClick={onEndlessMode}>
-          Continue in Endless Play Mode
+    </div>
+  );
+}
+
+export interface VictoryActionDockProps {
+  onEndlessMode?: () => void;
+  onInspectCodex?: () => void;
+  onNewRun?: () => void;
+  /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
+  showWipFeatures?: boolean;
+}
+
+/** VictoryActionDock — Endless Mode / Inspect Codex / New Run CTAs for the action dock. */
+export function VictoryActionDock({
+  onEndlessMode,
+  onInspectCodex,
+  onNewRun,
+  showWipFeatures = false,
+}: VictoryActionDockProps) {
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <ActionButton variant="default" className="min-h-[48px] w-full" onClick={onEndlessMode}>
+        Continue in Endless Play Mode
+      </ActionButton>
+      {showWipFeatures && (
+        <ActionButton variant="secondary" className="min-h-[48px] w-full" onClick={onInspectCodex}>
+          <ArrowLeft className="mr-2 h-4 w-4" /> Inspect Full Codex
+          <StatusBadge tone="alert" compact className="ml-2">
+            WIP
+          </StatusBadge>
         </ActionButton>
-        {showWipFeatures && (
-          <ActionButton variant="secondary" className="w-full" onClick={onInspectCodex}>
-            <ArrowLeft className="mr-2 h-4 w-4" /> Inspect Full Codex
-            <StatusBadge tone="alert" compact className="ml-2">
-              WIP
-            </StatusBadge>
-          </ActionButton>
-        )}
-        <ActionButton variant="destructive" className="w-full" onClick={onNewRun}>
-          Start New Run
-        </ActionButton>
-      </div>
+      )}
+      <ActionButton variant="destructive" className="min-h-[48px] w-full" onClick={onNewRun}>
+        Start New Run
+      </ActionButton>
     </div>
   );
 }

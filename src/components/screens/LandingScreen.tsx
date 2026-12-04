@@ -1,4 +1,3 @@
-import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
@@ -6,12 +5,6 @@ import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton
 import { Shield, ShieldAlert, ArrowLeft } from 'lucide-react';
 
 export interface LandingScreenProps {
-  /** HUD bar: contextual screen name (e.g. "Landing on Mars in Sol") */
-  systemName: string;
-  /** HUD bar: current credits */
-  credits: number;
-  /** HUD bar: current energy */
-  energy: number;
   bodyName: string;
   safety: 'safe' | 'unsafe';
   landingDurationSeconds: number;
@@ -52,9 +45,6 @@ function LandingHeader({ bodyName, safety }: { bodyName: string; safety: 'safe' 
  * UNSAFE_RECOVERY). Pure presentational component; timer state lives in engine.
  */
 export function LandingScreen({
-  systemName,
-  credits,
-  energy,
   bodyName = 'Mars',
   safety = 'safe',
   landingDurationSeconds = 20,
@@ -63,8 +53,7 @@ export function LandingScreen({
   descentRemainingSeconds = 0,
 }: LandingScreenProps) {
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
-      <TopHudBar systemName={systemName} credits={credits} energy={energy} />
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
       <LandingHeader bodyName={bodyName} safety={safety} />
       <div className="w-full rounded-lg border border-border bg-muted/30 p-3">
         <p className="mb-2 text-xs font-medium text-secondary-foreground">Descent</p>

@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
 import { HeartPulse } from 'lucide-react';
-import { TopHudBar } from '@/components/game/TopHudBar';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { PirateAmbushPanel } from '@/components/map/PirateAmbushPanel';
@@ -16,11 +15,6 @@ export interface PirateScreenProps {
   onResolved?: () => void;
   /** Fired when player taps Pulse Thrusters (dispatches TIME_SKIP_CLICK). */
   onTimeSkip?: (comboTier: number) => void;
-  /** HUD bar metrics */
-  systemName: string;
-  credits: number;
-  energy: number;
-  regenLabel?: string;
 }
 
 /**
@@ -40,19 +34,9 @@ export function PirateScreen({
   ambushRemainingSeconds,
   onResolved,
   onTimeSkip,
-  systemName,
-  credits,
-  energy,
-  regenLabel,
 }: PirateScreenProps) {
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
-      <TopHudBar
-        systemName={systemName}
-        credits={credits}
-        energy={energy}
-        regenLabel={regenLabel}
-      />
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
       <PirateAmbushPanel remainingSeconds={ambushRemainingSeconds} charge={0} phase="active" />
     </div>
   );
@@ -117,7 +101,8 @@ export function PirateScreenActionDock({
           <CadenceClickerButton
             label="Pulse Thrusters"
             onTap={handleTap}
-            className="min-w-[140px]"
+            showFeedback={false}
+            className="w-full items-stretch"
           />
           <p className="text-[10px] text-muted-foreground">
             Combo {comboTier}x &middot; +{secondsPerTap} charge per tap

@@ -2,28 +2,14 @@ import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { Smartphone, Share2 } from 'lucide-react';
 
-interface InstallScreenProps {
-  onHowToInstall?: () => void;
-  onDismiss?: () => void;
-  /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
-  showWipFeatures?: boolean;
-  /** Optional action dock rendered at bottom of screen (pinned above drawer). */
-  actionDock?: React.ReactNode;
-}
-
 /**
  * InstallScreen — blocks non-standalone mobile Safari (pre-game gate).
  * Step-by-step Share -> "Add to Home Screen" instructions plus a
  * "How to Install Guide" button.
  */
-export function InstallScreen({
-  onHowToInstall,
-  onDismiss,
-  showWipFeatures = false,
-  actionDock,
-}: InstallScreenProps) {
+export function InstallScreen() {
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
       <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-primary/10">
         <Share2 className="h-8 w-8 text-primary" />
       </div>
@@ -50,22 +36,36 @@ export function InstallScreen({
           <span>Tap Add → launch standalone</span>
         </div>
       </div>
-      {actionDock ? null : (
-        <div className="flex w-full gap-2">
-          {showWipFeatures && (
-            <ActionButton variant="default" className="flex-1" onClick={onHowToInstall}>
-              <Smartphone className="mr-2 h-4 w-4" /> How to Install Guide
-              <StatusBadge tone="alert" compact className="ml-2">
-                WIP
-              </StatusBadge>
-            </ActionButton>
-          )}
-          <ActionButton variant="ghost" className="flex-1" onClick={onDismiss}>
-            Later
-          </ActionButton>
-        </div>
+    </div>
+  );
+}
+
+export interface InstallActionDockProps {
+  onHowToInstall?: () => void;
+  onDismiss?: () => void;
+  /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
+  showWipFeatures?: boolean;
+}
+
+/** InstallActionDock — How to Install Guide (WIP) + Later CTAs for the Screen action dock. */
+export function InstallActionDock({
+  onHowToInstall,
+  onDismiss,
+  showWipFeatures = false,
+}: InstallActionDockProps) {
+  return (
+    <div className="flex w-full gap-2">
+      {showWipFeatures && (
+        <ActionButton variant="default" className="min-h-[48px] flex-1" onClick={onHowToInstall}>
+          <Smartphone className="mr-2 h-4 w-4" /> How to Install Guide
+          <StatusBadge tone="alert" compact className="ml-2">
+            WIP
+          </StatusBadge>
+        </ActionButton>
       )}
-      {actionDock}
+      <ActionButton variant="ghost" className="min-h-[48px] flex-1" onClick={onDismiss}>
+        Later
+      </ActionButton>
     </div>
   );
 }
