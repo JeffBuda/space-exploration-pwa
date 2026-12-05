@@ -1,39 +1,126 @@
 /**
  * Pure, deterministic Star Codex naming generator.
  *
- * Generates unique, non-Earth-catalog names for star systems and enforces
- * IAU/astronomy-style designations for planets (`<Host Star> b`, `c`, `d`...)
+ * Generates unique, non-Earth-catalog names for star systems using a curated pool
+ * of short, recognizable surnames of famous astronomers, physicists, and mathematicians,
+ * deduplicated with dash-numbered suffixes (e.g., `Kepler`, `Kepler-2`, `Kepler-3`).
+ * Enforces IAU/astronomy-style designations for planets (`<Host Star> b`, `c`, `d`...)
  * and hierarchical designations for moons (`<Planet>-1`, `-2`...).
  *
  * Zero React, DOM, Date, or Math.random() dependencies. Never mutates inputs.
  */
 
-const ONSETS = [
-  'v',
-  'k',
-  'z',
-  'th',
-  'dr',
-  'syr',
-  'kal',
-  'mor',
-  'vel',
-  'kor',
-  'thal',
-  'qor',
-  'zel',
-  'bryn',
-  'nyx',
-  'tor',
+// Curated pool of ~100 short, recognizable surnames of famous astronomers, physicists, and mathematicians.
+// Pure ASCII, title-cased, ~3-8 characters each. 'Sol' is reserved for the starting system.
+export const SCIENTIST_SURNAMES = [
+  'Kepler',
+  'Gauss',
+  'Euler',
+  'Fermi',
+  'Dirac',
+  'Hubble',
+  'Sagan',
+  'Halley',
+  'Tycho',
+  'Bohr',
+  'Planck',
+  'Curie',
+  'Newton',
+  'Leibniz',
+  'Pascal',
+  'Fermat',
+  'Cauchy',
+  'Abel',
+  'Galois',
+  'Riemann',
+  'Hilbert',
+  'Noether',
+  'Turing',
+  'Cantor',
+  'Jacobi',
+  'Lagrange',
+  'Laplace',
+  'Fourier',
+  'Poincare',
+  'Hardy',
+  'Godel',
+  'Boole',
+  'Venn',
+  'Nash',
+  'Ohm',
+  'Ampere',
+  'Volta',
+  'Tesla',
+  'Hertz',
+  'Joule',
+  'Kelvin',
+  'Mach',
+  'Doppler',
+  'Faraday',
+  'Maxwell',
+  'Lorentz',
+  'Pauli',
+  'Feynman',
+  'Brahe',
+  'Copernicus',
+  'Galilei',
+  'Cassini',
+  'Messier',
+  'Herschel',
+  'Huygens',
+  'Olbers',
+  'Bessel',
+  'Struve',
+  'Kuiper',
+  'Oort',
+  'Drake',
+  'Lowell',
+  'Eddington',
+  'Chandrasekhar',
+  'Rubin',
+  'Cannon',
+  'Payne',
+  'Leavitt',
+  'Bell',
+  'Hoyle',
+  'Gamow',
+  'Alpher',
+  'Bethe',
+  'Dyson',
+  'Hawking',
+  'Penrose',
+  'Thorne',
+  'Wheeler',
+  'Landau',
+  'Born',
+  'Heisenberg',
+  'Schrodinger',
+  'Debroglie',
+  'Compton',
+  'Rutherford',
+  'Thomson',
+  'Dalton',
+  'Avogadro',
+  'Carnot',
+  'Clausius',
+  'Boltzmann',
+  'Gibbs',
+  'Nernst',
+  'Snell',
+  'Hooke',
+  'Boyle',
+  'Bernoulli',
+  'Stokes',
+  'Green',
+  'Taylor',
+  'Maclaurin',
+  'Bayes',
+  'Markov',
+  'Kolmogorov',
+  'Mandelbrot',
+  'Erdos',
+  'Wiles',
 ] as const;
-
-const VOWELS = ['a', 'e', 'i', 'o', 'u', 'ae', 'io', 'ou', 'ar', 'en', 'or', 'ul'] as const;
-
-const CODAS = ['n', 'r', 'th', 'x', 's', 'm', 'l', 'k', 'on', 'is', 'ar', 'os', 'ek'] as const;
-
-const CODEX_PREFIXES = ['CX', 'VR', 'ND', 'SK', 'OB', 'ZR', 'AX', 'TL'] as const;
-const CODEX_SECTOR_TAGS = ['A', 'B', 'C', 'D'] as const;
-const CODEX_TERMS = ['Reach', 'Spire', 'Basin', 'Drift', 'Vault', 'Margin'] as const;
 
 export type SeededRng = () => number;
 
@@ -68,19 +155,6 @@ export function pickOne<T>(rng: SeededRng, items: readonly T[]): T {
 
 export function randomIntInclusive(rng: SeededRng, min: number, max: number): number {
   return min + Math.floor(rng() * (max - min + 1));
-}
-
-function buildSyllableName(rng: SeededRng): string {
-  const syllableCount = rng() > 0.65 ? 3 : 2;
-  const parts = Array.from({ length: syllableCount }, (_, index) => {
-    const onset = pickOne(rng, ONSETS);
-    const vowel = pickOne(rng, VOWELS);
-    const needsCoda = index === syllableCount - 1 || rng() > 0.55;
-    const coda = needsCoda ? pickOne(rng, CODAS) : '';
-    return `${onset}${vowel}${coda}`;
-  });
-  const word = parts.join('');
-  return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
 /**
@@ -125,38 +199,20 @@ function registerUniqueName(
   return { name: unique, usedNames: new Set([...usedNames, unique]) };
 }
 
-function buildCodexCandidate(rng: SeededRng, archetypeRoll: number): string {
-  if (archetypeRoll < 0.5) return buildSyllableName(rng);
-  if (archetypeRoll < 0.8) {
-    const sectorTag = rng() > 0.65 ? `-${pickOne(rng, CODEX_SECTOR_TAGS)}` : '';
-    return `${pickOne(rng, CODEX_PREFIXES)}-${randomIntInclusive(rng, 100, 999)}${sectorTag}`;
-  }
-  return `${buildSyllableName(rng)} ${pickOne(rng, CODEX_TERMS)}`;
-}
-
 /**
  * Generates a unique Star Codex system name deterministically from
  * `(originalSeed, systemKey)` while preserving immutability of `usedNames`.
+ * Selects from the curated SCIENTIST_SURNAMES pool and appends dash-numbered
+ * suffixes (`-2`, `-3`, ...) on collision.
  */
 export function generateCodexSystemName(
   originalSeed: string,
   systemKey: string,
   usedNames: ReadonlySet<string>
 ): NamedAllocationResult {
-  const tryAttempt = (attempt: number): string | null => {
-    if (attempt >= 24) return null;
-    const rng = createScopedRng(`${originalSeed}::system-name::${systemKey}`, attempt);
-    const candidate = buildCodexCandidate(rng, rng());
-    return !usedNames.has(candidate) ? candidate : tryAttempt(attempt + 1);
-  };
-
-  const found = tryAttempt(0);
-  if (found !== null) {
-    return { name: found, usedNames: new Set([...usedNames, found]) };
-  }
-
-  const fallbackRng = createScopedRng(`${originalSeed}::system-name-fallback::${systemKey}`);
-  return registerUniqueName(`CX-${randomIntInclusive(fallbackRng, 1000, 9999)}`, usedNames);
+  const rng = createScopedRng(`${originalSeed}::system-name::${systemKey}`, 0);
+  const candidate = pickOne(rng, SCIENTIST_SURNAMES);
+  return registerUniqueName(candidate, usedNames);
 }
 
 /**
