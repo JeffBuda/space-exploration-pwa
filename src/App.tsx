@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
 import { getVisibleDrawerTabs } from '@/lib/featureFlags';
-import type { GameState, GameAction } from '@/engine/gameStateMachine';
+import type { GameState } from '@/engine/gameStateMachine';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { computePirateToll } from '@/engine/pirates';
 import {
@@ -16,7 +16,10 @@ import {
 } from '@/engine/routeEngine';
 import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
 import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
-import type { CelestialBody as EngineCelestialBody } from '@/engine/gameStateMachine.types';
+import type {
+  CelestialBody as EngineCelestialBody,
+  GameDispatch,
+} from '@/engine/gameStateMachine.types';
 import { getPortMarket } from '@/lib/market';
 import { cycleDurationForRarity, getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
@@ -103,8 +106,6 @@ function buildBodyMap(bodies: readonly EngineCelestialBody[]): Record<string, Ce
   }
   return map;
 }
-
-export type GameDispatch = (action: GameAction) => void;
 
 interface HubView {
   dispatch: GameDispatch;

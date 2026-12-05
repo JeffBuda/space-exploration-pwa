@@ -70,12 +70,17 @@ npm run format    # Prettier (must exit 0, no changes)
 npm run typecheck # TypeScript (must exit 0, no errors)
 npm run knip      # Unused files/exports/types/deps (must exit 0)
 npm run knip:prod # Dead code: exports/files not used by the app, stories or e2e (must exit 0)
+npm run depcruise # Zero circular deps + one-way layering types -> constants -> engine -> hooks -> components -> App.tsx (must exit 0)
+npm run test:coverage # Vitest + v8 coverage (must exit 0; writes coverage/lcov.info)
+npm run diff-coverage # >= 85% of the executable lines you add/modify must be covered (needs origin/main)
 ```
 
 `knip` counts unit tests as usage; `knip:prod` (`knip.production.json`) does not, so a function that only its own test calls is flagged as dead. Delete dead code (and its tests) instead of leaving it around.
 
 - Fix all lint errors and formatting issues before finishing.
-- CI/CD (`.github/workflows/ci.yml`) runs these exact checks on every PR to `main` — a failing check blocks merge.
+- **New/modified lines need >= 85% unit-test coverage.** CI's `Diff Coverage (>=85%)` check runs `scripts/diff-coverage.mjs` against `origin/main` using the lcov report; add tests for the uncovered lines it lists.
+- CI/CD (`.github/workflows/ci.yml`) runs one parallel job (= one GitHub status check) per concern: `Typecheck (tsc)`, `Lint & Format`, `Dead Code & Dep Graph`, `Engine & Fuzz Tests`, `UI Component Tests`, `Diff Coverage (>=85%)`, `Production Build`, `Browser UAT & Geometry` — a failing check blocks merge.
+- No pixel-snapshot tests (`toHaveScreenshot()`): UI contracts are asserted via geometry and semantic ARIA/role queries.
 - If you modify code, run the checklist locally first.
 
 ## Project Structure Reference

@@ -1,5 +1,12 @@
 name: CI
 
+# One job per concern, all running in parallel, so every verification layer gets
+# its own green/red check in the PR UI. No job `needs` another: a type error never
+# hides a failing unit test, and the slowest job (browser UAT) starts immediately.
+#
+# Job display names are the GitHub status-check names. Renaming one means updating
+# the branch-protection required checks to match.
+
 on:
   pull_request:
     branches: [main]
@@ -15,108 +22,102 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint-and-typecheck:
-    name: Lint, TypeCheck, Format
+  typecheck:
+    name: Typecheck (tsc)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          line-endings: crlf
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-deps
+      - run: npm run typecheck
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Type check
-        run: npm run typecheck
-
-      - name: Lint
-        run: |
-          echo "=== Running ESLint ==="
-          npm run lint
-          echo "=== ESLint complete ==="
-
-      - name: Format check
-        run: npm run format:check
-
-      # Blocking gate: fails the build on unused files, exports, types or
-      # dependencies (knip.json). Runs on every PR and push to main.
-      - name: Unused code & dependencies (knip)
-        run: npm run knip
-
-      # Dead-code gate: exports/files must be used by the app, stories or e2e —
-      # not merely by unit tests (knip.production.json).
-      - name: Dead code (knip, production)
-        run: npm run knip:prod
-
-  build:
-    name: Build
+  lint-format:
+    name: Lint & Format
     runs-on: ubuntu-latest
-    needs: lint-and-typecheck
+    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          line-endings: crlf
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-deps
+      - run: npm run lint
+      - run: npm run format:check
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build Vite app
-        run: npm run build
-
-      - name: Build Storybook
-        run: npm run build-storybook
-
-  unit-tests:
-    name: Unit + Component Tests (vitest)
+  dead-code-deps:
+    name: Dead Code & Dep Graph
     runs-on: ubuntu-latest
-    needs: lint-and-typecheck
+    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          line-endings: crlf
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-deps
+      # Unused files, exports, types and dependencies (knip.json).
+      - run: npm run knip
+      # Exports/files must be used by the app, stories or e2e — not merely by unit
+      # tests (knip.production.json).
+      - run: npm run knip:prod
+      # Zero circular dependencies + one-way layering (.dependency-cruiser.cjs).
+      - run: npm run depcruise
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run unit tests
-        run: npm run test
-
-  e2e:
-    name: UAT Core Loops (built PWA)
+  engine-tests:
+    name: Engine & Fuzz Tests
     runs-on: ubuntu-latest
-    needs: build
     timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-deps
+      # Node environment: reducer, universe, offline progression, endgame bot,
+      # property-based fuzzing, log replay, architecture contract.
+      - run: npx vitest run --project=node
+
+  ui-tests:
+    name: UI Component Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-deps
+      # jsdom environment: React Testing Library component + App shell tests.
+      - run: npx vitest run --project=jsdom
+
+  diff-coverage:
+    name: Diff Coverage (>=85%)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Full history: the gate diffs the PR against merge-base(origin/main, HEAD).
+      - uses: actions/checkout@v4
         with:
-          line-endings: crlf
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-node-deps
+      - name: Unit test coverage (v8)
+        run: npm run test:coverage
+      # >= 85% of the executable lines a PR adds or changes must be covered.
+      # On push to main there is no PR diff to gate: coverage is still collected.
+      - name: Diff coverage gate (>= 85%)
+        if: github.event_name == 'pull_request'
+        run: npm run diff-coverage
+
+  build:
+    name: Production Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-deps
+      - run: npm run build
+      - run: npm run build-storybook
+
+  e2e:
+    name: Browser UAT & Geometry
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
           fetch-depth: 2
 
       # Skip the (slow) browser suite when only docs, screenshots, stories or
       # unit/component tests changed. The job still reports success, so the
-      # required check is satisfied. Any doubt (odd history) => run.
+      # required check is satisfied. Any doubt (odd history) => run. Changes under
+      # src/ (non-test), tests/e2e/, configs or the workflow all run the suite.
       - name: Detect app-affecting changes
         id: changes
         run: |
@@ -131,18 +132,10 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Setup Node
-        if: steps.changes.outputs.run == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
+      - if: steps.changes.outputs.run == 'true'
+        uses: ./.github/actions/setup-node-deps
 
-      - name: Install dependencies
-        if: steps.changes.outputs.run == 'true'
-        run: npm ci
-
-      - name: Build Vite app (needed by preview webServer)
+      - name: Build Vite app (needed by the preview webServer)
         if: steps.changes.outputs.run == 'true'
         run: npm run build
 
@@ -150,9 +143,6 @@ jobs:
         if: steps.changes.outputs.run == 'true'
         run: npx playwright install --with-deps chromium webkit
 
-      - name: Run UAT core loops against the built PWA (Chromium + WebKit)
+      - name: Browser UAT & geometry contracts (Chromium + WebKit, 390x844)
         if: steps.changes.outputs.run == 'true'
-        run: |
-          echo "=== Starting UAT core loops E2E ==="
-          npm run test:e2e
-          echo "=== UAT core loops complete ==="
+        run: npm run test:e2e

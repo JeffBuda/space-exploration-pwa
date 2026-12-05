@@ -18,7 +18,7 @@ const ActionButton = React.forwardRef<HTMLButtonElement, ActionButtonProps>(
       ref={ref}
       size={iconOnly ? 'icon' : size}
       className={cn(
-        iconOnly ? 'min-h-[44px] min-w-[44px]' : 'min-h-[44px]',
+        iconOnly || size === 'icon' ? 'min-h-[44px] min-w-[44px]' : 'min-h-[44px]',
         'touch-manipulation select-none transition-transform active:scale-[0.98]',
         className
       )}

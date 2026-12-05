@@ -40,8 +40,17 @@ export default defineConfig({
   expect: { timeout: 8_000 },
   use: { ...BASE_USE, baseURL: APP_URL },
   projects: [
-    { name: 'chromium-app-ci', use: { ...BASE_USE, baseURL: APP_URL }, testMatch: APP_MATCH },
-    { name: 'webkit-app-ci', use: { ...BASE_USE, baseURL: APP_URL }, testMatch: APP_MATCH },
+    // BASE_USE spreads the iPhone 14 preset, whose default browser is WebKit: pin each engine.
+    {
+      name: 'chromium-app-ci',
+      use: { ...BASE_USE, browserName: 'chromium', baseURL: APP_URL },
+      testMatch: APP_MATCH,
+    },
+    {
+      name: 'webkit-app-ci',
+      use: { ...BASE_USE, browserName: 'webkit', baseURL: APP_URL },
+      testMatch: APP_MATCH,
+    },
   ],
   webServer: {
     command: 'npm run preview -- --port 4173',

@@ -255,7 +255,7 @@ function BottomDrawerHandle({
       }
       tabIndex={0}
       className={cn(
-        'flex items-center justify-between gap-2 px-3 py-1.5',
+        'flex min-h-[44px] items-center justify-between gap-2 px-3 py-1.5',
         'touch-none touch-manipulation select-none',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
       )}

@@ -25,31 +25,48 @@ Run the repository's verification commands sequentially and fix any failures bef
    npm run lint
    ```
 
-3. **Unit & component tests (Vitest):**
+3. **Unit & component tests with coverage (Vitest, v8):**
 
    ```bash
-   npm run test -- --run
+   npm run test:coverage
    ```
 
-4. **Dead code & unused exports (Knip, if configured):**
+   This also writes `coverage/lcov.info`. For quick iteration, `npx vitest run --project=node` (engine, fuzz, log replay, architecture) and `npx vitest run --project=jsdom` (components, App shell) run the two environments separately.
+
+4. **Diff coverage gate (>= 85% of new/changed executable lines):**
+
+   ```bash
+   npm run diff-coverage   # needs coverage/lcov.info from step 3 and origin/main
+   ```
+
+   Every executable line you add or modify under `src/` must be covered by unit tests: **>= 85%** of those lines (the CI `Diff Coverage (>=85%)` check fails below that). Add tests for the uncovered lines it lists; never lower the threshold.
+
+5. **Dead code, unused exports & dependency graph:**
 
    ```bash
    npm run knip
    npm run knip:prod
+   npm run depcruise   # zero circular deps + one-way layering: types -> constants -> engine -> hooks -> components -> App.tsx
    ```
 
-5. **Build verification:**
+6. **Formatting:**
+
+   ```bash
+   npm run format:check
+   ```
+
+7. **Build verification:**
 
    ```bash
    npm run build
    ```
 
-6. **Browser DOM gates (UI/component/hook/style changes only):**
+8. **Browser DOM gates (UI/component/hook/style changes only):**
    If UI/component/hook/style files changed and `npm run test:e2e` exists, run:
    ```bash
    npm run test:e2e
    ```
-   Verify zero `console.error` / `pageerror` events and non-zero bounding boxes at the `390×844` iOS portrait profile (iPhone 14 in `playwright.config.ts`).
+   Verify zero `console.error` / `pageerror` events and the geometry contracts in `tests/e2e/browser-controls.spec.ts` (no horizontal overflow, action dock above the drawer, every control >= 44x44 and >= 48px tall in the dock, Star Map >= 300x300) at the `390×844` iOS portrait profile, on both Chromium and WebKit. Use semantic role/ARIA assertions; never add `toHaveScreenshot()` pixel snapshots.
 
 **No binary screenshots:** Do **not** generate, save, or attach `.png` screenshots in this skill — some AI providers do not support image uploads in PR descriptions.
 
@@ -94,8 +111,11 @@ Format the final response as:
 
 - `tsc --noEmit`: PASS / FAIL
 - `npm run lint`: PASS / FAIL (not run if not configured)
-- `vitest`: PASS (X/Y tests) / FAIL
-- `knip`: PASS / FAIL (skipped if not configured)
+- `vitest` (`test:coverage`): PASS (X/Y tests) / FAIL
+- `diff-coverage` (>= 85% of changed executable lines): PASS (N%) / FAIL
+- `knip` / `knip:prod`: PASS / FAIL (skipped if not configured)
+- `npm run depcruise`: PASS / FAIL
+- `format:check`: PASS / FAIL
 - `npm run build`: PASS / FAIL
 - `test:e2e`: PASS / FAIL / skipped (no UI changes)
 - **Anti-Slop Audit:** CLEAN — 0 forbidden mechanics/frameworks, 0 storage/timer violations, 0 engine boundary leaks

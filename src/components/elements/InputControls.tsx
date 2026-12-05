@@ -60,7 +60,7 @@ function StepperInput({
       onChange={handleInput}
       disabled={disabled}
       inputMode="numeric"
-      className="w-20 text-center font-mono text-sm"
+      className="min-h-[44px] w-20 text-center font-mono text-sm"
       aria-label={ariaLabel}
     />
   );
