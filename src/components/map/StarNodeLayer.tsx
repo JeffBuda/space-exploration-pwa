@@ -59,14 +59,10 @@ export function StarNodeLayer({
               fill="transparent"
             />
 
-            {transitMarkerActive && isCurrent && (
-              <circle r="18" fill="hsl(var(--color-success))" opacity="0.22" />
-            )}
+            {transitMarkerActive && isCurrent ? <circle r="18" fill="hsl(var(--color-success))" opacity="0.22" /> : null}
             <StarStatusRings node={node} isCurrent={isCurrent} isInspected={isInspected} />
             <StarCoreCircle node={node} isCurrent={isCurrent} isSelected={isSelected} />
-            {showLabels && (
-              <StarNodeLabel node={node} isCurrent={isCurrent} isSelected={isSelected} />
-            )}
+            {showLabels ? <StarNodeLabel node={node} isCurrent={isCurrent} isSelected={isSelected} /> : null}
           </g>
         );
       })}

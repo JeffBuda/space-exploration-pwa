@@ -130,7 +130,7 @@ describe('codexNaming (pure & deterministic)', () => {
     let testUsed: ReadonlySet<string> = new Set(['Sol', 'Kepler']);
     const alloc1 = generateCodexSystemName('kepler-forced-seed', 'sys-a', testUsed);
     testUsed = alloc1.usedNames;
-    const alloc2 = generateCodexSystemName('kepler-forced-seed', 'sys-a', testUsed);
+    generateCodexSystemName('kepler-forced-seed', 'sys-a', testUsed);
 
     // If the RNG picks 'Kepler' for both, the second should get 'Kepler-2'
     // We can't easily force the RNG, but we can verify the naming pattern

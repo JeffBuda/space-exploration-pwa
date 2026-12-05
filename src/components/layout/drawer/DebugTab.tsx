@@ -1,8 +1,5 @@
-import { useCallback, useState } from 'react';
-import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { isControlEnabled } from '@/lib/featureFlags';
-import { copyTextSyncSafe, logStorage } from '@/lib/logStorage';
 
 export interface DebugTabProps {
   /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */

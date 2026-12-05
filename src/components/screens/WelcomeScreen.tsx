@@ -4,7 +4,6 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { ModalSheet } from '@/components/elements/ModalSheet';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { Rocket, RotateCcw } from 'lucide-react';
-import { cn } from '@/lib/utils';
 
 interface WelcomeScreenProps {
   hasExistingSave?: boolean;
@@ -132,20 +131,16 @@ export function WelcomeScreen({
           <RotateCcw className="mr-2 h-4 w-4" /> Resume Expedition
         </ActionButton>
       </div>
-      {showBackModal && (
-        <WelcomeBackModal open={showBackModal} onClose={() => setShowBackModal(false)} />
-      )}
+      {showBackModal ? <WelcomeBackModal open={showBackModal} onClose={() => setShowBackModal(false)} /> : null}
       <WelcomeBackSwitch open={showBackModal} onToggle={() => setShowBackModal((v) => !v)} />
-      {showNewRunConfirm && (
-        <NewRunConfirmModal
+      {showNewRunConfirm ? <NewRunConfirmModal
           open={showNewRunConfirm}
           onAccept={() => {
             setShowNewRunConfirm(false);
             console.log('New run started');
           }}
           onClose={() => setShowNewRunConfirm(false)}
-        />
-      )}
+        /> : null}
     </div>
   );
 }

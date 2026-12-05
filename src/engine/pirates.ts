@@ -35,9 +35,14 @@ export function computePirateToll(
 ): Readonly<Record<string, number>> {
   const value = (symbol: string, qty: number): number =>
     (getElementBySymbol(symbol)?.baselineValue ?? 0) * qty;
-  const stacks = Object.entries(cargo)
-    .filter(([, qty]) => qty > 0)
-    .sort(([a, qa], [b, qb]) => value(b, qb) - value(a, qa) || (a < b ? -1 : 1));
+  const entries = Object.entries(cargo).filter(([, qty]) => qty > 0);
+  const stacks = entries.reduce<typeof entries>((acc, entry) => {
+    const insertIndex = acc.findIndex(
+      ([a, qa]) => value(entry[0], entry[1]) > value(a, qa) || (value(entry[0], entry[1]) === value(a, qa) && entry[0] < a)
+    );
+    if (insertIndex === -1) return [...acc, entry];
+    return [...acc.slice(0, insertIndex), entry, ...acc.slice(insertIndex)];
+  }, []);
   if (stacks.length === 0) return {};
   const [symbol, qty] = stacks[0];
   return { [symbol]: Math.max(1, Math.floor(qty * PIRATE_TOLL_FRACTION)) };

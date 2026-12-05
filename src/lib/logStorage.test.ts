@@ -4,8 +4,6 @@ import {
   logStorage,
   copyTextSyncSafe,
   type LogEntry,
-  type RuntimeError,
-  type LogSnapshot,
 } from './logStorage';
 
 // Mock IndexedDB

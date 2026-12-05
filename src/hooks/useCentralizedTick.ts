@@ -8,7 +8,7 @@
  * for testing/fast-forwarding.
  */
 import { useEffect, useRef } from 'react';
-import { gameReducer, type GameState, type GameAction } from '@/engine/gameStateMachine';
+import type { GameState, GameAction } from '@/engine/gameStateMachine';
 
 export interface UseCentralizedTickOptions {
   /** Current game state (for reading phase-specific timers). */

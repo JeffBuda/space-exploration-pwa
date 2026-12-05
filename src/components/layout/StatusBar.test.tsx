@@ -81,7 +81,6 @@ describe('StatusBar', () => {
       <StatusBar systemName="Sol" credits={100} energy={50} maxEnergy={100} />
     );
     // pt-[var(--sat)] is a Tailwind arbitrary value class
-    const statusBar = container.querySelector('.pt-\\[var\\(--sat\\)\\]');
     // In jsdom, the class might not be applied, so check for the container div
     const rootDiv = container.firstChild as HTMLElement;
     expect(rootDiv).toHaveClass('pt-[var(--sat)]');

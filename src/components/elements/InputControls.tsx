@@ -111,15 +111,13 @@ function StepperButtons({
       >
         +
       </StepperButton>
-      {maxButtonLabel && (
-        <StepperButton
+      {maxButtonLabel ? <StepperButton
           disabled={disabled || localValue === max}
           label={maxButtonLabel}
           onClick={handleSetMax}
         >
           {maxButtonLabel}
-        </StepperButton>
-      )}
+        </StepperButton> : null}
     </div>
   );
 }
@@ -178,7 +176,7 @@ export function Stepper({
   const [localValue, setLocalValue] = useState(v);
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      {label && <Label className="text-xs text-muted-foreground">{label}</Label>}
+      {label ? <Label className="text-xs text-muted-foreground">{label}</Label> : null}
       <StepperControls
         localValue={localValue}
         setLocalValue={setLocalValue}
@@ -216,7 +214,7 @@ export function ToggleSwitch({
 }: ToggleSwitchProps) {
   return (
     <div className={cn('flex items-center justify-between gap-3', className)}>
-      {label && <span className="text-sm font-medium text-foreground">{label}</span>}
+      {label ? <span className="text-sm font-medium text-foreground">{label}</span> : null}
       <Switch
         checked={checked}
         onCheckedChange={onChange}
@@ -298,8 +296,7 @@ export function SearchField({
         disabled={disabled}
         className={cn('flex-1', clearable && 'pr-10')}
       />
-      {clearable && value && !disabled && (
-        <ActionButton
+      {clearable && value && !disabled ? <ActionButton
           variant="ghost"
           size="icon"
           onClick={() => onChange('')}
@@ -307,8 +304,7 @@ export function SearchField({
           className="absolute right-2 top-1/2 -translate-y-1/2"
         >
           <X className="h-4 w-4" />
-        </ActionButton>
-      )}
+        </ActionButton> : null}
     </div>
   );
 }

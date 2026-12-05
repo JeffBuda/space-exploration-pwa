@@ -3,7 +3,6 @@ import {
   gameReducer,
   createInitialGameState,
   type GameState,
-  type GameAction,
 } from '@/engine/gameStateMachine';
 import {
   formatDiagnosticBundle,
@@ -91,13 +90,13 @@ describe('stateLogger tick filtering', () => {
 
   it('logs every discrete action with its exact payload', () => {
     const { reducer, entries } = collectEntries();
-    let state = freshState({
+    const state = freshState({
       gamePhase: 'SPACEPORT_MARKET',
       credits: 100,
       cargo: {},
       discoveredElementIds: [],
     });
-    state = reducer(state, {
+    reducer(state, {
       type: 'EXECUTE_TRADE',
       payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: 10, atomicNumber: 26 },
     });
@@ -127,7 +126,7 @@ describe('stateLogger tick filtering', () => {
     const { reducer, entries } = collectEntries();
     let state = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
     state = reducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });
-    state = reducer(state, { type: 'BACK_TO_SYSTEM' });
+    reducer(state, { type: 'BACK_TO_SYSTEM' });
     expect(entries).toHaveLength(2);
     expect(entries[0].seq).toBe(1);
     expect(entries[1].seq).toBe(2);

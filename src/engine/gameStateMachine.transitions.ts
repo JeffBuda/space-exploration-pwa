@@ -8,7 +8,6 @@ import {
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
   TOTAL_CODEX_ELEMENTS,
 } from './constants';
-import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed } from './universeGenerator';
 import { applyArrivalDiscovery, getKnownUniverseSubgraph } from './starMapDiscovery';
@@ -301,7 +300,7 @@ function timeSkipPirateEncounter(state: GameState, skip: number): GameState {
   return next;
 }
 
-// eslint-disable-next-line complexity
+ 
 export function handleTimeSkipClick(state: GameState, action: GameAction): GameState {
   const { comboTier, destinationHasSpaceport } = (
     action as { payload: { comboTier: number; destinationHasSpaceport?: boolean } }
@@ -509,7 +508,7 @@ function tickPirateEncounter(state: GameState, deltaSeconds: number): GameState 
   return next;
 }
 
-// eslint-disable-next-line complexity
+ 
 export function handleTick(state: GameState, action: GameAction): GameState {
   const { deltaSeconds, destinationHasSpaceport } = (
     action as {

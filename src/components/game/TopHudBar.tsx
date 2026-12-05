@@ -72,11 +72,9 @@ export function TopHudBar({
             </StatusBadge>
             <span className="text-[10px] text-muted-foreground">EN</span>
           </div>
-          {regenLabel && (
-            <StatusBadge tone="secondary" compact className="flex-shrink-0">
+          {regenLabel ? <StatusBadge tone="secondary" compact className="flex-shrink-0">
               {regenLabel}
-            </StatusBadge>
-          )}
+            </StatusBadge> : null}
         </div>
       </div>
     </div>

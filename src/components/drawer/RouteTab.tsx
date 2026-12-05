@@ -191,17 +191,13 @@ export function RouteTab(props: RouteTabProps) {
 
   return (
     <div className="select-none space-y-3.5 bg-card p-4 font-sans text-card-foreground">
-      {inspectedNode && (
-        <SystemInfoPeekCard node={inspectedNode} mode={mode} onClose={onCloseInspectedNode} />
-      )}
+      {inspectedNode ? <SystemInfoPeekCard node={inspectedNode} mode={mode} onClose={onCloseInspectedNode} /> : null}
 
       {!isCurrentSystemScanned && <UnscannedSystemNote systemName={currentNode.name} />}
 
-      {routeError && (
-        <div className="rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-3 py-2 text-xs text-[hsl(var(--color-danger))]">
+      {routeError ? <div className="rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-3 py-2 text-xs text-[hsl(var(--color-danger))]">
           {routeError}
-        </div>
-      )}
+        </div> : null}
 
       <RouteTelemetryHeader
         currentNode={currentNode}
