@@ -156,3 +156,6 @@ export type GameAction =
   | { type: 'LOAD_ROUTE_SLOT'; payload: { slotId: string } }
   | { type: 'SCAN_CURRENT_SYSTEM' }
   | { type: 'CHART_FRONTIER_EDGE'; payload: { frontierNodeId: string } };
+
+/** Dispatch signature shared by the hooks layer and screen components. */
+export type GameDispatch = (action: GameAction) => void;

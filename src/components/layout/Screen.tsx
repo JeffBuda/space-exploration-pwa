@@ -183,7 +183,7 @@ export function Screen(props: ScreenProps) {
       {actionDock ? (
         <div
           data-testid="screen-action-dock"
-          className="flex flex-col gap-1 border-t border-border bg-card/95 p-2 pb-1 pt-1"
+          className="flex flex-col gap-1 border-t border-border bg-card/95 p-2 pb-1 pt-1 [&_button]:min-h-[48px]"
         >
           {actionDock}
         </div>

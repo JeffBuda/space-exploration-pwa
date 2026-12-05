@@ -183,7 +183,12 @@ describe('IN_TRANSIT', () => {
       activeRoute: [PORT_NODE.id],
     });
     await userEvent.click(dockButton(/Go Faster/));
-    const action = need(dispatch.mock.calls[0]?.[0], 'dispatched action');
+    // The App's rAF tick loop may dispatch a TICK before the tap on a slow machine
+    // (e.g. under coverage instrumentation), so select the time-skip explicitly.
+    const action = need(
+      dispatch.mock.calls.map(([a]) => a).find((a) => a.type === 'TIME_SKIP_CLICK'),
+      'dispatched TIME_SKIP_CLICK'
+    );
     const next = gameReducer(state, action);
     expect(next.gamePhase).toBe('SPACEPORT_WELCOME');
     expect(next.currentLocationId).toBe(PORT_NODE.id);

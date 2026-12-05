@@ -54,7 +54,8 @@ import { deepFreeze } from '@/test/deepFreeze';
 // ── Budgets & tunables ───────────────────────────────────────────────────────
 
 const MAX_ACTIONS = 10_000;
-const SLA_MS = 2_000;
+/** v8 coverage instrumentation (COVERAGE_RUN, see vite.config.ts) slows the bot ~3x; the SLA guards regressions, not instrumentation. */
+const SLA_MS = process.env.COVERAGE_RUN ? 6_000 : 2_000;
 /** Bot-side inventory limit: surplus mining stops once the hold reaches this. */
 const HOLD_LIMIT_UNITS = 40;
 const SURPLUS_SWEEP_UNITS = 10;

@@ -5,7 +5,7 @@ import { StatusBadge } from '@/components/elements/StatusBadge';
 import { Zap } from 'lucide-react';
 import { formatDuration, formatRemainingTime } from '@/lib/game';
 import { GAME_CONSTANTS } from '@/engine/constants';
-import type { GameDispatch } from '@/App';
+import type { GameDispatch } from '@/engine/gameStateMachine.types';
 
 export interface StarTravelScreenProps {
   fromNodeId: string;
