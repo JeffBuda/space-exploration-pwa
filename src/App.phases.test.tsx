@@ -342,10 +342,17 @@ describe('PIRATE_LOSS', () => {
     expect(hud()).toHaveTextContent(/Cargo Lost Traveling to/);
     expectNoWip();
     await userEvent.click(dockButton('Continue Transit'));
-    expect(dispatch).toHaveBeenCalledWith({
-      type: 'ACKNOWLEDGE_PIRATE_LOSS',
-      payload: { stolenCargo: {} },
-    });
+    // The engine decides the toll; the shell names no cargo.
+    expect(dispatch).toHaveBeenCalledWith({ type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: {} });
+  });
+
+  it('lists only the toll the engine will take, not the whole hold', () => {
+    renderPhase('PIRATE_LOSS', { cargo: { Fe: 10, Au: 4 } });
+    // Au is the most valuable stack: half (2 of 4) is stolen; Fe is untouched.
+    const stolen = screen.getByText('Stolen Cargo').parentElement as HTMLElement;
+    expect(stolen).toHaveTextContent('Au');
+    expect(stolen).toHaveTextContent('2');
+    expect(stolen).not.toHaveTextContent('Fe');
   });
 });
 

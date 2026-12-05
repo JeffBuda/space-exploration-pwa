@@ -3,6 +3,7 @@ import { useCentralizedTick } from '@/hooks/useCentralizedTick';
 import { getVisibleDrawerTabs } from '@/lib/featureFlags';
 import type { GameState, GameAction } from '@/engine/gameStateMachine';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
+import { computePirateToll } from '@/engine/pirates';
 import {
   formatElapsedDuration,
   formatElapsedDurationDHMS,
@@ -242,7 +243,8 @@ function renderPirateEncounter(state: GameState, mapNodes: Record<string, StarNo
 
 function renderPirateLoss(state: GameState) {
   const empty = totalCargoUnits(state.cargo) === 0;
-  const stolen = cargoSlots(state.cargo).map((slot) => {
+  // The engine decides the toll; show exactly what ACKNOWLEDGE_PIRATE_LOSS will take.
+  const stolen = cargoSlots(computePirateToll(state.cargo)).map((slot) => {
     const el = getElementBySymbol(slot.symbol);
     return { symbol: slot.symbol, name: el?.name ?? slot.symbol, quantity: slot.quantity };
   });
@@ -413,12 +415,8 @@ function renderLandedMining(
       onSelectElement={(symbol) =>
         dispatch({ type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: symbol } })
       }
-      onCycleComplete={({ elementSymbol, atomicNumber }) =>
-        dispatch({
-          type: 'ADVANCE_MINING',
-          payload: { elementSymbol, units: 1, atomicNumber },
-        })
-      }
+      cycleProgressSeconds={state.miningProgressSeconds}
+      onAccelerate={(comboTier) => dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })}
     />
   );
 }
@@ -618,9 +616,7 @@ function renderShellScreen(
       return shell(
         renderPirateLoss(state),
         <PirateLossActionDock
-          onContinueTransit={() =>
-            view.dispatch({ type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } })
-          }
+          onContinueTransit={() => view.dispatch({ type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: {} })}
         />
       );
     case 'CODEX_VICTORY':

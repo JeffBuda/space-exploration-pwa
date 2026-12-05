@@ -88,6 +88,12 @@ export function handleSelectMiningElement(state: GameState, action: GameAction):
   return {
     ...state,
     miningElement: (action as { payload: { elementSymbol: string } }).payload.elementSymbol,
+    // Re-selecting the active element keeps its accrued cycle progress.
+    miningProgressSeconds:
+      state.miningElement ===
+      (action as { payload: { elementSymbol: string } }).payload.elementSymbol
+        ? state.miningProgressSeconds
+        : 0,
     gamePhase: 'LANDED_MINING',
   };
 }
@@ -113,7 +119,7 @@ export function handleAdvanceMining(state: GameState, action: GameAction): GameS
 }
 
 export function handleTakeOff(state: GameState): GameState {
-  return { ...state, miningElement: null, gamePhase: 'ORBITING_BODY' };
+  return { ...state, miningElement: null, miningProgressSeconds: 0, gamePhase: 'ORBITING_BODY' };
 }
 
 // ── Codex victory ────────────────────────────────────────────────────────────

@@ -25,8 +25,8 @@ const NODES = deepFreeze<Record<string, StarNode>>({
   bbb: node('bbb', 6, { isFrontier: true }),
 });
 const EDGES = deepFreeze<RouteEdge[]>([
-  { id: 'sol-aaa', sourceId: 'sol', targetId: 'aaa', distanceLY: 3 },
-  { id: 'aaa-bbb', sourceId: 'aaa', targetId: 'bbb', distanceLY: 3 },
+  { id: 'sol-aaa', sourceId: 'sol', targetId: 'aaa', distanceLY: 3, hasPirates: false },
+  { id: 'aaa-bbb', sourceId: 'aaa', targetId: 'bbb', distanceLY: 3, hasPirates: false },
 ]);
 const SUMMARY = deepFreeze<RouteSummary>({
   legs: [

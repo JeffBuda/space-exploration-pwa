@@ -27,6 +27,8 @@ export interface RouteEdge {
   sourceId: string;
   targetId: string;
   distanceLY: number;
+  /** Seeded at generation: a pirate lurks on this lane and ambushes the first hop through it. */
+  hasPirates: boolean;
 }
 
 /** Viewport transform for pan/zoom state. */

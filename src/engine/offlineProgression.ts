@@ -9,9 +9,10 @@
  * arrays are only read or copied via `slice` / spread.
  */
 import type { GameState } from './gameStateMachine.types';
-import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
+import { GAME_CONSTANTS } from './constants';
 import { applyArrivalDiscovery } from './starMapDiscovery';
-import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
+import { getElementBySymbol } from '@/lib/game';
+import { advanceMiningTime } from './mining';
 
 // ── Thresholds ────────────────────────────────────────────────────────────────
 
@@ -102,16 +103,10 @@ function applySolarRegen(state: GameState, idleSeconds: number): GameState {
   };
 }
 
-/** Log a newly discovered element atomic number, copy-on-write. */
-function logDiscovery(state: GameState, atomicNumber: number): GameState {
-  if (state.discoveredElementIds.includes(atomicNumber)) return state;
-  return { ...state, discoveredElementIds: [...state.discoveredElementIds, atomicNumber] };
-}
-
 /**
- * Whole-integer idle mining for the currently selected element.
- * Cycles completed = floor(elapsedSeconds / element cycle seconds); carryover
- * seconds are not tracked in GameState, so a partial cycle yields no unit.
+ * Whole-integer idle mining for the currently selected element, resolved by the
+ * same engine timer the foreground uses (`advanceMiningTime`), so partial-cycle
+ * progress carries over instead of being discarded.
  */
 function applyOfflineMining(
   state: GameState,
@@ -122,34 +117,20 @@ function applyOfflineMining(
   codexVictory: boolean;
 } {
   const symbol = state.miningElement;
-  if (!symbol || elapsedSeconds <= 0) return { state, codexVictory: false };
+  const element = symbol ? getElementBySymbol(symbol) : undefined;
+  if (!symbol || !element || elapsedSeconds <= 0) return { state, codexVictory: false };
 
-  const element = getElementBySymbol(symbol);
-  if (!element) return { state, codexVictory: false };
-
-  const cycleSeconds = cycleDurationForRarity(element.rarity);
-  const completedCycles = Math.floor(elapsedSeconds / cycleSeconds);
-  if (completedCycles <= 0) return { state, codexVictory: false };
-
-  const current = state.cargo[symbol] ?? 0;
-  let next: GameState = {
-    ...state,
-    cargo: { ...state.cargo, [symbol]: current + completedCycles },
-  };
-  next = logDiscovery(next, element.atomicNumber);
-
-  let codexVictory = false;
-  if (!next.endlessMode && next.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
-    next = { ...next, gamePhase: 'CODEX_VICTORY' };
-    codexVictory = true;
-  }
+  const next = advanceMiningTime(state, elapsedSeconds);
+  const units = (next.cargo[symbol] ?? 0) - (state.cargo[symbol] ?? 0);
+  if (units <= 0) return { state: next, codexVictory: false };
 
   const mined: OfflineMinedResult = {
     symbol: element.symbol,
     name: element.name,
     atomicNumber: element.atomicNumber,
-    units: completedCycles,
+    units,
   };
+  const codexVictory = next.gamePhase === 'CODEX_VICTORY' && state.gamePhase !== 'CODEX_VICTORY';
   return { state: next, mined, codexVictory };
 }
 

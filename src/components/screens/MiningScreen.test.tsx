@@ -16,7 +16,8 @@ function renderMining(overrides: Partial<Parameters<typeof MiningScreen>[0]> = {
     selectedElement: null,
     cargo: deepFreeze({ H: 3 }),
     onSelectElement: vi.fn(),
-    onCycleComplete: vi.fn(),
+    cycleProgressSeconds: 0,
+    onAccelerate: vi.fn(),
     ...overrides,
   };
   render(<MiningScreen {...props} />);
@@ -45,6 +46,12 @@ describe('MiningScreen', () => {
     expect(onSelectElement).toHaveBeenCalledWith('Fe');
   });
 
+  it('forwards a clicker tap as an acceleration tier', async () => {
+    const { onAccelerate } = renderMining({ selectedElement: hydrogen });
+    await userEvent.click(screen.getByRole('button', { name: /Accelerate Extraction/ }));
+    expect(onAccelerate).toHaveBeenCalledWith(expect.any(Number));
+  });
+
   it('shows Accelerate Extraction, disabled until an element is selected', () => {
     const { rerender } = render(
       <MiningScreen
@@ -54,7 +61,8 @@ describe('MiningScreen', () => {
         selectedElement={null}
         cargo={{}}
         onSelectElement={vi.fn()}
-        onCycleComplete={vi.fn()}
+        cycleProgressSeconds={0}
+        onAccelerate={vi.fn()}
       />
     );
     expect(screen.getByRole('button', { name: /Accelerate Extraction/ })).toBeDisabled();
@@ -66,7 +74,8 @@ describe('MiningScreen', () => {
         selectedElement={hydrogen}
         cargo={{}}
         onSelectElement={vi.fn()}
-        onCycleComplete={vi.fn()}
+        cycleProgressSeconds={0}
+        onAccelerate={vi.fn()}
       />
     );
     expect(screen.getByRole('button', { name: /Accelerate Extraction/ })).toBeEnabled();

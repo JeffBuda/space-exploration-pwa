@@ -418,6 +418,7 @@ export function expandSectorFrontier(
       sourceId: frontierNodeId,
       targetId: id,
       distanceLY,
+      hasPirates: false,
     };
 
     newNodes.push(node);

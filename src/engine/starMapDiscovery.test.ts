@@ -43,7 +43,7 @@ function node(id: string, x: number, y: number): StarNode {
 }
 
 function edge(sourceId: string, targetId: string, distanceLY = 3): RouteEdge {
-  return { id: `${sourceId}--${targetId}`, sourceId, targetId, distanceLY };
+  return { id: `${sourceId}--${targetId}`, sourceId, targetId, distanceLY, hasPirates: false };
 }
 
 /** A playable HUB state at Sol with the full generated universe, deep-frozen. */
@@ -63,15 +63,23 @@ function hopTo(state: GameState, nodeId: string): GameState {
   );
   if (!hopEdge) throw new Error(`test setup: no hyperlane to ${nodeId}`);
   const metrics = getEdgeTravelMetrics(hopEdge.distanceLY);
-  return run(
+  const tick: GameAction = {
+    type: 'TICK',
+    payload: { deltaMs: 0, deltaSeconds: metrics.durationSeconds + 1 },
+  };
+  const underway = run(
     state,
     { type: 'PLOT_ROUTE_NODE', payload: { nodeId } },
     {
       type: 'ENGAGE_WARP',
       payload: { firstLegEnergyCost: metrics.energyCost, firstLegSeconds: metrics.durationSeconds },
     },
-    { type: 'TICK', payload: { deltaMs: 0, deltaSeconds: metrics.durationSeconds + 1 } }
+    tick
   );
+  // A pirated lane ambushes first: evade, then finish the hop.
+  return underway.gamePhase === 'PIRATE_ENCOUNTER'
+    ? run(underway, { type: 'EVADE_PULSE', payload: { evaded: true } }, tick)
+    : underway;
 }
 
 /** First Sol neighbor that itself has neighbors beyond what Sol's scan revealed. */
