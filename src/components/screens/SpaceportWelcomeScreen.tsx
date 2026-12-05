@@ -1,6 +1,6 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { Store, RotateCcw, ArrowRight, Shield } from 'lucide-react';
+import { Store, RotateCcw, ArrowRight, Shield, Map } from 'lucide-react';
 import type { RouteSummary } from '@/engine/mapTypes';
 
 const SPACEPORT_HIGHLIGHTS = [
@@ -86,6 +86,7 @@ function SpaceportActions({
   onEnterMarket,
   onUndock,
   onContinueRoute,
+  onOpenStarMap,
 }: {
   hasRoute: boolean;
   canAfford: boolean;
@@ -94,11 +95,15 @@ function SpaceportActions({
   onEnterMarket?: () => void;
   onUndock?: () => void;
   onContinueRoute?: () => void;
+  onOpenStarMap?: () => void;
 }) {
   return (
     <div className="w-full space-y-2">
       <ActionButton variant="default" className="w-full" onClick={onEnterMarket}>
         <Store className="mr-2 h-4 w-4" /> Enter Spaceport Market
+      </ActionButton>
+      <ActionButton variant="default" className="w-full" onClick={onOpenStarMap}>
+        <Map className="mr-2 h-4 w-4" /> Open Star Map
       </ActionButton>
       <ActionButton variant="secondary" className="w-full" onClick={onUndock}>
         <RotateCcw className="mr-2 h-4 w-4" /> Undock to System Orbit
@@ -135,6 +140,7 @@ export function SpaceportWelcomeScreen({
   onEnterMarket,
   onUndock,
   onContinueRoute,
+  onOpenStarMap,
 }: {
   systemName?: string;
   /** HUD bar: contextual screen name (e.g. "In Space Port Sol") */
@@ -146,6 +152,7 @@ export function SpaceportWelcomeScreen({
   onEnterMarket?: () => void;
   onUndock?: () => void;
   onContinueRoute?: () => void;
+  onOpenStarMap?: () => void;
 }) {
   const cta = continueRouteCTA(routeSummary);
 
@@ -167,6 +174,7 @@ export function SpaceportWelcomeScreen({
         onEnterMarket={onEnterMarket}
         onUndock={onUndock}
         onContinueRoute={onContinueRoute}
+        onOpenStarMap={onOpenStarMap}
       />
     </div>
   );
