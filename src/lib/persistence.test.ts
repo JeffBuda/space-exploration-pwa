@@ -8,14 +8,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
-import {
-  persistRun,
-  loadSavedRun,
-  clearSavedRun,
-  exportSave,
-  importSave,
-  type PersistedRun,
-} from './persistence';
+import { persistRun, loadSavedRun, exportSave, importSave, type PersistedRun } from './persistence';
 
 // ── Minimal fake IndexedDB ────────────────────────────────────────────────────
 
@@ -142,13 +135,6 @@ describe('persistRun / loadSavedRun round trip', () => {
   });
 
   it('returns null when nothing has been saved', async () => {
-    expect(await loadSavedRun()).toBeNull();
-  });
-
-  it('clearSavedRun removes the run', async () => {
-    const state = baseState();
-    await persistRun(state, SAVED_AT);
-    await clearSavedRun();
     expect(await loadSavedRun()).toBeNull();
   });
 

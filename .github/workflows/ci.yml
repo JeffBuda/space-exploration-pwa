@@ -50,6 +50,11 @@ jobs:
       - name: Unused code & dependencies (knip)
         run: npm run knip
 
+      # Dead-code gate: exports/files must be used by the app, stories or e2e —
+      # not merely by unit tests (knip.production.json).
+      - name: Dead code (knip, production)
+        run: npm run knip:prod
+
   build:
     name: Build
     runs-on: ubuntu-latest

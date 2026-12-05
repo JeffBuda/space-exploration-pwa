@@ -60,13 +60,6 @@ export function formatRemainingTime(totalSeconds: number): string {
   return parts.length > 0 ? parts.join(', ') : '0 seconds';
 }
 
-// ── Game constants ──────────────────────────────────────────────────────
-// Sol starter state ("New Run"): Sol pre-scanned, guaranteed safe starter
-// planets/moons, guaranteed Spaceport, 100 CR (integer), 100/100 EN,
-// 1.0 EN/min passive solar regeneration (uncapped offline).
-export const INITIAL_CREDITS = 100;
-export const INITIAL_ENERGY = 100;
-
 // ── Slice 3: Design Bible §8 — rarity tiers & mining cycle durations ────
 // The 118-element Periodic Table (src/lib/elements.ts) uses the code-tier
 // names common/uncommon/rare/epic/legendary; the Bible's COMMON/UNCOMMON/

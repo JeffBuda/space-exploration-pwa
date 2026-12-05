@@ -11,7 +11,8 @@ import {
   GAME_CONSTANTS,
 } from './constants';
 import { generateUniverseFromSeed } from './universeGenerator';
-import { assertValidDiscoveryInvariants, getDirectNeighborIds } from './starMapDiscovery';
+import { getDirectNeighborIds } from './starMapDiscovery';
+import { assertValidDiscoveryInvariants } from '@/test/discoveryInvariants';
 import { cycleDurationForRarity } from '@/lib/game';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

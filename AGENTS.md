@@ -1,6 +1,6 @@
 # Agent Instructions — Space Exploration PWA (summary)
 
-Full project instructions live in `CLAUDE.md` (code quality principles, component budgets, TypeScript standards, pre-completion checklist).
+Full project instructions live in `CLAUDE.md` (engine-first architecture, code quality principles, component budgets, TypeScript standards, pre-completion checklist incl. `npm run knip:prod`).
 
 ## PR / Handoff Rule
 

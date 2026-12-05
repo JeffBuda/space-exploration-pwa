@@ -112,13 +112,6 @@ export function isFeatureEnabled(readiness: FeatureReadiness, showWipFeatures: b
   return readiness === 'verified' || showWipFeatures;
 }
 
-export function isScreenEnabled(
-  key: GamePhase | 'WELCOME_BRIEFING',
-  showWipFeatures: boolean
-): boolean {
-  return isFeatureEnabled(FEATURE_REGISTRY.screens[key].readiness, showWipFeatures);
-}
-
 export function isDrawerTabEnabled(tab: DrawerTabId, showWipFeatures: boolean): boolean {
   return isFeatureEnabled(FEATURE_REGISTRY.drawerTabs[tab].readiness, showWipFeatures);
 }

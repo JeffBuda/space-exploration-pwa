@@ -7,12 +7,9 @@
  *
  * All functions are side-effect free and have no React dependencies.
  */
-import { GAME_CONSTANTS } from './constants';
-import { generateCodexSystemName } from './codexNaming';
 import { getEdgeTravelMetrics } from './starMapDiscovery';
 import type {
   EditModeSelectionResult,
-  FrontierExpansionResult,
   RouteEdge,
   RouteLeg,
   RouteSummary,
@@ -276,20 +273,6 @@ export function computeRouteSummary(
   };
 }
 
-// ── Emergency drop ──────────────────────────────────────────────────────
-
-/**
- * Resolve where an emergency drop lands based on hop progress.
- * < 0.5 → origin; ≥ 0.5 → target.
- */
-export function resolveEmergencyDropNodeId(
-  fromNodeId: string,
-  toNodeId: string,
-  progressRatio: number
-): string {
-  return progressRatio < 0.5 ? fromNodeId : toNodeId;
-}
-
 /**
  * Remove the stop at itinerary `stopIndex` and every stop after it.
  *
@@ -303,133 +286,4 @@ export function resolveEmergencyDropNodeId(
 export function removeRouteStopAtIndex(fullRoute: readonly string[], stopIndex: number): string[] {
   const keepCount = Math.max(1, stopIndex + 1);
   return fullRoute.slice(0, keepCount);
-}
-
-// ── Frontier expansion ──────────────────────────────────────────────────
-
-/** Simple deterministic RNG seeded from a string + optional extra seed. */
-function createSeededRng(seedStr: string, extraSeed = 7): () => number {
-  let state = 0;
-  for (let i = 0; i < seedStr.length; i++) {
-    state = (state * 31 + seedStr.charCodeAt(i)) >>> 0;
-  }
-  state = (state + extraSeed) >>> 0;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
-
-/** Check if a candidate position respects minimum spacing from all existing nodes. */
-function isValidPosition(
-  candidate: { x: number; y: number },
-  existing: readonly StarNode[],
-  minSpacing: number
-): boolean {
-  for (const n of existing) {
-    const d = Math.hypot(candidate.x - n.x, candidate.y - n.y);
-    if (d < minSpacing) return false;
-  }
-  return true;
-}
-
-/** Generate a unique Star Codex system name not already used. */
-function generateStarName(seedKey: string, used: ReadonlySet<string>): string {
-  return generateCodexSystemName(seedKey, seedKey, used).name;
-}
-
-/**
- * Expand the sector frontier by adding 2 new procedural star nodes
- * near the tapped frontier node. Deterministic from the node id.
- */
-export function expandSectorFrontier(
-  frontierNodeId: string,
-  nodes: Record<string, StarNode>,
-  edges: readonly RouteEdge[],
-  seed = 7
-): FrontierExpansionResult {
-  const rng = createSeededRng(frontierNodeId, seed);
-  const origin = nodes[frontierNodeId];
-  if (!origin) return { nodes, edges, addedNodeIds: [] };
-
-  const existing = Object.values(nodes);
-  const usedNames = new Set(existing.map((n) => n.name));
-  const minSpacing = GAME_CONSTANTS.MIN_NODE_SPACING_LY;
-
-  const newNodes: StarNode[] = [];
-  const newEdges: RouteEdge[] = [];
-  const addedIds: string[] = [];
-
-  for (let i = 0; i < GAME_CONSTANTS.FRONTIER_NODES_PER_SCAN; i++) {
-    // Random angle and distance from origin (1.5–3.5 LY)
-    const angle = rng() * Math.PI * 2;
-    const distance = minSpacing * 1.5 + rng() * minSpacing * 2; // 2.25–5.25 LY
-
-    let candidate = {
-      x: origin.x + distance * Math.cos(angle),
-      y: origin.y + distance * Math.sin(angle),
-    };
-
-    // Ensure minimum spacing; if invalid, spiral outwards
-    const radius = distance;
-    let attempts = 0;
-    while (!isValidPosition(candidate, existing.concat(newNodes), minSpacing) && attempts < 24) {
-      attempts++;
-      const stepAngle = attempts * 0.8;
-      const stepRadius = minSpacing * 1.2 * attempts;
-      candidate = {
-        x: origin.x + (radius + stepRadius) * Math.cos(angle + stepAngle),
-        y: origin.y + (radius + stepRadius) * Math.sin(angle + stepAngle),
-      };
-    }
-
-    const name = generateStarName(`${frontierNodeId}::chart-${i + 1}`, usedNames);
-    usedNames.add(name);
-    const id = `${frontierNodeId}-chart-${i + 1}`;
-
-    const safety: 'Safe' | 'Unsafe' = rng() > 0.65 ? 'Unsafe' : 'Safe';
-    const bodyCount = 2 + Math.floor(rng() * 4); // 2–5 bodies
-
-    // Resource hints: pick 2–3 elements from common/uncommon pool
-    const hintPool = ['H', 'He', 'C', 'N', 'O', 'Fe', 'Si', 'Mg', 'Al', 'Ti', 'Au', 'Pt'];
-    const hints: string[] = [];
-    const hintCount = 2 + Math.floor(rng() * 2);
-    for (let h = 0; h < hintCount; h++) {
-      hints.push(hintPool[Math.floor(rng() * hintPool.length)]);
-    }
-
-    const node: StarNode = {
-      id,
-      name,
-      x: candidate.x,
-      y: candidate.y,
-      isDiscovered: false,
-      hasSpaceport: false,
-      isFrontier: true,
-      safety,
-      bodyCount,
-      resourceHints: hints,
-    };
-
-    const distanceLY =
-      Math.round(Math.hypot(candidate.x - origin.x, candidate.y - origin.y) * 10) / 10;
-    const edge: RouteEdge = {
-      id: `${frontierNodeId}--${id}`,
-      sourceId: frontierNodeId,
-      targetId: id,
-      distanceLY,
-      hasPirates: false,
-    };
-
-    newNodes.push(node);
-    newEdges.push(edge);
-    addedIds.push(id);
-  }
-
-  // Merge into copies
-  const mergedNodes = { ...nodes };
-  for (const n of newNodes) mergedNodes[n.id] = n;
-  const mergedEdges = [...edges, ...newEdges];
-
-  return { nodes: mergedNodes, edges: mergedEdges, addedNodeIds: addedIds };
 }

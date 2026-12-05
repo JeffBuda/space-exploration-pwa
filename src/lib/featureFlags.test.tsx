@@ -18,7 +18,6 @@ import {
   isControlEnabled,
   isDrawerTabEnabled,
   isFeatureEnabled,
-  isScreenEnabled,
   type DrawerTabId,
 } from './featureFlags';
 import { BottomDrawer } from '@/components/layout/BottomDrawer';
@@ -149,9 +148,6 @@ describe('FEATURE_REGISTRY manifest', () => {
   });
 
   it('domain selectors consult the registry', () => {
-    expect(isScreenEnabled('STAR_SYSTEM_HUB', false)).toBe(true);
-    expect(isScreenEnabled('WELCOME_BRIEFING', false)).toBe(false);
-    expect(isScreenEnabled('WELCOME_BRIEFING', true)).toBe(true);
     expect(isDrawerTabEnabled('log', false)).toBe(true);
     expect(isDrawerTabEnabled('log', true)).toBe(true);
     expect(isDrawerTabEnabled('debug', false)).toBe(true);
