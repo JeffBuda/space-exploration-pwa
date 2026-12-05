@@ -45,11 +45,10 @@ function renderHub(entries: readonly LogEntry[] = []) {
 
 async function openDrawerTab(name: string) {
   const drawer = screen.getByTestId('bottom-drawer');
-  if (!screen.queryByRole('tab', { name, selected: true })) {
-    const expand = screen.queryByRole('button', { name: 'Expand drawer, Nav tab' });
-    if (expand) await userEvent.click(expand);
-    await userEvent.click(within(drawer).getByRole('tab', { name }));
-  }
+  const isOpen = within(drawer).queryByRole('button', { name: 'Collapse drawer' }) !== null;
+  const tab = within(drawer).getByRole('tab', { name });
+  // Pressing a tab opens a collapsed drawer; pressing the active tab of an open one collapses it.
+  if (!(isOpen && tab.getAttribute('aria-selected') === 'true')) await userEvent.click(tab);
   return drawer;
 }
 

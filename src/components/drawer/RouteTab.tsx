@@ -217,7 +217,12 @@ function RouteActionBar({
   const hasLegs = summary.legs.length > 0;
   const showShortfall = hasLegs && !summary.canAfford;
   return (
-    <div className="space-y-1.5 pt-1">
+    // Sticky: Clear / Go! stay pinned to the bottom of the scrolling Nav panel, so they can
+    // never fall below the fold however long the itinerary or however short the screen.
+    <div
+      data-testid="route-action-bar"
+      className="sticky bottom-0 z-10 -mx-4 -mb-4 space-y-1.5 border-t border-border bg-card px-4 pb-4 pt-2"
+    >
       {showShortfall && (
         <div className="text-center text-xs text-[hsl(var(--color-danger))]">
           {`Insufficient Energy (Need ${summary.energyShortfall} EN · Max ${maxEnergy})`}

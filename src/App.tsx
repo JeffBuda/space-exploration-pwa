@@ -30,7 +30,7 @@ import { PirateLossScreen, PirateLossActionDock } from '@/components/screens/Pir
 import { VictoryScreen, VictoryActionDock } from '@/components/screens/VictoryScreen';
 import { resolveHudRegenLabel, resolveHudTitle } from '@/lib/hudTitle';
 import { WelcomeBackModal } from '@/components/screens/WelcomeBackModal';
-import { Screen } from '@/components/layout/Screen';
+import { Screen, type DrawerTabId } from '@/components/layout/Screen';
 import { StarSystemScreen, StarSystemActionDock } from '@/components/screens/StarSystemScreen';
 import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScreen';
 import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScreen';
@@ -44,13 +44,19 @@ import {
 import { usePersistentGame } from '@/hooks/usePersistentGame';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { formatLogEntry } from '@/components/layout/drawer/logFormat';
-import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
+import type { BottomDrawerTabData, DrawerState } from '@/components/layout/BottomDrawer';
 
 /** Orbital scan progress (0-100) from the engine's remaining-seconds timer. */
 function scanProgressPercent(scanned: boolean, remainingSeconds: number): number {
   if (scanned) return 100;
   const total = GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS;
   return Math.round(Math.min(1, Math.max(0, 1 - remainingSeconds / total)) * 100);
+}
+
+/** Landing descent progress (0-100) from the engine's remaining-seconds timer. */
+function descentProgressPercent(totalSeconds: number, remainingSeconds: number): number {
+  if (totalSeconds <= 0) return 100;
+  return Math.round(Math.min(1, Math.max(0, 1 - remainingSeconds / totalSeconds)) * 100);
 }
 
 function cargoSlots(cargo: Readonly<Record<string, number>>) {
@@ -107,8 +113,19 @@ function buildBodyMap(bodies: readonly EngineCelestialBody[]): Record<string, Ce
   return map;
 }
 
+/** Shell-owned drawer state, so docks can open the drawer (e.g. Open Star Chart). */
+interface DrawerControl {
+  state: DrawerState;
+  activeTab: DrawerTabId;
+  onStateChange: (state: DrawerState) => void;
+  onActiveTabChange: (tab: DrawerTabId) => void;
+  /** Slide the Nav tab (star chart) open over the current screen. */
+  openStarChart: () => void;
+}
+
 interface HubView {
   dispatch: GameDispatch;
+  drawer: DrawerControl;
   node: StarNode;
   bodies: readonly CelestialBody[];
   summary: RouteSummary;
@@ -124,6 +141,7 @@ interface HubView {
 
 interface TransitView {
   dispatch: GameDispatch;
+  drawer: DrawerControl;
   destinationHasSpaceport: boolean;
   firstLegDurationSeconds: number;
 }
@@ -183,6 +201,7 @@ function renderStarTravel(
   };
   const shellView: HubView = {
     dispatch: view.dispatch,
+    drawer: view.drawer,
     node: transitNode,
     bodies: [],
     summary: {
@@ -249,14 +268,7 @@ function renderPirateLoss(state: GameState) {
     const el = getElementBySymbol(slot.symbol);
     return { symbol: slot.symbol, name: el?.name ?? slot.symbol, quantity: slot.quantity };
   });
-  return (
-    <PirateLossScreen
-      stolenCargo={stolen}
-      energy={state.currentEnergy}
-      maxEnergy={state.maxEnergy}
-      hasEmptyHold={empty}
-    />
-  );
+  return <PirateLossScreen stolenCargo={stolen} hasEmptyHold={empty} />;
 }
 
 function renderVictory() {
@@ -367,18 +379,16 @@ function renderLandingApproach(
   const bodyId = state.selectedBodyId ?? '';
   const body = bodyById[bodyId];
   const safety = body?.safety ?? 'safe';
-  const safetyAction = body?.safety === 'safe' ? 'Safe' : 'Unsafe';
   const bodyLandingDuration = body?.landingDuration ?? 20;
-  const descentComplete =
-    state.gamePhase === 'LANDED_MINING' || state.gamePhase === 'UNSAFE_RECOVERY';
+  const remaining = state.descentRemainingSeconds;
   return (
     <LandingScreen
       bodyName={body?.name ?? bodyId ?? 'Body'}
       safety={safety}
       landingDurationSeconds={bodyLandingDuration}
-      descentProgress={0} // Controlled by action dock
-      descentComplete={descentComplete}
-      descentRemainingSeconds={bodyLandingDuration} // Controlled by action dock
+      descentProgress={descentProgressPercent(bodyLandingDuration, remaining)}
+      descentComplete={remaining <= 0}
+      descentRemainingSeconds={remaining}
     />
   );
 }
@@ -417,7 +427,6 @@ function renderLandedMining(
         dispatch({ type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: symbol } })
       }
       cycleProgressSeconds={state.miningProgressSeconds}
-      onAccelerate={(comboTier) => dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })}
     />
   );
 }
@@ -461,6 +470,10 @@ function renderShell(
         energy={currentEnergy}
         regenLabel={resolveHudRegenLabel(state.gamePhase)}
         tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
+        drawerState={view.drawer.state}
+        onDrawerStateChange={view.drawer.onStateChange}
+        activeTab={view.drawer.activeTab}
+        onActiveTabChange={view.drawer.onActiveTabChange}
         actionDock={actionDock}
         drawerData={{
           currentLocationId,
@@ -544,6 +557,7 @@ function renderShellScreen(
               : undefined
           }
           onContinueRoute={view.onContinueRoute}
+          onOpenStarChart={view.drawer.openStarChart}
         />
       );
     }
@@ -633,7 +647,13 @@ function renderShellScreen(
     case 'LANDED_MINING':
       return shell(
         renderLandedMining(state, view.dispatch, bodyById, view.node.name),
-        <MiningActionDock onTakeOff={() => view.dispatch({ type: 'TAKE_OFF' })} />
+        <MiningActionDock
+          canAccelerate={state.miningElement !== null}
+          onAccelerate={(comboTier) =>
+            view.dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })
+          }
+          onTakeOff={() => view.dispatch({ type: 'TAKE_OFF' })}
+        />
       );
     default:
       return shell(null);
@@ -738,6 +758,18 @@ export const App = () => {
     ]
   );
   const [routeError, setRouteError] = useState<string | null>(null);
+  const [drawerState, setDrawerState] = useState<DrawerState>('collapsed');
+  const [drawerTab, setDrawerTab] = useState<DrawerTabId>('nav');
+  const drawer: DrawerControl = {
+    state: drawerState,
+    activeTab: drawerTab,
+    onStateChange: setDrawerState,
+    onActiveTabChange: setDrawerTab,
+    openStarChart: () => {
+      setDrawerTab('nav');
+      setDrawerState('fullscreen');
+    },
+  };
 
   const summary = computeRouteSummary(
     mapNodes,
@@ -799,6 +831,7 @@ export const App = () => {
 
   const view: HubView = {
     dispatch,
+    drawer,
     node,
     bodies: screenBodies,
     summary,
@@ -813,6 +846,7 @@ export const App = () => {
 
   const transitView: TransitView = {
     dispatch,
+    drawer,
     destinationHasSpaceport,
     firstLegDurationSeconds: summary.legs[0]?.durationSeconds ?? 0,
   };

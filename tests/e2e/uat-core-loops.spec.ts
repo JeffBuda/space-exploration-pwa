@@ -219,7 +219,7 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask + bid);
 
     // Cargo tab: purchased element listed.
-    await tap(page, page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }));
+    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
     const drawer = page.locator('[data-testid="bottom-drawer"]');
     await page.getByRole('tab', { name: 'Cargo', exact: true }).click();
     await expect(drawer.getByText(symbol, { exact: true })).toBeVisible();
@@ -375,7 +375,7 @@ test.describe('UAT 3 — Unsafe Planet Soft-Failure Recovery', () => {
     await expect(page.getByText('Sol Spaceport')).toBeVisible();
     await expect(page.getByText('300 CR')).toBeVisible();
 
-    await tap(page, page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }));
+    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
     const drawer = page.locator('[data-testid="bottom-drawer"]');
     await page.getByRole('tab', { name: 'Cargo', exact: true }).click();
     await expect(drawer.getByText('Hold Empty')).toBeVisible();
@@ -389,7 +389,7 @@ test.describe('UAT 3 — Unsafe Planet Soft-Failure Recovery', () => {
 const MAP_SELECTOR = '[data-testid="star-map-canvas"]';
 
 async function openNavMap(page: Page): Promise<Locator> {
-  await tap(page, page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }));
+  await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
   const map = page.locator(MAP_SELECTOR);
   await expect(map).toBeVisible();
   // Give the SVG node layer a tick to lay out (and auto-fit) the star nodes.
@@ -469,8 +469,9 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     await expect(page.getByText('Anchored Itinerary (1 Hops)')).toBeVisible();
 
     // Engage warp, accelerate through transit with the time-skip clicker, arrive at the HUB.
+    // Go! closes the drawer on its own (no manual collapse step).
     await tap(page, page.getByRole('button', { name: 'Go!', exact: true }));
-    await tap(page, page.locator('button[aria-label="Collapse drawer"]'));
+    await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
     await tapClickerUntil(
       page,
@@ -481,7 +482,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
 
     // Arrival exposes ONLY the arrived system: no new nodes, and Scan System is offered.
     const energyBeforeScan = await topHudEnergy(page);
-    await tap(page, page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }));
+    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
     await expect(page.getByText(/Outgoing routes from .* are uncharted/)).toBeVisible();
     await page.waitForTimeout(500);
     expect((await renderedStarNames(page)).sort()).toEqual([...startNames].sort());
@@ -544,8 +545,9 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     expect(await topHudEnergy(page)).toBe(100); // energy not spent until engage
 
     // Engage warp → full-viewport StarTravelScreen, bottom drawer hidden.
+    // Go! closes the drawer on its own (no manual collapse step).
     await tap(page, page.getByRole('button', { name: 'Go!', exact: true }));
-    await tap(page, page.locator('button[aria-label="Collapse drawer"]'));
+    await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
 
     // Cancel hop (emergency drop) → origin node, leg energy spent, route cleared.
@@ -730,7 +732,7 @@ test.describe('UAT 7 — PWA Cache Invalidation Preserves IndexedDB', () => {
     await expect(page.getByText('777 CR')).toBeVisible();
 
     // Open the Game drawer tab and trigger Export Save (forces a save round-trip).
-    await tap(page, page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }));
+    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
     await page.getByRole('tab', { name: 'Game', exact: true }).click();
     const downloadPromise = page.waitForEvent('download');
     await tap(page, page.getByRole('button', { name: 'Export Save', exact: true }));

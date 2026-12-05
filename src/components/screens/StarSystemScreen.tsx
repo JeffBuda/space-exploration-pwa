@@ -1,6 +1,15 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { Globe, Shield, ShieldAlert, Store, ArrowRight, ScanLine } from 'lucide-react';
+import {
+  Globe,
+  Shield,
+  ShieldAlert,
+  Store,
+  ArrowRight,
+  ArrowLeft,
+  ScanLine,
+  Map,
+} from 'lucide-react';
 import { SOL_BODIES, type CelestialBody } from '@/lib/game';
 import type { RouteSummary } from '@/engine/mapTypes';
 
@@ -77,49 +86,83 @@ export interface StarSystemActionDockProps {
   hasSpaceport: boolean;
   /** Active route summary for the "Continue Route" CTA. */
   routeSummary?: RouteSummary;
-  /** Fired when the player taps Enter Spaceport. */
+  /** Fired when the player taps Back to Spaceport. */
   onOpenSpaceport?: () => void;
   /** Fired when the player taps Continue Route. */
   onContinueRoute?: () => void;
+  /** Fired when the player taps Open Star Chart (opens the drawer's Nav tab). */
+  onOpenStarChart?: () => void;
+}
+
+const DOCK_BUTTON_CLASS = 'min-h-[48px] w-full min-w-[44px]';
+
+function ContinueRouteButton({
+  summary,
+  onContinueRoute,
+}: {
+  summary: RouteSummary;
+  onContinueRoute: () => void;
+}) {
+  const firstLeg = summary.legs[0];
+  if (!firstLeg) return null;
+  return (
+    <ActionButton
+      variant="default"
+      className={DOCK_BUTTON_CLASS}
+      disabled={!summary.canAfford}
+      onClick={onContinueRoute}
+    >
+      <ArrowRight className="mr-2 h-4 w-4" />
+      {summary.canAfford
+        ? `Continue Route → ${firstLeg.toNodeName} (${firstLeg.energyCost} EN)`
+        : `Insufficient Energy (Need ${summary.energyShortfall} EN)`}
+    </ActionButton>
+  );
+}
+
+function StarChartButton({ primary, onClick }: { primary: boolean; onClick: () => void }) {
+  return (
+    <ActionButton
+      variant={primary ? 'default' : 'secondary'}
+      className={DOCK_BUTTON_CLASS}
+      onClick={onClick}
+    >
+      <Map className="mr-2 h-4 w-4" /> Open Star Chart
+    </ActionButton>
+  );
+}
+
+function BackToSpaceportButton({ onClick }: { onClick: () => void }) {
+  return (
+    <ActionButton variant="secondary" className={DOCK_BUTTON_CLASS} onClick={onClick}>
+      <ArrowLeft className="mr-2 h-4 w-4" />
+      <Store className="mr-2 h-4 w-4" /> Back to Spaceport
+    </ActionButton>
+  );
 }
 
 /**
- * StarSystemActionDock — state-change action bar for star system hub.
- * Renders: Spaceport (if available), Continue Route (if route exists).
+ * StarSystemActionDock — state-change action bar for the star system hub, so the
+ * player is never stuck here. Stack, primary first:
+ *  - Continue Route (when a route is plotted), else Open Star Chart (plan one)
+ *  - Open Star Chart (secondary, when a route is already plotted)
+ *  - Back to Spaceport (secondary, only at systems that have one)
  */
 export function StarSystemActionDock({
   hasSpaceport,
   routeSummary,
   onOpenSpaceport,
   onContinueRoute,
+  onOpenStarChart,
 }: StarSystemActionDockProps) {
-  const firstLeg = routeSummary?.legs[0];
-  const hasRoute = !!firstLeg;
-  const canAfford = routeSummary?.canAfford ?? false;
+  const hasRoute = (routeSummary?.legs.length ?? 0) > 0 && !!onContinueRoute;
   return (
     <div className="flex w-full flex-col gap-2">
-      {hasSpaceport && onOpenSpaceport && (
-        <ActionButton
-          variant="secondary"
-          className="min-h-[48px] w-full min-w-[44px]"
-          onClick={onOpenSpaceport}
-        >
-          <Store className="mr-2 h-4 w-4" /> Spaceport
-        </ActionButton>
+      {hasRoute && routeSummary && onContinueRoute && (
+        <ContinueRouteButton summary={routeSummary} onContinueRoute={onContinueRoute} />
       )}
-      {hasRoute && onContinueRoute && (
-        <ActionButton
-          variant="default"
-          className="min-h-[48px] w-full min-w-[44px]"
-          disabled={!canAfford}
-          onClick={onContinueRoute}
-        >
-          <ArrowRight className="mr-2 h-4 w-4" />
-          {canAfford
-            ? `Continue Route → ${firstLeg.toNodeName} (${firstLeg.energyCost} EN)`
-            : `Insufficient Energy (Need ${routeSummary.energyShortfall} EN)`}
-        </ActionButton>
-      )}
+      {onOpenStarChart && <StarChartButton primary={!hasRoute} onClick={onOpenStarChart} />}
+      {hasSpaceport && onOpenSpaceport && <BackToSpaceportButton onClick={onOpenSpaceport} />}
     </div>
   );
 }
@@ -128,7 +171,8 @@ export function StarSystemActionDock({
  * StarSystemScreen — orbital hub at a star system (STAR_SYSTEM_HUB).
  * Shows system name + safety badge, celestial bodies with pre-scan spectral
  * resource hints, Select Body per body.
- * CTA buttons (Spaceport, Continue Route) are rendered via the Screen's actionDock prop.
+ * CTA buttons (Continue Route, Open Star Chart, Back to Spaceport) are rendered via the
+ * Screen's actionDock prop.
  */
 export function StarSystemScreen({
   systemName = 'Sol',

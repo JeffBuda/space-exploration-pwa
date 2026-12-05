@@ -1,0 +1,188 @@
+/**
+ * Layout audit (Chromium + WebKit, iPhone 14 390x844).
+ *
+ * The earlier suites asserted "the button is visible" and "dock sits above the drawer",
+ * and the UAT helpers fired `dispatchEvent('click')`, so a drawer clipped to 52px, CTAs
+ * pushed below the fold, and a HUD flush against the iOS status bar all shipped green.
+ *
+ * This spec walks EVERY game phase x EVERY drawer tab and asks the browser, for each
+ * control: is it clipped? is it covered? is it off-screen? (helpers/layoutAudit.ts) —
+ * plus the shell-level contracts the audit cannot express:
+ *   - the drawer is an overlay: opening it never moves the screen's content or dock
+ *   - the Top HUD clears the iOS safe-area inset and is never flush with the top edge
+ *   - Nav tab Go! / Clear are visible without scrolling
+ */
+import { test, expect, type Page } from '@playwright/test';
+import { seedGameRun } from './helpers/seedIndexedDb';
+import {
+  DRAWER_TABS,
+  collapseDrawer,
+  pressDrawerTab,
+  waitForDrawerSettled,
+} from './helpers/drawer';
+import { expectCleanLayout, expectVisibleWithoutScrolling } from './helpers/layoutAudit';
+import { N1, PHASE_SCENARIOS, baseSeed, hubSeed } from './helpers/phaseScenarios';
+
+test.use({ baseURL: 'http://localhost:4173/space-exploration-pwa/' });
+
+/** Wait until an element's box is identical across consecutive frames (initial render settled). */
+async function settledBoxOf(page: Page, testId: string) {
+  await page.waitForFunction(
+    (id) =>
+      new Promise<boolean>((resolve) => {
+        const el = document.querySelector(`[data-testid="${id}"]`);
+        if (!el) return resolve(false);
+        let last = JSON.stringify(el.getBoundingClientRect());
+        let stable = 0;
+        const step = () => {
+          const now = JSON.stringify(el.getBoundingClientRect());
+          stable = now === last ? stable + 1 : 0;
+          last = now;
+          if (stable >= 10) resolve(true);
+          else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+    testId
+  );
+  return boxOf(page, testId);
+}
+
+async function boxOf(page: Page, testId: string) {
+  const box = await page.getByTestId(testId).boundingBox();
+  if (!box) throw new Error(`${testId} has no bounding box`);
+  return box;
+}
+
+test.describe('Every phase x every drawer tab: nothing clipped, covered or off-screen', () => {
+  for (const { name, state } of PHASE_SCENARIOS) {
+    test(`${name}`, async ({ page }) => {
+      await seedGameRun(page, { state, lastTimestampMs: Date.now() });
+      await expectCleanLayout(page, `${name} / drawer collapsed`);
+      for (const tab of DRAWER_TABS) {
+        await pressDrawerTab(page, tab);
+        await expectCleanLayout(page, `${name} / ${tab} tab open`);
+        await collapseDrawer(page);
+      }
+    });
+  }
+});
+
+test.describe('Collapsed drawer', () => {
+  test('is fully on screen: every tab sits inside the drawer, which sits inside the viewport', async ({
+    page,
+  }) => {
+    await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
+    const drawer = await boxOf(page, 'bottom-drawer');
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('no viewport');
+    expect(drawer.y + drawer.height, 'drawer bottom').toBeLessThanOrEqual(viewport.height + 0.5);
+    for (const tab of DRAWER_TABS) {
+      const box = await page.getByRole('tab', { name: tab, exact: true }).boundingBox();
+      if (!box) throw new Error(`tab ${tab} missing`);
+      expect(box.y, `${tab} tab top inside drawer`).toBeGreaterThanOrEqual(drawer.y - 0.5);
+      expect(box.y + box.height, `${tab} tab bottom inside drawer`).toBeLessThanOrEqual(
+        drawer.y + drawer.height + 0.5
+      );
+    }
+  });
+});
+
+test.describe('Drawer is an overlay: it never reflows screen content', () => {
+  const docked = PHASE_SCENARIOS.filter((p) => p.dock && p.name !== 'INSTALL_GATE');
+  for (const { name, state } of docked) {
+    test(`${name} — dock and content stay put while the drawer opens over them`, async ({
+      page,
+    }) => {
+      await seedGameRun(page, { state, lastTimestampMs: Date.now() });
+      const dockBefore = await settledBoxOf(page, 'screen-action-dock');
+      const mainBefore = await settledBoxOf(page, 'screen-main');
+      for (const tab of ['Cargo', 'Nav'] as const) {
+        await pressDrawerTab(page, tab);
+        expect((await boxOf(page, 'bottom-drawer')).height).toBeGreaterThan(
+          dockBefore.height + 100
+        );
+        const dockOpen = await page.getByTestId('screen-action-dock').boundingBox();
+        expect(dockOpen?.y, `${name} / ${tab}: dock moved`).toBeCloseTo(dockBefore.y, 0);
+        expect(dockOpen?.height, `${name} / ${tab}: dock resized`).toBeCloseTo(
+          dockBefore.height,
+          0
+        );
+        const mainOpen = await page.getByTestId('screen-main').boundingBox();
+        expect(mainOpen?.height, `${name} / ${tab}: content resized`).toBeCloseTo(
+          mainBefore.height,
+          0
+        );
+        await collapseDrawer(page);
+      }
+    });
+  }
+
+  test('an open drawer is painted above the screen content (z-order)', async ({ page }) => {
+    await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
+    await pressDrawerTab(page, 'Cargo');
+    const dock = await boxOf(page, 'screen-action-dock');
+    const topmostInsideDrawer = await page.evaluate(
+      ({ x, y }) =>
+        document.elementFromPoint(x, y)?.closest('[data-testid="bottom-drawer"]') !== null,
+      { x: dock.x + dock.width / 2, y: dock.y + dock.height / 2 }
+    );
+    expect(topmostInsideDrawer, 'drawer must cover the dock, not sit beside it').toBe(true);
+  });
+});
+
+test.describe('Top HUD safe area (iOS notch / status bar)', () => {
+  async function hudTitleTop(page: Page): Promise<number> {
+    return page.getByTestId('top-hud-bar').evaluate((hud) => {
+      const title = hud.querySelector('span');
+      return (title ?? hud).getBoundingClientRect().top;
+    });
+  }
+
+  test('has breathing room above the title even with no inset reported', async ({ page }) => {
+    await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
+    await page.evaluate(() => document.documentElement.style.setProperty('--sat', '0px'));
+    expect(await hudTitleTop(page)).toBeGreaterThanOrEqual(20);
+  });
+
+  test('clears the safe-area-inset-top an iPhone reports', async ({ page }) => {
+    await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
+    await page.evaluate(() => document.documentElement.style.setProperty('--sat', '59px'));
+    expect(await hudTitleTop(page)).toBeGreaterThanOrEqual(59);
+  });
+
+  test('viewport opts in to safe-area insets (viewport-fit=cover)', async ({ page }) => {
+    await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
+    const content = await page.locator('meta[name="viewport"]').getAttribute('content');
+    expect(content).toContain('viewport-fit=cover');
+  });
+});
+
+test.describe('Nav tab route actions', () => {
+  // A valid single-hop chain anchored at Sol (the engine rejects non-contiguous routes).
+  const routed = baseSeed({ ...hubSeed, activeRoute: [N1] });
+
+  test('Clear and Go! are visible without scrolling', async ({ page }) => {
+    await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
+    await pressDrawerTab(page, 'Nav');
+    await expectVisibleWithoutScrolling(
+      page.getByRole('button', { name: 'Clear', exact: true }),
+      'Nav tab Clear'
+    );
+    await expectVisibleWithoutScrolling(
+      page.getByRole('button', { name: 'Go!', exact: true }),
+      'Nav tab Go!'
+    );
+  });
+
+  test('pressing Go! engages warp and closes the drawer', async ({ page }) => {
+    await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
+    await pressDrawerTab(page, 'Nav');
+    await page.getByRole('button', { name: 'Go!', exact: true }).click();
+    await waitForDrawerSettled(page);
+    await expect(page.getByTestId('top-hud-bar')).toContainText('Traveling');
+    const drawer = await boxOf(page, 'bottom-drawer');
+    const viewport = page.viewportSize();
+    expect(drawer.height, 'drawer collapsed after Go!').toBeLessThan((viewport?.height ?? 844) / 4);
+  });
+});

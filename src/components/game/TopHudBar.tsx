@@ -48,7 +48,7 @@ export function TopHudBar({
     <div
       data-testid="top-hud-bar"
       className={cn(
-        'w-full shrink-0 border-b border-border bg-background px-4 pb-3 pt-[max(0.75rem,var(--sat))] shadow-sm',
+        'w-full shrink-0 border-b border-border bg-background px-4 pb-3 pt-[calc(max(var(--sat),0.75rem)+0.75rem)] shadow-sm',
         className
       )}
     >

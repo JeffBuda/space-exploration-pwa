@@ -6,8 +6,6 @@ import { ShieldAlert, HeartPulse } from 'lucide-react';
 
 export interface PirateLossScreenProps {
   stolenCargo?: { symbol: string; name: string; quantity: number }[];
-  energy?: number;
-  maxEnergy?: number;
   hasEmptyHold?: boolean;
 }
 
@@ -18,14 +16,11 @@ export interface PirateLossScreenProps {
  */
 export function PirateLossScreen({
   stolenCargo = [],
-  energy = 0,
-  maxEnergy = 100,
   hasEmptyHold = false,
 }: PirateLossScreenProps) {
   // Empty hold → thruster-damage energy penalty (clamped at 0 by the reducer).
   // Non-empty hold → cargo stolen; no energy penalty.
   const damage = hasEmptyHold ? PIRATE_EMPTY_HOLD_ENERGY_PENALTY : 0;
-  const clampedEnergy = Math.max(0, energy - damage);
 
   const stolenCargoList = hasEmptyHold
     ? []
@@ -55,9 +50,6 @@ export function PirateLossScreen({
       <div className="w-full space-y-1 rounded-lg border border-border bg-muted/30 p-3 text-center">
         <p className="text-xs text-secondary-foreground">Thrust Damage</p>
         <p className="font-mono font-bold text-destructive">-{damage} EN Thruster Damage</p>
-        <p className="font-mono text-xs text-muted-foreground">
-          Energy now: {clampedEnergy} / {maxEnergy}
-        </p>
       </div>
     </div>
   );

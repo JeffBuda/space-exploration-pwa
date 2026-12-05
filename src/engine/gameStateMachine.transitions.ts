@@ -13,7 +13,7 @@ import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed } from './universeGenerator';
 import { applyArrivalDiscovery, getKnownUniverseSubgraph } from './starMapDiscovery';
 import { isValidAnchoredRoute } from './routeEngine';
-import { advanceMiningTime } from './mining';
+import { advanceMiningTime, withDefaultMiningElement } from './mining';
 import { computePirateToll, isAmbushPending } from './pirates';
 
 // ── Phase-independent overlays ───────────────────────────────────────────────
@@ -269,11 +269,11 @@ function timeSkipLandingApproach(state: GameState, skip: number): GameState {
       ? (next.universeBodies[next.currentLocationId]?.find((b) => b.id === bodyId)?.safety ??
         'Safe')
       : 'Safe';
-    next = {
+    next = withDefaultMiningElement({
       ...next,
       descentRemainingSeconds: 0,
       gamePhase: safety === 'Safe' ? 'LANDED_MINING' : 'UNSAFE_RECOVERY',
-    };
+    });
   }
   return next;
 }
@@ -491,7 +491,10 @@ function tickLandingApproach(state: GameState, deltaSeconds: number): GameState 
       ? (next.universeBodies[next.currentLocationId]?.find((b) => b.id === bodyId)?.safety ??
         'Safe')
       : 'Safe';
-    next = { ...next, gamePhase: safety === 'Safe' ? 'LANDED_MINING' : 'UNSAFE_RECOVERY' };
+    next = withDefaultMiningElement({
+      ...next,
+      gamePhase: safety === 'Safe' ? 'LANDED_MINING' : 'UNSAFE_RECOVERY',
+    });
   }
   return next;
 }

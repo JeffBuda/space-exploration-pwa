@@ -1,0 +1,125 @@
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { RouteSummary } from '@/engine/mapTypes';
+import { BottomDrawer, type DrawerState } from './BottomDrawer';
+
+const ROUTE: RouteSummary = {
+  legs: [
+    {
+      legIndex: 0,
+      fromNodeId: 'sol',
+      toNodeId: 'alpha',
+      toNodeName: 'Alpha',
+      distanceLY: 4,
+      energyCost: 10,
+      durationSeconds: 60,
+    },
+  ],
+  totalDistanceLY: 4,
+  totalEnergyCost: 10,
+  totalDurationSeconds: 60,
+  canAfford: true,
+  energyShortfall: 0,
+};
+
+function Harness({ onGo = vi.fn() }: { onGo?: () => void }) {
+  const [state, setState] = useState<DrawerState>('collapsed');
+  return (
+    <>
+      <output data-testid="state">{state}</output>
+      <BottomDrawer
+        tabs={['nav', 'cargo']}
+        drawerState={state}
+        onDrawerStateChange={setState}
+        drawerData={{ summary: ROUTE, activeRoute: ['alpha'], onEngageWarp: onGo }}
+      />
+    </>
+  );
+}
+
+const drawerState = () => screen.getByTestId('state').textContent;
+
+/** jsdom's PointerEvent drops clientY; a MouseEvent with a pointer* type carries it to React. */
+const pointer = (el: Element, type: 'pointerdown' | 'pointerup', clientY: number) =>
+  fireEvent(el, new MouseEvent(type, { bubbles: true, clientY }));
+
+describe('BottomDrawer overlay', () => {
+  it('collapsed: only the tab bar is rendered — no handle bar, header or panel', () => {
+    render(<Harness />);
+    const drawer = screen.getByTestId('bottom-drawer');
+    expect(within(drawer).getAllByRole('tab')).toHaveLength(2);
+    expect(screen.queryByTestId('bottom-drawer-header')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tabpanel')).not.toBeInTheDocument();
+    // No decorative grab handle (the grey pill that used to sit at the left).
+    expect(drawer.querySelector('.bg-muted.rounded-full')).toBeNull();
+  });
+
+  it('is an absolutely positioned overlay layer above the screen, with a pass-through shell', () => {
+    render(<Harness />);
+    const layer = screen.getByTestId('bottom-drawer-layer');
+    expect(layer.className).toContain('absolute');
+    expect(layer.className).toContain('z-30');
+    expect(layer.className).toContain('pointer-events-none');
+    expect(screen.getByTestId('bottom-drawer').className).toContain('absolute');
+  });
+
+  it('pressing the Nav tab opens fullscreen; another tab opens expanded; the same tab collapses', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    expect(drawerState()).toBe('fullscreen');
+    expect(screen.getByTestId('bottom-drawer').className).toContain('h-full');
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
+    expect(drawerState()).toBe('expanded');
+    expect(screen.getByTestId('bottom-drawer').className).toContain('h-[55%]');
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
+    expect(drawerState()).toBe('collapsed');
+  });
+
+  it('keeps the tab bar below the panel so the tabs never move while the drawer opens', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
+    const tablist = screen.getByRole('tablist');
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.compareDocumentPosition(tablist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('the close button, the scrim, and a downward swipe on the header all collapse it', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse drawer' }));
+    expect(drawerState()).toBe('collapsed');
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
+    await userEvent.click(screen.getByTestId('bottom-drawer-scrim'));
+    expect(drawerState()).toBe('collapsed');
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
+    const header = screen.getByTestId('bottom-drawer-header');
+    pointer(header, 'pointerdown', 100);
+    pointer(header, 'pointerup', 110); // too short: stays open
+    expect(drawerState()).toBe('expanded');
+    pointer(header, 'pointerdown', 100);
+    pointer(header, 'pointerup', 220);
+    expect(drawerState()).toBe('collapsed');
+  });
+
+  it('Go! in the Nav tab engages warp and closes the drawer', async () => {
+    const onGo = vi.fn();
+    render(<Harness onGo={onGo} />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    expect(drawerState()).toBe('fullscreen');
+    await userEvent.click(screen.getByRole('button', { name: 'Go!' }));
+    expect(onGo).toHaveBeenCalledTimes(1);
+    expect(drawerState()).toBe('collapsed');
+  });
+
+  it('works uncontrolled too', async () => {
+    render(<BottomDrawer tabs={['cargo']} defaultTab="cargo" />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
+    expect(screen.getByRole('tabpanel')).toBeInTheDocument();
+  });
+});

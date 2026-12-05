@@ -63,6 +63,65 @@ describe('engine-owned mining timer', () => {
   });
 });
 
+describe('landing auto-starts extraction', () => {
+  const base = createInitialGameState('mining-auto-seed');
+  const body = base.universeBodies['sol']?.find(
+    (b) => b.safety === 'Safe' && b.minableElements.length > 0
+  );
+  if (!body) throw new Error('fixture: safe minable Sol body');
+  const first = body.minableElements[0] ?? '';
+  const onSurface = (overrides: Partial<GameState> = {}): GameState => ({
+    ...base,
+    gamePhase: 'LANDED_MINING',
+    selectedBodyId: body.id,
+    scannedBodyIds: [body.id],
+    miningElement: null,
+    ...overrides,
+  });
+  const descending = (remaining: number): GameState =>
+    onSurface({ gamePhase: 'LANDING_APPROACH', descentRemainingSeconds: remaining });
+
+  it('a TICK that completes the descent lands with the first minable element selected', () => {
+    const r = gameReducer(descending(1), tick(2));
+    expect(r.gamePhase).toBe('LANDED_MINING');
+    expect(r.miningElement).toBe(first);
+    expect(r.miningProgressSeconds).toBe(0);
+  });
+
+  it('a TIME_SKIP_CLICK that completes the descent lands with the element selected', () => {
+    const r = gameReducer(descending(1), { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } });
+    expect(r.gamePhase).toBe('LANDED_MINING');
+    expect(r.miningElement).toBe(first);
+  });
+
+  it('the extraction cycle counts up on its own after touchdown (no element tap needed)', () => {
+    const landedState = gameReducer(descending(1), tick(1));
+    const later = gameReducer(landedState, tick(5));
+    expect(later.miningProgressSeconds).toBeCloseTo(5);
+  });
+
+  it('heals a landed state that has no element (older saves) on the next tick or skip', () => {
+    expect(gameReducer(onSurface(), tick(3))).toMatchObject({ miningElement: first });
+    const skipped = gameReducer(onSurface(), {
+      type: 'TIME_SKIP_CLICK',
+      payload: { comboTier: 0 },
+    });
+    expect(skipped.miningElement).toBe(first);
+    expect(skipped.miningProgressSeconds).toBeCloseTo(1);
+  });
+
+  it('never overrides the element the player already chose', () => {
+    const other = body.minableElements[1] ?? first;
+    const r = gameReducer(onSurface({ miningElement: other }), tick(3));
+    expect(r.miningElement).toBe(other);
+  });
+
+  it('only defaults while landed: an unsafe touchdown does not start mining', () => {
+    const r = gameReducer(onSurface({ gamePhase: 'UNSAFE_RECOVERY' }), tick(3));
+    expect(r.miningElement).toBeNull();
+  });
+});
+
 describe('seeded pirate lanes', () => {
   const universe = generateUniverseFromSeed('pirate-lane-seed');
 
