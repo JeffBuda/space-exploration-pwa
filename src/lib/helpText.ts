@@ -49,6 +49,9 @@ const HELP_BY_PHASE: Readonly<Record<GamePhase, (state: HelpTextState) => string
   STAR_SYSTEM_HUB: hubHelp,
   SPACEPORT_WELCOME: spaceportHelp,
   SPACEPORT_MARKET: fixed('Market. Pick an element, set a quantity, then Buy or Sell.'),
+  SPACEPORT_JOB_BOARD: fixed(
+    'Job Board. Tap a listing to review it, then Accept Contract (deposit due now). Deliver at the destination before time runs out.'
+  ),
   IN_TRANSIT: fixed('Warping. Tap Go Faster to speed the hop, or Cancel Hop to drop out.'),
   PIRATE_ENCOUNTER: fixed('Pirate ambush! Tap Pulse Thrusters to charge your escape in time.'),
   PIRATE_LOSS: fixed('Pirates took some cargo. Continue Transit to resume your hop.'),

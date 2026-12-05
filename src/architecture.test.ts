@@ -40,6 +40,7 @@ const PHASES: Record<GamePhase, Partial<GameState>> = {
   STAR_SYSTEM_HUB: {},
   SPACEPORT_WELCOME: {},
   SPACEPORT_MARKET: {},
+  SPACEPORT_JOB_BOARD: {},
   IN_TRANSIT: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },
   PIRATE_ENCOUNTER: { activeHop: hop, activeRoute: [SOL_NEIGHBOR], ambushRemainingSeconds: 30 },
   PIRATE_LOSS: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },

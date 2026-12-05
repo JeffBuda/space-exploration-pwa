@@ -23,6 +23,29 @@ import {
 } from '@/lib/persistence';
 import { copyTextSyncSafe, type LogEntry, type RuntimeError, logStorage } from '@/lib/logStorage';
 
+/** Mirror offline contract expiries into the Log (as one big TICK) so the Log tab can alert on them. */
+function logOfflineContractExpiries(resolution: OfflineResolution, before: GameState): void {
+  const expired = resolution.summary.expiredContracts;
+  if (!expired || expired.length === 0) return;
+  const last = logStorage.getLogSnapshotSync().entries.at(-1);
+  logStorage.appendEntry({
+    seq: (last?.seq ?? 0) + 1,
+    timestampMs: Date.now(),
+    action: {
+      type: 'TICK',
+      payload: { deltaMs: resolution.elapsedMs, deltaSeconds: resolution.elapsedSeconds },
+    },
+    fromPhase: before.gamePhase,
+    toPhase: resolution.state.gamePhase,
+    stateDiff: {
+      recentExpiredContracts: {
+        prev: before.recentExpiredContracts,
+        next: resolution.state.recentExpiredContracts,
+      },
+    },
+  });
+}
+
 const SEED = 'sol-prime-001';
 const DEBOUNCE_SNAPSHOT_MS = 5000;
 const APP_VERSION = '1.0.0';
@@ -110,7 +133,9 @@ export function usePersistentGame(): UsePersistentGameReturn {
   useEffect((): (() => void) => {
     let cancelled = false;
     const boot = async (): Promise<void> => {
-      void logStorage.hydrate();
+      const hydration = logStorage.hydrate().catch(() => {
+        // A missing log mirror is non-fatal.
+      });
       const saved = await loadSavedRun();
       if (cancelled) return;
       if (!saved) {
@@ -120,6 +145,8 @@ export function usePersistentGame(): UsePersistentGameReturn {
       }
       const resolution = resolveOfflineProgression(saved.state, Date.now(), saved.lastTimestampMs);
       setState(resolution.state);
+      await hydration;
+      logOfflineContractExpiries(resolution, saved.state);
       logStorage.resetBaseline(resolution.state);
       if (resolution.showWelcomeBack) setWelcomeBack(resolution);
       setHydrated(true);
@@ -139,6 +166,7 @@ export function usePersistentGame(): UsePersistentGameReturn {
       if (elapsedMs > OFFLINE_WELCOME_BACK_THRESHOLD_MS) {
         const resolution = resolveOfflineProgression(state, Date.now(), saved.lastTimestampMs);
         setState(resolution.state);
+        logOfflineContractExpiries(resolution, state);
         if (resolution.showWelcomeBack) setWelcomeBack(resolution);
       }
     };

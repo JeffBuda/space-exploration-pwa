@@ -515,6 +515,7 @@ const PHASE_DECIDERS: Readonly<Record<GamePhase, (state: GameState) => Decision>
   SPACEPORT_WELCOME: decideDock,
   STAR_SYSTEM_HUB: decideDock,
   SPACEPORT_MARKET: decideMarket,
+  SPACEPORT_JOB_BOARD: () => decide({ type: 'LEAVE_JOB_BOARD' }, 'the bot ignores contracts'),
   IN_TRANSIT: decideTransit,
   // Optimal survival: pulse-evade immediately (keeps cargo, costs nothing).
   PIRATE_ENCOUNTER: () => decide({ type: 'EVADE_PULSE', payload: { evaded: true } }, 'evade'),

@@ -158,6 +158,26 @@ describe('persistRun / loadSavedRun round trip', () => {
     expect(await loadSavedRun()).toBeNull();
   });
 
+  it('migrates a pre-Job-Board save by defaulting the contract fields', async () => {
+    const legacy = {
+      ...baseState(),
+      activeContracts: undefined,
+      recentExpiredContracts: undefined,
+      elapsedSeconds: undefined,
+    } as unknown as GameState;
+    await persistRun(legacy, SAVED_AT);
+    const loaded = await loadSavedRun();
+    expect(loaded?.state.activeContracts).toEqual([]);
+    expect(loaded?.state.recentExpiredContracts).toEqual([]);
+    expect(loaded?.state.elapsedSeconds).toBe(0);
+  });
+
+  it('rejects a save with malformed contracts', async () => {
+    const bad = { ...baseState(), activeContracts: [{ id: 1 }] } as unknown as GameState;
+    await persistRun(bad, SAVED_AT);
+    expect(await loadSavedRun()).toBeNull();
+  });
+
   it('persisting again overwrites the previous run', async () => {
     const first = baseState();
     const second = deepFreeze({ ...baseState(), credits: 250, currentEnergy: 60 });
@@ -196,6 +216,20 @@ describe('exportSave', () => {
 describe('importSave', () => {
   const validPayload = (state: GameState) =>
     JSON.stringify({ schema: 'space_idle_save_v1', state, lastTimestampMs: SAVED_AT });
+
+  it('migrates an export from before the Job Board (no contract fields)', () => {
+    const { activeContracts, recentExpiredContracts, elapsedSeconds, ...legacy } = baseState();
+    void [activeContracts, recentExpiredContracts, elapsedSeconds];
+    const restored = importSave(validPayload(legacy as unknown as GameState));
+    expect(restored?.state.activeContracts).toEqual([]);
+    expect(restored?.state.recentExpiredContracts).toEqual([]);
+    expect(restored?.state.elapsedSeconds).toBe(0);
+  });
+
+  it('rejects a non-object payload and a null state', () => {
+    expect(importSave('null')).toBeNull();
+    expect(importSave(JSON.stringify({ schema: 'space_idle_save_v1', state: null }))).toBeNull();
+  });
 
   it('restores a validated save payload', async () => {
     const state = deepFreeze({

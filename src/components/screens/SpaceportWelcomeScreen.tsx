@@ -1,7 +1,9 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { Store, RotateCcw, ArrowRight, Shield, Map } from 'lucide-react';
+import { Store, RotateCcw, ArrowRight, Shield, Map, ClipboardList } from 'lucide-react';
 import type { RouteSummary } from '@/engine/mapTypes';
+import { ReadyDeliveryList } from '@/components/contracts/ReadyDeliveryList';
+import { readyDeliveries, type DeliveryItem, type SystemNameResolver } from '@/lib/contractView';
 
 const SPACEPORT_HIGHLIGHTS = [
   'Local Market Active',
@@ -87,6 +89,8 @@ function SpaceportActions({
   onUndock,
   onContinueRoute,
   onOpenStarMap,
+  jobBoardLabel,
+  onOpenJobBoard,
 }: {
   hasRoute: boolean;
   canAfford: boolean;
@@ -96,11 +100,16 @@ function SpaceportActions({
   onUndock?: () => void;
   onContinueRoute?: () => void;
   onOpenStarMap?: () => void;
+  jobBoardLabel: string;
+  onOpenJobBoard?: () => void;
 }) {
   return (
     <div className="w-full space-y-2">
       <ActionButton variant="default" className="w-full" onClick={onEnterMarket}>
         <Store className="mr-2 h-4 w-4" /> Enter Spaceport Market
+      </ActionButton>
+      <ActionButton variant="secondary" className="w-full" onClick={onOpenJobBoard}>
+        <ClipboardList className="mr-2 h-4 w-4" /> {jobBoardLabel}
       </ActionButton>
       <ActionButton variant="default" className="w-full" onClick={onOpenStarMap}>
         <Map className="mr-2 h-4 w-4" /> Open Star Map
@@ -141,6 +150,10 @@ export function SpaceportWelcomeScreen({
   onUndock,
   onContinueRoute,
   onOpenStarMap,
+  deliveries = [],
+  nameOf = (id) => id,
+  onOpenJobBoard,
+  onCompleteContract,
 }: {
   systemName?: string;
   /** HUD bar: contextual screen name (e.g. "In Space Port Sol") */
@@ -153,8 +166,15 @@ export function SpaceportWelcomeScreen({
   onUndock?: () => void;
   onContinueRoute?: () => void;
   onOpenStarMap?: () => void;
+  /** Active contracts with delivery status; those due here render as Complete Delivery cards. */
+  deliveries?: readonly DeliveryItem[];
+  nameOf?: SystemNameResolver;
+  onOpenJobBoard?: () => void;
+  onCompleteContract?: (contractId: string) => void;
 }) {
   const cta = continueRouteCTA(routeSummary);
+  const readyCount = readyDeliveries(deliveries).length;
+  const jobBoardLabel = readyCount > 0 ? `Job Board (${readyCount} Ready)` : 'Job Board';
 
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
@@ -166,7 +186,12 @@ export function SpaceportWelcomeScreen({
         maxEnergy={maxEnergy}
         cargoCount={cargoCount}
       />
+      {onCompleteContract ? (
+        <ReadyDeliveryList items={deliveries} nameOf={nameOf} onComplete={onCompleteContract} />
+      ) : null}
       <SpaceportActions
+        jobBoardLabel={jobBoardLabel}
+        onOpenJobBoard={onOpenJobBoard}
         hasRoute={cta.hasRoute}
         canAfford={cta.canAfford}
         energyShortfall={cta.energyShortfall}

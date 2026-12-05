@@ -50,6 +50,7 @@ const phaseOverrides: Record<GamePhase, Partial<GameState>> = {
   STAR_SYSTEM_HUB: {},
   SPACEPORT_WELCOME: {},
   SPACEPORT_MARKET: {},
+  SPACEPORT_JOB_BOARD: {},
   IN_TRANSIT: {
     activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 60, energyCost: 42 },
   },
@@ -67,6 +68,7 @@ const phaseMarkers: Record<GamePhase, string> = {
   STAR_SYSTEM_HUB: 'Sol',
   SPACEPORT_WELCOME: 'Sol Spaceport',
   SPACEPORT_MARKET: 'Bid',
+  SPACEPORT_JOB_BOARD: 'Available Contracts',
   IN_TRANSIT: 'Warp progress',
   ORBITING_BODY: 'Sol b',
   LANDING_APPROACH: 'Sol b',
@@ -99,6 +101,7 @@ describe('FEATURE_REGISTRY manifest', () => {
       'STAR_SYSTEM_HUB',
       'SPACEPORT_WELCOME',
       'SPACEPORT_MARKET',
+      'SPACEPORT_JOB_BOARD',
       'IN_TRANSIT',
       'ORBITING_BODY',
       'LANDING_APPROACH',

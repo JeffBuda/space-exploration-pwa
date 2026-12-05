@@ -9,6 +9,12 @@ import { WelcomeScreen } from '@/components/screens/WelcomeScreen';
 import { StarSystemScreen, StarSystemActionDock } from '@/components/screens/StarSystemScreen';
 import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScreen';
 import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScreen';
+import {
+  SpaceportJobBoardScreen,
+  SpaceportJobBoardActionDock,
+} from '@/components/contracts/SpaceportJobBoardScreen';
+import { createInitialGameState } from '@/engine/gameStateMachine';
+import { getAvailableJobsForPort } from '@/engine/jobBoardGenerator';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
 import { OrbitingScreen, OrbitingActionDock } from '@/components/screens/OrbitingScreen';
@@ -74,6 +80,9 @@ function buildLogEntries(phase: string): LogEntry[] {
     case 'SPACEPORT_MARKET':
       push(200, 'market_opened', 'Spaceport market opened');
       push(100, 'trade_completed', 'Trade completed: bought 3 Fe');
+      break;
+    case 'SPACEPORT_JOB_BOARD':
+      push(200, 'job_board_opened', 'Job Board opened at Sol');
       break;
     case 'IN_TRANSIT':
       push(3000, 'transit_started', 'Initiated warp transit');
@@ -493,6 +502,40 @@ export const SpaceportWelcome: Story = {
       )}
     </DemoShell>
   ),
+};
+
+export const SpaceportJobBoard: Story = {
+  name: '05b Spaceport Job Board',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Job Board at Sol: fog-of-war filtered Local contracts (engine `getAvailableJobsForPort`), Active Contracts (0 / 4 Slots), and Leave Job Board. See 01-Screens/Spaceport Job Board for detail, ready-to-deliver and expiry states.',
+      },
+    },
+  },
+  render: () => {
+    const world = createInitialGameState('sol-prime-001');
+    const listings = getAvailableJobsForPort({ ...world, gamePhase: 'SPACEPORT_JOB_BOARD' }, 'sol');
+    return (
+      <DemoShell
+        phase="SPACEPORT_JOB_BOARD"
+        actionDock={() => <SpaceportJobBoardActionDock onLeave={() => {}} />}
+      >
+        {(api) => (
+          <SpaceportJobBoardScreen
+            systemName="Sol"
+            credits={api.credits}
+            listings={listings}
+            deliveries={[]}
+            nameOf={(id) => world.universeNodes[id]?.name ?? id}
+            onAccept={() => {}}
+            onComplete={() => {}}
+          />
+        )}
+      </DemoShell>
+    );
+  },
 };
 
 export const SpaceportMarket: Story = {

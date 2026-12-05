@@ -22,11 +22,13 @@ import fc from 'fast-check';
 import {
   createInitialGameState,
   gameReducer,
+  type ContractListing,
   type GameAction,
   type GamePhase,
   type GameState,
 } from './gameStateMachine';
 import { resolveOfflineProgression } from './offlineProgression';
+import { generatePortContractCatalog } from './jobBoardGenerator';
 import { getDirectNeighborIds } from './starMapDiscovery';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
@@ -187,6 +189,19 @@ const bodyIdOf = ({ s, i }: Ctx): string =>
       );
 const elementOf = ({ i }: Ctx): (typeof ELEMENTS)[number] => pick(ELEMENTS, i.a, ELEMENTS[0]);
 const symbolOf = (c: Ctx): string => (c.i.junk ? 'Zz' : elementOf(c).symbol);
+const FALLBACK_CONTRACT: ContractListing = {
+  id: 'job-none-0',
+  kind: 'passenger',
+  distanceTier: 'local',
+  riskTier: 'standard',
+  passengerName: 'Nobody Atall',
+  originSystemId: 'sol',
+  destinationSystemId: 'no-such-node',
+  hopCount: 1,
+  timeLimitSeconds: 60,
+  bidCredits: 100,
+  depositCredits: 10,
+};
 const slotOf = ({ i }: Ctx): string => `slot-${(i.a % 3) + 1}`;
 const bare =
   <K extends ActionType>(type: K) =>
@@ -208,6 +223,33 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   ENTER_MARKET: bare('ENTER_MARKET'),
   UNDOCK_TO_ORBIT: bare('UNDOCK_TO_ORBIT'),
   LEAVE_MARKET: bare('LEAVE_MARKET'),
+  ENTER_JOB_BOARD: bare('ENTER_JOB_BOARD'),
+  LEAVE_JOB_BOARD: bare('LEAVE_JOB_BOARD'),
+  ACCEPT_CONTRACT: ({ s, i }) => ({
+    type: 'ACCEPT_CONTRACT',
+    payload: {
+      contract: pick(generatePortContractCatalog(s, s.currentLocationId), i.a, {
+        ...FALLBACK_CONTRACT,
+        bidCredits: i.junk ? -i.b : i.b,
+      }),
+    },
+  }),
+  COMPLETE_CONTRACT: ({ s, i }) => ({
+    type: 'COMPLETE_CONTRACT',
+    payload: {
+      contractId: i.junk
+        ? 'no-such-contract'
+        : pick(
+            s.activeContracts.map((c) => c.id),
+            i.a,
+            'none'
+          ),
+    },
+  }),
+  DISMISS_EXPIRED_CONTRACT_NOTICE: ({ i }) => ({
+    type: 'DISMISS_EXPIRED_CONTRACT_NOTICE',
+    payload: i.flag ? {} : { contractId: i.junk ? 'no-such-contract' : 'job-sol-0' },
+  }),
   EXECUTE_TRADE: (c) => ({
     type: 'EXECUTE_TRADE',
     payload: {

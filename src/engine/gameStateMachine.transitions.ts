@@ -15,6 +15,7 @@ import { applyArrivalDiscovery, getKnownUniverseSubgraph } from './starMapDiscov
 import { isValidAnchoredRoute } from './routeEngine';
 import { advanceMiningTime, withDefaultMiningElement } from './mining';
 import { computePirateToll, isAmbushPending } from './pirates';
+import { advanceActiveContracts } from './gameStateMachine.contracts';
 
 // ── Phase-independent overlays ───────────────────────────────────────────────
 
@@ -56,6 +57,9 @@ export function resetNewRun(state: GameState): GameState {
     lastSpaceportSystemId: 'sol',
     scannedBodyIds: [],
     routeSlots: {},
+    activeContracts: [],
+    recentExpiredContracts: [],
+    elapsedSeconds: 0,
     gamePhase: 'SPACEPORT_WELCOME',
     descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
@@ -95,6 +99,9 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
       endlessMode: false,
       scannedBodyIds: [],
       routeSlots: {},
+      activeContracts: [],
+      recentExpiredContracts: [],
+      elapsedSeconds: 0,
     };
   }
 
@@ -329,6 +336,7 @@ export function handleTimeSkipClick(state: GameState, action: GameAction): GameS
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
+    case 'SPACEPORT_JOB_BOARD':
     case 'UNSAFE_RECOVERY':
     case 'PIRATE_LOSS':
     case 'CODEX_VICTORY':
@@ -336,7 +344,8 @@ export function handleTimeSkipClick(state: GameState, action: GameAction): GameS
       break;
   }
 
-  return next;
+  // Contracts only age when the skip actually moved a phase timer.
+  return next === state ? state : advanceActiveContracts(next, skip);
 }
 
 export function handleCancelHop(state: GameState): GameState {
@@ -540,6 +549,7 @@ export function handleTick(state: GameState, action: GameAction): GameState {
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
+    case 'SPACEPORT_JOB_BOARD':
     case 'UNSAFE_RECOVERY':
     case 'PIRATE_LOSS':
     case 'CODEX_VICTORY':
@@ -548,5 +558,5 @@ export function handleTick(state: GameState, action: GameAction): GameState {
       break;
   }
 
-  return next;
+  return advanceActiveContracts(next, deltaSeconds);
 }

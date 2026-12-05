@@ -35,6 +35,7 @@ import {
   revealAdjacentOnSystemScan,
   revealArrivedSystemOnly,
 } from './starMapDiscovery';
+import { getAvailableJobsForPort } from './jobBoardGenerator';
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Harness
@@ -51,6 +52,7 @@ const PHASE_TABLE: Record<GamePhase, true> = {
   STAR_SYSTEM_HUB: true,
   SPACEPORT_WELCOME: true,
   SPACEPORT_MARKET: true,
+  SPACEPORT_JOB_BOARD: true,
   IN_TRANSIT: true,
   PIRATE_ENCOUNTER: true,
   PIRATE_LOSS: true,
@@ -237,6 +239,7 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
   STAR_SYSTEM_HUB: make({ gamePhase: 'STAR_SYSTEM_HUB', cargo: { Fe: 4 }, credits: 50 }),
   SPACEPORT_WELCOME: make({ gamePhase: 'SPACEPORT_WELCOME', cargo: { Fe: 4 }, credits: 50 }),
   SPACEPORT_MARKET: make({ gamePhase: 'SPACEPORT_MARKET', cargo: { Fe: 4 }, credits: 50 }),
+  SPACEPORT_JOB_BOARD: make({ gamePhase: 'SPACEPORT_JOB_BOARD', cargo: { Fe: 4 }, credits: 50 }),
   IN_TRANSIT: transit({ cargo: { Fe: 4 }, credits: 50 }),
   PIRATE_ENCOUNTER: transit({
     gamePhase: 'PIRATE_ENCOUNTER',
@@ -288,6 +291,28 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   ENTER_MARKET: { type: 'ENTER_MARKET' },
   UNDOCK_TO_ORBIT: { type: 'UNDOCK_TO_ORBIT' },
   LEAVE_MARKET: { type: 'LEAVE_MARKET' },
+  ENTER_JOB_BOARD: { type: 'ENTER_JOB_BOARD' },
+  LEAVE_JOB_BOARD: { type: 'LEAVE_JOB_BOARD' },
+  ACCEPT_CONTRACT: {
+    type: 'ACCEPT_CONTRACT',
+    payload: {
+      contract: {
+        id: 'job-sol-0',
+        kind: 'passenger',
+        distanceTier: 'local',
+        riskTier: 'standard',
+        passengerName: 'Test Pilot',
+        originSystemId: 'sol',
+        destinationSystemId: NODE_B,
+        hopCount: 1,
+        timeLimitSeconds: 600,
+        bidCredits: 200,
+        depositCredits: 20,
+      },
+    },
+  },
+  COMPLETE_CONTRACT: { type: 'COMPLETE_CONTRACT', payload: { contractId: 'job-sol-0' } },
+  DISMISS_EXPIRED_CONTRACT_NOTICE: { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE' },
   EXECUTE_TRADE: {
     type: 'EXECUTE_TRADE',
     payload: { direction: 'BUY', symbol: 'Fe', quantity: 1, price: 10, atomicNumber: 26 },
@@ -380,9 +405,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (35 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(35);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(35);
+  it('the action table covers the whole GameAction union (40 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(40);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(40);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -395,7 +420,7 @@ describe('harness', () => {
 // 1. Phase reachability — step through the real reducer from INSTALL_GATE
 // ═════════════════════════════════════════════════════════════════════════════
 
-describe('GamePhase reachability (all 12 phases)', () => {
+describe('GamePhase reachability (all 13 phases)', () => {
   it('visits every GamePhase through real transitions, with invariants at each step', () => {
     const visited = new Set<GamePhase>([BASE.gamePhase]);
     const record = (s: GameState): GameState => {
@@ -413,6 +438,9 @@ describe('GamePhase reachability (all 12 phases)', () => {
       payload: { isStandalone: true, existingRun: false },
     });
     expect(s.gamePhase).toBe('SPACEPORT_WELCOME');
+    s = go(s, { type: 'ENTER_JOB_BOARD' });
+    expect(s.gamePhase).toBe('SPACEPORT_JOB_BOARD');
+    s = go(s, { type: 'LEAVE_JOB_BOARD' });
     s = go(s, { type: 'ENTER_MARKET' });
     expect(s.gamePhase).toBe('SPACEPORT_MARKET');
     s = go(s, { type: 'LEAVE_MARKET' });
@@ -481,7 +509,7 @@ describe('GamePhase reachability (all 12 phases)', () => {
 // 2. Phase × Action matrix — no action may corrupt phase or numeric fields
 // ═════════════════════════════════════════════════════════════════════════════
 
-describe('phase × action matrix (396 combinations)', () => {
+describe('phase × action matrix (520 combinations)', () => {
   const cases = ALL_PHASES.flatMap((phase) =>
     ALL_ACTION_TYPES.map((type) => [phase, type] as const)
   );
@@ -814,7 +842,8 @@ describe('TICK', () => {
   )('in %s only regenerates energy', (phase) => {
     const state = { ...PHASE_STATES[phase], currentEnergy: 50 };
     const r = run(state, tick(30));
-    expect({ ...r, currentEnergy: 50 }).toEqual(state);
+    expect({ ...r, currentEnergy: 50, elapsedSeconds: state.elapsedSeconds }).toEqual(state);
+    expect(r.elapsedSeconds).toBe(30);
   });
 
   describe('IN_TRANSIT', () => {
@@ -1907,7 +1936,8 @@ describe('regression: TIME_SKIP_CLICK arrival parity with TICK', () => {
     const viaTick = run(state, tick(1));
     const viaSkip = run(state, skipTo(true));
     expect(viaSkip.gamePhase).toBe('SPACEPORT_WELCOME');
-    expect({ ...viaSkip, currentEnergy: 0 }).toEqual({ ...viaTick, currentEnergy: 0 });
+    const ignoreRegenAndClock = { currentEnergy: 0, elapsedSeconds: 0 };
+    expect({ ...viaSkip, ...ignoreRegenAndClock }).toEqual({ ...viaTick, ...ignoreRegenAndClock });
   });
 
   it('with no explicit flag, derives the spaceport from the universe like TICK does', () => {
@@ -2183,6 +2213,57 @@ describe('regression: ACKNOWLEDGE_PIRATE_LOSS with no activeHop', () => {
     const r = run(PHASE_STATES.PIRATE_LOSS, ack({ Fe: 1 }, true));
     expect(r.gamePhase).toBe('IN_TRANSIT');
     expect(r.activeHop).toEqual(PHASE_STATES.PIRATE_LOSS.activeHop);
+  });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 9b. Job Board contracts (ledger coverage; deep behavior lives in contracts.test.ts)
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('job board actions', () => {
+  const board = (o: Partial<GameState> = {}): GameState =>
+    make({ gamePhase: 'SPACEPORT_JOB_BOARD', credits: 500, ...o });
+  const firstListing = (s: GameState) => must(getAvailableJobsForPort(s, 'sol')[0], 'sol listing');
+
+  it('ENTER_JOB_BOARD / LEAVE_JOB_BOARD only move between the port and the board', () => {
+    const port = make({ gamePhase: 'SPACEPORT_WELCOME' });
+    expect(run(port, { type: 'ENTER_JOB_BOARD' }).gamePhase).toBe('SPACEPORT_JOB_BOARD');
+    expect(run(board(), { type: 'LEAVE_JOB_BOARD' }).gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(run(board(), { type: 'ENTER_JOB_BOARD' }).gamePhase).toBe('SPACEPORT_JOB_BOARD');
+    expect(run(port, { type: 'LEAVE_JOB_BOARD' })).toBe(port);
+  });
+
+  it('ACCEPT_CONTRACT → COMPLETE_CONTRACT round-trips the deposit and pays bid + deposit', () => {
+    const start = board();
+    const listing = firstListing(start);
+    const accepted = run(start, { type: 'ACCEPT_CONTRACT', payload: { contract: listing } });
+    expect(accepted.activeContracts).toHaveLength(1);
+    expect(accepted.credits).toBe(500 - listing.depositCredits);
+    const there = {
+      ...accepted,
+      currentLocationId: listing.destinationSystemId,
+      cargo: { [listing.elementSymbol ?? 'Fe']: listing.elementQuantity ?? 0 },
+    };
+    const done = run(there, { type: 'COMPLETE_CONTRACT', payload: { contractId: listing.id } });
+    expect(done.activeContracts).toHaveLength(0);
+    expect(done.credits).toBe(500 + listing.bidCredits);
+  });
+
+  it('DISMISS_EXPIRED_CONTRACT_NOTICE removes one notice or all of them', () => {
+    const notice = (id: string) => ({
+      id,
+      kind: 'passenger' as const,
+      title: 'A B',
+      originSystemId: 'sol',
+      destinationSystemId: NODE_A,
+      depositCredits: 10,
+      bidCredits: 100,
+      expiredAtTick: 5,
+    });
+    const s = make({ recentExpiredContracts: [notice('a'), notice('b')] });
+    const one = run(s, { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE', payload: { contractId: 'a' } });
+    expect(one.recentExpiredContracts.map((n) => n.id)).toEqual(['b']);
+    expect(run(s, { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE' }).recentExpiredContracts).toEqual([]);
   });
 });
 
