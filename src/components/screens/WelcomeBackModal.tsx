@@ -2,6 +2,16 @@ import { useCallback } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 
+/** One contract whose timer ran out while the app was closed. */
+export interface WelcomeBackExpiredContract {
+  id: string;
+  title: string;
+  /** "Origin → Destination". */
+  route: string;
+  depositCredits: number;
+  bidCredits: number;
+}
+
 export interface WelcomeBackModalProps {
   open: boolean;
   onClose: () => void;
@@ -10,6 +20,24 @@ export interface WelcomeBackModalProps {
   offlineDurationDHMS: string;
   /** First summary line, e.g. `+960 Iron mined` / `Arrived at Proxima` / `Transit progress updated`. */
   line1: string;
+  /** Contracts that expired offline: each lists its route, forfeited deposit and missed payout. */
+  expiredContracts?: readonly WelcomeBackExpiredContract[];
+}
+
+function ExpiredContractList({ items }: { items: readonly WelcomeBackExpiredContract[] }) {
+  if (items.length === 0) return null;
+  return (
+    <ul data-testid="welcome-back-expired" className="space-y-1 text-left text-xs">
+      {items.map((item) => (
+        <li key={item.id} className="rounded-lg border border-warning/60 bg-warning-bg/40 p-2">
+          <span className="font-semibold">Contract expired: {item.title}</span>
+          <br />
+          {item.route} · Deposit forfeited -{item.depositCredits} CR · Payout missed{' '}
+          {item.bidCredits} CR
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /**
@@ -23,6 +51,7 @@ export function WelcomeBackModal({
   onClose,
   offlineDurationDHMS,
   line1,
+  expiredContracts = [],
 }: WelcomeBackModalProps) {
   const handleClose = useCallback(() => onClose(), [onClose]);
 
@@ -42,6 +71,7 @@ export function WelcomeBackModal({
         </div>
 
         <div className="py-2 text-center text-sm text-secondary-foreground">{line1}</div>
+        <ExpiredContractList items={expiredContracts} />
 
         <ActionButton variant="default" className="mt-4 w-full" onClick={handleClose}>
           Resume

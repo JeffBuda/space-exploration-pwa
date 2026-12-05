@@ -18,8 +18,11 @@ import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
 import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
 import type {
   CelestialBody as EngineCelestialBody,
+  ContractListing,
+  ExpiredContractNotice,
   GameDispatch,
 } from '@/engine/gameStateMachine.types';
+import type { LogEntry as LogEntryRecord } from '@/lib/logStorage';
 import { getPortMarket } from '@/lib/market';
 import { cycleDurationForRarity, getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
@@ -30,7 +33,10 @@ import { PirateLossScreen, PirateLossActionDock } from '@/components/screens/Pir
 import { VictoryScreen, VictoryActionDock } from '@/components/screens/VictoryScreen';
 import { resolveHudRegenLabel, resolveHudTitle } from '@/lib/hudTitle';
 import { resolveHelpText } from '@/lib/helpText';
-import { WelcomeBackModal } from '@/components/screens/WelcomeBackModal';
+import {
+  WelcomeBackModal,
+  type WelcomeBackExpiredContract,
+} from '@/components/screens/WelcomeBackModal';
 import { Screen, type DrawerTabId } from '@/components/layout/Screen';
 import { StarSystemScreen, StarSystemActionDock } from '@/components/screens/StarSystemScreen';
 import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScreen';
@@ -44,7 +50,24 @@ import {
 } from '@/components/screens/UnsafeRecoveryScreen';
 import { usePersistentGame } from '@/hooks/usePersistentGame';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
-import { formatLogEntry } from '@/components/layout/drawer/logFormat';
+import {
+  formatContractExpiredEntries,
+  formatLogEntry,
+  type ContractAlertEntry,
+} from '@/components/layout/drawer/logFormat';
+import type { HelpBarAlert } from '@/components/elements/HelpBar';
+import {
+  SpaceportJobBoardScreen,
+  SpaceportJobBoardActionDock,
+} from '@/components/contracts/SpaceportJobBoardScreen';
+import { getAvailableJobsForPort } from '@/engine/jobBoardGenerator';
+import {
+  buildDeliveryItems,
+  formatExpiredContractMessage,
+  formatRoute,
+  type DeliveryItem,
+  type SystemNameResolver,
+} from '@/lib/contractView';
 import type { BottomDrawerTabData, DrawerState } from '@/components/layout/BottomDrawer';
 
 /** Orbital scan progress (0-100) from the engine's remaining-seconds timer. */
@@ -120,6 +143,18 @@ interface HelpBarControl {
   text: string | undefined;
   visible: boolean;
   onToggle: () => void;
+  /** Expired-contract warning that takes over the help slot until dismissed. */
+  alert?: HelpBarAlert;
+}
+
+/** Everything the contract UI reads, resolved once per render from engine state. */
+interface ContractsView {
+  nameOf: SystemNameResolver;
+  /** Fog-of-war filtered listings at the current port (engine `getAvailableJobsForPort`). */
+  listings: readonly ContractListing[];
+  deliveries: readonly DeliveryItem[];
+  onAccept: (listing: ContractListing) => void;
+  onComplete: (contractId: string) => void;
 }
 
 /** Shell-owned drawer state, so docks can open the drawer (e.g. Open Star Chart). */
@@ -131,11 +166,15 @@ interface DrawerControl {
   onActiveTabChange: (tab: DrawerTabId) => void;
   /** Slide the Nav tab (star chart) open over the current screen. */
   openStarChart: () => void;
+  /** High-priority CONTRACT_EXPIRED Log entries and how many are still unread. */
+  contractAlerts: ContractAlertEntry[];
+  unreadLogAlerts: number;
 }
 
 interface HubView {
   dispatch: GameDispatch;
   drawer: DrawerControl;
+  contracts: ContractsView;
   node: StarNode;
   bodies: readonly CelestialBody[];
   summary: RouteSummary;
@@ -152,6 +191,7 @@ interface HubView {
 interface TransitView {
   dispatch: GameDispatch;
   drawer: DrawerControl;
+  contracts: ContractsView;
   destinationHasSpaceport: boolean;
   firstLegDurationSeconds: number;
 }
@@ -218,6 +258,7 @@ function renderStarTravel(
   const shellView: HubView = {
     dispatch: view.dispatch,
     drawer: view.drawer,
+    contracts: view.contracts,
     node: transitNode,
     bodies: [],
     summary: {
@@ -310,6 +351,9 @@ function renderStarSystemHub(state: GameState, view: HubView) {
           ? () => dispatch({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } })
           : undefined
       }
+      deliveries={view.contracts.deliveries}
+      nameOf={view.contracts.nameOf}
+      onCompleteContract={view.contracts.onComplete}
     />
   );
 }
@@ -327,6 +371,25 @@ function renderSpaceportWelcome(state: GameState, view: HubView) {
       onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
       onUndock={() => dispatch({ type: 'UNDOCK_TO_ORBIT' })}
       onContinueRoute={onContinueRoute}
+      deliveries={view.contracts.deliveries}
+      nameOf={view.contracts.nameOf}
+      onOpenJobBoard={() => dispatch({ type: 'ENTER_JOB_BOARD' })}
+      onCompleteContract={view.contracts.onComplete}
+    />
+  );
+}
+
+function renderSpaceportJobBoard(state: GameState, view: HubView) {
+  const { listings, deliveries, nameOf, onAccept, onComplete } = view.contracts;
+  return (
+    <SpaceportJobBoardScreen
+      systemName={view.node.name}
+      credits={state.credits}
+      listings={listings}
+      deliveries={deliveries}
+      nameOf={nameOf}
+      onAccept={onAccept}
+      onComplete={onComplete}
     />
   );
 }
@@ -494,6 +557,7 @@ function renderShell(
         onActiveTabChange={view.drawer.onActiveTabChange}
         actionDock={actionDock}
         helpText={view.drawer.helpBar.text}
+        helpAlert={view.drawer.helpBar.alert}
         drawerData={{
           showHelpBar: view.drawer.helpBar.visible,
           onToggleShowHelpBar: view.drawer.helpBar.onToggle,
@@ -505,6 +569,10 @@ function renderShell(
           // only knows the static starmap edges and renders 0 hops for generated routes.
           summary: view.summary,
           cargoHold: cargoSlots(cargo),
+          contracts: view.contracts.deliveries,
+          systemNameOf: view.contracts.nameOf,
+          contractAlerts: view.drawer.contractAlerts,
+          unreadLogAlerts: view.drawer.unreadLogAlerts,
           discoveredElementIds,
           // Captain's Log: actual state-transition log entries from the live
           // logStorage mirror (synchronous — no IndexedDB await during render).
@@ -586,6 +654,11 @@ function renderShellScreen(
       return shell(renderSpaceportWelcome(state, view));
     case 'SPACEPORT_MARKET':
       return shell(renderSpaceportMarket(state, view.dispatch, mapNodes));
+    case 'SPACEPORT_JOB_BOARD':
+      return shell(
+        renderSpaceportJobBoard(state, view),
+        <SpaceportJobBoardActionDock onLeave={() => view.dispatch({ type: 'LEAVE_JOB_BOARD' })} />
+      );
     case 'ORBITING_BODY': {
       const bodyId = state.selectedBodyId ?? '';
       const body = bodyById[bodyId];
@@ -704,19 +777,37 @@ function resolveWelcomeBackLine1(
     const node = mapNodes[summary.arrivedAt];
     return `Arrived at ${node?.name ?? summary.arrivedAt}`;
   }
+  if (summary.transitRemainingSeconds === undefined && summary.expiredContracts?.length) {
+    return 'Contracts timed out while you were away';
+  }
   return 'Transit progress updated';
+}
+
+function toWelcomeBackExpired(
+  notices: readonly ExpiredContractNotice[] | undefined,
+  nameOf: SystemNameResolver
+): WelcomeBackExpiredContract[] {
+  return (notices ?? []).map((notice) => ({
+    id: `${notice.id}@${notice.expiredAtTick}`,
+    title: notice.title,
+    route: formatRoute(notice, nameOf),
+    depositCredits: notice.depositCredits,
+    bidCredits: notice.bidCredits,
+  }));
 }
 
 interface RenderWelcomeBackPanelProps {
   welcomeBack: OfflineResolution;
   acknowledgeWelcomeBack: () => void;
   line1: string;
+  expiredContracts: WelcomeBackExpiredContract[];
 }
 
 function renderWelcomeBackPanel({
   welcomeBack,
   acknowledgeWelcomeBack,
   line1,
+  expiredContracts,
 }: RenderWelcomeBackPanelProps): React.ReactNode {
   return (
     <WelcomeBackModal
@@ -724,8 +815,71 @@ function renderWelcomeBackPanel({
       onClose={acknowledgeWelcomeBack}
       offlineDurationDHMS={formatElapsedDurationDHMS(welcomeBack.elapsedSeconds)}
       line1={line1}
+      expiredContracts={expiredContracts}
     />
   );
+}
+
+/** Contract UI model: fog-filtered listings, delivery status, Log alerts and the help-slot warning. */
+function useContractsShell(
+  state: GameState,
+  dispatch: GameDispatch,
+  getLogSnapshotSync: () => { entries: readonly LogEntryRecord[] },
+  openDrawerTab: DrawerTabId | null
+) {
+  const nameOf: SystemNameResolver = (systemId) => state.universeNodes[systemId]?.name ?? systemId;
+  const activeCount = state.activeContracts.length;
+  const contractAlerts = getLogSnapshotSync().entries.flatMap((entry) =>
+    formatContractExpiredEntries<ExpiredContractNotice>(entry, (notice) =>
+      formatExpiredContractMessage(notice, nameOf, activeCount)
+    )
+  );
+  // Unread = alerts logged since the Log tab was last open (UI-only bookkeeping, set from
+  // drawer events — never from an effect). While the Log tab is open nothing is unread.
+  const [readAtMs, setReadAtMs] = useState(0);
+  const logOpen = openDrawerTab === 'log';
+  const unreadLogAlerts = logOpen
+    ? 0
+    : contractAlerts.filter((alert) => alert.timestamp > readAtMs).length;
+  const markAlertsRead = () => {
+    if (logOpen) setReadAtMs(Date.now());
+  };
+
+  const latest = state.recentExpiredContracts.at(-1);
+  const helpAlert: HelpBarAlert | undefined = latest
+    ? {
+        message: formatExpiredContractMessage(latest, nameOf, activeCount),
+        moreCount: state.recentExpiredContracts.length - 1,
+        onDismiss: () =>
+          dispatch({ type: 'DISMISS_EXPIRED_CONTRACT_NOTICE', payload: { contractId: latest.id } }),
+      }
+    : undefined;
+
+  const jobIds = state.activeContracts.map((contract) => contract.id).join(',');
+  const listings = useMemo(
+    () =>
+      state.gamePhase === 'SPACEPORT_JOB_BOARD'
+        ? getAvailableJobsForPort(state, state.currentLocationId)
+        : [],
+    // The engine filter reads only these slices; `state` itself changes every tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      state.gamePhase,
+      state.currentLocationId,
+      state.revealedNodeIds,
+      state.scannedSystemIds,
+      state.universeEdges,
+      jobIds,
+    ]
+  );
+  const contracts: ContractsView = {
+    nameOf,
+    listings,
+    deliveries: buildDeliveryItems(state),
+    onAccept: (contract) => dispatch({ type: 'ACCEPT_CONTRACT', payload: { contract } }),
+    onComplete: (contractId) => dispatch({ type: 'COMPLETE_CONTRACT', payload: { contractId } }),
+  };
+  return { contracts, contractAlerts, unreadLogAlerts, helpAlert, markAlertsRead };
 }
 
 // ── Root shell router ────────────────────────────────────────────────────────
@@ -783,21 +937,39 @@ export const App = () => {
   const [routeError, setRouteError] = useState<string | null>(null);
   const [drawerState, setDrawerState] = useState<DrawerState>('collapsed');
   const [drawerTab, setDrawerTab] = useState<DrawerTabId>('nav');
+  const { contracts, contractAlerts, unreadLogAlerts, helpAlert, markAlertsRead } =
+    useContractsShell(
+      state,
+      dispatch,
+      getLogSnapshotSync,
+      drawerState === 'collapsed' ? null : drawerTab
+    );
+  const nameOf = contracts.nameOf;
   const helpBar: HelpBarControl = {
     text: showHelpBar ? resolveHelpText(state) : undefined,
     visible: showHelpBar,
     onToggle: () => setShowHelpBar((current) => !current),
+    alert: helpAlert,
   };
   const drawer: DrawerControl = {
     helpBar,
     state: drawerState,
     activeTab: drawerTab,
-    onStateChange: setDrawerState,
-    onActiveTabChange: setDrawerTab,
+    onStateChange: (next) => {
+      markAlertsRead();
+      setDrawerState(next);
+    },
+    onActiveTabChange: (next) => {
+      markAlertsRead();
+      setDrawerTab(next);
+    },
     openStarChart: () => {
+      markAlertsRead();
       setDrawerTab('nav');
       setDrawerState('fullscreen');
     },
+    contractAlerts,
+    unreadLogAlerts,
   };
 
   const summary = computeRouteSummary(
@@ -861,6 +1033,7 @@ export const App = () => {
   const view: HubView = {
     dispatch,
     drawer,
+    contracts,
     node,
     bodies: screenBodies,
     summary,
@@ -876,6 +1049,7 @@ export const App = () => {
   const transitView: TransitView = {
     dispatch,
     drawer,
+    contracts,
     destinationHasSpaceport,
     firstLegDurationSeconds: summary.legs[0]?.durationSeconds ?? 0,
   };
@@ -931,6 +1105,7 @@ export const App = () => {
             welcomeBack,
             acknowledgeWelcomeBack,
             line1: resolveWelcomeBackLine1(mapNodes, welcomeBack),
+            expiredContracts: toWelcomeBackExpired(welcomeBack.summary.expiredContracts, nameOf),
           })
         : null}
     </div>

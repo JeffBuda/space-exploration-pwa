@@ -5,6 +5,8 @@
  */
 
 export interface RawLogEntry {
+  seq?: number;
+  stateDiff?: Record<string, { prev: unknown; next: unknown }>;
   timestampMs: number;
   fromPhase: string;
   toPhase: string;
@@ -48,4 +50,44 @@ export function formatLogEntry(entry: RawLogEntry): LogEntry {
     phase: `${entry.fromPhase} → ${entry.toPhase}`,
     message,
   };
+}
+
+/** A high-priority `CONTRACT_EXPIRED` Log entry (rendered above the debug log). */
+export interface ContractAlertEntry {
+  id: string;
+  timestamp: number;
+  kind: 'CONTRACT_EXPIRED';
+  message: string;
+}
+
+interface ExpiredNoticeLike {
+  id: string;
+  expiredAtTick: number;
+}
+
+function asNotices(value: unknown): ExpiredNoticeLike[] {
+  return Array.isArray(value) ? (value as ExpiredNoticeLike[]) : [];
+}
+
+/**
+ * Turn the notices a logged transition ADDED to `recentExpiredContracts` into
+ * `CONTRACT_EXPIRED` alert entries. `describe` words each notice (the shell backs
+ * it with system names and the live slot count), so the Log and the in-screen
+ * alert always read the same.
+ */
+export function formatContractExpiredEntries<N extends ExpiredNoticeLike>(
+  entry: Pick<RawLogEntry, 'timestampMs' | 'stateDiff'>,
+  describe: (notice: N) => string
+): ContractAlertEntry[] {
+  const diff = entry.stateDiff?.recentExpiredContracts;
+  if (!diff) return [];
+  const before = asNotices(diff.prev);
+  return (asNotices(diff.next) as N[])
+    .filter((n) => !before.some((p) => p.id === n.id && p.expiredAtTick === n.expiredAtTick))
+    .map((notice) => ({
+      id: `${notice.id}@${notice.expiredAtTick}`,
+      timestamp: entry.timestampMs,
+      kind: 'CONTRACT_EXPIRED',
+      message: describe(notice),
+    }));
 }

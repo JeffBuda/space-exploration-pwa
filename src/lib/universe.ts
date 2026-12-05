@@ -13,5 +13,6 @@ export {
   revealAdjacentOnSystemScan,
 } from '../engine/starMapDiscovery';
 export { createInitialGameState } from '../engine/gameStateMachine';
-export type { GameState } from '../engine/gameStateMachine.types';
+export type { ContractListing, GameState } from '../engine/gameStateMachine.types';
 export { computeRouteSummary } from '../engine/routeEngine';
+export { getAvailableJobsForPort } from '../engine/jobBoardGenerator';

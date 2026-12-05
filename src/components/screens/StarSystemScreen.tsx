@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { SOL_BODIES, type CelestialBody } from '@/lib/game';
 import type { RouteSummary } from '@/engine/mapTypes';
+import { ReadyDeliveryList } from '@/components/contracts/ReadyDeliveryList';
+import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 
 interface StarSystemScreenProps {
   /** Screen heading: simple system name (e.g. "Sol") */
@@ -33,6 +35,10 @@ interface StarSystemScreenProps {
   routeSummary?: RouteSummary;
   onSelectBody?: (body: CelestialBody) => void;
   onOpenSpaceport?: () => void;
+  /** Active contracts with delivery status; those due here render as Complete Delivery cards. */
+  deliveries?: readonly DeliveryItem[];
+  nameOf?: SystemNameResolver;
+  onCompleteContract?: (contractId: string) => void;
 }
 
 function SafetyBadge({ safety }: { safety: 'Safe' | 'Unsafe' }) {
@@ -211,6 +217,9 @@ export function StarSystemScreen({
   systemSafety = 'Safe',
   bodies = SOL_BODIES,
   onSelectBody,
+  deliveries = [],
+  nameOf = (id) => id,
+  onCompleteContract,
 }: StarSystemScreenProps) {
   const [view, setView] = useState<HubView>('orbit');
   return (
@@ -239,6 +248,9 @@ export function StarSystemScreen({
       ) : (
         <BodyList bodies={bodies} onSelectBody={onSelectBody} />
       )}
+      {onCompleteContract ? (
+        <ReadyDeliveryList items={deliveries} nameOf={nameOf} onComplete={onCompleteContract} />
+      ) : null}
     </div>
   );
 }

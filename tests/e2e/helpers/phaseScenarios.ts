@@ -62,6 +62,11 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
   { name: 'SPACEPORT_WELCOME', state: baseSeed({ gamePhase: 'SPACEPORT_WELCOME' }), dock: false },
   { name: 'SPACEPORT_MARKET', state: baseSeed({ gamePhase: 'SPACEPORT_MARKET' }), dock: false },
   {
+    name: 'SPACEPORT_JOB_BOARD',
+    state: baseSeed({ gamePhase: 'SPACEPORT_JOB_BOARD' }),
+    dock: true,
+  },
+  {
     name: 'IN_TRANSIT',
     state: { ...hubSeed, gamePhase: 'IN_TRANSIT', activeHop: hopN1toN2, currentLocationId: N1 },
     dock: true,

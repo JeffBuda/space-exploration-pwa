@@ -12,6 +12,7 @@ export type GamePhase =
   | 'STAR_SYSTEM_HUB'
   | 'SPACEPORT_WELCOME'
   | 'SPACEPORT_MARKET'
+  | 'SPACEPORT_JOB_BOARD'
   | 'IN_TRANSIT'
   | 'PIRATE_ENCOUNTER'
   | 'PIRATE_LOSS'
@@ -45,6 +46,53 @@ export interface CelestialBody {
   readonly minableElements: readonly string[];
   /** Seconds required to land on this body. */
   readonly landingDuration: number;
+}
+
+// ── Spaceport contracts (Job Board) ──────────────────────────────────────────
+
+export type ContractKind = 'passenger' | 'element_supply';
+/** Local = 1–2 hops, Mid-Range = 3–4 hops, Epic = 5+ hops. */
+export type ContractDistanceTier = 'local' | 'mid_range' | 'epic';
+export type ContractRiskTier = 'standard' | 'priority' | 'rush';
+
+export interface ContractListing {
+  readonly id: string;
+  readonly kind: ContractKind;
+  readonly distanceTier: ContractDistanceTier;
+  readonly riskTier: ContractRiskTier;
+  /** Procedural full name when `kind === 'passenger'`. */
+  readonly passengerName?: string;
+  /** Periodic Table symbol when `kind === 'element_supply'`. */
+  readonly elementSymbol?: string;
+  /** Integer units required when `kind === 'element_supply'`. */
+  readonly elementQuantity?: number;
+  readonly originSystemId: string;
+  readonly destinationSystemId: string;
+  readonly hopCount: number;
+  readonly timeLimitSeconds: number;
+  /** Whole-integer Credit reward. */
+  readonly bidCredits: number;
+  /** Whole-integer upfront collateral (10% / 25% / 40% of `bidCredits`). */
+  readonly depositCredits: number;
+}
+
+export interface ActiveContract extends ContractListing {
+  /** Game clock (`GameState.elapsedSeconds`) at the moment of acceptance. */
+  readonly acceptedAtElapsedSeconds: number;
+  readonly remainingSeconds: number;
+}
+
+export interface ExpiredContractNotice {
+  readonly id: string;
+  readonly kind: ContractKind;
+  /** Passenger full name or "{qty} {Symbol}". */
+  readonly title: string;
+  readonly originSystemId: string;
+  readonly destinationSystemId: string;
+  readonly depositCredits: number;
+  readonly bidCredits: number;
+  /** Whole seconds on the game clock (`GameState.elapsedSeconds`) when it expired. */
+  readonly expiredAtTick: number;
 }
 
 export interface GameState {
@@ -82,6 +130,14 @@ export interface GameState {
   systemMenuOpen: boolean;
   debugConsoleOpen: boolean;
 
+  // ── Spaceport contracts ───────────────────────────────────────────────────
+  /** Accepted contracts (max 4 at once). Passengers live here, never in `cargo`. */
+  activeContracts: readonly ActiveContract[];
+  /** Latest expired-contract notices (dismissible; capped). */
+  recentExpiredContracts: readonly ExpiredContractNotice[];
+  /** Game clock in seconds, advanced by TICK / TIME_SKIP_CLICK / offline progression. */
+  elapsedSeconds: number;
+
   // ── Timer state for centralized tick ──────────────────────────────────────
   /** Seconds remaining on landing descent (LANDING_APPROACH phase). */
   descentRemainingSeconds: number;
@@ -103,6 +159,11 @@ export type GameAction =
   | { type: 'ENTER_MARKET' }
   | { type: 'UNDOCK_TO_ORBIT' }
   | { type: 'LEAVE_MARKET' }
+  | { type: 'ENTER_JOB_BOARD' }
+  | { type: 'LEAVE_JOB_BOARD' }
+  | { type: 'ACCEPT_CONTRACT'; payload: { contract: ContractListing } }
+  | { type: 'COMPLETE_CONTRACT'; payload: { contractId: string } }
+  | { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE'; payload?: { contractId?: string } }
   | {
       type: 'EXECUTE_TRADE';
       payload: {

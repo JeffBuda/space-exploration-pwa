@@ -22,6 +22,7 @@ const VALID_PHASES: readonly GamePhase[] = [
   'STAR_SYSTEM_HUB',
   'SPACEPORT_WELCOME',
   'SPACEPORT_MARKET',
+  'SPACEPORT_JOB_BOARD',
   'IN_TRANSIT',
   'PIRATE_ENCOUNTER',
   'PIRATE_LOSS',
@@ -107,9 +108,25 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
 function toValidPersistedRun(value: unknown): PersistedRun | null {
   const run = value as { state?: unknown; lastTimestampMs?: unknown } | null | undefined;
   if (run === null || run === undefined || typeof run !== 'object') return null;
-  return isValidGameState(run.state) && isValidTimestamp(run.lastTimestampMs)
-    ? (run as PersistedRun)
+  const state = withContractDefaults(run.state);
+  return isValidGameState(state) && isValidTimestamp(run.lastTimestampMs)
+    ? ({ ...run, state } as PersistedRun)
     : null;
+}
+
+/**
+ * Save migration: runs saved before the Job Board shipped have no contract fields.
+ * Default them so those saves keep loading instead of resetting to a fresh run.
+ */
+function withContractDefaults(state: unknown): unknown {
+  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
+  const legacy = state as Record<string, unknown>;
+  return {
+    ...legacy,
+    activeContracts: legacy.activeContracts ?? [],
+    recentExpiredContracts: legacy.recentExpiredContracts ?? [],
+    elapsedSeconds: legacy.elapsedSeconds ?? 0,
+  };
 }
 
 // ── Save export / import (JSON) ───────────────────────────────────────────────
@@ -142,7 +159,12 @@ export function importSave(json: string): PersistedRun | null {
   } catch {
     return null;
   }
-  return isValidSavePayload(parsed) ? (parsed as PersistedRun) : null;
+  if (parsed === null || typeof parsed !== 'object') return null;
+  const migrated = {
+    ...(parsed as object),
+    state: withContractDefaults((parsed as { state?: unknown }).state),
+  };
+  return isValidSavePayload(migrated) ? migrated : null;
 }
 
 /** Type guard: `value` is a fully valid persisted run payload. */
@@ -179,9 +201,32 @@ function isValidRunState(state: Partial<GameState>): boolean {
     isValidCredits(state.miningProgressSeconds) &&
     isBoolean(state.systemMenuOpen) &&
     isBoolean(state.debugConsoleOpen) &&
+    isValidContractState(state) &&
     isString(state.currentLocationId) &&
     isString(state.lastSpaceportSystemId) &&
     (state.activeHop === null || isActiveHop(state.activeHop))
+  );
+}
+
+function isValidContractState(state: Partial<GameState>): boolean {
+  return (
+    Array.isArray(state.activeContracts) &&
+    state.activeContracts.every(isActiveContractShape) &&
+    Array.isArray(state.recentExpiredContracts) &&
+    isValidCredits(state.elapsedSeconds)
+  );
+}
+
+function isActiveContractShape(value: unknown): boolean {
+  const contract = value as Record<string, unknown> | null;
+  return (
+    contract !== null &&
+    typeof contract === 'object' &&
+    isString(contract.id) &&
+    isString(contract.destinationSystemId) &&
+    typeof contract.remainingSeconds === 'number' &&
+    typeof contract.bidCredits === 'number' &&
+    typeof contract.depositCredits === 'number'
   );
 }
 

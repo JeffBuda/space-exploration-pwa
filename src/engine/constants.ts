@@ -46,3 +46,9 @@ export const TOTAL_CODEX_ELEMENTS = 118;
 export function lyToCanvasPx(lightYears: number): number {
   return lightYears * GAME_CONSTANTS.PIXELS_PER_LY;
 }
+
+/** Maximum number of contracts a captain can hold at once (Job Board slots). */
+export const MAX_ACTIVE_CONTRACTS = 4;
+
+/** Maximum expired-contract notices retained in `GameState.recentExpiredContracts`. */
+export const MAX_RECENT_EXPIRED_CONTRACTS = 10;

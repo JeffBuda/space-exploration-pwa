@@ -13,7 +13,8 @@ import { LogTab } from './drawer/LogTab';
 import { DebugTab } from './drawer/DebugTab';
 import type { StarNode, RouteEdge, CargoSlot, RouteSummary } from '@/engine/mapTypes';
 import { type LogEntry as FormattedLogEntry, type RuntimeError } from '@/lib/logStorage';
-import { type LogEntry } from './drawer/logFormat';
+import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
+import { type ContractAlertEntry, type LogEntry } from './drawer/logFormat';
 
 export type BottomDrawerTab = DrawerTabId;
 export type { DrawerTabId } from '@/lib/featureFlags';
@@ -34,10 +35,18 @@ export interface BottomDrawerTabData {
   routeError?: string | null;
   /** Cargo tab */
   cargoHold?: CargoSlot[];
+  /** Cargo tab: active contracts (passengers are never in `cargoHold`). */
+  contracts?: readonly DeliveryItem[];
+  /** Resolves system ids to names for contract routes. */
+  systemNameOf?: SystemNameResolver;
   /** Codex tab: atomic numbers discovered so far (live from gameReducer). */
   discoveredElementIds?: readonly number[];
   /** Log tab - formatted entries for display */
   logEntries?: LogEntry[];
+  /** Log tab - high-priority contract alerts (newest last). */
+  contractAlerts?: ContractAlertEntry[];
+  /** Unread contract alerts: badge on the Log tab trigger until the tab is opened. */
+  unreadLogAlerts?: number;
   /** Game tab: Export / Import Save, New Run, guides. */
   game?: GameTabProps;
   /** Debug tab: synchronous log snapshot + Copy Logs / Copy Error api. */
@@ -194,11 +203,17 @@ function renderDrawerPanel(
     case 'nav':
       return renderNavPanel(data, onCollapse);
     case 'cargo':
-      return <CargoTab cargoHold={data.cargoHold} />;
+      return (
+        <CargoTab
+          cargoHold={data.cargoHold}
+          contracts={data.contracts}
+          nameOf={data.systemNameOf}
+        />
+      );
     case 'codex':
       return <CodexTab discoveredElementIds={data.discoveredElementIds ?? []} />;
     case 'log':
-      return <LogTab logEntries={data.logEntries} />;
+      return <LogTab logEntries={data.logEntries} contractAlerts={data.contractAlerts} />;
     case 'game':
       return renderGamePanel(data);
     case 'debug':
@@ -271,12 +286,28 @@ interface BottomDrawerTabsProps {
   onCollapse: () => void;
 }
 
+function UnreadBadge({ count }: { count: number }) {
+  return (
+    <StatusBadge
+      tone="destructive"
+      compact
+      data-testid="log-unread-badge"
+      aria-label={`${count} unread alert${count === 1 ? '' : 's'}`}
+      className="absolute right-1 top-0.5 h-4 min-w-4 justify-center px-1 text-[10px]"
+    >
+      {count}
+    </StatusBadge>
+  );
+}
+
 function DrawerTabTrigger({
   tab,
   onPress,
+  unread = 0,
 }: {
   tab: BottomDrawerTab;
   onPress: (tab: BottomDrawerTab) => void;
+  unread?: number;
 }) {
   const Icon = TAB_ICONS[tab];
   const isWipTab = FEATURE_REGISTRY.drawerTabs[tab]?.readiness === 'wip';
@@ -285,9 +316,10 @@ function DrawerTabTrigger({
       value={tab}
       aria-label={TAB_LABELS[tab]}
       onClick={() => onPress(tab)}
-      className="flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center gap-1 rounded-sm px-1 py-1.5 text-[11px] font-medium data-[state=active]:text-primary"
+      className="relative flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center gap-1 rounded-sm px-1 py-1.5 text-[11px] font-medium data-[state=active]:text-primary"
     >
       <Icon className="h-4 w-4" />
+      {unread > 0 ? <UnreadBadge count={unread} /> : null}
       <span className="leading-none">{TAB_LABELS[tab]}</span>
       {isWipTab && (
         <StatusBadge tone="alert" compact data-testid="wip-badge">
@@ -326,7 +358,12 @@ function BottomDrawerTabs({
         ))}
       <TabsList className="mt-auto flex h-14 w-full shrink-0 items-center gap-1 rounded-none border-t border-border p-1">
         {tabs.map((tab) => (
-          <DrawerTabTrigger key={tab} tab={tab} onPress={onTabPress} />
+          <DrawerTabTrigger
+            key={tab}
+            tab={tab}
+            onPress={onTabPress}
+            unread={tab === 'log' ? (drawerData.unreadLogAlerts ?? 0) : 0}
+          />
         ))}
       </TabsList>
     </Tabs>
