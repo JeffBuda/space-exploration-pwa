@@ -54,6 +54,10 @@ export interface BottomDrawerTabData {
   showWipFeatures?: boolean;
   /** Debug tab: handler for toggling 'Show WIP Features'. */
   onToggleShowWipFeatures?: () => void;
+  /** Debug tab: whether the screen help bar is visible (default true). */
+  showHelpBar?: boolean;
+  /** Debug tab: handler for toggling 'Show Help Bar'. */
+  onToggleShowHelpBar?: () => void;
   /** Nav tab callbacks, wired to gameReducer by the shell. */
   onEditModeNodeTap?: (nodeId: string) => void;
   onClearRoute?: () => void;
@@ -175,6 +179,8 @@ function renderDebugPanel(data: BottomDrawerTabData) {
     <DebugTab
       showWipFeatures={data.showWipFeatures ?? false}
       onToggleShowWipFeatures={data.onToggleShowWipFeatures ?? (() => {})}
+      showHelpBar={data.showHelpBar ?? true}
+      onToggleShowHelpBar={data.onToggleShowHelpBar ?? (() => {})}
     />
   );
 }

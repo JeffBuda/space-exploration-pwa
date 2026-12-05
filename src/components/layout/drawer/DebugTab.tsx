@@ -9,6 +9,29 @@ export interface DebugTabProps {
   showWipFeatures?: boolean;
   /** Fired when the 'Show WIP Features' toggle is clicked. */
   onToggleShowWipFeatures?: () => void;
+  /** Whether the screen help bar is visible. Default: true. */
+  showHelpBar?: boolean;
+  /** Fired when the 'Show Help Bar' toggle is clicked. */
+  onToggleShowHelpBar?: () => void;
+}
+
+interface HelpBarToggleProps {
+  showHelpBar: boolean;
+  onToggleShowHelpBar: () => void;
+}
+
+/** Shows or hides the read-only help bar above every screen's action dock. */
+function HelpBarToggle({ showHelpBar, onToggleShowHelpBar }: HelpBarToggleProps) {
+  if (!isControlEnabled('debug.show-help-bar', false)) return null;
+  return (
+    <InputControls.ToggleSwitch
+      checked={showHelpBar}
+      onChange={onToggleShowHelpBar}
+      label="Show Help Bar"
+      switchClassName="min-h-[44px]"
+      ariaChecked={showHelpBar}
+    />
+  );
 }
 
 interface WipFeaturesToggleProps {
@@ -36,13 +59,16 @@ function WipFeaturesToggle({ showWipFeatures, onToggleShowWipFeatures }: WipFeat
 }
 
 /**
- * DebugTab — hosts the session-only 'Show WIP Features' toggle,
- * which reveals genuinely WIP controls elsewhere in the shell (Game tab guides).
+ * DebugTab — hosts the session-only 'Show WIP Features' toggle (reveals genuinely WIP
+ * controls elsewhere in the shell) and the 'Show Help Bar' toggle (the help text strip
+ * above each screen's action dock).
  * The actual debug log viewer has moved to the Debug Log tab.
  */
 export function DebugTab({
   showWipFeatures = false,
   onToggleShowWipFeatures = () => {},
+  showHelpBar = true,
+  onToggleShowHelpBar = () => {},
 }: DebugTabProps = {}) {
   return (
     <div className="space-y-2">
@@ -52,6 +78,7 @@ export function DebugTab({
           showWipFeatures={showWipFeatures}
           onToggleShowWipFeatures={onToggleShowWipFeatures}
         />
+        <HelpBarToggle showHelpBar={showHelpBar} onToggleShowHelpBar={onToggleShowHelpBar} />
       </div>
       <p className="text-[10px] text-muted-foreground">
         Default: Verified features only (in-memory session toggle)

@@ -3,6 +3,8 @@ import { useState, type ReactNode } from 'react';
 import { Screen, type DrawerTabId } from '@/components/layout/Screen';
 import { InstallScreen, InstallActionDock } from '@/components/screens/InstallScreen';
 import { resolveHudRegenLabel, resolveHudTitle } from '@/lib/hudTitle';
+import { resolveHelpText } from '@/lib/helpText';
+import type { GamePhase } from '@/engine/gameStateMachine.types';
 import { WelcomeScreen } from '@/components/screens/WelcomeScreen';
 import { StarSystemScreen, StarSystemActionDock } from '@/components/screens/StarSystemScreen';
 import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScreen';
@@ -208,6 +210,19 @@ function resolveDemoHudTitle(phase: string): string {
   });
 }
 
+/** Same help copy the app derives from engine state (see src/lib/helpText.ts). */
+function resolveDemoHelpText(phase: string): string {
+  return resolveHelpText({
+    gamePhase: phase as GamePhase,
+    currentLocationId: 'sol',
+    universeNodes: {},
+    activeRoute: [],
+    selectedBodyId: null,
+    scannedBodyIds: [],
+    miningElement: null,
+  });
+}
+
 /**
  * DemoShell — shared interactive wrapper used by every story. Owns the
  * game state (credits, energy, cargo, codex, log) so the Screen top bar,
@@ -286,6 +301,7 @@ function DemoShell({
       activeTab={activeTab}
       onActiveTabChange={setActiveTab}
       actionDock={actionDock?.(api)}
+      helpText={resolveDemoHelpText(phase)}
       drawerData={{
         nodes: undefined,
         edges: undefined,
