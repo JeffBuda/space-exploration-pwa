@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatLogEntry, type LogEntry, type RawLogEntry } from './logFormat';
+import { formatLogEntry, type RawLogEntry } from './logFormat';
 
 describe('logFormat', () => {
   const createMockRawEntry = (overrides: Partial<RawLogEntry> = {}): RawLogEntry => ({

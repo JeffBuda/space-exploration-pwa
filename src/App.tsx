@@ -1,11 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
-import { getVisibleDrawerTabs } from '@/lib/featureFlags';
 import type { GameState } from '@/engine/gameStateMachine';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { computePirateToll } from '@/engine/pirates';
 import {
-  formatElapsedDuration,
   formatElapsedDurationDHMS,
   type OfflineResolution,
 } from '@/engine/offlineProgression';
@@ -267,13 +265,7 @@ function renderStarTravel(
   );
 }
 
-/** Ambush countdown duration in seconds (defensive: Sol-origin hops never ambush). */
-const AMBUSH_COUNTDOWN_SECONDS = 30;
-
-function renderPirateEncounter(state: GameState, mapNodes: Record<string, StarNode>) {
-  const hopDest = state.activeHop
-    ? (mapNodes[state.activeHop.toNodeId]?.name ?? state.activeHop.toNodeId)
-    : state.currentLocationId;
+function renderPirateEncounter(state: GameState, _mapNodes: Record<string, StarNode>) {
   return <PirateScreen ambushRemainingSeconds={state.ambushRemainingSeconds} />;
 }
 
@@ -334,10 +326,9 @@ function renderSpaceportWelcome(state: GameState, view: HubView) {
 function renderSpaceportMarket(
   state: GameState,
   dispatch: GameDispatch,
-  mapNodes: Record<string, StarNode>
+  _mapNodes: Record<string, StarNode>
 ) {
   const market = getPortMarket(state.currentLocationId);
-  const systemName = mapNodes[state.currentLocationId]?.name ?? state.currentLocationId;
   return (
     <SpaceportMarketScreen
       credits={state.credits}
@@ -364,7 +355,7 @@ function renderOrbitingBody(
   state: GameState,
   dispatch: GameDispatch,
   bodyById: Record<string, CelestialBody>,
-  systemName: string
+  _systemName: string
 ) {
   const bodyId = state.selectedBodyId ?? '';
   const body = bodyById[bodyId];
@@ -427,7 +418,7 @@ function renderLandedMining(
   state: GameState,
   dispatch: GameDispatch,
   bodyById: Record<string, CelestialBody>,
-  systemName: string
+  _systemName: string
 ) {
   const element = state.miningElement ? getElementBySymbol(state.miningElement) : undefined;
   const body = state.selectedBodyId ? bodyById[state.selectedBodyId] : undefined;
@@ -588,7 +579,6 @@ function renderShellScreen(
       return shell(renderSpaceportMarket(state, view.dispatch, mapNodes));
     case 'ORBITING_BODY': {
       const bodyId = state.selectedBodyId ?? '';
-      const body = bodyById[bodyId];
       const scanned = state.scannedBodyIds.includes(bodyId);
       const scanComplete = state.scanRemainingSeconds <= 0;
       return shell(
@@ -609,7 +599,6 @@ function renderShellScreen(
       const bodyId = state.selectedBodyId ?? '';
       const body = bodyById[bodyId];
       const safety = body?.safety ?? 'safe';
-      const safetyAction = safety === 'safe' ? 'Safe' : 'Unsafe';
       const bodyLandingDuration = body?.landingDuration ?? 20;
       const descentComplete = state.descentRemainingSeconds <= 0;
       return shell(
@@ -746,7 +735,7 @@ export const App = () => {
   // Help bar above the action dock (Debug tab toggle); in-memory like showWipFeatures.
   const [showHelpBar, setShowHelpBar] = useState(true);
   // Tick speed multiplier for testing (1x = real-time, higher = fast-forward)
-  const [tickSpeedMultiplier, setTickSpeedMultiplier] = useState(1);
+  const [tickSpeedMultiplier] = useState(1);
 
   // ── Centralized tick loop (single RAF-driven clock) ─────────────────────────
   // Dispatches a TICK action with deltaMs/deltaSeconds into the pure reducer.
@@ -759,7 +748,10 @@ export const App = () => {
     speedMultiplier: tickSpeedMultiplier,
   });
 
-  const systemBodies = state.universeBodies[state.currentLocationId] ?? [];
+  const systemBodies = useMemo(
+    () => state.universeBodies[state.currentLocationId] ?? [],
+    [state.universeBodies, state.currentLocationId]
+  );
   const bodyById = useMemo(() => buildBodyMap(systemBodies), [systemBodies]);
   const screenBodies = useMemo(() => systemBodies.map(toScreenBody), [systemBodies]);
   // Fog of war: only the known subgraph reaches the map and pathfinding.

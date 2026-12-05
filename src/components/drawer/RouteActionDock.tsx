@@ -90,23 +90,17 @@ export function RouteActionDock({
       data-testid="route-action-dock"
       className="flex shrink-0 flex-col gap-1 border-t border-border bg-card p-2 pt-1.5 [&_button]:min-h-[48px]"
     >
-      {hasLegs && !summary.canAfford && (
-        <DockHint>
+      {hasLegs && !summary.canAfford ? <DockHint>
           {`Insufficient Energy (Need ${summary.energyShortfall} EN · Max ${maxEnergy})`}
-        </DockHint>
-      )}
-      {needsScan && currentEnergy < scanCost && (
-        <DockHint>{`Not enough energy to scan (need ${scanCost} EN)`}</DockHint>
-      )}
-      {needsScan && <ScanSystemButton currentEnergy={currentEnergy} onScan={onScanSystem} />}
-      {(!needsScan || hasLegs) && (
-        <ClearGoRow
+        </DockHint> : null}
+      {needsScan && currentEnergy < scanCost ? <DockHint>{`Not enough energy to scan (need ${scanCost} EN)`}</DockHint> : null}
+      {needsScan ? <ScanSystemButton currentEnergy={currentEnergy} onScan={onScanSystem} /> : null}
+      {(!needsScan || hasLegs) ? <ClearGoRow
           summary={summary}
           isPrimaryGo={!needsScan}
           onClearRoute={onClearRoute}
           onEngageWarp={onEngageWarp}
-        />
-      )}
+        /> : null}
     </div>
   );
 }

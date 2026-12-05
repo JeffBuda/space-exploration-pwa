@@ -308,7 +308,7 @@ const SystemMenuAndDiagnostics = ({ mode }: SystemMenuAndDiagnosticsProps) => {
                 <span>iOS Install Guide</span>
                 <Smartphone className="ml-2 h-4 w-4" />
               </button>
-              {showInstallGuide && iOSGuide}
+              {showInstallGuide ? iOSGuide : null}
             </div>
 
             {/* Save Backup */}
@@ -342,7 +342,7 @@ const SystemMenuAndDiagnostics = ({ mode }: SystemMenuAndDiagnosticsProps) => {
               >
                 <Rocket className="h-4 w-4" /> New Run / Reset
               </button>
-              {showResetConfirm && resetConfirm}
+              {showResetConfirm ? resetConfirm : null}
             </div>
 
             {/* Run state */}
@@ -363,7 +363,7 @@ const SystemMenuAndDiagnostics = ({ mode }: SystemMenuAndDiagnosticsProps) => {
             </div>
           </div>
         </div>
-        {debugActive && <DebugConsoleView filter={filter} setFilter={setFilter} />}
+        {debugActive ? <DebugConsoleView filter={filter} setFilter={setFilter} /> : null}
       </div>
     );
   }

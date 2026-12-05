@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { Zap } from 'lucide-react';
-import { formatDuration, formatRemainingTime } from '@/lib/game';
+import { formatRemainingTime } from '@/lib/game';
 import { GAME_CONSTANTS } from '@/engine/constants';
-import type { GameDispatch } from '@/engine/gameStateMachine.types';
 
 export interface StarTravelScreenProps {
   fromNodeId: string;
