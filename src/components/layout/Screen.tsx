@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { TopHudBar } from '@/components/game/TopHudBar';
+import { HelpBar } from '@/components/elements/HelpBar';
 import {
   BottomDrawer,
   DRAWER_BAR_HEIGHT_CLASS,
@@ -46,6 +47,8 @@ export interface ScreenProps {
   className?: string;
   /** State-change action bar rendered between the scrollable middle content and the bottom drawer. */
   actionDock?: React.ReactNode;
+  /** Read-only help copy shown immediately above the action dock. Omit to hide the help bar. */
+  helpText?: string;
 }
 
 function resolveDisplaySystemName(
@@ -127,7 +130,8 @@ function ScreenMain({ children, covered }: ScreenMainProps) {
  * Screen — the single composite layout shell used by every screen and story:
  * 1. Top HUD (TopHudBar) — screen title, location, credits, energy, regen
  * 2. Dynamic middle viewport — screen-specific content (children)
- * 3. Action dock — CTA button stack sitting just above the collapsed tab bar
+ * 3. Help bar (optional) + action dock — read-only help text directly above the CTA
+ *    button stack, which sits just above the collapsed tab bar
  * 4. Bottom drawer — Nav / Cargo / Codex / Log / Game / Debug tabs, an overlay that
  *    slides over (never reflows) the screen; the stage reserves only its tab-bar height
  */
@@ -151,6 +155,7 @@ export function Screen(props: ScreenProps) {
     drawerData,
     className,
     actionDock,
+    helpText,
   } = props;
 
   const [internalDrawerState, setInternalDrawerState] = useState<DrawerState>(
@@ -187,6 +192,7 @@ export function Screen(props: ScreenProps) {
       />
       <div data-testid="screen-stage" className="relative flex min-h-0 flex-1 flex-col">
         <ScreenMain covered={covered}>{children}</ScreenMain>
+        <HelpBar text={helpText} />
         {actionDock ? (
           <div
             data-testid="screen-action-dock"

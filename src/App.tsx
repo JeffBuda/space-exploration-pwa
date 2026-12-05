@@ -29,6 +29,7 @@ import { PirateScreen, PirateScreenActionDock } from '@/components/screens/Pirat
 import { PirateLossScreen, PirateLossActionDock } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen, VictoryActionDock } from '@/components/screens/VictoryScreen';
 import { resolveHudRegenLabel, resolveHudTitle } from '@/lib/hudTitle';
+import { resolveHelpText } from '@/lib/helpText';
 import { WelcomeBackModal } from '@/components/screens/WelcomeBackModal';
 import { Screen, type DrawerTabId } from '@/components/layout/Screen';
 import { StarSystemScreen, StarSystemActionDock } from '@/components/screens/StarSystemScreen';
@@ -113,8 +114,16 @@ function buildBodyMap(bodies: readonly EngineCelestialBody[]): Record<string, Ce
   return map;
 }
 
+/** Shell-owned help bar: current help copy (undefined when hidden) and its Debug-tab toggle. */
+interface HelpBarControl {
+  text: string | undefined;
+  visible: boolean;
+  onToggle: () => void;
+}
+
 /** Shell-owned drawer state, so docks can open the drawer (e.g. Open Star Chart). */
 interface DrawerControl {
+  helpBar: HelpBarControl;
   state: DrawerState;
   activeTab: DrawerTabId;
   onStateChange: (state: DrawerState) => void;
@@ -148,11 +157,17 @@ interface TransitView {
 
 // ── Full-screen / dedicated views ────────────────────────────────────────────
 
-function renderInstallGate(dispatch: GameDispatch, showWipFeatures: boolean) {
+function renderInstallGate(
+  dispatch: GameDispatch,
+  showWipFeatures: boolean,
+  helpBar: HelpBarControl
+) {
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
       <Screen
         showStatusBar={false}
+        helpText={helpBar.text}
+        drawerData={{ showHelpBar: helpBar.visible, onToggleShowHelpBar: helpBar.onToggle }}
         tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
         actionDock={
           <InstallActionDock
@@ -475,7 +490,10 @@ function renderShell(
         activeTab={view.drawer.activeTab}
         onActiveTabChange={view.drawer.onActiveTabChange}
         actionDock={actionDock}
+        helpText={view.drawer.helpBar.text}
         drawerData={{
+          showHelpBar: view.drawer.helpBar.visible,
+          onToggleShowHelpBar: view.drawer.helpBar.onToggle,
           currentLocationId,
           activeRoute: [...activeRoute],
           currentEnergy,
@@ -722,6 +740,8 @@ export const App = () => {
     copyError,
   } = usePersistentGame();
   const [showWipFeatures, setShowWipFeatures] = useState(false);
+  // Help bar above the action dock (Debug tab toggle); in-memory like showWipFeatures.
+  const [showHelpBar, setShowHelpBar] = useState(true);
   // Tick speed multiplier for testing (1x = real-time, higher = fast-forward)
   const [tickSpeedMultiplier, setTickSpeedMultiplier] = useState(1);
 
@@ -760,7 +780,13 @@ export const App = () => {
   const [routeError, setRouteError] = useState<string | null>(null);
   const [drawerState, setDrawerState] = useState<DrawerState>('collapsed');
   const [drawerTab, setDrawerTab] = useState<DrawerTabId>('nav');
+  const helpBar: HelpBarControl = {
+    text: showHelpBar ? resolveHelpText(state) : undefined,
+    visible: showHelpBar,
+    onToggle: () => setShowHelpBar((current) => !current),
+  };
   const drawer: DrawerControl = {
+    helpBar,
     state: drawerState,
     activeTab: drawerTab,
     onStateChange: setDrawerState,
@@ -866,7 +892,7 @@ export const App = () => {
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check -- exhaustive over GamePhase union
   switch (state.gamePhase) {
     case 'INSTALL_GATE':
-      content = renderInstallGate(dispatch, showWipFeatures);
+      content = renderInstallGate(dispatch, showWipFeatures, helpBar);
       break;
     case 'IN_TRANSIT':
       content = renderStarTravel(
