@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { RouteTab } from '@/components/drawer/RouteTab';
+import { RouteActionDock } from '@/components/drawer/RouteActionDock';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import { buildRouteHops, getStarName } from '@/lib/starmap';
 import type { StarNode, RouteEdge, RouteSummary, MapInteractionMode } from '@/engine/mapTypes';
@@ -96,33 +97,34 @@ function resolveCurrentNode(nodes: Record<string, StarNode>, currentLocationId: 
   );
 }
 
-/**
- * NavTab — the Star Map canvas on top, with the anchored hop list and the
- * Go! / Clear CTAs below it, rendered inside the PersistentBottomDrawer's Nav
- * tab. All route mutations flow through callbacks wired to gameReducer by the
- * shell (App.tsx).
- */
-export function NavTab(props: NavTabProps) {
-  const {
-    summary: summaryProp,
-    routeError,
-    onEditModeNodeTap,
-    onClearRoute,
-    onRemoveStopAtIndex,
-    onEngageWarp,
-    isCurrentSystemScanned,
-    onScanSystem,
-  } = props;
-  const config = resolveNavConfig(props);
+interface NavScrollAreaProps {
+  config: NavTabConfig;
+  summary: RouteSummary;
+  currentNode: StarNode;
+  routeError?: string | null;
+  isCurrentSystemScanned?: boolean;
+  onEditModeNodeTap?: (nodeId: string) => void;
+  onRemoveStopAtIndex?: (idx: number) => void;
+}
+
+/** Scrollable upper region of the Nav tab: star map canvas, then the route planner. */
+function NavScrollArea({
+  config,
+  summary,
+  currentNode,
+  routeError,
+  isCurrentSystemScanned,
+  onEditModeNodeTap,
+  onRemoveStopAtIndex,
+}: NavScrollAreaProps) {
   const [mode, setMode] = useState<MapInteractionMode>('edit_route');
   const [inspectedId, setInspectedId] = useState<string | null>(null);
-
-  const summary = summaryProp ?? buildSummary(config.activeRoute, config.currentEnergy);
-  const currentNode = resolveCurrentNode(config.nodes, config.currentLocationId);
   const handleEditTap = useCallback((id: string) => onEditModeNodeTap?.(id), [onEditModeNodeTap]);
-
   return (
-    <div className="flex flex-col">
+    <div
+      data-testid="nav-scroll-area"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+    >
       <div className="h-[42vh] min-h-[300px] shrink-0 border-b border-border">
         <StarMapCanvas
           nodes={config.nodes}
@@ -141,7 +143,6 @@ export function NavTab(props: NavTabProps) {
         currentNode={currentNode}
         summary={summary}
         currentEnergy={config.currentEnergy}
-        maxEnergy={config.maxEnergy}
         mode={mode}
         inspectedNode={inspectedId ? (config.nodes[inspectedId] ?? null) : null}
         routeError={null}
@@ -149,14 +150,45 @@ export function NavTab(props: NavTabProps) {
           onRemoveStopAtIndex?.(idx);
           setInspectedId(null);
         }}
-        onClearRoute={() => {
-          onClearRoute?.();
-          setInspectedId(null);
-        }}
-        onEngageWarp={() => onEngageWarp?.()}
         onCloseInspectedNode={() => setInspectedId(null)}
         isCurrentSystemScanned={isCurrentSystemScanned}
+      />
+    </div>
+  );
+}
+
+/**
+ * NavTab — a scrollable area (star map, then the anchored hop list) above a
+ * RouteActionDock pinned to the bottom of the Nav panel, so every CTA stays in
+ * thumb reach like the screens' action docks. All route mutations flow through
+ * callbacks wired to gameReducer by the shell (App.tsx).
+ */
+export function NavTab(props: NavTabProps) {
+  const { summary: summaryProp, onClearRoute, onEngageWarp, onScanSystem } = props;
+  const config = resolveNavConfig(props);
+  const summary = summaryProp ?? buildSummary(config.activeRoute, config.currentEnergy);
+  const currentNode = resolveCurrentNode(config.nodes, config.currentLocationId);
+  const needsScan = Boolean(onScanSystem) && props.isCurrentSystemScanned === false;
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <NavScrollArea
+        config={config}
+        summary={summary}
+        currentNode={currentNode}
+        routeError={props.routeError}
+        isCurrentSystemScanned={props.isCurrentSystemScanned}
+        onEditModeNodeTap={props.onEditModeNodeTap}
+        onRemoveStopAtIndex={props.onRemoveStopAtIndex}
+      />
+      <RouteActionDock
+        summary={summary}
+        currentEnergy={config.currentEnergy}
+        maxEnergy={config.maxEnergy}
+        needsScan={needsScan}
         onScanSystem={onScanSystem}
+        onClearRoute={() => onClearRoute?.()}
+        onEngageWarp={() => onEngageWarp?.()}
       />
     </div>
   );

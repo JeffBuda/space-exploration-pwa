@@ -1,27 +1,20 @@
 import { GAME_CONSTANTS } from '@/engine/constants';
-import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { formatDuration } from '@/lib/game';
 import { formatHudEnergy } from '@/lib/hudTitle';
 import type { MapInteractionMode, RouteSummary, StarNode } from '@/engine/mapTypes';
 import { ScrollableList } from '@/components/ui/ScrollableList';
-import { ActionButton } from '@/components/elements/ActionButton';
 
 export interface RouteTabProps {
   currentNode: StarNode;
   summary: RouteSummary;
   currentEnergy: number;
-  maxEnergy: number;
   mode: MapInteractionMode;
   inspectedNode: StarNode | null;
   routeError: string | null;
   /** True once the current system's outgoing hyperlanes have been revealed. */
   isCurrentSystemScanned?: boolean;
   onRemoveStopAtIndex: (legIndex: number) => void;
-  onClearRoute: () => void;
-  onEngageWarp: () => void;
   onCloseInspectedNode: () => void;
-  /** Scan the current system (reveals its 1–5 outgoing routes). Omit to hide the prompt. */
-  onScanSystem?: () => void;
 }
 
 function SystemInfoPeekCard({
@@ -84,30 +77,10 @@ function SystemInfoPeekCard({
   );
 }
 
-function ScanSystemPrompt({
-  systemName,
-  currentEnergy,
-  onScan,
-}: {
-  systemName: string;
-  currentEnergy: number;
-  onScan: () => void;
-}) {
-  const cost = DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST;
+function UnscannedSystemNote({ systemName }: { systemName: string }) {
   return (
-    <div className="space-y-2 rounded-xl border border-[hsl(var(--color-warning-border))] bg-popover p-3 text-popover-foreground">
-      <div className="text-xs text-muted-foreground">
-        Outgoing routes from {systemName} are uncharted. Scan the system to reveal its neighbors.
-      </div>
-      <ActionButton
-        variant="default"
-        size="sm"
-        className="w-full"
-        disabled={currentEnergy < cost}
-        onClick={onScan}
-      >
-        {`Scan System (${cost} EN)`}
-      </ActionButton>
+    <div className="rounded-xl border border-[hsl(var(--color-warning-border))] bg-popover p-3 text-xs text-muted-foreground">
+      Outgoing routes from {systemName} are uncharted. Scan the system to reveal its neighbors.
     </div>
   );
 }
@@ -203,68 +176,17 @@ function RouteItinerary({
   );
 }
 
-function RouteActionBar({
-  summary,
-  maxEnergy,
-  onClearRoute,
-  onEngageWarp,
-}: {
-  summary: RouteSummary;
-  maxEnergy: number;
-  onClearRoute: () => void;
-  onEngageWarp: () => void;
-}) {
-  const hasLegs = summary.legs.length > 0;
-  const showShortfall = hasLegs && !summary.canAfford;
-  return (
-    // Sticky: Clear / Go! stay pinned to the bottom of the scrolling Nav panel, so they can
-    // never fall below the fold however long the itinerary or however short the screen.
-    <div
-      data-testid="route-action-bar"
-      className="sticky bottom-0 z-10 -mx-4 -mb-4 space-y-1.5 border-t border-border bg-card px-4 pb-4 pt-2"
-    >
-      {showShortfall && (
-        <div className="text-center text-xs text-[hsl(var(--color-danger))]">
-          {`Insufficient Energy (Need ${summary.energyShortfall} EN · Max ${maxEnergy})`}
-        </div>
-      )}
-      <div className="flex gap-2">
-        <ActionButton
-          variant="secondary"
-          disabled={!hasLegs}
-          onClick={onClearRoute}
-          className="flex-1"
-        >
-          Clear
-        </ActionButton>
-        <ActionButton
-          variant="default"
-          disabled={!hasLegs || !summary.canAfford}
-          onClick={onEngageWarp}
-          className="flex-[2]"
-        >
-          Go!
-        </ActionButton>
-      </div>
-    </div>
-  );
-}
-
 export function RouteTab(props: RouteTabProps) {
   const {
     currentNode,
     summary,
     currentEnergy,
-    maxEnergy,
     mode,
     inspectedNode,
     routeError,
     isCurrentSystemScanned = true,
     onRemoveStopAtIndex,
-    onClearRoute,
-    onEngageWarp,
     onCloseInspectedNode,
-    onScanSystem,
   } = props;
 
   return (
@@ -273,13 +195,7 @@ export function RouteTab(props: RouteTabProps) {
         <SystemInfoPeekCard node={inspectedNode} mode={mode} onClose={onCloseInspectedNode} />
       )}
 
-      {onScanSystem && !isCurrentSystemScanned && (
-        <ScanSystemPrompt
-          systemName={currentNode.name}
-          currentEnergy={currentEnergy}
-          onScan={onScanSystem}
-        />
-      )}
+      {!isCurrentSystemScanned && <UnscannedSystemNote systemName={currentNode.name} />}
 
       {routeError && (
         <div className="rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-3 py-2 text-xs text-[hsl(var(--color-danger))]">
@@ -304,13 +220,6 @@ export function RouteTab(props: RouteTabProps) {
           onRemoveStopAtIndex={onRemoveStopAtIndex}
         />
       </div>
-
-      <RouteActionBar
-        summary={summary}
-        maxEnergy={maxEnergy}
-        onClearRoute={onClearRoute}
-        onEngageWarp={onEngageWarp}
-      />
     </div>
   );
 }
