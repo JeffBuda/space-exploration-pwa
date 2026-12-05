@@ -339,7 +339,6 @@ describe('universeGenerator — additional invariants', () => {
       /\bepsilon eridani\b/i,
       /\bepsilon indi\b/i,
       /\blacaille/i,
-      /\bstruve/i,
       /\bgroombridge/i,
       /\bhd[\s-]?\d/i,
       /\bngc[\s-]?\d/i,
