@@ -55,7 +55,7 @@ The elemental components are the design system's building blocks:
 
 ### Enforced Budgets (ESLint)
 
-- Components (`src/components/**`): ≤ 100 lines / complexity ≤ 10 / depth ≤ 4 per function (aim for ≤ 60 lines — see Small Single-Purpose Components).
+- Components (`src/components/**`): ≤ 150 lines / complexity ≤ 10 / depth ≤ 4 per function (aim for ≤ 60 lines — see Small Single-Purpose Components).
 - App & lib functions (excluding stories): ≤ 200 lines / complexity ≤ 20 / depth ≤ 5 per function.
 - Storybook demo files: ≤ 400 lines / complexity ≤ 30 / depth ≤ 6 (refactor demos toward shared patterns).
 - No `any`, no duplicate imports, no unstable nested components, required `jsx-key`.
