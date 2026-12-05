@@ -91,6 +91,7 @@ function toScreenBody(body: EngineCelestialBody): CelestialBody {
     id: body.id,
     name: body.name,
     type: body.kind,
+    parentBodyId: body.parentBodyId,
     safety: body.safety === 'Safe' ? 'safe' : 'unsafe',
     preScanHints: [...body.resourceHints],
     scanned: false,
@@ -297,6 +298,8 @@ function renderStarSystemHub(state: GameState, view: HubView) {
   return (
     <StarSystemScreen
       systemName={node.name}
+      systemId={node.id}
+      originalSeed={state.originalSeed}
       systemSafety={node.safety}
       hasSpaceport={node.hasSpaceport}
       bodies={bodies}

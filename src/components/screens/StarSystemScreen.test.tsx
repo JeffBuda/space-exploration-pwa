@@ -30,8 +30,39 @@ function summary(canAfford: boolean): RouteSummary {
 }
 
 describe('StarSystemScreen', () => {
-  it('shows the system name, safety badge and one card per body', () => {
+  it('opens in Orbit View by default and offers an Orbit | List toggle', () => {
+    render(<StarSystemScreen systemName="Sol" bodies={bodies} />);
+    expect(screen.getByTestId('orbit-view')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Orbit' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'List' })).not.toBeChecked();
+  });
+
+  it('switches between Orbit View and the full List View', async () => {
+    render(<StarSystemScreen systemName="Sol" bodies={bodies} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
+    expect(screen.queryByTestId('orbit-view')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Safe').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Unsafe').length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole('radio', { name: 'Orbit' }));
+    expect(screen.getByTestId('orbit-view')).toBeInTheDocument();
+    // Re-clicking the active option must not leave the screen without a view.
+    await userEvent.click(screen.getByRole('radio', { name: 'Orbit' }));
+    expect(screen.getByTestId('orbit-view')).toBeInTheDocument();
+  });
+
+  it('tapping a body in Orbit View reports the same body as the list row', async () => {
+    const onSelectBody = vi.fn();
+    render(<StarSystemScreen systemName="Sol" bodies={bodies} onSelectBody={onSelectBody} />);
+    await userEvent.click(screen.getByTestId(`orbit-body-${bodies[2].id}`));
+    expect(onSelectBody).toHaveBeenLastCalledWith(bodies[2]);
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
+    await userEvent.click(screen.getByText(bodies[2].name));
+    expect(onSelectBody).toHaveBeenLastCalledWith(bodies[2]);
+  });
+
+  it('shows the system name, safety badge and one card per body in List View', async () => {
     render(<StarSystemScreen systemName="Sol" systemSafety="Safe" bodies={bodies} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
     expect(screen.getByRole('heading', { name: 'Sol' })).toBeInTheDocument();
     for (const body of bodies) {
       expect(screen.getByText(body.name)).toBeInTheDocument();
@@ -41,6 +72,7 @@ describe('StarSystemScreen', () => {
   it('selecting a body card reports that body', async () => {
     const onSelectBody = vi.fn();
     render(<StarSystemScreen systemName="Sol" bodies={bodies} onSelectBody={onSelectBody} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
     await userEvent.click(screen.getByText(bodies[0].name));
     expect(onSelectBody).toHaveBeenCalledWith(bodies[0]);
   });

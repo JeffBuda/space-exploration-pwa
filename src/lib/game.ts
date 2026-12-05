@@ -129,6 +129,7 @@ export const SOL_BODIES: CelestialBody[] = [
     id: 'moon',
     name: 'Moon',
     type: 'moon',
+    parentBodyId: 'earth',
     safety: 'safe',
     preScanHints: ['Si', 'Fe', 'Al', 'Ca', 'Ti'],
     scanned: false,
@@ -157,6 +158,8 @@ export interface CelestialBody {
   id: string;
   name: string;
   type: 'star' | 'planet' | 'moon';
+  /** Parent planet id for moons; null/undefined for planets. */
+  parentBodyId?: string | null;
   safety: 'safe' | 'unsafe';
   preScanHints: string[]; // element symbols likely minable here
   scanned: boolean;

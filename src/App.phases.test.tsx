@@ -146,8 +146,18 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(second.className).toContain('bg-secondary');
   });
 
-  it('selecting a body card dispatches SELECT_BODY', async () => {
+  it('tapping a body in the default Orbit View dispatches SELECT_BODY', async () => {
     renderPhase('STAR_SYSTEM_HUB');
+    await userEvent.click(screen.getByTestId(`orbit-body-${safeBody.id}`));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'SELECT_BODY',
+      payload: { bodyId: safeBody.id },
+    });
+  });
+
+  it('selecting a body card in List View dispatches SELECT_BODY', async () => {
+    renderPhase('STAR_SYSTEM_HUB');
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
     const card = screen.getByText(safeBody.name, { exact: true }).closest('button') as HTMLElement;
     await userEvent.click(card);
     expect(dispatch).toHaveBeenCalledWith({
