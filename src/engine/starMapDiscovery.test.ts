@@ -5,10 +5,10 @@ import type { GameAction, GameState } from './gameStateMachine.types';
 import type { RouteEdge, StarNode } from './mapTypes';
 import { planEditModeTap, buildKnownMapView } from '@/lib/knownMap';
 import { findShortestPath, selectNodeInEditMode } from './routeEngine';
+import { assertValidDiscoveryInvariants } from '@/test/discoveryInvariants';
 import {
   DISCOVERY_CONSTANTS,
   applyArrivalDiscovery,
-  assertValidDiscoveryInvariants,
   createInitialDiscoveryState,
   enforceNonOverlappingCoordinates,
   getDirectNeighborIds,

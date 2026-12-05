@@ -13,7 +13,8 @@ import {
   AlertTriangle,
   Smartphone,
 } from 'lucide-react';
-import { formatCredits, INITIAL_CREDITS, INITIAL_ENERGY } from '@/lib/game';
+import { GAME_CONSTANTS } from '@/engine/constants';
+import { formatCredits } from '@/lib/game';
 import { ELEMENTS } from '@/lib/elements';
 
 // ── Mock log entries ────────────────────────────────────────────────────
@@ -177,8 +178,8 @@ const SystemMenuAndDiagnostics = ({ mode }: SystemMenuAndDiagnosticsProps) => {
   // Local demo state representing the player's run (New Run starter state: Sol, 100 CR, 100 EN)
   const [runState, setRunState] = useState({
     systemName: 'Sol',
-    credits: INITIAL_CREDITS,
-    energy: INITIAL_ENERGY,
+    credits: GAME_CONSTANTS.INITIAL_CREDITS,
+    energy: GAME_CONSTANTS.INITIAL_ENERGY,
     cargoHold: [] as { symbol: string; quantity: number }[],
     discoveredElements: new Set<number>(),
   });
@@ -211,8 +212,8 @@ const SystemMenuAndDiagnostics = ({ mode }: SystemMenuAndDiagnosticsProps) => {
     setShowResetConfirm(false);
     setRunState({
       systemName: 'Sol',
-      credits: INITIAL_CREDITS,
-      energy: INITIAL_ENERGY,
+      credits: GAME_CONSTANTS.INITIAL_CREDITS,
+      energy: GAME_CONSTANTS.INITIAL_ENERGY,
       cargoHold: [],
       discoveredElements: new Set(),
     });
@@ -277,7 +278,7 @@ const SystemMenuAndDiagnostics = ({ mode }: SystemMenuAndDiagnosticsProps) => {
         <div className="flex justify-between">
           <span className="text-muted-foreground">Energy</span>
           <span className="font-mono text-secondary-foreground">
-            {runState.energy} / {INITIAL_ENERGY} EN
+            {runState.energy} / {GAME_CONSTANTS.INITIAL_ENERGY} EN
           </span>
         </div>
         <div className="flex justify-between">

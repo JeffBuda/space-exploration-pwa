@@ -21,9 +21,6 @@ export const GAME_CONSTANTS = {
 
   // ── Frontier charting ────────────────────────────────────────────────
   FRONTIER_SCAN_ENERGY_COST: 5,
-  FRONTIER_SCAN_DURATION_SECONDS: 120,
-  FRONTIER_NODES_PER_SCAN: 2,
-  MIN_NODE_SPACING_LY: 1.5,
 
   // ── Exponential time-skip clicker ────────────────────────────────────
   CLICKER_COMBO_BASE: 1.35,
@@ -48,9 +45,4 @@ export const TOTAL_CODEX_ELEMENTS = 118;
 /** Convert light-years to canvas pixels at the canonical map scale. */
 export function lyToCanvasPx(lightYears: number): number {
   return lightYears * GAME_CONSTANTS.PIXELS_PER_LY;
-}
-
-/** Convert canvas pixels back to light-years at the canonical map scale. */
-export function canvasPxToLy(pixels: number): number {
-  return pixels / GAME_CONSTANTS.PIXELS_PER_LY;
 }

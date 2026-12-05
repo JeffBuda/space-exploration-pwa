@@ -72,13 +72,6 @@ export interface ActiveTransitVisual {
   progressRatio: number; // 0.0 to 1.0
 }
 
-/** Result of a frontier scan expansion. */
-export interface FrontierExpansionResult {
-  nodes: Record<string, StarNode>;
-  edges: readonly RouteEdge[];
-  addedNodeIds: string[];
-}
-
 /** Cargo slot for periodic table elements (used by pirate ambush). */
 export interface CargoSlot {
   symbol: string;

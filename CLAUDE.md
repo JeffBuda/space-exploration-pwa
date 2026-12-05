@@ -4,6 +4,10 @@
 
 All code MUST adhere to these principles:
 
+### Engine-First Architecture
+
+**All game logic lives in `src/engine/`; UIs are thin.** More UIs will follow, so anything that decides game outcomes (timers, mining cycles, pirate ambushes and tolls, discovery, economy, victory) is pure engine code driven by actions (`TICK`, `TIME_SKIP_CLICK`, …) and reproducible from the seed. Components and hooks only render engine state and dispatch actions; they never own game-affecting timers or randomness. The headless endgame bot (`src/engine/endgameSimulation.test.ts`) must be able to play the whole game using only the engine.
+
 ### SOLID
 
 - **Single Responsibility**: Each component, hook, function, or class does one thing. Split large components into smaller, focused ones.
@@ -37,7 +41,6 @@ The elemental components are the design system's building blocks:
 - `InputControls` — Stepper, ToggleSwitch, PillGroup, SearchField for form/input needs.
 - `DropdownAndMenu` — select dropdowns and overflow/action menus.
 - `Tabs` — tab navigation (elemental `ElementalTabs`).
-- `Drawer` / `DrawerInTab` — bottom sheets (Vaul).
 - `ProgressMeter` — every progress/meter bar.
 - `ModalSheet` — modals, dialogs, and confirmation sheets.
 - `CadenceClickerButton` — cadence-scaling tap interactions.
@@ -52,7 +55,7 @@ The elemental components are the design system's building blocks:
 
 ### Enforced Budgets (ESLint)
 
-- Shared UI primitives (`src/components/**`): ≤ 60 lines / complexity ≤ 10 / depth ≤ 4 per function.
+- Components (`src/components/**`): ≤ 150 lines / complexity ≤ 10 / depth ≤ 4 per function (aim for ≤ 60 lines — see Small Single-Purpose Components).
 - App & lib functions (excluding stories): ≤ 200 lines / complexity ≤ 20 / depth ≤ 5 per function.
 - Storybook demo files: ≤ 400 lines / complexity ≤ 30 / depth ≤ 6 (refactor demos toward shared patterns).
 - No `any`, no duplicate imports, no unstable nested components, required `jsx-key`.
@@ -66,7 +69,10 @@ npm run lint      # ESLint (must exit 0, no errors)
 npm run format    # Prettier (must exit 0, no changes)
 npm run typecheck # TypeScript (must exit 0, no errors)
 npm run knip      # Unused files/exports/types/deps (must exit 0)
+npm run knip:prod # Dead code: exports/files not used by the app, stories or e2e (must exit 0)
 ```
+
+`knip` counts unit tests as usage; `knip:prod` (`knip.production.json`) does not, so a function that only its own test calls is flagged as dead. Delete dead code (and its tests) instead of leaving it around.
 
 - Fix all lint errors and formatting issues before finishing.
 - CI/CD (`.github/workflows/ci.yml`) runs these exact checks on every PR to `main` — a failing check blocks merge.
@@ -76,20 +82,27 @@ npm run knip      # Unused files/exports/types/deps (must exit 0)
 
 ```
 src/
+├── engine/           # ALL game logic — pure TS, no React/DOM/Date/Math.random
+│   ├── gameStateMachine*.ts  # Reducer, types, handlers (transitions, orbits)
+│   ├── universeGenerator.ts  # Seeded universe: systems, lanes (incl. pirated lanes), bodies
+│   ├── mining.ts / pirates.ts # Extraction timer; pirate lane + toll rules
+│   ├── routeEngine.ts, starMapDiscovery.ts, offlineProgression.ts, stateLogger.ts, …
+│   └── *.test.ts     # Engine tests, incl. endgameSimulation.test.ts (headless full playthrough)
 ├── components/
-│   ├── ui/           # Shared primitives (Button, Drawer, etc.) — small, single-purpose
-│   └── game/         # Game feature components (TopHudBar, CargoHoldList) — small, presentational
-├── hooks/
-│   ├── useGame.ts        # React binding for pure game state (useReducer + bound actions)
-│   └── useCadenceClicker.ts # Shared cadence-scaling clicker hook for demos
-├── lib/
-│   ├── elements.ts       # Periodic table data (constants only)
-│   ├── game.ts           # Pure game logic (types, constants, pure functions)
-│   ├── gameState.ts      # Pure state shape + reducer + selectors (no React)
-│   └── utils.ts          # Shared utilities (cn, etc.)
-├── stories/              # Storybook stories (isolated component demos)
-├── App.tsx               # Thin shell — wires useGame hook + composes components
-└── main.tsx              # Entry point
+│   ├── elements/     # Elemental design-system primitives (ActionButton, StatusBadge, …)
+│   ├── ui/           # shadcn base components
+│   ├── screens/      # One component per game phase screen (+ action docks)
+│   ├── layout/       # Screen shell, BottomDrawer, drawer tabs, StatusBar
+│   ├── map/          # Star map canvas, nodes, edges, viewport controls
+│   ├── game/         # Presentational game bits (TopHudBar, CargoHoldList)
+│   └── drawer/       # Route tab
+├── hooks/            # React bindings: usePersistentGame, useCentralizedTick, useStarMapViewport
+├── lib/              # Non-engine helpers: elements data, market, persistence, logStorage, featureFlags, utils
+├── test/             # Vitest-only helpers (deepFreeze, DOM setup, invariant checks)
+├── stories/          # Storybook stories (isolated component demos)
+├── App.tsx           # Shell — wires usePersistentGame + composes screens
+└── main.tsx          # Entry point
+tests/e2e/            # Playwright journeys against the built PWA
 ```
 
 ## Adding New Components
@@ -123,7 +136,7 @@ src/
    - The audit bundle must include:
      - Verification Gate Results (`tsc`, `vitest`, `build`, Anti-Slop Audit)
      - Changed & Created Files (`git diff --stat`)
-     - Engine & Type Diffs (verbatim diffs for `src/engine/` and `src/types/`)
+     - Engine & Type Diffs (verbatim diffs for `src/engine/`, which also holds the shared state and map types)
      - UI / Component Summary (files touched, state consumed, actions dispatched, intentional omissions)
 
 5. **Generate and manage screenshots for every PR using Playwright.** Before creating or updating a PR, capture screenshots of every screen affected by the change so the reviewer can verify visual behavior without running the app:

@@ -35,6 +35,7 @@ Run the repository's verification commands sequentially and fix any failures bef
 
    ```bash
    npm run knip
+   npm run knip:prod
    ```
 
 5. **Build verification:**
@@ -77,7 +78,7 @@ Check all changed and created files (`git diff --name-only origin/main...HEAD` o
    git status -s
    git diff --stat            # exclude package-lock.json
    git diff docs/CODEBASE_SNAPSHOT.md
-   git diff -U3 -- src/engine/ src/types/   # exclude test files and giant static data arrays
+   git diff -U3 -- src/engine/   # exclude test files and giant static data arrays
    ```
 
 ---
@@ -109,7 +110,7 @@ Format the final response as:
 
 ### 4. Engine & State Logic Diff
 
-<paste `-U3` diff of `src/engine/` and `src/types/` (test files and giant static data arrays excluded)>
+<paste `-U3` diff of `src/engine/` (test files and giant static data arrays excluded)>
 
 ### 5. Behavioral & UI Contract Summary
 
@@ -120,4 +121,4 @@ Format the final response as:
 - **Intentional omissions / deferred edge cases:** ...
 ```
 
-**Strict rule:** Never summarize engine or type changes vaguely ("updated engine logic"). Include verbatim diffs for `src/engine/` and `src/types/` so the Principal Dev can audit every line against the Living Design & Architecture Bible. The audit bundle must be the last substantive section of any PR description.
+**Strict rule:** Never summarize engine or type changes vaguely ("updated engine logic"). Include verbatim diffs for `src/engine/` so the Principal Dev can audit every line against the Living Design & Architecture Bible. The audit bundle must be the last substantive section of any PR description.

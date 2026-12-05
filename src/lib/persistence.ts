@@ -112,20 +112,6 @@ function toValidPersistedRun(value: unknown): PersistedRun | null {
     : null;
 }
 
-/** Drop the persisted run (used by New Run / Reset). */
-export function clearSavedRun(): Promise<void> {
-  return openDatabase().then((db) => {
-    if (!db) return;
-    return new Promise((resolve) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      const request = store.delete(KEY);
-      request.onsuccess = () => resolve();
-      tx.oncomplete = () => db.close();
-    });
-  });
-}
-
 // ── Save export / import (JSON) ───────────────────────────────────────────────
 
 /**
