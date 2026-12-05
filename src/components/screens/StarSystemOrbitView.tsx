@@ -117,12 +117,16 @@ export function StarSystemOrbitView({
   initialZoom,
 }: StarSystemOrbitViewProps) {
   const gradientId = useId();
-  const viewport = useOrbitViewport(VIEW_WIDTH, initialZoom);
   const [svgEl, setSvgEl] = useState<SVGSVGElement | null>(null);
   const pxPerUnit = useRenderedScale(svgEl, VIEW_WIDTH);
   const layout = useMemo(
     () => layoutSystemOrbits(originalSeed, bodies, MAX_LAYOUT_RADIUS),
     [originalSeed, bodies]
+  );
+  // Crowded systems that exceed the viewport start zoomed out so every ring is visible.
+  const viewport = useOrbitViewport(
+    VIEW_WIDTH,
+    initialZoom ?? Math.min(1, MAX_LAYOUT_RADIUS / layout.extent)
   );
   const star = useMemo(() => getStarSpectrum(originalSeed, systemId), [originalSeed, systemId]);
   const byId = new Map(bodies.map((b) => [b.id, b]));

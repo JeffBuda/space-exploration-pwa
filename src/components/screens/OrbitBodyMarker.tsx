@@ -1,5 +1,13 @@
 import type { KeyboardEvent } from 'react';
-import type { OrbitPlacement } from '@/engine/systemOrbitLayout';
+import {
+  LABEL_CHAR_WIDTH,
+  LABEL_ICON_WIDTH,
+  LABEL_LINE_GAP,
+  LABEL_NAME_OFFSET,
+  MOON_DOT_RADIUS,
+  PLANET_DOT_RADIUS,
+  type OrbitPlacement,
+} from '@/engine/systemOrbitLayout';
 import type { CelestialBody } from '@/lib/game';
 
 const MAX_LABEL_ELEMENTS = 3;
@@ -27,11 +35,13 @@ function WarningIcon({ x, y }: { x: number; y: number }) {
 }
 
 function BodyLabel({ body, dotRadius }: { body: CelestialBody; dotRadius: number }) {
-  const nameY = dotRadius + 9;
-  const nameHalfWidth = (body.name.length * 4.6) / 2;
+  const nameY = dotRadius + LABEL_NAME_OFFSET;
+  const nameHalfWidth = (body.name.length * LABEL_CHAR_WIDTH) / 2;
   return (
     <g pointerEvents="none">
-      {body.safety === 'unsafe' && <WarningIcon x={-nameHalfWidth - 6} y={nameY - 3} />}
+      {body.safety === 'unsafe' && (
+        <WarningIcon x={-nameHalfWidth - LABEL_ICON_WIDTH / 2} y={nameY - 3} />
+      )}
       <text
         y={nameY}
         textAnchor="middle"
@@ -41,7 +51,12 @@ function BodyLabel({ body, dotRadius }: { body: CelestialBody; dotRadius: number
       >
         {body.name}
       </text>
-      <text y={nameY + 9} textAnchor="middle" fontSize="6.5" fill="hsl(var(--muted-foreground))">
+      <text
+        y={nameY + LABEL_LINE_GAP}
+        textAnchor="middle"
+        fontSize="6.5"
+        fill="hsl(var(--muted-foreground))"
+      >
         {formatElementLine(body)}
       </text>
     </g>
@@ -58,7 +73,7 @@ export interface BodyMarkerProps {
 
 export function BodyMarker({ body, placement, hitSize, onSelect }: BodyMarkerProps) {
   const isMoon = placement.parentBodyId !== null;
-  const dotRadius = isMoon ? 3 : 5.5;
+  const dotRadius = isMoon ? MOON_DOT_RADIUS : PLANET_DOT_RADIUS;
   const select = () => onSelect?.(body);
   const onKeyDown = (e: KeyboardEvent<SVGGElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {

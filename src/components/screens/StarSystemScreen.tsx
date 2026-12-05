@@ -229,6 +229,7 @@ export function StarSystemScreen({
       </div>
       {view === 'orbit' ? (
         <StarSystemOrbitView
+          key={systemId}
           originalSeed={originalSeed}
           systemId={systemId}
           systemName={systemName}

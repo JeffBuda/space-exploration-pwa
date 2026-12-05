@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { generateUniverseFromSeed } from './universeGenerator';
 import {
   FIRST_MOON_RADIUS,
   FIRST_PLANET_RADIUS,
   MOON_RING_STEP,
   getBodyPhaseAngle,
+  getLabelBox,
   getStarSpectrum,
   layoutSystemOrbits,
 } from './systemOrbitLayout';
@@ -73,14 +75,13 @@ describe('layoutSystemOrbits', () => {
     expect(dist).toBeCloseTo(FIRST_MOON_RADIUS, 5);
   });
 
-  it('shrinks planet rings to fit crowded systems but never moon rings', () => {
-    const crowded = Array.from({ length: 9 }, (_, i) => ({ id: `p${i}` })).concat(
-      [{ id: 'cm' }].map((m) => ({ ...m, parentBodyId: 'p8' }) as { id: string })
-    );
+  it('shrinks planet rings in crowded systems (down to a floor) but never moon rings', () => {
+    const planets = Array.from({ length: 9 }, (_, i) => ({ id: `p${i}` }));
+    const crowded = [...planets, { id: 'cm', parentBodyId: 'p8' }];
     const placed = byId(layoutSystemOrbits('s', crowded, R));
-    expect(placed.p8.ringRadius + FIRST_MOON_RADIUS).toBeLessThanOrEqual(R + 1e-9);
     expect(placed.p0.ringRadius).toBeLessThan(FIRST_PLANET_RADIUS);
-    expect(placed.cm.ringRadius).toBe(FIRST_MOON_RADIUS);
+    expect(placed.p0.ringRadius).toBeGreaterThanOrEqual(FIRST_PLANET_RADIUS * 0.55 - 1e-9);
+    expect(placed.cm.ringRadius).toBeGreaterThanOrEqual(FIRST_MOON_RADIUS);
   });
 
   it('caps planet ring growth in sparse systems', () => {
@@ -89,6 +90,84 @@ describe('layoutSystemOrbits', () => {
   });
 
   it('handles an empty system', () => {
-    expect(layoutSystemOrbits('s', [], R)).toEqual({ placements: [] });
+    expect(layoutSystemOrbits('s', [], R)).toEqual({
+      placements: [],
+      extent: FIRST_PLANET_RADIUS,
+    });
+  });
+});
+
+describe('label overlap avoidance', () => {
+  interface TestBody {
+    id: string;
+    name: string;
+    parentBodyId: string | null;
+  }
+
+  function systemOf(planets: number, moonsEach: number): TestBody[] {
+    return Array.from({ length: planets }).flatMap((_, i) => {
+      const name = `Sys ${String.fromCharCode(98 + i)}`;
+      const planet: TestBody = { id: `p${i}`, name, parentBodyId: null };
+      const moons = Array.from({ length: moonsEach }, (__, m) => ({
+        id: `p${i}m${m}`,
+        name: `${name}-${m + 1}`,
+        parentBodyId: planet.id,
+      }));
+      return [planet, ...moons];
+    });
+  }
+
+  function overlappingPairs(seed: string, bodies: readonly TestBody[]): string[] {
+    const { placements } = layoutSystemOrbits(seed, bodies, 170);
+    const boxes = placements.map((p) => ({
+      id: p.bodyId,
+      box: getLabelBox(bodies.find((b) => b.id === p.bodyId) as TestBody, p),
+    }));
+    return boxes.flatMap((a, i) =>
+      boxes
+        .slice(i + 1)
+        .filter(
+          ({ box: b }) => a.box.x0 < b.x1 && b.x0 < a.box.x1 && a.box.y0 < b.y1 && b.y0 < a.box.y1
+        )
+        .map((b) => `${a.id}~${b.id}`)
+    );
+  }
+
+  it('never overlaps dots or labels for up to 10 planets with 2 moons each', () => {
+    for (const [planets, moons] of [
+      [1, 0],
+      [3, 1],
+      [4, 2],
+      [7, 1],
+      [10, 2],
+    ]) {
+      for (let seed = 0; seed < 60; seed++) {
+        expect(overlappingPairs(`seed-${seed}`, systemOf(planets, moons))).toEqual([]);
+      }
+    }
+  });
+
+  it('keeps every real generated system overlap-free', () => {
+    for (const seed of Array.from({ length: 40 }, (_, i) => `world-${i}`).concat('sol-prime-001')) {
+      const universe = generateUniverseFromSeed(seed);
+      for (const bodies of Object.values(universe.universeBodies)) {
+        const mapped = bodies.map((b) => ({
+          id: b.id,
+          name: b.name,
+          parentBodyId: b.parentBodyId,
+        }));
+        expect(overlappingPairs(seed, mapped)).toEqual([]);
+      }
+    }
+  });
+
+  it('is still deterministic once collisions are resolved', () => {
+    const bodies = systemOf(8, 2);
+    expect(layoutSystemOrbits('s', bodies, 170)).toEqual(layoutSystemOrbits('s', bodies, 170));
+  });
+
+  it('reports an extent that exceeds the radius only when rings cannot shrink further', () => {
+    expect(layoutSystemOrbits('s', systemOf(2, 0), 170).extent).toBeLessThanOrEqual(170);
+    expect(layoutSystemOrbits('s', systemOf(14, 2), 170).extent).toBeGreaterThan(170);
   });
 });
