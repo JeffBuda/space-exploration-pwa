@@ -121,7 +121,7 @@ export function SpaceportMarketScreen({
           Sell {qty} @ {bid} CR
         </ActionButton>
       </div>
-      <ActionButton variant="outline" className="w-full" onClick={onLeaveMarket}>
+      <ActionButton variant="default" className="w-full" onClick={onLeaveMarket}>
         Leave Market
       </ActionButton>
     </div>
