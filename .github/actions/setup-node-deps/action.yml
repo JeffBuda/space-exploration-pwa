@@ -1,5 +1,5 @@
 name: Setup Node & install dependencies
-description: Node 20 with npm cache, then a clean `npm ci`. Run after actions/checkout.
+description: Node 22 with npm cache, then a clean `npm ci`. Run after actions/checkout.
 
 runs:
   using: composite
@@ -7,7 +7,7 @@ runs:
     - name: Setup Node
       uses: actions/setup-node@v4
       with:
-        node-version: '20'
+        node-version: '22'
         cache: 'npm'
 
     - name: Install dependencies
