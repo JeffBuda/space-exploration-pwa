@@ -32,16 +32,19 @@ describe('Screen shell', () => {
     expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
   });
 
-  it('renders the action dock directly above the bottom drawer, only when provided', () => {
+  it('renders the action dock in the stage above the reserved tab-bar spacer, only when provided', () => {
     const { rerender } = render(
       <Screen actionDock={<button type="button">Go</button>}>
         <p>content</p>
       </Screen>
     );
     const dock = screen.getByTestId('screen-action-dock');
-    const drawer = screen.getByTestId('bottom-drawer');
     expect(dock).toContainElement(screen.getByRole('button', { name: 'Go' }));
-    expect(dock.nextElementSibling).toBe(drawer);
+    // The drawer is an overlay: the dock is followed by a spacer that reserves only the tab bar.
+    expect(dock.nextElementSibling).toBe(screen.getByTestId('drawer-dock-spacer'));
+    expect(screen.getByTestId('screen-stage')).toContainElement(
+      screen.getByTestId('bottom-drawer')
+    );
     rerender(
       <Screen>
         <p>content</p>
@@ -50,26 +53,38 @@ describe('Screen shell', () => {
     expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
   });
 
-  it('hides the middle content when the drawer is fullscreen', () => {
+  it('keeps the screen mounted under a fullscreen drawer, but inert (overlay, not reflow)', () => {
     render(
-      <Screen drawerState="fullscreen">
+      <Screen drawerState="fullscreen" actionDock={<button type="button">Go</button>}>
         <p>content</p>
       </Screen>
     );
-    expect(screen.queryByText('content')).not.toBeInTheDocument();
+    expect(screen.getByText('content')).toBeInTheDocument();
+    expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');
+    expect(screen.getByTestId('screen-action-dock')).toHaveAttribute('inert');
     expect(screen.getByTestId('bottom-drawer')).toBeInTheDocument();
   });
 
-  it('opening the drawer notifies the shell and hands the viewport to the drawer', async () => {
+  it('leaves the screen interactive while the drawer is collapsed', () => {
+    render(
+      <Screen actionDock={<button type="button">Go</button>}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('screen-main')).not.toHaveAttribute('inert');
+    expect(screen.getByTestId('screen-action-dock')).not.toHaveAttribute('inert');
+  });
+
+  it('pressing a tab opens the drawer and hands the viewport to it', async () => {
     const onDrawerStateChange = vi.fn();
     render(
       <Screen onDrawerStateChange={onDrawerStateChange}>
         <p>content</p>
       </Screen>
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Expand drawer, Nav tab' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
     expect(onDrawerStateChange).toHaveBeenCalledTimes(1);
     expect(onDrawerStateChange).toHaveBeenCalledWith('fullscreen');
-    expect(screen.queryByText('content')).not.toBeInTheDocument();
+    expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');
   });
 });

@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import { TopHudBar } from '@/components/game/TopHudBar';
 import {
   BottomDrawer,
+  DRAWER_BAR_HEIGHT_CLASS,
   type BottomDrawerTab,
   type BottomDrawerTabData,
   type DrawerState,
@@ -93,27 +94,29 @@ function ScreenStatusBarSlot({
   );
 }
 
+/**
+ * React 18's typings have no `inert`. Content the open drawer covers is made inert so
+ * it cannot be focused or tapped through the scrim.
+ */
+function inertWhen(covered: boolean): Record<string, string> {
+  return covered ? { inert: '' } : {};
+}
+
 interface ScreenMainProps {
   children: React.ReactNode;
-  drawerState: DrawerState;
+  covered: boolean;
 }
 
 /**
- * ScreenMain — middle viewport. Hidden entirely when the drawer is fullscreen
- * so drawer panels (e.g. the Nav star map and route list) run full width below
- * the status bar; shrunk to ~35% when the drawer is expanded.
+ * ScreenMain — the scrollable middle viewport. It always fills the space between
+ * the HUD and the action dock and never resizes: the drawer overlays it.
  */
-function ScreenMain({ children, drawerState }: ScreenMainProps) {
-  if (drawerState === 'fullscreen') {
-    return null;
-  }
+function ScreenMain({ children, covered }: ScreenMainProps) {
   return (
     <main
-      className={
-        drawerState === 'collapsed'
-          ? 'flex-1 overflow-y-auto overscroll-contain'
-          : 'h-[35%] overflow-y-auto overscroll-contain'
-      }
+      data-testid="screen-main"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      {...inertWhen(covered)}
     >
       {children}
     </main>
@@ -124,8 +127,9 @@ function ScreenMain({ children, drawerState }: ScreenMainProps) {
  * Screen — the single composite layout shell used by every screen and story:
  * 1. Top HUD (TopHudBar) — screen title, location, credits, energy, regen
  * 2. Dynamic middle viewport — screen-specific content (children)
- * 3. Action dock — CTA button stack touching the top edge of the drawer
- * 4. Bottom drawer — Nav / Cargo / Codex / Log / Game / Debug tabs
+ * 3. Action dock — CTA button stack sitting just above the collapsed tab bar
+ * 4. Bottom drawer — Nav / Cargo / Codex / Log / Game / Debug tabs, an overlay that
+ *    slides over (never reflows) the screen; the stage reserves only its tab-bar height
  */
 export function Screen(props: ScreenProps) {
   const {
@@ -164,10 +168,12 @@ export function Screen(props: ScreenProps) {
     onDrawerStateChange?.(next);
   };
 
+  const covered = drawerState !== 'collapsed';
+
   return (
     <div
       className={cn(
-        'relative mx-auto flex h-dvh w-full max-w-[430px] flex-col bg-background pb-[var(--sab)]',
+        'relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background',
         className
       )}
     >
@@ -179,25 +185,34 @@ export function Screen(props: ScreenProps) {
         regenLabel={regenLabel}
         hudTitle={hudTitle}
       />
-      <ScreenMain children={children} drawerState={drawerState} />
-      {actionDock ? (
+      <div data-testid="screen-stage" className="relative flex min-h-0 flex-1 flex-col">
+        <ScreenMain covered={covered}>{children}</ScreenMain>
+        {actionDock ? (
+          <div
+            data-testid="screen-action-dock"
+            className="flex shrink-0 flex-col gap-1 border-t border-border bg-card/95 p-2 pt-1 [&_button]:min-h-[48px]"
+            {...inertWhen(covered)}
+          >
+            {actionDock}
+          </div>
+        ) : null}
+        {/* Reserves the collapsed tab bar so the overlay drawer never covers the dock at rest. */}
         <div
-          data-testid="screen-action-dock"
-          className="flex flex-col gap-1 border-t border-border bg-card/95 p-2 pb-1 pt-1 [&_button]:min-h-[48px]"
-        >
-          {actionDock}
-        </div>
-      ) : null}
-      <BottomDrawer
-        drawerState={drawerState}
-        onDrawerStateChange={handleDrawerStateChange}
-        activeTab={activeTab}
-        onTabChange={onActiveTabChange}
-        tabs={tabs}
-        defaultTab="nav"
-        defaultState={defaultDrawerState}
-        drawerData={resolveDrawerData(drawerData)}
-      />
+          aria-hidden="true"
+          data-testid="drawer-dock-spacer"
+          className={cn('shrink-0', DRAWER_BAR_HEIGHT_CLASS)}
+        />
+        <BottomDrawer
+          drawerState={drawerState}
+          onDrawerStateChange={handleDrawerStateChange}
+          activeTab={activeTab}
+          onTabChange={onActiveTabChange}
+          tabs={tabs}
+          defaultTab="nav"
+          defaultState={defaultDrawerState}
+          drawerData={resolveDrawerData(drawerData)}
+        />
+      </div>
     </div>
   );
 }

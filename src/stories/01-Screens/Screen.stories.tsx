@@ -652,7 +652,16 @@ export const LandedMining: Story = {
   render: () => (
     <DemoShell
       phase="LANDED_MINING"
-      actionDock={(api) => <MiningActionDock onTakeOff={() => {}} />}
+      actionDock={(api) => (
+        <MiningActionDock
+          canAccelerate
+          onAccelerate={() => {
+            api.addCargo('Fe', 1);
+            api.addDiscovered(26);
+          }}
+          onTakeOff={() => {}}
+        />
+      )}
     >
       {(api) => (
         <MiningScreen
@@ -663,10 +672,6 @@ export const LandedMining: Story = {
           elements={ELEMENTS.slice(0, 5)}
           onSelectElement={() => {}}
           cycleProgressSeconds={12}
-          onAccelerate={() => {
-            api.addCargo('Fe', 1);
-            api.addDiscovered(26);
-          }}
         />
       )}
     </DemoShell>
@@ -722,8 +727,6 @@ export const PirateLoss: Story = {
       {(api) => (
         <PirateLossScreen
           stolenCargo={[{ symbol: 'Au', name: 'Gold', quantity: 15 }]}
-          energy={api.energy}
-          maxEnergy={MAX_ENERGY}
           hasEmptyHold={false}
         />
       )}

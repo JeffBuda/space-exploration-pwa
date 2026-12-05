@@ -93,7 +93,37 @@ describe('StarSystemActionDock', () => {
     expect(onContinueRoute).not.toHaveBeenCalled();
   });
 
-  it('renders no buttons without a spaceport or a route', () => {
+  it('Open Star Chart is the primary CTA when no route is plotted, and fires its callback', async () => {
+    const onOpenStarChart = vi.fn();
+    render(<StarSystemActionDock hasSpaceport={false} onOpenStarChart={onOpenStarChart} />);
+    const cta = screen.getByRole('button', { name: 'Open Star Chart' });
+    expect(cta.className).toContain('bg-primary');
+    await userEvent.click(cta);
+    expect(onOpenStarChart).toHaveBeenCalledTimes(1);
+  });
+
+  it('with a plotted route: Continue Route first (primary), Open Star Chart second (secondary)', () => {
+    render(
+      <StarSystemActionDock
+        hasSpaceport
+        routeSummary={summary(true)}
+        onContinueRoute={vi.fn()}
+        onOpenStarChart={vi.fn()}
+        onOpenSpaceport={vi.fn()}
+      />
+    );
+    const labels = screen.getAllByRole('button').map((b) => b.textContent?.trim());
+    expect(labels).toEqual([
+      'Continue Route → Proxima (30 EN)',
+      'Open Star Chart',
+      'Back to Spaceport',
+    ]);
+    expect(screen.getByRole('button', { name: 'Open Star Chart' }).className).toContain(
+      'bg-secondary'
+    );
+  });
+
+  it('renders no buttons without a spaceport, a route or a star chart handler', () => {
     render(<StarSystemActionDock hasSpaceport={false} />);
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });

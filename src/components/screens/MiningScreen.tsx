@@ -1,5 +1,6 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
 import { MiningCycle } from './MiningCycle';
@@ -15,8 +16,6 @@ export interface MiningScreenProps {
   onSelectElement: (symbol: string) => void;
   /** Engine-owned seconds accrued toward the current extraction cycle. */
   cycleProgressSeconds: number;
-  /** Cadence-clicker tap on Accelerate Extraction (shell dispatches TIME_SKIP_CLICK). */
-  onAccelerate: (comboTier: number) => void;
 }
 
 function MiningHead({
@@ -134,8 +133,9 @@ function MiningElementList({
  * runs continuously (requestAnimationFrame deltas) until the element changes or
  * the player takes off. The cycle timer is engine-owned (TICK adds a unit and
  * logs the codex entry per completed cycle); Accelerate Extraction applies the
- * exponential time-skip clicker to the active cycle.
- * CTA button (Take Off) is rendered via the Screen's actionDock prop.
+ * exponential time-skip clicker to the active cycle. Landing auto-selects the first
+ * minable element so the cycle starts immediately.
+ * CTA buttons (Accelerate Extraction, Take Off) are rendered via the Screen's actionDock prop.
  * Element to Mine section is stacked towards the bottom of the content area.
  */
 export function MiningScreen({
@@ -146,7 +146,6 @@ export function MiningScreen({
   cargo = {},
   onSelectElement,
   cycleProgressSeconds,
-  onAccelerate,
 }: MiningScreenProps) {
   const el = selectedElement;
 
@@ -154,11 +153,7 @@ export function MiningScreen({
     <div className="flex flex-col items-center justify-start gap-4 p-4">
       <MiningHead bodyName={bodyName} el={el} credits={credits} cargo={cargo} />
       <div className="w-full space-y-2 rounded-lg border border-border bg-card p-3">
-        <MiningCycle
-          element={el}
-          progressSeconds={cycleProgressSeconds}
-          onAccelerate={onAccelerate}
-        />
+        <MiningCycle element={el} progressSeconds={cycleProgressSeconds} />
         <MiningElementList
           elements={elements}
           selectedSymbol={el?.symbol ?? null}
@@ -170,19 +165,33 @@ export function MiningScreen({
 }
 
 export interface MiningActionDockProps {
+  /** True once an element is being extracted (Accelerate Extraction is live). */
+  canAccelerate: boolean;
+  /** Cadence-clicker tap on Accelerate Extraction (shell dispatches TIME_SKIP_CLICK). */
+  onAccelerate: (comboTier: number) => void;
   /** Fired when the player taps Take Off / Leave Surface. */
   onTakeOff: () => void;
 }
 
 /**
  * MiningActionDock — state-change action bar for landed mining.
- * Renders: Take Off / Leave Surface.
+ * Primary: Accelerate Extraction (cadence clicker). Secondary: Take Off / Leave Surface.
  */
-export function MiningActionDock({ onTakeOff }: MiningActionDockProps) {
+export function MiningActionDock({
+  canAccelerate,
+  onAccelerate,
+  onTakeOff,
+}: MiningActionDockProps) {
   return (
     <div className="flex w-full flex-col gap-2">
+      <CadenceClickerButton
+        label="Accelerate Extraction"
+        onTap={(_skip, tier) => onAccelerate(tier)}
+        disabled={!canAccelerate}
+        className="w-full items-stretch"
+      />
       <ActionButton
-        variant="outline"
+        variant="secondary"
         className="min-h-[48px] w-full min-w-[44px]"
         onClick={onTakeOff}
       >

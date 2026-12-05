@@ -110,6 +110,42 @@ describe('STAR_SYSTEM_HUB', () => {
     });
   });
 
+  it('with no route, Open Star Chart is the primary CTA and slides the Nav tab open over the screen', async () => {
+    renderPhase('STAR_SYSTEM_HUB');
+    const chart = dockButton('Open Star Chart');
+    expect(chart.className).toContain('bg-primary');
+    expect(screen.getByTestId('screen-main')).not.toHaveAttribute('inert');
+    await userEvent.click(chart);
+    // The drawer overlays the screen (content stays mounted, inert) on the Nav tab.
+    expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');
+    const drawer = screen.getByTestId('bottom-drawer');
+    expect(within(drawer).getByRole('tab', { name: 'Nav', selected: true })).toBeInTheDocument();
+    expect(within(drawer).getByTestId('star-map-canvas')).toBeInTheDocument();
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
+  });
+
+  it('Back to Spaceport is a secondary CTA below Open Star Chart', () => {
+    renderPhase('STAR_SYSTEM_HUB');
+    const labels = within(dock())
+      .getAllByRole('button')
+      .map((b) => b.textContent?.trim());
+    expect(labels).toEqual(['Open Star Chart', 'Back to Spaceport']);
+    expect(dockButton('Back to Spaceport').className).toContain('bg-secondary');
+  });
+
+  it('with a route, Continue Route is primary and Open Star Chart drops to secondary', () => {
+    const neighbor = need(
+      Object.values(BASE.universeNodes).find((n) => n.id !== 'sol'),
+      'neighbor'
+    );
+    renderPhase('STAR_SYSTEM_HUB', { activeRoute: [neighbor.id] });
+    const [first, second] = within(dock()).getAllByRole('button');
+    expect(first.textContent).toMatch(/Continue Route|Insufficient Energy/);
+    expect(first.className).toContain('bg-primary');
+    expect(second).toHaveTextContent('Open Star Chart');
+    expect(second.className).toContain('bg-secondary');
+  });
+
   it('selecting a body card dispatches SELECT_BODY', async () => {
     renderPhase('STAR_SYSTEM_HUB');
     const card = screen.getByText(safeBody.name, { exact: true }).closest('button') as HTMLElement;
@@ -242,6 +278,8 @@ describe('LANDING_APPROACH', () => {
     });
     expect(hud()).toHaveTextContent('Landing Approach');
     expectNoWip();
+    // The descent readout tracks the engine timer (it used to be frozen at 0% / full duration).
+    expect(screen.getByText('Time to landing: 15s')).toBeInTheDocument();
     await userEvent.click(dockButton(/Land \/ Accelerate Descent/));
     await userEvent.click(dockButton('Abort Descent'));
     await userEvent.click(dockButton('Leave to System'));
@@ -289,6 +327,28 @@ describe('LANDED_MINING', () => {
     });
     await userEvent.click(dockButton('Take Off / Leave Surface'));
     expect(dispatch).toHaveBeenCalledWith({ type: 'TAKE_OFF' });
+  });
+});
+
+describe('LANDED_MINING dock', () => {
+  const landedOverrides = { selectedBodyId: safeBody.id, scannedBodyIds: [safeBody.id] };
+
+  it('Accelerate Extraction is the live primary CTA; Take Off is secondary below it', async () => {
+    const symbol = need(safeBody.minableElements[0], 'minable element');
+    renderPhase('LANDED_MINING', { ...landedOverrides, miningElement: symbol });
+    const [first, second] = within(dock()).getAllByRole('button');
+    expect(first).toHaveTextContent('Accelerate Extraction');
+    expect(first).toBeEnabled();
+    expect(first.className).toContain('bg-primary');
+    expect(second).toHaveTextContent('Take Off / Leave Surface');
+    expect(second.className).toContain('bg-secondary');
+    await userEvent.click(first);
+    expectTimeSkipDispatched();
+  });
+
+  it('Accelerate Extraction stays disabled only while no element is being extracted', () => {
+    renderPhase('LANDED_MINING', { ...landedOverrides, miningElement: null });
+    expect(dockButton(/Accelerate Extraction/)).toBeDisabled();
   });
 });
 

@@ -116,11 +116,29 @@ describe('single-CTA docks', () => {
     expect(onContinueTransit).toHaveBeenCalledTimes(1);
   });
 
-  it('MiningActionDock: Take Off / Leave Surface', async () => {
+  it('MiningActionDock: Accelerate Extraction is primary, Take Off / Leave Surface secondary', async () => {
     const onTakeOff = vi.fn();
-    render(<MiningActionDock onTakeOff={onTakeOff} />);
+    const onAccelerate = vi.fn();
+    render(<MiningActionDock canAccelerate onAccelerate={onAccelerate} onTakeOff={onTakeOff} />);
+    const [first, second] = screen.getAllByRole('button');
+    expect(first).toHaveTextContent('Accelerate Extraction');
+    expect(second).toHaveTextContent('Take Off / Leave Surface');
+    expect(first.className).toContain('bg-primary');
+    expect(second.className).toContain('bg-secondary');
+    await click(/Accelerate Extraction/);
+    expect(onAccelerate).toHaveBeenCalledWith(expect.any(Number));
     await click('Take Off / Leave Surface');
     expect(onTakeOff).toHaveBeenCalledTimes(1);
+  });
+
+  it('MiningActionDock: Accelerate Extraction is disabled until an element is being mined', async () => {
+    const onAccelerate = vi.fn();
+    render(
+      <MiningActionDock canAccelerate={false} onAccelerate={onAccelerate} onTakeOff={vi.fn()} />
+    );
+    expect(screen.getByRole('button', { name: /Accelerate Extraction/ })).toBeDisabled();
+    await click('Take Off / Leave Surface');
+    expect(onAccelerate).not.toHaveBeenCalled();
   });
 });
 

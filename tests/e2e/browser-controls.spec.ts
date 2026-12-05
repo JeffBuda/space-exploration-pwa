@@ -19,21 +19,19 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
+import { pressDrawerTab } from './helpers/drawer';
 import type { GameState } from '../../src/lib/universe';
 import {
-  buildSeedState,
-  getFirstNeighborId,
-  getSafeSolBody,
-  getSecondNeighborId,
-  getUnsafeBody,
-} from './helpers/universe';
+  N1,
+  N2,
+  PHASE_SCENARIOS,
+  UNSAFE,
+  bodyFocus,
+  baseSeed,
+  hubSeed,
+} from './helpers/phaseScenarios';
 
 test.use({ baseURL: 'http://localhost:4173/space-exploration-pwa/' });
-
-const N1 = getFirstNeighborId();
-const N2 = getSecondNeighborId();
-const UNSAFE = getUnsafeBody();
-const SAFE = getSafeSolBody();
 
 function attachErrorTracking(page: Page): { pageErrors: string[]; consoleErrors: string[] } {
   const pageErrors: string[] = [];
@@ -49,35 +47,6 @@ function expectQuiet(errors: { pageErrors: string[]; consoleErrors: string[] }, 
   expect(errors.pageErrors, `page JS errors during ${where}`).toEqual([]);
   expect(errors.consoleErrors, `console errors during ${where}`).toEqual([]);
 }
-
-function baseSeed(overrides: Partial<GameState> = {}): GameState {
-  return buildSeedState({
-    credits: 100,
-    currentEnergy: 100,
-    maxEnergy: 100,
-    cargo: {},
-    discoveredElementIds: [],
-    endlessMode: false,
-    currentLocationId: 'sol',
-    lastSpaceportSystemId: 'sol',
-    activeRoute: [],
-    activeHop: null,
-    selectedBodyId: null,
-    scannedBodyIds: [],
-    miningElement: null,
-    ambushTriggeredThisLeg: false,
-    routeSlots: {},
-    systemMenuOpen: false,
-    debugConsoleOpen: false,
-    ...overrides,
-  });
-}
-
-const hubSeed = baseSeed({
-  gamePhase: 'STAR_SYSTEM_HUB',
-  activeRoute: [N1],
-  routeSlots: { 'slot-1': [N2, N1] },
-});
 
 /**
  * Assert `buttonName` renders inside the action dock, directly above the bottom
@@ -147,17 +116,14 @@ test.describe('Browser-only Game/Nav controls', () => {
   }) => {
     const errors = attachErrorTracking(page);
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await page
-      .getByRole('button', { name: 'Expand drawer, Nav tab', exact: true })
-      .click({ force: true });
-    await page.getByRole('tab', { name: 'Game', exact: true }).click({ force: true });
+    await pressDrawerTab(page, 'Game');
 
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Export Save', exact: true }).click({ force: true });
+    await page.getByRole('button', { name: 'Export Save', exact: true }).click();
     expect((await download).suggestedFilename()).toBe('space-idle-save.json');
 
     const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: 'Import Save', exact: true }).click({ force: true });
+    await page.getByRole('button', { name: 'Import Save', exact: true }).click();
     await chooser;
     expectQuiet(errors, 'Export/Import Save');
   });
@@ -170,81 +136,6 @@ const PX_TOLERANCE = 0.5;
 const MIN_TOUCH_PX = 44;
 const MIN_DOCK_BUTTON_HEIGHT_PX = 48;
 const MIN_MAP_SIDE_PX = 300;
-
-interface PhaseScenario {
-  readonly name: string;
-  readonly state: GameState;
-  /** Whether the phase renders an action dock. */
-  readonly dock: boolean;
-}
-
-const hopN1toN2 = { fromNodeId: N1, toNodeId: N2, remainingSeconds: 300, energyCost: 72 };
-const bodyFocus = { selectedBodyId: SAFE.id, scannedBodyIds: [SAFE.id] };
-
-const PHASE_SCENARIOS: readonly PhaseScenario[] = [
-  { name: 'INSTALL_GATE', state: baseSeed({ gamePhase: 'INSTALL_GATE' }), dock: true },
-  { name: 'STAR_SYSTEM_HUB', state: hubSeed, dock: true },
-  { name: 'SPACEPORT_WELCOME', state: baseSeed({ gamePhase: 'SPACEPORT_WELCOME' }), dock: false },
-  { name: 'SPACEPORT_MARKET', state: baseSeed({ gamePhase: 'SPACEPORT_MARKET' }), dock: false },
-  {
-    name: 'IN_TRANSIT',
-    state: { ...hubSeed, gamePhase: 'IN_TRANSIT', activeHop: hopN1toN2, currentLocationId: N1 },
-    dock: true,
-  },
-  {
-    name: 'PIRATE_ENCOUNTER',
-    state: {
-      ...hubSeed,
-      gamePhase: 'PIRATE_ENCOUNTER',
-      ambushRemainingSeconds: 30,
-      activeHop: hopN1toN2,
-    },
-    dock: true,
-  },
-  {
-    name: 'PIRATE_LOSS',
-    state: { ...hubSeed, gamePhase: 'PIRATE_LOSS', activeHop: hopN1toN2 },
-    dock: true,
-  },
-  {
-    name: 'ORBITING_BODY',
-    state: baseSeed({ gamePhase: 'ORBITING_BODY', scanRemainingSeconds: 30, ...bodyFocus }),
-    dock: true,
-  },
-  {
-    name: 'LANDING_APPROACH',
-    state: baseSeed({ gamePhase: 'LANDING_APPROACH', descentRemainingSeconds: 20, ...bodyFocus }),
-    dock: true,
-  },
-  {
-    name: 'UNSAFE_RECOVERY',
-    state: {
-      ...hubSeed,
-      gamePhase: 'UNSAFE_RECOVERY',
-      currentLocationId: UNSAFE.systemId,
-      selectedBodyId: UNSAFE.body.id,
-      scannedBodyIds: [UNSAFE.body.id],
-    },
-    dock: true,
-  },
-  {
-    name: 'LANDED_MINING',
-    state: baseSeed({
-      gamePhase: 'LANDED_MINING',
-      miningElement: SAFE.minableElements[0] ?? null,
-      ...bodyFocus,
-    }),
-    dock: true,
-  },
-  {
-    name: 'CODEX_VICTORY',
-    state: baseSeed({
-      gamePhase: 'CODEX_VICTORY',
-      discoveredElementIds: Array.from({ length: 118 }, (_, i) => i + 1),
-    }),
-    dock: true,
-  },
-];
 
 /** Visible interactive controls whose touch hitbox is under 44x44 CSS px. */
 async function undersizedControls(page: Page, minPx: number): Promise<string[]> {
@@ -328,7 +219,7 @@ test.describe('Layout & touch geometry contracts (iOS portrait 390x844)', () => 
   test('Star Map renders a >= 300x300 SVG in the expanded Nav drawer', async ({ page }) => {
     const errors = attachErrorTracking(page);
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }).click();
+    await pressDrawerTab(page, 'Nav');
     const svg = page.getByTestId('star-map-canvas').locator('svg').first();
     await expect(svg).toBeVisible();
     const box = await svg.boundingBox();
@@ -355,8 +246,7 @@ test.describe('Semantic accessibility & runtime cleanliness', () => {
   test('Debug tab: Show WIP Features is a switch that toggles aria-checked', async ({ page }) => {
     const errors = attachErrorTracking(page);
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await page.getByRole('button', { name: 'Expand drawer, Nav tab', exact: true }).click();
-    await page.getByRole('tab', { name: 'Debug', exact: true }).click();
+    await pressDrawerTab(page, 'Debug');
 
     const wip = page.getByRole('switch', { name: 'Show WIP Features' });
     await expect(wip).not.toBeChecked();
@@ -391,5 +281,61 @@ test.describe('Semantic accessibility & runtime cleanliness', () => {
     await expect(page.getByTestId('top-hud-bar')).toContainText('Star System Hub');
     await expectLayoutContracts(page, 'hub again', true);
     expectQuiet(errors, 'phase transitions');
+  });
+});
+
+// ── Regressions for manually-reported gameplay bugs (real engine + real rAF clock) ──
+
+test.describe('Regression: landing, mining and hub navigation', () => {
+  test('Landing: the descent readout counts down on its own and Land / Accelerate speeds it up', async ({
+    page,
+  }) => {
+    await seedGameRun(page, {
+      state: baseSeed({ gamePhase: 'LANDING_APPROACH', descentRemainingSeconds: 40, ...bodyFocus }),
+      lastTimestampMs: Date.now(),
+    });
+    const readout = page.getByText(/Time to landing: \d+s/);
+    const seconds = async () => Number(/(\d+)s/.exec((await readout.textContent()) ?? '')?.[1]);
+    await expect(readout).toBeVisible();
+    const start = await seconds();
+    await expect.poll(seconds, { message: 'timer must tick without input' }).toBeLessThan(start);
+    const beforeTap = await seconds();
+    for (let i = 0; i < 6; i++) {
+      await page.getByRole('button', { name: 'Land / Accelerate Descent' }).click();
+    }
+    await expect.poll(seconds).toBeLessThan(beforeTap - 3);
+  });
+
+  test('Mining: touchdown with no element chosen still extracts; Accelerate is the live primary CTA', async ({
+    page,
+  }) => {
+    await seedGameRun(page, {
+      state: baseSeed({ gamePhase: 'LANDED_MINING', miningElement: null, ...bodyFocus }),
+      lastTimestampMs: Date.now(),
+    });
+    const accelerate = page.getByTestId('screen-action-dock').getByRole('button', {
+      name: /Accelerate Extraction/,
+    });
+    await expect(accelerate).toBeEnabled();
+    const takeOff = page.getByRole('button', { name: 'Take Off / Leave Surface' });
+    const [a, t] = await Promise.all([accelerate.boundingBox(), takeOff.boundingBox()]);
+    expect(a?.y ?? 0, 'Accelerate stacks above Take Off').toBeLessThan(t?.y ?? 0);
+    const percent = async () =>
+      Number(/Cycle\s*(\d+)%/.exec(await page.getByTestId('screen-main').innerText())?.[1]);
+    await expect
+      .poll(percent, {
+        message: 'cycle must fill without any tap',
+      })
+      .toBeGreaterThan(0);
+  });
+
+  test('Star System Hub: Open Star Chart slides the Nav tab over the screen', async ({ page }) => {
+    await seedGameRun(page, {
+      state: baseSeed({ gamePhase: 'STAR_SYSTEM_HUB' }),
+      lastTimestampMs: Date.now(),
+    });
+    await page.getByRole('button', { name: 'Open Star Chart' }).click();
+    await expect(page.getByTestId('star-map-canvas')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Nav', selected: true })).toBeVisible();
   });
 });

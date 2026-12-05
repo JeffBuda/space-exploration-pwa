@@ -17,7 +17,6 @@ function renderMining(overrides: Partial<Parameters<typeof MiningScreen>[0]> = {
     cargo: deepFreeze({ H: 3 }),
     onSelectElement: vi.fn(),
     cycleProgressSeconds: 0,
-    onAccelerate: vi.fn(),
     ...overrides,
   };
   render(<MiningScreen {...props} />);
@@ -46,38 +45,15 @@ describe('MiningScreen', () => {
     expect(onSelectElement).toHaveBeenCalledWith('Fe');
   });
 
-  it('forwards a clicker tap as an acceleration tier', async () => {
-    const { onAccelerate } = renderMining({ selectedElement: hydrogen });
-    await userEvent.click(screen.getByRole('button', { name: /Accelerate Extraction/ }));
-    expect(onAccelerate).toHaveBeenCalledWith(expect.any(Number));
+  it('shows the engine-owned extraction progress for the selected element', () => {
+    // Hydrogen is common (cycle length from cycleDurationForRarity); half-way -> 50%.
+    renderMining({ selectedElement: hydrogen, cycleProgressSeconds: 0 });
+    expect(screen.getByText('Extraction Cycle')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Cycle' })).toBeInTheDocument();
   });
 
-  it('shows Accelerate Extraction, disabled until an element is selected', () => {
-    const { rerender } = render(
-      <MiningScreen
-        credits={0}
-        bodyName="Mars"
-        elements={elements}
-        selectedElement={null}
-        cargo={{}}
-        onSelectElement={vi.fn()}
-        cycleProgressSeconds={0}
-        onAccelerate={vi.fn()}
-      />
-    );
-    expect(screen.getByRole('button', { name: /Accelerate Extraction/ })).toBeDisabled();
-    rerender(
-      <MiningScreen
-        credits={0}
-        bodyName="Mars"
-        elements={elements}
-        selectedElement={hydrogen}
-        cargo={{}}
-        onSelectElement={vi.fn()}
-        cycleProgressSeconds={0}
-        onAccelerate={vi.fn()}
-      />
-    );
-    expect(screen.getByRole('button', { name: /Accelerate Extraction/ })).toBeEnabled();
+  it('keeps Accelerate Extraction out of the scrollable content (it lives in the dock)', () => {
+    renderMining({ selectedElement: hydrogen });
+    expect(screen.queryByRole('button', { name: /Accelerate Extraction/ })).not.toBeInTheDocument();
   });
 });

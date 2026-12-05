@@ -23,7 +23,11 @@ export const BASE_USE = {
 } as const;
 
 const APP_URL = 'http://localhost:4173/space-exploration-pwa/';
-const APP_MATCH = ['tests/e2e/uat-core-loops.spec.ts', 'tests/e2e/browser-controls.spec.ts'];
+const APP_MATCH = [
+  'tests/e2e/uat-core-loops.spec.ts',
+  'tests/e2e/browser-controls.spec.ts',
+  'tests/e2e/layout-audit.spec.ts',
+];
 
 export default defineConfig({
   testDir: './tests/e2e',
