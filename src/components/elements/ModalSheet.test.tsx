@@ -1,0 +1,93 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { ModalSheet } from './ModalSheet';
+
+describe('ModalSheet', () => {
+  it('renders title and description when provided', () => {
+    render(<ModalSheet open={true} title="Test Title" description="Test Description" />);
+    expect(screen.getByRole('heading', { name: 'Test Title' })).toBeInTheDocument();
+    expect(screen.getByText('Test Description')).toBeInTheDocument();
+  });
+
+  it('does not render title/description when not provided', () => {
+    render(<ModalSheet open={true} />);
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(screen.queryByText('Test Description')).not.toBeInTheDocument();
+  });
+
+  it('renders children content', () => {
+    render(
+      <ModalSheet open={true}>
+        <div>Modal Content</div>
+      </ModalSheet>
+    );
+    expect(screen.getByText('Modal Content')).toBeInTheDocument();
+  });
+
+  it('calls onPrimaryAction when primary button is clicked', async () => {
+    const onPrimaryAction = vi.fn();
+    render(
+      <ModalSheet open={true} primaryActionLabel="Confirm" onPrimaryAction={onPrimaryAction} />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(onPrimaryAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onSecondaryAction when secondary button is clicked', async () => {
+    const onSecondaryAction = vi.fn();
+    render(
+      <ModalSheet open={true} secondaryActionLabel="Cancel" onSecondaryAction={onSecondaryAction} />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onSecondaryAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not render primary button when primaryActionLabel is empty string', () => {
+    render(<ModalSheet open={true} primaryActionLabel="" onPrimaryAction={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /confirm/i })).not.toBeInTheDocument();
+  });
+
+  it('does not render secondary button when secondaryActionLabel is empty string', () => {
+    render(<ModalSheet open={true} secondaryActionLabel="" onSecondaryAction={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /cancel/i })).not.toBeInTheDocument();
+  });
+
+  it('uses default labels when not provided', () => {
+    render(<ModalSheet open={true} onPrimaryAction={vi.fn()} onSecondaryAction={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+  });
+
+  it('calls onOpenChange with false when header close button is clicked (explicitDismiss=false)', async () => {
+    const onOpenChange = vi.fn();
+    render(<ModalSheet open={true} onOpenChange={onOpenChange} explicitDismiss={false} />);
+    // Header close button is the one with rounded-sm class and X icon
+    const closeButtons = screen.getAllByRole('button', { name: /close/i });
+    // The header close button is the first one (in the DialogHeader)
+    await userEvent.click(closeButtons[0]);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('does not render header close button when explicitDismiss=true', () => {
+    render(<ModalSheet open={true} explicitDismiss={true} />);
+    // The DialogPrimitive.Close in content is always rendered, but header close should not be
+    const closeButtons = screen.getAllByRole('button', { name: /close/i });
+    // Should only have the DialogPrimitive.Close button (1), not the header close button (would be 2)
+    expect(closeButtons).toHaveLength(1);
+  });
+
+  it('applies custom className to DialogOverlay', () => {
+    render(<ModalSheet open={true} className="custom-class" />);
+    // The className is applied to the overlay which renders via Portal to document.body
+    const overlay = document.body.querySelector('[class*="custom-class"]');
+    expect(overlay).toBeInTheDocument();
+  });
+
+  it('renders overlay when open', () => {
+    render(<ModalSheet open={true} />);
+    // The overlay has a fixed inset-0 style with bg-black/80
+    const overlay = document.querySelector('[class*="fixed inset-0 z-50 bg-black/80"]');
+    expect(overlay).toBeInTheDocument();
+  });
+});
