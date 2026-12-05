@@ -172,4 +172,32 @@ describe('NavTab', () => {
     renderNav({ routeError: 'No direct charted hyperlane from SOL to BBB.' });
     expect(screen.getByText('No direct charted hyperlane from SOL to BBB.')).toBeInTheDocument();
   });
+
+  it('pins every CTA in a dock outside the scrolling area, with Scan as the sole primary at the edge', () => {
+    renderNav({
+      activeRoute: [],
+      isCurrentSystemScanned: false,
+      summary: { ...SUMMARY, legs: [] },
+    });
+    const dock = screen.getByTestId('route-action-dock');
+    const scroll = screen.getByTestId('nav-scroll-area');
+    expect(scroll.contains(dock)).toBe(false);
+    expect(dock).toContainElement(screen.getByRole('button', { name: 'Scan System (5 EN)' }));
+    // Nothing to clear or fly yet: no disabled Clear / Go! clutter next to the Scan CTA.
+    expect(screen.queryByRole('button', { name: 'Go!' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
+  });
+
+  it('keeps Scan primary and demotes Go! when a route is plotted from an unscanned system', () => {
+    renderNav({ isCurrentSystemScanned: false });
+    const dock = screen.getByTestId('route-action-dock');
+    expect(dock).toContainElement(screen.getByRole('button', { name: 'Scan System (5 EN)' }));
+    expect(dock).toContainElement(screen.getByRole('button', { name: 'Go!' }));
+    expect(screen.getByRole('button', { name: 'Go!' }).className).not.toMatch(/bg-primary/);
+  });
+
+  it('explains why Scan is disabled when energy is short', () => {
+    renderNav({ activeRoute: [], isCurrentSystemScanned: false, currentEnergy: 4 });
+    expect(screen.getByText(/Not enough energy to scan/)).toBeInTheDocument();
+  });
 });

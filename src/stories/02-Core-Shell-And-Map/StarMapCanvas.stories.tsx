@@ -2,6 +2,7 @@ import { useReducer, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import { RouteTab } from '@/components/drawer/RouteTab';
+import { RouteActionDock } from '@/components/drawer/RouteActionDock';
 import { computeRouteSummary } from '@/engine/routeEngine';
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { createInitialGameState, gameReducer } from '@/engine/gameStateMachine';
@@ -109,6 +110,7 @@ function StarMapDemo({
     state.currentEnergy
   );
   const firstLeg = summary.legs[0];
+  const isScanned = state.scannedSystemIds.includes(state.currentLocationId);
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-background">
@@ -133,12 +135,19 @@ function StarMapDemo({
           currentNode={nodes[state.currentLocationId]}
           summary={summary}
           currentEnergy={state.currentEnergy}
-          maxEnergy={GAME_CONSTANTS.MAX_ENERGY}
           mode={mode}
           inspectedNode={inspectedId ? (nodes[inspectedId] ?? null) : null}
           routeError={routeError}
-          isCurrentSystemScanned={state.scannedSystemIds.includes(state.currentLocationId)}
+          isCurrentSystemScanned={isScanned}
           onRemoveStopAtIndex={() => dispatch({ type: 'CLEAR_ROUTE' })}
+          onCloseInspectedNode={() => setInspectedId(null)}
+        />
+        <RouteActionDock
+          summary={summary}
+          currentEnergy={state.currentEnergy}
+          maxEnergy={GAME_CONSTANTS.MAX_ENERGY}
+          needsScan={!isScanned}
+          onScanSystem={() => dispatch({ type: 'SCAN_CURRENT_SYSTEM' })}
           onClearRoute={() => {
             setRouteError(null);
             dispatch({ type: 'CLEAR_ROUTE' });
@@ -153,8 +162,6 @@ function StarMapDemo({
               },
             })
           }
-          onCloseInspectedNode={() => setInspectedId(null)}
-          onScanSystem={() => dispatch({ type: 'SCAN_CURRENT_SYSTEM' })}
         />
       </div>
     </div>
