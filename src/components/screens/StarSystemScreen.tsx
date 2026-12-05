@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { PillGroup } from '@/components/elements/InputControls';
+import { StarSystemOrbitView } from '@/components/screens/StarSystemOrbitView';
 import {
   Globe,
   Shield,
@@ -16,6 +19,10 @@ import type { RouteSummary } from '@/engine/mapTypes';
 interface StarSystemScreenProps {
   /** Screen heading: simple system name (e.g. "Sol") */
   systemName: string;
+  /** Stable system id; with `originalSeed` it seeds the host star colour in Orbit View. */
+  systemId?: string;
+  /** World seed, for deterministic Orbit View visuals (star colour, orbit angles). */
+  originalSeed?: string;
   /** Current system safety classification */
   systemSafety?: 'Safe' | 'Unsafe';
   /** Whether the current system hosts a Spaceport */
@@ -167,33 +174,70 @@ export function StarSystemActionDock({
   );
 }
 
+type HubView = 'orbit' | 'list';
+
+const VIEW_OPTIONS = [
+  { value: 'orbit', label: 'Orbit' },
+  { value: 'list', label: 'List' },
+];
+
+function BodyList({
+  bodies,
+  onSelectBody,
+}: {
+  bodies: readonly CelestialBody[];
+  onSelectBody?: (b: CelestialBody) => void;
+}) {
+  return (
+    <div className="grid w-full gap-1.5">
+      {bodies.map((body) => (
+        <BodyCard key={body.id} body={body} onSelect={onSelectBody} />
+      ))}
+    </div>
+  );
+}
+
 /**
  * StarSystemScreen — orbital hub at a star system (STAR_SYSTEM_HUB).
- * Shows system name + safety badge, celestial bodies with pre-scan spectral
- * resource hints, Select Body per body.
+ * Shows system name + safety badge and the celestial bodies either as a zoomable
+ * Orbit View (default) or the vertical List View, switched by a top-right toggle.
  * CTA buttons (Continue Route, Open Star Chart, Back to Spaceport) are rendered via the
  * Screen's actionDock prop.
  */
 export function StarSystemScreen({
   systemName = 'Sol',
+  systemId = 'sol',
+  originalSeed = 'sol-prime-001',
   systemSafety = 'Safe',
-  hasSpaceport = false,
   bodies = SOL_BODIES,
-  routeSummary,
   onSelectBody,
-  onOpenSpaceport,
 }: StarSystemScreenProps) {
+  const [view, setView] = useState<HubView>('orbit');
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
-      <div className="flex items-center gap-2 text-center">
-        <SafetyBadge safety={systemSafety} />
-        <h2 className="text-lg font-bold text-foreground">{systemName}</h2>
+      <div className="flex w-full items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <SafetyBadge safety={systemSafety} />
+          <h2 className="text-lg font-bold text-foreground">{systemName}</h2>
+        </div>
+        <PillGroup
+          value={view}
+          onChange={(v) => v && setView(v as HubView)}
+          options={VIEW_OPTIONS}
+          className="flex-nowrap gap-1"
+        />
       </div>
-      <div className="grid w-full gap-1.5">
-        {bodies.map((body) => (
-          <BodyCard key={body.id} body={body} onSelect={onSelectBody} />
-        ))}
-      </div>
+      {view === 'orbit' ? (
+        <StarSystemOrbitView
+          originalSeed={originalSeed}
+          systemId={systemId}
+          systemName={systemName}
+          bodies={bodies}
+          onSelectBody={onSelectBody}
+        />
+      ) : (
+        <BodyList bodies={bodies} onSelectBody={onSelectBody} />
+      )}
     </div>
   );
 }
