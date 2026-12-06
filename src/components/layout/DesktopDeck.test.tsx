@@ -3,10 +3,23 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DesktopDeck } from './DesktopDeck';
 import { DockedConsoleTabs } from './DockedConsoleTabs';
+import { DEFAULT_DESKTOP_PREFS } from '@/lib/desktopPrefs';
+import type { DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
+
+function makeDesktop(over: Partial<DesktopPrefsApi> = {}): DesktopPrefsApi {
+  return {
+    prefs: DEFAULT_DESKTOP_PREFS,
+    setSplitPercent: vi.fn(),
+    setDensity: vi.fn(),
+    reset: vi.fn(),
+    ...over,
+  };
+}
 
 function renderDeck() {
   return render(
     <DesktopDeck
+      desktop={makeDesktop()}
       mapPane={<div data-testid="map">map</div>}
       helpText="help"
       actionDock={<button type="button">Dock</button>}
@@ -29,7 +42,7 @@ describe('DesktopDeck', () => {
 
   it('omits the action dock when none is given', () => {
     render(
-      <DesktopDeck mapPane={<div />} console={<div />}>
+      <DesktopDeck desktop={makeDesktop()} mapPane={<div />} console={<div />}>
         <p>x</p>
       </DesktopDeck>
     );
@@ -95,5 +108,43 @@ describe('DockedConsoleTabs', () => {
       />
     );
     expect(screen.getByTestId('log-unread-badge')).toHaveTextContent('3');
+  });
+});
+
+describe('DesktopDeck split + settings', () => {
+  it('sizes the map pane from the persisted split percent and exposes it on the divider', () => {
+    render(
+      <DesktopDeck
+        desktop={makeDesktop({ prefs: { splitPercent: 64, density: 'compact' } })}
+        mapPane={<div />}
+        console={<div />}
+      >
+        <p>x</p>
+      </DesktopDeck>
+    );
+    expect(screen.getByTestId('deck-map-pane')).toHaveStyle({ flexBasis: '64%' });
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', '64');
+  });
+
+  it('hides the divider in full-screen map mode', async () => {
+    renderDeck();
+    await userEvent.click(screen.getByTestId('map-fullscreen-toggle'));
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+  });
+
+  it('routes settings changes to the preferences API', async () => {
+    const desktop = makeDesktop();
+    render(
+      <DesktopDeck desktop={desktop} mapPane={<div />} console={<div />}>
+        <p>x</p>
+      </DesktopDeck>
+    );
+    await userEvent.click(screen.getByTestId('desktop-settings-toggle'));
+    await userEvent.click(screen.getByRole('radio', { name: 'Dense' }));
+    expect(desktop.setDensity).toHaveBeenCalledWith('dense');
+    await userEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
+    expect(desktop.reset).toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByTestId('desktop-settings-body')).not.toBeInTheDocument();
   });
 });

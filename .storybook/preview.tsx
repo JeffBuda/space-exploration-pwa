@@ -13,6 +13,8 @@ export const parameters = {
         height: 844,
         defaultViewport: true,
       },
+      desktop1440: { name: 'Desktop 1440×900', width: 1440, height: 900 },
+      desktop1280: { name: 'Desktop 1280×800', width: 1280, height: 800 },
     },
     // Override global viewport to iPhone 14 portrait
     overrides: ({ viewports, defaultViewport }) => ({
@@ -40,22 +42,25 @@ export const parameters = {
   layout: 'fullscreen',
   // iOS safe-area simulator decorator
   decorators: [
-    (Story: any) => (
-      <div
-        style={{
-          maxWidth: '430px',
-          margin: '0 auto',
-          minHeight: '100dvh',
-          overflowX: 'hidden',
-          paddingTop: 'env(safe-area-inset-top, 44px)',
-          paddingBottom: 'env(safe-area-inset-bottom, 34px)',
-          paddingLeft: 'env(safe-area-inset-left, 44px)',
-          paddingRight: 'env(safe-area-inset-right, 44px)',
-        }}
-      >
+    (Story: any, context: { parameters: { desktop?: boolean } }) =>
+      context.parameters.desktop ? (
         <Story />
-      </div>
-    ),
+      ) : (
+        <div
+          style={{
+            maxWidth: '430px',
+            margin: '0 auto',
+            minHeight: '100dvh',
+            overflowX: 'hidden',
+            paddingTop: 'env(safe-area-inset-top, 44px)',
+            paddingBottom: 'env(safe-area-inset-bottom, 34px)',
+            paddingLeft: 'env(safe-area-inset-left, 44px)',
+            paddingRight: 'env(safe-area-inset-right, 44px)',
+          }}
+        >
+          <Story />
+        </div>
+      ),
   ],
 };
 
