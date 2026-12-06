@@ -5,8 +5,14 @@
  * copy-on-write with zero mutation.
  */
 import { describe, it, expect } from 'vitest';
-import { ACHIEVEMENTS, selectAchievementsViewModel, type AchievementSpec } from './achievements';
+import {
+  ACHIEVEMENTS,
+  selectAchievementsViewModel,
+  withUnlockedAchievements,
+  type AchievementSpec,
+} from './achievements';
 import { INITIAL_MILESTONE_COUNTERS, type MilestoneSnapshot } from '@/engine/milestoneTracker';
+import { createInitialGameState } from '@/engine/gameStateMachine';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -372,5 +378,20 @@ describe('Milestone counter updates are immutable', () => {
     expect(newMilestones.totalWarpSeconds).toBe(200);
     expect(originalMilestones.totalWarpSeconds).toBe(100);
     expect(Object.isFrozen(originalMilestones)).toBe(true);
+  });
+});
+
+describe('withUnlockedAchievements', () => {
+  it('returns the same state object when nothing new is satisfied', () => {
+    const state = createInitialGameState('unlock-seed');
+    expect(withUnlockedAchievements(state)).toBe(state);
+  });
+
+  it('records newly satisfied achievements without mutating the input', () => {
+    const state = { ...createInitialGameState('unlock-seed'), discoveredElementIds: [1] };
+    const next = withUnlockedAchievements(state);
+    expect(next).not.toBe(state);
+    expect(next.unlockedAchievementIds).toContain('first-element');
+    expect(state.unlockedAchievementIds).toEqual([]);
   });
 });
