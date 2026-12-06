@@ -69,7 +69,7 @@ const meta: Meta<typeof DeckDemo> = {
   title: '01-Screens/Desktop Deck',
   component: DeckDemo,
   tags: ['autodocs'],
-  parameters: { layout: 'fullscreen', desktop: true },
+  parameters: { layout: 'fullscreen' },
 };
 
 export default meta;
@@ -80,20 +80,17 @@ const COMPACT: DesktopPrefs = { splitPercent: 58, density: 'compact' };
 export const Desktop1440x900: Story = {
   name: '1440×900 · compact',
   args: { prefs: COMPACT },
-  globals: { viewport: { value: 'desktop1440', isRotated: false } },
   parameters: { viewport: { defaultViewport: 'desktop1440' } },
 };
 
 export const Desktop1280x800: Story = {
   name: '1280×800 · compact',
   args: { prefs: COMPACT },
-  globals: { viewport: { value: 'desktop1280', isRotated: false } },
   parameters: { viewport: { defaultViewport: 'desktop1280' } },
 };
 
 export const Desktop1440x900Dense: Story = {
   name: '1440×900 · dense, wide map',
   args: { prefs: { splitPercent: 68, density: 'dense' } },
-  globals: { viewport: { value: 'desktop1440', isRotated: false } },
   parameters: { viewport: { defaultViewport: 'desktop1440' } },
 };
