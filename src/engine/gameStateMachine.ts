@@ -12,15 +12,16 @@
  * `gameStateMachine.orbits.ts`; this module owns the types, the initial
  * state, the helpers, the dispatch table, and the exported `gameReducer`.
  */
-import type {
-  GamePhase,
-  GameState,
-  GameAction,
-  ActiveHop,
-  ContractListing,
-  ActiveContract,
-  ExpiredContractNotice,
+import {
+  type GamePhase,
+  type GameState,
+  type GameAction,
+  type ActiveHop,
+  type ContractListing,
+  type ActiveContract,
+  type ExpiredContractNotice,
 } from './gameStateMachine.types';
+import { INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { GAME_CONSTANTS } from './constants';
 import { generateUniverseFromSeed } from './universeGenerator';
 import { DEFAULT_PROBE_INVENTORY } from './probeEngine';
@@ -126,6 +127,8 @@ export function createInitialGameState(seed: string): GameState {
     routeSlots: {},
     systemMenuOpen: false,
     debugConsoleOpen: false,
+    milestones: INITIAL_MILESTONE_COUNTERS,
+    unlockedAchievementIds: [],
     activeContracts: [],
     recentExpiredContracts: [],
     elapsedSeconds: 0,

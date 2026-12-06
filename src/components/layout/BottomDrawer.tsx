@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Bug, BookOpen, ChevronUp, FileText, Map, Package, Save, X } from 'lucide-react';
+import { Bug, BookOpen, ChevronUp, FileText, Map, Package, Save, Trophy, X } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
@@ -11,6 +11,8 @@ import { CodexTab } from './drawer/CodexTab';
 import { GameTab, type GameTabProps } from './drawer/GameTab';
 import { LogTab } from './drawer/LogTab';
 import { DebugTab } from './drawer/DebugTab';
+import { AchievementsTab } from './drawer/AchievementsTab';
+import type { AchievementsViewModel } from '@/lib/achievements';
 import type { StarNode, RouteEdge, CargoSlot, RouteSummary } from '@/engine/mapTypes';
 import { type LogEntry as FormattedLogEntry, type RuntimeError } from '@/lib/logStorage';
 import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
@@ -64,6 +66,12 @@ export interface BottomDrawerTabData {
   showWipFeatures?: boolean;
   /** Debug tab: handler for toggling 'Show WIP Features'. */
   onToggleShowWipFeatures?: () => void;
+  /** Goals tab: pre-computed achievements view model (built in App from the game state). */
+  achievementsViewModel?: AchievementsViewModel;
+  /** Debug tab: whether the screen help bar is visible (default true). */
+  showHelpBar?: boolean;
+  /** Debug tab: handler for toggling 'Show Help Bar'. */
+  onToggleShowHelpBar?: () => void;
   /** Debug tab: current credits value. */
   credits?: number;
   /** Debug tab: handler for setting credits. */
@@ -114,6 +122,7 @@ const TAB_ICONS: Record<BottomDrawerTab, React.ElementType> = {
   codex: BookOpen,
   log: FileText,
   game: Save,
+  achievements: Trophy,
   debug: Bug,
 };
 
@@ -123,6 +132,7 @@ const TAB_LABELS: Record<BottomDrawerTab, string> = {
   codex: 'Codex',
   log: 'Debug Log',
   game: 'Game',
+  achievements: 'Goals',
   debug: 'Debug',
 };
 
@@ -229,9 +239,21 @@ function renderDrawerPanel(
       return <LogTab logEntries={data.logEntries} contractAlerts={data.contractAlerts} />;
     case 'game':
       return renderGamePanel(data);
+    case 'achievements':
+      return renderAchievementsPanel(data);
     case 'debug':
       return renderDebugPanel(data);
   }
+}
+
+function renderAchievementsPanel(data: BottomDrawerTabData) {
+  const empty: AchievementsViewModel = {
+    items: [],
+    unlockedCount: 0,
+    totalCount: 0,
+    nextGoal: null,
+  };
+  return <AchievementsTab viewModel={data.achievementsViewModel ?? empty} />;
 }
 
 /** Collapsed drawer = the tab bar alone (3.5rem) plus the iOS home-indicator inset. */

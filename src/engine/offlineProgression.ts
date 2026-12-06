@@ -16,6 +16,7 @@ import { getElementBySymbol } from '@/lib/game';
 import { advanceMiningTime } from './mining';
 import { advanceActiveContracts, newlyExpiredNotices } from './gameStateMachine.contracts';
 import { advanceProbesBySeconds } from './probeEngine';
+import { isMultiHopRouteCompletion, recordArrivalMilestones } from './milestoneTracker';
 
 // ── Thresholds ────────────────────────────────────────────────────────────────
 
@@ -170,6 +171,14 @@ export function resolveOfflineProgression(
     const hop = state.activeHop;
     if (hop) {
       const remaining = Math.max(0, hop.remainingSeconds - elapsedSeconds);
+      const warpSecondsElapsed = Math.min(elapsedSeconds, hop.remainingSeconds);
+
+      // Same milestone rules as the live transit tick (see transitions applyTick).
+      const warpedMilestones = {
+        ...state.milestones,
+        totalWarpSeconds: state.milestones.totalWarpSeconds + warpSecondsElapsed,
+      };
+
       if (remaining <= 0) {
         // Complete at most the single active hop; remaining queued legs stay.
         next = {
@@ -180,6 +189,11 @@ export function resolveOfflineProgression(
           activeHop: null,
           ambushTriggeredThisLeg: false,
           gamePhase: destinationHasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
+          milestones: recordArrivalMilestones(
+            warpedMilestones,
+            hop.toNodeId,
+            isMultiHopRouteCompletion(state.activeRoute, state.routeLegsDone)
+          ),
         };
         summary.arrivedAt = hop.toNodeId;
         // Passive solar regen for any idle time left after arrival.
@@ -190,7 +204,11 @@ export function resolveOfflineProgression(
           summary.energyRecharged = next.currentEnergy - before;
         }
       } else {
-        next = { ...next, activeHop: { ...hop, remainingSeconds: remaining } };
+        next = {
+          ...next,
+          activeHop: { ...hop, remainingSeconds: remaining },
+          milestones: warpedMilestones,
+        };
         summary.transitRemainingSeconds = remaining;
       }
     }
@@ -199,6 +217,8 @@ export function resolveOfflineProgression(
     next = mining.state;
     if (mining.mined) summary.mined = mining.mined;
     if (mining.codexVictory) summary.codexVictory = true;
+    // Exotic Prospector is recorded by handleAdvanceMining, which offline mining also runs through.
+
     // Offline LANDED_MINING runs solar regeneration simultaneously with mining,
     // with no offline cap.
     const miningRegenBefore = next.currentEnergy;

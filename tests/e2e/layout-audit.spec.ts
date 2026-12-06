@@ -16,6 +16,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import {
   DRAWER_TABS,
+  type DrawerTabName,
   collapseDrawer,
   pressDrawerTab,
   waitForDrawerSettled,
@@ -52,12 +53,17 @@ async function boxOf(page: Page, testId: string) {
   return box;
 }
 
+/** The install gate's drawer omits the progress-only Goals tab; every game phase shows all seven. */
+function tabsShownIn(phase: string): readonly DrawerTabName[] {
+  return phase === 'INSTALL_GATE' ? DRAWER_TABS.filter((tab) => tab !== 'Goals') : DRAWER_TABS;
+}
+
 test.describe('Every phase x every drawer tab: nothing clipped, covered or off-screen', () => {
   for (const { name, state } of PHASE_SCENARIOS) {
     test(`${name}`, async ({ page }) => {
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
       await expectCleanLayout(page, `${name} / drawer collapsed`);
-      for (const tab of DRAWER_TABS) {
+      for (const tab of tabsShownIn(name)) {
         await pressDrawerTab(page, tab);
         await expectCleanLayout(page, `${name} / ${tab} tab open`);
         await collapseDrawer(page);
@@ -83,6 +89,29 @@ test.describe('Collapsed drawer', () => {
         drawer.y + drawer.height + 0.5
       );
     }
+  });
+});
+
+test.describe('Collapsed drawer tab hitboxes (390x844 portrait)', () => {
+  test('all seven tab triggers keep a 44x44 touch target and fit without wrapping', async ({
+    page,
+  }) => {
+    await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
+    expect(DRAWER_TABS).toHaveLength(7);
+    for (const tab of DRAWER_TABS) {
+      const box = await page.getByRole('tab', { name: tab, exact: true }).boundingBox();
+      if (!box) throw new Error(`tab ${tab} missing`);
+      expect(box.width, `${tab} tab width`).toBeGreaterThanOrEqual(44);
+      expect(box.height, `${tab} tab height`).toBeGreaterThanOrEqual(44);
+    }
+    const tabTops = await Promise.all(
+      DRAWER_TABS.map(async (tab) => {
+        const box = await page.getByRole('tab', { name: tab, exact: true }).boundingBox();
+        return box?.y ?? NaN;
+      })
+    );
+    // One row: every trigger shares the same top edge, so none wraps to a second line.
+    expect(new Set(tabTops.map((y) => Math.round(y))).size).toBe(1);
   });
 });
 

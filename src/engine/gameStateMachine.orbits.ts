@@ -5,6 +5,7 @@
  */
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
+import { getElementBySymbol } from '@/lib/game';
 import {
   DISCOVERY_CONSTANTS,
   applyArrivalDiscovery,
@@ -12,6 +13,7 @@ import {
   revealAdjacentOnSystemScan,
 } from './starMapDiscovery';
 import { isValidAnchoredRoute, sanitizeAnchoredRoute, selectNodeInEditMode } from './routeEngine';
+import { bumpMilestone } from './milestoneTracker';
 
 // ── Orbiting body ────────────────────────────────────────────────────────────
 
@@ -49,14 +51,12 @@ export function handleBackToSystem(state: GameState): GameState {
 // ── Landing approach ─────────────────────────────────────────────────────────
 
 export function handleAdvanceLanding(state: GameState, action: GameAction): GameState {
-  return {
-    ...state,
-    gamePhase:
-      (action as { payload: { safety: 'Safe' | 'Unsafe' } }).payload.safety === 'Safe'
-        ? 'LANDED_MINING'
-        : 'UNSAFE_RECOVERY',
-    descentRemainingSeconds: 0,
-  };
+  const safety = (action as { payload: { safety: 'Safe' | 'Unsafe' } }).payload.safety;
+  const nextPhase = safety === 'Safe' ? 'LANDED_MINING' : 'UNSAFE_RECOVERY';
+  const next: GameState = { ...state, gamePhase: nextPhase, descentRemainingSeconds: 0 };
+  // A Safe touchdown counts toward First Touchdown.
+  if (safety !== 'Safe') return next;
+  return { ...next, milestones: bumpMilestone(next.milestones, 'safeLandingsCount') };
 }
 
 export function handleAbortLanding(state: GameState): GameState {
@@ -112,6 +112,19 @@ export function handleAdvanceMining(state: GameState, action: GameAction): GameS
   if (!next.discoveredElementIds.includes(atomicNumber)) {
     next.discoveredElementIds = [...next.discoveredElementIds, atomicNumber];
   }
+
+  // Track mining of Rare or Exotic (epic/legendary) elements for the Exotic Prospector achievement.
+  const element = getElementBySymbol(elementSymbol);
+  const isRareOrExotic =
+    element &&
+    (element.rarity === 'rare' || element.rarity === 'epic' || element.rarity === 'legendary');
+  if (isRareOrExotic) {
+    next.milestones = {
+      ...next.milestones,
+      minedExoticOrRare: true,
+    };
+  }
+
   if (!next.endlessMode && next.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
     return { ...next, gamePhase: 'CODEX_VICTORY' };
   }
@@ -259,7 +272,10 @@ export function handleScanCurrentSystem(state: GameState): GameState {
   return scanSystem(state, state.currentLocationId);
 }
 
+/** Chart a frontier edge; only a successful chart advances the Frontier Cartographer counter. */
 export function handleChartFrontierEdge(state: GameState, action: GameAction): GameState {
   const { frontierNodeId } = (action as { payload: { frontierNodeId: string } }).payload;
-  return scanSystem(state, frontierNodeId);
+  const next = scanSystem(state, frontierNodeId);
+  if (next === state) return state;
+  return { ...next, milestones: bumpMilestone(next.milestones, 'frontierEdgesChartedCount') };
 }

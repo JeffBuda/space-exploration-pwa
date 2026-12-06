@@ -8,6 +8,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
+import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
 import { persistRun, loadSavedRun, exportSave, importSave, type PersistedRun } from './persistence';
 
 // ── Minimal fake IndexedDB ────────────────────────────────────────────────────
@@ -235,6 +236,30 @@ describe('importSave', () => {
     expect(restored?.state.activeProbes).toEqual([]);
     expect(restored?.state.latestRetiredProbeNotice).toBeNull();
     expect(restored?.state.probeChartedEdgeIds).toEqual([]);
+  });
+
+  it('accepts an export from before achievements (milestone fields optional)', () => {
+    const { milestones, unlockedAchievementIds, ...legacy } = baseState();
+    void [milestones, unlockedAchievementIds];
+    expect(importSave(validPayload(legacy as unknown as GameState))).not.toBeNull();
+  });
+
+  it('round-trips milestone counters and unlocked achievement ids', () => {
+    const state = {
+      ...baseState(),
+      milestones: { ...INITIAL_MILESTONE_COUNTERS, safeLandingsCount: 2 },
+      unlockedAchievementIds: ['first-touchdown'],
+    };
+    const restored = importSave(validPayload(state));
+    expect(restored?.state.milestones.safeLandingsCount).toBe(2);
+    expect(restored?.state.unlockedAchievementIds).toEqual(['first-touchdown']);
+  });
+
+  it('rejects an export with malformed milestone counters or achievement ids', () => {
+    const badCounters = { ...baseState(), milestones: { totalWarpSeconds: 'lots' } };
+    const badIds = { ...baseState(), unlockedAchievementIds: ['ok', 42] };
+    expect(importSave(validPayload(badCounters as unknown as GameState))).toBeNull();
+    expect(importSave(validPayload(badIds as unknown as GameState))).toBeNull();
   });
 
   it('round-trips an in-flight probe and a retirement notice', () => {
