@@ -73,6 +73,17 @@ export const ZoomedIn: Story = {
   args: { systemId: 'alpher', systemName: 'Alpher', bodies: CROWDED, initialZoom: 2.5 },
 };
 
+export const SelectedBody: Story = {
+  args: { selectedBodyId: 'c-c' },
+};
+
+export const ScannedBodies: Story = {
+  args: {
+    bodies: COMPACT.map((b) => ({ ...b, scanned: true })),
+    selectedBodyId: 'c-c1',
+  },
+};
+
 export const ScreenWithToggle: StoryObj<typeof StarSystemScreen> = {
   render: () => (
     <StarSystemScreen

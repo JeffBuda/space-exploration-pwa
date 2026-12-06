@@ -112,6 +112,12 @@ describe('Job Board screen', () => {
     expect(screen.getByText('Active Contracts (0 / 4 Slots)')).toBeInTheDocument();
   });
 
+  it('ends each listing with every hop from this port to its destination', () => {
+    board();
+    const route = screen.getByTestId(`contract-route-${NEIGHBOR.id}`);
+    expect(route).toHaveTextContent(`Sol → ${NEIGHBOR_NAME}`);
+  });
+
   it('opens a detail view with every term, and accepting dispatches ACCEPT_CONTRACT', async () => {
     const dispatch = board();
     await userEvent.click(screen.getByTestId(`contract-listing-${NEIGHBOR.id}`));

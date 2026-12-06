@@ -459,6 +459,8 @@ describe('GamePhase reachability (all 13 phases)', () => {
     s = go(s, { type: 'ENTER_MARKET' });
     expect(s.gamePhase).toBe('SPACEPORT_MARKET');
     s = go(s, { type: 'LEAVE_MARKET' });
+    expect(s.gamePhase).toBe('SPACEPORT_WELCOME');
+    s = go(s, { type: 'UNDOCK_TO_ORBIT' });
     expect(s.gamePhase).toBe('STAR_SYSTEM_HUB');
 
     // Orbit → scan → land (safe) → mine → take off
@@ -726,9 +728,9 @@ describe('market navigation', () => {
       'SPACEPORT_MARKET'
     );
   });
-  it('LEAVE_MARKET: MARKET → STAR_SYSTEM_HUB', () => {
+  it('LEAVE_MARKET: MARKET → SPACEPORT_WELCOME', () => {
     expect(run(PHASE_STATES.SPACEPORT_MARKET, { type: 'LEAVE_MARKET' }).gamePhase).toBe(
-      'STAR_SYSTEM_HUB'
+      'SPACEPORT_WELCOME'
     );
   });
   it('UNDOCK_TO_ORBIT: WELCOME → STAR_SYSTEM_HUB', () => {

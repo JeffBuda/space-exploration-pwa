@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  advanceRouteAfterArrival,
   computeDistanceLY,
   sanitizeAnchoredRoute,
   buildAnchoredChain,
@@ -361,5 +362,28 @@ describe('removeRouteStopAtIndex', () => {
     const frozen = Object.freeze(['A', 'B', 'C']);
     expect(removeRouteStopAtIndex(frozen, 1)).toEqual(['A', 'B']);
     expect(frozen).toEqual(['A', 'B', 'C']);
+  });
+});
+
+describe('advanceRouteAfterArrival', () => {
+  it('drops the leg just flown and counts it while stops remain', () => {
+    expect(advanceRouteAfterArrival(['A', 'B', 'C'], undefined)).toEqual({
+      activeRoute: ['B', 'C'],
+      routeLegsDone: 1,
+    });
+    expect(advanceRouteAfterArrival(['B', 'C'], 1)).toEqual({
+      activeRoute: ['C'],
+      routeLegsDone: 2,
+    });
+  });
+
+  it('resets the counter when the final leg completes', () => {
+    expect(advanceRouteAfterArrival(['C'], 2)).toEqual({ activeRoute: [], routeLegsDone: 0 });
+  });
+
+  it('never mutates its input', () => {
+    const route = Object.freeze(['A', 'B']);
+    expect(() => advanceRouteAfterArrival(route, 0)).not.toThrow();
+    expect(route).toEqual(['A', 'B']);
   });
 });

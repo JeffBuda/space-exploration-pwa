@@ -146,24 +146,56 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(second.className).toContain('bg-secondary');
   });
 
-  it('tapping a body in the default Orbit View dispatches SELECT_BODY', async () => {
+  it('tapping a body in the Orbit View only selects it; Go to <body> then dispatches SELECT_BODY', async () => {
     renderPhase('STAR_SYSTEM_HUB');
     await userEvent.click(screen.getByTestId(`orbit-body-${safeBody.id}`));
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SELECT_BODY' }));
+    const card = within(dock()).getByTestId('body-info-card');
+    expect(card).toHaveTextContent(safeBody.name);
+    const go = dockButton(`Go to ${safeBody.name}`);
+    expect(go.className).toContain('bg-primary');
+    expect(dockButton('Open Star Chart').className).toContain('bg-secondary');
+    await userEvent.click(go);
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'SELECT_BODY',
+      payload: { bodyId: safeBody.id },
+    });
+    expect(within(dock()).queryByTestId('body-info-card')).not.toBeInTheDocument();
+  });
+
+  it('selecting a body card in List View selects it (no travel until Go to)', async () => {
+    renderPhase('STAR_SYSTEM_HUB');
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
+    const card = screen.getByText(safeBody.name, { exact: true }).closest('button') as HTMLElement;
+    await userEvent.click(card);
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SELECT_BODY' }));
+    expect(card).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(dockButton(`Go to ${safeBody.name}`));
     expect(dispatch).toHaveBeenCalledWith({
       type: 'SELECT_BODY',
       payload: { bodyId: safeBody.id },
     });
   });
 
-  it('selecting a body card in List View dispatches SELECT_BODY', async () => {
-    renderPhase('STAR_SYSTEM_HUB');
-    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
-    const card = screen.getByText(safeBody.name, { exact: true }).closest('button') as HTMLElement;
-    await userEvent.click(card);
-    expect(dispatch).toHaveBeenCalledWith({
-      type: 'SELECT_BODY',
-      payload: { bodyId: safeBody.id },
-    });
+  it('hides Safe/Unsafe tags until scanned, then reveals them and the minable resources', async () => {
+    const unscanned = renderPhase('STAR_SYSTEM_HUB', { scannedBodyIds: [], scannedSystemIds: [] });
+    expect(unscanned.scannedBodyIds).toEqual([]);
+    expect(screen.queryByText('Safe')).not.toBeInTheDocument();
+    expect(screen.queryByText('Unsafe')).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Unsafe' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId(`orbit-body-${safeBody.id}`));
+    const card = within(dock()).getByTestId('body-info-card');
+    expect(card).toHaveTextContent('Unscanned');
+    expect(card).toHaveTextContent('Spectral hints');
+  });
+
+  it('shows the safety tag and full resource list for a scanned body', async () => {
+    renderPhase('STAR_SYSTEM_HUB', { scannedBodyIds: [safeBody.id] });
+    await userEvent.click(screen.getByTestId(`orbit-body-${safeBody.id}`));
+    const card = within(dock()).getByTestId('body-info-card');
+    expect(card).toHaveTextContent('Safe');
+    expect(card).toHaveTextContent('Resources');
+    for (const symbol of safeBody.minableElements) expect(card).toHaveTextContent(symbol);
   });
 });
 
@@ -178,12 +210,12 @@ describe('SPACEPORT screens', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'UNDOCK_TO_ORBIT' });
   });
 
-  it('SPACEPORT_MARKET shows bid/ask and Leave Market dispatches LEAVE_MARKET', async () => {
+  it('SPACEPORT_MARKET shows bid/ask and Back to Space Port dispatches LEAVE_MARKET', async () => {
     renderPhase('SPACEPORT_MARKET');
     expect(hud()).toHaveTextContent('In Space Port Sol');
     expect(screen.getByText(/^Bid \d+ CR$/)).toBeInTheDocument();
     expectNoWip();
-    await userEvent.click(screen.getByRole('button', { name: /Leave Market/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Space Port' }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'LEAVE_MARKET' });
   });
 });
@@ -246,6 +278,48 @@ describe('IN_TRANSIT', () => {
     renderPhase('IN_TRANSIT', { activeHop: hopTo('no-such-node') });
     await userEvent.click(dockButton(/Go Faster/));
     expectTimeSkipDispatched(0, { destinationHasSpaceport: false });
+  });
+});
+
+describe('Top HUD stats', () => {
+  it('shows the route leg while in transit', () => {
+    const [first, second] = Object.values(BASE.universeNodes).filter((n) => n.id !== 'sol');
+    renderPhase('IN_TRANSIT', {
+      activeHop: { fromNodeId: 'sol', toNodeId: first.id, remainingSeconds: 30, energyCost: 4 },
+      activeRoute: [first.id, second.id],
+    });
+    expect(within(hud()).getByLabelText('Route leg 1 of 2')).toHaveTextContent('Leg 1/2');
+  });
+
+  it('counts held contracts and distinct cargo elements', () => {
+    renderPhase('STAR_SYSTEM_HUB', {
+      cargo: { Fe: 12, H: 3 },
+      activeContracts: [
+        {
+          id: 'job-sol-1',
+          kind: 'passenger',
+          distanceTier: 'local',
+          riskTier: 'standard',
+          passengerName: 'Test Rider',
+          originSystemId: 'sol',
+          destinationSystemId: 'kepler',
+          hopCount: 1,
+          timeLimitSeconds: 100,
+          bidCredits: 200,
+          depositCredits: 20,
+          acceptedAtElapsedSeconds: 0,
+          remainingSeconds: 90,
+        },
+      ],
+    });
+    expect(within(hud()).getByLabelText('1 active contracts')).toBeInTheDocument();
+    expect(within(hud()).getByLabelText('2 distinct elements in cargo')).toBeInTheDocument();
+    expect(within(hud()).queryByLabelText(/Route leg/)).not.toBeInTheDocument();
+  });
+
+  it('names the system and the body while orbiting it', () => {
+    renderPhase('ORBITING_BODY', { selectedBodyId: safeBody.id, scanRemainingSeconds: 10 });
+    expect(hud()).toHaveTextContent(`Sol › ${safeBody.name}`);
   });
 });
 

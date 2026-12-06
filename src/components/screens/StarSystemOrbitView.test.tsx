@@ -35,7 +35,7 @@ function body(over: Partial<CelestialBody> & Pick<CelestialBody, 'id' | 'name'>)
 
 const bodies: CelestialBody[] = [
   body({ id: 'p1', name: 'Alpher b', preScanHints: ['O', 'N', 'Ti', 'Fe', 'Si'] }),
-  body({ id: 'p2', name: 'Alpher c', safety: 'unsafe', preScanHints: ['C'] }),
+  body({ id: 'p2', name: 'Alpher c', safety: 'unsafe', preScanHints: ['C'], scanned: true }),
   body({ id: 'm1', name: 'Alpher b-1', type: 'moon', parentBodyId: 'p1' }),
   body({
     id: 'm2',
@@ -84,13 +84,46 @@ describe('StarSystemOrbitView', () => {
     expect(screen.getByText('No hints')).toBeInTheDocument();
   });
 
-  it('shows a warning icon only for unsafe bodies', () => {
+  it('shows a warning icon only for scanned unsafe bodies', () => {
     renderView();
     expect(screen.getAllByRole('img', { name: 'Unsafe' })).toHaveLength(1);
     expect(screen.getByTestId('orbit-body-p2')).toContainElement(
       screen.getByRole('img', { name: 'Unsafe' })
     );
     expect(screen.queryByText('Safe')).not.toBeInTheDocument();
+  });
+
+  it('keeps safety hidden (labels, icon, colour) for unscanned bodies', () => {
+    render(
+      <StarSystemOrbitView
+        originalSeed="seed-a"
+        systemId="alpher"
+        systemName="Alpher"
+        bodies={[body({ id: 'u1', name: 'Alpher u', safety: 'unsafe' })]}
+      />
+    );
+    const marker = screen.getByTestId('orbit-body-u1');
+    expect(marker).toHaveAttribute('aria-label', 'Alpher u, planet, unscanned');
+    expect(screen.queryByRole('img', { name: 'Unsafe' })).not.toBeInTheDocument();
+    expect(marker.querySelector('circle')).toHaveAttribute('fill', 'hsl(var(--muted-foreground))');
+  });
+
+  it('rings only the selected body', () => {
+    render(
+      <StarSystemOrbitView
+        originalSeed="seed-a"
+        systemId="alpher"
+        systemName="Alpher"
+        bodies={bodies}
+        selectedBodyId="p1"
+      />
+    );
+    expect(screen.getAllByTestId('orbit-selection-ring')).toHaveLength(1);
+    expect(screen.getByTestId('orbit-body-p1')).toContainElement(
+      screen.getByTestId('orbit-selection-ring')
+    );
+    expect(screen.getByTestId('orbit-body-p1')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('orbit-body-p2')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('tapping or keying a body selects it', async () => {

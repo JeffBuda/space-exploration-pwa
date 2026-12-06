@@ -14,6 +14,8 @@ export interface SpaceportJobBoardScreenProps {
   /** Every active contract with its delivery status. */
   deliveries: readonly DeliveryItem[];
   nameOf: SystemNameResolver;
+  /** Charted hop-by-hop route per listing id (engine `getContractRoutes`). */
+  routes?: Readonly<Record<string, readonly string[]>>;
   onAccept: (listing: ContractListing) => void;
   onComplete: (contractId: string) => void;
 }
@@ -21,9 +23,10 @@ export interface SpaceportJobBoardScreenProps {
 function ListingsView(props: {
   listings: readonly ContractListing[];
   nameOf: SystemNameResolver;
+  routes?: Readonly<Record<string, readonly string[]>>;
   onSelect: (id: string) => void;
 }) {
-  const { listings, nameOf, onSelect } = props;
+  const { listings, nameOf, routes, onSelect } = props;
   return (
     <section aria-label="Available contracts" className="space-y-2">
       <h3 className="text-xs font-medium text-secondary-foreground">Available Contracts</h3>
@@ -35,6 +38,7 @@ function ListingsView(props: {
             key={listing.id}
             listing={listing}
             nameOf={nameOf}
+            route={routes?.[listing.id]}
             onSelect={onSelect}
           />
         ))
@@ -52,7 +56,7 @@ function ListingsView(props: {
  * is showing is local UI state; the engine only knows the phase.
  */
 export function SpaceportJobBoardScreen(props: SpaceportJobBoardScreenProps) {
-  const { systemName, credits, listings, deliveries, nameOf, onAccept, onComplete } = props;
+  const { systemName, credits, listings, deliveries, nameOf, routes, onAccept, onComplete } = props;
   const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
   const selected = listings.find((listing) => listing.id === selectedListingId);
 
@@ -73,7 +77,12 @@ export function SpaceportJobBoardScreen(props: SpaceportJobBoardScreenProps) {
           onBack={() => setSelectedListingId(null)}
         />
       ) : (
-        <ListingsView listings={listings} nameOf={nameOf} onSelect={setSelectedListingId} />
+        <ListingsView
+          listings={listings}
+          nameOf={nameOf}
+          routes={routes}
+          onSelect={setSelectedListingId}
+        />
       )}
     </div>
   );

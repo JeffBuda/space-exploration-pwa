@@ -115,7 +115,7 @@ async function startFreshRun(page: Page): Promise<void> {
   await page.reload();
   await expect(page.getByRole('button', { name: 'Later', exact: true })).toBeVisible();
   await tap(page, page.getByRole('button', { name: 'Later', exact: true }));
-  await expect(page.getByText('100 CR')).toBeVisible();
+  await expect.poll(() => topHudCredits(page)).toBe(100);
   expect(await topHudEnergy(page)).toBe(100);
 }
 
@@ -230,7 +230,8 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     await expect(codexCell).toHaveClass(/bg-success-bg/);
 
     await tap(page, page.locator('button[aria-label="Collapse drawer"]'));
-    await tap(page, page.getByRole('button', { name: 'Leave Market', exact: true }));
+    await tap(page, page.getByRole('button', { name: 'Back to Space Port', exact: true }));
+    await tap(page, page.getByRole('button', { name: /Undock to System Orbit/ }));
     await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible();
 
     await assertQuiet(pageErrors, consoleErrors, 'UAT 1');
@@ -261,8 +262,9 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     const bodyName = body.name;
     const elementName = element.name;
 
-    // Select the Safe starter body → ORBITING_BODY.
+    // Select the Safe starter body (info card), then Go to it → ORBITING_BODY.
     await tap(page, page.getByRole('button', { name: bodyName, exact: false }).first());
+    await tap(page, page.getByRole('button', { name: `Go to ${bodyName}`, exact: true }));
     await expect(page.getByText(bodyName).first()).toBeVisible();
 
     // Pre-scan: no Safe/Unsafe classification, Approach Landing not available.
@@ -371,7 +373,7 @@ test.describe('UAT 3 — Unsafe Planet Soft-Failure Recovery', () => {
     // Accept the tow → cargo wiped, back at Sol spaceport.
     await tap(page, page.getByRole('button', { name: 'Accept Tow to Spaceport', exact: true }));
     await expect(page.getByText('Sol Spaceport')).toBeVisible();
-    await expect(page.getByText('300 CR')).toBeVisible();
+    await expect.poll(() => topHudCredits(page)).toBe(300);
 
     await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
     const drawer = page.locator('[data-testid="bottom-drawer"]');
@@ -727,7 +729,7 @@ test.describe('UAT 7 — PWA Cache Invalidation Preserves IndexedDB', () => {
     });
     await seedGameRun(page, { state: cacheSeed, lastTimestampMs: Date.now() });
 
-    await expect(page.getByText('777 CR')).toBeVisible();
+    await expect.poll(() => topHudCredits(page)).toBe(777);
 
     // Open the Game drawer tab and trigger Export Save (forces a save round-trip).
     await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
@@ -738,7 +740,7 @@ test.describe('UAT 7 — PWA Cache Invalidation Preserves IndexedDB', () => {
 
     // Reload (simulates cache invalidation) — IndexedDB must survive.
     await page.reload();
-    await expect(page.getByText('777 CR')).toBeVisible();
+    await expect.poll(() => topHudCredits(page)).toBe(777);
 
     const persistedCredits = await page.evaluate((): Promise<number | null> => {
       return new Promise((resolve) => {

@@ -24,6 +24,17 @@ function formatElementLine(body: CelestialBody): string {
   return extra > 0 ? `${shown} +${extra}` : shown;
 }
 
+/** Dot colour: grey until scanned, then primary (safe) or destructive (unsafe). */
+function dotFill(body: CelestialBody): string {
+  if (!body.scanned) return 'hsl(var(--muted-foreground))';
+  return body.safety === 'unsafe' ? 'hsl(var(--destructive))' : 'hsl(var(--primary))';
+}
+
+function safetyLabel(body: CelestialBody): string {
+  if (!body.scanned) return 'unscanned';
+  return body.safety === 'unsafe' ? 'unsafe' : 'safe';
+}
+
 function WarningIcon({ x, y }: { x: number; y: number }) {
   return (
     <g role="img" aria-label="Unsafe" transform={`translate(${x} ${y})`}>
@@ -39,9 +50,9 @@ function BodyLabel({ body, dotRadius }: { body: CelestialBody; dotRadius: number
   const nameHalfWidth = (body.name.length * LABEL_CHAR_WIDTH) / 2;
   return (
     <g pointerEvents="none">
-      {body.safety === 'unsafe' && (
+      {body.scanned && body.safety === 'unsafe' ? (
         <WarningIcon x={-nameHalfWidth - LABEL_ICON_WIDTH / 2} y={nameY - 3} />
-      )}
+      ) : null}
       <text
         y={nameY}
         textAnchor="middle"
@@ -68,10 +79,12 @@ export interface BodyMarkerProps {
   placement: OrbitPlacement;
   /** Touch target edge length in viewBox units (44 CSS px at the current zoom). */
   hitSize: number;
+  /** Draw a highlight ring: this body's info card is open. */
+  selected?: boolean;
   onSelect?: (body: CelestialBody) => void;
 }
 
-export function BodyMarker({ body, placement, hitSize, onSelect }: BodyMarkerProps) {
+export function BodyMarker({ body, placement, hitSize, selected, onSelect }: BodyMarkerProps) {
   const isMoon = placement.parentBodyId !== null;
   const dotRadius = isMoon ? MOON_DOT_RADIUS : PLANET_DOT_RADIUS;
   const select = () => onSelect?.(body);
@@ -86,7 +99,8 @@ export function BodyMarker({ body, placement, hitSize, onSelect }: BodyMarkerPro
       transform={`translate(${placement.x} ${placement.y})`}
       role="button"
       tabIndex={0}
-      aria-label={`${body.name}, ${body.type}, ${body.safety === 'unsafe' ? 'unsafe' : 'safe'}`}
+      aria-label={`${body.name}, ${body.type}, ${safetyLabel(body)}`}
+      aria-pressed={selected ?? false}
       data-testid={`orbit-body-${body.id}`}
       onClick={select}
       onKeyDown={onKeyDown}
@@ -100,10 +114,16 @@ export function BodyMarker({ body, placement, hitSize, onSelect }: BodyMarkerPro
         fill="transparent"
         data-testid="orbit-hit"
       />
-      <circle
-        r={dotRadius}
-        fill={body.safety === 'unsafe' ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'}
-      />
+      {selected ? (
+        <circle
+          data-testid="orbit-selection-ring"
+          r={dotRadius + 3.5}
+          fill="none"
+          stroke="hsl(var(--foreground))"
+          strokeWidth={1.2}
+        />
+      ) : null}
+      <circle r={dotRadius} fill={dotFill(body)} />
       <BodyLabel body={body} dotRadius={dotRadius} />
     </g>
   );

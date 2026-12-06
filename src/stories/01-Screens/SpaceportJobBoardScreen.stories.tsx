@@ -179,9 +179,6 @@ export const WelcomeScreenReadyCard: Story = {
       >
         <SpaceportWelcomeScreen
           systemName={nameOf(contract.destinationSystemId)}
-          credits={300}
-          energy={100}
-          maxEnergy={100}
           deliveries={buildDeliveryItems(here)}
           nameOf={nameOf}
           onCompleteContract={() => {}}

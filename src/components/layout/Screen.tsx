@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { TopHudBar } from '@/components/game/TopHudBar';
 import { HelpBar, type HelpBarAlert } from '@/components/elements/HelpBar';
+import type { HudStats } from '@/lib/hudStats';
 import {
   BottomDrawer,
   DRAWER_BAR_HEIGHT_CLASS,
@@ -29,6 +30,8 @@ export interface ScreenProps {
   transitTargetName?: string;
   /** Solar regen label override */
   regenLabel?: string;
+  /** HUD counters: contracts, cargo variety, route leg, current body. */
+  hudStats?: HudStats;
   /** Middle viewport content */
   children: React.ReactNode;
   /** Initial drawer state (default: collapsed) */
@@ -75,6 +78,7 @@ interface ScreenStatusBarSlotProps {
   energy: number;
   regenLabel?: string;
   hudTitle?: string;
+  hudStats?: HudStats;
 }
 
 function ScreenStatusBarSlot({
@@ -84,6 +88,7 @@ function ScreenStatusBarSlot({
   energy,
   regenLabel,
   hudTitle,
+  hudStats,
 }: ScreenStatusBarSlotProps) {
   if (!showStatusBar) {
     return null;
@@ -95,6 +100,7 @@ function ScreenStatusBarSlot({
       credits={credits}
       energy={energy}
       regenLabel={regenLabel}
+      stats={hudStats}
     />
   );
 }
@@ -147,6 +153,7 @@ export function Screen(props: ScreenProps) {
     inTransit,
     transitTargetName,
     regenLabel,
+    hudStats,
     children,
     defaultDrawerState,
     drawerState: drawerStateProp,
@@ -192,6 +199,7 @@ export function Screen(props: ScreenProps) {
         energy={energy}
         regenLabel={regenLabel}
         hudTitle={hudTitle}
+        hudStats={hudStats}
       />
       <div data-testid="screen-stage" className="relative flex min-h-0 flex-1 flex-col">
         <ScreenMain covered={covered}>{children}</ScreenMain>

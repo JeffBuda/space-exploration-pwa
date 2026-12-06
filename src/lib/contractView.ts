@@ -62,6 +62,11 @@ export function formatRoute(
   return `${nameOf(contract.originSystemId)} → ${nameOf(contract.destinationSystemId)}`;
 }
 
+/** Every system a route passes through, e.g. "Sol → Kepler → Kelvin". */
+export function formatHopPath(path: readonly string[], nameOf: SystemNameResolver): string {
+  return path.map(nameOf).join(' → ');
+}
+
 const BLOCKER_REASONS: Readonly<Record<DeliveryBlocker, string>> = {
   wrong_phase: 'Not available on this screen',
   wrong_location: 'Deliver at the destination system',
