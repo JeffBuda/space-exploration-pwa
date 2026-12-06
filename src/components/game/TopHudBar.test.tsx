@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { TopHudBar } from './TopHudBar';
 
 describe('TopHudBar', () => {
@@ -31,6 +31,51 @@ describe('TopHudBar', () => {
     expect(screen.getByText('Sol')).toBeInTheDocument();
     rerender(<TopHudBar systemName="Sol" locationName="Sol" credits={0} energy={0} />);
     expect(screen.getAllByText('Sol')).toHaveLength(1);
+  });
+
+  it('packs contracts, cargo variety and route leg into the stat row', () => {
+    render(
+      <TopHudBar
+        systemName="Traveling Sol → Kepler"
+        credits={5}
+        energy={9}
+        stats={{
+          contractCount: 2,
+          cargoElementCount: 3,
+          routeLeg: { current: 2, total: 4 },
+        }}
+      />
+    );
+    const bar = screen.getByTestId('top-hud-bar');
+    expect(within(bar).getByLabelText('2 active contracts')).toHaveTextContent('2');
+    expect(within(bar).getByLabelText('3 distinct elements in cargo')).toHaveTextContent('3');
+    expect(within(bar).getByLabelText('Route leg 2 of 4')).toHaveTextContent('Leg 2/4');
+  });
+
+  it('omits the leg chip when no route is underway and always shows the counters', () => {
+    render(
+      <TopHudBar
+        systemName="Sol"
+        credits={5}
+        energy={9}
+        stats={{ contractCount: 0, cargoElementCount: 0 }}
+      />
+    );
+    expect(screen.queryByLabelText(/Route leg/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('0 active contracts')).toBeInTheDocument();
+  });
+
+  it('shows "system › body" as the location when the ship is at a body', () => {
+    render(
+      <TopHudBar
+        systemName="Landed Mining"
+        locationName="Kepler"
+        credits={0}
+        energy={0}
+        stats={{ contractCount: 0, cargoElementCount: 0, bodyName: 'Kepler b-1' }}
+      />
+    );
+    expect(screen.getByText('Kepler › Kepler b-1')).toBeInTheDocument();
   });
 
   it('renders "Origin → Destination" mid-hop and omits regen when not provided', () => {

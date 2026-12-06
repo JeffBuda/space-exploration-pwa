@@ -55,6 +55,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/probes/ProbeBay.tsx`
 - `src/components/probes/ProbeLaunchPanel.tsx`
 - `src/components/probes/ProbeSection.tsx`
+- `src/components/screens/BodyInfoCard.tsx`
 - `src/components/screens/InstallScreen.tsx`
 - `src/components/screens/LandingScreen.tsx`
 - `src/components/screens/MiningCycle.tsx`
@@ -65,6 +66,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/screens/PirateScreen.tsx`
 - `src/components/screens/SpaceportMarketScreen.tsx`
 - `src/components/screens/SpaceportWelcomeScreen.tsx`
+- `src/components/screens/StarSystemActionDock.tsx`
 - `src/components/screens/StarSystemOrbitView.tsx`
 - `src/components/screens/StarSystemScreen.tsx`
 - `src/components/screens/StarTravelScreen.tsx`
@@ -115,6 +117,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/featureFlags.ts`
 - `src/lib/game.ts`
 - `src/lib/helpText.ts`
+- `src/lib/hudStats.ts`
 - `src/lib/hudTitle.ts`
 - `src/lib/knownMap.ts`
 - `src/lib/logStorage.ts`
@@ -258,6 +261,7 @@ export function distanceTierForHops(hops: number): ContractDistanceTier { … }
 export function generatePortContractCatalog( universe: ContractUniverse | GameState, systemId: string ): readonly ContractListing[] { … }
 export function getAvailableJobsForPort( state: GameState, systemId: string ): readonly ContractListing[] { … }
 export function contractTitle( contract: Pick<ContractListing, 'kind' | 'passengerName' | 'elementSymbol' | 'elementQuantity'> ): string { … }
+export function getContractRoutes( state: GameState, listings: readonly ContractListing[] ): Readonly<Record<string, readonly string[]>> { … }
 ```
 
 ### `src/engine/mapTypes.ts`
@@ -334,6 +338,7 @@ export function advanceProbesBySeconds(state: GameState, deltaSeconds: number): 
 ### `src/engine/routeEngine.ts`
 
 ```ts
+export function advanceRouteAfterArrival( activeRoute: readonly string[], legsDone: number | undefined ): { … }
 export function computeDistanceLY(a: StarNode, b: StarNode): number { … }
 export function sanitizeAnchoredRoute( currentLocationId: string, requestedRoute: readonly string[] ): string[] { … }
 export function buildAnchoredChain( currentLocationId: string, activeRoute: readonly string[] ): string[] { … }

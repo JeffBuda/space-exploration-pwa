@@ -11,7 +11,7 @@ import {
 import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed } from './universeGenerator';
 import { applyArrivalDiscovery, getKnownUniverseSubgraph } from './starMapDiscovery';
-import { isValidAnchoredRoute } from './routeEngine';
+import { advanceRouteAfterArrival, isValidAnchoredRoute } from './routeEngine';
 import { advanceMiningTime, withDefaultMiningElement } from './mining';
 import { computePirateToll, isAmbushPending } from './pirates';
 import { advanceActiveContracts } from './gameStateMachine.contracts';
@@ -189,7 +189,7 @@ export function handleUndockToOrbit(state: GameState): GameState {
 }
 
 export function handleLeaveMarket(state: GameState): GameState {
-  return { ...state, gamePhase: 'STAR_SYSTEM_HUB' };
+  return { ...state, gamePhase: 'SPACEPORT_WELCOME' };
 }
 
 // ── Spaceport market ─────────────────────────────────────────────────────────
@@ -256,7 +256,7 @@ function applyTick(state: GameState, remaining: number, hasSpaceport: boolean): 
     currentLocationId: hop.toNodeId,
     lastSpaceportSystemId: hasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
     ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
-    activeRoute: state.activeRoute.slice(1),
+    ...advanceRouteAfterArrival(state.activeRoute, state.routeLegsDone),
     activeHop: null,
     ambushTriggeredThisLeg: false,
     gamePhase: hasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
@@ -454,7 +454,7 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
       currentLocationId: hop.toNodeId,
       lastSpaceportSystemId: destinationHasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
       ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
-      activeRoute: state.activeRoute.slice(1),
+      ...advanceRouteAfterArrival(state.activeRoute, state.routeLegsDone),
       activeHop: null,
       ambushTriggeredThisLeg: false,
       gamePhase: destinationHasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',

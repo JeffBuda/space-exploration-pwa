@@ -24,7 +24,8 @@ interface SpaceportMarketScreenProps {
  * (SPACEPORT_MARKET). Bid within [0.70x, 1.40x] base value, ask within
  * [1.10x, 1.80x], whole-integer CR, ask strictly above bid. Element
  * selector with -1 / +1 / MAX integer quantity stepper; Buy / Sell dispatch
- * EXECUTE_TRADE and credits/cargo update immediately.
+ * EXECUTE_TRADE and credits/cargo update immediately. Buy / Sell are secondary
+ * buttons; Back to Space Port (LEAVE_MARKET → SPACEPORT_WELCOME) is the one primary CTA.
  */
 
 function canBuy(price: PortPrice | undefined, credits: number, qty: number): boolean {
@@ -95,7 +96,7 @@ export function SpaceportMarketScreen({
         <StatusBadge tone="secondary" compact>
           Bid {bid} CR
         </StatusBadge>
-        <StatusBadge tone="default" compact>
+        <StatusBadge tone="outline" compact>
           Ask {ask} CR
         </StatusBadge>
       </div>
@@ -110,7 +111,7 @@ export function SpaceportMarketScreen({
       />
       <div className="flex w-full gap-2">
         <ActionButton
-          variant="default"
+          variant="secondary"
           className="flex-1"
           disabled={!canBuy(price, credits, qty)}
           onClick={handleBuy}
@@ -128,7 +129,7 @@ export function SpaceportMarketScreen({
       </div>
       <ProbeSection bay={probeBay} />
       <ActionButton variant="default" className="w-full" onClick={onLeaveMarket}>
-        Leave Market
+        Back to Space Port
       </ActionButton>
     </div>
   );

@@ -12,6 +12,7 @@ import {
   distanceTierForHops,
   generatePortContractCatalog,
   getAvailableJobsForPort,
+  getContractRoutes,
 } from './jobBoardGenerator';
 import { SCIENTIST_SURNAMES } from './codexNaming';
 import { getDirectNeighborIds } from './starMapDiscovery';
@@ -222,5 +223,27 @@ describe('getAvailableJobsForPort (fog of war)', () => {
   it('returns an empty board for a system without a Spaceport', () => {
     const noPort = allIds.find((id) => !start.universeNodes[id].hasSpaceport) ?? '';
     expect(getAvailableJobsForPort(start, noPort)).toEqual([]);
+  });
+});
+
+describe('getContractRoutes', () => {
+  const start = deepFreeze(createInitialGameState(SEED));
+
+  it('lists every system from the port to each destination, endpoints included', () => {
+    const jobs = getAvailableJobsForPort(start, 'sol');
+    const routes = getContractRoutes(start, jobs);
+    expect(Object.keys(routes).sort()).toEqual(jobs.map((job) => job.id).sort());
+    for (const job of jobs) {
+      const path = routes[job.id];
+      expect(path[0]).toBe('sol');
+      expect(path.at(-1)).toBe(job.destinationSystemId);
+      expect(path).toHaveLength(job.hopCount + 1);
+    }
+  });
+
+  it('omits a listing whose destination has no charted route', () => {
+    const far = generatePortContractCatalog(start, 'sol').find((c) => c.hopCount >= 3);
+    expect(far).toBeDefined();
+    expect(getContractRoutes(start, far ? [far] : [])).toEqual({});
   });
 });

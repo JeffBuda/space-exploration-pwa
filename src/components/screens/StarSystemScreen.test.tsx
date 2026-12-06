@@ -4,9 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { SOL_BODIES } from '@/lib/game';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { deepFreeze } from '@/test/deepFreeze';
-import { StarSystemActionDock, StarSystemScreen } from './StarSystemScreen';
+import { StarSystemScreen } from './StarSystemScreen';
+import { StarSystemActionDock } from './StarSystemActionDock';
 
-const bodies = deepFreeze(SOL_BODIES.map((b) => ({ ...b })));
+const bodies = deepFreeze(SOL_BODIES.map((b) => ({ ...b, scanned: false })));
+const scannedBodies = deepFreeze(SOL_BODIES.map((b) => ({ ...b, scanned: true })));
 
 function summary(canAfford: boolean): RouteSummary {
   return deepFreeze({
@@ -38,7 +40,7 @@ describe('StarSystemScreen', () => {
   });
 
   it('switches between Orbit View and the full List View', async () => {
-    render(<StarSystemScreen systemName="Sol" bodies={bodies} />);
+    render(<StarSystemScreen systemName="Sol" bodies={scannedBodies} />);
     await userEvent.click(screen.getByRole('radio', { name: 'List' }));
     expect(screen.queryByTestId('orbit-view')).not.toBeInTheDocument();
     expect(screen.getAllByText('Safe').length).toBeGreaterThan(0);
@@ -80,6 +82,27 @@ describe('StarSystemScreen', () => {
   it('flags unsafe systems', () => {
     render(<StarSystemScreen systemName="Rift" systemSafety="Unsafe" bodies={[]} />);
     expect(screen.getByText('Unsafe')).toBeInTheDocument();
+  });
+
+  it('hides the system safety badge until the system is scanned', () => {
+    render(<StarSystemScreen systemName="Rift" bodies={[]} />);
+    expect(screen.queryByText('Unsafe')).not.toBeInTheDocument();
+    expect(screen.queryByText('Safe')).not.toBeInTheDocument();
+  });
+
+  it('hides body Safe/Unsafe tags until each body is scanned', async () => {
+    render(<StarSystemScreen systemName="Sol" bodies={bodies} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
+    expect(screen.queryByText('Safe')).not.toBeInTheDocument();
+    expect(screen.queryByText('Unsafe')).not.toBeInTheDocument();
+  });
+
+  it('marks the selected body card as pressed', async () => {
+    render(<StarSystemScreen systemName="Sol" bodies={bodies} selectedBodyId={bodies[1].id} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
+    const pressed = screen.getAllByRole('button', { pressed: true });
+    expect(pressed).toHaveLength(1);
+    expect(pressed[0]).toHaveTextContent(bodies[1].name);
   });
 });
 
@@ -153,6 +176,30 @@ describe('StarSystemActionDock', () => {
     expect(screen.getByRole('button', { name: 'Open Star Chart' }).className).toContain(
       'bg-secondary'
     );
+  });
+
+  it('Go to <body> is the only primary CTA and shows the body info card', async () => {
+    const onGoToBody = vi.fn();
+    render(
+      <StarSystemActionDock
+        hasSpaceport
+        routeSummary={summary(true)}
+        selectedBody={scannedBodies[0]}
+        onGoToBody={onGoToBody}
+        onContinueRoute={vi.fn()}
+        onOpenStarChart={vi.fn()}
+        onOpenSpaceport={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('body-info-card')).toHaveTextContent(scannedBodies[0].name);
+    const labels = screen.getAllByRole('button').map((b) => b.textContent?.trim());
+    expect(labels[0]).toBe(`Go to ${scannedBodies[0].name}`);
+    const primaries = screen
+      .getAllByRole('button')
+      .filter((b) => b.className.includes('bg-primary'));
+    expect(primaries).toHaveLength(1);
+    await userEvent.click(primaries[0]);
+    expect(onGoToBody).toHaveBeenCalledWith(scannedBodies[0]);
   });
 
   it('renders no buttons without a spaceport, a route or a star chart handler', () => {

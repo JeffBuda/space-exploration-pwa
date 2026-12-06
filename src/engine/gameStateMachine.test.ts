@@ -420,9 +420,9 @@ describe('SPACEPORT_MARKET', () => {
     expect(result.credits).toBe(100);
   });
 
-  it('LEAVE_MARKET moves to STAR_SYSTEM_HUB', () => {
+  it('LEAVE_MARKET returns to the SPACEPORT_WELCOME screen', () => {
     const state = freshState({ gamePhase: 'SPACEPORT_MARKET' });
-    expect(gameReducer(state, { type: 'LEAVE_MARKET' }).gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(gameReducer(state, { type: 'LEAVE_MARKET' }).gamePhase).toBe('SPACEPORT_WELCOME');
   });
 });
 
@@ -1293,13 +1293,13 @@ describe('Slice 2 end-to-end flow', () => {
     expect(state.cargo).toEqual({ Fe: 2 });
 
     state = gameReducer(state, { type: 'LEAVE_MARKET' });
-    expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
 
     // ── Plot a 2-hop route anchored at Sol ──
     state = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NA } });
     state = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NB } });
     expect(state.activeRoute).toEqual([NA, NB]);
-    expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
 
     // ── Engage warp on leg 1 (Sol → Proxima, 5 EN / 60s) ──
     state = gameReducer(state, {
@@ -1324,6 +1324,7 @@ describe('Slice 2 end-to-end flow', () => {
     expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(state.currentLocationId).toBe(NA);
     expect(state.activeRoute).toEqual([NB]);
+    expect(state.routeLegsDone).toBe(1);
     expect(state.activeHop).toBeNull();
 
     // ── Re-engage from the system hub for leg 2, then emergency-drop home ──
@@ -1342,7 +1343,35 @@ describe('Slice 2 end-to-end flow', () => {
     // 100 - 7 (first warp) - 7 (second warp) + 1 (solar) = 87, plus 58/60 from arrival tick = 88.966...
     expect(state.currentEnergy).toBeCloseTo(88.96666666666667);
     expect(state.activeRoute).toEqual([]);
+    expect(state.routeLegsDone).toBe(0); // cancelled route restarts leg counting
     expect(state.activeHop).toBeNull();
+  });
+
+  it('counts flown legs across arrivals and restarts once the route is finished', () => {
+    let state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', activeRoute: [NA, NB] });
+    state = gameReducer(state, {
+      type: 'ENGAGE_WARP',
+      payload: { firstLegEnergyCost: 5, firstLegSeconds: 10 },
+    });
+    state = gameReducer(state, { type: 'TICK', payload: { deltaMs: 10000, deltaSeconds: 10 } });
+    expect(state.routeLegsDone).toBe(1);
+    state = gameReducer(state, {
+      type: 'ENGAGE_WARP',
+      payload: { firstLegEnergyCost: 5, firstLegSeconds: 10 },
+    });
+    state = gameReducer(state, { type: 'TICK', payload: { deltaMs: 10000, deltaSeconds: 10 } });
+    expect(state.activeRoute).toEqual([]);
+    expect(state.routeLegsDone).toBe(0);
+  });
+
+  it('CLEAR_ROUTE mid-route restarts leg counting', () => {
+    const midRoute = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      currentLocationId: NA,
+      activeRoute: [NB],
+      routeLegsDone: 1,
+    });
+    expect(gameReducer(midRoute, { type: 'CLEAR_ROUTE' }).routeLegsDone).toBe(0);
   });
 
   it('LOAD_ROUTE_SLOT auto-reverses when at the saved route destination', () => {

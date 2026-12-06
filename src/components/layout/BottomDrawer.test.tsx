@@ -87,6 +87,29 @@ describe('BottomDrawer overlay', () => {
     expect(panel.compareDocumentPosition(tablist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('an open drawer is visibly emphasised: primary edge + glow, grabber, accented header', async () => {
+    render(<Harness />);
+    const drawer = screen.getByTestId('bottom-drawer');
+    expect(drawer.className).not.toContain('border-primary');
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    expect(drawerState()).toBe('fullscreen');
+    expect(drawer.className).toContain('border-primary');
+    expect(drawer.className).toContain('shadow-');
+    expect(screen.getByTestId('bottom-drawer-grabber')).toBeInTheDocument();
+    const header = screen.getByTestId('bottom-drawer-header');
+    expect(header.className).toContain('bg-primary/10');
+    expect(within(header).getByText('Nav')).toBeInTheDocument();
+  });
+
+  it('the close button is large (48px) and outlined in the primary colour', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    const close = screen.getByRole('button', { name: 'Collapse drawer' });
+    expect(close.className).toContain('h-12');
+    expect(close.className).toContain('w-12');
+    expect(close.className).toContain('border-primary');
+  });
+
   it('the close button, the scrim, and a downward swipe on the header all collapse it', async () => {
     render(<Harness />);
     await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
