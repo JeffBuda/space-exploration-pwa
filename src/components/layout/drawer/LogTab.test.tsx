@@ -112,6 +112,29 @@ describe('LogTab', () => {
     expect(logItems[2]).toHaveTextContent('Action: TICK');
   });
 
+  it('sorts newest first by timestamp regardless of input order, without mutating the input', () => {
+    const shuffled = [
+      { timestamp: 2000, phase: 'A → A', message: 'Action: MIDDLE' },
+      { timestamp: 3000, phase: 'A → A', message: 'Action: NEWEST' },
+      { timestamp: 1000, phase: 'A → A', message: 'Action: OLDEST' },
+    ];
+    const snapshot = shuffled.map((entry) => ({ ...entry }));
+    render(<LogTab logEntries={shuffled} />);
+    const messages = screen.getAllByText(/Action:/).map((el) => el.textContent);
+    expect(messages).toEqual(['Action: NEWEST', 'Action: MIDDLE', 'Action: OLDEST']);
+    expect(shuffled).toEqual(snapshot);
+  });
+
+  it('keeps later-logged entries first when timestamps tie', () => {
+    const tied = [
+      { timestamp: 5000, phase: 'A → A', message: 'Action: FIRST' },
+      { timestamp: 5000, phase: 'A → A', message: 'Action: SECOND' },
+    ];
+    render(<LogTab logEntries={tied} />);
+    const messages = screen.getAllByText(/Action:/).map((el) => el.textContent);
+    expect(messages).toEqual(['Action: SECOND', 'Action: FIRST']);
+  });
+
   it('renders timestamp for each log entry', () => {
     render(<LogTab logEntries={mockLogEntries} />);
     const timestamps = screen.getAllByText(/\d{1,2}:\d{2}:\d{2}/);

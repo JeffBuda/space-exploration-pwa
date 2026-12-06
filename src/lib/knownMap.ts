@@ -11,7 +11,12 @@ import { getKnownUniverseSubgraph } from '@/engine/starMapDiscovery';
 
 type KnownMapSource = Pick<
   GameState,
-  'universeNodes' | 'universeEdges' | 'revealedNodeIds' | 'scannedSystemIds' | 'currentLocationId'
+  | 'universeNodes'
+  | 'universeEdges'
+  | 'revealedNodeIds'
+  | 'scannedSystemIds'
+  | 'probeChartedEdgeIds'
+  | 'currentLocationId'
 >;
 
 export interface KnownMapView {
@@ -30,7 +35,8 @@ export function buildKnownMapView(source: KnownMapSource): KnownMapView {
     source.universeNodes,
     source.universeEdges,
     source.revealedNodeIds,
-    source.scannedSystemIds
+    source.scannedSystemIds,
+    source.probeChartedEdgeIds
   );
   const scanned = new Set(source.scannedSystemIds);
   return {

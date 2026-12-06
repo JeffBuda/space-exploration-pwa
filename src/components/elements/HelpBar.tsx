@@ -8,6 +8,8 @@ export interface HelpBarAlert {
   /** Extra notices waiting behind this one. */
   moreCount?: number;
   onDismiss: () => void;
+  /** `probe` renders an informational report with an icon-only X; default is a warning. */
+  variant?: 'contract' | 'probe';
 }
 
 export interface HelpBarProps {
@@ -18,7 +20,34 @@ export interface HelpBarProps {
   className?: string;
 }
 
+function ProbeReportNotice({ alert, className }: { alert: HelpBarAlert; className?: string }) {
+  return (
+    <div
+      role="status"
+      aria-label="Probe report"
+      data-testid="help-bar"
+      data-variant="probe"
+      className={cn(
+        'flex shrink-0 select-none items-center gap-2 border-t-2 border-primary bg-primary/10 px-3 py-1.5 text-[11px] font-medium leading-snug text-foreground',
+        className
+      )}
+    >
+      <p className="min-w-0 flex-1">{alert.message}</p>
+      <ActionButton
+        variant="outline"
+        iconOnly
+        className="h-11 w-11 shrink-0"
+        aria-label="Dismiss probe report"
+        onClick={alert.onDismiss}
+      >
+        <X className="h-4 w-4" />
+      </ActionButton>
+    </div>
+  );
+}
+
 function HelpBarAlertNotice({ alert, className }: { alert: HelpBarAlert; className?: string }) {
+  if (alert.variant === 'probe') return <ProbeReportNotice alert={alert} className={className} />;
   return (
     <div
       role="alert"

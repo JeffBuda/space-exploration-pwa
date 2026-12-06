@@ -114,6 +114,18 @@ function assertInvariants(state: GameState, label: string): void {
   for (const id of state.scannedSystemIds) {
     expect(state.revealedNodeIds, `${ctx} scanned ${id} is revealed`).toContain(id);
   }
+  const laneIds = new Set(state.universeEdges.map((e) => e.id));
+  for (const id of state.probeChartedEdgeIds) {
+    expect(laneIds.has(id), `${ctx} probe-charted lane ${id} exists`).toBe(true);
+  }
+  for (const tier of ['recon', 'survey'] as const) {
+    expect(Number.isInteger(state.probes[tier]), `${ctx} ${tier} count integer`).toBe(true);
+    expect(state.probes[tier], `${ctx} ${tier} count >= 0`).toBeGreaterThanOrEqual(0);
+  }
+  for (const probe of state.activeProbes) {
+    expect(hasDuplicates(probe.visitedNodeIds), `${ctx} probe never revisits`).toBe(false);
+    expect(probe.remainingRangeLY, `${ctx} probe range >= 0`).toBeGreaterThanOrEqual(0);
+  }
 }
 
 // ── Reducer wrappers ────────────────────────────────────────────────────────
@@ -350,6 +362,9 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   LOAD_ROUTE_SLOT: { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } },
   SCAN_CURRENT_SYSTEM: { type: 'SCAN_CURRENT_SYSTEM' },
   CHART_FRONTIER_EDGE: { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: NODE_A } },
+  BUY_PROBE: { type: 'BUY_PROBE', payload: { tierId: 'recon' } },
+  LAUNCH_PROBE: { type: 'LAUNCH_PROBE', payload: { tierId: 'recon', direction: 'N' } },
+  DISMISS_PROBE_NOTICE: { type: 'DISMISS_PROBE_NOTICE' },
 };
 const ALL_ACTION_TYPES = Object.keys(SAMPLE_ACTIONS) as ActionType[];
 
@@ -405,9 +420,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (40 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(40);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(40);
+  it('the action table covers the whole GameAction union (43 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(43);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(43);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2264,6 +2279,43 @@ describe('job board actions', () => {
     const one = run(s, { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE', payload: { contractId: 'a' } });
     expect(one.recentExpiredContracts.map((n) => n.id)).toEqual(['b']);
     expect(run(s, { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE' }).recentExpiredContracts).toEqual([]);
+  });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 9b. Unmanned probes
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('unmanned probes', () => {
+  const docked = (credits: number): GameState =>
+    make({ gamePhase: 'SPACEPORT_WELCOME', credits, probes: { recon: 0, survey: 0 } });
+
+  it('BUY_PROBE spends whole credits and stocks the probe bay', () => {
+    const bought = run(docked(200), { type: 'BUY_PROBE', payload: { tierId: 'survey' } });
+    expect(bought.credits).toBe(80);
+    expect(bought.probes).toEqual({ recon: 0, survey: 1 });
+    const poor = docked(10);
+    expect(run(poor, { type: 'BUY_PROBE', payload: { tierId: 'recon' } })).toBe(poor);
+  });
+
+  it('LAUNCH_PROBE flies, reveals only what it reaches, and DISMISS_PROBE_NOTICE clears the banner', () => {
+    const ready = make({ gamePhase: 'STAR_SYSTEM_HUB', probes: { recon: 2, survey: 0 } });
+    const direction = (['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const).find(
+      (d) =>
+        run(ready, { type: 'LAUNCH_PROBE', payload: { tierId: 'recon', direction: d } }) !== ready
+    );
+    expect(direction).toBeDefined();
+    const sent = run(ready, {
+      type: 'LAUNCH_PROBE',
+      payload: { tierId: 'recon', direction: direction ?? 'N' },
+    });
+    expect(sent.activeProbes).toHaveLength(1);
+    expect(sent.probes.recon).toBe(1);
+    const done = run(sent, { type: 'TICK', payload: { deltaMs: 1_000_000, deltaSeconds: 1000 } });
+    expect(done.activeProbes).toHaveLength(0);
+    expect(done.latestRetiredProbeNotice).not.toBeNull();
+    const cleared = run(done, { type: 'DISMISS_PROBE_NOTICE' });
+    expect(cleared.latestRetiredProbeNotice).toBeNull();
   });
 });
 

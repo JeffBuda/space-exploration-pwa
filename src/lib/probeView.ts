@@ -1,0 +1,173 @@
+/**
+ * View-model helpers for unmanned probes: labels, report wording, and the
+ * map-marker projection. Pure functions over engine state, shared by the app
+ * shell, the Captain's Log and the Storybook demos so every surface words a
+ * probe event identically.
+ */
+import type { GameDispatch, GameState } from '@/engine/gameStateMachine.types';
+import {
+  PROBE_DIRECTIONS,
+  PROBE_SPECS,
+  PROBE_TIER_IDS,
+  getProbeLaunchBlocker,
+  type ProbeLaunchBlocker,
+} from '@/engine/probeEngine';
+import type {
+  ActiveProbe,
+  ProbeDirection,
+  ProbeTierId,
+  RetiredProbeNotice,
+} from '@/engine/probe.types';
+
+export { PROBE_DIRECTIONS, PROBE_SPECS, PROBE_TIER_IDS };
+
+/** Owned (not yet launched) probes per tier. */
+export type ProbeInventory = Readonly<Record<ProbeTierId, number>>;
+
+/** Everything the Spaceport Probe Bay renders. */
+export interface ProbeBayView {
+  readonly credits: number;
+  readonly owned: ProbeInventory;
+  readonly onBuy: (tierId: ProbeTierId) => void;
+}
+
+/** Everything the Launch Probe control renders. */
+export interface ProbeLaunchView {
+  readonly owned: ProbeInventory;
+  readonly activeCount: number;
+  /** Why this tier + heading cannot launch right now, or null when it can. */
+  readonly getLaunchError: (tierId: ProbeTierId, direction: ProbeDirection) => string | null;
+  readonly onLaunch: (tierId: ProbeTierId, direction: ProbeDirection) => void;
+}
+
+/** A flying probe projected for the star map. */
+export interface ProbeMarkerView {
+  readonly id: string;
+  readonly tierId: ProbeTierId;
+  readonly fromNodeId: string;
+  readonly toNodeId: string;
+  /** 0 → just left `fromNodeId`, 1 → reached `toNodeId`. */
+  readonly progressRatio: number;
+  /** Light-years of range still left, counting the part of the leg already flown. */
+  readonly remainingLY: number;
+}
+
+export const PROBE_DIRECTION_OPTIONS: readonly { value: ProbeDirection; label: string }[] =
+  PROBE_DIRECTIONS.map((direction) => ({ value: direction, label: direction }));
+
+export function probeName(tierId: ProbeTierId): string {
+  return PROBE_SPECS[tierId].name;
+}
+
+function systemCount(count: number): string {
+  return count === 1 ? '1 system' : `${count} systems`;
+}
+
+/** The help-slot report and the Captain's Log line for a probe that lost contact. */
+export function formatProbeNotice(notice: RetiredProbeNotice): string {
+  return (
+    `${probeName(notice.tierId)} (${notice.direction}) lost contact at ` +
+    `${notice.lastSystemName} after mapping ${systemCount(notice.systemsRevealedCount)}.`
+  );
+}
+
+/** Captain's Log line for a probe-driven discovery milestone. */
+export function formatProbeDiscovery(newSystemCount: number): string {
+  return `Probe charted ${systemCount(newSystemCount)}`;
+}
+
+export function formatProbePurchase(tierId: ProbeTierId): string {
+  const { name, costCredits } = PROBE_SPECS[tierId];
+  return `Bought ${name} (${costCredits} CR)`;
+}
+
+export function formatProbeLaunch(tierId: ProbeTierId, direction: ProbeDirection): string {
+  return `Launched ${probeName(tierId)} toward ${direction}`;
+}
+
+const LAUNCH_ERRORS: Readonly<Record<ProbeLaunchBlocker, (systemName: string) => string>> = {
+  no_probe: () => 'No probe of this type. Buy one at a Spaceport.',
+  wrong_phase: () => 'Probes cannot launch while the ship is mid-hop.',
+  no_lane: (systemName) => `No hyperlane leaves ${systemName} that way. Pick another heading.`,
+  out_of_range: () => 'The only lane that way is beyond this probe’s range.',
+};
+
+/** Player-facing reason a launch is blocked, or null when it can go. */
+export function describeLaunchBlocker(
+  blocker: ProbeLaunchBlocker | null,
+  systemName: string
+): string | null {
+  return blocker === null ? null : LAUNCH_ERRORS[blocker](systemName);
+}
+
+export function getLaunchError(
+  state: GameState,
+  tierId: ProbeTierId,
+  direction: ProbeDirection
+): string | null {
+  const systemName = state.universeNodes[state.currentLocationId]?.name ?? state.currentLocationId;
+  return describeLaunchBlocker(getProbeLaunchBlocker(state, tierId, direction), systemName);
+}
+
+function legProgress(probe: ActiveProbe): number {
+  const total = Math.max(
+    1,
+    Math.round(probe.legDistanceLY * PROBE_SPECS[probe.tierId].secondsPerLY)
+  );
+  return Math.min(1, Math.max(0, 1 - probe.legRemainingSeconds / total));
+}
+
+/** Project active probes to map markers (light-years rounded to 0.1). */
+export function buildProbeMarkers(probes: readonly ActiveProbe[]): readonly ProbeMarkerView[] {
+  return probes.map((probe) => {
+    const progressRatio = legProgress(probe);
+    const flown = probe.legDistanceLY * progressRatio;
+    return {
+      id: probe.id,
+      tierId: probe.tierId,
+      fromNodeId: probe.currentNodeId,
+      toNodeId: probe.legToNodeId,
+      progressRatio,
+      remainingLY: Math.max(0, Math.round((probe.remainingRangeLY - flown) * 10) / 10),
+    };
+  });
+}
+
+/** The probe report the help slot shows until the player dismisses it. */
+export interface ProbeReportView {
+  readonly message: string;
+  readonly onDismiss: () => void;
+}
+
+/** Everything the shell hands to probe UI, resolved once per render from engine state. */
+export interface ProbesView {
+  readonly bay: ProbeBayView;
+  readonly launch: ProbeLaunchView;
+  readonly markers: readonly ProbeMarkerView[];
+  readonly report: ProbeReportView | null;
+}
+
+export function buildProbesView(state: GameState, dispatch: GameDispatch): ProbesView {
+  const notice = state.latestRetiredProbeNotice;
+  return {
+    bay: {
+      credits: state.credits,
+      owned: state.probes,
+      onBuy: (tierId) => dispatch({ type: 'BUY_PROBE', payload: { tierId } }),
+    },
+    launch: {
+      owned: state.probes,
+      activeCount: state.activeProbes.length,
+      getLaunchError: (tierId, direction) => getLaunchError(state, tierId, direction),
+      onLaunch: (tierId, direction) =>
+        dispatch({ type: 'LAUNCH_PROBE', payload: { tierId, direction } }),
+    },
+    markers: buildProbeMarkers(state.activeProbes),
+    report: notice
+      ? {
+          message: formatProbeNotice(notice),
+          onDismiss: () => dispatch({ type: 'DISMISS_PROBE_NOTICE' }),
+        }
+      : null,
+  };
+}
