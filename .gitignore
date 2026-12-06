@@ -9,3 +9,5 @@ storybook-static/
 /test-results/
 /playwright-report/
 coverage/
+.stryker-tmp/
+reports/mutation/

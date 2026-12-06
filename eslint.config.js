@@ -25,6 +25,7 @@ export default tseslint.config(
       '*.config.*',
       '.storybook',
       '.github/tests',
+      '.stryker-tmp',
     ],
   },
   {
