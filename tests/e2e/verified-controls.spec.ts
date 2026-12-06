@@ -209,6 +209,18 @@ function baseSeed(): Record<string, unknown> {
     routeSlots: {},
     systemMenuOpen: false,
     debugConsoleOpen: false,
+    // New fields for achievements/milestones (US-018)
+    milestones: {
+      totalWarpSeconds: 0,
+      piratesEvadedCount: 0,
+      tradesCompletedCount: 0,
+      safeLandingsCount: 0,
+      frontierEdgesChartedCount: 0,
+      multiHopCompleted: false,
+      minedExoticOrRare: false,
+      visitedNonSolSystem: false,
+    },
+    unlockedAchievementIds: [],
   };
 }
 

@@ -6,6 +6,7 @@ import {
   type GameAction,
 } from '@/engine/gameStateMachine';
 import { evaluateNewUnlocks, type MilestoneSnapshot } from '@/engine/milestoneTracker';
+import type { MilestoneCounters } from '@/engine/gameStateMachine.types';
 import {
   formatDiagnosticBundle,
   type StateTransitionLogEntry,
@@ -28,6 +29,18 @@ import { ACHIEVEMENTS } from '@/lib/achievements';
 const SEED = 'sol-prime-001';
 const DEBOUNCE_SNAPSHOT_MS = 5000;
 const APP_VERSION = '1.0.0';
+
+/** Apply backward-compatible defaults for milestones and unlockedAchievementIds. */
+function ensureMilestoneDefaults(state: GameState): GameState {
+  const needsMilestones = state.milestones === undefined;
+  const needsUnlocked = state.unlockedAchievementIds === undefined;
+  if (!needsMilestones && !needsUnlocked) return state;
+  return {
+    ...state,
+    milestones: needsMilestones ? INITIAL_MILESTONE_COUNTERS : state.milestones,
+    unlockedAchievementIds: needsUnlocked ? [] : state.unlockedAchievementIds,
+  };
+}
 
 const USER_AGENT = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 
@@ -132,7 +145,9 @@ export function usePersistentGame(): UsePersistentGameReturn {
         setHydrated(true);
         return;
       }
-      const resolution = resolveOfflineProgression(saved.state, Date.now(), saved.lastTimestampMs);
+      // Apply backward-compatible defaults for old saves missing milestones/unlockedAchievementIds.
+      const hydratedState = ensureMilestoneDefaults(saved.state);
+      const resolution = resolveOfflineProgression(hydratedState, Date.now(), saved.lastTimestampMs);
       // Evaluate achievements after offline progression.
       const offlineSnapshot: MilestoneSnapshot = {
         scannedBodyIds: resolution.state.scannedBodyIds,
@@ -164,7 +179,9 @@ export function usePersistentGame(): UsePersistentGameReturn {
       if (!saved) return;
       const elapsedMs = Date.now() - saved.lastTimestampMs;
       if (elapsedMs > OFFLINE_WELCOME_BACK_THRESHOLD_MS) {
-        const resolution = resolveOfflineProgression(state, Date.now(), saved.lastTimestampMs);
+        // Apply backward-compatible defaults for old saves missing milestones/unlockedAchievementIds.
+        const hydratedState = ensureMilestoneDefaults(saved.state);
+        const resolution = resolveOfflineProgression(hydratedState, Date.now(), saved.lastTimestampMs);
         // Evaluate achievements after offline progression.
         const offlineSnapshot: MilestoneSnapshot = {
           scannedBodyIds: resolution.state.scannedBodyIds,
