@@ -31,6 +31,8 @@ const APP_MATCH = [
   'tests/e2e/layout-audit.spec.ts',
   'tests/e2e/job-board.spec.ts',
   'tests/e2e/probes.spec.ts',
+  'tests/e2e/chaos.spec.ts',
+  'tests/e2e/accessibility-app.spec.ts',
 ];
 
 export default defineConfig({

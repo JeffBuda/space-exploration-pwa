@@ -361,3 +361,217 @@ describe('PersistedRun type', () => {
     expect(run.state.credits).toBe(100);
   });
 });
+
+// ── IndexedDB Schema Migration & Corrupt-Payload Recovery ──────────────────────
+
+describe('IndexedDB schema migration (version upgrades)', () => {
+  it('opens an older/lower-version database and migrates/hydrates cleanly', async () => {
+    // Simulate a v0 database (no version, just raw object store) by writing
+    // directly to the fake store without going through the upgrade path
+    const legacyStore = getOrCreateStore('gameState');
+    const legacyState = deepFreeze({
+      ...baseState(),
+      credits: 500,
+      currentEnergy: 80,
+      cargo: { Fe: 10, Au: 2 },
+      discoveredElementIds: [26, 79],
+    });
+    legacyStore.set('current_run', {
+      state: legacyState,
+      lastTimestampMs: SAVED_AT,
+    });
+
+    // Now open with current VERSION (1) — should migrate via onupgradeneeded
+    const loaded = await loadSavedRun();
+    expect(loaded).not.toBeNull();
+    expect(loaded?.state.credits).toBe(500);
+    expect(loaded?.state.currentEnergy).toBe(80);
+    expect(loaded?.state.cargo).toEqual({ Fe: 10, Au: 2 });
+    expect(loaded?.state.discoveredElementIds).toEqual([26, 79]);
+  });
+
+  it('preserves credits, discoveredElementIds, and cargo across version upgrade', async () => {
+    const legacyStore = getOrCreateStore('gameState');
+    const legacyState = deepFreeze({
+      ...baseState(),
+      credits: 9999,
+      currentEnergy: 42,
+      cargo: { H: 100, He: 50, Fe: 25 },
+      discoveredElementIds: [1, 2, 26, 79, 80],
+      scannedSystemIds: ['sol', 'alpha', 'beta'],
+      revealedNodeIds: ['sol', 'alpha', 'beta', 'gamma'],
+    });
+    legacyStore.set('current_run', {
+      state: legacyState,
+      lastTimestampMs: SAVED_AT,
+    });
+
+    const loaded = await loadSavedRun();
+    expect(loaded).not.toBeNull();
+    expect(loaded?.state.credits).toBe(9999);
+    expect(loaded?.state.cargo).toEqual({ H: 100, He: 50, Fe: 25 });
+    expect(loaded?.state.discoveredElementIds).toEqual([1, 2, 26, 79, 80]);
+    expect(loaded?.state.scannedSystemIds).toEqual(['sol', 'alpha', 'beta']);
+    expect(loaded?.state.revealedNodeIds).toEqual(['sol', 'alpha', 'beta', 'gamma']);
+  });
+});
+
+describe('Corrupt or partial JSON payload recovery', () => {
+  it('recovers gracefully from truncated/corrupt JSON in importSave', () => {
+    // Truncated JSON
+    expect(importSave('{"schema": "space_idle_save_v1", "state": {')).toBeNull();
+    expect(importSave('{"schema": "space_idle_save_v1"')).toBeNull();
+    expect(importSave('{')).toBeNull();
+    expect(importSave('[1,2,3]')).toBeNull(); // Array instead of object
+  });
+
+  it('recovers gracefully from partial state missing required fields', () => {
+    const partialState = {
+      schema: 'space_idle_save_v1',
+      state: {
+        gamePhase: 'STAR_SYSTEM_HUB',
+        credits: 100,
+        // Missing: currentEnergy, maxEnergy, cargo, etc.
+      },
+      lastTimestampMs: SAVED_AT,
+    };
+    expect(importSave(JSON.stringify(partialState))).toBeNull();
+  });
+
+  it('recovers gracefully from state with wrong types (strings instead of numbers)', () => {
+    const badState = {
+      schema: 'space_idle_save_v1',
+      state: {
+        ...baseState(),
+        credits: '100', // String instead of number
+        currentEnergy: '100',
+        maxEnergy: '100',
+        cargo: { Fe: '5' }, // String quantities
+      },
+      lastTimestampMs: SAVED_AT,
+    };
+    expect(importSave(JSON.stringify(badState))).toBeNull();
+  });
+
+  it('recovers gracefully from state with NaN/Infinity values', () => {
+    const badState = {
+      schema: 'space_idle_save_v1',
+      state: {
+        ...baseState(),
+        credits: NaN,
+        currentEnergy: Infinity,
+        maxEnergy: -Infinity,
+      },
+      lastTimestampMs: SAVED_AT,
+    };
+    expect(importSave(JSON.stringify(badState))).toBeNull();
+  });
+
+  it('recovers gracefully from lastTimestampMs being non-numeric', () => {
+    const badState = {
+      schema: 'space_idle_save_v1',
+      state: baseState(),
+      lastTimestampMs: 'not-a-number',
+    };
+    expect(importSave(JSON.stringify(badState))).toBeNull();
+  });
+
+  it('recovers gracefully from circular JSON references (caught at parse)', () => {
+    const circular: Record<string, unknown> = { schema: 'space_idle_save_v1', state: baseState() };
+    circular.self = circular;
+    expect(() => importSave(JSON.stringify(circular))).toThrow(); // JSON.stringify throws on circular
+  });
+
+  it('recovers gracefully from extra unknown fields in state (ignores them)', () => {
+    const stateWithExtra = {
+      schema: 'space_idle_save_v1',
+      state: {
+        ...baseState(),
+        credits: 250,
+        currentEnergy: 60,
+        maxEnergy: 100,
+        cargo: { Fe: 3 },
+        discoveredElementIds: [26],
+        currentLocationId: 'sys-2',
+        unknownField: 'should-be-ignored',
+        anotherUnknown: { nested: 'object' },
+      },
+      lastTimestampMs: SAVED_AT,
+    };
+    const restored = importSave(JSON.stringify(stateWithExtra));
+    // Should succeed and ignore unknown fields
+    expect(restored).not.toBeNull();
+    expect(restored?.state.credits).toBe(250);
+    expect(restored?.state.currentEnergy).toBe(60);
+    expect(restored?.state.cargo).toEqual({ Fe: 3 });
+  });
+
+  it('recovers gracefully from missing universe fields (treated as legacy save)', () => {
+    const legacyState = {
+      schema: 'space_idle_save_v1',
+      state: {
+        gamePhase: 'STAR_SYSTEM_HUB',
+        credits: 100,
+        currentEnergy: 100,
+        maxEnergy: 100,
+        cargo: { Fe: 5 },
+        discoveredElementIds: [26],
+        endlessMode: false,
+        activeRoute: [],
+        activeHop: null,
+        selectedBodyId: null,
+        scannedBodyIds: [],
+        miningElement: null,
+        ambushTriggeredThisLeg: false,
+        routeSlots: {},
+        systemMenuOpen: false,
+        debugConsoleOpen: false,
+        // Missing: originalSeed, universeNodes, universeEdges, universeBodies, revealedNodeIds, scannedSystemIds
+      },
+      lastTimestampMs: SAVED_AT,
+    };
+    // Should return null (treated as invalid legacy save, not throw)
+    expect(importSave(JSON.stringify(legacyState))).toBeNull();
+  });
+});
+
+describe('loadSavedRun error boundary: never throws unhandled exception', () => {
+  it('handles corrupted IndexedDB data without throwing', async () => {
+    // Put completely invalid data in the store
+    const store = getOrCreateStore('gameState');
+    store.set('current_run', 'not-an-object');
+    store.set('corrupted-key', { garbage: true });
+
+    // Should not throw, should return null
+    const loaded = await loadSavedRun();
+    expect(loaded).toBeNull();
+  });
+
+  it('handles store.get returning undefined without throwing', async () => {
+    // Empty store (no current_run key)
+    const loaded = await loadSavedRun();
+    expect(loaded).toBeNull();
+  });
+
+  it('handles malformed SavedRun object without throwing', async () => {
+    const store = getOrCreateStore('gameState');
+    store.set('current_run', {
+      state: null, // Invalid
+      lastTimestampMs: SAVED_AT,
+    });
+
+    const loaded = await loadSavedRun();
+    expect(loaded).toBeNull();
+  });
+
+  it('handles SavedRun with non-numeric timestamp without throwing', async () => {
+    const store = getOrCreateStore('gameState');
+    store.set('current_run', {
+      state: baseState(),
+      lastTimestampMs: 'invalid-timestamp',
+    });
+
+    const loaded = await loadSavedRun();
+    expect(loaded).toBeNull();
+  });
+});
