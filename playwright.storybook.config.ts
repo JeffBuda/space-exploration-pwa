@@ -12,7 +12,9 @@ const AUDIT_MATCH = ['tests/e2e/accessibility.spec.ts', 'tests/e2e/elemental-ui.
 export default defineConfig({
   ...base,
   use: { ...BASE_USE, baseURL: STORYBOOK_URL },
-  timeout: 120_000,
+  // The "every Elemental story" audit axe-scans ~40 stories in one test: ~1.5 min alone,
+  // ~3 min when both browser projects contend for CPU (4 local workers). 120s was too tight.
+  timeout: 300_000,
   expect: { timeout: 10_000 },
   globalTimeout: 20 * 60_000,
   projects: [

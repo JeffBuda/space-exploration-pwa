@@ -78,7 +78,7 @@ Run the repository's verification commands sequentially and fix any failures bef
    CI=1 npm run test:e2e:storybook   # CI=1 = 2 workers + 1 retry, like GitHub Actions
    ```
 
-   Without `CI=1`, Playwright runs 4 workers and the 120s "every Elemental story" test can time out from CPU contention on a laptop. Re-run it alone (`--project=chromium-storybook-audit`) before treating it as a real failure.
+   Locally it also passes without `CI=1` (4 workers, ~2.5 min); the per-test budget is 300s so CPU contention no longer causes false timeouts.
 
 9. **Mutation testing (engine changes only, non-blocking):** report the score; do not lower `stryker.config.mjs` thresholds.
 
