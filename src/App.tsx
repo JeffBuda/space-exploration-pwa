@@ -1,16 +1,13 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
+import { useRouteHandlers } from '@/hooks/useRouteHandlers';
 import type { GameState } from '@/engine/gameStateMachine';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { computePirateToll } from '@/engine/pirates';
 import { formatElapsedDurationDHMS, type OfflineResolution } from '@/engine/offlineProgression';
-import {
-  buildAnchoredChain,
-  computeRouteSummary,
-  removeRouteStopAtIndex,
-} from '@/engine/routeEngine';
+import { computeRouteSummary } from '@/engine/routeEngine';
 import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
-import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
+import { buildKnownMapView } from '@/lib/knownMap';
 import type {
   CelestialBody as EngineCelestialBody,
   ContractListing,
@@ -84,23 +81,6 @@ function cargoSlots(cargo: Readonly<Record<string, number>>) {
 
 function totalCargoUnits(cargo: Readonly<Record<string, number>>): number {
   return Object.values(cargo).reduce((sum, qty) => sum + qty, 0);
-}
-
-function resolveMapNode(currentLocationId: string, nodes: Record<string, StarNode>): StarNode {
-  return (
-    nodes[currentLocationId] ?? {
-      id: currentLocationId,
-      name: currentLocationId,
-      x: 0,
-      y: 0,
-      isDiscovered: true,
-      hasSpaceport: false,
-      isFrontier: false,
-      safety: 'Safe',
-      bodyCount: 0,
-      resourceHints: [],
-    }
-  );
 }
 
 /** Map an engine celestial body to the screen-layer body shape. */
@@ -968,56 +948,22 @@ export const App = () => {
     state.activeRoute,
     state.currentEnergy
   );
-  const node = resolveMapNode(state.currentLocationId, mapNodes);
-  const destinationHasSpaceport = !!(
-    state.activeHop && mapNodes[state.activeHop.toNodeId]?.hasSpaceport
-  );
-
-  // ── Route / map handlers ───────────────────────────────────────────────
-  // Route edits are planned on the known subgraph (selectNodeInEditMode gives
-  // contiguous tail-pop / middle-sever) and applied through the reducer with
-  // PLOT_ROUTE_NODE / CLEAR_ROUTE.
-
-  const handleEditModeNodeTap = (nodeId: string) => {
-    const plan = planEditModeTap(state, nodeId);
-    setRouteError(plan.error);
-    plan.actions.forEach(dispatch);
-  };
-
-  const handleRemoveStopAtIndex = (legIndex: number) => {
-    const chain = buildAnchoredChain(state.currentLocationId, state.activeRoute);
-    const kept = removeRouteStopAtIndex(chain, legIndex);
-    const next = kept.slice(1);
-    if (next.length === 0) {
-      dispatch({ type: 'CLEAR_ROUTE' });
-      return;
-    }
-    const current = state.activeRoute;
-    if (next.length === current.length && next.every((id, i) => id === current[i])) return;
-    dispatch({ type: 'CLEAR_ROUTE' });
-    for (const id of next) dispatch({ type: 'PLOT_ROUTE_NODE', payload: { nodeId: id } });
-  };
-
-  const handleEngageWarp = () => {
-    const firstLeg = summary.legs[0];
-    if (!firstLeg || !summary.canAfford) return;
-    dispatch({
-      type: 'ENGAGE_WARP',
-      payload: {
-        firstLegEnergyCost: firstLeg.energyCost,
-        firstLegSeconds: firstLeg.durationSeconds,
-      },
-    });
-  };
-
-  // The engine owns the affordability guard and the fog-of-war reveal; the full
-  // graph already lives in the persisted universe.
-  const handleScanSystem = () => dispatch({ type: 'SCAN_CURRENT_SYSTEM' });
-
-  const handleClearRoute = () => {
-    setRouteError(null);
-    dispatch({ type: 'CLEAR_ROUTE' });
-  };
+  const {
+    handleEditModeNodeTap,
+    handleRemoveStopAtIndex,
+    handleEngageWarp,
+    handleScanSystem,
+    handleClearRoute,
+    destinationHasSpaceport,
+    node,
+  } = useRouteHandlers({
+    state,
+    dispatch,
+    mapNodes,
+    _mapEdges: mapEdges,
+    setRouteError,
+    summary,
+  });
 
   const view: HubView = {
     dispatch,
