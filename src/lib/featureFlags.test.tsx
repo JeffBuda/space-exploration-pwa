@@ -155,6 +155,7 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(isDrawerTabEnabled('log', true)).toBe(true);
     expect(isDrawerTabEnabled('debug', false)).toBe(true);
     expect(isControlEnabled('debug.show-wip-features', false)).toBe(true);
+    expect(isControlEnabled('game.show-help-bar', false)).toBe(true);
     expect(isControlEnabled('log.copy-logs', false)).toBe(true);
     expect(isControlEnabled('log.copy-logs', true)).toBe(true);
     expect(isControlEnabled('victory.inspect-codex', false)).toBe(false);

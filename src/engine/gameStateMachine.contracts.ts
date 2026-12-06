@@ -180,3 +180,17 @@ export function newlyExpiredNotices(
     (notice) => !before.recentExpiredContracts.includes(notice)
   );
 }
+
+// ── Debug handlers ──────────────────────────────────────────────────────────────
+
+export function handleDebugSetCredits(state: GameState, action: GameAction): GameState {
+  const { credits } = (action as Extract<GameAction, { type: 'DEBUG_SET_CREDITS' }>).payload;
+  const validated = Math.max(0, Math.floor(Number(credits) || 0));
+  return { ...state, credits: validated };
+}
+
+export function handleDebugSetEnergy(state: GameState, action: GameAction): GameState {
+  const { energy } = (action as Extract<GameAction, { type: 'DEBUG_SET_ENERGY' }>).payload;
+  const validated = Math.min(state.maxEnergy, Math.max(0, Math.floor(Number(energy) || 0)));
+  return { ...state, currentEnergy: validated };
+}
