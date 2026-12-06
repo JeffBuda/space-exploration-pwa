@@ -73,7 +73,7 @@ describe('BottomDrawer overlay', () => {
 
     await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
     expect(drawerState()).toBe('expanded');
-    expect(screen.getByTestId('bottom-drawer').className).toContain('h-[55%]');
+    expect(screen.getByTestId('bottom-drawer').className).toContain('h-1/2');
 
     await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
     expect(drawerState()).toBe('collapsed');
@@ -127,6 +127,43 @@ describe('BottomDrawer overlay', () => {
     expect(drawerState()).toBe('expanded');
     pointer(header, 'pointerdown', 100);
     pointer(header, 'pointerup', 220);
+    expect(drawerState()).toBe('collapsed');
+  });
+
+  it('Nav opens full with a down chevron left of X; toggling flips half/full; X closes', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    const toggle = screen.getByTestId('drawer-height-toggle');
+    const close = screen.getByRole('button', { name: 'Collapse drawer' });
+    expect(toggle).toHaveAccessibleName('Collapse drawer to half height');
+    expect(toggle).toHaveAttribute('data-drawer-height', 'full');
+    expect(toggle.nextElementSibling).toBe(close);
+    for (const b of [toggle, close]) {
+      expect(b.className).toContain('min-h-[44px]');
+      expect(b.className).toContain('min-w-[44px]');
+    }
+    await userEvent.click(toggle);
+    expect(drawerState()).toBe('expanded');
+    expect(toggle).toHaveAccessibleName('Expand drawer to full height');
+    expect(toggle).toHaveAttribute('data-drawer-height', 'half');
+    await userEvent.click(toggle);
+    expect(drawerState()).toBe('fullscreen');
+    await userEvent.click(close);
+    expect(drawerState()).toBe('collapsed');
+  });
+
+  it('Cargo opens half with an up chevron; toggles to full and back; X closes from half', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
+    const toggle = screen.getByTestId('drawer-height-toggle');
+    expect(toggle).toHaveAttribute('data-drawer-height', 'half');
+    expect(toggle).toHaveAccessibleName('Expand drawer to full height');
+    await userEvent.click(toggle);
+    expect(drawerState()).toBe('fullscreen');
+    expect(toggle).toHaveAccessibleName('Collapse drawer to half height');
+    await userEvent.click(toggle);
+    expect(drawerState()).toBe('expanded');
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse drawer' }));
     expect(drawerState()).toBe('collapsed');
   });
 
