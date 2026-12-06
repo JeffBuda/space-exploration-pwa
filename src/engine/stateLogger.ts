@@ -39,6 +39,10 @@ const MILESTONE_KEYS: ReadonlyArray<keyof GameState> = [
   'miningElement',
   'currentLocationId',
   'recentExpiredContracts',
+  // Unmanned probes: a system reached / scanned by a probe, and a probe losing contact.
+  'revealedNodeIds',
+  'scannedSystemIds',
+  'latestRetiredProbeNotice',
 ];
 
 function isEqual(a: unknown, b: unknown): boolean {

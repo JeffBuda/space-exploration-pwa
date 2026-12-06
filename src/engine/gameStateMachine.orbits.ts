@@ -155,7 +155,8 @@ export function handlePlotRouteNode(state: GameState, action: GameAction): GameS
     state.universeNodes,
     state.universeEdges,
     state.revealedNodeIds,
-    state.scannedSystemIds
+    state.scannedSystemIds,
+    state.probeChartedEdgeIds
   );
   if (!hasNode(knownNodes, nodeId)) return state;
   const next = [...state.activeRoute, nodeId];
@@ -174,7 +175,8 @@ export function handleTapRouteNode(state: GameState, action: GameAction): GameSt
     state.universeNodes,
     state.universeEdges,
     state.revealedNodeIds,
-    state.scannedSystemIds
+    state.scannedSystemIds,
+    state.probeChartedEdgeIds
   );
   if (nodeId !== state.currentLocationId && !hasNode(knownNodes, nodeId)) return state;
   const result = selectNodeInEditMode({
@@ -208,7 +210,8 @@ export function handleLoadRouteSlot(state: GameState, action: GameAction): GameS
     state.universeNodes,
     state.universeEdges,
     state.revealedNodeIds,
-    state.scannedSystemIds
+    state.scannedSystemIds,
+    state.probeChartedEdgeIds
   );
   // Auto-reverse when the ship is already at the saved route's destination so
   // loading the slot heads back the way it came.

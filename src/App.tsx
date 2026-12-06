@@ -61,6 +61,7 @@ import {
   type SystemNameResolver,
 } from '@/lib/contractView';
 import type { BottomDrawerTabData, DrawerState } from '@/components/layout/BottomDrawer';
+import { buildProbesView, type ProbesView } from '@/lib/probeView';
 
 /** Orbital scan progress (0-100) from the engine's remaining-seconds timer. */
 function scanProgressPercent(scanned: boolean, remainingSeconds: number): number {
@@ -113,6 +114,10 @@ function buildBodyMap(bodies: readonly EngineCelestialBody[]): Record<string, Ce
   return map;
 }
 
+function toProbeAlert({ report }: ProbesView): HelpBarAlert | undefined {
+  return report ? { ...report, variant: 'probe' } : undefined;
+}
+
 /** Shell-owned help bar: current help copy (undefined when hidden) and its Debug-tab toggle. */
 interface HelpBarControl {
   text: string | undefined;
@@ -150,6 +155,7 @@ interface HubView {
   dispatch: GameDispatch;
   drawer: DrawerControl;
   contracts: ContractsView;
+  probes: ProbesView;
   node: StarNode;
   bodies: readonly CelestialBody[];
   summary: RouteSummary;
@@ -167,6 +173,7 @@ interface TransitView {
   dispatch: GameDispatch;
   drawer: DrawerControl;
   contracts: ContractsView;
+  probes: ProbesView;
   destinationHasSpaceport: boolean;
   firstLegDurationSeconds: number;
 }
@@ -234,6 +241,7 @@ function renderStarTravel(
     dispatch: view.dispatch,
     drawer: view.drawer,
     contracts: view.contracts,
+    probes: view.probes,
     node: transitNode,
     bodies: [],
     summary: {
@@ -323,6 +331,7 @@ function renderStarSystemHub(state: GameState, view: HubView) {
       deliveries={view.contracts.deliveries}
       nameOf={view.contracts.nameOf}
       onCompleteContract={view.contracts.onComplete}
+      probeLaunch={view.probes.launch}
     />
   );
 }
@@ -344,6 +353,8 @@ function renderSpaceportWelcome(state: GameState, view: HubView) {
       nameOf={view.contracts.nameOf}
       onOpenJobBoard={() => dispatch({ type: 'ENTER_JOB_BOARD' })}
       onCompleteContract={view.contracts.onComplete}
+      probeBay={view.probes.bay}
+      probeLaunch={view.probes.launch}
     />
   );
 }
@@ -366,7 +377,8 @@ function renderSpaceportJobBoard(state: GameState, view: HubView) {
 function renderSpaceportMarket(
   state: GameState,
   dispatch: GameDispatch,
-  _mapNodes: Record<string, StarNode>
+  mapNodes: Record<string, StarNode>,
+  probes: ProbesView
 ) {
   const market = getPortMarket(state.currentLocationId);
   return (
@@ -387,6 +399,7 @@ function renderSpaceportMarket(
         })
       }
       onLeaveMarket={() => dispatch({ type: 'LEAVE_MARKET' })}
+      probeBay={probes.bay}
     />
   );
 }
@@ -550,6 +563,7 @@ function renderShell(
                 timestampMs: entry.timestampMs,
                 fromPhase: entry.fromPhase,
                 toPhase: entry.toPhase,
+                stateDiff: entry.stateDiff,
                 action: entry.action as
                   { type: string; payload?: Record<string, unknown> } | undefined,
               })
@@ -564,6 +578,8 @@ function renderShell(
           onEngageWarp: view.onContinueRoute,
           isCurrentSystemScanned: view.isCurrentSystemScanned,
           onScanSystem: view.onScanSystem,
+          probeLaunch: view.probes.launch,
+          probeMarkers: view.probes.markers,
           debug,
           showWipFeatures,
           onToggleShowWipFeatures,
@@ -621,7 +637,7 @@ function renderShellScreen(
     case 'SPACEPORT_WELCOME':
       return shell(renderSpaceportWelcome(state, view));
     case 'SPACEPORT_MARKET':
-      return shell(renderSpaceportMarket(state, view.dispatch, mapNodes));
+      return shell(renderSpaceportMarket(state, view.dispatch, mapNodes, view.probes));
     case 'SPACEPORT_JOB_BOARD':
       return shell(
         renderSpaceportJobBoard(state, view),
@@ -733,6 +749,23 @@ function downloadSaveFile(json: string): void {
   URL.revokeObjectURL(url);
 }
 
+function buildGameTabCallbacks(
+  dispatch: GameDispatch,
+  exportSaveGame: () => string,
+  importSave: (json: string) => unknown
+): GameTabProps {
+  return {
+    onViewGuide: () => {},
+    onInstallGuide: () => {},
+    onForceUpdate: () => {},
+    onExportSave: () => downloadSaveFile(exportSaveGame()),
+    onImportSave: (json) => {
+      void importSave(json);
+    },
+    onNewRun: () => dispatch({ type: 'RESET_NEW_RUN' }),
+  };
+}
+
 function resolveWelcomeBackLine1(
   mapNodes: Record<string, StarNode>,
   resolution: OfflineResolution
@@ -834,6 +867,7 @@ function useContractsShell(
       state.currentLocationId,
       state.revealedNodeIds,
       state.scannedSystemIds,
+      state.probeChartedEdgeIds,
       state.universeEdges,
       jobIds,
     ]
@@ -893,6 +927,7 @@ export const App = () => {
         universeEdges: state.universeEdges,
         revealedNodeIds: state.revealedNodeIds,
         scannedSystemIds: state.scannedSystemIds,
+        probeChartedEdgeIds: state.probeChartedEdgeIds,
         currentLocationId: state.currentLocationId,
       }),
     [
@@ -900,6 +935,7 @@ export const App = () => {
       state.universeEdges,
       state.revealedNodeIds,
       state.scannedSystemIds,
+      state.probeChartedEdgeIds,
       state.currentLocationId,
     ]
   );
@@ -914,11 +950,13 @@ export const App = () => {
       drawerState === 'collapsed' ? null : drawerTab
     );
   const nameOf = contracts.nameOf;
+  const probes = buildProbesView(state, dispatch);
   const helpBar: HelpBarControl = {
     text: showHelpBar ? resolveHelpText(state) : undefined,
     visible: showHelpBar,
     onToggle: () => setShowHelpBar((current) => !current),
-    alert: helpAlert,
+    // Contract expiry costs Credits, so it outranks the (informational) probe report.
+    alert: helpAlert ?? toProbeAlert(probes),
   };
   const drawer: DrawerControl = {
     helpBar,
@@ -969,6 +1007,7 @@ export const App = () => {
     dispatch,
     drawer,
     contracts,
+    probes,
     node,
     bodies: screenBodies,
     summary,
@@ -985,20 +1024,12 @@ export const App = () => {
     dispatch,
     drawer,
     contracts,
+    probes,
     destinationHasSpaceport,
     firstLegDurationSeconds: summary.legs[0]?.durationSeconds ?? 0,
   };
 
-  const gameTabCallbacks: GameTabProps = {
-    onViewGuide: () => {},
-    onInstallGuide: () => {},
-    onForceUpdate: () => {},
-    onExportSave: () => downloadSaveFile(exportSaveGame()),
-    onImportSave: (json) => {
-      void importSave(json);
-    },
-    onNewRun: () => dispatch({ type: 'RESET_NEW_RUN' }),
-  };
+  const gameTabCallbacks = buildGameTabCallbacks(dispatch, exportSaveGame, importSave);
 
   let content: ReactNode;
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check -- exhaustive over GamePhase union

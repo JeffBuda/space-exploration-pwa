@@ -329,7 +329,8 @@ export function getAvailableJobsForPort(
     state.universeNodes,
     state.universeEdges,
     state.revealedNodeIds,
-    state.scannedSystemIds
+    state.scannedSystemIds,
+    state.probeChartedEdgeIds
   );
   return generatePortContractCatalog(state, systemId).filter(
     (contract) =>

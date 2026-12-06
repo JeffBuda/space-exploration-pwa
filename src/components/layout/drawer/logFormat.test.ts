@@ -238,6 +238,99 @@ describe('logFormat', () => {
   });
 });
 
+describe('probe log messages', () => {
+  const base = {
+    timestampMs: 1,
+    fromPhase: 'STAR_SYSTEM_HUB',
+    toPhase: 'STAR_SYSTEM_HUB',
+  };
+  const notice = {
+    id: 'retired-p1',
+    tierId: 'survey',
+    direction: 'NE',
+    systemsRevealedCount: 2,
+    lastSystemId: 'sys-9',
+    lastSystemName: 'Kepler',
+    reason: 'dead_end',
+  };
+
+  it('formats BUY_PROBE and LAUNCH_PROBE', () => {
+    expect(
+      formatLogEntry({ ...base, action: { type: 'BUY_PROBE', payload: { tierId: 'recon' } } })
+        .message
+    ).toBe('Bought Recon Probe (45 CR)');
+    expect(
+      formatLogEntry({
+        ...base,
+        action: { type: 'LAUNCH_PROBE', payload: { tierId: 'survey', direction: 'SW' } },
+      }).message
+    ).toBe('Launched Survey Probe toward SW');
+    expect(formatLogEntry({ ...base, action: { type: 'DISMISS_PROBE_NOTICE' } }).message).toBe(
+      'Dismissed probe report'
+    );
+  });
+
+  it('turns a probe retirement on a TICK into its report line', () => {
+    const entry = formatLogEntry({
+      ...base,
+      action: { type: 'TICK', payload: {} },
+      stateDiff: { latestRetiredProbeNotice: { prev: null, next: notice } },
+    });
+    expect(entry.message).toBe('Survey Probe (NE) lost contact at Kepler after mapping 2 systems.');
+  });
+
+  it('turns newly revealed systems on a TICK into a discovery milestone', () => {
+    const entry = formatLogEntry({
+      ...base,
+      action: { type: 'TICK', payload: {} },
+      stateDiff: { revealedNodeIds: { prev: ['sol', 'a'], next: ['sol', 'a', 'b', 'c'] } },
+    });
+    expect(entry.message).toBe('Probe charted 2 systems');
+  });
+
+  it('does not call a ship arrival a probe discovery', () => {
+    const arrival = formatLogEntry({
+      ...base,
+      toPhase: 'SPACEPORT_WELCOME',
+      action: { type: 'TICK', payload: {} },
+      stateDiff: { revealedNodeIds: { prev: ['sol'], next: ['sol', 'a'] } },
+    });
+    expect(arrival.message).toBe('TICK');
+    const moved = formatLogEntry({
+      ...base,
+      action: { type: 'TICK', payload: {} },
+      stateDiff: {
+        currentLocationId: { prev: 'sol', next: 'a' },
+        revealedNodeIds: { prev: ['sol'], next: ['sol', 'a'] },
+      },
+    });
+    expect(moved.message).toBe('TICK');
+  });
+
+  it('falls back to the action type when the diff has no probe milestone', () => {
+    const plain = formatLogEntry({ ...base, action: { type: 'TICK' }, stateDiff: {} });
+    expect(plain.message).toBe('TICK');
+    const same = formatLogEntry({
+      ...base,
+      action: { type: 'TICK' },
+      stateDiff: { revealedNodeIds: { prev: ['sol'], next: ['sol'] } },
+    });
+    expect(same.message).toBe('TICK');
+    const odd = formatLogEntry({
+      ...base,
+      action: { type: 'TICK' },
+      stateDiff: { revealedNodeIds: { prev: 'x', next: 'y' } },
+    });
+    expect(odd.message).toBe('TICK');
+    const nonList = formatLogEntry({
+      ...base,
+      action: { type: 'TICK' },
+      stateDiff: { revealedNodeIds: { prev: null, next: ['a'] } },
+    });
+    expect(nonList.message).toBe('Probe charted 1 system');
+  });
+});
+
 describe('formatContractExpiredEntries', () => {
   const notice = (id: string, expiredAtTick: number) => ({ id, expiredAtTick });
   const raw = (diff?: { prev: unknown; next: unknown }): RawLogEntry => ({

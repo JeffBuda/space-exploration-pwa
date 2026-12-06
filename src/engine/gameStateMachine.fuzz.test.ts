@@ -30,6 +30,7 @@ import {
 import { resolveOfflineProgression } from './offlineProgression';
 import { generatePortContractCatalog } from './jobBoardGenerator';
 import { getDirectNeighborIds } from './starMapDiscovery';
+import { PROBE_DIRECTIONS } from './probeEngine';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 
@@ -322,6 +323,15 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
     type: 'CHART_FRONTIER_EDGE',
     payload: { frontierNodeId: nodeIdOf(c) },
   }),
+  BUY_PROBE: ({ i }) => ({ type: 'BUY_PROBE', payload: { tierId: i.flag ? 'recon' : 'survey' } }),
+  LAUNCH_PROBE: ({ i }) => ({
+    type: 'LAUNCH_PROBE',
+    payload: {
+      tierId: i.flag ? 'recon' : 'survey',
+      direction: pick(PROBE_DIRECTIONS, i.a, 'N'),
+    },
+  }),
+  DISMISS_PROBE_NOTICE: bare('DISMISS_PROBE_NOTICE'),
 };
 
 function materialize(state: GameState, intent: Intent): GameAction {

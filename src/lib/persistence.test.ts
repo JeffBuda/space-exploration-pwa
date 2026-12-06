@@ -226,6 +226,65 @@ describe('importSave', () => {
     expect(restored?.state.elapsedSeconds).toBe(0);
   });
 
+  it('migrates an export from before unmanned probes (no probe fields)', () => {
+    const { probes, activeProbes, latestRetiredProbeNotice, probeChartedEdgeIds, ...legacy } =
+      baseState();
+    void [probes, activeProbes, latestRetiredProbeNotice, probeChartedEdgeIds];
+    const restored = importSave(validPayload(legacy as unknown as GameState));
+    expect(restored?.state.probes).toEqual({ recon: 0, survey: 0 });
+    expect(restored?.state.activeProbes).toEqual([]);
+    expect(restored?.state.latestRetiredProbeNotice).toBeNull();
+    expect(restored?.state.probeChartedEdgeIds).toEqual([]);
+  });
+
+  it('round-trips an in-flight probe and a retirement notice', () => {
+    const state = {
+      ...baseState(),
+      probes: { recon: 1, survey: 2 },
+      probeChartedEdgeIds: ['sol~b'],
+      activeProbes: [
+        {
+          id: 'p1',
+          tierId: 'recon' as const,
+          direction: 'E' as const,
+          originNodeId: 'sol',
+          currentNodeId: 'sol',
+          legToNodeId: 'b',
+          legEdgeId: 'sol~b',
+          legDistanceLY: 4,
+          legRemainingSeconds: 30,
+          remainingRangeLY: 10,
+          visitedNodeIds: ['sol'],
+          discoveredCount: 0,
+        },
+      ],
+      latestRetiredProbeNotice: {
+        id: 'retired-p0',
+        tierId: 'survey' as const,
+        direction: 'N' as const,
+        systemsRevealedCount: 2,
+        lastSystemId: 'b',
+        lastSystemName: 'B',
+        reason: 'dead_end' as const,
+      },
+    };
+    const restored = importSave(validPayload(state));
+    expect(restored?.state.activeProbes).toEqual(state.activeProbes);
+    expect(restored?.state.latestRetiredProbeNotice).toEqual(state.latestRetiredProbeNotice);
+  });
+
+  it.each([
+    ['a fractional probe count', { probes: { recon: 1.5, survey: 0 } }],
+    ['a negative probe count', { probes: { recon: -1, survey: 0 } }],
+    ['a malformed active probe', { activeProbes: [{ id: 7 }] }],
+    ['an active probe of an unknown tier', { activeProbes: [{ id: 'p', tierId: 'warp' }] }],
+    ['a malformed retirement notice', { latestRetiredProbeNotice: { id: 5 } }],
+    ['a non-array charted-edge list', { probeChartedEdgeIds: 'sol~b' }],
+  ])('rejects a save with %s', (_label, patch) => {
+    const state = { ...baseState(), ...patch } as unknown as GameState;
+    expect(importSave(validPayload(state))).toBeNull();
+  });
+
   it('rejects a non-object payload and a null state', () => {
     expect(importSave('null')).toBeNull();
     expect(importSave(JSON.stringify({ schema: 'space_idle_save_v1', state: null }))).toBeNull();

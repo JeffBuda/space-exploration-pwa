@@ -4,6 +4,8 @@ import { Store, RotateCcw, ArrowRight, Shield, Map, ClipboardList } from 'lucide
 import type { RouteSummary } from '@/engine/mapTypes';
 import { ReadyDeliveryList } from '@/components/contracts/ReadyDeliveryList';
 import { readyDeliveries, type DeliveryItem, type SystemNameResolver } from '@/lib/contractView';
+import { ProbeSection } from '@/components/probes/ProbeSection';
+import type { ProbeBayView, ProbeLaunchView } from '@/lib/probeView';
 
 const SPACEPORT_HIGHLIGHTS = [
   'Local Market Active',
@@ -154,6 +156,8 @@ export function SpaceportWelcomeScreen({
   nameOf = (id) => id,
   onOpenJobBoard,
   onCompleteContract,
+  probeBay,
+  probeLaunch,
 }: {
   systemName?: string;
   /** HUD bar: contextual screen name (e.g. "In Space Port Sol") */
@@ -171,6 +175,9 @@ export function SpaceportWelcomeScreen({
   nameOf?: SystemNameResolver;
   onOpenJobBoard?: () => void;
   onCompleteContract?: (contractId: string) => void;
+  /** Probe Bay (buy) and Launch Probe controls; each hidden when omitted. */
+  probeBay?: ProbeBayView;
+  probeLaunch?: ProbeLaunchView;
 }) {
   const cta = continueRouteCTA(routeSummary);
   const readyCount = readyDeliveries(deliveries).length;
@@ -189,6 +196,7 @@ export function SpaceportWelcomeScreen({
       {onCompleteContract ? (
         <ReadyDeliveryList items={deliveries} nameOf={nameOf} onComplete={onCompleteContract} />
       ) : null}
+      <ProbeSection bay={probeBay} launch={probeLaunch} />
       <SpaceportActions
         jobBoardLabel={jobBoardLabel}
         onOpenJobBoard={onOpenJobBoard}

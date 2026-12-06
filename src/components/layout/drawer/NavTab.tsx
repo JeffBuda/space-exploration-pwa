@@ -3,6 +3,8 @@ import { RouteTab } from '@/components/drawer/RouteTab';
 import { RouteActionDock } from '@/components/drawer/RouteActionDock';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import { buildRouteHops, getStarName } from '@/lib/starmap';
+import { ProbeSection } from '@/components/probes/ProbeSection';
+import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
 import type { StarNode, RouteEdge, RouteSummary, MapInteractionMode } from '@/engine/mapTypes';
 
 interface NavTabProps {
@@ -21,6 +23,9 @@ interface NavTabProps {
   /** False when the current system has not been scanned yet (shows the Scan System CTA). */
   isCurrentSystemScanned?: boolean;
   onScanSystem?: () => void;
+  /** Launch Probe control (hidden when omitted) and the in-flight probe markers. */
+  probeLaunch?: ProbeLaunchView;
+  probeMarkers?: readonly ProbeMarkerView[];
 }
 
 interface NavTabConfig {
@@ -105,6 +110,8 @@ interface NavScrollAreaProps {
   isCurrentSystemScanned?: boolean;
   onEditModeNodeTap?: (nodeId: string) => void;
   onRemoveStopAtIndex?: (idx: number) => void;
+  probeLaunch?: ProbeLaunchView;
+  probeMarkers?: readonly ProbeMarkerView[];
 }
 
 /** Scrollable upper region of the Nav tab: star map canvas, then the route planner. */
@@ -116,6 +123,8 @@ function NavScrollArea({
   isCurrentSystemScanned,
   onEditModeNodeTap,
   onRemoveStopAtIndex,
+  probeLaunch,
+  probeMarkers,
 }: NavScrollAreaProps) {
   const [mode, setMode] = useState<MapInteractionMode>('edit_route');
   const [inspectedId, setInspectedId] = useState<string | null>(null);
@@ -133,6 +142,7 @@ function NavScrollArea({
           activeRoute={config.activeRoute}
           mode={mode}
           inspectedNodeId={inspectedId}
+          probeMarkers={probeMarkers}
           onModeChange={setMode}
           onEditModeNodeTap={handleEditTap}
           onInfoModeNodeTap={setInspectedId}
@@ -153,6 +163,9 @@ function NavScrollArea({
         onCloseInspectedNode={() => setInspectedId(null)}
         isCurrentSystemScanned={isCurrentSystemScanned}
       />
+      <div className="px-4 pb-4">
+        <ProbeSection launch={probeLaunch} />
+      </div>
     </div>
   );
 }
@@ -180,6 +193,8 @@ export function NavTab(props: NavTabProps) {
         isCurrentSystemScanned={props.isCurrentSystemScanned}
         onEditModeNodeTap={props.onEditModeNodeTap}
         onRemoveStopAtIndex={props.onRemoveStopAtIndex}
+        probeLaunch={props.probeLaunch}
+        probeMarkers={props.probeMarkers}
       />
       <RouteActionDock
         summary={summary}

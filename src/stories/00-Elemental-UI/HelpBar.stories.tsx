@@ -42,3 +42,15 @@ export const ContractExpiredAlert: Story = {
     },
   },
 };
+
+export const ProbeReport: Story = {
+  name: 'Probe report (dismissible X, 44×44)',
+  args: {
+    text: 'Star system hub. Tap a body to orbit and scan it.',
+    alert: {
+      variant: 'probe',
+      message: 'Survey Probe (NE) lost contact at Kepler after mapping 4 systems.',
+      onDismiss: () => {},
+    },
+  },
+};

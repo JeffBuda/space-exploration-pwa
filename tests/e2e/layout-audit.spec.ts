@@ -23,8 +23,6 @@ import {
 import { expectCleanLayout, expectVisibleWithoutScrolling } from './helpers/layoutAudit';
 import { N1, PHASE_SCENARIOS, baseSeed, hubSeed } from './helpers/phaseScenarios';
 
-test.use({ baseURL: 'http://localhost:4173/space-exploration-pwa/' });
-
 /** Wait until an element's box is identical across consecutive frames (initial render settled). */
 async function settledBoxOf(page: Page, testId: string) {
   await page.waitForFunction(

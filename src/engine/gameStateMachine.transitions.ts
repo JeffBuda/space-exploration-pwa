@@ -15,6 +15,13 @@ import { isValidAnchoredRoute } from './routeEngine';
 import { advanceMiningTime, withDefaultMiningElement } from './mining';
 import { computePirateToll, isAmbushPending } from './pirates';
 import { advanceActiveContracts } from './gameStateMachine.contracts';
+import {
+  advanceProbesBySeconds,
+  buyProbe,
+  DEFAULT_PROBE_INVENTORY,
+  dismissProbeNotice,
+  launchProbe,
+} from './probeEngine';
 
 // ── Phase-independent overlays ───────────────────────────────────────────────
 
@@ -42,6 +49,10 @@ export function resetNewRun(state: GameState): GameState {
     universeBodies: universe.universeBodies,
     revealedNodeIds: universe.revealedNodeIds,
     scannedSystemIds: universe.scannedSystemIds,
+    probeChartedEdgeIds: [],
+    probes: DEFAULT_PROBE_INVENTORY,
+    activeProbes: [],
+    latestRetiredProbeNotice: null,
     credits: GAME_CONSTANTS.INITIAL_CREDITS,
     currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
     cargo: {},
@@ -98,6 +109,9 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
       endlessMode: false,
       scannedBodyIds: [],
       routeSlots: {},
+      probes: DEFAULT_PROBE_INVENTORY,
+      activeProbes: [],
+      latestRetiredProbeNotice: null,
       activeContracts: [],
       recentExpiredContracts: [],
       elapsedSeconds: 0,
@@ -147,7 +161,8 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
     state.universeNodes,
     state.universeEdges,
     state.revealedNodeIds,
-    state.scannedSystemIds
+    state.scannedSystemIds,
+    state.probeChartedEdgeIds
   );
   if (!isValidAnchoredRoute(state.currentLocationId, state.activeRoute, knownEdges)) return state;
   return {
@@ -342,8 +357,8 @@ export function handleTimeSkipClick(state: GameState, action: GameAction): GameS
       break;
   }
 
-  // Contracts only age when the skip actually moved a phase timer.
-  return next === state ? state : advanceActiveContracts(next, skip);
+  // Contracts and probes only age when the skip actually moved a phase timer.
+  return next === state ? state : advanceActiveContracts(advanceProbesBySeconds(next, skip), skip);
 }
 
 export function handleCancelHop(state: GameState): GameState {
@@ -555,5 +570,21 @@ export function handleTick(state: GameState, action: GameAction): GameState {
       break;
   }
 
-  return advanceActiveContracts(next, deltaSeconds);
+  return advanceActiveContracts(advanceProbesBySeconds(next, deltaSeconds), deltaSeconds);
+}
+
+// ── Unmanned probes ──────────────────────────────────────────────────────────
+
+export function handleBuyProbe(state: GameState, action: GameAction): GameState {
+  const { tierId } = (action as Extract<GameAction, { type: 'BUY_PROBE' }>).payload;
+  return buyProbe(state, tierId);
+}
+
+export function handleLaunchProbe(state: GameState, action: GameAction): GameState {
+  const { tierId, direction } = (action as Extract<GameAction, { type: 'LAUNCH_PROBE' }>).payload;
+  return launchProbe(state, tierId, direction);
+}
+
+export function handleDismissProbeNotice(state: GameState): GameState {
+  return dismissProbeNotice(state);
 }

@@ -12,11 +12,22 @@ interface LogTabProps {
   contractAlerts?: ContractAlertEntry[];
 }
 
+/**
+ * Newest entry first. Sorts a copy by timestamp (later list position wins a tie, so the
+ * order is stable for entries logged in the same millisecond); the input is never mutated.
+ */
+function newestFirst<T extends { timestamp: number }>(entries: readonly T[]): T[] {
+  return entries
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => b.entry.timestamp - a.entry.timestamp || b.index - a.index)
+    .map(({ entry }) => entry);
+}
+
 function ContractAlerts({ alerts }: { alerts: ContractAlertEntry[] }) {
   if (alerts.length === 0) return null;
   return (
     <section aria-label="Contract alerts" className="space-y-1">
-      {[...alerts].reverse().map((alert) => (
+      {newestFirst(alerts).map((alert) => (
         <div
           key={alert.id}
           data-testid="contract-alert-entry"
@@ -69,7 +80,7 @@ export function LogTab({ logEntries = [], contractAlerts = [] }: LogTabProps) {
         <p className="text-sm text-muted-foreground">Log Empty</p>
       ) : (
         <ScrollableList maxHeight="max-h-[300px]" className="space-y-1 pr-1">
-          {[...logEntries].reverse().map((entry, idx) => (
+          {newestFirst(logEntries).map((entry, idx) => (
             <div
               key={`${entry.timestamp}-${idx}`}
               className="rounded-lg border border-border bg-muted/30 p-2 text-xs"

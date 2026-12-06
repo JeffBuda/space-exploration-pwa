@@ -14,6 +14,7 @@ import { applyArrivalDiscovery } from './starMapDiscovery';
 import { getElementBySymbol } from '@/lib/game';
 import { advanceMiningTime } from './mining';
 import { advanceActiveContracts, newlyExpiredNotices } from './gameStateMachine.contracts';
+import { advanceProbesBySeconds } from './probeEngine';
 
 // ── Thresholds ────────────────────────────────────────────────────────────────
 
@@ -208,6 +209,9 @@ export function resolveOfflineProgression(
     next = applySolarRegen(state, elapsedSeconds);
     summary.energyRecharged = next.currentEnergy - idleRegenBefore;
   }
+
+  // Probes fly on through the whole offline stretch too, however many legs that is.
+  next = advanceProbesBySeconds(next, elapsedSeconds);
 
   // Contract timers run through the whole offline stretch, whatever the phase.
   const aged = advanceActiveContracts(next, elapsedSeconds);

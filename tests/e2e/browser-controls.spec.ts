@@ -31,8 +31,6 @@ import {
   hubSeed,
 } from './helpers/phaseScenarios';
 
-test.use({ baseURL: 'http://localhost:4173/space-exploration-pwa/' });
-
 function attachErrorTracking(page: Page): { pageErrors: string[]; consoleErrors: string[] } {
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
