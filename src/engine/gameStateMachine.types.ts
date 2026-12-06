@@ -7,6 +7,21 @@
 import type { RouteEdge, StarNode } from './mapTypes';
 import type { ActiveProbe, ProbeDirection, ProbeTierId, RetiredProbeNotice } from './probe.types';
 
+/**
+ * Milestone counters for achievement progression tracking.
+ * Kept in GameState so they persist across sessions via IndexedDB.
+ */
+export interface MilestoneCounters {
+  readonly totalWarpSeconds: number;
+  readonly piratesEvadedCount: number;
+  readonly tradesCompletedCount: number;
+  readonly safeLandingsCount: number;
+  readonly frontierEdgesChartedCount: number;
+  readonly multiHopCompleted: boolean;
+  readonly minedExoticOrRare: boolean;
+  readonly visitedNonSolSystem: boolean;
+}
+
 // ── Game phases ──────────────────────────────────────────────────────────────
 export type GamePhase =
   | 'INSTALL_GATE'
@@ -142,6 +157,10 @@ export interface GameState {
   routeSlots: Readonly<Record<string, readonly string[]>>;
   systemMenuOpen: boolean;
   debugConsoleOpen: boolean;
+  /** Persistent milestone counters for achievement tracking. */
+  milestones: MilestoneCounters;
+  /** IDs of achievements that have been unlocked. */
+  unlockedAchievementIds: readonly string[];
 
   // ── Spaceport contracts ───────────────────────────────────────────────────
   /** Accepted contracts (max 4 at once). Passengers live here, never in `cargo`. */

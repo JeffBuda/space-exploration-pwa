@@ -130,9 +130,26 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(FEATURE_REGISTRY.drawerTabs.codex.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.log.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.game.readiness).toBe('verified');
+    expect(FEATURE_REGISTRY.drawerTabs.achievements.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.debug.readiness).toBe('verified');
-    expect(getVisibleDrawerTabs(false)).toEqual(['nav', 'cargo', 'codex', 'log', 'game', 'debug']);
-    expect(getVisibleDrawerTabs(true)).toEqual(['nav', 'cargo', 'codex', 'log', 'game', 'debug']);
+    expect(getVisibleDrawerTabs(false)).toEqual([
+      'nav',
+      'cargo',
+      'codex',
+      'log',
+      'game',
+      'achievements',
+      'debug',
+    ]);
+    expect(getVisibleDrawerTabs(true)).toEqual([
+      'nav',
+      'cargo',
+      'codex',
+      'log',
+      'game',
+      'achievements',
+      'debug',
+    ]);
   });
 
   it('log controls are verified and enabled by default (no showWipFeatures gate)', () => {
@@ -199,6 +216,7 @@ describe('BottomDrawer tabs', () => {
       codex: 'Discovery Codex', // '118 elements' is SSR-split ('118<!-- -->elements') and not asserted
       log: 'Debug Log',
       game: 'Game Utilities',
+      achievements: 'Milestone Progress',
       debug: 'Debug',
     };
     for (const [tab, marker] of Object.entries(verifiedTabMarkers)) {

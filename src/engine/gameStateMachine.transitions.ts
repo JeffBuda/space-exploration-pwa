@@ -12,6 +12,12 @@ import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed } from './universeGenerator';
 import { applyArrivalDiscovery, getKnownUniverseSubgraph } from './starMapDiscovery';
 import { advanceRouteAfterArrival, isValidAnchoredRoute } from './routeEngine';
+import {
+  bumpMilestone,
+  INITIAL_MILESTONE_COUNTERS,
+  isMultiHopRouteCompletion,
+  recordArrivalMilestones,
+} from './milestoneTracker';
 import { advanceMiningTime, withDefaultMiningElement } from './mining';
 import { computePirateToll, isAmbushPending } from './pirates';
 import { advanceActiveContracts } from './gameStateMachine.contracts';
@@ -70,6 +76,8 @@ export function resetNewRun(state: GameState): GameState {
     activeContracts: [],
     recentExpiredContracts: [],
     elapsedSeconds: 0,
+    milestones: INITIAL_MILESTONE_COUNTERS,
+    unlockedAchievementIds: [],
     gamePhase: 'SPACEPORT_WELCOME',
     descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
@@ -115,6 +123,8 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
       activeContracts: [],
       recentExpiredContracts: [],
       elapsedSeconds: 0,
+      milestones: INITIAL_MILESTONE_COUNTERS,
+      unlockedAchievementIds: [],
     };
   }
 
@@ -237,6 +247,7 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
   if (direction === 'BUY' && !next.discoveredElementIds.includes(atomicNumber)) {
     next.discoveredElementIds = [...next.discoveredElementIds, atomicNumber];
   }
+  next = { ...next, milestones: bumpMilestone(next.milestones, 'tradesCompletedCount') };
   if (!next.endlessMode && next.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
     return { ...next, gamePhase: 'CODEX_VICTORY' };
   }
@@ -245,11 +256,38 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
 
 // ── In transit ───────────────────────────────────────────────────────────────
 
-function applyTick(state: GameState, remaining: number, hasSpaceport: boolean): GameState {
+/**
+ * Touchdown on a body: a Safe landing enters LANDED_MINING and counts toward First
+ * Touchdown; an Unsafe one goes to UNSAFE_RECOVERY and does not.
+ */
+function touchdown(state: GameState, safe: boolean): GameState {
+  if (!safe) return { ...state, gamePhase: 'UNSAFE_RECOVERY' };
+  return withDefaultMiningElement({
+    ...state,
+    gamePhase: 'LANDED_MINING',
+    milestones: bumpMilestone(state.milestones, 'safeLandingsCount'),
+  });
+}
+
+/**
+ * Advance the active hop by `elapsedSeconds` of warp time (already clamped to the
+ * remaining time by the caller). Warp time accrues on every tick; arrival also
+ * records non-Sol visits and multi-hop completion against the pre-arrival route.
+ */
+function applyTick(
+  state: GameState,
+  remaining: number,
+  hasSpaceport: boolean,
+  elapsedSeconds: number
+): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
+  const milestones = {
+    ...state.milestones,
+    totalWarpSeconds: state.milestones.totalWarpSeconds + elapsedSeconds,
+  };
   if (remaining > 0) {
-    return { ...state, activeHop: { ...hop, remainingSeconds: remaining } };
+    return { ...state, activeHop: { ...hop, remainingSeconds: remaining }, milestones };
   }
   return {
     ...state,
@@ -260,6 +298,11 @@ function applyTick(state: GameState, remaining: number, hasSpaceport: boolean): 
     activeHop: null,
     ambushTriggeredThisLeg: false,
     gamePhase: hasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
+    milestones: recordArrivalMilestones(
+      milestones,
+      hop.toNodeId,
+      isMultiHopRouteCompletion(state.activeRoute, state.routeLegsDone)
+    ),
   };
 }
 
@@ -277,7 +320,8 @@ function timeSkipTransit(state: GameState, skip: number, explicit?: boolean): Ga
   if (!hop) return state;
   if (isAmbushPending(state)) return handleTriggerPirateAmbush(state);
   const remaining = Math.max(0, hop.remainingSeconds - skip);
-  return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit));
+  const elapsed = Math.min(skip, hop.remainingSeconds);
+  return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit), elapsed);
 }
 
 function timeSkipLandingApproach(state: GameState, skip: number): GameState {
@@ -290,11 +334,7 @@ function timeSkipLandingApproach(state: GameState, skip: number): GameState {
       ? (next.universeBodies[next.currentLocationId]?.find((b) => b.id === bodyId)?.safety ??
         'Safe')
       : 'Safe';
-    next = withDefaultMiningElement({
-      ...next,
-      descentRemainingSeconds: 0,
-      gamePhase: safety === 'Safe' ? 'LANDED_MINING' : 'UNSAFE_RECOVERY',
-    });
+    next = touchdown({ ...next, descentRemainingSeconds: 0 }, safety === 'Safe');
   }
   return next;
 }
@@ -395,9 +435,15 @@ export function handleTriggerPirateAmbush(state: GameState): GameState {
 // ── Pirate encounter ─────────────────────────────────────────────────────────
 
 export function handleEvadePulse(state: GameState, action: GameAction): GameState {
-  return (action as { payload: { evaded: boolean } }).payload.evaded
-    ? { ...state, gamePhase: 'IN_TRANSIT', ambushRemainingSeconds: 0 }
-    : { ...state, gamePhase: 'PIRATE_LOSS', ambushRemainingSeconds: 0 };
+  if (!(action as { payload: { evaded: boolean } }).payload.evaded) {
+    return { ...state, gamePhase: 'PIRATE_LOSS', ambushRemainingSeconds: 0 };
+  }
+  return {
+    ...state,
+    gamePhase: 'IN_TRANSIT',
+    ambushRemainingSeconds: 0,
+    milestones: bumpMilestone(state.milestones, 'piratesEvadedCount'),
+  };
 }
 
 export function handlePirateBreach(state: GameState): GameState {
@@ -487,7 +533,8 @@ function tickTransit(state: GameState, deltaSeconds: number, explicit?: boolean)
   // A pirated lane ambushes before any of this tick's travel time is applied.
   if (isAmbushPending(state)) return handleTriggerPirateAmbush(state);
   const remaining = Math.max(0, hop.remainingSeconds - deltaSeconds);
-  return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit));
+  const elapsed = Math.min(deltaSeconds, hop.remainingSeconds);
+  return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit), elapsed);
 }
 
 function tickOrbitingBody(state: GameState, deltaSeconds: number): GameState {
@@ -513,10 +560,7 @@ function tickLandingApproach(state: GameState, deltaSeconds: number): GameState 
       ? (next.universeBodies[next.currentLocationId]?.find((b) => b.id === bodyId)?.safety ??
         'Safe')
       : 'Safe';
-    next = withDefaultMiningElement({
-      ...next,
-      gamePhase: safety === 'Safe' ? 'LANDED_MINING' : 'UNSAFE_RECOVERY',
-    });
+    next = touchdown(next, safety === 'Safe');
   }
   return next;
 }

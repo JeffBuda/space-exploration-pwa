@@ -1,12 +1,10 @@
 name: Storybook & Accessibility Audit
 
 on:
+  # No path filter on pull_request: this check is required on every PR, so it
+  # must always report. (Path-filtered runs never report and would block merges.)
   pull_request:
     branches: [main]
-    paths:
-      - 'src/components/**'
-      - '!src/components/**/*.test.tsx'
-      - 'src/stories/**'
   push:
     branches: [main]
     paths:

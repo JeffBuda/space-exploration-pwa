@@ -64,6 +64,7 @@ import {
 import type { BottomDrawerTabData, DrawerState } from '@/components/layout/BottomDrawer';
 import { buildProbesView, type ProbesView } from '@/lib/probeView';
 import { resolveHudStats } from '@/lib/hudStats';
+import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
 
 /** Orbital scan progress (0-100) from the engine's remaining-seconds timer. */
 function scanProgressPercent(scanned: boolean, remainingSeconds: number): number {
@@ -553,6 +554,7 @@ function renderShell(
     activeRoute,
     maxEnergy,
   } = state;
+  const achievementsViewModel = selectAchievementsViewModel(toMilestoneSnapshot(state));
 
   // Debug tab handlers for credits/energy
   const handleSetCredits = (value: number) => {
@@ -581,7 +583,7 @@ function renderShell(
           state,
           view.bodies.find((body) => body.id === state.selectedBodyId)?.name
         )}
-        tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
+        tabs={['nav', 'cargo', 'codex', 'log', 'game', 'achievements', 'debug']}
         drawerState={view.drawer.state}
         onDrawerStateChange={view.drawer.onStateChange}
         activeTab={view.drawer.activeTab}
@@ -631,6 +633,7 @@ function renderShell(
           debug,
           showWipFeatures,
           onToggleShowWipFeatures,
+          achievementsViewModel,
           // Debug tab: credits/energy controls
           credits,
           onSetCredits: handleSetCredits,
