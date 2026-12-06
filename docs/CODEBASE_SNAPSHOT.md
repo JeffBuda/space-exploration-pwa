@@ -30,6 +30,8 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/game/CargoHoldList.tsx`
 - `src/components/game/TopHudBar.tsx`
 - `src/components/layout/BottomDrawer.tsx`
+- `src/components/layout/DesktopDeck.tsx`
+- `src/components/layout/DockedConsoleTabs.tsx`
 - `src/components/layout/Screen.tsx`
 - `src/components/layout/StatusBar.tsx`
 - `src/components/layout/drawer/AchievementsTab.tsx`
@@ -39,6 +41,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/drawer/GameTab.tsx`
 - `src/components/layout/drawer/LogTab.tsx`
 - `src/components/layout/drawer/NavTab.tsx`
+- `src/components/layout/drawer/drawerPanels.tsx`
 - `src/components/layout/drawer/logFormat.ts`
 - `src/components/map/MapModeSwitcher.tsx`
 - `src/components/map/PirateAmbushPanel.tsx`
@@ -110,6 +113,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/systemOrbitLayout.ts`
 - `src/engine/universeGenerator.ts`
 - `src/hooks/useCentralizedTick.ts`
+- `src/hooks/useMediaQuery.ts`
 - `src/hooks/useOrbitViewport.ts`
 - `src/hooks/usePersistentGame.ts`
 - `src/hooks/useRouteHandlers.ts`
