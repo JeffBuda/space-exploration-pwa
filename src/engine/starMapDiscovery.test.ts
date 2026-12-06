@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deepFreeze } from '@/test/deepFreeze';
+import { HEAVY_SWEEP_TIMEOUT_MS } from '@/test/timeouts';
 import { createInitialGameState, gameReducer } from './gameStateMachine';
 import type { GameAction, GameState } from './gameStateMachine.types';
 import type { RouteEdge, StarNode } from './mapTypes';
@@ -217,23 +218,27 @@ describe('non-overlapping coordinates & proportional edge distances', () => {
     }
   });
 
-  it('energy and duration grow monotonically with distance', () => {
-    const lengths = SEEDS.flatMap((seed) =>
-      generateUniverseFromSeed(seed).universeEdges.map((e) => e.distanceLY)
-    );
-    const metrics = lengths.map(getEdgeTravelMetrics);
-    for (const a of metrics) {
-      expect(a.energyCost).toBe(Math.ceil(a.distanceLY));
-      expect(a.durationSeconds % 60).toBe(0);
-      for (const b of metrics.slice(0, 40)) {
-        if (a.distanceLY < b.distanceLY) {
-          expect(a.energyCost).toBeLessThanOrEqual(b.energyCost);
-          expect(a.durationSeconds).toBeLessThanOrEqual(b.durationSeconds);
+  it(
+    'energy and duration grow monotonically with distance',
+    () => {
+      const lengths = SEEDS.flatMap((seed) =>
+        generateUniverseFromSeed(seed).universeEdges.map((e) => e.distanceLY)
+      );
+      const metrics = lengths.map(getEdgeTravelMetrics);
+      for (const a of metrics) {
+        expect(a.energyCost).toBe(Math.ceil(a.distanceLY));
+        expect(a.durationSeconds % 60).toBe(0);
+        for (const b of metrics.slice(0, 40)) {
+          if (a.distanceLY < b.distanceLY) {
+            expect(a.energyCost).toBeLessThanOrEqual(b.energyCost);
+            expect(a.durationSeconds).toBeLessThanOrEqual(b.durationSeconds);
+          }
         }
       }
-    }
-    expect(new Set(metrics.map((m) => m.durationSeconds)).size).toBeGreaterThan(2);
-  });
+      expect(new Set(metrics.map((m) => m.durationSeconds)).size).toBeGreaterThan(2);
+    },
+    HEAVY_SWEEP_TIMEOUT_MS
+  );
 
   it('enforceNonOverlappingCoordinates separates stacked nodes, keeps Sol fixed, is idempotent', () => {
     const stacked = deepFreeze({

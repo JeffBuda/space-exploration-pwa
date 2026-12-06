@@ -8,7 +8,7 @@
  * State inputs are deep-frozen: any mutation by the UI throws.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type {
   CelestialBody,
@@ -79,6 +79,22 @@ const expectNoWip = () => expect(screen.queryByText('WIP')).not.toBeInTheDocumen
 
 beforeEach(() => {
   dispatch.mockReset();
+});
+
+describe('hydration marker', () => {
+  it('flags the root data-hydrated=true once IndexedDB hydration has finished', () => {
+    renderPhase('STAR_SYSTEM_HUB');
+    expect(document.querySelector('[data-hydrated="true"]')).not.toBeNull();
+  });
+
+  it('keeps data-hydrated=false while the saved run is still loading', () => {
+    renderPhase('STAR_SYSTEM_HUB');
+    cleanup();
+    mockUsePersistentGame.mockReturnValue({ ...mockUsePersistentGame(), hydrated: false });
+    render(<App />);
+    expect(document.querySelector('[data-hydrated="false"]')).not.toBeNull();
+    expect(document.querySelector('[data-hydrated="true"]')).toBeNull();
+  });
 });
 
 describe('INSTALL_GATE', () => {

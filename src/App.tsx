@@ -922,6 +922,7 @@ export const App = () => {
   const {
     state,
     dispatch,
+    hydrated,
     welcomeBack,
     acknowledgeWelcomeBack,
     exportSave: exportSaveGame,
@@ -1129,7 +1130,7 @@ export const App = () => {
   }
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-background">
+    <div data-hydrated={hydrated} className="relative h-full w-full overflow-hidden bg-background">
       {content}
       {welcomeBack
         ? renderWelcomeBackPanel({

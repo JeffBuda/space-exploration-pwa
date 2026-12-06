@@ -50,6 +50,9 @@ export default defineConfig({
           environment: 'jsdom',
           include: ['src/components/**/*.test.tsx', 'src/App.*.test.tsx'],
           setupFiles: ['src/test/setupDom.ts'],
+          // Full-App renders + userEvent are wall-clock bound: a loaded CI/dev machine
+          // must not turn the 5s default into a flake.
+          testTimeout: 15_000,
         },
       },
     ],

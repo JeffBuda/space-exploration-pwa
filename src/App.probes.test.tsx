@@ -109,10 +109,17 @@ beforeEach(() => {
   );
 });
 
+/** Expand a collapsed probe panel (Probe Bay / Launch Probe) once. */
+async function openPanel(panel: HTMLElement) {
+  const toggle = within(panel).getByRole('button', { name: /^(Probe Bay|Launch Probe)/ });
+  if (toggle.getAttribute('aria-expanded') !== 'true') await userEvent.click(toggle);
+}
+
 describe('Spaceport Probe Bay', () => {
   it('buys a probe from the welcome screen', async () => {
     const dispatch = renderApp({ credits: 500 });
     const bay = screen.getByRole('region', { name: 'Probe Bay' });
+    await openPanel(bay);
     await userEvent.click(within(bay).getByRole('button', { name: /Buy Recon Probe/ }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'BUY_PROBE', payload: { tierId: 'recon' } });
   });
@@ -123,13 +130,16 @@ describe('Spaceport Probe Bay', () => {
       credits: 500,
       probes: { recon: 0, survey: 4 },
     });
-    expect(screen.getByText('Owned: 4')).toBeInTheDocument();
+    const bay = screen.getByRole('region', { name: 'Probe Bay' });
+    expect(within(bay).getByText('Owned: 4')).toBeInTheDocument();
+    await openPanel(bay);
     await userEvent.click(screen.getByRole('button', { name: /Buy Survey Probe/ }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'BUY_PROBE', payload: { tierId: 'survey' } });
   });
 
-  it('disables a probe the player cannot afford', () => {
+  it('disables a probe the player cannot afford', async () => {
     renderApp({ credits: 50 });
+    await openPanel(screen.getByRole('region', { name: 'Probe Bay' }));
     expect(screen.getByRole('button', { name: /Buy Survey Probe/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Buy Recon Probe/ })).toBeEnabled();
   });
@@ -143,11 +153,6 @@ describe('Spaceport Probe Bay', () => {
 describe('Launch Probe', () => {
   /** A heading with a real hyperlane out of Sol in the seeded test universe. */
   const HEADING = launchableHeading();
-
-  async function openPanel(panel: HTMLElement) {
-    const toggle = within(panel).getByRole('button', { name: /^Launch Probe/ });
-    if (toggle.getAttribute('aria-expanded') !== 'true') await userEvent.click(toggle);
-  }
 
   async function launchFrom(panel: HTMLElement) {
     await openPanel(panel);

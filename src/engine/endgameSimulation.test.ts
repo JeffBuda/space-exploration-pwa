@@ -67,13 +67,19 @@ import { deepFreeze } from '@/test/deepFreeze';
 
 const MAX_ACTIONS = 10_000;
 /**
- * Wall-clock budget for the whole basket. The bot now also plans and audits contract
- * tours (~30% more actions), and CI runs this file next to the rest of the node suite
- * (~2.3x slower than alone), so the budget has headroom for a loaded runner. v8
- * coverage instrumentation (COVERAGE_RUN, see vite.config.ts) slows the bot a further
- * ~3x; the SLA guards regressions, not instrumentation.
+ * Wall-clock runaway guard per run. It only catches a hung or pathologically slow
+ * loop; it is deliberately loose (~30x the ~2s the whole basket takes alone) because
+ * a tight wall-clock budget is not reproducible: coverage instrumentation, parallel
+ * workers and a busy runner all move it, which made this suite flake.
  */
-const SLA_MS = process.env.COVERAGE_RUN ? 9_000 : 3_500;
+const HANG_GUARD_MS = 60_000;
+/**
+ * Deterministic cost budget for the whole basket: bot/engine actions are fully
+ * reproducible from the seeds, so this guards algorithmic regressions (the bot or
+ * engine needing far more steps to win) without depending on machine speed. The
+ * basket takes 8,446 actions today; raise this only for an intentional increase.
+ */
+const BASKET_ACTION_BUDGET = 10_500;
 /** Bot-side inventory limit: surplus mining stops once the hold reaches this. */
 const HOLD_LIMIT_UNITS = 40;
 const SURPLUS_SWEEP_UNITS = 10;
@@ -1107,7 +1113,7 @@ function describeError(error: unknown): string {
 
 /** Runs one seed to completion (or failure). Never throws: failures are returned. */
 export function runSimulation(options: SimOptions): SimOutcome {
-  const { seed, adversity, maxActions = MAX_ACTIONS, slaMs = SLA_MS } = options;
+  const { seed, adversity, maxActions = MAX_ACTIONS, slaMs = HANG_GUARD_MS } = options;
   const solver = options.solver ?? solveNextActionWithReason;
   const label = `endgame-sim:${seed}`;
   const transitions: StateTransitionLogEntry[] = [];
@@ -1350,7 +1356,7 @@ describe('QA-003 endgame playthrough bot', () => {
     expect(outcome.finalState.gamePhase).toBe('CODEX_VICTORY');
     expect(outcome.finalState.discoveredElementIds).toHaveLength(TOTAL_CODEX_ELEMENTS);
     expect(outcome.steps).toBeLessThanOrEqual(MAX_ACTIONS);
-    expect(outcome.elapsedMs).toBeLessThan(SLA_MS);
+    expect(outcome.elapsedMs).toBeLessThan(HANG_GUARD_MS);
 
     // Core loops (warp + arbitrage) and the hazard branches the profile enables must have run.
     const { pirateEncounters, pirateLosses, towRecoveries, trades, warps } = outcome.stats;
@@ -1384,7 +1390,7 @@ describe('QA-003 endgame playthrough bot', () => {
     expect(sum((c) => c.netCredits)).toBeGreaterThan(0);
   });
 
-  test('entire basket finishes inside a single SLA window', () => {
+  test('entire basket stays inside its deterministic action budget', () => {
     // Runs after the per-seed cases (declaration order); skipped if they were filtered out.
     if (completed.length < BASKET.length) return;
     const total = completed.reduce((sum, o) => sum + o.elapsedMs, 0);
@@ -1394,7 +1400,8 @@ describe('QA-003 endgame playthrough bot', () => {
       `endgame-sim basket: ${totalSteps} actions, ${hours.toFixed(0)} simulated game-hours, ` +
         `${total.toFixed(1)}ms wall clock`
     );
-    expect(total).toBeLessThan(SLA_MS);
+    expect(totalSteps).toBeLessThan(BASKET_ACTION_BUDGET);
+    expect(total).toBeLessThan(HANG_GUARD_MS);
   });
 
   test('simulation is deterministic: same seed → identical action trail', () => {

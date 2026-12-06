@@ -55,6 +55,9 @@ const SEED_STUB_PATH = '/__seed-stub__';
  *    land on a fresh run.
  * 2. Write the run into IndexedDB in the page's main world.
  * 3. Navigate to the app so it hydrates from the seeded `current_run` on mount.
+ * 4. Wait for the app to report `data-hydrated="true"`. Until IndexedDB hydration
+ *    finishes the shell renders the pristine INSTALL_GATE, so measuring layout (or
+ *    asserting on a phase) before this point races the load and flakes on slow runs.
  */
 export async function seedGameRun(page: Page, options: SeedGameRunOptions): Promise<void> {
   await page.route(`**${SEED_STUB_PATH}`, (route) =>
@@ -65,4 +68,5 @@ export async function seedGameRun(page: Page, options: SeedGameRunOptions): Prom
   await page.unroute(`**${SEED_STUB_PATH}`);
   await page.goto('/');
   await page.waitForLoadState('domcontentloaded');
+  await page.locator('[data-hydrated="true"]').waitFor();
 }

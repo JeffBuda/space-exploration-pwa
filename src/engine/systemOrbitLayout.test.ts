@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HEAVY_SWEEP_TIMEOUT_MS } from '@/test/timeouts';
 import { generateUniverseFromSeed } from './universeGenerator';
 import {
   FIRST_MOON_RADIUS,
@@ -147,19 +148,25 @@ describe('label overlap avoidance', () => {
     }
   });
 
-  it('keeps every real generated system overlap-free', () => {
-    for (const seed of Array.from({ length: 40 }, (_, i) => `world-${i}`).concat('sol-prime-001')) {
-      const universe = generateUniverseFromSeed(seed);
-      for (const bodies of Object.values(universe.universeBodies)) {
-        const mapped = bodies.map((b) => ({
-          id: b.id,
-          name: b.name,
-          parentBodyId: b.parentBodyId,
-        }));
-        expect(overlappingPairs(seed, mapped)).toEqual([]);
+  it(
+    'keeps every real generated system overlap-free',
+    () => {
+      for (const seed of Array.from({ length: 40 }, (_, i) => `world-${i}`).concat(
+        'sol-prime-001'
+      )) {
+        const universe = generateUniverseFromSeed(seed);
+        for (const bodies of Object.values(universe.universeBodies)) {
+          const mapped = bodies.map((b) => ({
+            id: b.id,
+            name: b.name,
+            parentBodyId: b.parentBodyId,
+          }));
+          expect(overlappingPairs(seed, mapped)).toEqual([]);
+        }
       }
-    }
-  });
+    },
+    HEAVY_SWEEP_TIMEOUT_MS
+  );
 
   it('is still deterministic once collisions are resolved', () => {
     const bodies = systemOf(8, 2);

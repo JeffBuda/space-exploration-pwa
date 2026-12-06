@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Rocket } from 'lucide-react';
+import { Rocket } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { PillGroup } from '@/components/elements/InputControls';
-import { StatusBadge } from '@/components/elements/StatusBadge';
+import { ProbeDisclosure } from '@/components/probes/ProbeDisclosure';
 import {
   PROBE_DIRECTION_OPTIONS,
   PROBE_SPECS,
@@ -33,34 +33,6 @@ function LaunchHint({ owned, error }: { owned: number; error: string | null }) {
   );
 }
 
-/** Always-visible 44px header row: toggles the pickers so the panel stays compact by default. */
-function LaunchHeader({
-  open,
-  activeCount,
-  onToggle,
-}: {
-  open: boolean;
-  activeCount: number;
-  onToggle: () => void;
-}) {
-  const Chevron = open ? ChevronUp : ChevronDown;
-  return (
-    <ActionButton
-      variant="ghost"
-      className="h-11 w-full justify-between px-1"
-      aria-expanded={open}
-      onClick={onToggle}
-    >
-      <span className="flex items-center gap-2 text-xs font-medium text-secondary-foreground">
-        <Chevron className="h-4 w-4" /> Launch Probe
-      </span>
-      <StatusBadge tone="secondary" compact>
-        In flight: {activeCount}
-      </StatusBadge>
-    </ActionButton>
-  );
-}
-
 interface LaunchControlsProps {
   tierId: ProbeTierId;
   direction: ProbeDirection;
@@ -82,7 +54,7 @@ function LaunchControls({
   onLaunch,
 }: LaunchControlsProps) {
   return (
-    <div className="space-y-2 pb-2">
+    <>
       <PillGroup
         value={tierId}
         onChange={(v) => v && onTier(v as ProbeTierId)}
@@ -108,7 +80,7 @@ function LaunchControls({
       >
         <Rocket className="mr-2 h-4 w-4" /> Launch {direction}
       </ActionButton>
-    </div>
+    </>
   );
 }
 
@@ -125,24 +97,17 @@ export function ProbeLaunchPanel({
 }: ProbeLaunchView) {
   const [tierId, setTierId] = useState<ProbeTierId>('recon');
   const [direction, setDirection] = useState<ProbeDirection>('N');
-  const [open, setOpen] = useState(false);
   return (
-    <section
-      aria-label="Launch Probe"
-      className="w-full rounded-lg border border-border bg-muted/30 px-3 py-1"
-    >
-      <LaunchHeader open={open} activeCount={activeCount} onToggle={() => setOpen((o) => !o)} />
-      {open ? (
-        <LaunchControls
-          tierId={tierId}
-          direction={direction}
-          owned={owned}
-          error={getLaunchError(tierId, direction)}
-          onTier={setTierId}
-          onDirection={setDirection}
-          onLaunch={() => onLaunch(tierId, direction)}
-        />
-      ) : null}
-    </section>
+    <ProbeDisclosure label="Launch Probe" summary={`In flight: ${activeCount}`}>
+      <LaunchControls
+        tierId={tierId}
+        direction={direction}
+        owned={owned}
+        error={getLaunchError(tierId, direction)}
+        onTier={setTierId}
+        onDirection={setDirection}
+        onLaunch={() => onLaunch(tierId, direction)}
+      />
+    </ProbeDisclosure>
   );
 }
