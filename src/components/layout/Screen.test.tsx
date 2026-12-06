@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Screen } from './Screen';
@@ -104,5 +104,58 @@ describe('Screen shell', () => {
     expect(onDrawerStateChange).toHaveBeenCalledTimes(1);
     expect(onDrawerStateChange).toHaveBeenCalledWith('fullscreen');
     expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');
+  });
+});
+
+describe('Screen desktop deck (>=1280px)', () => {
+  function stubWide(matches: boolean) {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }))
+    );
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps the mobile column and drawer below 1280px', () => {
+    stubWide(false);
+    render(
+      <Screen>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('bottom-drawer')).toBeInTheDocument();
+    expect(screen.queryByTestId('desktop-deck')).not.toBeInTheDocument();
+  });
+
+  it('shows the map pane, screen and docked console without a drawer at >=1280px', () => {
+    stubWide(true);
+    render(
+      <Screen actionDock={<button type="button">Go</button>}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('desktop-deck')).toBeInTheDocument();
+    expect(screen.queryByTestId('bottom-drawer')).not.toBeInTheDocument();
+    expect(screen.getByTestId('deck-map-pane')).toBeInTheDocument();
+    expect(screen.getByTestId('docked-console')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Nav' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Cargo' })).toBeInTheDocument();
+  });
+
+  it('switches console tabs and reports them to the shell', async () => {
+    stubWide(true);
+    const onActiveTabChange = vi.fn();
+    render(
+      <Screen onActiveTabChange={onActiveTabChange}>
+        <p>content</p>
+      </Screen>
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Codex' }));
+    expect(onActiveTabChange).toHaveBeenCalledWith('codex');
+    expect(screen.getByRole('tab', { name: 'Codex' })).toHaveAttribute('data-state', 'active');
   });
 });

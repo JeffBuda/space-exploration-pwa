@@ -165,3 +165,17 @@ function renderAchievementsPanel(data: BottomDrawerTabData) {
   };
   return <AchievementsTab viewModel={data.achievementsViewModel ?? empty} />;
 }
+
+const DEFAULT_TABS: DrawerTabId[] = ['nav', 'cargo', 'codex', 'log', 'debug'];
+
+/** Return the ordered tab list, keeping 'debug' last when it is enabled. */
+export function resolveTabs(tabs: DrawerTabId[] | undefined, debugEnabled: boolean): DrawerTabId[] {
+  const list = (tabs?.length ? tabs : DEFAULT_TABS).filter(
+    (tab) => tab !== 'debug' || debugEnabled
+  );
+  if (debugEnabled && list.includes('debug') && list[list.length - 1] !== 'debug') {
+    list.splice(list.indexOf('debug'), 1);
+    list.push('debug');
+  }
+  return list;
+}

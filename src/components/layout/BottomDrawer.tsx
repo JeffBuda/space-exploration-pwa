@@ -5,7 +5,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { cn } from '@/lib/utils';
 import { FEATURE_REGISTRY, type DrawerTabId } from '@/lib/featureFlags';
-import { renderDrawerPanel, type BottomDrawerTabData } from './drawer/drawerPanels';
+import { renderDrawerPanel, resolveTabs, type BottomDrawerTabData } from './drawer/drawerPanels';
 
 export type BottomDrawerTab = DrawerTabId;
 export type { DrawerTabId } from '@/lib/featureFlags';
@@ -39,7 +39,6 @@ interface BottomDrawerProps {
 }
 
 const SWIPE_THRESHOLD_PX = 40;
-const DEFAULT_TABS: BottomDrawerTab[] = ['nav', 'cargo', 'codex', 'log', 'debug'];
 
 const TAB_ICONS: Record<BottomDrawerTab, React.ElementType> = {
   nav: Map,
@@ -80,21 +79,6 @@ function useControlledState<T>(
     [controlled, onChange]
   );
   return [value, setValue] as const;
-}
-
-/** Return the ordered tab list, keeping 'debug' last when it is enabled. */
-function resolveTabs(
-  tabs: BottomDrawerTab[] | undefined,
-  debugEnabled: boolean
-): BottomDrawerTab[] {
-  const list = (tabs?.length ? tabs : DEFAULT_TABS).filter(
-    (tab) => tab !== 'debug' || debugEnabled
-  );
-  if (debugEnabled && list.includes('debug') && list[list.length - 1] !== 'debug') {
-    list.splice(list.indexOf('debug'), 1);
-    list.push('debug');
-  }
-  return list;
 }
 
 /** Collapsed drawer = the tab bar alone (3.5rem) plus the iOS home-indicator inset. */
@@ -221,7 +205,7 @@ function UnreadBadge({ count }: { count: number }) {
   );
 }
 
-function DrawerTabTrigger({
+export function DrawerTabTrigger({
   tab,
   onPress,
   unread = 0,
