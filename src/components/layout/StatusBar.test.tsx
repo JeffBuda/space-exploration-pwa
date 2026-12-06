@@ -80,10 +80,10 @@ describe('StatusBar', () => {
     const { container } = render(
       <StatusBar systemName="Sol" credits={100} energy={50} maxEnergy={100} />
     );
-    // pt-[var(--sat)] is a Tailwind arbitrary value class
+    // pt-(--sat) is a Tailwind arbitrary value class
     // In jsdom, the class might not be applied, so check for the container div
     const rootDiv = container.firstChild as HTMLElement;
-    expect(rootDiv).toHaveClass('pt-[var(--sat)]');
+    expect(rootDiv).toHaveClass('pt-(--sat)');
   });
 
   it('applies border and background classes', () => {

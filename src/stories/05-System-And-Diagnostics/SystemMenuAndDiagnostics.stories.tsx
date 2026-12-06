@@ -81,9 +81,9 @@ function DebugConsoleView({
   const filteredLogs = MOCK_LOGS.filter((log) => (filter === 'ALL' ? true : log.level === filter));
 
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col bg-black/90">
+    <div className="fixed inset-0 z-100 flex flex-col bg-black/90">
       {/* Header */}
-      <div className="fixed left-0 right-0 top-0 z-[101] mx-auto flex max-w-[430px] items-center justify-between border-b border-[hsl(var(--border))] bg-[hsl(var(--card))] px-4 py-3">
+      <div className="fixed top-0 right-0 left-0 z-101 mx-auto flex max-w-[430px] items-center justify-between border-b border-[hsl(var(--border))] bg-[hsl(var(--card))] px-4 py-3">
         <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
           <Terminal className="h-5 w-5" /> Debug Console
         </h2>
@@ -101,7 +101,7 @@ function DebugConsoleView({
       </div>
 
       {/* Filter tabs */}
-      <div className="fixed left-0 right-0 top-[50px] z-[100] mx-auto flex max-w-[430px] gap-1 border-b border-[hsl(var(--border))] bg-[hsl(var(--card))] px-4 pb-2">
+      <div className="fixed top-[50px] right-0 left-0 z-100 mx-auto flex max-w-[430px] gap-1 border-b border-[hsl(var(--border))] bg-[hsl(var(--card))] px-4 pb-2">
         {(['ALL', 'ENGINE', 'ECONOMY', 'NAVIGATION'] as const).map((f) => (
           <button
             key={f}
@@ -119,7 +119,7 @@ function DebugConsoleView({
       </div>
 
       {/* Log viewer */}
-      <div className="fixed left-0 right-0 top-[90px] mx-auto max-w-[430px] overflow-y-auto px-4 pb-20">
+      <div className="fixed top-[90px] right-0 left-0 mx-auto max-w-[430px] overflow-y-auto px-4 pb-20">
         <div className="space-y-1 pt-2 font-mono text-[11px]">
           {filteredLogs.map((log) => (
             <div
@@ -146,7 +146,7 @@ function DebugConsoleView({
                 <span className="font-medium text-foreground">{log.action}</span>
                 <span className="text-secondary-foreground/60">{log.executionTimeMs}ms</span>
               </div>
-              <pre className="overflow-x-auto whitespace-pre-wrap rounded bg-black/30 p-2 text-[10px] text-secondary-foreground/60">
+              <pre className="overflow-x-auto rounded bg-black/30 p-2 text-[10px] whitespace-pre-wrap text-secondary-foreground/60">
                 {JSON.stringify(log.stateDiff, null, 2)}
               </pre>
             </div>
@@ -155,7 +155,7 @@ function DebugConsoleView({
       </div>
 
       {/* Footer actions */}
-      <div className="fixed bottom-0 left-0 right-0 z-[101] mx-auto flex max-w-[430px] gap-2 border-t border-[hsl(var(--border))] bg-[hsl(var(--card))] px-4 py-3">
+      <div className="fixed right-0 bottom-0 left-0 z-101 mx-auto flex max-w-[430px] gap-2 border-t border-[hsl(var(--border))] bg-[hsl(var(--card))] px-4 py-3">
         <button className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-secondary/50 bg-secondary/30 py-2 text-sm font-medium text-secondary-foreground hover:bg-secondary-hover/30">
           <Download className="h-4 w-4" /> Export Trace
         </button>
@@ -295,7 +295,7 @@ const SystemMenuAndDiagnostics = ({ mode }: SystemMenuAndDiagnosticsProps) => {
     return (
       <div className="relative">
         {/* Settings Menu */}
-        <div className="fixed inset-0 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
           <div className="max-h-[80vh] w-full max-w-md space-y-6 overflow-y-auto rounded-2xl bg-[hsl(var(--card))] p-6 shadow-2xl shadow-black/30">
             <h2 className="text-center text-xl font-bold text-foreground">Settings</h2>
 

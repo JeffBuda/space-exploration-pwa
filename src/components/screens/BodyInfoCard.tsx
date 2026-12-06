@@ -71,7 +71,7 @@ export function BodyInfoCard({ body, parentName }: BodyInfoCardProps) {
         <div className="flex min-w-0 items-center gap-2">
           <Globe className="h-4 w-4 shrink-0 text-primary" />
           <span className="truncate text-sm font-semibold text-foreground">{body.name}</span>
-          <span className="shrink-0 text-[11px] capitalize text-muted-foreground">
+          <span className="shrink-0 text-[11px] text-muted-foreground capitalize">
             {body.type}
             {parentName ? ` of ${parentName}` : ''}
           </span>

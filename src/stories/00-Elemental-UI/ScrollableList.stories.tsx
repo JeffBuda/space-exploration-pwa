@@ -58,7 +58,7 @@ export const Horizontal: Story = {
         {[...Array(8)].map((_, i) => (
           <div
             key={i}
-            className="flex-shrink-0 whitespace-nowrap rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs"
+            className="shrink-0 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs whitespace-nowrap"
           >
             Item {i + 1}
           </div>

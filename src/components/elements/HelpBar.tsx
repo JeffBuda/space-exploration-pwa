@@ -28,7 +28,7 @@ function ProbeReportNotice({ alert, className }: { alert: HelpBarAlert; classNam
       data-testid="help-bar"
       data-variant="probe"
       className={cn(
-        'flex shrink-0 select-none items-center gap-2 border-t-2 border-primary bg-primary/10 px-3 py-1.5 text-[11px] font-medium leading-snug text-foreground',
+        'flex shrink-0 items-center gap-2 border-t-2 border-primary bg-primary/10 px-3 py-1.5 text-[11px] leading-snug font-medium text-foreground select-none',
         className
       )}
     >
@@ -55,7 +55,7 @@ function HelpBarAlertNotice({ alert, className }: { alert: HelpBarAlert; classNa
       data-testid="help-bar"
       data-variant="alert"
       className={cn(
-        'flex shrink-0 select-none items-start gap-2 border-t-2 border-warning bg-warning-bg/70 px-3 py-1.5 text-[11px] font-medium leading-snug text-foreground',
+        'flex shrink-0 items-start gap-2 border-t-2 border-warning bg-warning-bg/70 px-3 py-1.5 text-[11px] leading-snug font-medium text-foreground select-none',
         className
       )}
     >
@@ -91,7 +91,7 @@ export function HelpBar({ text, alert, className }: HelpBarProps) {
       aria-label="Help"
       data-testid="help-bar"
       className={cn(
-        'shrink-0 select-none border-t border-border bg-muted/40 px-3 py-1.5 text-[11px] leading-snug text-muted-foreground',
+        'shrink-0 border-t border-border bg-muted/40 px-3 py-1.5 text-[11px] leading-snug text-muted-foreground select-none',
         className
       )}
     >

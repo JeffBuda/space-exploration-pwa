@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 
 export interface SplitDividerProps {
   /** The element whose width the percentage is measured against. */
-  containerRef: RefObject<HTMLElement>;
+  containerRef: RefObject<HTMLElement | null>;
   percent: number;
   onChange: (percent: number) => void;
   onReset: () => void;
@@ -56,7 +56,7 @@ export function SplitDivider({ containerRef, percent, onChange, onReset }: Split
       title="Drag to resize · double-click to reset"
       className={cn(
         'group relative z-10 w-1.5 shrink-0 cursor-col-resize touch-none bg-border',
-        'hover:bg-primary/60 focus-visible:bg-primary focus-visible:outline-none'
+        'hover:bg-primary/60 focus-visible:bg-primary focus-visible:outline-hidden'
       )}
       onPointerDown={(e) => {
         dragging.current = true;

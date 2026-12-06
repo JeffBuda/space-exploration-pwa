@@ -50,7 +50,7 @@ The elemental components are the design system's building blocks:
 - Do **NOT** use raw `<button>`, `<select>`, `<input>`, or hand-rolled progress/status/badge markup when an elemental component exists.
 - Do **NOT** re-implement button variants, status tones, or progress bars inline with bespoke Tailwind class sets.
 - Compose screen components by importing from `@/components/elements/*`. Screen components should be mostly composition; domain-specific logic stays in hooks/lib.
-- Use semantic CSS variables (`hsl(var(--primary))`, `var(--sat)`, etc.) and the Tailwind tokens defined in `tailwind.config.js` — never hardcode colors or inject `<style>` tags.
+- Use semantic CSS variables (`hsl(var(--primary))`, `var(--sat)`, etc.) and the Tailwind tokens defined in the `@theme` block of `src/index.css` — never hardcode colors or inject `<style>` tags.
 - When a new UI primitive is needed, add it to `src/components/elements/` (or `src/components/ui/` as its shadcn base) and write a Storybook story before using it in screens.
 
 ### Enforced Budgets (ESLint)

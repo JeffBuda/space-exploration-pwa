@@ -49,7 +49,7 @@ export function PirateAmbushPanel({ remainingSeconds, charge, phase }: PirateAmb
   return (
     <div
       data-testid="pirate-ambush-overlay"
-      className="w-full max-w-[360px] select-none space-y-4 rounded-2xl border bg-card p-5 shadow-sm"
+      className="w-full max-w-[360px] space-y-4 rounded-2xl border bg-card p-5 shadow-xs select-none"
     >
       <div className="flex items-center gap-2 text-center">
         <PirateAmbushIcon phase={phase} />

@@ -43,7 +43,7 @@ function resolveHudLocation(
   return locationName && locationName !== title ? locationName : undefined;
 }
 
-const STAT_CHIP_CLASS = 'h-6 flex-shrink-0 gap-1 px-1.5';
+const STAT_CHIP_CLASS = 'h-6 shrink-0 gap-1 px-1.5';
 
 function RouteLegChip({ leg }: { leg: NonNullable<HudStats['routeLeg']> }) {
   return (
@@ -108,7 +108,7 @@ export function TopHudBar({
     <div
       data-testid="top-hud-bar"
       className={cn(
-        'w-full shrink-0 border-b border-border bg-background px-4 pb-3 pt-[calc(max(var(--sat),0.75rem)+0.75rem)] shadow-sm',
+        'w-full shrink-0 border-b border-border bg-background px-4 pt-[calc(max(var(--sat),0.75rem)+0.75rem)] pb-3 shadow-xs',
         className
       )}
     >
@@ -137,7 +137,7 @@ export function TopHudBar({
               <span className="text-[10px] text-muted-foreground">EN</span>
             </div>
             {regenLabel ? (
-              <StatusBadge tone="secondary" compact className="flex-shrink-0">
+              <StatusBadge tone="secondary" compact className="shrink-0">
                 {regenLabel}
               </StatusBadge>
             ) : null}

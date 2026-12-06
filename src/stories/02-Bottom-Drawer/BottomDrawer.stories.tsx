@@ -67,7 +67,7 @@ function DrawerStory({
   drawerState?: DrawerState;
 }) {
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col border border-border bg-background pb-[var(--sab)]">
+    <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col border border-border bg-background pb-(--sab)">
       {header()}
       <main
         className={
@@ -181,7 +181,7 @@ export const FullscreenNav: Story = {
     drawerData: MOCK_NAV_DATA,
   },
   render: (args) => (
-    <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col border border-border bg-background pb-[var(--sab)]">
+    <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col border border-border bg-background pb-(--sab)">
       {header()}
       {/* Fullscreen hides the middle viewport; the drawer fills below the status bar. */}
       <BottomDrawer {...args} />

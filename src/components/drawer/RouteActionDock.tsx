@@ -60,7 +60,7 @@ function ClearGoRow({
         variant={isPrimaryGo ? 'default' : 'secondary'}
         disabled={!hasLegs || !summary.canAfford}
         onClick={onEngageWarp}
-        className="flex-[2]"
+        className="flex-2"
       >
         Go!
       </ActionButton>

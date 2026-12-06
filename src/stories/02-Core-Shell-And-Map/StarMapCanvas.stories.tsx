@@ -188,7 +188,7 @@ export const _01_SolIdleDefault: Story = {
     docs: {
       description: {
         story:
-          'New-game fog of war: Sol is known AND pre-scanned, revealing only its 1–5 direct neighbors (hollow stars with a dashed amber ring are known but unscanned). Everything deeper stays hidden. Every star is separated by ≥ 2.8 LY (≥ 67px) so hitboxes and labels never overlap.',
+          'New-game fog of war: Sol is known AND pre-scanned, revealing only its 1–5 direct neighbors (hollow stars with a dashed amber ring-3 are known but unscanned). Everything deeper stays hidden. Every star is separated by ≥ 2.8 LY (≥ 67px) so hitboxes and labels never overlap.',
       },
     },
   },

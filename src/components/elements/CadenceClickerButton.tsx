@@ -80,7 +80,7 @@ function CadenceClickerButton({
         disabled={disabled}
         className="min-w-[140px] justify-start gap-2 transition-transform active:scale-[0.98]"
       >
-        <Zap className="h-4 w-4 flex-shrink-0" />
+        <Zap className="h-4 w-4 shrink-0" />
         <span>{label}</span>
       </ActionButton>
       {showFeedback ? (

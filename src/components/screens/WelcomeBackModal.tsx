@@ -57,7 +57,7 @@ export function WelcomeBackModal({
   if (!open) return null;
 
   return (
-    <div className="z-60 fixed inset-0 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
       <div
         className="w-full max-w-md space-y-2 rounded-2xl border border-border bg-card p-6 shadow-2xl shadow-black/30"
         style={{ maxHeight: '90vh' }}

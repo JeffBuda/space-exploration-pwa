@@ -19,7 +19,7 @@ function MapHeader({ active, onToggle, desktop }: MapHeaderProps) {
   const Icon = active ? Minimize2 : Maximize2;
   return (
     <div className="desktop-pane-header flex shrink-0 items-center justify-between border-b border-border bg-card px-3 py-1">
-      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
         Star Map
       </span>
       <div className="flex items-center gap-1">

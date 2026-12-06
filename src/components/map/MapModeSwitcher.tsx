@@ -9,7 +9,7 @@ export interface MapModeSwitcherProps {
 
 export function MapModeSwitcher({ mode, onModeChange }: MapModeSwitcherProps) {
   return (
-    <div className="absolute left-3 top-3 z-20 flex items-center gap-1 rounded-xl border border-border bg-card/90 p-1 shadow-lg backdrop-blur-sm">
+    <div className="absolute top-3 left-3 z-20 flex items-center gap-1 rounded-xl border border-border bg-card/90 p-1 shadow-lg backdrop-blur-xs">
       <ActionButton
         aria-label="Edit Route"
         variant={mode === 'edit_route' ? 'default' : 'ghost'}
