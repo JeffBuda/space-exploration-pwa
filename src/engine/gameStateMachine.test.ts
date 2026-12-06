@@ -4,7 +4,14 @@ import {
   createInitialGameState,
   type GameState,
   type GameAction,
+  type ActiveContract,
+  type ContractListing,
 } from './gameStateMachine';
+import {
+  contractTitle,
+  generatePortContractCatalog,
+  getAvailableJobsForPort,
+} from './jobBoardGenerator';
 import {
   TOTAL_CODEX_ELEMENTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
@@ -61,6 +68,11 @@ function freshState(overrides: Partial<GameState> = {}): GameState {
     ...overrides,
   });
 }
+
+const tickBy = (seconds: number): GameAction => ({
+  type: 'TICK',
+  payload: { deltaMs: seconds * 1000, deltaSeconds: seconds },
+});
 
 function hop(fromNodeId: string, toNodeId: string, remainingSeconds = 60, energyCost = 5) {
   return { fromNodeId, toNodeId, remainingSeconds, energyCost };
@@ -1716,5 +1728,361 @@ describe('discovery invariants: visited & scanned systems are never frontier', (
     });
     expect(charted.universeNodes[NA]).toMatchObject({ isFrontier: false, isDiscovered: true });
     assertValidDiscoveryInvariants(charted);
+  });
+});
+
+// ── Spaceport Job Board contracts ────────────────────────────────────────────
+
+describe('Job Board contracts', () => {
+  const board = (o: Partial<GameState> = {}): GameState =>
+    freshState({
+      gamePhase: 'SPACEPORT_JOB_BOARD',
+      currentLocationId: 'sol',
+      credits: 1000,
+      ...o,
+    });
+  const listingAt = (s: GameState, index = 0): ContractListing =>
+    must(getAvailableJobsForPort(s, 'sol')[index], `sol listing #${index}`);
+  const accept = (s: GameState, contract: ContractListing): GameState =>
+    gameReducer(s, { type: 'ACCEPT_CONTRACT', payload: { contract } });
+  const complete = (s: GameState, contractId: string): GameState =>
+    gameReducer(s, { type: 'COMPLETE_CONTRACT', payload: { contractId } });
+  const held = (listing: ContractListing, o: Partial<ActiveContract> = {}): ActiveContract => ({
+    ...listing,
+    acceptedAtElapsedSeconds: 0,
+    remainingSeconds: listing.timeLimitSeconds,
+    ...o,
+  });
+
+  describe('ENTER_JOB_BOARD / LEAVE_JOB_BOARD', () => {
+    it('moves between SPACEPORT_WELCOME and SPACEPORT_JOB_BOARD only', () => {
+      const port = freshState({ gamePhase: 'SPACEPORT_WELCOME' });
+      expect(gameReducer(port, { type: 'ENTER_JOB_BOARD' }).gamePhase).toBe('SPACEPORT_JOB_BOARD');
+      const open = board();
+      expect(gameReducer(open, { type: 'LEAVE_JOB_BOARD' }).gamePhase).toBe('SPACEPORT_WELCOME');
+    });
+
+    it('ignores both actions from any other phase', () => {
+      const hub = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
+      expect(gameReducer(hub, { type: 'ENTER_JOB_BOARD' })).toBe(hub);
+      expect(gameReducer(hub, { type: 'LEAVE_JOB_BOARD' })).toBe(hub);
+    });
+  });
+
+  describe('ACCEPT_CONTRACT', () => {
+    it('deducts the whole-integer deposit and starts the contract timer', () => {
+      const start = board();
+      const listing = listingAt(start);
+      const next = accept(start, listing);
+      expect(next.credits).toBe(1000 - listing.depositCredits);
+      expect(Number.isInteger(next.credits)).toBe(true);
+      expect(next.activeContracts).toEqual([
+        { ...listing, acceptedAtElapsedSeconds: 0, remainingSeconds: listing.timeLimitSeconds },
+      ]);
+      // Passengers are never stored in cargo.
+      expect(next.cargo).toEqual(start.cargo);
+    });
+
+    it('rejects a contract aimed at an undiscovered / unroutable destination', () => {
+      const start = board();
+      const hidden = must(
+        generatePortContractCatalog(start, 'sol').find(
+          (c) => !start.revealedNodeIds.includes(c.destinationSystemId)
+        ),
+        'hidden contract'
+      );
+      expect(accept(start, hidden)).toBe(start);
+    });
+
+    it('never trusts payload amounts: the engine re-derives the listing', () => {
+      const start = board();
+      const listing = listingAt(start);
+      const tampered = { ...listing, bidCredits: 999_999, depositCredits: 1 };
+      const next = accept(start, tampered);
+      expect(next.credits).toBe(1000 - listing.depositCredits);
+      expect(next.activeContracts[0].bidCredits).toBe(listing.bidCredits);
+    });
+
+    it('enforces the 4-contract cap', () => {
+      const listing = listingAt(board());
+      const others = generatePortContractCatalog(board(), 'sol')
+        .filter((c) => c.id !== listing.id)
+        .map((c) => held(c));
+      const three = board({ activeContracts: others.slice(0, 3) });
+      const fourth = accept(three, listing);
+      expect(fourth.activeContracts).toHaveLength(4);
+      const full = board({ activeContracts: [...others.slice(0, 3), held(others[3])] });
+      expect(accept(full, listing)).toBe(full);
+    });
+
+    it('guards against insufficient credits (exact credits is enough)', () => {
+      const listing = listingAt(board());
+      const broke = board({ credits: listing.depositCredits - 1 });
+      expect(accept(broke, listing)).toBe(broke);
+      const exact = accept(board({ credits: listing.depositCredits }), listing);
+      expect(exact.credits).toBe(0);
+      expect(exact.activeContracts).toHaveLength(1);
+    });
+
+    it('only works from the Job Board, at the contract origin, and never twice', () => {
+      const start = board();
+      const listing = listingAt(start);
+      const elsewhere = freshState({ gamePhase: 'SPACEPORT_WELCOME', credits: 1000 });
+      expect(accept(elsewhere, listing)).toBe(elsewhere);
+      const away = board({ currentLocationId: NA });
+      expect(accept(away, listing)).toBe(away);
+      const once = accept(start, listing);
+      expect(accept(once, listing)).toBe(once);
+    });
+  });
+
+  describe('COMPLETE_CONTRACT', () => {
+    const passenger = (): ContractListing =>
+      must(
+        generatePortContractCatalog(board(), 'sol').find((c) => c.kind === 'passenger'),
+        'passenger listing'
+      );
+    const supply = (): ContractListing =>
+      must(
+        generatePortContractCatalog(board(), 'sol').find((c) => c.kind === 'element_supply'),
+        'element listing'
+      );
+
+    it('pays bid + deposit for a passenger delivered in time, freeing the slot', () => {
+      const listing = passenger();
+      const state = board({
+        currentLocationId: listing.destinationSystemId,
+        credits: 100,
+        activeContracts: [held(listing)],
+      });
+      const next = complete(state, listing.id);
+      expect(next.credits).toBe(100 + listing.bidCredits + listing.depositCredits);
+      expect(next.activeContracts).toEqual([]);
+    });
+
+    it('takes the ordered element units from cargo for a supply order', () => {
+      const listing = supply();
+      const symbol = listing.elementSymbol ?? '';
+      const qty = listing.elementQuantity ?? 0;
+      const state = board({
+        currentLocationId: listing.destinationSystemId,
+        cargo: { [symbol]: qty + 3, Zz: 2 },
+        activeContracts: [held(listing)],
+      });
+      const next = complete(state, listing.id);
+      expect(next.cargo[symbol]).toBe(3);
+      expect(next.cargo.Zz).toBe(2);
+      expect(next.credits).toBe(1000 + listing.bidCredits + listing.depositCredits);
+    });
+
+    it('drops the cargo entry when the delivery empties it', () => {
+      const listing = supply();
+      const symbol = listing.elementSymbol ?? '';
+      const state = board({
+        currentLocationId: listing.destinationSystemId,
+        cargo: { [symbol]: listing.elementQuantity ?? 0 },
+        activeContracts: [held(listing)],
+      });
+      expect(complete(state, listing.id).cargo).toEqual({});
+    });
+
+    it('rejects a supply order with too few units', () => {
+      const listing = supply();
+      const state = board({
+        currentLocationId: listing.destinationSystemId,
+        cargo: { [listing.elementSymbol ?? '']: (listing.elementQuantity ?? 1) - 1 },
+        activeContracts: [held(listing)],
+      });
+      expect(complete(state, listing.id)).toBe(state);
+    });
+
+    it('rejects delivery away from the destination, after expiry, or for an unknown id', () => {
+      const listing = passenger();
+      const away = board({ activeContracts: [held(listing)], currentLocationId: 'sol' });
+      expect(complete(away, listing.id)).toBe(away);
+      const late = board({
+        currentLocationId: listing.destinationSystemId,
+        activeContracts: [held(listing, { remainingSeconds: 0 })],
+      });
+      expect(complete(late, listing.id)).toBe(late);
+      expect(complete(late, 'nope')).toBe(late);
+    });
+
+    it('works from the Spaceport welcome and system hub screens, not mid-transit', () => {
+      const listing = passenger();
+      const at = {
+        currentLocationId: listing.destinationSystemId,
+        activeContracts: [held(listing)],
+      };
+      for (const gamePhase of ['SPACEPORT_WELCOME', 'STAR_SYSTEM_HUB'] as const) {
+        expect(complete(board({ ...at, gamePhase }), listing.id).activeContracts).toEqual([]);
+      }
+      const flying = board({ ...at, gamePhase: 'IN_TRANSIT' });
+      expect(complete(flying, listing.id)).toBe(flying);
+    });
+  });
+
+  describe('contract expiry', () => {
+    const active = (remainingSeconds: number): GameState => {
+      const listing = listingAt(board());
+      return board({
+        gamePhase: 'STAR_SYSTEM_HUB',
+        activeContracts: [held(listing, { remainingSeconds })],
+      });
+    };
+
+    it('TICK counts every active contract down in real time', () => {
+      const next = gameReducer(active(100), tickBy(30));
+      expect(next.activeContracts[0].remainingSeconds).toBe(70);
+      expect(next.elapsedSeconds).toBe(30);
+      expect(next.recentExpiredContracts).toEqual([]);
+    });
+
+    it('expires at 0: frees the slot, keeps the forfeited deposit, records a notice', () => {
+      const state = active(10);
+      const held0 = state.activeContracts[0];
+      const next = gameReducer(state, tickBy(10));
+      expect(next.activeContracts).toEqual([]);
+      expect(next.credits).toBe(state.credits);
+      expect(next.recentExpiredContracts).toEqual([
+        {
+          id: held0.id,
+          kind: held0.kind,
+          title: contractTitle(held0),
+          originSystemId: held0.originSystemId,
+          destinationSystemId: held0.destinationSystemId,
+          depositCredits: held0.depositCredits,
+          bidCredits: held0.bidCredits,
+          expiredAtTick: 10,
+        },
+      ]);
+    });
+
+    it('only expires the contracts that ran out', () => {
+      const [a, b] = [listingAt(board(), 0), listingAt(board(), 1)];
+      const state = board({
+        gamePhase: 'STAR_SYSTEM_HUB',
+        activeContracts: [held(a, { remainingSeconds: 5 }), held(b, { remainingSeconds: 50 })],
+      });
+      const next = gameReducer(state, tickBy(5));
+      expect(next.activeContracts.map((c) => c.id)).toEqual([b.id]);
+      expect(next.recentExpiredContracts.map((n) => n.id)).toEqual([a.id]);
+    });
+
+    it('also ages during transit and counts time skips', () => {
+      const flying = {
+        ...active(100),
+        gamePhase: 'IN_TRANSIT' as const,
+        activeHop: hop('sol', NA, 600, 5),
+        activeRoute: [NA],
+      };
+      expect(gameReducer(flying, tickBy(40)).activeContracts[0].remainingSeconds).toBe(60);
+      const skipped = gameReducer(flying, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } });
+      expect(skipped.activeContracts[0].remainingSeconds).toBe(99);
+    });
+
+    it('a time skip that moves no timer does not age contracts', () => {
+      const idle = active(100);
+      expect(gameReducer(idle, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } })).toBe(idle);
+    });
+
+    it('caps the retained notices at the 10 newest', () => {
+      const notice = (n: number) => ({
+        id: `old-${n}`,
+        kind: 'passenger' as const,
+        title: 'X Y',
+        originSystemId: 'sol',
+        destinationSystemId: NA,
+        depositCredits: 1,
+        bidCredits: 10,
+        expiredAtTick: n,
+      });
+      const state = {
+        ...active(1),
+        recentExpiredContracts: Array.from({ length: 10 }, (_, n) => notice(n)),
+      };
+      const next = gameReducer(state, tickBy(1));
+      expect(next.recentExpiredContracts).toHaveLength(10);
+      expect(next.recentExpiredContracts[0].id).toBe('old-1');
+    });
+
+    it('never mutates a deep-frozen state', () => {
+      expect(() => gameReducer(deepFreeze(active(5)), tickBy(5))).not.toThrow();
+    });
+  });
+
+  describe('DISMISS_EXPIRED_CONTRACT_NOTICE', () => {
+    const expired = gameReducer(
+      deepFreeze(
+        board({
+          gamePhase: 'STAR_SYSTEM_HUB',
+          activeContracts: [
+            held(listingAt(board(), 0), { remainingSeconds: 1 }),
+            held(listingAt(board(), 1), { remainingSeconds: 1 }),
+          ],
+        })
+      ),
+      tickBy(1)
+    );
+
+    it('removes one notice by contract id, or all of them', () => {
+      expect(expired.recentExpiredContracts).toHaveLength(2);
+      const [first] = expired.recentExpiredContracts;
+      const one = gameReducer(expired, {
+        type: 'DISMISS_EXPIRED_CONTRACT_NOTICE',
+        payload: { contractId: first.id },
+      });
+      expect(one.recentExpiredContracts.map((n) => n.id)).not.toContain(first.id);
+      expect(one.recentExpiredContracts).toHaveLength(1);
+      expect(
+        gameReducer(expired, { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE', payload: {} })
+          .recentExpiredContracts
+      ).toEqual([]);
+      expect(
+        gameReducer(expired, { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE' }).recentExpiredContracts
+      ).toEqual([]);
+    });
+
+    it('is a no-op with nothing to dismiss', () => {
+      const clear = freshState();
+      expect(gameReducer(clear, { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE' })).toBe(clear);
+    });
+  });
+
+  describe('new runs', () => {
+    it('RESET_NEW_RUN and a fresh install clear contracts, notices and the clock', () => {
+      const dirty = board({
+        activeContracts: [held(listingAt(board()))],
+        recentExpiredContracts: [
+          {
+            id: 'x',
+            kind: 'passenger',
+            title: 'A B',
+            originSystemId: 'sol',
+            destinationSystemId: NA,
+            depositCredits: 1,
+            bidCredits: 10,
+            expiredAtTick: 3,
+          },
+        ],
+        elapsedSeconds: 500,
+      });
+      const reset = gameReducer(dirty, { type: 'RESET_NEW_RUN' });
+      expect(reset).toMatchObject({
+        activeContracts: [],
+        recentExpiredContracts: [],
+        elapsedSeconds: 0,
+      });
+      const installed = gameReducer(dirty, {
+        type: 'COMPLETE_INSTALL',
+        payload: { isStandalone: true, existingRun: false },
+      });
+      expect(installed).toMatchObject({ activeContracts: [], elapsedSeconds: 0 });
+      const resumed = gameReducer(dirty, {
+        type: 'COMPLETE_INSTALL',
+        payload: { isStandalone: true, existingRun: true },
+      });
+      expect(resumed.activeContracts).toHaveLength(1);
+    });
   });
 });

@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { formatLogEntry, type RawLogEntry } from './logFormat';
+import {
+  formatContractExpiredEntries,
+  formatLogEntry,
+  type LogEntry,
+  type RawLogEntry,
+} from './logFormat';
 
 describe('logFormat', () => {
   const createMockRawEntry = (overrides: Partial<RawLogEntry> = {}): RawLogEntry => ({
@@ -235,5 +240,40 @@ describe('logFormat', () => {
       expect(typeof formatted.phase).toBe('string');
       expect(typeof formatted.message).toBe('string');
     });
+  });
+});
+
+describe('formatContractExpiredEntries', () => {
+  const notice = (id: string, expiredAtTick: number) => ({ id, expiredAtTick });
+  const raw = (diff?: { prev: unknown; next: unknown }): RawLogEntry => ({
+    timestampMs: 1234,
+    fromPhase: 'STAR_SYSTEM_HUB',
+    toPhase: 'STAR_SYSTEM_HUB',
+    action: undefined,
+    stateDiff: diff ? { recentExpiredContracts: diff } : {},
+  });
+
+  it('emits one CONTRACT_EXPIRED entry per notice the transition added', () => {
+    const entries = formatContractExpiredEntries(
+      raw({ prev: [notice('a', 1)], next: [notice('a', 1), notice('b', 5)] }),
+      (n) => `expired ${n.id}`
+    );
+    expect(entries).toEqual([
+      { id: 'b@5', timestamp: 1234, kind: 'CONTRACT_EXPIRED', message: 'expired b' },
+    ]);
+  });
+
+  it('treats a re-expired contract (same id, later tick) as new', () => {
+    const entries = formatContractExpiredEntries(
+      raw({ prev: [notice('a', 1)], next: [notice('a', 9)] }),
+      (n) => n.id
+    );
+    expect(entries.map((e) => e.id)).toEqual(['a@9']);
+  });
+
+  it('ignores transitions that did not touch the notices (and malformed diffs)', () => {
+    expect(formatContractExpiredEntries(raw(), (n) => n.id)).toEqual([]);
+    expect(formatContractExpiredEntries({ timestampMs: 1 }, (n) => n.id)).toEqual([]);
+    expect(formatContractExpiredEntries(raw({ prev: 'x', next: 'y' }), (n) => n.id)).toEqual([]);
   });
 });

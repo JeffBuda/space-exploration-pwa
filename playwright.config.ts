@@ -27,6 +27,7 @@ const APP_MATCH = [
   'tests/e2e/uat-core-loops.spec.ts',
   'tests/e2e/browser-controls.spec.ts',
   'tests/e2e/layout-audit.spec.ts',
+  'tests/e2e/job-board.spec.ts',
 ];
 
 export default defineConfig({

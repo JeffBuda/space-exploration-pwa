@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { TopHudBar } from '@/components/game/TopHudBar';
-import { HelpBar } from '@/components/elements/HelpBar';
+import { HelpBar, type HelpBarAlert } from '@/components/elements/HelpBar';
 import {
   BottomDrawer,
   DRAWER_BAR_HEIGHT_CLASS,
@@ -49,6 +49,8 @@ export interface ScreenProps {
   actionDock?: React.ReactNode;
   /** Read-only help copy shown immediately above the action dock. Omit to hide the help bar. */
   helpText?: string;
+  /** High-priority notice that takes over the help slot until dismissed. */
+  helpAlert?: HelpBarAlert;
 }
 
 function resolveDisplaySystemName(
@@ -156,6 +158,7 @@ export function Screen(props: ScreenProps) {
     className,
     actionDock,
     helpText,
+    helpAlert,
   } = props;
 
   const [internalDrawerState, setInternalDrawerState] = useState<DrawerState>(
@@ -192,7 +195,7 @@ export function Screen(props: ScreenProps) {
       />
       <div data-testid="screen-stage" className="relative flex min-h-0 flex-1 flex-col">
         <ScreenMain covered={covered}>{children}</ScreenMain>
-        <HelpBar text={helpText} />
+        <HelpBar text={helpText} alert={helpAlert} />
         {actionDock ? (
           <div
             data-testid="screen-action-dock"

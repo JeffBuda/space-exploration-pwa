@@ -12,7 +12,15 @@
  * `gameStateMachine.orbits.ts`; this module owns the types, the initial
  * state, the helpers, the dispatch table, and the exported `gameReducer`.
  */
-import type { GamePhase, GameState, GameAction, ActiveHop } from './gameStateMachine.types';
+import type {
+  GamePhase,
+  GameState,
+  GameAction,
+  ActiveHop,
+  ContractListing,
+  ActiveContract,
+  ExpiredContractNotice,
+} from './gameStateMachine.types';
 import { GAME_CONSTANTS } from './constants';
 import { generateUniverseFromSeed } from './universeGenerator';
 import {
@@ -54,9 +62,24 @@ import {
   handleChartFrontierEdge,
   handleScanCurrentSystem,
 } from './gameStateMachine.orbits';
+import {
+  handleEnterJobBoard,
+  handleLeaveJobBoard,
+  handleAcceptContract,
+  handleCompleteContract,
+  handleDismissExpiredContractNotice,
+} from './gameStateMachine.contracts';
 
 // Re-export the public API from a single module.
-export type { GamePhase, GameState, GameAction, ActiveHop };
+export type {
+  GamePhase,
+  GameState,
+  GameAction,
+  ActiveHop,
+  ContractListing,
+  ActiveContract,
+  ExpiredContractNotice,
+};
 
 // ── Initial state ────────────────────────────────────────────────────────────
 
@@ -93,6 +116,9 @@ export function createInitialGameState(seed: string): GameState {
     routeSlots: {},
     systemMenuOpen: false,
     debugConsoleOpen: false,
+    activeContracts: [],
+    recentExpiredContracts: [],
+    elapsedSeconds: 0,
     descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
     ambushRemainingSeconds: 0,
@@ -114,6 +140,12 @@ const HANDLERS: Record<string, StateHandler> = {
   ENTER_MARKET: handleEnterMarket,
   UNDOCK_TO_ORBIT: handleUndockToOrbit,
   LEAVE_MARKET: handleLeaveMarket,
+  ENTER_JOB_BOARD: handleEnterJobBoard,
+  LEAVE_JOB_BOARD: handleLeaveJobBoard,
+  ACCEPT_CONTRACT: (state, action) => handleAcceptContract(state, action),
+  COMPLETE_CONTRACT: (state, action) => handleCompleteContract(state, action),
+  DISMISS_EXPIRED_CONTRACT_NOTICE: (state, action) =>
+    handleDismissExpiredContractNotice(state, action),
   EXECUTE_TRADE: (state, action) => handleExecuteTrade(state, action),
   TICK: (state, action) => handleTick(state, action),
   TIME_SKIP_CLICK: (state, action) => handleTimeSkipClick(state, action),

@@ -24,6 +24,12 @@
  *  - Pirates are a seeded property of hyperlanes (`RouteEdge.hasPirates`); the
  *    engine ambushes the first hop through one. The optimal response is
  *    `EVADE_PULSE`; the engine decides the toll if the evasion fails.
+ *  - Contracts: at every Spaceport the bot recharges, boards the Job Board and takes
+ *    every contract whose whole delivery tour fits its energy and deadlines (up to the
+ *    4-slot cap, any tier, passenger or supply), then flies the tour and turns each
+ *    order in. Cargo for supply orders is reserved from arbitrage sales. Every step is
+ *    audited against the engine's contract rules (deposit, payout, slot cap, clocks,
+ *    expiry notices), so the full playthrough doubles as a contract-mechanic soak test.
  *  - Unsafe landings are never chosen by the bot. The world can force one
  *    (`ADVANCE_LANDING` with `safety: 'Unsafe'`) and can breach an ambush
  *    (`PIRATE_BREACH`) to exercise tow recovery and the pirate-loss branch.
@@ -36,10 +42,16 @@ import {
   type GamePhase,
   type GameState,
 } from '@/engine/gameStateMachine';
-import type { CelestialBody } from '@/engine/gameStateMachine.types';
+import type {
+  ActiveContract,
+  CelestialBody,
+  ContractListing,
+} from '@/engine/gameStateMachine.types';
+import { getDeliveryBlocker } from '@/engine/gameStateMachine.contracts';
+import { getAvailableJobsForPort } from '@/engine/jobBoardGenerator';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { createScopedRng } from '@/engine/codexNaming';
-import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
+import { GAME_CONSTANTS, MAX_ACTIVE_CONTRACTS, TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import {
   DISCOVERY_CONSTANTS,
   getEdgeTravelMetrics,
@@ -54,8 +66,14 @@ import { deepFreeze } from '@/test/deepFreeze';
 // ── Budgets & tunables ───────────────────────────────────────────────────────
 
 const MAX_ACTIONS = 10_000;
-/** v8 coverage instrumentation (COVERAGE_RUN, see vite.config.ts) slows the bot ~3x; the SLA guards regressions, not instrumentation. */
-const SLA_MS = process.env.COVERAGE_RUN ? 6_000 : 2_000;
+/**
+ * Wall-clock budget for the whole basket. The bot now also plans and audits contract
+ * tours (~30% more actions), and CI runs this file next to the rest of the node suite
+ * (~2.3x slower than alone), so the budget has headroom for a loaded runner. v8
+ * coverage instrumentation (COVERAGE_RUN, see vite.config.ts) slows the bot a further
+ * ~3x; the SLA guards regressions, not instrumentation.
+ */
+const SLA_MS = process.env.COVERAGE_RUN ? 9_000 : 3_500;
 /** Bot-side inventory limit: surplus mining stops once the hold reaches this. */
 const HOLD_LIMIT_UNITS = 40;
 const SURPLUS_SWEEP_UNITS = 10;
@@ -159,8 +177,11 @@ function tradeAction(
 
 function planSells(state: GameState, market: PortMarket): TradeAction[] {
   return Object.entries(state.cargo)
-    .filter(([, qty]) => qty > 0)
-    .map(([symbol, qty]) => ({ element: elementOf(symbol), qty }))
+    .map(([symbol, qty]) => ({
+      element: elementOf(symbol),
+      qty: qty - reservedUnits(state, symbol),
+    }))
+    .filter(({ qty }) => qty > 0)
     .sort((a, b) => market.prices[b.element.symbol].bid - market.prices[a.element.symbol].bid)
     .map(({ element, qty }) =>
       tradeAction('SELL', element, qty, market.prices[element.symbol].bid)
@@ -216,6 +237,239 @@ function surplusWanted(state: GameState): boolean {
 function sweepWanted(state: GameState, body: CelestialBody): boolean {
   return (
     surplusWanted(state) && cargoUnits(state) < HOLD_LIMIT_UNITS && body.minableElements.length > 0
+  );
+}
+
+// ── Contracts (Job Board) ────────────────────────────────────────────────────
+
+/**
+ * Contracts the bot has already taken this run. The Job Board deterministically
+ * re-offers a contract after it is delivered or expires, so without this memory the
+ * bot would farm the same listing forever. Reset by `runSimulation`.
+ */
+const botContractIds = new Set<string>();
+
+interface TourStop {
+  readonly id: string;
+  /** Seconds left to reach this stop. */
+  readonly deadline: number;
+}
+
+interface TourPlan {
+  readonly energy: number;
+}
+
+type KnownSubgraph = ReturnType<typeof getKnownUniverseSubgraph>;
+
+// Copy-on-write keeps these arrays referentially stable until the map actually
+// changes, so the fog-of-war subgraph and its Dijkstra tables are cached on identity.
+const subgraphCache = new WeakMap<object, WeakMap<object, KnownSubgraph>>();
+const tableCache = new WeakMap<object, Map<string, PathTable>>();
+
+function knownSubgraph(state: GameState): KnownSubgraph {
+  const byScanned = subgraphCache.get(state.revealedNodeIds) ?? new WeakMap();
+  subgraphCache.set(state.revealedNodeIds, byScanned);
+  const cached = byScanned.get(state.scannedSystemIds);
+  if (cached) return cached;
+  const graph = getKnownUniverseSubgraph(
+    state.universeNodes,
+    state.universeEdges,
+    state.revealedNodeIds,
+    state.scannedSystemIds
+  );
+  byScanned.set(state.scannedSystemIds, graph);
+  return graph;
+}
+
+const jobsCache = new WeakMap<object, WeakMap<object, Map<string, readonly ContractListing[]>>>();
+
+/**
+ * The fog-filtered board for a port, cached while the charted map is unchanged (the
+ * engine's own filter is the source of truth; only held contracts are removed here).
+ */
+function offersAt(state: GameState, systemId: string): readonly ContractListing[] {
+  const byScanned = jobsCache.get(state.revealedNodeIds) ?? new WeakMap();
+  jobsCache.set(state.revealedNodeIds, byScanned);
+  const bySystem =
+    byScanned.get(state.scannedSystemIds) ?? new Map<string, readonly ContractListing[]>();
+  byScanned.set(state.scannedSystemIds, bySystem);
+  const board =
+    bySystem.get(systemId) ?? getAvailableJobsForPort({ ...state, activeContracts: [] }, systemId);
+  bySystem.set(systemId, board);
+  const held = contractIds(state);
+  return board.filter((listing) => !held.has(listing.id));
+}
+
+function pathTable(edges: readonly RouteEdge[], source: string): PathTable {
+  const bySource = tableCache.get(edges) ?? new Map<string, PathTable>();
+  tableCache.set(edges, bySource);
+  const cached = bySource.get(source);
+  if (cached) return cached;
+  const table = shortestPaths(edges, source);
+  bySource.set(source, table);
+  return table;
+}
+
+function pathSeconds(state: GameState, from: string, stops: readonly string[]): number {
+  let at = from;
+  let seconds = 0;
+  for (const stop of stops) {
+    seconds += legMetrics(state, at, stop).durationSeconds;
+    at = stop;
+  }
+  return seconds;
+}
+
+function nearestStop(table: PathTable, pending: readonly TourStop[]): TourStop {
+  const rank = (s: TourStop): number => table.dist.get(s.id) ?? Infinity;
+  return [...pending].sort((a, b) => rank(a) - rank(b) || a.deadline - b.deadline)[0];
+}
+
+/**
+ * Nearest-neighbour delivery tour over the known map. Null when a stop is unreachable
+ * or a deadline cannot be met by pure travel time; otherwise the total energy needed.
+ */
+function planTour(state: GameState, stops: readonly TourStop[]): TourPlan | null {
+  const edges = knownSubgraph(state).knownEdges;
+  let at = state.currentLocationId;
+  let pending = stops;
+  let elapsed = 0;
+  let energy = 0;
+  while (pending.length > 0) {
+    const table = pathTable(edges, at);
+    if (pending.some((s) => !table.dist.has(s.id))) return null;
+    const next = nearestStop(table, pending);
+    elapsed += pathSeconds(state, at, pathTo(table, at, next.id));
+    if (elapsed > next.deadline - 1) return null;
+    energy += table.dist.get(next.id) ?? 0;
+    at = next.id;
+    pending = pending.filter((s) => s !== next);
+  }
+  return { energy };
+}
+
+function reservedUnits(state: GameState, symbol: string): number {
+  return state.activeContracts
+    .filter((c) => c.kind === 'element_supply' && c.elementSymbol === symbol)
+    .reduce((sum, c) => sum + (c.elementQuantity ?? 0), 0);
+}
+
+function cargoCovers(state: GameState, listing: ContractListing): boolean {
+  if (listing.kind !== 'element_supply') return true;
+  const symbol = listing.elementSymbol ?? '';
+  const free = (state.cargo[symbol] ?? 0) - reservedUnits(state, symbol);
+  return free >= (listing.elementQuantity ?? 0);
+}
+
+/** An active contract the bot can still deliver (time left and, for supply orders, the cargo). */
+function isPursuable(state: GameState, contract: ActiveContract): boolean {
+  if (contract.remainingSeconds <= 0) return false;
+  if (contract.kind !== 'element_supply') return true;
+  return (state.cargo[contract.elementSymbol ?? ''] ?? 0) >= (contract.elementQuantity ?? 0);
+}
+
+/** Nearest system (by energy) holding a deliverable active contract, or null. */
+function contractGoal(state: GameState): string | null {
+  const stops = state.activeContracts
+    .filter((c) => isPursuable(state, c) && c.destinationSystemId !== state.currentLocationId)
+    .map((c) => ({ id: c.destinationSystemId, deadline: c.remainingSeconds }));
+  if (stops.length === 0) return null;
+  const table = pathTable(knownSubgraph(state).knownEdges, state.currentLocationId);
+  const reachable = stops.filter((s) => table.dist.has(s.id));
+  return reachable.length === 0 ? null : nearestStop(table, reachable).id;
+}
+
+function deliverableHere(state: GameState): ActiveContract | undefined {
+  return state.activeContracts.find((c) => getDeliveryBlocker(state, c) === null);
+}
+
+interface ContractPick {
+  readonly listing: ContractListing;
+  readonly energy: number;
+}
+
+/**
+ * Best contract to take at the current port: highest payout per energy among the
+ * listings whose whole delivery tour (with the contracts already held) fits the
+ * energy budget and every deadline. With nothing held the bot may first recharge, so
+ * the budget is a full tank; otherwise it is the energy on hand (waiting would burn
+ * the clocks of the contracts it already carries).
+ */
+function pickContract(state: GameState): ContractPick | null {
+  const key = [
+    state.activeContracts,
+    state.revealedNodeIds,
+    state.scannedSystemIds,
+    state.cargo,
+    state.currentLocationId,
+    state.credits,
+    state.currentEnergy,
+  ];
+  if (lastPick && lastPick.key.every((part, i) => part === key[i])) return lastPick.pick;
+  const pick = choosePick(state);
+  lastPick = { key, pick };
+  return pick;
+}
+
+/** The bot polls the same dock state several times per visit; remember the last verdict. */
+let lastPick: { key: readonly unknown[]; pick: ContractPick | null } | null = null;
+
+function choosePick(state: GameState): ContractPick | null {
+  const here = state.currentLocationId;
+  if (state.activeContracts.length >= MAX_ACTIVE_CONTRACTS) return null;
+  if (!state.universeNodes[here]?.hasSpaceport) return null;
+  const budget = state.activeContracts.length === 0 ? state.maxEnergy : state.currentEnergy;
+  const held = state.activeContracts
+    .filter((c) => isPursuable(state, c))
+    .map((c) => ({ id: c.destinationSystemId, deadline: c.remainingSeconds }));
+  let best: (ContractPick & { score: number }) | null = null;
+  for (const listing of offersAt(state, here)) {
+    if (botContractIds.has(listing.id) || listing.depositCredits > state.credits) continue;
+    if (!cargoCovers(state, listing)) continue;
+    const stop = { id: listing.destinationSystemId, deadline: listing.timeLimitSeconds };
+    const plan = planTour(state, [...held, stop]);
+    if (!plan || plan.energy > budget) continue;
+    const score = listing.bidCredits / (plan.energy + 1);
+    if (best === null || score > best.score) best = { listing, energy: plan.energy, score };
+  }
+  return best;
+}
+
+function completeHere(state: GameState): Decision | null {
+  const contract = deliverableHere(state);
+  if (!contract) return null;
+  const payload = { contractId: contract.id };
+  return decide({ type: 'COMPLETE_CONTRACT', payload }, `deliver ${contract.id}`);
+}
+
+/** Dock behaviour for contracts: turn in deliverables, board the job board, or set off to deliver. */
+function decideContractsAtDock(state: GameState): Decision | null {
+  const delivery = completeHere(state);
+  if (delivery) return delivery;
+  const pick = pickContract(state);
+  if (pick) {
+    if (state.activeContracts.length === 0 && state.currentEnergy < state.maxEnergy) {
+      return waitForEnergy(state, state.maxEnergy, 'recharge before taking contracts');
+    }
+    return state.gamePhase === 'SPACEPORT_WELCOME'
+      ? decide({ type: 'ENTER_JOB_BOARD' }, `job board: ${pick.listing.id}`)
+      : decide({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } }, 'job board');
+  }
+  return contractGoal(state) ? decideNavigation(state) : null;
+}
+
+function decideJobBoard(state: GameState): Decision {
+  const delivery = completeHere(state);
+  if (delivery) return delivery;
+  const pick = pickContract(state);
+  if (!pick || pick.energy > state.currentEnergy) {
+    return decide({ type: 'LEAVE_JOB_BOARD' }, 'no feasible contracts left');
+  }
+  botContractIds.add(pick.listing.id);
+  const { listing } = pick;
+  return decide(
+    { type: 'ACCEPT_CONTRACT', payload: { contract: listing } },
+    `accept ${listing.id} (${listing.distanceTier}, ${listing.riskTier}) +${listing.bidCredits}`
   );
 }
 
@@ -295,13 +549,8 @@ interface KnownMap {
 }
 
 function knownMap(state: GameState): KnownMap {
-  const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
-    state.universeNodes,
-    state.universeEdges,
-    state.revealedNodeIds,
-    state.scannedSystemIds
-  );
-  return { nodes: knownNodes, table: shortestPaths(knownEdges, state.currentLocationId) };
+  const { knownNodes, knownEdges } = knownSubgraph(state);
+  return { nodes: knownNodes, table: pathTable(knownEdges, state.currentLocationId) };
 }
 
 /** Best revealed system by (undiscovered rarity weight) ÷ (energy cost + 1). */
@@ -338,6 +587,7 @@ function isScannedHere(state: GameState): boolean {
 
 /**
  * Where to go next, as a stop list from the current system. Priority:
+ * (0) the nearest system with a deliverable active contract,
  * (1) the revealed system with the best undiscovered-element payoff,
  * (2) once the current system is scanned, the nearest unscanned frontier,
  * (3) otherwise null — the caller scans in place.
@@ -345,18 +595,30 @@ function isScannedHere(state: GameState): boolean {
 function chooseDestination(state: GameState): string[] | null {
   const map = knownMap(state);
   const target =
-    bestHintTarget(state, map) ?? (isScannedHere(state) ? nearestUnscanned(state, map) : null);
+    contractGoal(state) ??
+    bestHintTarget(state, map) ??
+    (isScannedHere(state) ? nearestUnscanned(state, map) : null);
   return target === null ? null : pathTo(map.table, state.currentLocationId, target);
 }
 
-function legMetrics(state: GameState, fromId: string, toId: string) {
+type LegMetrics = ReturnType<typeof getEdgeTravelMetrics>;
+const legCache = new WeakMap<object, Map<string, LegMetrics>>();
+
+function legMetrics(state: GameState, fromId: string, toId: string): LegMetrics {
+  const legs = legCache.get(state.universeEdges) ?? new Map<string, LegMetrics>();
+  legCache.set(state.universeEdges, legs);
+  const key = fromId < toId ? `${fromId}|${toId}` : `${toId}|${fromId}`;
+  const cached = legs.get(key);
+  if (cached) return cached;
   const edge = state.universeEdges.find(
     (e) =>
       (e.sourceId === fromId && e.targetId === toId) ||
       (e.sourceId === toId && e.targetId === fromId)
   );
   if (!edge) throw new Error(`No hyperlane ${fromId} ↔ ${toId}`);
-  return getEdgeTravelMetrics(edge.distanceLY);
+  const metrics = getEdgeTravelMetrics(edge.distanceLY);
+  legs.set(key, metrics);
+  return metrics;
 }
 
 function engageOrWait(state: GameState): Decision {
@@ -412,6 +674,8 @@ function pickLocalBody(state: GameState): CelestialBody | null {
 }
 
 function decideDock(state: GameState): Decision {
+  const contract = decideContractsAtDock(state);
+  if (contract) return contract;
   const docked = state.gamePhase === 'SPACEPORT_WELCOME';
   if (canTradeHere(state)) {
     return docked
@@ -515,6 +779,7 @@ const PHASE_DECIDERS: Readonly<Record<GamePhase, (state: GameState) => Decision>
   SPACEPORT_WELCOME: decideDock,
   STAR_SYSTEM_HUB: decideDock,
   SPACEPORT_MARKET: decideMarket,
+  SPACEPORT_JOB_BOARD: decideJobBoard,
   IN_TRANSIT: decideTransit,
   // Optimal survival: pulse-evade immediately (keeps cargo, costs nothing).
   PIRATE_ENCOUNTER: () => decide({ type: 'EVADE_PULSE', payload: { evaded: true } }, 'evade'),
@@ -624,6 +889,7 @@ interface SimStats {
   readonly warps: number;
   /** Simulated game time (sum of clock ticks that actually elapsed). */
   readonly gameSeconds: number;
+  readonly contracts: ContractStats;
 }
 
 interface SimOutcome {
@@ -644,6 +910,154 @@ interface SimOptions {
   readonly maxActions?: number;
   readonly slaMs?: number;
   readonly solver?: (state: GameState) => Decision;
+}
+
+// ── Contract ledger (engine verification) ────────────────────────────────────
+
+interface ContractStats {
+  readonly accepted: number;
+  readonly completed: number;
+  readonly expired: number;
+  readonly passengersDelivered: number;
+  readonly suppliesDelivered: number;
+  /** Credits earned minus deposits paid across every contract event. */
+  readonly netCredits: number;
+  /** Deepest tier ladder reached (distinct distance tiers accepted). */
+  readonly tiers: readonly string[];
+}
+
+const NO_CONTRACT_STATS: ContractStats = {
+  accepted: 0,
+  completed: 0,
+  expired: 0,
+  passengersDelivered: 0,
+  suppliesDelivered: 0,
+  netCredits: 0,
+  tiers: [],
+};
+
+function contractIds(state: GameState): ReadonlySet<string> {
+  return new Set(state.activeContracts.map((c) => c.id));
+}
+
+function addedContracts(before: GameState, after: GameState): ActiveContract[] {
+  const had = contractIds(before);
+  return after.activeContracts.filter((c) => !had.has(c.id));
+}
+
+function removedContracts(before: GameState, after: GameState): ActiveContract[] {
+  const has = contractIds(after);
+  return before.activeContracts.filter((c) => !has.has(c.id));
+}
+
+function structuralContractProblem(state: GameState): string | null {
+  const ids = contractIds(state);
+  if (state.activeContracts.length > MAX_ACTIVE_CONTRACTS) return 'more than 4 active contracts';
+  if (ids.size !== state.activeContracts.length) return 'duplicate active contract ids';
+  if (state.activeContracts.some((c) => !(c.remainingSeconds > 0))) {
+    return 'active contract with no time left';
+  }
+  const stray = Object.keys(state.cargo).find((symbol) => !ELEMENT_BY_SYMBOL.has(symbol));
+  return stray ? `non-element cargo "${stray}" (passengers must stay in activeContracts)` : null;
+}
+
+function acceptProblem(before: GameState, after: GameState): string | null {
+  const [taken] = addedContracts(before, after);
+  if (!taken || after.activeContracts.length !== before.activeContracts.length + 1) {
+    return 'ACCEPT_CONTRACT must add exactly one contract';
+  }
+  if (before.credits - after.credits !== taken.depositCredits) {
+    return `deposit mismatch: paid ${before.credits - after.credits}, owed ${taken.depositCredits}`;
+  }
+  const onBoard = before.currentLocationId === taken.originSystemId;
+  return onBoard && taken.remainingSeconds === taken.timeLimitSeconds
+    ? null
+    : 'accepted contract has the wrong origin or a started clock';
+}
+
+function completeProblem(before: GameState, after: GameState): string | null {
+  const [done] = removedContracts(before, after);
+  if (!done || after.activeContracts.length !== before.activeContracts.length - 1) {
+    return 'COMPLETE_CONTRACT must remove exactly one contract';
+  }
+  const payout = done.bidCredits + done.depositCredits;
+  if (after.credits - before.credits !== payout) {
+    return `payout mismatch: got ${after.credits - before.credits}, expected ${payout}`;
+  }
+  if (done.destinationSystemId !== before.currentLocationId) return 'delivered off-destination';
+  if (done.kind !== 'element_supply') return null;
+  const symbol = done.elementSymbol ?? '';
+  const spent = (before.cargo[symbol] ?? 0) - (after.cargo[symbol] ?? 0);
+  return spent === done.elementQuantity ? null : `supply order took ${spent} ${symbol}`;
+}
+
+function clockProblem(before: GameState, after: GameState, deltaSeconds: number): string | null {
+  const gone = removedContracts(before, after);
+  const expiredIds = new Set(after.recentExpiredContracts.map((n) => n.id));
+  const late = gone.find((c) => c.remainingSeconds > deltaSeconds || !expiredIds.has(c.id));
+  if (late) return `contract ${late.id} left the board without expiring`;
+  const kept = after.activeContracts.find((c) => {
+    const old = before.activeContracts.find((b) => b.id === c.id);
+    return !old || Math.abs(old.remainingSeconds - deltaSeconds - c.remainingSeconds) > 1e-6;
+  });
+  if (kept) return `contract ${kept.id} clock drifted`;
+  return after.credits === before.credits ? null : 'a clock tick changed credits';
+}
+
+/** Per-step audit of every contract mutation; returns the first violated rule, if any. */
+function contractLedgerFailure(
+  before: GameState,
+  after: GameState,
+  action: GameAction
+): Failure | null {
+  const rejected = after === before;
+  let problem: string | null = null;
+  if (action.type === 'ACCEPT_CONTRACT') {
+    problem = rejected
+      ? 'engine rejected a contract the solver judged acceptable'
+      : acceptProblem(before, after);
+  } else if (action.type === 'COMPLETE_CONTRACT') {
+    problem = rejected
+      ? 'engine rejected a delivery the solver judged complete'
+      : completeProblem(before, after);
+  } else if (action.type === 'TICK' && !rejected) {
+    problem = clockProblem(before, after, action.payload.deltaSeconds);
+  }
+  problem ??= structuralContractProblem(after);
+  return problem ? { kind: 'INVARIANT', detail: `contracts: ${problem}` } : null;
+}
+
+function tallyContracts(
+  stats: ContractStats,
+  before: GameState,
+  after: GameState,
+  action: GameAction
+): ContractStats {
+  if (after === before) return stats;
+  if (action.type === 'ACCEPT_CONTRACT') {
+    const [taken] = addedContracts(before, after);
+    return {
+      ...stats,
+      accepted: stats.accepted + 1,
+      netCredits: stats.netCredits + after.credits - before.credits,
+      tiers: stats.tiers.includes(taken.distanceTier)
+        ? stats.tiers
+        : [...stats.tiers, taken.distanceTier],
+    };
+  }
+  if (action.type === 'COMPLETE_CONTRACT') {
+    const [done] = removedContracts(before, after);
+    const supply = done.kind === 'element_supply';
+    return {
+      ...stats,
+      completed: stats.completed + 1,
+      passengersDelivered: stats.passengersDelivered + (supply ? 0 : 1),
+      suppliesDelivered: stats.suppliesDelivered + (supply ? 1 : 0),
+      netCredits: stats.netCredits + after.credits - before.credits,
+    };
+  }
+  const lapsed = removedContracts(before, after).length;
+  return lapsed === 0 ? stats : { ...stats, expired: stats.expired + lapsed };
 }
 
 function checkInvariants(state: GameState): string | null {
@@ -669,7 +1083,7 @@ function elapsedGameSeconds(r: TrailRecord): number {
   return r.action.payload.deltaSeconds;
 }
 
-function summarize(trail: readonly TrailRecord[]): SimStats {
+function summarize(trail: readonly TrailRecord[], contracts: ContractStats): SimStats {
   const count = (pred: (r: TrailRecord) => boolean): number => trail.filter(pred).length;
   return {
     pirateEncounters: count((r) => r.toPhase === 'PIRATE_ENCOUNTER'),
@@ -678,6 +1092,7 @@ function summarize(trail: readonly TrailRecord[]): SimStats {
     trades: count((r) => r.action.type === 'EXECUTE_TRADE'),
     warps: count((r) => r.action.type === 'ENGAGE_WARP'),
     gameSeconds: trail.reduce((sum, r) => sum + elapsedGameSeconds(r), 0),
+    contracts,
   };
 }
 
@@ -709,6 +1124,9 @@ export function runSimulation(options: SimOptions): SimOutcome {
   const world = createWorld(seed, adversity);
   let failure: Failure | null = null;
   let stalls = 0;
+  let contracts = NO_CONTRACT_STATS;
+  botContractIds.clear();
+  lastPick = null;
 
   while (state.gamePhase !== 'CODEX_VICTORY' && failure === null) {
     if (steps >= maxActions) {
@@ -738,7 +1156,10 @@ export function runSimulation(options: SimOptions): SimOutcome {
     }
     trail.push(record(steps, event ? 'world' : 'bot', step, before, state));
     stalls = event || state !== before ? 0 : stalls + 1;
-    failure = stalls >= STALL_LIMIT ? stallFailure(step, stalls) : invariantFailure(state);
+    contracts = tallyContracts(contracts, before, state, step.action);
+    failure =
+      (stalls >= STALL_LIMIT ? stallFailure(step, stalls) : invariantFailure(state)) ??
+      contractLedgerFailure(before, state, step.action);
   }
 
   const elapsedMs = performance.now() - startedAt;
@@ -753,7 +1174,7 @@ export function runSimulation(options: SimOptions): SimOutcome {
     finalState: state,
     trail,
     transitions,
-    stats: summarize(trail),
+    stats: summarize(trail, contracts),
   };
 }
 
@@ -941,9 +1362,29 @@ describe('QA-003 endgame playthrough bot', () => {
     expect(pirateLosses > 0).toBe(entry.adversity.breachRate > 0);
     expect(outcome.stats.gameSeconds).toBeGreaterThan(0);
     expect(towRecoveries > 0).toBe(entry.adversity.unsafeTouchdownRate > 0);
+
+    // Contracts were used and fully accounted for: every accepted order was delivered,
+    // expired, or is still held at victory.
+    const { accepted, completed: delivered, expired } = outcome.stats.contracts;
+    expect(delivered).toBeGreaterThan(0);
+    expect(accepted - delivered - expired).toBe(outcome.finalState.activeContracts.length);
   });
 
-  test('entire basket finishes inside a single 2s SLA window', () => {
+  test('across the basket the bot exercises every contract path', () => {
+    if (completed.length < BASKET.length) return;
+    const sum = (pick: (c: ContractStats) => number): number =>
+      completed.reduce((total, o) => total + pick(o.stats.contracts), 0);
+    const tiers = new Set(completed.flatMap((o) => o.stats.contracts.tiers));
+    expect(sum((c) => c.completed)).toBeGreaterThanOrEqual(40);
+    expect(sum((c) => c.passengersDelivered)).toBeGreaterThan(0);
+    expect(sum((c) => c.suppliesDelivered)).toBeGreaterThan(0);
+    expect(sum((c) => c.expired)).toBeGreaterThan(0);
+    expect([...tiers].sort()).toEqual(['epic', 'local', 'mid_range']);
+    // Contracts pay: the bot nets positive credits across the basket.
+    expect(sum((c) => c.netCredits)).toBeGreaterThan(0);
+  });
+
+  test('entire basket finishes inside a single SLA window', () => {
     // Runs after the per-seed cases (declaration order); skipped if they were filtered out.
     if (completed.length < BASKET.length) return;
     const total = completed.reduce((sum, o) => sum + o.elapsedMs, 0);
@@ -962,6 +1403,56 @@ describe('QA-003 endgame playthrough bot', () => {
     const b = runSimulation({ seed: entry.seed, adversity: entry.adversity });
     assertOk(a);
     expect(b.trail.map((r) => r.action)).toEqual(a.trail.map((r) => r.action));
+  });
+});
+
+describe('QA-003 contract mechanics through the harness', () => {
+  const entry = BASKET[0];
+
+  test('an abandoned contract expires: deposit forfeited, slot freed, notice recorded', () => {
+    const idle = (s: GameState): Decision => {
+      const held = s.activeContracts[0];
+      if (s.gamePhase === 'INSTALL_GATE') return solveNextActionWithReason(s);
+      if (held && s.gamePhase === 'SPACEPORT_JOB_BOARD') {
+        return decide({ type: 'LEAVE_JOB_BOARD' }, 'leave with the order unfilled');
+      }
+      if (held) return wait(held.remainingSeconds + 5, 'let the contract lapse');
+      if (s.gamePhase === 'SPACEPORT_WELCOME') return decide({ type: 'ENTER_JOB_BOARD' }, 'board');
+      const affordable = getAvailableJobsForPort(s, s.currentLocationId).filter(
+        (offer) => offer.depositCredits <= s.credits
+      );
+      const contract = affordable.sort((a, b) => a.depositCredits - b.depositCredits)[0];
+      return decide({ type: 'ACCEPT_CONTRACT', payload: { contract } }, 'take the cheapest order');
+    };
+    const outcome = runSimulation({
+      seed: entry.seed,
+      adversity: CALM,
+      maxActions: 5,
+      solver: idle,
+    });
+    // The ledger audit ran on every step; only the deliberate step cap ends the run.
+    expect(outcome.failure?.kind).toBe('STEP_CAP');
+    const { accepted, completed: done, expired } = outcome.stats.contracts;
+    expect([accepted, done, expired]).toEqual([1, 0, 1]);
+    const { finalState } = outcome;
+    const notice = finalState.recentExpiredContracts[0];
+    expect(finalState.activeContracts).toEqual([]);
+    expect(finalState.credits).toBe(100 - notice.depositCredits);
+    expect(outcome.stats.contracts.netCredits).toBe(-notice.depositCredits);
+  });
+
+  test('the ledger audit flags an engine that mis-pays a delivery', () => {
+    const state = createInitialGameState(entry.seed);
+    const held: ActiveContract = {
+      ...getAvailableJobsForPort(state, 'sol')[0],
+      acceptedAtElapsedSeconds: 0,
+      remainingSeconds: 600,
+    };
+    const before = { ...state, activeContracts: [held], gamePhase: 'SPACEPORT_WELCOME' as const };
+    const delivered = { ...before, activeContracts: [], credits: before.credits + 1 };
+    const action: GameAction = { type: 'COMPLETE_CONTRACT', payload: { contractId: held.id } };
+    expect(contractLedgerFailure(before, delivered, action)?.detail).toMatch(/payout mismatch/);
+    expect(contractLedgerFailure(before, before, action)?.detail).toMatch(/rejected a delivery/);
   });
 });
 

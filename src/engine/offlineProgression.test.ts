@@ -74,6 +74,76 @@ describe('formatElapsedDuration', () => {
   });
 });
 
+// ── Contract expiry while offline ─────────────────────────────────────────────
+
+describe('offline contract timers', () => {
+  const contract = (remainingSeconds: number, id = 'job-sol-0') => ({
+    id,
+    kind: 'element_supply' as const,
+    distanceTier: 'local' as const,
+    riskTier: 'priority' as const,
+    elementSymbol: 'Fe',
+    elementQuantity: 4,
+    originSystemId: 'sol',
+    destinationSystemId: 'sys-001',
+    hopCount: 1,
+    timeLimitSeconds: 600,
+    bidCredits: 300,
+    depositCredits: 75,
+    acceptedAtElapsedSeconds: 0,
+    remainingSeconds,
+  });
+  const SIXTY_FIVE_S = 65_000;
+
+  it('counts contract timers down across the offline stretch', () => {
+    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', activeContracts: [contract(600)] });
+    const r = resolve(state, NOW_MS - SIXTY_FIVE_S);
+    expect(r.state.activeContracts[0].remainingSeconds).toBe(535);
+    expect(r.state.elapsedSeconds).toBe(65);
+    expect(r.summary.expiredContracts).toBeUndefined();
+  });
+
+  it('expires a contract that ran out offline: frees the slot, notice + summary', () => {
+    const state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      activeContracts: [contract(30, 'job-sol-0'), contract(900, 'job-sol-1')],
+    });
+    const r = resolve(state, NOW_MS - SIXTY_FIVE_S);
+    expect(r.showWelcomeBack).toBe(true);
+    expect(r.state.activeContracts.map((c) => c.id)).toEqual(['job-sol-1']);
+    expect(r.state.credits).toBe(state.credits);
+    expect(r.summary.expiredContracts).toEqual([
+      expect.objectContaining({
+        id: 'job-sol-0',
+        title: '4 Fe',
+        depositCredits: 75,
+        bidCredits: 300,
+        expiredAtTick: 65,
+      }),
+    ]);
+    expect(r.state.recentExpiredContracts).toEqual(r.summary.expiredContracts);
+  });
+
+  it('also expires contracts while a transit is resolved offline', () => {
+    const state = freshState({
+      gamePhase: 'IN_TRANSIT',
+      activeHop: hop('sol', 'sys-001', 10),
+      activeRoute: ['sys-001'],
+      activeContracts: [contract(20)],
+    });
+    const r = resolve(state, NOW_MS - SIXTY_FIVE_S);
+    expect(r.summary.arrivedAt).toBe('sys-001');
+    expect(r.summary.expiredContracts).toHaveLength(1);
+  });
+
+  it('leaves a fresh run (no saved timestamp) untouched', () => {
+    const state = freshState({ activeContracts: [contract(30)] });
+    const r = resolve(state, 0);
+    expect(r.state.activeContracts).toEqual(state.activeContracts);
+    expect(r.state.elapsedSeconds).toBe(0);
+  });
+});
+
 // ── Threshold ─────────────────────────────────────────────────────────────────
 
 describe('WelcomeBackModal threshold', () => {

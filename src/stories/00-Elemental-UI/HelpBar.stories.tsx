@@ -29,3 +29,16 @@ export const Default: Story = {
 export const Empty: Story = {
   args: { text: '' },
 };
+
+export const ContractExpiredAlert: Story = {
+  name: 'Alert (dismissible warning)',
+  args: {
+    text: 'Star system hub. Tap a body to orbit and scan it.',
+    alert: {
+      message:
+        'Contract expired: Amara Okafor (Sol → Kepler). Deposit forfeited: -48 CR. Contract value: 480 CR. 0 / 4 slots active.',
+      moreCount: 1,
+      onDismiss: () => {},
+    },
+  },
+};

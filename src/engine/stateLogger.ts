@@ -38,6 +38,7 @@ const MILESTONE_KEYS: ReadonlyArray<keyof GameState> = [
   'scannedBodyIds',
   'miningElement',
   'currentLocationId',
+  'recentExpiredContracts',
 ];
 
 function isEqual(a: unknown, b: unknown): boolean {

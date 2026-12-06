@@ -18,6 +18,7 @@ const STATIC_TITLES: Readonly<Record<string, string>> = {
   LANDING_APPROACH: 'Landing Approach',
   LANDED_MINING: 'Landed Mining',
   UNSAFE_RECOVERY: 'Unsafe Recovery',
+  SPACEPORT_JOB_BOARD: 'Job Board',
   CODEX_VICTORY: 'Victory',
   INSTALL_GATE: 'Install Required',
 };

@@ -8,11 +8,12 @@
  * timestamps are passed in explicitly. The input `GameState` is never mutated;
  * arrays are only read or copied via `slice` / spread.
  */
-import type { GameState } from './gameStateMachine.types';
+import type { ExpiredContractNotice, GameState } from './gameStateMachine.types';
 import { GAME_CONSTANTS } from './constants';
 import { applyArrivalDiscovery } from './starMapDiscovery';
 import { getElementBySymbol } from '@/lib/game';
 import { advanceMiningTime } from './mining';
+import { advanceActiveContracts, newlyExpiredNotices } from './gameStateMachine.contracts';
 
 // ── Thresholds ────────────────────────────────────────────────────────────────
 
@@ -42,6 +43,8 @@ export interface OfflineSummary {
   energyRecharged: number;
   /** Whether the 118th element was mined offline (codex completed). */
   codexVictory?: boolean;
+  /** Contracts whose timer ran out while the app was closed (deposits forfeited). */
+  expiredContracts?: readonly ExpiredContractNotice[];
 }
 
 export interface OfflineResolution {
@@ -206,5 +209,10 @@ export function resolveOfflineProgression(
     summary.energyRecharged = next.currentEnergy - idleRegenBefore;
   }
 
-  return { state: next, showWelcomeBack, elapsedMs, elapsedSeconds, summary };
+  // Contract timers run through the whole offline stretch, whatever the phase.
+  const aged = advanceActiveContracts(next, elapsedSeconds);
+  const expired = newlyExpiredNotices(next, aged);
+  if (expired.length > 0) summary.expiredContracts = expired;
+
+  return { state: aged, showWelcomeBack, elapsedMs, elapsedSeconds, summary };
 }
