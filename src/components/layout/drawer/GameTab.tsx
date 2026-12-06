@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { InputControls } from '@/components/elements/InputControlsNamespace';
+import { isControlEnabled } from '@/lib/featureFlags';
 
 export interface GameTabProps {
   onViewGuide?: () => void;
@@ -12,6 +14,29 @@ export interface GameTabProps {
   onNewRun?: () => void;
   /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
   showWipFeatures?: boolean;
+  /** Whether the screen help bar is visible. Default: true. */
+  showHelpBar?: boolean;
+  /** Fired when the 'Show Help Bar' toggle is clicked. */
+  onToggleShowHelpBar?: () => void;
+}
+
+interface HelpBarToggleProps {
+  showHelpBar: boolean;
+  onToggleShowHelpBar: () => void;
+}
+
+/** Shows or hides the read-only help bar above every screen's action dock. */
+function HelpBarToggle({ showHelpBar, onToggleShowHelpBar }: HelpBarToggleProps) {
+  if (!isControlEnabled('game.show-help-bar', false)) return null;
+  return (
+    <InputControls.ToggleSwitch
+      checked={showHelpBar}
+      onChange={onToggleShowHelpBar}
+      label="Show Help Bar"
+      switchClassName="min-h-[44px]"
+      ariaChecked={showHelpBar}
+    />
+  );
 }
 
 /**
@@ -28,6 +53,8 @@ export function GameTab(props: GameTabProps) {
     onImportSave,
     onNewRun,
     showWipFeatures = false,
+    showHelpBar = true,
+    onToggleShowHelpBar = () => {},
   } = props;
   const importFileInput = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState(false);
@@ -100,6 +127,8 @@ export function GameTab(props: GameTabProps) {
         <ActionButton variant="destructive" className="w-full justify-start" onClick={onNewRun}>
           <span>New Run / Reset</span>
         </ActionButton>
+        <div className="border-t border-border pt-2" />
+        <HelpBarToggle showHelpBar={showHelpBar} onToggleShowHelpBar={onToggleShowHelpBar} />
       </div>
       <input ref={importFileInput} type="file" accept=".json" hidden onChange={handleImportFile} />
     </div>

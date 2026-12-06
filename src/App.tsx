@@ -196,12 +196,21 @@ function renderInstallGate(
   showWipFeatures: boolean,
   helpBar: HelpBarControl
 ) {
+  const gameTabCallbacks = buildGameTabCallbacks(
+    dispatch,
+    () => '{}',
+    () => false
+  );
+  const gameTabProps: GameTabProps = {
+    ...gameTabCallbacks,
+    showHelpBar: helpBar.visible,
+    onToggleShowHelpBar: helpBar.onToggle,
+  };
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
       <Screen
         showStatusBar={false}
         helpText={helpBar.text}
-        drawerData={{ showHelpBar: helpBar.visible, onToggleShowHelpBar: helpBar.onToggle }}
         tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
         actionDock={
           <InstallActionDock
@@ -214,6 +223,9 @@ function renderInstallGate(
             }
           />
         }
+        drawerData={{
+          game: gameTabProps,
+        }}
       >
         <InstallScreen />
       </Screen>
@@ -300,7 +312,8 @@ function renderStarTravel(
         })
       }
       onCancelHop={() => view.dispatch({ type: 'CANCEL_HOP' })}
-    />
+    />,
+    view.dispatch
   );
 }
 
@@ -529,11 +542,34 @@ function renderShell(
   debug: BottomDrawerTabData['debug'],
   showWipFeatures: boolean,
   onToggleShowWipFeatures: () => void,
-  actionDock?: React.ReactNode
+  actionDock?: React.ReactNode,
+  dispatch?: GameDispatch
 ): React.ReactNode {
-  const { credits, currentEnergy, currentLocationId, cargo, discoveredElementIds, activeRoute } =
-    state;
+  const {
+    credits,
+    currentEnergy,
+    currentLocationId,
+    cargo,
+    discoveredElementIds,
+    activeRoute,
+    maxEnergy,
+  } = state;
   const achievementsViewModel = selectAchievementsViewModel(toMilestoneSnapshot(state));
+
+  // Debug tab handlers for credits/energy
+  const handleSetCredits = (value: number) => {
+    dispatch?.({ type: 'DEBUG_SET_CREDITS', payload: { credits: value } });
+  };
+  const handleSetEnergy = (value: number) => {
+    dispatch?.({ type: 'DEBUG_SET_ENERGY', payload: { energy: value } });
+  };
+
+  // Game tab gets the help bar toggle
+  const gameTabProps: GameTabProps = {
+    ...gameTabCallbacks,
+    showHelpBar: view.drawer.helpBar.visible,
+    onToggleShowHelpBar: view.drawer.helpBar.onToggle,
+  };
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
@@ -556,12 +592,10 @@ function renderShell(
         helpText={view.drawer.helpBar.text}
         helpAlert={view.drawer.helpBar.alert}
         drawerData={{
-          showHelpBar: view.drawer.helpBar.visible,
-          onToggleShowHelpBar: view.drawer.helpBar.onToggle,
           currentLocationId,
           activeRoute: [...activeRoute],
           currentEnergy,
-          maxEnergy: state.maxEnergy,
+          maxEnergy,
           // Engine-computed summary (generated-universe edges); NavTab's legacy fallback
           // only knows the static starmap edges and renders 0 hops for generated routes.
           summary: view.summary,
@@ -584,7 +618,7 @@ function renderShell(
                   { type: string; payload?: Record<string, unknown> } | undefined,
               })
             ) ?? [],
-          game: gameTabCallbacks,
+          game: gameTabProps,
           nodes: mapNodes,
           edges: mapEdges,
           onEditModeNodeTap: view.onEditModeNodeTap,
@@ -600,6 +634,11 @@ function renderShell(
           showWipFeatures,
           onToggleShowWipFeatures,
           achievementsViewModel,
+          // Debug tab: credits/energy controls
+          credits,
+          onSetCredits: handleSetCredits,
+          energy: currentEnergy,
+          onSetEnergy: handleSetEnergy,
         }}
       >
         {children}
@@ -630,7 +669,8 @@ function renderShellScreen(
       debug,
       showWipFeatures,
       onToggleShowWipFeatures,
-      actionDock
+      actionDock,
+      view.dispatch
     );
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check -- exhaustive over GamePhase union
   switch (state.gamePhase) {

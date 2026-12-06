@@ -251,7 +251,9 @@ export type GameAction =
   | { type: 'CHART_FRONTIER_EDGE'; payload: { frontierNodeId: string } }
   | { type: 'BUY_PROBE'; payload: { tierId: ProbeTierId } }
   | { type: 'LAUNCH_PROBE'; payload: { tierId: ProbeTierId; direction: ProbeDirection } }
-  | { type: 'DISMISS_PROBE_NOTICE' };
+  | { type: 'DISMISS_PROBE_NOTICE' }
+  | { type: 'DEBUG_SET_CREDITS'; payload: { credits: number } }
+  | { type: 'DEBUG_SET_ENERGY'; payload: { energy: number } };
 
 /** Dispatch signature shared by the hooks layer and screen components. */
 export type GameDispatch = (action: GameAction) => void;

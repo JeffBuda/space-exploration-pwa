@@ -72,6 +72,14 @@ export interface BottomDrawerTabData {
   showHelpBar?: boolean;
   /** Debug tab: handler for toggling 'Show Help Bar'. */
   onToggleShowHelpBar?: () => void;
+  /** Debug tab: current credits value. */
+  credits?: number;
+  /** Debug tab: handler for setting credits. */
+  onSetCredits?: (credits: number) => void;
+  /** Debug tab: current energy value. */
+  energy?: number;
+  /** Debug tab: handler for setting energy. */
+  onSetEnergy?: (energy: number) => void;
   /** Nav tab callbacks, wired to gameReducer by the shell. */
   onEditModeNodeTap?: (nodeId: string) => void;
   onClearRoute?: () => void;
@@ -200,8 +208,11 @@ function renderDebugPanel(data: BottomDrawerTabData) {
     <DebugTab
       showWipFeatures={data.showWipFeatures ?? false}
       onToggleShowWipFeatures={data.onToggleShowWipFeatures ?? (() => {})}
-      showHelpBar={data.showHelpBar ?? true}
-      onToggleShowHelpBar={data.onToggleShowHelpBar ?? (() => {})}
+      credits={data.credits ?? 0}
+      onSetCredits={data.onSetCredits ?? (() => {})}
+      energy={data.energy ?? 0}
+      maxEnergy={data.maxEnergy ?? 100}
+      onSetEnergy={data.onSetEnergy ?? (() => {})}
     />
   );
 }

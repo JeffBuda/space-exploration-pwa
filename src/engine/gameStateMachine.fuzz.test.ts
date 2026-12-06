@@ -332,6 +332,14 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
     },
   }),
   DISMISS_PROBE_NOTICE: bare('DISMISS_PROBE_NOTICE'),
+  DEBUG_SET_CREDITS: ({ i }) => ({
+    type: 'DEBUG_SET_CREDITS',
+    payload: { credits: i.junk ? -i.b : i.b % 1000000 },
+  }),
+  DEBUG_SET_ENERGY: ({ i, s }) => ({
+    type: 'DEBUG_SET_ENERGY',
+    payload: { energy: i.junk ? -i.b : i.b % (s.maxEnergy + 1) },
+  }),
 };
 
 function materialize(state: GameState, intent: Intent): GameAction {

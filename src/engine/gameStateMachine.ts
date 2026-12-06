@@ -73,6 +73,8 @@ import {
   handleAcceptContract,
   handleCompleteContract,
   handleDismissExpiredContractNotice,
+  handleDebugSetCredits,
+  handleDebugSetEnergy,
 } from './gameStateMachine.contracts';
 
 // Re-export the public API from a single module.
@@ -188,6 +190,8 @@ const HANDLERS: Record<string, StateHandler> = {
   BUY_PROBE: (state, action) => handleBuyProbe(state, action),
   LAUNCH_PROBE: (state, action) => handleLaunchProbe(state, action),
   DISMISS_PROBE_NOTICE: handleDismissProbeNotice,
+  DEBUG_SET_CREDITS: (state, action) => handleDebugSetCredits(state, action),
+  DEBUG_SET_ENERGY: (state, action) => handleDebugSetEnergy(state, action),
 };
 
 // ── Reducer ──────────────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type ReactNode } from 'react';
+import { type ChangeEvent, type ReactNode, useId } from 'react';
 import { ActionButton } from './ActionButton';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -43,79 +43,77 @@ function StepperButton({
 }
 
 function StepperInput({
-  localValue,
-  handleInput,
+  value,
+  onChange,
   disabled,
   ariaLabel,
+  inputId,
 }: {
-  localValue: number;
-  handleInput: (e: ChangeEvent<HTMLInputElement>) => void;
+  value: number;
+  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
   disabled: boolean;
   ariaLabel?: string;
+  inputId?: string;
 }) {
   return (
     <Input
       type="number"
-      value={localValue}
-      onChange={handleInput}
+      value={value}
+      onChange={onChange}
       disabled={disabled}
       inputMode="numeric"
       className="min-h-[44px] w-20 text-center font-mono text-sm"
       aria-label={ariaLabel}
+      id={inputId}
     />
   );
 }
 
 function StepperButtons({
-  localValue,
+  value,
   min,
   max,
   disabled,
   maxButtonLabel,
-  handleDecrement,
-  handleIncrement,
-  handleSetMax,
-  handleInput,
+  onDecrement,
+  onIncrement,
+  onSetMax,
+  onInputChange,
   ariaLabel,
+  inputId,
 }: {
-  localValue: number;
+  value: number;
   min: number;
   max: number;
   disabled: boolean;
   maxButtonLabel?: string;
-  handleDecrement: () => void;
-  handleIncrement: () => void;
-  handleSetMax: () => void;
-  handleInput: (e: ChangeEvent<HTMLInputElement>) => void;
+  onDecrement: () => void;
+  onIncrement: () => void;
+  onSetMax: () => void;
+  onInputChange: (e: ChangeEvent<HTMLInputElement>) => void;
   ariaLabel?: string;
+  inputId?: string;
 }) {
   return (
     <div className="flex items-center gap-2">
-      <StepperButton
-        disabled={disabled || localValue <= min}
-        label="Decrement"
-        onClick={handleDecrement}
-      >
+      <StepperButton disabled={disabled || value <= min} label="Decrement" onClick={onDecrement}>
         -
       </StepperButton>
       <StepperInput
-        localValue={localValue}
-        handleInput={handleInput}
+        value={value}
+        onChange={onInputChange}
         disabled={disabled}
         ariaLabel={ariaLabel}
+        inputId={inputId}
       />
-      <StepperButton
-        disabled={disabled || localValue >= max}
-        label="Increment"
-        onClick={handleIncrement}
-      >
+      <StepperButton disabled={disabled || value >= max} label="Increment" onClick={onIncrement}>
         +
       </StepperButton>
       {maxButtonLabel ? (
         <StepperButton
-          disabled={disabled || localValue === max}
+          disabled={disabled || value === max}
           label={maxButtonLabel}
-          onClick={handleSetMax}
+          onClick={onSetMax}
         >
           {maxButtonLabel}
         </StepperButton>
@@ -124,47 +122,7 @@ function StepperButtons({
   );
 }
 
-function StepperControls({
-  localValue,
-  setLocalValue,
-  min,
-  max,
-  disabled,
-  maxButtonLabel,
-  onChange,
-  ariaLabel,
-}: {
-  localValue: number;
-  setLocalValue: (v: number) => void;
-  min: number;
-  max: number;
-  disabled: boolean;
-  maxButtonLabel?: string;
-  onChange: (v: number) => void;
-  ariaLabel?: string;
-}) {
-  const commit = (v: number) => {
-    const c = Math.max(min, Math.min(max, Math.floor(v)));
-    setLocalValue(c);
-    onChange(c);
-  };
-  return (
-    <StepperButtons
-      localValue={localValue}
-      min={min}
-      max={max}
-      disabled={disabled}
-      maxButtonLabel={maxButtonLabel}
-      handleDecrement={() => commit(localValue - 1)}
-      handleIncrement={() => commit(localValue + 1)}
-      handleSetMax={() => commit(max)}
-      handleInput={(e) => commit(parseInt(e.target.value, 10) || min)}
-      ariaLabel={ariaLabel}
-    />
-  );
-}
-
-/** Numeric stepper with - / + / Max buttons. */
+/** Numeric stepper with - / + / Max buttons. Fully controlled. */
 export function Stepper({
   value: v,
   min = 0,
@@ -175,19 +133,30 @@ export function Stepper({
   maxButtonLabel = 'Max',
   className,
 }: StepperProps) {
-  const [localValue, setLocalValue] = useState(v);
+  const inputId = useId();
+  const commit = (newValue: number) => {
+    const c = Math.max(min, Math.min(max, Math.floor(newValue)));
+    onChange(c);
+  };
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      {label ? <Label className="text-xs text-muted-foreground">{label}</Label> : null}
-      <StepperControls
-        localValue={localValue}
-        setLocalValue={setLocalValue}
+      {label ? (
+        <Label htmlFor={inputId} className="text-xs text-muted-foreground">
+          {label}
+        </Label>
+      ) : null}
+      <StepperButtons
+        value={v}
         min={min}
         max={max}
         disabled={disabled}
         maxButtonLabel={maxButtonLabel}
-        onChange={onChange}
+        onDecrement={() => commit(v - 1)}
+        onIncrement={() => commit(v + 1)}
+        onSetMax={() => commit(max)}
+        onInputChange={(e) => commit(parseInt(e.target.value, 10) || min)}
         ariaLabel={label}
+        inputId={inputId}
       />
     </div>
   );
