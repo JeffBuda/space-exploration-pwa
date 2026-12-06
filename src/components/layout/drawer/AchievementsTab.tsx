@@ -80,10 +80,8 @@ export function AchievementsTab({ viewModel }: AchievementsTabProps) {
         {nextGoal ? (
           <div className="mt-2 rounded-md border border-primary/30 bg-primary/10 p-2">
             <p className="text-[10px] font-medium text-primary">Next Goal</p>
-            <p className="text-[11px] font-medium text-primary-foreground">{nextGoal.spec.title}</p>
-            <p className="text-[10px] text-primary-foreground/80">
-              {nextGoal.spec.goalDescription}
-            </p>
+            <p className="text-[11px] font-medium text-foreground">{nextGoal.spec.title}</p>
+            <p className="text-[10px] text-muted-foreground">{nextGoal.spec.goalDescription}</p>
           </div>
         ) : null}
         {unlockedCount === totalCount && (
