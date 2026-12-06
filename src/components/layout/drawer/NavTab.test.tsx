@@ -116,6 +116,7 @@ describe('NavTab', () => {
     });
     expect(screen.getByTestId('probe-marker-recon')).toBeInTheDocument();
     expect(screen.getByTestId('probe-marker-readout')).toHaveTextContent('8.5 LY');
+    await userEvent.click(screen.getByRole('button', { name: /^Launch Probe/ }));
     await userEvent.click(screen.getByRole('button', { name: /Launch N/ }));
     expect(onLaunch).toHaveBeenCalledWith('recon', 'N');
   });

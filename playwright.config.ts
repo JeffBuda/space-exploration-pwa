@@ -22,7 +22,9 @@ export const BASE_USE = {
   video: 'retain-on-failure',
 } as const;
 
-const APP_URL = 'http://localhost:4173/space-exploration-pwa/';
+// The preview port is the only knob (E2E_PORT) so a stale server on 4173 can't hijack a local run.
+const APP_PORT = process.env.E2E_PORT ?? '4173';
+const APP_URL = `http://localhost:${APP_PORT}/space-exploration-pwa/`;
 const APP_MATCH = [
   'tests/e2e/uat-core-loops.spec.ts',
   'tests/e2e/browser-controls.spec.ts',
@@ -59,7 +61,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run preview -- --port 4173',
+    command: `npm run preview -- --port ${APP_PORT}`,
     url: APP_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

@@ -144,7 +144,13 @@ describe('Launch Probe', () => {
   /** A heading with a real hyperlane out of Sol in the seeded test universe. */
   const HEADING = launchableHeading();
 
+  async function openPanel(panel: HTMLElement) {
+    const toggle = within(panel).getByRole('button', { name: /^Launch Probe/ });
+    if (toggle.getAttribute('aria-expanded') !== 'true') await userEvent.click(toggle);
+  }
+
   async function launchFrom(panel: HTMLElement) {
+    await openPanel(panel);
     await userEvent.click(within(panel).getByRole('radio', { name: HEADING }));
     await userEvent.click(within(panel).getByRole('button', { name: `Launch ${HEADING}` }));
   }
@@ -161,6 +167,7 @@ describe('Launch Probe', () => {
   it('launches from the Spaceport welcome screen', async () => {
     const dispatch = renderApp({ probes: { recon: 0, survey: 1 } });
     const panel = screen.getAllByRole('region', { name: 'Launch Probe' })[0];
+    await openPanel(panel);
     await userEvent.click(within(panel).getByRole('radio', { name: 'Survey (1)' }));
     await launchFrom(panel);
     expect(dispatch).toHaveBeenCalledWith({
@@ -183,11 +190,12 @@ describe('Launch Probe', () => {
     });
   });
 
-  it('shows a Spaceport hint and a disabled Launch when no probe is owned', () => {
+  it('shows a Spaceport hint and a disabled Launch when no probe is owned', async () => {
     renderApp({ gamePhase: 'STAR_SYSTEM_HUB', probes: { recon: 0, survey: 0 } });
     const panel = screen.getAllByRole('region', { name: 'Launch Probe' })[0];
+    await openPanel(panel);
     expect(within(panel).getByText('None on board. Buy at Spaceport.')).toBeInTheDocument();
-    expect(within(panel).getByRole('button', { name: /Launch/ })).toBeDisabled();
+    expect(within(panel).getByRole('button', { name: /^Launch N/ })).toBeDisabled();
   });
 
   it('explains a heading with no hyperlane instead of launching', async () => {
@@ -201,6 +209,7 @@ describe('Launch Probe', () => {
     const away = target.x >= 0 ? 'W' : 'E';
     renderApp({ gamePhase: 'STAR_SYSTEM_HUB', probes: { recon: 1, survey: 0 }, universeEdges });
     const panel = screen.getAllByRole('region', { name: 'Launch Probe' })[0];
+    await openPanel(panel);
     await userEvent.click(within(panel).getByRole('radio', { name: away }));
     expect(within(panel).getByRole('button', { name: `Launch ${away}` })).toBeDisabled();
     expect(within(panel).getByRole('status')).toHaveTextContent('No hyperlane leaves Sol');
