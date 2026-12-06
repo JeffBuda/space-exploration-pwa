@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-const STORYBOOK_URL = 'http://localhost:6006';
+const STORYBOOK_URL = `http://localhost:${process.env.STORYBOOK_PORT ?? '6006'}`;
 const ELEMENTAL_PREFIXES = ['00-elemental-ui', '00-elemental-compositions'];
 
 async function fetchStoryIds(): Promise<string[]> {

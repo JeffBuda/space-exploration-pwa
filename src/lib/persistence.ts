@@ -108,7 +108,7 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
 function toValidPersistedRun(value: unknown): PersistedRun | null {
   const run = value as { state?: unknown; lastTimestampMs?: unknown } | null | undefined;
   if (run === null || run === undefined || typeof run !== 'object') return null;
-  const state = withContractDefaults(run.state);
+  const state = withProbeDefaults(withContractDefaults(run.state));
   return isValidGameState(state) && isValidTimestamp(run.lastTimestampMs)
     ? ({ ...run, state } as PersistedRun)
     : null;
@@ -126,6 +126,22 @@ function withContractDefaults(state: unknown): unknown {
     activeContracts: legacy.activeContracts ?? [],
     recentExpiredContracts: legacy.recentExpiredContracts ?? [],
     elapsedSeconds: legacy.elapsedSeconds ?? 0,
+  };
+}
+
+/**
+ * Save migration: runs saved before unmanned probes shipped have no probe fields.
+ * Default them so those saves keep loading instead of resetting to a fresh run.
+ */
+function withProbeDefaults(state: unknown): unknown {
+  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
+  const legacy = state as Record<string, unknown>;
+  return {
+    ...legacy,
+    probes: legacy.probes ?? { recon: 0, survey: 0 },
+    activeProbes: legacy.activeProbes ?? [],
+    latestRetiredProbeNotice: legacy.latestRetiredProbeNotice ?? null,
+    probeChartedEdgeIds: legacy.probeChartedEdgeIds ?? [],
   };
 }
 
@@ -162,7 +178,7 @@ export function importSave(json: string): PersistedRun | null {
   if (parsed === null || typeof parsed !== 'object') return null;
   const migrated = {
     ...(parsed as object),
-    state: withContractDefaults((parsed as { state?: unknown }).state),
+    state: withProbeDefaults(withContractDefaults((parsed as { state?: unknown }).state)),
   };
   return isValidSavePayload(migrated) ? migrated : null;
 }
@@ -202,6 +218,7 @@ function isValidRunState(state: Partial<GameState>): boolean {
     isBoolean(state.systemMenuOpen) &&
     isBoolean(state.debugConsoleOpen) &&
     isValidContractState(state) &&
+    isValidProbeState(state) &&
     isString(state.currentLocationId) &&
     isString(state.lastSpaceportSystemId) &&
     (state.activeHop === null || isActiveHop(state.activeHop))
@@ -214,6 +231,56 @@ function isValidContractState(state: Partial<GameState>): boolean {
     state.activeContracts.every(isActiveContractShape) &&
     Array.isArray(state.recentExpiredContracts) &&
     isValidCredits(state.elapsedSeconds)
+  );
+}
+
+function isValidProbeState(state: Partial<GameState>): boolean {
+  const { probes } = state;
+  return (
+    isPlainRecord(probes) &&
+    isWholeCount(probes.recon) &&
+    isWholeCount(probes.survey) &&
+    isStringArray(state.probeChartedEdgeIds) &&
+    Array.isArray(state.activeProbes) &&
+    state.activeProbes.every(isActiveProbeShape) &&
+    (state.latestRetiredProbeNotice === null ||
+      isRetiredNoticeShape(state.latestRetiredProbeNotice))
+  );
+}
+
+function isWholeCount(value: unknown): boolean {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function isActiveProbeShape(value: unknown): boolean {
+  const probe = value as Record<string, unknown> | null;
+  return (
+    probe !== null &&
+    typeof probe === 'object' &&
+    isString(probe.id) &&
+    (probe.tierId === 'recon' || probe.tierId === 'survey') &&
+    isString(probe.direction) &&
+    isString(probe.currentNodeId) &&
+    isString(probe.legToNodeId) &&
+    isString(probe.legEdgeId) &&
+    typeof probe.legRemainingSeconds === 'number' &&
+    typeof probe.legDistanceLY === 'number' &&
+    typeof probe.remainingRangeLY === 'number' &&
+    isStringArray(probe.visitedNodeIds) &&
+    isWholeCount(probe.discoveredCount)
+  );
+}
+
+function isRetiredNoticeShape(value: unknown): boolean {
+  const notice = value as Record<string, unknown> | null;
+  return (
+    notice !== null &&
+    typeof notice === 'object' &&
+    isString(notice.id) &&
+    (notice.tierId === 'recon' || notice.tierId === 'survey') &&
+    isString(notice.direction) &&
+    isWholeCount(notice.systemsRevealedCount) &&
+    isString(notice.lastSystemName)
   );
 }
 

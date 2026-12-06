@@ -5,6 +5,7 @@
  * creating a circular dependency on the reducer module.
  */
 import type { RouteEdge, StarNode } from './mapTypes';
+import type { ActiveProbe, ProbeDirection, ProbeTierId, RetiredProbeNotice } from './probe.types';
 
 // ── Game phases ──────────────────────────────────────────────────────────────
 export type GamePhase =
@@ -109,6 +110,16 @@ export interface GameState {
   revealedNodeIds: readonly string[];
   /** Systems whose outgoing hyperlanes have been revealed by a System Scan. */
   scannedSystemIds: readonly string[];
+  /** Hyperlanes an unmanned probe has flown, charted even when neither end is scanned. */
+  probeChartedEdgeIds: readonly string[];
+
+  // ── Unmanned probes ───────────────────────────────────────────────────────
+  /** Owned, not yet launched probes per tier (no cargo cap). */
+  probes: Readonly<Record<ProbeTierId, number>>;
+  /** Launched probes still flying. */
+  activeProbes: readonly ActiveProbe[];
+  /** The latest probe that lost contact; shown in the help slot until dismissed. */
+  latestRetiredProbeNotice: RetiredProbeNotice | null;
 
   // ── Existing run & navigation state ───────────────────────────────────────
   gamePhase: GamePhase;
@@ -216,7 +227,10 @@ export type GameAction =
   | { type: 'SAVE_ROUTE_SLOT'; payload: { slotId: string } }
   | { type: 'LOAD_ROUTE_SLOT'; payload: { slotId: string } }
   | { type: 'SCAN_CURRENT_SYSTEM' }
-  | { type: 'CHART_FRONTIER_EDGE'; payload: { frontierNodeId: string } };
+  | { type: 'CHART_FRONTIER_EDGE'; payload: { frontierNodeId: string } }
+  | { type: 'BUY_PROBE'; payload: { tierId: ProbeTierId } }
+  | { type: 'LAUNCH_PROBE'; payload: { tierId: ProbeTierId; direction: ProbeDirection } }
+  | { type: 'DISMISS_PROBE_NOTICE' };
 
 /** Dispatch signature shared by the hooks layer and screen components. */
 export type GameDispatch = (action: GameAction) => void;

@@ -257,3 +257,63 @@ describe('gameplay generates state-transition logs', () => {
     expect(entries).toHaveLength(0);
   });
 });
+
+// ── Unmanned probes ───────────────────────────────────────────────────────
+
+describe('stateLogger probe milestones', () => {
+  /** A probe 10 s from its first system; a Survey scan there reveals more systems. */
+  function flyingState(): GameState {
+    const base = freshState({ gamePhase: 'STAR_SYSTEM_HUB', probes: { recon: 0, survey: 1 } });
+    const direction = (['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const).find(
+      (d) =>
+        gameReducer(base, { type: 'LAUNCH_PROBE', payload: { tierId: 'survey', direction: d } }) !==
+        base
+    );
+    if (!direction) throw new Error('test setup: no launchable direction');
+    const launched = gameReducer(base, {
+      type: 'LAUNCH_PROBE',
+      payload: { tierId: 'survey', direction },
+    });
+    const [probe] = launched.activeProbes;
+    return deepFreeze({
+      ...launched,
+      activeProbes: [{ ...probe, legRemainingSeconds: 10 }],
+    });
+  }
+
+  it('suppresses a steady-state tick while a probe is mid-leg', () => {
+    const { reducer, entries } = collectEntries();
+    const next = reducer(flyingState(), {
+      type: 'TICK',
+      payload: { deltaMs: 1000, deltaSeconds: 1 },
+    });
+    expect(next.activeProbes).toHaveLength(1);
+    expect(entries).toHaveLength(0);
+  });
+
+  it('logs the tick on which a probe reaches a system (revealedNodeIds milestone)', () => {
+    const { reducer, entries } = collectEntries();
+    const before = flyingState();
+    const next = reducer(before, { type: 'TICK', payload: { deltaMs: 11_000, deltaSeconds: 11 } });
+    expect(next.revealedNodeIds.length).toBeGreaterThan(before.revealedNodeIds.length);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].stateDiff.revealedNodeIds).toBeDefined();
+    expect(entries[0].stateDiff.scannedSystemIds).toBeDefined();
+  });
+
+  it('logs the tick on which a probe retires (latestRetiredProbeNotice milestone)', () => {
+    const { reducer, entries } = collectEntries();
+    reducer(flyingState(), { type: 'TICK', payload: { deltaMs: 1_000_000, deltaSeconds: 1000 } });
+    expect(entries).toHaveLength(1);
+    expect(entries[0].stateDiff.latestRetiredProbeNotice).toBeDefined();
+    expect(entries[0].stateDiff.latestRetiredProbeNotice.prev).toBeNull();
+  });
+
+  it('logs BUY_PROBE and LAUNCH_PROBE as discrete actions', () => {
+    const { reducer, entries } = collectEntries();
+    const docked = freshState({ gamePhase: 'SPACEPORT_WELCOME', credits: 200 });
+    reducer(docked, { type: 'BUY_PROBE', payload: { tierId: 'recon' } });
+    expect(entries.map((e) => e.action.type)).toEqual(['BUY_PROBE']);
+    expect(entries[0].stateDiff.credits).toEqual({ prev: 200, next: 155 });
+  });
+});

@@ -94,6 +94,39 @@ describe('NavTab', () => {
     expect(screen.getByText('8 / 91 EN')).toBeInTheDocument(); // energy floored like the HUD
   });
 
+  it('shows the Launch Probe control and draws in-flight probes on the star map', async () => {
+    const onLaunch = vi.fn();
+    renderNav({
+      probeLaunch: {
+        owned: { recon: 1, survey: 0 },
+        activeCount: 1,
+        getLaunchError: () => null,
+        onLaunch,
+      },
+      probeMarkers: [
+        {
+          id: 'p1',
+          tierId: 'recon',
+          fromNodeId: 'sol',
+          toNodeId: 'aaa',
+          progressRatio: 0.5,
+          remainingLY: 8.5,
+        },
+      ],
+    });
+    expect(screen.getByTestId('probe-marker-recon')).toBeInTheDocument();
+    expect(screen.getByTestId('probe-marker-readout')).toHaveTextContent('8.5 LY');
+    await userEvent.click(screen.getByRole('button', { name: /^Launch Probe/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Launch N/ }));
+    expect(onLaunch).toHaveBeenCalledWith('recon', 'N');
+  });
+
+  it('omits the Launch Probe control and markers when no probe view is given', () => {
+    renderNav();
+    expect(screen.queryByRole('region', { name: 'Launch Probe' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('probe-marker-recon')).not.toBeInTheDocument();
+  });
+
   it('System Info tap on a node opens read-only telemetry', async () => {
     renderNav({ activeRoute: [] });
     await userEvent.click(screen.getByRole('button', { name: 'System Info' }));

@@ -3,6 +3,13 @@
  * Captain's Log drawer tab. Kept in a separate module so LogTab.tsx
  * remains a component-only file (React Fast Refresh rule).
  */
+import {
+  formatProbeDiscovery,
+  formatProbeLaunch,
+  formatProbeNotice,
+  formatProbePurchase,
+} from '@/lib/probeView';
+import type { ProbeDirection, ProbeTierId, RetiredProbeNotice } from '@/engine/probe.types';
 
 export interface RawLogEntry {
   seq?: number;
@@ -34,14 +41,43 @@ const ACTION_MESSAGES: Record<string, (payload: Record<string, unknown>) => stri
   ABORT_LANDING: () => 'Aborted landing',
   ACCEPT_TOW_RECOVERY: () => 'Accepted tow recovery',
   RESET_NEW_RUN: () => 'New run started',
+  BUY_PROBE: (p) => formatProbePurchase(p.tierId as ProbeTierId),
+  LAUNCH_PROBE: (p) => formatProbeLaunch(p.tierId as ProbeTierId, p.direction as ProbeDirection),
+  DISMISS_PROBE_NOTICE: () => 'Dismissed probe report',
 };
+
+type StateDiff = NonNullable<RawLogEntry['stateDiff']>;
+
+/** Ids present in a logged `string[]` diff side but not in the other. */
+function addedIds(diff: StateDiff[string] | undefined): number {
+  if (!diff || !Array.isArray(diff.next)) return 0;
+  const before = new Set(Array.isArray(diff.prev) ? (diff.prev as unknown[]) : []);
+  return (diff.next as unknown[]).filter((id) => !before.has(id)).length;
+}
+
+/**
+ * Probe milestones ride on time-driven entries (TICK / TIME_SKIP_CLICK), which have no
+ * action message of their own: a probe losing contact, or charting new systems while the
+ * ship stays put. Returns null when the diff holds no probe milestone.
+ */
+function describeProbeMilestone(entry: RawLogEntry): string | null {
+  const diff = entry.stateDiff;
+  if (!diff) return null;
+  const notice = diff.latestRetiredProbeNotice?.next as RetiredProbeNotice | null | undefined;
+  if (notice) return formatProbeNotice(notice);
+  const shipMoved = 'currentLocationId' in diff || entry.fromPhase !== entry.toPhase;
+  const charted = addedIds(diff.revealedNodeIds);
+  return charted > 0 && !shipMoved ? formatProbeDiscovery(charted) : null;
+}
 
 /** Map a raw state-transition log entry into a human-readable Captain's Log row. */
 export function formatLogEntry(entry: RawLogEntry): LogEntry {
   let message: string;
   if (entry.action) {
     const build = ACTION_MESSAGES[entry.action.type];
-    message = build ? build(entry.action.payload ?? {}) : entry.action.type;
+    message = build
+      ? build(entry.action.payload ?? {})
+      : (describeProbeMilestone(entry) ?? entry.action.type);
   } else {
     message = 'Transition';
   }

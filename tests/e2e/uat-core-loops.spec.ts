@@ -18,8 +18,6 @@ import {
   nodeName,
 } from './helpers/universe';
 
-test.use({ baseURL: 'http://localhost:4173' });
-
 // ── Guardrail: fail fast on any console/page error in every UAT test ──
 
 function attachErrorTracking(page: Page): { pageErrors: string[]; consoleErrors: string[] } {

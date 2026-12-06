@@ -1,0 +1,68 @@
+import { lyToCanvasPx } from '@/engine/constants';
+import type { StarNode } from '@/engine/mapTypes';
+import type { ProbeMarkerView } from '@/lib/probeView';
+
+export interface ProbeMarkerLayerProps {
+  markers: readonly ProbeMarkerView[];
+  nodes: Record<string, StarNode>;
+}
+
+/** Recon = diamond, Survey = square, so the two tiers read apart at a glance. */
+const TIER_SHAPE_PATH = {
+  recon: 'M0,-6 L6,0 L0,6 L-6,0 Z',
+  survey: 'M-5,-5 H5 V5 H-5 Z',
+} as const;
+
+/**
+ * A probe flies lanes the player may not have charted, so its position is only
+ * interpolated along a lane whose ends are both on the map; otherwise it is
+ * pinned to the last system it reached (the fog of war never leaks).
+ */
+function markerPosition(marker: ProbeMarkerView, nodes: Record<string, StarNode>) {
+  const from = nodes[marker.fromNodeId];
+  if (!from) return null;
+  const to = nodes[marker.toNodeId];
+  const t = to ? marker.progressRatio : 0;
+  return {
+    x: lyToCanvasPx(from.x + ((to?.x ?? from.x) - from.x) * t),
+    y: lyToCanvasPx(from.y + ((to?.y ?? from.y) - from.y) * t),
+  };
+}
+
+function ProbeMarkerGlyph({ marker, x, y }: { marker: ProbeMarkerView; x: number; y: number }) {
+  return (
+    <g
+      transform={`translate(${x}, ${y})`}
+      className="pointer-events-none"
+      data-testid={`probe-marker-${marker.tierId}`}
+    >
+      <circle r="13" fill="hsl(var(--color-warning))" opacity="0.18" />
+      <path
+        d={TIER_SHAPE_PATH[marker.tierId]}
+        fill="hsl(var(--color-warning))"
+        stroke="hsl(var(--background))"
+        strokeWidth="1.5"
+      />
+      <text
+        y="-16"
+        textAnchor="middle"
+        className="fill-foreground font-mono text-[10px] font-bold"
+        data-testid="probe-marker-readout"
+      >
+        {marker.remainingLY} LY
+      </text>
+    </g>
+  );
+}
+
+/** Telemetry markers for active probes, with a remaining-range readout. */
+export function ProbeMarkerLayer({ markers, nodes }: ProbeMarkerLayerProps) {
+  return (
+    <>
+      {markers.map((marker) => {
+        const pos = markerPosition(marker, nodes);
+        return pos ? <ProbeMarkerGlyph key={marker.id} marker={marker} {...pos} /> : null;
+      })}
+    </>
+  );
+}

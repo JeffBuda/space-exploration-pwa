@@ -6,7 +6,7 @@ import base, { BASE_USE } from './playwright.config';
  * Storybook dev server (:6006). Kept separate from the app-ci config so the
  * fast app gate never waits for Storybook to boot.
  */
-const STORYBOOK_URL = 'http://localhost:6006';
+const STORYBOOK_URL = `http://localhost:${process.env.STORYBOOK_PORT ?? '6006'}`;
 const AUDIT_MATCH = ['tests/e2e/accessibility.spec.ts', 'tests/e2e/elemental-ui.spec.ts'];
 
 export default defineConfig({
@@ -28,7 +28,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run storybook -- --ci',
+    command: `npm run storybook -- --ci -p ${process.env.STORYBOOK_PORT ?? '6006'}`,
     url: STORYBOOK_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 300_000,

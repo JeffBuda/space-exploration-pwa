@@ -23,6 +23,7 @@ import type {
 } from './gameStateMachine.types';
 import { GAME_CONSTANTS } from './constants';
 import { generateUniverseFromSeed } from './universeGenerator';
+import { DEFAULT_PROBE_INVENTORY } from './probeEngine';
 import {
   toggleSystemMenu,
   toggleDebugConsole,
@@ -42,6 +43,9 @@ import {
   handlePirateBreach,
   handleAcknowledgePirateLoss,
   handleTick,
+  handleBuyProbe,
+  handleLaunchProbe,
+  handleDismissProbeNotice,
 } from './gameStateMachine.transitions';
 import {
   handleStartOrAdvanceScan,
@@ -98,6 +102,10 @@ export function createInitialGameState(seed: string): GameState {
     universeBodies: universe.universeBodies,
     revealedNodeIds: universe.revealedNodeIds,
     scannedSystemIds: universe.scannedSystemIds,
+    probeChartedEdgeIds: [],
+    probes: DEFAULT_PROBE_INVENTORY,
+    activeProbes: [],
+    latestRetiredProbeNotice: null,
     gamePhase: 'INSTALL_GATE',
     credits: GAME_CONSTANTS.INITIAL_CREDITS,
     currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
@@ -174,6 +182,9 @@ const HANDLERS: Record<string, StateHandler> = {
   LOAD_ROUTE_SLOT: (state, action) => handleLoadRouteSlot(state, action),
   SCAN_CURRENT_SYSTEM: handleScanCurrentSystem,
   CHART_FRONTIER_EDGE: (state, action) => handleChartFrontierEdge(state, action),
+  BUY_PROBE: (state, action) => handleBuyProbe(state, action),
+  LAUNCH_PROBE: (state, action) => handleLaunchProbe(state, action),
+  DISMISS_PROBE_NOTICE: handleDismissProbeNotice,
 };
 
 // ── Reducer ──────────────────────────────────────────────────────────────────

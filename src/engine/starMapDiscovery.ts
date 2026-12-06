@@ -183,18 +183,21 @@ export function revealAdjacentOnSystemScan(
  * so pathfinding and UI rendering never traverse or expose unknown space.
  *
  * A hyperlane is only charted — visible AND routable — when both endpoints are
- * revealed AND at least one endpoint has been scanned (the lane was mapped from
- * that end). Outgoing lanes of an unscanned system, including a cross-lane
- * between two revealed-but-unscanned neighbors, stay hidden until a scan.
+ * revealed AND either one endpoint has been scanned (the lane was mapped from
+ * that end) or an unmanned probe has flown it (`probeChartedEdgeIds`). Outgoing
+ * lanes of an unscanned system, including a cross-lane between two
+ * revealed-but-unscanned neighbors, stay hidden until a scan.
  */
 export function getKnownUniverseSubgraph(
   universeNodes: Readonly<Record<string, StarNode>>,
   universeEdges: readonly RouteEdge[],
   revealedNodeIds: readonly string[],
-  scannedSystemIds: readonly string[]
+  scannedSystemIds: readonly string[],
+  probeChartedEdgeIds: readonly string[] = []
 ): KnownUniverseSubgraph {
   const knownSet = new Set(revealedNodeIds);
   const scannedSet = new Set(scannedSystemIds);
+  const probeChartedSet = new Set(probeChartedEdgeIds);
   return {
     knownNodes: Object.fromEntries(
       Object.entries(universeNodes).filter(([id]) => knownSet.has(id))
@@ -203,7 +206,9 @@ export function getKnownUniverseSubgraph(
       (edge) =>
         knownSet.has(edge.sourceId) &&
         knownSet.has(edge.targetId) &&
-        (scannedSet.has(edge.sourceId) || scannedSet.has(edge.targetId))
+        (scannedSet.has(edge.sourceId) ||
+          scannedSet.has(edge.targetId) ||
+          probeChartedSet.has(edge.id))
     ),
   };
 }

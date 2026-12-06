@@ -15,6 +15,7 @@ import type { StarNode, RouteEdge, CargoSlot, RouteSummary } from '@/engine/mapT
 import { type LogEntry as FormattedLogEntry, type RuntimeError } from '@/lib/logStorage';
 import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 import { type ContractAlertEntry, type LogEntry } from './drawer/logFormat';
+import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
 
 export type BottomDrawerTab = DrawerTabId;
 export type { DrawerTabId } from '@/lib/featureFlags';
@@ -75,6 +76,9 @@ export interface BottomDrawerTabData {
   /** False until the current system is scanned (drives the Scan System CTA). */
   isCurrentSystemScanned?: boolean;
   onScanSystem?: () => void;
+  /** Nav tab: Launch Probe control and in-flight probe markers. */
+  probeLaunch?: ProbeLaunchView;
+  probeMarkers?: readonly ProbeMarkerView[];
 }
 
 interface BottomDrawerProps {
@@ -175,6 +179,8 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
       }}
       isCurrentSystemScanned={data.isCurrentSystemScanned}
       onScanSystem={data.onScanSystem}
+      probeLaunch={data.probeLaunch}
+      probeMarkers={data.probeMarkers}
     />
   );
 }

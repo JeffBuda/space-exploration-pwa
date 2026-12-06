@@ -4,6 +4,8 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { DropdownAndMenu } from '@/components/elements/DropdownAndMenu';
 import type { PortMarket, PortPrice } from '@/lib/market';
+import type { ProbeBayView } from '@/lib/probeView';
+import { ProbeSection } from '@/components/probes/ProbeSection';
 
 interface SpaceportMarketScreenProps {
   /** HUD bar: current credits */
@@ -13,6 +15,8 @@ interface SpaceportMarketScreenProps {
   onBuy?: (symbol: string, quantity: number, price: number, atomicNumber: number) => void;
   onSell?: (symbol: string, quantity: number, price: number, atomicNumber: number) => void;
   onLeaveMarket?: () => void;
+  /** Probe Bay (buy unmanned probes); hidden when omitted. */
+  probeBay?: ProbeBayView;
 }
 
 /**
@@ -49,6 +53,7 @@ export function SpaceportMarketScreen({
   onBuy,
   onSell,
   onLeaveMarket,
+  probeBay,
 }: SpaceportMarketScreenProps) {
   const [selectedSymbol, setSelectedSymbol] = useState(Object.keys(market.prices)[0] ?? 'Fe');
   const [qty, setQty] = useState(1);
@@ -121,6 +126,7 @@ export function SpaceportMarketScreen({
           Sell {qty} @ {bid} CR
         </ActionButton>
       </div>
+      <ProbeSection bay={probeBay} />
       <ActionButton variant="default" className="w-full" onClick={onLeaveMarket}>
         Leave Market
       </ActionButton>
