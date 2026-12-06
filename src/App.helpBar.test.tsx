@@ -1,6 +1,6 @@
 /**
  * Help bar end to end through the App shell (jsdom): shown above the action dock by
- * default, driven by game state, and hidden/shown by the Debug tab's 'Show Help Bar' toggle.
+ * default, driven by game state, and hidden/shown by the Game tab's 'Show Help Bar' toggle.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
@@ -31,10 +31,10 @@ function renderPhase(gamePhase: GamePhase) {
   render(<App />);
 }
 
-/** Opens the Debug tab once and returns a function that clicks its Show Help Bar switch. */
+/** Opens the Game tab once and returns a function that clicks its Show Help Bar switch. */
 async function openHelpBarSwitch() {
   const drawer = screen.getByTestId('bottom-drawer');
-  await userEvent.click(within(drawer).getByRole('tab', { name: 'Debug' }));
+  await userEvent.click(within(drawer).getByRole('tab', { name: 'Game' }));
   return () => userEvent.click(within(drawer).getByRole('switch', { name: 'Show Help Bar' }));
 }
 
@@ -46,7 +46,7 @@ describe('Help bar', () => {
     expect(help.nextElementSibling).toBe(screen.getByTestId('screen-action-dock'));
   });
 
-  it('Debug tab: hides and re-shows the help bar', async () => {
+  it('Game tab: hides and re-shows the help bar', async () => {
     renderPhase('STAR_SYSTEM_HUB');
     const clickSwitch = await openHelpBarSwitch();
     await clickSwitch();
@@ -55,7 +55,7 @@ describe('Help bar', () => {
     expect(screen.getByTestId('help-bar')).toBeInTheDocument();
   });
 
-  it('also shows on the install gate, with a working Debug toggle', async () => {
+  it('also shows on the install gate, with a working Game toggle', async () => {
     renderPhase('INSTALL_GATE');
     expect(screen.getByTestId('help-bar')).toHaveTextContent('Home Screen');
     const clickSwitch = await openHelpBarSwitch();

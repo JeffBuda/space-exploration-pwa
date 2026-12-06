@@ -6,29 +6,16 @@ export interface DebugTabProps {
   showWipFeatures?: boolean;
   /** Fired when the 'Show WIP Features' toggle is clicked. */
   onToggleShowWipFeatures?: () => void;
-  /** Whether the screen help bar is visible. Default: true. */
-  showHelpBar?: boolean;
-  /** Fired when the 'Show Help Bar' toggle is clicked. */
-  onToggleShowHelpBar?: () => void;
-}
-
-interface HelpBarToggleProps {
-  showHelpBar: boolean;
-  onToggleShowHelpBar: () => void;
-}
-
-/** Shows or hides the read-only help bar above every screen's action dock. */
-function HelpBarToggle({ showHelpBar, onToggleShowHelpBar }: HelpBarToggleProps) {
-  if (!isControlEnabled('debug.show-help-bar', false)) return null;
-  return (
-    <InputControls.ToggleSwitch
-      checked={showHelpBar}
-      onChange={onToggleShowHelpBar}
-      label="Show Help Bar"
-      switchClassName="min-h-[44px]"
-      ariaChecked={showHelpBar}
-    />
-  );
+  /** Current credits value. */
+  credits?: number;
+  /** Fired when the credits input is committed. */
+  onSetCredits?: (credits: number) => void;
+  /** Current energy value. */
+  energy?: number;
+  /** Maximum energy value. */
+  maxEnergy?: number;
+  /** Fired when the energy input is committed. */
+  onSetEnergy?: (energy: number) => void;
 }
 
 interface WipFeaturesToggleProps {
@@ -55,17 +42,55 @@ function WipFeaturesToggle({ showWipFeatures, onToggleShowWipFeatures }: WipFeat
   );
 }
 
+/** Whole-integer credits input with stepper controls. */
+function CreditsInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  return (
+    <InputControls.Stepper
+      value={value}
+      min={0}
+      max={999999999}
+      onChange={onChange}
+      label="Credits"
+      maxButtonLabel="Max"
+    />
+  );
+}
+
+/** Whole-integer energy input with stepper controls, clamped to maxEnergy. */
+function EnergyInput({
+  value,
+  maxEnergy,
+  onChange,
+}: {
+  value: number;
+  maxEnergy: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <InputControls.Stepper
+      value={value}
+      min={0}
+      max={maxEnergy}
+      onChange={onChange}
+      label={`Energy / ${maxEnergy} EN`}
+      maxButtonLabel="Max"
+    />
+  );
+}
+
 /**
  * DebugTab — hosts the session-only 'Show WIP Features' toggle (reveals genuinely WIP
- * controls elsewhere in the shell) and the 'Show Help Bar' toggle (the help text strip
- * above each screen's action dock).
+ * controls elsewhere in the shell) and debug value inputs for Credits and Energy.
  * The actual debug log viewer has moved to the Debug Log tab.
  */
 export function DebugTab({
   showWipFeatures = false,
   onToggleShowWipFeatures = () => {},
-  showHelpBar = true,
-  onToggleShowHelpBar = () => {},
+  credits = 0,
+  onSetCredits = () => {},
+  energy = 0,
+  maxEnergy = 100,
+  onSetEnergy = () => {},
 }: DebugTabProps = {}) {
   return (
     <div className="space-y-2">
@@ -75,7 +100,10 @@ export function DebugTab({
           showWipFeatures={showWipFeatures}
           onToggleShowWipFeatures={onToggleShowWipFeatures}
         />
-        <HelpBarToggle showHelpBar={showHelpBar} onToggleShowHelpBar={onToggleShowHelpBar} />
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <CreditsInput value={credits} onChange={onSetCredits} />
+        <EnergyInput value={energy} maxEnergy={maxEnergy} onChange={onSetEnergy} />
       </div>
       <p className="text-[10px] text-muted-foreground">
         Default: Verified features only (in-memory session toggle)

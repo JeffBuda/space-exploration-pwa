@@ -22,19 +22,35 @@ describe('DebugTab', () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
-  it('reflects the help bar state and fires onToggleShowHelpBar once per click', async () => {
-    const onToggle = vi.fn();
-    const { rerender } = render(<DebugTab />);
-    // Help bar defaults to shown.
-    expect(screen.getByRole('switch', { name: 'Show Help Bar' })).toHaveAttribute(
-      'aria-checked',
-      'true'
-    );
-    rerender(<DebugTab showHelpBar={false} onToggleShowHelpBar={onToggle} />);
-    const toggle = screen.getByRole('switch', { name: 'Show Help Bar' });
-    expect(toggle).toHaveAttribute('aria-checked', 'false');
-    await userEvent.click(toggle);
-    expect(onToggle).toHaveBeenCalledTimes(1);
+  it('renders credits and energy stepper inputs with correct values', () => {
+    const { rerender } = render(<DebugTab credits={1234} energy={75} maxEnergy={100} />);
+    // Credits input
+    const creditsInput = screen.getByLabelText('Credits');
+    expect(creditsInput).toHaveValue(1234);
+    // Energy input
+    const energyInput = screen.getByLabelText('Energy / 100 EN');
+    expect(energyInput).toHaveValue(75);
+    rerender(<DebugTab credits={0} energy={0} maxEnergy={100} />);
+    expect(screen.getByLabelText('Credits')).toHaveValue(0);
+    expect(screen.getByLabelText('Energy / 100 EN')).toHaveValue(0);
+  });
+
+  it('fires onSetCredits when credits stepper changes', async () => {
+    const onSetCredits = vi.fn();
+    render(<DebugTab credits={100} onSetCredits={onSetCredits} />);
+    // Click the increment button for credits (first one)
+    const incrementBtn = screen.getAllByLabelText('Increment')[0];
+    await userEvent.click(incrementBtn);
+    expect(onSetCredits).toHaveBeenCalledWith(101);
+  });
+
+  it('fires onSetEnergy when energy stepper changes', async () => {
+    const onSetEnergy = vi.fn();
+    render(<DebugTab energy={50} maxEnergy={100} onSetEnergy={onSetEnergy} />);
+    // Click the increment button for energy (second one)
+    const incrementBtn = screen.getAllByLabelText('Increment')[1];
+    await userEvent.click(incrementBtn);
+    expect(onSetEnergy).toHaveBeenCalledWith(51);
   });
 
   it('documents the default and hosts no log controls or WIP badges', () => {
@@ -46,5 +62,10 @@ describe('DebugTab', () => {
       expect(screen.queryByText(label)).not.toBeInTheDocument();
     }
     expect(screen.queryByText('WIP')).not.toBeInTheDocument();
+  });
+
+  it('no longer renders the Show Help Bar toggle', () => {
+    render(<DebugTab />);
+    expect(screen.queryByRole('switch', { name: 'Show Help Bar' })).not.toBeInTheDocument();
   });
 });

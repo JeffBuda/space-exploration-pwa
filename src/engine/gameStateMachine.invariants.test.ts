@@ -365,6 +365,8 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   BUY_PROBE: { type: 'BUY_PROBE', payload: { tierId: 'recon' } },
   LAUNCH_PROBE: { type: 'LAUNCH_PROBE', payload: { tierId: 'recon', direction: 'N' } },
   DISMISS_PROBE_NOTICE: { type: 'DISMISS_PROBE_NOTICE' },
+  DEBUG_SET_CREDITS: { type: 'DEBUG_SET_CREDITS', payload: { credits: 12345 } },
+  DEBUG_SET_ENERGY: { type: 'DEBUG_SET_ENERGY', payload: { energy: 50 } },
 };
 const ALL_ACTION_TYPES = Object.keys(SAMPLE_ACTIONS) as ActionType[];
 
@@ -420,9 +422,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (43 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(43);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(43);
+  it('the action table covers the whole GameAction union (45 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(45);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(45);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2318,6 +2320,44 @@ describe('unmanned probes', () => {
     expect(done.latestRetiredProbeNotice).not.toBeNull();
     const cleared = run(done, { type: 'DISMISS_PROBE_NOTICE' });
     expect(cleared.latestRetiredProbeNotice).toBeNull();
+  });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 9c. Debug actions
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('debug actions', () => {
+  const base = make({ credits: 1000, currentEnergy: 50, maxEnergy: 100 });
+
+  it('DEBUG_SET_CREDITS clamps to non-negative integer', () => {
+    const r1 = run(base, { type: 'DEBUG_SET_CREDITS', payload: { credits: 12345 } });
+    expect(r1.credits).toBe(12345);
+    const r2 = run(base, { type: 'DEBUG_SET_CREDITS', payload: { credits: -50 } });
+    expect(r2.credits).toBe(0);
+    const r3 = run(base, { type: 'DEBUG_SET_CREDITS', payload: { credits: 123.9 } });
+    expect(r3.credits).toBe(123);
+    const r4 = run(base, {
+      type: 'DEBUG_SET_CREDITS',
+      payload: { credits: 'abc' as unknown as number },
+    });
+    expect(r4.credits).toBe(0);
+  });
+
+  it('DEBUG_SET_ENERGY clamps to [0, maxEnergy] integer', () => {
+    const r1 = run(base, { type: 'DEBUG_SET_ENERGY', payload: { energy: 75 } });
+    expect(r1.currentEnergy).toBe(75);
+    const r2 = run(base, { type: 'DEBUG_SET_ENERGY', payload: { energy: -10 } });
+    expect(r2.currentEnergy).toBe(0);
+    const r3 = run(base, { type: 'DEBUG_SET_ENERGY', payload: { energy: 150 } });
+    expect(r3.currentEnergy).toBe(100); // clamped to maxEnergy
+    const r4 = run(base, { type: 'DEBUG_SET_ENERGY', payload: { energy: 50.7 } });
+    expect(r4.currentEnergy).toBe(50);
+    const r5 = run(base, {
+      type: 'DEBUG_SET_ENERGY',
+      payload: { energy: 'xyz' as unknown as number },
+    });
+    expect(r5.currentEnergy).toBe(0);
   });
 });
 
