@@ -5,6 +5,7 @@ import { HelpBar, type HelpBarAlert } from '@/components/elements/HelpBar';
 import type { HudStats } from '@/lib/hudStats';
 import { renderDrawerPanel, resolveTabs } from './drawer/drawerPanels';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useDesktopPrefs, type DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
 import { DesktopDeck } from './DesktopDeck';
 import { DockedConsoleTabs } from './DockedConsoleTabs';
 import {
@@ -185,6 +186,7 @@ const DESKTOP_DECK_QUERY = '(min-width: 1280px)';
 
 interface ScreenBodyProps {
   isDeck: boolean;
+  desktop: DesktopPrefsApi;
   covered: boolean;
   children: React.ReactNode;
   helpText?: string;
@@ -200,10 +202,12 @@ interface ScreenBodyProps {
 
 /** Chooses the layout: the mobile column (drawer holds the map) or the desktop deck (map pane). */
 function ScreenBody(props: ScreenBodyProps) {
-  const { isDeck, children, helpText, helpAlert, actionDock, drawerData, renderPanel } = props;
+  const { isDeck, desktop, children, helpText, helpAlert, actionDock } = props;
+  const { drawerData, renderPanel } = props;
   if (!isDeck) return <ScreenColumn {...props}>{children}</ScreenColumn>;
   return (
     <DesktopDeck
+      desktop={desktop}
       mapPane={renderPanel('nav', ignoreCollapse)}
       helpText={helpText}
       helpAlert={helpAlert}
@@ -226,6 +230,11 @@ function ScreenBody(props: ScreenBodyProps) {
 
 function ignoreCollapse(): void {}
 
+/** Density scopes the compact desktop CSS; it is only set while the deck is mounted. */
+function densityAttr(isDeck: boolean, desktop: DesktopPrefsApi): string | undefined {
+  return isDeck ? desktop.prefs.density : undefined;
+}
+
 /**
  * Screen — the single composite layout shell used by every screen and story:
  * 1. Top HUD (TopHudBar) — screen title, location, credits, energy, regen
@@ -245,6 +254,7 @@ export function Screen(props: ScreenProps) {
   );
   const [internalTab, setInternalTab] = useState<DrawerTabId>('nav');
   const isDeck = useMediaQuery(DESKTOP_DECK_QUERY);
+  const desktop = useDesktopPrefs();
   const drawerState = props.drawerState ?? internalDrawerState;
   const activeTab = props.activeTab ?? internalTab;
   const displaySystemName = resolveDisplaySystemName(
@@ -266,6 +276,7 @@ export function Screen(props: ScreenProps) {
 
   return (
     <div
+      data-desktop-density={densityAttr(isDeck, desktop)}
       className={cn(
         'relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background lg:max-w-2xl xl:max-w-none',
         className
@@ -282,6 +293,7 @@ export function Screen(props: ScreenProps) {
       />
       <ScreenBody
         isDeck={isDeck}
+        desktop={desktop}
         covered={drawerState !== 'collapsed'}
         helpText={props.helpText}
         helpAlert={props.helpAlert}

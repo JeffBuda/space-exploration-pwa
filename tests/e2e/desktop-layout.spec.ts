@@ -76,8 +76,8 @@ test.describe('desktop command deck (1440x900)', () => {
     await openDeck(page);
     const toggle = page.getByTestId('map-fullscreen-toggle');
     const t = await box(toggle);
-    expect(t.width).toBeGreaterThanOrEqual(44);
-    expect(t.height).toBeGreaterThanOrEqual(44);
+    expect(t.height).toBeGreaterThanOrEqual(36);
+    expect(t.height).toBeLessThanOrEqual(40);
     await toggle.click();
     await expect(page.getByTestId('deck-command-pane')).toHaveCount(0);
     const full = await box(page.getByTestId('deck-map-pane'));
@@ -86,6 +86,62 @@ test.describe('desktop command deck (1440x900)', () => {
     await expect(page.getByTestId('deck-command-pane')).toBeVisible();
     const split = await box(page.getByTestId('deck-map-pane'));
     expect(split.width).toBeLessThan(1000);
+  });
+
+  test('dragging the divider resizes the panes within clamps and persists the split', async ({
+    page,
+  }) => {
+    await openDeck(page);
+    const divider = page.getByTestId('split-divider');
+    const d = await box(divider);
+    const y = d.y + d.height / 2;
+    await page.mouse.move(d.x + d.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(900, y, { steps: 6 });
+    await page.mouse.up();
+    const widened = await box(page.getByTestId('deck-map-pane'));
+    expect(Math.abs(widened.width / 1440 - 900 / 1440)).toBeLessThan(0.02);
+    const moved = await box(divider);
+    await page.mouse.move(moved.x + moved.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(5, y, { steps: 6 });
+    await page.mouse.up();
+    const clamped = await box(page.getByTestId('deck-map-pane'));
+    expect(clamped.width / 1440).toBeGreaterThanOrEqual(0.34);
+    await expect(divider).toHaveAttribute('aria-valuenow', '35');
+    await page.reload();
+    await expect(page.getByTestId('desktop-deck')).toBeVisible();
+    await expect(page.getByTestId('split-divider')).toHaveAttribute('aria-valuenow', '35');
+  });
+
+  test('controls are compact and dock buttons are content-sized, not full-width slabs', async ({
+    page,
+  }) => {
+    await openDeck(page);
+    const dock = await box(page.getByTestId('screen-action-dock'));
+    const buttons = page.getByTestId('screen-action-dock').getByRole('button');
+    const count = await buttons.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i++) {
+      const b = await box(buttons.nth(i));
+      expect(b.height).toBeLessThanOrEqual(40);
+      expect(b.width).toBeLessThan(dock.width - 20);
+    }
+  });
+
+  test('dense density shrinks controls to 28px and reset restores the default split', async ({
+    page,
+  }) => {
+    await openDeck(page);
+    await page.getByTestId('desktop-settings-toggle').click();
+    await page.getByRole('radio', { name: 'Dense' }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
+    const toggle = await box(page.getByTestId('map-fullscreen-toggle'));
+    expect(toggle.height).toBeLessThanOrEqual(30);
+    await page.getByTestId('split-divider').focus();
+    await page.keyboard.press('End');
+    await page.getByTestId('split-divider').dblclick();
+    await expect(page.getByTestId('split-divider')).toHaveAttribute('aria-valuenow', '58');
   });
 
   test('console tabs switch without opening a drawer', async ({ page }) => {

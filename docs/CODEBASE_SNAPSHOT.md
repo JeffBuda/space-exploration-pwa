@@ -31,8 +31,10 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/game/TopHudBar.tsx`
 - `src/components/layout/BottomDrawer.tsx`
 - `src/components/layout/DesktopDeck.tsx`
+- `src/components/layout/DesktopSettings.tsx`
 - `src/components/layout/DockedConsoleTabs.tsx`
 - `src/components/layout/Screen.tsx`
+- `src/components/layout/SplitDivider.tsx`
 - `src/components/layout/StatusBar.tsx`
 - `src/components/layout/drawer/AchievementsTab.tsx`
 - `src/components/layout/drawer/CargoTab.tsx`
@@ -113,6 +115,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/systemOrbitLayout.ts`
 - `src/engine/universeGenerator.ts`
 - `src/hooks/useCentralizedTick.ts`
+- `src/hooks/useDesktopPrefs.ts`
 - `src/hooks/useMediaQuery.ts`
 - `src/hooks/useOrbitViewport.ts`
 - `src/hooks/usePersistentGame.ts`
@@ -120,6 +123,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/hooks/useStarMapViewport.ts`
 - `src/lib/achievements.ts`
 - `src/lib/contractView.ts`
+- `src/lib/desktopPrefs.ts`
 - `src/lib/elements.ts`
 - `src/lib/featureFlags.ts`
 - `src/lib/game.ts`
