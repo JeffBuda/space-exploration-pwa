@@ -238,6 +238,8 @@ export interface PillGroupProps {
   options: { value: string; label: string }[];
   disabled?: boolean;
   className?: string;
+  /** Extra classes for every pill (e.g. a minimum width for short labels). */
+  itemClassName?: string;
 }
 
 /** Filter/mode selector pills using ToggleGroup. */
@@ -247,6 +249,7 @@ export function PillGroup({
   options,
   disabled = false,
   className,
+  itemClassName,
 }: PillGroupProps) {
   return (
     <ToggleGroup
@@ -261,7 +264,7 @@ export function PillGroup({
           key={opt.value}
           value={opt.value}
           disabled={disabled}
-          className="min-h-[44px] px-3 py-1.5"
+          className={cn('min-h-[44px] px-3 py-1.5', itemClassName)}
         >
           {opt.label}
         </ToggleGroupItem>

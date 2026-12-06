@@ -67,6 +67,7 @@ export function ProbeLaunchPanel({
         onChange={(v) => v && setDirection(v as ProbeDirection)}
         options={[...PROBE_DIRECTION_OPTIONS]}
         className="gap-1"
+        itemClassName="min-w-[44px]"
       />
       <LaunchHint owned={owned[tierId]} error={error} />
       <ActionButton
