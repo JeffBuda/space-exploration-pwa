@@ -141,7 +141,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
             onNodeTap={handleNodeTap}
             transitMarkerActive={transitMarker === null}
           />
-          {activeTransit && <TransitMarker transit={activeTransit} nodes={nodes} />}
+          {activeTransit ? <TransitMarker transit={activeTransit} nodes={nodes} /> : null}
           <ProbeMarkerLayer markers={probeMarkers} nodes={nodes} />
         </g>
       </svg>

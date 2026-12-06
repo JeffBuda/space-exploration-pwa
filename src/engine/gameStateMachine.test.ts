@@ -17,7 +17,6 @@ import {
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
   GAME_CONSTANTS,
 } from './constants';
-import { generateUniverseFromSeed } from './universeGenerator';
 import { getDirectNeighborIds } from './starMapDiscovery';
 import { assertValidDiscoveryInvariants } from '@/test/discoveryInvariants';
 import { cycleDurationForRarity } from '@/lib/game';

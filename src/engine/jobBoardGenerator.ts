@@ -159,14 +159,13 @@ function computeHopCounts(
   const hops = new Map<string, number>([[originId, 0]]);
   let frontier: readonly string[] = [originId];
   while (frontier.length > 0) {
-    const next: string[] = [];
-    for (const id of frontier) {
-      for (const neighbor of adjacency.get(id) ?? []) {
-        if (hops.has(neighbor)) continue;
+    const next = frontier.flatMap((id) =>
+      (adjacency.get(id) ?? []).filter((neighbor) => {
+        if (hops.has(neighbor)) return false;
         hops.set(neighbor, (hops.get(id) ?? 0) + 1);
-        next.push(neighbor);
-      }
-    }
+        return true;
+      })
+    );
     frontier = next;
   }
   return hops;

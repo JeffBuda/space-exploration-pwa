@@ -148,7 +148,7 @@ function NavScrollArea({
           onInfoModeNodeTap={setInspectedId}
         />
       </div>
-      {routeError && <RouteErrorBanner>{routeError}</RouteErrorBanner>}
+      {routeError ? <RouteErrorBanner>{routeError}</RouteErrorBanner> : null}
       <RouteTab
         currentNode={currentNode}
         summary={summary}

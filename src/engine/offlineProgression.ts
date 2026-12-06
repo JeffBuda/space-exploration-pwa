@@ -89,11 +89,12 @@ export function formatElapsedDurationDHMS(totalSeconds: number): string {
   const h = Math.floor((total % 86400) / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
-  const parts: string[] = [];
-  if (d > 0) parts.push(`${d}d`);
-  if (h > 0) parts.push(`${h}h`);
-  if (m > 0) parts.push(`${m}m`);
-  if (s > 0 || parts.length === 0) parts.push(`${s}s`);
+  const parts = [
+    ...(d > 0 ? [`${d}d`] : []),
+    ...(h > 0 ? [`${h}h`] : []),
+    ...(m > 0 ? [`${m}m`] : []),
+    ...(s > 0 || (d === 0 && h === 0 && m === 0) ? [`${s}s`] : []),
+  ];
   return parts.join(' ');
 }
 

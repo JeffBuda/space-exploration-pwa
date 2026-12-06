@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { formatDiagnosticBundle, type StateTransitionLogEntry } from '@/engine/stateLogger';
-import { copyTextSyncSafe, logStorage } from '@/lib/logStorage';
+import { logStorage } from '@/lib/logStorage';
 import { DebugTab } from '@/components/layout/drawer/DebugTab';
 
 // Seed the shared log storage with a few representative transitions.

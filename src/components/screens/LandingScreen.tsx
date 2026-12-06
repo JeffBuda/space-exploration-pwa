@@ -47,7 +47,7 @@ function LandingHeader({ bodyName, safety }: { bodyName: string; safety: 'safe' 
 export function LandingScreen({
   bodyName = 'Mars',
   safety = 'safe',
-  landingDurationSeconds = 20,
+  landingDurationSeconds: _landingDurationSeconds = 20,
   descentProgress = 0,
   descentComplete = false,
   descentRemainingSeconds = 0,
@@ -101,29 +101,25 @@ export interface LandingApproachActionDockProps {
  * - Abort Descent, Leave to System (always)
  */
 export function LandingApproachActionDock({
-  landingDurationSeconds = 20,
+  landingDurationSeconds: _landingDurationSeconds = 20,
   descentRemainingSeconds = 0,
   descentComplete,
-  safety,
+  safety: _safety,
   onTimeSkip,
   onBackToOrbit,
   onLeave,
 }: LandingApproachActionDockProps) {
-  const progress =
-    landingDurationSeconds > 0
-      ? ((landingDurationSeconds - descentRemainingSeconds) / landingDurationSeconds) * 100
-      : 100;
   const complete = descentComplete || descentRemainingSeconds <= 0;
 
   return (
     <div className="flex w-full flex-col gap-2">
-      {!complete && onTimeSkip && (
+      {!complete && onTimeSkip ? (
         <CadenceClickerButton
           label="Land / Accelerate Descent"
           onTap={(_skip, tier) => onTimeSkip(tier)}
           className="min-h-[48px] w-full min-w-[44px]"
         />
-      )}
+      ) : null}
       <div className="flex w-full gap-2">
         <ActionButton variant="outline" className="flex-1" onClick={onBackToOrbit}>
           Abort Descent

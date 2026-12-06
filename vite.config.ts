@@ -39,7 +39,11 @@ export default defineConfig({
           name: 'node',
           environment: 'node',
           include: ['src/**/*.test.{ts,tsx}'],
-          exclude: ['src/components/**/*.test.tsx', 'src/App.*.test.tsx'],
+          exclude: [
+            'src/components/**/*.test.tsx',
+            'src/App.*.test.tsx',
+            'src/hooks/**/*.test.tsx',
+          ],
         },
       },
       {
@@ -48,7 +52,11 @@ export default defineConfig({
         test: {
           name: 'jsdom',
           environment: 'jsdom',
-          include: ['src/components/**/*.test.tsx', 'src/App.*.test.tsx'],
+          include: [
+            'src/components/**/*.test.tsx',
+            'src/App.*.test.tsx',
+            'src/hooks/**/*.test.tsx',
+          ],
           setupFiles: ['src/test/setupDom.ts'],
         },
       },

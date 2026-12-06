@@ -31,8 +31,8 @@ export interface PirateScreenProps {
  */
 export function PirateScreen({
   ambushRemainingSeconds,
-  onResolved,
-  onTimeSkip,
+  onResolved: _onResolved,
+  onTimeSkip: _onTimeSkip,
 }: PirateScreenProps) {
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
@@ -59,7 +59,7 @@ export interface PirateScreenActionDockProps {
  * - Continue Transit (enabled once the evasion meter is full)
  */
 export function PirateScreenActionDock({
-  ambushRemainingSeconds,
+  ambushRemainingSeconds: _ambushRemainingSeconds,
   onTimeSkip,
   onContinueTransit,
   onResolved,
@@ -85,8 +85,6 @@ export function PirateScreenActionDock({
     [resolved, charge, onTimeSkip, onResolved]
   );
 
-  const pct = Math.round((charge / EVASION_THRESHOLD) * 100);
-
   return (
     <div className="flex w-full flex-col gap-2">
       {!resolved && (
@@ -102,11 +100,11 @@ export function PirateScreenActionDock({
           </p>
         </>
       )}
-      {resolved && (
+      {resolved ? (
         <p className="text-[10px] text-muted-foreground">
           Evasion complete — tap Continue Transit to resume the hop
         </p>
-      )}
+      ) : null}
       <ActionButton
         variant="default"
         className="min-h-[48px] w-full min-w-[44px]"

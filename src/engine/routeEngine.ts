@@ -65,13 +65,14 @@ export function sanitizeAnchoredRoute(
   requestedRoute: readonly string[]
 ): string[] {
   const start = requestedRoute[0] === currentLocationId ? 1 : 0;
-  const tail: string[] = [];
-  for (let i = start; i < requestedRoute.length; i++) {
-    const id = requestedRoute[i];
-    if (id === currentLocationId || tail.includes(id)) break;
-    tail.push(id);
-  }
-  return tail;
+  const slice = requestedRoute.slice(start);
+  // Find the first index where we should stop (origin or duplicate)
+  const stopIndex = slice.findIndex(
+    (id, i) => id === currentLocationId || slice.slice(0, i).includes(id)
+  );
+  const effectiveSlice = stopIndex === -1 ? slice : slice.slice(0, stopIndex);
+  // Remove duplicates while preserving order (first occurrence wins)
+  return effectiveSlice.filter((id, i) => effectiveSlice.indexOf(id) === i);
 }
 
 /**
@@ -104,11 +105,9 @@ export function findShortestPath(
   const adj = new Map<string, Array<{ to: string; cost: number }>>();
   for (const e of edges) {
     const cost = getEdgeTravelMetrics(e.distanceLY).energyCost;
-    const aList = adj.get(e.sourceId) ?? [];
-    aList.push({ to: e.targetId, cost });
+    const aList = [...(adj.get(e.sourceId) ?? []), { to: e.targetId, cost }];
     adj.set(e.sourceId, aList);
-    const bList = adj.get(e.targetId) ?? [];
-    bList.push({ to: e.sourceId, cost });
+    const bList = [...(adj.get(e.targetId) ?? []), { to: e.sourceId, cost }];
     adj.set(e.targetId, bList);
   }
 
@@ -143,17 +142,14 @@ export function findShortestPath(
 
   if (!dist.has(toNodeId)) return null;
 
-  // Reconstruct path
-  const path: string[] = [];
-  let cursor = toNodeId;
-  while (cursor !== fromNodeId) {
-    path.push(cursor);
+  // Reconstruct path by collecting nodes in forward order (immutable)
+  const buildPath = (cursor: string, acc: string[]): string[] => {
+    if (cursor === fromNodeId) return [fromNodeId, ...acc];
     const next = prev.get(cursor);
-    if (next === undefined) break;
-    cursor = next;
-  }
-  path.push(fromNodeId);
-  return path.reverse();
+    if (next === undefined) return [fromNodeId, ...acc];
+    return buildPath(next, [cursor, ...acc]);
+  };
+  return buildPath(toNodeId, []);
 }
 
 /**
@@ -235,27 +231,25 @@ export function computeRouteSummary(
   currentEnergy: number
 ): RouteSummary {
   const chain = buildAnchoredChain(currentLocationId, activeRoute);
-  const legs: RouteLeg[] = [];
-
-  for (let i = 0; i < chain.length - 1; i++) {
-    const fromId = chain[i];
-    const toId = chain[i + 1];
-    const toNode = nodes[toId];
-    if (!toNode) continue;
-
-    const distanceLY = resolveLegDistance(nodes, edges, fromId, toId);
-    const { energyCost, durationSeconds } = getEdgeTravelMetrics(distanceLY);
-
-    legs.push({
-      legIndex: i,
-      fromNodeId: fromId,
-      toNodeId: toId,
-      toNodeName: toNode.name,
-      distanceLY,
-      energyCost,
-      durationSeconds,
-    });
-  }
+  const legs: RouteLeg[] = chain
+    .slice(0, -1)
+    .map((fromId, i) => {
+      const toId = chain[i + 1];
+      const toNode = nodes[toId];
+      if (!toNode) return null;
+      const distanceLY = resolveLegDistance(nodes, edges, fromId, toId);
+      const { energyCost, durationSeconds } = getEdgeTravelMetrics(distanceLY);
+      return {
+        legIndex: i,
+        fromNodeId: fromId,
+        toNodeId: toId,
+        toNodeName: toNode.name,
+        distanceLY,
+        energyCost,
+        durationSeconds,
+      };
+    })
+    .filter((leg): leg is RouteLeg => leg !== null);
 
   const totalEnergyCost = legs.reduce((sum, l) => sum + l.energyCost, 0);
   const totalDistanceLY = legs.reduce((sum, l) => sum + l.distanceLY, 0);

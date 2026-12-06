@@ -41,7 +41,7 @@ function ProgressMeter({
   const header = label ? (
     <div className="flex items-center justify-between text-xs">
       <span className="text-muted-foreground">{label}</span>
-      {showValue && <span className="font-mono text-foreground">{Math.round(clamped)}%</span>}
+      {showValue ? <span className="font-mono text-foreground">{Math.round(clamped)}%</span> : null}
     </div>
   ) : null;
 

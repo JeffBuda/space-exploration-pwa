@@ -67,14 +67,14 @@ export function VictoryActionDock({
       <ActionButton variant="default" className="min-h-[48px] w-full" onClick={onEndlessMode}>
         Continue in Endless Play Mode
       </ActionButton>
-      {showWipFeatures && (
+      {showWipFeatures ? (
         <ActionButton variant="secondary" className="min-h-[48px] w-full" onClick={onInspectCodex}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Inspect Full Codex
           <StatusBadge tone="alert" compact className="ml-2">
             WIP
           </StatusBadge>
         </ActionButton>
-      )}
+      ) : null}
       <ActionButton variant="destructive" className="min-h-[48px] w-full" onClick={onNewRun}>
         Start New Run
       </ActionButton>

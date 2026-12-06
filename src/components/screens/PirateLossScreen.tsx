@@ -34,13 +34,13 @@ export function PirateLossScreen({
         </StatusBadge>
         <h2 className="text-lg font-bold text-foreground">Pirate Loss</h2>
       </div>
-      {hasEmptyHold && (
+      {hasEmptyHold ? (
         <div className="bg-destructive-bg w-full rounded-lg border border-destructive/50 p-3 text-center">
           <p className="text-sm font-bold text-destructive">
             Hold Breached — Cargo Hold Was Empty (0 Units Stolen)
           </p>
         </div>
-      )}
+      ) : null}
       {stolenCargoList.length > 0 && (
         <div className="w-full rounded-lg border border-border bg-muted/30 p-3">
           <p className="mb-2 text-xs font-medium text-secondary-foreground">Stolen Cargo</p>

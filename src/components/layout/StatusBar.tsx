@@ -49,11 +49,11 @@ export function StatusBar({
           </StatusBadge>
           <span className="text-[10px] text-muted-foreground">EN</span>
         </div>
-        {regenLabel && (
+        {regenLabel ? (
           <StatusBadge tone="secondary" compact className="flex-shrink-0">
             {regenLabel}
           </StatusBadge>
-        )}
+        ) : null}
       </div>
     </div>
   );

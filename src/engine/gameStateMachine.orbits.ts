@@ -217,7 +217,7 @@ export function handleLoadRouteSlot(state: GameState, action: GameAction): GameS
   // loading the slot heads back the way it came.
   let route: readonly string[] = slot;
   if (route.length > 0 && state.currentLocationId === route[route.length - 1]) {
-    route = [...route].reverse();
+    route = route.reduceRight<string[]>((acc, id) => [...acc, id], []);
   }
   // Drop a leading stop equal to the current system, then require the whole
   // chain to be contiguous over known hyperlanes (this also rejects unrevealed stops).

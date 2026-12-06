@@ -327,11 +327,11 @@ function DrawerTabTrigger({
       <Icon className="h-4 w-4" />
       {unread > 0 ? <UnreadBadge count={unread} /> : null}
       <span className="leading-none">{TAB_LABELS[tab]}</span>
-      {isWipTab && (
+      {isWipTab ? (
         <StatusBadge tone="alert" compact data-testid="wip-badge">
           WIP
         </StatusBadge>
-      )}
+      ) : null}
     </TabsTrigger>
   );
 }
@@ -351,17 +351,18 @@ function BottomDrawerTabs({
   const isOpen = drawerState !== 'collapsed';
   return (
     <Tabs value={activeTab} onValueChange={noop} className="flex h-full min-h-0 flex-col">
-      {isOpen && <BottomDrawerHeader activeTab={activeTab} onCollapse={onCollapse} />}
-      {isOpen &&
-        tabs.map((tab) => (
-          <TabsContent
-            key={tab}
-            value={tab}
-            className="mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain"
-          >
-            {renderDrawerPanel(tab, drawerData, onCollapse)}
-          </TabsContent>
-        ))}
+      {isOpen ? <BottomDrawerHeader activeTab={activeTab} onCollapse={onCollapse} /> : null}
+      {isOpen
+        ? tabs.map((tab) => (
+            <TabsContent
+              key={tab}
+              value={tab}
+              className="mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain"
+            >
+              {renderDrawerPanel(tab, drawerData, onCollapse)}
+            </TabsContent>
+          ))
+        : null}
       <TabsList className="mt-auto flex h-14 w-full shrink-0 items-center gap-1 rounded-none border-t border-border p-1">
         {tabs.map((tab) => (
           <DrawerTabTrigger

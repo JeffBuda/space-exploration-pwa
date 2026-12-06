@@ -6,8 +6,6 @@ import { cycleDurationForRarity, formatDuration } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
 import { Shield, ShieldAlert, ArrowLeft } from 'lucide-react';
 
-const SCAN_DURATION_SECONDS = 30;
-
 export interface OrbitingScreenProps {
   bodyName: string;
   /** Whether the body has been scanned (Safe/Unsafe + minables revealed). */
@@ -117,12 +115,12 @@ function PreScanPanel({
   hints,
   scanProgress,
   scanComplete,
-  scanRemainingSeconds,
+  _scanRemainingSeconds,
 }: {
   hints: string[];
   scanProgress: number;
   scanComplete: boolean;
-  scanRemainingSeconds: number;
+  _scanRemainingSeconds: number;
 }) {
   return (
     <>
@@ -131,11 +129,11 @@ function PreScanPanel({
         {scanComplete ? 'Scan Complete' : 'Scanning…'}
       </div>
       <ProgressMeter label="Scan" value={scanProgress} showValue className="w-full" />
-      {scanComplete && (
+      {scanComplete ? (
         <div className="w-full rounded-lg border border-success bg-success-bg p-3">
           <p className="text-xs font-medium text-success">Scan Complete — Resources Identified</p>
         </div>
-      )}
+      ) : null}
     </>
   );
 }
@@ -171,7 +169,7 @@ export function OrbitingScreen({
           hints={spectralHints}
           scanProgress={scanProgress}
           scanComplete={scanComplete}
-          scanRemainingSeconds={scanRemainingSeconds}
+          _scanRemainingSeconds={scanRemainingSeconds}
         />
       ) : (
         <ScannedElementsPanel elements={minableElements} />
@@ -204,7 +202,6 @@ export interface OrbitingActionDockProps {
  * - Approach / Prepare Landing (post-scan)
  * - Back to System (always)
  */
-// eslint-disable-next-line complexity
 export function OrbitingActionDock({
   isScanned,
   scanRemainingSeconds = 0,
@@ -213,22 +210,18 @@ export function OrbitingActionDock({
   onApproachLanding,
   onBackToSystem,
 }: OrbitingActionDockProps) {
-  const progress =
-    SCAN_DURATION_SECONDS > 0
-      ? ((SCAN_DURATION_SECONDS - scanRemainingSeconds) / SCAN_DURATION_SECONDS) * 100
-      : 100;
   const complete = scanComplete || scanRemainingSeconds <= 0 || isScanned;
 
   return (
     <div className="flex w-full flex-col gap-2">
-      {!isScanned && !complete && onTimeSkip && (
+      {!isScanned && !complete && onTimeSkip ? (
         <CadenceClickerButton
           label="Accelerate Scan"
           onTap={(_skip, tier) => onTimeSkip(tier)}
           className="min-h-[48px] w-full min-w-[44px]"
         />
-      )}
-      {isScanned && onApproachLanding && (
+      ) : null}
+      {isScanned && onApproachLanding ? (
         <ActionButton
           variant="default"
           className="min-h-[48px] w-full min-w-[44px]"
@@ -236,7 +229,7 @@ export function OrbitingActionDock({
         >
           Approach / Prepare Landing
         </ActionButton>
-      )}
+      ) : null}
       <ActionButton variant="outline" className="w-full" onClick={onBackToSystem}>
         <ArrowLeft className="mr-2 h-4 w-4" /> Back to System
       </ActionButton>

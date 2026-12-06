@@ -1,12 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import {
-  createLogStorage,
-  logStorage,
-  copyTextSyncSafe,
-  type LogEntry,
-  type RuntimeError,
-  type LogSnapshot,
-} from './logStorage';
+import { createLogStorage, logStorage, copyTextSyncSafe, type LogEntry } from './logStorage';
 
 // Mock IndexedDB
 const mockDB = {

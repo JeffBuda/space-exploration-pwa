@@ -55,14 +55,14 @@ export function InstallActionDock({
 }: InstallActionDockProps) {
   return (
     <div className="flex w-full gap-2">
-      {showWipFeatures && (
+      {showWipFeatures ? (
         <ActionButton variant="default" className="min-h-[48px] flex-1" onClick={onHowToInstall}>
           <Smartphone className="mr-2 h-4 w-4" /> How to Install Guide
           <StatusBadge tone="alert" compact className="ml-2">
             WIP
           </StatusBadge>
         </ActionButton>
-      )}
+      ) : null}
       <ActionButton variant="ghost" className="min-h-[48px] flex-1" onClick={onDismiss}>
         Later
       </ActionButton>

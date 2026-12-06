@@ -403,7 +403,7 @@ export const StarSystemHub: Story = {
   render: () => (
     <DemoShell
       phase="STAR_SYSTEM_HUB"
-      actionDock={(api) => (
+      actionDock={(_api) => (
         <StarSystemActionDock
           hasSpaceport={true}
           onOpenSpaceport={() => {}}
@@ -462,7 +462,7 @@ export const SpaceportWelcome: Story = {
   render: () => (
     <DemoShell
       phase="SPACEPORT_WELCOME"
-      actionDock={(api) => (
+      actionDock={(_api) => (
         <>
           <ActionButton
             variant="default"
@@ -551,7 +551,7 @@ export const SpaceportMarket: Story = {
   render: () => (
     <DemoShell
       phase="SPACEPORT_MARKET"
-      actionDock={(api) => (
+      actionDock={(_api) => (
         <ActionButton
           variant="outline"
           className="min-h-[48px] w-full min-w-[44px]"
@@ -594,7 +594,7 @@ export const InTransit: Story = {
   render: () => (
     <DemoShell
       phase="IN_TRANSIT"
-      actionDock={(api) => (
+      actionDock={(_api) => (
         <StarTravelActionDock
           comboTier={0}
           secondsPerTap={1}
@@ -630,7 +630,7 @@ export const OrbitingBodyAndScanning: Story = {
   render: () => (
     <DemoShell
       phase="ORBITING_BODY"
-      actionDock={(api) => (
+      actionDock={(_api) => (
         <OrbitingActionDock
           isScanned={true}
           scanRemainingSeconds={0}
@@ -672,7 +672,7 @@ export const LandingApproachAndHazard: Story = {
   render: () => (
     <DemoShell
       phase="LANDING_APPROACH"
-      actionDock={(api) => (
+      actionDock={(_api) => (
         <LandingApproachActionDock
           landingDurationSeconds={20}
           descentRemainingSeconds={10}
@@ -711,12 +711,12 @@ export const LandedMining: Story = {
   render: () => (
     <DemoShell
       phase="LANDED_MINING"
-      actionDock={(api) => (
+      actionDock={(_api) => (
         <MiningActionDock
           canAccelerate
           onAccelerate={() => {
-            api.addCargo('Fe', 1);
-            api.addDiscovered(26);
+            _api.addCargo('Fe', 1);
+            _api.addDiscovered(26);
           }}
           onTakeOff={() => {}}
         />
@@ -748,12 +748,12 @@ export const PirateEncounter: Story = {
   render: () => (
     <DemoShell
       phase="PIRATE_ENCOUNTER"
-      actionDock={(api) => (
+      actionDock={(_api) => (
         <PirateScreenActionDock
           ambushRemainingSeconds={60}
           onTimeSkip={() => {}}
           onContinueTransit={() => {}}
-          onResolved={api.resolveAmbush}
+          onResolved={_api.resolveAmbush}
         />
       )}
     >
@@ -783,7 +783,7 @@ export const PirateLoss: Story = {
       phase="PIRATE_LOSS"
       actionDock={() => <PirateLossActionDock onContinueTransit={() => {}} />}
     >
-      {(api) => (
+      {(_api) => (
         <PirateLossScreen
           stolenCargo={[{ symbol: 'Au', name: 'Gold', quantity: 15 }]}
           hasEmptyHold={false}

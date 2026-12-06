@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { StatusBadge } from '@/components/elements/StatusBadge';
 
 /** One contract whose timer ran out while the app was closed. */
 export interface WelcomeBackExpiredContract {
