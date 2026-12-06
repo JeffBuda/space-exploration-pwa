@@ -5,93 +5,16 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { cn } from '@/lib/utils';
 import { FEATURE_REGISTRY, type DrawerTabId } from '@/lib/featureFlags';
-import { NavTab } from './drawer/NavTab';
-import { CargoTab } from './drawer/CargoTab';
-import { CodexTab } from './drawer/CodexTab';
-import { GameTab, type GameTabProps } from './drawer/GameTab';
-import { LogTab } from './drawer/LogTab';
-import { DebugTab } from './drawer/DebugTab';
-import { AchievementsTab } from './drawer/AchievementsTab';
-import type { AchievementsViewModel } from '@/lib/achievements';
-import type { StarNode, RouteEdge, CargoSlot, RouteSummary } from '@/engine/mapTypes';
-import { type LogEntry as FormattedLogEntry, type RuntimeError } from '@/lib/logStorage';
-import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
-import { type ContractAlertEntry, type LogEntry } from './drawer/logFormat';
-import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
+import { renderDrawerPanel, type BottomDrawerTabData } from './drawer/drawerPanels';
 
 export type BottomDrawerTab = DrawerTabId;
 export type { DrawerTabId } from '@/lib/featureFlags';
+export type { BottomDrawerTabData } from './drawer/drawerPanels';
 
 export type DrawerState = 'collapsed' | 'expanded' | 'fullscreen';
 
-export interface BottomDrawerTabData {
-  /** Nav tab: map nodes/edges for RouteTab */
-  nodes?: Record<string, StarNode>;
-  edges?: RouteEdge[];
-  currentLocationId?: string;
-  activeRoute?: string[];
-  currentEnergy?: number;
-  maxEnergy?: number;
-  /** Computed anchored route summary (energy cost, affordability, legs). */
-  summary?: RouteSummary;
-  /** Transient route error from the last map tap (displayed in the Nav tab). */
-  routeError?: string | null;
-  /** Cargo tab */
-  cargoHold?: CargoSlot[];
-  /** Cargo tab: active contracts (passengers are never in `cargoHold`). */
-  contracts?: readonly DeliveryItem[];
-  /** Resolves system ids to names for contract routes. */
-  systemNameOf?: SystemNameResolver;
-  /** Codex tab: atomic numbers discovered so far (live from gameReducer). */
-  discoveredElementIds?: readonly number[];
-  /** Log tab - formatted entries for display */
-  logEntries?: LogEntry[];
-  /** Log tab - high-priority contract alerts (newest last). */
-  contractAlerts?: ContractAlertEntry[];
-  /** Unread contract alerts: badge on the Log tab trigger until the tab is opened. */
-  unreadLogAlerts?: number;
-  /** Game tab: Export / Import Save, New Run, guides. */
-  game?: GameTabProps;
-  /** Debug tab: synchronous log snapshot + Copy Logs / Copy Error api. */
-  debug?: {
-    getLogSnapshotSync: () => {
-      entries: readonly FormattedLogEntry[];
-      errors: readonly RuntimeError[];
-      initialSnapshot: unknown;
-    };
-    copyLogs: () => void;
-    copyError: () => void;
-  };
-  /** Debug tab: in-memory 'Show WIP Features' toggle state. Never persisted. */
-  showWipFeatures?: boolean;
-  /** Debug tab: handler for toggling 'Show WIP Features'. */
-  onToggleShowWipFeatures?: () => void;
-  /** Goals tab: pre-computed achievements view model (built in App from the game state). */
-  achievementsViewModel?: AchievementsViewModel;
-  /** Debug tab: whether the screen help bar is visible (default true). */
-  showHelpBar?: boolean;
-  /** Debug tab: handler for toggling 'Show Help Bar'. */
-  onToggleShowHelpBar?: () => void;
-  /** Debug tab: current credits value. */
-  credits?: number;
-  /** Debug tab: handler for setting credits. */
-  onSetCredits?: (credits: number) => void;
-  /** Debug tab: current energy value. */
-  energy?: number;
-  /** Debug tab: handler for setting energy. */
-  onSetEnergy?: (energy: number) => void;
-  /** Nav tab callbacks, wired to gameReducer by the shell. */
-  onEditModeNodeTap?: (nodeId: string) => void;
-  onClearRoute?: () => void;
-  onRemoveStopAtIndex?: (idx: number) => void;
-  onEngageWarp?: () => void;
-  /** False until the current system is scanned (drives the Scan System CTA). */
-  isCurrentSystemScanned?: boolean;
-  onScanSystem?: () => void;
-  /** Nav tab: Launch Probe control and in-flight probe markers. */
-  probeLaunch?: ProbeLaunchView;
-  probeMarkers?: readonly ProbeMarkerView[];
-}
+/** Renders one tab's panel. `onCollapse` closes the drawer (e.g. after Engage Warp). */
+export type DrawerPanelRenderer = (tab: BottomDrawerTab, onCollapse: () => void) => React.ReactNode;
 
 interface BottomDrawerProps {
   /** Ordered tabs to render. 'debug' is always rendered last when present. */
@@ -100,6 +23,8 @@ interface BottomDrawerProps {
   debugEnabled?: boolean;
   /** Drawer content data, keyed by tab. */
   drawerData?: BottomDrawerTabData;
+  /** Panel renderer injected by the shell; defaults to rendering `drawerData`. */
+  renderPanel?: DrawerPanelRenderer;
   /** Controlled active tab. */
   activeTab?: BottomDrawerTab;
   onTabChange?: (tab: BottomDrawerTab) => void;
@@ -170,90 +95,6 @@ function resolveTabs(
     list.push('debug');
   }
   return list;
-}
-
-function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
-  return (
-    <NavTab
-      nodes={data.nodes}
-      edges={data.edges}
-      currentLocationId={data.currentLocationId}
-      activeRoute={data.activeRoute}
-      currentEnergy={data.currentEnergy}
-      maxEnergy={data.maxEnergy}
-      summary={data.summary}
-      routeError={data.routeError}
-      onEditModeNodeTap={data.onEditModeNodeTap}
-      onClearRoute={data.onClearRoute}
-      onRemoveStopAtIndex={data.onRemoveStopAtIndex}
-      onEngageWarp={() => {
-        data.onEngageWarp?.();
-        // Go! hands the screen back: close the drawer so the transit is visible.
-        onCollapse();
-      }}
-      isCurrentSystemScanned={data.isCurrentSystemScanned}
-      onScanSystem={data.onScanSystem}
-      probeLaunch={data.probeLaunch}
-      probeMarkers={data.probeMarkers}
-    />
-  );
-}
-
-function renderGamePanel(data: BottomDrawerTabData) {
-  return <GameTab {...(data.game ?? {})} showWipFeatures={data.showWipFeatures ?? false} />;
-}
-
-function renderDebugPanel(data: BottomDrawerTabData) {
-  return (
-    <DebugTab
-      showWipFeatures={data.showWipFeatures ?? false}
-      onToggleShowWipFeatures={data.onToggleShowWipFeatures ?? (() => {})}
-      credits={data.credits ?? 0}
-      onSetCredits={data.onSetCredits ?? (() => {})}
-      energy={data.energy ?? 0}
-      maxEnergy={data.maxEnergy ?? 100}
-      onSetEnergy={data.onSetEnergy ?? (() => {})}
-    />
-  );
-}
-
-function renderDrawerPanel(
-  tab: BottomDrawerTab,
-  data: BottomDrawerTabData,
-  onCollapse: () => void
-) {
-  switch (tab) {
-    case 'nav':
-      return renderNavPanel(data, onCollapse);
-    case 'cargo':
-      return (
-        <CargoTab
-          cargoHold={data.cargoHold}
-          contracts={data.contracts}
-          nameOf={data.systemNameOf}
-        />
-      );
-    case 'codex':
-      return <CodexTab discoveredElementIds={data.discoveredElementIds ?? []} />;
-    case 'log':
-      return <LogTab logEntries={data.logEntries} contractAlerts={data.contractAlerts} />;
-    case 'game':
-      return renderGamePanel(data);
-    case 'achievements':
-      return renderAchievementsPanel(data);
-    case 'debug':
-      return renderDebugPanel(data);
-  }
-}
-
-function renderAchievementsPanel(data: BottomDrawerTabData) {
-  const empty: AchievementsViewModel = {
-    items: [],
-    unlockedCount: 0,
-    totalCount: 0,
-    nextGoal: null,
-  };
-  return <AchievementsTab viewModel={data.achievementsViewModel ?? empty} />;
 }
 
 /** Collapsed drawer = the tab bar alone (3.5rem) plus the iOS home-indicator inset. */
@@ -357,7 +198,8 @@ function BottomDrawerHeader({
 interface BottomDrawerTabsProps {
   activeTab: BottomDrawerTab;
   tabs: BottomDrawerTab[];
-  drawerData: BottomDrawerTabData;
+  unreadLogAlerts: number;
+  renderPanel: DrawerPanelRenderer;
   drawerState: DrawerState;
   /** A tab was pressed: open it, switch to it, or collapse when it is already active. */
   onTabPress: (tab: BottomDrawerTab) => void;
@@ -416,7 +258,8 @@ function DrawerTabTrigger({
 function BottomDrawerTabs({
   activeTab,
   tabs,
-  drawerData,
+  unreadLogAlerts,
+  renderPanel,
   drawerState,
   onTabPress,
   onCollapse,
@@ -440,7 +283,7 @@ function BottomDrawerTabs({
               value={tab}
               className="mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain"
             >
-              {renderDrawerPanel(tab, drawerData, onCollapse)}
+              {renderPanel(tab, onCollapse)}
             </TabsContent>
           ))
         : null}
@@ -450,7 +293,7 @@ function BottomDrawerTabs({
             key={tab}
             tab={tab}
             onPress={onTabPress}
-            unread={tab === 'log' ? (drawerData.unreadLogAlerts ?? 0) : 0}
+            unread={tab === 'log' ? unreadLogAlerts : 0}
           />
         ))}
       </TabsList>
@@ -478,6 +321,7 @@ export function BottomDrawer({
   tabs: tabsProp,
   debugEnabled = true,
   drawerData = {},
+  renderPanel,
   activeTab: activeTabProp,
   onTabChange,
   defaultTab = 'nav',
@@ -541,7 +385,11 @@ export function BottomDrawer({
         <BottomDrawerTabs
           activeTab={activeTab}
           tabs={tabs}
-          drawerData={drawerData}
+          unreadLogAlerts={drawerData.unreadLogAlerts ?? 0}
+          renderPanel={
+            renderPanel ??
+            ((tab, collapseDrawer) => renderDrawerPanel(tab, drawerData, collapseDrawer))
+          }
           drawerState={drawerState}
           onTabPress={handleTabPress}
           onCollapse={collapse}

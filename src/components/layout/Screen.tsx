@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import { TopHudBar } from '@/components/game/TopHudBar';
 import { HelpBar, type HelpBarAlert } from '@/components/elements/HelpBar';
 import type { HudStats } from '@/lib/hudStats';
+import { renderDrawerPanel } from './drawer/drawerPanels';
 import {
   BottomDrawer,
   DRAWER_BAR_HEIGHT_CLASS,
@@ -66,11 +67,6 @@ function resolveDisplaySystemName(
   return `${systemName} → ${transitTargetName}`;
 }
 
-// Pass drawer content (and nav callbacks) straight through to the drawer.
-function resolveDrawerData(drawerData: BottomDrawerTabData | undefined): BottomDrawerTabData {
-  return drawerData ?? {};
-}
-
 interface ScreenStatusBarSlotProps {
   showStatusBar: boolean;
   displaySystemName: string;
@@ -131,6 +127,52 @@ function ScreenMain({ children, covered }: ScreenMainProps) {
     >
       {children}
     </main>
+  );
+}
+
+interface ScreenColumnProps {
+  children: React.ReactNode;
+  covered: boolean;
+  helpText?: string;
+  helpAlert?: HelpBarAlert;
+  actionDock?: React.ReactNode;
+  /** The overlay drawer (collapsed tab bar + sheet). */
+  drawer: React.ReactNode;
+}
+
+/**
+ * ScreenColumn — the single-column stage below the HUD: scrollable content, help bar,
+ * action dock, and the drawer's reserved tab-bar height. This is the mobile layout.
+ */
+function ScreenColumn({
+  children,
+  covered,
+  helpText,
+  helpAlert,
+  actionDock,
+  drawer,
+}: ScreenColumnProps) {
+  return (
+    <div data-testid="screen-stage" className="relative flex min-h-0 flex-1 flex-col">
+      <ScreenMain covered={covered}>{children}</ScreenMain>
+      <HelpBar text={helpText} alert={helpAlert} />
+      {actionDock ? (
+        <div
+          data-testid="screen-action-dock"
+          className="flex shrink-0 flex-col gap-1 border-t border-border bg-card/95 p-2 pt-1 [&_button]:min-h-[48px]"
+          {...inertWhen(covered)}
+        >
+          {actionDock}
+        </div>
+      ) : null}
+      {/* Reserves the collapsed tab bar so the overlay drawer never covers the dock at rest. */}
+      <div
+        aria-hidden="true"
+        data-testid="drawer-dock-spacer"
+        className={cn('shrink-0', DRAWER_BAR_HEIGHT_CLASS)}
+      />
+      {drawer}
+    </div>
   );
 }
 
@@ -201,35 +243,27 @@ export function Screen(props: ScreenProps) {
         hudTitle={hudTitle}
         hudStats={hudStats}
       />
-      <div data-testid="screen-stage" className="relative flex min-h-0 flex-1 flex-col">
-        <ScreenMain covered={covered}>{children}</ScreenMain>
-        <HelpBar text={helpText} alert={helpAlert} />
-        {actionDock ? (
-          <div
-            data-testid="screen-action-dock"
-            className="flex shrink-0 flex-col gap-1 border-t border-border bg-card/95 p-2 pt-1 [&_button]:min-h-[48px]"
-            {...inertWhen(covered)}
-          >
-            {actionDock}
-          </div>
-        ) : null}
-        {/* Reserves the collapsed tab bar so the overlay drawer never covers the dock at rest. */}
-        <div
-          aria-hidden="true"
-          data-testid="drawer-dock-spacer"
-          className={cn('shrink-0', DRAWER_BAR_HEIGHT_CLASS)}
-        />
-        <BottomDrawer
-          drawerState={drawerState}
-          onDrawerStateChange={handleDrawerStateChange}
-          activeTab={activeTab}
-          onTabChange={onActiveTabChange}
-          tabs={tabs}
-          defaultTab="nav"
-          defaultState={defaultDrawerState}
-          drawerData={resolveDrawerData(drawerData)}
-        />
-      </div>
+      <ScreenColumn
+        covered={covered}
+        helpText={helpText}
+        helpAlert={helpAlert}
+        actionDock={actionDock}
+        drawer={
+          <BottomDrawer
+            drawerState={drawerState}
+            onDrawerStateChange={handleDrawerStateChange}
+            activeTab={activeTab}
+            onTabChange={onActiveTabChange}
+            tabs={tabs}
+            defaultTab="nav"
+            defaultState={defaultDrawerState}
+            drawerData={drawerData}
+            renderPanel={(tab, collapse) => renderDrawerPanel(tab, drawerData ?? {}, collapse)}
+          />
+        }
+      >
+        {children}
+      </ScreenColumn>
     </div>
   );
 }
