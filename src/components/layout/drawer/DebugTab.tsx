@@ -101,7 +101,7 @@ export function DebugTab({
           onToggleShowWipFeatures={onToggleShowWipFeatures}
         />
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2">
         <CreditsInput value={credits} onChange={onSetCredits} />
         <EnergyInput value={energy} maxEnergy={maxEnergy} onChange={onSetEnergy} />
       </div>
