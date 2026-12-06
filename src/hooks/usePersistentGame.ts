@@ -5,6 +5,7 @@ import {
   type GameState,
   type GameAction,
 } from '@/engine/gameStateMachine';
+import { evaluateNewUnlocks, type MilestoneSnapshot } from '@/engine/milestoneTracker';
 import {
   formatDiagnosticBundle,
   type StateTransitionLogEntry,
@@ -22,6 +23,7 @@ import {
   persistRun,
 } from '@/lib/persistence';
 import { copyTextSyncSafe, type LogEntry, type RuntimeError, logStorage } from '@/lib/logStorage';
+import { ACHIEVEMENTS } from '@/lib/achievements';
 
 const SEED = 'sol-prime-001';
 const DEBOUNCE_SNAPSHOT_MS = 5000;
@@ -94,7 +96,19 @@ export function usePersistentGame(): UsePersistentGameReturn {
   const dispatch = useCallback(
     (action: GameAction): void => {
       setState((prev: GameState): GameState => {
-        const next = loggedReducer(prev, action);
+        let next = loggedReducer(prev, action);
+        // Evaluate new achievement unlocks after every state transition.
+        const snapshot: MilestoneSnapshot = {
+          scannedBodyIds: next.scannedBodyIds,
+          discoveredElementIds: next.discoveredElementIds,
+          currentLocationId: next.currentLocationId,
+          milestones: next.milestones,
+          unlockedAchievementIds: next.unlockedAchievementIds,
+        };
+        const newUnlockedIds = evaluateNewUnlocks(snapshot, ACHIEVEMENTS);
+        if (newUnlockedIds !== next.unlockedAchievementIds) {
+          next = { ...next, unlockedAchievementIds: newUnlockedIds };
+        }
         persistNow(next);
         if (action.type === 'RESET_NEW_RUN') {
           logStorage.resetBaseline(next);
@@ -119,8 +133,21 @@ export function usePersistentGame(): UsePersistentGameReturn {
         return;
       }
       const resolution = resolveOfflineProgression(saved.state, Date.now(), saved.lastTimestampMs);
-      setState(resolution.state);
-      logStorage.resetBaseline(resolution.state);
+      // Evaluate achievements after offline progression.
+      const offlineSnapshot: MilestoneSnapshot = {
+        scannedBodyIds: resolution.state.scannedBodyIds,
+        discoveredElementIds: resolution.state.discoveredElementIds,
+        currentLocationId: resolution.state.currentLocationId,
+        milestones: resolution.state.milestones,
+        unlockedAchievementIds: resolution.state.unlockedAchievementIds,
+      };
+      const newUnlockedIds = evaluateNewUnlocks(offlineSnapshot, ACHIEVEMENTS);
+      const finalState =
+        newUnlockedIds !== resolution.state.unlockedAchievementIds
+          ? { ...resolution.state, unlockedAchievementIds: newUnlockedIds }
+          : resolution.state;
+      setState(finalState);
+      logStorage.resetBaseline(finalState);
       if (resolution.showWelcomeBack) setWelcomeBack(resolution);
       setHydrated(true);
     };
@@ -138,7 +165,20 @@ export function usePersistentGame(): UsePersistentGameReturn {
       const elapsedMs = Date.now() - saved.lastTimestampMs;
       if (elapsedMs > OFFLINE_WELCOME_BACK_THRESHOLD_MS) {
         const resolution = resolveOfflineProgression(state, Date.now(), saved.lastTimestampMs);
-        setState(resolution.state);
+        // Evaluate achievements after offline progression.
+        const offlineSnapshot: MilestoneSnapshot = {
+          scannedBodyIds: resolution.state.scannedBodyIds,
+          discoveredElementIds: resolution.state.discoveredElementIds,
+          currentLocationId: resolution.state.currentLocationId,
+          milestones: resolution.state.milestones,
+          unlockedAchievementIds: resolution.state.unlockedAchievementIds,
+        };
+        const newUnlockedIds = evaluateNewUnlocks(offlineSnapshot, ACHIEVEMENTS);
+        const finalState =
+          newUnlockedIds !== resolution.state.unlockedAchievementIds
+            ? { ...resolution.state, unlockedAchievementIds: newUnlockedIds }
+            : resolution.state;
+        setState(finalState);
         if (resolution.showWelcomeBack) setWelcomeBack(resolution);
       }
     };
@@ -194,8 +234,30 @@ export function usePersistentGame(): UsePersistentGameReturn {
   const importSave = useCallback((json: string): boolean => {
     const restored = importSaveGame(json);
     if (!restored) return false;
-    setState(restored.state);
-    persistRun(restored.state, restored.lastTimestampMs).catch(() => {
+    // Evaluate achievements for imported saves (backward compatibility).
+    const importSnapshot: MilestoneSnapshot = {
+      scannedBodyIds: restored.state.scannedBodyIds,
+      discoveredElementIds: restored.state.discoveredElementIds,
+      currentLocationId: restored.state.currentLocationId,
+      milestones: restored.state.milestones ?? {
+        totalWarpSeconds: 0,
+        piratesEvadedCount: 0,
+        tradesCompletedCount: 0,
+        safeLandingsCount: 0,
+        frontierEdgesChartedCount: 0,
+        multiHopCompleted: false,
+        minedExoticOrRare: false,
+        visitedNonSolSystem: false,
+      },
+      unlockedAchievementIds: restored.state.unlockedAchievementIds ?? [],
+    };
+    const newUnlockedIds = evaluateNewUnlocks(importSnapshot, ACHIEVEMENTS);
+    const finalState =
+      newUnlockedIds !== importSnapshot.unlockedAchievementIds
+        ? { ...restored.state, unlockedAchievementIds: newUnlockedIds }
+        : restored.state;
+    setState(finalState);
+    persistRun(finalState, restored.lastTimestampMs).catch(() => {
       // IndexedDB failures are non-fatal.
     });
     return true;

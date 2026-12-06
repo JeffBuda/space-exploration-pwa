@@ -16,7 +16,7 @@ import type { GamePhase } from '@/engine/gameStateMachine.types';
 export type FeatureReadiness = 'verified' | 'wip';
 
 /** Bottom drawer tab ids — single source of truth shared with BottomDrawer. */
-export type DrawerTabId = 'nav' | 'cargo' | 'codex' | 'log' | 'game' | 'debug';
+export type DrawerTabId = 'nav' | 'cargo' | 'codex' | 'log' | 'game' | 'debug' | 'achievements';
 
 /** Namespaced control id, e.g. `'victory.inspect-codex'` or `'debug.clear-logs'`. */
 export type ControlId = string;
@@ -55,9 +55,10 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     nav: { readiness: 'verified', label: 'Nav' },
     cargo: { readiness: 'verified', label: 'Cargo' },
     codex: { readiness: 'verified', label: 'Codex' },
-    game: { readiness: 'verified', label: 'Game' },
-    debug: { readiness: 'verified', label: 'Debug' },
     log: { readiness: 'verified', label: "Captain's Log" },
+    game: { readiness: 'verified', label: 'Game' },
+    achievements: { readiness: 'verified', label: 'Goals' },
+    debug: { readiness: 'verified', label: 'Debug' },
   } as const,
   controls: {
     // ── Verified: wired to a gameReducer dispatch or real local UI state ──
@@ -146,6 +147,7 @@ const DRAWER_TAB_ORDER: ReadonlyArray<DrawerTabId> = [
   'codex',
   'log',
   'game',
+  'achievements',
   'debug',
 ];
 

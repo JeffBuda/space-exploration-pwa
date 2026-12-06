@@ -8,7 +8,7 @@
  * timestamps are passed in explicitly. The input `GameState` is never mutated;
  * arrays are only read or copied via `slice` / spread.
  */
-import type { GameState } from './gameStateMachine.types';
+import type { GameState, MilestoneCounters } from './gameStateMachine.types';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
 import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 
@@ -164,6 +164,16 @@ export function resolveOfflineProgression(
     const hop = state.activeHop;
     if (hop) {
       const remaining = Math.max(0, hop.remainingSeconds - elapsedSeconds);
+      const warpSecondsElapsed = Math.min(elapsedSeconds, hop.remainingSeconds);
+
+      // Build updated milestones for transit.
+      const updatedMilestones: MilestoneCounters = {
+        ...state.milestones,
+        totalWarpSeconds: state.milestones.totalWarpSeconds + warpSecondsElapsed,
+        visitedNonSolSystem: state.milestones.visitedNonSolSystem || hop.toNodeId !== 'sol',
+        multiHopCompleted: state.milestones.multiHopCompleted || state.activeRoute.length >= 2,
+      };
+
       if (remaining <= 0) {
         // Complete at most the single active hop; remaining queued legs stay.
         next = {
@@ -173,6 +183,7 @@ export function resolveOfflineProgression(
           activeHop: null,
           ambushTriggeredThisLeg: false,
           gamePhase: destinationHasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
+          milestones: updatedMilestones,
         };
         summary.arrivedAt = hop.toNodeId;
         // Passive solar regen for any idle time left after arrival.
@@ -183,7 +194,11 @@ export function resolveOfflineProgression(
           summary.energyRecharged = next.currentEnergy - before;
         }
       } else {
-        next = { ...next, activeHop: { ...hop, remainingSeconds: remaining } };
+        next = {
+          ...next,
+          activeHop: { ...hop, remainingSeconds: remaining },
+          milestones: updatedMilestones,
+        };
         summary.transitRemainingSeconds = remaining;
       }
     }
@@ -192,6 +207,25 @@ export function resolveOfflineProgression(
     next = mining.state;
     if (mining.mined) summary.mined = mining.mined;
     if (mining.codexVictory) summary.codexVictory = true;
+
+    // Track Exotic Prospector achievement if mining Rare/Exotic element.
+    const symbol = state.miningElement;
+    if (symbol && elapsedSeconds > 0) {
+      const element = getElementBySymbol(symbol);
+      const isRareOrExotic =
+        element &&
+        (element.rarity === 'rare' || element.rarity === 'epic' || element.rarity === 'legendary');
+      if (isRareOrExotic) {
+        next = {
+          ...next,
+          milestones: {
+            ...next.milestones,
+            minedExoticOrRare: true,
+          },
+        };
+      }
+    }
+
     // Offline LANDED_MINING runs solar regeneration simultaneously with mining,
     // with no offline cap.
     const miningRegenBefore = next.currentEnergy;

@@ -4,6 +4,8 @@
  */
 import { ELEMENTS, type PeriodicElement, type ElementRarity } from './elements';
 
+export type { ElementRarity, PeriodicElement };
+
 // ── Rarity visual helpers ────────────────────────────────────────────────
 export const RARITY_COLORS: Record<ElementRarity, string> = {
   common: 'text-rarity-common',

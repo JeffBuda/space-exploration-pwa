@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Bug, BookOpen, FileText, Map, Package, Save, X } from 'lucide-react';
+import { Bug, BookOpen, FileText, Map, Package, Save, Trophy, X } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
@@ -11,6 +11,7 @@ import { CodexTab } from './drawer/CodexTab';
 import { GameTab, type GameTabProps } from './drawer/GameTab';
 import { LogTab } from './drawer/LogTab';
 import { DebugTab } from './drawer/DebugTab';
+import { AchievementsTab, type AchievementsViewModel } from './drawer/AchievementsTab';
 import type { StarNode, RouteEdge, CargoSlot, RouteSummary } from '@/engine/mapTypes';
 import { type LogEntry, type RuntimeError } from '@/lib/logStorage';
 
@@ -61,6 +62,8 @@ export interface BottomDrawerTabData {
   onChartFrontierEdge?: (frontierNodeId: string) => void;
   onSaveRouteSlot?: (slotId: string) => void;
   onLoadRouteSlot?: (slotId: string) => void;
+  /** Achievements tab: pre-computed view model from selectAchievementsViewModel. */
+  achievementsViewModel?: AchievementsViewModel;
 }
 
 interface BottomDrawerProps {
@@ -92,6 +95,7 @@ const TAB_ICONS: Record<BottomDrawerTab, React.ElementType> = {
   codex: BookOpen,
   log: FileText,
   game: Save,
+  achievements: Trophy,
   debug: Bug,
 };
 
@@ -101,6 +105,7 @@ const TAB_LABELS: Record<BottomDrawerTab, string> = {
   codex: 'Codex',
   log: 'Log',
   game: 'Game',
+  achievements: 'Goals',
   debug: 'Debug',
 };
 
@@ -175,6 +180,18 @@ function renderDebugPanel(data: BottomDrawerTabData) {
   );
 }
 
+function renderAchievementsPanel(data: BottomDrawerTabData) {
+  // The viewModel is computed in App.tsx and passed via drawerData.achievementsViewModel
+  // Provide a minimal fallback for type safety (should never be used in practice).
+  const fallbackViewModel: AchievementsViewModel = {
+    items: [],
+    unlockedCount: 0,
+    totalCount: 0,
+    nextGoal: null,
+  };
+  return <AchievementsTab viewModel={data.achievementsViewModel ?? fallbackViewModel} />;
+}
+
 function renderDrawerPanel(tab: BottomDrawerTab, data: BottomDrawerTabData) {
   switch (tab) {
     case 'nav':
@@ -187,14 +204,10 @@ function renderDrawerPanel(tab: BottomDrawerTab, data: BottomDrawerTabData) {
       return <LogTab logEntries={data.logEntries} />;
     case 'game':
       return renderGamePanel(data);
+    case 'achievements':
+      return renderAchievementsPanel(data);
     case 'debug':
-      return (
-        <DebugTab
-          debug={data.debug}
-          showWipFeatures={data.showWipFeatures ?? false}
-          onToggleShowWipFeatures={data.onToggleShowWipFeatures ?? (() => {})}
-        />
-      );
+      return renderDebugPanel(data);
   }
 }
 

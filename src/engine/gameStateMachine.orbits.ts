@@ -3,8 +3,9 @@
  * phases. Each handler is pure and copy-on-write; route/map actions preserve
  * the underlying `gamePhase`.
  */
-import type { GameState, GameAction } from './gameStateMachine.types';
+import type { GameState, GameAction, MilestoneCounters } from './gameStateMachine.types';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
+import { getElementBySymbol, type ElementRarity, type PeriodicElement } from '@/lib/game';
 
 // ── Orbiting body ────────────────────────────────────────────────────────────
 
@@ -28,13 +29,22 @@ export function handleBackToSystem(state: GameState): GameState {
 // ── Landing approach ─────────────────────────────────────────────────────────
 
 export function handleAdvanceLanding(state: GameState, action: GameAction): GameState {
-  return {
-    ...state,
-    gamePhase:
-      (action as { payload: { safety: 'Safe' | 'Unsafe' } }).payload.safety === 'Safe'
-        ? 'LANDED_MINING'
-        : 'UNSAFE_RECOVERY',
-  };
+  const safety = (action as { payload: { safety: 'Safe' | 'Unsafe' } }).payload.safety;
+  const nextPhase = safety === 'Safe' ? 'LANDED_MINING' : 'UNSAFE_RECOVERY';
+  let next: GameState = { ...state, gamePhase: nextPhase };
+
+  // Track safe landings for the First Touchdown achievement.
+  if (safety === 'Safe') {
+    next = {
+      ...next,
+      milestones: {
+        ...next.milestones,
+        safeLandingsCount: next.milestones.safeLandingsCount + 1,
+      },
+    };
+  }
+
+  return next;
 }
 
 export function handleAbortLanding(state: GameState): GameState {
@@ -79,6 +89,19 @@ export function handleAdvanceMining(state: GameState, action: GameAction): GameS
   if (!next.discoveredElementIds.includes(atomicNumber)) {
     next.discoveredElementIds = [...next.discoveredElementIds, atomicNumber];
   }
+
+  // Track mining of Rare or Exotic (epic/legendary) elements for the Exotic Prospector achievement.
+  const element = getElementBySymbol(elementSymbol);
+  const isRareOrExotic =
+    element &&
+    (element.rarity === 'rare' || element.rarity === 'epic' || element.rarity === 'legendary');
+  if (isRareOrExotic) {
+    next.milestones = {
+      ...next.milestones,
+      minedExoticOrRare: true,
+    };
+  }
+
   if (!next.endlessMode && next.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
     return { ...next, gamePhase: 'CODEX_VICTORY' };
   }
@@ -144,6 +167,10 @@ export function handleChartFrontierEdge(state: GameState, _action: GameAction): 
   return {
     ...state,
     currentEnergy: state.currentEnergy - GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST,
+    milestones: {
+      ...state.milestones,
+      frontierEdgesChartedCount: state.milestones.frontierEdgesChartedCount + 1,
+    },
     // Graph expansion (`expandSectorFrontier`) is applied by the shell/map layer
     // which owns the full node/edge graph; this layer charges the energy cost.
   };

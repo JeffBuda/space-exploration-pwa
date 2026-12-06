@@ -2,7 +2,12 @@
  * Handler functions for install-gate, hub, market, transit, and pirate phases.
  * Each handler is pure and copy-on-write.
  */
-import type { GameState, GameAction } from './gameStateMachine.types';
+import {
+  INITIAL_MILESTONE_COUNTERS,
+  type GameState,
+  type GameAction,
+  type MilestoneCounters,
+} from './gameStateMachine.types';
 import {
   GAME_CONSTANTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
@@ -37,6 +42,8 @@ export function resetNewRun(state: GameState): GameState {
     scannedBodyIds: [],
     routeSlots: {},
     gamePhase: 'SPACEPORT_WELCOME',
+    milestones: INITIAL_MILESTONE_COUNTERS,
+    unlockedAchievementIds: [],
   };
 }
 
@@ -71,6 +78,8 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
       endlessMode: false,
       scannedBodyIds: [],
       routeSlots: {},
+      milestones: INITIAL_MILESTONE_COUNTERS,
+      unlockedAchievementIds: [],
     };
   }
 
@@ -174,6 +183,16 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
   if (direction === 'BUY' && !next.discoveredElementIds.includes(atomicNumber)) {
     next.discoveredElementIds = [...next.discoveredElementIds, atomicNumber];
   }
+
+  // Track trade completion for achievements.
+  next = {
+    ...next,
+    milestones: {
+      ...next.milestones,
+      tradesCompletedCount: next.milestones.tradesCompletedCount + 1,
+    },
+  };
+
   if (!next.endlessMode && next.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
     return { ...next, gamePhase: 'CODEX_VICTORY' };
   }
@@ -182,19 +201,47 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
 
 // ── In transit ───────────────────────────────────────────────────────────────
 
-function applyTick(state: GameState, remaining: number, hasSpaceport: boolean): GameState {
+function applyTick(
+  state: GameState,
+  remaining: number,
+  hasSpaceport: boolean,
+  elapsedSeconds: number
+): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
+
+  // Accumulate warp seconds for the Deep Space Voyager achievement.
+  const nextMilestones: MilestoneCounters = {
+    ...state.milestones,
+    totalWarpSeconds: state.milestones.totalWarpSeconds + elapsedSeconds,
+    // Mark visitedNonSolSystem when arriving at a non-Sol system.
+    visitedNonSolSystem: state.milestones.visitedNonSolSystem || hop.toNodeId !== 'sol',
+  };
+
   if (remaining > 0) {
-    return { ...state, activeHop: { ...hop, remainingSeconds: remaining } };
+    return {
+      ...state,
+      activeHop: { ...hop, remainingSeconds: remaining },
+      milestones: nextMilestones,
+    };
   }
+
+  // Hop completed — check if this was part of a multi-hop route (2+ legs originally).
+  const wasMultiHop = state.activeRoute.length >= 2;
+  const nextRoute = state.activeRoute.slice(1);
+  const nextMultiHopCompleted = state.milestones.multiHopCompleted || wasMultiHop;
+
   return {
     ...state,
     currentLocationId: hop.toNodeId,
-    activeRoute: state.activeRoute.slice(1),
+    activeRoute: nextRoute,
     activeHop: null,
     ambushTriggeredThisLeg: false,
     gamePhase: hasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
+    milestones: {
+      ...nextMilestones,
+      multiHopCompleted: nextMultiHopCompleted,
+    },
   };
 }
 
@@ -204,10 +251,12 @@ export function handleTickTransit(state: GameState, action: GameAction): GameSta
   ).payload;
   const hop = state.activeHop;
   if (!hop) return state;
+  const elapsed = Math.min(seconds, hop.remainingSeconds);
   return applyTick(
     state,
     Math.max(0, hop.remainingSeconds - seconds),
-    destinationHasSpaceport ?? false
+    destinationHasSpaceport ?? false,
+    elapsed
   );
 }
 
@@ -220,7 +269,8 @@ export function handleTimeSkipClick(state: GameState, action: GameAction): GameS
   );
   const hop = state.activeHop;
   if (!hop) return state;
-  return applyTick(state, Math.max(0, hop.remainingSeconds - skip), false);
+  const elapsed = Math.min(skip, hop.remainingSeconds);
+  return applyTick(state, Math.max(0, hop.remainingSeconds - skip), false, elapsed);
 }
 
 export function handleCancelHop(state: GameState): GameState {
@@ -250,9 +300,18 @@ export function handleTriggerPirateAmbush(state: GameState): GameState {
 // ── Pirate encounter ─────────────────────────────────────────────────────────
 
 export function handleEvadePulse(state: GameState, action: GameAction): GameState {
-  return (action as { payload: { evaded: boolean } }).payload.evaded
-    ? { ...state, gamePhase: 'IN_TRANSIT' }
-    : { ...state, gamePhase: 'PIRATE_LOSS' };
+  const evaded = (action as { payload: { evaded: boolean } }).payload.evaded;
+  if (evaded) {
+    return {
+      ...state,
+      gamePhase: 'IN_TRANSIT',
+      milestones: {
+        ...state.milestones,
+        piratesEvadedCount: state.milestones.piratesEvadedCount + 1,
+      },
+    };
+  }
+  return { ...state, gamePhase: 'PIRATE_LOSS' };
 }
 
 export function handlePirateBreach(state: GameState): GameState {

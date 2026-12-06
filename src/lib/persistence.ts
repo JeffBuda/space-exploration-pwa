@@ -10,7 +10,7 @@
  * All IndexedDB access is confined to this module; everything else is pure JSON
  * serialization so the pure layers stay framework-free.
  */
-import type { GameState, GamePhase } from '@/engine/gameStateMachine.types';
+import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
 
 const DB_NAME = 'space_idle_db';
 const STORE_NAME = 'gameState';
@@ -154,10 +154,22 @@ function isValidSavePayload(value: unknown): value is PersistedRun {
   return isValidGameState(run.state) && isValidTimestamp(run.lastTimestampMs);
 }
 
-function isValidGameState(value: unknown): value is GameState {
-  const state = value as Partial<GameState> | undefined;
-  if (state === null || typeof state !== 'object') return false;
-  if (!VALID_PHASES.includes(state.gamePhase as GamePhase)) return false;
+function isValidMilestoneCounters(value: unknown): value is MilestoneCounters {
+  const m = value as Partial<MilestoneCounters> | undefined;
+  if (m === null || typeof m !== 'object') return false;
+  return (
+    typeof m.totalWarpSeconds === 'number' &&
+    typeof m.piratesEvadedCount === 'number' &&
+    typeof m.tradesCompletedCount === 'number' &&
+    typeof m.safeLandingsCount === 'number' &&
+    typeof m.frontierEdgesChartedCount === 'number' &&
+    typeof m.multiHopCompleted === 'boolean' &&
+    typeof m.minedExoticOrRare === 'boolean' &&
+    typeof m.visitedNonSolSystem === 'boolean'
+  );
+}
+
+function isValidBaseGameState(state: Partial<GameState>): boolean {
   return (
     isValidCredits(state.credits) &&
     isValidEnergyPair(state.currentEnergy, state.maxEnergy) &&
@@ -174,6 +186,23 @@ function isValidGameState(value: unknown): value is GameState {
     isString(state.lastSpaceportSystemId) &&
     (state.activeHop === null || isActiveHop(state.activeHop))
   );
+}
+
+function isValidGameState(value: unknown): value is GameState {
+  const state = value as Partial<GameState> | undefined;
+  if (state === null || typeof state !== 'object') return false;
+  if (!VALID_PHASES.includes(state.gamePhase as GamePhase)) return false;
+
+  // Validate new milestone fields with backward compatibility (optional, default to initial values).
+  const milestonesValid =
+    state.milestones === undefined || isValidMilestoneCounters(state.milestones);
+
+  const unlockedValid =
+    state.unlockedAchievementIds === undefined ||
+    (Array.isArray(state.unlockedAchievementIds) &&
+      state.unlockedAchievementIds.every((id) => typeof id === 'string'));
+
+  return isValidBaseGameState(state) && milestonesValid && unlockedValid;
 }
 
 function isValidTimestamp(value: unknown): boolean {

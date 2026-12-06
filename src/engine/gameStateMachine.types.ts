@@ -29,6 +29,32 @@ export interface ActiveHop {
   energyCost: number;
 }
 
+/**
+ * Milestone counters for achievement progression tracking.
+ * Kept in GameState so they persist across sessions via IndexedDB.
+ */
+export interface MilestoneCounters {
+  readonly totalWarpSeconds: number;
+  readonly piratesEvadedCount: number;
+  readonly tradesCompletedCount: number;
+  readonly safeLandingsCount: number;
+  readonly frontierEdgesChartedCount: number;
+  readonly multiHopCompleted: boolean;
+  readonly minedExoticOrRare: boolean;
+  readonly visitedNonSolSystem: boolean;
+}
+
+export const INITIAL_MILESTONE_COUNTERS: MilestoneCounters = Object.freeze({
+  totalWarpSeconds: 0,
+  piratesEvadedCount: 0,
+  tradesCompletedCount: 0,
+  safeLandingsCount: 0,
+  frontierEdgesChartedCount: 0,
+  multiHopCompleted: false,
+  minedExoticOrRare: false,
+  visitedNonSolSystem: false,
+});
+
 export interface GameState {
   gamePhase: GamePhase;
   credits: number;
@@ -48,6 +74,10 @@ export interface GameState {
   routeSlots: Readonly<Record<string, readonly string[]>>;
   systemMenuOpen: boolean;
   debugConsoleOpen: boolean;
+  /** Persistent milestone counters for achievement tracking. */
+  milestones: MilestoneCounters;
+  /** IDs of achievements that have been unlocked. */
+  unlockedAchievementIds: readonly string[];
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────────

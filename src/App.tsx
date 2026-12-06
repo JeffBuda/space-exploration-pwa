@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { getVisibleDrawerTabs } from '@/lib/featureFlags';
 import { gameReducer, type GameState, type GameAction } from '@/engine/gameStateMachine';
+import type { MilestoneSnapshot } from '@/engine/milestoneTracker';
 import { formatElapsedDuration, type OfflineResolution } from '@/engine/offlineProgression';
 import {
   computeRouteSummary,
@@ -32,6 +33,7 @@ import { usePersistentGame } from '@/hooks/usePersistentGame';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { formatLogEntry } from '@/components/layout/drawer/logFormat';
 import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
+import { selectAchievementsViewModel, type AchievementsViewModel } from '@/lib/achievements';
 
 const ROUTE_SLOT_ID = 'slot-1';
 
@@ -372,6 +374,17 @@ function renderLandedMining(
   );
 }
 
+function buildAchievementsViewModel(state: GameState): AchievementsViewModel {
+  const snapshot: MilestoneSnapshot = {
+    scannedBodyIds: state.scannedBodyIds,
+    discoveredElementIds: state.discoveredElementIds,
+    currentLocationId: state.currentLocationId,
+    milestones: state.milestones,
+    unlockedAchievementIds: state.unlockedAchievementIds,
+  };
+  return selectAchievementsViewModel(snapshot);
+}
+
 function renderShell(
   state: GameState,
   children: React.ReactNode,
@@ -393,6 +406,8 @@ function renderShell(
     activeRoute,
   } = state;
 
+  const achievementsViewModel = buildAchievementsViewModel(state);
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
       <Screen
@@ -401,7 +416,7 @@ function renderShell(
         energy={currentEnergy}
         maxEnergy={maxEnergy}
         showStatusBar={false}
-        tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
+        tabs={['nav', 'cargo', 'codex', 'log', 'game', 'achievements', 'debug']}
         // TopHudBar is rendered inside each screen component (~54 px fixed). Push Screen
         // content down so the BottomDrawer never renders under the status bar.
         className="pt-14"
@@ -434,6 +449,7 @@ function renderShell(
           debug,
           showWipFeatures,
           onToggleShowWipFeatures,
+          achievementsViewModel,
         }}
       >
         {children}

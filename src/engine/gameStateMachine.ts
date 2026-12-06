@@ -12,7 +12,14 @@
  * `gameStateMachine.orbits.ts`; this module owns the types, the initial
  * state, the helpers, the dispatch table, and the exported `gameReducer`.
  */
-import type { GamePhase, GameState, GameAction, ActiveHop } from './gameStateMachine.types';
+import {
+  INITIAL_MILESTONE_COUNTERS,
+  type GamePhase,
+  type GameState,
+  type GameAction,
+  type ActiveHop,
+  type MilestoneCounters,
+} from './gameStateMachine.types';
 import { GAME_CONSTANTS } from './constants';
 import {
   toggleSystemMenu,
@@ -83,6 +90,8 @@ export function createInitialGameState(_seed: string): GameState {
     routeSlots: {},
     systemMenuOpen: false,
     debugConsoleOpen: false,
+    milestones: INITIAL_MILESTONE_COUNTERS,
+    unlockedAchievementIds: [],
   };
 }
 
