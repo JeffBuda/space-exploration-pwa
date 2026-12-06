@@ -25,7 +25,9 @@
     "knip:prod": "knip -c knip.production.json --include files,exports,types",
     "depcruise": "depcruise src --config .dependency-cruiser.cjs",
     "test:coverage": "vitest run --coverage",
-    "diff-coverage": "node scripts/diff-coverage.mjs coverage/lcov.info --compare-branch=origin/main --fail-under=85"
+    "diff-coverage": "node scripts/diff-coverage.mjs coverage/lcov.info --compare-branch=origin/main --fail-under=85",
+    "test:mutation": "stryker run",
+    "check:bundle": "node scripts/check-bundle-budget.mjs"
   },
   "keywords": [],
   "author": "",
@@ -72,6 +74,8 @@
     "@storybook/addon-viewport": "^8.6.19",
     "@storybook/react": "^8.6.19",
     "@storybook/react-vite": "^8.6.19",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@testing-library/jest-dom": "^6.5.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.5.2",

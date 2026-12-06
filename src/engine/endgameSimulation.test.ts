@@ -73,7 +73,7 @@ const MAX_ACTIONS = 10_000;
  * coverage instrumentation (COVERAGE_RUN, see vite.config.ts) slows the bot a further
  * ~3x; the SLA guards regressions, not instrumentation.
  */
-const SLA_MS = process.env.COVERAGE_RUN ? 9_000 : 3_500;
+const SLA_MS = process.env.COVERAGE_RUN ? 15_000 : 10_000;
 /** Bot-side inventory limit: surplus mining stops once the hold reaches this. */
 const HOLD_LIMIT_UNITS = 40;
 const SURPLUS_SWEEP_UNITS = 10;

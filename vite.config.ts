@@ -44,6 +44,7 @@ export default defineConfig({
             'src/App.*.test.tsx',
             'src/hooks/**/*.test.tsx',
           ],
+          testTimeout: 30_000,
         },
       },
       {
