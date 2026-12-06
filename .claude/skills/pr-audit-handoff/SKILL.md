@@ -89,6 +89,8 @@ Check all changed and created files (`git diff --name-only origin/main...HEAD` o
 1. **Refresh the codebase snapshot:**
    ```bash
    node scripts/generate-snapshot.mjs || true
+   npx prettier --write docs/CODEBASE_SNAPSHOT.md   # generator output is not Prettier-clean; CI checks this file
+   npm run format:check   # re-run LAST: Step 1's format check predates the regenerated snapshot
    ```
 2. **Gather diff evidence:**
    ```bash
