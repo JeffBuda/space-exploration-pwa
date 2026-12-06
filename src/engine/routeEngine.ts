@@ -16,6 +16,17 @@ import type {
   StarNode,
 } from './mapTypes';
 
+// ── Route progress ───────────────────────────────────────────────────────
+
+/** Route queue and flown-leg counter after one hop completes (arrival). */
+export function advanceRouteAfterArrival(
+  activeRoute: readonly string[],
+  legsDone: number | undefined
+): { activeRoute: readonly string[]; routeLegsDone: number } {
+  const remaining = activeRoute.slice(1);
+  return { activeRoute: remaining, routeLegsDone: remaining.length > 0 ? (legsDone ?? 0) + 1 : 0 };
+}
+
 // ── Helpers ──────────────────────────────────────────────────────────────
 
 /** Find an edge between two nodes (bidirectional). */

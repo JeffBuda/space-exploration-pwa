@@ -248,6 +248,7 @@ interface BottomDrawerHeaderProps {
  */
 function BottomDrawerHeader({ activeTab, onCollapse }: BottomDrawerHeaderProps) {
   const [pointerStartY, setPointerStartY] = useState<number | null>(null);
+  const Icon = TAB_ICONS[activeTab];
 
   const handlePointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -262,21 +263,27 @@ function BottomDrawerHeader({ activeTab, onCollapse }: BottomDrawerHeaderProps) 
   return (
     <div
       data-testid="bottom-drawer-header"
-      className="flex min-h-[44px] shrink-0 touch-none select-none items-center justify-between gap-2 border-b border-border px-3"
+      className="relative flex min-h-[50px] shrink-0 touch-none select-none items-center justify-between gap-2 border-b-2 border-primary/60 bg-primary/10 pl-4 pr-1"
       onPointerDown={(e) => setPointerStartY(e.clientY)}
       onPointerUp={handlePointerUp}
     >
-      <span className="truncate text-xs font-semibold text-foreground">
-        {TAB_LABELS[activeTab]}
+      <span
+        aria-hidden="true"
+        data-testid="bottom-drawer-grabber"
+        className="absolute left-1/2 top-1 h-1 w-10 -translate-x-1/2 rounded-full bg-primary/70"
+      />
+      <span className="flex min-w-0 items-center gap-2 text-base font-bold text-primary">
+        <Icon className="h-5 w-5 shrink-0" />
+        <span className="truncate">{TAB_LABELS[activeTab]}</span>
       </span>
       <ActionButton
-        variant="ghost"
+        variant="outline"
         iconOnly
-        size="sm"
+        className="h-12 w-12 shrink-0 border-2 border-primary bg-background text-primary hover:bg-primary/20"
         onClick={onCollapse}
         aria-label="Collapse drawer"
       >
-        <X className="h-4 w-4" />
+        <X className="h-7 w-7" strokeWidth={3} />
       </ActionButton>
     </div>
   );
@@ -448,6 +455,7 @@ export function BottomDrawer({
         className={cn(
           'pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col overflow-hidden border-t border-border bg-background pb-[var(--sab)]',
           'transition-[height] duration-200 ease-out motion-reduce:transition-none',
+          isOpen && 'border-t-2 border-primary shadow-[0_-8px_28px_hsl(var(--primary)/0.4)]',
           DRAWER_HEIGHT_CLASS[drawerState]
         )}
       >

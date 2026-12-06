@@ -14,7 +14,7 @@ export type HelpTextState = Pick<
 
 function hubHelp(state: HelpTextState): string {
   const hasSpaceport = state.universeNodes[state.currentLocationId]?.hasSpaceport ?? false;
-  const parts = ['Star system. Tap a body to orbit and scan it.'];
+  const parts = ['Star system. Tap a body for info, then tap Go to orbit it.'];
   if (hasSpaceport) parts.push('Back to Spaceport to trade.');
   parts.push(
     state.activeRoute.length > 0 ? 'Continue Route to depart.' : 'Open Star Chart to plot a route.'

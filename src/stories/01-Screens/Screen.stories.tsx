@@ -6,7 +6,8 @@ import { resolveHudRegenLabel, resolveHudTitle } from '@/lib/hudTitle';
 import { resolveHelpText } from '@/lib/helpText';
 import type { GamePhase } from '@/engine/gameStateMachine.types';
 import { WelcomeScreen } from '@/components/screens/WelcomeScreen';
-import { StarSystemScreen, StarSystemActionDock } from '@/components/screens/StarSystemScreen';
+import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
+import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
 import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScreen';
 import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScreen';
 import {
@@ -455,7 +456,7 @@ export const SpaceportWelcome: Story = {
     docs: {
       description: {
         story:
-          'Spaceport arrival screen with port greeting, economy highlights, Credits/Cargo summary, Enter Market, Undock, and Continue Route CTA.',
+          'Spaceport arrival screen with port greeting, Enter Market (the single primary CTA), Undock, and Continue Route.',
       },
     },
   },
@@ -479,7 +480,7 @@ export const SpaceportWelcome: Story = {
             Undock to System Orbit
           </ActionButton>
           <ActionButton
-            variant="default"
+            variant="secondary"
             className="min-h-[48px] w-full min-w-[44px]"
             onClick={() => {}}
           >
@@ -488,13 +489,9 @@ export const SpaceportWelcome: Story = {
         </>
       )}
     >
-      {(api) => (
+      {() => (
         <SpaceportWelcomeScreen
           systemName="Sol"
-          credits={api.credits}
-          energy={api.energy}
-          maxEnergy={MAX_ENERGY}
-          cargoCount={api.cargoHold.length}
           onEnterMarket={() => {}}
           onUndock={() => {}}
           onContinueRoute={() => {}}

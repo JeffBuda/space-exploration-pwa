@@ -30,7 +30,8 @@ import {
   type WelcomeBackExpiredContract,
 } from '@/components/screens/WelcomeBackModal';
 import { Screen, type DrawerTabId } from '@/components/layout/Screen';
-import { StarSystemScreen, StarSystemActionDock } from '@/components/screens/StarSystemScreen';
+import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
+import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
 import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScreen';
 import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScreen';
 import { OrbitingScreen, OrbitingActionDock } from '@/components/screens/OrbitingScreen';
@@ -52,7 +53,7 @@ import {
   SpaceportJobBoardScreen,
   SpaceportJobBoardActionDock,
 } from '@/components/contracts/SpaceportJobBoardScreen';
-import { getAvailableJobsForPort } from '@/engine/jobBoardGenerator';
+import { getAvailableJobsForPort, getContractRoutes } from '@/engine/jobBoardGenerator';
 import {
   buildDeliveryItems,
   formatExpiredContractMessage,
@@ -62,6 +63,7 @@ import {
 } from '@/lib/contractView';
 import type { BottomDrawerTabData, DrawerState } from '@/components/layout/BottomDrawer';
 import { buildProbesView, type ProbesView } from '@/lib/probeView';
+import { resolveHudStats } from '@/lib/hudStats';
 
 /** Orbital scan progress (0-100) from the engine's remaining-seconds timer. */
 function scanProgressPercent(scanned: boolean, remainingSeconds: number): number {
@@ -85,7 +87,7 @@ function totalCargoUnits(cargo: Readonly<Record<string, number>>): number {
 }
 
 /** Map an engine celestial body to the screen-layer body shape. */
-function toScreenBody(body: EngineCelestialBody): CelestialBody {
+function toScreenBody(body: EngineCelestialBody, scanned: boolean): CelestialBody {
   return {
     id: body.id,
     name: body.name,
@@ -93,7 +95,7 @@ function toScreenBody(body: EngineCelestialBody): CelestialBody {
     parentBodyId: body.parentBodyId,
     safety: body.safety === 'Safe' ? 'safe' : 'unsafe',
     preScanHints: [...body.resourceHints],
-    scanned: false,
+    scanned,
     minableElements: body.minableElements.map((symbol) => {
       const element = getElementBySymbol(symbol);
       return {
@@ -106,10 +108,13 @@ function toScreenBody(body: EngineCelestialBody): CelestialBody {
 }
 
 /** Lookup of a system's celestial bodies by id (minables populated post-scan). */
-function buildBodyMap(bodies: readonly EngineCelestialBody[]): Record<string, CelestialBody> {
+function buildBodyMap(
+  bodies: readonly EngineCelestialBody[],
+  scannedBodyIds: readonly string[]
+): Record<string, CelestialBody> {
   const map: Record<string, CelestialBody> = {};
   for (const body of bodies) {
-    map[body.id] = toScreenBody(body);
+    map[body.id] = toScreenBody(body, scannedBodyIds.includes(body.id));
   }
   return map;
 }
@@ -132,6 +137,8 @@ interface ContractsView {
   nameOf: SystemNameResolver;
   /** Fog-of-war filtered listings at the current port (engine `getAvailableJobsForPort`). */
   listings: readonly ContractListing[];
+  /** System ids from this port to each listing's destination (engine `getContractRoutes`). */
+  routes: Readonly<Record<string, readonly string[]>>;
   deliveries: readonly DeliveryItem[];
   onAccept: (listing: ContractListing) => void;
   onComplete: (contractId: string) => void;
@@ -158,6 +165,9 @@ interface HubView {
   probes: ProbesView;
   node: StarNode;
   bodies: readonly CelestialBody[];
+  /** Hub-only preview selection (tap a body for details; Go to … commits). Not game state. */
+  hubBodyId: string | null;
+  onHubBodySelect: (bodyId: string | null) => void;
   summary: RouteSummary;
   onContinueRoute: () => void;
   onEditModeNodeTap: (nodeId: string) => void;
@@ -244,6 +254,8 @@ function renderStarTravel(
     probes: view.probes,
     node: transitNode,
     bodies: [],
+    hubBodyId: null,
+    onHubBodySelect: () => {},
     summary: {
       legs: [],
       totalDistanceLY: 0,
@@ -312,20 +324,21 @@ function renderVictory() {
 // ── Composite Screen shell (TopHudBar + phase screen + 6-tab BottomDrawer) ─
 
 function renderStarSystemHub(state: GameState, view: HubView) {
-  const { dispatch, node, bodies, summary } = view;
+  const { node, bodies, summary } = view;
   return (
     <StarSystemScreen
       systemName={node.name}
       systemId={node.id}
       originalSeed={state.originalSeed}
-      systemSafety={node.safety}
+      systemSafety={view.isCurrentSystemScanned ? node.safety : undefined}
       hasSpaceport={node.hasSpaceport}
       bodies={bodies}
       routeSummary={summary}
-      onSelectBody={(body) => dispatch({ type: 'SELECT_BODY', payload: { bodyId: body.id } })}
+      selectedBodyId={view.hubBodyId}
+      onSelectBody={(body) => view.onHubBodySelect(body.id)}
       onOpenSpaceport={
         node.hasSpaceport
-          ? () => dispatch({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } })
+          ? () => view.dispatch({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } })
           : undefined
       }
       deliveries={view.contracts.deliveries}
@@ -341,10 +354,6 @@ function renderSpaceportWelcome(state: GameState, view: HubView) {
   return (
     <SpaceportWelcomeScreen
       systemName={node.name}
-      credits={state.credits}
-      energy={state.currentEnergy}
-      maxEnergy={state.maxEnergy}
-      cargoCount={totalCargoUnits(state.cargo)}
       routeSummary={summary}
       onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
       onUndock={() => dispatch({ type: 'UNDOCK_TO_ORBIT' })}
@@ -360,12 +369,13 @@ function renderSpaceportWelcome(state: GameState, view: HubView) {
 }
 
 function renderSpaceportJobBoard(state: GameState, view: HubView) {
-  const { listings, deliveries, nameOf, onAccept, onComplete } = view.contracts;
+  const { listings, routes, deliveries, nameOf, onAccept, onComplete } = view.contracts;
   return (
     <SpaceportJobBoardScreen
       systemName={view.node.name}
       credits={state.credits}
       listings={listings}
+      routes={routes}
       deliveries={deliveries}
       nameOf={nameOf}
       onAccept={onAccept}
@@ -531,6 +541,10 @@ function renderShell(
         credits={credits}
         energy={currentEnergy}
         regenLabel={resolveHudRegenLabel(state.gamePhase)}
+        hudStats={resolveHudStats(
+          state,
+          view.bodies.find((body) => body.id === state.selectedBodyId)?.name
+        )}
         tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
         drawerState={view.drawer.state}
         onDrawerStateChange={view.drawer.onStateChange}
@@ -619,11 +633,20 @@ function renderShellScreen(
   switch (state.gamePhase) {
     case 'STAR_SYSTEM_HUB': {
       const hasSpaceport = view.node.hasSpaceport;
+      const selectedBody = view.bodies.find((body) => body.id === view.hubBodyId);
       return shell(
         renderStarSystemHub(state, view),
         <StarSystemActionDock
           hasSpaceport={hasSpaceport}
           routeSummary={view.summary}
+          selectedBody={selectedBody}
+          selectedBodyParentName={
+            view.bodies.find((body) => body.id === selectedBody?.parentBodyId)?.name
+          }
+          onGoToBody={(body) => {
+            view.onHubBodySelect(null);
+            view.dispatch({ type: 'SELECT_BODY', payload: { bodyId: body.id } });
+          }}
           onOpenSpaceport={
             hasSpaceport
               ? () => view.dispatch({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } })
@@ -872,9 +895,16 @@ function useContractsShell(
       jobIds,
     ]
   );
+  const routes = useMemo(
+    () => getContractRoutes(state, listings),
+    // Listings change exactly when the filter's slices do; `state` changes every tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [listings]
+  );
   const contracts: ContractsView = {
     nameOf,
     listings,
+    routes,
     deliveries: buildDeliveryItems(state),
     onAccept: (contract) => dispatch({ type: 'ACCEPT_CONTRACT', payload: { contract } }),
     onComplete: (contractId) => dispatch({ type: 'COMPLETE_CONTRACT', payload: { contractId } }),
@@ -917,8 +947,12 @@ export const App = () => {
     () => state.universeBodies[state.currentLocationId] ?? [],
     [state.universeBodies, state.currentLocationId]
   );
-  const bodyById = useMemo(() => buildBodyMap(systemBodies), [systemBodies]);
-  const screenBodies = useMemo(() => systemBodies.map(toScreenBody), [systemBodies]);
+  const bodyById = useMemo(
+    () => buildBodyMap(systemBodies, state.scannedBodyIds),
+    [systemBodies, state.scannedBodyIds]
+  );
+  const screenBodies = useMemo(() => Object.values(bodyById), [bodyById]);
+  const [hubBodyId, setHubBodyId] = useState<string | null>(null);
   // Fog of war: only the known subgraph reaches the map and pathfinding.
   const { nodes: mapNodes, edges: mapEdges } = useMemo(
     () =>
@@ -1010,6 +1044,8 @@ export const App = () => {
     probes,
     node,
     bodies: screenBodies,
+    hubBodyId,
+    onHubBodySelect: setHubBodyId,
     summary,
     onContinueRoute: handleEngageWarp,
     onEditModeNodeTap: handleEditModeNodeTap,

@@ -132,6 +132,8 @@ export interface GameState {
   currentLocationId: string;
   lastSpaceportSystemId: string;
   activeRoute: readonly string[];
+  /** Legs of the plotted route already flown; 0 once the route is empty. Absent in older saves. */
+  routeLegsDone?: number;
   activeHop: ActiveHop | null;
   selectedBodyId: string | null;
   scannedBodyIds: readonly string[];

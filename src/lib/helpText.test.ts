@@ -47,7 +47,7 @@ describe('resolveHelpText', () => {
   it.each(ALL_PHASES)('explains the %s screen concisely', (gamePhase) => {
     const text = resolveHelpText(makeState({ gamePhase }));
     expect(text.length).toBeGreaterThan(0);
-    expect(text.length).toBeLessThanOrEqual(110);
+    expect(text.length).toBeLessThanOrEqual(125);
   });
 
   it('hub: offers Star Chart without a route, Continue Route with one', () => {

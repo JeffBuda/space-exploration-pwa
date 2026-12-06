@@ -348,3 +348,27 @@ export function contractTitle(
     ? (contract.passengerName ?? 'Passenger')
     : `${contract.elementQuantity ?? 0} ${contract.elementSymbol ?? ''}`.trim();
 }
+
+/**
+ * Every system a listing's route passes through, origin to destination, along the
+ * charted hyperlanes (the same lowest-energy path that prices its time limit).
+ * Keyed by listing id; a listing with no charted route is omitted.
+ */
+export function getContractRoutes(
+  state: GameState,
+  listings: readonly ContractListing[]
+): Readonly<Record<string, readonly string[]>> {
+  const { knownEdges } = getKnownUniverseSubgraph(
+    state.universeNodes,
+    state.universeEdges,
+    state.revealedNodeIds,
+    state.scannedSystemIds,
+    state.probeChartedEdgeIds
+  );
+  const routes: Record<string, readonly string[]> = {};
+  for (const listing of listings) {
+    const path = findShortestPath(knownEdges, listing.originSystemId, listing.destinationSystemId);
+    if (path) routes[listing.id] = path;
+  }
+  return routes;
+}

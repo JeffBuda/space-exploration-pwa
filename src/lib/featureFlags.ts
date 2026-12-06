@@ -80,7 +80,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'market.select-element': { readiness: 'verified', label: 'Select Market Element' },
     'market.buy': { readiness: 'verified', label: 'Buy' },
     'market.sell': { readiness: 'verified', label: 'Sell' },
-    'market.leave-market': { readiness: 'verified', label: 'Leave Market' },
+    'market.leave-market': { readiness: 'verified', label: 'Back to Space Port' },
     'orbiting.accelerate-scan': { readiness: 'verified', label: 'Accelerate Scan' },
     'orbiting.approach-landing': { readiness: 'verified', label: 'Approach / Prepare Landing' },
     'orbiting.back-to-system': { readiness: 'verified', label: 'Back to System' },

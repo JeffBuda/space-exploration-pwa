@@ -147,7 +147,7 @@ describe('SpaceportMarketScreen', () => {
     expect(screen.getByRole('button', { name: /Sell 1 @ 10 CR/ })).toBeInTheDocument();
   });
 
-  it('renders Leave Market button', () => {
+  it('has exactly one primary CTA: Back to Space Port (Buy, Sell and the Ask tag are not)', () => {
     render(
       <SpaceportMarketScreen
         credits={1000}
@@ -158,10 +158,14 @@ describe('SpaceportMarketScreen', () => {
         onLeaveMarket={onLeaveMarket}
       />
     );
-    expect(screen.getByRole('button', { name: 'Leave Market' })).toBeInTheDocument();
+    const primary = (el: HTMLElement) => el.className.split(' ').includes('bg-primary');
+    expect(primary(screen.getByRole('button', { name: /Buy 1 @ 15 CR/ }))).toBe(false);
+    expect(primary(screen.getByRole('button', { name: /Sell 1 @ 10 CR/ }))).toBe(false);
+    expect(primary(screen.getByText('Ask 15 CR').parentElement as HTMLElement)).toBe(false);
+    expect(primary(screen.getByRole('button', { name: 'Back to Space Port' }))).toBe(true);
   });
 
-  it('calls onLeaveMarket when Leave Market clicked', async () => {
+  it('renders Back to Space Port button', () => {
     render(
       <SpaceportMarketScreen
         credits={1000}
@@ -172,7 +176,21 @@ describe('SpaceportMarketScreen', () => {
         onLeaveMarket={onLeaveMarket}
       />
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Leave Market' }));
+    expect(screen.getByRole('button', { name: 'Back to Space Port' })).toBeInTheDocument();
+  });
+
+  it('calls onLeaveMarket when Back to Space Port clicked', async () => {
+    render(
+      <SpaceportMarketScreen
+        credits={1000}
+        cargoHold={mockCargoHold}
+        market={mockMarket}
+        onBuy={onBuy}
+        onSell={onSell}
+        onLeaveMarket={onLeaveMarket}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Space Port' }));
     expect(onLeaveMarket).toHaveBeenCalledTimes(1);
   });
 

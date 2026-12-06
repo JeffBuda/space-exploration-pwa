@@ -272,10 +272,13 @@ test.describe('Semantic accessibility & runtime cleanliness', () => {
     await expectLayoutContracts(page, 'spaceport welcome', false);
 
     await page.getByRole('button', { name: /Enter Spaceport Market/ }).click();
-    await expect(page.getByRole('button', { name: /Leave Market/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Back to Space Port' })).toBeVisible();
     await expectLayoutContracts(page, 'spaceport market', false);
 
-    await page.getByRole('button', { name: /Leave Market/ }).click();
+    // Leaving the market returns to the Spaceport welcome screen, not the system hub.
+    await page.getByRole('button', { name: 'Back to Space Port' }).click();
+    await expect(page.getByTestId('top-hud-bar')).toContainText('In Space Port');
+    await page.getByRole('button', { name: /Undock to System Orbit/ }).click();
     await expect(page.getByTestId('top-hud-bar')).toContainText('Star System Hub');
     await expectLayoutContracts(page, 'hub again', true);
     expectQuiet(errors, 'phase transitions');

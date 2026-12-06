@@ -23,6 +23,8 @@ export interface StarSystemOrbitViewProps {
   systemId: string;
   systemName: string;
   bodies: readonly CelestialBody[];
+  /** Body to ring as selected. */
+  selectedBodyId?: string | null;
   onSelectBody?: (body: CelestialBody) => void;
   /** Starting zoom (clamped to the supported range); defaults to 1x. */
   initialZoom?: number;
@@ -113,6 +115,7 @@ export function StarSystemOrbitView({
   systemId,
   systemName,
   bodies,
+  selectedBodyId,
   onSelectBody,
   initialZoom,
 }: StarSystemOrbitViewProps) {
@@ -163,6 +166,7 @@ export function StarSystemOrbitView({
                 body={body}
                 placement={p}
                 hitSize={MIN_TOUCH_PX / (viewport.zoom * pxPerUnit)}
+                selected={p.bodyId === selectedBodyId}
                 onSelect={onSelectBody}
               />
             ) : null;

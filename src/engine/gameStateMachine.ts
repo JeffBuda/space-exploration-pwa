@@ -196,5 +196,11 @@ const HANDLERS: Record<string, StateHandler> = {
 export function gameReducer(state: GameState, action: GameAction): GameState {
   const handler = HANDLERS[action.type];
   if (!handler) return state;
-  return handler(state, action);
+  return resetFlownLegsWhenRouteEmpty(handler(state, action));
+}
+
+/** An emptied route (finished, cleared, cancelled, edited away) restarts leg counting. */
+function resetFlownLegsWhenRouteEmpty(state: GameState): GameState {
+  if (state.activeRoute.length > 0 || !state.routeLegsDone) return state;
+  return { ...state, routeLegsDone: 0 };
 }
