@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  gameReducer,
-  createInitialGameState,
-  type GameState,
-} from '@/engine/gameStateMachine';
+import { gameReducer, createInitialGameState, type GameState } from '@/engine/gameStateMachine';
 import {
   formatDiagnosticBundle,
   type StateTransitionLogEntry,

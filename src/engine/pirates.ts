@@ -38,7 +38,9 @@ export function computePirateToll(
   const entries = Object.entries(cargo).filter(([, qty]) => qty > 0);
   const stacks = entries.reduce<typeof entries>((acc, entry) => {
     const insertIndex = acc.findIndex(
-      ([a, qa]) => value(entry[0], entry[1]) > value(a, qa) || (value(entry[0], entry[1]) === value(a, qa) && entry[0] < a)
+      ([a, qa]) =>
+        value(entry[0], entry[1]) > value(a, qa) ||
+        (value(entry[0], entry[1]) === value(a, qa) && entry[0] < a)
     );
     if (insertIndex === -1) return [...acc, entry];
     return [...acc.slice(0, insertIndex), entry, ...acc.slice(insertIndex)];

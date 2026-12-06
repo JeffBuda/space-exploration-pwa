@@ -131,16 +131,20 @@ export function WelcomeScreen({
           <RotateCcw className="mr-2 h-4 w-4" /> Resume Expedition
         </ActionButton>
       </div>
-      {showBackModal ? <WelcomeBackModal open={showBackModal} onClose={() => setShowBackModal(false)} /> : null}
+      {showBackModal ? (
+        <WelcomeBackModal open={showBackModal} onClose={() => setShowBackModal(false)} />
+      ) : null}
       <WelcomeBackSwitch open={showBackModal} onToggle={() => setShowBackModal((v) => !v)} />
-      {showNewRunConfirm ? <NewRunConfirmModal
+      {showNewRunConfirm ? (
+        <NewRunConfirmModal
           open={showNewRunConfirm}
           onAccept={() => {
             setShowNewRunConfirm(false);
             console.log('New run started');
           }}
           onClose={() => setShowNewRunConfirm(false)}
-        /> : null}
+        />
+      ) : null}
     </div>
   );
 }

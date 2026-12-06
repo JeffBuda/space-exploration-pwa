@@ -129,9 +129,11 @@ function PreScanPanel({
         {scanComplete ? 'Scan Complete' : 'Scanning…'}
       </div>
       <ProgressMeter label="Scan" value={scanProgress} showValue className="w-full" />
-      {scanComplete ? <div className="w-full rounded-lg border border-success bg-success-bg p-3">
+      {scanComplete ? (
+        <div className="w-full rounded-lg border border-success bg-success-bg p-3">
           <p className="text-xs font-medium text-success">Scan Complete — Resources Identified</p>
-        </div> : null}
+        </div>
+      ) : null}
     </>
   );
 }
@@ -212,18 +214,22 @@ export function OrbitingActionDock({
 
   return (
     <div className="flex w-full flex-col gap-2">
-      {!isScanned && !complete && onTimeSkip ? <CadenceClickerButton
+      {!isScanned && !complete && onTimeSkip ? (
+        <CadenceClickerButton
           label="Accelerate Scan"
           onTap={(_skip, tier) => onTimeSkip(tier)}
           className="min-h-[48px] w-full min-w-[44px]"
-        /> : null}
-      {isScanned && onApproachLanding ? <ActionButton
+        />
+      ) : null}
+      {isScanned && onApproachLanding ? (
+        <ActionButton
           variant="default"
           className="min-h-[48px] w-full min-w-[44px]"
           onClick={onApproachLanding}
         >
           Approach / Prepare Landing
-        </ActionButton> : null}
+        </ActionButton>
+      ) : null}
       <ActionButton variant="outline" className="w-full" onClick={onBackToSystem}>
         <ArrowLeft className="mr-2 h-4 w-4" /> Back to System
       </ActionButton>

@@ -300,7 +300,6 @@ function timeSkipPirateEncounter(state: GameState, skip: number): GameState {
   return next;
 }
 
- 
 export function handleTimeSkipClick(state: GameState, action: GameAction): GameState {
   const { comboTier, destinationHasSpaceport } = (
     action as { payload: { comboTier: number; destinationHasSpaceport?: boolean } }
@@ -508,7 +507,6 @@ function tickPirateEncounter(state: GameState, deltaSeconds: number): GameState 
   return next;
 }
 
- 
 export function handleTick(state: GameState, action: GameAction): GameState {
   const { deltaSeconds, destinationHasSpaceport } = (
     action as {

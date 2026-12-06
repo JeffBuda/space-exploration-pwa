@@ -67,8 +67,8 @@ export function sanitizeAnchoredRoute(
   const start = requestedRoute[0] === currentLocationId ? 1 : 0;
   const slice = requestedRoute.slice(start);
   // Find the first index where we should stop (origin or duplicate)
-  const stopIndex = slice.findIndex((id, i) =>
-    id === currentLocationId || slice.slice(0, i).includes(id)
+  const stopIndex = slice.findIndex(
+    (id, i) => id === currentLocationId || slice.slice(0, i).includes(id)
   );
   const effectiveSlice = stopIndex === -1 ? slice : slice.slice(0, stopIndex);
   // Remove duplicates while preserving order (first occurrence wins)

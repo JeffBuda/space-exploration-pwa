@@ -3,10 +3,7 @@ import { useCentralizedTick } from '@/hooks/useCentralizedTick';
 import type { GameState } from '@/engine/gameStateMachine';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { computePirateToll } from '@/engine/pirates';
-import {
-  formatElapsedDurationDHMS,
-  type OfflineResolution,
-} from '@/engine/offlineProgression';
+import { formatElapsedDurationDHMS, type OfflineResolution } from '@/engine/offlineProgression';
 import {
   buildAnchoredChain,
   computeRouteSummary,

@@ -108,7 +108,8 @@ function SpaceportActions({
       <ActionButton variant="secondary" className="w-full" onClick={onUndock}>
         <RotateCcw className="mr-2 h-4 w-4" /> Undock to System Orbit
       </ActionButton>
-      {hasRoute ? <ActionButton
+      {hasRoute ? (
+        <ActionButton
           variant="default"
           className="w-full"
           disabled={!canAfford}
@@ -118,7 +119,8 @@ function SpaceportActions({
           {canAfford
             ? `Continue Route → ${firstLeg?.toNodeName ?? 'Next'} (${firstLeg?.energyCost ?? 0} EN)`
             : `Insufficient Energy (Need ${energyShortfall} EN)`}
-        </ActionButton> : null}
+        </ActionButton>
+      ) : null}
     </div>
   );
 }

@@ -113,11 +113,13 @@ export function LandingApproachActionDock({
 
   return (
     <div className="flex w-full flex-col gap-2">
-      {!complete && onTimeSkip ? <CadenceClickerButton
+      {!complete && onTimeSkip ? (
+        <CadenceClickerButton
           label="Land / Accelerate Descent"
           onTap={(_skip, tier) => onTimeSkip(tier)}
           className="min-h-[48px] w-full min-w-[44px]"
-        /> : null}
+        />
+      ) : null}
       <div className="flex w-full gap-2">
         <ActionButton variant="outline" className="flex-1" onClick={onBackToOrbit}>
           Abort Descent

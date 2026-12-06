@@ -117,11 +117,13 @@ export function RouteEdge({
         strokeDasharray={isActive ? undefined : '3 3'}
         className={isActive ? 'animate-hyperlane-flow' : undefined}
       />
-      {showLabels ? <EdgeDistancePill
+      {showLabels ? (
+        <EdgeDistancePill
           center={pillCenter}
           text={`${edge.distanceLY} LY · ${travelMinutes}m`}
           isActive={isActive}
-        /> : null}
+        />
+      ) : null}
       {isActive ? <HopBadge hopNumber={hopNumber} at={mid} /> : null}
     </g>
   );

@@ -165,7 +165,9 @@ export function StarSystemActionDock({
   const hasRoute = (routeSummary?.legs.length ?? 0) > 0 && !!onContinueRoute;
   return (
     <div className="flex w-full flex-col gap-2">
-      {hasRoute && routeSummary && onContinueRoute ? <ContinueRouteButton summary={routeSummary} onContinueRoute={onContinueRoute} /> : null}
+      {hasRoute && routeSummary && onContinueRoute ? (
+        <ContinueRouteButton summary={routeSummary} onContinueRoute={onContinueRoute} />
+      ) : null}
       {onOpenStarChart ? <StarChartButton primary={!hasRoute} onClick={onOpenStarChart} /> : null}
       {hasSpaceport && onOpenSpaceport ? <BackToSpaceportButton onClick={onOpenSpaceport} /> : null}
     </div>

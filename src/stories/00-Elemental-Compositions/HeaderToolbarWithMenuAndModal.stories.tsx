@@ -79,7 +79,8 @@ function HeaderToolbarWithMenuAndModal() {
       </div>
 
       {/* ModalSheet confirmation */}
-      {showModal ? <ModalSheet
+      {showModal ? (
+        <ModalSheet
           open={showModal}
           onOpenChange={setShowModal}
           title="Confirm Action"
@@ -94,7 +95,8 @@ function HeaderToolbarWithMenuAndModal() {
               This will execute the selected action. No native dialogs are used.
             </p>
           </div>
-        </ModalSheet> : null}
+        </ModalSheet>
+      ) : null}
 
       {/* Bottom: summary row */}
       <div className="mt-2 space-y-1 rounded-lg border bg-card p-3">

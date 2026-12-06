@@ -111,13 +111,15 @@ function StepperButtons({
       >
         +
       </StepperButton>
-      {maxButtonLabel ? <StepperButton
+      {maxButtonLabel ? (
+        <StepperButton
           disabled={disabled || localValue === max}
           label={maxButtonLabel}
           onClick={handleSetMax}
         >
           {maxButtonLabel}
-        </StepperButton> : null}
+        </StepperButton>
+      ) : null}
     </div>
   );
 }
@@ -296,7 +298,8 @@ export function SearchField({
         disabled={disabled}
         className={cn('flex-1', clearable && 'pr-10')}
       />
-      {clearable && value && !disabled ? <ActionButton
+      {clearable && value && !disabled ? (
+        <ActionButton
           variant="ghost"
           size="icon"
           onClick={() => onChange('')}
@@ -304,7 +307,8 @@ export function SearchField({
           className="absolute right-2 top-1/2 -translate-y-1/2"
         >
           <X className="h-4 w-4" />
-        </ActionButton> : null}
+        </ActionButton>
+      ) : null}
     </div>
   );
 }

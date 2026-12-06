@@ -100,9 +100,11 @@ export function PirateScreenActionDock({
           </p>
         </>
       )}
-      {resolved ? <p className="text-[10px] text-muted-foreground">
+      {resolved ? (
+        <p className="text-[10px] text-muted-foreground">
           Evasion complete — tap Continue Transit to resume the hop
-        </p> : null}
+        </p>
+      ) : null}
       <ActionButton
         variant="default"
         className="min-h-[48px] w-full min-w-[44px]"
