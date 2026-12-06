@@ -60,7 +60,7 @@ function StepperInput({
       onChange={handleInput}
       disabled={disabled}
       inputMode="numeric"
-      className="w-20 text-center font-mono text-sm"
+      className="min-h-[44px] w-20 text-center font-mono text-sm"
       aria-label={ariaLabel}
     />
   );
@@ -111,7 +111,7 @@ function StepperButtons({
       >
         +
       </StepperButton>
-      {maxButtonLabel && (
+      {maxButtonLabel ? (
         <StepperButton
           disabled={disabled || localValue === max}
           label={maxButtonLabel}
@@ -119,7 +119,7 @@ function StepperButtons({
         >
           {maxButtonLabel}
         </StepperButton>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -178,7 +178,7 @@ export function Stepper({
   const [localValue, setLocalValue] = useState(v);
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      {label && <Label className="text-xs text-muted-foreground">{label}</Label>}
+      {label ? <Label className="text-xs text-muted-foreground">{label}</Label> : null}
       <StepperControls
         localValue={localValue}
         setLocalValue={setLocalValue}
@@ -216,7 +216,7 @@ export function ToggleSwitch({
 }: ToggleSwitchProps) {
   return (
     <div className={cn('flex items-center justify-between gap-3', className)}>
-      {label && <span className="text-sm font-medium text-foreground">{label}</span>}
+      {label ? <span className="text-sm font-medium text-foreground">{label}</span> : null}
       <Switch
         checked={checked}
         onCheckedChange={onChange}
@@ -238,6 +238,8 @@ export interface PillGroupProps {
   options: { value: string; label: string }[];
   disabled?: boolean;
   className?: string;
+  /** Extra classes for every pill (e.g. a minimum width for short labels). */
+  itemClassName?: string;
 }
 
 /** Filter/mode selector pills using ToggleGroup. */
@@ -247,6 +249,7 @@ export function PillGroup({
   options,
   disabled = false,
   className,
+  itemClassName,
 }: PillGroupProps) {
   return (
     <ToggleGroup
@@ -261,7 +264,7 @@ export function PillGroup({
           key={opt.value}
           value={opt.value}
           disabled={disabled}
-          className="min-h-[44px] px-3 py-1.5"
+          className={cn('min-h-[44px] px-3 py-1.5', itemClassName)}
         >
           {opt.label}
         </ToggleGroupItem>
@@ -298,7 +301,7 @@ export function SearchField({
         disabled={disabled}
         className={cn('flex-1', clearable && 'pr-10')}
       />
-      {clearable && value && !disabled && (
+      {clearable && value && !disabled ? (
         <ActionButton
           variant="ghost"
           size="icon"
@@ -308,7 +311,7 @@ export function SearchField({
         >
           <X className="h-4 w-4" />
         </ActionButton>
-      )}
+      ) : null}
     </div>
   );
 }

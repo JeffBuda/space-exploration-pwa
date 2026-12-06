@@ -5,28 +5,9 @@
  * Zero React, zero DOM, no IndexedDB, no Date.now(), no Math.random().
  */
 
-/**
- * Immutable milestone counters that track progression across sessions.
- * All fields are numbers or booleans — no nested objects.
- */
-export interface MilestoneCounters {
-  /** Total accumulated warp travel time in seconds. */
-  readonly totalWarpSeconds: number;
-  /** Number of pirate ambushes successfully evaded without cargo loss. */
-  readonly piratesEvadedCount: number;
-  /** Number of completed buy/sell trades at a Spaceport Market. */
-  readonly tradesCompletedCount: number;
-  /** Number of successful safe landings on moons or planets. */
-  readonly safeLandingsCount: number;
-  /** Number of frontier edges charted (5 EN each). */
-  readonly frontierEdgesChartedCount: number;
-  /** Whether the player has completed a multi-hop route of 2+ legs. */
-  readonly multiHopCompleted: boolean;
-  /** Whether the player has mined a Rare or Exotic (epic/legendary) element. */
-  readonly minedExoticOrRare: boolean;
-  /** Whether the player has visited any star system other than Sol. */
-  readonly visitedNonSolSystem: boolean;
-}
+import type { MilestoneCounters } from './gameStateMachine.types';
+
+export type { MilestoneCounters } from './gameStateMachine.types';
 
 /** Frozen initial milestone counters — all zero/false. */
 export const INITIAL_MILESTONE_COUNTERS: MilestoneCounters = Object.freeze({
@@ -39,6 +20,45 @@ export const INITIAL_MILESTONE_COUNTERS: MilestoneCounters = Object.freeze({
   minedExoticOrRare: false,
   visitedNonSolSystem: false,
 });
+
+/**
+ * True when a hop's arrival finishes a route of 2+ legs. Evaluate it against the
+ * PRE-arrival route: `activeRoute[0]` is the leg being flown and `routeLegsDone`
+ * counts legs already completed, so a final leg (length 1) that follows at least
+ * one completed leg closes a multi-hop route. Shared by live transit and offline
+ * arrival so both paths agree.
+ */
+export function isMultiHopRouteCompletion(
+  activeRoute: readonly string[],
+  routeLegsDone: number | undefined
+): boolean {
+  return activeRoute.length === 1 && (routeLegsDone ?? 0) >= 1;
+}
+
+/** Counters that rise by one per discrete event. */
+export type MilestoneCountKey =
+  'piratesEvadedCount' | 'tradesCompletedCount' | 'safeLandingsCount' | 'frontierEdgesChartedCount';
+
+/** Copy-on-write +1 for one event counter. */
+export function bumpMilestone(
+  counters: MilestoneCounters,
+  key: MilestoneCountKey
+): MilestoneCounters {
+  return { ...counters, [key]: counters[key] + 1 };
+}
+
+/** Copy-on-write arrival bookkeeping: first non-Sol visit and completed multi-hop routes. */
+export function recordArrivalMilestones(
+  counters: MilestoneCounters,
+  toNodeId: string,
+  completesMultiHop: boolean
+): MilestoneCounters {
+  return {
+    ...counters,
+    visitedNonSolSystem: counters.visitedNonSolSystem || toNodeId !== 'sol',
+    multiHopCompleted: counters.multiHopCompleted || completesMultiHop,
+  };
+}
 
 /**
  * Snapshot of all data needed to evaluate achievement unlock conditions.
@@ -79,14 +99,9 @@ export function evaluateNewUnlocks(
   rules: readonly AchievementRule[]
 ): readonly string[] {
   const unlockedSet = new Set(snapshot.unlockedAchievementIds);
-  const newlyUnlocked: string[] = [];
-
-  for (const rule of rules) {
-    if (!unlockedSet.has(rule.id) && rule.isSatisfied(snapshot)) {
-      newlyUnlocked.push(rule.id);
-      unlockedSet.add(rule.id);
-    }
-  }
+  const newlyUnlocked = rules
+    .filter((rule) => !unlockedSet.has(rule.id) && rule.isSatisfied(snapshot))
+    .map((rule) => rule.id);
 
   if (newlyUnlocked.length === 0) {
     return snapshot.unlockedAchievementIds;

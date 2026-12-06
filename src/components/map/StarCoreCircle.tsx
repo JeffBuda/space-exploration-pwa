@@ -6,21 +6,31 @@ export interface StarCoreCircleProps {
   isSelected: boolean;
 }
 
-/** Renders the star core circle (current ship / selected stop / discovered node). */
+function coreColor(isCurrent: boolean, isSelected: boolean): string {
+  if (isCurrent) return 'hsl(var(--color-success))';
+  return isSelected ? 'hsl(var(--primary))' : 'hsl(var(--foreground))';
+}
+
+function coreRadius(isCurrent: boolean, isSelected: boolean): number {
+  if (isCurrent) return 7.5;
+  return isSelected ? 6.5 : 5.5;
+}
+
+/**
+ * Renders the star core circle (current ship / selected stop / discovered node).
+ * Known-but-unscanned systems (`isFrontier`) render hollow; scanned ones are solid.
+ */
 export function StarCoreCircle({ node, isCurrent, isSelected }: StarCoreCircleProps) {
-  const fill = isCurrent
-    ? 'hsl(var(--color-success))'
-    : isSelected
-      ? 'hsl(var(--primary))'
-      : 'hsl(var(--foreground))';
-  const radius = isCurrent ? 7.5 : isSelected ? 6.5 : 5.5;
+  const color = coreColor(isCurrent, isSelected);
   const shown = node.isDiscovered || isCurrent || isSelected;
+  const hollow = node.isFrontier && !isCurrent && !isSelected;
+  const background = 'hsl(var(--background))';
 
   return (
     <circle
-      r={radius}
-      fill={shown ? fill : 'hsl(var(--background))'}
-      stroke={shown ? fill : 'hsl(var(--background))'}
+      r={coreRadius(isCurrent, isSelected)}
+      fill={shown && !hollow ? color : background}
+      stroke={shown ? color : background}
       strokeWidth="2"
     />
   );

@@ -15,11 +15,12 @@ export const GAME_CONSTANTS = {
   INITIAL_ENERGY: 100,
   MAX_ENERGY: 100,
 
+  // ── Orbital body scan ────────────────────────────────────────────────
+  /** Seconds to scan a celestial body from orbit (before time-skip taps). */
+  BODY_SCAN_DURATION_SECONDS: 30,
+
   // ── Frontier charting ────────────────────────────────────────────────
   FRONTIER_SCAN_ENERGY_COST: 5,
-  FRONTIER_SCAN_DURATION_SECONDS: 120,
-  FRONTIER_NODES_PER_SCAN: 2,
-  MIN_NODE_SPACING_LY: 1.5,
 
   // ── Exponential time-skip clicker ────────────────────────────────────
   CLICKER_COMBO_BASE: 1.35,
@@ -35,8 +36,6 @@ export const GAME_CONSTANTS = {
   FIT_VIEWPORT_PADDING_PX: 32,
 } as const;
 
-export type GameConstants = typeof GAME_CONSTANTS;
-
 /** Energy drained (clamped at 0) when pirates breach an empty cargo hold. */
 export const PIRATE_EMPTY_HOLD_ENERGY_PENALTY = 5;
 
@@ -48,7 +47,8 @@ export function lyToCanvasPx(lightYears: number): number {
   return lightYears * GAME_CONSTANTS.PIXELS_PER_LY;
 }
 
-/** Convert canvas pixels back to light-years at the canonical map scale. */
-export function canvasPxToLy(pixels: number): number {
-  return pixels / GAME_CONSTANTS.PIXELS_PER_LY;
-}
+/** Maximum number of contracts a captain can hold at once (Job Board slots). */
+export const MAX_ACTIVE_CONTRACTS = 4;
+
+/** Maximum expired-contract notices retained in `GameState.recentExpiredContracts`. */
+export const MAX_RECENT_EXPIRED_CONTRACTS = 10;

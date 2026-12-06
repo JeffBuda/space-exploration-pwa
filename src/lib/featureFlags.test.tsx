@@ -18,7 +18,6 @@ import {
   isControlEnabled,
   isDrawerTabEnabled,
   isFeatureEnabled,
-  isScreenEnabled,
   type DrawerTabId,
 } from './featureFlags';
 import { BottomDrawer } from '@/components/layout/BottomDrawer';
@@ -51,14 +50,15 @@ const phaseOverrides: Record<GamePhase, Partial<GameState>> = {
   STAR_SYSTEM_HUB: {},
   SPACEPORT_WELCOME: {},
   SPACEPORT_MARKET: {},
+  SPACEPORT_JOB_BOARD: {},
   IN_TRANSIT: {
     activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 60, energyCost: 42 },
   },
-  ORBITING_BODY: { selectedBodyId: 'earth' },
-  LANDING_APPROACH: { selectedBodyId: 'earth' },
-  UNSAFE_RECOVERY: { selectedBodyId: 'earth' },
-  LANDED_MINING: { selectedBodyId: 'earth', miningElement: 'H' },
-  PIRATE_ENCOUNTER: {},
+  ORBITING_BODY: { selectedBodyId: 'sol:p0' },
+  LANDING_APPROACH: { selectedBodyId: 'sol:p0' },
+  UNSAFE_RECOVERY: { selectedBodyId: 'sol:p0' },
+  LANDED_MINING: { selectedBodyId: 'sol:p0', miningElement: 'H' },
+  PIRATE_ENCOUNTER: { ambushRemainingSeconds: 60 },
   PIRATE_LOSS: {},
   CODEX_VICTORY: {},
 };
@@ -68,10 +68,11 @@ const phaseMarkers: Record<GamePhase, string> = {
   STAR_SYSTEM_HUB: 'Sol',
   SPACEPORT_WELCOME: 'Sol Spaceport',
   SPACEPORT_MARKET: 'Bid',
+  SPACEPORT_JOB_BOARD: 'Available Contracts',
   IN_TRANSIT: 'Warp progress',
-  ORBITING_BODY: 'Earth',
-  LANDING_APPROACH: 'Earth',
-  UNSAFE_RECOVERY: 'Touchdown', // descentComplete=true shell renders 'Touchdown' (Radix Dialog content doesn't survive SSR)
+  ORBITING_BODY: 'Sol b',
+  LANDING_APPROACH: 'Sol b',
+  UNSAFE_RECOVERY: 'Ship Destroyed', // standard docked recovery screen (no modal)
   LANDED_MINING: 'Element to Mine',
   PIRATE_ENCOUNTER: 'Pirate Interception!',
   PIRATE_LOSS: 'Pirate Loss',
@@ -100,6 +101,7 @@ describe('FEATURE_REGISTRY manifest', () => {
       'STAR_SYSTEM_HUB',
       'SPACEPORT_WELCOME',
       'SPACEPORT_MARKET',
+      'SPACEPORT_JOB_BOARD',
       'IN_TRANSIT',
       'ORBITING_BODY',
       'LANDING_APPROACH',
@@ -151,12 +153,8 @@ describe('FEATURE_REGISTRY manifest', () => {
   });
 
   it('log controls are verified and enabled by default (no showWipFeatures gate)', () => {
-    expect(isControlEnabled('debug.copy-logs', false)).toBe(true);
-    expect(isControlEnabled('debug.copy-error', false)).toBe(true);
-    expect(isControlEnabled('debug.clear-logs', false)).toBe(true);
-    expect(isControlEnabled('debug.export-logs', false)).toBe(true);
-    expect(isControlEnabled('debug.copy-logs', true)).toBe(true);
-    expect(isControlEnabled('debug.clear-logs', true)).toBe(true);
+    expect(isControlEnabled('log.copy-logs', false)).toBe(true);
+    expect(isControlEnabled('log.copy-logs', true)).toBe(true);
     // Genuinely WIP controls stay gated.
     expect(isControlEnabled('game.view-guide', false)).toBe(false);
     expect(isControlEnabled('game.view-guide', true)).toBe(true);
@@ -170,15 +168,12 @@ describe('FEATURE_REGISTRY manifest', () => {
   });
 
   it('domain selectors consult the registry', () => {
-    expect(isScreenEnabled('STAR_SYSTEM_HUB', false)).toBe(true);
-    expect(isScreenEnabled('WELCOME_BRIEFING', false)).toBe(false);
-    expect(isScreenEnabled('WELCOME_BRIEFING', true)).toBe(true);
     expect(isDrawerTabEnabled('log', false)).toBe(true);
     expect(isDrawerTabEnabled('log', true)).toBe(true);
     expect(isDrawerTabEnabled('debug', false)).toBe(true);
     expect(isControlEnabled('debug.show-wip-features', false)).toBe(true);
-    expect(isControlEnabled('debug.clear-logs', false)).toBe(true);
-    expect(isControlEnabled('debug.clear-logs', true)).toBe(true);
+    expect(isControlEnabled('log.copy-logs', false)).toBe(true);
+    expect(isControlEnabled('log.copy-logs', true)).toBe(true);
     expect(isControlEnabled('victory.inspect-codex', false)).toBe(false);
     expect(isControlEnabled('market.buy', false)).toBe(true);
     expect(isControlEnabled('does-not-exist', false)).toBe(false);
@@ -215,13 +210,13 @@ describe('App.tsx route coverage for verified screens', () => {
 describe('BottomDrawer tabs', () => {
   it('renders only verified tabs in default mode, each with a non-empty panel', () => {
     const verifiedTabMarkers: Record<DrawerTabId, string> = {
-      nav: 'Open Star Map',
+      nav: 'Anchored Itinerary',
       cargo: 'Cargo Hold',
       codex: 'Discovery Codex', // '118 elements' is SSR-split ('118<!-- -->elements') and not asserted
-      log: 'Captain&#x27;s Log', // SSR escapes the apostrophe in text content
+      log: 'Debug Log',
       game: 'Game Utilities',
       achievements: 'Milestone Progress',
-      debug: 'Debug Logs',
+      debug: 'Debug',
     };
     for (const [tab, marker] of Object.entries(verifiedTabMarkers)) {
       const html = renderToString(
@@ -238,7 +233,7 @@ describe('BottomDrawer tabs', () => {
     const tabBar = renderToString(
       <BottomDrawer tabs={getVisibleDrawerTabs(false)} drawerData={{}} />
     );
-    expect(tabBar).toMatch(/aria-label="Log"/); // log tab trigger visible by default
+    expect(tabBar).toMatch(/aria-label="Debug Log"/); // log tab trigger visible by default
     expect(tabBar).not.toMatch(/>WIP</); // no WIP badges
   });
 
@@ -246,7 +241,7 @@ describe('BottomDrawer tabs', () => {
     const tabBar = renderToString(
       <BottomDrawer tabs={getVisibleDrawerTabs(false)} drawerData={{}} />
     );
-    expect(tabBar).toMatch(/aria-label="Log"/); // log tab trigger visible by default
+    expect(tabBar).toMatch(/aria-label="Debug Log"/); // log tab trigger visible by default
     expect(tabBar).not.toMatch(/>WIP</); // no WIP badge on the Log tab trigger
 
     const emptyLogPanel = renderToString(
@@ -257,8 +252,7 @@ describe('BottomDrawer tabs', () => {
         drawerData={{ logEntries: [] }}
       />
     );
-    // SSR escapes the apostrophe: 'Captain&#x27;s Log'.
-    expect(emptyLogPanel).toContain('Captain&#x27;s Log');
+    expect(emptyLogPanel).toContain('Debug Log');
     expect(emptyLogPanel).toContain('Log Empty'); // empty state when no entries yet
   });
 
@@ -279,10 +273,11 @@ describe('BottomDrawer tabs', () => {
         drawerData={{ logEntries: entries }}
       />
     );
-    expect(logPanel).toContain('Captain&#x27;s Log');
+    expect(logPanel).toContain('Debug Log');
     expect(logPanel).toContain('Selected body earth');
     expect(logPanel).toContain('Approach landing');
     expect(logPanel).not.toContain('Log Empty');
+    expect(logPanel).toContain('Copy Logs');
   });
 });
 
@@ -293,30 +288,30 @@ describe('DebugTab', () => {
     onToggle.mockClear();
   });
 
-  it('defaults to off: all verified log buttons shown, no WIP badges, toggle off', () => {
+  it('defaults to off: only WIP toggle shown', () => {
     const html = renderToString(
       <DebugTab showWipFeatures={false} onToggleShowWipFeatures={onToggle} />
     );
     expect(html).toContain('aria-checked="false"');
     expect(html).toContain('Show WIP Features');
     expect(html).toContain('Default: Verified features only (in-memory session toggle)');
-    expect(html).toContain('Copy Logs');
-    expect(html).toContain('Copy Error');
-    expect(html).toContain('Clear Logs');
-    expect(html).toContain('Export Logs');
-    expect(html).not.toMatch(/>WIP</); // no WIP badges: log controls are verified
+    expect(html).not.toContain('Copy Logs');
+    expect(html).not.toContain('Copy Error');
+    expect(html).not.toContain('Clear Logs');
+    expect(html).not.toContain('Export Logs');
+    expect(html).not.toMatch(/>WIP</);
     expect(onToggle).not.toHaveBeenCalled();
   });
 
-  it('toggle on keeps the same verified log buttons, no WIP badges', () => {
+  it('toggle on keeps only WIP toggle', () => {
     const html = renderToString(
       <DebugTab showWipFeatures={true} onToggleShowWipFeatures={onToggle} />
     );
     expect(html).toContain('aria-checked="true"');
-    expect(html).toContain('Copy Logs');
-    expect(html).toContain('Copy Error');
-    expect(html).toContain('Clear Logs');
-    expect(html).toContain('Export Logs');
+    expect(html).not.toContain('Copy Logs');
+    expect(html).not.toContain('Copy Error');
+    expect(html).not.toContain('Clear Logs');
+    expect(html).not.toContain('Export Logs');
     expect(html).not.toMatch(/>WIP</);
     expect(onToggle).not.toHaveBeenCalled();
   });

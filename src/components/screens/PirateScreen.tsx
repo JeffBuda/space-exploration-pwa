@@ -1,86 +1,118 @@
 import { useCallback, useState } from 'react';
-import { TopHudBar } from '@/components/game/TopHudBar';
+import { HeartPulse } from 'lucide-react';
+import { ActionButton } from '@/components/elements/ActionButton';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
-import { useCadenceClicker } from '@/hooks/useCadenceClicker';
-import { useCountdownTimer } from '@/hooks/useCountdownTimer';
-import { PirateAmbushOverlay } from '@/components/map/PirateAmbushOverlay';
+import { PirateAmbushPanel } from '@/components/map/PirateAmbushPanel';
 
 /** Charge units required to fill the evasion meter (100%). */
 const EVASION_THRESHOLD = 10;
 
 export interface PirateScreenProps {
-  /** Ambush countdown duration in seconds. */
-  remainingSeconds: number;
-  onEvade: () => void;
-  onFail: () => void;
-  onDismiss: () => void;
-  /** HUD bar metrics */
-  systemName: string;
-  credits: number;
-  energy: number;
-  regenLabel?: string;
+  /** Current ambush remaining seconds (from engine state). */
+  ambushRemainingSeconds: number;
+  /** Fired when the evasion meter is full (enables Continue Transit). */
+  onResolved?: () => void;
+  /** Fired when player taps Pulse Thrusters (dispatches TIME_SKIP_CLICK). */
+  onTimeSkip?: (comboTier: number) => void;
 }
 
 /**
- * PirateScreen — full-screen mid-hop pirate ambush (PIRATE_ENCOUNTER).
- * A countdown timer (requestAnimationFrame delta) runs against the cadence
- * Evade / Pulse Thrusters clicker that fills the evasion meter:
- * evade (meter reaches 100% first) → continue transit with 0 cargo lost;
- * timer expires first → PIRATE_BREACH → PirateLossScreen.
+ * PirateScreen — standard PIRATE_ENCOUNTER gameplay screen.
+ *
+ * Scrollable middle content: ambush countdown, evasion progress meter.
+ * CTA buttons (Pulse Thrusters cadence clicker, Continue Transit) are rendered
+ * by PirateScreenActionDock in the fixed bottom action dock above the drawer
+ * tab bar, so the TopHudBar and BottomDrawer stay visible and accessible.
+ *
+ * The ambush countdown is driven by the centralized TICK action in App.tsx.
+ * The evasion meter is filled by the player via the cadence clicker.
+ * Fill the meter first → Evasion Successful → Continue Transit resumes the hop.
+ * The timer expiring first (ambushRemainingSeconds <= 0) → PIRATE_LOSS.
  */
 export function PirateScreen({
-  remainingSeconds,
-  onEvade,
-  onFail,
-  onDismiss,
-  systemName,
-  credits,
-  energy,
-  regenLabel,
+  ambushRemainingSeconds,
+  onResolved: _onResolved,
+  onTimeSkip: _onTimeSkip,
 }: PirateScreenProps) {
-  const [charge, setCharge] = useState(0);
-  const timer = useCountdownTimer({
-    durationSeconds: remainingSeconds,
-    onComplete: onFail,
-    autoStart: true,
-  });
-  const { comboTier, secondsPerTap } = useCadenceClicker();
+  return (
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
+      <PirateAmbushPanel remainingSeconds={ambushRemainingSeconds} charge={0} phase="active" />
+    </div>
+  );
+}
 
+export interface PirateScreenActionDockProps {
+  /** Current ambush remaining seconds (from engine state). */
+  ambushRemainingSeconds: number;
+  /** Fired when player taps Pulse Thrusters (dispatches TIME_SKIP_CLICK). */
+  onTimeSkip?: (comboTier: number) => void;
+  /** Fired when player taps Continue Transit (dispatches EVADE_PULSE). */
+  onContinueTransit: () => void;
+  /** Fired when evasion meter is full. */
+  onResolved?: () => void;
+}
+
+/**
+ * PirateScreenActionDock — state-change action bar for the pirate ambush.
+ * Owns the time-skip cadence clicker. Renders:
+ * - CadenceClickerButton for Pulse Thrusters
+ * - Continue Transit (enabled once the evasion meter is full)
+ */
+export function PirateScreenActionDock({
+  ambushRemainingSeconds: _ambushRemainingSeconds,
+  onTimeSkip,
+  onContinueTransit,
+  onResolved,
+}: PirateScreenActionDockProps) {
+  const [charge, setCharge] = useState(0);
+  const [comboTier, setComboTier] = useState(0);
+  const [secondsPerTap, setSecondsPerTap] = useState(1);
+
+  const resolved = charge >= EVASION_THRESHOLD;
+
+  // CadenceClickerButton owns the cadence math and reports (skip, tier): this tap
+  // charges the meter by `skip` and time-skips the engine by combo `tier`.
   const handleTap = useCallback(
-    (skip: number) => {
+    (skip: number, tier: number) => {
+      if (resolved) return;
       const next = Math.min(EVASION_THRESHOLD, charge + skip);
       setCharge(next);
-      if (next >= EVASION_THRESHOLD) onEvade();
+      setComboTier(tier);
+      setSecondsPerTap(skip);
+      onTimeSkip?.(tier);
+      if (next >= EVASION_THRESHOLD) onResolved?.();
     },
-    [charge, onEvade]
+    [resolved, charge, onTimeSkip, onResolved]
   );
 
-  const pct = Math.round((charge / EVASION_THRESHOLD) * 100);
-  const phase =
-    charge >= EVASION_THRESHOLD ? 'evaded' : timer.remainingSeconds <= 0 ? 'failed' : 'active';
-
   return (
-    <div className="z-60 fixed inset-0 flex flex-col items-center justify-start bg-background/95 p-6 pt-14 backdrop-blur-sm">
-      <TopHudBar
-        systemName={systemName}
-        credits={credits}
-        energy={energy}
-        regenLabel={regenLabel}
-      />
-      <PirateAmbushOverlay
-        remainingSeconds={timer.remainingSeconds}
-        charge={pct}
-        phase={phase}
-        onDismiss={onDismiss}
-      />
-      <CadenceClickerButton
-        label="Pulse Thrusters"
-        onTap={handleTap}
-        className="mt-6 min-w-[140px]"
-      />
-      <p className="mt-2 text-[10px] text-muted-foreground">
-        Combo {comboTier}x &middot; +{secondsPerTap} charge per tap
-      </p>
+    <div className="flex w-full flex-col gap-2">
+      {!resolved && (
+        <>
+          <CadenceClickerButton
+            label="Pulse Thrusters"
+            onTap={handleTap}
+            showFeedback={false}
+            className="w-full items-stretch"
+          />
+          <p className="text-[10px] text-muted-foreground">
+            Combo {comboTier}x &middot; +{secondsPerTap} charge per tap
+          </p>
+        </>
+      )}
+      {resolved ? (
+        <p className="text-[10px] text-muted-foreground">
+          Evasion complete — tap Continue Transit to resume the hop
+        </p>
+      ) : null}
+      <ActionButton
+        variant="default"
+        className="min-h-[48px] w-full min-w-[44px]"
+        onClick={onContinueTransit}
+        disabled={!resolved}
+      >
+        <HeartPulse className="mr-2 h-4 w-4" /> Continue Transit
+      </ActionButton>
     </div>
   );
 }

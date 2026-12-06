@@ -59,30 +59,30 @@ export function GameTab(props: GameTabProps) {
     <div className="space-y-2">
       <p className="text-xs font-medium text-secondary-foreground">Game Utilities</p>
       <div className="space-y-2">
-        {showWipFeatures && (
+        {showWipFeatures ? (
           <ActionButton variant="outline" className="w-full justify-start" onClick={onViewGuide}>
             <span>View Game Guide</span>
             <StatusBadge tone="alert" compact className="ml-2">
               WIP
             </StatusBadge>
           </ActionButton>
-        )}
-        {showWipFeatures && (
+        ) : null}
+        {showWipFeatures ? (
           <ActionButton variant="outline" className="w-full justify-start" onClick={onInstallGuide}>
             <span>iOS Install Guide</span>
             <StatusBadge tone="alert" compact className="ml-2">
               WIP
             </StatusBadge>
           </ActionButton>
-        )}
-        {showWipFeatures && (
+        ) : null}
+        {showWipFeatures ? (
           <ActionButton variant="outline" className="w-full justify-start" onClick={onForceUpdate}>
             <span>Force UI Update (Preserve Save)</span>
             <StatusBadge tone="alert" compact className="ml-2">
               WIP
             </StatusBadge>
           </ActionButton>
-        )}
+        ) : null}
         <div className="border-t border-border pt-2" />
         <ActionButton variant="outline" className="w-full justify-start" onClick={onExportSave}>
           <span>Export Save</span>

@@ -39,16 +39,16 @@ function ModalHeader({
   return (
     <DialogHeader className="flex flex-col space-y-1 sm:flex-row sm:items-start sm:justify-between sm:space-y-0">
       <div>
-        {title && (
+        {title ? (
           <DialogTitle className="text-lg font-semibold leading-none tracking-tight">
             {title}
           </DialogTitle>
-        )}
-        {description && (
+        ) : null}
+        {description ? (
           <DialogDescription className="mt-2 text-sm text-muted-foreground">
             {description}
           </DialogDescription>
-        )}
+        ) : null}
       </div>
       {!explicitDismiss && (
         <DialogClose className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
@@ -71,22 +71,22 @@ function ModalFooterActions({
 >) {
   return (
     <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2">
-      {primaryActionLabel && (
+      {primaryActionLabel ? (
         <button
           onClick={onPrimaryAction}
           className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
         >
           <span>{primaryActionLabel}</span>
         </button>
-      )}
-      {secondaryActionLabel && (
+      ) : null}
+      {secondaryActionLabel ? (
         <button
           onClick={onSecondaryAction}
           className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-secondary-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
         >
           <span>{secondaryActionLabel}</span>
         </button>
-      )}
+      ) : null}
     </DialogFooter>
   );
 }

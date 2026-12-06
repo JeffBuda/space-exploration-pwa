@@ -51,7 +51,7 @@ export function CodexTab({ discoveredElementIds = [] }: CodexTabProps) {
           </StatusBadge>
         </div>
         <ProgressMeter value={progress} label="Discovery Progress" showValue />
-        {complete && <p className="mt-1 text-[10px] text-success">ENDLESS MODE UNLOCKED</p>}
+        {complete ? <p className="mt-1 text-[10px] text-success">ENDLESS MODE UNLOCKED</p> : null}
       </div>
       <CodexGrid discovered={discoveredElementIds} />
     </div>

@@ -83,7 +83,9 @@ function CadenceClickerButton({
         <Zap className="h-4 w-4 flex-shrink-0" />
         <span>{label}</span>
       </ActionButton>
-      {showFeedback && <CadenceFeedback comboTier={comboTier} secondsPerTap={secondsPerTap} />}
+      {showFeedback ? (
+        <CadenceFeedback comboTier={comboTier} secondsPerTap={secondsPerTap} />
+      ) : null}
     </div>
   );
 }

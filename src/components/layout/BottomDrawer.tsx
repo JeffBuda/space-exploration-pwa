@@ -11,9 +11,13 @@ import { CodexTab } from './drawer/CodexTab';
 import { GameTab, type GameTabProps } from './drawer/GameTab';
 import { LogTab } from './drawer/LogTab';
 import { DebugTab } from './drawer/DebugTab';
-import { AchievementsTab, type AchievementsViewModel } from './drawer/AchievementsTab';
+import { AchievementsTab } from './drawer/AchievementsTab';
+import type { AchievementsViewModel } from '@/lib/achievements';
 import type { StarNode, RouteEdge, CargoSlot, RouteSummary } from '@/engine/mapTypes';
-import { type LogEntry, type RuntimeError } from '@/lib/logStorage';
+import { type LogEntry as FormattedLogEntry, type RuntimeError } from '@/lib/logStorage';
+import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
+import { type ContractAlertEntry, type LogEntry } from './drawer/logFormat';
+import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
 
 export type BottomDrawerTab = DrawerTabId;
 export type { DrawerTabId } from '@/lib/featureFlags';
@@ -34,16 +38,24 @@ export interface BottomDrawerTabData {
   routeError?: string | null;
   /** Cargo tab */
   cargoHold?: CargoSlot[];
+  /** Cargo tab: active contracts (passengers are never in `cargoHold`). */
+  contracts?: readonly DeliveryItem[];
+  /** Resolves system ids to names for contract routes. */
+  systemNameOf?: SystemNameResolver;
   /** Codex tab: atomic numbers discovered so far (live from gameReducer). */
   discoveredElementIds?: readonly number[];
-  /** Log tab */
-  logEntries?: { timestamp: number; phase: string; message: string }[];
+  /** Log tab - formatted entries for display */
+  logEntries?: LogEntry[];
+  /** Log tab - high-priority contract alerts (newest last). */
+  contractAlerts?: ContractAlertEntry[];
+  /** Unread contract alerts: badge on the Log tab trigger until the tab is opened. */
+  unreadLogAlerts?: number;
   /** Game tab: Export / Import Save, New Run, guides. */
   game?: GameTabProps;
   /** Debug tab: synchronous log snapshot + Copy Logs / Copy Error api. */
   debug?: {
     getLogSnapshotSync: () => {
-      entries: readonly LogEntry[];
+      entries: readonly FormattedLogEntry[];
       errors: readonly RuntimeError[];
       initialSnapshot: unknown;
     };
@@ -54,16 +66,23 @@ export interface BottomDrawerTabData {
   showWipFeatures?: boolean;
   /** Debug tab: handler for toggling 'Show WIP Features'. */
   onToggleShowWipFeatures?: () => void;
+  /** Goals tab: pre-computed achievements view model (built in App from the game state). */
+  achievementsViewModel?: AchievementsViewModel;
+  /** Debug tab: whether the screen help bar is visible (default true). */
+  showHelpBar?: boolean;
+  /** Debug tab: handler for toggling 'Show Help Bar'. */
+  onToggleShowHelpBar?: () => void;
   /** Nav tab callbacks, wired to gameReducer by the shell. */
   onEditModeNodeTap?: (nodeId: string) => void;
   onClearRoute?: () => void;
   onRemoveStopAtIndex?: (idx: number) => void;
   onEngageWarp?: () => void;
-  onChartFrontierEdge?: (frontierNodeId: string) => void;
-  onSaveRouteSlot?: (slotId: string) => void;
-  onLoadRouteSlot?: (slotId: string) => void;
-  /** Achievements tab: pre-computed view model from selectAchievementsViewModel. */
-  achievementsViewModel?: AchievementsViewModel;
+  /** False until the current system is scanned (drives the Scan System CTA). */
+  isCurrentSystemScanned?: boolean;
+  onScanSystem?: () => void;
+  /** Nav tab: Launch Probe control and in-flight probe markers. */
+  probeLaunch?: ProbeLaunchView;
+  probeMarkers?: readonly ProbeMarkerView[];
 }
 
 interface BottomDrawerProps {
@@ -103,7 +122,7 @@ const TAB_LABELS: Record<BottomDrawerTab, string> = {
   nav: 'Nav',
   cargo: 'Cargo',
   codex: 'Codex',
-  log: 'Log',
+  log: 'Debug Log',
   game: 'Game',
   achievements: 'Goals',
   debug: 'Debug',
@@ -145,7 +164,7 @@ function resolveTabs(
   return list;
 }
 
-function renderNavPanel(data: BottomDrawerTabData) {
+function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
   return (
     <NavTab
       nodes={data.nodes}
@@ -159,10 +178,15 @@ function renderNavPanel(data: BottomDrawerTabData) {
       onEditModeNodeTap={data.onEditModeNodeTap}
       onClearRoute={data.onClearRoute}
       onRemoveStopAtIndex={data.onRemoveStopAtIndex}
-      onEngageWarp={data.onEngageWarp}
-      onChartFrontierEdge={data.onChartFrontierEdge}
-      onSaveRouteSlot={data.onSaveRouteSlot}
-      onLoadRouteSlot={data.onLoadRouteSlot}
+      onEngageWarp={() => {
+        data.onEngageWarp?.();
+        // Go! hands the screen back: close the drawer so the transit is visible.
+        onCollapse();
+      }}
+      isCurrentSystemScanned={data.isCurrentSystemScanned}
+      onScanSystem={data.onScanSystem}
+      probeLaunch={data.probeLaunch}
+      probeMarkers={data.probeMarkers}
     />
   );
 }
@@ -176,32 +200,32 @@ function renderDebugPanel(data: BottomDrawerTabData) {
     <DebugTab
       showWipFeatures={data.showWipFeatures ?? false}
       onToggleShowWipFeatures={data.onToggleShowWipFeatures ?? (() => {})}
+      showHelpBar={data.showHelpBar ?? true}
+      onToggleShowHelpBar={data.onToggleShowHelpBar ?? (() => {})}
     />
   );
 }
 
-function renderAchievementsPanel(data: BottomDrawerTabData) {
-  // The viewModel is computed in App.tsx and passed via drawerData.achievementsViewModel
-  // Provide a minimal fallback for type safety (should never be used in practice).
-  const fallbackViewModel: AchievementsViewModel = {
-    items: [],
-    unlockedCount: 0,
-    totalCount: 0,
-    nextGoal: null,
-  };
-  return <AchievementsTab viewModel={data.achievementsViewModel ?? fallbackViewModel} />;
-}
-
-function renderDrawerPanel(tab: BottomDrawerTab, data: BottomDrawerTabData) {
+function renderDrawerPanel(
+  tab: BottomDrawerTab,
+  data: BottomDrawerTabData,
+  onCollapse: () => void
+) {
   switch (tab) {
     case 'nav':
-      return renderNavPanel(data);
+      return renderNavPanel(data, onCollapse);
     case 'cargo':
-      return <CargoTab cargoHold={data.cargoHold} />;
+      return (
+        <CargoTab
+          cargoHold={data.cargoHold}
+          contracts={data.contracts}
+          nameOf={data.systemNameOf}
+        />
+      );
     case 'codex':
       return <CodexTab discoveredElementIds={data.discoveredElementIds ?? []} />;
     case 'log':
-      return <LogTab logEntries={data.logEntries} />;
+      return <LogTab logEntries={data.logEntries} contractAlerts={data.contractAlerts} />;
     case 'game':
       return renderGamePanel(data);
     case 'achievements':
@@ -211,173 +235,185 @@ function renderDrawerPanel(tab: BottomDrawerTab, data: BottomDrawerTabData) {
   }
 }
 
-interface BottomDrawerHandleProps {
+function renderAchievementsPanel(data: BottomDrawerTabData) {
+  const empty: AchievementsViewModel = {
+    items: [],
+    unlockedCount: 0,
+    totalCount: 0,
+    nextGoal: null,
+  };
+  return <AchievementsTab viewModel={data.achievementsViewModel ?? empty} />;
+}
+
+/** Collapsed drawer = the tab bar alone (3.5rem) plus the iOS home-indicator inset. */
+export const DRAWER_BAR_HEIGHT_CLASS = 'h-[calc(3.5rem+var(--sab))]';
+
+const DRAWER_HEIGHT_CLASS: Record<DrawerState, string> = {
+  collapsed: DRAWER_BAR_HEIGHT_CLASS,
+  expanded: 'h-[55%]',
+  fullscreen: 'h-full',
+};
+
+interface BottomDrawerHeaderProps {
   activeTab: BottomDrawerTab;
-  drawerState: DrawerState;
-  onToggle: () => void;
   onCollapse: () => void;
 }
 
 /**
- * BottomDrawerHandle — persistent drag/toggle handle.
- * `touch-action: none` is applied to this element only so pointer swipes drive
- * collapse/expand without affecting scrolling inside the tab panels.
+ * BottomDrawerHeader — title + close button shown while the drawer is open.
+ * A downward swipe on it collapses the drawer. `touch-action: none` is applied to
+ * this element only, so scrolling inside the tab panels is unaffected.
  */
-function BottomDrawerHandle({
-  activeTab,
-  drawerState,
-  onToggle,
-  onCollapse,
-}: BottomDrawerHandleProps) {
+function BottomDrawerHeader({ activeTab, onCollapse }: BottomDrawerHeaderProps) {
   const [pointerStartY, setPointerStartY] = useState<number | null>(null);
-
-  const handlePointerDown = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => setPointerStartY(e.clientY),
-    []
-  );
+  const Icon = TAB_ICONS[activeTab];
 
   const handlePointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (pointerStartY === null) {
-        return;
-      }
-      const delta = e.clientY - pointerStartY;
-      setPointerStartY(null);
-      if (drawerState === 'collapsed') {
-        if (delta < -SWIPE_THRESHOLD_PX) {
-          onToggle();
-        }
-      } else if (delta > SWIPE_THRESHOLD_PX) {
+      if (pointerStartY !== null && e.clientY - pointerStartY > SWIPE_THRESHOLD_PX) {
         onCollapse();
       }
+      setPointerStartY(null);
     },
-    [drawerState, onCollapse, onToggle, pointerStartY]
-  );
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        onToggle();
-      }
-    },
-    [onToggle]
+    [onCollapse, pointerStartY]
   );
 
   return (
     <div
-      role="button"
-      aria-label={
-        drawerState === 'collapsed'
-          ? `Expand drawer, ${TAB_LABELS[activeTab]} tab`
-          : `Collapse drawer`
-      }
-      tabIndex={0}
-      className={cn(
-        'flex items-center justify-between gap-2 px-3 py-1.5',
-        'touch-none touch-manipulation select-none',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
-      )}
-      onPointerDown={handlePointerDown}
+      data-testid="bottom-drawer-header"
+      className="relative flex min-h-[50px] shrink-0 touch-none select-none items-center justify-between gap-2 border-b-2 border-primary/60 bg-primary/10 pl-4 pr-1"
+      onPointerDown={(e) => setPointerStartY(e.clientY)}
       onPointerUp={handlePointerUp}
-      onClick={onToggle}
-      onKeyDown={handleKeyDown}
     >
-      <div className="h-1.5 w-[100px] rounded-full bg-muted" />
-      {drawerState !== 'collapsed' && (
-        <BottomDrawerHandleTitle activeTab={activeTab} onCollapse={onCollapse} />
-      )}
+      <span
+        aria-hidden="true"
+        data-testid="bottom-drawer-grabber"
+        className="absolute left-1/2 top-1 h-1 w-10 -translate-x-1/2 rounded-full bg-primary/70"
+      />
+      <span className="flex min-w-0 items-center gap-2 text-base font-bold text-primary">
+        <Icon className="h-5 w-5 shrink-0" />
+        <span className="truncate">{TAB_LABELS[activeTab]}</span>
+      </span>
+      <ActionButton
+        variant="outline"
+        iconOnly
+        className="h-12 w-12 shrink-0 border-2 border-primary bg-background text-primary hover:bg-primary/20"
+        onClick={onCollapse}
+        aria-label="Collapse drawer"
+      >
+        <X className="h-7 w-7" strokeWidth={3} />
+      </ActionButton>
     </div>
   );
 }
 
-function BottomDrawerHandleTitle({
-  activeTab,
-  onCollapse,
-}: {
-  activeTab: BottomDrawerTab;
-  onCollapse: () => void;
-}) {
-  return (
-    <>
-      <span className="truncate text-[10px] font-medium text-muted-foreground">
-        {TAB_LABELS[activeTab]}
-      </span>
-      <ActionButton
-        variant="ghost"
-        iconOnly
-        size="sm"
-        onClick={onCollapse}
-        aria-label="Collapse drawer"
-      >
-        <X className="h-4 w-4" />
-      </ActionButton>
-    </>
-  );
-}
-
-interface BottomDrawerTabBarProps {
+interface BottomDrawerTabsProps {
   activeTab: BottomDrawerTab;
   tabs: BottomDrawerTab[];
   drawerData: BottomDrawerTabData;
   drawerState: DrawerState;
-  onTabChange: (tab: BottomDrawerTab) => void;
+  /** A tab was pressed: open it, switch to it, or collapse when it is already active. */
+  onTabPress: (tab: BottomDrawerTab) => void;
+  onCollapse: () => void;
 }
 
-/** Persistent tab bar plus the scrollable tab panels. */
-function BottomDrawerTabBar({
-  activeTab,
-  tabs,
-  drawerData,
-  drawerState,
-  onTabChange,
-}: BottomDrawerTabBarProps) {
+function UnreadBadge({ count }: { count: number }) {
   return (
-    <Tabs value={activeTab} onValueChange={onTabChange} className="flex h-full min-h-0 flex-col">
-      <TabsList className="flex items-center gap-1 overflow-x-auto rounded-none bg-muted p-1">
-        {tabs.map((tab) => {
-          const Icon = TAB_ICONS[tab];
-          const isWipTab = FEATURE_REGISTRY.drawerTabs[tab]?.readiness === 'wip';
-          return (
-            <TabsTrigger
-              key={tab}
-              value={tab}
-              aria-label={TAB_LABELS[tab]}
-              className="flex min-h-[44px] min-w-[44px] flex-col items-center gap-1 rounded-sm px-2 py-1.5 text-xs font-medium data-[state=active]:text-primary"
-            >
-              <Icon className="h-4 w-4" />
-              <span className="leading-none">{TAB_LABELS[tab]}</span>
-              {isWipTab && (
-                <StatusBadge tone="alert" compact data-testid="wip-badge">
-                  WIP
-                </StatusBadge>
-              )}
-            </TabsTrigger>
-          );
-        })}
-      </TabsList>
-      {drawerState !== 'collapsed' &&
-        tabs.map((tab) => (
-          <TabsContent
-            key={tab}
-            value={tab}
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-          >
-            {renderDrawerPanel(tab, drawerData)}
-          </TabsContent>
-        ))}
-    </Tabs>
+    <StatusBadge
+      tone="destructive"
+      compact
+      data-testid="log-unread-badge"
+      aria-label={`${count} unread alert${count === 1 ? '' : 's'}`}
+      className="absolute right-1 top-0.5 h-4 min-w-4 justify-center px-1 text-[10px]"
+    >
+      {count}
+    </StatusBadge>
+  );
+}
+
+function DrawerTabTrigger({
+  tab,
+  onPress,
+  unread = 0,
+}: {
+  tab: BottomDrawerTab;
+  onPress: (tab: BottomDrawerTab) => void;
+  unread?: number;
+}) {
+  const Icon = TAB_ICONS[tab];
+  const isWipTab = FEATURE_REGISTRY.drawerTabs[tab]?.readiness === 'wip';
+  return (
+    <TabsTrigger
+      value={tab}
+      aria-label={TAB_LABELS[tab]}
+      onClick={() => onPress(tab)}
+      className="relative flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center gap-1 rounded-sm px-1 py-1.5 text-[11px] font-medium data-[state=active]:text-primary"
+    >
+      <Icon className="h-4 w-4" />
+      {unread > 0 ? <UnreadBadge count={unread} /> : null}
+      <span className="leading-none">{TAB_LABELS[tab]}</span>
+      {isWipTab ? (
+        <StatusBadge tone="alert" compact data-testid="wip-badge">
+          WIP
+        </StatusBadge>
+      ) : null}
+    </TabsTrigger>
   );
 }
 
 /**
- * BottomDrawer — reusable, strictly non-modal, collapsible tabbed drawer.
+ * Header + scrollable panel above a tab bar that is pinned to the bottom of the
+ * sheet, so the tabs never move while the sheet slides open and shut.
+ */
+function BottomDrawerTabs({
+  activeTab,
+  tabs,
+  drawerData,
+  drawerState,
+  onTabPress,
+  onCollapse,
+}: BottomDrawerTabsProps) {
+  const isOpen = drawerState !== 'collapsed';
+  return (
+    <Tabs value={activeTab} onValueChange={noop} className="flex h-full min-h-0 flex-col">
+      {isOpen ? <BottomDrawerHeader activeTab={activeTab} onCollapse={onCollapse} /> : null}
+      {isOpen
+        ? tabs.map((tab) => (
+            <TabsContent
+              key={tab}
+              value={tab}
+              className="mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain"
+            >
+              {renderDrawerPanel(tab, drawerData, onCollapse)}
+            </TabsContent>
+          ))
+        : null}
+      <TabsList className="mt-auto flex h-14 w-full shrink-0 items-center gap-1 rounded-none border-t border-border p-1">
+        {tabs.map((tab) => (
+          <DrawerTabTrigger
+            key={tab}
+            tab={tab}
+            onPress={onTabPress}
+            unread={tab === 'log' ? (drawerData.unreadLogAlerts ?? 0) : 0}
+          />
+        ))}
+      </TabsList>
+    </Tabs>
+  );
+}
+
+function noop(): void {}
+
+/**
+ * BottomDrawer — reusable, collapsible tabbed drawer rendered as an OVERLAY.
  *
- * Three display states, all driven by CSS height transitions inside the parent
- * (no portals, no scroll locks, no focus traps, no position: fixed):
- *  - collapsed:   drag handle + tab bar in a compact dock at the bottom
- *  - expanded:    ~55% height with a scrollable active tab panel
- *  - fullscreen:  fills the screen below the top status bar (Nav tab only)
+ * It is absolutely positioned over the screen (above the content and action
+ * dock in z-order), so opening it never reflows the screen underneath; the
+ * screen reserves only the collapsed tab-bar height. A scrim dims the content
+ * behind an open drawer and tapping it collapses the drawer.
+ *  - collapsed:   the tab bar alone, pinned to the bottom edge
+ *  - expanded:    55% of the stage with a scrollable active tab panel
+ *  - fullscreen:  fills the stage below the top HUD (Nav tab)
  *
  * Supports controlled (activeTab, drawerState, onTabChange, onDrawerStateChange)
  * and uncontrolled (defaultTab, defaultState) usage.
@@ -404,51 +440,52 @@ export function BottomDrawer({
 
   const collapse = useCallback(() => setDrawerState('collapsed'), [setDrawerState]);
 
-  const handleTabChange = useCallback(
+  const handleTabPress = useCallback(
     (next: BottomDrawerTab) => {
-      if (next === activeTab) {
-        // Tapping the active tab always collapses the drawer.
-        setDrawerState('collapsed');
+      if (drawerState !== 'collapsed' && next === activeTab) {
+        // Tapping the active tab of an open drawer collapses it.
+        collapse();
         return;
       }
       setActiveTab(next);
       setDrawerState(next === 'nav' ? 'fullscreen' : 'expanded');
     },
-    [activeTab, setActiveTab, setDrawerState]
+    [activeTab, collapse, drawerState, setActiveTab, setDrawerState]
   );
 
-  const handleToggle = useCallback(() => {
-    setDrawerState(
-      drawerState === 'collapsed' ? (activeTab === 'nav' ? 'fullscreen' : 'expanded') : 'collapsed'
-    );
-  }, [activeTab, drawerState, setDrawerState]);
-
-  const heightClass =
-    drawerState === 'collapsed' ? 'h-[52px]' : drawerState === 'expanded' ? 'h-[55%]' : 'flex-1';
-
+  const isOpen = drawerState !== 'collapsed';
   return (
     <div
-      data-testid="bottom-drawer"
-      className={cn(
-        'flex flex-col overflow-hidden border-t border-border bg-background',
-        'transition-all duration-200 ease-out',
-        heightClass,
-        className
-      )}
+      data-testid="bottom-drawer-layer"
+      className={cn('pointer-events-none absolute inset-0 z-30', className)}
     >
-      <BottomDrawerHandle
-        activeTab={activeTab}
-        drawerState={drawerState}
-        onToggle={handleToggle}
-        onCollapse={collapse}
+      <div
+        data-testid="bottom-drawer-scrim"
+        aria-hidden="true"
+        onClick={collapse}
+        className={cn(
+          'absolute inset-0 bg-black/40 transition-opacity duration-200 motion-reduce:transition-none',
+          isOpen ? 'pointer-events-auto opacity-100' : 'opacity-0'
+        )}
       />
-      <BottomDrawerTabBar
-        activeTab={activeTab}
-        tabs={tabs}
-        drawerData={drawerData}
-        drawerState={drawerState}
-        onTabChange={handleTabChange}
-      />
+      <div
+        data-testid="bottom-drawer"
+        className={cn(
+          'pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col overflow-hidden border-t border-border bg-background pb-[var(--sab)]',
+          'transition-[height] duration-200 ease-out motion-reduce:transition-none',
+          isOpen && 'border-t-2 border-primary shadow-[0_-8px_28px_hsl(var(--primary)/0.4)]',
+          DRAWER_HEIGHT_CLASS[drawerState]
+        )}
+      >
+        <BottomDrawerTabs
+          activeTab={activeTab}
+          tabs={tabs}
+          drawerData={drawerData}
+          drawerState={drawerState}
+          onTabPress={handleTabPress}
+          onCollapse={collapse}
+        />
+      </div>
     </div>
   );
 }

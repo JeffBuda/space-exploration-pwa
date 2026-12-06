@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { TopHudBar } from './TopHudBar';
+
+describe('TopHudBar', () => {
+  it('shows the screen title, credits, energy and regen label', () => {
+    render(
+      <TopHudBar systemName="Star System Hub" credits={250} energy={80} regenLabel="+1.0 EN/m" />
+    );
+    const bar = screen.getByTestId('top-hud-bar');
+    expect(bar).toHaveTextContent('Star System Hub');
+    expect(bar).toHaveTextContent('250');
+    expect(bar).toHaveTextContent('Credits');
+    expect(bar).toHaveTextContent('80');
+    expect(bar).toHaveTextContent('EN');
+    expect(bar).toHaveTextContent('+1.0 EN/m');
+  });
+
+  it('rounds live float energy down to whole EN and never renders a raw float', () => {
+    render(<TopHudBar systemName="Traveling" credits={100} energy={45.311066666666775} />);
+    const bar = screen.getByTestId('top-hud-bar');
+    expect(bar).toHaveTextContent('45');
+    expect(bar.textContent).not.toMatch(/d+.d{3,}/);
+    expect(bar.textContent).not.toContain('45.31');
+  });
+
+  it('shows the location beside the title only when it differs', () => {
+    const { rerender } = render(
+      <TopHudBar systemName="Orbiting Body" locationName="Sol" credits={0} energy={0} />
+    );
+    expect(screen.getByText('Sol')).toBeInTheDocument();
+    rerender(<TopHudBar systemName="Sol" locationName="Sol" credits={0} energy={0} />);
+    expect(screen.getAllByText('Sol')).toHaveLength(1);
+  });
+
+  it('packs contracts, cargo variety and route leg into the stat row', () => {
+    render(
+      <TopHudBar
+        systemName="Traveling Sol → Kepler"
+        credits={5}
+        energy={9}
+        stats={{
+          contractCount: 2,
+          cargoElementCount: 3,
+          routeLeg: { current: 2, total: 4 },
+        }}
+      />
+    );
+    const bar = screen.getByTestId('top-hud-bar');
+    expect(within(bar).getByLabelText('2 active contracts')).toHaveTextContent('2');
+    expect(within(bar).getByLabelText('3 distinct elements in cargo')).toHaveTextContent('3');
+    expect(within(bar).getByLabelText('Route leg 2 of 4')).toHaveTextContent('Leg 2/4');
+  });
+
+  it('omits the leg chip when no route is underway and always shows the counters', () => {
+    render(
+      <TopHudBar
+        systemName="Sol"
+        credits={5}
+        energy={9}
+        stats={{ contractCount: 0, cargoElementCount: 0 }}
+      />
+    );
+    expect(screen.queryByLabelText(/Route leg/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('0 active contracts')).toBeInTheDocument();
+  });
+
+  it('shows "system › body" as the location when the ship is at a body', () => {
+    render(
+      <TopHudBar
+        systemName="Landed Mining"
+        locationName="Kepler"
+        credits={0}
+        energy={0}
+        stats={{ contractCount: 0, cargoElementCount: 0, bodyName: 'Kepler b-1' }}
+      />
+    );
+    expect(screen.getByText('Kepler › Kepler b-1')).toBeInTheDocument();
+  });
+
+  it('renders "Origin → Destination" mid-hop and omits regen when not provided', () => {
+    render(
+      <TopHudBar systemName="Sol" inTransit transitTargetName="Proxima" credits={1} energy={2} />
+    );
+    expect(screen.getByText('Sol → Proxima')).toBeInTheDocument();
+    expect(screen.queryByText(/EN\/m/)).not.toBeInTheDocument();
+  });
+});

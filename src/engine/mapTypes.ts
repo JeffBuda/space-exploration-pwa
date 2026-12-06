@@ -27,6 +27,8 @@ export interface RouteEdge {
   sourceId: string;
   targetId: string;
   distanceLY: number;
+  /** Seeded at generation: a pirate lurks on this lane and ambushes the first hop through it. */
+  hasPirates: boolean;
 }
 
 /** Viewport transform for pan/zoom state. */
@@ -68,13 +70,6 @@ export interface ActiveTransitVisual {
   fromNodeId: string;
   toNodeId: string;
   progressRatio: number; // 0.0 to 1.0
-}
-
-/** Result of a frontier scan expansion. */
-export interface FrontierExpansionResult {
-  nodes: Record<string, StarNode>;
-  edges: readonly RouteEdge[];
-  addedNodeIds: string[];
 }
 
 /** Cargo slot for periodic table elements (used by pirate ambush). */

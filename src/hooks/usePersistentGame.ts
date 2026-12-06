@@ -5,8 +5,7 @@ import {
   type GameState,
   type GameAction,
 } from '@/engine/gameStateMachine';
-import { evaluateNewUnlocks, type MilestoneSnapshot } from '@/engine/milestoneTracker';
-import type { MilestoneCounters } from '@/engine/gameStateMachine.types';
+import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
 import {
   formatDiagnosticBundle,
   type StateTransitionLogEntry,
@@ -24,7 +23,30 @@ import {
   persistRun,
 } from '@/lib/persistence';
 import { copyTextSyncSafe, type LogEntry, type RuntimeError, logStorage } from '@/lib/logStorage';
-import { ACHIEVEMENTS } from '@/lib/achievements';
+import { withUnlockedAchievements } from '@/lib/achievements';
+
+/** Mirror offline contract expiries into the Log (as one big TICK) so the Log tab can alert on them. */
+function logOfflineContractExpiries(resolution: OfflineResolution, before: GameState): void {
+  const expired = resolution.summary.expiredContracts;
+  if (!expired || expired.length === 0) return;
+  const last = logStorage.getLogSnapshotSync().entries.at(-1);
+  logStorage.appendEntry({
+    seq: (last?.seq ?? 0) + 1,
+    timestampMs: Date.now(),
+    action: {
+      type: 'TICK',
+      payload: { deltaMs: resolution.elapsedMs, deltaSeconds: resolution.elapsedSeconds },
+    },
+    fromPhase: before.gamePhase,
+    toPhase: resolution.state.gamePhase,
+    stateDiff: {
+      recentExpiredContracts: {
+        prev: before.recentExpiredContracts,
+        next: resolution.state.recentExpiredContracts,
+      },
+    },
+  });
+}
 
 const SEED = 'sol-prime-001';
 const DEBOUNCE_SNAPSHOT_MS = 5000;
@@ -109,19 +131,8 @@ export function usePersistentGame(): UsePersistentGameReturn {
   const dispatch = useCallback(
     (action: GameAction): void => {
       setState((prev: GameState): GameState => {
-        let next = loggedReducer(prev, action);
-        // Evaluate new achievement unlocks after every state transition.
-        const snapshot: MilestoneSnapshot = {
-          scannedBodyIds: next.scannedBodyIds,
-          discoveredElementIds: next.discoveredElementIds,
-          currentLocationId: next.currentLocationId,
-          milestones: next.milestones,
-          unlockedAchievementIds: next.unlockedAchievementIds,
-        };
-        const newUnlockedIds = evaluateNewUnlocks(snapshot, ACHIEVEMENTS);
-        if (newUnlockedIds !== next.unlockedAchievementIds) {
-          next = { ...next, unlockedAchievementIds: newUnlockedIds };
-        }
+        // Achievements unlock on every state transition, before the save is persisted.
+        const next = withUnlockedAchievements(loggedReducer(prev, action));
         persistNow(next);
         if (action.type === 'RESET_NEW_RUN') {
           logStorage.resetBaseline(next);
@@ -137,7 +148,9 @@ export function usePersistentGame(): UsePersistentGameReturn {
   useEffect((): (() => void) => {
     let cancelled = false;
     const boot = async (): Promise<void> => {
-      void logStorage.hydrate();
+      const hydration = logStorage.hydrate().catch(() => {
+        // A missing log mirror is non-fatal.
+      });
       const saved = await loadSavedRun();
       if (cancelled) return;
       if (!saved) {
@@ -145,23 +158,17 @@ export function usePersistentGame(): UsePersistentGameReturn {
         setHydrated(true);
         return;
       }
-      // Apply backward-compatible defaults for old saves missing milestones/unlockedAchievementIds.
+      // Old saves may lack milestones/unlockedAchievementIds; default them before resolving.
       const hydratedState = ensureMilestoneDefaults(saved.state);
-      const resolution = resolveOfflineProgression(hydratedState, Date.now(), saved.lastTimestampMs);
-      // Evaluate achievements after offline progression.
-      const offlineSnapshot: MilestoneSnapshot = {
-        scannedBodyIds: resolution.state.scannedBodyIds,
-        discoveredElementIds: resolution.state.discoveredElementIds,
-        currentLocationId: resolution.state.currentLocationId,
-        milestones: resolution.state.milestones,
-        unlockedAchievementIds: resolution.state.unlockedAchievementIds,
-      };
-      const newUnlockedIds = evaluateNewUnlocks(offlineSnapshot, ACHIEVEMENTS);
-      const finalState =
-        newUnlockedIds !== resolution.state.unlockedAchievementIds
-          ? { ...resolution.state, unlockedAchievementIds: newUnlockedIds }
-          : resolution.state;
+      const resolution = resolveOfflineProgression(
+        hydratedState,
+        Date.now(),
+        saved.lastTimestampMs
+      );
+      const finalState = withUnlockedAchievements(resolution.state);
       setState(finalState);
+      await hydration;
+      logOfflineContractExpiries(resolution, saved.state);
       logStorage.resetBaseline(finalState);
       if (resolution.showWelcomeBack) setWelcomeBack(resolution);
       setHydrated(true);
@@ -179,23 +186,14 @@ export function usePersistentGame(): UsePersistentGameReturn {
       if (!saved) return;
       const elapsedMs = Date.now() - saved.lastTimestampMs;
       if (elapsedMs > OFFLINE_WELCOME_BACK_THRESHOLD_MS) {
-        // Apply backward-compatible defaults for old saves missing milestones/unlockedAchievementIds.
         const hydratedState = ensureMilestoneDefaults(saved.state);
-        const resolution = resolveOfflineProgression(hydratedState, Date.now(), saved.lastTimestampMs);
-        // Evaluate achievements after offline progression.
-        const offlineSnapshot: MilestoneSnapshot = {
-          scannedBodyIds: resolution.state.scannedBodyIds,
-          discoveredElementIds: resolution.state.discoveredElementIds,
-          currentLocationId: resolution.state.currentLocationId,
-          milestones: resolution.state.milestones,
-          unlockedAchievementIds: resolution.state.unlockedAchievementIds,
-        };
-        const newUnlockedIds = evaluateNewUnlocks(offlineSnapshot, ACHIEVEMENTS);
-        const finalState =
-          newUnlockedIds !== resolution.state.unlockedAchievementIds
-            ? { ...resolution.state, unlockedAchievementIds: newUnlockedIds }
-            : resolution.state;
-        setState(finalState);
+        const resolution = resolveOfflineProgression(
+          hydratedState,
+          Date.now(),
+          saved.lastTimestampMs
+        );
+        setState(withUnlockedAchievements(resolution.state));
+        logOfflineContractExpiries(resolution, state);
         if (resolution.showWelcomeBack) setWelcomeBack(resolution);
       }
     };
@@ -251,28 +249,8 @@ export function usePersistentGame(): UsePersistentGameReturn {
   const importSave = useCallback((json: string): boolean => {
     const restored = importSaveGame(json);
     if (!restored) return false;
-    // Evaluate achievements for imported saves (backward compatibility).
-    const importSnapshot: MilestoneSnapshot = {
-      scannedBodyIds: restored.state.scannedBodyIds,
-      discoveredElementIds: restored.state.discoveredElementIds,
-      currentLocationId: restored.state.currentLocationId,
-      milestones: restored.state.milestones ?? {
-        totalWarpSeconds: 0,
-        piratesEvadedCount: 0,
-        tradesCompletedCount: 0,
-        safeLandingsCount: 0,
-        frontierEdgesChartedCount: 0,
-        multiHopCompleted: false,
-        minedExoticOrRare: false,
-        visitedNonSolSystem: false,
-      },
-      unlockedAchievementIds: restored.state.unlockedAchievementIds ?? [],
-    };
-    const newUnlockedIds = evaluateNewUnlocks(importSnapshot, ACHIEVEMENTS);
-    const finalState =
-      newUnlockedIds !== importSnapshot.unlockedAchievementIds
-        ? { ...restored.state, unlockedAchievementIds: newUnlockedIds }
-        : restored.state;
+    // Imported saves may predate milestones; default them, then unlock what they already earned.
+    const finalState = withUnlockedAchievements(ensureMilestoneDefaults(restored.state));
     setState(finalState);
     persistRun(finalState, restored.lastTimestampMs).catch(() => {
       // IndexedDB failures are non-fatal.

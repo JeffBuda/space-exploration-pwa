@@ -41,11 +41,11 @@ function AchievementRow({ item, index }: { item: AchievementViewItem; index: num
           >
             {spec.title}
           </p>
-          {isNextGoal && (
+          {isNextGoal ? (
             <StatusBadge tone="alert" compact>
               Next Goal
             </StatusBadge>
-          )}
+          ) : null}
         </div>
         <p className="truncate text-[11px] text-muted-foreground">{spec.goalDescription}</p>
       </div>
@@ -77,15 +77,15 @@ export function AchievementsTab({ viewModel }: AchievementsTabProps) {
           </StatusBadge>
         </div>
         <ProgressMeter value={progressPercent} label="Overall Progress" showValue />
-        {nextGoal && (
-          <div className="bg-primary-bg/20 mt-2 rounded-md border border-primary/30 p-2">
+        {nextGoal ? (
+          <div className="mt-2 rounded-md border border-primary/30 bg-primary/10 p-2">
             <p className="text-[10px] font-medium text-primary">Next Goal</p>
             <p className="text-[11px] font-medium text-primary-foreground">{nextGoal.spec.title}</p>
             <p className="text-[10px] text-primary-foreground/80">
               {nextGoal.spec.goalDescription}
             </p>
           </div>
-        )}
+        ) : null}
         {unlockedCount === totalCount && (
           <p className="mt-2 text-[11px] font-medium text-success">
             All milestones achieved! Periodic Table Master unlocked.

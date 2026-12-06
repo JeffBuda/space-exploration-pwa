@@ -8,3 +8,6 @@ storybook-static/
 .env.local
 /test-results/
 /playwright-report/
+coverage/
+.stryker-tmp/
+reports/mutation/

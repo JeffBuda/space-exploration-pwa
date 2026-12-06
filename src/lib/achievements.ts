@@ -4,7 +4,12 @@
  * This module imports from src/engine/milestoneTracker (pure engine layer)
  * but src/engine/ never imports from src/lib/ — dependency flows one way.
  */
-import type { MilestoneSnapshot, AchievementRule } from '@/engine/milestoneTracker';
+import {
+  evaluateNewUnlocks,
+  type AchievementRule,
+  type MilestoneSnapshot,
+} from '@/engine/milestoneTracker';
+import type { GameState } from '@/engine/gameStateMachine.types';
 
 /** Difficulty tier for presentation grouping (early → mid → late). */
 export type AchievementTier = 'early' | 'mid' | 'late';
@@ -154,7 +159,6 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = Object.freeze([
 ] as const);
 
 /** Type guard: ensure ACHIEVEMENTS is ordered 1..13 with unique IDs (compile-time via test). */
-export const ACHIEVEMENT_COUNT = ACHIEVEMENTS.length;
 
 /**
  * Builds the complete AchievementsViewModel from a milestone snapshot.
@@ -164,6 +168,31 @@ export const ACHIEVEMENT_COUNT = ACHIEVEMENTS.length;
  * @param specs - Achievement specs to evaluate (defaults to ACHIEVEMENTS).
  * @returns View-model with items, counts, and next goal.
  */
+/** The achievement-relevant slice of a GameState. */
+export function toMilestoneSnapshot(state: GameState): MilestoneSnapshot {
+  return {
+    scannedBodyIds: state.scannedBodyIds,
+    discoveredElementIds: state.discoveredElementIds,
+    currentLocationId: state.currentLocationId,
+    milestones: state.milestones,
+    unlockedAchievementIds: state.unlockedAchievementIds,
+  };
+}
+
+/**
+ * Unlock every achievement the state now satisfies. Copy-on-write: returns the
+ * same state object when nothing new unlocked, so callers can compare references.
+ */
+export function withUnlockedAchievements(
+  state: GameState,
+  rules: readonly AchievementRule[] = ACHIEVEMENTS
+): GameState {
+  const unlocked = evaluateNewUnlocks(toMilestoneSnapshot(state), rules);
+  return unlocked === state.unlockedAchievementIds
+    ? state
+    : { ...state, unlockedAchievementIds: unlocked };
+}
+
 export function selectAchievementsViewModel(
   snapshot: MilestoneSnapshot,
   specs: readonly AchievementSpec[] = ACHIEVEMENTS

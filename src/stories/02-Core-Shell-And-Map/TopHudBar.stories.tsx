@@ -36,6 +36,30 @@ export const Default: Story = {
   },
 };
 
+export const DenseStats: Story = {
+  args: {
+    systemName: 'Landed Mining',
+    locationName: 'Kepler',
+    credits: 640,
+    energy: 72,
+    regenLabel: '0 EN/m (Mining)',
+    stats: {
+      contractCount: 2,
+      cargoElementCount: 4,
+      routeLeg: { current: 2, total: 3 },
+      bodyName: 'Kepler b-1',
+    },
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Information-dense HUD: system › body location, route leg, contracts held and distinct cargo elements, in the same two-row height.',
+      },
+    },
+  },
+};
+
 export const LowEnergy: Story = {
   args: {
     systemName: 'Proxima Centauri',

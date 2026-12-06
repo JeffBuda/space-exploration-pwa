@@ -4,6 +4,23 @@
  * Kept in a leaf module so the handler modules can import the types without
  * creating a circular dependency on the reducer module.
  */
+import type { RouteEdge, StarNode } from './mapTypes';
+import type { ActiveProbe, ProbeDirection, ProbeTierId, RetiredProbeNotice } from './probe.types';
+
+/**
+ * Milestone counters for achievement progression tracking.
+ * Kept in GameState so they persist across sessions via IndexedDB.
+ */
+export interface MilestoneCounters {
+  readonly totalWarpSeconds: number;
+  readonly piratesEvadedCount: number;
+  readonly tradesCompletedCount: number;
+  readonly safeLandingsCount: number;
+  readonly frontierEdgesChartedCount: number;
+  readonly multiHopCompleted: boolean;
+  readonly minedExoticOrRare: boolean;
+  readonly visitedNonSolSystem: boolean;
+}
 
 // ── Game phases ──────────────────────────────────────────────────────────────
 export type GamePhase =
@@ -11,6 +28,7 @@ export type GamePhase =
   | 'STAR_SYSTEM_HUB'
   | 'SPACEPORT_WELCOME'
   | 'SPACEPORT_MARKET'
+  | 'SPACEPORT_JOB_BOARD'
   | 'IN_TRANSIT'
   | 'PIRATE_ENCOUNTER'
   | 'PIRATE_LOSS'
@@ -29,33 +47,96 @@ export interface ActiveHop {
   energyCost: number;
 }
 
-/**
- * Milestone counters for achievement progression tracking.
- * Kept in GameState so they persist across sessions via IndexedDB.
- */
-export interface MilestoneCounters {
-  readonly totalWarpSeconds: number;
-  readonly piratesEvadedCount: number;
-  readonly tradesCompletedCount: number;
-  readonly safeLandingsCount: number;
-  readonly frontierEdgesChartedCount: number;
-  readonly multiHopCompleted: boolean;
-  readonly minedExoticOrRare: boolean;
-  readonly visitedNonSolSystem: boolean;
+/** A pre-generated planet or moon with its minable Periodic Table elements. */
+export interface CelestialBody {
+  readonly id: string;
+  readonly systemId: string;
+  /** null for planets, the parent planet's id for moons. */
+  readonly parentBodyId: string | null;
+  readonly kind: 'planet' | 'moon';
+  readonly name: string;
+  readonly safety: 'Safe' | 'Unsafe';
+  /** Pre-scan spectral clues derived from `minableElements`. */
+  readonly resourceHints: readonly string[];
+  /** Empty [] on barren or Unsafe bodies. */
+  readonly minableElements: readonly string[];
+  /** Seconds required to land on this body. */
+  readonly landingDuration: number;
 }
 
-export const INITIAL_MILESTONE_COUNTERS: MilestoneCounters = Object.freeze({
-  totalWarpSeconds: 0,
-  piratesEvadedCount: 0,
-  tradesCompletedCount: 0,
-  safeLandingsCount: 0,
-  frontierEdgesChartedCount: 0,
-  multiHopCompleted: false,
-  minedExoticOrRare: false,
-  visitedNonSolSystem: false,
-});
+// ── Spaceport contracts (Job Board) ──────────────────────────────────────────
+
+export type ContractKind = 'passenger' | 'element_supply';
+/** Local = 1–2 hops, Mid-Range = 3–4 hops, Epic = 5+ hops. */
+export type ContractDistanceTier = 'local' | 'mid_range' | 'epic';
+export type ContractRiskTier = 'standard' | 'priority' | 'rush';
+
+export interface ContractListing {
+  readonly id: string;
+  readonly kind: ContractKind;
+  readonly distanceTier: ContractDistanceTier;
+  readonly riskTier: ContractRiskTier;
+  /** Procedural full name when `kind === 'passenger'`. */
+  readonly passengerName?: string;
+  /** Periodic Table symbol when `kind === 'element_supply'`. */
+  readonly elementSymbol?: string;
+  /** Integer units required when `kind === 'element_supply'`. */
+  readonly elementQuantity?: number;
+  readonly originSystemId: string;
+  readonly destinationSystemId: string;
+  readonly hopCount: number;
+  readonly timeLimitSeconds: number;
+  /** Whole-integer Credit reward. */
+  readonly bidCredits: number;
+  /** Whole-integer upfront collateral (10% / 25% / 40% of `bidCredits`). */
+  readonly depositCredits: number;
+}
+
+export interface ActiveContract extends ContractListing {
+  /** Game clock (`GameState.elapsedSeconds`) at the moment of acceptance. */
+  readonly acceptedAtElapsedSeconds: number;
+  readonly remainingSeconds: number;
+}
+
+export interface ExpiredContractNotice {
+  readonly id: string;
+  readonly kind: ContractKind;
+  /** Passenger full name or "{qty} {Symbol}". */
+  readonly title: string;
+  readonly originSystemId: string;
+  readonly destinationSystemId: string;
+  readonly depositCredits: number;
+  readonly bidCredits: number;
+  /** Whole seconds on the game clock (`GameState.elapsedSeconds`) when it expired. */
+  readonly expiredAtTick: number;
+}
 
 export interface GameState {
+  // ── Seed & pre-generated universe ─────────────────────────────────────────
+  /** The run's foundational seed; preserved on CONTINUE_ENDLESS_MODE. */
+  originalSeed: string;
+  /** All pre-generated star systems in the sector graph. */
+  universeNodes: Readonly<Record<string, StarNode>>;
+  /** All pre-generated hyperlane edges (single connected component). */
+  universeEdges: readonly RouteEdge[];
+  /** Pre-generated celestial bodies keyed by system nodeId. */
+  universeBodies: Readonly<Record<string, readonly CelestialBody[]>>;
+  /** Fog of war: ['sol', ...directNeighborsOfSol] at new-game start. */
+  revealedNodeIds: readonly string[];
+  /** Systems whose outgoing hyperlanes have been revealed by a System Scan. */
+  scannedSystemIds: readonly string[];
+  /** Hyperlanes an unmanned probe has flown, charted even when neither end is scanned. */
+  probeChartedEdgeIds: readonly string[];
+
+  // ── Unmanned probes ───────────────────────────────────────────────────────
+  /** Owned, not yet launched probes per tier (no cargo cap). */
+  probes: Readonly<Record<ProbeTierId, number>>;
+  /** Launched probes still flying. */
+  activeProbes: readonly ActiveProbe[];
+  /** The latest probe that lost contact; shown in the help slot until dismissed. */
+  latestRetiredProbeNotice: RetiredProbeNotice | null;
+
+  // ── Existing run & navigation state ───────────────────────────────────────
   gamePhase: GamePhase;
   credits: number;
   currentEnergy: number;
@@ -66,6 +147,8 @@ export interface GameState {
   currentLocationId: string;
   lastSpaceportSystemId: string;
   activeRoute: readonly string[];
+  /** Legs of the plotted route already flown; 0 once the route is empty. Absent in older saves. */
+  routeLegsDone?: number;
   activeHop: ActiveHop | null;
   selectedBodyId: string | null;
   scannedBodyIds: readonly string[];
@@ -78,6 +161,24 @@ export interface GameState {
   milestones: MilestoneCounters;
   /** IDs of achievements that have been unlocked. */
   unlockedAchievementIds: readonly string[];
+
+  // ── Spaceport contracts ───────────────────────────────────────────────────
+  /** Accepted contracts (max 4 at once). Passengers live here, never in `cargo`. */
+  activeContracts: readonly ActiveContract[];
+  /** Latest expired-contract notices (dismissible; capped). */
+  recentExpiredContracts: readonly ExpiredContractNotice[];
+  /** Game clock in seconds, advanced by TICK / TIME_SKIP_CLICK / offline progression. */
+  elapsedSeconds: number;
+
+  // ── Timer state for centralized tick ──────────────────────────────────────
+  /** Seconds remaining on landing descent (LANDING_APPROACH phase). */
+  descentRemainingSeconds: number;
+  /** Seconds remaining on orbiting scan (ORBITING_BODY phase). */
+  scanRemainingSeconds: number;
+  /** Seconds remaining on pirate ambush evasion (PIRATE_ENCOUNTER phase). */
+  ambushRemainingSeconds: number;
+  /** Seconds accrued toward the current extraction cycle (LANDED_MINING phase). */
+  miningProgressSeconds: number;
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────────
@@ -90,6 +191,11 @@ export type GameAction =
   | { type: 'ENTER_MARKET' }
   | { type: 'UNDOCK_TO_ORBIT' }
   | { type: 'LEAVE_MARKET' }
+  | { type: 'ENTER_JOB_BOARD' }
+  | { type: 'LEAVE_JOB_BOARD' }
+  | { type: 'ACCEPT_CONTRACT'; payload: { contract: ContractListing } }
+  | { type: 'COMPLETE_CONTRACT'; payload: { contractId: string } }
+  | { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE'; payload?: { contractId?: string } }
   | {
       type: 'EXECUTE_TRADE';
       payload: {
@@ -100,15 +206,25 @@ export type GameAction =
         atomicNumber: number;
       };
     }
-  | { type: 'TICK_TRANSIT'; payload: { seconds: number; destinationHasSpaceport?: boolean } }
-  | { type: 'TIME_SKIP_CLICK'; payload: { comboTier: number } }
+  | {
+      type: 'TICK';
+      payload: { deltaMs: number; deltaSeconds: number; destinationHasSpaceport?: boolean };
+    }
+  | {
+      type: 'TIME_SKIP_CLICK';
+      payload: { comboTier: number; destinationHasSpaceport?: boolean };
+    }
   | { type: 'CANCEL_HOP' }
   | { type: 'TRIGGER_PIRATE_AMBUSH' }
   | { type: 'EVADE_PULSE'; payload: { evaded: boolean } }
   | { type: 'PIRATE_BREACH' }
   | {
       type: 'ACKNOWLEDGE_PIRATE_LOSS';
-      payload: { stolenCargo: Readonly<Record<string, number>>; destinationHasSpaceport?: boolean };
+      payload: {
+        /** Omit to apply the engine's pirate toll (`computePirateToll`). */
+        stolenCargo?: Readonly<Record<string, number>>;
+        destinationHasSpaceport?: boolean;
+      };
     }
   | { type: 'START_OR_ADVANCE_SCAN'; payload: { bodyId: string } }
   | { type: 'APPROACH_LANDING' }
@@ -127,7 +243,15 @@ export type GameAction =
   | { type: 'TOGGLE_SYSTEM_MENU' }
   | { type: 'TOGGLE_DEBUG_CONSOLE' }
   | { type: 'PLOT_ROUTE_NODE'; payload: { nodeId: string } }
+  | { type: 'TAP_ROUTE_NODE'; payload: { nodeId: string } }
   | { type: 'CLEAR_ROUTE' }
   | { type: 'SAVE_ROUTE_SLOT'; payload: { slotId: string } }
   | { type: 'LOAD_ROUTE_SLOT'; payload: { slotId: string } }
-  | { type: 'CHART_FRONTIER_EDGE'; payload: { frontierNodeId: string } };
+  | { type: 'SCAN_CURRENT_SYSTEM' }
+  | { type: 'CHART_FRONTIER_EDGE'; payload: { frontierNodeId: string } }
+  | { type: 'BUY_PROBE'; payload: { tierId: ProbeTierId } }
+  | { type: 'LAUNCH_PROBE'; payload: { tierId: ProbeTierId; direction: ProbeDirection } }
+  | { type: 'DISMISS_PROBE_NOTICE' };
+
+/** Dispatch signature shared by the hooks layer and screen components. */
+export type GameDispatch = (action: GameAction) => void;

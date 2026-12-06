@@ -1,76 +1,59 @@
 import { GAME_CONSTANTS } from '@/engine/constants';
+import { buildAnchoredChain } from '@/engine/routeEngine';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { RouteEdge as RouteEdgeView } from './RouteEdge';
 
 export interface RouteEdgeLayerProps {
   edges: RouteEdge[];
   nodes: Record<string, StarNode>;
-  /** Ordered chain of node ids [origin, stop1, stop2, ...]. Only consecutive
-   *  pairs in this chain render as active hyperlanes. */
-  anchoredChain: string[];
+  /** The ship's current location: Hop 1 always starts here. */
+  currentLocationId: string;
+  /** Ordered post-origin stops. Never contains `currentLocationId`; it is
+   *  sanitized again here so a stale or malformed route can never mis-anchor. */
+  activeRoute: readonly string[];
   showLabels: boolean;
 }
 
-interface EdgeRenderState {
-  edge: RouteEdge;
-  isActive: boolean;
-  hopNumber: number;
-  travelMinutes: number;
-}
-
-/** Build a set of consecutive (undirected) node-id pairs from the anchored chain,
- *  plus a map from edge id to its 1-based hop number. */
-function buildActiveEdgeInfo(
-  anchoredChain: string[],
-  edges: RouteEdge[]
-): { active: Set<string>; hopByEdgeId: Map<string, number> } {
-  const active = new Set<string>();
+/** Map each edge id on the active chain to its 1-based hop number.
+ *  `chain[i] -> chain[i + 1]` is Hop `i + 1`. */
+function buildHopByEdgeId(chain: readonly string[], edges: readonly RouteEdge[]) {
   const hopByEdgeId = new Map<string, number>();
-  for (let i = 0; i < anchoredChain.length - 1; i++) {
-    const a = anchoredChain[i];
-    const b = anchoredChain[i + 1];
-    active.add(`${a}--${b}`);
-    active.add(`${b}--${a}`);
-    for (const edge of edges) {
-      if (
-        (edge.sourceId === a && edge.targetId === b) ||
-        (edge.sourceId === b && edge.targetId === a)
-      ) {
-        hopByEdgeId.set(edge.id, i + 1);
-      }
-    }
+  for (let i = 0; i < chain.length - 1; i++) {
+    const a = chain[i];
+    const b = chain[i + 1];
+    const edge = edges.find(
+      (e) => (e.sourceId === a && e.targetId === b) || (e.sourceId === b && e.targetId === a)
+    );
+    if (edge) hopByEdgeId.set(edge.id, i + 1);
   }
-  return { active, hopByEdgeId };
+  return hopByEdgeId;
 }
 
-/** Compute the per-edge display state from the anchored chain. */
-function resolveEdgeState(edge: RouteEdge, active: Set<string>): EdgeRenderState | null {
-  const isActive = active.has(`${edge.sourceId}--${edge.targetId}`);
+const travelMinutesFor = (distanceLY: number): number =>
+  Math.max(1, Math.round((distanceLY * GAME_CONSTANTS.SECONDS_PER_LY) / 60));
 
-  const travelMinutes = Math.max(
-    1,
-    Math.round((edge.distanceLY * GAME_CONSTANTS.SECONDS_PER_LY) / 60)
-  );
-
-  return { edge, isActive, hopNumber: 0, travelMinutes };
-}
-
-export function RouteEdgeLayer({ edges, nodes, anchoredChain, showLabels }: RouteEdgeLayerProps) {
-  const { active, hopByEdgeId } = buildActiveEdgeInfo(anchoredChain, edges);
+export function RouteEdgeLayer({
+  edges,
+  nodes,
+  currentLocationId,
+  activeRoute,
+  showLabels,
+}: RouteEdgeLayerProps) {
+  const chain = buildAnchoredChain(currentLocationId, activeRoute);
+  const hopByEdgeId = buildHopByEdgeId(chain, edges);
 
   return (
     <>
       {edges.map((edge) => {
-        const state = resolveEdgeState(edge, active);
-        if (!state) return null;
+        const hopNumber = hopByEdgeId.get(edge.id) ?? 0;
         return (
           <RouteEdgeView
-            key={state.edge.id}
-            edge={state.edge}
+            key={edge.id}
+            edge={edge}
             nodes={nodes}
-            isActive={state.isActive}
-            hopNumber={hopByEdgeId.get(state.edge.id) ?? 0}
-            travelMinutes={state.travelMinutes}
+            isActive={hopNumber > 0}
+            hopNumber={hopNumber}
+            travelMinutes={travelMinutesFor(edge.distanceLY)}
             showLabels={showLabels}
           />
         );

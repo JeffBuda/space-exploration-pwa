@@ -1,26 +1,21 @@
-import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
 import { MiningCycle } from './MiningCycle';
 
 export interface MiningScreenProps {
-  /** HUD bar: contextual screen name (e.g. "Mining Earth in Sol") */
-  systemName: string;
   /** HUD bar: current credits */
   credits: number;
-  /** HUD bar: current energy */
-  energy: number;
   bodyName: string;
   /** The landed body's minable Periodic Table elements. */
   elements: PeriodicElement[];
   selectedElement: PeriodicElement | null;
   cargo: Readonly<Record<string, number>>;
   onSelectElement: (symbol: string) => void;
-  /** Fired whenever an extraction cycle completes: { elementSymbol, atomicNumber }. */
-  onCycleComplete: (payload: { elementSymbol: string; atomicNumber: number }) => void;
-  onTakeOff: () => void;
+  /** Engine-owned seconds accrued toward the current extraction cycle. */
+  cycleProgressSeconds: number;
 }
 
 function MiningHead({
@@ -136,37 +131,70 @@ function MiningElementList({
  * MiningScreen — surface continuous idle mining (LANDED_MINING).
  * Select an element from the landed body's minable list; the extraction cycle
  * runs continuously (requestAnimationFrame deltas) until the element changes or
- * the player takes off. Each completed cycle dispatches ADVANCE_MINING (1 unit,
- * atomic number logged to the codex). Accelerate Extraction applies the
- * exponential time-skip clicker to the active cycle.
+ * the player takes off. The cycle timer is engine-owned (TICK adds a unit and
+ * logs the codex entry per completed cycle); Accelerate Extraction applies the
+ * exponential time-skip clicker to the active cycle. Landing auto-selects the first
+ * minable element so the cycle starts immediately.
+ * CTA buttons (Accelerate Extraction, Take Off) are rendered via the Screen's actionDock prop.
+ * Element to Mine section is stacked towards the bottom of the content area.
  */
 export function MiningScreen({
-  systemName,
   credits,
-  energy,
   bodyName = 'Surface',
   elements = [],
   selectedElement = null,
   cargo = {},
   onSelectElement,
-  onCycleComplete,
-  onTakeOff,
+  cycleProgressSeconds,
 }: MiningScreenProps) {
   const el = selectedElement;
 
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
-      <TopHudBar systemName={systemName} credits={credits} energy={energy} />
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
       <MiningHead bodyName={bodyName} el={el} credits={credits} cargo={cargo} />
       <div className="w-full space-y-2 rounded-lg border border-border bg-card p-3">
+        <MiningCycle element={el} progressSeconds={cycleProgressSeconds} />
         <MiningElementList
           elements={elements}
           selectedSymbol={el?.symbol ?? null}
           onSelect={onSelectElement}
         />
-        <MiningCycle element={el} onCycleComplete={onCycleComplete} />
       </div>
-      <ActionButton variant="outline" className="w-full" onClick={onTakeOff}>
+    </div>
+  );
+}
+
+export interface MiningActionDockProps {
+  /** True once an element is being extracted (Accelerate Extraction is live). */
+  canAccelerate: boolean;
+  /** Cadence-clicker tap on Accelerate Extraction (shell dispatches TIME_SKIP_CLICK). */
+  onAccelerate: (comboTier: number) => void;
+  /** Fired when the player taps Take Off / Leave Surface. */
+  onTakeOff: () => void;
+}
+
+/**
+ * MiningActionDock — state-change action bar for landed mining.
+ * Primary: Accelerate Extraction (cadence clicker). Secondary: Take Off / Leave Surface.
+ */
+export function MiningActionDock({
+  canAccelerate,
+  onAccelerate,
+  onTakeOff,
+}: MiningActionDockProps) {
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <CadenceClickerButton
+        label="Accelerate Extraction"
+        onTap={(_skip, tier) => onAccelerate(tier)}
+        disabled={!canAccelerate}
+        className="w-full items-stretch"
+      />
+      <ActionButton
+        variant="secondary"
+        className="min-h-[48px] w-full min-w-[44px]"
+        onClick={onTakeOff}
+      >
         Take Off / Leave Surface
       </ActionButton>
     </div>

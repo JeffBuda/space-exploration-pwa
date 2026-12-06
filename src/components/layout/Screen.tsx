@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { StatusBar } from './StatusBar';
+import { TopHudBar } from '@/components/game/TopHudBar';
+import { HelpBar, type HelpBarAlert } from '@/components/elements/HelpBar';
+import type { HudStats } from '@/lib/hudStats';
 import {
   BottomDrawer,
+  DRAWER_BAR_HEIGHT_CLASS,
   type BottomDrawerTab,
   type BottomDrawerTabData,
   type DrawerState,
@@ -13,20 +16,22 @@ export type DrawerTabId = BottomDrawerTab;
 export interface ScreenProps {
   /** Render the status bar (hidden on pre-game gates) */
   showStatusBar?: boolean;
-  /** System name for status bar */
+  /** Active screen / game-state title shown in the Top HUD (defaults to the location). */
+  hudTitle?: string;
+  /** Current location / system name for the Top HUD */
   systemName?: string;
   /** Integer credits */
   credits?: number;
   /** Current energy */
   energy?: number;
-  /** Max energy */
-  maxEnergy?: number;
   /** In transit format: "Sol → Proxima" */
   inTransit?: boolean;
   /** Transit target name when inTransit */
   transitTargetName?: string;
   /** Solar regen label override */
   regenLabel?: string;
+  /** HUD counters: contracts, cargo variety, route leg, current body. */
+  hudStats?: HudStats;
   /** Middle viewport content */
   children: React.ReactNode;
   /** Initial drawer state (default: collapsed) */
@@ -43,12 +48,12 @@ export interface ScreenProps {
   drawerData?: BottomDrawerTabData;
   /** Optional extra classes merged onto the root element (e.g. top clearance for a fixed header). */
   className?: string;
-}
-
-export interface LogEntry {
-  timestamp: number;
-  phase: string;
-  message: string;
+  /** State-change action bar rendered between the scrollable middle content and the bottom drawer. */
+  actionDock?: React.ReactNode;
+  /** Read-only help copy shown immediately above the action dock. Omit to hide the help bar. */
+  helpText?: string;
+  /** High-priority notice that takes over the help slot until dismissed. */
+  helpAlert?: HelpBarAlert;
 }
 
 function resolveDisplaySystemName(
@@ -71,8 +76,9 @@ interface ScreenStatusBarSlotProps {
   displaySystemName: string;
   credits: number;
   energy: number;
-  maxEnergy: number;
   regenLabel?: string;
+  hudTitle?: string;
+  hudStats?: HudStats;
 }
 
 function ScreenStatusBarSlot({
@@ -80,44 +86,48 @@ function ScreenStatusBarSlot({
   displaySystemName,
   credits,
   energy,
-  maxEnergy,
   regenLabel,
+  hudTitle,
+  hudStats,
 }: ScreenStatusBarSlotProps) {
   if (!showStatusBar) {
     return null;
   }
   return (
-    <StatusBar
-      systemName={displaySystemName}
+    <TopHudBar
+      systemName={hudTitle ?? displaySystemName}
+      locationName={hudTitle ? displaySystemName : undefined}
       credits={credits}
       energy={energy}
-      maxEnergy={maxEnergy}
       regenLabel={regenLabel}
+      stats={hudStats}
     />
   );
 }
 
+/**
+ * React 18's typings have no `inert`. Content the open drawer covers is made inert so
+ * it cannot be focused or tapped through the scrim.
+ */
+function inertWhen(covered: boolean): Record<string, string> {
+  return covered ? { inert: '' } : {};
+}
+
 interface ScreenMainProps {
   children: React.ReactNode;
-  drawerState: DrawerState;
+  covered: boolean;
 }
 
 /**
- * ScreenMain — middle viewport. Hidden entirely when the drawer is fullscreen
- * so drawer panels (e.g. the Nav star map and route list) run full width below
- * the status bar; shrunk to ~35% when the drawer is expanded.
+ * ScreenMain — the scrollable middle viewport. It always fills the space between
+ * the HUD and the action dock and never resizes: the drawer overlays it.
  */
-function ScreenMain({ children, drawerState }: ScreenMainProps) {
-  if (drawerState === 'fullscreen') {
-    return null;
-  }
+function ScreenMain({ children, covered }: ScreenMainProps) {
   return (
     <main
-      className={
-        drawerState === 'collapsed'
-          ? 'flex-1 overflow-y-auto overscroll-contain'
-          : 'h-[35%] overflow-y-auto overscroll-contain'
-      }
+      data-testid="screen-main"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      {...inertWhen(covered)}
     >
       {children}
     </main>
@@ -125,21 +135,25 @@ function ScreenMain({ children, drawerState }: ScreenMainProps) {
 }
 
 /**
- * Screen — composite layout shell with three vertical tiers:
- * 1. Top StatusBar — read-only metrics (system, credits, energy, regen)
- * 2. Dynamic Middle Viewport — active primary screen content
- * 3. Collapsible & Expandable Bottom Drawer — 5 persistent tabs (Nav, Cargo, Codex, Log, Debug)
+ * Screen — the single composite layout shell used by every screen and story:
+ * 1. Top HUD (TopHudBar) — screen title, location, credits, energy, regen
+ * 2. Dynamic middle viewport — screen-specific content (children)
+ * 3. Help bar (optional) + action dock — read-only help text directly above the CTA
+ *    button stack, which sits just above the collapsed tab bar
+ * 4. Bottom drawer — Nav / Cargo / Codex / Log / Game / Debug tabs, an overlay that
+ *    slides over (never reflows) the screen; the stage reserves only its tab-bar height
  */
 export function Screen(props: ScreenProps) {
   const {
+    hudTitle,
     systemName = 'Sol',
     credits = 0,
     energy = 100,
-    maxEnergy = 100,
     showStatusBar,
     inTransit,
     transitTargetName,
     regenLabel,
+    hudStats,
     children,
     defaultDrawerState,
     drawerState: drawerStateProp,
@@ -149,6 +163,9 @@ export function Screen(props: ScreenProps) {
     tabs,
     drawerData,
     className,
+    actionDock,
+    helpText,
+    helpAlert,
   } = props;
 
   const [internalDrawerState, setInternalDrawerState] = useState<DrawerState>(
@@ -166,10 +183,12 @@ export function Screen(props: ScreenProps) {
     onDrawerStateChange?.(next);
   };
 
+  const covered = drawerState !== 'collapsed';
+
   return (
     <div
       className={cn(
-        'relative mx-auto flex h-dvh w-full max-w-[430px] flex-col bg-background pb-[var(--sab)]',
+        'relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background',
         className
       )}
     >
@@ -178,20 +197,39 @@ export function Screen(props: ScreenProps) {
         displaySystemName={displaySystemName}
         credits={credits}
         energy={energy}
-        maxEnergy={maxEnergy}
         regenLabel={regenLabel}
+        hudTitle={hudTitle}
+        hudStats={hudStats}
       />
-      <ScreenMain children={children} drawerState={drawerState} />
-      <BottomDrawer
-        drawerState={drawerState}
-        onDrawerStateChange={handleDrawerStateChange}
-        activeTab={activeTab}
-        onTabChange={onActiveTabChange}
-        tabs={tabs}
-        defaultTab="nav"
-        defaultState={defaultDrawerState}
-        drawerData={resolveDrawerData(drawerData)}
-      />
+      <div data-testid="screen-stage" className="relative flex min-h-0 flex-1 flex-col">
+        <ScreenMain covered={covered}>{children}</ScreenMain>
+        <HelpBar text={helpText} alert={helpAlert} />
+        {actionDock ? (
+          <div
+            data-testid="screen-action-dock"
+            className="flex shrink-0 flex-col gap-1 border-t border-border bg-card/95 p-2 pt-1 [&_button]:min-h-[48px]"
+            {...inertWhen(covered)}
+          >
+            {actionDock}
+          </div>
+        ) : null}
+        {/* Reserves the collapsed tab bar so the overlay drawer never covers the dock at rest. */}
+        <div
+          aria-hidden="true"
+          data-testid="drawer-dock-spacer"
+          className={cn('shrink-0', DRAWER_BAR_HEIGHT_CLASS)}
+        />
+        <BottomDrawer
+          drawerState={drawerState}
+          onDrawerStateChange={handleDrawerStateChange}
+          activeTab={activeTab}
+          onTabChange={onActiveTabChange}
+          tabs={tabs}
+          defaultTab="nav"
+          defaultState={defaultDrawerState}
+          drawerData={resolveDrawerData(drawerData)}
+        />
+      </div>
     </div>
   );
 }

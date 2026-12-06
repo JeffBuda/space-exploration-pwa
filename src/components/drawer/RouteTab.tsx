@@ -1,45 +1,31 @@
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { formatDuration } from '@/lib/game';
+import { formatHudEnergy } from '@/lib/hudTitle';
 import type { MapInteractionMode, RouteSummary, StarNode } from '@/engine/mapTypes';
 import { ScrollableList } from '@/components/ui/ScrollableList';
-import { ActionButton } from '@/components/elements/ActionButton';
 
 export interface RouteTabProps {
   currentNode: StarNode;
   summary: RouteSummary;
   currentEnergy: number;
-  maxEnergy: number;
   mode: MapInteractionMode;
   inspectedNode: StarNode | null;
   routeError: string | null;
-  isScanningFrontier?: boolean;
-  frontierScanRemainingSeconds?: number;
+  /** True once the current system's outgoing hyperlanes have been revealed. */
+  isCurrentSystemScanned?: boolean;
   onRemoveStopAtIndex: (legIndex: number) => void;
-  onClearRoute: () => void;
-  onEngageWarp: () => void;
   onCloseInspectedNode: () => void;
-  onTriggerFrontierScan?: (frontierNodeId: string) => void;
 }
 
 function SystemInfoPeekCard({
   node,
   mode,
   onClose,
-  onTriggerFrontierScan,
-  isScanningFrontier,
-  frontierScanRemainingSeconds,
-  currentEnergy,
 }: {
   node: StarNode;
   mode: MapInteractionMode;
   onClose: () => void;
-  onTriggerFrontierScan?: (id: string) => void;
-  isScanningFrontier?: boolean;
-  frontierScanRemainingSeconds?: number;
-  currentEnergy: number;
 }) {
-  const canAffordFrontierScan = currentEnergy >= GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST;
-
   return (
     <div className="space-y-2 rounded-xl border border-[hsl(var(--color-warning-border))] bg-popover p-3.5 text-popover-foreground shadow-md">
       <div className="flex items-start justify-between gap-2">
@@ -87,19 +73,14 @@ function SystemInfoPeekCard({
           {node.resourceHints.join(', ')}
         </span>
       </div>
+    </div>
+  );
+}
 
-      {node.isFrontier && onTriggerFrontierScan && (
-        <button
-          type="button"
-          disabled={!canAffordFrontierScan || isScanningFrontier}
-          onClick={() => onTriggerFrontierScan(node.id)}
-          className="w-full rounded-lg bg-accent px-3 py-2 text-xs font-bold text-accent-foreground transition-opacity disabled:opacity-40"
-        >
-          {isScanningFrontier
-            ? `Scanning Sector Edge... (${frontierScanRemainingSeconds ?? 0}s)`
-            : `Chart Sector Edge (${GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST} EN · ${GAME_CONSTANTS.FRONTIER_SCAN_DURATION_SECONDS / 60}m)`}
-        </button>
-      )}
+function UnscannedSystemNote({ systemName }: { systemName: string }) {
+  return (
+    <div className="rounded-xl border border-[hsl(var(--color-warning-border))] bg-popover p-3 text-xs text-muted-foreground">
+      Outgoing routes from {systemName} are uncharted. Scan the system to reveal its neighbors.
     </div>
   );
 }
@@ -126,7 +107,7 @@ function RouteTelemetryHeader({
         <div
           className={`font-mono text-sm font-bold ${summary.canAfford ? 'text-[hsl(var(--color-warning))]' : 'text-[hsl(var(--color-danger))]'}`}
         >
-          {summary.totalEnergyCost} / {currentEnergy} EN
+          {summary.totalEnergyCost} / {formatHudEnergy(currentEnergy)} EN
         </div>
       </div>
       <div className="text-right">
@@ -158,7 +139,8 @@ function RouteItinerary({
   if (legs.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-border bg-muted/30 px-3 py-3 text-xs text-muted-foreground">
-        Tap any star node on the map to auto-plot a contiguous route anchored at {currentNode.name}.
+        Tap a system connected to {currentNode.name} on the map to start plotting. Each new hop
+        continues from the end of the previous one.
       </div>
     );
   }
@@ -194,82 +176,32 @@ function RouteItinerary({
   );
 }
 
-function RouteActionBar({
-  summary,
-  maxEnergy,
-  onClearRoute,
-  onEngageWarp,
-}: {
-  summary: RouteSummary;
-  maxEnergy: number;
-  onClearRoute: () => void;
-  onEngageWarp: () => void;
-}) {
-  const firstLeg = summary.legs[0];
-  const hasLegs = summary.legs.length > 0;
-  const canAfford = summary.canAfford;
-  const label = hasLegs
-    ? canAfford
-      ? `Engage Hop 1 (${firstLeg.energyCost} EN)`
-      : `Insufficient Energy (Need ${summary.energyShortfall} EN · Max ${maxEnergy})`
-    : 'Select Destination';
-  return (
-    <div className="flex flex-wrap gap-2 pt-1">
-      {hasLegs && (
-        <ActionButton variant="destructive" size="sm" onClick={onClearRoute} className="flex-1">
-          Clear
-        </ActionButton>
-      )}
-      <ActionButton
-        variant="default"
-        size="sm"
-        disabled={!hasLegs || !canAfford}
-        onClick={onEngageWarp}
-        className="flex-1"
-      >
-        {label}
-      </ActionButton>
-    </div>
-  );
-}
-
 export function RouteTab(props: RouteTabProps) {
   const {
     currentNode,
     summary,
     currentEnergy,
-    maxEnergy,
     mode,
     inspectedNode,
     routeError,
-    isScanningFrontier = false,
-    frontierScanRemainingSeconds = 0,
+    isCurrentSystemScanned = true,
     onRemoveStopAtIndex,
-    onClearRoute,
-    onEngageWarp,
     onCloseInspectedNode,
-    onTriggerFrontierScan,
   } = props;
 
   return (
     <div className="select-none space-y-3.5 bg-card p-4 font-sans text-card-foreground">
-      {inspectedNode && (
-        <SystemInfoPeekCard
-          node={inspectedNode}
-          mode={mode}
-          onClose={onCloseInspectedNode}
-          onTriggerFrontierScan={onTriggerFrontierScan}
-          isScanningFrontier={isScanningFrontier}
-          frontierScanRemainingSeconds={frontierScanRemainingSeconds}
-          currentEnergy={currentEnergy}
-        />
-      )}
+      {inspectedNode ? (
+        <SystemInfoPeekCard node={inspectedNode} mode={mode} onClose={onCloseInspectedNode} />
+      ) : null}
 
-      {routeError && (
+      {!isCurrentSystemScanned && <UnscannedSystemNote systemName={currentNode.name} />}
+
+      {routeError ? (
         <div className="rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-3 py-2 text-xs text-[hsl(var(--color-danger))]">
           {routeError}
         </div>
-      )}
+      ) : null}
 
       <RouteTelemetryHeader
         currentNode={currentNode}
@@ -288,13 +220,6 @@ export function RouteTab(props: RouteTabProps) {
           onRemoveStopAtIndex={onRemoveStopAtIndex}
         />
       </div>
-
-      <RouteActionBar
-        summary={summary}
-        maxEnergy={maxEnergy}
-        onClearRoute={onClearRoute}
-        onEngageWarp={onEngageWarp}
-      />
     </div>
   );
 }

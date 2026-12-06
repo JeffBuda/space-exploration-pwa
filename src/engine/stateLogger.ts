@@ -28,7 +28,7 @@ export interface StateLoggerOptions {
   executionTimer?: () => number;
 }
 
-const TICK_PREFIX = 'TICK_';
+const TICK_PREFIX = 'TICK';
 
 // Keys whose change marks a discrete state milestone worth logging even for a
 // TICK_* action that does not change gamePhase.
@@ -38,9 +38,17 @@ const MILESTONE_KEYS: ReadonlyArray<keyof GameState> = [
   'scannedBodyIds',
   'miningElement',
   'currentLocationId',
+  'recentExpiredContracts',
+  // Unmanned probes: a system reached / scanned by a probe, and a probe losing contact.
+  'revealedNodeIds',
+  'scannedSystemIds',
+  'latestRetiredProbeNotice',
 ];
 
 function isEqual(a: unknown, b: unknown): boolean {
+  // Copy-on-write reducers keep untouched slices referentially identical, so the
+  // identity check skips serialising the (large) universe slices on every action.
+  if (a === b) return true;
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
@@ -172,53 +180,56 @@ export function formatDiagnosticBundle(params: FormatDiagnosticBundleParams): st
   const current = currentState as { gamePhase?: string; currentLocationId?: string } | undefined;
   const timeline = mode === 'error' ? entries.slice(-25) : entries;
 
-  const lines: string[] = [];
-  lines.push(`# Space Exploration — Diagnostic Bundle (${mode})`);
-  lines.push('');
-  lines.push('## Environment & Seed Metadata');
-  lines.push(`- App version: ${appVersion}`);
-  lines.push(`- Active game phase: ${current?.gamePhase ?? '—'}`);
-  lines.push(`- Current location: ${current?.currentLocationId ?? '—'}`);
-  lines.push(`- Standalone PWA: ${isStandalone}`);
-  lines.push(`- User agent: ${userAgent}`);
-  lines.push(`- Captured errors: ${errors.length}`);
-  lines.push('');
-  lines.push('## Transition Timeline');
-  lines.push('');
-  if (timeline.length === 0) {
-    lines.push('*No transitions captured.*');
-  } else {
-    for (const entry of timeline) {
-      const time = formatTimestampFromEpochMs(entry.timestampMs);
-      const diffKeys = Object.keys(entry.stateDiff).join(', ') || '—';
-      lines.push(
-        `[${time}] ${entry.fromPhase} -> ${entry.toPhase} | ${entry.action.type} | ${diffKeys}`
-      );
-    }
-  }
-  if (mode === 'error' && errors.length > 0) {
-    lines.push('');
-    lines.push('## Last Captured Error');
-    const last = errors[errors.length - 1];
-    lines.push(`- [${formatTimestampFromEpochMs(last.timestampMs)}] ${last.type}: ${last.message}`);
-  }
-  lines.push('');
-  lines.push('## Vitest Reproduction Skeleton');
-  lines.push('');
-  lines.push('```ts');
-  lines.push(`import { gameReducer } from '@/engine/gameStateMachine';`);
-  lines.push(`import type { GameState, GameAction } from '@/engine/gameStateMachine.types';`);
-  lines.push('');
-  lines.push(`it('reproduces reported state bug', () => {`);
-  lines.push(`  const initialSnapshot: GameState = ${JSON.stringify(initialSnapshot)};`);
-  lines.push(`  const actions: GameAction[] = ${JSON.stringify(entries.map((e) => e.action))};`);
-  lines.push(`  const finalState = actions.reduce(gameReducer, initialSnapshot);`);
-  lines.push(
-    `  expect(finalState.gamePhase).toBe(${JSON.stringify(current?.gamePhase ?? 'observed')});`
-  );
-  lines.push(`});`);
-  lines.push('```');
-  lines.push('');
+  const headerLines = [
+    `# Space Exploration — Diagnostic Bundle (${mode})`,
+    '',
+    '## Environment & Seed Metadata',
+    `- App version: ${appVersion}`,
+    `- Active game phase: ${current?.gamePhase ?? '—'}`,
+    `- Current location: ${current?.currentLocationId ?? '—'}`,
+    `- Standalone PWA: ${isStandalone}`,
+    `- User agent: ${userAgent}`,
+    `- Captured errors: ${errors.length}`,
+    '',
+    '## Transition Timeline',
+    '',
+  ];
 
-  return lines.join('\n');
+  const timelineLines =
+    timeline.length === 0
+      ? ['*No transitions captured.*']
+      : timeline.map((entry) => {
+          const time = formatTimestampFromEpochMs(entry.timestampMs);
+          const diffKeys = Object.keys(entry.stateDiff).join(', ') || '—';
+          return `[${time}] ${entry.fromPhase} -> ${entry.toPhase} | ${entry.action.type} | ${diffKeys}`;
+        });
+
+  const errorLines =
+    mode === 'error' && errors.length > 0
+      ? [
+          '',
+          '## Last Captured Error',
+          `- [${formatTimestampFromEpochMs(errors[errors.length - 1].timestampMs)}] ${errors[errors.length - 1].type}: ${errors[errors.length - 1].message}`,
+        ]
+      : [];
+
+  const skeletonLines = [
+    '',
+    '## Vitest Reproduction Skeleton',
+    '',
+    '```ts',
+    `import { gameReducer } from '@/engine/gameStateMachine';`,
+    `import type { GameState, GameAction } from '@/engine/gameStateMachine.types';`,
+    '',
+    `it('reproduces reported state bug', () => {`,
+    `  const initialSnapshot: GameState = ${JSON.stringify(initialSnapshot)};`,
+    `  const actions: GameAction[] = ${JSON.stringify(entries.map((e) => e.action))};`,
+    `  const finalState = actions.reduce(gameReducer, initialSnapshot);`,
+    `  expect(finalState.gamePhase).toBe(${JSON.stringify(current?.gamePhase ?? 'observed')});`,
+    `});`,
+    '```',
+    '',
+  ];
+
+  return [...headerLines, ...timelineLines, ...errorLines, ...skeletonLines].join('\n');
 }

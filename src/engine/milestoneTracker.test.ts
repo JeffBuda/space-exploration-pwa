@@ -94,9 +94,7 @@ describe('evaluateNewUnlocks', () => {
       unlockedAchievementIds: ['a'],
       milestones: { ...INITIAL_MILESTONE_COUNTERS, totalWarpSeconds: 100 },
     });
-    const rules: readonly AchievementRule[] = [
-      { id: 'b', isSatisfied: () => true },
-    ];
+    const rules: readonly AchievementRule[] = [{ id: 'b', isSatisfied: () => true }];
     const before = JSON.parse(JSON.stringify(snapshot));
     evaluateNewUnlocks(snapshot, rules);
     expect(snapshot).toEqual(before);
@@ -105,9 +103,7 @@ describe('evaluateNewUnlocks', () => {
 
   it('structural sharing: returns same array reference when nothing new unlocked', () => {
     const snapshot = createSnapshot({ unlockedAchievementIds: ['a', 'b'] });
-    const rules: readonly AchievementRule[] = [
-      { id: 'c', isSatisfied: () => false },
-    ];
+    const rules: readonly AchievementRule[] = [{ id: 'c', isSatisfied: () => false }];
     const result = evaluateNewUnlocks(snapshot, rules);
     expect(result).toBe(snapshot.unlockedAchievementIds);
   });
@@ -118,7 +114,7 @@ describe('evaluateNewUnlocks', () => {
 describe('INITIAL_MILESTONE_COUNTERS', () => {
   it('is deeply frozen', () => {
     expect(Object.isFrozen(INITIAL_MILESTONE_COUNTERS)).toBe(true);
-    expect(Object.isFrozen((INITIAL_MILESTONE_COUNTERS as MilestoneCounters))).toBe(true);
+    expect(Object.isFrozen(INITIAL_MILESTONE_COUNTERS as MilestoneCounters)).toBe(true);
   });
 
   it('has all fields at zero/false', () => {

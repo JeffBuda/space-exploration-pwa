@@ -5,12 +5,7 @@
  * copy-on-write with zero mutation.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  ACHIEVEMENTS,
-  selectAchievementsViewModel,
-  type AchievementSpec,
-  type AchievementsViewModel,
-} from './achievements';
+import { ACHIEVEMENTS, selectAchievementsViewModel, type AchievementSpec } from './achievements';
 import { INITIAL_MILESTONE_COUNTERS, type MilestoneSnapshot } from '@/engine/milestoneTracker';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -140,22 +135,36 @@ describe('Achievement predicate thresholds', () => {
     const spec = ACHIEVEMENTS[3];
     testThreshold(
       spec,
-      () => createSnapshot({ currentLocationId: 'sol', milestones: { ...INITIAL_MILESTONE_COUNTERS, visitedNonSolSystem: false } }),
-      () => createSnapshot({ currentLocationId: 'proxima', milestones: { ...INITIAL_MILESTONE_COUNTERS, visitedNonSolSystem: false } })
+      () =>
+        createSnapshot({
+          currentLocationId: 'sol',
+          milestones: { ...INITIAL_MILESTONE_COUNTERS, visitedNonSolSystem: false },
+        }),
+      () =>
+        createSnapshot({
+          currentLocationId: 'proxima',
+          milestones: { ...INITIAL_MILESTONE_COUNTERS, visitedNonSolSystem: false },
+        })
     );
     // Also test visitedNonSolSystem flag
-    expect(spec.isSatisfied(createSnapshot({
-      currentLocationId: 'sol',
-      milestones: { ...INITIAL_MILESTONE_COUNTERS, visitedNonSolSystem: true }
-    }))).toBe(true);
+    expect(
+      spec.isSatisfied(
+        createSnapshot({
+          currentLocationId: 'sol',
+          milestones: { ...INITIAL_MILESTONE_COUNTERS, visitedNonSolSystem: true },
+        })
+      )
+    ).toBe(true);
   });
 
   it('5. Spaceport Trader — tradesCompletedCount >= 1', () => {
     const spec = ACHIEVEMENTS[4];
     testThreshold(
       spec,
-      () => createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, tradesCompletedCount: 0 } }),
-      () => createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, tradesCompletedCount: 1 } })
+      () =>
+        createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, tradesCompletedCount: 0 } }),
+      () =>
+        createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, tradesCompletedCount: 1 } })
     );
   });
 
@@ -163,8 +172,10 @@ describe('Achievement predicate thresholds', () => {
     const spec = ACHIEVEMENTS[5];
     testThreshold(
       spec,
-      () => createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, multiHopCompleted: false } }),
-      () => createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, multiHopCompleted: true } })
+      () =>
+        createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, multiHopCompleted: false } }),
+      () =>
+        createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, multiHopCompleted: true } })
     );
   });
 
@@ -172,7 +183,8 @@ describe('Achievement predicate thresholds', () => {
     const spec = ACHIEVEMENTS[6];
     testThreshold(
       spec,
-      () => createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, piratesEvadedCount: 0 } }),
+      () =>
+        createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, piratesEvadedCount: 0 } }),
       () => createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, piratesEvadedCount: 1 } })
     );
   });
@@ -190,8 +202,14 @@ describe('Achievement predicate thresholds', () => {
     const spec = ACHIEVEMENTS[8];
     testThreshold(
       spec,
-      () => createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, frontierEdgesChartedCount: 4 } }),
-      () => createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, frontierEdgesChartedCount: 5 } })
+      () =>
+        createSnapshot({
+          milestones: { ...INITIAL_MILESTONE_COUNTERS, frontierEdgesChartedCount: 4 },
+        }),
+      () =>
+        createSnapshot({
+          milestones: { ...INITIAL_MILESTONE_COUNTERS, frontierEdgesChartedCount: 5 },
+        })
     );
   });
 
@@ -199,8 +217,10 @@ describe('Achievement predicate thresholds', () => {
     const spec = ACHIEVEMENTS[9];
     testThreshold(
       spec,
-      () => createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, totalWarpSeconds: 3599 } }),
-      () => createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, totalWarpSeconds: 3600 } })
+      () =>
+        createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, totalWarpSeconds: 3599 } }),
+      () =>
+        createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, totalWarpSeconds: 3600 } })
     );
   });
 
@@ -208,8 +228,10 @@ describe('Achievement predicate thresholds', () => {
     const spec = ACHIEVEMENTS[10];
     testThreshold(
       spec,
-      () => createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, minedExoticOrRare: false } }),
-      () => createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, minedExoticOrRare: true } })
+      () =>
+        createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, minedExoticOrRare: false } }),
+      () =>
+        createSnapshot({ milestones: { ...INITIAL_MILESTONE_COUNTERS, minedExoticOrRare: true } })
     );
   });
 

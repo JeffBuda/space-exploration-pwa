@@ -20,7 +20,7 @@ export function StarNodeLabel({ node, isCurrent, isSelected }: StarNodeLabelProp
       <text y="20" textAnchor="middle" fill={color} fontSize="10" fontWeight={weight}>
         {node.name}
       </text>
-      {node.hasSpaceport && (
+      {node.hasSpaceport ? (
         <text
           y="30"
           textAnchor="middle"
@@ -30,18 +30,18 @@ export function StarNodeLabel({ node, isCurrent, isSelected }: StarNodeLabelProp
         >
           [PORT]
         </text>
-      )}
-      {!node.hasSpaceport && node.isFrontier && (
+      ) : null}
+      {!node.hasSpaceport && node.isFrontier && !isCurrent ? (
         <text
           y="30"
           textAnchor="middle"
-          fill="hsl(var(--accent))"
+          fill="hsl(var(--color-warning))"
           fontSize="7.5"
           className="font-mono"
         >
           [FRONTIER]
         </text>
-      )}
+      ) : null}
     </g>
   );
 }

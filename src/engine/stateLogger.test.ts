@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  gameReducer,
-  createInitialGameState,
-  type GameState,
-  type GameAction,
-} from '@/engine/gameStateMachine';
+import { gameReducer, createInitialGameState, type GameState } from '@/engine/gameStateMachine';
 import {
   formatDiagnosticBundle,
   type StateTransitionLogEntry,
@@ -24,6 +19,13 @@ function deepFreeze<T>(value: T): T {
   }
   return value;
 }
+
+/** A real Sol neighbor without a spaceport: a legal first leg whose arrival lands in the HUB. */
+const WORLD = createInitialGameState('test-seed');
+const PLAIN_NEIGHBOR = Object.values(WORLD.universeNodes).find(
+  (n) => n.id !== 'sol' && !n.hasSpaceport && WORLD.revealedNodeIds.includes(n.id)
+)?.id;
+if (!PLAIN_NEIGHBOR) throw new Error('test setup: no spaceport-free Sol neighbor');
 
 function freshState(overrides: Partial<GameState> = {}): GameState {
   return deepFreeze({
@@ -47,7 +49,7 @@ function collectEntries() {
 // ── Tick filtering (Option A1) ────────────────────────────────────────────
 
 describe('stateLogger tick filtering', () => {
-  it('suppresses steady-state TICK_TRANSIT (phase unchanged) → 0 entries', () => {
+  it('suppresses steady-state TICK (phase unchanged) → 0 entries', () => {
     const { reducer, entries } = collectEntries();
     const state = freshState({
       gamePhase: 'IN_TRANSIT',
@@ -55,13 +57,13 @@ describe('stateLogger tick filtering', () => {
       activeRoute: ['proxima'],
       activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 30, energyCost: 5 },
     });
-    const next = reducer(state, { type: 'TICK_TRANSIT', payload: { seconds: 10 } });
+    const next = reducer(state, { type: 'TICK', payload: { deltaMs: 10000, deltaSeconds: 10 } });
     expect(next.gamePhase).toBe('IN_TRANSIT');
     expect(next.activeHop?.remainingSeconds).toBe(20);
     expect(entries).toHaveLength(0);
   });
 
-  it('logs TICK_TRANSIT on arrival (gamePhase change)', () => {
+  it('logs TICK on arrival (gamePhase change)', () => {
     const { reducer, entries } = collectEntries();
     const state = freshState({
       gamePhase: 'IN_TRANSIT',
@@ -70,26 +72,27 @@ describe('stateLogger tick filtering', () => {
       activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 5, energyCost: 5 },
     });
     const next = reducer(state, {
-      type: 'TICK_TRANSIT',
-      payload: { seconds: 10, destinationHasSpaceport: true },
+      type: 'TICK',
+      payload: { deltaMs: 10000, deltaSeconds: 10 },
     });
-    expect(next.gamePhase).toBe('SPACEPORT_WELCOME');
+    // The chosen neighbor has no spaceport, so arrival goes to STAR_SYSTEM_HUB
+    expect(next.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(entries).toHaveLength(1);
     expect(entries[0].fromPhase).toBe('IN_TRANSIT');
-    expect(entries[0].toPhase).toBe('SPACEPORT_WELCOME');
-    expect(entries[0].action.type).toBe('TICK_TRANSIT');
+    expect(entries[0].toPhase).toBe('STAR_SYSTEM_HUB');
+    expect(entries[0].action.type).toBe('TICK');
     expect(entries[0].seq).toBe(1);
   });
 
   it('logs every discrete action with its exact payload', () => {
     const { reducer, entries } = collectEntries();
-    let state = freshState({
+    const state = freshState({
       gamePhase: 'SPACEPORT_MARKET',
       credits: 100,
       cargo: {},
       discoveredElementIds: [],
     });
-    state = reducer(state, {
+    reducer(state, {
       type: 'EXECUTE_TRADE',
       payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: 10, atomicNumber: 26 },
     });
@@ -119,7 +122,7 @@ describe('stateLogger tick filtering', () => {
     const { reducer, entries } = collectEntries();
     let state = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
     state = reducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });
-    state = reducer(state, { type: 'BACK_TO_SYSTEM' });
+    reducer(state, { type: 'BACK_TO_SYSTEM' });
     expect(entries).toHaveLength(2);
     expect(entries[0].seq).toBe(1);
     expect(entries[1].seq).toBe(2);
@@ -199,7 +202,7 @@ describe('gameplay generates state-transition logs', () => {
       gamePhase: 'STAR_SYSTEM_HUB',
       credits: 100,
       cargo: {},
-      activeRoute: ['proxima'],
+      activeRoute: [PLAIN_NEIGHBOR],
     });
 
     state = reducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });
@@ -215,11 +218,12 @@ describe('gameplay generates state-transition logs', () => {
     });
     // Arrival tick changes phase → logged; steady-state ticks are suppressed.
     state = reducer(state, {
-      type: 'TICK_TRANSIT',
-      payload: { seconds: 60, destinationHasSpaceport: true },
+      type: 'TICK',
+      payload: { deltaMs: 60000, deltaSeconds: 60 },
     });
 
-    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
+    // In the test seed, proxima doesn't have a spaceport, so arrival goes to STAR_SYSTEM_HUB
+    expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(entries).toHaveLength(6);
     expect(entries.map((e) => e.action.type)).toEqual([
       'SELECT_BODY',
@@ -227,13 +231,13 @@ describe('gameplay generates state-transition logs', () => {
       'EXECUTE_TRADE',
       'BACK_TO_SYSTEM',
       'ENGAGE_WARP',
-      'TICK_TRANSIT',
+      'TICK',
     ]);
     expect(entries.map((e) => e.seq)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(entries.every((e) => typeof e.timestampMs === 'number' && e.timestampMs > 0)).toBe(true);
     const arrival = entries[entries.length - 1];
     expect(arrival.fromPhase).toBe('IN_TRANSIT');
-    expect(arrival.toPhase).toBe('SPACEPORT_WELCOME');
+    expect(arrival.toPhase).toBe('STAR_SYSTEM_HUB');
   });
 
   it('suppresses steady-state ticks so only discrete transitions are logged', () => {
@@ -242,9 +246,69 @@ describe('gameplay generates state-transition logs', () => {
       gamePhase: 'IN_TRANSIT',
       activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 300, energyCost: 42 },
     });
-    state = reducer(state, { type: 'TICK_TRANSIT', payload: { seconds: 60 } });
-    state = reducer(state, { type: 'TICK_TRANSIT', payload: { seconds: 60 } });
+    state = reducer(state, { type: 'TICK', payload: { deltaMs: 60000, deltaSeconds: 60 } });
+    state = reducer(state, { type: 'TICK', payload: { deltaMs: 60000, deltaSeconds: 60 } });
     expect(state.gamePhase).toBe('IN_TRANSIT');
     expect(entries).toHaveLength(0);
+  });
+});
+
+// ── Unmanned probes ───────────────────────────────────────────────────────
+
+describe('stateLogger probe milestones', () => {
+  /** A probe 10 s from its first system; a Survey scan there reveals more systems. */
+  function flyingState(): GameState {
+    const base = freshState({ gamePhase: 'STAR_SYSTEM_HUB', probes: { recon: 0, survey: 1 } });
+    const direction = (['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const).find(
+      (d) =>
+        gameReducer(base, { type: 'LAUNCH_PROBE', payload: { tierId: 'survey', direction: d } }) !==
+        base
+    );
+    if (!direction) throw new Error('test setup: no launchable direction');
+    const launched = gameReducer(base, {
+      type: 'LAUNCH_PROBE',
+      payload: { tierId: 'survey', direction },
+    });
+    const [probe] = launched.activeProbes;
+    return deepFreeze({
+      ...launched,
+      activeProbes: [{ ...probe, legRemainingSeconds: 10 }],
+    });
+  }
+
+  it('suppresses a steady-state tick while a probe is mid-leg', () => {
+    const { reducer, entries } = collectEntries();
+    const next = reducer(flyingState(), {
+      type: 'TICK',
+      payload: { deltaMs: 1000, deltaSeconds: 1 },
+    });
+    expect(next.activeProbes).toHaveLength(1);
+    expect(entries).toHaveLength(0);
+  });
+
+  it('logs the tick on which a probe reaches a system (revealedNodeIds milestone)', () => {
+    const { reducer, entries } = collectEntries();
+    const before = flyingState();
+    const next = reducer(before, { type: 'TICK', payload: { deltaMs: 11_000, deltaSeconds: 11 } });
+    expect(next.revealedNodeIds.length).toBeGreaterThan(before.revealedNodeIds.length);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].stateDiff.revealedNodeIds).toBeDefined();
+    expect(entries[0].stateDiff.scannedSystemIds).toBeDefined();
+  });
+
+  it('logs the tick on which a probe retires (latestRetiredProbeNotice milestone)', () => {
+    const { reducer, entries } = collectEntries();
+    reducer(flyingState(), { type: 'TICK', payload: { deltaMs: 1_000_000, deltaSeconds: 1000 } });
+    expect(entries).toHaveLength(1);
+    expect(entries[0].stateDiff.latestRetiredProbeNotice).toBeDefined();
+    expect(entries[0].stateDiff.latestRetiredProbeNotice.prev).toBeNull();
+  });
+
+  it('logs BUY_PROBE and LAUNCH_PROBE as discrete actions', () => {
+    const { reducer, entries } = collectEntries();
+    const docked = freshState({ gamePhase: 'SPACEPORT_WELCOME', credits: 200 });
+    reducer(docked, { type: 'BUY_PROBE', payload: { tierId: 'recon' } });
+    expect(entries.map((e) => e.action.type)).toEqual(['BUY_PROBE']);
+    expect(entries[0].stateDiff.credits).toEqual({ prev: 200, next: 155 });
   });
 });

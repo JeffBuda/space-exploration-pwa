@@ -14,6 +14,8 @@ import { ZoomControls } from './ZoomControls';
 import { RouteEdgeLayer } from './RouteEdgeLayer';
 import { StarNodeLayer } from './StarNodeLayer';
 import { TransitMarker } from './TransitMarker';
+import { ProbeMarkerLayer } from './ProbeMarkerLayer';
+import type { ProbeMarkerView } from '@/lib/probeView';
 import { RecenterButton } from './RecenterButton';
 
 export interface StarMapCanvasProps {
@@ -24,6 +26,8 @@ export interface StarMapCanvasProps {
   mode: MapInteractionMode;
   inspectedNodeId: string | null;
   activeTransit?: ActiveTransitVisual | null;
+  /** Unmanned probes in flight, drawn as telemetry markers. */
+  probeMarkers?: readonly ProbeMarkerView[];
   onModeChange: (mode: MapInteractionMode) => void;
   onEditModeNodeTap: (nodeId: string) => void;
   onInfoModeNodeTap: (nodeId: string) => void;
@@ -42,6 +46,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     mode,
     inspectedNodeId,
     activeTransit = null,
+    probeMarkers = [],
     onModeChange,
     onEditModeNodeTap,
     onInfoModeNodeTap,
@@ -49,7 +54,6 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
   } = props;
 
   const viewport = useStarMapViewport({ nodes, currentLocationId, insetBottomPx });
-  const anchoredChain = useMemo(() => activeRoute, [activeRoute]);
 
   const handleNodeTap = useCallback(
     (nodeId: string) => {
@@ -123,7 +127,8 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
           <RouteEdgeLayer
             edges={edges}
             nodes={nodes}
-            anchoredChain={anchoredChain}
+            currentLocationId={currentLocationId}
+            activeRoute={activeRoute}
             showLabels={showLabels}
           />
           <StarNodeLayer
@@ -136,7 +141,8 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
             onNodeTap={handleNodeTap}
             transitMarkerActive={transitMarker === null}
           />
-          {activeTransit && <TransitMarker transit={activeTransit} nodes={nodes} />}
+          {activeTransit ? <TransitMarker transit={activeTransit} nodes={nodes} /> : null}
+          <ProbeMarkerLayer markers={probeMarkers} nodes={nodes} />
         </g>
       </svg>
       <RecenterButton onClick={recenterOnShip} />

@@ -1,0 +1,34 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { PirateLossActionDock, PirateLossScreen } from './PirateLossScreen';
+
+describe('PirateLossScreen', () => {
+  it('empty hold: shows the breach copy and -5 EN damage, with no "Energy now" row', () => {
+    render(<PirateLossScreen hasEmptyHold />);
+    expect(screen.getByText('Pirate Loss')).toBeInTheDocument();
+    expect(
+      screen.getByText('Hold Breached — Cargo Hold Was Empty (0 Units Stolen)')
+    ).toBeInTheDocument();
+    expect(screen.getByText('-5 EN Thruster Damage')).toBeInTheDocument();
+    expect(screen.queryByText(/Energy now/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Stolen Cargo')).not.toBeInTheDocument();
+  });
+
+  it('non-empty hold: lists stolen cargo and applies no energy penalty', () => {
+    render(<PirateLossScreen stolenCargo={[{ symbol: 'Fe', name: 'Iron', quantity: 3 }]} />);
+    expect(screen.getByText('Stolen Cargo')).toBeInTheDocument();
+    expect(screen.getByText('-0 EN Thruster Damage')).toBeInTheDocument();
+    expect(screen.queryByText(/Energy now/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Hold Breached/)).not.toBeInTheDocument();
+  });
+});
+
+describe('PirateLossActionDock', () => {
+  it('fires onContinueTransit when Continue Transit is tapped', async () => {
+    const onContinueTransit = vi.fn();
+    render(<PirateLossActionDock onContinueTransit={onContinueTransit} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Continue Transit' }));
+    expect(onContinueTransit).toHaveBeenCalledTimes(1);
+  });
+});

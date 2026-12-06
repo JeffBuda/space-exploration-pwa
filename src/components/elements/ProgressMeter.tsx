@@ -31,14 +31,17 @@ function ProgressMeter({
   className,
 }: ProgressMeterProps) {
   const clamped = Math.max(0, Math.min(100, value));
-  const display = accelerateTail ? easeTail(clamped) : clamped;
+  // Whole-percent quantization: the engine ticks at ~60Hz, but the bar only
+  // repaints when the visible value changes. No CSS transition on purpose —
+  // a transition restarted every tick renders as a flickering "ghost" bar.
+  const display = Math.round(accelerateTail ? easeTail(clamped) : clamped);
 
   const a11yLabel = ariaLabel ?? label;
 
   const header = label ? (
     <div className="flex items-center justify-between text-xs">
       <span className="text-muted-foreground">{label}</span>
-      {showValue && <span className="font-mono text-foreground">{Math.round(clamped)}%</span>}
+      {showValue ? <span className="font-mono text-foreground">{Math.round(clamped)}%</span> : null}
     </div>
   ) : null;
 
@@ -57,11 +60,7 @@ function ProgressMeter({
           <div className="element-indeterminate-bar absolute inset-y-0 w-1/4 rounded-full bg-primary" />
         </div>
       ) : (
-        <Progress
-          value={display}
-          aria-label={a11yLabel}
-          className={accelerateTail ? 'transition-[transform] duration-300' : undefined}
-        />
+        <Progress value={display} aria-label={a11yLabel} />
       )}
     </div>
   );

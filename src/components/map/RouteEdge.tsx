@@ -9,6 +9,81 @@ export interface RouteEdgeProps {
   travelMinutes: number;
   showLabels: boolean;
 }
+
+/** Distance of the pill's centre from the lane, so it clears the lane and node labels. */
+const PILL_OFFSET_PX = 13;
+const PILL_HEIGHT_PX = 12;
+const PILL_CHAR_WIDTH_PX = 5.2;
+const PILL_PADDING_PX = 8;
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+/** Unit normal of the lane, flipped to point up-screen (right for vertical lanes),
+ *  because node labels hang below their stars. */
+function upwardNormal(a: Point, b: Point): Point {
+  const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const nx = -(b.y - a.y) / length;
+  const ny = (b.x - a.x) / length;
+  const flip = ny > 0 || (ny === 0 && nx < 0);
+  return flip ? { x: -nx, y: -ny } : { x: nx, y: ny };
+}
+
+/** Distance label on a solid `bg-background/90` pill, offset from the lane. */
+function EdgeDistancePill({
+  center,
+  text,
+  isActive,
+}: {
+  center: Point;
+  text: string;
+  isActive: boolean;
+}) {
+  const width = text.length * PILL_CHAR_WIDTH_PX + PILL_PADDING_PX;
+  return (
+    <g className="pointer-events-none" transform={`translate(${center.x}, ${center.y})`}>
+      <rect
+        x={-width / 2}
+        y={-PILL_HEIGHT_PX / 2}
+        width={width}
+        height={PILL_HEIGHT_PX}
+        rx="3"
+        fill="hsl(var(--background))"
+        fillOpacity="0.9"
+      />
+      <text
+        y="3"
+        textAnchor="middle"
+        fill={isActive ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'}
+        fontSize="8.5"
+        className="font-mono"
+      >
+        {text}
+      </text>
+    </g>
+  );
+}
+
+function HopBadge({ hopNumber, at }: { hopNumber: number; at: Point }) {
+  return (
+    <g transform={`translate(${at.x}, ${at.y})`} className="pointer-events-none">
+      <circle r="7" fill="hsl(var(--primary))" stroke="hsl(var(--background))" strokeWidth="1.5" />
+      <text
+        y="3"
+        textAnchor="middle"
+        fill="hsl(var(--primary-foreground))"
+        fontSize="8"
+        fontWeight="bold"
+        className="font-mono"
+      >
+        {hopNumber}
+      </text>
+    </g>
+  );
+}
+
 export function RouteEdge({
   edge,
   nodes,
@@ -21,57 +96,35 @@ export function RouteEdge({
   const n2 = nodes[edge.targetId];
   if (!n1 || !n2) return null;
 
-  const x1 = lyToCanvasPx(n1.x);
-  const y1 = lyToCanvasPx(n1.y);
-  const x2 = lyToCanvasPx(n2.x);
-  const y2 = lyToCanvasPx(n2.y);
-  const midX = (x1 + x2) / 2;
-  const midY = (y1 + y2) / 2;
+  const p1 = { x: lyToCanvasPx(n1.x), y: lyToCanvasPx(n1.y) };
+  const p2 = { x: lyToCanvasPx(n2.x), y: lyToCanvasPx(n2.y) };
+  const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+  const normal = upwardNormal(p1, p2);
+  const pillCenter = {
+    x: mid.x + normal.x * PILL_OFFSET_PX,
+    y: mid.y + normal.y * PILL_OFFSET_PX,
+  };
 
   return (
-    <g key={edge.id} data-testid={`route-edge-${edge.sourceId}-${edge.targetId}`}>
+    <g data-testid={`route-edge-${edge.sourceId}-${edge.targetId}`}>
       <line
-        x1={x1}
-        y1={y1}
-        x2={x2}
-        y2={y2}
+        x1={p1.x}
+        y1={p1.y}
+        x2={p2.x}
+        y2={p2.y}
         stroke={isActive ? 'hsl(var(--primary))' : 'hsl(var(--border))'}
         strokeWidth={isActive ? 2.5 : 1.5}
         strokeDasharray={isActive ? undefined : '3 3'}
         className={isActive ? 'animate-hyperlane-flow' : undefined}
       />
-      {showLabels && (
-        <text
-          x={midX}
-          y={midY - 6}
-          textAnchor="middle"
-          fill={isActive ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'}
-          fontSize="8.5"
-          className="pointer-events-none font-mono"
-        >
-          {edge.distanceLY} LY · {travelMinutes}m
-        </text>
-      )}
-      {isActive && (
-        <g transform={`translate(${midX}, ${midY + 6})`} className="pointer-events-none">
-          <circle
-            r="7"
-            fill="hsl(var(--primary))"
-            stroke="hsl(var(--background))"
-            strokeWidth="1.5"
-          />
-          <text
-            y="3"
-            textAnchor="middle"
-            fill="hsl(var(--primary-foreground))"
-            fontSize="8"
-            fontWeight="bold"
-            className="font-mono"
-          >
-            {hopNumber}
-          </text>
-        </g>
-      )}
+      {showLabels ? (
+        <EdgeDistancePill
+          center={pillCenter}
+          text={`${edge.distanceLY} LY · ${travelMinutes}m`}
+          isActive={isActive}
+        />
+      ) : null}
+      {isActive ? <HopBadge hopNumber={hopNumber} at={mid} /> : null}
     </g>
   );
 }

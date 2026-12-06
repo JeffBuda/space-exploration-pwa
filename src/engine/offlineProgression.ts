@@ -8,9 +8,15 @@
  * timestamps are passed in explicitly. The input `GameState` is never mutated;
  * arrays are only read or copied via `slice` / spread.
  */
-import type { GameState, MilestoneCounters } from './gameStateMachine.types';
-import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
-import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
+import type { ExpiredContractNotice, GameState } from './gameStateMachine.types';
+import { GAME_CONSTANTS } from './constants';
+import { applyArrivalDiscovery } from './starMapDiscovery';
+import { advanceRouteAfterArrival } from './routeEngine';
+import { getElementBySymbol } from '@/lib/game';
+import { advanceMiningTime } from './mining';
+import { advanceActiveContracts, newlyExpiredNotices } from './gameStateMachine.contracts';
+import { advanceProbesBySeconds } from './probeEngine';
+import { isMultiHopRouteCompletion, recordArrivalMilestones } from './milestoneTracker';
 
 // ── Thresholds ────────────────────────────────────────────────────────────────
 
@@ -40,6 +46,8 @@ export interface OfflineSummary {
   energyRecharged: number;
   /** Whether the 118th element was mined offline (codex completed). */
   codexVictory?: boolean;
+  /** Contracts whose timer ran out while the app was closed (deposits forfeited). */
+  expiredContracts?: readonly ExpiredContractNotice[];
 }
 
 export interface OfflineResolution {
@@ -73,6 +81,25 @@ export function formatElapsedDuration(totalSeconds: number): string {
   );
 }
 
+/**
+ * Format elapsed seconds as human-readable `Xd Yh Zm Ws`.
+ * Omits zero units for cleaner display.
+ */
+export function formatElapsedDurationDHMS(totalSeconds: number): string {
+  const total = Math.max(0, Math.floor(totalSeconds));
+  const d = Math.floor(total / 86400);
+  const h = Math.floor((total % 86400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const parts = [
+    ...(d > 0 ? [`${d}d`] : []),
+    ...(h > 0 ? [`${h}h`] : []),
+    ...(m > 0 ? [`${m}m`] : []),
+    ...(s > 0 || (d === 0 && h === 0 && m === 0) ? [`${s}s`] : []),
+  ];
+  return parts.join(' ');
+}
+
 /** Passive solar regeneration: +1.0 EN/min, clamped at maxEnergy. */
 function applySolarRegen(state: GameState, idleSeconds: number): GameState {
   const regen = Math.floor((idleSeconds / 60) * GAME_CONSTANTS.PASSIVE_SOLAR_REGEN_PER_MIN);
@@ -83,16 +110,10 @@ function applySolarRegen(state: GameState, idleSeconds: number): GameState {
   };
 }
 
-/** Log a newly discovered element atomic number, copy-on-write. */
-function logDiscovery(state: GameState, atomicNumber: number): GameState {
-  if (state.discoveredElementIds.includes(atomicNumber)) return state;
-  return { ...state, discoveredElementIds: [...state.discoveredElementIds, atomicNumber] };
-}
-
 /**
- * Whole-integer idle mining for the currently selected element.
- * Cycles completed = floor(elapsedSeconds / element cycle seconds); carryover
- * seconds are not tracked in GameState, so a partial cycle yields no unit.
+ * Whole-integer idle mining for the currently selected element, resolved by the
+ * same engine timer the foreground uses (`advanceMiningTime`), so partial-cycle
+ * progress carries over instead of being discarded.
  */
 function applyOfflineMining(
   state: GameState,
@@ -103,34 +124,20 @@ function applyOfflineMining(
   codexVictory: boolean;
 } {
   const symbol = state.miningElement;
-  if (!symbol || elapsedSeconds <= 0) return { state, codexVictory: false };
+  const element = symbol ? getElementBySymbol(symbol) : undefined;
+  if (!symbol || !element || elapsedSeconds <= 0) return { state, codexVictory: false };
 
-  const element = getElementBySymbol(symbol);
-  if (!element) return { state, codexVictory: false };
-
-  const cycleSeconds = cycleDurationForRarity(element.rarity);
-  const completedCycles = Math.floor(elapsedSeconds / cycleSeconds);
-  if (completedCycles <= 0) return { state, codexVictory: false };
-
-  const current = state.cargo[symbol] ?? 0;
-  let next: GameState = {
-    ...state,
-    cargo: { ...state.cargo, [symbol]: current + completedCycles },
-  };
-  next = logDiscovery(next, element.atomicNumber);
-
-  let codexVictory = false;
-  if (!next.endlessMode && next.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
-    next = { ...next, gamePhase: 'CODEX_VICTORY' };
-    codexVictory = true;
-  }
+  const next = advanceMiningTime(state, elapsedSeconds);
+  const units = (next.cargo[symbol] ?? 0) - (state.cargo[symbol] ?? 0);
+  if (units <= 0) return { state: next, codexVictory: false };
 
   const mined: OfflineMinedResult = {
     symbol: element.symbol,
     name: element.name,
     atomicNumber: element.atomicNumber,
-    units: completedCycles,
+    units,
   };
+  const codexVictory = next.gamePhase === 'CODEX_VICTORY' && state.gamePhase !== 'CODEX_VICTORY';
   return { state: next, mined, codexVictory };
 }
 
@@ -166,12 +173,10 @@ export function resolveOfflineProgression(
       const remaining = Math.max(0, hop.remainingSeconds - elapsedSeconds);
       const warpSecondsElapsed = Math.min(elapsedSeconds, hop.remainingSeconds);
 
-      // Build updated milestones for transit.
-      const updatedMilestones: MilestoneCounters = {
+      // Same milestone rules as the live transit tick (see transitions applyTick).
+      const warpedMilestones = {
         ...state.milestones,
         totalWarpSeconds: state.milestones.totalWarpSeconds + warpSecondsElapsed,
-        visitedNonSolSystem: state.milestones.visitedNonSolSystem || hop.toNodeId !== 'sol',
-        multiHopCompleted: state.milestones.multiHopCompleted || state.activeRoute.length >= 2,
       };
 
       if (remaining <= 0) {
@@ -179,11 +184,16 @@ export function resolveOfflineProgression(
         next = {
           ...next,
           currentLocationId: hop.toNodeId,
-          activeRoute: state.activeRoute.slice(1),
+          ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
+          ...advanceRouteAfterArrival(state.activeRoute, state.routeLegsDone),
           activeHop: null,
           ambushTriggeredThisLeg: false,
           gamePhase: destinationHasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
-          milestones: updatedMilestones,
+          milestones: recordArrivalMilestones(
+            warpedMilestones,
+            hop.toNodeId,
+            isMultiHopRouteCompletion(state.activeRoute, state.routeLegsDone)
+          ),
         };
         summary.arrivedAt = hop.toNodeId;
         // Passive solar regen for any idle time left after arrival.
@@ -197,7 +207,7 @@ export function resolveOfflineProgression(
         next = {
           ...next,
           activeHop: { ...hop, remainingSeconds: remaining },
-          milestones: updatedMilestones,
+          milestones: warpedMilestones,
         };
         summary.transitRemainingSeconds = remaining;
       }
@@ -207,24 +217,7 @@ export function resolveOfflineProgression(
     next = mining.state;
     if (mining.mined) summary.mined = mining.mined;
     if (mining.codexVictory) summary.codexVictory = true;
-
-    // Track Exotic Prospector achievement if mining Rare/Exotic element.
-    const symbol = state.miningElement;
-    if (symbol && elapsedSeconds > 0) {
-      const element = getElementBySymbol(symbol);
-      const isRareOrExotic =
-        element &&
-        (element.rarity === 'rare' || element.rarity === 'epic' || element.rarity === 'legendary');
-      if (isRareOrExotic) {
-        next = {
-          ...next,
-          milestones: {
-            ...next.milestones,
-            minedExoticOrRare: true,
-          },
-        };
-      }
-    }
+    // Exotic Prospector is recorded by handleAdvanceMining, which offline mining also runs through.
 
     // Offline LANDED_MINING runs solar regeneration simultaneously with mining,
     // with no offline cap.
@@ -238,5 +231,13 @@ export function resolveOfflineProgression(
     summary.energyRecharged = next.currentEnergy - idleRegenBefore;
   }
 
-  return { state: next, showWelcomeBack, elapsedMs, elapsedSeconds, summary };
+  // Probes fly on through the whole offline stretch too, however many legs that is.
+  next = advanceProbesBySeconds(next, elapsedSeconds);
+
+  // Contract timers run through the whole offline stretch, whatever the phase.
+  const aged = advanceActiveContracts(next, elapsedSeconds);
+  const expired = newlyExpiredNotices(next, aged);
+  if (expired.length > 0) summary.expiredContracts = expired;
+
+  return { state: aged, showWelcomeBack, elapsedMs, elapsedSeconds, summary };
 }
