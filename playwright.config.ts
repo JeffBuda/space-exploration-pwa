@@ -28,6 +28,7 @@ const APP_URL = `http://localhost:${APP_PORT}/space-exploration-pwa/`;
 const APP_MATCH = [
   'tests/e2e/uat-core-loops.spec.ts',
   'tests/e2e/browser-controls.spec.ts',
+  'tests/e2e/drawer-height-toggle.spec.ts',
   'tests/e2e/layout-audit.spec.ts',
   'tests/e2e/job-board.spec.ts',
   'tests/e2e/probes.spec.ts',

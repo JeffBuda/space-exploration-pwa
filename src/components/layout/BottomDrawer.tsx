@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Bug, BookOpen, FileText, Map, Package, Save, X } from 'lucide-react';
+import { Bug, BookOpen, ChevronUp, FileText, Map, Package, Save, X } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
@@ -232,13 +232,41 @@ export const DRAWER_BAR_HEIGHT_CLASS = 'h-[calc(3.5rem+var(--sab))]';
 
 const DRAWER_HEIGHT_CLASS: Record<DrawerState, string> = {
   collapsed: DRAWER_BAR_HEIGHT_CLASS,
-  expanded: 'h-[55%]',
+  expanded: 'h-1/2',
   fullscreen: 'h-full',
 };
 
+type DrawerHeight = 'half' | 'full';
+
 interface BottomDrawerHeaderProps {
   activeTab: BottomDrawerTab;
+  height: DrawerHeight;
   onCollapse: () => void;
+  onToggleHeight: () => void;
+}
+
+/** Chevron that flips the open drawer between half and full height. */
+function DrawerHeightToggle({ height, onToggle }: { height: DrawerHeight; onToggle: () => void }) {
+  const isFull = height === 'full';
+  return (
+    <ActionButton
+      variant="outline"
+      iconOnly
+      data-testid="drawer-height-toggle"
+      data-drawer-height={height}
+      className="h-12 min-h-[44px] w-12 min-w-[44px] shrink-0 border-2 border-primary bg-background text-primary hover:bg-primary/20"
+      onClick={onToggle}
+      aria-label={isFull ? 'Collapse drawer to half height' : 'Expand drawer to full height'}
+    >
+      <ChevronUp
+        className={cn(
+          'h-7 w-7 transition-transform duration-200 ease-out motion-reduce:transition-none',
+          isFull && 'rotate-180'
+        )}
+        strokeWidth={3}
+      />
+    </ActionButton>
+  );
 }
 
 /**
@@ -246,7 +274,12 @@ interface BottomDrawerHeaderProps {
  * A downward swipe on it collapses the drawer. `touch-action: none` is applied to
  * this element only, so scrolling inside the tab panels is unaffected.
  */
-function BottomDrawerHeader({ activeTab, onCollapse }: BottomDrawerHeaderProps) {
+function BottomDrawerHeader({
+  activeTab,
+  height,
+  onCollapse,
+  onToggleHeight,
+}: BottomDrawerHeaderProps) {
   const [pointerStartY, setPointerStartY] = useState<number | null>(null);
   const Icon = TAB_ICONS[activeTab];
 
@@ -276,15 +309,18 @@ function BottomDrawerHeader({ activeTab, onCollapse }: BottomDrawerHeaderProps) 
         <Icon className="h-5 w-5 shrink-0" />
         <span className="truncate">{TAB_LABELS[activeTab]}</span>
       </span>
-      <ActionButton
-        variant="outline"
-        iconOnly
-        className="h-12 w-12 shrink-0 border-2 border-primary bg-background text-primary hover:bg-primary/20"
-        onClick={onCollapse}
-        aria-label="Collapse drawer"
-      >
-        <X className="h-7 w-7" strokeWidth={3} />
-      </ActionButton>
+      <span className="flex shrink-0 items-center gap-1">
+        <DrawerHeightToggle height={height} onToggle={onToggleHeight} />
+        <ActionButton
+          variant="outline"
+          iconOnly
+          className="h-12 min-h-[44px] w-12 min-w-[44px] shrink-0 border-2 border-primary bg-background text-primary hover:bg-primary/20"
+          onClick={onCollapse}
+          aria-label="Collapse drawer"
+        >
+          <X className="h-7 w-7" strokeWidth={3} />
+        </ActionButton>
+      </span>
     </div>
   );
 }
@@ -297,6 +333,7 @@ interface BottomDrawerTabsProps {
   /** A tab was pressed: open it, switch to it, or collapse when it is already active. */
   onTabPress: (tab: BottomDrawerTab) => void;
   onCollapse: () => void;
+  onToggleHeight: () => void;
 }
 
 function UnreadBadge({ count }: { count: number }) {
@@ -354,11 +391,19 @@ function BottomDrawerTabs({
   drawerState,
   onTabPress,
   onCollapse,
+  onToggleHeight,
 }: BottomDrawerTabsProps) {
   const isOpen = drawerState !== 'collapsed';
   return (
     <Tabs value={activeTab} onValueChange={noop} className="flex h-full min-h-0 flex-col">
-      {isOpen ? <BottomDrawerHeader activeTab={activeTab} onCollapse={onCollapse} /> : null}
+      {isOpen ? (
+        <BottomDrawerHeader
+          activeTab={activeTab}
+          height={drawerState === 'fullscreen' ? 'full' : 'half'}
+          onCollapse={onCollapse}
+          onToggleHeight={onToggleHeight}
+        />
+      ) : null}
       {isOpen
         ? tabs.map((tab) => (
             <TabsContent
@@ -394,7 +439,7 @@ function noop(): void {}
  * screen reserves only the collapsed tab-bar height. A scrim dims the content
  * behind an open drawer and tapping it collapses the drawer.
  *  - collapsed:   the tab bar alone, pinned to the bottom edge
- *  - expanded:    55% of the stage with a scrollable active tab panel
+ *  - expanded:    half (50%) of the stage with a scrollable active tab panel
  *  - fullscreen:  fills the stage below the top HUD (Nav tab)
  *
  * Supports controlled (activeTab, drawerState, onTabChange, onDrawerStateChange)
@@ -421,6 +466,11 @@ export function BottomDrawer({
   );
 
   const collapse = useCallback(() => setDrawerState('collapsed'), [setDrawerState]);
+
+  const toggleHeight = useCallback(
+    () => setDrawerState(drawerState === 'fullscreen' ? 'expanded' : 'fullscreen'),
+    [drawerState, setDrawerState]
+  );
 
   const handleTabPress = useCallback(
     (next: BottomDrawerTab) => {
@@ -454,7 +504,7 @@ export function BottomDrawer({
         data-testid="bottom-drawer"
         className={cn(
           'pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col overflow-hidden border-t border-border bg-background pb-[var(--sab)]',
-          'transition-[height] duration-200 ease-out motion-reduce:transition-none',
+          'transition-[height] duration-[250ms] ease-out motion-reduce:transition-none',
           isOpen && 'border-t-2 border-primary shadow-[0_-8px_28px_hsl(var(--primary)/0.4)]',
           DRAWER_HEIGHT_CLASS[drawerState]
         )}
@@ -466,6 +516,7 @@ export function BottomDrawer({
           drawerState={drawerState}
           onTabPress={handleTabPress}
           onCollapse={collapse}
+          onToggleHeight={toggleHeight}
         />
       </div>
     </div>
