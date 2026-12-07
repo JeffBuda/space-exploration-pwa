@@ -79,7 +79,7 @@ function OrbitRings({ placements }: { placements: readonly OrbitPlacement[] }) {
 
 function ZoomControls({ viewport }: { viewport: ReturnType<typeof useOrbitViewport> }) {
   return (
-    <div className="absolute right-2 top-2 flex flex-col gap-1">
+    <div className="absolute top-2 right-2 flex flex-col gap-1">
       <ActionButton
         variant="outline"
         size="icon"

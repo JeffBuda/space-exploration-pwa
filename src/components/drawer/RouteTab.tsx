@@ -30,7 +30,7 @@ function SystemInfoPeekCard({
     <div className="space-y-2 rounded-xl border border-[hsl(var(--color-warning-border))] bg-popover p-3.5 text-popover-foreground shadow-md">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[hsl(var(--color-warning))]">
+          <div className="text-[11px] font-bold tracking-wider text-[hsl(var(--color-warning))] uppercase">
             System Telemetry {mode === 'info' ? '(Info Mode — Route Locked)' : ''}
           </div>
           <div className="text-base font-bold text-foreground">{node.name}</div>
@@ -46,13 +46,13 @@ function SystemInfoPeekCard({
 
       <div className="grid grid-cols-3 gap-2 text-xs">
         <div className="rounded-lg bg-muted/60 p-2">
-          <div className="text-[10px] uppercase text-muted-foreground">Status</div>
+          <div className="text-[10px] text-muted-foreground uppercase">Status</div>
           <div className="font-semibold text-foreground">
             {node.isDiscovered ? 'Discovered' : 'Uncharted'}
           </div>
         </div>
         <div className="rounded-lg bg-muted/60 p-2">
-          <div className="text-[10px] uppercase text-muted-foreground">Classification</div>
+          <div className="text-[10px] text-muted-foreground uppercase">Classification</div>
           <div
             className={`font-semibold ${node.safety === 'Safe' ? 'text-[hsl(var(--color-success))]' : 'text-[hsl(var(--color-danger))]'}`}
           >
@@ -60,7 +60,7 @@ function SystemInfoPeekCard({
           </div>
         </div>
         <div className="rounded-lg bg-muted/60 p-2">
-          <div className="text-[10px] uppercase text-muted-foreground">Spaceport</div>
+          <div className="text-[10px] text-muted-foreground uppercase">Spaceport</div>
           <div className="font-semibold text-primary">
             {node.hasSpaceport ? 'Active Port' : 'None'}
           </div>
@@ -97,13 +97,13 @@ function RouteTelemetryHeader({
   return (
     <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-muted/50 p-3">
       <div>
-        <div className="text-[10px] font-bold uppercase text-muted-foreground">Origin Anchor</div>
+        <div className="text-[10px] font-bold text-muted-foreground uppercase">Origin Anchor</div>
         <div className="truncate text-sm font-bold text-[hsl(var(--color-success))]">
           {currentNode.name}
         </div>
       </div>
       <div className="text-center">
-        <div className="text-[10px] font-bold uppercase text-muted-foreground">Route Energy</div>
+        <div className="text-[10px] font-bold text-muted-foreground uppercase">Route Energy</div>
         <div
           className={`font-mono text-sm font-bold ${summary.canAfford ? 'text-[hsl(var(--color-warning))]' : 'text-[hsl(var(--color-danger))]'}`}
         >
@@ -111,7 +111,7 @@ function RouteTelemetryHeader({
         </div>
       </div>
       <div className="text-right">
-        <div className="text-[10px] font-bold uppercase text-muted-foreground">Total Transit</div>
+        <div className="text-[10px] font-bold text-muted-foreground uppercase">Total Transit</div>
         <div className="font-mono text-sm font-bold text-primary">
           {summary.legs.length > 0 ? formatDuration(summary.totalDurationSeconds) : '0m'}
         </div>
@@ -190,7 +190,7 @@ export function RouteTab(props: RouteTabProps) {
   } = props;
 
   return (
-    <div className="select-none space-y-3.5 bg-card p-4 font-sans text-card-foreground">
+    <div className="space-y-3.5 bg-card p-4 font-sans text-card-foreground select-none">
       {inspectedNode ? (
         <SystemInfoPeekCard node={inspectedNode} mode={mode} onClose={onCloseInspectedNode} />
       ) : null}
@@ -210,7 +210,7 @@ export function RouteTab(props: RouteTabProps) {
       />
 
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-[11px] font-bold uppercase text-muted-foreground">
+        <div className="flex items-center justify-between text-[11px] font-bold text-muted-foreground uppercase">
           <span>Anchored Itinerary ({summary.legs.length} Hops)</span>
           <span>Solar: +{GAME_CONSTANTS.PASSIVE_SOLAR_REGEN_PER_MIN.toFixed(1)} EN/m</span>
         </div>

@@ -150,14 +150,14 @@ function BottomDrawerHeader({
   return (
     <div
       data-testid="bottom-drawer-header"
-      className="relative flex min-h-[50px] shrink-0 touch-none select-none items-center justify-between gap-2 border-b-2 border-primary/60 bg-primary/10 pl-4 pr-1"
+      className="relative flex min-h-[50px] shrink-0 touch-none items-center justify-between gap-2 border-b-2 border-primary/60 bg-primary/10 pr-1 pl-4 select-none"
       onPointerDown={(e) => setPointerStartY(e.clientY)}
       onPointerUp={handlePointerUp}
     >
       <span
         aria-hidden="true"
         data-testid="bottom-drawer-grabber"
-        className="absolute left-1/2 top-1 h-1 w-10 -translate-x-1/2 rounded-full bg-primary/70"
+        className="absolute top-1 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-primary/70"
       />
       <span className="flex min-w-0 items-center gap-2 text-base font-bold text-primary">
         <Icon className="h-5 w-5 shrink-0" />
@@ -198,7 +198,7 @@ function UnreadBadge({ count }: { count: number }) {
       compact
       data-testid="log-unread-badge"
       aria-label={`${count} unread alert${count === 1 ? '' : 's'}`}
-      className="absolute right-1 top-0.5 h-4 min-w-4 justify-center px-1 text-[10px]"
+      className="absolute top-0.5 right-1 h-4 min-w-4 justify-center px-1 text-[10px]"
     >
       {count}
     </StatusBadge>
@@ -360,8 +360,8 @@ export function BottomDrawer({
       <div
         data-testid="bottom-drawer"
         className={cn(
-          'pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col overflow-hidden border-t border-border bg-background pb-[var(--sab)]',
-          'transition-[height] duration-[250ms] ease-out motion-reduce:transition-none',
+          'pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col overflow-hidden border-t border-border bg-background pb-(--sab)',
+          'transition-[height] duration-250 ease-out motion-reduce:transition-none',
           isOpen && 'border-t-2 border-primary shadow-[0_-8px_28px_hsl(var(--primary)/0.4)]',
           DRAWER_HEIGHT_CLASS[drawerState]
         )}

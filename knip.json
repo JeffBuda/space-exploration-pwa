@@ -12,6 +12,7 @@
     "balanced-match",
     "es-abstract",
     "ms",
+    "tailwindcss",
     "vite"
   ]
 }

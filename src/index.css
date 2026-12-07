@@ -1,6 +1,91 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Maps the :root HSL tokens (defined in @layer base below) onto Tailwind color/radius utilities.
+ * `inline` makes each utility emit the value itself (`hsl(var(--color-success))`) instead of
+ * `var(--color-success)`: several theme keys share a name with a :root token, so a non-inline
+ * utility would read the self-referencing theme variable. Tailwind still emits that variable in
+ * `@layer theme`, but the :root triplet in the later `@layer base` always overrides it.
+ */
+@theme inline {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-hover: hsl(var(--color-primary-hover));
+  --color-primary-active: hsl(var(--color-primary-active));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-hover: hsl(var(--color-secondary-hover));
+  --color-secondary-active: hsl(var(--color-secondary-active));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  --color-success: hsl(var(--color-success));
+  --color-success-bg: hsl(var(--color-success-bg));
+  --color-success-border: hsl(var(--color-success-border));
+
+  --color-warning: hsl(var(--color-warning));
+  --color-warning-bg: hsl(var(--color-warning-bg));
+  --color-warning-border: hsl(var(--color-warning-border));
+
+  --color-danger: hsl(var(--color-danger));
+  --color-danger-bg: hsl(var(--color-danger-bg));
+  --color-danger-border: hsl(var(--color-danger-border));
+
+  --color-rarity-common: hsl(var(--color-rarity-common));
+  --color-rarity-uncommon: hsl(var(--color-rarity-uncommon));
+  --color-rarity-rare: hsl(var(--color-rarity-rare));
+  --color-rarity-epic: hsl(var(--color-rarity-epic));
+  --color-rarity-legendary: hsl(var(--color-rarity-legendary));
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+/* Indeterminate sweep for ProgressMeter's animated bar. */
+@utility element-indeterminate-bar {
+  animation: element-indeterminate 1.4s ease-in-out infinite;
+}
 
 @layer base {
   :root {
@@ -122,11 +207,6 @@
     50% {
       opacity: 0.55;
     }
-  }
-
-  /* Indeterminate sweep for ProgressMeter's animated bar. */
-  .element-indeterminate-bar {
-    animation: element-indeterminate 1.4s ease-in-out infinite;
   }
 }
 

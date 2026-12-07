@@ -33,6 +33,10 @@ export default {
     break: null,
   },
 
+  // The Vitest runner forces one worker and instruments every file, so the initial full run
+  // takes ~7 minutes (2.4k tests) and trips Stryker's 5-minute default.
+  dryRunTimeoutMinutes: 20,
+
   // Concurrency: use half the cores to avoid OOM on large mutation runs
   concurrency: Math.max(1, Math.floor((navigator?.hardwareConcurrency ?? 4) / 2)),
 

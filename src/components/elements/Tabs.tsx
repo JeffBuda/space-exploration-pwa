@@ -40,7 +40,7 @@ function ElementalTabs({
             key={tab.value}
             value={tab.value}
             className={cn(
-              'min-h-[44px] min-w-[44px] whitespace-nowrap px-3 py-1.5 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm',
+              'min-h-[44px] min-w-[44px] px-3 py-1.5 text-xs font-medium whitespace-nowrap ring-offset-background transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs',
               equalWidth ? 'flex-1 text-center' : undefined
             )}
             disabled={tab.disabled}

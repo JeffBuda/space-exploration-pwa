@@ -22,7 +22,7 @@ export function ContractListingRow({ listing, nameOf, route, onSelect }: Contrac
     <ActionButton
       variant="outline"
       data-testid={`contract-listing-${listing.id}`}
-      className="h-auto w-full flex-col items-stretch gap-1 whitespace-normal px-3 py-2 text-left"
+      className="h-auto w-full flex-col items-stretch gap-1 px-3 py-2 text-left whitespace-normal"
       onClick={() => onSelect(listing.id)}
     >
       <span className="flex items-center justify-between gap-2">

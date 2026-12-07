@@ -89,7 +89,7 @@ export function LogTab({ logEntries = [], contractAlerts = [] }: LogTabProps) {
                 <span className="font-mono text-muted-foreground">
                   {new Date(entry.timestamp).toLocaleTimeString()}
                 </span>
-                <span className="rounded-full bg-secondary px-2 py-0.5 text-[9px] font-bold uppercase text-secondary-foreground">
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-[9px] font-bold text-secondary-foreground uppercase">
                   {entry.phase}
                 </span>
               </div>

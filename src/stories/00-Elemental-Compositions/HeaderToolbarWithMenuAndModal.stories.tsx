@@ -51,7 +51,7 @@ function HeaderToolbarWithMenuAndModal() {
           variant="default"
           size="sm"
           onClick={() => setShowModal(true)}
-          className="flex-shrink-0"
+          className="shrink-0"
         >
           Action
         </ActionButton>

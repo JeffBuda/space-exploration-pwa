@@ -55,20 +55,40 @@ Run the repository's verification commands sequentially and fix any failures bef
    npm run format:check
    ```
 
-7. **Build verification:**
+7. **Build verification** (mirrors CI's `Production Build` job):
 
    ```bash
    npm run build
+   npm run check:bundle      # gzipped JS <= 350 KB, CSS <= 50 KB
+   npm run build-storybook   # Storybook builds and indexes every story
    ```
 
 8. **Browser DOM gates (UI/component/hook/style changes only):**
    If UI/component/hook/style files changed and `npm run test:e2e` exists, run:
+
    ```bash
    npm run test:e2e
    ```
+
    Verify zero `console.error` / `pageerror` events and the geometry contracts in `tests/e2e/browser-controls.spec.ts` (no horizontal overflow, action dock above the drawer, every control >= 44x44 and >= 48px tall in the dock, Star Map >= 300x300) at the `390×844` iOS portrait profile, on both Chromium and WebKit. Use semantic role/ARIA assertions; never add `toHaveScreenshot()` pixel snapshots.
 
-**No binary screenshots:** Do **not** generate, save, or attach `.png` screenshots in this skill — some AI providers do not support image uploads in PR descriptions.
+   If components, stories, CSS or Storybook config changed, also run the Storybook axe/elemental audit:
+
+   ```bash
+   CI=1 npm run test:e2e:storybook   # CI=1 = 2 workers + 1 retry, like GitHub Actions
+   ```
+
+   Locally it also passes without `CI=1` (4 workers, ~2.5 min); the per-test budget is 300s so CPU contention no longer causes false timeouts.
+
+9. **Mutation testing (engine changes only, non-blocking):** report the score; do not lower `stryker.config.mjs` thresholds.
+
+   ```bash
+   npm run test:mutation -- --mutate "src/engine/<changed-file>.ts"   # ~2 min per small file
+   ```
+
+   A full run covers ~3.1k mutants and takes about an hour; run it only when asked or for broad engine changes.
+
+**No binary screenshots in this skill:** Do **not** generate, save, or attach `.png` screenshots as part of this audit — some AI providers do not support image uploads in PR descriptions. The separate PR rule in `CLAUDE.md` (Playwright screenshots attached on GitHub.com) still applies when opening or updating a PR; it is not part of the bundle text.
 
 ---
 
@@ -118,8 +138,10 @@ Format the final response as:
 - `knip` / `knip:prod`: PASS / FAIL (skipped if not configured)
 - `npm run depcruise`: PASS / FAIL
 - `format:check`: PASS / FAIL
-- `npm run build`: PASS / FAIL
+- `npm run build` / `check:bundle` / `build-storybook`: PASS / FAIL
 - `test:e2e`: PASS / FAIL / skipped (no UI changes)
+- `test:e2e:storybook` (`CI=1`): PASS / FAIL / skipped (no component/story/CSS changes)
+- `test:mutation` (scoped to changed engine files): mutation score N% / skipped (no engine changes)
 - **Anti-Slop Audit:** CLEAN — 0 forbidden mechanics/frameworks, 0 storage/timer violations, 0 engine boundary leaks
 
 ### 2. Changed & Created Files

@@ -57,7 +57,7 @@ function ProgressMeter({
           aria-label={a11yLabel}
           className="relative h-2 w-full overflow-hidden rounded-full bg-secondary"
         >
-          <div className="element-indeterminate-bar absolute inset-y-0 w-1/4 rounded-full bg-primary" />
+          <div className="absolute inset-y-0 w-1/4 element-indeterminate-bar rounded-full bg-primary" />
         </div>
       ) : (
         <Progress value={display} aria-label={a11yLabel} />

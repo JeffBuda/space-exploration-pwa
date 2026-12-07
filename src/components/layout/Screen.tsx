@@ -106,14 +106,6 @@ function ScreenStatusBarSlot({
   );
 }
 
-/**
- * React 18's typings have no `inert`. Content the open drawer covers is made inert so
- * it cannot be focused or tapped through the scrim.
- */
-function inertWhen(covered: boolean): Record<string, string> {
-  return covered ? { inert: '' } : {};
-}
-
 interface ScreenMainProps {
   children: React.ReactNode;
   covered: boolean;
@@ -121,14 +113,15 @@ interface ScreenMainProps {
 
 /**
  * ScreenMain — the scrollable middle viewport. It always fills the space between
- * the HUD and the action dock and never resizes: the drawer overlays it.
+ * the HUD and the action dock and never resizes: the drawer overlays it. While the open
+ * drawer covers it, it is `inert` so it cannot be focused or tapped through the scrim.
  */
 function ScreenMain({ children, covered }: ScreenMainProps) {
   return (
     <main
       data-testid="screen-main"
       className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-      {...inertWhen(covered)}
+      inert={covered}
     >
       {children}
     </main>
@@ -165,7 +158,7 @@ function ScreenColumn({
         <div
           data-testid="screen-action-dock"
           className="flex shrink-0 flex-col gap-1 border-t border-border bg-card/95 p-2 pt-1 [&_button]:min-h-[48px]"
-          {...inertWhen(covered)}
+          inert={covered}
         >
           {actionDock}
         </div>

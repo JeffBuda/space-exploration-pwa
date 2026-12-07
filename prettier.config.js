@@ -9,4 +9,6 @@ export default {
   arrowParens: 'always',
   endOfLine: 'auto',
   plugins: ['prettier-plugin-tailwindcss'],
+  // Tailwind v4 has no JS config: the plugin reads the theme (and custom utilities) from here.
+  tailwindStylesheet: './src/index.css',
 };

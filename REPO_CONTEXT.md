@@ -189,12 +189,11 @@ Source files only. `storybook-static/`, `dist/`, `node_modules/`, `.git/`, `play
 ├── playwright.config.ts
 ├── postcss.config.js
 ├── prettier.config.js
-├── tailwind.config.js
 ├── tsconfig.json / tsconfig.node.json
 └── vite.config.ts
 ```
 
-Root config files (no functions): `index.html`, `knip.json`, `tsconfig*.json`, `eslint.config.js`, `postcss.config.js`, `prettier.config.js`, `tailwind.config.js`, `vite.config.ts`, `playwright.config.ts`, `.storybook/main.ts`.
+Root config files (no functions): `index.html`, `knip.json`, `tsconfig*.json`, `eslint.config.js`, `postcss.config.js`, `prettier.config.js`, `vite.config.ts`, `playwright.config.ts`, `.storybook/main.ts`.
 
 `storybook-static/` — generated Storybook build: `index.html`, `iframe.html`, `favicon.svg`, `project.json`, `index.json`, `assets/` (~50 hashed JS/CSS bundles), `sb-addons/*` (a11y, actions, docs, interactions, links, viewport, storybook-core presets), `sb-common-assets/` (fonts + favicon), `sb-manager/` (globals/runtime JS). No source-level context.
 
