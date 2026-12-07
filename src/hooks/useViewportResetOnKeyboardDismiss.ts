@@ -21,7 +21,7 @@ export function useViewportResetOnKeyboardDismiss(
     });
   }, [anchorRef]);
 
-  useEffect((): (() => void) | void => {
+  useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
     const handleResize = (): void => {

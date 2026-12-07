@@ -2,6 +2,7 @@
  * Handler functions for install-gate, hub, market, transit, and pirate phases.
  * Each handler is pure and copy-on-write.
  */
+import { omitKey } from './recordUtils';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { GAME_CONSTANTS, PIRATE_EVASION, TOTAL_CODEX_ELEMENTS } from './constants';
 import { createScopedRng } from './codexNaming';
@@ -231,14 +232,9 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
     const current = state.cargo[symbol] ?? 0;
     if (current < quantity) return state;
     next = { ...state, credits: Math.max(0, Math.floor(state.credits + total)) };
-    const nextCargo = { ...next.cargo };
     const remaining = current - quantity;
-    if (remaining === 0) {
-      delete nextCargo[symbol];
-    } else {
-      nextCargo[symbol] = remaining;
-    }
-    next.cargo = nextCargo;
+    next.cargo =
+      remaining === 0 ? omitKey(next.cargo, symbol) : { ...next.cargo, [symbol]: remaining };
   }
 
   // Log discovery on buy; promote to victory when the codex completes.

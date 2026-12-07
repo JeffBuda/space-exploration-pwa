@@ -19,6 +19,7 @@ import {
   str,
   type ContractLike,
   type DescribedEntry,
+  firstNonEmpty,
 } from './logMessageParts';
 import type { LogNames, RawLogEntry } from './logTypes';
 
@@ -108,7 +109,7 @@ const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
   SELECT_BODY: (e, p, n) =>
     made(
       'exploration',
-      `Entered orbit of ${n.body(str(p.bodyId) || e.context?.selectedBodyId || '')}`
+      `Entered orbit of ${n.body(firstNonEmpty(str(p.bodyId), e.context?.selectedBodyId))}`
     ),
   START_OR_ADVANCE_SCAN: (_e, p, n) => made('exploration', `Scanning ${n.body(str(p.bodyId))}`),
   APPROACH_LANDING: (e, _p, n) => made('exploration', `Began descent to ${bodyName(e, n)}`),

@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/refs */
-import { useCallback, useMemo, type RefObject } from 'react';
+import { useCallback, useMemo } from 'react';
 import { computeTransitPose } from '@/engine/routeEngine';
 import { useStarMapViewport } from '@/hooks/useStarMapViewport';
 import type {

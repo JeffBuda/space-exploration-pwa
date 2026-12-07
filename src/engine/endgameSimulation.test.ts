@@ -224,7 +224,7 @@ function planTrades(state: GameState, systemId: string): TradeAction[] {
 
 function canTradeHere(state: GameState): boolean {
   const node = state.universeNodes[state.currentLocationId];
-  return Boolean(node?.hasSpaceport) && planTrades(state, state.currentLocationId).length > 0;
+  return (node?.hasSpaceport ?? false) && planTrades(state, state.currentLocationId).length > 0;
 }
 
 /** Whether extra (non-discovery) mining could still pay for a missing high-tier element. */
@@ -406,7 +406,7 @@ function pickContract(state: GameState): ContractPick | null {
     state.credits,
     state.currentEnergy,
   ];
-  if (lastPick && lastPick.key.every((part, i) => part === key[i])) return lastPick.pick;
+  if (lastPick?.key.every((part, i) => part === key[i])) return lastPick.pick;
   const pick = choosePick(state);
   lastPick = { key, pick };
   return pick;
@@ -498,7 +498,7 @@ function nearestOpenNode(dist: Map<string, number>, done: ReadonlySet<string>): 
   let best: string | null = null;
   for (const [id, d] of dist) {
     if (done.has(id)) continue;
-    if (best === null) best = id;
+    best ??= id;
     const bestDist = dist.get(best) ?? Infinity;
     if (d < bestDist || (d === bestDist && id < best)) best = id;
   }
@@ -761,9 +761,8 @@ function decideTransit(state: GameState): Decision {
 }
 
 function decidePirateLoss(state: GameState): Decision {
-  const destinationHasSpaceport = Boolean(
-    state.universeNodes[state.currentLocationId]?.hasSpaceport
-  );
+  const destinationHasSpaceport =
+    state.universeNodes[state.currentLocationId]?.hasSpaceport ?? false;
   const payload = { destinationHasSpaceport };
   return decide(
     { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload },

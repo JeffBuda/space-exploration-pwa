@@ -1,3 +1,4 @@
+import { noop } from '@/lib/noop';
 import type { GameState } from '@/engine/gameStateMachine';
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { type OfflineResolution } from '@/engine/offlineProgression';
@@ -114,9 +115,9 @@ export function buildGameTabCallbacks(
   importSave: (json: string) => unknown
 ): GameTabProps {
   return {
-    onViewGuide: () => {},
-    onInstallGuide: () => {},
-    onForceUpdate: () => {},
+    onViewGuide: noop,
+    onInstallGuide: noop,
+    onForceUpdate: noop,
     onExportSave: () => downloadSaveFile(exportSaveGame()),
     onImportSave: (json) => {
       void importSave(json);

@@ -83,6 +83,7 @@ function asNotices(value: unknown): ExpiredNoticeLike[] {
  * it with system names and the live slot count), so the Log and the in-screen
  * alert always read the same.
  */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- N is the caller's notice shape, narrowed from the untyped persisted log diff
 export function formatContractExpiredEntries<N extends ExpiredNoticeLike>(
   entry: Pick<RawLogEntry, 'timestampMs' | 'stateDiff'>,
   describe: (notice: N) => string

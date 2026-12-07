@@ -41,7 +41,7 @@ function CodexGrid({ discovered }: { discovered: readonly number[] }) {
  * highlighting state.discoveredElementIds live as elements are mined. Rendered
  * inside the Goals (Achievements) tab.
  */
-export function ElementCodex({ discoveredElementIds = [] }: ElementCodexProps) {
+export function ElementCodex({ discoveredElementIds }: ElementCodexProps) {
   const progress = Math.min(100, (discoveredElementIds.length / 118) * 100);
   const complete = discoveredElementIds.length >= 118;
   return (

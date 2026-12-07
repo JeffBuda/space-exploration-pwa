@@ -22,6 +22,10 @@ export function made(category: LogCategory, message: string): DescribedEntry {
 export const num = (value: unknown): number => (typeof value === 'number' ? value : 0);
 export const str = (value: unknown): string => (typeof value === 'string' ? value : '');
 
+/** First non-empty string among `values`, else '' (empty strings fall through, unlike `??`). */
+export const firstNonEmpty = (...values: (string | null | undefined)[]): string =>
+  values.find((value) => value !== undefined && value !== '') ?? '';
+
 // ── Diff readers ─────────────────────────────────────────────────────────────
 
 /** Per-element change in the hold (positive = gained); empty when the entry has no cargo detail. */

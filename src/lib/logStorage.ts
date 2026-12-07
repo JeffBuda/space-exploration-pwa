@@ -76,7 +76,7 @@ function openDatabase(): Promise<IDBDatabase | null> {
       }
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'));
     request.onblocked = () => resolve(null);
   });
 }
@@ -238,6 +238,7 @@ export function copyTextSyncSafe(text: string): void {
   document.body.appendChild(textarea);
   textarea.select();
   try {
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- legacy fallback for browsers without navigator.clipboard
     document.execCommand('copy');
   } catch {
     // best-effort

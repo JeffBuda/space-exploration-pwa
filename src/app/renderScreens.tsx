@@ -1,3 +1,4 @@
+import { noop } from '@/lib/noop';
 import type { GameState } from '@/engine/gameStateMachine';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
@@ -115,7 +116,7 @@ export function renderStarTravel(
     node: transitNode,
     bodies: [],
     hubBodyId: null,
-    onHubBodySelect: () => {},
+    onHubBodySelect: noop,
     summary: {
       legs: [],
       totalDistanceLY: 0,
@@ -124,13 +125,13 @@ export function renderStarTravel(
       canAfford: true,
       energyShortfall: 0,
     },
-    onContinueRoute: () => {},
-    onEditModeNodeTap: () => {},
-    onRemoveStopAtIndex: () => {},
-    onClearRoute: () => {},
+    onContinueRoute: noop,
+    onEditModeNodeTap: noop,
+    onRemoveStopAtIndex: noop,
+    onClearRoute: noop,
     routeError: null,
     isCurrentSystemScanned: true,
-    onScanSystem: () => {},
+    onScanSystem: noop,
   };
   return renderShell(
     state,
@@ -295,7 +296,7 @@ export function renderShellScreen(
         <VictoryActionDock
           showWipFeatures={showWipFeatures}
           onEndlessMode={() => view.dispatch({ type: 'CONTINUE_ENDLESS_MODE' })}
-          onInspectCodex={() => {}}
+          onInspectCodex={noop}
           onNewRun={() => view.dispatch({ type: 'RESET_NEW_RUN' })}
         />
       );

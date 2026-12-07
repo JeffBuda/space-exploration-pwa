@@ -34,11 +34,6 @@ const VALID_PHASES: readonly GamePhase[] = [
   'CODEX_VICTORY',
 ];
 
-interface SavedRun {
-  state: GameState;
-  lastTimestampMs: number;
-}
-
 export interface PersistedRun {
   state: GameState;
   lastTimestampMs: number;
@@ -61,7 +56,7 @@ function openDatabase(): Promise<IDBDatabase | null> {
       }
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'));
     request.onblocked = () => resolve(null);
   });
 }
@@ -78,9 +73,9 @@ export function persistRun(
       const store = tx.objectStore(STORE_NAME);
       const request = store.put({ state, lastTimestampMs }, KEY);
       request.onsuccess = () => resolve(true);
-      request.onerror = () => reject(request.error);
+      request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'));
       tx.oncomplete = () => db.close();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
     });
   });
 }
@@ -94,9 +89,9 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
       const store = tx.objectStore(STORE_NAME);
       const request = store.get(KEY);
       request.onsuccess = () => resolve(toValidPersistedRun(request.result));
-      request.onerror = () => reject(request.error);
+      request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'));
       tx.oncomplete = () => db.close();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
     });
   });
 }
@@ -211,7 +206,9 @@ function isValidUniverseState(state: Partial<GameState>): boolean {
     isString(state.originalSeed) &&
     isPlainRecord(state.universeNodes) &&
     Array.isArray(state.universeEdges) &&
-    state.universeEdges.every((edge) => isBoolean(edge?.hasPirates)) &&
+    state.universeEdges.every((edge: unknown) =>
+      isBoolean((edge as { hasPirates?: unknown } | null)?.hasPirates)
+    ) &&
     isPlainRecord(state.universeBodies) &&
     isStringArray(state.revealedNodeIds) &&
     isStringArray(state.scannedSystemIds)

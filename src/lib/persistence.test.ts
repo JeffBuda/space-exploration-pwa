@@ -37,7 +37,7 @@ interface FakeIDBDatabase {
   close: () => void;
 }
 
-function makeRequest<T>(result: T): FakeIDBRequest {
+function makeRequest(result: unknown): FakeIDBRequest {
   const req: FakeIDBRequest = { onsuccess: null, onerror: null, result, error: null };
   queueMicrotask(() => {
     req.onsuccess?.(undefined);
@@ -207,7 +207,7 @@ describe('exportSave', () => {
   it('serializes a parseable save payload', () => {
     const state = baseState();
     const json = exportSave(state, SAVED_AT);
-    const parsed = JSON.parse(json);
+    const parsed = JSON.parse(json) as Record<string, unknown>;
     expect(parsed.schema).toBe('space_idle_save_v1');
     expect(parsed.state).toEqual(state);
     expect(parsed.lastTimestampMs).toBe(SAVED_AT);
@@ -221,7 +221,6 @@ describe('importSave', () => {
 
   it('migrates an export from before the Job Board (no contract fields)', () => {
     const { activeContracts, recentExpiredContracts, elapsedSeconds, ...legacy } = baseState();
-    [activeContracts, recentExpiredContracts, elapsedSeconds];
     const restored = importSave(validPayload(legacy as unknown as GameState));
     expect(restored?.state.activeContracts).toEqual([]);
     expect(restored?.state.recentExpiredContracts).toEqual([]);
@@ -231,7 +230,6 @@ describe('importSave', () => {
   it('migrates an export from before unmanned probes (no probe fields)', () => {
     const { probes, activeProbes, latestRetiredProbeNotice, probeChartedEdgeIds, ...legacy } =
       baseState();
-    [probes, activeProbes, latestRetiredProbeNotice, probeChartedEdgeIds];
     const restored = importSave(validPayload(legacy as unknown as GameState));
     expect(restored?.state.probes).toEqual({ recon: 0, survey: 0 });
     expect(restored?.state.activeProbes).toEqual([]);
@@ -241,7 +239,6 @@ describe('importSave', () => {
 
   it('migrates an export from the ambush-countdown era (no evasion meter)', () => {
     const { evasionProgress, ...legacy } = baseState();
-    evasionProgress;
     const idle = { ...legacy, ambushRemainingSeconds: 12 } as unknown as GameState;
     const restoredIdle = importSave(validPayload(idle));
     expect(restoredIdle?.state.evasionProgress).toBe(0);
@@ -257,7 +254,6 @@ describe('importSave', () => {
 
   it('accepts an export from before achievements (milestone fields optional)', () => {
     const { milestones, unlockedAchievementIds, ...legacy } = baseState();
-    [milestones, unlockedAchievementIds];
     expect(importSave(validPayload(legacy as unknown as GameState))).not.toBeNull();
   });
 
@@ -332,7 +328,7 @@ describe('importSave', () => {
     expect(importSave(JSON.stringify({ schema: 'space_idle_save_v1', state: null }))).toBeNull();
   });
 
-  it('restores a validated save payload', async () => {
+  it('restores a validated save payload', () => {
     const state = deepFreeze({
       ...baseState(),
       credits: 250,

@@ -180,7 +180,7 @@ export function usePersistentGame(): UsePersistentGameReturn {
       if (resolution.showWelcomeBack) setWelcomeBack(resolution);
       setHydrated(true);
     };
-    boot();
+    void boot();
     return () => {
       cancelled = true;
     };
@@ -213,7 +213,7 @@ export function usePersistentGame(): UsePersistentGameReturn {
           // IndexedDB failures are non-fatal.
         });
       } else {
-        resolveOnWake();
+        void resolveOnWake();
       }
     };
 
@@ -234,7 +234,7 @@ export function usePersistentGame(): UsePersistentGameReturn {
   }, [state, hydrated]);
 
   // Debounced snapshot while visible: force-closed sessions lose <= one interval.
-  useEffect((): (() => void) | void => {
+  useEffect(() => {
     if (!hydrated || document.visibilityState !== 'visible') return;
     if (debounceTimer.current !== null) clearTimeout(debounceTimer.current);
     debounceTimer.current = setTimeout((): void => {

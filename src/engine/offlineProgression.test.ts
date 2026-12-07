@@ -222,7 +222,7 @@ describe('IN_TRANSIT offline resolution', () => {
   });
 
   it('does not mutate the input state', () => {
-    const before = JSON.parse(JSON.stringify(baseState));
+    const before: unknown = JSON.parse(JSON.stringify(baseState));
     resolve(baseState, NOW_MS - EIGHT_HOURS_MS);
     expect(baseState).toEqual(before);
     expect(Object.isFrozen(baseState.cargo)).toBe(true);
@@ -295,7 +295,7 @@ describe('LANDED_MINING offline resolution', () => {
   });
 
   it('does not mutate the input state', () => {
-    const before = JSON.parse(JSON.stringify(miningState));
+    const before: unknown = JSON.parse(JSON.stringify(miningState));
     resolve(miningState, NOW_MS - EIGHT_HOURS_MS);
     expect(miningState).toEqual(before);
   });
@@ -321,7 +321,7 @@ describe('idle phases offline resolution', () => {
 
   it('does not mutate the input state', () => {
     const state = freshState({ gamePhase: 'SPACEPORT_WELCOME', currentEnergy: 70 });
-    const before = JSON.parse(JSON.stringify(state));
+    const before: unknown = JSON.parse(JSON.stringify(state));
     resolve(state, NOW_MS - EIGHT_HOURS_MS);
     expect(state).toEqual(before);
   });

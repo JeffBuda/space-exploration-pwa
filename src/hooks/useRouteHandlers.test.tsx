@@ -3,7 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useRouteHandlers } from './useRouteHandlers';
 import type { GameState, ActiveHop } from '@/engine/gameStateMachine.types';
 import type { StarNode, RouteSummary } from '@/engine/mapTypes';
-import type { ProbeTierId } from '@/engine/probe.types';
+
 import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
 
 // Mock the dependencies

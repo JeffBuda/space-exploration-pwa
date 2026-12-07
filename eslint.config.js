@@ -131,7 +131,11 @@ export default tseslint.config(
       '@typescript-eslint/non-nullable-type-assertion-style': 'off',
       // Numbers in templates are safe and ubiquitous in HUD/log text; any/nullish/boolean stay banned.
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        // ignoreRestSiblings: `const { drop, ...keep } = obj` is the idiom for omitting a key.
+        { argsIgnorePattern: '^_', ignoreRestSiblings: true },
+      ],
 
       // ---- SOLID / single-purpose & file-size budgets ----
       complexity: ['error', { max: 20 }],
@@ -348,6 +352,8 @@ export default tseslint.config(
       '@typescript-eslint/no-unnecessary-condition': 'off',
       '@typescript-eslint/no-confusing-void-expression': 'off',
       '@typescript-eslint/no-empty-function': 'off',
+      // `expect(obj.method)` / prototype shims are normal in tests; vitest does not bind `this` there.
+      '@typescript-eslint/unbound-method': 'off',
     },
   },
   // ---- Code-level restrictions & immutability for the engine layer ----

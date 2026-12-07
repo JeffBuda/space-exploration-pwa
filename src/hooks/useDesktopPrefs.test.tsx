@@ -44,9 +44,10 @@ describe('useDesktopPrefs', () => {
     act(() => result.current.setDensity('dense'));
     act(() => result.current.setDrawerHeight(9999));
     expect(result.current.prefs.drawerHeightPx).toBe(DRAWER_MAX_PX);
-    expect(JSON.parse(data.get(DESKTOP_PREFS_STORAGE_KEY) ?? '{}').drawerHeightPx).toBe(
-      DRAWER_MAX_PX
-    );
+    expect(
+      (JSON.parse(data.get(DESKTOP_PREFS_STORAGE_KEY) ?? '{}') as { drawerHeightPx?: number })
+        .drawerHeightPx
+    ).toBe(DRAWER_MAX_PX);
     act(() => result.current.resetDrawerHeight());
     expect(result.current.prefs.drawerHeightPx).toBe(DEFAULT_DESKTOP_PREFS.drawerHeightPx);
     expect(result.current.prefs.density).toBe('dense');

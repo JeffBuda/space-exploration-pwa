@@ -442,7 +442,7 @@ describe('PIRATE_ENCOUNTER', () => {
     evasionProgress: 50,
   };
 
-  it('is a docked ambush screen whose one CTA is Evasive Maneuvers!', async () => {
+  it('is a docked ambush screen whose one CTA is Evasive Maneuvers!', () => {
     renderPhase('PIRATE_ENCOUNTER', ambush);
     expect(screen.getByText('Pirate Interception!')).toBeInTheDocument();
     expect(screen.getByTestId('pirate-ambush-overlay')).toBeInTheDocument();

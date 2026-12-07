@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import type { GameState } from '@/engine/gameStateMachine.types';
+import type { GameDispatch, GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { copyTextSyncSafe } from '@/lib/logStorage';
 import { downloadTextFile } from '@/lib/downloadFile';
@@ -14,7 +14,7 @@ vi.mock('@/lib/logStorage', () => ({ copyTextSyncSafe: vi.fn() }));
 vi.mock('@/lib/downloadFile', () => ({ downloadTextFile: vi.fn() }));
 
 function setup(initial: GameState = buildCopilotState()) {
-  const dispatch = vi.fn();
+  const dispatch = vi.fn<GameDispatch>();
   const hook = renderHook(({ state }) => useCopilotSession(state, dispatch), {
     initialProps: { state: initial },
   });

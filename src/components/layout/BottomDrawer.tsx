@@ -1,3 +1,4 @@
+import { noop } from '@/lib/noop';
 import { useCallback, useState } from 'react';
 import { Tabs, TabsList, TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
@@ -128,8 +129,6 @@ function BottomDrawerTabs({
     </Tabs>
   );
 }
-
-function noop(): void {}
 
 /**
  * BottomDrawer — reusable, collapsible tabbed drawer rendered as an OVERLAY.

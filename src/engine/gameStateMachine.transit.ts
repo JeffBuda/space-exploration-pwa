@@ -2,6 +2,7 @@
  * Handlers for transit, time-skip, and the pirate-encounter phases.
  * Each handler is pure and copy-on-write.
  */
+import { omitKey } from './recordUtils';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { GAME_CONSTANTS, PIRATE_EMPTY_HOLD_ENERGY_PENALTY, PIRATE_EVASION } from './constants';
 import { applyArrivalDiscovery } from './starMapDiscovery';
@@ -230,15 +231,12 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
 
   const totalUnits = Object.values(state.cargo).reduce((sum, qty) => sum + qty, 0);
   if (totalUnits > 0) {
-    const nextCargo = { ...state.cargo };
+    let nextCargo: GameState['cargo'] = state.cargo;
     for (const [symbol, units] of Object.entries(stolenCargo ?? computePirateToll(state.cargo))) {
       const current = nextCargo[symbol] ?? 0;
       const remaining = Math.max(0, current - units);
-      if (remaining === 0) {
-        delete nextCargo[symbol];
-      } else {
-        nextCargo[symbol] = remaining;
-      }
+      nextCargo =
+        remaining === 0 ? omitKey(nextCargo, symbol) : { ...nextCargo, [symbol]: remaining };
     }
     next.cargo = nextCargo;
   } else {

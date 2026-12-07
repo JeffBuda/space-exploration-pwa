@@ -36,9 +36,9 @@ async function seedIndexedDbInPage(payload: {
         db.close();
         resolve(true);
       };
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error ?? new Error('transaction failed'));
     };
-    request.onerror = () => reject(request.error);
+    request.onerror = () => reject(request.error ?? new Error('request failed'));
   });
 }
 

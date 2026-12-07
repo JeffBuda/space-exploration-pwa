@@ -146,16 +146,15 @@ function PreScanPanel({
  * Post-scan: minable elements revealed.
  * CTA buttons are rendered via the Screen's actionDock prop.
  */
-// eslint-disable-next-line complexity
 export function OrbitingScreen({
-  bodyName = 'Earth',
-  isScanned = false,
+  bodyName,
+  isScanned,
   safety,
-  spectralHints = [],
-  minableElements = [],
-  scanProgress = 0,
-  scanComplete = false,
-  scanRemainingSeconds = 0,
+  spectralHints,
+  minableElements,
+  scanProgress,
+  scanComplete,
+  scanRemainingSeconds,
 }: OrbitingScreenProps) {
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
@@ -204,8 +203,8 @@ export interface OrbitingActionDockProps {
  */
 export function OrbitingActionDock({
   isScanned,
-  scanRemainingSeconds = 0,
-  scanComplete = false,
+  scanRemainingSeconds,
+  scanComplete,
   onTimeSkip,
   onApproachLanding,
   onBackToSystem,

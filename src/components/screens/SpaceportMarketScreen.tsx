@@ -48,7 +48,7 @@ function cargoQtyFor(
 }
 
 export function SpaceportMarketScreen({
-  credits = 0,
+  credits,
   cargoHold,
   market,
   onBuy,
