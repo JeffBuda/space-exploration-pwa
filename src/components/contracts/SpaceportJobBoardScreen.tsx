@@ -28,8 +28,10 @@ function ListingsView(props: {
 }) {
   const { listings, nameOf, routes, onSelect } = props;
   return (
-    <section aria-label="Available contracts" className="space-y-2">
-      <h3 className="text-xs font-medium text-secondary-foreground">Available Contracts</h3>
+    <section aria-label="Available contracts" className="space-y-2 xl:space-y-1.5">
+      <h3 className="text-xs font-medium text-secondary-foreground xl:text-[11px] xl:tracking-wide xl:uppercase">
+        Available Contracts
+      </h3>
       {listings.length === 0 ? (
         <p className="text-sm text-muted-foreground">No contracts on offer right now</p>
       ) : (
@@ -43,7 +45,7 @@ function ListingsView(props: {
           />
         ))
       )}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-muted-foreground xl:text-[11px]">
         Explore and scan more star systems to unlock Mid-Range &amp; Epic contracts
       </p>
     </section>
@@ -61,8 +63,8 @@ export function SpaceportJobBoardScreen(props: SpaceportJobBoardScreenProps) {
   const selected = listings.find((listing) => listing.id === selectedListingId);
 
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <h2 className="text-lg font-bold">{systemName} Job Board</h2>
+    <div className="flex flex-col gap-4 p-4 xl:gap-2.5 xl:p-3">
+      <h2 className="text-lg font-bold xl:text-base">{systemName} Job Board</h2>
       <ActiveContractsPanel items={deliveries} nameOf={nameOf} onComplete={onComplete} />
       {selected ? (
         <ContractDetailCard
@@ -91,7 +93,7 @@ export function SpaceportJobBoardScreen(props: SpaceportJobBoardScreenProps) {
 /** Action dock: Leave Job Board. */
 export function SpaceportJobBoardActionDock({ onLeave }: { onLeave: () => void }) {
   return (
-    <ActionButton variant="secondary" className="w-full" onClick={onLeave}>
+    <ActionButton variant="secondary" className="w-full xl:w-auto xl:px-3" onClick={onLeave}>
       Leave Job Board
     </ActionButton>
   );

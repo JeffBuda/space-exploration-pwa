@@ -16,7 +16,11 @@ export function StarNodeLabel({ node, isCurrent, isSelected }: StarNodeLabelProp
   const weight = isCurrent || isSelected ? 'bold' : 'normal';
 
   return (
-    <g className="pointer-events-none">
+    <g
+      className="star-map-label pointer-events-none"
+      data-node-label="true"
+      data-essential={isCurrent || isSelected}
+    >
       <text y="20" textAnchor="middle" fill={color} fontSize="10" fontWeight={weight}>
         {node.name}
       </text>

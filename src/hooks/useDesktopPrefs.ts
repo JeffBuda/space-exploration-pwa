@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import {
+  clampDrawerHeight,
   clampSplitPercent,
   DEFAULT_DESKTOP_PREFS,
   DESKTOP_PREFS_STORAGE_KEY,
@@ -27,6 +28,9 @@ export interface DesktopPrefsApi {
   prefs: DesktopPrefs;
   setSplitPercent: (percent: number) => void;
   setDensity: (density: DesktopPrefs['density']) => void;
+  setDrawerHeight: (heightPx: number) => void;
+  /** Restore only the console height (the gripper's double-click), leaving the other prefs. */
+  resetDrawerHeight: () => void;
   reset: () => void;
 }
 
@@ -41,6 +45,10 @@ export function useDesktopPrefs(): DesktopPrefsApi {
     prefs,
     setSplitPercent: (percent) => update({ ...prefs, splitPercent: clampSplitPercent(percent) }),
     setDensity: (density) => update({ ...prefs, density }),
+    setDrawerHeight: (heightPx) =>
+      update({ ...prefs, drawerHeightPx: clampDrawerHeight(heightPx) }),
+    resetDrawerHeight: () =>
+      update({ ...prefs, drawerHeightPx: DEFAULT_DESKTOP_PREFS.drawerHeightPx }),
     reset: () => update(DEFAULT_DESKTOP_PREFS),
   };
 }

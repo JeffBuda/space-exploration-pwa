@@ -21,11 +21,11 @@ export function ActiveContractCard({ item, nameOf, onComplete }: ActiveContractC
   return (
     <article
       data-testid={`active-contract-${contract.id}`}
-      className="space-y-1 rounded-lg border border-border bg-muted/30 p-2 text-sm"
+      className="space-y-1 rounded-lg border border-border bg-muted/30 p-2 text-sm xl:rounded-md xl:text-[13px]"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="truncate font-semibold">{contractOrderLabel(contract)}</span>
-        <span className="font-mono text-xs" data-testid="contract-countdown">
+        <span className="font-mono text-xs tabular-nums" data-testid="contract-countdown">
           {formatContractTime(contract.remainingSeconds)}
         </span>
       </div>

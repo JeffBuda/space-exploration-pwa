@@ -43,7 +43,7 @@ function resolveHudLocation(
   return locationName && locationName !== title ? locationName : undefined;
 }
 
-const STAT_CHIP_CLASS = 'h-6 shrink-0 gap-1 px-1.5';
+const STAT_CHIP_CLASS = 'h-6 shrink-0 gap-1 px-1.5 xl:h-5';
 
 function RouteLegChip({ leg }: { leg: NonNullable<HudStats['routeLeg']> }) {
   return (
@@ -90,7 +90,10 @@ function CodexChip({ codex }: { codex: NonNullable<HudStats['codex']> }) {
 function RouteSynopsisLine({ synopsis }: { synopsis: NonNullable<HudStats['routeSynopsis']> }) {
   const stops = synopsis.stops === 1 ? '1 stop' : `${synopsis.stops} stops`;
   return (
-    <span data-testid="hud-route-synopsis" className="truncate text-[10px] text-muted-foreground">
+    <span
+      data-testid="hud-route-synopsis"
+      className="truncate text-[10px] text-muted-foreground xl:text-[11px]"
+    >
       {synopsis.fromName} · {stops} to {synopsis.destinationName}
     </span>
   );
@@ -99,7 +102,7 @@ function RouteSynopsisLine({ synopsis }: { synopsis: NonNullable<HudStats['route
 function HudStatChips({ stats }: { stats: HudStats }) {
   const { contractCount, cargoElementCount } = stats;
   return (
-    <div className="flex items-center justify-end gap-1">
+    <div className="flex items-center justify-end gap-1 xl:order-4">
       {stats.mining ? <MiningChip mining={stats.mining} /> : null}
       {stats.codex ? <CodexChip codex={stats.codex} /> : null}
       <StatusBadge
@@ -136,18 +139,23 @@ function HudTitleRow({ title, stats, location }: HudTitleRowProps) {
   // The synopsis already starts at the current system, so it replaces the bare system name.
   const headline = synopsis && !stats?.bodyName ? undefined : location;
   return (
-    <div className="flex w-full items-center justify-between gap-2">
-      <span className="truncate text-sm font-semibold text-foreground">{title}</span>
-      <div className="flex min-w-0 items-center gap-2">
+    <div className="flex w-full items-center justify-between gap-2 xl:contents">
+      <span className="truncate text-sm font-semibold text-foreground xl:order-1">{title}</span>
+      <div className="flex min-w-0 items-center gap-2 xl:order-3 xl:ml-auto">
         {stats?.routeLeg ? <RouteLegChip leg={stats.routeLeg} /> : null}
         {synopsis ? <RouteSynopsisLine synopsis={synopsis} /> : null}
         {headline ? (
-          <span className="truncate text-[10px] text-muted-foreground">{headline}</span>
+          <span className="truncate text-[10px] text-muted-foreground xl:text-[11px]">
+            {headline}
+          </span>
         ) : null}
       </div>
     </div>
   );
 }
+
+/** Desktop wallet pills match the stat chips: a 20px readout instead of the 28px mobile badge. */
+const WALLET_BADGE_CLASS = 'xl:h-5 xl:px-1.5 xl:text-xs';
 
 interface HudWalletRowProps {
   credits: number;
@@ -159,22 +167,24 @@ interface HudWalletRowProps {
 /** Row 2: Credits, Energy, regen, then the compact counters. */
 function HudWalletRow({ credits, energy, regenLabel, stats }: HudWalletRowProps) {
   return (
-    <div className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1">
-      <div className="flex items-center gap-2">
+    <div className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 xl:contents">
+      <div className="flex items-center gap-2 xl:order-2 xl:gap-3">
         <div className="flex items-center gap-1.5">
-          <StatusBadge tone="default" compact>
+          <StatusBadge tone="default" compact className={WALLET_BADGE_CLASS}>
             {credits}
           </StatusBadge>
-          <span className="text-[10px] text-muted-foreground">Credits</span>
+          <span className="text-[10px] text-muted-foreground xl:text-[11px]">Credits</span>
         </div>
         <div className="flex items-center gap-1">
-          <StatusBadge tone="default" compact>
+          <StatusBadge tone="default" compact className={WALLET_BADGE_CLASS}>
             {formatHudEnergy(energy)}
           </StatusBadge>
-          <span className="text-[10px] text-muted-foreground">EN</span>
+          <span className="text-[10px] text-muted-foreground xl:text-[11px]">EN</span>
         </div>
         {regenLabel ? (
-          <span className="shrink-0 text-[10px] text-muted-foreground">{regenLabel}</span>
+          <span className="shrink-0 text-[10px] text-muted-foreground xl:text-[11px]">
+            {regenLabel}
+          </span>
         ) : null}
       </div>
       {stats ? <HudStatChips stats={stats} /> : null}
@@ -208,10 +218,12 @@ export function TopHudBar({
       data-testid="top-hud-bar"
       className={cn(
         'w-full shrink-0 border-b border-border bg-background px-4 pt-[calc(max(var(--sat),0.75rem)+0.75rem)] pb-3 shadow-xs',
+        // Desktop: one ~40px strip. There is no notch, so the safe-area top padding is dropped.
+        'xl:flex xl:h-10 xl:items-center xl:px-3 xl:py-0',
         className
       )}
     >
-      <div className="flex flex-col gap-1 px-2">
+      <div className="flex flex-col gap-1 px-2 xl:w-full xl:min-w-0 xl:flex-row xl:items-center xl:gap-4 xl:px-0">
         <HudTitleRow title={title} stats={stats} location={location} />
         <HudWalletRow credits={credits} energy={energy} regenLabel={regenLabel} stats={stats} />
       </div>
