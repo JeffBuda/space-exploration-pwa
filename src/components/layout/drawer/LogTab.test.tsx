@@ -1,166 +1,162 @@
-import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeAll, beforeEach, type Mock } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LogTab } from './LogTab';
 import * as logStorage from '@/lib/logStorage';
 import * as featureFlags from '@/lib/featureFlags';
-import * as logFormat from './logFormat';
+import type { LogEntry } from './logFormat';
 
-// Mock dependencies
 vi.mock('@/lib/logStorage');
 vi.mock('@/lib/featureFlags');
-vi.mock('./logFormat');
+
+const T0 = new Date(2026, 11, 6, 14, 32, 7).getTime();
+
+const entries: LogEntry[] = [
+  {
+    timestamp: T0,
+    phase: 'Warp → Star System',
+    message: 'Arrived at System Kepler',
+    category: 'travel',
+  },
+  {
+    timestamp: T0 + 5_000,
+    phase: 'Mining',
+    message: 'Mined 1 Iron (Fe) on Kepler b',
+    category: 'mining',
+  },
+  {
+    timestamp: T0 + 9_000,
+    phase: 'Market',
+    message: 'Sold 3 Iron (Fe) for 30 CR at Kepler',
+    category: 'trade',
+  },
+];
+
+const rows = () => screen.getAllByTestId('log-entry');
 
 describe('LogTab', () => {
-  const mockLogEntries = [
-    { timestamp: Date.now() - 10000, phase: 'STAR_SYSTEM_HUB', message: 'Action: TICK' },
-    { timestamp: Date.now() - 5000, phase: 'IN_TRANSIT', message: 'Action: TIME_SKIP_CLICK' },
-    { timestamp: Date.now(), phase: 'SPACEPORT_WELCOME', message: 'Action: ENTER_MARKET' },
-  ];
-
-  const mockLogStorageSnapshot = {
-    entries: [
-      {
-        timestampMs: Date.now() - 10000,
-        fromPhase: 'STAR_SYSTEM_HUB',
-        toPhase: 'STAR_SYSTEM_HUB',
-        action: { type: 'TICK', payload: { deltaMs: 1000 } },
-      },
-      {
-        timestampMs: Date.now() - 5000,
-        fromPhase: 'STAR_SYSTEM_HUB',
-        toPhase: 'IN_TRANSIT',
-        action: { type: 'TIME_SKIP_CLICK', payload: { comboTier: 1 } },
-      },
-      {
-        timestampMs: Date.now(),
-        fromPhase: 'IN_TRANSIT',
-        toPhase: 'SPACEPORT_WELCOME',
-        action: { type: 'ARRIVE_AT_DESTINATION' },
-      },
-    ],
-    errors: [],
-    initialSnapshot: {},
-  };
+  beforeAll(() => {
+    // Radix Select leans on pointer-capture and scroll APIs jsdom does not implement.
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.releasePointerCapture ??= () => {};
+    Element.prototype.scrollIntoView ??= () => {};
+  });
 
   beforeEach(() => {
     vi.clearAllMocks();
-    (logStorage.logStorage.getLogSnapshotSync as Mock).mockReturnValue(mockLogStorageSnapshot);
     (featureFlags.isControlEnabled as Mock).mockReturnValue(true);
-    (logFormat.formatLogEntry as Mock).mockImplementation(
-      (entry: {
-        timestampMs: number;
-        fromPhase: string;
-        toPhase: string;
-        action?: { type: string };
-      }) =>
-        `[${new Date(entry.timestampMs).toLocaleTimeString()}] ${entry.fromPhase} -> ${entry.toPhase}: ${entry.action?.type}`
-    );
   });
 
-  it('renders "Debug Log" heading', () => {
-    render(<LogTab logEntries={mockLogEntries} />);
-    expect(screen.getByText('Debug Log')).toBeInTheDocument();
-  });
-
-  it('renders "Log Empty" when no log entries', () => {
+  it('is headed "Log" and shows "Log Empty" with no entries (and no filter or copy button)', () => {
     render(<LogTab logEntries={[]} />);
+    expect(screen.getByText('Log')).toBeInTheDocument();
     expect(screen.getByText('Log Empty')).toBeInTheDocument();
-  });
-
-  it('does not render Copy Logs button when logEntries is empty', () => {
-    render(<LogTab logEntries={[]} />);
     expect(screen.queryByRole('button', { name: /copy logs/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 
-  it('renders Copy Logs button when logEntries exist and feature flag enabled', () => {
-    render(<LogTab logEntries={mockLogEntries} />);
-    expect(screen.getByRole('button', { name: 'Copy Logs' })).toBeInTheDocument();
+  it('shows each entry with a concise date and time, its type, message and pretty phase', () => {
+    render(<LogTab logEntries={[entries[0]]} />);
+    const row = rows()[0];
+    expect(row).toHaveTextContent('Dec 6 14:32:07');
+    expect(within(row).getByText('Travel')).toBeInTheDocument();
+    expect(within(row).getByText('Arrived at System Kepler')).toBeInTheDocument();
+    expect(within(row).getByText('Warp → Star System')).toBeInTheDocument();
+    expect(row.textContent).not.toMatch(/IN_TRANSIT|STAR_SYSTEM_HUB/);
   });
 
-  it('does not render Copy Logs button when feature flag disabled', () => {
-    (featureFlags.isControlEnabled as Mock).mockReturnValue(false);
-    render(<LogTab logEntries={mockLogEntries} />);
-    expect(screen.queryByRole('button', { name: /copy logs/i })).not.toBeInTheDocument();
-  });
-
-  it('calls copyTextSyncSafe with formatted logs when Copy Logs clicked', async () => {
-    const copySpy = vi.spyOn(logStorage, 'copyTextSyncSafe').mockImplementation(() => {});
-    render(<LogTab logEntries={mockLogEntries} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Copy Logs' }));
-    expect(logStorage.copyTextSyncSafe).toHaveBeenCalled();
-    expect(logFormat.formatLogEntry).toHaveBeenCalledTimes(mockLogStorageSnapshot.entries.length);
-    copySpy.mockRestore();
-  });
-
-  it('shows "Copied!" feedback when clicked', async () => {
-    render(<LogTab logEntries={mockLogEntries} />);
-    const button = screen.getByRole('button', { name: 'Copy Logs' });
-    await userEvent.click(button);
-    // Button shows "Copied!" immediately after click
-    expect(button).toHaveTextContent('Copied!');
-  });
-
-  it('renders log entries in reverse chronological order', () => {
-    render(<LogTab logEntries={mockLogEntries} />);
-    const logItems = screen.getAllByText(/Action:/);
-    // Should be reversed - newest first
-    expect(logItems[0]).toHaveTextContent('Action: ENTER_MARKET');
-    expect(logItems[1]).toHaveTextContent('Action: TIME_SKIP_CLICK');
-    expect(logItems[2]).toHaveTextContent('Action: TICK');
-  });
-
-  it('sorts newest first by timestamp regardless of input order, without mutating the input', () => {
-    const shuffled = [
-      { timestamp: 2000, phase: 'A → A', message: 'Action: MIDDLE' },
-      { timestamp: 3000, phase: 'A → A', message: 'Action: NEWEST' },
-      { timestamp: 1000, phase: 'A → A', message: 'Action: OLDEST' },
-    ];
-    const snapshot = shuffled.map((entry) => ({ ...entry }));
+  it('lists newest first without mutating the input, ties broken by later position', () => {
+    const shuffled = [entries[1], entries[2], entries[0]];
+    const snapshot = shuffled.map((e) => ({ ...e }));
     render(<LogTab logEntries={shuffled} />);
-    const messages = screen.getAllByText(/Action:/).map((el) => el.textContent);
-    expect(messages).toEqual(['Action: NEWEST', 'Action: MIDDLE', 'Action: OLDEST']);
+    expect(rows().map((r) => r.textContent)).toEqual([
+      expect.stringContaining('Sold 3 Iron'),
+      expect.stringContaining('Mined 1 Iron'),
+      expect.stringContaining('Arrived at System Kepler'),
+    ]);
     expect(shuffled).toEqual(snapshot);
   });
 
   it('keeps later-logged entries first when timestamps tie', () => {
     const tied = [
-      { timestamp: 5000, phase: 'A → A', message: 'Action: FIRST' },
-      { timestamp: 5000, phase: 'A → A', message: 'Action: SECOND' },
+      { ...entries[0], message: 'FIRST' },
+      { ...entries[0], message: 'SECOND' },
     ];
     render(<LogTab logEntries={tied} />);
-    const messages = screen.getAllByText(/Action:/).map((el) => el.textContent);
-    expect(messages).toEqual(['Action: SECOND', 'Action: FIRST']);
+    expect(rows().map((r) => r.textContent)).toEqual([
+      expect.stringContaining('SECOND'),
+      expect.stringContaining('FIRST'),
+    ]);
   });
 
-  it('renders timestamp for each log entry', () => {
-    render(<LogTab logEntries={mockLogEntries} />);
-    const timestamps = screen.getAllByText(/\d{1,2}:\d{2}:\d{2}/);
-    expect(timestamps.length).toBe(mockLogEntries.length);
+  it('filters by log type from the dropdown and says so when a type has no entries', async () => {
+    render(<LogTab logEntries={entries} />);
+    expect(rows()).toHaveLength(3);
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filter by type' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Mining' }));
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toHaveTextContent('Mined 1 Iron');
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filter by type' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Pirates' }));
+    expect(screen.queryAllByTestId('log-entry')).toHaveLength(0);
+    expect(screen.getByText('No entries of this type')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filter by type' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'All types' }));
+    expect(rows()).toHaveLength(3);
   });
 
-  it('renders phase badge for each log entry', () => {
-    render(<LogTab logEntries={mockLogEntries} />);
-    expect(screen.getByText('STAR_SYSTEM_HUB')).toBeInTheDocument();
-    expect(screen.getByText('IN_TRANSIT')).toBeInTheDocument();
-    expect(screen.getByText('SPACEPORT_WELCOME')).toBeInTheDocument();
+  it('offers every log type in the dropdown', async () => {
+    render(<LogTab logEntries={entries} />);
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filter by type' }));
+    const labels = (await screen.findAllByRole('option')).map((o) => o.textContent);
+    expect(labels).toEqual([
+      'All types',
+      'Travel',
+      'Mining',
+      'Trade',
+      'Contracts',
+      'Pirates',
+      'Exploration',
+      'System',
+    ]);
   });
 
-  it('applies correct styling to log entry containers', () => {
-    render(<LogTab logEntries={mockLogEntries} />);
-    const containers = screen.getAllByText(/Action:/).map((el) => el.closest('div'));
-    containers.forEach((container) => {
-      expect(container).toHaveClass('rounded-lg');
-      expect(container).toHaveClass('border');
-      expect(container).toHaveClass('bg-muted/30');
-    });
+  it('Copy Logs copies every entry (unfiltered) as dated, typed lines and confirms', async () => {
+    const copy = vi.spyOn(logStorage, 'copyTextSyncSafe').mockImplementation(() => {});
+    render(<LogTab logEntries={entries} />);
+    const button = screen.getByRole('button', { name: 'Copy Logs' });
+    await userEvent.click(button);
+    expect(copy).toHaveBeenCalledTimes(1);
+    const text = copy.mock.calls[0][0];
+    expect(text.split('\n')).toHaveLength(3);
+    expect(text).toContain('Dec 6 14:32:07 [Travel] Arrived at System Kepler (Warp → Star System)');
+    expect(button).toHaveTextContent('Copied!');
+    copy.mockRestore();
   });
 
-  it('uses ScrollableList with max-h-[300px]', () => {
-    render(<LogTab logEntries={mockLogEntries} />);
-    const scrollableList = document.querySelector(
-      '[style*="max-height: 300px"], [style*="max-h-[300px]"], .max-h-\\[300px\\]'
-    );
-    expect(scrollableList).toBeInTheDocument();
+  it('hides Copy Logs when its feature flag is off', () => {
+    (featureFlags.isControlEnabled as Mock).mockReturnValue(false);
+    render(<LogTab logEntries={entries} />);
+    expect(screen.queryByRole('button', { name: /copy logs/i })).not.toBeInTheDocument();
+  });
+
+  it('shows contract alerts above the log, newest first', () => {
+    const alerts = [
+      { id: 'a@1', timestamp: 1, kind: 'CONTRACT_EXPIRED' as const, message: 'older' },
+      { id: 'b@2', timestamp: 2, kind: 'CONTRACT_EXPIRED' as const, message: 'newer' },
+    ];
+    render(<LogTab logEntries={entries} contractAlerts={alerts} />);
+    const shown = screen.getAllByTestId('contract-alert-entry');
+    expect(shown.map((a) => a.textContent)).toEqual([
+      expect.stringContaining('newer'),
+      expect.stringContaining('older'),
+    ]);
+  });
+
+  it('scrolls inside a bounded list', () => {
+    render(<LogTab logEntries={entries} />);
+    expect(screen.getByTestId('scrollable-list')).toHaveClass('max-h-[300px]');
   });
 });

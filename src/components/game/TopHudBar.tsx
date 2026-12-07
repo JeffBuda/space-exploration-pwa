@@ -1,4 +1,4 @@
-import { Atom, ClipboardList } from 'lucide-react';
+import { Atom, ClipboardList, LayoutGrid, Pickaxe } from 'lucide-react';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { formatHudEnergy } from '@/lib/hudTitle';
 import type { HudStats } from '@/lib/hudStats';
@@ -58,10 +58,50 @@ function RouteLegChip({ leg }: { leg: NonNullable<HudStats['routeLeg']> }) {
   );
 }
 
+function MiningChip({ mining }: { mining: NonNullable<HudStats['mining']> }) {
+  return (
+    <StatusBadge
+      tone="alert"
+      compact
+      icon={<Pickaxe />}
+      className={STAT_CHIP_CLASS}
+      aria-label={`Mining ${mining.name}, ${mining.percent}% done`}
+    >
+      {mining.symbol} {mining.percent}%
+    </StatusBadge>
+  );
+}
+
+function CodexChip({ codex }: { codex: NonNullable<HudStats['codex']> }) {
+  return (
+    <StatusBadge
+      tone="inactive"
+      compact
+      icon={<LayoutGrid />}
+      className={STAT_CHIP_CLASS}
+      aria-label={`${codex.discovered} of ${codex.total} elements discovered`}
+    >
+      {codex.discovered}/{codex.total}
+    </StatusBadge>
+  );
+}
+
+/** "Sol · 3 stops to Kepler": where the plotted route starts, how long it is and where it ends. */
+function RouteSynopsisLine({ synopsis }: { synopsis: NonNullable<HudStats['routeSynopsis']> }) {
+  const stops = synopsis.stops === 1 ? '1 stop' : `${synopsis.stops} stops`;
+  return (
+    <span data-testid="hud-route-synopsis" className="truncate text-[10px] text-muted-foreground">
+      {synopsis.fromName} · {stops} to {synopsis.destinationName}
+    </span>
+  );
+}
+
 function HudStatChips({ stats }: { stats: HudStats }) {
   const { contractCount, cargoElementCount } = stats;
   return (
     <div className="flex items-center justify-end gap-1">
+      {stats.mining ? <MiningChip mining={stats.mining} /> : null}
+      {stats.codex ? <CodexChip codex={stats.codex} /> : null}
       <StatusBadge
         tone="inactive"
         compact
@@ -84,12 +124,71 @@ function HudStatChips({ stats }: { stats: HudStats }) {
   );
 }
 
+interface HudTitleRowProps {
+  title: string;
+  stats?: HudStats;
+  location?: string;
+}
+
+/** Row 1: title, then route leg, route synopsis (or bare location) and body. */
+function HudTitleRow({ title, stats, location }: HudTitleRowProps) {
+  const synopsis = stats?.routeSynopsis;
+  // The synopsis already starts at the current system, so it replaces the bare system name.
+  const headline = synopsis && !stats?.bodyName ? undefined : location;
+  return (
+    <div className="flex w-full items-center justify-between gap-2">
+      <span className="truncate text-sm font-semibold text-foreground">{title}</span>
+      <div className="flex min-w-0 items-center gap-2">
+        {stats?.routeLeg ? <RouteLegChip leg={stats.routeLeg} /> : null}
+        {synopsis ? <RouteSynopsisLine synopsis={synopsis} /> : null}
+        {headline ? (
+          <span className="truncate text-[10px] text-muted-foreground">{headline}</span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+interface HudWalletRowProps {
+  credits: number;
+  energy: number;
+  regenLabel?: string;
+  stats?: HudStats;
+}
+
+/** Row 2: Credits, Energy, regen, then the compact counters. */
+function HudWalletRow({ credits, energy, regenLabel, stats }: HudWalletRowProps) {
+  return (
+    <div className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1">
+      <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <StatusBadge tone="default" compact>
+            {credits}
+          </StatusBadge>
+          <span className="text-[10px] text-muted-foreground">Credits</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <StatusBadge tone="default" compact>
+            {formatHudEnergy(energy)}
+          </StatusBadge>
+          <span className="text-[10px] text-muted-foreground">EN</span>
+        </div>
+        {regenLabel ? (
+          <span className="shrink-0 text-[10px] text-muted-foreground">{regenLabel}</span>
+        ) : null}
+      </div>
+      {stats ? <HudStatChips stats={stats} /> : null}
+    </div>
+  );
+}
+
 /**
  * TopHudBar — read-only HUD pinned at the top of the Screen shell (in normal
  * flow, so the middle content and drawer never render underneath it).
- * Row 1: screen title, then route leg (while a route is underway) + location
- * (system › body). Row 2: Credits, Energy, regen, then compact counters (contracts
- * held, distinct cargo elements).
+ * Row 1: screen title, then route leg (while a route is underway), the route
+ * synopsis ("Sol · 3 stops to Kepler") or location (system › body). Row 2:
+ * Credits, Energy, regen, then compact counters (mining progress, codex
+ * discovered/total, contracts held, distinct cargo elements).
  */
 export function TopHudBar({
   systemName,
@@ -113,37 +212,8 @@ export function TopHudBar({
       )}
     >
       <div className="flex flex-col gap-1 px-2">
-        <div className="flex w-full items-center justify-between gap-2">
-          <span className="truncate text-sm font-semibold text-foreground">{title}</span>
-          <div className="flex min-w-0 items-center gap-2">
-            {stats?.routeLeg ? <RouteLegChip leg={stats.routeLeg} /> : null}
-            {location ? (
-              <span className="truncate text-[10px] text-muted-foreground">{location}</span>
-            ) : null}
-          </div>
-        </div>
-        <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5">
-              <StatusBadge tone="default" compact>
-                {credits}
-              </StatusBadge>
-              <span className="text-[10px] text-muted-foreground">Credits</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <StatusBadge tone="default" compact>
-                {formatHudEnergy(energy)}
-              </StatusBadge>
-              <span className="text-[10px] text-muted-foreground">EN</span>
-            </div>
-            {regenLabel ? (
-              <StatusBadge tone="secondary" compact className="shrink-0">
-                {regenLabel}
-              </StatusBadge>
-            ) : null}
-          </div>
-          {stats ? <HudStatChips stats={stats} /> : null}
-        </div>
+        <HudTitleRow title={title} stats={stats} location={location} />
+        <HudWalletRow credits={credits} energy={energy} regenLabel={regenLabel} stats={stats} />
       </div>
     </div>
   );

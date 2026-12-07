@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Map, Navigation, Store } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Map, Navigation, ScanSearch, Store } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { BodyInfoCard } from '@/components/screens/BodyInfoCard';
 import type { RouteSummary } from '@/engine/mapTypes';
@@ -13,7 +13,7 @@ export interface StarSystemActionDockProps {
   selectedBody?: CelestialBody;
   /** Name of the selected body's parent planet (moons only). */
   selectedBodyParentName?: string;
-  /** Fired when the player taps Go to <body>. */
+  /** Fired when the player taps Scan <body> (Go to <body> once scanned). */
   onGoToBody?: (body: CelestialBody) => void;
   /** Fired when the player taps Back to Spaceport. */
   onOpenSpaceport?: () => void;
@@ -63,10 +63,12 @@ function StarChartButton({ primary, onClick }: { primary: boolean; onClick: () =
   );
 }
 
+/** Scan <body> while the body is unscanned; once scanned there is nothing to scan, so Go to. */
 function GoToBodyButton({ body, onGo }: { body: CelestialBody; onGo: (b: CelestialBody) => void }) {
+  const Icon = body.scanned ? Navigation : ScanSearch;
   return (
     <ActionButton variant="default" className={DOCK_BUTTON_CLASS} onClick={() => onGo(body)}>
-      <Navigation className="mr-2 h-4 w-4" /> Go to {body.name}
+      <Icon className="mr-2 h-4 w-4" /> {body.scanned ? 'Go to' : 'Scan'} {body.name}
     </ActionButton>
   );
 }
@@ -126,7 +128,7 @@ function RouteAndChartButtons({
 /**
  * StarSystemActionDock — state-change action bar for the star system hub, so the
  * player is never stuck here. Exactly one primary CTA, in this order of priority:
- *  - Go to <body> (when a planet or moon is selected; its info card sits above)
+ *  - Scan <body> (when a planet or moon is selected; its info card sits above)
  *  - Continue Route (when a route is plotted), else Open Star Chart (plan one)
  * The rest are secondary; Back to Spaceport only appears at systems that have one.
  */

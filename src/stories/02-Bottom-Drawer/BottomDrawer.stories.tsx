@@ -9,9 +9,24 @@ import {
 } from '@/components/layout/BottomDrawer';
 
 const MOCK_LOG_ENTRIES = [
-  { timestamp: Date.now() - 3000, phase: 'landing', message: 'Landing approach initiated' },
-  { timestamp: Date.now() - 2000, phase: 'landing_complete', message: 'Landed on Mars' },
-  { timestamp: Date.now() - 1000, phase: 'mining_started', message: 'Mining operation started' },
+  {
+    timestamp: Date.now() - 3000,
+    phase: 'Orbit → Descent',
+    message: 'Began descent to Mars',
+    category: 'exploration' as const,
+  },
+  {
+    timestamp: Date.now() - 2000,
+    phase: 'Descent → Mining',
+    message: 'Landed on Mars',
+    category: 'exploration' as const,
+  },
+  {
+    timestamp: Date.now() - 1000,
+    phase: 'Mining',
+    message: 'Mined 1 Iron (Fe) on Mars',
+    category: 'mining' as const,
+  },
 ];
 
 const MOCK_NAV_DATA: BottomDrawerTabData = {

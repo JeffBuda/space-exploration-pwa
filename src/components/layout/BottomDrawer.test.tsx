@@ -53,7 +53,7 @@ describe('BottomDrawer tab set', () => {
     const names = within(screen.getByTestId('bottom-drawer'))
       .getAllByRole('tab')
       .map((tab) => tab.getAttribute('aria-label'));
-    expect(names).toEqual(['Nav', 'Cargo', 'Co-Pilot', 'Debug Log', 'Game', 'Goals', 'Debug']);
+    expect(names).toEqual(['Nav', 'Cargo', 'Co-Pilot', 'Log', 'Game', 'Goals', 'Debug']);
     expect(names).not.toContain('Codex');
   });
 
@@ -200,12 +200,12 @@ describe('BottomDrawer overlay', () => {
     expect(drawerState()).toBe('collapsed');
   });
 
-  it('Go! in the Nav tab engages warp and closes the drawer', async () => {
+  it('Set Route in the Nav tab engages warp and closes the drawer', async () => {
     const onGo = vi.fn();
     render(<Harness onGo={onGo} />);
     await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
     expect(drawerState()).toBe('fullscreen');
-    await userEvent.click(screen.getByRole('button', { name: 'Go!' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Set Route' }));
     expect(onGo).toHaveBeenCalledTimes(1);
     expect(drawerState()).toBe('collapsed');
   });

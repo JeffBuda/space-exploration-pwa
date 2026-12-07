@@ -64,7 +64,7 @@ const TAB_LABELS: Record<BottomDrawerTab, string> = {
   nav: 'Nav',
   cargo: 'Cargo',
   chat: 'Co-Pilot',
-  log: 'Debug Log',
+  log: 'Log',
   game: 'Game',
   achievements: 'Goals',
   debug: 'Debug',

@@ -132,7 +132,7 @@ test.describe('Spaceport Job Board', () => {
     await expect(page.locator(MAP_SELECTOR)).toBeVisible();
     await page.waitForTimeout(500);
     await tap(page, page.locator(`svg g[aria-label="${destination}"]`));
-    await tap(page, page.getByRole('button', { name: 'Go!', exact: true }));
+    await tap(page, page.getByRole('button', { name: 'Set Route', exact: true }));
     await expect(page.getByText('Warp progress')).toBeVisible();
 
     const goFaster = page.getByRole('button', { name: /Go Faster/ });

@@ -6,6 +6,7 @@ import type { GameState, GameAction } from './gameStateMachine.types';
 import {
   GAME_CONSTANTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
+  PIRATE_EVASION,
   TOTAL_CODEX_ELEMENTS,
 } from './constants';
 import { createScopedRng } from './codexNaming';
@@ -81,7 +82,7 @@ export function resetNewRun(state: GameState): GameState {
     gamePhase: 'SPACEPORT_WELCOME',
     descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
-    ambushRemainingSeconds: 0,
+    evasionProgress: 0,
     miningProgressSeconds: 0,
   };
 }
@@ -352,16 +353,6 @@ function timeSkipOrbitingBody(state: GameState, skip: number): GameState {
   return next;
 }
 
-function timeSkipPirateEncounter(state: GameState, skip: number): GameState {
-  if (state.ambushRemainingSeconds <= 0) return state;
-  const remaining = Math.max(0, state.ambushRemainingSeconds - skip);
-  let next = { ...state, ambushRemainingSeconds: remaining };
-  if (remaining <= 0) {
-    next = { ...next, gamePhase: 'PIRATE_LOSS' };
-  }
-  return next;
-}
-
 export function handleTimeSkipClick(state: GameState, action: GameAction): GameState {
   const { comboTier, destinationHasSpaceport } = (
     action as { payload: { comboTier: number; destinationHasSpaceport?: boolean } }
@@ -380,12 +371,10 @@ export function handleTimeSkipClick(state: GameState, action: GameAction): GameS
     case 'ORBITING_BODY':
       next = timeSkipOrbitingBody(next, skip);
       break;
-    case 'PIRATE_ENCOUNTER':
-      next = timeSkipPirateEncounter(next, skip);
-      break;
     case 'LANDED_MINING':
       next = advanceMiningTime(next, skip);
       break;
+    case 'PIRATE_ENCOUNTER': // the ambush is fought with EVASIVE_MANEUVERS, not time-skips
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
@@ -413,7 +402,7 @@ export function handleCancelHop(state: GameState): GameState {
     activeRoute: [],
     activeHop: null,
     ambushTriggeredThisLeg: false,
-    ambushRemainingSeconds: 0,
+    evasionProgress: 0,
     gamePhase: 'STAR_SYSTEM_HUB',
   };
 }
@@ -428,26 +417,37 @@ export function handleTriggerPirateAmbush(state: GameState): GameState {
     ...state,
     ambushTriggeredThisLeg: true,
     gamePhase: 'PIRATE_ENCOUNTER',
-    ambushRemainingSeconds: 30,
+    evasionProgress: PIRATE_EVASION.START,
   };
 }
 
 // ── Pirate encounter ─────────────────────────────────────────────────────────
 
-export function handleEvadePulse(state: GameState, action: GameAction): GameState {
-  if (!(action as { payload: { evaded: boolean } }).payload.evaded) {
-    return { ...state, gamePhase: 'PIRATE_LOSS', ambushRemainingSeconds: 0 };
-  }
+/** Meter points one Evasive Maneuvers tap adds: the base gain plus a capped combo bonus. */
+function evasionTapGain(comboTier: number): number {
+  const tier = Math.min(Math.max(0, comboTier), PIRATE_EVASION.MAX_COMBO_TIER);
+  return PIRATE_EVASION.TAP_GAIN * (1 + tier * PIRATE_EVASION.COMBO_BONUS_PER_TIER);
+}
+
+/**
+ * One player tap in the ambush tug-of-war. Reaching 100 breaks free: the hop resumes
+ * and the evaded-pirates milestone counts. Taps outside an ambush are ignored.
+ */
+export function handleEvasiveManeuvers(state: GameState, action: GameAction): GameState {
+  if (state.gamePhase !== 'PIRATE_ENCOUNTER') return state;
+  const { comboTier } = (action as Extract<GameAction, { type: 'EVASIVE_MANEUVERS' }>).payload;
+  const progress = Math.min(100, state.evasionProgress + evasionTapGain(comboTier));
+  if (progress < 100) return { ...state, evasionProgress: progress };
   return {
     ...state,
     gamePhase: 'IN_TRANSIT',
-    ambushRemainingSeconds: 0,
+    evasionProgress: 0,
     milestones: bumpMilestone(state.milestones, 'piratesEvadedCount'),
   };
 }
 
 export function handlePirateBreach(state: GameState): GameState {
-  return { ...state, gamePhase: 'PIRATE_LOSS' };
+  return { ...state, gamePhase: 'PIRATE_LOSS', evasionProgress: 0 };
 }
 
 // ── Pirate loss ──────────────────────────────────────────────────────────────
@@ -487,7 +487,7 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
     return {
       ...next,
       ambushTriggeredThisLeg: false,
-      ambushRemainingSeconds: 0,
+      evasionProgress: 0,
       lastSpaceportSystemId: destinationHasSpaceport
         ? state.currentLocationId
         : state.lastSpaceportSystemId,
@@ -514,7 +514,7 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
 // - IN_TRANSIT: warp hop countdown, ambush trigger check
 // - ORBITING_BODY: scan countdown
 // - LANDING_APPROACH: descent countdown
-// - PIRATE_ENCOUNTER: ambush evasion countdown
+// - PIRATE_ENCOUNTER: ambush evasion tug-of-war (pirate pressure drains the meter)
 // - All phases: passive solar energy regeneration
 
 function applySolarRegen(state: GameState, deltaSeconds: number): GameState {
@@ -566,13 +566,12 @@ function tickLandingApproach(state: GameState, deltaSeconds: number): GameState 
 }
 
 function tickPirateEncounter(state: GameState, deltaSeconds: number): GameState {
-  if (state.ambushRemainingSeconds <= 0) return state;
-  const remaining = Math.max(0, state.ambushRemainingSeconds - deltaSeconds);
-  let next = { ...state, ambushRemainingSeconds: remaining };
-  if (remaining <= 0) {
-    next = { ...next, gamePhase: 'PIRATE_LOSS' };
-  }
-  return next;
+  const progress = Math.max(
+    0,
+    state.evasionProgress - PIRATE_EVASION.PRESSURE_PER_SECOND * deltaSeconds
+  );
+  if (progress > 0) return { ...state, evasionProgress: progress };
+  return { ...state, evasionProgress: 0, gamePhase: 'PIRATE_LOSS' };
 }
 
 export function handleTick(state: GameState, action: GameAction): GameState {

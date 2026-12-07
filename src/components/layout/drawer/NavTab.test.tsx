@@ -176,28 +176,28 @@ describe('NavTab', () => {
     expect(screen.queryByRole('button', { name: /Load Route/ })).not.toBeInTheDocument();
   });
 
-  it('Go! engages the route and Clear clears it', async () => {
+  it('Set Route engages the route and Clear clears it', async () => {
     const onEngageWarp = vi.fn();
     const onClearRoute = vi.fn();
     renderNav({ onEngageWarp, onClearRoute });
-    await userEvent.click(screen.getByRole('button', { name: 'Go!' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Set Route' }));
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(onEngageWarp).toHaveBeenCalledTimes(1);
     expect(onClearRoute).toHaveBeenCalledTimes(1);
   });
 
-  it('disables Go! and Clear when no route is plotted', () => {
+  it('disables Set Route and Clear when no route is plotted', () => {
     renderNav({
       activeRoute: [],
       summary: { ...SUMMARY, legs: [], totalEnergyCost: 0, totalDurationSeconds: 0 },
     });
-    expect(screen.getByRole('button', { name: 'Go!' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Set Route' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
   });
 
-  it('disables Go! and explains the shortfall when the route is unaffordable', () => {
+  it('disables Set Route and explains the shortfall when the route is unaffordable', () => {
     renderNav({ summary: { ...SUMMARY, canAfford: false, energyShortfall: 3 } });
-    expect(screen.getByRole('button', { name: 'Go!' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Set Route' })).toBeDisabled();
     expect(screen.getByText(/Insufficient Energy \(Need 3 EN/)).toBeInTheDocument();
   });
 
@@ -216,17 +216,17 @@ describe('NavTab', () => {
     const scroll = screen.getByTestId('nav-scroll-area');
     expect(scroll.contains(dock)).toBe(false);
     expect(dock).toContainElement(screen.getByRole('button', { name: 'Scan System (5 EN)' }));
-    // Nothing to clear or fly yet: no disabled Clear / Go! clutter next to the Scan CTA.
-    expect(screen.queryByRole('button', { name: 'Go!' })).not.toBeInTheDocument();
+    // Nothing to clear or fly yet: no disabled Clear / Set Route clutter next to the Scan CTA.
+    expect(screen.queryByRole('button', { name: 'Set Route' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
   });
 
-  it('keeps Scan primary and demotes Go! when a route is plotted from an unscanned system', () => {
+  it('keeps Scan primary and demotes Set Route when a route is plotted from an unscanned system', () => {
     renderNav({ isCurrentSystemScanned: false });
     const dock = screen.getByTestId('route-action-dock');
     expect(dock).toContainElement(screen.getByRole('button', { name: 'Scan System (5 EN)' }));
-    expect(dock).toContainElement(screen.getByRole('button', { name: 'Go!' }));
-    expect(screen.getByRole('button', { name: 'Go!' }).className).not.toMatch(/bg-primary/);
+    expect(dock).toContainElement(screen.getByRole('button', { name: 'Set Route' }));
+    expect(screen.getByRole('button', { name: 'Set Route' }).className).not.toMatch(/bg-primary/);
   });
 
   it('explains why Scan is disabled when energy is short', () => {

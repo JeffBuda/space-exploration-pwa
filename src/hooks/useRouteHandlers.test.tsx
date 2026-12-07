@@ -53,7 +53,7 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   elapsedSeconds: 0,
   descentRemainingSeconds: 0,
   scanRemainingSeconds: 0,
-  ambushRemainingSeconds: 0,
+  evasionProgress: 0,
   miningProgressSeconds: 0,
   milestones: INITIAL_MILESTONE_COUNTERS,
   unlockedAchievementIds: [],

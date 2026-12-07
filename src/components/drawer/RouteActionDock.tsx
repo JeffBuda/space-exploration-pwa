@@ -37,13 +37,13 @@ function DockHint({ children }: { children: React.ReactNode }) {
   return <div className="text-center text-xs text-[hsl(var(--color-danger))]">{children}</div>;
 }
 
-function ClearGoRow({
+function ClearSetRouteRow({
   summary,
-  isPrimaryGo,
+  isPrimarySetRoute,
   onClearRoute,
   onEngageWarp,
 }: Pick<RouteActionDockProps, 'summary' | 'onClearRoute' | 'onEngageWarp'> & {
-  isPrimaryGo: boolean;
+  isPrimarySetRoute: boolean;
 }) {
   const hasLegs = summary.legs.length > 0;
   return (
@@ -57,12 +57,12 @@ function ClearGoRow({
         Clear
       </ActionButton>
       <ActionButton
-        variant={isPrimaryGo ? 'default' : 'secondary'}
+        variant={isPrimarySetRoute ? 'default' : 'secondary'}
         disabled={!hasLegs || !summary.canAfford}
         onClick={onEngageWarp}
         className="flex-2"
       >
-        Go!
+        Set Route
       </ActionButton>
     </div>
   );
@@ -72,7 +72,7 @@ function ClearGoRow({
  * RouteActionDock — the Nav tab's call-to-action stack, pinned to the bottom of
  * the drawer panel (thumb reach), mirroring each screen's action dock.
  * Exactly one primary (blue) CTA: Scan System at the edge of the known map,
- * otherwise Go!. Clear / Go! are hidden while there is nothing to clear or fly.
+ * otherwise Set Route. Clear / Set Route are hidden while there is nothing to clear or fly.
  */
 export function RouteActionDock({
   summary,
@@ -100,9 +100,9 @@ export function RouteActionDock({
       ) : null}
       {needsScan ? <ScanSystemButton currentEnergy={currentEnergy} onScan={onScanSystem} /> : null}
       {!needsScan || hasLegs ? (
-        <ClearGoRow
+        <ClearSetRouteRow
           summary={summary}
-          isPrimaryGo={!needsScan}
+          isPrimarySetRoute={!needsScan}
           onClearRoute={onClearRoute}
           onEngageWarp={onEngageWarp}
         />

@@ -275,7 +275,10 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   }),
   CANCEL_HOP: bare('CANCEL_HOP'),
   TRIGGER_PIRATE_AMBUSH: bare('TRIGGER_PIRATE_AMBUSH'),
-  EVADE_PULSE: ({ i }) => ({ type: 'EVADE_PULSE', payload: { evaded: i.flag } }),
+  EVASIVE_MANEUVERS: ({ i }) => ({
+    type: 'EVASIVE_MANEUVERS',
+    payload: { comboTier: i.junk ? -i.b : i.b % 20 },
+  }),
   PIRATE_BREACH: bare('PIRATE_BREACH'),
   ACKNOWLEDGE_PIRATE_LOSS: (c) => ({
     type: 'ACKNOWLEDGE_PIRATE_LOSS',

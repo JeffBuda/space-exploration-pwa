@@ -79,7 +79,7 @@ describe('OrbitingActionDock', () => {
     expect(onApproachLanding).not.toHaveBeenCalled();
   });
 
-  it('scan finished: Accelerate Scan disappears, Approach / Prepare Landing appears', async () => {
+  it('scan finished: Accelerate Scan disappears, Land appears', async () => {
     const onApproachLanding = vi.fn();
     render(
       <OrbitingActionDock
@@ -92,7 +92,7 @@ describe('OrbitingActionDock', () => {
       />
     );
     expect(screen.queryByRole('button', { name: /Accelerate Scan/ })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Approach / Prepare Landing' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Land' }));
     expect(onApproachLanding).toHaveBeenCalledTimes(1);
   });
 });

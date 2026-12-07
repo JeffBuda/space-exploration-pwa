@@ -22,8 +22,10 @@ import {
 import {
   GAME_CONSTANTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
+  PIRATE_EVASION,
   TOTAL_CODEX_ELEMENTS,
 } from './constants';
+import { winAmbush } from '@/test/pirateHelpers';
 import {
   FULL_PERIODIC_ELEMENTS,
   generateUniverseFromSeed,
@@ -259,7 +261,7 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
     activeHop: hop(NODE_A, NODE_B),
     activeRoute: [NODE_B],
     ambushTriggeredThisLeg: true,
-    ambushRemainingSeconds: 30,
+    evasionProgress: 50,
     cargo: { Fe: 4 },
     credits: 50,
   }),
@@ -333,7 +335,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   TIME_SKIP_CLICK: { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } },
   CANCEL_HOP: { type: 'CANCEL_HOP' },
   TRIGGER_PIRATE_AMBUSH: { type: 'TRIGGER_PIRATE_AMBUSH' },
-  EVADE_PULSE: { type: 'EVADE_PULSE', payload: { evaded: true } },
+  EVASIVE_MANEUVERS: { type: 'EVASIVE_MANEUVERS', payload: { comboTier: 2 } },
   PIRATE_BREACH: { type: 'PIRATE_BREACH' },
   ACKNOWLEDGE_PIRATE_LOSS: {
     type: 'ACKNOWLEDGE_PIRATE_LOSS',
@@ -961,12 +963,12 @@ describe('TICK', () => {
   });
 
   describe('PIRATE_ENCOUNTER', () => {
-    it('counts the evasion window down, then PIRATE_LOSS at zero', () => {
-      const mid = run(PHASE_STATES.PIRATE_ENCOUNTER, tick(10));
-      expect(mid.ambushRemainingSeconds).toBe(20);
+    it('the pirates drain the evasion meter, then win (PIRATE_LOSS) at zero', () => {
+      const mid = run(PHASE_STATES.PIRATE_ENCOUNTER, tick(3));
+      expect(mid.evasionProgress).toBe(50 - 3 * PIRATE_EVASION.PRESSURE_PER_SECOND);
       expect(mid.gamePhase).toBe('PIRATE_ENCOUNTER');
       const lost = run(mid, tick(20));
-      expect(lost.ambushRemainingSeconds).toBe(0);
+      expect(lost.evasionProgress).toBe(0);
       expect(lost.gamePhase).toBe('PIRATE_LOSS');
     });
   });
@@ -975,7 +977,6 @@ describe('TICK', () => {
     for (const state of [
       orbiting({ scanRemainingSeconds: 0 }),
       landing({ descentRemainingSeconds: 0 }),
-      { ...PHASE_STATES.PIRATE_ENCOUNTER, ambushRemainingSeconds: 0 },
     ]) {
       expect(run(state, tick(10)).gamePhase).toBe(state.gamePhase);
     }
@@ -1038,22 +1039,9 @@ describe('TIME_SKIP_CLICK', () => {
     expect(run(unsafe, skip(5)).gamePhase).toBe('UNSAFE_RECOVERY');
   });
 
-  it('PIRATE_ENCOUNTER: skipping the window out → PIRATE_LOSS', () => {
-    const r = run(PHASE_STATES.PIRATE_ENCOUNTER, skip(30));
-    expect(r.gamePhase).toBe('PIRATE_LOSS');
-    expect(r.ambushRemainingSeconds).toBe(0);
-  });
-
   it.each(
     ALL_PHASES.filter(
-      (p) =>
-        ![
-          'IN_TRANSIT',
-          'ORBITING_BODY',
-          'LANDING_APPROACH',
-          'PIRATE_ENCOUNTER',
-          'LANDED_MINING',
-        ].includes(p)
+      (p) => !['IN_TRANSIT', 'ORBITING_BODY', 'LANDING_APPROACH', 'LANDED_MINING'].includes(p)
     )
   )('is inert (same reference) in %s', (phase) => {
     const state = PHASE_STATES[phase];
@@ -1090,7 +1078,7 @@ describe('CANCEL_HOP', () => {
   it('also clears an active ambush', () => {
     const r = run(PHASE_STATES.PIRATE_ENCOUNTER, { type: 'CANCEL_HOP' });
     expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(r.ambushRemainingSeconds).toBe(0);
+    expect(r.evasionProgress).toBe(0);
   });
 
   it('without an activeHop is a no-op', () => {
@@ -1118,11 +1106,11 @@ describe('pirates', () => {
   });
 
   describe('TRIGGER_PIRATE_AMBUSH', () => {
-    it('fires on a non-Sol leg: PIRATE_ENCOUNTER, 30s window, flag set', () => {
+    it('fires on a non-Sol leg: PIRATE_ENCOUNTER, meter at the start line, flag set', () => {
       const r = run(ambushable, { type: 'TRIGGER_PIRATE_AMBUSH' });
       expect(r.gamePhase).toBe('PIRATE_ENCOUNTER');
       expect(r.ambushTriggeredThisLeg).toBe(true);
-      expect(r.ambushRemainingSeconds).toBe(30);
+      expect(r.evasionProgress).toBe(PIRATE_EVASION.START);
     });
 
     it('Sol is immune', () => {
@@ -1132,14 +1120,14 @@ describe('pirates', () => {
 
     it('fires at most once per leg', () => {
       const once = run(ambushable, { type: 'TRIGGER_PIRATE_AMBUSH' });
-      const back = run(once, { type: 'EVADE_PULSE', payload: { evaded: true } });
+      const back = winAmbush(once);
       expect(back.gamePhase).toBe('IN_TRANSIT');
       expect(run(back, { type: 'TRIGGER_PIRATE_AMBUSH' })).toBe(back);
     });
 
     it('re-arms after the leg completes', () => {
       const once = run(ambushable, { type: 'TRIGGER_PIRATE_AMBUSH' });
-      const back = run(once, { type: 'EVADE_PULSE', payload: { evaded: true } });
+      const back = winAmbush(once);
       const arrived = run(back, tick(1000));
       expect(arrived.ambushTriggeredThisLeg).toBe(false);
       const nextLeg = {
@@ -1156,27 +1144,43 @@ describe('pirates', () => {
     });
   });
 
-  describe('EVADE_PULSE / PIRATE_BREACH', () => {
-    it('evaded → IN_TRANSIT and clears the window', () => {
-      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, {
-        type: 'EVADE_PULSE',
-        payload: { evaded: true },
-      });
-      expect(r.gamePhase).toBe('IN_TRANSIT');
-      expect(r.ambushRemainingSeconds).toBe(0);
+  describe('EVASIVE_MANEUVERS / PIRATE_BREACH', () => {
+    const maneuver = (comboTier: number): GameAction => ({
+      type: 'EVASIVE_MANEUVERS',
+      payload: { comboTier },
     });
-    it('not evaded → PIRATE_LOSS and clears the window', () => {
-      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, {
-        type: 'EVADE_PULSE',
-        payload: { evaded: false },
-      });
-      expect(r.gamePhase).toBe('PIRATE_LOSS');
-      expect(r.ambushRemainingSeconds).toBe(0);
+    it('a tap pushes the meter up by the base gain at combo 0', () => {
+      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, maneuver(0));
+      expect(r.gamePhase).toBe('PIRATE_ENCOUNTER');
+      expect(r.evasionProgress).toBe(50 + PIRATE_EVASION.TAP_GAIN);
     });
-    it('PIRATE_BREACH → PIRATE_LOSS', () => {
-      expect(run(PHASE_STATES.PIRATE_ENCOUNTER, { type: 'PIRATE_BREACH' }).gamePhase).toBe(
-        'PIRATE_LOSS'
+    it('a combo tier adds a bonus, capped at MAX_COMBO_TIER', () => {
+      const capped = 50 + PIRATE_EVASION.TAP_GAIN * (1 + PIRATE_EVASION.MAX_COMBO_TIER * 0.1);
+      expect(run(PHASE_STATES.PIRATE_ENCOUNTER, maneuver(5)).evasionProgress).toBeGreaterThan(
+        50 + PIRATE_EVASION.TAP_GAIN
       );
+      expect(run(PHASE_STATES.PIRATE_ENCOUNTER, maneuver(10)).evasionProgress).toBeCloseTo(capped);
+      expect(run(PHASE_STATES.PIRATE_ENCOUNTER, maneuver(99)).evasionProgress).toBeCloseTo(capped);
+      expect(run(PHASE_STATES.PIRATE_ENCOUNTER, maneuver(-4)).evasionProgress).toBe(
+        50 + PIRATE_EVASION.TAP_GAIN
+      );
+    });
+    it('reaching 100 breaks free: IN_TRANSIT, meter cleared, evasion counted', () => {
+      const r = winAmbush(PHASE_STATES.PIRATE_ENCOUNTER);
+      expect(r.gamePhase).toBe('IN_TRANSIT');
+      expect(r.evasionProgress).toBe(0);
+      expect(r.milestones.piratesEvadedCount).toBe(
+        PHASE_STATES.PIRATE_ENCOUNTER.milestones.piratesEvadedCount + 1
+      );
+    });
+    it('taps outside an ambush are inert', () => {
+      const state = PHASE_STATES.IN_TRANSIT;
+      expect(run(state, maneuver(3))).toBe(state);
+    });
+    it('PIRATE_BREACH → PIRATE_LOSS and clears the meter', () => {
+      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, { type: 'PIRATE_BREACH' });
+      expect(r.gamePhase).toBe('PIRATE_LOSS');
+      expect(r.evasionProgress).toBe(0);
     });
   });
 
@@ -1454,7 +1458,7 @@ describe('RESET_NEW_RUN', () => {
     routeSlots: { a: [NODE_A] },
     descentRemainingSeconds: 4,
     scanRemainingSeconds: 5,
-    ambushRemainingSeconds: 6,
+    evasionProgress: 6,
   });
 
   it('rebuilds a fresh deterministic universe and resets all progress', () => {
@@ -1477,7 +1481,7 @@ describe('RESET_NEW_RUN', () => {
       routeSlots: {},
       descentRemainingSeconds: 0,
       scanRemainingSeconds: 0,
-      ambushRemainingSeconds: 0,
+      evasionProgress: 0,
     });
     expect(r.originalSeed).not.toBe(dirty.originalSeed);
     expect(r.universeNodes).toEqual(generateUniverseFromSeed(r.originalSeed).universeNodes);

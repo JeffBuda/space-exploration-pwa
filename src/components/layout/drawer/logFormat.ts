@@ -1,94 +1,66 @@
 /**
- * Pure formatting for state-transition log entries displayed in the
- * Captain's Log drawer tab. Kept in a separate module so LogTab.tsx
- * remains a component-only file (React Fast Refresh rule).
+ * Pure formatting for state-transition log entries displayed in the Log drawer
+ * tab. Kept in a separate module so LogTab.tsx remains a component-only file
+ * (React Fast Refresh rule).
  */
-import {
-  formatProbeDiscovery,
-  formatProbeLaunch,
-  formatProbeNotice,
-  formatProbePurchase,
-} from '@/lib/probeView';
-import type { ProbeDirection, ProbeTierId, RetiredProbeNotice } from '@/engine/probe.types';
+import type { CelestialBody } from '@/engine/gameStateMachine.types';
+import type { StarNode } from '@/engine/mapTypes';
+import { describePhaseChange } from '@/lib/phaseLabels';
+import { describeEntry } from './logMessages';
+import { type LogEntry, type LogNames, type RawLogEntry } from './logTypes';
 
-export interface RawLogEntry {
-  seq?: number;
-  stateDiff?: Record<string, { prev: unknown; next: unknown }>;
-  timestampMs: number;
-  fromPhase: string;
-  toPhase: string;
-  action: { type: string; payload?: Record<string, unknown> } | undefined;
-}
+export type { LogCategory, LogEntry, LogNames, RawLogEntry } from './logTypes';
+export { LOG_CATEGORY_LABELS } from './logTypes';
 
-export interface LogEntry {
-  timestamp: number;
-  phase: string;
-  message: string;
-}
+/** Fallback names for entries whose ids can no longer be resolved. */
+export const PLAIN_LOG_NAMES: LogNames = { system: (id) => id, body: (id) => id };
 
-const ACTION_MESSAGES: Record<string, (payload: Record<string, unknown>) => string> = {
-  SELECT_BODY: (p) => `Selected body ${String(p.bodyId ?? '')}`,
-  EXECUTE_TRADE: (p) =>
-    `${String(p.direction).toUpperCase()} ${Number(p.quantity ?? 0)} ${String(p.symbol ?? '')}`,
-  ADVANCE_MINING: (p) => `Mined ${Number(p.units ?? 0)} ${String(p.elementSymbol ?? '')}`,
-  ENGAGE_WARP: () => 'Engaged warp drive',
-  ENTER_SPACEPORT: () => 'Entered spaceport',
-  UNDOCK_TO_ORBIT: () => 'Undocked to orbit',
-  LEAVE_MARKET: () => 'Left market',
-  TAKE_OFF: () => 'Take off',
-  BACK_TO_SYSTEM: () => 'Returned to system',
-  APPROACH_LANDING: () => 'Approach landing',
-  ABORT_LANDING: () => 'Aborted landing',
-  ACCEPT_TOW_RECOVERY: () => 'Accepted tow recovery',
-  RESET_NEW_RUN: () => 'New run started',
-  BUY_PROBE: (p) => formatProbePurchase(p.tierId as ProbeTierId),
-  LAUNCH_PROBE: (p) => formatProbeLaunch(p.tierId as ProbeTierId, p.direction as ProbeDirection),
-  DISMISS_PROBE_NOTICE: () => 'Dismissed probe report',
-};
-
-type StateDiff = NonNullable<RawLogEntry['stateDiff']>;
-
-/** Ids present in a logged `string[]` diff side but not in the other. */
-function addedIds(diff: StateDiff[string] | undefined): number {
-  if (!diff || !Array.isArray(diff.next)) return 0;
-  const before = new Set(Array.isArray(diff.prev) ? (diff.prev as unknown[]) : []);
-  return (diff.next as unknown[]).filter((id) => !before.has(id)).length;
-}
-
-/**
- * Probe milestones ride on time-driven entries (TICK / TIME_SKIP_CLICK), which have no
- * action message of their own: a probe losing contact, or charting new systems while the
- * ship stays put. Returns null when the diff holds no probe milestone.
- */
-function describeProbeMilestone(entry: RawLogEntry): string | null {
-  const diff = entry.stateDiff;
-  if (!diff) return null;
-  const notice = diff.latestRetiredProbeNotice?.next as RetiredProbeNotice | null | undefined;
-  if (notice) return formatProbeNotice(notice);
-  const shipMoved = 'currentLocationId' in diff || entry.fromPhase !== entry.toPhase;
-  const charted = addedIds(diff.revealedNodeIds);
-  return charted > 0 && !shipMoved ? formatProbeDiscovery(charted) : null;
-}
-
-/** Map a raw state-transition log entry into a human-readable Captain's Log row. */
-export function formatLogEntry(entry: RawLogEntry): LogEntry {
-  let message: string;
-  if (entry.action) {
-    const build = ACTION_MESSAGES[entry.action.type];
-    message = build
-      ? build(entry.action.payload ?? {})
-      : (describeProbeMilestone(entry) ?? entry.action.type);
-  } else {
-    message = 'Transition';
-  }
+/** Name lookups backed by the run's universe (bodies are indexed once, on first use). */
+export function createLogNames(
+  systems: Readonly<Record<string, Pick<StarNode, 'name'>>>,
+  bodiesBySystem: Readonly<Record<string, readonly Pick<CelestialBody, 'id' | 'name'>[]>>
+): LogNames {
+  let bodyNames: Map<string, string> | undefined;
   return {
-    timestamp: entry.timestampMs,
-    phase: `${entry.fromPhase} → ${entry.toPhase}`,
-    message,
+    system: (id) => systems[id]?.name ?? id,
+    body: (id) => {
+      bodyNames ??= new Map(
+        Object.values(bodiesBySystem).flatMap((bodies) => bodies.map((b) => [b.id, b.name]))
+      );
+      return bodyNames.get(id) ?? id;
+    },
   };
 }
 
-/** A high-priority `CONTRACT_EXPIRED` Log entry (rendered above the debug log). */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Concise local date and time: "Dec 6 14:32:07". */
+export function formatLogTimestamp(timestampMs: number): string {
+  const date = new Date(timestampMs);
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  return `${MONTHS[date.getMonth()]} ${date.getDate()} ${time}`;
+}
+
+/**
+ * Map a raw state-transition log entry into a human-readable Log row, or null for
+ * steady-state noise (tap and toggle actions that changed nothing worth reporting).
+ */
+export function formatLogEntry(
+  entry: RawLogEntry,
+  names: LogNames = PLAIN_LOG_NAMES
+): LogEntry | null {
+  const described = describeEntry(entry, names);
+  if (!described) return null;
+  return {
+    timestamp: entry.timestampMs,
+    phase: describePhaseChange(entry.fromPhase, entry.toPhase),
+    message: described.message,
+    category: described.category,
+  };
+}
+
+/** A high-priority `CONTRACT_EXPIRED` Log entry (rendered above the log). */
 export interface ContractAlertEntry {
   id: string;
   timestamp: number;

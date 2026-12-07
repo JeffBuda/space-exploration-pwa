@@ -280,15 +280,15 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     const bodyName = body.name;
     const elementName = element.name;
 
-    // Select the Safe starter body (info card), then Go to it → ORBITING_BODY.
+    // Select the Safe starter body (info card), then Scan it → ORBITING_BODY.
     await tap(page, page.getByRole('button', { name: bodyName, exact: false }).first());
-    await tap(page, page.getByRole('button', { name: `Go to ${bodyName}`, exact: true }));
+    await tap(page, page.getByRole('button', { name: `Scan ${bodyName}`, exact: true }));
     await expect(page.getByText(bodyName).first()).toBeVisible();
 
-    // Pre-scan: no Safe/Unsafe classification, Approach Landing not available.
+    // Pre-scan: no Safe/Unsafe classification, Land not available.
     await expect(page.getByText('Safe')).not.toBeVisible();
     await expect(page.getByText('Unsafe')).not.toBeVisible();
-    await expect(page.getByRole('button', { name: /Approach/, exact: false })).not.toBeVisible();
+    await expect(page.getByRole('button', { name: 'Land', exact: true })).not.toBeVisible();
 
     // Accelerate the scan until it completes.
     const scanClicker = page.getByRole('button', { name: /Accelerate Scan/, exact: false });
@@ -296,10 +296,10 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     await tapClickerUntil(page, scanClicker, scanComplete);
     await expect(scanComplete).toBeVisible();
 
-    // Post-scan: Safe badge + minable elements, Approach Landing enabled.
+    // Post-scan: Safe badge + minable elements, Land enabled.
     await expect(page.getByText('Safe')).toBeVisible();
     await expect(page.getByText(elementName).first()).toBeVisible();
-    const approach = page.getByRole('button', { name: /Approach/, exact: false });
+    const approach = page.getByRole('button', { name: 'Land', exact: true });
     await expect(approach).toBeVisible();
     await expect(approach).toBeEnabled();
     await tap(page, approach);
@@ -370,11 +370,11 @@ test.describe('UAT 3 — Unsafe Planet Soft-Failure Recovery', () => {
     });
     await seedGameRun(page, { state: unsafeSeed, lastTimestampMs: Date.now() });
 
-    // Orbited, scanned Unsafe body: classification visible, Approach enabled.
+    // Orbited, scanned Unsafe body: classification visible, Land enabled.
     await expect(page.getByText(unsafeName).first()).toBeVisible();
     await expect(page.getByText('Unsafe')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Approach/, exact: false })).toBeVisible();
-    await tap(page, page.getByRole('button', { name: /Approach/, exact: false }));
+    await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
+    await tap(page, page.getByRole('button', { name: 'Land', exact: true }));
 
     // Complete descent → UNSAFE_RECOVERY (modal, not a game-over reset).
     const descentClicker = page.getByRole('button', {
@@ -487,8 +487,8 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     await expect(page.getByText('Anchored Itinerary (1 Hops)')).toBeVisible();
 
     // Engage warp, accelerate through transit with the time-skip clicker, arrive at the HUB.
-    // Go! closes the drawer on its own (no manual collapse step).
-    await tap(page, page.getByRole('button', { name: 'Go!', exact: true }));
+    // Set Route closes the drawer on its own (no manual collapse step).
+    await tap(page, page.getByRole('button', { name: 'Set Route', exact: true }));
     await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
     await tapClickerUntil(
@@ -563,8 +563,8 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     expect(await topHudEnergy(page)).toBe(100); // energy not spent until engage
 
     // Engage warp → full-viewport StarTravelScreen, bottom drawer hidden.
-    // Go! closes the drawer on its own (no manual collapse step).
-    await tap(page, page.getByRole('button', { name: 'Go!', exact: true }));
+    // Set Route closes the drawer on its own (no manual collapse step).
+    await tap(page, page.getByRole('button', { name: 'Set Route', exact: true }));
     await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
 
@@ -580,7 +580,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
 });
 
 // ── UAT 5 — Pirate Ambush Evasion ───────────────────────────────────────────
-// The empty-hold breach (ambush expiry → -5 EN) is covered by the engine tests in
+// The empty-hold breach (meter drained to 0 → -5 EN) is covered by the engine tests in
 // gameStateMachine.test.ts and the PirateLossScreen component test.
 
 const pirateOriginId = getFirstNeighborId();
@@ -589,6 +589,7 @@ const pirateOriginName = nodeName(pirateOriginId);
 
 const pirateSeed = buildSeedState({
   gamePhase: 'PIRATE_ENCOUNTER',
+  evasionProgress: 50,
   credits: 100,
   currentEnergy: 50,
   maxEnergy: 100,
@@ -614,33 +615,23 @@ const pirateSeed = buildSeedState({
 });
 
 test.describe('UAT 5 — Pirate Ambush Evasion', () => {
-  test('5A — rapid evasion returns to transit with energy intact', async ({ page }) => {
+  test('5A — tapping Evasive Maneuvers beats the pirates: back in transit with energy intact', async ({
+    page,
+  }) => {
     const tracked = attachErrorTracking(page);
     await seedGameRun(page, { state: pirateSeed, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
     const panel = page.locator('[data-testid="pirate-ambush-overlay"]');
-    const clicker = page.getByRole('button', { name: /Pulse Thrusters/, exact: false });
-    const continueTransit = page.getByRole('button', { name: 'Continue Transit', exact: true });
+    const clicker = page.getByRole('button', { name: 'Evasive Maneuvers!', exact: true });
     const warp = page.getByText('Warp progress');
+    await expect(page.getByRole('progressbar', { name: 'Evasion progress' })).toBeVisible();
 
-    // Continue Transit stays locked until the evasion meter is full (the
-    // locked/unlocked dock states are covered by the PirateScreenActionDock
-    // component test).
-    await expect(continueTransit).toBeDisabled();
-
-    // Fill the evasion meter (Pulse Thrusters cadence clicker). The clicker
-    // unmounts once the meter is full, so stop as soon as Continue Transit unlocks.
-    for (let i = 0; i < 60 && (await continueTransit.isDisabled()); i++) {
+    // Tug-of-war: the pirates drain the meter, every tap pushes it back up. Tap until the
+    // meter hits 100% and the ambush resolves into the warp screen (the clicker unmounts).
+    for (let i = 0; i < 60 && (await panel.isVisible()); i++) {
       await tap(page, clicker);
     }
-
-    // Meter full: still on the ambush screen (no loss applied), Continue Transit
-    // is the only way forward and resumes the hop.
-    await expect(continueTransit).toBeEnabled();
-    await expect(page.getByText(/Evasion complete/)).toBeVisible();
-    await expect(panel).toBeVisible();
-    await tap(page, continueTransit);
     await expect(warp).toBeVisible();
     await expect(panel).not.toBeVisible();
 
@@ -650,6 +641,19 @@ test.describe('UAT 5 — Pirate Ambush Evasion', () => {
     expect(Math.round(await topHudEnergy(page))).toBe(50);
 
     await assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5A');
+  });
+
+  test('5B — doing nothing lets the pirates drain the meter to 0 and raid the hold', async ({
+    page,
+  }) => {
+    const tracked = attachErrorTracking(page);
+    await seedGameRun(page, { state: pirateSeed, lastTimestampMs: Date.now() });
+
+    await expect(page.getByText('Pirate Interception!')).toBeVisible();
+    // 50% at 5%/s: the pirates win in ~10s without a single tap.
+    await expect(page.getByText('Pirate Loss')).toBeVisible({ timeout: 15_000 });
+
+    await assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5B');
   });
 });
 
