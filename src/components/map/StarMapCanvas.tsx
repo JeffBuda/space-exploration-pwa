@@ -80,7 +80,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     (e: React.WheelEvent<HTMLDivElement>) => {
       e.preventDefault();
       const delta = e.deltaY > 0 ? -0.25 : 0.25;
-      viewport.zoomBy(delta);
+      viewport.zoomBy(delta, viewport.localPoint(e.clientX, e.clientY));
     },
     [viewport]
   );
@@ -98,7 +98,6 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
       ref={viewport.containerRef}
       data-testid="star-map-canvas"
       data-low-zoom={viewport.transform.scale < MAP_LABEL_MIN_ZOOM}
-      style={{ '--map-scale': viewport.transform.scale } as React.CSSProperties}
       className="relative h-full min-h-[300px] w-full flex-1 touch-none overflow-hidden bg-background font-sans text-foreground select-none xl:min-h-0"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -109,9 +108,8 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
       <MapModeSwitcher mode={mode} onModeChange={onModeChange} />
       <ZoomControls scale={viewport.transform.scale} onZoom={viewport.zoomBy} />
       <svg className="h-full w-full">
-        <g
-          transform={`translate(${viewport.transform.x}, ${viewport.transform.y}) scale(${viewport.transform.scale})`}
-        >
+        {/* No group scale: stars are projected to screen px so zoom adds spacing, not font weight. */}
+        <g data-testid="star-map-scene">
           <RouteEdgeLayer
             edges={edges}
             nodes={nodes}
@@ -119,6 +117,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
             activeRoute={activeRoute}
             showLabels={showLabels}
             activeTransit={activeTransit}
+            projection={viewport.projection}
           />
           <StarNodeLayer
             nodes={nodeList}
@@ -129,9 +128,12 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
             hitSlopSize={viewport.hitSlopSize}
             onNodeTap={handleNodeTap}
             activeTransit={activeTransit}
+            projection={viewport.projection}
           />
-          {activeTransit ? <TransitMarker transit={activeTransit} nodes={nodes} /> : null}
-          <ProbeMarkerLayer markers={probeMarkers} nodes={nodes} />
+          {activeTransit ? (
+            <TransitMarker transit={activeTransit} nodes={nodes} projection={viewport.projection} />
+          ) : null}
+          <ProbeMarkerLayer markers={probeMarkers} nodes={nodes} projection={viewport.projection} />
         </g>
       </svg>
       <RecenterButton onClick={recenterOnShip} />

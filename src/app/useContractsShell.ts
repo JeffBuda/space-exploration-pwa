@@ -6,7 +6,7 @@ import type { LogEntry as LogEntryRecord } from '@/lib/logStorage';
 import { type DrawerTabId } from '@/components/layout/Screen';
 import { formatContractExpiredEntries } from '@/components/layout/drawer/logFormat';
 import type { HelpBarAlert } from '@/components/elements/HelpBar';
-import { getAvailableJobsForPort, getContractRoutes } from '@/engine/jobBoardGenerator';
+import { getAvailableContractsForPort, getContractRoutes } from '@/engine/contractEngine';
 import {
   buildDeliveryItems,
   formatExpiredContractMessage,
@@ -54,7 +54,7 @@ export function useContractsShell(
   const listings = useMemo(
     () =>
       state.gamePhase === 'SPACEPORT_JOB_BOARD'
-        ? getAvailableJobsForPort(state, state.currentLocationId)
+        ? getAvailableContractsForPort(state, state.currentLocationId)
         : [],
     // The engine filter reads only these slices; `state` itself changes every tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -174,6 +174,35 @@ describe('persistRun / loadSavedRun round trip', () => {
     expect(loaded?.state.elapsedSeconds).toBe(0);
   });
 
+  it('migrates contracts saved with a risk tier to a deadline bucket and keeps null timers', async () => {
+    const base = {
+      id: 'job-sol-1',
+      destinationSystemId: 'sys-001',
+      bidCredits: 300,
+      depositCredits: 30,
+      acceptedAtElapsedSeconds: 0,
+    };
+    const legacy = {
+      ...baseState(),
+      activeContracts: [
+        { ...base, riskTier: 'rush', timeLimitSeconds: 600, remainingSeconds: 120 },
+        { ...base, id: 'job-sol-2', timeLimitSeconds: null, remainingSeconds: null },
+        { ...base, id: 'job-sol-3', timeLimitSeconds: 2 * 86400, remainingSeconds: 5000 },
+        { ...base, id: 'job-sol-4', timeLimitSeconds: 3 * 3600, remainingSeconds: 5000 },
+      ],
+    } as unknown as GameState;
+    await persistRun(legacy, SAVED_AT);
+    const contracts = (await loadSavedRun())?.state.activeContracts ?? [];
+    expect(contracts.map((c) => c.deadlineBucket)).toEqual([
+      'sprint',
+      'untimed',
+      'multi_day',
+      'session',
+    ]);
+    expect(contracts.map((c) => c.remainingSeconds)).toEqual([120, null, 5000, 5000]);
+    expect('riskTier' in contracts[0]).toBe(false);
+  });
+
   it('rejects a save with malformed contracts', async () => {
     const bad = { ...baseState(), activeContracts: [{ id: 1 }] } as unknown as GameState;
     await persistRun(bad, SAVED_AT);

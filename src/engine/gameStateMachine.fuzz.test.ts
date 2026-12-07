@@ -28,7 +28,7 @@ import {
   type GameState,
 } from './gameStateMachine';
 import { resolveOfflineProgression } from './offlineProgression';
-import { generatePortContractCatalog } from './jobBoardGenerator';
+import { generatePortContractCatalog } from './contractEngine';
 import { getDirectNeighborIds } from './starMapDiscovery';
 import { PROBE_DIRECTIONS } from './probeEngine';
 import { ELEMENTS } from '@/lib/elements';
@@ -194,7 +194,7 @@ const FALLBACK_CONTRACT: ContractListing = {
   id: 'job-none-0',
   kind: 'passenger',
   distanceTier: 'local',
-  riskTier: 'standard',
+  deadlineBucket: 'session',
   passengerName: 'Nobody Atall',
   originSystemId: 'sol',
   destinationSystemId: 'no-such-node',

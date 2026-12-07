@@ -1,6 +1,7 @@
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { buildAnchoredChain } from '@/engine/routeEngine';
 import type { ActiveTransitVisual, RouteEdge, StarNode } from '@/engine/mapTypes';
+import type { MapProjection } from '@/lib/mapProjection';
 import { RouteEdge as RouteEdgeView } from './RouteEdge';
 
 export interface RouteEdgeLayerProps {
@@ -14,6 +15,8 @@ export interface RouteEdgeLayerProps {
   showLabels: boolean;
   /** The ship's live position on a lane, or null when it is stationary. */
   activeTransit?: ActiveTransitVisual | null;
+  /** Zoom-aware screen projection (defaults to the 1:1 identity inside each edge). */
+  projection?: MapProjection;
 }
 
 /** True when `edge` is the lane the ship is flying (in either direction). */
@@ -50,6 +53,7 @@ export function RouteEdgeLayer({
   activeRoute,
   showLabels,
   activeTransit = null,
+  projection,
 }: RouteEdgeLayerProps) {
   const chain = buildAnchoredChain(currentLocationId, activeRoute);
   const hopByEdgeId = buildHopByEdgeId(chain, edges);
@@ -67,6 +71,7 @@ export function RouteEdgeLayer({
             hopNumber={hopNumber}
             travelMinutes={travelMinutesFor(edge.distanceLY)}
             showLabels={showLabels}
+            projection={projection}
             transit={isTransitEdge(edge, activeTransit) ? activeTransit : null}
           />
         );

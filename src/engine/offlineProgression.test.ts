@@ -77,11 +77,11 @@ describe('formatElapsedDuration', () => {
 // ── Contract expiry while offline ─────────────────────────────────────────────
 
 describe('offline contract timers', () => {
-  const contract = (remainingSeconds: number, id = 'job-sol-0') => ({
+  const contract = (remainingSeconds: number | null, id = 'job-sol-0') => ({
     id,
     kind: 'element_supply' as const,
     distanceTier: 'local' as const,
-    riskTier: 'priority' as const,
+    deadlineBucket: 'sprint' as const,
     elementSymbol: 'Fe',
     elementQuantity: 4,
     originSystemId: 'sol',
@@ -122,6 +122,17 @@ describe('offline contract timers', () => {
       }),
     ]);
     expect(r.state.recentExpiredContracts).toEqual(r.summary.expiredContracts);
+  });
+
+  it('leaves a No-deadline contract untouched through a month away, expiring only timed ones', () => {
+    const state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      activeContracts: [contract(null, 'job-sol-0'), contract(900, 'job-sol-1')],
+    });
+    const r = resolve(state, NOW_MS - 30 * 86_400_000);
+    expect(r.state.activeContracts.map((c) => c.id)).toEqual(['job-sol-0']);
+    expect(r.state.activeContracts[0].remainingSeconds).toBeNull();
+    expect(r.summary.expiredContracts?.map((n) => n.id)).toEqual(['job-sol-1']);
   });
 
   it('also expires contracts while a transit is resolved offline', () => {

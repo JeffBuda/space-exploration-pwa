@@ -21,7 +21,7 @@ export interface HelpBarControl {
 /** Everything the contract UI reads, resolved once per render from engine state. */
 export interface ContractsView {
   nameOf: SystemNameResolver;
-  /** Fog-of-war filtered listings at the current port (engine `getAvailableJobsForPort`). */
+  /** Fog-of-war filtered listings at the current port (engine `getAvailableContractsForPort`). */
   listings: readonly ContractListing[];
   /** System ids from this port to each listing's destination (engine `getContractRoutes`). */
   routes: Readonly<Record<string, readonly string[]>>;

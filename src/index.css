@@ -189,6 +189,11 @@
     animation: hyperlane-flow 1.2s linear infinite;
   }
 
+  /* Star Map glyphs are drawn at screen-pixel size; strokes never thicken with the glyph scale. */
+  .map-glyph * {
+    vector-effect: non-scaling-stroke;
+  }
+
   .animate-ship-pulse {
     animation: element-pulse-glow 2s ease-in-out infinite;
   }
@@ -316,32 +321,22 @@
   [data-desktop-density] [data-testid='top-hud-bar'] {
     gap: var(--density-gap);
   }
+}
 
-  /*
-   * Star Map labels: under 0.7x (data-low-zoom on the canvas) crowded star names and lane
-   * pills fade out so they stop overlapping. The current system, route stops/hops and the
-   * node under the pointer stay readable, drawn at a constant on-screen size via --map-scale.
-   * Nodes keep their hit targets either way.
-   */
-  [data-desktop-density] .star-map-label {
-    transition: opacity 150ms ease-out;
-  }
-  [data-desktop-density] [data-low-zoom='true'] .star-map-label:not([data-essential='true']) {
-    opacity: 0;
-  }
-  [data-desktop-density] [data-low-zoom='true'] g[role='button']:hover .star-map-label {
-    opacity: 1;
-  }
-  [data-desktop-density] [data-low-zoom='true'] .star-map-label[data-node-label='true'] {
-    transform-origin: 0 0;
-  }
-  [data-desktop-density]
-    [data-low-zoom='true']
-    .star-map-label[data-node-label='true'][data-essential='true'],
-  [data-desktop-density]
-    [data-low-zoom='true']
-    g[role='button']:hover
-    .star-map-label[data-node-label='true'] {
-    transform: scale(calc(0.8 / var(--map-scale, 1)));
-  }
+/*
+ * Star Map labels (every viewport, not just the desktop deck): under 0.7x
+ * (data-low-zoom on the canvas) crowded star names and lane pills fade out so they stop
+ * overlapping. The current system, route stops/hops and the node under the pointer stay
+ * readable. Labels are drawn at a clamped screen size, never scaled with the zoom, so
+ * spreading the stars (not shrinking the type) is what clears the clutter. Nodes keep
+ * their hit targets either way.
+ */
+.star-map-label {
+  transition: opacity 150ms ease-out;
+}
+[data-low-zoom='true'] .star-map-label:not([data-essential='true']) {
+  opacity: 0;
+}
+[data-low-zoom='true'] g[role='button']:hover .star-map-label {
+  opacity: 1;
 }

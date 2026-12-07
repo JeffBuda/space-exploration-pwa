@@ -11,7 +11,7 @@ import type {
   ActiveContract,
   ContractDistanceTier,
   ContractListing,
-  ContractRiskTier,
+  ContractDeadlineBucket,
   ExpiredContractNotice,
   GameState,
 } from '@/engine/gameStateMachine.types';
@@ -26,11 +26,14 @@ export const DISTANCE_TIER_LABELS: Readonly<Record<ContractDistanceTier, string>
   epic: 'Epic',
 };
 
-export const RISK_TIER_LABELS: Readonly<Record<ContractRiskTier, string>> = {
-  standard: 'Standard',
-  priority: 'Priority',
-  rush: 'Rush',
+export const DEADLINE_BUCKET_LABELS: Readonly<Record<ContractDeadlineBucket, string>> = {
+  sprint: 'Sprint',
+  session: 'Session',
+  multi_day: 'Multi-Day',
+  untimed: 'No deadline',
 };
+
+const NO_DEADLINE = 'No deadline';
 
 type OrderFields = Pick<
   ContractListing,
@@ -46,9 +49,20 @@ export function contractOrderLabel(contract: OrderFields): string {
   return name ? `${base} (${name})` : base;
 }
 
-/** Countdown / time-limit text, e.g. `1h 5m 3s`; rounds up so 0.4s still reads `1s`. */
-export function formatContractTime(seconds: number): string {
+/** Live countdown text, e.g. `1h 5m 3s` (rounds up so 0.4s reads `1s`); `No deadline` for null. */
+export function formatContractTime(seconds: number | null): string {
+  if (seconds === null) return NO_DEADLINE;
   return formatElapsedDurationDHMS(Math.ceil(Math.max(0, seconds)));
+}
+
+/** Compact window label for a listing: `5m`, `45m`, `8h`, `3d`, or `No deadline`. */
+export function formatDeadlineLabel(timeLimitSeconds: number | null): string {
+  if (timeLimitSeconds === null || timeLimitSeconds <= 0) return NO_DEADLINE;
+  const whole = Math.ceil(timeLimitSeconds);
+  if (whole % 86400 === 0) return `${whole / 86400}d`;
+  if (whole % 3600 === 0) return `${whole / 3600}h`;
+  if (whole % 60 === 0) return `${whole / 60}m`;
+  return formatContractTime(whole);
 }
 
 export function formatSlotUsage(activeCount: number): string {
@@ -104,7 +118,7 @@ export function formatExpiredContractMessage(
     `Contract expired: ${notice.title} (${route}). ` +
     `Deposit forfeited: -${notice.depositCredits} CR. ` +
     `Contract value: ${notice.bidCredits} CR. ` +
-    `${formatSlotUsage(activeCount)} slots active.`
+    `${activeCount}/${MAX_ACTIVE_CONTRACTS} active.`
   );
 }
 

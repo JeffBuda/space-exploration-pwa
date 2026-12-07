@@ -15,4 +15,4 @@ export {
 export { createInitialGameState } from '../engine/gameStateMachine';
 export type { ContractListing, GameState } from '../engine/gameStateMachine.types';
 export { computeRouteSummary } from '../engine/routeEngine';
-export { getAvailableJobsForPort } from '../engine/jobBoardGenerator';
+export { getAvailableContractsForPort } from '../engine/contractEngine';
