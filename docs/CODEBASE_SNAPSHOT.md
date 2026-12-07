@@ -174,11 +174,13 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/knownMap.ts`
 - `src/lib/logStorage.ts`
 - `src/lib/market.ts`
+- `src/lib/noop.ts`
 - `src/lib/persistence.ts`
 - `src/lib/phaseLabels.ts`
 - `src/lib/probeView.ts`
 - `src/lib/pwaManifest.ts`
 - `src/lib/pwaUpdateStore.ts`
+- `src/lib/records.ts`
 - `src/lib/registerServiceWorker.ts`
 - `src/lib/shipCopilotParser.ts`
 - `src/lib/starmap.ts`
@@ -466,7 +468,7 @@ export function getEdgeTravelMetrics(distanceLY: number): { … }
 
 ```ts
 export interface LogContext { readonly locationId: string; readonly selectedBodyId: string | null; readonly hopFromId: string | null; readonly hopToId: string | null; }
-export interface StateTransitionLogEntry { seq: number; timestampMs: number; action: GameAction; fromPhase: GamePhase; toPhase: GamePhase; stateDiff: Record<string, { prev: unknown; next: unknown }>; …
+export interface StateTransitionLogEntry { seq: number; timestampMs: number; action: GameAction; fromPhase: GamePhase; toPhase: GamePhase; stateDiff: Partial<Record<string, { prev: unknown; next: unkn …
 export interface StateLoggerOptions { clock: () => number; onEntry: (entry: StateTransitionLogEntry) => void; executionTimer?: () => number; }
 export function withStateTransitionLogging( reducer: (state: GameState, action: GameAction) => GameState, options: StateLoggerOptions ): (state: GameState, action: GameAction) => GameState { … }
 export interface FormatDiagnosticBundleParams { entries: readonly StateTransitionLogEntry[]; errors: readonly { timestampMs: number; message: string; type: string }[]; initialSnapshot: unknown; curren …
