@@ -6,7 +6,7 @@ import type { CopilotMessage, ConfirmationStatus } from '@/lib/copilotSession';
 import type { CopilotCard } from '@/lib/copilotTypes';
 import { cn } from '@/lib/utils';
 
-/** Render `**bold**` spans from the Co-Pilot's plain-text replies. */
+/** Render `**bold**` spans from the StarBot's plain-text replies. */
 function Emphasis({ text }: { text: string }) {
   return (
     <>
@@ -72,7 +72,7 @@ interface ChatBubbleProps {
   onViewOnMap: () => void;
 }
 
-/** One chat bubble: the player's text, or a Co-Pilot reply with its card, buttons and chips. */
+/** One chat bubble: the player's text, or a StarBot reply with its card, buttons and chips. */
 export function ChatBubble({
   message,
   pending,

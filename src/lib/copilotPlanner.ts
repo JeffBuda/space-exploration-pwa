@@ -1,11 +1,12 @@
 /**
  * Single entry point that resolves any Ship Co-Pilot command to a plan against the
- * current game state. Route/telemetry, read-only and gameplay commands each live in
- * their own planner module; this only routes by command kind.
+ * current game state. Route/telemetry, read-only, onboarding and gameplay commands each
+ * live in their own planner module; this only routes by command kind.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { planFlightCommand } from './copilotFlightPlanner';
 import { planInfoCommand } from './copilotInfoPlanner';
+import { isOnboardingCommand, planOnboardingCommand } from './copilotOnboardingPlanner';
 import { planRouteCommand } from './copilotRoutePlanner';
 import type { CopilotCommand, CopilotPlan, InfoCommand, RouteCommand } from './copilotTypes';
 
@@ -42,5 +43,6 @@ function isInfoCommand(command: CopilotCommand): command is InfoCommand {
 export function planCopilotCommand(command: CopilotCommand, state: GameState): CopilotPlan {
   if (isRouteCommand(command)) return planRouteCommand(command, state);
   if (isInfoCommand(command)) return planInfoCommand(command, state);
+  if (isOnboardingCommand(command)) return planOnboardingCommand(command, state);
   return planFlightCommand(command, state);
 }

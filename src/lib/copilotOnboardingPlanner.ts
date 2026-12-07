@@ -1,0 +1,168 @@
+/**
+ * Read-only onboarding answers for the Ship Co-Pilot: who StarBot is, how to win, where
+ * the ship is, and "how do I…" guidance tailored to the live screen and ship state.
+ * Nothing here dispatches an engine action; every reply is immediate.
+ */
+import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
+import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
+import { planWhere } from './copilotInfoPlanner';
+import { phaseLabel, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
+import { routeSummaryOf } from './copilotRoutePlanner';
+import type { CopilotCommand, CopilotPlan, HowToTopic, OnboardingCommand } from './copilotTypes';
+
+const ONBOARDING_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
+  'identity',
+  'win',
+  'location',
+  'howto',
+]);
+
+/** True for the read-only onboarding questions, which skip the confirmation step. */
+export function isOnboardingCommand(command: CopilotCommand): command is OnboardingCommand {
+  return ONBOARDING_KINDS.has(command.kind);
+}
+
+const SPACEPORT_SCREENS: ReadonlySet<GamePhase> = new Set([
+  'SPACEPORT_WELCOME',
+  'SPACEPORT_MARKET',
+  'SPACEPORT_JOB_BOARD',
+]);
+const HUB_SCREENS: ReadonlySet<GamePhase> = new Set(['STAR_SYSTEM_HUB', ...SPACEPORT_SCREENS]);
+const WARP_SCREENS: ReadonlySet<GamePhase> = new Set(['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME']);
+
+const IDENTITY_TEXT =
+  "Beep. I'm StarBot, your ship's onboard computer. I'm a scripted helper, not a language model: fixed rules, no guessing. I always ask before I act.";
+
+function winText(state: GameState): string {
+  const found = state.discoveredElementIds.length;
+  const remaining = Math.max(0, TOTAL_CODEX_ELEMENTS - found);
+  const progress = `Codex progress: ${found} / ${TOTAL_CODEX_ELEMENTS} elements discovered.`;
+  if (state.endlessMode) {
+    return `You are already in Endless Mode. Keep exploring; every new element still counts.\n${progress}`;
+  }
+  if (remaining === 0) {
+    return `Codex complete! Claim your victory, then continue in Endless Mode.\n${progress}`;
+  }
+  return `Win by discovering all ${TOTAL_CODEX_ELEMENTS} elements for the Periodic Table, ${remaining} to go. After that you can continue in Endless Mode.\n${progress}`;
+}
+
+function currentBodyName(state: GameState): string {
+  const body = (state.universeBodies[state.currentLocationId] ?? []).find(
+    (candidate) => candidate.id === state.selectedBodyId
+  );
+  return body?.name ?? systemNameOf(state, state.currentLocationId);
+}
+
+function hubNextStep(state: GameState): string {
+  if (state.activeRoute.length > 0) {
+    const first = routeSummaryOf(state).legs[0];
+    return `Your route is plotted: say "warp" to fly the first hop (${first?.energyCost ?? 0} EN).`;
+  }
+  const others = state.revealedNodeIds
+    .filter((id) => id !== state.currentLocationId)
+    .map((id) => systemNameOf(state, id));
+  if (others.length === 0) {
+    return 'No other systems are charted yet. Say "scan" to chart the lanes around you.';
+  }
+  return `Pick a destination: say "select ${others[0]}" (charted: ${others.slice(0, 4).join(', ')}).`;
+}
+
+/** One next-step hint per screen; the record is exhaustive, so every phase has an answer. */
+const NEXT_STEP: Record<GamePhase, (state: GameState) => string> = {
+  INSTALL_GATE: () => 'Finish the install to start your run.',
+  STAR_SYSTEM_HUB: hubNextStep,
+  SPACEPORT_WELCOME: () =>
+    'You are docked at a spaceport. Say "market" to trade, or "warp" to leave for the next system.',
+  SPACEPORT_MARKET: () =>
+    'You are at the market. Say "buy 3 <element>" or "sell 3 <element>", then confirm.',
+  SPACEPORT_JOB_BOARD: () => 'Jobs are listed here. Say "market" to trade or "warp" to leave.',
+  IN_TRANSIT: () => 'You are in transit. Say "where am i" for the ETA.',
+  ORBITING_BODY: (state) =>
+    `You are orbiting ${currentBodyName(state)}. Say "scan" to speed up the orbital scan, then "land" once it is complete.`,
+  LANDING_APPROACH: () => 'Touchdown is underway. You will be on the surface shortly.',
+  LANDED_MINING: () =>
+    'You are on the surface. Say "mine <element>", for example "mine Fe", or "takeoff" to leave.',
+  UNSAFE_RECOVERY: () => 'Use the on-screen buttons to recover from this hazard.',
+  PIRATE_ENCOUNTER: () => 'Pirates are on your lane. Use the on-screen buttons to respond.',
+  PIRATE_LOSS: () => 'Pirates took their toll. Use the on-screen buttons to continue.',
+  CODEX_VICTORY: () =>
+    'Codex complete! Continue in Endless Mode from the victory screen, or start a new run.',
+};
+
+function nextStepText(state: GameState): string {
+  return NEXT_STEP[state.gamePhase](state);
+}
+
+function scanText(state: GameState): string {
+  if (state.gamePhase === 'ORBITING_BODY') {
+    return 'Say "scan" to speed up the orbital scan. Once it finishes, say "land".';
+  }
+  if (HUB_SCREENS.has(state.gamePhase)) {
+    return 'Say "scan" to scan this system and chart its lanes and bodies.';
+  }
+  return 'Scanning happens in a star system (say "scan") or while orbiting a body (say "orbit <body>" first).';
+}
+
+function mineText(state: GameState): string {
+  if (state.gamePhase === 'LANDED_MINING') {
+    const body = (state.universeBodies[state.currentLocationId] ?? []).find(
+      (candidate) => candidate.id === state.selectedBodyId
+    );
+    const elements = body?.minableElements.join(', ') ?? 'none';
+    return `Say "mine <element>", for example "mine Fe". Minable here: ${elements}.`;
+  }
+  return 'Mining happens on the surface: orbit a body, say "scan", then "land" on a safe body and "mine <element>".';
+}
+
+function tradeText(state: GameState): string {
+  if (SPACEPORT_SCREENS.has(state.gamePhase)) {
+    return 'Say "market" to open the market, then "buy 3 <element>" or "sell 3 <element>". Each trade asks you to confirm.';
+  }
+  return 'Trading happens at a spaceport. Say "warp" to head to one, then "port" once you are there.';
+}
+
+function routeText(state: GameState): string {
+  if (HUB_SCREENS.has(state.gamePhase)) {
+    return `Say "select <system>" to plot a route. "undo" removes the last stop and "save route" stores it. You have ${Math.floor(state.currentEnergy)} EN.`;
+  }
+  return `Route planning is locked on the ${phaseLabel(state)} screen.`;
+}
+
+function warpText(state: GameState): string {
+  if (!WARP_SCREENS.has(state.gamePhase)) {
+    return `Warp starts from a star system or spaceport. You are on the ${phaseLabel(state)} screen.`;
+  }
+  if (state.activeRoute.length === 0) {
+    return 'No route yet. Say "select <system>" first, then "warp" to fly the first hop.';
+  }
+  return `Say "warp" to fly the first hop of your route (${routeSummaryOf(state).legs[0]?.energyCost ?? 0} EN).`;
+}
+
+const TOPIC_TEXT: Record<Exclude<HowToTopic, 'next'>, (state: GameState) => string> = {
+  scan: scanText,
+  mine: mineText,
+  trade: tradeText,
+  route: routeText,
+  warp: warpText,
+};
+
+function howToText(state: GameState, topic: HowToTopic): string {
+  if (topic === 'next') return `You are on the ${phaseLabel(state)} screen. ${nextStepText(state)}`;
+  return TOPIC_TEXT[topic](state);
+}
+
+/** Resolve one onboarding question against `state`. Read-only: no engine actions. */
+export function planOnboardingCommand(command: OnboardingCommand, state: GameState): CopilotPlan {
+  switch (command.kind) {
+    case 'identity':
+      return readOnlyPlan('Introduce StarBot', { text: IDENTITY_TEXT });
+    case 'win':
+      return readOnlyPlan('Explain the win condition', { text: winText(state) });
+    case 'location':
+      return planWhere(state);
+    case 'howto':
+      return readOnlyPlan(`Guide the next step (${command.topic})`, {
+        text: howToText(state, command.topic),
+      });
+  }
+}

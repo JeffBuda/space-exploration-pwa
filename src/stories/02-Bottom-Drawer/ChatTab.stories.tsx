@@ -16,7 +16,7 @@ const meta: Meta<typeof ChatTab> = {
 export default meta;
 type Story = StoryObj<typeof ChatTab>;
 
-/** A half-height drawer panel at 390px wide, like the open Co-Pilot tab. */
+/** A half-height drawer panel at 390px wide, like the open StarBot tab. */
 function Panel({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto flex h-[420px] w-full max-w-[390px] flex-col border border-border bg-background">

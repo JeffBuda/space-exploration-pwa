@@ -213,7 +213,7 @@ describe('BottomDrawer tabs', () => {
     const verifiedTabMarkers: Record<DrawerTabId, string> = {
       nav: 'Anchored Itinerary',
       cargo: 'Cargo Hold',
-      chat: 'Co-Pilot online',
+      chat: 'StarBot online',
       log: 'Debug Log',
       game: 'Game Utilities',
       // The Goals tab also hosts the 118-element grid ('118 elements' is SSR-split, so not asserted).

@@ -10,6 +10,7 @@
  */
 import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { planCopilotCommand } from './copilotPlanner';
+import { isOnboardingCommand } from './copilotOnboardingPlanner';
 import type { CopilotCard, CopilotCommand, CopilotEffect } from './copilotTypes';
 import {
   copilotFallbackText,
@@ -91,8 +92,13 @@ const idle = (session: CopilotSession): CopilotStep => ({ session, actions: [], 
 const say = (session: CopilotSession, text: string, state: GameState, nowMs: number) =>
   append(session, { role: 'copilot', text }, state, nowMs);
 
-function proposalText(summary: string): string {
-  return `I understood: **${summary}**. Proceed?`;
+/** The proposal prompt, plus the auto-correction note when a typo was matched. */
+function proposalText(summary: string, note: string | null): string {
+  const prompt = `I understood: **${summary}**. Proceed?`;
+  return note
+    ? `${prompt}
+${note}`
+    : prompt;
 }
 
 /** Drop the pending proposal as "Cancelled." */
@@ -143,19 +149,15 @@ export function confirmPending(
 function propose(
   session: CopilotSession,
   command: CopilotCommand,
-  summary: string,
+  proposal: ParsedCopilotProposal,
   state: GameState,
   nowMs: number
 ): CopilotSession {
   const replaced = session.pending ? mark(session, session.pending.messageId, 'replaced') : session;
   const messageId = replaced.messages.length;
-  const next = append(
-    replaced,
-    { role: 'copilot', text: proposalText(summary), confirmation: 'pending' },
-    state,
-    nowMs
-  );
-  return { ...next, pending: { messageId, command, summary } };
+  const text = proposalText(proposal.summary, proposal.note);
+  const next = append(replaced, { role: 'copilot', text, confirmation: 'pending' }, state, nowMs);
+  return { ...next, pending: { messageId, command, summary: proposal.summary } };
 }
 
 function reminder(session: CopilotSession): string {
@@ -202,7 +204,12 @@ export function submitCopilotInput(
   if (proposal.command === null || proposal.rejection !== null) {
     return idle(say(asked, (proposal.rejection ?? '') + reminder(asked), state, nowMs));
   }
-  return idle(propose(asked, proposal.command, proposal.summary, state, nowMs));
+  if (isOnboardingCommand(proposal.command)) {
+    // Read-only questions are answered straight away: nothing to confirm.
+    const plan = planCopilotCommand(proposal.command, state);
+    return idle(say(asked, plan.reply.text, state, nowMs));
+  }
+  return idle(propose(asked, proposal.command, proposal, state, nowMs));
 }
 
 // ── Transcript ───────────────────────────────────────────────────────────────
