@@ -22,7 +22,8 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "knip": "knip"
+    "knip": "knip",
+    "prepare": "husky"
   },
   "keywords": [],
   "author": "",
@@ -84,6 +85,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.14.0",
+    "husky": "^9.1.7",
     "knip": "^5.88.1",
     "playwright": "^1.65.1",
     "postcss": "^8.5.33",
