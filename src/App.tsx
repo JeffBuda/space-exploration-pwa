@@ -91,13 +91,19 @@ export const App = () => {
   const [routeError, setRouteError] = useState<string | null>(null);
   const [drawerState, setDrawerState] = useState<DrawerState>('collapsed');
   const [drawerTab, setDrawerTab] = useState<DrawerTabId>('nav');
-  const { contracts, contractAlerts, unreadLogAlerts, helpAlert, markAlertsRead } =
-    useContractsShell(
-      state,
-      dispatch,
-      getLogSnapshotSync,
-      drawerState === 'collapsed' ? null : drawerTab
-    );
+  const {
+    contracts,
+    contractAlerts,
+    onDismissContractAlert,
+    unreadLogAlerts,
+    helpAlert,
+    markAlertsRead,
+  } = useContractsShell(
+    state,
+    dispatch,
+    getLogSnapshotSync,
+    drawerState === 'collapsed' ? null : drawerTab
+  );
   const nameOf = contracts.nameOf;
   const probes = buildProbesView(state, dispatch);
   const helpBar: HelpBarControl = {
@@ -127,6 +133,7 @@ export const App = () => {
     },
     openStarChart,
     contractAlerts,
+    onDismissContractAlert,
     unreadLogAlerts,
     chat: { ...copilot, onViewOnMap: openStarChart },
   };

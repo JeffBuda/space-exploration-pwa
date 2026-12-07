@@ -81,6 +81,7 @@ export function renderShell(
           contracts: view.contracts.deliveries,
           systemNameOf: view.contracts.nameOf,
           contractAlerts: view.drawer.contractAlerts,
+          onDismissContractAlert: view.drawer.onDismissContractAlert,
           unreadLogAlerts: view.drawer.unreadLogAlerts,
           discoveredElementIds,
           chat: view.drawer.chat,

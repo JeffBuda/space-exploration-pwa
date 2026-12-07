@@ -1,9 +1,11 @@
+import { X } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { DropdownAndMenu } from '@/components/elements/DropdownAndMenu';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 import { isControlEnabled } from '@/lib/featureFlags';
 import { copyTextSyncSafe } from '@/lib/logStorage';
+import { CONTRACT_EXPIRED_LABEL } from '@/lib/contractView';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import {
   type ContractAlertEntry,
@@ -17,6 +19,8 @@ interface LogTabProps {
   logEntries?: LogEntry[];
   /** High-priority CONTRACT_EXPIRED entries, oldest first. */
   contractAlerts?: ContractAlertEntry[];
+  /** Hides one alert from the Log view (UI-only; the game state is untouched). */
+  onDismissContractAlert?: (alertId: string) => void;
 }
 
 type LogFilter = LogCategory | 'all';
@@ -37,21 +41,43 @@ function newestFirst<T extends { timestamp: number }>(entries: readonly T[]): T[
     .map(({ entry }) => entry);
 }
 
-function ContractAlerts({ alerts }: { alerts: ContractAlertEntry[] }) {
+interface ContractAlertsProps {
+  alerts: ContractAlertEntry[];
+  onDismiss?: (alertId: string) => void;
+}
+
+function ContractAlertCard({
+  alert,
+  onDismiss,
+}: { alert: ContractAlertEntry } & Pick<ContractAlertsProps, 'onDismiss'>) {
+  return (
+    <div
+      data-testid="contract-alert-entry"
+      className="relative rounded-lg border-2 border-warning bg-warning-bg/50 p-2 pr-12 text-xs"
+    >
+      <StatusBadge tone="alert" compact>
+        {CONTRACT_EXPIRED_LABEL}
+      </StatusBadge>
+      <p className="mt-1 font-medium text-foreground">{alert.message}</p>
+      <ActionButton
+        variant="ghost"
+        iconOnly
+        className="absolute top-0 right-0 h-11 w-11"
+        aria-label="Dismiss contract alert"
+        onClick={() => onDismiss?.(alert.id)}
+      >
+        <X className="h-4 w-4" />
+      </ActionButton>
+    </div>
+  );
+}
+
+function ContractAlerts({ alerts, onDismiss }: ContractAlertsProps) {
   if (alerts.length === 0) return null;
   return (
     <section aria-label="Contract alerts" className="space-y-1">
       {newestFirst(alerts).map((alert) => (
-        <div
-          key={alert.id}
-          data-testid="contract-alert-entry"
-          className="rounded-lg border-2 border-warning bg-warning-bg/50 p-2 text-xs"
-        >
-          <StatusBadge tone="destructive" compact>
-            {alert.kind}
-          </StatusBadge>
-          <p className="mt-1 font-medium text-foreground">{alert.message}</p>
-        </div>
+        <ContractAlertCard key={alert.id} alert={alert} onDismiss={onDismiss} />
       ))}
     </section>
   );
@@ -100,13 +126,17 @@ function CopyLogsButton({ entries }: { entries: readonly LogEntry[] }) {
   );
 }
 
-export function LogTab({ logEntries = [], contractAlerts = [] }: LogTabProps) {
+export function LogTab({
+  logEntries = [],
+  contractAlerts = [],
+  onDismissContractAlert,
+}: LogTabProps) {
   const [filter, setFilter] = useState<LogFilter>('all');
   const visible = filter === 'all' ? logEntries : logEntries.filter((e) => e.category === filter);
 
   return (
     <div className="space-y-2">
-      <ContractAlerts alerts={contractAlerts} />
+      <ContractAlerts alerts={contractAlerts} onDismiss={onDismissContractAlert} />
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-secondary-foreground">Log</p>
         {logEntries.length > 0 && isControlEnabled('log.copy-logs', true) && (

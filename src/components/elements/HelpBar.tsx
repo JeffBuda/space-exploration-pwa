@@ -1,6 +1,8 @@
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { StatusBadge } from '@/components/elements/StatusBadge';
+import { CONTRACT_EXPIRED_LABEL } from '@/lib/contractView';
 
 /** High-priority notice that temporarily takes over the help slot. */
 export interface HelpBarAlert {
@@ -55,22 +57,27 @@ function HelpBarAlertNotice({ alert, className }: { alert: HelpBarAlert; classNa
       data-testid="help-bar"
       data-variant="alert"
       className={cn(
-        'flex shrink-0 items-start gap-2 border-t-2 border-warning bg-warning-bg/70 px-3 py-1.5 text-[11px] leading-snug font-medium text-foreground select-none xl:items-center xl:py-1',
+        'flex shrink-0 items-start gap-2 border-t-2 border-warning bg-warning-bg/70 px-3 py-1.5 text-[11px] leading-snug font-medium text-foreground select-none xl:py-1',
         className
       )}
     >
-      <p className="min-w-0 flex-1">
-        {alert.message}
-        {alert.moreCount ? ` (+${alert.moreCount} more)` : ''}
-      </p>
+      <div className="min-w-0 flex-1 space-y-1">
+        <StatusBadge tone="alert" compact className="h-5 text-[10px] font-bold">
+          {CONTRACT_EXPIRED_LABEL}
+        </StatusBadge>
+        <p>
+          {alert.message}
+          {alert.moreCount ? ` (+${alert.moreCount} more)` : ''}
+        </p>
+      </div>
       <ActionButton
-        variant="outline"
-        size="sm"
-        className="h-8 min-h-[44px] shrink-0 px-2 text-[11px]"
+        variant="ghost"
+        iconOnly
+        className="h-11 w-11 shrink-0 self-start"
         aria-label="Dismiss contract alert"
         onClick={alert.onDismiss}
       >
-        <X className="mr-1 h-3 w-3" /> Dismiss
+        <X className="h-4 w-4" />
       </ActionButton>
     </div>
   );

@@ -5,18 +5,12 @@ import { buildSeedState, getSafeSolBody } from './helpers/universe';
 import { getElementBySymbol } from '../../src/lib/game';
 
 async function waitForHud(page: Page, _expectedCredits: number): Promise<void> {
-  // HUD renders credits as a StatusBadge number followed by "Credits" label
-  // Use the same approach as the UAT test helper: find "Credits" label and get previous sibling
-  await expect(page.getByText('Credits')).toBeVisible();
-  const creditsText = await page.evaluate(() => {
-    const label = Array.from(document.querySelectorAll('span')).find(
-      (node) => node.textContent === 'Credits'
-    );
-    return label?.previousElementSibling?.textContent?.trim() ?? null;
-  });
+  // The HUD credits chip renders locale-formatted text such as "1,250 CR".
+  const chip = page.getByTestId('hud-credits');
+  await expect(chip).toBeVisible();
+  const digits = (await chip.textContent())?.replace(/[^0-9]/g, '') ?? '';
   // We don't assert the exact value here, just that it's a valid number
-  expect(creditsText).not.toBeNull();
-  expect(Number(creditsText)).toBeGreaterThanOrEqual(0);
+  expect(Number(digits)).toBeGreaterThanOrEqual(0);
 }
 
 async function seedSolHub(page: Page, overrides: Record<string, unknown> = {}): Promise<void> {

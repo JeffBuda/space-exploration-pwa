@@ -155,6 +155,21 @@ describe('LogTab', () => {
     ]);
   });
 
+  it('words alerts as a warning "Contract Expired" pill and dismisses one from its top-right X', async () => {
+    const onDismiss = vi.fn();
+    const alerts = [
+      { id: 'a@1', timestamp: 1, kind: 'CONTRACT_EXPIRED' as const, message: 'older' },
+    ];
+    render(
+      <LogTab logEntries={entries} contractAlerts={alerts} onDismissContractAlert={onDismiss} />
+    );
+    const alert = screen.getByTestId('contract-alert-entry');
+    expect(alert).toHaveTextContent('Contract Expired');
+    expect(alert).not.toHaveTextContent('_');
+    await userEvent.click(within(alert).getByRole('button', { name: 'Dismiss contract alert' }));
+    expect(onDismiss).toHaveBeenCalledWith('a@1');
+  });
+
   it('scrolls inside a bounded list', () => {
     render(<LogTab logEntries={entries} />);
     expect(screen.getByTestId('scrollable-list')).toHaveClass('max-h-[300px]');

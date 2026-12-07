@@ -267,7 +267,8 @@ describe('Contract expiry alert', () => {
     expect(within(drawer).getByTestId('log-unread-badge')).toHaveTextContent('1');
     await userEvent.click(within(drawer).getByRole('tab', { name: 'Log' }));
     const entry = within(drawer).getByTestId('contract-alert-entry');
-    expect(entry).toHaveTextContent('CONTRACT_EXPIRED');
+    expect(entry).toHaveTextContent('Contract Expired');
+    expect(entry).not.toHaveTextContent('_');
     expect(entry).toHaveTextContent('Amara Okafor');
     expect(entry).toHaveTextContent(`Sol → ${NEIGHBOR_NAME}`);
     expect(entry).toHaveTextContent('Deposit forfeited: -48 CR');
@@ -276,6 +277,14 @@ describe('Contract expiry alert', () => {
     // Leaving the tab marks the alert read, so the badge stays cleared.
     await userEvent.click(within(drawer).getByRole('tab', { name: 'Nav' }));
     expect(within(drawer).queryByTestId('log-unread-badge')).not.toBeInTheDocument();
+    // The Log alert can be cleared with its own dismiss button.
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Log' }));
+    await userEvent.click(
+      within(within(drawer).getByTestId('contract-alert-entry')).getByRole('button', {
+        name: 'Dismiss contract alert',
+      })
+    );
+    expect(within(drawer).queryByTestId('contract-alert-entry')).not.toBeInTheDocument();
   });
 });
 

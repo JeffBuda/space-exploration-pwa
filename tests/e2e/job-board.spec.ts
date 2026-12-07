@@ -94,7 +94,8 @@ test.describe('Spaceport Job Board', () => {
 
     const alert = page.getByRole('alert', { name: 'Contract alert' });
     await expect(alert).toBeVisible();
-    await expect(alert).toContainText('Contract expired: Ada Voss');
+    await expect(alert).toContainText('Contract Expired');
+    await expect(alert).toContainText('Ada Voss');
     await expect(alert).toContainText('0/4 active');
     await expect(page.getByTestId('screen-action-dock')).toBeVisible();
     await waitForDrawerSettled(page);

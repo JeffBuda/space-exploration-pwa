@@ -63,6 +63,7 @@ describe('Screen shell', () => {
     expect(help).toHaveTextContent('Tap Go to continue.');
     expect(help.nextElementSibling).toBe(screen.getByTestId('screen-action-dock'));
     expect(screen.getByTestId('screen-main').nextElementSibling).toBe(help);
+    expect(screen.getByTestId('screen-main')).toHaveClass('scrollbar-visible');
     rerender(
       <Screen actionDock={<button type="button">Go</button>}>
         <p>content</p>

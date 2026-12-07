@@ -47,6 +47,7 @@
     "@radix-ui/react-switch": "^1.4.1",
     "@radix-ui/react-tabs": "^1.2.1",
     "@radix-ui/react-toggle-group": "^1.2.1",
+    "@radix-ui/react-tooltip": "^1.4.4",
     "@tailwindcss/postcss": "^4.3.5",
     "@typescript-eslint/scope-manager": "^8.74.0",
     "@typescript-eslint/types": "^8.74.0",

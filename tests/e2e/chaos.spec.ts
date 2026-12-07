@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
+import { hudNumber } from './helpers/hud';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { buildSeedState, getSafeSolBody, getFirstNeighborId } from './helpers/universe';
 import { getElementBySymbol } from '../../src/lib/game';
@@ -199,14 +200,7 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
     // The useCentralizedTick hook should reconcile the ~60s elapsed
     await page.waitForTimeout(500); // Let the tick reconcile
 
-    const energy = await page.evaluate((): number => {
-      const label = Array.from(document.querySelectorAll('span')).find(
-        (node) => node.textContent === 'EN'
-      );
-      return label?.previousElementSibling?.textContent?.trim()
-        ? Number(label.previousElementSibling.textContent.trim())
-        : -1;
-    });
+    const energy = await hudNumber(page, 'hud-energy');
 
     // Energy should be around 96 (95 + 1 from solar regen)
     expect(energy).toBeGreaterThanOrEqual(95);
@@ -264,14 +258,7 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
 
     // Check cargo by reading HUD cargo area (if available) or just verify mining progressed
     // The mining progress should have advanced - verify by checking the progress bar or energy
-    const energy = await page.evaluate((): number => {
-      const label = Array.from(document.querySelectorAll('span')).find(
-        (node) => node.textContent === 'EN'
-      );
-      return label?.previousElementSibling?.textContent?.trim()
-        ? Number(label.previousElementSibling.textContent.trim())
-        : -1;
-    });
+    const energy = await hudNumber(page, 'hud-energy');
     // Energy should stay ~20 (mining pauses solar regen)
     expect(energy).toBeGreaterThanOrEqual(19);
     expect(energy).toBeLessThanOrEqual(22);
@@ -337,14 +324,7 @@ test.describe('Chaos & Stress — Emergency Drop Cancel Mid-Warp', () => {
 
     // Energy bounds: 0 <= currentEnergy <= maxEnergy
     // Energy spent on first leg (5 EN) should NOT be refunded
-    const energy = await page.evaluate((): number => {
-      const label = Array.from(document.querySelectorAll('span')).find(
-        (node) => node.textContent === 'EN'
-      );
-      return label?.previousElementSibling?.textContent?.trim()
-        ? Number(label.previousElementSibling.textContent.trim())
-        : -1;
-    });
+    const energy = await hudNumber(page, 'hud-energy');
     expect(energy).toBeGreaterThanOrEqual(0);
     expect(energy).toBeLessThanOrEqual(100);
     // Should be 95 (100 - 5 spent on warp, not refunded)
