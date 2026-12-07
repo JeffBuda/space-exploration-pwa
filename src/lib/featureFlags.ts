@@ -55,7 +55,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
   drawerTabs: {
     nav: { readiness: 'verified', label: 'Nav' },
     cargo: { readiness: 'verified', label: 'Cargo' },
-    chat: { readiness: 'verified', label: 'Co-Pilot' },
+    chat: { readiness: 'verified', label: 'StarBot' },
     log: { readiness: 'verified', label: 'Log' },
     game: { readiness: 'verified', label: 'Game' },
     achievements: { readiness: 'verified', label: 'Goals' },

@@ -75,7 +75,7 @@ describe('proposing', () => {
   it('explains an unresolvable target in chat', () => {
     const { session } = send(EMPTY_COPILOT_SESSION, 'select ghost');
     expect(session.pending).toBeNull();
-    expect(lastMessage(session).text).toContain("couldn't find a known system");
+    expect(lastMessage(session).text).toContain("isn't on my known charts");
   });
 });
 

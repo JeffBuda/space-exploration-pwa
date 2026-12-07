@@ -251,7 +251,7 @@ export interface SearchFieldProps {
   className?: string;
   /** Accessible name when there is no visible label. */
   ariaLabel?: string;
-  /** Native input type; `text` suits free-text entry such as the Co-Pilot chat. @default 'search' */
+  /** Native input type; `text` suits free-text entry such as the StarBot chat. @default 'search' */
   type?: 'search' | 'text';
   /** Extra classes merged onto the `<input>` itself (e.g. `min-h-[44px]`). */
   inputClassName?: string;

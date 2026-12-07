@@ -8,9 +8,12 @@ import {
   selectNodeInEditMode,
   computeRouteSummary,
   removeRouteStopAtIndex,
+  deriveActiveTransitVisual,
+  computeTransitPose,
 } from './routeEngine';
 import { GAME_CONSTANTS, lyToCanvasPx } from './constants';
 import type { StarNode, RouteEdge } from './mapTypes';
+import type { GamePhase } from './gameStateMachine.types';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────
 
@@ -385,5 +388,90 @@ describe('advanceRouteAfterArrival', () => {
     const route = Object.freeze(['A', 'B']);
     expect(() => advanceRouteAfterArrival(route, 0)).not.toThrow();
     expect(route).toEqual(['A', 'B']);
+  });
+});
+
+// ── deriveActiveTransitVisual / computeTransitPose ───────────────────────
+
+describe('deriveActiveTransitVisual', () => {
+  const hop = (remainingSeconds: number, totalSeconds?: number) => ({
+    fromNodeId: 'sol',
+    toNodeId: 'aaa',
+    remainingSeconds,
+    totalSeconds,
+    energyCost: 4,
+  });
+  const visual = (
+    remainingSeconds: number,
+    totalSeconds?: number,
+    gamePhase: GamePhase = 'IN_TRANSIT'
+  ) => deriveActiveTransitVisual({ gamePhase, activeHop: hop(remainingSeconds, totalSeconds) });
+
+  it.each([
+    [100, 0],
+    [50, 0.5],
+    [20, 0.8],
+    [0, 1],
+  ])('maps %s remaining of 100 to progress %s', (remaining, expected) => {
+    expect(visual(remaining, 100)).toEqual({
+      fromNodeId: 'sol',
+      toNodeId: 'aaa',
+      progressRatio: expected,
+    });
+  });
+
+  it('treats a zero-duration hop as arrived', () => {
+    expect(visual(0, 0)?.progressRatio).toBe(1);
+  });
+
+  it('clamps out-of-bounds remaining time into 0..1', () => {
+    expect(visual(150, 100)?.progressRatio).toBe(0);
+    expect(visual(-10, 100)?.progressRatio).toBe(1);
+  });
+
+  it('reads a hop without a recorded total (older save) as 0% progress', () => {
+    expect(visual(40)?.progressRatio).toBe(0);
+  });
+
+  it('also reports a pirate ambush mid-lane', () => {
+    expect(visual(50, 100, 'PIRATE_ENCOUNTER')?.progressRatio).toBe(0.5);
+  });
+
+  it('is null in every stationary phase, even if a stale hop lingers', () => {
+    const stationary: GamePhase[] = [
+      'STAR_SYSTEM_HUB',
+      'SPACEPORT_WELCOME',
+      'SPACEPORT_MARKET',
+      'ORBITING_BODY',
+      'LANDING_APPROACH',
+      'LANDED_MINING',
+      'UNSAFE_RECOVERY',
+      'CODEX_VICTORY',
+    ];
+    for (const gamePhase of stationary) expect(visual(50, 100, gamePhase)).toBeNull();
+  });
+
+  it('is null in transit phases that have no active hop', () => {
+    expect(deriveActiveTransitVisual({ gamePhase: 'IN_TRANSIT', activeHop: null })).toBeNull();
+  });
+});
+
+describe('computeTransitPose', () => {
+  const nodes = { a: makeNode('a', 0, 0), b: makeNode('b', 3, 4) };
+
+  it('interpolates canvas position and heading along the lane', () => {
+    const pose = computeTransitPose(nodes, { fromNodeId: 'a', toNodeId: 'b', progressRatio: 0.5 });
+    expect(pose?.position).toEqual({ x: lyToCanvasPx(1.5), y: lyToCanvasPx(2) });
+    expect(pose?.headingDeg).toBeCloseTo(53.13, 1);
+    expect(pose?.from).toEqual({ x: 0, y: 0 });
+    expect(pose?.to).toEqual({ x: lyToCanvasPx(3), y: lyToCanvasPx(4) });
+  });
+
+  it('clamps progress and returns null when an end is off the map', () => {
+    const pose = computeTransitPose(nodes, { fromNodeId: 'a', toNodeId: 'b', progressRatio: -1 });
+    expect(pose?.position).toEqual({ x: 0, y: 0 });
+    expect(
+      computeTransitPose(nodes, { fromNodeId: 'a', toNodeId: 'zzz', progressRatio: 0.5 })
+    ).toBeNull();
   });
 });

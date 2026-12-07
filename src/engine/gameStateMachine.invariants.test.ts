@@ -682,6 +682,7 @@ describe('ENGAGE_WARP', () => {
         fromNodeId: 'sol',
         toNodeId: NODE_A,
         remainingSeconds: 42,
+        totalSeconds: 42,
         energyCost: 7,
       });
       expect(r.activeRoute).toEqual([NODE_A, NODE_B]);

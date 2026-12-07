@@ -1,5 +1,5 @@
 /**
- * Co-Pilot chat input on iOS portrait (390x844, Chromium + WebKit).
+ * StarBot chat input on iOS portrait (390x844, Chromium + WebKit).
  *
  * iOS Safari zooms any focused input under 16px and can stay zoomed / scrolled after the
  * soft keyboard closes. A real keyboard cannot be driven from Playwright, so this asserts the
@@ -12,11 +12,11 @@ import { pressDrawerTab } from './helpers/drawer';
 import { expectCleanLayout } from './helpers/layoutAudit';
 import { hubSeed } from './helpers/phaseScenarios';
 
-const INPUT_NAME = 'Message to Co-Pilot';
+const INPUT_NAME = 'Message to StarBot';
 
 async function openChat(page: Page) {
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-  await pressDrawerTab(page, 'Co-Pilot');
+  await pressDrawerTab(page, 'StarBot');
   const input = page.getByRole('textbox', { name: INPUT_NAME });
   await expect(input).toBeVisible();
   return input;
@@ -30,7 +30,7 @@ async function viewportState(page: Page) {
   }));
 }
 
-test.describe('Co-Pilot chat input: iOS keyboard zoom/scroll stick (390x844)', () => {
+test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', () => {
   test('input is >= 16px and >= 44px tall; pinch zoom is never locked', async ({ page }) => {
     const input = await openChat(page);
     const metrics = await input.evaluate((el) => ({
@@ -50,13 +50,13 @@ test.describe('Co-Pilot chat input: iOS keyboard zoom/scroll stick (390x844)', (
     page,
   }) => {
     const input = await openChat(page);
-    await expectCleanLayout(page, 'Co-Pilot tab before focus');
+    await expectCleanLayout(page, 'StarBot tab before focus');
 
     await input.click();
     await expect(input).toBeFocused();
     await input.fill('status');
     await expect(input).toHaveValue('status');
-    await expectCleanLayout(page, 'Co-Pilot tab while typing');
+    await expectCleanLayout(page, 'StarBot tab while typing');
 
     // Simulate what iOS leaves behind: a scrolled page/shell after the keyboard closes.
     await page.evaluate(() => {
@@ -78,7 +78,7 @@ test.describe('Co-Pilot chat input: iOS keyboard zoom/scroll stick (390x844)', (
     expect(after.overflowX).toBeLessThanOrEqual(0);
     await expect(input).toHaveValue('status');
     await expect(page.getByTestId('chat-tab')).toBeVisible();
-    await expectCleanLayout(page, 'Co-Pilot tab after blur / keyboard dismiss');
+    await expectCleanLayout(page, 'StarBot tab after blur / keyboard dismiss');
   });
 
   test('the shell never scrolls; only the chat feed does', async ({ page }) => {

@@ -7,7 +7,7 @@ import { useScrollToBottom } from '@/hooks/useScrollToBottom';
 import { useViewportResetOnKeyboardDismiss } from '@/hooks/useViewportResetOnKeyboardDismiss';
 import { ChatBubble } from './ChatBubble';
 
-/** Chips that send a command straight to the Co-Pilot (it still asks to confirm). */
+/** Chips that send a command straight to the StarBot (it still asks to confirm). */
 const DEFAULT_QUICK_COMMANDS: readonly string[] = ['status', 'where', 'cargo', 'help'];
 
 export interface ChatTabProps extends CopilotChatView {
@@ -77,7 +77,7 @@ function ChatInputBar({ onSend }: { onSend: (text: string) => void }) {
         onChange={setDraft}
         type="text"
         clearable={false}
-        ariaLabel="Message to Co-Pilot"
+        ariaLabel="Message to StarBot"
         placeholder="Type a command…"
         className="flex-1"
         inputClassName="min-h-[44px] text-base"
@@ -97,13 +97,13 @@ function ChatFeed({ chat }: { chat: ChatTabProps }) {
     <div
       ref={feedRef}
       role="log"
-      aria-label="Co-Pilot conversation"
+      aria-label="StarBot conversation"
       data-testid="chat-feed"
       className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-2"
     >
       {chat.messages.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Co-Pilot online. Type a command, or tap “help” to see what I understand. I always ask
+          StarBot online. Type a command, or tap “help” to see what I understand. I always ask
           before acting.
         </p>
       ) : null}
@@ -122,7 +122,7 @@ function ChatFeed({ chat }: { chat: ChatTabProps }) {
 }
 
 /**
- * ChatTab — the Ship Co-Pilot: a scroll-isolated history of alternating bubbles, quick
+ * ChatTab — the Ship StarBot: a scroll-isolated history of alternating bubbles, quick
  * command chips and a free-text bar pinned to the bottom. Presentational only: the
  * session (history, pending proposal) lives in the shell and is passed in.
  */

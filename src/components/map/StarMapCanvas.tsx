@@ -1,13 +1,12 @@
 /* eslint-disable react-hooks/refs */
 import { useCallback, useMemo, type RefObject } from 'react';
-import { lyToCanvasPx } from '@/engine/constants';
+import { computeTransitPose } from '@/engine/routeEngine';
 import { useStarMapViewport } from '@/hooks/useStarMapViewport';
 import type {
   ActiveTransitVisual,
   MapInteractionMode,
   RouteEdge,
   StarNode,
-  ViewportTransform,
 } from '@/engine/mapTypes';
 import { MapModeSwitcher } from './MapModeSwitcher';
 import { ZoomControls } from './ZoomControls';
@@ -53,7 +52,12 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     insetBottomPx = 0,
   } = props;
 
-  const viewport = useStarMapViewport({ nodes, currentLocationId, insetBottomPx });
+  // Mid-lane the ship is the interpolated point on the edge, not the origin star.
+  const shipFocus = useMemo(
+    () => (activeTransit ? (computeTransitPose(nodes, activeTransit)?.position ?? null) : null),
+    [activeTransit, nodes]
+  );
+  const viewport = useStarMapViewport({ nodes, currentLocationId, insetBottomPx, shipFocus });
 
   const handleNodeTap = useCallback(
     (nodeId: string) => {
@@ -68,25 +72,6 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
   );
 
   const showLabels = viewport.showLabels;
-
-  const transitMarker = useMemo(() => {
-    if (!activeTransit) return null;
-    const from = nodes[activeTransit.fromNodeId];
-    const to = nodes[activeTransit.toNodeId];
-    if (!from || !to) return null;
-    const prog = Math.min(1, Math.max(0, activeTransit.progressRatio));
-    const transform: ViewportTransform = {
-      x: lyToCanvasPx(from.x + (to.x - from.x) * prog),
-      y: lyToCanvasPx(from.y + (to.y - from.y) * prog),
-      scale: 1,
-    };
-    return {
-      x: transform.x,
-      y: transform.y,
-      fromNodeId: activeTransit.fromNodeId,
-      toNodeId: activeTransit.toNodeId,
-    };
-  }, [activeTransit, nodes]);
 
   // ── Wheel zoom ─────────────────────────────────────────────────────────
   // Wheel up (deltaY < 0) zooms in, wheel down zooms out.
@@ -130,6 +115,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
             currentLocationId={currentLocationId}
             activeRoute={activeRoute}
             showLabels={showLabels}
+            activeTransit={activeTransit}
           />
           <StarNodeLayer
             nodes={nodeList}
@@ -139,7 +125,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
             showLabels={showLabels}
             hitSlopSize={viewport.hitSlopSize}
             onNodeTap={handleNodeTap}
-            transitMarkerActive={transitMarker === null}
+            activeTransit={activeTransit}
           />
           {activeTransit ? <TransitMarker transit={activeTransit} nodes={nodes} /> : null}
           <ProbeMarkerLayer markers={probeMarkers} nodes={nodes} />

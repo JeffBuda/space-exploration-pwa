@@ -121,6 +121,22 @@ describe('NavTab', () => {
     expect(onLaunch).toHaveBeenCalledWith('recon', 'N');
   });
 
+  it('draws the moving ship on the active lane while in transit, and a docked ship when parked', () => {
+    renderNav({
+      activeRoute: ['aaa'],
+      activeTransit: { fromNodeId: 'sol', toNodeId: 'aaa', progressRatio: 0.5 },
+    });
+    expect(screen.getByTestId('transit-ship-marker')).toBeInTheDocument();
+    expect(screen.getByTestId('transit-progress-readout')).toHaveTextContent('50%');
+    expect(screen.queryByTestId('ship-stationary-indicator')).not.toBeInTheDocument();
+  });
+
+  it('shows the stationary ship indicator and no transit arrow when parked', () => {
+    renderNav({ activeRoute: [], activeTransit: null });
+    expect(screen.getByTestId('ship-stationary-indicator')).toBeInTheDocument();
+    expect(screen.queryByTestId('transit-ship-marker')).not.toBeInTheDocument();
+  });
+
   it('omits the Launch Probe control and markers when no probe view is given', () => {
     renderNav();
     expect(screen.queryByRole('region', { name: 'Launch Probe' })).not.toBeInTheDocument();

@@ -121,7 +121,7 @@ export const Collapsed: Story = {
   ),
 };
 
-// ── 02 Expanded (Cargo / Co-Pilot / Goals / Log / Debug) ────────────────
+// ── 02 Expanded (Cargo / StarBot / Goals / Log / Debug) ────────────────
 
 export const ExpandedCargo: Story = {
   name: 'Expanded: Cargo',
@@ -146,7 +146,7 @@ export const ExpandedCargo: Story = {
 };
 
 export const ExpandedCoPilot: Story = {
-  name: 'Expanded: Co-Pilot',
+  name: 'Expanded: StarBot',
   args: {
     defaultState: 'expanded',
     defaultTab: 'chat',

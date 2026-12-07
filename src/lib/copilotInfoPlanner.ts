@@ -25,6 +25,7 @@ export const COPILOT_EXAMPLES: readonly string[] = [
   'buy 3 <element> / sell 3 <element>',
   'probe recon NE',
   'export / export --file',
+  'who are you / how do I win / what should I do',
 ];
 
 /** File name of the downloadable transcript for a run seed. */
@@ -60,7 +61,8 @@ function planStatus(state: GameState): CopilotPlan {
   });
 }
 
-function planWhere(state: GameState): CopilotPlan {
+/** Where the ship is right now: the system and screen, or the transit leg. */
+export function planWhere(state: GameState): CopilotPlan {
   const place = systemNameOf(state, state.currentLocationId);
   const hop = state.activeHop;
   const text = hop
