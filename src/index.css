@@ -178,6 +178,28 @@
 }
 
 @layer utilities {
+  /* Star Map: dashes march toward the destination; the docked ship's halo pulses. */
+  @keyframes hyperlane-flow {
+    to {
+      stroke-dashoffset: -20;
+    }
+  }
+
+  .animate-hyperlane-flow {
+    animation: hyperlane-flow 1.2s linear infinite;
+  }
+
+  .animate-ship-pulse {
+    animation: element-pulse-glow 2s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-hyperlane-flow,
+    .animate-ship-pulse {
+      animation: none;
+    }
+  }
+
   /* Shared keyframes for elemental UI demos (progress sweep, entrance, pulse). */
   @keyframes element-indeterminate {
     0% {

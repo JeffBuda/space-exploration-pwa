@@ -6,7 +6,7 @@ import type { GameState } from '@/engine/gameStateMachine';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { computePirateToll } from '@/engine/pirates';
 import { formatElapsedDurationDHMS, type OfflineResolution } from '@/engine/offlineProgression';
-import { computeRouteSummary } from '@/engine/routeEngine';
+import { computeRouteSummary, deriveActiveTransitVisual } from '@/engine/routeEngine';
 import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
 import { buildKnownMapView } from '@/lib/knownMap';
 import type {
@@ -639,6 +639,7 @@ function renderShell(
           onScanSystem: view.onScanSystem,
           probeLaunch: view.probes.launch,
           probeMarkers: view.probes.markers,
+          activeTransit: deriveActiveTransitVisual(state),
           debug,
           showWipFeatures,
           onToggleShowWipFeatures,

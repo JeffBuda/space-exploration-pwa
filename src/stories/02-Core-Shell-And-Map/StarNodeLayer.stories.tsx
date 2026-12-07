@@ -46,7 +46,7 @@ function NodeLayerDemo({ showLabels = true }: { showLabels?: boolean }) {
           showLabels={showLabels}
           hitSlopSize={44}
           onNodeTap={() => {}}
-          transitMarkerActive={false}
+          activeTransit={null}
         />
       </svg>
     </div>

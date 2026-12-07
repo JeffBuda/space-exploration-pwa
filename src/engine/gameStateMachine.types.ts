@@ -44,6 +44,9 @@ export interface ActiveHop {
   fromNodeId: string;
   toNodeId: string;
   remainingSeconds: number;
+  /** Full duration of this hop (fixed at departure); progress = 1 - remaining / total.
+   *  Absent on hops saved before this field existed: those read as 0% progress. */
+  totalSeconds?: number;
   energyCost: number;
 }
 

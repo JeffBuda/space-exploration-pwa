@@ -5,7 +5,13 @@ import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import { buildRouteHops, getStarName } from '@/lib/starmap';
 import { ProbeSection } from '@/components/probes/ProbeSection';
 import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
-import type { StarNode, RouteEdge, RouteSummary, MapInteractionMode } from '@/engine/mapTypes';
+import type {
+  ActiveTransitVisual,
+  StarNode,
+  RouteEdge,
+  RouteSummary,
+  MapInteractionMode,
+} from '@/engine/mapTypes';
 
 interface NavTabProps {
   nodes?: Record<string, StarNode>;
@@ -26,6 +32,8 @@ interface NavTabProps {
   /** Launch Probe control (hidden when omitted) and the in-flight probe markers. */
   probeLaunch?: ProbeLaunchView;
   probeMarkers?: readonly ProbeMarkerView[];
+  /** Ship mid-lane (IN_TRANSIT / PIRATE_ENCOUNTER), or null/omitted when parked. */
+  activeTransit?: ActiveTransitVisual | null;
 }
 
 interface NavTabConfig {
@@ -112,6 +120,7 @@ interface NavScrollAreaProps {
   onRemoveStopAtIndex?: (idx: number) => void;
   probeLaunch?: ProbeLaunchView;
   probeMarkers?: readonly ProbeMarkerView[];
+  activeTransit?: ActiveTransitVisual | null;
 }
 
 /** Scrollable upper region of the Nav tab: star map canvas, then the route planner. */
@@ -125,6 +134,7 @@ function NavScrollArea({
   onRemoveStopAtIndex,
   probeLaunch,
   probeMarkers,
+  activeTransit,
 }: NavScrollAreaProps) {
   const [mode, setMode] = useState<MapInteractionMode>('edit_route');
   const [inspectedId, setInspectedId] = useState<string | null>(null);
@@ -143,6 +153,7 @@ function NavScrollArea({
           mode={mode}
           inspectedNodeId={inspectedId}
           probeMarkers={probeMarkers}
+          activeTransit={activeTransit}
           onModeChange={setMode}
           onEditModeNodeTap={handleEditTap}
           onInfoModeNodeTap={setInspectedId}
@@ -195,6 +206,7 @@ export function NavTab(props: NavTabProps) {
         onRemoveStopAtIndex={props.onRemoveStopAtIndex}
         probeLaunch={props.probeLaunch}
         probeMarkers={props.probeMarkers}
+        activeTransit={props.activeTransit}
       />
       <RouteActionDock
         summary={summary}

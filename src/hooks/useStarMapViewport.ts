@@ -20,6 +20,9 @@ export interface UseStarMapViewportOptions {
    *  centers content in the visible area above the inset and pan clamps so content
    *  stays reachable. Defaults to 0. */
   insetBottomPx?: number;
+  /** Canvas-px point to treat as the ship while it is mid-lane (interpolated along the
+   *  active edge). When null/omitted the ship is the `currentLocationId` node. */
+  shipFocus?: { x: number; y: number } | null;
 }
 
 /** API surface returned by the hook. */
@@ -80,6 +83,11 @@ function computeWorldBounds(nodes: Record<string, StarNode>): WorldBounds {
   return { minX, maxX, minY, maxY };
 }
 
+interface Point {
+  x: number;
+  y: number;
+}
+
 interface ViewportSize {
   width: number;
   height: number;
@@ -109,6 +117,41 @@ function computeFitTransform(bounds: WorldBounds, size: ViewportSize): ViewportT
   };
 }
 
+/** Clamp a transform so the world stays reachable inside the visible (un-inset) viewport. */
+function clampToPanBounds(
+  next: ViewportTransform,
+  size: ViewportSize,
+  insetBottom: number,
+  bounds: WorldBounds
+): ViewportTransform {
+  const scale = Math.min(
+    Math.max(next.scale, GAME_CONSTANTS.MIN_MAP_ZOOM),
+    GAME_CONSTANTS.MAX_MAP_ZOOM
+  );
+  const pad = GAME_CONSTANTS.PAN_PADDING_PX;
+  const effectiveHeight = size.height - insetBottom;
+  const minTranslateX = size.width - pad - bounds.maxX * scale;
+  const maxTranslateX = pad - bounds.minX * scale;
+  const minTranslateY = effectiveHeight - pad - bounds.maxY * scale;
+  const maxTranslateY = pad - bounds.minY * scale;
+
+  const x =
+    minTranslateX <= maxTranslateX
+      ? Math.min(Math.max(next.x, minTranslateX), maxTranslateX)
+      : (minTranslateX + maxTranslateX) / 2;
+  const y =
+    minTranslateY <= maxTranslateY
+      ? Math.min(Math.max(next.y, minTranslateY), maxTranslateY)
+      : (minTranslateY + maxTranslateY) / 2;
+
+  return { x, y, scale };
+}
+
+/** Transform that puts canvas point `focus` at the horizontal centre / 45% height of the viewport. */
+function centerOnPoint(focus: Point, scale: number, size: ViewportSize): ViewportTransform {
+  return { x: size.width / 2 - focus.x * scale, y: size.height * 0.45 - focus.y * scale, scale };
+}
+
 /**
  * Interactive Star Map viewport: pan / pinch-to-zoom, bounding-box clamp,
  * initial auto-centering on the ship, label visibility threshold, and
@@ -118,6 +161,7 @@ export function useStarMapViewport({
   nodes,
   currentLocationId,
   insetBottomPx = 0,
+  shipFocus = null,
 }: UseStarMapViewportOptions): StarMapViewportApi {
   const containerRef = useRef<HTMLDivElement>(null);
   const [viewportSize, setViewportSize] = useState(INITIAL_VIEWPORT_SIZE);
@@ -136,6 +180,11 @@ export function useStarMapViewport({
   );
 
   const hasInitializedCenter = useRef(false);
+  // Read inside the (rarely re-armed) ResizeObserver effect without re-subscribing every tick.
+  const shipFocusRef = useRef(shipFocus);
+  useEffect(() => {
+    shipFocusRef.current = shipFocus;
+  }, [shipFocus]);
   const activePointers = useRef(new Map<number, { x: number; y: number }>());
   const capturedPointers = useRef(new Set<number>());
   const lastPinchDist = useRef<number | null>(null);
@@ -143,44 +192,19 @@ export function useStarMapViewport({
 
   // ── Clamp transform within pan bounds ───────────────────────────────────
   const clampTransform = useCallback(
-    (next: ViewportTransform): ViewportTransform => {
-      const scale = Math.min(
-        Math.max(next.scale, GAME_CONSTANTS.MIN_MAP_ZOOM),
-        GAME_CONSTANTS.MAX_MAP_ZOOM
-      );
-      const pad = GAME_CONSTANTS.PAN_PADDING_PX;
-      const effectiveHeight = viewportSize.height - insetBottom;
-      const minTranslateX = viewportSize.width - pad - worldBounds.maxX * scale;
-      const maxTranslateX = pad - worldBounds.minX * scale;
-      const minTranslateY = effectiveHeight - pad - worldBounds.maxY * scale;
-      const maxTranslateY = pad - worldBounds.minY * scale;
-
-      const x =
-        minTranslateX <= maxTranslateX
-          ? Math.min(Math.max(next.x, minTranslateX), maxTranslateX)
-          : (minTranslateX + maxTranslateX) / 2;
-      const y =
-        minTranslateY <= maxTranslateY
-          ? Math.min(Math.max(next.y, minTranslateY), maxTranslateY)
-          : (minTranslateY + maxTranslateY) / 2;
-
-      return { x, y, scale };
-    },
+    (next: ViewportTransform): ViewportTransform =>
+      clampToPanBounds(next, viewportSize, insetBottom, worldBounds),
     [viewportSize, worldBounds, insetBottom]
   );
 
   // ── Re-center on ship ──────────────────────────────────────────────────
   const recenterOnShip = useCallback(() => {
     const shipNode = nodes[currentLocationId];
-    if (!shipNode) return;
-    setTransform(
-      clampTransform({
-        x: viewportSize.width / 2 - lyToCanvasPx(shipNode.x) * transform.scale,
-        y: viewportSize.height * 0.45 - lyToCanvasPx(shipNode.y) * transform.scale,
-        scale: transform.scale,
-      })
-    );
-  }, [nodes, currentLocationId, viewportSize, transform, clampTransform]);
+    const focus =
+      shipFocus ?? (shipNode ? { x: lyToCanvasPx(shipNode.x), y: lyToCanvasPx(shipNode.y) } : null);
+    if (!focus) return;
+    setTransform(clampTransform(centerOnPoint(focus, transform.scale, viewportSize)));
+  }, [nodes, currentLocationId, shipFocus, viewportSize, transform, clampTransform]);
 
   const zoomBy = useCallback(
     (delta: number) => {
@@ -214,11 +238,18 @@ export function useStarMapViewport({
       }
       if (!hasInitializedCenter.current) {
         hasInitializedCenter.current = true;
-        const fit = computeFitTransform(worldBounds, {
+        const size = {
           width: entry.contentRect.width,
           height: entry.contentRect.height - insetBottom,
-        });
-        setTransform(fit);
+        };
+        const fit = computeFitTransform(worldBounds, size);
+        const focus = shipFocusRef.current;
+        // Mid-lane: open framed on the moving ship rather than the whole cluster.
+        setTransform(
+          focus
+            ? clampToPanBounds(centerOnPoint(focus, fit.scale, size), size, 0, worldBounds)
+            : fit
+        );
       }
     });
     ro.observe(el);

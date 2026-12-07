@@ -275,7 +275,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState { �
 ```ts
 export interface MilestoneCounters { readonly totalWarpSeconds: number; readonly piratesEvadedCount: number; readonly tradesCompletedCount: number; readonly safeLandingsCount: number; readonly frontie …
 export type GamePhase = | 'INSTALL_GATE' | 'STAR_SYSTEM_HUB' | 'SPACEPORT_WELCOME' | 'SPACEPORT_MARKET' | 'SPACEPORT_JOB_BOARD' | 'IN_TRANSIT' | 'PIRATE_ENCOUNTER' | 'PIRATE_LOSS' | 'ORBITING_BODY' | …
-export interface ActiveHop { fromNodeId: string; toNodeId: string; remainingSeconds: number; energyCost: number; }
+export interface ActiveHop { fromNodeId: string; toNodeId: string; remainingSeconds: number; totalSeconds?: number; energyCost: number; }
 export interface CelestialBody { readonly id: string; readonly systemId: string; readonly parentBodyId: string | null; readonly kind: 'planet' | 'moon'; readonly name: string; readonly safety: 'Safe' …
 export type ContractKind = 'passenger' | 'element_supply';
 export type ContractDistanceTier = 'local' | 'mid_range' | 'epic';
@@ -389,6 +389,10 @@ export function advanceProbesBySeconds(state: GameState, deltaSeconds: number): 
 ### `src/engine/routeEngine.ts`
 
 ```ts
+export function deriveActiveTransitVisual( state: Pick<GameState, 'gamePhase' | 'activeHop'> ): ActiveTransitVisual | null { … }
+export interface CanvasPoint { x: number; y: number; }
+export interface TransitPose { from: CanvasPoint; to: CanvasPoint; position: CanvasPoint; headingDeg: number; }
+export function computeTransitPose( nodes: Readonly<Record<string, Pick<StarNode, 'x' | 'y'>>>, transit: ActiveTransitVisual ): TransitPose | null { … }
 export function advanceRouteAfterArrival( activeRoute: readonly string[], legsDone: number | undefined ): { … }
 export function computeDistanceLY(a: StarNode, b: StarNode): number { … }
 export function sanitizeAnchoredRoute( currentLocationId: string, requestedRoute: readonly string[] ): string[] { … }

@@ -1,6 +1,6 @@
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { buildAnchoredChain } from '@/engine/routeEngine';
-import type { RouteEdge, StarNode } from '@/engine/mapTypes';
+import type { ActiveTransitVisual, RouteEdge, StarNode } from '@/engine/mapTypes';
 import { RouteEdge as RouteEdgeView } from './RouteEdge';
 
 export interface RouteEdgeLayerProps {
@@ -12,6 +12,17 @@ export interface RouteEdgeLayerProps {
    *  sanitized again here so a stale or malformed route can never mis-anchor. */
   activeRoute: readonly string[];
   showLabels: boolean;
+  /** The ship's live position on a lane, or null when it is stationary. */
+  activeTransit?: ActiveTransitVisual | null;
+}
+
+/** True when `edge` is the lane the ship is flying (in either direction). */
+function isTransitEdge(edge: RouteEdge, transit: ActiveTransitVisual | null): boolean {
+  if (!transit) return false;
+  return (
+    (edge.sourceId === transit.fromNodeId && edge.targetId === transit.toNodeId) ||
+    (edge.sourceId === transit.toNodeId && edge.targetId === transit.fromNodeId)
+  );
 }
 
 /** Map each edge id on the active chain to its 1-based hop number.
@@ -38,6 +49,7 @@ export function RouteEdgeLayer({
   currentLocationId,
   activeRoute,
   showLabels,
+  activeTransit = null,
 }: RouteEdgeLayerProps) {
   const chain = buildAnchoredChain(currentLocationId, activeRoute);
   const hopByEdgeId = buildHopByEdgeId(chain, edges);
@@ -55,6 +67,7 @@ export function RouteEdgeLayer({
             hopNumber={hopNumber}
             travelMinutes={travelMinutesFor(edge.distanceLY)}
             showLabels={showLabels}
+            transit={isTransitEdge(edge, activeTransit) ? activeTransit : null}
           />
         );
       })}
