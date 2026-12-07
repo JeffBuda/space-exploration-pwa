@@ -1,0 +1,385 @@
+/**
+ * Zero-model, deterministic command parser for the Ship Co-Pilot chat.
+ *
+ * Free text goes through a fixed pipeline — no ML, no randomness, no state change:
+ *   1. split into clauses on `. ! ? ;` and newlines
+ *   2. a clause that opens with an onboarding question ("who are you", "how do I win",
+ *      "where am I") is answered directly; otherwise the clause is tokenized
+ *   3. strip greetings, polite filler and the articles `a` / `an` / `the`
+ *   4. find the first command verb or alias (longest phrase wins) and take what follows as arguments
+ *   5. fuzzy-match arguments, scoped strictly to what the player may know: revealed systems,
+ *      the bodies of revealed systems (current system first), and the 118 Periodic Table elements
+ *   6. resolve the command to a plan (summary, guard, engine actions) against the game state
+ * Every command that changes the ship becomes a proposal the player must confirm before
+ * anything runs. Onboarding questions are read-only and reply at once.
+ */
+import { lookup } from '@/lib/records';
+import type { GameState } from '@/engine/gameStateMachine.types';
+import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
+import { ELEMENTS } from '@/lib/elements';
+import { matchTarget, type MatchCandidate, type MatchResult } from './copilotMatch';
+import { COPILOT_EXAMPLES } from './copilotInfoPlanner';
+import { planCopilotCommand } from './copilotPlanner';
+import type { CopilotCommand, OnboardingCommand } from './copilotTypes';
+import { detectOnboardingCommand } from './copilotOnboardingIntents';
+import {
+  ARGUMENT_NOISE,
+  CANCEL_WORDS,
+  CONFIRM_WORDS,
+  DIRECTION_WORDS,
+  FILE_FLAGS,
+  FILLER_PHRASES,
+  MAX_TRADE_QUANTITY,
+  NOISE_TOKENS,
+  PROBE_TIERS,
+  VERBS,
+} from './copilotVocabulary';
+
+/** A recognized command (or a recognized verb whose argument failed) awaiting confirmation. */
+export interface ParsedCopilotProposal {
+  /** The resolved command; null when the verb was found but its target could not be resolved. */
+  readonly command: CopilotCommand | null;
+  /** The clause of the input the command was found in. */
+  readonly clause: string;
+  /** Human-readable interpretation the player is asked to confirm. Empty when `command` is null. */
+  readonly summary: string;
+  /** Why the command cannot run right now (unknown target, wrong phase, not enough Energy…). */
+  readonly rejection: string | null;
+  /** Lightweight auto-correction note when a typo was matched to a known name, else null. */
+  readonly note: string | null;
+}
+
+type VerbKind = CopilotCommand['kind'];
+
+const SENTENCE_SPLIT = /[.!?;\n]+/;
+
+// ── Tokenizing ───────────────────────────────────────────────────────────────
+
+function stripPhrases(text: string): string {
+  return FILLER_PHRASES.reduce(
+    (current, phrase) => current.split(` ${phrase} `).join(' '),
+    ` ${text} `
+  );
+}
+
+/** Lower-case word tokens with filler, greetings and articles removed (hyphens are kept). */
+function tokenize(clause: string): string[] {
+  const text = clause.toLowerCase().replace(/[“”"'`,:()]/g, ' ');
+  return stripPhrases(text)
+    .split(/\s+/)
+    .filter((token) => token.length > 0 && !NOISE_TOKENS.has(token));
+}
+
+interface VerbHit {
+  readonly kind: VerbKind;
+  readonly index: number;
+  readonly length: number;
+}
+
+function matchesAt(tokens: readonly string[], phrase: readonly string[], index: number): boolean {
+  return phrase.every((word, offset) => tokens[index + offset] === word);
+}
+
+function findVerb(tokens: readonly string[]): VerbHit | null {
+  for (let index = 0; index < tokens.length; index++) {
+    const verb = VERBS.find((candidate) => matchesAt(tokens, candidate.tokens, index));
+    if (verb) return { kind: verb.kind, index, length: verb.tokens.length };
+  }
+  return null;
+}
+
+/**
+ * The target words of an argument list. With `keepIfEmpty`, a list made only of noise words
+ * is kept as typed, so the symbols `In` and `At` still resolve to Indium and Astatine.
+ */
+function targetText(args: readonly string[], keepIfEmpty = false): string {
+  const kept = args.filter((token) => !ARGUMENT_NOISE.has(token));
+  return (kept.length === 0 && keepIfEmpty ? args : kept).join(' ');
+}
+
+// ── Argument resolution ──────────────────────────────────────────────────────
+
+/** A resolved command, plus the auto-correction note when a typo was matched. */
+interface Resolution {
+  readonly command: CopilotCommand;
+  readonly note: string | null;
+}
+
+type Resolved = Resolution | { readonly error: string };
+
+/** A matched target id, plus its auto-correction note. */
+type Target = { readonly value: string; readonly note: string | null } | { readonly error: string };
+
+/** Wording of one kind of target: the list heading, the ambiguity and the "not found" reply. */
+interface TargetLabels {
+  readonly plural: string;
+  readonly missing: (query: string, known: string) => string;
+}
+
+const SYSTEM_LABELS: TargetLabels = {
+  plural: 'known systems',
+  missing: (query, known) => `“${query}” isn't on my known charts. I know: ${known}.`,
+};
+
+const BODY_LABELS: TargetLabels = {
+  plural: 'known bodies',
+  missing: (query, known) =>
+    `I couldn't find a known body matching “${query}”. Bodies here: ${known}.`,
+};
+
+const ELEMENT_LABELS: TargetLabels = {
+  plural: 'elements',
+  missing: (query) => `I couldn't find an element matching “${query}”.`,
+};
+
+/**
+ * Systems the player may know: only `revealedNodeIds`. Unrevealed systems are never a
+ * candidate, so they cannot be matched, listed or proposed.
+ */
+function systemCandidates(state: GameState): MatchCandidate<string>[] {
+  return state.revealedNodeIds.map((id) => ({
+    value: id,
+    keys: [id, lookup(state.universeNodes, id)?.name ?? id],
+  }));
+}
+
+/** Bodies of the given systems. Callers pass only revealed systems. */
+function bodyCandidates(systemIds: readonly string[], state: GameState): MatchCandidate<string>[] {
+  return systemIds.flatMap((systemId) =>
+    (state.universeBodies[systemId] ?? []).map((body) => ({
+      value: body.id,
+      keys: [body.id, body.name],
+    }))
+  );
+}
+
+function elementCandidates(): MatchCandidate<string>[] {
+  return ELEMENTS.map((element) => ({
+    value: element.symbol,
+    keys: [element.symbol, element.name],
+  }));
+}
+
+function listNames(names: readonly string[]): string {
+  const shown = names.slice(0, 8).join(', ');
+  return names.length > 8 ? `${shown}, …` : shown;
+}
+
+/** First scope (in priority order) that matches `query` at all; scopes are searched in turn. */
+function matchInScopes(
+  query: string,
+  scopes: readonly (readonly MatchCandidate<string>[])[]
+): MatchResult<string> {
+  for (const scope of scopes) {
+    const result = matchTarget(query, scope);
+    if (result.status !== 'none') return result;
+  }
+  return { status: 'none' };
+}
+
+/** Turn a match into a target id, a clarifying question, or a "not on my charts" reply. */
+function interpretMatch(
+  query: string,
+  result: MatchResult<string>,
+  labels: TargetLabels,
+  known: readonly string[],
+  nameOf: (value: string) => string
+): Target {
+  if (result.status === 'match') {
+    const note =
+      result.via === 'typo' ? `I took “${query}” to mean ${nameOf(result.value)}.` : null;
+    return { value: result.value, note };
+  }
+  if (result.status === 'ambiguous') {
+    const names = result.values.map(nameOf);
+    return {
+      error: `“${query}” matches several ${labels.plural}: ${listNames(names)}. Which one?`,
+    };
+  }
+  return { error: labels.missing(query, listNames(known)) };
+}
+
+/** Match `query` against one candidate list and interpret the result. */
+function resolveTarget(
+  query: string,
+  candidates: readonly MatchCandidate<string>[],
+  labels: TargetLabels
+): Target {
+  const nameOf = (value: string) => candidates.find((c) => c.value === value)?.keys[1] ?? value;
+  const known = candidates.map((candidate) => nameOf(candidate.value));
+  return interpretMatch(query, matchTarget(query, candidates), labels, known, nameOf);
+}
+
+function resolveSystemCommand(
+  kind: 'select' | 'deselect' | 'info',
+  args: readonly string[],
+  state: GameState
+): Resolved {
+  const query = targetText(args);
+  if (query === '') {
+    if (kind === 'deselect') return { command: { kind: 'undo' }, note: null };
+    if (kind === 'info')
+      return { command: { kind, systemId: state.currentLocationId }, note: null };
+    return { error: 'Which system? For example: "select <system>".' };
+  }
+  const target = resolveTarget(query, systemCandidates(state), SYSTEM_LABELS);
+  return 'error' in target
+    ? target
+    : { command: { kind, systemId: target.value }, note: target.note };
+}
+
+/**
+ * `orbit <body>`: the ship's own system is searched first, then the other revealed systems,
+ * so an unrevealed body can never be matched. A body elsewhere is resolved and the flight
+ * planner explains where it is.
+ */
+function resolveOrbit(args: readonly string[], state: GameState): Resolved {
+  const query = targetText(args);
+  const here = bodyCandidates([state.currentLocationId], state);
+  if (query === '') {
+    const names = here.map((candidate) => candidate.keys[1]);
+    return { error: `Which body? Bodies here: ${listNames(names)}.` };
+  }
+  const elsewhere = bodyCandidates(
+    state.revealedNodeIds.filter((id) => id !== state.currentLocationId),
+    state
+  );
+  const everyone = [...here, ...elsewhere];
+  const nameOf = (id: string) => everyone.find((c) => c.value === id)?.keys[1] ?? id;
+  const result = matchInScopes(query, [here, elsewhere]);
+  const target = interpretMatch(
+    query,
+    result,
+    BODY_LABELS,
+    here.map((c) => nameOf(c.value)),
+    nameOf
+  );
+  return 'error' in target
+    ? target
+    : { command: { kind: 'orbit', bodyId: target.value }, note: target.note };
+}
+
+function resolveElement(query: string): Target {
+  if (query === '') return { error: 'Which element? Use a name or symbol, e.g. "iron" or "Fe".' };
+  return resolveTarget(query, elementCandidates(), ELEMENT_LABELS);
+}
+
+function resolveMine(args: readonly string[]): Resolved {
+  const target = resolveElement(targetText(args, true));
+  return 'error' in target
+    ? target
+    : { command: { kind: 'mine', symbol: target.value }, note: target.note };
+}
+
+function resolveTrade(kind: 'buy' | 'sell', args: readonly string[]): Resolved {
+  const quantityToken = args.find((token) => /^\d+$/.test(token));
+  const quantity = quantityToken === undefined ? 1 : parseInt(quantityToken, 10);
+  if (quantity < 1 || quantity > MAX_TRADE_QUANTITY) {
+    return { error: `Quantity must be between 1 and ${MAX_TRADE_QUANTITY}.` };
+  }
+  const words = args.filter((token) => token !== quantityToken);
+  const target = resolveElement(targetText(words, true));
+  return 'error' in target
+    ? target
+    : { command: { kind, symbol: target.value, quantity }, note: target.note };
+}
+
+function resolveProbe(args: readonly string[]): Resolved {
+  const tierId = args.find((token) => PROBE_TIERS.has(token)) as ProbeTierId | undefined;
+  const direction = args
+    .map((token) => lookup(DIRECTION_WORDS, token))
+    .find((value): value is ProbeDirection => value !== undefined);
+  if (!tierId || !direction) {
+    return {
+      error:
+        'Say which probe and heading, e.g. "probe recon NE". Probes: recon, survey. Headings: N, NE, E, SE, S, SW, W, NW.',
+    };
+  }
+  return { command: { kind: 'probe', tierId, direction }, note: null };
+}
+
+function resolveCommand(
+  kind: VerbKind,
+  args: readonly string[],
+  clauseTokens: readonly string[],
+  state: GameState
+): Resolved {
+  if (kind === 'select' || kind === 'deselect' || kind === 'info') {
+    return resolveSystemCommand(kind, args, state);
+  }
+  if (kind === 'orbit') return resolveOrbit(args, state);
+  if (kind === 'mine') return resolveMine(args);
+  if (kind === 'buy' || kind === 'sell') return resolveTrade(kind, args);
+  // "launch a recon probe east": the tier may come before the verb word `probe`.
+  if (kind === 'probe') return resolveProbe(clauseTokens);
+  if (kind === 'export') {
+    const command = args.some((a) => FILE_FLAGS.has(a)) ? 'export_file' : 'export';
+    return { command: { kind: command }, note: null };
+  }
+  return { command: { kind } as CopilotCommand, note: null };
+}
+
+// ── Public API ───────────────────────────────────────────────────────────────
+
+function buildProposal(
+  clause: string,
+  verb: VerbHit,
+  tokens: readonly string[],
+  state: GameState
+): ParsedCopilotProposal {
+  const args = tokens.slice(verb.index + verb.length);
+  const resolved = resolveCommand(verb.kind, args, tokens, state);
+  if ('error' in resolved) {
+    return { command: null, clause, summary: '', rejection: resolved.error, note: null };
+  }
+  const plan = planCopilotCommand(resolved.command, state);
+  return {
+    command: resolved.command,
+    clause,
+    summary: plan.summary,
+    rejection: plan.blocked,
+    note: resolved.note,
+  };
+}
+
+/** An onboarding question: read-only, so its plan is shown now and needs no confirmation. */
+function onboardingProposal(
+  clause: string,
+  command: OnboardingCommand,
+  state: GameState
+): ParsedCopilotProposal {
+  const plan = planCopilotCommand(command, state);
+  return { command, clause, summary: plan.summary, rejection: null, note: null };
+}
+
+/**
+ * Parse free text into a confirmable proposal. Returns `null` when no clause holds a
+ * known command verb or onboarding question. Pure: never touches `state`.
+ */
+export function parseCopilotCommand(input: string, state: GameState): ParsedCopilotProposal | null {
+  for (const clause of input.split(SENTENCE_SPLIT)) {
+    const onboarding = detectOnboardingCommand(clause);
+    if (onboarding) return onboardingProposal(clause.trim(), onboarding, state);
+    const tokens = tokenize(clause);
+    const verb = findVerb(tokens);
+    if (verb) return buildProposal(clause.trim(), verb, tokens, state);
+  }
+  return null;
+}
+
+/**
+ * Read a reply to a pending proposal: `confirm` (yes / y / confirm / ok…),
+ * `cancel` (no / n / cancel / abort…) or null when it is neither.
+ */
+export function parseConfirmation(input: string): 'confirm' | 'cancel' | null {
+  const text = tokenize(input.replace(/[.!?;]+/g, ' ')).join(' ');
+  if (CONFIRM_WORDS.has(text)) return 'confirm';
+  if (CANCEL_WORDS.has(text)) return 'cancel';
+  return null;
+}
+
+/** Friendly reply for input that holds no command: valid examples, no state change. */
+export function copilotFallbackText(): string {
+  const examples = COPILOT_EXAMPLES.map((example) => `• ${example}`);
+  return ["Sorry, I didn't catch a command. Try one of these:", ...examples].join('\n');
+}

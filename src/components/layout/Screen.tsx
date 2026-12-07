@@ -1,8 +1,18 @@
+import { noop } from '@/lib/noop';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { StatusBar } from './StatusBar';
+import { type HelpBarAlert } from '@/components/elements/HelpBar';
+import type { HudStats } from '@/lib/hudStats';
+import { renderDrawerPanel, resolveTabs } from './drawer/drawerPanels';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useDesktopPrefs, type DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
+import { DesktopDeck } from './DesktopDeck';
+import { resolveDisplaySystemName } from '@/lib/displaySystemName';
+import { DockedConsoleTabs } from './DockedConsoleTabs';
+import { ScreenColumn, ScreenStatusBarSlot } from './ScreenParts';
 import {
   BottomDrawer,
+  type DrawerPanelRenderer,
   type BottomDrawerTab,
   type BottomDrawerTabData,
   type DrawerState,
@@ -13,20 +23,22 @@ export type DrawerTabId = BottomDrawerTab;
 export interface ScreenProps {
   /** Render the status bar (hidden on pre-game gates) */
   showStatusBar?: boolean;
-  /** System name for status bar */
+  /** Active screen / game-state title shown in the Top HUD (defaults to the location). */
+  hudTitle?: string;
+  /** Current location / system name for the Top HUD */
   systemName?: string;
   /** Integer credits */
   credits?: number;
   /** Current energy */
   energy?: number;
-  /** Max energy */
-  maxEnergy?: number;
   /** In transit format: "Sol → Proxima" */
   inTransit?: boolean;
   /** Transit target name when inTransit */
   transitTargetName?: string;
   /** Solar regen label override */
   regenLabel?: string;
+  /** HUD counters: contracts, cargo variety, route leg, current body. */
+  hudStats?: HudStats;
   /** Middle viewport content */
   children: React.ReactNode;
   /** Initial drawer state (default: collapsed) */
@@ -37,161 +49,157 @@ export interface ScreenProps {
   /** Active drawer tab */
   activeTab?: DrawerTabId;
   onActiveTabChange?: (tab: DrawerTabId) => void;
-  /** Ordered drawer tabs (default: nav, cargo, codex, log, debug). */
+  /** Ordered drawer tabs (default: nav, cargo, chat, log, debug). */
   tabs?: BottomDrawerTab[];
   /** Data (and nav callbacks) for drawer tabs, wired to gameReducer by the shell. */
   drawerData?: BottomDrawerTabData;
   /** Optional extra classes merged onto the root element (e.g. top clearance for a fixed header). */
   className?: string;
+  /** State-change action bar rendered between the scrollable middle content and the bottom drawer. */
+  actionDock?: React.ReactNode;
+  /** Read-only help copy shown immediately above the action dock. Omit to hide the help bar. */
+  helpText?: string;
+  /** High-priority notice that takes over the help slot until dismissed. */
+  helpAlert?: HelpBarAlert;
 }
 
-export interface LogEntry {
-  timestamp: number;
-  phase: string;
-  message: string;
-}
+/** Viewports at or above this width show the two-column desktop command deck (Tailwind `xl`). */
+const DESKTOP_DECK_QUERY = '(min-width: 1280px)';
 
-function resolveDisplaySystemName(
-  inTransit: boolean,
-  transitTargetName: string | undefined,
-  systemName: string
-): string {
-  if (!inTransit) return systemName;
-  if (!transitTargetName) return systemName;
-  return `${systemName} → ${transitTargetName}`;
-}
-
-// Pass drawer content (and nav callbacks) straight through to the drawer.
-function resolveDrawerData(drawerData: BottomDrawerTabData | undefined): BottomDrawerTabData {
-  return drawerData ?? {};
-}
-
-interface ScreenStatusBarSlotProps {
-  showStatusBar: boolean;
-  displaySystemName: string;
-  credits: number;
-  energy: number;
-  maxEnergy: number;
-  regenLabel?: string;
-}
-
-function ScreenStatusBarSlot({
-  showStatusBar,
-  displaySystemName,
-  credits,
-  energy,
-  maxEnergy,
-  regenLabel,
-}: ScreenStatusBarSlotProps) {
-  if (!showStatusBar) {
-    return null;
-  }
-  return (
-    <StatusBar
-      systemName={displaySystemName}
-      credits={credits}
-      energy={energy}
-      maxEnergy={maxEnergy}
-      regenLabel={regenLabel}
-    />
-  );
-}
-
-interface ScreenMainProps {
+interface ScreenBodyProps {
+  isDeck: boolean;
+  desktop: DesktopPrefsApi;
+  covered: boolean;
   children: React.ReactNode;
-  drawerState: DrawerState;
+  helpText?: string;
+  helpAlert?: HelpBarAlert;
+  actionDock?: React.ReactNode;
+  drawerData: BottomDrawerTabData;
+  renderPanel: DrawerPanelRenderer;
+  tabs?: BottomDrawerTab[];
+  activeTab: DrawerTabId;
+  onTabChange: (tab: DrawerTabId) => void;
+  drawer: React.ReactNode;
 }
 
-/**
- * ScreenMain — middle viewport. Hidden entirely when the drawer is fullscreen
- * so drawer panels (e.g. the Nav star map and route list) run full width below
- * the status bar; shrunk to ~35% when the drawer is expanded.
- */
-function ScreenMain({ children, drawerState }: ScreenMainProps) {
-  if (drawerState === 'fullscreen') {
-    return null;
-  }
+/** Chooses the layout: the mobile column (drawer holds the map) or the desktop deck (map pane). */
+function ScreenBody(props: ScreenBodyProps) {
+  const { isDeck, desktop, children, helpText, helpAlert, actionDock } = props;
+  const { drawerData, renderPanel } = props;
+  if (!isDeck) return <ScreenColumn {...props}>{children}</ScreenColumn>;
   return (
-    <main
-      className={
-        drawerState === 'collapsed'
-          ? 'flex-1 overflow-y-auto overscroll-contain'
-          : 'h-[35%] overflow-y-auto overscroll-contain'
+    <DesktopDeck
+      desktop={desktop}
+      mapPane={renderPanel('nav', noop)}
+      helpText={helpText}
+      helpAlert={helpAlert}
+      actionDock={actionDock}
+      console={
+        <DockedConsoleTabs
+          tabs={resolveTabs(props.tabs, true).filter((tab) => tab !== 'nav')}
+          activeTab={props.activeTab}
+          onTabChange={props.onTabChange}
+          renderPanel={renderPanel}
+          unreadLogAlerts={drawerData.unreadLogAlerts}
+          heightPx={desktop.prefs.drawerHeightPx}
+          onHeightChange={desktop.setDrawerHeight}
+          onHeightReset={desktop.resetDrawerHeight}
+        />
       }
     >
       {children}
-    </main>
+    </DesktopDeck>
   );
 }
 
+/** Density scopes the compact desktop CSS; it is only set while the deck is mounted. */
+function densityAttr(isDeck: boolean, desktop: DesktopPrefsApi): string | undefined {
+  return isDeck ? desktop.prefs.density : undefined;
+}
+
 /**
- * Screen — composite layout shell with three vertical tiers:
- * 1. Top StatusBar — read-only metrics (system, credits, energy, regen)
- * 2. Dynamic Middle Viewport — active primary screen content
- * 3. Collapsible & Expandable Bottom Drawer — 5 persistent tabs (Nav, Cargo, Codex, Log, Debug)
+ * Screen — the single composite layout shell used by every screen and story:
+ * 1. Top HUD (TopHudBar) — screen title, location, credits, energy, regen
+ * 2. Dynamic middle viewport — screen-specific content (children)
+ * 3. Help bar (optional) + action dock — read-only help text directly above the CTA
+ *    button stack, which sits just above the collapsed tab bar
+ * 4. Bottom drawer — Nav / Cargo / StarBot / Log / Game / Goals / Debug tabs, an overlay that
+ *    slides over (never reflows) the screen; the stage reserves only its tab-bar height
+ * 5. At ≥1280px the drawer is replaced by a persistent map pane + docked console. The
+ *    same `renderPanel` feeds both, so the star map is only ever mounted once.
  */
 export function Screen(props: ScreenProps) {
-  const {
-    systemName = 'Sol',
-    credits = 0,
-    energy = 100,
-    maxEnergy = 100,
-    showStatusBar,
-    inTransit,
-    transitTargetName,
-    regenLabel,
-    children,
-    defaultDrawerState,
-    drawerState: drawerStateProp,
-    onDrawerStateChange,
-    activeTab,
-    onActiveTabChange,
-    tabs,
-    drawerData,
-    className,
-  } = props;
-
+  const { hudTitle, systemName = 'Sol', credits = 0, energy = 100, className } = props;
+  const drawerData = props.drawerData ?? {};
   const [internalDrawerState, setInternalDrawerState] = useState<DrawerState>(
-    defaultDrawerState ?? 'collapsed'
+    props.defaultDrawerState ?? 'collapsed'
   );
-  const drawerState = drawerStateProp ?? internalDrawerState;
+  const [internalTab, setInternalTab] = useState<DrawerTabId>('nav');
+  const isDeck = useMediaQuery(DESKTOP_DECK_QUERY);
+  const desktop = useDesktopPrefs();
+  const drawerState = props.drawerState ?? internalDrawerState;
+  const activeTab = props.activeTab ?? internalTab;
   const displaySystemName = resolveDisplaySystemName(
-    inTransit ?? false,
-    transitTargetName,
+    props.inTransit ?? false,
+    props.transitTargetName,
     systemName
   );
 
   const handleDrawerStateChange = (next: DrawerState) => {
     setInternalDrawerState(next);
-    onDrawerStateChange?.(next);
+    props.onDrawerStateChange?.(next);
   };
+  const handleTabChange = (next: DrawerTabId) => {
+    setInternalTab(next);
+    props.onActiveTabChange?.(next);
+  };
+  const renderPanel: DrawerPanelRenderer = (tab, collapse) =>
+    renderDrawerPanel(tab, drawerData, collapse);
 
   return (
     <div
+      data-desktop-density={densityAttr(isDeck, desktop)}
       className={cn(
-        'relative mx-auto flex h-dvh w-full max-w-[430px] flex-col bg-background pb-[var(--sab)]',
+        'relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background lg:max-w-2xl xl:max-w-none',
         className
       )}
     >
       <ScreenStatusBarSlot
-        showStatusBar={showStatusBar ?? true}
+        showStatusBar={props.showStatusBar ?? true}
         displaySystemName={displaySystemName}
         credits={credits}
         energy={energy}
-        maxEnergy={maxEnergy}
-        regenLabel={regenLabel}
+        regenLabel={props.regenLabel}
+        hudTitle={hudTitle}
+        hudStats={props.hudStats}
       />
-      <ScreenMain children={children} drawerState={drawerState} />
-      <BottomDrawer
-        drawerState={drawerState}
-        onDrawerStateChange={handleDrawerStateChange}
+      <ScreenBody
+        isDeck={isDeck}
+        desktop={desktop}
+        covered={drawerState !== 'collapsed'}
+        helpText={props.helpText}
+        helpAlert={props.helpAlert}
+        actionDock={props.actionDock}
+        drawerData={drawerData}
+        renderPanel={renderPanel}
+        tabs={props.tabs}
         activeTab={activeTab}
-        onTabChange={onActiveTabChange}
-        tabs={tabs}
-        defaultTab="nav"
-        defaultState={defaultDrawerState}
-        drawerData={resolveDrawerData(drawerData)}
-      />
+        onTabChange={handleTabChange}
+        drawer={
+          <BottomDrawer
+            drawerState={drawerState}
+            onDrawerStateChange={handleDrawerStateChange}
+            activeTab={activeTab}
+            onTabChange={handleTabChange}
+            tabs={props.tabs}
+            defaultState={props.defaultDrawerState}
+            drawerData={drawerData}
+            renderPanel={renderPanel}
+          />
+        }
+      >
+        {props.children}
+      </ScreenBody>
     </div>
   );
 }

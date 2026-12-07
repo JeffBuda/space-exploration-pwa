@@ -1,0 +1,308 @@
+/**
+ * Job Board end to end through the App shell (jsdom): the fog-of-war board, accepting and
+ * completing contracts, the expiry warning in the help slot, the Log alert + unread badge,
+ * and the offline summary in WelcomeBackModal.
+ */
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
+import type { ActiveContract, ExpiredContractNotice } from '@/engine/gameStateMachine.types';
+import { getAvailableContractsForPort } from '@/engine/contractEngine';
+import { formatDeadlineLabel } from '@/lib/contractView';
+import type { OfflineResolution } from '@/engine/offlineProgression';
+import { deepFreeze } from '@/test/deepFreeze';
+
+vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
+
+import { usePersistentGame } from '@/hooks/usePersistentGame';
+import { App } from '@/App';
+
+const WORLD = createInitialGameState('test-seed');
+const VISIBLE = getAvailableContractsForPort({ ...WORLD, gamePhase: 'SPACEPORT_JOB_BOARD' }, 'sol');
+// A passenger order: it needs no cargo, so the delivery tests don't depend on the hold.
+const NEIGHBOR = VISIBLE.find((c) => c.kind === 'passenger') ?? VISIBLE[0];
+const NEIGHBOR_NAME = WORLD.universeNodes[NEIGHBOR.destinationSystemId].name;
+
+const NOTICE: ExpiredContractNotice = {
+  id: 'job-sol-3',
+  kind: 'passenger',
+  title: 'Amara Okafor',
+  originSystemId: 'sol',
+  destinationSystemId: NEIGHBOR.destinationSystemId,
+  depositCredits: 48,
+  bidCredits: 480,
+  expiredAtTick: 90,
+};
+
+const held = (): ActiveContract => ({
+  ...NEIGHBOR,
+  acceptedAtElapsedSeconds: 0,
+  remainingSeconds: 125,
+});
+
+interface RenderOptions {
+  overrides?: Partial<GameState>;
+  entries?: unknown[];
+  welcomeBack?: OfflineResolution | null;
+}
+
+function renderApp({ overrides = {}, entries = [], welcomeBack = null }: RenderOptions = {}) {
+  const dispatch = vi.fn();
+  vi.mocked(usePersistentGame).mockReturnValue({
+    state: deepFreeze({ ...WORLD, gamePhase: 'SPACEPORT_WELCOME', ...overrides }),
+    dispatch,
+    hydrated: true,
+    welcomeBack,
+    acknowledgeWelcomeBack: vi.fn(),
+    exportSave: () => '{}',
+    importSave: () => false,
+    getLogSnapshotSync: () => ({
+      entries: entries as never[],
+      errors: [],
+      initialSnapshot: null,
+    }),
+    copyLogs: vi.fn(),
+    copyError: vi.fn(),
+    getDiagnosticBundle: () => '',
+  });
+  render(<App />);
+  return dispatch;
+}
+
+const expiryEntry = {
+  seq: 1,
+  timestampMs: Date.now() - 1000,
+  action: { type: 'TICK', payload: { deltaMs: 1000, deltaSeconds: 1 } },
+  fromPhase: 'STAR_SYSTEM_HUB',
+  toPhase: 'STAR_SYSTEM_HUB',
+  stateDiff: { recentExpiredContracts: { prev: [], next: [NOTICE] } },
+};
+
+describe('Spaceport welcome → Job Board', () => {
+  it('offers a Job Board button that dispatches ENTER_JOB_BOARD', async () => {
+    const dispatch = renderApp();
+    await userEvent.click(screen.getByRole('button', { name: /Job Board/ }));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'ENTER_JOB_BOARD' });
+  });
+
+  it('labels the button with the number of deliverable contracts and shows a delivery card', async () => {
+    const dispatch = renderApp({
+      overrides: { currentLocationId: NEIGHBOR.destinationSystemId, activeContracts: [held()] },
+    });
+    expect(screen.getByRole('button', { name: 'Job Board (1 Ready)' })).toBeInTheDocument();
+    const payout = NEIGHBOR.bidCredits + NEIGHBOR.depositCredits;
+    await userEvent.click(
+      screen.getByRole('button', { name: `Complete Delivery (+${payout} CR)` })
+    );
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'COMPLETE_CONTRACT',
+      payload: { contractId: NEIGHBOR.id },
+    });
+  });
+});
+
+describe('Job Board screen', () => {
+  const board = (o: Partial<GameState> = {}) =>
+    renderApp({ overrides: { gamePhase: 'SPACEPORT_JOB_BOARD', credits: 500, ...o } });
+
+  it('lists only fog-of-war visible contracts and the unlock hint', () => {
+    board();
+    expect(within(screen.getByTestId('top-hud-bar')).getByText('Job Board')).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^contract-listing-/)).toHaveLength(VISIBLE.length);
+    expect(screen.getByText(/unlock Mid-Range & Epic contracts/)).toBeInTheDocument();
+    expect(screen.getByText('Active Contracts (0 / 4)')).toBeInTheDocument();
+  });
+
+  it('ends each listing with every hop from this port to its destination', () => {
+    board();
+    const route = screen.getByTestId(`contract-route-${NEIGHBOR.id}`);
+    expect(route).toHaveTextContent(`Sol → ${NEIGHBOR_NAME}`);
+  });
+
+  it('opens a detail view with every term, and accepting dispatches ACCEPT_CONTRACT', async () => {
+    const dispatch = board();
+    await userEvent.click(screen.getByTestId(`contract-listing-${NEIGHBOR.id}`));
+    const detail = screen.getByTestId('contract-detail');
+    expect(within(detail).getByText(`+${NEIGHBOR.bidCredits} CR`)).toBeInTheDocument();
+    expect(within(detail).getByText(`-${NEIGHBOR.depositCredits} CR`)).toBeInTheDocument();
+    expect(within(detail).getByText(NEIGHBOR_NAME)).toBeInTheDocument();
+    await userEvent.click(
+      within(detail).getByRole('button', {
+        name: `Accept Contract (-${NEIGHBOR.depositCredits} CR)`,
+      })
+    );
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'ACCEPT_CONTRACT',
+      payload: { contract: NEIGHBOR },
+    });
+  });
+
+  it('Back to Listings returns to the list; Leave Job Board dispatches LEAVE_JOB_BOARD', async () => {
+    const dispatch = board();
+    await userEvent.click(screen.getByTestId(`contract-listing-${NEIGHBOR.id}`));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Listings' }));
+    expect(screen.queryByTestId('contract-detail')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Leave Job Board' }));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'LEAVE_JOB_BOARD' });
+  });
+
+  it('disables Accept with a reason when the deposit is unaffordable', async () => {
+    board({ credits: 0 });
+    await userEvent.click(screen.getByTestId(`contract-listing-${NEIGHBOR.id}`));
+    expect(screen.getByRole('button', { name: /^Accept Contract/ })).toBeDisabled();
+    expect(screen.getByText(/more CR for the deposit/)).toBeInTheDocument();
+  });
+
+  it('words every listing with its compact deadline and bucket badge', () => {
+    board();
+    for (const listing of VISIBLE) {
+      const row = screen.getByTestId(`contract-listing-${listing.id}`);
+      const label = formatDeadlineLabel(listing.timeLimitSeconds);
+      expect(row).toHaveTextContent(label);
+      expect(row).toHaveTextContent(`Deposit ${listing.depositCredits} CR`);
+    }
+  });
+
+  it('shows "No deadline" instead of a countdown for an untimed contract', () => {
+    const untimed: ActiveContract = {
+      ...held(),
+      timeLimitSeconds: null,
+      remainingSeconds: null,
+      deadlineBucket: 'untimed',
+    };
+    board({ currentLocationId: NEIGHBOR.destinationSystemId, activeContracts: [untimed] });
+    const card = screen.getByTestId(`active-contract-${NEIGHBOR.id}`);
+    expect(within(card).getByTestId('contract-countdown')).toHaveTextContent('No deadline');
+    expect(within(card).getByRole('button', { name: /Complete Delivery/ })).toBeEnabled();
+  });
+
+  it('shows active contracts with a live countdown and a gated Complete Delivery', () => {
+    const element: ActiveContract = {
+      ...held(),
+      kind: 'element_supply',
+      passengerName: undefined,
+      elementSymbol: 'Fe',
+      elementQuantity: 5,
+      remainingSeconds: 3725,
+    };
+    board({
+      currentLocationId: NEIGHBOR.destinationSystemId,
+      activeContracts: [element],
+      cargo: { Fe: 2 },
+    });
+    const card = screen.getByTestId(`active-contract-${NEIGHBOR.id}`);
+    expect(within(card).getByTestId('contract-countdown')).toHaveTextContent('1h 2m 5s');
+    expect(within(card).getByRole('button', { name: /Complete Delivery/ })).toBeDisabled();
+    expect(within(card).getByText('Not enough units in cargo')).toBeInTheDocument();
+  });
+});
+
+describe('Hub delivery', () => {
+  it('offers Complete Delivery on the system hub of a Spaceport-less destination', async () => {
+    const dispatch = renderApp({
+      overrides: {
+        gamePhase: 'STAR_SYSTEM_HUB',
+        currentLocationId: NEIGHBOR.destinationSystemId,
+        activeContracts: [held()],
+      },
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Complete Delivery/ }));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'COMPLETE_CONTRACT',
+      payload: { contractId: NEIGHBOR.id },
+    });
+  });
+});
+
+describe('Cargo tab', () => {
+  it('lists active contracts (passengers are never in the hold)', async () => {
+    renderApp({ overrides: { activeContracts: [held()] } });
+    const drawer = screen.getByTestId('bottom-drawer');
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Cargo' }));
+    expect(within(drawer).getByText('Active Contracts (1 / 4)')).toBeInTheDocument();
+    expect(within(drawer).getByText('Hold Empty')).toBeInTheDocument();
+  });
+});
+
+describe('Contract expiry alert', () => {
+  const expired = { recentExpiredContracts: [NOTICE] };
+
+  it('replaces the help text with a dismissible warning carrying every detail', async () => {
+    const dispatch = renderApp({ overrides: { ...expired, gamePhase: 'STAR_SYSTEM_HUB' } });
+    const alert = screen.getByRole('alert');
+    expect(screen.getByTestId('help-bar')).toBe(alert);
+    expect(alert).toHaveTextContent('Amara Okafor');
+    expect(alert).toHaveTextContent(`Sol → ${NEIGHBOR_NAME}`);
+    expect(alert).toHaveTextContent('Deposit forfeited: -48 CR');
+    expect(alert).toHaveTextContent('Contract value: 480 CR');
+    expect(alert).toHaveTextContent('0/4 active');
+    expect(alert.nextElementSibling).toBe(screen.getByTestId('screen-action-dock'));
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss contract alert' }));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'DISMISS_EXPIRED_CONTRACT_NOTICE',
+      payload: { contractId: NOTICE.id },
+    });
+  });
+
+  it('shows how many more notices are waiting', () => {
+    renderApp({ overrides: { recentExpiredContracts: [{ ...NOTICE, id: 'a' }, NOTICE] } });
+    expect(screen.getByRole('alert')).toHaveTextContent('(+1 more)');
+  });
+
+  it('is not a cross-screen modal: no dialog, and the HUD carries no banner', () => {
+    renderApp({ overrides: expired });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('top-hud-bar')).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('is absent when nothing expired', () => {
+    renderApp();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('logs a high-priority CONTRACT_EXPIRED entry and badges the Log tab until it is opened', async () => {
+    renderApp({ overrides: expired, entries: [expiryEntry] });
+    const drawer = screen.getByTestId('bottom-drawer');
+    expect(within(drawer).getByTestId('log-unread-badge')).toHaveTextContent('1');
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Log' }));
+    const entry = within(drawer).getByTestId('contract-alert-entry');
+    expect(entry).toHaveTextContent('Contract Expired');
+    expect(entry).not.toHaveTextContent('_');
+    expect(entry).toHaveTextContent('Amara Okafor');
+    expect(entry).toHaveTextContent(`Sol → ${NEIGHBOR_NAME}`);
+    expect(entry).toHaveTextContent('Deposit forfeited: -48 CR');
+    expect(entry).toHaveTextContent('Contract value: 480 CR');
+    expect(within(drawer).queryByTestId('log-unread-badge')).not.toBeInTheDocument();
+    // Leaving the tab marks the alert read, so the badge stays cleared.
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Nav' }));
+    expect(within(drawer).queryByTestId('log-unread-badge')).not.toBeInTheDocument();
+    // The Log alert can be cleared with its own dismiss button.
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Log' }));
+    await userEvent.click(
+      within(within(drawer).getByTestId('contract-alert-entry')).getByRole('button', {
+        name: 'Dismiss contract alert',
+      })
+    );
+    expect(within(drawer).queryByTestId('contract-alert-entry')).not.toBeInTheDocument();
+  });
+});
+
+describe('WelcomeBackModal offline expiry', () => {
+  it('lists each contract that expired while away', () => {
+    const resolution: OfflineResolution = {
+      state: createInitialGameState('test-seed'),
+      showWelcomeBack: true,
+      elapsedMs: 3_600_000,
+      elapsedSeconds: 3600,
+      summary: { energyRecharged: 0, expiredContracts: [NOTICE] },
+    };
+    renderApp({ welcomeBack: resolution });
+    const list = screen.getByTestId('welcome-back-expired');
+    expect(list).toHaveTextContent('Amara Okafor');
+    expect(list).toHaveTextContent(`Sol → ${NEIGHBOR_NAME}`);
+    expect(list).toHaveTextContent('Deposit forfeited -48 CR');
+    expect(list).toHaveTextContent('Payout missed 480 CR');
+    expect(screen.getByText('Contracts timed out while you were away')).toBeInTheDocument();
+  });
+});

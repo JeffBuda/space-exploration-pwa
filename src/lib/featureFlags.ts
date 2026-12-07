@@ -11,12 +11,13 @@
  * memory — it is never persisted to IndexedDB (`space_idle_db`) or
  * `localStorage`, and never survives a reload.
  */
+import { lookup } from '@/lib/records';
 import type { GamePhase } from '@/engine/gameStateMachine.types';
 
 export type FeatureReadiness = 'verified' | 'wip';
 
 /** Bottom drawer tab ids — single source of truth shared with BottomDrawer. */
-export type DrawerTabId = 'nav' | 'cargo' | 'codex' | 'log' | 'game' | 'debug';
+export type DrawerTabId = 'nav' | 'cargo' | 'chat' | 'log' | 'game' | 'debug' | 'achievements';
 
 /** Namespaced control id, e.g. `'victory.inspect-codex'` or `'debug.clear-logs'`. */
 export type ControlId = string;
@@ -39,6 +40,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     STAR_SYSTEM_HUB: { readiness: 'verified', label: 'Star System Hub' },
     SPACEPORT_WELCOME: { readiness: 'verified', label: 'Spaceport Welcome' },
     SPACEPORT_MARKET: { readiness: 'verified', label: 'Spaceport Market' },
+    SPACEPORT_JOB_BOARD: { readiness: 'verified', label: 'Job Board' },
     IN_TRANSIT: { readiness: 'verified', label: 'In Transit' },
     ORBITING_BODY: { readiness: 'verified', label: 'Orbiting Body' },
     LANDING_APPROACH: { readiness: 'verified', label: 'Landing Approach' },
@@ -54,32 +56,35 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
   drawerTabs: {
     nav: { readiness: 'verified', label: 'Nav' },
     cargo: { readiness: 'verified', label: 'Cargo' },
-    codex: { readiness: 'verified', label: 'Codex' },
+    chat: { readiness: 'verified', label: 'StarBot' },
+    log: { readiness: 'verified', label: 'Log' },
     game: { readiness: 'verified', label: 'Game' },
+    achievements: { readiness: 'verified', label: 'Goals' },
     debug: { readiness: 'verified', label: 'Debug' },
-    log: { readiness: 'verified', label: "Captain's Log" },
   } as const,
   controls: {
     // ── Verified: wired to a gameReducer dispatch or real local UI state ──
-    'nav.save-route': { readiness: 'verified', label: 'Save Route' },
-    'nav.load-route': { readiness: 'verified', label: 'Load Route' },
-    'nav.open-star-map': { readiness: 'verified', label: 'Open Star Map' },
     'nav.remove-stop': { readiness: 'verified', label: 'Remove Route Stop' },
     'nav.clear-route': { readiness: 'verified', label: 'Clear Route' },
-    'nav.engage-warp': { readiness: 'verified', label: 'Engage Hop / Warp' },
+    'nav.engage-warp': { readiness: 'verified', label: 'Set Route (Engage Hop)' },
     'nav.chart-frontier': { readiness: 'verified', label: 'Chart Sector Edge' },
     'star-system.enter-spaceport': { readiness: 'verified', label: 'Enter Spaceport' },
     'star-system.continue-route': { readiness: 'verified', label: 'Continue Route' },
     'star-system.select-body': { readiness: 'verified', label: 'Select Celestial Body' },
     'spaceport.enter-market': { readiness: 'verified', label: 'Enter Spaceport Market' },
     'spaceport.undock': { readiness: 'verified', label: 'Undock to System Orbit' },
+    'spaceport.job-board': { readiness: 'verified', label: 'Open Job Board' },
+    'job-board.accept': { readiness: 'verified', label: 'Accept Contract' },
+    'job-board.complete': { readiness: 'verified', label: 'Complete Delivery' },
+    'job-board.leave': { readiness: 'verified', label: 'Leave Job Board' },
+    'contracts.dismiss-notice': { readiness: 'verified', label: 'Dismiss Contract Notice' },
     'spaceport.continue-route': { readiness: 'verified', label: 'Continue Route' },
     'market.select-element': { readiness: 'verified', label: 'Select Market Element' },
     'market.buy': { readiness: 'verified', label: 'Buy' },
     'market.sell': { readiness: 'verified', label: 'Sell' },
-    'market.leave-market': { readiness: 'verified', label: 'Leave Market' },
+    'market.leave-market': { readiness: 'verified', label: 'Back to Space Port' },
     'orbiting.accelerate-scan': { readiness: 'verified', label: 'Accelerate Scan' },
-    'orbiting.approach-landing': { readiness: 'verified', label: 'Approach / Prepare Landing' },
+    'orbiting.approach-landing': { readiness: 'verified', label: 'Land' },
     'orbiting.back-to-system': { readiness: 'verified', label: 'Back to System' },
     'landing.accelerate-descent': { readiness: 'verified', label: 'Land / Accelerate Descent' },
     'landing.abort-descent': { readiness: 'verified', label: 'Abort Descent' },
@@ -90,7 +95,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'mining.take-off': { readiness: 'verified', label: 'Take Off / Leave Surface' },
     'transit.spool-drive': { readiness: 'verified', label: 'Spool Drive / Time-Skip' },
     'transit.cancel-hop': { readiness: 'verified', label: 'Cancel Hop (Emergency Drop)' },
-    'pirate.pulse-thrusters': { readiness: 'verified', label: 'Pulse Thrusters' },
+    'pirate.evasive-maneuvers': { readiness: 'verified', label: 'Evasive Maneuvers!' },
     'pirate-loss.continue-transit': { readiness: 'verified', label: 'Continue Transit' },
     'victory.endless-mode': { readiness: 'verified', label: 'Continue in Endless Play Mode' },
     'victory.new-run': { readiness: 'verified', label: 'Start New Run' },
@@ -99,11 +104,9 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'game.import-save': { readiness: 'verified', label: 'Import Save' },
     'game.new-run': { readiness: 'verified', label: 'New Run / Reset' },
     'debug.show-wip-features': { readiness: 'verified', label: 'Show WIP Features' },
+    'game.show-help-bar': { readiness: 'verified', label: 'Show Help Bar' },
     // ── Verified log controls: wired to the live logStorage ring buffer ──
-    'debug.copy-logs': { readiness: 'verified', label: 'Copy Logs' },
-    'debug.copy-error': { readiness: 'verified', label: 'Copy Error' },
-    'debug.clear-logs': { readiness: 'verified', label: 'Clear Logs' },
-    'debug.export-logs': { readiness: 'verified', label: 'Export Logs' },
+    'log.copy-logs': { readiness: 'verified', label: 'Copy Logs' },
     // ── WIP: stubbed / no-op / placeholder — hidden unless showWipFeatures ──
     'victory.inspect-codex': { readiness: 'wip', label: 'Inspect Full Codex' },
     'install.how-to-install': { readiness: 'wip', label: 'How to Install Guide' },
@@ -118,34 +121,24 @@ export function isFeatureEnabled(readiness: FeatureReadiness, showWipFeatures: b
   return readiness === 'verified' || showWipFeatures;
 }
 
-export function isScreenEnabled(
-  key: GamePhase | 'WELCOME_BRIEFING',
-  showWipFeatures: boolean
-): boolean {
-  return isFeatureEnabled(FEATURE_REGISTRY.screens[key].readiness, showWipFeatures);
-}
-
 export function isDrawerTabEnabled(tab: DrawerTabId, showWipFeatures: boolean): boolean {
   return isFeatureEnabled(FEATURE_REGISTRY.drawerTabs[tab].readiness, showWipFeatures);
 }
 
 export function isControlEnabled(controlId: ControlId, showWipFeatures: boolean): boolean {
-  const entry = FEATURE_REGISTRY.controls[controlId];
+  const entry = lookup(FEATURE_REGISTRY.controls, controlId);
   if (!entry) return false;
   return isFeatureEnabled(entry.readiness, showWipFeatures);
 }
 
-export function getControlReadiness(controlId: ControlId): FeatureReadiness | undefined {
-  return FEATURE_REGISTRY.controls[controlId]?.readiness;
-}
-
 /** Canonical drawer tab order (mirrors the shell's default tab list). */
-const DRAWER_TAB_ORDER: ReadonlyArray<DrawerTabId> = [
+const DRAWER_TAB_ORDER: readonly DrawerTabId[] = [
   'nav',
   'cargo',
-  'codex',
+  'chat',
   'log',
   'game',
+  'achievements',
   'debug',
 ];
 

@@ -1,3 +1,4 @@
+import { lookup } from '@/lib/records';
 import {
   useCallback,
   useEffect,
@@ -9,6 +10,12 @@ import {
 } from 'react';
 import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
 import type { StarNode, ViewportTransform } from '@/engine/mapTypes';
+import {
+  createProjection,
+  zoomAround,
+  type MapPoint,
+  type MapProjection,
+} from '@/lib/mapProjection';
 
 /** Options passed to the hook. */
 export interface UseStarMapViewportOptions {
@@ -20,6 +27,9 @@ export interface UseStarMapViewportOptions {
    *  centers content in the visible area above the inset and pan clamps so content
    *  stays reachable. Defaults to 0. */
   insetBottomPx?: number;
+  /** Canvas-px point to treat as the ship while it is mid-lane (interpolated along the
+   *  active edge). When null/omitted the ship is the `currentLocationId` node. */
+  shipFocus?: { x: number; y: number } | null;
 }
 
 /** API surface returned by the hook. */
@@ -30,14 +40,19 @@ export interface StarMapViewportApi {
   viewportSize: { width: number; height: number };
   /** Current pan/zoom transform. */
   transform: ViewportTransform;
-  /** Whether labels are shown (based on zoom threshold). */
+  /** Screen projection: zoom spreads stars apart, glyphs keep a clamped screen size. */
+  projection: MapProjection;
+  /** Whether star-name labels are shown. */
   showLabels: boolean;
-  /** Counter-scaled minimum touch target size in px. */
+  /** Minimum touch target edge in screen px (never zoom-scaled). */
   hitSlopSize: number;
   /** Re-center the viewport on the ship. */
   recenterOnShip: () => void;
-  /** Zoom the viewport by a delta (clamped to min/max). */
-  zoomBy: (delta: number) => void;
+  /** Zoom by a delta (clamped to min/max) around `anchor` (container px); defaults to the
+   *  centre of the visible map area. */
+  zoomBy: (delta: number, anchor?: MapPoint) => void;
+  /** Container-local point under a pointer / wheel event (for cursor-anchored zoom). */
+  localPoint: (clientX: number, clientY: number) => MapPoint;
   /** Pointer down handler — start panning / pinch. */
   handlePointerDown: (e: ReactPointerEvent<HTMLDivElement>) => void;
   /** Pointer move handler — pan or pinch. */
@@ -51,6 +66,8 @@ export interface StarMapViewportApi {
 /** Initial viewport size used before the container is measured. */
 const INITIAL_VIEWPORT_SIZE = { width: 390, height: 560 };
 const TAP_TOLERANCE_PX = 8;
+/** Extra auto-fit margin so star labels (half-width / below the core) are never clipped. */
+const FIT_LABEL_ALLOWANCE_PX = { x: 64, y: 40 } as const;
 
 /** Simple bounds for clamping panning. */
 interface WorldBounds {
@@ -78,6 +95,11 @@ function computeWorldBounds(nodes: Record<string, StarNode>): WorldBounds {
   return { minX, maxX, minY, maxY };
 }
 
+interface Point {
+  x: number;
+  y: number;
+}
+
 interface ViewportSize {
   width: number;
   height: number;
@@ -89,8 +111,8 @@ interface ViewportSize {
  */
 function computeFitTransform(bounds: WorldBounds, size: ViewportSize): ViewportTransform {
   const pad = GAME_CONSTANTS.FIT_VIEWPORT_PADDING_PX;
-  const availW = Math.max(1, size.width - pad * 2);
-  const availH = Math.max(1, size.height - pad * 2);
+  const availW = Math.max(1, size.width - (pad + FIT_LABEL_ALLOWANCE_PX.x) * 2);
+  const availH = Math.max(1, size.height - (pad + FIT_LABEL_ALLOWANCE_PX.y) * 2);
   const spanX = Math.max(1, bounds.maxX - bounds.minX);
   const spanY = Math.max(1, bounds.maxY - bounds.minY);
   const fitScale = Math.min(availW / spanX, availH / spanY);
@@ -107,15 +129,51 @@ function computeFitTransform(bounds: WorldBounds, size: ViewportSize): ViewportT
   };
 }
 
+/** Clamp a transform so the world stays reachable inside the visible (un-inset) viewport. */
+function clampToPanBounds(
+  next: ViewportTransform,
+  size: ViewportSize,
+  insetBottom: number,
+  bounds: WorldBounds
+): ViewportTransform {
+  const scale = Math.min(
+    Math.max(next.scale, GAME_CONSTANTS.MIN_MAP_ZOOM),
+    GAME_CONSTANTS.MAX_MAP_ZOOM
+  );
+  const pad = GAME_CONSTANTS.PAN_PADDING_PX;
+  const effectiveHeight = size.height - insetBottom;
+  const minTranslateX = size.width - pad - bounds.maxX * scale;
+  const maxTranslateX = pad - bounds.minX * scale;
+  const minTranslateY = effectiveHeight - pad - bounds.maxY * scale;
+  const maxTranslateY = pad - bounds.minY * scale;
+
+  const x =
+    minTranslateX <= maxTranslateX
+      ? Math.min(Math.max(next.x, minTranslateX), maxTranslateX)
+      : (minTranslateX + maxTranslateX) / 2;
+  const y =
+    minTranslateY <= maxTranslateY
+      ? Math.min(Math.max(next.y, minTranslateY), maxTranslateY)
+      : (minTranslateY + maxTranslateY) / 2;
+
+  return { x, y, scale };
+}
+
+/** Transform that puts canvas point `focus` at the horizontal centre / 45% height of the viewport. */
+function centerOnPoint(focus: Point, scale: number, size: ViewportSize): ViewportTransform {
+  return { x: size.width / 2 - focus.x * scale, y: size.height * 0.45 - focus.y * scale, scale };
+}
+
 /**
  * Interactive Star Map viewport: pan / pinch-to-zoom, bounding-box clamp,
- * initial auto-centering on the ship, label visibility threshold, and
- * counter-scaled minimum touch hitboxes.
+ * initial auto-centering on the ship, and a zoom-aware screen projection. Zoom moves
+ * the stars apart; glyph sizes and touch hitboxes stay in screen pixels.
  */
 export function useStarMapViewport({
   nodes,
   currentLocationId,
   insetBottomPx = 0,
+  shipFocus = null,
 }: UseStarMapViewportOptions): StarMapViewportApi {
   const containerRef = useRef<HTMLDivElement>(null);
   const [viewportSize, setViewportSize] = useState(INITIAL_VIEWPORT_SIZE);
@@ -134,6 +192,11 @@ export function useStarMapViewport({
   );
 
   const hasInitializedCenter = useRef(false);
+  // Read inside the (rarely re-armed) ResizeObserver effect without re-subscribing every tick.
+  const shipFocusRef = useRef(shipFocus);
+  useEffect(() => {
+    shipFocusRef.current = shipFocus;
+  }, [shipFocus]);
   const activePointers = useRef(new Map<number, { x: number; y: number }>());
   const capturedPointers = useRef(new Set<number>());
   const lastPinchDist = useRef<number | null>(null);
@@ -141,51 +204,43 @@ export function useStarMapViewport({
 
   // ── Clamp transform within pan bounds ───────────────────────────────────
   const clampTransform = useCallback(
-    (next: ViewportTransform): ViewportTransform => {
-      const scale = Math.min(
-        Math.max(next.scale, GAME_CONSTANTS.MIN_MAP_ZOOM),
-        GAME_CONSTANTS.MAX_MAP_ZOOM
-      );
-      const pad = GAME_CONSTANTS.PAN_PADDING_PX;
-      const effectiveHeight = viewportSize.height - insetBottom;
-      const minTranslateX = viewportSize.width - pad - worldBounds.maxX * scale;
-      const maxTranslateX = pad - worldBounds.minX * scale;
-      const minTranslateY = effectiveHeight - pad - worldBounds.maxY * scale;
-      const maxTranslateY = pad - worldBounds.minY * scale;
-
-      const x =
-        minTranslateX <= maxTranslateX
-          ? Math.min(Math.max(next.x, minTranslateX), maxTranslateX)
-          : (minTranslateX + maxTranslateX) / 2;
-      const y =
-        minTranslateY <= maxTranslateY
-          ? Math.min(Math.max(next.y, minTranslateY), maxTranslateY)
-          : (minTranslateY + maxTranslateY) / 2;
-
-      return { x, y, scale };
-    },
+    (next: ViewportTransform): ViewportTransform =>
+      clampToPanBounds(next, viewportSize, insetBottom, worldBounds),
     [viewportSize, worldBounds, insetBottom]
   );
 
   // ── Re-center on ship ──────────────────────────────────────────────────
   const recenterOnShip = useCallback(() => {
-    const shipNode = nodes[currentLocationId];
-    if (!shipNode) return;
-    setTransform(
-      clampTransform({
-        x: viewportSize.width / 2 - lyToCanvasPx(shipNode.x) * transform.scale,
-        y: viewportSize.height * 0.45 - lyToCanvasPx(shipNode.y) * transform.scale,
-        scale: transform.scale,
-      })
-    );
-  }, [nodes, currentLocationId, viewportSize, transform, clampTransform]);
+    const shipNode = lookup(nodes, currentLocationId);
+    const focus =
+      shipFocus ?? (shipNode ? { x: lyToCanvasPx(shipNode.x), y: lyToCanvasPx(shipNode.y) } : null);
+    if (!focus) return;
+    setTransform(clampTransform(centerOnPoint(focus, transform.scale, viewportSize)));
+  }, [nodes, currentLocationId, shipFocus, viewportSize, transform, clampTransform]);
 
   const zoomBy = useCallback(
-    (delta: number) => {
-      setTransform((t) => clampTransform({ ...t, scale: t.scale + delta }));
+    (delta: number, anchor?: MapPoint) => {
+      const center = { x: viewportSize.width / 2, y: (viewportSize.height - insetBottom) / 2 };
+      setTransform((t) => clampTransform(zoomAround(t, t.scale + delta, anchor ?? center)));
     },
-    [clampTransform]
+    [clampTransform, viewportSize, insetBottom]
   );
+
+  const localPoint = useCallback((clientX: number, clientY: number): MapPoint => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    return { x: clientX - (rect?.left ?? 0), y: clientY - (rect?.top ?? 0) };
+  }, []);
+
+  // ── Re-fit when scanning reveals new systems ────────────────────────────
+  // Fog of war grows the known cluster (e.g. after a System Scan); re-arm the
+  // auto-fit so the newly revealed systems are brought into view.
+  const nodeCount = Object.keys(nodes).length;
+  const lastNodeCount = useRef(nodeCount);
+  useEffect(() => {
+    if (lastNodeCount.current === nodeCount) return;
+    lastNodeCount.current = nodeCount;
+    hasInitializedCenter.current = false;
+  }, [nodeCount]);
 
   // ── ResizeObserver: measure container + initial centering ───────────────
   useEffect(() => {
@@ -201,11 +256,18 @@ export function useStarMapViewport({
       }
       if (!hasInitializedCenter.current) {
         hasInitializedCenter.current = true;
-        const fit = computeFitTransform(worldBounds, {
+        const size = {
           width: entry.contentRect.width,
           height: entry.contentRect.height - insetBottom,
-        });
-        setTransform(fit);
+        };
+        const fit = computeFitTransform(worldBounds, size);
+        const focus = shipFocusRef.current;
+        // Mid-lane: open framed on the moving ship rather than the whole cluster.
+        setTransform(
+          focus
+            ? clampToPanBounds(centerOnPoint(focus, fit.scale, size), size, 0, worldBounds)
+            : fit
+        );
       }
     });
     ro.observe(el);
@@ -215,10 +277,9 @@ export function useStarMapViewport({
   // ── Derived display values ─────────────────────────────────────────────
   // Labels are always shown per design requirement — each node displays its system name.
   const showLabels = true;
-  const hitSlopSize = Math.max(
-    GAME_CONSTANTS.MIN_TOUCH_TARGET_PX,
-    Math.ceil(GAME_CONSTANTS.MIN_TOUCH_TARGET_PX / transform.scale)
-  );
+  // Hit targets live in screen space (the map is projected, not scaled), so they stay >= 44px.
+  const hitSlopSize = GAME_CONSTANTS.MIN_TOUCH_TARGET_PX;
+  const projection = useMemo(() => createProjection(transform), [transform]);
 
   // ── Pointer handlers ───────────────────────────────────────────────────
   const handlePointerDown = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
@@ -254,12 +315,13 @@ export function useStarMapViewport({
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (lastPinchDist.current !== null && lastPinchDist.current > 0) {
           const factor = dist / lastPinchDist.current;
-          setTransform((t) => clampTransform({ ...t, scale: t.scale * factor }));
+          const mid = localPoint((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
+          setTransform((t) => clampTransform(zoomAround(t, t.scale * factor, mid)));
         }
         lastPinchDist.current = dist;
       }
     },
-    [clampTransform]
+    [clampTransform, localPoint]
   );
 
   const handlePointerUp = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
@@ -276,10 +338,12 @@ export function useStarMapViewport({
     containerRef,
     viewportSize,
     transform,
+    projection,
     showLabels,
     hitSlopSize,
     recenterOnShip,
     zoomBy,
+    localPoint,
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,

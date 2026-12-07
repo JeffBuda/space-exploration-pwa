@@ -1,23 +1,23 @@
+import { lookup } from '@/lib/records';
 import { useCallback, useState } from 'react';
-import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { DropdownAndMenu } from '@/components/elements/DropdownAndMenu';
 import type { PortMarket, PortPrice } from '@/lib/market';
+import type { ProbeBayView } from '@/lib/probeView';
+import { ProbeSection } from '@/components/probes/ProbeSection';
 
 interface SpaceportMarketScreenProps {
-  /** HUD bar: contextual screen name (e.g. "In Space Port Sol") */
-  systemName: string;
   /** HUD bar: current credits */
   credits: number;
-  /** HUD bar: current energy */
-  energy: number;
   cargoHold?: { symbol: string; quantity: number }[];
   market: PortMarket;
   onBuy?: (symbol: string, quantity: number, price: number, atomicNumber: number) => void;
   onSell?: (symbol: string, quantity: number, price: number, atomicNumber: number) => void;
   onLeaveMarket?: () => void;
+  /** Probe Bay (buy unmanned probes); hidden when omitted. */
+  probeBay?: ProbeBayView;
 }
 
 /**
@@ -25,7 +25,8 @@ interface SpaceportMarketScreenProps {
  * (SPACEPORT_MARKET). Bid within [0.70x, 1.40x] base value, ask within
  * [1.10x, 1.80x], whole-integer CR, ask strictly above bid. Element
  * selector with -1 / +1 / MAX integer quantity stepper; Buy / Sell dispatch
- * EXECUTE_TRADE and credits/cargo update immediately.
+ * EXECUTE_TRADE and credits/cargo update immediately. Buy / Sell are secondary
+ * buttons; Back to Space Port (LEAVE_MARKET → SPACEPORT_WELCOME) is the one primary CTA.
  */
 
 function canBuy(price: PortPrice | undefined, credits: number, qty: number): boolean {
@@ -48,19 +49,18 @@ function cargoQtyFor(
 }
 
 export function SpaceportMarketScreen({
-  systemName,
-  credits = 0,
-  energy = 0,
+  credits,
   cargoHold,
   market,
   onBuy,
   onSell,
   onLeaveMarket,
+  probeBay,
 }: SpaceportMarketScreenProps) {
   const [selectedSymbol, setSelectedSymbol] = useState(Object.keys(market.prices)[0] ?? 'Fe');
   const [qty, setQty] = useState(1);
 
-  const price = market.prices[selectedSymbol];
+  const price = lookup(market.prices, selectedSymbol);
   const cargoQty = cargoQtyFor(cargoHold, selectedSymbol);
   const buyMax = price ? Math.floor(credits / price.ask) : 0;
   const stepMax = Math.max(buyMax, cargoQty, 1);
@@ -83,8 +83,7 @@ export function SpaceportMarketScreen({
   const { bid, ask } = priceDisplay(price);
 
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
-      <TopHudBar systemName={systemName} credits={credits} energy={energy} />
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
       <DropdownAndMenu
         value={selectedSymbol}
         onSelect={handleSelectElement}
@@ -98,7 +97,7 @@ export function SpaceportMarketScreen({
         <StatusBadge tone="secondary" compact>
           Bid {bid} CR
         </StatusBadge>
-        <StatusBadge tone="default" compact>
+        <StatusBadge tone="outline" compact>
           Ask {ask} CR
         </StatusBadge>
       </div>
@@ -113,7 +112,7 @@ export function SpaceportMarketScreen({
       />
       <div className="flex w-full gap-2">
         <ActionButton
-          variant="default"
+          variant="secondary"
           className="flex-1"
           disabled={!canBuy(price, credits, qty)}
           onClick={handleBuy}
@@ -129,8 +128,9 @@ export function SpaceportMarketScreen({
           Sell {qty} @ {bid} CR
         </ActionButton>
       </div>
-      <ActionButton variant="outline" className="w-full" onClick={onLeaveMarket}>
-        Leave Market
+      <ProbeSection bay={probeBay} />
+      <ActionButton variant="default" className="w-full" onClick={onLeaveMarket}>
+        Back to Space Port
       </ActionButton>
     </div>
   );

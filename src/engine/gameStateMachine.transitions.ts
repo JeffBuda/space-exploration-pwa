@@ -2,12 +2,30 @@
  * Handler functions for install-gate, hub, market, transit, and pirate phases.
  * Each handler is pure and copy-on-write.
  */
+import { lookup, omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
+import { GAME_CONSTANTS, PIRATE_EVASION, TOTAL_CODEX_ELEMENTS } from './constants';
+import { createScopedRng } from './codexNaming';
+import { generateUniverseFromSeed } from './universeGenerator';
+import { getKnownUniverseSubgraph } from './starMapDiscovery';
+import { isValidAnchoredRoute } from './routeEngine';
+import { bumpMilestone, INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
+import { advanceMiningTime } from './mining';
+import { isAmbushPending } from './pirates';
+import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import {
-  GAME_CONSTANTS,
-  PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
-  TOTAL_CODEX_ELEMENTS,
-} from './constants';
+  applyTick,
+  handleTriggerPirateAmbush,
+  resolveHasSpaceport,
+  touchdown,
+} from './gameStateMachine.transit';
+import {
+  advanceProbesBySeconds,
+  buyProbe,
+  DEFAULT_PROBE_INVENTORY,
+  dismissProbeNotice,
+  launchProbe,
+} from './probeEngine';
 
 // ── Phase-independent overlays ───────────────────────────────────────────────
 
@@ -19,9 +37,26 @@ export function toggleDebugConsole(state: GameState): GameState {
   return { ...state, debugConsoleOpen: !state.debugConsoleOpen };
 }
 
+/** Derive a fresh, deterministic seed from the current run's seed. */
+function deriveFreshSeed(originalSeed: string): string {
+  const rng = createScopedRng(`${originalSeed}::reset-new-run`);
+  return `run-${Math.floor(rng() * 1_000_000_000).toString(36)}`;
+}
+
 export function resetNewRun(state: GameState): GameState {
+  const universe = generateUniverseFromSeed(deriveFreshSeed(state.originalSeed));
   return {
     ...state,
+    originalSeed: universe.originalSeed,
+    universeNodes: universe.universeNodes,
+    universeEdges: universe.universeEdges,
+    universeBodies: universe.universeBodies,
+    revealedNodeIds: universe.revealedNodeIds,
+    scannedSystemIds: universe.scannedSystemIds,
+    probeChartedEdgeIds: [],
+    probes: DEFAULT_PROBE_INVENTORY,
+    activeProbes: [],
+    latestRetiredProbeNotice: null,
     credits: GAME_CONSTANTS.INITIAL_CREDITS,
     currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
     cargo: {},
@@ -36,7 +71,16 @@ export function resetNewRun(state: GameState): GameState {
     lastSpaceportSystemId: 'sol',
     scannedBodyIds: [],
     routeSlots: {},
+    activeContracts: [],
+    recentExpiredContracts: [],
+    elapsedSeconds: 0,
+    milestones: INITIAL_MILESTONE_COUNTERS,
+    unlockedAchievementIds: [],
     gamePhase: 'SPACEPORT_WELCOME',
+    descentRemainingSeconds: 0,
+    scanRemainingSeconds: 0,
+    evasionProgress: 0,
+    miningProgressSeconds: 0,
   };
 }
 
@@ -71,6 +115,14 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
       endlessMode: false,
       scannedBodyIds: [],
       routeSlots: {},
+      probes: DEFAULT_PROBE_INVENTORY,
+      activeProbes: [],
+      latestRetiredProbeNotice: null,
+      activeContracts: [],
+      recentExpiredContracts: [],
+      elapsedSeconds: 0,
+      milestones: INITIAL_MILESTONE_COUNTERS,
+      unlockedAchievementIds: [],
     };
   }
 
@@ -80,10 +132,16 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
 // ── Star system hub ──────────────────────────────────────────────────────────
 
 export function handleSelectBody(state: GameState, action: GameAction): GameState {
+  const { bodyId } = (action as { payload: { bodyId: string } }).payload;
   return {
     ...state,
-    selectedBodyId: (action as { payload: { bodyId: string } }).payload.bodyId,
+    selectedBodyId: bodyId,
     gamePhase: 'ORBITING_BODY',
+    // Start the orbital scan timer for a body that has not been scanned yet;
+    // without it the scan never runs and the player is stuck pre-scan.
+    scanRemainingSeconds: state.scannedBodyIds.includes(bodyId)
+      ? 0
+      : GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS,
   };
 }
 
@@ -104,7 +162,17 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
   if (!(firstLegEnergyCost > 0)) return state;
   if (state.currentEnergy < firstLegEnergyCost) return state;
 
+  // The WHOLE route must be a contiguous chain of hyperlanes inside the
+  // known/revealed subgraph, anchored at the current system.
   const toNodeId = state.activeRoute[0];
+  const { knownEdges } = getKnownUniverseSubgraph(
+    state.universeNodes,
+    state.universeEdges,
+    state.revealedNodeIds,
+    state.scannedSystemIds,
+    state.probeChartedEdgeIds
+  );
+  if (!isValidAnchoredRoute(state.currentLocationId, state.activeRoute, knownEdges)) return state;
   return {
     ...state,
     currentEnergy: state.currentEnergy - firstLegEnergyCost,
@@ -112,6 +180,7 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
       fromNodeId: state.currentLocationId,
       toNodeId,
       remainingSeconds: firstLegSeconds,
+      totalSeconds: firstLegSeconds,
       energyCost: firstLegEnergyCost,
     },
     gamePhase: 'IN_TRANSIT',
@@ -129,7 +198,7 @@ export function handleUndockToOrbit(state: GameState): GameState {
 }
 
 export function handleLeaveMarket(state: GameState): GameState {
-  return { ...state, gamePhase: 'STAR_SYSTEM_HUB' };
+  return { ...state, gamePhase: 'SPACEPORT_WELCOME' };
 }
 
 // ── Spaceport market ─────────────────────────────────────────────────────────
@@ -146,157 +215,158 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
       };
     }
   ).payload;
-  if (quantity <= 0) return state;
+  if (!Number.isFinite(quantity) || quantity <= 0) return state;
+  // Negative or non-finite prices would mint credits on BUY / drain them below
+  // zero on SELL; reject them outright so credits stay non-negative integers.
+  if (!Number.isFinite(price) || price < 0) return state;
 
   const total = Math.floor(price * quantity);
   let next: GameState = { ...state };
 
   if (direction === 'BUY') {
     if (state.credits < total) return state;
-    next = { ...state, credits: Math.floor(state.credits - total) };
+    next = { ...state, credits: Math.max(0, Math.floor(state.credits - total)) };
     const current = next.cargo[symbol] ?? 0;
     next.cargo = { ...next.cargo, [symbol]: current + quantity };
   } else {
     const current = state.cargo[symbol] ?? 0;
     if (current < quantity) return state;
-    next = { ...state, credits: Math.floor(state.credits + total) };
-    const nextCargo = { ...next.cargo };
+    next = { ...state, credits: Math.max(0, Math.floor(state.credits + total)) };
     const remaining = current - quantity;
-    if (remaining === 0) {
-      delete nextCargo[symbol];
-    } else {
-      nextCargo[symbol] = remaining;
-    }
-    next.cargo = nextCargo;
+    next.cargo =
+      remaining === 0 ? omitKey(next.cargo, symbol) : { ...next.cargo, [symbol]: remaining };
   }
 
   // Log discovery on buy; promote to victory when the codex completes.
   if (direction === 'BUY' && !next.discoveredElementIds.includes(atomicNumber)) {
     next.discoveredElementIds = [...next.discoveredElementIds, atomicNumber];
   }
+  next = { ...next, milestones: bumpMilestone(next.milestones, 'tradesCompletedCount') };
   if (!next.endlessMode && next.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
     return { ...next, gamePhase: 'CODEX_VICTORY' };
   }
   return next;
 }
 
-// ── In transit ───────────────────────────────────────────────────────────────
+// ── Centralized tick handler ──────────────────────────────────────────────────
+// Handles all time-based progression across phases:
+// - IN_TRANSIT: warp hop countdown, ambush trigger check
+// - ORBITING_BODY: scan countdown
+// - LANDING_APPROACH: descent countdown
+// - PIRATE_ENCOUNTER: ambush evasion tug-of-war (pirate pressure drains the meter)
+// - All phases: passive solar energy regeneration
 
-function applyTick(state: GameState, remaining: number, hasSpaceport: boolean): GameState {
+function applySolarRegen(state: GameState, deltaSeconds: number): GameState {
+  const regenPerSecond = GAME_CONSTANTS.PASSIVE_SOLAR_REGEN_PER_MIN / 60;
+  const energyRegen = deltaSeconds * regenPerSecond;
+  if (energyRegen <= 0) return state;
+  return {
+    ...state,
+    currentEnergy: Math.min(state.maxEnergy, state.currentEnergy + energyRegen),
+  };
+}
+
+function tickTransit(state: GameState, deltaSeconds: number, explicit?: boolean): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
-  if (remaining > 0) {
-    return { ...state, activeHop: { ...hop, remainingSeconds: remaining } };
+  // A pirated lane ambushes before any of this tick's travel time is applied.
+  if (isAmbushPending(state)) return handleTriggerPirateAmbush(state);
+  const remaining = Math.max(0, hop.remainingSeconds - deltaSeconds);
+  const elapsed = Math.min(deltaSeconds, hop.remainingSeconds);
+  return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit), elapsed);
+}
+
+function tickOrbitingBody(state: GameState, deltaSeconds: number): GameState {
+  if (state.scanRemainingSeconds <= 0) return state;
+  const remaining = Math.max(0, state.scanRemainingSeconds - deltaSeconds);
+  let next = { ...state, scanRemainingSeconds: remaining };
+  if (remaining <= 0) {
+    const bodyId = next.selectedBodyId;
+    if (bodyId && !next.scannedBodyIds.includes(bodyId)) {
+      next = { ...next, scannedBodyIds: [...next.scannedBodyIds, bodyId] };
+    }
   }
-  return {
-    ...state,
-    currentLocationId: hop.toNodeId,
-    activeRoute: state.activeRoute.slice(1),
-    activeHop: null,
-    ambushTriggeredThisLeg: false,
-    gamePhase: hasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
-  };
+  return next;
 }
 
-export function handleTickTransit(state: GameState, action: GameAction): GameState {
-  const { seconds, destinationHasSpaceport } = (
-    action as { payload: { seconds: number; destinationHasSpaceport?: boolean } }
-  ).payload;
-  const hop = state.activeHop;
-  if (!hop) return state;
-  return applyTick(
-    state,
-    Math.max(0, hop.remainingSeconds - seconds),
-    destinationHasSpaceport ?? false
+function tickLandingApproach(state: GameState, deltaSeconds: number): GameState {
+  if (state.descentRemainingSeconds <= 0) return state;
+  const remaining = Math.max(0, state.descentRemainingSeconds - deltaSeconds);
+  let next = { ...state, descentRemainingSeconds: remaining };
+  if (remaining <= 0) {
+    const bodyId = next.selectedBodyId;
+    const safety = bodyId
+      ? (lookup(next.universeBodies, next.currentLocationId)?.find((b) => b.id === bodyId)
+          ?.safety ?? 'Safe')
+      : 'Safe';
+    next = touchdown(next, safety === 'Safe');
+  }
+  return next;
+}
+
+function tickPirateEncounter(state: GameState, deltaSeconds: number): GameState {
+  const progress = Math.max(
+    0,
+    state.evasionProgress - PIRATE_EVASION.PRESSURE_PER_SECOND * deltaSeconds
   );
+  if (progress > 0) return { ...state, evasionProgress: progress };
+  return { ...state, evasionProgress: 0, gamePhase: 'PIRATE_LOSS' };
 }
 
-export function handleTimeSkipClick(state: GameState, action: GameAction): GameState {
-  const skip = Math.floor(
-    Math.pow(
-      GAME_CONSTANTS.CLICKER_COMBO_BASE,
-      (action as { payload: { comboTier: number } }).payload.comboTier
-    )
-  );
-  const hop = state.activeHop;
-  if (!hop) return state;
-  return applyTick(state, Math.max(0, hop.remainingSeconds - skip), false);
-}
-
-export function handleCancelHop(state: GameState): GameState {
-  const hop = state.activeHop;
-  if (!hop) return state;
-  // Emergency drop always returns to the origin (never the target). Leg energy
-  // is kept (spent), the route is cleared.
-  return {
-    ...state,
-    currentLocationId: hop.fromNodeId,
-    activeRoute: [],
-    activeHop: null,
-    ambushTriggeredThisLeg: false,
-    gamePhase: 'STAR_SYSTEM_HUB',
-  };
-}
-
-export function handleTriggerPirateAmbush(state: GameState): GameState {
-  const hop = state.activeHop;
-  if (!hop) return state;
-  // Sol is pirate-immune; an ambush can only fire once per leg.
-  if (hop.fromNodeId === 'sol') return state;
-  if (state.ambushTriggeredThisLeg) return state;
-  return { ...state, ambushTriggeredThisLeg: true, gamePhase: 'PIRATE_ENCOUNTER' };
-}
-
-// ── Pirate encounter ─────────────────────────────────────────────────────────
-
-export function handleEvadePulse(state: GameState, action: GameAction): GameState {
-  return (action as { payload: { evaded: boolean } }).payload.evaded
-    ? { ...state, gamePhase: 'IN_TRANSIT' }
-    : { ...state, gamePhase: 'PIRATE_LOSS' };
-}
-
-export function handlePirateBreach(state: GameState): GameState {
-  return { ...state, gamePhase: 'PIRATE_LOSS' };
-}
-
-// ── Pirate loss ──────────────────────────────────────────────────────────────
-
-export function handleAcknowledgePirateLoss(state: GameState, action: GameAction): GameState {
-  const { stolenCargo, destinationHasSpaceport } = (
+export function handleTick(state: GameState, action: GameAction): GameState {
+  const { deltaSeconds, destinationHasSpaceport } = (
     action as {
-      payload: { stolenCargo: Readonly<Record<string, number>>; destinationHasSpaceport?: boolean };
+      payload: { deltaMs: number; deltaSeconds: number; destinationHasSpaceport?: boolean };
     }
   ).payload;
-  const next: GameState = { ...state };
+  if (deltaSeconds <= 0) return state;
 
-  const totalUnits = Object.values(state.cargo).reduce((sum, qty) => sum + qty, 0);
-  if (totalUnits > 0) {
-    const nextCargo = { ...state.cargo };
-    for (const [symbol, units] of Object.entries(stolenCargo)) {
-      const current = nextCargo[symbol] ?? 0;
-      const remaining = Math.max(0, current - units);
-      if (remaining === 0) {
-        delete nextCargo[symbol];
-      } else {
-        nextCargo[symbol] = remaining;
-      }
-    }
-    next.cargo = nextCargo;
-  } else {
-    // Empty hold → thruster-damage energy penalty, clamped at 0.
-    next.currentEnergy = Math.max(0, state.currentEnergy - PIRATE_EMPTY_HOLD_ENERGY_PENALTY);
+  let next = applySolarRegen(state, deltaSeconds);
+
+  // Phase-specific tick handling
+  switch (next.gamePhase) {
+    case 'IN_TRANSIT':
+      next = tickTransit(next, deltaSeconds, destinationHasSpaceport);
+      break;
+    case 'ORBITING_BODY':
+      next = tickOrbitingBody(next, deltaSeconds);
+      break;
+    case 'LANDING_APPROACH':
+      next = tickLandingApproach(next, deltaSeconds);
+      break;
+    case 'PIRATE_ENCOUNTER':
+      next = tickPirateEncounter(next, deltaSeconds);
+      break;
+    case 'LANDED_MINING':
+      next = advanceMiningTime(next, deltaSeconds);
+      break;
+    case 'STAR_SYSTEM_HUB':
+    case 'SPACEPORT_WELCOME':
+    case 'SPACEPORT_MARKET':
+    case 'SPACEPORT_JOB_BOARD':
+    case 'UNSAFE_RECOVERY':
+    case 'PIRATE_LOSS':
+    case 'CODEX_VICTORY':
+    case 'INSTALL_GATE':
+      // No phase-specific tick logic needed
+      break;
   }
 
-  const hop = state.activeHop;
-  if (hop && hop.remainingSeconds <= 0) {
-    return {
-      ...next,
-      currentLocationId: hop.toNodeId,
-      activeRoute: state.activeRoute.slice(1),
-      activeHop: null,
-      ambushTriggeredThisLeg: false,
-      gamePhase: destinationHasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
-    };
-  }
-  return { ...next, gamePhase: 'IN_TRANSIT' };
+  return advanceContractsBySeconds(advanceProbesBySeconds(next, deltaSeconds), deltaSeconds);
+}
+
+// ── Unmanned probes ──────────────────────────────────────────────────────────
+
+export function handleBuyProbe(state: GameState, action: GameAction): GameState {
+  const { tierId } = (action as Extract<GameAction, { type: 'BUY_PROBE' }>).payload;
+  return buyProbe(state, tierId);
+}
+
+export function handleLaunchProbe(state: GameState, action: GameAction): GameState {
+  const { tierId, direction } = (action as Extract<GameAction, { type: 'LAUNCH_PROBE' }>).payload;
+  return launchProbe(state, tierId, direction);
+}
+
+export function handleDismissProbeNotice(state: GameState): GameState {
+  return dismissProbeNotice(state);
 }

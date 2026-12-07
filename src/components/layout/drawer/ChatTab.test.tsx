@@ -1,0 +1,203 @@
+/**
+ * ChatTab (StarBot drawer tab): scroll-isolated feed, alternating bubbles, inline
+ * Confirm / Cancel on the pending proposal, [View on Map] chip, and the bottom input bar.
+ */
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { CopilotMessage } from '@/lib/copilotSession';
+import { ChatTab, type ChatTabProps } from './ChatTab';
+
+function msg(id: number, role: CopilotMessage['role'], text: string, extra = {}): CopilotMessage {
+  return {
+    id,
+    role,
+    text,
+    timestampMs: 0,
+    gamePhase: 'STAR_SYSTEM_HUB',
+    locationId: 'sol',
+    confirmation: 'none',
+    ...extra,
+  };
+}
+
+function setup(props: Partial<ChatTabProps> = {}) {
+  const handlers = {
+    onSend: vi.fn(),
+    onConfirm: vi.fn(),
+    onCancel: vi.fn(),
+    onViewOnMap: vi.fn(),
+  };
+  render(<ChatTab {...handlers} {...props} />);
+  return handlers;
+}
+
+const PENDING = [
+  msg(0, 'user', 'select kepler'),
+  msg(1, 'copilot', 'I understood: **Plot route to Kepler-186 — 1 hop, 3 EN**. Proceed?', {
+    confirmation: 'pending',
+  }),
+];
+
+describe('ChatTab layout', () => {
+  it('shows a hint when the session is empty', () => {
+    setup();
+    expect(screen.getByText(/StarBot online/)).toBeInTheDocument();
+  });
+
+  it('keeps the history in a scroll-isolated live log', () => {
+    setup({ messages: PENDING });
+    const feed = screen.getByRole('log', { name: 'StarBot conversation' });
+    expect(feed).toHaveClass('overflow-y-auto', 'overscroll-contain');
+    expect(feed).toHaveAttribute('data-testid', 'chat-feed');
+  });
+
+  it('renders alternating user and StarBot bubbles with bold interpretations', () => {
+    setup({ messages: PENDING });
+    expect(screen.getAllByTestId('chat-bubble-user')).toHaveLength(1);
+    const copilot = screen.getByTestId('chat-bubble-copilot');
+    expect(within(copilot).getByText('Plot route to Kepler-186 — 1 hop, 3 EN').tagName).toBe(
+      'STRONG'
+    );
+  });
+
+  it('opens with no ChatTab props at all (empty drawer panel)', () => {
+    render(<ChatTab />);
+    expect(screen.getByRole('textbox', { name: 'Message to StarBot' })).toBeInTheDocument();
+  });
+});
+
+describe('iOS keyboard handling', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('uses 16px text (no iOS focus auto-zoom) and a 44px-tall input', () => {
+    setup();
+    const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
+    expect(input).toHaveClass('text-base', 'min-h-[44px]');
+    expect(input).not.toHaveClass('text-sm');
+  });
+
+  it('keeps the tab shell non-scrolling with scrolling isolated in the feed', () => {
+    setup();
+    expect(screen.getByTestId('chat-tab')).toHaveClass('overflow-hidden');
+    expect(screen.getByTestId('chat-feed')).toHaveClass('overflow-y-auto', 'overscroll-contain');
+  });
+
+  it('resets stray scroll in an animation frame after the input blurs, keeping the draft', async () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo;
+    setup();
+    const tab = screen.getByTestId('chat-tab');
+    Object.defineProperty(tab, 'scrollTop', { value: 30, writable: true });
+    const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
+    await userEvent.type(input, 'status');
+    expect(frames).toHaveLength(0);
+    await userEvent.tab();
+    expect(input).not.toHaveFocus();
+    expect(frames).toHaveLength(1);
+    expect(scrollTo).not.toHaveBeenCalled();
+    frames[0]?.(0);
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(input).toHaveValue('status');
+  });
+});
+
+describe('pending proposal', () => {
+  it('shows Confirm and Cancel only on the pending bubble, with 44px targets', async () => {
+    const { onConfirm, onCancel } = setup({ messages: PENDING, pendingMessageId: 1 });
+    const confirm = screen.getByRole('button', { name: 'Confirm' });
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    for (const button of [confirm, cancel]) {
+      expect(button).toHaveClass('min-h-[44px]', 'min-w-[88px]');
+    }
+    await userEvent.click(confirm);
+    await userEvent.click(cancel);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides the buttons and shows the outcome once the proposal is resolved', () => {
+    setup({
+      messages: [
+        msg(0, 'copilot', 'one', { confirmation: 'confirmed' }),
+        msg(1, 'copilot', 'two', { confirmation: 'cancelled' }),
+        msg(2, 'copilot', 'three', { confirmation: 'replaced' }),
+        msg(3, 'copilot', 'four', { confirmation: 'blocked' }),
+      ],
+      pendingMessageId: null,
+    });
+    expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument();
+    for (const label of ['Confirmed', 'Cancelled', 'Replaced', 'Blocked']) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
+  });
+});
+
+describe('replies', () => {
+  it('attaches a 44px [View on Map] chip that calls back', async () => {
+    const { onViewOnMap } = setup({
+      messages: [msg(0, 'copilot', 'Route plotted.', { viewOnMap: true })],
+    });
+    const chip = screen.getByRole('button', { name: 'View on Map' });
+    expect(chip).toHaveClass('min-h-[44px]');
+    await userEvent.click(chip);
+    expect(onViewOnMap).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no map chip on a plain reply', () => {
+    setup({ messages: [msg(0, 'copilot', 'Cancelled.')] });
+    expect(screen.queryByRole('button', { name: 'View on Map' })).not.toBeInTheDocument();
+  });
+
+  it('renders a telemetry card', () => {
+    setup({
+      messages: [
+        msg(0, 'copilot', 'Telemetry for Tesla:', {
+          card: { title: 'Tesla', rows: [{ label: 'Safety', value: 'Unsafe' }] },
+        }),
+      ],
+    });
+    const card = screen.getByRole('region', { name: 'Tesla telemetry' });
+    expect(within(card).getByText('Safety')).toBeInTheDocument();
+    expect(within(card).getByText('Unsafe')).toBeInTheDocument();
+  });
+});
+
+describe('input bar', () => {
+  it('sends on Enter, then clears the field', async () => {
+    const { onSend } = setup();
+    const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
+    expect(input).toHaveClass('min-h-[44px]');
+    await userEvent.type(input, 'select kepler{Enter}');
+    expect(onSend).toHaveBeenCalledWith('select kepler');
+    expect(input).toHaveValue('');
+  });
+
+  it('sends with the Send button, and never sends a blank line', async () => {
+    const { onSend } = setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    expect(onSend).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByRole('textbox'), 'status');
+    await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    expect(onSend).toHaveBeenCalledWith('status');
+  });
+
+  it('quick-command chips send their command', async () => {
+    const { onSend } = setup();
+    const chips = screen.getByLabelText('Quick commands');
+    for (const chip of within(chips).getAllByRole('button')) {
+      expect(chip).toHaveClass('min-h-[44px]');
+    }
+    await userEvent.click(within(chips).getByRole('button', { name: 'help' }));
+    expect(onSend).toHaveBeenCalledWith('help');
+  });
+
+  it('accepts custom quick commands', () => {
+    setup({ quickCommands: ['scan'] });
+    expect(within(screen.getByLabelText('Quick commands')).getAllByRole('button')).toHaveLength(1);
+  });
+});

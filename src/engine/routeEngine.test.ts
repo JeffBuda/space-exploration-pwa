@@ -1,16 +1,19 @@
 import { describe, it, expect } from 'vitest';
 import {
+  advanceRouteAfterArrival,
   computeDistanceLY,
   sanitizeAnchoredRoute,
+  buildAnchoredChain,
   findShortestPath,
   selectNodeInEditMode,
   computeRouteSummary,
-  resolveEmergencyDropNodeId,
-  expandSectorFrontier,
   removeRouteStopAtIndex,
+  deriveActiveTransitVisual,
+  computeTransitPose,
 } from './routeEngine';
-import { GAME_CONSTANTS, lyToCanvasPx, canvasPxToLy } from './constants';
+import { GAME_CONSTANTS, lyToCanvasPx } from './constants';
 import type { StarNode, RouteEdge } from './mapTypes';
+import type { GamePhase } from './gameStateMachine.types';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────
 
@@ -31,7 +34,7 @@ function makeNode(id: string, x: number, y: number, overrides: Partial<StarNode>
 }
 
 function makeEdge(id: string, sourceId: string, targetId: string, distanceLY: number): RouteEdge {
-  return { id, sourceId, targetId, distanceLY };
+  return { id, sourceId, targetId, distanceLY, hasPirates: false };
 }
 
 /** Simple 4-node line graph plus an unreachable node. */
@@ -55,9 +58,8 @@ function makeGraph(): { nodes: Record<string, StarNode>; edges: RouteEdge[] } {
 // ── Constants ─────────────────────────────────────────────────────────────
 
 describe('constants', () => {
-  it('converts light-years to canvas pixels and back', () => {
+  it('converts light-years to canvas pixels', () => {
     expect(lyToCanvasPx(5)).toBe(5 * GAME_CONSTANTS.PIXELS_PER_LY);
-    expect(canvasPxToLy(lyToCanvasPx(7.5))).toBeCloseTo(7.5, 6);
   });
 
   it('declares integer-friendly energy constants', () => {
@@ -154,6 +156,93 @@ describe('selectNodeInEditMode', () => {
     };
   };
 
+  /** Tap each node in order, feeding every result back in like the app does. */
+  function tapSequence(taps: readonly string[], start: readonly string[] = []) {
+    const { nodes, edges } = makeGraph();
+    return taps.reduce<string[]>(
+      (route, tappedNodeId) =>
+        selectNodeInEditMode({
+          currentLocationId: 'A',
+          activeRoute: route,
+          tappedNodeId,
+          nodes,
+          edges,
+        }).activeRoute,
+      [...start]
+    );
+  }
+
+  it('Hop 1 always starts at currentLocationId', () => {
+    const { nodes, edges } = makeGraph();
+    const route = tapSequence(['B', 'C', 'D']);
+    expect(route).not.toContain('A');
+    expect(buildAnchoredChain('A', route)[0]).toBe('A');
+    const summary = computeRouteSummary(nodes, edges, 'A', route, 100);
+    expect(summary.legs[0].fromNodeId).toBe('A');
+    expect(summary.legs[0].toNodeId).toBe('B');
+  });
+
+  it('Hop 1 starts at currentLocationId even when a stale route repeats the origin', () => {
+    const { nodes, edges } = makeGraph();
+    const summary = computeRouteSummary(nodes, edges, 'A', ['A', 'B', 'C'], 100);
+    expect(summary.legs.map((l) => [l.fromNodeId, l.toNodeId])).toEqual([
+      ['A', 'B'],
+      ['B', 'C'],
+    ]);
+  });
+
+  it('each subsequent hop increments from the previous hop destination', () => {
+    const { nodes, edges } = makeGraph();
+    const route = tapSequence(['B', 'C', 'D']);
+    expect(route).toEqual(['B', 'C', 'D']);
+    const { legs } = computeRouteSummary(nodes, edges, 'A', route, 100);
+    expect(legs.map((l) => l.legIndex)).toEqual([0, 1, 2]);
+    expect(legs[0].fromNodeId).toBe('A');
+    for (let i = 1; i < legs.length; i++) {
+      expect(legs[i].fromNodeId).toBe(legs[i - 1].toNodeId);
+    }
+  });
+
+  it('appends a node directly connected to the tail', () => {
+    const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'D' });
+    expect(result.activeRoute).toEqual(['B', 'C', 'D']);
+    expect(result.error).toBeNull();
+  });
+
+  it('appends from the origin when the route is empty and the node is adjacent', () => {
+    const result = selectNodeInEditMode({ ...baseInput(), activeRoute: [], tappedNodeId: 'B' });
+    expect(result.activeRoute).toEqual(['B']);
+    expect(result.error).toBeNull();
+  });
+
+  it('rejects a node that is not directly connected to the tail without mutating the route', () => {
+    // Tail is B; D connects only to C. No auto-bridge through C.
+    const input = { ...baseInput(), activeRoute: ['B'] };
+    const result = selectNodeInEditMode({ ...input, tappedNodeId: 'D' });
+    expect(result.activeRoute).toEqual(['B']);
+    expect(result.error).toMatch(/No direct charted hyperlane from B to D/);
+    expect(input.activeRoute).toEqual(['B']);
+  });
+
+  it('rejects a non-adjacent tap from the origin instead of bridging a path', () => {
+    const result = selectNodeInEditMode({ ...baseInput(), activeRoute: [], tappedNodeId: 'D' });
+    expect(result.activeRoute).toEqual([]);
+    expect(result.error).toMatch(/No direct charted hyperlane from A to D/);
+  });
+
+  it('rejects an unconnected node and leaves the route untouched', () => {
+    const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'Z' });
+    expect(result.activeRoute).toEqual(['B', 'C']);
+    expect(result.error).toMatch(/to Z/);
+  });
+
+  it('never routes back through the origin to reach a sibling of an earlier stop', () => {
+    // Tail B (reached from A); C is adjacent to B so it appends, but A never re-enters.
+    const result = selectNodeInEditMode({ ...baseInput(), activeRoute: ['B'], tappedNodeId: 'C' });
+    expect(result.activeRoute).toEqual(['B', 'C']);
+    expect(result.activeRoute).not.toContain('A');
+  });
+
   it('tapping the current location clears the route', () => {
     const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'A' });
     expect(result.activeRoute).toEqual([]);
@@ -166,53 +255,24 @@ describe('selectNodeInEditMode', () => {
     expect(result.error).toBeNull();
   });
 
-  it('tapping an earlier mid-route node severs all downstream stops', () => {
-    const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'B' });
+  it('tapping an earlier stop truncates every downstream hop', () => {
+    const route = tapSequence(['B', 'C', 'D']);
+    const result = selectNodeInEditMode({
+      ...baseInput(),
+      activeRoute: route,
+      tappedNodeId: 'B',
+    });
     expect(result.activeRoute).toEqual(['B']);
     expect(result.error).toBeNull();
   });
 
-  it('tapping a distant reachable node appends the shortest path from the tail', () => {
-    const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'D' });
-    // Tail is C; shortest path C→D = ['C','D']; append the remainder.
-    expect(result.activeRoute).toEqual(['B', 'C', 'D']);
-    expect(result.error).toBeNull();
-  });
-
-  it('appends multiple nodes at the tail together (never inserts mid-route)', () => {
-    // Route A→B→C→D; tail is D. Shortest path D→...→? Tap a new node reachable
-    // only through several hops from the tail; all intermediate + new nodes
-    // are appended at the tail, nothing is inserted between existing stops.
+  it('sanitizes a route that repeats the origin before applying the tap', () => {
     const result = selectNodeInEditMode({
       ...baseInput(),
-      tappedNodeId: 'D',
+      activeRoute: ['A', 'B'],
+      tappedNodeId: 'C',
     });
-    expect(result.activeRoute).toEqual(['B', 'C', 'D']);
-    expect(result.error).toBeNull();
-  });
-
-  it('tapping a new node never inserts it between existing stops', () => {
-    // Route A→B→C. Tap D which connects to C (tail). Shortest path C→D = [C,D].
-    // Result keeps [B,C] and appends D at the end — D is never inserted between B and C.
-    const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'D' });
-    const midIndex = result.activeRoute.indexOf('C');
-    const dIndex = result.activeRoute.indexOf('D');
-    expect(midIndex).toBeGreaterThanOrEqual(0);
-    expect(dIndex).toBe(result.activeRoute.length - 1); // D is last
-    expect(result.error).toBeNull();
-  });
-
-  it('tapping an unreachable node leaves the route untouched and returns an error', () => {
-    const result = selectNodeInEditMode({ ...baseInput(), tappedNodeId: 'Z' });
     expect(result.activeRoute).toEqual(['B', 'C']);
-    expect(result.error).toMatch(/No charted hyperlane path to Z/);
-  });
-
-  it('appends from the origin when the route is empty', () => {
-    const result = selectNodeInEditMode({ ...baseInput(), activeRoute: [], tappedNodeId: 'D' });
-    // Shortest path A→D = ['A','B','C','D']; append remainder.
-    expect(result.activeRoute).toEqual(['B', 'C', 'D']);
-    expect(result.error).toBeNull();
   });
 
   it('is pure on frozen inputs', () => {
@@ -308,78 +368,110 @@ describe('removeRouteStopAtIndex', () => {
   });
 });
 
-// ── resolveEmergencyDropNodeId ─────────────────────────────────────────────
-
-describe('resolveEmergencyDropNodeId', () => {
-  it('returns the origin for progress below 0.5', () => {
-    expect(resolveEmergencyDropNodeId('A', 'B', 0.3)).toBe('A');
-    expect(resolveEmergencyDropNodeId('A', 'B', 0.49)).toBe('A');
+describe('advanceRouteAfterArrival', () => {
+  it('drops the leg just flown and counts it while stops remain', () => {
+    expect(advanceRouteAfterArrival(['A', 'B', 'C'], undefined)).toEqual({
+      activeRoute: ['B', 'C'],
+      routeLegsDone: 1,
+    });
+    expect(advanceRouteAfterArrival(['B', 'C'], 1)).toEqual({
+      activeRoute: ['C'],
+      routeLegsDone: 2,
+    });
   });
 
-  it('returns the destination for progress at or above 0.5', () => {
-    expect(resolveEmergencyDropNodeId('A', 'B', 0.5)).toBe('B');
-    expect(resolveEmergencyDropNodeId('A', 'B', 0.9)).toBe('B');
+  it('resets the counter when the final leg completes', () => {
+    expect(advanceRouteAfterArrival(['C'], 2)).toEqual({ activeRoute: [], routeLegsDone: 0 });
+  });
+
+  it('never mutates its input', () => {
+    const route = Object.freeze(['A', 'B']);
+    expect(() => advanceRouteAfterArrival(route, 0)).not.toThrow();
+    expect(route).toEqual(['A', 'B']);
   });
 });
 
-// ── expandSectorFrontier ────────────────────────────────────────────────────
+// ── deriveActiveTransitVisual / computeTransitPose ───────────────────────
 
-describe('expandSectorFrontier', () => {
-  it('adds exactly FRONTIER_NODES_PER_SCAN new nodes and connecting edges', () => {
-    const { nodes, edges } = makeGraph();
-    const result = expandSectorFrontier('A', nodes, edges, 7);
+describe('deriveActiveTransitVisual', () => {
+  const hop = (remainingSeconds: number, totalSeconds?: number) => ({
+    fromNodeId: 'sol',
+    toNodeId: 'aaa',
+    remainingSeconds,
+    totalSeconds,
+    energyCost: 4,
+  });
+  const visual = (
+    remainingSeconds: number,
+    totalSeconds?: number,
+    gamePhase: GamePhase = 'IN_TRANSIT'
+  ) => deriveActiveTransitVisual({ gamePhase, activeHop: hop(remainingSeconds, totalSeconds) });
 
-    expect(result.addedNodeIds).toHaveLength(GAME_CONSTANTS.FRONTIER_NODES_PER_SCAN);
-    expect(result.addedNodeIds).toEqual(['A-chart-1', 'A-chart-2']);
-    expect(result.edges.length).toBe(edges.length + GAME_CONSTANTS.FRONTIER_NODES_PER_SCAN);
+  it.each([
+    [100, 0],
+    [50, 0.5],
+    [20, 0.8],
+    [0, 1],
+  ])('maps %s remaining of 100 to progress %s', (remaining, expected) => {
+    expect(visual(remaining, 100)).toEqual({
+      fromNodeId: 'sol',
+      toNodeId: 'aaa',
+      progressRatio: expected,
+    });
   });
 
-  it('marks new nodes as frontier and is deterministic for identical seeds', () => {
-    const { nodes, edges } = makeGraph();
-    const first = expandSectorFrontier('A', nodes, edges, 42);
-    const second = expandSectorFrontier('A', nodes, edges, 42);
-
-    expect(first.addedNodeIds).toEqual(second.addedNodeIds);
-    for (const id of first.addedNodeIds) {
-      expect(first.nodes[id].isFrontier).toBe(true);
-      expect(second.nodes[id].x).toBeCloseTo(first.nodes[id].x, 10);
-      expect(second.nodes[id].y).toBeCloseTo(first.nodes[id].y, 10);
-    }
+  it('treats a zero-duration hop as arrived', () => {
+    expect(visual(0, 0)?.progressRatio).toBe(1);
   });
 
-  it('enforces MIN_NODE_SPACING_LY from every existing node', () => {
-    const { nodes, edges } = makeGraph();
-    const result = expandSectorFrontier('A', nodes, edges, 123);
+  it('clamps out-of-bounds remaining time into 0..1', () => {
+    expect(visual(150, 100)?.progressRatio).toBe(0);
+    expect(visual(-10, 100)?.progressRatio).toBe(1);
+  });
 
-    const existing = [
-      ...Object.values(nodes),
-      ...result.addedNodeIds.map((id) => result.nodes[id]),
+  it('reads a hop without a recorded total (older save) as 0% progress', () => {
+    expect(visual(40)?.progressRatio).toBe(0);
+  });
+
+  it('also reports a pirate ambush mid-lane', () => {
+    expect(visual(50, 100, 'PIRATE_ENCOUNTER')?.progressRatio).toBe(0.5);
+  });
+
+  it('is null in every stationary phase, even if a stale hop lingers', () => {
+    const stationary: GamePhase[] = [
+      'STAR_SYSTEM_HUB',
+      'SPACEPORT_WELCOME',
+      'SPACEPORT_MARKET',
+      'ORBITING_BODY',
+      'LANDING_APPROACH',
+      'LANDED_MINING',
+      'UNSAFE_RECOVERY',
+      'CODEX_VICTORY',
     ];
-    for (const node of result.addedNodeIds.map((id) => result.nodes[id])) {
-      for (const other of existing) {
-        if (other.id === node.id) continue;
-        const d = Math.hypot(node.x - other.x, node.y - other.y);
-        expect(d).toBeGreaterThanOrEqual(GAME_CONSTANTS.MIN_NODE_SPACING_LY - 1e-6);
-      }
-    }
+    for (const gamePhase of stationary) expect(visual(50, 100, gamePhase)).toBeNull();
   });
 
-  it('returns a no-op expansion for an unknown frontier id', () => {
-    const { nodes, edges } = makeGraph();
-    const result = expandSectorFrontier('MISSING', nodes, edges, 7);
-    expect(result.addedNodeIds).toEqual([]);
-    expect(result.nodes).toBe(nodes);
-    expect(result.edges).toBe(edges);
+  it('is null in transit phases that have no active hop', () => {
+    expect(deriveActiveTransitVisual({ gamePhase: 'IN_TRANSIT', activeHop: null })).toBeNull();
+  });
+});
+
+describe('computeTransitPose', () => {
+  const nodes = { a: makeNode('a', 0, 0), b: makeNode('b', 3, 4) };
+
+  it('interpolates canvas position and heading along the lane', () => {
+    const pose = computeTransitPose(nodes, { fromNodeId: 'a', toNodeId: 'b', progressRatio: 0.5 });
+    expect(pose?.position).toEqual({ x: lyToCanvasPx(1.5), y: lyToCanvasPx(2) });
+    expect(pose?.headingDeg).toBeCloseTo(53.13, 1);
+    expect(pose?.from).toEqual({ x: 0, y: 0 });
+    expect(pose?.to).toEqual({ x: lyToCanvasPx(3), y: lyToCanvasPx(4) });
   });
 
-  it('does not mutate frozen inputs', () => {
-    const { nodes, edges } = makeGraph();
-    const frozenNodes = Object.freeze(
-      Object.fromEntries(Object.entries(nodes).map(([k, v]) => [k, Object.freeze(v)]))
-    );
-    const frozenEdges = Object.freeze(edges.map((e) => Object.freeze(e)));
-    expandSectorFrontier('A', frozenNodes, frozenEdges, 9);
-    expect(Object.keys(frozenNodes).length).toBe(Object.keys(nodes).length);
-    expect(frozenEdges.length).toBe(edges.length);
+  it('clamps progress and returns null when an end is off the map', () => {
+    const pose = computeTransitPose(nodes, { fromNodeId: 'a', toNodeId: 'b', progressRatio: -1 });
+    expect(pose?.position).toEqual({ x: 0, y: 0 });
+    expect(
+      computeTransitPose(nodes, { fromNodeId: 'a', toNodeId: 'zzz', progressRatio: 0.5 })
+    ).toBeNull();
   });
 });

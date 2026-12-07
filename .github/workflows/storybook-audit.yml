@@ -1,15 +1,15 @@
 name: Storybook & Accessibility Audit
 
 on:
+  # No path filter on pull_request: this check is required on every PR, so it
+  # must always report. (Path-filtered runs never report and would block merges.)
   pull_request:
     branches: [main]
-    paths:
-      - 'src/components/**'
-      - 'src/stories/**'
   push:
     branches: [main]
     paths:
       - 'src/components/**'
+      - '!src/components/**/*.test.tsx'
       - 'src/stories/**'
   schedule:
     - cron: '0 2 * * *' # nightly
@@ -29,7 +29,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
@@ -47,5 +47,5 @@ jobs:
       - name: Run storybook accessibility + elemental UI audit
         run: |
           echo "=== Starting Storybook audit ==="
-          npx playwright test --project=chromium-storybook-audit --project=webkit-storybook-audit --reporter=list
+          npx playwright test --config=playwright.storybook.config.ts --reporter=list
           echo "=== Storybook audit complete ==="

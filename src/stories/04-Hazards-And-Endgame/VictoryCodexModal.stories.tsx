@@ -1,15 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { cn } from '@/lib/utils';
 import { Target, Trophy, Menu, X } from 'lucide-react';
 
-const VictoryCodexModal = (): JSX.Element | null => {
+const VictoryCodexModal = (): ReactElement | null => {
   const [open, setOpen] = useState(true);
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
       <div
         className={cn(
           'w-full max-w-md space-y-2 rounded-2xl bg-[hsl(var(--card))] p-6 shadow-2xl shadow-black/30',

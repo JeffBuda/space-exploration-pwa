@@ -51,7 +51,7 @@ function HeaderToolbarWithMenuAndModal() {
           variant="default"
           size="sm"
           onClick={() => setShowModal(true)}
-          className="flex-shrink-0"
+          className="shrink-0"
         >
           Action
         </ActionButton>
@@ -79,7 +79,7 @@ function HeaderToolbarWithMenuAndModal() {
       </div>
 
       {/* ModalSheet confirmation */}
-      {showModal && (
+      {showModal ? (
         <ModalSheet
           open={showModal}
           onOpenChange={setShowModal}
@@ -96,7 +96,7 @@ function HeaderToolbarWithMenuAndModal() {
             </p>
           </div>
         </ModalSheet>
-      )}
+      ) : null}
 
       {/* Bottom: summary row */}
       <div className="mt-2 space-y-1 rounded-lg border bg-card p-3">

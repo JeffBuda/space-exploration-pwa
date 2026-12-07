@@ -1,27 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { TopHudBar } from '@/components/game/TopHudBar';
+import { useCallback, useRef, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { Zap } from 'lucide-react';
-import { formatTimeHMS } from '@/lib/game';
+import { formatRemainingTime } from '@/lib/game';
 import { GAME_CONSTANTS } from '@/engine/constants';
 
 export interface StarTravelScreenProps {
-  fromNodeId: string;
-  toNodeId: string;
+  /** Display names of the hop's origin and target systems. */
+  fromName: string;
+  toName: string;
   legDurationSeconds: number;
   energyCost: number;
   remainingSeconds: number;
   legsRemaining: number;
-  onTick: (seconds: number) => void;
-  onTimeSkip: (comboTier: number) => void;
-  onCancelHop: () => void;
-  /** HUD bar metrics */
-  systemName: string;
-  credits: number;
-  energy: number;
-  regenLabel?: string;
 }
 
 /** Warp progress percentage (0–100). */
@@ -40,94 +32,26 @@ function computeLegsLabel(legsRemaining: number): string {
 }
 
 /**
- * StarTravelScreen — full-viewport single-leg warp transit (IN_TRANSIT).
- * Live MM:SS countdown driven by requestAnimationFrame + timestamp deltas
- * (never setInterval), goal-gradient progress bar, exponential time-skip
- * clicker, and Cancel Hop (Emergency Drop). No bottom drawer.
+ * StarTravelScreen — single-leg warp transit (IN_TRANSIT).
+ * Live countdown driven by centralized TICK action from App.tsx.
+ * CTA buttons (Go Faster, Cancel Hop) rendered via Screen's actionDock prop.
+ * Bottom drawer is visible like all other screens.
  */
 export function StarTravelScreen({
-  fromNodeId,
-  toNodeId,
+  fromName,
+  toName,
   legDurationSeconds,
   energyCost,
   remainingSeconds,
   legsRemaining,
-  onTick,
-  onTimeSkip,
-  onCancelHop,
-  systemName,
-  credits,
-  energy,
-  regenLabel,
 }: StarTravelScreenProps) {
-  const remainingRef = useRef(remainingSeconds);
-  const onTickRef = useRef(onTick);
-
-  // Keep refs in sync with props (run after commit, never during render).
-  useEffect(() => {
-    remainingRef.current = remainingSeconds;
-    onTickRef.current = onTick;
-  }, [remainingSeconds, onTick]);
-
-  // ── Delta-driven transit tick (wall-clock via performance.now) ────────
-  // Accumulates elapsed milliseconds and dispatches one tick per elapsed
-  // second so background-tab throttling never loses or duplicates seconds.
-  useEffect(() => {
-    if (remainingRef.current <= 0) return;
-    let lastTimestamp: number | null = null;
-    let accumulator = 0;
-    let animationFrameId = 0;
-
-    const step = (now: number): void => {
-      if (lastTimestamp === null) {
-        lastTimestamp = now;
-      } else {
-        accumulator += now - lastTimestamp;
-        lastTimestamp = now;
-        while (accumulator >= 1000 && remainingRef.current > 0) {
-          accumulator -= 1000;
-          remainingRef.current -= 1;
-          onTickRef.current(1);
-        }
-      }
-      animationFrameId = requestAnimationFrame(step);
-    };
-
-    animationFrameId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(animationFrameId);
-  }, []);
-
-  // ── Exponential time-skip clicker (800 ms cadence decay) ──────────────
-  const [comboTier, setComboTier] = useState(0);
-  const [secondsPerTap, setSecondsPerTap] = useState(1);
-  const lastTapRef = useRef(0);
-
-  const handleTimeSkipTap = useCallback(() => {
-    const now = performance.now();
-    const newCombo =
-      now - lastTapRef.current > GAME_CONSTANTS.CLICKER_DECAY_MS ? 0 : Math.min(comboTier + 1, 20);
-    setComboTier(newCombo);
-    lastTapRef.current = now;
-    const skip = newCombo <= 0 ? 1 : Math.floor(Math.pow(1.35, newCombo));
-    setSecondsPerTap(skip);
-    onTimeSkip(newCombo);
-  }, [comboTier, onTimeSkip]);
-
   return (
-    <div className="fixed inset-0 z-50 flex select-none flex-col items-center justify-start bg-background/95 p-6 pt-14 font-sans backdrop-blur-sm">
-      <TopHudBar
-        systemName={systemName}
-        credits={credits}
-        energy={energy}
-        regenLabel={regenLabel}
-        inTransit={true}
-        transitTargetName={toNodeId}
-      />
-      <div className="w-full max-w-[360px] space-y-4 rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
+      <div className="w-full space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold">{fromNodeId}</span>
+          <span className="text-sm font-semibold">{fromName}</span>
           <span className="font-mono text-xs text-muted-foreground">{energyCost} EN</span>
-          <span className="text-sm font-semibold">{toNodeId}</span>
+          <span className="text-sm font-semibold">{toName}</span>
         </div>
         <div className="space-y-1 text-center">
           <ProgressMeter
@@ -136,24 +60,72 @@ export function StarTravelScreen({
             accelerateTail
           />
           <div className="font-mono text-2xl font-bold text-primary">
-            {formatTimeHMS(remainingSeconds)}
+            {formatRemainingTime(remainingSeconds)}
           </div>
           <StatusBadge tone="secondary" compact>
             {computeLegsLabel(legsRemaining)}
           </StatusBadge>
         </div>
-        <div className="w-full flex-col gap-2">
-          <ActionButton variant="default" onClick={handleTimeSkipTap} className="w-full">
-            <Zap className="mr-2 h-4 w-4" /> Go Faster ×{secondsPerTap}
-          </ActionButton>
-          <ActionButton variant="destructive" onClick={onCancelHop} className="w-full">
-            ✕ Cancel Hop (Emergency Drop)
-          </ActionButton>
-        </div>
         <p className="text-center font-mono text-[10px] text-muted-foreground">
-          Combo {comboTier}x · decays after {GAME_CONSTANTS.CLICKER_DECAY_MS} ms pause
+          Warp drive active · tap Go Faster to accelerate
         </p>
       </div>
+    </div>
+  );
+}
+
+export interface StarTravelActionDockProps {
+  /** Current combo tier for the time-skip clicker. */
+  comboTier: number;
+  /** Seconds per tap at current combo tier. */
+  secondsPerTap: number;
+  /** Fired when the player taps Go Faster (time-skip). */
+  onTimeSkip: (comboTier: number) => void;
+  /** Fired when the player taps Cancel Hop. */
+  onCancelHop: () => void;
+}
+
+/**
+ * StarTravelActionDock — state-change action bar for in-transit.
+ * Owns the time-skip cadence clicker. Renders:
+ * - CadenceClickerButton for Go Faster
+ * - Cancel Hop (Emergency Drop)
+ */
+export function StarTravelActionDock({
+  comboTier,
+  secondsPerTap,
+  onTimeSkip,
+  onCancelHop,
+}: StarTravelActionDockProps) {
+  const [internalComboTier, setInternalComboTier] = useState(comboTier);
+  const [internalSecondsPerTap, setInternalSecondsPerTap] = useState(secondsPerTap);
+  const lastTapRef = useRef(0);
+
+  const handleTimeSkipTap = useCallback(() => {
+    const now = performance.now();
+    const newCombo =
+      now - lastTapRef.current > GAME_CONSTANTS.CLICKER_DECAY_MS
+        ? 0
+        : Math.min(internalComboTier + 1, 20);
+    setInternalComboTier(newCombo);
+    lastTapRef.current = now;
+    const skip = newCombo <= 0 ? 1 : Math.floor(Math.pow(1.35, newCombo));
+    setInternalSecondsPerTap(skip);
+    onTimeSkip(newCombo);
+  }, [internalComboTier, onTimeSkip]);
+
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <ActionButton
+        variant="default"
+        onClick={handleTimeSkipTap}
+        className="min-h-[48px] w-full min-w-[44px]"
+      >
+        <Zap className="mr-2 h-4 w-4" /> Go Faster ×{internalSecondsPerTap}
+      </ActionButton>
+      <ActionButton variant="destructive" onClick={onCancelHop} className="w-full">
+        ✕ Cancel Hop (Emergency Drop)
+      </ActionButton>
     </div>
   );
 }

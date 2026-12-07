@@ -1,6 +1,9 @@
+import { noop } from '@/lib/noop';
 import { useCallback, useRef, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { InputControls } from '@/components/elements/InputControlsNamespace';
+import { isControlEnabled } from '@/lib/featureFlags';
 
 export interface GameTabProps {
   onViewGuide?: () => void;
@@ -12,6 +15,29 @@ export interface GameTabProps {
   onNewRun?: () => void;
   /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
   showWipFeatures?: boolean;
+  /** Whether the screen help bar is visible. Default: true. */
+  showHelpBar?: boolean;
+  /** Fired when the 'Show Help Bar' toggle is clicked. */
+  onToggleShowHelpBar?: () => void;
+}
+
+interface HelpBarToggleProps {
+  showHelpBar: boolean;
+  onToggleShowHelpBar: () => void;
+}
+
+/** Shows or hides the read-only help bar above every screen's action dock. */
+function HelpBarToggle({ showHelpBar, onToggleShowHelpBar }: HelpBarToggleProps) {
+  if (!isControlEnabled('game.show-help-bar', false)) return null;
+  return (
+    <InputControls.ToggleSwitch
+      checked={showHelpBar}
+      onChange={onToggleShowHelpBar}
+      label="Show Help Bar"
+      switchClassName="min-h-[44px]"
+      ariaChecked={showHelpBar}
+    />
+  );
 }
 
 /**
@@ -28,6 +54,8 @@ export function GameTab(props: GameTabProps) {
     onImportSave,
     onNewRun,
     showWipFeatures = false,
+    showHelpBar = true,
+    onToggleShowHelpBar = noop,
   } = props;
   const importFileInput = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState(false);
@@ -37,7 +65,7 @@ export function GameTab(props: GameTabProps) {
       setImportError(false);
       const file = e.target.files?.[0];
       if (!file) return;
-      file.text().then((json) => {
+      void file.text().then((json) => {
         e.target.value = '';
         if (!onImportSave) return;
         try {
@@ -59,37 +87,37 @@ export function GameTab(props: GameTabProps) {
     <div className="space-y-2">
       <p className="text-xs font-medium text-secondary-foreground">Game Utilities</p>
       <div className="space-y-2">
-        {showWipFeatures && (
-          <ActionButton variant="outline" className="w-full justify-start" onClick={onViewGuide}>
+        {showWipFeatures ? (
+          <ActionButton variant="outline" className="w-full" onClick={onViewGuide}>
             <span>View Game Guide</span>
             <StatusBadge tone="alert" compact className="ml-2">
               WIP
             </StatusBadge>
           </ActionButton>
-        )}
-        {showWipFeatures && (
-          <ActionButton variant="outline" className="w-full justify-start" onClick={onInstallGuide}>
+        ) : null}
+        {showWipFeatures ? (
+          <ActionButton variant="outline" className="w-full" onClick={onInstallGuide}>
             <span>iOS Install Guide</span>
             <StatusBadge tone="alert" compact className="ml-2">
               WIP
             </StatusBadge>
           </ActionButton>
-        )}
-        {showWipFeatures && (
-          <ActionButton variant="outline" className="w-full justify-start" onClick={onForceUpdate}>
+        ) : null}
+        {showWipFeatures ? (
+          <ActionButton variant="outline" className="w-full" onClick={onForceUpdate}>
             <span>Force UI Update (Preserve Save)</span>
             <StatusBadge tone="alert" compact className="ml-2">
               WIP
             </StatusBadge>
           </ActionButton>
-        )}
+        ) : null}
         <div className="border-t border-border pt-2" />
-        <ActionButton variant="outline" className="w-full justify-start" onClick={onExportSave}>
+        <ActionButton variant="outline" className="w-full" onClick={onExportSave}>
           <span>Export Save</span>
         </ActionButton>
         <ActionButton
           variant="outline"
-          className="w-full justify-start"
+          className="w-full"
           onClick={handleOpenImportFile}
           disabled={!onImportSave}
         >
@@ -97,9 +125,11 @@ export function GameTab(props: GameTabProps) {
         </ActionButton>
         {importError ? <p className="text-xs text-destructive">Invalid save file</p> : null}
         <div className="border-t border-border pt-2" />
-        <ActionButton variant="destructive" className="w-full justify-start" onClick={onNewRun}>
+        <ActionButton variant="destructive" className="w-full" onClick={onNewRun}>
           <span>New Run / Reset</span>
         </ActionButton>
+        <div className="border-t border-border pt-2" />
+        <HelpBarToggle showHelpBar={showHelpBar} onToggleShowHelpBar={onToggleShowHelpBar} />
       </div>
       <input ref={importFileInput} type="file" accept=".json" hidden onChange={handleImportFile} />
     </div>

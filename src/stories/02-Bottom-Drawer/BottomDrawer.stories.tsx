@@ -9,9 +9,24 @@ import {
 } from '@/components/layout/BottomDrawer';
 
 const MOCK_LOG_ENTRIES = [
-  { timestamp: Date.now() - 3000, phase: 'landing', message: 'Landing approach initiated' },
-  { timestamp: Date.now() - 2000, phase: 'landing_complete', message: 'Landed on Mars' },
-  { timestamp: Date.now() - 1000, phase: 'mining_started', message: 'Mining operation started' },
+  {
+    timestamp: Date.now() - 3000,
+    phase: 'Orbit → Descent',
+    message: 'Began descent to Mars',
+    category: 'exploration' as const,
+  },
+  {
+    timestamp: Date.now() - 2000,
+    phase: 'Descent → Mining',
+    message: 'Landed on Mars',
+    category: 'exploration' as const,
+  },
+  {
+    timestamp: Date.now() - 1000,
+    phase: 'Mining',
+    message: 'Mined 1 Iron (Fe) on Mars',
+    category: 'mining' as const,
+  },
 ];
 
 const MOCK_NAV_DATA: BottomDrawerTabData = {
@@ -31,7 +46,7 @@ const MOCK_NAV_DATA: BottomDrawerTabData = {
   },
   edges: [],
   currentLocationId: 'sol',
-  activeRoute: ['sol'],
+  activeRoute: [],
 };
 
 const meta: Meta<typeof BottomDrawer> = {
@@ -67,7 +82,7 @@ function DrawerStory({
   drawerState?: DrawerState;
 }) {
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col border border-border bg-background pb-[var(--sab)]">
+    <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col border border-border bg-background pb-(--sab)">
       {header()}
       <main
         className={
@@ -106,7 +121,7 @@ export const Collapsed: Story = {
   ),
 };
 
-// ── 02 Expanded (Cargo / Codex / Log / Debug) ───────────────────────────
+// ── 02 Expanded (Cargo / StarBot / Goals / Log / Debug) ────────────────
 
 export const ExpandedCargo: Story = {
   name: 'Expanded: Cargo',
@@ -130,12 +145,11 @@ export const ExpandedCargo: Story = {
   ),
 };
 
-export const ExpandedCodex: Story = {
-  name: 'Expanded: Codex',
+export const ExpandedCoPilot: Story = {
+  name: 'Expanded: StarBot',
   args: {
     defaultState: 'expanded',
-    defaultTab: 'codex',
-    drawerData: { discoveredElementIds: [1, 6, 8, 26] },
+    defaultTab: 'chat',
   },
   render: (args) => (
     <DrawerStory drawerState="expanded">
@@ -181,7 +195,7 @@ export const FullscreenNav: Story = {
     drawerData: MOCK_NAV_DATA,
   },
   render: (args) => (
-    <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col border border-border bg-background pb-[var(--sab)]">
+    <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col border border-border bg-background pb-(--sab)">
       {header()}
       {/* Fullscreen hides the middle viewport; the drawer fills below the status bar. */}
       <BottomDrawer {...args} />

@@ -74,6 +74,87 @@ describe('formatElapsedDuration', () => {
   });
 });
 
+// ── Contract expiry while offline ─────────────────────────────────────────────
+
+describe('offline contract timers', () => {
+  const contract = (remainingSeconds: number | null, id = 'job-sol-0') => ({
+    id,
+    kind: 'element_supply' as const,
+    distanceTier: 'local' as const,
+    deadlineBucket: 'sprint' as const,
+    elementSymbol: 'Fe',
+    elementQuantity: 4,
+    originSystemId: 'sol',
+    destinationSystemId: 'sys-001',
+    hopCount: 1,
+    timeLimitSeconds: 600,
+    bidCredits: 300,
+    depositCredits: 75,
+    acceptedAtElapsedSeconds: 0,
+    remainingSeconds,
+  });
+  const SIXTY_FIVE_S = 65_000;
+
+  it('counts contract timers down across the offline stretch', () => {
+    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', activeContracts: [contract(600)] });
+    const r = resolve(state, NOW_MS - SIXTY_FIVE_S);
+    expect(r.state.activeContracts[0].remainingSeconds).toBe(535);
+    expect(r.state.elapsedSeconds).toBe(65);
+    expect(r.summary.expiredContracts).toBeUndefined();
+  });
+
+  it('expires a contract that ran out offline: frees the slot, notice + summary', () => {
+    const state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      activeContracts: [contract(30, 'job-sol-0'), contract(900, 'job-sol-1')],
+    });
+    const r = resolve(state, NOW_MS - SIXTY_FIVE_S);
+    expect(r.showWelcomeBack).toBe(true);
+    expect(r.state.activeContracts.map((c) => c.id)).toEqual(['job-sol-1']);
+    expect(r.state.credits).toBe(state.credits);
+    expect(r.summary.expiredContracts).toEqual([
+      expect.objectContaining({
+        id: 'job-sol-0',
+        title: '4 Fe',
+        depositCredits: 75,
+        bidCredits: 300,
+        expiredAtTick: 65,
+      }),
+    ]);
+    expect(r.state.recentExpiredContracts).toEqual(r.summary.expiredContracts);
+  });
+
+  it('leaves a No-deadline contract untouched through a month away, expiring only timed ones', () => {
+    const state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      activeContracts: [contract(null, 'job-sol-0'), contract(900, 'job-sol-1')],
+    });
+    const r = resolve(state, NOW_MS - 30 * 86_400_000);
+    expect(r.state.activeContracts.map((c) => c.id)).toEqual(['job-sol-0']);
+    expect(r.state.activeContracts[0].remainingSeconds).toBeNull();
+    expect(r.summary.expiredContracts?.map((n) => n.id)).toEqual(['job-sol-1']);
+  });
+
+  it('also expires contracts while a transit is resolved offline', () => {
+    const state = freshState({
+      gamePhase: 'IN_TRANSIT',
+      activeHop: hop('sol', 'sys-001', 10),
+      activeRoute: ['sys-001'],
+      activeContracts: [contract(20)],
+    });
+    const r = resolve(state, NOW_MS - SIXTY_FIVE_S);
+    expect(r.summary.arrivedAt).toBe('sys-001');
+    expect(r.summary.expiredContracts).toHaveLength(1);
+  });
+
+  it('leaves a fresh run (no saved timestamp) untouched', () => {
+    const state = freshState({ activeContracts: [contract(30)] });
+    const r = resolve(state, 0);
+    expect(r.state.activeContracts).toEqual(state.activeContracts);
+    expect(r.state.elapsedSeconds).toBe(0);
+  });
+});
+
 // ── Threshold ─────────────────────────────────────────────────────────────────
 
 describe('WelcomeBackModal threshold', () => {
@@ -152,7 +233,7 @@ describe('IN_TRANSIT offline resolution', () => {
   });
 
   it('does not mutate the input state', () => {
-    const before = JSON.parse(JSON.stringify(baseState));
+    const before: unknown = JSON.parse(JSON.stringify(baseState));
     resolve(baseState, NOW_MS - EIGHT_HOURS_MS);
     expect(baseState).toEqual(before);
     expect(Object.isFrozen(baseState.cargo)).toBe(true);
@@ -225,7 +306,7 @@ describe('LANDED_MINING offline resolution', () => {
   });
 
   it('does not mutate the input state', () => {
-    const before = JSON.parse(JSON.stringify(miningState));
+    const before: unknown = JSON.parse(JSON.stringify(miningState));
     resolve(miningState, NOW_MS - EIGHT_HOURS_MS);
     expect(miningState).toEqual(before);
   });
@@ -251,7 +332,7 @@ describe('idle phases offline resolution', () => {
 
   it('does not mutate the input state', () => {
     const state = freshState({ gamePhase: 'SPACEPORT_WELCOME', currentEnergy: 70 });
-    const before = JSON.parse(JSON.stringify(state));
+    const before: unknown = JSON.parse(JSON.stringify(state));
     resolve(state, NOW_MS - EIGHT_HOURS_MS);
     expect(state).toEqual(before);
   });

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { ActionButton } from './ActionButton';
 import { Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -6,6 +6,8 @@ import { CLICKER_DECAY_MS } from '@/lib/game';
 
 export interface CadenceClickerButtonProps {
   label?: string;
+  /** Leading icon (default: a lightning bolt). */
+  icon?: ReactNode;
   initialComboTier?: number;
   onTap?: (skip: number, tier: number) => void;
   disabled?: boolean;
@@ -35,6 +37,7 @@ function CadenceFeedback({
  */
 function CadenceClickerButton({
   label = 'Time-Skip',
+  icon = <Zap className="h-4 w-4 shrink-0" />,
   initialComboTier = 0,
   onTap,
   disabled = false,
@@ -78,12 +81,14 @@ function CadenceClickerButton({
       <ActionButton
         onClick={() => tap(Date.now())}
         disabled={disabled}
-        className="min-w-[140px] justify-start gap-2 transition-transform active:scale-[0.98]"
+        className="min-w-[140px] justify-center gap-2 text-center transition-transform active:scale-[0.98]"
       >
-        <Zap className="h-4 w-4 flex-shrink-0" />
+        {icon}
         <span>{label}</span>
       </ActionButton>
-      {showFeedback && <CadenceFeedback comboTier={comboTier} secondsPerTap={secondsPerTap} />}
+      {showFeedback ? (
+        <CadenceFeedback comboTier={comboTier} secondsPerTap={secondsPerTap} />
+      ) : null}
     </div>
   );
 }

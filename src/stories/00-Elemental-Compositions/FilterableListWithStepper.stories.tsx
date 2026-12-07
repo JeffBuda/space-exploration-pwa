@@ -97,7 +97,7 @@ function FilterableListWithStepper() {
       </div>
 
       {/* Revealed stepper + actions when a row is selected */}
-      {selectedId && (
+      {selectedId ? (
         <div className="space-y-3 rounded-lg border bg-card p-3">
           <InputControls.Stepper
             value={stepperValue}
@@ -116,7 +116,7 @@ function FilterableListWithStepper() {
             </ActionButton>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

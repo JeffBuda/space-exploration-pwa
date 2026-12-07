@@ -1,608 +1,31 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { getVisibleDrawerTabs } from '@/lib/featureFlags';
-import { gameReducer, type GameState, type GameAction } from '@/engine/gameStateMachine';
-import { formatElapsedDuration, type OfflineResolution } from '@/engine/offlineProgression';
-import {
-  computeRouteSummary,
-  expandSectorFrontier,
-  removeRouteStopAtIndex,
-  selectNodeInEditMode,
-} from '@/engine/routeEngine';
-import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
-import { buildEngineNodes, buildEngineEdges } from '@/lib/starmapState';
-import { getPortMarket } from '@/lib/market';
-import { getElementBySymbol, SOL_BODIES, type CelestialBody } from '@/lib/game';
-import type { PeriodicElement } from '@/lib/elements';
-import { TopHudBar } from '@/components/game/TopHudBar';
-import { InstallScreen } from '@/components/screens/InstallScreen';
-import { StarTravelScreen } from '@/components/screens/StarTravelScreen';
-import { PirateScreen } from '@/components/screens/PirateScreen';
-import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
-import { VictoryScreen } from '@/components/screens/VictoryScreen';
-import { WelcomeBackModal } from '@/components/screens/WelcomeBackModal';
-import { Screen } from '@/components/layout/Screen';
-import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
-import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScreen';
-import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScreen';
-import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
-import { LandingScreen } from '@/components/screens/LandingScreen';
-import { MiningScreen } from '@/components/screens/MiningScreen';
-import { UnsafeRecoveryModal } from '@/components/screens/UnsafeRecoveryModal';
+import { useCentralizedTick } from '@/hooks/useCentralizedTick';
+import { useRouteHandlers } from '@/hooks/useRouteHandlers';
+import { useCopilotSession } from '@/hooks/useCopilotSession';
+import { computeRouteSummary } from '@/engine/routeEngine';
+import { buildKnownMapView } from '@/lib/knownMap';
+import { resolveHelpText } from '@/lib/helpText';
+import { type DrawerTabId } from '@/components/layout/Screen';
+import { PwaUpdatePrompt } from '@/components/layout/PwaUpdateBanner';
 import { usePersistentGame } from '@/hooks/usePersistentGame';
-import type { GameTabProps } from '@/components/layout/drawer/GameTab';
-import { formatLogEntry } from '@/components/layout/drawer/logFormat';
-import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
-
-const ROUTE_SLOT_ID = 'slot-1';
-
-function cargoSlots(cargo: Readonly<Record<string, number>>) {
-  return Object.entries(cargo).map(([symbol, quantity]) => ({ symbol, quantity }));
-}
-
-function totalCargoUnits(cargo: Readonly<Record<string, number>>): number {
-  return Object.values(cargo).reduce((sum, qty) => sum + qty, 0);
-}
-
-function resolveMapNode(currentLocationId: string, nodes: Record<string, StarNode>): StarNode {
-  return (
-    nodes[currentLocationId] ?? {
-      id: currentLocationId,
-      name: currentLocationId,
-      x: 0,
-      y: 0,
-      isDiscovered: true,
-      hasSpaceport: false,
-      isFrontier: false,
-      safety: 'Safe',
-      bodyCount: 0,
-      resourceHints: [],
-    }
-  );
-}
-
-/** Lookup of the starter system's celestial bodies by id (minables populated post-scan). */
-function buildBodyMap(): Record<string, CelestialBody> {
-  const map: Record<string, CelestialBody> = {};
-  for (const body of SOL_BODIES) {
-    map[body.id] = body;
-  }
-  return map;
-}
-
-type GameDispatch = (action: GameAction) => void;
-
-interface HubView {
-  dispatch: GameDispatch;
-  node: StarNode;
-  summary: RouteSummary;
-  onContinueRoute: () => void;
-  onEditModeNodeTap: (nodeId: string) => void;
-  onRemoveStopAtIndex: (legIndex: number) => void;
-  onChartFrontierEdge: (frontierNodeId: string) => void;
-  onSaveRouteSlot: () => void;
-  onLoadRouteSlot: () => void;
-}
-
-interface TransitView {
-  dispatch: GameDispatch;
-  destinationHasSpaceport: boolean;
-  firstLegDurationSeconds: number;
-}
-
-// ── Full-screen / dedicated views ────────────────────────────────────────────
-
-function renderInstallGate(dispatch: GameDispatch, showWipFeatures: boolean) {
-  return (
-    <InstallScreen
-      onDismiss={() =>
-        dispatch({ type: 'COMPLETE_INSTALL', payload: { isStandalone: true, existingRun: false } })
-      }
-      showWipFeatures={showWipFeatures}
-    />
-  );
-}
-
-function renderStarTravel(state: GameState, view: TransitView, mapNodes: Record<string, StarNode>) {
-  const hop = state.activeHop;
-  if (!hop) return null;
-  const fromName = mapNodes[hop.fromNodeId]?.name ?? hop.fromNodeId;
-  const toName = mapNodes[hop.toNodeId]?.name ?? hop.toNodeId;
-  return (
-    <StarTravelScreen
-      fromNodeId={hop.fromNodeId}
-      toNodeId={hop.toNodeId}
-      legDurationSeconds={view.firstLegDurationSeconds}
-      energyCost={hop.energyCost}
-      remainingSeconds={hop.remainingSeconds}
-      legsRemaining={Math.max(0, state.activeRoute.length - 1)}
-      systemName={`Traveling ${fromName} → ${toName}`}
-      credits={state.credits}
-      energy={state.currentEnergy}
-      regenLabel={'+1.0 EN/m'}
-      onTick={(seconds) =>
-        view.dispatch({
-          type: 'TICK_TRANSIT',
-          payload: { seconds, destinationHasSpaceport: view.destinationHasSpaceport },
-        })
-      }
-      onTimeSkip={(comboTier) => view.dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })}
-      onCancelHop={() => view.dispatch({ type: 'CANCEL_HOP' })}
-    />
-  );
-}
-
-/** Ambush countdown duration in seconds (defensive: Sol-origin hops never ambush). */
-const AMBUSH_COUNTDOWN_SECONDS = 30;
-
-function renderPirateEncounter(
-  state: GameState,
-  dispatch: GameDispatch,
-  mapNodes: Record<string, StarNode>
-) {
-  const hopDest = state.activeHop
-    ? (mapNodes[state.activeHop.toNodeId]?.name ?? state.activeHop.toNodeId)
-    : state.currentLocationId;
-  return (
-    <PirateScreen
-      remainingSeconds={AMBUSH_COUNTDOWN_SECONDS}
-      systemName={`Ambush Traveling to ${hopDest}`}
-      credits={state.credits}
-      energy={state.currentEnergy}
-      regenLabel={'+1.0 EN/m'}
-      onEvade={() => dispatch({ type: 'EVADE_PULSE', payload: { evaded: true } })}
-      onFail={() => dispatch({ type: 'PIRATE_BREACH' })}
-      onDismiss={() => dispatch({ type: 'PIRATE_BREACH' })}
-    />
-  );
-}
-
-function renderPirateLoss(
-  state: GameState,
-  dispatch: GameDispatch,
-  mapNodes: Record<string, StarNode>
-) {
-  const empty = totalCargoUnits(state.cargo) === 0;
-  const stolen = cargoSlots(state.cargo).map((slot) => {
-    const el = getElementBySymbol(slot.symbol);
-    return { symbol: slot.symbol, name: el?.name ?? slot.symbol, quantity: slot.quantity };
-  });
-  const hopDest = state.activeHop
-    ? (mapNodes[state.activeHop.toNodeId]?.name ?? state.activeHop.toNodeId)
-    : state.currentLocationId;
-  return (
-    <PirateLossScreen
-      stolenCargo={stolen}
-      energy={state.currentEnergy}
-      maxEnergy={state.maxEnergy}
-      systemName={`Cargo Lost Traveling to ${hopDest}`}
-      credits={state.credits}
-      hasEmptyHold={empty}
-      regenLabel={'+1.0 EN/m'}
-      onContinueTransit={() =>
-        dispatch({
-          type: 'ACKNOWLEDGE_PIRATE_LOSS',
-          payload: { stolenCargo: {} },
-        })
-      }
-    />
-  );
-}
-
-function renderVictory(state: GameState, dispatch: GameDispatch) {
-  return (
-    <VictoryScreen
-      systemName="Victory"
-      credits={state.credits}
-      energy={state.currentEnergy}
-      onEndlessMode={() => dispatch({ type: 'CONTINUE_ENDLESS_MODE' })}
-      onInspectCodex={() => {}}
-      onNewRun={() => dispatch({ type: 'RESET_NEW_RUN' })}
-    />
-  );
-}
-
-// ── Composite Screen shell (TopHudBar + phase screen + 6-tab BottomDrawer) ─
-
-function renderStarSystemHub(state: GameState, view: HubView) {
-  const { dispatch, node, summary, onContinueRoute } = view;
-  return (
-    <StarSystemScreen
-      systemName={node.name}
-      hudSystemName="Star System Hub"
-      credits={state.credits}
-      energy={state.currentEnergy}
-      systemSafety={node.safety}
-      hasSpaceport={node.hasSpaceport}
-      routeSummary={summary}
-      onSelectBody={(body) => dispatch({ type: 'SELECT_BODY', payload: { bodyId: body.id } })}
-      onOpenSpaceport={
-        node.hasSpaceport
-          ? () => dispatch({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } })
-          : undefined
-      }
-      onContinueRoute={onContinueRoute}
-    />
-  );
-}
-
-function renderSpaceportWelcome(state: GameState, view: HubView) {
-  const { dispatch, node, summary, onContinueRoute } = view;
-  return (
-    <SpaceportWelcomeScreen
-      systemName={node.name}
-      hudSystemName={`In Space Port ${node.name}`}
-      credits={state.credits}
-      energy={state.currentEnergy}
-      maxEnergy={state.maxEnergy}
-      cargoCount={totalCargoUnits(state.cargo)}
-      routeSummary={summary}
-      onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
-      onUndock={() => dispatch({ type: 'UNDOCK_TO_ORBIT' })}
-      onContinueRoute={onContinueRoute}
-    />
-  );
-}
-
-function renderSpaceportMarket(
-  state: GameState,
-  dispatch: GameDispatch,
-  mapNodes: Record<string, StarNode>
-) {
-  const market = getPortMarket(state.currentLocationId);
-  const systemName = mapNodes[state.currentLocationId]?.name ?? state.currentLocationId;
-  return (
-    <SpaceportMarketScreen
-      systemName={`In Space Port ${systemName}`}
-      credits={state.credits}
-      energy={state.currentEnergy}
-      cargoHold={cargoSlots(state.cargo)}
-      market={market}
-      onBuy={(symbol, quantity, price, atomicNumber) =>
-        dispatch({
-          type: 'EXECUTE_TRADE',
-          payload: { direction: 'BUY', symbol, quantity, price, atomicNumber },
-        })
-      }
-      onSell={(symbol, quantity, price, atomicNumber) =>
-        dispatch({
-          type: 'EXECUTE_TRADE',
-          payload: { direction: 'SELL', symbol, quantity, price, atomicNumber },
-        })
-      }
-      onLeaveMarket={() => dispatch({ type: 'LEAVE_MARKET' })}
-    />
-  );
-}
-
-function renderOrbitingBody(
-  state: GameState,
-  dispatch: GameDispatch,
-  bodyById: Record<string, CelestialBody>,
-  systemName: string
-) {
-  const bodyId = state.selectedBodyId ?? '';
-  const body = bodyById[bodyId];
-  const scanned = state.scannedBodyIds.includes(bodyId);
-  return (
-    <OrbitingScreen
-      bodyName={body?.name ?? bodyId ?? 'Body'}
-      systemName="Orbiting Body"
-      credits={state.credits}
-      energy={state.currentEnergy}
-      isScanned={scanned}
-      safety={scanned ? (body?.safety ?? 'safe') : undefined}
-      spectralHints={body?.preScanHints ?? []}
-      minableElements={
-        scanned
-          ? (body?.minableElements ?? [])
-              .map((minable) => getElementBySymbol(minable.symbol))
-              .filter((element): element is PeriodicElement => element !== undefined)
-          : []
-      }
-      onScanComplete={() => dispatch({ type: 'START_OR_ADVANCE_SCAN', payload: { bodyId } })}
-      onApproachLanding={() => dispatch({ type: 'APPROACH_LANDING' })}
-      onBackToSystem={() => dispatch({ type: 'BACK_TO_SYSTEM' })}
-    />
-  );
-}
-
-function renderLandingApproach(
-  state: GameState,
-  dispatch: GameDispatch,
-  bodyById: Record<string, CelestialBody>,
-  systemName: string,
-  descentComplete = false
-): ReactNode {
-  const bodyId = state.selectedBodyId ?? '';
-  const body = bodyById[bodyId];
-  const safety = body?.safety ?? 'safe';
-  const safetyAction = body?.safety === 'safe' ? 'Safe' : 'Unsafe';
-  return (
-    <>
-      <LandingScreen
-        bodyName={body?.name ?? bodyId ?? 'Body'}
-        systemName="Landing Approach"
-        credits={state.credits}
-        energy={state.currentEnergy}
-        safety={safety}
-        landingDurationSeconds={body?.landingDuration ?? 20}
-        descentComplete={descentComplete}
-        onBackToOrbit={() => dispatch({ type: 'ABORT_LANDING' })}
-        onLand={() => dispatch({ type: 'ADVANCE_LANDING', payload: { safety: safetyAction } })}
-        onLeave={() => dispatch({ type: 'BACK_TO_SYSTEM' })}
-      />
-      {state.gamePhase === 'UNSAFE_RECOVERY' && (
-        <UnsafeRecoveryModal open onAccept={() => dispatch({ type: 'ACCEPT_TOW_RECOVERY' })} />
-      )}
-    </>
-  );
-}
-
-function renderLandedMining(
-  state: GameState,
-  dispatch: GameDispatch,
-  bodyById: Record<string, CelestialBody>,
-  systemName: string
-) {
-  const element = state.miningElement ? getElementBySymbol(state.miningElement) : undefined;
-  const body = state.selectedBodyId ? bodyById[state.selectedBodyId] : undefined;
-  const elements = (body?.minableElements ?? [])
-    .map((minable) => getElementBySymbol(minable.symbol))
-    .filter((element): element is PeriodicElement => element !== undefined);
-  return (
-    <MiningScreen
-      bodyName={body?.name ?? state.selectedBodyId ?? 'Surface'}
-      systemName="Landed Mining"
-      credits={state.credits}
-      energy={state.currentEnergy}
-      elements={elements}
-      selectedElement={element ?? null}
-      cargo={state.cargo}
-      onSelectElement={(symbol) =>
-        dispatch({ type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: symbol } })
-      }
-      onCycleComplete={({ elementSymbol, atomicNumber }) =>
-        dispatch({
-          type: 'ADVANCE_MINING',
-          payload: { elementSymbol, units: 1, atomicNumber },
-        })
-      }
-      onTakeOff={() => dispatch({ type: 'TAKE_OFF' })}
-    />
-  );
-}
-
-function renderShell(
-  state: GameState,
-  children: React.ReactNode,
-  gameTabCallbacks: GameTabProps,
-  view: HubView,
-  mapNodes: Record<string, StarNode>,
-  mapEdges: RouteEdge[],
-  debug: BottomDrawerTabData['debug'],
-  showWipFeatures: boolean,
-  onToggleShowWipFeatures: () => void
-): React.ReactNode {
-  const {
-    credits,
-    currentEnergy,
-    maxEnergy,
-    currentLocationId,
-    cargo,
-    discoveredElementIds,
-    activeRoute,
-  } = state;
-
-  return (
-    <div className="relative h-full w-full overflow-hidden bg-background">
-      <Screen
-        systemName={view.node.name}
-        credits={credits}
-        energy={currentEnergy}
-        maxEnergy={maxEnergy}
-        showStatusBar={false}
-        tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
-        // TopHudBar is rendered inside each screen component (~54 px fixed). Push Screen
-        // content down so the BottomDrawer never renders under the status bar.
-        className="pt-14"
-        drawerData={{
-          currentLocationId,
-          activeRoute: [...activeRoute],
-          cargoHold: cargoSlots(cargo),
-          discoveredElementIds,
-          // Captain's Log: actual state-transition log entries from the live
-          // logStorage mirror (synchronous — no IndexedDB await during render).
-          logEntries:
-            debug?.getLogSnapshotSync()?.entries.map((entry) =>
-              formatLogEntry({
-                timestampMs: entry.timestampMs,
-                fromPhase: entry.fromPhase,
-                toPhase: entry.toPhase,
-                action: entry.action as
-                  { type: string; payload?: Record<string, unknown> } | undefined,
-              })
-            ) ?? [],
-          game: gameTabCallbacks,
-          nodes: mapNodes,
-          edges: mapEdges,
-          onEditModeNodeTap: view.onEditModeNodeTap,
-          onRemoveStopAtIndex: view.onRemoveStopAtIndex,
-          onEngageWarp: view.onContinueRoute,
-          onChartFrontierEdge: view.onChartFrontierEdge,
-          onSaveRouteSlot: view.onSaveRouteSlot,
-          onLoadRouteSlot: view.onLoadRouteSlot,
-          debug,
-          showWipFeatures,
-          onToggleShowWipFeatures,
-        }}
-      >
-        {children}
-      </Screen>
-    </div>
-  );
-}
-
-function renderShellScreen(
-  state: GameState,
-  view: HubView,
-  bodyById: Record<string, CelestialBody>,
-  gameTabCallbacks: GameTabProps,
-  mapNodes: Record<string, StarNode>,
-  mapEdges: RouteEdge[],
-  debug: BottomDrawerTabData['debug'],
-  showWipFeatures: boolean,
-  onToggleShowWipFeatures: () => void
-): React.ReactNode {
-  // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
-  switch (state.gamePhase) {
-    case 'STAR_SYSTEM_HUB':
-      return renderShell(
-        state,
-        renderStarSystemHub(state, view),
-        gameTabCallbacks,
-        view,
-        mapNodes,
-        mapEdges,
-        debug,
-        showWipFeatures,
-        onToggleShowWipFeatures
-      );
-    case 'SPACEPORT_WELCOME':
-      return renderShell(
-        state,
-        renderSpaceportWelcome(state, view),
-        gameTabCallbacks,
-        view,
-        mapNodes,
-        mapEdges,
-        debug,
-        showWipFeatures,
-        onToggleShowWipFeatures
-      );
-    case 'SPACEPORT_MARKET':
-      return renderShell(
-        state,
-        renderSpaceportMarket(state, view.dispatch, mapNodes),
-        gameTabCallbacks,
-        view,
-        mapNodes,
-        mapEdges,
-        debug,
-        showWipFeatures,
-        onToggleShowWipFeatures
-      );
-    case 'ORBITING_BODY':
-      return renderShell(
-        state,
-        renderOrbitingBody(state, view.dispatch, bodyById, view.node.name),
-        gameTabCallbacks,
-        view,
-        mapNodes,
-        mapEdges,
-        debug,
-        showWipFeatures,
-        onToggleShowWipFeatures
-      );
-    case 'LANDING_APPROACH':
-      return renderShell(
-        state,
-        renderLandingApproach(state, view.dispatch, bodyById, view.node.name, false),
-        gameTabCallbacks,
-        view,
-        mapNodes,
-        mapEdges,
-        debug,
-        showWipFeatures,
-        onToggleShowWipFeatures
-      );
-    case 'UNSAFE_RECOVERY':
-      return renderShell(
-        state,
-        renderLandingApproach(state, view.dispatch, bodyById, view.node.name, true),
-        gameTabCallbacks,
-        view,
-        mapNodes,
-        mapEdges,
-        debug,
-        showWipFeatures,
-        onToggleShowWipFeatures
-      );
-    case 'LANDED_MINING':
-      return renderShell(
-        state,
-        renderLandedMining(state, view.dispatch, bodyById, view.node.name),
-        gameTabCallbacks,
-        view,
-        mapNodes,
-        mapEdges,
-        debug,
-        showWipFeatures,
-        onToggleShowWipFeatures
-      );
-    default:
-      return renderShell(
-        state,
-        null,
-        gameTabCallbacks,
-        view,
-        mapNodes,
-        mapEdges,
-        debug,
-        showWipFeatures,
-        onToggleShowWipFeatures
-      );
-  }
-}
-
-/** Download a serialized save as a `.json` file (Export Save). */
-function downloadSaveFile(json: string): void {
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'space-idle-save.json';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-
-function resolveWelcomeBackLine1(
-  mapNodes: Record<string, StarNode>,
-  resolution: OfflineResolution
-): string {
-  const { summary } = resolution;
-  if (summary.mined) return `+${summary.mined.units} ${summary.mined.name} mined`;
-  if (summary.arrivedAt) {
-    const node = mapNodes[summary.arrivedAt];
-    return `Arrived at ${node?.name ?? summary.arrivedAt}`;
-  }
-  return 'Transit progress updated';
-}
-
-interface RenderWelcomeBackPanelProps {
-  welcomeBack: OfflineResolution;
-  acknowledgeWelcomeBack: () => void;
-  line1: string;
-  line2: string;
-}
-
-function renderWelcomeBackPanel({
-  welcomeBack,
-  acknowledgeWelcomeBack,
-  line1,
-  line2,
-}: RenderWelcomeBackPanelProps): React.ReactNode {
-  return (
-    <WelcomeBackModal
-      open
-      onClose={acknowledgeWelcomeBack}
-      offlineDurationFormatted={formatElapsedDuration(welcomeBack.elapsedSeconds)}
-      line1={line1}
-      line2={line2}
-    />
-  );
-}
+import type { DrawerState } from '@/components/layout/BottomDrawer';
+import { buildProbesView } from '@/lib/probeView';
+import {
+  type HelpBarControl,
+  type DrawerControl,
+  type HubView,
+  type TransitView,
+} from '@/app/shellTypes';
+import {
+  buildBodyMap,
+  toProbeAlert,
+  buildGameTabCallbacks,
+  resolveWelcomeBackLine1,
+  toWelcomeBackExpired,
+} from '@/app/viewModels';
+import { renderInstallGate, renderStarTravel, renderShellScreen } from '@/app/renderScreens';
+import { renderWelcomeBackPanel } from '@/app/renderWelcomeBack';
+import { useContractsShell } from '@/app/useContractsShell';
 
 // ── Root shell router ────────────────────────────────────────────────────────
 
@@ -619,10 +42,101 @@ export const App = () => {
     copyError,
   } = usePersistentGame();
   const [showWipFeatures, setShowWipFeatures] = useState(false);
-  const bodyById = useMemo(() => buildBodyMap(), []);
-  const [mapNodes, setMapNodes] = useState<Record<string, StarNode>>(buildEngineNodes());
-  const [mapEdges, setMapEdges] = useState<RouteEdge[]>(buildEngineEdges());
-  const [, setRouteError] = useState<string | null>(null);
+  // Help bar above the action dock (Debug tab toggle); in-memory like showWipFeatures.
+  const [showHelpBar, setShowHelpBar] = useState(true);
+  // Tick speed multiplier for testing (1x = real-time, higher = fast-forward)
+  const [tickSpeedMultiplier] = useState(1);
+
+  // ── Centralized tick loop (single RAF-driven clock) ─────────────────────────
+  // Dispatches a TICK action with deltaMs/deltaSeconds into the pure reducer.
+  // All foreground time progression (transit, mining, scanning, energy regen)
+  // flows through this one loop. Supports a configurable speed multiplier for
+  // testing/fast-forwarding.
+  useCentralizedTick({
+    state,
+    dispatch,
+    speedMultiplier: tickSpeedMultiplier,
+  });
+
+  const systemBodies = useMemo(
+    () => state.universeBodies[state.currentLocationId] ?? [],
+    [state.universeBodies, state.currentLocationId]
+  );
+  const bodyById = useMemo(
+    () => buildBodyMap(systemBodies, state.scannedBodyIds),
+    [systemBodies, state.scannedBodyIds]
+  );
+  const screenBodies = useMemo(() => Object.values(bodyById), [bodyById]);
+  const [hubBodyId, setHubBodyId] = useState<string | null>(null);
+  // Fog of war: only the known subgraph reaches the map and pathfinding.
+  const { nodes: mapNodes, edges: mapEdges } = useMemo(
+    () =>
+      buildKnownMapView({
+        universeNodes: state.universeNodes,
+        universeEdges: state.universeEdges,
+        revealedNodeIds: state.revealedNodeIds,
+        scannedSystemIds: state.scannedSystemIds,
+        probeChartedEdgeIds: state.probeChartedEdgeIds,
+        currentLocationId: state.currentLocationId,
+      }),
+    [
+      state.universeNodes,
+      state.universeEdges,
+      state.revealedNodeIds,
+      state.scannedSystemIds,
+      state.probeChartedEdgeIds,
+      state.currentLocationId,
+    ]
+  );
+  const [routeError, setRouteError] = useState<string | null>(null);
+  const [drawerState, setDrawerState] = useState<DrawerState>('collapsed');
+  const [drawerTab, setDrawerTab] = useState<DrawerTabId>('nav');
+  const {
+    contracts,
+    contractAlerts,
+    onDismissContractAlert,
+    unreadLogAlerts,
+    helpAlert,
+    markAlertsRead,
+  } = useContractsShell(
+    state,
+    dispatch,
+    getLogSnapshotSync,
+    drawerState === 'collapsed' ? null : drawerTab
+  );
+  const nameOf = contracts.nameOf;
+  const probes = buildProbesView(state, dispatch);
+  const helpBar: HelpBarControl = {
+    text: showHelpBar ? resolveHelpText(state) : undefined,
+    visible: showHelpBar,
+    onToggle: () => setShowHelpBar((current) => !current),
+    // Contract expiry costs Credits, so it outranks the (informational) probe report.
+    alert: helpAlert ?? toProbeAlert(probes),
+  };
+  const openStarChart = () => {
+    markAlertsRead();
+    setDrawerTab('nav');
+    setDrawerState('fullscreen');
+  };
+  const copilot = useCopilotSession(state, dispatch);
+  const drawer: DrawerControl = {
+    helpBar,
+    state: drawerState,
+    activeTab: drawerTab,
+    onStateChange: (next) => {
+      markAlertsRead();
+      setDrawerState(next);
+    },
+    onActiveTabChange: (next) => {
+      markAlertsRead();
+      setDrawerTab(next);
+    },
+    openStarChart,
+    contractAlerts,
+    onDismissContractAlert,
+    unreadLogAlerts,
+    chat: { ...copilot, onViewOnMap: openStarChart },
+  };
 
   const summary = computeRouteSummary(
     mapNodes,
@@ -631,137 +145,70 @@ export const App = () => {
     state.activeRoute,
     state.currentEnergy
   );
-  const node = resolveMapNode(state.currentLocationId, mapNodes);
-  const destinationHasSpaceport = !!(
-    state.activeHop && mapNodes[state.activeHop.toNodeId]?.hasSpaceport
-  );
-
-  // ── Route / map handlers ───────────────────────────────────────────────
-  // Route edits are computed with the pure route engine (selectNodeInEditMode
-  // gives contiguous tail-pop / middle-sever via slice(0, index + 1)) and then
-  // applied through the reducer with PLOT_ROUTE_NODE / CLEAR_ROUTE.
-
-  const handleEditModeNodeTap = (nodeId: string) => {
-    const result = selectNodeInEditMode({
-      currentLocationId: state.currentLocationId,
-      activeRoute: state.activeRoute,
-      tappedNodeId: nodeId,
-      nodes: mapNodes,
-      edges: mapEdges,
-    });
-    setRouteError(result.error ?? null);
-    if (result.error) return;
-    if (result.activeRoute.length === 0) {
-      dispatch({ type: 'CLEAR_ROUTE' });
-      return;
-    }
-    const current = state.activeRoute;
-    const next = result.activeRoute;
-    // Plain tail append → a single append action.
-    if (
-      next.length === current.length + 1 &&
-      next[next.length - 1] === nodeId &&
-      current.every((id, i) => next[i] === id)
-    ) {
-      dispatch({ type: 'PLOT_ROUTE_NODE', payload: { nodeId } });
-      return;
-    }
-    // Tail pop or middle sever → rebuild the canonical stop list.
-    dispatch({ type: 'CLEAR_ROUTE' });
-    for (const id of next) dispatch({ type: 'PLOT_ROUTE_NODE', payload: { nodeId: id } });
-  };
-
-  const handleRemoveStopAtIndex = (legIndex: number) => {
-    const chain = [state.currentLocationId, ...state.activeRoute];
-    const kept = removeRouteStopAtIndex(chain, legIndex);
-    const next = kept.slice(1);
-    if (next.length === 0) {
-      dispatch({ type: 'CLEAR_ROUTE' });
-      return;
-    }
-    const current = state.activeRoute;
-    if (next.length === current.length && next.every((id, i) => id === current[i])) return;
-    dispatch({ type: 'CLEAR_ROUTE' });
-    for (const id of next) dispatch({ type: 'PLOT_ROUTE_NODE', payload: { nodeId: id } });
-  };
-
-  const handleEngageWarp = () => {
-    const firstLeg = summary.legs[0];
-    if (!firstLeg || !summary.canAfford) return;
-    dispatch({
-      type: 'ENGAGE_WARP',
-      payload: {
-        firstLegEnergyCost: firstLeg.energyCost,
-        firstLegSeconds: firstLeg.durationSeconds,
-      },
-    });
-  };
-
-  const handleChartFrontierEdge = (frontierNodeId: string) => {
-    // The engine owns the affordability guard; only expand the client-side
-    // graph when the charge actually went through.
-    const preview = gameReducer(state, {
-      type: 'CHART_FRONTIER_EDGE',
-      payload: { frontierNodeId },
-    });
-    if (preview.currentEnergy === state.currentEnergy) return;
-    dispatch({ type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId } });
-    const expansion = expandSectorFrontier(frontierNodeId, mapNodes, mapEdges);
-    setMapNodes(expansion.nodes);
-    setMapEdges([...expansion.edges]);
-  };
-
-  const handleSaveRouteSlot = () =>
-    dispatch({ type: 'SAVE_ROUTE_SLOT', payload: { slotId: ROUTE_SLOT_ID } });
-  const handleLoadRouteSlot = () =>
-    dispatch({ type: 'LOAD_ROUTE_SLOT', payload: { slotId: ROUTE_SLOT_ID } });
+  const {
+    handleEditModeNodeTap,
+    handleRemoveStopAtIndex,
+    handleEngageWarp,
+    handleScanSystem,
+    handleClearRoute,
+    destinationHasSpaceport,
+    node,
+  } = useRouteHandlers({
+    state,
+    dispatch,
+    mapNodes,
+    _mapEdges: mapEdges,
+    setRouteError,
+    summary,
+  });
 
   const view: HubView = {
     dispatch,
+    drawer,
+    contracts,
+    probes,
     node,
+    bodies: screenBodies,
+    hubBodyId,
+    onHubBodySelect: setHubBodyId,
     summary,
     onContinueRoute: handleEngageWarp,
     onEditModeNodeTap: handleEditModeNodeTap,
     onRemoveStopAtIndex: handleRemoveStopAtIndex,
-    onChartFrontierEdge: handleChartFrontierEdge,
-    onSaveRouteSlot: handleSaveRouteSlot,
-    onLoadRouteSlot: handleLoadRouteSlot,
+    onClearRoute: handleClearRoute,
+    routeError,
+    isCurrentSystemScanned: state.scannedSystemIds.includes(state.currentLocationId),
+    onScanSystem: handleScanSystem,
   };
 
   const transitView: TransitView = {
     dispatch,
+    drawer,
+    contracts,
+    probes,
     destinationHasSpaceport,
     firstLegDurationSeconds: summary.legs[0]?.durationSeconds ?? 0,
   };
 
-  const gameTabCallbacks: GameTabProps = {
-    onViewGuide: () => {},
-    onInstallGuide: () => {},
-    onForceUpdate: () => {},
-    onExportSave: () => downloadSaveFile(exportSaveGame()),
-    onImportSave: (json) => {
-      void importSave(json);
-    },
-    onNewRun: () => dispatch({ type: 'RESET_NEW_RUN' }),
-  };
+  const gameTabCallbacks = buildGameTabCallbacks(dispatch, exportSaveGame, importSave);
 
   let content: ReactNode;
-  // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
+  // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check -- exhaustive over GamePhase union
   switch (state.gamePhase) {
     case 'INSTALL_GATE':
-      content = renderInstallGate(dispatch, showWipFeatures);
+      content = renderInstallGate(dispatch, showWipFeatures, helpBar, drawer.chat);
       break;
     case 'IN_TRANSIT':
-      content = renderStarTravel(state, transitView, mapNodes);
-      break;
-    case 'PIRATE_ENCOUNTER':
-      content = renderPirateEncounter(state, dispatch, mapNodes);
-      break;
-    case 'PIRATE_LOSS':
-      content = renderPirateLoss(state, dispatch, mapNodes);
-      break;
-    case 'CODEX_VICTORY':
-      content = renderVictory(state, dispatch);
+      content = renderStarTravel(
+        state,
+        transitView,
+        mapNodes,
+        gameTabCallbacks,
+        mapEdges,
+        { getLogSnapshotSync, copyLogs, copyError },
+        showWipFeatures,
+        () => setShowWipFeatures((current: boolean) => !current)
+      );
       break;
     default:
       content = renderShellScreen(
@@ -780,16 +227,15 @@ export const App = () => {
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
       {content}
+      <PwaUpdatePrompt />
       {welcomeBack
         ? renderWelcomeBackPanel({
             welcomeBack,
             acknowledgeWelcomeBack,
             line1: resolveWelcomeBackLine1(mapNodes, welcomeBack),
-            line2: `+${welcomeBack.summary.energyRecharged} EN solar recharged`,
+            expiredContracts: toWelcomeBackExpired(welcomeBack.summary.expiredContracts, nameOf),
           })
         : null}
     </div>
   );
 };
-
-export default App;

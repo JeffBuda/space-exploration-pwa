@@ -10,7 +10,9 @@
  * All IndexedDB access is confined to this module; everything else is pure JSON
  * serialization so the pure layers stay framework-free.
  */
-import type { GameState, GamePhase } from '@/engine/gameStateMachine.types';
+import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
+import { PIRATE_EVASION } from '@/engine/constants';
+import { deadlineBucketForSeconds } from '@/engine/contractEngine';
 
 const DB_NAME = 'space_idle_db';
 const STORE_NAME = 'gameState';
@@ -22,6 +24,7 @@ const VALID_PHASES: readonly GamePhase[] = [
   'STAR_SYSTEM_HUB',
   'SPACEPORT_WELCOME',
   'SPACEPORT_MARKET',
+  'SPACEPORT_JOB_BOARD',
   'IN_TRANSIT',
   'PIRATE_ENCOUNTER',
   'PIRATE_LOSS',
@@ -31,11 +34,6 @@ const VALID_PHASES: readonly GamePhase[] = [
   'LANDED_MINING',
   'CODEX_VICTORY',
 ];
-
-interface SavedRun {
-  state: GameState;
-  lastTimestampMs: number;
-}
 
 export interface PersistedRun {
   state: GameState;
@@ -59,7 +57,7 @@ function openDatabase(): Promise<IDBDatabase | null> {
       }
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'));
     request.onblocked = () => resolve(null);
   });
 }
@@ -74,11 +72,11 @@ export function persistRun(
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
-      const request = store.put({ state, lastTimestampMs } as SavedRun, KEY);
+      const request = store.put({ state, lastTimestampMs }, KEY);
       request.onsuccess = () => resolve(true);
-      request.onerror = () => reject(request.error);
+      request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'));
       tx.oncomplete = () => db.close();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
     });
   });
 }
@@ -91,26 +89,85 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const store = tx.objectStore(STORE_NAME);
       const request = store.get(KEY);
-      request.onsuccess = () => resolve((request.result as PersistedRun | undefined) ?? null);
-      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(toValidPersistedRun(request.result));
+      request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'));
       tx.oncomplete = () => db.close();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
     });
   });
 }
 
-/** Drop the persisted run (used by New Run / Reset). */
-export function clearSavedRun(): Promise<void> {
-  return openDatabase().then((db) => {
-    if (!db) return;
-    return new Promise((resolve) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      const request = store.delete(KEY);
-      request.onsuccess = () => resolve();
-      tx.oncomplete = () => db.close();
-    });
+/**
+ * Accept a stored run only when it still matches the current save shape. Legacy
+ * saves (e.g. missing `scannedSystemIds` or universe fields) resolve to null so
+ * the app boots a fresh seeded run instead of crashing on undefined fields.
+ */
+function toValidPersistedRun(value: unknown): PersistedRun | null {
+  const run = value as { state?: unknown; lastTimestampMs?: unknown } | null | undefined;
+  if (run === null || run === undefined || typeof run !== 'object') return null;
+  const state = withEvasionDefaults(withProbeDefaults(withContractDefaults(run.state)));
+  return isValidGameState(state) && isValidTimestamp(run.lastTimestampMs)
+    ? ({ ...run, state } as PersistedRun)
+    : null;
+}
+
+/**
+ * Contracts accepted before deadline buckets existed carry `riskTier` instead of
+ * `deadlineBucket`: derive the bucket from the time limit and drop the old field.
+ */
+function migrateActiveContracts(value: unknown): unknown {
+  if (!Array.isArray(value)) return value ?? [];
+  return value.map((entry: unknown) => {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return entry;
+    const contract: Record<string, unknown> = { ...(entry as Record<string, unknown>) };
+    delete contract.riskTier;
+    if (typeof contract.deadlineBucket === 'string') return contract;
+    const limit = typeof contract.timeLimitSeconds === 'number' ? contract.timeLimitSeconds : null;
+    return { ...contract, deadlineBucket: deadlineBucketForSeconds(limit) };
   });
+}
+
+/**
+ * Save migration: runs saved before the Job Board shipped have no contract fields.
+ * Default them so those saves keep loading instead of resetting to a fresh run.
+ */
+function withContractDefaults(state: unknown): unknown {
+  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
+  const legacy = state as Record<string, unknown>;
+  return {
+    ...legacy,
+    activeContracts: migrateActiveContracts(legacy.activeContracts),
+    recentExpiredContracts: legacy.recentExpiredContracts ?? [],
+    elapsedSeconds: legacy.elapsedSeconds ?? 0,
+  };
+}
+
+/**
+ * Save migration: runs saved before unmanned probes shipped have no probe fields.
+ * Default them so those saves keep loading instead of resetting to a fresh run.
+ */
+function withProbeDefaults(state: unknown): unknown {
+  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
+  const legacy = state as Record<string, unknown>;
+  return {
+    ...legacy,
+    probes: legacy.probes ?? { recon: 0, survey: 0 },
+    activeProbes: legacy.activeProbes ?? [],
+    latestRetiredProbeNotice: legacy.latestRetiredProbeNotice ?? null,
+    probeChartedEdgeIds: legacy.probeChartedEdgeIds ?? [],
+  };
+}
+
+/**
+ * Save migration: ambushes used to be a countdown (`ambushRemainingSeconds`); they are now
+ * a 0-100 evasion meter. A save frozen mid-ambush restarts the tug-of-war at the start line.
+ */
+function withEvasionDefaults(state: unknown): unknown {
+  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
+  const legacy = { ...(state as Record<string, unknown>) };
+  delete legacy.ambushRemainingSeconds;
+  const start = legacy.gamePhase === 'PIRATE_ENCOUNTER' ? PIRATE_EVASION.START : 0;
+  return { ...legacy, evasionProgress: legacy.evasionProgress ?? start };
 }
 
 // ── Save export / import (JSON) ───────────────────────────────────────────────
@@ -143,7 +200,14 @@ export function importSave(json: string): PersistedRun | null {
   } catch {
     return null;
   }
-  return isValidSavePayload(parsed) ? (parsed as PersistedRun) : null;
+  if (parsed === null || typeof parsed !== 'object') return null;
+  const migrated = {
+    ...parsed,
+    state: withEvasionDefaults(
+      withProbeDefaults(withContractDefaults((parsed as { state?: unknown }).state))
+    ),
+  };
+  return isValidSavePayload(migrated) ? migrated : null;
 }
 
 /** Type guard: `value` is a fully valid persisted run payload. */
@@ -154,10 +218,21 @@ function isValidSavePayload(value: unknown): value is PersistedRun {
   return isValidGameState(run.state) && isValidTimestamp(run.lastTimestampMs);
 }
 
-function isValidGameState(value: unknown): value is GameState {
-  const state = value as Partial<GameState> | undefined;
-  if (state === null || typeof state !== 'object') return false;
-  if (!VALID_PHASES.includes(state.gamePhase as GamePhase)) return false;
+function isValidUniverseState(state: Partial<GameState>): boolean {
+  return (
+    isString(state.originalSeed) &&
+    isPlainRecord(state.universeNodes) &&
+    Array.isArray(state.universeEdges) &&
+    state.universeEdges.every((edge: unknown) =>
+      isBoolean((edge as { hasPirates?: unknown } | null)?.hasPirates)
+    ) &&
+    isPlainRecord(state.universeBodies) &&
+    isStringArray(state.revealedNodeIds) &&
+    isStringArray(state.scannedSystemIds)
+  );
+}
+
+function isValidRunState(state: Partial<GameState>): boolean {
   return (
     isValidCredits(state.credits) &&
     isValidEnergyPair(state.currentEnergy, state.maxEnergy) &&
@@ -168,11 +243,121 @@ function isValidGameState(value: unknown): value is GameState {
     isRouteSlotsRecord(state.routeSlots) &&
     isBoolean(state.endlessMode) &&
     isBoolean(state.ambushTriggeredThisLeg) &&
+    isValidCredits(state.miningProgressSeconds) &&
     isBoolean(state.systemMenuOpen) &&
     isBoolean(state.debugConsoleOpen) &&
+    isValidContractState(state) &&
+    isValidProbeState(state) &&
     isString(state.currentLocationId) &&
     isString(state.lastSpaceportSystemId) &&
     (state.activeHop === null || isActiveHop(state.activeHop))
+  );
+}
+
+function isValidContractState(state: Partial<GameState>): boolean {
+  return (
+    Array.isArray(state.activeContracts) &&
+    state.activeContracts.every(isActiveContractShape) &&
+    Array.isArray(state.recentExpiredContracts) &&
+    isValidCredits(state.elapsedSeconds)
+  );
+}
+
+function isValidProbeState(state: Partial<GameState>): boolean {
+  const { probes } = state;
+  return (
+    isPlainRecord(probes) &&
+    isWholeCount(probes.recon) &&
+    isWholeCount(probes.survey) &&
+    isStringArray(state.probeChartedEdgeIds) &&
+    Array.isArray(state.activeProbes) &&
+    state.activeProbes.every(isActiveProbeShape) &&
+    (state.latestRetiredProbeNotice === null ||
+      isRetiredNoticeShape(state.latestRetiredProbeNotice))
+  );
+}
+
+function isWholeCount(value: unknown): boolean {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function isActiveProbeShape(value: unknown): boolean {
+  const probe = value as Record<string, unknown> | null;
+  return (
+    probe !== null &&
+    typeof probe === 'object' &&
+    isString(probe.id) &&
+    (probe.tierId === 'recon' || probe.tierId === 'survey') &&
+    isString(probe.direction) &&
+    isString(probe.currentNodeId) &&
+    isString(probe.legToNodeId) &&
+    isString(probe.legEdgeId) &&
+    typeof probe.legRemainingSeconds === 'number' &&
+    typeof probe.legDistanceLY === 'number' &&
+    typeof probe.remainingRangeLY === 'number' &&
+    isStringArray(probe.visitedNodeIds) &&
+    isWholeCount(probe.discoveredCount)
+  );
+}
+
+function isRetiredNoticeShape(value: unknown): boolean {
+  const notice = value as Record<string, unknown> | null;
+  return (
+    notice !== null &&
+    typeof notice === 'object' &&
+    isString(notice.id) &&
+    (notice.tierId === 'recon' || notice.tierId === 'survey') &&
+    isString(notice.direction) &&
+    isWholeCount(notice.systemsRevealedCount) &&
+    isString(notice.lastSystemName)
+  );
+}
+
+function isActiveContractShape(value: unknown): boolean {
+  const contract = value as Record<string, unknown> | null;
+  return (
+    contract !== null &&
+    typeof contract === 'object' &&
+    isString(contract.id) &&
+    isString(contract.destinationSystemId) &&
+    (contract.remainingSeconds === null || typeof contract.remainingSeconds === 'number') &&
+    (contract.timeLimitSeconds === null || typeof contract.timeLimitSeconds === 'number') &&
+    isString(contract.deadlineBucket) &&
+    typeof contract.bidCredits === 'number' &&
+    typeof contract.depositCredits === 'number'
+  );
+}
+
+function isValidGameState(value: unknown): value is GameState {
+  if (value === null || typeof value !== 'object') return false;
+  const state = value as Partial<GameState>;
+  if (!VALID_PHASES.includes(state.gamePhase as GamePhase)) return false;
+  return isValidUniverseState(state) && isValidRunState(state) && isValidMilestoneState(state);
+}
+
+/** Milestone fields are optional so pre-US-018 saves still load; hydration defaults them. */
+function isValidMilestoneState(state: Partial<GameState>): boolean {
+  const milestonesValid =
+    state.milestones === undefined || isValidMilestoneCounters(state.milestones);
+  const unlockedValid =
+    state.unlockedAchievementIds === undefined ||
+    (Array.isArray(state.unlockedAchievementIds) &&
+      state.unlockedAchievementIds.every((id) => typeof id === 'string'));
+  return milestonesValid && unlockedValid;
+}
+
+function isValidMilestoneCounters(value: unknown): value is MilestoneCounters {
+  if (value === null || typeof value !== 'object') return false;
+  const m = value as Partial<MilestoneCounters>;
+  return (
+    typeof m.totalWarpSeconds === 'number' &&
+    typeof m.piratesEvadedCount === 'number' &&
+    typeof m.tradesCompletedCount === 'number' &&
+    typeof m.safeLandingsCount === 'number' &&
+    typeof m.frontierEdgesChartedCount === 'number' &&
+    typeof m.multiHopCompleted === 'boolean' &&
+    typeof m.minedExoticOrRare === 'boolean' &&
+    typeof m.visitedNonSolSystem === 'boolean'
   );
 }
 

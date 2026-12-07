@@ -1,0 +1,58 @@
+/**
+ * Deterministic detection of onboarding questions ("who are you", "how do I win",
+ * "what should I do"…). Pure regular expressions over one clause, no state: a phrase
+ * only counts when it opens the clause (after greetings or "can you / tell me"), so a
+ * command later in the same sentence is never swallowed by a question.
+ */
+import type { HowToTopic, OnboardingCommand } from './copilotTypes';
+
+/** Optional greetings, polite lead-ins and question wrappers before the real question. */
+const LEAD_IN =
+  /^(?:(?:hi|hey|hello|yo|greetings|ok|okay|so|well|um|uh)[\s,]+)*(?:(?:can|could|would|will) you (?:please )?(?:tell me |help me |explain )?|please |tell me |i (?:want|need) to know )?/;
+
+const WIN_QUESTION =
+  /(?:how (?:do|can|to|should) (?:i|we) (?:win|beat|finish|complete)|how to (?:win|beat|finish)|win conditions?|winning conditions?|what(?:'s| is| are) (?:the|my|your) (?:win|goal|objective)|goal|win)(?=$|[\s?!.,])/;
+
+const IDENTITY_QUESTION =
+  /(?:who|what) are you|are you (?:an? |the )?(?:ai|a\.i\.|llm|bot|chat ?bot|robot|real|human|language model|computer|program|machine|alive|sentient|conscious)\b|what(?:'s| is) your name|who am i (?:talking|speaking) (?:to|with)/;
+
+const LOCATION_QUESTION =
+  /where am i|where are we|current location|what(?:'s| is) (?:my|our|the current) location|what system (?:is this|am i in|are we in|is here)/;
+
+const HOWTO_QUESTION =
+  /how (?:do|can|should) (?:i|we)\b|how to\b|how does (?:this|it) work|what should i do|what do i do|what now|what'?s next|what next|next step|where do i start|get started/;
+
+/** First matching topic wins; `next` is used when the question names no action. */
+const TOPIC_WORDS: readonly (readonly [HowToTopic, RegExp])[] = [
+  ['scan', /\bscan(?:s|ning)?\b/],
+  ['mine', /\b(?:mine|mining|extract|extraction|harvest)\b/],
+  ['trade', /\b(?:trade|trading|buy|sell|market|shop|profit)\b/],
+  ['route', /\b(?:route|routes|plot|navigate|path|select|lane|lanes|hyperlane)\b/],
+  ['warp', /\b(?:warp|jump|travel|fly|hop|get to|go to)\b/],
+];
+
+/** Normalize apostrophes and case so one set of patterns covers `What's` and `what’s`. */
+function normalize(clause: string): string {
+  return clause.toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
+}
+
+function howToTopic(text: string): HowToTopic {
+  return TOPIC_WORDS.find(([, pattern]) => pattern.test(text))?.[0] ?? 'next';
+}
+
+function anchored(pattern: RegExp, text: string): boolean {
+  return new RegExp(LEAD_IN.source + pattern.source).test(text);
+}
+
+/**
+ * The onboarding question a clause asks, or `null` when it is not one. Order matters:
+ * "how do I win" is a win question, not how-to guidance.
+ */
+export function detectOnboardingCommand(clause: string): OnboardingCommand | null {
+  const text = normalize(clause);
+  if (anchored(WIN_QUESTION, text)) return { kind: 'win' };
+  if (anchored(IDENTITY_QUESTION, text)) return { kind: 'identity' };
+  if (anchored(LOCATION_QUESTION, text)) return { kind: 'location' };
+  if (anchored(HOWTO_QUESTION, text)) return { kind: 'howto', topic: howToTopic(text) };
+  return null;
+}

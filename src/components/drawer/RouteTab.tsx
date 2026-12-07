@@ -1,50 +1,36 @@
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { formatDuration } from '@/lib/game';
+import { formatHudEnergy } from '@/lib/hudTitle';
 import type { MapInteractionMode, RouteSummary, StarNode } from '@/engine/mapTypes';
 import { ScrollableList } from '@/components/ui/ScrollableList';
-import { ActionButton } from '@/components/elements/ActionButton';
 
 export interface RouteTabProps {
   currentNode: StarNode;
   summary: RouteSummary;
   currentEnergy: number;
-  maxEnergy: number;
   mode: MapInteractionMode;
   inspectedNode: StarNode | null;
   routeError: string | null;
-  isScanningFrontier?: boolean;
-  frontierScanRemainingSeconds?: number;
+  /** True once the current system's outgoing hyperlanes have been revealed. */
+  isCurrentSystemScanned?: boolean;
   onRemoveStopAtIndex: (legIndex: number) => void;
-  onClearRoute: () => void;
-  onEngageWarp: () => void;
   onCloseInspectedNode: () => void;
-  onTriggerFrontierScan?: (frontierNodeId: string) => void;
 }
 
 function SystemInfoPeekCard({
   node,
   mode,
   onClose,
-  onTriggerFrontierScan,
-  isScanningFrontier,
-  frontierScanRemainingSeconds,
-  currentEnergy,
 }: {
   node: StarNode;
   mode: MapInteractionMode;
   onClose: () => void;
-  onTriggerFrontierScan?: (id: string) => void;
-  isScanningFrontier?: boolean;
-  frontierScanRemainingSeconds?: number;
-  currentEnergy: number;
 }) {
-  const canAffordFrontierScan = currentEnergy >= GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST;
-
   return (
-    <div className="space-y-2 rounded-xl border border-[hsl(var(--color-warning-border))] bg-popover p-3.5 text-popover-foreground shadow-md">
+    <div className="space-y-2 rounded-xl border border-[hsl(var(--color-warning-border))] bg-popover p-3.5 text-popover-foreground shadow-md xl:space-y-1 xl:rounded-md xl:p-2">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[hsl(var(--color-warning))]">
+          <div className="text-[11px] font-bold tracking-wider text-[hsl(var(--color-warning))] uppercase">
             System Telemetry {mode === 'info' ? '(Info Mode — Route Locked)' : ''}
           </div>
           <div className="text-base font-bold text-foreground">{node.name}</div>
@@ -60,13 +46,13 @@ function SystemInfoPeekCard({
 
       <div className="grid grid-cols-3 gap-2 text-xs">
         <div className="rounded-lg bg-muted/60 p-2">
-          <div className="text-[10px] uppercase text-muted-foreground">Status</div>
+          <div className="text-[10px] text-muted-foreground uppercase">Status</div>
           <div className="font-semibold text-foreground">
             {node.isDiscovered ? 'Discovered' : 'Uncharted'}
           </div>
         </div>
         <div className="rounded-lg bg-muted/60 p-2">
-          <div className="text-[10px] uppercase text-muted-foreground">Classification</div>
+          <div className="text-[10px] text-muted-foreground uppercase">Classification</div>
           <div
             className={`font-semibold ${node.safety === 'Safe' ? 'text-[hsl(var(--color-success))]' : 'text-[hsl(var(--color-danger))]'}`}
           >
@@ -74,7 +60,7 @@ function SystemInfoPeekCard({
           </div>
         </div>
         <div className="rounded-lg bg-muted/60 p-2">
-          <div className="text-[10px] uppercase text-muted-foreground">Spaceport</div>
+          <div className="text-[10px] text-muted-foreground uppercase">Spaceport</div>
           <div className="font-semibold text-primary">
             {node.hasSpaceport ? 'Active Port' : 'None'}
           </div>
@@ -87,19 +73,14 @@ function SystemInfoPeekCard({
           {node.resourceHints.join(', ')}
         </span>
       </div>
+    </div>
+  );
+}
 
-      {node.isFrontier && onTriggerFrontierScan && (
-        <button
-          type="button"
-          disabled={!canAffordFrontierScan || isScanningFrontier}
-          onClick={() => onTriggerFrontierScan(node.id)}
-          className="w-full rounded-lg bg-accent px-3 py-2 text-xs font-bold text-accent-foreground transition-opacity disabled:opacity-40"
-        >
-          {isScanningFrontier
-            ? `Scanning Sector Edge... (${frontierScanRemainingSeconds ?? 0}s)`
-            : `Chart Sector Edge (${GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST} EN · ${GAME_CONSTANTS.FRONTIER_SCAN_DURATION_SECONDS / 60}m)`}
-        </button>
-      )}
+function UnscannedSystemNote({ systemName }: { systemName: string }) {
+  return (
+    <div className="rounded-xl border border-[hsl(var(--color-warning-border))] bg-popover p-3 text-xs text-muted-foreground">
+      Outgoing routes from {systemName} are uncharted. Scan the system to reveal its neighbors.
     </div>
   );
 }
@@ -114,24 +95,24 @@ function RouteTelemetryHeader({
   currentEnergy: number;
 }) {
   return (
-    <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-muted/50 p-3">
+    <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-muted/50 p-3 xl:rounded-md xl:px-2.5 xl:py-1.5">
       <div>
-        <div className="text-[10px] font-bold uppercase text-muted-foreground">Origin Anchor</div>
-        <div className="truncate text-sm font-bold text-[hsl(var(--color-success))]">
+        <div className="text-[10px] font-bold text-muted-foreground uppercase">Origin Anchor</div>
+        <div className="truncate text-sm font-bold text-[hsl(var(--color-success))] xl:text-xs">
           {currentNode.name}
         </div>
       </div>
       <div className="text-center">
-        <div className="text-[10px] font-bold uppercase text-muted-foreground">Route Energy</div>
+        <div className="text-[10px] font-bold text-muted-foreground uppercase">Route Energy</div>
         <div
-          className={`font-mono text-sm font-bold ${summary.canAfford ? 'text-[hsl(var(--color-warning))]' : 'text-[hsl(var(--color-danger))]'}`}
+          className={`font-mono text-sm font-bold xl:text-xs ${summary.canAfford ? 'text-[hsl(var(--color-warning))]' : 'text-[hsl(var(--color-danger))]'}`}
         >
-          {summary.totalEnergyCost} / {currentEnergy} EN
+          {summary.totalEnergyCost} / {formatHudEnergy(currentEnergy)} EN
         </div>
       </div>
       <div className="text-right">
-        <div className="text-[10px] font-bold uppercase text-muted-foreground">Total Transit</div>
-        <div className="font-mono text-sm font-bold text-primary">
+        <div className="text-[10px] font-bold text-muted-foreground uppercase">Total Transit</div>
+        <div className="font-mono text-sm font-bold text-primary xl:text-xs">
           {summary.legs.length > 0 ? formatDuration(summary.totalDurationSeconds) : '0m'}
         </div>
       </div>
@@ -157,17 +138,18 @@ function RouteItinerary({
 }) {
   if (legs.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border bg-muted/30 px-3 py-3 text-xs text-muted-foreground">
-        Tap any star node on the map to auto-plot a contiguous route anchored at {currentNode.name}.
+      <div className="rounded-lg border border-dashed border-border bg-muted/30 px-3 py-3 text-xs text-muted-foreground xl:rounded-md xl:px-2.5 xl:py-1.5 xl:text-[11px]">
+        Tap a system connected to {currentNode.name} on the map to start plotting. Each new hop
+        continues from the end of the previous one.
       </div>
     );
   }
   return (
-    <ScrollableList maxHeight="max-h-40" className="space-y-1 pr-1">
+    <ScrollableList maxHeight="max-h-40 xl:max-h-24" className="space-y-1 pr-1 xl:space-y-0.5">
       {legs.map((leg) => (
         <div
           key={leg.toNodeId}
-          className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs"
+          className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs xl:rounded-md xl:px-2 xl:py-1 xl:hover:border-primary/40"
         >
           <div className="flex min-w-0 items-center gap-2">
             <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary/20 font-mono text-[11px] font-bold text-primary">
@@ -183,7 +165,7 @@ function RouteItinerary({
               type="button"
               aria-label={`Remove ${leg.toNodeName}`}
               onClick={() => onRemoveStopAtIndex(leg.legIndex)}
-              className="h-6 w-6 rounded-md bg-secondary font-bold text-secondary-foreground transition-colors hover:bg-destructive hover:text-destructive-foreground"
+              className="h-6 w-6 rounded-md bg-secondary font-bold text-secondary-foreground transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
             >
               ✕
             </button>
@@ -194,82 +176,32 @@ function RouteItinerary({
   );
 }
 
-function RouteActionBar({
-  summary,
-  maxEnergy,
-  onClearRoute,
-  onEngageWarp,
-}: {
-  summary: RouteSummary;
-  maxEnergy: number;
-  onClearRoute: () => void;
-  onEngageWarp: () => void;
-}) {
-  const firstLeg = summary.legs[0];
-  const hasLegs = summary.legs.length > 0;
-  const canAfford = summary.canAfford;
-  const label = hasLegs
-    ? canAfford
-      ? `Engage Hop 1 (${firstLeg.energyCost} EN)`
-      : `Insufficient Energy (Need ${summary.energyShortfall} EN · Max ${maxEnergy})`
-    : 'Select Destination';
-  return (
-    <div className="flex flex-wrap gap-2 pt-1">
-      {hasLegs && (
-        <ActionButton variant="destructive" size="sm" onClick={onClearRoute} className="flex-1">
-          Clear
-        </ActionButton>
-      )}
-      <ActionButton
-        variant="default"
-        size="sm"
-        disabled={!hasLegs || !canAfford}
-        onClick={onEngageWarp}
-        className="flex-1"
-      >
-        {label}
-      </ActionButton>
-    </div>
-  );
-}
-
 export function RouteTab(props: RouteTabProps) {
   const {
     currentNode,
     summary,
     currentEnergy,
-    maxEnergy,
     mode,
     inspectedNode,
     routeError,
-    isScanningFrontier = false,
-    frontierScanRemainingSeconds = 0,
+    isCurrentSystemScanned = true,
     onRemoveStopAtIndex,
-    onClearRoute,
-    onEngageWarp,
     onCloseInspectedNode,
-    onTriggerFrontierScan,
   } = props;
 
   return (
-    <div className="select-none space-y-3.5 bg-card p-4 font-sans text-card-foreground">
-      {inspectedNode && (
-        <SystemInfoPeekCard
-          node={inspectedNode}
-          mode={mode}
-          onClose={onCloseInspectedNode}
-          onTriggerFrontierScan={onTriggerFrontierScan}
-          isScanningFrontier={isScanningFrontier}
-          frontierScanRemainingSeconds={frontierScanRemainingSeconds}
-          currentEnergy={currentEnergy}
-        />
-      )}
+    <div className="space-y-3.5 bg-card p-4 font-sans text-card-foreground select-none xl:shrink-0 xl:space-y-1.5 xl:p-2">
+      {inspectedNode ? (
+        <SystemInfoPeekCard node={inspectedNode} mode={mode} onClose={onCloseInspectedNode} />
+      ) : null}
 
-      {routeError && (
+      {!isCurrentSystemScanned && <UnscannedSystemNote systemName={currentNode.name} />}
+
+      {routeError ? (
         <div className="rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-3 py-2 text-xs text-[hsl(var(--color-danger))]">
           {routeError}
         </div>
-      )}
+      ) : null}
 
       <RouteTelemetryHeader
         currentNode={currentNode}
@@ -277,8 +209,8 @@ export function RouteTab(props: RouteTabProps) {
         currentEnergy={currentEnergy}
       />
 
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-[11px] font-bold uppercase text-muted-foreground">
+      <div className="space-y-1.5 xl:space-y-1">
+        <div className="flex items-center justify-between text-[11px] font-bold text-muted-foreground uppercase xl:text-[10px]">
           <span>Anchored Itinerary ({summary.legs.length} Hops)</span>
           <span>Solar: +{GAME_CONSTANTS.PASSIVE_SOLAR_REGEN_PER_MIN.toFixed(1)} EN/m</span>
         </div>
@@ -288,13 +220,6 @@ export function RouteTab(props: RouteTabProps) {
           onRemoveStopAtIndex={onRemoveStopAtIndex}
         />
       </div>
-
-      <RouteActionBar
-        summary={summary}
-        maxEnergy={maxEnergy}
-        onClearRoute={onClearRoute}
-        onEngageWarp={onEngageWarp}
-      />
     </div>
   );
 }

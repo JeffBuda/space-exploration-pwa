@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ModalSheet } from '@/components/elements/ModalSheet';
+import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { Rocket, RotateCcw } from 'lucide-react';
-import { cn } from '@/lib/utils';
 
 interface WelcomeScreenProps {
   hasExistingSave?: boolean;
@@ -16,23 +16,12 @@ function WelcomeBackSwitch({ open, onToggle }: { open: boolean; onToggle: () => 
   return (
     <div className="flex items-center justify-between rounded-lg border border-border bg-muted/30 px-3 py-2">
       <span className="text-xs text-secondary-foreground">Preview WelcomeBack Modal</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={open}
-        onClick={onToggle}
-        className={cn(
-          'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-          open ? 'bg-primary' : 'bg-secondary'
-        )}
-      >
-        <span
-          className={cn(
-            'inline-block h-4 w-4 transform rounded-full bg-background transition-transform',
-            open ? 'translate-x-6' : 'translate-x-1'
-          )}
-        />
-      </button>
+      <InputControls.ToggleSwitch
+        checked={open}
+        onChange={onToggle}
+        label=""
+        switchClassName="min-h-[44px]"
+      />
     </div>
   );
 }
@@ -142,11 +131,11 @@ export function WelcomeScreen({
           <RotateCcw className="mr-2 h-4 w-4" /> Resume Expedition
         </ActionButton>
       </div>
-      {showBackModal && (
+      {showBackModal ? (
         <WelcomeBackModal open={showBackModal} onClose={() => setShowBackModal(false)} />
-      )}
+      ) : null}
       <WelcomeBackSwitch open={showBackModal} onToggle={() => setShowBackModal((v) => !v)} />
-      {showNewRunConfirm && (
+      {showNewRunConfirm ? (
         <NewRunConfirmModal
           open={showNewRunConfirm}
           onAccept={() => {
@@ -155,9 +144,7 @@ export function WelcomeScreen({
           }}
           onClose={() => setShowNewRunConfirm(false)}
         />
-      )}
+      ) : null}
     </div>
   );
 }
-
-export default WelcomeScreen;

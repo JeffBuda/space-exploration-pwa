@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-const STORYBOOK_URL = 'http://localhost:6006';
+const STORYBOOK_URL = `http://localhost:${process.env.STORYBOOK_PORT ?? '6006'}`;
 const ELEMENTAL_PREFIXES = ['00-elemental-ui', '00-elemental-compositions'];
 
 async function fetchStoryIds(): Promise<string[]> {
@@ -56,6 +56,13 @@ async function findVisibleButtons(page: Page) {
   return visible;
 }
 
+/** The first story id starting with `prefix`; fails the test when none exists. */
+function requireStoryId(ids: string[], prefix: string): string {
+  const id = ids.find((candidate) => candidate.startsWith(prefix));
+  expect(id, `a story starting with ${prefix} exists`).toBeTruthy();
+  return id as string;
+}
+
 test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () => {
   test('every elemental story renders without console/page errors', async ({ page }) => {
     const ids = await fetchStoryIds();
@@ -106,10 +113,7 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
   test.describe('Core interactions', () => {
     test('ActionButton click does not crash', async ({ page }) => {
       const ids = await fetchStoryIds();
-      const id = ids.filter((x) =>
-        x.startsWith('00-elemental-ui-actionbutton--01-default-primary')
-      )[0];
-      expect(id).toBeTruthy();
+      const id = requireStoryId(ids, '00-elemental-ui-actionbutton--01-default-primary');
       await openStory(page, id);
       const btn = page.getByRole('button', { name: 'Primary Action' });
       await expect(btn).toBeVisible();
@@ -118,10 +122,7 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
 
     test('CadenceClickerButton click updates feedback', async ({ page }) => {
       const ids = await fetchStoryIds();
-      const id = ids.filter((x) =>
-        x.startsWith('00-elemental-ui-cadenceclickerbutton--01-base-tap')
-      )[0];
-      expect(id).toBeTruthy();
+      const id = requireStoryId(ids, '00-elemental-ui-cadenceclickerbutton--01-base-tap');
       await openStory(page, id);
       const labelBtn = page.getByRole('button', { name: /Time-Skip/i });
       await expect(labelBtn).toBeVisible();
@@ -131,10 +132,7 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
 
     test('InputControls stepper click increments value', async ({ page }) => {
       const ids = await fetchStoryIds();
-      const id = ids.filter((x) =>
-        x.startsWith('00-elemental-ui-inputcontrols--01-stepper-variants')
-      )[0];
-      expect(id).toBeTruthy();
+      const id = requireStoryId(ids, '00-elemental-ui-inputcontrols--01-stepper-variants');
       await openStory(page, id);
       const incrementBtn = page.locator('text=+').first();
       await expect(incrementBtn).toBeVisible();
@@ -144,10 +142,7 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
 
     test('DropdownAndMenu opens select trigger', async ({ page }) => {
       const ids = await fetchStoryIds();
-      const id = ids.filter((x) =>
-        x.startsWith('00-elemental-ui-dropdownandmenu--01-select-and-menu')
-      )[0];
-      expect(id).toBeTruthy();
+      const id = requireStoryId(ids, '00-elemental-ui-dropdownandmenu--01-select-and-menu');
       await openStory(page, id);
       const trigger = page.locator('text=Open actions').first();
       if ((await trigger.count()) > 0) {
@@ -158,57 +153,46 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
 
     test('ProgressMeter renders value labels', async ({ page }) => {
       const ids = await fetchStoryIds();
-      const id = ids.filter((x) =>
-        x.startsWith('00-elemental-ui-progressmeter--01-progress-states')
-      )[0];
-      expect(id).toBeTruthy();
+      const id = requireStoryId(ids, '00-elemental-ui-progressmeter--01-progress-states');
       await openStory(page, id);
     });
 
     test('StatusBadge renders with neutral copy', async ({ page }) => {
       const ids = await fetchStoryIds();
-      const id = ids.filter((x) =>
-        x.startsWith('00-elemental-ui-statusbadge--01-badge-variants')
-      )[0];
-      expect(id).toBeTruthy();
+      const id = requireStoryId(ids, '00-elemental-ui-statusbadge--01-badge-variants');
       await openStory(page, id);
     });
 
     test('ModalSheet renders closed state', async ({ page }) => {
       const ids = await fetchStoryIds();
-      const id = ids.filter((x) =>
-        x.startsWith('00-elemental-ui-modalsheet--01-standard-modal')
-      )[0];
-      expect(id).toBeTruthy();
+      const id = requireStoryId(ids, '00-elemental-ui-modalsheet--01-standard-modal');
       await openStory(page, id);
     });
 
     test('FilterableListWithStepper renders', async ({ page }) => {
       const ids = await fetchStoryIds();
-      const id = ids.filter((x) =>
-        x.startsWith('00-elemental-compositions-filterablelistwithstepper--01-interactive')
-      )[0];
-      expect(id).toBeTruthy();
+      const id = requireStoryId(
+        ids,
+        '00-elemental-compositions-filterablelistwithstepper--01-interactive'
+      );
       await openStory(page, id);
     });
 
     test('TimedTaskCardWithCadenceBoost renders', async ({ page }) => {
       const ids = await fetchStoryIds();
-      const id = ids.filter((x) =>
-        x.startsWith('00-elemental-compositions-timedtaskcardwithcadenceboost--01-timed-task-card')
-      )[0];
-      expect(id).toBeTruthy();
+      const id = requireStoryId(
+        ids,
+        '00-elemental-compositions-timedtaskcardwithcadenceboost--01-timed-task-card'
+      );
       await openStory(page, id);
     });
 
     test('HeaderToolbarWithMenuAndModal renders', async ({ page }) => {
       const ids = await fetchStoryIds();
-      const id = ids.filter((x) =>
-        x.startsWith(
-          '00-elemental-compositions-headertoolbarwithmenuandmodal--01-header-toolbar-with-menu-and-modal'
-        )
-      )[0];
-      expect(id).toBeTruthy();
+      const id = requireStoryId(
+        ids,
+        '00-elemental-compositions-headertoolbarwithmenuandmodal--01-header-toolbar-with-menu-and-modal'
+      );
       await openStory(page, id);
     });
   });

@@ -12,8 +12,20 @@
  * `gameStateMachine.orbits.ts`; this module owns the types, the initial
  * state, the helpers, the dispatch table, and the exported `gameReducer`.
  */
-import type { GamePhase, GameState, GameAction, ActiveHop } from './gameStateMachine.types';
+import { lookup } from '@/lib/records';
+import {
+  type GamePhase,
+  type GameState,
+  type GameAction,
+  type ActiveHop,
+  type ContractListing,
+  type ActiveContract,
+  type ExpiredContractNotice,
+} from './gameStateMachine.types';
+import { INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { GAME_CONSTANTS } from './constants';
+import { generateUniverseFromSeed } from './universeGenerator';
+import { DEFAULT_PROBE_INVENTORY } from './probeEngine';
 import {
   toggleSystemMenu,
   toggleDebugConsole,
@@ -26,14 +38,19 @@ import {
   handleUndockToOrbit,
   handleLeaveMarket,
   handleExecuteTrade,
-  handleTickTransit,
-  handleTimeSkipClick,
-  handleCancelHop,
-  handleTriggerPirateAmbush,
-  handleEvadePulse,
-  handlePirateBreach,
-  handleAcknowledgePirateLoss,
+  handleTick,
+  handleBuyProbe,
+  handleLaunchProbe,
+  handleDismissProbeNotice,
 } from './gameStateMachine.transitions';
+import {
+  handleAcknowledgePirateLoss,
+  handleCancelHop,
+  handleEvasiveManeuvers,
+  handlePirateBreach,
+  handleTimeSkipClick,
+  handleTriggerPirateAmbush,
+} from './gameStateMachine.transit';
 import {
   handleStartOrAdvanceScan,
   handleApproachLanding,
@@ -46,25 +63,55 @@ import {
   handleTakeOff,
   handleContinueEndlessMode,
   handlePlotRouteNode,
+  handleTapRouteNode,
   handleClearRoute,
   handleSaveRouteSlot,
   handleLoadRouteSlot,
   handleChartFrontierEdge,
+  handleScanCurrentSystem,
 } from './gameStateMachine.orbits';
+import {
+  handleEnterJobBoard,
+  handleLeaveJobBoard,
+  handleAcceptContract,
+  handleCompleteContract,
+  handleDismissExpiredContractNotice,
+  handleDebugSetCredits,
+  handleDebugSetEnergy,
+} from './gameStateMachine.contracts';
 
 // Re-export the public API from a single module.
-export type { GamePhase, GameState, GameAction, ActiveHop };
+export type {
+  GamePhase,
+  GameState,
+  GameAction,
+  ActiveHop,
+  ContractListing,
+  ActiveContract,
+  ExpiredContractNotice,
+};
 
 // ── Initial state ────────────────────────────────────────────────────────────
 
 /**
  * Build the deterministic starting state for a new run.
  *
- * `_seed` is accepted for future deterministic sector generation; this slice
- * keeps the starting location at Sol and the install gate as the entry phase.
+ * The entire sector (systems, hyperlanes, bodies, names, fog of war) is
+ * generated deterministically from `seed` so every run is reproducible.
  */
-export function createInitialGameState(_seed: string): GameState {
+export function createInitialGameState(seed: string): GameState {
+  const universe = generateUniverseFromSeed(seed);
   return {
+    originalSeed: universe.originalSeed,
+    universeNodes: universe.universeNodes,
+    universeEdges: universe.universeEdges,
+    universeBodies: universe.universeBodies,
+    revealedNodeIds: universe.revealedNodeIds,
+    scannedSystemIds: universe.scannedSystemIds,
+    probeChartedEdgeIds: [],
+    probes: DEFAULT_PROBE_INVENTORY,
+    activeProbes: [],
+    latestRetiredProbeNotice: null,
     gamePhase: 'INSTALL_GATE',
     credits: GAME_CONSTANTS.INITIAL_CREDITS,
     currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
@@ -83,6 +130,15 @@ export function createInitialGameState(_seed: string): GameState {
     routeSlots: {},
     systemMenuOpen: false,
     debugConsoleOpen: false,
+    milestones: INITIAL_MILESTONE_COUNTERS,
+    unlockedAchievementIds: [],
+    activeContracts: [],
+    recentExpiredContracts: [],
+    elapsedSeconds: 0,
+    descentRemainingSeconds: 0,
+    scanRemainingSeconds: 0,
+    evasionProgress: 0,
+    miningProgressSeconds: 0,
   };
 }
 
@@ -100,12 +156,18 @@ const HANDLERS: Record<string, StateHandler> = {
   ENTER_MARKET: handleEnterMarket,
   UNDOCK_TO_ORBIT: handleUndockToOrbit,
   LEAVE_MARKET: handleLeaveMarket,
+  ENTER_JOB_BOARD: handleEnterJobBoard,
+  LEAVE_JOB_BOARD: handleLeaveJobBoard,
+  ACCEPT_CONTRACT: (state, action) => handleAcceptContract(state, action),
+  COMPLETE_CONTRACT: (state, action) => handleCompleteContract(state, action),
+  DISMISS_EXPIRED_CONTRACT_NOTICE: (state, action) =>
+    handleDismissExpiredContractNotice(state, action),
   EXECUTE_TRADE: (state, action) => handleExecuteTrade(state, action),
-  TICK_TRANSIT: (state, action) => handleTickTransit(state, action),
+  TICK: (state, action) => handleTick(state, action),
   TIME_SKIP_CLICK: (state, action) => handleTimeSkipClick(state, action),
   CANCEL_HOP: handleCancelHop,
   TRIGGER_PIRATE_AMBUSH: handleTriggerPirateAmbush,
-  EVADE_PULSE: (state, action) => handleEvadePulse(state, action),
+  EVASIVE_MANEUVERS: (state, action) => handleEvasiveManeuvers(state, action),
   PIRATE_BREACH: handlePirateBreach,
   ACKNOWLEDGE_PIRATE_LOSS: (state, action) => handleAcknowledgePirateLoss(state, action),
   START_OR_ADVANCE_SCAN: (state, action) => handleStartOrAdvanceScan(state, action),
@@ -122,10 +184,17 @@ const HANDLERS: Record<string, StateHandler> = {
   TOGGLE_SYSTEM_MENU: toggleSystemMenu,
   TOGGLE_DEBUG_CONSOLE: toggleDebugConsole,
   PLOT_ROUTE_NODE: (state, action) => handlePlotRouteNode(state, action),
+  TAP_ROUTE_NODE: (state, action) => handleTapRouteNode(state, action),
   CLEAR_ROUTE: handleClearRoute,
   SAVE_ROUTE_SLOT: (state, action) => handleSaveRouteSlot(state, action),
   LOAD_ROUTE_SLOT: (state, action) => handleLoadRouteSlot(state, action),
+  SCAN_CURRENT_SYSTEM: handleScanCurrentSystem,
   CHART_FRONTIER_EDGE: (state, action) => handleChartFrontierEdge(state, action),
+  BUY_PROBE: (state, action) => handleBuyProbe(state, action),
+  LAUNCH_PROBE: (state, action) => handleLaunchProbe(state, action),
+  DISMISS_PROBE_NOTICE: handleDismissProbeNotice,
+  DEBUG_SET_CREDITS: (state, action) => handleDebugSetCredits(state, action),
+  DEBUG_SET_ENERGY: (state, action) => handleDebugSetEnergy(state, action),
 };
 
 // ── Reducer ──────────────────────────────────────────────────────────────────
@@ -135,7 +204,13 @@ const HANDLERS: Record<string, StateHandler> = {
  * never mutates the input. Unknown action types return state unchanged.
  */
 export function gameReducer(state: GameState, action: GameAction): GameState {
-  const handler = HANDLERS[action.type];
+  const handler = lookup(HANDLERS, action.type);
   if (!handler) return state;
-  return handler(state, action);
+  return resetFlownLegsWhenRouteEmpty(handler(state, action));
+}
+
+/** An emptied route (finished, cleared, cancelled, edited away) restarts leg counting. */
+function resetFlownLegsWhenRouteEmpty(state: GameState): GameState {
+  if (state.activeRoute.length > 0 || !state.routeLegsDone) return state;
+  return { ...state, routeLegsDone: 0 };
 }

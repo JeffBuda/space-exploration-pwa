@@ -1,86 +1,46 @@
-import { useCallback, useState } from 'react';
-import { TopHudBar } from '@/components/game/TopHudBar';
+import { ShieldAlert } from 'lucide-react';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
-import { useCadenceClicker } from '@/hooks/useCadenceClicker';
-import { useCountdownTimer } from '@/hooks/useCountdownTimer';
-import { PirateAmbushOverlay } from '@/components/map/PirateAmbushOverlay';
-
-/** Charge units required to fill the evasion meter (100%). */
-const EVASION_THRESHOLD = 10;
+import { PirateAmbushPanel } from '@/components/map/PirateAmbushPanel';
 
 export interface PirateScreenProps {
-  /** Ambush countdown duration in seconds. */
-  remainingSeconds: number;
-  onEvade: () => void;
-  onFail: () => void;
-  onDismiss: () => void;
-  /** HUD bar metrics */
-  systemName: string;
-  credits: number;
-  energy: number;
-  regenLabel?: string;
+  /** Engine evasion meter (0-100): pirates drain it, Evasive Maneuvers fills it. */
+  evasionProgress: number;
 }
 
 /**
- * PirateScreen — full-screen mid-hop pirate ambush (PIRATE_ENCOUNTER).
- * A countdown timer (requestAnimationFrame delta) runs against the cadence
- * Evade / Pulse Thrusters clicker that fills the evasion meter:
- * evade (meter reaches 100% first) → continue transit with 0 cargo lost;
- * timer expires first → PIRATE_BREACH → PirateLossScreen.
+ * PirateScreen — standard PIRATE_ENCOUNTER gameplay screen.
+ *
+ * A tug-of-war: the pirates pull the evasion meter toward 0 every tick (engine TICK),
+ * each Evasive Maneuvers tap pushes it toward 100 (engine EVASIVE_MANEUVERS). Whoever
+ * reaches their end first wins: 100 resumes the hop, 0 hands the pirates the toll.
+ * The TopHudBar and BottomDrawer stay visible; the CTA lives in the action dock.
  */
-export function PirateScreen({
-  remainingSeconds,
-  onEvade,
-  onFail,
-  onDismiss,
-  systemName,
-  credits,
-  energy,
-  regenLabel,
-}: PirateScreenProps) {
-  const [charge, setCharge] = useState(0);
-  const timer = useCountdownTimer({
-    durationSeconds: remainingSeconds,
-    onComplete: onFail,
-    autoStart: true,
-  });
-  const { comboTier, secondsPerTap } = useCadenceClicker();
-
-  const handleTap = useCallback(
-    (skip: number) => {
-      const next = Math.min(EVASION_THRESHOLD, charge + skip);
-      setCharge(next);
-      if (next >= EVASION_THRESHOLD) onEvade();
-    },
-    [charge, onEvade]
-  );
-
-  const pct = Math.round((charge / EVASION_THRESHOLD) * 100);
-  const phase =
-    charge >= EVASION_THRESHOLD ? 'evaded' : timer.remainingSeconds <= 0 ? 'failed' : 'active';
-
+export function PirateScreen({ evasionProgress }: PirateScreenProps) {
   return (
-    <div className="z-60 fixed inset-0 flex flex-col items-center justify-start bg-background/95 p-6 pt-14 backdrop-blur-sm">
-      <TopHudBar
-        systemName={systemName}
-        credits={credits}
-        energy={energy}
-        regenLabel={regenLabel}
-      />
-      <PirateAmbushOverlay
-        remainingSeconds={timer.remainingSeconds}
-        charge={pct}
-        phase={phase}
-        onDismiss={onDismiss}
-      />
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
+      <PirateAmbushPanel progress={evasionProgress} phase="active" />
+    </div>
+  );
+}
+
+export interface PirateScreenActionDockProps {
+  /** Fired on every tap with the cadence combo tier (shell dispatches EVASIVE_MANEUVERS). */
+  onEvasiveManeuvers: (comboTier: number) => void;
+}
+
+/**
+ * PirateScreenActionDock — the ambush's one CTA: a cadence clicker, so a faster
+ * tap rhythm builds a combo that pushes the meter harder.
+ */
+export function PirateScreenActionDock({ onEvasiveManeuvers }: PirateScreenActionDockProps) {
+  return (
+    <div className="flex w-full flex-col gap-2">
       <CadenceClickerButton
-        label="Pulse Thrusters"
-        onTap={handleTap}
-        className="mt-6 min-w-[140px]"
+        label="Evasive Maneuvers!"
+        icon={<ShieldAlert className="h-4 w-4 shrink-0" />}
+        onTap={(_skip, tier) => onEvasiveManeuvers(tier)}
+        className="w-full items-stretch"
       />
-      <p className="mt-2 text-[10px] text-muted-foreground">
-        Combo {comboTier}x &middot; +{secondsPerTap} charge per tap
-      </p>
     </div>
   );
 }

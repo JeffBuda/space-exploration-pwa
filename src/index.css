@@ -1,6 +1,91 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Maps the :root HSL tokens (defined in @layer base below) onto Tailwind color/radius utilities.
+ * `inline` makes each utility emit the value itself (`hsl(var(--color-success))`) instead of
+ * `var(--color-success)`: several theme keys share a name with a :root token, so a non-inline
+ * utility would read the self-referencing theme variable. Tailwind still emits that variable in
+ * `@layer theme`, but the :root triplet in the later `@layer base` always overrides it.
+ */
+@theme inline {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-hover: hsl(var(--color-primary-hover));
+  --color-primary-active: hsl(var(--color-primary-active));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-hover: hsl(var(--color-secondary-hover));
+  --color-secondary-active: hsl(var(--color-secondary-active));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  --color-success: hsl(var(--color-success));
+  --color-success-bg: hsl(var(--color-success-bg));
+  --color-success-border: hsl(var(--color-success-border));
+
+  --color-warning: hsl(var(--color-warning));
+  --color-warning-bg: hsl(var(--color-warning-bg));
+  --color-warning-border: hsl(var(--color-warning-border));
+
+  --color-danger: hsl(var(--color-danger));
+  --color-danger-bg: hsl(var(--color-danger-bg));
+  --color-danger-border: hsl(var(--color-danger-border));
+
+  --color-rarity-common: hsl(var(--color-rarity-common));
+  --color-rarity-uncommon: hsl(var(--color-rarity-uncommon));
+  --color-rarity-rare: hsl(var(--color-rarity-rare));
+  --color-rarity-epic: hsl(var(--color-rarity-epic));
+  --color-rarity-legendary: hsl(var(--color-rarity-legendary));
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+/* Indeterminate sweep for ProgressMeter's animated bar. */
+@utility element-indeterminate-bar {
+  animation: element-indeterminate 1.4s ease-in-out infinite;
+}
 
 @layer base {
   :root {
@@ -93,6 +178,33 @@
 }
 
 @layer utilities {
+  /* Star Map: dashes march toward the destination; the docked ship's halo pulses. */
+  @keyframes hyperlane-flow {
+    to {
+      stroke-dashoffset: -20;
+    }
+  }
+
+  .animate-hyperlane-flow {
+    animation: hyperlane-flow 1.2s linear infinite;
+  }
+
+  /* Star Map glyphs are drawn at screen-pixel size; strokes never thicken with the glyph scale. */
+  .map-glyph * {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .animate-ship-pulse {
+    animation: element-pulse-glow 2s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-hyperlane-flow,
+    .animate-ship-pulse {
+      animation: none;
+    }
+  }
+
   /* Shared keyframes for elemental UI demos (progress sweep, entrance, pulse). */
   @keyframes element-indeterminate {
     0% {
@@ -123,9 +235,108 @@
       opacity: 0.55;
     }
   }
+}
 
-  /* Indeterminate sweep for ProgressMeter's animated bar. */
-  .element-indeterminate-bar {
-    animation: element-indeterminate 1.4s ease-in-out infinite;
+/*
+ * ── Desktop density (command deck, >= 1280px) ──
+ * Scoped by [data-desktop-density] on the Screen root, which Screen sets only while the
+ * desktop deck is mounted, so the < 1280px mobile layout (44px touch targets) is untouched.
+ * Only new tokens are defined here; the palette stays in :root above. These rules are
+ * unlayered on purpose: they must beat the 44px touch-target utilities (`min-h-[44px]`) that
+ * ActionButton and the tab triggers carry for mobile. A component that needs a different
+ * size on desktop uses an important utility (e.g. `xl:py-1.5!`).
+ */
+@media (min-width: 1024px) {
+  [data-desktop-density='compact'] {
+    --density-control-h: 30px;
+    --density-tab-h: 28px;
+    --density-gap: 0.375rem;
+    --density-pad: 0.5rem;
+    --density-radius: 6px;
   }
+  [data-desktop-density='dense'] {
+    --density-control-h: 26px;
+    --density-tab-h: 24px;
+    --density-gap: 0.25rem;
+    --density-pad: 0.375rem;
+    --density-radius: 5px;
+  }
+
+  /* Credits, energy, timers, distances and counts: digits keep a fixed width so values don't jitter. */
+  [data-desktop-density] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Content-sized, crisp controls: 30px (26px dense) tall instead of the 44px touch slabs. */
+  [data-desktop-density] :is(button, [role='tab']):not([role='switch']) {
+    height: auto;
+    min-height: var(--density-control-h);
+    padding-block: 0;
+    min-width: 0;
+  }
+  /* Plain action buttons: 12px labels and a 6px radius. Roled controls (tabs, radios) keep theirs. */
+  [data-desktop-density] button:not([role]) {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    border-radius: var(--density-radius);
+  }
+  /* Icon-only buttons stay square at the control height. */
+  [data-desktop-density] button[data-icon='true'] {
+    width: var(--density-control-h);
+    padding-inline: 0;
+  }
+
+  /* Docked console tab strip: slimmer than a regular control. */
+  [data-desktop-density] [data-testid='docked-console'] [role='tab'] {
+    min-height: var(--density-tab-h);
+  }
+  [data-desktop-density] [data-testid='docked-console'] [role='tablist'] {
+    gap: 2px;
+  }
+
+  /* Action dock: content-sized buttons in a wrapping row instead of full-width slabs. */
+  [data-desktop-density] .desktop-action-dock {
+    padding: var(--density-pad);
+  }
+  [data-desktop-density] .desktop-action-dock,
+  [data-desktop-density] .desktop-action-dock > div {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--density-gap);
+  }
+  [data-desktop-density] .desktop-action-dock button {
+    width: auto;
+    flex: 0 0 auto;
+  }
+  [data-desktop-density] .desktop-action-dock > :not(button, div),
+  [data-desktop-density] .desktop-action-dock > div > :not(button) {
+    flex: 1 0 100%;
+  }
+
+  [data-desktop-density] .desktop-pane-header {
+    padding-block: 2px;
+  }
+  [data-desktop-density] [data-testid='top-hud-bar'] {
+    gap: var(--density-gap);
+  }
+}
+
+/*
+ * Star Map labels (every viewport, not just the desktop deck): under 0.7x
+ * (data-low-zoom on the canvas) crowded star names and lane pills fade out so they stop
+ * overlapping. The current system, route stops/hops and the node under the pointer stay
+ * readable. Labels are drawn at a clamped screen size, never scaled with the zoom, so
+ * spreading the stars (not shrinking the type) is what clears the clutter. Nodes keep
+ * their hit targets either way.
+ */
+.star-map-label {
+  transition: opacity 150ms ease-out;
+}
+[data-low-zoom='true'] .star-map-label:not([data-essential='true']) {
+  opacity: 0;
+}
+[data-low-zoom='true'] g[role='button']:hover .star-map-label {
+  opacity: 1;
 }

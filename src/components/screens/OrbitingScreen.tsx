@@ -1,23 +1,12 @@
-import { useCallback } from 'react';
-import { TopHudBar } from '@/components/game/TopHudBar';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
-import { useCountdownTimer } from '@/hooks/useCountdownTimer';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
-import { Shield, ShieldAlert } from 'lucide-react';
-
-const SCAN_DURATION_SECONDS = 30;
+import { Shield, ShieldAlert, ArrowLeft } from 'lucide-react';
 
 export interface OrbitingScreenProps {
-  /** HUD bar: contextual screen name (e.g. "Orbiting Earth in Sol") */
-  systemName: string;
-  /** HUD bar: current credits */
-  credits: number;
-  /** HUD bar: current energy */
-  energy: number;
   bodyName: string;
   /** Whether the body has been scanned (Safe/Unsafe + minables revealed). */
   isScanned: boolean;
@@ -27,9 +16,12 @@ export interface OrbitingScreenProps {
   spectralHints: string[];
   /** Exact minable Periodic Table elements — only populated when isScanned. */
   minableElements: PeriodicElement[];
-  onScanComplete?: () => void;
-  onApproachLanding?: () => void;
-  onBackToSystem?: () => void;
+  /** Current scan progress (0-100). */
+  scanProgress: number;
+  /** Whether scan is complete. */
+  scanComplete: boolean;
+  /** Remaining seconds until scan completes. */
+  scanRemainingSeconds: number;
 }
 
 function BodyClassification({ safety }: { safety: 'safe' | 'unsafe' }) {
@@ -121,87 +113,51 @@ function ScannedElementsPanel({ elements }: { elements: PeriodicElement[] }) {
 
 function PreScanPanel({
   hints,
-  isRunning,
-  complete,
-  secondsRemaining,
-  onTap,
+  scanProgress,
+  scanComplete,
+  _scanRemainingSeconds,
 }: {
   hints: string[];
-  isRunning: boolean;
-  complete: boolean;
-  secondsRemaining: number;
-  onTap: (skip: number) => void;
+  scanProgress: number;
+  scanComplete: boolean;
+  _scanRemainingSeconds: number;
 }) {
   return (
     <>
       <SpectralHintsPanel hints={hints} />
       <div className="text-[10px] text-muted-foreground">
-        {isRunning ? 'Scanning…' : 'Awaiting scan start'}
+        {scanComplete ? 'Scan Complete' : 'Scanning…'}
       </div>
-      <ProgressMeter
-        label="Scan"
-        value={((SCAN_DURATION_SECONDS - secondsRemaining) / SCAN_DURATION_SECONDS) * 100}
-        showValue
-        className="w-full"
-      />
-      {complete ? (
+      <ProgressMeter label="Scan" value={scanProgress} showValue className="w-full" />
+      {scanComplete ? (
         <div className="w-full rounded-lg border border-success bg-success-bg p-3">
           <p className="text-xs font-medium text-success">Scan Complete — Resources Identified</p>
         </div>
       ) : null}
-      <CadenceClickerButton label="Accelerate Scan" onTap={onTap} disabled={complete} />
     </>
-  );
-}
-
-function ApproachButton({ onClick, disabled }: { onClick?: () => void; disabled?: boolean }) {
-  return (
-    <ActionButton variant="default" className="w-full" disabled={disabled} onClick={onClick}>
-      Approach / Prepare Landing
-    </ActionButton>
   );
 }
 
 /**
  * OrbitingScreen — focused orbital view around a celestial body.
- * Pre-scan: spectral hints only, Safe/Unsafe hidden, Approach Landing disabled.
- * Tap Accelerate Scan to run the foreground scan timer (requestAnimationFrame
- * deltas + exponential time-skip clicker); at 0 the parent dispatches
- * START_OR_ADVANCE_SCAN, revealing Safe/Unsafe status and minable elements.
- * Post-scan: Approach Landing enabled once scanned.
+ * Pre-scan: spectral hints only, Safe/Unsafe hidden.
+ * Scan timer state lives in engine (updated by centralized TICK).
+ * Cadence clicker dispatches TIME_SKIP_CLICK to accelerate scan.
+ * Post-scan: minable elements revealed.
+ * CTA buttons are rendered via the Screen's actionDock prop.
  */
 export function OrbitingScreen({
-  systemName,
-  credits,
-  energy,
-  bodyName = 'Earth',
-  isScanned = false,
+  bodyName,
+  isScanned,
   safety,
-  spectralHints = [],
-  minableElements = [],
-  onScanComplete,
-  onApproachLanding,
-  onBackToSystem,
+  spectralHints,
+  minableElements,
+  scanProgress,
+  scanComplete,
+  scanRemainingSeconds,
 }: OrbitingScreenProps) {
-  const scan = useCountdownTimer({
-    durationSeconds: SCAN_DURATION_SECONDS,
-    onComplete: () => {
-      onScanComplete?.();
-    },
-  });
-  const complete = scan.remainingSeconds <= 0;
-
-  const handleScanTap = useCallback(
-    (skip: number) => {
-      if (!scan.isRunning) scan.start();
-      scan.advance(skip);
-    },
-    [scan]
-  );
-
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
-      <TopHudBar systemName={systemName} credits={credits} energy={energy} />
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
       <div className="flex items-center gap-2 text-center">
         <h2 className="text-lg font-bold text-foreground">{bodyName}</h2>
         {isScanned && safety ? <BodyClassification safety={safety} /> : null}
@@ -210,20 +166,71 @@ export function OrbitingScreen({
       {!isScanned ? (
         <PreScanPanel
           hints={spectralHints}
-          isRunning={scan.isRunning}
-          complete={complete}
-          secondsRemaining={scan.remainingSeconds}
-          onTap={handleScanTap}
+          scanProgress={scanProgress}
+          scanComplete={scanComplete}
+          _scanRemainingSeconds={scanRemainingSeconds}
         />
       ) : (
         <ScannedElementsPanel elements={minableElements} />
       )}
+    </div>
+  );
+}
 
-      {isScanned ? (
-        <ApproachButton onClick={onApproachLanding} disabled={!onApproachLanding} />
+export interface OrbitingActionDockProps {
+  /** Whether the body has been scanned. */
+  isScanned: boolean;
+  /** Current remaining scan seconds (from engine state). */
+  scanRemainingSeconds: number;
+  /** Whether scan is complete. */
+  scanComplete: boolean;
+  /** Fired when the player taps Accelerate Scan (dispatches TIME_SKIP_CLICK). */
+  onTimeSkip?: (comboTier: number) => void;
+  /** Fired when the player taps Land. */
+  onApproachLanding?: () => void;
+  /** Fired when the player taps Back to System. */
+  onBackToSystem?: () => void;
+}
+
+/**
+ * OrbitingActionDock — state-change action bar for orbiting body.
+ * Reads scan timer from engine state (via props). Cadence clicker dispatches
+ * TIME_SKIP_CLICK to accelerate scan.
+ * Renders:
+ * - CadenceClickerButton for Accelerate Scan (pre-scan, while scanning)
+ * - Land (post-scan)
+ * - Back to System (always)
+ */
+export function OrbitingActionDock({
+  isScanned,
+  scanRemainingSeconds,
+  scanComplete,
+  onTimeSkip,
+  onApproachLanding,
+  onBackToSystem,
+}: OrbitingActionDockProps) {
+  const complete = scanComplete || scanRemainingSeconds <= 0 || isScanned;
+
+  return (
+    <div className="flex w-full flex-col gap-2">
+      {!isScanned && !complete && onTimeSkip ? (
+        <CadenceClickerButton
+          label="Accelerate Scan"
+          onTap={(_skip, tier) => onTimeSkip(tier)}
+          className="min-h-[48px] w-full min-w-[44px]"
+        />
+      ) : null}
+      {isScanned && onApproachLanding ? (
+        <ActionButton
+          variant="default"
+          className="min-h-[48px] w-full min-w-[44px]"
+          onClick={onApproachLanding}
+        >
+          Land
+        </ActionButton>
       ) : null}
       <ActionButton variant="outline" className="w-full" onClick={onBackToSystem}>
-        Back to System
+        <ArrowLeft className="mr-2 h-4 w-4" /> Back to System
       </ActionButton>
     </div>
   );

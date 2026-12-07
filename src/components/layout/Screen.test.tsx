@@ -1,0 +1,162 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Screen } from './Screen';
+
+describe('Screen shell', () => {
+  it('titles the HUD from hudTitle and shows the location beside it', () => {
+    render(
+      <Screen hudTitle="Landing Approach" systemName="Sol" credits={42} energy={7}>
+        <p>content</p>
+      </Screen>
+    );
+    const hud = screen.getByTestId('top-hud-bar');
+    expect(hud).toHaveTextContent('Landing Approach');
+    expect(hud).toHaveTextContent('Sol');
+    expect(hud).toHaveTextContent('42');
+    expect(screen.getByText('content')).toBeInTheDocument();
+  });
+
+  it('falls back to the system name as the title and hides the HUD when asked', () => {
+    const { rerender } = render(
+      <Screen systemName="Sol">
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('top-hud-bar')).toHaveTextContent('Sol');
+    rerender(
+      <Screen showStatusBar={false}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
+  });
+
+  it('renders the action dock in the stage above the reserved tab-bar spacer, only when provided', () => {
+    const { rerender } = render(
+      <Screen actionDock={<button type="button">Go</button>}>
+        <p>content</p>
+      </Screen>
+    );
+    const dock = screen.getByTestId('screen-action-dock');
+    expect(dock).toContainElement(screen.getByRole('button', { name: 'Go' }));
+    // The drawer is an overlay: the dock is followed by a spacer that reserves only the tab bar.
+    expect(dock.nextElementSibling).toBe(screen.getByTestId('drawer-dock-spacer'));
+    expect(screen.getByTestId('screen-stage')).toContainElement(
+      screen.getByTestId('bottom-drawer')
+    );
+    rerender(
+      <Screen>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
+  });
+
+  it('renders the help bar immediately above the action dock, only when helpText is given', () => {
+    const { rerender } = render(
+      <Screen helpText="Tap Go to continue." actionDock={<button type="button">Go</button>}>
+        <p>content</p>
+      </Screen>
+    );
+    const help = screen.getByTestId('help-bar');
+    expect(help).toHaveTextContent('Tap Go to continue.');
+    expect(help.nextElementSibling).toBe(screen.getByTestId('screen-action-dock'));
+    expect(screen.getByTestId('screen-main').nextElementSibling).toBe(help);
+    expect(screen.getByTestId('screen-main')).toHaveClass('scrollbar-visible');
+    rerender(
+      <Screen actionDock={<button type="button">Go</button>}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.queryByTestId('help-bar')).not.toBeInTheDocument();
+  });
+
+  it('keeps the screen mounted under a fullscreen drawer, but inert (overlay, not reflow)', () => {
+    render(
+      <Screen drawerState="fullscreen" actionDock={<button type="button">Go</button>}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByText('content')).toBeInTheDocument();
+    expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');
+    expect(screen.getByTestId('screen-action-dock')).toHaveAttribute('inert');
+    expect(screen.getByTestId('bottom-drawer')).toBeInTheDocument();
+  });
+
+  it('leaves the screen interactive while the drawer is collapsed', () => {
+    render(
+      <Screen actionDock={<button type="button">Go</button>}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('screen-main')).not.toHaveAttribute('inert');
+    expect(screen.getByTestId('screen-action-dock')).not.toHaveAttribute('inert');
+  });
+
+  it('pressing a tab opens the drawer and hands the viewport to it', async () => {
+    const onDrawerStateChange = vi.fn();
+    render(
+      <Screen onDrawerStateChange={onDrawerStateChange}>
+        <p>content</p>
+      </Screen>
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    expect(onDrawerStateChange).toHaveBeenCalledTimes(1);
+    expect(onDrawerStateChange).toHaveBeenCalledWith('fullscreen');
+    expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');
+  });
+});
+
+describe('Screen desktop deck (>=1280px)', () => {
+  function stubWide(matches: boolean) {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }))
+    );
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps the mobile column and drawer below 1280px', () => {
+    stubWide(false);
+    render(
+      <Screen>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('bottom-drawer')).toBeInTheDocument();
+    expect(screen.queryByTestId('desktop-deck')).not.toBeInTheDocument();
+  });
+
+  it('shows the map pane, screen and docked console without a drawer at >=1280px', () => {
+    stubWide(true);
+    render(
+      <Screen actionDock={<button type="button">Go</button>}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('desktop-deck')).toBeInTheDocument();
+    expect(screen.queryByTestId('bottom-drawer')).not.toBeInTheDocument();
+    expect(screen.getByTestId('deck-map-pane')).toBeInTheDocument();
+    expect(screen.getByTestId('docked-console')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Nav' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Cargo' })).toBeInTheDocument();
+  });
+
+  it('switches console tabs and reports them to the shell', async () => {
+    stubWide(true);
+    const onActiveTabChange = vi.fn();
+    render(
+      <Screen onActiveTabChange={onActiveTabChange}>
+        <p>content</p>
+      </Screen>
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'StarBot' }));
+    expect(onActiveTabChange).toHaveBeenCalledWith('chat');
+    expect(screen.getByRole('tab', { name: 'StarBot' })).toHaveAttribute('data-state', 'active');
+  });
+});

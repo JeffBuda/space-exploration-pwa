@@ -36,6 +36,33 @@ export const Default: Story = {
   },
 };
 
+export const DenseStats: Story = {
+  args: {
+    systemName: 'Mining on Kepler b-1',
+    locationName: 'Kepler',
+    credits: 640,
+    energy: 72,
+    regenLabel: '0 EN/m (Mining)',
+    stats: {
+      contractCount: 2,
+      cargoElementCount: 4,
+      routeLeg: { current: 2, total: 3 },
+      bodyName: 'Kepler b-1',
+      routeSynopsis: { fromName: 'Kepler', stops: 2, destinationName: 'Arcturus' },
+      mining: { symbol: 'Fe', name: 'Iron', percent: 42 },
+      codex: { discovered: 12, total: 118 },
+    },
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Information-dense HUD: system › body location, route leg, what is being mined and its percent done, codex discovered/total, contracts held, distinct cargo elements, and the plotted route synopsis ("Kepler · 2 stops to Arcturus").',
+      },
+    },
+  },
+};
+
 export const LowEnergy: Story = {
   args: {
     systemName: 'Proxima Centauri',

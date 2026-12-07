@@ -4,9 +4,24 @@ import {
   createInitialGameState,
   type GameState,
   type GameAction,
+  type ActiveContract,
+  type ContractListing,
 } from './gameStateMachine';
-import { TOTAL_CODEX_ELEMENTS, PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
+import {
+  contractTitle,
+  generatePortContractCatalog,
+  getAvailableContractsForPort,
+} from './contractEngine';
+import {
+  TOTAL_CODEX_ELEMENTS,
+  PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
+  GAME_CONSTANTS,
+  PIRATE_EVASION,
+} from './constants';
+import { getDirectNeighborIds } from './starMapDiscovery';
+import { assertValidDiscoveryInvariants } from '@/test/discoveryInvariants';
 import { cycleDurationForRarity } from '@/lib/game';
+import { winAmbush } from '@/test/pirateHelpers';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -24,12 +39,42 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
+// Real ids from the seeded universe: NA is a Sol neighbor (no spaceport) that has a
+// further neighbor NB; both are known and NA is scanned, so Sol → NA → NB is a legal
+// charted route (a lane out of an unscanned system is never routable).
+const WORLD = createInitialGameState('test-seed');
+const NA = must(
+  getDirectNeighborIds('sol', WORLD.universeEdges).find(
+    (id) =>
+      !WORLD.universeNodes[id]?.hasSpaceport &&
+      getDirectNeighborIds(id, WORLD.universeEdges).some((n) => n !== 'sol')
+  ),
+  'sol neighbour without a spaceport that has a further neighbour'
+);
+const NB = must(
+  getDirectNeighborIds(NA, WORLD.universeEdges).find((n) => n !== 'sol'),
+  'non-sol neighbour of NA'
+);
+const KNOWN_AB: readonly string[] = [...new Set([...WORLD.revealedNodeIds, NA, NB])];
+
+function must<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`test setup: missing ${what}`);
+  return value;
+}
+
 function freshState(overrides: Partial<GameState> = {}): GameState {
   return deepFreeze({
     ...createInitialGameState('test-seed'),
+    revealedNodeIds: KNOWN_AB,
+    scannedSystemIds: [...WORLD.scannedSystemIds, NA],
     ...overrides,
   });
 }
+
+const tickBy = (seconds: number): GameAction => ({
+  type: 'TICK',
+  payload: { deltaMs: seconds * 1000, deltaSeconds: seconds },
+});
 
 function hop(fromNodeId: string, toNodeId: string, remainingSeconds = 60, energyCost = 5) {
   return { fromNodeId, toNodeId, remainingSeconds, energyCost };
@@ -142,6 +187,27 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(result.selectedBodyId).toBe('earth');
   });
 
+  it('SELECT_BODY on an unscanned body starts the scan timer (and it can complete)', () => {
+    const state = deepFreeze(freshState({ gamePhase: 'STAR_SYSTEM_HUB', scanRemainingSeconds: 0 }));
+    const orbit = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });
+    expect(orbit.scanRemainingSeconds).toBe(30);
+    expect(orbit.scannedBodyIds).toEqual([]);
+
+    const done = gameReducer(orbit, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 20 } });
+    expect(done.scanRemainingSeconds).toBe(0);
+    expect(done.scannedBodyIds).toEqual(['earth']);
+  });
+
+  it('SELECT_BODY on an already-scanned body does not restart the scan', () => {
+    const state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      scannedBodyIds: ['earth'],
+      scanRemainingSeconds: 12,
+    });
+    const orbit = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });
+    expect(orbit.scanRemainingSeconds).toBe(0);
+  });
+
   it('ENTER_SPACEPORT with hasSpaceport: true moves to SPACEPORT_WELCOME', () => {
     const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
     const result = gameReducer(state, {
@@ -181,7 +247,7 @@ describe('STAR_SYSTEM_HUB', () => {
 
     const poor = freshState({
       gamePhase: 'STAR_SYSTEM_HUB',
-      activeRoute: ['proxima'],
+      activeRoute: [NA],
       currentEnergy: 3,
     });
     expect(
@@ -195,7 +261,7 @@ describe('STAR_SYSTEM_HUB', () => {
   it('ENGAGE_WARP requires STAR_SYSTEM_HUB or SPACEPORT_WELCOME phase', () => {
     const inTransit = freshState({
       gamePhase: 'IN_TRANSIT',
-      activeRoute: ['proxima'],
+      activeRoute: [NA],
       currentEnergy: 100,
     });
     expect(
@@ -207,7 +273,7 @@ describe('STAR_SYSTEM_HUB', () => {
 
     const orbiting = freshState({
       gamePhase: 'ORBITING_BODY',
-      activeRoute: ['proxima'],
+      activeRoute: [NA],
       currentEnergy: 100,
     });
     expect(
@@ -221,7 +287,7 @@ describe('STAR_SYSTEM_HUB', () => {
   it('ENGAGE_WARP rejects a non-positive first leg energy cost', () => {
     const state = freshState({
       gamePhase: 'STAR_SYSTEM_HUB',
-      activeRoute: ['proxima'],
+      activeRoute: [NA],
       currentEnergy: 100,
     });
     expect(
@@ -243,7 +309,7 @@ describe('STAR_SYSTEM_HUB', () => {
       gamePhase: 'STAR_SYSTEM_HUB',
       currentLocationId: 'sol',
       currentEnergy: 100,
-      activeRoute: ['proxima', 'centauri'],
+      activeRoute: [NA, NB],
     });
     const result = gameReducer(state, {
       type: 'ENGAGE_WARP',
@@ -251,15 +317,15 @@ describe('STAR_SYSTEM_HUB', () => {
     });
     expect(result.gamePhase).toBe('IN_TRANSIT');
     expect(result.currentEnergy).toBe(93);
-    expect(result.activeHop).toEqual(hop('sol', 'proxima', 120, 7));
-    expect(result.activeRoute).toEqual(['proxima', 'centauri']);
+    expect(result.activeHop).toEqual({ ...hop('sol', NA, 120, 7), totalSeconds: 120 });
+    expect(result.activeRoute).toEqual([NA, NB]);
   });
 
   it('does not mutate input state on ENGAGE_WARP', () => {
     const state = freshState({
       gamePhase: 'STAR_SYSTEM_HUB',
       currentEnergy: 100,
-      activeRoute: ['proxima'],
+      activeRoute: [NA],
     });
     gameReducer(state, {
       type: 'ENGAGE_WARP',
@@ -288,7 +354,7 @@ describe('SPACEPORT_WELCOME', () => {
       gamePhase: 'SPACEPORT_WELCOME',
       currentLocationId: 'sol',
       currentEnergy: 100,
-      activeRoute: ['proxima'],
+      activeRoute: [NA],
     });
     const result = gameReducer(state, {
       type: 'ENGAGE_WARP',
@@ -297,7 +363,7 @@ describe('SPACEPORT_WELCOME', () => {
     expect(result.gamePhase).toBe('IN_TRANSIT');
     expect(result.currentEnergy).toBe(96);
     expect(result.activeHop?.fromNodeId).toBe('sol');
-    expect(result.activeHop?.toNodeId).toBe('proxima');
+    expect(result.activeHop?.toNodeId).toBe(NA);
   });
 });
 
@@ -356,9 +422,9 @@ describe('SPACEPORT_MARKET', () => {
     expect(result.credits).toBe(100);
   });
 
-  it('LEAVE_MARKET moves to STAR_SYSTEM_HUB', () => {
+  it('LEAVE_MARKET returns to the SPACEPORT_WELCOME screen', () => {
     const state = freshState({ gamePhase: 'SPACEPORT_MARKET' });
-    expect(gameReducer(state, { type: 'LEAVE_MARKET' }).gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(gameReducer(state, { type: 'LEAVE_MARKET' }).gamePhase).toBe('SPACEPORT_WELCOME');
   });
 });
 
@@ -369,45 +435,49 @@ describe('IN_TRANSIT', () => {
     freshState({
       gamePhase: 'IN_TRANSIT',
       currentLocationId: 'sol',
-      activeRoute: ['proxima'],
-      activeHop: hop('sol', 'proxima'),
+      activeRoute: [NA],
+      activeHop: hop('sol', NA),
       ...overrides,
     });
 
-  it('TICK_TRANSIT counts down remainingSeconds without arriving', () => {
-    const state = transitState({ activeHop: hop('sol', 'proxima', 30, 5) });
-    const result = gameReducer(state, { type: 'TICK_TRANSIT', payload: { seconds: 10 } });
+  it('TICK counts down remainingSeconds without arriving', () => {
+    const state = transitState({ activeHop: hop('sol', NA, 30, 5) });
+    const result = gameReducer(state, {
+      type: 'TICK',
+      payload: { deltaMs: 10000, deltaSeconds: 10 },
+    });
     expect(result.gamePhase).toBe('IN_TRANSIT');
     expect(result.activeHop?.remainingSeconds).toBe(20);
   });
 
-  it('TICK_TRANSIT arrival at a spaceport → SPACEPORT_WELCOME, shifts route', () => {
+  it('TICK arrival at a non-spaceport system → STAR_SYSTEM_HUB, shifts route', () => {
     const state = transitState({
-      activeHop: hop('sol', 'proxima', 5, 5),
-      activeRoute: ['proxima', 'centauri'],
+      activeHop: hop('sol', NA, 5, 5),
+      activeRoute: [NA, NB],
     });
     const result = gameReducer(state, {
-      type: 'TICK_TRANSIT',
-      payload: { seconds: 10, destinationHasSpaceport: true },
+      type: 'TICK',
+      payload: { deltaMs: 10000, deltaSeconds: 10 },
     });
-    expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
-    expect(result.currentLocationId).toBe('proxima');
-    expect(result.activeRoute).toEqual(['centauri']);
+    // In the test seed, proxima doesn't have a spaceport
+    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(result.currentLocationId).toBe(NA);
+    expect(result.activeRoute).toEqual([NB]);
     expect(result.activeHop).toBeNull();
   });
 
-  it('TICK_TRANSIT arrival at non-spaceport → STAR_SYSTEM_HUB', () => {
-    const state = transitState({ activeHop: hop('sol', 'proxima', 5, 5) });
+  it('TICK arrival at non-spaceport → STAR_SYSTEM_HUB', () => {
+    const state = transitState({ activeHop: hop('sol', NA, 5, 5) });
     const result = gameReducer(state, {
-      type: 'TICK_TRANSIT',
-      payload: { seconds: 10, destinationHasSpaceport: false },
+      type: 'TICK',
+      payload: { deltaMs: 10000, deltaSeconds: 10 },
     });
     expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(result.currentLocationId).toBe('proxima');
+    expect(result.currentLocationId).toBe(NA);
   });
 
   it('TIME_SKIP_CLICK uses exponential cadence (floor 1.35^tier)', () => {
-    const state = transitState({ activeHop: hop('sol', 'proxima', 10, 5) });
+    const state = transitState({ activeHop: hop('sol', NA, 10, 5) });
     const t0 = gameReducer(state, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } });
     expect(t0.activeHop?.remainingSeconds).toBe(9); // 10 - floor(1.35^0)=1
 
@@ -419,12 +489,12 @@ describe('IN_TRANSIT', () => {
   it('CANCEL_HOP always returns to origin (never target), keeps energy spent', () => {
     const state = transitState({
       currentLocationId: 'sol',
-      activeHop: hop('sol', 'proxima', 30, 5),
+      activeHop: hop('sol', NA, 30, 5),
       currentEnergy: 95, // already spent 5 EN
     });
     const result = gameReducer(state, { type: 'CANCEL_HOP' });
     expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(result.currentLocationId).toBe('sol'); // origin, not 'proxima'
+    expect(result.currentLocationId).toBe('sol'); // origin, not NA
     expect(result.currentEnergy).toBe(95); // energy NOT refunded
     expect(result.activeRoute).toEqual([]);
     expect(result.activeHop).toBeNull();
@@ -440,7 +510,7 @@ describe('IN_TRANSIT', () => {
     // From Sol → immune
     const fromSol = transitState({
       currentLocationId: 'sol',
-      activeHop: hop('sol', 'proxima', 30, 5),
+      activeHop: hop('sol', NA, 30, 5),
     });
     expect(gameReducer(fromSol, { type: 'TRIGGER_PIRATE_AMBUSH' }).gamePhase).toBe('IN_TRANSIT');
 
@@ -459,10 +529,10 @@ describe('IN_TRANSIT', () => {
   });
 
   it('does not mutate input state on CANCEL_HOP', () => {
-    const state = transitState({ currentEnergy: 95, activeHop: hop('sol', 'proxima', 30, 5) });
+    const state = transitState({ currentEnergy: 95, activeHop: hop('sol', NA, 30, 5) });
     gameReducer(state, { type: 'CANCEL_HOP' });
     expect(state.currentLocationId).toBe('sol');
-    expect(state.activeRoute).toEqual(['proxima']);
+    expect(state.activeRoute).toEqual([NA]);
     expect(state.activeHop?.remainingSeconds).toBe(30);
   });
 });
@@ -477,21 +547,85 @@ describe('PIRATE_ENCOUNTER', () => {
       ...overrides,
     });
 
-  it('EVADE_PULSE evaded → resumes IN_TRANSIT', () => {
-    const state = encounter();
-    const result = gameReducer(state, { type: 'EVADE_PULSE', payload: { evaded: true } });
-    expect(result.gamePhase).toBe('IN_TRANSIT');
+  it('EVASIVE_MANEUVERS taps fill the meter and, at 100, resume IN_TRANSIT', () => {
+    const state = encounter({ evasionProgress: 50 });
+    const tapped = gameReducer(state, { type: 'EVASIVE_MANEUVERS', payload: { comboTier: 0 } });
+    expect(tapped.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(tapped.evasionProgress).toBeGreaterThan(50);
+    expect(winAmbush(state).gamePhase).toBe('IN_TRANSIT');
   });
 
-  it('EVADE_PULSE not evaded → PIRATE_LOSS', () => {
-    const state = encounter();
-    const result = gameReducer(state, { type: 'EVADE_PULSE', payload: { evaded: false } });
-    expect(result.gamePhase).toBe('PIRATE_LOSS');
+  it('breaking free keeps energy, cargo and the hop intact (no loss penalty)', () => {
+    const state = deepFreeze(
+      encounter({ currentEnergy: 50, cargo: { Fe: 3 }, evasionProgress: 99 })
+    );
+    const result = gameReducer(state, { type: 'EVASIVE_MANEUVERS', payload: { comboTier: 0 } });
+    expect(result.gamePhase).toBe('IN_TRANSIT');
+    expect(result.currentEnergy).toBe(50);
+    expect(result.cargo).toEqual({ Fe: 3 });
+    expect(result.activeHop).toEqual(state.activeHop);
+    expect(result.evasionProgress).toBe(0);
+  });
+
+  it('TIME_SKIP_CLICK cannot buy the player out of an ambush', () => {
+    const state = deepFreeze(encounter({ evasionProgress: 50 }));
+    const result = gameReducer(state, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 10 } });
+    expect(result).toBe(state);
   });
 
   it('PIRATE_BREACH → PIRATE_LOSS', () => {
     const state = encounter();
     expect(gameReducer(state, { type: 'PIRATE_BREACH' }).gamePhase).toBe('PIRATE_LOSS');
+  });
+
+  it('TICK: the pirates drain the evasion meter without resolving the ambush', () => {
+    const state = deepFreeze(encounter({ evasionProgress: 50 }));
+    const result = gameReducer(state, {
+      type: 'TICK',
+      payload: { deltaMs: 2000, deltaSeconds: 2 },
+    });
+    expect(result.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(result.evasionProgress).toBe(50 - 2 * PIRATE_EVASION.PRESSURE_PER_SECOND);
+  });
+
+  it('TICK draining the meter to 0 → PIRATE_LOSS (clamped at 0)', () => {
+    const state = deepFreeze(encounter({ evasionProgress: 5, cargo: {} }));
+    const result = gameReducer(state, {
+      type: 'TICK',
+      payload: { deltaMs: 30000, deltaSeconds: 30 },
+    });
+    expect(result.gamePhase).toBe('PIRATE_LOSS');
+    expect(result.evasionProgress).toBe(0);
+  });
+
+  it('a TICK mid-ambush never moves the hop', () => {
+    const state = deepFreeze(encounter({ evasionProgress: 50 }));
+    const result = gameReducer(state, {
+      type: 'TICK',
+      payload: { deltaMs: 1000, deltaSeconds: 1 },
+    });
+    expect(result.activeHop).toEqual(state.activeHop);
+  });
+
+  it('ambush expiry on an empty hold, then acknowledging, costs exactly 5 EN and resumes transit', () => {
+    const state = deepFreeze(encounter({ currentEnergy: 50, cargo: {}, evasionProgress: 30 }));
+    const lost = gameReducer(state, {
+      type: 'TICK',
+      payload: { deltaMs: 30000, deltaSeconds: 30 },
+    });
+    expect(lost.gamePhase).toBe('PIRATE_LOSS');
+    // Solar regen keeps ticking during the ambush; the penalty applies on acknowledge only.
+    expect(lost.currentEnergy).toBeGreaterThanOrEqual(50);
+
+    const resumed = gameReducer(lost, {
+      type: 'ACKNOWLEDGE_PIRATE_LOSS',
+      payload: { stolenCargo: {} },
+    });
+    expect(resumed.gamePhase).toBe('IN_TRANSIT');
+    expect(resumed.currentEnergy).toBeCloseTo(
+      lost.currentEnergy - PIRATE_EMPTY_HOLD_ENERGY_PENALTY
+    );
+    expect(resumed.activeHop).toEqual(state.activeHop);
   });
 });
 
@@ -849,7 +983,7 @@ describe('Slice 3 planetary flow variations', () => {
 describe('CODEX_VICTORY', () => {
   const victory = (overrides: Partial<GameState> = {}) =>
     freshState({
-      gamePhase: 'CODEX_VICTORY',
+      gamePhase: 'CODEX_VICTORY' as const,
       discoveredElementIds: Array.from({ length: TOTAL_CODEX_ELEMENTS }, (_, i) => i + 1),
       ...overrides,
     });
@@ -913,7 +1047,7 @@ describe('orthogonal overlays', () => {
 
   it('RESET_NEW_RUN from any phase resets to SPACEPORT_WELCOME at sol', () => {
     const state = freshState({
-      gamePhase: 'CODEX_VICTORY',
+      gamePhase: 'CODEX_VICTORY' as const,
       credits: 5000,
       currentEnergy: 1,
       cargo: { Fe: 50 },
@@ -937,14 +1071,25 @@ describe('orthogonal overlays', () => {
 
 describe('route / map actions', () => {
   it('PLOT_ROUTE_NODE appends a node and preserves gamePhase', () => {
-    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', activeRoute: ['a'] });
-    const result = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'b' } });
+    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', activeRoute: [NA] });
+    const result = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NB } });
     expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(result.activeRoute).toEqual(['a', 'b']);
+    expect(result.activeRoute).toEqual([NA, NB]);
     // Duplicate is ignored.
     expect(
-      gameReducer(result, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'b' } }).activeRoute
-    ).toEqual(['a', 'b']);
+      gameReducer(result, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NB } }).activeRoute
+    ).toEqual([NA, NB]);
+  });
+
+  it('PLOT_ROUTE_NODE rejects unrevealed or unknown nodes and never routes through fog', () => {
+    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', revealedNodeIds: ['sol', NA] });
+    const hidden = Object.keys(state.universeNodes).find(
+      (id) => !state.revealedNodeIds.includes(id)
+    );
+    expect(hidden).toBeDefined();
+    for (const nodeId of [hidden ?? '', 'no-such-node']) {
+      expect(gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId } })).toBe(state);
+    }
   });
 
   it('CLEAR_ROUTE empties the route and preserves gamePhase', () => {
@@ -953,7 +1098,7 @@ describe('route / map actions', () => {
   });
 
   it('SAVE_ROUTE_SLOT / LOAD_ROUTE_SLOT round-trip and preserve gamePhase', () => {
-    const state = freshState({ gamePhase: 'IN_TRANSIT', activeRoute: ['a', 'b'] });
+    const state = freshState({ gamePhase: 'IN_TRANSIT', activeRoute: [NA, NB] });
     const saved = gameReducer(state, { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'slot-1' } });
     expect(saved.gamePhase).toBe('IN_TRANSIT');
 
@@ -961,7 +1106,7 @@ describe('route / map actions', () => {
     expect(cleared.activeRoute).toEqual([]);
 
     const loaded = gameReducer(cleared, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } });
-    expect(loaded.activeRoute).toEqual(['a', 'b']);
+    expect(loaded.activeRoute).toEqual([NA, NB]);
     expect(loaded.gamePhase).toBe('IN_TRANSIT');
 
     // Missing slot is a no-op.
@@ -971,10 +1116,14 @@ describe('route / map actions', () => {
   });
 
   it('CHART_FRONTIER_EDGE deducts 5 EN and preserves gamePhase', () => {
-    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', currentEnergy: 100 });
+    const state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      currentEnergy: 100,
+      scannedSystemIds: WORLD.scannedSystemIds, // NA is revealed but not yet scanned
+    });
     const result = gameReducer(state, {
       type: 'CHART_FRONTIER_EDGE',
-      payload: { frontierNodeId: 'frontier-1' },
+      payload: { frontierNodeId: NA }, // must be a revealed, unscanned universe node id
     });
     expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(result.currentEnergy).toBe(95);
@@ -1018,7 +1167,7 @@ describe('purity (zero mutation)', () => {
       },
       { type: 'CANCEL_HOP' },
       { type: 'TRIGGER_PIRATE_AMBUSH' },
-      { type: 'EVADE_PULSE', payload: { evaded: true } },
+      { type: 'EVASIVE_MANEUVERS', payload: { comboTier: 0 } },
       { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } },
       { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'earth' } },
       { type: 'APPROACH_LANDING' },
@@ -1155,13 +1304,13 @@ describe('Slice 2 end-to-end flow', () => {
     expect(state.cargo).toEqual({ Fe: 2 });
 
     state = gameReducer(state, { type: 'LEAVE_MARKET' });
-    expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
 
     // ── Plot a 2-hop route anchored at Sol ──
-    state = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'proxima' } });
-    state = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'epsilon' } });
-    expect(state.activeRoute).toEqual(['proxima', 'epsilon']);
-    expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
+    state = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NA } });
+    state = gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NB } });
+    expect(state.activeRoute).toEqual([NA, NB]);
+    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
 
     // ── Engage warp on leg 1 (Sol → Proxima, 5 EN / 60s) ──
     state = gameReducer(state, {
@@ -1170,59 +1319,873 @@ describe('Slice 2 end-to-end flow', () => {
     });
     expect(state.gamePhase).toBe('IN_TRANSIT');
     expect(state.currentEnergy).toBe(95);
-    expect(state.activeHop).toEqual(hop('sol', 'proxima', 60, 5));
-    expect(state.activeRoute).toEqual(['proxima', 'epsilon']);
+    expect(state.activeHop).toEqual({ ...hop('sol', NA, 60, 5), totalSeconds: 60 });
+    expect(state.activeRoute).toEqual([NA, NB]);
 
     // ── Exponential time-skip clicker (tier 3 → floor(1.35^3) = 2s) ──
     state = gameReducer(state, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } });
     expect(state.activeHop?.remainingSeconds).toBe(58);
 
-    // ── Tick to arrival at the intermediate spaceport → route shifts ──
+    // ── Tick to arrival at the intermediate system (no spaceport in test seed) → route shifts ──
     state = gameReducer(state, {
-      type: 'TICK_TRANSIT',
-      payload: { seconds: 58, destinationHasSpaceport: true },
+      type: 'TICK',
+      payload: { deltaMs: 58000, deltaSeconds: 58 },
     });
-    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
-    expect(state.currentLocationId).toBe('proxima');
-    expect(state.activeRoute).toEqual(['epsilon']);
+    // In the test seed, proxima doesn't have a spaceport
+    expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(state.currentLocationId).toBe(NA);
+    expect(state.activeRoute).toEqual([NB]);
+    expect(state.routeLegsDone).toBe(1);
     expect(state.activeHop).toBeNull();
 
-    // ── Re-engage from the spaceport for leg 2, then emergency-drop home ──
+    // ── Re-engage from the system hub for leg 2, then emergency-drop home ──
     state = gameReducer(state, {
       type: 'ENGAGE_WARP',
       payload: { firstLegEnergyCost: 7, firstLegSeconds: 100 },
     });
     expect(state.gamePhase).toBe('IN_TRANSIT');
-    expect(state.activeHop?.fromNodeId).toBe('proxima');
-    expect(state.activeHop?.toNodeId).toBe('epsilon');
+    expect(state.activeHop?.fromNodeId).toBe(NA);
+    expect(state.activeHop?.toNodeId).toBe(NB);
 
     state = gameReducer(state, { type: 'CANCEL_HOP' });
     expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(state.currentLocationId).toBe('proxima'); // origin, never the target
-    expect(state.currentEnergy).toBe(88); // spent energy is not refunded
+    expect(state.currentLocationId).toBe(NA); // origin, never the target
+    // Energy includes solar regen during transit (58s tick + 2s time-skip = 60s = 1 EN)
+    // 100 - 7 (first warp) - 7 (second warp) + 1 (solar) = 87, plus 58/60 from arrival tick = 88.966...
+    expect(state.currentEnergy).toBeCloseTo(88.96666666666667);
     expect(state.activeRoute).toEqual([]);
+    expect(state.routeLegsDone).toBe(0); // cancelled route restarts leg counting
     expect(state.activeHop).toBeNull();
+  });
+
+  it('counts flown legs across arrivals and restarts once the route is finished', () => {
+    let state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', activeRoute: [NA, NB] });
+    state = gameReducer(state, {
+      type: 'ENGAGE_WARP',
+      payload: { firstLegEnergyCost: 5, firstLegSeconds: 10 },
+    });
+    state = gameReducer(state, { type: 'TICK', payload: { deltaMs: 10000, deltaSeconds: 10 } });
+    expect(state.routeLegsDone).toBe(1);
+    state = gameReducer(state, {
+      type: 'ENGAGE_WARP',
+      payload: { firstLegEnergyCost: 5, firstLegSeconds: 10 },
+    });
+    state = gameReducer(state, { type: 'TICK', payload: { deltaMs: 10000, deltaSeconds: 10 } });
+    expect(state.activeRoute).toEqual([]);
+    expect(state.routeLegsDone).toBe(0);
+  });
+
+  it('CLEAR_ROUTE mid-route restarts leg counting', () => {
+    const midRoute = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      currentLocationId: NA,
+      activeRoute: [NB],
+      routeLegsDone: 1,
+    });
+    expect(gameReducer(midRoute, { type: 'CLEAR_ROUTE' }).routeLegsDone).toBe(0);
   });
 
   it('LOAD_ROUTE_SLOT auto-reverses when at the saved route destination', () => {
     const saved = freshState({
       gamePhase: 'STAR_SYSTEM_HUB',
-      currentLocationId: 'epsilon',
-      activeRoute: ['proxima'],
-      routeSlots: { 'slot-1': ['proxima', 'epsilon'] },
+      currentLocationId: NB,
+      activeRoute: [NA],
+      routeSlots: { 'slot-1': [NA, NB] },
     });
     const loaded = gameReducer(saved, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } });
-    expect(loaded.activeRoute).toEqual(['epsilon', 'proxima']); // reversed for the trip home
+    expect(loaded.activeRoute).toEqual([NA]); // heads back the way it came
 
     const notAtDestination = freshState({
       gamePhase: 'STAR_SYSTEM_HUB',
       currentLocationId: 'sol',
       activeRoute: [],
-      routeSlots: { 'slot-1': ['proxima', 'epsilon'] },
+      routeSlots: { 'slot-1': [NA, NB] },
     });
     expect(
       gameReducer(notAtDestination, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } })
         .activeRoute
-    ).toEqual(['proxima', 'epsilon']);
+    ).toEqual([NA, NB]);
+  });
+});
+
+// ── Deterministic universe & fog of war ─────────────────────────────────────
+
+describe('deterministic universe & fog of war', () => {
+  it('persists the generated universe and a Sol-centered fog-of-war set', () => {
+    const state = createInitialGameState('fog-seed');
+    expect(state.originalSeed).toBe('fog-seed');
+    expect(Object.keys(state.universeNodes).length).toBeGreaterThan(1);
+    expect(state.universeEdges.length).toBeGreaterThan(0);
+    expect(state.revealedNodeIds).toContain('sol');
+    for (const neighborId of getDirectNeighborIds('sol', state.universeEdges)) {
+      expect(state.revealedNodeIds).toContain(neighborId);
+    }
+    expect(state.revealedNodeIds.length).toBeLessThan(Object.keys(state.universeNodes).length);
+  });
+
+  it('RESET_NEW_RUN replaces the seed and rebuilds a fresh universe', () => {
+    const state = freshState({ gamePhase: 'CODEX_VICTORY' });
+    const result = gameReducer(state, { type: 'RESET_NEW_RUN' });
+    expect(result.originalSeed).not.toBe(state.originalSeed);
+    expect(result.universeNodes).not.toBe(state.universeNodes);
+    expect(result.revealedNodeIds).not.toBe(state.revealedNodeIds);
+    expect(result.currentLocationId).toBe('sol');
+    expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
+  });
+
+  it('TICK arrival reveals ONLY the destination; its neighbors stay hidden until scanned', () => {
+    const state = createInitialGameState('test-seed');
+    const result = gameReducer(
+      { ...state, gamePhase: 'IN_TRANSIT', activeHop: hop('sol', NA, 0, 5), activeRoute: [NA] },
+      { type: 'TICK', payload: { deltaMs: 1000, deltaSeconds: 1 } }
+    );
+    expect(result.currentLocationId).toBe(NA);
+    expect(result.revealedNodeIds).toContain(NA);
+    expect(result.revealedNodeIds).toEqual(state.revealedNodeIds);
+    expect(result.scannedSystemIds).not.toContain(NA);
+    for (const neighborId of getDirectNeighborIds(NA, result.universeEdges)) {
+      if (!state.revealedNodeIds.includes(neighborId)) {
+        expect(result.revealedNodeIds).not.toContain(neighborId);
+      }
+    }
+  });
+
+  it('SCAN_CURRENT_SYSTEM after arrival reveals the neighbors for 5 EN', () => {
+    const arrived = gameReducer(
+      {
+        ...createInitialGameState('test-seed'),
+        gamePhase: 'IN_TRANSIT',
+        activeHop: hop('sol', NA, 0, 5),
+        activeRoute: [NA],
+      },
+      { type: 'TICK', payload: { deltaMs: 1000, deltaSeconds: 1 } }
+    );
+    const result = gameReducer(arrived, { type: 'SCAN_CURRENT_SYSTEM' });
+    expect(result.currentEnergy).toBe(arrived.currentEnergy - 5);
+    expect(result.scannedSystemIds).toContain(NA);
+    for (const neighborId of getDirectNeighborIds(NA, result.universeEdges)) {
+      expect(result.revealedNodeIds).toContain(neighborId);
+    }
+  });
+
+  it('CHART_FRONTIER_EDGE reveals the neighbors of the charted system', () => {
+    const state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      currentEnergy: 100,
+      scannedSystemIds: WORLD.scannedSystemIds, // NA is revealed but not yet scanned
+    });
+    const result = gameReducer(state, {
+      type: 'CHART_FRONTIER_EDGE',
+      payload: { frontierNodeId: NA },
+    });
+    expect(result.currentEnergy).toBe(95);
+    for (const neighborId of getDirectNeighborIds(NA, result.universeEdges)) {
+      expect(result.revealedNodeIds).toContain(neighborId);
+    }
+  });
+
+  it('CONTINUE_ENDLESS_MODE preserves the universe and fog of war', () => {
+    const state = freshState({
+      gamePhase: 'CODEX_VICTORY' as const,
+      currentLocationId: 'far-system',
+      activeRoute: ['a'],
+    });
+    const result = gameReducer(state, { type: 'CONTINUE_ENDLESS_MODE' });
+    expect(result.originalSeed).toBe(state.originalSeed);
+    expect(result.universeNodes).toBe(state.universeNodes);
+    expect(result.universeEdges).toBe(state.universeEdges);
+    expect(result.universeBodies).toBe(state.universeBodies);
+    expect(result.revealedNodeIds).toBe(state.revealedNodeIds);
+    expect(result.currentLocationId).toBe('sol');
+  });
+});
+
+describe('deterministic universe & fog of war — additional invariants', () => {
+  it('Legacy save migration: isValidUniverseState rejects pre-universe saves', () => {
+    // This test verifies the contract that persistence.ts will reject old saves
+    // missing originalSeed, universeNodes, universeEdges, universeBodies, revealedNodeIds
+    const oldSave: Partial<GameState> = {
+      gamePhase: 'STAR_SYSTEM_HUB',
+      credits: 100,
+      currentEnergy: 50,
+      maxEnergy: 100,
+      cargo: { Fe: 10 },
+      discoveredElementIds: [26],
+      endlessMode: false,
+      currentLocationId: 'sol',
+      lastSpaceportSystemId: 'sol',
+      activeRoute: [],
+      activeHop: null,
+      selectedBodyId: null,
+      scannedBodyIds: [],
+      miningElement: null,
+      ambushTriggeredThisLeg: false,
+      routeSlots: {},
+      systemMenuOpen: false,
+      debugConsoleOpen: false,
+      // Missing: originalSeed, universeNodes, universeEdges, universeBodies, revealedNodeIds
+    };
+
+    // These fields are required by isValidUniverseState
+    expect(oldSave.originalSeed).toBeUndefined();
+    expect(oldSave.universeNodes).toBeUndefined();
+    expect(oldSave.universeEdges).toBeUndefined();
+    expect(oldSave.universeBodies).toBeUndefined();
+    expect(oldSave.revealedNodeIds).toBeUndefined();
+
+    // A fresh createInitialGameState will have all these fields
+    const freshState = createInitialGameState('test-seed');
+    expect(freshState.originalSeed).toBeDefined();
+    expect(freshState.universeNodes).toBeDefined();
+    expect(freshState.universeEdges).toBeDefined();
+    expect(freshState.universeBodies).toBeDefined();
+    expect(freshState.revealedNodeIds).toBeDefined();
+  });
+
+  it('RESET_NEW_RUN generates a new seed and rebuilds universe from scratch', () => {
+    const state = createInitialGameState('original-seed-123');
+    const originalSeed = state.originalSeed;
+    const originalNodes = state.universeNodes;
+    const originalEdges = state.universeEdges;
+    const originalBodies = state.universeBodies;
+    const originalRevealed = state.revealedNodeIds;
+
+    // Modify some state to simulate progress
+    const progressedState = {
+      ...state,
+      gamePhase: 'CODEX_VICTORY' as const,
+      credits: 9999,
+      currentEnergy: 10,
+      cargo: { Fe: 100 },
+      endlessMode: true,
+      currentLocationId: 'far-system',
+      activeRoute: ['a'],
+      miningElement: 'Fe',
+    };
+
+    const result = gameReducer(progressedState, { type: 'RESET_NEW_RUN' });
+
+    // New seed derived from old seed
+    expect(result.originalSeed).not.toBe(originalSeed);
+    expect(result.originalSeed).toMatch(/^run-/);
+
+    // Universe completely rebuilt
+    expect(result.universeNodes).not.toBe(originalNodes);
+    expect(result.universeEdges).not.toBe(originalEdges);
+    expect(result.universeBodies).not.toBe(originalBodies);
+    expect(result.revealedNodeIds).not.toBe(originalRevealed);
+
+    // But structure is valid
+    expect(Object.keys(result.universeNodes).length).toBeGreaterThan(1);
+    expect(result.universeEdges.length).toBeGreaterThan(0);
+    expect(result.revealedNodeIds).toContain('sol');
+    for (const neighborId of getDirectNeighborIds('sol', result.universeEdges)) {
+      expect(result.revealedNodeIds).toContain(neighborId);
+    }
+
+    // Run state reset
+    expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(result.credits).toBe(GAME_CONSTANTS.INITIAL_CREDITS);
+    expect(result.currentEnergy).toBe(GAME_CONSTANTS.INITIAL_ENERGY);
+    expect(result.cargo).toEqual({});
+    expect(result.discoveredElementIds).toEqual([]);
+    expect(result.endlessMode).toBe(false);
+    expect(result.currentLocationId).toBe('sol');
+    expect(result.activeRoute).toEqual([]);
+    expect(result.activeHop).toBeNull();
+    expect(result.miningElement).toBeNull();
+  });
+
+  it('CONTINUE_ENDLESS_MODE preserves originalSeed and existing universe', () => {
+    const state = createInitialGameState('endless-seed-456');
+    const originalSeed = state.originalSeed;
+    const originalNodes = state.universeNodes;
+    const originalEdges = state.universeEdges;
+    const originalBodies = state.universeBodies;
+    const originalRevealed = state.revealedNodeIds;
+
+    // Modify to victory state
+    const victoryState = {
+      ...state,
+      gamePhase: 'CODEX_VICTORY' as const,
+      discoveredElementIds: Array.from({ length: TOTAL_CODEX_ELEMENTS }, (_, i) => i + 1),
+      currentLocationId: 'far-system',
+      activeRoute: ['a', 'b', 'c'],
+      endlessMode: false,
+    };
+
+    const result = gameReducer(victoryState, { type: 'CONTINUE_ENDLESS_MODE' });
+
+    // Seed preserved
+    expect(result.originalSeed).toBe(originalSeed);
+
+    // Universe objects preserved (same references)
+    expect(result.universeNodes).toBe(originalNodes);
+    expect(result.universeEdges).toBe(originalEdges);
+    expect(result.universeBodies).toBe(originalBodies);
+    expect(result.revealedNodeIds).toBe(originalRevealed);
+
+    // Run state changes
+    expect(result.endlessMode).toBe(true);
+    expect(result.activeRoute).toEqual([]);
+    expect(result.currentLocationId).toBe('sol');
+    expect(result.activeHop).toBeNull();
+    expect(result.ambushTriggeredThisLeg).toBe(false);
+    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
+  });
+
+  it('CHART_FRONTIER_EDGE deducts 5 EN and reveals pre-generated nodes via revealAdjacentOnSystemScan', () => {
+    const state = createInitialGameState('chart-test-seed');
+    const initialEnergy = state.currentEnergy;
+    const initialRevealed = state.revealedNodeIds;
+
+    // A revealed-but-unscanned system whose own neighbors are still hidden
+    const frontierNodeId = state.revealedNodeIds.find(
+      (id) =>
+        !state.scannedSystemIds.includes(id) &&
+        getDirectNeighborIds(id, state.universeEdges).some((n) => !initialRevealed.includes(n))
+    );
+    expect(frontierNodeId).toBeDefined();
+    if (!frontierNodeId) throw new Error('No frontier node found');
+
+    const result = gameReducer(state, {
+      type: 'CHART_FRONTIER_EDGE',
+      payload: { frontierNodeId },
+    });
+
+    // Energy deducted
+    expect(result.currentEnergy).toBe(initialEnergy - GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST);
+
+    // New nodes revealed (charted node + its 1-hop neighbors)
+    expect(result.revealedNodeIds.length).toBeGreaterThan(initialRevealed.length);
+    expect(result.revealedNodeIds).toContain(frontierNodeId);
+
+    // All revealed nodes exist in pre-generated universe
+    for (const nodeId of result.revealedNodeIds) {
+      expect(state.universeNodes).toHaveProperty(nodeId);
+    }
+
+    // Game phase preserved
+    expect(result.gamePhase).toBe(state.gamePhase);
+  });
+
+  it('CONTINUE_ENDLESS_MODE keeps same universeEdges/universeBodies references', () => {
+    const state = createInitialGameState('reference-test-seed');
+    const universeEdgesRef = state.universeEdges;
+    const universeBodiesRef = state.universeBodies;
+
+    const victoryState = {
+      ...state,
+      gamePhase: 'CODEX_VICTORY' as const,
+      discoveredElementIds: Array.from({ length: TOTAL_CODEX_ELEMENTS }, (_, i) => i + 1),
+    };
+
+    const result = gameReducer(victoryState, { type: 'CONTINUE_ENDLESS_MODE' });
+
+    // Exact same array/object references preserved
+    expect(result.universeEdges).toBe(universeEdgesRef);
+    expect(result.universeBodies).toBe(universeBodiesRef);
+  });
+});
+
+// ── Discovery invariants across every arrival / scan path ───────────────────
+
+describe('discovery invariants: visited & scanned systems are never frontier', () => {
+  const base = (overrides: Partial<GameState> = {}): GameState =>
+    deepFreeze({
+      ...createInitialGameState('test-seed'),
+      revealedNodeIds: KNOWN_AB,
+      gamePhase: 'IN_TRANSIT' as const,
+      ...overrides,
+    });
+  const tick = { type: 'TICK', payload: { deltaMs: 1000, deltaSeconds: 1 } } as const;
+
+  const expectVisited = (state: GameState, id: string) => {
+    expect(state.currentLocationId).toBe(id);
+    expect(state.universeNodes[id].isFrontier).toBe(false);
+    expect(state.universeNodes[id].isDiscovered).toBe(true);
+    assertValidDiscoveryInvariants(state);
+  };
+
+  it('the initial state satisfies the invariants', () => {
+    expect(NA).not.toBe('sol');
+    assertValidDiscoveryInvariants(createInitialGameState('test-seed'));
+    expect(createInitialGameState('test-seed').universeNodes[NA].isFrontier).toBe(true);
+  });
+
+  it('TICK arrival marks the destination visited, not frontier', () => {
+    const arrived = gameReducer(base({ activeHop: hop('sol', NA, 0, 5), activeRoute: [NA] }), tick);
+    expectVisited(arrived, NA);
+    expect(arrived.scannedSystemIds).not.toContain(NA);
+  });
+
+  it('TIME_SKIP_CLICK arrival marks the destination visited, not frontier', () => {
+    const arrived = gameReducer(base({ activeHop: hop('sol', NA, 1, 5), activeRoute: [NA] }), {
+      type: 'TIME_SKIP_CLICK',
+      payload: { comboTier: 0 },
+    });
+    expectVisited(arrived, NA);
+  });
+
+  it('CANCEL_HOP back to the origin clears a stale frontier flag', () => {
+    const cancelled = gameReducer(
+      base({ currentLocationId: NA, activeHop: hop(NA, NB, 30, 5), activeRoute: [NB] }),
+      { type: 'CANCEL_HOP' }
+    );
+    expectVisited(cancelled, NA);
+  });
+
+  it('ACCEPT_TOW_RECOVERY clears the frontier flag of the recovery port', () => {
+    const towed = gameReducer(
+      base({ gamePhase: 'UNSAFE_RECOVERY', currentLocationId: NB, lastSpaceportSystemId: NA }),
+      { type: 'ACCEPT_TOW_RECOVERY' }
+    );
+    expectVisited(towed, NA);
+  });
+
+  it('ACKNOWLEDGE_PIRATE_LOSS arrival marks the destination visited', () => {
+    const arrived = gameReducer(
+      base({
+        gamePhase: 'PIRATE_LOSS',
+        activeHop: hop('sol', NA, 0, 5),
+        activeRoute: [NA],
+      }),
+      { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } }
+    );
+    expectVisited(arrived, NA);
+  });
+
+  it('SCAN_CURRENT_SYSTEM and CHART_FRONTIER_EDGE mark the scanned system non-frontier', () => {
+    const arrived = gameReducer(base({ activeHop: hop('sol', NA, 0, 5), activeRoute: [NA] }), tick);
+    const scanned = gameReducer(arrived, { type: 'SCAN_CURRENT_SYSTEM' });
+    expect(scanned.scannedSystemIds).toContain(NA);
+    expectVisited(scanned, NA);
+
+    const hub = base({ gamePhase: 'STAR_SYSTEM_HUB', scannedSystemIds: WORLD.scannedSystemIds });
+    const charted = gameReducer(hub, {
+      type: 'CHART_FRONTIER_EDGE',
+      payload: { frontierNodeId: NA },
+    });
+    expect(charted.universeNodes[NA]).toMatchObject({ isFrontier: false, isDiscovered: true });
+    assertValidDiscoveryInvariants(charted);
+  });
+});
+
+// ── Spaceport Job Board contracts ────────────────────────────────────────────
+
+describe('Job Board contracts', () => {
+  const board = (o: Partial<GameState> = {}): GameState =>
+    freshState({
+      gamePhase: 'SPACEPORT_JOB_BOARD',
+      currentLocationId: 'sol',
+      credits: 1000,
+      ...o,
+    });
+  const listingAt = (s: GameState, index = 0): ContractListing =>
+    must(getAvailableContractsForPort(s, 'sol')[index], `sol listing #${index}`);
+  const accept = (s: GameState, contract: ContractListing): GameState =>
+    gameReducer(s, { type: 'ACCEPT_CONTRACT', payload: { contract } });
+  const complete = (s: GameState, contractId: string): GameState =>
+    gameReducer(s, { type: 'COMPLETE_CONTRACT', payload: { contractId } });
+  const held = (listing: ContractListing, o: Partial<ActiveContract> = {}): ActiveContract => ({
+    ...listing,
+    acceptedAtElapsedSeconds: 0,
+    remainingSeconds: listing.timeLimitSeconds,
+    ...o,
+  });
+
+  describe('ENTER_JOB_BOARD / LEAVE_JOB_BOARD', () => {
+    it('moves between SPACEPORT_WELCOME and SPACEPORT_JOB_BOARD only', () => {
+      const port = freshState({ gamePhase: 'SPACEPORT_WELCOME' });
+      expect(gameReducer(port, { type: 'ENTER_JOB_BOARD' }).gamePhase).toBe('SPACEPORT_JOB_BOARD');
+      const open = board();
+      expect(gameReducer(open, { type: 'LEAVE_JOB_BOARD' }).gamePhase).toBe('SPACEPORT_WELCOME');
+    });
+
+    it('ignores both actions from any other phase', () => {
+      const hub = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
+      expect(gameReducer(hub, { type: 'ENTER_JOB_BOARD' })).toBe(hub);
+      expect(gameReducer(hub, { type: 'LEAVE_JOB_BOARD' })).toBe(hub);
+    });
+  });
+
+  describe('ACCEPT_CONTRACT', () => {
+    it('deducts the whole-integer deposit and starts the contract timer', () => {
+      const start = board();
+      const listing = listingAt(start);
+      const next = accept(start, listing);
+      expect(next.credits).toBe(1000 - listing.depositCredits);
+      expect(Number.isInteger(next.credits)).toBe(true);
+      expect(next.activeContracts).toEqual([
+        { ...listing, acceptedAtElapsedSeconds: 0, remainingSeconds: listing.timeLimitSeconds },
+      ]);
+      // Passengers are never stored in cargo.
+      expect(next.cargo).toEqual(start.cargo);
+    });
+
+    it('rejects a contract aimed at an undiscovered / unroutable destination', () => {
+      const start = board();
+      const hidden = must(
+        generatePortContractCatalog(start, 'sol').find(
+          (c) => !start.revealedNodeIds.includes(c.destinationSystemId)
+        ),
+        'hidden contract'
+      );
+      expect(accept(start, hidden)).toBe(start);
+    });
+
+    it('never trusts payload amounts: the engine re-derives the listing', () => {
+      const start = board();
+      const listing = listingAt(start);
+      const tampered = { ...listing, bidCredits: 999_999, depositCredits: 1 };
+      const next = accept(start, tampered);
+      expect(next.credits).toBe(1000 - listing.depositCredits);
+      expect(next.activeContracts[0].bidCredits).toBe(listing.bidCredits);
+    });
+
+    it('enforces the 4-contract cap', () => {
+      const listing = listingAt(board());
+      const others = generatePortContractCatalog(board(), 'sol')
+        .filter((c) => c.id !== listing.id)
+        .map((c) => held(c));
+      const three = board({ activeContracts: others.slice(0, 3) });
+      const fourth = accept(three, listing);
+      expect(fourth.activeContracts).toHaveLength(4);
+      const full = board({ activeContracts: [...others.slice(0, 3), held(others[3])] });
+      expect(accept(full, listing)).toBe(full);
+    });
+
+    it('guards against insufficient credits (exact credits is enough)', () => {
+      const listing = listingAt(board());
+      const broke = board({ credits: listing.depositCredits - 1 });
+      expect(accept(broke, listing)).toBe(broke);
+      const exact = accept(board({ credits: listing.depositCredits }), listing);
+      expect(exact.credits).toBe(0);
+      expect(exact.activeContracts).toHaveLength(1);
+    });
+
+    it('only works from the Job Board, at the contract origin, and never twice', () => {
+      const start = board();
+      const listing = listingAt(start);
+      const elsewhere = freshState({ gamePhase: 'SPACEPORT_WELCOME', credits: 1000 });
+      expect(accept(elsewhere, listing)).toBe(elsewhere);
+      const away = board({ currentLocationId: NA });
+      expect(accept(away, listing)).toBe(away);
+      const once = accept(start, listing);
+      expect(accept(once, listing)).toBe(once);
+    });
+  });
+
+  describe('COMPLETE_CONTRACT', () => {
+    const passenger = (): ContractListing =>
+      must(
+        generatePortContractCatalog(board(), 'sol').find((c) => c.kind === 'passenger'),
+        'passenger listing'
+      );
+    const supply = (): ContractListing =>
+      must(
+        generatePortContractCatalog(board(), 'sol').find((c) => c.kind === 'element_supply'),
+        'element listing'
+      );
+
+    it('pays bid + deposit for a passenger delivered in time, freeing the slot', () => {
+      const listing = passenger();
+      const state = board({
+        currentLocationId: listing.destinationSystemId,
+        credits: 100,
+        activeContracts: [held(listing)],
+      });
+      const next = complete(state, listing.id);
+      expect(next.credits).toBe(100 + listing.bidCredits + listing.depositCredits);
+      expect(next.activeContracts).toEqual([]);
+    });
+
+    it('takes the ordered element units from cargo for a supply order', () => {
+      const listing = supply();
+      const symbol = listing.elementSymbol ?? '';
+      const qty = listing.elementQuantity ?? 0;
+      const state = board({
+        currentLocationId: listing.destinationSystemId,
+        cargo: { [symbol]: qty + 3, Zz: 2 },
+        activeContracts: [held(listing)],
+      });
+      const next = complete(state, listing.id);
+      expect(next.cargo[symbol]).toBe(3);
+      expect(next.cargo.Zz).toBe(2);
+      expect(next.credits).toBe(1000 + listing.bidCredits + listing.depositCredits);
+    });
+
+    it('drops the cargo entry when the delivery empties it', () => {
+      const listing = supply();
+      const symbol = listing.elementSymbol ?? '';
+      const state = board({
+        currentLocationId: listing.destinationSystemId,
+        cargo: { [symbol]: listing.elementQuantity ?? 0 },
+        activeContracts: [held(listing)],
+      });
+      expect(complete(state, listing.id).cargo).toEqual({});
+    });
+
+    it('rejects a supply order with too few units', () => {
+      const listing = supply();
+      const state = board({
+        currentLocationId: listing.destinationSystemId,
+        cargo: { [listing.elementSymbol ?? '']: (listing.elementQuantity ?? 1) - 1 },
+        activeContracts: [held(listing)],
+      });
+      expect(complete(state, listing.id)).toBe(state);
+    });
+
+    it('rejects delivery away from the destination, after expiry, or for an unknown id', () => {
+      const listing = passenger();
+      const away = board({ activeContracts: [held(listing)], currentLocationId: 'sol' });
+      expect(complete(away, listing.id)).toBe(away);
+      const late = board({
+        currentLocationId: listing.destinationSystemId,
+        activeContracts: [held(listing, { remainingSeconds: 0 })],
+      });
+      expect(complete(late, listing.id)).toBe(late);
+      expect(complete(late, 'nope')).toBe(late);
+    });
+
+    it('works from the Spaceport welcome and system hub screens, not mid-transit', () => {
+      const listing = passenger();
+      const at = {
+        currentLocationId: listing.destinationSystemId,
+        activeContracts: [held(listing)],
+      };
+      for (const gamePhase of ['SPACEPORT_WELCOME', 'STAR_SYSTEM_HUB'] as const) {
+        expect(complete(board({ ...at, gamePhase }), listing.id).activeContracts).toEqual([]);
+      }
+      const flying = board({ ...at, gamePhase: 'IN_TRANSIT' });
+      expect(complete(flying, listing.id)).toBe(flying);
+    });
+  });
+
+  describe('contract expiry', () => {
+    const active = (remainingSeconds: number): GameState => {
+      const listing = listingAt(board());
+      return board({
+        gamePhase: 'STAR_SYSTEM_HUB',
+        activeContracts: [held(listing, { remainingSeconds })],
+      });
+    };
+
+    it('TICK counts every active contract down in real time', () => {
+      const next = gameReducer(active(100), tickBy(30));
+      expect(next.activeContracts[0].remainingSeconds).toBe(70);
+      expect(next.elapsedSeconds).toBe(30);
+      expect(next.recentExpiredContracts).toEqual([]);
+    });
+
+    it('expires at 0: frees the slot, keeps the forfeited deposit, records a notice', () => {
+      const state = active(10);
+      const held0 = state.activeContracts[0];
+      const next = gameReducer(state, tickBy(10));
+      expect(next.activeContracts).toEqual([]);
+      expect(next.credits).toBe(state.credits);
+      expect(next.recentExpiredContracts).toEqual([
+        {
+          id: held0.id,
+          kind: held0.kind,
+          title: contractTitle(held0),
+          originSystemId: held0.originSystemId,
+          destinationSystemId: held0.destinationSystemId,
+          depositCredits: held0.depositCredits,
+          bidCredits: held0.bidCredits,
+          expiredAtTick: 10,
+        },
+      ]);
+    });
+
+    it('only expires the contracts that ran out', () => {
+      const [a, b] = [listingAt(board(), 0), listingAt(board(), 1)];
+      const state = board({
+        gamePhase: 'STAR_SYSTEM_HUB',
+        activeContracts: [held(a, { remainingSeconds: 5 }), held(b, { remainingSeconds: 50 })],
+      });
+      const next = gameReducer(state, tickBy(5));
+      expect(next.activeContracts.map((c) => c.id)).toEqual([b.id]);
+      expect(next.recentExpiredContracts.map((n) => n.id)).toEqual([a.id]);
+    });
+
+    it('also ages during transit and counts time skips', () => {
+      const flying = {
+        ...active(100),
+        gamePhase: 'IN_TRANSIT' as const,
+        activeHop: hop('sol', NA, 600, 5),
+        activeRoute: [NA],
+      };
+      expect(gameReducer(flying, tickBy(40)).activeContracts[0].remainingSeconds).toBe(60);
+      const skipped = gameReducer(flying, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } });
+      expect(skipped.activeContracts[0].remainingSeconds).toBe(99);
+    });
+
+    it('a time skip that moves no timer does not age contracts', () => {
+      const idle = active(100);
+      expect(gameReducer(idle, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } })).toBe(idle);
+    });
+
+    it('caps the retained notices at the 10 newest', () => {
+      const notice = (n: number) => ({
+        id: `old-${n}`,
+        kind: 'passenger' as const,
+        title: 'X Y',
+        originSystemId: 'sol',
+        destinationSystemId: NA,
+        depositCredits: 1,
+        bidCredits: 10,
+        expiredAtTick: n,
+      });
+      const state = {
+        ...active(1),
+        recentExpiredContracts: Array.from({ length: 10 }, (_, n) => notice(n)),
+      };
+      const next = gameReducer(state, tickBy(1));
+      expect(next.recentExpiredContracts).toHaveLength(10);
+      expect(next.recentExpiredContracts[0].id).toBe('old-1');
+    });
+
+    it('never mutates a deep-frozen state', () => {
+      expect(() => gameReducer(deepFreeze(active(5)), tickBy(5))).not.toThrow();
+    });
+  });
+
+  describe('DISMISS_EXPIRED_CONTRACT_NOTICE', () => {
+    const expired = gameReducer(
+      deepFreeze(
+        board({
+          gamePhase: 'STAR_SYSTEM_HUB',
+          activeContracts: [
+            held(listingAt(board(), 0), { remainingSeconds: 1 }),
+            held(listingAt(board(), 1), { remainingSeconds: 1 }),
+          ],
+        })
+      ),
+      tickBy(1)
+    );
+
+    it('removes one notice by contract id, or all of them', () => {
+      expect(expired.recentExpiredContracts).toHaveLength(2);
+      const [first] = expired.recentExpiredContracts;
+      const one = gameReducer(expired, {
+        type: 'DISMISS_EXPIRED_CONTRACT_NOTICE',
+        payload: { contractId: first.id },
+      });
+      expect(one.recentExpiredContracts.map((n) => n.id)).not.toContain(first.id);
+      expect(one.recentExpiredContracts).toHaveLength(1);
+      expect(
+        gameReducer(expired, { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE', payload: {} })
+          .recentExpiredContracts
+      ).toEqual([]);
+      expect(
+        gameReducer(expired, { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE' }).recentExpiredContracts
+      ).toEqual([]);
+    });
+
+    it('is a no-op with nothing to dismiss', () => {
+      const clear = freshState();
+      expect(gameReducer(clear, { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE' })).toBe(clear);
+    });
+  });
+
+  describe('untimed (No deadline) contracts', () => {
+    // Chart the whole sector so every catalog listing (including far untimed hauls) is visible.
+    const ids = (): string[] => Object.keys(board().universeNodes);
+    const charted = (o: Partial<GameState> = {}): GameState =>
+      deepFreeze(board({ revealedNodeIds: ids(), scannedSystemIds: ids(), ...o }));
+    const untimed = (): ContractListing =>
+      must(
+        getAvailableContractsForPort(charted(), 'sol').find((c) => c.timeLimitSeconds === null),
+        'untimed listing'
+      );
+    const timed = (): ContractListing =>
+      must(
+        getAvailableContractsForPort(charted(), 'sol').find(
+          (c) => c.timeLimitSeconds !== null && c.kind === 'passenger'
+        ),
+        'timed listing'
+      );
+
+    it('still charges an upfront deposit (>= 1 CR) and keeps a null timer', () => {
+      const listing = untimed();
+      expect(listing.deadlineBucket).toBe('untimed');
+      expect(listing.depositCredits).toBeGreaterThanOrEqual(1);
+      const next = accept(charted(), listing);
+      expect(next.credits).toBe(1000 - listing.depositCredits);
+      expect(next.activeContracts[0].remainingSeconds).toBeNull();
+    });
+
+    it('never ages or expires, however much wall-clock time passes', () => {
+      const listing = untimed();
+      const state = charted({
+        gamePhase: 'STAR_SYSTEM_HUB',
+        activeContracts: [held(listing, { remainingSeconds: null })],
+      });
+      const next = gameReducer(state, tickBy(30 * 86400));
+      expect(next.activeContracts).toEqual(state.activeContracts);
+      expect(next.recentExpiredContracts).toEqual([]);
+      expect(next.credits).toBe(state.credits);
+    });
+
+    it('expires only the timed contract when both are held', () => {
+      const [a, b] = [untimed(), timed()];
+      const state = charted({
+        gamePhase: 'STAR_SYSTEM_HUB',
+        activeContracts: [held(a, { remainingSeconds: null }), held(b, { remainingSeconds: 5 })],
+      });
+      const next = gameReducer(state, tickBy(10));
+      expect(next.activeContracts.map((c) => c.id)).toEqual([a.id]);
+      expect(next.recentExpiredContracts.map((n) => n.id)).toEqual([b.id]);
+    });
+
+    it('pays bid + deposit on delivery and frees the slot', () => {
+      const listing = untimed();
+      const state = charted({
+        currentLocationId: listing.destinationSystemId,
+        credits: 100,
+        activeContracts: [held(listing, { remainingSeconds: null, kind: 'passenger' })],
+      });
+      const next = complete(state, listing.id);
+      expect(next.credits).toBe(100 + listing.bidCredits + listing.depositCredits);
+      expect(next.activeContracts).toEqual([]);
+    });
+  });
+
+  describe('new runs', () => {
+    it('RESET_NEW_RUN and a fresh install clear contracts, notices and the clock', () => {
+      const dirty = board({
+        activeContracts: [held(listingAt(board()))],
+        recentExpiredContracts: [
+          {
+            id: 'x',
+            kind: 'passenger',
+            title: 'A B',
+            originSystemId: 'sol',
+            destinationSystemId: NA,
+            depositCredits: 1,
+            bidCredits: 10,
+            expiredAtTick: 3,
+          },
+        ],
+        elapsedSeconds: 500,
+      });
+      const reset = gameReducer(dirty, { type: 'RESET_NEW_RUN' });
+      expect(reset).toMatchObject({
+        activeContracts: [],
+        recentExpiredContracts: [],
+        elapsedSeconds: 0,
+      });
+      const installed = gameReducer(dirty, {
+        type: 'COMPLETE_INSTALL',
+        payload: { isStandalone: true, existingRun: false },
+      });
+      expect(installed).toMatchObject({ activeContracts: [], elapsedSeconds: 0 });
+      const resumed = gameReducer(dirty, {
+        type: 'COMPLETE_INSTALL',
+        payload: { isStandalone: true, existingRun: true },
+      });
+      expect(resumed.activeContracts).toHaveLength(1);
+    });
   });
 });

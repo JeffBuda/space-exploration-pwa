@@ -31,16 +31,13 @@ const IOSInstallGate = ({ onDismiss, isVisible = true }: IOSInstallGateProps) =>
 
   return (
     <div
-      className={cn(
-        'fixed bottom-0 left-0 right-0 z-50 mx-auto max-w-[430px]',
-        'pb-[var(--sab,34px)]'
-      )}
+      className={cn('fixed right-0 bottom-0 left-0 z-50 mx-auto max-w-[430px]', 'pb-(--sab,34px)')}
       role="dialog"
       aria-label="Install app"
     >
       <div className="rounded-t-xl border-t border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 shadow-[0_-4px_20px_rgba(0,0,0,0.5)]">
         <div className="flex items-start gap-3">
-          <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-primary/20">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/20">
             <DownloadCloud className="h-6 w-6 text-primary" />
           </div>
           <div className="min-w-0 flex-1">
@@ -52,7 +49,7 @@ const IOSInstallGate = ({ onDismiss, isVisible = true }: IOSInstallGateProps) =>
           </div>
           <button
             onClick={onDismiss}
-            className="flex-shrink-0 rounded-lg p-1 text-secondary-foreground/60 transition-colors hover:bg-secondary/30"
+            className="shrink-0 rounded-lg p-1 text-secondary-foreground/60 transition-colors hover:bg-secondary/30"
             aria-label="Dismiss"
           >
             <X className="h-5 w-5" />
@@ -83,7 +80,7 @@ const IOSInstallGate = ({ onDismiss, isVisible = true }: IOSInstallGateProps) =>
           </button>
         </div>
       </div>
-      <div className="h-[var(--sab,34px)]" />
+      <div className="h-(--sab,34px)" />
     </div>
   );
 };

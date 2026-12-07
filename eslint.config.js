@@ -7,12 +7,18 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import boundaries from 'eslint-plugin-boundaries';
 import globals from 'globals';
 import eslintConfigPrettier from 'eslint-config-prettier';
-import noDuplicateComponentNames from './eslint-rules/no-duplicate-component-names.js';
+import noDuplicateComponentNames from './eslint-rules/no-duplicate-component-names.cjs';
+import noSetStateInRender from './eslint-rules/no-setstate-in-render.cjs';
+import noEslintDisableWithoutReason from './eslint-rules/no-eslint-disable-without-reason.cjs';
+import noRawHtmlControlsInScreens from './eslint-rules/no-raw-html-controls-in-screens.cjs';
 
 export default tseslint.config(
+  // Stale `eslint-disable` comments are errors, so suppressions never outlive their cause.
+  { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   {
     ignores: [
       'dist',
+      'coverage',
       'storybook-static',
       'node_modules',
       'playwright-report',
@@ -21,10 +27,15 @@ export default tseslint.config(
       '*.config.*',
       '.storybook',
       '.github/tests',
+      '.stryker-tmp',
     ],
   },
   {
-    extends: [js.configs.recommended, ...tseslint.configs.recommended],
+    extends: [
+      js.configs.recommended,
+      ...tseslint.configs.strictTypeChecked,
+      ...tseslint.configs.stylisticTypeChecked,
+    ],
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
       ecmaVersion: 2020,
@@ -46,17 +57,32 @@ export default tseslint.config(
           'no-duplicate-component-names': noDuplicateComponentNames,
         },
       },
+      'no-setstate-in-render': {
+        rules: {
+          'no-setstate-in-render': noSetStateInRender,
+        },
+      },
+      'no-eslint-disable-without-reason': {
+        rules: {
+          'no-eslint-disable-without-reason': noEslintDisableWithoutReason,
+        },
+      },
+      'no-raw-html-controls-in-screens': {
+        rules: {
+          'no-raw-html-controls-in-screens': noRawHtmlControlsInScreens,
+        },
+      },
     },
     settings: {
-      react: { version: '18.3' },
+      react: { version: '19.3' },
       'import/resolver': {
         typescript: {
           alwaysTryTypes: true,
         },
       },
       'boundaries/elements': [
-        { type: 'app', pattern: 'src/App.tsx', mode: 'full' },
-        { type: 'app', pattern: 'src/main.tsx', mode: 'full' },
+        // Shell view-models and screen renderers composed by App.tsx (may use engine + components).
+        { type: 'app', pattern: 'src/app/**' },
         { type: 'engine', pattern: 'src/engine/**' },
         { type: 'db', pattern: 'src/db/**' },
         { type: 'lib', pattern: 'src/lib/**' },
@@ -64,9 +90,26 @@ export default tseslint.config(
         { type: 'hooks', pattern: 'src/hooks/**' },
         { type: 'components', pattern: 'src/components/**' },
         { type: 'stories', pattern: 'src/stories/**' },
+        // Shared Vitest helpers (jsdom setup, deepFreeze) — imported only by *.test files.
+        { type: 'test-support', pattern: 'src/test/**' },
         { type: 'e2e', pattern: 'tests/e2e/**' },
       ],
-      'boundaries/files': [{ category: 'test', pattern: 'src/**/*.test.{ts,tsx}' }],
+      'boundaries/files': [
+        { category: 'test', pattern: 'src/**/*.test.{ts,tsx}' },
+        // Entry files that sit above every layer.
+        { category: 'entry', pattern: ['src/App.tsx', 'src/main.tsx'] },
+        // Engine files that sit below components in the documented layering
+        // (types -> constants -> engine -> hooks -> components), plus pure render-math helpers.
+        {
+          category: 'engine-types',
+          pattern: ['src/engine/**/*.types.ts', 'src/engine/mapTypes.ts'],
+        },
+        { category: 'engine-constants', pattern: 'src/engine/constants.ts' },
+        {
+          category: 'engine-render-math',
+          pattern: ['src/engine/routeEngine.ts', 'src/engine/systemOrbitLayout.ts'],
+        },
+      ],
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
@@ -74,6 +117,11 @@ export default tseslint.config(
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',
       'react-refresh/only-export-components': ['error', { allowConstantExport: true }],
+
+      // ---- Custom rules ----
+      'no-setstate-in-render/no-setstate-in-render': 'error',
+      'no-eslint-disable-without-reason/no-eslint-disable-without-reason': 'error',
+      'no-raw-html-controls-in-screens/no-raw-html-controls-in-screens': 'error',
 
       // ---- Strict TypeScript escape-hatch bans ----
       '@typescript-eslint/no-explicit-any': 'error',
@@ -88,11 +136,26 @@ export default tseslint.config(
       ],
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
-      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+      // Arrow shorthand like `onClick={() => dispatch(x)}` is idiomatic React; statement positions stay banned.
+      '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
+      // Conflicts with `no-non-null-assertion` (this project bans `!`); it would rewrite `as T` into `!`.
+      '@typescript-eslint/non-nullable-type-assertion-style': 'off',
+      // `while (true)` with an inner break/return is idiomatic.
+      '@typescript-eslint/no-unnecessary-condition': [
+        'error',
+        { allowConstantLoopConditions: true },
+      ],
+      // Numbers in templates are safe and ubiquitous in HUD/log text; any/nullish/boolean stay banned.
+      '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        // ignoreRestSiblings: `const { drop, ...keep } = obj` is the idiom for omitting a key.
+        { argsIgnorePattern: '^_', ignoreRestSiblings: true },
+      ],
 
       // ---- SOLID / single-purpose & file-size budgets ----
       complexity: ['error', { max: 20 }],
-      'max-lines': ['warn', { max: 350, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['error', { max: 350, skipBlankLines: true, skipComments: true }],
       'max-lines-per-function': ['error', { max: 200, skipBlankLines: true, skipComments: true }],
       'max-depth': ['error', 5],
       'no-duplicate-imports': 'error',
@@ -103,7 +166,7 @@ export default tseslint.config(
       'react/jsx-no-duplicate-props': 'error',
       'react/no-unstable-nested-components': 'error',
       'react/self-closing-comp': 'error',
-      'react/jsx-no-leaked-render': 'warn',
+      'react/jsx-no-leaked-render': 'error',
       'no-alert': 'error',
 
       // ---- Banned stack drift ----
@@ -146,6 +209,19 @@ export default tseslint.config(
         },
       ],
 
+      // ---- Restrict useEffect to hooks layer ----
+      // Components should be pure; side-effects belong in hooks or the centralized tick loop in App.tsx
+      // useCallback is allowed in components for event handler memoization (standard React pattern)
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.name='useEffect'][callee.type='Identifier'][arguments.length>0]",
+          message:
+            'useEffect is restricted to src/hooks/** and src/App.tsx. Use the centralized tick loop in App.tsx for time-based logic, or move side-effects to a custom hook.',
+        },
+      ],
+
       // ---- Architectural boundary enforcement ----
       'boundaries/no-unknown-files': 'error',
       'boundaries/dependencies': [
@@ -176,8 +252,28 @@ export default tseslint.config(
             // Components: presentation layer — must not import engine or db directly
             // Test files (category: 'test') are exempt from boundary checks
             {
-              from: { element: { type: 'components' }, file: { categories: '!test' } },
+              from: { element: { type: 'components' } },
               disallow: {
+                to: { element: { types: ['engine', 'db'] } },
+              },
+            },
+            // ...except engine types, constants and the pure render-math helpers (the allowlist; any
+            // other engine module, i.e. game logic, stays off limits to components).
+            {
+              from: { element: { type: 'components' } },
+              allow: {
+                to: {
+                  file: {
+                    categories: ['engine-types', 'engine-constants', 'engine-render-math'],
+                  },
+                },
+              },
+            },
+            // ...and test files, which may reach into the engine for fixtures (the LAST matching
+            // policy decides, so this allow must come after the disallow above).
+            {
+              from: { element: { type: 'components' }, file: { categories: 'test' } },
+              allow: {
                 to: { element: { types: ['engine', 'db'] } },
               },
             },
@@ -228,9 +324,30 @@ export default tseslint.config(
     files: ['src/components/**/*.{ts,tsx}'],
     rules: {
       complexity: ['error', { max: 10 }],
-      'max-lines': ['warn', { max: 220, skipBlankLines: true, skipComments: true }],
-      'max-lines-per-function': ['error', { max: 100, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['error', { max: 220, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { max: 150, skipBlankLines: true, skipComments: true }],
       'max-depth': ['error', 4],
+    },
+  },
+  // Allow useEffect in hooks layer and App.tsx (centralized tick loop)
+  {
+    files: ['src/hooks/**/*.{ts,tsx}', 'src/App.tsx'],
+    rules: {
+      'no-restricted-syntax': 'off',
+    },
+  },
+  // Story files are demos and may use useEffect for demo purposes
+  {
+    files: ['src/stories/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': 'off',
+    },
+  },
+  // MiningCycle has a repeating cycle timer that's screen-specific
+  {
+    files: ['src/components/screens/MiningCycle.tsx'],
+    rules: {
+      'no-restricted-syntax': 'off',
     },
   },
   // Storybook demo files get a looser budget
@@ -256,6 +373,23 @@ export default tseslint.config(
     files: ['tests/e2e/*.spec.ts'],
     rules: {
       'max-lines': 'off',
+    },
+  },
+  // Tests, stories and e2e legitimately use no-op callbacks, defensive guards and terse void
+  // expressions; the strict rules that fight that style stay on for production code only.
+  {
+    files: [
+      '**/*.test.{ts,tsx}',
+      'src/stories/**/*.{ts,tsx}',
+      'src/test/**/*.{ts,tsx}',
+      'tests/**/*.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-unnecessary-condition': 'off',
+      '@typescript-eslint/no-confusing-void-expression': 'off',
+      '@typescript-eslint/no-empty-function': 'off',
+      // `expect(obj.method)` / prototype shims are normal in tests; vitest does not bind `this` there.
+      '@typescript-eslint/unbound-method': 'off',
     },
   },
   // ---- Code-level restrictions & immutability for the engine layer ----
@@ -292,7 +426,7 @@ export default tseslint.config(
         },
       ],
       'no-restricted-syntax': [
-        'warn',
+        'error',
         {
           selector:
             'CallExpression[callee.property.name=/^(push|pop|splice|shift|unshift|sort|reverse)$/]',

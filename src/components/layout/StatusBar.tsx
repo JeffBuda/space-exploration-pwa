@@ -30,7 +30,7 @@ export function StatusBar({
     <div
       className={cn(
         'flex flex-col gap-1 border-b border-border bg-background/80 px-3 py-2',
-        'pt-[var(--sat)]'
+        'pt-(--sat)'
       )}
     >
       <div className="flex w-full items-center gap-2">
@@ -49,11 +49,11 @@ export function StatusBar({
           </StatusBadge>
           <span className="text-[10px] text-muted-foreground">EN</span>
         </div>
-        {regenLabel && (
-          <StatusBadge tone="secondary" compact className="flex-shrink-0">
+        {regenLabel ? (
+          <StatusBadge tone="secondary" compact className="shrink-0">
             {regenLabel}
           </StatusBadge>
-        )}
+        ) : null}
       </div>
     </div>
   );

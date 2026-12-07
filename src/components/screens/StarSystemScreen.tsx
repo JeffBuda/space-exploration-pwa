@@ -1,27 +1,42 @@
-import { TopHudBar } from '@/components/game/TopHudBar';
+import { useState } from 'react';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { Globe, Shield, ShieldAlert, Store, ArrowRight, ScanLine } from 'lucide-react';
+import { PillGroup } from '@/components/elements/InputControls';
+import { StarSystemOrbitView } from '@/components/screens/StarSystemOrbitView';
+import { Globe, Shield, ShieldAlert, ScanLine } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { SOL_BODIES, type CelestialBody } from '@/lib/game';
 import type { RouteSummary } from '@/engine/mapTypes';
+import { ReadyDeliveryList } from '@/components/contracts/ReadyDeliveryList';
+import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
+import { ProbeSection, type ProbeSectionProps } from '@/components/probes/ProbeSection';
+
 interface StarSystemScreenProps {
   /** Screen heading: simple system name (e.g. "Sol") */
   systemName: string;
-  /** HUD bar: contextual screen name (e.g. "Star System Hub") */
-  hudSystemName: string;
-  /** HUD bar: current credits */
-  credits: number;
-  /** HUD bar: current energy */
-  energy: number;
-  /** Current system safety classification */
+  /** Stable system id; with `originalSeed` it seeds the host star colour in Orbit View. */
+  systemId?: string;
+  /** World seed, for deterministic Orbit View visuals (star colour, orbit angles). */
+  originalSeed?: string;
+  /** System safety classification; omit until the system has been scanned (badge hidden). */
   systemSafety?: 'Safe' | 'Unsafe';
   /** Whether the current system hosts a Spaceport */
   hasSpaceport?: boolean;
+  /** Celestial bodies in the current system (defaults to the Sol starter set). */
+  bodies?: readonly CelestialBody[];
   /** Active route summary for the "Continue Route" CTA */
   routeSummary?: RouteSummary;
+  /** Id of the body highlighted for the info card (not yet travelled to). */
+  selectedBodyId?: string | null;
+  /** Fired when the player taps a body: selects it for details; travel is a separate CTA. */
   onSelectBody?: (body: CelestialBody) => void;
   onOpenSpaceport?: () => void;
-  onContinueRoute?: () => void;
+  /** Active contracts with delivery status; those due here render as Complete Delivery cards. */
+  deliveries?: readonly DeliveryItem[];
+  nameOf?: SystemNameResolver;
+  onCompleteContract?: (contractId: string) => void;
+  /** Launch Probe control; hidden when omitted. */
+  probeLaunch?: ProbeSectionProps['launch'];
 }
 
 function SafetyBadge({ safety }: { safety: 'Safe' | 'Unsafe' }) {
@@ -39,118 +54,141 @@ function SafetyBadge({ safety }: { safety: 'Safe' | 'Unsafe' }) {
   );
 }
 
+/** Safe / Unsafe tag, shown only once the body has been scanned. */
+function BodySafetyTag({ body }: { body: CelestialBody }) {
+  if (!body.scanned) return null;
+  return body.safety === 'safe' ? (
+    <StatusBadge tone="active" compact>
+      <Shield className="h-3 w-3" /> Safe
+    </StatusBadge>
+  ) : (
+    <StatusBadge tone="destructive" compact>
+      <ShieldAlert className="h-3 w-3" /> Unsafe
+    </StatusBadge>
+  );
+}
+
 function BodyCard({
   body,
+  selected,
   onSelect,
 }: {
   body: CelestialBody;
+  selected?: boolean;
   onSelect?: (b: CelestialBody) => void;
 }) {
   return (
     <ActionButton
       variant="secondary"
+      aria-pressed={selected}
       onClick={() => onSelect?.(body)}
-      className="flex w-full items-center justify-between rounded-lg border border-border bg-muted/30 p-2.5 text-xs transition-colors hover:bg-muted/50"
+      className={cn(
+        'flex w-full items-center justify-between rounded-lg border border-border bg-muted/30 p-2.5 text-xs transition-colors hover:bg-muted/50',
+        selected && 'border-primary ring-1 ring-primary'
+      )}
     >
       <div className="flex items-center gap-2">
         <Globe className="h-4 w-4 text-muted-foreground" />
         <div>
           <div className="font-semibold text-foreground">{body.name}</div>
           <div className="text-[10px] text-muted-foreground">
-            {body.type} · {body.preScanHints.join(', ') || 'No hints'}
+            {body.type} ·{' '}
+            {(body.scanned ? body.minableElements.map((m) => m.symbol) : body.preScanHints).join(
+              ', '
+            ) || 'No hints'}
           </div>
         </div>
       </div>
       <div className="flex items-center gap-1">
-        {body.safety === 'safe' ? (
-          <StatusBadge tone="active" compact>
-            <Shield className="h-3 w-3" /> Safe
-          </StatusBadge>
-        ) : (
-          <StatusBadge tone="destructive" compact>
-            <ShieldAlert className="h-3 w-3" /> Unsafe
-          </StatusBadge>
-        )}
+        <BodySafetyTag body={body} />
         <ScanLine className="h-4 w-4 text-muted-foreground" />
       </div>
     </ActionButton>
   );
 }
 
-function StarSystemActions({
-  hasSpaceport,
-  routeSummary,
-  onOpenSpaceport,
-  onContinueRoute,
+type HubView = 'orbit' | 'list';
+
+const VIEW_OPTIONS = [
+  { value: 'orbit', label: 'Orbit' },
+  { value: 'list', label: 'List' },
+];
+
+function BodyList({
+  bodies,
+  selectedBodyId,
+  onSelectBody,
 }: {
-  hasSpaceport: boolean;
-  routeSummary?: RouteSummary;
-  onOpenSpaceport?: () => void;
-  onContinueRoute?: () => void;
+  bodies: readonly CelestialBody[];
+  selectedBodyId?: string | null;
+  onSelectBody?: (b: CelestialBody) => void;
 }) {
-  const firstLeg = routeSummary?.legs[0];
-  const hasRoute = !!firstLeg;
-  const canAfford = routeSummary?.canAfford ?? false;
   return (
-    <div className="flex w-full gap-2">
-      {hasSpaceport && (
-        <ActionButton variant="secondary" className="flex-1" onClick={onOpenSpaceport}>
-          <Store className="mr-2 h-4 w-4" /> Spaceport
-        </ActionButton>
-      )}
-      {hasRoute && (
-        <ActionButton
-          variant="default"
-          className="flex-1"
-          disabled={!canAfford}
-          onClick={onContinueRoute}
-        >
-          <ArrowRight className="mr-2 h-4 w-4" />
-          {canAfford
-            ? `Continue Route → ${firstLeg.toNodeName} (${firstLeg.energyCost} EN)`
-            : `Insufficient Energy (Need ${routeSummary.energyShortfall} EN)`}
-        </ActionButton>
-      )}
+    <div className="grid w-full gap-1.5">
+      {bodies.map((body) => (
+        <BodyCard
+          key={body.id}
+          body={body}
+          selected={body.id === selectedBodyId}
+          onSelect={onSelectBody}
+        />
+      ))}
     </div>
   );
 }
 
 /**
  * StarSystemScreen — orbital hub at a star system (STAR_SYSTEM_HUB).
- * Shows system name + safety badge, celestial bodies with pre-scan spectral
- * resource hints, Select Body per body, Enter Spaceport (when the system has
- * one), and a contextual Continue Route CTA when queued legs remain.
+ * Shows system name + safety badge (once the system is scanned) and the celestial bodies either as a zoomable
+ * Orbit View (default) or the vertical List View, switched by a top-right toggle.
+ * CTA buttons (Continue Route, Open Star Chart, Back to Spaceport) are rendered via the
+ * Screen's actionDock prop.
  */
 export function StarSystemScreen({
-  systemName = 'Sol',
-  hudSystemName = 'Star System Hub',
-  credits = 0,
-  energy = 0,
-  systemSafety = 'Safe',
-  hasSpaceport = false,
-  routeSummary,
+  systemName,
+  systemId = 'sol',
+  originalSeed = 'sol-prime-001',
+  systemSafety,
+  bodies = SOL_BODIES,
+  selectedBodyId,
   onSelectBody,
-  onOpenSpaceport,
-  onContinueRoute,
+  deliveries = [],
+  nameOf = (id) => id,
+  onCompleteContract,
+  probeLaunch,
 }: StarSystemScreenProps) {
+  const [view, setView] = useState<HubView>('orbit');
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4 pt-14">
-      <TopHudBar systemName={hudSystemName} credits={credits} energy={energy} />
-      <div className="flex items-center gap-2 text-center">
-        <SafetyBadge safety={systemSafety} />
-        <h2 className="text-lg font-bold text-foreground">{systemName}</h2>
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
+      <div className="flex w-full items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          {systemSafety ? <SafetyBadge safety={systemSafety} /> : null}
+          <h2 className="text-lg font-bold text-foreground">{systemName}</h2>
+        </div>
+        <PillGroup
+          value={view}
+          onChange={(v) => v && setView(v as HubView)}
+          options={VIEW_OPTIONS}
+          className="flex-nowrap gap-1"
+        />
       </div>
-      <div className="grid w-full gap-1.5">
-        {SOL_BODIES.map((body) => (
-          <BodyCard key={body.id} body={body} onSelect={onSelectBody} />
-        ))}
-      </div>
-      <StarSystemActions
-        hasSpaceport={hasSpaceport}
-        routeSummary={routeSummary}
-        onOpenSpaceport={onOpenSpaceport}
-        onContinueRoute={onContinueRoute}
-      />
+      {view === 'orbit' ? (
+        <StarSystemOrbitView
+          key={systemId}
+          originalSeed={originalSeed}
+          systemId={systemId}
+          systemName={systemName}
+          bodies={bodies}
+          selectedBodyId={selectedBodyId}
+          onSelectBody={onSelectBody}
+        />
+      ) : (
+        <BodyList bodies={bodies} selectedBodyId={selectedBodyId} onSelectBody={onSelectBody} />
+      )}
+      {onCompleteContract ? (
+        <ReadyDeliveryList items={deliveries} nameOf={nameOf} onComplete={onCompleteContract} />
+      ) : null}
+      <ProbeSection launch={probeLaunch} />
     </div>
   );
 }

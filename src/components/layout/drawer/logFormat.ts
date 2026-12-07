@@ -1,51 +1,103 @@
 /**
- * Pure formatting for state-transition log entries displayed in the
- * Captain's Log drawer tab. Kept in a separate module so LogTab.tsx
- * remains a component-only file (React Fast Refresh rule).
+ * Pure formatting for state-transition log entries displayed in the Log drawer
+ * tab. Kept in a separate module so LogTab.tsx remains a component-only file
+ * (React Fast Refresh rule).
  */
+import { lookup } from '@/lib/records';
+import type { CelestialBody } from '@/engine/gameStateMachine.types';
+import type { StarNode } from '@/engine/mapTypes';
+import { describePhaseChange } from '@/lib/phaseLabels';
+import { describeEntry } from './logMessages';
+import { type LogEntry, type LogNames, type RawLogEntry } from './logTypes';
 
-export interface RawLogEntry {
-  timestampMs: number;
-  fromPhase: string;
-  toPhase: string;
-  action: { type: string; payload?: Record<string, unknown> } | undefined;
+export type { LogCategory, LogEntry, LogNames, RawLogEntry } from './logTypes';
+export { LOG_CATEGORY_LABELS } from './logTypes';
+
+/** Fallback names for entries whose ids can no longer be resolved. */
+export const PLAIN_LOG_NAMES: LogNames = { system: (id) => id, body: (id) => id };
+
+/** Name lookups backed by the run's universe (bodies are indexed once, on first use). */
+export function createLogNames(
+  systems: Readonly<Record<string, Pick<StarNode, 'name'>>>,
+  bodiesBySystem: Readonly<Record<string, readonly Pick<CelestialBody, 'id' | 'name'>[]>>
+): LogNames {
+  let bodyNames: Map<string, string> | undefined;
+  return {
+    system: (id) => lookup(systems, id)?.name ?? id,
+    body: (id) => {
+      bodyNames ??= new Map(
+        Object.values(bodiesBySystem).flatMap((bodies) => bodies.map((b) => [b.id, b.name]))
+      );
+      return bodyNames.get(id) ?? id;
+    },
+  };
 }
 
-export interface LogEntry {
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Concise local date and time: "Dec 6 14:32:07". */
+export function formatLogTimestamp(timestampMs: number): string {
+  const date = new Date(timestampMs);
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  return `${MONTHS[date.getMonth()]} ${date.getDate()} ${time}`;
+}
+
+/**
+ * Map a raw state-transition log entry into a human-readable Log row, or null for
+ * steady-state noise (tap and toggle actions that changed nothing worth reporting).
+ */
+export function formatLogEntry(
+  entry: RawLogEntry,
+  names: LogNames = PLAIN_LOG_NAMES
+): LogEntry | null {
+  const described = describeEntry(entry, names);
+  if (!described) return null;
+  return {
+    timestamp: entry.timestampMs,
+    phase: describePhaseChange(entry.fromPhase, entry.toPhase),
+    message: described.message,
+    category: described.category,
+  };
+}
+
+/** A high-priority `CONTRACT_EXPIRED` Log entry (rendered above the log). */
+export interface ContractAlertEntry {
+  id: string;
   timestamp: number;
-  phase: string;
+  kind: 'CONTRACT_EXPIRED';
   message: string;
 }
 
-const ACTION_MESSAGES: Record<string, (payload: Record<string, unknown>) => string> = {
-  SELECT_BODY: (p) => `Selected body ${String(p.bodyId ?? '')}`,
-  EXECUTE_TRADE: (p) =>
-    `${String(p.direction).toUpperCase()} ${Number(p.quantity ?? 0)} ${String(p.symbol ?? '')}`,
-  ADVANCE_MINING: (p) => `Mined ${Number(p.units ?? 0)} ${String(p.elementSymbol ?? '')}`,
-  ENGAGE_WARP: () => 'Engaged warp drive',
-  ENTER_SPACEPORT: () => 'Entered spaceport',
-  UNDOCK_TO_ORBIT: () => 'Undocked to orbit',
-  LEAVE_MARKET: () => 'Left market',
-  TAKE_OFF: () => 'Take off',
-  BACK_TO_SYSTEM: () => 'Returned to system',
-  APPROACH_LANDING: () => 'Approach landing',
-  ABORT_LANDING: () => 'Aborted landing',
-  ACCEPT_TOW_RECOVERY: () => 'Accepted tow recovery',
-  RESET_NEW_RUN: () => 'New run started',
-};
+interface ExpiredNoticeLike {
+  id: string;
+  expiredAtTick: number;
+}
 
-/** Map a raw state-transition log entry into a human-readable Captain's Log row. */
-export function formatLogEntry(entry: RawLogEntry): LogEntry {
-  let message: string;
-  if (entry.action) {
-    const build = ACTION_MESSAGES[entry.action.type];
-    message = build ? build(entry.action.payload ?? {}) : entry.action.type;
-  } else {
-    message = 'Transition';
-  }
-  return {
-    timestamp: entry.timestampMs,
-    phase: `${entry.fromPhase} → ${entry.toPhase}`,
-    message,
-  };
+function asNotices(value: unknown): ExpiredNoticeLike[] {
+  return Array.isArray(value) ? (value as ExpiredNoticeLike[]) : [];
+}
+
+/**
+ * Turn the notices a logged transition ADDED to `recentExpiredContracts` into
+ * `CONTRACT_EXPIRED` alert entries. `describe` words each notice (the shell backs
+ * it with system names and the live slot count), so the Log and the in-screen
+ * alert always read the same.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- N is the caller's notice shape, narrowed from the untyped persisted log diff
+export function formatContractExpiredEntries<N extends ExpiredNoticeLike>(
+  entry: Pick<RawLogEntry, 'timestampMs' | 'stateDiff'>,
+  describe: (notice: N) => string
+): ContractAlertEntry[] {
+  const diff = entry.stateDiff?.recentExpiredContracts;
+  if (!diff) return [];
+  const before = asNotices(diff.prev);
+  return (asNotices(diff.next) as N[])
+    .filter((n) => !before.some((p) => p.id === n.id && p.expiredAtTick === n.expiredAtTick))
+    .map((notice) => ({
+      id: `${notice.id}@${notice.expiredAtTick}`,
+      timestamp: entry.timestampMs,
+      kind: 'CONTRACT_EXPIRED',
+      message: describe(notice),
+    }));
 }

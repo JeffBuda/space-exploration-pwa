@@ -1,6 +1,11 @@
+/// <reference types="vite/client" />
+/// <reference types="vite-plugin-pwa/vanillajs" />
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App';
+import { registerSW } from 'virtual:pwa-register';
+import { App } from './App';
+import { pwaUpdateStore } from './lib/pwaUpdateStore';
+import { startServiceWorker } from './lib/registerServiceWorker';
 import './index.css';
 
 const rootEl = document.getElementById('root');
@@ -12,3 +17,8 @@ ReactDOM.createRoot(rootEl).render(
     <App />
   </React.StrictMode>
 );
+
+// Offline support + update prompt. Production builds only: the dev server has no service worker.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  startServiceWorker({ register: registerSW, store: pwaUpdateStore });
+}

@@ -6,6 +6,37 @@ export interface StarNodeLabelProps {
   isSelected: boolean;
 }
 
+/** The small mono tag under a star's name, or null when it has none. */
+function StarNodeBadge({ node, isCurrent }: { node: StarNode; isCurrent: boolean }) {
+  if (node.hasSpaceport) {
+    return (
+      <text
+        y="30"
+        textAnchor="middle"
+        fill="hsl(var(--primary))"
+        fontSize="7.5"
+        className="font-mono"
+      >
+        [PORT]
+      </text>
+    );
+  }
+  if (node.isFrontier && !isCurrent) {
+    return (
+      <text
+        y="30"
+        textAnchor="middle"
+        fill="hsl(var(--color-warning))"
+        fontSize="7.5"
+        className="font-mono"
+      >
+        [FRONTIER]
+      </text>
+    );
+  }
+  return null;
+}
+
 /** Renders the star name and badges (PORT / FRONTIER). */
 export function StarNodeLabel({ node, isCurrent, isSelected }: StarNodeLabelProps) {
   const color = isCurrent
@@ -16,32 +47,15 @@ export function StarNodeLabel({ node, isCurrent, isSelected }: StarNodeLabelProp
   const weight = isCurrent || isSelected ? 'bold' : 'normal';
 
   return (
-    <g className="pointer-events-none">
+    <g
+      className="star-map-label pointer-events-none"
+      data-node-label="true"
+      data-essential={isCurrent || isSelected}
+    >
       <text y="20" textAnchor="middle" fill={color} fontSize="10" fontWeight={weight}>
         {node.name}
       </text>
-      {node.hasSpaceport && (
-        <text
-          y="30"
-          textAnchor="middle"
-          fill="hsl(var(--primary))"
-          fontSize="7.5"
-          className="font-mono"
-        >
-          [PORT]
-        </text>
-      )}
-      {!node.hasSpaceport && node.isFrontier && (
-        <text
-          y="30"
-          textAnchor="middle"
-          fill="hsl(var(--accent))"
-          fontSize="7.5"
-          className="font-mono"
-        >
-          [FRONTIER]
-        </text>
-      )}
+      <StarNodeBadge node={node} isCurrent={isCurrent} />
     </g>
   );
 }
