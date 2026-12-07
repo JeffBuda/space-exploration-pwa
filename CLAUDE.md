@@ -130,31 +130,34 @@ tests/e2e/            # Playwright journeys against the built PWA
 
 **Every agent MUST follow these rules when creating/managing PRs:**
 
-1. **Invoke `pr-audit-handoff` before review** — whenever opening a PR, preparing a handoff, or finishing a feature/bugfix task for review, invoke and follow the `pr-audit-handoff` skill (`.claude/skills/pr-audit-handoff/SKILL.md`, mirrored at `.agents/skills/pr-audit-handoff/SKILL.md`) before concluding the turn, and include the resulting Principal Dev Audit Bundle as the last substantive section of the PR description.
+1. **Invoke `pr-audit-handoff` before review** — whenever opening a PR, preparing a handoff, or finishing a feature/bugfix task for review, invoke and follow the `pr-audit-handoff` skill (`.claude/skills/pr-audit-handoff/SKILL.md`, mirrored at `.agents/skills/pr-audit-handoff/SKILL.md`) before concluding the turn, and include the resulting Code Review Bundle as the last substantive section of the PR description.
 
 2. **Always create PRs as Draft** — never open a PR as "ready for review" by default. Use `gh pr create --draft` or the equivalent API call.
    - **On successful completion of any work, always create a Draft PR** (after the pre-completion checklist passes and `pr-audit-handoff` has run). Do not stop at a local commit or ask whether to open one; if a PR for the branch already exists, push to it instead.
 
 3. **Never merge PRs without explicit user approval** — after all checks pass, wait for the user to say "merge" or "proceed" before merging. Do not auto-merge.
 
-4. **Structure every PR description as: natural-language summary → audit bundle (last).** After completing implementation work:
+4. **Structure every PR description as: natural-language summary → Pull Request Explanation → Code Review Bundle (last).** After completing implementation work:
    - Open with a natural-language summary of what changed in the PR.
-   - Then invoke the `pr-audit-handoff` skill and append its entire output (the Principal Dev Handoff Bundle in the exact format specified by that skill). The audit bundle **must be the last substantive section** in the PR description so the Principal Dev (Hydrogen) can cross-check against the Living Design & Architecture Bible via the GitHub app without hunting past unrelated text.
-   - The audit bundle must include:
+   - Add a **Pull Request Explanation** section that explains the PR to a reviewer who has not read the diff. It must:
+     - Walk through the new or changed logic in **pseudocode**.
+     - Include at least one **diagram** in Mermaid (GitHub renders it) showing the flow, state transitions, or component relationships the PR touches. Use a flowchart, sequence, or state diagram, whichever fits.
+     - **Call out risks and gaps**: untested paths, behavior changes that could affect existing saves or flows, assumptions, known limitations, and anything deliberately deferred.
+   - Then invoke the `pr-audit-handoff` skill and append its entire output (the Code Review Bundle in the exact format specified by that skill). The bundle **must be the last substantive section** in the PR description so reviewers can cross-check against the Living Design & Architecture Bible via the GitHub app without hunting past unrelated text.
+   - The Code Review Bundle must include:
      - Verification Gate Results (`tsc`, `vitest`, `build`, Anti-Slop Audit)
      - Changed & Created Files (`git diff --stat`)
      - Engine & Type Diffs (verbatim diffs for `src/engine/`, which also holds the shared state and map types)
      - UI / Component Summary (files touched, state consumed, actions dispatched, intentional omissions)
 
-5. **Generate and manage screenshots for every PR using Playwright.** Before creating or updating a PR, capture screenshots of every screen affected by the change so the reviewer can verify visual behavior without running the app:
-   - Build the app: `npm run build`
-   - Serve it locally: `npm run preview -- --port 4173` (keep running in the background)
-   - Launch Playwright against `http://localhost:4173/space-exploration-pwa/` using the iPhone 14 device profile (390×844) defined in `playwright.config.ts`
-   - Navigate to each affected screen. Use the `seedGameRun` helper from `tests/e2e/helpers/seedIndexedDb.ts` to land directly in specific `gamePhase` states (e.g. `STAR_SYSTEM_HUB`, `IN_TRANSIT`, `SPACEPORT_WELCOME`, `LANDED_MINING`)
-   - Capture a full-page screenshot of each affected screen and save to `screenshots/<branch-name>/<screen-name>.png` (e.g. `screenshots/fix/hud-screen-name/system-hub.png`)
-   - **Attach** every screenshot to the PR — paste into the GitHub.com PR editor after creation
-   - **Delete** screenshots from previous versions of the PR that are no longer relevant
-   - **Update** any screenshot whose rendered output changed since the last PR version
-   - Stop the preview server when done
-
-   Screenshots must show the HUD bar screen name clearly so the Principal Dev can verify the fix against the issue.
+5. **Attach mobile + desktop screenshots of changed game areas (conditional).** Apply this rule only when the PR changes UI, screens, HUD, drawers, maps, or styles. Pure engine, data, or docs changes skip it. Screenshots are **never committed**: do not `git add` them and do not write them into `screenshots/`. They are uploaded to the PR with `gh --attach`.
+   - **Model guard:** If you identify as an NVIDIA Nemotron model or a Baidu (ERNIE) model, skip this rule entirely: no screenshot capture and no `--attach` steps.
+   - **CLI check:** Run `gh --version` and confirm `gh` is **v2.99.0 or newer** (the release that added `--attach` to `gh pr create`, `gh pr edit`, and `gh pr comment`), and that `gh auth status` shows write access to the repo. If `gh` is older, `--attach` is unavailable, or auth/permissions block uploads, **explicitly warn the user** in your handoff that image attachments were not possible. Do not commit binary screenshots as a fallback.
+   - **Capture:** Run `npm run build`, then `npm run preview -- --port 4173` (keep it running in the background). Use Playwright against `http://localhost:4173/space-exploration-pwa/` at two viewports, each for every changed game area:
+     - **Mobile:** iPhone 14 profile, 390×844 (`playwright.config.ts`)
+     - **Desktop:** 1280×800
+   - Land on each changed screen with the `seedGameRun` helper from `tests/e2e/helpers/seedIndexedDb.ts` (e.g. `STAR_SYSTEM_HUB`, `IN_TRANSIT`, `SPACEPORT_WELCOME`, `LANDED_MINING`). Each image must show the HUD bar screen name.
+   - Save temporary PNGs only to the gitignored `artifacts/pr-screenshots/` folder (e.g. `artifacts/pr-screenshots/mobile-system-hub.png`, `artifacts/pr-screenshots/desktop-system-hub.png`).
+   - **Attach** on `gh pr create`, `gh pr edit`, or `gh pr comment` with repeatable flags, for both mobile and desktop of each changed screen, for example:
+     `gh pr edit <n> --attach 'artifacts/pr-screenshots/mobile-changed.png#Mobile view' --attach 'artifacts/pr-screenshots/desktop-changed.png#Desktop view'`
+   - Stop the preview server when done.

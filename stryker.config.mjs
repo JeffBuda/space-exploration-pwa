@@ -26,7 +26,7 @@ export default {
   // Reporters: clear-text for human-readable output, progress for CI
   reporters: ['clear-text', 'progress'],
 
-  // Non-blocking baseline thresholds (report exact score in audit bundle)
+  // Non-blocking baseline thresholds (report exact score in the code review bundle)
   thresholds: {
     high: 80,
     low: 65,
