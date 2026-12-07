@@ -32,4 +32,16 @@ describe('resolveHudTitle / resolveHudRegenLabel', () => {
     expect(resolveHudRegenLabel('LANDED_MINING')).toBe('0 EN/m (Mining)');
     expect(resolveHudRegenLabel('STAR_SYSTEM_HUB')).toBeUndefined();
   });
+
+  it('names the body when orbiting or mining it', () => {
+    const base = { locationName: 'Sol', bodyName: 'Kepler b' };
+    expect(resolveHudTitle({ ...base, gamePhase: 'ORBITING_BODY' })).toBe('Orbiting Kepler b');
+    expect(resolveHudTitle({ ...base, gamePhase: 'LANDED_MINING' })).toBe('Mining on Kepler b');
+  });
+
+  it('has a neutral fallback when the body cannot be named', () => {
+    const base = { locationName: 'Sol' };
+    expect(resolveHudTitle({ ...base, gamePhase: 'ORBITING_BODY' })).toBe('Orbiting Body');
+    expect(resolveHudTitle({ ...base, gamePhase: 'LANDED_MINING' })).toBe('Mining on Surface');
+  });
 });

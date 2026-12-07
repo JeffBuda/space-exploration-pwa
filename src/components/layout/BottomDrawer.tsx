@@ -64,7 +64,7 @@ const TAB_LABELS: Record<BottomDrawerTab, string> = {
   nav: 'Nav',
   cargo: 'Cargo',
   chat: 'StarBot',
-  log: 'Debug Log',
+  log: 'Log',
   game: 'Game',
   achievements: 'Goals',
   debug: 'Debug',
@@ -215,14 +215,20 @@ function UnreadBadge({ count }: { count: number }) {
   );
 }
 
+/** Desktop console tab: a short icon + label pill instead of the 44px stacked mobile tab. */
+const COMPACT_TAB_CLASS = 'h-7 min-h-0 min-w-0 flex-none flex-row gap-1.5 px-2.5 py-0 text-xs';
+
 export function DrawerTabTrigger({
   tab,
   onPress,
   unread = 0,
+  compact = false,
 }: {
   tab: BottomDrawerTab;
   onPress: (tab: BottomDrawerTab) => void;
   unread?: number;
+  /** Sleek single-line tab for the desktop docked console. @default false */
+  compact?: boolean;
 }) {
   const Icon = TAB_ICONS[tab];
   const isWipTab = FEATURE_REGISTRY.drawerTabs[tab]?.readiness === 'wip';
@@ -231,9 +237,12 @@ export function DrawerTabTrigger({
       value={tab}
       aria-label={TAB_LABELS[tab]}
       onClick={() => onPress(tab)}
-      className="relative flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center gap-1 rounded-sm px-1 py-1.5 text-[11px] font-medium data-[state=active]:text-primary"
+      className={cn(
+        'relative flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center gap-1 rounded-sm px-1 py-1.5 text-[11px] font-medium data-[state=active]:text-primary',
+        compact && COMPACT_TAB_CLASS
+      )}
     >
-      <Icon className="h-4 w-4" />
+      <Icon className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
       {unread > 0 ? <UnreadBadge count={unread} /> : null}
       <span className="leading-none">{TAB_LABELS[tab]}</span>
       {isWipTab ? (

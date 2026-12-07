@@ -18,8 +18,6 @@ export interface MapProjection {
   readonly project: (point: MapPoint) => MapPoint;
   /** Clamped size multiplier for glyphs (labels, markers, rings). */
   readonly glyphScale: number;
-  /** True when the zoom is wide enough for lane pills and PORT / FRONTIER tags. */
-  readonly showDetailLabels: boolean;
 }
 
 /** Clamp a zoom factor to the supported map zoom range. */
@@ -42,7 +40,6 @@ export function createProjection(transform: ViewportTransform): MapProjection {
       y: transform.y + point.y * transform.scale,
     }),
     glyphScale: glyphScaleFor(transform.scale),
-    showDetailLabels: transform.scale >= GAME_CONSTANTS.MAP_DETAIL_LABEL_MIN_ZOOM,
   };
 }
 

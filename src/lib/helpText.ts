@@ -14,7 +14,7 @@ export type HelpTextState = Pick<
 
 function hubHelp(state: HelpTextState): string {
   const hasSpaceport = state.universeNodes[state.currentLocationId]?.hasSpaceport ?? false;
-  const parts = ['Star system. Tap a body for info, then tap Go to orbit it.'];
+  const parts = ['Star system. Tap a body, then Scan it.'];
   if (hasSpaceport) parts.push('Back to Spaceport to trade.');
   parts.push(
     state.activeRoute.length > 0 ? 'Continue Route to depart.' : 'Open Star Chart to plot a route.'
@@ -31,7 +31,7 @@ function orbitingHelp(state: HelpTextState): string {
   const scanned =
     state.selectedBodyId !== null && state.scannedBodyIds.includes(state.selectedBodyId);
   return scanned
-    ? 'Scan complete. Approach / Prepare Landing to descend, or Back to System.'
+    ? 'Scan complete. Tap Land to descend, or Back to System.'
     : 'Scanning. Tap Accelerate Scan to speed it up, or Back to System.';
 }
 
@@ -53,7 +53,9 @@ const HELP_BY_PHASE: Readonly<Record<GamePhase, (state: HelpTextState) => string
     'Job Board. Tap a listing to review it, then Accept Contract (deposit due now). Deliver at the destination before time runs out.'
   ),
   IN_TRANSIT: fixed('Warping. Tap Go Faster to speed the hop, or Cancel Hop to drop out.'),
-  PIRATE_ENCOUNTER: fixed('Pirate ambush! Tap Pulse Thrusters to charge your escape in time.'),
+  PIRATE_ENCOUNTER: fixed(
+    'Pirate ambush! Tap Evasive Maneuvers to fill the meter before the pirates drain it.'
+  ),
   PIRATE_LOSS: fixed('Pirates took some cargo. Continue Transit to resume your hop.'),
   ORBITING_BODY: orbitingHelp,
   LANDING_APPROACH: fixed('Descending. Tap Land to speed it up, Abort Descent, or Leave.'),

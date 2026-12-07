@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useDesktopPrefs } from './useDesktopPrefs';
-import { DEFAULT_DESKTOP_PREFS, DESKTOP_PREFS_STORAGE_KEY } from '@/lib/desktopPrefs';
+import {
+  DEFAULT_DESKTOP_PREFS,
+  DESKTOP_PREFS_STORAGE_KEY,
+  DRAWER_MAX_PX,
+} from '@/lib/desktopPrefs';
 
 function stubStorage(overrides: Partial<Storage> = {}): Map<string, string> {
   const data = new Map<string, string>();
@@ -27,10 +31,25 @@ describe('useDesktopPrefs', () => {
     expect(JSON.parse(data.get(DESKTOP_PREFS_STORAGE_KEY) ?? '{}')).toEqual({
       splitPercent: 75,
       density: 'dense',
+      drawerHeightPx: DEFAULT_DESKTOP_PREFS.drawerHeightPx,
     });
     expect(renderHook(() => useDesktopPrefs()).result.current.prefs.density).toBe('dense');
     act(() => result.current.reset());
     expect(result.current.prefs).toEqual(DEFAULT_DESKTOP_PREFS);
+  });
+
+  it('persists a clamped drawer height and can reset just that height', () => {
+    const data = stubStorage();
+    const { result } = renderHook(() => useDesktopPrefs());
+    act(() => result.current.setDensity('dense'));
+    act(() => result.current.setDrawerHeight(9999));
+    expect(result.current.prefs.drawerHeightPx).toBe(DRAWER_MAX_PX);
+    expect(JSON.parse(data.get(DESKTOP_PREFS_STORAGE_KEY) ?? '{}').drawerHeightPx).toBe(
+      DRAWER_MAX_PX
+    );
+    act(() => result.current.resetDrawerHeight());
+    expect(result.current.prefs.drawerHeightPx).toBe(DEFAULT_DESKTOP_PREFS.drawerHeightPx);
+    expect(result.current.prefs.density).toBe('dense');
   });
 
   it('survives unavailable storage', () => {

@@ -33,6 +33,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/DesktopDeck.tsx`
 - `src/components/layout/DesktopSettings.tsx`
 - `src/components/layout/DockedConsoleTabs.tsx`
+- `src/components/layout/DrawerGripper.tsx`
 - `src/components/layout/PwaUpdateBanner.tsx`
 - `src/components/layout/Screen.tsx`
 - `src/components/layout/SplitDivider.tsx`
@@ -47,7 +48,11 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/drawer/LogTab.tsx`
 - `src/components/layout/drawer/NavTab.tsx`
 - `src/components/layout/drawer/drawerPanels.tsx`
+- `src/components/layout/drawer/logDiffMessages.ts`
 - `src/components/layout/drawer/logFormat.ts`
+- `src/components/layout/drawer/logMessageParts.ts`
+- `src/components/layout/drawer/logMessages.ts`
+- `src/components/layout/drawer/logTypes.ts`
 - `src/components/map/MapModeSwitcher.tsx`
 - `src/components/map/PirateAmbushPanel.tsx`
 - `src/components/map/ProbeMarkerLayer.tsx`
@@ -120,6 +125,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/hooks/useCentralizedTick.ts`
 - `src/hooks/useCopilotSession.ts`
 - `src/hooks/useDesktopPrefs.ts`
+- `src/hooks/useGripperDrag.ts`
 - `src/hooks/useMediaQuery.ts`
 - `src/hooks/useOrbitViewport.ts`
 - `src/hooks/usePersistentGame.ts`
@@ -153,6 +159,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/logStorage.ts`
 - `src/lib/market.ts`
 - `src/lib/persistence.ts`
+- `src/lib/phaseLabels.ts`
 - `src/lib/probeView.ts`
 - `src/lib/pwaManifest.ts`
 - `src/lib/pwaUpdateStore.ts`
@@ -167,6 +174,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/test/copilotFixture.ts`
 - `src/test/deepFreeze.ts`
 - `src/test/discoveryInvariants.ts`
+- `src/test/pirateHelpers.ts`
 - `src/test/setupDom.ts`
 
 ## Exported Signatures
@@ -193,6 +201,7 @@ export function generateCodexMoonName( planetName: string, moonIndex: number, us
 
 ```ts
 export const GAME_CONSTANTS = { ENERGY_PER_LY: 1, SECONDS_PER_LY: 60, PASSIVE_SOLAR_REGEN_PER_MIN: 1.0, INITIAL_CREDITS: 100, INITIAL_ENERGY: 100, MAX_ENERGY: 100, BODY_SCAN_DURATION_SECONDS: 30, FRON …
+export const PIRATE_EVASION = { START: 50, PRESSURE_PER_SECOND: 5, TAP_GAIN: 5, COMBO_BONUS_PER_TIER: 0.1, MAX_COMBO_TIER: 10, } as const;
 export const PIRATE_EMPTY_HOLD_ENERGY_PENALTY = 5;
 export const TOTAL_CODEX_ELEMENTS = 118;
 export function lyToCanvasPx(lightYears: number): number { … }
@@ -255,7 +264,7 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
 export function handleTimeSkipClick(state: GameState, action: GameAction): GameState { … }
 export function handleCancelHop(state: GameState): GameState { … }
 export function handleTriggerPirateAmbush(state: GameState): GameState { … }
-export function handleEvadePulse(state: GameState, action: GameAction): GameState { … }
+export function handleEvasiveManeuvers(state: GameState, action: GameAction): GameState { … }
 export function handlePirateBreach(state: GameState): GameState { … }
 export function handleAcknowledgePirateLoss(state: GameState, action: GameAction): GameState { … }
 export function handleTick(state: GameState, action: GameAction): GameState { … }
@@ -432,6 +441,7 @@ export function getEdgeTravelMetrics(distanceLY: number): { … }
 ### `src/engine/stateLogger.ts`
 
 ```ts
+export interface LogContext { readonly locationId: string; readonly selectedBodyId: string | null; readonly hopFromId: string | null; readonly hopToId: string | null; }
 export interface StateTransitionLogEntry { seq: number; timestampMs: number; action: GameAction; fromPhase: GamePhase; toPhase: GamePhase; stateDiff: Record<string, { prev: unknown; next: unknown }>; …
 export interface StateLoggerOptions { clock: () => number; onEntry: (entry: StateTransitionLogEntry) => void; executionTimer?: () => number; }
 export function withStateTransitionLogging( reducer: (state: GameState, action: GameAction) => GameState, options: StateLoggerOptions ): (state: GameState, action: GameAction) => GameState { … }

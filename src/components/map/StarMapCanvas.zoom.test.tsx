@@ -159,14 +159,20 @@ describe.each([
     }
   });
 
-  it('declutters lane pills and PORT tags when zoomed far out, restores them at 1.0x', () => {
+  it('flags low zoom and marks the essential labels the CSS fade must keep', () => {
     goToZoom(0.25);
-    expect(screen.queryByText(/LY · /)).toBeNull();
-    expect(screen.queryByText('[PORT]')).toBeNull();
-    expect(screen.getByText('FAR')).toBeInTheDocument();
-    goToZoom(1);
-    expect(screen.getAllByText(/LY · /).length).toBe(2);
+    expect(canvas()).toHaveAttribute('data-low-zoom', 'true');
+    const label = (text: string) => screen.getByText(text).closest('.star-map-label');
+    // Current system and route stops stay readable; an off-route star's name may fade.
+    expect(label('SOL')).toHaveAttribute('data-essential', 'true');
+    expect(label('FAR')).toHaveAttribute('data-essential', 'true');
+    expect(label('NEAR')).toHaveAttribute('data-essential', 'false');
+    // Lane pills: the active route's stays, the idle lane's may fade. Tags stay in the DOM.
+    const pills = screen.getAllByText(/LY · /).map((t) => t.closest('.star-map-label'));
+    expect(pills.map((p) => p?.getAttribute('data-essential')).sort()).toEqual(['false', 'true']);
     expect(screen.getByText('[PORT]')).toBeInTheDocument();
+    goToZoom(1);
+    expect(canvas()).toHaveAttribute('data-low-zoom', 'false');
   });
 
   it('zoom buttons keep the centre of the visible map fixed', () => {

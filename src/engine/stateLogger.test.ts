@@ -100,9 +100,29 @@ describe('stateLogger tick filtering', () => {
     expect(entries[0].action.type).toBe('EXECUTE_TRADE');
     expect(entries[0].stateDiff.credits).toEqual({ prev: 100, next: 70 });
     expect(entries[0].stateDiff.cargo).toEqual({
-      prev: { units: 0, keys: [] },
-      next: { units: 3, keys: ['Fe'] },
+      prev: { units: 0, keys: [], items: {} },
+      next: { units: 3, keys: ['Fe'], items: { Fe: 3 } },
     });
+  });
+
+  it('snapshots where the ship is after the action, so the Log can name places', () => {
+    const { entries, reducer } = collectEntries();
+    reducer(
+      freshState({
+        gamePhase: 'IN_TRANSIT',
+        currentLocationId: 'a',
+        activeHop: { fromNodeId: 'a', toNodeId: 'b', remainingSeconds: 5, energyCost: 1 },
+      }),
+      { type: 'TRIGGER_PIRATE_AMBUSH' }
+    );
+    reducer(freshState({ selectedBodyId: 'sol:b1' }), { type: 'TAKE_OFF' });
+    expect(entries[0].context).toEqual({
+      locationId: 'a',
+      selectedBodyId: null,
+      hopFromId: 'a',
+      hopToId: 'b',
+    });
+    expect(entries[1].context).toMatchObject({ selectedBodyId: 'sol:b1', hopToId: null });
   });
 
   it('does not mutate the frozen input state', () => {

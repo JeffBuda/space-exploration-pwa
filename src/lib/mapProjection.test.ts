@@ -29,13 +29,6 @@ describe('createProjection', () => {
   it('identity projection leaves canvas px untouched at natural glyph size', () => {
     expect(IDENTITY_PROJECTION.project({ x: 3, y: 4 })).toEqual({ x: 3, y: 4 });
     expect(IDENTITY_PROJECTION.glyphScale).toBe(1);
-    expect(IDENTITY_PROJECTION.showDetailLabels).toBe(true);
-  });
-
-  it('hides detail labels only below the declutter threshold', () => {
-    const at = (scale: number) => createProjection({ x: 0, y: 0, scale }).showDetailLabels;
-    expect(at(GAME_CONSTANTS.MAP_DETAIL_LABEL_MIN_ZOOM - 0.01)).toBe(false);
-    expect(at(GAME_CONSTANTS.MAP_DETAIL_LABEL_MIN_ZOOM)).toBe(true);
   });
 });
 

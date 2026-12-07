@@ -129,7 +129,7 @@ export function ProbeLaunchPanel({
   return (
     <section
       aria-label="Launch Probe"
-      className="w-full rounded-lg border border-border bg-muted/30 px-3 py-1"
+      className="w-full rounded-lg border border-border bg-muted/30 px-3 py-1 xl:rounded-md xl:px-2 xl:py-0"
     >
       <LaunchHeader open={open} activeCount={activeCount} onToggle={() => setOpen((o) => !o)} />
       {open ? (

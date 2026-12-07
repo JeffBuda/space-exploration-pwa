@@ -1,16 +1,30 @@
 import { useCallback, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { DropdownAndMenu } from '@/components/elements/DropdownAndMenu';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 import { isControlEnabled } from '@/lib/featureFlags';
-import { copyTextSyncSafe, logStorage } from '@/lib/logStorage';
+import { copyTextSyncSafe } from '@/lib/logStorage';
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import { type ContractAlertEntry, type LogEntry, formatLogEntry } from './logFormat';
+import {
+  type ContractAlertEntry,
+  type LogCategory,
+  type LogEntry,
+  LOG_CATEGORY_LABELS,
+  formatLogTimestamp,
+} from './logFormat';
 
 interface LogTabProps {
   logEntries?: LogEntry[];
   /** High-priority CONTRACT_EXPIRED entries, oldest first. */
   contractAlerts?: ContractAlertEntry[];
 }
+
+type LogFilter = LogCategory | 'all';
+
+const FILTER_OPTIONS = [
+  { value: 'all', label: 'All types' },
+  ...Object.entries(LOG_CATEGORY_LABELS).map(([value, label]) => ({ value, label })),
+];
 
 /**
  * Newest entry first. Sorts a copy by timestamp (later list position wins a tie, so the
@@ -43,58 +57,79 @@ function ContractAlerts({ alerts }: { alerts: ContractAlertEntry[] }) {
   );
 }
 
-export function LogTab({ logEntries = [], contractAlerts = [] }: LogTabProps) {
-  const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied'>('idle');
+function LogRow({ entry }: { entry: LogEntry }) {
+  return (
+    <div
+      data-testid="log-entry"
+      className="rounded-lg border border-border bg-muted/30 p-2 text-xs"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-muted-foreground">
+          {formatLogTimestamp(entry.timestamp)}
+        </span>
+        <StatusBadge tone="secondary" compact className="h-5 text-[9px] font-bold uppercase">
+          {LOG_CATEGORY_LABELS[entry.category]}
+        </StatusBadge>
+      </div>
+      <p className="mt-1 font-medium text-foreground">{entry.message}</p>
+      <p className="text-[10px] text-muted-foreground">{entry.phase}</p>
+    </div>
+  );
+}
 
-  const handleCopyLogs = useCallback((): void => {
-    const snapshot = logStorage.getLogSnapshotSync();
-    // Use unknown to bypass type conflict between logStorage.LogEntry and formatted LogEntry
-    const rawEntries = (
-      snapshot as unknown as {
-        entries: Array<{
-          timestampMs: number;
-          fromPhase: string;
-          toPhase: string;
-          action: { type: string; payload?: Record<string, unknown> } | undefined;
-        }>;
-      }
-    ).entries;
-    const formatted = rawEntries.map(formatLogEntry).join('\n');
-    copyTextSyncSafe(formatted);
-    setCopyFeedback('copied');
-    setTimeout(() => setCopyFeedback('idle'), 1500);
-  }, []);
+function toClipboardText(entries: readonly LogEntry[]): string {
+  return entries
+    .map(
+      (e) =>
+        `${formatLogTimestamp(e.timestamp)} [${LOG_CATEGORY_LABELS[e.category]}] ${e.message} (${e.phase})`
+    )
+    .join('\n');
+}
+
+function CopyLogsButton({ entries }: { entries: readonly LogEntry[] }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = useCallback((): void => {
+    copyTextSyncSafe(toClipboardText(entries));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }, [entries]);
+  return (
+    <ActionButton variant="secondary" size="sm" onClick={handleCopy}>
+      {copied ? 'Copied!' : 'Copy Logs'}
+    </ActionButton>
+  );
+}
+
+export function LogTab({ logEntries = [], contractAlerts = [] }: LogTabProps) {
+  const [filter, setFilter] = useState<LogFilter>('all');
+  const visible = filter === 'all' ? logEntries : logEntries.filter((e) => e.category === filter);
 
   return (
     <div className="space-y-2">
       <ContractAlerts alerts={contractAlerts} />
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-medium text-secondary-foreground">Debug Log</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium text-secondary-foreground">Log</p>
         {logEntries.length > 0 && isControlEnabled('log.copy-logs', true) && (
-          <ActionButton variant="secondary" size="sm" onClick={handleCopyLogs}>
-            {copyFeedback === 'copied' ? 'Copied!' : 'Copy Logs'}
-          </ActionButton>
+          <CopyLogsButton entries={logEntries} />
         )}
       </div>
+      {logEntries.length > 0 && (
+        <DropdownAndMenu
+          value={filter}
+          onSelect={(next) => setFilter(next as LogFilter)}
+          placeholder="Filter by type"
+          options={FILTER_OPTIONS}
+          menuItems={[]}
+        />
+      )}
       {logEntries.length === 0 ? (
         <p className="text-sm text-muted-foreground">Log Empty</p>
+      ) : visible.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No entries of this type</p>
       ) : (
         <ScrollableList maxHeight="max-h-[300px]" className="space-y-1 pr-1">
-          {newestFirst(logEntries).map((entry, idx) => (
-            <div
-              key={`${entry.timestamp}-${idx}`}
-              className="rounded-lg border border-border bg-muted/30 p-2 text-xs"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-muted-foreground">
-                  {new Date(entry.timestamp).toLocaleTimeString()}
-                </span>
-                <span className="rounded-full bg-secondary px-2 py-0.5 text-[9px] font-bold text-secondary-foreground uppercase">
-                  {entry.phase}
-                </span>
-              </div>
-              <p className="mt-1 text-foreground">{entry.message}</p>
-            </div>
+          {newestFirst(visible).map((entry, idx) => (
+            <LogRow key={`${entry.timestamp}-${idx}`} entry={entry} />
           ))}
         </ScrollableList>
       )}

@@ -16,6 +16,7 @@ import { TransitMarker } from './TransitMarker';
 import { ProbeMarkerLayer } from './ProbeMarkerLayer';
 import type { ProbeMarkerView } from '@/lib/probeView';
 import { RecenterButton } from './RecenterButton';
+import { MAP_LABEL_MIN_ZOOM } from '@/lib/desktopPrefs';
 
 export interface StarMapCanvasProps {
   nodes: Record<string, StarNode>;
@@ -96,7 +97,8 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     <div
       ref={viewport.containerRef as unknown as RefObject<HTMLDivElement>}
       data-testid="star-map-canvas"
-      className="relative h-full min-h-[300px] w-full flex-1 touch-none overflow-hidden bg-background font-sans text-foreground select-none"
+      data-low-zoom={viewport.transform.scale < MAP_LABEL_MIN_ZOOM}
+      className="relative h-full min-h-[300px] w-full flex-1 touch-none overflow-hidden bg-background font-sans text-foreground select-none xl:min-h-0"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

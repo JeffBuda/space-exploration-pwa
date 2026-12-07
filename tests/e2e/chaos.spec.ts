@@ -103,7 +103,7 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY / LANDIN
     await expect(page.getByText('Safe')).toBeVisible();
 
     // No double-skipped phases or stuck state
-    await expect(page.getByRole('button', { name: /Approach/, exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
     await assertQuiet(pageErrors, consoleErrors, 'rapid scan clicks');
   });
 

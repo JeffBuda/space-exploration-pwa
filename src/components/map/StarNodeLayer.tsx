@@ -71,12 +71,7 @@ function StarNodeMarker(props: StarNodeMarkerProps) {
         />
         <StarCoreCircle node={node} isCurrent={isCurrent} isSelected={isSelected} />
         {props.showLabels ? (
-          <StarNodeLabel
-            node={node}
-            isCurrent={isCurrent}
-            isSelected={isSelected}
-            showDetails={projection.showDetailLabels}
-          />
+          <StarNodeLabel node={node} isCurrent={isCurrent} isSelected={isSelected} />
         ) : null}
       </MapGlyph>
     </g>

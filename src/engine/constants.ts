@@ -36,10 +36,25 @@ export const GAME_CONSTANTS = {
    *  never inflates text or strokes, so labels stay crisp from the widest to the closest zoom. */
   MAP_GLYPH_MIN_SCALE: 0.9,
   MAP_GLYPH_MAX_SCALE: 1.2,
-  /** Below this zoom the stars are packed too tightly for lane pills and PORT / FRONTIER tags. */
-  MAP_DETAIL_LABEL_MIN_ZOOM: 0.5,
   /** Padding (CSS px) kept inside the viewport edges when auto-fitting the cluster. */
   FIT_VIEWPORT_PADDING_PX: 32,
+} as const;
+
+/**
+ * Pirate ambush tug-of-war. The evasion meter runs 0–100 and starts mid-way; pirates
+ * drain it every second, each Evasive Maneuvers tap refills it. Reach 0 and the pirates
+ * win (cargo loss), reach 100 and the ship breaks free.
+ */
+export const PIRATE_EVASION = {
+  START: 50,
+  /** Meter points the pirates take back per second. */
+  PRESSURE_PER_SECOND: 5,
+  /** Meter points one tap adds before the combo bonus. */
+  TAP_GAIN: 5,
+  /** Extra tap gain per combo tier, as a fraction of TAP_GAIN. */
+  COMBO_BONUS_PER_TIER: 0.1,
+  /** Combo tiers that still add to the bonus (so a tap is worth at most 2× TAP_GAIN). */
+  MAX_COMBO_TIER: 10,
 } as const;
 
 /** Energy drained (clamped at 0) when pirates breach an empty cargo hold. */

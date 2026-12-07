@@ -87,7 +87,7 @@ export function GameTab(props: GameTabProps) {
       <p className="text-xs font-medium text-secondary-foreground">Game Utilities</p>
       <div className="space-y-2">
         {showWipFeatures ? (
-          <ActionButton variant="outline" className="w-full justify-start" onClick={onViewGuide}>
+          <ActionButton variant="outline" className="w-full" onClick={onViewGuide}>
             <span>View Game Guide</span>
             <StatusBadge tone="alert" compact className="ml-2">
               WIP
@@ -95,7 +95,7 @@ export function GameTab(props: GameTabProps) {
           </ActionButton>
         ) : null}
         {showWipFeatures ? (
-          <ActionButton variant="outline" className="w-full justify-start" onClick={onInstallGuide}>
+          <ActionButton variant="outline" className="w-full" onClick={onInstallGuide}>
             <span>iOS Install Guide</span>
             <StatusBadge tone="alert" compact className="ml-2">
               WIP
@@ -103,7 +103,7 @@ export function GameTab(props: GameTabProps) {
           </ActionButton>
         ) : null}
         {showWipFeatures ? (
-          <ActionButton variant="outline" className="w-full justify-start" onClick={onForceUpdate}>
+          <ActionButton variant="outline" className="w-full" onClick={onForceUpdate}>
             <span>Force UI Update (Preserve Save)</span>
             <StatusBadge tone="alert" compact className="ml-2">
               WIP
@@ -111,12 +111,12 @@ export function GameTab(props: GameTabProps) {
           </ActionButton>
         ) : null}
         <div className="border-t border-border pt-2" />
-        <ActionButton variant="outline" className="w-full justify-start" onClick={onExportSave}>
+        <ActionButton variant="outline" className="w-full" onClick={onExportSave}>
           <span>Export Save</span>
         </ActionButton>
         <ActionButton
           variant="outline"
-          className="w-full justify-start"
+          className="w-full"
           onClick={handleOpenImportFile}
           disabled={!onImportSave}
         >
@@ -124,7 +124,7 @@ export function GameTab(props: GameTabProps) {
         </ActionButton>
         {importError ? <p className="text-xs text-destructive">Invalid save file</p> : null}
         <div className="border-t border-border pt-2" />
-        <ActionButton variant="destructive" className="w-full justify-start" onClick={onNewRun}>
+        <ActionButton variant="destructive" className="w-full" onClick={onNewRun}>
           <span>New Run / Reset</span>
         </ActionButton>
         <div className="border-t border-border pt-2" />

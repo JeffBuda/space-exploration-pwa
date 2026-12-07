@@ -178,7 +178,7 @@ describe('StarSystemActionDock', () => {
     );
   });
 
-  it('Go to <body> is the only primary CTA and shows the body info card', async () => {
+  it('Scan <body> is the only primary CTA and shows the body info card', async () => {
     const onGoToBody = vi.fn();
     render(
       <StarSystemActionDock
@@ -194,12 +194,26 @@ describe('StarSystemActionDock', () => {
     expect(screen.getByTestId('body-info-card')).toHaveTextContent(scannedBodies[0].name);
     const labels = screen.getAllByRole('button').map((b) => b.textContent?.trim());
     expect(labels[0]).toBe(`Go to ${scannedBodies[0].name}`);
+    expect(labels).not.toContain(`Scan ${scannedBodies[0].name}`);
     const primaries = screen
       .getAllByRole('button')
       .filter((b) => b.className.includes('bg-primary'));
     expect(primaries).toHaveLength(1);
     await userEvent.click(primaries[0]);
     expect(onGoToBody).toHaveBeenCalledWith(scannedBodies[0]);
+  });
+
+  it('an unscanned body offers Scan <body>; a scanned one offers Go to <body>', async () => {
+    const onGoToBody = vi.fn();
+    const unscanned = { ...scannedBodies[0], scanned: false };
+    render(
+      <StarSystemActionDock hasSpaceport={false} selectedBody={unscanned} onGoToBody={onGoToBody} />
+    );
+    expect(
+      screen.queryByRole('button', { name: `Go to ${unscanned.name}` })
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: `Scan ${unscanned.name}` }));
+    expect(onGoToBody).toHaveBeenCalledWith(unscanned);
   });
 
   it('renders no buttons without a spaceport, a route or a star chart handler', () => {

@@ -64,7 +64,7 @@ describe('Show WIP Features toggle', () => {
       within(drawer).getByText('Default: Verified features only (in-memory session toggle)')
     ).toBeInTheDocument();
 
-    const logTab = within(drawer).getByRole('tab', { name: 'Debug Log' });
+    const logTab = within(drawer).getByRole('tab', { name: 'Log' });
     expect(logTab).not.toHaveTextContent('WIP');
     expect(wipBadges()).toHaveLength(0);
 
@@ -78,9 +78,9 @@ describe('Show WIP Features toggle', () => {
     expect(wipBadges()).toHaveLength(0);
   });
 
-  it('Debug Log tab: an empty log shows Log Empty with no WIP badges', async () => {
+  it('Log tab: an empty log shows Log Empty with no WIP badges', async () => {
     renderHub();
-    const drawer = await openDrawerTab('Debug Log');
+    const drawer = await openDrawerTab('Log');
     expect(within(drawer).getByText('Log Empty')).toBeInTheDocument();
     expect(wipBadges()).toHaveLength(0);
   });

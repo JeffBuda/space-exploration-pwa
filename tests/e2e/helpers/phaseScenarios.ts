@@ -76,7 +76,7 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
     state: {
       ...hubSeed,
       gamePhase: 'PIRATE_ENCOUNTER',
-      ambushRemainingSeconds: 30,
+      evasionProgress: 90, // near-full so geometry checks outlast the pirates draining it
       activeHop: hopN1toN2,
     },
     dock: true,

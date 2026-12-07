@@ -86,7 +86,7 @@ function RouteErrorBanner({ children }: { children: React.ReactNode }) {
   return (
     <div
       role="status"
-      className="mx-4 mt-2 rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-3 py-2 text-xs text-[hsl(var(--color-danger))]"
+      className="mx-4 mt-2 rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-3 py-2 text-xs text-[hsl(var(--color-danger))] xl:mx-2 xl:mt-1 xl:shrink-0 xl:py-1"
     >
       {children}
     </div>
@@ -142,9 +142,10 @@ function NavScrollArea({
   return (
     <div
       data-testid="nav-scroll-area"
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain xl:flex xl:flex-col"
     >
-      <div className="h-[42vh] min-h-[300px] shrink-0 border-b border-border">
+      {/* Desktop: the map absorbs all spare height; the route strip below keeps its natural size. */}
+      <div className="h-[42vh] min-h-[300px] shrink-0 border-b border-border xl:h-auto xl:min-h-[180px] xl:flex-1">
         <StarMapCanvas
           nodes={config.nodes}
           edges={config.edges}
@@ -174,7 +175,7 @@ function NavScrollArea({
         onCloseInspectedNode={() => setInspectedId(null)}
         isCurrentSystemScanned={isCurrentSystemScanned}
       />
-      <div className="px-4 pb-4">
+      <div className="px-4 pb-4 xl:shrink-0 xl:px-2 xl:pb-1.5">
         <ProbeSection launch={probeLaunch} />
       </div>
     </div>

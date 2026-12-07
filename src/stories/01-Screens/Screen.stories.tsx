@@ -31,14 +31,11 @@ import { VictoryScreen, VictoryActionDock } from '@/components/screens/VictorySc
 import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
 import { getPortMarket } from '@/lib/market';
 import type { CargoSlot } from '@/engine/mapTypes';
+import type { LogEntry as DrawerLogEntry } from '@/components/layout/drawer/logFormat';
 
 const MAX_ENERGY = 100;
 
-export interface LogEntry {
-  timestamp: number;
-  phase: string;
-  message: string;
-}
+export type LogEntry = DrawerLogEntry;
 
 // ── Demo state shared between Screen (top bar + drawer) and the middle viewport ──
 
@@ -48,9 +45,6 @@ interface DemoApi {
   cargoHold: CargoSlot[];
   discoveredElementIds: number[];
   logEntries: LogEntry[];
-  /** Pirate ambush: whether the evasion meter is full (Continue Transit enabled). */
-  ambushResolved: boolean;
-  resolveAmbush: () => void;
   addCredits: (delta: number) => void;
   addEnergy: (delta: number) => void;
   addCargo: (symbol: string, qty: number) => void;
@@ -62,7 +56,7 @@ function buildLogEntries(phase: string): LogEntry[] {
   const now = Date.now();
   const entries: LogEntry[] = [];
   const push = (offset: number, phaseName: string, message: string) =>
-    entries.push({ timestamp: now - offset, phase: phaseName, message });
+    entries.push({ timestamp: now - offset, phase: phaseName, message, category: 'system' });
 
   switch (phase) {
     case 'INSTALL_GATE':
@@ -239,7 +233,7 @@ function resolveDemoHelpText(phase: string): string {
  * drawer tabs, and middle viewport all reflect live changes.
  *
  * `actionDock` is a render prop so docked state-change CTAs can read the same
- * demo state (e.g. the pirate ambush's Continue Transit enablement).
+ * demo state (credits, energy, cargo).
  */
 function DemoShell({
   phase,
@@ -259,7 +253,6 @@ function DemoShell({
   );
   const [logEntries] = useState<LogEntry[]>(initial.logEntries ?? []);
   const [activeTab, setActiveTab] = useState<DrawerTabId>('nav');
-  const [ambushResolved, setAmbushResolved] = useState(false);
 
   const addCredits = (delta: number) => setCredits((c) => c + Math.floor(delta));
   const addEnergy = (delta: number) =>
@@ -288,8 +281,6 @@ function DemoShell({
     cargoHold,
     discoveredElementIds,
     logEntries,
-    ambushResolved,
-    resolveAmbush: () => setAmbushResolved(true),
     addCredits,
     addEnergy,
     addCargo,
@@ -602,8 +593,8 @@ export const InTransit: Story = {
     >
       {() => (
         <StarTravelScreen
-          fromNodeId="Sol"
-          toNodeId="Proxima"
+          fromName="Sol"
+          toName="Proxima"
           legDurationSeconds={120}
           energyCost={7}
           remainingSeconds={45}
@@ -739,28 +730,15 @@ export const PirateEncounter: Story = {
   parameters: {
     docs: {
       story:
-        'Standard docked mid-hop pirate ambush: TopHudBar, inline countdown + evasion meter + Pulse Thrusters cadence clicker in the scrollable middle, and the primary Continue Transit CTA in the bottom action dock above the drawer tab bar (enabled once the meter is full).',
+        'Standard docked mid-hop pirate ambush: TopHudBar, the tug-of-war evasion meter in the scrollable middle (pirates drain it, 0% = they win, 100% = you escape), and the Evasive Maneuvers! cadence clicker in the bottom action dock above the drawer tab bar.',
     },
   },
   render: () => (
     <DemoShell
       phase="PIRATE_ENCOUNTER"
-      actionDock={(_api) => (
-        <PirateScreenActionDock
-          ambushRemainingSeconds={60}
-          onTimeSkip={() => {}}
-          onContinueTransit={() => {}}
-          onResolved={_api.resolveAmbush}
-        />
-      )}
+      actionDock={() => <PirateScreenActionDock onEvasiveManeuvers={() => {}} />}
     >
-      {(api) => (
-        <PirateScreen
-          ambushRemainingSeconds={60}
-          onResolved={api.resolveAmbush}
-          onTimeSkip={() => {}}
-        />
-      )}
+      {() => <PirateScreen evasionProgress={50} />}
     </DemoShell>
   ),
 };

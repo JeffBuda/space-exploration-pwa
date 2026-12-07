@@ -23,7 +23,8 @@
  *    ticking the clock (`TICK`), so simulated game time is tracked and reported.
  *  - Pirates are a seeded property of hyperlanes (`RouteEdge.hasPirates`); the
  *    engine ambushes the first hop through one. The optimal response is
- *    `EVADE_PULSE`; the engine decides the toll if the evasion fails.
+ *    `EVASIVE_MANEUVERS` (tap until the evasion meter fills); the engine decides the toll if
+ *    the pirates drain the meter first.
  *  - Contracts: at every Spaceport the bot recharges, boards the Job Board and takes
  *    every contract whose whole delivery tour fits its energy and deadlines (up to the
  *    4-slot cap, any tier, passenger or supply), then flies the tour and turns each
@@ -781,8 +782,9 @@ const PHASE_DECIDERS: Readonly<Record<GamePhase, (state: GameState) => Decision>
   SPACEPORT_MARKET: decideMarket,
   SPACEPORT_JOB_BOARD: decideJobBoard,
   IN_TRANSIT: decideTransit,
-  // Optimal survival: pulse-evade immediately (keeps cargo, costs nothing).
-  PIRATE_ENCOUNTER: () => decide({ type: 'EVADE_PULSE', payload: { evaded: true } }, 'evade'),
+  // Optimal survival: tap Evasive Maneuvers at full combo (keeps cargo, costs nothing).
+  PIRATE_ENCOUNTER: () =>
+    decide({ type: 'EVASIVE_MANEUVERS', payload: { comboTier: 10 } }, 'evasive maneuvers'),
   PIRATE_LOSS: decidePirateLoss,
   ORBITING_BODY: decideOrbit,
   LANDING_APPROACH: decideDescent,

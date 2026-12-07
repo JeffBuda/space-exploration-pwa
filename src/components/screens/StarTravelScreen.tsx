@@ -7,8 +7,9 @@ import { formatRemainingTime } from '@/lib/game';
 import { GAME_CONSTANTS } from '@/engine/constants';
 
 export interface StarTravelScreenProps {
-  fromNodeId: string;
-  toNodeId: string;
+  /** Display names of the hop's origin and target systems. */
+  fromName: string;
+  toName: string;
   legDurationSeconds: number;
   energyCost: number;
   remainingSeconds: number;
@@ -37,8 +38,8 @@ function computeLegsLabel(legsRemaining: number): string {
  * Bottom drawer is visible like all other screens.
  */
 export function StarTravelScreen({
-  fromNodeId,
-  toNodeId,
+  fromName,
+  toName,
   legDurationSeconds,
   energyCost,
   remainingSeconds,
@@ -48,9 +49,9 @@ export function StarTravelScreen({
     <div className="flex flex-col items-center justify-start gap-4 p-4">
       <div className="w-full space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold">{fromNodeId}</span>
+          <span className="text-sm font-semibold">{fromName}</span>
           <span className="font-mono text-xs text-muted-foreground">{energyCost} EN</span>
-          <span className="text-sm font-semibold">{toNodeId}</span>
+          <span className="text-sm font-semibold">{toName}</span>
         </div>
         <div className="space-y-1 text-center">
           <ProgressMeter

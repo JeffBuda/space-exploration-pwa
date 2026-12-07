@@ -9,6 +9,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
 import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
+import { PIRATE_EVASION } from '@/engine/constants';
 import { persistRun, loadSavedRun, exportSave, importSave, type PersistedRun } from './persistence';
 
 // ── Minimal fake IndexedDB ────────────────────────────────────────────────────
@@ -236,6 +237,22 @@ describe('importSave', () => {
     expect(restored?.state.activeProbes).toEqual([]);
     expect(restored?.state.latestRetiredProbeNotice).toBeNull();
     expect(restored?.state.probeChartedEdgeIds).toEqual([]);
+  });
+
+  it('migrates an export from the ambush-countdown era (no evasion meter)', () => {
+    const { evasionProgress, ...legacy } = baseState();
+    void evasionProgress;
+    const idle = { ...legacy, ambushRemainingSeconds: 12 } as unknown as GameState;
+    const restoredIdle = importSave(validPayload(idle));
+    expect(restoredIdle?.state.evasionProgress).toBe(0);
+    expect(restoredIdle?.state).not.toHaveProperty('ambushRemainingSeconds');
+    const mid = { ...legacy, gamePhase: 'PIRATE_ENCOUNTER' } as unknown as GameState;
+    expect(importSave(validPayload(mid))?.state.evasionProgress).toBe(PIRATE_EVASION.START);
+  });
+
+  it('keeps an existing evasion meter as saved', () => {
+    const state = { ...baseState(), gamePhase: 'PIRATE_ENCOUNTER' as const, evasionProgress: 73 };
+    expect(importSave(validPayload(state))?.state.evasionProgress).toBe(73);
   });
 
   it('accepts an export from before achievements (milestone fields optional)', () => {

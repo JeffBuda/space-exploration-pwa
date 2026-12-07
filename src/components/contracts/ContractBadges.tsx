@@ -18,9 +18,12 @@ const RISK_TONES: Readonly<Record<ContractRiskTier, StatusTone>> = {
   rush: 'destructive',
 };
 
+/** Desktop tier/kind chips: 20px tall like the HUD counters instead of the 28px mobile badge. */
+const DENSE_BADGE = 'xl:h-5 xl:px-1.5';
+
 export function DistanceTierBadge({ tier }: { tier: ContractDistanceTier }) {
   return (
-    <StatusBadge tone={DISTANCE_TONES[tier]} compact>
+    <StatusBadge tone={DISTANCE_TONES[tier]} compact className={DENSE_BADGE}>
       {DISTANCE_TIER_LABELS[tier]}
     </StatusBadge>
   );
@@ -28,7 +31,7 @@ export function DistanceTierBadge({ tier }: { tier: ContractDistanceTier }) {
 
 export function RiskTierBadge({ tier }: { tier: ContractRiskTier }) {
   return (
-    <StatusBadge tone={RISK_TONES[tier]} compact>
+    <StatusBadge tone={RISK_TONES[tier]} compact className={DENSE_BADGE}>
       {RISK_TIER_LABELS[tier]}
     </StatusBadge>
   );
@@ -36,7 +39,7 @@ export function RiskTierBadge({ tier }: { tier: ContractRiskTier }) {
 
 export function KindBadge({ kind }: { kind: ContractKind }) {
   return (
-    <StatusBadge tone="outline" compact>
+    <StatusBadge tone="outline" compact className={DENSE_BADGE}>
       {kind === 'passenger' ? 'Passenger' : 'Element Supply'}
     </StatusBadge>
   );

@@ -19,7 +19,7 @@ function MapHeader({ active, onToggle, desktop }: MapHeaderProps) {
   const Icon = active ? Minimize2 : Maximize2;
   return (
     <div className="desktop-pane-header flex shrink-0 items-center justify-between border-b border-border bg-card px-3 py-1">
-      <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
         Star Map
       </span>
       <div className="flex items-center gap-1">
@@ -33,10 +33,10 @@ function MapHeader({ active, onToggle, desktop }: MapHeaderProps) {
           variant="outline"
           data-testid="map-fullscreen-toggle"
           aria-pressed={active}
-          className="gap-2 px-3"
+          className="gap-1.5 px-2.5"
           onClick={onToggle}
         >
-          <Icon className="h-4 w-4" />
+          <Icon className="h-3.5 w-3.5" />
           {active ? 'Split View' : 'Full-Screen Map'}
         </ActionButton>
       </div>

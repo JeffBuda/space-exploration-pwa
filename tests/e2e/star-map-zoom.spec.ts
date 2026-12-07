@@ -20,6 +20,9 @@ interface MapMetrics {
   labelHeight: number;
   laneStroke: string;
   minHit: number;
+  lowZoom: boolean;
+  /** Computed opacity of an off-route star-name label (faded at low zoom). */
+  idleLabelOpacity: string;
 }
 
 async function metrics(page: Page): Promise<MapMetrics> {
@@ -43,6 +46,11 @@ async function metrics(page: Page): Promise<MapMetrics> {
         spread,
         labelHeight: label?.height ?? 0,
         laneStroke: lane ? getComputedStyle(lane).strokeWidth : '',
+        lowZoom: root.getAttribute('data-low-zoom') === 'true',
+        idleLabelOpacity: getComputedStyle(
+          root.querySelector('.star-map-label[data-node-label="true"][data-essential="false"]') ??
+            root
+        ).opacity,
         minHit: Math.min(...hits.map((h) => Math.min(h?.width ?? 0, h?.height ?? 0))),
       };
     },
@@ -75,6 +83,11 @@ async function expectCrispZoomRange(page: Page) {
   // ...while label type and lane strokes stay put in screen px.
   expect(close.labelHeight / far.labelHeight).toBeLessThanOrEqual(MAX_GLYPH_RATIO);
   expect(close.laneStroke).toBe(far.laneStroke);
+  // Below 0.7x the CSS fade clears off-route labels (on iOS too); zoomed in they are solid.
+  expect(far.lowZoom).toBe(true);
+  expect(far.idleLabelOpacity).toBe('0');
+  expect(close.lowZoom).toBe(false);
+  expect(close.idleLabelOpacity).toBe('1');
   for (const m of [far, fit, close]) expect(m.minHit).toBeGreaterThanOrEqual(MIN_TOUCH_PX - 0.5);
 }
 

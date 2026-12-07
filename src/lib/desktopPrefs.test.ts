@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clampDrawerHeight,
   clampSplitPercent,
+  COMMAND_MAIN_MIN_PX,
+  DRAWER_MAX_PX,
+  DRAWER_MIN_PX,
+  drawerHeightFromDrag,
+  drawerMaxForPane,
   COMMAND_PANE_MIN_PX,
   DEFAULT_DESKTOP_PREFS,
   parseDesktopPrefs,
@@ -31,12 +37,38 @@ describe('desktopPrefs', () => {
     );
   });
 
+  it('clamps the drawer height to its bounds and to the room actually available', () => {
+    expect(clampDrawerHeight(10)).toBe(DRAWER_MIN_PX);
+    expect(clampDrawerHeight(5000)).toBe(DRAWER_MAX_PX);
+    expect(clampDrawerHeight(300.4)).toBe(300);
+    expect(clampDrawerHeight(500, 320)).toBe(320);
+    expect(clampDrawerHeight(500, 10)).toBe(DRAWER_MIN_PX);
+    expect(clampDrawerHeight(Number.NaN)).toBe(DEFAULT_DESKTOP_PREFS.drawerHeightPx);
+  });
+
+  it('grows the drawer when the gripper is dragged up and shrinks it when dragged down', () => {
+    expect(drawerHeightFromDrag(280, 600, 540)).toBe(340);
+    expect(drawerHeightFromDrag(280, 600, 660)).toBe(220);
+    expect(drawerHeightFromDrag(280, 600, 0)).toBe(DRAWER_MAX_PX);
+    expect(drawerHeightFromDrag(280, 600, 900)).toBe(DRAWER_MIN_PX);
+    expect(drawerHeightFromDrag(280, 600, 400, 350)).toBe(350);
+  });
+
+  it('keeps the active screen above the console usable', () => {
+    expect(drawerMaxForPane(700)).toBe(700 - COMMAND_MAIN_MIN_PX);
+    expect(drawerMaxForPane(2000)).toBe(DRAWER_MAX_PX);
+    expect(drawerMaxForPane(100)).toBe(DRAWER_MIN_PX);
+  });
+
   it('parses stored prefs tolerantly', () => {
     expect(parseDesktopPrefs(null)).toEqual(DEFAULT_DESKTOP_PREFS);
     expect(parseDesktopPrefs('not json')).toEqual(DEFAULT_DESKTOP_PREFS);
-    expect(parseDesktopPrefs('{"splitPercent":90,"density":"dense"}')).toEqual({
+    expect(
+      parseDesktopPrefs('{"splitPercent":90,"density":"dense","drawerHeightPx":9999}')
+    ).toEqual({
       splitPercent: SPLIT_MAX_PERCENT,
       density: 'dense',
+      drawerHeightPx: DRAWER_MAX_PX,
     });
     expect(parseDesktopPrefs('{"splitPercent":"x","density":"huge"}')).toEqual(
       DEFAULT_DESKTOP_PREFS

@@ -116,7 +116,8 @@ function OverflowMenu({ items }: { items: MenuItem[] }) {
  * DropdownAndMenu — elemental dropdown select + overflow menu.
  * Combines shadcn/ui Select with @radix-ui/react-dropdown-menu. Pass
  * `revealItems` to append extra menu items (multi-tap reveal equivalent
- * expressed as a declarative prop). No native dialogs.
+ * expressed as a declarative prop; pass `menuItems={[]}` for a select with no overflow
+ * menu). No native dialogs.
  */
 function DropdownAndMenu({
   value,
@@ -146,7 +147,7 @@ function DropdownAndMenu({
         disabled={disabled}
         onValueChange={handleValueChange}
       />
-      <OverflowMenu items={items} />
+      {items.length > 0 ? <OverflowMenu items={items} /> : null}
       {revealItems ? (
         <p className="text-[10px] font-medium text-warning">Hidden options revealed</p>
       ) : null}

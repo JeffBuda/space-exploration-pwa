@@ -105,9 +105,9 @@ const story = (frame: Frame, zoomSteps: number, description: string): Story => (
 });
 
 const OUT =
-  'Zoomed out to the 0.1x floor: stars sit close, lane pills and [PORT]/[FRONTIER] tags are decluttered away, names stay.';
+  'Zoomed out to the 0.1x floor (below 0.7x): off-route star names and idle lane pills fade out so crowded labels never overlap; the current system, route stops and hovered stars stay readable. Nodes stay tappable.';
 const FIT =
-  'Auto-fit on open: the whole dense cluster in view, lane pills and tags shown, glyphs at natural size.';
+  'Auto-fit on open: the whole dense cluster in view, labels shown, glyphs at natural size.';
 const IN =
   'Zoomed in to 3.0x: spacing between the dense systems is 30x wider than at 0.1x while label type and lane strokes are unchanged (glyph scale is clamped to 0.9-1.2x).';
 

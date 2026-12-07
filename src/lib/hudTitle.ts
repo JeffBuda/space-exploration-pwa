@@ -10,13 +10,13 @@ export interface HudTitleContext {
   readonly hopFromName?: string;
   /** Display name of the hop destination (when mid-hop). */
   readonly hopToName?: string;
+  /** Display name of the planet or moon the ship is orbiting or mining. */
+  readonly bodyName?: string;
 }
 
 const STATIC_TITLES: Readonly<Record<string, string>> = {
   STAR_SYSTEM_HUB: 'Star System Hub',
-  ORBITING_BODY: 'Orbiting Body',
   LANDING_APPROACH: 'Landing Approach',
-  LANDED_MINING: 'Landed Mining',
   UNSAFE_RECOVERY: 'Unsafe Recovery',
   SPACEPORT_JOB_BOARD: 'Job Board',
   CODEX_VICTORY: 'Victory',
@@ -32,6 +32,10 @@ export function resolveHudTitle(ctx: HudTitleContext): string {
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
       return `In Space Port ${ctx.locationName}`;
+    case 'ORBITING_BODY':
+      return `Orbiting ${ctx.bodyName ?? 'Body'}`;
+    case 'LANDED_MINING':
+      return `Mining on ${ctx.bodyName ?? 'Surface'}`;
     case 'IN_TRANSIT':
       return `Traveling ${ctx.hopFromName ?? ctx.locationName} → ${dest}`;
     case 'PIRATE_ENCOUNTER':

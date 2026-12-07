@@ -146,13 +146,13 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(second.className).toContain('bg-secondary');
   });
 
-  it('tapping a body in the Orbit View only selects it; Go to <body> then dispatches SELECT_BODY', async () => {
+  it('tapping a body in the Orbit View only selects it; Scan <body> then dispatches SELECT_BODY', async () => {
     renderPhase('STAR_SYSTEM_HUB');
     await userEvent.click(screen.getByTestId(`orbit-body-${safeBody.id}`));
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SELECT_BODY' }));
     const card = within(dock()).getByTestId('body-info-card');
     expect(card).toHaveTextContent(safeBody.name);
-    const go = dockButton(`Go to ${safeBody.name}`);
+    const go = dockButton(`Scan ${safeBody.name}`);
     expect(go.className).toContain('bg-primary');
     expect(dockButton('Open Star Chart').className).toContain('bg-secondary');
     await userEvent.click(go);
@@ -163,14 +163,14 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(within(dock()).queryByTestId('body-info-card')).not.toBeInTheDocument();
   });
 
-  it('selecting a body card in List View selects it (no travel until Go to)', async () => {
+  it('selecting a body card in List View selects it (no travel until Scan)', async () => {
     renderPhase('STAR_SYSTEM_HUB');
     await userEvent.click(screen.getByRole('radio', { name: 'List' }));
     const card = screen.getByText(safeBody.name, { exact: true }).closest('button') as HTMLElement;
     await userEvent.click(card);
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SELECT_BODY' }));
     expect(card).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(dockButton(`Go to ${safeBody.name}`));
+    await userEvent.click(dockButton(`Scan ${safeBody.name}`));
     expect(dispatch).toHaveBeenCalledWith({
       type: 'SELECT_BODY',
       payload: { bodyId: safeBody.id },
@@ -328,7 +328,7 @@ describe('ORBITING_BODY', () => {
 
   it('unscanned: shows Accelerate Scan, hides Approach, Back to System dispatches', async () => {
     renderPhase('ORBITING_BODY', orbit);
-    expect(hud()).toHaveTextContent('Orbiting Body');
+    expect(hud()).toHaveTextContent(`Orbiting ${safeBody.name}`);
     expect(screen.getByRole('heading', { name: safeBody.name })).toBeInTheDocument();
     expect(screen.queryByText('Safe')).not.toBeInTheDocument();
     expect(within(dock()).queryByRole('button', { name: /Approach/ })).not.toBeInTheDocument();
@@ -338,7 +338,7 @@ describe('ORBITING_BODY', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'BACK_TO_SYSTEM' });
   });
 
-  it('scanned: reveals Safe badge and Approach / Prepare Landing', async () => {
+  it('scanned: reveals Safe badge and Land', async () => {
     renderPhase('ORBITING_BODY', {
       ...orbit,
       scanRemainingSeconds: 0,
@@ -348,7 +348,7 @@ describe('ORBITING_BODY', () => {
     expect(
       within(dock()).queryByRole('button', { name: /Accelerate Scan/ })
     ).not.toBeInTheDocument();
-    await userEvent.click(dockButton('Approach / Prepare Landing'));
+    await userEvent.click(dockButton('Land'));
     expect(dispatch).toHaveBeenCalledWith({ type: 'APPROACH_LANDING' });
   });
 });
@@ -398,7 +398,7 @@ describe('LANDED_MINING', () => {
       scannedBodyIds: [safeBody.id],
       miningElement: null,
     });
-    expect(hud()).toHaveTextContent('Landed Mining');
+    expect(hud()).toHaveTextContent(`Mining on ${safeBody.name}`);
     expect(hud()).toHaveTextContent('0 EN/m (Mining)');
     expect(screen.getByText('Element to Mine')).toBeInTheDocument();
     expectNoWip();
@@ -437,50 +437,39 @@ describe('LANDED_MINING dock', () => {
 });
 
 describe('PIRATE_ENCOUNTER', () => {
-  it('is a docked ambush screen with Continue Transit locked until the meter fills', async () => {
-    renderPhase('PIRATE_ENCOUNTER', {
-      activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 300, energyCost: 72 },
-      ambushRemainingSeconds: 30,
-    });
+  const ambush = {
+    activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 300, energyCost: 72 },
+    evasionProgress: 50,
+  };
+
+  it('is a docked ambush screen whose one CTA is Evasive Maneuvers!', async () => {
+    renderPhase('PIRATE_ENCOUNTER', ambush);
     expect(screen.getByText('Pirate Interception!')).toBeInTheDocument();
     expect(screen.getByTestId('pirate-ambush-overlay')).toBeInTheDocument();
     expect(hud()).toHaveTextContent(/Pirate Ambush — Traveling to/);
     expect(hud()).toHaveTextContent('+1.0 EN/m');
-    expect(dockButton('Continue Transit')).toBeDisabled();
-    await userEvent.click(dockButton(/Pulse Thrusters/));
-    expectTimeSkipDispatched();
-    expect(dockButton('Continue Transit')).toBeDisabled();
+    expect(within(dock()).getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('progressbar', { name: 'Evasion progress' })).toBeInTheDocument();
+    expect(screen.getByText('50%')).toBeInTheDocument();
   });
 
-  it('a full evasion meter never dispatches a loss; Continue Transit evades with EVADE_PULSE', async () => {
-    const state = renderPhase('PIRATE_ENCOUNTER', {
-      cargo: { Fe: 3 },
-      currentEnergy: 50,
-      activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 300, energyCost: 72 },
-      ambushRemainingSeconds: 30,
-    });
-    const pulse = dockButton(/Pulse Thrusters/);
-    for (
-      let i = 0;
-      i < 60 &&
-      !within(dock()).getByRole('button', { name: 'Continue Transit' }).matches(':enabled');
-      i++
-    ) {
-      await userEvent.click(pulse);
-    }
-    expect(dockButton('Continue Transit')).toBeEnabled();
+  it('every tap dispatches EVASIVE_MANEUVERS with the cadence combo tier (never a loss)', async () => {
+    renderPhase('PIRATE_ENCOUNTER', { ...ambush, cargo: { Fe: 3 } });
+    const evade = dockButton(/Evasive Maneuvers!/);
+    await userEvent.click(evade);
+    await userEvent.click(evade);
+    await userEvent.click(evade);
     // Ignore the app's free-running TICK clock; only player actions matter here.
     const actions = dispatch.mock.calls.map(([a]) => a).filter((a) => a.type !== 'TICK');
-    expect(actions.every((a) => a.type === 'TIME_SKIP_CLICK')).toBe(true);
+    expect(actions.map((a) => a.type)).toEqual(Array(3).fill('EVASIVE_MANEUVERS'));
     expect(actions.map((a) => (a as { payload: { comboTier: number } }).payload)).toEqual(
       actions.map((_, tier) => ({ comboTier: tier }))
     );
+  });
 
-    dispatch.mockClear();
-    await userEvent.click(dockButton('Continue Transit'));
-    expect(dispatch).toHaveBeenCalledWith({ type: 'EVADE_PULSE', payload: { evaded: true } });
-    expect(state.currentEnergy).toBe(50);
-    expect(state.cargo).toEqual({ Fe: 3 });
+  it('shows the meter the engine owns (it drops under pirate pressure)', () => {
+    renderPhase('PIRATE_ENCOUNTER', { ...ambush, evasionProgress: 18 });
+    expect(screen.getByText('18%')).toBeInTheDocument();
   });
 });
 

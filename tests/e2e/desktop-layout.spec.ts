@@ -76,8 +76,8 @@ test.describe('desktop command deck (1440x900)', () => {
     await openDeck(page);
     const toggle = page.getByTestId('map-fullscreen-toggle');
     const t = await box(toggle);
-    expect(t.height).toBeGreaterThanOrEqual(36);
-    expect(t.height).toBeLessThanOrEqual(40);
+    expect(t.height).toBeGreaterThanOrEqual(28);
+    expect(t.height).toBeLessThanOrEqual(34);
     await toggle.click();
     await expect(page.getByTestId('deck-command-pane')).toHaveCount(0);
     const full = await box(page.getByTestId('deck-map-pane'));
@@ -124,9 +124,86 @@ test.describe('desktop command deck (1440x900)', () => {
     expect(count).toBeGreaterThan(0);
     for (let i = 0; i < count; i++) {
       const b = await box(buttons.nth(i));
-      expect(b.height).toBeLessThanOrEqual(40);
+      expect(b.height).toBeLessThanOrEqual(34);
       expect(b.width).toBeLessThan(dock.width - 20);
     }
+  });
+
+  test('HUD is a single compact strip and route actions are content-sized buttons', async ({
+    page,
+  }) => {
+    await openDeck(page);
+    const hud = await box(page.getByTestId('top-hud-bar'));
+    expect(hud.height).toBeLessThanOrEqual(44);
+    const map = await box(page.getByTestId('deck-map-pane'));
+    for (const name of ['Clear', 'Set Route']) {
+      const b = await box(page.getByRole('button', { name }));
+      expect(b.height, name).toBeGreaterThanOrEqual(28);
+      expect(b.height, name).toBeLessThanOrEqual(34);
+      expect(b.width, name).toBeLessThan(map.width / 4);
+    }
+  });
+
+  test('the map fills the pane above a compact route strip (no empty slab)', async ({ page }) => {
+    await openDeck(page);
+    const canvas = await box(page.getByTestId('star-map-canvas'));
+    const pane = await box(page.getByTestId('deck-map-pane'));
+    expect(canvas.height).toBeGreaterThan(pane.height * 0.55);
+  });
+
+  test('console tab strip is compact and the gripper resizes it within clamps, persisted', async ({
+    page,
+  }) => {
+    await openDeck(page);
+    const tablist = await box(page.getByRole('tablist'));
+    expect(tablist.height).toBeLessThanOrEqual(36);
+    const gripper = page.getByTestId('drawer-gripper');
+    await expect(gripper).toHaveCSS('cursor', 'row-resize');
+    const before = await box(page.getByTestId('docked-console'));
+    const g = await box(gripper);
+    const x = g.x + g.width / 2;
+    const startY = g.y + g.height / 2;
+    await page.mouse.move(x, startY);
+    await page.mouse.down();
+    await page.mouse.move(x, startY - 120, { steps: 6 });
+    await expect(gripper).toHaveAttribute('data-dragging', 'true');
+    expect(await page.evaluate(() => document.body.style.userSelect)).toBe('none');
+    await page.mouse.up();
+    expect(await page.evaluate(() => document.body.style.userSelect)).toBe('');
+    const taller = await box(page.getByTestId('docked-console'));
+    expect(Math.abs(taller.height - (before.height + 120))).toBeLessThanOrEqual(2);
+    const moved = await box(gripper);
+    await page.mouse.move(x, moved.y + moved.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, 895, { steps: 6 });
+    await page.mouse.up();
+    const shortest = await box(page.getByTestId('docked-console'));
+    expect(shortest.height).toBeGreaterThanOrEqual(120);
+    expect(shortest.height).toBeLessThan(taller.height);
+    await expect(gripper).toHaveAttribute('aria-valuenow', '120');
+    await page.reload();
+    await expect(page.getByTestId('desktop-deck')).toBeVisible();
+    await expect(page.getByTestId('drawer-gripper')).toHaveAttribute('aria-valuenow', '120');
+  });
+
+  test('zooming out below 0.7x fades non-essential map labels but keeps nodes tappable', async ({
+    page,
+  }) => {
+    test.slow(); // up to a dozen sequential zoom clicks: generous under parallel CI load
+    await openDeck(page);
+    const canvas = page.getByTestId('star-map-canvas');
+    const zoomOut = canvas.getByRole('button', { name: 'Zoom out' });
+    for (let i = 0; i < 12 && (await canvas.getAttribute('data-low-zoom')) !== 'true'; i++) {
+      await zoomOut.click();
+    }
+    await expect(canvas).toHaveAttribute('data-low-zoom', 'true');
+    const faded = canvas.locator('.star-map-label[data-essential="false"]').first();
+    await expect(faded).toHaveCSS('opacity', '0');
+    await expect(canvas.locator('.star-map-label[data-essential="true"]').first()).toHaveCSS(
+      'opacity',
+      '1'
+    );
+    expect(await canvas.getByRole('button').count()).toBeGreaterThan(1);
   });
 
   test('dense density shrinks controls to 28px and reset restores the default split', async ({

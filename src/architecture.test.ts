@@ -42,7 +42,7 @@ const PHASES: Record<GamePhase, Partial<GameState>> = {
   SPACEPORT_MARKET: {},
   SPACEPORT_JOB_BOARD: {},
   IN_TRANSIT: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },
-  PIRATE_ENCOUNTER: { activeHop: hop, activeRoute: [SOL_NEIGHBOR], ambushRemainingSeconds: 30 },
+  PIRATE_ENCOUNTER: { activeHop: hop, activeRoute: [SOL_NEIGHBOR], evasionProgress: 50 },
   PIRATE_LOSS: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },
   ORBITING_BODY: { ...bodyOverrides, scanRemainingSeconds: 30 },
   LANDING_APPROACH: { ...bodyOverrides, descentRemainingSeconds: 20 },
@@ -102,6 +102,7 @@ describe('GamePhase wiring', () => {
       locationName: state.universeNodes[state.currentLocationId]?.name ?? '',
       hopFromName: state.universeNodes.sol?.name,
       hopToName: state.universeNodes[SOL_NEIGHBOR]?.name,
+      bodyName: SAFE_BODY?.name,
     });
     expect(markup, `${phase} screen shows its HUD title`).toContain(escapeHtml(title));
   });

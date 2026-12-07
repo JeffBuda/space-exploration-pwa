@@ -163,33 +163,12 @@ describe('StarTravelActionDock', () => {
 });
 
 describe('PirateScreenActionDock', () => {
-  it('Continue Transit is locked until the evasion meter fills, then enabled', async () => {
-    const onContinueTransit = vi.fn();
-    const onResolved = vi.fn();
-    const onTimeSkip = vi.fn();
-    render(
-      <PirateScreenActionDock
-        ambushRemainingSeconds={30}
-        onTimeSkip={onTimeSkip}
-        onContinueTransit={onContinueTransit}
-        onResolved={onResolved}
-      />
-    );
-    const continueBtn = screen.getByRole('button', { name: 'Continue Transit' });
-    expect(continueBtn).toBeDisabled();
-
-    const pulse = screen.getByRole('button', { name: /Pulse Thrusters/ });
-    for (let i = 0; i < 200 && !onResolved.mock.calls.length; i++) {
-      await userEvent.click(pulse);
-    }
-    expect(onResolved).toHaveBeenCalledTimes(1);
-    // Each tap time-skips the engine by its combo TIER: 0, 1, 2, ... in order.
-    const tiers = onTimeSkip.mock.calls.map(([tier]) => tier);
-    expect(tiers.slice(0, 5)).toEqual([0, 1, 2, 3, 4]);
-    expect(screen.getByRole('button', { name: 'Continue Transit' })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: /Pulse Thrusters/ })).not.toBeInTheDocument();
-
-    await click('Continue Transit');
-    expect(onContinueTransit).toHaveBeenCalledTimes(1);
+  it('has Evasive Maneuvers! as its one button; every tap reports the combo TIER in order', async () => {
+    const onEvasiveManeuvers = vi.fn();
+    render(<PirateScreenActionDock onEvasiveManeuvers={onEvasiveManeuvers} />);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    const evade = screen.getByRole('button', { name: /Evasive Maneuvers!/ });
+    for (let i = 0; i < 4; i++) await userEvent.click(evade);
+    expect(onEvasiveManeuvers.mock.calls).toEqual([[0], [1], [2], [3]]);
   });
 });

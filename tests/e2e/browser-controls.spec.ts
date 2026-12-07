@@ -91,10 +91,10 @@ test.describe('Action dock layout (iOS portrait 390x844)', () => {
       state: {
         ...hubSeed,
         gamePhase: 'PIRATE_ENCOUNTER',
-        ambushRemainingSeconds: 30,
+        evasionProgress: 90, // near-full so geometry checks outlast the pirates draining it
         activeHop: { fromNodeId: N1, toNodeId: N2, remainingSeconds: 300, energyCost: 72 },
       },
-      cta: 'Continue Transit',
+      cta: 'Evasive Maneuvers!',
     },
   ];
 

@@ -240,7 +240,7 @@ describe('Contract expiry alert', () => {
     renderApp({ overrides: expired, entries: [expiryEntry] });
     const drawer = screen.getByTestId('bottom-drawer');
     expect(within(drawer).getByTestId('log-unread-badge')).toHaveTextContent('1');
-    await userEvent.click(within(drawer).getByRole('tab', { name: 'Debug Log' }));
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Log' }));
     const entry = within(drawer).getByTestId('contract-alert-entry');
     expect(entry).toHaveTextContent('CONTRACT_EXPIRED');
     expect(entry).toHaveTextContent('Amara Okafor');

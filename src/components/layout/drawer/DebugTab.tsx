@@ -81,7 +81,7 @@ function EnergyInput({
 /**
  * DebugTab — hosts the session-only 'Show WIP Features' toggle (reveals genuinely WIP
  * controls elsewhere in the shell) and debug value inputs for Credits and Energy.
- * The actual debug log viewer has moved to the Debug Log tab.
+ * The actual debug log viewer has moved to the Log tab.
  */
 export function DebugTab({
   showWipFeatures = false,

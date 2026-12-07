@@ -3,6 +3,7 @@ import { createInitialGameState, gameReducer, type GameState } from '@/engine/ga
 import { miningCycleSeconds } from '@/engine/mining';
 import { computePirateToll } from '@/engine/pirates';
 import { generateUniverseFromSeed } from '@/engine/universeGenerator';
+import { winAmbush } from '@/test/pirateHelpers';
 
 const landed = (overrides: Partial<GameState> = {}): GameState => ({
   ...createInitialGameState('mining-pirates-seed'),
@@ -168,7 +169,7 @@ describe('seeded pirate lanes', () => {
     const ambushed = gameReducer(inTransitOn(true), tick(10));
     expect(ambushed.gamePhase).toBe('PIRATE_ENCOUNTER');
     expect(ambushed.activeHop?.remainingSeconds).toBe(60);
-    const resumed = gameReducer(ambushed, { type: 'EVADE_PULSE', payload: { evaded: true } });
+    const resumed = winAmbush(ambushed);
     expect(gameReducer(resumed, tick(10)).activeHop?.remainingSeconds).toBe(50);
   });
 

@@ -10,7 +10,7 @@
  * plus the shell-level contracts the audit cannot express:
  *   - the drawer is an overlay: opening it never moves the screen's content or dock
  *   - the Top HUD clears the iOS safe-area inset and is never flush with the top edge
- *   - Nav tab Go! / Clear are visible without scrolling
+ *   - Nav tab Set Route / Clear are visible without scrolling
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
@@ -189,7 +189,7 @@ test.describe('Nav tab route actions', () => {
   // A valid single-hop chain anchored at Sol (the engine rejects non-contiguous routes).
   const routed = baseSeed({ ...hubSeed, activeRoute: [N1] });
 
-  test('Clear and Go! are visible without scrolling', async ({ page }) => {
+  test('Clear and Set Route are visible without scrolling', async ({ page }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
     await pressDrawerTab(page, 'Nav');
     await expectVisibleWithoutScrolling(
@@ -197,19 +197,21 @@ test.describe('Nav tab route actions', () => {
       'Nav tab Clear'
     );
     await expectVisibleWithoutScrolling(
-      page.getByRole('button', { name: 'Go!', exact: true }),
-      'Nav tab Go!'
+      page.getByRole('button', { name: 'Set Route', exact: true }),
+      'Nav tab Set Route'
     );
   });
 
-  test('pressing Go! engages warp and closes the drawer', async ({ page }) => {
+  test('pressing Set Route engages warp and closes the drawer', async ({ page }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
     await pressDrawerTab(page, 'Nav');
-    await page.getByRole('button', { name: 'Go!', exact: true }).click();
+    await page.getByRole('button', { name: 'Set Route', exact: true }).click();
     await waitForDrawerSettled(page);
     await expect(page.getByTestId('top-hud-bar')).toContainText('Traveling');
     const drawer = await boxOf(page, 'bottom-drawer');
     const viewport = page.viewportSize();
-    expect(drawer.height, 'drawer collapsed after Go!').toBeLessThan((viewport?.height ?? 844) / 4);
+    expect(drawer.height, 'drawer collapsed after Set Route').toBeLessThan(
+      (viewport?.height ?? 844) / 4
+    );
   });
 });

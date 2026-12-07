@@ -166,7 +166,7 @@ describe('TransitMarker projection', () => {
     );
   });
 
-  it('splits the lane line in screen space and hides lane pills when zoomed far out', () => {
+  it('splits the lane line in screen space with a constant stroke weight', () => {
     const projection = createProjection({ x: 0, y: 0, scale: 0.25 });
     render(
       <svg>
@@ -184,6 +184,5 @@ describe('TransitMarker projection', () => {
     const done = screen.getByTestId('transit-edge-completed');
     expect(done).toHaveAttribute('x2', '30');
     expect(done).toHaveAttribute('stroke-width', '3');
-    expect(screen.queryByText(/LY · /)).toBeNull();
   });
 });

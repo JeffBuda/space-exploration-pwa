@@ -40,7 +40,7 @@ import {
   handleTimeSkipClick,
   handleCancelHop,
   handleTriggerPirateAmbush,
-  handleEvadePulse,
+  handleEvasiveManeuvers,
   handlePirateBreach,
   handleAcknowledgePirateLoss,
   handleTick,
@@ -134,7 +134,7 @@ export function createInitialGameState(seed: string): GameState {
     elapsedSeconds: 0,
     descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
-    ambushRemainingSeconds: 0,
+    evasionProgress: 0,
     miningProgressSeconds: 0,
   };
 }
@@ -164,7 +164,7 @@ const HANDLERS: Record<string, StateHandler> = {
   TIME_SKIP_CLICK: (state, action) => handleTimeSkipClick(state, action),
   CANCEL_HOP: handleCancelHop,
   TRIGGER_PIRATE_AMBUSH: handleTriggerPirateAmbush,
-  EVADE_PULSE: (state, action) => handleEvadePulse(state, action),
+  EVASIVE_MANEUVERS: (state, action) => handleEvasiveManeuvers(state, action),
   PIRATE_BREACH: handlePirateBreach,
   ACKNOWLEDGE_PIRATE_LOSS: (state, action) => handleAcknowledgePirateLoss(state, action),
   START_OR_ADVANCE_SCAN: (state, action) => handleStartOrAdvanceScan(state, action),
