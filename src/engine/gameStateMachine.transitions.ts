@@ -182,6 +182,7 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
       fromNodeId: state.currentLocationId,
       toNodeId,
       remainingSeconds: firstLegSeconds,
+      totalSeconds: firstLegSeconds,
       energyCost: firstLegEnergyCost,
     },
     gamePhase: 'IN_TRANSIT',

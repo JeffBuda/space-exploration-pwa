@@ -7,7 +7,13 @@ import { DebugTab } from './DebugTab';
 import { AchievementsTab } from './AchievementsTab';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import type { AchievementsViewModel } from '@/lib/achievements';
-import type { StarNode, RouteEdge, CargoSlot, RouteSummary } from '@/engine/mapTypes';
+import type {
+  ActiveTransitVisual,
+  StarNode,
+  RouteEdge,
+  CargoSlot,
+  RouteSummary,
+} from '@/engine/mapTypes';
 import { type LogEntry as FormattedLogEntry, type RuntimeError } from '@/lib/logStorage';
 import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 import { type ContractAlertEntry, type LogEntry } from './logFormat';
@@ -82,6 +88,8 @@ export interface BottomDrawerTabData {
   /** Nav tab: Launch Probe control and in-flight probe markers. */
   probeLaunch?: ProbeLaunchView;
   probeMarkers?: readonly ProbeMarkerView[];
+  /** Nav tab: the ship's live position on its active lane, or null when parked. */
+  activeTransit?: ActiveTransitVisual | null;
 }
 
 function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
@@ -107,6 +115,7 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
       onScanSystem={data.onScanSystem}
       probeLaunch={data.probeLaunch}
       probeMarkers={data.probeMarkers}
+      activeTransit={data.activeTransit}
     />
   );
 }

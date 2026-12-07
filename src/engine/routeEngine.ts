@@ -7,14 +7,79 @@
  *
  * All functions are side-effect free and have no React dependencies.
  */
+import { lyToCanvasPx } from './constants';
 import { getEdgeTravelMetrics } from './starMapDiscovery';
+import type { GameState } from './gameStateMachine.types';
 import type {
+  ActiveTransitVisual,
   EditModeSelectionResult,
   RouteEdge,
   RouteLeg,
   RouteSummary,
   StarNode,
 } from './mapTypes';
+
+// ── Transit visual ───────────────────────────────────────────────────────
+
+/**
+ * Where the ship is along its active hyperlane, for the Star Map. Only the two
+ * transit phases with a live hop move the ship; every stationary phase is `null`.
+ * `progressRatio` is clamped to [0, 1]; a zero-length hop counts as arrived.
+ */
+export function deriveActiveTransitVisual(
+  state: Pick<GameState, 'gamePhase' | 'activeHop'>
+): ActiveTransitVisual | null {
+  const hop = state.activeHop;
+  if (
+    hop === null ||
+    (state.gamePhase !== 'IN_TRANSIT' && state.gamePhase !== 'PIRATE_ENCOUNTER')
+  ) {
+    return null;
+  }
+  const total = hop.totalSeconds ?? hop.remainingSeconds;
+  const raw = total > 0 ? 1 - hop.remainingSeconds / total : 1;
+  return {
+    fromNodeId: hop.fromNodeId,
+    toNodeId: hop.toNodeId,
+    progressRatio: Math.min(1, Math.max(0, raw)),
+  };
+}
+
+/** A point on the map canvas, in canvas pixels. */
+export interface CanvasPoint {
+  x: number;
+  y: number;
+}
+
+/** Ship pose along its active hyperlane, in canvas pixels. */
+export interface TransitPose {
+  /** Origin and destination star centres. */
+  from: CanvasPoint;
+  to: CanvasPoint;
+  /** Interpolated ship position (`from` at 0, `to` at 1). */
+  position: CanvasPoint;
+  /** Direction of travel in degrees (0 = +x / east, clockwise on screen). */
+  headingDeg: number;
+}
+
+/** Resolve where the ship sits on its lane, or null when either end is off the map. */
+export function computeTransitPose(
+  nodes: Readonly<Record<string, Pick<StarNode, 'x' | 'y'>>>,
+  transit: ActiveTransitVisual
+): TransitPose | null {
+  const fromNode = nodes[transit.fromNodeId];
+  const toNode = nodes[transit.toNodeId];
+  if (!fromNode || !toNode) return null;
+  const from = { x: lyToCanvasPx(fromNode.x), y: lyToCanvasPx(fromNode.y) };
+  const to = { x: lyToCanvasPx(toNode.x), y: lyToCanvasPx(toNode.y) };
+  const t = Math.min(1, Math.max(0, transit.progressRatio));
+  return {
+    from,
+    to,
+    position: { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t },
+    headingDeg: Math.atan2(to.y - from.y, to.x - from.x) * (180 / Math.PI),
+  };
+}
 
 // ── Route progress ───────────────────────────────────────────────────────
 

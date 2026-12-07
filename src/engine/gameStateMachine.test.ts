@@ -315,7 +315,7 @@ describe('STAR_SYSTEM_HUB', () => {
     });
     expect(result.gamePhase).toBe('IN_TRANSIT');
     expect(result.currentEnergy).toBe(93);
-    expect(result.activeHop).toEqual(hop('sol', NA, 120, 7));
+    expect(result.activeHop).toEqual({ ...hop('sol', NA, 120, 7), totalSeconds: 120 });
     expect(result.activeRoute).toEqual([NA, NB]);
   });
 
@@ -1308,7 +1308,7 @@ describe('Slice 2 end-to-end flow', () => {
     });
     expect(state.gamePhase).toBe('IN_TRANSIT');
     expect(state.currentEnergy).toBe(95);
-    expect(state.activeHop).toEqual(hop('sol', NA, 60, 5));
+    expect(state.activeHop).toEqual({ ...hop('sol', NA, 60, 5), totalSeconds: 60 });
     expect(state.activeRoute).toEqual([NA, NB]);
 
     // ── Exponential time-skip clicker (tier 3 → floor(1.35^3) = 2s) ──

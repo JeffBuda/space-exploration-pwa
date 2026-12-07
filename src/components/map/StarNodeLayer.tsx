@@ -1,7 +1,7 @@
 import { lyToCanvasPx } from '@/engine/constants';
 import { cn } from '@/lib/utils';
 import type { MouseEvent as ReactMouseEvent } from 'react';
-import type { StarNode } from '@/engine/mapTypes';
+import type { ActiveTransitVisual, StarNode } from '@/engine/mapTypes';
 import { StarCoreCircle } from './StarCoreCircle';
 import { StarNodeLabel } from './StarNodeLabel';
 import { StarStatusRings } from './StarStatusRings';
@@ -14,7 +14,8 @@ export interface StarNodeLayerProps {
   showLabels: boolean;
   hitSlopSize: number;
   onNodeTap: (nodeId: string) => void;
-  transitMarkerActive: boolean;
+  /** Ship mid-lane (moving), or null when parked at `currentLocationId`. */
+  activeTransit: ActiveTransitVisual | null;
 }
 
 export function StarNodeLayer({
@@ -25,7 +26,7 @@ export function StarNodeLayer({
   showLabels,
   hitSlopSize,
   onNodeTap,
-  transitMarkerActive,
+  activeTransit,
 }: StarNodeLayerProps) {
   const handleClick = (nodeId: string) => (event: ReactMouseEvent<SVGGElement>) => {
     event.stopPropagation();
@@ -35,7 +36,9 @@ export function StarNodeLayer({
   return (
     <>
       {nodes.map((node) => {
-        const isCurrent = node.id === currentLocationId;
+        const isDeparted = activeTransit?.fromNodeId === node.id;
+        // While flying, the TransitMarker is the ship; no system is "current".
+        const isCurrent = node.id === currentLocationId && activeTransit === null;
         const isSelected = activeRoute.includes(node.id);
         const isInspected = node.id === inspectedNodeId;
         return (
@@ -48,7 +51,7 @@ export function StarNodeLayer({
               showLabels && isCurrent ? 'pointer-events-auto' : undefined
             )}
             role="button"
-            aria-label={`${node.name}${isCurrent ? ' (Current Location)' : ''}`}
+            aria-label={`${node.name}${isCurrent ? ' (Current Location)' : ''}${isDeparted ? ' (Departed)' : ''}`}
           >
             {/* Counter-scaled >=44x44px invisible iOS thumb hitbox */}
             <rect
@@ -59,10 +62,12 @@ export function StarNodeLayer({
               fill="transparent"
             />
 
-            {transitMarkerActive && isCurrent ? (
-              <circle r="18" fill="hsl(var(--color-success))" opacity="0.22" />
-            ) : null}
-            <StarStatusRings node={node} isCurrent={isCurrent} isInspected={isInspected} />
+            <StarStatusRings
+              node={node}
+              isCurrent={isCurrent}
+              isInspected={isInspected}
+              isDeparted={isDeparted}
+            />
             <StarCoreCircle node={node} isCurrent={isCurrent} isSelected={isSelected} />
             {showLabels ? (
               <StarNodeLabel node={node} isCurrent={isCurrent} isSelected={isSelected} />

@@ -1,5 +1,6 @@
 import { lyToCanvasPx } from '@/engine/constants';
-import type { RouteEdge, StarNode } from '@/engine/mapTypes';
+import { computeTransitPose } from '@/engine/routeEngine';
+import type { ActiveTransitVisual, RouteEdge, StarNode } from '@/engine/mapTypes';
 
 export interface RouteEdgeProps {
   edge: RouteEdge;
@@ -8,6 +9,8 @@ export interface RouteEdgeProps {
   hopNumber: number;
   travelMinutes: number;
   showLabels: boolean;
+  /** Set when the ship is flying this lane: the line splits at the ship. */
+  transit?: ActiveTransitVisual | null;
 }
 
 /** Distance of the pill's centre from the lane, so it clears the lane and node labels. */
@@ -84,6 +87,68 @@ function HopBadge({ hopNumber, at }: { hopNumber: number; at: Point }) {
   );
 }
 
+/** Completed leg (origin -> ship) solid; remaining leg (ship -> destination) dashed and flowing. */
+function TransitSplitLine({
+  transit,
+  nodes,
+}: {
+  transit: ActiveTransitVisual;
+  nodes: Record<string, StarNode>;
+}) {
+  const pose = computeTransitPose(nodes, transit);
+  if (!pose) return null;
+  const { from, to, position } = pose;
+  return (
+    <>
+      <line
+        data-testid="transit-edge-completed"
+        x1={from.x}
+        y1={from.y}
+        x2={position.x}
+        y2={position.y}
+        stroke="hsl(var(--color-success))"
+        strokeWidth={3}
+        strokeLinecap="round"
+      />
+      <line
+        data-testid="transit-edge-remaining"
+        x1={position.x}
+        y1={position.y}
+        x2={to.x}
+        y2={to.y}
+        stroke="hsl(var(--primary))"
+        strokeWidth={2.5}
+        strokeDasharray="6 4"
+        className="animate-hyperlane-flow"
+      />
+    </>
+  );
+}
+
+interface EdgeLineProps {
+  a: Point;
+  b: Point;
+  isActive: boolean;
+  transit: ActiveTransitVisual | null;
+  nodes: Record<string, StarNode>;
+}
+
+/** The lane itself: split at the ship while it flies this lane, otherwise one plain line. */
+function EdgeLine({ a, b, isActive, transit, nodes }: EdgeLineProps) {
+  if (transit) return <TransitSplitLine transit={transit} nodes={nodes} />;
+  return (
+    <line
+      x1={a.x}
+      y1={a.y}
+      x2={b.x}
+      y2={b.y}
+      stroke={isActive ? 'hsl(var(--primary))' : 'hsl(var(--border))'}
+      strokeWidth={isActive ? 2.5 : 1.5}
+      strokeDasharray={isActive ? undefined : '3 3'}
+    />
+  );
+}
+
 export function RouteEdge({
   edge,
   nodes,
@@ -91,6 +156,7 @@ export function RouteEdge({
   hopNumber,
   travelMinutes,
   showLabels,
+  transit = null,
 }: RouteEdgeProps) {
   const n1 = nodes[edge.sourceId];
   const n2 = nodes[edge.targetId];
@@ -107,24 +173,15 @@ export function RouteEdge({
 
   return (
     <g data-testid={`route-edge-${edge.sourceId}-${edge.targetId}`}>
-      <line
-        x1={p1.x}
-        y1={p1.y}
-        x2={p2.x}
-        y2={p2.y}
-        stroke={isActive ? 'hsl(var(--primary))' : 'hsl(var(--border))'}
-        strokeWidth={isActive ? 2.5 : 1.5}
-        strokeDasharray={isActive ? undefined : '3 3'}
-        className={isActive ? 'animate-hyperlane-flow' : undefined}
-      />
-      {showLabels ? (
+      <EdgeLine a={p1} b={p2} isActive={isActive} transit={transit} nodes={nodes} />
+      {showLabels && !transit ? (
         <EdgeDistancePill
           center={pillCenter}
           text={`${edge.distanceLY} LY · ${travelMinutes}m`}
           isActive={isActive}
         />
       ) : null}
-      {isActive ? <HopBadge hopNumber={hopNumber} at={mid} /> : null}
+      {isActive && !transit ? <HopBadge hopNumber={hopNumber} at={mid} /> : null}
     </g>
   );
 }
