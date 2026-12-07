@@ -37,17 +37,19 @@ import {
   handleUndockToOrbit,
   handleLeaveMarket,
   handleExecuteTrade,
-  handleTimeSkipClick,
-  handleCancelHop,
-  handleTriggerPirateAmbush,
-  handleEvasiveManeuvers,
-  handlePirateBreach,
-  handleAcknowledgePirateLoss,
   handleTick,
   handleBuyProbe,
   handleLaunchProbe,
   handleDismissProbeNotice,
 } from './gameStateMachine.transitions';
+import {
+  handleAcknowledgePirateLoss,
+  handleCancelHop,
+  handleEvasiveManeuvers,
+  handlePirateBreach,
+  handleTimeSkipClick,
+  handleTriggerPirateAmbush,
+} from './gameStateMachine.transit';
 import {
   handleStartOrAdvanceScan,
   handleApproachLanding,

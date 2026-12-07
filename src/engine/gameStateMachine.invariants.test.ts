@@ -26,11 +26,8 @@ import {
   TOTAL_CODEX_ELEMENTS,
 } from './constants';
 import { winAmbush } from '@/test/pirateHelpers';
-import {
-  FULL_PERIODIC_ELEMENTS,
-  generateUniverseFromSeed,
-  type CelestialBody,
-} from './universeGenerator';
+import { FULL_PERIODIC_ELEMENTS } from './universeElements';
+import { generateUniverseFromSeed, type CelestialBody } from './universeGenerator';
 import {
   getDirectNeighborIds,
   getKnownUniverseSubgraph,

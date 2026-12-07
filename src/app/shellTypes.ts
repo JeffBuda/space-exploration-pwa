@@ -1,0 +1,77 @@
+import type { RouteSummary, StarNode } from '@/engine/mapTypes';
+import type { ContractListing, GameDispatch } from '@/engine/gameStateMachine.types';
+import { type CelestialBody } from '@/lib/game';
+import { type DrawerTabId } from '@/components/layout/Screen';
+import { type ContractAlertEntry } from '@/components/layout/drawer/logFormat';
+import type { HelpBarAlert } from '@/components/elements/HelpBar';
+import { type DeliveryItem, type SystemNameResolver } from '@/lib/contractView';
+import type { DrawerState } from '@/components/layout/BottomDrawer';
+import { type ProbesView } from '@/lib/probeView';
+import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
+
+/** Shell-owned help bar: current help copy (undefined when hidden) and its Debug-tab toggle. */
+export interface HelpBarControl {
+  text: string | undefined;
+  visible: boolean;
+  onToggle: () => void;
+  /** Expired-contract warning that takes over the help slot until dismissed. */
+  alert?: HelpBarAlert;
+}
+
+/** Everything the contract UI reads, resolved once per render from engine state. */
+export interface ContractsView {
+  nameOf: SystemNameResolver;
+  /** Fog-of-war filtered listings at the current port (engine `getAvailableJobsForPort`). */
+  listings: readonly ContractListing[];
+  /** System ids from this port to each listing's destination (engine `getContractRoutes`). */
+  routes: Readonly<Record<string, readonly string[]>>;
+  deliveries: readonly DeliveryItem[];
+  onAccept: (listing: ContractListing) => void;
+  onComplete: (contractId: string) => void;
+}
+
+/** Shell-owned drawer state, so docks can open the drawer (e.g. Open Star Chart). */
+export interface DrawerControl {
+  helpBar: HelpBarControl;
+  state: DrawerState;
+  activeTab: DrawerTabId;
+  onStateChange: (state: DrawerState) => void;
+  onActiveTabChange: (tab: DrawerTabId) => void;
+  /** Slide the Nav tab (star chart) open over the current screen. */
+  openStarChart: () => void;
+  /** High-priority CONTRACT_EXPIRED Log entries and how many are still unread. */
+  contractAlerts: ContractAlertEntry[];
+  unreadLogAlerts: number;
+  /** Co-Pilot chat session (ephemeral; lifted here so it survives tab switches). */
+  chat: ChatTabProps;
+}
+
+export interface HubView {
+  dispatch: GameDispatch;
+  drawer: DrawerControl;
+  contracts: ContractsView;
+  probes: ProbesView;
+  node: StarNode;
+  bodies: readonly CelestialBody[];
+  /** Hub-only preview selection (tap a body for details; Go to … commits). Not game state. */
+  hubBodyId: string | null;
+  onHubBodySelect: (bodyId: string | null) => void;
+  summary: RouteSummary;
+  onContinueRoute: () => void;
+  onEditModeNodeTap: (nodeId: string) => void;
+  onRemoveStopAtIndex: (legIndex: number) => void;
+  onClearRoute: () => void;
+  /** Non-blocking hint from the last rejected route tap. */
+  routeError: string | null;
+  isCurrentSystemScanned: boolean;
+  onScanSystem: () => void;
+}
+
+export interface TransitView {
+  dispatch: GameDispatch;
+  drawer: DrawerControl;
+  contracts: ContractsView;
+  probes: ProbesView;
+  destinationHasSpaceport: boolean;
+  firstLegDurationSeconds: number;
+}

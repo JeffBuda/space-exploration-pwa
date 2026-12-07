@@ -1,0 +1,84 @@
+import { useMemo, useState } from 'react';
+import type { GameState } from '@/engine/gameStateMachine';
+import type { ExpiredContractNotice, GameDispatch } from '@/engine/gameStateMachine.types';
+import type { LogEntry as LogEntryRecord } from '@/lib/logStorage';
+import { type DrawerTabId } from '@/components/layout/Screen';
+import { formatContractExpiredEntries } from '@/components/layout/drawer/logFormat';
+import type { HelpBarAlert } from '@/components/elements/HelpBar';
+import { getAvailableJobsForPort, getContractRoutes } from '@/engine/jobBoardGenerator';
+import {
+  buildDeliveryItems,
+  formatExpiredContractMessage,
+  type SystemNameResolver,
+} from '@/lib/contractView';
+import { type ContractsView } from '@/app/shellTypes';
+
+/** Contract UI model: fog-filtered listings, delivery status, Log alerts and the help-slot warning. */
+export function useContractsShell(
+  state: GameState,
+  dispatch: GameDispatch,
+  getLogSnapshotSync: () => { entries: readonly LogEntryRecord[] },
+  openDrawerTab: DrawerTabId | null
+) {
+  const nameOf: SystemNameResolver = (systemId) => state.universeNodes[systemId]?.name ?? systemId;
+  const activeCount = state.activeContracts.length;
+  const contractAlerts = getLogSnapshotSync().entries.flatMap((entry) =>
+    formatContractExpiredEntries<ExpiredContractNotice>(entry, (notice) =>
+      formatExpiredContractMessage(notice, nameOf, activeCount)
+    )
+  );
+  // Unread = alerts logged since the Log tab was last open (UI-only bookkeeping, set from
+  // drawer events — never from an effect). While the Log tab is open nothing is unread.
+  const [readAtMs, setReadAtMs] = useState(0);
+  const logOpen = openDrawerTab === 'log';
+  const unreadLogAlerts = logOpen
+    ? 0
+    : contractAlerts.filter((alert) => alert.timestamp > readAtMs).length;
+  const markAlertsRead = () => {
+    if (logOpen) setReadAtMs(Date.now());
+  };
+
+  const latest = state.recentExpiredContracts.at(-1);
+  const helpAlert: HelpBarAlert | undefined = latest
+    ? {
+        message: formatExpiredContractMessage(latest, nameOf, activeCount),
+        moreCount: state.recentExpiredContracts.length - 1,
+        onDismiss: () =>
+          dispatch({ type: 'DISMISS_EXPIRED_CONTRACT_NOTICE', payload: { contractId: latest.id } }),
+      }
+    : undefined;
+
+  const jobIds = state.activeContracts.map((contract) => contract.id).join(',');
+  const listings = useMemo(
+    () =>
+      state.gamePhase === 'SPACEPORT_JOB_BOARD'
+        ? getAvailableJobsForPort(state, state.currentLocationId)
+        : [],
+    // The engine filter reads only these slices; `state` itself changes every tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      state.gamePhase,
+      state.currentLocationId,
+      state.revealedNodeIds,
+      state.scannedSystemIds,
+      state.probeChartedEdgeIds,
+      state.universeEdges,
+      jobIds,
+    ]
+  );
+  const routes = useMemo(
+    () => getContractRoutes(state, listings),
+    // Listings change exactly when the filter's slices do; `state` changes every tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [listings]
+  );
+  const contracts: ContractsView = {
+    nameOf,
+    listings,
+    routes,
+    deliveries: buildDeliveryItems(state),
+    onAccept: (contract) => dispatch({ type: 'ACCEPT_CONTRACT', payload: { contract } }),
+    onComplete: (contractId) => dispatch({ type: 'COMPLETE_CONTRACT', payload: { contractId } }),
+  };
+  return { contracts, contractAlerts, unreadLogAlerts, helpAlert, markAlertsRead };
+}

@@ -92,7 +92,10 @@ function stripSsrComments(html: string): string {
   return html.replace(/<!--\s*-->/g, '');
 }
 
-const appSrc = readFileSync(path.join(cwd, 'src', 'App.tsx'), 'utf8');
+// The phase router is split across the root shell and its screen renderers.
+const appSrc = ['App.tsx', 'app/renderScreens.tsx']
+  .map((file) => readFileSync(path.join(cwd, 'src', file), 'utf8'))
+  .join('\n');
 
 describe('FEATURE_REGISTRY manifest', () => {
   it('classifies every GamePhase, with only WELCOME_BRIEFING as wip', () => {

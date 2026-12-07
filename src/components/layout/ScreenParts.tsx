@@ -1,0 +1,108 @@
+import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
+import { TopHudBar } from '@/components/game/TopHudBar';
+import { HelpBar, type HelpBarAlert } from '@/components/elements/HelpBar';
+import type { HudStats } from '@/lib/hudStats';
+import { DRAWER_BAR_HEIGHT_CLASS } from './BottomDrawer';
+
+interface ScreenStatusBarSlotProps {
+  showStatusBar: boolean;
+  displaySystemName: string;
+  credits: number;
+  energy: number;
+  regenLabel?: string;
+  hudTitle?: string;
+  hudStats?: HudStats;
+}
+
+export function ScreenStatusBarSlot({
+  showStatusBar,
+  displaySystemName,
+  credits,
+  energy,
+  regenLabel,
+  hudTitle,
+  hudStats,
+}: ScreenStatusBarSlotProps) {
+  if (!showStatusBar) {
+    return null;
+  }
+  return (
+    <TopHudBar
+      systemName={hudTitle ?? displaySystemName}
+      locationName={hudTitle ? displaySystemName : undefined}
+      credits={credits}
+      energy={energy}
+      regenLabel={regenLabel}
+      stats={hudStats}
+    />
+  );
+}
+
+interface ScreenMainProps {
+  children: ReactNode;
+  covered: boolean;
+}
+
+/**
+ * ScreenMain — the scrollable middle viewport. It always fills the space between
+ * the HUD and the action dock and never resizes: the drawer overlays it. While the open
+ * drawer covers it, it is `inert` so it cannot be focused or tapped through the scrim.
+ */
+function ScreenMain({ children, covered }: ScreenMainProps) {
+  return (
+    <main
+      data-testid="screen-main"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      inert={covered}
+    >
+      {children}
+    </main>
+  );
+}
+
+interface ScreenColumnProps {
+  children: ReactNode;
+  covered: boolean;
+  helpText?: string;
+  helpAlert?: HelpBarAlert;
+  actionDock?: ReactNode;
+  /** The overlay drawer (collapsed tab bar + sheet). */
+  drawer: ReactNode;
+}
+
+/**
+ * ScreenColumn — the single-column stage below the HUD: scrollable content, help bar,
+ * action dock, and the drawer's reserved tab-bar height. This is the mobile layout.
+ */
+export function ScreenColumn({
+  children,
+  covered,
+  helpText,
+  helpAlert,
+  actionDock,
+  drawer,
+}: ScreenColumnProps) {
+  return (
+    <div data-testid="screen-stage" className="relative flex min-h-0 flex-1 flex-col">
+      <ScreenMain covered={covered}>{children}</ScreenMain>
+      <HelpBar text={helpText} alert={helpAlert} />
+      {actionDock ? (
+        <div
+          data-testid="screen-action-dock"
+          className="flex shrink-0 flex-col gap-1 border-t border-border bg-card/95 p-2 pt-1 [&_button]:min-h-[48px]"
+          inert={covered}
+        >
+          {actionDock}
+        </div>
+      ) : null}
+      {/* Reserves the collapsed tab bar so the overlay drawer never covers the dock at rest. */}
+      <div
+        aria-hidden="true"
+        data-testid="drawer-dock-spacer"
+        className={cn('shrink-0', DRAWER_BAR_HEIGHT_CLASS)}
+      />
+      {drawer}
+    </div>
+  );
+}

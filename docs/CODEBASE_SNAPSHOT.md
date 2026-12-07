@@ -8,6 +8,13 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 ## Active Source Files
 
 - `src/App.tsx`
+- `src/app/renderPhases.tsx`
+- `src/app/renderScreens.tsx`
+- `src/app/renderShell.tsx`
+- `src/app/renderWelcomeBack.tsx`
+- `src/app/shellTypes.ts`
+- `src/app/useContractsShell.ts`
+- `src/app/viewModels.ts`
 - `src/components/contracts/ActiveContractCard.tsx`
 - `src/components/contracts/ActiveContractsPanel.tsx`
 - `src/components/contracts/ContractBadges.tsx`
@@ -26,6 +33,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/elements/ModalSheet.tsx`
 - `src/components/elements/ProgressMeter.tsx`
 - `src/components/elements/StatusBadge.tsx`
+- `src/components/elements/Stepper.tsx`
 - `src/components/elements/Tabs.tsx`
 - `src/components/game/CargoHoldList.tsx`
 - `src/components/game/TopHudBar.tsx`
@@ -36,13 +44,16 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/DrawerGripper.tsx`
 - `src/components/layout/PwaUpdateBanner.tsx`
 - `src/components/layout/Screen.tsx`
+- `src/components/layout/ScreenParts.tsx`
 - `src/components/layout/SplitDivider.tsx`
 - `src/components/layout/StatusBar.tsx`
 - `src/components/layout/drawer/AchievementsTab.tsx`
+- `src/components/layout/drawer/BottomDrawerHeader.tsx`
 - `src/components/layout/drawer/CargoTab.tsx`
 - `src/components/layout/drawer/ChatBubble.tsx`
 - `src/components/layout/drawer/ChatTab.tsx`
 - `src/components/layout/drawer/DebugTab.tsx`
+- `src/components/layout/drawer/DrawerTabTrigger.tsx`
 - `src/components/layout/drawer/ElementCodex.tsx`
 - `src/components/layout/drawer/GameTab.tsx`
 - `src/components/layout/drawer/LogTab.tsx`
@@ -53,6 +64,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/drawer/logMessageParts.ts`
 - `src/components/layout/drawer/logMessages.ts`
 - `src/components/layout/drawer/logTypes.ts`
+- `src/components/layout/drawer/tabMeta.ts`
 - `src/components/map/MapModeSwitcher.tsx`
 - `src/components/map/PirateAmbushPanel.tsx`
 - `src/components/map/ProbeMarkerLayer.tsx`
@@ -106,6 +118,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/constants.ts`
 - `src/engine/gameStateMachine.contracts.ts`
 - `src/engine/gameStateMachine.orbits.ts`
+- `src/engine/gameStateMachine.transit.ts`
 - `src/engine/gameStateMachine.transitions.ts`
 - `src/engine/gameStateMachine.ts`
 - `src/engine/gameStateMachine.types.ts`
@@ -121,7 +134,9 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/starMapDiscovery.ts`
 - `src/engine/stateLogger.ts`
 - `src/engine/systemOrbitLayout.ts`
+- `src/engine/universeElements.ts`
 - `src/engine/universeGenerator.ts`
+- `src/engine/universeLayout.ts`
 - `src/hooks/useCentralizedTick.ts`
 - `src/hooks/useCopilotSession.ts`
 - `src/hooks/useDesktopPrefs.ts`
@@ -148,6 +163,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/copilotTypes.ts`
 - `src/lib/copilotVocabulary.ts`
 - `src/lib/desktopPrefs.ts`
+- `src/lib/displaySystemName.ts`
 - `src/lib/downloadFile.ts`
 - `src/lib/elements.ts`
 - `src/lib/featureFlags.ts`
@@ -247,6 +263,20 @@ export function handleScanCurrentSystem(state: GameState): GameState { … }
 export function handleChartFrontierEdge(state: GameState, action: GameAction): GameState { … }
 ```
 
+### `src/engine/gameStateMachine.transit.ts`
+
+```ts
+export function touchdown(state: GameState, safe: boolean): GameState { … }
+export function applyTick( state: GameState, remaining: number, hasSpaceport: boolean, elapsedSeconds: number ): GameState { … }
+export function resolveHasSpaceport( state: GameState, toNodeId: string, explicit?: boolean ): boolean { … }
+export function handleTimeSkipClick(state: GameState, action: GameAction): GameState { … }
+export function handleCancelHop(state: GameState): GameState { … }
+export function handleTriggerPirateAmbush(state: GameState): GameState { … }
+export function handleEvasiveManeuvers(state: GameState, action: GameAction): GameState { … }
+export function handlePirateBreach(state: GameState): GameState { … }
+export function handleAcknowledgePirateLoss(state: GameState, action: GameAction): GameState { … }
+```
+
 ### `src/engine/gameStateMachine.transitions.ts`
 
 ```ts
@@ -261,12 +291,6 @@ export function handleEnterMarket(state: GameState): GameState { … }
 export function handleUndockToOrbit(state: GameState): GameState { … }
 export function handleLeaveMarket(state: GameState): GameState { … }
 export function handleExecuteTrade(state: GameState, action: GameAction): GameState { … }
-export function handleTimeSkipClick(state: GameState, action: GameAction): GameState { … }
-export function handleCancelHop(state: GameState): GameState { … }
-export function handleTriggerPirateAmbush(state: GameState): GameState { … }
-export function handleEvasiveManeuvers(state: GameState, action: GameAction): GameState { … }
-export function handlePirateBreach(state: GameState): GameState { … }
-export function handleAcknowledgePirateLoss(state: GameState, action: GameAction): GameState { … }
 export function handleTick(state: GameState, action: GameAction): GameState { … }
 export function handleBuyProbe(state: GameState, action: GameAction): GameState { … }
 export function handleLaunchProbe(state: GameState, action: GameAction): GameState { … }
@@ -474,21 +498,35 @@ export function getLabelBox(body: OrbitLayoutBody, placement: OrbitPlacement): L
 export function layoutSystemOrbits( originalSeed: string, bodies: readonly OrbitLayoutBody[], maxRadius: number ): SystemOrbitLayout { … }
 ```
 
-### `src/engine/universeGenerator.ts`
+### `src/engine/universeElements.ts`
 
 ```ts
 export type ElementRarityTier = 'COMMON' | 'UNCOMMON' | 'RARE' | 'EXOTIC' | 'SUPERHEAVY';
 export interface PeriodicElementSpec { readonly atomicNumber: number; readonly symbol: string; readonly rarity: ElementRarityTier; }
+export const FULL_PERIODIC_ELEMENTS: readonly PeriodicElementSpec[] = ALL_SYMBOLS_1_TO_118.map( (symbol, idx) => { const atomicNumber = idx + 1; return { atomicNumber, symbol, rarity: classifyRarity(a …
+export const ELEMENTS_BY_TIER: Readonly<Record<ElementRarityTier, readonly PeriodicElementSpec[]>> = { COMMON: FULL_PERIODIC_ELEMENTS.filter((e) => e.rarity === 'COMMON'), UNCOMMON: FULL_PERIODIC_ELEM …
+```
+
+### `src/engine/universeGenerator.ts`
+
+```ts
 export type { CelestialBody } from './gameStateMachine.types';
 export interface GeneratedUniverse { readonly originalSeed: string; readonly universeNodes: Readonly<Record<string, StarNode>>; readonly universeEdges: readonly RouteEdge[]; readonly universeBodies: R …
-export const FULL_PERIODIC_ELEMENTS: readonly PeriodicElementSpec[] = ALL_SYMBOLS_1_TO_118.map( (symbol, idx) => { const atomicNumber = idx + 1; return { atomicNumber, symbol, rarity: classifyRarity(a …
-export function generateNodeCoordinates( originalSeed: string, totalSystems: number ): readonly RawNodeDraft[] { … }
-export function generateConnectedEdges( originalSeed: string, drafts: readonly RawNodeDraft[] ): readonly RouteEdge[] { … }
 export function rollInitialBodyElements( rng: SeededRng, radialRing: number, safety: 'Safe' | 'Unsafe', isStarterSolBody: boolean ): readonly string[] { … }
 export function generateSystemBodies( originalSeed: string, draft: RawNodeDraft, hostStarName: string, systemSafety: 'Safe' | 'Unsafe', usedNames: ReadonlySet<string> ): { … }
 export function ensureAll118ElementsCovered( originalSeed: string, drafts: readonly RawNodeDraft[], bodiesBySystem: Readonly<Record<string, readonly CelestialBody[]>> ): Readonly<Record<string, readon …
 export function assignPirateEdges( originalSeed: string, nodes: Readonly<Record<string, StarNode>>, edges: readonly RouteEdge[] ): readonly RouteEdge[] { … }
 export function generateUniverseFromSeed( originalSeed: string, systemCount = 54 ): GeneratedUniverse { … }
+```
+
+### `src/engine/universeLayout.ts`
+
+```ts
+export interface Coord { readonly x: number; readonly y: number; }
+export interface RawNodeDraft extends Coord { readonly id: string; readonly radialRing: number; }
+export function dedupeStrings(items: readonly string[]): readonly string[] { … }
+export function generateNodeCoordinates( originalSeed: string, totalSystems: number ): readonly RawNodeDraft[] { … }
+export function generateConnectedEdges( originalSeed: string, drafts: readonly RawNodeDraft[] ): readonly RouteEdge[] { … }
 ```
 
 ### `src/lib/featureFlags.ts`

@@ -13,6 +13,8 @@ import noEslintDisableWithoutReason from './eslint-rules/no-eslint-disable-witho
 import noRawHtmlControlsInScreens from './eslint-rules/no-raw-html-controls-in-screens.cjs';
 
 export default tseslint.config(
+  // Stale `eslint-disable` comments are errors, so suppressions never outlive their cause.
+  { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   {
     ignores: [
       'dist',
@@ -75,8 +77,8 @@ export default tseslint.config(
         },
       },
       'boundaries/elements': [
-        { type: 'app', pattern: 'src/App.tsx', mode: 'full' },
-        { type: 'app', pattern: 'src/main.tsx', mode: 'full' },
+        // Shell view-models and screen renderers composed by App.tsx (may use engine + components).
+        { type: 'app', pattern: 'src/app/**' },
         { type: 'engine', pattern: 'src/engine/**' },
         { type: 'db', pattern: 'src/db/**' },
         { type: 'lib', pattern: 'src/lib/**' },
@@ -88,7 +90,11 @@ export default tseslint.config(
         { type: 'test-support', pattern: 'src/test/**' },
         { type: 'e2e', pattern: 'tests/e2e/**' },
       ],
-      'boundaries/files': [{ category: 'test', pattern: 'src/**/*.test.{ts,tsx}' }],
+      'boundaries/files': [
+        { category: 'test', pattern: 'src/**/*.test.{ts,tsx}' },
+        // Entry files that sit above every layer.
+        { category: 'entry', pattern: ['src/App.tsx', 'src/main.tsx'] },
+      ],
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
@@ -115,11 +121,11 @@ export default tseslint.config(
       ],
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
-      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
 
       // ---- SOLID / single-purpose & file-size budgets ----
       complexity: ['error', { max: 20 }],
-      'max-lines': ['warn', { max: 350, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['error', { max: 350, skipBlankLines: true, skipComments: true }],
       'max-lines-per-function': ['error', { max: 200, skipBlankLines: true, skipComments: true }],
       'max-depth': ['error', 5],
       'no-duplicate-imports': 'error',
@@ -130,7 +136,7 @@ export default tseslint.config(
       'react/jsx-no-duplicate-props': 'error',
       'react/no-unstable-nested-components': 'error',
       'react/self-closing-comp': 'error',
-      'react/jsx-no-leaked-render': 'warn',
+      'react/jsx-no-leaked-render': 'error',
       'no-alert': 'error',
 
       // ---- Banned stack drift ----
@@ -268,7 +274,7 @@ export default tseslint.config(
     files: ['src/components/**/*.{ts,tsx}'],
     rules: {
       complexity: ['error', { max: 10 }],
-      'max-lines': ['warn', { max: 220, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['error', { max: 220, skipBlankLines: true, skipComments: true }],
       'max-lines-per-function': ['error', { max: 150, skipBlankLines: true, skipComments: true }],
       'max-depth': ['error', 4],
     },
@@ -353,7 +359,7 @@ export default tseslint.config(
         },
       ],
       'no-restricted-syntax': [
-        'warn',
+        'error',
         {
           selector:
             'CallExpression[callee.property.name=/^(push|pop|splice|shift|unshift|sort|reverse)$/]',

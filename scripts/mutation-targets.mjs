@@ -75,7 +75,7 @@ export function shardName(file) {
 
 /**
  * Files longer than this are split into line-range shards (`--mutate file:1-N`). A shard's cost
- * is mutants x covering tests: `universeGenerator.ts` (953 lines, ~530 tested mutants) measured
+ * is mutants x covering tests: `universeGenerator.ts` (953 lines before it was split, ~530 tested mutants) measured
  * about 2h40 on a laptop, uncomfortably close to a 5 h hosted-runner budget.
  */
 export const MAX_SHARD_LINES = 600;
