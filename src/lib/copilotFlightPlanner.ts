@@ -6,6 +6,7 @@
  * passes is realized with the exact reducer action the on-screen button dispatches.
  * The reducer stays the single source of truth for outcomes.
  */
+import { lookup } from '@/lib/records';
 import type { CelestialBody, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { formatCredits, formatDuration, getElementBySymbol } from '@/lib/game';
@@ -47,7 +48,7 @@ function planWarp(state: GameState): CopilotPlan {
     );
   }
   const route = routeSummaryOf(state);
-  const leg = route.legs[0];
+  const leg = route.legs.at(0);
   if (!leg) return blockedPlan(intent, 'No route is plotted. Say "select <system>" first.');
   if (!route.canAfford) {
     return blockedPlan(
@@ -223,7 +224,7 @@ function planPort(state: GameState): CopilotPlan {
   if (phase !== 'STAR_SYSTEM_HUB') {
     return blockedPlan(intent, wrongScreen(state, 'Docking starts from the star system screen.'));
   }
-  if (!state.universeNodes[state.currentLocationId]?.hasSpaceport) {
+  if (!lookup(state.universeNodes, state.currentLocationId)?.hasSpaceport) {
     return blockedPlan(intent, `${name} has no spaceport.`);
   }
   return actionPlan(

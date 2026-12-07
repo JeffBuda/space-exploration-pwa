@@ -24,7 +24,7 @@ function MiningHead({
   credits,
   cargo,
 }: {
-  bodyName: string;
+  bodyName?: string;
   el: PeriodicElement | null;
   credits: number;
   cargo: Readonly<Record<string, number>>;

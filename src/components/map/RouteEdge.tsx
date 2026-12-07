@@ -1,3 +1,4 @@
+import { lookup } from '@/lib/records';
 import { lyToCanvasPx } from '@/engine/constants';
 import { computeTransitPose } from '@/engine/routeEngine';
 import type { ActiveTransitVisual, RouteEdge, StarNode } from '@/engine/mapTypes';
@@ -162,8 +163,8 @@ export function RouteEdge({
   showLabels,
   transit = null,
 }: RouteEdgeProps) {
-  const n1 = nodes[edge.sourceId];
-  const n2 = nodes[edge.targetId];
+  const n1 = lookup(nodes, edge.sourceId);
+  const n2 = lookup(nodes, edge.targetId);
   if (!n1 || !n2) return null;
 
   const p1 = { x: lyToCanvasPx(n1.x), y: lyToCanvasPx(n1.y) };

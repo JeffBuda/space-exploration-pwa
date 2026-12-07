@@ -3,6 +3,7 @@
  * plans and previewing the engine's result by folding the real reducer over the
  * plan's actions (the reducer is pure, so previewing never touches live state).
  */
+import { lookup } from '@/lib/records';
 import { gameReducer } from '@/engine/gameStateMachine';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { FEATURE_REGISTRY } from '@/lib/featureFlags';
@@ -13,7 +14,7 @@ export function plural(count: number, word: string): string {
 }
 
 export function systemNameOf(state: GameState, systemId: string): string {
-  return state.universeNodes[systemId]?.name ?? systemId;
+  return lookup(state.universeNodes, systemId)?.name ?? systemId;
 }
 
 /** Player-facing name of the screen the engine is on. */

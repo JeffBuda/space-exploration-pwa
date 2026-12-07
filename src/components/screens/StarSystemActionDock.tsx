@@ -34,7 +34,7 @@ function ContinueRouteButton({
   primary: boolean;
   onContinueRoute: () => void;
 }) {
-  const firstLeg = summary.legs[0];
+  const firstLeg = summary.legs.at(0);
   if (!firstLeg) return null;
   return (
     <ActionButton
@@ -111,7 +111,7 @@ function RouteAndChartButtons({
   const hasRoute = (routeSummary?.legs.length ?? 0) > 0 && !!onContinueRoute;
   return (
     <>
-      {hasRoute && routeSummary && onContinueRoute ? (
+      {hasRoute && routeSummary ? (
         <ContinueRouteButton
           summary={routeSummary}
           primary={!goIsPrimary}

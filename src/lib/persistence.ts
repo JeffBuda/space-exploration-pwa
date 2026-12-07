@@ -310,8 +310,8 @@ function isActiveContractShape(value: unknown): boolean {
 }
 
 function isValidGameState(value: unknown): value is GameState {
-  const state = value as Partial<GameState> | undefined;
-  if (state === null || typeof state !== 'object') return false;
+  if (value === null || typeof value !== 'object') return false;
+  const state = value as Partial<GameState>;
   if (!VALID_PHASES.includes(state.gamePhase as GamePhase)) return false;
   return isValidUniverseState(state) && isValidRunState(state) && isValidMilestoneState(state);
 }
@@ -328,8 +328,8 @@ function isValidMilestoneState(state: Partial<GameState>): boolean {
 }
 
 function isValidMilestoneCounters(value: unknown): value is MilestoneCounters {
-  const m = value as Partial<MilestoneCounters> | undefined;
-  if (m === null || typeof m !== 'object') return false;
+  if (value === null || typeof value !== 'object') return false;
+  const m = value as Partial<MilestoneCounters>;
   return (
     typeof m.totalWarpSeconds === 'number' &&
     typeof m.piratesEvadedCount === 'number' &&

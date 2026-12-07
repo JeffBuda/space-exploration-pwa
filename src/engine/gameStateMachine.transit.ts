@@ -2,7 +2,7 @@
  * Handlers for transit, time-skip, and the pirate-encounter phases.
  * Each handler is pure and copy-on-write.
  */
-import { omitKey } from './recordUtils';
+import { lookup, omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { GAME_CONSTANTS, PIRATE_EMPTY_HOLD_ENERGY_PENALTY, PIRATE_EVASION } from './constants';
 import { applyArrivalDiscovery } from './starMapDiscovery';
@@ -79,7 +79,7 @@ export function resolveHasSpaceport(
   toNodeId: string,
   explicit?: boolean
 ): boolean {
-  return explicit ?? Boolean(state.universeNodes[toNodeId]?.hasSpaceport);
+  return explicit ?? Boolean(lookup(state.universeNodes, toNodeId)?.hasSpaceport);
 }
 
 function timeSkipTransit(state: GameState, skip: number, explicit?: boolean): GameState {
@@ -98,8 +98,8 @@ function timeSkipLandingApproach(state: GameState, skip: number): GameState {
   if (remaining <= 0) {
     const bodyId = next.selectedBodyId;
     const safety = bodyId
-      ? (next.universeBodies[next.currentLocationId]?.find((b) => b.id === bodyId)?.safety ??
-        'Safe')
+      ? (lookup(next.universeBodies, next.currentLocationId)?.find((b) => b.id === bodyId)
+          ?.safety ?? 'Safe')
       : 'Safe';
     next = touchdown({ ...next, descentRemainingSeconds: 0 }, safety === 'Safe');
   }

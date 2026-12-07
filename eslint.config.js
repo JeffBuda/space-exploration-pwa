@@ -129,6 +129,11 @@ export default tseslint.config(
       '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
       // Conflicts with `no-non-null-assertion` (this project bans `!`); it would rewrite `as T` into `!`.
       '@typescript-eslint/non-nullable-type-assertion-style': 'off',
+      // `while (true)` with an inner break/return is idiomatic.
+      '@typescript-eslint/no-unnecessary-condition': [
+        'error',
+        { allowConstantLoopConditions: true },
+      ],
       // Numbers in templates are safe and ubiquitous in HUD/log text; any/nullish/boolean stay banned.
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       '@typescript-eslint/no-unused-vars': [

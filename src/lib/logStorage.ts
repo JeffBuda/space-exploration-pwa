@@ -35,7 +35,7 @@ export interface LogEntry {
   action: unknown; // GameAction (typed at the hooks boundary)
   fromPhase: string; // GamePhase
   toPhase: string; // GamePhase
-  stateDiff: Record<string, { prev: unknown; next: unknown }>;
+  stateDiff: Partial<Record<string, { prev: unknown; next: unknown }>>;
   context?: LogContext;
   executionTimeMs?: number;
 }
@@ -219,10 +219,13 @@ export const logStorage = createLogStorage();
  * when the Clipboard API is unavailable.
  */
 export function copyTextSyncSafe(text: string): void {
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+  // The Clipboard API is missing (or undefined) in insecure contexts and some test environments.
+  const clipboard =
+    typeof navigator === 'undefined' ? undefined : (navigator as Partial<Navigator>).clipboard;
+  if (clipboard) {
     // Issue the write synchronously (fire-and-forget) — iOS-safe when invoked
     // directly from a user tap handler; never await before this point.
-    void navigator.clipboard.writeText(text).catch(() => {
+    void clipboard.writeText(text).catch(() => {
       // Rejection cannot be detected synchronously here; swallowed to avoid an
       // unhandled rejection. The write was issued synchronously within the tap.
     });

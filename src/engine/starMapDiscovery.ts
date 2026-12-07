@@ -16,6 +16,7 @@
  *    AND at least one end is scanned; lanes out of an unscanned system stay hidden.
  *  - Pathfinding / rendering operate on `getKnownUniverseSubgraph` only.
  */
+import { lookup } from '@/lib/records';
 import { GAME_CONSTANTS } from './constants';
 import { createScopedRng, type SeededRng } from './codexNaming';
 import type { RouteEdge, StarNode } from './mapTypes';
@@ -299,8 +300,8 @@ export function syncEdgeDistancesToCoordinates(
   edges: readonly RouteEdge[]
 ): readonly RouteEdge[] {
   return edges.map((edge) => {
-    const a = nodes[edge.sourceId];
-    const b = nodes[edge.targetId];
+    const a = lookup(nodes, edge.sourceId);
+    const b = lookup(nodes, edge.targetId);
     if (!a || !b) return edge;
     const raw = roundOneDecimal(Math.hypot(b.x - a.x, b.y - a.y));
     return { ...edge, distanceLY: Math.max(DISCOVERY_CONSTANTS.MIN_EDGE_DISTANCE_LY, raw) };

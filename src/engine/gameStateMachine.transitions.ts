@@ -2,7 +2,7 @@
  * Handler functions for install-gate, hub, market, transit, and pirate phases.
  * Each handler is pure and copy-on-write.
  */
-import { omitKey } from './recordUtils';
+import { lookup, omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { GAME_CONSTANTS, PIRATE_EVASION, TOTAL_CODEX_ELEMENTS } from './constants';
 import { createScopedRng } from './codexNaming';
@@ -296,8 +296,8 @@ function tickLandingApproach(state: GameState, deltaSeconds: number): GameState 
   if (remaining <= 0) {
     const bodyId = next.selectedBodyId;
     const safety = bodyId
-      ? (next.universeBodies[next.currentLocationId]?.find((b) => b.id === bodyId)?.safety ??
-        'Safe')
+      ? (lookup(next.universeBodies, next.currentLocationId)?.find((b) => b.id === bodyId)
+          ?.safety ?? 'Safe')
       : 'Safe';
     next = touchdown(next, safety === 'Safe');
   }

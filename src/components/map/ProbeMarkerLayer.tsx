@@ -1,3 +1,4 @@
+import { lookup } from '@/lib/records';
 import { lyToCanvasPx } from '@/engine/constants';
 import type { StarNode } from '@/engine/mapTypes';
 import type { ProbeMarkerView } from '@/lib/probeView';
@@ -19,9 +20,9 @@ const TIER_SHAPE_PATH = {
  * pinned to the last system it reached (the fog of war never leaks).
  */
 function markerPosition(marker: ProbeMarkerView, nodes: Record<string, StarNode>) {
-  const from = nodes[marker.fromNodeId];
+  const from = lookup(nodes, marker.fromNodeId);
   if (!from) return null;
-  const to = nodes[marker.toNodeId];
+  const to = lookup(nodes, marker.toNodeId);
   const t = to ? marker.progressRatio : 0;
   return {
     x: lyToCanvasPx(from.x + ((to?.x ?? from.x) - from.x) * t),

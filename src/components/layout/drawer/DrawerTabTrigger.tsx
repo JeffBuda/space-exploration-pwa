@@ -1,3 +1,4 @@
+import { lookup } from '@/lib/records';
 import { TabsTrigger } from '@/components/ui/tabs';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { TAB_ICONS, TAB_LABELS } from './tabMeta';
@@ -34,7 +35,7 @@ export function DrawerTabTrigger({
   compact?: boolean;
 }) {
   const Icon = TAB_ICONS[tab];
-  const isWipTab = FEATURE_REGISTRY.drawerTabs[tab]?.readiness === 'wip';
+  const isWipTab = lookup(FEATURE_REGISTRY.drawerTabs, tab)?.readiness === 'wip';
   return (
     <TabsTrigger
       value={tab}

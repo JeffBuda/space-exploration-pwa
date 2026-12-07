@@ -54,8 +54,10 @@ const APP_VERSION = '1.0.0';
 
 /** Apply backward-compatible defaults for milestones and unlockedAchievementIds. */
 function ensureMilestoneDefaults(state: GameState): GameState {
-  const needsMilestones = state.milestones === undefined;
-  const needsUnlocked = state.unlockedAchievementIds === undefined;
+  // Saves from before these fields existed lack them, whatever the current type says.
+  const legacy: Partial<GameState> = state;
+  const needsMilestones = legacy.milestones === undefined;
+  const needsUnlocked = legacy.unlockedAchievementIds === undefined;
   if (!needsMilestones && !needsUnlocked) return state;
   return {
     ...state,
@@ -68,7 +70,7 @@ const USER_AGENT = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 
 const isStandalone = (): boolean => {
   if (typeof window === 'undefined') return false;
-  return Boolean(window.matchMedia?.('(display-mode: standalone)').matches);
+  return 'matchMedia' in window && window.matchMedia('(display-mode: standalone)').matches;
 };
 
 /** Wrap the pure reducer so every discrete action is logged to the ring buffer. */

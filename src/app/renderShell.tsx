@@ -87,7 +87,7 @@ export function renderShell(
           // Log: state-transition entries from the live logStorage mirror (synchronous —
           // no IndexedDB await during render), worded with the run's system and body names.
           logEntries: buildLogEntries(
-            debug?.getLogSnapshotSync()?.entries ?? [],
+            debug?.getLogSnapshotSync().entries ?? [],
             createLogNames(state.universeNodes, state.universeBodies)
           ),
           game: gameTabProps,

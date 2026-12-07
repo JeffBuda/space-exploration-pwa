@@ -6,6 +6,7 @@
  * scoped seeded RNG (`originalSeed + ':job-catalog:' + systemId`), so a port
  * always offers the same 14 contracts for a given run seed.
  */
+import { lookup } from '@/lib/records';
 import type {
   ContractDistanceTier,
   ContractListing,
@@ -297,7 +298,7 @@ export function generatePortContractCatalog(
   universe: ContractUniverse | GameState,
   systemId: string
 ): readonly ContractListing[] {
-  const origin = universe.universeNodes[systemId];
+  const origin = lookup(universe.universeNodes, systemId);
   if (!origin?.hasSpaceport) return [];
 
   const rng = createScopedRng(`${universe.originalSeed}:job-catalog:${systemId}`);

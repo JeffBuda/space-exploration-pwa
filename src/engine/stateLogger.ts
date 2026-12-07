@@ -30,7 +30,7 @@ export interface StateTransitionLogEntry {
   action: GameAction;
   fromPhase: GamePhase;
   toPhase: GamePhase;
-  stateDiff: Record<string, { prev: unknown; next: unknown }>;
+  stateDiff: Partial<Record<string, { prev: unknown; next: unknown }>>;
   /** Absent on entries logged before the Log learned to name places. */
   context?: LogContext;
   executionTimeMs?: number;

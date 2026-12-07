@@ -5,7 +5,7 @@
  * TIME_SKIP_CLICK handlers and `resolveOfflineProgression` all call it, so a
  * contract expires identically online and offline. Pure and copy-on-write.
  */
-import { omitKey } from './recordUtils';
+import { omitKey } from '@/lib/records';
 import type {
   ActiveContract,
   ExpiredContractNotice,
@@ -178,14 +178,19 @@ export function newlyExpiredNotices(
 
 // ── Debug handlers ──────────────────────────────────────────────────────────────
 
+/** Debug payloads come from free-text inputs, so coerce rather than trust the declared number type. */
+function toWholeNumber(value: unknown): number {
+  return Math.floor(Number(value) || 0);
+}
+
 export function handleDebugSetCredits(state: GameState, action: GameAction): GameState {
   const { credits } = (action as Extract<GameAction, { type: 'DEBUG_SET_CREDITS' }>).payload;
-  const validated = Math.max(0, Math.floor(credits || 0));
+  const validated = Math.max(0, toWholeNumber(credits));
   return { ...state, credits: validated };
 }
 
 export function handleDebugSetEnergy(state: GameState, action: GameAction): GameState {
   const { energy } = (action as Extract<GameAction, { type: 'DEBUG_SET_ENERGY' }>).payload;
-  const validated = Math.min(state.maxEnergy, Math.max(0, Math.floor(energy || 0)));
+  const validated = Math.min(state.maxEnergy, Math.max(0, toWholeNumber(energy)));
   return { ...state, currentEnergy: validated };
 }

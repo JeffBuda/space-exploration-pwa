@@ -6,6 +6,7 @@
  * `CLEAR_ROUTE` / `SAVE_ROUTE_SLOT` actions, so a Co-Pilot route is always a
  * contiguous chain anchored at the ship's current system.
  */
+import { lookup } from '@/lib/records';
 import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { computeRouteSummary, findShortestPath } from '@/engine/routeEngine';
@@ -162,7 +163,7 @@ function planClearRoute(state: GameState): CopilotPlan {
 
 function planInfo(state: GameState, systemId: string): CopilotPlan {
   const { nodes, edges } = buildKnownMapView(state);
-  const node = nodes[systemId];
+  const node = lookup(nodes, systemId);
   const name = systemNameOf(state, systemId);
   const path = findShortestPath(edges, state.currentLocationId, systemId);
   const away = path ? routeSummaryFor(state, path.slice(1)) : null;
@@ -177,7 +178,10 @@ function planInfo(state: GameState, systemId: string): CopilotPlan {
     { label: 'Spaceport', value: node?.hasSpaceport ? 'Yes' : 'No' },
     { label: 'Frontier', value: node?.isFrontier ? 'Yes (unscanned)' : 'No' },
     { label: 'Bodies', value: String(node?.bodyCount ?? 0) },
-    { label: 'Spectral hints', value: node?.resourceHints.join(', ') || 'None detected' },
+    {
+      label: 'Spectral hints',
+      value: node?.resourceHints.length ? node.resourceHints.join(', ') : 'None detected',
+    },
     { label: 'From here', value: distance },
   ];
   return readOnlyPlan(`Show telemetry for ${name}`, {

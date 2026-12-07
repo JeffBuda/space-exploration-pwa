@@ -3,6 +3,7 @@
  * tab. Kept in a separate module so LogTab.tsx remains a component-only file
  * (React Fast Refresh rule).
  */
+import { lookup } from '@/lib/records';
 import type { CelestialBody } from '@/engine/gameStateMachine.types';
 import type { StarNode } from '@/engine/mapTypes';
 import { describePhaseChange } from '@/lib/phaseLabels';
@@ -22,7 +23,7 @@ export function createLogNames(
 ): LogNames {
   let bodyNames: Map<string, string> | undefined;
   return {
-    system: (id) => systems[id]?.name ?? id,
+    system: (id) => lookup(systems, id)?.name ?? id,
     body: (id) => {
       bodyNames ??= new Map(
         Object.values(bodiesBySystem).flatMap((bodies) => bodies.map((b) => [b.id, b.name]))
