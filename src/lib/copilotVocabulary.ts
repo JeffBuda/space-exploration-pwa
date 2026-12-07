@@ -64,7 +64,7 @@ export const ARGUMENT_NOISE: ReadonlySet<string> = new Set([
   'x',
 ]);
 
-export const VERB_PHRASES: ReadonlyArray<readonly [string, VerbKind]> = [
+export const VERB_PHRASES: readonly (readonly [string, VerbKind])[] = [
   ['select', 'select'],
   ['route', 'select'],
   ['plot route', 'select'],

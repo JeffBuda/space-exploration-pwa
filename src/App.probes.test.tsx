@@ -90,7 +90,7 @@ function renderLiveApp(initial: Partial<GameState> = {}) {
       ...WORLD,
       gamePhase: 'STAR_SYSTEM_HUB',
       ...initial,
-    } as GameState);
+    });
     dispatchRef = dispatch;
     return persistentGame(state, dispatch);
   });

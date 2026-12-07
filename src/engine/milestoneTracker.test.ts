@@ -114,7 +114,7 @@ describe('evaluateNewUnlocks', () => {
 describe('INITIAL_MILESTONE_COUNTERS', () => {
   it('is deeply frozen', () => {
     expect(Object.isFrozen(INITIAL_MILESTONE_COUNTERS)).toBe(true);
-    expect(Object.isFrozen(INITIAL_MILESTONE_COUNTERS as MilestoneCounters)).toBe(true);
+    expect(Object.isFrozen(INITIAL_MILESTONE_COUNTERS)).toBe(true);
   });
 
   it('has all fields at zero/false', () => {

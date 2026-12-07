@@ -46,7 +46,7 @@ const TICK_PREFIX = 'TICK';
 
 // Keys whose change marks a discrete state milestone worth logging even for a
 // TICK_* action that does not change gamePhase.
-const MILESTONE_KEYS: ReadonlyArray<keyof GameState> = [
+const MILESTONE_KEYS: readonly (keyof GameState)[] = [
   'cargo',
   'discoveredElementIds',
   'scannedBodyIds',

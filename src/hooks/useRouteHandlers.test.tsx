@@ -27,7 +27,7 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   revealedNodeIds: ['sol', 'alpha'],
   scannedSystemIds: ['sol'],
   probeChartedEdgeIds: [],
-  probes: { recon: 0, survey: 0 } as Readonly<Record<ProbeTierId, number>>,
+  probes: { recon: 0, survey: 0 },
   activeProbes: [],
   latestRetiredProbeNotice: null,
   gamePhase: 'STAR_SYSTEM_HUB',

@@ -178,7 +178,7 @@ export function findShortestPath(
   if (fromNodeId === toNodeId) return [fromNodeId];
 
   // Build adjacency map with energy costs
-  const adj = new Map<string, Array<{ to: string; cost: number }>>();
+  const adj = new Map<string, { to: string; cost: number }[]>();
   for (const e of edges) {
     const cost = getEdgeTravelMetrics(e.distanceLY).energyCost;
     const aList = [...(adj.get(e.sourceId) ?? []), { to: e.targetId, cost }];

@@ -89,7 +89,12 @@ function collectViolations(selector: string): LayoutViolation[] {
     return false;
   };
 
-  type Box = { left: number; top: number; right: number; bottom: number };
+  interface Box {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+  }
   const toBox = (r: DOMRect | Box): Box => ({
     left: r.left,
     top: r.top,

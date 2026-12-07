@@ -123,7 +123,7 @@ test.describe('Spaceport Job Board', () => {
       page.getByRole('button', { name: `Accept Contract (-${listing.depositCredits} CR)` })
     );
     await expect(page.getByTestId(`active-contract-${listing.id}`)).toBeVisible();
-    await expect(page.getByText(`${1} / 4`, { exact: false }).first()).toBeVisible();
+    await expect(page.getByText(`1 / 4`, { exact: false }).first()).toBeVisible();
 
     await tap(page, page.getByRole('button', { name: 'Leave Job Board' }));
 

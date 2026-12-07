@@ -31,7 +31,11 @@ export default tseslint.config(
     ],
   },
   {
-    extends: [js.configs.recommended, ...tseslint.configs.recommended],
+    extends: [
+      js.configs.recommended,
+      ...tseslint.configs.strictTypeChecked,
+      ...tseslint.configs.stylisticTypeChecked,
+    ],
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
       ecmaVersion: 2020,
@@ -121,6 +125,12 @@ export default tseslint.config(
       ],
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      // Arrow shorthand like `onClick={() => dispatch(x)}` is idiomatic React; statement positions stay banned.
+      '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
+      // Conflicts with `no-non-null-assertion` (this project bans `!`); it would rewrite `as T` into `!`.
+      '@typescript-eslint/non-nullable-type-assertion-style': 'off',
+      // Numbers in templates are safe and ubiquitous in HUD/log text; any/nullish/boolean stay banned.
+      '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
 
       // ---- SOLID / single-purpose & file-size budgets ----
@@ -323,6 +333,21 @@ export default tseslint.config(
     files: ['tests/e2e/*.spec.ts'],
     rules: {
       'max-lines': 'off',
+    },
+  },
+  // Tests, stories and e2e legitimately use no-op callbacks, defensive guards and terse void
+  // expressions; the strict rules that fight that style stay on for production code only.
+  {
+    files: [
+      '**/*.test.{ts,tsx}',
+      'src/stories/**/*.{ts,tsx}',
+      'src/test/**/*.{ts,tsx}',
+      'tests/**/*.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-unnecessary-condition': 'off',
+      '@typescript-eslint/no-confusing-void-expression': 'off',
+      '@typescript-eslint/no-empty-function': 'off',
     },
   },
   // ---- Code-level restrictions & immutability for the engine layer ----

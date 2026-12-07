@@ -221,7 +221,7 @@ describe('importSave', () => {
 
   it('migrates an export from before the Job Board (no contract fields)', () => {
     const { activeContracts, recentExpiredContracts, elapsedSeconds, ...legacy } = baseState();
-    void [activeContracts, recentExpiredContracts, elapsedSeconds];
+    [activeContracts, recentExpiredContracts, elapsedSeconds];
     const restored = importSave(validPayload(legacy as unknown as GameState));
     expect(restored?.state.activeContracts).toEqual([]);
     expect(restored?.state.recentExpiredContracts).toEqual([]);
@@ -231,7 +231,7 @@ describe('importSave', () => {
   it('migrates an export from before unmanned probes (no probe fields)', () => {
     const { probes, activeProbes, latestRetiredProbeNotice, probeChartedEdgeIds, ...legacy } =
       baseState();
-    void [probes, activeProbes, latestRetiredProbeNotice, probeChartedEdgeIds];
+    [probes, activeProbes, latestRetiredProbeNotice, probeChartedEdgeIds];
     const restored = importSave(validPayload(legacy as unknown as GameState));
     expect(restored?.state.probes).toEqual({ recon: 0, survey: 0 });
     expect(restored?.state.activeProbes).toEqual([]);
@@ -241,7 +241,7 @@ describe('importSave', () => {
 
   it('migrates an export from the ambush-countdown era (no evasion meter)', () => {
     const { evasionProgress, ...legacy } = baseState();
-    void evasionProgress;
+    evasionProgress;
     const idle = { ...legacy, ambushRemainingSeconds: 12 } as unknown as GameState;
     const restoredIdle = importSave(validPayload(idle));
     expect(restoredIdle?.state.evasionProgress).toBe(0);
@@ -257,7 +257,7 @@ describe('importSave', () => {
 
   it('accepts an export from before achievements (milestone fields optional)', () => {
     const { milestones, unlockedAchievementIds, ...legacy } = baseState();
-    void [milestones, unlockedAchievementIds];
+    [milestones, unlockedAchievementIds];
     expect(importSave(validPayload(legacy as unknown as GameState))).not.toBeNull();
   });
 

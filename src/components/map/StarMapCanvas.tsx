@@ -95,7 +95,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
 
   return (
     <div
-      ref={viewport.containerRef as unknown as RefObject<HTMLDivElement>}
+      ref={viewport.containerRef}
       data-testid="star-map-canvas"
       data-low-zoom={viewport.transform.scale < MAP_LABEL_MIN_ZOOM}
       style={{ '--map-scale': viewport.transform.scale } as React.CSSProperties}

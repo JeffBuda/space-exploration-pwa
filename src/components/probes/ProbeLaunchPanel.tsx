@@ -88,7 +88,7 @@ function LaunchControls({
         onChange={(v) => v && onTier(v as ProbeTierId)}
         options={TIER_OPTIONS.map((o) => ({
           ...o,
-          label: `${o.label} (${owned[o.value as ProbeTierId]})`,
+          label: `${o.label} (${owned[o.value]})`,
         }))}
         className="gap-1"
       />

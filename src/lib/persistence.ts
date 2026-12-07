@@ -76,7 +76,7 @@ export function persistRun(
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
-      const request = store.put({ state, lastTimestampMs } as SavedRun, KEY);
+      const request = store.put({ state, lastTimestampMs }, KEY);
       request.onsuccess = () => resolve(true);
       request.onerror = () => reject(request.error);
       tx.oncomplete = () => db.close();
@@ -190,7 +190,7 @@ export function importSave(json: string): PersistedRun | null {
   }
   if (parsed === null || typeof parsed !== 'object') return null;
   const migrated = {
-    ...(parsed as object),
+    ...parsed,
     state: withEvasionDefaults(
       withProbeDefaults(withContractDefaults((parsed as { state?: unknown }).state))
     ),

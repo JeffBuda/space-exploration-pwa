@@ -131,7 +131,7 @@ export function isControlEnabled(controlId: ControlId, showWipFeatures: boolean)
 }
 
 /** Canonical drawer tab order (mirrors the shell's default tab list). */
-const DRAWER_TAB_ORDER: ReadonlyArray<DrawerTabId> = [
+const DRAWER_TAB_ORDER: readonly DrawerTabId[] = [
   'nav',
   'cargo',
   'chat',

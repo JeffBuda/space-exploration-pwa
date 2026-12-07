@@ -28,7 +28,7 @@ const mockUsePersistentGame = vi.mocked(usePersistentGame);
 const dispatch = vi.fn<(action: GameAction) => void>();
 
 const BASE = createInitialGameState('test-seed');
-const SOL_BODIES = BASE.universeBodies['sol'] ?? [];
+const SOL_BODIES = BASE.universeBodies.sol ?? [];
 const SAFE_BODY = SOL_BODIES.find((b) => b.safety === 'Safe' && b.minableElements.length > 0);
 const UNSAFE_ENTRY = Object.entries(BASE.universeBodies).find(([, bodies]) =>
   bodies.some((b) => b.safety === 'Unsafe')
