@@ -12,7 +12,7 @@ import { isValidAnchoredRoute } from './routeEngine';
 import { bumpMilestone, INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { advanceMiningTime } from './mining';
 import { isAmbushPending } from './pirates';
-import { advanceActiveContracts } from './gameStateMachine.contracts';
+import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import {
   applyTick,
   handleTriggerPirateAmbush,
@@ -352,7 +352,7 @@ export function handleTick(state: GameState, action: GameAction): GameState {
       break;
   }
 
-  return advanceActiveContracts(advanceProbesBySeconds(next, deltaSeconds), deltaSeconds);
+  return advanceContractsBySeconds(advanceProbesBySeconds(next, deltaSeconds), deltaSeconds);
 }
 
 // ── Unmanned probes ──────────────────────────────────────────────────────────

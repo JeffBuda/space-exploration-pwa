@@ -14,7 +14,7 @@ import { applyArrivalDiscovery } from './starMapDiscovery';
 import { advanceRouteAfterArrival } from './routeEngine';
 import { getElementBySymbol } from '@/lib/game';
 import { advanceMiningTime } from './mining';
-import { advanceActiveContracts, newlyExpiredNotices } from './gameStateMachine.contracts';
+import { advanceContractsBySeconds, newlyExpiredNotices } from './gameStateMachine.contracts';
 import { advanceProbesBySeconds } from './probeEngine';
 import { isMultiHopRouteCompletion, recordArrivalMilestones } from './milestoneTracker';
 
@@ -235,7 +235,7 @@ export function resolveOfflineProgression(
   next = advanceProbesBySeconds(next, elapsedSeconds);
 
   // Contract timers run through the whole offline stretch, whatever the phase.
-  const aged = advanceActiveContracts(next, elapsedSeconds);
+  const aged = advanceContractsBySeconds(next, elapsedSeconds);
   const expired = newlyExpiredNotices(next, aged);
   if (expired.length > 0) summary.expiredContracts = expired;
 

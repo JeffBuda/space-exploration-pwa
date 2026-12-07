@@ -7,6 +7,7 @@ import {
   contractOrderLabel,
   deliveryBlockerReason,
   formatContractTime,
+  formatDeadlineLabel,
   formatExpiredContractMessage,
   formatRoute,
   formatSlotUsage,
@@ -19,7 +20,7 @@ const supply: ActiveContract = {
   id: 'job-sol-1',
   kind: 'element_supply',
   distanceTier: 'local',
-  riskTier: 'standard',
+  deadlineBucket: 'session',
   elementSymbol: 'Fe',
   elementQuantity: 6,
   originSystemId: 'sol',
@@ -46,8 +47,20 @@ describe('contractView', () => {
     expect(formatContractTime(3725)).toBe('1h 2m 5s');
     expect(formatContractTime(0.4)).toBe('1s');
     expect(formatContractTime(-5)).toBe('0s');
+    expect(formatContractTime(null)).toBe('No deadline');
     expect(formatSlotUsage(2)).toBe('2 / 4');
     expect(formatRoute(supply, nameOf)).toBe('Sol → Kepler');
+  });
+
+  it('labels listing windows compactly: 5m, 45m, 8h, 3d, 90m, or No deadline', () => {
+    expect(formatDeadlineLabel(300)).toBe('5m');
+    expect(formatDeadlineLabel(45 * 60)).toBe('45m');
+    expect(formatDeadlineLabel(8 * 3600)).toBe('8h');
+    expect(formatDeadlineLabel(3 * 86400)).toBe('3d');
+    expect(formatDeadlineLabel(90 * 60)).toBe('90m');
+    expect(formatDeadlineLabel(75)).toBe('1m 15s');
+    expect(formatDeadlineLabel(null)).toBe('No deadline');
+    expect(formatDeadlineLabel(0)).toBe('No deadline');
   });
 
   it('explains why a contract cannot be accepted', () => {
@@ -74,7 +87,7 @@ describe('contractView', () => {
       expiredAtTick: 700,
     };
     expect(formatExpiredContractMessage(notice, nameOf, 3)).toBe(
-      'Contract expired: 6 Fe (Sol → Kepler). Deposit forfeited: -20 CR. Contract value: 200 CR. 3 / 4 slots active.'
+      'Contract expired: 6 Fe (Sol → Kepler). Deposit forfeited: -20 CR. Contract value: 200 CR. 3/4 active.'
     );
   });
 

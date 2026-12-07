@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { lyToCanvasPx } from '@/engine/constants';
+import { createProjection } from '@/lib/mapProjection';
 import type { StarNode } from '@/engine/mapTypes';
 import type { ProbeMarkerView } from '@/lib/probeView';
 import { ProbeMarkerLayer } from './ProbeMarkerLayer';
@@ -63,5 +64,22 @@ describe('ProbeMarkerLayer', () => {
     const recon = screen.getByTestId('probe-marker-recon').querySelector('path');
     const survey = screen.getByTestId('probe-marker-survey').querySelector('path');
     expect(recon?.getAttribute('d')).not.toBe(survey?.getAttribute('d'));
+  });
+});
+
+describe('ProbeMarkerLayer projection', () => {
+  it('places the marker at the zoom-projected position', () => {
+    const projection = createProjection({ x: 10, y: 20, scale: 2 });
+    render(
+      <svg>
+        <ProbeMarkerLayer markers={[marker()]} nodes={NODES} projection={projection} />
+      </svg>
+    );
+    const x = 10 + lyToCanvasPx(2) * 2;
+    const y = 20 + lyToCanvasPx(1) * 2;
+    expect(screen.getByTestId('probe-marker-recon')).toHaveAttribute(
+      'transform',
+      `translate(${x}, ${y})`
+    );
   });
 });

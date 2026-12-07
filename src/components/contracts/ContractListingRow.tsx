@@ -2,11 +2,11 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import type { ContractListing } from '@/engine/gameStateMachine.types';
 import {
   contractOrderLabel,
-  formatContractTime,
+  formatDeadlineLabel,
   formatHopPath,
   type SystemNameResolver,
 } from '@/lib/contractView';
-import { DistanceTierBadge, KindBadge } from './ContractBadges';
+import { DeadlineBucketBadge, DistanceTierBadge, KindBadge } from './ContractBadges';
 
 export interface ContractListingRowProps {
   listing: ContractListing;
@@ -36,12 +36,14 @@ export function ContractListingRow({ listing, nameOf, route, onSelect }: Contrac
       </span>
       <span className="flex flex-wrap items-center gap-1">
         <DistanceTierBadge tier={listing.distanceTier} />
+        <DeadlineBucketBadge bucket={listing.deadlineBucket} />
         <KindBadge kind={listing.kind} />
       </span>
       <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground xl:text-[11px]">
         <span className="truncate">
           → {nameOf(listing.destinationSystemId)} · {listing.hopCount}{' '}
-          {listing.hopCount === 1 ? 'hop' : 'hops'} · {formatContractTime(listing.timeLimitSeconds)}
+          {listing.hopCount === 1 ? 'hop' : 'hops'} ·{' '}
+          {formatDeadlineLabel(listing.timeLimitSeconds)}
         </span>
         <span className="font-mono tabular-nums">Deposit {listing.depositCredits} CR</span>
       </span>

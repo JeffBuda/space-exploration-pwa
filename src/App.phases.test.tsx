@@ -299,7 +299,7 @@ describe('Top HUD stats', () => {
           id: 'job-sol-1',
           kind: 'passenger',
           distanceTier: 'local',
-          riskTier: 'standard',
+          deadlineBucket: 'session',
           passengerName: 'Test Rider',
           originSystemId: 'sol',
           destinationSystemId: 'kepler',

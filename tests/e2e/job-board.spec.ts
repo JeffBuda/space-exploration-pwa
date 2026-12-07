@@ -7,7 +7,7 @@
  * - Delivery: accept a local contract, fly to its destination, Complete Delivery.
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { getAvailableJobsForPort, type ContractListing } from '../../src/lib/universe';
+import { getAvailableContractsForPort, type ContractListing } from '../../src/lib/universe';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { UAT_UNIVERSE, buildSeedState, nodeName } from './helpers/universe';
 import { waitForDrawerSettled } from './helpers/drawer';
@@ -33,10 +33,16 @@ function solSeed(overrides: Parameters<typeof buildSeedState>[0] = {}) {
   });
 }
 
-/** A passenger contract to a 1-hop neighbor: deliverable without any cargo. */
+/**
+ * A passenger contract to a 1-hop neighbor: deliverable without any cargo, with a
+ * deadline of an hour or more (or none) so a slow CI run can't expire it mid-flight.
+ */
 function pickLocalPassenger(): ContractListing {
-  const listing = getAvailableJobsForPort(solSeed(), 'sol').find(
-    (job) => job.kind === 'passenger' && job.hopCount === 1
+  const listing = getAvailableContractsForPort(solSeed(), 'sol').find(
+    (job) =>
+      job.kind === 'passenger' &&
+      job.hopCount === 1 &&
+      (job.timeLimitSeconds === null || job.timeLimitSeconds >= 3600)
   );
   if (!listing) throw new Error('generated Sol board has no 1-hop passenger contract');
   return listing;
@@ -89,6 +95,7 @@ test.describe('Spaceport Job Board', () => {
     const alert = page.getByRole('alert', { name: 'Contract alert' });
     await expect(alert).toBeVisible();
     await expect(alert).toContainText('Contract expired: Ada Voss');
+    await expect(alert).toContainText('0/4 active');
     await expect(page.getByTestId('screen-action-dock')).toBeVisible();
     await waitForDrawerSettled(page);
 

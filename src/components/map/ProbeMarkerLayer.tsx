@@ -2,10 +2,14 @@ import { lookup } from '@/lib/records';
 import { lyToCanvasPx } from '@/engine/constants';
 import type { StarNode } from '@/engine/mapTypes';
 import type { ProbeMarkerView } from '@/lib/probeView';
+import { IDENTITY_PROJECTION, type MapProjection } from '@/lib/mapProjection';
+import { MapGlyph } from './MapGlyph';
 
 export interface ProbeMarkerLayerProps {
   markers: readonly ProbeMarkerView[];
   nodes: Record<string, StarNode>;
+  /** Zoom-aware screen projection; defaults to the 1:1 identity. */
+  projection?: MapProjection;
 }
 
 /** Recon = diamond, Survey = square, so the two tiers read apart at a glance. */
@@ -30,39 +34,64 @@ function markerPosition(marker: ProbeMarkerView, nodes: Record<string, StarNode>
   };
 }
 
-function ProbeMarkerGlyph({ marker, x, y }: { marker: ProbeMarkerView; x: number; y: number }) {
+function ProbeMarkerGlyph({
+  marker,
+  x,
+  y,
+  glyphScale,
+}: {
+  marker: ProbeMarkerView;
+  x: number;
+  y: number;
+  glyphScale: number;
+}) {
   return (
     <g
       transform={`translate(${x}, ${y})`}
       className="pointer-events-none"
       data-testid={`probe-marker-${marker.tierId}`}
     >
-      <circle r="13" fill="hsl(var(--color-warning))" opacity="0.18" />
-      <path
-        d={TIER_SHAPE_PATH[marker.tierId]}
-        fill="hsl(var(--color-warning))"
-        stroke="hsl(var(--background))"
-        strokeWidth="1.5"
-      />
-      <text
-        y="-16"
-        textAnchor="middle"
-        className="fill-foreground font-mono text-[10px] font-bold"
-        data-testid="probe-marker-readout"
-      >
-        {marker.remainingLY} LY
-      </text>
+      <MapGlyph scale={glyphScale}>
+        <circle r="13" fill="hsl(var(--color-warning))" opacity="0.18" />
+        <path
+          d={TIER_SHAPE_PATH[marker.tierId]}
+          fill="hsl(var(--color-warning))"
+          stroke="hsl(var(--background))"
+          strokeWidth="1.5"
+        />
+        <text
+          y="-16"
+          textAnchor="middle"
+          className="fill-foreground font-mono text-[10px] font-bold"
+          data-testid="probe-marker-readout"
+        >
+          {marker.remainingLY} LY
+        </text>
+      </MapGlyph>
     </g>
   );
 }
 
 /** Telemetry markers for active probes, with a remaining-range readout. */
-export function ProbeMarkerLayer({ markers, nodes }: ProbeMarkerLayerProps) {
+export function ProbeMarkerLayer({
+  markers,
+  nodes,
+  projection = IDENTITY_PROJECTION,
+}: ProbeMarkerLayerProps) {
   return (
     <>
       {markers.map((marker) => {
-        const pos = markerPosition(marker, nodes);
-        return pos ? <ProbeMarkerGlyph key={marker.id} marker={marker} {...pos} /> : null;
+        const canvasPos = markerPosition(marker, nodes);
+        if (!canvasPos) return null;
+        const pos = projection.project(canvasPos);
+        return (
+          <ProbeMarkerGlyph
+            key={marker.id}
+            marker={marker}
+            glyphScale={projection.glyphScale}
+            {...pos}
+          />
+        );
       })}
     </>
   );
