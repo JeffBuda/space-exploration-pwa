@@ -11,3 +11,5 @@ storybook-static/
 coverage/
 .stryker-tmp/
 reports/mutation/
+# Temporary PR screenshots for `gh pr --attach`; never committed
+/artifacts/
