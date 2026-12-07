@@ -1,0 +1,179 @@
+name: Mutation (weekly full run)
+
+# Full-engine mutation run, sharded ONE JOB PER ENGINE FILE (files over 600 lines are split
+# into line-range shards, see MAX_SHARD_LINES) so no job approaches the 6 h
+# hosted-runner cap and one slow file cannot starve the rest. Advisory only: nothing here is a
+# required check, `thresholds.break` stays null, and shard failures never fail the workflow
+# (`fail-fast: false` + `continue-on-error` on the Stryker step); a shard that dies simply shows
+# up as "no report" in the aggregated summary.
+#
+#   plan      -> matrix from stryker.config.mjs patterns (scripts/mutation-targets.mjs)
+#   mutate    -> one Stryker job per file, incremental cache restored/saved per shard
+#   aggregate -> merges the shard JSON reports into one summary + artifact
+#
+# Incremental cache: key = version + shard + year-month + sha256(file + direct tests).
+# A changed file misses the exact key and restores the latest cache of the SAME MONTH, so
+# Stryker only retests mutants whose code or covering tests changed. Stryker cannot see changes
+# in files it is not mutating (shared dependencies), so the month bucket forces one fully fresh
+# run per month instead of letting stale "killed" results live forever. Bump CACHE_VERSION to
+# force a fresh run on demand.
+
+on:
+  schedule:
+    - cron: '17 3 * * 0' # Sundays 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Shard names to run, comma-separated, e.g. "mining,pirates" (empty = all)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# Never overlap two full runs; let a running one finish rather than lose hours of work.
+concurrency:
+  group: mutation-weekly
+  cancel-in-progress: false
+
+env:
+  CACHE_VERSION: v1
+
+jobs:
+  plan:
+    name: Plan shards
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build shard matrix from stryker.config.mjs
+        id: matrix
+        env:
+          ONLY: ${{ inputs.only }}
+        run: node scripts/mutation-targets.mjs matrix --only "$ONLY"
+
+  mutate:
+    name: Mutate ${{ matrix.name }}
+    needs: plan
+    runs-on: ubuntu-latest
+    # Hard ceiling well under the 6 h job cap; the Stryker step stops 15 min earlier so the
+    # report/cache/artifact steps below still get to run.
+    timeout-minutes: 300
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      INCREMENTAL_FILE: .stryker-tmp/incremental.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-deps
+
+      - name: Compute cache key
+        id: key
+        run: |
+          hash="$(node scripts/mutation-targets.mjs hash "${{ matrix.file }}")"
+          month="$(date -u +%Y-%m)"
+          echo "prefix=mutation-${CACHE_VERSION}-${{ matrix.name }}-${month}-" >> "$GITHUB_OUTPUT"
+          echo "key=mutation-${CACHE_VERSION}-${{ matrix.name }}-${month}-${hash}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore incremental results
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.INCREMENTAL_FILE }}
+          key: ${{ steps.key.outputs.key }}
+          restore-keys: ${{ steps.key.outputs.prefix }}
+
+      # 4 vCPUs on hosted runners: 3 Stryker workers leave one core for the orchestrator.
+      # The Vitest runner forces one Vitest worker per Stryker worker (stryker.config.mjs
+      # untouched; the CLI flag overrides its half-the-cores default).
+      - name: Run Stryker on ${{ matrix.mutate }}
+        id: stryker
+        continue-on-error: true
+        timeout-minutes: 285
+        run: |
+          npx stryker run \
+            --mutate "${{ matrix.mutate }}" \
+            --concurrency 3 \
+            --reporters clear-text,progress-append-only,json,html
+
+      # (Test for the file explicitly; hashFiles() is unreliable for dot-directories.)
+      - name: Check incremental file
+        id: incremental
+        if: always()
+        run: if [ -s "$INCREMENTAL_FILE" ]; then echo "exists=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Save incremental results
+        if: always() && steps.incremental.outputs.exists == 'true' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.INCREMENTAL_FILE }}
+          key: ${{ steps.key.outputs.key }}
+
+      # Shard artifact = slim JSON (no per-test bookkeeping, orders of magnitude smaller) + the HTML report.
+      - name: Summarise shard
+        if: always()
+        run: |
+          mkdir -p reports/shard
+          if [ -f reports/mutation/mutation.json ]; then
+            node scripts/mutation-report.mjs \
+              --report reports/mutation/mutation.json \
+              --out reports/shard/mutation.json \
+              --title "${{ matrix.name }}" \
+              --survivors 25 >> "$GITHUB_STEP_SUMMARY"
+            cp reports/mutation/mutation.html reports/shard/ || true
+          else
+            echo "::warning::${{ matrix.name }}: no Stryker report (outcome: ${{ steps.stryker.outcome }})"
+            echo "⚠️ \`${{ matrix.name }}\`: no Stryker report (outcome: \`${{ steps.stryker.outcome }}\`)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload shard report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-shard-${{ matrix.name }}
+          path: reports/shard/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  aggregate:
+    name: Aggregate score
+    needs: [plan, mutate]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MATRIX: ${{ needs.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mutation-shard-*
+          path: reports/shards
+      - name: Merge shard reports
+        run: |
+          mkdir -p reports/full
+          printf '%s' "$MATRIX" > reports/full/matrix.json
+          node scripts/mutation-report.mjs \
+            --dir reports/shards \
+            --expected reports/full/matrix.json \
+            --out reports/full/mutation-merged.json \
+            --title "Weekly full mutation run (engine)" > reports/full/summary.md
+          cat reports/full/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mutation-full-report
+          path: reports/full/
+          retention-days: 90

@@ -83,10 +83,10 @@ Run the repository's verification commands sequentially and fix any failures bef
 9. **Mutation testing (engine changes only, non-blocking):** report the score; do not lower `stryker.config.mjs` thresholds.
 
    ```bash
-   npm run test:mutation -- --mutate "src/engine/<changed-file>.ts"   # ~2 min per small file
+   npm run test:mutation -- --mutate "src/engine/<changed-file>.ts"   # ~2 min for a small file, 15-20+ min for widely-imported ones
    ```
 
-   A full run covers ~3.1k mutants and takes about an hour; run it only when asked or for broad engine changes.
+   Run it only on the changed engine files, one `--mutate` value per run or a comma-separated list. Never run the full suite locally (~3.1k mutants, hours): CI does it weekly. For the PR itself CI also runs this scoped job (`mutation.yml`, advisory, never a required check), so a local run is only needed to put the score in the bundle before the PR exists. See `docs/mutation-testing.md`.
 
 **No binary screenshots in this skill:** Do **not** generate, save, or attach `.png` screenshots as part of this audit — some AI providers do not support image uploads in PR descriptions. The separate PR rule in `CLAUDE.md` (Playwright screenshots attached on GitHub.com) still applies when opening or updating a PR; it is not part of the bundle text.
 
