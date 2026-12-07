@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
 import type { ContractListing } from '@/engine/gameStateMachine.types';
 import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 import { ActiveContractsPanel } from './ActiveContractsPanel';
@@ -93,8 +94,12 @@ export function SpaceportJobBoardScreen(props: SpaceportJobBoardScreenProps) {
 /** Action dock: Leave Job Board. */
 export function SpaceportJobBoardActionDock({ onLeave }: { onLeave: () => void }) {
   return (
-    <ActionButton variant="secondary" className="w-full xl:w-auto xl:px-3" onClick={onLeave}>
-      Leave Job Board
-    </ActionButton>
+    <ActionDockGrid>
+      <DockBack>
+        <ActionButton variant="secondary" className="w-full" onClick={onLeave}>
+          Leave Job Board
+        </ActionButton>
+      </DockBack>
+    </ActionDockGrid>
   );
 }

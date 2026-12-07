@@ -34,7 +34,10 @@ import { Screen, type DrawerTabId } from '@/components/layout/Screen';
 import { PwaUpdatePrompt } from '@/components/layout/PwaUpdateBanner';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
 import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
-import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScreen';
+import {
+  SpaceportWelcomeScreen,
+  SpaceportWelcomeActionDock,
+} from '@/components/screens/SpaceportWelcomeScreen';
 import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScreen';
 import { OrbitingScreen, OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { LandingScreen, LandingApproachActionDock } from '@/components/screens/LandingScreen';
@@ -67,6 +70,7 @@ import {
   type SystemNameResolver,
 } from '@/lib/contractView';
 import type { BottomDrawerTabData, DrawerState } from '@/components/layout/BottomDrawer';
+import { summarizeSystem } from '@/lib/systemSummary';
 import { buildProbesView, type ProbesView } from '@/lib/probeView';
 import { resolveHudStats } from '@/lib/hudStats';
 import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
@@ -317,6 +321,16 @@ function renderStarTravel(
       energyCost={hop.energyCost}
       remainingSeconds={hop.remainingSeconds}
       legsRemaining={Math.max(0, state.activeRoute.length - 1)}
+      fromInfo={summarizeSystem(
+        fromName,
+        state.universeBodies[hop.fromNodeId] ?? [],
+        state.scannedBodyIds
+      )}
+      toInfo={summarizeSystem(
+        toName,
+        state.universeBodies[hop.toNodeId] ?? [],
+        state.scannedBodyIds
+      )}
     />,
     gameTabCallbacks,
     shellView,
@@ -381,25 +395,32 @@ function renderStarSystemHub(state: GameState, view: HubView) {
       deliveries={view.contracts.deliveries}
       nameOf={view.contracts.nameOf}
       onCompleteContract={view.contracts.onComplete}
-      probeLaunch={view.probes.launch}
     />
   );
 }
 
-function renderSpaceportWelcome(state: GameState, view: HubView) {
-  const { dispatch, node, summary, onContinueRoute } = view;
+function renderSpaceportWelcome(view: HubView) {
   return (
     <SpaceportWelcomeScreen
-      systemName={node.name}
-      routeSummary={summary}
-      onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
-      onUndock={() => dispatch({ type: 'UNDOCK_TO_ORBIT' })}
-      onContinueRoute={onContinueRoute}
+      systemName={view.node.name}
       deliveries={view.contracts.deliveries}
       nameOf={view.contracts.nameOf}
-      onOpenJobBoard={() => dispatch({ type: 'ENTER_JOB_BOARD' })}
       onCompleteContract={view.contracts.onComplete}
-      probeBay={view.probes.bay}
+    />
+  );
+}
+
+function renderSpaceportWelcomeDock(view: HubView) {
+  const { dispatch } = view;
+  return (
+    <SpaceportWelcomeActionDock
+      routeSummary={view.summary}
+      deliveries={view.contracts.deliveries}
+      onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
+      onUndock={() => dispatch({ type: 'UNDOCK_TO_ORBIT' })}
+      onContinueRoute={view.onContinueRoute}
+      onOpenStarMap={view.drawer.openStarChart}
+      onOpenJobBoard={() => dispatch({ type: 'ENTER_JOB_BOARD' })}
       probeLaunch={view.probes.launch}
     />
   );
@@ -424,8 +445,8 @@ function renderSpaceportJobBoard(state: GameState, view: HubView) {
 function renderSpaceportMarket(
   state: GameState,
   dispatch: GameDispatch,
-  mapNodes: Record<string, StarNode>,
-  probes: ProbesView
+  probes: ProbesView,
+  shell: (content: React.ReactNode, actionDock?: React.ReactNode) => React.ReactNode
 ) {
   const market = getPortMarket(state.currentLocationId);
   return (
@@ -447,7 +468,9 @@ function renderSpaceportMarket(
       }
       onLeaveMarket={() => dispatch({ type: 'LEAVE_MARKET' })}
       probeBay={probes.bay}
-    />
+    >
+      {({ content, dock }) => shell(content, dock)}
+    </SpaceportMarketScreen>
   );
 }
 
@@ -715,13 +738,14 @@ function renderShellScreen(
           }
           onContinueRoute={view.onContinueRoute}
           onOpenStarChart={view.drawer.openStarChart}
+          probeLaunch={view.probes.launch}
         />
       );
     }
     case 'SPACEPORT_WELCOME':
-      return shell(renderSpaceportWelcome(state, view));
+      return shell(renderSpaceportWelcome(view), renderSpaceportWelcomeDock(view));
     case 'SPACEPORT_MARKET':
-      return shell(renderSpaceportMarket(state, view.dispatch, mapNodes, view.probes));
+      return renderSpaceportMarket(state, view.dispatch, view.probes, shell);
     case 'SPACEPORT_JOB_BOARD':
       return shell(
         renderSpaceportJobBoard(state, view),

@@ -480,14 +480,7 @@ export const SpaceportWelcome: Story = {
         </>
       )}
     >
-      {() => (
-        <SpaceportWelcomeScreen
-          systemName="Sol"
-          onEnterMarket={() => {}}
-          onUndock={() => {}}
-          onContinueRoute={() => {}}
-        />
-      )}
+      {() => <SpaceportWelcomeScreen systemName="Sol" />}
     </DemoShell>
   ),
 };
@@ -540,18 +533,7 @@ export const SpaceportMarket: Story = {
     },
   },
   render: () => (
-    <DemoShell
-      phase="SPACEPORT_MARKET"
-      actionDock={(_api) => (
-        <ActionButton
-          variant="outline"
-          className="min-h-[48px] w-full min-w-[44px]"
-          onClick={() => {}}
-        >
-          Leave Market
-        </ActionButton>
-      )}
-    >
+    <DemoShell phase="SPACEPORT_MARKET">
       {(api) => (
         <SpaceportMarketScreen
           credits={api.credits}
@@ -566,7 +548,9 @@ export const SpaceportMarket: Story = {
             api.addCargo(symbol, -qty);
           }}
           onLeaveMarket={() => {}}
-        />
+        >
+          {({ content }) => content}
+        </SpaceportMarketScreen>
       )}
     </DemoShell>
   ),

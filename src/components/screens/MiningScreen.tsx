@@ -1,5 +1,6 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
@@ -183,20 +184,22 @@ export function MiningActionDock({
   onTakeOff,
 }: MiningActionDockProps) {
   return (
-    <div className="flex w-full flex-col gap-2">
+    <ActionDockGrid>
+      <DockBack>
+        <ActionButton
+          variant="secondary"
+          className="min-h-[48px] w-full min-w-[44px]"
+          onClick={onTakeOff}
+        >
+          Take Off / Leave Surface
+        </ActionButton>
+      </DockBack>
       <CadenceClickerButton
         label="Accelerate Extraction"
         onTap={(_skip, tier) => onAccelerate(tier)}
         disabled={!canAccelerate}
         className="w-full items-stretch"
       />
-      <ActionButton
-        variant="secondary"
-        className="min-h-[48px] w-full min-w-[44px]"
-        onClick={onTakeOff}
-      >
-        Take Off / Leave Surface
-      </ActionButton>
-    </div>
+    </ActionDockGrid>
   );
 }

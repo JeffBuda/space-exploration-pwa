@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { RouteSummary } from '@/engine/mapTypes';
-import { SpaceportWelcomeScreen } from './SpaceportWelcomeScreen';
+import { SpaceportWelcomeScreen, SpaceportWelcomeActionDock } from './SpaceportWelcomeScreen';
 
 const ROUTE: RouteSummary = {
   legs: [
@@ -36,8 +36,7 @@ describe('SpaceportWelcomeScreen', () => {
 
   it('Enter Spaceport Market is the single primary CTA', () => {
     render(
-      <SpaceportWelcomeScreen
-        systemName="Sol"
+      <SpaceportWelcomeActionDock
         routeSummary={ROUTE}
         onEnterMarket={vi.fn()}
         onOpenJobBoard={vi.fn()}
@@ -56,8 +55,7 @@ describe('SpaceportWelcomeScreen', () => {
     const onOpenStarMap = vi.fn();
     const onContinueRoute = vi.fn();
     render(
-      <SpaceportWelcomeScreen
-        systemName="Sol"
+      <SpaceportWelcomeActionDock
         routeSummary={ROUTE}
         onEnterMarket={onEnterMarket}
         onOpenStarMap={onOpenStarMap}

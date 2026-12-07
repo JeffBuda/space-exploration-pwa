@@ -1,5 +1,6 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
@@ -213,7 +214,12 @@ export function OrbitingActionDock({
   const complete = scanComplete || scanRemainingSeconds <= 0 || isScanned;
 
   return (
-    <div className="flex w-full flex-col gap-2">
+    <ActionDockGrid>
+      <DockBack>
+        <ActionButton variant="outline" className="w-full" onClick={onBackToSystem}>
+          <ArrowLeft className="mr-2 h-4 w-4" /> Back to System
+        </ActionButton>
+      </DockBack>
       {!isScanned && !complete && onTimeSkip ? (
         <CadenceClickerButton
           label="Accelerate Scan"
@@ -230,9 +236,6 @@ export function OrbitingActionDock({
           Land
         </ActionButton>
       ) : null}
-      <ActionButton variant="outline" className="w-full" onClick={onBackToSystem}>
-        <ArrowLeft className="mr-2 h-4 w-4" /> Back to System
-      </ActionButton>
-    </div>
+    </ActionDockGrid>
   );
 }

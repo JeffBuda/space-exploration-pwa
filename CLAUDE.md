@@ -60,6 +60,16 @@ The elemental components are the design system's building blocks:
 - Storybook demo files: ≤ 400 lines / complexity ≤ 30 / depth ≤ 6 (refactor demos toward shared patterns).
 - No `any`, no duplicate imports, no unstable nested components, required `jsx-key`.
 
+## Default Workflow for Code-Change Requests
+
+Whenever a prompt implies code changes (a feature, fix, UI tweak, refactor, test or doc-in-repo edit), **always**, without being asked:
+
+1. Implement the change.
+2. Run the full Pre-Completion Checklist below locally (lint, format, typecheck, knip, knip:prod, depcruise, test:coverage, diff-coverage) and fix every failure. Do not rely on CI to find them.
+3. Commit, push, and open a **Draft** PR following the PR Workflow Instructions (including `pr-audit-handoff`). If a PR already exists for the branch, push to it instead.
+
+Pure questions, explanations and read-only investigations do not trigger this.
+
 ## Mandatory Pre-Completion Checklist
 
 Before declaring work complete, **every agent MUST run** and pass:

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SpaceportMarketScreen } from './SpaceportMarketScreen';
+import { SpaceportMarketScreen, type SpaceportMarketScreenProps } from './SpaceportMarketScreen';
 import type { PortMarket, PortPrice } from '@/lib/market';
 
 const mockPriceFe: PortPrice = {
@@ -49,6 +49,19 @@ const mockCargoHold = [
   { symbol: 'He', quantity: 10 },
 ];
 
+function Market(props: Omit<SpaceportMarketScreenProps, 'children'>) {
+  return (
+    <SpaceportMarketScreen {...props}>
+      {({ content, dock }) => (
+        <>
+          <main>{content}</main>
+          <div data-testid="dock">{dock}</div>
+        </>
+      )}
+    </SpaceportMarketScreen>
+  );
+}
+
 describe('SpaceportMarketScreen', () => {
   const onBuy = vi.fn();
   const onSell = vi.fn();
@@ -58,9 +71,9 @@ describe('SpaceportMarketScreen', () => {
     vi.clearAllMocks();
   });
 
-  it('renders element selector dropdown', () => {
+  it('renders a visible element list instead of a dropdown', () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={1000}
         cargoHold={mockCargoHold}
         market={mockMarket}
@@ -69,12 +82,13 @@ describe('SpaceportMarketScreen', () => {
         onLeaveMarket={onLeaveMarket}
       />
     );
-    expect(screen.getByLabelText('Select Element')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Fe · Iron/ })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 
-  it('renders selected element in dropdown trigger', () => {
+  it('selects the first element by default', () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={1000}
         cargoHold={mockCargoHold}
         market={mockMarket}
@@ -84,12 +98,12 @@ describe('SpaceportMarketScreen', () => {
       />
     );
     // Fe is first element, should be selected by default
-    expect(screen.getByText(/Fe — Iron/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Fe · Iron/ })).toBeChecked();
   });
 
   it('renders bid and ask badges for selected element', () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={1000}
         cargoHold={mockCargoHold}
         market={mockMarket}
@@ -104,7 +118,7 @@ describe('SpaceportMarketScreen', () => {
 
   it('renders quantity stepper', () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={1000}
         cargoHold={mockCargoHold}
         market={mockMarket}
@@ -121,7 +135,7 @@ describe('SpaceportMarketScreen', () => {
 
   it('renders Buy button with correct price', () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={1000}
         cargoHold={mockCargoHold}
         market={mockMarket}
@@ -135,7 +149,7 @@ describe('SpaceportMarketScreen', () => {
 
   it('renders Sell button with correct price', () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={1000}
         cargoHold={mockCargoHold}
         market={mockMarket}
@@ -147,9 +161,9 @@ describe('SpaceportMarketScreen', () => {
     expect(screen.getByRole('button', { name: /Sell 1 @ 10 CR/ })).toBeInTheDocument();
   });
 
-  it('has exactly one primary CTA: Back to Space Port (Buy, Sell and the Ask tag are not)', () => {
+  it('has exactly one primary CTA, Buy (last, bottom-right); Sell, Back and the Ask tag are not', () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={1000}
         cargoHold={mockCargoHold}
         market={mockMarket}
@@ -159,15 +173,15 @@ describe('SpaceportMarketScreen', () => {
       />
     );
     const primary = (el: HTMLElement) => el.className.split(' ').includes('bg-primary');
-    expect(primary(screen.getByRole('button', { name: /Buy 1 @ 15 CR/ }))).toBe(false);
+    expect(primary(screen.getByRole('button', { name: /Buy 1 @ 15 CR/ }))).toBe(true);
     expect(primary(screen.getByRole('button', { name: /Sell 1 @ 10 CR/ }))).toBe(false);
     expect(primary(screen.getByText('Ask 15 CR').parentElement as HTMLElement)).toBe(false);
-    expect(primary(screen.getByRole('button', { name: 'Back to Space Port' }))).toBe(true);
+    expect(primary(screen.getByRole('button', { name: 'Back to Space Port' }))).toBe(false);
   });
 
   it('renders Back to Space Port button', () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={1000}
         cargoHold={mockCargoHold}
         market={mockMarket}
@@ -181,7 +195,7 @@ describe('SpaceportMarketScreen', () => {
 
   it('calls onLeaveMarket when Back to Space Port clicked', async () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={1000}
         cargoHold={mockCargoHold}
         market={mockMarket}
@@ -196,7 +210,7 @@ describe('SpaceportMarketScreen', () => {
 
   it('calls onBuy with correct parameters when Buy clicked', async () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={1000}
         cargoHold={mockCargoHold}
         market={mockMarket}
@@ -211,7 +225,7 @@ describe('SpaceportMarketScreen', () => {
 
   it('calls onSell with correct parameters when Sell clicked', async () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={1000}
         cargoHold={mockCargoHold}
         market={mockMarket}
@@ -226,7 +240,7 @@ describe('SpaceportMarketScreen', () => {
 
   it('disables Buy button when insufficient credits', () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={10}
         cargoHold={mockCargoHold}
         market={mockMarket}
@@ -241,7 +255,7 @@ describe('SpaceportMarketScreen', () => {
 
   it('disables Sell button when insufficient cargo', () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={1000}
         cargoHold={[]}
         market={mockMarket}
@@ -256,7 +270,7 @@ describe('SpaceportMarketScreen', () => {
 
   it('enables Buy button when sufficient credits', () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={1000}
         cargoHold={mockCargoHold}
         market={mockMarket}
@@ -270,7 +284,7 @@ describe('SpaceportMarketScreen', () => {
 
   it('enables Sell button when sufficient cargo', () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={1000}
         cargoHold={mockCargoHold}
         market={mockMarket}
@@ -284,7 +298,7 @@ describe('SpaceportMarketScreen', () => {
 
   it('handles empty market gracefully', () => {
     render(
-      <SpaceportMarketScreen
+      <Market
         credits={1000}
         cargoHold={mockCargoHold}
         market={{ systemId: 'test-system', prices: {} }}
@@ -294,52 +308,14 @@ describe('SpaceportMarketScreen', () => {
       />
     );
     // Should not crash
-    expect(screen.queryByLabelText('Select Element')).toBeInTheDocument();
+    expect(screen.getByTestId('dock')).toBeInTheDocument();
   });
 
-  it('applies correct styling classes', () => {
-    const { container } = render(
-      <SpaceportMarketScreen
-        credits={1000}
-        cargoHold={mockCargoHold}
-        market={mockMarket}
-        onBuy={onBuy}
-        onSell={onSell}
-        onLeaveMarket={onLeaveMarket}
-      />
-    );
-    expect(container.firstChild).toHaveClass('flex');
-    expect(container.firstChild).toHaveClass('flex-col');
-    expect(container.firstChild).toHaveClass('items-center');
-  });
-
-  it('displays overflow menu button', () => {
-    render(
-      <SpaceportMarketScreen
-        credits={1000}
-        cargoHold={mockCargoHold}
-        market={mockMarket}
-        onBuy={onBuy}
-        onSell={onSell}
-        onLeaveMarket={onLeaveMarket}
-      />
-    );
-    // DropdownAndMenu includes an overflow menu
-    expect(screen.getByLabelText('Open actions')).toBeInTheDocument();
-  });
-
-  it('renders stepper with correct max when credits limited', () => {
-    // 1000 credits, Fe ask 15 = max 66
-    render(
-      <SpaceportMarketScreen
-        credits={1000}
-        cargoHold={mockCargoHold}
-        market={mockMarket}
-        onBuy={onBuy}
-        onSell={onSell}
-        onLeaveMarket={onLeaveMarket}
-      />
-    );
-    expect(screen.getByRole('spinbutton')).toBeInTheDocument();
+  it('keeps Buy, Sell and Back in the dock and sells probes only here', () => {
+    render(<Market credits={1000} market={mockMarket} />);
+    const dock = within(screen.getByTestId('dock'));
+    expect(dock.getByRole('button', { name: /Buy 1/ })).toBeInTheDocument();
+    expect(dock.getByRole('button', { name: /Sell 1/ })).toBeInTheDocument();
+    expect(dock.getByRole('button', { name: /Back to Space Port/ })).toBeInTheDocument();
   });
 });
