@@ -47,7 +47,7 @@ Source files only. `storybook-static/`, `dist/`, `node_modules/`, `.git/`, `play
 ├── .claude/
 │   └── skills/
 │       ├── pr-audit-handoff/
-│       │   └── SKILL.md              (existing Principal Dev handoff skill)
+│       │   └── SKILL.md              (existing code review bundle skill)
 │       └── repo-inventory/
 │           └── SKILL.md              (this skill)
 ├── .storybook/
