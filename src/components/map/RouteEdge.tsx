@@ -46,7 +46,11 @@ function EdgeDistancePill({
 }) {
   const width = text.length * PILL_CHAR_WIDTH_PX + PILL_PADDING_PX;
   return (
-    <g className="pointer-events-none" transform={`translate(${center.x}, ${center.y})`}>
+    <g
+      className="star-map-label pointer-events-none"
+      data-essential={isActive}
+      transform={`translate(${center.x}, ${center.y})`}
+    >
       <rect
         x={-width / 2}
         y={-PILL_HEIGHT_PX / 2}

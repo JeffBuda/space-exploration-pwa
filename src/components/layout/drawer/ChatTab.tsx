@@ -35,7 +35,10 @@ function QuickCommands({
   onSend: (text: string) => void;
 }) {
   return (
-    <div aria-label="Quick commands" className="flex shrink-0 flex-wrap gap-2 px-2 py-2">
+    <div
+      aria-label="Quick commands"
+      className="flex shrink-0 flex-wrap gap-2 px-2 py-2 xl:flex-nowrap xl:gap-1 xl:py-0 xl:pr-0"
+    >
       {commands.map((command) => (
         <ActionButton
           key={command}
@@ -70,7 +73,7 @@ function ChatInputBar({ onSend }: { onSend: (text: string) => void }) {
     <form
       ref={formRef}
       onSubmit={submit}
-      className="flex shrink-0 items-center gap-2 border-t border-border p-2"
+      className="flex shrink-0 items-center gap-2 border-t border-border p-2 xl:min-w-0 xl:flex-1 xl:gap-1.5 xl:border-t-0 xl:px-2 xl:py-1.5"
     >
       <InputControls.SearchField
         value={draft}
@@ -80,11 +83,11 @@ function ChatInputBar({ onSend }: { onSend: (text: string) => void }) {
         ariaLabel="Message to StarBot"
         placeholder="Type a command…"
         className="flex-1"
-        inputClassName="min-h-[44px] text-base"
+        inputClassName="min-h-[44px] text-base xl:h-[30px] xl:min-h-0 xl:py-0 xl:text-[13px]"
         onBlur={scheduleViewportReset}
       />
       <ActionButton type="submit" iconOnly aria-label="Send message">
-        <Send className="h-5 w-5" aria-hidden="true" />
+        <Send className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
       </ActionButton>
     </form>
   );
@@ -99,10 +102,10 @@ function ChatFeed({ chat }: { chat: ChatTabProps }) {
       role="log"
       aria-label="StarBot conversation"
       data-testid="chat-feed"
-      className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-2"
+      className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-2 xl:space-y-1.5"
     >
       {chat.messages.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground xl:text-xs">
           StarBot online. Type a command, or tap “help” to see what I understand. I always ask
           before acting.
         </p>
@@ -131,8 +134,13 @@ export function ChatTab(props: Partial<ChatTabProps> = {}) {
   return (
     <div data-testid="chat-tab" className="flex h-full min-h-0 flex-col overflow-hidden">
       <ChatFeed chat={chat} />
-      <QuickCommands commands={chat.quickCommands ?? DEFAULT_QUICK_COMMANDS} onSend={chat.onSend} />
-      <ChatInputBar onSend={chat.onSend} />
+      <div className="flex shrink-0 flex-col xl:flex-row xl:items-center xl:border-t xl:border-border">
+        <QuickCommands
+          commands={chat.quickCommands ?? DEFAULT_QUICK_COMMANDS}
+          onSend={chat.onSend}
+        />
+        <ChatInputBar onSend={chat.onSend} />
+      </div>
     </div>
   );
 }

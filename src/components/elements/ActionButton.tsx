@@ -17,6 +17,8 @@ const ActionButton = React.forwardRef<HTMLButtonElement, ActionButtonProps>(
     <Button
       ref={ref}
       size={iconOnly ? 'icon' : size}
+      // Lets the desktop density CSS keep square icon buttons square (see index.css).
+      data-icon={iconOnly || size === 'icon' ? 'true' : undefined}
       className={cn(
         iconOnly || size === 'icon' ? 'min-h-[44px] min-w-[44px]' : 'min-h-[44px]',
         'touch-manipulation text-center transition-transform select-none active:scale-[0.98]',

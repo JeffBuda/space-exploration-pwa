@@ -33,6 +33,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/DesktopDeck.tsx`
 - `src/components/layout/DesktopSettings.tsx`
 - `src/components/layout/DockedConsoleTabs.tsx`
+- `src/components/layout/DrawerGripper.tsx`
 - `src/components/layout/PwaUpdateBanner.tsx`
 - `src/components/layout/Screen.tsx`
 - `src/components/layout/SplitDivider.tsx`
@@ -124,6 +125,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/hooks/useCentralizedTick.ts`
 - `src/hooks/useCopilotSession.ts`
 - `src/hooks/useDesktopPrefs.ts`
+- `src/hooks/useGripperDrag.ts`
 - `src/hooks/useMediaQuery.ts`
 - `src/hooks/useOrbitViewport.ts`
 - `src/hooks/usePersistentGame.ts`

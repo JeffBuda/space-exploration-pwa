@@ -235,31 +235,58 @@
 /*
  * ── Desktop density (command deck, >= 1280px) ──
  * Scoped by [data-desktop-density] on the Screen root, which Screen sets only while the
- * desktop deck is mounted, so the < 1024px mobile layout (44px touch targets) is untouched.
- * Only new tokens are defined here; the palette stays in :root above.
+ * desktop deck is mounted, so the < 1280px mobile layout (44px touch targets) is untouched.
+ * Only new tokens are defined here; the palette stays in :root above. These rules are
+ * unlayered on purpose: they must beat the 44px touch-target utilities (`min-h-[44px]`) that
+ * ActionButton and the tab triggers carry for mobile. A component that needs a different
+ * size on desktop uses an important utility (e.g. `xl:py-1.5!`).
  */
 @media (min-width: 1024px) {
   [data-desktop-density='compact'] {
-    --density-control-h: 36px;
-    --density-gap: 0.5rem;
+    --density-control-h: 30px;
+    --density-tab-h: 28px;
+    --density-gap: 0.375rem;
     --density-pad: 0.5rem;
+    --density-radius: 6px;
   }
   [data-desktop-density='dense'] {
-    --density-control-h: 28px;
+    --density-control-h: 26px;
+    --density-tab-h: 24px;
     --density-gap: 0.25rem;
     --density-pad: 0.375rem;
+    --density-radius: 5px;
   }
 
-  /* Credits, energy, timers and distances: digits keep a fixed width so values don't jitter. */
+  /* Credits, energy, timers, distances and counts: digits keep a fixed width so values don't jitter. */
   [data-desktop-density] {
     font-variant-numeric: tabular-nums;
   }
 
+  /* Content-sized, crisp controls: 30px (26px dense) tall instead of the 44px touch slabs. */
   [data-desktop-density] :is(button, [role='tab']):not([role='switch']) {
     height: auto;
     min-height: var(--density-control-h);
     padding-block: 0;
     min-width: 0;
+  }
+  /* Plain action buttons: 12px labels and a 6px radius. Roled controls (tabs, radios) keep theirs. */
+  [data-desktop-density] button:not([role]) {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    border-radius: var(--density-radius);
+  }
+  /* Icon-only buttons stay square at the control height. */
+  [data-desktop-density] button[data-icon='true'] {
+    width: var(--density-control-h);
+    padding-inline: 0;
+  }
+
+  /* Docked console tab strip: slimmer than a regular control. */
+  [data-desktop-density] [data-testid='docked-console'] [role='tab'] {
+    min-height: var(--density-tab-h);
+  }
+  [data-desktop-density] [data-testid='docked-console'] [role='tablist'] {
+    gap: 2px;
   }
 
   /* Action dock: content-sized buttons in a wrapping row instead of full-width slabs. */
@@ -284,13 +311,37 @@
   }
 
   [data-desktop-density] .desktop-pane-header {
-    padding-block: calc(var(--density-pad) / 2);
+    padding-block: 2px;
   }
   [data-desktop-density] [data-testid='top-hud-bar'] {
     gap: var(--density-gap);
   }
-  [data-desktop-density] [data-testid='docked-console'] [role='tablist'] {
-    height: auto;
-    gap: var(--density-gap);
+
+  /*
+   * Star Map labels: under 0.7x (data-low-zoom on the canvas) crowded star names and lane
+   * pills fade out so they stop overlapping. The current system, route stops/hops and the
+   * node under the pointer stay readable, drawn at a constant on-screen size via --map-scale.
+   * Nodes keep their hit targets either way.
+   */
+  [data-desktop-density] .star-map-label {
+    transition: opacity 150ms ease-out;
+  }
+  [data-desktop-density] [data-low-zoom='true'] .star-map-label:not([data-essential='true']) {
+    opacity: 0;
+  }
+  [data-desktop-density] [data-low-zoom='true'] g[role='button']:hover .star-map-label {
+    opacity: 1;
+  }
+  [data-desktop-density] [data-low-zoom='true'] .star-map-label[data-node-label='true'] {
+    transform-origin: 0 0;
+  }
+  [data-desktop-density]
+    [data-low-zoom='true']
+    .star-map-label[data-node-label='true'][data-essential='true'],
+  [data-desktop-density]
+    [data-low-zoom='true']
+    g[role='button']:hover
+    .star-map-label[data-node-label='true'] {
+    transform: scale(calc(0.8 / var(--map-scale, 1)));
   }
 }

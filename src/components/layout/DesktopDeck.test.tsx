@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DesktopDeck } from './DesktopDeck';
 import { DockedConsoleTabs } from './DockedConsoleTabs';
@@ -11,6 +11,8 @@ function makeDesktop(over: Partial<DesktopPrefsApi> = {}): DesktopPrefsApi {
     prefs: DEFAULT_DESKTOP_PREFS,
     setSplitPercent: vi.fn(),
     setDensity: vi.fn(),
+    setDrawerHeight: vi.fn(),
+    resetDrawerHeight: vi.fn(),
     reset: vi.fn(),
     ...over,
   };
@@ -67,6 +69,7 @@ describe('DesktopDeck', () => {
 
 describe('DockedConsoleTabs', () => {
   const renderPanel = (tab: string) => <p>panel-{tab}</p>;
+  const HEIGHT = { heightPx: 280, onHeightChange: vi.fn(), onHeightReset: vi.fn() };
 
   it('shows the active tab panel and reports tab presses', async () => {
     const onTabChange = vi.fn();
@@ -76,6 +79,7 @@ describe('DockedConsoleTabs', () => {
         activeTab="chat"
         onTabChange={onTabChange}
         renderPanel={renderPanel}
+        {...HEIGHT}
       />
     );
     expect(screen.getByText('panel-chat')).toBeInTheDocument();
@@ -91,10 +95,53 @@ describe('DockedConsoleTabs', () => {
         activeTab="nav"
         onTabChange={vi.fn()}
         renderPanel={renderPanel}
+        {...HEIGHT}
         unreadLogAlerts={2}
       />
     );
     expect(screen.getByText('panel-cargo')).toBeInTheDocument();
+  });
+
+  it('puts the gripper above a compact tab strip and sizes the console from heightPx', () => {
+    render(
+      <DockedConsoleTabs
+        tabs={['cargo', 'chat']}
+        activeTab="cargo"
+        onTabChange={vi.fn()}
+        renderPanel={renderPanel}
+        {...HEIGHT}
+        heightPx={333}
+      />
+    );
+    const consoleEl = screen.getByTestId('docked-console');
+    expect(consoleEl).toHaveStyle({ height: '333px' });
+    const gripper = screen.getByTestId('drawer-gripper');
+    const tablist = screen.getByRole('tablist');
+    expect(consoleEl.firstElementChild).toBe(gripper);
+    expect(gripper.nextElementSibling).toBe(tablist);
+    expect(tablist).toHaveClass('h-8');
+    expect(screen.getByRole('tab', { name: 'Cargo' })).toHaveClass('h-7');
+  });
+
+  it('forwards gripper changes and reset to the shell', () => {
+    const onHeightChange = vi.fn();
+    const onHeightReset = vi.fn();
+    render(
+      <DockedConsoleTabs
+        tabs={['cargo']}
+        activeTab="cargo"
+        onTabChange={vi.fn()}
+        renderPanel={renderPanel}
+        heightPx={280}
+        onHeightChange={onHeightChange}
+        onHeightReset={onHeightReset}
+      />
+    );
+    const gripper = screen.getByTestId('drawer-gripper');
+    fireEvent.keyDown(gripper, { key: 'ArrowUp' });
+    expect(onHeightChange).toHaveBeenCalledWith(304);
+    fireEvent.doubleClick(gripper);
+    expect(onHeightReset).toHaveBeenCalled();
   });
 
   it('badges unread alerts on the log tab', () => {
@@ -104,6 +151,7 @@ describe('DockedConsoleTabs', () => {
         activeTab="cargo"
         onTabChange={vi.fn()}
         renderPanel={renderPanel}
+        {...HEIGHT}
         unreadLogAlerts={3}
       />
     );
@@ -115,7 +163,9 @@ describe('DesktopDeck split + settings', () => {
   it('sizes the map pane from the persisted split percent and exposes it on the divider', () => {
     render(
       <DesktopDeck
-        desktop={makeDesktop({ prefs: { splitPercent: 64, density: 'compact' } })}
+        desktop={makeDesktop({
+          prefs: { splitPercent: 64, density: 'compact', drawerHeightPx: 280 },
+        })}
         mapPane={<div />}
         console={<div />}
       >

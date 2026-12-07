@@ -212,7 +212,9 @@ function ScreenBody(props: ScreenBodyProps) {
           onTabChange={props.onTabChange}
           renderPanel={renderPanel}
           unreadLogAlerts={drawerData.unreadLogAlerts}
-          className="h-[34%] min-h-[240px]"
+          heightPx={desktop.prefs.drawerHeightPx}
+          onHeightChange={desktop.setDrawerHeight}
+          onHeightReset={desktop.resetDrawerHeight}
         />
       }
     >

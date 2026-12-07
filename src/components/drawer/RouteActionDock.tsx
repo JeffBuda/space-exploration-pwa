@@ -24,7 +24,7 @@ function ScanSystemButton({
   return (
     <ActionButton
       variant="default"
-      className="w-full"
+      className="w-full xl:w-auto xl:px-3"
       disabled={!onScan || currentEnergy < cost}
       onClick={onScan}
     >
@@ -34,7 +34,11 @@ function ScanSystemButton({
 }
 
 function DockHint({ children }: { children: React.ReactNode }) {
-  return <div className="text-center text-xs text-[hsl(var(--color-danger))]">{children}</div>;
+  return (
+    <div className="text-center text-xs text-[hsl(var(--color-danger))] xl:mr-auto xl:text-left xl:text-[11px]">
+      {children}
+    </div>
+  );
 }
 
 function ClearSetRouteRow({
@@ -47,12 +51,13 @@ function ClearSetRouteRow({
 }) {
   const hasLegs = summary.legs.length > 0;
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-2 xl:gap-1.5">
       <ActionButton
         variant="secondary"
         disabled={!hasLegs}
         onClick={onClearRoute}
-        className="flex-1"
+        // Desktop: a quiet outline that only turns danger-red on hover, so Set Route stays the CTA.
+        className="flex-1 xl:flex-none xl:border xl:border-border xl:bg-transparent xl:px-3 xl:text-muted-foreground xl:hover:border-destructive/60 xl:hover:bg-destructive/10 xl:hover:text-destructive"
       >
         Clear
       </ActionButton>
@@ -60,7 +65,7 @@ function ClearSetRouteRow({
         variant={isPrimarySetRoute ? 'default' : 'secondary'}
         disabled={!hasLegs || !summary.canAfford}
         onClick={onEngageWarp}
-        className="flex-2"
+        className="flex-2 xl:flex-none xl:px-3"
       >
         Set Route
       </ActionButton>
@@ -88,7 +93,7 @@ export function RouteActionDock({
   return (
     <div
       data-testid="route-action-dock"
-      className="flex shrink-0 flex-col gap-1 border-t border-border bg-card p-2 pt-1.5 [&_button]:min-h-[48px]"
+      className="flex shrink-0 flex-col gap-1 border-t border-border bg-card p-2 pt-1.5 xl:flex-row xl:flex-wrap xl:items-center xl:justify-end xl:gap-1.5 xl:px-2 xl:py-1.5 [&_button]:min-h-[48px]"
     >
       {hasLegs && !summary.canAfford ? (
         <DockHint>
