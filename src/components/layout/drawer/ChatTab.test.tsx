@@ -1,5 +1,5 @@
 /**
- * ChatTab (Co-Pilot drawer tab): scroll-isolated feed, alternating bubbles, inline
+ * ChatTab (StarBot drawer tab): scroll-isolated feed, alternating bubbles, inline
  * Confirm / Cancel on the pending proposal, [View on Map] chip, and the bottom input bar.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -42,17 +42,17 @@ const PENDING = [
 describe('ChatTab layout', () => {
   it('shows a hint when the session is empty', () => {
     setup();
-    expect(screen.getByText(/Co-Pilot online/)).toBeInTheDocument();
+    expect(screen.getByText(/StarBot online/)).toBeInTheDocument();
   });
 
   it('keeps the history in a scroll-isolated live log', () => {
     setup({ messages: PENDING });
-    const feed = screen.getByRole('log', { name: 'Co-Pilot conversation' });
+    const feed = screen.getByRole('log', { name: 'StarBot conversation' });
     expect(feed).toHaveClass('overflow-y-auto', 'overscroll-contain');
     expect(feed).toHaveAttribute('data-testid', 'chat-feed');
   });
 
-  it('renders alternating user and Co-Pilot bubbles with bold interpretations', () => {
+  it('renders alternating user and StarBot bubbles with bold interpretations', () => {
     setup({ messages: PENDING });
     expect(screen.getAllByTestId('chat-bubble-user')).toHaveLength(1);
     const copilot = screen.getByTestId('chat-bubble-copilot');
@@ -63,7 +63,7 @@ describe('ChatTab layout', () => {
 
   it('opens with no ChatTab props at all (empty drawer panel)', () => {
     render(<ChatTab />);
-    expect(screen.getByRole('textbox', { name: 'Message to Co-Pilot' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Message to StarBot' })).toBeInTheDocument();
   });
 });
 
@@ -74,7 +74,7 @@ describe('iOS keyboard handling', () => {
 
   it('uses 16px text (no iOS focus auto-zoom) and a 44px-tall input', () => {
     setup();
-    const input = screen.getByRole('textbox', { name: 'Message to Co-Pilot' });
+    const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
     expect(input).toHaveClass('text-base', 'min-h-[44px]');
     expect(input).not.toHaveClass('text-sm');
   });
@@ -93,7 +93,7 @@ describe('iOS keyboard handling', () => {
     setup();
     const tab = screen.getByTestId('chat-tab');
     Object.defineProperty(tab, 'scrollTop', { value: 30, writable: true });
-    const input = screen.getByRole('textbox', { name: 'Message to Co-Pilot' });
+    const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
     await userEvent.type(input, 'status');
     expect(frames).toHaveLength(0);
     await userEvent.tab();
@@ -170,7 +170,7 @@ describe('replies', () => {
 describe('input bar', () => {
   it('sends on Enter, then clears the field', async () => {
     const { onSend } = setup();
-    const input = screen.getByRole('textbox', { name: 'Message to Co-Pilot' });
+    const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
     expect(input).toHaveClass('min-h-[44px]');
     await userEvent.type(input, 'select kepler{Enter}');
     expect(onSend).toHaveBeenCalledWith('select kepler');

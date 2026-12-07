@@ -52,7 +52,7 @@ describe('noise stripping', () => {
 
   it('uses the first clause that holds a command verb', () => {
     expect(parse('cargo; energy').command).toEqual({ kind: 'cargo' });
-    expect(parse('hello\nwhere am I').command).toEqual({ kind: 'where' });
+    expect(parse('hello\nwhere am I').command).toEqual({ kind: 'location' });
   });
 
   it('strips "can you / would you / thank you" and "a / an / the"', () => {
@@ -105,8 +105,9 @@ describe('fuzzy matching is scoped to what the player may know', () => {
   it('never resolves a system that has not been revealed', () => {
     const proposal = parse('select ghost');
     expect(proposal.command).toBeNull();
-    expect(proposal.rejection).toContain('couldn\'t find a known system matching "ghost"');
-    expect(proposal.rejection).toContain('Kepler-186');
+    expect(proposal.rejection).toBe(
+      "“ghost” isn't on my known charts. I know: Sol, Kepler-186, Tesla."
+    );
   });
 
   it('asks which one when a prefix is ambiguous', () => {
@@ -135,9 +136,11 @@ describe('fuzzy matching is scoped to what the player may know', () => {
   it('matches only bodies of the current system', () => {
     expect(parse('orbit luna').command).toEqual({ kind: 'orbit', bodyId: 'sol-luna' });
     expect(parse('orbit the planet earth').command).toEqual({ kind: 'orbit', bodyId: 'sol-earth' });
-    expect(parse('orbit zzzz').rejection).toContain('body in this system');
+    expect(parse('orbit zzzz').rejection).toContain('known body matching “zzzz”');
     expect(parse('orbit').rejection).toContain('Bodies here: Earth, Luna');
-    expect(parse('orbit luna', buildCopilotState(HUB_AT_KEPLER)).command).toBeNull();
+    const away = parse('orbit luna', buildCopilotState(HUB_AT_KEPLER));
+    expect(away.command).toEqual({ kind: 'orbit', bodyId: 'sol-luna' });
+    expect(away.rejection).toBe('Luna is in Sol, not here. Plot a route there first.');
   });
 
   it('matches elements by symbol, name, prefix and typo', () => {
@@ -150,7 +153,7 @@ describe('fuzzy matching is scoped to what the player may know', () => {
 
   it('reports ambiguous and unknown elements', () => {
     expect(parse('mine cal').rejection).toContain('matches several elements');
-    expect(parse('mine unobtainium').rejection).toContain("couldn't find a element matching");
+    expect(parse('mine unobtainium').rejection).toContain("couldn't find an element matching");
     expect(parse('mine').rejection).toContain('Which element?');
   });
 });
@@ -290,7 +293,7 @@ describe('route commands', () => {
     expect(run('inspect tesla', isolated).plan.reply.card?.rows.at(-1)?.value).toBe(
       'No charted path yet'
     );
-    expect(parse('inspect ghost').rejection).toContain("couldn't find");
+    expect(parse('inspect ghost').rejection).toContain("isn't on my known charts");
   });
 });
 

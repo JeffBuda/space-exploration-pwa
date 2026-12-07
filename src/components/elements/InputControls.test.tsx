@@ -261,12 +261,12 @@ describe('SearchField', () => {
         value=""
         onChange={vi.fn()}
         type="text"
-        ariaLabel="Message to Co-Pilot"
+        ariaLabel="Message to StarBot"
         inputClassName="min-h-[44px]"
         clearable={false}
       />
     );
-    const input = screen.getByRole('textbox', { name: 'Message to Co-Pilot' });
+    const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
     expect(input).toHaveAttribute('type', 'text');
     expect(input).toHaveClass('min-h-[44px]');
   });

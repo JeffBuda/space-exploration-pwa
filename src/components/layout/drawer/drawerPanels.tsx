@@ -33,7 +33,7 @@ export interface BottomDrawerTabData {
   systemNameOf?: SystemNameResolver;
   /** Goals tab: atomic numbers discovered so far (live from gameReducer), for the Periodic Table grid. */
   discoveredElementIds?: readonly number[];
-  /** Co-Pilot tab: session history, pending proposal and handlers (lifted to the shell). */
+  /** StarBot tab: session history, pending proposal and handlers (lifted to the shell). */
   chat?: ChatTabProps;
   /** Log tab - formatted entries for display */
   logEntries?: LogEntry[];

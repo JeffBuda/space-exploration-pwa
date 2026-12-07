@@ -125,6 +125,15 @@ function planScan(state: GameState): CopilotPlan {
   );
 }
 
+/** Guidance for a body that is charted but lives in another system than the ship. */
+function bodyElsewhereText(state: GameState, bodyId: string): string {
+  const home = Object.values(state.universeBodies)
+    .flat()
+    .find((candidate) => candidate.id === bodyId);
+  if (!home) return 'That body is not in this system.';
+  return `${home.name} is in ${systemNameOf(state, home.systemId)}, not here. Plot a route there first.`;
+}
+
 function planOrbit(state: GameState, bodyId: string): CopilotPlan {
   const body = bodiesHere(state).find((candidate) => candidate.id === bodyId);
   const intent = `Fly to orbit ${body?.name ?? bodyId}`;
@@ -134,7 +143,7 @@ function planOrbit(state: GameState, bodyId: string): CopilotPlan {
       wrongScreen(state, 'Pick an orbit target from the star system screen.')
     );
   }
-  if (!body) return blockedPlan(intent, 'That body is not in this system.');
+  if (!body) return blockedPlan(intent, bodyElsewhereText(state, bodyId));
   return actionPlan(state, intent, [{ type: 'SELECT_BODY', payload: { bodyId } }], () => ({
     text: `Orbiting ${body.name}. The orbital scan has started — say "scan" to speed it up.`,
   }));

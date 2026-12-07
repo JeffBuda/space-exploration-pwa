@@ -2,13 +2,16 @@
  * Zero-model, deterministic command parser for the Ship Co-Pilot chat.
  *
  * Free text goes through a fixed pipeline — no ML, no randomness, no state change:
- *   1. split into clauses on `. ! ? ;` and newlines; clauses without a known verb are ignored
- *   2. strip greetings, polite filler and the articles `a` / `an` / `the`
- *   3. find the first command verb or alias (longest phrase wins) and take what follows as arguments
- *   4. fuzzy-match arguments, scoped strictly to what the player may know: revealed systems,
- *      the bodies of the current system, and the 118 Periodic Table elements
- *   5. resolve the command to a plan (summary, guard, engine actions) against the game state
- * Every recognized command becomes a proposal the player must confirm before anything runs.
+ *   1. split into clauses on `. ! ? ;` and newlines
+ *   2. a clause that opens with an onboarding question ("who are you", "how do I win",
+ *      "where am I") is answered directly; otherwise the clause is tokenized
+ *   3. strip greetings, polite filler and the articles `a` / `an` / `the`
+ *   4. find the first command verb or alias (longest phrase wins) and take what follows as arguments
+ *   5. fuzzy-match arguments, scoped strictly to what the player may know: revealed systems,
+ *      the bodies of revealed systems (current system first), and the 118 Periodic Table elements
+ *   6. resolve the command to a plan (summary, guard, engine actions) against the game state
+ * Every command that changes the ship becomes a proposal the player must confirm before
+ * anything runs. Onboarding questions are read-only and reply at once.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
@@ -16,7 +19,8 @@ import { ELEMENTS } from '@/lib/elements';
 import { matchTarget, type MatchCandidate, type MatchResult } from './copilotMatch';
 import { COPILOT_EXAMPLES } from './copilotInfoPlanner';
 import { planCopilotCommand } from './copilotPlanner';
-import type { CopilotCommand } from './copilotTypes';
+import type { CopilotCommand, OnboardingCommand } from './copilotTypes';
+import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import {
   ARGUMENT_NOISE,
   CANCEL_WORDS,
@@ -40,6 +44,8 @@ export interface ParsedCopilotProposal {
   readonly summary: string;
   /** Why the command cannot run right now (unknown target, wrong phase, not enough Energy…). */
   readonly rejection: string | null;
+  /** Lightweight auto-correction note when a typo was matched to a known name, else null. */
+  readonly note: string | null;
 }
 
 type VerbKind = CopilotCommand['kind'];
@@ -92,8 +98,43 @@ function targetText(args: readonly string[], keepIfEmpty = false): string {
 
 // ── Argument resolution ──────────────────────────────────────────────────────
 
-type Resolved = { readonly command: CopilotCommand } | { readonly error: string };
+/** A resolved command, plus the auto-correction note when a typo was matched. */
+interface Resolution {
+  readonly command: CopilotCommand;
+  readonly note: string | null;
+}
 
+type Resolved = Resolution | { readonly error: string };
+
+/** A matched target id, plus its auto-correction note. */
+type Target = { readonly value: string; readonly note: string | null } | { readonly error: string };
+
+/** Wording of one kind of target: the list heading, the ambiguity and the "not found" reply. */
+interface TargetLabels {
+  readonly plural: string;
+  readonly missing: (query: string, known: string) => string;
+}
+
+const SYSTEM_LABELS: TargetLabels = {
+  plural: 'known systems',
+  missing: (query, known) => `“${query}” isn't on my known charts. I know: ${known}.`,
+};
+
+const BODY_LABELS: TargetLabels = {
+  plural: 'known bodies',
+  missing: (query, known) =>
+    `I couldn't find a known body matching “${query}”. Bodies here: ${known}.`,
+};
+
+const ELEMENT_LABELS: TargetLabels = {
+  plural: 'elements',
+  missing: (query) => `I couldn't find an element matching “${query}”.`,
+};
+
+/**
+ * Systems the player may know: only `revealedNodeIds`. Unrevealed systems are never a
+ * candidate, so they cannot be matched, listed or proposed.
+ */
 function systemCandidates(state: GameState): MatchCandidate<string>[] {
   return state.revealedNodeIds.map((id) => ({
     value: id,
@@ -101,11 +142,14 @@ function systemCandidates(state: GameState): MatchCandidate<string>[] {
   }));
 }
 
-function bodyCandidates(state: GameState): MatchCandidate<string>[] {
-  return (state.universeBodies[state.currentLocationId] ?? []).map((body) => ({
-    value: body.id,
-    keys: [body.id, body.name],
-  }));
+/** Bodies of the given systems. Callers pass only revealed systems. */
+function bodyCandidates(systemIds: readonly string[], state: GameState): MatchCandidate<string>[] {
+  return systemIds.flatMap((systemId) =>
+    (state.universeBodies[systemId] ?? []).map((body) => ({
+      value: body.id,
+      keys: [body.id, body.name],
+    }))
+  );
 }
 
 function elementCandidates(): MatchCandidate<string>[] {
@@ -120,21 +164,49 @@ function listNames(names: readonly string[]): string {
   return names.length > 8 ? `${shown}, …` : shown;
 }
 
-/** Match `query`; on failure explain what was ambiguous or what is in scope. */
+/** First scope (in priority order) that matches `query` at all; scopes are searched in turn. */
+function matchInScopes(
+  query: string,
+  scopes: readonly (readonly MatchCandidate<string>[])[]
+): MatchResult<string> {
+  for (const scope of scopes) {
+    const result = matchTarget(query, scope);
+    if (result.status !== 'none') return result;
+  }
+  return { status: 'none' };
+}
+
+/** Turn a match into a target id, a clarifying question, or a "not on my charts" reply. */
+function interpretMatch(
+  query: string,
+  result: MatchResult<string>,
+  labels: TargetLabels,
+  known: readonly string[],
+  nameOf: (value: string) => string
+): Target {
+  if (result.status === 'match') {
+    const note =
+      result.via === 'typo' ? `I took “${query}” to mean ${nameOf(result.value)}.` : null;
+    return { value: result.value, note };
+  }
+  if (result.status === 'ambiguous') {
+    const names = result.values.map(nameOf);
+    return {
+      error: `“${query}” matches several ${labels.plural}: ${listNames(names)}. Which one?`,
+    };
+  }
+  return { error: labels.missing(query, listNames(known)) };
+}
+
+/** Match `query` against one candidate list and interpret the result. */
 function resolveTarget(
   query: string,
   candidates: readonly MatchCandidate<string>[],
-  noun: string,
-  nameOf: (value: string) => string
-): { readonly value: string } | { readonly error: string } {
-  const result: MatchResult<string> = matchTarget(query, candidates);
-  if (result.status === 'match') return { value: result.value };
-  if (result.status === 'ambiguous') {
-    const names = result.values.map(nameOf);
-    return { error: `"${query}" matches several ${noun}s: ${listNames(names)}. Which one?` };
-  }
-  const known = listNames(candidates.map((candidate) => nameOf(candidate.value)));
-  return { error: `I couldn't find a ${noun} matching "${query}". I know: ${known}.` };
+  labels: TargetLabels
+): Target {
+  const nameOf = (value: string) => candidates.find((c) => c.value === value)?.keys[1] ?? value;
+  const known = candidates.map((candidate) => nameOf(candidate.value));
+  return interpretMatch(query, matchTarget(query, candidates), labels, known, nameOf);
 }
 
 function resolveSystemCommand(
@@ -144,41 +216,58 @@ function resolveSystemCommand(
 ): Resolved {
   const query = targetText(args);
   if (query === '') {
-    if (kind === 'deselect') return { command: { kind: 'undo' } };
-    if (kind === 'info') return { command: { kind, systemId: state.currentLocationId } };
+    if (kind === 'deselect') return { command: { kind: 'undo' }, note: null };
+    if (kind === 'info')
+      return { command: { kind, systemId: state.currentLocationId }, note: null };
     return { error: 'Which system? For example: "select <system>".' };
   }
-  const target = resolveTarget(
-    query,
-    systemCandidates(state),
-    'known system',
-    (id) => state.universeNodes[id]?.name ?? id
-  );
-  return 'error' in target ? target : { command: { kind, systemId: target.value } };
+  const target = resolveTarget(query, systemCandidates(state), SYSTEM_LABELS);
+  return 'error' in target
+    ? target
+    : { command: { kind, systemId: target.value }, note: target.note };
 }
 
+/**
+ * `orbit <body>`: the ship's own system is searched first, then the other revealed systems,
+ * so an unrevealed body can never be matched. A body elsewhere is resolved and the flight
+ * planner explains where it is.
+ */
 function resolveOrbit(args: readonly string[], state: GameState): Resolved {
   const query = targetText(args);
-  const candidates = bodyCandidates(state);
-  const nameOf = (id: string) => candidates.find((c) => c.value === id)?.keys[1] ?? id;
+  const here = bodyCandidates([state.currentLocationId], state);
   if (query === '') {
-    return {
-      error: `Which body? Bodies here: ${listNames(candidates.map((c) => nameOf(c.value)))}.`,
-    };
+    const names = here.map((candidate) => candidate.keys[1]);
+    return { error: `Which body? Bodies here: ${listNames(names)}.` };
   }
-  const target = resolveTarget(query, candidates, 'body in this system', nameOf);
-  return 'error' in target ? target : { command: { kind: 'orbit', bodyId: target.value } };
+  const elsewhere = bodyCandidates(
+    state.revealedNodeIds.filter((id) => id !== state.currentLocationId),
+    state
+  );
+  const everyone = [...here, ...elsewhere];
+  const nameOf = (id: string) => everyone.find((c) => c.value === id)?.keys[1] ?? id;
+  const result = matchInScopes(query, [here, elsewhere]);
+  const target = interpretMatch(
+    query,
+    result,
+    BODY_LABELS,
+    here.map((c) => nameOf(c.value)),
+    nameOf
+  );
+  return 'error' in target
+    ? target
+    : { command: { kind: 'orbit', bodyId: target.value }, note: target.note };
 }
 
-function resolveElement(query: string): { readonly value: string } | { readonly error: string } {
+function resolveElement(query: string): Target {
   if (query === '') return { error: 'Which element? Use a name or symbol, e.g. "iron" or "Fe".' };
-  const nameOf = (symbol: string) => ELEMENTS.find((e) => e.symbol === symbol)?.name ?? symbol;
-  return resolveTarget(query, elementCandidates(), 'element', nameOf);
+  return resolveTarget(query, elementCandidates(), ELEMENT_LABELS);
 }
 
 function resolveMine(args: readonly string[]): Resolved {
   const target = resolveElement(targetText(args, true));
-  return 'error' in target ? target : { command: { kind: 'mine', symbol: target.value } };
+  return 'error' in target
+    ? target
+    : { command: { kind: 'mine', symbol: target.value }, note: target.note };
 }
 
 function resolveTrade(kind: 'buy' | 'sell', args: readonly string[]): Resolved {
@@ -189,7 +278,9 @@ function resolveTrade(kind: 'buy' | 'sell', args: readonly string[]): Resolved {
   }
   const words = args.filter((token) => token !== quantityToken);
   const target = resolveElement(targetText(words, true));
-  return 'error' in target ? target : { command: { kind, symbol: target.value, quantity } };
+  return 'error' in target
+    ? target
+    : { command: { kind, symbol: target.value, quantity }, note: target.note };
 }
 
 function resolveProbe(args: readonly string[]): Resolved {
@@ -203,7 +294,7 @@ function resolveProbe(args: readonly string[]): Resolved {
         'Say which probe and heading, e.g. "probe recon NE". Probes: recon, survey. Headings: N, NE, E, SE, S, SW, W, NW.',
     };
   }
-  return { command: { kind: 'probe', tierId, direction } };
+  return { command: { kind: 'probe', tierId, direction }, note: null };
 }
 
 function resolveCommand(
@@ -221,9 +312,10 @@ function resolveCommand(
   // "launch a recon probe east": the tier may come before the verb word `probe`.
   if (kind === 'probe') return resolveProbe(clauseTokens);
   if (kind === 'export') {
-    return { command: { kind: args.some((a) => FILE_FLAGS.has(a)) ? 'export_file' : 'export' } };
+    const command = args.some((a) => FILE_FLAGS.has(a)) ? 'export_file' : 'export';
+    return { command: { kind: command }, note: null };
   }
-  return { command: { kind } as CopilotCommand };
+  return { command: { kind } as CopilotCommand, note: null };
 }
 
 // ── Public API ───────────────────────────────────────────────────────────────
@@ -237,18 +329,36 @@ function buildProposal(
   const args = tokens.slice(verb.index + verb.length);
   const resolved = resolveCommand(verb.kind, args, tokens, state);
   if ('error' in resolved) {
-    return { command: null, clause, summary: '', rejection: resolved.error };
+    return { command: null, clause, summary: '', rejection: resolved.error, note: null };
   }
   const plan = planCopilotCommand(resolved.command, state);
-  return { command: resolved.command, clause, summary: plan.summary, rejection: plan.blocked };
+  return {
+    command: resolved.command,
+    clause,
+    summary: plan.summary,
+    rejection: plan.blocked,
+    note: resolved.note,
+  };
+}
+
+/** An onboarding question: read-only, so its plan is shown now and needs no confirmation. */
+function onboardingProposal(
+  clause: string,
+  command: OnboardingCommand,
+  state: GameState
+): ParsedCopilotProposal {
+  const plan = planCopilotCommand(command, state);
+  return { command, clause, summary: plan.summary, rejection: null, note: null };
 }
 
 /**
  * Parse free text into a confirmable proposal. Returns `null` when no clause holds a
- * known command verb. Pure: never touches `state`.
+ * known command verb or onboarding question. Pure: never touches `state`.
  */
 export function parseCopilotCommand(input: string, state: GameState): ParsedCopilotProposal | null {
   for (const clause of input.split(SENTENCE_SPLIT)) {
+    const onboarding = detectOnboardingCommand(clause);
+    if (onboarding) return onboardingProposal(clause.trim(), onboarding, state);
     const tokens = tokenize(clause);
     const verb = findVerb(tokens);
     if (verb) return buildProposal(clause.trim(), verb, tokens, state);

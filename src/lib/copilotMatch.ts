@@ -13,8 +13,11 @@ export interface MatchCandidate<T> {
   readonly keys: readonly string[];
 }
 
+/** How a query found its target: an exact key, a unique prefix, or a typo-tolerant fuzzy match. */
+export type MatchVia = 'exact' | 'prefix' | 'typo';
+
 export type MatchResult<T> =
-  | { readonly status: 'match'; readonly value: T }
+  | { readonly status: 'match'; readonly value: T; readonly via: MatchVia }
   | { readonly status: 'ambiguous'; readonly values: readonly T[] }
   | { readonly status: 'none' };
 
@@ -44,9 +47,9 @@ function maxTypos(queryLength: number): number {
   return queryLength < 6 ? 1 : 2;
 }
 
-function toResult<T>(values: readonly T[]): MatchResult<T> {
+function toResult<T>(values: readonly T[], via: MatchVia): MatchResult<T> {
   if (values.length === 0) return { status: 'none' };
-  if (values.length === 1) return { status: 'match', value: values[0] };
+  if (values.length === 1) return { status: 'match', value: values[0], via };
   return { status: 'ambiguous', values };
 }
 
@@ -83,10 +86,10 @@ export function matchTarget<T>(
   const normalized = normalizeKey(query);
   if (normalized.length === 0) return { status: 'none' };
   const exact = matchingValues(candidates, (key) => key === normalized);
-  if (exact.length > 0) return toResult(exact);
+  if (exact.length > 0) return toResult(exact, 'exact');
   if (normalized.length >= 2) {
     const prefix = matchingValues(candidates, (key) => key.startsWith(normalized));
-    if (prefix.length > 0) return toResult(prefix);
+    if (prefix.length > 0) return toResult(prefix, 'prefix');
   }
-  return toResult(bestFuzzy(normalized, candidates));
+  return toResult(bestFuzzy(normalized, candidates), 'typo');
 }

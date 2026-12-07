@@ -154,8 +154,8 @@ describe('Screen desktop deck (>=1280px)', () => {
         <p>content</p>
       </Screen>
     );
-    await userEvent.click(screen.getByRole('tab', { name: 'Co-Pilot' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'StarBot' }));
     expect(onActiveTabChange).toHaveBeenCalledWith('chat');
-    expect(screen.getByRole('tab', { name: 'Co-Pilot' })).toHaveAttribute('data-state', 'active');
+    expect(screen.getByRole('tab', { name: 'StarBot' })).toHaveAttribute('data-state', 'active');
   });
 });

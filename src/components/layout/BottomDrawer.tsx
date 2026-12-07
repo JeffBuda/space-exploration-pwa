@@ -63,7 +63,7 @@ const TAB_ICONS: Record<BottomDrawerTab, React.ElementType> = {
 const TAB_LABELS: Record<BottomDrawerTab, string> = {
   nav: 'Nav',
   cargo: 'Cargo',
-  chat: 'Co-Pilot',
+  chat: 'StarBot',
   log: 'Debug Log',
   game: 'Game',
   achievements: 'Goals',
@@ -305,8 +305,8 @@ function noop(): void {}
  * screen reserves only the collapsed tab-bar height. A scrim dims the content
  * behind an open drawer and tapping it collapses the drawer.
  *  - collapsed:   the tab bar alone, pinned to the bottom edge
- *  - expanded:    half (50%) of the stage with a scrollable active tab panel
- *  - fullscreen:  fills the stage below the top HUD (Nav tab)
+ *  - expanded:    half (50%) of the stage with a scrollable active tab panel (chevron only)
+ *  - fullscreen:  fills the stage below the top HUD; every tab opens here by default
  *
  * Supports controlled (activeTab, drawerState, onTabChange, onDrawerStateChange)
  * and uncontrolled (defaultTab, defaultState) usage.
@@ -347,7 +347,8 @@ export function BottomDrawer({
         return;
       }
       setActiveTab(next);
-      setDrawerState(next === 'nav' ? 'fullscreen' : 'expanded');
+      // Every tab opens the drawer at full height; the chevron can still shrink it to half.
+      setDrawerState('fullscreen');
     },
     [activeTab, collapse, drawerState, setActiveTab, setDrawerState]
   );

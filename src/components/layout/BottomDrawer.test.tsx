@@ -48,12 +48,12 @@ const pointer = (el: Element, type: 'pointerdown' | 'pointerup', clientY: number
 describe('BottomDrawer tab set', () => {
   const ALL_TABS = ['nav', 'cargo', 'chat', 'log', 'game', 'achievements', 'debug'] as const;
 
-  it('keeps seven tabs, with Co-Pilot in place of Codex', () => {
+  it('keeps seven tabs, with StarBot in place of Codex', () => {
     render(<BottomDrawer tabs={[...ALL_TABS]} />);
     const names = within(screen.getByTestId('bottom-drawer'))
       .getAllByRole('tab')
       .map((tab) => tab.getAttribute('aria-label'));
-    expect(names).toEqual(['Nav', 'Cargo', 'Co-Pilot', 'Debug Log', 'Game', 'Goals', 'Debug']);
+    expect(names).toEqual(['Nav', 'Cargo', 'StarBot', 'Debug Log', 'Game', 'Goals', 'Debug']);
     expect(names).not.toContain('Codex');
   });
 
@@ -64,11 +64,11 @@ describe('BottomDrawer tab set', () => {
     }
   });
 
-  it('opens the Co-Pilot panel with the chat input and history feed', async () => {
+  it('opens the StarBot panel with the chat input and history feed', async () => {
     render(<BottomDrawer tabs={[...ALL_TABS]} />);
-    await userEvent.click(screen.getByRole('tab', { name: 'Co-Pilot' }));
-    expect(screen.getByRole('log', { name: 'Co-Pilot conversation' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Message to Co-Pilot' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'StarBot' }));
+    expect(screen.getByRole('log', { name: 'StarBot conversation' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Message to StarBot' })).toBeInTheDocument();
   });
 
   it('renders the Periodic Table inside the Goals panel', async () => {
@@ -98,15 +98,15 @@ describe('BottomDrawer overlay', () => {
     expect(screen.getByTestId('bottom-drawer').className).toContain('absolute');
   });
 
-  it('pressing the Nav tab opens fullscreen; another tab opens expanded; the same tab collapses', async () => {
+  it('every tab opens fullscreen; pressing the active tab again collapses', async () => {
     render(<Harness />);
     await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
     expect(drawerState()).toBe('fullscreen');
     expect(screen.getByTestId('bottom-drawer').className).toContain('h-full');
 
     await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
-    expect(drawerState()).toBe('expanded');
-    expect(screen.getByTestId('bottom-drawer').className).toContain('h-1/2');
+    expect(drawerState()).toBe('fullscreen');
+    expect(screen.getByTestId('bottom-drawer').className).toContain('h-full');
 
     await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
     expect(drawerState()).toBe('collapsed');
@@ -157,7 +157,7 @@ describe('BottomDrawer overlay', () => {
     const header = screen.getByTestId('bottom-drawer-header');
     pointer(header, 'pointerdown', 100);
     pointer(header, 'pointerup', 110); // too short: stays open
-    expect(drawerState()).toBe('expanded');
+    expect(drawerState()).toBe('fullscreen');
     pointer(header, 'pointerdown', 100);
     pointer(header, 'pointerup', 220);
     expect(drawerState()).toBe('collapsed');
@@ -185,17 +185,17 @@ describe('BottomDrawer overlay', () => {
     expect(drawerState()).toBe('collapsed');
   });
 
-  it('Cargo opens half with an up chevron; toggles to full and back; X closes from half', async () => {
+  it('Cargo opens full with a down chevron; toggling flips to half and back; X closes', async () => {
     render(<Harness />);
     await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
     const toggle = screen.getByTestId('drawer-height-toggle');
-    expect(toggle).toHaveAttribute('data-drawer-height', 'half');
-    expect(toggle).toHaveAccessibleName('Expand drawer to full height');
-    await userEvent.click(toggle);
-    expect(drawerState()).toBe('fullscreen');
+    expect(toggle).toHaveAttribute('data-drawer-height', 'full');
     expect(toggle).toHaveAccessibleName('Collapse drawer to half height');
     await userEvent.click(toggle);
     expect(drawerState()).toBe('expanded');
+    expect(toggle).toHaveAccessibleName('Expand drawer to full height');
+    await userEvent.click(toggle);
+    expect(drawerState()).toBe('fullscreen');
     await userEvent.click(screen.getByRole('button', { name: 'Collapse drawer' }));
     expect(drawerState()).toBe('collapsed');
   });

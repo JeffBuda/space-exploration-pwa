@@ -27,12 +27,15 @@ describe('levenshtein', () => {
 
 describe('matchTarget', () => {
   it('prefers an exact key', () => {
-    expect(matchTarget('SOL', SYSTEMS)).toEqual({ status: 'match', value: 'sol' });
-    expect(matchTarget('kepler 186', SYSTEMS)).toEqual({ status: 'match', value: 'kepler-186' });
+    expect(matchTarget('SOL', SYSTEMS)).toMatchObject({ status: 'match', value: 'sol' });
+    expect(matchTarget('kepler 186', SYSTEMS)).toMatchObject({
+      status: 'match',
+      value: 'kepler-186',
+    });
   });
 
   it('falls back to a unique prefix, and reports shared prefixes as ambiguous', () => {
-    expect(matchTarget('haw', SYSTEMS)).toEqual({ status: 'match', value: 'hawking' });
+    expect(matchTarget('haw', SYSTEMS)).toMatchObject({ status: 'match', value: 'hawking' });
     expect(matchTarget('kepler', SYSTEMS)).toEqual({
       status: 'ambiguous',
       values: ['kepler-186', 'kepler-452'],
@@ -40,8 +43,8 @@ describe('matchTarget', () => {
   });
 
   it('tolerates a typo only for long enough queries', () => {
-    expect(matchTarget('hawkng', SYSTEMS)).toEqual({ status: 'match', value: 'hawking' });
-    expect(matchTarget('hawkxng', SYSTEMS)).toEqual({ status: 'match', value: 'hawking' });
+    expect(matchTarget('hawkng', SYSTEMS)).toMatchObject({ status: 'match', value: 'hawking' });
+    expect(matchTarget('hawkxng', SYSTEMS)).toMatchObject({ status: 'match', value: 'hawking' });
     expect(matchTarget('sul', SYSTEMS)).toEqual({ status: 'none' });
     expect(matchTarget('hawkxxx', SYSTEMS)).toEqual({ status: 'none' });
   });
@@ -51,7 +54,7 @@ describe('matchTarget', () => {
       { value: 'abcdef', keys: ['abcdef'] },
       { value: 'abcdxx', keys: ['abcdxx'] },
     ];
-    expect(matchTarget('abcdeg', candidates)).toEqual({ status: 'match', value: 'abcdef' });
+    expect(matchTarget('abcdeg', candidates)).toMatchObject({ status: 'match', value: 'abcdef' });
     expect(matchTarget('abcdex', candidates)).toEqual({
       status: 'ambiguous',
       values: ['abcdef', 'abcdxx'],

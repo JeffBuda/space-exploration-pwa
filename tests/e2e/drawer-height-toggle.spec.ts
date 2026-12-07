@@ -81,19 +81,18 @@ test.describe('drawer height toggle', () => {
     expect(errors).toEqual([]);
   });
 
-  test('Cargo opens half, chevron expands to the HUD and restores, X closes', async ({ page }) => {
+  test('Cargo opens full, chevron halves and restores it, X closes', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     await openTab(page, 'Cargo');
     await expectHitboxes(page);
-    const half = (await boxes(page)).drawer.height;
-    await toggle(page);
     await expectFull(page);
     const fullHeight = (await boxes(page)).drawer.height;
-    expect(Math.abs(half - fullHeight / 2)).toBeLessThanOrEqual(TOLERANCE_PX);
     await toggle(page);
     await expectHalf(page, fullHeight);
+    await toggle(page);
+    await expectFull(page);
     await closeAndExpectCollapsed(page);
     expect(errors).toEqual([]);
   });

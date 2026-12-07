@@ -234,7 +234,7 @@ function densityAttr(isDeck: boolean, desktop: DesktopPrefsApi): string | undefi
  * 2. Dynamic middle viewport — screen-specific content (children)
  * 3. Help bar (optional) + action dock — read-only help text directly above the CTA
  *    button stack, which sits just above the collapsed tab bar
- * 4. Bottom drawer — Nav / Cargo / Co-Pilot / Log / Game / Goals / Debug tabs, an overlay that
+ * 4. Bottom drawer — Nav / Cargo / StarBot / Log / Game / Goals / Debug tabs, an overlay that
  *    slides over (never reflows) the screen; the stage reserves only its tab-bar height
  * 5. At ≥1280px the drawer is replaced by a persistent map pane + docked console. The
  *    same `renderPanel` feeds both, so the star map is only ever mounted once.

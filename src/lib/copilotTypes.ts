@@ -29,8 +29,19 @@ export type FlightCommand =
       readonly direction: ProbeDirection;
     };
 
+/** Topics the "how do I…" guidance can answer. `next` is the generic "what should I do". */
+export type HowToTopic = 'scan' | 'mine' | 'warp' | 'trade' | 'route' | 'next';
+
+/**
+ * Onboarding questions: StarBot's identity, the win condition, the live location and
+ * phase-aware how-to guidance. Read-only, so they are answered without confirmation.
+ */
+export type OnboardingCommand =
+  | { readonly kind: 'identity' | 'win' | 'location' }
+  | { readonly kind: 'howto'; readonly topic: HowToTopic };
+
 /** A fully resolved command: every target is already an id/symbol in scope. */
-export type CopilotCommand = RouteCommand | InfoCommand | FlightCommand;
+export type CopilotCommand = RouteCommand | InfoCommand | FlightCommand | OnboardingCommand;
 
 /** A labelled row of a telemetry card. */
 export interface CopilotCardRow {
