@@ -3,6 +3,7 @@
  * every UI (and the headless simulator) pays the same real/accelerated time:
  * `TICK` and `TIME_SKIP_CLICK` both feed `advanceMiningTime`.
  */
+import { lookup } from '@/lib/records';
 import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 import type { GameState } from './gameStateMachine.types';
 import { handleAdvanceMining } from './gameStateMachine.orbits';
@@ -21,7 +22,7 @@ export function miningCycleSeconds(symbol: string | null): number {
  */
 export function withDefaultMiningElement(state: GameState): GameState {
   if (state.miningElement || state.gamePhase !== 'LANDED_MINING') return state;
-  const body = state.universeBodies[state.currentLocationId]?.find(
+  const body = lookup(state.universeBodies, state.currentLocationId)?.find(
     (b) => b.id === state.selectedBodyId
   );
   const first = body?.minableElements[0];

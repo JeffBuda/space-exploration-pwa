@@ -16,6 +16,7 @@
  * Strictly pure TypeScript: zero React, DOM, Date, or Math.random() calls,
  * and zero array mutations (`.push`, `.pop`, `.splice`, `.sort`, `.reverse`).
  */
+import { lookup } from '@/lib/records';
 import { PIRATE_EDGE_RATE } from './pirates';
 import {
   ELEMENTS_BY_TIER,
@@ -354,7 +355,8 @@ export function assignPirateEdges(
     const draw = rng();
     if (edge.sourceId === 'sol' || edge.targetId === 'sol') return { ...edge, hasPirates: false };
     const unsafe =
-      nodes[edge.sourceId]?.safety === 'Unsafe' || nodes[edge.targetId]?.safety === 'Unsafe';
+      lookup(nodes, edge.sourceId)?.safety === 'Unsafe' ||
+      lookup(nodes, edge.targetId)?.safety === 'Unsafe';
     const rate = unsafe ? PIRATE_EDGE_RATE.unsafe : PIRATE_EDGE_RATE.safe;
     return { ...edge, hasPirates: draw < rate };
   });

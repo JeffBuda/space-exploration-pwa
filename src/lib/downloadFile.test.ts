@@ -9,7 +9,7 @@ describe('downloadTextFile', () => {
     const create = vi.fn(() => 'blob:fake');
     const revoke = vi.fn();
     Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke });
-    const clicked: Array<{ href: string; download: string }> = [];
+    const clicked: { href: string; download: string }[] = [];
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
       this: HTMLAnchorElement
     ) {

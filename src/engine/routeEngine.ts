@@ -7,6 +7,7 @@
  *
  * All functions are side-effect free and have no React dependencies.
  */
+import { lookup } from '@/lib/records';
 import { lyToCanvasPx } from './constants';
 import { getEdgeTravelMetrics } from './starMapDiscovery';
 import type { GameState } from './gameStateMachine.types';
@@ -67,8 +68,8 @@ export function computeTransitPose(
   nodes: Readonly<Record<string, Pick<StarNode, 'x' | 'y'>>>,
   transit: ActiveTransitVisual
 ): TransitPose | null {
-  const fromNode = nodes[transit.fromNodeId];
-  const toNode = nodes[transit.toNodeId];
+  const fromNode = lookup(nodes, transit.fromNodeId);
+  const toNode = lookup(nodes, transit.toNodeId);
   if (!fromNode || !toNode) return null;
   const from = { x: lyToCanvasPx(fromNode.x), y: lyToCanvasPx(fromNode.y) };
   const to = { x: lyToCanvasPx(toNode.x), y: lyToCanvasPx(toNode.y) };
@@ -121,8 +122,8 @@ function resolveLegDistance(
 ): number {
   const edge = findEdge(edges, fromId, toId);
   if (edge) return edge.distanceLY;
-  const a = nodes[fromId];
-  const b = nodes[toId];
+  const a = lookup(nodes, fromId);
+  const b = lookup(nodes, toId);
   return a && b ? computeDistanceLY(a, b) : 0;
 }
 
@@ -178,7 +179,7 @@ export function findShortestPath(
   if (fromNodeId === toNodeId) return [fromNodeId];
 
   // Build adjacency map with energy costs
-  const adj = new Map<string, Array<{ to: string; cost: number }>>();
+  const adj = new Map<string, { to: string; cost: number }[]>();
   for (const e of edges) {
     const cost = getEdgeTravelMetrics(e.distanceLY).energyCost;
     const aList = [...(adj.get(e.sourceId) ?? []), { to: e.targetId, cost }];
@@ -284,8 +285,8 @@ export function selectNodeInEditMode(input: EditModeSelectionInput): EditModeSel
 
   const tailId = activeRoute.length > 0 ? activeRoute[activeRoute.length - 1] : currentLocationId;
   if (!findEdge(edges, tailId, tappedNodeId)) {
-    const tailName = nodes[tailId]?.name ?? tailId;
-    const name = nodes[tappedNodeId]?.name ?? tappedNodeId;
+    const tailName = lookup(nodes, tailId)?.name ?? tailId;
+    const name = lookup(nodes, tappedNodeId)?.name ?? tappedNodeId;
     return {
       activeRoute,
       error: `No direct charted hyperlane from ${tailName} to ${name}. Tap a system connected to ${tailName}.`,
@@ -311,7 +312,7 @@ export function computeRouteSummary(
     .slice(0, -1)
     .map((fromId, i) => {
       const toId = chain[i + 1];
-      const toNode = nodes[toId];
+      const toNode = lookup(nodes, toId);
       if (!toNode) return null;
       const distanceLY = resolveLegDistance(nodes, edges, fromId, toId);
       const { energyCost, durationSeconds } = getEdgeTravelMetrics(distanceLY);

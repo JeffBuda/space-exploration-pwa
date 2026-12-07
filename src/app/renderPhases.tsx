@@ -1,3 +1,4 @@
+import { lookup } from '@/lib/records';
 import { type ReactNode } from 'react';
 import type { GameState } from '@/engine/gameStateMachine';
 import { computePirateToll } from '@/engine/pirates';
@@ -142,11 +143,11 @@ export function renderOrbitingBody(
   _systemName: string
 ) {
   const bodyId = state.selectedBodyId ?? '';
-  const body = bodyById[bodyId];
+  const body = lookup(bodyById, bodyId);
   const scanned = state.scannedBodyIds.includes(bodyId);
   return (
     <OrbitingScreen
-      bodyName={body?.name ?? bodyId ?? 'Body'}
+      bodyName={body?.name ?? bodyId}
       isScanned={scanned}
       safety={scanned ? (body?.safety ?? 'safe') : undefined}
       spectralHints={body?.preScanHints ?? []}
@@ -170,13 +171,13 @@ export function renderLandingApproach(
   bodyById: Record<string, CelestialBody>
 ): ReactNode {
   const bodyId = state.selectedBodyId ?? '';
-  const body = bodyById[bodyId];
+  const body = lookup(bodyById, bodyId);
   const safety = body?.safety ?? 'safe';
   const bodyLandingDuration = body?.landingDuration ?? 20;
   const remaining = state.descentRemainingSeconds;
   return (
     <LandingScreen
-      bodyName={body?.name ?? bodyId ?? 'Body'}
+      bodyName={body?.name ?? bodyId}
       safety={safety}
       landingDurationSeconds={bodyLandingDuration}
       descentProgress={descentProgressPercent(bodyLandingDuration, remaining)}

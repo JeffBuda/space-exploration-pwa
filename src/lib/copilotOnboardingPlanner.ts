@@ -55,7 +55,7 @@ function currentBodyName(state: GameState): string {
 
 function hubNextStep(state: GameState): string {
   if (state.activeRoute.length > 0) {
-    const first = routeSummaryOf(state).legs[0];
+    const first = routeSummaryOf(state).legs.at(0);
     return `Your route is plotted: say "warp" to fly the first hop (${first?.energyCost ?? 0} EN).`;
   }
   const others = state.revealedNodeIds

@@ -39,7 +39,7 @@ export const SOL_NEIGHBOR_IDS: readonly string[] = getDirectNeighborIds(
 
 /** First Sol body that is Safe and has at least one minable element. */
 export function getSafeSolBody(): CelestialBody {
-  const bodies = UAT_UNIVERSE.universeBodies['sol'] ?? [];
+  const bodies = UAT_UNIVERSE.universeBodies.sol ?? [];
   const body = bodies.find((b) => b.safety === 'Safe' && b.minableElements.length > 0);
   if (!body) throw new Error('generated Sol has no Safe minable body');
   return body;

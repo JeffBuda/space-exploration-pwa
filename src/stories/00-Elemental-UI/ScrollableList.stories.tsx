@@ -26,7 +26,7 @@ export const Default: Story = {
     maxHeight: 'max-h-48',
     children: (
       <>
-        {[...Array(12)].map((_, i) => (
+        {Array.from({ length: 12 }).map((_, i) => (
           <div
             key={i}
             className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs"
@@ -55,7 +55,7 @@ export const Horizontal: Story = {
     horizontal: true,
     children: (
       <>
-        {[...Array(8)].map((_, i) => (
+        {Array.from({ length: 8 }).map((_, i) => (
           <div
             key={i}
             className="shrink-0 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs whitespace-nowrap"
@@ -80,7 +80,7 @@ export const NoMaxHeight: Story = {
   args: {
     children: (
       <>
-        {[...Array(5)].map((_, i) => (
+        {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs">
             Item {i + 1}
           </div>

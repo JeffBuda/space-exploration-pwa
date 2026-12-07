@@ -321,7 +321,7 @@ describe('stateLogger probe milestones', () => {
     reducer(flyingState(), { type: 'TICK', payload: { deltaMs: 1_000_000, deltaSeconds: 1000 } });
     expect(entries).toHaveLength(1);
     expect(entries[0].stateDiff.latestRetiredProbeNotice).toBeDefined();
-    expect(entries[0].stateDiff.latestRetiredProbeNotice.prev).toBeNull();
+    expect(entries[0].stateDiff.latestRetiredProbeNotice?.prev).toBeNull();
   });
 
   it('logs BUY_PROBE and LAUNCH_PROBE as discrete actions', () => {

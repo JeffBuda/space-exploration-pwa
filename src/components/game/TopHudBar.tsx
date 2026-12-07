@@ -137,7 +137,7 @@ interface HudTitleRowProps {
 function HudTitleRow({ title, stats, location }: HudTitleRowProps) {
   const synopsis = stats?.routeSynopsis;
   // The synopsis already starts at the current system, so it replaces the bare system name.
-  const headline = synopsis && !stats?.bodyName ? undefined : location;
+  const headline = synopsis && !stats.bodyName ? undefined : location;
   return (
     <div className="flex w-full items-center justify-between gap-2 xl:contents">
       <span className="truncate text-sm font-semibold text-foreground xl:order-1">{title}</span>

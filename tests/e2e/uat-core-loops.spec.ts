@@ -30,11 +30,7 @@ function attachErrorTracking(page: Page): { pageErrors: string[]; consoleErrors:
   return { pageErrors, consoleErrors };
 }
 
-async function assertQuiet(
-  pageErrors: string[],
-  consoleErrors: string[],
-  where: string
-): Promise<void> {
+function assertQuiet(pageErrors: string[], consoleErrors: string[], where: string): void {
   expect(pageErrors, `page JS errors during ${where}: ${pageErrors.join('; ')}`).toEqual([]);
   expect(consoleErrors, `console errors during ${where}: ${consoleErrors.join('; ')}`).toEqual([]);
 }
@@ -174,7 +170,7 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
   let pageErrors: string[];
   let consoleErrors: string[];
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(({ page }) => {
     const tracked = attachErrorTracking(page);
     pageErrors = tracked.pageErrors;
     consoleErrors = tracked.consoleErrors;
@@ -252,7 +248,7 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     await tap(page, page.getByRole('button', { name: /Undock to System Orbit/ }));
     await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible();
 
-    await assertQuiet(pageErrors, consoleErrors, 'UAT 1');
+    assertQuiet(pageErrors, consoleErrors, 'UAT 1');
   });
 });
 
@@ -262,7 +258,7 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
   let pageErrors: string[];
   let consoleErrors: string[];
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(({ page }) => {
     const tracked = attachErrorTracking(page);
     pageErrors = tracked.pageErrors;
     consoleErrors = tracked.consoleErrors;
@@ -327,7 +323,7 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     await expect(page.getByText('Minable Elements')).toBeVisible();
     await expect(page.getByText('0 EN/m (Mining)')).toHaveCount(0);
 
-    await assertQuiet(pageErrors, consoleErrors, 'UAT 2');
+    assertQuiet(pageErrors, consoleErrors, 'UAT 2');
   });
 });
 
@@ -337,7 +333,7 @@ test.describe('UAT 3 — Unsafe Planet Soft-Failure Recovery', () => {
   let pageErrors: string[];
   let consoleErrors: string[];
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(({ page }) => {
     const tracked = attachErrorTracking(page);
     pageErrors = tracked.pageErrors;
     consoleErrors = tracked.consoleErrors;
@@ -398,7 +394,7 @@ test.describe('UAT 3 — Unsafe Planet Soft-Failure Recovery', () => {
     await page.getByRole('tab', { name: 'Cargo', exact: true }).click();
     await expect(drawer.getByText('Hold Empty')).toBeVisible();
 
-    await assertQuiet(pageErrors, consoleErrors, 'UAT 3');
+    assertQuiet(pageErrors, consoleErrors, 'UAT 3');
   });
 });
 
@@ -453,7 +449,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
   let pageErrors: string[];
   let consoleErrors: string[];
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(({ page }) => {
     const tracked = attachErrorTracking(page);
     pageErrors = tracked.pageErrors;
     consoleErrors = tracked.consoleErrors;
@@ -519,7 +515,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     expect(await overlappingHitboxPairs(page)).toEqual([]);
     expect(await renderedStarNames(page)).toContain(targetName);
 
-    await assertQuiet(pageErrors, consoleErrors, 'UAT 4A');
+    assertQuiet(pageErrors, consoleErrors, 'UAT 4A');
   });
 
   test('4B — plots a multi-hop route across scanned space, engages warp and cancels the hop', async ({
@@ -575,7 +571,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     await expect(page.getByRole('button', { name: /Continue Route/ })).toHaveCount(0);
     expect(await topHudEnergy(page)).toBe(100 - firstLeg.energyCost);
 
-    await assertQuiet(pageErrors, consoleErrors, 'UAT 4B');
+    assertQuiet(pageErrors, consoleErrors, 'UAT 4B');
   });
 });
 
@@ -640,7 +636,7 @@ test.describe('UAT 5 — Pirate Ambush Evasion', () => {
     await expect(page.getByText(pirateOriginName).first()).toBeVisible();
     expect(Math.round(await topHudEnergy(page))).toBe(50);
 
-    await assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5A');
+    assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5A');
   });
 
   test('5B — doing nothing lets the pirates drain the meter to 0 and raid the hold', async ({
@@ -653,7 +649,7 @@ test.describe('UAT 5 — Pirate Ambush Evasion', () => {
     // 50% at 5%/s: the pirates win in ~10s without a single tap.
     await expect(page.getByText('Pirate Loss')).toBeVisible({ timeout: 15_000 });
 
-    await assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5B');
+    assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5B');
   });
 });
 
@@ -663,7 +659,7 @@ test.describe('UAT 6 — Offline Delta Resolution & Welcome Back Modal', () => {
   let pageErrors: string[];
   let consoleErrors: string[];
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(({ page }) => {
     const tracked = attachErrorTracking(page);
     pageErrors = tracked.pageErrors;
     consoleErrors = tracked.consoleErrors;
@@ -710,7 +706,7 @@ test.describe('UAT 6 — Offline Delta Resolution & Welcome Back Modal', () => {
     // HUD energy is a live float (solar regen ticks): compare to the nearest EN.
     expect(Math.round(await topHudEnergy(page))).toBe(80);
 
-    await assertQuiet(pageErrors, consoleErrors, 'UAT 6');
+    assertQuiet(pageErrors, consoleErrors, 'UAT 6');
   });
 });
 
@@ -720,7 +716,7 @@ test.describe('UAT 7 — PWA Cache Invalidation Preserves IndexedDB', () => {
   let pageErrors: string[];
   let consoleErrors: string[];
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(({ page }) => {
     const tracked = attachErrorTracking(page);
     pageErrors = tracked.pageErrors;
     consoleErrors = tracked.consoleErrors;
@@ -767,7 +763,7 @@ test.describe('UAT 7 — PWA Cache Invalidation Preserves IndexedDB', () => {
     const persistedCredits = await readPersistedCredits(page);
     expect(persistedCredits).toBe(777);
 
-    await assertQuiet(pageErrors, consoleErrors, 'UAT 7');
+    assertQuiet(pageErrors, consoleErrors, 'UAT 7');
   });
 
   test('web app manifest is linked, valid and its icons resolve', async ({ page, request }) => {

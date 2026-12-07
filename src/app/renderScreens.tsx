@@ -1,3 +1,5 @@
+import { lookup } from '@/lib/records';
+import { noop } from '@/lib/noop';
 import type { GameState } from '@/engine/gameStateMachine';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
@@ -92,9 +94,9 @@ export function renderStarTravel(
   const hop = state.activeHop;
   if (!hop) return null;
   // Time-skip arrival must resolve the same way a tick arrival does.
-  const destinationHasSpaceport = Boolean(state.universeNodes[hop.toNodeId]?.hasSpaceport);
-  const fromName = state.universeNodes[hop.fromNodeId]?.name ?? hop.fromNodeId;
-  const toName = state.universeNodes[hop.toNodeId]?.name ?? hop.toNodeId;
+  const destinationHasSpaceport = Boolean(lookup(state.universeNodes, hop.toNodeId)?.hasSpaceport);
+  const fromName = lookup(state.universeNodes, hop.fromNodeId)?.name ?? hop.fromNodeId;
+  const toName = lookup(state.universeNodes, hop.toNodeId)?.name ?? hop.toNodeId;
   // Create a minimal HubView-compatible object for renderShell
   const transitNode = mapNodes[hop.fromNodeId] ?? {
     name: fromName,
@@ -115,7 +117,7 @@ export function renderStarTravel(
     node: transitNode,
     bodies: [],
     hubBodyId: null,
-    onHubBodySelect: () => {},
+    onHubBodySelect: noop,
     summary: {
       legs: [],
       totalDistanceLY: 0,
@@ -124,13 +126,13 @@ export function renderStarTravel(
       canAfford: true,
       energyShortfall: 0,
     },
-    onContinueRoute: () => {},
-    onEditModeNodeTap: () => {},
-    onRemoveStopAtIndex: () => {},
-    onClearRoute: () => {},
+    onContinueRoute: noop,
+    onEditModeNodeTap: noop,
+    onRemoveStopAtIndex: noop,
+    onClearRoute: noop,
     routeError: null,
     isCurrentSystemScanned: true,
-    onScanSystem: () => {},
+    onScanSystem: noop,
   };
   return renderShell(
     state,
@@ -246,7 +248,7 @@ export function renderShellScreen(
     }
     case 'LANDING_APPROACH': {
       const bodyId = state.selectedBodyId ?? '';
-      const body = bodyById[bodyId];
+      const body = lookup(bodyById, bodyId);
       const safety = body?.safety ?? 'safe';
       const bodyLandingDuration = body?.landingDuration ?? 20;
       const descentComplete = state.descentRemainingSeconds <= 0;
@@ -295,7 +297,7 @@ export function renderShellScreen(
         <VictoryActionDock
           showWipFeatures={showWipFeatures}
           onEndlessMode={() => view.dispatch({ type: 'CONTINUE_ENDLESS_MODE' })}
-          onInspectCodex={() => {}}
+          onInspectCodex={noop}
           onNewRun={() => view.dispatch({ type: 'RESET_NEW_RUN' })}
         />
       );

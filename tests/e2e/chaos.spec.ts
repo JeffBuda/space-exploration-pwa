@@ -7,9 +7,7 @@ async function tap(page: Page, locator: Locator): Promise<void> {
   await locator.dispatchEvent('click');
 }
 
-async function attachErrorTracking(
-  page: Page
-): Promise<{ pageErrors: string[]; consoleErrors: string[] }> {
+function attachErrorTracking(page: Page): { pageErrors: string[]; consoleErrors: string[] } {
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   page.on('pageerror', (err) => pageErrors.push(err.message || String(err)));
@@ -19,11 +17,7 @@ async function attachErrorTracking(
   return { pageErrors, consoleErrors };
 }
 
-async function assertQuiet(
-  pageErrors: string[],
-  consoleErrors: string[],
-  where: string
-): Promise<void> {
+function assertQuiet(pageErrors: string[], consoleErrors: string[], where: string): void {
   expect(pageErrors, `page JS errors during ${where}: ${pageErrors.join('; ')}`).toEqual([]);
   expect(consoleErrors, `console errors during ${where}: ${consoleErrors.join('; ')}`).toEqual([]);
 }
@@ -56,8 +50,8 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY / LANDIN
   let pageErrors: string[];
   let consoleErrors: string[];
 
-  test.beforeEach(async ({ page }) => {
-    const tracked = await attachErrorTracking(page);
+  test.beforeEach(({ page }) => {
+    const tracked = attachErrorTracking(page);
     pageErrors = tracked.pageErrors;
     consoleErrors = tracked.consoleErrors;
   });
@@ -104,7 +98,7 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY / LANDIN
 
     // No double-skipped phases or stuck state
     await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
-    await assertQuiet(pageErrors, consoleErrors, 'rapid scan clicks');
+    assertQuiet(pageErrors, consoleErrors, 'rapid scan clicks');
   });
 
   test('rapid taps on descent clicker completes cleanly to LANDED_MINING', async ({ page }) => {
@@ -146,7 +140,7 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY / LANDIN
 
     // Should complete descent and reach mining screen
     await expect(miningScreen).toBeVisible({ timeout: 5000 });
-    await assertQuiet(pageErrors, consoleErrors, 'rapid descent clicks');
+    assertQuiet(pageErrors, consoleErrors, 'rapid descent clicks');
   });
 });
 
@@ -154,8 +148,8 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
   let pageErrors: string[];
   let consoleErrors: string[];
 
-  test.beforeEach(async ({ page }) => {
-    const tracked = await attachErrorTracking(page);
+  test.beforeEach(({ page }) => {
+    const tracked = attachErrorTracking(page);
     pageErrors = tracked.pageErrors;
     consoleErrors = tracked.consoleErrors;
   });
@@ -220,7 +214,7 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
 
     // Should not be frozen or double-granted
     await expect(page.getByText('Warp progress')).toBeVisible();
-    await assertQuiet(pageErrors, consoleErrors, 'visibilitychange mid-warp');
+    assertQuiet(pageErrors, consoleErrors, 'visibilitychange mid-warp');
   });
 
   test('hidden → visible mid-mining (LANDED_MINING) reconciles elapsed delta accurately', async ({
@@ -284,7 +278,7 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
 
     // Verify mining screen is still active (not crashed)
     await expect(page.getByText('Element to Mine')).toBeVisible();
-    await assertQuiet(pageErrors, consoleErrors, 'visibilitychange mid-mining');
+    assertQuiet(pageErrors, consoleErrors, 'visibilitychange mid-mining');
   });
 });
 
@@ -292,8 +286,8 @@ test.describe('Chaos & Stress — Emergency Drop Cancel Mid-Warp', () => {
   let pageErrors: string[];
   let consoleErrors: string[];
 
-  test.beforeEach(async ({ page }) => {
-    const tracked = await attachErrorTracking(page);
+  test.beforeEach(({ page }) => {
+    const tracked = attachErrorTracking(page);
     pageErrors = tracked.pageErrors;
     consoleErrors = tracked.consoleErrors;
   });
@@ -363,6 +357,6 @@ test.describe('Chaos & Stress — Emergency Drop Cancel Mid-Warp', () => {
     await expect(drawer.getByText('Fe')).toBeVisible();
     await expect(drawer.getByText('10')).toBeVisible();
 
-    await assertQuiet(pageErrors, consoleErrors, 'emergency drop cancel mid-warp');
+    assertQuiet(pageErrors, consoleErrors, 'emergency drop cancel mid-warp');
   });
 });

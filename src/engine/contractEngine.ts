@@ -7,6 +7,7 @@
  * scoped seeded RNG (`originalSeed + ':contract-catalog:' + systemId`), so a port
  * always offers the same contracts for a given run seed.
  */
+import { lookup } from '@/lib/records';
 import type {
   ContractDeadlineBucket,
   ContractDistanceTier,
@@ -318,7 +319,7 @@ export function generatePortContractCatalog(
   universe: ContractUniverse | GameState,
   systemId: string
 ): readonly ContractListing[] {
-  const origin = universe.universeNodes[systemId];
+  const origin = lookup(universe.universeNodes, systemId);
   if (!origin?.hasSpaceport) return [];
 
   const rng = createScopedRng(`${universe.originalSeed}:contract-catalog:${systemId}`);

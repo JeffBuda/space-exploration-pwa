@@ -1,3 +1,4 @@
+import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { describe, expect, it, vi } from 'vitest';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
 import type { ActiveProbe, RetiredProbeNotice } from '@/engine/probe.types';
@@ -101,7 +102,7 @@ describe('buildProbesView', () => {
     });
 
   it('dispatches buy / launch / dismiss actions', () => {
-    const dispatch = vi.fn();
+    const dispatch = vi.fn<GameDispatch>();
     const view = buildProbesView(state({ latestRetiredProbeNotice: NOTICE }), dispatch);
     view.bay.onBuy('survey');
     view.launch.onLaunch('recon', 'N');

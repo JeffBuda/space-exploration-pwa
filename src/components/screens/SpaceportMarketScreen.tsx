@@ -1,3 +1,4 @@
+import { lookup } from '@/lib/records';
 import { useCallback, useState } from 'react';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
@@ -48,7 +49,7 @@ function cargoQtyFor(
 }
 
 export function SpaceportMarketScreen({
-  credits = 0,
+  credits,
   cargoHold,
   market,
   onBuy,
@@ -59,7 +60,7 @@ export function SpaceportMarketScreen({
   const [selectedSymbol, setSelectedSymbol] = useState(Object.keys(market.prices)[0] ?? 'Fe');
   const [qty, setQty] = useState(1);
 
-  const price = market.prices[selectedSymbol];
+  const price = lookup(market.prices, selectedSymbol);
   const cargoQty = cargoQtyFor(cargoHold, selectedSymbol);
   const buyMax = price ? Math.floor(credits / price.ask) : 0;
   const stepMax = Math.max(buyMax, cargoQty, 1);

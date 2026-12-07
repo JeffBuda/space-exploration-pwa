@@ -24,7 +24,7 @@ function MiningHead({
   credits,
   cargo,
 }: {
-  bodyName: string;
+  bodyName?: string;
   el: PeriodicElement | null;
   credits: number;
   cargo: Readonly<Record<string, number>>;
@@ -140,10 +140,10 @@ function MiningElementList({
  */
 export function MiningScreen({
   credits,
-  bodyName = 'Surface',
-  elements = [],
-  selectedElement = null,
-  cargo = {},
+  bodyName,
+  elements,
+  selectedElement,
+  cargo,
   onSelectElement,
   cycleProgressSeconds,
 }: MiningScreenProps) {

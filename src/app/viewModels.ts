@@ -1,3 +1,5 @@
+import { lookup } from '@/lib/records';
+import { noop } from '@/lib/noop';
 import type { GameState } from '@/engine/gameStateMachine';
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { type OfflineResolution } from '@/engine/offlineProgression';
@@ -97,8 +99,8 @@ export function resolveShellHudTitle(
   return resolveHudTitle({
     gamePhase: state.gamePhase,
     locationName,
-    hopFromName: hop ? (mapNodes[hop.fromNodeId]?.name ?? hop.fromNodeId) : undefined,
-    hopToName: hop ? (mapNodes[hop.toNodeId]?.name ?? hop.toNodeId) : undefined,
+    hopFromName: hop ? (lookup(mapNodes, hop.fromNodeId)?.name ?? hop.fromNodeId) : undefined,
+    hopToName: hop ? (lookup(mapNodes, hop.toNodeId)?.name ?? hop.toNodeId) : undefined,
     bodyName,
   });
 }
@@ -114,9 +116,9 @@ export function buildGameTabCallbacks(
   importSave: (json: string) => unknown
 ): GameTabProps {
   return {
-    onViewGuide: () => {},
-    onInstallGuide: () => {},
-    onForceUpdate: () => {},
+    onViewGuide: noop,
+    onInstallGuide: noop,
+    onForceUpdate: noop,
     onExportSave: () => downloadSaveFile(exportSaveGame()),
     onImportSave: (json) => {
       void importSave(json);
@@ -132,7 +134,7 @@ export function resolveWelcomeBackLine1(
   const { summary } = resolution;
   if (summary.mined) return `+${summary.mined.units} ${summary.mined.name} mined`;
   if (summary.arrivedAt) {
-    const node = mapNodes[summary.arrivedAt];
+    const node = lookup(mapNodes, summary.arrivedAt);
     return `Arrived at ${node?.name ?? summary.arrivedAt}`;
   }
   if (summary.transitRemainingSeconds === undefined && summary.expiredContracts?.length) {

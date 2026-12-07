@@ -3,6 +3,7 @@
  * phases. Each handler is pure and copy-on-write; route/map actions preserve
  * the underlying `gamePhase`.
  */
+import { lookup } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
 import { getElementBySymbol } from '@/lib/game';
@@ -37,7 +38,7 @@ export function handleStartOrAdvanceScan(state: GameState, action: GameAction): 
 
 export function handleApproachLanding(state: GameState): GameState {
   if (!state.selectedBodyId || !state.scannedBodyIds.includes(state.selectedBodyId)) return state;
-  const body = state.universeBodies[state.currentLocationId]?.find(
+  const body = lookup(state.universeBodies, state.currentLocationId)?.find(
     (b) => b.id === state.selectedBodyId
   );
   const landingDuration = body?.landingDuration ?? 20;
@@ -217,7 +218,7 @@ export function handleSaveRouteSlot(state: GameState, action: GameAction): GameS
 }
 
 export function handleLoadRouteSlot(state: GameState, action: GameAction): GameState {
-  const slot = state.routeSlots[(action as { payload: { slotId: string } }).payload.slotId];
+  const slot = lookup(state.routeSlots, (action as { payload: { slotId: string } }).payload.slotId);
   if (!slot) return state;
   const { knownEdges } = getKnownUniverseSubgraph(
     state.universeNodes,

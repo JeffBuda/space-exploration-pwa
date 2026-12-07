@@ -42,7 +42,7 @@ function collectAllReachableFromSol(
     const neighbors = nextFrontier.flatMap((id) => getDirectNeighborIds(id, edges));
     step(neighbors);
   };
-  if (nodes['sol']) {
+  if (nodes.sol) {
     step(['sol']);
   }
   return visited;
@@ -66,14 +66,14 @@ describe('universeGenerator (full-universe seed generation)', () => {
 
   it('starts at Sol with a Spaceport and Safe starter bodies, and keeps all nodes reachable', () => {
     const universe = generateUniverseFromSeed(SEED);
-    const solNode = universe.universeNodes['sol'];
+    const solNode = universe.universeNodes.sol;
 
     expect(solNode).toBeDefined();
     expect(solNode.name).toBe('Sol');
     expect(solNode.hasSpaceport).toBe(true);
     expect(solNode.safety).toBe('Safe');
 
-    const solBodies = universe.universeBodies['sol'] ?? [];
+    const solBodies = universe.universeBodies.sol ?? [];
     expect(solBodies.length).toBeGreaterThan(0);
     expect(solBodies.some((b) => b.safety === 'Safe' && b.minableElements.length > 0)).toBe(true);
 
@@ -251,7 +251,7 @@ describe('universeGenerator — additional invariants', () => {
 
   it('StarSystemScreen only exposes resourceHints before scan; OrbitingScreen reveals minableElements after scan', () => {
     const universe = generateUniverseFromSeed(SEED);
-    const solBodies = universe.universeBodies['sol'] ?? [];
+    const solBodies = universe.universeBodies.sol ?? [];
 
     // StarSystemScreen receives bodies with preScanHints = resourceHints (mapped by App.tsx)
     for (const body of solBodies) {

@@ -35,11 +35,6 @@ const VALID_PHASES: readonly GamePhase[] = [
   'CODEX_VICTORY',
 ];
 
-interface SavedRun {
-  state: GameState;
-  lastTimestampMs: number;
-}
-
 export interface PersistedRun {
   state: GameState;
   lastTimestampMs: number;
@@ -62,7 +57,7 @@ function openDatabase(): Promise<IDBDatabase | null> {
       }
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'));
     request.onblocked = () => resolve(null);
   });
 }
@@ -77,11 +72,11 @@ export function persistRun(
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
-      const request = store.put({ state, lastTimestampMs } as SavedRun, KEY);
+      const request = store.put({ state, lastTimestampMs }, KEY);
       request.onsuccess = () => resolve(true);
-      request.onerror = () => reject(request.error);
+      request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'));
       tx.oncomplete = () => db.close();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
     });
   });
 }
@@ -95,9 +90,9 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
       const store = tx.objectStore(STORE_NAME);
       const request = store.get(KEY);
       request.onsuccess = () => resolve(toValidPersistedRun(request.result));
-      request.onerror = () => reject(request.error);
+      request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'));
       tx.oncomplete = () => db.close();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
     });
   });
 }
@@ -207,7 +202,7 @@ export function importSave(json: string): PersistedRun | null {
   }
   if (parsed === null || typeof parsed !== 'object') return null;
   const migrated = {
-    ...(parsed as object),
+    ...parsed,
     state: withEvasionDefaults(
       withProbeDefaults(withContractDefaults((parsed as { state?: unknown }).state))
     ),
@@ -228,7 +223,9 @@ function isValidUniverseState(state: Partial<GameState>): boolean {
     isString(state.originalSeed) &&
     isPlainRecord(state.universeNodes) &&
     Array.isArray(state.universeEdges) &&
-    state.universeEdges.every((edge) => isBoolean(edge?.hasPirates)) &&
+    state.universeEdges.every((edge: unknown) =>
+      isBoolean((edge as { hasPirates?: unknown } | null)?.hasPirates)
+    ) &&
     isPlainRecord(state.universeBodies) &&
     isStringArray(state.revealedNodeIds) &&
     isStringArray(state.scannedSystemIds)
@@ -332,8 +329,8 @@ function isActiveContractShape(value: unknown): boolean {
 }
 
 function isValidGameState(value: unknown): value is GameState {
-  const state = value as Partial<GameState> | undefined;
-  if (state === null || typeof state !== 'object') return false;
+  if (value === null || typeof value !== 'object') return false;
+  const state = value as Partial<GameState>;
   if (!VALID_PHASES.includes(state.gamePhase as GamePhase)) return false;
   return isValidUniverseState(state) && isValidRunState(state) && isValidMilestoneState(state);
 }
@@ -350,8 +347,8 @@ function isValidMilestoneState(state: Partial<GameState>): boolean {
 }
 
 function isValidMilestoneCounters(value: unknown): value is MilestoneCounters {
-  const m = value as Partial<MilestoneCounters> | undefined;
-  if (m === null || typeof m !== 'object') return false;
+  if (value === null || typeof value !== 'object') return false;
+  const m = value as Partial<MilestoneCounters>;
   return (
     typeof m.totalWarpSeconds === 'number' &&
     typeof m.piratesEvadedCount === 'number' &&

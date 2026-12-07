@@ -1,3 +1,4 @@
+import { noop } from '@/lib/noop';
 import { useCallback, useRef, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
@@ -54,7 +55,7 @@ export function GameTab(props: GameTabProps) {
     onNewRun,
     showWipFeatures = false,
     showHelpBar = true,
-    onToggleShowHelpBar = () => {},
+    onToggleShowHelpBar = noop,
   } = props;
   const importFileInput = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState(false);
@@ -64,7 +65,7 @@ export function GameTab(props: GameTabProps) {
       setImportError(false);
       const file = e.target.files?.[0];
       if (!file) return;
-      file.text().then((json) => {
+      void file.text().then((json) => {
         e.target.value = '';
         if (!onImportSave) return;
         try {

@@ -1,3 +1,4 @@
+import { lookup } from '@/lib/records';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 
 /** Slice of game state the help bar reads. */
@@ -13,7 +14,7 @@ export type HelpTextState = Pick<
 >;
 
 function hubHelp(state: HelpTextState): string {
-  const hasSpaceport = state.universeNodes[state.currentLocationId]?.hasSpaceport ?? false;
+  const hasSpaceport = lookup(state.universeNodes, state.currentLocationId)?.hasSpaceport ?? false;
   const parts = ['Star system. Tap a body, then Scan it.'];
   if (hasSpaceport) parts.push('Back to Spaceport to trade.');
   parts.push(

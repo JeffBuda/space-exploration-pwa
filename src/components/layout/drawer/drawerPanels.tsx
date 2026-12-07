@@ -1,3 +1,4 @@
+import { noop } from '@/lib/noop';
 import { NavTab } from './NavTab';
 import { CargoTab } from './CargoTab';
 import { ChatTab, type ChatTabProps } from './ChatTab';
@@ -128,12 +129,12 @@ function renderDebugPanel(data: BottomDrawerTabData) {
   return (
     <DebugTab
       showWipFeatures={data.showWipFeatures ?? false}
-      onToggleShowWipFeatures={data.onToggleShowWipFeatures ?? (() => {})}
+      onToggleShowWipFeatures={data.onToggleShowWipFeatures ?? noop}
       credits={data.credits ?? 0}
-      onSetCredits={data.onSetCredits ?? (() => {})}
+      onSetCredits={data.onSetCredits ?? noop}
       energy={data.energy ?? 0}
       maxEnergy={data.maxEnergy ?? 100}
-      onSetEnergy={data.onSetEnergy ?? (() => {})}
+      onSetEnergy={data.onSetEnergy ?? noop}
     />
   );
 }

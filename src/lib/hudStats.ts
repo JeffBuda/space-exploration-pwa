@@ -1,3 +1,4 @@
+import { lookup } from '@/lib/records';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
@@ -67,7 +68,7 @@ function resolveRouteLeg(state: HudStatsState): HudStats['routeLeg'] {
 }
 
 function systemName(state: HudStatsState, systemId: string): string {
-  return state.universeNodes[systemId]?.name ?? systemId;
+  return lookup(state.universeNodes, systemId)?.name ?? systemId;
 }
 
 function resolveRouteSynopsis(state: HudStatsState): HudStats['routeSynopsis'] {

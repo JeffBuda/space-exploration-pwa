@@ -1,3 +1,4 @@
+import { noop } from '@/lib/noop';
 import { useRef } from 'react';
 import { Tabs, TabsList, TabsContent } from '@/components/ui/tabs';
 import { COMMAND_MAIN_MIN_PX, drawerMaxForPane } from '@/lib/desktopPrefs';
@@ -21,8 +22,6 @@ export interface DockedConsoleTabsProps {
   className?: string;
 }
 
-function ignoreCollapse(): void {}
-
 /**
  * DockedConsoleTabs — the always-open tab console used by the desktop command deck: a gripper
  * on its top edge (drag to resize), a compact tab strip, then the scrollable active panel.
@@ -41,7 +40,10 @@ export function DockedConsoleTabs({
   const rootRef = useRef<HTMLDivElement>(null);
   const active = tabs.includes(activeTab) ? activeTab : tabs[0];
   // An unmeasured pane (0px) means "no known limit": only the absolute bounds apply.
-  const getMaxPx = () => drawerMaxForPane(rootRef.current?.parentElement?.clientHeight || Infinity);
+  const getMaxPx = () => {
+    const measured = rootRef.current?.parentElement?.clientHeight ?? 0;
+    return drawerMaxForPane(measured > 0 ? measured : Infinity);
+  };
   return (
     <Tabs
       ref={rootRef}
@@ -81,7 +83,7 @@ export function DockedConsoleTabs({
             tab !== 'chat' && 'p-2'
           )}
         >
-          {renderPanel(tab, ignoreCollapse)}
+          {renderPanel(tab, noop)}
         </TabsContent>
       ))}
     </Tabs>

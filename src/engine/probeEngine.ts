@@ -436,7 +436,7 @@ export function advanceProbesBySeconds(state: GameState, deltaSeconds: number): 
     runs.flatMap((run) => (run.retirement ? [run.retirement] : [])),
     byTimeThenProbe
   );
-  const latest = retirements[retirements.length - 1];
+  const latest = retirements.at(-1);
 
   return {
     ...state,

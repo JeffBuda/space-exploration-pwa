@@ -1,3 +1,4 @@
+import { lookup } from '@/lib/records';
 import { useCallback } from 'react';
 import type { GameState, GameAction } from '@/engine/gameStateMachine';
 import { planEditModeTap } from '@/lib/knownMap';
@@ -69,7 +70,7 @@ export function useRouteHandlers({
   );
 
   const handleEngageWarp = useCallback(() => {
-    const firstLeg = summary.legs[0];
+    const firstLeg = summary.legs.at(0);
     if (!firstLeg || !summary.canAfford) return;
     dispatch({
       type: 'ENGAGE_WARP',
@@ -88,7 +89,7 @@ export function useRouteHandlers({
   }, [dispatch, setRouteError]);
 
   const destinationHasSpaceport = !!(
-    state.activeHop && mapNodes[state.activeHop.toNodeId]?.hasSpaceport
+    state.activeHop && lookup(mapNodes, state.activeHop.toNodeId)?.hasSpaceport
   );
   const node = resolveMapNode(state.currentLocationId, mapNodes);
 

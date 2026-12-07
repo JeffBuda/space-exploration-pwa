@@ -89,7 +89,7 @@ describe('iOS keyboard handling', () => {
     const frames: FrameRequestCallback[] = [];
     vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
     const scrollTo = vi.fn();
-    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    window.scrollTo = scrollTo;
     setup();
     const tab = screen.getByTestId('chat-tab');
     Object.defineProperty(tab, 'scrollTop', { value: 30, writable: true });

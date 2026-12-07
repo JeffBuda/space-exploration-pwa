@@ -23,7 +23,7 @@ export interface LogNames {
 
 export interface RawLogEntry {
   seq?: number;
-  stateDiff?: Record<string, { prev: unknown; next: unknown }>;
+  stateDiff?: Partial<Record<string, { prev: unknown; next: unknown }>>;
   context?: LogContext;
   timestampMs: number;
   fromPhase: string;

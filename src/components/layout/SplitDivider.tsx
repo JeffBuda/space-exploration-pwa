@@ -62,7 +62,8 @@ export function SplitDivider({ containerRef, percent, onChange, onReset }: Split
         dragging.current = true;
         // Stops WebKit starting a text selection that would swallow the remaining move events.
         e.preventDefault();
-        e.currentTarget.setPointerCapture?.(e.pointerId);
+        // jsdom (unit tests) has no pointer-capture API.
+        if ('setPointerCapture' in e.currentTarget) e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={move}
       onPointerUp={() => {

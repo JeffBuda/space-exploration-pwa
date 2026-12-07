@@ -1,3 +1,4 @@
+import { noop } from '@/lib/noop';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { type HelpBarAlert } from '@/components/elements/HelpBar';
@@ -89,7 +90,7 @@ function ScreenBody(props: ScreenBodyProps) {
   return (
     <DesktopDeck
       desktop={desktop}
-      mapPane={renderPanel('nav', ignoreCollapse)}
+      mapPane={renderPanel('nav', noop)}
       helpText={helpText}
       helpAlert={helpAlert}
       actionDock={actionDock}
@@ -110,8 +111,6 @@ function ScreenBody(props: ScreenBodyProps) {
     </DesktopDeck>
   );
 }
-
-function ignoreCollapse(): void {}
 
 /** Density scopes the compact desktop CSS; it is only set while the deck is mounted. */
 function densityAttr(isDeck: boolean, desktop: DesktopPrefsApi): string | undefined {

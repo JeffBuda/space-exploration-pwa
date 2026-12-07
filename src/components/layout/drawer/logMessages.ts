@@ -3,6 +3,7 @@
  * (message + type). Action-driven lines come first; time-driven entries (TICK /
  * TIME_SKIP_CLICK) are read from the state diff and the entry's context snapshot.
  */
+import { lookup } from '@/lib/records';
 import { formatProbeLaunch, formatProbePurchase } from '@/lib/probeView';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import { describeFromDiff } from './logDiffMessages';
@@ -19,6 +20,7 @@ import {
   str,
   type ContractLike,
   type DescribedEntry,
+  firstNonEmpty,
 } from './logMessageParts';
 import type { LogNames, RawLogEntry } from './logTypes';
 
@@ -51,10 +53,8 @@ function describeTrade(entry: RawLogEntry, p: Payload, names: LogNames): Describ
 }
 
 function describeWarp(entry: RawLogEntry, p: Payload, names: LogNames): DescribedEntry {
-  const hop = entry.stateDiff?.activeHop?.next as ContractLike & {
-    fromNodeId?: string;
-    toNodeId?: string;
-  };
+  const hop = entry.stateDiff?.activeHop?.next as
+    (ContractLike & { fromNodeId?: string; toNodeId?: string }) | undefined;
   const route = hop?.fromNodeId
     ? `${names.system(hop.fromNodeId)} → ${names.system(str(hop.toNodeId))}`
     : 'route under way';
@@ -108,7 +108,7 @@ const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
   SELECT_BODY: (e, p, n) =>
     made(
       'exploration',
-      `Entered orbit of ${n.body(str(p.bodyId) || e.context?.selectedBodyId || '')}`
+      `Entered orbit of ${n.body(firstNonEmpty(str(p.bodyId), e.context?.selectedBodyId))}`
     ),
   START_OR_ADVANCE_SCAN: (_e, p, n) => made('exploration', `Scanning ${n.body(str(p.bodyId))}`),
   APPROACH_LANDING: (e, _p, n) => made('exploration', `Began descent to ${bodyName(e, n)}`),
@@ -144,7 +144,7 @@ function humanizeAction(type: string): string {
 export function describeEntry(entry: RawLogEntry, names: LogNames): DescribedEntry | null {
   if (!entry.action) return made('system', 'Transition');
   const { type, payload = {} } = entry.action;
-  const build = ACTION_BUILDERS[type];
+  const build = lookup(ACTION_BUILDERS, type);
   if (build) return build(entry, payload, names);
   const fromDiff = describeFromDiff(entry, names);
   if (fromDiff) return fromDiff;

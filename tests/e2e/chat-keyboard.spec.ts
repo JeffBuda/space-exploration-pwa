@@ -93,7 +93,8 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
         feed: style('chat-feed')?.overflowY,
         // Not every WebKit build exposes overscroll-behavior; the class is unit-tested too.
         feedContain: CSS.supports('overscroll-behavior-y', 'contain')
-          ? style('chat-feed')?.getPropertyValue('overscroll-behavior-y') || 'contain'
+          ? // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- getPropertyValue returns '' (not nullish) when the property is unset
+            style('chat-feed')?.getPropertyValue('overscroll-behavior-y') || 'contain'
           : 'contain',
         drawer: style('bottom-drawer')?.overflowY,
       };

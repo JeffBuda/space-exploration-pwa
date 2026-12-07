@@ -89,7 +89,7 @@ test.describe('Layout audit self-test (negative controls)', () => {
 
 test.describe('Every phase x every drawer tab: nothing clipped, covered or off-screen', () => {
   for (const { name, state } of PHASE_SCENARIOS) {
-    test(`${name}`, async ({ page }) => {
+    test(name, async ({ page }) => {
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
       await expectCleanLayout(page, `${name} / drawer collapsed`);
       for (const tab of tabsShownIn(name)) {

@@ -1,3 +1,4 @@
+import { lookup } from '@/lib/records';
 import { useMemo, useState } from 'react';
 import type { GameState } from '@/engine/gameStateMachine';
 import type { ExpiredContractNotice, GameDispatch } from '@/engine/gameStateMachine.types';
@@ -20,7 +21,8 @@ export function useContractsShell(
   getLogSnapshotSync: () => { entries: readonly LogEntryRecord[] },
   openDrawerTab: DrawerTabId | null
 ) {
-  const nameOf: SystemNameResolver = (systemId) => state.universeNodes[systemId]?.name ?? systemId;
+  const nameOf: SystemNameResolver = (systemId) =>
+    lookup(state.universeNodes, systemId)?.name ?? systemId;
   const activeCount = state.activeContracts.length;
   const contractAlerts = getLogSnapshotSync().entries.flatMap((entry) =>
     formatContractExpiredEntries<ExpiredContractNotice>(entry, (notice) =>
