@@ -249,6 +249,12 @@ export interface SearchFieldProps {
   disabled?: boolean;
   clearable?: boolean;
   className?: string;
+  /** Accessible name when there is no visible label. */
+  ariaLabel?: string;
+  /** Native input type; `text` suits free-text entry such as the Co-Pilot chat. @default 'search' */
+  type?: 'search' | 'text';
+  /** Extra classes merged onto the `<input>` itself (e.g. `min-h-[44px]`). */
+  inputClassName?: string;
 }
 
 /** Text/search field with optional clear button. */
@@ -259,16 +265,20 @@ export function SearchField({
   disabled = false,
   clearable = true,
   className,
+  ariaLabel,
+  type = 'search',
+  inputClassName,
 }: SearchFieldProps) {
   return (
     <div className={cn('relative flex items-center gap-2', className)}>
       <Input
-        type="search"
+        type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         disabled={disabled}
-        className={cn('flex-1', clearable && 'pr-10')}
+        aria-label={ariaLabel}
+        className={cn('flex-1', clearable && 'pr-10', inputClassName)}
       />
       {clearable && value && !disabled ? (
         <ActionButton

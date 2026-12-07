@@ -1,6 +1,6 @@
 import { NavTab } from './NavTab';
 import { CargoTab } from './CargoTab';
-import { CodexTab } from './CodexTab';
+import { ChatTab, type ChatTabProps } from './ChatTab';
 import { GameTab, type GameTabProps } from './GameTab';
 import { LogTab } from './LogTab';
 import { DebugTab } from './DebugTab';
@@ -31,8 +31,10 @@ export interface BottomDrawerTabData {
   contracts?: readonly DeliveryItem[];
   /** Resolves system ids to names for contract routes. */
   systemNameOf?: SystemNameResolver;
-  /** Codex tab: atomic numbers discovered so far (live from gameReducer). */
+  /** Goals tab: atomic numbers discovered so far (live from gameReducer), for the Periodic Table grid. */
   discoveredElementIds?: readonly number[];
+  /** Co-Pilot tab: session history, pending proposal and handlers (lifted to the shell). */
+  chat?: ChatTabProps;
   /** Log tab - formatted entries for display */
   logEntries?: LogEntry[];
   /** Log tab - high-priority contract alerts (newest last). */
@@ -143,8 +145,8 @@ export function renderDrawerPanel(
           nameOf={data.systemNameOf}
         />
       );
-    case 'codex':
-      return <CodexTab discoveredElementIds={data.discoveredElementIds ?? []} />;
+    case 'chat':
+      return <ChatTab {...data.chat} />;
     case 'log':
       return <LogTab logEntries={data.logEntries} contractAlerts={data.contractAlerts} />;
     case 'game':
@@ -163,10 +165,15 @@ function renderAchievementsPanel(data: BottomDrawerTabData) {
     totalCount: 0,
     nextGoal: null,
   };
-  return <AchievementsTab viewModel={data.achievementsViewModel ?? empty} />;
+  return (
+    <AchievementsTab
+      viewModel={data.achievementsViewModel ?? empty}
+      discoveredElementIds={data.discoveredElementIds}
+    />
+  );
 }
 
-const DEFAULT_TABS: DrawerTabId[] = ['nav', 'cargo', 'codex', 'log', 'debug'];
+const DEFAULT_TABS: DrawerTabId[] = ['nav', 'cargo', 'chat', 'log', 'debug'];
 
 /** Return the ordered tab list, keeping 'debug' last when it is enabled. */
 export function resolveTabs(tabs: DrawerTabId[] | undefined, debugEnabled: boolean): DrawerTabId[] {

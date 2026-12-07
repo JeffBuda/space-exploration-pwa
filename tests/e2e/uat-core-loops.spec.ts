@@ -223,8 +223,8 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     await expect(drawer.getByText(symbol, { exact: true })).toBeVisible();
     await expect(drawer.getByText('1', { exact: true })).toBeVisible();
 
-    // Codex tab: element highlighted in the 118-element grid.
-    await page.getByRole('tab', { name: 'Codex', exact: true }).click();
+    // Goals tab: element highlighted in the 118-element Periodic Table grid.
+    await page.getByRole('tab', { name: 'Goals', exact: true }).click();
     const codexCell = page.locator(`[title="${atomicNumber}: ${name} (${symbol})"]`);
     await expect(codexCell).toBeVisible();
     await expect(codexCell).toHaveClass(/bg-success-bg/);

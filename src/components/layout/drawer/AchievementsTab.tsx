@@ -2,12 +2,15 @@ import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { cn } from '@/lib/utils';
 import type { AchievementsViewModel, AchievementViewItem } from '@/lib/achievements';
+import { ElementCodex } from './ElementCodex';
 
 export type { AchievementsViewModel };
 
 interface AchievementsTabProps {
   /** Pre-computed view model from selectAchievementsViewModel. */
   viewModel: AchievementsViewModel;
+  /** Atomic numbers discovered so far, for the 118-element Periodic Table grid. */
+  discoveredElementIds?: readonly number[];
 }
 
 function AchievementRow({ item, index }: { item: AchievementViewItem; index: number }) {
@@ -59,10 +62,11 @@ function AchievementRow({ item, index }: { item: AchievementViewItem; index: num
 }
 
 /**
- * AchievementsTab — displays all 13 milestones in ascending difficulty order.
- * Shows progress summary, next goal callout, and the ordered list with status.
+ * AchievementsTab — shows the progress summary, the
+ * 118-element Periodic Table discovery grid, then all 13 milestones in ascending difficulty
+ * order with status. The whole tab scrolls as one (no nested scroll area).
  */
-export function AchievementsTab({ viewModel }: AchievementsTabProps) {
+export function AchievementsTab({ viewModel, discoveredElementIds = [] }: AchievementsTabProps) {
   const { items, unlockedCount, totalCount, nextGoal } = viewModel;
   const progressPercent = totalCount > 0 ? (unlockedCount / totalCount) * 100 : 0;
 
@@ -91,8 +95,11 @@ export function AchievementsTab({ viewModel }: AchievementsTabProps) {
         )}
       </div>
 
+      {/* Periodic Table discovery grid (formerly the Codex tab) */}
+      <ElementCodex discoveredElementIds={discoveredElementIds} />
+
       {/* Ordered achievement list */}
-      <div className="max-h-[400px] space-y-1.5 overflow-y-auto overscroll-contain">
+      <div className="space-y-1.5">
         {items.map((item, index) => (
           <AchievementRow key={item.spec.id} item={item} index={index} />
         ))}

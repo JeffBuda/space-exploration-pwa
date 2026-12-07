@@ -41,7 +41,7 @@ function DeckDemo({ prefs }: { prefs: DesktopPrefs }) {
       credits={12480}
       energy={86}
       regenLabel="+1.5/s"
-      tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
+      tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
       helpText="Pick a body to orbit, or continue along your route."
       actionDock={
         <StarSystemActionDock

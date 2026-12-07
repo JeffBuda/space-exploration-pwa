@@ -72,13 +72,13 @@ describe('DockedConsoleTabs', () => {
     const onTabChange = vi.fn();
     render(
       <DockedConsoleTabs
-        tabs={['cargo', 'codex']}
-        activeTab="codex"
+        tabs={['cargo', 'chat']}
+        activeTab="chat"
         onTabChange={onTabChange}
         renderPanel={renderPanel}
       />
     );
-    expect(screen.getByText('panel-codex')).toBeInTheDocument();
+    expect(screen.getByText('panel-chat')).toBeInTheDocument();
     expect(screen.queryByText('panel-cargo')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
     expect(onTabChange).toHaveBeenCalledWith('cargo');
@@ -87,7 +87,7 @@ describe('DockedConsoleTabs', () => {
   it('falls back to the first tab when the shared active tab is the map', () => {
     render(
       <DockedConsoleTabs
-        tabs={['cargo', 'codex']}
+        tabs={['cargo', 'chat']}
         activeTab="nav"
         onTabChange={vi.fn()}
         renderPanel={renderPanel}

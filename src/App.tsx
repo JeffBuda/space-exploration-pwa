@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
 import { useRouteHandlers } from '@/hooks/useRouteHandlers';
+import { useCopilotSession } from '@/hooks/useCopilotSession';
 import type { GameState } from '@/engine/gameStateMachine';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { computePirateToll } from '@/engine/pirates';
@@ -65,6 +66,8 @@ import type { BottomDrawerTabData, DrawerState } from '@/components/layout/Botto
 import { buildProbesView, type ProbesView } from '@/lib/probeView';
 import { resolveHudStats } from '@/lib/hudStats';
 import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
+import { downloadTextFile } from '@/lib/downloadFile';
+import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
 
 /** Orbital scan progress (0-100) from the engine's remaining-seconds timer. */
 function scanProgressPercent(scanned: boolean, remainingSeconds: number): number {
@@ -157,6 +160,8 @@ interface DrawerControl {
   /** High-priority CONTRACT_EXPIRED Log entries and how many are still unread. */
   contractAlerts: ContractAlertEntry[];
   unreadLogAlerts: number;
+  /** Co-Pilot chat session (ephemeral; lifted here so it survives tab switches). */
+  chat: ChatTabProps;
 }
 
 interface HubView {
@@ -194,7 +199,8 @@ interface TransitView {
 function renderInstallGate(
   dispatch: GameDispatch,
   showWipFeatures: boolean,
-  helpBar: HelpBarControl
+  helpBar: HelpBarControl,
+  chat: ChatTabProps
 ) {
   const gameTabCallbacks = buildGameTabCallbacks(
     dispatch,
@@ -211,7 +217,7 @@ function renderInstallGate(
       <Screen
         showStatusBar={false}
         helpText={helpBar.text}
-        tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
+        tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
         actionDock={
           <InstallActionDock
             showWipFeatures={showWipFeatures}
@@ -225,6 +231,7 @@ function renderInstallGate(
         }
         drawerData={{
           game: gameTabProps,
+          chat,
         }}
       >
         <InstallScreen />
@@ -583,7 +590,7 @@ function renderShell(
           state,
           view.bodies.find((body) => body.id === state.selectedBodyId)?.name
         )}
-        tabs={['nav', 'cargo', 'codex', 'log', 'game', 'achievements', 'debug']}
+        tabs={['nav', 'cargo', 'chat', 'log', 'game', 'achievements', 'debug']}
         drawerState={view.drawer.state}
         onDrawerStateChange={view.drawer.onStateChange}
         activeTab={view.drawer.activeTab}
@@ -605,6 +612,7 @@ function renderShell(
           contractAlerts: view.drawer.contractAlerts,
           unreadLogAlerts: view.drawer.unreadLogAlerts,
           discoveredElementIds,
+          chat: view.drawer.chat,
           // Captain's Log: actual state-transition log entries from the live
           // logStorage mirror (synchronous — no IndexedDB await during render).
           logEntries:
@@ -804,15 +812,7 @@ function renderShellScreen(
 
 /** Download a serialized save as a `.json` file (Export Save). */
 function downloadSaveFile(json: string): void {
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'space-idle-save.json';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  downloadTextFile('space-idle-save.json', json, 'application/json');
 }
 
 function buildGameTabCallbacks(
@@ -1035,6 +1035,12 @@ export const App = () => {
     // Contract expiry costs Credits, so it outranks the (informational) probe report.
     alert: helpAlert ?? toProbeAlert(probes),
   };
+  const openStarChart = () => {
+    markAlertsRead();
+    setDrawerTab('nav');
+    setDrawerState('fullscreen');
+  };
+  const copilot = useCopilotSession(state, dispatch);
   const drawer: DrawerControl = {
     helpBar,
     state: drawerState,
@@ -1047,13 +1053,10 @@ export const App = () => {
       markAlertsRead();
       setDrawerTab(next);
     },
-    openStarChart: () => {
-      markAlertsRead();
-      setDrawerTab('nav');
-      setDrawerState('fullscreen');
-    },
+    openStarChart,
     contractAlerts,
     unreadLogAlerts,
+    chat: { ...copilot, onViewOnMap: openStarChart },
   };
 
   const summary = computeRouteSummary(
@@ -1114,7 +1117,7 @@ export const App = () => {
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check -- exhaustive over GamePhase union
   switch (state.gamePhase) {
     case 'INSTALL_GATE':
-      content = renderInstallGate(dispatch, showWipFeatures, helpBar);
+      content = renderInstallGate(dispatch, showWipFeatures, helpBar, drawer.chat);
       break;
     case 'IN_TRANSIT':
       content = renderStarTravel(

@@ -146,8 +146,11 @@ test.describe('desktop command deck (1440x900)', () => {
 
   test('console tabs switch without opening a drawer', async ({ page }) => {
     await openDeck(page);
-    await page.getByRole('tab', { name: 'Codex' }).click();
-    await expect(page.getByRole('tab', { name: 'Codex' })).toHaveAttribute('data-state', 'active');
+    await page.getByRole('tab', { name: 'Co-Pilot' }).click();
+    await expect(page.getByRole('tab', { name: 'Co-Pilot' })).toHaveAttribute(
+      'data-state',
+      'active'
+    );
     await expect(page.getByTestId('bottom-drawer')).toHaveCount(0);
   });
 });

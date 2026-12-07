@@ -3,7 +3,7 @@
  * and the all-complete message.
  */
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { selectAchievementsViewModel, type AchievementsViewModel } from '@/lib/achievements';
 import { INITIAL_MILESTONE_COUNTERS, type MilestoneSnapshot } from '@/engine/milestoneTracker';
 import { AchievementsTab } from './AchievementsTab';
@@ -35,10 +35,48 @@ const EVERYTHING: MilestoneSnapshot = {
   unlockedAchievementIds: [],
 };
 
-function renderTab(snapshot: MilestoneSnapshot): void {
+function renderTab(snapshot: MilestoneSnapshot, discoveredElementIds?: readonly number[]): void {
   const viewModel: AchievementsViewModel = selectAchievementsViewModel(snapshot);
-  render(<AchievementsTab viewModel={viewModel} />);
+  render(<AchievementsTab viewModel={viewModel} discoveredElementIds={discoveredElementIds} />);
 }
+
+describe('AchievementsTab Periodic Table (moved from the Codex tab)', () => {
+  it('renders the milestones and the 118-element grid together', () => {
+    renderTab(FIRST_ORBIT_ONLY, [1, 26]);
+
+    expect(screen.getByText('Milestone Progress')).toBeInTheDocument();
+    const codex = screen.getByRole('region', { name: 'Discovery Codex' });
+    expect(within(codex).getByText('2 / 118')).toBeInTheDocument();
+    expect(within(codex).getByText('118 elements · H → Og')).toBeInTheDocument();
+    expect(codex.querySelectorAll('[title*="("]')).toHaveLength(118);
+  });
+
+  it('highlights discovered elements and shows atomic number, name and symbol', () => {
+    renderTab(FIRST_ORBIT_ONLY, [26]);
+
+    const iron = screen.getByTitle('26: Iron (Fe)');
+    expect(iron).toHaveTextContent('Fe');
+    expect(iron).toHaveClass('bg-success-bg/40');
+    expect(screen.getByTitle('1: Hydrogen (H)')).not.toHaveClass('bg-success-bg/40');
+  });
+
+  it('defaults to an empty grid and celebrates a complete Codex', () => {
+    renderTab(FIRST_ORBIT_ONLY);
+    expect(screen.getByText('0 / 118')).toBeInTheDocument();
+    expect(screen.queryByText('ENDLESS MODE UNLOCKED')).not.toBeInTheDocument();
+  });
+
+  it('shows Endless Mode unlocked at 118 / 118', () => {
+    renderTab(EVERYTHING, EVERYTHING.discoveredElementIds);
+    expect(screen.getByText('118 / 118')).toBeInTheDocument();
+    expect(screen.getByText('ENDLESS MODE UNLOCKED')).toBeInTheDocument();
+  });
+
+  it('is one scroll surface: the milestone list has no nested scroll area', () => {
+    renderTab(FIRST_ORBIT_ONLY);
+    expect(document.querySelector('[class*="max-h-[400px]"]')).toBeNull();
+  });
+});
 
 describe('AchievementsTab', () => {
   it('shows the unlocked count, the next goal callout, and locked rows in order', () => {

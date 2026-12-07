@@ -307,7 +307,7 @@ function DemoShell({
       credits={credits}
       energy={energy}
       regenLabel={resolveHudRegenLabel(phase)}
-      tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
+      tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
       activeTab={activeTab}
       onActiveTabChange={setActiveTab}
       actionDock={actionDock?.(api)}

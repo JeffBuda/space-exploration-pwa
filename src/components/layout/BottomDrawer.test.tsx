@@ -45,6 +45,39 @@ const drawerState = () => screen.getByTestId('state').textContent;
 const pointer = (el: Element, type: 'pointerdown' | 'pointerup', clientY: number) =>
   fireEvent(el, new MouseEvent(type, { bubbles: true, clientY }));
 
+describe('BottomDrawer tab set', () => {
+  const ALL_TABS = ['nav', 'cargo', 'chat', 'log', 'game', 'achievements', 'debug'] as const;
+
+  it('keeps seven tabs, with Co-Pilot in place of Codex', () => {
+    render(<BottomDrawer tabs={[...ALL_TABS]} />);
+    const names = within(screen.getByTestId('bottom-drawer'))
+      .getAllByRole('tab')
+      .map((tab) => tab.getAttribute('aria-label'));
+    expect(names).toEqual(['Nav', 'Cargo', 'Co-Pilot', 'Debug Log', 'Game', 'Goals', 'Debug']);
+    expect(names).not.toContain('Codex');
+  });
+
+  it('every tab trigger is at least 44x44', () => {
+    render(<BottomDrawer tabs={[...ALL_TABS]} />);
+    for (const tab of screen.getAllByRole('tab')) {
+      expect(tab).toHaveClass('min-h-[44px]', 'min-w-[44px]');
+    }
+  });
+
+  it('opens the Co-Pilot panel with the chat input and history feed', async () => {
+    render(<BottomDrawer tabs={[...ALL_TABS]} />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Co-Pilot' }));
+    expect(screen.getByRole('log', { name: 'Co-Pilot conversation' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Message to Co-Pilot' })).toBeInTheDocument();
+  });
+
+  it('renders the Periodic Table inside the Goals panel', async () => {
+    render(<BottomDrawer tabs={[...ALL_TABS]} drawerData={{ discoveredElementIds: [1, 6] }} />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Goals' }));
+    expect(screen.getByText('2 / 118')).toBeInTheDocument();
+  });
+});
+
 describe('BottomDrawer overlay', () => {
   it('collapsed: only the tab bar is rendered — no handle bar, header or panel', () => {
     render(<Harness />);

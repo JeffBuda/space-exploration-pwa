@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
 
 /** Drawer tab labels as exposed via aria-label on the tab triggers. */
-export type DrawerTabName = 'Nav' | 'Cargo' | 'Codex' | 'Debug Log' | 'Game' | 'Goals' | 'Debug';
+export type DrawerTabName = 'Nav' | 'Cargo' | 'Co-Pilot' | 'Debug Log' | 'Game' | 'Goals' | 'Debug';
 
 export const DRAWER_TABS: readonly DrawerTabName[] = [
   'Nav',
   'Cargo',
-  'Codex',
+  'Co-Pilot',
   'Debug Log',
   'Game',
   'Goals',

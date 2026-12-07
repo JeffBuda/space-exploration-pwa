@@ -3,7 +3,7 @@ import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
 import { cn } from '@/lib/utils';
 
-interface CodexTabProps {
+interface ElementCodexProps {
   /** Atomic numbers discovered so far, live from the reducer. */
   discoveredElementIds: readonly number[];
 }
@@ -37,14 +37,15 @@ function CodexGrid({ discovered }: { discovered: readonly number[] }) {
 }
 
 /**
- * CodexTab — 118-element Periodic Discovery grid highlighting
- * state.discoveredElementIds live as elements are mined.
+ * ElementCodex — 118-element Periodic Discovery grid with its X / 118 counter,
+ * highlighting state.discoveredElementIds live as elements are mined. Rendered
+ * inside the Goals (Achievements) tab.
  */
-export function CodexTab({ discoveredElementIds = [] }: CodexTabProps) {
+export function ElementCodex({ discoveredElementIds = [] }: ElementCodexProps) {
   const progress = Math.min(100, (discoveredElementIds.length / 118) * 100);
   const complete = discoveredElementIds.length >= 118;
   return (
-    <div className="space-y-2">
+    <section aria-label="Discovery Codex" className="space-y-2">
       <div className="rounded-lg border border-border/50 bg-background/20 p-2">
         <div className="mb-1 flex items-center justify-between">
           <p className="text-xs font-medium text-secondary-foreground">Discovery Codex</p>
@@ -56,6 +57,6 @@ export function CodexTab({ discoveredElementIds = [] }: CodexTabProps) {
         {complete ? <p className="mt-1 text-[10px] text-success">ENDLESS MODE UNLOCKED</p> : null}
       </div>
       <CodexGrid discovered={discoveredElementIds} />
-    </div>
+    </section>
   );
 }

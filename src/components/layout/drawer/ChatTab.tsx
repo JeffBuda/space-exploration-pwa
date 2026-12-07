@@ -1,0 +1,126 @@
+import { useRef, useState, type FormEvent } from 'react';
+import { Send } from 'lucide-react';
+import { ActionButton } from '@/components/elements/ActionButton';
+import { InputControls } from '@/components/elements/InputControlsNamespace';
+import type { CopilotChatView } from '@/hooks/useCopilotSession';
+import { useScrollToBottom } from '@/hooks/useScrollToBottom';
+import { ChatBubble } from './ChatBubble';
+
+/** Chips that send a command straight to the Co-Pilot (it still asks to confirm). */
+const DEFAULT_QUICK_COMMANDS: readonly string[] = ['status', 'where', 'cargo', 'help'];
+
+export interface ChatTabProps extends CopilotChatView {
+  /** `[View on Map]` chip: slide the Nav tab (star chart) open. */
+  readonly onViewOnMap: () => void;
+  readonly quickCommands?: readonly string[];
+}
+
+const NOOP = (): void => {};
+
+const EMPTY_CHAT: ChatTabProps = {
+  messages: [],
+  pendingMessageId: null,
+  onSend: NOOP,
+  onConfirm: NOOP,
+  onCancel: NOOP,
+  onViewOnMap: NOOP,
+};
+
+function QuickCommands({
+  commands,
+  onSend,
+}: {
+  commands: readonly string[];
+  onSend: (text: string) => void;
+}) {
+  return (
+    <div aria-label="Quick commands" className="flex shrink-0 flex-wrap gap-2 px-2 py-2">
+      {commands.map((command) => (
+        <ActionButton
+          key={command}
+          size="sm"
+          variant="outline"
+          className="min-h-[44px] shrink-0"
+          onClick={() => onSend(command)}
+        >
+          {command}
+        </ActionButton>
+      ))}
+    </div>
+  );
+}
+
+/** Free-text input: Enter (or Send) submits the line and clears the field. */
+function ChatInputBar({ onSend }: { onSend: (text: string) => void }) {
+  const [draft, setDraft] = useState('');
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (draft.trim() === '') return;
+    onSend(draft);
+    setDraft('');
+  };
+  return (
+    <form onSubmit={submit} className="flex shrink-0 items-center gap-2 border-t border-border p-2">
+      <InputControls.SearchField
+        value={draft}
+        onChange={setDraft}
+        type="text"
+        clearable={false}
+        ariaLabel="Message to Co-Pilot"
+        placeholder="Type a command…"
+        className="flex-1"
+        inputClassName="min-h-[44px]"
+      />
+      <ActionButton type="submit" iconOnly aria-label="Send message">
+        <Send className="h-5 w-5" aria-hidden="true" />
+      </ActionButton>
+    </form>
+  );
+}
+
+function ChatFeed({ chat }: { chat: ChatTabProps }) {
+  const feedRef = useRef<HTMLDivElement>(null);
+  useScrollToBottom(feedRef, chat.messages.length);
+  return (
+    <div
+      ref={feedRef}
+      role="log"
+      aria-label="Co-Pilot conversation"
+      data-testid="chat-feed"
+      className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-2"
+    >
+      {chat.messages.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Co-Pilot online. Type a command, or tap “help” to see what I understand. I always ask
+          before acting.
+        </p>
+      ) : null}
+      {chat.messages.map((message) => (
+        <ChatBubble
+          key={message.id}
+          message={message}
+          pending={message.id === chat.pendingMessageId}
+          onConfirm={chat.onConfirm}
+          onCancel={chat.onCancel}
+          onViewOnMap={chat.onViewOnMap}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * ChatTab — the Ship Co-Pilot: a scroll-isolated history of alternating bubbles, quick
+ * command chips and a free-text bar pinned to the bottom. Presentational only: the
+ * session (history, pending proposal) lives in the shell and is passed in.
+ */
+export function ChatTab(props: Partial<ChatTabProps> = {}) {
+  const chat: ChatTabProps = { ...EMPTY_CHAT, ...props };
+  return (
+    <div data-testid="chat-tab" className="flex h-full min-h-0 flex-col">
+      <ChatFeed chat={chat} />
+      <QuickCommands commands={chat.quickCommands ?? DEFAULT_QUICK_COMMANDS} onSend={chat.onSend} />
+      <ChatInputBar onSend={chat.onSend} />
+    </div>
+  );
+}
