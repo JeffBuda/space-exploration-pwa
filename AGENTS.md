@@ -7,6 +7,7 @@ Full project instructions live in `CLAUDE.md` (engine-first architecture, code q
 - **Diff coverage >= 85%:** at least 85% of the executable lines a change adds or modifies under `src/` must be covered by unit tests. Run `npm run test:coverage && npm run diff-coverage`; CI enforces it as the `Diff Coverage (>=85%)` check.
 - **Dependency graph:** `npm run depcruise` (`.dependency-cruiser.cjs`) must report zero circular dependencies and one-way layering `types -> constants -> engine -> hooks -> components -> App.tsx`.
 - **CI layout:** `.github/workflows/ci.yml` runs 8 parallel jobs, one GitHub check per concern (typecheck, lint & format, dead code & dep graph, engine & fuzz tests, UI component tests, diff coverage, production build, browser UAT & geometry).
+- **Mutation testing (advisory):** `.github/workflows/mutation.yml` (PR, changed engine files) and `mutation-weekly.yml` (full sharded run) report Stryker scores in the job summary and never block; see `docs/mutation-testing.md`.
 
 ## PR / Handoff Rule
 

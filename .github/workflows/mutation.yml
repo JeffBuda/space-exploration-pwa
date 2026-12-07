@@ -1,0 +1,115 @@
+name: Mutation (PR, advisory)
+
+# Mutation-tests ONLY the engine source files a PR changed and reports the score in the job
+# summary. Strictly advisory:
+#   - the job is `continue-on-error` and so is the Stryker step, so a low score, a Stryker crash
+#     or a step timeout can never turn the PR red;
+#   - Stryker's `thresholds.break` stays null in stryker.config.mjs;
+#   - do NOT add "Mutation score (advisory)" to the branch-protection required checks.
+# The full engine-wide run lives in mutation-weekly.yml.
+
+on:
+  pull_request:
+    branches: [main]
+    # Workflow-level filter: only runs when engine sources (or this workflow) change.
+    # The changed-file list is still recomputed below, because this filter also matches
+    # test-only edits and says nothing about which files to mutate.
+    paths:
+      - 'src/engine/**'
+      - '!src/engine/**/*.test.ts'
+      - '.github/workflows/mutation.yml'
+  # On-demand scoped run (needs this file on the default branch): `files` = comma-separated list.
+  workflow_dispatch:
+    inputs:
+      files:
+        description: 'Engine files to mutate, comma-separated (empty = files changed vs origin/main)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    name: Mutation score (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    defaults:
+      run:
+        shell: bash # adds `pipefail`, so `node … | tee` cannot hide a script failure
+    env:
+      BASE_REF: ${{ github.base_ref || github.event.repository.default_branch }}
+      FILES_INPUT: ${{ inputs.files }}
+    steps:
+      # Full history: the merge base against the target branch is needed for `git diff A...B`.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Select changed engine sources
+        id: targets
+        run: |
+          if [ -n "$FILES_INPUT" ]; then
+            node scripts/mutation-targets.mjs changed --files "$FILES_INPUT" | tee targets.txt
+          else
+            node scripts/mutation-targets.mjs changed --base "origin/$BASE_REF" | tee targets.txt
+          fi
+          {
+            echo "### Mutation targets"
+            if [ -s targets.txt ]; then sed 's/^/- `/; s/$/`/' targets.txt; else echo "_No mutable engine source changed; skipped._"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: ./.github/actions/setup-node-deps
+        if: steps.targets.outputs.count != '0'
+
+      # `--mutate` replaces the config's pattern list, which is why the targets were filtered
+      # through the same patterns above. Reporters are widened for CI only (json feeds the
+      # summary, html is the browsable artifact); thresholds and everything else come from
+      # stryker.config.mjs. Concurrency is capped for the 4-vCPU hosted runner.
+      - name: Run Stryker on changed files
+        id: stryker
+        if: steps.targets.outputs.count != '0'
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          npx stryker run \
+            --mutate "$(paste -sd, targets.txt)" \
+            --concurrency 3 \
+            --reporters clear-text,progress-append-only,json,html
+
+      - name: Publish score to job summary
+        if: always() && steps.targets.outputs.count != '0'
+        run: |
+          if [ -f reports/mutation/mutation.json ]; then
+            node scripts/mutation-report.mjs \
+              --report reports/mutation/mutation.json \
+              --title "Mutation score (changed engine files)" \
+              --survivors 40 >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Stryker produced no report (crash or step timeout). Advisory only; PR is not affected."
+            {
+              echo "## Mutation score (changed engine files)"
+              echo
+              echo "⚠️ Stryker did not produce a report (outcome: \`${{ steps.stryker.outcome }}\`)."
+              echo "Large files such as \`gameStateMachine*.ts\` can exceed the 25-minute PR budget;"
+              echo "run them locally with a scoped \`npm run test:mutation -- --mutate <file>\` or wait for the weekly full run."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload mutation report
+        if: always() && steps.targets.outputs.count != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report-pr
+          path: reports/mutation/
+          if-no-files-found: ignore
+          retention-days: 14
