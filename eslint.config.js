@@ -98,6 +98,17 @@ export default tseslint.config(
         { category: 'test', pattern: 'src/**/*.test.{ts,tsx}' },
         // Entry files that sit above every layer.
         { category: 'entry', pattern: ['src/App.tsx', 'src/main.tsx'] },
+        // Engine files that sit below components in the documented layering
+        // (types -> constants -> engine -> hooks -> components), plus pure render-math helpers.
+        {
+          category: 'engine-types',
+          pattern: ['src/engine/**/*.types.ts', 'src/engine/mapTypes.ts'],
+        },
+        { category: 'engine-constants', pattern: 'src/engine/constants.ts' },
+        {
+          category: 'engine-render-math',
+          pattern: ['src/engine/routeEngine.ts', 'src/engine/systemOrbitLayout.ts'],
+        },
       ],
     },
     rules: {
@@ -241,8 +252,28 @@ export default tseslint.config(
             // Components: presentation layer — must not import engine or db directly
             // Test files (category: 'test') are exempt from boundary checks
             {
-              from: { element: { type: 'components' }, file: { categories: '!test' } },
+              from: { element: { type: 'components' } },
               disallow: {
+                to: { element: { types: ['engine', 'db'] } },
+              },
+            },
+            // ...except engine types, constants and the pure render-math helpers (the allowlist; any
+            // other engine module, i.e. game logic, stays off limits to components).
+            {
+              from: { element: { type: 'components' } },
+              allow: {
+                to: {
+                  file: {
+                    categories: ['engine-types', 'engine-constants', 'engine-render-math'],
+                  },
+                },
+              },
+            },
+            // ...and test files, which may reach into the engine for fixtures (the LAST matching
+            // policy decides, so this allow must come after the disallow above).
+            {
+              from: { element: { type: 'components' }, file: { categories: 'test' } },
+              allow: {
                 to: { element: { types: ['engine', 'db'] } },
               },
             },
