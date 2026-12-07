@@ -38,8 +38,10 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/StatusBar.tsx`
 - `src/components/layout/drawer/AchievementsTab.tsx`
 - `src/components/layout/drawer/CargoTab.tsx`
-- `src/components/layout/drawer/CodexTab.tsx`
+- `src/components/layout/drawer/ChatBubble.tsx`
+- `src/components/layout/drawer/ChatTab.tsx`
 - `src/components/layout/drawer/DebugTab.tsx`
+- `src/components/layout/drawer/ElementCodex.tsx`
 - `src/components/layout/drawer/GameTab.tsx`
 - `src/components/layout/drawer/LogTab.tsx`
 - `src/components/layout/drawer/NavTab.tsx`
@@ -115,15 +117,27 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/systemOrbitLayout.ts`
 - `src/engine/universeGenerator.ts`
 - `src/hooks/useCentralizedTick.ts`
+- `src/hooks/useCopilotSession.ts`
 - `src/hooks/useDesktopPrefs.ts`
 - `src/hooks/useMediaQuery.ts`
 - `src/hooks/useOrbitViewport.ts`
 - `src/hooks/usePersistentGame.ts`
 - `src/hooks/useRouteHandlers.ts`
+- `src/hooks/useScrollToBottom.ts`
 - `src/hooks/useStarMapViewport.ts`
 - `src/lib/achievements.ts`
 - `src/lib/contractView.ts`
+- `src/lib/copilotFlightPlanner.ts`
+- `src/lib/copilotInfoPlanner.ts`
+- `src/lib/copilotMatch.ts`
+- `src/lib/copilotPlanSupport.ts`
+- `src/lib/copilotPlanner.ts`
+- `src/lib/copilotRoutePlanner.ts`
+- `src/lib/copilotSession.ts`
+- `src/lib/copilotTypes.ts`
+- `src/lib/copilotVocabulary.ts`
 - `src/lib/desktopPrefs.ts`
+- `src/lib/downloadFile.ts`
 - `src/lib/elements.ts`
 - `src/lib/featureFlags.ts`
 - `src/lib/game.ts`
@@ -135,11 +149,13 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/market.ts`
 - `src/lib/persistence.ts`
 - `src/lib/probeView.ts`
+- `src/lib/shipCopilotParser.ts`
 - `src/lib/starmap.ts`
 - `src/lib/universe.ts`
 - `src/lib/utils.ts`
 - `src/main.tsx`
 - `src/stories/02-Core-Shell-And-Map/explorationScenarios.ts`
+- `src/test/copilotFixture.ts`
 - `src/test/deepFreeze.ts`
 - `src/test/discoveryInvariants.ts`
 - `src/test/setupDom.ts`
@@ -456,7 +472,7 @@ export function generateUniverseFromSeed( originalSeed: string, systemCount = 54
 
 ```ts
 export type FeatureReadiness = 'verified' | 'wip';
-export type DrawerTabId = 'nav' | 'cargo' | 'codex' | 'log' | 'game' | 'debug' | 'achievements';
+export type DrawerTabId = 'nav' | 'cargo' | 'chat' | 'log' | 'game' | 'debug' | 'achievements';
 export type ControlId = string;
 export interface FeatureEntry { readonly readiness: FeatureReadiness; readonly label: string; }
 export interface FeatureRegistry { readonly screens: Readonly<Record<GamePhase | 'WELCOME_BRIEFING', FeatureEntry>>; readonly drawerTabs: Readonly<Record<DrawerTabId, FeatureEntry>>; readonly controls …

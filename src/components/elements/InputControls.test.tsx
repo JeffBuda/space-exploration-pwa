@@ -247,6 +247,22 @@ describe('SearchField', () => {
     expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
   });
 
+  it('can be a labelled plain text field with its own input classes', () => {
+    render(
+      <SearchField
+        value=""
+        onChange={vi.fn()}
+        type="text"
+        ariaLabel="Message to Co-Pilot"
+        inputClassName="min-h-[44px]"
+        clearable={false}
+      />
+    );
+    const input = screen.getByRole('textbox', { name: 'Message to Co-Pilot' });
+    expect(input).toHaveAttribute('type', 'text');
+    expect(input).toHaveClass('min-h-[44px]');
+  });
+
   it('calls onChange with input value', async () => {
     const onChange = vi.fn();
     // Use a wrapper with useState to properly control the input

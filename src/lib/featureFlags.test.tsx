@@ -127,7 +127,7 @@ describe('FEATURE_REGISTRY manifest', () => {
   it('marks every drawer tab verified, including the log tab', () => {
     expect(FEATURE_REGISTRY.drawerTabs.nav.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.cargo.readiness).toBe('verified');
-    expect(FEATURE_REGISTRY.drawerTabs.codex.readiness).toBe('verified');
+    expect(FEATURE_REGISTRY.drawerTabs.chat.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.log.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.game.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.achievements.readiness).toBe('verified');
@@ -135,7 +135,7 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(getVisibleDrawerTabs(false)).toEqual([
       'nav',
       'cargo',
-      'codex',
+      'chat',
       'log',
       'game',
       'achievements',
@@ -144,7 +144,7 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(getVisibleDrawerTabs(true)).toEqual([
       'nav',
       'cargo',
-      'codex',
+      'chat',
       'log',
       'game',
       'achievements',
@@ -213,10 +213,11 @@ describe('BottomDrawer tabs', () => {
     const verifiedTabMarkers: Record<DrawerTabId, string> = {
       nav: 'Anchored Itinerary',
       cargo: 'Cargo Hold',
-      codex: 'Discovery Codex', // '118 elements' is SSR-split ('118<!-- -->elements') and not asserted
+      chat: 'Co-Pilot online',
       log: 'Debug Log',
       game: 'Game Utilities',
-      achievements: 'Milestone Progress',
+      // The Goals tab also hosts the 118-element grid ('118 elements' is SSR-split, so not asserted).
+      achievements: 'Discovery Codex',
       debug: 'Debug',
     };
     for (const [tab, marker] of Object.entries(verifiedTabMarkers)) {

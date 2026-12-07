@@ -1,5 +1,15 @@
 import { useCallback, useState } from 'react';
-import { Bug, BookOpen, ChevronUp, FileText, Map, Package, Save, Trophy, X } from 'lucide-react';
+import {
+  Bug,
+  ChevronUp,
+  FileText,
+  Map,
+  MessageSquare,
+  Package,
+  Save,
+  Trophy,
+  X,
+} from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
@@ -43,7 +53,7 @@ const SWIPE_THRESHOLD_PX = 40;
 const TAB_ICONS: Record<BottomDrawerTab, React.ElementType> = {
   nav: Map,
   cargo: Package,
-  codex: BookOpen,
+  chat: MessageSquare,
   log: FileText,
   game: Save,
   achievements: Trophy,
@@ -53,7 +63,7 @@ const TAB_ICONS: Record<BottomDrawerTab, React.ElementType> = {
 const TAB_LABELS: Record<BottomDrawerTab, string> = {
   nav: 'Nav',
   cargo: 'Cargo',
-  codex: 'Codex',
+  chat: 'Co-Pilot',
   log: 'Debug Log',
   game: 'Game',
   achievements: 'Goals',

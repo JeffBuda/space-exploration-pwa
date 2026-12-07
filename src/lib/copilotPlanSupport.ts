@@ -1,0 +1,55 @@
+/**
+ * Small shared helpers for the Co-Pilot planners: building blocked / executable
+ * plans and previewing the engine's result by folding the real reducer over the
+ * plan's actions (the reducer is pure, so previewing never touches live state).
+ */
+import { gameReducer } from '@/engine/gameStateMachine';
+import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
+import { FEATURE_REGISTRY } from '@/lib/featureFlags';
+import type { CopilotPlan, CopilotReply } from './copilotTypes';
+
+export function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
+export function systemNameOf(state: GameState, systemId: string): string {
+  return state.universeNodes[systemId]?.name ?? systemId;
+}
+
+/** Player-facing name of the screen the engine is on. */
+export function phaseLabel(state: GameState): string {
+  return FEATURE_REGISTRY.screens[state.gamePhase].label;
+}
+
+/** A command that cannot run right now: `message` is the guidance shown instead. */
+export function blockedPlan(summary: string, message: string): CopilotPlan {
+  return { summary, blocked: message, actions: [], effect: null, reply: { text: message } };
+}
+
+/** A read-only command: nothing to dispatch, just a reply. */
+export function readOnlyPlan(summary: string, reply: CopilotReply): CopilotPlan {
+  return { summary, blocked: null, actions: [], effect: null, reply };
+}
+
+/** Run `actions` through the real reducer and return the resulting state. */
+export function applyActions(state: GameState, actions: readonly GameAction[]): GameState {
+  return actions.reduce<GameState>((current, action) => gameReducer(current, action), state);
+}
+
+/**
+ * An executable plan. When the reducer ignores every action (it silently rejects
+ * anything its own guards forbid) the plan is blocked instead of pretending to work.
+ */
+export function actionPlan(
+  state: GameState,
+  summary: string | ((next: GameState) => string),
+  actions: readonly GameAction[],
+  describe: (next: GameState) => CopilotReply
+): CopilotPlan {
+  const next = applyActions(state, actions);
+  const text = typeof summary === 'function' ? summary(next) : summary;
+  if (next === state) {
+    return blockedPlan(text, 'The ship rejected that command. Nothing was changed.');
+  }
+  return { summary: text, blocked: null, actions, effect: null, reply: describe(next) };
+}

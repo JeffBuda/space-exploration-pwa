@@ -1,0 +1,608 @@
+/**
+ * Ship Co-Pilot parser: noise stripping, fuzzy scoping, confirmation words, route /
+ * telemetry commands and the phase / Energy / Credits guards. Every executable plan
+ * is also run through the real reducer to prove it does what its summary says.
+ */
+import { describe, it, expect } from 'vitest';
+import type { GameState } from '@/engine/gameStateMachine.types';
+import { buildCopilotState } from '@/test/copilotFixture';
+import { deepFreeze } from '@/test/deepFreeze';
+import { getPortMarket } from '@/lib/market';
+import { applyActions } from './copilotPlanSupport';
+import { copilotLogFileName } from './copilotInfoPlanner';
+import { planCopilotCommand } from './copilotPlanner';
+import {
+  copilotFallbackText,
+  parseConfirmation,
+  parseCopilotCommand,
+  type ParsedCopilotProposal,
+} from './shipCopilotParser';
+
+function parse(input: string, state: GameState = buildCopilotState()): ParsedCopilotProposal {
+  const proposal = parseCopilotCommand(input, state);
+  if (!proposal) throw new Error(`"${input}" was not recognized`);
+  return proposal;
+}
+
+/** Parse, plan against `state`, and run the plan's actions through the reducer. */
+function run(input: string, state: GameState = buildCopilotState()) {
+  const proposal = parse(input, state);
+  if (!proposal.command) throw new Error(proposal.rejection ?? 'no command');
+  const plan = planCopilotCommand(proposal.command, state);
+  return { proposal, plan, next: applyActions(state, plan.actions) };
+}
+
+const HUB_AT_KEPLER = { currentLocationId: 'kepler-186' } as const;
+
+describe('noise stripping', () => {
+  it('drops greetings, polite filler and articles around a command', () => {
+    const proposal = parse(
+      'Hey there! Could you please select the Kepler-186 system for me? Thanks!'
+    );
+    expect(proposal.command).toEqual({ kind: 'select', systemId: 'kepler-186' });
+    expect(proposal.summary).toBe('Plot route to Kepler-186 — 1 hop, 3 EN');
+    expect(proposal.rejection).toBeNull();
+  });
+
+  it('ignores sentences and words that hold no command verb', () => {
+    const proposal = parse('blah blah blorp. Yo, what a day! status lol');
+    expect(proposal.command).toEqual({ kind: 'status' });
+    expect(proposal.clause).toBe('status lol');
+  });
+
+  it('uses the first clause that holds a command verb', () => {
+    expect(parse('cargo; energy').command).toEqual({ kind: 'cargo' });
+    expect(parse('hello\nwhere am I').command).toEqual({ kind: 'where' });
+  });
+
+  it('strips "can you / would you / thank you" and "a / an / the"', () => {
+    expect(parse('Would you tell me about the Tesla system, thank you').command).toEqual({
+      kind: 'info',
+      systemId: 'tesla',
+    });
+  });
+
+  it('returns null, without touching state, when nothing is a command', () => {
+    const state = deepFreeze(buildCopilotState());
+    expect(parseCopilotCommand('hello there, nice weather', state)).toBeNull();
+    expect(parseCopilotCommand('', state)).toBeNull();
+    expect(parseCopilotCommand('thanks!!!', state)).toBeNull();
+  });
+
+  it('fallback text lists example commands', () => {
+    const text = copilotFallbackText();
+    expect(text).toContain('select <system>');
+    expect(text).toContain('export --file');
+  });
+});
+
+describe('confirmation words', () => {
+  it.each(['yes', 'y', 'Confirm', 'ok', 'Yes please!', 'okay.'])('%s confirms', (word) => {
+    expect(parseConfirmation(word)).toBe('confirm');
+  });
+
+  it.each(['no', 'n', 'cancel', 'abort', 'No thanks.'])('%s cancels', (word) => {
+    expect(parseConfirmation(word)).toBe('cancel');
+  });
+
+  it('is neither for anything else', () => {
+    expect(parseConfirmation('select sol')).toBeNull();
+    expect(parseConfirmation('yes select sol')).toBeNull();
+    expect(parseConfirmation('')).toBeNull();
+  });
+});
+
+describe('fuzzy matching is scoped to what the player may know', () => {
+  it('matches revealed systems by id, name, prefix, spacing and typo', () => {
+    for (const text of ['kepler-186', 'KEPLER 186', 'kepler186', 'kep', 'keplr-186']) {
+      expect(parse(`select ${text}`).command, text).toEqual({
+        kind: 'select',
+        systemId: 'kepler-186',
+      });
+    }
+  });
+
+  it('never resolves a system that has not been revealed', () => {
+    const proposal = parse('select ghost');
+    expect(proposal.command).toBeNull();
+    expect(proposal.rejection).toContain('couldn\'t find a known system matching "ghost"');
+    expect(proposal.rejection).toContain('Kepler-186');
+  });
+
+  it('asks which one when a prefix is ambiguous', () => {
+    const state = buildCopilotState();
+    const crowded = buildCopilotState({
+      universeNodes: {
+        ...state.universeNodes,
+        'kepler-452': {
+          ...state.universeNodes['kepler-186'],
+          id: 'kepler-452',
+          name: 'Kepler-452',
+        },
+      },
+      revealedNodeIds: [...state.revealedNodeIds, 'kepler-452'],
+    });
+    const proposal = parse('select kepler', crowded);
+    expect(proposal.command).toBeNull();
+    expect(proposal.rejection).toContain('matches several known systems');
+    expect(proposal.rejection).toContain('Kepler-186, Kepler-452');
+  });
+
+  it('asks for a system when none is named', () => {
+    expect(parse('select').rejection).toContain('Which system?');
+  });
+
+  it('matches only bodies of the current system', () => {
+    expect(parse('orbit luna').command).toEqual({ kind: 'orbit', bodyId: 'sol-luna' });
+    expect(parse('orbit the planet earth').command).toEqual({ kind: 'orbit', bodyId: 'sol-earth' });
+    expect(parse('orbit zzzz').rejection).toContain('body in this system');
+    expect(parse('orbit').rejection).toContain('Bodies here: Earth, Luna');
+    expect(parse('orbit luna', buildCopilotState(HUB_AT_KEPLER)).command).toBeNull();
+  });
+
+  it('matches elements by symbol, name, prefix and typo', () => {
+    expect(parse('mine Fe').command).toEqual({ kind: 'mine', symbol: 'Fe' });
+    expect(parse('mine iron').command).toEqual({ kind: 'mine', symbol: 'Fe' });
+    expect(parse('mine carbn').command).toEqual({ kind: 'mine', symbol: 'C' });
+    expect(parse('mine sulf').command).toEqual({ kind: 'mine', symbol: 'S' });
+    expect(parse('mine in').command).toEqual({ kind: 'mine', symbol: 'In' });
+  });
+
+  it('reports ambiguous and unknown elements', () => {
+    expect(parse('mine cal').rejection).toContain('matches several elements');
+    expect(parse('mine unobtainium').rejection).toContain("couldn't find a element matching");
+    expect(parse('mine').rejection).toContain('Which element?');
+  });
+});
+
+describe('route commands', () => {
+  it('plots a multi-hop path over the known hyperlanes', () => {
+    const { proposal, plan, next } = run('plot route to tesla');
+    expect(proposal.summary).toBe('Plot route to Tesla — 2 hops, 7 EN');
+    expect(plan.actions).toEqual([
+      { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'kepler-186' } },
+      { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'tesla' } },
+    ]);
+    expect(next.activeRoute).toEqual(['kepler-186', 'tesla']);
+    expect(plan.reply.viewOnMap).toBe(true);
+    expect(plan.reply.text).toContain('1. Sol → Kepler-186 · 3 LY · 3 EN · 3m');
+    expect(plan.reply.text).toContain('2. Kepler-186 → Tesla · 4 LY · 4 EN · 4m');
+    expect(plan.reply.text).toContain('Total: 2 hops · 7.0 LY · 7 EN · 7m');
+    expect(plan.reply.text).toContain('You have 100 EN — enough.');
+  });
+
+  it('extends an existing route from its tail', () => {
+    const { proposal, next } = run(
+      'select tesla',
+      buildCopilotState({ activeRoute: ['kepler-186'] })
+    );
+    expect(proposal.summary).toBe('Extend route to Tesla — 2 hops, 7 EN');
+    expect(next.activeRoute).toEqual(['kepler-186', 'tesla']);
+  });
+
+  it('warns when the route is more than the ship can afford', () => {
+    const { plan } = run('select tesla', buildCopilotState({ currentEnergy: 5 }));
+    expect(plan.reply.text).toContain('short by 2 EN');
+  });
+
+  it('refuses the current system, a stop already on the route and unreachable systems', () => {
+    expect(parse('select sol').rejection).toBe('You are already in Sol.');
+    expect(
+      parse('select kepler', buildCopilotState({ activeRoute: ['kepler-186'] })).rejection
+    ).toBe('Kepler-186 is already on your route.');
+    const isolated = buildCopilotState({ universeEdges: [] });
+    expect(parse('select tesla', isolated).rejection).toContain('No charted hyperlane path');
+  });
+
+  it('refuses a path that doubles back over the route', () => {
+    const base = buildCopilotState();
+    const state = buildCopilotState({
+      activeRoute: ['kepler-186'],
+      universeNodes: {
+        ...base.universeNodes,
+        vega: { ...base.universeNodes.tesla, id: 'vega', name: 'Vega' },
+      },
+      universeEdges: [
+        ...base.universeEdges,
+        { id: 'e-sol-vega', sourceId: 'sol', targetId: 'vega', distanceLY: 2, hasPirates: false },
+      ],
+      revealedNodeIds: [...base.revealedNodeIds, 'vega'],
+    });
+    expect(parse('select vega', state).rejection).toBe(
+      'The only path to Vega doubles back over your route.'
+    );
+  });
+
+  it('locks route planning during transit and other committed screens', () => {
+    const hop = { fromNodeId: 'sol', toNodeId: 'kepler-186', remainingSeconds: 60, energyCost: 3 };
+    const transit = buildCopilotState({ gamePhase: 'IN_TRANSIT', activeHop: hop });
+    expect(parse('select tesla', transit).rejection).toContain(
+      'Route planning is locked on the In Transit screen'
+    );
+    expect(parse('clear route', transit).rejection).toContain('locked');
+    expect(parse('save route', transit).rejection).toContain('locked');
+    expect(parse('undo', transit).rejection).toContain('locked');
+  });
+
+  it('deselects a stop and severs every later stop', () => {
+    const state = buildCopilotState({ activeRoute: ['kepler-186', 'tesla'] });
+    const { proposal, next } = run('deselect kepler', state);
+    expect(proposal.summary).toBe('Remove Kepler-186 and 1 later stop from the route');
+    expect(next.activeRoute).toEqual([]);
+    const tail = run('remove tesla', state);
+    expect(tail.proposal.summary).toBe('Remove Tesla from the route');
+    expect(tail.next.activeRoute).toEqual(['kepler-186']);
+    expect(tail.plan.reply.viewOnMap).toBe(true);
+  });
+
+  it('undo (and a bare deselect) pops the tail stop', () => {
+    const state = buildCopilotState({ activeRoute: ['kepler-186', 'tesla'] });
+    expect(run('undo', state).next.activeRoute).toEqual(['kepler-186']);
+    expect(run('deselect', state).next.activeRoute).toEqual(['kepler-186']);
+    expect(run('please remove the last stop', state).next.activeRoute).toEqual(['kepler-186']);
+  });
+
+  it('refuses to deselect what is not on the route, or from an empty route', () => {
+    const state = buildCopilotState({ activeRoute: ['kepler-186'] });
+    expect(parse('deselect tesla', state).rejection).toBe('Tesla is not on your route.');
+    expect(parse('undo').rejection).toBe('Your route is empty.');
+  });
+
+  it('saves the route to a slot, and refuses when there is nothing to save', () => {
+    const state = buildCopilotState({ activeRoute: ['kepler-186'] });
+    const { plan, next } = run('save my route', state);
+    expect(plan.actions).toEqual([{ type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'copilot' } }]);
+    expect(next.routeSlots.copilot).toEqual(['kepler-186']);
+    expect(plan.reply.viewOnMap).toBe(true);
+    expect(parse('save route').rejection).toContain('Nothing to save');
+  });
+
+  it('clears the route, and refuses when it is already empty', () => {
+    const state = buildCopilotState({ activeRoute: ['kepler-186'] });
+    const { plan, next } = run('clear route', state);
+    expect(plan.actions).toEqual([{ type: 'CLEAR_ROUTE' }]);
+    expect(next.activeRoute).toEqual([]);
+    expect(plan.reply).toEqual({ text: 'Route cleared.\nNo stops are plotted.', viewOnMap: true });
+    expect(parse('clear route').rejection).toBe('Your route is already empty.');
+  });
+
+  it('shows a telemetry card with a View on Map chip', () => {
+    const { proposal, plan } = run('tell me about Tesla');
+    expect(proposal.summary).toBe('Show telemetry for Tesla');
+    expect(plan.actions).toEqual([]);
+    expect(plan.reply.viewOnMap).toBe(true);
+    expect(plan.reply.card?.rows).toEqual([
+      { label: 'Safety', value: 'Unsafe' },
+      { label: 'Spaceport', value: 'No' },
+      { label: 'Frontier', value: 'Yes (unscanned)' },
+      { label: 'Bodies', value: '2' },
+      { label: 'Spectral hints', value: 'Fe, C' },
+      { label: 'From here', value: '2 hops, 7 EN · 7.0 LY' },
+    ]);
+  });
+
+  it('telemetry for the current system, an unreachable system and an unknown one', () => {
+    expect(run('info').plan.reply.card?.rows.at(-1)).toEqual({
+      label: 'From here',
+      value: 'Current system',
+    });
+    const isolated = buildCopilotState({ universeEdges: [] });
+    expect(run('inspect tesla', isolated).plan.reply.card?.rows.at(-1)?.value).toBe(
+      'No charted path yet'
+    );
+    expect(parse('inspect ghost').rejection).toContain("couldn't find");
+  });
+});
+
+describe('read-only commands', () => {
+  it('status reports a card of the ship', () => {
+    const { plan } = run(
+      'status',
+      buildCopilotState({ cargo: { Fe: 2 }, activeRoute: ['kepler-186'] })
+    );
+    const rows = Object.fromEntries((plan.reply.card?.rows ?? []).map((r) => [r.label, r.value]));
+    expect(rows).toMatchObject({
+      Screen: 'Star System Hub',
+      Location: 'Sol',
+      Credits: '1,000 CR',
+      Energy: '100 / 100 EN',
+      Route: 'Sol → Kepler-186',
+      Cargo: 'Fe × 2',
+      Codex: '0 / 118',
+    });
+  });
+
+  it('where, cargo, energy and codex answer in one line', () => {
+    expect(run('where').plan.reply.text).toBe('You are in Sol on the Star System Hub screen.');
+    const hop = { fromNodeId: 'sol', toNodeId: 'tesla', remainingSeconds: 41.2, energyCost: 3 };
+    const flying = buildCopilotState({ gamePhase: 'IN_TRANSIT', activeHop: hop });
+    expect(run('where am i', flying).plan.reply.text).toBe(
+      'In transit from Sol to Tesla (42s left).'
+    );
+    expect(run('cargo').plan.reply.text).toBe('Cargo: Hold empty.');
+    expect(run('cargo', buildCopilotState({ cargo: { Fe: 3, Au: 1 } })).plan.reply.text).toBe(
+      'Cargo: Fe × 3, Au × 1.'
+    );
+    expect(run('energy').plan.reply.text).toBe('Energy: 100 / 100 EN. No route plotted.');
+    expect(
+      run('energy', buildCopilotState({ activeRoute: ['kepler-186', 'tesla'], currentEnergy: 5 }))
+        .plan.reply.text
+    ).toContain('Route needs 7 EN (short by 2 EN)');
+    expect(
+      run('energy', buildCopilotState({ activeRoute: ['kepler-186'] })).plan.reply.text
+    ).toContain('Route needs 3 EN (affordable)');
+    expect(run('codex').plan.reply.text).toContain('0 / 118 elements discovered');
+  });
+
+  it('goals names the next milestone, and help lists the commands', () => {
+    const goals = run('goals').plan.reply.text;
+    expect(goals).toContain('0 / 13 milestones unlocked.');
+    expect(goals).toContain('Next goal:');
+    const help = run('help').plan.reply.text;
+    expect(help).toContain('• select <system>');
+    expect(help).toContain('I always ask before acting.');
+  });
+
+  it('goals reports completion once every milestone is unlocked', () => {
+    const everything = buildCopilotState({
+      scannedBodyIds: ['sol-earth'],
+      discoveredElementIds: Array.from({ length: 118 }, (_, i) => i + 1),
+      currentLocationId: 'tesla',
+      milestones: {
+        totalWarpSeconds: 3_600,
+        piratesEvadedCount: 1,
+        tradesCompletedCount: 1,
+        safeLandingsCount: 1,
+        frontierEdgesChartedCount: 5,
+        multiHopCompleted: true,
+        minedExoticOrRare: true,
+        visitedNonSolSystem: true,
+      },
+    });
+    expect(run('goals', everything).plan.reply.text).toContain('All milestones achieved!');
+  });
+});
+
+describe('transcript export commands', () => {
+  it('export copies the transcript; export --file / save download it', () => {
+    expect(run('export').plan.effect).toBe('copy_transcript');
+    expect(run('copy').plan.effect).toBe('copy_transcript');
+    expect(run('export --file').plan.effect).toBe('download_transcript');
+    expect(run('save').plan.effect).toBe('download_transcript');
+    expect(run('export --file').plan.reply.text).toBe('Downloading copilot-log-copilot-test.txt.');
+    expect(run('export').plan.actions).toEqual([]);
+  });
+
+  it('keeps the log file name filesystem-safe', () => {
+    expect(copilotLogFileName('seed 1/2:x')).toBe('copilot-log-seed_1_2_x.txt');
+  });
+});
+
+describe('phase-guarded flight commands', () => {
+  const hop = { fromNodeId: 'sol', toNodeId: 'kepler-186', remainingSeconds: 90, energyCost: 3 };
+  const mining = { gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' } as const;
+
+  it('warp engages the first hop when a route is affordable', () => {
+    const state = buildCopilotState({ activeRoute: ['kepler-186'] });
+    const { proposal, plan, next } = run('warp', state);
+    expect(proposal.summary).toBe('Engage warp — 1 hop, 3 EN, 3m');
+    expect(plan.actions).toEqual([
+      { type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 3, firstLegSeconds: 180 } },
+    ]);
+    expect(next.activeHop?.toNodeId).toBe('kepler-186');
+    expect(plan.reply.text).toBe('Warp engaged toward Kepler-186. First hop: 3 EN, 3m.');
+  });
+
+  it('warp explains what is missing: screen, route or Energy', () => {
+    expect(parse('warp', buildCopilotState(mining)).rejection).toBe(
+      'Warp can only be engaged from a star system or a spaceport. You are on the Landed Mining screen.'
+    );
+    expect(parse('warp').rejection).toContain('No route is plotted');
+    const poor = buildCopilotState({ activeRoute: ['kepler-186'], currentEnergy: 2 });
+    expect(parse('engage warp', poor).rejection).toContain(
+      'needs 3 EN but you have 2 EN (short by 1 EN)'
+    );
+  });
+
+  it('abort drops out of warp or aborts a descent, and is refused elsewhere', () => {
+    const transit = buildCopilotState({ gamePhase: 'IN_TRANSIT', activeHop: hop });
+    const drop = run('abort', transit);
+    expect(drop.proposal.summary).toContain('Emergency drop back to Sol');
+    expect(drop.next.gamePhase).toBe('STAR_SYSTEM_HUB');
+    const landing = buildCopilotState({
+      gamePhase: 'LANDING_APPROACH',
+      selectedBodyId: 'sol-earth',
+    });
+    expect(run('abort', landing).next.gamePhase).toBe('ORBITING_BODY');
+    expect(parse('abort').rejection).toContain('Nothing to abort');
+  });
+
+  it('scan: system scan when in a system, accelerate when orbiting', () => {
+    const unscanned = buildCopilotState({ scannedSystemIds: [] });
+    const scan = run('scan', unscanned);
+    expect(scan.proposal.summary).toBe('Scan Sol (5 EN) to chart nearby hyperlanes');
+    expect(scan.next.scannedSystemIds).toContain('sol');
+    expect(parse('scan').rejection).toBe('Sol is already scanned.');
+    expect(
+      parse('scan', buildCopilotState({ scannedSystemIds: [], currentEnergy: 2 })).rejection
+    ).toBe('A system scan costs 5 EN but you have 2 EN.');
+    const orbiting = buildCopilotState({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: 'sol-earth',
+      scanRemainingSeconds: 30,
+    });
+    const accelerate = run('scan', orbiting);
+    expect(accelerate.plan.actions).toEqual([
+      { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } },
+    ]);
+    expect(accelerate.next.scanRemainingSeconds).toBeLessThan(30);
+    const done = buildCopilotState({ ...orbiting, scannedBodyIds: ['sol-earth'] });
+    expect(parse('scan', done).rejection).toBe('The orbital scan is already complete.');
+    expect(parse('scan', buildCopilotState(mining)).rejection).toContain('Scanning is available');
+  });
+
+  it('orbit selects a body from the star system screen only', () => {
+    const { plan, next } = run('orbit luna');
+    expect(plan.actions).toEqual([{ type: 'SELECT_BODY', payload: { bodyId: 'sol-luna' } }]);
+    expect(next.gamePhase).toBe('ORBITING_BODY');
+    expect(parse('orbit luna', buildCopilotState(mining)).rejection).toContain(
+      'Pick an orbit target from the star system screen'
+    );
+  });
+
+  it('land needs a scanned body; unsafe bodies are flagged', () => {
+    const orbiting = { gamePhase: 'ORBITING_BODY', selectedBodyId: 'sol-earth' } as const;
+    expect(parse('land', buildCopilotState(orbiting)).rejection).toBe(
+      'Finish the orbital scan first — say "scan".'
+    );
+    const scanned = buildCopilotState({ ...orbiting, scannedBodyIds: ['sol-earth'] });
+    expect(run('land', scanned).next.gamePhase).toBe('LANDING_APPROACH');
+    expect(run('land', scanned).proposal.summary).toBe('Begin landing on Earth');
+    const state = buildCopilotState({ ...orbiting, scannedBodyIds: ['sol-earth'] });
+    const unsafe = {
+      ...state,
+      universeBodies: {
+        sol: state.universeBodies.sol.map((b) => ({ ...b, safety: 'Unsafe' as const })),
+      },
+    };
+    expect(parse('land', unsafe).summary).toContain('WARNING: unsafe surface');
+    const descending = buildCopilotState({
+      gamePhase: 'LANDING_APPROACH',
+      selectedBodyId: 'sol-earth',
+      descentRemainingSeconds: 20,
+    });
+    expect(run('land', descending).next.descentRemainingSeconds).toBeLessThan(20);
+    expect(parse('land').rejection).toContain('Landing needs you to be orbiting a body');
+  });
+
+  it('takeoff only works on a surface', () => {
+    expect(run('take off', buildCopilotState(mining)).next.gamePhase).toBe('ORBITING_BODY');
+    expect(parse('takeoff').rejection).toContain('You are not on a surface');
+  });
+
+  it('mine selects an element the landed body offers', () => {
+    const { plan, next } = run('mine iron', buildCopilotState(mining));
+    expect(plan.actions).toEqual([
+      { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } },
+    ]);
+    expect(next.miningElement).toBe('Fe');
+    expect(parse('mine gold', buildCopilotState(mining)).rejection).toBe(
+      'Gold (Au) is not minable here. Available: Fe, C.'
+    );
+    expect(parse('mine iron').rejection).toContain('Mining needs a landing on a safe body');
+  });
+
+  it('port docks, leaves the market or job board, and explains why not', () => {
+    expect(run('port').next.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(parse('dock', buildCopilotState(HUB_AT_KEPLER)).rejection).toBe(
+      'Kepler-186 has no spaceport.'
+    );
+    expect(parse('port', buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' })).rejection).toBe(
+      'You are already docked.'
+    );
+    expect(run('port', buildCopilotState({ gamePhase: 'SPACEPORT_MARKET' })).next.gamePhase).toBe(
+      'SPACEPORT_WELCOME'
+    );
+    expect(
+      run('port', buildCopilotState({ gamePhase: 'SPACEPORT_JOB_BOARD' })).next.gamePhase
+    ).toBe('SPACEPORT_WELCOME');
+    expect(parse('port', buildCopilotState(mining)).rejection).toContain(
+      'Docking starts from the star system screen'
+    );
+  });
+
+  it('market opens from the spaceport only', () => {
+    expect(
+      run('market', buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' })).next.gamePhase
+    ).toBe('SPACEPORT_MARKET');
+    expect(parse('market', buildCopilotState({ gamePhase: 'SPACEPORT_MARKET' })).rejection).toBe(
+      'You are already in the market.'
+    );
+    expect(parse('market').rejection).toContain('Dock first');
+  });
+});
+
+describe('trading and probes', () => {
+  const market = buildCopilotState({ gamePhase: 'SPACEPORT_MARKET' });
+  const iron = getPortMarket('sol').prices.Fe;
+
+  it('buys at the ask price and sells at the bid price', () => {
+    const buy = run('buy 3 iron', market);
+    expect(buy.proposal.summary).toBe(`Buy 3 Iron (Fe) @ ${iron.ask} CR = ${iron.ask * 3} CR`);
+    expect(buy.plan.actions).toEqual([
+      {
+        type: 'EXECUTE_TRADE',
+        payload: {
+          direction: 'BUY',
+          symbol: 'Fe',
+          quantity: 3,
+          price: iron.ask,
+          atomicNumber: 26,
+        },
+      },
+    ]);
+    expect(buy.next.cargo.Fe).toBe(3);
+    expect(buy.next.credits).toBe(1000 - iron.ask * 3);
+    const held = buildCopilotState({ gamePhase: 'SPACEPORT_MARKET', cargo: { Fe: 5 } });
+    const sell = run('sell 2 Fe', held);
+    expect(sell.proposal.summary).toBe(`Sell 2 Iron (Fe) @ ${iron.bid} CR = ${iron.bid * 2} CR`);
+    expect(sell.next.cargo.Fe).toBe(3);
+    expect(run('buy iron', market).proposal.summary).toContain('Buy 1 Iron');
+  });
+
+  it('explains blocked trades: screen, Credits, holdings, quantity', () => {
+    expect(parse('buy 1 iron').rejection).toContain('Trading needs the spaceport market');
+    expect(parse('buy 50 iron', buildCopilotState({ ...market, credits: 10 })).rejection).toContain(
+      `but you have 10 CR`
+    );
+    expect(parse('sell 4 iron', buildCopilotState({ ...market, cargo: { Fe: 1 } })).rejection).toBe(
+      'You only hold 1 Iron (Fe).'
+    );
+    expect(parse('sell 4 iron', market).rejection).toBe('You only hold 0 Iron (Fe).');
+    expect(parse('buy 0 iron', market).rejection).toBe('Quantity must be between 1 and 9999.');
+    expect(parse('buy 99999 iron', market).rejection).toBe('Quantity must be between 1 and 9999.');
+    expect(parse('buy 2 unobtainium', market).rejection).toContain("couldn't find");
+  });
+
+  it('launches a probe in a heading; blocks without a probe or a lane', () => {
+    const armed = buildCopilotState({ probes: { recon: 1, survey: 0 } });
+    const { plan, next } = run('launch a recon probe east', armed);
+    expect(plan.actions).toEqual([
+      { type: 'LAUNCH_PROBE', payload: { tierId: 'recon', direction: 'E' } },
+    ]);
+    expect(next.activeProbes).toHaveLength(1);
+    expect(plan.reply.viewOnMap).toBe(true);
+    expect(parse('probe survey east', armed).rejection).toBe(
+      'No probe of this type. Buy one at a Spaceport.'
+    );
+    expect(parse('probe recon west', armed).rejection).toBe(
+      'No hyperlane leaves Sol that way. Pick another heading.'
+    );
+    expect(parse('probe recon').rejection).toContain('Say which probe and heading');
+    expect(parse('probe NE').rejection).toContain('Say which probe and heading');
+  });
+});
+
+describe('plans never mutate the state they read', () => {
+  it('parses and plans against a deeply frozen state', () => {
+    const state = deepFreeze(buildCopilotState({ activeRoute: ['kepler-186'] }));
+    for (const text of [
+      'select tesla',
+      'undo',
+      'status',
+      'warp',
+      'tell me about tesla',
+      'orbit luna',
+    ]) {
+      expect(() => parse(text, state)).not.toThrow();
+    }
+  });
+
+  it('a plan the reducer ignores is blocked, never pretended', () => {
+    // Sol → Tesla has no hyperlane, so the reducer refuses ENGAGE_WARP for this route.
+    const state = buildCopilotState({ activeRoute: ['tesla'] });
+    expect(parse('warp', state).rejection).toBe(
+      'The ship rejected that command. Nothing was changed.'
+    );
+  });
+});

@@ -50,7 +50,7 @@ function Board({ state, deliveries = [], expired }: BoardProps) {
       systemName="Sol"
       credits={credits}
       energy={state.currentEnergy}
-      tabs={['nav', 'cargo', 'codex', 'log', 'game', 'debug']}
+      tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
       helpText={resolveHelpText({ ...state, gamePhase: 'SPACEPORT_JOB_BOARD' })}
       helpAlert={
         expired

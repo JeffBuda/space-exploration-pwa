@@ -106,7 +106,7 @@ export const Collapsed: Story = {
   ),
 };
 
-// ── 02 Expanded (Cargo / Codex / Log / Debug) ───────────────────────────
+// ── 02 Expanded (Cargo / Co-Pilot / Goals / Log / Debug) ────────────────
 
 export const ExpandedCargo: Story = {
   name: 'Expanded: Cargo',
@@ -130,12 +130,11 @@ export const ExpandedCargo: Story = {
   ),
 };
 
-export const ExpandedCodex: Story = {
-  name: 'Expanded: Codex',
+export const ExpandedCoPilot: Story = {
+  name: 'Expanded: Co-Pilot',
   args: {
     defaultState: 'expanded',
-    defaultTab: 'codex',
-    drawerData: { discoveredElementIds: [1, 6, 8, 26] },
+    defaultTab: 'chat',
   },
   render: (args) => (
     <DrawerStory drawerState="expanded">
