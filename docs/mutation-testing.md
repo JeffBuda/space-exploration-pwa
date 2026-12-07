@@ -74,7 +74,7 @@ Laptop (8 cores, Windows, Stryker `--concurrency 3`, cold cache, CI reporters). 
 interrupted at 171/528 after 51 minutes, which is why files over 600 lines are now split in two.
 
 Mutant counts per file: `universeGenerator` 809, `gameStateMachine.transitions` 478,
-`probeEngine` 278, `routeEngine` 210, `jobBoardGenerator` 208, `systemOrbitLayout` 190,
+`probeEngine` 278, `routeEngine` 210, `contractEngine` 208, `systemOrbitLayout` 190,
 `stateLogger` 182, `gameStateMachine.orbits` 180, `starMapDiscovery` 172, `pirates` 74,
 `gameStateMachine` 55, `codexNaming` 54, `milestoneTracker` 41, `mining` 40, `constants` 2,
 `mapTypes` 0 (types only).

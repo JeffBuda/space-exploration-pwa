@@ -1,19 +1,21 @@
 /**
- * Deterministic Spaceport Job Board: the static per-port contract catalog and
- * the canonical fog-of-war selector the UI consumes.
+ * Deterministic Starport contract engine: the per-port contract catalog, its
+ * two-axis pricing (hop count x wall-clock deadline) and the canonical
+ * fog-of-war selector the UI consumes.
  *
  * Pure TypeScript — no React, DOM, Date or Math.random. Every roll comes from a
- * scoped seeded RNG (`originalSeed + ':job-catalog:' + systemId`), so a port
- * always offers the same 14 contracts for a given run seed.
+ * scoped seeded RNG (`originalSeed + ':contract-catalog:' + systemId`), so a port
+ * always offers the same contracts for a given run seed.
  */
 import type {
+  ContractDeadlineBucket,
   ContractDistanceTier,
   ContractListing,
-  ContractRiskTier,
   GameState,
 } from './gameStateMachine.types';
 import type { RouteEdge, StarNode } from './mapTypes';
 import { createScopedRng, pickOne, type SeededRng } from './codexNaming';
+import { PASSENGER_FIRST_NAMES, PASSENGER_LAST_NAMES } from './contractNames';
 import { findShortestPath } from './routeEngine';
 import { getEdgeTravelMetrics, getKnownUniverseSubgraph } from './starMapDiscovery';
 import { ELEMENTS, type ElementRarity, type PeriodicElement } from '@/lib/elements';
@@ -27,39 +29,73 @@ export interface ContractUniverse {
 
 // ── Tuning tables ────────────────────────────────────────────────────────────
 
-/** Contracts generated per port, by distance tier (14 total). */
+const MINUTE = 60;
+const HOUR = 3600;
+const DAY = 86400;
+
+/** One offered wall-clock window and how hard it leans on the payout. */
+interface DeadlineProfile {
+  /** Wall-clock seconds after acceptance; `null` = no deadline. */
+  readonly seconds: number | null;
+  readonly bucket: ContractDeadlineBucket;
+  /** Time-urgency multiplier on the hop-based bid (tighter window = higher). */
+  readonly urgency: number;
+  /** Upfront collateral as a share of the bid (tighter window = steeper). */
+  readonly depositRate: number;
+}
+
+/**
+ * The full deadline spread every Starport draws from, tightest first. Sprint and
+ * session windows pay an urgency premium and demand a steeper deposit; multi-day
+ * and untimed hauls pay little urgency, but their hop count still carries value.
+ */
+const DEADLINE_PROFILES: readonly DeadlineProfile[] = [
+  { seconds: 5 * MINUTE, bucket: 'sprint', urgency: 1.8, depositRate: 0.4 },
+  { seconds: 15 * MINUTE, bucket: 'sprint', urgency: 1.7, depositRate: 0.38 },
+  { seconds: 20 * MINUTE, bucket: 'sprint', urgency: 1.6, depositRate: 0.36 },
+  { seconds: 30 * MINUTE, bucket: 'sprint', urgency: 1.5, depositRate: 0.34 },
+  { seconds: 45 * MINUTE, bucket: 'sprint', urgency: 1.4, depositRate: 0.32 },
+  { seconds: 2 * HOUR, bucket: 'session', urgency: 1.3, depositRate: 0.28 },
+  { seconds: 4 * HOUR, bucket: 'session', urgency: 1.25, depositRate: 0.26 },
+  { seconds: 6 * HOUR, bucket: 'session', urgency: 1.2, depositRate: 0.24 },
+  { seconds: 8 * HOUR, bucket: 'session', urgency: 1.15, depositRate: 0.22 },
+  { seconds: 10 * HOUR, bucket: 'session', urgency: 1.12, depositRate: 0.2 },
+  { seconds: 12 * HOUR, bucket: 'session', urgency: 1.1, depositRate: 0.18 },
+  { seconds: DAY, bucket: 'multi_day', urgency: 1.08, depositRate: 0.16 },
+  { seconds: 3 * DAY, bucket: 'multi_day', urgency: 1.05, depositRate: 0.14 },
+  { seconds: 5 * DAY, bucket: 'multi_day', urgency: 1.02, depositRate: 0.12 },
+  { seconds: 7 * DAY, bucket: 'multi_day', urgency: 1, depositRate: 0.11 },
+  { seconds: null, bucket: 'untimed', urgency: 1, depositRate: 0.1 },
+];
+
+/** Loose windows used to fill the slots left after every deadline has been offered once. */
+const FILLER_DEADLINE_SECONDS: readonly (number | null)[] = [
+  null,
+  6 * HOUR,
+  12 * HOUR,
+  DAY,
+  3 * DAY,
+  7 * DAY,
+];
+
+/** A window must exceed the baseline travel time by this factor to be offered. */
+const MIN_DEADLINE_SLACK = 1.1;
+
+/** Contracts generated per port, by distance tier (20 total). */
 const TIER_COUNTS: Readonly<Record<ContractDistanceTier, number>> = {
-  local: 5,
-  mid_range: 5,
-  epic: 4,
+  local: 7,
+  mid_range: 7,
+  epic: 6,
 };
 
 /** Local tier guarantees this many contracts to 1-hop direct neighbors. */
 const GUARANTEED_NEIGHBOR_CONTRACTS = 3;
 
-/** Base payout window (CR) per distance tier; the risk tier moves the bid within it. */
-const BID_RANGE: Readonly<Record<ContractDistanceTier, readonly [number, number]>> = {
-  local: [150, 450],
-  mid_range: [500, 1200],
-  epic: [1500, 4500],
-};
-
-interface RiskProfile {
-  /** Multiplier on the baseline travel time. */
-  readonly timeFactor: number;
-  /** Upfront collateral as a share of the bid. */
-  readonly depositRate: number;
-  /** Shifts the bid toward the top of the tier window. */
-  readonly bidShift: number;
-}
-
-const RISK_PROFILES: Readonly<Record<ContractRiskTier, RiskProfile>> = {
-  standard: { timeFactor: 1.8, depositRate: 0.1, bidShift: 0 },
-  priority: { timeFactor: 1.2, depositRate: 0.25, bidShift: 0.25 },
-  rush: { timeFactor: 0.95, depositRate: 0.4, bidShift: 0.5 },
-};
-
-const RISK_TIERS: readonly ContractRiskTier[] = ['standard', 'priority', 'rush'];
+/** Hop-axis pricing: `bid = BASE_BID_PER_HOP * hops ^ HOP_EXPONENT` (before urgency). */
+const BASE_BID_PER_HOP = 150;
+const HOP_EXPONENT = 1.35;
+/** Each contract's bid is jittered by +-this share around the formula. */
+const BID_JITTER = 0.1;
 
 /** Highest element rarity a contract tier may request. */
 const TIER_RARITIES: Readonly<Record<ContractDistanceTier, readonly ElementRarity[]>> = {
@@ -69,76 +105,6 @@ const TIER_RARITIES: Readonly<Record<ContractDistanceTier, readonly ElementRarit
 };
 
 const MAX_ELEMENT_QUANTITY = 25;
-
-// Passenger names: a first + last pool. The last-name pool never overlaps the
-// Star Codex scientist surnames, so a passenger can never read like a system.
-export const PASSENGER_FIRST_NAMES = [
-  'Amara',
-  'Bastian',
-  'Calista',
-  'Dmitri',
-  'Esme',
-  'Farid',
-  'Greta',
-  'Hiroshi',
-  'Imani',
-  'Joaquin',
-  'Katya',
-  'Lucian',
-  'Mireille',
-  'Nikhil',
-  'Odalys',
-  'Pavel',
-  'Quinn',
-  'Rosalind',
-  'Soren',
-  'Talia',
-  'Ulises',
-  'Valeria',
-  'Wendell',
-  'Ximena',
-  'Yusuf',
-  'Zora',
-  'Anselm',
-  'Britta',
-  'Caspian',
-  'Delphine',
-] as const;
-
-export const PASSENGER_LAST_NAMES = [
-  'Okafor',
-  'Lindqvist',
-  'Moreau',
-  'Castellanos',
-  'Varga',
-  'Tanaka',
-  'Abernathy',
-  'Kowalski',
-  'Dragomir',
-  'Nakamura',
-  'Fontaine',
-  'Mbeki',
-  'Halloran',
-  'Petrov',
-  'Oyelaran',
-  'Brandt',
-  'Quispe',
-  'Sorensen',
-  'Haddad',
-  'Whitlock',
-  'Ibarra',
-  'Novak',
-  'Delacroix',
-  'Achterberg',
-  'Yamashita',
-  'Valdez',
-  'Ostrowski',
-  'Kimathi',
-  'Larkspur',
-  'Montague',
-  'Rasmussen',
-  'Tolliver',
-] as const;
 
 // ── Graph helpers ────────────────────────────────────────────────────────────
 
@@ -195,12 +161,38 @@ export function distanceTierForHops(hops: number): ContractDistanceTier {
   return hops <= 4 ? 'mid_range' : 'epic';
 }
 
-// ── Contract rolls ───────────────────────────────────────────────────────────
+/** Hop-axis base value (CR) for a route of `hopCount` legs, before urgency and jitter. */
+function baseBidForHops(hopCount: number): number {
+  return Math.round(BASE_BID_PER_HOP * Math.pow(Math.max(1, hopCount), HOP_EXPONENT));
+}
 
-function rollBid(rng: SeededRng, tier: ContractDistanceTier, risk: ContractRiskTier): number {
-  const [low, high] = BID_RANGE[tier];
-  const position = Math.min(1, rng() * 0.5 + RISK_PROFILES[risk].bidShift);
-  return low + Math.round((high - low) * position);
+/** Bucket for any wall-clock window (migrates saves from before deadline buckets existed). */
+export function deadlineBucketForSeconds(timeLimitSeconds: number | null): ContractDeadlineBucket {
+  if (timeLimitSeconds === null || timeLimitSeconds <= 0) return 'untimed';
+  if (timeLimitSeconds <= 45 * MINUTE) return 'sprint';
+  return timeLimitSeconds <= 12 * HOUR ? 'session' : 'multi_day';
+}
+
+/** Looks up the profile for a wall-clock window (`null` = untimed). */
+function deadlineProfileFor(timeLimitSeconds: number | null): DeadlineProfile {
+  return (
+    DEADLINE_PROFILES.find((profile) => profile.seconds === timeLimitSeconds) ??
+    DEADLINE_PROFILES[DEADLINE_PROFILES.length - 1]
+  );
+}
+
+/** Bid and deposit for one route + window. Whole credits; the deposit is always >= 1. */
+function priceContract(
+  rng: SeededRng,
+  hopCount: number,
+  profile: DeadlineProfile
+): { readonly bidCredits: number; readonly depositCredits: number } {
+  const jitter = 1 - BID_JITTER + rng() * BID_JITTER * 2;
+  const bidCredits = Math.max(1, Math.round(baseBidForHops(hopCount) * profile.urgency * jitter));
+  return {
+    bidCredits,
+    depositCredits: Math.max(1, Math.round(bidCredits * profile.depositRate)),
+  };
 }
 
 function rollElement(rng: SeededRng, tier: ContractDistanceTier): PeriodicElement {
@@ -221,31 +213,57 @@ function rollPassengerName(rng: SeededRng): string {
   return `${pickOne(rng, PASSENGER_FIRST_NAMES)} ${pickOne(rng, PASSENGER_LAST_NAMES)}`;
 }
 
+/** A route slot awaiting its deadline: where it goes and its baseline travel time. */
+interface RouteSlot {
+  readonly destinationId: string;
+  readonly hopCount: number;
+  readonly baselineSeconds: number;
+  deadline?: DeadlineProfile;
+}
+
+function fitsDeadline(slot: RouteSlot, profile: DeadlineProfile): boolean {
+  return profile.seconds === null || profile.seconds >= slot.baselineSeconds * MIN_DEADLINE_SLACK;
+}
+
+/**
+ * Hand out deadlines so every window is offered once where a route is short
+ * enough to beat it: tightest windows pick first (from the slots they fit), then
+ * leftover slots take a loose filler window. A window never undercuts its route.
+ */
+function assignDeadlines(rng: SeededRng, slots: readonly RouteSlot[]): void {
+  for (const profile of DEADLINE_PROFILES) {
+    const open = slots.filter((slot) => !slot.deadline && fitsDeadline(slot, profile));
+    if (open.length > 0) pickOne(rng, open).deadline = profile;
+  }
+  for (const slot of slots) {
+    if (slot.deadline) continue;
+    const fillers = FILLER_DEADLINE_SECONDS.map(deadlineProfileFor).filter((profile) =>
+      fitsDeadline(slot, profile)
+    );
+    slot.deadline = pickOne(rng, fillers);
+  }
+}
+
 interface RollContext {
-  readonly universe: ContractUniverse;
   readonly originId: string;
-  readonly hops: ReadonlyMap<string, number>;
   readonly rng: SeededRng;
 }
 
-function rollContract(ctx: RollContext, index: number, destinationId: string): ContractListing {
-  const { universe, originId, hops, rng } = ctx;
-  const hopCount = hops.get(destinationId) ?? 1;
-  const distanceTier = distanceTierForHops(hopCount);
-  const riskTier = pickOne(rng, RISK_TIERS);
-  const profile = RISK_PROFILES[riskTier];
-  const baseline = baselineTravelSeconds(universe.universeEdges, originId, destinationId);
-  const bidCredits = rollBid(rng, distanceTier, riskTier);
+function rollContract(ctx: RollContext, index: number, slot: RouteSlot): ContractListing {
+  const { originId, rng } = ctx;
+  const profile = slot.deadline ?? DEADLINE_PROFILES[DEADLINE_PROFILES.length - 1];
+  const distanceTier = distanceTierForHops(slot.hopCount);
+  const { bidCredits, depositCredits } = priceContract(rng, slot.hopCount, profile);
   const base = {
-    id: `job-${originId}-${index}`,
+    id: `contract-${originId}-${index}`,
     distanceTier,
-    riskTier,
+    deadlineBucket: profile.bucket,
     originSystemId: originId,
-    destinationSystemId: destinationId,
-    hopCount,
-    timeLimitSeconds: Math.max(1, Math.round(baseline * profile.timeFactor)),
+    destinationSystemId: slot.destinationId,
+    hopCount: slot.hopCount,
+    timeLimitSeconds: profile.seconds,
     bidCredits,
-    depositCredits: Math.max(1, Math.round(bidCredits * profile.depositRate)),
+    depositCredits,
   };
   if (rng() < 0.5) {
     return { ...base, kind: 'passenger', passengerName: rollPassengerName(rng) };
@@ -287,11 +305,14 @@ function rotated(rng: SeededRng, items: readonly string[]): readonly string[] {
 }
 
 /**
- * Deterministic 14-contract catalog for one Spaceport across the FULL sector
- * graph: 5 Local (>= 3 aimed at 1-hop neighbors), 5 Mid-Range and 4 Epic.
- * A tier with no systems at its hop distance contributes nothing. Returns [] for
- * a system that is unknown or has no Spaceport. The catalog ignores fog of war;
- * use `getAvailableJobsForPort` for what the player may actually see.
+ * Deterministic 20-contract catalog for one Starport across the FULL sector
+ * graph: 7 Local (>= 3 aimed at 1-hop neighbors), 7 Mid-Range and 6 Epic. Each
+ * listing carries a wall-clock window from the 5m…7d / No-deadline spread that its
+ * route can actually beat, priced on both axes (hop count x deadline urgency) with
+ * an upfront deposit even when untimed. A tier with no systems at its hop distance
+ * contributes nothing. Returns [] for a system that is unknown or has no Starport.
+ * The catalog ignores fog of war; use `getAvailableContractsForPort` for what the
+ * player may actually see.
  */
 export function generatePortContractCatalog(
   universe: ContractUniverse | GameState,
@@ -300,7 +321,7 @@ export function generatePortContractCatalog(
   const origin = universe.universeNodes[systemId];
   if (!origin?.hasSpaceport) return [];
 
-  const rng = createScopedRng(`${universe.originalSeed}:job-catalog:${systemId}`);
+  const rng = createScopedRng(`${universe.originalSeed}:contract-catalog:${systemId}`);
   const adjacency = buildAdjacency(universe.universeEdges);
   const hops = computeHopCounts(systemId, adjacency);
   const reachable = Array.from(hops.keys()).filter((id) => id !== systemId);
@@ -308,11 +329,15 @@ export function generatePortContractCatalog(
     reachable.filter((id) => distanceTierForHops(hops.get(id) ?? 0) === tier);
   const neighbors = rotated(rng, adjacency.get(systemId) ?? []);
 
-  const destinations = (['local', 'mid_range', 'epic'] as const).flatMap((tier) =>
-    pickDestinations(rng, tier, neighbors, byTier(tier))
-  );
-  const ctx: RollContext = { universe, originId: systemId, hops, rng };
-  return destinations.map((destinationId, index) => rollContract(ctx, index, destinationId));
+  const slots: RouteSlot[] = (['local', 'mid_range', 'epic'] as const)
+    .flatMap((tier) => pickDestinations(rng, tier, neighbors, byTier(tier)))
+    .map((destinationId) => ({
+      destinationId,
+      hopCount: hops.get(destinationId) ?? 1,
+      baselineSeconds: baselineTravelSeconds(universe.universeEdges, systemId, destinationId),
+    }));
+  assignDeadlines(rng, slots);
+  return slots.map((slot, index) => rollContract({ originId: systemId, rng }, index, slot));
 }
 
 /**
@@ -321,7 +346,7 @@ export function generatePortContractCatalog(
  * it exists along charted (known/scanned) hyperlanes, and it is not already held.
  * UI code must call this instead of filtering the catalog itself.
  */
-export function getAvailableJobsForPort(
+export function getAvailableContractsForPort(
   state: GameState,
   systemId: string
 ): readonly ContractListing[] {

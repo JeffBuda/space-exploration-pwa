@@ -2,9 +2,9 @@ import { StatusBadge, type StatusTone } from '@/components/elements/StatusBadge'
 import type {
   ContractDistanceTier,
   ContractKind,
-  ContractRiskTier,
+  ContractDeadlineBucket,
 } from '@/engine/gameStateMachine.types';
-import { DISTANCE_TIER_LABELS, RISK_TIER_LABELS } from '@/lib/contractView';
+import { DEADLINE_BUCKET_LABELS, DISTANCE_TIER_LABELS } from '@/lib/contractView';
 
 const DISTANCE_TONES: Readonly<Record<ContractDistanceTier, StatusTone>> = {
   local: 'active',
@@ -12,10 +12,11 @@ const DISTANCE_TONES: Readonly<Record<ContractDistanceTier, StatusTone>> = {
   epic: 'alert',
 };
 
-const RISK_TONES: Readonly<Record<ContractRiskTier, StatusTone>> = {
-  standard: 'inactive',
-  priority: 'secondary',
-  rush: 'destructive',
+const DEADLINE_TONES: Readonly<Record<ContractDeadlineBucket, StatusTone>> = {
+  sprint: 'destructive',
+  session: 'secondary',
+  multi_day: 'inactive',
+  untimed: 'outline',
 };
 
 /** Desktop tier/kind chips: 20px tall like the HUD counters instead of the 28px mobile badge. */
@@ -29,10 +30,10 @@ export function DistanceTierBadge({ tier }: { tier: ContractDistanceTier }) {
   );
 }
 
-export function RiskTierBadge({ tier }: { tier: ContractRiskTier }) {
+export function DeadlineBucketBadge({ bucket }: { bucket: ContractDeadlineBucket }) {
   return (
-    <StatusBadge tone={RISK_TONES[tier]} compact className={DENSE_BADGE}>
-      {RISK_TIER_LABELS[tier]}
+    <StatusBadge tone={DEADLINE_TONES[bucket]} compact className={DENSE_BADGE}>
+      {DEADLINE_BUCKET_LABELS[bucket]}
     </StatusBadge>
   );
 }

@@ -15,7 +15,7 @@ import {
   SpaceportJobBoardActionDock,
 } from '@/components/contracts/SpaceportJobBoardScreen';
 import { createInitialGameState } from '@/engine/gameStateMachine';
-import { getAvailableJobsForPort } from '@/engine/jobBoardGenerator';
+import { getAvailableContractsForPort } from '@/engine/contractEngine';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
 import { OrbitingScreen, OrbitingActionDock } from '@/components/screens/OrbitingScreen';
@@ -498,13 +498,16 @@ export const SpaceportJobBoard: Story = {
     docs: {
       description: {
         story:
-          'Job Board at Sol: fog-of-war filtered Local contracts (engine `getAvailableJobsForPort`), Active Contracts (0 / 4 Slots), and Leave Job Board. See 01-Screens/Spaceport Job Board for detail, ready-to-deliver and expiry states.',
+          'Job Board at Sol: fog-of-war filtered Local contracts (engine `getAvailableContractsForPort`), Active Contracts (0 / 4), and Leave Job Board. See 01-Screens/Spaceport Job Board for detail, ready-to-deliver and expiry states.',
       },
     },
   },
   render: () => {
     const world = createInitialGameState('sol-prime-001');
-    const listings = getAvailableJobsForPort({ ...world, gamePhase: 'SPACEPORT_JOB_BOARD' }, 'sol');
+    const listings = getAvailableContractsForPort(
+      { ...world, gamePhase: 'SPACEPORT_JOB_BOARD' },
+      'sol'
+    );
     return (
       <DemoShell
         phase="SPACEPORT_JOB_BOARD"

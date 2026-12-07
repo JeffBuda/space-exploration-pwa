@@ -49,7 +49,7 @@ import type {
   ContractListing,
 } from '@/engine/gameStateMachine.types';
 import { getDeliveryBlocker } from '@/engine/gameStateMachine.contracts';
-import { getAvailableJobsForPort } from '@/engine/jobBoardGenerator';
+import { getAvailableContractsForPort } from '@/engine/contractEngine';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { createScopedRng } from '@/engine/codexNaming';
 import { GAME_CONSTANTS, MAX_ACTIVE_CONTRACTS, TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
@@ -253,8 +253,12 @@ const botContractIds = new Set<string>();
 interface TourStop {
   readonly id: string;
   /** Seconds left to reach this stop. */
+  /** Seconds the stop must be reached within; `UNTIMED` for a contract with no deadline. */
   readonly deadline: number;
 }
+
+/** Stand-in deadline for a contract that never expires. */
+const UNTIMED = Number.MAX_SAFE_INTEGER;
 
 interface TourPlan {
   readonly energy: number;
@@ -295,7 +299,8 @@ function offersAt(state: GameState, systemId: string): readonly ContractListing[
     byScanned.get(state.scannedSystemIds) ?? new Map<string, readonly ContractListing[]>();
   byScanned.set(state.scannedSystemIds, bySystem);
   const board =
-    bySystem.get(systemId) ?? getAvailableJobsForPort({ ...state, activeContracts: [] }, systemId);
+    bySystem.get(systemId) ??
+    getAvailableContractsForPort({ ...state, activeContracts: [] }, systemId);
   bySystem.set(systemId, board);
   const held = contractIds(state);
   return board.filter((listing) => !held.has(listing.id));
@@ -364,7 +369,7 @@ function cargoCovers(state: GameState, listing: ContractListing): boolean {
 
 /** An active contract the bot can still deliver (time left and, for supply orders, the cargo). */
 function isPursuable(state: GameState, contract: ActiveContract): boolean {
-  if (contract.remainingSeconds <= 0) return false;
+  if (contract.remainingSeconds !== null && contract.remainingSeconds <= 0) return false;
   if (contract.kind !== 'element_supply') return true;
   return (state.cargo[contract.elementSymbol ?? ''] ?? 0) >= (contract.elementQuantity ?? 0);
 }
@@ -373,7 +378,7 @@ function isPursuable(state: GameState, contract: ActiveContract): boolean {
 function contractGoal(state: GameState): string | null {
   const stops = state.activeContracts
     .filter((c) => isPursuable(state, c) && c.destinationSystemId !== state.currentLocationId)
-    .map((c) => ({ id: c.destinationSystemId, deadline: c.remainingSeconds }));
+    .map((c) => ({ id: c.destinationSystemId, deadline: c.remainingSeconds ?? UNTIMED }));
   if (stops.length === 0) return null;
   const table = pathTable(knownSubgraph(state).knownEdges, state.currentLocationId);
   const reachable = stops.filter((s) => table.dist.has(s.id));
@@ -422,12 +427,12 @@ function choosePick(state: GameState): ContractPick | null {
   const budget = state.activeContracts.length === 0 ? state.maxEnergy : state.currentEnergy;
   const held = state.activeContracts
     .filter((c) => isPursuable(state, c))
-    .map((c) => ({ id: c.destinationSystemId, deadline: c.remainingSeconds }));
+    .map((c) => ({ id: c.destinationSystemId, deadline: c.remainingSeconds ?? UNTIMED }));
   let best: (ContractPick & { score: number }) | null = null;
   for (const listing of offersAt(state, here)) {
     if (botContractIds.has(listing.id) || listing.depositCredits > state.credits) continue;
     if (!cargoCovers(state, listing)) continue;
-    const stop = { id: listing.destinationSystemId, deadline: listing.timeLimitSeconds };
+    const stop = { id: listing.destinationSystemId, deadline: listing.timeLimitSeconds ?? UNTIMED };
     const plan = planTour(state, [...held, stop]);
     if (!plan || plan.energy > budget) continue;
     const score = listing.bidCredits / (plan.energy + 1);
@@ -470,7 +475,7 @@ function decideJobBoard(state: GameState): Decision {
   const { listing } = pick;
   return decide(
     { type: 'ACCEPT_CONTRACT', payload: { contract: listing } },
-    `accept ${listing.id} (${listing.distanceTier}, ${listing.riskTier}) +${listing.bidCredits}`
+    `accept ${listing.id} (${listing.distanceTier}, ${listing.deadlineBucket}) +${listing.bidCredits}`
   );
 }
 
@@ -956,7 +961,7 @@ function structuralContractProblem(state: GameState): string | null {
   const ids = contractIds(state);
   if (state.activeContracts.length > MAX_ACTIVE_CONTRACTS) return 'more than 4 active contracts';
   if (ids.size !== state.activeContracts.length) return 'duplicate active contract ids';
-  if (state.activeContracts.some((c) => !(c.remainingSeconds > 0))) {
+  if (state.activeContracts.some((c) => c.remainingSeconds !== null && !(c.remainingSeconds > 0))) {
     return 'active contract with no time left';
   }
   const stray = Object.keys(state.cargo).find((symbol) => !ELEMENT_BY_SYMBOL.has(symbol));
@@ -996,11 +1001,17 @@ function completeProblem(before: GameState, after: GameState): string | null {
 function clockProblem(before: GameState, after: GameState, deltaSeconds: number): string | null {
   const gone = removedContracts(before, after);
   const expiredIds = new Set(after.recentExpiredContracts.map((n) => n.id));
-  const late = gone.find((c) => c.remainingSeconds > deltaSeconds || !expiredIds.has(c.id));
+  const late = gone.find(
+    (c) => c.remainingSeconds === null || c.remainingSeconds > deltaSeconds || !expiredIds.has(c.id)
+  );
   if (late) return `contract ${late.id} left the board without expiring`;
   const kept = after.activeContracts.find((c) => {
     const old = before.activeContracts.find((b) => b.id === c.id);
-    return !old || Math.abs(old.remainingSeconds - deltaSeconds - c.remainingSeconds) > 1e-6;
+    if (!old) return true;
+    if (old.remainingSeconds === null || c.remainingSeconds === null) {
+      return old.remainingSeconds !== c.remainingSeconds; // untimed contracts never age
+    }
+    return Math.abs(old.remainingSeconds - deltaSeconds - c.remainingSeconds) > 1e-6;
   });
   if (kept) return `contract ${kept.id} clock drifted`;
   return after.credits === before.credits ? null : 'a clock tick changed credits';
@@ -1306,7 +1317,7 @@ const BASKET: readonly BasketEntry[] = [
   {
     seed: '259',
     label: 'resource-scarce: fewest minable bodies, one Sol lane',
-    adversity: { breachRate: 0.5, unsafeTouchdownRate: 0.1 },
+    adversity: { breachRate: 0.5, unsafeTouchdownRate: 0.2 },
   },
   {
     seed: '272',
@@ -1418,10 +1429,10 @@ describe('QA-003 contract mechanics through the harness', () => {
       if (held && s.gamePhase === 'SPACEPORT_JOB_BOARD') {
         return decide({ type: 'LEAVE_JOB_BOARD' }, 'leave with the order unfilled');
       }
-      if (held) return wait(held.remainingSeconds + 5, 'let the contract lapse');
+      if (held) return wait((held.remainingSeconds ?? 0) + 5, 'let the contract lapse');
       if (s.gamePhase === 'SPACEPORT_WELCOME') return decide({ type: 'ENTER_JOB_BOARD' }, 'board');
-      const affordable = getAvailableJobsForPort(s, s.currentLocationId).filter(
-        (offer) => offer.depositCredits <= s.credits
+      const affordable = getAvailableContractsForPort(s, s.currentLocationId).filter(
+        (offer) => offer.depositCredits <= s.credits && offer.timeLimitSeconds !== null
       );
       const contract = affordable.sort((a, b) => a.depositCredits - b.depositCredits)[0];
       return decide({ type: 'ACCEPT_CONTRACT', payload: { contract } }, 'take the cheapest order');
@@ -1446,7 +1457,7 @@ describe('QA-003 contract mechanics through the harness', () => {
   test('the ledger audit flags an engine that mis-pays a delivery', () => {
     const state = createInitialGameState(entry.seed);
     const held: ActiveContract = {
-      ...getAvailableJobsForPort(state, 'sol')[0],
+      ...getAvailableContractsForPort(state, 'sol')[0],
       acceptedAtElapsedSeconds: 0,
       remainingSeconds: 600,
     };
