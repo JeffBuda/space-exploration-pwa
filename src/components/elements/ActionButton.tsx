@@ -10,7 +10,7 @@ export interface ActionButtonProps extends ButtonProps {
 /**
  * ActionButton — elemental button with guaranteed iOS touch ergonomics.
  * Wraps the shadcn/ui Button variant/size API and enforces a 44px minimum
- * hit target. Labels are always centered. Use `iconOnly` to force a square 44x44 target.
+ * hit target. Labels are always centered. At >=1024px it is capped at `lg:max-w-72`. Use `iconOnly` to force a square 44x44 target.
  */
 const ActionButton = React.forwardRef<HTMLButtonElement, ActionButtonProps>(
   ({ className, iconOnly = false, size, ...props }, ref) => (
@@ -22,6 +22,9 @@ const ActionButton = React.forwardRef<HTMLButtonElement, ActionButtonProps>(
       className={cn(
         iconOnly || size === 'icon' ? 'min-h-[44px] min-w-[44px]' : 'min-h-[44px]',
         'touch-manipulation text-center transition-transform select-none active:scale-[0.98]',
+        // Desktop (>=1024px): content-sized with a sane cap, never a full-width slab. Rows that
+        // really are list cards opt out with `lg:max-w-none` (see ContractListingRow).
+        'lg:max-w-72',
         className
       )}
       {...props}

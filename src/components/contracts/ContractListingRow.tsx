@@ -22,8 +22,10 @@ export function ContractListingRow({ listing, nameOf, route, onSelect }: Contrac
     <ActionButton
       variant="outline"
       data-testid={`contract-listing-${listing.id}`}
+      // A listing is a multi-line list card, not a command button: it keeps the full row width.
+      data-row
       // `!` beats the unlayered desktop density rule that zeroes vertical padding on buttons.
-      className="h-auto w-full flex-col items-stretch gap-1 px-3 py-2 text-left whitespace-normal xl:gap-0.5 xl:px-2.5! xl:py-1.5! xl:hover:border-primary/60 xl:hover:bg-accent/10"
+      className="h-auto w-full flex-col items-stretch gap-1 px-3 py-2 text-left whitespace-normal lg:max-w-none xl:gap-0.5 xl:px-2.5! xl:py-1.5! xl:hover:border-primary/60 xl:hover:bg-accent/10"
       onClick={() => onSelect(listing.id)}
     >
       <span className="flex items-center justify-between gap-2">
