@@ -121,8 +121,15 @@ export function usePersistentGame(): UsePersistentGameReturn {
   const [hydrated, setHydrated] = useState(false);
   const [welcomeBack, setWelcomeBack] = useState<OfflineResolution | null>(null);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Mirrors `hydrated` for callbacks that must stay stable (dispatch). The tick loop dispatches
+  // TICK on the pristine pre-hydration state; persisting that would wipe the real save.
+  const hydratedRef = useRef(false);
+  useEffect((): void => {
+    hydratedRef.current = hydrated;
+  }, [hydrated]);
 
   const persistNow = useCallback((next: GameState): void => {
+    if (!hydratedRef.current) return;
     persistRun(next, Date.now()).catch(() => {
       // IndexedDB failures are non-fatal: the run continues in memory.
     });
@@ -200,6 +207,8 @@ export function usePersistentGame(): UsePersistentGameReturn {
 
     const handleVisibilityChange = (): void => {
       if (document.visibilityState === 'hidden') {
+        // Before hydration `state` is the pristine run: persisting it would wipe the real save.
+        if (!hydrated) return;
         persistRun(state, Date.now()).catch(() => {
           // IndexedDB failures are non-fatal.
         });
@@ -209,6 +218,8 @@ export function usePersistentGame(): UsePersistentGameReturn {
     };
 
     const handlePageHide = (): void => {
+      // A reload right after launch must not overwrite the save with the pristine pre-hydration state.
+      if (!hydrated) return;
       persistRun(state, Date.now()).catch(() => {
         // IndexedDB failures are non-fatal.
       });
@@ -220,11 +231,11 @@ export function usePersistentGame(): UsePersistentGameReturn {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pagehide', handlePageHide);
     };
-  }, [state]);
+  }, [state, hydrated]);
 
   // Debounced snapshot while visible: force-closed sessions lose <= one interval.
   useEffect((): (() => void) | void => {
-    if (document.visibilityState !== 'visible') return;
+    if (!hydrated || document.visibilityState !== 'visible') return;
     if (debounceTimer.current !== null) clearTimeout(debounceTimer.current);
     debounceTimer.current = setTimeout((): void => {
       persistRun(state, Date.now()).catch(() => {
@@ -236,7 +247,7 @@ export function usePersistentGame(): UsePersistentGameReturn {
       if (debounceTimer.current !== null) clearTimeout(debounceTimer.current);
       debounceTimer.current = null;
     };
-  }, [state]);
+  }, [state, hydrated]);
 
   const acknowledgeWelcomeBack = useCallback((): void => {
     setWelcomeBack(null);

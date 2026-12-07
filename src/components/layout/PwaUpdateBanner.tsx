@@ -1,0 +1,42 @@
+import { ActionButton } from '@/components/elements/ActionButton';
+import { StatusBadge } from '@/components/elements/StatusBadge';
+import { usePwaUpdate } from '@/hooks/usePwaUpdate';
+import type { PwaUpdateStore } from '@/lib/pwaUpdateStore';
+
+export interface PwaUpdateBannerProps {
+  onReload: () => void;
+  onDismiss: () => void;
+}
+
+/**
+ * Non-modal "new version ready" banner. It never blocks the game (timers keep running);
+ * the player picks when to reload, and the saved run in IndexedDB survives the reload.
+ */
+export function PwaUpdateBanner({ onReload, onDismiss }: PwaUpdateBannerProps) {
+  return (
+    <div
+      role="status"
+      data-testid="pwa-update-banner"
+      className="fixed inset-x-3 z-50 mx-auto flex max-w-md items-center gap-2 rounded-xl border border-border bg-card p-3 shadow-lg"
+      style={{ top: 'calc(var(--sat) + 0.5rem)' }}
+    >
+      <StatusBadge tone="active">Update</StatusBadge>
+      <p className="min-w-0 flex-1 text-xs text-foreground">
+        A new version is ready. Reloading keeps your saved run.
+      </p>
+      <ActionButton size="sm" onClick={onReload}>
+        Reload
+      </ActionButton>
+      <ActionButton size="sm" variant="ghost" onClick={onDismiss}>
+        Later
+      </ActionButton>
+    </div>
+  );
+}
+
+/** Shows the banner only while a service worker update is waiting. */
+export function PwaUpdatePrompt({ store }: { store?: PwaUpdateStore }) {
+  const { updateReady, applyUpdate, dismiss } = usePwaUpdate(store);
+  if (!updateReady) return null;
+  return <PwaUpdateBanner onReload={applyUpdate} onDismiss={dismiss} />;
+}
