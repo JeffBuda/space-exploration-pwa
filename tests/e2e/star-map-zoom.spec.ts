@@ -9,15 +9,18 @@ import { seedGameRun } from './helpers/seedIndexedDb';
 import { pressDrawerTab } from './helpers/drawer';
 import { hubSeed } from './helpers/phaseScenarios';
 
-/** Glyph scale is clamped to 0.9-1.2x (GAME_CONSTANTS), so rendered text varies <= 1.2/0.9. */
-const MAX_GLYPH_RATIO = 1.2 / 0.9 + 0.05;
+/** Glyph scale is clamped to 0.9-1.2x (GAME_CONSTANTS), so type size varies <= 1.2/0.9 overall. */
+const MAX_GLYPH_RATIO = 1.2 / 0.9 + 0.001;
 const MIN_TOUCH_PX = 44;
 
 interface MapMetrics {
   zoom: number;
   /** Largest centre-to-centre distance between any two rendered stars, in screen px. */
   spread: number;
-  labelHeight: number;
+  /** Scale applied to a star's glyph group (labels, rings): read from the DOM, not font metrics. */
+  glyphScale: number;
+  /** Font size attribute of the star-name label (never zoom-scaled). */
+  labelFontSize: string;
   laneStroke: string;
   minHit: number;
   lowZoom: boolean;
@@ -38,13 +41,16 @@ async function metrics(page: Page): Promise<MapMetrics> {
       let spread = 0;
       for (const a of centers)
         for (const b of centers) spread = Math.max(spread, Math.hypot(a.x - b.x, a.y - b.y));
-      const label = root.querySelector('g[role="button"] text')?.getBoundingClientRect();
+      const label = root.querySelector('g[role="button"] text');
+      const glyph = root.querySelector('g[role="button"] .map-glyph');
+      const scale = /scale\(([-\d.e]+)\)/.exec(glyph?.getAttribute('transform') ?? '');
       const lane = root.querySelector('[data-testid^="route-edge-"] line');
       const hits = stars.map((g) => g.querySelector('rect')?.getBoundingClientRect());
       return {
         zoom,
         spread,
-        labelHeight: label?.height ?? 0,
+        glyphScale: Number(scale?.[1] ?? 0),
+        labelFontSize: label?.getAttribute('font-size') ?? '',
         laneStroke: lane ? getComputedStyle(lane).strokeWidth : '',
         lowZoom: root.getAttribute('data-low-zoom') === 'true',
         idleLabelOpacity: getComputedStyle(
@@ -82,7 +88,9 @@ async function expectCrispZoomRange(page: Page) {
   // Spatial separation scales with zoom (position projection, not glyph scaling)...
   expect(close.spread / far.spread).toBeGreaterThan((close.zoom / far.zoom) * 0.9);
   // ...while label type and lane strokes stay put in screen px.
-  expect(close.labelHeight / far.labelHeight).toBeLessThanOrEqual(MAX_GLYPH_RATIO);
+  // (Measured from the glyph transform: rendered text boxes round to whole px per font.)
+  expect(close.glyphScale / far.glyphScale).toBeLessThanOrEqual(MAX_GLYPH_RATIO);
+  expect(close.labelFontSize).toBe(far.labelFontSize);
   expect(close.laneStroke).toBe(far.laneStroke);
   // Below 0.7x the CSS fade clears off-route labels (on iOS too); zoomed in they are solid.
   expect(far.lowZoom).toBe(true);
@@ -137,6 +145,6 @@ test.describe('Star Map zoom (desktop 1440x900)', () => {
     // The wheel zoomed about the cursor, so every star is still on screen and spaced wider.
     const after = await metrics(page);
     expect(after.spread).toBeGreaterThan(before.spread);
-    expect(after.labelHeight / before.labelHeight).toBeLessThanOrEqual(MAX_GLYPH_RATIO);
+    expect(after.glyphScale / before.glyphScale).toBeLessThanOrEqual(MAX_GLYPH_RATIO);
   });
 });
