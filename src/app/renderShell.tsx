@@ -1,0 +1,121 @@
+import type { GameState } from '@/engine/gameStateMachine';
+import { deriveActiveTransitVisual } from '@/engine/routeEngine';
+import type { RouteEdge, StarNode } from '@/engine/mapTypes';
+import type { GameDispatch } from '@/engine/gameStateMachine.types';
+import { resolveHudRegenLabel } from '@/lib/hudTitle';
+import { Screen } from '@/components/layout/Screen';
+import type { GameTabProps } from '@/components/layout/drawer/GameTab';
+import { createLogNames } from '@/components/layout/drawer/logFormat';
+import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
+import { resolveHudStats } from '@/lib/hudStats';
+import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
+import { type HubView } from '@/app/shellTypes';
+import { buildLogEntries, cargoSlots, resolveShellHudTitle } from '@/app/viewModels';
+
+export function renderShell(
+  state: GameState,
+  children: React.ReactNode,
+  gameTabCallbacks: GameTabProps,
+  view: HubView,
+  mapNodes: Record<string, StarNode>,
+  mapEdges: RouteEdge[],
+  debug: BottomDrawerTabData['debug'],
+  showWipFeatures: boolean,
+  onToggleShowWipFeatures: () => void,
+  actionDock?: React.ReactNode,
+  dispatch?: GameDispatch
+): React.ReactNode {
+  const {
+    credits,
+    currentEnergy,
+    currentLocationId,
+    cargo,
+    discoveredElementIds,
+    activeRoute,
+    maxEnergy,
+  } = state;
+  const achievementsViewModel = selectAchievementsViewModel(toMilestoneSnapshot(state));
+  const selectedBodyName = view.bodies.find((body) => body.id === state.selectedBodyId)?.name;
+
+  // Debug tab handlers for credits/energy
+  const handleSetCredits = (value: number) => {
+    dispatch?.({ type: 'DEBUG_SET_CREDITS', payload: { credits: value } });
+  };
+  const handleSetEnergy = (value: number) => {
+    dispatch?.({ type: 'DEBUG_SET_ENERGY', payload: { energy: value } });
+  };
+
+  // Game tab gets the help bar toggle
+  const gameTabProps: GameTabProps = {
+    ...gameTabCallbacks,
+    showHelpBar: view.drawer.helpBar.visible,
+    onToggleShowHelpBar: view.drawer.helpBar.onToggle,
+  };
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-background">
+      <Screen
+        hudTitle={resolveShellHudTitle(state, view.node.name, mapNodes, selectedBodyName)}
+        systemName={view.node.name}
+        credits={credits}
+        energy={currentEnergy}
+        regenLabel={resolveHudRegenLabel(state.gamePhase)}
+        hudStats={resolveHudStats(state, selectedBodyName)}
+        tabs={['nav', 'cargo', 'chat', 'log', 'game', 'achievements', 'debug']}
+        drawerState={view.drawer.state}
+        onDrawerStateChange={view.drawer.onStateChange}
+        activeTab={view.drawer.activeTab}
+        onActiveTabChange={view.drawer.onActiveTabChange}
+        actionDock={actionDock}
+        helpText={view.drawer.helpBar.text}
+        helpAlert={view.drawer.helpBar.alert}
+        drawerData={{
+          currentLocationId,
+          activeRoute: [...activeRoute],
+          currentEnergy,
+          maxEnergy,
+          // Engine-computed summary (generated-universe edges); NavTab's legacy fallback
+          // only knows the static starmap edges and renders 0 hops for generated routes.
+          summary: view.summary,
+          cargoHold: cargoSlots(cargo),
+          contracts: view.contracts.deliveries,
+          systemNameOf: view.contracts.nameOf,
+          contractAlerts: view.drawer.contractAlerts,
+          unreadLogAlerts: view.drawer.unreadLogAlerts,
+          discoveredElementIds,
+          chat: view.drawer.chat,
+          // Log: state-transition entries from the live logStorage mirror (synchronous —
+          // no IndexedDB await during render), worded with the run's system and body names.
+          logEntries: buildLogEntries(
+            debug?.getLogSnapshotSync()?.entries ?? [],
+            createLogNames(state.universeNodes, state.universeBodies)
+          ),
+          game: gameTabProps,
+          nodes: mapNodes,
+          edges: mapEdges,
+          onEditModeNodeTap: view.onEditModeNodeTap,
+          onRemoveStopAtIndex: view.onRemoveStopAtIndex,
+          onClearRoute: view.onClearRoute,
+          routeError: view.routeError,
+          onEngageWarp: view.onContinueRoute,
+          isCurrentSystemScanned: view.isCurrentSystemScanned,
+          onScanSystem: view.onScanSystem,
+          probeLaunch: view.probes.launch,
+          probeMarkers: view.probes.markers,
+          activeTransit: deriveActiveTransitVisual(state),
+          debug,
+          showWipFeatures,
+          onToggleShowWipFeatures,
+          achievementsViewModel,
+          // Debug tab: credits/energy controls
+          credits,
+          onSetCredits: handleSetCredits,
+          energy: currentEnergy,
+          onSetEnergy: handleSetEnergy,
+        }}
+      >
+        {children}
+      </Screen>
+    </div>
+  );
+}

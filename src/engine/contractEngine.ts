@@ -15,6 +15,7 @@ import type {
 } from './gameStateMachine.types';
 import type { RouteEdge, StarNode } from './mapTypes';
 import { createScopedRng, pickOne, type SeededRng } from './codexNaming';
+import { PASSENGER_FIRST_NAMES, PASSENGER_LAST_NAMES } from './contractNames';
 import { findShortestPath } from './routeEngine';
 import { getEdgeTravelMetrics, getKnownUniverseSubgraph } from './starMapDiscovery';
 import { ELEMENTS, type ElementRarity, type PeriodicElement } from '@/lib/elements';
@@ -104,76 +105,6 @@ const TIER_RARITIES: Readonly<Record<ContractDistanceTier, readonly ElementRarit
 };
 
 const MAX_ELEMENT_QUANTITY = 25;
-
-// Passenger names: a first + last pool. The last-name pool never overlaps the
-// Star Codex scientist surnames, so a passenger can never read like a system.
-export const PASSENGER_FIRST_NAMES = [
-  'Amara',
-  'Bastian',
-  'Calista',
-  'Dmitri',
-  'Esme',
-  'Farid',
-  'Greta',
-  'Hiroshi',
-  'Imani',
-  'Joaquin',
-  'Katya',
-  'Lucian',
-  'Mireille',
-  'Nikhil',
-  'Odalys',
-  'Pavel',
-  'Quinn',
-  'Rosalind',
-  'Soren',
-  'Talia',
-  'Ulises',
-  'Valeria',
-  'Wendell',
-  'Ximena',
-  'Yusuf',
-  'Zora',
-  'Anselm',
-  'Britta',
-  'Caspian',
-  'Delphine',
-] as const;
-
-export const PASSENGER_LAST_NAMES = [
-  'Okafor',
-  'Lindqvist',
-  'Moreau',
-  'Castellanos',
-  'Varga',
-  'Tanaka',
-  'Abernathy',
-  'Kowalski',
-  'Dragomir',
-  'Nakamura',
-  'Fontaine',
-  'Mbeki',
-  'Halloran',
-  'Petrov',
-  'Oyelaran',
-  'Brandt',
-  'Quispe',
-  'Sorensen',
-  'Haddad',
-  'Whitlock',
-  'Ibarra',
-  'Novak',
-  'Delacroix',
-  'Achterberg',
-  'Yamashita',
-  'Valdez',
-  'Ostrowski',
-  'Kimathi',
-  'Larkspur',
-  'Montague',
-  'Rasmussen',
-  'Tolliver',
-] as const;
 
 // ── Graph helpers ────────────────────────────────────────────────────────────
 

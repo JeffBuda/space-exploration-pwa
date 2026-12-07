@@ -2,7 +2,8 @@ import { useRef } from 'react';
 import { Tabs, TabsList, TabsContent } from '@/components/ui/tabs';
 import { COMMAND_MAIN_MIN_PX, drawerMaxForPane } from '@/lib/desktopPrefs';
 import { cn } from '@/lib/utils';
-import { DrawerTabTrigger, type BottomDrawerTab, type DrawerPanelRenderer } from './BottomDrawer';
+import { type BottomDrawerTab, type DrawerPanelRenderer } from './BottomDrawer';
+import { DrawerTabTrigger } from './drawer/DrawerTabTrigger';
 import { DrawerGripper } from './DrawerGripper';
 
 export interface DockedConsoleTabsProps {

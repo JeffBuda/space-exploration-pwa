@@ -193,7 +193,8 @@ describe('CLI', () => {
     ]);
     const all = JSON.parse(run('matrix')).include;
     expect(all.length).toBeGreaterThan(5);
-    expect(all.filter((shard) => shard.base === 'universeGenerator')).toHaveLength(2);
+    // Every engine file is now under MAX_SHARD_LINES, so each is a single shard.
+    expect(all.filter((shard) => shard.base === 'universeGenerator')).toHaveLength(1);
   });
 
   it('filters an explicit --files list through the config patterns', () => {

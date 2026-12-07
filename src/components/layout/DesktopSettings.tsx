@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Settings2 } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ModalSheet } from '@/components/elements/ModalSheet';
-import { PillGroup, Stepper } from '@/components/elements/InputControls';
+import { PillGroup } from '@/components/elements/InputControls';
+import { Stepper } from '@/components/elements/Stepper';
 import {
   SPLIT_MAX_PERCENT,
   SPLIT_MIN_PERCENT,

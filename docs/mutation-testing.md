@@ -36,8 +36,9 @@ produced. Use a local scoped run or the weekly job for those.
 Sundays 03:17 UTC, or `workflow_dispatch` (optional `only` input, e.g. `mining,pirates`).
 
 1. **plan**: `scripts/mutation-targets.mjs matrix` builds one shard per engine file. Files over
-   600 lines (`universeGenerator`, `gameStateMachine.transitions`) are split into two
-   line-range shards (`--mutate src/engine/x.ts:1-477`), named `x.part1of2` / `x.part2of2`.
+   600 lines are split into equal line-range shards (`--mutate src/engine/x.ts:1-477`), named
+   `x.part1of2` / `x.part2of2`. No engine file is currently that large (the ESLint `max-lines`
+   budget keeps them well under), so each file is one shard.
 2. **mutate**: one job per shard (`fail-fast: false`, 300-minute ceiling, Stryker step stopped at
    285 minutes so reporting still runs), `--concurrency 3` for the 4-vCPU hosted runner. Each
    shard has its own incremental cache

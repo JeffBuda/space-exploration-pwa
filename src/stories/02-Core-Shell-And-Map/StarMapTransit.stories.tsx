@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
-import { PillGroup, Stepper } from '@/components/elements/InputControls';
+import { PillGroup } from '@/components/elements/InputControls';
+import { Stepper } from '@/components/elements/Stepper';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';

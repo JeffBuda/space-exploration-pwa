@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteEdge, StarNode } from './mapTypes';
+import { FULL_PERIODIC_ELEMENTS } from './universeElements';
 import {
   type CelestialBody,
-  FULL_PERIODIC_ELEMENTS,
   generateUniverseFromSeed,
   rollInitialBodyElements,
 } from './universeGenerator';

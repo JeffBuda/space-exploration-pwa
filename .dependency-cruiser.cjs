@@ -2,14 +2,14 @@
  * dependency-cruiser: zero circular dependencies in src/ and strict one-way
  * layering. Allowed import direction (lower layers never import upper ones):
  *
- *   types -> constants -> engine -> hooks -> components -> App.tsx
+ *   types -> constants -> engine -> hooks -> components -> app/ -> App.tsx
  *
  * `lib/` is the shared helper layer: it sits beside the engine (engine imports
  * lib/game, lib re-exports engine types) and below hooks/components/App.
  * Type-only imports are still checked: a type cycle is still a cycle.
  */
 
-const UPPER = '^src/(hooks|components|stories|App\.tsx|main\.tsx)';
+const UPPER = '^src/(hooks|components|app|stories|App\.tsx|main\.tsx)';
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -54,14 +54,14 @@ module.exports = {
       severity: 'error',
       comment: 'hooks/ must not import components or App.',
       from: { path: '^src/hooks/', pathNot: '\.test\.tsx?$' },
-      to: { path: '^src/(components|stories|App\.tsx|main\.tsx)' },
+      to: { path: '^src/(components|app|stories|App\.tsx|main\.tsx)' },
     },
     {
       name: 'components-not-upward',
       severity: 'error',
-      comment: 'components/ must not import App or the entry point.',
+      comment: 'components/ must not import app/, App or the entry point.',
       from: { path: '^src/components/', pathNot: '\.test\.tsx?$' },
-      to: { path: '^src/(App\.tsx|main\.tsx)' },
+      to: { path: '^src/(app|App\.tsx|main\.tsx)' },
     },
     {
       name: 'production-not-importing-tests',
