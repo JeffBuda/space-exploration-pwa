@@ -31,6 +31,7 @@ import {
   type WelcomeBackExpiredContract,
 } from '@/components/screens/WelcomeBackModal';
 import { Screen, type DrawerTabId } from '@/components/layout/Screen';
+import { PwaUpdatePrompt } from '@/components/layout/PwaUpdateBanner';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
 import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
 import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScreen';
@@ -1148,6 +1149,7 @@ export const App = () => {
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
       {content}
+      <PwaUpdatePrompt />
       {welcomeBack
         ? renderWelcomeBackPanel({
             welcomeBack,

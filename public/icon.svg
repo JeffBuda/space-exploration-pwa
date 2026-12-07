@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Space Exploration orbit icon">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#1b2150" />
+      <stop offset="1" stop-color="#090b15" />
+    </radialGradient>
+    <radialGradient id="planet" cx="35%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#7dd3fc" />
+      <stop offset="0.55" stop-color="#3b82f6" />
+      <stop offset="1" stop-color="#1e2a78" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)" />
+  <g fill="#e2e8f0">
+    <circle cx="82" cy="96" r="4" />
+    <circle cx="430" cy="74" r="3" />
+    <circle cx="456" cy="212" r="2.5" />
+    <circle cx="60" cy="300" r="2.5" />
+    <circle cx="398" cy="448" r="4" />
+    <circle cx="132" cy="432" r="3" />
+  </g>
+  <g transform="rotate(-24 256 268)"><ellipse cx="256" cy="268" rx="190" ry="68" fill="none" stroke="#38bdf8" stroke-opacity="0.4" stroke-width="7" /></g>
+  <circle cx="256" cy="256" r="104" fill="url(#planet)" />
+  <g transform="rotate(-24 256 268)"><path d="M66 268 A190 68 0 0 0 446 268" fill="none" stroke="#7dd3fc" stroke-width="9" stroke-linecap="round" /></g>
+  <circle cx="406" cy="176" r="18" fill="#fbbf24" />
+  <circle cx="406" cy="176" r="30" fill="#fbbf24" fill-opacity="0.2" />
+</svg>

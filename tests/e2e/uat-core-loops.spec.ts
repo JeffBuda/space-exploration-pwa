@@ -67,6 +67,24 @@ async function topHudEnergy(page: Page): Promise<number> {
   return text ? Number(text) : -1;
 }
 
+async function readPersistedCredits(page: Page): Promise<number | null> {
+  return page.evaluate((): Promise<number | null> => {
+    return new Promise((resolve) => {
+      const request = indexedDB.open('space_idle_db', 1);
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction('gameState', 'readonly');
+        const store = tx.objectStore('gameState');
+        const getRequest = store.get('current_run');
+        getRequest.onsuccess = () => {
+          const run = getRequest.result as { state?: { credits?: number } } | undefined;
+          resolve(run?.state?.credits ?? null);
+        };
+      };
+    });
+  });
+}
+
 // ── Cadence clicker helper: tap until a condition becomes visible -----------
 
 async function tapClickerUntil(
@@ -742,23 +760,106 @@ test.describe('UAT 7 — PWA Cache Invalidation Preserves IndexedDB', () => {
     await page.reload();
     await expect.poll(() => topHudCredits(page)).toBe(777);
 
-    const persistedCredits = await page.evaluate((): Promise<number | null> => {
-      return new Promise((resolve) => {
-        const request = indexedDB.open('space_idle_db', 1);
-        request.onsuccess = () => {
-          const db = request.result;
-          const tx = db.transaction('gameState', 'readonly');
-          const store = tx.objectStore('gameState');
-          const getRequest = store.get('current_run');
-          getRequest.onsuccess = () => {
-            const run = getRequest.result as { state?: { credits?: number } } | undefined;
-            resolve(run?.state?.credits ?? null);
-          };
-        };
-      });
-    });
+    const persistedCredits = await readPersistedCredits(page);
     expect(persistedCredits).toBe(777);
 
     await assertQuiet(pageErrors, consoleErrors, 'UAT 7');
+  });
+
+  test('web app manifest is linked, valid and its icons resolve', async ({ page, request }) => {
+    await page.goto('/');
+    const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href');
+    expect(manifestHref).toBe('/space-exploration-pwa/manifest.webmanifest');
+    const manifestUrl = new URL(manifestHref ?? '', page.url()).toString();
+    const response = await request.get(manifestUrl);
+    expect(response.ok()).toBe(true);
+    const manifest = (await response.json()) as {
+      name: string;
+      display: string;
+      orientation: string;
+      scope: string;
+      start_url: string;
+      theme_color: string;
+      icons: { src: string; sizes: string; type: string; purpose?: string }[];
+    };
+    expect(manifest.name).toBeTruthy();
+    expect(manifest.display).toBe('standalone');
+    expect(manifest.orientation).toBe('portrait');
+    expect(manifest.scope).toBe('/space-exploration-pwa/');
+    expect(manifest.start_url).toBe('/space-exploration-pwa/');
+    expect(manifest.theme_color).toMatch(/^#[0-9a-f]{6}$/);
+    const sizes = manifest.icons.map((icon) => `${icon.sizes}:${icon.purpose ?? 'any'}`);
+    expect(sizes).toEqual(['192x192:any', '512x512:any', '512x512:maskable']);
+    for (const icon of manifest.icons) {
+      const iconResponse = await request.get(new URL(icon.src, manifestUrl).toString());
+      expect(iconResponse.ok(), `icon ${icon.src} resolves`).toBe(true);
+      expect(iconResponse.headers()['content-type']).toContain(icon.type);
+    }
+  });
+
+  test('iOS home-screen tags are present and the safe-area viewport is intact', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/');
+    const meta = (name: string) => page.locator(`meta[name="${name}"]`).getAttribute('content');
+    expect(await meta('apple-mobile-web-app-capable')).toBe('yes');
+    expect(await meta('apple-mobile-web-app-status-bar-style')).toBe('black-translucent');
+    expect(await meta('apple-mobile-web-app-title')).toBeTruthy();
+    expect(await meta('theme-color')).toMatch(/^#[0-9a-f]{6}$/);
+    expect(await meta('viewport')).toContain('viewport-fit=cover');
+    const touchIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
+    const iconResponse = await request.get(new URL(touchIcon ?? '', page.url()).toString());
+    expect(iconResponse.ok()).toBe(true);
+    expect(iconResponse.headers()['content-type']).toContain('image/png');
+  });
+
+  test('service worker controls the page and the app shell loads offline with the save intact', async ({
+    page,
+    context,
+  }) => {
+    const offlineSeed = buildSeedState({
+      gamePhase: 'SPACEPORT_WELCOME',
+      credits: 4242,
+      currentEnergy: 100,
+      maxEnergy: 100,
+      cargo: {},
+      discoveredElementIds: [],
+      endlessMode: false,
+      currentLocationId: 'sol',
+      lastSpaceportSystemId: 'sol',
+      activeRoute: [],
+      activeHop: null,
+      selectedBodyId: null,
+      scannedBodyIds: [],
+      miningElement: null,
+      ambushTriggeredThisLeg: false,
+      routeSlots: {},
+      systemMenuOpen: false,
+      debugConsoleOpen: false,
+    });
+    await seedGameRun(page, { state: offlineSeed, lastTimestampMs: Date.now() });
+    await expect.poll(() => topHudCredits(page)).toBe(4242);
+
+    // First load installs + activates the worker; a reload puts the page under its control.
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.reload();
+    await expect
+      .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
+      .toBe(true);
+    const scope = await page.evaluate(
+      async () => (await navigator.serviceWorker.getRegistration())?.scope
+    );
+    expect(scope).toBe(new URL('/space-exploration-pwa/', page.url()).toString());
+
+    await context.setOffline(true);
+    await page.reload();
+    await expect.poll(() => topHudCredits(page)).toBe(4242);
+    expect(await readPersistedCredits(page)).toBe(4242);
+
+    // A cold navigation to any in-scope URL falls back to the precached shell.
+    await page.goto('/space-exploration-pwa/offline-deep-link');
+    await expect.poll(() => topHudCredits(page)).toBe(4242);
+    await context.setOffline(false);
   });
 });

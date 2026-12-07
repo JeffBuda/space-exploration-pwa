@@ -1,13 +1,40 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { VitePWA } from 'vite-plugin-pwa';
+import {
+  PWA_BASE_PATH,
+  buildPwaManifest,
+  navigateFallbackDenylist,
+} from './src/lib/pwaManifest.ts';
 
 /** True for `vitest run --coverage`: v8 instrumentation slows hot loops, so wall-clock SLAs relax. */
 const coverageRun = process.argv.includes('--coverage');
 
+const base = process.env.NODE_ENV === 'production' ? PWA_BASE_PATH : '/';
+
 export default defineConfig({
-  plugins: [react()],
-  base: process.env.NODE_ENV === 'production' ? '/space-exploration-pwa/' : '/',
+  plugins: [
+    react(),
+    VitePWA({
+      // 'prompt': a new service worker waits until the player taps Reload (see PwaUpdateBanner),
+      // so a session is never reloaded mid-run. Registration is manual in src/main.tsx.
+      registerType: 'prompt',
+      injectRegister: false,
+      manifest: buildPwaManifest(base),
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // Serve the precached shell for any in-scope navigation (offline cold start).
+        navigateFallback: `${base}index.html`,
+        // Storybook is deployed under <base>storybook/ and is not part of the offline app.
+        navigateFallbackDenylist: navigateFallbackDenylist(base),
+        cleanupOutdatedCaches: true,
+      },
+      // Dev server stays service-worker free (`dev-dist` is never generated).
+      devOptions: { enabled: false },
+    }),
+  ],
+  base,
   build: {
     outDir: 'dist',
   },

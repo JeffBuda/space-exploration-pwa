@@ -2,7 +2,7 @@
  * ChatTab (Co-Pilot drawer tab): scroll-isolated feed, alternating bubbles, inline
  * Confirm / Cancel on the pending proposal, [View on Map] chip, and the bottom input bar.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { CopilotMessage } from '@/lib/copilotSession';
@@ -64,6 +64,45 @@ describe('ChatTab layout', () => {
   it('opens with no ChatTab props at all (empty drawer panel)', () => {
     render(<ChatTab />);
     expect(screen.getByRole('textbox', { name: 'Message to Co-Pilot' })).toBeInTheDocument();
+  });
+});
+
+describe('iOS keyboard handling', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('uses 16px text (no iOS focus auto-zoom) and a 44px-tall input', () => {
+    setup();
+    const input = screen.getByRole('textbox', { name: 'Message to Co-Pilot' });
+    expect(input).toHaveClass('text-base', 'min-h-[44px]');
+    expect(input).not.toHaveClass('text-sm');
+  });
+
+  it('keeps the tab shell non-scrolling with scrolling isolated in the feed', () => {
+    setup();
+    expect(screen.getByTestId('chat-tab')).toHaveClass('overflow-hidden');
+    expect(screen.getByTestId('chat-feed')).toHaveClass('overflow-y-auto', 'overscroll-contain');
+  });
+
+  it('resets stray scroll in an animation frame after the input blurs, keeping the draft', async () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    setup();
+    const tab = screen.getByTestId('chat-tab');
+    Object.defineProperty(tab, 'scrollTop', { value: 30, writable: true });
+    const input = screen.getByRole('textbox', { name: 'Message to Co-Pilot' });
+    await userEvent.type(input, 'status');
+    expect(frames).toHaveLength(0);
+    await userEvent.tab();
+    expect(input).not.toHaveFocus();
+    expect(frames).toHaveLength(1);
+    expect(scrollTo).not.toHaveBeenCalled();
+    frames[0]?.(0);
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(input).toHaveValue('status');
   });
 });
 

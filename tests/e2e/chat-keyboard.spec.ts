@@ -1,0 +1,108 @@
+/**
+ * Co-Pilot chat input on iOS portrait (390x844, Chromium + WebKit).
+ *
+ * iOS Safari zooms any focused input under 16px and can stay zoomed / scrolled after the
+ * soft keyboard closes. A real keyboard cannot be driven from Playwright, so this asserts the
+ * contracts that prevent it (>= 16px text, 44px target, no viewport scale lock, a shell that
+ * never scrolls) and exercises the blur reset against a deliberately displaced scroll offset.
+ */
+import { test, expect, type Page } from '@playwright/test';
+import { seedGameRun } from './helpers/seedIndexedDb';
+import { pressDrawerTab } from './helpers/drawer';
+import { expectCleanLayout } from './helpers/layoutAudit';
+import { hubSeed } from './helpers/phaseScenarios';
+
+const INPUT_NAME = 'Message to Co-Pilot';
+
+async function openChat(page: Page) {
+  await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
+  await pressDrawerTab(page, 'Co-Pilot');
+  const input = page.getByRole('textbox', { name: INPUT_NAME });
+  await expect(input).toBeVisible();
+  return input;
+}
+
+async function viewportState(page: Page) {
+  return page.evaluate(() => ({
+    scrollY: window.scrollY,
+    scale: window.visualViewport?.scale ?? 1,
+    overflowX: document.documentElement.scrollWidth - window.innerWidth,
+  }));
+}
+
+test.describe('Co-Pilot chat input: iOS keyboard zoom/scroll stick (390x844)', () => {
+  test('input is >= 16px and >= 44px tall; pinch zoom is never locked', async ({ page }) => {
+    const input = await openChat(page);
+    const metrics = await input.evaluate((el) => ({
+      fontSize: parseFloat(getComputedStyle(el).fontSize),
+      height: el.getBoundingClientRect().height,
+    }));
+    expect(metrics.fontSize, 'font-size below 16px makes iOS zoom on focus').toBeGreaterThanOrEqual(
+      16
+    );
+    expect(metrics.height).toBeGreaterThanOrEqual(44);
+    const viewport = await page.locator('meta[name="viewport"]').getAttribute('content');
+    expect(viewport).toContain('viewport-fit=cover');
+    expect(viewport).not.toMatch(/user-scalable|maximum-scale/);
+  });
+
+  test('focus, type, blur: layout stays intact and the view returns to origin at scale 1', async ({
+    page,
+  }) => {
+    const input = await openChat(page);
+    await expectCleanLayout(page, 'Co-Pilot tab before focus');
+
+    await input.click();
+    await expect(input).toBeFocused();
+    await input.fill('status');
+    await expect(input).toHaveValue('status');
+    await expectCleanLayout(page, 'Co-Pilot tab while typing');
+
+    // Simulate what iOS leaves behind: a scrolled page/shell after the keyboard closes.
+    await page.evaluate(() => {
+      const spacer = document.createElement('div');
+      spacer.id = 'e2e-scroll-spacer';
+      spacer.style.cssText = 'height:2000px;width:1px;position:absolute;top:0;left:0';
+      document.body.append(spacer);
+      window.scrollTo(0, 80);
+    });
+    expect((await viewportState(page)).scrollY).toBeGreaterThan(0);
+
+    await input.blur();
+    await expect(input).not.toBeFocused();
+    await expect.poll(async () => (await viewportState(page)).scrollY).toBe(0);
+    await page.evaluate(() => document.getElementById('e2e-scroll-spacer')?.remove());
+
+    const after = await viewportState(page);
+    expect(after.scale).toBe(1);
+    expect(after.overflowX).toBeLessThanOrEqual(0);
+    await expect(input).toHaveValue('status');
+    await expect(page.getByTestId('chat-tab')).toBeVisible();
+    await expectCleanLayout(page, 'Co-Pilot tab after blur / keyboard dismiss');
+  });
+
+  test('the shell never scrolls; only the chat feed does', async ({ page }) => {
+    await openChat(page);
+    const overflow = await page.evaluate(() => {
+      const style = (testId: string) => {
+        const el = document.querySelector(`[data-testid="${testId}"]`);
+        return el ? getComputedStyle(el) : null;
+      };
+      return {
+        chatTab: style('chat-tab')?.overflowY,
+        feed: style('chat-feed')?.overflowY,
+        // Not every WebKit build exposes overscroll-behavior; the class is unit-tested too.
+        feedContain: CSS.supports('overscroll-behavior-y', 'contain')
+          ? style('chat-feed')?.getPropertyValue('overscroll-behavior-y') || 'contain'
+          : 'contain',
+        drawer: style('bottom-drawer')?.overflowY,
+      };
+    });
+    expect(overflow).toEqual({
+      chatTab: 'hidden',
+      feed: 'auto',
+      feedContain: 'contain',
+      drawer: 'hidden',
+    });
+  });
+});
