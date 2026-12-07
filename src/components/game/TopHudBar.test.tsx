@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { TopHudBar } from './TopHudBar';
 
 describe('TopHudBar', () => {
@@ -9,11 +10,25 @@ describe('TopHudBar', () => {
     );
     const bar = screen.getByTestId('top-hud-bar');
     expect(bar).toHaveTextContent('Star System Hub');
-    expect(bar).toHaveTextContent('250');
-    expect(bar).toHaveTextContent('Credits');
-    expect(bar).toHaveTextContent('80');
-    expect(bar).toHaveTextContent('EN');
+    expect(screen.getByTestId('hud-credits')).toHaveTextContent('250 CR');
+    expect(screen.getByTestId('hud-energy')).toHaveTextContent('80 EN');
     expect(bar).toHaveTextContent('+1.0 EN/m');
+  });
+
+  it('formats credits and energy with locale thousands separators', () => {
+    render(<TopHudBar systemName="Hub" credits={1234567} energy={12345.9} />);
+    expect(screen.getByTestId('hud-credits')).toHaveTextContent(`${(1234567).toLocaleString()} CR`);
+    expect(screen.getByTestId('hud-energy')).toHaveTextContent(`${(12345).toLocaleString()} EN`);
+  });
+
+  it('explains each HUD value in a tooltip on hover', async () => {
+    render(<TopHudBar systemName="Hub" credits={5} energy={9} regenLabel="+1.0 EN/m" />);
+    await userEvent.hover(screen.getByTestId('hud-credits'));
+    expect(await screen.findAllByText(/your money/)).not.toHaveLength(0);
+    await userEvent.hover(screen.getByTestId('hud-energy'));
+    expect(await screen.findAllByText(/fuel for hyperlane jumps/)).not.toHaveLength(0);
+    await userEvent.hover(screen.getByText('+1.0 EN/m'));
+    expect(await screen.findAllByText(/energy is regenerating/)).not.toHaveLength(0);
   });
 
   it('rounds live float energy down to whole EN and never renders a raw float', () => {

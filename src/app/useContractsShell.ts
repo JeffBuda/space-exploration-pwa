@@ -24,11 +24,17 @@ export function useContractsShell(
   const nameOf: SystemNameResolver = (systemId) =>
     lookup(state.universeNodes, systemId)?.name ?? systemId;
   const activeCount = state.activeContracts.length;
-  const contractAlerts = getLogSnapshotSync().entries.flatMap((entry) =>
-    formatContractExpiredEntries<ExpiredContractNotice>(entry, (notice) =>
-      formatExpiredContractMessage(notice, nameOf, activeCount)
+  // Alerts the player has cleared from the Log (UI-only bookkeeping; the log itself is untouched).
+  const [dismissedAlertIds, setDismissedAlertIds] = useState<readonly string[]>([]);
+  const onDismissContractAlert = (alertId: string) =>
+    setDismissedAlertIds((ids) => [...ids, alertId]);
+  const contractAlerts = getLogSnapshotSync()
+    .entries.flatMap((entry) =>
+      formatContractExpiredEntries<ExpiredContractNotice>(entry, (notice) =>
+        formatExpiredContractMessage(notice, nameOf, activeCount)
+      )
     )
-  );
+    .filter((alert) => !dismissedAlertIds.includes(alert.id));
   // Unread = alerts logged since the Log tab was last open (UI-only bookkeeping, set from
   // drawer events — never from an effect). While the Log tab is open nothing is unread.
   const [readAtMs, setReadAtMs] = useState(0);
@@ -82,5 +88,12 @@ export function useContractsShell(
     onAccept: (contract) => dispatch({ type: 'ACCEPT_CONTRACT', payload: { contract } }),
     onComplete: (contractId) => dispatch({ type: 'COMPLETE_CONTRACT', payload: { contractId } }),
   };
-  return { contracts, contractAlerts, unreadLogAlerts, helpAlert, markAlertsRead };
+  return {
+    contracts,
+    contractAlerts,
+    onDismissContractAlert,
+    unreadLogAlerts,
+    helpAlert,
+    markAlertsRead,
+  };
 }

@@ -35,7 +35,9 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/elements/StatusBadge.tsx`
 - `src/components/elements/Stepper.tsx`
 - `src/components/elements/Tabs.tsx`
+- `src/components/elements/Tooltip.tsx`
 - `src/components/game/CargoHoldList.tsx`
+- `src/components/game/HudChips.tsx`
 - `src/components/game/TopHudBar.tsx`
 - `src/components/layout/BottomDrawer.tsx`
 - `src/components/layout/DesktopDeck.tsx`
@@ -171,8 +173,10 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/featureFlags.ts`
 - `src/lib/game.ts`
 - `src/lib/helpText.ts`
+- `src/lib/hudFormat.ts`
 - `src/lib/hudStats.ts`
 - `src/lib/hudTitle.ts`
+- `src/lib/hudTooltips.ts`
 - `src/lib/knownMap.ts`
 - `src/lib/logStorage.ts`
 - `src/lib/mapProjection.ts`

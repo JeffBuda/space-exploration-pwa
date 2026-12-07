@@ -53,7 +53,7 @@ function ScreenMain({ children, covered }: ScreenMainProps) {
   return (
     <main
       data-testid="screen-main"
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      className="scrollbar-visible min-h-0 flex-1 overflow-y-auto overscroll-contain"
       inert={covered}
     >
       {children}

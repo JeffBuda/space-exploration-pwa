@@ -3,6 +3,7 @@ import { getPortMarket } from '../../src/lib/market';
 import { ELEMENTS } from '../../src/lib/elements';
 import { cycleDurationForRarity, formatDuration, getElementBySymbol } from '../../src/lib/game';
 import { computeRouteSummary, type GameState } from '../../src/lib/universe';
+import { hudNumber } from './helpers/hud';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import {
   INITIAL_KNOWN_IDS,
@@ -44,23 +45,11 @@ async function tap(page: Page, locator: Locator): Promise<void> {
 // ── TopHudBar helpers (reads the live status bar, works on every screen) ──
 
 async function topHudCredits(page: Page): Promise<number> {
-  const text = await page.evaluate((): string | null => {
-    const label = Array.from(document.querySelectorAll('span')).find(
-      (node) => node.textContent === 'Credits'
-    );
-    return label?.previousElementSibling?.textContent?.trim() ?? null;
-  });
-  return text ? Number(text) : -1;
+  return hudNumber(page, 'hud-credits');
 }
 
 async function topHudEnergy(page: Page): Promise<number> {
-  const text = await page.evaluate((): string | null => {
-    const label = Array.from(document.querySelectorAll('span')).find(
-      (node) => node.textContent === 'EN'
-    );
-    return label?.previousElementSibling?.textContent?.trim() ?? null;
-  });
-  return text ? Number(text) : -1;
+  return hudNumber(page, 'hud-energy');
 }
 
 async function readPersistedCredits(page: Page): Promise<number | null> {

@@ -41,6 +41,7 @@ export interface DrawerControl {
   openStarChart: () => void;
   /** High-priority CONTRACT_EXPIRED Log entries and how many are still unread. */
   contractAlerts: ContractAlertEntry[];
+  onDismissContractAlert: (alertId: string) => void;
   unreadLogAlerts: number;
   /** Co-Pilot chat session (ephemeral; lifted here so it survives tab switches). */
   chat: ChatTabProps;
