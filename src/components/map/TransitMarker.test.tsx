@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { lyToCanvasPx } from '@/engine/constants';
+import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
+import { createProjection } from '@/lib/mapProjection';
+import { scaleOf, translateOf } from '@/test/mapDom';
 import type { ActiveTransitVisual, RouteEdge, StarNode } from '@/engine/mapTypes';
 import { RouteEdgeLayer } from './RouteEdgeLayer';
 import { StarNodeLayer } from './StarNodeLayer';
@@ -149,5 +151,38 @@ describe('StarNodeLayer stationary vs moving ship', () => {
     expect(screen.queryByTestId('ship-stationary-indicator')).not.toBeInTheDocument();
     expect(screen.getAllByTestId('departed-origin-ring')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'SOL (Departed)' })).toBeInTheDocument();
+  });
+});
+
+describe('TransitMarker projection', () => {
+  it('follows the zoom-projected lane position with a clamped glyph scale', () => {
+    const projection = createProjection({ x: 100, y: 50, scale: 3 });
+    inSvg(<TransitMarker transit={transit(0.5)} nodes={NODES} projection={projection} />);
+    // 0.5 along a 240px canvas lane = 120 canvas px -> 100 + 120 * 3.
+    const marker = screen.getByTestId('transit-ship-marker');
+    expect(translateOf(marker)).toEqual({ x: 460, y: 50 });
+    expect(scaleOf(marker.querySelector('.map-glyph') as Element)).toBe(
+      GAME_CONSTANTS.MAP_GLYPH_MAX_SCALE
+    );
+  });
+
+  it('splits the lane line in screen space with a constant stroke weight', () => {
+    const projection = createProjection({ x: 0, y: 0, scale: 0.25 });
+    render(
+      <svg>
+        <RouteEdgeLayer
+          edges={EDGES}
+          nodes={NODES}
+          currentLocationId="sol"
+          activeRoute={[]}
+          showLabels
+          activeTransit={transit(0.5)}
+          projection={projection}
+        />
+      </svg>
+    );
+    const done = screen.getByTestId('transit-edge-completed');
+    expect(done).toHaveAttribute('x2', '30');
+    expect(done).toHaveAttribute('stroke-width', '3');
   });
 });

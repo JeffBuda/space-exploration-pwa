@@ -53,6 +53,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/drawer/logMessageParts.ts`
 - `src/components/layout/drawer/logMessages.ts`
 - `src/components/layout/drawer/logTypes.ts`
+- `src/components/map/MapGlyph.tsx`
 - `src/components/map/MapModeSwitcher.tsx`
 - `src/components/map/PirateAmbushPanel.tsx`
 - `src/components/map/ProbeMarkerLayer.tsx`
@@ -157,6 +158,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/hudTitle.ts`
 - `src/lib/knownMap.ts`
 - `src/lib/logStorage.ts`
+- `src/lib/mapProjection.ts`
 - `src/lib/market.ts`
 - `src/lib/persistence.ts`
 - `src/lib/phaseLabels.ts`
@@ -174,6 +176,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/test/copilotFixture.ts`
 - `src/test/deepFreeze.ts`
 - `src/test/discoveryInvariants.ts`
+- `src/test/mapDom.ts`
 - `src/test/pirateHelpers.ts`
 - `src/test/setupDom.ts`
 
