@@ -76,8 +76,9 @@ async function expectCrispZoomRange(page: Page) {
   await press(page, 'Zoom in', 14); // stops at the 3.0x ceiling
   const close = await metrics(page);
 
-  expect(close.zoom).toBeGreaterThan(fit.zoom);
-  expect(far.zoom).toBeLessThan(fit.zoom);
+  // A dense deck can auto-fit at the 3.0x ceiling, so fit may equal (never exceed) the max zoom.
+  expect(close.zoom).toBeGreaterThanOrEqual(fit.zoom);
+  expect(far.zoom).toBeLessThan(close.zoom);
   // Spatial separation scales with zoom (position projection, not glyph scaling)...
   expect(close.spread / far.spread).toBeGreaterThan((close.zoom / far.zoom) * 0.9);
   // ...while label type and lane strokes stay put in screen px.
@@ -126,6 +127,8 @@ test.describe('Star Map zoom (desktop 1440x900)', () => {
     if (!box) throw new Error('map has no bounding box');
     const cx = box.x + box.width / 2;
     const cy = box.y + box.height / 2;
+    // The dense deck can auto-fit at the 3.0x ceiling, so start below it to leave room to zoom in.
+    await press(page, 'Zoom out', 4);
     const before = await metrics(page);
     await page.mouse.move(cx, cy);
     await page.mouse.wheel(0, -200);
