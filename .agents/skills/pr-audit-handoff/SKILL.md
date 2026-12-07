@@ -1,9 +1,9 @@
 ---
 name: pr-audit-handoff
-description: Post-implementation audit and Principal Dev handoff generator. Invoke after completing any feature or bugfix in T3 Code to verify zero AI slop, enforce architectural rules, run all quality gates, and produce a clean, copy-pasteable audit bundle for the Principal Dev (Hydrogen) to cross-check against the Living Design & Architecture Bible.
+description: Post-implementation audit and code review bundle generator. Invoke after completing any feature or bugfix in T3 Code to verify zero AI slop, enforce architectural rules, run all quality gates, and produce a clean, copy-pasteable code review bundle for a reviewer to cross-check against the Living Design & Architecture Bible.
 ---
 
-# Post-Implementation Audit & Principal Dev Handoff
+# Post-Implementation Audit & Code Review Bundle
 
 Execute this workflow **immediately after finishing implementation** and **before** concluding your turn or opening a PR. Do not skip any step.
 
@@ -88,7 +88,7 @@ Run the repository's verification commands sequentially and fix any failures bef
 
    Run it only on the changed engine files, one `--mutate` value per run or a comma-separated list. Never run the full suite locally (~3.1k mutants, hours): CI does it weekly. For the PR itself CI also runs this scoped job (`mutation.yml`, advisory, never a required check), so a local run is only needed to put the score in the bundle before the PR exists. See `docs/mutation-testing.md`.
 
-**No binary screenshots in this skill:** Do **not** generate, save, or attach `.png` screenshots as part of this audit — some AI providers do not support image uploads in PR descriptions. The separate PR rule in `CLAUDE.md` (Playwright screenshots attached on GitHub.com) still applies when opening or updating a PR; it is not part of the bundle text.
+**Screenshots are not part of this audit bundle:** Do **not** commit, stage, or place screenshots in `screenshots/` or any tracked path. If the PR changes UI, follow `CLAUDE.md` PR rule 5: capture mobile (390×844) and desktop (1280×800) PNGs into the gitignored `artifacts/pr-screenshots/` folder and attach them with `gh --attach` (requires `gh` v2.99.0+). Nemotron and Baidu models skip screenshot steps entirely. Never add screenshot content or image markup to the audit bundle text.
 
 ---
 
@@ -122,12 +122,14 @@ Check all changed and created files (`git diff --name-only origin/main...HEAD` o
 
 ---
 
-## Step 4 — Output Compact Principal Dev Audit Bundle
+## Step 4 — Output Compact Code Review Bundle
+
+The PR description puts a **Pull Request Explanation** section (pseudocode, a Mermaid diagram, and risks and gaps; see `CLAUDE.md` PR rule 4) before this bundle. Write that section yourself. This skill outputs only the bundle.
 
 Format the final response as:
 
 ```markdown
-## 🔍 Principal Dev Audit Bundle
+## 🔍 Code Review Bundle
 
 ### 1. Verification Gate Results & Anti-Slop Audit
 
@@ -165,4 +167,4 @@ Format the final response as:
 - **Intentional omissions / deferred edge cases:** ...
 ```
 
-**Strict rule:** Never summarize engine or type changes vaguely ("updated engine logic"). Include verbatim diffs for `src/engine/` so the Principal Dev can audit every line against the Living Design & Architecture Bible. The audit bundle must be the last substantive section of any PR description.
+**Strict rule:** Never summarize engine or type changes vaguely ("updated engine logic"). Include verbatim diffs for `src/engine/` so a reviewer can audit every line against the Living Design & Architecture Bible. The Code Review Bundle must be the last substantive section of any PR description.
