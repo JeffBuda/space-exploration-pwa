@@ -21,6 +21,14 @@ const VERSION = 1;
 const MAX_ENTRIES = 1000;
 const MAX_ERRORS = 50;
 
+/** Where the ship was after the action (mirrors the engine's `LogContext`). */
+export interface LogContext {
+  readonly locationId: string;
+  readonly selectedBodyId: string | null;
+  readonly hopFromId: string | null;
+  readonly hopToId: string | null;
+}
+
 export interface LogEntry {
   seq: number;
   timestampMs: number;
@@ -28,6 +36,7 @@ export interface LogEntry {
   fromPhase: string; // GamePhase
   toPhase: string; // GamePhase
   stateDiff: Record<string, { prev: unknown; next: unknown }>;
+  context?: LogContext;
   executionTimeMs?: number;
 }
 

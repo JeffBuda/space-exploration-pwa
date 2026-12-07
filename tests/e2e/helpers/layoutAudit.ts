@@ -80,7 +80,7 @@ function collectViolations(selector: string): LayoutViolation[] {
 
   const sees = (point: Element | null, target: Element): boolean =>
     point !== null && (target.contains(point) || point.contains(target));
-  /** A sticky/fixed bar (e.g. pinned Go!/Clear) legitimately overlays content that can scroll clear of it. */
+  /** A sticky/fixed bar (e.g. pinned Set Route/Clear) legitimately overlays content that can scroll clear of it. */
   const isPinnedOverlay = (point: Element | null): boolean => {
     for (let node = point; node; node = node.parentElement) {
       const position = getComputedStyle(node).position;

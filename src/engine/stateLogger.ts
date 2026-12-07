@@ -12,6 +12,18 @@
  */
 import type { GameAction, GameState, GamePhase } from './gameStateMachine.types';
 
+/**
+ * Where the ship is once the action has been applied. Lets the Log name the system,
+ * body, element or lane an entry is about without replaying the run.
+ */
+export interface LogContext {
+  readonly locationId: string;
+  readonly selectedBodyId: string | null;
+  /** Origin and target of the hop under way, when there is one. */
+  readonly hopFromId: string | null;
+  readonly hopToId: string | null;
+}
+
 export interface StateTransitionLogEntry {
   seq: number;
   timestampMs: number;
@@ -19,6 +31,8 @@ export interface StateTransitionLogEntry {
   fromPhase: GamePhase;
   toPhase: GamePhase;
   stateDiff: Record<string, { prev: unknown; next: unknown }>;
+  /** Absent on entries logged before the Log learned to name places. */
+  context?: LogContext;
   executionTimeMs?: number;
 }
 
@@ -58,7 +72,8 @@ function summarizeValue(key: string, value: unknown): unknown {
     const record = value as Record<string, unknown>;
     const keys = Object.keys(record);
     const units = keys.reduce((sum, k) => sum + (Number(record[k]) || 0), 0);
-    return { units, keys };
+    // `items` keeps the per-element counts so the Log can say what changed hands.
+    return { units, keys, items: record };
   }
   if (key === 'discoveredElementIds' || key === 'scannedBodyIds' || key === 'activeRoute') {
     if (!Array.isArray(value)) return value;
@@ -80,6 +95,15 @@ function computeStateDiff(
     diff[key] = { prev: summarizeValue(key, p), next: summarizeValue(key, n) };
   }
   return diff;
+}
+
+function snapshotContext(state: GameState): LogContext {
+  return {
+    locationId: state.currentLocationId,
+    selectedBodyId: state.selectedBodyId,
+    hopFromId: state.activeHop?.fromNodeId ?? null,
+    hopToId: state.activeHop?.toNodeId ?? null,
+  };
 }
 
 function hasMilestoneDiff(prev: GameState, next: GameState): boolean {
@@ -127,6 +151,7 @@ export function withStateTransitionLogging(
         fromPhase,
         toPhase,
         stateDiff: computeStateDiff(state, next),
+        context: snapshotContext(next),
       };
       const entry = executionTimer
         ? { ...baseEntry, executionTimeMs: executionTimer() }

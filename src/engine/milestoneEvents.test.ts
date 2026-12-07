@@ -8,6 +8,7 @@ import { createInitialGameState, gameReducer } from './gameStateMachine';
 import type { ActiveHop, GameState } from './gameStateMachine.types';
 import { resolveOfflineProgression } from './offlineProgression';
 import { INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
+import { winAmbush } from '@/test/pirateHelpers';
 
 const LAST_SAVED_MS = 1_700_000_000_000;
 
@@ -114,10 +115,10 @@ describe('event counters', () => {
     expect(unsafe.milestones.safeLandingsCount).toBe(0);
   });
 
-  it('counts a pirate evasion only when the pulse evades', () => {
+  it('counts a pirate evasion only when the player breaks free', () => {
     const encounter: GameState = { ...createInitialGameState('s'), gamePhase: 'PIRATE_ENCOUNTER' };
-    const evaded = gameReducer(encounter, { type: 'EVADE_PULSE', payload: { evaded: true } });
-    const lost = gameReducer(encounter, { type: 'EVADE_PULSE', payload: { evaded: false } });
+    const evaded = winAmbush({ ...encounter, evasionProgress: 50 });
+    const lost = gameReducer(encounter, { type: 'PIRATE_BREACH' });
     expect(evaded.milestones.piratesEvadedCount).toBe(1);
     expect(lost.milestones.piratesEvadedCount).toBe(0);
   });

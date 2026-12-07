@@ -187,7 +187,7 @@ export interface OrbitingActionDockProps {
   scanComplete: boolean;
   /** Fired when the player taps Accelerate Scan (dispatches TIME_SKIP_CLICK). */
   onTimeSkip?: (comboTier: number) => void;
-  /** Fired when the player taps Approach / Prepare Landing. */
+  /** Fired when the player taps Land. */
   onApproachLanding?: () => void;
   /** Fired when the player taps Back to System. */
   onBackToSystem?: () => void;
@@ -199,7 +199,7 @@ export interface OrbitingActionDockProps {
  * TIME_SKIP_CLICK to accelerate scan.
  * Renders:
  * - CadenceClickerButton for Accelerate Scan (pre-scan, while scanning)
- * - Approach / Prepare Landing (post-scan)
+ * - Land (post-scan)
  * - Back to System (always)
  */
 export function OrbitingActionDock({
@@ -227,7 +227,7 @@ export function OrbitingActionDock({
           className="min-h-[48px] w-full min-w-[44px]"
           onClick={onApproachLanding}
         >
-          Approach / Prepare Landing
+          Land
         </ActionButton>
       ) : null}
       <ActionButton variant="outline" className="w-full" onClick={onBackToSystem}>

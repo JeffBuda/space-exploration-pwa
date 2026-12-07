@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deepFreeze } from '@/test/deepFreeze';
+import { winAmbush } from '@/test/pirateHelpers';
 import { createInitialGameState, gameReducer } from './gameStateMachine';
 import type { GameAction, GameState } from './gameStateMachine.types';
 import type { RouteEdge, StarNode } from './mapTypes';
@@ -77,9 +78,7 @@ function hopTo(state: GameState, nodeId: string): GameState {
     tick
   );
   // A pirated lane ambushes first: evade, then finish the hop.
-  return underway.gamePhase === 'PIRATE_ENCOUNTER'
-    ? run(underway, { type: 'EVADE_PULSE', payload: { evaded: true } }, tick)
-    : underway;
+  return underway.gamePhase === 'PIRATE_ENCOUNTER' ? run(winAmbush(underway), tick) : underway;
 }
 
 /** First Sol neighbor that itself has neighbors beyond what Sol's scan revealed. */

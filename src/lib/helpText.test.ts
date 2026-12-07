@@ -74,7 +74,7 @@ describe('resolveHelpText', () => {
     const orbiting = makeState({ gamePhase: 'ORBITING_BODY', selectedBodyId: 'earth' });
     expect(resolveHelpText(orbiting)).toContain('Accelerate Scan');
     const scanned = resolveHelpText({ ...orbiting, scannedBodyIds: ['earth'] });
-    expect(scanned).toContain('Approach / Prepare Landing');
+    expect(scanned).toContain('Land');
   });
 
   it('mining: asks for an element first, then explains acceleration', () => {
@@ -83,9 +83,9 @@ describe('resolveHelpText', () => {
     expect(resolveHelpText({ ...landed, miningElement: 'Fe' })).toContain('Accelerate Extraction');
   });
 
-  it('pirates: names the Pulse Thrusters CTA', () => {
+  it('pirates: names the Evasive Maneuvers CTA', () => {
     expect(resolveHelpText(makeState({ gamePhase: 'PIRATE_ENCOUNTER' }))).toContain(
-      'Pulse Thrusters'
+      'Evasive Maneuvers'
     );
   });
 

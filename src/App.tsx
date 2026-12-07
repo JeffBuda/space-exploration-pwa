@@ -46,9 +46,12 @@ import {
 import { usePersistentGame } from '@/hooks/usePersistentGame';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import {
+  createLogNames,
   formatContractExpiredEntries,
   formatLogEntry,
   type ContractAlertEntry,
+  type LogEntry,
+  type LogNames,
 } from '@/components/layout/drawer/logFormat';
 import type { HelpBarAlert } from '@/components/elements/HelpBar';
 import {
@@ -69,6 +72,17 @@ import { resolveHudStats } from '@/lib/hudStats';
 import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
 import { downloadTextFile } from '@/lib/downloadFile';
 import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
+
+/** Player-facing Log rows for the raw transition log; noise entries (taps, toggles) drop out. */
+function buildLogEntries(entries: readonly LogEntryRecord[], names: LogNames): LogEntry[] {
+  return entries.flatMap((entry) => {
+    const row = formatLogEntry(
+      { ...entry, action: entry.action as { type: string; payload?: Record<string, unknown> } },
+      names
+    );
+    return row ? [row] : [];
+  });
+}
 
 /** Orbital scan progress (0-100) from the engine's remaining-seconds timer. */
 function scanProgressPercent(scanned: boolean, remainingSeconds: number): number {
@@ -255,7 +269,8 @@ function renderStarTravel(
   if (!hop) return null;
   // Time-skip arrival must resolve the same way a tick arrival does.
   const destinationHasSpaceport = Boolean(state.universeNodes[hop.toNodeId]?.hasSpaceport);
-  const fromName = mapNodes[hop.fromNodeId]?.name ?? hop.fromNodeId;
+  const fromName = state.universeNodes[hop.fromNodeId]?.name ?? hop.fromNodeId;
+  const toName = state.universeNodes[hop.toNodeId]?.name ?? hop.toNodeId;
   // Create a minimal HubView-compatible object for renderShell
   const transitNode = mapNodes[hop.fromNodeId] ?? {
     name: fromName,
@@ -296,8 +311,8 @@ function renderStarTravel(
   return renderShell(
     state,
     <StarTravelScreen
-      fromNodeId={hop.fromNodeId}
-      toNodeId={hop.toNodeId}
+      fromName={fromName}
+      toName={toName}
       legDurationSeconds={view.firstLegDurationSeconds}
       energyCost={hop.energyCost}
       remainingSeconds={hop.remainingSeconds}
@@ -325,8 +340,8 @@ function renderStarTravel(
   );
 }
 
-function renderPirateEncounter(state: GameState, _mapNodes: Record<string, StarNode>) {
-  return <PirateScreen ambushRemainingSeconds={state.ambushRemainingSeconds} />;
+function renderPirateEncounter(state: GameState) {
+  return <PirateScreen evasionProgress={state.evasionProgress} />;
 }
 
 function renderPirateLoss(state: GameState) {
@@ -529,7 +544,8 @@ function renderLandedMining(
 function resolveShellHudTitle(
   state: GameState,
   locationName: string,
-  mapNodes: Record<string, StarNode>
+  mapNodes: Record<string, StarNode>,
+  bodyName?: string
 ): string {
   const hop = state.activeHop;
   return resolveHudTitle({
@@ -537,6 +553,7 @@ function resolveShellHudTitle(
     locationName,
     hopFromName: hop ? (mapNodes[hop.fromNodeId]?.name ?? hop.fromNodeId) : undefined,
     hopToName: hop ? (mapNodes[hop.toNodeId]?.name ?? hop.toNodeId) : undefined,
+    bodyName,
   });
 }
 
@@ -563,6 +580,7 @@ function renderShell(
     maxEnergy,
   } = state;
   const achievementsViewModel = selectAchievementsViewModel(toMilestoneSnapshot(state));
+  const selectedBodyName = view.bodies.find((body) => body.id === state.selectedBodyId)?.name;
 
   // Debug tab handlers for credits/energy
   const handleSetCredits = (value: number) => {
@@ -582,15 +600,12 @@ function renderShell(
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
       <Screen
-        hudTitle={resolveShellHudTitle(state, view.node.name, mapNodes)}
+        hudTitle={resolveShellHudTitle(state, view.node.name, mapNodes, selectedBodyName)}
         systemName={view.node.name}
         credits={credits}
         energy={currentEnergy}
         regenLabel={resolveHudRegenLabel(state.gamePhase)}
-        hudStats={resolveHudStats(
-          state,
-          view.bodies.find((body) => body.id === state.selectedBodyId)?.name
-        )}
+        hudStats={resolveHudStats(state, selectedBodyName)}
         tabs={['nav', 'cargo', 'chat', 'log', 'game', 'achievements', 'debug']}
         drawerState={view.drawer.state}
         onDrawerStateChange={view.drawer.onStateChange}
@@ -614,19 +629,12 @@ function renderShell(
           unreadLogAlerts: view.drawer.unreadLogAlerts,
           discoveredElementIds,
           chat: view.drawer.chat,
-          // Captain's Log: actual state-transition log entries from the live
-          // logStorage mirror (synchronous — no IndexedDB await during render).
-          logEntries:
-            debug?.getLogSnapshotSync()?.entries.map((entry) =>
-              formatLogEntry({
-                timestampMs: entry.timestampMs,
-                fromPhase: entry.fromPhase,
-                toPhase: entry.toPhase,
-                stateDiff: entry.stateDiff,
-                action: entry.action as
-                  { type: string; payload?: Record<string, unknown> } | undefined,
-              })
-            ) ?? [],
+          // Log: state-transition entries from the live logStorage mirror (synchronous —
+          // no IndexedDB await during render), worded with the run's system and body names.
+          logEntries: buildLogEntries(
+            debug?.getLogSnapshotSync()?.entries ?? [],
+            createLogNames(state.universeNodes, state.universeBodies)
+          ),
           game: gameTabProps,
           nodes: mapNodes,
           edges: mapEdges,
@@ -767,14 +775,10 @@ function renderShellScreen(
       );
     case 'PIRATE_ENCOUNTER': {
       return shell(
-        renderPirateEncounter(state, mapNodes),
+        renderPirateEncounter(state),
         <PirateScreenActionDock
-          ambushRemainingSeconds={state.ambushRemainingSeconds}
-          onTimeSkip={(comboTier) =>
-            view.dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })
-          }
-          onContinueTransit={() =>
-            view.dispatch({ type: 'EVADE_PULSE', payload: { evaded: true } })
+          onEvasiveManeuvers={(comboTier) =>
+            view.dispatch({ type: 'EVASIVE_MANEUVERS', payload: { comboTier } })
           }
         />
       );

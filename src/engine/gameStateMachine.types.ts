@@ -178,8 +178,8 @@ export interface GameState {
   descentRemainingSeconds: number;
   /** Seconds remaining on orbiting scan (ORBITING_BODY phase). */
   scanRemainingSeconds: number;
-  /** Seconds remaining on pirate ambush evasion (PIRATE_ENCOUNTER phase). */
-  ambushRemainingSeconds: number;
+  /** Pirate ambush evasion meter, 0–100 (PIRATE_ENCOUNTER phase); 0 outside an ambush. */
+  evasionProgress: number;
   /** Seconds accrued toward the current extraction cycle (LANDED_MINING phase). */
   miningProgressSeconds: number;
 }
@@ -219,7 +219,7 @@ export type GameAction =
     }
   | { type: 'CANCEL_HOP' }
   | { type: 'TRIGGER_PIRATE_AMBUSH' }
-  | { type: 'EVADE_PULSE'; payload: { evaded: boolean } }
+  | { type: 'EVASIVE_MANEUVERS'; payload: { comboTier: number } }
   | { type: 'PIRATE_BREACH' }
   | {
       type: 'ACKNOWLEDGE_PIRATE_LOSS';

@@ -1,12 +1,9 @@
 import { AlertTriangle } from 'lucide-react';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
-import { formatRemainingTime } from '@/lib/game';
 
 export interface PirateAmbushPanelProps {
-  /** Seconds left on the ambush countdown. */
-  remainingSeconds: number;
-  /** Evasion charge in percent (0-100). */
-  charge: number;
+  /** Evasion meter in percent (0-100): 0 = the pirates win, 100 = you break free. */
+  progress: number;
   phase: 'none' | 'active' | 'evaded' | 'failed';
 }
 
@@ -30,21 +27,31 @@ function PirateAmbushIcon({ phase }: { phase: 'active' | 'evaded' | 'failed' }) 
   );
 }
 
+const HEADLINES = {
+  active: 'Pirate Interception!',
+  evaded: 'Evasion Successful',
+  failed: 'Breach — Hold Lost',
+} as const;
+
+const SUBTITLES = {
+  active: 'Mid-warp ambush — the pirates are closing in',
+  evaded: 'Evaded with 0 cargo lost',
+  failed: 'Cargo was stolen from the hold',
+} as const;
+
 /**
  * PirateAmbushPanel — inline ambush readout for the PIRATE_ENCOUNTER middle
- * viewport: countdown, evasion meter, and resolved-state messaging.
+ * viewport: the tug-of-war evasion meter and resolved-state messaging.
  *
  * This is a standard in-flow panel (no fixed backdrop, no focus trap): the
- * TopHudBar and BottomDrawer stay visible and interactive. The state-change
- * CTA (Continue Transit) lives in the screen action dock.
+ * TopHudBar and BottomDrawer stay visible and interactive. The CTA (Evasive
+ * Maneuvers) lives in the screen action dock.
  *
  * `data-testid` keeps the historical `pirate-ambush-overlay` hook so the
  * existing UAT loop can observe the panel without a full-screen overlay.
  */
-export function PirateAmbushPanel({ remainingSeconds, charge, phase }: PirateAmbushPanelProps) {
+export function PirateAmbushPanel({ progress, phase }: PirateAmbushPanelProps) {
   if (phase === 'none') return null;
-
-  const isResolved = phase === 'evaded' || phase === 'failed';
 
   return (
     <div
@@ -54,33 +61,28 @@ export function PirateAmbushPanel({ remainingSeconds, charge, phase }: PirateAmb
       <div className="flex items-center gap-2 text-center">
         <PirateAmbushIcon phase={phase} />
         <div className="flex-1">
-          <div className="text-sm font-bold">
-            {phase === 'evaded'
-              ? 'Evasion Successful'
-              : phase === 'failed'
-                ? 'Breach — Hold Lost'
-                : 'Pirate Interception!'}
-          </div>
-          <div className="text-xs text-muted-foreground">
-            {phase === 'evaded'
-              ? 'Evaded with 0 cargo lost'
-              : phase === 'failed'
-                ? 'Cargo was stolen from the hold'
-                : 'Mid-warp ambush — pulse thrusters to evade'}
-          </div>
-          <div className="font-mono text-xs text-muted-foreground">
-            {formatRemainingTime(remainingSeconds)}
-          </div>
+          <div className="text-sm font-bold">{HEADLINES[phase]}</div>
+          <div className="text-xs text-muted-foreground">{SUBTITLES[phase]}</div>
         </div>
       </div>
 
-      <ProgressMeter value={charge} label="Evasion meter" showValue ariaLabel="Evasion progress" />
+      <ProgressMeter
+        value={progress}
+        label="Evasion meter"
+        showValue
+        ariaLabel="Evasion progress"
+      />
 
-      {!isResolved && (
-        <p className="text-center text-[10px] text-muted-foreground">
-          Tap "Pulse Thrusters" to fill the evasion meter — {formatRemainingTime(remainingSeconds)}{' '}
-          left
-        </p>
+      {phase === 'active' && (
+        <>
+          <div className="flex justify-between text-[10px] font-medium text-muted-foreground">
+            <span>0% — pirates win</span>
+            <span>100% — you escape</span>
+          </div>
+          <p className="text-center text-[10px] text-muted-foreground">
+            The pirates drain the meter. Tap "Evasive Maneuvers!" to push it back up.
+          </p>
+        </>
       )}
     </div>
   );

@@ -58,7 +58,7 @@ const phaseOverrides: Record<GamePhase, Partial<GameState>> = {
   LANDING_APPROACH: { selectedBodyId: 'sol:p0' },
   UNSAFE_RECOVERY: { selectedBodyId: 'sol:p0' },
   LANDED_MINING: { selectedBodyId: 'sol:p0', miningElement: 'H' },
-  PIRATE_ENCOUNTER: { ambushRemainingSeconds: 60 },
+  PIRATE_ENCOUNTER: { evasionProgress: 50 },
   PIRATE_LOSS: {},
   CODEX_VICTORY: {},
 };
@@ -214,7 +214,7 @@ describe('BottomDrawer tabs', () => {
       nav: 'Anchored Itinerary',
       cargo: 'Cargo Hold',
       chat: 'StarBot online',
-      log: 'Debug Log',
+      log: 'Log Empty',
       game: 'Game Utilities',
       // The Goals tab also hosts the 118-element grid ('118 elements' is SSR-split, so not asserted).
       achievements: 'Discovery Codex',
@@ -235,7 +235,7 @@ describe('BottomDrawer tabs', () => {
     const tabBar = renderToString(
       <BottomDrawer tabs={getVisibleDrawerTabs(false)} drawerData={{}} />
     );
-    expect(tabBar).toMatch(/aria-label="Debug Log"/); // log tab trigger visible by default
+    expect(tabBar).toMatch(/aria-label="Log"/); // log tab trigger visible by default
     expect(tabBar).not.toMatch(/>WIP</); // no WIP badges
   });
 
@@ -243,7 +243,7 @@ describe('BottomDrawer tabs', () => {
     const tabBar = renderToString(
       <BottomDrawer tabs={getVisibleDrawerTabs(false)} drawerData={{}} />
     );
-    expect(tabBar).toMatch(/aria-label="Debug Log"/); // log tab trigger visible by default
+    expect(tabBar).toMatch(/aria-label="Log"/); // log tab trigger visible by default
     expect(tabBar).not.toMatch(/>WIP</); // no WIP badge on the Log tab trigger
 
     const emptyLogPanel = renderToString(
@@ -254,7 +254,6 @@ describe('BottomDrawer tabs', () => {
         drawerData={{ logEntries: [] }}
       />
     );
-    expect(emptyLogPanel).toContain('Debug Log');
     expect(emptyLogPanel).toContain('Log Empty'); // empty state when no entries yet
   });
 
@@ -262,10 +261,16 @@ describe('BottomDrawer tabs', () => {
     const entries = [
       {
         timestamp: 1_000,
-        phase: 'STAR_SYSTEM_HUB → ORBITING_BODY',
+        phase: 'Star System → Orbit',
         message: 'Selected body earth',
+        category: 'exploration' as const,
       },
-      { timestamp: 2_000, phase: 'ORBITING_BODY → LANDING_APPROACH', message: 'Approach landing' },
+      {
+        timestamp: 2_000,
+        phase: 'Orbit → Descent',
+        message: 'Approach landing',
+        category: 'exploration' as const,
+      },
     ];
     const logPanel = renderToString(
       <BottomDrawer
@@ -275,7 +280,6 @@ describe('BottomDrawer tabs', () => {
         drawerData={{ logEntries: entries }}
       />
     );
-    expect(logPanel).toContain('Debug Log');
     expect(logPanel).toContain('Selected body earth');
     expect(logPanel).toContain('Approach landing');
     expect(logPanel).not.toContain('Log Empty');

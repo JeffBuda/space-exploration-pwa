@@ -52,6 +52,55 @@ describe('TopHudBar', () => {
     expect(within(bar).getByLabelText('Route leg 2 of 4')).toHaveTextContent('Leg 2/4');
   });
 
+  it('shows the route synopsis "Sol · 3 stops to Kepler" only with a route plotted', () => {
+    const stats = { contractCount: 0, cargoElementCount: 0 };
+    const { rerender } = render(
+      <TopHudBar
+        systemName="Star System Hub"
+        credits={1}
+        energy={1}
+        stats={{
+          ...stats,
+          routeSynopsis: { fromName: 'Sol', stops: 3, destinationName: 'Kepler' },
+        }}
+      />
+    );
+    expect(screen.getByTestId('hud-route-synopsis')).toHaveTextContent('Sol · 3 stops to Kepler');
+    rerender(
+      <TopHudBar
+        systemName="Star System Hub"
+        credits={1}
+        energy={1}
+        stats={{
+          ...stats,
+          routeSynopsis: { fromName: 'Sol', stops: 1, destinationName: 'Kepler' },
+        }}
+      />
+    );
+    expect(screen.getByTestId('hud-route-synopsis')).toHaveTextContent('Sol · 1 stop to Kepler');
+    rerender(<TopHudBar systemName="Star System Hub" credits={1} energy={1} stats={stats} />);
+    expect(screen.queryByTestId('hud-route-synopsis')).not.toBeInTheDocument();
+  });
+
+  it('shows what is being mined with its percent done, and discovered/total elements', () => {
+    render(
+      <TopHudBar
+        systemName="Mining on Kepler b"
+        credits={1}
+        energy={1}
+        stats={{
+          contractCount: 0,
+          cargoElementCount: 0,
+          mining: { symbol: 'Fe', name: 'Iron', percent: 42 },
+          codex: { discovered: 12, total: 118 },
+        }}
+      />
+    );
+    const bar = screen.getByTestId('top-hud-bar');
+    expect(within(bar).getByLabelText('Mining Iron, 42% done')).toHaveTextContent('Fe 42%');
+    expect(within(bar).getByLabelText('12 of 118 elements discovered')).toHaveTextContent('12/118');
+  });
+
   it('omits the leg chip when no route is underway and always shows the counters', () => {
     render(
       <TopHudBar
