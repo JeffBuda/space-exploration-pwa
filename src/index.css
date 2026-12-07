@@ -189,6 +189,11 @@
     animation: hyperlane-flow 1.2s linear infinite;
   }
 
+  /* Star Map glyphs are drawn at screen-pixel size; strokes never thicken with the glyph scale. */
+  .map-glyph * {
+    vector-effect: non-scaling-stroke;
+  }
+
   .animate-ship-pulse {
     animation: element-pulse-glow 2s ease-in-out infinite;
   }

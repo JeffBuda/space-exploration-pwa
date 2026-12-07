@@ -4,10 +4,48 @@ export interface StarNodeLabelProps {
   node: StarNode;
   isCurrent: boolean;
   isSelected: boolean;
+  /** Show the PORT / FRONTIER tags under the name (hidden when zoomed far out). */
+  showDetails?: boolean;
+}
+
+/** The small mono tag under a star's name, or null when it has none. */
+function StarNodeBadge({ node, isCurrent }: { node: StarNode; isCurrent: boolean }) {
+  if (node.hasSpaceport) {
+    return (
+      <text
+        y="30"
+        textAnchor="middle"
+        fill="hsl(var(--primary))"
+        fontSize="7.5"
+        className="font-mono"
+      >
+        [PORT]
+      </text>
+    );
+  }
+  if (node.isFrontier && !isCurrent) {
+    return (
+      <text
+        y="30"
+        textAnchor="middle"
+        fill="hsl(var(--color-warning))"
+        fontSize="7.5"
+        className="font-mono"
+      >
+        [FRONTIER]
+      </text>
+    );
+  }
+  return null;
 }
 
 /** Renders the star name and badges (PORT / FRONTIER). */
-export function StarNodeLabel({ node, isCurrent, isSelected }: StarNodeLabelProps) {
+export function StarNodeLabel({
+  node,
+  isCurrent,
+  isSelected,
+  showDetails = true,
+}: StarNodeLabelProps) {
   const color = isCurrent
     ? 'hsl(var(--color-success))'
     : isSelected
@@ -20,28 +58,7 @@ export function StarNodeLabel({ node, isCurrent, isSelected }: StarNodeLabelProp
       <text y="20" textAnchor="middle" fill={color} fontSize="10" fontWeight={weight}>
         {node.name}
       </text>
-      {node.hasSpaceport ? (
-        <text
-          y="30"
-          textAnchor="middle"
-          fill="hsl(var(--primary))"
-          fontSize="7.5"
-          className="font-mono"
-        >
-          [PORT]
-        </text>
-      ) : null}
-      {!node.hasSpaceport && node.isFrontier && !isCurrent ? (
-        <text
-          y="30"
-          textAnchor="middle"
-          fill="hsl(var(--color-warning))"
-          fontSize="7.5"
-          className="font-mono"
-        >
-          [FRONTIER]
-        </text>
-      ) : null}
+      {showDetails ? <StarNodeBadge node={node} isCurrent={isCurrent} /> : null}
     </g>
   );
 }

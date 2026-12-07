@@ -1,9 +1,13 @@
 import { computeTransitPose } from '@/engine/routeEngine';
+import { IDENTITY_PROJECTION, type MapProjection } from '@/lib/mapProjection';
 import type { ActiveTransitVisual, StarNode } from '@/engine/mapTypes';
+import { MapGlyph } from './MapGlyph';
 
 export interface TransitMarkerProps {
   transit: ActiveTransitVisual;
   nodes: Record<string, StarNode>;
+  /** Zoom-aware screen projection; defaults to the 1:1 identity. */
+  projection?: MapProjection;
 }
 
 /** Offset (map px) of the % pill above the ship so it clears the chevron and the lane. */
@@ -57,22 +61,29 @@ function ShipChevron() {
 }
 
 /** The moving ship: a chevron aimed at the destination plus a progress readout. */
-export function TransitMarker({ transit, nodes }: TransitMarkerProps) {
+export function TransitMarker({
+  transit,
+  nodes,
+  projection = IDENTITY_PROJECTION,
+}: TransitMarkerProps) {
   const pose = computeTransitPose(nodes, transit);
   if (!pose) return null;
+  const position = projection.project(pose.position);
   const percent = Math.round(Math.min(1, Math.max(0, transit.progressRatio)) * 100);
 
   return (
     <g
-      transform={`translate(${pose.position.x}, ${pose.position.y})`}
+      transform={`translate(${position.x}, ${position.y})`}
       className="pointer-events-none"
       data-testid="transit-ship-marker"
       data-heading={Math.round(pose.headingDeg)}
     >
-      <g transform={`rotate(${pose.headingDeg})`} data-testid="transit-ship-chevron">
-        <ShipChevron />
-      </g>
-      <ProgressReadout percent={percent} />
+      <MapGlyph scale={projection.glyphScale}>
+        <g transform={`rotate(${pose.headingDeg})`} data-testid="transit-ship-chevron">
+          <ShipChevron />
+        </g>
+        <ProgressReadout percent={percent} />
+      </MapGlyph>
     </g>
   );
 }

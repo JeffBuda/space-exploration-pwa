@@ -32,6 +32,12 @@ export const GAME_CONSTANTS = {
   PIXELS_PER_LY: 24,
   MIN_TOUCH_TARGET_PX: 44,
   PAN_PADDING_PX: 160,
+  /** Glyph (font / marker / ring) scale is clamped to this band: zoom spreads stars apart but
+   *  never inflates text or strokes, so labels stay crisp from the widest to the closest zoom. */
+  MAP_GLYPH_MIN_SCALE: 0.9,
+  MAP_GLYPH_MAX_SCALE: 1.2,
+  /** Below this zoom the stars are packed too tightly for lane pills and PORT / FRONTIER tags. */
+  MAP_DETAIL_LABEL_MIN_ZOOM: 0.5,
   /** Padding (CSS px) kept inside the viewport edges when auto-fitting the cluster. */
   FIT_VIEWPORT_PADDING_PX: 32,
 } as const;

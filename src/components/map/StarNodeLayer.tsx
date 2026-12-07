@@ -1,7 +1,9 @@
 import { lyToCanvasPx } from '@/engine/constants';
 import { cn } from '@/lib/utils';
+import { IDENTITY_PROJECTION, type MapProjection } from '@/lib/mapProjection';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { ActiveTransitVisual, StarNode } from '@/engine/mapTypes';
+import { MapGlyph } from './MapGlyph';
 import { StarCoreCircle } from './StarCoreCircle';
 import { StarNodeLabel } from './StarNodeLabel';
 import { StarStatusRings } from './StarStatusRings';
@@ -12,10 +14,73 @@ export interface StarNodeLayerProps {
   activeRoute: readonly string[];
   inspectedNodeId: string | null;
   showLabels: boolean;
+  /** Touch-target edge length in screen px (>= 44). It is never zoom-scaled. */
   hitSlopSize: number;
   onNodeTap: (nodeId: string) => void;
   /** Ship mid-lane (moving), or null when parked at `currentLocationId`. */
   activeTransit: ActiveTransitVisual | null;
+  /** Zoom-aware screen projection; defaults to the 1:1 identity. */
+  projection?: MapProjection;
+}
+
+interface StarNodeMarkerProps {
+  node: StarNode;
+  isCurrent: boolean;
+  isSelected: boolean;
+  isInspected: boolean;
+  isDeparted: boolean;
+  showLabels: boolean;
+  hitSlopSize: number;
+  projection: MapProjection;
+  onNodeTap: (nodeId: string) => void;
+}
+
+/** One star: an unscaled touch target at the projected position, glyphs at a clamped size. */
+function StarNodeMarker(props: StarNodeMarkerProps) {
+  const { node, isCurrent, isSelected, isInspected, isDeparted, projection, hitSlopSize } = props;
+  const at = projection.project({ x: lyToCanvasPx(node.x), y: lyToCanvasPx(node.y) });
+  const handleClick = (event: ReactMouseEvent<SVGGElement>) => {
+    event.stopPropagation();
+    props.onNodeTap(node.id);
+  };
+  return (
+    <g
+      transform={`translate(${at.x}, ${at.y})`}
+      onClick={handleClick}
+      className={cn(
+        'cursor-pointer touch-none',
+        props.showLabels && isCurrent ? 'pointer-events-auto' : undefined
+      )}
+      role="button"
+      aria-label={`${node.name}${isCurrent ? ' (Current Location)' : ''}${isDeparted ? ' (Departed)' : ''}`}
+    >
+      {/* Screen-px >=44x44 invisible iOS thumb hitbox: zoom never shrinks or grows it. */}
+      <rect
+        x={-hitSlopSize / 2}
+        y={-hitSlopSize / 2}
+        width={hitSlopSize}
+        height={hitSlopSize}
+        fill="transparent"
+      />
+      <MapGlyph scale={projection.glyphScale}>
+        <StarStatusRings
+          node={node}
+          isCurrent={isCurrent}
+          isInspected={isInspected}
+          isDeparted={isDeparted}
+        />
+        <StarCoreCircle node={node} isCurrent={isCurrent} isSelected={isSelected} />
+        {props.showLabels ? (
+          <StarNodeLabel
+            node={node}
+            isCurrent={isCurrent}
+            isSelected={isSelected}
+            showDetails={projection.showDetailLabels}
+          />
+        ) : null}
+      </MapGlyph>
+    </g>
+  );
 }
 
 export function StarNodeLayer({
@@ -27,54 +92,25 @@ export function StarNodeLayer({
   hitSlopSize,
   onNodeTap,
   activeTransit,
+  projection = IDENTITY_PROJECTION,
 }: StarNodeLayerProps) {
-  const handleClick = (nodeId: string) => (event: ReactMouseEvent<SVGGElement>) => {
-    event.stopPropagation();
-    onNodeTap(nodeId);
-  };
-
   return (
     <>
-      {nodes.map((node) => {
-        const isDeparted = activeTransit?.fromNodeId === node.id;
-        // While flying, the TransitMarker is the ship; no system is "current".
-        const isCurrent = node.id === currentLocationId && activeTransit === null;
-        const isSelected = activeRoute.includes(node.id);
-        const isInspected = node.id === inspectedNodeId;
-        return (
-          <g
-            key={node.id}
-            transform={`translate(${lyToCanvasPx(node.x)}, ${lyToCanvasPx(node.y)})`}
-            onClick={handleClick(node.id)}
-            className={cn(
-              'cursor-pointer touch-none',
-              showLabels && isCurrent ? 'pointer-events-auto' : undefined
-            )}
-            role="button"
-            aria-label={`${node.name}${isCurrent ? ' (Current Location)' : ''}${isDeparted ? ' (Departed)' : ''}`}
-          >
-            {/* Counter-scaled >=44x44px invisible iOS thumb hitbox */}
-            <rect
-              x={-hitSlopSize / 2}
-              y={-hitSlopSize / 2}
-              width={hitSlopSize}
-              height={hitSlopSize}
-              fill="transparent"
-            />
-
-            <StarStatusRings
-              node={node}
-              isCurrent={isCurrent}
-              isInspected={isInspected}
-              isDeparted={isDeparted}
-            />
-            <StarCoreCircle node={node} isCurrent={isCurrent} isSelected={isSelected} />
-            {showLabels ? (
-              <StarNodeLabel node={node} isCurrent={isCurrent} isSelected={isSelected} />
-            ) : null}
-          </g>
-        );
-      })}
+      {nodes.map((node) => (
+        <StarNodeMarker
+          key={node.id}
+          node={node}
+          // While flying, the TransitMarker is the ship; no system is "current".
+          isCurrent={node.id === currentLocationId && activeTransit === null}
+          isSelected={activeRoute.includes(node.id)}
+          isInspected={node.id === inspectedNodeId}
+          isDeparted={activeTransit?.fromNodeId === node.id}
+          showLabels={showLabels}
+          hitSlopSize={hitSlopSize}
+          projection={projection}
+          onNodeTap={onNodeTap}
+        />
+      ))}
     </>
   );
 }
