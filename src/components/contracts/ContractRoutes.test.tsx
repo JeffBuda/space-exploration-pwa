@@ -12,7 +12,7 @@ const LISTING: ContractListing = {
   id: 'job-sol-1',
   kind: 'passenger',
   distanceTier: 'local',
-  riskTier: 'standard',
+  deadlineBucket: 'session',
   passengerName: 'Ulises Kowalski',
   originSystemId: 'sol',
   destinationSystemId: 'c',
@@ -47,7 +47,7 @@ describe('ContractListingRow', () => {
 describe('ActiveContractsPanel header', () => {
   it('fits the slot count and the empty state on one row', () => {
     render(<ActiveContractsPanel items={[]} nameOf={nameOf} />);
-    const heading = screen.getByText('Active Contracts (0 / 4 Slots)');
+    const heading = screen.getByText('Active Contracts (0 / 4)');
     expect(heading.parentElement).toContainElement(screen.getByText('None'));
     expect(screen.queryByText('No active contracts')).not.toBeInTheDocument();
   });
@@ -60,7 +60,7 @@ describe('ActiveContractsPanel header', () => {
     };
     const items: DeliveryItem[] = [{ contract: held, atDestination: false }];
     render(<ActiveContractsPanel items={items} nameOf={nameOf} />);
-    expect(screen.getByText('Active Contracts (1 / 4 Slots)')).toBeInTheDocument();
+    expect(screen.getByText('Active Contracts (1 / 4)')).toBeInTheDocument();
     expect(screen.queryByText('None')).not.toBeInTheDocument();
   });
 });

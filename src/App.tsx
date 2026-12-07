@@ -58,7 +58,7 @@ import {
   SpaceportJobBoardScreen,
   SpaceportJobBoardActionDock,
 } from '@/components/contracts/SpaceportJobBoardScreen';
-import { getAvailableJobsForPort, getContractRoutes } from '@/engine/jobBoardGenerator';
+import { getAvailableContractsForPort, getContractRoutes } from '@/engine/contractEngine';
 import {
   buildDeliveryItems,
   formatExpiredContractMessage,
@@ -154,7 +154,7 @@ interface HelpBarControl {
 /** Everything the contract UI reads, resolved once per render from engine state. */
 interface ContractsView {
   nameOf: SystemNameResolver;
-  /** Fog-of-war filtered listings at the current port (engine `getAvailableJobsForPort`). */
+  /** Fog-of-war filtered listings at the current port (engine `getAvailableContractsForPort`). */
   listings: readonly ContractListing[];
   /** System ids from this port to each listing's destination (engine `getContractRoutes`). */
   routes: Readonly<Record<string, readonly string[]>>;
@@ -930,7 +930,7 @@ function useContractsShell(
   const listings = useMemo(
     () =>
       state.gamePhase === 'SPACEPORT_JOB_BOARD'
-        ? getAvailableJobsForPort(state, state.currentLocationId)
+        ? getAvailableContractsForPort(state, state.currentLocationId)
         : [],
     // The engine filter reads only these slices; `state` itself changes every tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps

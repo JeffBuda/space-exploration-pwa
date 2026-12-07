@@ -4,10 +4,10 @@ import type { ContractListing } from '@/engine/gameStateMachine.types';
 import {
   acceptBlockReason,
   contractOrderLabel,
-  formatContractTime,
+  formatDeadlineLabel,
   type SystemNameResolver,
 } from '@/lib/contractView';
-import { DistanceTierBadge, KindBadge, RiskTierBadge } from './ContractBadges';
+import { DeadlineBucketBadge, DistanceTierBadge, KindBadge } from './ContractBadges';
 
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -40,13 +40,13 @@ export function ContractDetailCard(props: ContractDetailCardProps) {
       <h3 className="text-base font-bold">{contractOrderLabel(listing)}</h3>
       <div className="flex flex-wrap items-center gap-1">
         <DistanceTierBadge tier={listing.distanceTier} />
-        <RiskTierBadge tier={listing.riskTier} />
+        <DeadlineBucketBadge bucket={listing.deadlineBucket} />
         <KindBadge kind={listing.kind} />
       </div>
       <DetailRow label="Origin">{nameOf(listing.originSystemId)}</DetailRow>
       <DetailRow label="Destination">{nameOf(listing.destinationSystemId)}</DetailRow>
       <DetailRow label="Hops">{listing.hopCount}</DetailRow>
-      <DetailRow label="Time limit">{formatContractTime(listing.timeLimitSeconds)}</DetailRow>
+      <DetailRow label="Deadline">{formatDeadlineLabel(listing.timeLimitSeconds)}</DetailRow>
       <DetailRow label="Payout">+{listing.bidCredits} CR</DetailRow>
       <DetailRow label="Upfront deposit">-{listing.depositCredits} CR</DetailRow>
       {blockReason ? <p className="text-xs text-warning">{blockReason}</p> : null}

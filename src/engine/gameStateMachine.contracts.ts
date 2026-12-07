@@ -1,7 +1,7 @@
 /**
  * Contract (Job Board) handlers and the shared contract clock.
  *
- * `advanceActiveContracts` is the single place contract timers move: the TICK /
+ * `advanceContractsBySeconds` is the single place contract timers move: the TICK /
  * TIME_SKIP_CLICK handlers and `resolveOfflineProgression` all call it, so a
  * contract expires identically online and offline. Pure and copy-on-write.
  */
@@ -12,7 +12,7 @@ import type {
   GameState,
 } from './gameStateMachine.types';
 import { MAX_ACTIVE_CONTRACTS, MAX_RECENT_EXPIRED_CONTRACTS } from './constants';
-import { contractTitle, getAvailableJobsForPort } from './jobBoardGenerator';
+import { contractTitle, getAvailableContractsForPort } from './contractEngine';
 
 // ── Phase transitions ────────────────────────────────────────────────────────
 
@@ -35,7 +35,7 @@ export function handleAcceptContract(state: GameState, action: GameAction): Game
   if (contract.originSystemId !== state.currentLocationId) return state;
   // Re-derive the listing from the fog-of-war filter: it rejects any contract that
   // targets an undiscovered or unroutable system, and never trusts payload amounts.
-  const listing = getAvailableJobsForPort(state, state.currentLocationId).find(
+  const listing = getAvailableContractsForPort(state, state.currentLocationId).find(
     (candidate) => candidate.id === contract.id
   );
   if (!listing) return state;
@@ -72,7 +72,7 @@ export function getDeliveryBlocker(
 ): DeliveryBlocker | null {
   if (!DELIVERY_PHASES.has(state.gamePhase)) return 'wrong_phase';
   if (contract.destinationSystemId !== state.currentLocationId) return 'wrong_location';
-  if (contract.remainingSeconds <= 0) return 'expired';
+  if (contract.remainingSeconds !== null && contract.remainingSeconds <= 0) return 'expired';
   if (contract.kind !== 'element_supply') return null;
   const held = state.cargo[contract.elementSymbol ?? ''] ?? 0;
   return held >= (contract.elementQuantity ?? 0) ? null : 'missing_cargo';
@@ -144,27 +144,31 @@ function toExpiredNotice(contract: ActiveContract, expiredAtTick: number): Expir
 // ── Shared contract clock ────────────────────────────────────────────────────
 
 /**
- * Advance the game clock and every active contract by `deltaSeconds`.
+ * Advance the game clock and every timed active contract by `deltaSeconds`.
  *
  * A contract reaching `remainingSeconds <= 0` is removed (freeing its slot), its
  * upfront deposit stays forfeited (it was already paid), and an
  * `ExpiredContractNotice` is appended to `recentExpiredContracts`.
  */
-export function advanceActiveContracts(state: GameState, deltaSeconds: number): GameState {
+export function advanceContractsBySeconds(state: GameState, deltaSeconds: number): GameState {
   if (!Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return state;
   const elapsedSeconds = state.elapsedSeconds + deltaSeconds;
-  const aged = state.activeContracts.map((contract) => ({
-    ...contract,
-    remainingSeconds: contract.remainingSeconds - deltaSeconds,
-  }));
-  const expired = aged.filter((contract) => contract.remainingSeconds <= 0);
+  // Untimed contracts (`remainingSeconds === null`) never age and never expire.
+  const aged = state.activeContracts.map((contract) =>
+    contract.remainingSeconds === null
+      ? contract
+      : { ...contract, remainingSeconds: contract.remainingSeconds - deltaSeconds }
+  );
+  const hasExpired = (contract: ActiveContract) =>
+    contract.remainingSeconds !== null && contract.remainingSeconds <= 0;
+  const expired = aged.filter(hasExpired);
   if (expired.length === 0) return { ...state, elapsedSeconds, activeContracts: aged };
 
   const notices = expired.map((contract) => toExpiredNotice(contract, Math.floor(elapsedSeconds)));
   return {
     ...state,
     elapsedSeconds,
-    activeContracts: aged.filter((contract) => contract.remainingSeconds > 0),
+    activeContracts: aged.filter((contract) => !hasExpired(contract)),
     recentExpiredContracts: [...state.recentExpiredContracts, ...notices].slice(
       -MAX_RECENT_EXPIRED_CONTRACTS
     ),

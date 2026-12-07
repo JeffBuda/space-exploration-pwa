@@ -10,8 +10,8 @@ import {
 import {
   contractTitle,
   generatePortContractCatalog,
-  getAvailableJobsForPort,
-} from './jobBoardGenerator';
+  getAvailableContractsForPort,
+} from './contractEngine';
 import {
   TOTAL_CODEX_ELEMENTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
@@ -1782,7 +1782,7 @@ describe('Job Board contracts', () => {
       ...o,
     });
   const listingAt = (s: GameState, index = 0): ContractListing =>
-    must(getAvailableJobsForPort(s, 'sol')[index], `sol listing #${index}`);
+    must(getAvailableContractsForPort(s, 'sol')[index], `sol listing #${index}`);
   const accept = (s: GameState, contract: ContractListing): GameState =>
     gameReducer(s, { type: 'ACCEPT_CONTRACT', payload: { contract } });
   const complete = (s: GameState, contractId: string): GameState =>
@@ -2086,6 +2086,69 @@ describe('Job Board contracts', () => {
     it('is a no-op with nothing to dismiss', () => {
       const clear = freshState();
       expect(gameReducer(clear, { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE' })).toBe(clear);
+    });
+  });
+
+  describe('untimed (No deadline) contracts', () => {
+    // Chart the whole sector so every catalog listing (including far untimed hauls) is visible.
+    const ids = (): string[] => Object.keys(board().universeNodes);
+    const charted = (o: Partial<GameState> = {}): GameState =>
+      deepFreeze(board({ revealedNodeIds: ids(), scannedSystemIds: ids(), ...o }));
+    const untimed = (): ContractListing =>
+      must(
+        getAvailableContractsForPort(charted(), 'sol').find((c) => c.timeLimitSeconds === null),
+        'untimed listing'
+      );
+    const timed = (): ContractListing =>
+      must(
+        getAvailableContractsForPort(charted(), 'sol').find(
+          (c) => c.timeLimitSeconds !== null && c.kind === 'passenger'
+        ),
+        'timed listing'
+      );
+
+    it('still charges an upfront deposit (>= 1 CR) and keeps a null timer', () => {
+      const listing = untimed();
+      expect(listing.deadlineBucket).toBe('untimed');
+      expect(listing.depositCredits).toBeGreaterThanOrEqual(1);
+      const next = accept(charted(), listing);
+      expect(next.credits).toBe(1000 - listing.depositCredits);
+      expect(next.activeContracts[0].remainingSeconds).toBeNull();
+    });
+
+    it('never ages or expires, however much wall-clock time passes', () => {
+      const listing = untimed();
+      const state = charted({
+        gamePhase: 'STAR_SYSTEM_HUB',
+        activeContracts: [held(listing, { remainingSeconds: null })],
+      });
+      const next = gameReducer(state, tickBy(30 * 86400));
+      expect(next.activeContracts).toEqual(state.activeContracts);
+      expect(next.recentExpiredContracts).toEqual([]);
+      expect(next.credits).toBe(state.credits);
+    });
+
+    it('expires only the timed contract when both are held', () => {
+      const [a, b] = [untimed(), timed()];
+      const state = charted({
+        gamePhase: 'STAR_SYSTEM_HUB',
+        activeContracts: [held(a, { remainingSeconds: null }), held(b, { remainingSeconds: 5 })],
+      });
+      const next = gameReducer(state, tickBy(10));
+      expect(next.activeContracts.map((c) => c.id)).toEqual([a.id]);
+      expect(next.recentExpiredContracts.map((n) => n.id)).toEqual([b.id]);
+    });
+
+    it('pays bid + deposit on delivery and frees the slot', () => {
+      const listing = untimed();
+      const state = charted({
+        currentLocationId: listing.destinationSystemId,
+        credits: 100,
+        activeContracts: [held(listing, { remainingSeconds: null, kind: 'passenger' })],
+      });
+      const next = complete(state, listing.id);
+      expect(next.credits).toBe(100 + listing.bidCredits + listing.depositCredits);
+      expect(next.activeContracts).toEqual([]);
     });
   });
 
