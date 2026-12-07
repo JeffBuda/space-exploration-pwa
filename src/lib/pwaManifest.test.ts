@@ -95,6 +95,8 @@ describe('buildPwaManifest', () => {
     );
     expect(html).toContain('name="apple-mobile-web-app-title"');
     expect(html).toContain('viewport-fit=cover');
+    // Pinch/map zoom must stay available: never lock the viewport scale.
+    expect(html).not.toMatch(/user-scalable|maximum-scale/);
   });
 });
 

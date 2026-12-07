@@ -227,6 +227,14 @@ describe('SearchField', () => {
     expect(screen.getByPlaceholderText('Search...')).toBeInTheDocument();
   });
 
+  it('calls onBlur when the input loses focus', async () => {
+    const onBlur = vi.fn();
+    render(<SearchField value="" onChange={vi.fn()} placeholder="Search..." onBlur={onBlur} />);
+    await userEvent.click(screen.getByPlaceholderText('Search...'));
+    await userEvent.tab();
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
   it('renders clear button when value is not empty and clearable', () => {
     render(<SearchField value="test" onChange={vi.fn()} clearable />);
     expect(screen.getByRole('button', { name: 'Clear search' })).toBeInTheDocument();

@@ -33,6 +33,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/DesktopDeck.tsx`
 - `src/components/layout/DesktopSettings.tsx`
 - `src/components/layout/DockedConsoleTabs.tsx`
+- `src/components/layout/PwaUpdateBanner.tsx`
 - `src/components/layout/Screen.tsx`
 - `src/components/layout/SplitDivider.tsx`
 - `src/components/layout/StatusBar.tsx`
@@ -122,9 +123,11 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/hooks/useMediaQuery.ts`
 - `src/hooks/useOrbitViewport.ts`
 - `src/hooks/usePersistentGame.ts`
+- `src/hooks/usePwaUpdate.ts`
 - `src/hooks/useRouteHandlers.ts`
 - `src/hooks/useScrollToBottom.ts`
 - `src/hooks/useStarMapViewport.ts`
+- `src/hooks/useViewportResetOnKeyboardDismiss.ts`
 - `src/lib/achievements.ts`
 - `src/lib/contractView.ts`
 - `src/lib/copilotFlightPlanner.ts`
@@ -149,10 +152,14 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/market.ts`
 - `src/lib/persistence.ts`
 - `src/lib/probeView.ts`
+- `src/lib/pwaManifest.ts`
+- `src/lib/pwaUpdateStore.ts`
+- `src/lib/registerServiceWorker.ts`
 - `src/lib/shipCopilotParser.ts`
 - `src/lib/starmap.ts`
 - `src/lib/universe.ts`
 - `src/lib/utils.ts`
+- `src/lib/viewportReset.ts`
 - `src/main.tsx`
 - `src/stories/02-Core-Shell-And-Map/explorationScenarios.ts`
 - `src/test/copilotFixture.ts`

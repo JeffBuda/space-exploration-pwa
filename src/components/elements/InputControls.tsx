@@ -255,6 +255,8 @@ export interface SearchFieldProps {
   type?: 'search' | 'text';
   /** Extra classes merged onto the `<input>` itself (e.g. `min-h-[44px]`). */
   inputClassName?: string;
+  /** Fired when the input loses focus (e.g. the iOS keyboard is dismissed). */
+  onBlur?: () => void;
 }
 
 /** Text/search field with optional clear button. */
@@ -268,6 +270,7 @@ export function SearchField({
   ariaLabel,
   type = 'search',
   inputClassName,
+  onBlur,
 }: SearchFieldProps) {
   return (
     <div className={cn('relative flex items-center gap-2', className)}>
@@ -275,6 +278,7 @@ export function SearchField({
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
         placeholder={placeholder}
         disabled={disabled}
         aria-label={ariaLabel}

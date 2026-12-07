@@ -4,6 +4,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import type { CopilotChatView } from '@/hooks/useCopilotSession';
 import { useScrollToBottom } from '@/hooks/useScrollToBottom';
+import { useViewportResetOnKeyboardDismiss } from '@/hooks/useViewportResetOnKeyboardDismiss';
 import { ChatBubble } from './ChatBubble';
 
 /** Chips that send a command straight to the Co-Pilot (it still asks to confirm). */
@@ -50,9 +51,15 @@ function QuickCommands({
   );
 }
 
-/** Free-text input: Enter (or Send) submits the line and clears the field. */
+/**
+ * Free-text input: Enter (or Send) submits the line and clears the field. The text is 16px
+ * (`text-base`): iOS Safari auto-zooms any smaller focused input and can stay zoomed after the
+ * keyboard closes. Blur / keyboard dismissal resets any stray scroll offset.
+ */
 function ChatInputBar({ onSend }: { onSend: (text: string) => void }) {
   const [draft, setDraft] = useState('');
+  const formRef = useRef<HTMLFormElement>(null);
+  const scheduleViewportReset = useViewportResetOnKeyboardDismiss(formRef);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (draft.trim() === '') return;
@@ -60,7 +67,11 @@ function ChatInputBar({ onSend }: { onSend: (text: string) => void }) {
     setDraft('');
   };
   return (
-    <form onSubmit={submit} className="flex shrink-0 items-center gap-2 border-t border-border p-2">
+    <form
+      ref={formRef}
+      onSubmit={submit}
+      className="flex shrink-0 items-center gap-2 border-t border-border p-2"
+    >
       <InputControls.SearchField
         value={draft}
         onChange={setDraft}
@@ -69,7 +80,8 @@ function ChatInputBar({ onSend }: { onSend: (text: string) => void }) {
         ariaLabel="Message to Co-Pilot"
         placeholder="Type a command…"
         className="flex-1"
-        inputClassName="min-h-[44px]"
+        inputClassName="min-h-[44px] text-base"
+        onBlur={scheduleViewportReset}
       />
       <ActionButton type="submit" iconOnly aria-label="Send message">
         <Send className="h-5 w-5" aria-hidden="true" />
@@ -117,7 +129,7 @@ function ChatFeed({ chat }: { chat: ChatTabProps }) {
 export function ChatTab(props: Partial<ChatTabProps> = {}) {
   const chat: ChatTabProps = { ...EMPTY_CHAT, ...props };
   return (
-    <div data-testid="chat-tab" className="flex h-full min-h-0 flex-col">
+    <div data-testid="chat-tab" className="flex h-full min-h-0 flex-col overflow-hidden">
       <ChatFeed chat={chat} />
       <QuickCommands commands={chat.quickCommands ?? DEFAULT_QUICK_COMMANDS} onSend={chat.onSend} />
       <ChatInputBar onSend={chat.onSend} />
