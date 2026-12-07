@@ -21,7 +21,11 @@ import {
   pressDrawerTab,
   waitForDrawerSettled,
 } from './helpers/drawer';
-import { expectCleanLayout, expectVisibleWithoutScrolling } from './helpers/layoutAudit';
+import {
+  auditLayout,
+  expectCleanLayout,
+  expectVisibleWithoutScrolling,
+} from './helpers/layoutAudit';
 import { N1, PHASE_SCENARIOS, baseSeed, hubSeed } from './helpers/phaseScenarios';
 
 /** Wait until an element's box is identical across consecutive frames (initial render settled). */
@@ -57,6 +61,31 @@ async function boxOf(page: Page, testId: string) {
 function tabsShownIn(phase: string): readonly DrawerTabName[] {
   return phase === 'INSTALL_GATE' ? DRAWER_TABS.filter((tab) => tab !== 'Goals') : DRAWER_TABS;
 }
+
+test.describe('Layout audit self-test (negative controls)', () => {
+  const rows = (n: number) =>
+    Array.from(
+      { length: n },
+      (_, i) => `<button style="display:block;height:60px">Row ${i}</button>`
+    ).join('');
+
+  test('a long list inside a scroller is not "clipped" by the root past its bottom edge', async ({
+    page,
+  }) => {
+    await page.setContent(
+      `<div style="height:400px;overflow:hidden"><main style="height:200px;overflow-y:auto">${rows(12)}</main></div>`
+    );
+    expect(await auditLayout(page)).toEqual([]);
+  });
+
+  test('a control cut off by a non-scrollable overflow:hidden box is still reported', async ({
+    page,
+  }) => {
+    await page.setContent(`<div style="height:100px;overflow:hidden"><div>${rows(4)}</div></div>`);
+    const rules = (await auditLayout(page)).map((v) => v.rule);
+    expect(rules).toContain('clipped');
+  });
+});
 
 test.describe('Every phase x every drawer tab: nothing clipped, covered or off-screen', () => {
   for (const { name, state } of PHASE_SCENARIOS) {
