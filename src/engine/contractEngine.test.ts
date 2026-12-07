@@ -11,9 +11,9 @@ import {
   contractTitle,
   distanceTierForHops,
   generatePortContractCatalog,
-  getAvailableJobsForPort,
+  getAvailableContractsForPort,
   getContractRoutes,
-} from './jobBoardGenerator';
+} from './contractEngine';
 import { SCIENTIST_SURNAMES } from './codexNaming';
 import { getDirectNeighborIds } from './starMapDiscovery';
 import { findShortestPath } from './routeEngine';
@@ -24,12 +24,44 @@ const SEED = 'job-board-seed';
 const WORLD = createInitialGameState(SEED);
 const allIds = Object.keys(WORLD.universeNodes);
 
-const BID_RANGE = {
-  local: [150, 450],
-  mid_range: [500, 1200],
-  epic: [1500, 4500],
-} as const;
-const DEPOSIT_RATE = { standard: 0.1, priority: 0.25, rush: 0.4 } as const;
+const MIN = 60,
+  HR = 3600,
+  DAY = 86400;
+/** Offered wall-clock windows (null = no deadline) with their expected pricing profile. */
+const PROFILES = [
+  { seconds: 5 * MIN, bucket: 'sprint', urgency: 1.8, rate: 0.4 },
+  { seconds: 15 * MIN, bucket: 'sprint', urgency: 1.7, rate: 0.38 },
+  { seconds: 20 * MIN, bucket: 'sprint', urgency: 1.6, rate: 0.36 },
+  { seconds: 30 * MIN, bucket: 'sprint', urgency: 1.5, rate: 0.34 },
+  { seconds: 45 * MIN, bucket: 'sprint', urgency: 1.4, rate: 0.32 },
+  { seconds: 2 * HR, bucket: 'session', urgency: 1.3, rate: 0.28 },
+  { seconds: 4 * HR, bucket: 'session', urgency: 1.25, rate: 0.26 },
+  { seconds: 6 * HR, bucket: 'session', urgency: 1.2, rate: 0.24 },
+  { seconds: 8 * HR, bucket: 'session', urgency: 1.15, rate: 0.22 },
+  { seconds: 10 * HR, bucket: 'session', urgency: 1.12, rate: 0.2 },
+  { seconds: 12 * HR, bucket: 'session', urgency: 1.1, rate: 0.18 },
+  { seconds: DAY, bucket: 'multi_day', urgency: 1.08, rate: 0.16 },
+  { seconds: 3 * DAY, bucket: 'multi_day', urgency: 1.05, rate: 0.14 },
+  { seconds: 5 * DAY, bucket: 'multi_day', urgency: 1.02, rate: 0.12 },
+  { seconds: 7 * DAY, bucket: 'multi_day', urgency: 1, rate: 0.11 },
+  { seconds: null, bucket: 'untimed', urgency: 1, rate: 0.1 },
+] as const;
+const profileOf = (seconds: number | null) => PROFILES.find((p) => p.seconds === seconds);
+const baseBid = (hops: number) => Math.round(150 * Math.pow(hops, 1.35));
+
+function baselineSeconds(world: GameState, from: string, to: string): number {
+  const path = findShortestPath(world.universeEdges, from, to) ?? [];
+  return path.slice(1).reduce((sum, next, i) => {
+    const edge = world.universeEdges.find(
+      (e) =>
+        (e.sourceId === path[i] && e.targetId === next) ||
+        (e.sourceId === next && e.targetId === path[i])
+    );
+    return sum + Math.max(1, Math.round(edge?.distanceLY ?? 0)) * 60;
+  }, 0);
+}
+
+const mean = (values: readonly number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 
 function portIds(world: GameState): string[] {
   return Object.values(world.universeNodes)
@@ -63,12 +95,12 @@ describe('generatePortContractCatalog', () => {
     expect(generatePortContractCatalog(WORLD, 'no-such-system')).toEqual([]);
   });
 
-  it('offers 14 contracts at Sol: 5 local, 5 mid-range, 4 epic with unique ids', () => {
-    expect(sol).toHaveLength(14);
-    expect(byTier(sol, 'local')).toHaveLength(5);
-    expect(byTier(sol, 'mid_range')).toHaveLength(5);
-    expect(byTier(sol, 'epic')).toHaveLength(4);
-    expect(new Set(sol.map((c) => c.id)).size).toBe(14);
+  it('offers 20 contracts at Sol: 7 local, 7 mid-range, 6 epic with unique ids', () => {
+    expect(sol).toHaveLength(20);
+    expect(byTier(sol, 'local')).toHaveLength(7);
+    expect(byTier(sol, 'mid_range')).toHaveLength(7);
+    expect(byTier(sol, 'epic')).toHaveLength(6);
+    expect(new Set(sol.map((c) => c.id)).size).toBe(20);
   });
 
   it('guarantees >= 3 local contracts aimed at 1-hop direct neighbors, at every port', () => {
@@ -92,31 +124,81 @@ describe('generatePortContractCatalog', () => {
     }
   });
 
-  it('prices contracts as whole credits inside the tier window with 10/25/40% deposits', () => {
-    for (const c of sol) {
-      const [low, high] = BID_RANGE[c.distanceTier];
-      expect(Number.isInteger(c.bidCredits)).toBe(true);
-      expect(c.bidCredits).toBeGreaterThanOrEqual(low);
-      expect(c.bidCredits).toBeLessThanOrEqual(high);
-      expect(Number.isInteger(c.depositCredits)).toBe(true);
-      expect(c.depositCredits).toBe(Math.round(c.bidCredits * DEPOSIT_RATE[c.riskTier]));
+  it('only offers listed windows, each bucketed correctly, and spans every bucket at Sol', () => {
+    for (const id of portIds(WORLD)) {
+      for (const c of generatePortContractCatalog(WORLD, id)) {
+        const profile = profileOf(c.timeLimitSeconds);
+        expect(profile, `${c.id} window ${c.timeLimitSeconds}`).toBeDefined();
+        expect(c.deadlineBucket).toBe(profile?.bucket);
+      }
+    }
+    const buckets = new Set(sol.map((c) => c.deadlineBucket));
+    expect([...buckets].sort()).toEqual(['multi_day', 'session', 'sprint', 'untimed']);
+  });
+
+  it('offers every window from 5m to 7d plus No deadline somewhere across the starports', () => {
+    const offered = new Set(
+      portIds(WORLD)
+        .flatMap((id) => generatePortContractCatalog(WORLD, id))
+        .map((c) => c.timeLimitSeconds)
+    );
+    for (const profile of PROFILES)
+      expect(offered.has(profile.seconds), `${profile.seconds}`).toBe(true);
+  });
+
+  it('never offers a window shorter than its route can be flown (10% slack)', () => {
+    for (const id of portIds(WORLD)) {
+      for (const c of generatePortContractCatalog(WORLD, id)) {
+        if (c.timeLimitSeconds === null) continue;
+        const baseline = baselineSeconds(WORLD, id, c.destinationSystemId);
+        expect(c.timeLimitSeconds).toBeGreaterThanOrEqual(baseline * 1.1);
+      }
     }
   });
 
-  it('scales the time limit from the shortest-path travel time by risk tier', () => {
-    const rank = { standard: 1.8, priority: 1.2, rush: 0.95 } as const;
-    for (const c of sol) {
-      const path = findShortestPath(WORLD.universeEdges, 'sol', c.destinationSystemId) ?? [];
-      const baseline = path.slice(1).reduce((sum, to, i) => {
-        const from = path[i];
-        const edge = WORLD.universeEdges.find(
-          (e) =>
-            (e.sourceId === from && e.targetId === to) || (e.sourceId === to && e.targetId === from)
-        );
-        return sum + Math.max(1, Math.round(((edge?.distanceLY ?? 0) * 60) / 60)) * 60;
-      }, 0);
-      expect(c.timeLimitSeconds).toBe(Math.round(baseline * rank[c.riskTier]));
+  it('prices both axes: whole-credit bids from hop count x urgency, deposits >= 1 on EVERY contract', () => {
+    for (const id of portIds(WORLD)) {
+      for (const c of generatePortContractCatalog(WORLD, id)) {
+        const profile = profileOf(c.timeLimitSeconds);
+        const centre = baseBid(c.hopCount) * (profile?.urgency ?? 1);
+        expect(Number.isInteger(c.bidCredits)).toBe(true);
+        expect(c.bidCredits).toBeGreaterThanOrEqual(Math.floor(centre * 0.9));
+        expect(c.bidCredits).toBeLessThanOrEqual(Math.ceil(centre * 1.1));
+        expect(Number.isInteger(c.depositCredits)).toBe(true);
+        expect(c.depositCredits).toBeGreaterThanOrEqual(1);
+        expect(c.depositCredits).toBe(Math.max(1, Math.round(c.bidCredits * (profile?.rate ?? 0))));
+      }
     }
+  });
+
+  it('pays more for more hops and for tighter windows', () => {
+    const all = portIds(WORLD).flatMap((id) => generatePortContractCatalog(WORLD, id));
+    const perHop = (c: ContractListing) => c.bidCredits / baseBid(c.hopCount);
+    const bucketMean = (bucket: ContractListing['deadlineBucket']) =>
+      mean(all.filter((c) => c.deadlineBucket === bucket).map(perHop));
+    expect(bucketMean('sprint')).toBeGreaterThan(bucketMean('session'));
+    expect(bucketMean('session')).toBeGreaterThan(bucketMean('multi_day'));
+    expect(bucketMean('multi_day')).toBeGreaterThan(bucketMean('untimed') * 0.99);
+    const far = all.filter((c) => c.hopCount >= 6);
+    const near = all.filter((c) => c.hopCount === 1);
+    expect(far.length).toBeGreaterThan(0);
+    expect(mean(far.map((c) => c.bidCredits))).toBeGreaterThan(
+      mean(near.map((c) => c.bidCredits)) * 4
+    );
+  });
+
+  it('keeps long untimed / multi-day hauls lucrative with a proportionate deposit', () => {
+    const all = portIds(WORLD).flatMap((id) => generatePortContractCatalog(WORLD, id));
+    const longHaul = all.filter(
+      (c) => c.hopCount >= 5 && c.deadlineBucket !== 'sprint' && c.deadlineBucket !== 'session'
+    );
+    const quickSprint = all.filter((c) => c.hopCount <= 2 && c.deadlineBucket === 'sprint');
+    expect(longHaul.length).toBeGreaterThan(0);
+    expect(quickSprint.length).toBeGreaterThan(0);
+    expect(Math.min(...longHaul.map((c) => c.bidCredits))).toBeGreaterThan(
+      Math.max(...quickSprint.map((c) => c.bidCredits))
+    );
+    for (const c of longHaul) expect(c.depositCredits).toBeGreaterThan(50);
   });
 
   it('names passengers procedurally (never a Star Codex surname) and supplies real elements', () => {
@@ -157,11 +239,11 @@ describe('generatePortContractCatalog', () => {
   });
 });
 
-describe('getAvailableJobsForPort (fog of war)', () => {
+describe('getAvailableContractsForPort (fog of war)', () => {
   const start = deepFreeze(createInitialGameState(SEED));
 
   it('at game start exposes only contracts to revealed, routable neighbors of Sol', () => {
-    const jobs = getAvailableJobsForPort(start, 'sol');
+    const jobs = getAvailableContractsForPort(start, 'sol');
     expect(jobs.length).toBeGreaterThanOrEqual(3);
     for (const job of jobs) {
       expect(start.revealedNodeIds).toContain(job.destinationSystemId);
@@ -174,7 +256,7 @@ describe('getAvailableJobsForPort (fog of war)', () => {
     const catalog = generatePortContractCatalog(start, 'sol');
     const hidden = catalog.filter((c) => !start.revealedNodeIds.includes(c.destinationSystemId));
     expect(hidden.length).toBeGreaterThan(0);
-    const exposed = new Set(getAvailableJobsForPort(start, 'sol').map((job) => job.id));
+    const exposed = new Set(getAvailableContractsForPort(start, 'sol').map((job) => job.id));
     for (const contract of hidden) expect(exposed.has(contract.id)).toBe(false);
   });
 
@@ -185,10 +267,12 @@ describe('getAvailableJobsForPort (fog of war)', () => {
       ...start,
       revealedNodeIds: [...start.revealedNodeIds, far?.destinationSystemId ?? ''],
     };
-    expect(getAvailableJobsForPort(state, 'sol').some((job) => job.id === far?.id)).toBe(false);
+    expect(getAvailableContractsForPort(state, 'sol').some((job) => job.id === far?.id)).toBe(
+      false
+    );
   });
 
-  it('progressively unlocks mid-range and epic contracts as systems are scanned', () => {
+  it('progressively unlocks deeper contracts, up to epic, as the route is charted', () => {
     const catalog = generatePortContractCatalog(start, 'sol');
     const epic = catalog.find((c) => c.distanceTier === 'epic');
     const path =
@@ -203,26 +287,28 @@ describe('getAvailableJobsForPort (fog of war)', () => {
         { ...state, currentLocationId: nodeId, currentEnergy: 100, gamePhase: 'STAR_SYSTEM_HUB' },
         { type: 'SCAN_CURRENT_SYSTEM' }
       );
-      unlocked.push(getAvailableJobsForPort(state, 'sol').length);
+      unlocked.push(getAvailableContractsForPort(state, 'sol').length);
     }
     expect(unlocked[unlocked.length - 1]).toBeGreaterThan(unlocked[0]);
-    const finalTiers = new Set(getAvailableJobsForPort(state, 'sol').map((j) => j.distanceTier));
-    expect(finalTiers.has('mid_range')).toBe(true);
-    expect(finalTiers.has('epic')).toBe(true);
+    const finalListings = getAvailableContractsForPort(state, 'sol');
+    expect(finalListings.some((j) => j.id === epic?.id)).toBe(true);
+    expect(new Set(finalListings.map((j) => j.distanceTier)).has('epic')).toBe(true);
   });
 
   it('omits contracts that are already active', () => {
-    const [first] = getAvailableJobsForPort(start, 'sol');
+    const [first] = getAvailableContractsForPort(start, 'sol');
     const holding: GameState = {
       ...start,
       activeContracts: [{ ...first, acceptedAtElapsedSeconds: 0, remainingSeconds: 100 }],
     };
-    expect(getAvailableJobsForPort(holding, 'sol').some((job) => job.id === first.id)).toBe(false);
+    expect(getAvailableContractsForPort(holding, 'sol').some((job) => job.id === first.id)).toBe(
+      false
+    );
   });
 
   it('returns an empty board for a system without a Spaceport', () => {
     const noPort = allIds.find((id) => !start.universeNodes[id].hasSpaceport) ?? '';
-    expect(getAvailableJobsForPort(start, noPort)).toEqual([]);
+    expect(getAvailableContractsForPort(start, noPort)).toEqual([]);
   });
 });
 
@@ -230,7 +316,7 @@ describe('getContractRoutes', () => {
   const start = deepFreeze(createInitialGameState(SEED));
 
   it('lists every system from the port to each destination, endpoints included', () => {
-    const jobs = getAvailableJobsForPort(start, 'sol');
+    const jobs = getAvailableContractsForPort(start, 'sol');
     const routes = getContractRoutes(start, jobs);
     expect(Object.keys(routes).sort()).toEqual(jobs.map((job) => job.id).sort());
     for (const job of jobs) {

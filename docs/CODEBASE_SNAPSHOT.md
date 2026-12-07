@@ -105,12 +105,12 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/ui/toggle-group.tsx`
 - `src/engine/codexNaming.ts`
 - `src/engine/constants.ts`
+- `src/engine/contractEngine.ts`
 - `src/engine/gameStateMachine.contracts.ts`
 - `src/engine/gameStateMachine.orbits.ts`
 - `src/engine/gameStateMachine.transitions.ts`
 - `src/engine/gameStateMachine.ts`
 - `src/engine/gameStateMachine.types.ts`
-- `src/engine/jobBoardGenerator.ts`
 - `src/engine/mapTypes.ts`
 - `src/engine/milestoneTracker.ts`
 - `src/engine/mining.ts`
@@ -212,6 +212,20 @@ export const MAX_ACTIVE_CONTRACTS = 4;
 export const MAX_RECENT_EXPIRED_CONTRACTS = 10;
 ```
 
+### `src/engine/contractEngine.ts`
+
+```ts
+export interface ContractUniverse { readonly originalSeed: string; readonly universeNodes: Readonly<Record<string, StarNode>>; readonly universeEdges: readonly RouteEdge[]; }
+export const PASSENGER_FIRST_NAMES = [ 'Amara', 'Bastian', 'Calista', 'Dmitri', 'Esme', 'Farid', 'Greta', 'Hiroshi', 'Imani', 'Joaquin', 'Katya', 'Lucian', 'Mireille', 'Nikhil', 'Odalys', 'Pavel', 'Qu …
+export const PASSENGER_LAST_NAMES = [ 'Okafor', 'Lindqvist', 'Moreau', 'Castellanos', 'Varga', 'Tanaka', 'Abernathy', 'Kowalski', 'Dragomir', 'Nakamura', 'Fontaine', 'Mbeki', 'Halloran', 'Petrov', 'Oy …
+export function distanceTierForHops(hops: number): ContractDistanceTier { … }
+export function deadlineBucketForSeconds(timeLimitSeconds: number | null): ContractDeadlineBucket { … }
+export function generatePortContractCatalog( universe: ContractUniverse | GameState, systemId: string ): readonly ContractListing[] { … }
+export function getAvailableContractsForPort( state: GameState, systemId: string ): readonly ContractListing[] { … }
+export function contractTitle( contract: Pick<ContractListing, 'kind' | 'passengerName' | 'elementSymbol' | 'elementQuantity'> ): string { … }
+export function getContractRoutes( state: GameState, listings: readonly ContractListing[] ): Readonly<Record<string, readonly string[]>> { … }
+```
+
 ### `src/engine/gameStateMachine.contracts.ts`
 
 ```ts
@@ -222,7 +236,7 @@ export type DeliveryBlocker = 'wrong_phase' | 'wrong_location' | 'expired' | 'mi
 export function getDeliveryBlocker( state: GameState, contract: ActiveContract ): DeliveryBlocker | null { … }
 export function handleCompleteContract(state: GameState, action: GameAction): GameState { … }
 export function handleDismissExpiredContractNotice( state: GameState, action: GameAction ): GameState { … }
-export function advanceActiveContracts(state: GameState, deltaSeconds: number): GameState { … }
+export function advanceContractsBySeconds(state: GameState, deltaSeconds: number): GameState { … }
 export function newlyExpiredNotices( before: GameState, after: GameState ): readonly ExpiredContractNotice[] { … }
 export function handleDebugSetCredits(state: GameState, action: GameAction): GameState { … }
 export function handleDebugSetEnergy(state: GameState, action: GameAction): GameState { … }
@@ -293,26 +307,13 @@ export interface ActiveHop { fromNodeId: string; toNodeId: string; remainingSeco
 export interface CelestialBody { readonly id: string; readonly systemId: string; readonly parentBodyId: string | null; readonly kind: 'planet' | 'moon'; readonly name: string; readonly safety: 'Safe' …
 export type ContractKind = 'passenger' | 'element_supply';
 export type ContractDistanceTier = 'local' | 'mid_range' | 'epic';
-export type ContractRiskTier = 'standard' | 'priority' | 'rush';
-export interface ContractListing { readonly id: string; readonly kind: ContractKind; readonly distanceTier: ContractDistanceTier; readonly riskTier: ContractRiskTier; readonly passengerName?: string; …
-export interface ActiveContract extends ContractListing { readonly acceptedAtElapsedSeconds: number; readonly remainingSeconds: number; }
+export type ContractDeadlineBucket = 'sprint' | 'session' | 'multi_day' | 'untimed';
+export interface ContractListing { readonly id: string; readonly kind: ContractKind; readonly distanceTier: ContractDistanceTier; readonly deadlineBucket: ContractDeadlineBucket; readonly passengerNam …
+export interface ActiveContract extends ContractListing { readonly acceptedAtElapsedSeconds: number; readonly remainingSeconds: number | null; }
 export interface ExpiredContractNotice { readonly id: string; readonly kind: ContractKind; readonly title: string; readonly originSystemId: string; readonly destinationSystemId: string; readonly depos …
 export interface GameState { originalSeed: string; universeNodes: Readonly<Record<string, StarNode>>; universeEdges: readonly RouteEdge[]; universeBodies: Readonly<Record<string, readonly CelestialBod …
 export type GameAction = | { type: 'COMPLETE_INSTALL'; payload: { isStandalone: boolean; existingRun: boolean } } | { type: 'SELECT_BODY'; payload: { bodyId: string } } | { type: 'ENTER_SPACEPORT'; pa …
 export type GameDispatch = (action: GameAction) => void;
-```
-
-### `src/engine/jobBoardGenerator.ts`
-
-```ts
-export interface ContractUniverse { readonly originalSeed: string; readonly universeNodes: Readonly<Record<string, StarNode>>; readonly universeEdges: readonly RouteEdge[]; }
-export const PASSENGER_FIRST_NAMES = [ 'Amara', 'Bastian', 'Calista', 'Dmitri', 'Esme', 'Farid', 'Greta', 'Hiroshi', 'Imani', 'Joaquin', 'Katya', 'Lucian', 'Mireille', 'Nikhil', 'Odalys', 'Pavel', 'Qu …
-export const PASSENGER_LAST_NAMES = [ 'Okafor', 'Lindqvist', 'Moreau', 'Castellanos', 'Varga', 'Tanaka', 'Abernathy', 'Kowalski', 'Dragomir', 'Nakamura', 'Fontaine', 'Mbeki', 'Halloran', 'Petrov', 'Oy …
-export function distanceTierForHops(hops: number): ContractDistanceTier { … }
-export function generatePortContractCatalog( universe: ContractUniverse | GameState, systemId: string ): readonly ContractListing[] { … }
-export function getAvailableJobsForPort( state: GameState, systemId: string ): readonly ContractListing[] { … }
-export function contractTitle( contract: Pick<ContractListing, 'kind' | 'passengerName' | 'elementSymbol' | 'elementQuantity'> ): string { … }
-export function getContractRoutes( state: GameState, listings: readonly ContractListing[] ): Readonly<Record<string, readonly string[]>> { … }
 ```
 
 ### `src/engine/mapTypes.ts`

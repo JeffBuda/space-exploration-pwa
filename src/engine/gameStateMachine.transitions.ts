@@ -21,7 +21,7 @@ import {
 } from './milestoneTracker';
 import { advanceMiningTime, withDefaultMiningElement } from './mining';
 import { computePirateToll, isAmbushPending } from './pirates';
-import { advanceActiveContracts } from './gameStateMachine.contracts';
+import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import {
   advanceProbesBySeconds,
   buyProbe,
@@ -388,7 +388,9 @@ export function handleTimeSkipClick(state: GameState, action: GameAction): GameS
   }
 
   // Contracts and probes only age when the skip actually moved a phase timer.
-  return next === state ? state : advanceActiveContracts(advanceProbesBySeconds(next, skip), skip);
+  return next === state
+    ? state
+    : advanceContractsBySeconds(advanceProbesBySeconds(next, skip), skip);
 }
 
 export function handleCancelHop(state: GameState): GameState {
@@ -614,7 +616,7 @@ export function handleTick(state: GameState, action: GameAction): GameState {
       break;
   }
 
-  return advanceActiveContracts(advanceProbesBySeconds(next, deltaSeconds), deltaSeconds);
+  return advanceContractsBySeconds(advanceProbesBySeconds(next, deltaSeconds), deltaSeconds);
 }
 
 // ── Unmanned probes ──────────────────────────────────────────────────────────

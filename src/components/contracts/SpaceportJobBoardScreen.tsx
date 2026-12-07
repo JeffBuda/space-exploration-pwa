@@ -9,7 +9,7 @@ import { ContractListingRow } from './ContractListingRow';
 export interface SpaceportJobBoardScreenProps {
   systemName: string;
   credits: number;
-  /** From the engine's fog-of-war filter (`getAvailableJobsForPort`). */
+  /** From the engine's fog-of-war filter (`getAvailableContractsForPort`). */
   listings: readonly ContractListing[];
   /** Every active contract with its delivery status. */
   deliveries: readonly DeliveryItem[];

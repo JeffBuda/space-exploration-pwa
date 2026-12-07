@@ -12,6 +12,7 @@
  */
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
 import { PIRATE_EVASION } from '@/engine/constants';
+import { deadlineBucketForSeconds } from '@/engine/contractEngine';
 
 const DB_NAME = 'space_idle_db';
 const STORE_NAME = 'gameState';
@@ -116,6 +117,22 @@ function toValidPersistedRun(value: unknown): PersistedRun | null {
 }
 
 /**
+ * Contracts accepted before deadline buckets existed carry `riskTier` instead of
+ * `deadlineBucket`: derive the bucket from the time limit and drop the old field.
+ */
+function migrateActiveContracts(value: unknown): unknown {
+  if (!Array.isArray(value)) return value ?? [];
+  return value.map((entry: unknown) => {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return entry;
+    const contract: Record<string, unknown> = { ...(entry as Record<string, unknown>) };
+    delete contract.riskTier;
+    if (typeof contract.deadlineBucket === 'string') return contract;
+    const limit = typeof contract.timeLimitSeconds === 'number' ? contract.timeLimitSeconds : null;
+    return { ...contract, deadlineBucket: deadlineBucketForSeconds(limit) };
+  });
+}
+
+/**
  * Save migration: runs saved before the Job Board shipped have no contract fields.
  * Default them so those saves keep loading instead of resetting to a fresh run.
  */
@@ -124,7 +141,7 @@ function withContractDefaults(state: unknown): unknown {
   const legacy = state as Record<string, unknown>;
   return {
     ...legacy,
-    activeContracts: legacy.activeContracts ?? [],
+    activeContracts: migrateActiveContracts(legacy.activeContracts),
     recentExpiredContracts: legacy.recentExpiredContracts ?? [],
     elapsedSeconds: legacy.elapsedSeconds ?? 0,
   };
@@ -306,7 +323,9 @@ function isActiveContractShape(value: unknown): boolean {
     typeof contract === 'object' &&
     isString(contract.id) &&
     isString(contract.destinationSystemId) &&
-    typeof contract.remainingSeconds === 'number' &&
+    (contract.remainingSeconds === null || typeof contract.remainingSeconds === 'number') &&
+    (contract.timeLimitSeconds === null || typeof contract.timeLimitSeconds === 'number') &&
+    isString(contract.deadlineBucket) &&
     typeof contract.bidCredits === 'number' &&
     typeof contract.depositCredits === 'number'
   );

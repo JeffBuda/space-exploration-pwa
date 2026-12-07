@@ -6,7 +6,7 @@ import {
   type DeliveryItem,
   type SystemNameResolver,
 } from '@/lib/contractView';
-import { DistanceTierBadge, RiskTierBadge } from './ContractBadges';
+import { DeadlineBucketBadge, DistanceTierBadge } from './ContractBadges';
 
 export interface ActiveContractCardProps {
   item: DeliveryItem;
@@ -32,7 +32,7 @@ export function ActiveContractCard({ item, nameOf, onComplete }: ActiveContractC
       <p className="text-xs text-muted-foreground">{formatRoute(contract, nameOf)}</p>
       <div className="flex flex-wrap items-center gap-1">
         <DistanceTierBadge tier={contract.distanceTier} />
-        <RiskTierBadge tier={contract.riskTier} />
+        <DeadlineBucketBadge bucket={contract.deadlineBucket} />
         <span className="font-mono text-xs">
           +{contract.bidCredits} CR · Deposit {contract.depositCredits} CR
         </span>

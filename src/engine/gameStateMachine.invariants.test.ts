@@ -37,7 +37,7 @@ import {
   revealAdjacentOnSystemScan,
   revealArrivedSystemOnly,
 } from './starMapDiscovery';
-import { getAvailableJobsForPort } from './jobBoardGenerator';
+import { getAvailableContractsForPort } from './contractEngine';
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Harness
@@ -314,7 +314,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
         id: 'job-sol-0',
         kind: 'passenger',
         distanceTier: 'local',
-        riskTier: 'standard',
+        deadlineBucket: 'session',
         passengerName: 'Test Pilot',
         originSystemId: 'sol',
         destinationSystemId: NODE_B,
@@ -2247,7 +2247,8 @@ describe('regression: ACKNOWLEDGE_PIRATE_LOSS with no activeHop', () => {
 describe('job board actions', () => {
   const board = (o: Partial<GameState> = {}): GameState =>
     make({ gamePhase: 'SPACEPORT_JOB_BOARD', credits: 500, ...o });
-  const firstListing = (s: GameState) => must(getAvailableJobsForPort(s, 'sol')[0], 'sol listing');
+  const firstListing = (s: GameState) =>
+    must(getAvailableContractsForPort(s, 'sol')[0], 'sol listing');
 
   it('ENTER_JOB_BOARD / LEAVE_JOB_BOARD only move between the port and the board', () => {
     const port = make({ gamePhase: 'SPACEPORT_WELCOME' });
