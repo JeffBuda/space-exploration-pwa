@@ -52,6 +52,11 @@ export function CreditsChip({ credits }: { credits: number }) {
   );
 }
 
+/** Refill time in whole minutes (rounded up) so the HUD does not tick every second. */
+function formatRefill(seconds: number): string {
+  return formatDuration(Math.ceil(seconds / 60) * 60);
+}
+
 interface EnergyChipProps {
   energy: number;
   /** Capacity and refill time; omitted, the chip shows the bare amount. */
@@ -63,7 +68,7 @@ interface EnergyChipProps {
 export function EnergyChip({ energy, maxEnergy, timeToFullSeconds = 0 }: EnergyChipProps) {
   const whole = formatHudEnergy(energy);
   const amount = formatHudNumber(whole);
-  const refill = timeToFullSeconds > 0 ? formatDuration(timeToFullSeconds) : null;
+  const refill = timeToFullSeconds > 0 ? formatRefill(timeToFullSeconds) : null;
   const label =
     maxEnergy === undefined ? `${amount} EN` : `${amount}/${formatHudNumber(maxEnergy)}`;
   return (
@@ -95,6 +100,7 @@ function MiningChip({ mining }: { mining: NonNullable<HudStats['mining']> }) {
   return (
     <HudChip
       tone="caution"
+      className="hidden sm:inline-flex"
       tip={HUD_TIPS.mining}
       icon={<Pickaxe />}
       aria-label={`Mining ${mining.name}, ${mining.percent}% done`}

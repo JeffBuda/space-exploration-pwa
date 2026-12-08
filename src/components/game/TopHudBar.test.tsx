@@ -221,6 +221,18 @@ describe('TopHudBar', () => {
     expect(screen.getByTestId('hud-energy')).toHaveTextContent(/^100\/100$/);
   });
 
+  it('rounds the refill time up to whole minutes', () => {
+    render(
+      <TopHudBar
+        systemName="Hub"
+        credits={1}
+        energy={99}
+        stats={{ contractCount: 0, maxEnergy: 100, timeToFullSeconds: 59 }}
+      />
+    );
+    expect(screen.getByTestId('hud-energy')).toHaveTextContent('99/100 · 1m to full');
+  });
+
   it('labels one contract as a job', () => {
     render(
       <TopHudBar
