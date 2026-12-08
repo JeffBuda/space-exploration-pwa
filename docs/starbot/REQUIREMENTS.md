@@ -47,15 +47,15 @@ Each row has an ID, one sentence, a status, and a workstream. See `README.md` fo
 
 | ID      | Requirement                                                                                                                | Status   | WS  |
 | ------- | -------------------------------------------------------------------------------------------------------------------------- | -------- | --- |
-| TIK-001 | A pure engine function `tickCadenceMs(state)` must return the wanted tick interval for a state.                            | ACTIVE   | W0  |
-| TIK-002 | The interval must be 1000 ms when idle, 250 ms in timed phases, and 100 ms in a pirate ambush.                             | ACTIVE   | W0  |
-| TIK-003 | The tick hook must use timers, not `requestAnimationFrame`. It must stop while the page is hidden.                         | ACTIVE   | W0  |
-| TIK-004 | On resume, a hidden gap of 60 s or less must be applied as one tick. A longer gap must be left to offline progression.     | ACTIVE   | W0  |
-| TIK-005 | The save must not run inside a `setState` updater. A `TICK` change must save at most once each 2 s.                        | ACTIVE   | W0  |
-| TIK-006 | A discrete action (not `TICK`, not `TIME_SKIP_CLICK`) must save right after it commits.                                    | ACTIVE   | W0  |
-| TIK-007 | The game must save on `pagehide` and when the page becomes hidden. Listeners must register once, not on each state change. | ACTIVE   | W0  |
-| TIK-008 | Splitting a `TICK` into smaller ticks inside one phase must give the same state, within 1e-6.                              | ACTIVE   | W0  |
-| TIK-009 | A timer with 1e-6 s or less left must count as ended.                                                                      | ACTIVE   | W0  |
+| TIK-001 | A pure engine function `tickCadenceMs(state)` must return the wanted tick interval for a state.                            | DONE     | W0  |
+| TIK-002 | The interval must be 1000 ms when idle, 250 ms in timed phases, and 100 ms in a pirate ambush.                             | DONE     | W0  |
+| TIK-003 | The tick hook must use timers, not `requestAnimationFrame`. It must stop while the page is hidden.                         | DONE     | W0  |
+| TIK-004 | On resume, a hidden gap of 60 s or less must be applied as one tick. A longer gap must be left to offline progression.     | DONE     | W0  |
+| TIK-005 | The save must not run inside a `setState` updater. A `TICK` change must save at most once each 2 s.                        | DONE     | W0  |
+| TIK-006 | A discrete action (not `TICK`, not `TIME_SKIP_CLICK`) must save right after it commits.                                    | DONE     | W0  |
+| TIK-007 | The game must save on `pagehide` and when the page becomes hidden. Listeners must register once, not on each state change. | DONE     | W0  |
+| TIK-008 | Splitting a `TICK` into smaller ticks inside one phase must give the same state, within 1e-6.                              | DONE     | W0  |
+| TIK-009 | A timer with 1e-6 s or less left must count as ended.                                                                      | DONE     | W0  |
 | TIK-010 | Probe legs must follow TIK-009. IndexedDB connections must be reused.                                                      | DEFERRED | -   |
 
 ## CLK: Cadence clicker cleanup

@@ -24,6 +24,7 @@ import {
 } from '@/lib/persistence';
 import { copyTextSyncSafe, type LogEntry, type RuntimeError, logStorage } from '@/lib/logStorage';
 import { withUnlockedAchievements } from '@/lib/achievements';
+import { createSaveScheduler, type SaveScheduler } from '@/lib/saveScheduler';
 
 /** Mirror offline contract expiries into the Log (as one big TICK) so the Log tab can alert on them. */
 function logOfflineContractExpiries(resolution: OfflineResolution, before: GameState): void {
@@ -49,7 +50,9 @@ function logOfflineContractExpiries(resolution: OfflineResolution, before: GameS
 }
 
 const SEED = 'sol-prime-001';
-const DEBOUNCE_SNAPSHOT_MS = 5000;
+const SAVE_INTERVAL_MS = 2000;
+/** Actions that fire often and cost little to lose, so their saves wait for the interval. */
+const NON_URGENT_ACTIONS: ReadonlySet<GameAction['type']> = new Set(['TICK', 'TIME_SKIP_CLICK']);
 const APP_VERSION = '1.0.0';
 
 /** Apply backward-compatible defaults for milestones and unlockedAchievementIds. */
@@ -113,8 +116,9 @@ export interface UsePersistentGameReturn {
  *
  * Hydrates `GameState` from `space_idle_db` on mount, resolves the offline
  * delta immediately, persists on `pagehide`/`visibilitychange=hidden`,
- * re-resolves on `visibilitychange=visible`, and snapshots debounced every
- * 5s while visible so force-closed iOS PWA sessions lose minimal time.
+ * re-resolves on `visibilitychange=visible`, and saves at once after a discrete
+ * action but at most once per `SAVE_INTERVAL_MS` for ticks, so force-closed iOS
+ * PWA sessions lose little time.
  * Engine stays pure — all Date/IndexedDB access lives in this hook and the db
  * layer.
  */
@@ -122,7 +126,10 @@ export function usePersistentGame(): UsePersistentGameReturn {
   const [state, setState] = useState<GameState>(createInitialGameState(SEED));
   const [hydrated, setHydrated] = useState(false);
   const [welcomeBack, setWelcomeBack] = useState<OfflineResolution | null>(null);
-  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stateRef = useRef(state);
+  const urgentSaveRef = useRef(false);
+  const schedulerRef = useRef<SaveScheduler<GameState> | null>(null);
+  const baselineSavedRef = useRef(false);
   // Mirrors `hydrated` for callbacks that must stay stable (dispatch). The tick loop dispatches
   // TICK on the pristine pre-hydration state; persisting that would wipe the real save.
   const hydratedRef = useRef(false);
@@ -137,20 +144,38 @@ export function usePersistentGame(): UsePersistentGameReturn {
     });
   }, []);
 
-  const dispatch = useCallback(
-    (action: GameAction): void => {
-      setState((prev: GameState): GameState => {
-        // Achievements unlock on every state transition, before the save is persisted.
-        const next = withUnlockedAchievements(loggedReducer(prev, action));
-        persistNow(next);
-        if (action.type === 'RESET_NEW_RUN') {
-          logStorage.resetBaseline(next);
-        }
-        return next;
-      });
-    },
-    [persistNow]
-  );
+  const dispatch = useCallback((action: GameAction): void => {
+    if (!NON_URGENT_ACTIONS.has(action.type)) urgentSaveRef.current = true;
+    setState((prev: GameState): GameState => {
+      // Achievements unlock on every state transition.
+      const next = withUnlockedAchievements(loggedReducer(prev, action));
+      if (action.type === 'RESET_NEW_RUN') {
+        logStorage.resetBaseline(next);
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect((): (() => void) => {
+    const scheduler = createSaveScheduler<GameState>({
+      save: persistNow,
+      intervalMs: SAVE_INTERVAL_MS,
+    });
+    schedulerRef.current = scheduler;
+    return (): void => {
+      scheduler.cancel();
+      schedulerRef.current = null;
+    };
+  }, [persistNow]);
+
+  useEffect((): void => {
+    stateRef.current = state;
+  }, [state]);
+
+  const saveNow = useCallback((): void => {
+    schedulerRef.current?.cancel();
+    persistNow(stateRef.current);
+  }, [persistNow]);
 
   // Boot: hydrate the log mirror from IndexedDB, resolve the offline delta,
   // and seed the baseline snapshot for a fresh run.
@@ -202,29 +227,21 @@ export function usePersistentGame(): UsePersistentGameReturn {
           saved.lastTimestampMs
         );
         setState(withUnlockedAchievements(resolution.state));
-        logOfflineContractExpiries(resolution, state);
+        logOfflineContractExpiries(resolution, stateRef.current);
         if (resolution.showWelcomeBack) setWelcomeBack(resolution);
       }
     };
 
     const handleVisibilityChange = (): void => {
       if (document.visibilityState === 'hidden') {
-        // Before hydration `state` is the pristine run: persisting it would wipe the real save.
-        if (!hydrated) return;
-        persistRun(state, Date.now()).catch(() => {
-          // IndexedDB failures are non-fatal.
-        });
+        saveNow();
       } else {
         void resolveOnWake();
       }
     };
 
     const handlePageHide = (): void => {
-      // A reload right after launch must not overwrite the save with the pristine pre-hydration state.
-      if (!hydrated) return;
-      persistRun(state, Date.now()).catch(() => {
-        // IndexedDB failures are non-fatal.
-      });
+      saveNow();
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -233,22 +250,18 @@ export function usePersistentGame(): UsePersistentGameReturn {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pagehide', handlePageHide);
     };
-  }, [state, hydrated]);
+  }, [saveNow]);
 
-  // Debounced snapshot while visible: force-closed sessions lose <= one interval.
-  useEffect(() => {
+  // The loaded run is already on disk, so the first hydrated state is a baseline, not a save.
+  useEffect((): void => {
     if (!hydrated || document.visibilityState !== 'visible') return;
-    if (debounceTimer.current !== null) clearTimeout(debounceTimer.current);
-    debounceTimer.current = setTimeout((): void => {
-      persistRun(state, Date.now()).catch(() => {
-        // IndexedDB failures are non-fatal.
-      });
-      debounceTimer.current = null;
-    }, DEBOUNCE_SNAPSHOT_MS);
-    return (): void => {
-      if (debounceTimer.current !== null) clearTimeout(debounceTimer.current);
-      debounceTimer.current = null;
-    };
+    const urgent = urgentSaveRef.current;
+    urgentSaveRef.current = false;
+    if (!baselineSavedRef.current) {
+      baselineSavedRef.current = true;
+      return;
+    }
+    schedulerRef.current?.schedule(state, urgent);
   }, [state, hydrated]);
 
   const acknowledgeWelcomeBack = useCallback((): void => {

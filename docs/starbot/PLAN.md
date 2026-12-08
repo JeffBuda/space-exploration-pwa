@@ -6,7 +6,7 @@ Work is split into workstreams. Each has one branch and one Draft PR. PRs are st
 
 | WS  | Name                                                                           | Branch                            | Depends on | Status   |
 | --- | ------------------------------------------------------------------------------ | --------------------------------- | ---------- | -------- |
-| W0  | Tick cadence, save rate, timer accuracy. These docs.                           | `w0/tick-cadence-and-persistence` | main       | ACTIVE   |
+| W0  | Tick cadence, save rate, timer accuracy. These docs.                           | `w0/tick-cadence-and-persistence` | main       | DONE     |
 | W1  | Cadence clicker cleanup.                                                       | `w1/cadence-clicker-engine`       | W0         | PLANNED  |
 | W2  | Tier 1 guards, stale lint message, comment policy.                             | `w2/tier1-guards`                 | W1         | PLANNED  |
 | W3  | Skeleton: `playkit` and `starbot` folders, ledger types, `SpokenText`, Tier 2. | `w3/skeleton-and-contracts`       | W2         | PLANNED  |
