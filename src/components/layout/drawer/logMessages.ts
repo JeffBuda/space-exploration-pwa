@@ -30,7 +30,6 @@ type Payload = Record<string, unknown>;
 const NOISE_ACTIONS: ReadonlySet<string> = new Set([
   'TICK',
   'TIME_SKIP_CLICK',
-  'SET_JAMMER_TUNING',
   'TOGGLE_SYSTEM_MENU',
   'TOGGLE_DEBUG_CONSOLE',
   'PLOT_ROUTE_NODE',
@@ -91,10 +90,18 @@ function describePirateLoss(entry: RawLogEntry): DescribedEntry {
   return made('pirates', `Pirates damaged the thrusters (−${energy} EN)`);
 }
 
+function describeJamResult(entry: RawLogEntry): DescribedEntry {
+  const jammed = entry.toPhase === 'IN_TRANSIT';
+  return made(
+    'pirates',
+    jammed ? 'Jammed the pirate signal' : 'The jammer failed; pirates closed in'
+  );
+}
+
 function describeD100Roll(entry: RawLogEntry): DescribedEntry {
-  const pirates = entry.stateDiff?.pirates?.next as
-    { lastRoll?: { roll: number; threshold: number; succeeded: boolean } | null } | undefined;
-  const rolled = pirates?.lastRoll;
+  const minigames = entry.stateDiff?.minigames?.next as
+    { lastAssist?: { roll: number; threshold: number; succeeded: boolean } | null } | undefined;
+  const rolled = minigames?.lastAssist;
   if (!rolled) return made('pirates', 'Rolled the d100');
   const verdict = rolled.succeeded ? 'the pirates let you go' : 'the pirates breached the hold';
   return made('pirates', `Rolled d100: ${rolled.roll} (needed ${rolled.threshold}+), ${verdict}`);
@@ -107,7 +114,8 @@ const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
   COMPLETE_CONTRACT: describeCompleteContract,
   ACKNOWLEDGE_PIRATE_LOSS: describePirateLoss,
   PIRATE_BREACH: () => made('pirates', 'Pirates breached the hold'),
-  ACCEPT_D100_ROLL: describeD100Roll,
+  MINIGAME_SUBMIT: describeJamResult,
+  MINIGAME_ASSIST: describeD100Roll,
   CANCEL_HOP: (e, _p, n) => made('travel', `Emergency drop: back at ${place(e, n)}`),
   ENTER_SPACEPORT: (e, _p, n) => made('travel', `Docked at ${place(e, n)} spaceport`),
   UNDOCK_TO_ORBIT: (e, _p, n) => made('travel', `Undocked from ${place(e, n)} spaceport`),

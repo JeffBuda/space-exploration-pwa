@@ -5,7 +5,7 @@ import type { GameState, ActiveHop } from '@/engine/gameStateMachine.types';
 import type { StarNode, RouteSummary } from '@/engine/mapTypes';
 
 import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
-import { INITIAL_PIRATE_AMBUSH } from '@/engine/signalJammer';
+import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 
 // Mock the dependencies
 vi.mock('@/lib/knownMap', () => ({
@@ -54,7 +54,7 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   elapsedSeconds: 0,
   descentRemainingSeconds: 0,
   scanRemainingSeconds: 0,
-  pirates: INITIAL_PIRATE_AMBUSH,
+  minigames: INITIAL_MINIGAMES,
   miningProgressSeconds: 0,
   milestones: INITIAL_MILESTONE_COUNTERS,
   unlockedAchievementIds: [],

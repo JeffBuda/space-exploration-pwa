@@ -22,11 +22,10 @@ import {
 import {
   GAME_CONSTANTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
-  SIGNAL_JAMMER,
   TOTAL_CODEX_ELEMENTS,
 } from './constants';
-import { INITIAL_PIRATE_AMBUSH, computeD100Roll, currentJammerRound } from './signalJammer';
-import type { EnemyWaveSpec } from './signalJammer.types';
+import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
+import { MINIGAMES } from './minigames/registry';
 import { winAmbush } from '@/test/pirateHelpers';
 import { FULL_PERIODIC_ELEMENTS } from './universeElements';
 import { generateUniverseFromSeed, type CelestialBody } from './universeGenerator';
@@ -262,6 +261,10 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
     ambushTriggeredThisLeg: true,
     cargo: { Fe: 4 },
     credits: 50,
+    minigames: {
+      ...INITIAL_MINIGAMES,
+      active: { kind: 'SIGNAL_JAMMER', key: 'invariants::jammer::1', attempt: 1 },
+    },
   }),
   PIRATE_LOSS: transit({
     gamePhase: 'PIRATE_LOSS',
@@ -333,8 +336,8 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   TIME_SKIP_CLICK: { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } },
   CANCEL_HOP: { type: 'CANCEL_HOP' },
   TRIGGER_PIRATE_AMBUSH: { type: 'TRIGGER_PIRATE_AMBUSH' },
-  SET_JAMMER_TUNING: { type: 'SET_JAMMER_TUNING', payload: { frequencyHz: 2 } },
-  ACCEPT_D100_ROLL: { type: 'ACCEPT_D100_ROLL' },
+  MINIGAME_SUBMIT: { type: 'MINIGAME_SUBMIT', payload: { log: { steps: 0, events: [] } } },
+  MINIGAME_ASSIST: { type: 'MINIGAME_ASSIST' },
   PIRATE_BREACH: { type: 'PIRATE_BREACH' },
   ACKNOWLEDGE_PIRATE_LOSS: {
     type: 'ACKNOWLEDGE_PIRATE_LOSS',
@@ -963,13 +966,17 @@ describe('TICK', () => {
   });
 
   describe('PIRATE_ENCOUNTER', () => {
-    it('the jammer window shrinks each tick, and an empty window is a breach (PIRATE_LOSS)', () => {
-      const mid = run(PHASE_STATES.PIRATE_ENCOUNTER, tick(3));
-      expect(mid.pirates.jammer?.remainingSeconds).toBe(SIGNAL_JAMMER.DURATION_SECONDS - 3);
-      expect(mid.gamePhase).toBe('PIRATE_ENCOUNTER');
-      const lost = run(mid, tick(20));
-      expect(lost.pirates.jammer).toBeNull();
-      expect(lost.gamePhase).toBe('PIRATE_LOSS');
+    it('ticks never decide the ambush: the minigame runs in the UI, not on engine time', () => {
+      const after = run(PHASE_STATES.PIRATE_ENCOUNTER, tick(60));
+      expect(after.gamePhase).toBe('PIRATE_ENCOUNTER');
+      expect(after.minigames).toBe(PHASE_STATES.PIRATE_ENCOUNTER.minigames);
+    });
+
+    it('a tick re-arms an encounter that reached the phase without an active minigame', () => {
+      const orphan = { ...PHASE_STATES.PIRATE_ENCOUNTER, minigames: INITIAL_MINIGAMES };
+      const healed = run(orphan, tick(1));
+      expect(healed.minigames.active?.kind).toBe('SIGNAL_JAMMER');
+      expect(healed.minigames.active?.attempt).toBe(1);
     });
   });
 
@@ -1078,7 +1085,7 @@ describe('CANCEL_HOP', () => {
   it('also clears an active ambush', () => {
     const r = run(PHASE_STATES.PIRATE_ENCOUNTER, { type: 'CANCEL_HOP' });
     expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(r.pirates.jammer).toBeNull();
+    expect(r.minigames.active).toBeNull();
   });
 
   it('without an activeHop is a no-op', () => {
@@ -1106,12 +1113,12 @@ describe('pirates', () => {
   });
 
   describe('TRIGGER_PIRATE_AMBUSH', () => {
-    it('fires on a non-Sol leg: PIRATE_ENCOUNTER, a flat jammer and a full window, flag set', () => {
+    it('fires on a non-Sol leg: PIRATE_ENCOUNTER, an attempt burned and keyed to the lane', () => {
       const r = run(ambushable, { type: 'TRIGGER_PIRATE_AMBUSH' });
       expect(r.gamePhase).toBe('PIRATE_ENCOUNTER');
       expect(r.ambushTriggeredThisLeg).toBe(true);
-      expect(r.pirates.jammer?.remainingSeconds).toBe(SIGNAL_JAMMER.DURATION_SECONDS);
-      expect(r.pirates.jammer?.tuning.engaged).toBe(false);
+      expect(r.minigames.active).toMatchObject({ kind: 'SIGNAL_JAMMER', attempt: 1 });
+      expect(r.minigames.attempts[`SIGNAL_JAMMER::${NODE_A}>${NODE_B}`]).toBe(1);
     });
 
     it('Sol is immune', () => {
@@ -1145,47 +1152,46 @@ describe('pirates', () => {
     });
   });
 
-  describe('SET_JAMMER_TUNING / ACCEPT_D100_ROLL / PIRATE_BREACH', () => {
-    const tune = (change: Partial<EnemyWaveSpec>): GameAction => ({
-      type: 'SET_JAMMER_TUNING',
-      payload: change,
+  describe('MINIGAME_SUBMIT / MINIGAME_ASSIST / PIRATE_BREACH', () => {
+    const encounter = PHASE_STATES.PIRATE_ENCOUNTER;
+    const active = encounter.minigames.active;
+    if (!active) throw new Error('test setup: the encounter fixture has no active minigame');
+    const submit = (log: unknown): GameAction => ({
+      type: 'MINIGAME_SUBMIT',
+      payload: { log: log as { steps: number; events: [] } },
     });
-    const wave = currentJammerRound(PHASE_STATES.PIRATE_ENCOUNTER).wave;
-    it('moving a slider engages the jammer and snaps it to the slider grid', () => {
-      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, tune({ frequencyHz: 99 }));
-      expect(r.gamePhase).toBe('PIRATE_ENCOUNTER');
-      expect(r.pirates.jammer?.tuning).toMatchObject({
-        engaged: true,
-        frequencyHz: SIGNAL_JAMMER.FREQUENCY_HZ.MAX,
-      });
-    });
-    it('locking both axes breaks free: IN_TRANSIT, round cleared, evasion counted', () => {
-      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, tune(wave));
+    it('a winning log breaks free: IN_TRANSIT, minigame cleared, evasion counted', () => {
+      const r = run(encounter, submit(MINIGAMES.SIGNAL_JAMMER.solve(active.key)));
       expect(r.gamePhase).toBe('IN_TRANSIT');
-      expect(r.pirates.jammer).toBeNull();
-      expect(r.milestones.piratesEvadedCount).toBe(
-        PHASE_STATES.PIRATE_ENCOUNTER.milestones.piratesEvadedCount + 1
-      );
+      expect(r.minigames.active).toBeNull();
+      expect(r.milestones.piratesEvadedCount).toBe(encounter.milestones.piratesEvadedCount + 1);
     });
-    it('tuning outside an ambush is inert', () => {
+    it('an empty log (AFK) or junk is a loss', () => {
+      for (const log of [{ steps: 0, events: [] }, 'junk', null, { steps: -1, events: 5 }]) {
+        const r = run(encounter, submit(log));
+        expect(r.gamePhase).toBe('PIRATE_LOSS');
+        expect(r.minigames.active).toBeNull();
+      }
+    });
+    it('submitting outside an ambush is inert', () => {
       const state = PHASE_STATES.IN_TRANSIT;
-      expect(run(state, tune(wave))).toBe(state);
+      expect(run(state, submit(MINIGAMES.SIGNAL_JAMMER.solve(active.key)))).toBe(state);
     });
-    it('ACCEPT_D100_ROLL resolves the ambush by the seeded roll and records it', () => {
-      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, { type: 'ACCEPT_D100_ROLL' });
-      const roll = computeD100Roll(PHASE_STATES.PIRATE_ENCOUNTER);
-      expect(r.pirates.lastRoll).toEqual(roll);
+    it('MINIGAME_ASSIST resolves the ambush by the seeded roll and records it', () => {
+      const r = run(encounter, { type: 'MINIGAME_ASSIST' });
+      const roll = MINIGAMES.SIGNAL_JAMMER.assistRoll(active.key);
+      expect(r.minigames.lastAssist).toEqual(roll);
       expect(r.gamePhase).toBe(roll.succeeded ? 'IN_TRANSIT' : 'PIRATE_LOSS');
-      expect(r.pirates.jammer).toBeNull();
+      expect(r.minigames.active).toBeNull();
     });
-    it('ACCEPT_D100_ROLL outside an ambush is inert', () => {
+    it('MINIGAME_ASSIST outside an ambush is inert', () => {
       const state = PHASE_STATES.IN_TRANSIT;
-      expect(run(state, { type: 'ACCEPT_D100_ROLL' })).toBe(state);
+      expect(run(state, { type: 'MINIGAME_ASSIST' })).toBe(state);
     });
-    it('PIRATE_BREACH → PIRATE_LOSS and clears the round', () => {
-      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, { type: 'PIRATE_BREACH' });
+    it('PIRATE_BREACH → PIRATE_LOSS and clears the minigame', () => {
+      const r = run(encounter, { type: 'PIRATE_BREACH' });
       expect(r.gamePhase).toBe('PIRATE_LOSS');
-      expect(r.pirates.jammer).toBeNull();
+      expect(r.minigames.active).toBeNull();
     });
   });
 
@@ -1463,7 +1469,7 @@ describe('RESET_NEW_RUN', () => {
     routeSlots: { a: [NODE_A] },
     descentRemainingSeconds: 4,
     scanRemainingSeconds: 5,
-    pirates: { ...INITIAL_PIRATE_AMBUSH, ambushCount: 3 },
+    minigames: { ...INITIAL_MINIGAMES, attempts: { 'SIGNAL_JAMMER::a>b': 3 } },
   });
 
   it('rebuilds a fresh deterministic universe and resets all progress', () => {
@@ -1486,7 +1492,7 @@ describe('RESET_NEW_RUN', () => {
       routeSlots: {},
       descentRemainingSeconds: 0,
       scanRemainingSeconds: 0,
-      pirates: INITIAL_PIRATE_AMBUSH,
+      minigames: INITIAL_MINIGAMES,
     });
     expect(r.originalSeed).not.toBe(dirty.originalSeed);
     expect(r.universeNodes).toEqual(generateUniverseFromSeed(r.originalSeed).universeNodes);

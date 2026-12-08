@@ -16,7 +16,6 @@ import {
   TOTAL_CODEX_ELEMENTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
   GAME_CONSTANTS,
-  SIGNAL_JAMMER,
 } from './constants';
 import { getDirectNeighborIds } from './starMapDiscovery';
 import { assertValidDiscoveryInvariants } from '@/test/discoveryInvariants';
@@ -544,14 +543,21 @@ describe('PIRATE_ENCOUNTER', () => {
     freshState({
       gamePhase: 'PIRATE_ENCOUNTER',
       activeHop: hop('alpha', 'beta', 30, 5),
+      minigames: {
+        attempts: {},
+        lastAssist: null,
+        active: { kind: 'SIGNAL_JAMMER', key: 'unit::jammer::1', attempt: 1 },
+      },
       ...overrides,
     });
 
-  it('SET_JAMMER_TUNING off the carrier keeps the ambush going; on it, resumes IN_TRANSIT', () => {
+  it('MINIGAME_SUBMIT: a losing log keeps nothing; a winning log resumes IN_TRANSIT', () => {
     const state = encounter();
-    const off = gameReducer(state, { type: 'SET_JAMMER_TUNING', payload: { frequencyHz: 1 } });
-    expect(off.gamePhase).toBe('PIRATE_ENCOUNTER');
-    expect(off.pirates.jammer?.tuning.engaged).toBe(true);
+    const lost = gameReducer(state, {
+      type: 'MINIGAME_SUBMIT',
+      payload: { log: { steps: 0, events: [] } },
+    });
+    expect(lost.gamePhase).toBe('PIRATE_LOSS');
     expect(winAmbush(state).gamePhase).toBe('IN_TRANSIT');
   });
 
@@ -562,7 +568,7 @@ describe('PIRATE_ENCOUNTER', () => {
     expect(result.currentEnergy).toBe(50);
     expect(result.cargo).toEqual({ Fe: 3 });
     expect(result.activeHop).toEqual(state.activeHop);
-    expect(result.pirates.jammer).toBeNull();
+    expect(result.minigames.active).toBeNull();
   });
 
   it('TIME_SKIP_CLICK cannot buy the player out of an ambush', () => {
@@ -576,24 +582,14 @@ describe('PIRATE_ENCOUNTER', () => {
     expect(gameReducer(state, { type: 'PIRATE_BREACH' }).gamePhase).toBe('PIRATE_LOSS');
   });
 
-  it('TICK: the jammer window shrinks without resolving the ambush', () => {
+  it('TICK never resolves the ambush: the minigame runs in the UI', () => {
     const state = deepFreeze(encounter());
-    const result = gameReducer(state, {
-      type: 'TICK',
-      payload: { deltaMs: 2000, deltaSeconds: 2 },
-    });
-    expect(result.gamePhase).toBe('PIRATE_ENCOUNTER');
-    expect(result.pirates.jammer?.remainingSeconds).toBe(SIGNAL_JAMMER.DURATION_SECONDS - 2);
-  });
-
-  it('TICK running the window out → PIRATE_LOSS', () => {
-    const state = deepFreeze(encounter({ cargo: {} }));
     const result = gameReducer(state, {
       type: 'TICK',
       payload: { deltaMs: 30000, deltaSeconds: 30 },
     });
-    expect(result.gamePhase).toBe('PIRATE_LOSS');
-    expect(result.pirates.jammer).toBeNull();
+    expect(result.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(result.minigames.active).toEqual(state.minigames.active);
   });
 
   it('a TICK mid-ambush never moves the hop', () => {
@@ -605,15 +601,15 @@ describe('PIRATE_ENCOUNTER', () => {
     expect(result.activeHop).toEqual(state.activeHop);
   });
 
-  it('ambush expiry on an empty hold, then acknowledging, costs exactly 5 EN and resumes transit', () => {
+  it('a failed jam on an empty hold, then acknowledging, costs exactly 5 EN and resumes transit', () => {
     const state = deepFreeze(encounter({ currentEnergy: 50, cargo: {} }));
     const lost = gameReducer(state, {
-      type: 'TICK',
-      payload: { deltaMs: 30000, deltaSeconds: 30 },
+      type: 'MINIGAME_SUBMIT',
+      payload: { log: { steps: 600, events: [] } },
     });
     expect(lost.gamePhase).toBe('PIRATE_LOSS');
-    // Solar regen keeps ticking during the ambush; the penalty applies on acknowledge only.
-    expect(lost.currentEnergy).toBeGreaterThanOrEqual(50);
+    // The penalty applies on acknowledge only.
+    expect(lost.currentEnergy).toBe(50);
 
     const resumed = gameReducer(lost, {
       type: 'ACKNOWLEDGE_PIRATE_LOSS',
@@ -1165,8 +1161,8 @@ describe('purity (zero mutation)', () => {
       },
       { type: 'CANCEL_HOP' },
       { type: 'TRIGGER_PIRATE_AMBUSH' },
-      { type: 'SET_JAMMER_TUNING', payload: { frequencyHz: 3 } },
-      { type: 'ACCEPT_D100_ROLL' },
+      { type: 'MINIGAME_SUBMIT', payload: { log: { steps: 0, events: [] } } },
+      { type: 'MINIGAME_ASSIST' },
       { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } },
       { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'earth' } },
       { type: 'APPROACH_LANDING' },

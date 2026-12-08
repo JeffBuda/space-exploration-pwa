@@ -721,6 +721,7 @@ export const PirateEncounter: Story = {
           locks={{ frequency: true, period: false }}
           remainingSeconds={6.4}
           onTune={() => {}}
+          onStep={() => () => {}}
         />
       )}
     </DemoShell>

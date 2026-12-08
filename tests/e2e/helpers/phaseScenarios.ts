@@ -3,7 +3,8 @@
  * geometry contracts (browser-controls.spec.ts) and the layout audit
  * (layout-audit.spec.ts) walk exactly the same screens.
  */
-import type { GameState } from '../../../src/lib/universe';
+import type { Page } from '@playwright/test';
+import { MINIGAMES, jammerConfigFor, type GameState } from '../../../src/lib/universe';
 import {
   buildSeedState,
   getFirstNeighborId,
@@ -17,19 +18,40 @@ export const N2 = getSecondNeighborId();
 export const UNSAFE = getUnsafeBody();
 export const SAFE = getSafeSolBody();
 
-/** The carrier a seeded Signal Jammer round asks the player to match. */
-export const JAMMER_CARRIER = { frequencyHz: 3, periodMs: 500 } as const;
+const JAMMER_KEY = 'e2e::jammer::1';
 
-/** A Signal Jammer round with a long window, so geometry checks outlast the 10s timer. */
-export const LONG_AMBUSH_PIRATES: GameState['pirates'] = {
-  ambushCount: 1,
-  jammer: {
-    wave: JAMMER_CARRIER,
-    tuning: { frequencyHz: 1, periodMs: 200, engaged: false },
-    remainingSeconds: 3600,
-  },
-  lastRoll: null,
+/** The carrier the seeded Signal Jammer run asks the player to match. */
+const carrierWave = jammerConfigFor(JAMMER_KEY).wave;
+export const JAMMER_CARRIER = {
+  frequencyHz: carrierWave.frequencyTenths / 10,
+  periodMs: carrierWave.periodMs,
+} as const;
+
+/** An active Signal Jammer run; the sim plays in the browser, the key fixes its carrier and d100. */
+export const JAMMER_RUN: GameState['minigames'] = {
+  attempts: {},
+  active: { kind: 'SIGNAL_JAMMER', key: JAMMER_KEY, attempt: 1 },
+  lastAssist: null,
 };
+
+/**
+ * A minigame sim plays in animation-frame time, so a geometry spec that lingers on its screen
+ * would watch the run end. Handing every frame callback the same timestamp holds the run at
+ * step 0 while real timers, transitions and the drawer keep working.
+ */
+export async function holdMinigameClock(page: Page, phase: string): Promise<void> {
+  if (phase !== 'PIRATE_ENCOUNTER') return;
+  await page.addInitScript(() => {
+    const original = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) =>
+      original(() => {
+        callback(0);
+      });
+  });
+}
+
+/** What the d100 assist rolls for the seeded run. */
+export const JAMMER_ASSIST = MINIGAMES.SIGNAL_JAMMER.assistRoll(JAMMER_KEY);
 
 export function baseSeed(overrides: Partial<GameState> = {}): GameState {
   return buildSeedState({
@@ -90,7 +112,7 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
     state: {
       ...hubSeed,
       gamePhase: 'PIRATE_ENCOUNTER',
-      pirates: LONG_AMBUSH_PIRATES,
+      minigames: JAMMER_RUN,
       activeHop: hopN1toN2,
     },
     dock: true,
