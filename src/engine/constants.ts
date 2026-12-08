@@ -57,6 +57,13 @@ export const PIRATE_EVASION = {
   MAX_COMBO_TIER: 10,
 } as const;
 
+/** Milliseconds between `TICK` actions: idle screens, timed progress bars, the pirate reflex phase. */
+export const TICK_CADENCE_MS = {
+  IDLE: 1000,
+  TIMED: 250,
+  REFLEX: 100,
+} as const;
+
 /** Energy drained (clamped at 0) when pirates breach an empty cargo hold. */
 export const PIRATE_EMPTY_HOLD_ENERGY_PENALTY = 5;
 
