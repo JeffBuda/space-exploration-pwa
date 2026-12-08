@@ -104,7 +104,7 @@ Risk classes: `read` runs at once. `navigate` runs after a short echo. `spend` a
 ## Cadence clicker (W1)
 
 - A pure module in `src/engine` owns the combo rules: decay window, tier cap, skip size, and the tracker functions.
-- The `TIME_SKIP_CLICK` and `EVASIVE_MANEUVERS` payload stays `{comboTier}`. The reducers clamp it.
+- The `TIME_SKIP_CLICK` payload stays `{comboTier}`. The reducer clamps it.
 - A hook holds the tracker for a button. `CadenceClickerButton` renders it and forwards taps.
 - Tap timing stays outside the reducer. Moving it in needs timestamps in the payload and changes the solver (CLK-006).
 

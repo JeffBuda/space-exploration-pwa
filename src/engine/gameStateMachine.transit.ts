@@ -4,8 +4,9 @@
  */
 import { lookup, omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
-import { PIRATE_EMPTY_HOLD_ENERGY_PENALTY, PIRATE_EVASION } from './constants';
-import { clampComboTier, skipSecondsForTier } from './tapCombo';
+import { PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
+import { skipSecondsForTier } from './tapCombo';
+import { beginAmbush, breachAmbush } from './gameStateMachine.jammer';
 import { applyArrivalDiscovery } from './starMapDiscovery';
 import { advanceRouteAfterArrival } from './routeEngine';
 import {
@@ -141,7 +142,7 @@ export function handleTimeSkipClick(state: GameState, action: GameAction): GameS
     case 'LANDED_MINING':
       next = advanceMiningTime(next, skip);
       break;
-    case 'PIRATE_ENCOUNTER': // the ambush is fought with EVASIVE_MANEUVERS, not time-skips
+    case 'PIRATE_ENCOUNTER': // the ambush is fought with the jammer, not time-skips
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
@@ -171,7 +172,7 @@ export function handleCancelHop(state: GameState): GameState {
     activeRoute: [],
     activeHop: null,
     ambushTriggeredThisLeg: false,
-    evasionProgress: 0,
+    pirates: { ...state.pirates, jammer: null },
     gamePhase: 'STAR_SYSTEM_HUB',
   };
 }
@@ -182,41 +183,13 @@ export function handleTriggerPirateAmbush(state: GameState): GameState {
   // Sol is pirate-immune; an ambush can only fire once per leg.
   if (hop.fromNodeId === 'sol') return state;
   if (state.ambushTriggeredThisLeg) return state;
-  return {
-    ...state,
-    ambushTriggeredThisLeg: true,
-    gamePhase: 'PIRATE_ENCOUNTER',
-    evasionProgress: PIRATE_EVASION.START,
-  };
+  return beginAmbush({ ...state, ambushTriggeredThisLeg: true });
 }
 
 // ── Pirate encounter ─────────────────────────────────────────────────────────
 
-/** Meter points one Evasive Maneuvers tap adds: the base gain plus a capped combo bonus. */
-function evasionTapGain(comboTier: number): number {
-  const tier = Math.min(clampComboTier(comboTier), PIRATE_EVASION.MAX_COMBO_TIER);
-  return PIRATE_EVASION.TAP_GAIN * (1 + tier * PIRATE_EVASION.COMBO_BONUS_PER_TIER);
-}
-
-/**
- * One player tap in the ambush tug-of-war. Reaching 100 breaks free: the hop resumes
- * and the evaded-pirates milestone counts. Taps outside an ambush are ignored.
- */
-export function handleEvasiveManeuvers(state: GameState, action: GameAction): GameState {
-  if (state.gamePhase !== 'PIRATE_ENCOUNTER') return state;
-  const { comboTier } = (action as Extract<GameAction, { type: 'EVASIVE_MANEUVERS' }>).payload;
-  const progress = Math.min(100, state.evasionProgress + evasionTapGain(comboTier));
-  if (progress < 100) return { ...state, evasionProgress: progress };
-  return {
-    ...state,
-    gamePhase: 'IN_TRANSIT',
-    evasionProgress: 0,
-    milestones: bumpMilestone(state.milestones, 'piratesEvadedCount'),
-  };
-}
-
 export function handlePirateBreach(state: GameState): GameState {
-  return { ...state, gamePhase: 'PIRATE_LOSS', evasionProgress: 0 };
+  return breachAmbush(state);
 }
 
 // ── Pirate loss ──────────────────────────────────────────────────────────────
@@ -253,7 +226,6 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
     return {
       ...next,
       ambushTriggeredThisLeg: false,
-      evasionProgress: 0,
       lastSpaceportSystemId: destinationHasSpaceport
         ? state.currentLocationId
         : state.lastSpaceportSystemId,

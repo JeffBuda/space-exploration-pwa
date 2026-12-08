@@ -17,6 +17,20 @@ export const N2 = getSecondNeighborId();
 export const UNSAFE = getUnsafeBody();
 export const SAFE = getSafeSolBody();
 
+/** The carrier a seeded Signal Jammer round asks the player to match. */
+export const JAMMER_CARRIER = { frequencyHz: 3, periodMs: 500 } as const;
+
+/** A Signal Jammer round with a long window, so geometry checks outlast the 10s timer. */
+export const LONG_AMBUSH_PIRATES: GameState['pirates'] = {
+  ambushCount: 1,
+  jammer: {
+    wave: JAMMER_CARRIER,
+    tuning: { frequencyHz: 1, periodMs: 200, engaged: false },
+    remainingSeconds: 3600,
+  },
+  lastRoll: null,
+};
+
 export function baseSeed(overrides: Partial<GameState> = {}): GameState {
   return buildSeedState({
     credits: 100,
@@ -76,7 +90,7 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
     state: {
       ...hubSeed,
       gamePhase: 'PIRATE_ENCOUNTER',
-      evasionProgress: 90, // near-full so geometry checks outlast the pirates draining it
+      pirates: LONG_AMBUSH_PIRATES,
       activeHop: hopN1toN2,
     },
     dock: true,

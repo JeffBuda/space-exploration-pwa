@@ -8,7 +8,11 @@ const names: ObjectiveNames = {
 };
 
 const CASES: readonly (readonly [Objective, string, string])[] = [
-  [{ kind: 'EVADE_PIRATES' }, 'Evade the pirates', 'Tap Evasive Maneuvers until the meter fills.'],
+  [
+    { kind: 'EVADE_PIRATES' },
+    'Evade the pirates',
+    'Tune the jammer to the red signal, or roll d100.',
+  ],
   [
     { kind: 'COMPLETE_CONTRACT', contractId: 'c' },
     'Deliver your contract',

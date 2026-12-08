@@ -454,37 +454,46 @@ describe('LANDED_MINING dock', () => {
 describe('PIRATE_ENCOUNTER', () => {
   const ambush = {
     activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 300, energyCost: 72 },
-    evasionProgress: 50,
+    pirates: {
+      ambushCount: 1,
+      jammer: {
+        wave: { frequencyHz: 3, periodMs: 500 },
+        tuning: { frequencyHz: 1, periodMs: 200, engaged: false },
+        remainingSeconds: 7.5,
+      },
+      lastRoll: null,
+    },
   };
+  const playerActions = () => dispatch.mock.calls.map(([a]) => a).filter((a) => a.type !== 'TICK');
 
-  it('is a docked ambush screen whose one CTA is Evasive Maneuvers!', () => {
+  it('is a docked ambush screen whose one CTA is the d100 skip', () => {
     renderPhase('PIRATE_ENCOUNTER', ambush);
     expect(screen.getByText('Pirate Interception!')).toBeInTheDocument();
     expect(screen.getByTestId('pirate-ambush-overlay')).toBeInTheDocument();
     expect(hud()).toHaveTextContent('Pirate Ambush');
     expect(hud()).toHaveTextContent('+1.0 EN/m');
     expect(within(dock()).getAllByRole('button')).toHaveLength(1);
-    expect(screen.getByRole('progressbar', { name: 'Evasion progress' })).toBeInTheDocument();
-    expect(screen.getByText('50%')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Jamming window' })).toBeInTheDocument();
+    expect(screen.getByText('7.5s')).toBeInTheDocument();
   });
 
-  it('every tap dispatches EVASIVE_MANEUVERS with the cadence combo tier (never a loss)', async () => {
+  it('shows the carrier and the jammer the engine owns', () => {
+    renderPhase('PIRATE_ENCOUNTER', ambush);
+    expect(screen.getByText('Red: 3 Hz · 500 ms')).toBeInTheDocument();
+    expect(screen.getByText('Green: flat')).toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: 'Jammer frequency' })).toHaveValue('1');
+  });
+
+  it('moving a jammer slider dispatches SET_JAMMER_TUNING for that axis only', async () => {
+    renderPhase('PIRATE_ENCOUNTER', ambush);
+    await userEvent.click(screen.getByRole('button', { name: 'Increase Jammer frequency' }));
+    expect(playerActions()).toEqual([{ type: 'SET_JAMMER_TUNING', payload: { frequencyHz: 1.1 } }]);
+  });
+
+  it('the d100 button dispatches ACCEPT_D100_ROLL', async () => {
     renderPhase('PIRATE_ENCOUNTER', { ...ambush, cargo: { Fe: 3 } });
-    const evade = dockButton(/Evasive Maneuvers!/);
-    await userEvent.click(evade);
-    await userEvent.click(evade);
-    await userEvent.click(evade);
-    // Ignore the app's free-running TICK clock; only player actions matter here.
-    const actions = dispatch.mock.calls.map(([a]) => a).filter((a) => a.type !== 'TICK');
-    expect(actions.map((a) => a.type)).toEqual(Array(3).fill('EVASIVE_MANEUVERS'));
-    expect(actions.map((a) => (a as { payload: { comboTier: number } }).payload)).toEqual(
-      actions.map((_, tier) => ({ comboTier: tier }))
-    );
-  });
-
-  it('shows the meter the engine owns (it drops under pirate pressure)', () => {
-    renderPhase('PIRATE_ENCOUNTER', { ...ambush, evasionProgress: 18 });
-    expect(screen.getByText('18%')).toBeInTheDocument();
+    await userEvent.click(dockButton(/Roll d100 instead/));
+    expect(playerActions()).toEqual([{ type: 'ACCEPT_D100_ROLL' }]);
   });
 });
 

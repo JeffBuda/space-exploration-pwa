@@ -1,11 +1,10 @@
 import { gameReducer } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
+import { currentJammerRound } from '@/engine/signalJammer';
 
-/** Tap Evasive Maneuvers at full combo until the ambush ends (the player wins the tug-of-war). */
+/** Tune the jammer onto the pirates' carrier so the ambush ends in the player's favour. */
 export function winAmbush(state: GameState): GameState {
-  let next = state;
-  for (let taps = 0; taps < 50 && next.gamePhase === 'PIRATE_ENCOUNTER'; taps += 1) {
-    next = gameReducer(next, { type: 'EVASIVE_MANEUVERS', payload: { comboTier: 10 } });
-  }
-  return next;
+  if (state.gamePhase !== 'PIRATE_ENCOUNTER') return state;
+  const { wave } = currentJammerRound(state);
+  return gameReducer(state, { type: 'SET_JAMMER_TUNING', payload: wave });
 }

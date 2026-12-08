@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { GAME_CONSTANTS, PIRATE_EVASION } from './constants';
+import { GAME_CONSTANTS } from './constants';
 import { createInitialGameState, gameReducer, type GameState } from './gameStateMachine';
 import { clampComboTier, NO_COMBO, registerTap, skipSecondsForTier } from './tapCombo';
 
@@ -107,24 +107,5 @@ describe('TIME_SKIP_CLICK clamps the tier it receives', () => {
     expect(skipped(-3)).toBe(1);
     expect(skipped(Number.NaN)).toBe(1);
     expect(skipped(3.9)).toBe(skipSecondsForTier(3));
-  });
-});
-
-describe('EVASIVE_MANEUVERS clamps the tier it receives', () => {
-  const ambush: GameState = {
-    ...createInitialGameState('tap-combo'),
-    gamePhase: 'PIRATE_ENCOUNTER',
-    evasionProgress: 10,
-  };
-  const gained = (comboTier: number): number =>
-    gameReducer(ambush, { type: 'EVASIVE_MANEUVERS', payload: { comboTier } }).evasionProgress - 10;
-
-  it('caps the bonus at the pirate tier cap', () => {
-    expect(gained(99)).toBe(gained(PIRATE_EVASION.MAX_COMBO_TIER));
-  });
-
-  it('gives the base gain for NaN or negative tiers', () => {
-    expect(gained(Number.NaN)).toBe(PIRATE_EVASION.TAP_GAIN);
-    expect(gained(-5)).toBe(PIRATE_EVASION.TAP_GAIN);
   });
 });

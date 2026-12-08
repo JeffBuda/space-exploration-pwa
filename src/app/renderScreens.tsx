@@ -292,11 +292,11 @@ export function renderShellScreen(
       );
     case 'PIRATE_ENCOUNTER': {
       return shell(
-        renderPirateEncounter(state),
+        renderPirateEncounter(state, (change) =>
+          view.dispatch({ type: 'SET_JAMMER_TUNING', payload: change })
+        ),
         <PirateScreenActionDock
-          onEvasiveManeuvers={(comboTier) =>
-            view.dispatch({ type: 'EVASIVE_MANEUVERS', payload: { comboTier } })
-          }
+          onAcceptD100Roll={() => view.dispatch({ type: 'ACCEPT_D100_ROLL' })}
         />
       );
     }

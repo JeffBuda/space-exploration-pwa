@@ -11,8 +11,9 @@
  * serialization so the pure layers stay framework-free.
  */
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
-import { PIRATE_EVASION } from '@/engine/constants';
+import { INITIAL_PIRATE_AMBUSH } from '@/engine/signalJammer';
 import { deadlineBucketForSeconds } from '@/engine/contractEngine';
+import { omitKey } from '@/lib/records';
 
 const DB_NAME = 'space_idle_db';
 const STORE_NAME = 'gameState';
@@ -105,7 +106,7 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
 function toValidPersistedRun(value: unknown): PersistedRun | null {
   const run = value as { state?: unknown; lastTimestampMs?: unknown } | null | undefined;
   if (run === null || run === undefined || typeof run !== 'object') return null;
-  const state = withEvasionDefaults(withProbeDefaults(withContractDefaults(run.state)));
+  const state = withPirateDefaults(withProbeDefaults(withContractDefaults(run.state)));
   return isValidGameState(state) && isValidTimestamp(run.lastTimestampMs)
     ? ({ ...run, state } as PersistedRun)
     : null;
@@ -159,15 +160,14 @@ function withProbeDefaults(state: unknown): unknown {
 }
 
 /**
- * Save migration: ambushes used to be a countdown (`ambushRemainingSeconds`); they are now
- * a 0-100 evasion meter. A save frozen mid-ambush restarts the tug-of-war at the start line.
+ * Save migration: ambushes were a countdown, then an evasion meter; they are now a Signal
+ * Jammer round under `pirates`. A save frozen mid-ambush gets a fresh round on its next tick.
  */
-function withEvasionDefaults(state: unknown): unknown {
+function withPirateDefaults(state: unknown): unknown {
   if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
-  const legacy = { ...(state as Record<string, unknown>) };
-  delete legacy.ambushRemainingSeconds;
-  const start = legacy.gamePhase === 'PIRATE_ENCOUNTER' ? PIRATE_EVASION.START : 0;
-  return { ...legacy, evasionProgress: legacy.evasionProgress ?? start };
+  const record = state as Record<string, unknown>;
+  const current = omitKey(omitKey(record, 'ambushRemainingSeconds'), 'evasionProgress');
+  return { ...current, pirates: current.pirates ?? INITIAL_PIRATE_AMBUSH };
 }
 
 // ── Save export / import (JSON) ───────────────────────────────────────────────
@@ -203,7 +203,7 @@ export function importSave(json: string): PersistedRun | null {
   if (parsed === null || typeof parsed !== 'object') return null;
   const migrated = {
     ...parsed,
-    state: withEvasionDefaults(
+    state: withPirateDefaults(
       withProbeDefaults(withContractDefaults((parsed as { state?: unknown }).state))
     ),
   };

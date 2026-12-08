@@ -16,7 +16,7 @@ import {
   TOTAL_CODEX_ELEMENTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
   GAME_CONSTANTS,
-  PIRATE_EVASION,
+  SIGNAL_JAMMER,
 } from './constants';
 import { getDirectNeighborIds } from './starMapDiscovery';
 import { assertValidDiscoveryInvariants } from '@/test/discoveryInvariants';
@@ -547,28 +547,26 @@ describe('PIRATE_ENCOUNTER', () => {
       ...overrides,
     });
 
-  it('EVASIVE_MANEUVERS taps fill the meter and, at 100, resume IN_TRANSIT', () => {
-    const state = encounter({ evasionProgress: 50 });
-    const tapped = gameReducer(state, { type: 'EVASIVE_MANEUVERS', payload: { comboTier: 0 } });
-    expect(tapped.gamePhase).toBe('PIRATE_ENCOUNTER');
-    expect(tapped.evasionProgress).toBeGreaterThan(50);
+  it('SET_JAMMER_TUNING off the carrier keeps the ambush going; on it, resumes IN_TRANSIT', () => {
+    const state = encounter();
+    const off = gameReducer(state, { type: 'SET_JAMMER_TUNING', payload: { frequencyHz: 1 } });
+    expect(off.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(off.pirates.jammer?.tuning.engaged).toBe(true);
     expect(winAmbush(state).gamePhase).toBe('IN_TRANSIT');
   });
 
   it('breaking free keeps energy, cargo and the hop intact (no loss penalty)', () => {
-    const state = deepFreeze(
-      encounter({ currentEnergy: 50, cargo: { Fe: 3 }, evasionProgress: 99 })
-    );
-    const result = gameReducer(state, { type: 'EVASIVE_MANEUVERS', payload: { comboTier: 0 } });
+    const state = deepFreeze(encounter({ currentEnergy: 50, cargo: { Fe: 3 } }));
+    const result = winAmbush(state);
     expect(result.gamePhase).toBe('IN_TRANSIT');
     expect(result.currentEnergy).toBe(50);
     expect(result.cargo).toEqual({ Fe: 3 });
     expect(result.activeHop).toEqual(state.activeHop);
-    expect(result.evasionProgress).toBe(0);
+    expect(result.pirates.jammer).toBeNull();
   });
 
   it('TIME_SKIP_CLICK cannot buy the player out of an ambush', () => {
-    const state = deepFreeze(encounter({ evasionProgress: 50 }));
+    const state = deepFreeze(encounter());
     const result = gameReducer(state, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 10 } });
     expect(result).toBe(state);
   });
@@ -578,28 +576,28 @@ describe('PIRATE_ENCOUNTER', () => {
     expect(gameReducer(state, { type: 'PIRATE_BREACH' }).gamePhase).toBe('PIRATE_LOSS');
   });
 
-  it('TICK: the pirates drain the evasion meter without resolving the ambush', () => {
-    const state = deepFreeze(encounter({ evasionProgress: 50 }));
+  it('TICK: the jammer window shrinks without resolving the ambush', () => {
+    const state = deepFreeze(encounter());
     const result = gameReducer(state, {
       type: 'TICK',
       payload: { deltaMs: 2000, deltaSeconds: 2 },
     });
     expect(result.gamePhase).toBe('PIRATE_ENCOUNTER');
-    expect(result.evasionProgress).toBe(50 - 2 * PIRATE_EVASION.PRESSURE_PER_SECOND);
+    expect(result.pirates.jammer?.remainingSeconds).toBe(SIGNAL_JAMMER.DURATION_SECONDS - 2);
   });
 
-  it('TICK draining the meter to 0 → PIRATE_LOSS (clamped at 0)', () => {
-    const state = deepFreeze(encounter({ evasionProgress: 5, cargo: {} }));
+  it('TICK running the window out → PIRATE_LOSS', () => {
+    const state = deepFreeze(encounter({ cargo: {} }));
     const result = gameReducer(state, {
       type: 'TICK',
       payload: { deltaMs: 30000, deltaSeconds: 30 },
     });
     expect(result.gamePhase).toBe('PIRATE_LOSS');
-    expect(result.evasionProgress).toBe(0);
+    expect(result.pirates.jammer).toBeNull();
   });
 
   it('a TICK mid-ambush never moves the hop', () => {
-    const state = deepFreeze(encounter({ evasionProgress: 50 }));
+    const state = deepFreeze(encounter());
     const result = gameReducer(state, {
       type: 'TICK',
       payload: { deltaMs: 1000, deltaSeconds: 1 },
@@ -608,7 +606,7 @@ describe('PIRATE_ENCOUNTER', () => {
   });
 
   it('ambush expiry on an empty hold, then acknowledging, costs exactly 5 EN and resumes transit', () => {
-    const state = deepFreeze(encounter({ currentEnergy: 50, cargo: {}, evasionProgress: 30 }));
+    const state = deepFreeze(encounter({ currentEnergy: 50, cargo: {} }));
     const lost = gameReducer(state, {
       type: 'TICK',
       payload: { deltaMs: 30000, deltaSeconds: 30 },
@@ -1167,7 +1165,8 @@ describe('purity (zero mutation)', () => {
       },
       { type: 'CANCEL_HOP' },
       { type: 'TRIGGER_PIRATE_AMBUSH' },
-      { type: 'EVASIVE_MANEUVERS', payload: { comboTier: 0 } },
+      { type: 'SET_JAMMER_TUNING', payload: { frequencyHz: 3 } },
+      { type: 'ACCEPT_D100_ROLL' },
       { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } },
       { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'earth' } },
       { type: 'APPROACH_LANDING' },

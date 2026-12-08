@@ -2,9 +2,10 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { getPortMarket } from '../../src/lib/market';
 import { ELEMENTS } from '../../src/lib/elements';
 import { cycleDurationForRarity, formatDuration, getElementBySymbol } from '../../src/lib/game';
-import { computeRouteSummary, type GameState } from '../../src/lib/universe';
+import { computeD100Roll, computeRouteSummary, type GameState } from '../../src/lib/universe';
 import { hudNumber } from './helpers/hud';
 import { seedGameRun } from './helpers/seedIndexedDb';
+import { JAMMER_CARRIER, LONG_AMBUSH_PIRATES } from './helpers/phaseScenarios';
 import {
   INITIAL_KNOWN_IDS,
   UAT_UNIVERSE,
@@ -559,9 +560,9 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
   });
 });
 
-// ── UAT 5 — Pirate Ambush Evasion ───────────────────────────────────────────
-// The empty-hold breach (meter drained to 0 → -5 EN) is covered by the engine tests in
-// gameStateMachine.test.ts and the PirateLossScreen component test.
+// ── UAT 5 — Pirate Ambush: Signal Jammer ───────────────────────────────────
+// The empty-hold breach (-5 EN) is covered by the engine tests in gameStateMachine.test.ts
+// and the PirateLossScreen component test.
 
 const pirateOriginId = getFirstNeighborId();
 const pirateDestId = getSecondNeighborId();
@@ -569,7 +570,6 @@ const pirateOriginName = nodeName(pirateOriginId);
 
 const pirateSeed = buildSeedState({
   gamePhase: 'PIRATE_ENCOUNTER',
-  evasionProgress: 50,
   credits: 100,
   currentEnergy: 50,
   maxEnergy: 100,
@@ -594,28 +594,37 @@ const pirateSeed = buildSeedState({
   debugConsoleOpen: false,
 });
 
-test.describe('UAT 5 — Pirate Ambush Evasion', () => {
-  test('5A — tapping Evasive Maneuvers beats the pirates: back in transit with energy intact', async ({
+/** Sets a range input the way a drag does, in a form React's onChange sees. */
+async function setSlider(page: Page, name: string, value: number): Promise<void> {
+  await page.getByRole('slider', { name }).evaluate((el, next) => {
+    const input = el as HTMLInputElement;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setValue?.call(input, String(next));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, value);
+}
+
+test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
+  test('5A — tuning the jammer onto the carrier beats the pirates: back in transit, energy intact', async ({
     page,
   }) => {
     const tracked = attachErrorTracking(page);
-    await seedGameRun(page, { state: pirateSeed, lastTimestampMs: Date.now() });
+    const state = { ...pirateSeed, pirates: LONG_AMBUSH_PIRATES };
+    await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
     const panel = page.locator('[data-testid="pirate-ambush-overlay"]');
-    const clicker = page.getByRole('button', { name: 'Evasive Maneuvers!', exact: true });
-    const warp = page.getByText('Warp progress');
-    await expect(page.getByRole('progressbar', { name: 'Evasion progress' })).toBeVisible();
+    await expect(page.getByRole('img', { name: /green jammer flat/ })).toBeVisible();
+    await expect(page.getByText('Frequency unmatched')).toBeVisible();
 
-    // Tug-of-war: the pirates drain the meter, every tap pushes it back up. Tap until the
-    // meter hits 100% and the ambush resolves into the warp screen (the clicker unmounts).
-    for (let i = 0; i < 60 && (await panel.isVisible()); i++) {
-      await tap(page, clicker);
-    }
-    await expect(warp).toBeVisible();
+    await setSlider(page, 'Jammer frequency', JAMMER_CARRIER.frequencyHz);
+    await expect(page.getByText('Frequency locked')).toBeVisible();
+    await expect(panel).toBeVisible();
+    await setSlider(page, 'Jammer period', JAMMER_CARRIER.periodMs);
+
+    await expect(page.getByText('Warp progress')).toBeVisible();
     await expect(panel).not.toBeVisible();
 
-    // Return to the hub: energy must be intact (50 EN).
     await tap(page, page.getByRole('button', { name: 'Emergency drop…' }));
     await tap(page, page.getByRole('button', { name: 'Drop out', exact: true }));
     await expect(page.getByText(pirateOriginName).first()).toBeVisible();
@@ -624,17 +633,30 @@ test.describe('UAT 5 — Pirate Ambush Evasion', () => {
     assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5A');
   });
 
-  test('5B — doing nothing lets the pirates drain the meter to 0 and raid the hold', async ({
+  test('5B — accepting the d100 roll resolves the ambush exactly as the seeded roll says', async ({
+    page,
+  }) => {
+    const tracked = attachErrorTracking(page);
+    const state = { ...pirateSeed, pirates: LONG_AMBUSH_PIRATES };
+    const { succeeded } = computeD100Roll(state);
+    await seedGameRun(page, { state, lastTimestampMs: Date.now() });
+
+    await tap(page, page.getByRole('button', { name: /Roll d100 instead/ }));
+    await expect(page.getByText(succeeded ? 'Warp progress' : 'Pirate Loss')).toBeVisible();
+
+    assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5B');
+  });
+
+  test('5C — doing nothing lets the 10s window run out and the pirates raid the hold', async ({
     page,
   }) => {
     const tracked = attachErrorTracking(page);
     await seedGameRun(page, { state: pirateSeed, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
-    // 50% at 5%/s: the pirates win in ~10s without a single tap.
-    await expect(page.getByText('Pirate Loss')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Pirate Loss')).toBeVisible({ timeout: 20_000 });
 
-    assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5B');
+    assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5C');
   });
 });
 

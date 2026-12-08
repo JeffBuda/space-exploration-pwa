@@ -1,46 +1,53 @@
-import { ShieldAlert } from 'lucide-react';
-import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
-import { PirateAmbushPanel } from '@/components/map/PirateAmbushPanel';
+import { AlertTriangle, Dices } from 'lucide-react';
+import { ActionButton } from '@/components/elements/ActionButton';
+import { SIGNAL_JAMMER } from '@/engine/constants';
+import { SignalJammerScreen, type SignalJammerScreenProps } from './SignalJammerScreen';
 
-export interface PirateScreenProps {
-  /** Engine evasion meter (0-100): pirates drain it, Evasive Maneuvers fills it. */
-  evasionProgress: number;
-}
+const HEADLINE = 'Pirate Interception!';
+
+export type PirateScreenProps = SignalJammerScreenProps;
 
 /**
- * PirateScreen — standard PIRATE_ENCOUNTER gameplay screen.
- *
- * A tug-of-war: the pirates pull the evasion meter toward 0 every tick (engine TICK),
- * each Evasive Maneuvers tap pushes it toward 100 (engine EVASIVE_MANEUVERS). Whoever
- * reaches their end first wins: 100 resumes the hop, 0 hands the pirates the toll.
- * The TopHudBar and BottomDrawer stay visible; the CTA lives in the action dock.
+ * PirateScreen — standard PIRATE_ENCOUNTER gameplay screen: the Signal Jammer mini-game in
+ * the scrollable middle, with the d100 skip in the action dock. The TopHudBar and
+ * BottomDrawer stay visible.
  */
-export function PirateScreen({ evasionProgress }: PirateScreenProps) {
+export function PirateScreen(props: PirateScreenProps) {
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4">
-      <PirateAmbushPanel progress={evasionProgress} phase="active" />
+    <div
+      data-testid="pirate-ambush-overlay"
+      className="flex flex-col items-center justify-start gap-4 p-4"
+    >
+      <div className="flex w-full max-w-[360px] items-center gap-2">
+        <AlertTriangle className="h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
+        <div>
+          <div className="text-sm font-bold">{HEADLINE}</div>
+          <div className="text-label text-muted-foreground">
+            Jam their signal in {SIGNAL_JAMMER.DURATION_SECONDS} seconds, or risk the d100 roll.
+          </div>
+        </div>
+      </div>
+      <SignalJammerScreen {...props} />
     </div>
   );
 }
 
 export interface PirateScreenActionDockProps {
-  /** Fired on every tap with the cadence combo tier (shell dispatches EVASIVE_MANEUVERS). */
-  onEvasiveManeuvers: (comboTier: number) => void;
+  /** Fired when the player takes the d100 skip (the shell dispatches ACCEPT_D100_ROLL). */
+  onAcceptD100Roll: () => void;
 }
 
 /**
- * PirateScreenActionDock — the ambush's one CTA: a cadence clicker, so a faster
- * tap rhythm builds a combo that pushes the meter harder.
+ * PirateScreenActionDock — the ambush's skip: a seeded d100 roll that evades at the
+ * threshold or higher and loses the toll below it. The roll is revealed after it is taken.
  */
-export function PirateScreenActionDock({ onEvasiveManeuvers }: PirateScreenActionDockProps) {
+export function PirateScreenActionDock({ onAcceptD100Roll }: PirateScreenActionDockProps) {
   return (
     <div className="flex w-full flex-col gap-2">
-      <CadenceClickerButton
-        label="Evasive Maneuvers!"
-        icon={<ShieldAlert className="h-4 w-4 shrink-0" />}
-        onTap={(_skip, tier) => onEvasiveManeuvers(tier)}
-        className="w-full items-stretch"
-      />
+      <ActionButton variant="secondary" className="w-full" onClick={onAcceptD100Roll}>
+        <Dices className="mr-2 h-4 w-4 shrink-0" />
+        Roll d100 instead ({SIGNAL_JAMMER.D100_SUCCESS_THRESHOLD}+ evades)
+      </ActionButton>
     </div>
   );
 }

@@ -22,6 +22,7 @@ import { seedGameRun } from './helpers/seedIndexedDb';
 import { pressDrawerTab } from './helpers/drawer';
 import type { GameState } from '../../src/lib/universe';
 import {
+  LONG_AMBUSH_PIRATES,
   N1,
   N2,
   PHASE_SCENARIOS,
@@ -91,10 +92,10 @@ test.describe('Action dock layout (iOS portrait 390x844)', () => {
       state: {
         ...hubSeed,
         gamePhase: 'PIRATE_ENCOUNTER',
-        evasionProgress: 90, // near-full so geometry checks outlast the pirates draining it
+        pirates: LONG_AMBUSH_PIRATES,
         activeHop: { fromNodeId: N1, toNodeId: N2, remainingSeconds: 300, energyCost: 72 },
       },
-      cta: 'Evasive Maneuvers!',
+      cta: /Roll d100 instead/,
     },
   ];
 

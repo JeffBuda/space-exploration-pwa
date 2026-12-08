@@ -42,20 +42,19 @@ export const GAME_CONSTANTS = {
 } as const;
 
 /**
- * Pirate ambush tug-of-war. The evasion meter runs 0–100 and starts mid-way; pirates
- * drain it every second, each Evasive Maneuvers tap refills it. Reach 0 and the pirates
- * win (cargo loss), reach 100 and the ship breaks free.
+ * Signal Jammer pirate encounter. The player tunes a jammer to the pirates' carrier wave:
+ * both axes within `TOLERANCE` (a fraction of the carrier value) before `DURATION_SECONDS`
+ * run out evades the ambush; running out of time hands the pirates the toll.
+ * Each axis has a slider range (MIN..MAX in STEP) and a narrower range the carrier is drawn
+ * from, so a match is always reachable on the slider.
  */
-export const PIRATE_EVASION = {
-  START: 50,
-  /** Meter points the pirates take back per second. */
-  PRESSURE_PER_SECOND: 5,
-  /** Meter points one tap adds before the combo bonus. */
-  TAP_GAIN: 5,
-  /** Extra tap gain per combo tier, as a fraction of TAP_GAIN. */
-  COMBO_BONUS_PER_TIER: 0.1,
-  /** Combo tiers that still add to the bonus (so a tap is worth at most 2× TAP_GAIN). */
-  MAX_COMBO_TIER: 10,
+export const SIGNAL_JAMMER = {
+  DURATION_SECONDS: 10,
+  TOLERANCE: 0.1,
+  /** A d100 skip roll at or above this evades; below it the pirates breach. */
+  D100_SUCCESS_THRESHOLD: 50,
+  FREQUENCY_HZ: { MIN: 1, MAX: 7, STEP: 0.1, TARGET_MIN: 1.5, TARGET_MAX: 6.5 },
+  PERIOD_MS: { MIN: 200, MAX: 1300, STEP: 25, TARGET_MIN: 250, TARGET_MAX: 1250 },
 } as const;
 
 /** Milliseconds between `TICK` actions: idle screens, timed progress bars, the pirate reflex phase. */

@@ -43,10 +43,11 @@ import {
   handleLaunchProbe,
   handleDismissProbeNotice,
 } from './gameStateMachine.transitions';
+import { handleAcceptD100Roll, handleSetJammerTuning } from './gameStateMachine.jammer';
+import { INITIAL_PIRATE_AMBUSH } from './signalJammer';
 import {
   handleAcknowledgePirateLoss,
   handleCancelHop,
-  handleEvasiveManeuvers,
   handlePirateBreach,
   handleTimeSkipClick,
   handleTriggerPirateAmbush,
@@ -137,7 +138,7 @@ export function createInitialGameState(seed: string): GameState {
     elapsedSeconds: 0,
     descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
-    evasionProgress: 0,
+    pirates: INITIAL_PIRATE_AMBUSH,
     miningProgressSeconds: 0,
   };
 }
@@ -167,7 +168,8 @@ const HANDLERS: Record<string, StateHandler> = {
   TIME_SKIP_CLICK: (state, action) => handleTimeSkipClick(state, action),
   CANCEL_HOP: handleCancelHop,
   TRIGGER_PIRATE_AMBUSH: handleTriggerPirateAmbush,
-  EVASIVE_MANEUVERS: (state, action) => handleEvasiveManeuvers(state, action),
+  SET_JAMMER_TUNING: (state, action) => handleSetJammerTuning(state, action),
+  ACCEPT_D100_ROLL: handleAcceptD100Roll,
   PIRATE_BREACH: handlePirateBreach,
   ACKNOWLEDGE_PIRATE_LOSS: (state, action) => handleAcknowledgePirateLoss(state, action),
   START_OR_ADVANCE_SCAN: (state, action) => handleStartOrAdvanceScan(state, action),

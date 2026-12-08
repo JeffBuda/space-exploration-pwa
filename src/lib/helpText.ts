@@ -55,7 +55,7 @@ const HELP_BY_PHASE: Readonly<Record<GamePhase, (state: HelpTextState) => string
   ),
   IN_TRANSIT: fixed('Warping. Tap Go Faster to speed the hop, or Emergency drop to leave it.'),
   PIRATE_ENCOUNTER: fixed(
-    'Pirate ambush! Tap Evasive Maneuvers to fill the meter before the pirates drain it.'
+    'Pirate ambush! Slide Jammer frequency and period onto the red signal in 10s, or Roll d100 (50+ evades).'
   ),
   PIRATE_LOSS: fixed('Pirates took some cargo. Continue Transit to resume your hop.'),
   ORBITING_BODY: orbitingHelp,

@@ -72,7 +72,7 @@ describe('formatLogEntry framing', () => {
     for (const type of [
       'TICK',
       'TIME_SKIP_CLICK',
-      'EVASIVE_MANEUVERS',
+      'SET_JAMMER_TUNING',
       'TOGGLE_SYSTEM_MENU',
       'PLOT_ROUTE_NODE',
       'DISMISS_EXPIRED_CONTRACT_NOTICE',
@@ -308,7 +308,7 @@ describe('time-driven entries read from the diff', () => {
     });
     expect(
       msg({
-        action: { type: 'EVASIVE_MANEUVERS', payload: { comboTier: 3 } },
+        action: { type: 'SET_JAMMER_TUNING', payload: { comboTier: 3 } },
         fromPhase: 'PIRATE_ENCOUNTER',
         toPhase: 'IN_TRANSIT',
         context: hop,
@@ -334,6 +334,24 @@ describe('time-driven entries read from the diff', () => {
     });
     expect(empty?.message).toBe('Pirates damaged the thrusters (−5 EN)');
     expect(msg({ action: { type: 'PIRATE_BREACH' } })?.message).toBe('Pirates breached the hold');
+  });
+
+  it('the d100 skip logs the roll, whether it evaded or breached', () => {
+    const rolled = (roll: number, succeeded: boolean) =>
+      msg({
+        action: { type: 'ACCEPT_D100_ROLL' },
+        stateDiff: {
+          pirates: { prev: {}, next: { lastRoll: { roll, threshold: 50, succeeded } } },
+        },
+      });
+    expect(rolled(73, true)).toMatchObject({
+      message: 'Rolled d100: 73 (needed 50+), the pirates let you go',
+      category: 'pirates',
+    });
+    expect(rolled(12, false)?.message).toBe(
+      'Rolled d100: 12 (needed 50+), the pirates breached the hold'
+    );
+    expect(msg({ action: { type: 'ACCEPT_D100_ROLL' } })?.message).toBe('Rolled the d100');
   });
 
   it('landing lines name the body', () => {
