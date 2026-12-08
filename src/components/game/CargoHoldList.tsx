@@ -28,7 +28,7 @@ export function CargoHoldList({ cargoHold }: { cargoHold: CargoSlot[] }) {
             <span className={cn('font-mono font-bold', RARITY_COLORS[element.rarity])}>
               {element.symbol}
             </span>
-            <StatusBadge tone="default" compact>
+            <StatusBadge tone="neutral" compact>
               {slot.quantity}
             </StatusBadge>
           </div>

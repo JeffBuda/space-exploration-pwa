@@ -2,8 +2,7 @@ import * as React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
-export type StatusTone =
-  'default' | 'secondary' | 'outline' | 'destructive' | 'active' | 'inactive' | 'alert';
+export type StatusTone = 'neutral' | 'action' | 'success' | 'caution' | 'danger';
 
 export interface StatusBadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   tone?: StatusTone;
@@ -14,13 +13,11 @@ export interface StatusBadgeProps extends React.HTMLAttributes<HTMLSpanElement> 
 }
 
 const TONE_CLASSES: Record<StatusTone, string> = {
-  default: 'border-transparent bg-primary text-primary-foreground',
-  secondary: 'border-transparent bg-secondary text-secondary-foreground',
-  outline: 'border-input bg-background text-foreground',
-  destructive: 'border-transparent bg-destructive text-destructive-foreground',
-  active: 'border-success/50 bg-success-bg/40 text-success',
-  inactive: 'border-border bg-muted text-muted-foreground',
-  alert: 'border-warning/50 bg-warning-bg/40 text-warning',
+  neutral: 'border-border bg-muted text-secondary-foreground',
+  action: 'border-transparent bg-primary text-primary-foreground',
+  success: 'border-success/50 bg-success-bg/40 text-success',
+  caution: 'border-warning/50 bg-warning-bg/40 text-warning',
+  danger: 'border-transparent bg-destructive text-destructive-foreground',
 };
 
 /**
@@ -29,13 +26,13 @@ const TONE_CLASSES: Record<StatusTone, string> = {
  * optional icon for recognizable compact rows.
  */
 const StatusBadge = React.forwardRef<HTMLSpanElement, StatusBadgeProps>(
-  ({ className, tone = 'default', icon, compact = false, children, ...props }, ref) => (
+  ({ className, tone = 'neutral', icon, compact = false, children, ...props }, ref) => (
     <Badge
       ref={ref}
       variant="outline"
       className={cn(
         'inline-flex items-center gap-1 font-medium',
-        compact ? 'h-7 px-2 text-[11px]' : 'h-8 px-2.5 text-xs',
+        compact ? 'h-7 px-2 text-label' : 'h-8 px-2.5 text-label',
         TONE_CLASSES[tone],
         className
       )}

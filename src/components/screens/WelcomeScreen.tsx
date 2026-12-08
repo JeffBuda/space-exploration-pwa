@@ -39,13 +39,13 @@ function WelcomeBackModal({ open, onClose }: { open: boolean; onClose: () => voi
     >
       <div className="space-y-2 text-sm">
         <div className="flex items-center gap-2">
-          <StatusBadge tone="secondary" compact>
+          <StatusBadge tone="neutral" compact>
             +12 Fe
           </StatusBadge>
           <span className="text-muted-foreground">mined while away</span>
         </div>
         <div className="flex items-center gap-2">
-          <StatusBadge tone="active" compact>
+          <StatusBadge tone="success" compact>
             +5 EN
           </StatusBadge>
           <span className="text-muted-foreground">solar recharged</span>

@@ -38,19 +38,19 @@ export function StatusBar({
       </div>
       <div className="flex w-full items-center justify-between gap-3">
         <div className="flex items-center gap-1">
-          <StatusBadge tone="default" compact>
+          <StatusBadge tone="neutral" compact>
             {credits.toLocaleString()}
           </StatusBadge>
-          <span className="text-[10px] text-muted-foreground">CR</span>
+          <span className="text-label text-muted-foreground">CR</span>
         </div>
         <div className="flex items-center gap-1">
-          <StatusBadge tone="default" compact>
+          <StatusBadge tone="neutral" compact>
             {energy} / {maxEnergy}
           </StatusBadge>
-          <span className="text-[10px] text-muted-foreground">EN</span>
+          <span className="text-label text-muted-foreground">EN</span>
         </div>
         {regenLabel ? (
-          <StatusBadge tone="secondary" compact className="shrink-0">
+          <StatusBadge tone="neutral" compact className="shrink-0">
             {regenLabel}
           </StatusBadge>
         ) : null}

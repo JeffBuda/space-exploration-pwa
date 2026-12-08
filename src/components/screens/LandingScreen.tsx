@@ -20,13 +20,13 @@ export interface LandingScreenProps {
 function SafetyBadge({ safety }: { safety: 'safe' | 'unsafe' }) {
   if (safety === 'unsafe') {
     return (
-      <StatusBadge tone="destructive" compact>
+      <StatusBadge tone="danger" compact>
         <ShieldAlert className="h-3 w-3" /> Unsafe
       </StatusBadge>
     );
   }
   return (
-    <StatusBadge tone="active" compact>
+    <StatusBadge tone="success" compact>
       <Shield className="h-3 w-3" /> Safe
     </StatusBadge>
   );
@@ -64,7 +64,7 @@ export function LandingScreen({
           showValue
           className="w-full"
         />
-        <div className="text-[10px] text-muted-foreground">
+        <div className="text-label text-muted-foreground">
           {descentComplete ? (
             <span>Surface: {safety.charAt(0).toUpperCase() + safety.slice(1)}</span>
           ) : (

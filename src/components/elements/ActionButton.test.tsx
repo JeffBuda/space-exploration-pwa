@@ -20,4 +20,11 @@ describe('ActionButton', () => {
     render(<ActionButton iconOnly aria-label="Close" />);
     expect(screen.getByRole('button', { name: 'Close' })).toHaveAttribute('data-icon', 'true');
   });
+
+  it('draws a disabled label in muted-foreground on muted instead of fading the whole button', () => {
+    render(<ActionButton disabled>Wait</ActionButton>);
+    const button = screen.getByRole('button', { name: 'Wait' });
+    expect(button).toHaveClass('disabled:bg-muted', 'disabled:text-muted-foreground');
+    expect(button.className).not.toContain('disabled:opacity-50');
+  });
 });

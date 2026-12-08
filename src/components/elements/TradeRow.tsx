@@ -4,12 +4,12 @@ import { lookup } from '@/lib/records';
 
 /** Badge tone per rarity (or category) label; unknown labels fall back to `inactive`. */
 const RARITY_TONES: Readonly<Record<string, StatusTone>> = {
-  common: 'inactive',
-  uncommon: 'secondary',
-  rare: 'outline',
-  epic: 'alert',
-  legendary: 'default',
-  probe: 'active',
+  common: 'neutral',
+  uncommon: 'neutral',
+  rare: 'neutral',
+  epic: 'caution',
+  legendary: 'neutral',
+  probe: 'success',
 };
 
 export interface TradeRowProps {
@@ -42,14 +42,14 @@ function RowIdentity({
 }: Pick<TradeRowProps, 'name' | 'abbreviation' | 'rarity' | 'owned'>) {
   return (
     <div className="flex min-w-0 basis-full items-center gap-2 sm:flex-1 sm:basis-40">
-      <StatusBadge tone="secondary" compact className="w-10 shrink-0 justify-center">
+      <StatusBadge tone="neutral" compact className="w-10 shrink-0 justify-center">
         {abbreviation}
       </StatusBadge>
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-foreground">{name}</p>
-        <p className="text-[11px] text-muted-foreground">Held {owned}</p>
+        <p className="text-label text-muted-foreground">Held {owned}</p>
       </div>
-      <StatusBadge tone={lookup(RARITY_TONES, rarity) ?? 'inactive'} compact className="capitalize">
+      <StatusBadge tone={lookup(RARITY_TONES, rarity) ?? 'neutral'} compact className="capitalize">
         {rarity}
       </StatusBadge>
     </div>
@@ -59,10 +59,10 @@ function RowIdentity({
 function RowQuotes({ bid, ask }: Pick<TradeRowProps, 'bid' | 'ask'>) {
   return (
     <div className="flex items-center gap-1">
-      <StatusBadge tone="secondary" compact>
+      <StatusBadge tone="neutral" compact>
         Bid {bid === null ? '—' : `${bid} CR`}
       </StatusBadge>
-      <StatusBadge tone="outline" compact>
+      <StatusBadge tone="neutral" compact>
         Ask {ask} CR
       </StatusBadge>
     </div>

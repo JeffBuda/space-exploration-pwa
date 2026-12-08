@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useMemo, useState } from 'react';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
-import { StatusBadge } from '@/components/elements/StatusBadge';
+import { StatusBadge, type StatusTone } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { cn } from '@/lib/utils';
 
@@ -25,10 +25,10 @@ const FILTER_OPTIONS = [
   { value: 'inactive', label: 'Inactive' },
 ];
 
-const TAG_TONE: Record<ListRow['tag'], 'active' | 'inactive' | 'alert'> = {
-  active: 'active',
-  inactive: 'inactive',
-  alert: 'alert',
+const TAG_TONE: Record<ListRow['tag'], StatusTone> = {
+  active: 'success',
+  inactive: 'neutral',
+  alert: 'caution',
 };
 
 function FilterableListWithStepper() {

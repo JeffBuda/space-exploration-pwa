@@ -106,7 +106,7 @@ export function DebugTab({
         <CreditsInput value={credits} onChange={onSetCredits} />
         <EnergyInput value={energy} maxEnergy={maxEnergy} onChange={onSetEnergy} />
       </div>
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-label text-muted-foreground">
         Default: Verified features only (in-memory session toggle)
       </p>
     </div>

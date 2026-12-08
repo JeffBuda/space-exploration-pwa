@@ -14,7 +14,7 @@ export function InstallScreen() {
         <Share2 className="h-8 w-8 text-primary" />
       </div>
       <div className="space-y-2">
-        <StatusBadge tone="alert" compact className="font-bold">
+        <StatusBadge tone="caution" compact className="font-bold">
           Install Required
         </StatusBadge>
         <p className="text-center text-sm leading-relaxed text-foreground">
@@ -22,7 +22,7 @@ export function InstallScreen() {
           7-day storage wipe.
         </p>
       </div>
-      <div className="grid gap-2 text-[10px] text-muted-foreground">
+      <div className="grid gap-2 text-label text-muted-foreground">
         <div className="flex items-center gap-2">
           <span>1.</span>
           <span>Tap Share</span>
@@ -58,7 +58,7 @@ export function InstallActionDock({
       {showWipFeatures ? (
         <ActionButton variant="default" className="min-h-[48px] flex-1" onClick={onHowToInstall}>
           <Smartphone className="mr-2 h-4 w-4" /> How to Install Guide
-          <StatusBadge tone="alert" compact className="ml-2">
+          <StatusBadge tone="caution" compact className="ml-2">
             WIP
           </StatusBadge>
         </ActionButton>

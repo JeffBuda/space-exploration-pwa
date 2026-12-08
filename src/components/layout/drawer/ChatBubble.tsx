@@ -24,7 +24,7 @@ function TelemetryCard({ card }: { card: CopilotCard }) {
       className="mt-2 rounded-md border border-border bg-background/60 p-2"
     >
       <p className="mb-1 text-xs font-semibold text-primary">{card.title}</p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[11px]">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-label">
         {card.rows.map((row) => (
           <Fragment key={row.label}>
             <dt className="text-muted-foreground">{row.label}</dt>
@@ -39,10 +39,10 @@ function TelemetryCard({ card }: { card: CopilotCard }) {
 const STATUS_BADGES: Readonly<
   Partial<Record<ConfirmationStatus, { label: string; tone: StatusTone }>>
 > = {
-  confirmed: { label: 'Confirmed', tone: 'active' },
-  cancelled: { label: 'Cancelled', tone: 'inactive' },
-  replaced: { label: 'Replaced', tone: 'inactive' },
-  blocked: { label: 'Blocked', tone: 'alert' },
+  confirmed: { label: 'Confirmed', tone: 'success' },
+  cancelled: { label: 'Cancelled', tone: 'neutral' },
+  replaced: { label: 'Replaced', tone: 'neutral' },
+  blocked: { label: 'Blocked', tone: 'caution' },
 };
 
 function ProposalActions({ onConfirm, onCancel }: { onConfirm: () => void; onCancel: () => void }) {

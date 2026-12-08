@@ -18,7 +18,7 @@ function TimedTaskCardWithCadenceBoost() {
         <div key={task.id} className="min-h-[160px] overflow-y-auto rounded-lg border bg-card p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1">
-              <StatusBadge tone="default">{task.name}</StatusBadge>
+              <StatusBadge tone="neutral">{task.name}</StatusBadge>
               <p className="mt-1 text-[10px] text-muted-foreground">
                 {task.name} ({task.elapsed}s / {task.target}s)
               </p>

@@ -25,7 +25,7 @@ interface HudChipProps extends StatusBadgeProps {
 }
 
 /** One de-emphasised HUD readout: a compact badge with a desktop tooltip. */
-function HudChip({ tip, tone = 'inactive', className, ...props }: HudChipProps) {
+function HudChip({ tip, tone = 'neutral', className, ...props }: HudChipProps) {
   return (
     <Tooltip content={tip}>
       <StatusBadge
@@ -81,7 +81,7 @@ export function RouteLegChip({ leg }: { leg: NonNullable<HudStats['routeLeg']> }
 function MiningChip({ mining }: { mining: NonNullable<HudStats['mining']> }) {
   return (
     <HudChip
-      tone="alert"
+      tone="caution"
       tip={HUD_TIPS.mining}
       icon={<Pickaxe />}
       aria-label={`Mining ${mining.name}, ${mining.percent}% done`}

@@ -12,17 +12,17 @@ export interface BodyInfoCardProps {
 function SafetyTag({ body }: { body: CelestialBody }) {
   if (!body.scanned) {
     return (
-      <StatusBadge tone="inactive" compact>
+      <StatusBadge tone="neutral" compact>
         Unscanned
       </StatusBadge>
     );
   }
   return body.safety === 'unsafe' ? (
-    <StatusBadge tone="destructive" compact>
+    <StatusBadge tone="danger" compact>
       <ShieldAlert className="h-3 w-3" /> Unsafe
     </StatusBadge>
   ) : (
-    <StatusBadge tone="active" compact>
+    <StatusBadge tone="success" compact>
       <Shield className="h-3 w-3" /> Safe
     </StatusBadge>
   );
@@ -36,13 +36,13 @@ function ResourceLine({ body }: { body: CelestialBody }) {
   const symbols = resourceSymbols(body);
   const label = body.scanned ? 'Resources' : 'Spectral hints';
   return (
-    <div className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-1 text-label text-muted-foreground">
       <span>{label}:</span>
       {symbols.length === 0 ? <span>None detected</span> : null}
       {symbols.map((symbol) => (
         <StatusBadge
           key={symbol}
-          tone="secondary"
+          tone="neutral"
           compact
           className="h-5 px-1.5"
           title={getElementBySymbol(symbol)?.name}
@@ -71,7 +71,7 @@ export function BodyInfoCard({ body, parentName }: BodyInfoCardProps) {
         <div className="flex min-w-0 items-center gap-2">
           <Globe className="h-4 w-4 shrink-0 text-primary" />
           <span className="truncate text-sm font-semibold text-foreground">{body.name}</span>
-          <span className="shrink-0 text-[11px] text-muted-foreground capitalize">
+          <span className="shrink-0 text-label text-muted-foreground capitalize">
             {body.type}
             {parentName ? ` of ${parentName}` : ''}
           </span>

@@ -57,22 +57,21 @@ describe('StatusBar', () => {
     expect(systemNameElement).toHaveTextContent('Very Long System Name That Should Truncate');
   });
 
-  it('uses StatusBadge with default tone classes for credits display', () => {
+  it('uses StatusBadge with neutral tone classes for credits display', () => {
     render(<StatusBar systemName="Sol" credits={100} energy={50} maxEnergy={100} />);
-    // StatusBadge with tone="default" has bg-primary text-primary-foreground classes
-    const creditBadge = screen.getByText('100').closest('.bg-primary');
+    const creditBadge = screen.getByText('100').closest('.bg-muted');
     expect(creditBadge).toBeInTheDocument();
   });
 
-  it('uses StatusBadge with default tone classes for energy display', () => {
+  it('uses StatusBadge with neutral tone classes for energy display', () => {
     render(<StatusBar systemName="Sol" credits={100} energy={50} maxEnergy={100} />);
-    const energyBadge = screen.getByText('50 / 100').closest('.bg-primary');
+    const energyBadge = screen.getByText('50 / 100').closest('.bg-muted');
     expect(energyBadge).toBeInTheDocument();
   });
 
-  it('uses StatusBadge with secondary tone classes for regen', () => {
+  it('uses StatusBadge with neutral tone classes for regen', () => {
     render(<StatusBar systemName="Sol" credits={100} energy={50} maxEnergy={100} />);
-    const regenBadge = screen.getByText('+1.0 EN/m').closest('.bg-secondary');
+    const regenBadge = screen.getByText('+1.0 EN/m').closest('.bg-muted');
     expect(regenBadge).toBeInTheDocument();
   });
 

@@ -55,7 +55,7 @@ function ContractAlertCard({
       data-testid="contract-alert-entry"
       className="relative rounded-lg border-2 border-warning bg-warning-bg/50 p-2 pr-12 text-xs"
     >
-      <StatusBadge tone="alert" compact>
+      <StatusBadge tone="caution" compact>
         {CONTRACT_EXPIRED_LABEL}
       </StatusBadge>
       <p className="mt-1 font-medium text-foreground">{alert.message}</p>
@@ -93,12 +93,12 @@ function LogRow({ entry }: { entry: LogEntry }) {
         <span className="font-mono text-muted-foreground">
           {formatLogTimestamp(entry.timestamp)}
         </span>
-        <StatusBadge tone="secondary" compact className="h-5 text-[9px] font-bold uppercase">
+        <StatusBadge tone="neutral" compact className="h-5 text-label font-bold uppercase">
           {LOG_CATEGORY_LABELS[entry.category]}
         </StatusBadge>
       </div>
       <p className="mt-1 font-medium text-foreground">{entry.message}</p>
-      <p className="text-[10px] text-muted-foreground">{entry.phase}</p>
+      <p className="text-label text-muted-foreground">{entry.phase}</p>
     </div>
   );
 }

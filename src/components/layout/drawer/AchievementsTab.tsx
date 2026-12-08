@@ -26,7 +26,7 @@ function AchievementRow({ item, index }: { item: AchievementViewItem; index: num
     >
       {/* Order badge */}
       <StatusBadge
-        tone={unlocked ? 'active' : 'inactive'}
+        tone={unlocked ? 'success' : 'neutral'}
         compact
         className="w-8 shrink-0 text-center"
       >
@@ -45,16 +45,16 @@ function AchievementRow({ item, index }: { item: AchievementViewItem; index: num
             {spec.title}
           </p>
           {isNextGoal ? (
-            <StatusBadge tone="alert" compact>
+            <StatusBadge tone="caution" compact>
               Next Goal
             </StatusBadge>
           ) : null}
         </div>
-        <p className="truncate text-[11px] text-muted-foreground">{spec.goalDescription}</p>
+        <p className="truncate text-label text-muted-foreground">{spec.goalDescription}</p>
       </div>
 
       {/* Status badge */}
-      <StatusBadge tone={unlocked ? 'active' : 'inactive'} compact className="shrink-0">
+      <StatusBadge tone={unlocked ? 'success' : 'neutral'} compact className="shrink-0">
         {unlocked ? 'Unlocked' : 'Locked'}
       </StatusBadge>
     </div>
@@ -76,20 +76,20 @@ export function AchievementsTab({ viewModel, discoveredElementIds = [] }: Achiev
       <div className="rounded-lg border border-border/50 bg-background/20 p-3">
         <div className="mb-2 flex items-center justify-between">
           <p className="text-xs font-medium text-secondary-foreground">Milestone Progress</p>
-          <StatusBadge tone={unlockedCount === totalCount ? 'active' : 'default'} compact>
+          <StatusBadge tone={unlockedCount === totalCount ? 'success' : 'neutral'} compact>
             {unlockedCount} / {totalCount} Unlocked
           </StatusBadge>
         </div>
         <ProgressMeter value={progressPercent} label="Overall Progress" showValue />
         {nextGoal ? (
           <div className="mt-2 rounded-md border border-primary/30 bg-primary/10 p-2">
-            <p className="text-[10px] font-medium text-primary">Next Goal</p>
-            <p className="text-[11px] font-medium text-foreground">{nextGoal.spec.title}</p>
-            <p className="text-[10px] text-muted-foreground">{nextGoal.spec.goalDescription}</p>
+            <p className="text-label font-medium text-primary">Next Goal</p>
+            <p className="text-label font-medium text-foreground">{nextGoal.spec.title}</p>
+            <p className="text-label text-muted-foreground">{nextGoal.spec.goalDescription}</p>
           </div>
         ) : null}
         {unlockedCount === totalCount && (
-          <p className="mt-2 text-[11px] font-medium text-success">
+          <p className="mt-2 text-label font-medium text-success">
             All milestones achieved! Periodic Table Master unlocked.
           </p>
         )}

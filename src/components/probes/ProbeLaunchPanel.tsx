@@ -20,14 +20,14 @@ const TIER_OPTIONS = PROBE_TIER_IDS.map((tierId) => ({
 function LaunchHint({ owned, error }: { owned: number; error: string | null }) {
   if (owned <= 0) {
     return (
-      <p role="status" className="text-[11px] text-muted-foreground">
+      <p role="status" className="text-label text-muted-foreground">
         None on board. Buy at Spaceport.
       </p>
     );
   }
   if (error === null) return null;
   return (
-    <p role="status" className="text-[11px] text-[hsl(var(--color-danger))]">
+    <p role="status" className="text-label text-[hsl(var(--color-danger))]">
       {error}
     </p>
   );
@@ -54,7 +54,7 @@ function LaunchHeader({
       <span className="flex items-center gap-2 text-xs font-medium text-secondary-foreground">
         <Chevron className="h-4 w-4" /> Launch Probe
       </span>
-      <StatusBadge tone="secondary" compact>
+      <StatusBadge tone="neutral" compact>
         In flight: {activeCount}
       </StatusBadge>
     </ActionButton>

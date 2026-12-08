@@ -23,7 +23,7 @@ function CadenceFeedback({
 }) {
   const tierLabel = comboTier <= 0 ? 'unit' : comboTier <= 3 ? 'units (2x–4x)' : 'units (8x+)';
   return (
-    <p className="font-mono text-[10px] text-muted-foreground">
+    <p className="font-mono text-label text-muted-foreground">
       Combo: {comboTier}x · Per tap: {secondsPerTap} {tierLabel}
     </p>
   );

@@ -28,20 +28,20 @@ export function VictoryScreen({
         <Sparkles className="h-8 w-8 text-success" />
       </div>
       <h2 className="text-xl font-bold text-foreground">CODEX COMPLETE</h2>
-      <StatusBadge tone="active" compact>
+      <StatusBadge tone="success" compact>
         ALL 118 ELEMENTS DISCOVERED
       </StatusBadge>
       <div className="grid w-full gap-2 rounded-lg border border-border bg-muted/30 p-3">
         <div className="flex flex-col items-center">
-          <span className="text-[10px] text-muted-foreground">Systems Discovered</span>
+          <span className="text-label text-muted-foreground">Systems Discovered</span>
           <span className="font-mono text-lg font-bold">{prestige.systemsDiscovered}</span>
         </div>
         <div className="flex flex-col items-center">
-          <span className="text-[10px] text-muted-foreground">Planets Discovered</span>
+          <span className="text-label text-muted-foreground">Planets Discovered</span>
           <span className="font-mono text-lg font-bold">{prestige.planetsDiscovered}</span>
         </div>
         <div className="flex flex-col items-center">
-          <span className="text-[10px] text-muted-foreground">Total Resources Mined</span>
+          <span className="text-label text-muted-foreground">Total Resources Mined</span>
           <span className="font-mono text-lg font-bold">{prestige.totalResourcesMined}</span>
         </div>
       </div>
@@ -70,7 +70,7 @@ export function VictoryActionDock({
       {showWipFeatures ? (
         <ActionButton variant="secondary" className="min-h-[48px] w-full" onClick={onInspectCodex}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Inspect Full Codex
-          <StatusBadge tone="alert" compact className="ml-2">
+          <StatusBadge tone="caution" compact className="ml-2">
             WIP
           </StatusBadge>
         </ActionButton>

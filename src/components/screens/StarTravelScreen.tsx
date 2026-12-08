@@ -27,7 +27,7 @@ function SystemInfoColumn({ label, info }: { label: string; info: SystemSummary 
       aria-label={`${label}: ${info.name}`}
       className="min-w-0 space-y-1 rounded-lg border border-border bg-muted/30 p-2 text-xs"
     >
-      <p className="text-[10px] tracking-wide text-muted-foreground uppercase">{label}</p>
+      <p className="text-label tracking-wide text-muted-foreground uppercase">{label}</p>
       <h3 className="truncate text-sm font-semibold text-foreground">{info.name}</h3>
       <p>Planets: {info.planets}</p>
       <p>Moons: {info.moons}</p>
@@ -86,7 +86,7 @@ export function StarTravelScreen({
           <div className="font-mono text-2xl font-bold text-primary">
             {formatRemainingTime(remainingSeconds)}
           </div>
-          <StatusBadge tone="secondary" compact>
+          <StatusBadge tone="neutral" compact>
             {computeLegsLabel(legsRemaining)}
           </StatusBadge>
         </div>
@@ -96,7 +96,7 @@ export function StarTravelScreen({
             <SystemInfoColumn label="To" info={toInfo} />
           </div>
         ) : null}
-        <p className="text-center font-mono text-[10px] text-muted-foreground">
+        <p className="text-center font-mono text-label text-muted-foreground">
           Warp drive active · tap Go Faster to accelerate
         </p>
       </div>

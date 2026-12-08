@@ -11,10 +11,10 @@ interface ElementCodexProps {
 function CodexCell({ el, discovered }: { el: PeriodicElement; discovered: boolean }) {
   return (
     <StatusBadge
-      tone={discovered ? 'active' : 'inactive'}
+      tone={discovered ? 'success' : 'neutral'}
       compact
       className={cn(
-        'flex aspect-square items-center justify-center p-1 font-mono text-[9px] leading-none'
+        'flex aspect-square items-center justify-center p-1 font-mono text-label leading-none'
       )}
       title={`${el.atomicNumber}: ${el.name} (${el.symbol})`}
     >
@@ -26,7 +26,7 @@ function CodexCell({ el, discovered }: { el: PeriodicElement; discovered: boolea
 function CodexGrid({ discovered }: { discovered: readonly number[] }) {
   return (
     <div className="scrollbar-visible max-h-[280px] overflow-y-auto overscroll-contain rounded-lg border border-border bg-card p-2">
-      <p className="mb-1 text-[10px] text-muted-foreground">118 elements · H → Og</p>
+      <p className="mb-1 text-label text-muted-foreground">118 elements · H → Og</p>
       <div className="grid grid-cols-18 gap-1.5">
         {ELEMENTS.map((el) => (
           <CodexCell key={el.symbol} el={el} discovered={discovered.includes(el.atomicNumber)} />
@@ -49,12 +49,12 @@ export function ElementCodex({ discoveredElementIds }: ElementCodexProps) {
       <div className="rounded-lg border border-border/50 bg-background/20 p-2">
         <div className="mb-1 flex items-center justify-between">
           <p className="text-xs font-medium text-secondary-foreground">Discovery Codex</p>
-          <StatusBadge tone={complete ? 'active' : 'default'} compact>
+          <StatusBadge tone={complete ? 'success' : 'neutral'} compact>
             {discoveredElementIds.length} / 118
           </StatusBadge>
         </div>
         <ProgressMeter value={progress} label="Discovery Progress" showValue />
-        {complete ? <p className="mt-1 text-[10px] text-success">ENDLESS MODE UNLOCKED</p> : null}
+        {complete ? <p className="mt-1 text-label text-success">ENDLESS MODE UNLOCKED</p> : null}
       </div>
       <CodexGrid discovered={discoveredElementIds} />
     </section>
