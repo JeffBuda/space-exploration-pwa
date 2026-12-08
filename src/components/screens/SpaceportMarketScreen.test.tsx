@@ -79,11 +79,11 @@ describe('SpaceportMarketScreen', () => {
     expect(screen.getAllByTestId(/^trade-row-/)).toHaveLength(5);
   });
 
-  it('has no dropdown, stepper or Back to Space Port button (the CTA lives in the dock)', () => {
+  it('has no dropdown, stepper or Back to Spaceport button (the CTA lives in the dock)', () => {
     renderMarket();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Back to Space Port' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Back to Spaceport' })).not.toBeInTheDocument();
   });
 
   it('lists the Recon and Survey probes first, sell-disabled, with their credit cost', () => {
@@ -154,10 +154,10 @@ describe('SpaceportMarketScreen', () => {
 });
 
 describe('SpaceportMarketActionDock', () => {
-  it('Back to Space Port is the one primary CTA and calls onLeaveMarket', async () => {
+  it('Back to Spaceport is the one primary CTA and calls onLeaveMarket', async () => {
     const onLeaveMarket = vi.fn();
     render(<SpaceportMarketActionDock onLeaveMarket={onLeaveMarket} />);
-    const back = screen.getByRole('button', { name: 'Back to Space Port' });
+    const back = screen.getByRole('button', { name: 'Back to Spaceport' });
     expect(back.className.split(' ')).toContain('bg-primary');
     await userEvent.click(back);
     expect(onLeaveMarket).toHaveBeenCalledTimes(1);

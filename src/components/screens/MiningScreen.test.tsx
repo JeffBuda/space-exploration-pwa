@@ -52,8 +52,8 @@ describe('MiningScreen', () => {
     expect(screen.getByRole('progressbar', { name: 'Cycle' })).toBeInTheDocument();
   });
 
-  it('keeps Accelerate Extraction out of the scrollable content (it lives in the dock)', () => {
+  it('keeps Tap to accelerate out of the scrollable content (it lives in the dock)', () => {
     renderMining({ selectedElement: hydrogen });
-    expect(screen.queryByRole('button', { name: /Accelerate Extraction/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Tap to accelerate/ })).not.toBeInTheDocument();
   });
 });

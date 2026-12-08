@@ -10,6 +10,7 @@ import { PROBE_SPECS, PROBE_TIER_IDS } from '@/lib/probeView';
 import { phaseLabel, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import type { CopilotPlan, InfoCommand } from './copilotTypes';
+import { formatEnergyNeeded } from './hudFormat';
 
 /** Example phrases shown by `help` and by the "I didn't understand" fallback. */
 export const COPILOT_EXAMPLES: readonly string[] = [
@@ -95,7 +96,7 @@ function planEnergy(state: GameState): CopilotPlan {
   const route =
     summary.legs.length === 0
       ? 'No route plotted.'
-      : `Route needs ${summary.totalEnergyCost} EN (${summary.canAfford ? 'affordable' : `short by ${summary.energyShortfall} EN`}).`;
+      : `Route needs ${summary.totalEnergyCost} EN (${summary.canAfford ? 'affordable' : `short by ${formatEnergyNeeded(summary.energyShortfall)} EN`}).`;
   return readOnlyPlan('Report Energy', { text: `${energy} ${route}` });
 }
 

@@ -21,6 +21,8 @@ import {
   systemNameOf,
 } from './copilotPlanSupport';
 import type { CopilotPlan, CopilotReply, RouteCommand } from './copilotTypes';
+import { formatEnergyNeeded } from './hudFormat';
+import { formatHudEnergy } from './hudTitle';
 
 /** Route slot the Co-Pilot's `save route` writes to. */
 const COPILOT_ROUTE_SLOT = 'copilot';
@@ -66,8 +68,8 @@ function describeRoute(state: GameState, headline: string): CopilotReply {
       `${i + 1}. ${systemNameOf(state, leg.fromNodeId)} → ${leg.toNodeName} · ${leg.distanceLY} LY · ${leg.energyCost} EN · ${formatDuration(leg.durationSeconds)}`
   );
   const afford = summary.canAfford
-    ? `You have ${state.currentEnergy} EN — enough.`
-    : `You have ${state.currentEnergy} EN — short by ${summary.energyShortfall} EN.`;
+    ? `You have ${formatHudEnergy(state.currentEnergy)} EN — enough.`
+    : `You have ${formatHudEnergy(state.currentEnergy)} EN — short by ${formatEnergyNeeded(summary.energyShortfall)} EN.`;
   const total = `Total: ${plural(summary.legs.length, 'hop')} · ${summary.totalDistanceLY.toFixed(1)} LY · ${summary.totalEnergyCost} EN · ${formatDuration(summary.totalDurationSeconds)}`;
   return { text: [headline, ...legs, total, afford].join('\n'), viewOnMap: true };
 }

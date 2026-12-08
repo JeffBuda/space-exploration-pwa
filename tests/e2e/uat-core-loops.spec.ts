@@ -227,7 +227,7 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     await expect(codexCell).toHaveClass(/bg-success-bg/);
 
     await tap(page, page.locator('button[aria-label="Collapse drawer"]'));
-    await tap(page, page.getByRole('button', { name: 'Back to Space Port', exact: true }));
+    await tap(page, page.getByRole('button', { name: 'Back to Spaceport', exact: true }));
     await tap(page, page.getByRole('button', { name: /Undock to System Orbit/ }));
     await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible();
 
@@ -295,7 +295,7 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     // Select the element and accelerate extraction until ≥ 1 unit.
     await tap(page, page.getByRole('button', { name: elementName, exact: false }).first());
     const extractClicker = page.getByRole('button', {
-      name: /Accelerate Extraction/,
+      name: /Tap to accelerate/,
       exact: false,
     });
     await tapClickerUntil(page, extractClicker, page.getByText('1 units held'));
@@ -466,8 +466,8 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     await expect(page.getByText('Anchored Itinerary (1 Hops)')).toBeVisible();
 
     // Engage warp, accelerate through transit with the time-skip clicker, arrive at the HUB.
-    // Set Route closes the drawer on its own (no manual collapse step).
-    await tap(page, page.getByRole('button', { name: 'Set Route', exact: true }));
+    // Engage warp closes the drawer on its own (no manual collapse step).
+    await tap(page, page.getByRole('button', { name: 'Engage warp', exact: true }));
     await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
     await tapClickerUntil(
@@ -542,13 +542,14 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     expect(await topHudEnergy(page)).toBe(100); // energy not spent until engage
 
     // Engage warp → full-viewport StarTravelScreen, bottom drawer hidden.
-    // Set Route closes the drawer on its own (no manual collapse step).
-    await tap(page, page.getByRole('button', { name: 'Set Route', exact: true }));
+    // Engage warp closes the drawer on its own (no manual collapse step).
+    await tap(page, page.getByRole('button', { name: 'Engage warp', exact: true }));
     await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
 
-    // Cancel hop (emergency drop) → origin node, leg energy spent, route cleared.
-    await tap(page, page.getByRole('button', { name: /Cancel Hop \(Emergency Drop\)/ }));
+    // Emergency drop → origin node, leg energy spent, route cleared.
+    await tap(page, page.getByRole('button', { name: 'Emergency drop…' }));
+    await tap(page, page.getByRole('button', { name: 'Drop out', exact: true }));
     await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible();
     await expect(page.getByText('Star System Hub')).toBeVisible();
     await expect(page.getByRole('button', { name: /Continue Route/ })).toHaveCount(0);
@@ -615,7 +616,8 @@ test.describe('UAT 5 — Pirate Ambush Evasion', () => {
     await expect(panel).not.toBeVisible();
 
     // Return to the hub: energy must be intact (50 EN).
-    await tap(page, page.getByRole('button', { name: /Cancel Hop \(Emergency Drop\)/ }));
+    await tap(page, page.getByRole('button', { name: 'Emergency drop…' }));
+    await tap(page, page.getByRole('button', { name: 'Drop out', exact: true }));
     await expect(page.getByText(pirateOriginName).first()).toBeVisible();
     expect(Math.round(await topHudEnergy(page))).toBe(50);
 

@@ -205,7 +205,7 @@ describe('STAR_SYSTEM_HUB', () => {
 describe('SPACEPORT screens', () => {
   it('SPACEPORT_WELCOME titles the HUD and wires Enter Market / Undock', async () => {
     renderPhase('SPACEPORT_WELCOME');
-    expect(hud()).toHaveTextContent('In Space Port Sol');
+    expect(hud()).toHaveTextContent('In Spaceport Sol');
     expectNoWip();
     await userEvent.click(screen.getByRole('button', { name: /Enter Spaceport Market/ }));
     await userEvent.click(screen.getByRole('button', { name: /Undock to System Orbit/ }));
@@ -223,12 +223,12 @@ describe('SPACEPORT screens', () => {
     expect(screen.queryByText(/Port Secure/)).not.toBeInTheDocument();
   });
 
-  it('SPACEPORT_MARKET shows bid/ask and Back to Space Port dispatches LEAVE_MARKET', async () => {
+  it('SPACEPORT_MARKET shows bid/ask and Back to Spaceport dispatches LEAVE_MARKET', async () => {
     renderPhase('SPACEPORT_MARKET');
-    expect(hud()).toHaveTextContent('In Space Port Sol');
+    expect(hud()).toHaveTextContent('In Spaceport Sol');
     expect(screen.getAllByText(/^Bid \d+ CR$/).length).toBeGreaterThan(100);
     expectNoWip();
-    await userEvent.click(screen.getByRole('button', { name: 'Back to Space Port' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Spaceport' }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'LEAVE_MARKET' });
   });
 });
@@ -249,7 +249,7 @@ describe('IN_TRANSIT', () => {
     energyCost: 42,
   });
 
-  it('shows warp progress and wires Go Faster / Cancel Hop', async () => {
+  it('shows warp progress and wires Go Faster / confirmed Emergency drop', async () => {
     renderPhase('IN_TRANSIT', { activeHop: hopTo(NO_PORT_NODE.id) });
     expect(hud()).toHaveTextContent(/^Traveling .+ → .+/);
     expect(screen.getByText('Warp progress')).toBeInTheDocument();
@@ -258,7 +258,9 @@ describe('IN_TRANSIT', () => {
     await userEvent.click(dockButton(/Go Faster/));
     expectTimeSkipDispatched(0, { destinationHasSpaceport: false });
     expectTimeSkipDispatched(1, { destinationHasSpaceport: false });
-    await userEvent.click(dockButton(/Cancel Hop/));
+    await userEvent.click(dockButton('Emergency drop…'));
+    expect(dispatch).not.toHaveBeenCalledWith({ type: 'CANCEL_HOP' });
+    await userEvent.click(screen.getByRole('button', { name: 'Drop out' }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'CANCEL_HOP' });
   });
 
@@ -430,11 +432,11 @@ describe('LANDED_MINING', () => {
 describe('LANDED_MINING dock', () => {
   const landedOverrides = { selectedBodyId: safeBody.id, scannedBodyIds: [safeBody.id] };
 
-  it('Accelerate Extraction is the live primary CTA; Take Off is the secondary Back button to its left', async () => {
+  it('Tap to accelerate is the live primary CTA; Take Off is the secondary Back button to its left', async () => {
     const symbol = need(safeBody.minableElements[0], 'minable element');
     renderPhase('LANDED_MINING', { ...landedOverrides, miningElement: symbol });
     const [second, first] = within(dock()).getAllByRole('button');
-    expect(first).toHaveTextContent('Accelerate Extraction');
+    expect(first).toHaveTextContent('Tap to accelerate');
     expect(first).toBeEnabled();
     expect(first.className).toContain('bg-primary');
     expect(second).toHaveTextContent('Take Off / Leave Surface');
@@ -443,9 +445,9 @@ describe('LANDED_MINING dock', () => {
     expectTimeSkipDispatched();
   });
 
-  it('Accelerate Extraction stays disabled only while no element is being extracted', () => {
+  it('Tap to accelerate stays disabled only while no element is being extracted', () => {
     renderPhase('LANDED_MINING', { ...landedOverrides, miningElement: null });
-    expect(dockButton(/Accelerate Extraction/)).toBeDisabled();
+    expect(dockButton(/Tap to accelerate/)).toBeDisabled();
   });
 });
 
@@ -459,7 +461,7 @@ describe('PIRATE_ENCOUNTER', () => {
     renderPhase('PIRATE_ENCOUNTER', ambush);
     expect(screen.getByText('Pirate Interception!')).toBeInTheDocument();
     expect(screen.getByTestId('pirate-ambush-overlay')).toBeInTheDocument();
-    expect(hud()).toHaveTextContent(/Pirate Ambush — Traveling to/);
+    expect(hud()).toHaveTextContent('Pirate Ambush');
     expect(hud()).toHaveTextContent('+1.0 EN/m');
     expect(within(dock()).getAllByRole('button')).toHaveLength(1);
     expect(screen.getByRole('progressbar', { name: 'Evasion progress' })).toBeInTheDocument();
@@ -490,7 +492,7 @@ describe('PIRATE_LOSS', () => {
   it('shows the loss screen and Continue Transit acknowledges it', async () => {
     renderPhase('PIRATE_LOSS', { cargo: { Fe: 1 } });
     expect(screen.getByText('Pirate Loss')).toBeInTheDocument();
-    expect(hud()).toHaveTextContent(/Cargo Lost Traveling to/);
+    expect(hud()).toHaveTextContent('Cargo Lost');
     expectNoWip();
     await userEvent.click(dockButton('Continue Transit'));
     // The engine decides the toll; the shell names no cargo.
@@ -516,7 +518,9 @@ describe('CODEX_VICTORY', () => {
     expect(screen.queryByText('Inspect Full Codex')).not.toBeInTheDocument();
     expectNoWip();
     await userEvent.click(dockButton('Continue in Endless Play Mode'));
-    await userEvent.click(dockButton('Start New Run'));
+    await userEvent.click(dockButton('Start New Run…'));
+    expect(dispatch).not.toHaveBeenCalledWith({ type: 'RESET_NEW_RUN' });
+    await userEvent.click(screen.getByRole('button', { name: 'Erase & start new run' }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'CONTINUE_ENDLESS_MODE' });
     expect(dispatch).toHaveBeenCalledWith({ type: 'RESET_NEW_RUN' });
   });

@@ -15,6 +15,7 @@ import { PROBE_SPECS, formatProbeLaunch, getLaunchError } from '@/lib/probeView'
 import { actionPlan, blockedPlan, phaseLabel, plural, systemNameOf } from './copilotPlanSupport';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import type { CopilotPlan, FlightCommand } from './copilotTypes';
+import { formatEnergyNeeded } from './hudFormat';
 
 type SingleKind<K extends FlightCommand['kind']> = Extract<FlightCommand, { kind: K }>;
 
@@ -53,7 +54,7 @@ function planWarp(state: GameState): CopilotPlan {
   if (!route.canAfford) {
     return blockedPlan(
       intent,
-      `The route needs ${route.totalEnergyCost} EN but you have ${Math.floor(state.currentEnergy)} EN (short by ${route.energyShortfall} EN). Wait for Energy to regenerate or plot a shorter route.`
+      `The route needs ${route.totalEnergyCost} EN but you have ${Math.floor(state.currentEnergy)} EN (short by ${formatEnergyNeeded(route.energyShortfall)} EN). Wait for Energy to regenerate or plot a shorter route.`
     );
   }
   const summary = `Engage warp — ${plural(route.legs.length, 'hop')}, ${route.totalEnergyCost} EN, ${formatDuration(route.totalDurationSeconds)}`;

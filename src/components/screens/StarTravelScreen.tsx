@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { ConfirmAction } from '@/components/elements/ConfirmAction';
 import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
@@ -56,7 +57,7 @@ function computeLegsLabel(legsRemaining: number): string {
 /**
  * StarTravelScreen — single-leg warp transit (IN_TRANSIT).
  * Live countdown driven by centralized TICK action from App.tsx.
- * CTA buttons (Go Faster, Cancel Hop) rendered via Screen's actionDock prop.
+ * CTA buttons (Go Faster, Emergency drop…) rendered via Screen's actionDock prop.
  * Bottom drawer is visible like all other screens.
  */
 export function StarTravelScreen({
@@ -105,13 +106,15 @@ export function StarTravelScreen({
 }
 
 export interface StarTravelActionDockProps {
+  /** Display name of the hop origin: the system an Emergency drop returns to. */
+  fromName: string;
   /** Current combo tier for the time-skip clicker. */
   comboTier: number;
   /** Seconds per tap at current combo tier. */
   secondsPerTap: number;
   /** Fired when the player taps Go Faster (time-skip). */
   onTimeSkip: (comboTier: number) => void;
-  /** Fired when the player taps Cancel Hop. */
+  /** Fired when the player confirms the Emergency drop. */
   onCancelHop: () => void;
 }
 
@@ -119,9 +122,10 @@ export interface StarTravelActionDockProps {
  * StarTravelActionDock — state-change action bar for in-transit.
  * Owns the time-skip cadence clicker. Renders:
  * - CadenceClickerButton for Go Faster
- * - Cancel Hop (Emergency Drop)
+ * - Emergency drop… (ghost; asks for confirmation, then cancels the hop)
  */
 export function StarTravelActionDock({
+  fromName,
   comboTier,
   secondsPerTap,
   onTimeSkip,
@@ -147,9 +151,15 @@ export function StarTravelActionDock({
   return (
     <ActionDockGrid>
       <DockBack>
-        <ActionButton variant="destructive" onClick={onCancelHop} className="w-full">
-          ✕ Cancel Hop (Emergency Drop)
-        </ActionButton>
+        <ConfirmAction
+          label="Emergency drop…"
+          variant="ghost"
+          className="w-full"
+          title="Emergency drop?"
+          description={`Return to ${fromName}? Energy already spent on this leg is not refunded and your route is cleared.`}
+          confirmLabel="Drop out"
+          onConfirm={onCancelHop}
+        />
       </DockBack>
       <ActionButton
         variant="default"

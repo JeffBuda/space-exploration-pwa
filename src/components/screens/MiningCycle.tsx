@@ -11,7 +11,7 @@ export interface MiningCycleProps {
 /**
  * Presentational extraction-cycle panel. The cycle timer lives in the game
  * engine (TICK / TIME_SKIP_CLICK in LANDED_MINING); this only displays it.
- * Accelerate Extraction is the primary CTA in the action dock (MiningActionDock).
+ * Tap to accelerate is the primary CTA in the action dock (MiningActionDock).
  */
 export function MiningCycle({ element, progressSeconds }: MiningCycleProps) {
   const duration = element ? cycleDurationForRarity(element.rarity) : 0;

@@ -6,6 +6,7 @@ import type { RouteSummary } from '@/engine/mapTypes';
 import type { CelestialBody } from '@/lib/game';
 import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
 import type { ProbeLaunchView } from '@/lib/probeView';
+import { formatEnergyNeeded } from '@/lib/hudFormat';
 
 export interface StarSystemActionDockProps {
   /** Whether the current system hosts a Spaceport. */
@@ -51,7 +52,7 @@ function ContinueRouteButton({
       <ArrowRight className="mr-2 h-4 w-4" />
       {summary.canAfford
         ? `Continue Route → ${firstLeg.toNodeName} (${firstLeg.energyCost} EN)`
-        : `Insufficient Energy (Need ${summary.energyShortfall} EN)`}
+        : `Insufficient Energy (Need ${formatEnergyNeeded(summary.energyShortfall)} EN)`}
     </ActionButton>
   );
 }

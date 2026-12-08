@@ -27,6 +27,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/elements/ActionButton.tsx`
 - `src/components/elements/ActionDockGrid.tsx`
 - `src/components/elements/CadenceClickerButton.tsx`
+- `src/components/elements/ConfirmAction.tsx`
 - `src/components/elements/HelpBar.tsx`
 - `src/components/elements/InputControls.tsx`
 - `src/components/elements/InputControlsNamespace.ts`
@@ -39,6 +40,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/elements/TradeRow.tsx`
 - `src/components/game/CargoHoldList.tsx`
 - `src/components/game/HudChips.tsx`
+- `src/components/game/NewRunConfirm.tsx`
 - `src/components/game/TopHudBar.tsx`
 - `src/components/layout/BottomDrawer.tsx`
 - `src/components/layout/DesktopDeck.tsx`

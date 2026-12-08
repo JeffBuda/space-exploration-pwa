@@ -62,7 +62,7 @@ function MarketRowItem({ row, credits, preset, onBuyRow, onSellRow }: MarketRowI
  * Recon / Survey probes — is one TradeRow (symbol, name, rarity, bid, ask, Buy, Sell); a
  * quantity picker sets how many units each Buy / Sell tap trades. Buy / Sell dispatch
  * EXECUTE_TRADE (BUY_PROBE for probes) and credits/cargo update immediately. The Back to
- * Space Port CTA (LEAVE_MARKET → SPACEPORT_WELCOME) lives in the Screen's action dock.
+ * Spaceport CTA (LEAVE_MARKET → SPACEPORT_WELCOME) lives in the Screen's action dock.
  */
 export function SpaceportMarketScreen({
   credits,
@@ -117,11 +117,11 @@ export function SpaceportMarketScreen({
   );
 }
 
-/** Action dock: Back to Space Port (right-aligned on desktop by the deck's dock rules). */
+/** Action dock: Back to Spaceport (right-aligned on desktop by the deck's dock rules). */
 export function SpaceportMarketActionDock({ onLeaveMarket }: { onLeaveMarket?: () => void }) {
   return (
     <ActionButton variant="default" className="w-full" onClick={onLeaveMarket}>
-      Back to Space Port
+      Back to Spaceport
     </ActionButton>
   );
 }

@@ -165,6 +165,7 @@ export function renderStarTravel(
     showWipFeatures,
     onToggleShowWipFeatures,
     <StarTravelActionDock
+      fromName={fromName}
       comboTier={0}
       secondsPerTap={1}
       onTimeSkip={(comboTier) =>

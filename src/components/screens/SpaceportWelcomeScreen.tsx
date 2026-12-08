@@ -6,6 +6,7 @@ import { ReadyDeliveryList } from '@/components/contracts/ReadyDeliveryList';
 import { readyDeliveries, type DeliveryItem, type SystemNameResolver } from '@/lib/contractView';
 import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
 import type { ProbeLaunchView } from '@/lib/probeView';
+import { formatEnergyNeeded } from '@/lib/hudFormat';
 
 function SpaceportHeader({ systemName }: { systemName: string }) {
   return <h2 className="text-lg font-bold text-foreground">{systemName} Spaceport</h2>;
@@ -71,7 +72,7 @@ export function SpaceportWelcomeActionDock({
           <ArrowRight className="mr-2 h-4 w-4" />
           {canAfford
             ? `Continue Route → ${firstLeg?.toNodeName ?? 'Next'} (${firstLeg?.energyCost ?? 0} EN)`
-            : `Insufficient Energy (Need ${energyShortfall} EN)`}
+            : `Insufficient Energy (Need ${formatEnergyNeeded(energyShortfall)} EN)`}
         </ActionButton>
       ) : null}
       <DockBack>

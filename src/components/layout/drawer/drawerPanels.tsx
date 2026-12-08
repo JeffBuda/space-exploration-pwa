@@ -111,7 +111,7 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
       onRemoveStopAtIndex={data.onRemoveStopAtIndex}
       onEngageWarp={() => {
         data.onEngageWarp?.();
-        // Set Route hands the screen back: close the drawer so the transit is visible.
+        // Engage warp hands the screen back: close the drawer so the transit is visible.
         onCollapse();
       }}
       isCurrentSystemScanned={data.isCurrentSystemScanned}

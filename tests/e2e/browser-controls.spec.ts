@@ -268,16 +268,16 @@ test.describe('Semantic accessibility & runtime cleanliness', () => {
       .getByTestId('screen-action-dock')
       .getByRole('button', { name: /Spaceport/ })
       .click();
-    await expect(page.getByTestId('top-hud-bar')).toContainText('In Space Port');
+    await expect(page.getByTestId('top-hud-bar')).toContainText('In Spaceport');
     await expectLayoutContracts(page, 'spaceport welcome', true);
 
     await page.getByRole('button', { name: /Enter Spaceport Market/ }).click();
-    await expect(page.getByRole('button', { name: 'Back to Space Port' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Back to Spaceport' })).toBeVisible();
     await expectLayoutContracts(page, 'spaceport market', true);
 
     // Leaving the market returns to the Spaceport welcome screen, not the system hub.
-    await page.getByRole('button', { name: 'Back to Space Port' }).click();
-    await expect(page.getByTestId('top-hud-bar')).toContainText('In Space Port');
+    await page.getByRole('button', { name: 'Back to Spaceport' }).click();
+    await expect(page.getByTestId('top-hud-bar')).toContainText('In Spaceport');
     await page.getByRole('button', { name: /Undock to System Orbit/ }).click();
     await expect(page.getByTestId('top-hud-bar')).toContainText('Star System Hub');
     await expectLayoutContracts(page, 'hub again', true);
@@ -315,7 +315,7 @@ test.describe('Regression: landing, mining and hub navigation', () => {
       lastTimestampMs: Date.now(),
     });
     const accelerate = page.getByTestId('screen-action-dock').getByRole('button', {
-      name: /Accelerate Extraction/,
+      name: /Tap to accelerate/,
     });
     await expect(accelerate).toBeEnabled();
     const takeOff = page.getByRole('button', { name: 'Take Off / Leave Surface' });

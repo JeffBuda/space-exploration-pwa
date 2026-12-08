@@ -47,10 +47,12 @@ export function PirateLossScreen({
           <CargoHoldList cargoHold={stolenCargoList} />
         </div>
       )}
-      <div className="w-full space-y-1 rounded-lg border border-border bg-muted/30 p-3 text-center">
-        <p className="text-xs text-secondary-foreground">Thrust Damage</p>
-        <p className="font-mono font-bold text-destructive">-{damage} EN Thruster Damage</p>
-      </div>
+      {damage > 0 ? (
+        <div className="w-full space-y-1 rounded-lg border border-border bg-muted/30 p-3 text-center">
+          <p className="text-xs text-secondary-foreground">Thrust Damage</p>
+          <p className="font-mono font-bold text-destructive">-{damage} EN Thruster Damage</p>
+        </div>
+      ) : null}
     </div>
   );
 }
