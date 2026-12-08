@@ -183,9 +183,30 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
+      # `--with-deps` apt-installs ~190 OS packages on every run, and a stalled
+      # Ubuntu mirror there cancels the job. Keeping the downloaded .debs makes
+      # a warm run skip the network. apt is pointed at a runner-owned folder so
+      # actions/cache can restore and save it without sudo.
+      - name: Cache apt packages for Playwright
+        if: steps.changes.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/apt-archives
+          key: playwright-apt-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Point apt at the cached archive folder
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          mkdir -p "$HOME/apt-archives/partial"
+          echo "Dir::Cache::archives \"$HOME/apt-archives\";" | sudo tee /etc/apt/apt.conf.d/99-playwright-archives
+
       - name: Install Playwright browsers
         if: steps.changes.outputs.run == 'true'
         run: npx playwright install --with-deps chromium webkit
+
+      - name: Hand the apt archive folder back to the runner user
+        if: always() && steps.changes.outputs.run == 'true'
+        run: sudo chown -R "$USER" "$HOME/apt-archives"
 
       - name: Browser UAT & geometry contracts (Chromium + WebKit, 390x844)
         if: steps.changes.outputs.run == 'true'
