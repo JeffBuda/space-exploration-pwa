@@ -46,7 +46,7 @@ const PHASES: Record<GamePhase, Partial<GameState>> = {
   PIRATE_LOSS: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },
   ORBITING_BODY: { ...bodyOverrides, scanRemainingSeconds: 30 },
   LANDING_APPROACH: { ...bodyOverrides, descentRemainingSeconds: 20 },
-  UNSAFE_RECOVERY: bodyOverrides,
+  MINING_PROBE_LANDER: bodyOverrides,
   LANDED_MINING: { ...bodyOverrides, miningElement: 'Fe' },
   CODEX_VICTORY: {},
 };

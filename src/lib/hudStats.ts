@@ -65,7 +65,7 @@ const BODY_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
   'ORBITING_BODY',
   'LANDING_APPROACH',
   'LANDED_MINING',
-  'UNSAFE_RECOVERY',
+  'MINING_PROBE_LANDER',
 ]);
 
 function resolveRouteLeg(state: HudStatsState): HudStats['routeLeg'] {

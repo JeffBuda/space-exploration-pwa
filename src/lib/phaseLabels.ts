@@ -13,7 +13,7 @@ const PHASE_LABELS: Readonly<Record<string, string>> = {
   PIRATE_LOSS: 'Pirate Raid',
   ORBITING_BODY: 'Orbit',
   LANDING_APPROACH: 'Descent',
-  UNSAFE_RECOVERY: 'Tow Recovery',
+  MINING_PROBE_LANDER: 'Landing',
   LANDED_MINING: 'Mining',
   CODEX_VICTORY: 'Victory',
 };

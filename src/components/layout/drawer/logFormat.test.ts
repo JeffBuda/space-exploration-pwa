@@ -72,7 +72,6 @@ describe('formatLogEntry framing', () => {
     for (const type of [
       'TICK',
       'TIME_SKIP_CLICK',
-      'SET_JAMMER_TUNING',
       'TOGGLE_SYSTEM_MENU',
       'PLOT_ROUTE_NODE',
       'DISMISS_EXPIRED_CONTRACT_NOTICE',
@@ -219,9 +218,6 @@ describe('action messages', () => {
     );
     expect(msg({ action: { type: 'ABORT_LANDING' } })?.message).toBe('Aborted descent to Kepler b');
     expect(msg({ action: { type: 'TAKE_OFF' } })?.message).toBe('Took off from Kepler b');
-    expect(msg({ action: { type: 'ACCEPT_TOW_RECOVERY' } })?.message).toBe(
-      'Hull towed to safety near Kepler b'
-    );
     expect(msg({ action: { type: 'TAKE_OFF' }, context: undefined })?.message).toBe(
       'Took off from the body'
     );
@@ -336,12 +332,61 @@ describe('time-driven entries read from the diff', () => {
     expect(msg({ action: { type: 'PIRATE_BREACH' } })?.message).toBe('Pirates breached the hold');
   });
 
+  it('a submitted jam logs whether the signal was jammed', () => {
+    const submitted = (toPhase: string) =>
+      msg({
+        action: {
+          type: 'MINIGAME_SUBMIT',
+          payload: { kind: 'SIGNAL_JAMMER', events: 3, steps: 90 },
+        },
+        toPhase,
+      });
+    expect(submitted('IN_TRANSIT')).toMatchObject({
+      message: 'Jammed the pirate signal',
+      category: 'pirates',
+    });
+    expect(submitted('PIRATE_LOSS')?.message).toBe('The jammer failed; pirates closed in');
+  });
+
+  it('a submitted landing logs whether the probe landed', () => {
+    const submitted = (toPhase: string) =>
+      msg({
+        action: {
+          type: 'MINIGAME_SUBMIT',
+          payload: { kind: 'MINING_PROBE_LANDER', events: 40, steps: 900 },
+        },
+        fromPhase: 'MINING_PROBE_LANDER',
+        toPhase,
+      });
+    expect(submitted('LANDED_MINING')).toMatchObject({
+      message: 'Landed the probe on Kepler b',
+      category: 'exploration',
+    });
+    expect(submitted('ORBITING_BODY')?.message).toBe('The probe crashed on landing');
+  });
+
+  it('the landing d100 logs the roll and whether the probe landed', () => {
+    const rolled = (roll: number, succeeded: boolean) =>
+      msg({
+        action: { type: 'MINIGAME_ASSIST' },
+        fromPhase: 'MINING_PROBE_LANDER',
+        stateDiff: {
+          minigames: { prev: {}, next: { lastAssist: { roll, threshold: 50, succeeded } } },
+        },
+      });
+    expect(rolled(80, true)?.message).toBe('Rolled d100: 80 (needed 50+), the probe landed');
+    expect(rolled(10, false)?.message).toBe('Rolled d100: 10 (needed 50+), the probe was lost');
+    expect(
+      msg({ action: { type: 'MINIGAME_ASSIST' }, fromPhase: 'MINING_PROBE_LANDER' })?.message
+    ).toBe('Rolled the d100');
+  });
+
   it('the d100 skip logs the roll, whether it evaded or breached', () => {
     const rolled = (roll: number, succeeded: boolean) =>
       msg({
-        action: { type: 'ACCEPT_D100_ROLL' },
+        action: { type: 'MINIGAME_ASSIST' },
         stateDiff: {
-          pirates: { prev: {}, next: { lastRoll: { roll, threshold: 50, succeeded } } },
+          minigames: { prev: {}, next: { lastAssist: { roll, threshold: 50, succeeded } } },
         },
       });
     expect(rolled(73, true)).toMatchObject({
@@ -351,15 +396,15 @@ describe('time-driven entries read from the diff', () => {
     expect(rolled(12, false)?.message).toBe(
       'Rolled d100: 12 (needed 50+), the pirates breached the hold'
     );
-    expect(msg({ action: { type: 'ACCEPT_D100_ROLL' } })?.message).toBe('Rolled the d100');
+    expect(msg({ action: { type: 'MINIGAME_ASSIST' } })?.message).toBe('Rolled the d100');
   });
 
   it('landing lines name the body', () => {
     expect(tick({ fromPhase: 'LANDING_APPROACH', toPhase: 'LANDED_MINING' })?.message).toBe(
       'Landed on Kepler b'
     );
-    expect(tick({ fromPhase: 'LANDING_APPROACH', toPhase: 'UNSAFE_RECOVERY' })?.message).toBe(
-      'Crash-landed on Kepler b'
+    expect(tick({ fromPhase: 'LANDING_APPROACH', toPhase: 'MINING_PROBE_LANDER' })?.message).toBe(
+      'Probe released over Kepler b'
     );
   });
 

@@ -94,12 +94,23 @@ Risk classes: `read` runs at once. `navigate` runs after a short echo. `spend` a
 
 ## Tick cadence and saves (W0)
 
-- `tickCadenceMs(state)` is a pure engine function. It returns 100 ms in a pirate ambush, 250 ms in timed phases (transit, scan in progress, landing, mining), and 1000 ms otherwise.
+- `tickCadenceMs(state)` is a pure engine function. It returns 250 ms in timed phases (transit, scan in progress, landing, mining), and 1000 ms otherwise, including a pirate ambush (D-035).
 - `useCentralizedTick` runs a timer chain with that interval. It measures real elapsed time, so a late timer still gives a correct delta. It stops while the page is hidden.
 - On resume, a hidden gap of 60 s or less becomes one tick. A longer gap is left to offline progression, which the visibility handler already runs. This avoids counting the gap twice.
 - `createSaveScheduler` saves a `TICK`-only change at most once each 2 s. A discrete action saves at once. `pagehide` and hidden flush the latest state.
 - `countDown` in `src/engine/clock.ts` snaps a timer to zero when 1e-6 s or less is left. Tick size then cannot change when a timer ends.
 - Tick-size invariance holds inside one phase. It does not hold across a phase change in one tick: the old phase drops the rest of the tick, and the new phase never receives it.
+
+## Arcade minigames
+
+- A minigame is a pure sim in `src/engine/minigames/*.sim.ts`: an enumerated `mode`, integer context, and one fixed 1/60 s step as the transition input (D-032).
+- The UI plays the sim with `useMinigameRunner` and logs inputs. It paints from the sim step count and never owns a game timer.
+- `MINIGAME_SUBMIT` carries the log. The reducer calls `replay` and applies the outcome (D-031). `replayTo(step)` stops early, to debug a submitted run.
+- One rule defines how inputs meet steps (`run.ts`): an input logged at step N is applied by the transition from step N to N+1, and the last input at the same step wins. The UI and the replay both use it.
+- `bindMinigame` closes a typed sim behind a type-erased binding. `MINIGAMES` in `registry.ts` lists every binding, and `registry.test.ts` runs the shared contract suite on each (D-033, D-034).
+- Entering a minigame burns an attempt per lane. The key `seed::kind::lane::attempt` seeds the config and the assist roll.
+- The golden hash in `src/lib/minigameGolden.ts` changes when any verdict changes. Treat that as a review signal.
+- The generated diagram is `docs/minigames/TRANSITIONS.md`.
 
 ## Cadence clicker (W1)
 
