@@ -1,0 +1,88 @@
+# Handoff
+
+This file tells a new AI agent or a new person how to start work. Each workstream has a stand-alone prompt in `handoff/`.
+
+## Start procedure
+
+1. Read `README.md`, `DECISIONS.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, and `PLAN.md`.
+2. Open `handoff/W<n>.md` for your workstream. Read its "Read first" list.
+3. Check that each workstream in "Depends on" has status DONE in `PLAN.md`. If not, stop and tell the owner.
+4. Create the branch named in `PLAN.md`. Start it from the branch of the workstream before it.
+5. Change only the files in `owns`. If you need another file, stop and tell the owner.
+6. Write tests first for pure logic.
+7. Run the checklist below.
+8. Update `REQUIREMENTS.md` and `PLAN.md` in the same PR.
+9. Open a Draft PR against the previous branch. Follow the PR rules in `CLAUDE.md`.
+
+## Checklist (from CLAUDE.md)
+
+```bash
+npm run lint
+npm run typecheck
+npm run knip
+npm run knip:prod
+npm run depcruise
+npm run test:coverage
+npm run diff-coverage
+npm run format:check   # run last
+```
+
+Then invoke the `pr-audit-handoff` skill. After W2, also run `npm run guards`.
+
+## Stop and ask the owner when
+
+- A decision in `DECISIONS.md` blocks your task.
+- You need a new dependency.
+- You must change a visible screen (D-008).
+- You must change a file outside `owns`.
+- A test in the existing suite fails for a reason you do not understand.
+- You find a bug outside your workstream. Write it in the PR text. Do not fix it.
+
+## Prompt template
+
+Each `handoff/W<n>.md` starts with this front matter, then these sections.
+
+```text
+---
+workstream: W<n>
+branch: w<n>/<name>
+depends_on: [W<m>]
+owns:
+  - <glob>
+must_not_touch:
+  - <glob>
+---
+Goal / Requirements / Read first / Steps / Done when / Stop and ask when
+```
+
+The ownership gate (GRD-020) reads `branch` and `owns`. `docs/starbot/**` is always allowed.
+
+## Repo facts for a new agent
+
+- Language: TypeScript, React 19, Vite, Vitest (`node` and `jsdom` projects), Playwright, Storybook.
+- Engine: `src/engine/gameStateMachine*.ts`. The reducer is `gameReducer(state, action)`. There are 45 action types. The `HANDLERS` table maps a type to a handler.
+- Seeded random: `createScopedRng`. Never use `Math.random` or `Date` in the engine.
+- Layer rules: `.dependency-cruiser.cjs` and `eslint.config.js` (`boundaries/dependencies`, `boundaries/no-unknown-files`).
+- `knip:prod` does not count unit tests as use. Delete dead code and its tests.
+- `usePersistentGame` owns `Date` and IndexedDB access. It hydrates, resolves offline progression, and saves.
+- Contracts have selectable lengths. Market prices are static per system.
+- The game is clock-gated turn-based. A win needs about 1,060 actions.
+- The install gate (`INSTALL_GATE`) still shows the chat and Game tabs.
+- Do not add pixel snapshots. Assert geometry and ARIA.
+- A Storybook story must exist before a new UI primitive is used in a screen.
+- Draft PRs only. Never merge without the owner.
+- Attribution lines for commits and PRs follow the harness reminder in the session.
+
+## Autonomous runs
+
+When the owner is away and has asked for no questions:
+
+1. Do not ask. Do not merge. Do not add a dependency. Do not change a visible screen.
+2. When a "Stop and ask" case happens, write it in `OPEN_QUESTIONS.md` with the date, the workstream, the options, and your default. Take the default only if it is easy to reverse. Otherwise skip that step and go on to the next workstream that does not depend on it.
+3. Keep each PR small and stacked on the one before it. Open it as a Draft.
+4. Before you start the next workstream, check that the previous PR passes the checklist.
+5. Stop when a workstream is blocked by an open question, or when the work is done. Write the state in `PLAN.md`.
+
+## Resume after a quota stop
+
+Open `PLAN.md`. Find the first workstream that is not DONE. Read its branch and its last commit. Run `git log --oneline origin/main..HEAD`. Continue from the "Steps" list of its prompt.

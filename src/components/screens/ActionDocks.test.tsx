@@ -149,13 +149,7 @@ describe('StarTravelActionDock', () => {
     const onTimeSkip = vi.fn();
     const onCancelHop = vi.fn();
     render(
-      <StarTravelActionDock
-        fromName="Sol"
-        comboTier={0}
-        secondsPerTap={1}
-        onTimeSkip={onTimeSkip}
-        onCancelHop={onCancelHop}
-      />
+      <StarTravelActionDock fromName="Sol" onTimeSkip={onTimeSkip} onCancelHop={onCancelHop} />
     );
     await click(/Go Faster/);
     await click(/Go Faster/);

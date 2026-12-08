@@ -125,18 +125,6 @@ describe('codexNaming (pure & deterministic)', () => {
     expect(result1.name).not.toBe(result2.name);
   });
 
-  it('handles duplicate collision with dash-numbered suffixes (-2, -3, ...)', () => {
-    // Test the collision logic: pre-populate usedNames and verify dash numbering works
-    let testUsed: ReadonlySet<string> = new Set(['Sol', 'Kepler']);
-    const alloc1 = generateCodexSystemName('kepler-forced-seed', 'sys-a', testUsed);
-    testUsed = alloc1.usedNames;
-    generateCodexSystemName('kepler-forced-seed', 'sys-a', testUsed);
-
-    // If the RNG picks 'Kepler' for both, the second should get 'Kepler-2'
-    // We can't easily force the RNG, but we can verify the naming pattern
-    // when collisions occur by checking the format of generated names
-  });
-
   it('explicitly tests dash-numbered deduplication: base name -> base-2 -> base-3', () => {
     // Practical test: generate many systems and verify dash numbering format
     let used: ReadonlySet<string> = new Set(['Sol']);

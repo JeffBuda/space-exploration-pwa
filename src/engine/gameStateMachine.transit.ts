@@ -4,7 +4,8 @@
  */
 import { lookup, omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
-import { GAME_CONSTANTS, PIRATE_EMPTY_HOLD_ENERGY_PENALTY, PIRATE_EVASION } from './constants';
+import { PIRATE_EMPTY_HOLD_ENERGY_PENALTY, PIRATE_EVASION } from './constants';
+import { clampComboTier, skipSecondsForTier } from './tapCombo';
 import { applyArrivalDiscovery } from './starMapDiscovery';
 import { advanceRouteAfterArrival } from './routeEngine';
 import {
@@ -123,7 +124,7 @@ export function handleTimeSkipClick(state: GameState, action: GameAction): GameS
   const { comboTier, destinationHasSpaceport } = (
     action as { payload: { comboTier: number; destinationHasSpaceport?: boolean } }
   ).payload;
-  const skip = Math.floor(Math.pow(GAME_CONSTANTS.CLICKER_COMBO_BASE, comboTier));
+  const skip = skipSecondsForTier(comboTier);
 
   let next: GameState = state;
 
@@ -193,7 +194,7 @@ export function handleTriggerPirateAmbush(state: GameState): GameState {
 
 /** Meter points one Evasive Maneuvers tap adds: the base gain plus a capped combo bonus. */
 function evasionTapGain(comboTier: number): number {
-  const tier = Math.min(Math.max(0, comboTier), PIRATE_EVASION.MAX_COMBO_TIER);
+  const tier = Math.min(clampComboTier(comboTier), PIRATE_EVASION.MAX_COMBO_TIER);
   return PIRATE_EVASION.TAP_GAIN * (1 + tier * PIRATE_EVASION.COMBO_BONUS_PER_TIER);
 }
 

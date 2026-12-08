@@ -99,13 +99,6 @@ export function WelcomeScreen({
       setShowNewRunConfirm(true);
       return;
     }
-    console.log(
-      'New Expedition → Sol,',
-      initialCredits,
-      'CR,',
-      `${initialEnergy}/${maxEnergy}`,
-      'EN, 1.0 EN/min'
-    );
   };
 
   const handleResume = () => {
@@ -140,7 +133,6 @@ export function WelcomeScreen({
           open={showNewRunConfirm}
           onAccept={() => {
             setShowNewRunConfirm(false);
-            console.log('New run started');
           }}
           onClose={() => setShowNewRunConfirm(false)}
         />

@@ -25,6 +25,7 @@ export const GAME_CONSTANTS = {
   // ── Exponential time-skip clicker ────────────────────────────────────
   CLICKER_COMBO_BASE: 1.35,
   CLICKER_DECAY_MS: 800,
+  CLICKER_MAX_TIER: 20,
 
   // ── Map viewport ─────────────────────────────────────────────────────
   MIN_MAP_ZOOM: 0.1,
@@ -55,6 +56,13 @@ export const PIRATE_EVASION = {
   COMBO_BONUS_PER_TIER: 0.1,
   /** Combo tiers that still add to the bonus (so a tap is worth at most 2× TAP_GAIN). */
   MAX_COMBO_TIER: 10,
+} as const;
+
+/** Milliseconds between `TICK` actions: idle screens, timed progress bars, the pirate reflex phase. */
+export const TICK_CADENCE_MS = {
+  IDLE: 1000,
+  TIMED: 250,
+  REFLEX: 100,
 } as const;
 
 /** Energy drained (clamped at 0) when pirates breach an empty cargo hold. */

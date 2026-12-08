@@ -49,13 +49,21 @@ Run the repository's verification commands sequentially and fix any failures bef
    npm run depcruise   # zero circular deps + one-way layering: types -> constants -> engine -> hooks -> components -> App.tsx
    ```
 
-6. **Formatting:**
+6. **Slop guards (suppression ratchet, comment policy, handoff prompts, workstream ownership):**
+
+   ```bash
+   npm run guards -- --base=origin/<the branch your PR targets>
+   ```
+
+   Pass the branch the PR targets (`origin/main`, or the branch below you in a stacked PR). See `docs/starbot/GUARDS.md`.
+
+7. **Formatting:**
 
    ```bash
    npm run format:check
    ```
 
-7. **Build verification** (mirrors CI's `Production Build` job):
+8. **Build verification** (mirrors CI's `Production Build` job):
 
    ```bash
    npm run build
@@ -63,7 +71,7 @@ Run the repository's verification commands sequentially and fix any failures bef
    npm run build-storybook   # Storybook builds and indexes every story
    ```
 
-8. **Browser DOM gates (UI/component/hook/style changes only):**
+9. **Browser DOM gates (UI/component/hook/style changes only):**
    If UI/component/hook/style files changed and `npm run test:e2e` exists, run:
 
    ```bash
@@ -80,13 +88,13 @@ Run the repository's verification commands sequentially and fix any failures bef
 
    Locally it also passes without `CI=1` (4 workers, ~2.5 min); the per-test budget is 300s so CPU contention no longer causes false timeouts.
 
-9. **Mutation testing (engine changes only, non-blocking):** report the score; do not lower `stryker.config.mjs` thresholds.
+10. **Mutation testing (engine changes only, non-blocking):** report the score; do not lower `stryker.config.mjs` thresholds.
 
-   ```bash
-   npm run test:mutation -- --mutate "src/engine/<changed-file>.ts"   # ~2 min for a small file, 15-20+ min for widely-imported ones
-   ```
+```bash
+npm run test:mutation -- --mutate "src/engine/<changed-file>.ts"   # ~2 min for a small file, 15-20+ min for widely-imported ones
+```
 
-   Run it only on the changed engine files, one `--mutate` value per run or a comma-separated list. Never run the full suite locally (~3.1k mutants, hours): CI does it weekly. For the PR itself CI also runs this scoped job (`mutation.yml`, advisory, never a required check), so a local run is only needed to put the score in the bundle before the PR exists. See `docs/mutation-testing.md`.
+Run it only on the changed engine files, one `--mutate` value per run or a comma-separated list. Never run the full suite locally (~3.1k mutants, hours): CI does it weekly. For the PR itself CI also runs this scoped job (`mutation.yml`, advisory, never a required check), so a local run is only needed to put the score in the bundle before the PR exists. See `docs/mutation-testing.md`.
 
 **Screenshots are not part of this audit bundle:** Do **not** commit, stage, or place screenshots in `screenshots/` or any tracked path. If the PR changes UI, follow `CLAUDE.md` PR rule 5: capture mobile (390×844) and desktop (1280×800) PNGs into the gitignored `artifacts/pr-screenshots/` folder and attach them with `gh --attach` (requires `gh` v2.99.0+). Nemotron and Baidu models skip screenshot steps entirely. Never add screenshot content or image markup to the audit bundle text.
 
@@ -139,6 +147,7 @@ Format the final response as:
 - `diff-coverage` (>= 85% of changed executable lines): PASS (N%) / FAIL
 - `knip` / `knip:prod`: PASS / FAIL (skipped if not configured)
 - `npm run depcruise`: PASS / FAIL
+- `npm run guards`: PASS / FAIL
 - `format:check`: PASS / FAIL
 - `npm run build` / `check:bundle` / `build-storybook`: PASS / FAIL
 - `test:e2e`: PASS / FAIL / skipped (no UI changes)

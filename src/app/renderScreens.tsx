@@ -166,8 +166,6 @@ export function renderStarTravel(
     onToggleShowWipFeatures,
     <StarTravelActionDock
       fromName={fromName}
-      comboTier={0}
-      secondsPerTap={1}
       onTimeSkip={(comboTier) =>
         view.dispatch({
           type: 'TIME_SKIP_CLICK',

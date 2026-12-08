@@ -72,6 +72,16 @@ Whenever a prompt implies code changes (a feature, fix, UI tweak, refactor, test
 
 Pure questions, explanations and read-only investigations do not trigger this.
 
+## StarBot Program
+
+StarBot (the Ship Co-Pilot chat), `src/playkit/`, and the tick and save code follow a documented plan. Before you change them, read `docs/starbot/README.md`, then `DECISIONS.md` and `PLAN.md`. Do not reverse a decision without adding a new row to `DECISIONS.md`.
+
+Layering for the StarBot code: `engine` types and constants → `src/playkit/` → `src/starbot/` → hooks → components. `playkit` and `starbot` are pure (no React, `Date`, timers, storage, `Math.random`, or npm package). `starbot` never imports the reducer or `lib/persistence`; its only write path is `dispatch(action)`. ESLint and `depcruise` enforce this.
+
+## Comment Policy
+
+Write code that explains itself: names, types, and small functions first. Add a comment only for a reason the code cannot show: a unit or range, a non-obvious rule, a platform quirk, or a safety rule. Do not write comments that repeat the code, tell the history of a change, keep old code, or hold `TODO`/`FIXME`/`XXX` (open an issue). When you change code, fix or delete the comment next to it. Do not mass-delete old comments. Full policy: `docs/starbot/GUARDS.md`.
+
 ## Mandatory Pre-Completion Checklist
 
 Before declaring work complete, **every agent MUST run** and pass:
@@ -85,6 +95,7 @@ npm run knip:prod # Dead code: exports/files not used by the app, stories or e2e
 npm run depcruise # Zero circular deps + one-way layering types -> constants -> engine -> hooks -> components -> App.tsx (must exit 0)
 npm run test:coverage # Vitest + v8 coverage (must exit 0; writes coverage/lcov.info)
 npm run diff-coverage # >= 85% of the executable lines you add/modify must be covered (needs origin/main)
+npm run guards -- --base=origin/main # suppression ratchet, comment policy, handoff prompts, ownership (use the PR's base branch when stacked)
 ```
 
 `knip` counts unit tests as usage; `knip:prod` (`knip.production.json`) does not, so a function that only its own test calls is flagged as dead. Delete dead code (and its tests) instead of leaving it around.

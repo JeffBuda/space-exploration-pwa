@@ -116,6 +116,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/ui/switch.tsx`
 - `src/components/ui/tabs.tsx`
 - `src/components/ui/toggle-group.tsx`
+- `src/engine/clock.ts`
 - `src/engine/codexNaming.ts`
 - `src/engine/constants.ts`
 - `src/engine/contractEngine.ts`
@@ -137,6 +138,8 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/starMapDiscovery.ts`
 - `src/engine/stateLogger.ts`
 - `src/engine/systemOrbitLayout.ts`
+- `src/engine/tapCombo.ts`
+- `src/engine/tickCadence.ts`
 - `src/engine/universeElements.ts`
 - `src/engine/universeGenerator.ts`
 - `src/engine/universeLayout.ts`
@@ -151,6 +154,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/hooks/useRouteHandlers.ts`
 - `src/hooks/useScrollToBottom.ts`
 - `src/hooks/useStarMapViewport.ts`
+- `src/hooks/useTapCombo.ts`
 - `src/hooks/useViewportResetOnKeyboardDismiss.ts`
 - `src/lib/achievements.ts`
 - `src/lib/contractView.ts`
@@ -189,6 +193,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/pwaUpdateStore.ts`
 - `src/lib/records.ts`
 - `src/lib/registerServiceWorker.ts`
+- `src/lib/saveScheduler.ts`
 - `src/lib/shipCopilotParser.ts`
 - `src/lib/starmap.ts`
 - `src/lib/systemSummary.ts`
@@ -207,6 +212,13 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 ## Exported Signatures
 
 Exported `type`, `interface`, `enum`, `const`, and `function` signatures from `src/engine/`, `src/types/` (if present), and `src/lib/featureFlags.ts`. Function bodies and large static values are truncated.
+
+### `src/engine/clock.ts`
+
+```ts
+export const TIMER_EPSILON = 1e-6;
+export function countDown(remaining: number, elapsed: number): number { … }
+```
 
 ### `src/engine/codexNaming.ts`
 
@@ -229,6 +241,7 @@ export function generateCodexMoonName( planetName: string, moonIndex: number, us
 ```ts
 export const GAME_CONSTANTS = { ENERGY_PER_LY: 1, SECONDS_PER_LY: 60, PASSIVE_SOLAR_REGEN_PER_MIN: 1.0, INITIAL_CREDITS: 100, INITIAL_ENERGY: 100, MAX_ENERGY: 100, BODY_SCAN_DURATION_SECONDS: 30, FRON …
 export const PIRATE_EVASION = { START: 50, PRESSURE_PER_SECOND: 5, TAP_GAIN: 5, COMBO_BONUS_PER_TIER: 0.1, MAX_COMBO_TIER: 10, } as const;
+export const TICK_CADENCE_MS = { IDLE: 1000, TIMED: 250, REFLEX: 100, } as const;
 export const PIRATE_EMPTY_HOLD_ENERGY_PENALTY = 5;
 export const TOTAL_CODEX_ELEMENTS = 118;
 export function lyToCanvasPx(lightYears: number): number { … }
@@ -513,6 +526,22 @@ export const FIRST_MOON_RADIUS = 50;
 export const MOON_RING_STEP = 24;
 export function getLabelBox(body: OrbitLayoutBody, placement: OrbitPlacement): LabelBox { … }
 export function layoutSystemOrbits( originalSeed: string, bodies: readonly OrbitLayoutBody[], maxRadius: number ): SystemOrbitLayout { … }
+```
+
+### `src/engine/tapCombo.ts`
+
+```ts
+export interface TapCombo { readonly tier: number; readonly lastTapAtMs: number | null; }
+export const NO_COMBO: TapCombo = { tier: 0, lastTapAtMs: null };
+export function clampComboTier(tier: number): number { … }
+export function skipSecondsForTier(tier: number): number { … }
+export function registerTap(combo: TapCombo, atMs: number): TapCombo { … }
+```
+
+### `src/engine/tickCadence.ts`
+
+```ts
+export function tickCadenceMs(state: GameState): number { … }
 ```
 
 ### `src/engine/universeElements.ts`
