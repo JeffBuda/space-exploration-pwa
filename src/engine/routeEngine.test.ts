@@ -445,7 +445,7 @@ describe('deriveActiveTransitVisual', () => {
       'ORBITING_BODY',
       'LANDING_APPROACH',
       'LANDED_MINING',
-      'UNSAFE_RECOVERY',
+      'MINING_PROBE_LANDER',
       'CODEX_VICTORY',
     ];
     for (const gamePhase of stationary) expect(visual(50, 100, gamePhase)).toBeNull();

@@ -22,7 +22,9 @@ import { seedGameRun } from './helpers/seedIndexedDb';
 import { pressDrawerTab } from './helpers/drawer';
 import type { GameState } from '../../src/lib/universe';
 import {
-  LONG_AMBUSH_PIRATES,
+  JAMMER_RUN,
+  LANDER_RUN,
+  holdMinigameClock,
   N1,
   N2,
   PHASE_SCENARIOS,
@@ -77,22 +79,23 @@ test.describe('Action dock layout (iOS portrait 390x844)', () => {
   const cases: readonly { name: string; state: GameState; cta: string | RegExp }[] = [
     { name: 'STAR_SYSTEM_HUB', state: hubSeed, cta: /Spaceport/ },
     {
-      name: 'UNSAFE_RECOVERY',
+      name: 'MINING_PROBE_LANDER',
       state: {
         ...hubSeed,
-        gamePhase: 'UNSAFE_RECOVERY',
+        gamePhase: 'MINING_PROBE_LANDER',
         currentLocationId: UNSAFE.systemId,
         selectedBodyId: UNSAFE.body.id,
         scannedBodyIds: [UNSAFE.body.id],
+        minigames: LANDER_RUN,
       },
-      cta: 'Accept Tow to Spaceport',
+      cta: /Roll d100 instead/,
     },
     {
       name: 'PIRATE_ENCOUNTER',
       state: {
         ...hubSeed,
         gamePhase: 'PIRATE_ENCOUNTER',
-        pirates: LONG_AMBUSH_PIRATES,
+        minigames: JAMMER_RUN,
         activeHop: { fromNodeId: N1, toNodeId: N2, remainingSeconds: 300, energyCost: 72 },
       },
       cta: /Roll d100 instead/,
@@ -102,6 +105,7 @@ test.describe('Action dock layout (iOS portrait 390x844)', () => {
   for (const { name, state, cta } of cases) {
     test(`${name} — CTA is docked above the drawer with a 48x44 touch target`, async ({ page }) => {
       const errors = attachErrorTracking(page);
+      await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
       await expectDockedActionButton(page, name, cta);
       expectQuiet(errors, name);
@@ -209,6 +213,7 @@ test.describe('Layout & touch geometry contracts (iOS portrait 390x844)', () => 
   for (const { name, state, dock } of PHASE_SCENARIOS) {
     test(`${name} — no overflow, dock above drawer, every control >= 44x44`, async ({ page }) => {
       const errors = attachErrorTracking(page);
+      await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
       await expectLayoutContracts(page, name, dock);
       expectQuiet(errors, name);

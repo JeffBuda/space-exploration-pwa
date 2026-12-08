@@ -3,6 +3,7 @@ import { createInitialGameState, gameReducer, type GameState } from '@/engine/ga
 import { miningCycleSeconds } from '@/engine/mining';
 import { computePirateToll } from '@/engine/pirates';
 import { generateUniverseFromSeed } from '@/engine/universeGenerator';
+import { landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
 
 const landed = (overrides: Partial<GameState> = {}): GameState => ({
@@ -83,20 +84,25 @@ describe('landing auto-starts extraction', () => {
     onSurface({ gamePhase: 'LANDING_APPROACH', descentRemainingSeconds: remaining });
 
   it('a TICK that completes the descent lands with the first minable element selected', () => {
-    const r = gameReducer(descending(1), tick(2));
+    const r = landProbe(gameReducer(descending(1), tick(2)));
     expect(r.gamePhase).toBe('LANDED_MINING');
     expect(r.miningElement).toBe(first);
     expect(r.miningProgressSeconds).toBe(0);
   });
 
   it('a TIME_SKIP_CLICK that completes the descent lands with the element selected', () => {
-    const r = gameReducer(descending(1), { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } });
+    const skipped = gameReducer(descending(1), {
+      type: 'TIME_SKIP_CLICK',
+      payload: { comboTier: 0 },
+    });
+    expect(skipped.gamePhase).toBe('MINING_PROBE_LANDER');
+    const r = landProbe(skipped);
     expect(r.gamePhase).toBe('LANDED_MINING');
     expect(r.miningElement).toBe(first);
   });
 
   it('the extraction cycle counts up on its own after touchdown (no element tap needed)', () => {
-    const landedState = gameReducer(descending(1), tick(1));
+    const landedState = landProbe(gameReducer(descending(1), tick(1)));
     const later = gameReducer(landedState, tick(5));
     expect(later.miningProgressSeconds).toBeCloseTo(5);
   });
@@ -117,8 +123,8 @@ describe('landing auto-starts extraction', () => {
     expect(r.miningElement).toBe(other);
   });
 
-  it('only defaults while landed: an unsafe touchdown does not start mining', () => {
-    const r = gameReducer(onSurface({ gamePhase: 'UNSAFE_RECOVERY' }), tick(3));
+  it('only defaults while landed: the lander phase does not start mining', () => {
+    const r = gameReducer(onSurface({ gamePhase: 'MINING_PROBE_LANDER' }), tick(3));
     expect(r.miningElement).toBeNull();
   });
 });

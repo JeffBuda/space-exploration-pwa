@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { createInitialGameState, gameReducer } from './gameStateMachine';
+import type { GameState } from './gameStateMachine.types';
+import { MINIGAMES } from './minigames/registry';
+import { deepFreeze } from '@/test/deepFreeze';
+
+const hop = (from: string, to: string) => ({
+  fromNodeId: from,
+  toNodeId: to,
+  remainingSeconds: 60,
+  energyCost: 5,
+});
+
+function ambushed(seed: string, from = 'a', to = 'b'): GameState {
+  const base = createInitialGameState(seed);
+  return gameReducer(deepFreeze({ ...base, gamePhase: 'IN_TRANSIT', activeHop: hop(from, to) }), {
+    type: 'TRIGGER_PIRATE_AMBUSH',
+  });
+}
+
+describe('minigame session', () => {
+  it('burns an attempt on entry and keys the run to seed, lane and attempt', () => {
+    const first = ambushed('s1');
+    expect(first.minigames.active).toEqual({
+      kind: 'SIGNAL_JAMMER',
+      key: 's1::SIGNAL_JAMMER::a>b::1',
+      attempt: 1,
+      context: 'a>b',
+    });
+    expect(first.minigames.attempts).toEqual({ 'SIGNAL_JAMMER::a>b': 1 });
+  });
+
+  it('a retry of the same lane is a new attempt with a new key and carrier', () => {
+    const first = ambushed('s1');
+    const lost = gameReducer(first, { type: 'PIRATE_BREACH' });
+    const again = gameReducer(
+      { ...lost, gamePhase: 'IN_TRANSIT', ambushTriggeredThisLeg: false },
+      { type: 'TRIGGER_PIRATE_AMBUSH' }
+    );
+    expect(again.minigames.active?.attempt).toBe(2);
+    expect(again.minigames.active?.key).not.toBe(first.minigames.active?.key);
+    expect(again.minigames.attempts).toEqual({ 'SIGNAL_JAMMER::a>b': 2 });
+  });
+
+  it('keeps one counter per lane, so the record is bounded by the number of lanes', () => {
+    const ab = ambushed('s1');
+    const cd = gameReducer(
+      { ...ab, gamePhase: 'IN_TRANSIT', activeHop: hop('c', 'd'), ambushTriggeredThisLeg: false },
+      { type: 'TRIGGER_PIRATE_AMBUSH' }
+    );
+    expect(Object.keys(cd.minigames.attempts).sort()).toEqual([
+      'SIGNAL_JAMMER::a>b',
+      'SIGNAL_JAMMER::c>d',
+    ]);
+  });
+
+  it('the oracle log wins and clears the active run; a replay of a forged log cannot', () => {
+    const state = ambushed('s2');
+    const { active } = state.minigames;
+    if (!active) throw new Error('no active run');
+    const won = gameReducer(state, {
+      type: 'MINIGAME_SUBMIT',
+      payload: { log: MINIGAMES.SIGNAL_JAMMER.solve(active.key) },
+    });
+    expect(won.gamePhase).toBe('IN_TRANSIT');
+    expect(won.minigames.active).toBeNull();
+    const forged = gameReducer(state, {
+      type: 'MINIGAME_SUBMIT',
+      payload: { log: { steps: 5, events: [{ step: 0, input: [10, 200] }] } },
+    });
+    expect(forged.gamePhase).toBe('PIRATE_LOSS');
+  });
+
+  it('a submit after the run is settled is inert', () => {
+    const state = ambushed('s3');
+    const { active } = state.minigames;
+    if (!active) throw new Error('no active run');
+    const log = MINIGAMES.SIGNAL_JAMMER.solve(active.key);
+    const won = gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log } });
+    expect(gameReducer(won, { type: 'MINIGAME_SUBMIT', payload: { log } })).toBe(won);
+    expect(gameReducer(won, { type: 'MINIGAME_ASSIST' })).toBe(won);
+  });
+
+  it('the assist records its roll and settles like the roll says', () => {
+    const state = ambushed('s4');
+    const { active } = state.minigames;
+    if (!active) throw new Error('no active run');
+    const roll = MINIGAMES.SIGNAL_JAMMER.assistRoll(active.key);
+    const after = gameReducer(state, { type: 'MINIGAME_ASSIST' });
+    expect(after.minigames.lastAssist).toEqual(roll);
+    expect(after.gamePhase).toBe(roll.succeeded ? 'IN_TRANSIT' : 'PIRATE_LOSS');
+  });
+
+  it('entering the next minigame clears the previous assist roll', () => {
+    const state = ambushed('s5');
+    const lost = gameReducer(
+      {
+        ...state,
+        minigames: { ...state.minigames, lastAssist: { roll: 3, threshold: 50, succeeded: false } },
+      },
+      { type: 'PIRATE_BREACH' }
+    );
+    const again = gameReducer(
+      { ...lost, gamePhase: 'IN_TRANSIT', ambushTriggeredThisLeg: false },
+      { type: 'TRIGGER_PIRATE_AMBUSH' }
+    );
+    expect(again.minigames.lastAssist).toBeNull();
+  });
+});

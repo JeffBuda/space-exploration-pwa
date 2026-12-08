@@ -2,13 +2,13 @@ import { lookup } from '@/lib/records';
 import { type ReactNode } from 'react';
 import type { GameState } from '@/engine/gameStateMachine';
 import { computePirateToll } from '@/engine/pirates';
-import { currentJammerRound, jammerLocks } from '@/engine/signalJammer';
-import type { EnemyWaveSpec } from '@/engine/signalJammer.types';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { getPortMarket } from '@/lib/market';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
-import { PirateScreen } from '@/components/screens/PirateScreen';
+import { LanderContainer } from '@/app/LanderContainer';
+import { PirateEncounterContainer } from '@/app/PirateEncounterContainer';
+import { describeLostLanding, isLanderContextFor } from '@/lib/landerView';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
@@ -20,7 +20,6 @@ import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScree
 import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
 import { LandingScreen } from '@/components/screens/LandingScreen';
 import { MiningScreen } from '@/components/screens/MiningScreen';
-import { UnsafeRecoveryScreen } from '@/components/screens/UnsafeRecoveryScreen';
 import { SpaceportJobBoardScreen } from '@/components/contracts/SpaceportJobBoardScreen';
 import { type ProbesView } from '@/lib/probeView';
 import { type HubView } from '@/app/shellTypes';
@@ -31,18 +30,27 @@ import {
   totalCargoUnits,
 } from '@/app/viewModels';
 
-export function renderPirateEncounter(
+export function renderPirateEncounter(state: GameState, dispatch: GameDispatch) {
+  const { active } = state.minigames;
+  if (!active) return null;
+  return <PirateEncounterContainer key={active.key} runKey={active.key} dispatch={dispatch} />;
+}
+
+export function renderLander(
   state: GameState,
-  onTune: (change: Partial<EnemyWaveSpec>) => void
+  dispatch: GameDispatch,
+  bodyById: Record<string, CelestialBody>
 ) {
-  const { wave, tuning, remainingSeconds } = currentJammerRound(state);
+  const { active } = state.minigames;
+  if (!active) return null;
+  const body = lookup(bodyById, state.selectedBodyId ?? '');
   return (
-    <PirateScreen
-      wave={wave}
-      tuning={tuning}
-      locks={jammerLocks(wave, tuning)}
-      remainingSeconds={remainingSeconds}
-      onTune={onTune}
+    <LanderContainer
+      key={active.key}
+      runKey={active.key}
+      bodyName={body?.name ?? 'Unknown body'}
+      safety={body?.safety === 'unsafe' ? 'Unsafe' : 'Safe'}
+      dispatch={dispatch}
     />
   );
 }
@@ -58,7 +66,7 @@ export function renderPirateLoss(state: GameState) {
     <PirateLossScreen
       stolenCargo={stolen}
       hasEmptyHold={empty}
-      skipRoll={state.pirates.lastRoll ?? undefined}
+      skipRoll={state.minigames.lastAssist ?? undefined}
     />
   );
 }
@@ -163,6 +171,18 @@ export function renderSpaceportMarket(
   );
 }
 
+/** Why the last landing on this body was lost, while the player is back in orbit. */
+function lostLandingNotice(state: GameState, bodyId: string): string | undefined {
+  const { lastResult, lastAssist } = state.minigames;
+  if (
+    lastResult?.kind !== 'MINING_PROBE_LANDER' ||
+    !isLanderContextFor(lastResult.context, bodyId)
+  ) {
+    return undefined;
+  }
+  return describeLostLanding(lastResult, lastAssist) ?? undefined;
+}
+
 export function renderOrbitingBody(
   state: GameState,
   dispatch: GameDispatch,
@@ -188,6 +208,7 @@ export function renderOrbitingBody(
       scanProgress={scanProgressPercent(scanned, state.scanRemainingSeconds)}
       scanComplete={scanned}
       scanRemainingSeconds={state.scanRemainingSeconds}
+      landerNotice={lostLandingNotice(state, bodyId)}
     />
   );
 }
@@ -210,18 +231,6 @@ export function renderLandingApproach(
       descentProgress={descentProgressPercent(bodyLandingDuration, remaining)}
       descentComplete={remaining <= 0}
       descentRemainingSeconds={remaining}
-    />
-  );
-}
-
-/** UNSAFE_RECOVERY — standard docked recovery screen (hull loss + tow CTA). */
-export function renderUnsafeRecovery(state: GameState, totalElements: number) {
-  return (
-    <UnsafeRecoveryScreen
-      credits={state.credits}
-      cargoHold={cargoSlots(state.cargo)}
-      discoveredCount={state.discoveredElementIds.length}
-      totalElements={totalElements}
     />
   );
 }

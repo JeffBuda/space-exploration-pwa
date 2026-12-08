@@ -7,7 +7,8 @@
  * `usePersistentGame` is mocked, so there is no IndexedDB, browser or server.
  * State inputs are deep-frozen: any mutation by the UI throws.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { jammerConfigFor } from '@/engine/minigames/signalJammer.binding';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type {
@@ -18,6 +19,7 @@ import type {
 } from '@/engine/gameStateMachine.types';
 import { createInitialGameState, gameReducer } from '@/engine/gameStateMachine';
 import { deepFreeze } from '@/test/deepFreeze';
+import { stubCanvasContext } from '@/test/fakeCanvas';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
 
@@ -30,9 +32,6 @@ const dispatch = vi.fn<(action: GameAction) => void>();
 const BASE = createInitialGameState('test-seed');
 const SOL_BODIES = BASE.universeBodies.sol ?? [];
 const SAFE_BODY = SOL_BODIES.find((b) => b.safety === 'Safe' && b.minableElements.length > 0);
-const UNSAFE_ENTRY = Object.entries(BASE.universeBodies).find(([, bodies]) =>
-  bodies.some((b) => b.safety === 'Unsafe')
-);
 
 function need<T>(value: T | undefined, what: string): T {
   if (value === undefined) throw new Error(`fixture missing: ${what}`);
@@ -388,21 +387,62 @@ describe('LANDING_APPROACH', () => {
   });
 });
 
-describe('UNSAFE_RECOVERY', () => {
-  it('is a docked screen (no modal) and Accept Tow dispatches ACCEPT_TOW_RECOVERY', async () => {
-    const [systemId, bodies] = need(UNSAFE_ENTRY, 'unsafe body');
-    const body = need(
-      bodies.find((b) => b.safety === 'Unsafe'),
-      'unsafe body'
+describe('MINING_PROBE_LANDER', () => {
+  const landing = (safety: 'Safe' | 'Unsafe') => {
+    const [systemId, bodies] = need(
+      Object.entries(BASE.universeBodies).find(([, list]) => list.some((b) => b.safety === safety)),
+      `${safety} body`
     );
-    renderPhase('UNSAFE_RECOVERY', { currentLocationId: systemId, selectedBodyId: body.id });
-    expect(hud()).toHaveTextContent('Unsafe Recovery');
-    expect(screen.getByText('Ship Destroyed')).toBeInTheDocument();
-    expect(screen.getByText('Total Cargo Loss — Hold Wiped')).toBeInTheDocument();
+    const body = need(
+      bodies.find((b) => b.safety === safety),
+      `${safety} body`
+    );
+    return {
+      currentLocationId: systemId,
+      selectedBodyId: body.id,
+      scannedBodyIds: [body.id],
+      minigames: {
+        attempts: {},
+        lastAssist: null,
+        active: { kind: 'MINING_PROBE_LANDER' as const, key: 'phases::lander::1', attempt: 1 },
+      },
+    };
+  };
+  const playerActions = () => dispatch.mock.calls.map(([a]) => a).filter((a) => a.type !== 'TICK');
+  const restoreCanvas = stubCanvasContext();
+  afterAll(restoreCanvas);
+
+  it('is a docked screen (no modal): briefing, telemetry and a hidden-roll skip', () => {
+    renderPhase('MINING_PROBE_LANDER', landing('Safe'));
+    expect(hud()).toHaveTextContent('Mining Probe Lander');
+    expect(screen.getByRole('button', { name: 'Start Landing' })).toBeInTheDocument();
+    expect(screen.getByTestId('lander-telemetry')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expectNoWip();
-    await userEvent.click(dockButton('Accept Tow to Spaceport'));
-    expect(dispatch).toHaveBeenCalledWith({ type: 'ACCEPT_TOW_RECOVERY' });
+    expect(within(dock()).getAllByRole('button')).toHaveLength(2);
+    expect(screen.queryByText(/d100 Roll:/)).not.toBeInTheDocument();
+  });
+
+  it('badges an Unsafe body', () => {
+    renderPhase('MINING_PROBE_LANDER', landing('Unsafe'));
+    expect(screen.getByText('Unsafe')).toBeInTheDocument();
+  });
+
+  it('launching enables the thrusters and dispatches nothing', async () => {
+    renderPhase('MINING_PROBE_LANDER', landing('Safe'));
+    const main = screen.getByRole('button', { name: /Main thrust thruster/ });
+    expect(main).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Start Landing' }));
+    expect(main).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Start Landing' })).not.toBeInTheDocument();
+    expect(playerActions()).toEqual([]);
+  });
+
+  it('the dock dispatches MINIGAME_ASSIST and ABORT_LANDING', async () => {
+    renderPhase('MINING_PROBE_LANDER', landing('Safe'));
+    await userEvent.click(dockButton(/Roll d100 instead/));
+    await userEvent.click(dockButton('Abort Landing'));
+    expect(playerActions()).toEqual([{ type: 'MINIGAME_ASSIST' }, { type: 'ABORT_LANDING' }]);
   });
 });
 
@@ -454,16 +494,13 @@ describe('LANDED_MINING dock', () => {
 describe('PIRATE_ENCOUNTER', () => {
   const ambush = {
     activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 300, energyCost: 72 },
-    pirates: {
-      ambushCount: 1,
-      jammer: {
-        wave: { frequencyHz: 3, periodMs: 500 },
-        tuning: { frequencyHz: 1, periodMs: 200, engaged: false },
-        remainingSeconds: 7.5,
-      },
-      lastRoll: null,
+    minigames: {
+      attempts: {},
+      lastAssist: null,
+      active: { kind: 'SIGNAL_JAMMER' as const, key: 'phases::jammer::1', attempt: 1 },
     },
   };
+  const carrier = jammerConfigFor('phases::jammer::1').wave;
   const playerActions = () => dispatch.mock.calls.map(([a]) => a).filter((a) => a.type !== 'TICK');
 
   it('is a docked ambush screen whose one CTA is the d100 skip', () => {
@@ -474,26 +511,29 @@ describe('PIRATE_ENCOUNTER', () => {
     expect(hud()).toHaveTextContent('+1.0 EN/m');
     expect(within(dock()).getAllByRole('button')).toHaveLength(1);
     expect(screen.getByRole('progressbar', { name: 'Jamming window' })).toBeInTheDocument();
-    expect(screen.getByText('7.5s')).toBeInTheDocument();
+    expect(screen.getByText('10.0s')).toBeInTheDocument();
   });
 
-  it('shows the carrier and the jammer the engine owns', () => {
+  it('shows the seeded carrier and a flat jammer', () => {
     renderPhase('PIRATE_ENCOUNTER', ambush);
-    expect(screen.getByText('Red: 3 Hz · 500 ms')).toBeInTheDocument();
+    expect(
+      screen.getByText(`Red: ${carrier.frequencyTenths / 10} Hz · ${carrier.periodMs} ms`)
+    ).toBeInTheDocument();
     expect(screen.getByText('Green: flat')).toBeInTheDocument();
     expect(screen.getByRole('slider', { name: 'Jammer frequency' })).toHaveValue('1');
   });
 
-  it('moving a jammer slider dispatches SET_JAMMER_TUNING for that axis only', async () => {
+  it('moving a jammer slider is logged by the run, not dispatched to the reducer', async () => {
     renderPhase('PIRATE_ENCOUNTER', ambush);
     await userEvent.click(screen.getByRole('button', { name: 'Increase Jammer frequency' }));
-    expect(playerActions()).toEqual([{ type: 'SET_JAMMER_TUNING', payload: { frequencyHz: 1.1 } }]);
+    expect(screen.getByRole('slider', { name: 'Jammer frequency' })).toHaveValue('1.1');
+    expect(playerActions()).toEqual([]);
   });
 
-  it('the d100 button dispatches ACCEPT_D100_ROLL', async () => {
+  it('the d100 button dispatches MINIGAME_ASSIST', async () => {
     renderPhase('PIRATE_ENCOUNTER', { ...ambush, cargo: { Fe: 3 } });
     await userEvent.click(dockButton(/Roll d100 instead/));
-    expect(playerActions()).toEqual([{ type: 'ACCEPT_D100_ROLL' }]);
+    expect(playerActions()).toEqual([{ type: 'MINIGAME_ASSIST' }]);
   });
 });
 

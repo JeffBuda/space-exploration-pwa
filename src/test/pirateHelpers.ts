@@ -1,10 +1,14 @@
 import { gameReducer } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
-import { currentJammerRound } from '@/engine/signalJammer';
+import { beginMinigame } from '@/engine/gameStateMachine.minigames';
+import { MINIGAMES } from '@/engine/minigames/registry';
 
-/** Tune the jammer onto the pirates' carrier so the ambush ends in the player's favour. */
+/** Submit a winning Signal Jammer log so the ambush ends in the player's favour. */
 export function winAmbush(state: GameState): GameState {
   if (state.gamePhase !== 'PIRATE_ENCOUNTER') return state;
-  const { wave } = currentJammerRound(state);
-  return gameReducer(state, { type: 'SET_JAMMER_TUNING', payload: wave });
+  const live = state.minigames.active ? state : beginMinigame(state, 'SIGNAL_JAMMER');
+  const { active } = live.minigames;
+  if (!active) return state;
+  const log = MINIGAMES[active.kind].solve(active.key);
+  return gameReducer(live, { type: 'MINIGAME_SUBMIT', payload: { log } });
 }
