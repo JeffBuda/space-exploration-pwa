@@ -42,10 +42,10 @@ export const DenseStats: Story = {
     locationName: 'Kepler',
     credits: 640,
     energy: 72,
-    regenLabel: '0 EN/m (Mining)',
     stats: {
       contractCount: 2,
-      cargoElementCount: 4,
+      maxEnergy: 100,
+      timeToFullSeconds: 1680,
       routeLeg: { current: 2, total: 3 },
       probes: { recon: 2, survey: 1 },
       bodyName: 'Kepler b-1',
@@ -58,7 +58,7 @@ export const DenseStats: Story = {
     docs: {
       description: {
         story:
-          'Information-dense HUD: system › body location, route leg, what is being mined and its percent done, codex discovered/total, contracts held, distinct cargo elements, and the plotted route synopsis ("Kepler · 2 stops to Arcturus").',
+          'Information-dense HUD: system › body location, route leg, what is being mined and its percent done, codex discovered/total, contracts held, and the plotted route synopsis ("Kepler · 2 stops to Arcturus").',
       },
     },
   },

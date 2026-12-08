@@ -21,6 +21,8 @@ function make(overrides: Partial<HudStatsState> = {}): HudStatsState {
     miningProgressSeconds: 0,
     discoveredElementIds: [],
     probes: { recon: 0, survey: 0 },
+    currentEnergy: 58,
+    maxEnergy: 100,
     ...overrides,
   };
 }
@@ -34,9 +36,11 @@ describe('resolveHudStats', () => {
     expect(resolveHudStats(make()).contractCount).toBe(0);
   });
 
-  it('counts distinct cargo elements, ignoring empty stacks', () => {
-    const stats = resolveHudStats(make({ cargo: { Fe: 10, H: 1, Au: 0 } }));
-    expect(stats.cargoElementCount).toBe(2);
+  it('reports capacity and whole seconds until energy is full', () => {
+    const stats = resolveHudStats(make({ currentEnergy: 58, maxEnergy: 100 }));
+    expect(stats.maxEnergy).toBe(100);
+    expect(stats.timeToFullSeconds).toBe(42 * 60);
+    expect(resolveHudStats(make({ currentEnergy: 100 })).timeToFullSeconds).toBe(0);
   });
 
   it('reports the leg being flown (1-based) of the total remaining + flown', () => {

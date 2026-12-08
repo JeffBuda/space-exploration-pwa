@@ -35,8 +35,6 @@ export interface ScreenProps {
   inTransit?: boolean;
   /** Transit target name when inTransit */
   transitTargetName?: string;
-  /** Solar regen label override */
-  regenLabel?: string;
   /** HUD counters: contracts, cargo variety, route leg, current body. */
   hudStats?: HudStats;
   /** Middle viewport content */
@@ -169,7 +167,6 @@ export function Screen(props: ScreenProps) {
         displaySystemName={displaySystemName}
         credits={credits}
         energy={energy}
-        regenLabel={props.regenLabel}
         hudTitle={hudTitle}
         hudStats={props.hudStats}
       />

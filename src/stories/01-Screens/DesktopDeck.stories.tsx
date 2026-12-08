@@ -40,7 +40,6 @@ function DeckDemo({ prefs }: { prefs: DesktopPrefs }) {
       systemName="Sol"
       credits={12480}
       energy={86}
-      regenLabel="+1.5/s"
       tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
       helpText="Pick a body to orbit, or continue along your route."
       actionDock={

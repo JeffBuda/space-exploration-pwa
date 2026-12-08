@@ -81,7 +81,7 @@ test.describe('Unmanned probes', () => {
     await expect(row).toBeVisible();
     await tap(row.getByRole('button', { name: 'Buy 1 Recon Probe @ 45 CR' }));
     await expect(row).toContainText('Held 1');
-    await expect(page.getByTestId('hud-recon-probes')).toHaveText('1');
+    await expect(page.getByTestId('hud-recon-probes')).toHaveText('1 recon');
     await expect(page.getByTestId('top-hud-bar')).toContainText('955');
   });
 

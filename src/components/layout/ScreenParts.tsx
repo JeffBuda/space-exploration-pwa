@@ -11,7 +11,6 @@ interface ScreenStatusBarSlotProps {
   displaySystemName: string;
   credits: number;
   energy: number;
-  regenLabel?: string;
   hudTitle?: string;
   hudStats?: HudStats;
 }
@@ -21,7 +20,6 @@ export function ScreenStatusBarSlot({
   displaySystemName,
   credits,
   energy,
-  regenLabel,
   hudTitle,
   hudStats,
 }: ScreenStatusBarSlotProps) {
@@ -34,7 +32,6 @@ export function ScreenStatusBarSlot({
       locationName={hudTitle ? displaySystemName : undefined}
       credits={credits}
       energy={energy}
-      regenLabel={regenLabel}
       stats={hudStats}
     />
   );

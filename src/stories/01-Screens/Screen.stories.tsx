@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState, type ReactNode } from 'react';
 import { Screen, type DrawerTabId } from '@/components/layout/Screen';
 import { InstallScreen, InstallActionDock } from '@/components/screens/InstallScreen';
-import { resolveHudRegenLabel, resolveHudTitle } from '@/lib/hudTitle';
+import { resolveHudTitle } from '@/lib/hudTitle';
 import { resolveHelpText } from '@/lib/helpText';
 import type { GamePhase } from '@/engine/gameStateMachine.types';
 import { WelcomeScreen } from '@/components/screens/WelcomeScreen';
@@ -303,7 +303,6 @@ function DemoShell({
       systemName="Sol"
       credits={credits}
       energy={energy}
-      regenLabel={resolveHudRegenLabel(phase)}
       tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
       activeTab={activeTab}
       onActiveTabChange={setActiveTab}

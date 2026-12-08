@@ -2,7 +2,6 @@ import type { GameState } from '@/engine/gameStateMachine';
 import { deriveActiveTransitVisual } from '@/engine/routeEngine';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
-import { resolveHudRegenLabel } from '@/lib/hudTitle';
 import { Screen } from '@/components/layout/Screen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { createLogNames } from '@/components/layout/drawer/logFormat';
@@ -60,7 +59,6 @@ export function renderShell(
         systemName={view.node.name}
         credits={credits}
         energy={currentEnergy}
-        regenLabel={resolveHudRegenLabel(state.gamePhase)}
         hudStats={resolveHudStats(state, selectedBodyName)}
         tabs={['nav', 'cargo', 'chat', 'log', 'game', 'achievements', 'debug']}
         drawerState={view.drawer.state}

@@ -6,11 +6,7 @@ const SRC = join(process.cwd(), 'src');
 const MIN_FONT_PX = 12;
 const ARBITRARY_SIZE = /text-\[(\d+(?:\.\d+)?)px\]/g;
 
-/** WI-05 rebuilds the HUD; until then these two files keep their small text. */
-const TYPE_FLOOR_ALLOWLIST: readonly string[] = [
-  'components/game/TopHudBar.tsx',
-  'components/game/HudChips.tsx',
-];
+const TYPE_FLOOR_ALLOWLIST: readonly string[] = [];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

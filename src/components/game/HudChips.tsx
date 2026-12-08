@@ -1,5 +1,4 @@
 import {
-  Atom,
   ClipboardList,
   Coins,
   LayoutGrid,
@@ -12,6 +11,7 @@ import {
 import { StatusBadge, type StatusBadgeProps } from '@/components/elements/StatusBadge';
 import { Tooltip } from '@/components/elements/Tooltip';
 import { HUD_TIPS } from '@/lib/hudTooltips';
+import { formatDuration } from '@/lib/game';
 import { formatHudNumber } from '@/lib/hudFormat';
 import { formatHudEnergy } from '@/lib/hudTitle';
 import type { HudStats } from '@/lib/hudStats';
@@ -52,16 +52,29 @@ export function CreditsChip({ credits }: { credits: number }) {
   );
 }
 
-export function EnergyChip({ energy }: { energy: number }) {
+interface EnergyChipProps {
+  energy: number;
+  /** Capacity and refill time; omitted, the chip shows the bare amount. */
+  maxEnergy?: number;
+  timeToFullSeconds?: number;
+}
+
+/** "58/100 · 42m to full" (the timer disappears once the tank is full). */
+export function EnergyChip({ energy, maxEnergy, timeToFullSeconds = 0 }: EnergyChipProps) {
   const whole = formatHudEnergy(energy);
+  const amount = formatHudNumber(whole);
+  const refill = timeToFullSeconds > 0 ? formatDuration(timeToFullSeconds) : null;
+  const label =
+    maxEnergy === undefined ? `${amount} EN` : `${amount}/${formatHudNumber(maxEnergy)}`;
   return (
     <HudChip
       tip={HUD_TIPS.energy}
       icon={<Zap />}
       data-testid="hud-energy"
-      aria-label={`${formatHudNumber(whole)} energy`}
+      aria-label={`${amount} energy${refill ? `, full in ${refill}` : ''}`}
     >
-      {formatHudNumber(whole)} EN
+      {label}
+      {refill ? ` · ${refill} to full` : ''}
     </HudChip>
   );
 }
@@ -103,51 +116,50 @@ function CodexChip({ codex }: { codex: NonNullable<HudStats['codex']> }) {
   );
 }
 
-/** Recon and Survey probes on board: one subtle icon + count pill per tier. */
+/** Recon and Survey probes on board: a labelled pill per tier that has any. */
 function ProbeChips({ probes }: { probes: NonNullable<HudStats['probes']> }) {
   return (
     <>
-      <HudChip
-        tip={HUD_TIPS.reconProbes}
-        icon={<Satellite />}
-        data-testid="hud-recon-probes"
-        aria-label={`${probes.recon} Recon Probes owned`}
-      >
-        {probes.recon}
-      </HudChip>
-      <HudChip
-        tip={HUD_TIPS.surveyProbes}
-        icon={<Radar />}
-        data-testid="hud-survey-probes"
-        aria-label={`${probes.survey} Survey Probes owned`}
-      >
-        {probes.survey}
-      </HudChip>
+      {probes.recon > 0 ? (
+        <HudChip
+          tip={HUD_TIPS.reconProbes}
+          icon={<Satellite />}
+          data-testid="hud-recon-probes"
+          aria-label={`${probes.recon} Recon Probes owned`}
+        >
+          {probes.recon} recon
+        </HudChip>
+      ) : null}
+      {probes.survey > 0 ? (
+        <HudChip
+          tip={HUD_TIPS.surveyProbes}
+          icon={<Radar />}
+          data-testid="hud-survey-probes"
+          aria-label={`${probes.survey} Survey Probes owned`}
+        >
+          {probes.survey} survey
+        </HudChip>
+      ) : null}
     </>
   );
 }
 
-/** Mining, codex, contracts held, distinct cargo elements and probes on board. */
+/** Mining, codex, contracts held and probes on board; empty counters stay hidden. */
 export function HudStatChips({ stats }: { stats: HudStats }) {
-  const { contractCount, cargoElementCount } = stats;
+  const { contractCount } = stats;
   return (
-    <div className="flex items-center justify-end gap-1 xl:order-4">
+    <div className="flex min-w-0 items-center justify-end gap-1 overflow-hidden xl:order-4">
       {stats.mining ? <MiningChip mining={stats.mining} /> : null}
       {stats.codex ? <CodexChip codex={stats.codex} /> : null}
-      <HudChip
-        tip={HUD_TIPS.contracts}
-        icon={<ClipboardList />}
-        aria-label={`${contractCount} active contracts`}
-      >
-        {contractCount}
-      </HudChip>
-      <HudChip
-        tip={HUD_TIPS.cargo}
-        icon={<Atom />}
-        aria-label={`${cargoElementCount} distinct elements in cargo`}
-      >
-        {cargoElementCount}
-      </HudChip>
+      {contractCount > 0 ? (
+        <HudChip
+          tip={HUD_TIPS.contracts}
+          icon={<ClipboardList />}
+          aria-label={`${contractCount} active contracts`}
+        >
+          {contractCount} {contractCount === 1 ? 'job' : 'jobs'}
+        </HudChip>
+      ) : null}
       {stats.probes ? <ProbeChips probes={stats.probes} /> : null}
     </div>
   );

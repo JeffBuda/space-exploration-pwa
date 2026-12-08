@@ -306,7 +306,7 @@ describe('Top HUD stats', () => {
     expect(within(hud()).getByLabelText('Route leg 1 of 2')).toHaveTextContent('Leg 1/2');
   });
 
-  it('counts held contracts and distinct cargo elements', () => {
+  it('counts held contracts', () => {
     renderPhase('STAR_SYSTEM_HUB', {
       cargo: { Fe: 12, H: 3 },
       activeContracts: [
@@ -328,7 +328,6 @@ describe('Top HUD stats', () => {
       ],
     });
     expect(within(hud()).getByLabelText('1 active contracts')).toBeInTheDocument();
-    expect(within(hud()).getByLabelText('2 distinct elements in cargo')).toBeInTheDocument();
     expect(within(hud()).queryByLabelText(/Route leg/)).not.toBeInTheDocument();
   });
 
@@ -414,7 +413,7 @@ describe('LANDED_MINING', () => {
       miningElement: null,
     });
     expect(hud()).toHaveTextContent(`Mining on ${safeBody.name}`);
-    expect(hud()).toHaveTextContent('0 EN/m (Mining)');
+    expect(hud()).toHaveTextContent('100/100');
     expect(screen.getByText('Element to Mine')).toBeInTheDocument();
     expectNoWip();
     const symbol = need(safeBody.minableElements[0], 'minable element');
@@ -471,7 +470,7 @@ describe('PIRATE_ENCOUNTER', () => {
     expect(screen.getByText('Pirate Interception!')).toBeInTheDocument();
     expect(screen.getByTestId('pirate-ambush-overlay')).toBeInTheDocument();
     expect(hud()).toHaveTextContent('Pirate Ambush');
-    expect(hud()).toHaveTextContent('+1.0 EN/m');
+    expect(hud()).toHaveTextContent('100/100');
     expect(within(dock()).getAllByRole('button')).toHaveLength(1);
     expect(screen.getByRole('progressbar', { name: 'Jamming window' })).toBeInTheDocument();
     expect(screen.getByText('7.5s')).toBeInTheDocument();
