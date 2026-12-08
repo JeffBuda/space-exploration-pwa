@@ -25,5 +25,4 @@ export const LandingApproachAndHazard = Mobile.LandingApproachAndHazard;
 export const LandedMining = Mobile.LandedMining;
 export const PirateEncounter = Mobile.PirateEncounter;
 export const PirateLoss = Mobile.PirateLoss;
-export const UnsafeRecovery = Mobile.UnsafeRecovery;
 export const CodexVictory = Mobile.CodexVictory;

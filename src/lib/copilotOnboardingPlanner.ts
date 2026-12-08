@@ -82,7 +82,8 @@ const NEXT_STEP: Record<GamePhase, (state: GameState) => string> = {
   LANDING_APPROACH: () => 'Touchdown is underway. You will be on the surface shortly.',
   LANDED_MINING: () =>
     'You are on the surface. Say "mine <element>", for example "mine Fe", or "takeoff" to leave.',
-  UNSAFE_RECOVERY: () => 'Use the on-screen buttons to recover from this hazard.',
+  MINING_PROBE_LANDER: () =>
+    'The probe is on its landing run. Fly it from the screen, or say "roll" to take the d100 instead.',
   PIRATE_ENCOUNTER: () => 'Pirates are on your lane. Use the on-screen buttons to respond.',
   PIRATE_LOSS: () => 'Pirates took their toll. Use the on-screen buttons to continue.',
   CODEX_VICTORY: () =>

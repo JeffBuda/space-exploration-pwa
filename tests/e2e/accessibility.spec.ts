@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const STORYBOOK_URL = `http://localhost:${process.env.STORYBOOK_PORT ?? '6006'}`;
-const ELEMENTAL_PREFIXES = ['00-elemental-ui', '00-elemental-compositions'];
+const ELEMENTAL_PREFIXES = ['00-elemental-ui', '00-elemental-compositions', '03-minigames'];
 
 /** Shared axe rules that don't apply to stories embedded in Storybook's iframe. */
 const STORYBOOK_IFRAME_RULES = ['landmark-one-main', 'page-has-heading-one', 'region'];
@@ -31,7 +31,7 @@ test.describe('Accessibility audit', () => {
     expect(results.violations).toEqual([]);
   });
 
-  test('every Elemental UI / Composition story has no accessibility violations', async ({
+  test('every Elemental UI / Composition / Minigame story has no accessibility violations', async ({
     page,
   }) => {
     const ids = (await fetchStoryIds()).filter((id) =>

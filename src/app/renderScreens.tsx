@@ -2,7 +2,6 @@ import { lookup } from '@/lib/records';
 import { summarizeSystem } from '@/lib/systemSummary';
 import { noop } from '@/lib/noop';
 import type { GameState } from '@/engine/gameStateMachine';
-import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { type CelestialBody } from '@/lib/game';
@@ -17,7 +16,7 @@ import { OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { LandingApproachActionDock } from '@/components/screens/LandingScreen';
 import { MiningActionDock } from '@/components/screens/MiningScreen';
 import { SpaceportMarketActionDock } from '@/components/screens/SpaceportMarketScreen';
-import { UnsafeRecoveryScreenActionDock } from '@/components/screens/UnsafeRecoveryScreen';
+import { MiningProbeLanderActionDock } from '@/components/screens/MiningProbeLanderScreen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { SpaceportJobBoardActionDock } from '@/components/contracts/SpaceportJobBoardScreen';
 import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
@@ -35,7 +34,7 @@ import {
   renderSpaceportMarket,
   renderOrbitingBody,
   renderLandingApproach,
-  renderUnsafeRecovery,
+  renderLander,
   renderLandedMining,
 } from '@/app/renderPhases';
 import { renderShell } from '@/app/renderShell';
@@ -282,20 +281,19 @@ export function renderShellScreen(
         />
       );
     }
-    case 'UNSAFE_RECOVERY':
+    case 'MINING_PROBE_LANDER':
       return shell(
-        renderUnsafeRecovery(state, TOTAL_CODEX_ELEMENTS),
-        <UnsafeRecoveryScreenActionDock
-          onAccept={() => view.dispatch({ type: 'ACCEPT_TOW_RECOVERY' })}
+        renderLander(state, view.dispatch, bodyById),
+        <MiningProbeLanderActionDock
+          onAcceptRoll={() => view.dispatch({ type: 'MINIGAME_ASSIST' })}
+          onAbort={() => view.dispatch({ type: 'ABORT_LANDING' })}
         />
       );
     case 'PIRATE_ENCOUNTER': {
       return shell(
-        renderPirateEncounter(state, (change) =>
-          view.dispatch({ type: 'SET_JAMMER_TUNING', payload: change })
-        ),
+        renderPirateEncounter(state, view.dispatch),
         <PirateScreenActionDock
-          onAcceptD100Roll={() => view.dispatch({ type: 'ACCEPT_D100_ROLL' })}
+          onAcceptD100Roll={() => view.dispatch({ type: 'MINIGAME_ASSIST' })}
         />
       );
     }

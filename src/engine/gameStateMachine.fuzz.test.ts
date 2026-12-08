@@ -275,13 +275,16 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   }),
   CANCEL_HOP: bare('CANCEL_HOP'),
   TRIGGER_PIRATE_AMBUSH: bare('TRIGGER_PIRATE_AMBUSH'),
-  SET_JAMMER_TUNING: ({ i }) => ({
-    type: 'SET_JAMMER_TUNING',
-    payload: i.junk
-      ? { frequencyHz: Number.NaN, periodMs: -i.b }
-      : { frequencyHz: (i.b % 90) / 10, periodMs: (i.b % 1500) + 1 },
+  MINIGAME_SUBMIT: ({ i }) => ({
+    type: 'MINIGAME_SUBMIT',
+    payload: {
+      log: {
+        steps: i.junk ? -i.a : i.a % 700,
+        events: [{ step: i.junk ? -i.b : 0, input: [i.a % 80, i.b % 1400] }],
+      },
+    },
   }),
-  ACCEPT_D100_ROLL: bare('ACCEPT_D100_ROLL'),
+  MINIGAME_ASSIST: bare('MINIGAME_ASSIST'),
   PIRATE_BREACH: bare('PIRATE_BREACH'),
   ACKNOWLEDGE_PIRATE_LOSS: (c) => ({
     type: 'ACKNOWLEDGE_PIRATE_LOSS',
@@ -296,12 +299,8 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   }),
   APPROACH_LANDING: bare('APPROACH_LANDING'),
   BACK_TO_SYSTEM: bare('BACK_TO_SYSTEM'),
-  ADVANCE_LANDING: ({ i }) => ({
-    type: 'ADVANCE_LANDING',
-    payload: { safety: i.flag ? 'Safe' : 'Unsafe' },
-  }),
+  ADVANCE_LANDING: bare('ADVANCE_LANDING'),
   ABORT_LANDING: bare('ABORT_LANDING'),
-  ACCEPT_TOW_RECOVERY: bare('ACCEPT_TOW_RECOVERY'),
   SELECT_MINING_ELEMENT: (c) => ({
     type: 'SELECT_MINING_ELEMENT',
     payload: { elementSymbol: symbolOf(c) },

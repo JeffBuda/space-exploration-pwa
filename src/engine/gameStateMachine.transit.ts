@@ -6,33 +6,17 @@ import { lookup, omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
 import { skipSecondsForTier } from './tapCombo';
-import { beginAmbush, breachAmbush } from './gameStateMachine.jammer';
+import { beginMinigame, failActiveMinigame } from './gameStateMachine.minigames';
+import { enterLander } from './gameStateMachine.lander';
 import { applyArrivalDiscovery } from './starMapDiscovery';
 import { advanceRouteAfterArrival } from './routeEngine';
-import {
-  bumpMilestone,
-  isMultiHopRouteCompletion,
-  recordArrivalMilestones,
-} from './milestoneTracker';
-import { advanceMiningTime, withDefaultMiningElement } from './mining';
+import { isMultiHopRouteCompletion, recordArrivalMilestones } from './milestoneTracker';
+import { advanceMiningTime } from './mining';
 import { computePirateToll, isAmbushPending } from './pirates';
 import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import { advanceProbesBySeconds } from './probeEngine';
 
 // ── In transit ───────────────────────────────────────────────────────────────
-
-/**
- * Touchdown on a body: a Safe landing enters LANDED_MINING and counts toward First
- * Touchdown; an Unsafe one goes to UNSAFE_RECOVERY and does not.
- */
-export function touchdown(state: GameState, safe: boolean): GameState {
-  if (!safe) return { ...state, gamePhase: 'UNSAFE_RECOVERY' };
-  return withDefaultMiningElement({
-    ...state,
-    gamePhase: 'LANDED_MINING',
-    milestones: bumpMilestone(state.milestones, 'safeLandingsCount'),
-  });
-}
 
 /**
  * Advance the active hop by `elapsedSeconds` of warp time (already clamped to the
@@ -97,14 +81,7 @@ function timeSkipLandingApproach(state: GameState, skip: number): GameState {
   if (state.descentRemainingSeconds <= 0) return state;
   const remaining = Math.max(0, state.descentRemainingSeconds - skip);
   let next = { ...state, descentRemainingSeconds: remaining };
-  if (remaining <= 0) {
-    const bodyId = next.selectedBodyId;
-    const safety = bodyId
-      ? (lookup(next.universeBodies, next.currentLocationId)?.find((b) => b.id === bodyId)
-          ?.safety ?? 'Safe')
-      : 'Safe';
-    next = touchdown({ ...next, descentRemainingSeconds: 0 }, safety === 'Safe');
-  }
+  if (remaining <= 0) next = enterLander(next);
   return next;
 }
 
@@ -147,7 +124,7 @@ export function handleTimeSkipClick(state: GameState, action: GameAction): GameS
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
     case 'SPACEPORT_JOB_BOARD':
-    case 'UNSAFE_RECOVERY':
+    case 'MINING_PROBE_LANDER': // flown in the lander minigame, not time-skipped
     case 'PIRATE_LOSS':
     case 'CODEX_VICTORY':
     case 'INSTALL_GATE':
@@ -172,7 +149,7 @@ export function handleCancelHop(state: GameState): GameState {
     activeRoute: [],
     activeHop: null,
     ambushTriggeredThisLeg: false,
-    pirates: { ...state.pirates, jammer: null },
+    minigames: { ...state.minigames, active: null },
     gamePhase: 'STAR_SYSTEM_HUB',
   };
 }
@@ -183,13 +160,13 @@ export function handleTriggerPirateAmbush(state: GameState): GameState {
   // Sol is pirate-immune; an ambush can only fire once per leg.
   if (hop.fromNodeId === 'sol') return state;
   if (state.ambushTriggeredThisLeg) return state;
-  return beginAmbush({ ...state, ambushTriggeredThisLeg: true });
+  return beginMinigame({ ...state, ambushTriggeredThisLeg: true }, 'SIGNAL_JAMMER');
 }
 
 // ── Pirate encounter ─────────────────────────────────────────────────────────
 
 export function handlePirateBreach(state: GameState): GameState {
-  return breachAmbush(state);
+  return failActiveMinigame(state);
 }
 
 // ── Pirate loss ──────────────────────────────────────────────────────────────

@@ -6,6 +6,7 @@ import { resumeBaselineMs, useCentralizedTick } from './useCentralizedTick';
 
 const hub: GameState = { ...createInitialGameState('tick-hook'), gamePhase: 'STAR_SYSTEM_HUB' };
 const ambush: GameState = { ...hub, gamePhase: 'PIRATE_ENCOUNTER' };
+const transit: GameState = { ...hub, gamePhase: 'IN_TRANSIT' };
 
 function setVisibility(value: 'visible' | 'hidden'): void {
   Object.defineProperty(document, 'visibilityState', { value, configurable: true });
@@ -45,12 +46,12 @@ describe('useCentralizedTick', () => {
     expect(tickDeltas(dispatch)).toEqual([1000, 1000, 1000]);
   });
 
-  it('ticks ten times per second in a pirate ambush', () => {
+  it('ticks once per second in a pirate ambush: the minigame runs in the UI, not on ticks', () => {
     const { dispatch } = setup(ambush);
     act(() => {
       vi.advanceTimersByTime(1000);
     });
-    expect(dispatch).toHaveBeenCalledTimes(10);
+    expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
   it('scales the delta by the speed multiplier', () => {
@@ -66,11 +67,11 @@ describe('useCentralizedTick', () => {
     act(() => {
       vi.advanceTimersByTime(600);
     });
-    rerender({ state: ambush });
+    rerender({ state: transit });
     act(() => {
-      vi.advanceTimersByTime(100);
+      vi.advanceTimersByTime(250);
     });
-    expect(tickDeltas(dispatch)).toEqual([700]);
+    expect(tickDeltas(dispatch)).toEqual([850]);
   });
 
   it('does not tick while the page is hidden', () => {

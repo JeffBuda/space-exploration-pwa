@@ -46,6 +46,17 @@ module.exports = {
       to: { path: '^src/', pathNot: '^src/engine/(.+\.types|mapTypes)\.ts$' },
     },
     {
+      name: 'minigame-sim-closed',
+      severity: 'error',
+      comment:
+        'A minigame sim is a closed pure machine: it may import only the shared constants and type modules, so replay cannot depend on anything that varies by device or run.',
+      from: { path: '^src/engine/minigames/[^/]+\.sim\.ts$' },
+      to: {
+        path: '^src/',
+        pathNot: ['^src/engine/constants\.ts$', '^src/engine/minigames/[^/]+\.types\.ts$'],
+      },
+    },
+    {
       name: 'constants-below-engine',
       severity: 'error',
       comment: 'constants may only depend on type modules.',
