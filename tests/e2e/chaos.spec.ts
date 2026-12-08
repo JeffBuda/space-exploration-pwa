@@ -332,8 +332,8 @@ test.describe('Chaos & Stress — Emergency Drop Cancel Mid-Warp', () => {
     expect(energy).toBe(95);
 
     // Cargo should be preserved
-    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
-    await page.getByRole('tab', { name: 'Cargo', exact: true }).click();
+    await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
+    await page.getByRole('tab', { name: 'Hold', exact: true }).click();
     const drawer = page.locator('[data-testid="bottom-drawer"]');
     await expect(drawer.getByText('Fe')).toBeVisible();
     await expect(drawer.getByText('10')).toBeVisible();

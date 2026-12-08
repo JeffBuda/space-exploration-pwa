@@ -19,7 +19,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { pressDrawerTab } from './helpers/drawer';
+import { openHudMenuPanel, pressDrawerTab } from './helpers/drawer';
 import type { GameState } from '../../src/lib/universe';
 import {
   JAMMER_RUN,
@@ -119,7 +119,7 @@ test.describe('Browser-only Game/Nav controls', () => {
   }) => {
     const errors = attachErrorTracking(page);
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Game');
+    await openHudMenuPanel(page, 'Game');
 
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export Save', exact: true }).click();
@@ -223,7 +223,7 @@ test.describe('Layout & touch geometry contracts (iOS portrait 390x844)', () => 
   test('Star Map renders a >= 300x300 SVG in the expanded Nav drawer', async ({ page }) => {
     const errors = attachErrorTracking(page);
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Nav');
+    await pressDrawerTab(page, 'Map');
     const svg = page.getByTestId('star-map-canvas').locator('svg').first();
     await expect(svg).toBeVisible();
     const box = await svg.boundingBox();
@@ -247,10 +247,12 @@ test.describe('Semantic accessibility & runtime cleanliness', () => {
     expectQuiet(errors, 'dock ARIA');
   });
 
-  test('Debug tab: Show WIP Features is a switch that toggles aria-checked', async ({ page }) => {
+  test('Developer menu: Show WIP Features is a switch that toggles aria-checked', async ({
+    page,
+  }) => {
     const errors = attachErrorTracking(page);
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Debug');
+    await openHudMenuPanel(page, 'Developer');
 
     const wip = page.getByRole('switch', { name: 'Show WIP Features' });
     await expect(wip).not.toBeChecked();
@@ -338,13 +340,13 @@ test.describe('Regression: landing, mining and hub navigation', () => {
       .toBeGreaterThan(0);
   });
 
-  test('Star System Hub: Open Star Chart slides the Nav tab over the screen', async ({ page }) => {
+  test('Star System Hub: Open Star Chart slides the Map tab over the screen', async ({ page }) => {
     await seedGameRun(page, {
       state: baseSeed({ gamePhase: 'STAR_SYSTEM_HUB' }),
       lastTimestampMs: Date.now(),
     });
     await page.getByRole('button', { name: 'Open Star Chart' }).click();
     await expect(page.getByTestId('star-map-canvas')).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Nav', selected: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Map', selected: true })).toBeVisible();
   });
 });

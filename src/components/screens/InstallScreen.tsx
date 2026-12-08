@@ -10,6 +10,7 @@ import { Smartphone, Share2 } from 'lucide-react';
 export function InstallScreen() {
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
+      <h1 className="text-title font-semibold text-foreground">Install Space Explorer</h1>
       <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-primary/10">
         <Share2 className="h-8 w-8 text-primary" />
       </div>

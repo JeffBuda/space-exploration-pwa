@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatHudEnergy, resolveHudRegenLabel, resolveHudTitle } from './hudTitle';
+import { formatHudEnergy, resolveHudTitle } from './hudTitle';
 
 describe('formatHudEnergy', () => {
   it.each([
@@ -18,8 +18,8 @@ describe('formatHudEnergy', () => {
   });
 });
 
-describe('resolveHudTitle / resolveHudRegenLabel', () => {
-  it('titles a transit hop and labels regen', () => {
+describe('resolveHudTitle', () => {
+  it('titles a transit hop', () => {
     expect(
       resolveHudTitle({
         gamePhase: 'IN_TRANSIT',
@@ -28,9 +28,6 @@ describe('resolveHudTitle / resolveHudRegenLabel', () => {
         hopToName: 'Proxima',
       })
     ).toBe('Traveling Sol → Proxima');
-    expect(resolveHudRegenLabel('IN_TRANSIT')).toBe('+1.0 EN/m');
-    expect(resolveHudRegenLabel('LANDED_MINING')).toBe('0 EN/m (Mining)');
-    expect(resolveHudRegenLabel('STAR_SYSTEM_HUB')).toBeUndefined();
   });
 
   it('names the body when orbiting or mining it', () => {

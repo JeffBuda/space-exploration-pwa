@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { HelpBar, type HelpBarAlert } from '@/components/elements/HelpBar';
+import { HelpSlot, type HelpSlotProps } from '@/components/layout/HelpSlot';
 import type { DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
 import { COMMAND_PANE_MIN_PX } from '@/lib/desktopPrefs';
 import { cn } from '@/lib/utils';
 import { DesktopSettings } from './DesktopSettings';
+import { ScrollRegion } from '@/components/ui/ScrollRegion';
 import { SplitDivider } from './SplitDivider';
 
 interface MapHeaderProps {
@@ -44,29 +45,28 @@ function MapHeader({ active, onToggle, desktop }: MapHeaderProps) {
   );
 }
 
-interface CommandPaneProps {
+interface CommandPaneProps extends HelpSlotProps {
   children: React.ReactNode;
-  helpText?: string;
-  helpAlert?: HelpBarAlert;
   actionDock?: React.ReactNode;
   console: React.ReactNode;
 }
 
 /** Active screen + help + compact action dock + docked console. */
-function CommandPane({ children, helpText, helpAlert, actionDock, console }: CommandPaneProps) {
+function CommandPane({ children, nextStrip, helpAlert, actionDock, console }: CommandPaneProps) {
   return (
-    <aside
+    <div
       data-testid="deck-command-pane"
       style={{ minWidth: COMMAND_PANE_MIN_PX }}
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
-      <main
+      <ScrollRegion
         data-testid="screen-main"
-        className="scrollbar-visible min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        aria-label="Active screen"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
         {children}
-      </main>
-      <HelpBar text={helpText} alert={helpAlert} />
+      </ScrollRegion>
+      <HelpSlot nextStrip={nextStrip} helpAlert={helpAlert} />
       {actionDock ? (
         <div
           data-testid="screen-action-dock"
@@ -76,7 +76,7 @@ function CommandPane({ children, helpText, helpAlert, actionDock, console }: Com
         </div>
       ) : null}
       {console}
-    </aside>
+    </div>
   );
 }
 

@@ -72,7 +72,7 @@ export interface BottomDrawerTabData {
   achievementsViewModel?: AchievementsViewModel;
   /** Debug tab: whether the screen help bar is visible (default true). */
   showHelpBar?: boolean;
-  /** Debug tab: handler for toggling 'Show Help Bar'. */
+  /** Debug tab: handler for toggling 'Show Next Step'. */
   onToggleShowHelpBar?: () => void;
   /** Debug tab: current credits value. */
   credits?: number;
@@ -178,7 +178,7 @@ export function renderDrawerPanel(
   }
 }
 
-function renderAchievementsPanel(data: BottomDrawerTabData) {
+export function renderAchievementsPanel(data: BottomDrawerTabData) {
   const empty: AchievementsViewModel = {
     items: [],
     unlockedCount: 0,

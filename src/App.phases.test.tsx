@@ -118,7 +118,7 @@ describe('STAR_SYSTEM_HUB', () => {
     // The drawer overlays the screen (content stays mounted, inert) on the Nav tab.
     expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');
     const drawer = screen.getByTestId('bottom-drawer');
-    expect(within(drawer).getByRole('tab', { name: 'Nav', selected: true })).toBeInTheDocument();
+    expect(within(drawer).getByRole('tab', { name: 'Map', selected: true })).toBeInTheDocument();
     expect(within(drawer).getByTestId('star-map-canvas')).toBeInTheDocument();
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
   });
@@ -214,11 +214,14 @@ describe('SPACEPORT screens', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'ENTER_JOB_BOARD' });
   });
 
-  it('SPACEPORT_WELCOME keeps its CTA stack in the action dock, not the scrolling content', () => {
+  it('SPACEPORT_WELCOME puts the hub tiles in the content and Undock in the action dock', () => {
     renderPhase('SPACEPORT_WELCOME');
     const enter = screen.getByRole('button', { name: /Enter Spaceport Market/ });
-    expect(screen.getByTestId('screen-action-dock')).toContainElement(enter);
-    expect(screen.getByTestId('screen-main')).not.toContainElement(enter);
+    expect(screen.getByTestId('screen-main')).toContainElement(enter);
+    expect(screen.getByTestId('screen-action-dock')).not.toContainElement(enter);
+    expect(screen.getByTestId('screen-action-dock')).toContainElement(
+      screen.getByRole('button', { name: /Undock to System Orbit/ })
+    );
     expect(screen.queryByText(/Port Secure/)).not.toBeInTheDocument();
   });
 
@@ -305,7 +308,7 @@ describe('Top HUD stats', () => {
     expect(within(hud()).getByLabelText('Route leg 1 of 2')).toHaveTextContent('Leg 1/2');
   });
 
-  it('counts held contracts and distinct cargo elements', () => {
+  it('counts held contracts', () => {
     renderPhase('STAR_SYSTEM_HUB', {
       cargo: { Fe: 12, H: 3 },
       activeContracts: [
@@ -327,7 +330,6 @@ describe('Top HUD stats', () => {
       ],
     });
     expect(within(hud()).getByLabelText('1 active contracts')).toBeInTheDocument();
-    expect(within(hud()).getByLabelText('2 distinct elements in cargo')).toBeInTheDocument();
     expect(within(hud()).queryByLabelText(/Route leg/)).not.toBeInTheDocument();
   });
 
@@ -454,7 +456,7 @@ describe('LANDED_MINING', () => {
       miningElement: null,
     });
     expect(hud()).toHaveTextContent(`Mining on ${safeBody.name}`);
-    expect(hud()).toHaveTextContent('0 EN/m (Mining)');
+    expect(hud()).toHaveTextContent('100/100');
     expect(screen.getByText('Element to Mine')).toBeInTheDocument();
     expectNoWip();
     const symbol = need(safeBody.minableElements[0], 'minable element');
@@ -508,7 +510,7 @@ describe('PIRATE_ENCOUNTER', () => {
     expect(screen.getByText('Pirate Interception!')).toBeInTheDocument();
     expect(screen.getByTestId('pirate-ambush-overlay')).toBeInTheDocument();
     expect(hud()).toHaveTextContent('Pirate Ambush');
-    expect(hud()).toHaveTextContent('+1.0 EN/m');
+    expect(hud()).toHaveTextContent('100/100');
     expect(within(dock()).getAllByRole('button')).toHaveLength(1);
     expect(screen.getByRole('progressbar', { name: 'Jamming window' })).toBeInTheDocument();
     expect(screen.getByText('10.0s')).toBeInTheDocument();

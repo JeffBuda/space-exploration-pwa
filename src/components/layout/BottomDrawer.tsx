@@ -3,8 +3,9 @@ import { useCallback, useState } from 'react';
 import { Tabs, TabsList, TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { type DrawerTabId } from '@/lib/featureFlags';
-import { renderDrawerPanel, resolveTabs, type BottomDrawerTabData } from './drawer/drawerPanels';
-import { DrawerTabTrigger } from './drawer/DrawerTabTrigger';
+import { renderDrawerPanel, type BottomDrawerTabData } from './drawer/drawerPanels';
+import { ShellTabTrigger } from './drawer/ShellTabTrigger';
+import { panelForShellTab, shellTabFor, visibleShellTabs, type ShellTabId } from '@/lib/shellTabs';
 import { BottomDrawerHeader } from './drawer/BottomDrawerHeader';
 
 export type BottomDrawerTab = DrawerTabId;
@@ -17,10 +18,8 @@ export type DrawerState = 'collapsed' | 'expanded' | 'fullscreen';
 export type DrawerPanelRenderer = (tab: BottomDrawerTab, onCollapse: () => void) => React.ReactNode;
 
 interface BottomDrawerProps {
-  /** Ordered tabs to render. 'debug' is always rendered last when present. */
+  /** Panels the shell offers; the tab bar shows `Here` plus each shell tab that has one. */
   tabs?: BottomDrawerTab[];
-  /** Whether the Debug tab is available. @default true */
-  debugEnabled?: boolean;
   /** Drawer content data, keyed by tab. */
   drawerData?: BottomDrawerTabData;
   /** Panel renderer injected by the shell; defaults to rendering `drawerData`. */
@@ -36,6 +35,12 @@ interface BottomDrawerProps {
   /** Default drawer state when uncontrolled. @default 'collapsed' */
   defaultState?: DrawerState;
   className?: string;
+}
+
+const DEFAULT_PANELS: BottomDrawerTab[] = ['nav', 'cargo', 'chat', 'log', 'achievements'];
+
+function countReadyDeliveries(data: BottomDrawerTabData): number {
+  return (data.contracts ?? []).filter((item) => item.atDestination && !item.blockReason).length;
 }
 
 /** Uncontrolled/controllable state helper used by the drawer and its consumers. */
@@ -68,14 +73,21 @@ const DRAWER_HEIGHT_CLASS: Record<DrawerState, string> = {
   fullscreen: 'h-full',
 };
 
+function shellBadge(tab: ShellTabId, ready: number, unread: number): number {
+  if (tab === 'missions') return ready;
+  return tab === 'comms' ? unread : 0;
+}
+
 interface BottomDrawerTabsProps {
   activeTab: BottomDrawerTab;
-  tabs: BottomDrawerTab[];
+  tabs: ShellTabId[];
+  /** Deliveries ready to complete (Missions badge). */
+  readyDeliveries: number;
   unreadLogAlerts: number;
   renderPanel: DrawerPanelRenderer;
   drawerState: DrawerState;
   /** A tab was pressed: open it, switch to it, or collapse when it is already active. */
-  onTabPress: (tab: BottomDrawerTab) => void;
+  onTabPress: (tab: ShellTabId) => void;
   onCollapse: () => void;
   onToggleHeight: () => void;
 }
@@ -87,6 +99,7 @@ interface BottomDrawerTabsProps {
 function BottomDrawerTabs({
   activeTab,
   tabs,
+  readyDeliveries,
   unreadLogAlerts,
   renderPanel,
   drawerState,
@@ -95,34 +108,32 @@ function BottomDrawerTabs({
   onToggleHeight,
 }: BottomDrawerTabsProps) {
   const isOpen = drawerState !== 'collapsed';
+  const shellTab = isOpen ? shellTabFor(activeTab) : 'here';
   return (
-    <Tabs value={activeTab} onValueChange={noop} className="flex h-full min-h-0 flex-col">
+    <Tabs value={shellTab} onValueChange={noop} className="flex h-full min-h-0 flex-col">
       {isOpen ? (
         <BottomDrawerHeader
-          activeTab={activeTab}
+          activeTab={shellTab}
           height={drawerState === 'fullscreen' ? 'full' : 'half'}
           onCollapse={onCollapse}
           onToggleHeight={onToggleHeight}
         />
       ) : null}
-      {isOpen
-        ? tabs.map((tab) => (
-            <TabsContent
-              key={tab}
-              value={tab}
-              className="scrollbar-visible mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain"
-            >
-              {renderPanel(tab, onCollapse)}
-            </TabsContent>
-          ))
-        : null}
+      {isOpen ? (
+        <TabsContent
+          value={shellTab}
+          className="scrollbar-visible mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
+          {renderPanel(activeTab, onCollapse)}
+        </TabsContent>
+      ) : null}
       <TabsList className="mt-auto flex h-14 w-full shrink-0 items-center gap-1 rounded-none border-t border-border p-1">
         {tabs.map((tab) => (
-          <DrawerTabTrigger
+          <ShellTabTrigger
             key={tab}
             tab={tab}
             onPress={onTabPress}
-            unread={tab === 'log' ? unreadLogAlerts : 0}
+            badge={shellBadge(tab, readyDeliveries, unreadLogAlerts)}
           />
         ))}
       </TabsList>
@@ -146,7 +157,6 @@ function BottomDrawerTabs({
  */
 export function BottomDrawer({
   tabs: tabsProp,
-  debugEnabled = true,
   drawerData = {},
   renderPanel,
   activeTab: activeTabProp,
@@ -157,7 +167,7 @@ export function BottomDrawer({
   defaultState = 'collapsed',
   className,
 }: BottomDrawerProps) {
-  const tabs = resolveTabs(tabsProp, debugEnabled);
+  const tabs = visibleShellTabs(tabsProp ?? DEFAULT_PANELS);
   const [activeTab, setActiveTab] = useControlledState(activeTabProp, onTabChange, defaultTab);
   const [drawerState, setDrawerState] = useControlledState(
     drawerStateProp,
@@ -173,13 +183,13 @@ export function BottomDrawer({
   );
 
   const handleTabPress = useCallback(
-    (next: BottomDrawerTab) => {
-      if (drawerState !== 'collapsed' && next === activeTab) {
-        // Tapping the active tab of an open drawer collapses it.
+    (next: ShellTabId) => {
+      // `Here` is the screen itself, and tapping the active tab of an open drawer also closes it.
+      if (next === 'here' || (drawerState !== 'collapsed' && next === shellTabFor(activeTab))) {
         collapse();
         return;
       }
-      setActiveTab(next);
+      setActiveTab(panelForShellTab(next, activeTab));
       // Every tab opens the drawer at full height; the chevron can still shrink it to half.
       setDrawerState('fullscreen');
     },
@@ -213,6 +223,7 @@ export function BottomDrawer({
         <BottomDrawerTabs
           activeTab={activeTab}
           tabs={tabs}
+          readyDeliveries={countReadyDeliveries(drawerData)}
           unreadLogAlerts={drawerData.unreadLogAlerts ?? 0}
           renderPanel={
             renderPanel ??

@@ -156,7 +156,7 @@ test.describe('Spaceport Job Board', () => {
     await tap(page, page.getByRole('button', { name: 'Leave Job Board' }));
 
     // Plot the 1-hop route on the Nav map and warp.
-    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
+    await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
     await expect(page.locator(MAP_SELECTOR)).toBeVisible();
     await page.waitForTimeout(500);
     await tap(page, page.locator(`svg g[aria-label="${destination}"]`));

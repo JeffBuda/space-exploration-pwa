@@ -1,9 +1,11 @@
 import { noop } from '@/lib/noop';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { type HelpBarAlert } from '@/components/elements/HelpBar';
+import { type HelpSlotProps } from '@/components/layout/HelpSlot';
 import type { HudStats } from '@/lib/hudStats';
 import { renderDrawerPanel, resolveTabs } from './drawer/drawerPanels';
+import { renderShellPanel } from './drawer/shellPanels';
+import { HudMenu } from './HudMenu';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useDesktopPrefs, type DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
 import { DesktopDeck } from './DesktopDeck';
@@ -20,7 +22,7 @@ import {
 
 export type DrawerTabId = BottomDrawerTab;
 
-export interface ScreenProps {
+export interface ScreenProps extends HelpSlotProps {
   /** Render the status bar (hidden on pre-game gates) */
   showStatusBar?: boolean;
   /** Active screen / game-state title shown in the Top HUD (defaults to the location). */
@@ -35,8 +37,6 @@ export interface ScreenProps {
   inTransit?: boolean;
   /** Transit target name when inTransit */
   transitTargetName?: string;
-  /** Solar regen label override */
-  regenLabel?: string;
   /** HUD counters: contracts, cargo variety, route leg, current body. */
   hudStats?: HudStats;
   /** Middle viewport content */
@@ -57,22 +57,16 @@ export interface ScreenProps {
   className?: string;
   /** State-change action bar rendered between the scrollable middle content and the bottom drawer. */
   actionDock?: React.ReactNode;
-  /** Read-only help copy shown immediately above the action dock. Omit to hide the help bar. */
-  helpText?: string;
-  /** High-priority notice that takes over the help slot until dismissed. */
-  helpAlert?: HelpBarAlert;
 }
 
 /** Viewports at or above this width show the two-column desktop command deck (Tailwind `xl`). */
 const DESKTOP_DECK_QUERY = '(min-width: 1280px)';
 
-interface ScreenBodyProps {
+interface ScreenBodyProps extends HelpSlotProps {
   isDeck: boolean;
   desktop: DesktopPrefsApi;
   covered: boolean;
   children: React.ReactNode;
-  helpText?: string;
-  helpAlert?: HelpBarAlert;
   actionDock?: React.ReactNode;
   drawerData: BottomDrawerTabData;
   renderPanel: DrawerPanelRenderer;
@@ -84,14 +78,14 @@ interface ScreenBodyProps {
 
 /** Chooses the layout: the mobile column (drawer holds the map) or the desktop deck (map pane). */
 function ScreenBody(props: ScreenBodyProps) {
-  const { isDeck, desktop, children, helpText, helpAlert, actionDock } = props;
+  const { isDeck, desktop, children, nextStrip, helpAlert, actionDock } = props;
   const { drawerData, renderPanel } = props;
   if (!isDeck) return <ScreenColumn {...props}>{children}</ScreenColumn>;
   return (
     <DesktopDeck
       desktop={desktop}
       mapPane={renderPanel('nav', noop)}
-      helpText={helpText}
+      nextStrip={nextStrip}
       helpAlert={helpAlert}
       actionDock={actionDock}
       console={
@@ -110,6 +104,10 @@ function ScreenBody(props: ScreenBodyProps) {
       {children}
     </DesktopDeck>
   );
+}
+
+function isMenuPanel(tab: DrawerTabId): tab is 'game' | 'debug' {
+  return tab === 'game' || tab === 'debug';
 }
 
 /** Density scopes the compact desktop CSS; it is only set while the deck is mounted. */
@@ -140,7 +138,7 @@ export function Screen(props: ScreenProps) {
   const drawerState = props.drawerState ?? internalDrawerState;
   const activeTab = props.activeTab ?? internalTab;
   const displaySystemName = resolveDisplaySystemName(
-    props.inTransit ?? false,
+    props.inTransit,
     props.transitTargetName,
     systemName
   );
@@ -155,9 +153,12 @@ export function Screen(props: ScreenProps) {
   };
   const renderPanel: DrawerPanelRenderer = (tab, collapse) =>
     renderDrawerPanel(tab, drawerData, collapse);
+  const renderPhonePanel: DrawerPanelRenderer = (tab, collapse) =>
+    renderShellPanel(tab, drawerData, { onPanelChange: handleTabChange, onCollapse: collapse });
+  const menuPanels = resolveTabs(props.tabs, true).filter(isMenuPanel);
 
   return (
-    <div
+    <main
       data-desktop-density={densityAttr(isDeck, desktop)}
       className={cn(
         'relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background lg:max-w-2xl xl:max-w-none',
@@ -169,15 +170,19 @@ export function Screen(props: ScreenProps) {
         displaySystemName={displaySystemName}
         credits={credits}
         energy={energy}
-        regenLabel={props.regenLabel}
         hudTitle={hudTitle}
         hudStats={props.hudStats}
+        menu={
+          isDeck ? undefined : (
+            <HudMenu panels={menuPanels} renderPanel={(p) => renderPanel(p, noop)} />
+          )
+        }
       />
       <ScreenBody
         isDeck={isDeck}
         desktop={desktop}
         covered={drawerState !== 'collapsed'}
-        helpText={props.helpText}
+        nextStrip={props.nextStrip}
         helpAlert={props.helpAlert}
         actionDock={props.actionDock}
         drawerData={drawerData}
@@ -194,12 +199,12 @@ export function Screen(props: ScreenProps) {
             tabs={props.tabs}
             defaultState={props.defaultDrawerState}
             drawerData={drawerData}
-            renderPanel={renderPanel}
+            renderPanel={renderPhonePanel}
           />
         }
       >
         {props.children}
       </ScreenBody>
-    </div>
+    </main>
   );
 }

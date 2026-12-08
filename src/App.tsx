@@ -4,8 +4,7 @@ import { useRouteHandlers } from '@/hooks/useRouteHandlers';
 import { useCopilotSession } from '@/hooks/useCopilotSession';
 import { computeRouteSummary } from '@/engine/routeEngine';
 import { buildKnownMapView } from '@/lib/knownMap';
-import { resolveHelpText } from '@/lib/helpText';
-import { resolveNextStepText } from '@/app/nextStep';
+import { resolveNextStrip } from '@/app/nextStrip';
 import { type DrawerTabId } from '@/components/layout/Screen';
 import { PwaUpdatePrompt } from '@/components/layout/PwaUpdateBanner';
 import { usePersistentGame } from '@/hooks/usePersistentGame';
@@ -107,17 +106,22 @@ export const App = () => {
   );
   const nameOf = contracts.nameOf;
   const probes = buildProbesView(state, dispatch);
+  const openPanel = (panel: DrawerTabId) => {
+    markAlertsRead();
+    setDrawerTab(panel);
+    setDrawerState('fullscreen');
+  };
   const helpBar: HelpBarControl = {
-    text: showHelpBar ? `${resolveNextStepText(state)} ${resolveHelpText(state)}` : undefined,
+    nextStrip: showHelpBar
+      ? resolveNextStrip(state, { dispatch, openPanel, selectHubBody: setHubBodyId })
+      : undefined,
     visible: showHelpBar,
     onToggle: () => setShowHelpBar((current) => !current),
     // Contract expiry costs Credits, so it outranks the (informational) probe report.
     alert: helpAlert ?? toProbeAlert(probes),
   };
   const openStarChart = () => {
-    markAlertsRead();
-    setDrawerTab('nav');
-    setDrawerState('fullscreen');
+    openPanel('nav');
   };
   const copilot = useCopilotSession(state, dispatch);
   const drawer: DrawerControl = {

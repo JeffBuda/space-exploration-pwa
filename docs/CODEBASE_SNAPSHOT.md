@@ -11,8 +11,9 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/app/LanderContainer.tsx`
 - `src/app/PirateEncounterContainer.tsx`
 - `src/app/codexView.ts`
-- `src/app/nextStep.ts`
+- `src/app/nextStrip.ts`
 - `src/app/objectiveCopy.ts`
+- `src/app/portHub.ts`
 - `src/app/renderPhases.tsx`
 - `src/app/renderScreens.tsx`
 - `src/app/renderShell.tsx`
@@ -38,6 +39,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/elements/InputControls.tsx`
 - `src/components/elements/InputControlsNamespace.ts`
 - `src/components/elements/ModalSheet.tsx`
+- `src/components/elements/ObjectiveStrip.tsx`
 - `src/components/elements/ProgressMeter.tsx`
 - `src/components/elements/StatusBadge.tsx`
 - `src/components/elements/Stepper.tsx`
@@ -59,6 +61,8 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/DesktopSettings.tsx`
 - `src/components/layout/DockedConsoleTabs.tsx`
 - `src/components/layout/DrawerGripper.tsx`
+- `src/components/layout/HelpSlot.tsx`
+- `src/components/layout/HudMenu.tsx`
 - `src/components/layout/PwaUpdateBanner.tsx`
 - `src/components/layout/Screen.tsx`
 - `src/components/layout/ScreenParts.tsx`
@@ -75,12 +79,15 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/drawer/GameTab.tsx`
 - `src/components/layout/drawer/LogTab.tsx`
 - `src/components/layout/drawer/NavTab.tsx`
+- `src/components/layout/drawer/ShellPanelParts.tsx`
+- `src/components/layout/drawer/ShellTabTrigger.tsx`
 - `src/components/layout/drawer/drawerPanels.tsx`
 - `src/components/layout/drawer/logDiffMessages.ts`
 - `src/components/layout/drawer/logFormat.ts`
 - `src/components/layout/drawer/logMessageParts.ts`
 - `src/components/layout/drawer/logMessages.ts`
 - `src/components/layout/drawer/logTypes.ts`
+- `src/components/layout/drawer/shellPanels.tsx`
 - `src/components/layout/drawer/tabMeta.ts`
 - `src/components/map/MapGlyph.tsx`
 - `src/components/map/MapModeSwitcher.tsx`
@@ -97,6 +104,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/map/ZoomControls.tsx`
 - `src/components/probes/ProbeLaunchPanel.tsx`
 - `src/components/screens/BodyInfoCard.tsx`
+- `src/components/screens/HubTile.tsx`
 - `src/components/screens/InstallScreen.tsx`
 - `src/components/screens/LandingScreen.tsx`
 - `src/components/screens/MiningCycle.tsx`
@@ -116,6 +124,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/screens/VictoryScreen.tsx`
 - `src/components/screens/WelcomeBackModal.tsx`
 - `src/components/screens/WelcomeScreen.tsx`
+- `src/components/ui/ScrollRegion.tsx`
 - `src/components/ui/ScrollableList.tsx`
 - `src/components/ui/badge.tsx`
 - `src/components/ui/badgeVariants.ts`
@@ -208,7 +217,6 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/fixedStepLoop.ts`
 - `src/lib/frameSource.ts`
 - `src/lib/game.ts`
-- `src/lib/helpText.ts`
 - `src/lib/hudFormat.ts`
 - `src/lib/hudStats.ts`
 - `src/lib/hudTitle.ts`
@@ -232,6 +240,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/registerServiceWorker.ts`
 - `src/lib/saveMigrations.ts`
 - `src/lib/saveScheduler.ts`
+- `src/lib/shellTabs.ts`
 - `src/lib/shipCopilotParser.ts`
 - `src/lib/snapToStep.ts`
 - `src/lib/starmap.ts`
@@ -257,9 +266,11 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/test/autopilotWalk.ts`
 - `src/test/copilotFixture.ts`
 - `src/test/deepFreeze.ts`
+- `src/test/deliveryItem.ts`
 - `src/test/discoveryInvariants.ts`
 - `src/test/fakeCanvas.ts`
 - `src/test/fakeFrames.ts`
+- `src/test/hudMenu.ts`
 - `src/test/lander.ts`
 - `src/test/mapDom.ts`
 - `src/test/minigameContract.ts`

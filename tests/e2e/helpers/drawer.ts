@@ -1,17 +1,9 @@
 import type { Page } from '@playwright/test';
 
-/** Drawer tab labels as exposed via aria-label on the tab triggers. */
-export type DrawerTabName = 'Nav' | 'Cargo' | 'StarBot' | 'Log' | 'Game' | 'Goals' | 'Debug';
+/** Phone tab-bar labels as exposed by the aria-label on the tab triggers. */
+export type DrawerTabName = 'Here' | 'Map' | 'Hold' | 'Missions' | 'Comms';
 
-export const DRAWER_TABS: readonly DrawerTabName[] = [
-  'Nav',
-  'Cargo',
-  'StarBot',
-  'Log',
-  'Game',
-  'Goals',
-  'Debug',
-];
+export const DRAWER_TABS: readonly DrawerTabName[] = ['Here', 'Map', 'Hold', 'Missions', 'Comms'];
 
 /**
  * Wait for the drawer's open/close height animation to finish: the sheet's box must be
@@ -49,4 +41,16 @@ export async function pressDrawerTab(page: Page, tab: DrawerTabName): Promise<vo
 export async function collapseDrawer(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Collapse drawer', exact: true }).click();
   await waitForDrawerSettled(page);
+}
+
+/** Open the HUD `⋯` menu and pick Game or Developer; the panel shows in a sheet. */
+export async function openHudMenuPanel(page: Page, panel: 'Game' | 'Developer'): Promise<void> {
+  await page.getByRole('button', { name: 'More options', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: panel, exact: true }).click();
+}
+
+/** Open the Comms tab on its StarBot or Log channel. */
+export async function openComms(page: Page, channel: 'StarBot' | 'Log'): Promise<void> {
+  await pressDrawerTab(page, 'Comms');
+  await page.getByRole('radio', { name: channel, exact: true }).click();
 }

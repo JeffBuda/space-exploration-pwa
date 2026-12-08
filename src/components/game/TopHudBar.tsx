@@ -13,14 +13,14 @@ export interface TopHudBarProps {
   credits: number;
   /** Current energy. */
   energy: number;
-  /** Solar regen status (e.g. "+1.0 EN/m" or "0 EN/m (Mining)"). */
-  regenLabel?: string;
   /** When mid-hop, show "Origin → Destination" instead of just the origin. */
   inTransit?: boolean;
   /** Display name of the hop target, resolved from map nodes. */
   transitTargetName?: string;
   /** Contracts held, cargo variety, route leg and current body; omitted chips stay hidden. */
   stats?: HudStats;
+  /** Phone-only overflow control (the `⋯` menu), shown at the end of the title row. */
+  menu?: React.ReactNode;
   className?: string;
 }
 
@@ -48,10 +48,7 @@ function RouteSynopsisLine({ synopsis }: { synopsis: NonNullable<HudStats['route
   const stops = synopsis.stops === 1 ? '1 stop' : `${synopsis.stops} stops`;
   return (
     <Tooltip content={HUD_TIPS.routeSynopsis}>
-      <span
-        data-testid="hud-route-synopsis"
-        className="truncate text-[10px] text-muted-foreground xl:text-[11px]"
-      >
+      <span data-testid="hud-route-synopsis" className="truncate text-label text-muted-foreground">
         {synopsis.fromName} · {stops} to {synopsis.destinationName}
       </span>
     </Tooltip>
@@ -60,26 +57,28 @@ function RouteSynopsisLine({ synopsis }: { synopsis: NonNullable<HudStats['route
 
 interface HudTitleRowProps {
   title: string;
+  menu?: React.ReactNode;
   stats?: HudStats;
   location?: string;
 }
 
 /** Row 1: title, then route leg, route synopsis (or bare location) and body. */
-function HudTitleRow({ title, stats, location }: HudTitleRowProps) {
+function HudTitleRow({ title, stats, location, menu }: HudTitleRowProps) {
   const synopsis = stats?.routeSynopsis;
   // The synopsis already starts at the current system, so it replaces the bare system name.
   const headline = synopsis && !stats.bodyName ? undefined : location;
   return (
-    <div className="flex w-full items-center justify-between gap-2 xl:contents">
-      <span className="truncate text-sm font-semibold text-foreground xl:order-1">{title}</span>
-      <div className="flex min-w-0 items-center gap-2 xl:order-3 xl:ml-auto">
+    <div className="flex h-7 w-full items-center justify-between gap-2 xl:contents">
+      <h1 className="shrink-0 text-body font-semibold whitespace-nowrap text-foreground xl:order-1">
+        {title}
+      </h1>
+      <div className="flex min-w-0 items-center justify-end gap-2 xl:order-3 xl:ml-auto">
         {stats?.routeLeg ? <RouteLegChip leg={stats.routeLeg} /> : null}
         {synopsis ? <RouteSynopsisLine synopsis={synopsis} /> : null}
         {headline ? (
-          <span className="truncate text-[10px] text-muted-foreground xl:text-[11px]">
-            {headline}
-          </span>
+          <span className="truncate text-label text-muted-foreground">{headline}</span>
         ) : null}
+        {menu}
       </div>
     </div>
   );
@@ -88,24 +87,20 @@ function HudTitleRow({ title, stats, location }: HudTitleRowProps) {
 interface HudWalletRowProps {
   credits: number;
   energy: number;
-  regenLabel?: string;
   stats?: HudStats;
 }
 
-/** Row 2: Credits, Energy, regen, then the compact counters. */
-function HudWalletRow({ credits, energy, regenLabel, stats }: HudWalletRowProps) {
+/** Row 2 (one fixed-height line, never wraps): Credits, Energy with refill time, then counters. */
+function HudWalletRow({ credits, energy, stats }: HudWalletRowProps) {
   return (
-    <div className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 xl:contents">
-      <div className="flex items-center gap-1 xl:order-2">
+    <div className="flex h-7 w-full items-center justify-between gap-2 xl:contents">
+      <div className="flex shrink-0 items-center gap-1 xl:order-2">
         <CreditsChip credits={credits} />
-        <EnergyChip energy={energy} />
-        {regenLabel ? (
-          <Tooltip content={HUD_TIPS.regen}>
-            <span className="ml-1 shrink-0 text-[10px] text-muted-foreground xl:text-[11px]">
-              {regenLabel}
-            </span>
-          </Tooltip>
-        ) : null}
+        <EnergyChip
+          energy={energy}
+          maxEnergy={stats?.maxEnergy}
+          timeToFullSeconds={stats?.timeToFullSeconds}
+        />
       </div>
       {stats ? <HudStatChips stats={stats} /> : null}
     </div>
@@ -117,24 +112,24 @@ function HudWalletRow({ credits, energy, regenLabel, stats }: HudWalletRowProps)
  * flow, so the middle content and drawer never render underneath it).
  * Row 1: screen title, then route leg (while a route is underway), the route
  * synopsis ("Sol · 3 stops to Kepler") or location (system › body). Row 2:
- * Credits, Energy, regen, then compact counters (mining progress, codex
- * discovered/total, contracts held, distinct cargo elements).
+ * Credits, Energy with time to full, then compact counters (mining progress,
+ * codex discovered/total, contracts held, probes). Both rows have a fixed height.
  */
 export function TopHudBar({
   systemName,
   locationName,
   credits,
   energy,
-  regenLabel,
   inTransit,
   transitTargetName,
   stats,
+  menu,
   className,
 }: TopHudBarProps) {
   const title = resolveHudSystemName(inTransit, transitTargetName, systemName);
   const location = resolveHudLocation(locationName, stats?.bodyName, title);
   return (
-    <div
+    <header
       data-testid="top-hud-bar"
       className={cn(
         'w-full shrink-0 border-b border-border bg-background px-4 pt-[calc(max(var(--sat),0.75rem)+0.75rem)] pb-3 shadow-xs',
@@ -144,9 +139,9 @@ export function TopHudBar({
       )}
     >
       <div className="flex flex-col gap-1 px-2 xl:w-full xl:min-w-0 xl:flex-row xl:items-center xl:gap-4 xl:px-0">
-        <HudTitleRow title={title} stats={stats} location={location} />
-        <HudWalletRow credits={credits} energy={energy} regenLabel={regenLabel} stats={stats} />
+        <HudTitleRow title={title} stats={stats} location={location} menu={menu} />
+        <HudWalletRow credits={credits} energy={energy} stats={stats} />
       </div>
-    </div>
+    </header>
   );
 }

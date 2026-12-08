@@ -2,9 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState, type ReactNode } from 'react';
 import { Screen, type DrawerTabId } from '@/components/layout/Screen';
 import { InstallScreen, InstallActionDock } from '@/components/screens/InstallScreen';
-import { resolveHudRegenLabel, resolveHudTitle } from '@/lib/hudTitle';
-import { resolveHelpText } from '@/lib/helpText';
-import type { GamePhase } from '@/engine/gameStateMachine.types';
+import { resolveHudTitle } from '@/lib/hudTitle';
 import { WelcomeScreen } from '@/components/screens/WelcomeScreen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
 import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
@@ -211,19 +209,6 @@ function resolveDemoHudTitle(phase: string): string {
   });
 }
 
-/** Same help copy the app derives from engine state (see src/lib/helpText.ts). */
-function resolveDemoHelpText(phase: string): string {
-  return resolveHelpText({
-    gamePhase: phase as GamePhase,
-    currentLocationId: 'sol',
-    universeNodes: {},
-    activeRoute: [],
-    selectedBodyId: null,
-    scannedBodyIds: [],
-    miningElement: null,
-  });
-}
-
 /**
  * DemoShell — shared interactive wrapper used by every story. Owns the
  * game state (credits, energy, cargo, codex, log) so the Screen top bar,
@@ -294,12 +279,11 @@ function DemoShell({
       systemName="Sol"
       credits={credits}
       energy={energy}
-      regenLabel={resolveHudRegenLabel(phase)}
       tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
       activeTab={activeTab}
       onActiveTabChange={setActiveTab}
       actionDock={actionDock?.(api)}
-      helpText={resolveDemoHelpText(phase)}
+      nextStrip={{ title: 'Scan Cantor b', detail: 'New: Fe, Ni' }}
       drawerData={{
         nodes: undefined,
         edges: undefined,
@@ -444,23 +428,24 @@ export const SpaceportWelcome: Story = {
     docs: {
       description: {
         story:
-          'Spaceport arrival screen: port heading and Launch Probe in the content, with the CTA stack (Enter Market as the single primary, Job Board, Open Star Map, Undock, Continue Route) pinned in the action dock — never inside the scrolling content.',
+          'Spaceport hub: ready deliveries on top, then a 2×2 grid of tiles (Market with its Codex count, Job Board with new jobs, Star Map, Probe Bay), with Undock (primary) and Continue Route pinned in the action dock.',
       },
     },
   },
   render: () => (
     <DemoShell
       phase="SPACEPORT_WELCOME"
-      actionDock={(_api) => (
-        <SpaceportWelcomeActionDock
+      actionDock={(_api) => <SpaceportWelcomeActionDock onUndock={() => {}} />}
+    >
+      {() => (
+        <SpaceportWelcomeScreen
+          systemName="Sol"
+          badges={{ codexCount: 112, newContractCount: 2 }}
           onEnterMarket={() => {}}
           onOpenJobBoard={() => {}}
           onOpenStarMap={() => {}}
-          onUndock={() => {}}
         />
       )}
-    >
-      {() => <SpaceportWelcomeScreen systemName="Sol" />}
     </DemoShell>
   ),
 };

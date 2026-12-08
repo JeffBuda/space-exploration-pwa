@@ -86,11 +86,11 @@ describe('Spaceport welcome → Job Board', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'ENTER_JOB_BOARD' });
   });
 
-  it('labels the button with the number of deliverable contracts and shows a delivery card', async () => {
+  it('shows a delivery card for a ready contract, with a Job Board tile beside it', async () => {
     const dispatch = renderApp({
       overrides: { currentLocationId: NEIGHBOR.destinationSystemId, activeContracts: [held()] },
     });
-    expect(screen.getByRole('button', { name: 'Job Board (1 Ready)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Job Board/ })).toBeInTheDocument();
     const payout = NEIGHBOR.bidCredits + NEIGHBOR.depositCredits;
     await userEvent.click(
       screen.getByRole('button', { name: `Complete Delivery (+${payout} CR)` })
@@ -216,19 +216,29 @@ describe('Hub delivery', () => {
 });
 
 describe('Cargo tab', () => {
-  it('lists active contracts (passengers are never in the hold)', async () => {
+  it('lists active contracts under Missions, never in the hold (passengers are not cargo)', async () => {
     renderApp({ overrides: { activeContracts: [held()] } });
     const drawer = screen.getByTestId('bottom-drawer');
-    await userEvent.click(within(drawer).getByRole('tab', { name: 'Cargo' }));
-    expect(within(drawer).getByText('Active Contracts (1 / 4)')).toBeInTheDocument();
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Hold' }));
     expect(within(drawer).getByText('Hold Empty')).toBeInTheDocument();
+    expect(within(drawer).queryByText(/Active Contracts/)).not.toBeInTheDocument();
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Missions' }));
+    expect(within(drawer).getByText('Active Contracts (1 / 4)')).toBeInTheDocument();
+  });
+
+  it('leaves the contracts to the Job Board screen while it is open (Missions omits them)', async () => {
+    renderApp({ overrides: { gamePhase: 'SPACEPORT_JOB_BOARD', activeContracts: [held()] } });
+    const drawer = screen.getByTestId('bottom-drawer');
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Missions' }));
+    expect(screen.getAllByText('Active Contracts (1 / 4)')).toHaveLength(1);
+    expect(within(drawer).queryByText(/Active Contracts/)).not.toBeInTheDocument();
   });
 });
 
 describe('Contract expiry alert', () => {
   const expired = { recentExpiredContracts: [NOTICE] };
 
-  it('replaces the help text with a dismissible warning carrying every detail', async () => {
+  it('replaces the Next strip with a dismissible warning carrying every detail', async () => {
     const dispatch = renderApp({ overrides: { ...expired, gamePhase: 'STAR_SYSTEM_HUB' } });
     const alert = screen.getByRole('alert');
     expect(screen.getByTestId('help-bar')).toBe(alert);
@@ -261,11 +271,12 @@ describe('Contract expiry alert', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('logs a high-priority CONTRACT_EXPIRED entry and badges the Log tab until it is opened', async () => {
+  it('logs a high-priority CONTRACT_EXPIRED entry and badges the Comms tab until the Log is opened', async () => {
     renderApp({ overrides: expired, entries: [expiryEntry] });
     const drawer = screen.getByTestId('bottom-drawer');
-    expect(within(drawer).getByTestId('log-unread-badge')).toHaveTextContent('1');
-    await userEvent.click(within(drawer).getByRole('tab', { name: 'Log' }));
+    expect(within(drawer).getByTestId('comms-badge')).toHaveTextContent('1');
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Comms' }));
+    await userEvent.click(within(drawer).getByRole('radio', { name: 'Log' }));
     const entry = within(drawer).getByTestId('contract-alert-entry');
     expect(entry).toHaveTextContent('Contract Expired');
     expect(entry).not.toHaveTextContent('_');
@@ -273,12 +284,13 @@ describe('Contract expiry alert', () => {
     expect(entry).toHaveTextContent(`Sol → ${NEIGHBOR_NAME}`);
     expect(entry).toHaveTextContent('Deposit forfeited: -48 CR');
     expect(entry).toHaveTextContent('Contract value: 480 CR');
-    expect(within(drawer).queryByTestId('log-unread-badge')).not.toBeInTheDocument();
+    expect(within(drawer).queryByTestId('comms-badge')).not.toBeInTheDocument();
     // Leaving the tab marks the alert read, so the badge stays cleared.
-    await userEvent.click(within(drawer).getByRole('tab', { name: 'Nav' }));
-    expect(within(drawer).queryByTestId('log-unread-badge')).not.toBeInTheDocument();
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Map' }));
+    expect(within(drawer).queryByTestId('comms-badge')).not.toBeInTheDocument();
     // The Log alert can be cleared with its own dismiss button.
-    await userEvent.click(within(drawer).getByRole('tab', { name: 'Log' }));
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Comms' }));
+    await userEvent.click(within(drawer).getByRole('radio', { name: 'Log' }));
     await userEvent.click(
       within(within(drawer).getByTestId('contract-alert-entry')).getByRole('button', {
         name: 'Dismiss contract alert',

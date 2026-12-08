@@ -4,14 +4,15 @@ import { type CelestialBody } from '@/lib/game';
 import { type DrawerTabId } from '@/components/layout/Screen';
 import { type ContractAlertEntry } from '@/components/layout/drawer/logFormat';
 import type { HelpBarAlert } from '@/components/elements/HelpBar';
+import type { ObjectiveStripProps } from '@/components/elements/ObjectiveStrip';
 import { type DeliveryItem, type SystemNameResolver } from '@/lib/contractView';
 import type { DrawerState } from '@/components/layout/BottomDrawer';
 import { type ProbesView } from '@/lib/probeView';
 import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
 
-/** Shell-owned help bar: current help copy (undefined when hidden) and its Debug-tab toggle. */
+/** Shell-owned help slot: the Next strip (undefined when hidden) and its Game-menu toggle. */
 export interface HelpBarControl {
-  text: string | undefined;
+  nextStrip: ObjectiveStripProps | undefined;
   visible: boolean;
   onToggle: () => void;
   /** Expired-contract warning that takes over the help slot until dismissed. */

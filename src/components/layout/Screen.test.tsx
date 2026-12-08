@@ -17,6 +17,19 @@ describe('Screen shell', () => {
     expect(screen.getByText('content')).toBeInTheDocument();
   });
 
+  it('is one main landmark with the HUD title as the h1 and a focusable active-screen region', () => {
+    render(
+      <Screen hudTitle="Landing Approach" systemName="Sol">
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Landing Approach');
+    const region = screen.getByRole('region', { name: 'Active screen' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toContainElement(screen.getByText('content'));
+  });
+
   it('falls back to the system name as the title and hides the HUD when asked', () => {
     const { rerender } = render(
       <Screen systemName="Sol">
@@ -53,14 +66,17 @@ describe('Screen shell', () => {
     expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
   });
 
-  it('renders the help bar immediately above the action dock, only when helpText is given', () => {
+  it('renders the help bar immediately above the action dock, only when a next step is given', () => {
     const { rerender } = render(
-      <Screen helpText="Tap Go to continue." actionDock={<button type="button">Go</button>}>
+      <Screen
+        nextStrip={{ title: 'Tap Go', detail: 'to continue' }}
+        actionDock={<button type="button">Go</button>}
+      >
         <p>content</p>
       </Screen>
     );
-    const help = screen.getByTestId('help-bar');
-    expect(help).toHaveTextContent('Tap Go to continue.');
+    const help = screen.getByTestId('objective-strip');
+    expect(help).toHaveTextContent('Tap Go');
     expect(help.nextElementSibling).toBe(screen.getByTestId('screen-action-dock'));
     expect(screen.getByTestId('screen-main').nextElementSibling).toBe(help);
     expect(screen.getByTestId('screen-main')).toHaveClass('scrollbar-visible');
@@ -69,7 +85,7 @@ describe('Screen shell', () => {
         <p>content</p>
       </Screen>
     );
-    expect(screen.queryByTestId('help-bar')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
   });
 
   it('keeps the screen mounted under a fullscreen drawer, but inert (overlay, not reflow)', () => {
@@ -101,7 +117,7 @@ describe('Screen shell', () => {
         <p>content</p>
       </Screen>
     );
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
     expect(onDrawerStateChange).toHaveBeenCalledTimes(1);
     expect(onDrawerStateChange).toHaveBeenCalledWith('fullscreen');
     expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');

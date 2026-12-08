@@ -54,12 +54,12 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     WELCOME_BRIEFING: { readiness: 'wip', label: 'Welcome Briefing (standalone)' },
   } as const,
   drawerTabs: {
-    nav: { readiness: 'verified', label: 'Nav' },
-    cargo: { readiness: 'verified', label: 'Cargo' },
+    nav: { readiness: 'verified', label: 'Map' },
+    cargo: { readiness: 'verified', label: 'Hold' },
     chat: { readiness: 'verified', label: 'StarBot' },
     log: { readiness: 'verified', label: 'Log' },
     game: { readiness: 'verified', label: 'Game' },
-    achievements: { readiness: 'verified', label: 'Goals' },
+    achievements: { readiness: 'verified', label: 'Missions' },
     debug: { readiness: 'verified', label: 'Debug' },
   } as const,
   controls: {
@@ -100,11 +100,12 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'victory.endless-mode': { readiness: 'verified', label: 'Continue in Endless Play Mode' },
     'victory.new-run': { readiness: 'verified', label: 'Start New Run…' },
     'install.later': { readiness: 'verified', label: 'Later (Dismiss Install Gate)' },
+    'hud.more-menu': { readiness: 'verified', label: 'More options (Game, Developer)' },
     'game.export-save': { readiness: 'verified', label: 'Export Save' },
     'game.import-save': { readiness: 'verified', label: 'Import Save' },
     'game.new-run': { readiness: 'verified', label: 'New Run / Reset…' },
     'debug.show-wip-features': { readiness: 'verified', label: 'Show WIP Features' },
-    'game.show-help-bar': { readiness: 'verified', label: 'Show Help Bar' },
+    'game.show-help-bar': { readiness: 'verified', label: 'Show Next Step' },
     // ── Verified log controls: wired to the live logStorage ring buffer ──
     'log.copy-logs': { readiness: 'verified', label: 'Copy Logs' },
     // ── WIP: stubbed / no-op / placeholder — hidden unless showWipFeatures ──

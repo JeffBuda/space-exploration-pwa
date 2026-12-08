@@ -176,7 +176,7 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
   test('buys and sells at the market, then lists cargo and codex discovery', async ({ page }) => {
     await startFreshRun(page);
 
-    await tap(page, page.getByRole('button', { name: 'Enter Spaceport Market', exact: true }));
+    await tap(page, page.getByRole('button', { name: /^Enter Spaceport Market/ }));
     await expect(page.getByText(/^Bid \d+ CR$/).first()).toBeVisible();
     await expect(page.getByText(/^Ask \d+ CR$/).first()).toBeVisible();
 
@@ -222,14 +222,14 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask + bid);
 
     // Cargo tab: purchased element listed.
-    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
+    await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
     const drawer = page.locator('[data-testid="bottom-drawer"]');
-    await page.getByRole('tab', { name: 'Cargo', exact: true }).click();
+    await page.getByRole('tab', { name: 'Hold', exact: true }).click();
     await expect(drawer.getByText(symbol, { exact: true })).toBeVisible();
     await expect(drawer.getByText('1', { exact: true })).toBeVisible();
 
     // Goals tab: element highlighted in the 118-element Periodic Table grid.
-    await page.getByRole('tab', { name: 'Goals', exact: true }).click();
+    await page.getByRole('tab', { name: 'Missions', exact: true }).click();
     const codexCell = page.locator(`[title="${atomicNumber}: ${name} (${symbol})"]`);
     await expect(codexCell).toBeVisible();
     await expect(codexCell).toHaveClass(/bg-success-bg/);
@@ -372,7 +372,8 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
     expect(Math.round(await topHudEnergy(page))).toBeLessThanOrEqual(90);
     await expect.poll(() => topHudCredits(page)).toBe(300);
-    await tap(page, page.getByRole('tab', { name: 'Cargo', exact: true }));
+    await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
+    await page.getByRole('tab', { name: 'Hold', exact: true }).click();
     await expect(page.locator('[data-testid="bottom-drawer"]').getByText('Hold Empty')).toHaveCount(
       0
     );
@@ -420,7 +421,7 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
 const MAP_SELECTOR = '[data-testid="star-map-canvas"]';
 
 async function openNavMap(page: Page): Promise<Locator> {
-  await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
+  await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
   const map = page.locator(MAP_SELECTOR);
   await expect(map).toBeVisible();
   // Give the SVG node layer a tick to lay out (and auto-fit) the star nodes.
@@ -513,7 +514,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
 
     // Arrival exposes ONLY the arrived system: no new nodes, and Scan System is offered.
     const energyBeforeScan = await topHudEnergy(page);
-    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
+    await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
     await expect(page.getByText(/Outgoing routes from .* are uncharted/)).toBeVisible();
     await page.waitForTimeout(500);
     expect((await renderedStarNames(page)).sort()).toEqual([...startNames].sort());
@@ -791,8 +792,8 @@ test.describe('UAT 7 — PWA Cache Invalidation Preserves IndexedDB', () => {
     await expect.poll(() => topHudCredits(page)).toBe(777);
 
     // Open the Game drawer tab and trigger Export Save (forces a save round-trip).
-    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
-    await page.getByRole('tab', { name: 'Game', exact: true }).click();
+    await page.getByRole('button', { name: 'More options', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Game', exact: true }).click();
     const downloadPromise = page.waitForEvent('download');
     await tap(page, page.getByRole('button', { name: 'Export Save', exact: true }));
     await downloadPromise;

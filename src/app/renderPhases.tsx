@@ -4,6 +4,7 @@ import type { GameState } from '@/engine/gameStateMachine';
 import { computePirateToll } from '@/engine/pirates';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { getPortMarket } from '@/lib/market';
+import { resolvePortHubBadges } from '@/app/portHub';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
 import { LanderContainer } from '@/app/LanderContainer';
@@ -100,29 +101,29 @@ export function renderStarSystemHub(state: GameState, view: HubView) {
   );
 }
 
-export function renderSpaceportWelcome(view: HubView) {
+export function renderSpaceportWelcome(state: GameState, view: HubView) {
+  const { dispatch } = view;
   return (
     <SpaceportWelcomeScreen
       systemName={view.node.name}
       deliveries={view.contracts.deliveries}
       nameOf={view.contracts.nameOf}
       onCompleteContract={view.contracts.onComplete}
+      badges={resolvePortHubBadges(state)}
+      probeLaunch={view.probes.launch}
+      onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
+      onOpenJobBoard={() => dispatch({ type: 'ENTER_JOB_BOARD' })}
+      onOpenStarMap={view.drawer.openStarChart}
     />
   );
 }
 
 export function renderSpaceportWelcomeDock(view: HubView) {
-  const { dispatch } = view;
   return (
     <SpaceportWelcomeActionDock
       routeSummary={view.summary}
-      deliveries={view.contracts.deliveries}
-      onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
-      onUndock={() => dispatch({ type: 'UNDOCK_TO_ORBIT' })}
+      onUndock={() => view.dispatch({ type: 'UNDOCK_TO_ORBIT' })}
       onContinueRoute={view.onContinueRoute}
-      onOpenStarMap={view.drawer.openStarChart}
-      onOpenJobBoard={() => dispatch({ type: 'ENTER_JOB_BOARD' })}
-      probeLaunch={view.probes.launch}
     />
   );
 }

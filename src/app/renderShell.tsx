@@ -2,7 +2,6 @@ import type { GameState } from '@/engine/gameStateMachine';
 import { deriveActiveTransitVisual } from '@/engine/routeEngine';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
-import { resolveHudRegenLabel } from '@/lib/hudTitle';
 import { Screen } from '@/components/layout/Screen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { createLogNames } from '@/components/layout/drawer/logFormat';
@@ -60,7 +59,6 @@ export function renderShell(
         systemName={view.node.name}
         credits={credits}
         energy={currentEnergy}
-        regenLabel={resolveHudRegenLabel(state.gamePhase)}
         hudStats={resolveHudStats(state, selectedBodyName)}
         tabs={['nav', 'cargo', 'chat', 'log', 'game', 'achievements', 'debug']}
         drawerState={view.drawer.state}
@@ -68,7 +66,7 @@ export function renderShell(
         activeTab={view.drawer.activeTab}
         onActiveTabChange={view.drawer.onActiveTabChange}
         actionDock={actionDock}
-        helpText={view.drawer.helpBar.text}
+        nextStrip={view.drawer.helpBar.nextStrip}
         helpAlert={view.drawer.helpBar.alert}
         drawerData={{
           currentLocationId,
@@ -79,7 +77,9 @@ export function renderShell(
           // only knows the static starmap edges and renders 0 hops for generated routes.
           summary: view.summary,
           cargoHold: cargoSlots(cargo),
-          contracts: view.contracts.deliveries,
+          // The Job Board screen already lists them, so the Cargo tab omits the duplicate.
+          contracts:
+            state.gamePhase === 'SPACEPORT_JOB_BOARD' ? undefined : view.contracts.deliveries,
           systemNameOf: view.contracts.nameOf,
           contractAlerts: view.drawer.contractAlerts,
           onDismissContractAlert: view.drawer.onDismissContractAlert,

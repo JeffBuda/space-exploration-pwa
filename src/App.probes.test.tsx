@@ -110,9 +110,9 @@ beforeEach(() => {
 });
 
 describe('Spaceport Market probe rows', () => {
-  it('has no Probe Bay section on the welcome screen', () => {
+  it('keeps the Probe Bay collapsed on the welcome screen', () => {
     renderApp({ credits: 500 });
-    expect(screen.queryByRole('region', { name: 'Probe Bay' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Launch Probe' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Buy Recon Probe/ })).not.toBeInTheDocument();
   });
 
@@ -175,7 +175,8 @@ describe('Launch Probe', () => {
 
   it('launches from the Spaceport welcome screen', async () => {
     const dispatch = renderApp({ probes: { recon: 0, survey: 1 } });
-    const panel = screen.getAllByRole('region', { name: 'Launch Probe' })[0];
+    await userEvent.click(screen.getByRole('button', { name: /Probe Bay/ }));
+    const panel = screen.getByRole('region', { name: 'Launch Probe' });
     await openPanel(panel);
     await userEvent.click(within(panel).getByRole('radio', { name: 'Survey (1)' }));
     await launchFrom(panel);
@@ -185,13 +186,13 @@ describe('Launch Probe', () => {
     });
   });
 
-  it('is in the Nav drawer tab too', async () => {
+  it('is in the Map tab too', async () => {
     const dispatch = renderApp({
       gamePhase: 'STAR_SYSTEM_HUB',
       probes: { recon: 1, survey: 0 },
     });
     const drawer = within(screen.getByTestId('bottom-drawer'));
-    await userEvent.click(drawer.getByRole('tab', { name: 'Nav' }));
+    await userEvent.click(drawer.getByRole('tab', { name: 'Map' }));
     await launchFrom(drawer.getByRole('region', { name: 'Launch Probe' }));
     expect(dispatch).toHaveBeenCalledWith({
       type: 'LAUNCH_PROBE',
@@ -238,12 +239,12 @@ describe('probe retirement report in the help slot', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'DISMISS_PROBE_NOTICE' });
   });
 
-  it('dismissing restores the normal contextual help text', async () => {
+  it('dismissing restores the Next strip', async () => {
     renderLiveApp({ latestRetiredProbeNotice: NOTICE });
     expect(screen.getByTestId('help-bar')).toHaveTextContent(REPORT);
-    expect(screen.getByTestId('help-bar')).not.toHaveTextContent('Star system.');
+    expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss probe report' }));
-    expect(screen.getByTestId('help-bar')).toHaveTextContent('Star system.');
+    expect(screen.getByTestId('objective-strip')).toHaveTextContent('NEXT');
     expect(screen.queryByRole('button', { name: 'Dismiss probe report' })).not.toBeInTheDocument();
   });
 

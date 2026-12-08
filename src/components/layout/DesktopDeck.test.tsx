@@ -23,7 +23,7 @@ function renderDeck() {
     <DesktopDeck
       desktop={makeDesktop()}
       mapPane={<div data-testid="map">map</div>}
-      helpText="help"
+      nextStrip={{ title: 'Scan Cantor b', detail: 'New: Fe' }}
       actionDock={<button type="button">Dock</button>}
       console={<div data-testid="console">console</div>}
     >
@@ -40,6 +40,14 @@ describe('DesktopDeck', () => {
     expect(pane).toHaveTextContent('active screen');
     expect(pane).toContainElement(screen.getByTestId('screen-action-dock'));
     expect(pane).toContainElement(screen.getByTestId('console'));
+  });
+
+  it('makes the active screen a keyboard-focusable named region, not a nested main', () => {
+    renderDeck();
+    const region = screen.getByRole('region', { name: 'Active screen' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(screen.queryByRole('main')).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
   });
 
   it('omits the action dock when none is given', () => {

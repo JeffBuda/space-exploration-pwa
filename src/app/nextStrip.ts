@@ -1,0 +1,102 @@
+import { lookup } from '@/lib/records';
+import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
+import type { ObjectiveStripProps } from '@/components/elements/ObjectiveStrip';
+import type { DrawerTabId } from '@/lib/featureFlags';
+import { knownMapOf } from '@/playkit/autopilot/advisor';
+import { pathTo } from '@/playkit/autopilot/graph';
+import { nextObjective, type Objective } from '@/playkit/autopilot/objective';
+import { describeObjective, type ObjectiveNames } from '@/app/objectiveCopy';
+
+/** Where a tap on the Next strip leads. None of these engages warp. */
+export type StripTap =
+  | { readonly kind: 'OPEN_PANEL'; readonly panel: DrawerTabId }
+  | { readonly kind: 'SELECT_BODY'; readonly bodyId: string }
+  | {
+      readonly kind: 'PLOT_ROUTE';
+      readonly actions: readonly GameAction[];
+      readonly panel: DrawerTabId;
+    };
+
+/** The shell's side of a tap: open a panel, preselect a hub body, or dispatch route actions. */
+export interface StripHandlers {
+  readonly dispatch: ((action: GameAction) => void) | undefined;
+  readonly openPanel: (panel: DrawerTabId) => void;
+  readonly selectHubBody: (bodyId: string) => void;
+}
+
+function namesOf(state: GameState): ObjectiveNames {
+  return {
+    node: (nodeId) => lookup(state.universeNodes, nodeId)?.name ?? nodeId,
+    body: (bodyId) =>
+      (lookup(state.universeBodies, state.currentLocationId) ?? []).find((b) => b.id === bodyId)
+        ?.name ?? bodyId,
+  };
+}
+
+function routeActions(state: GameState, nodeId: string): GameAction[] {
+  const stops = pathTo(knownMapOf(state).table, state.currentLocationId, nodeId);
+  const alreadyPlotted =
+    stops.length === state.activeRoute.length && stops.every((s, i) => s === state.activeRoute[i]);
+  if (alreadyPlotted) return [];
+  const clear: GameAction[] = state.activeRoute.length > 0 ? [{ type: 'CLEAR_ROUTE' }] : [];
+  return [
+    ...clear,
+    ...stops.map((id): GameAction => ({ type: 'PLOT_ROUTE_NODE', payload: { nodeId: id } })),
+  ];
+}
+
+function travelTap(state: GameState, nodeId: string): StripTap {
+  return { kind: 'PLOT_ROUTE', actions: routeActions(state, nodeId), panel: 'nav' };
+}
+
+/** What tapping the strip does for this objective, or null when the step is done from the dock. */
+export function resolveStripTap(state: GameState, objective: Objective): StripTap | null {
+  switch (objective.kind) {
+    case 'COMPLETE_CONTRACT':
+      return { kind: 'OPEN_PANEL', panel: 'achievements' };
+    case 'SCAN_BODY':
+      return state.gamePhase === 'STAR_SYSTEM_HUB' && state.selectedBodyId !== objective.bodyId
+        ? { kind: 'SELECT_BODY', bodyId: objective.bodyId }
+        : null;
+    case 'TRAVEL_TO':
+      return travelTap(state, objective.nodeId);
+    case 'SCAN_SYSTEM':
+      return { kind: 'OPEN_PANEL', panel: 'nav' };
+    case 'ARRIVING':
+    case 'EVADE_PIRATES':
+    case 'EXPLORE_FREELY':
+    case 'MINE':
+    case 'WAIT_FOR_ENERGY':
+      return null;
+  }
+}
+
+function pressFor(tap: StripTap, handlers: StripHandlers): () => void {
+  switch (tap.kind) {
+    case 'OPEN_PANEL':
+      return () => {
+        handlers.openPanel(tap.panel);
+      };
+    case 'SELECT_BODY':
+      return () => {
+        handlers.selectHubBody(tap.bodyId);
+      };
+    case 'PLOT_ROUTE':
+      return () => {
+        tap.actions.forEach((action) => handlers.dispatch?.(action));
+        handlers.openPanel(tap.panel);
+      };
+  }
+}
+
+/** The Next strip's props for the current state; undefined on the install gate. */
+export function resolveNextStrip(
+  state: GameState,
+  handlers: StripHandlers
+): ObjectiveStripProps | undefined {
+  if (state.gamePhase === 'INSTALL_GATE') return undefined;
+  const objective = nextObjective(state);
+  const { title, detail } = describeObjective(objective, namesOf(state));
+  const tap = resolveStripTap(state, objective);
+  return { title, detail, onPress: tap ? pressFor(tap, handlers) : undefined };
+}

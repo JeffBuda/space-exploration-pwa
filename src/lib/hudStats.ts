@@ -1,6 +1,7 @@
 import { lookup } from '@/lib/records';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
+import { timeToFullEnergySeconds } from '@/engine/energy';
 import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 
 /** Slice of game state the HUD stat chips read. */
@@ -18,6 +19,8 @@ export type HudStatsState = Pick<
   | 'miningProgressSeconds'
   | 'discoveredElementIds'
   | 'probes'
+  | 'currentEnergy'
+  | 'maxEnergy'
 >;
 
 /** Where the plotted route ends: "Sol · 3 stops to Kepler". */
@@ -38,10 +41,12 @@ export interface HudMining {
 
 /** Read-only counters shown beside Credits / Energy in the Top HUD. */
 export interface HudStats {
+  /** Energy capacity, for the "58/100" readout. */
+  readonly maxEnergy: number;
+  /** Whole game seconds until energy is full; 0 when it already is. */
+  readonly timeToFullSeconds: number;
   /** Contracts currently held (Job Board slots in use). */
   readonly contractCount: number;
-  /** Distinct element symbols with at least one unit in the hold. */
-  readonly cargoElementCount: number;
   /** 1-based leg of the plotted route being flown / flown next; absent with no route underway. */
   readonly routeLeg?: { readonly current: number; readonly total: number };
   /** Planet or moon the ship is orbiting, landing on or mining; absent in open system space. */
@@ -102,8 +107,9 @@ function resolveMining(state: HudStatsState): HudStats['mining'] {
  */
 export function resolveHudStats(state: HudStatsState, bodyName?: string): HudStats {
   return {
+    maxEnergy: state.maxEnergy,
+    timeToFullSeconds: Math.ceil(timeToFullEnergySeconds(state)),
     contractCount: state.activeContracts.length,
-    cargoElementCount: Object.values(state.cargo).filter((units) => units > 0).length,
     routeLeg: resolveRouteLeg(state),
     bodyName: BODY_PHASES.has(state.gamePhase) ? bodyName : undefined,
     routeSynopsis: resolveRouteSynopsis(state),

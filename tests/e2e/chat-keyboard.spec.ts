@@ -8,7 +8,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { pressDrawerTab } from './helpers/drawer';
+import { openComms } from './helpers/drawer';
 import { expectCleanLayout } from './helpers/layoutAudit';
 import { hubSeed } from './helpers/phaseScenarios';
 
@@ -16,7 +16,7 @@ const INPUT_NAME = 'Message to StarBot';
 
 async function openChat(page: Page) {
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-  await pressDrawerTab(page, 'StarBot');
+  await openComms(page, 'StarBot');
   const input = page.getByRole('textbox', { name: INPUT_NAME });
   await expect(input).toBeVisible();
   return input;

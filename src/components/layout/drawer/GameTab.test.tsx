@@ -79,7 +79,7 @@ describe('GameTab', () => {
     expect(await screen.findByText('Invalid save file')).toBeInTheDocument();
   });
 
-  it('renders the Show Help Bar toggle when enabled by feature flag', () => {
+  it('renders the Show Next Step toggle when enabled by feature flag', () => {
     render(
       <GameTab
         onExportSave={vi.fn()}
@@ -89,11 +89,11 @@ describe('GameTab', () => {
         onToggleShowHelpBar={vi.fn()}
       />
     );
-    const toggle = screen.getByRole('switch', { name: 'Show Help Bar' });
+    const toggle = screen.getByRole('switch', { name: 'Show Next Step' });
     expect(toggle).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('Show Help Bar toggle fires onToggleShowHelpBar', async () => {
+  it('Show Next Step toggle fires onToggleShowHelpBar', async () => {
     const onToggle = vi.fn();
     render(
       <GameTab
@@ -104,13 +104,13 @@ describe('GameTab', () => {
         onToggleShowHelpBar={onToggle}
       />
     );
-    const toggle = screen.getByRole('switch', { name: 'Show Help Bar' });
+    const toggle = screen.getByRole('switch', { name: 'Show Next Step' });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     await userEvent.click(toggle);
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
-  it('Show Help Bar toggle is hidden when feature flag is disabled', () => {
+  it('Show Next Step toggle is hidden when feature flag is disabled', () => {
     // The control ID is 'game.show-help-bar' which is verified, so it should show
     // This test documents the current behavior
     render(
@@ -122,6 +122,6 @@ describe('GameTab', () => {
         onToggleShowHelpBar={vi.fn()}
       />
     );
-    expect(screen.getByRole('switch', { name: 'Show Help Bar' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Show Next Step' })).toBeInTheDocument();
   });
 });

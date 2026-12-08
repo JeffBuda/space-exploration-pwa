@@ -79,6 +79,7 @@ function bodyObjective(state: GameState, body: CelestialBody): Objective | null 
 const SURFACE_PHASES: ReadonlySet<GameState['gamePhase']> = new Set([
   'ORBITING_BODY',
   'LANDING_APPROACH',
+  'MINING_PROBE_LANDER',
   'LANDED_MINING',
 ]);
 

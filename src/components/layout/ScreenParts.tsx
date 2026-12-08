@@ -1,18 +1,20 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { TopHudBar } from '@/components/game/TopHudBar';
-import { HelpBar, type HelpBarAlert } from '@/components/elements/HelpBar';
+import { HelpSlot, type HelpSlotProps } from '@/components/layout/HelpSlot';
 import type { HudStats } from '@/lib/hudStats';
 import { DRAWER_BAR_HEIGHT_CLASS } from './BottomDrawer';
+import { ScrollRegion } from '@/components/ui/ScrollRegion';
 
 interface ScreenStatusBarSlotProps {
   showStatusBar: boolean;
   displaySystemName: string;
   credits: number;
   energy: number;
-  regenLabel?: string;
   hudTitle?: string;
   hudStats?: HudStats;
+  /** Phone `⋯` menu for the HUD's title row. */
+  menu?: ReactNode;
 }
 
 export function ScreenStatusBarSlot({
@@ -20,12 +22,17 @@ export function ScreenStatusBarSlot({
   displaySystemName,
   credits,
   energy,
-  regenLabel,
   hudTitle,
   hudStats,
+  menu,
 }: ScreenStatusBarSlotProps) {
   if (!showStatusBar) {
-    return null;
+    // No HUD (pre-game gate): the `⋯` menu keeps its own slim row so Game stays reachable.
+    return menu ? (
+      <div className="flex shrink-0 justify-end px-2 pt-[max(var(--sat),0.5rem)] xl:hidden">
+        {menu}
+      </div>
+    ) : null;
   }
   return (
     <TopHudBar
@@ -33,8 +40,8 @@ export function ScreenStatusBarSlot({
       locationName={hudTitle ? displaySystemName : undefined}
       credits={credits}
       energy={energy}
-      regenLabel={regenLabel}
       stats={hudStats}
+      menu={menu}
     />
   );
 }
@@ -51,21 +58,20 @@ interface ScreenMainProps {
  */
 function ScreenMain({ children, covered }: ScreenMainProps) {
   return (
-    <main
+    <ScrollRegion
       data-testid="screen-main"
-      className="scrollbar-visible min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      aria-label="Active screen"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       inert={covered}
     >
       {children}
-    </main>
+    </ScrollRegion>
   );
 }
 
-interface ScreenColumnProps {
+interface ScreenColumnProps extends HelpSlotProps {
   children: ReactNode;
   covered: boolean;
-  helpText?: string;
-  helpAlert?: HelpBarAlert;
   actionDock?: ReactNode;
   /** The overlay drawer (collapsed tab bar + sheet). */
   drawer: ReactNode;
@@ -78,7 +84,7 @@ interface ScreenColumnProps {
 export function ScreenColumn({
   children,
   covered,
-  helpText,
+  nextStrip,
   helpAlert,
   actionDock,
   drawer,
@@ -86,7 +92,7 @@ export function ScreenColumn({
   return (
     <div data-testid="screen-stage" className="relative flex min-h-0 flex-1 flex-col">
       <ScreenMain covered={covered}>{children}</ScreenMain>
-      <HelpBar text={helpText} alert={helpAlert} />
+      <HelpSlot nextStrip={nextStrip} helpAlert={helpAlert} covered={covered} />
       {actionDock ? (
         <div
           data-testid="screen-action-dock"
