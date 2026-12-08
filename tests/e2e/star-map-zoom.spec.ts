@@ -30,6 +30,15 @@ interface MapMetrics {
 
 async function metrics(page: Page): Promise<MapMetrics> {
   const map = page.getByTestId('star-map-canvas');
+  // Label fades are CSS transitions: measure only once they have settled.
+  await map.evaluate((root) =>
+    Promise.all(
+      root
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation instanceof CSSTransition)
+        .map((animation) => animation.finished)
+    )
+  );
   const zoomText = await map.getByText(/^\d+\.\dx$/).innerText();
   return map.evaluate(
     (root, zoom) => {

@@ -7,12 +7,32 @@
  * - Delivery: accept a local contract, fly to its destination, Complete Delivery.
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { getAvailableContractsForPort, type ContractListing } from '../../src/lib/universe';
+import {
+  createInitialGameState,
+  generateUniverseFromSeed,
+  getAvailableContractsForPort,
+  type ContractListing,
+  type GameState,
+} from '../../src/lib/universe';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { UAT_UNIVERSE, buildSeedState, nodeName } from './helpers/universe';
 import { waitForDrawerSettled } from './helpers/drawer';
 
 const MAP_SELECTOR = '[data-testid="star-map-canvas"]';
+
+/**
+ * Contracts only link Starports, so this board needs a sector whose Sol has Starport
+ * neighbors it already knows at the start (the shared UAT seed's Sol has none).
+ */
+const BOARD_SEED = '89';
+const BOARD_UNIVERSE = generateUniverseFromSeed(BOARD_SEED);
+
+function nodeName(id: string): string {
+  return BOARD_UNIVERSE.universeNodes[id]?.name ?? id;
+}
+
+function buildSeedState(overrides: Partial<GameState> = {}): GameState {
+  return { ...createInitialGameState(BOARD_SEED), ...overrides };
+}
 
 async function tap(page: Page, locator: Locator): Promise<void> {
   await locator.dispatchEvent('click');
@@ -64,8 +84,8 @@ test.describe('Spaceport Job Board', () => {
     expect(await rows.count()).toBeGreaterThanOrEqual(3);
     const rowTexts = await rows.allInnerTexts();
 
-    const revealed = new Set(UAT_UNIVERSE.revealedNodeIds);
-    const hidden = Object.keys(UAT_UNIVERSE.universeNodes).filter((id) => !revealed.has(id));
+    const revealed = new Set(BOARD_UNIVERSE.revealedNodeIds);
+    const hidden = Object.keys(BOARD_UNIVERSE.universeNodes).filter((id) => !revealed.has(id));
     expect(hidden.length).toBeGreaterThan(0);
     for (const id of hidden) {
       const name = nodeName(id);
@@ -84,7 +104,7 @@ test.describe('Spaceport Job Board', () => {
       kind: 'passenger' as const,
       title: 'Ada Voss',
       originSystemId: 'sol',
-      destinationSystemId: UAT_UNIVERSE.revealedNodeIds[1] ?? 'sol',
+      destinationSystemId: BOARD_UNIVERSE.revealedNodeIds[1] ?? 'sol',
       depositCredits: 20,
       bidCredits: 200,
       expiredAtTick: 90,
