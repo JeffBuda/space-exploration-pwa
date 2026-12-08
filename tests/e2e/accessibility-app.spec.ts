@@ -104,7 +104,7 @@ test.describe('Real-Screen Accessibility (axe-core) — SPACEPORT_MARKET', () =>
     });
     await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
 
-    await expect(page.getByRole('combobox', { name: 'Select Element', exact: true })).toBeVisible();
+    await expect(page.getByRole('radio', { name: /^Fe · / })).toBeVisible();
     await expect(page.getByText(/^Bid \d+ CR$/)).toBeVisible();
     await expect(page.getByText(/^Ask \d+ CR$/)).toBeVisible();
     await page.waitForTimeout(300);
