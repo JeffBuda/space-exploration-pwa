@@ -24,7 +24,7 @@ export const OnBadge: Story = {
   render: () => (
     <div className="p-16">
       <Tooltip content="Credits (CR): your spendable money.">
-        <StatusBadge tone="inactive" compact icon={<Coins />} tabIndex={0}>
+        <StatusBadge tone="neutral" compact icon={<Coins />} tabIndex={0}>
           1,250 CR
         </StatusBadge>
       </Tooltip>

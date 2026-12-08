@@ -93,7 +93,7 @@ export function GameTab(props: GameTabProps) {
         {showWipFeatures ? (
           <ActionButton variant="outline" className="w-full" onClick={onViewGuide}>
             <span>View Game Guide</span>
-            <StatusBadge tone="alert" compact className="ml-2">
+            <StatusBadge tone="caution" compact className="ml-2">
               WIP
             </StatusBadge>
           </ActionButton>
@@ -101,7 +101,7 @@ export function GameTab(props: GameTabProps) {
         {showWipFeatures ? (
           <ActionButton variant="outline" className="w-full" onClick={onInstallGuide}>
             <span>iOS Install Guide</span>
-            <StatusBadge tone="alert" compact className="ml-2">
+            <StatusBadge tone="caution" compact className="ml-2">
               WIP
             </StatusBadge>
           </ActionButton>
@@ -109,7 +109,7 @@ export function GameTab(props: GameTabProps) {
         {showWipFeatures ? (
           <ActionButton variant="outline" className="w-full" onClick={onForceUpdate}>
             <span>Force UI Update (Preserve Save)</span>
-            <StatusBadge tone="alert" compact className="ml-2">
+            <StatusBadge tone="caution" compact className="ml-2">
               WIP
             </StatusBadge>
           </ActionButton>

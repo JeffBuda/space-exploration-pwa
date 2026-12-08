@@ -7,16 +7,16 @@ import type {
 import { DEADLINE_BUCKET_LABELS, DISTANCE_TIER_LABELS } from '@/lib/contractView';
 
 const DISTANCE_TONES: Readonly<Record<ContractDistanceTier, StatusTone>> = {
-  local: 'active',
-  mid_range: 'default',
-  epic: 'alert',
+  local: 'success',
+  mid_range: 'neutral',
+  epic: 'caution',
 };
 
 const DEADLINE_TONES: Readonly<Record<ContractDeadlineBucket, StatusTone>> = {
-  sprint: 'destructive',
-  session: 'secondary',
-  multi_day: 'inactive',
-  untimed: 'outline',
+  sprint: 'danger',
+  session: 'neutral',
+  multi_day: 'neutral',
+  untimed: 'neutral',
 };
 
 /** Desktop tier/kind chips: 20px tall like the HUD counters instead of the 28px mobile badge. */
@@ -40,7 +40,7 @@ export function DeadlineBucketBadge({ bucket }: { bucket: ContractDeadlineBucket
 
 export function KindBadge({ kind }: { kind: ContractKind }) {
   return (
-    <StatusBadge tone="outline" compact className={DENSE_BADGE}>
+    <StatusBadge tone="neutral" compact className={DENSE_BADGE}>
       {kind === 'passenger' ? 'Passenger' : 'Element Supply'}
     </StatusBadge>
   );

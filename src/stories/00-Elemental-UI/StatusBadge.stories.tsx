@@ -12,7 +12,7 @@ const meta: Meta<typeof StatusBadge> = {
     docs: {
       description: {
         component:
-          '**StatusBadge**: Elemental badge solving status/tier/label problems. Built on shadcn/ui Badge variants plus semantic status tones and optional lucide-react icons. Covers default, secondary, outline, destructive, and semantic status/tier variants (Level 1-5, Active, Inactive, Alert) with compact and icon-paired layouts.',
+          '**StatusBadge**: Elemental badge solving status/tier/label problems. Built on shadcn/ui Badge variants plus semantic status tones and optional lucide-react icons. Tones are colour roles: neutral, action, success, caution, danger. Text is the 12px label role.',
       },
     },
   },
@@ -25,17 +25,18 @@ export const _01_BadgeVariants: Story = {
   name: '01_BadgeVariants',
   render: () => (
     <div className="flex flex-wrap gap-2 p-4">
-      <StatusBadge tone="default">Default</StatusBadge>
-      <StatusBadge tone="secondary">Secondary</StatusBadge>
-      <StatusBadge tone="outline">Outline</StatusBadge>
-      <StatusBadge tone="destructive">Destructive</StatusBadge>
+      <StatusBadge tone="neutral">Neutral</StatusBadge>
+      <StatusBadge tone="action">Action</StatusBadge>
+      <StatusBadge tone="success">Success</StatusBadge>
+      <StatusBadge tone="caution">Caution</StatusBadge>
+      <StatusBadge tone="danger">Danger</StatusBadge>
     </div>
   ),
   parameters: {
     docs: {
       description: {
         story:
-          'Standard shadcn/ui Badge variants via StatusBadge tones: default, secondary, outline, destructive.',
+          'Colour roles: neutral for counts, tiers and labels; action only for selected or primary; success for safe and ready; caution for warnings; danger for hostile or destructive.',
       },
     },
   },
@@ -45,17 +46,16 @@ export const _02_SemanticStatus: Story = {
   name: '02_SemanticStatus',
   render: () => (
     <div className="flex flex-col gap-3 p-4">
-      <StatusBadge tone="active">Active</StatusBadge>
-      <StatusBadge tone="inactive">Inactive</StatusBadge>
-      <StatusBadge tone="alert">Alert</StatusBadge>
-      <StatusBadge tone="destructive">Destructive</StatusBadge>
+      <StatusBadge tone="success">Safe</StatusBadge>
+      <StatusBadge tone="neutral">Inactive</StatusBadge>
+      <StatusBadge tone="caution">Low energy</StatusBadge>
+      <StatusBadge tone="danger">Pirates</StatusBadge>
     </div>
   ),
   parameters: {
     docs: {
       description: {
-        story:
-          'Semantic status tones: Active, Inactive, Alert. Badge renders with success/inactive/warning semantic colors.',
+        story: 'Status wording mapped onto the success, neutral, caution and danger roles.',
       },
     },
   },
@@ -66,23 +66,23 @@ export const _03_TiersAndIcon: Story = {
   render: () => (
     <div className="flex flex-col gap-3 p-4">
       <div className="flex items-center gap-2">
-        <StatusBadge tone="default" icon={<CircleDot className="h-3.5 w-3.5" />}>
+        <StatusBadge tone="neutral" icon={<CircleDot className="h-3.5 w-3.5" />}>
           Level 1
         </StatusBadge>
-        <StatusBadge tone="default" icon={<CircleDot className="h-3.5 w-3.5" />}>
+        <StatusBadge tone="neutral" icon={<CircleDot className="h-3.5 w-3.5" />}>
           Level 2
         </StatusBadge>
-        <StatusBadge tone="default" icon={<CircleDot className="h-3.5 w-3.5" />}>
+        <StatusBadge tone="neutral" icon={<CircleDot className="h-3.5 w-3.5" />}>
           Level 3
         </StatusBadge>
       </div>
-      <StatusBadge tone="active" icon={<Activity className="h-3.5 w-3.5" />} compact>
+      <StatusBadge tone="success" icon={<Activity className="h-3.5 w-3.5" />} compact>
         Status Label
       </StatusBadge>
-      <StatusBadge tone="alert" icon={<AlertTriangle className="h-3.5 w-3.5" />}>
+      <StatusBadge tone="caution" icon={<AlertTriangle className="h-3.5 w-3.5" />}>
         Alert
       </StatusBadge>
-      <StatusBadge tone="default" icon={<CheckCircle2 className="h-3.5 w-3.5" />}>
+      <StatusBadge tone="neutral" icon={<CheckCircle2 className="h-3.5 w-3.5" />}>
         Confirmed
       </StatusBadge>
     </div>
@@ -91,7 +91,7 @@ export const _03_TiersAndIcon: Story = {
     docs: {
       description: {
         story:
-          'Level tiers (Level 1-5) with leading icons, compact layout (badge height h-7, text-xs), icon-paired badge. Neutral Status Label.',
+          'Level tiers (Level 1-5) with leading icons, compact layout (badge height h-7, text-label), icon-paired badge. Neutral Status Label.',
       },
     },
   },

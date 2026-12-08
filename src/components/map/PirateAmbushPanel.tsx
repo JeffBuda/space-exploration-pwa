@@ -75,11 +75,11 @@ export function PirateAmbushPanel({ progress, phase }: PirateAmbushPanelProps) {
 
       {phase === 'active' && (
         <>
-          <div className="flex justify-between text-[10px] font-medium text-muted-foreground">
+          <div className="flex justify-between text-label font-medium text-muted-foreground">
             <span>0% — pirates win</span>
             <span>100% — you escape</span>
           </div>
-          <p className="text-center text-[10px] text-muted-foreground">
+          <p className="text-center text-label text-muted-foreground">
             The pirates drain the meter. Tap "Evasive Maneuvers!" to push it back up.
           </p>
         </>

@@ -20,7 +20,7 @@ export function PwaUpdateBanner({ onReload, onDismiss }: PwaUpdateBannerProps) {
       className="fixed inset-x-3 z-50 mx-auto flex max-w-md items-center gap-2 rounded-xl border border-border bg-card p-3 shadow-lg"
       style={{ top: 'calc(var(--sat) + 0.5rem)' }}
     >
-      <StatusBadge tone="active">Update</StatusBadge>
+      <StatusBadge tone="success">Update</StatusBadge>
       <p className="min-w-0 flex-1 text-xs text-foreground">
         A new version is ready. Reloading keeps your saved run.
       </p>

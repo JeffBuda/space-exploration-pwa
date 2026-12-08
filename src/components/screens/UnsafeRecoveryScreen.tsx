@@ -17,7 +17,7 @@ export interface UnsafeRecoveryScreenProps {
 function RecoveryHeader() {
   return (
     <div className="flex items-center gap-2 text-center">
-      <StatusBadge tone="destructive" compact>
+      <StatusBadge tone="danger" compact>
         <ShieldAlert className="h-3 w-3" /> Ship Destroyed
       </StatusBadge>
       <h2 className="text-lg font-bold text-foreground">Unsafe Recovery</h2>
@@ -59,12 +59,12 @@ function PreservedReadout({
     <div className="grid w-full grid-cols-2 gap-2">
       <div className="rounded-lg border border-border bg-muted/30 p-3 text-center">
         <Coins className="mx-auto h-4 w-4 text-muted-foreground" />
-        <p className="mt-1 text-[10px] text-muted-foreground">Credits Preserved</p>
+        <p className="mt-1 text-label text-muted-foreground">Credits Preserved</p>
         <p className="font-mono text-sm font-bold text-foreground">{credits} CR</p>
       </div>
       <div className="rounded-lg border border-border bg-muted/30 p-3 text-center">
         <BookOpen className="mx-auto h-4 w-4 text-muted-foreground" />
-        <p className="mt-1 text-[10px] text-muted-foreground">Codex Preserved</p>
+        <p className="mt-1 text-label text-muted-foreground">Codex Preserved</p>
         <p className="font-mono text-sm font-bold text-foreground">
           {discoveredCount} / {totalElements}
         </p>

@@ -38,6 +38,7 @@ const APP_MATCH = [
   'tests/e2e/star-map-zoom.spec.ts',
   'tests/e2e/chaos.spec.ts',
   'tests/e2e/accessibility-app.spec.ts',
+  'tests/e2e/type-floor.spec.ts',
 ];
 
 export default defineConfig({

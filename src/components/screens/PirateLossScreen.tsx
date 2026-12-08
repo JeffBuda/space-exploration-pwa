@@ -29,7 +29,7 @@ export function PirateLossScreen({
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
       <div className="flex items-center gap-2 text-center">
-        <StatusBadge tone="destructive" compact>
+        <StatusBadge tone="danger" compact>
           <ShieldAlert className="h-3 w-3" /> Captured
         </StatusBadge>
         <h2 className="text-lg font-bold text-foreground">Pirate Loss</h2>

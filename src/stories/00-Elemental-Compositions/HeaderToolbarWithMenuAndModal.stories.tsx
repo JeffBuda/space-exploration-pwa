@@ -43,7 +43,7 @@ function HeaderToolbarWithMenuAndModal() {
       <div className="flex min-h-[60px] items-center justify-between gap-3 rounded-lg border bg-card p-3">
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-semibold text-foreground">Toolbar Header</h3>
-          <StatusBadge tone="active" compact>
+          <StatusBadge tone="success" compact>
             Active
           </StatusBadge>
         </div>

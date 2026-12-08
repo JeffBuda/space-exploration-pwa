@@ -59,6 +59,15 @@
   --color-rarity-epic: hsl(var(--color-rarity-epic));
   --color-rarity-legendary: hsl(var(--color-rarity-legendary));
 
+  --text-label: var(--type-label);
+  --text-label--line-height: 1.35;
+  --text-body: var(--type-body);
+  --text-body--line-height: 1.45;
+  --text-title: var(--type-title);
+  --text-title--line-height: 1.3;
+  --text-display: var(--type-display);
+  --text-display--line-height: 1.15;
+
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
@@ -85,6 +94,14 @@
 /* Indeterminate sweep for ProgressMeter's animated bar. */
 @utility element-indeterminate-bar {
   animation: element-indeterminate 1.4s ease-in-out infinite;
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --type-label: 13px;
+    --type-title: 16px;
+    --type-display: 22px;
+  }
 }
 
 @layer base {
@@ -138,6 +155,11 @@
     --color-rarity-legendary: 45 100% 60%;
 
     /* ── Fonts ── */
+    /* Type roles: 12px floor on mobile, 13px labels on desktop. */
+    --type-label: 12px;
+    --type-body: 14px;
+    --type-title: 17px;
+    --type-display: 26px;
     --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 

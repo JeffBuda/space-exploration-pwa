@@ -41,7 +41,7 @@ export function ContractListingRow({ listing, nameOf, route, onSelect }: Contrac
         <DeadlineBucketBadge bucket={listing.deadlineBucket} />
         <KindBadge kind={listing.kind} />
       </span>
-      <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground xl:text-[11px]">
+      <span className="flex items-center justify-between gap-2 text-label text-muted-foreground">
         <span className="truncate">
           → {nameOf(listing.destinationSystemId)} · {listing.hopCount}{' '}
           {listing.hopCount === 1 ? 'hop' : 'hops'} ·{' '}

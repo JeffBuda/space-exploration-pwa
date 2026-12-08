@@ -8,11 +8,11 @@ import { FEATURE_REGISTRY, type DrawerTabId } from '@/lib/featureFlags';
 function UnreadBadge({ count }: { count: number }) {
   return (
     <StatusBadge
-      tone="destructive"
+      tone="danger"
       compact
       data-testid="log-unread-badge"
       aria-label={`${count} unread alert${count === 1 ? '' : 's'}`}
-      className="absolute top-0.5 right-1 h-4 min-w-4 justify-center px-1 text-[10px]"
+      className="absolute top-0.5 right-1 h-4 min-w-4 justify-center px-1 text-label"
     >
       {count}
     </StatusBadge>
@@ -42,7 +42,7 @@ export function DrawerTabTrigger({
       aria-label={TAB_LABELS[tab]}
       onClick={() => onPress(tab)}
       className={cn(
-        'relative flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center gap-1 rounded-sm px-1 py-1.5 text-[11px] font-medium data-[state=active]:text-primary',
+        'relative flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center gap-1 rounded-sm px-1 py-1.5 text-label font-medium data-[state=active]:text-primary',
         compact && COMPACT_TAB_CLASS
       )}
     >
@@ -50,7 +50,7 @@ export function DrawerTabTrigger({
       {unread > 0 ? <UnreadBadge count={unread} /> : null}
       <span className="leading-none">{TAB_LABELS[tab]}</span>
       {isWipTab ? (
-        <StatusBadge tone="alert" compact data-testid="wip-badge">
+        <StatusBadge tone="caution" compact data-testid="wip-badge">
           WIP
         </StatusBadge>
       ) : null}

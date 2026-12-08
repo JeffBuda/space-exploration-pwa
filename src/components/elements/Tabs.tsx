@@ -53,7 +53,7 @@ function ElementalTabs({
         <TabsContent key={tab.value} value={tab.value} className="mt-2 ring-offset-background">
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">Content for {tab.label}</p>
-            <p className="text-[10px] text-secondary-foreground/60">
+            <p className="text-label text-secondary-foreground/60">
               Swipe horizontally to scroll the tab bar.
             </p>
           </div>

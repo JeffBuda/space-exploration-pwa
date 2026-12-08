@@ -36,7 +36,7 @@ function ScanSystemButton({
 
 function DockHint({ children }: { children: React.ReactNode }) {
   return (
-    <div className="text-center text-xs text-[hsl(var(--color-danger))] xl:mr-auto xl:text-left xl:text-[11px]">
+    <div className="text-center text-label text-[hsl(var(--color-danger))] xl:mr-auto xl:text-left">
       {children}
     </div>
   );

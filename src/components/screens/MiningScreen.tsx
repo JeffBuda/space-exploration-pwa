@@ -41,31 +41,18 @@ function MiningHeader({ name, credits, held }: { name: string; credits: number; 
     <div className="flex w-full items-center justify-between">
       <h2 className="text-lg font-bold text-foreground">{name}</h2>
       <div className="flex items-center gap-2">
-        <StatusBadge tone="default" compact>
+        <StatusBadge tone="neutral" compact>
           {credits.toLocaleString()} CR
         </StatusBadge>
-        <StatusBadge tone="default" compact>
+        <StatusBadge tone="neutral" compact>
           {held} units held
         </StatusBadge>
-        <StatusBadge tone="inactive" compact>
+        <StatusBadge tone="neutral" compact>
           0 EN/m (Mining)
         </StatusBadge>
       </div>
     </div>
   );
-}
-
-function rarityTone(rarity: PeriodicElement['rarity']) {
-  switch (rarity) {
-    case 'common':
-    case 'uncommon':
-      return 'secondary';
-    case 'rare':
-      return 'alert';
-    case 'epic':
-    case 'legendary':
-      return 'destructive';
-  }
 }
 
 function MiningElementRow({
@@ -85,16 +72,16 @@ function MiningElementRow({
       className="flex w-full items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-xs transition-colors"
     >
       <div className="flex items-center gap-2">
-        <StatusBadge tone="default" compact className="font-mono font-bold">
+        <StatusBadge tone="neutral" compact className="font-mono font-bold">
           {element.symbol}
         </StatusBadge>
         <span className="text-xs text-foreground">{element.name}</span>
       </div>
       <div className="flex items-center gap-1">
-        <StatusBadge tone={rarityTone(element.rarity)} compact className="text-[10px]">
+        <StatusBadge tone="neutral" compact>
           {element.rarity}
         </StatusBadge>
-        <StatusBadge tone="secondary" compact className="font-mono text-[10px]">
+        <StatusBadge tone="neutral" compact className="font-mono text-label">
           {formatDuration(cycleSeconds)}
         </StatusBadge>
       </div>

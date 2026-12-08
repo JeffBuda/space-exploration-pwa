@@ -28,13 +28,13 @@ export interface OrbitingScreenProps {
 function BodyClassification({ safety }: { safety: 'safe' | 'unsafe' }) {
   if (safety === 'unsafe') {
     return (
-      <StatusBadge tone="destructive" compact>
+      <StatusBadge tone="danger" compact>
         <ShieldAlert className="h-3 w-3" /> Unsafe
       </StatusBadge>
     );
   }
   return (
-    <StatusBadge tone="active" compact>
+    <StatusBadge tone="success" compact>
       <Shield className="h-3 w-3" /> Safe
     </StatusBadge>
   );
@@ -46,26 +46,13 @@ function SpectralHintsPanel({ hints }: { hints: string[] }) {
       <p className="mb-2 text-xs font-medium text-secondary-foreground">Spectral Hints</p>
       <div className="flex flex-wrap gap-1">
         {hints.map((s) => (
-          <StatusBadge key={s} tone="secondary" compact>
+          <StatusBadge key={s} tone="neutral" compact>
             {s}
           </StatusBadge>
         ))}
       </div>
     </div>
   );
-}
-
-function rarityTone(rarity: PeriodicElement['rarity']) {
-  switch (rarity) {
-    case 'common':
-    case 'uncommon':
-      return 'secondary';
-    case 'rare':
-      return 'alert';
-    case 'epic':
-    case 'legendary':
-      return 'destructive';
-  }
 }
 
 function MinableElementRow({
@@ -78,16 +65,16 @@ function MinableElementRow({
   return (
     <div className="flex items-center justify-between gap-2 rounded-lg border border-border/50 bg-background/20 px-2 py-1.5">
       <div className="flex items-center gap-2">
-        <StatusBadge tone="default" compact className="font-mono font-bold">
+        <StatusBadge tone="neutral" compact className="font-mono font-bold">
           {element.symbol}
         </StatusBadge>
         <span className="text-xs text-foreground">{element.name}</span>
       </div>
       <div className="flex items-center gap-1">
-        <StatusBadge tone={rarityTone(element.rarity)} compact className="text-[10px]">
+        <StatusBadge tone="neutral" compact>
           {element.rarity}
         </StatusBadge>
-        <StatusBadge tone="secondary" compact className="font-mono text-[10px]">
+        <StatusBadge tone="neutral" compact className="font-mono text-label">
           {formatDuration(cycleSeconds)}
         </StatusBadge>
       </div>
@@ -126,7 +113,7 @@ function PreScanPanel({
   return (
     <>
       <SpectralHintsPanel hints={hints} />
-      <div className="text-[10px] text-muted-foreground">
+      <div className="text-label text-muted-foreground">
         {scanComplete ? 'Scan Complete' : 'Scanning…'}
       </div>
       <ProgressMeter label="Scan" value={scanProgress} showValue className="w-full" />

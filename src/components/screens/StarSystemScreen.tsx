@@ -39,13 +39,13 @@ interface StarSystemScreenProps {
 function SafetyBadge({ safety }: { safety: 'Safe' | 'Unsafe' }) {
   if (safety === 'Unsafe') {
     return (
-      <StatusBadge tone="destructive" compact>
+      <StatusBadge tone="danger" compact>
         <ShieldAlert className="h-3 w-3" /> Unsafe
       </StatusBadge>
     );
   }
   return (
-    <StatusBadge tone="active" compact>
+    <StatusBadge tone="success" compact>
       <Shield className="h-3 w-3" /> Safe
     </StatusBadge>
   );
@@ -55,11 +55,11 @@ function SafetyBadge({ safety }: { safety: 'Safe' | 'Unsafe' }) {
 function BodySafetyTag({ body }: { body: CelestialBody }) {
   if (!body.scanned) return null;
   return body.safety === 'safe' ? (
-    <StatusBadge tone="active" compact>
+    <StatusBadge tone="success" compact>
       <Shield className="h-3 w-3" /> Safe
     </StatusBadge>
   ) : (
-    <StatusBadge tone="destructive" compact>
+    <StatusBadge tone="danger" compact>
       <ShieldAlert className="h-3 w-3" /> Unsafe
     </StatusBadge>
   );
@@ -88,7 +88,7 @@ function BodyCard({
         <Globe className="h-4 w-4 text-muted-foreground" />
         <div>
           <div className="font-semibold text-foreground">{body.name}</div>
-          <div className="text-[10px] text-muted-foreground">
+          <div className="text-label text-muted-foreground">
             {body.type} ·{' '}
             {(body.scanned ? body.minableElements.map((m) => m.symbol) : body.preScanHints).join(
               ', '

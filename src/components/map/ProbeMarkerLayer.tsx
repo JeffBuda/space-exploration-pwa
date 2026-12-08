@@ -62,7 +62,7 @@ function ProbeMarkerGlyph({
         <text
           y="-16"
           textAnchor="middle"
-          className="fill-foreground font-mono text-[10px] font-bold"
+          className="fill-foreground font-mono text-label font-bold"
           data-testid="probe-marker-readout"
         >
           {marker.remainingLY} LY

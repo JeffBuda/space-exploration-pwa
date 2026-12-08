@@ -30,7 +30,7 @@ function ProbeReportNotice({ alert, className }: { alert: HelpBarAlert; classNam
       data-testid="help-bar"
       data-variant="probe"
       className={cn(
-        'flex shrink-0 items-center gap-2 border-t-2 border-primary bg-primary/10 px-3 py-1.5 text-[11px] leading-snug font-medium text-foreground select-none xl:py-1',
+        'flex shrink-0 items-center gap-2 border-t-2 border-primary bg-primary/10 px-3 py-1.5 text-label leading-snug font-medium text-foreground select-none xl:py-1',
         className
       )}
     >
@@ -57,12 +57,12 @@ function HelpBarAlertNotice({ alert, className }: { alert: HelpBarAlert; classNa
       data-testid="help-bar"
       data-variant="alert"
       className={cn(
-        'flex shrink-0 items-start gap-2 border-t-2 border-warning bg-warning-bg/70 px-3 py-1.5 text-[11px] leading-snug font-medium text-foreground select-none xl:py-1',
+        'flex shrink-0 items-start gap-2 border-t-2 border-warning bg-warning-bg/70 px-3 py-1.5 text-label leading-snug font-medium text-foreground select-none xl:py-1',
         className
       )}
     >
       <div className="min-w-0 flex-1 space-y-1">
-        <StatusBadge tone="alert" compact className="h-5 text-[10px] font-bold">
+        <StatusBadge tone="caution" compact className="h-5 text-label font-bold">
           {CONTRACT_EXPIRED_LABEL}
         </StatusBadge>
         <p>
@@ -98,7 +98,7 @@ export function HelpBar({ text, alert, className }: HelpBarProps) {
       aria-label="Help"
       data-testid="help-bar"
       className={cn(
-        'shrink-0 border-t border-border bg-muted/40 px-3 py-1.5 text-[11px] leading-snug text-muted-foreground select-none xl:py-1',
+        'shrink-0 border-t border-border bg-muted/40 px-3 py-1.5 text-label leading-snug text-muted-foreground select-none xl:py-1',
         className
       )}
     >

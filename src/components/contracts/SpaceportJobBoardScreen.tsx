@@ -30,7 +30,7 @@ function ListingsView(props: {
   const { listings, nameOf, routes, onSelect } = props;
   return (
     <section aria-label="Available contracts" className="space-y-2 xl:space-y-1.5">
-      <h3 className="text-xs font-medium text-secondary-foreground xl:text-[11px] xl:tracking-wide xl:uppercase">
+      <h3 className="text-label font-medium text-secondary-foreground xl:tracking-wide xl:uppercase">
         Available Contracts
       </h3>
       {listings.length === 0 ? (
@@ -46,7 +46,7 @@ function ListingsView(props: {
           />
         ))
       )}
-      <p className="text-xs text-muted-foreground xl:text-[11px]">
+      <p className="text-label text-muted-foreground">
         Explore and scan more star systems to unlock Mid-Range &amp; Epic contracts
       </p>
     </section>
