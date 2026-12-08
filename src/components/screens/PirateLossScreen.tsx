@@ -2,17 +2,17 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { CargoHoldList } from '@/components/game/CargoHoldList';
 import { PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from '@/engine/constants';
-import type { D100SkipRoll } from '@/engine/signalJammer.types';
+import type { AssistRoll } from '@/engine/minigames/minigame.types';
 import { ShieldAlert, HeartPulse } from 'lucide-react';
 
 export interface PirateLossScreenProps {
   stolenCargo?: { symbol: string; name: string; quantity: number }[];
   hasEmptyHold?: boolean;
   /** Set when the player took the d100 skip and lost the roll. */
-  skipRoll?: D100SkipRoll;
+  skipRoll?: AssistRoll;
 }
 
-function D100Result({ skipRoll }: { skipRoll: D100SkipRoll }) {
+function D100Result({ skipRoll }: { skipRoll: AssistRoll }) {
   return (
     <p className="w-full rounded-lg border border-border bg-muted/30 p-3 text-center text-sm">
       d100 roll: <span className="font-mono font-bold">{skipRoll.roll}</span> (needed{' '}

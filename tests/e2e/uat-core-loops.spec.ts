@@ -2,10 +2,10 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { getPortMarket } from '../../src/lib/market';
 import { ELEMENTS } from '../../src/lib/elements';
 import { cycleDurationForRarity, formatDuration, getElementBySymbol } from '../../src/lib/game';
-import { computeD100Roll, computeRouteSummary, type GameState } from '../../src/lib/universe';
+import { computeRouteSummary, type GameState } from '../../src/lib/universe';
 import { hudNumber } from './helpers/hud';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { JAMMER_CARRIER, LONG_AMBUSH_PIRATES } from './helpers/phaseScenarios';
+import { JAMMER_ASSIST, JAMMER_CARRIER, JAMMER_RUN } from './helpers/phaseScenarios';
 import {
   INITIAL_KNOWN_IDS,
   UAT_UNIVERSE,
@@ -609,7 +609,7 @@ test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
     page,
   }) => {
     const tracked = attachErrorTracking(page);
-    const state = { ...pirateSeed, pirates: LONG_AMBUSH_PIRATES };
+    const state = { ...pirateSeed, minigames: JAMMER_RUN };
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
@@ -637,8 +637,8 @@ test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
     page,
   }) => {
     const tracked = attachErrorTracking(page);
-    const state = { ...pirateSeed, pirates: LONG_AMBUSH_PIRATES };
-    const { succeeded } = computeD100Roll(state);
+    const state = { ...pirateSeed, minigames: JAMMER_RUN };
+    const { succeeded } = JAMMER_ASSIST;
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await tap(page, page.getByRole('button', { name: /Roll d100 instead/ }));
@@ -651,7 +651,8 @@ test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
     page,
   }) => {
     const tracked = attachErrorTracking(page);
-    await seedGameRun(page, { state: pirateSeed, lastTimestampMs: Date.now() });
+    const state = { ...pirateSeed, minigames: JAMMER_RUN };
+    await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
     await expect(page.getByText('Pirate Loss')).toBeVisible({ timeout: 20_000 });

@@ -7,6 +7,7 @@
  * `usePersistentGame` is mocked, so there is no IndexedDB, browser or server.
  * State inputs are deep-frozen: any mutation by the UI throws.
  */
+import { jammerConfigFor } from '@/engine/minigames/signalJammer.binding';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -454,16 +455,13 @@ describe('LANDED_MINING dock', () => {
 describe('PIRATE_ENCOUNTER', () => {
   const ambush = {
     activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 300, energyCost: 72 },
-    pirates: {
-      ambushCount: 1,
-      jammer: {
-        wave: { frequencyHz: 3, periodMs: 500 },
-        tuning: { frequencyHz: 1, periodMs: 200, engaged: false },
-        remainingSeconds: 7.5,
-      },
-      lastRoll: null,
+    minigames: {
+      attempts: {},
+      lastAssist: null,
+      active: { kind: 'SIGNAL_JAMMER' as const, key: 'phases::jammer::1', attempt: 1 },
     },
   };
+  const carrier = jammerConfigFor('phases::jammer::1').wave;
   const playerActions = () => dispatch.mock.calls.map(([a]) => a).filter((a) => a.type !== 'TICK');
 
   it('is a docked ambush screen whose one CTA is the d100 skip', () => {
@@ -474,26 +472,29 @@ describe('PIRATE_ENCOUNTER', () => {
     expect(hud()).toHaveTextContent('+1.0 EN/m');
     expect(within(dock()).getAllByRole('button')).toHaveLength(1);
     expect(screen.getByRole('progressbar', { name: 'Jamming window' })).toBeInTheDocument();
-    expect(screen.getByText('7.5s')).toBeInTheDocument();
+    expect(screen.getByText('10.0s')).toBeInTheDocument();
   });
 
-  it('shows the carrier and the jammer the engine owns', () => {
+  it('shows the seeded carrier and a flat jammer', () => {
     renderPhase('PIRATE_ENCOUNTER', ambush);
-    expect(screen.getByText('Red: 3 Hz · 500 ms')).toBeInTheDocument();
+    expect(
+      screen.getByText(`Red: ${carrier.frequencyTenths / 10} Hz · ${carrier.periodMs} ms`)
+    ).toBeInTheDocument();
     expect(screen.getByText('Green: flat')).toBeInTheDocument();
     expect(screen.getByRole('slider', { name: 'Jammer frequency' })).toHaveValue('1');
   });
 
-  it('moving a jammer slider dispatches SET_JAMMER_TUNING for that axis only', async () => {
+  it('moving a jammer slider is logged by the run, not dispatched to the reducer', async () => {
     renderPhase('PIRATE_ENCOUNTER', ambush);
     await userEvent.click(screen.getByRole('button', { name: 'Increase Jammer frequency' }));
-    expect(playerActions()).toEqual([{ type: 'SET_JAMMER_TUNING', payload: { frequencyHz: 1.1 } }]);
+    expect(screen.getByRole('slider', { name: 'Jammer frequency' })).toHaveValue('1.1');
+    expect(playerActions()).toEqual([]);
   });
 
-  it('the d100 button dispatches ACCEPT_D100_ROLL', async () => {
+  it('the d100 button dispatches MINIGAME_ASSIST', async () => {
     renderPhase('PIRATE_ENCOUNTER', { ...ambush, cargo: { Fe: 3 } });
     await userEvent.click(dockButton(/Roll d100 instead/));
-    expect(playerActions()).toEqual([{ type: 'ACCEPT_D100_ROLL' }]);
+    expect(playerActions()).toEqual([{ type: 'MINIGAME_ASSIST' }]);
   });
 });
 

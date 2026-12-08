@@ -58,7 +58,13 @@ const phaseOverrides: Record<GamePhase, Partial<GameState>> = {
   LANDING_APPROACH: { selectedBodyId: 'sol:p0' },
   UNSAFE_RECOVERY: { selectedBodyId: 'sol:p0' },
   LANDED_MINING: { selectedBodyId: 'sol:p0', miningElement: 'H' },
-  PIRATE_ENCOUNTER: {},
+  PIRATE_ENCOUNTER: {
+    minigames: {
+      attempts: {},
+      lastAssist: null,
+      active: { kind: 'SIGNAL_JAMMER', key: 'flags::jammer::1', attempt: 1 },
+    },
+  },
   PIRATE_LOSS: {},
   CODEX_VICTORY: {},
 };

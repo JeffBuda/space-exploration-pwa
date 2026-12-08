@@ -13,8 +13,7 @@ import { bumpMilestone, INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { advanceMiningTime } from './mining';
 import { countDown } from './clock';
 import { isAmbushPending } from './pirates';
-import { INITIAL_PIRATE_AMBUSH } from './signalJammer';
-import { tickPirateEncounter } from './gameStateMachine.jammer';
+import { INITIAL_MINIGAMES, beginMinigame } from './gameStateMachine.minigames';
 import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import {
   applyTick,
@@ -82,7 +81,7 @@ export function resetNewRun(state: GameState): GameState {
     gamePhase: 'SPACEPORT_WELCOME',
     descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
-    pirates: INITIAL_PIRATE_AMBUSH,
+    minigames: INITIAL_MINIGAMES,
     miningProgressSeconds: 0,
   };
 }
@@ -256,7 +255,6 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
 // - IN_TRANSIT: warp hop countdown, ambush trigger check
 // - ORBITING_BODY: scan countdown
 // - LANDING_APPROACH: descent countdown
-// - PIRATE_ENCOUNTER: ambush evasion tug-of-war (pirate pressure drains the meter)
 // - All phases: passive solar energy regeneration
 
 function applySolarRegen(state: GameState, deltaSeconds: number): GameState {
@@ -328,11 +326,11 @@ export function handleTick(state: GameState, action: GameAction): GameState {
     case 'LANDING_APPROACH':
       next = tickLandingApproach(next, deltaSeconds);
       break;
-    case 'PIRATE_ENCOUNTER':
-      next = tickPirateEncounter(next, deltaSeconds);
-      break;
     case 'LANDED_MINING':
       next = advanceMiningTime(next, deltaSeconds);
+      break;
+    case 'PIRATE_ENCOUNTER':
+      next = state.minigames.active ? next : beginMinigame(next, 'SIGNAL_JAMMER');
       break;
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':

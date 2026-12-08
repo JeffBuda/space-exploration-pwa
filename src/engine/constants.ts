@@ -50,18 +50,25 @@ export const GAME_CONSTANTS = {
  */
 export const SIGNAL_JAMMER = {
   DURATION_SECONDS: 10,
-  TOLERANCE: 0.1,
+  /** Each axis must land within this percentage of the carrier. */
+  TOLERANCE_PERCENT: 10,
   /** A d100 skip roll at or above this evades; below it the pirates breach. */
   D100_SUCCESS_THRESHOLD: 50,
   FREQUENCY_HZ: { MIN: 1, MAX: 7, STEP: 0.1, TARGET_MIN: 1.5, TARGET_MAX: 6.5 },
   PERIOD_MS: { MIN: 200, MAX: 1300, STEP: 25, TARGET_MIN: 250, TARGET_MAX: 1250 },
 } as const;
 
-/** Milliseconds between `TICK` actions: idle screens, timed progress bars, the pirate reflex phase. */
+/** Fixed-step rate and log limits shared by every arcade minigame sim and its replay. */
+export const MINIGAME = {
+  STEPS_PER_SECOND: 60,
+  MAX_LOG_EVENTS: 2048,
+  MAX_INPUT_VALUES: 4,
+} as const;
+
+/** Milliseconds between `TICK` actions: idle screens and timed progress bars. */
 export const TICK_CADENCE_MS = {
   IDLE: 1000,
   TIMED: 250,
-  REFLEX: 100,
 } as const;
 
 /** Energy drained (clamped at 0) when pirates breach an empty cargo hold. */

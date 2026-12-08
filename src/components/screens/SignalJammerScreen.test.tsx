@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PirateScreen, PirateScreenActionDock } from './PirateScreen';
+import { noop } from '@/lib/noop';
 import type { SignalJammerScreenProps } from './SignalJammerScreen';
 
 const props = (overrides: Partial<SignalJammerScreenProps> = {}): SignalJammerScreenProps => ({
@@ -10,6 +11,7 @@ const props = (overrides: Partial<SignalJammerScreenProps> = {}): SignalJammerSc
   locks: { frequency: false, period: false },
   remainingSeconds: 10,
   onTune: vi.fn(),
+  onStep: () => noop,
   ...overrides,
 });
 
@@ -23,14 +25,14 @@ describe('PirateScreen (Signal Jammer)', () => {
     expect(screen.getByRole('img', { name: /green jammer flat/ })).toBeInTheDocument();
   });
 
-  it('shows the engine clock as a meter and a readout', () => {
+  it('shows the run clock as a meter and a readout', () => {
     render(<PirateScreen {...props({ remainingSeconds: 2.5 })} />);
     expect(screen.getByText('2.5s')).toBeInTheDocument();
     const meter = screen.getByRole('progressbar', { name: 'Jamming window' });
     expect((meter.firstElementChild as HTMLElement).style.transform).toBe('translateX(-75%)');
   });
 
-  it('shows the engaged jammer values and the locks the engine reports', () => {
+  it('shows the engaged jammer values and the locks the run reports', () => {
     render(
       <PirateScreen
         {...props({

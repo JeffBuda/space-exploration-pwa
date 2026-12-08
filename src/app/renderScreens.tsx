@@ -292,11 +292,9 @@ export function renderShellScreen(
       );
     case 'PIRATE_ENCOUNTER': {
       return shell(
-        renderPirateEncounter(state, (change) =>
-          view.dispatch({ type: 'SET_JAMMER_TUNING', payload: change })
-        ),
+        renderPirateEncounter(state, view.dispatch),
         <PirateScreenActionDock
-          onAcceptD100Roll={() => view.dispatch({ type: 'ACCEPT_D100_ROLL' })}
+          onAcceptD100Roll={() => view.dispatch({ type: 'MINIGAME_ASSIST' })}
         />
       );
     }

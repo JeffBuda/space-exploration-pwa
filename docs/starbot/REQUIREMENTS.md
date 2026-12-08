@@ -48,7 +48,7 @@ Each row has an ID, one sentence, a status, and a workstream. See `README.md` fo
 | ID      | Requirement                                                                                                                | Status   | WS  |
 | ------- | -------------------------------------------------------------------------------------------------------------------------- | -------- | --- |
 | TIK-001 | A pure engine function `tickCadenceMs(state)` must return the wanted tick interval for a state.                            | DONE     | W0  |
-| TIK-002 | The interval must be 1000 ms when idle, 250 ms in timed phases, and 100 ms in a pirate ambush.                             | DONE     | W0  |
+| TIK-002 | The interval must be 1000 ms when idle or in a pirate ambush, and 250 ms in timed phases.                                  | DONE     | W0  |
 | TIK-003 | The tick hook must use timers, not `requestAnimationFrame`. It must stop while the page is hidden.                         | DONE     | W0  |
 | TIK-004 | On resume, a hidden gap of 60 s or less must be applied as one tick. A longer gap must be left to offline progression.     | DONE     | W0  |
 | TIK-005 | The save must not run inside a `setState` updater. A `TICK` change must save at most once each 2 s.                        | DONE     | W0  |

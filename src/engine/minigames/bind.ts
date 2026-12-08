@@ -1,0 +1,71 @@
+/**
+ * `bindMinigame` closes a typed sim (config, state and input types) behind a type-erased
+ * binding, so the reducer, registry and bot can use every minigame without casts.
+ */
+import { createScopedRng, randomIntInclusive } from '../codexNaming';
+import type { GamePhase } from '../gameStateMachine.types';
+import type {
+  AssistRoll,
+  MinigameKind,
+  MinigameLog,
+  MinigameTransition,
+  MinigameVerdict,
+} from './minigame.types';
+import type { MinigameSim, SimState } from './minigame.sim.types';
+import { normalizeLog, replay, replayTo } from './replay';
+
+const ASSIST_SALT = 907;
+
+export interface PlannedInput<I> {
+  readonly step: number;
+  readonly input: I;
+}
+
+export interface MinigameDef<C, S extends SimState, I> {
+  readonly kind: MinigameKind;
+  readonly phase: GamePhase;
+  /** An assist roll at or above this wins. */
+  readonly assistThreshold: number;
+  readonly sim: MinigameSim<C, S, I>;
+  /** The seeded config of the attempt identified by `key`. */
+  readonly configFor: (key: string) => C;
+  /** The oracle: inputs that win the attempt (used by the bot and the tests). */
+  readonly solve: (config: C) => readonly PlannedInput<I>[];
+}
+
+export interface MinigameBinding {
+  readonly kind: MinigameKind;
+  readonly phase: GamePhase;
+  readonly assistThreshold: number;
+  readonly transitions: readonly MinigameTransition[];
+  /** Replays an untrusted log for the attempt `key`; junk is a loss. */
+  readonly judge: (key: string, log: unknown) => MinigameVerdict;
+  /** A winning log for the attempt `key`. */
+  readonly solve: (key: string) => MinigameLog;
+  /** The deterministic, attempt-salted d100 assist roll. */
+  readonly assistRoll: (key: string) => AssistRoll;
+}
+
+export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>): MinigameBinding {
+  const { sim } = def;
+  return {
+    kind: def.kind,
+    phase: def.phase,
+    assistThreshold: def.assistThreshold,
+    transitions: sim.transitions,
+    judge: (key, log) => replay(sim, def.configFor(key), normalizeLog(log, sim.maxSteps)),
+    solve: (key) => {
+      const config = def.configFor(key);
+      const events = def.solve(config).map(({ step, input }) => ({
+        step,
+        input: sim.encodeInput(input),
+      }));
+      const { steps } = replayTo(sim, config, { steps: sim.maxSteps, events }, sim.maxSteps);
+      return { steps, events };
+    },
+    assistRoll: (key) => {
+      const roll = randomIntInclusive(createScopedRng(`${key}::assist`, ASSIST_SALT), 1, 100);
+      return { roll, threshold: def.assistThreshold, succeeded: roll >= def.assistThreshold };
+    },
+  };
+}

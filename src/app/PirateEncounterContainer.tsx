@@ -1,0 +1,81 @@
+import { useCallback, useMemo, useState } from 'react';
+import { MINIGAME, SIGNAL_JAMMER } from '@/engine/constants';
+import type { GameDispatch } from '@/engine/gameStateMachine.types';
+import type { MinigameLog } from '@/engine/minigames/minigame.types';
+import { jammerConfigFor } from '@/engine/minigames/signalJammer.binding';
+import {
+  JAMMER_MAX_STEPS,
+  SIGNAL_JAMMER_SIM,
+  jammerLocks,
+} from '@/engine/minigames/signalJammer.sim';
+import type { JammerConfig, JammerSimState } from '@/engine/minigames/signalJammer.types';
+import { PirateScreen } from '@/components/screens/PirateScreen';
+import { useMinigameRunner } from '@/hooks/useMinigameRunner';
+import type { FrameSource } from '@/lib/frameSource';
+import { tenthsOf, waveToHz, type TuningHz, type WaveHz } from '@/lib/jammerView';
+
+const FLAT_TUNING: TuningHz = {
+  frequencyHz: SIGNAL_JAMMER.FREQUENCY_HZ.MIN,
+  periodMs: SIGNAL_JAMMER.PERIOD_MS.MIN,
+  engaged: false,
+};
+
+export interface PirateEncounterContainerProps {
+  /** Seeds the carrier wave; a new key (a new attempt) remounts the run. */
+  runKey: string;
+  dispatch: GameDispatch;
+  /** Frame clock for the run; tests pass a fake one. */
+  frames?: FrameSource;
+}
+
+function useJammerRun(config: JammerConfig, dispatch: GameDispatch, frames?: FrameSource) {
+  const onFinish = useCallback(
+    (log: MinigameLog) => {
+      dispatch({ type: 'MINIGAME_SUBMIT', payload: { log } });
+    },
+    [dispatch]
+  );
+  return useMinigameRunner({ sim: SIGNAL_JAMMER_SIM, config, onFinish, frames });
+}
+
+/**
+ * PirateEncounterContainer — plays the Signal Jammer locally at a fixed step and submits its
+ * input log when the sim finishes. The slider shows the player's chosen tuning at once; the
+ * sim's locks and clock come from the run. The reducer replays the log and decides.
+ */
+export function PirateEncounterContainer({
+  runKey,
+  dispatch,
+  frames,
+}: PirateEncounterContainerProps) {
+  const config = useMemo(() => jammerConfigFor(runKey), [runKey]);
+  const runner = useJammerRun(config, dispatch, frames);
+  const [tuning, setTuning] = useState<TuningHz>(FLAT_TUNING);
+  const { input, onStep: onSimStep } = runner;
+  const onTune = useCallback(
+    (change: Partial<WaveHz>) => {
+      const next = { ...tuning, ...change, engaged: true };
+      setTuning(next);
+      input([tenthsOf(next.frequencyHz), next.periodMs]);
+    },
+    [tuning, input]
+  );
+  const onStep = useCallback(
+    (listener: (step: number) => void) =>
+      onSimStep((state: JammerSimState) => {
+        listener(state.step);
+      }),
+    [onSimStep]
+  );
+  const sim = runner.state;
+  return (
+    <PirateScreen
+      wave={waveToHz(config.wave)}
+      tuning={tuning}
+      locks={jammerLocks(config.wave, sim)}
+      remainingSeconds={(JAMMER_MAX_STEPS - sim.step) / MINIGAME.STEPS_PER_SECOND}
+      onTune={onTune}
+      onStep={onStep}
+    />
+  );
+}

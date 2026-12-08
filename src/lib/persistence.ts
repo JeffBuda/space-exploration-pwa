@@ -11,7 +11,7 @@
  * serialization so the pure layers stay framework-free.
  */
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
-import { INITIAL_PIRATE_AMBUSH } from '@/engine/signalJammer';
+import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { deadlineBucketForSeconds } from '@/engine/contractEngine';
 import { omitKey } from '@/lib/records';
 
@@ -160,14 +160,16 @@ function withProbeDefaults(state: unknown): unknown {
 }
 
 /**
- * Save migration: ambushes were a countdown, then an evasion meter; they are now a Signal
- * Jammer round under `pirates`. A save frozen mid-ambush gets a fresh round on its next tick.
+ * Save migration: ambushes were a countdown, an evasion meter, then a live round under
+ * `pirates`; they are now a replay-verified minigame under `minigames`. A save frozen
+ * mid-ambush gets a fresh run on its next tick.
  */
 function withPirateDefaults(state: unknown): unknown {
   if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
   const record = state as Record<string, unknown>;
-  const current = omitKey(omitKey(record, 'ambushRemainingSeconds'), 'evasionProgress');
-  return { ...current, pirates: current.pirates ?? INITIAL_PIRATE_AMBUSH };
+  const retired = ['ambushRemainingSeconds', 'evasionProgress', 'pirates'];
+  const current = retired.reduce((acc, key) => omitKey(acc, key), record);
+  return { ...current, minigames: current.minigames ?? INITIAL_MINIGAMES };
 }
 
 // ── Save export / import (JSON) ───────────────────────────────────────────────

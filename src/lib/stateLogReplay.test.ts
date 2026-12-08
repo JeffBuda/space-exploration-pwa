@@ -18,7 +18,11 @@ import {
   type GameState,
 } from '@/engine/gameStateMachine';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
-import { withStateTransitionLogging, type StateTransitionLogEntry } from '@/engine/stateLogger';
+import {
+  withStateTransitionLogging,
+  type LoggedAction,
+  type StateTransitionLogEntry,
+} from '@/engine/stateLogger';
 import { createLogStorage } from '@/lib/logStorage';
 import { deepFreeze } from '@/test/deepFreeze';
 
@@ -89,13 +93,20 @@ function recordSession(initial: GameState, actions: readonly GameAction[]): Reco
   return { initial, final: state, entries };
 }
 
+const isReplayable = (action: LoggedAction): action is GameAction =>
+  !(action.type === 'MINIGAME_SUBMIT' && !('log' in action.payload));
+
+/** A logged MINIGAME_SUBMIT holds only counts, so a log that contains one cannot be replayed. */
+const replayable = (entries: readonly StateTransitionLogEntry[]): readonly GameAction[] =>
+  entries.map((entry) => entry.action).filter(isReplayable);
+
 const replay = (initial: GameState, actions: readonly GameAction[]): GameState =>
   actions.reduce(gameReducer, initial);
 
 describe('state log replay contract', () => {
   const initial = createInitialGameState(SEED);
   const recording = recordSession(initial, buildSession(initial));
-  const loggedActions = recording.entries.map((entry) => entry.action);
+  const loggedActions = replayable(recording.entries);
 
   it('records a non-trivial session that actually traverses several phases', () => {
     const phases = new Set(recording.entries.map((entry) => entry.toPhase));
@@ -128,10 +139,7 @@ describe('state log replay contract', () => {
       initialSnapshot: GameState;
     };
     expect(persisted.entries).toHaveLength(recording.entries.length);
-    const restored = replay(
-      persisted.initialSnapshot,
-      persisted.entries.map((entry) => entry.action)
-    );
+    const restored = replay(persisted.initialSnapshot, replayable(persisted.entries));
     expect(restored).toEqual(recording.final);
   });
 
