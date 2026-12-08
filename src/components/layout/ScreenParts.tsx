@@ -4,6 +4,7 @@ import { TopHudBar } from '@/components/game/TopHudBar';
 import { HelpBar, type HelpBarAlert } from '@/components/elements/HelpBar';
 import type { HudStats } from '@/lib/hudStats';
 import { DRAWER_BAR_HEIGHT_CLASS } from './BottomDrawer';
+import { ScrollRegion } from '@/components/ui/ScrollRegion';
 
 interface ScreenStatusBarSlotProps {
   showStatusBar: boolean;
@@ -51,13 +52,14 @@ interface ScreenMainProps {
  */
 function ScreenMain({ children, covered }: ScreenMainProps) {
   return (
-    <main
+    <ScrollRegion
       data-testid="screen-main"
-      className="scrollbar-visible min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      aria-label="Active screen"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       inert={covered}
     >
       {children}
-    </main>
+    </ScrollRegion>
   );
 }
 

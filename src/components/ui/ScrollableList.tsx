@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { ScrollRegion } from './ScrollRegion';
 
 export interface ScrollableListProps {
   /** Scrollable content (list items, etc.). */
@@ -27,23 +28,18 @@ export function ScrollableList({
   horizontal = false,
   'aria-label': ariaLabel,
 }: ScrollableListProps) {
-  // Scrollable region MUST be keyboard-focusable so Safari/VoiceOver users can
-  // tab to it and scroll with arrow keys (axe scrollable-region-focusable).
   return (
-    <div
+    <ScrollRegion
       data-testid="scrollable-list"
       role="region"
       aria-label={ariaLabel}
-      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
       className={cn(
-        'scrollbar-visible',
         horizontal ? 'flex flex-nowrap overflow-x-scroll' : 'flex flex-col overflow-y-scroll',
         maxHeight,
         className
       )}
     >
       {children}
-    </div>
+    </ScrollRegion>
   );
 }

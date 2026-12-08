@@ -27,8 +27,8 @@ function RecoveryHeader() {
 
 function HullLossAlert() {
   return (
-    <div className="bg-destructive-bg w-full rounded-lg border border-destructive/50 p-3 text-center">
-      <p className="text-sm font-bold text-destructive">Total Cargo Loss — Hold Wiped</p>
+    <div className="w-full rounded-lg border border-danger-border bg-danger-bg p-3 text-center">
+      <p className="text-sm font-bold text-danger">Total Cargo Loss — Hold Wiped</p>
       <p className="mt-1 text-xs text-muted-foreground">
         The vessel was destroyed on the Unsafe surface. A tow to the nearest Spaceport is the only
         way out.

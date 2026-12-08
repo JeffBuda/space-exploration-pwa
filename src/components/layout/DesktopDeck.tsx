@@ -6,6 +6,7 @@ import type { DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
 import { COMMAND_PANE_MIN_PX } from '@/lib/desktopPrefs';
 import { cn } from '@/lib/utils';
 import { DesktopSettings } from './DesktopSettings';
+import { ScrollRegion } from '@/components/ui/ScrollRegion';
 import { SplitDivider } from './SplitDivider';
 
 interface MapHeaderProps {
@@ -55,17 +56,18 @@ interface CommandPaneProps {
 /** Active screen + help + compact action dock + docked console. */
 function CommandPane({ children, helpText, helpAlert, actionDock, console }: CommandPaneProps) {
   return (
-    <aside
+    <div
       data-testid="deck-command-pane"
       style={{ minWidth: COMMAND_PANE_MIN_PX }}
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
-      <main
+      <ScrollRegion
         data-testid="screen-main"
-        className="scrollbar-visible min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        aria-label="Active screen"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
         {children}
-      </main>
+      </ScrollRegion>
       <HelpBar text={helpText} alert={helpAlert} />
       {actionDock ? (
         <div
@@ -76,7 +78,7 @@ function CommandPane({ children, helpText, helpAlert, actionDock, console }: Com
         </div>
       ) : null}
       {console}
-    </aside>
+    </div>
   );
 }
 

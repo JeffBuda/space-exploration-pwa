@@ -17,6 +17,19 @@ describe('Screen shell', () => {
     expect(screen.getByText('content')).toBeInTheDocument();
   });
 
+  it('is one main landmark with the HUD title as the h1 and a focusable active-screen region', () => {
+    render(
+      <Screen hudTitle="Landing Approach" systemName="Sol">
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Landing Approach');
+    const region = screen.getByRole('region', { name: 'Active screen' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toContainElement(screen.getByText('content'));
+  });
+
   it('falls back to the system name as the title and hides the HUD when asked', () => {
     const { rerender } = render(
       <Screen systemName="Sol">

@@ -2,6 +2,7 @@ import { GAME_CONSTANTS } from '@/engine/constants';
 import { formatDuration } from '@/lib/game';
 import { formatHudEnergy } from '@/lib/hudTitle';
 import type { MapInteractionMode, RouteSummary, StarNode } from '@/engine/mapTypes';
+import { ActionButton } from '@/components/elements/ActionButton';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 
 export interface RouteTabProps {
@@ -161,14 +162,15 @@ function RouteItinerary({
             <span className="font-mono text-muted-foreground">
               {leg.distanceLY} LY · {leg.energyCost} EN · {formatDuration(leg.durationSeconds)}
             </span>
-            <button
-              type="button"
+            <ActionButton
+              variant="secondary"
+              size="icon"
               aria-label={`Remove ${leg.toNodeName}`}
               onClick={() => onRemoveStopAtIndex(leg.legIndex)}
-              className="h-6 w-6 rounded-md bg-secondary font-bold text-secondary-foreground transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+              className="shrink-0 font-bold hover:bg-destructive hover:text-destructive-foreground xl:min-h-8! xl:w-8! xl:min-w-8!"
             >
               ✕
-            </button>
+            </ActionButton>
           </div>
         </div>
       ))}

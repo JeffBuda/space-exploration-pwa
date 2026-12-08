@@ -79,7 +79,9 @@ export function renderShell(
           // only knows the static starmap edges and renders 0 hops for generated routes.
           summary: view.summary,
           cargoHold: cargoSlots(cargo),
-          contracts: view.contracts.deliveries,
+          // The Job Board screen already lists them, so the Cargo tab omits the duplicate.
+          contracts:
+            state.gamePhase === 'SPACEPORT_JOB_BOARD' ? undefined : view.contracts.deliveries,
           systemNameOf: view.contracts.nameOf,
           contractAlerts: view.drawer.contractAlerts,
           onDismissContractAlert: view.drawer.onDismissContractAlert,

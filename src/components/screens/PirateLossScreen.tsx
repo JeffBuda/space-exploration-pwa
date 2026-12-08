@@ -49,8 +49,8 @@ export function PirateLossScreen({
       </div>
       {skipRoll ? <D100Result skipRoll={skipRoll} /> : null}
       {hasEmptyHold ? (
-        <div className="bg-destructive-bg w-full rounded-lg border border-destructive/50 p-3 text-center">
-          <p className="text-sm font-bold text-destructive">
+        <div className="w-full rounded-lg border border-danger-border bg-danger-bg p-3 text-center">
+          <p className="text-sm font-bold text-danger">
             Hold Breached — Cargo Hold Was Empty (0 Units Stolen)
           </p>
         </div>
@@ -64,7 +64,7 @@ export function PirateLossScreen({
       {damage > 0 ? (
         <div className="w-full space-y-1 rounded-lg border border-border bg-muted/30 p-3 text-center">
           <p className="text-xs text-secondary-foreground">Thrust Damage</p>
-          <p className="font-mono font-bold text-destructive">-{damage} EN Thruster Damage</p>
+          <p className="font-mono font-bold text-danger">-{damage} EN Thruster Damage</p>
         </div>
       ) : null}
     </div>

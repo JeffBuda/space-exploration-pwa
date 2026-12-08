@@ -42,6 +42,14 @@ describe('DesktopDeck', () => {
     expect(pane).toContainElement(screen.getByTestId('console'));
   });
 
+  it('makes the active screen a keyboard-focusable named region, not a nested main', () => {
+    renderDeck();
+    const region = screen.getByRole('region', { name: 'Active screen' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(screen.queryByRole('main')).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+  });
+
   it('omits the action dock when none is given', () => {
     render(
       <DesktopDeck desktop={makeDesktop()} mapPane={<div />} console={<div />}>

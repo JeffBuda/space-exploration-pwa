@@ -71,7 +71,7 @@ function HudTitleRow({ title, stats, location }: HudTitleRowProps) {
   const headline = synopsis && !stats.bodyName ? undefined : location;
   return (
     <div className="flex w-full items-center justify-between gap-2 xl:contents">
-      <span className="truncate text-sm font-semibold text-foreground xl:order-1">{title}</span>
+      <h1 className="truncate text-sm font-semibold text-foreground xl:order-1">{title}</h1>
       <div className="flex min-w-0 items-center gap-2 xl:order-3 xl:ml-auto">
         {stats?.routeLeg ? <RouteLegChip leg={stats.routeLeg} /> : null}
         {synopsis ? <RouteSynopsisLine synopsis={synopsis} /> : null}
@@ -134,7 +134,7 @@ export function TopHudBar({
   const title = resolveHudSystemName(inTransit, transitTargetName, systemName);
   const location = resolveHudLocation(locationName, stats?.bodyName, title);
   return (
-    <div
+    <header
       data-testid="top-hud-bar"
       className={cn(
         'w-full shrink-0 border-b border-border bg-background px-4 pt-[calc(max(var(--sat),0.75rem)+0.75rem)] pb-3 shadow-xs',
@@ -147,6 +147,6 @@ export function TopHudBar({
         <HudTitleRow title={title} stats={stats} location={location} />
         <HudWalletRow credits={credits} energy={energy} regenLabel={regenLabel} stats={stats} />
       </div>
-    </div>
+    </header>
   );
 }

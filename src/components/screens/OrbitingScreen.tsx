@@ -68,7 +68,7 @@ function MinableElementRow({
         <StatusBadge tone="neutral" compact className="font-mono font-bold">
           {element.symbol}
         </StatusBadge>
-        <span className="text-xs text-foreground">{element.name}</span>
+        <span className="text-xs">{element.name}</span>
       </div>
       <div className="flex items-center gap-1">
         <StatusBadge tone="neutral" compact>

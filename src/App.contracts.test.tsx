@@ -223,6 +223,14 @@ describe('Cargo tab', () => {
     expect(within(drawer).getByText('Active Contracts (1 / 4)')).toBeInTheDocument();
     expect(within(drawer).getByText('Hold Empty')).toBeInTheDocument();
   });
+
+  it('leaves the contracts to the Job Board screen while it is open', async () => {
+    renderApp({ overrides: { gamePhase: 'SPACEPORT_JOB_BOARD', activeContracts: [held()] } });
+    const drawer = screen.getByTestId('bottom-drawer');
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Cargo' }));
+    expect(screen.getAllByText('Active Contracts (1 / 4)')).toHaveLength(1);
+    expect(within(drawer).queryByText(/Active Contracts/)).not.toBeInTheDocument();
+  });
 });
 
 describe('Contract expiry alert', () => {

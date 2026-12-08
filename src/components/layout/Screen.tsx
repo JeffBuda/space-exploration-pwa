@@ -157,7 +157,7 @@ export function Screen(props: ScreenProps) {
     renderDrawerPanel(tab, drawerData, collapse);
 
   return (
-    <div
+    <main
       data-desktop-density={densityAttr(isDeck, desktop)}
       className={cn(
         'relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background lg:max-w-2xl xl:max-w-none',
@@ -200,6 +200,6 @@ export function Screen(props: ScreenProps) {
       >
         {props.children}
       </ScreenBody>
-    </div>
+    </main>
   );
 }
