@@ -59,6 +59,8 @@ The elemental components are the design system's building blocks:
 - App & lib functions (excluding stories): ≤ 200 lines / complexity ≤ 20 / depth ≤ 5 per function.
 - Storybook demo files: ≤ 400 lines / complexity ≤ 30 / depth ≤ 6 (refactor demos toward shared patterns).
 - No `any`, no duplicate imports, no unstable nested components, required `jsx-key`.
+- **Strict typed linting:** `strictTypeChecked` + `stylisticTypeChecked` run as errors with `--max-warnings 0`, so there are no warnings to ignore. Use `lookup(record, key)` from `src/lib/records.ts` for `Record<string, T>` lookups that can miss (and `omitKey` instead of `delete`), and `noop` from `src/lib/noop.ts` instead of empty callbacks.
+- **Layer boundaries (`boundaries/dependencies`):** components may import engine **types**, `constants.ts` and the pure render-math helpers (`routeEngine`, `systemOrbitLayout`) only; game logic reaches components through hooks/`src/app`. The allowlist lives in `eslint.config.js` (file categories `engine-types`, `engine-constants`, `engine-render-math`). Test files are exempt.
 
 ## Default Workflow for Code-Change Requests
 

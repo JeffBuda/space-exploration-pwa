@@ -1,3 +1,4 @@
+import { lookup } from '@/lib/records';
 import {
   useCallback,
   useEffect,
@@ -210,7 +211,7 @@ export function useStarMapViewport({
 
   // ── Re-center on ship ──────────────────────────────────────────────────
   const recenterOnShip = useCallback(() => {
-    const shipNode = nodes[currentLocationId];
+    const shipNode = lookup(nodes, currentLocationId);
     const focus =
       shipFocus ?? (shipNode ? { x: lyToCanvasPx(shipNode.x), y: lyToCanvasPx(shipNode.y) } : null);
     if (!focus) return;

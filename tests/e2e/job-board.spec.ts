@@ -94,7 +94,8 @@ test.describe('Spaceport Job Board', () => {
 
     const alert = page.getByRole('alert', { name: 'Contract alert' });
     await expect(alert).toBeVisible();
-    await expect(alert).toContainText('Contract expired: Ada Voss');
+    await expect(alert).toContainText('Contract Expired');
+    await expect(alert).toContainText('Ada Voss');
     await expect(alert).toContainText('0/4 active');
     await expect(page.getByTestId('screen-action-dock')).toBeVisible();
     await waitForDrawerSettled(page);
@@ -130,7 +131,7 @@ test.describe('Spaceport Job Board', () => {
       page.getByRole('button', { name: `Accept Contract (-${listing.depositCredits} CR)` })
     );
     await expect(page.getByTestId(`active-contract-${listing.id}`)).toBeVisible();
-    await expect(page.getByText(`${1} / 4`, { exact: false }).first()).toBeVisible();
+    await expect(page.getByText(`1 / 4`, { exact: false }).first()).toBeVisible();
 
     await tap(page, page.getByRole('button', { name: 'Leave Job Board' }));
 

@@ -13,6 +13,7 @@
  * Every command that changes the ship becomes a proposal the player must confirm before
  * anything runs. Onboarding questions are read-only and reply at once.
  */
+import { lookup } from '@/lib/records';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import { ELEMENTS } from '@/lib/elements';
@@ -138,7 +139,7 @@ const ELEMENT_LABELS: TargetLabels = {
 function systemCandidates(state: GameState): MatchCandidate<string>[] {
   return state.revealedNodeIds.map((id) => ({
     value: id,
-    keys: [id, state.universeNodes[id]?.name ?? id],
+    keys: [id, lookup(state.universeNodes, id)?.name ?? id],
   }));
 }
 
@@ -286,7 +287,7 @@ function resolveTrade(kind: 'buy' | 'sell', args: readonly string[]): Resolved {
 function resolveProbe(args: readonly string[]): Resolved {
   const tierId = args.find((token) => PROBE_TIERS.has(token)) as ProbeTierId | undefined;
   const direction = args
-    .map((token) => DIRECTION_WORDS[token])
+    .map((token) => lookup(DIRECTION_WORDS, token))
     .find((value): value is ProbeDirection => value !== undefined);
   if (!tierId || !direction) {
     return {

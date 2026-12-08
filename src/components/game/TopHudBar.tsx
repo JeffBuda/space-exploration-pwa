@@ -1,6 +1,6 @@
-import { Atom, ClipboardList, LayoutGrid, Pickaxe } from 'lucide-react';
-import { StatusBadge } from '@/components/elements/StatusBadge';
-import { formatHudEnergy } from '@/lib/hudTitle';
+import { Tooltip } from '@/components/elements/Tooltip';
+import { CreditsChip, EnergyChip, HudStatChips, RouteLegChip } from './HudChips';
+import { HUD_TIPS } from '@/lib/hudTooltips';
 import type { HudStats } from '@/lib/hudStats';
 import { cn } from '@/lib/utils';
 
@@ -43,87 +43,18 @@ function resolveHudLocation(
   return locationName && locationName !== title ? locationName : undefined;
 }
 
-const STAT_CHIP_CLASS = 'h-6 shrink-0 gap-1 px-1.5 xl:h-5';
-
-function RouteLegChip({ leg }: { leg: NonNullable<HudStats['routeLeg']> }) {
-  return (
-    <StatusBadge
-      tone="alert"
-      compact
-      className={STAT_CHIP_CLASS}
-      aria-label={`Route leg ${leg.current} of ${leg.total}`}
-    >
-      Leg {leg.current}/{leg.total}
-    </StatusBadge>
-  );
-}
-
-function MiningChip({ mining }: { mining: NonNullable<HudStats['mining']> }) {
-  return (
-    <StatusBadge
-      tone="alert"
-      compact
-      icon={<Pickaxe />}
-      className={STAT_CHIP_CLASS}
-      aria-label={`Mining ${mining.name}, ${mining.percent}% done`}
-    >
-      {mining.symbol} {mining.percent}%
-    </StatusBadge>
-  );
-}
-
-function CodexChip({ codex }: { codex: NonNullable<HudStats['codex']> }) {
-  return (
-    <StatusBadge
-      tone="inactive"
-      compact
-      icon={<LayoutGrid />}
-      className={STAT_CHIP_CLASS}
-      aria-label={`${codex.discovered} of ${codex.total} elements discovered`}
-    >
-      {codex.discovered}/{codex.total}
-    </StatusBadge>
-  );
-}
-
 /** "Sol · 3 stops to Kepler": where the plotted route starts, how long it is and where it ends. */
 function RouteSynopsisLine({ synopsis }: { synopsis: NonNullable<HudStats['routeSynopsis']> }) {
   const stops = synopsis.stops === 1 ? '1 stop' : `${synopsis.stops} stops`;
   return (
-    <span
-      data-testid="hud-route-synopsis"
-      className="truncate text-[10px] text-muted-foreground xl:text-[11px]"
-    >
-      {synopsis.fromName} · {stops} to {synopsis.destinationName}
-    </span>
-  );
-}
-
-function HudStatChips({ stats }: { stats: HudStats }) {
-  const { contractCount, cargoElementCount } = stats;
-  return (
-    <div className="flex items-center justify-end gap-1 xl:order-4">
-      {stats.mining ? <MiningChip mining={stats.mining} /> : null}
-      {stats.codex ? <CodexChip codex={stats.codex} /> : null}
-      <StatusBadge
-        tone="inactive"
-        compact
-        icon={<ClipboardList />}
-        className={STAT_CHIP_CLASS}
-        aria-label={`${contractCount} active contracts`}
+    <Tooltip content={HUD_TIPS.routeSynopsis}>
+      <span
+        data-testid="hud-route-synopsis"
+        className="truncate text-[10px] text-muted-foreground xl:text-[11px]"
       >
-        {contractCount}
-      </StatusBadge>
-      <StatusBadge
-        tone="inactive"
-        compact
-        icon={<Atom />}
-        className={STAT_CHIP_CLASS}
-        aria-label={`${cargoElementCount} distinct elements in cargo`}
-      >
-        {cargoElementCount}
-      </StatusBadge>
-    </div>
+        {synopsis.fromName} · {stops} to {synopsis.destinationName}
+      </span>
+    </Tooltip>
   );
 }
 
@@ -137,7 +68,7 @@ interface HudTitleRowProps {
 function HudTitleRow({ title, stats, location }: HudTitleRowProps) {
   const synopsis = stats?.routeSynopsis;
   // The synopsis already starts at the current system, so it replaces the bare system name.
-  const headline = synopsis && !stats?.bodyName ? undefined : location;
+  const headline = synopsis && !stats.bodyName ? undefined : location;
   return (
     <div className="flex w-full items-center justify-between gap-2 xl:contents">
       <span className="truncate text-sm font-semibold text-foreground xl:order-1">{title}</span>
@@ -154,9 +85,6 @@ function HudTitleRow({ title, stats, location }: HudTitleRowProps) {
   );
 }
 
-/** Desktop wallet pills match the stat chips: a 20px readout instead of the 28px mobile badge. */
-const WALLET_BADGE_CLASS = 'xl:h-5 xl:px-1.5 xl:text-xs';
-
 interface HudWalletRowProps {
   credits: number;
   energy: number;
@@ -168,23 +96,15 @@ interface HudWalletRowProps {
 function HudWalletRow({ credits, energy, regenLabel, stats }: HudWalletRowProps) {
   return (
     <div className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 xl:contents">
-      <div className="flex items-center gap-2 xl:order-2 xl:gap-3">
-        <div className="flex items-center gap-1.5">
-          <StatusBadge tone="default" compact className={WALLET_BADGE_CLASS}>
-            {credits}
-          </StatusBadge>
-          <span className="text-[10px] text-muted-foreground xl:text-[11px]">Credits</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <StatusBadge tone="default" compact className={WALLET_BADGE_CLASS}>
-            {formatHudEnergy(energy)}
-          </StatusBadge>
-          <span className="text-[10px] text-muted-foreground xl:text-[11px]">EN</span>
-        </div>
+      <div className="flex items-center gap-1 xl:order-2">
+        <CreditsChip credits={credits} />
+        <EnergyChip energy={energy} />
         {regenLabel ? (
-          <span className="shrink-0 text-[10px] text-muted-foreground xl:text-[11px]">
-            {regenLabel}
-          </span>
+          <Tooltip content={HUD_TIPS.regen}>
+            <span className="ml-1 shrink-0 text-[10px] text-muted-foreground xl:text-[11px]">
+              {regenLabel}
+            </span>
+          </Tooltip>
         ) : null}
       </div>
       {stats ? <HudStatChips stats={stats} /> : null}

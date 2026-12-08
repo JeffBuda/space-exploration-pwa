@@ -1,3 +1,4 @@
+import { noop } from '@/lib/noop';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { isControlEnabled } from '@/lib/featureFlags';
 
@@ -85,12 +86,12 @@ function EnergyInput({
  */
 export function DebugTab({
   showWipFeatures = false,
-  onToggleShowWipFeatures = () => {},
+  onToggleShowWipFeatures = noop,
   credits = 0,
-  onSetCredits = () => {},
+  onSetCredits = noop,
   energy = 0,
   maxEnergy = 100,
-  onSetEnergy = () => {},
+  onSetEnergy = noop,
 }: DebugTabProps = {}) {
   return (
     <div className="space-y-2">

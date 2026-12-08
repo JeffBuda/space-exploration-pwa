@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/refs */
-import { useCallback, useMemo, type RefObject } from 'react';
+import { useCallback, useMemo } from 'react';
 import { computeTransitPose } from '@/engine/routeEngine';
 import { useStarMapViewport } from '@/hooks/useStarMapViewport';
 import type {
@@ -95,7 +95,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
 
   return (
     <div
-      ref={viewport.containerRef as unknown as RefObject<HTMLDivElement>}
+      ref={viewport.containerRef}
       data-testid="star-map-canvas"
       data-low-zoom={viewport.transform.scale < MAP_LABEL_MIN_ZOOM}
       className="relative h-full min-h-[300px] w-full flex-1 touch-none overflow-hidden bg-background font-sans text-foreground select-none xl:min-h-0"

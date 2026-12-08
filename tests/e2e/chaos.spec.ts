@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
+import { hudNumber } from './helpers/hud';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { buildSeedState, getSafeSolBody, getFirstNeighborId } from './helpers/universe';
 import { getElementBySymbol } from '../../src/lib/game';
@@ -7,9 +8,7 @@ async function tap(page: Page, locator: Locator): Promise<void> {
   await locator.dispatchEvent('click');
 }
 
-async function attachErrorTracking(
-  page: Page
-): Promise<{ pageErrors: string[]; consoleErrors: string[] }> {
+function attachErrorTracking(page: Page): { pageErrors: string[]; consoleErrors: string[] } {
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   page.on('pageerror', (err) => pageErrors.push(err.message || String(err)));
@@ -19,11 +18,7 @@ async function attachErrorTracking(
   return { pageErrors, consoleErrors };
 }
 
-async function assertQuiet(
-  pageErrors: string[],
-  consoleErrors: string[],
-  where: string
-): Promise<void> {
+function assertQuiet(pageErrors: string[], consoleErrors: string[], where: string): void {
   expect(pageErrors, `page JS errors during ${where}: ${pageErrors.join('; ')}`).toEqual([]);
   expect(consoleErrors, `console errors during ${where}: ${consoleErrors.join('; ')}`).toEqual([]);
 }
@@ -56,8 +51,8 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY / LANDIN
   let pageErrors: string[];
   let consoleErrors: string[];
 
-  test.beforeEach(async ({ page }) => {
-    const tracked = await attachErrorTracking(page);
+  test.beforeEach(({ page }) => {
+    const tracked = attachErrorTracking(page);
     pageErrors = tracked.pageErrors;
     consoleErrors = tracked.consoleErrors;
   });
@@ -104,7 +99,7 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY / LANDIN
 
     // No double-skipped phases or stuck state
     await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
-    await assertQuiet(pageErrors, consoleErrors, 'rapid scan clicks');
+    assertQuiet(pageErrors, consoleErrors, 'rapid scan clicks');
   });
 
   test('rapid taps on descent clicker completes cleanly to LANDED_MINING', async ({ page }) => {
@@ -146,7 +141,7 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY / LANDIN
 
     // Should complete descent and reach mining screen
     await expect(miningScreen).toBeVisible({ timeout: 5000 });
-    await assertQuiet(pageErrors, consoleErrors, 'rapid descent clicks');
+    assertQuiet(pageErrors, consoleErrors, 'rapid descent clicks');
   });
 });
 
@@ -154,8 +149,8 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
   let pageErrors: string[];
   let consoleErrors: string[];
 
-  test.beforeEach(async ({ page }) => {
-    const tracked = await attachErrorTracking(page);
+  test.beforeEach(({ page }) => {
+    const tracked = attachErrorTracking(page);
     pageErrors = tracked.pageErrors;
     consoleErrors = tracked.consoleErrors;
   });
@@ -205,14 +200,7 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
     // The useCentralizedTick hook should reconcile the ~60s elapsed
     await page.waitForTimeout(500); // Let the tick reconcile
 
-    const energy = await page.evaluate((): number => {
-      const label = Array.from(document.querySelectorAll('span')).find(
-        (node) => node.textContent === 'EN'
-      );
-      return label?.previousElementSibling?.textContent?.trim()
-        ? Number(label.previousElementSibling.textContent.trim())
-        : -1;
-    });
+    const energy = await hudNumber(page, 'hud-energy');
 
     // Energy should be around 96 (95 + 1 from solar regen)
     expect(energy).toBeGreaterThanOrEqual(95);
@@ -220,7 +208,7 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
 
     // Should not be frozen or double-granted
     await expect(page.getByText('Warp progress')).toBeVisible();
-    await assertQuiet(pageErrors, consoleErrors, 'visibilitychange mid-warp');
+    assertQuiet(pageErrors, consoleErrors, 'visibilitychange mid-warp');
   });
 
   test('hidden → visible mid-mining (LANDED_MINING) reconciles elapsed delta accurately', async ({
@@ -270,21 +258,14 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
 
     // Check cargo by reading HUD cargo area (if available) or just verify mining progressed
     // The mining progress should have advanced - verify by checking the progress bar or energy
-    const energy = await page.evaluate((): number => {
-      const label = Array.from(document.querySelectorAll('span')).find(
-        (node) => node.textContent === 'EN'
-      );
-      return label?.previousElementSibling?.textContent?.trim()
-        ? Number(label.previousElementSibling.textContent.trim())
-        : -1;
-    });
+    const energy = await hudNumber(page, 'hud-energy');
     // Energy should stay ~20 (mining pauses solar regen)
     expect(energy).toBeGreaterThanOrEqual(19);
     expect(energy).toBeLessThanOrEqual(22);
 
     // Verify mining screen is still active (not crashed)
     await expect(page.getByText('Element to Mine')).toBeVisible();
-    await assertQuiet(pageErrors, consoleErrors, 'visibilitychange mid-mining');
+    assertQuiet(pageErrors, consoleErrors, 'visibilitychange mid-mining');
   });
 });
 
@@ -292,8 +273,8 @@ test.describe('Chaos & Stress — Emergency Drop Cancel Mid-Warp', () => {
   let pageErrors: string[];
   let consoleErrors: string[];
 
-  test.beforeEach(async ({ page }) => {
-    const tracked = await attachErrorTracking(page);
+  test.beforeEach(({ page }) => {
+    const tracked = attachErrorTracking(page);
     pageErrors = tracked.pageErrors;
     consoleErrors = tracked.consoleErrors;
   });
@@ -343,14 +324,7 @@ test.describe('Chaos & Stress — Emergency Drop Cancel Mid-Warp', () => {
 
     // Energy bounds: 0 <= currentEnergy <= maxEnergy
     // Energy spent on first leg (5 EN) should NOT be refunded
-    const energy = await page.evaluate((): number => {
-      const label = Array.from(document.querySelectorAll('span')).find(
-        (node) => node.textContent === 'EN'
-      );
-      return label?.previousElementSibling?.textContent?.trim()
-        ? Number(label.previousElementSibling.textContent.trim())
-        : -1;
-    });
+    const energy = await hudNumber(page, 'hud-energy');
     expect(energy).toBeGreaterThanOrEqual(0);
     expect(energy).toBeLessThanOrEqual(100);
     // Should be 95 (100 - 5 spent on warp, not refunded)
@@ -363,6 +337,6 @@ test.describe('Chaos & Stress — Emergency Drop Cancel Mid-Warp', () => {
     await expect(drawer.getByText('Fe')).toBeVisible();
     await expect(drawer.getByText('10')).toBeVisible();
 
-    await assertQuiet(pageErrors, consoleErrors, 'emergency drop cancel mid-warp');
+    assertQuiet(pageErrors, consoleErrors, 'emergency drop cancel mid-warp');
   });
 });

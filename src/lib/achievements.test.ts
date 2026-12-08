@@ -340,7 +340,7 @@ describe('selectAchievementsViewModel', () => {
       discoveredElementIds: [1, 2, 3],
       unlockedAchievementIds: ['first-orbit'],
     });
-    const before = JSON.parse(JSON.stringify(snapshot));
+    const before: unknown = JSON.parse(JSON.stringify(snapshot));
     selectAchievementsViewModel(snapshot);
     expect(snapshot).toEqual(before);
   });

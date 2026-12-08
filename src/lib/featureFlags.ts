@@ -11,6 +11,7 @@
  * memory — it is never persisted to IndexedDB (`space_idle_db`) or
  * `localStorage`, and never survives a reload.
  */
+import { lookup } from '@/lib/records';
 import type { GamePhase } from '@/engine/gameStateMachine.types';
 
 export type FeatureReadiness = 'verified' | 'wip';
@@ -125,13 +126,13 @@ export function isDrawerTabEnabled(tab: DrawerTabId, showWipFeatures: boolean): 
 }
 
 export function isControlEnabled(controlId: ControlId, showWipFeatures: boolean): boolean {
-  const entry = FEATURE_REGISTRY.controls[controlId];
+  const entry = lookup(FEATURE_REGISTRY.controls, controlId);
   if (!entry) return false;
   return isFeatureEnabled(entry.readiness, showWipFeatures);
 }
 
 /** Canonical drawer tab order (mirrors the shell's default tab list). */
-const DRAWER_TAB_ORDER: ReadonlyArray<DrawerTabId> = [
+const DRAWER_TAB_ORDER: readonly DrawerTabId[] = [
   'nav',
   'cargo',
   'chat',

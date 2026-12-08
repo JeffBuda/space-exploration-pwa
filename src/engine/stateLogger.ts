@@ -30,7 +30,7 @@ export interface StateTransitionLogEntry {
   action: GameAction;
   fromPhase: GamePhase;
   toPhase: GamePhase;
-  stateDiff: Record<string, { prev: unknown; next: unknown }>;
+  stateDiff: Partial<Record<string, { prev: unknown; next: unknown }>>;
   /** Absent on entries logged before the Log learned to name places. */
   context?: LogContext;
   executionTimeMs?: number;
@@ -46,7 +46,7 @@ const TICK_PREFIX = 'TICK';
 
 // Keys whose change marks a discrete state milestone worth logging even for a
 // TICK_* action that does not change gamePhase.
-const MILESTONE_KEYS: ReadonlyArray<keyof GameState> = [
+const MILESTONE_KEYS: readonly (keyof GameState)[] = [
   'cargo',
   'discoveredElementIds',
   'scannedBodyIds',

@@ -12,10 +12,10 @@ export type RouteCommand =
   | { readonly kind: 'select' | 'deselect' | 'info'; readonly systemId: string };
 
 /** Read-only reports plus the transcript export commands. */
-export type InfoCommand = {
+export interface InfoCommand {
   readonly kind:
     'status' | 'where' | 'cargo' | 'energy' | 'codex' | 'goals' | 'help' | 'export' | 'export_file';
-};
+}
 
 /** Phase-aware gameplay commands. */
 export type FlightCommand =

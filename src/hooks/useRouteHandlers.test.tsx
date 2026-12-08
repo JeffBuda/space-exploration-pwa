@@ -3,7 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useRouteHandlers } from './useRouteHandlers';
 import type { GameState, ActiveHop } from '@/engine/gameStateMachine.types';
 import type { StarNode, RouteSummary } from '@/engine/mapTypes';
-import type { ProbeTierId } from '@/engine/probe.types';
+
 import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
 
 // Mock the dependencies
@@ -27,7 +27,7 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   revealedNodeIds: ['sol', 'alpha'],
   scannedSystemIds: ['sol'],
   probeChartedEdgeIds: [],
-  probes: { recon: 0, survey: 0 } as Readonly<Record<ProbeTierId, number>>,
+  probes: { recon: 0, survey: 0 },
   activeProbes: [],
   latestRetiredProbeNotice: null,
   gamePhase: 'STAR_SYSTEM_HUB',

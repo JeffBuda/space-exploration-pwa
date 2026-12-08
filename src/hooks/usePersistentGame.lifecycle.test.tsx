@@ -58,6 +58,7 @@ describe('usePersistentGame lifecycle persistence', () => {
 
     await act(async () => {
       finishLoad({ state: createInitialGameState('saved-run'), lastTimestampMs: Date.now() });
+      await Promise.resolve();
     });
     await waitFor(() => expect(result.current.hydrated).toBe(true));
 
@@ -90,6 +91,7 @@ describe('usePersistentGame lifecycle persistence', () => {
 
     await act(async () => {
       finishLoad(null);
+      await Promise.resolve();
     });
     await waitFor(() => expect(result.current.hydrated).toBe(true));
     act(() => {

@@ -4,6 +4,7 @@
  * shell, the Captain's Log and the Storybook demos so every surface words a
  * probe event identically.
  */
+import { lookup } from '@/lib/records';
 import type { GameDispatch, GameState } from '@/engine/gameStateMachine.types';
 import {
   PROBE_DIRECTIONS,
@@ -105,7 +106,8 @@ export function getLaunchError(
   tierId: ProbeTierId,
   direction: ProbeDirection
 ): string | null {
-  const systemName = state.universeNodes[state.currentLocationId]?.name ?? state.currentLocationId;
+  const systemName =
+    lookup(state.universeNodes, state.currentLocationId)?.name ?? state.currentLocationId;
   return describeLaunchBlocker(getProbeLaunchBlocker(state, tierId, direction), systemName);
 }
 

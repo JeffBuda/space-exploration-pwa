@@ -142,7 +142,7 @@ function BodyList({
  * Screen's actionDock prop.
  */
 export function StarSystemScreen({
-  systemName = 'Sol',
+  systemName,
   systemId = 'sol',
   originalSeed = 'sol-prime-001',
   systemSafety,

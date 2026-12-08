@@ -1,0 +1,18 @@
+# Gitleaks configuration — secret scanning for local pre-commit and CI.
+# Docs: https://github.com/gitleaks/gitleaks#configuration
+#
+# Starts from gitleaks' built-in ruleset (AWS, GitHub, Stripe, Anthropic,
+# private keys, generic passwords, ...). Add project-specific rules or
+# allowlist known-safe fixtures below rather than disabling the defaults.
+
+title = "space-exploration-pwa gitleaks config"
+
+[extend]
+useDefault = true
+
+# Example allowlist for known-safe test fixtures. Keep entries narrow:
+# prefer a path or a regex on a specific string over a broad path.
+#
+# [allowlist]
+# description = "Test fixtures with fake credentials"
+# paths = ['''tests/fixtures/.*''']

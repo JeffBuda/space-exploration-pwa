@@ -1,21 +1,11 @@
+import { noop } from '@/lib/noop';
 import { useCallback, useState } from 'react';
-import {
-  Bug,
-  ChevronUp,
-  FileText,
-  Map,
-  MessageSquare,
-  Package,
-  Save,
-  Trophy,
-  X,
-} from 'lucide-react';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ActionButton } from '@/components/elements/ActionButton';
-import { StatusBadge } from '@/components/elements/StatusBadge';
+import { Tabs, TabsList, TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
-import { FEATURE_REGISTRY, type DrawerTabId } from '@/lib/featureFlags';
+import { type DrawerTabId } from '@/lib/featureFlags';
 import { renderDrawerPanel, resolveTabs, type BottomDrawerTabData } from './drawer/drawerPanels';
+import { DrawerTabTrigger } from './drawer/DrawerTabTrigger';
+import { BottomDrawerHeader } from './drawer/BottomDrawerHeader';
 
 export type BottomDrawerTab = DrawerTabId;
 export type { DrawerTabId } from '@/lib/featureFlags';
@@ -48,28 +38,6 @@ interface BottomDrawerProps {
   className?: string;
 }
 
-const SWIPE_THRESHOLD_PX = 40;
-
-const TAB_ICONS: Record<BottomDrawerTab, React.ElementType> = {
-  nav: Map,
-  cargo: Package,
-  chat: MessageSquare,
-  log: FileText,
-  game: Save,
-  achievements: Trophy,
-  debug: Bug,
-};
-
-const TAB_LABELS: Record<BottomDrawerTab, string> = {
-  nav: 'Nav',
-  cargo: 'Cargo',
-  chat: 'StarBot',
-  log: 'Log',
-  game: 'Game',
-  achievements: 'Goals',
-  debug: 'Debug',
-};
-
 /** Uncontrolled/controllable state helper used by the drawer and its consumers. */
 function useControlledState<T>(
   prop: T | undefined,
@@ -100,95 +68,6 @@ const DRAWER_HEIGHT_CLASS: Record<DrawerState, string> = {
   fullscreen: 'h-full',
 };
 
-type DrawerHeight = 'half' | 'full';
-
-interface BottomDrawerHeaderProps {
-  activeTab: BottomDrawerTab;
-  height: DrawerHeight;
-  onCollapse: () => void;
-  onToggleHeight: () => void;
-}
-
-/** Chevron that flips the open drawer between half and full height. */
-function DrawerHeightToggle({ height, onToggle }: { height: DrawerHeight; onToggle: () => void }) {
-  const isFull = height === 'full';
-  return (
-    <ActionButton
-      variant="outline"
-      iconOnly
-      data-testid="drawer-height-toggle"
-      data-drawer-height={height}
-      className="h-12 min-h-[44px] w-12 min-w-[44px] shrink-0 border-2 border-primary bg-background text-primary hover:bg-primary/20"
-      onClick={onToggle}
-      aria-label={isFull ? 'Collapse drawer to half height' : 'Expand drawer to full height'}
-    >
-      <ChevronUp
-        className={cn(
-          'h-7 w-7 transition-transform duration-200 ease-out motion-reduce:transition-none',
-          isFull && 'rotate-180'
-        )}
-        strokeWidth={3}
-      />
-    </ActionButton>
-  );
-}
-
-/**
- * BottomDrawerHeader — title + close button shown while the drawer is open.
- * A downward swipe on it collapses the drawer. `touch-action: none` is applied to
- * this element only, so scrolling inside the tab panels is unaffected.
- */
-function BottomDrawerHeader({
-  activeTab,
-  height,
-  onCollapse,
-  onToggleHeight,
-}: BottomDrawerHeaderProps) {
-  const [pointerStartY, setPointerStartY] = useState<number | null>(null);
-  const Icon = TAB_ICONS[activeTab];
-
-  const handlePointerUp = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (pointerStartY !== null && e.clientY - pointerStartY > SWIPE_THRESHOLD_PX) {
-        onCollapse();
-      }
-      setPointerStartY(null);
-    },
-    [onCollapse, pointerStartY]
-  );
-
-  return (
-    <div
-      data-testid="bottom-drawer-header"
-      className="relative flex min-h-[50px] shrink-0 touch-none items-center justify-between gap-2 border-b-2 border-primary/60 bg-primary/10 pr-1 pl-4 select-none"
-      onPointerDown={(e) => setPointerStartY(e.clientY)}
-      onPointerUp={handlePointerUp}
-    >
-      <span
-        aria-hidden="true"
-        data-testid="bottom-drawer-grabber"
-        className="absolute top-1 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-primary/70"
-      />
-      <span className="flex min-w-0 items-center gap-2 text-base font-bold text-primary">
-        <Icon className="h-5 w-5 shrink-0" />
-        <span className="truncate">{TAB_LABELS[activeTab]}</span>
-      </span>
-      <span className="flex shrink-0 items-center gap-1">
-        <DrawerHeightToggle height={height} onToggle={onToggleHeight} />
-        <ActionButton
-          variant="outline"
-          iconOnly
-          className="h-12 min-h-[44px] w-12 min-w-[44px] shrink-0 border-2 border-primary bg-background text-primary hover:bg-primary/20"
-          onClick={onCollapse}
-          aria-label="Collapse drawer"
-        >
-          <X className="h-7 w-7" strokeWidth={3} />
-        </ActionButton>
-      </span>
-    </div>
-  );
-}
-
 interface BottomDrawerTabsProps {
   activeTab: BottomDrawerTab;
   tabs: BottomDrawerTab[];
@@ -199,59 +78,6 @@ interface BottomDrawerTabsProps {
   onTabPress: (tab: BottomDrawerTab) => void;
   onCollapse: () => void;
   onToggleHeight: () => void;
-}
-
-function UnreadBadge({ count }: { count: number }) {
-  return (
-    <StatusBadge
-      tone="destructive"
-      compact
-      data-testid="log-unread-badge"
-      aria-label={`${count} unread alert${count === 1 ? '' : 's'}`}
-      className="absolute top-0.5 right-1 h-4 min-w-4 justify-center px-1 text-[10px]"
-    >
-      {count}
-    </StatusBadge>
-  );
-}
-
-/** Desktop console tab: a short icon + label pill instead of the 44px stacked mobile tab. */
-const COMPACT_TAB_CLASS = 'h-7 min-h-0 min-w-0 flex-none flex-row gap-1.5 px-2.5 py-0 text-xs';
-
-export function DrawerTabTrigger({
-  tab,
-  onPress,
-  unread = 0,
-  compact = false,
-}: {
-  tab: BottomDrawerTab;
-  onPress: (tab: BottomDrawerTab) => void;
-  unread?: number;
-  /** Sleek single-line tab for the desktop docked console. @default false */
-  compact?: boolean;
-}) {
-  const Icon = TAB_ICONS[tab];
-  const isWipTab = FEATURE_REGISTRY.drawerTabs[tab]?.readiness === 'wip';
-  return (
-    <TabsTrigger
-      value={tab}
-      aria-label={TAB_LABELS[tab]}
-      onClick={() => onPress(tab)}
-      className={cn(
-        'relative flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center gap-1 rounded-sm px-1 py-1.5 text-[11px] font-medium data-[state=active]:text-primary',
-        compact && COMPACT_TAB_CLASS
-      )}
-    >
-      <Icon className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
-      {unread > 0 ? <UnreadBadge count={unread} /> : null}
-      <span className="leading-none">{TAB_LABELS[tab]}</span>
-      {isWipTab ? (
-        <StatusBadge tone="alert" compact data-testid="wip-badge">
-          WIP
-        </StatusBadge>
-      ) : null}
-    </TabsTrigger>
-  );
 }
 
 /**
@@ -303,8 +129,6 @@ function BottomDrawerTabs({
     </Tabs>
   );
 }
-
-function noop(): void {}
 
 /**
  * BottomDrawer — reusable, collapsible tabbed drawer rendered as an OVERLAY.

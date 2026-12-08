@@ -46,12 +46,12 @@ function LandingHeader({ bodyName, safety }: { bodyName: string; safety: 'safe' 
  * UNSAFE_RECOVERY). Pure presentational component; timer state lives in engine.
  */
 export function LandingScreen({
-  bodyName = 'Mars',
-  safety = 'safe',
-  landingDurationSeconds: _landingDurationSeconds = 20,
-  descentProgress = 0,
-  descentComplete = false,
-  descentRemainingSeconds = 0,
+  bodyName,
+  safety,
+  landingDurationSeconds: _landingDurationSeconds,
+  descentProgress,
+  descentComplete,
+  descentRemainingSeconds,
 }: LandingScreenProps) {
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
@@ -102,8 +102,8 @@ export interface LandingApproachActionDockProps {
  * - Abort Descent, Leave to System (always)
  */
 export function LandingApproachActionDock({
-  landingDurationSeconds: _landingDurationSeconds = 20,
-  descentRemainingSeconds = 0,
+  landingDurationSeconds: _landingDurationSeconds,
+  descentRemainingSeconds,
   descentComplete,
   safety: _safety,
   onTimeSkip,

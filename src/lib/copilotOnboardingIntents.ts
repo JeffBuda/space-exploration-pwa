@@ -23,7 +23,7 @@ const HOWTO_QUESTION =
   /how (?:do|can|should) (?:i|we)\b|how to\b|how does (?:this|it) work|what should i do|what do i do|what now|what'?s next|what next|next step|where do i start|get started/;
 
 /** First matching topic wins; `next` is used when the question names no action. */
-const TOPIC_WORDS: ReadonlyArray<readonly [HowToTopic, RegExp]> = [
+const TOPIC_WORDS: readonly (readonly [HowToTopic, RegExp])[] = [
   ['scan', /\bscan(?:s|ning)?\b/],
   ['mine', /\b(?:mine|mining|extract|extraction|harvest)\b/],
   ['trade', /\b(?:trade|trading|buy|sell|market|shop|profit)\b/],

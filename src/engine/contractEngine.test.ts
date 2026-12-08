@@ -6,14 +6,13 @@ import { describe, expect, it } from 'vitest';
 import { createInitialGameState, gameReducer, type GameState } from './gameStateMachine';
 import type { ContractListing } from './gameStateMachine.types';
 import {
-  PASSENGER_FIRST_NAMES,
-  PASSENGER_LAST_NAMES,
   contractTitle,
   distanceTierForHops,
   generatePortContractCatalog,
   getAvailableContractsForPort,
   getContractRoutes,
 } from './contractEngine';
+import { PASSENGER_FIRST_NAMES, PASSENGER_LAST_NAMES } from './contractNames';
 import { SCIENTIST_SURNAMES } from './codexNaming';
 import { getDirectNeighborIds } from './starMapDiscovery';
 import { findShortestPath } from './routeEngine';

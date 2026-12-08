@@ -1,4 +1,5 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { noop } from '@/lib/noop';
+import { useRef, useState, type SyntheticEvent } from 'react';
 import { Send } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
@@ -16,15 +17,13 @@ export interface ChatTabProps extends CopilotChatView {
   readonly quickCommands?: readonly string[];
 }
 
-const NOOP = (): void => {};
-
 const EMPTY_CHAT: ChatTabProps = {
   messages: [],
   pendingMessageId: null,
-  onSend: NOOP,
-  onConfirm: NOOP,
-  onCancel: NOOP,
-  onViewOnMap: NOOP,
+  onSend: noop,
+  onConfirm: noop,
+  onCancel: noop,
+  onViewOnMap: noop,
 };
 
 function QuickCommands({
@@ -63,7 +62,7 @@ function ChatInputBar({ onSend }: { onSend: (text: string) => void }) {
   const [draft, setDraft] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
   const scheduleViewportReset = useViewportResetOnKeyboardDismiss(formRef);
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     if (draft.trim() === '') return;
     onSend(draft);

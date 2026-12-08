@@ -90,7 +90,7 @@ function renderLiveApp(initial: Partial<GameState> = {}) {
       ...WORLD,
       gamePhase: 'STAR_SYSTEM_HUB',
       ...initial,
-    } as GameState);
+    });
     dispatchRef = dispatch;
     return persistentGame(state, dispatch);
   });
@@ -260,7 +260,7 @@ describe('probe retirement report in the help slot', () => {
 });
 
 describe('a probe flying through the live shell', () => {
-  it('buy → launch → retire shows the report in the help slot', async () => {
+  it('buy → launch → retire shows the report in the help slot', () => {
     const send = renderLiveApp({ gamePhase: 'SPACEPORT_MARKET', credits: 500 });
     send({ type: 'BUY_PROBE', payload: { tierId: 'recon' } });
     expect(screen.getByText('Owned: 1')).toBeInTheDocument();

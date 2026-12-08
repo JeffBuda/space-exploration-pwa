@@ -87,7 +87,7 @@ describe('contractView', () => {
       expiredAtTick: 700,
     };
     expect(formatExpiredContractMessage(notice, nameOf, 3)).toBe(
-      'Contract expired: 6 Fe (Sol → Kepler). Deposit forfeited: -20 CR. Contract value: 200 CR. 3/4 active.'
+      '6 Fe (Sol → Kepler). Deposit forfeited: -20 CR. Contract value: 200 CR. 3/4 active.'
     );
   });
 

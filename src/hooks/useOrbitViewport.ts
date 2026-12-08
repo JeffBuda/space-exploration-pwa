@@ -109,7 +109,8 @@ export function useOrbitViewport(viewWidth: number, initialZoom = 1): OrbitViewp
     if (g.mode === 'pending' && moved < DRAG_THRESHOLD_PX) return;
     if (g.mode === 'pending') {
       gesture.current = { ...g, mode: 'pan' };
-      e.currentTarget.setPointerCapture?.(e.pointerId);
+      // jsdom (unit tests) has no pointer-capture API.
+      if ('setPointerCapture' in e.currentTarget) e.currentTarget.setPointerCapture(e.pointerId);
     }
     const width = e.currentTarget.getBoundingClientRect().width;
     const unitsPerPx = width > 0 ? viewWidth / width : 1;

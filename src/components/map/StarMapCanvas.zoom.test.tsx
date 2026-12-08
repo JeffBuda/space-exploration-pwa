@@ -51,10 +51,7 @@ function stubMeasuredCanvas({ width, height }: Viewport) {
     class {
       constructor(private readonly cb: ResizeObserverCallback) {}
       observe() {
-        this.cb(
-          [{ contentRect: { width, height } } as ResizeObserverEntry],
-          this as unknown as ResizeObserver
-        );
+        this.cb([{ contentRect: { width, height } } as ResizeObserverEntry], this);
       }
       unobserve() {}
       disconnect() {}

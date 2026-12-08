@@ -22,6 +22,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Secret scanning (gitleaks) with the repo's .gitleaks.toml. Runs on the full
+  # history so every commit in the PR range is inspected.
+  secret-scan:
+    name: Secret Scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
   typecheck:
     name: Typecheck (tsc)
     runs-on: ubuntu-latest
@@ -109,7 +127,7 @@ jobs:
   e2e:
     name: Browser UAT & Geometry
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -140,6 +158,13 @@ jobs:
         if: steps.changes.outputs.run == 'true'
         run: npm run build
 
+      - name: Cache Playwright browsers
+        if: steps.changes.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
       - name: Install Playwright browsers
         if: steps.changes.outputs.run == 'true'
         run: npx playwright install --with-deps chromium webkit
@@ -147,3 +172,12 @@ jobs:
       - name: Browser UAT & geometry contracts (Chromium + WebKit, 390x844)
         if: steps.changes.outputs.run == 'true'
         run: npm run test:e2e
+
+      - name: Upload failure screenshots and traces
+        if: failure() && steps.changes.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore

@@ -10,7 +10,6 @@ import {
   type MilestoneSnapshot,
   type AchievementRule,
   INITIAL_MILESTONE_COUNTERS,
-  type MilestoneCounters,
 } from './milestoneTracker';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -95,7 +94,7 @@ describe('evaluateNewUnlocks', () => {
       milestones: { ...INITIAL_MILESTONE_COUNTERS, totalWarpSeconds: 100 },
     });
     const rules: readonly AchievementRule[] = [{ id: 'b', isSatisfied: () => true }];
-    const before = JSON.parse(JSON.stringify(snapshot));
+    const before: unknown = JSON.parse(JSON.stringify(snapshot));
     evaluateNewUnlocks(snapshot, rules);
     expect(snapshot).toEqual(before);
     expect(Object.isFrozen(snapshot.milestones)).toBe(true);
@@ -114,7 +113,7 @@ describe('evaluateNewUnlocks', () => {
 describe('INITIAL_MILESTONE_COUNTERS', () => {
   it('is deeply frozen', () => {
     expect(Object.isFrozen(INITIAL_MILESTONE_COUNTERS)).toBe(true);
-    expect(Object.isFrozen(INITIAL_MILESTONE_COUNTERS as MilestoneCounters)).toBe(true);
+    expect(Object.isFrozen(INITIAL_MILESTONE_COUNTERS)).toBe(true);
   });
 
   it('has all fields at zero/false', () => {

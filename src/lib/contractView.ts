@@ -107,6 +107,9 @@ export function acceptBlockReason(
   return undefined;
 }
 
+/** Pill text on every contract-expiry notice (the sentence itself no longer repeats it). */
+export const CONTRACT_EXPIRED_LABEL = 'Contract Expired';
+
 /** The expiry alert sentence (title, route, forfeited deposit, contract value, slot usage). */
 export function formatExpiredContractMessage(
   notice: ExpiredContractNotice,
@@ -115,7 +118,7 @@ export function formatExpiredContractMessage(
 ): string {
   const route = formatRoute(notice, nameOf);
   return (
-    `Contract expired: ${notice.title} (${route}). ` +
+    `${notice.title} (${route}). ` +
     `Deposit forfeited: -${notice.depositCredits} CR. ` +
     `Contract value: ${notice.bidCredits} CR. ` +
     `${activeCount}/${MAX_ACTIVE_CONTRACTS} active.`

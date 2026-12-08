@@ -60,7 +60,10 @@ function CommandPane({ children, helpText, helpAlert, actionDock, console }: Com
       style={{ minWidth: COMMAND_PANE_MIN_PX }}
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
-      <main data-testid="screen-main" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <main
+        data-testid="screen-main"
+        className="scrollbar-visible min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
         {children}
       </main>
       <HelpBar text={helpText} alert={helpAlert} />

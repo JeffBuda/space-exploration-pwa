@@ -1,3 +1,4 @@
+import { noop } from '@/lib/noop';
 import { NavTab } from './NavTab';
 import { CargoTab } from './CargoTab';
 import { ChatTab, type ChatTabProps } from './ChatTab';
@@ -45,6 +46,8 @@ export interface BottomDrawerTabData {
   logEntries?: LogEntry[];
   /** Log tab - high-priority contract alerts (newest last). */
   contractAlerts?: ContractAlertEntry[];
+  /** Log tab - dismiss one contract alert from the Log (UI-only). */
+  onDismissContractAlert?: (alertId: string) => void;
   /** Unread contract alerts: badge on the Log tab trigger until the tab is opened. */
   unreadLogAlerts?: number;
   /** Game tab: Export / Import Save, New Run, guides. */
@@ -128,12 +131,12 @@ function renderDebugPanel(data: BottomDrawerTabData) {
   return (
     <DebugTab
       showWipFeatures={data.showWipFeatures ?? false}
-      onToggleShowWipFeatures={data.onToggleShowWipFeatures ?? (() => {})}
+      onToggleShowWipFeatures={data.onToggleShowWipFeatures ?? noop}
       credits={data.credits ?? 0}
-      onSetCredits={data.onSetCredits ?? (() => {})}
+      onSetCredits={data.onSetCredits ?? noop}
       energy={data.energy ?? 0}
       maxEnergy={data.maxEnergy ?? 100}
-      onSetEnergy={data.onSetEnergy ?? (() => {})}
+      onSetEnergy={data.onSetEnergy ?? noop}
     />
   );
 }
@@ -157,7 +160,13 @@ export function renderDrawerPanel(
     case 'chat':
       return <ChatTab {...data.chat} />;
     case 'log':
-      return <LogTab logEntries={data.logEntries} contractAlerts={data.contractAlerts} />;
+      return (
+        <LogTab
+          logEntries={data.logEntries}
+          contractAlerts={data.contractAlerts}
+          onDismissContractAlert={data.onDismissContractAlert}
+        />
+      );
     case 'game':
       return renderGamePanel(data);
     case 'achievements':

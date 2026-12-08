@@ -39,7 +39,7 @@ function ContinueRouteButton({
   primary: boolean;
   onContinueRoute: () => void;
 }) {
-  const firstLeg = summary.legs[0];
+  const firstLeg = summary.legs.at(0);
   if (!firstLeg) return null;
   return (
     <ActionButton

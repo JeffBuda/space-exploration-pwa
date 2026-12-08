@@ -1,4 +1,4 @@
-import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
+import { GAME_CONSTANTS } from '@/engine/constants';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { ActionButton } from '@/components/elements/ActionButton';
 
@@ -20,7 +20,7 @@ function ScanSystemButton({
   currentEnergy: number;
   onScan?: () => void;
 }) {
-  const cost = DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST;
+  const cost = GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST;
   return (
     <ActionButton
       variant="default"
@@ -89,7 +89,7 @@ export function RouteActionDock({
   onEngageWarp,
 }: RouteActionDockProps) {
   const hasLegs = summary.legs.length > 0;
-  const scanCost = DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST;
+  const scanCost = GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST;
   return (
     <div
       data-testid="route-action-dock"

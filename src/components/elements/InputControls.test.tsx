@@ -2,7 +2,8 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Stepper, ToggleSwitch, PillGroup, SearchField } from './InputControls';
+import { ToggleSwitch, PillGroup, SearchField } from './InputControls';
+import { Stepper } from './Stepper';
 
 describe('Stepper', () => {
   it('renders label when provided', () => {

@@ -12,6 +12,7 @@
  * `gameStateMachine.orbits.ts`; this module owns the types, the initial
  * state, the helpers, the dispatch table, and the exported `gameReducer`.
  */
+import { lookup } from '@/lib/records';
 import {
   type GamePhase,
   type GameState,
@@ -37,17 +38,19 @@ import {
   handleUndockToOrbit,
   handleLeaveMarket,
   handleExecuteTrade,
-  handleTimeSkipClick,
-  handleCancelHop,
-  handleTriggerPirateAmbush,
-  handleEvasiveManeuvers,
-  handlePirateBreach,
-  handleAcknowledgePirateLoss,
   handleTick,
   handleBuyProbe,
   handleLaunchProbe,
   handleDismissProbeNotice,
 } from './gameStateMachine.transitions';
+import {
+  handleAcknowledgePirateLoss,
+  handleCancelHop,
+  handleEvasiveManeuvers,
+  handlePirateBreach,
+  handleTimeSkipClick,
+  handleTriggerPirateAmbush,
+} from './gameStateMachine.transit';
 import {
   handleStartOrAdvanceScan,
   handleApproachLanding,
@@ -201,7 +204,7 @@ const HANDLERS: Record<string, StateHandler> = {
  * never mutates the input. Unknown action types return state unchanged.
  */
 export function gameReducer(state: GameState, action: GameAction): GameState {
-  const handler = HANDLERS[action.type];
+  const handler = lookup(HANDLERS, action.type);
   if (!handler) return state;
   return resetFlownLegsWhenRouteEmpty(handler(state, action));
 }

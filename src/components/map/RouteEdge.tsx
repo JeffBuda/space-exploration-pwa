@@ -1,3 +1,4 @@
+import { lookup } from '@/lib/records';
 import { lyToCanvasPx } from '@/engine/constants';
 import { computeTransitPose } from '@/engine/routeEngine';
 import { IDENTITY_PROJECTION, type MapProjection } from '@/lib/mapProjection';
@@ -191,8 +192,8 @@ export function RouteEdge({
   transit = null,
   projection = IDENTITY_PROJECTION,
 }: RouteEdgeProps) {
-  const n1 = nodes[edge.sourceId];
-  const n2 = nodes[edge.targetId];
+  const n1 = lookup(nodes, edge.sourceId);
+  const n2 = lookup(nodes, edge.targetId);
   if (!n1 || !n2) return null;
 
   // Lanes are projected: zoom spreads the stars, while stroke widths stay in screen px.

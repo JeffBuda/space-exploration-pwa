@@ -10,12 +10,7 @@
  * Pure TypeScript: zero React, DOM, Date, Math.random. Deterministic per seed.
  */
 import { describe, expect, test } from 'vitest';
-import {
-  createInitialGameState,
-  gameReducer,
-  type GamePhase,
-  type GameState,
-} from './gameStateMachine';
+import { createInitialGameState, gameReducer, type GameState } from './gameStateMachine';
 import {
   getProbeLaunchBlocker,
   launchProbe,
@@ -53,13 +48,13 @@ describe('Probe Engine - Full Lifecycle', () => {
     'seed %s: Recon and Survey probes launch in available directions and retire cleanly',
     (seed) => {
       const base = createInitialGameState(seed);
-      const start = deepFreeze({
+      const start = deepFreeze<GameState>({
         ...base,
-        gamePhase: 'STAR_SYSTEM_HUB' as GamePhase,
+        gamePhase: 'STAR_SYSTEM_HUB',
         probes: { recon: 8, survey: 8 },
         credits: 5000,
         currentLocationId: 'sol',
-      } as GameState);
+      });
 
       let reconLaunched = 0;
       let surveyLaunched = 0;
@@ -107,13 +102,13 @@ describe('Probe Engine - Full Lifecycle', () => {
 
   test.each(SEEDS)('seed %s: probe retirement notice includes correct telemetry', (seed) => {
     const base = createInitialGameState(seed);
-    const start = deepFreeze({
+    const start = deepFreeze<GameState>({
       ...base,
-      gamePhase: 'STAR_SYSTEM_HUB' as GamePhase,
+      gamePhase: 'STAR_SYSTEM_HUB',
       probes: { recon: 1, survey: 1 },
       credits: 5000,
       currentLocationId: 'sol',
-    } as GameState);
+    });
 
     // Launch one probe in an available direction
     let current = start;
@@ -154,12 +149,12 @@ describe('Probe Offline Catch-Up Verification', () => {
     'seed %s: resolveOfflineProgression flies probes and retires them deterministically',
     (seed) => {
       const base = createInitialGameState(seed);
-      const start = deepFreeze({
+      const start = deepFreeze<GameState>({
         ...base,
-        gamePhase: 'STAR_SYSTEM_HUB' as GamePhase,
+        gamePhase: 'STAR_SYSTEM_HUB',
         probes: { recon: 8, survey: 8 },
         currentLocationId: 'sol',
-      } as GameState);
+      });
 
       // Launch probes in available directions
       let state = start;
@@ -199,12 +194,12 @@ describe('Probe Offline Catch-Up Verification', () => {
 
   test.each(SEEDS)('seed %s: offline probe catch-up matches live tick behavior', (seed) => {
     const base = createInitialGameState(seed);
-    const start = deepFreeze({
+    const start = deepFreeze<GameState>({
       ...base,
-      gamePhase: 'STAR_SYSTEM_HUB' as GamePhase,
+      gamePhase: 'STAR_SYSTEM_HUB',
       probes: { recon: 4, survey: 4 },
       currentLocationId: 'sol',
-    } as GameState);
+    });
 
     // Launch one probe in an available direction
     let state = start;
@@ -242,7 +237,7 @@ describe('Probe Offline Catch-Up Verification', () => {
 
 describe('Probe Engine - Purchase and Launch Constraints', () => {
   test('buyProbe only works at spaceport and deducts credits', () => {
-    const start = deepFreeze({
+    const start = deepFreeze<GameState>({
       ...createInitialGameState('sol-prime-001'),
       gamePhase: 'STAR_SYSTEM_HUB' as const,
       probes: { recon: 0, survey: 0 },
@@ -310,7 +305,7 @@ describe('Probe Engine - Purchase and Launch Constraints', () => {
       { id: 'sol~b', sourceId: 'sol', targetId: 'b', distanceLY: 4, hasPirates: false },
       { id: 'b~c', sourceId: 'b', targetId: 'c', distanceLY: 4, hasPirates: false },
     ];
-    const start = deepFreeze({
+    const start = deepFreeze<GameState>({
       ...createInitialGameState('test-seed'),
       gamePhase: 'STAR_SYSTEM_HUB' as const,
       universeNodes: nodes,
@@ -336,7 +331,7 @@ describe('Probe Engine - Purchase and Launch Constraints', () => {
     // Mid-hop
     const midHop = {
       ...withProbe,
-      gamePhase: 'IN_TRANSIT' as GamePhase,
+      gamePhase: 'IN_TRANSIT',
       activeHop: { fromNodeId: 'sol', toNodeId: 'b', remainingSeconds: 5, energyCost: 4 },
     } as GameState;
     expect(getProbeLaunchBlocker(midHop, 'recon', 'E')).toBe('wrong_phase');
@@ -356,13 +351,13 @@ describe('Probe Engine - Purchase and Launch Constraints', () => {
 describe('Probe Engine - Determinism', () => {
   test.each(SEEDS)('seed %s: probe simulation is fully deterministic', (seed) => {
     const base = createInitialGameState(seed);
-    const start = deepFreeze({
+    const start = deepFreeze<GameState>({
       ...base,
-      gamePhase: 'STAR_SYSTEM_HUB' as GamePhase,
+      gamePhase: 'STAR_SYSTEM_HUB',
       probes: { recon: 8, survey: 8 },
       credits: 5000,
       currentLocationId: 'sol',
-    } as GameState);
+    });
 
     // Launch all probes
     let state1 = start;

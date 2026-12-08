@@ -73,7 +73,7 @@ async function expectDockedActionButton(page: Page, where: string, buttonName: s
 }
 
 test.describe('Action dock layout (iOS portrait 390x844)', () => {
-  const cases: ReadonlyArray<{ name: string; state: GameState; cta: string | RegExp }> = [
+  const cases: readonly { name: string; state: GameState; cta: string | RegExp }[] = [
     { name: 'STAR_SYSTEM_HUB', state: hubSeed, cta: /Spaceport/ },
     {
       name: 'UNSAFE_RECOVERY',

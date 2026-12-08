@@ -89,7 +89,12 @@ function collectViolations(selector: string): LayoutViolation[] {
     return false;
   };
 
-  type Box = { left: number; top: number; right: number; bottom: number };
+  interface Box {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+  }
   const toBox = (r: DOMRect | Box): Box => ({
     left: r.left,
     top: r.top,
@@ -136,10 +141,16 @@ function collectViolations(selector: string): LayoutViolation[] {
     let hiddenByScroller = false;
     let hiddenByClip: Clip | null = null;
     const clips = clipsFor(el);
+    // Tightest clip first. Scrolling can bring a cut-off part into view, so once a scroller
+    // clips the control, outer ancestors only matter for the part the scroller shows: a row
+    // far down a scrollable list is not "cut" by the page root just because its unscrolled
+    // position lies past the root's bottom edge.
+    let shown = rect;
     for (const clip of clips) {
-      const cut = exceeds(rect, clip.rect);
+      const cut = exceeds(shown, clip.rect);
       if (cut && clip.scrollable) hiddenByScroller = true;
       else if (cut) hiddenByClip ??= clip;
+      shown = cut && clip.scrollable ? intersect(shown, clip.rect) : shown;
       visible = intersect(visible, clip.rect);
     }
     visible = intersect(visible, viewport);

@@ -16,6 +16,7 @@ describe('HelpBar', () => {
     render(<HelpBar text="Star system." alert={{ message: 'Expired', moreCount: 2, onDismiss }} />);
     const bar = screen.getByTestId('help-bar');
     expect(bar).toHaveAttribute('data-variant', 'alert');
+    expect(bar).toHaveTextContent('Contract Expired');
     expect(bar).toHaveTextContent('Expired (+2 more)');
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss contract alert' }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
