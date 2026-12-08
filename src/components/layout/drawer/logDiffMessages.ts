@@ -65,8 +65,8 @@ function describePhaseMilestone(entry: RawLogEntry, names: LogNames): DescribedE
         : null;
     case 'LANDED_MINING':
       return made('exploration', `Landed on ${bodyName(entry, names)}`);
-    case 'UNSAFE_RECOVERY':
-      return made('exploration', `Crash-landed on ${bodyName(entry, names)}`);
+    case 'MINING_PROBE_LANDER':
+      return made('exploration', `Probe released over ${bodyName(entry, names)}`);
     default:
       return null;
   }

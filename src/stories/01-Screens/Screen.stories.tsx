@@ -27,10 +27,6 @@ import { LandingScreen, LandingApproachActionDock } from '@/components/screens/L
 import { MiningScreen, MiningActionDock } from '@/components/screens/MiningScreen';
 import { PirateScreen, PirateScreenActionDock } from '@/components/screens/PirateScreen';
 import { PirateLossScreen, PirateLossActionDock } from '@/components/screens/PirateLossScreen';
-import {
-  UnsafeRecoveryScreen,
-  UnsafeRecoveryScreenActionDock,
-} from '@/components/screens/UnsafeRecoveryScreen';
 import { VictoryScreen, VictoryActionDock } from '@/components/screens/VictoryScreen';
 import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
 import { getPortMarket } from '@/lib/market';
@@ -105,9 +101,9 @@ function buildLogEntries(phase: string): LogEntry[] {
     case 'PIRATE_LOSS':
       push(100, 'loss_screen', 'Pirate loss screen displayed');
       break;
-    case 'UNSAFE_RECOVERY':
-      push(2000, 'landing_complete', 'Descent completed on an Unsafe body');
-      push(1000, 'ship_destroyed', 'Vessel destroyed — Cargo Hold wiped');
+    case 'MINING_PROBE_LANDER':
+      push(2000, 'descent_complete', 'Descent completed, probe released');
+      push(1000, 'landing_resolved', 'Probe anchored on a flat pad');
       break;
     case 'CODEX_VICTORY':
       push(500, 'victory_screen', 'Codex complete — all 118 elements discovered');
@@ -189,13 +185,8 @@ function phaseInitialState(phase: string): {
         discoveredElementIds: [26],
         logEntries: buildLogEntries(phase),
       };
-    case 'UNSAFE_RECOVERY':
-      return {
-        ...base,
-        cargoHold: [{ symbol: 'Fe', quantity: 12 }],
-        discoveredElementIds: [26, 79],
-        logEntries: buildLogEntries(phase),
-      };
+    case 'MINING_PROBE_LANDER':
+      return { ...base, logEntries: buildLogEntries(phase) };
     case 'CODEX_VICTORY':
       return {
         ...base,
@@ -705,6 +696,7 @@ export const PirateEncounter: Story = {
           locks={{ frequency: true, period: false }}
           remainingSeconds={6.4}
           onTune={() => {}}
+          onStep={() => () => {}}
         />
       )}
     </DemoShell>
@@ -736,35 +728,8 @@ export const PirateLoss: Story = {
   ),
 };
 
-export const UnsafeRecovery: Story = {
-  name: '12 Unsafe Recovery',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'Standard docked UNSAFE_RECOVERY screen: TopHudBar, hull-loss alert, wiped Cargo Hold summary, and preserved Credits & Codex readout in the scrollable middle; the primary Accept Tow to Spaceport CTA sits in the bottom action dock above the drawer tab bar (no modal).',
-      },
-    },
-  },
-  render: () => (
-    <DemoShell
-      phase="UNSAFE_RECOVERY"
-      actionDock={() => <UnsafeRecoveryScreenActionDock onAccept={() => {}} />}
-    >
-      {(api) => (
-        <UnsafeRecoveryScreen
-          credits={api.credits}
-          cargoHold={api.cargoHold}
-          discoveredCount={api.discoveredElementIds.length}
-          totalElements={ELEMENTS.length}
-        />
-      )}
-    </DemoShell>
-  ),
-};
-
 export const CodexVictory: Story = {
-  name: '13 Codex Victory',
+  name: '12 Codex Victory',
   parameters: {
     docs: {
       description: {

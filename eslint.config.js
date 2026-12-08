@@ -478,6 +478,77 @@ export default tseslint.config(
       ],
     },
   },
+  // ---- Determinism of minigame sims: replay must give the same verdict on every engine ----
+  {
+    files: ['src/engine/minigames/*.sim.ts'],
+    ignores: ['src/**/*.test.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...[
+          'Date',
+          'performance',
+          'requestAnimationFrame',
+          'setTimeout',
+          'setInterval',
+          'Intl',
+          'crypto',
+        ].map((name) => ({
+          name,
+          message: `${name} is not allowed in a minigame sim: replay must not depend on the device.`,
+        })),
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...[
+          'random',
+          'sin',
+          'cos',
+          'tan',
+          'asin',
+          'acos',
+          'atan',
+          'atan2',
+          'sinh',
+          'cosh',
+          'tanh',
+          'asinh',
+          'acosh',
+          'atanh',
+          'exp',
+          'expm1',
+          'log',
+          'log1p',
+          'log2',
+          'log10',
+          'pow',
+          'cbrt',
+          'hypot',
+          'fround',
+        ].map((property) => ({
+          object: 'Math',
+          property,
+          message: `Math.${property} can differ between JS engines. Sims use only + - * / sqrt abs min max floor round on integers.`,
+        })),
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "BinaryExpression[operator='**'], AssignmentExpression[operator='**=']",
+          message: '`**` can differ between JS engines; multiply instead.',
+        },
+        {
+          selector: 'WhileStatement, DoWhileStatement',
+          message: 'A sim step must terminate by construction: use a bounded for loop or no loop.',
+        },
+        {
+          selector:
+            'CallExpression[callee.property.name=/^(push|pop|splice|shift|unshift|sort|reverse)$/]',
+          message: 'Sim state is copy-on-write: use spread copies, not in-place array mutation.',
+        },
+      ],
+    },
+  },
   // ---- Code-level restrictions for the db layer ----
   {
     files: ['src/db/**/*.ts'],

@@ -135,6 +135,20 @@ describe('nextObjective phases and rules', () => {
     expect(['CONTRACT', 'WAIT_FOR_ENERGY']).toContain(route);
   });
 
+  it('keeps the body objective while the probe lander runs, not a travel suggestion', () => {
+    const orbiting = firstStateAnySeed(
+      (s) => s.gamePhase === 'ORBITING_BODY' && nextObjective(s).kind === 'SCAN_BODY'
+    );
+    const scan = nextObjective(orbiting);
+    const descending = nextObjective({ ...orbiting, gamePhase: 'MINING_PROBE_LANDER' });
+    expect(descending).toEqual(
+      expect.objectContaining({
+        kind: 'MINE',
+        bodyId: scan.kind === 'SCAN_BODY' ? scan.bodyId : '',
+      })
+    );
+  });
+
   it('keeps hint targets at the top of the ranking when no contract is pursuable', () => {
     const state = firstState(
       '259',

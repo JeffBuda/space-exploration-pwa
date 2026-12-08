@@ -22,11 +22,12 @@ import {
 import {
   GAME_CONSTANTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
-  SIGNAL_JAMMER,
   TOTAL_CODEX_ELEMENTS,
 } from './constants';
-import { INITIAL_PIRATE_AMBUSH, computeD100Roll, currentJammerRound } from './signalJammer';
-import type { EnemyWaveSpec } from './signalJammer.types';
+import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
+import { landerContext } from './minigames/lander.binding';
+import { MINIGAMES } from './minigames/registry';
+import { crashProbe, landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
 import { FULL_PERIODIC_ELEMENTS } from './universeElements';
 import { generateUniverseFromSeed, type CelestialBody } from './universeGenerator';
@@ -59,7 +60,7 @@ const PHASE_TABLE: Record<GamePhase, true> = {
   PIRATE_LOSS: true,
   ORBITING_BODY: true,
   LANDING_APPROACH: true,
-  UNSAFE_RECOVERY: true,
+  MINING_PROBE_LANDER: true,
   LANDED_MINING: true,
   CODEX_VICTORY: true,
 };
@@ -262,6 +263,10 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
     ambushTriggeredThisLeg: true,
     cargo: { Fe: 4 },
     credits: 50,
+    minigames: {
+      ...INITIAL_MINIGAMES,
+      active: { kind: 'SIGNAL_JAMMER', key: 'invariants::jammer::1', attempt: 1 },
+    },
   }),
   PIRATE_LOSS: transit({
     gamePhase: 'PIRATE_LOSS',
@@ -274,13 +279,22 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
   }),
   ORBITING_BODY: orbiting({ cargo: { Fe: 4 }, credits: 50 }),
   LANDING_APPROACH: landing({ cargo: { Fe: 4 }, credits: 50 }),
-  UNSAFE_RECOVERY: make({
-    gamePhase: 'UNSAFE_RECOVERY',
+  MINING_PROBE_LANDER: make({
+    gamePhase: 'MINING_PROBE_LANDER',
     currentLocationId: UNSAFE.systemId,
     selectedBodyId: UNSAFE.body.id,
     scannedBodyIds: [UNSAFE.body.id],
     cargo: { Fe: 4 },
     credits: 50,
+    minigames: {
+      ...INITIAL_MINIGAMES,
+      active: {
+        kind: 'MINING_PROBE_LANDER',
+        key: 'invariants::lander::1',
+        attempt: 1,
+        context: landerContext(UNSAFE.body.id, UNSAFE.body),
+      },
+    },
   }),
   LANDED_MINING: mining({ cargo: { Fe: 4 }, credits: 50 }),
   CODEX_VICTORY: make({
@@ -333,8 +347,8 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   TIME_SKIP_CLICK: { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } },
   CANCEL_HOP: { type: 'CANCEL_HOP' },
   TRIGGER_PIRATE_AMBUSH: { type: 'TRIGGER_PIRATE_AMBUSH' },
-  SET_JAMMER_TUNING: { type: 'SET_JAMMER_TUNING', payload: { frequencyHz: 2 } },
-  ACCEPT_D100_ROLL: { type: 'ACCEPT_D100_ROLL' },
+  MINIGAME_SUBMIT: { type: 'MINIGAME_SUBMIT', payload: { log: { steps: 0, events: [] } } },
+  MINIGAME_ASSIST: { type: 'MINIGAME_ASSIST' },
   PIRATE_BREACH: { type: 'PIRATE_BREACH' },
   ACKNOWLEDGE_PIRATE_LOSS: {
     type: 'ACKNOWLEDGE_PIRATE_LOSS',
@@ -343,9 +357,8 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   START_OR_ADVANCE_SCAN: { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: SAFE.body.id } },
   APPROACH_LANDING: { type: 'APPROACH_LANDING' },
   BACK_TO_SYSTEM: { type: 'BACK_TO_SYSTEM' },
-  ADVANCE_LANDING: { type: 'ADVANCE_LANDING', payload: { safety: 'Safe' } },
+  ADVANCE_LANDING: { type: 'ADVANCE_LANDING' },
   ABORT_LANDING: { type: 'ABORT_LANDING' },
-  ACCEPT_TOW_RECOVERY: { type: 'ACCEPT_TOW_RECOVERY' },
   SELECT_MINING_ELEMENT: { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } },
   ADVANCE_MINING: {
     type: 'ADVANCE_MINING',
@@ -423,9 +436,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (46 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(46);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(46);
+  it('the action table covers the whole GameAction union (45 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(45);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(45);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -473,19 +486,20 @@ describe('GamePhase reachability (all 13 phases)', () => {
     expect(s.scannedBodyIds).toContain(SAFE.body.id);
     s = go(s, { type: 'APPROACH_LANDING' });
     expect(s.gamePhase).toBe('LANDING_APPROACH');
-    s = go(s, { type: 'ADVANCE_LANDING', payload: { safety: 'Safe' } });
+    s = go(s, { type: 'ADVANCE_LANDING' });
+    expect(s.gamePhase).toBe('MINING_PROBE_LANDER');
+    s = record(landProbe(s));
     expect(s.gamePhase).toBe('LANDED_MINING');
     s = go(s, mine(3, 26));
     s = go(s, { type: 'TAKE_OFF' });
     expect(s.gamePhase).toBe('ORBITING_BODY');
 
-    // Unsafe landing → tow recovery
+    // A crashed landing returns the probe to orbit
     s = go(s, { type: 'APPROACH_LANDING' });
-    s = go(s, { type: 'ADVANCE_LANDING', payload: { safety: 'Unsafe' } });
-    expect(s.gamePhase).toBe('UNSAFE_RECOVERY');
-    s = go(s, { type: 'ACCEPT_TOW_RECOVERY' });
-    expect(s.gamePhase).toBe('SPACEPORT_WELCOME');
-    expect(s.cargo).toEqual({});
+    s = go(s, { type: 'ADVANCE_LANDING' });
+    expect(s.gamePhase).toBe('MINING_PROBE_LANDER');
+    s = record(crashProbe(s));
+    expect(s.gamePhase).toBe('ORBITING_BODY');
 
     // Warp sol → A (pirate-immune), then A → B with an ambush
     s = go(s, { type: 'UNDOCK_TO_ORBIT' });
@@ -935,13 +949,14 @@ describe('TICK', () => {
       expect(r.gamePhase).toBe('LANDING_APPROACH');
     });
 
-    it('completes on a Safe body → LANDED_MINING', () => {
+    it('completes on a Safe body → MINING_PROBE_LANDER with a Safe attempt', () => {
       const r = run(landing({ descentRemainingSeconds: 2 }), tick(5));
-      expect(r.gamePhase).toBe('LANDED_MINING');
+      expect(r.gamePhase).toBe('MINING_PROBE_LANDER');
       expect(r.descentRemainingSeconds).toBe(0);
+      expect(r.minigames.active?.context).toBe(landerContext(SAFE.body.id, SAFE.body));
     });
 
-    it('completes on an Unsafe body → UNSAFE_RECOVERY', () => {
+    it('completes on an Unsafe body → MINING_PROBE_LANDER with an Unsafe attempt', () => {
       const r = run(
         landing({
           currentLocationId: UNSAFE.systemId,
@@ -950,26 +965,32 @@ describe('TICK', () => {
         }),
         tick(5)
       );
-      expect(r.gamePhase).toBe('UNSAFE_RECOVERY');
+      expect(r.gamePhase).toBe('MINING_PROBE_LANDER');
+      expect(r.minigames.active?.context).toBe(landerContext(UNSAFE.body.id, UNSAFE.body));
     });
 
-    it('treats an unknown body as Safe', () => {
+    it('treats an unknown body as a Safe planet', () => {
       const r = run(
         landing({ selectedBodyId: 'no-such-body', descentRemainingSeconds: 1 }),
         tick(5)
       );
-      expect(r.gamePhase).toBe('LANDED_MINING');
+      expect(r.gamePhase).toBe('MINING_PROBE_LANDER');
+      expect(r.minigames.active?.context).toBe('no-such-body|Safe|planet');
     });
   });
 
   describe('PIRATE_ENCOUNTER', () => {
-    it('the jammer window shrinks each tick, and an empty window is a breach (PIRATE_LOSS)', () => {
-      const mid = run(PHASE_STATES.PIRATE_ENCOUNTER, tick(3));
-      expect(mid.pirates.jammer?.remainingSeconds).toBe(SIGNAL_JAMMER.DURATION_SECONDS - 3);
-      expect(mid.gamePhase).toBe('PIRATE_ENCOUNTER');
-      const lost = run(mid, tick(20));
-      expect(lost.pirates.jammer).toBeNull();
-      expect(lost.gamePhase).toBe('PIRATE_LOSS');
+    it('ticks never decide the ambush: the minigame runs in the UI, not on engine time', () => {
+      const after = run(PHASE_STATES.PIRATE_ENCOUNTER, tick(60));
+      expect(after.gamePhase).toBe('PIRATE_ENCOUNTER');
+      expect(after.minigames).toBe(PHASE_STATES.PIRATE_ENCOUNTER.minigames);
+    });
+
+    it('a tick re-arms an encounter that reached the phase without an active minigame', () => {
+      const orphan = { ...PHASE_STATES.PIRATE_ENCOUNTER, minigames: INITIAL_MINIGAMES };
+      const healed = run(orphan, tick(1));
+      expect(healed.minigames.active?.kind).toBe('SIGNAL_JAMMER');
+      expect(healed.minigames.active?.attempt).toBe(1);
     });
   });
 
@@ -1029,14 +1050,16 @@ describe('TIME_SKIP_CLICK', () => {
     expect(done.scannedBodyIds).toEqual([SAFE.body.id]);
   });
 
-  it('LANDING_APPROACH: finishes Safe → LANDED_MINING and Unsafe → UNSAFE_RECOVERY', () => {
-    expect(run(landing({ descentRemainingSeconds: 1 }), skip(5)).gamePhase).toBe('LANDED_MINING');
+  it('LANDING_APPROACH: finishing the descent hands over to the lander on any body', () => {
+    expect(run(landing({ descentRemainingSeconds: 1 }), skip(5)).gamePhase).toBe(
+      'MINING_PROBE_LANDER'
+    );
     const unsafe = landing({
       currentLocationId: UNSAFE.systemId,
       selectedBodyId: UNSAFE.body.id,
       descentRemainingSeconds: 1,
     });
-    expect(run(unsafe, skip(5)).gamePhase).toBe('UNSAFE_RECOVERY');
+    expect(run(unsafe, skip(5)).gamePhase).toBe('MINING_PROBE_LANDER');
   });
 
   it.each(
@@ -1078,7 +1101,7 @@ describe('CANCEL_HOP', () => {
   it('also clears an active ambush', () => {
     const r = run(PHASE_STATES.PIRATE_ENCOUNTER, { type: 'CANCEL_HOP' });
     expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(r.pirates.jammer).toBeNull();
+    expect(r.minigames.active).toBeNull();
   });
 
   it('without an activeHop is a no-op', () => {
@@ -1106,12 +1129,12 @@ describe('pirates', () => {
   });
 
   describe('TRIGGER_PIRATE_AMBUSH', () => {
-    it('fires on a non-Sol leg: PIRATE_ENCOUNTER, a flat jammer and a full window, flag set', () => {
+    it('fires on a non-Sol leg: PIRATE_ENCOUNTER, an attempt burned and keyed to the lane', () => {
       const r = run(ambushable, { type: 'TRIGGER_PIRATE_AMBUSH' });
       expect(r.gamePhase).toBe('PIRATE_ENCOUNTER');
       expect(r.ambushTriggeredThisLeg).toBe(true);
-      expect(r.pirates.jammer?.remainingSeconds).toBe(SIGNAL_JAMMER.DURATION_SECONDS);
-      expect(r.pirates.jammer?.tuning.engaged).toBe(false);
+      expect(r.minigames.active).toMatchObject({ kind: 'SIGNAL_JAMMER', attempt: 1 });
+      expect(r.minigames.attempts[`SIGNAL_JAMMER::${NODE_A}>${NODE_B}`]).toBe(1);
     });
 
     it('Sol is immune', () => {
@@ -1145,47 +1168,46 @@ describe('pirates', () => {
     });
   });
 
-  describe('SET_JAMMER_TUNING / ACCEPT_D100_ROLL / PIRATE_BREACH', () => {
-    const tune = (change: Partial<EnemyWaveSpec>): GameAction => ({
-      type: 'SET_JAMMER_TUNING',
-      payload: change,
+  describe('MINIGAME_SUBMIT / MINIGAME_ASSIST / PIRATE_BREACH', () => {
+    const encounter = PHASE_STATES.PIRATE_ENCOUNTER;
+    const active = encounter.minigames.active;
+    if (!active) throw new Error('test setup: the encounter fixture has no active minigame');
+    const submit = (log: unknown): GameAction => ({
+      type: 'MINIGAME_SUBMIT',
+      payload: { log: log as { steps: number; events: [] } },
     });
-    const wave = currentJammerRound(PHASE_STATES.PIRATE_ENCOUNTER).wave;
-    it('moving a slider engages the jammer and snaps it to the slider grid', () => {
-      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, tune({ frequencyHz: 99 }));
-      expect(r.gamePhase).toBe('PIRATE_ENCOUNTER');
-      expect(r.pirates.jammer?.tuning).toMatchObject({
-        engaged: true,
-        frequencyHz: SIGNAL_JAMMER.FREQUENCY_HZ.MAX,
-      });
-    });
-    it('locking both axes breaks free: IN_TRANSIT, round cleared, evasion counted', () => {
-      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, tune(wave));
+    it('a winning log breaks free: IN_TRANSIT, minigame cleared, evasion counted', () => {
+      const r = run(encounter, submit(MINIGAMES.SIGNAL_JAMMER.solve(active.key)));
       expect(r.gamePhase).toBe('IN_TRANSIT');
-      expect(r.pirates.jammer).toBeNull();
-      expect(r.milestones.piratesEvadedCount).toBe(
-        PHASE_STATES.PIRATE_ENCOUNTER.milestones.piratesEvadedCount + 1
-      );
+      expect(r.minigames.active).toBeNull();
+      expect(r.milestones.piratesEvadedCount).toBe(encounter.milestones.piratesEvadedCount + 1);
     });
-    it('tuning outside an ambush is inert', () => {
+    it('an empty log (AFK) or junk is a loss', () => {
+      for (const log of [{ steps: 0, events: [] }, 'junk', null, { steps: -1, events: 5 }]) {
+        const r = run(encounter, submit(log));
+        expect(r.gamePhase).toBe('PIRATE_LOSS');
+        expect(r.minigames.active).toBeNull();
+      }
+    });
+    it('submitting outside an ambush is inert', () => {
       const state = PHASE_STATES.IN_TRANSIT;
-      expect(run(state, tune(wave))).toBe(state);
+      expect(run(state, submit(MINIGAMES.SIGNAL_JAMMER.solve(active.key)))).toBe(state);
     });
-    it('ACCEPT_D100_ROLL resolves the ambush by the seeded roll and records it', () => {
-      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, { type: 'ACCEPT_D100_ROLL' });
-      const roll = computeD100Roll(PHASE_STATES.PIRATE_ENCOUNTER);
-      expect(r.pirates.lastRoll).toEqual(roll);
+    it('MINIGAME_ASSIST resolves the ambush by the seeded roll and records it', () => {
+      const r = run(encounter, { type: 'MINIGAME_ASSIST' });
+      const roll = MINIGAMES.SIGNAL_JAMMER.assistRoll(active.key);
+      expect(r.minigames.lastAssist).toEqual(roll);
       expect(r.gamePhase).toBe(roll.succeeded ? 'IN_TRANSIT' : 'PIRATE_LOSS');
-      expect(r.pirates.jammer).toBeNull();
+      expect(r.minigames.active).toBeNull();
     });
-    it('ACCEPT_D100_ROLL outside an ambush is inert', () => {
+    it('MINIGAME_ASSIST outside an ambush is inert', () => {
       const state = PHASE_STATES.IN_TRANSIT;
-      expect(run(state, { type: 'ACCEPT_D100_ROLL' })).toBe(state);
+      expect(run(state, { type: 'MINIGAME_ASSIST' })).toBe(state);
     });
-    it('PIRATE_BREACH → PIRATE_LOSS and clears the round', () => {
-      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, { type: 'PIRATE_BREACH' });
+    it('PIRATE_BREACH → PIRATE_LOSS and clears the minigame', () => {
+      const r = run(encounter, { type: 'PIRATE_BREACH' });
       expect(r.gamePhase).toBe('PIRATE_LOSS');
-      expect(r.pirates.jammer).toBeNull();
+      expect(r.minigames.active).toBeNull();
     });
   });
 
@@ -1317,39 +1339,15 @@ describe('BACK_TO_SYSTEM / ABORT_LANDING / TAKE_OFF', () => {
 });
 
 describe('ADVANCE_LANDING', () => {
-  it("'Safe' → LANDED_MINING, descent cleared", () => {
-    const r = run(landing(), { type: 'ADVANCE_LANDING', payload: { safety: 'Safe' } });
-    expect(r).toMatchObject({ gamePhase: 'LANDED_MINING', descentRemainingSeconds: 0 });
+  it('hands the descent to the lander and burns an attempt, descent cleared', () => {
+    const r = run(landing(), { type: 'ADVANCE_LANDING' });
+    expect(r).toMatchObject({ gamePhase: 'MINING_PROBE_LANDER', descentRemainingSeconds: 0 });
+    expect(r.minigames.active?.kind).toBe('MINING_PROBE_LANDER');
+    expect(Object.values(r.minigames.attempts)).toEqual([1]);
   });
-  it("'Unsafe' → UNSAFE_RECOVERY, descent cleared", () => {
-    const r = run(landing(), { type: 'ADVANCE_LANDING', payload: { safety: 'Unsafe' } });
-    expect(r).toMatchObject({ gamePhase: 'UNSAFE_RECOVERY', descentRemainingSeconds: 0 });
-  });
-});
-
-describe('ACCEPT_TOW_RECOVERY', () => {
-  it('wipes cargo, returns to the last spaceport, clears route/hop, keeps credits & codex', () => {
-    const state = make({
-      gamePhase: 'UNSAFE_RECOVERY',
-      currentLocationId: UNSAFE.systemId,
-      lastSpaceportSystemId: PORT_NODE,
-      cargo: { Fe: 9, Au: 1 },
-      credits: 77,
-      discoveredElementIds: [26, 79],
-      activeRoute: [NODE_A],
-      activeHop: hop(NODE_A, NODE_B),
-      ambushTriggeredThisLeg: true,
-    });
-    const r = run(state, { type: 'ACCEPT_TOW_RECOVERY' });
-    expect(r.gamePhase).toBe('SPACEPORT_WELCOME');
-    expect(r.cargo).toEqual({});
-    expect(r.currentLocationId).toBe(PORT_NODE);
-    expect(r.activeRoute).toEqual([]);
-    expect(r.activeHop).toBeNull();
-    expect(r.ambushTriggeredThisLeg).toBe(false);
-    expect(r.credits).toBe(77);
-    expect(r.discoveredElementIds).toEqual([26, 79]);
-    expect(r.revealedNodeIds).toContain(PORT_NODE);
+  it('is ignored outside the landing approach', () => {
+    const state = orbiting();
+    expect(run(state, { type: 'ADVANCE_LANDING' })).toBe(state);
   });
 });
 
@@ -1463,7 +1461,7 @@ describe('RESET_NEW_RUN', () => {
     routeSlots: { a: [NODE_A] },
     descentRemainingSeconds: 4,
     scanRemainingSeconds: 5,
-    pirates: { ...INITIAL_PIRATE_AMBUSH, ambushCount: 3 },
+    minigames: { ...INITIAL_MINIGAMES, attempts: { 'SIGNAL_JAMMER::a>b': 3 } },
   });
 
   it('rebuilds a fresh deterministic universe and resets all progress', () => {
@@ -1486,7 +1484,7 @@ describe('RESET_NEW_RUN', () => {
       routeSlots: {},
       descentRemainingSeconds: 0,
       scanRemainingSeconds: 0,
-      pirates: INITIAL_PIRATE_AMBUSH,
+      minigames: INITIAL_MINIGAMES,
     });
     expect(r.originalSeed).not.toBe(dirty.originalSeed);
     expect(r.universeNodes).toEqual(generateUniverseFromSeed(r.originalSeed).universeNodes);
@@ -2046,16 +2044,6 @@ describe('regression: TICK arrival records lastSpaceportSystemId', () => {
     expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(r.lastSpaceportSystemId).toBe('sol');
   });
-
-  it('a tow after a tick arrival returns to that newly recorded spaceport', () => {
-    const docked = run(finishing(PORT_NODE), tick(1));
-    const stranded = {
-      ...docked,
-      gamePhase: 'UNSAFE_RECOVERY' as const,
-      currentLocationId: NODE_A,
-    };
-    expect(run(stranded, { type: 'ACCEPT_TOW_RECOVERY' }).currentLocationId).toBe(PORT_NODE);
-  });
 });
 
 describe('regression: ACKNOWLEDGE_PIRATE_LOSS hop completion records lastSpaceportSystemId', () => {
@@ -2102,16 +2090,6 @@ describe('regression: ACKNOWLEDGE_PIRATE_LOSS hop completion records lastSpacepo
     const r = run(finished(10), ack(true));
     expect(r.gamePhase).toBe('IN_TRANSIT');
     expect(r.lastSpaceportSystemId).toBe('sol');
-  });
-
-  it('a tow after a pirate-loss arrival returns to the newly recorded spaceport', () => {
-    const docked = run(finished(0), ack(true));
-    const stranded = {
-      ...docked,
-      gamePhase: 'UNSAFE_RECOVERY' as const,
-      currentLocationId: NODE_A,
-    };
-    expect(run(stranded, { type: 'ACCEPT_TOW_RECOVERY' }).currentLocationId).toBe(PORT_NODE);
   });
 });
 

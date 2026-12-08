@@ -42,8 +42,8 @@ function LandingHeader({ bodyName, safety }: { bodyName: string; safety: 'safe' 
 }
 
 /**
- * LandingScreen — descent staging and active countdown (LANDING_APPROACH /
- * UNSAFE_RECOVERY). Pure presentational component; timer state lives in engine.
+ * LandingScreen — descent staging and active countdown (LANDING_APPROACH).
+ * Pure presentational component; timer state lives in engine.
  */
 export function LandingScreen({
   bodyName,

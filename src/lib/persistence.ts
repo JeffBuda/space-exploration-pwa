@@ -11,9 +11,8 @@
  * serialization so the pure layers stay framework-free.
  */
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
-import { INITIAL_PIRATE_AMBUSH } from '@/engine/signalJammer';
 import { deadlineBucketForSeconds } from '@/engine/contractEngine';
-import { omitKey } from '@/lib/records';
+import { withPirateDefaults } from '@/lib/saveMigrations';
 
 const DB_NAME = 'space_idle_db';
 const STORE_NAME = 'gameState';
@@ -31,7 +30,7 @@ const VALID_PHASES: readonly GamePhase[] = [
   'PIRATE_LOSS',
   'ORBITING_BODY',
   'LANDING_APPROACH',
-  'UNSAFE_RECOVERY',
+  'MINING_PROBE_LANDER',
   'LANDED_MINING',
   'CODEX_VICTORY',
 ];
@@ -157,17 +156,6 @@ function withProbeDefaults(state: unknown): unknown {
     latestRetiredProbeNotice: legacy.latestRetiredProbeNotice ?? null,
     probeChartedEdgeIds: legacy.probeChartedEdgeIds ?? [],
   };
-}
-
-/**
- * Save migration: ambushes were a countdown, then an evasion meter; they are now a Signal
- * Jammer round under `pirates`. A save frozen mid-ambush gets a fresh round on its next tick.
- */
-function withPirateDefaults(state: unknown): unknown {
-  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
-  const record = state as Record<string, unknown>;
-  const current = omitKey(omitKey(record, 'ambushRemainingSeconds'), 'evasionProgress');
-  return { ...current, pirates: current.pirates ?? INITIAL_PIRATE_AMBUSH };
 }
 
 // ── Save export / import (JSON) ───────────────────────────────────────────────

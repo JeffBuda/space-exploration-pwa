@@ -11,6 +11,8 @@
  * Zero state mutation: copy-on-write only.
  */
 import type { GameAction, GameState, GamePhase } from './gameStateMachine.types';
+import type { MinigameKind } from './minigames/minigame.types';
+import { normalizeLog } from './minigames/replay';
 
 /**
  * Where the ship is once the action has been applied. Lets the Log name the system,
@@ -24,10 +26,22 @@ export interface LogContext {
   readonly hopToId: string | null;
 }
 
+/** A submitted minigame log is logged as counts, so the 1000-entry ring stays small. */
+export interface MinigameSubmitSummary {
+  readonly type: 'MINIGAME_SUBMIT';
+  readonly payload: {
+    readonly kind: MinigameKind | null;
+    readonly events: number;
+    readonly steps: number;
+  };
+}
+
+export type LoggedAction = GameAction | MinigameSubmitSummary;
+
 export interface StateTransitionLogEntry {
   seq: number;
   timestampMs: number;
-  action: GameAction;
+  action: LoggedAction;
   fromPhase: GamePhase;
   toPhase: GamePhase;
   stateDiff: Partial<Record<string, { prev: unknown; next: unknown }>>;
@@ -97,6 +111,13 @@ function computeStateDiff(
   return diff;
 }
 
+function summarizeAction(state: GameState, action: GameAction): LoggedAction {
+  if (action.type !== 'MINIGAME_SUBMIT') return action;
+  const log = normalizeLog(action.payload.log, Number.MAX_SAFE_INTEGER);
+  const kind = state.minigames.active?.kind ?? null;
+  return { type: action.type, payload: { kind, events: log.events.length, steps: log.steps } };
+}
+
 function snapshotContext(state: GameState): LogContext {
   return {
     locationId: state.currentLocationId,
@@ -147,7 +168,7 @@ export function withStateTransitionLogging(
       const baseEntry: StateTransitionLogEntry = {
         seq,
         timestampMs: clock(),
-        action,
+        action: summarizeAction(state, action),
         fromPhase,
         toPhase,
         stateDiff: computeStateDiff(state, next),

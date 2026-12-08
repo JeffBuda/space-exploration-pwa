@@ -3,13 +3,20 @@
  * geometry contracts (browser-controls.spec.ts) and the layout audit
  * (layout-audit.spec.ts) walk exactly the same screens.
  */
-import type { GameState } from '../../../src/lib/universe';
+import type { Page } from '@playwright/test';
+import {
+  MINIGAMES,
+  jammerConfigFor,
+  landerContext,
+  type GameState,
+} from '../../../src/lib/universe';
 import {
   buildSeedState,
   getFirstNeighborId,
   getSafeSolBody,
   getSecondNeighborId,
   getUnsafeBody,
+  UAT_SEED,
 } from './universe';
 
 export const N1 = getFirstNeighborId();
@@ -17,19 +24,70 @@ export const N2 = getSecondNeighborId();
 export const UNSAFE = getUnsafeBody();
 export const SAFE = getSafeSolBody();
 
-/** The carrier a seeded Signal Jammer round asks the player to match. */
-export const JAMMER_CARRIER = { frequencyHz: 3, periodMs: 500 } as const;
+const JAMMER_KEY = 'e2e::jammer::1';
 
-/** A Signal Jammer round with a long window, so geometry checks outlast the 10s timer. */
-export const LONG_AMBUSH_PIRATES: GameState['pirates'] = {
-  ambushCount: 1,
-  jammer: {
-    wave: JAMMER_CARRIER,
-    tuning: { frequencyHz: 1, periodMs: 200, engaged: false },
-    remainingSeconds: 3600,
-  },
-  lastRoll: null,
+/** The carrier the seeded Signal Jammer run asks the player to match. */
+const carrierWave = jammerConfigFor(JAMMER_KEY).wave;
+export const JAMMER_CARRIER = {
+  frequencyHz: carrierWave.frequencyTenths / 10,
+  periodMs: carrierWave.periodMs,
+} as const;
+
+/** An active Signal Jammer run; the sim plays in the browser, the key fixes its carrier and d100. */
+export const JAMMER_RUN: GameState['minigames'] = {
+  attempts: {},
+  active: { kind: 'SIGNAL_JAMMER', key: JAMMER_KEY, attempt: 1 },
+  lastAssist: null,
 };
+
+/** The seeded key of the first landing attempt on the Unsafe body. */
+const LANDER_CONTEXT = landerContext(UNSAFE.body.id, UNSAFE.body);
+export const LANDER_KEY = `e2e::MINING_PROBE_LANDER::${LANDER_CONTEXT}::1`;
+
+/** An active Mining Probe Lander run on the Unsafe body; the key fixes its course and d100. */
+export const LANDER_RUN: GameState['minigames'] = {
+  attempts: {},
+  active: { kind: 'MINING_PROBE_LANDER', key: LANDER_KEY, attempt: 1, context: LANDER_CONTEXT },
+  lastAssist: null,
+};
+
+/** What the d100 assist rolls for the seeded landing. */
+export const LANDER_ASSIST = MINIGAMES.MINING_PROBE_LANDER.assistRoll(LANDER_KEY);
+
+/**
+ * Attempt counters that make the next landing on `body` a successful d100 roll, so a spec can
+ * descend to the lander and take the accessible route down deterministically.
+ */
+export function landingAssistWins(body: Parameters<typeof landerContext>[1] & { id: string }) {
+  const context = landerContext(body.id, body);
+  const counter = `MINING_PROBE_LANDER::${context}`;
+  for (let used = 0; used < 100; used += 1) {
+    const key = `${UAT_SEED}::${counter}::${String(used + 1)}`;
+    if (MINIGAMES.MINING_PROBE_LANDER.assistRoll(key).succeeded) {
+      return { attempts: { [counter]: used }, active: null, lastAssist: null };
+    }
+  }
+  throw new Error('no winning d100 landing in 100 attempts');
+}
+
+/**
+ * A minigame sim plays in animation-frame time, so a geometry spec that lingers on its screen
+ * would watch the run end. Handing every frame callback the same timestamp holds the run at
+ * step 0 while real timers, transitions and the drawer keep working.
+ */
+export async function holdMinigameClock(page: Page, phase: string): Promise<void> {
+  if (phase !== 'PIRATE_ENCOUNTER' && phase !== 'MINING_PROBE_LANDER') return;
+  await page.addInitScript(() => {
+    const original = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) =>
+      original(() => {
+        callback(0);
+      });
+  });
+}
+
+/** What the d100 assist rolls for the seeded run. */
+export const JAMMER_ASSIST = MINIGAMES.SIGNAL_JAMMER.assistRoll(JAMMER_KEY);
 
 export function baseSeed(overrides: Partial<GameState> = {}): GameState {
   return buildSeedState({
@@ -90,7 +148,7 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
     state: {
       ...hubSeed,
       gamePhase: 'PIRATE_ENCOUNTER',
-      pirates: LONG_AMBUSH_PIRATES,
+      minigames: JAMMER_RUN,
       activeHop: hopN1toN2,
     },
     dock: true,
@@ -111,13 +169,14 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
     dock: true,
   },
   {
-    name: 'UNSAFE_RECOVERY',
+    name: 'MINING_PROBE_LANDER',
     state: {
       ...hubSeed,
-      gamePhase: 'UNSAFE_RECOVERY',
+      gamePhase: 'MINING_PROBE_LANDER',
       currentLocationId: UNSAFE.systemId,
       selectedBodyId: UNSAFE.body.id,
       scannedBodyIds: [UNSAFE.body.id],
+      minigames: LANDER_RUN,
     },
     dock: true,
   },

@@ -1,17 +1,19 @@
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { ElementalSlider } from '@/components/elements/ElementalSlider';
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import { SignalOscilloscope } from '@/components/game/SignalOscilloscope';
+import { SignalOscilloscope, type StepSubscribe } from '@/components/game/SignalOscilloscope';
 import { SIGNAL_JAMMER } from '@/engine/constants';
-import type { EnemyWaveSpec, JammerLocks, JammerTuning } from '@/engine/signalJammer.types';
+import type { JammerLocks } from '@/engine/minigames/signalJammer.types';
+import type { TuningHz, WaveHz } from '@/lib/jammerView';
 
 export interface SignalJammerScreenProps {
-  wave: EnemyWaveSpec;
-  tuning: JammerTuning;
+  wave: WaveHz;
+  tuning: TuningHz;
   locks: JammerLocks;
   remainingSeconds: number;
-  /** Moves one or both jammer axes (the shell dispatches SET_JAMMER_TUNING). */
-  onTune: (change: Partial<EnemyWaveSpec>) => void;
+  /** Moves one or both jammer axes (the runner logs it as a minigame input). */
+  onTune: (change: Partial<WaveHz>) => void;
+  onStep: StepSubscribe;
 }
 
 const URGENT_SECONDS = 3;
@@ -24,7 +26,7 @@ function JammerHeader({ remainingSeconds }: { remainingSeconds: number }) {
         <h2 className="text-base font-semibold text-foreground">Signal Jammer</h2>
         <p className="text-label text-muted-foreground">
           Match the red carrier&apos;s frequency and period within ±
-          {Math.round(SIGNAL_JAMMER.TOLERANCE * 100)}%.
+          {SIGNAL_JAMMER.TOLERANCE_PERCENT}%.
         </p>
       </div>
       <StatusBadge tone={urgent ? 'danger' : 'caution'} aria-label="Time left">
@@ -38,7 +40,7 @@ function JammerReadout({
   wave,
   tuning,
   locks,
-}: Omit<SignalJammerScreenProps, 'onTune' | 'remainingSeconds'>) {
+}: Pick<SignalJammerScreenProps, 'wave' | 'tuning' | 'locks'>) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap justify-between gap-2 font-mono text-label text-foreground">
@@ -101,18 +103,18 @@ function JammerControls({ tuning, onTune }: Pick<SignalJammerScreenProps, 'tunin
 }
 
 /**
- * SignalJammerScreen — the pirate-encounter mini-game body. It only renders engine state
- * (carrier, jammer, locks, time left) and reports slider moves; the engine owns the clock
- * and decides when the signal is jammed or the time is up.
+ * SignalJammerScreen — the pirate-encounter mini-game body. It renders the run's state
+ * (carrier, jammer, locks, time left) and reports slider moves; the reducer replays the
+ * submitted input log and decides whether the signal was jammed.
  */
 export function SignalJammerScreen(props: SignalJammerScreenProps) {
-  const { wave, tuning, locks, remainingSeconds, onTune } = props;
+  const { wave, tuning, locks, remainingSeconds, onTune, onStep } = props;
   const percentLeft = (remainingSeconds / SIGNAL_JAMMER.DURATION_SECONDS) * 100;
   return (
     <section aria-label="Signal Jammer" className="w-full max-w-[360px] space-y-3">
       <JammerHeader remainingSeconds={remainingSeconds} />
       <ProgressMeter value={percentLeft} ariaLabel="Jamming window" />
-      <SignalOscilloscope wave={wave} tuning={tuning} />
+      <SignalOscilloscope wave={wave} tuning={tuning} onStep={onStep} />
       <JammerReadout wave={wave} tuning={tuning} locks={locks} />
       <JammerControls tuning={tuning} onTune={onTune} />
     </section>

@@ -56,9 +56,22 @@ const phaseOverrides: Record<GamePhase, Partial<GameState>> = {
   },
   ORBITING_BODY: { selectedBodyId: 'sol:p0' },
   LANDING_APPROACH: { selectedBodyId: 'sol:p0' },
-  UNSAFE_RECOVERY: { selectedBodyId: 'sol:p0' },
+  MINING_PROBE_LANDER: {
+    selectedBodyId: 'sol:p0',
+    minigames: {
+      attempts: {},
+      lastAssist: null,
+      active: { kind: 'MINING_PROBE_LANDER', key: 'flags::lander::1', attempt: 1 },
+    },
+  },
   LANDED_MINING: { selectedBodyId: 'sol:p0', miningElement: 'H' },
-  PIRATE_ENCOUNTER: {},
+  PIRATE_ENCOUNTER: {
+    minigames: {
+      attempts: {},
+      lastAssist: null,
+      active: { kind: 'SIGNAL_JAMMER', key: 'flags::jammer::1', attempt: 1 },
+    },
+  },
   PIRATE_LOSS: {},
   CODEX_VICTORY: {},
 };
@@ -72,7 +85,7 @@ const phaseMarkers: Record<GamePhase, string> = {
   IN_TRANSIT: 'Warp progress',
   ORBITING_BODY: 'Sol b',
   LANDING_APPROACH: 'Sol b',
-  UNSAFE_RECOVERY: 'Ship Destroyed', // standard docked recovery screen (no modal)
+  MINING_PROBE_LANDER: 'Start Landing',
   LANDED_MINING: 'Element to Mine',
   PIRATE_ENCOUNTER: 'Pirate Interception!',
   PIRATE_LOSS: 'Pirate Loss',
@@ -108,7 +121,7 @@ describe('FEATURE_REGISTRY manifest', () => {
       'IN_TRANSIT',
       'ORBITING_BODY',
       'LANDING_APPROACH',
-      'UNSAFE_RECOVERY',
+      'MINING_PROBE_LANDER',
       'LANDED_MINING',
       'PIRATE_ENCOUNTER',
       'PIRATE_LOSS',

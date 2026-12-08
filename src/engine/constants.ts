@@ -50,18 +50,58 @@ export const GAME_CONSTANTS = {
  */
 export const SIGNAL_JAMMER = {
   DURATION_SECONDS: 10,
-  TOLERANCE: 0.1,
+  /** Each axis must land within this percentage of the carrier. */
+  TOLERANCE_PERCENT: 10,
   /** A d100 skip roll at or above this evades; below it the pirates breach. */
   D100_SUCCESS_THRESHOLD: 50,
   FREQUENCY_HZ: { MIN: 1, MAX: 7, STEP: 0.1, TARGET_MIN: 1.5, TARGET_MAX: 6.5 },
   PERIOD_MS: { MIN: 200, MAX: 1300, STEP: 25, TARGET_MIN: 250, TARGET_MAX: 1250 },
 } as const;
 
-/** Milliseconds between `TICK` actions: idle screens, timed progress bars, the pirate reflex phase. */
+/** Fixed-step rate and log limits shared by every arcade minigame sim and its replay. */
+export const MINIGAME = {
+  STEPS_PER_SECOND: 60,
+  MAX_LOG_EVENTS: 2048,
+  MAX_INPUT_VALUES: 4,
+} as const;
+
+/**
+ * Mining Probe Lander. The sim is all integers: positions in milli-units (1/1000 of a world
+ * unit, world 400 x 500), speeds in mm/s, fuel in thousandths of a percent. Per-step values
+ * are the m/s figures divided by `MINIGAME.STEPS_PER_SECOND` and rounded once, here.
+ */
+export const LANDER = {
+  MAX_STEPS: 7200,
+  SEGMENTS: 20,
+  WORLD_WIDTH: 400_000,
+  WORLD_HEIGHT: 500_000,
+  /** World units a probe covers per metre of travel (display scale of the original prototype). */
+  UNITS_PER_METER: 2.2,
+  PROBE_HALF_WIDTH: 14_000,
+  PROBE_FOOT_OFFSET: 14_000,
+  PAD_EDGE_TOLERANCE: 3000,
+  CEILING_Y: -30_000,
+  START_Y: 55_000,
+  START_VY: 1500,
+  START_VX: 7500,
+  FUEL_FULL: 100_000,
+  /** Speed gained per step: main thruster against gravity, and the side thrusters. */
+  MAIN_ACCEL_STEP: 187,
+  SIDE_ACCEL_STEP: 107,
+  MAIN_BURN_STEP: 158,
+  SIDE_BURN_STEP: 63,
+  /** Vertical speed (mm/s) above which the telemetry shows a caution. */
+  CAUTION_VY: 12_000,
+  /** Energy lost when a landing fails; bigger on an Unsafe body. */
+  FAILURE_ENERGY_COST: { Safe: 5, Unsafe: 10 },
+  /** An assist roll at or above this lands the probe. */
+  D100_SUCCESS_THRESHOLD: 50,
+} as const;
+
+/** Milliseconds between `TICK` actions: idle screens and timed progress bars. */
 export const TICK_CADENCE_MS = {
   IDLE: 1000,
   TIMED: 250,
-  REFLEX: 100,
 } as const;
 
 /** Energy drained (clamped at 0) when pirates breach an empty cargo hold. */
