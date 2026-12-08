@@ -1,11 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { Zap } from 'lucide-react';
 import { formatRemainingTime } from '@/lib/game';
-import { GAME_CONSTANTS } from '@/engine/constants';
+import { useTapCombo } from '@/hooks/useTapCombo';
 import type { SystemSummary } from '@/lib/systemSummary';
 
 export interface StarTravelScreenProps {
@@ -105,11 +104,7 @@ export function StarTravelScreen({
 }
 
 export interface StarTravelActionDockProps {
-  /** Current combo tier for the time-skip clicker. */
-  comboTier: number;
-  /** Seconds per tap at current combo tier. */
-  secondsPerTap: number;
-  /** Fired when the player taps Go Faster (time-skip). */
+  /** Fired when the player taps Go Faster (time-skip) with the tap's combo tier. */
   onTimeSkip: (comboTier: number) => void;
   /** Fired when the player taps Cancel Hop. */
   onCancelHop: () => void;
@@ -121,28 +116,8 @@ export interface StarTravelActionDockProps {
  * - CadenceClickerButton for Go Faster
  * - Cancel Hop (Emergency Drop)
  */
-export function StarTravelActionDock({
-  comboTier,
-  secondsPerTap,
-  onTimeSkip,
-  onCancelHop,
-}: StarTravelActionDockProps) {
-  const [internalComboTier, setInternalComboTier] = useState(comboTier);
-  const [internalSecondsPerTap, setInternalSecondsPerTap] = useState(secondsPerTap);
-  const lastTapRef = useRef(0);
-
-  const handleTimeSkipTap = useCallback(() => {
-    const now = performance.now();
-    const newCombo =
-      now - lastTapRef.current > GAME_CONSTANTS.CLICKER_DECAY_MS
-        ? 0
-        : Math.min(internalComboTier + 1, 20);
-    setInternalComboTier(newCombo);
-    lastTapRef.current = now;
-    const skip = newCombo <= 0 ? 1 : Math.floor(Math.pow(1.35, newCombo));
-    setInternalSecondsPerTap(skip);
-    onTimeSkip(newCombo);
-  }, [internalComboTier, onTimeSkip]);
+export function StarTravelActionDock({ onTimeSkip, onCancelHop }: StarTravelActionDockProps) {
+  const { secondsPerTap, tap } = useTapCombo((_skipSeconds, tier) => onTimeSkip(tier));
 
   return (
     <ActionDockGrid>
@@ -151,12 +126,8 @@ export function StarTravelActionDock({
           ✕ Cancel Hop (Emergency Drop)
         </ActionButton>
       </DockBack>
-      <ActionButton
-        variant="default"
-        onClick={handleTimeSkipTap}
-        className="min-h-[48px] w-full min-w-[44px]"
-      >
-        <Zap className="mr-2 h-4 w-4" /> Go Faster ×{internalSecondsPerTap}
+      <ActionButton variant="default" onClick={tap} className="min-h-[48px] w-full min-w-[44px]">
+        <Zap className="mr-2 h-4 w-4" /> Go Faster ×{secondsPerTap}
       </ActionButton>
     </ActionDockGrid>
   );

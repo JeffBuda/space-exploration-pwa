@@ -1,14 +1,13 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { ActionButton } from './ActionButton';
 import { Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { CLICKER_DECAY_MS } from '@/lib/game';
+import { useTapCombo } from '@/hooks/useTapCombo';
 
 export interface CadenceClickerButtonProps {
   label?: string;
   /** Leading icon (default: a lightning bolt). */
   icon?: ReactNode;
-  initialComboTier?: number;
   onTap?: (skip: number, tier: number) => void;
   disabled?: boolean;
   showFeedback?: boolean;
@@ -30,65 +29,27 @@ function CadenceFeedback({
   );
 }
 
-/**
- * CadenceClickerButton — elemental button with exponential tap acceleration.
- * First tap = 1 unit, then scales via Math.pow(1.35, tier). Resets to 1
- * after >1s pause. Caps at tier 20.
- */
+/** Elemental tap button. The combo rules live in the engine (`tapCombo`); this only renders and forwards taps. */
 function CadenceClickerButton({
   label = 'Time-Skip',
   icon = <Zap className="h-4 w-4 shrink-0" />,
-  initialComboTier = 0,
   onTap,
   disabled = false,
   showFeedback = true,
   className,
 }: CadenceClickerButtonProps) {
-  const [comboTier, setComboTier] = useState(initialComboTier);
-  const [secondsPerTap, setSecondsPerTap] = useState(1);
-  const [lastTap, setLastTap] = useState(0);
-  const decayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const clearDecay = useCallback(() => {
-    if (decayTimer.current !== null) {
-      clearTimeout(decayTimer.current);
-      decayTimer.current = null;
-    }
-  }, []);
-
-  const tap = useCallback(
-    (now: number) => {
-      if (disabled) return 0;
-      clearDecay();
-      const newCombo = now - lastTap > CLICKER_DECAY_MS ? 0 : Math.min(comboTier + 1, 20);
-      setComboTier(newCombo);
-      setLastTap(now);
-      const skip = newCombo <= 0 ? 1 : Math.floor(Math.pow(1.35, newCombo));
-      setSecondsPerTap(skip);
-      decayTimer.current = setTimeout(() => {
-        setComboTier(0);
-        setSecondsPerTap(1);
-        decayTimer.current = null;
-      }, CLICKER_DECAY_MS);
-      onTap?.(skip, newCombo);
-      return skip;
-    },
-    [comboTier, lastTap, disabled, onTap, clearDecay]
-  );
-
+  const { tier, secondsPerTap, tap } = useTapCombo(onTap);
   return (
     <div className={cn('flex flex-col items-start gap-1.5', className)}>
       <ActionButton
-        onClick={() => tap(Date.now())}
+        onClick={tap}
         disabled={disabled}
         className="min-w-[140px] justify-center gap-2 text-center transition-transform active:scale-[0.98]"
       >
         {icon}
         <span>{label}</span>
       </ActionButton>
-      {showFeedback ? (
-        <CadenceFeedback comboTier={comboTier} secondsPerTap={secondsPerTap} />
-      ) : null}
+      {showFeedback ? <CadenceFeedback comboTier={tier} secondsPerTap={secondsPerTap} /> : null}
     </div>
   );
 }

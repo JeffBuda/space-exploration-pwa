@@ -80,9 +80,6 @@ export function cycleDurationForRarity(rarity: ElementRarity): number {
   return CYCLE_DURATION_SECONDS_BY_RARITY[rarity];
 }
 
-// Exponential time-skip clicker: combo tier decays to 0 after this pause.
-export const CLICKER_DECAY_MS = 800;
-
 // ── Sol celestial bodies (canonical starter system) ─────────────────────
 // Shared by the Star System Hub screen and the App shell wiring. Minable
 // elements are revealed post-scan; cycle durations follow §8 tier durations.
