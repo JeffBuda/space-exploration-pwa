@@ -3,7 +3,7 @@ import { lookup } from '@/lib/records';
 import type { GameAction, GamePhase } from '@/engine/gameStateMachine';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import { miningCycleSeconds } from '@/engine/mining';
-import { currentJammerRound } from '@/engine/signalJammer';
+import { MINIGAMES } from '@/engine/minigames/registry';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { bestHintTarget, bestLocalBody, nearestUnscanned } from './advisor';
 import { contractGoal } from './contractRules';
@@ -176,8 +176,7 @@ function decideOrbit(state: GameState): Decision {
 
 function decideDescent(state: GameState): Decision {
   if (state.descentRemainingSeconds > 0) return wait(state.descentRemainingSeconds, 'descent');
-  const safety = selectedBody(state)?.safety ?? 'Safe';
-  return decide({ type: 'ADVANCE_LANDING', payload: { safety } }, 'descent complete');
+  return decide({ type: 'ADVANCE_LANDING' }, 'descent complete');
 }
 
 /** Select the element, then tick the clock through `cycles` extraction cycles. */
@@ -235,16 +234,20 @@ function decidePirateLoss(state: GameState): Decision {
   );
 }
 
-/** Tune the jammer exactly onto the carrier: it keeps the cargo and costs nothing. */
+/** Submit the minigame oracle's winning log: it keeps the cargo and costs nothing. */
 function decideJammer(state: GameState): Decision {
-  const { wave } = currentJammerRound(state);
-  return decide(
-    {
-      type: 'SET_JAMMER_TUNING',
-      payload: { frequencyHz: wave.frequencyHz, periodMs: wave.periodMs },
-    },
-    'jam the pirate signal'
-  );
+  const { active } = state.minigames;
+  if (!active) return decide({ type: 'PIRATE_BREACH' }, 'no minigame is active: yield');
+  const log = MINIGAMES[active.kind].solve(active.key);
+  return decide({ type: 'MINIGAME_SUBMIT', payload: { log } }, 'jam the pirate signal');
+}
+
+/** Fly the oracle's winning landing: the probe touches down on a pad and mining can start. */
+function decideLander(state: GameState): Decision {
+  const { active } = state.minigames;
+  if (!active) return decide({ type: 'ADVANCE_LANDING' }, 'start the landing run');
+  const log = MINIGAMES[active.kind].solve(active.key);
+  return decide({ type: 'MINIGAME_SUBMIT', payload: { log } }, 'land the mining probe');
 }
 
 function victory(): never {
@@ -266,8 +269,7 @@ const PHASE_DECIDERS: Readonly<Record<GamePhase, Decider>> = {
   PIRATE_LOSS: decidePirateLoss,
   ORBITING_BODY: decideOrbit,
   LANDING_APPROACH: decideDescent,
-  // The tow is the only exit, and the bot never lands on an Unsafe body by choice.
-  UNSAFE_RECOVERY: () => decide({ type: 'ACCEPT_TOW_RECOVERY' }, 'accept tow to last port'),
+  MINING_PROBE_LANDER: decideLander,
   LANDED_MINING: decideMining,
   CODEX_VICTORY: victory,
 };

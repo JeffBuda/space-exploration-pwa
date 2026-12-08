@@ -43,8 +43,12 @@ import {
   handleLaunchProbe,
   handleDismissProbeNotice,
 } from './gameStateMachine.transitions';
-import { handleAcceptD100Roll, handleSetJammerTuning } from './gameStateMachine.jammer';
-import { INITIAL_PIRATE_AMBUSH } from './signalJammer';
+import {
+  INITIAL_MINIGAMES,
+  handleMinigameAssist,
+  handleMinigameSubmit,
+} from './gameStateMachine.minigames';
+import { handleAbortLanding, handleAdvanceLanding } from './gameStateMachine.lander';
 import {
   handleAcknowledgePirateLoss,
   handleCancelHop,
@@ -56,9 +60,6 @@ import {
   handleStartOrAdvanceScan,
   handleApproachLanding,
   handleBackToSystem,
-  handleAdvanceLanding,
-  handleAbortLanding,
-  handleAcceptTowRecovery,
   handleSelectMiningElement,
   handleAdvanceMining,
   handleTakeOff,
@@ -138,7 +139,7 @@ export function createInitialGameState(seed: string): GameState {
     elapsedSeconds: 0,
     descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
-    pirates: INITIAL_PIRATE_AMBUSH,
+    minigames: INITIAL_MINIGAMES,
     miningProgressSeconds: 0,
   };
 }
@@ -168,16 +169,15 @@ const HANDLERS: Record<string, StateHandler> = {
   TIME_SKIP_CLICK: (state, action) => handleTimeSkipClick(state, action),
   CANCEL_HOP: handleCancelHop,
   TRIGGER_PIRATE_AMBUSH: handleTriggerPirateAmbush,
-  SET_JAMMER_TUNING: (state, action) => handleSetJammerTuning(state, action),
-  ACCEPT_D100_ROLL: handleAcceptD100Roll,
+  MINIGAME_SUBMIT: (state, action) => handleMinigameSubmit(state, action),
+  MINIGAME_ASSIST: handleMinigameAssist,
   PIRATE_BREACH: handlePirateBreach,
   ACKNOWLEDGE_PIRATE_LOSS: (state, action) => handleAcknowledgePirateLoss(state, action),
   START_OR_ADVANCE_SCAN: (state, action) => handleStartOrAdvanceScan(state, action),
   APPROACH_LANDING: handleApproachLanding,
   BACK_TO_SYSTEM: handleBackToSystem,
-  ADVANCE_LANDING: (state, action) => handleAdvanceLanding(state, action),
+  ADVANCE_LANDING: handleAdvanceLanding,
   ABORT_LANDING: handleAbortLanding,
-  ACCEPT_TOW_RECOVERY: handleAcceptTowRecovery,
   SELECT_MINING_ELEMENT: (state, action) => handleSelectMiningElement(state, action),
   ADVANCE_MINING: (state, action) => handleAdvanceMining(state, action),
   TAKE_OFF: handleTakeOff,

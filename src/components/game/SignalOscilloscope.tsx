@@ -1,23 +1,20 @@
-import { useAnimationClock } from '@/hooks/useAnimationClock';
-import { wavePath, type WaveShape } from '@/lib/waveform';
-import type { EnemyWaveSpec, JammerTuning } from '@/engine/signalJammer.types';
+import {
+  SCOPE_HEIGHT,
+  SCOPE_WIDTH,
+  useScopePainter,
+  type StepSubscribe,
+} from '@/hooks/useScopePainter';
+import type { TuningHz, WaveHz } from '@/lib/jammerView';
+
+export type { StepSubscribe };
 
 export interface SignalOscilloscopeProps {
-  wave: EnemyWaveSpec;
-  tuning: JammerTuning;
+  wave: WaveHz;
+  tuning: TuningHz;
+  onStep: StepSubscribe;
 }
 
-const WIDTH = 360;
-const HEIGHT = 140;
-const CARRIER_AMPLITUDE = 0.8;
-
-const shapeOf = (spec: EnemyWaveSpec, amplitude: number): WaveShape => ({
-  cycles: spec.frequencyHz,
-  periodMs: spec.periodMs,
-  amplitude,
-});
-
-function describeScope(wave: EnemyWaveSpec, tuning: JammerTuning): string {
+function describeScope(wave: WaveHz, tuning: TuningHz): string {
   const green = tuning.engaged
     ? `green jammer ${tuning.frequencyHz} Hz, ${tuning.periodMs} ms`
     : 'green jammer flat';
@@ -26,38 +23,37 @@ function describeScope(wave: EnemyWaveSpec, tuning: JammerTuning): string {
 
 /**
  * SignalOscilloscope — the red pirate carrier over the green jammer trace, which stays a
- * flat line until the player first moves a slider. Both wobble gently so the scope feels live.
+ * flat line until the player first moves a slider. Both scroll with the sim's step count.
  */
-export function SignalOscilloscope({ wave, tuning }: SignalOscilloscopeProps) {
-  const timeMs = useAnimationClock();
-  const jammerAmplitude = tuning.engaged ? CARRIER_AMPLITUDE : 0;
+export function SignalOscilloscope(props: SignalOscilloscopeProps) {
+  const { carrier, jammer } = useScopePainter(props);
   return (
     <svg
       role="img"
-      aria-label={describeScope(wave, tuning)}
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      aria-label={describeScope(props.wave, props.tuning)}
+      viewBox={`0 0 ${SCOPE_WIDTH} ${SCOPE_HEIGHT}`}
       preserveAspectRatio="none"
       className="block h-[140px] w-full rounded-lg border border-border bg-card"
     >
       <line
         x1={0}
-        x2={WIDTH}
-        y1={HEIGHT / 2}
-        y2={HEIGHT / 2}
+        x2={SCOPE_WIDTH}
+        y1={SCOPE_HEIGHT / 2}
+        y2={SCOPE_HEIGHT / 2}
         className="stroke-border"
         strokeDasharray="4 4"
       />
       <path
+        ref={carrier}
         data-testid="scope-carrier"
-        d={wavePath(shapeOf(wave, CARRIER_AMPLITUDE), timeMs, WIDTH, HEIGHT)}
         className="stroke-danger"
         fill="none"
         strokeWidth={2.5}
         vectorEffect="non-scaling-stroke"
       />
       <path
+        ref={jammer}
         data-testid="scope-jammer"
-        d={wavePath(shapeOf(tuning, jammerAmplitude), timeMs, WIDTH, HEIGHT)}
         className="stroke-success"
         fill="none"
         strokeWidth={2.5}

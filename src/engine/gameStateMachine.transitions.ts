@@ -2,7 +2,7 @@
  * Handler functions for install-gate, hub, market, transit, and pirate phases.
  * Each handler is pure and copy-on-write.
  */
-import { lookup, omitKey } from '@/lib/records';
+import { omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
 import { createScopedRng } from './codexNaming';
@@ -13,14 +13,13 @@ import { bumpMilestone, INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { advanceMiningTime } from './mining';
 import { countDown } from './clock';
 import { isAmbushPending } from './pirates';
-import { INITIAL_PIRATE_AMBUSH } from './signalJammer';
-import { tickPirateEncounter } from './gameStateMachine.jammer';
+import { INITIAL_MINIGAMES, beginMinigame } from './gameStateMachine.minigames';
+import { enterLander } from './gameStateMachine.lander';
 import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import {
   applyTick,
   handleTriggerPirateAmbush,
   resolveHasSpaceport,
-  touchdown,
 } from './gameStateMachine.transit';
 import {
   advanceProbesBySeconds,
@@ -82,7 +81,7 @@ export function resetNewRun(state: GameState): GameState {
     gamePhase: 'SPACEPORT_WELCOME',
     descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
-    pirates: INITIAL_PIRATE_AMBUSH,
+    minigames: INITIAL_MINIGAMES,
     miningProgressSeconds: 0,
   };
 }
@@ -256,7 +255,6 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
 // - IN_TRANSIT: warp hop countdown, ambush trigger check
 // - ORBITING_BODY: scan countdown
 // - LANDING_APPROACH: descent countdown
-// - PIRATE_ENCOUNTER: ambush evasion tug-of-war (pirate pressure drains the meter)
 // - All phases: passive solar energy regeneration
 
 function applySolarRegen(state: GameState, deltaSeconds: number): GameState {
@@ -296,14 +294,7 @@ function tickLandingApproach(state: GameState, deltaSeconds: number): GameState 
   if (state.descentRemainingSeconds <= 0) return state;
   const remaining = countDown(state.descentRemainingSeconds, deltaSeconds);
   let next = { ...state, descentRemainingSeconds: remaining };
-  if (remaining <= 0) {
-    const bodyId = next.selectedBodyId;
-    const safety = bodyId
-      ? (lookup(next.universeBodies, next.currentLocationId)?.find((b) => b.id === bodyId)
-          ?.safety ?? 'Safe')
-      : 'Safe';
-    next = touchdown(next, safety === 'Safe');
-  }
+  if (remaining <= 0) next = enterLander(next);
   return next;
 }
 
@@ -328,17 +319,19 @@ export function handleTick(state: GameState, action: GameAction): GameState {
     case 'LANDING_APPROACH':
       next = tickLandingApproach(next, deltaSeconds);
       break;
-    case 'PIRATE_ENCOUNTER':
-      next = tickPirateEncounter(next, deltaSeconds);
-      break;
     case 'LANDED_MINING':
       next = advanceMiningTime(next, deltaSeconds);
+      break;
+    case 'PIRATE_ENCOUNTER':
+      next = state.minigames.active ? next : beginMinigame(next, 'SIGNAL_JAMMER');
+      break;
+    case 'MINING_PROBE_LANDER':
+      next = state.minigames.active ? next : enterLander(next);
       break;
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
     case 'SPACEPORT_JOB_BOARD':
-    case 'UNSAFE_RECOVERY':
     case 'PIRATE_LOSS':
     case 'CODEX_VICTORY':
     case 'INSTALL_GATE':

@@ -72,6 +72,7 @@ export default defineConfig({
           environment: 'node',
           include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],
           exclude: [
+            'src/app/**/*.test.tsx',
             'src/components/**/*.test.tsx',
             'src/App.*.test.tsx',
             'src/hooks/**/*.test.tsx',
@@ -86,6 +87,7 @@ export default defineConfig({
           name: 'jsdom',
           environment: 'jsdom',
           include: [
+            'src/app/**/*.test.tsx',
             'src/components/**/*.test.tsx',
             'src/App.*.test.tsx',
             'src/hooks/**/*.test.tsx',

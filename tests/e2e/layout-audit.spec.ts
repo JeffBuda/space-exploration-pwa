@@ -26,7 +26,13 @@ import {
   expectCleanLayout,
   expectVisibleWithoutScrolling,
 } from './helpers/layoutAudit';
-import { N1, PHASE_SCENARIOS, baseSeed, hubSeed } from './helpers/phaseScenarios';
+import {
+  N1,
+  PHASE_SCENARIOS,
+  baseSeed,
+  holdMinigameClock,
+  hubSeed,
+} from './helpers/phaseScenarios';
 
 /** Wait until an element's box is identical across consecutive frames (initial render settled). */
 async function settledBoxOf(page: Page, testId: string) {
@@ -91,6 +97,7 @@ test.describe('Layout audit self-test (negative controls)', () => {
 test.describe('Every phase x every drawer tab: nothing clipped, covered or off-screen', () => {
   for (const { name, state } of PHASE_SCENARIOS) {
     test(name, async ({ page }) => {
+      await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
       await expectCleanLayout(page, `${name} / drawer collapsed`);
       for (const tab of tabsShownIn(name)) {
@@ -151,6 +158,7 @@ test.describe('Drawer is an overlay: it never reflows screen content', () => {
     test(`${name} — dock and content stay put while the drawer opens over them`, async ({
       page,
     }) => {
+      await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
       const dockBefore = await settledBoxOf(page, 'screen-action-dock');
       const mainBefore = await settledBoxOf(page, 'screen-main');

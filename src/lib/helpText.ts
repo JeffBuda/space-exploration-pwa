@@ -60,8 +60,8 @@ const HELP_BY_PHASE: Readonly<Record<GamePhase, (state: HelpTextState) => string
   PIRATE_LOSS: fixed('Pirates took some cargo. Continue Transit to resume your hop.'),
   ORBITING_BODY: orbitingHelp,
   LANDING_APPROACH: fixed('Descending. Tap Land to speed it up, Abort Descent, or Leave.'),
-  UNSAFE_RECOVERY: fixed(
-    'Hull lost on an unsafe body. Accept the tow; credits and codex are kept.'
+  MINING_PROBE_LANDER: fixed(
+    'Fly the probe onto a flat pad, or take the d100 roll instead. A crash returns you to orbit at an energy cost.'
   ),
   LANDED_MINING: miningHelp,
   CODEX_VICTORY: fixed('Codex complete! Keep exploring in Endless Play, or start a new run.'),

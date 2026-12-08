@@ -116,6 +116,7 @@ src/
 │   ├── gameStateMachine*.ts  # Reducer, types, handlers (transitions, orbits)
 │   ├── universeGenerator.ts  # Seeded universe: systems, lanes (incl. pirated lanes), bodies
 │   ├── mining.ts / pirates.ts # Extraction timer; pirate lane + toll rules
+│   ├── minigames/    # Arcade minigames: pure *.sim.ts state machines, replay, registry (see docs/starbot/ARCHITECTURE.md)
 │   ├── routeEngine.ts, starMapDiscovery.ts, offlineProgression.ts, stateLogger.ts, …
 │   └── *.test.ts     # Engine tests, incl. endgameSimulation.test.ts (headless full playthrough)
 ├── components/
