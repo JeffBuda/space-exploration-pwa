@@ -1,5 +1,5 @@
 export function resolveDisplaySystemName(
-  inTransit: boolean,
+  inTransit: boolean | undefined,
   transitTargetName: string | undefined,
   systemName: string
 ): string {

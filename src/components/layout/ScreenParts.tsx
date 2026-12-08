@@ -13,6 +13,8 @@ interface ScreenStatusBarSlotProps {
   energy: number;
   hudTitle?: string;
   hudStats?: HudStats;
+  /** Phone `⋯` menu for the HUD's title row. */
+  menu?: ReactNode;
 }
 
 export function ScreenStatusBarSlot({
@@ -22,9 +24,15 @@ export function ScreenStatusBarSlot({
   energy,
   hudTitle,
   hudStats,
+  menu,
 }: ScreenStatusBarSlotProps) {
   if (!showStatusBar) {
-    return null;
+    // No HUD (pre-game gate): the `⋯` menu keeps its own slim row so Game stays reachable.
+    return menu ? (
+      <div className="flex shrink-0 justify-end px-2 pt-[max(var(--sat),0.5rem)] xl:hidden">
+        {menu}
+      </div>
+    ) : null;
   }
   return (
     <TopHudBar
@@ -33,6 +41,7 @@ export function ScreenStatusBarSlot({
       credits={credits}
       energy={energy}
       stats={hudStats}
+      menu={menu}
     />
   );
 }

@@ -114,7 +114,7 @@ describe('Screen shell', () => {
         <p>content</p>
       </Screen>
     );
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
     expect(onDrawerStateChange).toHaveBeenCalledTimes(1);
     expect(onDrawerStateChange).toHaveBeenCalledWith('fullscreen');
     expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');

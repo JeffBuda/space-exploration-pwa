@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { openHudMenuPanel } from '@/test/hudMenu';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GamePhase } from '@/engine/gameStateMachine.types';
 import { deepFreeze } from '@/test/deepFreeze';
@@ -31,11 +32,10 @@ function renderPhase(gamePhase: GamePhase) {
   render(<App />);
 }
 
-/** Opens the Game tab once and returns a function that clicks its Show Help Bar switch. */
+/** Opens Game from the HUD menu and returns a function that clicks its Show Help Bar switch. */
 async function openHelpBarSwitch() {
-  const drawer = screen.getByTestId('bottom-drawer');
-  await userEvent.click(within(drawer).getByRole('tab', { name: 'Game' }));
-  return () => userEvent.click(within(drawer).getByRole('switch', { name: 'Show Help Bar' }));
+  const sheet = await openHudMenuPanel('Game');
+  return () => userEvent.click(within(sheet).getByRole('switch', { name: 'Show Help Bar' }));
 }
 
 describe('Help bar', () => {
@@ -46,7 +46,7 @@ describe('Help bar', () => {
     expect(help.nextElementSibling).toBe(screen.getByTestId('screen-action-dock'));
   });
 
-  it('Game tab: hides and re-shows the help bar', async () => {
+  it('Game menu: hides and re-shows the help bar', async () => {
     renderPhase('STAR_SYSTEM_HUB');
     const clickSwitch = await openHelpBarSwitch();
     await clickSwitch();

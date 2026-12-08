@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils';
 import { type HelpBarAlert } from '@/components/elements/HelpBar';
 import type { HudStats } from '@/lib/hudStats';
 import { renderDrawerPanel, resolveTabs } from './drawer/drawerPanels';
+import { renderShellPanel } from './drawer/shellPanels';
+import { HudMenu } from './HudMenu';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useDesktopPrefs, type DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
 import { DesktopDeck } from './DesktopDeck';
@@ -110,6 +112,10 @@ function ScreenBody(props: ScreenBodyProps) {
   );
 }
 
+function isMenuPanel(tab: DrawerTabId): tab is 'game' | 'debug' {
+  return tab === 'game' || tab === 'debug';
+}
+
 /** Density scopes the compact desktop CSS; it is only set while the deck is mounted. */
 function densityAttr(isDeck: boolean, desktop: DesktopPrefsApi): string | undefined {
   return isDeck ? desktop.prefs.density : undefined;
@@ -138,7 +144,7 @@ export function Screen(props: ScreenProps) {
   const drawerState = props.drawerState ?? internalDrawerState;
   const activeTab = props.activeTab ?? internalTab;
   const displaySystemName = resolveDisplaySystemName(
-    props.inTransit ?? false,
+    props.inTransit,
     props.transitTargetName,
     systemName
   );
@@ -153,6 +159,9 @@ export function Screen(props: ScreenProps) {
   };
   const renderPanel: DrawerPanelRenderer = (tab, collapse) =>
     renderDrawerPanel(tab, drawerData, collapse);
+  const renderPhonePanel: DrawerPanelRenderer = (tab, collapse) =>
+    renderShellPanel(tab, drawerData, { onPanelChange: handleTabChange, onCollapse: collapse });
+  const menuPanels = resolveTabs(props.tabs, true).filter(isMenuPanel);
 
   return (
     <main
@@ -169,6 +178,11 @@ export function Screen(props: ScreenProps) {
         energy={energy}
         hudTitle={hudTitle}
         hudStats={props.hudStats}
+        menu={
+          isDeck ? undefined : (
+            <HudMenu panels={menuPanels} renderPanel={(p) => renderPanel(p, noop)} />
+          )
+        }
       />
       <ScreenBody
         isDeck={isDeck}
@@ -191,7 +205,7 @@ export function Screen(props: ScreenProps) {
             tabs={props.tabs}
             defaultState={props.defaultDrawerState}
             drawerData={drawerData}
-            renderPanel={renderPanel}
+            renderPanel={renderPhonePanel}
           />
         }
       >

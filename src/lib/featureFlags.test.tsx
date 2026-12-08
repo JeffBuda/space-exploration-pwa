@@ -238,7 +238,7 @@ describe('BottomDrawer tabs', () => {
     const tabBar = renderToString(
       <BottomDrawer tabs={getVisibleDrawerTabs(false)} drawerData={{}} />
     );
-    expect(tabBar).toMatch(/aria-label="Log"/); // log tab trigger visible by default
+    expect(tabBar).toMatch(/aria-label="Comms"/); // StarBot and Log live behind the Comms tab
     expect(tabBar).not.toMatch(/>WIP</); // no WIP badges
   });
 
@@ -246,7 +246,7 @@ describe('BottomDrawer tabs', () => {
     const tabBar = renderToString(
       <BottomDrawer tabs={getVisibleDrawerTabs(false)} drawerData={{}} />
     );
-    expect(tabBar).toMatch(/aria-label="Log"/); // log tab trigger visible by default
+    expect(tabBar).toMatch(/aria-label="Comms"/); // StarBot and Log live behind the Comms tab
     expect(tabBar).not.toMatch(/>WIP</); // no WIP badge on the Log tab trigger
 
     const emptyLogPanel = renderToString(

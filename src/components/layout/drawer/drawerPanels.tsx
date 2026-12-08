@@ -178,7 +178,7 @@ export function renderDrawerPanel(
   }
 }
 
-function renderAchievementsPanel(data: BottomDrawerTabData) {
+export function renderAchievementsPanel(data: BottomDrawerTabData) {
   const empty: AchievementsViewModel = {
     items: [],
     unlockedCount: 0,

@@ -1,0 +1,77 @@
+import { useState } from 'react';
+import { MoreHorizontal } from 'lucide-react';
+import { ActionButton } from '@/components/elements/ActionButton';
+import { ModalSheet } from '@/components/elements/ModalSheet';
+import type { DrawerTabId } from '@/lib/featureFlags';
+
+type MenuPanel = Extract<DrawerTabId, 'game' | 'debug'>;
+
+const MENU_LABELS: Record<MenuPanel, string> = { game: 'Game', debug: 'Developer' };
+
+export interface HudMenuProps {
+  /** Which of Game / Developer this build offers, in menu order. */
+  panels: readonly MenuPanel[];
+  renderPanel: (panel: MenuPanel) => React.ReactNode;
+}
+
+function MenuChoices({
+  panels,
+  onPick,
+}: {
+  panels: readonly MenuPanel[];
+  onPick: (p: MenuPanel) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      {panels.map((panel) => (
+        <ActionButton key={panel} variant="outline" onClick={() => onPick(panel)}>
+          {MENU_LABELS[panel]}
+        </ActionButton>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * HudMenu — the `⋯` button in the phone HUD. It opens a sheet that leads to Game (save, export,
+ * import, new run) and Developer (Debug), which no longer sit on the tab bar.
+ */
+export function HudMenu({ panels, renderPanel }: HudMenuProps) {
+  const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState<MenuPanel | null>(null);
+  const close = (next: boolean) => {
+    setOpen(next);
+    if (!next) setPanel(null);
+  };
+  return (
+    <>
+      <ActionButton
+        variant="ghost"
+        iconOnly
+        aria-label="More options"
+        className="-my-2 shrink-0 xl:hidden"
+        onClick={() => setOpen(true)}
+      >
+        <MoreHorizontal className="h-5 w-5" />
+      </ActionButton>
+      <ModalSheet
+        open={open}
+        onOpenChange={close}
+        title={panel ? MENU_LABELS[panel] : 'More'}
+        primaryActionLabel=""
+        secondaryActionLabel=""
+      >
+        {panel ? (
+          <>
+            <ActionButton variant="ghost" onClick={() => setPanel(null)}>
+              Back
+            </ActionButton>
+            {renderPanel(panel)}
+          </>
+        ) : (
+          <MenuChoices panels={panels} onPick={setPanel} />
+        )}
+      </ModalSheet>
+    </>
+  );
+}

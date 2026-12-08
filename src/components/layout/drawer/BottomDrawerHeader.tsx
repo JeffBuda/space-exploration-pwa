@@ -2,15 +2,15 @@ import { useCallback, useState } from 'react';
 import { ChevronUp, X } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { cn } from '@/lib/utils';
-import type { DrawerTabId } from '@/lib/featureFlags';
-import { TAB_ICONS, TAB_LABELS } from './tabMeta';
+import type { ShellTabId } from '@/lib/shellTabs';
+import { SHELL_TAB_ICONS, SHELL_TAB_LABELS } from './tabMeta';
 
 const SWIPE_THRESHOLD_PX = 40;
 
 type DrawerHeight = 'half' | 'full';
 
 interface BottomDrawerHeaderProps {
-  activeTab: DrawerTabId;
+  activeTab: ShellTabId;
   height: DrawerHeight;
   onCollapse: () => void;
   onToggleHeight: () => void;
@@ -52,7 +52,7 @@ export function BottomDrawerHeader({
   onToggleHeight,
 }: BottomDrawerHeaderProps) {
   const [pointerStartY, setPointerStartY] = useState<number | null>(null);
-  const Icon = TAB_ICONS[activeTab];
+  const Icon = SHELL_TAB_ICONS[activeTab];
 
   const handlePointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -78,7 +78,7 @@ export function BottomDrawerHeader({
       />
       <span className="flex min-w-0 items-center gap-2 text-base font-bold text-primary">
         <Icon className="h-5 w-5 shrink-0" />
-        <span className="truncate">{TAB_LABELS[activeTab]}</span>
+        <span className="truncate">{SHELL_TAB_LABELS[activeTab]}</span>
       </span>
       <span className="flex shrink-0 items-center gap-1">
         <DrawerHeightToggle height={height} onToggle={onToggleHeight} />

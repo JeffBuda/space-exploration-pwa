@@ -42,3 +42,16 @@ for (const width of WIDTHS) {
     expect(new Set(heights.values()).size, JSON.stringify([...heights])).toBe(1);
   });
 }
+
+test('the HUD menu button is a 44px target reachable from every phase but the install gate', async ({
+  page,
+}) => {
+  for (const scenario of PHASE_SCENARIOS) {
+    await seedGameRun(page, { state: scenario.state, lastTimestampMs: Date.now() });
+    const more = page.getByRole('button', { name: 'More options', exact: true });
+    await expect(more).toBeVisible();
+    const box = await more.boundingBox();
+    expect(box?.width, `${scenario.name} width`).toBeGreaterThanOrEqual(44);
+    expect(box?.height, `${scenario.name} height`).toBeGreaterThanOrEqual(44);
+  }
+});

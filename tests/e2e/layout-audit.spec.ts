@@ -57,9 +57,10 @@ async function boxOf(page: Page, testId: string) {
   return box;
 }
 
-/** The install gate's drawer omits the progress-only Goals tab; every game phase shows all seven. */
+/** Tabs that open a panel. The install gate has no Missions (progress-only); `Here` just closes. */
 function tabsShownIn(phase: string): readonly DrawerTabName[] {
-  return phase === 'INSTALL_GATE' ? DRAWER_TABS.filter((tab) => tab !== 'Goals') : DRAWER_TABS;
+  const panels = DRAWER_TABS.filter((tab) => tab !== 'Here');
+  return phase === 'INSTALL_GATE' ? panels.filter((tab) => tab !== 'Missions') : panels;
 }
 
 test.describe('Layout audit self-test (negative controls)', () => {
@@ -122,11 +123,11 @@ test.describe('Collapsed drawer', () => {
 });
 
 test.describe('Collapsed drawer tab hitboxes (390x844 portrait)', () => {
-  test('all seven tab triggers keep a 44x44 touch target and fit without wrapping', async ({
+  test('all five tab triggers keep a 44x44 touch target and fit without wrapping', async ({
     page,
   }) => {
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    expect(DRAWER_TABS).toHaveLength(7);
+    expect(DRAWER_TABS).toHaveLength(5);
     for (const tab of DRAWER_TABS) {
       const box = await page.getByRole('tab', { name: tab, exact: true }).boundingBox();
       if (!box) throw new Error(`tab ${tab} missing`);
@@ -153,7 +154,7 @@ test.describe('Drawer is an overlay: it never reflows screen content', () => {
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
       const dockBefore = await settledBoxOf(page, 'screen-action-dock');
       const mainBefore = await settledBoxOf(page, 'screen-main');
-      for (const tab of ['Cargo', 'Nav'] as const) {
+      for (const tab of ['Hold', 'Map'] as const) {
         await pressDrawerTab(page, tab);
         expect((await boxOf(page, 'bottom-drawer')).height).toBeGreaterThan(
           dockBefore.height + 100
@@ -176,7 +177,7 @@ test.describe('Drawer is an overlay: it never reflows screen content', () => {
 
   test('an open drawer is painted above the screen content (z-order)', async ({ page }) => {
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Cargo');
+    await pressDrawerTab(page, 'Hold');
     const dock = await boxOf(page, 'screen-action-dock');
     const topmostInsideDrawer = await page.evaluate(
       ({ x, y }) =>
@@ -220,7 +221,7 @@ test.describe('Nav tab route actions', () => {
 
   test('Clear and Engage warp are visible without scrolling', async ({ page }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Nav');
+    await pressDrawerTab(page, 'Map');
     await expectVisibleWithoutScrolling(
       page.getByRole('button', { name: 'Clear', exact: true }),
       'Nav tab Clear'
@@ -233,7 +234,7 @@ test.describe('Nav tab route actions', () => {
 
   test('pressing Engage warp engages warp and closes the drawer', async ({ page }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Nav');
+    await pressDrawerTab(page, 'Map');
     await page.getByRole('button', { name: 'Engage warp', exact: true }).click();
     await waitForDrawerSettled(page);
     await expect(page.getByTestId('top-hud-bar')).toContainText('Traveling');

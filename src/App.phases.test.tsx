@@ -119,7 +119,7 @@ describe('STAR_SYSTEM_HUB', () => {
     // The drawer overlays the screen (content stays mounted, inert) on the Nav tab.
     expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');
     const drawer = screen.getByTestId('bottom-drawer');
-    expect(within(drawer).getByRole('tab', { name: 'Nav', selected: true })).toBeInTheDocument();
+    expect(within(drawer).getByRole('tab', { name: 'Map', selected: true })).toBeInTheDocument();
     expect(within(drawer).getByTestId('star-map-canvas')).toBeInTheDocument();
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
   });
