@@ -34,7 +34,7 @@ export function CommsPanel({
         value={panel}
         options={COMMS_OPTIONS}
         onChange={(next) => {
-          if (next) ctx.onPanelChange(next as DrawerTabId);
+          if (next === 'chat' || next === 'log') ctx.onPanelChange(next);
         }}
         className="shrink-0 border-b border-border p-2"
       />

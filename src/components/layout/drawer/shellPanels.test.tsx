@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { DeliveryItem } from '@/lib/contractView';
+import { deliveryItem } from '@/test/deliveryItem';
 import { renderShellPanel } from './shellPanels';
 
 const ctx = () => ({ onPanelChange: vi.fn(), onCollapse: vi.fn() });
-const ITEM = { contract: { id: 'c1' }, atDestination: false } as unknown as DeliveryItem;
+const ITEM = deliveryItem();
 
 describe('renderShellPanel', () => {
   it('Hold shows the cargo and never the contracts', () => {
@@ -38,7 +38,7 @@ describe('renderShellPanel', () => {
     expect(screen.getByText('Log Empty')).toBeInTheDocument();
   });
 
-  it('other panels render as before', () => {
+  it('other panels render unchanged', () => {
     render(renderShellPanel('game', {}, ctx()));
     expect(screen.getByText('Game Utilities')).toBeInTheDocument();
   });

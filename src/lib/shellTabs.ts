@@ -13,11 +13,11 @@ const SHELL_PANELS: Readonly<Record<Exclude<ShellTabId, 'here'>, readonly Drawer
   comms: ['chat', 'log'],
 };
 
+const PANEL_TABS = ['map', 'hold', 'missions', 'comms'] as const;
+
 /** Game and Debug live in the HUD's `⋯` menu, not on the tab bar. */
 export function shellTabFor(panel: DrawerTabId): ShellTabId {
-  const found = (Object.keys(SHELL_PANELS) as Exclude<ShellTabId, 'here'>[]).find((tab) =>
-    SHELL_PANELS[tab].includes(panel)
-  );
+  const found = PANEL_TABS.find((tab) => SHELL_PANELS[tab].includes(panel));
   return found ?? 'here';
 }
 

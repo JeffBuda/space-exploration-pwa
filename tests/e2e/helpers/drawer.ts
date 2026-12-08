@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-/** Phone tab-bar labels as exposed via aria-label on the tab triggers. */
+/** Phone tab-bar labels as exposed by the aria-label on the tab triggers. */
 export type DrawerTabName = 'Here' | 'Map' | 'Hold' | 'Missions' | 'Comms';
 
 export const DRAWER_TABS: readonly DrawerTabName[] = ['Here', 'Map', 'Hold', 'Missions', 'Comms'];

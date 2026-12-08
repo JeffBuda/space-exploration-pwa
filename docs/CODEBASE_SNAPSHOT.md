@@ -52,6 +52,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/DesktopSettings.tsx`
 - `src/components/layout/DockedConsoleTabs.tsx`
 - `src/components/layout/DrawerGripper.tsx`
+- `src/components/layout/HudMenu.tsx`
 - `src/components/layout/PwaUpdateBanner.tsx`
 - `src/components/layout/Screen.tsx`
 - `src/components/layout/ScreenParts.tsx`
@@ -68,12 +69,15 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/drawer/GameTab.tsx`
 - `src/components/layout/drawer/LogTab.tsx`
 - `src/components/layout/drawer/NavTab.tsx`
+- `src/components/layout/drawer/ShellPanelParts.tsx`
+- `src/components/layout/drawer/ShellTabTrigger.tsx`
 - `src/components/layout/drawer/drawerPanels.tsx`
 - `src/components/layout/drawer/logDiffMessages.ts`
 - `src/components/layout/drawer/logFormat.ts`
 - `src/components/layout/drawer/logMessageParts.ts`
 - `src/components/layout/drawer/logMessages.ts`
 - `src/components/layout/drawer/logTypes.ts`
+- `src/components/layout/drawer/shellPanels.tsx`
 - `src/components/layout/drawer/tabMeta.ts`
 - `src/components/map/MapGlyph.tsx`
 - `src/components/map/MapModeSwitcher.tsx`
@@ -205,6 +209,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/records.ts`
 - `src/lib/registerServiceWorker.ts`
 - `src/lib/saveScheduler.ts`
+- `src/lib/shellTabs.ts`
 - `src/lib/shipCopilotParser.ts`
 - `src/lib/snapToStep.ts`
 - `src/lib/starmap.ts`
@@ -230,7 +235,9 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/test/autopilotWalk.ts`
 - `src/test/copilotFixture.ts`
 - `src/test/deepFreeze.ts`
+- `src/test/deliveryItem.ts`
 - `src/test/discoveryInvariants.ts`
+- `src/test/hudMenu.ts`
 - `src/test/mapDom.ts`
 - `src/test/pirateHelpers.ts`
 - `src/test/setupDom.ts`

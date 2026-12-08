@@ -5,7 +5,7 @@ import { CommsPanel, MissionsPanel, type ShellPanelContext } from './ShellPanelP
 
 /**
  * The phone drawer's panels. Hold shows the cargo only, Missions adds the contracts to the Goals
- * and Codex, and Comms puts StarBot and the Log behind a pill toggle. Anything else renders as is.
+ * and Codex, and Comms puts StarBot and the Log behind a pill toggle. Other panels are unchanged.
  */
 export function renderShellPanel(
   panel: DrawerTabId,

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { RouteSummary } from '@/engine/mapTypes';
-import type { DeliveryItem } from '@/lib/contractView';
+import { deliveryItem } from '@/test/deliveryItem';
 import { BottomDrawer, type DrawerState } from './BottomDrawer';
 
 const ROUTE: RouteSummary = {
@@ -226,15 +226,8 @@ describe('BottomDrawer overlay', () => {
 });
 
 describe('BottomDrawer phone tabs', () => {
-  const READY = {
-    contract: { id: 'c1' },
-    atDestination: true,
-  } as unknown as DeliveryItem;
-  const BLOCKED = {
-    contract: { id: 'c2' },
-    atDestination: true,
-    blockReason: 'No cargo',
-  } as unknown as DeliveryItem;
+  const READY = deliveryItem({ atDestination: true });
+  const BLOCKED = deliveryItem({ atDestination: true, blockReason: 'No cargo' });
 
   it('Here collapses an open drawer and is the active tab while it is closed', async () => {
     render(<Harness />);
