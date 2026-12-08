@@ -31,7 +31,6 @@ export function ScrollableList({
   return (
     <ScrollRegion
       data-testid="scrollable-list"
-      role="region"
       aria-label={ariaLabel}
       className={cn(
         horizontal ? 'flex flex-nowrap overflow-x-scroll' : 'flex flex-col overflow-y-scroll',

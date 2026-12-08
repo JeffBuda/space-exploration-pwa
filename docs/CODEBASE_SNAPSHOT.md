@@ -109,6 +109,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/screens/VictoryScreen.tsx`
 - `src/components/screens/WelcomeBackModal.tsx`
 - `src/components/screens/WelcomeScreen.tsx`
+- `src/components/ui/ScrollRegion.tsx`
 - `src/components/ui/ScrollableList.tsx`
 - `src/components/ui/badge.tsx`
 - `src/components/ui/badgeVariants.ts`
