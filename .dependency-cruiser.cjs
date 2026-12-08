@@ -4,12 +4,29 @@
  *
  *   types -> constants -> engine -> hooks -> components -> app/ -> App.tsx
  *
+ * `playkit/` and `starbot/` are the framework-free StarBot layers (docs/starbot/ARCHITECTURE.md):
+ *   engine types and constants -> playkit -> starbot -> hooks -> components
+ * They never import the reducer, persistence or an npm package.
+ *
  * `lib/` is the shared helper layer: it sits beside the engine (engine imports
  * lib/game, lib re-exports engine types) and below hooks/components/App.
  * Type-only imports are still checked: a type cycle is still a cycle.
  */
 
-const UPPER = '^src/(hooks|components|app|stories|App\.tsx|main\.tsx)';
+const UPPER = '^src/(hooks|components|app|stories|playkit|starbot|App\.tsx|main\.tsx)';
+const ABOVE_STARBOT = '^src/(hooks|components|app|stories|App\.tsx|main\.tsx)';
+const ENGINE_TYPES_AND_CONSTANTS = '^src/engine/((.+\.types)|mapTypes|constants)\.ts$';
+const PERSISTENCE = '^src/lib/(persistence|logStorage)';
+const NOT_LOCAL_CODE = [
+  'npm',
+  'npm-dev',
+  'npm-optional',
+  'npm-peer',
+  'npm-bundled',
+  'npm-no-pkg',
+  'npm-unknown',
+  'core',
+];
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -62,6 +79,39 @@ module.exports = {
       comment: 'components/ must not import app/, App or the entry point.',
       from: { path: '^src/components/', pathNot: '\.test\.tsx?$' },
       to: { path: '^src/(app|App\.tsx|main\.tsx)' },
+    },
+    {
+      name: 'playkit-framework-free',
+      severity: 'error',
+      comment:
+        'playkit/ reads engine state only: no hooks, components, app, starbot or persistence.',
+      from: { path: '^src/playkit/', pathNot: '\.test\.tsx?$' },
+      to: { path: [ABOVE_STARBOT, '^src/starbot/', PERSISTENCE] },
+    },
+    {
+      name: 'playkit-no-packages',
+      severity: 'error',
+      comment: 'playkit/ imports no npm package: it must stay pure and portable.',
+      from: { path: '^src/playkit/', pathNot: '\.test\.tsx?$' },
+      to: { dependencyTypes: NOT_LOCAL_CODE },
+    },
+    {
+      name: 'starbot-no-engine-write-path',
+      severity: 'error',
+      comment:
+        'starbot/ may import engine types and constants only, so it can never reach the reducer. It also has no hooks, components or persistence.',
+      from: { path: '^src/starbot/', pathNot: '\.test\.tsx?$' },
+      to: {
+        path: ['^src/engine/', ABOVE_STARBOT, PERSISTENCE],
+        pathNot: ENGINE_TYPES_AND_CONSTANTS,
+      },
+    },
+    {
+      name: 'starbot-no-packages',
+      severity: 'error',
+      comment: 'starbot/ imports no npm package: it must stay pure and portable.',
+      from: { path: '^src/starbot/', pathNot: '\.test\.tsx?$' },
+      to: { dependencyTypes: NOT_LOCAL_CODE },
     },
     {
       name: 'production-not-importing-tests',

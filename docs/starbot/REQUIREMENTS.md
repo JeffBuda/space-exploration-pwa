@@ -16,9 +16,9 @@ Each row has an ID, one sentence, a status, and a workstream. See `README.md` fo
 
 | ID      | Requirement                                                                                                         | Status  | WS    |
 | ------- | ------------------------------------------------------------------------------------------------------------------- | ------- | ----- |
-| ARC-001 | `src/starbot/` must not import the reducer or `createInitialGameState`. Its only write path is `dispatch`.          | PLANNED | W2,W3 |
-| ARC-002 | `src/playkit/` and `src/starbot/` must not use `Date`, `performance`, timers, `fetch`, storage, `window`, or React. | PLANNED | W2,W3 |
-| ARC-003 | `src/engine/` must not import `playkit`, `starbot`, hooks, or components.                                           | PLANNED | W2    |
+| ARC-001 | `src/starbot/` must not import the reducer or `createInitialGameState`. Its only write path is `dispatch`.          | DONE    | W2,W3 |
+| ARC-002 | `src/playkit/` and `src/starbot/` must not use `Date`, `performance`, timers, `fetch`, storage, `window`, or React. | DONE    | W2,W3 |
+| ARC-003 | `src/engine/` must not import `playkit`, `starbot`, hooks, or components.                                           | DONE    | W2    |
 | ARC-004 | An `Interpreter(utterance, TurnContext) -> Interpretation` seam must allow a rules, small-LM, or LLM backend.       | PLANNED | W9    |
 | ARC-005 | The tool schema for an LLM must be generated from the intent registry.                                              | PLANNED | W6    |
 | ARC-006 | The intent registry must be an exhaustive `Record<GameAction['type'], Intent \| 'internal'>`.                       | PLANNED | W3    |
@@ -136,7 +136,7 @@ Each row has an ID, one sentence, a status, and a workstream. See `README.md` fo
 | SES-002 | Records must use the run seed as a key. A new run must not inherit an old transcript.                   | PLANNED | W10 |
 | SES-003 | The store must keep at most 50 turns. A pending proposal must expire after a reload.                    | PLANNED | W10 |
 | SES-004 | Wiping the session store must leave `GameState` identical. The save export must have no session fields. | PLANNED | W10 |
-| SES-005 | A dependency rule must stop `starbot` from importing `lib/persistence`.                                 | PLANNED | W2  |
+| SES-005 | A dependency rule must stop `starbot` from importing `lib/persistence`.                                 | DONE    | W2  |
 
 ## TST: Tests
 
@@ -146,16 +146,16 @@ Each row has an ID, one sentence, a status, and a workstream. See `README.md` fo
 | TST-002 | Contract tests must cover the intent ledger, example round-trips, dead ends, fog honesty, and speech hygiene. | PLANNED | W3  |
 | TST-003 | Playthrough suites a to g (see `TESTING.md`) must run in the Engine test job and reach victory.               | PLANNED | W11 |
 | TST-004 | A toggle test must switch accessibility mode at every game phase and prove that game state is unchanged.      | PLANNED | W11 |
-| TST-005 | New and changed lines must have at least 85% coverage. `playkit` and `starbot` need 90% lines, 85% branches.  | PLANNED | W2  |
+| TST-005 | New and changed lines must have at least 85% coverage. `playkit` and `starbot` need 90% lines, 85% branches.  | DONE    | W2  |
 | TST-006 | A determinism matrix must run the playthroughs under two `TZ` and `LANG` pairs.                               | PLANNED | W11 |
 
 ## GRD and PRC
 
 | ID      | Requirement                                                                                    | Status   | WS  |
 | ------- | ---------------------------------------------------------------------------------------------- | -------- | --- |
-| GRD-001 | The Tier 1 guards in `GUARDS.md` must be active before any StarBot feature code.               | PLANNED  | W2  |
+| GRD-001 | The Tier 1 guards in `GUARDS.md` must be active before any StarBot feature code.               | DONE     | W2  |
 | GRD-002 | The Tier 2 guards must be active with the Phase 0 skeleton.                                    | PLANNED  | W3  |
-| GRD-003 | The comment policy in `GUARDS.md` must apply to new code.                                      | PLANNED  | W2  |
+| GRD-003 | The comment policy in `GUARDS.md` must apply to new code.                                      | DONE     | W2  |
 | PRC-001 | Each PR must pass the CLAUDE.md checklist and run `pr-audit-handoff`. Each PR must be a Draft. | ACTIVE   | all |
 | PRC-002 | Each workstream must have a handoff prompt in `HANDOFF.md` that stands alone.                  | ACTIVE   | all |
 | PRC-003 | No agent can merge a PR without the owner saying so.                                           | ACTIVE   | all |

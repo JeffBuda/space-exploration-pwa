@@ -57,6 +57,11 @@ export default defineConfig({
         'src/vite-env.d.ts',
         'src/test/**',
       ],
+      // The framework-free StarBot layers carry their own floor (docs/starbot/GUARDS.md, TST-005).
+      thresholds: {
+        'src/playkit/**': { lines: 90, branches: 85 },
+        'src/starbot/**': { lines: 90, branches: 85 },
+      },
     },
     projects: [
       {

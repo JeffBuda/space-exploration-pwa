@@ -6,23 +6,34 @@ Guards are automatic checks that block low-quality code. Tests are the strongest
 
 | ID      | Guard                                                                                                                                   | Status  |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| GRD-010 | ESLint `boundaries` knows `playkit` and `starbot`. `starbot` cannot import the reducer.                                                 | PLANNED |
-| GRD-011 | `dependency-cruiser` has the same rules. Pure layers cannot import `node_modules` packages.                                             | PLANNED |
-| GRD-012 | Purity bans in `playkit` and `starbot`: `Date`, `performance`, timers, `fetch`, `crypto`, storage, `window`, `document`, `Math.random`. | PLANNED |
-| GRD-013 | Ban `toLocaleString()` with no locale and `Intl.*` in `playkit` and `starbot`.                                                          | PLANNED |
-| GRD-014 | `consistent-type-assertions: never` in `playkit` and `starbot`, except `as const`.                                                      | PLANNED |
-| GRD-015 | `eslint-plugin-vitest`: no focused, disabled, empty, or conditional tests. This is the only new dependency (D-017).                     | PLANNED |
-| GRD-016 | Coverage floors by folder: `playkit` and `starbot` need 90% lines and 85% branches. The diff gate stays.                                | PLANNED |
-| GRD-017 | A ratchet script counts `eslint-disable`, `@ts-expect-error`, `as` casts, and `!` assertions. The count must not rise.                  | PLANNED |
-| GRD-018 | `no-warning-comments` for `TODO`, `FIXME`, and `XXX`. `no-console` in `src`.                                                            | PLANNED |
-| GRD-019 | A handoff lint checks each `docs/starbot/handoff/W*.md` for the required sections and front matter.                                     | PLANNED |
-| GRD-020 | An ownership gate: a PR from branch `wN/...` can change only the files in `owns` of `handoff/WN.md`, plus `docs/starbot/**`.            | PLANNED |
-| GRD-021 | Fix the `Math.random` lint message. It names `src/utils/rng.ts`, which does not exist. It must name `createScopedRng`.                  | PLANNED |
-| GRD-022 | A comment-density check for `playkit` and `starbot`.                                                                                    | PLANNED |
-| GRD-023 | One `npm run guards` command runs the new script checks. CI runs it in one job. The `pr-audit-handoff` skill calls it.                  | PLANNED |
+| GRD-010 | ESLint `boundaries` knows `playkit` and `starbot`. `starbot` cannot import the reducer.                                                 | DONE    |
+| GRD-011 | `dependency-cruiser` has the same rules. Pure layers cannot import `node_modules` packages.                                             | DONE    |
+| GRD-012 | Purity bans in `playkit` and `starbot`: `Date`, `performance`, timers, `fetch`, `crypto`, storage, `window`, `document`, `Math.random`. | DONE    |
+| GRD-013 | Ban `toLocaleString()` with no locale and `Intl.*` in `playkit` and `starbot`.                                                          | DONE    |
+| GRD-014 | `consistent-type-assertions: never` in `playkit` and `starbot`, except `as const`.                                                      | DONE    |
+| GRD-015 | `eslint-plugin-vitest`: no focused, disabled, empty, or conditional tests. This is the only new dependency (D-017).                     | DONE    |
+| GRD-016 | Coverage floors by folder: `playkit` and `starbot` need 90% lines and 85% branches. The diff gate stays.                                | DONE    |
+| GRD-017 | A ratchet script counts `eslint-disable`, `@ts-expect-error`, `as` casts, and `!` assertions. The count must not rise.                  | DONE    |
+| GRD-018 | `no-warning-comments` for `TODO`, `FIXME`, and `XXX`. `no-console` in `src`.                                                            | DONE    |
+| GRD-019 | A handoff lint checks each `docs/starbot/handoff/W*.md` for the required sections and front matter.                                     | DONE    |
+| GRD-020 | An ownership gate: a PR from branch `wN/...` can change only the files in `owns` of `handoff/WN.md`, plus `docs/starbot/**`.            | DONE    |
+| GRD-021 | Fix the `Math.random` lint message. It names `src/utils/rng.ts`, which does not exist. It must name `createScopedRng`.                  | DONE    |
+| GRD-022 | A comment-density check for `playkit` and `starbot`.                                                                                    | DONE    |
+| GRD-023 | One `npm run guards` command runs the new script checks. CI runs it in one job. The `pr-audit-handoff` skill calls it.                  | DONE    |
 | GRD-024 | `sonarjs` and `jscpd`.                                                                                                                  | DROPPED |
 
 GRD-024 is DROPPED because the owner approved only one new dependency (D-017).
+
+### How the Tier 1 scripts work
+
+Run `npm run guards -- --base=origin/<base branch>`. CI runs the same command in the "Slop Guards" job.
+
+- Ratchet: counts `eslint-disable`, `@ts-*` suppressions, `as` casts, and `!` assertions in `src` (not tests or stories). The count must not rise above `scripts/guards/ratchet-baseline.json`. After you remove some, run `npm run guards -- --update-ratchet` and commit the lower numbers.
+- Comment policy: in `src/playkit` and `src/starbot`, no `TODO`, `FIXME`, `XXX`, no history comments, and at most 12% comment lines in a file that has four or more.
+- Handoff lint: every `handoff/W*.md` has the front matter keys and the six sections.
+- Ownership gate: a branch `wN/...` may change only the files in `owns` of `handoff/WN.md`, plus `docs/starbot/**` and `docs/CODEBASE_SNAPSHOT.md`. A file in `must_not_touch` is refused. Other branches skip this check.
+
+`eslint-plugin-vitest` found problems in old tests. Rules that need old tests to change (`no-conditional-expect`) apply only to new layers. Two empty tests were deleted.
 
 ## Tier 2: with the skeleton (W3)
 
