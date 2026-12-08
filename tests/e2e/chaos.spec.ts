@@ -102,7 +102,7 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY / LANDIN
     assertQuiet(pageErrors, consoleErrors, 'rapid scan clicks');
   });
 
-  test('rapid taps on descent clicker completes cleanly to LANDED_MINING', async ({ page }) => {
+  test('rapid taps on descent clicker completes cleanly to the lander', async ({ page }) => {
     const body = getSafeSolBody();
     const seed = buildSeedState({
       gamePhase: 'LANDING_APPROACH',
@@ -131,16 +131,16 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY / LANDIN
       name: /Land \/ Accelerate Descent/,
       exact: false,
     });
-    const miningScreen = page.getByText('Element to Mine');
+    const landerScreen = page.getByRole('button', { name: 'Start Landing' });
 
     // Wait for clicker to be ready
     await expect(descentClicker).toBeVisible({ timeout: 10000 });
 
     // Dispatch 25 rapid taps using tapClickerUntil
-    await tapClickerUntil(page, descentClicker, miningScreen, 50);
+    await tapClickerUntil(page, descentClicker, landerScreen, 50);
 
-    // Should complete descent and reach mining screen
-    await expect(miningScreen).toBeVisible({ timeout: 5000 });
+    // Should complete descent and hand over to the lander
+    await expect(landerScreen).toBeVisible({ timeout: 5000 });
     assertQuiet(pageErrors, consoleErrors, 'rapid descent clicks');
   });
 });

@@ -48,6 +48,7 @@ import {
   handleMinigameAssist,
   handleMinigameSubmit,
 } from './gameStateMachine.minigames';
+import { handleAbortLanding, handleAdvanceLanding } from './gameStateMachine.lander';
 import {
   handleAcknowledgePirateLoss,
   handleCancelHop,
@@ -59,9 +60,6 @@ import {
   handleStartOrAdvanceScan,
   handleApproachLanding,
   handleBackToSystem,
-  handleAdvanceLanding,
-  handleAbortLanding,
-  handleAcceptTowRecovery,
   handleSelectMiningElement,
   handleAdvanceMining,
   handleTakeOff,
@@ -178,9 +176,8 @@ const HANDLERS: Record<string, StateHandler> = {
   START_OR_ADVANCE_SCAN: (state, action) => handleStartOrAdvanceScan(state, action),
   APPROACH_LANDING: handleApproachLanding,
   BACK_TO_SYSTEM: handleBackToSystem,
-  ADVANCE_LANDING: (state, action) => handleAdvanceLanding(state, action),
+  ADVANCE_LANDING: handleAdvanceLanding,
   ABORT_LANDING: handleAbortLanding,
-  ACCEPT_TOW_RECOVERY: handleAcceptTowRecovery,
   SELECT_MINING_ELEMENT: (state, action) => handleSelectMiningElement(state, action),
   ADVANCE_MINING: (state, action) => handleAdvanceMining(state, action),
   TAKE_OFF: handleTakeOff,

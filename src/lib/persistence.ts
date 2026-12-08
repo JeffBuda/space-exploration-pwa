@@ -11,9 +11,8 @@
  * serialization so the pure layers stay framework-free.
  */
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
-import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { deadlineBucketForSeconds } from '@/engine/contractEngine';
-import { omitKey } from '@/lib/records';
+import { withPirateDefaults } from '@/lib/saveMigrations';
 
 const DB_NAME = 'space_idle_db';
 const STORE_NAME = 'gameState';
@@ -31,7 +30,7 @@ const VALID_PHASES: readonly GamePhase[] = [
   'PIRATE_LOSS',
   'ORBITING_BODY',
   'LANDING_APPROACH',
-  'UNSAFE_RECOVERY',
+  'MINING_PROBE_LANDER',
   'LANDED_MINING',
   'CODEX_VICTORY',
 ];
@@ -157,19 +156,6 @@ function withProbeDefaults(state: unknown): unknown {
     latestRetiredProbeNotice: legacy.latestRetiredProbeNotice ?? null,
     probeChartedEdgeIds: legacy.probeChartedEdgeIds ?? [],
   };
-}
-
-/**
- * Save migration: ambushes were a countdown, an evasion meter, then a live round under
- * `pirates`; they are now a replay-verified minigame under `minigames`. A save frozen
- * mid-ambush gets a fresh run on its next tick.
- */
-function withPirateDefaults(state: unknown): unknown {
-  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
-  const record = state as Record<string, unknown>;
-  const retired = ['ambushRemainingSeconds', 'evasionProgress', 'pirates'];
-  const current = retired.reduce((acc, key) => omitKey(acc, key), record);
-  return { ...current, minigames: current.minigames ?? INITIAL_MINIGAMES };
 }
 
 // ── Save export / import (JSON) ───────────────────────────────────────────────

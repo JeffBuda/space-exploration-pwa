@@ -218,7 +218,7 @@ describe('what should I do: next step by screen', () => {
       [{ gamePhase: 'ORBITING_BODY', selectedBodyId: 'sol-earth' }, 'orbiting Earth'],
       [{ gamePhase: 'LANDING_APPROACH' }, 'Touchdown'],
       [{ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' }, '"mine <element>"'],
-      [{ gamePhase: 'UNSAFE_RECOVERY' }, 'on-screen buttons'],
+      [{ gamePhase: 'MINING_PROBE_LANDER' }, 'landing run'],
       [{ gamePhase: 'PIRATE_ENCOUNTER' }, 'Pirates are on your lane'],
       [{ gamePhase: 'PIRATE_LOSS' }, 'Pirates took their toll'],
       [{ gamePhase: 'CODEX_VICTORY' }, 'Endless Mode'],

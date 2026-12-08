@@ -5,7 +5,14 @@ import { cycleDurationForRarity, formatDuration, getElementBySymbol } from '../.
 import { computeRouteSummary, type GameState } from '../../src/lib/universe';
 import { hudNumber } from './helpers/hud';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { JAMMER_ASSIST, JAMMER_CARRIER, JAMMER_RUN } from './helpers/phaseScenarios';
+import {
+  JAMMER_ASSIST,
+  JAMMER_CARRIER,
+  JAMMER_RUN,
+  LANDER_ASSIST,
+  LANDER_RUN,
+  landingAssistWins,
+} from './helpers/phaseScenarios';
 import {
   INITIAL_KNOWN_IDS,
   UAT_UNIVERSE,
@@ -251,9 +258,8 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
   test('scans a Safe body, lands, mines an element and takes off with solar regen restored', async ({
     page,
   }) => {
-    await seedSolHub(page);
-
     const body = getSafeSolBody();
+    await seedSolHub(page, { minigames: landingAssistWins(body) });
     const elementSymbol = body.minableElements[0];
     const element = getElementBySymbol(elementSymbol);
     if (!element) throw new Error(`unknown element symbol ${elementSymbol}`);
@@ -284,12 +290,15 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     await expect(approach).toBeEnabled();
     await tap(page, approach);
 
-    // Descent: accelerate until touchdown on a Safe body → LANDED_MINING.
+    // Descent: accelerate until the probe is released over the Safe body, then take the d100
+    // route down (seeded to succeed) → LANDED_MINING.
     const descentClicker = page.getByRole('button', {
       name: /Land \/ Accelerate Descent/,
       exact: false,
     });
-    await tapClickerUntil(page, descentClicker, page.getByText('Element to Mine'));
+    const launch = page.getByRole('button', { name: 'Start Landing' });
+    await tapClickerUntil(page, descentClicker, launch);
+    await tap(page, page.getByRole('button', { name: /Roll d100 instead/ }));
     await expect(page.getByText('Element to Mine')).toBeVisible();
     await expect(page.getByText('0 EN/m (Mining)').first()).toBeVisible();
 
@@ -311,74 +320,98 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
   });
 });
 
-// ── UAT 3 — Unsafe Planet Soft-Failure Recovery ────────────────────────────
+// ── UAT 3 — Mining Probe Lander on an Unsafe body ───────────────────────────
 
-test.describe('UAT 3 — Unsafe Planet Soft-Failure Recovery', () => {
-  let pageErrors: string[];
-  let consoleErrors: string[];
+const unsafeLanding = getUnsafeBody();
 
-  test.beforeEach(({ page }) => {
-    const tracked = attachErrorTracking(page);
-    pageErrors = tracked.pageErrors;
-    consoleErrors = tracked.consoleErrors;
+function unsafeOrbitSeed(overrides: Partial<GameState> = {}): GameState {
+  return buildSeedState({
+    gamePhase: 'ORBITING_BODY',
+    credits: 300,
+    currentEnergy: 100,
+    maxEnergy: 100,
+    cargo: { Fe: 5 },
+    discoveredElementIds: [],
+    endlessMode: false,
+    currentLocationId: unsafeLanding.systemId,
+    lastSpaceportSystemId: 'sol',
+    activeRoute: [],
+    activeHop: null,
+    selectedBodyId: unsafeLanding.body.id,
+    scannedBodyIds: [unsafeLanding.body.id],
+    miningElement: null,
+    ambushTriggeredThisLeg: false,
+    routeSlots: {},
+    systemMenuOpen: false,
+    debugConsoleOpen: false,
+    ...overrides,
   });
+}
 
-  test('unsafe landing wipes cargo and tows to the spaceport without a full reset', async ({
+test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
+  test('3A — descent hands over to the lander; a crashed flight returns to orbit, costing energy not cargo', async ({
     page,
   }) => {
-    const unsafe = getUnsafeBody();
-    const unsafeName = unsafe.body.name;
-    const unsafeSeed = buildSeedState({
-      gamePhase: 'ORBITING_BODY',
-      credits: 300,
-      currentEnergy: 100,
-      maxEnergy: 100,
-      cargo: { Fe: 5 },
-      discoveredElementIds: [],
-      endlessMode: false,
-      currentLocationId: unsafe.systemId,
-      lastSpaceportSystemId: 'sol',
-      activeRoute: [],
-      activeHop: null,
-      selectedBodyId: unsafe.body.id,
-      scannedBodyIds: [unsafe.body.id],
-      miningElement: null,
-      ambushTriggeredThisLeg: false,
-      routeSlots: {},
-      systemMenuOpen: false,
-      debugConsoleOpen: false,
-    });
-    await seedGameRun(page, { state: unsafeSeed, lastTimestampMs: Date.now() });
-
-    // Orbited, scanned Unsafe body: classification visible, Land enabled.
-    await expect(page.getByText(unsafeName).first()).toBeVisible();
+    const tracked = attachErrorTracking(page);
+    await seedGameRun(page, { state: unsafeOrbitSeed(), lastTimestampMs: Date.now() });
     await expect(page.getByText('Unsafe')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
     await tap(page, page.getByRole('button', { name: 'Land', exact: true }));
 
-    // Complete descent → UNSAFE_RECOVERY (modal, not a game-over reset).
-    const descentClicker = page.getByRole('button', {
-      name: /Land \/ Accelerate Descent/,
-      exact: false,
-    });
-    await tapClickerUntil(page, descentClicker, page.getByText('Ship Destroyed'));
-    await expect(page.getByText('Ship Destroyed')).toBeVisible();
-    await expect(page.getByText('Total Cargo Loss — Hold Wiped')).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Accept Tow to Spaceport', exact: true })
-    ).toBeVisible();
+    const descentClicker = page.getByRole('button', { name: /Land \/ Accelerate Descent/ });
+    const launch = page.getByRole('button', { name: 'Start Landing' });
+    await tapClickerUntil(page, descentClicker, launch);
+    await expect(launch).toBeVisible();
+    await expect(page.getByTestId('lander-telemetry')).toBeVisible();
 
-    // Accept the tow → cargo wiped, back at Sol spaceport.
-    await tap(page, page.getByRole('button', { name: 'Accept Tow to Spaceport', exact: true }));
-    await expect(page.getByText('Sol Spaceport')).toBeVisible();
+    // Launch and never touch a thruster: the probe falls and the flight is lost.
+    await tap(page, launch);
+    await expect(page.getByText('Signal lost')).toBeVisible({ timeout: 30_000 });
+    await tap(page, page.getByRole('button', { name: 'Continue', exact: true }));
+
+    await expect(page.getByText(/Probe lost\./)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
+    expect(Math.round(await topHudEnergy(page))).toBeLessThanOrEqual(90);
     await expect.poll(() => topHudCredits(page)).toBe(300);
+    await tap(page, page.getByRole('tab', { name: 'Cargo', exact: true }));
+    await expect(page.locator('[data-testid="bottom-drawer"]').getByText('Hold Empty')).toHaveCount(
+      0
+    );
 
-    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
-    const drawer = page.locator('[data-testid="bottom-drawer"]');
-    await page.getByRole('tab', { name: 'Cargo', exact: true }).click();
-    await expect(drawer.getByText('Hold Empty')).toBeVisible();
+    assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 3A');
+  });
 
-    assertQuiet(pageErrors, consoleErrors, 'UAT 3');
+  test('3B — accepting the d100 roll resolves the landing exactly as the seeded roll says', async ({
+    page,
+  }) => {
+    const tracked = attachErrorTracking(page);
+    const state = unsafeOrbitSeed({ gamePhase: 'MINING_PROBE_LANDER', minigames: LANDER_RUN });
+    const { roll, succeeded } = LANDER_ASSIST;
+    await seedGameRun(page, { state, lastTimestampMs: Date.now() });
+
+    await expect(page.getByRole('button', { name: 'Start Landing' })).toBeVisible();
+    await expect(page.getByText(/d100 Roll:/)).toHaveCount(0);
+    await tap(page, page.getByRole('button', { name: /Roll d100 instead/ }));
+    if (succeeded) {
+      await expect(page.getByText('Element to Mine')).toBeVisible();
+    } else {
+      await expect(page.getByText(`d100 roll ${String(roll)} missed the target`)).toBeVisible();
+    }
+
+    assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 3B');
+  });
+
+  test('3C — abort calls off the run: the probe is lost and the player is back in orbit', async ({
+    page,
+  }) => {
+    const tracked = attachErrorTracking(page);
+    const state = unsafeOrbitSeed({ gamePhase: 'MINING_PROBE_LANDER', minigames: LANDER_RUN });
+    await seedGameRun(page, { state, lastTimestampMs: Date.now() });
+
+    await tap(page, page.getByRole('button', { name: 'Abort Landing' }));
+    await expect(page.getByText(/Landing called off\./)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
+
+    assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 3C');
   });
 });
 

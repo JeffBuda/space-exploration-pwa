@@ -16,10 +16,12 @@ import {
   TOTAL_CODEX_ELEMENTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
   GAME_CONSTANTS,
+  LANDER,
 } from './constants';
 import { getDirectNeighborIds } from './starMapDiscovery';
 import { assertValidDiscoveryInvariants } from '@/test/discoveryInvariants';
 import { cycleDurationForRarity } from '@/lib/game';
+import { crashProbe, landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -753,16 +755,11 @@ describe('ORBITING_BODY', () => {
 // ── LANDING_APPROACH ─────────────────────────────────────────────────────────
 
 describe('LANDING_APPROACH', () => {
-  it('ADVANCE_LANDING Safe → LANDED_MINING', () => {
+  it('ADVANCE_LANDING → MINING_PROBE_LANDER with a seeded run', () => {
     const state = freshState({ gamePhase: 'LANDING_APPROACH' });
-    const result = gameReducer(state, { type: 'ADVANCE_LANDING', payload: { safety: 'Safe' } });
-    expect(result.gamePhase).toBe('LANDED_MINING');
-  });
-
-  it('ADVANCE_LANDING Unsafe → UNSAFE_RECOVERY', () => {
-    const state = freshState({ gamePhase: 'LANDING_APPROACH' });
-    const result = gameReducer(state, { type: 'ADVANCE_LANDING', payload: { safety: 'Unsafe' } });
-    expect(result.gamePhase).toBe('UNSAFE_RECOVERY');
+    const result = gameReducer(state, { type: 'ADVANCE_LANDING' });
+    expect(result.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(result.minigames.active).toMatchObject({ kind: 'MINING_PROBE_LANDER', attempt: 1 });
   });
 
   it('ABORT_LANDING → ORBITING_BODY', () => {
@@ -771,26 +768,24 @@ describe('LANDING_APPROACH', () => {
   });
 });
 
-// ── UNSAFE_RECOVERY ──────────────────────────────────────────────────────────
+// ── MINING_PROBE_LANDER ──────────────────────────────────────────────────────
 
-describe('UNSAFE_RECOVERY', () => {
-  it('ACCEPT_TOW_RECOVERY wipes cargo, relocates to last spaceport, clears route, → SPACEPORT_WELCOME', () => {
-    const state = freshState({
-      gamePhase: 'UNSAFE_RECOVERY',
-      cargo: { Fe: 10, Au: 3 },
-      currentLocationId: 'some-dangerous-system',
-      lastSpaceportSystemId: 'sol',
-      activeRoute: ['x', 'y'],
-      activeHop: hop('x', 'y', 10, 5),
-      ambushTriggeredThisLeg: true,
+describe('MINING_PROBE_LANDER', () => {
+  const lander = () =>
+    gameReducer(freshState({ gamePhase: 'LANDING_APPROACH', currentEnergy: 50 }), {
+      type: 'ADVANCE_LANDING',
     });
-    const result = gameReducer(state, { type: 'ACCEPT_TOW_RECOVERY' });
-    expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
-    expect(result.cargo).toEqual({});
-    expect(result.currentLocationId).toBe('sol');
-    expect(result.activeRoute).toEqual([]);
-    expect(result.activeHop).toBeNull();
-    expect(result.ambushTriggeredThisLeg).toBe(false);
+
+  it('a winning flight → LANDED_MINING, run cleared', () => {
+    const result = landProbe(lander());
+    expect(result.gamePhase).toBe('LANDED_MINING');
+    expect(result.minigames.active).toBeNull();
+  });
+
+  it('a crashed flight → ORBITING_BODY with an energy cost', () => {
+    const result = crashProbe(lander());
+    expect(result.gamePhase).toBe('ORBITING_BODY');
+    expect(result.currentEnergy).toBe(50 - LANDER.FAILURE_ENERGY_COST.Safe);
   });
 });
 
@@ -919,28 +914,19 @@ describe('LANDED_MINING detailed', () => {
 // ── Slice 3: complete planetary flow variations ────────────────────────────
 
 describe('Slice 3 planetary flow variations', () => {
-  it('Unsafe landing preserves cargo until tow recovery, then wipes it', () => {
+  it('A crashed Unsafe landing keeps the cargo and returns to orbit', () => {
     let state = freshState({
       gamePhase: 'STAR_SYSTEM_HUB',
       cargo: { Fe: 10, Au: 3 },
-      lastSpaceportSystemId: 'sol',
+      currentEnergy: 50,
     });
     state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'mercury' } });
     state = gameReducer(state, { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'mercury' } });
     state = gameReducer(state, { type: 'APPROACH_LANDING' });
-    state = gameReducer(state, { type: 'ADVANCE_LANDING', payload: { safety: 'Unsafe' } });
-
-    // Cargo still held during UNSAFE_RECOVERY
-    expect(state.gamePhase).toBe('UNSAFE_RECOVERY');
+    state = crashProbe(gameReducer(state, { type: 'ADVANCE_LANDING' }));
+    expect(state.gamePhase).toBe('ORBITING_BODY');
     expect(state.cargo).toEqual({ Fe: 10, Au: 3 });
-
-    // Tow recovery wipes cargo and relocates
-    state = gameReducer(state, { type: 'ACCEPT_TOW_RECOVERY' });
-    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
-    expect(state.cargo).toEqual({});
-    expect(state.currentLocationId).toBe('sol');
-    expect(state.activeRoute).toEqual([]);
-    expect(state.activeHop).toBeNull();
+    expect(state.selectedBodyId).toBe('mercury');
   });
 
   it('Back to System from orbit clears selection and returns to hub', () => {
@@ -1166,9 +1152,8 @@ describe('purity (zero mutation)', () => {
       { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } },
       { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'earth' } },
       { type: 'APPROACH_LANDING' },
-      { type: 'ADVANCE_LANDING', payload: { safety: 'Safe' } },
+      { type: 'ADVANCE_LANDING' },
       { type: 'ABORT_LANDING' },
-      { type: 'ACCEPT_TOW_RECOVERY' },
       { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } },
       { type: 'ADVANCE_MINING', payload: { elementSymbol: 'Fe', units: 1, atomicNumber: 26 } },
       { type: 'TAKE_OFF' },
@@ -1222,7 +1207,9 @@ describe('Slice 3 end-to-end planetary flow', () => {
     expect(state.gamePhase).toBe('LANDING_APPROACH');
 
     // ── Safe landing → LANDED_MINING ──
-    state = gameReducer(state, { type: 'ADVANCE_LANDING', payload: { safety: 'Safe' } });
+    state = gameReducer(state, { type: 'ADVANCE_LANDING' });
+    expect(state.gamePhase).toBe('MINING_PROBE_LANDER');
+    state = landProbe(state);
     expect(state.gamePhase).toBe('LANDED_MINING');
 
     // ── Select Fe and mine one unit ──
@@ -1248,21 +1235,13 @@ describe('Slice 3 end-to-end planetary flow', () => {
     state = gameReducer(state, { type: 'APPROACH_LANDING' });
     expect(state.gamePhase).toBe('LANDING_APPROACH');
 
-    // ── Unsafe landing → UNSAFE_RECOVERY ──
-    state = gameReducer(state, { type: 'ADVANCE_LANDING', payload: { safety: 'Unsafe' } });
-    expect(state.gamePhase).toBe('UNSAFE_RECOVERY');
-    expect(state.cargo).toEqual({ Fe: 1 }); // cargo still held before recovery
-
-    // ── Accept tow → cargo wiped, relocated to last spaceport (sol), SPACEPORT_WELCOME ──
-    state = gameReducer(state, { type: 'ACCEPT_TOW_RECOVERY' });
-    expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
-    expect(state.cargo).toEqual({});
-    expect(state.currentLocationId).toBe('sol');
-    expect(state.lastSpaceportSystemId).toBe('sol');
-    expect(state.activeRoute).toEqual([]);
-    expect(state.activeHop).toBeNull();
-    expect(state.ambushTriggeredThisLeg).toBe(false);
-    expect(state.selectedBodyId).toBe('mercury'); // tow does not clear the selection
+    // ── A crashed landing → back to orbit, cargo kept ──
+    state = gameReducer(state, { type: 'ADVANCE_LANDING' });
+    expect(state.gamePhase).toBe('MINING_PROBE_LANDER');
+    state = crashProbe(state);
+    expect(state.gamePhase).toBe('ORBITING_BODY');
+    expect(state.cargo).toEqual({ Fe: 1 });
+    expect(state.selectedBodyId).toBe('mercury');
   });
 });
 
@@ -1728,14 +1707,6 @@ describe('discovery invariants: visited & scanned systems are never frontier', (
       { type: 'CANCEL_HOP' }
     );
     expectVisited(cancelled, NA);
-  });
-
-  it('ACCEPT_TOW_RECOVERY clears the frontier flag of the recovery port', () => {
-    const towed = gameReducer(
-      base({ gamePhase: 'UNSAFE_RECOVERY', currentLocationId: NB, lastSpaceportSystemId: NA }),
-      { type: 'ACCEPT_TOW_RECOVERY' }
-    );
-    expectVisited(towed, NA);
   });
 
   it('ACKNOWLEDGE_PIRATE_LOSS arrival marks the destination visited', () => {

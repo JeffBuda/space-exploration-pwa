@@ -50,7 +50,7 @@ describe('HUD titles never truncate', () => {
   const PHASES = [
     'STAR_SYSTEM_HUB',
     'LANDING_APPROACH',
-    'UNSAFE_RECOVERY',
+    'MINING_PROBE_LANDER',
     'SPACEPORT_JOB_BOARD',
     'CODEX_VICTORY',
     'INSTALL_GATE',
