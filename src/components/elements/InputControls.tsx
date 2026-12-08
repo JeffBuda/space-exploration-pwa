@@ -53,6 +53,8 @@ export interface PillGroupProps {
   className?: string;
   /** Extra classes for every pill (e.g. a minimum width for short labels). */
   itemClassName?: string;
+  /** Accessible name for the group when no visible label names it. */
+  ariaLabel?: string;
 }
 
 /** Filter/mode selector pills using ToggleGroup. */
@@ -63,6 +65,7 @@ export function PillGroup({
   disabled = false,
   className,
   itemClassName,
+  ariaLabel,
 }: PillGroupProps) {
   return (
     <ToggleGroup
@@ -70,6 +73,7 @@ export function PillGroup({
       value={value}
       onValueChange={onChange}
       disabled={disabled}
+      aria-label={ariaLabel}
       className={cn('flex flex-wrap gap-2', className)}
     >
       {options.map((opt) => (

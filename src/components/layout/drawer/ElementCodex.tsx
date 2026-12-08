@@ -25,7 +25,7 @@ function CodexCell({ el, discovered }: { el: PeriodicElement; discovered: boolea
 
 function CodexGrid({ discovered }: { discovered: readonly number[] }) {
   return (
-    <div className="max-h-[280px] overflow-y-auto overscroll-contain rounded-lg border border-border bg-card p-2">
+    <div className="scrollbar-visible max-h-[280px] overflow-y-auto overscroll-contain rounded-lg border border-border bg-card p-2">
       <p className="mb-1 text-[10px] text-muted-foreground">118 elements · H → Og</p>
       <div className="grid grid-cols-18 gap-1.5">
         {ELEMENTS.map((el) => (

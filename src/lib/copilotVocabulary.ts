@@ -89,6 +89,10 @@ export const VERB_PHRASES: readonly (readonly [string, VerbKind])[] = [
   ['location', 'where'],
   ['cargo', 'cargo'],
   ['inventory', 'cargo'],
+  ['probe inventory', 'probes'],
+  ['probe count', 'probes'],
+  ['probe counts', 'probes'],
+  ['probes', 'probes'],
   ['energy', 'energy'],
   ['codex', 'codex'],
   ['goals', 'goals'],
@@ -152,6 +156,9 @@ export const DIRECTION_WORDS: Readonly<Record<string, ProbeDirection>> = {
 };
 
 export const PROBE_TIERS: ReadonlySet<string> = new Set<ProbeTierId>(['recon', 'survey']);
+
+/** Words that mark a purchase as unmanned probes rather than an element. */
+export const PROBE_WORDS: ReadonlySet<string> = new Set(['probe', 'probes']);
 
 export const MAX_TRADE_QUANTITY = 9999;
 

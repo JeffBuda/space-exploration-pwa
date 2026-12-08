@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { DropdownAndMenu } from '@/components/elements/DropdownAndMenu';
+import { PillGroup } from '@/components/elements/InputControls';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 import { isControlEnabled } from '@/lib/featureFlags';
 import { copyTextSyncSafe } from '@/lib/logStorage';
@@ -144,12 +144,12 @@ export function LogTab({
         )}
       </div>
       {logEntries.length > 0 && (
-        <DropdownAndMenu
+        <PillGroup
+          ariaLabel="Filter by type"
           value={filter}
-          onSelect={(next) => setFilter(next as LogFilter)}
-          placeholder="Filter by type"
+          onChange={(next) => next && setFilter(next as LogFilter)}
           options={FILTER_OPTIONS}
-          menuItems={[]}
+          className="gap-1"
         />
       )}
       {logEntries.length === 0 ? (

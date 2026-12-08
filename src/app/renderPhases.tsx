@@ -118,8 +118,7 @@ export function renderSpaceportJobBoard(state: GameState, view: HubView) {
 export function renderSpaceportMarket(
   state: GameState,
   dispatch: GameDispatch,
-  probes: ProbesView,
-  shell: (content: React.ReactNode, actionDock?: React.ReactNode) => React.ReactNode
+  probes: ProbesView
 ) {
   const market = getPortMarket(state.currentLocationId);
   return (
@@ -139,11 +138,8 @@ export function renderSpaceportMarket(
           payload: { direction: 'SELL', symbol, quantity, price, atomicNumber },
         })
       }
-      onLeaveMarket={() => dispatch({ type: 'LEAVE_MARKET' })}
-      probeBay={probes.bay}
-    >
-      {({ content, dock }) => shell(content, dock)}
-    </SpaceportMarketScreen>
+      probeTrade={probes.trade}
+    />
   );
 }
 

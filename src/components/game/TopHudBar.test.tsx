@@ -67,6 +67,57 @@ describe('TopHudBar', () => {
     expect(within(bar).getByLabelText('Route leg 2 of 4')).toHaveTextContent('Leg 2/4');
   });
 
+  it('restyles the route leg as a subtle pill like the other stat chips', () => {
+    render(
+      <TopHudBar
+        systemName="Star System Hub"
+        credits={1}
+        energy={1}
+        stats={{
+          contractCount: 0,
+          cargoElementCount: 0,
+          routeLeg: { current: 1, total: 3 },
+        }}
+      />
+    );
+    const bar = within(screen.getByTestId('top-hud-bar'));
+    const leg = bar.getByLabelText('Route leg 1 of 3');
+    const contracts = bar.getByLabelText('0 active contracts');
+    expect(leg.className).toContain('bg-muted');
+    expect(leg.className).not.toContain('bg-warning');
+    expect(leg.className).toContain('h-6');
+    expect(contracts.className).toContain('bg-muted');
+  });
+
+  it('shows Recon and Survey probe counts as subtle pills with tooltips', async () => {
+    render(
+      <TopHudBar
+        systemName="Spaceport"
+        credits={1}
+        energy={1}
+        stats={{ contractCount: 0, cargoElementCount: 0, probes: { recon: 2, survey: 0 } }}
+      />
+    );
+    const bar = within(screen.getByTestId('top-hud-bar'));
+    expect(bar.getByTestId('hud-recon-probes')).toHaveTextContent('2');
+    expect(bar.getByTestId('hud-survey-probes')).toHaveTextContent('0');
+    expect(bar.getByLabelText('2 Recon Probes owned').className).toContain('bg-muted');
+    await userEvent.hover(bar.getByTestId('hud-recon-probes'));
+    expect((await screen.findAllByText(/Recon Probes on board/)).length).toBeGreaterThan(0);
+  });
+
+  it('hides the probe pills when the stats carry no probes', () => {
+    render(
+      <TopHudBar
+        systemName="Spaceport"
+        credits={1}
+        energy={1}
+        stats={{ contractCount: 0, cargoElementCount: 0 }}
+      />
+    );
+    expect(screen.queryByTestId('hud-recon-probes')).not.toBeInTheDocument();
+  });
+
   it('shows the route synopsis "Sol · 3 stops to Kepler" only with a route plotted', () => {
     const stats = { contractCount: 0, cargoElementCount: 0 };
     const { rerender } = render(

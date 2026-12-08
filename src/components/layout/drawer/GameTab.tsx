@@ -33,6 +33,7 @@ function HelpBarToggle({ showHelpBar, onToggleShowHelpBar }: HelpBarToggleProps)
     <InputControls.ToggleSwitch
       checked={showHelpBar}
       onChange={onToggleShowHelpBar}
+      className="w-full"
       label="Show Help Bar"
       switchClassName="min-h-[44px]"
       ariaChecked={showHelpBar}
@@ -43,7 +44,8 @@ function HelpBarToggle({ showHelpBar, onToggleShowHelpBar }: HelpBarToggleProps)
 /**
  * Game tab — game utilities: guides, cache refresh, Export/Import Save, New Run.
  * Import Save reads a local JSON file client-side; nothing is sent over the
- * network. The shell validates and restores the run.
+ * network. The shell validates and restores the run. On desktop the buttons are
+ * right-aligned (content-sized, capped by ActionButton) instead of left-stacked.
  */
 export function GameTab(props: GameTabProps) {
   const {
@@ -86,7 +88,7 @@ export function GameTab(props: GameTabProps) {
   return (
     <div className="space-y-2">
       <p className="text-xs font-medium text-secondary-foreground">Game Utilities</p>
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2 lg:items-end">
         {showWipFeatures ? (
           <ActionButton variant="outline" className="w-full" onClick={onViewGuide}>
             <span>View Game Guide</span>
@@ -111,7 +113,7 @@ export function GameTab(props: GameTabProps) {
             </StatusBadge>
           </ActionButton>
         ) : null}
-        <div className="border-t border-border pt-2" />
+        <div className="border-t border-border pt-2 lg:self-stretch" />
         <ActionButton variant="outline" className="w-full" onClick={onExportSave}>
           <span>Export Save</span>
         </ActionButton>
@@ -124,11 +126,11 @@ export function GameTab(props: GameTabProps) {
           <span>Import Save</span>
         </ActionButton>
         {importError ? <p className="text-xs text-destructive">Invalid save file</p> : null}
-        <div className="border-t border-border pt-2" />
+        <div className="border-t border-border pt-2 lg:self-stretch" />
         <ActionButton variant="destructive" className="w-full" onClick={onNewRun}>
           <span>New Run / Reset</span>
         </ActionButton>
-        <div className="border-t border-border pt-2" />
+        <div className="border-t border-border pt-2 lg:self-stretch" />
         <HelpBarToggle showHelpBar={showHelpBar} onToggleShowHelpBar={onToggleShowHelpBar} />
       </div>
       <input ref={importFileInput} type="file" accept=".json" hidden onChange={handleImportFile} />

@@ -25,8 +25,8 @@ export { PROBE_DIRECTIONS, PROBE_SPECS, PROBE_TIER_IDS };
 /** Owned (not yet launched) probes per tier. */
 export type ProbeInventory = Readonly<Record<ProbeTierId, number>>;
 
-/** Everything the Spaceport Probe Bay renders. */
-export interface ProbeBayView {
+/** Everything the Spaceport Market's probe rows render. */
+export interface ProbeTradeView {
   readonly credits: number;
   readonly owned: ProbeInventory;
   readonly onBuy: (tierId: ProbeTierId) => void;
@@ -143,7 +143,7 @@ export interface ProbeReportView {
 
 /** Everything the shell hands to probe UI, resolved once per render from engine state. */
 export interface ProbesView {
-  readonly bay: ProbeBayView;
+  readonly trade: ProbeTradeView;
   readonly launch: ProbeLaunchView;
   readonly markers: readonly ProbeMarkerView[];
   readonly report: ProbeReportView | null;
@@ -152,7 +152,7 @@ export interface ProbesView {
 export function buildProbesView(state: GameState, dispatch: GameDispatch): ProbesView {
   const notice = state.latestRetiredProbeNotice;
   return {
-    bay: {
+    trade: {
       credits: state.credits,
       owned: state.probes,
       onBuy: (tierId) => dispatch({ type: 'BUY_PROBE', payload: { tierId } }),

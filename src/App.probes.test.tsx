@@ -109,33 +109,43 @@ beforeEach(() => {
   );
 });
 
-describe('Spaceport Probe Bay', () => {
-  it('is not sold on the Spaceport welcome screen', () => {
+describe('Spaceport Market probe rows', () => {
+  it('has no Probe Bay section on the welcome screen', () => {
     renderApp({ credits: 500 });
     expect(screen.queryByRole('region', { name: 'Probe Bay' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Buy Recon Probe/ })).not.toBeInTheDocument();
   });
 
-  it('is sold on the market screen and shows owned counts', async () => {
+  it('sells the probes as market rows and shows how many are held', async () => {
     const dispatch = renderApp({
       gamePhase: 'SPACEPORT_MARKET',
       credits: 500,
       probes: { recon: 0, survey: 4 },
     });
-    expect(screen.getByText('Owned: 4')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /Buy Survey Probe/ }));
+    const survey = within(screen.getByTestId('trade-row-SVY'));
+    expect(survey.getByText('Held 4')).toBeInTheDocument();
+    await userEvent.click(survey.getByRole('button', { name: /^Buy 1 Survey Probe/ }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'BUY_PROBE', payload: { tierId: 'survey' } });
   });
 
   it('disables a probe the player cannot afford', () => {
     renderApp({ gamePhase: 'SPACEPORT_MARKET', credits: 50 });
-    expect(screen.getByRole('button', { name: /Buy Survey Probe/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Buy Recon Probe/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^Buy 1 Survey Probe/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Buy 1 Recon Probe/ })).toBeEnabled();
   });
 
   it('is not offered away from a Spaceport', () => {
     renderApp({ gamePhase: 'STAR_SYSTEM_HUB' });
-    expect(screen.queryByRole('region', { name: 'Probe Bay' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('trade-row-RCN')).not.toBeInTheDocument();
+  });
+});
+
+describe('HUD probe pills', () => {
+  it('shows the Recon and Survey Probes owned in the Top HUD', () => {
+    renderApp({ probes: { recon: 3, survey: 1 } });
+    const hud = within(screen.getByTestId('top-hud-bar'));
+    expect(hud.getByLabelText('3 Recon Probes owned')).toHaveTextContent('3');
+    expect(hud.getByLabelText('1 Survey Probes owned')).toHaveTextContent('1');
   });
 });
 
@@ -263,7 +273,9 @@ describe('a probe flying through the live shell', () => {
   it('buy → launch → retire shows the report in the help slot', () => {
     const send = renderLiveApp({ gamePhase: 'SPACEPORT_MARKET', credits: 500 });
     send({ type: 'BUY_PROBE', payload: { tierId: 'recon' } });
-    expect(screen.getByText('Owned: 1')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('top-hud-bar')).getByLabelText('1 Recon Probes owned')
+    ).toBeInTheDocument();
     send({ type: 'LEAVE_MARKET' });
     send({
       type: 'LAUNCH_PROBE',

@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { Screen } from '@/components/layout/Screen';
-import { ProbeBay } from '@/components/probes/ProbeBay';
 import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
 import {
   formatProbeNotice,
@@ -23,19 +22,6 @@ const NOTICE: RetiredProbeNotice = {
   lastSystemName: 'Kepler',
   reason: 'out_of_range',
 };
-
-function BayDemo({ credits, owned }: { credits: number; owned: ProbeInventory }) {
-  const [bought, setBought] = useState(owned);
-  return (
-    <div className="p-4">
-      <ProbeBay
-        credits={credits}
-        owned={bought}
-        onBuy={(tierId) => setBought((b) => ({ ...b, [tierId]: b[tierId] + 1 }))}
-      />
-    </div>
-  );
-}
 
 function LaunchDemo({ owned }: { owned: ProbeInventory }) {
   const state = { ...WORLD, probes: owned };
@@ -86,7 +72,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'Spaceport **Probe Bay** (buy Recon / Survey probes), the **Launch Probe** control (tier + 8-way compass heading), and the dismissible **probe report** shown in the contextual help slot when a probe loses contact.',
+          'The **Launch Probe** control (tier + 8-way compass heading), and the dismissible **probe report** shown in the contextual help slot when a probe loses contact.',
       },
     },
   },
@@ -94,16 +80,6 @@ const meta: Meta = {
 
 export default meta;
 type Story = StoryObj;
-
-export const ProbeBayAffordable: Story = {
-  name: 'Probe Bay — can afford both',
-  render: () => <BayDemo credits={500} owned={{ recon: 1, survey: 0 }} />,
-};
-
-export const ProbeBayBroke: Story = {
-  name: 'Probe Bay — cannot afford Survey',
-  render: () => <BayDemo credits={60} owned={{ recon: 0, survey: 0 }} />,
-};
 
 export const LaunchWithProbes: Story = {
   name: 'Launch Probe — probes on board',

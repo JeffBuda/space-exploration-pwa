@@ -32,6 +32,7 @@ import {
   MAX_TRADE_QUANTITY,
   NOISE_TOKENS,
   PROBE_TIERS,
+  PROBE_WORDS,
   VERBS,
 } from './copilotVocabulary';
 
@@ -271,6 +272,17 @@ function resolveMine(args: readonly string[]): Resolved {
     : { command: { kind: 'mine', symbol: target.value }, note: target.note };
 }
 
+/** "buy 2 recon probes": probes are bought like elements but resolve to a tier, not a symbol. */
+function resolveProbePurchase(
+  kind: 'buy' | 'sell',
+  tierId: ProbeTierId | undefined,
+  quantity: number
+): Resolved {
+  if (kind === 'sell') return { error: 'Probes cannot be sold back to the port.' };
+  if (!tierId) return { error: 'Which probe? Recon or Survey, e.g. "buy 2 recon probes".' };
+  return { command: { kind: 'buy_probe', tierId, quantity }, note: null };
+}
+
 function resolveTrade(kind: 'buy' | 'sell', args: readonly string[]): Resolved {
   const quantityToken = args.find((token) => /^\d+$/.test(token));
   const quantity = quantityToken === undefined ? 1 : parseInt(quantityToken, 10);
@@ -278,6 +290,10 @@ function resolveTrade(kind: 'buy' | 'sell', args: readonly string[]): Resolved {
     return { error: `Quantity must be between 1 and ${MAX_TRADE_QUANTITY}.` };
   }
   const words = args.filter((token) => token !== quantityToken);
+  const tierId = words.find((token) => PROBE_TIERS.has(token)) as ProbeTierId | undefined;
+  if (tierId || words.some((token) => PROBE_WORDS.has(token))) {
+    return resolveProbePurchase(kind, tierId, quantity);
+  }
   const target = resolveElement(targetText(words, true));
   return 'error' in target
     ? target

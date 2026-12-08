@@ -209,14 +209,24 @@ describe('SPACEPORT screens', () => {
     expectNoWip();
     await userEvent.click(screen.getByRole('button', { name: /Enter Spaceport Market/ }));
     await userEvent.click(screen.getByRole('button', { name: /Undock to System Orbit/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Job Board/ }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'ENTER_MARKET' });
     expect(dispatch).toHaveBeenCalledWith({ type: 'UNDOCK_TO_ORBIT' });
+    expect(dispatch).toHaveBeenCalledWith({ type: 'ENTER_JOB_BOARD' });
+  });
+
+  it('SPACEPORT_WELCOME keeps its CTA stack in the action dock, not the scrolling content', () => {
+    renderPhase('SPACEPORT_WELCOME');
+    const enter = screen.getByRole('button', { name: /Enter Spaceport Market/ });
+    expect(screen.getByTestId('screen-action-dock')).toContainElement(enter);
+    expect(screen.getByTestId('screen-main')).not.toContainElement(enter);
+    expect(screen.queryByText(/Port Secure/)).not.toBeInTheDocument();
   });
 
   it('SPACEPORT_MARKET shows bid/ask and Back to Space Port dispatches LEAVE_MARKET', async () => {
     renderPhase('SPACEPORT_MARKET');
     expect(hud()).toHaveTextContent('In Space Port Sol');
-    expect(screen.getByText(/^Bid \d+ CR$/)).toBeInTheDocument();
+    expect(screen.getAllByText(/^Bid \d+ CR$/).length).toBeGreaterThan(100);
     expectNoWip();
     await userEvent.click(screen.getByRole('button', { name: 'Back to Space Port' }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'LEAVE_MARKET' });

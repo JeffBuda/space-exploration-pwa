@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll, beforeEach, type Mock } from 'vitest';
+import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LogTab } from './LogTab';
@@ -35,13 +35,6 @@ const entries: LogEntry[] = [
 const rows = () => screen.getAllByTestId('log-entry');
 
 describe('LogTab', () => {
-  beforeAll(() => {
-    // Radix Select leans on pointer-capture and scroll APIs jsdom does not implement.
-    Element.prototype.hasPointerCapture ??= () => false;
-    Element.prototype.releasePointerCapture ??= () => {};
-    Element.prototype.scrollIntoView ??= () => {};
-  });
-
   beforeEach(() => {
     vi.clearAllMocks();
     (featureFlags.isControlEnabled as Mock).mockReturnValue(true);
@@ -52,7 +45,7 @@ describe('LogTab', () => {
     expect(screen.getByText('Log')).toBeInTheDocument();
     expect(screen.getByText('Log Empty')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /copy logs/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Filter by type' })).not.toBeInTheDocument();
   });
 
   it('shows each entry with a concise date and time, its type, message and pretty phase', () => {
@@ -89,29 +82,29 @@ describe('LogTab', () => {
     ]);
   });
 
-  it('filters by log type from the dropdown and says so when a type has no entries', async () => {
+  it('filters by log type from the pills and says so when a type has no entries', async () => {
     render(<LogTab logEntries={entries} />);
     expect(rows()).toHaveLength(3);
-    await userEvent.click(screen.getByRole('combobox', { name: 'Filter by type' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Mining' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Mining' }));
     expect(rows()).toHaveLength(1);
     expect(rows()[0]).toHaveTextContent('Mined 1 Iron');
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Filter by type' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Pirates' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Pirates' }));
     expect(screen.queryAllByTestId('log-entry')).toHaveLength(0);
     expect(screen.getByText('No entries of this type')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Filter by type' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'All types' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'All types' }));
     expect(rows()).toHaveLength(3);
   });
 
-  it('offers every log type in the dropdown', async () => {
+  it('offers every log type as a pill in the "Filter by type" group', () => {
     render(<LogTab logEntries={entries} />);
-    await userEvent.click(screen.getByRole('combobox', { name: 'Filter by type' }));
-    const labels = (await screen.findAllByRole('option')).map((o) => o.textContent);
-    expect(labels).toEqual([
+    const group = screen.getByRole('radiogroup', { name: 'Filter by type' });
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map((o) => o.textContent)
+    ).toEqual([
       'All types',
       'Travel',
       'Mining',

@@ -1,25 +1,14 @@
-import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack, DockFullWidth } from '@/components/elements/ActionDockGrid';
-import { Store, RotateCcw, ArrowRight, Shield, Map, ClipboardList } from 'lucide-react';
+import { Store, RotateCcw, ArrowRight, Map, ClipboardList } from 'lucide-react';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { ReadyDeliveryList } from '@/components/contracts/ReadyDeliveryList';
 import { readyDeliveries, type DeliveryItem, type SystemNameResolver } from '@/lib/contractView';
-import { ProbeSection } from '@/components/probes/ProbeSection';
+import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
 import type { ProbeLaunchView } from '@/lib/probeView';
 
 function SpaceportHeader({ systemName }: { systemName: string }) {
-  return (
-    <div className="flex flex-col items-center gap-2 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-        <Store className="h-6 w-6 text-primary" />
-      </div>
-      <h2 className="text-lg font-bold text-foreground">{systemName} Spaceport</h2>
-      <StatusBadge tone="active" compact>
-        <Shield className="h-3 w-3" /> Port Secure
-      </StatusBadge>
-    </div>
-  );
+  return <h2 className="text-lg font-bold text-foreground">{systemName} Spaceport</h2>;
 }
 
 function continueRouteCTA(routeSummary: RouteSummary | undefined) {
@@ -63,7 +52,7 @@ export function SpaceportWelcomeActionDock({
     <ActionDockGrid>
       {probeLaunch ? (
         <DockFullWidth>
-          <ProbeSection launch={probeLaunch} />
+          <ProbeLaunchPanel {...probeLaunch} />
         </DockFullWidth>
       ) : null}
       <ActionButton variant="secondary" className="w-full" onClick={onOpenJobBoard}>

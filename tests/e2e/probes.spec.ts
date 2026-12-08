@@ -1,7 +1,7 @@
 /**
  * Unmanned probe journeys (iPhone 14, 390x844).
  *
- * - Spaceport: buying a probe spends whole Credits and stocks the Probe Bay.
+ * - Spaceport Market: buying a probe row spends whole Credits and bumps the HUD probe pill.
  * - Flight: a probe reaches its next system, runs out of range and retires; the
  *   report appears in the help slot above the action dock.
  * - Banner: the dismiss X is a 44x44 target, never overlaps the dock or drawer, and
@@ -71,15 +71,17 @@ const NOTICE = {
 };
 
 test.describe('Unmanned probes', () => {
-  test('buying a probe at the Market spends whole credits', async ({ page }) => {
+  test('buying a probe in the Spaceport Market spends whole credits', async ({ page }) => {
     await seedGameRun(page, {
       state: seed({ gamePhase: 'SPACEPORT_MARKET' }),
       lastTimestampMs: Date.now(),
     });
-    const bay = page.getByRole('region', { name: 'Probe Bay' });
-    await expect(bay).toBeVisible();
-    await tap(bay.getByRole('button', { name: 'Buy Recon Probe for 45 CR' }));
-    await expect(bay.getByTestId('probe-bay-row-recon')).toContainText('Owned: 1');
+    await expect(page.getByRole('region', { name: 'Probe Bay' })).toHaveCount(0);
+    const row = page.getByTestId('trade-row-RCN');
+    await expect(row).toBeVisible();
+    await tap(row.getByRole('button', { name: 'Buy 1 Recon Probe @ 45 CR' }));
+    await expect(row).toContainText('Held 1');
+    await expect(page.getByTestId('hud-recon-probes')).toHaveText('1');
     await expect(page.getByTestId('top-hud-bar')).toContainText('955');
   });
 

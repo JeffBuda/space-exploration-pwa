@@ -4,7 +4,7 @@ import { ActionDockGrid, DockBack, DockFullWidth } from '@/components/elements/A
 import { BodyInfoCard } from '@/components/screens/BodyInfoCard';
 import type { RouteSummary } from '@/engine/mapTypes';
 import type { CelestialBody } from '@/lib/game';
-import { ProbeSection } from '@/components/probes/ProbeSection';
+import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
 import type { ProbeLaunchView } from '@/lib/probeView';
 
 export interface StarSystemActionDockProps {
@@ -146,7 +146,7 @@ export function StarSystemActionDock(props: StarSystemActionDockProps) {
     <ActionDockGrid>
       {props.probeLaunch ? (
         <DockFullWidth>
-          <ProbeSection launch={props.probeLaunch} />
+          <ProbeLaunchPanel {...props.probeLaunch} />
         </DockFullWidth>
       ) : null}
       {selectedBody ? (

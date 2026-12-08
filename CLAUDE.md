@@ -39,7 +39,7 @@ The elemental components are the design system's building blocks:
 - `ActionButton` — every button (variants: default/secondary/destructive/outline/ghost/icon).
 - `StatusBadge` — every status, count, tier, or label chip.
 - `InputControls` — Stepper, ToggleSwitch, PillGroup, SearchField for form/input needs.
-- `DropdownAndMenu` — select dropdowns and overflow/action menus.
+- `TradeRow` — the standard market buy/sell line (symbol, name, rarity, bid, ask, Buy, Sell).
 - `Tabs` — tab navigation (elemental `ElementalTabs`).
 - `ProgressMeter` — every progress/meter bar.
 - `ModalSheet` — modals, dialogs, and confirmation sheets.

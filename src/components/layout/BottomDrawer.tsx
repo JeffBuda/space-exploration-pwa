@@ -110,7 +110,7 @@ function BottomDrawerTabs({
             <TabsContent
               key={tab}
               value={tab}
-              className="mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain"
+              className="scrollbar-visible mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain"
             >
               {renderPanel(tab, onCollapse)}
             </TabsContent>

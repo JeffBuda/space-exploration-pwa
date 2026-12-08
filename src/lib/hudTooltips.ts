@@ -9,4 +9,8 @@ export const HUD_TIPS = {
   codex: 'Elements discovered out of all elements in the periodic table.',
   contracts: 'Contracts you have accepted and not yet delivered.',
   cargo: 'Different elements currently in your cargo hold.',
+  reconProbes:
+    'Recon Probes on board: cheap unmanned scouts that map the hyperlanes ahead. Launch one from the Star System or Spaceport screen.',
+  surveyProbes:
+    'Survey Probes on board: long-range unmanned scouts that map and scan systems. Launch one from the Star System or Spaceport screen.',
 } as const;

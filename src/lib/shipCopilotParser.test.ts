@@ -586,6 +586,54 @@ describe('trading and probes', () => {
   });
 });
 
+describe('probe inventory and purchases', () => {
+  const market = buildCopilotState({ gamePhase: 'SPACEPORT_MARKET' });
+  const stocked = buildCopilotState({ probes: { recon: 2, survey: 1 } });
+
+  it('reports the probes on board and in flight, and adds them to status', () => {
+    expect(run('probes', stocked).plan.reply.text).toContain(
+      'Probes: Recon Probe × 2, Survey Probe × 1 (0 in flight).'
+    );
+    expect(run('how many probes do I have', stocked).proposal.command).toEqual({ kind: 'probes' });
+    expect(run('probe inventory', stocked).proposal.command).toEqual({ kind: 'probes' });
+    const rows = run('status', stocked).plan.reply.card?.rows ?? [];
+    expect(rows.find((row) => row.label === 'Probes')?.value).toBe(
+      'Recon Probe × 2, Survey Probe × 1 (0 in flight)'
+    );
+  });
+
+  it('buys probes in the market at their credit cost', () => {
+    const { proposal, plan, next } = run('buy 2 recon probes', market);
+    expect(proposal.summary).toBe('Buy 2 Recon Probes @ 45 CR = 90 CR');
+    expect(plan.actions).toEqual([
+      { type: 'BUY_PROBE', payload: { tierId: 'recon' } },
+      { type: 'BUY_PROBE', payload: { tierId: 'recon' } },
+    ]);
+    expect(next.probes.recon).toBe(2);
+    expect(next.credits).toBe(1000 - 90);
+    expect(plan.reply.text).toContain('You now hold 2');
+    expect(run('purchase survey probe', market).proposal.summary).toBe(
+      'Buy 1 Survey Probe @ 120 CR = 120 CR'
+    );
+  });
+
+  it('explains blocked probe purchases and never sells a probe', () => {
+    expect(parse('buy recon probe').rejection).toContain('Probes are sold in the spaceport market');
+    expect(parse('buy 50 survey probes', market).rejection).toContain('but you have 1,000 CR');
+    expect(parse('buy a probe', market).rejection).toContain('Which probe?');
+    expect(parse('sell recon probe', market).rejection).toBe(
+      'Probes cannot be sold back to the port.'
+    );
+    expect(parse('buy 0 recon probes', market).rejection).toBe(
+      'Quantity must be between 1 and 9999.'
+    );
+  });
+
+  it('teaches the probe commands in help', () => {
+    expect(run('help').plan.reply.text).toContain('buy 2 recon probes');
+  });
+});
+
 describe('plans never mutate the state they read', () => {
   it('parses and plans against a deeply frozen state', () => {
     const state = deepFreeze(buildCopilotState({ activeRoute: ['kepler-186'] }));

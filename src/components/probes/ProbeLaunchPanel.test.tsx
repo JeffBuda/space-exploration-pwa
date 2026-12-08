@@ -21,6 +21,11 @@ async function openPanel() {
 }
 
 describe('ProbeLaunchPanel', () => {
+  it('is capped at the width of every other desktop button', () => {
+    renderPanel();
+    expect(screen.getByRole('region', { name: 'Launch Probe' })).toHaveClass('lg:max-w-72');
+  });
+
   it('is collapsed to a single toggle row until opened', async () => {
     renderPanel({ activeCount: 3 });
     const toggle = screen.getByRole('button', { name: /^Launch Probe/ });

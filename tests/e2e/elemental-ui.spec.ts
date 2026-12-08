@@ -140,17 +140,6 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
       await page.waitForTimeout(300);
     });
 
-    test('DropdownAndMenu opens select trigger', async ({ page }) => {
-      const ids = await fetchStoryIds();
-      const id = requireStoryId(ids, '00-elemental-ui-dropdownandmenu--01-select-and-menu');
-      await openStory(page, id);
-      const trigger = page.locator('text=Open actions').first();
-      if ((await trigger.count()) > 0) {
-        await trigger.click();
-        await page.waitForTimeout(200);
-      }
-    });
-
     test('ProgressMeter renders value labels', async ({ page }) => {
       const ids = await fetchStoryIds();
       const id = requireStoryId(ids, '00-elemental-ui-progressmeter--01-progress-states');

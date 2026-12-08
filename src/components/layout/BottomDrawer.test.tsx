@@ -71,6 +71,14 @@ describe('BottomDrawer tab set', () => {
     expect(screen.getByRole('textbox', { name: 'Message to StarBot' })).toBeInTheDocument();
   });
 
+  it('styles the scrollbar of the Goals panel and of the Periodic Table inside it', async () => {
+    render(<BottomDrawer tabs={[...ALL_TABS]} drawerData={{ discoveredElementIds: [1, 6] }} />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Goals' }));
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveClass('scrollbar-visible', 'overflow-y-auto');
+    expect(panel.querySelector('[class*="max-h-[280px]"]')).toHaveClass('scrollbar-visible');
+  });
+
   it('renders the Periodic Table inside the Goals panel', async () => {
     render(<BottomDrawer tabs={[...ALL_TABS]} drawerData={{ discoveredElementIds: [1, 6] }} />);
     await userEvent.click(screen.getByRole('tab', { name: 'Goals' }));

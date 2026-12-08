@@ -26,6 +26,13 @@ describe('GameTab', () => {
     for (const fn of Object.values(handlers)) expect(fn).toHaveBeenCalledTimes(1);
   });
 
+  it('right-aligns the buttons on desktop and keeps the dividers full width', () => {
+    const { container } = render(<GameTab onExportSave={vi.fn()} />);
+    const stack = screen.getByRole('button', { name: 'Export Save' }).parentElement;
+    expect(stack).toHaveClass('flex', 'flex-col', 'lg:items-end');
+    expect(container.querySelector('.border-t')).toHaveClass('lg:self-stretch');
+  });
+
   it('Export Save and New Run / Reset fire their callbacks', async () => {
     const onExportSave = vi.fn();
     const onNewRun = vi.fn();

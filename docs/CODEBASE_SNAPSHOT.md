@@ -27,7 +27,6 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/elements/ActionButton.tsx`
 - `src/components/elements/ActionDockGrid.tsx`
 - `src/components/elements/CadenceClickerButton.tsx`
-- `src/components/elements/DropdownAndMenu.tsx`
 - `src/components/elements/HelpBar.tsx`
 - `src/components/elements/InputControls.tsx`
 - `src/components/elements/InputControlsNamespace.ts`
@@ -37,6 +36,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/elements/Stepper.tsx`
 - `src/components/elements/Tabs.tsx`
 - `src/components/elements/Tooltip.tsx`
+- `src/components/elements/TradeRow.tsx`
 - `src/components/game/CargoHoldList.tsx`
 - `src/components/game/HudChips.tsx`
 - `src/components/game/TopHudBar.tsx`
@@ -82,9 +82,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/map/StarStatusRings.tsx`
 - `src/components/map/TransitMarker.tsx`
 - `src/components/map/ZoomControls.tsx`
-- `src/components/probes/ProbeBay.tsx`
 - `src/components/probes/ProbeLaunchPanel.tsx`
-- `src/components/probes/ProbeSection.tsx`
 - `src/components/screens/BodyInfoCard.tsx`
 - `src/components/screens/InstallScreen.tsx`
 - `src/components/screens/LandingScreen.tsx`
@@ -110,11 +108,9 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/ui/button.tsx`
 - `src/components/ui/buttonVariants.ts`
 - `src/components/ui/dialog.tsx`
-- `src/components/ui/dropdown-menu.tsx`
 - `src/components/ui/input.tsx`
 - `src/components/ui/label.tsx`
 - `src/components/ui/progress.tsx`
-- `src/components/ui/select.tsx`
 - `src/components/ui/switch.tsx`
 - `src/components/ui/tabs.tsx`
 - `src/components/ui/toggle-group.tsx`
@@ -182,6 +178,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/logStorage.ts`
 - `src/lib/mapProjection.ts`
 - `src/lib/market.ts`
+- `src/lib/marketRows.ts`
 - `src/lib/noop.ts`
 - `src/lib/persistence.ts`
 - `src/lib/phaseLabels.ts`

@@ -16,6 +16,7 @@ import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock'
 import { OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { LandingApproachActionDock } from '@/components/screens/LandingScreen';
 import { MiningActionDock } from '@/components/screens/MiningScreen';
+import { SpaceportMarketActionDock } from '@/components/screens/SpaceportMarketScreen';
 import { UnsafeRecoveryScreenActionDock } from '@/components/screens/UnsafeRecoveryScreen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { SpaceportJobBoardActionDock } from '@/components/contracts/SpaceportJobBoardScreen';
@@ -235,7 +236,10 @@ export function renderShellScreen(
     case 'SPACEPORT_WELCOME':
       return shell(renderSpaceportWelcome(view), renderSpaceportWelcomeDock(view));
     case 'SPACEPORT_MARKET':
-      return renderSpaceportMarket(state, view.dispatch, view.probes, shell);
+      return shell(
+        renderSpaceportMarket(state, view.dispatch, view.probes),
+        <SpaceportMarketActionDock onLeaveMarket={() => view.dispatch({ type: 'LEAVE_MARKET' })} />
+      );
     case 'SPACEPORT_JOB_BOARD':
       return shell(
         renderSpaceportJobBoard(state, view),

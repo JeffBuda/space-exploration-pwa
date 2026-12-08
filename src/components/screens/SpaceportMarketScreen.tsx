@@ -1,201 +1,127 @@
-import { lookup } from '@/lib/records';
-import { useCallback, useState, type ReactNode } from 'react';
-import { StatusBadge } from '@/components/elements/StatusBadge';
+import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
-import { InputControls } from '@/components/elements/InputControlsNamespace';
-import type { PortMarket, PortPrice } from '@/lib/market';
-import type { ProbeBayView } from '@/lib/probeView';
-import { ProbeSection } from '@/components/probes/ProbeSection';
+import { PillGroup } from '@/components/elements/InputControls';
+import { TradeRow } from '@/components/elements/TradeRow';
+import type { PortMarket } from '@/lib/market';
+import type { ProbeTradeView } from '@/lib/probeView';
+import {
+  TRADE_QUANTITY_OPTIONS,
+  buildMarketRows,
+  buyQuantity,
+  canBuyRow,
+  canSellRow,
+  sellQuantity,
+  type MarketRow,
+  type TradeQuantityPreset,
+} from '@/lib/marketRows';
 
-export interface SpaceportMarketScreenProps {
+interface SpaceportMarketScreenProps {
   /** HUD bar: current credits */
   credits: number;
   cargoHold?: { symbol: string; quantity: number }[];
   market: PortMarket;
   onBuy?: (symbol: string, quantity: number, price: number, atomicNumber: number) => void;
   onSell?: (symbol: string, quantity: number, price: number, atomicNumber: number) => void;
-  onLeaveMarket?: () => void;
-  /** Probe Bay (buy unmanned probes); the only place probes are sold. */
-  probeBay?: ProbeBayView;
-  /** Receives the scrollable content and the always-visible CTA dock to place in the Screen shell. */
-  children: (parts: { content: ReactNode; dock: ReactNode }) => ReactNode;
+  /** Recon / Survey probes are sold as rows of the list; omitted at ports without them. */
+  probeTrade?: ProbeTradeView;
+}
+
+interface MarketRowItemProps {
+  row: MarketRow;
+  credits: number;
+  preset: TradeQuantityPreset;
+  onBuyRow: (row: MarketRow, quantity: number) => void;
+  onSellRow: (row: MarketRow, quantity: number) => void;
+}
+
+function MarketRowItem({ row, credits, preset, onBuyRow, onSellRow }: MarketRowItemProps) {
+  const buyQty = buyQuantity(preset, credits, row.ask);
+  const sellQty = sellQuantity(preset, row.owned);
+  return (
+    <TradeRow
+      name={row.name}
+      abbreviation={row.abbreviation}
+      rarity={row.rarity}
+      bid={row.bid}
+      ask={row.ask}
+      owned={row.owned}
+      buyQuantity={buyQty}
+      sellQuantity={sellQty}
+      canBuy={canBuyRow(row, credits, buyQty)}
+      canSell={canSellRow(row, sellQty)}
+      onBuy={() => onBuyRow(row, buyQty)}
+      onSell={() => onSellRow(row, sellQty)}
+    />
+  );
 }
 
 /**
  * SpaceportMarketScreen — static seeded bid/ask market at the current port
  * (SPACEPORT_MARKET). Bid within [0.70x, 1.40x] base value, ask within
- * [1.10x, 1.80x], whole-integer CR, ask strictly above bid. Element
- * selector with -1 / +1 / MAX integer quantity stepper; Buy / Sell dispatch
- * EXECUTE_TRADE and credits/cargo update immediately. Elements are picked from a
- * visible pill list. Buy / Sell / Back to Space Port (LEAVE_MARKET → SPACEPORT_WELCOME)
- * live in the action dock so they never scroll; the element picker, stepper and
- * Probe Bay scroll above it.
+ * [1.10x, 1.80x], whole-integer CR, ask strictly above bid. Every element — and the
+ * Recon / Survey probes — is one TradeRow (symbol, name, rarity, bid, ask, Buy, Sell); a
+ * quantity picker sets how many units each Buy / Sell tap trades. Buy / Sell dispatch
+ * EXECUTE_TRADE (BUY_PROBE for probes) and credits/cargo update immediately. The Back to
+ * Space Port CTA (LEAVE_MARKET → SPACEPORT_WELCOME) lives in the Screen's action dock.
  */
-
-function canBuy(price: PortPrice | undefined, credits: number, qty: number): boolean {
-  return !!price && qty >= 1 && credits >= price.ask * qty;
-}
-
-function canSell(price: PortPrice | undefined, cargoQty: number, qty: number): boolean {
-  return !!price && qty >= 1 && cargoQty >= qty;
-}
-
-function priceDisplay(price: PortPrice | undefined): { bid: number; ask: number } {
-  return { bid: price?.bid ?? 0, ask: price?.ask ?? 0 };
-}
-
-function cargoQtyFor(
-  cargoHold: { symbol: string; quantity: number }[] | undefined,
-  symbol: string
-): number {
-  return cargoHold?.find((c) => c.symbol === symbol)?.quantity ?? 0;
-}
-
-function MarketContent({
-  market,
-  selectedSymbol,
-  onSelect,
-  qty,
-  setQty,
-  stepMax,
-  probeBay,
-}: {
-  market: PortMarket;
-  selectedSymbol: string;
-  onSelect: (symbol: string) => void;
-  qty: number;
-  setQty: (qty: number) => void;
-  stepMax: number;
-  probeBay?: ProbeBayView;
-}) {
-  const { bid, ask } = priceDisplay(market.prices[selectedSymbol]);
-  return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4">
-      <InputControls.PillGroup
-        value={selectedSymbol}
-        onChange={(v) => v && onSelect(v)}
-        options={Object.values(market.prices).map((p) => ({
-          value: p.symbol,
-          label: `${p.symbol} · ${p.name}`,
-        }))}
-      />
-      <div className="flex gap-2 text-xs text-muted-foreground">
-        <StatusBadge tone="secondary" compact>
-          Bid {bid} CR
-        </StatusBadge>
-        <StatusBadge tone="outline" compact>
-          Ask {ask} CR
-        </StatusBadge>
-      </div>
-      <InputControls.Stepper
-        value={qty}
-        min={1}
-        max={stepMax}
-        onChange={setQty}
-        label="Quantity"
-        disabled={stepMax < 1}
-        maxButtonLabel="Max"
-      />
-      <ProbeSection bay={probeBay} />
-    </div>
-  );
-}
-
-function MarketDock({
-  qty,
-  bid,
-  ask,
-  canBuyNow,
-  canSellNow,
-  onBuy,
-  onSell,
-  onLeaveMarket,
-}: {
-  qty: number;
-  bid: number;
-  ask: number;
-  canBuyNow: boolean;
-  canSellNow: boolean;
-  onBuy: () => void;
-  onSell: () => void;
-  onLeaveMarket?: () => void;
-}) {
-  return (
-    <ActionDockGrid>
-      <ActionButton variant="secondary" disabled={!canSellNow} onClick={onSell}>
-        Sell {qty} @ {bid} CR
-      </ActionButton>
-      <DockBack>
-        <ActionButton variant="outline" className="w-full" onClick={onLeaveMarket}>
-          Back to Space Port
-        </ActionButton>
-      </DockBack>
-      <ActionButton variant="default" disabled={!canBuyNow} onClick={onBuy}>
-        Buy {qty} @ {ask} CR
-      </ActionButton>
-    </ActionDockGrid>
-  );
-}
-
 export function SpaceportMarketScreen({
   credits,
   cargoHold,
   market,
   onBuy,
   onSell,
-  onLeaveMarket,
-  probeBay,
-  children,
+  probeTrade,
 }: SpaceportMarketScreenProps) {
-  const [selectedSymbol, setSelectedSymbol] = useState(Object.keys(market.prices)[0] ?? 'Fe');
-  const [qty, setQty] = useState(1);
+  const [preset, setPreset] = useState<TradeQuantityPreset>('1');
+  const rows = buildMarketRows(market, cargoHold, probeTrade?.owned);
 
-  const price = lookup(market.prices, selectedSymbol);
-  const cargoQty = cargoQtyFor(cargoHold, selectedSymbol);
-  const buyMax = price ? Math.floor(credits / price.ask) : 0;
-  const stepMax = Math.max(buyMax, cargoQty, 1);
+  const buyRow = (row: MarketRow, quantity: number) => {
+    if (row.kind === 'probe') {
+      for (let unit = 0; unit < quantity; unit++) probeTrade?.onBuy(row.tierId);
+      return;
+    }
+    onBuy?.(row.symbol, quantity, row.ask, row.atomicNumber);
+  };
+  const sellRow = (row: MarketRow, quantity: number) => {
+    if (row.kind === 'element' && row.bid !== null) {
+      onSell?.(row.symbol, quantity, row.bid, row.atomicNumber);
+    }
+  };
 
-  const handleSelectElement = useCallback((value: string) => {
-    setSelectedSymbol(value);
-    setQty(1);
-  }, []);
+  return (
+    <div className="flex flex-col gap-3 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-medium text-secondary-foreground">Units per trade</span>
+        <PillGroup
+          ariaLabel="Units per trade"
+          value={preset}
+          onChange={(next) => next && setPreset(next as TradeQuantityPreset)}
+          options={[...TRADE_QUANTITY_OPTIONS]}
+          className="gap-1"
+          itemClassName="min-w-[44px]"
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        {rows.map((row) => (
+          <MarketRowItem
+            key={row.id}
+            row={row}
+            credits={credits}
+            preset={preset}
+            onBuyRow={buyRow}
+            onSellRow={sellRow}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 
-  const handleBuy = useCallback(() => {
-    if (!price || qty < 1 || credits < price.ask * qty) return;
-    onBuy?.(selectedSymbol, qty, price.ask, price.atomicNumber);
-  }, [price, selectedSymbol, qty, credits, onBuy]);
-
-  const handleSell = useCallback(() => {
-    if (!price || qty < 1 || cargoQty < qty) return;
-    onSell?.(selectedSymbol, qty, price.bid, price.atomicNumber);
-  }, [price, selectedSymbol, qty, cargoQty, onSell]);
-
-  const { bid, ask } = priceDisplay(price);
-
-  return children({
-    content: (
-      <MarketContent
-        market={market}
-        selectedSymbol={selectedSymbol}
-        onSelect={handleSelectElement}
-        qty={qty}
-        setQty={setQty}
-        stepMax={stepMax}
-        probeBay={probeBay}
-      />
-    ),
-    dock: (
-      <MarketDock
-        qty={qty}
-        bid={bid}
-        ask={ask}
-        canBuyNow={canBuy(price, credits, qty)}
-        canSellNow={canSell(price, cargoQty, qty)}
-        onBuy={handleBuy}
-        onSell={handleSell}
-        onLeaveMarket={onLeaveMarket}
-      />
-    ),
-  });
+/** Action dock: Back to Space Port (right-aligned on desktop by the deck's dock rules). */
+export function SpaceportMarketActionDock({ onLeaveMarket }: { onLeaveMarket?: () => void }) {
+  return (
+    <ActionButton variant="default" className="w-full" onClick={onLeaveMarket}>
+      Back to Space Port
+    </ActionButton>
+  );
 }

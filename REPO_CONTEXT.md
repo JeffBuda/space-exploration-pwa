@@ -74,7 +74,6 @@ Source files only. `storybook-static/`, `dist/`, `node_modules/`, `.git/`, `play
 │   │   ├── elements/                 elemental design-system primitives (MANDATORY for screens)
 │   │   │   ├── ActionButton.tsx
 │   │   │   ├── CadenceClickerButton.tsx
-│   │   │   ├── DropdownAndMenu.tsx
 │   │   │   ├── InputControls.tsx
 │   │   │   ├── ModalSheet.tsx
 │   │   │   ├── ProgressMeter.tsx
@@ -134,11 +133,9 @@ Source files only. `storybook-static/`, `dist/`, `node_modules/`, `.git/`, `play
 │   │       ├── badge.tsx
 │   │       ├── button.tsx
 │   │       ├── dialog.tsx
-│   │       ├── dropdown-menu.tsx
 │   │       ├── input.tsx
 │   │       ├── label.tsx
 │   │       ├── progress.tsx
-│   │       ├── select.tsx
 │   │       ├── switch.tsx
 │   │       ├── tabs.tsx
 │   │       ├── toggle-group.tsx
@@ -234,7 +231,6 @@ Notation: `[exported]` = declared with `export`. Signature text abbreviated as i
 
 - **ActionButton.tsx**: `ActionButton = React.forwardRef(...)` — [exported const component]
 - **CadenceClickerButton.tsx**: `CadenceFeedback({...})`, `CadenceClickerButton({...})` — [exported]
-- **DropdownAndMenu.tsx**: `SelectControl({...})`, `OverflowMenu({ items })`, `DropdownAndMenu({...})` — [exported]; local `handleValueChange = (next: string) =>`
 - **InputControls.tsx**: `StepperButton({...})`, `StepperInput({...})`, `StepperButtons({...})`, `StepperControls({...})`, `Stepper({...})` — [exported]; `ToggleSwitch({...})`, `PillGroup({...})`, `SearchField({...})`; local `commit = (v: number) =>`
 - **ModalSheet.tsx**: `ModalHeader({...})`, `ModalFooterActions({...})`, `ModalSheet({...})` — [exported]
 - **ProgressMeter.tsx**: `easeTail(clamped): number`, `ProgressMeter({...})` — [exported]
@@ -303,11 +299,9 @@ Notation: `[exported]` = declared with `export`. Signature text abbreviated as i
 - **badge.tsx**: `Badge = React.forwardRef(...)` — [exported const component]
 - **button.tsx**: `Button = React.forwardRef(...)` — [exported const component]
 - **dialog.tsx**: `DialogHeader`, `DialogFooter`, `DialogOverlay`, `DialogContent`, `DialogTitle`, `DialogDescription`
-- **dropdown-menu.tsx**: `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuSeparator`, `DropdownMenuLabel` (forwardRef consts)
 - **input.tsx**: `Input = React.forwardRef(...)` — [exported const component]
 - **label.tsx**: `Label = React.forwardRef(...)` — [exported const component]
 - **progress.tsx**: `Progress = React.forwardRef(...)` — [exported const component]
-- **select.tsx**: `SelectTrigger`, `SelectScrollUpButton`, `SelectScrollDownButton`, `SelectContent`, `SelectLabel`, `SelectItem`, `SelectSeparator` (forwardRef consts)
 - **switch.tsx**: `Switch = React.forwardRef(...)` — [exported const component]
 - **tabs.tsx**: `TabsList`, `TabsTrigger`, `TabsContent` (forwardRef consts)
 - **toggle-group.tsx**: `ToggleGroup`, `ToggleGroupItem` (forwardRef consts)
@@ -350,7 +344,7 @@ Named/local function consts per file:
 - **00-Elemental-Compositions/IOSInstallGate.stories.tsx**: `IOSInstallGate = ({...}) =>`, local `handler = (e: Event) =>`
 - **00-Elemental-Compositions/WelcomeBackModal.stories.tsx**: `WelcomeBackModal = ({...}) =>`
 - **00-Elemental-Compositions/TimedTaskCardWithCadenceBoost.stories.tsx**: render arrows only
-- **00-Elemental-UI/**: per-component stories (`ActionButton`, `CadenceClickerButton`, `DropdownAndMenu`, `InputControls`, `ModalSheet`, `ProgressMeter`, `ScrollableList`, `StatusBadge`, `Tabs`) — each has `render: () => (...)` story fns and `onSelect: () => {}` menu handlers
+- **00-Elemental-UI/**: per-component stories (`ActionButton`, `CadenceClickerButton`, `InputControls`, `ModalSheet`, `ProgressMeter`, `ScrollableList`, `StatusBadge`, `Tabs`) — each has `render: () => (...)` story fns and `onSelect: () => {}` menu handlers
 - **01-Onboarding-And-Lifecycle/WelcomeBackModal.stories.tsx**: `WelcomeBackModal = ({...}) =>`
 - **01-Screens/Screen.stories.tsx**: `push = (offset, phaseName, message) =>`, `addCredits`, `addEnergy`, `addCargo`, `reset = () =>`, plus ~13 `render: () => (...)` story fns
 - **02-Bottom-Drawer/BottomDrawer.stories.tsx**: `render: (args) => (...)` ×6, `render: () => <BottomDrawerInteractiveDemo />`

@@ -104,7 +104,7 @@ describe('buildProbesView', () => {
   it('dispatches buy / launch / dismiss actions', () => {
     const dispatch = vi.fn<GameDispatch>();
     const view = buildProbesView(state({ latestRetiredProbeNotice: NOTICE }), dispatch);
-    view.bay.onBuy('survey');
+    view.trade.onBuy('survey');
     view.launch.onLaunch('recon', 'N');
     view.report?.onDismiss();
     expect(dispatch.mock.calls.map(([action]) => action)).toEqual([
@@ -120,7 +120,7 @@ describe('buildProbesView', () => {
       state({ probes: { recon: 2, survey: 1 }, activeProbes: [FLYING], credits: 77 }),
       vi.fn()
     );
-    expect(view.bay).toMatchObject({ credits: 77, owned: { recon: 2, survey: 1 } });
+    expect(view.trade).toMatchObject({ credits: 77, owned: { recon: 2, survey: 1 } });
     expect(view.launch.activeCount).toBe(1);
     expect(view.markers).toHaveLength(1);
     expect(view.report).toBeNull();

@@ -14,7 +14,16 @@ export type RouteCommand =
 /** Read-only reports plus the transcript export commands. */
 export interface InfoCommand {
   readonly kind:
-    'status' | 'where' | 'cargo' | 'energy' | 'codex' | 'goals' | 'help' | 'export' | 'export_file';
+    | 'status'
+    | 'where'
+    | 'cargo'
+    | 'probes'
+    | 'energy'
+    | 'codex'
+    | 'goals'
+    | 'help'
+    | 'export'
+    | 'export_file';
 }
 
 /** Phase-aware gameplay commands. */
@@ -23,6 +32,7 @@ export type FlightCommand =
   | { readonly kind: 'orbit'; readonly bodyId: string }
   | { readonly kind: 'mine'; readonly symbol: string }
   | { readonly kind: 'buy' | 'sell'; readonly symbol: string; readonly quantity: number }
+  | { readonly kind: 'buy_probe'; readonly tierId: ProbeTierId; readonly quantity: number }
   | {
       readonly kind: 'probe';
       readonly tierId: ProbeTierId;
