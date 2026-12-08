@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { lintHandoff, parseFrontMatter } from './handoffFile.mjs';
+
+const GOOD = `---
+workstream: W3
+branch: w3/skeleton
+depends_on: [W1, W2]
+owns:
+  - docs/starbot/**
+  - src/playkit/**
+must_not_touch:
+  - src/engine/**
+---
+
+## Goal
+## Requirements
+## Read first
+## Steps
+## Done when
+## Stop and ask when
+`;
+
+describe('parseFrontMatter', () => {
+  it('reads scalars, inline lists and block lists', () => {
+    expect(parseFrontMatter(GOOD)).toEqual({
+      workstream: 'W3',
+      branch: 'w3/skeleton',
+      depends_on: ['W1', 'W2'],
+      owns: ['docs/starbot/**', 'src/playkit/**'],
+      must_not_touch: ['src/engine/**'],
+    });
+  });
+
+  it('returns null without front matter', () => {
+    expect(parseFrontMatter('# title')).toBeNull();
+  });
+});
+
+describe('lintHandoff', () => {
+  it('accepts a complete prompt', () => {
+    expect(lintHandoff('W3.md', GOOD)).toEqual([]);
+  });
+
+  it('reports a missing front matter', () => {
+    expect(lintHandoff('W3.md', '# x')).toEqual(['W3.md: front matter is missing']);
+  });
+
+  it('reports a missing key and a missing section', () => {
+    const broken = GOOD.replace('must_not_touch:\n  - src/engine/**\n', '').replace(
+      '## Steps\n',
+      ''
+    );
+    const problems = lintHandoff('W3.md', broken);
+    expect(problems).toContain('W3.md: front matter key "must_not_touch" is missing');
+    expect(problems).toContain('W3.md: section "Steps" is missing');
+  });
+
+  it('reports a workstream or branch that does not match the file name', () => {
+    const problems = lintHandoff('W4.md', GOOD);
+    expect(problems).toContain('W4.md: workstream must be W4');
+    expect(problems).toContain('W4.md: branch must start with w4/');
+  });
+});

@@ -17,7 +17,6 @@ import {
   buyProbe,
   advanceProbesBySeconds,
   PROBE_DIRECTIONS,
-  PROBE_SPECS,
   PROBE_TIER_IDS,
 } from './probeEngine';
 import { resolveOfflineProgression } from './offlineProgression';
@@ -388,27 +387,3 @@ describe('Probe Engine - Determinism', () => {
 // Constants for test assertions - minimum successful launches across all seeds
 const RECON_PROBE_MIN_LAUNCHES = 1;
 const SURVEY_PROBE_MIN_LAUNCHES = 1;
-
-describe('Probe Engine - Telemetry Summary', () => {
-  test('prints telemetry summary for all seeds', () => {
-    console.log('\n=== PROBE ENGINE TELEMETRY SUMMARY ===');
-    console.log('Seeds tested:', SEEDS.length);
-    console.log('Directions:', PROBE_DIRECTIONS.join(', '));
-    console.log('Tiers:', PROBE_TIER_IDS.join(', '));
-    console.log(
-      'Recon probe cost:',
-      PROBE_SPECS.recon.costCredits,
-      'credits, range:',
-      PROBE_SPECS.recon.maxRangeLY,
-      'LY'
-    );
-    console.log(
-      'Survey probe cost:',
-      PROBE_SPECS.survey.costCredits,
-      'credits, range:',
-      PROBE_SPECS.survey.maxRangeLY,
-      'LY'
-    );
-    console.log('=============================================\n');
-  });
-});

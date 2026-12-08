@@ -5,6 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import boundaries from 'eslint-plugin-boundaries';
+import vitest from 'eslint-plugin-vitest';
 import globals from 'globals';
 import eslintConfigPrettier from 'eslint-config-prettier';
 import noDuplicateComponentNames from './eslint-rules/no-duplicate-component-names.cjs';
@@ -84,6 +85,8 @@ export default tseslint.config(
         // Shell view-models and screen renderers composed by App.tsx (may use engine + components).
         { type: 'app', pattern: 'src/app/**' },
         { type: 'engine', pattern: 'src/engine/**' },
+        { type: 'playkit', pattern: 'src/playkit/**' },
+        { type: 'starbot', pattern: 'src/starbot/**' },
         { type: 'db', pattern: 'src/db/**' },
         { type: 'lib', pattern: 'src/lib/**' },
         { type: 'utils', pattern: 'src/utils/**' },
@@ -168,6 +171,8 @@ export default tseslint.config(
       'react/self-closing-comp': 'error',
       'react/jsx-no-leaked-render': 'error',
       'no-alert': 'error',
+      'no-console': 'error',
+      'no-warning-comments': ['error', { terms: ['todo', 'fixme', 'xxx'], location: 'anywhere' }],
 
       // ---- Banned stack drift ----
       'no-restricted-imports': [
@@ -199,13 +204,13 @@ export default tseslint.config(
           object: 'Math',
           property: 'random',
           message:
-            'Math.random() is banned project-wide. Use crypto.getRandomValues() for entropy, or createSeededRNG() from src/utils/rng.ts for deterministic randomness.',
+            'Math.random() is banned project-wide. Use createScopedRng() from src/engine/codexNaming.ts for deterministic randomness.',
         },
         {
           object: 'window',
           property: 'setInterval',
           message:
-            'window.setInterval is banned due to iOS Safari background throttling. Use requestAnimationFrame + timestamp deltas.',
+            'window.setInterval is banned due to iOS Safari background throttling. Game time flows only through TICK actions from useCentralizedTick.',
         },
       ],
 
@@ -234,9 +239,41 @@ export default tseslint.config(
               from: { element: { type: 'engine' } },
               disallow: {
                 to: {
-                  element: { types: ['db', 'hooks', 'components', 'stories'] },
+                  element: {
+                    types: ['db', 'hooks', 'components', 'stories', 'playkit', 'starbot'],
+                  },
                 },
               },
+            },
+            // Playkit: framework-free read models and helpers — engine and lib only
+            {
+              from: { element: { type: 'playkit' } },
+              disallow: {
+                to: {
+                  element: { types: ['db', 'hooks', 'components', 'stories', 'starbot', 'app'] },
+                },
+              },
+            },
+            // Starbot: conversation layer — playkit and lib, plus engine types and constants only,
+            // so it can never reach the reducer or createInitialGameState (its write path is dispatch).
+            {
+              from: { element: { type: 'starbot' } },
+              disallow: {
+                to: {
+                  element: { types: ['engine', 'db', 'hooks', 'components', 'stories', 'app'] },
+                },
+              },
+            },
+            {
+              from: { element: { type: 'starbot' } },
+              allow: {
+                to: { file: { categories: ['engine-types', 'engine-constants'] } },
+              },
+            },
+            // ...and test files, which may build engine fixtures.
+            {
+              from: { element: { type: 'starbot' }, file: { categories: 'test' } },
+              allow: { to: { element: { types: ['engine'] } } },
             },
             // Db: persistence layer — must not depend on any other internal layer
             {
@@ -473,6 +510,150 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  // ---- Purity of the framework-free StarBot layers (docs/starbot/ARCHITECTURE.md) ----
+  {
+    files: ['src/playkit/**/*.ts', 'src/starbot/**/*.ts'],
+    ignores: ['src/**/*.test.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...[
+          'Date',
+          'performance',
+          'setTimeout',
+          'clearTimeout',
+          'setInterval',
+          'clearInterval',
+          'requestAnimationFrame',
+          'fetch',
+          'crypto',
+          'localStorage',
+          'sessionStorage',
+          'indexedDB',
+          'window',
+          'document',
+          'navigator',
+          'Intl',
+        ].map((name) => ({
+          name,
+          message: `${name} is not allowed in playkit/starbot: they must give the same output for the same input on every device.`,
+        })),
+      ],
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Math',
+          property: 'random',
+          message: 'Use createScopedRng() from src/engine/codexNaming.ts.',
+        },
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['react', 'react-dom', 'react/*', 'react-dom/*'],
+              message: 'playkit and starbot are framework-free.',
+            },
+            {
+              group: ['@kobalte/*'],
+              message: 'Use shadcn/ui + Radix primitives instead of Kobalte.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'CallExpression[callee.property.name=/^(push|pop|splice|shift|unshift|sort|reverse)$/]',
+          message: 'Use spread copies or .toSorted() instead of mutating arrays in place.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='toLocaleString'][arguments.length=0]",
+          message: 'Pass an explicit locale. A default locale makes output differ by device.',
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='toLocaleString'][arguments.0.name='undefined']",
+          message: 'Pass an explicit locale. A default locale makes output differ by device.',
+        },
+        {
+          selector: "TSAsExpression:not([typeAnnotation.typeName.name='const'])",
+          message:
+            'No type assertions in playkit/starbot. Narrow with a type guard or fix the type.',
+        },
+        {
+          selector: 'TSTypeAssertion',
+          message:
+            'No type assertions in playkit/starbot. Narrow with a type guard or fix the type.',
+        },
+      ],
+    },
+  },
+  // playkit/preview.ts is the one playkit module that may run the reducer, always on a copy.
+  {
+    files: ['src/playkit/**/*.ts', 'src/starbot/**/*.ts'],
+    ignores: ['src/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@/engine/gameStateMachine',
+              importNames: ['gameReducer', 'createInitialGameState'],
+              message:
+                'Only src/playkit/preview.ts may run the reducer. Write through dispatch(action).',
+            },
+          ],
+          patterns: [
+            {
+              group: ['react', 'react-dom', 'react/*', 'react-dom/*'],
+              message: 'playkit and starbot are framework-free.',
+            },
+            {
+              group: ['@kobalte/*'],
+              message: 'Use shadcn/ui + Radix primitives instead of Kobalte.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/playkit/preview.ts'],
+    rules: { 'no-restricted-imports': 'off' },
+  },
+  // ---- Vitest hygiene: no vacuous, focused, disabled or conditional tests ----
+  // (no-conditional-expect has 44 findings in older tests, so it guards the new layers only)
+  {
+    files: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],
+    plugins: { vitest },
+    rules: {
+      'vitest/no-focused-tests': 'error',
+      'vitest/no-disabled-tests': 'error',
+      'vitest/no-identical-title': 'error',
+      'vitest/no-commented-out-tests': 'error',
+      'vitest/valid-title': 'error',
+      'vitest/valid-expect': ['error', { maxArgs: 2 }],
+      'vitest/expect-expect': [
+        'error',
+        { assertFunctionNames: ['expect', 'expect*', 'assert*', 'fc.assert', 'testThreshold'] },
+      ],
+      'vitest/no-conditional-tests': 'error',
+    },
+  },
+  {
+    files: ['src/playkit/**/*.test.ts', 'src/starbot/**/*.test.ts', 'scripts/guards/**/*.test.mjs'],
+    plugins: { vitest },
+    rules: { 'vitest/no-conditional-expect': 'error' },
+  },
+  // Tests and Storybook demos may log.
+  {
+    files: ['src/**/*.test.{ts,tsx}', 'src/stories/**/*.{ts,tsx}'],
+    rules: { 'no-console': 'off' },
   },
   // JavaScript/JSX files (non-TypeScript)
   {

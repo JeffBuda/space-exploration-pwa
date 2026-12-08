@@ -9,7 +9,8 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    # Stacked StarBot PRs (docs/starbot/PLAN.md) target the branch below them, not main.
+    branches: [main, 'w[0-9]*/**']
   push:
     branches: [main]
 
@@ -73,6 +74,23 @@ jobs:
       - run: npm run knip:prod
       # Zero circular dependencies + one-way layering (.dependency-cruiser.cjs).
       - run: npm run depcruise
+
+  slop-guards:
+    name: Slop Guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Full history: the ownership gate diffs the PR branch against its base branch.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-node-deps
+      # Suppression ratchet, comment policy, handoff prompts, workstream ownership
+      # (scripts/guards, docs/starbot/GUARDS.md).
+      - run: >-
+          npm run guards --
+          --branch=${{ github.head_ref || github.ref_name }}
+          --base=origin/${{ github.base_ref || 'main' }}
 
   engine-tests:
     name: Engine & Fuzz Tests
