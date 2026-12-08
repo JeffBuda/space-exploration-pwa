@@ -9,7 +9,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 
 - `src/App.tsx`
 - `src/app/codexView.ts`
-- `src/app/nextStep.ts`
+- `src/app/nextStrip.ts`
 - `src/app/objectiveCopy.ts`
 - `src/app/renderPhases.tsx`
 - `src/app/renderScreens.tsx`
@@ -36,6 +36,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/elements/InputControls.tsx`
 - `src/components/elements/InputControlsNamespace.ts`
 - `src/components/elements/ModalSheet.tsx`
+- `src/components/elements/ObjectiveStrip.tsx`
 - `src/components/elements/ProgressMeter.tsx`
 - `src/components/elements/StatusBadge.tsx`
 - `src/components/elements/Stepper.tsx`
@@ -52,6 +53,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/DesktopSettings.tsx`
 - `src/components/layout/DockedConsoleTabs.tsx`
 - `src/components/layout/DrawerGripper.tsx`
+- `src/components/layout/HelpSlot.tsx`
 - `src/components/layout/HudMenu.tsx`
 - `src/components/layout/PwaUpdateBanner.tsx`
 - `src/components/layout/Screen.tsx`
@@ -190,7 +192,6 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/elements.ts`
 - `src/lib/featureFlags.ts`
 - `src/lib/game.ts`
-- `src/lib/helpText.ts`
 - `src/lib/hudFormat.ts`
 - `src/lib/hudStats.ts`
 - `src/lib/hudTitle.ts`
