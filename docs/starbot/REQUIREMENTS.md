@@ -25,7 +25,7 @@ Each row has an ID, one sentence, a status, and a workstream. See `README.md` fo
 | ARC-007 | `playkit/preview` must run the reducer on a copy and must never change real state.                                  | PLANNED | W6    |
 | ARC-008 | sb output must be a `Turn` object. Renderers must turn a `Turn` into text, speech, or DOM.                          | PLANNED | W10   |
 | ARC-009 | sb must reach storage only through a `SessionStore` interface. Hooks supply the adapter.                            | PLANNED | W10   |
-| ARC-010 | The solver in `endgameSimulation.test.ts` must move to `playkit/autopilot` with explicit memory.                    | PLANNED | W8    |
+| ARC-010 | The solver in `endgameSimulation.test.ts` must move to `playkit/autopilot` with explicit memory.                    | DONE    | WI-04 |
 
 ## ENG: Engine changes for sb
 

@@ -1,0 +1,141 @@
+import { lookup } from '@/lib/records';
+
+import { SECONDS_PER_ENERGY } from '@/engine/energy';
+import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
+import { DISCOVERY_CONSTANTS, getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
+import { bestLocalBody, knownMapOf, nearestUnscanned, rankDestinations } from './advisor';
+import { contractGoal } from './contractRules';
+import { deliverableHere } from './contracts';
+import { pathTo } from './graph';
+import { undiscoveredSymbols } from './scoring';
+import type { KnownMap } from './types';
+
+export type TravelReason = 'CONTRACT' | 'CODEX_HINT' | 'FRONTIER';
+
+export type Objective =
+  | { readonly kind: 'EVADE_PIRATES' }
+  | { readonly kind: 'COMPLETE_CONTRACT'; readonly contractId: string }
+  | { readonly kind: 'MINE'; readonly bodyId: string; readonly newSymbols: readonly string[] }
+  | { readonly kind: 'SCAN_BODY'; readonly bodyId: string; readonly newSymbols: readonly string[] }
+  | {
+      readonly kind: 'TRAVEL_TO';
+      readonly nodeId: string;
+      readonly reason: TravelReason;
+      readonly newSymbols: readonly string[];
+      readonly energyCost: number;
+    }
+  | { readonly kind: 'SCAN_SYSTEM' }
+  | { readonly kind: 'ARRIVING'; readonly nodeId: string; readonly secondsLeft: number }
+  | { readonly kind: 'WAIT_FOR_ENERGY'; readonly needed: number; readonly seconds: number }
+  | { readonly kind: 'EXPLORE_FREELY' };
+
+const EXPLORE_FREELY: Objective = { kind: 'EXPLORE_FREELY' };
+
+function selectedBody(state: GameState): CelestialBody | undefined {
+  return (state.universeBodies[state.currentLocationId] ?? []).find(
+    (b) => b.id === state.selectedBodyId
+  );
+}
+
+function waitOrGo(state: GameState, needed: number, go: Objective): Objective {
+  if (state.currentEnergy >= needed) return go;
+  const seconds = Math.ceil((needed - state.currentEnergy) * SECONDS_PER_ENERGY);
+  return { kind: 'WAIT_FOR_ENERGY', needed, seconds };
+}
+
+function firstLegEnergy(state: GameState, path: readonly string[]): number {
+  const edge = state.universeEdges.find(
+    (e) =>
+      (e.sourceId === state.currentLocationId && e.targetId === path[0]) ||
+      (e.targetId === state.currentLocationId && e.sourceId === path[0])
+  );
+  return edge ? getEdgeTravelMetrics(edge.distanceLY).energyCost : 0;
+}
+
+function travel(state: GameState, map: KnownMap, nodeId: string, reason: TravelReason): Objective {
+  const node = lookup(state.universeNodes, nodeId);
+  const go: Objective = {
+    kind: 'TRAVEL_TO',
+    nodeId,
+    reason,
+    newSymbols: node ? undiscoveredSymbols(state, node.resourceHints) : [],
+    energyCost: map.table.dist.get(nodeId) ?? 0,
+  };
+  const path = pathTo(map.table, state.currentLocationId, nodeId);
+  return waitOrGo(state, firstLegEnergy(state, path), go);
+}
+
+function bodyObjective(state: GameState, body: CelestialBody): Objective | null {
+  const mineable = undiscoveredSymbols(state, body.minableElements);
+  const orbiting = state.gamePhase === 'ORBITING_BODY';
+  const unscanned = orbiting && !state.scannedBodyIds.includes(body.id);
+  const hinted = undiscoveredSymbols(state, body.resourceHints);
+  if (unscanned && hinted.length > 0) {
+    return { kind: 'SCAN_BODY', bodyId: body.id, newSymbols: hinted };
+  }
+  return mineable.length > 0 ? { kind: 'MINE', bodyId: body.id, newSymbols: mineable } : null;
+}
+
+const SURFACE_PHASES: ReadonlySet<GameState['gamePhase']> = new Set([
+  'ORBITING_BODY',
+  'LANDING_APPROACH',
+  'LANDED_MINING',
+]);
+
+function localObjective(state: GameState): Objective | null {
+  const selected = selectedBody(state);
+  if (SURFACE_PHASES.has(state.gamePhase)) {
+    return selected ? bodyObjective(state, selected) : null;
+  }
+  const target = bestLocalBody(state);
+  if (!target) return null;
+  return {
+    kind: 'SCAN_BODY',
+    bodyId: target.id,
+    newSymbols: undiscoveredSymbols(state, target.resourceHints),
+  };
+}
+
+function contractObjective(state: GameState, map: KnownMap): Objective | null {
+  const goal = contractGoal(state, map.table);
+  return goal === null ? null : travel(state, map, goal, 'CONTRACT');
+}
+
+function explorationObjective(state: GameState, map: KnownMap): Objective {
+  const ranked = rankDestinations(state, 1, map);
+  if (ranked.length > 0) return travel(state, map, ranked[0].nodeId, 'CODEX_HINT');
+  if (!state.scannedSystemIds.includes(state.currentLocationId)) {
+    const cost = DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST;
+    return waitOrGo(state, cost, { kind: 'SCAN_SYSTEM' });
+  }
+  const frontier = nearestUnscanned(state, map);
+  return frontier === null ? EXPLORE_FREELY : travel(state, map, frontier, 'FRONTIER');
+}
+
+function inFlightObjective(state: GameState): Objective | null {
+  if (state.gamePhase === 'PIRATE_ENCOUNTER') return { kind: 'EVADE_PIRATES' };
+  const hop = state.activeHop;
+  const flying = state.gamePhase === 'IN_TRANSIT' || state.gamePhase === 'PIRATE_LOSS';
+  if (flying && hop) {
+    return { kind: 'ARRIVING', nodeId: hop.toNodeId, secondsLeft: hop.remainingSeconds };
+  }
+  return state.gamePhase === 'CODEX_VICTORY' || state.gamePhase === 'INSTALL_GATE'
+    ? EXPLORE_FREELY
+    : null;
+}
+
+/**
+ * The one thing most worth doing now, as data. At a port or in a system a deliverable contract
+ * outranks everything, and a contract target outranks a local body or a Codex hint only while the
+ * contract can still be delivered (time left and, for supply orders, the cargo).
+ */
+export function nextObjective(state: GameState): Objective {
+  const fixed = inFlightObjective(state);
+  if (fixed) return fixed;
+  const delivery = deliverableHere(state);
+  if (delivery) return { kind: 'COMPLETE_CONTRACT', contractId: delivery.id };
+  const map = knownMapOf(state);
+  const onSurface = SURFACE_PHASES.has(state.gamePhase);
+  const contract = onSurface ? null : contractObjective(state, map);
+  return contract ?? localObjective(state) ?? explorationObjective(state, map);
+}

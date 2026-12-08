@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest';
+import type { GameState } from '@/engine/gameStateMachine';
+import { ELEMENTS } from '@/lib/elements';
+import { deepFreeze } from '@/test/deepFreeze';
+import { walk } from '@/test/autopilotWalk';
+import { rankDestinations, knownMapOf } from './advisor';
+import { pursuableStops } from './contractRules';
+import { deliverableHere } from './contracts';
+import { nextObjective, type Objective } from './objective';
+
+const SEEDS = ['sol-prime-001', '53', '259'];
+
+function firstState(seed: string, wanted: (state: GameState) => boolean): GameState {
+  let found: GameState | null = null;
+  walk(seed, (state) => {
+    if (found === null && wanted(state)) found = state;
+  });
+  if (found === null) throw new Error(`no matching state for seed ${seed}`);
+  return found;
+}
+
+function firstStateAnySeed(wanted: (state: GameState) => boolean): GameState {
+  for (const seed of SEEDS) {
+    let found: GameState | null = null;
+    walk(seed, (state) => {
+      if (found === null && wanted(state)) found = state;
+    });
+    if (found !== null) return found;
+  }
+  throw new Error('no matching state in any seed');
+}
+
+function kindsSeen(): Set<Objective['kind']> {
+  const kinds = new Set<Objective['kind']>();
+  for (const seed of SEEDS) walk(seed, (state) => kinds.add(nextObjective(state).kind), 1200);
+  return kinds;
+}
+
+describe('nextObjective along real autopilot playthroughs', () => {
+  const kinds = kindsSeen();
+
+  it.each(['SCAN_BODY', 'MINE', 'TRAVEL_TO', 'ARRIVING', 'COMPLETE_CONTRACT'] as const)(
+    'reaches %s',
+    (kind) => {
+      expect(kinds.has(kind)).toBe(true);
+    }
+  );
+
+  it('is pure: the same state gives the same objective and the state is not changed', () => {
+    const state = deepFreeze(
+      structuredClone(firstState('53', (s) => s.gamePhase === 'STAR_SYSTEM_HUB'))
+    );
+    expect(nextObjective(state)).toEqual(nextObjective(state));
+  });
+});
+
+describe('nextObjective phases and rules', () => {
+  const hub = firstState('53', (s) => s.gamePhase === 'STAR_SYSTEM_HUB');
+
+  it('evades pirates during an ambush', () => {
+    expect(nextObjective({ ...hub, gamePhase: 'PIRATE_ENCOUNTER' })).toEqual({
+      kind: 'EVADE_PIRATES',
+    });
+  });
+
+  it('reports arrival time while in transit', () => {
+    const transit = firstState('53', (s) => s.gamePhase === 'IN_TRANSIT');
+    expect(nextObjective(transit)).toEqual({
+      kind: 'ARRIVING',
+      nodeId: transit.activeHop?.toNodeId,
+      secondsLeft: transit.activeHop?.remainingSeconds,
+    });
+  });
+
+  it('explores freely once the Codex is complete and there is nothing to chase', () => {
+    expect(nextObjective({ ...hub, gamePhase: 'CODEX_VICTORY' })).toEqual({
+      kind: 'EXPLORE_FREELY',
+    });
+    expect(nextObjective({ ...hub, gamePhase: 'INSTALL_GATE' })).toEqual({
+      kind: 'EXPLORE_FREELY',
+    });
+  });
+
+  it('waits for energy when the next lane costs more than the ship holds', () => {
+    const travelling = firstState(
+      '53',
+      (s) => s.gamePhase === 'STAR_SYSTEM_HUB' && nextObjective(s).kind === 'TRAVEL_TO'
+    );
+    const drained = nextObjective({ ...travelling, currentEnergy: 0 });
+    const wait = drained.kind === 'WAIT_FOR_ENERGY' ? drained : { needed: 0, seconds: 0 };
+    expect(drained.kind).toBe('WAIT_FOR_ENERGY');
+    expect(wait.needed).toBeGreaterThan(0);
+    expect(wait.seconds).toBeGreaterThan(0);
+  });
+
+  it('scans the system when nothing is hinted and it is not scanned yet', () => {
+    const everything = ELEMENTS.map((e) => e.atomicNumber);
+    const blank = {
+      ...hub,
+      activeContracts: [],
+      discoveredElementIds: everything,
+      scannedSystemIds: [],
+    };
+    expect(nextObjective(blank)).toEqual({ kind: 'SCAN_SYSTEM' });
+  });
+
+  it('heads for the unscanned frontier when the system is scanned and nothing is hinted', () => {
+    const everything = ELEMENTS.map((e) => e.atomicNumber);
+    const scanned = {
+      ...hub,
+      activeContracts: [],
+      discoveredElementIds: everything,
+      scannedSystemIds: [hub.currentLocationId],
+    };
+    const objective = nextObjective(scanned);
+    expect(objective).toMatchObject({ kind: 'TRAVEL_TO', reason: 'FRONTIER' });
+  });
+
+  it('prefers a pursuable contract destination over a Codex hint', () => {
+    const withContract = firstStateAnySeed(
+      (s) =>
+        s.gamePhase === 'STAR_SYSTEM_HUB' &&
+        deliverableHere(s) === undefined &&
+        pursuableStops(s).some((stop) => stop.id !== s.currentLocationId)
+    );
+    const objective = nextObjective(withContract);
+    const route = objective.kind === 'TRAVEL_TO' ? objective.reason : objective.kind;
+    expect(['CONTRACT', 'WAIT_FOR_ENERGY']).toContain(route);
+  });
+
+  it('keeps hint targets at the top of the ranking when no contract is pursuable', () => {
+    const state = firstState(
+      '259',
+      (s) =>
+        s.gamePhase === 'STAR_SYSTEM_HUB' &&
+        s.activeContracts.length === 0 &&
+        rankDestinations(s, 1, knownMapOf(s)).length > 0
+    );
+    const objective = nextObjective(state);
+    const top = rankDestinations(state, 1)[0];
+    const travelling = { kind: 'TRAVEL_TO', nodeId: top.nodeId, reason: 'CODEX_HINT' };
+    expect(objective).toEqual(
+      expect.toBeOneOf([
+        travelling,
+        expect.objectContaining({ kind: 'SCAN_BODY' }),
+        expect.objectContaining({ kind: 'WAIT_FOR_ENERGY' }),
+      ])
+    );
+  });
+});

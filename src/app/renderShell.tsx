@@ -10,6 +10,7 @@ import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
 import { resolveHudStats } from '@/lib/hudStats';
 import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
 import { type HubView } from '@/app/shellTypes';
+import { hintedElementIds } from '@/app/codexView';
 import { buildLogEntries, cargoSlots, resolveShellHudTitle } from '@/app/viewModels';
 
 export function renderShell(
@@ -84,6 +85,7 @@ export function renderShell(
           onDismissContractAlert: view.drawer.onDismissContractAlert,
           unreadLogAlerts: view.drawer.unreadLogAlerts,
           discoveredElementIds,
+          hintedElementIds: hintedElementIds(state),
           chat: view.drawer.chat,
           // Log: state-transition entries from the live logStorage mirror (synchronous —
           // no IndexedDB await during render), worded with the run's system and body names.
