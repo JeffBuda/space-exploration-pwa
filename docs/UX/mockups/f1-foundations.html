@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="mock-size" content="1260,700,2" />
+    <title>F1 · Foundations</title>
+    <link rel="stylesheet" href="mock.css" />
+    <style>
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        width: 1212px;
+      }
+      .pn {
+        background: hsl(var(--background));
+        border: 1px solid hsl(var(--border));
+        border-radius: 18px;
+        padding: 18px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .pn h2 {
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: hsl(var(--primary));
+        font-weight: 800;
+      }
+      .pn h2 + p {
+        font-size: 15px;
+        color: hsl(var(--muted-fg));
+        margin-top: -6px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .lab {
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+      }
+      .lab.b {
+        color: #ff9b9b;
+      }
+      .lab.a {
+        color: #7ff0c0;
+      }
+      .bx {
+        background: #070a14;
+        border: 1px solid hsl(var(--border));
+        border-radius: 12px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-height: 132px;
+      }
+      .arrow {
+        color: hsl(var(--muted-fg));
+      }
+      .rowx {
+        display: grid;
+        grid-template-columns: 1fr 24px 1fr;
+        gap: 8px;
+        align-items: center;
+        font-size: 14px;
+        padding: 6px 0;
+        border-bottom: 1px solid hsl(var(--border) / 0.5);
+      }
+      .rowx:last-child {
+        border: 0;
+      }
+      .rowx .b {
+        color: #ff9b9b;
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 13px;
+      }
+      .rowx .a {
+        color: #7ff0c0;
+        font-weight: 600;
+      }
+      .sw {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+      }
+      .sw i {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        flex: none;
+      }
+      .tabrow {
+        display: flex;
+        gap: 4px;
+      }
+      .tabrow span {
+        flex: 1;
+        text-align: center;
+        padding: 8px 2px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 600;
+        background: hsl(var(--secondary));
+        color: hsl(var(--muted-fg));
+      }
+      .tabrow.n span {
+        font-size: 14px;
+        background: hsl(var(--primary) / 0.1);
+        color: hsl(var(--primary));
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet" id="app"></div>
+    <script src="mock.js"></script>
+    <script>
+      const sw = (c, name, use) =>
+        `<div class="sw"><i style="background:${c}"></i><div><b>${name}</b><div class="t12 muted">${use}</div></div></div>`;
+      mount(`<div class="grid">
+    <div class="pn"><h2>1 · Type floor</h2><p>Mobile ≥ 12 px, desktop ≥ 13 px. 71% of mobile text nodes (64% on desktop) render at 11 px or smaller today.</p>
+      <div class="two"><div><div class="lab b">Now (9–11 px)</div><div class="bx"><span style="font-size:11px">Extraction Cycle ......... 47%</span><span style="font-size:9px;color:#8a93aa">S, Cr, Na</span><span style="font-size:10px;font-family:ui-monospace,monospace;color:#8a93aa">Combo: 0x · Per tap: 1 unit</span><span style="font-size:11px;color:#8a93aa">Spaceport. Enter the market to trade, or Undock to leave for orbit.</span></div></div>
+      <div><div class="lab a">Proposed (12 / 14 / 17)</div><div class="bx"><span style="font-size:14px;font-weight:700">Extraction cycle · 47%</span><span style="font-size:12px;color:hsl(var(--muted-fg))">Hints: ★ S · ★ Cr · Na</span><span style="font-size:12px;color:hsl(var(--muted-fg))">Tap rate ×1.0 · 1 unit per tap</span><span style="font-size:17px;font-weight:700">Market</span></div></div></div></div>
+    <div class="pn"><h2>2 · One colour, one meaning</h2><p>Cyan currently means action, selection, count, tier and success. Give each role its own token.</p>
+      <div class="two"><div style="display:flex;flex-direction:column;gap:9px">${sw('hsl(190 90% 55%)', 'Action / selected', 'primary buttons, active tab')}${sw('hsl(140 70% 55%)', 'Success / safe', 'delivered, safe lane, ✓')}${sw('hsl(45 100% 65%)', 'Caution', 'low energy, deadline close')}${sw('hsl(0 70% 55%)', 'Danger', 'pirates, loss, destructive')}</div>
+      <div style="display:flex;flex-direction:column;gap:9px">${sw('linear-gradient(90deg,#9aa7bd,#5fd4ee,#f2c94c,#b98cff,#ffb347)', 'Rarity ramp', 'common → legendary; used only on elements')}${sw('hsl(190 90% 55%)', '★ New to Codex', 'one badge style, everywhere')}${sw('hsl(220 20% 66%)', 'Secondary text', '≥ 4.5 : 1 on every surface')}<div class="t12 muted" style="margin-top:2px">Audit also flags <b>color-contrast</b> (desktop) and a critical <b>aria-valid-attr-value</b> on 17 of 22 mobile states.</div></div></div></div>
+    <div class="pn"><h2>3 · Numbers & words</h2><p>Small strings carry a lot of the “unfinished” feeling.</p>
+      <div>${[
+        ['Need 6.976113333333341 EN', 'Need 7 EN'],
+        ['−0 EN  Thrust damage', '(hidden when zero)'],
+        ['0 EN/m (Mining)', 'Energy paused while mining'],
+        ['Space Port / Spaceport', 'Spaceport everywhere'],
+        ['Set Route', 'Engage warp'],
+        ['Cancel Hop (Emergency Drop)', 'Emergency drop… (confirm)'],
+        ['Accelerate Extraction', 'Tap to accelerate'],
+        ['Start New Run (red)', 'New galaxy… (confirm)'],
+      ]
+        .map(
+          ([b, a]) =>
+            `<div class="rowx"><span class="b">${b}</span><span class="arrow">→</span><span class="a">${a}</span></div>`
+        )
+        .join('')}</div></div>
+    <div class="pn"><h2>4 · Navigation: 7 tabs → 5</h2><p>Same destinations, grouped by player intent; Game & Debug leave the primary bar.</p>
+      <div><div class="lab b">Now</div><div class="tabrow">${['Nav', 'Cargo', 'StarBot', 'Log', 'Game', 'Goals', 'Debug'].map((t) => `<span>${t}</span>`).join('')}</div></div>
+      <div style="text-align:center" class="arrow">↓</div>
+      <div><div class="lab a">Proposed</div><div class="tabrow n">${['Here', 'Map', 'Hold', 'Missions', 'Comms'].map((t) => `<span>${t}</span>`).join('')}</div></div>
+      <div class="t13 muted" style="line-height:1.5"><b style="color:#fff">Here</b> = system / port / mining / warp (current context) · <b style="color:#fff">Map</b> = Star Chart · <b style="color:#fff">Hold</b> = cargo · <b style="color:#fff">Missions</b> = contracts + Codex + achievements · <b style="color:#fff">Comms</b> = StarBot + Log. Game/save/settings and Debug live behind the HUD “⋯”.</div></div>
+  </div>`);
+    </script>
+  </body>
+</html>

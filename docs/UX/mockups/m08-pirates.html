@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="mock-size" content="1340,920,2" />
+    <title>M8 · Pirates</title>
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <div class="sheet" id="app"></div>
+    <script src="mock.js"></script>
+    <script>
+      const dangerHud = (o) =>
+        hud(o).replace(
+          'class="hud"',
+          'class="hud" style="background:linear-gradient(180deg,hsl(var(--danger)/.28),hsl(var(--background)));border-bottom-color:hsl(var(--danger)/.6)"'
+        );
+      const meter = (
+        pct
+      ) => `<div style="position:relative;height:30px;border-radius:15px;background:repeating-linear-gradient(135deg,hsl(var(--danger-bg)) 0 8px,hsl(0 50% 11%) 8px 16px);border:1px solid hsl(var(--danger)/.5);overflow:hidden">
+    <i style="position:absolute;inset:0 auto 0 0;width:${pct}%;background:linear-gradient(90deg,hsl(var(--success)/.55),hsl(var(--success)))"></i>
+    <b style="position:absolute;left:calc(${pct}% - 14px);top:2px;width:26px;height:26px;border-radius:50%;background:#fff;color:#06120b;display:grid;place-items:center">${ic('rocket')}</b></div>
+    <div class="flex between t12" style="margin-top:6px"><span class="down"><b>☠ Caught</b></span><span class="up"><b>Escape ✓</b></span></div>`;
+      const encounter = `
+  <div class="phone">
+    ${dangerHud({ title: 'Pirate ambush!', sub: 'Sol → Hertz lane', energy: '58', energyNote: 'spent 10' })}
+    <div class="body" style="gap:12px;padding-top:16px">
+      <div class="flex gap12 center"><span class="el" style="width:56px;height:56px;color:hsl(var(--danger));background:hsl(var(--danger-bg));border-color:hsl(var(--danger)/.6)">${ic('skull')}</span>
+        <div><div class="h2">Pirates are closing in</div><div class="t14 muted">Tap fast to break free before the meter empties</div></div></div>
+      <div class="card" style="padding:16px"><div class="flex between center" style="margin-bottom:10px"><b class="t14">Evasion</b><b class="h2 num">35%</b></div>${meter(35)}</div>
+      <div class="card" style="border-color:hsl(var(--danger)/.45);background:hsl(var(--danger-bg)/.5)">
+        <h3 style="color:hsl(var(--danger))">${ic('alert')} If they catch you</h3>
+        <div class="flex gap12 center"><span class="el legendary">Au</span><div class="grow"><div style="font-size:16px;font-weight:700">Lose 1 × Gold</div><div class="t13 muted">Half of your most valuable stack (3 → 2).<br/>An empty hold means thruster damage instead.</div></div></div>
+      </div>
+    </div>
+    <div class="dock"><div class="btn" style="height:84px;font-size:20px;background:hsl(var(--primary));color:hsl(var(--primary-fg));flex-direction:column;gap:2px;box-shadow:0 8px 30px hsl(var(--primary)/.35)">${ic('bolt2')}Evade!<small style="font-size:12px">Tap repeatedly · the pirates drain the meter when you stop</small></div></div>
+  </div>`;
+      const loss = `
+  <div class="phone">
+    ${dangerHud({ title: 'Pirates struck', sub: 'Sol → Hertz lane', energy: '58', energyNote: 'no damage' })}
+    <div class="body" style="gap:12px;padding-top:16px">
+      <div class="card"><h3>${ic('skull')} They took</h3>
+        <div class="flex gap12 center"><span class="el legendary" style="opacity:.55">Au</span><div class="grow"><div style="font-size:18px;font-weight:700"><span class="down">−1</span> Gold</div><div class="t13 muted">2 left in your hold</div></div></div></div>
+      <div class="card" style="border-color:hsl(var(--primary)/.4)"><h3 style="color:hsl(var(--primary))">${ic('map')} Chart updated</h3>
+        <div class="flex gap12 center"><div class="grow t14">Sol → Hertz is now marked <span class="badge dng">☠ pirates</span> on your Star Chart. Next time you can route around it, or bring an empty hold.</div></div></div>
+      <div class="card"><h3>Your hold</h3><div class="flex" style="gap:8px;flex-wrap:wrap">${['Fe 14', 'Cu 6', 'Au 2', 'Si 22', 'Ti 4', 'Pt 1', 'Ne 9'].map((x) => `<span class="badge" style="height:30px;font-size:13px">${x}</span>`).join('')}</div></div>
+    </div>
+    <div class="dock"><div class="btn pri">Continue to Hertz</div><div class="btn ghost">View hold</div></div>
+  </div>`;
+      mount(
+        `${beforeCol('m-pirate.png', 'Pirate encounter — 10–11px text, stakes never stated, one thin bar')}${afterCol(encounter, '<b>stakes up front</b> (exactly what the toll would be), a bold tug-of-war meter, one huge tap target')}${afterCol(loss, 'the loss screen <b>teaches</b>: what was taken, that the lane is now remembered, and one obvious next step')}`
+      );
+    </script>
+  </body>
+</html>

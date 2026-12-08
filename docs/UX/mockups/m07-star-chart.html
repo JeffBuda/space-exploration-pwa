@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="mock-size" content="900,920,2" />
+    <title>M7 · Star chart</title>
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <div class="sheet" id="app"></div>
+    <script src="mock.js"></script>
+    <script>
+      const nodes = [
+        {
+          id: 'sol',
+          x: 92,
+          y: 392,
+          kind: 'ship',
+          label: 'Sol',
+          tag: 'You are here',
+          tagColor: '#7ff0c0',
+        },
+        { id: 'kep', x: 204, y: 318, kind: 'port', label: 'Kepler', tag: 'Port' },
+        {
+          id: 'her',
+          x: 276,
+          y: 206,
+          kind: 'dest',
+          label: 'Hertz',
+          tag: '★ S · Ti',
+          tagColor: '#7be9ff',
+        },
+        {
+          id: 'can',
+          x: 96,
+          y: 238,
+          kind: 'target',
+          label: 'Cantor',
+          tag: '★ 2 new',
+          tagColor: '#d3a8ff',
+          warn: true,
+        },
+        { id: 'lea', x: 182, y: 120, kind: 'frontier', label: 'Leavitt', tag: 'unscanned' },
+        { id: 'hil', x: 246, y: 404, kind: 'visited', label: 'Hilbert' },
+        { id: 'u1', x: 48, y: 110, kind: 'unknown' },
+        { id: 'u2', x: 280, y: 74, kind: 'unknown' },
+        { id: 'u3', x: 330, y: 150, kind: 'unknown' },
+      ];
+      const edges = [
+        { a: 'sol', b: 'kep', kind: 'route', label: '1 LY' },
+        { a: 'kep', b: 'her', kind: 'route', label: '2 LY' },
+        { a: 'sol', b: 'can', kind: 'pirate', label: '☠ 30%' },
+        { a: 'can', b: 'lea', kind: 'lane' },
+        { a: 'her', b: 'lea', kind: 'lane' },
+        { a: 'sol', b: 'hil', kind: 'lane' },
+        { a: 'kep', b: 'hil', kind: 'lane' },
+        { a: 'lea', b: 'u2', kind: 'unknown' },
+        { a: 'her', b: 'u3', kind: 'unknown' },
+        { a: 'can', b: 'u1', kind: 'unknown' },
+      ];
+      const pill = (t, on) =>
+        `<span class="badge" style="height:30px;padding:0 11px;font-size:13px;background:${on ? 'hsl(var(--primary))' : 'hsl(230 40% 8% / .9)'};color:${on ? 'hsl(var(--primary-fg))' : 'hsl(var(--foreground))'};border-color:${on ? 'transparent' : 'hsl(var(--border))'}">${t}</span>`;
+      const after = `
+  <div class="phone">
+    ${hud({ title: 'Star Chart', sub: '9 systems known', energy: '58', energyNote: '42m to full' })}
+    <div class="body" style="padding:0;gap:0">
+      <div style="position:absolute;top:10px;left:12px;right:12px;display:flex;gap:8px;z-index:3">${pill('Route', true)}${pill('★ Codex')}${pill('☠ Risk')}${pill('Ports')}</div>
+      <div style="position:absolute;top:10px;right:12px;display:none"></div>
+      <div style="display:grid;place-items:center;height:100%;background:radial-gradient(90% 70% at 40% 50%, #101733 0%, transparent 70%)">${starMap({ w: 362, h: 470, nodes, edges })}</div>
+      <div style="position:absolute;right:12px;bottom:10px;display:flex;flex-direction:column;gap:8px"><span class="btn sm" style="width:44px;background:hsl(230 40% 8% / .9)">${ic('plus')}</span><span class="btn sm" style="width:44px;background:hsl(230 40% 8% / .9)">${ic('minus')}</span><span class="btn sm" style="width:44px;background:hsl(230 40% 8% / .9)">${ic('nav')}</span></div>
+      <div style="position:absolute;left:12px;bottom:10px;display:flex;gap:10px" class="t12 muted"><span><b style="color:#ef5350">╌</b> pirates</span><span><b style="color:#37d6f5">━</b> route</span><span><b style="color:#f2c94c">◌</b> frontier</span></div>
+    </div>
+    <div class="dock" style="background:hsl(230 40% 9%);border-top:1px solid hsl(var(--primary)/.4);border-radius:20px 20px 0 0;padding-top:8px">
+      <div class="grab" style="margin-bottom:6px"></div>
+      <div class="flex between center"><div class="h2" style="font-size:18px">Route to Hertz</div><span class="badge ok">${ic('check')}Safe lanes</span></div>
+      <div class="flex gap12 t14" style="margin:2px 0 6px"><span><b class="num">2</b> hops</span><span>${ic('zap')}<b class="num"> 3 EN</b></span><span>${ic('clock')}<b class="num"> 3 min</b></span><span class="muted">Arrive with 55 EN</span></div>
+      <div class="row"><div class="btn pri" style="flex:2">${ic('rocket')}Engage warp</div><div class="btn" style="flex:1">Clear</div></div>
+    </div>
+    ${tabbar('map', { jobs: 2 })}
+  </div>`;
+      mount(
+        `${beforeCol('m-chart-mid.png', 'Star Chart — the map is ~35% of the screen under a drawer header; undiscovered nodes are identical dotted rings; no hazard or Codex signal')}${afterCol(after, '<b>map-first</b> chart: ≥55% of the screen, lenses (Route / ★ Codex / ☠ Risk / Ports), typed nodes, labelled lanes, route peek sheet with energy/time/safety')}`
+      );
+    </script>
+  </body>
+</html>

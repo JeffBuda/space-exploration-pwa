@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="mock-size" content="900,920,2" />
+    <title>M1 · First launch</title>
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <div class="sheet" id="app"></div>
+    <script src="mock.js"></script>
+    <script>
+      const row = (icon, t, s) =>
+        `<div class="flex gap12 center"><span class="el" style="width:44px;height:44px;color:hsl(var(--primary))">${ic(icon)}</span><div><div style="font-size:16px;font-weight:700">${t}</div><div class="t13 muted">${s}</div></div></div>`;
+      const hero = `<div class="flex" style="gap:6px;justify-content:center;flex-wrap:wrap;width:330px;margin:0 auto">
+    ${tile('H', 'common', '1')}${tile('He', 'common', '2')}${tile('Li', 'off', '3')}${tile('Be', 'off', '4')}${tile('B', 'off', '5')}${tile('C', 'uncommon', '6')}${tile('N', 'off', '7')}${tile('O', 'common', '8')}${tile('F', 'off', '9')}${tile('Ne', 'off', '10')}
+    ${tile('Na', 'uncommon', '11')}${tile('Mg', 'off', '12')}${tile('Al', 'off', '13')}${tile('Si', 'off', '14')}${tile('P', 'off', '15')}${tile('S', 'off', '16')}${tile('Cl', 'off', '17')}${tile('Ar', 'off', '18')}${tile('K', 'off', '19')}${tile('Au', 'legendary', '79')}
+  </div>`;
+      const after = `
+  <div class="phone" style="padding:56px 22px 22px;gap:18px">
+    <div class="flex gap8 center t13 muted" style="justify-content:center;letter-spacing:.14em;text-transform:uppercase;font-weight:700">${ic('rocket')}Space Explorer</div>
+    ${hero}
+    <div style="text-align:center"><div class="h1" style="font-size:30px;line-height:1.1">Fill the periodic table.</div>
+      <div style="font-size:16px;color:hsl(var(--muted-fg));margin-top:10px;line-height:1.4">Chart a hand-made galaxy, mine its worlds and discover all <b style="color:#fff">118 elements</b>.</div></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:14px">
+      ${row('scan', 'Scan worlds', 'See which elements hide on each body')}
+      ${row('gem', 'Mine &amp; discover', 'Every new element lands in your Codex')}
+      ${row('jobs', 'Take contracts', 'Deliveries fund the next jump')}
+    </div>
+    <div class="grow"></div>
+    <div class="flex gap8 center t13 muted" style="justify-content:center">${ic('clock')}Play in 1–3 minute check-ins · mining continues while you're away</div>
+    <div class="btn pri" style="height:56px;font-size:17px">${ic('rocket')}Begin mission</div>
+    <div class="card" style="display:flex;align-items:center;gap:12px;padding:10px 12px">
+      <span class="el" style="width:40px;height:40px">${ic('share')}</span>
+      <div class="grow t13"><b style="font-size:14px">Add to Home Screen</b><div class="muted">Offline play · keeps your save safe</div></div>
+      <span class="badge">How?</span>
+    </div>
+  </div>`;
+      mount(
+        `${beforeCol('m-install-gate.png', "Install gate — a mostly empty screen with 9–11px text; the game's premise is never stated")}${afterCol(after, 'a <b>mission brief</b>: premise, goal, three-step loop, one primary CTA. iOS install becomes a soft, dismissible card')}`
+      );
+    </script>
+  </body>
+</html>

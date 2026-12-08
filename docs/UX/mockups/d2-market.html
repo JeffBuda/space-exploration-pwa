@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="mock-size" content="1500,1900,1" />
+    <title>D2 · Market</title>
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <div class="sheet stack" id="app"></div>
+    <script src="mock.js"></script>
+    <script>
+      const r = ({
+        sym,
+        rar,
+        name,
+        tags = '',
+        hold,
+        bid,
+        ask,
+        d,
+        up,
+        sel,
+      }) => `<tr class="${sel ? 'sel' : ''}"><td style="width:48px"><span class="el ${rar}" style="width:32px;height:32px;font-size:14px;border-radius:8px">${sym}</span></td>
+    <td><b>${name}</b> ${tags}</td><td class="muted">${rar[0].toUpperCase() + rar.slice(1)}</td><td class="r">${hold || '<span class="muted">—</span>'}</td><td class="r">${bid}</td><td class="r"><b>${ask}</b></td><td class="r ${up ? 'up' : 'down'}">${d}</td></tr>`;
+      const flag = '<span class="badge new" style="height:20px">★ new</span>';
+      const need = '<span class="badge ok" style="height:20px">contract</span>';
+      const pill = (t, on) =>
+        `<span class="badge" style="height:30px;padding:0 12px;font-size:13px;${on ? 'background:hsl(var(--primary));color:hsl(var(--primary-fg));border-color:transparent' : ''}">${t}</span>`;
+      const after = `
+  <div class="desk">
+    ${dtop({ where: 'Sol Spaceport', sub: 'Market', objectiveText: 'Buy Au · new Codex element' })}
+    <div class="dmain">
+      <div class="dpane" style="flex:1;border-right:1px solid hsl(var(--border))">
+        <div class="flex gap12 center" style="padding:12px 14px;border-bottom:1px solid hsl(var(--border))">
+          <div class="flex gap8 center card" style="padding:0 12px;height:38px;border-radius:10px;width:300px;color:hsl(var(--muted-fg))">${ic('search')}<span class="t14">Search 47 elements</span><span class="grow"></span><span class="kbd">/</span></div>
+          ${pill('All', true)}${pill('In hold · 8')}${pill('★ For Codex · 2')}${pill('Needed for contract · 1')}${pill('Rare+')}
+          <span class="grow"></span><span class="btn sm" style="width:160px;height:36px">Sell all hold · +642</span></div>
+        <div style="flex:1;overflow:hidden"><table class="dtable"><thead><tr><th></th><th>Element ▲</th><th>Rarity</th><th class="r">Hold</th><th class="r">Bid</th><th class="r">Ask</th><th class="r">vs avg</th></tr></thead><tbody>
+          ${r({ sym: 'Au', rar: 'legendary', name: 'Gold', tags: flag, hold: '', bid: 396, ask: 412, d: '▼ 8%', up: true, sel: true })}
+          ${r({ sym: 'Ti', rar: 'rare', name: 'Titanium', tags: flag, hold: '', bid: 90, ask: 96, d: '▲ 3%', up: false })}
+          ${r({ sym: 'Cl', rar: 'uncommon', name: 'Chlorine', tags: need, hold: 14, bid: 11, ask: 13, d: '▼ 12%', up: true })}
+          ${r({ sym: 'Fe', rar: 'common', name: 'Iron', hold: 22, bid: 6, ask: 8, d: '▲ 1%', up: false })}
+          ${r({ sym: 'Si', rar: 'common', name: 'Silicon', hold: 22, bid: 5, ask: 7, d: '▼ 2%', up: true })}
+          ${r({ sym: 'Ne', rar: 'uncommon', name: 'Neon', hold: 9, bid: 12, ask: 15, d: '▲ 4%', up: false })}
+          ${r({ sym: 'Cu', rar: 'common', name: 'Copper', hold: 6, bid: 9, ask: 12, d: '▼ 5%', up: true })}
+          ${r({ sym: 'Pt', rar: 'epic', name: 'Platinum', hold: 1, bid: 188, ask: 205, d: '▲ 1%', up: false })}
+          ${r({ sym: 'H', rar: 'common', name: 'Hydrogen', hold: 12, bid: 8, ask: 13, d: '▼ 9%', up: true })}
+          ${r({ sym: 'He', rar: 'common', name: 'Helium', hold: '', bid: 9, ask: 14, d: '▲ 2%', up: false })}
+        </tbody></table></div>
+      </div>
+      <div class="dpane" style="width:430px;padding:16px;gap:14px;background:hsl(230 40% 7%)">
+        <div class="flex gap12 center"><span class="el legendary" style="width:64px;height:64px;font-size:26px">Au</span><div class="grow"><div class="h2">Gold <span class="t13 muted" style="font-weight:600">· 79</span></div><div class="flex gap8" style="margin-top:4px"><span class="badge epic">Legendary</span><span class="badge new">${ic('star')}New to your Codex</span></div></div></div>
+        <div class="card"><div class="flex" style="padding:3px;border-radius:10px;background:hsl(var(--secondary))"><div class="grow btn sm" style="height:36px;border:0;background:hsl(var(--primary));color:hsl(var(--primary-fg))">Buy · 412</div><div class="grow btn sm" style="height:36px;border:0;background:transparent;color:hsl(var(--muted-fg))">Sell · 396</div></div>
+          <div class="flex between center" style="margin-top:14px"><span class="t14 muted">Quantity</span><div class="flex gap8 center"><span class="btn sm" style="width:44px;height:38px">${ic('minus')}</span><b class="h2 num" style="min-width:40px;text-align:center">1</b><span class="btn sm" style="width:44px;height:38px">${ic('plus')}</span><span class="btn sm" style="width:64px;height:38px">Max 8</span></div></div>
+          <div class="sep"></div>
+          <div class="flex between t14"><span class="muted">Total</span><b class="num">412 CR</b></div><div class="flex between t14" style="margin-top:6px"><span class="muted">Credits after</span><b class="num">3,013 CR</b></div><div class="flex between t14" style="margin-top:6px"><span class="muted">Codex after</span><b class="num up">48 / 118</b></div>
+          <div class="btn pri" style="margin-top:14px;height:48px">Buy 1 Gold <span class="kbd" style="background:#0004;border-color:#0003;color:#04222a">⏎</span></div></div>
+        <div class="card" style="border-color:hsl(var(--success)/.4)"><h3 style="color:hsl(var(--success))">${ic('jobs')} Contracts you can serve</h3><div class="t14">Chlorine × 1 → Kepler <b class="up">+189 CR</b></div><div class="t13 muted" style="margin-top:2px">Already in your hold ✓</div></div>
+        <div class="grow"></div>
+        <div class="t12 muted flex gap8 center"><span class="kbd">↑</span><span class="kbd">↓</span> select · <span class="kbd">B</span> buy · <span class="kbd">S</span> sell · <span class="kbd">Esc</span> back to port</div>
+      </div>
+    </div>
+  </div>`;
+      mount(
+        `${beforeCol('d-market.png', 'Desktop market — the trade UI is squeezed into the same 40% pane as on a phone (select box, tiny Bid/Ask chips, Probe Bay) while the map still hogs the left', 1440)}${afterCol(after, 'on desktop the market <b>owns the screen</b>: sortable table (hold, bid/ask, vs avg, ★ Codex, contract flags) plus a trade ticket with totals — spreadsheet-fast, keyboard-driven')}`
+      );
+    </script>
+  </body>
+</html>

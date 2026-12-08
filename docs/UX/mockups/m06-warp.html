@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="mock-size" content="900,920,2" />
+    <title>M6 · Warp</title>
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <div class="sheet" id="app"></div>
+    <script src="mock.js"></script>
+    <script>
+      const lane = () => `<svg viewBox="0 0 342 118" width="342" height="118">
+    <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#37d6f5" stop-opacity=".2"/><stop offset="1" stop-color="#37d6f5"/></linearGradient></defs>
+    <line x1="42" y1="52" x2="300" y2="52" stroke="#2a3150" stroke-width="6" stroke-linecap="round"/>
+    <line x1="42" y1="52" x2="212" y2="52" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="42" cy="52" r="14" fill="#0b1c28" stroke="#37d6f5" stroke-width="2.5"/><rect x="37" y="48" width="10" height="8" rx="1.5" fill="#37d6f5"/>
+    <circle cx="300" cy="52" r="14" fill="#37d6f5" opacity=".2"/><circle cx="300" cy="52" r="10" fill="#37d6f5"/><circle cx="300" cy="52" r="4" fill="#04222a"/>
+    <g transform="translate(212,52)"><circle r="22" fill="#35e07a" opacity=".16"/><circle r="13" fill="#35e07a"/><path d="M8 0 L-6 6 L-3 0 L-6 -6 Z" fill="#06120b"/></g>
+    <text x="42" y="92" text-anchor="middle" font-size="14" font-weight="700" fill="#e8f4f8">Sol</text><text x="42" y="109" text-anchor="middle" font-size="12" fill="#98a2bd">departed</text>
+    <text x="300" y="92" text-anchor="middle" font-size="14" font-weight="700" fill="#e8f4f8">Hertz</text><text x="300" y="109" text-anchor="middle" font-size="12" fill="#98a2bd">Port · Safe lane</text>
+  </svg>`;
+      const wait = (icon, t, s, right = '') =>
+        `<div class="item" style="min-height:56px"><span class="el" style="width:40px;height:40px;color:hsl(var(--primary))">${ic(icon)}</span><div class="meta"><div class="nm" style="font-size:15px">${t}</div><div class="sub">${s}</div></div>${right}</div>`;
+      const after = `
+  <div class="phone">
+    ${hud({ title: 'Traveling', sub: 'Leg 1 of 2 · Sol → Hertz', energy: '48', energyNote: 'spent 10' })}
+    ${objective('Next', 'Arrive at Hertz · deliver 2 K')}
+    <div class="body" style="gap:10px">
+      <div class="card" style="padding:12px 12px 6px;text-align:center">
+        <div class="t12 muted" style="letter-spacing:.1em;text-transform:uppercase;font-weight:700">Arrives in</div>
+        <div style="font-size:48px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1">2:57</div>
+        <div class="t13 muted">at 14:32 · 70% of this hop</div>
+        <div style="margin-top:4px">${lane()}</div>
+      </div>
+      <div class="t12 muted" style="letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:2px 4px 0">While you wait</div>
+      <div class="list">
+        ${wait('jobs', 'Potassium × 2 → Hertz', '+202 CR · 1 h 48 m left', '<span class="badge ok">on time</span>')}
+        ${wait('scan', 'Hertz hints', '2 elements new to your Codex', '<span class="badge new">★ S · Ti</span>')}
+        ${wait('bell', 'Notify me on arrival', 'Push alert even if the app is closed', '<span class="badge" style="width:44px;justify-content:flex-start;padding:2px;height:26px"><i style="display:block;width:20px;height:20px;border-radius:50%;background:hsl(var(--muted-fg))"></i></span>')}
+      </div>
+    </div>
+    <div class="dock"><div class="btn pri" style="height:60px;flex-direction:column;gap:1px">${ic('bolt2')}Tap to go faster<small>Each tap skips a few seconds · ×1</small></div><div class="btn ghost" style="color:hsl(var(--danger));height:40px">Emergency drop…</div></div>
+    ${tabbar('here', { jobs: 1 })}
+  </div>`;
+      mount(
+        `${beforeCol('m-warp.png', 'Warp — a big number on an empty screen; “Cancel Hop (Emergency Drop)” is a full-width red button one tap from Go Faster, no confirm')}${afterCol(after, 'a <b>waiting state that earns its screen time</b>: ETA + clock time, lane progress, what happens on arrival, optional push alert, safer cancel')}`
+      );
+    </script>
+  </body>
+</html>

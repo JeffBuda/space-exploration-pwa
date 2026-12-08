@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="mock-size" content="1340,920,2" />
+    <title>M5 · Mining & discovery</title>
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <div class="sheet" id="app"></div>
+    <script src="mock.js"></script>
+    <script>
+      const ring = (pct, label, sub, col = '#37d6f5') => {
+        const r = 92,
+          c = 2 * Math.PI * r;
+        return `<svg viewBox="0 0 240 240" width="240" height="240">
+    <circle cx="120" cy="120" r="${r}" fill="none" stroke="#1a2038" stroke-width="14"/>
+    <circle cx="120" cy="120" r="${r}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${c * pct} ${c}" transform="rotate(-90 120 120)"/>
+    <circle cx="120" cy="120" r="74" fill="#0b1020"/>
+    <text x="120" y="118" text-anchor="middle" font-size="44" font-weight="800" fill="#fff" font-variant-numeric="tabular-nums">${label}</text>
+    <text x="120" y="146" text-anchor="middle" font-size="14" fill="#98a2bd">${sub}</text></svg>`;
+      };
+      const pick = (
+        sym,
+        rar,
+        name,
+        info,
+        flag,
+        on
+      ) => `<div class="item" style="min-height:56px;${on ? 'border-color:hsl(var(--primary));background:hsl(var(--primary)/.08)' : ''}"><span class="el ${rar}" style="width:40px;height:40px;font-size:16px">${sym}</span>
+    <div class="meta"><div class="nm" style="font-size:15px">${name}${flag ? `<span class="badge new">${ic('star')}New</span>` : ''}</div><div class="sub">${info}</div></div>${on ? `<span class="badge">Mining</span>` : ''}</div>`;
+      const mining = `
+  <div class="phone">
+    ${hud({ title: 'Mining · Cantor b', sub: 'Molybdenum', energy: '58', energyNote: 'paused' })}
+    <div class="body" style="align-items:center;gap:10px">
+      <div style="margin-top:2px">${ring(0.47, '2:38', 'left in this cycle')}</div>
+      <div class="flex gap8 center t14"><span class="badge epic">Rare · 5 min cycle</span><span class="muted">Hold <b style="color:#fff">3</b> units</span></div>
+      <div style="width:100%" class="list">
+        ${pick('Mo', 'rare', 'Molybdenum', 'Discover on first unit', true, true)}
+        ${pick('He', 'common', 'Helium', '30 s cycle · already discovered', false, false)}
+      </div>
+    </div>
+    <div class="dock"><div class="btn pri" style="height:68px;font-size:18px;flex-direction:column;gap:2px">${ic('bolt2')}Tap to accelerate<small>×1.0 · +1 s per tap · tap faster to build speed</small></div><div class="btn ghost">Take off</div></div>
+    ${tabbar('here')}
+  </div>`;
+      const reveal = `
+  <div class="phone" style="background:radial-gradient(120% 70% at 50% 34%, hsl(45 90% 40% / .35), transparent 62%), hsl(var(--background))">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 24px;text-align:center">
+      <div class="badge new" style="height:26px;font-size:12px;letter-spacing:.1em">NEW ELEMENT DISCOVERED</div>
+      <span class="el rare big"><small>42</small>Mo</span>
+      <div><div class="h1">Molybdenum</div><div class="t14 muted" style="margin-top:4px">Transition metal · Period 5 · Rare</div></div>
+      <div class="card" style="width:100%;text-align:left"><div class="flex between center t13"><b>Codex</b><span class="num"><b style="color:hsl(var(--primary));font-size:18px">48</b><span class="muted"> / 118</span></span></div>
+        <div class="meter" style="margin:10px 0"><i style="width:40.7%"></i></div>
+        <div class="flex gap8" style="justify-content:space-between">${tile('Zr', 'uncommon', '40')}${tile('Nb', 'off', '41')}${tile('Mo', 'rare', '42')}${tile('Tc', 'off', '43')}${tile('Ru', 'off', '44')}${tile('Rh', 'off', '45')}</div>
+        <div class="t13 muted" style="margin-top:8px">Next in this row: <b style="color:#fff">Tc</b> — hinted in Kepler, Leavitt</div></div>
+    </div>
+    <div class="dock" style="padding-bottom:28px"><div class="btn pri">${ic('rocket')}Keep mining</div><div class="row"><div class="btn sm">${ic('grid')}View Codex</div><div class="btn sm">${ic('share')}Share</div></div></div>
+  </div>`;
+      mount(
+        `${beforeCol('m-mining-rare.png', 'Mining — a thin progress bar and a list; discovering an element (the whole point) has no moment')}${afterCol(mining, 'a <b>cycle ring</b> with a countdown, “New” on undiscovered elements, a tall accelerate tap target')}${afterCol(reveal, 'the <b>Discovery moment</b>: full-screen reveal, Codex progress, next hint. Needs an engine <code>lastDiscovery</code> event')}`
+      );
+    </script>
+  </body>
+</html>

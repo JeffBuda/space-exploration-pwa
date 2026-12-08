@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="mock-size" content="900,920,2" />
+    <title>M12 · Job board</title>
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <div class="sheet" id="app"></div>
+    <script src="mock.js"></script>
+    <script>
+      const pill = (t, on) =>
+        `<span class="badge" style="height:32px;padding:0 12px;font-size:13px;${on ? 'background:hsl(var(--primary));color:hsl(var(--primary-fg));border-color:transparent' : ''}">${t}</span>`;
+      const job = ({
+        sym,
+        rar,
+        title,
+        route,
+        reward,
+        per,
+        chips,
+        status,
+        tone,
+      }) => `<div class="card" style="padding:12px;display:flex;flex-direction:column;gap:10px">
+    <div class="flex gap12 center"><span class="el ${rar}">${sym}</span><div class="grow"><div style="font-size:16px;font-weight:700">${title}</div><div class="t13 muted">${route}</div></div>
+      <div style="text-align:right"><b class="up num" style="font-size:20px">+${reward}</b><div class="t12 muted">CR · ${per}</div></div></div>
+    <div class="flex between center"><div class="flex gap8">${chips}</div><span class="badge ${tone}">${status}</span></div></div>`;
+      const after = `
+  <div class="phone">
+    ${hud({ title: 'Job Board', sub: 'Sol Spaceport', energy: '100', energyNote: 'full' })}
+    <div class="body" style="gap:10px">
+      <div class="card" style="padding:10px 12px;border-color:hsl(var(--primary)/.45)">
+        <div class="flex between center"><b class="t13" style="letter-spacing:.08em;text-transform:uppercase;color:hsl(var(--primary))">Active · 1 of 4</b><span class="t13 muted">Tap to track</span></div>
+        <div class="flex gap12 center" style="margin-top:8px"><span class="el uncommon" style="width:40px;height:40px;font-size:16px">Cl</span><div class="grow"><div class="flex between"><b style="font-size:15px">Chlorine → Kepler</b><span class="t13 muted">3 h 52 m</span></div><div class="meter ok" style="margin-top:6px"><i style="width:100%"></i></div><div class="t12 muted" style="margin-top:4px"><b class="up">Hold has 1 / 1 ✓</b> · fly to Kepler</div></div></div>
+      </div>
+      <div class="flex gap8" style="overflow:hidden">${pill('Best CR/EN', true)}${pill('Soonest')}${pill('★ On the way')}</div>
+      <div class="list" style="gap:10px">
+        ${job({ sym: 'K', rar: 'common', title: 'Potassium → Hertz', route: '1 hop · 2 h · deposit 57', reward: 202, per: '67/EN', chips: '<span class="badge new">★ Hertz hints S · Ti</span>', status: 'Need 2 · buy here', tone: 'warn' })}
+        ${job({ sym: 'H', rar: 'common', title: 'Hydrogen → Kelvin', route: '1 hop · 20 min · deposit 82', reward: 228, per: '76/EN', chips: '<span class="badge warn">Sprint</span>', status: 'In hold ✓', tone: 'ok' })}
+        ${job({ sym: '☺', rar: '', title: 'Esme Castellanos → Leavitt', route: 'Passenger · 1 hop · 5 min', reward: 279, per: '93/EN', chips: '<span class="badge warn">Sprint</span><span class="badge">Passenger</span>', status: 'Ready', tone: 'ok' })}
+      </div>
+    </div>
+    <div class="dock"><div class="btn pri">${ic('check')}Accept Hydrogen → Kelvin</div><div class="t12 muted" style="text-align:center">Deposit 82 CR is returned on delivery</div></div>
+    ${tabbar('jobs', { jobs: 1 })}
+  </div>`;
+      mount(
+        `${beforeCol('m-jobboard.png', 'Job Board — dense text rows, jargon chips (Local / Session / Element Supply), no “can I do this now?”, “Leave Job Board” as the only button')}${afterCol(after, '<b>decision-ready cards</b>: reward per energy, fits-your-hold status, ★ on-the-way tag, active-contract tray with live progress')}`
+      );
+    </script>
+  </body>
+</html>

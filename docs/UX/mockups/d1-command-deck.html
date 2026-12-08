@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="mock-size" content="1500,1900,1" />
+    <title>D1 · Command deck</title>
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <div class="sheet stack" id="app"></div>
+    <script src="mock.js"></script>
+    <script>
+      const nodes = [
+        {
+          id: 'can',
+          x: 420,
+          y: 360,
+          kind: 'ship',
+          label: 'Cantor',
+          tag: 'You are here',
+          tagColor: '#7ff0c0',
+        },
+        { id: 'kel', x: 270, y: 290, kind: 'visited', label: 'Kelvin' },
+        { id: 'kep', x: 170, y: 440, kind: 'port', label: 'Kepler', tag: 'Port' },
+        {
+          id: 'her',
+          x: 220,
+          y: 590,
+          kind: 'dest',
+          label: 'Hertz',
+          tag: '★ S · Ti',
+          tagColor: '#7be9ff',
+        },
+        { id: 'hil', x: 650, y: 230, kind: 'frontier', label: 'Hilbert', tag: 'unscanned' },
+        {
+          id: 'hoo',
+          x: 600,
+          y: 520,
+          kind: 'target',
+          label: 'Hooke',
+          tag: '★ 2 new',
+          tagColor: '#d3a8ff',
+          warn: true,
+        },
+        { id: 'lag', x: 360, y: 120, kind: 'frontier', label: 'Lagrange', tag: 'unscanned' },
+        { id: 'god', x: 150, y: 200, kind: 'frontier', label: 'Gödel', tag: 'unscanned' },
+        { id: 'lea', x: 450, y: 610, kind: 'frontier', label: 'Leavitt', tag: 'unscanned' },
+        { id: 'u1', x: 760, y: 120, kind: 'unknown' },
+        { id: 'u2', x: 740, y: 430, kind: 'unknown' },
+        { id: 'u3', x: 60, y: 90, kind: 'unknown' },
+      ];
+      const edges = [
+        { a: 'can', b: 'kel', kind: 'route', label: '3.2 LY' },
+        { a: 'kel', b: 'kep', kind: 'route', label: '4.2 LY' },
+        { a: 'kep', b: 'her', kind: 'route', label: '4.6 LY' },
+        { a: 'can', b: 'hoo', kind: 'pirate', label: '☠ 30%' },
+        { a: 'can', b: 'hil', kind: 'lane' },
+        { a: 'can', b: 'lag', kind: 'lane' },
+        { a: 'kel', b: 'god', kind: 'lane' },
+        { a: 'can', b: 'lea', kind: 'lane' },
+        { a: 'her', b: 'lea', kind: 'lane' },
+        { a: 'hil', b: 'u1', kind: 'unknown' },
+        { a: 'hoo', b: 'u2', kind: 'unknown' },
+        { a: 'god', b: 'u3', kind: 'unknown' },
+      ];
+      const lens = (t, on) =>
+        `<span class="badge" style="height:32px;padding:0 13px;font-size:13px;background:${on ? 'hsl(var(--primary))' : 'hsl(230 40% 8% / .92)'};color:${on ? 'hsl(var(--primary-fg))' : 'hsl(var(--foreground))'};border-color:${on ? 'transparent' : 'hsl(var(--border))'}">${t}</span>`;
+      const orbit =
+        () => `<svg viewBox="0 0 520 250" width="520" height="250"><defs><radialGradient id="sun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6d5"/><stop offset=".35" stop-color="#ffc86b"/><stop offset="1" stop-color="#ff9a2e" stop-opacity="0"/></radialGradient><radialGradient id="pa" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#d9b48a"/><stop offset="1" stop-color="#6a4a32"/></radialGradient><radialGradient id="pb" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#9fd3ff"/><stop offset="1" stop-color="#2d5c9a"/></radialGradient></defs>
+    <g fill="none" stroke="#2a3150" stroke-width="1.5"><ellipse cx="260" cy="125" rx="80" ry="64"/><ellipse cx="260" cy="125" rx="150" ry="100"/><ellipse cx="260" cy="125" rx="230" ry="120"/></g>
+    <circle cx="260" cy="125" r="30" fill="url(#sun)"/><circle cx="260" cy="125" r="8" fill="#fff6d5"/>
+    <circle cx="370" cy="70" r="26" fill="none" stroke="#37d6f5" stroke-width="2.5" stroke-dasharray="4 4"/><circle cx="370" cy="70" r="15" fill="url(#pa)"/>
+    <g transform="translate(386,52)"><circle r="10" fill="#37d6f5"/><path d="M0 -5 L1.6 -1.6 5 -1.2 2.5 1.2 3.1 4.8 0 3 -3.1 4.8 -2.5 1.2 -5 -1.2 -1.6 -1.6Z" fill="#04222a"/></g>
+    <text x="370" y="110" text-anchor="middle" font-size="14" font-weight="700" fill="#e8f4f8" stroke="#05070d" stroke-width="3" paint-order="stroke">Cantor b</text><text x="370" y="126" text-anchor="middle" font-size="12" fill="#98a2bd" stroke="#05070d" stroke-width="3" paint-order="stroke">Rocky · unscanned</text>
+    <circle cx="150" cy="190" r="20" fill="url(#pb)"/><ellipse cx="150" cy="190" rx="33" ry="7" fill="none" stroke="#7fb8ff" stroke-opacity=".6" stroke-width="2.5" transform="rotate(-18 150 190)"/>
+    <text x="150" y="228" text-anchor="middle" font-size="14" font-weight="700" fill="#e8f4f8" stroke="#05070d" stroke-width="3" paint-order="stroke">Cantor c</text><text x="150" y="244" text-anchor="middle" font-size="12" fill="#6fe39a" stroke="#05070d" stroke-width="3" paint-order="stroke">scanned ✓</text>
+    <circle cx="450" cy="190" r="8" fill="#cfd8e3"/><text x="450" y="218" text-anchor="middle" font-size="13" font-weight="700" fill="#cfe0e8" stroke="#05070d" stroke-width="3" paint-order="stroke">b-1</text></svg>`;
+      const hrow = (sym, rar, name, q, v, tag = '') =>
+        `<tr><td style="width:46px"><span class="el ${rar}" style="width:30px;height:30px;font-size:13px;border-radius:8px">${sym}</span></td><td><b>${name}</b> ${tag}</td><td class="r">${q}</td><td class="r muted">${v}</td></tr>`;
+      const after = `
+  <div class="desk">
+    ${dtop({ where: 'Cantor', sub: 'Star system', objectiveText: 'Scan Cantor b · 2 new Codex elements' })}
+    <div class="dmain">
+      <div class="dpane" style="width:58%;border-right:1px solid hsl(var(--border));position:relative;background:radial-gradient(80% 70% at 45% 50%, #0e1530, transparent 75%)">
+        <div style="position:absolute;top:14px;left:14px;display:flex;gap:8px;z-index:3">${lens('Route', true)}${lens('★ Codex')}${lens('☠ Risk')}${lens('Ports')}${lens('Probes')}</div>
+        <div style="position:absolute;top:14px;right:14px;z-index:3;display:flex;gap:8px"><span class="kbd">M</span><span class="t12 muted" style="align-self:center">full screen</span></div>
+        <div style="display:grid;place-items:center;flex:1">${starMap({ w: 835, h: 790, nodes, edges, scale: 1.1 })}</div>
+        <div class="dfloat" style="left:50%;transform:translateX(-50%);bottom:18px;width:max-content;white-space:nowrap;padding:12px 16px;display:flex;gap:18px;align-items:center;border-color:hsl(var(--primary)/.5)">
+          <div><div class="t12 muted" style="font-weight:700;letter-spacing:.08em;text-transform:uppercase">Route</div><div style="font-size:15px;font-weight:700">Cantor → Kelvin → Kepler → Hertz</div></div>
+          <div class="t14"><b class="num">12 LY</b> <span class="muted">·</span> <b class="num">12 EN</b> <span class="muted">·</span> <b class="num">12 min</b></div><span class="badge ok">${ic('check')}Safe lanes</span>
+          <span class="btn sm pri" style="width:150px;height:40px">Engage warp <span class="kbd" style="background:#0004;border-color:#0003;color:#04222a">⏎</span></span><span class="btn sm" style="width:80px;height:40px">Clear</span></div>
+        <div style="position:absolute;left:16px;bottom:18px" class="t12 muted"><div><b style="color:#ef5350">╌</b> pirate lane</div><div><b style="color:#37d6f5">━</b> planned route</div><div><b style="color:#f2c94c">◌</b> unscanned</div></div>
+      </div>
+      <div class="dpane" style="flex:1">
+        <div class="dhead"><span>Cantor · system view</span><span class="flex gap8"><span class="badge new">Orbit</span><span class="badge">List</span></span></div>
+        <div style="padding:10px 14px 0;display:grid;place-items:center;background:radial-gradient(90% 80% at 50% 50%, #101733, transparent)">${orbit()}</div>
+        <div class="card" style="margin:10px 14px 0;display:flex;gap:16px;align-items:center;padding:12px 16px;border-color:hsl(var(--primary)/.45)">
+          <div class="grow"><div class="flex gap8 center"><b class="h2" style="font-size:19px">Cantor b</b><span class="badge">Rocky</span></div><div class="flex gap8 center" style="margin-top:6px"><span class="t13 muted">Spectral hints</span><span class="badge new">${ic('star')}S</span><span class="badge new">${ic('star')}Cr</span><span class="badge">Na</span></div></div>
+          <span class="btn pri" style="width:200px;height:46px">${ic('scan')}Scan · 30 s <span class="kbd" style="background:#0004;border-color:#0003;color:#04222a">S</span></span></div>
+        <div class="dhead" style="margin-top:12px;gap:4px;justify-content:flex-start;padding:0 8px"><span class="dtab on">Hold <span class="badge" style="height:20px">6</span></span><span class="dtab">Missions <span class="badge warn" style="height:20px">2</span></span><span class="dtab">Codex</span><span class="dtab">Log</span><span class="dtab">StarBot</span></div>
+        <div style="flex:1;overflow:hidden;padding:0 6px"><table class="dtable"><thead><tr><th></th><th>Element</th><th class="r">Qty</th><th class="r">Value</th></tr></thead><tbody>
+          ${hrow('Cl', 'uncommon', 'Chlorine', 14, '182 CR', '<span class="badge ok" style="height:20px">contract → Kepler</span>')}${hrow('Fe', 'common', 'Iron', 22, '176 CR')}${hrow('Si', 'common', 'Silicon', 22, '154 CR')}${hrow('Ne', 'uncommon', 'Neon', 9, '126 CR')}${hrow('Cu', 'common', 'Copper', 6, '78 CR')}
+        </tbody></table></div>
+      </div>
+    </div>
+  </div>`;
+      mount(
+        `${beforeCol('d-hub.png', 'Desktop deck — map and command pane share space but not hierarchy: 9–10px labels, two route panels, contracts + cargo console permanently squeezing the bottom-right, no hazard or Codex signal on the map', 1440)}${afterCol(after, 'a labelled top bar (meters, contracts, <b>Next objective</b>), map-first lenses + route tray with Engage warp, a calm context pane, one docked console with keyboard hints')}`
+      );
+    </script>
+  </body>
+</html>
