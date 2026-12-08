@@ -1,4 +1,14 @@
-import { Atom, ClipboardList, Coins, LayoutGrid, Pickaxe, Zap } from 'lucide-react';
+import {
+  Atom,
+  ClipboardList,
+  Coins,
+  LayoutGrid,
+  Pickaxe,
+  Radar,
+  Route,
+  Satellite,
+  Zap,
+} from 'lucide-react';
 import { StatusBadge, type StatusBadgeProps } from '@/components/elements/StatusBadge';
 import { Tooltip } from '@/components/elements/Tooltip';
 import { HUD_TIPS } from '@/lib/hudTooltips';
@@ -59,8 +69,8 @@ export function EnergyChip({ energy }: { energy: number }) {
 export function RouteLegChip({ leg }: { leg: NonNullable<HudStats['routeLeg']> }) {
   return (
     <HudChip
-      tone="alert"
       tip={HUD_TIPS.routeLeg}
+      icon={<Route />}
       aria-label={`Route leg ${leg.current} of ${leg.total}`}
     >
       Leg {leg.current}/{leg.total}
@@ -93,7 +103,31 @@ function CodexChip({ codex }: { codex: NonNullable<HudStats['codex']> }) {
   );
 }
 
-/** Mining, codex, contracts held and distinct cargo elements. */
+/** Recon and Survey probes on board: one subtle icon + count pill per tier. */
+function ProbeChips({ probes }: { probes: NonNullable<HudStats['probes']> }) {
+  return (
+    <>
+      <HudChip
+        tip={HUD_TIPS.reconProbes}
+        icon={<Satellite />}
+        data-testid="hud-recon-probes"
+        aria-label={`${probes.recon} Recon Probes owned`}
+      >
+        {probes.recon}
+      </HudChip>
+      <HudChip
+        tip={HUD_TIPS.surveyProbes}
+        icon={<Radar />}
+        data-testid="hud-survey-probes"
+        aria-label={`${probes.survey} Survey Probes owned`}
+      >
+        {probes.survey}
+      </HudChip>
+    </>
+  );
+}
+
+/** Mining, codex, contracts held, distinct cargo elements and probes on board. */
 export function HudStatChips({ stats }: { stats: HudStats }) {
   const { contractCount, cargoElementCount } = stats;
   return (
@@ -114,6 +148,7 @@ export function HudStatChips({ stats }: { stats: HudStats }) {
       >
         {cargoElementCount}
       </HudChip>
+      {stats.probes ? <ProbeChips probes={stats.probes} /> : null}
     </div>
   );
 }

@@ -59,8 +59,8 @@ export const bodyFocus = { selectedBodyId: SAFE.id, scannedBodyIds: [SAFE.id] };
 export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
   { name: 'INSTALL_GATE', state: baseSeed({ gamePhase: 'INSTALL_GATE' }), dock: true },
   { name: 'STAR_SYSTEM_HUB', state: hubSeed, dock: true },
-  { name: 'SPACEPORT_WELCOME', state: baseSeed({ gamePhase: 'SPACEPORT_WELCOME' }), dock: false },
-  { name: 'SPACEPORT_MARKET', state: baseSeed({ gamePhase: 'SPACEPORT_MARKET' }), dock: false },
+  { name: 'SPACEPORT_WELCOME', state: baseSeed({ gamePhase: 'SPACEPORT_WELCOME' }), dock: true },
+  { name: 'SPACEPORT_MARKET', state: baseSeed({ gamePhase: 'SPACEPORT_MARKET' }), dock: true },
   {
     name: 'SPACEPORT_JOB_BOARD',
     state: baseSeed({ gamePhase: 'SPACEPORT_JOB_BOARD' }),

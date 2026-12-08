@@ -269,11 +269,11 @@ test.describe('Semantic accessibility & runtime cleanliness', () => {
       .getByRole('button', { name: /Spaceport/ })
       .click();
     await expect(page.getByTestId('top-hud-bar')).toContainText('In Space Port');
-    await expectLayoutContracts(page, 'spaceport welcome', false);
+    await expectLayoutContracts(page, 'spaceport welcome', true);
 
     await page.getByRole('button', { name: /Enter Spaceport Market/ }).click();
     await expect(page.getByRole('button', { name: 'Back to Space Port' })).toBeVisible();
-    await expectLayoutContracts(page, 'spaceport market', false);
+    await expectLayoutContracts(page, 'spaceport market', true);
 
     // Leaving the market returns to the Spaceport welcome screen, not the system hub.
     await page.getByRole('button', { name: 'Back to Space Port' }).click();

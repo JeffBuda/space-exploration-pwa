@@ -9,7 +9,8 @@ import { SOL_BODIES, type CelestialBody } from '@/lib/game';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { ReadyDeliveryList } from '@/components/contracts/ReadyDeliveryList';
 import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
-import { ProbeSection, type ProbeSectionProps } from '@/components/probes/ProbeSection';
+import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
+import type { ProbeLaunchView } from '@/lib/probeView';
 
 interface StarSystemScreenProps {
   /** Screen heading: simple system name (e.g. "Sol") */
@@ -36,7 +37,7 @@ interface StarSystemScreenProps {
   nameOf?: SystemNameResolver;
   onCompleteContract?: (contractId: string) => void;
   /** Launch Probe control; hidden when omitted. */
-  probeLaunch?: ProbeSectionProps['launch'];
+  probeLaunch?: ProbeLaunchView;
 }
 
 function SafetyBadge({ safety }: { safety: 'Safe' | 'Unsafe' }) {
@@ -188,7 +189,7 @@ export function StarSystemScreen({
       {onCompleteContract ? (
         <ReadyDeliveryList items={deliveries} nameOf={nameOf} onComplete={onCompleteContract} />
       ) : null}
-      <ProbeSection launch={probeLaunch} />
+      {probeLaunch ? <ProbeLaunchPanel {...probeLaunch} /> : null}
     </div>
   );
 }

@@ -23,6 +23,7 @@ const INFO_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'status',
   'where',
   'cargo',
+  'probes',
   'energy',
   'codex',
   'goals',

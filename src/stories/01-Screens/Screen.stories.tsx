@@ -8,15 +8,21 @@ import type { GamePhase } from '@/engine/gameStateMachine.types';
 import { WelcomeScreen } from '@/components/screens/WelcomeScreen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
 import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
-import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScreen';
-import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScreen';
+import {
+  SpaceportActionDock,
+  SpaceportWelcomeScreen,
+} from '@/components/screens/SpaceportWelcomeScreen';
+import {
+  SpaceportMarketActionDock,
+  SpaceportMarketScreen,
+} from '@/components/screens/SpaceportMarketScreen';
+import { PROBE_SPECS } from '@/lib/probeView';
 import {
   SpaceportJobBoardScreen,
   SpaceportJobBoardActionDock,
 } from '@/components/contracts/SpaceportJobBoardScreen';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import { getAvailableContractsForPort } from '@/engine/contractEngine';
-import { ActionButton } from '@/components/elements/ActionButton';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
 import { OrbitingScreen, OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { LandingScreen, LandingApproachActionDock } from '@/components/screens/LandingScreen';
@@ -447,7 +453,7 @@ export const SpaceportWelcome: Story = {
     docs: {
       description: {
         story:
-          'Spaceport arrival screen with port greeting, Enter Market (the single primary CTA), Undock, and Continue Route.',
+          'Spaceport arrival screen: port heading and Launch Probe in the content, with the CTA stack (Enter Market as the single primary, Job Board, Open Star Map, Undock, Continue Route) pinned in the action dock — never inside the scrolling content.',
       },
     },
   },
@@ -455,39 +461,15 @@ export const SpaceportWelcome: Story = {
     <DemoShell
       phase="SPACEPORT_WELCOME"
       actionDock={(_api) => (
-        <>
-          <ActionButton
-            variant="default"
-            className="min-h-[48px] w-full min-w-[44px]"
-            onClick={() => {}}
-          >
-            Enter Market
-          </ActionButton>
-          <ActionButton
-            variant="outline"
-            className="min-h-[48px] w-full min-w-[44px]"
-            onClick={() => {}}
-          >
-            Undock to System Orbit
-          </ActionButton>
-          <ActionButton
-            variant="secondary"
-            className="min-h-[48px] w-full min-w-[44px]"
-            onClick={() => {}}
-          >
-            Continue Route
-          </ActionButton>
-        </>
-      )}
-    >
-      {() => (
-        <SpaceportWelcomeScreen
-          systemName="Sol"
+        <SpaceportActionDock
           onEnterMarket={() => {}}
+          onOpenJobBoard={() => {}}
+          onOpenStarMap={() => {}}
           onUndock={() => {}}
-          onContinueRoute={() => {}}
         />
       )}
+    >
+      {() => <SpaceportWelcomeScreen systemName="Sol" />}
     </DemoShell>
   ),
 };
@@ -535,28 +517,25 @@ export const SpaceportMarket: Story = {
     docs: {
       description: {
         story:
-          'Static seeded bid/ask market with element selector, -1/+1/MAX stepper, Buy/Sell execution updating Credits & Cargo immediately, and Leave Market.',
+          'Static seeded bid/ask market as a list of TradeRows (symbol, name, rarity, bid, ask, Buy, Sell) with the Recon and Survey probes on top and a units-per-trade picker. Buy/Sell update Credits & Cargo immediately; Back to Space Port sits in the action dock.',
       },
     },
   },
   render: () => (
     <DemoShell
       phase="SPACEPORT_MARKET"
-      actionDock={(_api) => (
-        <ActionButton
-          variant="outline"
-          className="min-h-[48px] w-full min-w-[44px]"
-          onClick={() => {}}
-        >
-          Leave Market
-        </ActionButton>
-      )}
+      actionDock={(_api) => <SpaceportMarketActionDock onLeaveMarket={() => {}} />}
     >
       {(api) => (
         <SpaceportMarketScreen
           credits={api.credits}
           cargoHold={api.cargoHold}
           market={getPortMarket('sol')}
+          probeTrade={{
+            credits: api.credits,
+            owned: { recon: 1, survey: 0 },
+            onBuy: (tierId) => api.addCredits(-PROBE_SPECS[tierId].costCredits),
+          }}
           onBuy={(symbol, qty, price) => {
             api.addCredits(-price * qty);
             api.addCargo(symbol, qty);
@@ -565,7 +544,6 @@ export const SpaceportMarket: Story = {
             api.addCredits(price * qty);
             api.addCargo(symbol, -qty);
           }}
-          onLeaveMarket={() => {}}
         />
       )}
     </DemoShell>

@@ -15,6 +15,8 @@ import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock'
 import { OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { LandingApproachActionDock } from '@/components/screens/LandingScreen';
 import { MiningActionDock } from '@/components/screens/MiningScreen';
+import { SpaceportActionDock } from '@/components/screens/SpaceportWelcomeScreen';
+import { SpaceportMarketActionDock } from '@/components/screens/SpaceportMarketScreen';
 import { UnsafeRecoveryScreenActionDock } from '@/components/screens/UnsafeRecoveryScreen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { SpaceportJobBoardActionDock } from '@/components/contracts/SpaceportJobBoardScreen';
@@ -220,9 +222,23 @@ export function renderShellScreen(
       );
     }
     case 'SPACEPORT_WELCOME':
-      return shell(renderSpaceportWelcome(state, view));
+      return shell(
+        renderSpaceportWelcome(state, view),
+        <SpaceportActionDock
+          routeSummary={view.summary}
+          deliveries={view.contracts.deliveries}
+          onEnterMarket={() => view.dispatch({ type: 'ENTER_MARKET' })}
+          onUndock={() => view.dispatch({ type: 'UNDOCK_TO_ORBIT' })}
+          onContinueRoute={view.onContinueRoute}
+          onOpenStarMap={view.drawer.openStarChart}
+          onOpenJobBoard={() => view.dispatch({ type: 'ENTER_JOB_BOARD' })}
+        />
+      );
     case 'SPACEPORT_MARKET':
-      return shell(renderSpaceportMarket(state, view.dispatch, mapNodes, view.probes));
+      return shell(
+        renderSpaceportMarket(state, view.dispatch, mapNodes, view.probes),
+        <SpaceportMarketActionDock onLeaveMarket={() => view.dispatch({ type: 'LEAVE_MARKET' })} />
+      );
     case 'SPACEPORT_JOB_BOARD':
       return shell(
         renderSpaceportJobBoard(state, view),

@@ -11,7 +11,7 @@ import type { CelestialBody, GamePhase, GameState } from '@/engine/gameStateMach
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { formatCredits, formatDuration, getElementBySymbol } from '@/lib/game';
 import { getPortMarket } from '@/lib/market';
-import { formatProbeLaunch, getLaunchError } from '@/lib/probeView';
+import { PROBE_SPECS, formatProbeLaunch, getLaunchError } from '@/lib/probeView';
 import { actionPlan, blockedPlan, phaseLabel, plural, systemNameOf } from './copilotPlanSupport';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import type { CopilotPlan, FlightCommand } from './copilotTypes';
@@ -287,6 +287,32 @@ function planTrade(state: GameState, command: SingleKind<'buy' | 'sell'>): Copil
   }));
 }
 
+function planBuyProbe(state: GameState, command: SingleKind<'buy_probe'>): CopilotPlan {
+  const { tierId, quantity } = command;
+  const { name, costCredits } = PROBE_SPECS[tierId];
+  const total = costCredits * quantity;
+  const intent = `Buy ${quantity} ${name}${quantity === 1 ? '' : 's'} @ ${costCredits} CR = ${total} CR`;
+  if (state.gamePhase !== 'SPACEPORT_MARKET') {
+    return blockedPlan(
+      intent,
+      wrongScreen(state, 'Probes are sold in the spaceport market — say "port", then "market".')
+    );
+  }
+  if (state.credits < total) {
+    return blockedPlan(
+      intent,
+      `That costs ${total} CR but you have ${formatCredits(state.credits)} CR.`
+    );
+  }
+  const buys = Array.from({ length: quantity }, () => ({
+    type: 'BUY_PROBE' as const,
+    payload: { tierId },
+  }));
+  return actionPlan(state, intent, buys, (next) => ({
+    text: `Bought ${quantity} ${name}${quantity === 1 ? '' : 's'} for ${total} CR. You now hold ${next.probes[tierId]}.`,
+  }));
+}
+
 function planProbe(state: GameState, command: SingleKind<'probe'>): CopilotPlan {
   const { tierId, direction } = command;
   const intent = formatProbeLaunch(tierId, direction);
@@ -324,6 +350,8 @@ export function planFlightCommand(command: FlightCommand, state: GameState): Cop
     case 'buy':
     case 'sell':
       return planTrade(state, command);
+    case 'buy_probe':
+      return planBuyProbe(state, command);
     case 'probe':
       return planProbe(state, command);
   }

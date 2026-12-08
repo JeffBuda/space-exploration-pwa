@@ -115,7 +115,7 @@ function LaunchControls({
 /**
  * Launch Probe control for unmanned probes. Collapsed to a single 44px row by
  * default so it fits above the action dock on every screen; tap to pick a
- * tier and compass heading.
+ * tier and compass heading. On desktop it is capped at the same width as every other button.
  */
 export function ProbeLaunchPanel({
   owned,
@@ -129,7 +129,7 @@ export function ProbeLaunchPanel({
   return (
     <section
       aria-label="Launch Probe"
-      className="w-full rounded-lg border border-border bg-muted/30 px-3 py-1 xl:rounded-md xl:px-2 xl:py-0"
+      className="w-full rounded-lg border border-border bg-muted/30 px-3 py-1 lg:max-w-72 xl:rounded-md xl:px-2 xl:py-0"
     >
       <LaunchHeader open={open} activeCount={activeCount} onToggle={() => setOpen((o) => !o)} />
       {open ? (

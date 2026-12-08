@@ -123,6 +123,19 @@ describe('DockedConsoleTabs', () => {
     expect(screen.getByRole('tab', { name: 'Cargo' })).toHaveClass('h-7');
   });
 
+  it('styles the scrollbar of the docked console panel', () => {
+    render(
+      <DockedConsoleTabs
+        tabs={['cargo', 'chat']}
+        activeTab="cargo"
+        onTabChange={vi.fn()}
+        renderPanel={renderPanel}
+        {...HEIGHT}
+      />
+    );
+    expect(screen.getByRole('tabpanel')).toHaveClass('scrollbar-visible', 'overflow-y-auto');
+  });
+
   it('forwards gripper changes and reset to the shell', () => {
     const onHeightChange = vi.fn();
     const onHeightReset = vi.fn();

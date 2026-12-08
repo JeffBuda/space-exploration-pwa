@@ -169,8 +169,8 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     await startFreshRun(page);
 
     await tap(page, page.getByRole('button', { name: 'Enter Spaceport Market', exact: true }));
-    await expect(page.getByText(/^Bid \d+ CR$/)).toBeVisible();
-    await expect(page.getByText(/^Ask \d+ CR$/)).toBeVisible();
+    await expect(page.getByText(/^Bid \d+ CR$/).first()).toBeVisible();
+    await expect(page.getByText(/^Ask \d+ CR$/).first()).toBeVisible();
 
     // Deterministic seeded Sol market: pick a COMMON element we can buy 2 units of.
     const market = getPortMarket('sol');
@@ -193,30 +193,24 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     const bid = market.prices[symbol].bid;
     expect(ask > bid && Number.isInteger(ask) && Number.isInteger(bid)).toBe(true);
 
-    await tap(page, page.getByRole('combobox', { name: 'Select Element', exact: true }));
-    await page
-      .getByRole('option', { name: new RegExp(`^${symbol} — `), exact: false })
-      .first()
-      .click();
-    await expect(page.getByText(`Bid ${bid} CR`, { exact: true })).toBeVisible();
-    await expect(page.getByText(`Ask ${ask} CR`, { exact: true })).toBeVisible();
+    // The element is one row of the market list: symbol, name, rarity, bid, ask, Buy, Sell.
+    const row = page.getByTestId(`trade-row-${symbol}`);
+    await row.scrollIntoViewIfNeeded();
+    await expect(row.getByText(`Bid ${bid} CR`, { exact: true })).toBeVisible();
+    await expect(row.getByText(`Ask ${ask} CR`, { exact: true })).toBeVisible();
 
-    // Step quantity to 2 and buy.
+    // Buy 1 unit twice (1 unit per tap is the default).
     const creditsBeforeBuy = await topHudCredits(page);
     expect(creditsBeforeBuy).toBe(100);
-    await tap(page, page.getByRole('button', { name: 'Increment', exact: true }));
-    await expect(
-      page.getByRole('button', { name: `Buy 2 @ ${ask} CR`, exact: true })
-    ).toBeVisible();
-    await tap(page, page.getByRole('button', { name: `Buy 2 @ ${ask} CR`, exact: true }));
+    const buy = row.getByRole('button', { name: `Buy 1 ${name} @ ${ask} CR`, exact: true });
+    await tap(page, buy);
+    await tap(page, buy);
     expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask);
 
     // Sell 1 unit.
-    await tap(page, page.getByRole('button', { name: 'Decrement', exact: true }));
-    await expect(
-      page.getByRole('button', { name: `Sell 1 @ ${bid} CR`, exact: true })
-    ).toBeVisible();
-    await tap(page, page.getByRole('button', { name: `Sell 1 @ ${bid} CR`, exact: true }));
+    const sell = row.getByRole('button', { name: `Sell 1 ${name} @ ${bid} CR`, exact: true });
+    await expect(sell).toBeEnabled();
+    await tap(page, sell);
     expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask + bid);
 
     // Cargo tab: purchased element listed.

@@ -49,7 +49,7 @@ const HELP_BY_PHASE: Readonly<Record<GamePhase, (state: HelpTextState) => string
   INSTALL_GATE: fixed('Add the game to your Home Screen to play. Later skips this for now.'),
   STAR_SYSTEM_HUB: hubHelp,
   SPACEPORT_WELCOME: spaceportHelp,
-  SPACEPORT_MARKET: fixed('Market. Pick an element, set a quantity, then Buy or Sell.'),
+  SPACEPORT_MARKET: fixed('Market. Set units per trade, then Buy or Sell an element or probe.'),
   SPACEPORT_JOB_BOARD: fixed(
     'Job Board. Tap a listing to review it, then Accept Contract (deposit due now). Deliver at the destination before time runs out.'
   ),

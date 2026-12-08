@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { DropdownAndMenu } from '@/components/elements/DropdownAndMenu';
+import { PillGroup } from '@/components/elements/InputControls';
 import { ModalSheet } from '@/components/elements/ModalSheet';
 
 const meta: Meta<typeof HeaderToolbarWithMenuAndModal> = {
@@ -15,7 +15,7 @@ const meta: Meta<typeof HeaderToolbarWithMenuAndModal> = {
     docs: {
       description: {
         component:
-          '**HeaderToolbarWithMenuAndModal**: Composes a compact top bar (ActionButton triggers + StatusBadge indicators) connected to DropdownAndMenu (actions + multi-tap hidden option) and ModalSheet (Dialog/AlertDialog confirmation or summary sheet). Neutral Primary Action / Secondary Action labels per Section 1. Local useState only.',
+          '**HeaderToolbarWithMenuAndModal**: Composes a compact top bar (ActionButton triggers + StatusBadge indicators) connected to a PillGroup action picker and ModalSheet (Dialog/AlertDialog confirmation or summary sheet). Neutral Primary Action / Secondary Action labels per Section 1. Local useState only.',
       },
     },
   },
@@ -59,18 +59,14 @@ function HeaderToolbarWithMenuAndModal() {
 
       {/* Middle: dropdown + modal trigger */}
       <div className="space-y-3">
-        <DropdownAndMenu
-          placeholder="Select action"
-          onSelect={handleActionSelect}
-          menuItems={[
-            { label: 'Option A', onSelect: () => handleActionSelect('Option A') },
-            { label: 'Option B', onSelect: () => handleActionSelect('Option B') },
-            {
-              label: 'Destructive Action',
-              onSelect: () => handleActionSelect('Destructive'),
-              destructive: true,
-            },
-            { label: 'Cancel', onSelect: () => setSelectedAction(null) },
+        <PillGroup
+          ariaLabel="Select action"
+          value={selectedAction ?? ''}
+          onChange={handleActionSelect}
+          options={[
+            { value: 'Option A', label: 'Option A' },
+            { value: 'Option B', label: 'Option B' },
+            { value: 'Destructive', label: 'Destructive Action' },
           ]}
         />
         <p className="text-[10px] text-muted-foreground">
@@ -116,7 +112,7 @@ export const _01_HeaderToolbarWithMenuAndModal: Story = {
     docs: {
       description: {
         story:
-          'Toolbar Header with Active badge, Action button, DropdownAndMenu (with destructive item + multi-tap hidden option), and ModalSheet confirmation. All connected via local state.',
+          'Toolbar Header with Active badge, Action button, a PillGroup action picker, and ModalSheet confirmation. All connected via local state.',
       },
     },
   },

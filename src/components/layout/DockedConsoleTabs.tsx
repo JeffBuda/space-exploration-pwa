@@ -79,7 +79,7 @@ export function DockedConsoleTabs({
           value={tab}
           // StarBot manages its own insets (feed, command bar); the other panels have none.
           className={cn(
-            'mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain',
+            'scrollbar-visible mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain',
             tab !== 'chat' && 'p-2'
           )}
         >

@@ -72,19 +72,12 @@ export function renderStarSystemHub(state: GameState, view: HubView) {
 }
 
 export function renderSpaceportWelcome(state: GameState, view: HubView) {
-  const { dispatch, node, summary, onContinueRoute } = view;
   return (
     <SpaceportWelcomeScreen
-      systemName={node.name}
-      routeSummary={summary}
-      onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
-      onUndock={() => dispatch({ type: 'UNDOCK_TO_ORBIT' })}
-      onContinueRoute={onContinueRoute}
+      systemName={view.node.name}
       deliveries={view.contracts.deliveries}
       nameOf={view.contracts.nameOf}
-      onOpenJobBoard={() => dispatch({ type: 'ENTER_JOB_BOARD' })}
       onCompleteContract={view.contracts.onComplete}
-      probeBay={view.probes.bay}
       probeLaunch={view.probes.launch}
     />
   );
@@ -130,8 +123,7 @@ export function renderSpaceportMarket(
           payload: { direction: 'SELL', symbol, quantity, price, atomicNumber },
         })
       }
-      onLeaveMarket={() => dispatch({ type: 'LEAVE_MARKET' })}
-      probeBay={probes.bay}
+      probeTrade={probes.trade}
     />
   );
 }

@@ -47,6 +47,7 @@ export const DenseStats: Story = {
       contractCount: 2,
       cargoElementCount: 4,
       routeLeg: { current: 2, total: 3 },
+      probes: { recon: 2, survey: 1 },
       bodyName: 'Kepler b-1',
       routeSynopsis: { fromName: 'Kepler', stops: 2, destinationName: 'Arcturus' },
       mining: { symbol: 'Fe', name: 'Iron', percent: 42 },

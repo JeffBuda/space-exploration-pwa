@@ -6,6 +6,7 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
 import { formatCredits } from '@/lib/game';
+import { PROBE_SPECS, PROBE_TIER_IDS } from '@/lib/probeView';
 import { phaseLabel, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import type { CopilotPlan, InfoCommand } from './copilotTypes';
@@ -16,13 +17,14 @@ export const COPILOT_EXAMPLES: readonly string[] = [
   'deselect <system> / undo',
   'save route / clear route',
   'tell me about <system>',
-  'status / where / cargo / energy',
+  'status / where / cargo / probes / energy',
   'codex / goals',
   'warp / abort',
   'scan / orbit <body> / land / takeoff',
   'mine <element>',
   'port / market',
   'buy 3 <element> / sell 3 <element>',
+  'buy 2 recon probes',
   'probe recon NE',
   'export / export --file',
   'who are you / how do I win / what should I do',
@@ -39,6 +41,15 @@ function cargoLine(state: GameState): string {
   return entries.map(([symbol, quantity]) => `${symbol} × ${quantity}`).join(', ');
 }
 
+/** "Recon Probe × 2, Survey Probe × 0 (1 in flight)": what is on board and what is flying. */
+function probeLine(state: GameState): string {
+  const owned = PROBE_TIER_IDS.map(
+    (tierId) => `${PROBE_SPECS[tierId].name} × ${state.probes[tierId]}`
+  );
+  const flying = state.activeProbes.length;
+  return `${owned.join(', ')} (${flying} in flight)`;
+}
+
 function routeLine(state: GameState): string {
   if (state.activeRoute.length === 0) return 'None plotted';
   const names = state.activeRoute.map((id) => systemNameOf(state, id));
@@ -53,6 +64,7 @@ function planStatus(state: GameState): CopilotPlan {
     { label: 'Energy', value: `${Math.floor(state.currentEnergy)} / ${state.maxEnergy} EN` },
     { label: 'Route', value: routeLine(state) },
     { label: 'Cargo', value: cargoLine(state) },
+    { label: 'Probes', value: probeLine(state) },
     { label: 'Codex', value: `${state.discoveredElementIds.length} / ${TOTAL_CODEX_ELEMENTS}` },
   ];
   return readOnlyPlan('Report ship status', {
@@ -69,6 +81,12 @@ export function planWhere(state: GameState): CopilotPlan {
     ? `In transit from ${systemNameOf(state, hop.fromNodeId)} to ${systemNameOf(state, hop.toNodeId)} (${Math.ceil(hop.remainingSeconds)}s left).`
     : `You are in ${place} on the ${phaseLabel(state)} screen.`;
   return readOnlyPlan('Report current location', { text });
+}
+
+function planProbes(state: GameState): CopilotPlan {
+  return readOnlyPlan('Report probe inventory', {
+    text: `Probes: ${probeLine(state)}. Buy more in the spaceport market; launch with "probe recon NE".`,
+  });
 }
 
 function planEnergy(state: GameState): CopilotPlan {
@@ -128,6 +146,8 @@ export function planInfoCommand(command: InfoCommand, state: GameState): Copilot
       return planWhere(state);
     case 'cargo':
       return readOnlyPlan('Report cargo', { text: `Cargo: ${cargoLine(state)}.` });
+    case 'probes':
+      return planProbes(state);
     case 'energy':
       return planEnergy(state);
     case 'codex':

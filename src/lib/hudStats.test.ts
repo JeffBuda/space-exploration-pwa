@@ -20,6 +20,7 @@ function make(overrides: Partial<HudStatsState> = {}): HudStatsState {
     miningElement: null,
     miningProgressSeconds: 0,
     discoveredElementIds: [],
+    probes: { recon: 0, survey: 0 },
     ...overrides,
   };
 }
@@ -108,6 +109,14 @@ describe('resolveHudStats', () => {
     expect(
       resolveHudStats(make({ gamePhase: 'LANDED_MINING', miningElement: 'Zz' })).mining
     ).toBeUndefined();
+  });
+
+  it('reports the Recon and Survey probes on board', () => {
+    expect(resolveHudStats(make({ probes: { recon: 3, survey: 1 } })).probes).toEqual({
+      recon: 3,
+      survey: 1,
+    });
+    expect(resolveHudStats(make()).probes).toEqual({ recon: 0, survey: 0 });
   });
 
   it('reports discovered elements against the whole codex', () => {

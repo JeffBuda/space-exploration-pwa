@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { RouteSummary } from '@/engine/mapTypes';
-import { SpaceportWelcomeScreen } from './SpaceportWelcomeScreen';
+import type { ProbeLaunchView } from '@/lib/probeView';
+import { SpaceportActionDock, SpaceportWelcomeScreen } from './SpaceportWelcomeScreen';
 
 const ROUTE: RouteSummary = {
   legs: [
@@ -26,18 +27,32 @@ const ROUTE: RouteSummary = {
 const isPrimary = (el: HTMLElement) => el.className.split(' ').includes('bg-primary');
 
 describe('SpaceportWelcomeScreen', () => {
-  it('no longer shows the Economy Highlights or Summary panels', () => {
-    render(<SpaceportWelcomeScreen systemName="Sol" />);
+  it('shows only the port heading: no hut icon, Port Secure pill or CTA buttons', () => {
+    const { container } = render(<SpaceportWelcomeScreen systemName="Sol" />);
     expect(screen.getByRole('heading', { name: 'Sol Spaceport' })).toBeInTheDocument();
+    expect(screen.queryByText(/Port Secure/)).not.toBeInTheDocument();
+    expect(container.querySelector('svg')).toBeNull();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByText('Economy Highlights')).not.toBeInTheDocument();
-    expect(screen.queryByText('Summary')).not.toBeInTheDocument();
-    expect(screen.queryByText('Cargo Units')).not.toBeInTheDocument();
   });
 
+  it('has no Probe Bay section but still offers the Launch Probe control', () => {
+    const probeLaunch: ProbeLaunchView = {
+      owned: { recon: 1, survey: 0 },
+      activeCount: 0,
+      getLaunchError: () => null,
+      onLaunch: vi.fn(),
+    };
+    render(<SpaceportWelcomeScreen systemName="Sol" probeLaunch={probeLaunch} />);
+    expect(screen.queryByRole('region', { name: 'Probe Bay' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Launch Probe' })).toBeInTheDocument();
+  });
+});
+
+describe('SpaceportActionDock', () => {
   it('Enter Spaceport Market is the single primary CTA', () => {
     render(
-      <SpaceportWelcomeScreen
-        systemName="Sol"
+      <SpaceportActionDock
         routeSummary={ROUTE}
         onEnterMarket={vi.fn()}
         onOpenJobBoard={vi.fn()}
@@ -51,24 +66,31 @@ describe('SpaceportWelcomeScreen', () => {
     expect(primaries[0]).toHaveTextContent('Enter Spaceport Market');
   });
 
-  it('wires Enter Market, Open Star Map and Continue Route', async () => {
-    const onEnterMarket = vi.fn();
-    const onOpenStarMap = vi.fn();
-    const onContinueRoute = vi.fn();
-    render(
-      <SpaceportWelcomeScreen
-        systemName="Sol"
-        routeSummary={ROUTE}
-        onEnterMarket={onEnterMarket}
-        onOpenStarMap={onOpenStarMap}
-        onContinueRoute={onContinueRoute}
-      />
-    );
+  it('wires every CTA', async () => {
+    const handlers = {
+      onEnterMarket: vi.fn(),
+      onOpenJobBoard: vi.fn(),
+      onOpenStarMap: vi.fn(),
+      onUndock: vi.fn(),
+      onContinueRoute: vi.fn(),
+    };
+    render(<SpaceportActionDock routeSummary={ROUTE} {...handlers} />);
     await userEvent.click(screen.getByRole('button', { name: /Enter Spaceport Market/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Job Board/ }));
     await userEvent.click(screen.getByRole('button', { name: /Open Star Map/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Undock to System Orbit/ }));
     await userEvent.click(screen.getByRole('button', { name: /Continue Route → Kepler/ }));
-    expect(onEnterMarket).toHaveBeenCalledTimes(1);
-    expect(onOpenStarMap).toHaveBeenCalledTimes(1);
-    expect(onContinueRoute).toHaveBeenCalledTimes(1);
+    Object.values(handlers).forEach((handler) => expect(handler).toHaveBeenCalledTimes(1));
+  });
+
+  it('omits Continue Route without a plotted route and flags insufficient energy', () => {
+    const { rerender } = render(<SpaceportActionDock />);
+    expect(screen.queryByRole('button', { name: /Continue Route/ })).not.toBeInTheDocument();
+    rerender(
+      <SpaceportActionDock routeSummary={{ ...ROUTE, canAfford: false, energyShortfall: 3 }} />
+    );
+    expect(
+      screen.getByRole('button', { name: /Insufficient Energy \(Need 3 EN\)/ })
+    ).toBeDisabled();
   });
 });

@@ -3,7 +3,7 @@ import { RouteTab } from '@/components/drawer/RouteTab';
 import { RouteActionDock } from '@/components/drawer/RouteActionDock';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import { buildRouteHops, getStarName } from '@/lib/starmap';
-import { ProbeSection } from '@/components/probes/ProbeSection';
+import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
 import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
 import type {
   ActiveTransitVisual,
@@ -176,7 +176,7 @@ function NavScrollArea({
         isCurrentSystemScanned={isCurrentSystemScanned}
       />
       <div className="px-4 pb-4 xl:shrink-0 xl:px-2 xl:pb-1.5">
-        <ProbeSection launch={probeLaunch} />
+        {probeLaunch ? <ProbeLaunchPanel {...probeLaunch} /> : null}
       </div>
     </div>
   );

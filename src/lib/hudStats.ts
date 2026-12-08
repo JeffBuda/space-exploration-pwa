@@ -17,6 +17,7 @@ export type HudStatsState = Pick<
   | 'miningElement'
   | 'miningProgressSeconds'
   | 'discoveredElementIds'
+  | 'probes'
 >;
 
 /** Where the plotted route ends: "Sol · 3 stops to Kepler". */
@@ -51,6 +52,8 @@ export interface HudStats {
   readonly mining?: HudMining;
   /** Codex progress: elements discovered of the total. */
   readonly codex?: { readonly discovered: number; readonly total: number };
+  /** Unmanned probes on board (bought, not yet launched), per tier. */
+  readonly probes?: { readonly recon: number; readonly survey: number };
 }
 
 const BODY_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
@@ -106,5 +109,6 @@ export function resolveHudStats(state: HudStatsState, bodyName?: string): HudSta
     routeSynopsis: resolveRouteSynopsis(state),
     mining: resolveMining(state),
     codex: { discovered: state.discoveredElementIds.length, total: TOTAL_CODEX_ELEMENTS },
+    probes: { recon: state.probes.recon, survey: state.probes.survey },
   };
 }
