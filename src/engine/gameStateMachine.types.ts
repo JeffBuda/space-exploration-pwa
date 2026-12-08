@@ -6,7 +6,7 @@
  */
 import type { RouteEdge, StarNode } from './mapTypes';
 import type { ActiveProbe, ProbeDirection, ProbeTierId, RetiredProbeNotice } from './probe.types';
-import type { EnemyWaveSpec, PirateAmbushState } from './signalJammer.types';
+import type { MinigameLog, MinigamesState } from './minigames/minigame.types';
 
 /**
  * Milestone counters for achievement progression tracking.
@@ -182,8 +182,8 @@ export interface GameState {
   descentRemainingSeconds: number;
   /** Seconds remaining on orbiting scan (ORBITING_BODY phase). */
   scanRemainingSeconds: number;
-  /** Pirate ambush state: the live Signal Jammer round (PIRATE_ENCOUNTER only) and the d100 skip. */
-  pirates: PirateAmbushState;
+  /** Arcade minigames: attempt counters, the active run's seeded key, the latest assist roll. */
+  minigames: MinigamesState;
   /** Seconds accrued toward the current extraction cycle (LANDED_MINING phase). */
   miningProgressSeconds: number;
 }
@@ -223,8 +223,8 @@ export type GameAction =
     }
   | { type: 'CANCEL_HOP' }
   | { type: 'TRIGGER_PIRATE_AMBUSH' }
-  | { type: 'SET_JAMMER_TUNING'; payload: Partial<EnemyWaveSpec> }
-  | { type: 'ACCEPT_D100_ROLL' }
+  | { type: 'MINIGAME_SUBMIT'; payload: { log: MinigameLog } }
+  | { type: 'MINIGAME_ASSIST' }
   | { type: 'PIRATE_BREACH' }
   | {
       type: 'ACKNOWLEDGE_PIRATE_LOSS';

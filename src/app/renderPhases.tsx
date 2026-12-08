@@ -2,13 +2,11 @@ import { lookup } from '@/lib/records';
 import { type ReactNode } from 'react';
 import type { GameState } from '@/engine/gameStateMachine';
 import { computePirateToll } from '@/engine/pirates';
-import { currentJammerRound, jammerLocks } from '@/engine/signalJammer';
-import type { EnemyWaveSpec } from '@/engine/signalJammer.types';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { getPortMarket } from '@/lib/market';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
-import { PirateScreen } from '@/components/screens/PirateScreen';
+import { PirateEncounterContainer } from '@/app/PirateEncounterContainer';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
@@ -31,20 +29,10 @@ import {
   totalCargoUnits,
 } from '@/app/viewModels';
 
-export function renderPirateEncounter(
-  state: GameState,
-  onTune: (change: Partial<EnemyWaveSpec>) => void
-) {
-  const { wave, tuning, remainingSeconds } = currentJammerRound(state);
-  return (
-    <PirateScreen
-      wave={wave}
-      tuning={tuning}
-      locks={jammerLocks(wave, tuning)}
-      remainingSeconds={remainingSeconds}
-      onTune={onTune}
-    />
-  );
+export function renderPirateEncounter(state: GameState, dispatch: GameDispatch) {
+  const { active } = state.minigames;
+  if (!active) return null;
+  return <PirateEncounterContainer key={active.key} runKey={active.key} dispatch={dispatch} />;
 }
 
 export function renderPirateLoss(state: GameState) {
@@ -58,7 +46,7 @@ export function renderPirateLoss(state: GameState) {
     <PirateLossScreen
       stolenCargo={stolen}
       hasEmptyHold={empty}
-      skipRoll={state.pirates.lastRoll ?? undefined}
+      skipRoll={state.minigames.lastAssist ?? undefined}
     />
   );
 }

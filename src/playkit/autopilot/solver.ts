@@ -3,7 +3,7 @@ import { lookup } from '@/lib/records';
 import type { GameAction, GamePhase } from '@/engine/gameStateMachine';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import { miningCycleSeconds } from '@/engine/mining';
-import { currentJammerRound } from '@/engine/signalJammer';
+import { MINIGAMES } from '@/engine/minigames/registry';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { bestHintTarget, bestLocalBody, nearestUnscanned } from './advisor';
 import { contractGoal } from './contractRules';
@@ -235,16 +235,12 @@ function decidePirateLoss(state: GameState): Decision {
   );
 }
 
-/** Tune the jammer exactly onto the carrier: it keeps the cargo and costs nothing. */
+/** Submit the minigame oracle's winning log: it keeps the cargo and costs nothing. */
 function decideJammer(state: GameState): Decision {
-  const { wave } = currentJammerRound(state);
-  return decide(
-    {
-      type: 'SET_JAMMER_TUNING',
-      payload: { frequencyHz: wave.frequencyHz, periodMs: wave.periodMs },
-    },
-    'jam the pirate signal'
-  );
+  const { active } = state.minigames;
+  if (!active) return decide({ type: 'PIRATE_BREACH' }, 'no minigame is active: yield');
+  const log = MINIGAMES[active.kind].solve(active.key);
+  return decide({ type: 'MINIGAME_SUBMIT', payload: { log } }, 'jam the pirate signal');
 }
 
 function victory(): never {

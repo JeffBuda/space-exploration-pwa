@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { gameReducer, createInitialGameState, type GameState } from '@/engine/gameStateMachine';
+import {
+  gameReducer,
+  createInitialGameState,
+  type GameAction,
+  type GameState,
+} from '@/engine/gameStateMachine';
 import {
   formatDiagnosticBundle,
   type StateTransitionLogEntry,
@@ -330,5 +335,44 @@ describe('stateLogger probe milestones', () => {
     reducer(docked, { type: 'BUY_PROBE', payload: { tierId: 'recon' } });
     expect(entries.map((e) => e.action.type)).toEqual(['BUY_PROBE']);
     expect(entries[0].stateDiff.credits).toEqual({ prev: 200, next: 155 });
+  });
+});
+
+describe('MINIGAME_SUBMIT logging', () => {
+  it('logs a submitted minigame as counts, not the whole input log', () => {
+    const entries: StateTransitionLogEntry[] = [];
+    const reducer = withStateTransitionLogging(gameReducer, {
+      clock: () => 1,
+      onEntry: (entry) => entries.push(entry),
+    });
+    const base = createInitialGameState('logger-minigame');
+    const state = reducer(
+      {
+        ...base,
+        gamePhase: 'IN_TRANSIT',
+        activeHop: { fromNodeId: 'a', toNodeId: 'b', remainingSeconds: 9, energyCost: 1 },
+      },
+      { type: 'TRIGGER_PIRATE_AMBUSH' }
+    );
+    const events = Array.from({ length: 5 }, (_, step) => ({ step, input: [10, 200] }));
+    reducer(state, { type: 'MINIGAME_SUBMIT', payload: { log: { steps: 5, events } } });
+    expect(entries.at(-1)?.action).toEqual({
+      type: 'MINIGAME_SUBMIT',
+      payload: { kind: 'SIGNAL_JAMMER', events: 5, steps: 5 },
+    });
+  });
+
+  it('summarises junk payloads without throwing', () => {
+    const entries: StateTransitionLogEntry[] = [];
+    const reducer = withStateTransitionLogging(gameReducer, {
+      clock: () => 1,
+      onEntry: (entry) => entries.push(entry),
+    });
+    const junk = { type: 'MINIGAME_SUBMIT', payload: { log: 'nope' } } as unknown as GameAction;
+    reducer(createInitialGameState('logger-junk'), junk);
+    expect(entries.at(-1)?.action).toEqual({
+      type: 'MINIGAME_SUBMIT',
+      payload: { kind: null, events: 0, steps: 0 },
+    });
   });
 });

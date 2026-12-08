@@ -9,7 +9,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
 import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
-import { INITIAL_PIRATE_AMBUSH } from '@/engine/signalJammer';
+import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { persistRun, loadSavedRun, exportSave, importSave, type PersistedRun } from './persistence';
 
 // ── Minimal fake IndexedDB ────────────────────────────────────────────────────
@@ -266,20 +266,28 @@ describe('importSave', () => {
     expect(restored?.state.probeChartedEdgeIds).toEqual([]);
   });
 
-  it('migrates an export from the evasion-meter era (no pirate state)', () => {
-    const { pirates, ...current } = baseState();
-    expect(pirates).toEqual(INITIAL_PIRATE_AMBUSH);
+  it('migrates an export from the evasion-meter era (no minigame state)', () => {
+    const { minigames, ...current } = baseState();
+    expect(minigames).toEqual(INITIAL_MINIGAMES);
     const legacy = { ...current, evasionProgress: 40, ambushRemainingSeconds: 12 };
     const restored = importSave(validPayload(legacy as unknown as GameState));
-    expect(restored?.state.pirates).toEqual(INITIAL_PIRATE_AMBUSH);
+    expect(restored?.state.minigames).toEqual(INITIAL_MINIGAMES);
     expect(restored?.state).not.toHaveProperty('evasionProgress');
     expect(restored?.state).not.toHaveProperty('ambushRemainingSeconds');
   });
 
-  it('keeps the pirate state as saved', () => {
-    const lastRoll = { roll: 31, threshold: 50, succeeded: false };
-    const state = { ...baseState(), pirates: { ambushCount: 4, jammer: null, lastRoll } };
-    expect(importSave(validPayload(state))?.state.pirates).toEqual(state.pirates);
+  it('migrates the reducer-live jammer era: `pirates` is dropped for fresh minigame state', () => {
+    const legacy = { ...baseState(), pirates: { ambushCount: 4, jammer: null, lastRoll: null } };
+    const restored = importSave(validPayload(legacy));
+    expect(restored?.state).not.toHaveProperty('pirates');
+    expect(restored?.state.minigames).toEqual(INITIAL_MINIGAMES);
+  });
+
+  it('keeps the minigame state as saved', () => {
+    const lastAssist = { roll: 31, threshold: 50, succeeded: false };
+    const minigames = { attempts: { 'SIGNAL_JAMMER::a>b': 4 }, active: null, lastAssist };
+    const state = { ...baseState(), minigames };
+    expect(importSave(validPayload(state))?.state.minigames).toEqual(minigames);
   });
 
   it('accepts an export from before achievements (milestone fields optional)', () => {

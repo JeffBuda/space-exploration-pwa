@@ -8,6 +8,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 ## Active Source Files
 
 - `src/App.tsx`
+- `src/app/PirateEncounterContainer.tsx`
 - `src/app/codexView.ts`
 - `src/app/nextStep.ts`
 - `src/app/objectiveCopy.ts`
@@ -128,7 +129,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/contractNames.ts`
 - `src/engine/energy.ts`
 - `src/engine/gameStateMachine.contracts.ts`
-- `src/engine/gameStateMachine.jammer.ts`
+- `src/engine/gameStateMachine.minigames.ts`
 - `src/engine/gameStateMachine.orbits.ts`
 - `src/engine/gameStateMachine.transit.ts`
 - `src/engine/gameStateMachine.transitions.ts`
@@ -136,14 +137,21 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/gameStateMachine.types.ts`
 - `src/engine/mapTypes.ts`
 - `src/engine/milestoneTracker.ts`
+- `src/engine/minigames/bind.ts`
+- `src/engine/minigames/minigame.sim.types.ts`
+- `src/engine/minigames/minigame.types.ts`
+- `src/engine/minigames/registry.ts`
+- `src/engine/minigames/replay.ts`
+- `src/engine/minigames/run.ts`
+- `src/engine/minigames/signalJammer.binding.ts`
+- `src/engine/minigames/signalJammer.sim.ts`
+- `src/engine/minigames/signalJammer.types.ts`
 - `src/engine/mining.ts`
 - `src/engine/offlineProgression.ts`
 - `src/engine/pirates.ts`
 - `src/engine/probe.types.ts`
 - `src/engine/probeEngine.ts`
 - `src/engine/routeEngine.ts`
-- `src/engine/signalJammer.ts`
-- `src/engine/signalJammer.types.ts`
 - `src/engine/starMapDiscovery.ts`
 - `src/engine/stateLogger.ts`
 - `src/engine/systemOrbitLayout.ts`
@@ -152,16 +160,17 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/universeElements.ts`
 - `src/engine/universeGenerator.ts`
 - `src/engine/universeLayout.ts`
-- `src/hooks/useAnimationClock.ts`
 - `src/hooks/useCentralizedTick.ts`
 - `src/hooks/useCopilotSession.ts`
 - `src/hooks/useDesktopPrefs.ts`
 - `src/hooks/useGripperDrag.ts`
 - `src/hooks/useMediaQuery.ts`
+- `src/hooks/useMinigameRunner.ts`
 - `src/hooks/useOrbitViewport.ts`
 - `src/hooks/usePersistentGame.ts`
 - `src/hooks/usePwaUpdate.ts`
 - `src/hooks/useRouteHandlers.ts`
+- `src/hooks/useScopePainter.ts`
 - `src/hooks/useScrollToBottom.ts`
 - `src/hooks/useStarMapViewport.ts`
 - `src/hooks/useTapCombo.ts`
@@ -184,17 +193,21 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/downloadFile.ts`
 - `src/lib/elements.ts`
 - `src/lib/featureFlags.ts`
+- `src/lib/fixedStepLoop.ts`
+- `src/lib/frameSource.ts`
 - `src/lib/game.ts`
 - `src/lib/helpText.ts`
 - `src/lib/hudFormat.ts`
 - `src/lib/hudStats.ts`
 - `src/lib/hudTitle.ts`
 - `src/lib/hudTooltips.ts`
+- `src/lib/jammerView.ts`
 - `src/lib/knownMap.ts`
 - `src/lib/logStorage.ts`
 - `src/lib/mapProjection.ts`
 - `src/lib/market.ts`
 - `src/lib/marketRows.ts`
+- `src/lib/minigameGolden.ts`
 - `src/lib/noop.ts`
 - `src/lib/persistence.ts`
 - `src/lib/phaseLabels.ts`
@@ -230,7 +243,10 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/test/copilotFixture.ts`
 - `src/test/deepFreeze.ts`
 - `src/test/discoveryInvariants.ts`
+- `src/test/fakeFrames.ts`
 - `src/test/mapDom.ts`
+- `src/test/minigameContract.ts`
+- `src/test/minigameTransitions.ts`
 - `src/test/pirateHelpers.ts`
 - `src/test/setupDom.ts`
 
@@ -265,8 +281,9 @@ export function generateCodexMoonName( planetName: string, moonIndex: number, us
 
 ```ts
 export const GAME_CONSTANTS = { ENERGY_PER_LY: 1, SECONDS_PER_LY: 60, PASSIVE_SOLAR_REGEN_PER_MIN: 1.0, INITIAL_CREDITS: 100, INITIAL_ENERGY: 100, MAX_ENERGY: 100, BODY_SCAN_DURATION_SECONDS: 30, FRON …
-export const SIGNAL_JAMMER = { DURATION_SECONDS: 10, TOLERANCE: 0.1, D100_SUCCESS_THRESHOLD: 50, FREQUENCY_HZ: { MIN: 1, MAX: 7, STEP: 0.1, TARGET_MIN: 1.5, TARGET_MAX: 6.5 }, PERIOD_MS: { MIN: 200, M …
-export const TICK_CADENCE_MS = { IDLE: 1000, TIMED: 250, REFLEX: 100, } as const;
+export const SIGNAL_JAMMER = { DURATION_SECONDS: 10, TOLERANCE_PERCENT: 10, D100_SUCCESS_THRESHOLD: 50, FREQUENCY_HZ: { MIN: 1, MAX: 7, STEP: 0.1, TARGET_MIN: 1.5, TARGET_MAX: 6.5 }, PERIOD_MS: { MIN: …
+export const MINIGAME = { STEPS_PER_SECOND: 60, MAX_LOG_EVENTS: 2048, MAX_INPUT_VALUES: 4, } as const;
+export const TICK_CADENCE_MS = { IDLE: 1000, TIMED: 250, } as const;
 export const PIRATE_EMPTY_HOLD_ENERGY_PENALTY = 5;
 export const TOTAL_CODEX_ELEMENTS = 118;
 export function lyToCanvasPx(lightYears: number): number { … }
@@ -316,14 +333,14 @@ export function handleDebugSetCredits(state: GameState, action: GameAction): Gam
 export function handleDebugSetEnergy(state: GameState, action: GameAction): GameState { … }
 ```
 
-### `src/engine/gameStateMachine.jammer.ts`
+### `src/engine/gameStateMachine.minigames.ts`
 
 ```ts
-export function beginAmbush(state: GameState): GameState { … }
-export function breachAmbush(state: GameState): GameState { … }
-export function handleSetJammerTuning(state: GameState, action: GameAction): GameState { … }
-export function handleAcceptD100Roll(state: GameState): GameState { … }
-export function tickPirateEncounter(state: GameState, deltaSeconds: number): GameState { … }
+export const INITIAL_MINIGAMES: MinigamesState = { attempts: {}, active: null, lastAssist: null };
+export function beginMinigame(state: GameState, kind: MinigameKind): GameState { … }
+export function failActiveMinigame(state: GameState): GameState { … }
+export function handleMinigameSubmit(state: GameState, action: GameAction): GameState { … }
+export function handleMinigameAssist(state: GameState): GameState { … }
 ```
 
 ### `src/engine/gameStateMachine.orbits.ts`
@@ -435,6 +452,131 @@ export interface AchievementRule { readonly id: string; readonly isSatisfied: (s
 export function evaluateNewUnlocks( snapshot: MilestoneSnapshot, rules: readonly AchievementRule[] ): readonly string[] { … }
 ```
 
+### `src/engine/minigames/bind.ts`
+
+```ts
+export interface PlannedInput<I> { readonly step: number; readonly input: I; }
+export interface MinigameDef<C, S extends SimState, I> { readonly kind: MinigameKind; readonly phase: GamePhase; readonly assistThreshold: number; readonly sim: MinigameSim<C, S, I>; readonly configFo …
+export interface MinigameBinding { readonly kind: MinigameKind; readonly phase: GamePhase; readonly assistThreshold: number; readonly transitions: readonly MinigameTransition[]; readonly judge: (key: …
+export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>): MinigameBinding { … }
+```
+
+### `src/engine/minigames/minigame.sim.types.ts`
+
+```ts
+export interface SimState { readonly mode: string; readonly step: number; }
+export interface MinigameSim<C, S extends SimState, I> { readonly maxSteps: number; readonly transitions: readonly MinigameTransition[]; init: (config: C) => S; step: (config: C, state: S, input: I | …
+```
+
+### `src/engine/minigames/minigame.types.ts`
+
+```ts
+export type MinigameKind = 'SIGNAL_JAMMER';
+export interface MinigameInputEvent {
+  readonly step: number;
+  readonly input: readonly number[];
+}
+export interface MinigameLog {
+  readonly steps: number;
+  readonly events: readonly MinigameInputEvent[];
+}
+export type MinigameTraceEntry = readonly [step: number, from: string, to: string];
+export interface MinigameVerdict {
+  readonly won: boolean;
+  readonly steps: number;
+  readonly finalMode: string;
+  readonly trace: readonly MinigameTraceEntry[];
+}
+export interface MinigameTransition {
+  readonly from: string;
+  readonly to: string;
+  readonly on: string;
+}
+export interface ActiveMinigame {
+  readonly kind: MinigameKind;
+  readonly key: string;
+  readonly attempt: number;
+}
+export interface AssistRoll {
+  readonly roll: number;
+  readonly threshold: number;
+  readonly succeeded: boolean;
+}
+export interface MinigamesState {
+  readonly attempts: Readonly<Record<string, number>>;
+  readonly active: ActiveMinigame | null;
+  readonly lastAssist: AssistRoll | null;
+}
+```
+
+### `src/engine/minigames/registry.ts`
+
+```ts
+export const MINIGAMES: Readonly<Record<MinigameKind, MinigameBinding>> = {
+  SIGNAL_JAMMER: SIGNAL_JAMMER_BINDING,
+};
+```
+
+### `src/engine/minigames/replay.ts`
+
+```ts
+export const EMPTY_LOG: MinigameLog = { steps: 0, events: [] };
+export function normalizeLog(raw: unknown, maxSteps: number): MinigameLog { … }
+export function replayTo<C, S extends SimState, I>( sim: MinigameSim<C, S, I>, config: C, log: MinigameLog, untilStep: number ): MinigameVerdict & { … }
+export function replay<C, S extends SimState, I>( sim: MinigameSim<C, S, I>, config: C, log: MinigameLog ): MinigameVerdict { … }
+```
+
+### `src/engine/minigames/run.ts`
+
+```ts
+export interface MinigameRun<S extends SimState> { readonly state: S; readonly events: readonly MinigameInputEvent[]; readonly pending: readonly number[] | null; }
+export function startRun<C, S extends SimState, I>( sim: MinigameSim<C, S, I>, config: C ): MinigameRun<S> { … }
+export function inputRun<S extends SimState>( run: MinigameRun<S>, input: readonly number[] ): MinigameRun<S> { … }
+export function stepRun<C, S extends SimState, I>( sim: MinigameSim<C, S, I>, config: C, run: MinigameRun<S> ): MinigameRun<S> { … }
+export function runLog<S extends SimState>(run: MinigameRun<S>): MinigameLog { … }
+```
+
+### `src/engine/minigames/signalJammer.binding.ts`
+
+```ts
+export function jammerConfigFor(key: string): JammerConfig { … }
+export const SIGNAL_JAMMER_BINDING = bindMinigame({ kind: 'SIGNAL_JAMMER', phase: 'PIRATE_ENCOUNTER', assistThreshold: SIGNAL_JAMMER.D100_SUCCESS_THRESHOLD, sim: SIGNAL_JAMMER_SIM, configFor: jammerCo …
+```
+
+### `src/engine/minigames/signalJammer.sim.ts`
+
+```ts
+export const JAMMER_AXES = { frequency: { min: toTenths(SIGNAL_JAMMER.FREQUENCY_HZ.MIN), max: toTenths(SIGNAL_JAMMER.FREQUENCY_HZ.MAX), step: toTenths(SIGNAL_JAMMER.FREQUENCY_HZ.STEP), targetMin: toTe …
+export const JAMMER_MAX_STEPS = SIGNAL_JAMMER.DURATION_SECONDS * MINIGAME.STEPS_PER_SECOND;
+export function snapAxis(value: number, axis: Axis): number { … }
+export function isWithinTolerance(value: number, target: number): boolean { … }
+export function jammerLocks( wave: JammerWave, tuning: JammerWave & { readonly engaged: boolean } ): JammerLocks { … }
+export const SIGNAL_JAMMER_SIM: MinigameSim<JammerConfig, JammerSimState, JammerInput> = { maxSteps: JAMMER_MAX_STEPS, transitions: TRANSITIONS, init: initJammer, step: stepJammer, isTerminal: (state) …
+```
+
+### `src/engine/minigames/signalJammer.types.ts`
+
+```ts
+export interface JammerWave {
+  readonly frequencyTenths: number;
+  readonly periodMs: number;
+}
+export interface JammerConfig {
+  readonly wave: JammerWave;
+}
+export type JammerMode = 'TUNING' | 'JAMMED' | 'TIMED_OUT';
+export interface JammerSimState extends JammerWave {
+  readonly mode: JammerMode;
+  readonly step: number;
+  readonly engaged: boolean;
+}
+export type JammerInput = JammerWave;
+export interface JammerLocks {
+  readonly frequency: boolean;
+  readonly period: boolean;
+}
+```
+
 ### `src/engine/mining.ts`
 
 ```ts
@@ -511,51 +653,6 @@ export function computeRouteSummary( nodes: Record<string, StarNode>, edges: rea
 export function removeRouteStopAtIndex(fullRoute: readonly string[], stopIndex: number): string[] { … }
 ```
 
-### `src/engine/signalJammer.ts`
-
-```ts
-export const INITIAL_PIRATE_AMBUSH: PirateAmbushState = { ambushCount: 0, jammer: null, lastRoll: null, };
-export function createEnemyWaveSpec(state: GameState): EnemyWaveSpec { … }
-export function createJammerRound(state: GameState): JammerRound { … }
-export function currentJammerRound(state: GameState): JammerRound { … }
-export function computeD100Roll(state: GameState): D100SkipRoll { … }
-export function isWithinTolerance(value: number, target: number): boolean { … }
-export function jammerLocks(wave: EnemyWaveSpec, tuning: JammerTuning): JammerLocks { … }
-export function isSignalJammed(wave: EnemyWaveSpec, tuning: JammerTuning): boolean { … }
-export function retune(tuning: JammerTuning, change: Partial<EnemyWaveSpec>): JammerTuning { … }
-```
-
-### `src/engine/signalJammer.types.ts`
-
-```ts
-export interface EnemyWaveSpec {
-  readonly frequencyHz: number;
-  readonly periodMs: number;
-}
-export interface JammerTuning extends EnemyWaveSpec {
-  readonly engaged: boolean;
-}
-export interface D100SkipRoll {
-  readonly roll: number;
-  readonly threshold: number;
-  readonly succeeded: boolean;
-}
-export interface JammerRound {
-  readonly wave: EnemyWaveSpec;
-  readonly tuning: JammerTuning;
-  readonly remainingSeconds: number;
-}
-export interface PirateAmbushState {
-  readonly ambushCount: number;
-  readonly jammer: JammerRound | null;
-  readonly lastRoll: D100SkipRoll | null;
-}
-export interface JammerLocks {
-  readonly frequency: boolean;
-  readonly period: boolean;
-}
-```
-
 ### `src/engine/starMapDiscovery.ts`
 
 ```ts
@@ -582,7 +679,9 @@ export function getEdgeTravelMetrics(distanceLY: number): { … }
 
 ```ts
 export interface LogContext { readonly locationId: string; readonly selectedBodyId: string | null; readonly hopFromId: string | null; readonly hopToId: string | null; }
-export interface StateTransitionLogEntry { seq: number; timestampMs: number; action: GameAction; fromPhase: GamePhase; toPhase: GamePhase; stateDiff: Partial<Record<string, { prev: unknown; next: unkn …
+export interface MinigameSubmitSummary { readonly type: 'MINIGAME_SUBMIT'; readonly payload: { readonly kind: MinigameKind | null; readonly events: number; readonly steps: number; }; }
+export type LoggedAction = GameAction | MinigameSubmitSummary;
+export interface StateTransitionLogEntry { seq: number; timestampMs: number; action: LoggedAction; fromPhase: GamePhase; toPhase: GamePhase; stateDiff: Partial<Record<string, { prev: unknown; next: un …
 export interface StateLoggerOptions { clock: () => number; onEntry: (entry: StateTransitionLogEntry) => void; executionTimer?: () => number; }
 export function withStateTransitionLogging( reducer: (state: GameState, action: GameAction) => GameState, options: StateLoggerOptions ): (state: GameState, action: GameAction) => GameState { … }
 export interface FormatDiagnosticBundleParams { entries: readonly StateTransitionLogEntry[]; errors: readonly { timestampMs: number; message: string; type: string }[]; initialSnapshot: unknown; curren …

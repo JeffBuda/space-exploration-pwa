@@ -6,7 +6,7 @@ import { lookup, omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
 import { skipSecondsForTier } from './tapCombo';
-import { beginAmbush, breachAmbush } from './gameStateMachine.jammer';
+import { beginMinigame, failActiveMinigame } from './gameStateMachine.minigames';
 import { applyArrivalDiscovery } from './starMapDiscovery';
 import { advanceRouteAfterArrival } from './routeEngine';
 import {
@@ -172,7 +172,7 @@ export function handleCancelHop(state: GameState): GameState {
     activeRoute: [],
     activeHop: null,
     ambushTriggeredThisLeg: false,
-    pirates: { ...state.pirates, jammer: null },
+    minigames: { ...state.minigames, active: null },
     gamePhase: 'STAR_SYSTEM_HUB',
   };
 }
@@ -183,13 +183,13 @@ export function handleTriggerPirateAmbush(state: GameState): GameState {
   // Sol is pirate-immune; an ambush can only fire once per leg.
   if (hop.fromNodeId === 'sol') return state;
   if (state.ambushTriggeredThisLeg) return state;
-  return beginAmbush({ ...state, ambushTriggeredThisLeg: true });
+  return beginMinigame({ ...state, ambushTriggeredThisLeg: true }, 'SIGNAL_JAMMER');
 }
 
 // ── Pirate encounter ─────────────────────────────────────────────────────────
 
 export function handlePirateBreach(state: GameState): GameState {
-  return breachAmbush(state);
+  return failActiveMinigame(state);
 }
 
 // ── Pirate loss ──────────────────────────────────────────────────────────────
