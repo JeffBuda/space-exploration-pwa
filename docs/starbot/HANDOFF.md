@@ -73,6 +73,16 @@ The ownership gate (GRD-020) reads `branch` and `owns`. `docs/starbot/**` is alw
 - Draft PRs only. Never merge without the owner.
 - Attribution lines for commits and PRs follow the harness reminder in the session.
 
+## Autonomous runs
+
+When the owner is away and has asked for no questions:
+
+1. Do not ask. Do not merge. Do not add a dependency. Do not change a visible screen.
+2. When a "Stop and ask" case happens, write it in `OPEN_QUESTIONS.md` with the date, the workstream, the options, and your default. Take the default only if it is easy to reverse. Otherwise skip that step and go on to the next workstream that does not depend on it.
+3. Keep each PR small and stacked on the one before it. Open it as a Draft.
+4. Before you start the next workstream, check that the previous PR passes the checklist.
+5. Stop when a workstream is blocked by an open question, or when the work is done. Write the state in `PLAN.md`.
+
 ## Resume after a quota stop
 
 Open `PLAN.md`. Find the first workstream that is not DONE. Read its branch and its last commit. Run `git log --oneline origin/main..HEAD`. Continue from the "Steps" list of its prompt.

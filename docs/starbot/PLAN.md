@@ -7,7 +7,7 @@ Work is split into workstreams. Each has one branch and one Draft PR. PRs are st
 | WS  | Name                                                                           | Branch                            | Depends on | Status   |
 | --- | ------------------------------------------------------------------------------ | --------------------------------- | ---------- | -------- |
 | W0  | Tick cadence, save rate, timer accuracy. These docs.                           | `w0/tick-cadence-and-persistence` | main       | DONE     |
-| W1  | Cadence clicker cleanup.                                                       | `w1/cadence-clicker-engine`       | W0         | PLANNED  |
+| W1  | Cadence clicker cleanup.                                                       | `w1/cadence-clicker-engine`       | W0         | DONE     |
 | W2  | Tier 1 guards, stale lint message, comment policy.                             | `w2/tier1-guards`                 | W1         | PLANNED  |
 | W3  | Skeleton: `playkit` and `starbot` folders, ledger types, `SpokenText`, Tier 2. | `w3/skeleton-and-contracts`       | W2         | PLANNED  |
 | W4  | Immediate reads, dead-end fixes, specific hints, welcome-back briefing.        | `w4/reads-and-briefing`           | W3         | PLANNED  |
@@ -27,7 +27,7 @@ Value order, if a quota stop ends the work early: W0, W1, W2, W3, W4 (the first 
 ## Per-workstream summary
 
 - **W0** (TIK-001 to TIK-009): the engine sets the tick interval. The tick hook uses timers. Saves leave the `setState` updater and become throttled. Timers snap to zero. A property test proves tick-size invariance. This folder is the first commit.
-- **W1** (CLK-001 to CLK-005): pure combo module in the engine. One source for each constant. Reducers clamp `comboTier`. The button renders only.
+- **W1** (CLK-001 to CLK-005): pure combo module in the engine. One source for each constant. Reducers clamp `comboTier`. The button renders only. The travel dock had a second copy of the rules and now uses the same hook. Its "Go Faster" label now falls back to ×1 after the combo window, as the Time-Skip button already did.
 - **W2** (GRD-001, GRD-003): see `GUARDS.md`, Tier 1. Also fixes the `Math.random` lint message that points to a file that does not exist (`src/utils/rng.ts`).
 - **W3** (GRD-002, ARC-006, SPK-001 to SPK-004, INT-001, INT-002): empty-but-wired folders, the exhaustive intent ledger, `SpokenText`, the generated `COMMANDS.md`, the Tier 2 guards, and `knip` entries for the new folders.
 - **W4** (INT-005, INT-006, DLG-005, DLG-011): read commands run at once. Every phase has a way out. Hints replace the help wall. A pure `buildBriefing` feeds a welcome-back message in chat.

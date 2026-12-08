@@ -136,6 +136,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/starMapDiscovery.ts`
 - `src/engine/stateLogger.ts`
 - `src/engine/systemOrbitLayout.ts`
+- `src/engine/tapCombo.ts`
 - `src/engine/tickCadence.ts`
 - `src/engine/universeElements.ts`
 - `src/engine/universeGenerator.ts`
@@ -151,6 +152,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/hooks/useRouteHandlers.ts`
 - `src/hooks/useScrollToBottom.ts`
 - `src/hooks/useStarMapViewport.ts`
+- `src/hooks/useTapCombo.ts`
 - `src/hooks/useViewportResetOnKeyboardDismiss.ts`
 - `src/lib/achievements.ts`
 - `src/lib/contractView.ts`
@@ -522,6 +524,16 @@ export const FIRST_MOON_RADIUS = 50;
 export const MOON_RING_STEP = 24;
 export function getLabelBox(body: OrbitLayoutBody, placement: OrbitPlacement): LabelBox { … }
 export function layoutSystemOrbits( originalSeed: string, bodies: readonly OrbitLayoutBody[], maxRadius: number ): SystemOrbitLayout { … }
+```
+
+### `src/engine/tapCombo.ts`
+
+```ts
+export interface TapCombo { readonly tier: number; readonly lastTapAtMs: number | null; }
+export const NO_COMBO: TapCombo = { tier: 0, lastTapAtMs: null };
+export function clampComboTier(tier: number): number { … }
+export function skipSecondsForTier(tier: number): number { … }
+export function registerTap(combo: TapCombo, atMs: number): TapCombo { … }
 ```
 
 ### `src/engine/tickCadence.ts`

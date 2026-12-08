@@ -25,6 +25,7 @@ export const GAME_CONSTANTS = {
   // ── Exponential time-skip clicker ────────────────────────────────────
   CLICKER_COMBO_BASE: 1.35,
   CLICKER_DECAY_MS: 800,
+  CLICKER_MAX_TIER: 20,
 
   // ── Map viewport ─────────────────────────────────────────────────────
   MIN_MAP_ZOOM: 0.1,

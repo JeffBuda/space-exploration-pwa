@@ -146,14 +146,7 @@ describe('StarTravelActionDock', () => {
   it('Go Faster time-skips and Cancel Hop (Emergency Drop) cancels', async () => {
     const onTimeSkip = vi.fn();
     const onCancelHop = vi.fn();
-    render(
-      <StarTravelActionDock
-        comboTier={0}
-        secondsPerTap={1}
-        onTimeSkip={onTimeSkip}
-        onCancelHop={onCancelHop}
-      />
-    );
+    render(<StarTravelActionDock onTimeSkip={onTimeSkip} onCancelHop={onCancelHop} />);
     await click(/Go Faster/);
     await click(/Go Faster/);
     await click(/Cancel Hop \(Emergency Drop\)/);

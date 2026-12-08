@@ -62,11 +62,11 @@ Each row has an ID, one sentence, a status, and a workstream. See `README.md` fo
 
 | ID      | Requirement                                                                                         | Status   | WS  |
 | ------- | --------------------------------------------------------------------------------------------------- | -------- | --- |
-| CLK-001 | The combo rules (decay window, tier cap, skip size) must live in one pure engine module.            | PLANNED  | W1  |
-| CLK-002 | Each constant must have one source. `CLICKER_DECAY_MS` must not exist twice.                        | PLANNED  | W1  |
-| CLK-003 | The reducers must clamp an incoming `comboTier` to a whole number from 0 to the cap.                | PLANNED  | W1  |
-| CLK-004 | `CadenceClickerButton` must hold no formula and no rule constant. It must render and forward taps.  | PLANNED  | W1  |
-| CLK-005 | The combo module must have unit and property tests. The solver must still reach victory.            | PLANNED  | W1  |
+| CLK-001 | The combo rules (decay window, tier cap, skip size) must live in one pure engine module.            | DONE     | W1  |
+| CLK-002 | Each constant must have one source. `CLICKER_DECAY_MS` must not exist twice.                        | DONE     | W1  |
+| CLK-003 | The reducers must clamp an incoming `comboTier` to a whole number from 0 to the cap.                | DONE     | W1  |
+| CLK-004 | `CadenceClickerButton` must hold no formula and no rule constant. It must render and forward taps.  | DONE     | W1  |
+| CLK-005 | The combo module must have unit and property tests. The solver must still reach victory.            | DONE     | W1  |
 | CLK-006 | Tap timing can move into the reducer with timestamps in the payload. It needs the owner's approval. | DEFERRED | -   |
 
 ## INT: Intents

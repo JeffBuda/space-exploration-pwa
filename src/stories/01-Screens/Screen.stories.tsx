@@ -563,14 +563,7 @@ export const InTransit: Story = {
   render: () => (
     <DemoShell
       phase="IN_TRANSIT"
-      actionDock={(_api) => (
-        <StarTravelActionDock
-          comboTier={0}
-          secondsPerTap={1}
-          onTimeSkip={() => {}}
-          onCancelHop={() => {}}
-        />
-      )}
+      actionDock={(_api) => <StarTravelActionDock onTimeSkip={() => {}} onCancelHop={() => {}} />}
     >
       {() => (
         <StarTravelScreen
