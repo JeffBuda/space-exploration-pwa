@@ -1378,7 +1378,9 @@ describe('QA-003 endgame playthrough bot', () => {
     // Contracts were used and fully accounted for: every accepted order was delivered,
     // expired, or is still held at victory.
     const { accepted, completed: delivered, expired } = outcome.stats.contracts;
-    expect(delivered).toBeGreaterThan(0);
+    // Contracts link two Starports, so a sector whose only Starport is Sol has none to take.
+    const starports = Object.values(outcome.finalState.universeNodes).filter((n) => n.hasSpaceport);
+    expect(delivered > 0).toBe(starports.length > 1);
     expect(accepted - delivered - expired).toBe(outcome.finalState.activeContracts.length);
   });
 
@@ -1419,7 +1421,8 @@ describe('QA-003 endgame playthrough bot', () => {
 });
 
 describe('QA-003 contract mechanics through the harness', () => {
-  const entry = BASKET[0];
+  // Sol must have a Starport neighbor at the start, or its job board is empty until charted.
+  const entry = BASKET.find((b) => b.seed === '89') ?? BASKET[0];
 
   test('an abandoned contract expires: deposit forfeited, slot freed, notice recorded', () => {
     const idle = (s: GameState): Decision => {

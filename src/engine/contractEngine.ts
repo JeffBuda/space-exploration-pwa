@@ -278,14 +278,43 @@ function rollContract(ctx: RollContext, index: number, slot: RouteSlot): Contrac
   };
 }
 
+const TIERS: readonly ContractDistanceTier[] = ['local', 'mid_range', 'epic'];
+
+/**
+ * Contracts per tier for one port. A tier with no Starport at its hop distance
+ * hands its share to the nearest tier that has one, so a port still offers a full
+ * board whenever any other Starport is reachable.
+ */
+function allocateTierCounts(
+  pools: Readonly<Record<ContractDistanceTier, readonly string[]>>
+): Readonly<Record<ContractDistanceTier, number>> {
+  const stocked = TIERS.filter((tier) => pools[tier].length > 0);
+  const tierGap = (a: ContractDistanceTier, b: ContractDistanceTier): number =>
+    Math.abs(TIERS.indexOf(a) - TIERS.indexOf(b));
+  const heirOf = (tier: ContractDistanceTier): ContractDistanceTier | undefined =>
+    stocked.reduce<ContractDistanceTier | undefined>(
+      (best, candidate) =>
+        best === undefined || tierGap(candidate, tier) < tierGap(best, tier) ? candidate : best,
+      undefined
+    );
+  const share = (tier: ContractDistanceTier): number =>
+    stocked.includes(tier)
+      ? TIERS.filter((other) => !stocked.includes(other) && heirOf(other) === tier).reduce(
+          (total, other) => total + TIER_COUNTS[other],
+          TIER_COUNTS[tier]
+        )
+      : 0;
+  return { local: share('local'), mid_range: share('mid_range'), epic: share('epic') };
+}
+
 /** Destination ids for one tier: guaranteed neighbors first, then random picks from the pool. */
 function pickDestinations(
   rng: SeededRng,
   tier: ContractDistanceTier,
+  wanted: number,
   neighbors: readonly string[],
   pool: readonly string[]
 ): readonly string[] {
-  const wanted = TIER_COUNTS[tier];
   if (pool.length === 0) return [];
   const guaranteed =
     tier === 'local' && neighbors.length > 0
@@ -307,11 +336,14 @@ function rotated(rng: SeededRng, items: readonly string[]): readonly string[] {
 
 /**
  * Deterministic 20-contract catalog for one Starport across the FULL sector
- * graph: 7 Local (>= 3 aimed at 1-hop neighbors), 7 Mid-Range and 6 Epic. Each
- * listing carries a wall-clock window from the 5m…7d / No-deadline spread that its
- * route can actually beat, priced on both axes (hop count x deadline urgency) with
- * an upfront deposit even when untimed. A tier with no systems at its hop distance
- * contributes nothing. Returns [] for a system that is unknown or has no Starport.
+ * graph: 7 Local (>= 3 aimed at 1-hop Starport neighbors, when one exists),
+ * 7 Mid-Range and 6 Epic. Both ends of every contract are Starports; the route may
+ * still cross Starport-less systems. Each listing carries a wall-clock window from
+ * the 5m…7d / No-deadline spread that its route can actually beat, priced on both
+ * axes (hop count x deadline urgency) with an upfront deposit even when untimed. A
+ * tier with no Starport at its hop distance gives its share to the nearest tier
+ * that has one. Returns [] for a system that is unknown, has no Starport, or has no
+ * other Starport to reach.
  * The catalog ignores fog of war; use `getAvailableContractsForPort` for what the
  * player may actually see.
  */
@@ -325,18 +357,25 @@ export function generatePortContractCatalog(
   const rng = createScopedRng(`${universe.originalSeed}:contract-catalog:${systemId}`);
   const adjacency = buildAdjacency(universe.universeEdges);
   const hops = computeHopCounts(systemId, adjacency);
-  const reachable = Array.from(hops.keys()).filter((id) => id !== systemId);
+  const isPort = (id: string): boolean => lookup(universe.universeNodes, id)?.hasSpaceport === true;
+  const reachablePorts = Array.from(hops.keys()).filter((id) => id !== systemId && isPort(id));
   const byTier = (tier: ContractDistanceTier): readonly string[] =>
-    reachable.filter((id) => distanceTierForHops(hops.get(id) ?? 0) === tier);
-  const neighbors = rotated(rng, adjacency.get(systemId) ?? []);
+    reachablePorts.filter((id) => distanceTierForHops(hops.get(id) ?? 0) === tier);
+  const neighbors = rotated(rng, (adjacency.get(systemId) ?? []).filter(isPort));
 
-  const slots: RouteSlot[] = (['local', 'mid_range', 'epic'] as const)
-    .flatMap((tier) => pickDestinations(rng, tier, neighbors, byTier(tier)))
-    .map((destinationId) => ({
-      destinationId,
-      hopCount: hops.get(destinationId) ?? 1,
-      baselineSeconds: baselineTravelSeconds(universe.universeEdges, systemId, destinationId),
-    }));
+  const pools = {
+    local: byTier('local'),
+    mid_range: byTier('mid_range'),
+    epic: byTier('epic'),
+  };
+  const counts = allocateTierCounts(pools);
+  const slots: RouteSlot[] = TIERS.flatMap((tier) =>
+    pickDestinations(rng, tier, counts[tier], neighbors, pools[tier])
+  ).map((destinationId) => ({
+    destinationId,
+    hopCount: hops.get(destinationId) ?? 1,
+    baselineSeconds: baselineTravelSeconds(universe.universeEdges, systemId, destinationId),
+  }));
   assignDeadlines(rng, slots);
   return slots.map((slot, index) => rollContract({ originId: systemId, rng }, index, slot));
 }

@@ -2242,8 +2242,16 @@ describe('regression: ACKNOWLEDGE_PIRATE_LOSS with no activeHop', () => {
 // ═════════════════════════════════════════════════════════════════════════════
 
 describe('job board actions', () => {
+  // Chart the whole sector: contracts only link Starports, and Sol's neighbors may not be ports.
+  const charted = Object.keys(BASE.universeNodes);
   const board = (o: Partial<GameState> = {}): GameState =>
-    make({ gamePhase: 'SPACEPORT_JOB_BOARD', credits: 500, ...o });
+    make({
+      gamePhase: 'SPACEPORT_JOB_BOARD',
+      credits: 500,
+      revealedNodeIds: charted,
+      scannedSystemIds: charted,
+      ...o,
+    });
   const firstListing = (s: GameState) =>
     must(getAvailableContractsForPort(s, 'sol')[0], 'sol listing');
 
