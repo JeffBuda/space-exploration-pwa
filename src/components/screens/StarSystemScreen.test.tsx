@@ -157,7 +157,7 @@ describe('StarSystemActionDock', () => {
     expect(onOpenStarChart).toHaveBeenCalledTimes(1);
   });
 
-  it('with a plotted route: Continue Route first (primary), Open Star Chart second (secondary)', () => {
+  it('with a plotted route: Open Star Chart and Back lead, Continue Route is last (primary)', () => {
     render(
       <StarSystemActionDock
         hasSpaceport
@@ -169,9 +169,9 @@ describe('StarSystemActionDock', () => {
     );
     const labels = screen.getAllByRole('button').map((b) => b.textContent?.trim());
     expect(labels).toEqual([
-      'Continue Route → Proxima (30 EN)',
       'Open Star Chart',
       'Back to Spaceport',
+      'Continue Route → Proxima (30 EN)',
     ]);
     expect(screen.getByRole('button', { name: 'Open Star Chart' }).className).toContain(
       'bg-secondary'
@@ -193,7 +193,7 @@ describe('StarSystemActionDock', () => {
     );
     expect(screen.getByTestId('body-info-card')).toHaveTextContent(scannedBodies[0].name);
     const labels = screen.getAllByRole('button').map((b) => b.textContent?.trim());
-    expect(labels[0]).toBe(`Go to ${scannedBodies[0].name}`);
+    expect(labels.at(-1)).toBe(`Go to ${scannedBodies[0].name}`);
     expect(labels).not.toContain(`Scan ${scannedBodies[0].name}`);
     const primaries = screen
       .getAllByRole('button')

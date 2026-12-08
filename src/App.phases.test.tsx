@@ -124,12 +124,13 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
   });
 
-  it('Back to Spaceport is a secondary CTA below Open Star Chart', () => {
+  it('Back to Spaceport is the secondary CTA to the left of the primary Open Star Chart', () => {
     renderPhase('STAR_SYSTEM_HUB');
     const labels = within(dock())
       .getAllByRole('button')
-      .map((b) => b.textContent?.trim());
-    expect(labels).toEqual(['Open Star Chart', 'Back to Spaceport']);
+      .map((b) => b.textContent?.trim())
+      .filter((label) => !label?.startsWith('Launch Probe'));
+    expect(labels).toEqual(['Back to Spaceport', 'Open Star Chart']);
     expect(dockButton('Back to Spaceport').className).toContain('bg-secondary');
   });
 
@@ -139,11 +140,13 @@ describe('STAR_SYSTEM_HUB', () => {
       'neighbor'
     );
     renderPhase('STAR_SYSTEM_HUB', { activeRoute: [neighbor.id] });
-    const [first, second] = within(dock()).getAllByRole('button');
-    expect(first.textContent).toMatch(/Continue Route|Insufficient Energy/);
-    expect(first.className).toContain('bg-primary');
-    expect(second).toHaveTextContent('Open Star Chart');
-    expect(second.className).toContain('bg-secondary');
+    const [first, , last] = within(dock())
+      .getAllByRole('button')
+      .filter((b) => !b.textContent?.includes('Launch Probe'));
+    expect(last.textContent).toMatch(/Continue Route|Insufficient Energy/);
+    expect(last.className).toContain('bg-primary');
+    expect(first).toHaveTextContent('Open Star Chart');
+    expect(first.className).toContain('bg-secondary');
   });
 
   it('tapping a body in the Orbit View only selects it; Scan <body> then dispatches SELECT_BODY', async () => {
@@ -427,10 +430,10 @@ describe('LANDED_MINING', () => {
 describe('LANDED_MINING dock', () => {
   const landedOverrides = { selectedBodyId: safeBody.id, scannedBodyIds: [safeBody.id] };
 
-  it('Accelerate Extraction is the live primary CTA; Take Off is secondary below it', async () => {
+  it('Accelerate Extraction is the live primary CTA; Take Off is the secondary Back button to its left', async () => {
     const symbol = need(safeBody.minableElements[0], 'minable element');
     renderPhase('LANDED_MINING', { ...landedOverrides, miningElement: symbol });
-    const [first, second] = within(dock()).getAllByRole('button');
+    const [second, first] = within(dock()).getAllByRole('button');
     expect(first).toHaveTextContent('Accelerate Extraction');
     expect(first).toBeEnabled();
     expect(first.className).toContain('bg-primary');

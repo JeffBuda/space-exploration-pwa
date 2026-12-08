@@ -1,4 +1,5 @@
 import { lookup } from '@/lib/records';
+import { summarizeSystem } from '@/lib/systemSummary';
 import { noop } from '@/lib/noop';
 import type { GameState } from '@/engine/gameStateMachine';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
@@ -15,7 +16,6 @@ import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock'
 import { OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { LandingApproachActionDock } from '@/components/screens/LandingScreen';
 import { MiningActionDock } from '@/components/screens/MiningScreen';
-import { SpaceportActionDock } from '@/components/screens/SpaceportWelcomeScreen';
 import { SpaceportMarketActionDock } from '@/components/screens/SpaceportMarketScreen';
 import { UnsafeRecoveryScreenActionDock } from '@/components/screens/UnsafeRecoveryScreen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
@@ -30,6 +30,7 @@ import {
   renderVictory,
   renderStarSystemHub,
   renderSpaceportWelcome,
+  renderSpaceportWelcomeDock,
   renderSpaceportJobBoard,
   renderSpaceportMarket,
   renderOrbitingBody,
@@ -145,6 +146,16 @@ export function renderStarTravel(
       energyCost={hop.energyCost}
       remainingSeconds={hop.remainingSeconds}
       legsRemaining={Math.max(0, state.activeRoute.length - 1)}
+      fromInfo={summarizeSystem(
+        fromName,
+        state.universeBodies[hop.fromNodeId] ?? [],
+        state.scannedBodyIds
+      )}
+      toInfo={summarizeSystem(
+        toName,
+        state.universeBodies[hop.toNodeId] ?? [],
+        state.scannedBodyIds
+      )}
     />,
     gameTabCallbacks,
     shellView,
@@ -218,25 +229,15 @@ export function renderShellScreen(
           }
           onContinueRoute={view.onContinueRoute}
           onOpenStarChart={view.drawer.openStarChart}
+          probeLaunch={view.probes.launch}
         />
       );
     }
     case 'SPACEPORT_WELCOME':
-      return shell(
-        renderSpaceportWelcome(state, view),
-        <SpaceportActionDock
-          routeSummary={view.summary}
-          deliveries={view.contracts.deliveries}
-          onEnterMarket={() => view.dispatch({ type: 'ENTER_MARKET' })}
-          onUndock={() => view.dispatch({ type: 'UNDOCK_TO_ORBIT' })}
-          onContinueRoute={view.onContinueRoute}
-          onOpenStarMap={view.drawer.openStarChart}
-          onOpenJobBoard={() => view.dispatch({ type: 'ENTER_JOB_BOARD' })}
-        />
-      );
+      return shell(renderSpaceportWelcome(view), renderSpaceportWelcomeDock(view));
     case 'SPACEPORT_MARKET':
       return shell(
-        renderSpaceportMarket(state, view.dispatch, mapNodes, view.probes),
+        renderSpaceportMarket(state, view.dispatch, view.probes),
         <SpaceportMarketActionDock onLeaveMarket={() => view.dispatch({ type: 'LEAVE_MARKET' })} />
       );
     case 'SPACEPORT_JOB_BOARD':

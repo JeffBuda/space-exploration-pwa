@@ -62,6 +62,16 @@ The elemental components are the design system's building blocks:
 - **Strict typed linting:** `strictTypeChecked` + `stylisticTypeChecked` run as errors with `--max-warnings 0`, so there are no warnings to ignore. Use `lookup(record, key)` from `src/lib/records.ts` for `Record<string, T>` lookups that can miss (and `omitKey` instead of `delete`), and `noop` from `src/lib/noop.ts` instead of empty callbacks.
 - **Layer boundaries (`boundaries/dependencies`):** components may import engine **types**, `constants.ts` and the pure render-math helpers (`routeEngine`, `systemOrbitLayout`) only; game logic reaches components through hooks/`src/app`. The allowlist lives in `eslint.config.js` (file categories `engine-types`, `engine-constants`, `engine-render-math`). Test files are exempt.
 
+## Default Workflow for Code-Change Requests
+
+Whenever a prompt implies code changes (a feature, fix, UI tweak, refactor, test or doc-in-repo edit), **always**, without being asked:
+
+1. Implement the change.
+2. Run the full Pre-Completion Checklist below locally (lint, format, typecheck, knip, knip:prod, depcruise, test:coverage, diff-coverage) and fix every failure. Do not rely on CI to find them.
+3. Commit, push, and open a **Draft** PR following the PR Workflow Instructions (including `pr-audit-handoff`). If a PR already exists for the branch, push to it instead.
+
+Pure questions, explanations and read-only investigations do not trigger this.
+
 ## Mandatory Pre-Completion Checklist
 
 Before declaring work complete, **every agent MUST run** and pass:

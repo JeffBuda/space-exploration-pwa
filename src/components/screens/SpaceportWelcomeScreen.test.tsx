@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { RouteSummary } from '@/engine/mapTypes';
 import type { ProbeLaunchView } from '@/lib/probeView';
-import { SpaceportActionDock, SpaceportWelcomeScreen } from './SpaceportWelcomeScreen';
+import { SpaceportWelcomeActionDock, SpaceportWelcomeScreen } from './SpaceportWelcomeScreen';
 
 const ROUTE: RouteSummary = {
   legs: [
@@ -36,23 +36,23 @@ describe('SpaceportWelcomeScreen', () => {
     expect(screen.queryByText('Economy Highlights')).not.toBeInTheDocument();
   });
 
-  it('has no Probe Bay section but still offers the Launch Probe control', () => {
+  it('has no Probe Bay section but the dock still offers the Launch Probe control', () => {
     const probeLaunch: ProbeLaunchView = {
       owned: { recon: 1, survey: 0 },
       activeCount: 0,
       getLaunchError: () => null,
       onLaunch: vi.fn(),
     };
-    render(<SpaceportWelcomeScreen systemName="Sol" probeLaunch={probeLaunch} />);
+    render(<SpaceportWelcomeActionDock probeLaunch={probeLaunch} />);
     expect(screen.queryByRole('region', { name: 'Probe Bay' })).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Launch Probe' })).toBeInTheDocument();
   });
 });
 
-describe('SpaceportActionDock', () => {
+describe('SpaceportWelcomeActionDock', () => {
   it('Enter Spaceport Market is the single primary CTA', () => {
     render(
-      <SpaceportActionDock
+      <SpaceportWelcomeActionDock
         routeSummary={ROUTE}
         onEnterMarket={vi.fn()}
         onOpenJobBoard={vi.fn()}
@@ -74,7 +74,7 @@ describe('SpaceportActionDock', () => {
       onUndock: vi.fn(),
       onContinueRoute: vi.fn(),
     };
-    render(<SpaceportActionDock routeSummary={ROUTE} {...handlers} />);
+    render(<SpaceportWelcomeActionDock routeSummary={ROUTE} {...handlers} />);
     await userEvent.click(screen.getByRole('button', { name: /Enter Spaceport Market/ }));
     await userEvent.click(screen.getByRole('button', { name: /Job Board/ }));
     await userEvent.click(screen.getByRole('button', { name: /Open Star Map/ }));
@@ -84,10 +84,12 @@ describe('SpaceportActionDock', () => {
   });
 
   it('omits Continue Route without a plotted route and flags insufficient energy', () => {
-    const { rerender } = render(<SpaceportActionDock />);
+    const { rerender } = render(<SpaceportWelcomeActionDock />);
     expect(screen.queryByRole('button', { name: /Continue Route/ })).not.toBeInTheDocument();
     rerender(
-      <SpaceportActionDock routeSummary={{ ...ROUTE, canAfford: false, energyShortfall: 3 }} />
+      <SpaceportWelcomeActionDock
+        routeSummary={{ ...ROUTE, canAfford: false, energyShortfall: 3 }}
+      />
     );
     expect(
       screen.getByRole('button', { name: /Insufficient Energy \(Need 3 EN\)/ })

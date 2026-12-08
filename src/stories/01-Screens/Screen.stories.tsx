@@ -9,7 +9,7 @@ import { WelcomeScreen } from '@/components/screens/WelcomeScreen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
 import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
 import {
-  SpaceportActionDock,
+  SpaceportWelcomeActionDock,
   SpaceportWelcomeScreen,
 } from '@/components/screens/SpaceportWelcomeScreen';
 import {
@@ -461,7 +461,7 @@ export const SpaceportWelcome: Story = {
     <DemoShell
       phase="SPACEPORT_WELCOME"
       actionDock={(_api) => (
-        <SpaceportActionDock
+        <SpaceportWelcomeActionDock
           onEnterMarket={() => {}}
           onOpenJobBoard={() => {}}
           onOpenStarMap={() => {}}

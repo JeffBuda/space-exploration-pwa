@@ -2,7 +2,6 @@ import { lookup } from '@/lib/records';
 import { type ReactNode } from 'react';
 import type { GameState } from '@/engine/gameStateMachine';
 import { computePirateToll } from '@/engine/pirates';
-import type { StarNode } from '@/engine/mapTypes';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { getPortMarket } from '@/lib/market';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
@@ -11,7 +10,10 @@ import { PirateScreen } from '@/components/screens/PirateScreen';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
-import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScreen';
+import {
+  SpaceportWelcomeScreen,
+  SpaceportWelcomeActionDock,
+} from '@/components/screens/SpaceportWelcomeScreen';
 import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScreen';
 import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
 import { LandingScreen } from '@/components/screens/LandingScreen';
@@ -66,18 +68,32 @@ export function renderStarSystemHub(state: GameState, view: HubView) {
       deliveries={view.contracts.deliveries}
       nameOf={view.contracts.nameOf}
       onCompleteContract={view.contracts.onComplete}
-      probeLaunch={view.probes.launch}
     />
   );
 }
 
-export function renderSpaceportWelcome(state: GameState, view: HubView) {
+export function renderSpaceportWelcome(view: HubView) {
   return (
     <SpaceportWelcomeScreen
       systemName={view.node.name}
       deliveries={view.contracts.deliveries}
       nameOf={view.contracts.nameOf}
       onCompleteContract={view.contracts.onComplete}
+    />
+  );
+}
+
+export function renderSpaceportWelcomeDock(view: HubView) {
+  const { dispatch } = view;
+  return (
+    <SpaceportWelcomeActionDock
+      routeSummary={view.summary}
+      deliveries={view.contracts.deliveries}
+      onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
+      onUndock={() => dispatch({ type: 'UNDOCK_TO_ORBIT' })}
+      onContinueRoute={view.onContinueRoute}
+      onOpenStarMap={view.drawer.openStarChart}
+      onOpenJobBoard={() => dispatch({ type: 'ENTER_JOB_BOARD' })}
       probeLaunch={view.probes.launch}
     />
   );
@@ -102,7 +118,6 @@ export function renderSpaceportJobBoard(state: GameState, view: HubView) {
 export function renderSpaceportMarket(
   state: GameState,
   dispatch: GameDispatch,
-  mapNodes: Record<string, StarNode>,
   probes: ProbesView
 ) {
   const market = getPortMarket(state.currentLocationId);

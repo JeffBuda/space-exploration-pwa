@@ -1,10 +1,12 @@
 import { useCallback, useRef, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { Zap } from 'lucide-react';
 import { formatRemainingTime } from '@/lib/game';
 import { GAME_CONSTANTS } from '@/engine/constants';
+import type { SystemSummary } from '@/lib/systemSummary';
 
 export interface StarTravelScreenProps {
   /** Display names of the hop's origin and target systems. */
@@ -14,6 +16,26 @@ export interface StarTravelScreenProps {
   energyCost: number;
   remainingSeconds: number;
   legsRemaining: number;
+  /** Details about each end of the hop; the panel is hidden when omitted. */
+  fromInfo?: SystemSummary;
+  toInfo?: SystemSummary;
+}
+
+function SystemInfoColumn({ label, info }: { label: string; info: SystemSummary }) {
+  return (
+    <section
+      aria-label={`${label}: ${info.name}`}
+      className="min-w-0 space-y-1 rounded-lg border border-border bg-muted/30 p-2 text-xs"
+    >
+      <p className="text-[10px] tracking-wide text-muted-foreground uppercase">{label}</p>
+      <h3 className="truncate text-sm font-semibold text-foreground">{info.name}</h3>
+      <p>Planets: {info.planets}</p>
+      <p>Moons: {info.moons}</p>
+      <p>
+        Minerals: {info.minerals.length > 0 ? info.minerals.join(', ') : 'Unknown — not scanned'}
+      </p>
+    </section>
+  );
 }
 
 /** Warp progress percentage (0–100). */
@@ -44,6 +66,8 @@ export function StarTravelScreen({
   energyCost,
   remainingSeconds,
   legsRemaining,
+  fromInfo,
+  toInfo,
 }: StarTravelScreenProps) {
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
@@ -66,6 +90,12 @@ export function StarTravelScreen({
             {computeLegsLabel(legsRemaining)}
           </StatusBadge>
         </div>
+        {fromInfo && toInfo ? (
+          <div className="grid grid-cols-2 gap-2">
+            <SystemInfoColumn label="From" info={fromInfo} />
+            <SystemInfoColumn label="To" info={toInfo} />
+          </div>
+        ) : null}
         <p className="text-center font-mono text-[10px] text-muted-foreground">
           Warp drive active · tap Go Faster to accelerate
         </p>
@@ -115,7 +145,12 @@ export function StarTravelActionDock({
   }, [internalComboTier, onTimeSkip]);
 
   return (
-    <div className="flex w-full flex-col gap-2">
+    <ActionDockGrid>
+      <DockBack>
+        <ActionButton variant="destructive" onClick={onCancelHop} className="w-full">
+          ✕ Cancel Hop (Emergency Drop)
+        </ActionButton>
+      </DockBack>
       <ActionButton
         variant="default"
         onClick={handleTimeSkipTap}
@@ -123,9 +158,6 @@ export function StarTravelActionDock({
       >
         <Zap className="mr-2 h-4 w-4" /> Go Faster ×{internalSecondsPerTap}
       </ActionButton>
-      <ActionButton variant="destructive" onClick={onCancelHop} className="w-full">
-        ✕ Cancel Hop (Emergency Drop)
-      </ActionButton>
-    </div>
+    </ActionDockGrid>
   );
 }

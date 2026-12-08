@@ -1,5 +1,6 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { Shield, ShieldAlert, ArrowLeft } from 'lucide-react';
@@ -112,7 +113,15 @@ export function LandingApproachActionDock({
   const complete = descentComplete || descentRemainingSeconds <= 0;
 
   return (
-    <div className="flex w-full flex-col gap-2">
+    <ActionDockGrid>
+      <ActionButton variant="outline" onClick={onLeave}>
+        <ArrowLeft className="mr-2 h-4 w-4" /> Leave to System
+      </ActionButton>
+      <DockBack>
+        <ActionButton variant="outline" className="w-full" onClick={onBackToOrbit}>
+          Abort Descent
+        </ActionButton>
+      </DockBack>
       {!complete && onTimeSkip ? (
         <CadenceClickerButton
           label="Land / Accelerate Descent"
@@ -120,14 +129,6 @@ export function LandingApproachActionDock({
           className="min-h-[48px] w-full min-w-[44px]"
         />
       ) : null}
-      <div className="flex w-full gap-2">
-        <ActionButton variant="outline" className="flex-1" onClick={onBackToOrbit}>
-          Abort Descent
-        </ActionButton>
-        <ActionButton variant="outline" className="flex-1" onClick={onLeave}>
-          <ArrowLeft className="mr-2 h-4 w-4" /> Leave to System
-        </ActionButton>
-      </div>
-    </div>
+    </ActionDockGrid>
   );
 }
