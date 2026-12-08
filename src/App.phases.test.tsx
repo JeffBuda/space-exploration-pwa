@@ -215,11 +215,14 @@ describe('SPACEPORT screens', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'ENTER_JOB_BOARD' });
   });
 
-  it('SPACEPORT_WELCOME keeps its CTA stack in the action dock, not the scrolling content', () => {
+  it('SPACEPORT_WELCOME puts the hub tiles in the content and Undock in the action dock', () => {
     renderPhase('SPACEPORT_WELCOME');
     const enter = screen.getByRole('button', { name: /Enter Spaceport Market/ });
-    expect(screen.getByTestId('screen-action-dock')).toContainElement(enter);
-    expect(screen.getByTestId('screen-main')).not.toContainElement(enter);
+    expect(screen.getByTestId('screen-main')).toContainElement(enter);
+    expect(screen.getByTestId('screen-action-dock')).not.toContainElement(enter);
+    expect(screen.getByTestId('screen-action-dock')).toContainElement(
+      screen.getByRole('button', { name: /Undock to System Orbit/ })
+    );
     expect(screen.queryByText(/Port Secure/)).not.toBeInTheDocument();
   });
 

@@ -437,23 +437,24 @@ export const SpaceportWelcome: Story = {
     docs: {
       description: {
         story:
-          'Spaceport arrival screen: port heading and Launch Probe in the content, with the CTA stack (Enter Market as the single primary, Job Board, Open Star Map, Undock, Continue Route) pinned in the action dock — never inside the scrolling content.',
+          'Spaceport hub: ready deliveries on top, then a 2×2 grid of tiles (Market with its Codex count, Job Board with new jobs, Star Map, Probe Bay), with Undock (primary) and Continue Route pinned in the action dock.',
       },
     },
   },
   render: () => (
     <DemoShell
       phase="SPACEPORT_WELCOME"
-      actionDock={(_api) => (
-        <SpaceportWelcomeActionDock
+      actionDock={(_api) => <SpaceportWelcomeActionDock onUndock={() => {}} />}
+    >
+      {() => (
+        <SpaceportWelcomeScreen
+          systemName="Sol"
+          badges={{ codexCount: 112, newContractCount: 2 }}
           onEnterMarket={() => {}}
           onOpenJobBoard={() => {}}
           onOpenStarMap={() => {}}
-          onUndock={() => {}}
         />
       )}
-    >
-      {() => <SpaceportWelcomeScreen systemName="Sol" />}
     </DemoShell>
   ),
 };

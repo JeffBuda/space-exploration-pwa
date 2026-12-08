@@ -232,7 +232,7 @@ export function renderShellScreen(
       );
     }
     case 'SPACEPORT_WELCOME':
-      return shell(renderSpaceportWelcome(view), renderSpaceportWelcomeDock(view));
+      return shell(renderSpaceportWelcome(state, view), renderSpaceportWelcomeDock(view));
     case 'SPACEPORT_MARKET':
       return shell(
         renderSpaceportMarket(state, view.dispatch, view.probes),

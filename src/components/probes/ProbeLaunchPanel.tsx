@@ -122,10 +122,11 @@ export function ProbeLaunchPanel({
   activeCount,
   getLaunchError,
   onLaunch,
-}: ProbeLaunchView) {
+  defaultOpen = false,
+}: ProbeLaunchView & { defaultOpen?: boolean }) {
   const [tierId, setTierId] = useState<ProbeTierId>('recon');
   const [direction, setDirection] = useState<ProbeDirection>('N');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <section
       aria-label="Launch Probe"

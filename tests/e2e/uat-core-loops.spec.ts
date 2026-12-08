@@ -169,7 +169,7 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
   test('buys and sells at the market, then lists cargo and codex discovery', async ({ page }) => {
     await startFreshRun(page);
 
-    await tap(page, page.getByRole('button', { name: 'Enter Spaceport Market', exact: true }));
+    await tap(page, page.getByRole('button', { name: /^Enter Spaceport Market/ }));
     await expect(page.getByText(/^Bid \d+ CR$/).first()).toBeVisible();
     await expect(page.getByText(/^Ask \d+ CR$/).first()).toBeVisible();
 

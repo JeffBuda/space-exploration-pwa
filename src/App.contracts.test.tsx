@@ -86,11 +86,11 @@ describe('Spaceport welcome → Job Board', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'ENTER_JOB_BOARD' });
   });
 
-  it('labels the button with the number of deliverable contracts and shows a delivery card', async () => {
+  it('shows a delivery card for a ready contract, with a Job Board tile beside it', async () => {
     const dispatch = renderApp({
       overrides: { currentLocationId: NEIGHBOR.destinationSystemId, activeContracts: [held()] },
     });
-    expect(screen.getByRole('button', { name: 'Job Board (1 Ready)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Job Board/ })).toBeInTheDocument();
     const payout = NEIGHBOR.bidCredits + NEIGHBOR.depositCredits;
     await userEvent.click(
       screen.getByRole('button', { name: `Complete Delivery (+${payout} CR)` })

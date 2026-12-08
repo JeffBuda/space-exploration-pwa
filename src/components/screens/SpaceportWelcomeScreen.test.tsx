@@ -24,60 +24,82 @@ const ROUTE: RouteSummary = {
   energyShortfall: 0,
 };
 
+const PROBES: ProbeLaunchView = {
+  owned: { recon: 1, survey: 0 },
+  activeCount: 2,
+  getLaunchError: () => null,
+  onLaunch: vi.fn(),
+};
+
 const isPrimary = (el: HTMLElement) => el.className.split(' ').includes('bg-primary');
 
 describe('SpaceportWelcomeScreen', () => {
-  it('shows only the port heading: no hut icon, Port Secure pill or CTA buttons', () => {
-    const { container } = render(<SpaceportWelcomeScreen systemName="Sol" />);
+  it('shows the port heading and the Market, Job Board and Star Map tiles with their badges', () => {
+    render(
+      <SpaceportWelcomeScreen
+        systemName="Sol"
+        badges={{ codexCount: 112, newContractCount: 2 }}
+        onEnterMarket={vi.fn()}
+      />
+    );
     expect(screen.getByRole('heading', { name: 'Sol Spaceport' })).toBeInTheDocument();
-    expect(screen.queryByText(/Port Secure/)).not.toBeInTheDocument();
-    expect(container.querySelector('svg')).toBeNull();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.queryByText('Economy Highlights')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Enter Spaceport Market, 112 for Codex' })
+    ).toHaveTextContent('★ 112 for Codex');
+    expect(screen.getByRole('button', { name: 'Job Board, 2 new' })).toHaveTextContent('2 new');
+    expect(screen.getByRole('button', { name: 'Open Star Map' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Probe Bay/ })).not.toBeInTheDocument();
   });
 
-  it('has no Probe Bay section but the dock still offers the Launch Probe control', () => {
-    const probeLaunch: ProbeLaunchView = {
-      owned: { recon: 1, survey: 0 },
-      activeCount: 0,
-      getLaunchError: () => null,
-      onLaunch: vi.fn(),
-    };
-    render(<SpaceportWelcomeActionDock probeLaunch={probeLaunch} />);
-    expect(screen.queryByRole('region', { name: 'Probe Bay' })).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Launch Probe' })).toBeInTheDocument();
+  it('drops the badges when there is nothing to report', () => {
+    render(<SpaceportWelcomeScreen badges={{ codexCount: 0, newContractCount: 0 }} />);
+    expect(screen.getByRole('button', { name: 'Enter Spaceport Market' })).not.toHaveTextContent(
+      'Codex'
+    );
+    expect(screen.getByRole('button', { name: 'Job Board' })).not.toHaveTextContent('new');
+  });
+
+  it('wires every tile', async () => {
+    const handlers = { onEnterMarket: vi.fn(), onOpenJobBoard: vi.fn(), onOpenStarMap: vi.fn() };
+    render(<SpaceportWelcomeScreen {...handlers} />);
+    await userEvent.click(screen.getByRole('button', { name: /Enter Spaceport Market/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Job Board/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Open Star Map/ }));
+    Object.values(handlers).forEach((handler) => expect(handler).toHaveBeenCalledTimes(1));
+  });
+
+  it('keeps the probe bay collapsed until its tile is tapped', async () => {
+    render(<SpaceportWelcomeScreen probeLaunch={PROBES} />);
+    const tile = screen.getByRole('button', { name: /Probe Bay/ });
+    expect(tile).toHaveTextContent('In flight: 2');
+    expect(tile).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'Launch Probe' })).not.toBeInTheDocument();
+    await userEvent.click(tile);
+    expect(tile).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('radio', { name: 'Recon (1)' })).toBeInTheDocument();
+    await userEvent.click(tile);
+    expect(screen.queryByRole('region', { name: 'Launch Probe' })).not.toBeInTheDocument();
+  });
+
+  it('puts the delivery card above the tiles', () => {
+    const { container } = render(
+      <SpaceportWelcomeScreen deliveries={[]} onCompleteContract={vi.fn()} />
+    );
+    expect(container.querySelector('[data-testid="spaceport-hub-tiles"]')).not.toBeNull();
   });
 });
 
 describe('SpaceportWelcomeActionDock', () => {
-  it('Enter Spaceport Market is the single primary CTA', () => {
-    render(
-      <SpaceportWelcomeActionDock
-        routeSummary={ROUTE}
-        onEnterMarket={vi.fn()}
-        onOpenJobBoard={vi.fn()}
-        onOpenStarMap={vi.fn()}
-        onUndock={vi.fn()}
-        onContinueRoute={vi.fn()}
-      />
-    );
+  it('Undock is the single primary CTA', () => {
+    render(<SpaceportWelcomeActionDock routeSummary={ROUTE} />);
     const primaries = screen.getAllByRole('button').filter(isPrimary);
     expect(primaries).toHaveLength(1);
-    expect(primaries[0]).toHaveTextContent('Enter Spaceport Market');
+    expect(primaries[0]).toHaveTextContent('Undock to System Orbit');
   });
 
-  it('wires every CTA', async () => {
-    const handlers = {
-      onEnterMarket: vi.fn(),
-      onOpenJobBoard: vi.fn(),
-      onOpenStarMap: vi.fn(),
-      onUndock: vi.fn(),
-      onContinueRoute: vi.fn(),
-    };
+  it('wires Undock and Continue Route', async () => {
+    const handlers = { onUndock: vi.fn(), onContinueRoute: vi.fn() };
     render(<SpaceportWelcomeActionDock routeSummary={ROUTE} {...handlers} />);
-    await userEvent.click(screen.getByRole('button', { name: /Enter Spaceport Market/ }));
-    await userEvent.click(screen.getByRole('button', { name: /Job Board/ }));
-    await userEvent.click(screen.getByRole('button', { name: /Open Star Map/ }));
     await userEvent.click(screen.getByRole('button', { name: /Undock to System Orbit/ }));
     await userEvent.click(screen.getByRole('button', { name: /Continue Route → Kepler/ }));
     Object.values(handlers).forEach((handler) => expect(handler).toHaveBeenCalledTimes(1));

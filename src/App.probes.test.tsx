@@ -110,9 +110,9 @@ beforeEach(() => {
 });
 
 describe('Spaceport Market probe rows', () => {
-  it('has no Probe Bay section on the welcome screen', () => {
+  it('keeps the Probe Bay collapsed on the welcome screen', () => {
     renderApp({ credits: 500 });
-    expect(screen.queryByRole('region', { name: 'Probe Bay' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Launch Probe' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Buy Recon Probe/ })).not.toBeInTheDocument();
   });
 
@@ -175,7 +175,8 @@ describe('Launch Probe', () => {
 
   it('launches from the Spaceport welcome screen', async () => {
     const dispatch = renderApp({ probes: { recon: 0, survey: 1 } });
-    const panel = screen.getAllByRole('region', { name: 'Launch Probe' })[0];
+    await userEvent.click(screen.getByRole('button', { name: /Probe Bay/ }));
+    const panel = screen.getByRole('region', { name: 'Launch Probe' });
     await openPanel(panel);
     await userEvent.click(within(panel).getByRole('radio', { name: 'Survey (1)' }));
     await launchFrom(panel);
