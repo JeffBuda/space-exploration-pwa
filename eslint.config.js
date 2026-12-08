@@ -275,6 +275,11 @@ export default tseslint.config(
               from: { element: { type: 'starbot' }, file: { categories: 'test' } },
               allow: { to: { element: { types: ['engine'] } } },
             },
+            // The headless endgame bot (an engine test) plays the game through playkit/autopilot.
+            {
+              from: { element: { type: 'engine' }, file: { categories: 'test' } },
+              allow: { to: { element: { types: ['playkit'] } } },
+            },
             // Db: persistence layer — must not depend on any other internal layer
             {
               from: { element: { type: 'db' } },
