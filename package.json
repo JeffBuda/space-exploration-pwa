@@ -28,7 +28,8 @@
     "diff-coverage": "node scripts/diff-coverage.mjs coverage/lcov.info --compare-branch=origin/main --fail-under=85",
     "test:mutation": "stryker run",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
-    "generate-pwa-assets": "pwa-assets-generator"
+    "generate-pwa-assets": "pwa-assets-generator",
+    "prepare": "husky"
   },
   "keywords": [],
   "author": "",
@@ -95,6 +96,7 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "fast-check": "^4.11.0",
     "globals": "^17.14.0",
+    "husky": "^9.1.7",
     "jsdom": "^26.1.0",
     "knip": "^5.88.1",
     "playwright": "^1.65.1",
