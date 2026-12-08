@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="mock-size" content="900,920,2" />
+    <title>M11 · Codex & advisor</title>
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <div class="sheet" id="app"></div>
+    <script src="mock.js"></script>
+    <script>
+      const pos = (z) => {
+        if (z === 1) return [0, 0];
+        if (z === 2) return [17, 0];
+        if (z <= 4) return [z - 3, 1];
+        if (z <= 10) return [12 + z - 5, 1];
+        if (z <= 12) return [z - 11, 2];
+        if (z <= 18) return [12 + z - 13, 2];
+        if (z <= 36) return [z - 19, 3];
+        if (z <= 54) return [z - 37, 4];
+        if (z <= 56) return [z - 55, 5];
+        if (z <= 71) return [2 + z - 57, 7.5];
+        if (z <= 86) return [3 + z - 72, 5];
+        if (z <= 88) return [z - 87, 6];
+        if (z <= 103) return [2 + z - 89, 8.5];
+        return [3 + z - 104, 6];
+      };
+      const SYM =
+        'H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og'.split(
+          ' '
+        );
+      const have = new Set([
+        ...Array.from({ length: 41 }, (_, i) => i + 1).filter((z) => ![16, 22, 24].includes(z)),
+        47,
+        50,
+        53,
+        56,
+        74,
+        78,
+        82,
+        83,
+        92,
+      ]);
+      const hint = new Set([16, 22, 24, 42, 79]);
+      const table = () => {
+        const s = 19,
+          g = 0.2;
+        let r = '';
+        for (let z = 1; z <= 118; z++) {
+          const [c, row] = pos(z);
+          const x = c * (s + g),
+            y = row * (s + g + 0.4);
+          const h = hint.has(z),
+            d = have.has(z);
+          r += `<g transform="translate(${x},${y})"><rect width="${s}" height="${s}" rx="3.5" fill="${d ? '#0f3a47' : '#12172b'}" stroke="${h ? '#37d6f5' : d ? '#2c7f93' : '#232a45'}" stroke-width="${h ? 1.8 : 1}" ${h ? 'stroke-dasharray="3 2"' : ''}/><text x="${s / 2}" y="${s / 2 + 3.6}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${d ? '#bff3ff' : h ? '#7be9ff' : '#566080'}">${SYM[z - 1]}</text></g>`;
+        }
+        return `<svg viewBox="0 0 ${18 * (s + g)} ${9.5 * (s + g + 0.4)}" width="352" height="${(9.5 * (s + g + 0.4) * 352) / (18 * (s + g))}">${r}</svg>`;
+      };
+      const rec = (
+        rank,
+        name,
+        hints,
+        cost,
+        tone,
+        note
+      ) => `<div class="flex gap12 center" style="padding:10px 0;${rank > 1 ? 'border-top:1px solid hsl(var(--border)/.6)' : ''}">
+    <b class="h2" style="width:22px;text-align:center;color:hsl(var(--primary))">${rank}</b>
+    <div class="grow"><div class="flex gap8 center"><b style="font-size:16px">${name}</b>${note}</div><div class="flex gap8 center" style="margin-top:4px">${hints}<span class="t13 muted">${cost}</span></div></div><span class="btn sm" style="width:76px;${tone}">Go</span></div>`;
+      const h = (t) => `<span class="badge new">${ic('star')}${t}</span>`;
+      const after = `
+  <div class="phone">
+    ${hud({ title: 'Codex', sub: '47 of 118 · 40%', energy: '58', energyNote: '42m to full' })}
+    <div class="body" style="gap:10px">
+      <div class="flex" style="padding:3px;border-radius:12px;background:hsl(var(--secondary))"><div class="grow btn sm" style="height:36px;border:0;background:hsl(var(--primary));color:hsl(var(--primary-fg))">Codex</div><div class="grow btn sm" style="height:36px;border:0;background:transparent;color:hsl(var(--muted-fg))">Contracts <span class="badge warn" style="margin-left:4px">2</span></div><div class="grow btn sm" style="height:36px;border:0;background:transparent;color:hsl(var(--muted-fg))">Goals</div></div>
+      <div class="card" style="padding:4px 14px;border-color:hsl(var(--primary)/.45)">
+        <h3 style="margin:10px 0 0;color:hsl(var(--primary))">${ic('star')} Where next? <span class="t12 muted" style="text-transform:none;letter-spacing:0;font-weight:600">best new elements per energy</span></h3>
+        ${rec(1, 'Hertz', h('S') + h('Ti'), '3 EN · 3 min', '', '<span class="badge ok">safe</span>')}
+        ${rec(2, 'Cantor', h('S') + h('Cr'), '4 EN · 4 min', 'background:transparent', '<span class="badge dng">☠ lane</span>')}
+      </div>
+      <div class="card" style="padding:8px;display:grid;place-items:center">${table()}</div>
+      <div class="flex gap12 t12 muted" style="padding:0 4px"><span><b style="color:#7be9ff">▢</b> discovered</span><span><b style="color:#37d6f5">◌</b> hinted nearby</span><span>▢ unknown</span><span class="grow"></span><span>Tap an element</span></div>
+    </div>
+    ${tabbar('jobs', { jobs: 2 })}
+  </div>`;
+      mount(
+        `${beforeCol('m-goals.png', 'Goals — the periodic table is the game’s scoreboard, yet it is 9px, un-tappable and shows no “where do I find this?”')}${afterCol(after, '<b>Codex as a planning tool</b>: hint-aware table plus a ranked “Where next?” advisor (new elements ÷ energy, with pirate risk). Needs an engine selector')}`
+      );
+    </script>
+  </body>
+</html>

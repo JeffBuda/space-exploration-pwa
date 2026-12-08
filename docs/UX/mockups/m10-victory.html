@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="mock-size" content="900,920,2" />
+    <title>M10 · Victory</title>
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <div class="sheet" id="app"></div>
+    <script src="mock.js"></script>
+    <script>
+      const pos = (z) => {
+        if (z === 1) return [0, 0];
+        if (z === 2) return [17, 0];
+        if (z <= 4) return [z - 3, 1];
+        if (z <= 10) return [12 + z - 5, 1];
+        if (z <= 12) return [z - 11, 2];
+        if (z <= 18) return [12 + z - 13, 2];
+        if (z <= 36) return [z - 19, 3];
+        if (z <= 54) return [z - 37, 4];
+        if (z <= 56) return [z - 55, 5];
+        if (z <= 71) return [2 + z - 57, 7.4];
+        if (z <= 86) return [3 + z - 72, 5];
+        if (z <= 88) return [z - 87, 6];
+        if (z <= 103) return [2 + z - 89, 8.4];
+        return [3 + z - 104, 6];
+      };
+      const palette = ['#9aa7bd', '#5fd4ee', '#f2c94c', '#b98cff', '#ffb347'];
+      const rar = (z) =>
+        z % 17 === 0 ? 4 : z % 9 === 0 ? 3 : z % 4 === 0 ? 2 : z % 2 === 0 ? 1 : 0;
+      const table = () => {
+        const s = 17,
+          g = 2.2;
+        let r = '';
+        for (let z = 1; z <= 118; z++) {
+          const [c, row] = pos(z);
+          r += `<rect x="${c * (s + g)}" y="${row * (s + g)}" width="${s}" height="${s}" rx="3" fill="${palette[rar(z)]}" opacity="${z % 4 === 0 ? 1 : 0.8}"/>`;
+        }
+        return `<svg viewBox="0 0 ${18 * (s + g)} ${9.4 * (s + g)}" width="346" height="${(9.4 * (s + g) * 346) / (18 * (s + g))}">${r}</svg>`;
+      };
+      const stat = (k, v, n = '') =>
+        `<div class="card" style="padding:12px;text-align:center"><div class="t12 muted" style="font-weight:700;letter-spacing:.06em;text-transform:uppercase">${k}</div><div class="h2 num" style="margin-top:2px">${v}</div>${n}</div>`;
+      const after = `
+  <div class="phone" style="background:radial-gradient(120% 55% at 50% 22%, hsl(45 90% 45%/.28), transparent 62%), hsl(var(--background))">
+    <div style="padding:46px 18px 0;text-align:center;display:flex;flex-direction:column;gap:6px">
+      <div class="t12" style="letter-spacing:.2em;font-weight:800;color:hsl(45 100% 65%)">MISSION COMPLETE</div>
+      <div class="h1" style="font-size:30px">All 118 elements discovered</div>
+      <div class="t14 muted">Your Codex is complete.</div></div>
+    <div style="padding:14px 18px 0;display:grid;place-items:center">${table()}</div>
+    <div style="padding:14px 18px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${stat('Systems', '12')}${stat('Mined', '314')}${stat('Game time', '26 h')}</div>
+    <div class="grow"></div>
+    <div class="dock" style="padding-bottom:24px"><div class="btn pri">${ic('rocket')}Keep exploring · Endless</div><div class="row"><div class="btn sm">${ic('share')}Share Codex</div><div class="btn sm">New galaxy…</div></div></div>
+  </div>`;
+      mount(
+        `${beforeCol('m-victory.png', 'Victory — 4 numbers and two stacked buttons; “Start New Run” is a red, un-confirmed destructive action')}${afterCol(after, 'a <b>celebration with a trophy artifact</b>: the completed table, run stats, a shareable image, “New galaxy” behind a confirm')}`
+      );
+    </script>
+  </body>
+</html>

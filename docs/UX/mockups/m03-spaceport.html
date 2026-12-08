@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="mock-size" content="900,920,2" />
+    <title>M3 · Spaceport</title>
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <div class="sheet" id="app"></div>
+    <script src="mock.js"></script>
+    <script>
+      const tileBtn = (
+        icon,
+        t,
+        sub,
+        badge = '',
+        tone = ''
+      ) => `<div class="card" style="position:relative;display:flex;flex-direction:column;gap:8px;padding:14px;min-height:112px;${tone}">
+    <span style="color:hsl(var(--primary))">${ic(icon)}</span><div style="font-size:17px;font-weight:700">${t}</div><div class="t13 muted">${sub}</div>${badge}</div>`;
+      const after = `
+  <div class="phone">
+    ${hud({ title: 'Sol Spaceport', sub: 'Port secure', credits: '3,425', energy: '100', energyNote: 'full', codex: '47/118' })}
+    ${objective('Next', 'Fly to Kepler · deliver 1 Cl · +189 CR')}
+    <div class="body" style="gap:10px">
+      <div class="card" style="border-color:hsl(var(--success)/.45);background:linear-gradient(120deg,hsl(var(--success-bg)),hsl(var(--card)))">
+        <div class="flex between center"><span class="badge ok">${ic('check')}Cargo loaded</span><span class="t13 muted">Deposit +49 back on delivery</span></div>
+        <div class="flex gap12 center" style="margin-top:10px"><span class="el uncommon">Cl</span><div class="grow"><div style="font-size:16px;font-weight:700">Chlorine → Kepler</div><div class="t13 muted">1 hop · 4 h left</div></div><div class="r" style="text-align:right"><b style="font-size:18px" class="up">+189</b><div class="t12 muted">CR</div></div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        ${tileBtn('store', 'Market', '47 elements to trade', '<span class="badge new" style="position:absolute;top:12px;right:12px">★ 2 for Codex</span>')}
+        ${tileBtn('jobs', 'Job board', '3 contracts · 2 new', '<span class="badge warn" style="position:absolute;top:12px;right:12px">2 new</span>')}
+        ${tileBtn('map', 'Star map', 'Plan your next jump')}
+        ${tileBtn('eye', 'Probe bay', 'Recon 45 · Survey 120', '<span class="badge" style="position:absolute;top:12px;right:12px">0 owned</span>')}
+      </div>
+      <div class="card" style="display:flex;gap:12px;align-items:center;padding:10px 12px">
+        <span class="el" style="width:40px;height:40px;color:hsl(var(--primary))">${ic('bot')}</span><div class="grow t13"><b style="font-size:14px">StarBot</b><div class="muted">“Cantor looks rich in S and Cr — worth the jump.”</div></div>${ic('chevR')}
+      </div>
+    </div>
+    <div class="dock"><div class="btn pri">${ic('rocket')}Undock to orbit</div></div>
+    ${tabbar('here', { jobs: 2 })}
+  </div>`;
+      mount(
+        `${beforeCol('m-port-mid.png', 'Spaceport — Probe Bay (a rarely-used shop) pushes Market / Job Board below the fold; 4 same-weight buttons')}${afterCol(after, 'port as a <b>hub of 4 destinations</b>: active contract on top, tiles with “new” badges, probes collapsed, one Undock CTA')}`
+      );
+    </script>
+  </body>
+</html>

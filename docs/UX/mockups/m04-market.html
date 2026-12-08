@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="mock-size" content="900,920,2" />
+    <title>M4 · Market</title>
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <div class="sheet" id="app"></div>
+    <script src="mock.js"></script>
+    <script>
+      const row = ({
+        sym,
+        n,
+        name,
+        rar,
+        sub,
+        price,
+        delta,
+        up,
+        flag,
+        sel,
+      }) => `<div class="item" style="${sel ? 'border-color:hsl(var(--primary));background:hsl(var(--primary)/.08)' : ''}">
+    <span class="el ${rar}"><small>${n}</small>${sym}</span>
+    <div class="meta"><div class="nm">${name}${flag ? `<span class="badge new" style="margin-left:2px">${ic('star')}New</span>` : ''}</div><div class="sub">${sub}</div></div>
+    <div class="r"><b>${price} <span>CR</span></b><span class="${up ? 'up' : 'down'}">${delta}</span></div></div>`;
+      const pill = (t, on) =>
+        `<span class="badge" style="height:32px;padding:0 12px;font-size:13px;${on ? 'background:hsl(var(--primary));color:hsl(var(--primary-fg));border-color:transparent' : ''}">${t}</span>`;
+      const after = `
+  <div class="phone">
+    ${hud({ title: 'Sol Market', sub: 'Port secure', energy: '100', energyNote: 'full' })}
+    <div class="body" style="gap:10px">
+      <div class="flex gap8 center card" style="padding:0 12px;height:44px;border-radius:12px;color:hsl(var(--muted-fg))">${ic('search')}<span class="t14">Search 47 elements</span></div>
+      <div class="flex gap8" style="overflow:hidden">${pill('All', true)}${pill('In hold · 8')}${pill('★ For Codex · 2')}${pill('Rare+')}</div>
+      <div class="list">
+        ${row({ sym: 'Au', n: '79', name: 'Gold', rar: 'legendary', sub: 'Legendary · not owned', price: '412', delta: '▼ 8% vs avg', up: true, flag: true, sel: true })}
+        ${row({ sym: 'Ti', n: '22', name: 'Titanium', rar: 'rare', sub: 'Rare · not owned', price: '96', delta: '▲ 3% vs avg', up: false, flag: true })}
+        ${row({ sym: 'Cl', n: '17', name: 'Chlorine', rar: 'uncommon', sub: 'In hold 14 · sells 11', price: '13', delta: '▼ 12% vs avg', up: true })}
+        ${row({ sym: 'Fe', n: '26', name: 'Iron', rar: 'common', sub: 'In hold 22 · sells 6', price: '8', delta: '▲ 1% vs avg', up: false })}
+      </div>
+    </div>
+    <div class="scrim" style="background:hsl(230 40% 3% / .38);backdrop-filter:none"></div>
+    <div class="bottomsheet" style="padding-bottom:26px">
+      <div class="grab"></div>
+      <div class="flex gap12 center"><span class="el legendary" style="width:56px;height:56px;font-size:22px">Au</span>
+        <div class="grow"><div class="h2">Gold <span class="t13 muted" style="font-weight:600">· Au 79</span></div><div class="flex gap8" style="margin-top:4px"><span class="badge epic">Legendary</span><span class="badge new">${ic('star')}New to your Codex</span></div></div></div>
+      <div class="flex" style="margin:14px 0 10px;padding:3px;border-radius:12px;background:hsl(var(--secondary))">
+        <div class="grow btn sm" style="background:hsl(var(--primary));color:hsl(var(--primary-fg));border:0;height:38px">Buy · 412</div><div class="grow btn sm" style="background:transparent;border:0;height:38px;color:hsl(var(--muted-fg))">Sell · 396</div></div>
+      <div class="flex gap12 center between"><div class="flex gap8 center"><span class="btn sm" style="width:48px">${ic('minus')}</span><b class="h2 num" style="min-width:44px;text-align:center">1</b><span class="btn sm" style="width:48px">${ic('plus')}</span></div><span class="btn sm" style="width:84px">Max 8</span></div>
+      <div class="btn pri" style="margin-top:12px">Buy 1 Gold · 412 CR</div>
+      <div class="t13 muted" style="text-align:center;margin-top:8px">You'll have <b style="color:#fff">3,013 CR</b> left · buying discovers it instantly</div>
+    </div>
+  </div>`;
+      mount(
+        `${beforeCol('m-market.png', 'Market — a native select + stray chevron button, Bid/Ask as tiny chips, Probe Bay repeated, no “which do I need?” signal')}${afterCol(after, 'searchable, filterable list: <b>★ new-to-Codex flag</b>, price vs average, hold-first; trade in a thumb-reach sheet with Buy/Sell toggle')}`
+      );
+    </script>
+  </body>
+</html>

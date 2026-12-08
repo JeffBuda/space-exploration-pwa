@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="mock-size" content="1500,1900,1" />
+    <title>D3 · Job board</title>
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <div class="sheet stack" id="app"></div>
+    <script src="mock.js"></script>
+    <script>
+      const nodes = [
+        { id: 'sol', x: 70, y: 150, kind: 'ship', label: 'Sol' },
+        { id: 'kel', x: 230, y: 90, kind: 'dest', label: 'Kelvin', tag: 'deliver 9 H' },
+        { id: 'kep', x: 250, y: 200, kind: 'port', label: 'Kepler' },
+        { id: 'her', x: 430, y: 150, kind: 'visited', label: 'Hertz' },
+        { id: 'lea', x: 400, y: 50, kind: 'frontier', label: 'Leavitt' },
+      ];
+      const edges = [
+        { a: 'sol', b: 'kel', kind: 'route', label: '3.2 LY' },
+        { a: 'sol', b: 'kep', kind: 'lane' },
+        { a: 'kel', b: 'her', kind: 'lane' },
+        { a: 'kep', b: 'her', kind: 'lane' },
+        { a: 'kel', b: 'lea', kind: 'lane' },
+      ];
+      const row = ({
+        sym,
+        rar,
+        qty,
+        name,
+        to,
+        hop,
+        rew,
+        per,
+        dl,
+        st,
+        tone,
+        sel,
+        tag = '',
+      }) => `<tr class="${sel ? 'sel' : ''}"><td style="width:48px"><span class="el ${rar}" style="width:32px;height:32px;font-size:14px;border-radius:8px">${sym}</span></td>
+    <td><b>${qty} × ${name}</b> ${tag}<div class="t12 muted">Sol → ${to} · ${hop}</div></td><td class="r"><b class="up">+${rew}</b></td><td class="r muted">${per}</td><td class="r">${dl}</td><td class="r"><span class="badge ${tone}">${st}</span></td></tr>`;
+      const after = `
+  <div class="desk">
+    ${dtop({ where: 'Sol Spaceport', sub: 'Job board', objectiveText: 'Deliver 1 Cl to Kepler', contracts: 1 })}
+    <div class="dmain">
+      <div class="dpane" style="flex:1;border-right:1px solid hsl(var(--border))">
+        <div class="flex gap12 center" style="padding:12px 14px;border-bottom:1px solid hsl(var(--border))"><b class="t13 muted" style="letter-spacing:.08em;text-transform:uppercase">Sort</b>
+          <span class="badge new" style="height:30px;padding:0 12px;font-size:13px">Reward / EN</span><span class="badge" style="height:30px;padding:0 12px;font-size:13px">Deadline</span><span class="badge" style="height:30px;padding:0 12px;font-size:13px">★ On the way</span><span class="grow"></span><span class="t13 muted">Active <b style="color:#fff">1</b> of 4 · deposits held <b style="color:#fff">49 CR</b></span></div>
+        <table class="dtable"><thead><tr><th></th><th>Contract</th><th class="r">Reward</th><th class="r">CR / EN</th><th class="r">Deadline</th><th class="r">Status</th></tr></thead><tbody>
+          ${row({ sym: 'Cl', rar: 'uncommon', qty: 1, name: 'Chlorine', to: 'Kepler', hop: '1 hop', rew: 189, per: 63, dl: '3 h 52 m', st: 'Active ✓', tone: 'ok', tag: '<span class="badge" style="height:20px">accepted</span>' })}
+          ${row({ sym: 'H', rar: 'common', qty: 9, name: 'Hydrogen', to: 'Kelvin', hop: '1 hop', rew: 228, per: 76, dl: '19 m 59 s', st: 'In hold ✓', tone: 'ok', sel: true, tag: '<span class="badge warn" style="height:20px">Sprint</span>' })}
+          ${row({ sym: 'K', rar: 'common', qty: 2, name: 'Potassium', to: 'Hertz', hop: '1 hop', rew: 202, per: 67, dl: '2 h', st: 'Buy 2 here', tone: 'warn', tag: '<span class="badge new" style="height:20px">★ on the way</span>' })}
+          ${row({ sym: '☺', rar: '', qty: 1, name: 'Esme Castellanos', to: 'Leavitt', hop: '1 hop · passenger', rew: 279, per: 93, dl: '5 m', st: 'Ready', tone: 'ok', tag: '<span class="badge warn" style="height:20px">Sprint</span>' })}
+          ${row({ sym: 'I', rar: 'uncommon', qty: 1, name: 'Iodine', to: 'Kelvin', hop: '1 hop', rew: 184, per: 61, dl: '3 h', st: 'Buy 1 here', tone: 'warn' })}
+        </tbody></table>
+      </div>
+      <div class="dpane" style="width:540px;padding:16px;gap:14px;background:hsl(230 40% 7%)">
+        <div class="card" style="padding:0;overflow:hidden;background:radial-gradient(90% 90% at 40% 50%, #101733, #080b17)"><div class="flex between center" style="padding:10px 14px 0"><b class="t13 muted" style="letter-spacing:.08em;text-transform:uppercase">Route preview</b><span class="badge ok">${ic('check')}Safe lane</span></div>${starMap({ w: 508, h: 240, nodes, edges })}</div>
+        <div class="card"><div class="flex gap12 center"><span class="el common" style="width:52px;height:52px;font-size:20px">H</span><div class="grow"><div class="h2" style="font-size:19px">9 × Hydrogen → Kelvin</div><div class="t13 muted">Element supply · Sprint</div></div><div style="text-align:right"><b class="up num h2">+228</b><div class="t12 muted">CR</div></div></div>
+          <div class="sep"></div>
+          <div class="flex between t14"><span class="muted">Travel</span><b class="num">3.2 LY · 3 EN · 3 min</b></div>
+          <div class="flex between t14" style="margin-top:6px"><span class="muted">Deadline</span><b class="num">19 m 59 s <span class="up">(16 m spare)</span></b></div>
+          <div class="flex between t14" style="margin-top:6px"><span class="muted">Deposit</span><b class="num">82 CR · refunded on delivery</b></div>
+          <div class="flex between t14" style="margin-top:6px"><span class="muted">Cargo</span><b class="up">9 / 9 in your hold ✓</b></div>
+          <div class="btn pri" style="margin-top:14px;height:48px">${ic('check')}Accept contract <span class="kbd" style="background:#0004;border-color:#0003;color:#04222a">A</span></div></div>
+        <div class="grow"></div>
+        <div class="t12 muted flex gap8 center"><span class="kbd">↑</span><span class="kbd">↓</span> select · <span class="kbd">A</span> accept · <span class="kbd">Esc</span> back to port</div>
+      </div>
+    </div>
+  </div>`;
+      mount(
+        `${beforeCol('d-jobboard.png', 'Desktop job board — a phone-width list in a 40% pane; contracts appear twice (job board and console); no way to see where the destination is or if the deadline is feasible', 1440)}${afterCol(after, 'a <b>decision table</b> with reward per energy and feasibility, plus a live route preview and “spare time” on the deadline so the player can answer “can I make this?” at a glance')}`
+      );
+    </script>
+  </body>
+</html>
