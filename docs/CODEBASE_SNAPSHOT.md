@@ -31,6 +31,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/elements/ActionDockGrid.tsx`
 - `src/components/elements/CadenceClickerButton.tsx`
 - `src/components/elements/ConfirmAction.tsx`
+- `src/components/elements/ElementalSlider.tsx`
 - `src/components/elements/HelpBar.tsx`
 - `src/components/elements/InputControls.tsx`
 - `src/components/elements/InputControlsNamespace.ts`
@@ -44,6 +45,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/game/CargoHoldList.tsx`
 - `src/components/game/HudChips.tsx`
 - `src/components/game/NewRunConfirm.tsx`
+- `src/components/game/SignalOscilloscope.tsx`
 - `src/components/game/TopHudBar.tsx`
 - `src/components/layout/BottomDrawer.tsx`
 - `src/components/layout/DesktopDeck.tsx`
@@ -75,7 +77,6 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/drawer/tabMeta.ts`
 - `src/components/map/MapGlyph.tsx`
 - `src/components/map/MapModeSwitcher.tsx`
-- `src/components/map/PirateAmbushPanel.tsx`
 - `src/components/map/ProbeMarkerLayer.tsx`
 - `src/components/map/RecenterButton.tsx`
 - `src/components/map/RouteEdge.tsx`
@@ -97,6 +98,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/screens/OrbitingScreen.tsx`
 - `src/components/screens/PirateLossScreen.tsx`
 - `src/components/screens/PirateScreen.tsx`
+- `src/components/screens/SignalJammerScreen.tsx`
 - `src/components/screens/SpaceportMarketScreen.tsx`
 - `src/components/screens/SpaceportWelcomeScreen.tsx`
 - `src/components/screens/StarSystemActionDock.tsx`
@@ -126,6 +128,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/contractNames.ts`
 - `src/engine/energy.ts`
 - `src/engine/gameStateMachine.contracts.ts`
+- `src/engine/gameStateMachine.jammer.ts`
 - `src/engine/gameStateMachine.orbits.ts`
 - `src/engine/gameStateMachine.transit.ts`
 - `src/engine/gameStateMachine.transitions.ts`
@@ -139,6 +142,8 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/probe.types.ts`
 - `src/engine/probeEngine.ts`
 - `src/engine/routeEngine.ts`
+- `src/engine/signalJammer.ts`
+- `src/engine/signalJammer.types.ts`
 - `src/engine/starMapDiscovery.ts`
 - `src/engine/stateLogger.ts`
 - `src/engine/systemOrbitLayout.ts`
@@ -147,6 +152,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/universeElements.ts`
 - `src/engine/universeGenerator.ts`
 - `src/engine/universeLayout.ts`
+- `src/hooks/useAnimationClock.ts`
 - `src/hooks/useCentralizedTick.ts`
 - `src/hooks/useCopilotSession.ts`
 - `src/hooks/useDesktopPrefs.ts`
@@ -199,11 +205,13 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/registerServiceWorker.ts`
 - `src/lib/saveScheduler.ts`
 - `src/lib/shipCopilotParser.ts`
+- `src/lib/snapToStep.ts`
 - `src/lib/starmap.ts`
 - `src/lib/systemSummary.ts`
 - `src/lib/universe.ts`
 - `src/lib/utils.ts`
 - `src/lib/viewportReset.ts`
+- `src/lib/waveform.ts`
 - `src/main.tsx`
 - `src/playkit/autopilot/advisor.ts`
 - `src/playkit/autopilot/contractRules.ts`
@@ -257,7 +265,7 @@ export function generateCodexMoonName( planetName: string, moonIndex: number, us
 
 ```ts
 export const GAME_CONSTANTS = { ENERGY_PER_LY: 1, SECONDS_PER_LY: 60, PASSIVE_SOLAR_REGEN_PER_MIN: 1.0, INITIAL_CREDITS: 100, INITIAL_ENERGY: 100, MAX_ENERGY: 100, BODY_SCAN_DURATION_SECONDS: 30, FRON …
-export const PIRATE_EVASION = { START: 50, PRESSURE_PER_SECOND: 5, TAP_GAIN: 5, COMBO_BONUS_PER_TIER: 0.1, MAX_COMBO_TIER: 10, } as const;
+export const SIGNAL_JAMMER = { DURATION_SECONDS: 10, TOLERANCE: 0.1, D100_SUCCESS_THRESHOLD: 50, FREQUENCY_HZ: { MIN: 1, MAX: 7, STEP: 0.1, TARGET_MIN: 1.5, TARGET_MAX: 6.5 }, PERIOD_MS: { MIN: 200, M …
 export const TICK_CADENCE_MS = { IDLE: 1000, TIMED: 250, REFLEX: 100, } as const;
 export const PIRATE_EMPTY_HOLD_ENERGY_PENALTY = 5;
 export const TOTAL_CODEX_ELEMENTS = 118;
@@ -308,6 +316,16 @@ export function handleDebugSetCredits(state: GameState, action: GameAction): Gam
 export function handleDebugSetEnergy(state: GameState, action: GameAction): GameState { … }
 ```
 
+### `src/engine/gameStateMachine.jammer.ts`
+
+```ts
+export function beginAmbush(state: GameState): GameState { … }
+export function breachAmbush(state: GameState): GameState { … }
+export function handleSetJammerTuning(state: GameState, action: GameAction): GameState { … }
+export function handleAcceptD100Roll(state: GameState): GameState { … }
+export function tickPirateEncounter(state: GameState, deltaSeconds: number): GameState { … }
+```
+
 ### `src/engine/gameStateMachine.orbits.ts`
 
 ```ts
@@ -339,7 +357,6 @@ export function resolveHasSpaceport( state: GameState, toNodeId: string, explici
 export function handleTimeSkipClick(state: GameState, action: GameAction): GameState { … }
 export function handleCancelHop(state: GameState): GameState { … }
 export function handleTriggerPirateAmbush(state: GameState): GameState { … }
-export function handleEvasiveManeuvers(state: GameState, action: GameAction): GameState { … }
 export function handlePirateBreach(state: GameState): GameState { … }
 export function handleAcknowledgePirateLoss(state: GameState, action: GameAction): GameState { … }
 ```
@@ -492,6 +509,51 @@ export interface EditModeSelectionInput { currentLocationId: string; activeRoute
 export function selectNodeInEditMode(input: EditModeSelectionInput): EditModeSelectionResult { … }
 export function computeRouteSummary( nodes: Record<string, StarNode>, edges: readonly RouteEdge[], currentLocationId: string, activeRoute: readonly string[], currentEnergy: number ): RouteSummary { … …
 export function removeRouteStopAtIndex(fullRoute: readonly string[], stopIndex: number): string[] { … }
+```
+
+### `src/engine/signalJammer.ts`
+
+```ts
+export const INITIAL_PIRATE_AMBUSH: PirateAmbushState = { ambushCount: 0, jammer: null, lastRoll: null, };
+export function createEnemyWaveSpec(state: GameState): EnemyWaveSpec { … }
+export function createJammerRound(state: GameState): JammerRound { … }
+export function currentJammerRound(state: GameState): JammerRound { … }
+export function computeD100Roll(state: GameState): D100SkipRoll { … }
+export function isWithinTolerance(value: number, target: number): boolean { … }
+export function jammerLocks(wave: EnemyWaveSpec, tuning: JammerTuning): JammerLocks { … }
+export function isSignalJammed(wave: EnemyWaveSpec, tuning: JammerTuning): boolean { … }
+export function retune(tuning: JammerTuning, change: Partial<EnemyWaveSpec>): JammerTuning { … }
+```
+
+### `src/engine/signalJammer.types.ts`
+
+```ts
+export interface EnemyWaveSpec {
+  readonly frequencyHz: number;
+  readonly periodMs: number;
+}
+export interface JammerTuning extends EnemyWaveSpec {
+  readonly engaged: boolean;
+}
+export interface D100SkipRoll {
+  readonly roll: number;
+  readonly threshold: number;
+  readonly succeeded: boolean;
+}
+export interface JammerRound {
+  readonly wave: EnemyWaveSpec;
+  readonly tuning: JammerTuning;
+  readonly remainingSeconds: number;
+}
+export interface PirateAmbushState {
+  readonly ambushCount: number;
+  readonly jammer: JammerRound | null;
+  readonly lastRoll: D100SkipRoll | null;
+}
+export interface JammerLocks {
+  readonly frequency: boolean;
+  readonly period: boolean;
+}
 ```
 
 ### `src/engine/starMapDiscovery.ts`

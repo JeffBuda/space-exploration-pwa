@@ -3,6 +3,7 @@ import { lookup } from '@/lib/records';
 import type { GameAction, GamePhase } from '@/engine/gameStateMachine';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import { miningCycleSeconds } from '@/engine/mining';
+import { currentJammerRound } from '@/engine/signalJammer';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { bestHintTarget, bestLocalBody, nearestUnscanned } from './advisor';
 import { contractGoal } from './contractRules';
@@ -234,6 +235,18 @@ function decidePirateLoss(state: GameState): Decision {
   );
 }
 
+/** Tune the jammer exactly onto the carrier: it keeps the cargo and costs nothing. */
+function decideJammer(state: GameState): Decision {
+  const { wave } = currentJammerRound(state);
+  return decide(
+    {
+      type: 'SET_JAMMER_TUNING',
+      payload: { frequencyHz: wave.frequencyHz, periodMs: wave.periodMs },
+    },
+    'jam the pirate signal'
+  );
+}
+
 function victory(): never {
   throw new Error('SOLVER_ERROR: asked for an action after CODEX_VICTORY');
 }
@@ -249,9 +262,7 @@ const PHASE_DECIDERS: Readonly<Record<GamePhase, Decider>> = {
   SPACEPORT_MARKET: decideMarket,
   SPACEPORT_JOB_BOARD: decideJobBoard,
   IN_TRANSIT: decideTransit,
-  // Tap Evasive Maneuvers at full combo: it keeps the cargo and costs nothing.
-  PIRATE_ENCOUNTER: () =>
-    decide({ type: 'EVASIVE_MANEUVERS', payload: { comboTier: 10 } }, 'evasive maneuvers'),
+  PIRATE_ENCOUNTER: decideJammer,
   PIRATE_LOSS: decidePirateLoss,
   ORBITING_BODY: decideOrbit,
   LANDING_APPROACH: decideDescent,

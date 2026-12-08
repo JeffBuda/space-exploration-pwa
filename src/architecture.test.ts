@@ -42,7 +42,7 @@ const PHASES: Record<GamePhase, Partial<GameState>> = {
   SPACEPORT_MARKET: {},
   SPACEPORT_JOB_BOARD: {},
   IN_TRANSIT: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },
-  PIRATE_ENCOUNTER: { activeHop: hop, activeRoute: [SOL_NEIGHBOR], evasionProgress: 50 },
+  PIRATE_ENCOUNTER: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },
   PIRATE_LOSS: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },
   ORBITING_BODY: { ...bodyOverrides, scanRemainingSeconds: 30 },
   LANDING_APPROACH: { ...bodyOverrides, descentRemainingSeconds: 20 },

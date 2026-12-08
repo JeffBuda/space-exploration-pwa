@@ -58,7 +58,7 @@ const phaseOverrides: Record<GamePhase, Partial<GameState>> = {
   LANDING_APPROACH: { selectedBodyId: 'sol:p0' },
   UNSAFE_RECOVERY: { selectedBodyId: 'sol:p0' },
   LANDED_MINING: { selectedBodyId: 'sol:p0', miningElement: 'H' },
-  PIRATE_ENCOUNTER: { evasionProgress: 50 },
+  PIRATE_ENCOUNTER: {},
   PIRATE_LOSS: {},
   CODEX_VICTORY: {},
 };

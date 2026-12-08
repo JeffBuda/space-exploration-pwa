@@ -83,10 +83,10 @@ describe('resolveHelpText', () => {
     expect(resolveHelpText({ ...landed, miningElement: 'Fe' })).toContain('Tap to accelerate');
   });
 
-  it('pirates: names the Evasive Maneuvers CTA', () => {
-    expect(resolveHelpText(makeState({ gamePhase: 'PIRATE_ENCOUNTER' }))).toContain(
-      'Evasive Maneuvers'
-    );
+  it('pirates: names the jammer sliders and the d100 skip', () => {
+    const help = resolveHelpText(makeState({ gamePhase: 'PIRATE_ENCOUNTER' }));
+    expect(help).toContain('Jammer');
+    expect(help).toContain('Roll d100');
   });
 
   it('returns empty text for an unknown phase so the bar stays hidden', () => {

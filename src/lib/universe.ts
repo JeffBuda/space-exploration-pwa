@@ -14,5 +14,6 @@ export {
 } from '../engine/starMapDiscovery';
 export { createInitialGameState } from '../engine/gameStateMachine';
 export type { ContractListing, GameState } from '../engine/gameStateMachine.types';
+export { computeD100Roll } from '../engine/signalJammer';
 export { computeRouteSummary } from '../engine/routeEngine';
 export { getAvailableContractsForPort } from '../engine/contractEngine';

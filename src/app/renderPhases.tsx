@@ -2,6 +2,8 @@ import { lookup } from '@/lib/records';
 import { type ReactNode } from 'react';
 import type { GameState } from '@/engine/gameStateMachine';
 import { computePirateToll } from '@/engine/pirates';
+import { currentJammerRound, jammerLocks } from '@/engine/signalJammer';
+import type { EnemyWaveSpec } from '@/engine/signalJammer.types';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { getPortMarket } from '@/lib/market';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
@@ -29,8 +31,20 @@ import {
   totalCargoUnits,
 } from '@/app/viewModels';
 
-export function renderPirateEncounter(state: GameState) {
-  return <PirateScreen evasionProgress={state.evasionProgress} />;
+export function renderPirateEncounter(
+  state: GameState,
+  onTune: (change: Partial<EnemyWaveSpec>) => void
+) {
+  const { wave, tuning, remainingSeconds } = currentJammerRound(state);
+  return (
+    <PirateScreen
+      wave={wave}
+      tuning={tuning}
+      locks={jammerLocks(wave, tuning)}
+      remainingSeconds={remainingSeconds}
+      onTune={onTune}
+    />
+  );
 }
 
 export function renderPirateLoss(state: GameState) {
@@ -40,7 +54,13 @@ export function renderPirateLoss(state: GameState) {
     const el = getElementBySymbol(slot.symbol);
     return { symbol: slot.symbol, name: el?.name ?? slot.symbol, quantity: slot.quantity };
   });
-  return <PirateLossScreen stolenCargo={stolen} hasEmptyHold={empty} />;
+  return (
+    <PirateLossScreen
+      stolenCargo={stolen}
+      hasEmptyHold={empty}
+      skipRoll={state.pirates.lastRoll ?? undefined}
+    />
+  );
 }
 
 export function renderVictory() {

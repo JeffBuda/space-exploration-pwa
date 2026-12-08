@@ -27,7 +27,10 @@ function travelDetail(objective: Extract<Objective, { kind: 'TRAVEL_TO' }>): str
 export function describeObjective(objective: Objective, names: ObjectiveNames): ObjectiveCopy {
   switch (objective.kind) {
     case 'EVADE_PIRATES':
-      return { title: 'Evade the pirates', detail: 'Tap Evasive Maneuvers until the meter fills.' };
+      return {
+        title: 'Evade the pirates',
+        detail: 'Tune the jammer to the red signal, or roll d100.',
+      };
     case 'COMPLETE_CONTRACT':
       return { title: 'Deliver your contract', detail: 'Turn it in here for the payout.' };
     case 'MINE':

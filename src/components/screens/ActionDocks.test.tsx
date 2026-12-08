@@ -163,12 +163,13 @@ describe('StarTravelActionDock', () => {
 });
 
 describe('PirateScreenActionDock', () => {
-  it('has Evasive Maneuvers! as its one button; every tap reports the combo TIER in order', async () => {
-    const onEvasiveManeuvers = vi.fn();
-    render(<PirateScreenActionDock onEvasiveManeuvers={onEvasiveManeuvers} />);
+  it('has the d100 skip as its one button, which reports the accept', async () => {
+    const onAcceptD100Roll = vi.fn();
+    render(<PirateScreenActionDock onAcceptD100Roll={onAcceptD100Roll} />);
     expect(screen.getAllByRole('button')).toHaveLength(1);
-    const evade = screen.getByRole('button', { name: /Evasive Maneuvers!/ });
-    for (let i = 0; i < 4; i++) await userEvent.click(evade);
-    expect(onEvasiveManeuvers.mock.calls).toEqual([[0], [1], [2], [3]]);
+    await userEvent.click(
+      screen.getByRole('button', { name: /Roll d100 instead \(50\+ evades\)/ })
+    );
+    expect(onAcceptD100Roll).toHaveBeenCalledTimes(1);
   });
 });

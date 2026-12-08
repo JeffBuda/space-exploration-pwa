@@ -73,7 +73,7 @@ const PHASES: readonly PhaseCase[] = [
   {
     name: 'ambush',
     phaseSeconds: 10,
-    state: { ...base, gamePhase: 'PIRATE_ENCOUNTER', evasionProgress: 50 },
+    state: { ...base, gamePhase: 'PIRATE_ENCOUNTER' },
   },
   {
     name: 'mining',

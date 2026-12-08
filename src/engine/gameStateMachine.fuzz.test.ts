@@ -275,10 +275,13 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   }),
   CANCEL_HOP: bare('CANCEL_HOP'),
   TRIGGER_PIRATE_AMBUSH: bare('TRIGGER_PIRATE_AMBUSH'),
-  EVASIVE_MANEUVERS: ({ i }) => ({
-    type: 'EVASIVE_MANEUVERS',
-    payload: { comboTier: i.junk ? -i.b : i.b % 20 },
+  SET_JAMMER_TUNING: ({ i }) => ({
+    type: 'SET_JAMMER_TUNING',
+    payload: i.junk
+      ? { frequencyHz: Number.NaN, periodMs: -i.b }
+      : { frequencyHz: (i.b % 90) / 10, periodMs: (i.b % 1500) + 1 },
   }),
+  ACCEPT_D100_ROLL: bare('ACCEPT_D100_ROLL'),
   PIRATE_BREACH: bare('PIRATE_BREACH'),
   ACKNOWLEDGE_PIRATE_LOSS: (c) => ({
     type: 'ACKNOWLEDGE_PIRATE_LOSS',

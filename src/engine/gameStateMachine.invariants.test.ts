@@ -22,9 +22,11 @@ import {
 import {
   GAME_CONSTANTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
-  PIRATE_EVASION,
+  SIGNAL_JAMMER,
   TOTAL_CODEX_ELEMENTS,
 } from './constants';
+import { INITIAL_PIRATE_AMBUSH, computeD100Roll, currentJammerRound } from './signalJammer';
+import type { EnemyWaveSpec } from './signalJammer.types';
 import { winAmbush } from '@/test/pirateHelpers';
 import { FULL_PERIODIC_ELEMENTS } from './universeElements';
 import { generateUniverseFromSeed, type CelestialBody } from './universeGenerator';
@@ -258,7 +260,6 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
     activeHop: hop(NODE_A, NODE_B),
     activeRoute: [NODE_B],
     ambushTriggeredThisLeg: true,
-    evasionProgress: 50,
     cargo: { Fe: 4 },
     credits: 50,
   }),
@@ -332,7 +333,8 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   TIME_SKIP_CLICK: { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } },
   CANCEL_HOP: { type: 'CANCEL_HOP' },
   TRIGGER_PIRATE_AMBUSH: { type: 'TRIGGER_PIRATE_AMBUSH' },
-  EVASIVE_MANEUVERS: { type: 'EVASIVE_MANEUVERS', payload: { comboTier: 2 } },
+  SET_JAMMER_TUNING: { type: 'SET_JAMMER_TUNING', payload: { frequencyHz: 2 } },
+  ACCEPT_D100_ROLL: { type: 'ACCEPT_D100_ROLL' },
   PIRATE_BREACH: { type: 'PIRATE_BREACH' },
   ACKNOWLEDGE_PIRATE_LOSS: {
     type: 'ACKNOWLEDGE_PIRATE_LOSS',
@@ -421,9 +423,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (45 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(45);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(45);
+  it('the action table covers the whole GameAction union (46 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(46);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(46);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -961,12 +963,12 @@ describe('TICK', () => {
   });
 
   describe('PIRATE_ENCOUNTER', () => {
-    it('the pirates drain the evasion meter, then win (PIRATE_LOSS) at zero', () => {
+    it('the jammer window shrinks each tick, and an empty window is a breach (PIRATE_LOSS)', () => {
       const mid = run(PHASE_STATES.PIRATE_ENCOUNTER, tick(3));
-      expect(mid.evasionProgress).toBe(50 - 3 * PIRATE_EVASION.PRESSURE_PER_SECOND);
+      expect(mid.pirates.jammer?.remainingSeconds).toBe(SIGNAL_JAMMER.DURATION_SECONDS - 3);
       expect(mid.gamePhase).toBe('PIRATE_ENCOUNTER');
       const lost = run(mid, tick(20));
-      expect(lost.evasionProgress).toBe(0);
+      expect(lost.pirates.jammer).toBeNull();
       expect(lost.gamePhase).toBe('PIRATE_LOSS');
     });
   });
@@ -1076,7 +1078,7 @@ describe('CANCEL_HOP', () => {
   it('also clears an active ambush', () => {
     const r = run(PHASE_STATES.PIRATE_ENCOUNTER, { type: 'CANCEL_HOP' });
     expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(r.evasionProgress).toBe(0);
+    expect(r.pirates.jammer).toBeNull();
   });
 
   it('without an activeHop is a no-op', () => {
@@ -1104,11 +1106,12 @@ describe('pirates', () => {
   });
 
   describe('TRIGGER_PIRATE_AMBUSH', () => {
-    it('fires on a non-Sol leg: PIRATE_ENCOUNTER, meter at the start line, flag set', () => {
+    it('fires on a non-Sol leg: PIRATE_ENCOUNTER, a flat jammer and a full window, flag set', () => {
       const r = run(ambushable, { type: 'TRIGGER_PIRATE_AMBUSH' });
       expect(r.gamePhase).toBe('PIRATE_ENCOUNTER');
       expect(r.ambushTriggeredThisLeg).toBe(true);
-      expect(r.evasionProgress).toBe(PIRATE_EVASION.START);
+      expect(r.pirates.jammer?.remainingSeconds).toBe(SIGNAL_JAMMER.DURATION_SECONDS);
+      expect(r.pirates.jammer?.tuning.engaged).toBe(false);
     });
 
     it('Sol is immune', () => {
@@ -1142,43 +1145,47 @@ describe('pirates', () => {
     });
   });
 
-  describe('EVASIVE_MANEUVERS / PIRATE_BREACH', () => {
-    const maneuver = (comboTier: number): GameAction => ({
-      type: 'EVASIVE_MANEUVERS',
-      payload: { comboTier },
+  describe('SET_JAMMER_TUNING / ACCEPT_D100_ROLL / PIRATE_BREACH', () => {
+    const tune = (change: Partial<EnemyWaveSpec>): GameAction => ({
+      type: 'SET_JAMMER_TUNING',
+      payload: change,
     });
-    it('a tap pushes the meter up by the base gain at combo 0', () => {
-      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, maneuver(0));
+    const wave = currentJammerRound(PHASE_STATES.PIRATE_ENCOUNTER).wave;
+    it('moving a slider engages the jammer and snaps it to the slider grid', () => {
+      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, tune({ frequencyHz: 99 }));
       expect(r.gamePhase).toBe('PIRATE_ENCOUNTER');
-      expect(r.evasionProgress).toBe(50 + PIRATE_EVASION.TAP_GAIN);
+      expect(r.pirates.jammer?.tuning).toMatchObject({
+        engaged: true,
+        frequencyHz: SIGNAL_JAMMER.FREQUENCY_HZ.MAX,
+      });
     });
-    it('a combo tier adds a bonus, capped at MAX_COMBO_TIER', () => {
-      const capped = 50 + PIRATE_EVASION.TAP_GAIN * (1 + PIRATE_EVASION.MAX_COMBO_TIER * 0.1);
-      expect(run(PHASE_STATES.PIRATE_ENCOUNTER, maneuver(5)).evasionProgress).toBeGreaterThan(
-        50 + PIRATE_EVASION.TAP_GAIN
-      );
-      expect(run(PHASE_STATES.PIRATE_ENCOUNTER, maneuver(10)).evasionProgress).toBeCloseTo(capped);
-      expect(run(PHASE_STATES.PIRATE_ENCOUNTER, maneuver(99)).evasionProgress).toBeCloseTo(capped);
-      expect(run(PHASE_STATES.PIRATE_ENCOUNTER, maneuver(-4)).evasionProgress).toBe(
-        50 + PIRATE_EVASION.TAP_GAIN
-      );
-    });
-    it('reaching 100 breaks free: IN_TRANSIT, meter cleared, evasion counted', () => {
-      const r = winAmbush(PHASE_STATES.PIRATE_ENCOUNTER);
+    it('locking both axes breaks free: IN_TRANSIT, round cleared, evasion counted', () => {
+      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, tune(wave));
       expect(r.gamePhase).toBe('IN_TRANSIT');
-      expect(r.evasionProgress).toBe(0);
+      expect(r.pirates.jammer).toBeNull();
       expect(r.milestones.piratesEvadedCount).toBe(
         PHASE_STATES.PIRATE_ENCOUNTER.milestones.piratesEvadedCount + 1
       );
     });
-    it('taps outside an ambush are inert', () => {
+    it('tuning outside an ambush is inert', () => {
       const state = PHASE_STATES.IN_TRANSIT;
-      expect(run(state, maneuver(3))).toBe(state);
+      expect(run(state, tune(wave))).toBe(state);
     });
-    it('PIRATE_BREACH → PIRATE_LOSS and clears the meter', () => {
+    it('ACCEPT_D100_ROLL resolves the ambush by the seeded roll and records it', () => {
+      const r = run(PHASE_STATES.PIRATE_ENCOUNTER, { type: 'ACCEPT_D100_ROLL' });
+      const roll = computeD100Roll(PHASE_STATES.PIRATE_ENCOUNTER);
+      expect(r.pirates.lastRoll).toEqual(roll);
+      expect(r.gamePhase).toBe(roll.succeeded ? 'IN_TRANSIT' : 'PIRATE_LOSS');
+      expect(r.pirates.jammer).toBeNull();
+    });
+    it('ACCEPT_D100_ROLL outside an ambush is inert', () => {
+      const state = PHASE_STATES.IN_TRANSIT;
+      expect(run(state, { type: 'ACCEPT_D100_ROLL' })).toBe(state);
+    });
+    it('PIRATE_BREACH → PIRATE_LOSS and clears the round', () => {
       const r = run(PHASE_STATES.PIRATE_ENCOUNTER, { type: 'PIRATE_BREACH' });
       expect(r.gamePhase).toBe('PIRATE_LOSS');
-      expect(r.evasionProgress).toBe(0);
+      expect(r.pirates.jammer).toBeNull();
     });
   });
 
@@ -1456,7 +1463,7 @@ describe('RESET_NEW_RUN', () => {
     routeSlots: { a: [NODE_A] },
     descentRemainingSeconds: 4,
     scanRemainingSeconds: 5,
-    evasionProgress: 6,
+    pirates: { ...INITIAL_PIRATE_AMBUSH, ambushCount: 3 },
   });
 
   it('rebuilds a fresh deterministic universe and resets all progress', () => {
@@ -1479,7 +1486,7 @@ describe('RESET_NEW_RUN', () => {
       routeSlots: {},
       descentRemainingSeconds: 0,
       scanRemainingSeconds: 0,
-      evasionProgress: 0,
+      pirates: INITIAL_PIRATE_AMBUSH,
     });
     expect(r.originalSeed).not.toBe(dirty.originalSeed);
     expect(r.universeNodes).toEqual(generateUniverseFromSeed(r.originalSeed).universeNodes);

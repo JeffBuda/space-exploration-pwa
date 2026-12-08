@@ -6,6 +6,7 @@
  */
 import type { RouteEdge, StarNode } from './mapTypes';
 import type { ActiveProbe, ProbeDirection, ProbeTierId, RetiredProbeNotice } from './probe.types';
+import type { EnemyWaveSpec, PirateAmbushState } from './signalJammer.types';
 
 /**
  * Milestone counters for achievement progression tracking.
@@ -181,8 +182,8 @@ export interface GameState {
   descentRemainingSeconds: number;
   /** Seconds remaining on orbiting scan (ORBITING_BODY phase). */
   scanRemainingSeconds: number;
-  /** Pirate ambush evasion meter, 0–100 (PIRATE_ENCOUNTER phase); 0 outside an ambush. */
-  evasionProgress: number;
+  /** Pirate ambush state: the live Signal Jammer round (PIRATE_ENCOUNTER only) and the d100 skip. */
+  pirates: PirateAmbushState;
   /** Seconds accrued toward the current extraction cycle (LANDED_MINING phase). */
   miningProgressSeconds: number;
 }
@@ -222,7 +223,8 @@ export type GameAction =
     }
   | { type: 'CANCEL_HOP' }
   | { type: 'TRIGGER_PIRATE_AMBUSH' }
-  | { type: 'EVASIVE_MANEUVERS'; payload: { comboTier: number } }
+  | { type: 'SET_JAMMER_TUNING'; payload: Partial<EnemyWaveSpec> }
+  | { type: 'ACCEPT_D100_ROLL' }
   | { type: 'PIRATE_BREACH' }
   | {
       type: 'ACKNOWLEDGE_PIRATE_LOSS';

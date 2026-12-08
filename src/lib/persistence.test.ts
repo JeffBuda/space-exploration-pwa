@@ -9,7 +9,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
 import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
-import { PIRATE_EVASION } from '@/engine/constants';
+import { INITIAL_PIRATE_AMBUSH } from '@/engine/signalJammer';
 import { persistRun, loadSavedRun, exportSave, importSave, type PersistedRun } from './persistence';
 
 // ── Minimal fake IndexedDB ────────────────────────────────────────────────────
@@ -266,19 +266,20 @@ describe('importSave', () => {
     expect(restored?.state.probeChartedEdgeIds).toEqual([]);
   });
 
-  it('migrates an export from the ambush-countdown era (no evasion meter)', () => {
-    const { evasionProgress, ...legacy } = baseState();
-    const idle = { ...legacy, ambushRemainingSeconds: 12 } as unknown as GameState;
-    const restoredIdle = importSave(validPayload(idle));
-    expect(restoredIdle?.state.evasionProgress).toBe(0);
-    expect(restoredIdle?.state).not.toHaveProperty('ambushRemainingSeconds');
-    const mid = { ...legacy, gamePhase: 'PIRATE_ENCOUNTER' } as unknown as GameState;
-    expect(importSave(validPayload(mid))?.state.evasionProgress).toBe(PIRATE_EVASION.START);
+  it('migrates an export from the evasion-meter era (no pirate state)', () => {
+    const { pirates, ...current } = baseState();
+    expect(pirates).toEqual(INITIAL_PIRATE_AMBUSH);
+    const legacy = { ...current, evasionProgress: 40, ambushRemainingSeconds: 12 };
+    const restored = importSave(validPayload(legacy as unknown as GameState));
+    expect(restored?.state.pirates).toEqual(INITIAL_PIRATE_AMBUSH);
+    expect(restored?.state).not.toHaveProperty('evasionProgress');
+    expect(restored?.state).not.toHaveProperty('ambushRemainingSeconds');
   });
 
-  it('keeps an existing evasion meter as saved', () => {
-    const state = { ...baseState(), gamePhase: 'PIRATE_ENCOUNTER' as const, evasionProgress: 73 };
-    expect(importSave(validPayload(state))?.state.evasionProgress).toBe(73);
+  it('keeps the pirate state as saved', () => {
+    const lastRoll = { roll: 31, threshold: 50, succeeded: false };
+    const state = { ...baseState(), pirates: { ambushCount: 4, jammer: null, lastRoll } };
+    expect(importSave(validPayload(state))?.state.pirates).toEqual(state.pirates);
   });
 
   it('accepts an export from before achievements (milestone fields optional)', () => {

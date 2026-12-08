@@ -4,7 +4,7 @@
  */
 import { lookup, omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
-import { GAME_CONSTANTS, PIRATE_EVASION, TOTAL_CODEX_ELEMENTS } from './constants';
+import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
 import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed } from './universeGenerator';
 import { getKnownUniverseSubgraph } from './starMapDiscovery';
@@ -13,6 +13,8 @@ import { bumpMilestone, INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { advanceMiningTime } from './mining';
 import { countDown } from './clock';
 import { isAmbushPending } from './pirates';
+import { INITIAL_PIRATE_AMBUSH } from './signalJammer';
+import { tickPirateEncounter } from './gameStateMachine.jammer';
 import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import {
   applyTick,
@@ -80,7 +82,7 @@ export function resetNewRun(state: GameState): GameState {
     gamePhase: 'SPACEPORT_WELCOME',
     descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
-    evasionProgress: 0,
+    pirates: INITIAL_PIRATE_AMBUSH,
     miningProgressSeconds: 0,
   };
 }
@@ -303,15 +305,6 @@ function tickLandingApproach(state: GameState, deltaSeconds: number): GameState 
     next = touchdown(next, safety === 'Safe');
   }
   return next;
-}
-
-function tickPirateEncounter(state: GameState, deltaSeconds: number): GameState {
-  const progress = countDown(
-    state.evasionProgress,
-    PIRATE_EVASION.PRESSURE_PER_SECOND * deltaSeconds
-  );
-  if (progress > 0) return { ...state, evasionProgress: progress };
-  return { ...state, evasionProgress: 0, gamePhase: 'PIRATE_LOSS' };
 }
 
 export function handleTick(state: GameState, action: GameAction): GameState {

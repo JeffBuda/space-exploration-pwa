@@ -706,15 +706,23 @@ export const PirateEncounter: Story = {
   parameters: {
     docs: {
       story:
-        'Standard docked mid-hop pirate ambush: TopHudBar, the tug-of-war evasion meter in the scrollable middle (pirates drain it, 0% = they win, 100% = you escape), and the Evasive Maneuvers! cadence clicker in the bottom action dock above the drawer tab bar.',
+        'Standard docked mid-hop pirate ambush: TopHudBar, the Signal Jammer in the scrollable middle (match the red carrier frequency and period within ±10% in 10s), and the d100 skip in the bottom action dock above the drawer tab bar.',
     },
   },
   render: () => (
     <DemoShell
       phase="PIRATE_ENCOUNTER"
-      actionDock={() => <PirateScreenActionDock onEvasiveManeuvers={() => {}} />}
+      actionDock={() => <PirateScreenActionDock onAcceptD100Roll={() => {}} />}
     >
-      {() => <PirateScreen evasionProgress={50} />}
+      {() => (
+        <PirateScreen
+          wave={{ frequencyHz: 3.2, periodMs: 550 }}
+          tuning={{ frequencyHz: 2.9, periodMs: 500, engaged: true }}
+          locks={{ frequency: true, period: false }}
+          remainingSeconds={6.4}
+          onTune={() => {}}
+        />
+      )}
     </DemoShell>
   ),
 };
