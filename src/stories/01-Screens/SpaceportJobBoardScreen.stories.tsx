@@ -210,7 +210,7 @@ export const WelcomeScreenReadyCard: Story = {
     };
     return (
       <Screen
-        hudTitle="In Space Port"
+        hudTitle="In Spaceport"
         systemName={nameOf(contract.destinationSystemId)}
         credits={300}
       >

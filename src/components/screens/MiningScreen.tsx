@@ -133,10 +133,10 @@ function MiningElementList({
  * Select an element from the landed body's minable list; the extraction cycle
  * runs continuously (requestAnimationFrame deltas) until the element changes or
  * the player takes off. The cycle timer is engine-owned (TICK adds a unit and
- * logs the codex entry per completed cycle); Accelerate Extraction applies the
+ * logs the codex entry per completed cycle); Tap to accelerate applies the
  * exponential time-skip clicker to the active cycle. Landing auto-selects the first
  * minable element so the cycle starts immediately.
- * CTA buttons (Accelerate Extraction, Take Off) are rendered via the Screen's actionDock prop.
+ * CTA buttons (Tap to accelerate, Take Off) are rendered via the Screen's actionDock prop.
  * Element to Mine section is stacked towards the bottom of the content area.
  */
 export function MiningScreen({
@@ -166,9 +166,9 @@ export function MiningScreen({
 }
 
 export interface MiningActionDockProps {
-  /** True once an element is being extracted (Accelerate Extraction is live). */
+  /** True once an element is being extracted (Tap to accelerate is live). */
   canAccelerate: boolean;
-  /** Cadence-clicker tap on Accelerate Extraction (shell dispatches TIME_SKIP_CLICK). */
+  /** Cadence-clicker tap on Tap to accelerate (shell dispatches TIME_SKIP_CLICK). */
   onAccelerate: (comboTier: number) => void;
   /** Fired when the player taps Take Off / Leave Surface. */
   onTakeOff: () => void;
@@ -176,7 +176,7 @@ export interface MiningActionDockProps {
 
 /**
  * MiningActionDock — state-change action bar for landed mining.
- * Primary: Accelerate Extraction (cadence clicker). Secondary: Take Off / Leave Surface.
+ * Primary: Tap to accelerate (cadence clicker). Secondary: Take Off / Leave Surface.
  */
 export function MiningActionDock({
   canAccelerate,
@@ -195,7 +195,7 @@ export function MiningActionDock({
         </ActionButton>
       </DockBack>
       <CadenceClickerButton
-        label="Accelerate Extraction"
+        label="Tap to accelerate"
         onTap={(_skip, tier) => onAccelerate(tier)}
         disabled={!canAccelerate}
         className="w-full items-stretch"

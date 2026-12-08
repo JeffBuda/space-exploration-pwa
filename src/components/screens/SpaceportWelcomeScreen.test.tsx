@@ -88,11 +88,11 @@ describe('SpaceportWelcomeActionDock', () => {
     expect(screen.queryByRole('button', { name: /Continue Route/ })).not.toBeInTheDocument();
     rerender(
       <SpaceportWelcomeActionDock
-        routeSummary={{ ...ROUTE, canAfford: false, energyShortfall: 3 }}
+        routeSummary={{ ...ROUTE, canAfford: false, energyShortfall: 2.4000000000000004 }}
       />
     );
-    expect(
-      screen.getByRole('button', { name: /Insufficient Energy \(Need 3 EN\)/ })
-    ).toBeDisabled();
+    const cta = screen.getByRole('button', { name: /Insufficient Energy \(Need 3 EN\)/ });
+    expect(cta).toBeDisabled();
+    expect(cta.textContent).not.toMatch(/\d+\.\d{2,}/);
   });
 });

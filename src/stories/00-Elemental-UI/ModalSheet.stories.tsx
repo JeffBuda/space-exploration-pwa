@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { AlertTriangle } from 'lucide-react';
 import { ModalSheet } from '@/components/elements/ModalSheet';
 
 const meta: Meta<typeof ModalSheet> = {
@@ -98,7 +99,7 @@ export const _03_Alert: Story = {
       onSecondaryAction={() => {}}
     >
       <div className="flex items-center gap-2 rounded-lg border bg-card p-3">
-        <span className="text-muted-foreground">AlertTriangle</span>
+        <AlertTriangle aria-hidden className="h-4 w-4 text-warning" />
         <span className="text-[10px] text-muted-foreground">
           This action is destructive and irreversible.
         </span>

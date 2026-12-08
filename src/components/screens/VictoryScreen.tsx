@@ -1,4 +1,5 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { NewRunConfirm } from '@/components/game/NewRunConfirm';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid } from '@/components/elements/ActionDockGrid';
 import { Sparkles, ArrowLeft } from 'lucide-react';
@@ -65,9 +66,7 @@ export function VictoryActionDock({
 }: VictoryActionDockProps) {
   return (
     <ActionDockGrid>
-      <ActionButton variant="destructive" className="min-h-[48px] w-full" onClick={onNewRun}>
-        Start New Run
-      </ActionButton>
+      <NewRunConfirm variant="destructive" className="min-h-[48px] w-full" onConfirm={onNewRun} />
       {showWipFeatures ? (
         <ActionButton variant="secondary" className="min-h-[48px] w-full" onClick={onInspectCodex}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Inspect Full Codex

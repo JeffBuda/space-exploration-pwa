@@ -31,7 +31,7 @@ export function resolveHudTitle(ctx: HudTitleContext): string {
   switch (ctx.gamePhase) {
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
-      return `In Space Port ${ctx.locationName}`;
+      return `In Spaceport ${ctx.locationName}`;
     case 'ORBITING_BODY':
       return `Orbiting ${ctx.bodyName ?? 'Body'}`;
     case 'LANDED_MINING':
@@ -39,9 +39,9 @@ export function resolveHudTitle(ctx: HudTitleContext): string {
     case 'IN_TRANSIT':
       return `Traveling ${ctx.hopFromName ?? ctx.locationName} → ${dest}`;
     case 'PIRATE_ENCOUNTER':
-      return `Pirate Ambush — Traveling to ${dest}`;
+      return 'Pirate Ambush';
     case 'PIRATE_LOSS':
-      return `Cargo Lost Traveling to ${dest}`;
+      return 'Cargo Lost';
     default:
       return ctx.locationName;
   }

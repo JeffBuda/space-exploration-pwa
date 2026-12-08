@@ -11,7 +11,7 @@ describe('GameTab', () => {
     expect(screen.getByText('Game Utilities')).toBeInTheDocument();
     for (const label of WIP_LABELS) expect(screen.queryByText(label)).not.toBeInTheDocument();
     expect(screen.queryByText('WIP')).not.toBeInTheDocument();
-    for (const name of ['Export Save', 'Import Save', 'New Run / Reset']) {
+    for (const name of ['Export Save', 'Import Save', 'New Run / Reset…']) {
       expect(screen.getByRole('button', { name })).toBeEnabled();
     }
   });
@@ -33,12 +33,17 @@ describe('GameTab', () => {
     expect(container.querySelector('.border-t')).toHaveClass('lg:self-stretch');
   });
 
-  it('Export Save and New Run / Reset fire their callbacks', async () => {
+  it('Export Save fires its callback; New Run / Reset fires only after the confirm', async () => {
     const onExportSave = vi.fn();
     const onNewRun = vi.fn();
     render(<GameTab onExportSave={onExportSave} onNewRun={onNewRun} />);
     await userEvent.click(screen.getByRole('button', { name: 'Export Save' }));
-    await userEvent.click(screen.getByRole('button', { name: 'New Run / Reset' }));
+    await userEvent.click(screen.getByRole('button', { name: 'New Run / Reset…' }));
+    expect(onNewRun).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('This erases your current save and starts a new galaxy.')
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Erase & start new run' }));
     expect(onExportSave).toHaveBeenCalledTimes(1);
     expect(onNewRun).toHaveBeenCalledTimes(1);
   });

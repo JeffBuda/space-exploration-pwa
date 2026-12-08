@@ -517,7 +517,7 @@ export const SpaceportMarket: Story = {
     docs: {
       description: {
         story:
-          'Static seeded bid/ask market as a list of TradeRows (symbol, name, rarity, bid, ask, Buy, Sell) with the Recon and Survey probes on top and a units-per-trade picker. Buy/Sell update Credits & Cargo immediately; Back to Space Port sits in the action dock.',
+          'Static seeded bid/ask market as a list of TradeRows (symbol, name, rarity, bid, ask, Buy, Sell) with the Recon and Survey probes on top and a units-per-trade picker. Buy/Sell update Credits & Cargo immediately; Back to Spaceport sits in the action dock.',
       },
     },
   },
@@ -556,14 +556,16 @@ export const InTransit: Story = {
     docs: {
       description: {
         story:
-          'Full-viewport single-leg warp transit with live countdown, goal-gradient progress bar, queued remaining legs badge, Time-Skip/Accelerate clicker, and Cancel Hop (Emergency Drop).',
+          'Full-viewport single-leg warp transit with live countdown, goal-gradient progress bar, queued remaining legs badge, Time-Skip/Accelerate clicker, and Emergency drop….',
       },
     },
   },
   render: () => (
     <DemoShell
       phase="IN_TRANSIT"
-      actionDock={(_api) => <StarTravelActionDock onTimeSkip={() => {}} onCancelHop={() => {}} />}
+      actionDock={(_api) => (
+        <StarTravelActionDock fromName="Sol" onTimeSkip={() => {}} onCancelHop={() => {}} />
+      )}
     >
       {() => (
         <StarTravelScreen
@@ -666,7 +668,7 @@ export const LandedMining: Story = {
     docs: {
       description: {
         story:
-          'Surface continuous idle mining with Select Element dropdown, continuous cycle progress bar, Accelerate Extraction cadence clicker, Take Off / Leave Surface.',
+          'Surface continuous idle mining with Select Element dropdown, continuous cycle progress bar, Tap to accelerate cadence clicker, Take Off / Leave Surface.',
       },
     },
   },

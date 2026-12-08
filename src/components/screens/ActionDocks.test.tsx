@@ -46,7 +46,9 @@ describe('VictoryActionDock', () => {
     expect(screen.queryByText(/Inspect Full Codex/)).not.toBeInTheDocument();
     noWip();
     await click('Continue in Endless Play Mode');
-    await click('Start New Run');
+    await click('Start New Run…');
+    expect(onNewRun).not.toHaveBeenCalled();
+    await click('Erase & start new run');
     expect(onEndlessMode).toHaveBeenCalledTimes(1);
     expect(onNewRun).toHaveBeenCalledTimes(1);
   });
@@ -116,40 +118,45 @@ describe('single-CTA docks', () => {
     expect(onContinueTransit).toHaveBeenCalledTimes(1);
   });
 
-  it('MiningActionDock: Accelerate Extraction is primary, Take Off / Leave Surface secondary', async () => {
+  it('MiningActionDock: Tap to accelerate is primary, Take Off / Leave Surface secondary', async () => {
     const onTakeOff = vi.fn();
     const onAccelerate = vi.fn();
     render(<MiningActionDock canAccelerate onAccelerate={onAccelerate} onTakeOff={onTakeOff} />);
     const [second, first] = screen.getAllByRole('button');
-    expect(first).toHaveTextContent('Accelerate Extraction');
+    expect(first).toHaveTextContent('Tap to accelerate');
     expect(second).toHaveTextContent('Take Off / Leave Surface');
     expect(first.className).toContain('bg-primary');
     expect(second.className).toContain('bg-secondary');
-    await click(/Accelerate Extraction/);
+    await click(/Tap to accelerate/);
     expect(onAccelerate).toHaveBeenCalledWith(expect.any(Number));
     await click('Take Off / Leave Surface');
     expect(onTakeOff).toHaveBeenCalledTimes(1);
   });
 
-  it('MiningActionDock: Accelerate Extraction is disabled until an element is being mined', async () => {
+  it('MiningActionDock: Tap to accelerate is disabled until an element is being mined', async () => {
     const onAccelerate = vi.fn();
     render(
       <MiningActionDock canAccelerate={false} onAccelerate={onAccelerate} onTakeOff={vi.fn()} />
     );
-    expect(screen.getByRole('button', { name: /Accelerate Extraction/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Tap to accelerate/ })).toBeDisabled();
     await click('Take Off / Leave Surface');
     expect(onAccelerate).not.toHaveBeenCalled();
   });
 });
 
 describe('StarTravelActionDock', () => {
-  it('Go Faster time-skips and Cancel Hop (Emergency Drop) cancels', async () => {
+  it('Go Faster time-skips and a confirmed Emergency drop cancels the hop', async () => {
     const onTimeSkip = vi.fn();
     const onCancelHop = vi.fn();
-    render(<StarTravelActionDock onTimeSkip={onTimeSkip} onCancelHop={onCancelHop} />);
+    render(
+      <StarTravelActionDock fromName="Sol" onTimeSkip={onTimeSkip} onCancelHop={onCancelHop} />
+    );
     await click(/Go Faster/);
     await click(/Go Faster/);
-    await click(/Cancel Hop \(Emergency Drop\)/);
+    await click('Emergency drop…');
+    expect(onCancelHop).not.toHaveBeenCalled();
+    expect(screen.getByText(/Return to Sol\?/)).toBeInTheDocument();
+    await click('Drop out');
     expect(onTimeSkip.mock.calls).toEqual([[0], [1]]);
     expect(onCancelHop).toHaveBeenCalledTimes(1);
   });

@@ -15,10 +15,11 @@ describe('PirateLossScreen', () => {
     expect(screen.queryByText('Stolen Cargo')).not.toBeInTheDocument();
   });
 
-  it('non-empty hold: lists stolen cargo and applies no energy penalty', () => {
+  it('non-empty hold: lists stolen cargo and hides the zero-damage row', () => {
     render(<PirateLossScreen stolenCargo={[{ symbol: 'Fe', name: 'Iron', quantity: 3 }]} />);
     expect(screen.getByText('Stolen Cargo')).toBeInTheDocument();
-    expect(screen.getByText('-0 EN Thruster Damage')).toBeInTheDocument();
+    expect(screen.queryByText(/Thruster Damage/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/-0 EN/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Energy now/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Hold Breached/)).not.toBeInTheDocument();
   });

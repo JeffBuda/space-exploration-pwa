@@ -27,7 +27,7 @@ function summary(canAfford: boolean): RouteSummary {
     totalEnergyCost: 30,
     totalDurationSeconds: 60,
     canAfford,
-    energyShortfall: canAfford ? 0 : 12,
+    energyShortfall: canAfford ? 0 : 11.2400000000001,
   });
 }
 
@@ -144,6 +144,7 @@ describe('StarSystemActionDock', () => {
     );
     const cta = screen.getByRole('button', { name: 'Insufficient Energy (Need 12 EN)' });
     expect(cta).toBeDisabled();
+    expect(cta.textContent).not.toMatch(/\d+\.\d{2,}/);
     await userEvent.click(cta);
     expect(onContinueRoute).not.toHaveBeenCalled();
   });

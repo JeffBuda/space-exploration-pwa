@@ -1,6 +1,7 @@
 import { noop } from '@/lib/noop';
 import { useCallback, useRef, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { NewRunConfirm } from '@/components/game/NewRunConfirm';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { isControlEnabled } from '@/lib/featureFlags';
@@ -127,9 +128,12 @@ export function GameTab(props: GameTabProps) {
         </ActionButton>
         {importError ? <p className="text-xs text-destructive">Invalid save file</p> : null}
         <div className="border-t border-border pt-2 lg:self-stretch" />
-        <ActionButton variant="destructive" className="w-full" onClick={onNewRun}>
-          <span>New Run / Reset</span>
-        </ActionButton>
+        <NewRunConfirm
+          label="New Run / Reset…"
+          variant="destructive"
+          className="w-full"
+          onConfirm={onNewRun}
+        />
         <div className="border-t border-border pt-2 lg:self-stretch" />
         <HelpBarToggle showHelpBar={showHelpBar} onToggleShowHelpBar={onToggleShowHelpBar} />
       </div>

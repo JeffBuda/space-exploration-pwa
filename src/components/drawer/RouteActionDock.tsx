@@ -1,6 +1,7 @@
 import { GAME_CONSTANTS } from '@/engine/constants';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { formatEnergyNeeded } from '@/lib/hudFormat';
 
 export interface RouteActionDockProps {
   summary: RouteSummary;
@@ -41,13 +42,13 @@ function DockHint({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ClearSetRouteRow({
+function ClearEngageRow({
   summary,
-  isPrimarySetRoute,
+  isPrimaryEngage,
   onClearRoute,
   onEngageWarp,
 }: Pick<RouteActionDockProps, 'summary' | 'onClearRoute' | 'onEngageWarp'> & {
-  isPrimarySetRoute: boolean;
+  isPrimaryEngage: boolean;
 }) {
   const hasLegs = summary.legs.length > 0;
   return (
@@ -56,18 +57,18 @@ function ClearSetRouteRow({
         variant="secondary"
         disabled={!hasLegs}
         onClick={onClearRoute}
-        // Desktop: a quiet outline that only turns danger-red on hover, so Set Route stays the CTA.
+        // Desktop: a quiet outline that only turns danger-red on hover, so Engage warp stays the CTA.
         className="flex-1 xl:flex-none xl:border xl:border-border xl:bg-transparent xl:px-3 xl:text-muted-foreground xl:hover:border-destructive/60 xl:hover:bg-destructive/10 xl:hover:text-destructive"
       >
         Clear
       </ActionButton>
       <ActionButton
-        variant={isPrimarySetRoute ? 'default' : 'secondary'}
+        variant={isPrimaryEngage ? 'default' : 'secondary'}
         disabled={!hasLegs || !summary.canAfford}
         onClick={onEngageWarp}
         className="flex-2 xl:flex-none xl:px-3"
       >
-        Set Route
+        Engage warp
       </ActionButton>
     </div>
   );
@@ -77,7 +78,7 @@ function ClearSetRouteRow({
  * RouteActionDock — the Nav tab's call-to-action stack, pinned to the bottom of
  * the drawer panel (thumb reach), mirroring each screen's action dock.
  * Exactly one primary (blue) CTA: Scan System at the edge of the known map,
- * otherwise Set Route. Clear / Set Route are hidden while there is nothing to clear or fly.
+ * otherwise Engage warp. Clear / Engage warp are hidden while there is nothing to clear or fly.
  */
 export function RouteActionDock({
   summary,
@@ -97,7 +98,7 @@ export function RouteActionDock({
     >
       {hasLegs && !summary.canAfford ? (
         <DockHint>
-          {`Insufficient Energy (Need ${summary.energyShortfall} EN · Max ${maxEnergy})`}
+          {`Insufficient Energy (Need ${formatEnergyNeeded(summary.energyShortfall)} EN · Max ${maxEnergy})`}
         </DockHint>
       ) : null}
       {needsScan && currentEnergy < scanCost ? (
@@ -105,9 +106,9 @@ export function RouteActionDock({
       ) : null}
       {needsScan ? <ScanSystemButton currentEnergy={currentEnergy} onScan={onScanSystem} /> : null}
       {!needsScan || hasLegs ? (
-        <ClearSetRouteRow
+        <ClearEngageRow
           summary={summary}
-          isPrimarySetRoute={!needsScan}
+          isPrimaryEngage={!needsScan}
           onClearRoute={onClearRoute}
           onEngageWarp={onEngageWarp}
         />

@@ -80,7 +80,7 @@ describe('resolveHelpText', () => {
   it('mining: asks for an element first, then explains acceleration', () => {
     const landed = makeState({ gamePhase: 'LANDED_MINING' });
     expect(resolveHelpText(landed)).toContain('Pick an element');
-    expect(resolveHelpText({ ...landed, miningElement: 'Fe' })).toContain('Accelerate Extraction');
+    expect(resolveHelpText({ ...landed, miningElement: 'Fe' })).toContain('Tap to accelerate');
   });
 
   it('pirates: names the Evasive Maneuvers CTA', () => {

@@ -39,7 +39,7 @@ function orbitingHelp(state: HelpTextState): string {
 function miningHelp(state: HelpTextState): string {
   return state.miningElement === null
     ? 'On the surface. Pick an element to mine, then Take Off when done.'
-    : 'Mining. Tap Accelerate Extraction to fill your cargo faster, then Take Off.';
+    : 'Mining. Tap to accelerate and fill your cargo faster, then Take Off.';
 }
 
 const fixed = (text: string) => () => text;
@@ -53,7 +53,7 @@ const HELP_BY_PHASE: Readonly<Record<GamePhase, (state: HelpTextState) => string
   SPACEPORT_JOB_BOARD: fixed(
     'Job Board. Tap a listing to review it, then Accept Contract (deposit due now). Deliver at the destination before time runs out.'
   ),
-  IN_TRANSIT: fixed('Warping. Tap Go Faster to speed the hop, or Cancel Hop to drop out.'),
+  IN_TRANSIT: fixed('Warping. Tap Go Faster to speed the hop, or Emergency drop to leave it.'),
   PIRATE_ENCOUNTER: fixed(
     'Pirate ambush! Tap Evasive Maneuvers to fill the meter before the pirates drain it.'
   ),

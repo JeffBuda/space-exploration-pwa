@@ -313,8 +313,9 @@ test.describe('Chaos & Stress — Emergency Drop Cancel Mid-Warp', () => {
     // Verify we're in IN_TRANSIT with warp progress
     await expect(page.getByText('Warp progress')).toBeVisible();
 
-    // Immediately trigger Cancel Hop (Emergency Drop)
-    await tap(page, page.getByRole('button', { name: /Cancel Hop \(Emergency Drop\)/ }));
+    // Immediately trigger Emergency drop (confirmed)
+    await tap(page, page.getByRole('button', { name: 'Emergency drop…' }));
+    await tap(page, page.getByRole('button', { name: 'Drop out', exact: true }));
 
     // Should return to STAR_SYSTEM_HUB at origin (sol)
     await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible({

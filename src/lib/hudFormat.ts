@@ -2,3 +2,12 @@
 export function formatHudNumber(value: number): string {
   return Math.round(value).toLocaleString();
 }
+
+/**
+ * Display value for an energy amount the player still needs (route shortfall).
+ * Rounds UP so "need 6.97" reads "7": never promises that a lower number would do.
+ * The engine keeps the exact fraction; only the display rounds.
+ */
+export function formatEnergyNeeded(value: number): string {
+  return Math.max(0, Math.ceil(value - 1e-9)).toLocaleString();
+}

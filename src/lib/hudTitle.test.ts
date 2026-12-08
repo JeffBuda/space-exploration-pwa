@@ -45,3 +45,39 @@ describe('resolveHudTitle / resolveHudRegenLabel', () => {
     expect(resolveHudTitle({ ...base, gamePhase: 'LANDED_MINING' })).toBe('Mining on Surface');
   });
 });
+
+describe('HUD titles never truncate', () => {
+  const PHASES = [
+    'STAR_SYSTEM_HUB',
+    'LANDING_APPROACH',
+    'UNSAFE_RECOVERY',
+    'SPACEPORT_JOB_BOARD',
+    'CODEX_VICTORY',
+    'INSTALL_GATE',
+    'SPACEPORT_WELCOME',
+    'SPACEPORT_MARKET',
+    'ORBITING_BODY',
+    'LANDED_MINING',
+    'IN_TRANSIT',
+    'PIRATE_ENCOUNTER',
+    'PIRATE_LOSS',
+  ];
+
+  it.each(PHASES)('%s stays within 24 characters', (gamePhase) => {
+    const title = resolveHudTitle({
+      gamePhase,
+      locationName: 'Sol',
+      hopFromName: 'Sol',
+      hopToName: 'Proxima',
+      bodyName: 'Kepler b',
+    });
+    expect(title.length).toBeLessThanOrEqual(24);
+  });
+
+  it('keeps the destination out of the pirate titles and says Spaceport once', () => {
+    const ctx = { locationName: 'Sol', hopToName: 'Proxima Centauri' };
+    expect(resolveHudTitle({ ...ctx, gamePhase: 'PIRATE_ENCOUNTER' })).toBe('Pirate Ambush');
+    expect(resolveHudTitle({ ...ctx, gamePhase: 'PIRATE_LOSS' })).toBe('Cargo Lost');
+    expect(resolveHudTitle({ ...ctx, gamePhase: 'SPACEPORT_MARKET' })).toBe('In Spaceport Sol');
+  });
+});

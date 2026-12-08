@@ -18,7 +18,7 @@ export function miningCycleSeconds(symbol: string | null): number {
 /**
  * Landing always starts extracting: when the player touches down (or loads a save
  * that is mid-landing) with no element chosen yet, default to the landed body's
- * first minable element so the cycle runs and Accelerate Extraction is live.
+ * first minable element so the cycle runs and Tap to accelerate is live.
  * The player can still switch element at any time (SELECT_MINING_ELEMENT).
  */
 export function withDefaultMiningElement(state: GameState): GameState {
