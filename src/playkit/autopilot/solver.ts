@@ -1,0 +1,274 @@
+import { lookup } from '@/lib/records';
+
+import type { GameAction, GamePhase } from '@/engine/gameStateMachine';
+import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
+import { miningCycleSeconds } from '@/engine/mining';
+import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
+import { bestHintTarget, bestLocalBody, nearestUnscanned } from './advisor';
+import { contractGoal } from './contractRules';
+import { decide, wait, waitForEnergy } from './decisions';
+import { pathTo } from './graph';
+import {
+  knownSubgraph,
+  legMetrics,
+  pathTable,
+  rememberContract,
+  type AutopilotMemory,
+} from './memory';
+import { completeHere, pickContract } from './contracts';
+import { elementOf, missingElements, undiscoveredSymbols } from './scoring';
+import {
+  canTradeHere,
+  cargoUnits,
+  HOLD_LIMIT_UNITS,
+  planTrades,
+  SURPLUS_SWEEP_UNITS,
+  sweepWanted,
+} from './trading';
+import type { Decision, KnownMap } from './types';
+
+export interface AutopilotStep {
+  readonly decision: Decision;
+  readonly memory: AutopilotMemory;
+}
+
+type Decider = (state: GameState, memory: AutopilotMemory) => Decision;
+
+function bodiesHere(state: GameState): readonly CelestialBody[] {
+  return state.universeBodies[state.currentLocationId] ?? [];
+}
+
+function selectedBody(state: GameState): CelestialBody | undefined {
+  return bodiesHere(state).find((b) => b.id === state.selectedBodyId);
+}
+
+function isScannedHere(state: GameState): boolean {
+  return state.scannedSystemIds.includes(state.currentLocationId);
+}
+
+function knownMap(state: GameState, memory: AutopilotMemory): KnownMap {
+  const { knownNodes, knownEdges } = knownSubgraph(state, memory);
+  return { nodes: knownNodes, table: pathTable(knownEdges, state.currentLocationId, memory) };
+}
+
+/**
+ * Where to go next, as a stop list from the current system. Priority:
+ * (0) the nearest system with a deliverable active contract,
+ * (1) the revealed system with the best undiscovered-element payoff,
+ * (2) once the current system is scanned, the nearest unscanned frontier,
+ * (3) otherwise null: the caller scans in place.
+ */
+function chooseDestination(state: GameState, memory: AutopilotMemory): string[] | null {
+  const map = knownMap(state, memory);
+  const target =
+    contractGoal(state, map.table) ??
+    bestHintTarget(state, map) ??
+    (isScannedHere(state) ? nearestUnscanned(state, map) : null);
+  return target === null ? null : pathTo(map.table, state.currentLocationId, target);
+}
+
+function engageOrWait(state: GameState, memory: AutopilotMemory): Decision {
+  const next = state.activeRoute[0];
+  const leg = legMetrics(state, state.currentLocationId, next, memory);
+  if (state.currentEnergy < leg.energyCost) {
+    return waitForEnergy(state, leg.energyCost, `energy for leg → ${next}`);
+  }
+  const payload = { firstLegEnergyCost: leg.energyCost, firstLegSeconds: leg.durationSeconds };
+  return decide({ type: 'ENGAGE_WARP', payload }, `warp → ${next}`);
+}
+
+function continueRoute(state: GameState, memory: AutopilotMemory): Decision {
+  const route = state.activeRoute;
+  const path = chooseDestination(state, memory);
+  if (path && path.length > route.length && route.every((id, i) => id === path[i])) {
+    const nodeId = path[route.length];
+    return decide({ type: 'PLOT_ROUTE_NODE', payload: { nodeId } }, `plot ${nodeId}`);
+  }
+  return engageOrWait(state, memory);
+}
+
+function scanOrWait(state: GameState): Decision {
+  const cost = DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST;
+  if (state.currentEnergy < cost) return waitForEnergy(state, cost, 'energy for system scan');
+  return decide({ type: 'SCAN_CURRENT_SYSTEM' }, 'no hinted targets: reveal neighbours');
+}
+
+/** STAR_MAP behaviour: plot toward unvisited sectors likely to hold undiscovered elements. */
+function decideNavigation(state: GameState, memory: AutopilotMemory): Decision {
+  if (state.activeRoute.length > 0) return continueRoute(state, memory);
+  const path = chooseDestination(state, memory);
+  if (path && path.length > 0) {
+    return decide({ type: 'PLOT_ROUTE_NODE', payload: { nodeId: path[0] } }, `plot ${path[0]}`);
+  }
+  if (!isScannedHere(state)) return scanOrWait(state);
+  throw new Error(
+    `SOLVER_STUCK: nothing to explore at ${state.currentLocationId}; ` +
+      `${missingElements(state).length} elements missing`
+  );
+}
+
+/** Dock behaviour for contracts: turn in deliverables, board the job board, or set off to deliver. */
+function decideContractsAtDock(state: GameState, memory: AutopilotMemory): Decision | null {
+  const delivery = completeHere(state);
+  if (delivery) return delivery;
+  const pick = pickContract(state, memory);
+  if (pick) {
+    if (state.activeContracts.length === 0 && state.currentEnergy < state.maxEnergy) {
+      return waitForEnergy(state, state.maxEnergy, 'recharge before taking contracts');
+    }
+    return state.gamePhase === 'SPACEPORT_WELCOME'
+      ? decide({ type: 'ENTER_JOB_BOARD' }, `job board: ${pick.listing.id}`)
+      : decide({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } }, 'job board');
+  }
+  const goal = contractGoal(state, knownMap(state, memory).table);
+  return goal ? decideNavigation(state, memory) : null;
+}
+
+function decideJobBoard(state: GameState, memory: AutopilotMemory): Decision {
+  const delivery = completeHere(state);
+  if (delivery) return delivery;
+  const pick = pickContract(state, memory);
+  if (!pick || pick.energy > state.currentEnergy) {
+    return decide({ type: 'LEAVE_JOB_BOARD' }, 'no feasible contracts left');
+  }
+  const { listing } = pick;
+  return decide(
+    { type: 'ACCEPT_CONTRACT', payload: { contract: listing } },
+    `accept ${listing.id} (${listing.distanceTier}, ${listing.deadlineBucket}) +${listing.bidCredits}`
+  );
+}
+
+function decideDock(state: GameState, memory: AutopilotMemory): Decision {
+  const contract = decideContractsAtDock(state, memory);
+  if (contract) return contract;
+  const docked = state.gamePhase === 'SPACEPORT_WELCOME';
+  if (canTradeHere(state, memory)) {
+    return docked
+      ? decide({ type: 'ENTER_MARKET' }, 'arbitrage plan available')
+      : decide({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } }, 'arbitrage plan');
+  }
+  const body = bestLocalBody(state);
+  if (body) {
+    return docked
+      ? decide({ type: 'UNDOCK_TO_ORBIT' }, `undock for ${body.id}`)
+      : decide({ type: 'SELECT_BODY', payload: { bodyId: body.id } }, `scan ${body.id}`);
+  }
+  return decideNavigation(state, memory);
+}
+
+function landingWorthwhile(state: GameState, body: CelestialBody): boolean {
+  if (body.safety !== 'Safe') return false;
+  return undiscoveredSymbols(state, body.minableElements).length > 0 || sweepWanted(state, body);
+}
+
+function decideOrbit(state: GameState): Decision {
+  const body = selectedBody(state);
+  if (!body) return decide({ type: 'BACK_TO_SYSTEM' }, 'no selected body');
+  if (state.scanRemainingSeconds > 0) {
+    return wait(state.scanRemainingSeconds, `scan ${body.id}`);
+  }
+  if (landingWorthwhile(state, body)) {
+    return decide({ type: 'APPROACH_LANDING' }, `land on safe ${body.id}`);
+  }
+  return decide({ type: 'BACK_TO_SYSTEM' }, `${body.id} exhausted or unsafe`);
+}
+
+function decideDescent(state: GameState): Decision {
+  if (state.descentRemainingSeconds > 0) return wait(state.descentRemainingSeconds, 'descent');
+  const safety = selectedBody(state)?.safety ?? 'Safe';
+  return decide({ type: 'ADVANCE_LANDING', payload: { safety } }, 'descent complete');
+}
+
+/** Select the element, then tick the clock through `cycles` extraction cycles. */
+function mineAction(state: GameState, symbol: string, cycles: number, reason: string): Decision {
+  if (state.miningElement !== symbol) {
+    return decide({ type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: symbol } }, reason);
+  }
+  const seconds = cycles * miningCycleSeconds(symbol) - state.miningProgressSeconds;
+  return wait(seconds, `${reason}: ${cycles} cycle(s) of ${symbol}`);
+}
+
+/** Highest credits-per-second element on the body (cycle time from the rarity tier). */
+function bestSweepSymbol(body: CelestialBody): string {
+  const rate = (symbol: string): number =>
+    elementOf(symbol).baselineValue / miningCycleSeconds(symbol);
+  return body.minableElements.reduce((best, symbol) => {
+    const delta = rate(symbol) - rate(best) || (symbol < best ? 1 : -1);
+    return delta > 0 ? symbol : best;
+  });
+}
+
+function decideMining(state: GameState): Decision {
+  const body = selectedBody(state);
+  if (!body) return decide({ type: 'TAKE_OFF' }, 'no selected body');
+  const [next] = undiscoveredSymbols(state, body.minableElements);
+  if (next) return mineAction(state, next, 1, `discover ${next}`);
+  if (sweepWanted(state, body)) {
+    const units = Math.min(SURPLUS_SWEEP_UNITS, HOLD_LIMIT_UNITS - cargoUnits(state));
+    return mineAction(state, bestSweepSymbol(body), units, 'surplus mining for arbitrage');
+  }
+  return decide({ type: 'TAKE_OFF' }, 'hold full or body exhausted');
+}
+
+function decideMarket(state: GameState, memory: AutopilotMemory): Decision {
+  const trades = planTrades(state, state.currentLocationId, memory);
+  if (trades.length === 0) return decide({ type: 'LEAVE_MARKET' }, 'no profitable trades left');
+  const trade = trades[0];
+  const { direction, symbol, quantity, price } = trade.payload;
+  return decide(trade, `${direction} ${quantity} ${symbol} @ ${price}`);
+}
+
+function decideTransit(state: GameState): Decision {
+  const hop = state.activeHop;
+  if (!hop) throw new Error('SOLVER_STUCK: IN_TRANSIT without an activeHop');
+  return wait(hop.remainingSeconds, `transit ${hop.fromNodeId} → ${hop.toNodeId}`);
+}
+
+function decidePirateLoss(state: GameState): Decision {
+  const destinationHasSpaceport =
+    lookup(state.universeNodes, state.currentLocationId)?.hasSpaceport ?? false;
+  const payload = { destinationHasSpaceport };
+  return decide(
+    { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload },
+    'accept the engine-applied toll, resume transit'
+  );
+}
+
+function victory(): never {
+  throw new Error('SOLVER_ERROR: asked for an action after CODEX_VICTORY');
+}
+
+const PHASE_DECIDERS: Readonly<Record<GamePhase, Decider>> = {
+  INSTALL_GATE: () =>
+    decide(
+      { type: 'COMPLETE_INSTALL', payload: { isStandalone: true, existingRun: false } },
+      'install, start new run at Sol'
+    ),
+  SPACEPORT_WELCOME: decideDock,
+  STAR_SYSTEM_HUB: decideDock,
+  SPACEPORT_MARKET: decideMarket,
+  SPACEPORT_JOB_BOARD: decideJobBoard,
+  IN_TRANSIT: decideTransit,
+  // Tap Evasive Maneuvers at full combo: it keeps the cargo and costs nothing.
+  PIRATE_ENCOUNTER: () =>
+    decide({ type: 'EVASIVE_MANEUVERS', payload: { comboTier: 10 } }, 'evasive maneuvers'),
+  PIRATE_LOSS: decidePirateLoss,
+  ORBITING_BODY: decideOrbit,
+  LANDING_APPROACH: decideDescent,
+  // The tow is the only exit, and the bot never lands on an Unsafe body by choice.
+  UNSAFE_RECOVERY: () => decide({ type: 'ACCEPT_TOW_RECOVERY' }, 'accept tow to last port'),
+  LANDED_MINING: decideMining,
+  CODEX_VICTORY: victory,
+};
+
+function memoryAfter(memory: AutopilotMemory, action: GameAction): AutopilotMemory {
+  return action.type === 'ACCEPT_CONTRACT'
+    ? rememberContract(memory, action.payload.contract.id)
+    : memory;
+}
+
+/** The next action for `state`, and the memory to pass to the following call. */
+export function solveNextAction(state: GameState, memory: AutopilotMemory): AutopilotStep {
+  const decision = PHASE_DECIDERS[state.gamePhase](state, memory);
+  return { decision, memory: memoryAfter(memory, decision.action) };
+}

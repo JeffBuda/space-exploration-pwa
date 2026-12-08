@@ -5,6 +5,7 @@ import { useCopilotSession } from '@/hooks/useCopilotSession';
 import { computeRouteSummary } from '@/engine/routeEngine';
 import { buildKnownMapView } from '@/lib/knownMap';
 import { resolveHelpText } from '@/lib/helpText';
+import { resolveNextStepText } from '@/app/nextStep';
 import { type DrawerTabId } from '@/components/layout/Screen';
 import { PwaUpdatePrompt } from '@/components/layout/PwaUpdateBanner';
 import { usePersistentGame } from '@/hooks/usePersistentGame';
@@ -107,7 +108,7 @@ export const App = () => {
   const nameOf = contracts.nameOf;
   const probes = buildProbesView(state, dispatch);
   const helpBar: HelpBarControl = {
-    text: showHelpBar ? resolveHelpText(state) : undefined,
+    text: showHelpBar ? `${resolveNextStepText(state)} ${resolveHelpText(state)}` : undefined,
     visible: showHelpBar,
     onToggle: () => setShowHelpBar((current) => !current),
     // Contract expiry costs Credits, so it outranks the (informational) probe report.

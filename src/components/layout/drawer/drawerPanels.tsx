@@ -40,6 +40,8 @@ export interface BottomDrawerTabData {
   systemNameOf?: SystemNameResolver;
   /** Goals tab: atomic numbers discovered so far (live from gameReducer), for the Periodic Table grid. */
   discoveredElementIds?: readonly number[];
+  /** Goals tab: undiscovered atomic numbers a revealed system hints at (from the app layer). */
+  hintedElementIds?: readonly number[];
   /** StarBot tab: session history, pending proposal and handlers (lifted to the shell). */
   chat?: ChatTabProps;
   /** Log tab - formatted entries for display */
@@ -187,6 +189,7 @@ function renderAchievementsPanel(data: BottomDrawerTabData) {
     <AchievementsTab
       viewModel={data.achievementsViewModel ?? empty}
       discoveredElementIds={data.discoveredElementIds}
+      hintedElementIds={data.hintedElementIds}
     />
   );
 }

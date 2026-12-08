@@ -60,6 +60,17 @@ describe('AchievementsTab Periodic Table (moved from the Codex tab)', () => {
     expect(screen.getByTitle('1: Hydrogen (H)')).not.toHaveClass('bg-success-bg/40');
   });
 
+  it('marks hinted undiscovered elements with the caution tone and a title note', () => {
+    const viewModel = selectAchievementsViewModel(FIRST_ORBIT_ONLY);
+    render(
+      <AchievementsTab viewModel={viewModel} discoveredElementIds={[26]} hintedElementIds={[29]} />
+    );
+
+    const copper = screen.getByTitle('29: Copper (Cu) - hinted nearby');
+    expect(copper).toHaveClass('bg-warning-bg/40');
+    expect(screen.getByTitle('1: Hydrogen (H)')).not.toHaveClass('bg-warning-bg/40');
+  });
+
   it('defaults to an empty grid and celebrates a complete Codex', () => {
     renderTab(FIRST_ORBIT_ONLY);
     expect(screen.getByText('0 / 118')).toBeInTheDocument();

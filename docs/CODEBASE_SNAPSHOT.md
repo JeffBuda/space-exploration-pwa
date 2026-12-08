@@ -8,6 +8,9 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 ## Active Source Files
 
 - `src/App.tsx`
+- `src/app/codexView.ts`
+- `src/app/nextStep.ts`
+- `src/app/objectiveCopy.ts`
 - `src/app/renderPhases.tsx`
 - `src/app/renderScreens.tsx`
 - `src/app/renderShell.tsx`
@@ -121,6 +124,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/constants.ts`
 - `src/engine/contractEngine.ts`
 - `src/engine/contractNames.ts`
+- `src/engine/energy.ts`
 - `src/engine/gameStateMachine.contracts.ts`
 - `src/engine/gameStateMachine.orbits.ts`
 - `src/engine/gameStateMachine.transit.ts`
@@ -201,7 +205,20 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/utils.ts`
 - `src/lib/viewportReset.ts`
 - `src/main.tsx`
+- `src/playkit/autopilot/advisor.ts`
+- `src/playkit/autopilot/contractRules.ts`
+- `src/playkit/autopilot/contracts.ts`
+- `src/playkit/autopilot/decisions.ts`
+- `src/playkit/autopilot/graph.ts`
+- `src/playkit/autopilot/memory.ts`
+- `src/playkit/autopilot/objective.ts`
+- `src/playkit/autopilot/order.ts`
+- `src/playkit/autopilot/scoring.ts`
+- `src/playkit/autopilot/solver.ts`
+- `src/playkit/autopilot/trading.ts`
+- `src/playkit/autopilot/types.ts`
 - `src/stories/02-Core-Shell-And-Map/explorationScenarios.ts`
+- `src/test/autopilotWalk.ts`
 - `src/test/copilotFixture.ts`
 - `src/test/deepFreeze.ts`
 - `src/test/discoveryInvariants.ts`
@@ -266,6 +283,13 @@ export function getContractRoutes( state: GameState, listings: readonly Contract
 ```ts
 export const PASSENGER_FIRST_NAMES = [ 'Amara', 'Bastian', 'Calista', 'Dmitri', 'Esme', 'Farid', 'Greta', 'Hiroshi', 'Imani', 'Joaquin', 'Katya', 'Lucian', 'Mireille', 'Nikhil', 'Odalys', 'Pavel', 'Qu …
 export const PASSENGER_LAST_NAMES = [ 'Okafor', 'Lindqvist', 'Moreau', 'Castellanos', 'Varga', 'Tanaka', 'Abernathy', 'Kowalski', 'Dragomir', 'Nakamura', 'Fontaine', 'Mbeki', 'Halloran', 'Petrov', 'Oy …
+```
+
+### `src/engine/energy.ts`
+
+```ts
+export const SECONDS_PER_ENERGY = 60 / GAME_CONSTANTS.PASSIVE_SOLAR_REGEN_PER_MIN;
+export function timeToFullEnergySeconds( state: Pick<GameState, 'currentEnergy' | 'maxEnergy'> ): number { … }
 ```
 
 ### `src/engine/gameStateMachine.contracts.ts`
