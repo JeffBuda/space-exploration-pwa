@@ -14,7 +14,6 @@ import {
   formatExpiredContractMessage,
   type DeliveryItem,
 } from '@/lib/contractView';
-import { resolveHelpText } from '@/lib/helpText';
 
 const SEED = 'sol-prime-001';
 const EARLY = createInitialGameState(SEED);
@@ -51,7 +50,7 @@ function Board({ state, deliveries = [], expired }: BoardProps) {
       credits={credits}
       energy={state.currentEnergy}
       tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
-      helpText={resolveHelpText({ ...state, gamePhase: 'SPACEPORT_JOB_BOARD' })}
+      nextStrip={{ title: 'Deliver your contract', detail: 'Turn it in here for the payout.' }}
       helpAlert={
         expired
           ? {

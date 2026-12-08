@@ -100,7 +100,7 @@ test.describe('Unmanned probes', () => {
     );
   });
 
-  test('the report banner clears the dock and drawer, and X restores the help text', async ({
+  test('the report banner clears the dock and drawer, and X restores the Next strip', async ({
     page,
   }) => {
     await seedGameRun(page, {
@@ -130,6 +130,6 @@ test.describe('Unmanned probes', () => {
 
     await tap(close);
     await expect(close).toHaveCount(0);
-    await expect(bar).toContainText('Star system.');
+    await expect(page.getByTestId('objective-strip')).toBeVisible();
   });
 });

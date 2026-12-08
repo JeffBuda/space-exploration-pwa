@@ -41,7 +41,7 @@ function DeckDemo({ prefs }: { prefs: DesktopPrefs }) {
       credits={12480}
       energy={86}
       tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
-      helpText="Pick a body to orbit, or continue along your route."
+      nextStrip={{ title: 'Scan Cantor b', detail: 'New: Fe, Ni' }}
       actionDock={
         <StarSystemActionDock
           hasSpaceport={true}

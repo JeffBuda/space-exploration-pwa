@@ -238,12 +238,12 @@ describe('probe retirement report in the help slot', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'DISMISS_PROBE_NOTICE' });
   });
 
-  it('dismissing restores the normal contextual help text', async () => {
+  it('dismissing restores the Next strip', async () => {
     renderLiveApp({ latestRetiredProbeNotice: NOTICE });
     expect(screen.getByTestId('help-bar')).toHaveTextContent(REPORT);
-    expect(screen.getByTestId('help-bar')).not.toHaveTextContent('Star system.');
+    expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss probe report' }));
-    expect(screen.getByTestId('help-bar')).toHaveTextContent('Star system.');
+    expect(screen.getByTestId('objective-strip')).toHaveTextContent('NEXT');
     expect(screen.queryByRole('button', { name: 'Dismiss probe report' })).not.toBeInTheDocument();
   });
 

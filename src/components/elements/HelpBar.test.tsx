@@ -4,16 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { HelpBar } from './HelpBar';
 
 describe('HelpBar', () => {
-  it('shows the help text, and nothing when empty', () => {
-    const { rerender } = render(<HelpBar text="Star system." />);
-    expect(screen.getByRole('note', { name: 'Help' })).toHaveTextContent('Star system.');
-    rerender(<HelpBar text="" />);
-    expect(screen.queryByTestId('help-bar')).not.toBeInTheDocument();
-  });
-
-  it('a contract alert replaces the help text with a Dismiss button', async () => {
+  it('a contract alert shows its message with a Dismiss button', async () => {
     const onDismiss = vi.fn();
-    render(<HelpBar text="Star system." alert={{ message: 'Expired', moreCount: 2, onDismiss }} />);
+    render(<HelpBar alert={{ message: 'Expired', moreCount: 2, onDismiss }} />);
     const bar = screen.getByTestId('help-bar');
     expect(bar).toHaveAttribute('data-variant', 'alert');
     expect(bar).toHaveTextContent('Contract Expired');
@@ -26,7 +19,6 @@ describe('HelpBar', () => {
     const onDismiss = vi.fn();
     render(
       <HelpBar
-        text="Star system."
         alert={{
           variant: 'probe',
           message: 'Recon Probe (E) lost contact at C after mapping 2 systems.',

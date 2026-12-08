@@ -64,8 +64,8 @@ describe('DebugTab', () => {
     expect(screen.queryByText('WIP')).not.toBeInTheDocument();
   });
 
-  it('no longer renders the Show Help Bar toggle', () => {
+  it('no longer renders the Show Next Step toggle', () => {
     render(<DebugTab />);
-    expect(screen.queryByRole('switch', { name: 'Show Help Bar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Show Next Step' })).not.toBeInTheDocument();
   });
 });

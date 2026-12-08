@@ -66,14 +66,17 @@ describe('Screen shell', () => {
     expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
   });
 
-  it('renders the help bar immediately above the action dock, only when helpText is given', () => {
+  it('renders the help bar immediately above the action dock, only when a next step is given', () => {
     const { rerender } = render(
-      <Screen helpText="Tap Go to continue." actionDock={<button type="button">Go</button>}>
+      <Screen
+        nextStrip={{ title: 'Tap Go', detail: 'to continue' }}
+        actionDock={<button type="button">Go</button>}
+      >
         <p>content</p>
       </Screen>
     );
-    const help = screen.getByTestId('help-bar');
-    expect(help).toHaveTextContent('Tap Go to continue.');
+    const help = screen.getByTestId('objective-strip');
+    expect(help).toHaveTextContent('Tap Go');
     expect(help.nextElementSibling).toBe(screen.getByTestId('screen-action-dock'));
     expect(screen.getByTestId('screen-main').nextElementSibling).toBe(help);
     expect(screen.getByTestId('screen-main')).toHaveClass('scrollbar-visible');
@@ -82,7 +85,7 @@ describe('Screen shell', () => {
         <p>content</p>
       </Screen>
     );
-    expect(screen.queryByTestId('help-bar')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
   });
 
   it('keeps the screen mounted under a fullscreen drawer, but inert (overlay, not reflow)', () => {

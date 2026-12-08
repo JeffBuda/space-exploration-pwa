@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { TopHudBar } from '@/components/game/TopHudBar';
-import { HelpBar, type HelpBarAlert } from '@/components/elements/HelpBar';
+import { HelpSlot, type HelpSlotProps } from '@/components/layout/HelpSlot';
 import type { HudStats } from '@/lib/hudStats';
 import { DRAWER_BAR_HEIGHT_CLASS } from './BottomDrawer';
 import { ScrollRegion } from '@/components/ui/ScrollRegion';
@@ -69,11 +69,9 @@ function ScreenMain({ children, covered }: ScreenMainProps) {
   );
 }
 
-interface ScreenColumnProps {
+interface ScreenColumnProps extends HelpSlotProps {
   children: ReactNode;
   covered: boolean;
-  helpText?: string;
-  helpAlert?: HelpBarAlert;
   actionDock?: ReactNode;
   /** The overlay drawer (collapsed tab bar + sheet). */
   drawer: ReactNode;
@@ -86,7 +84,7 @@ interface ScreenColumnProps {
 export function ScreenColumn({
   children,
   covered,
-  helpText,
+  nextStrip,
   helpAlert,
   actionDock,
   drawer,
@@ -94,7 +92,7 @@ export function ScreenColumn({
   return (
     <div data-testid="screen-stage" className="relative flex min-h-0 flex-1 flex-col">
       <ScreenMain covered={covered}>{children}</ScreenMain>
-      <HelpBar text={helpText} alert={helpAlert} />
+      <HelpSlot nextStrip={nextStrip} helpAlert={helpAlert} />
       {actionDock ? (
         <div
           data-testid="screen-action-dock"

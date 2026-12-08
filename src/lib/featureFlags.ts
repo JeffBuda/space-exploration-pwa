@@ -106,7 +106,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'game.import-save': { readiness: 'verified', label: 'Import Save' },
     'game.new-run': { readiness: 'verified', label: 'New Run / Reset…' },
     'debug.show-wip-features': { readiness: 'verified', label: 'Show WIP Features' },
-    'game.show-help-bar': { readiness: 'verified', label: 'Show Help Bar' },
+    'game.show-help-bar': { readiness: 'verified', label: 'Show Next Step' },
     // ── Verified log controls: wired to the live logStorage ring buffer ──
     'log.copy-logs': { readiness: 'verified', label: 'Copy Logs' },
     // ── WIP: stubbed / no-op / placeholder — hidden unless showWipFeatures ──

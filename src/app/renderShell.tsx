@@ -66,7 +66,7 @@ export function renderShell(
         activeTab={view.drawer.activeTab}
         onActiveTabChange={view.drawer.onActiveTabChange}
         actionDock={actionDock}
-        helpText={view.drawer.helpBar.text}
+        nextStrip={view.drawer.helpBar.nextStrip}
         helpAlert={view.drawer.helpBar.alert}
         drawerData={{
           currentLocationId,

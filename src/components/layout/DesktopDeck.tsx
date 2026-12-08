@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { HelpBar, type HelpBarAlert } from '@/components/elements/HelpBar';
+import { HelpSlot, type HelpSlotProps } from '@/components/layout/HelpSlot';
 import type { DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
 import { COMMAND_PANE_MIN_PX } from '@/lib/desktopPrefs';
 import { cn } from '@/lib/utils';
@@ -45,16 +45,14 @@ function MapHeader({ active, onToggle, desktop }: MapHeaderProps) {
   );
 }
 
-interface CommandPaneProps {
+interface CommandPaneProps extends HelpSlotProps {
   children: React.ReactNode;
-  helpText?: string;
-  helpAlert?: HelpBarAlert;
   actionDock?: React.ReactNode;
   console: React.ReactNode;
 }
 
 /** Active screen + help + compact action dock + docked console. */
-function CommandPane({ children, helpText, helpAlert, actionDock, console }: CommandPaneProps) {
+function CommandPane({ children, nextStrip, helpAlert, actionDock, console }: CommandPaneProps) {
   return (
     <div
       data-testid="deck-command-pane"
@@ -68,7 +66,7 @@ function CommandPane({ children, helpText, helpAlert, actionDock, console }: Com
       >
         {children}
       </ScrollRegion>
-      <HelpBar text={helpText} alert={helpAlert} />
+      <HelpSlot nextStrip={nextStrip} helpAlert={helpAlert} />
       {actionDock ? (
         <div
           data-testid="screen-action-dock"

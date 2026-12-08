@@ -238,7 +238,7 @@ describe('Cargo tab', () => {
 describe('Contract expiry alert', () => {
   const expired = { recentExpiredContracts: [NOTICE] };
 
-  it('replaces the help text with a dismissible warning carrying every detail', async () => {
+  it('replaces the Next strip with a dismissible warning carrying every detail', async () => {
     const dispatch = renderApp({ overrides: { ...expired, gamePhase: 'STAR_SYSTEM_HUB' } });
     const alert = screen.getByRole('alert');
     expect(screen.getByTestId('help-bar')).toBe(alert);

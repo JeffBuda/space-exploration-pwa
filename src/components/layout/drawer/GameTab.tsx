@@ -18,7 +18,7 @@ export interface GameTabProps {
   showWipFeatures?: boolean;
   /** Whether the screen help bar is visible. Default: true. */
   showHelpBar?: boolean;
-  /** Fired when the 'Show Help Bar' toggle is clicked. */
+  /** Fired when the 'Show Next Step' toggle is clicked. */
   onToggleShowHelpBar?: () => void;
 }
 
@@ -35,7 +35,7 @@ function HelpBarToggle({ showHelpBar, onToggleShowHelpBar }: HelpBarToggleProps)
       checked={showHelpBar}
       onChange={onToggleShowHelpBar}
       className="w-full"
-      label="Show Help Bar"
+      label="Show Next Step"
       switchClassName="min-h-[44px]"
       ariaChecked={showHelpBar}
     />

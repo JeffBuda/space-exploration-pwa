@@ -60,7 +60,6 @@ export function renderInstallGate(
     <div className="relative h-full w-full overflow-hidden bg-background">
       <Screen
         showStatusBar={false}
-        helpText={helpBar.text}
         tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
         actionDock={
           <InstallActionDock

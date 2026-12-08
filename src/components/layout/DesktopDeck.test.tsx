@@ -23,7 +23,7 @@ function renderDeck() {
     <DesktopDeck
       desktop={makeDesktop()}
       mapPane={<div data-testid="map">map</div>}
-      helpText="help"
+      nextStrip={{ title: 'Scan Cantor b', detail: 'New: Fe' }}
       actionDock={<button type="button">Dock</button>}
       console={<div data-testid="console">console</div>}
     >
