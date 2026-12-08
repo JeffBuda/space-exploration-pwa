@@ -8,7 +8,10 @@ import { pursuableStops } from './contractRules';
 import { deliverableHere } from './contracts';
 import { nextObjective, type Objective } from './objective';
 
-const SEEDS = ['sol-prime-001', '53', '259'];
+const SEEDS = ['sol-prime-001', '53', '259', '89'];
+
+/** Contracts end at Starports, so a hub holding one only shows up well into a run. */
+const CONTRACT_WALK_STEPS = 1200;
 
 function firstState(seed: string, wanted: (state: GameState) => boolean): GameState {
   let found: GameState | null = null;
@@ -22,9 +25,13 @@ function firstState(seed: string, wanted: (state: GameState) => boolean): GameSt
 function firstStateAnySeed(wanted: (state: GameState) => boolean): GameState {
   for (const seed of SEEDS) {
     let found: GameState | null = null;
-    walk(seed, (state) => {
-      if (found === null && wanted(state)) found = state;
-    });
+    walk(
+      seed,
+      (state) => {
+        if (found === null && wanted(state)) found = state;
+      },
+      CONTRACT_WALK_STEPS
+    );
     if (found !== null) return found;
   }
   throw new Error('no matching state in any seed');
