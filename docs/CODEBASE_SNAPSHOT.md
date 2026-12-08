@@ -11,6 +11,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/app/codexView.ts`
 - `src/app/nextStrip.ts`
 - `src/app/objectiveCopy.ts`
+- `src/app/portHub.ts`
 - `src/app/renderPhases.tsx`
 - `src/app/renderScreens.tsx`
 - `src/app/renderShell.tsx`
@@ -96,6 +97,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/map/ZoomControls.tsx`
 - `src/components/probes/ProbeLaunchPanel.tsx`
 - `src/components/screens/BodyInfoCard.tsx`
+- `src/components/screens/HubTile.tsx`
 - `src/components/screens/InstallScreen.tsx`
 - `src/components/screens/LandingScreen.tsx`
 - `src/components/screens/MiningCycle.tsx`
