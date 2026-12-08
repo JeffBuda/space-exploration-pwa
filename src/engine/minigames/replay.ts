@@ -57,15 +57,24 @@ interface Played<S extends SimState> {
   readonly trace: readonly MinigameTraceEntry[];
 }
 
+function eventsByStep(events: readonly MinigameInputEvent[]) {
+  const grouped = new Map<number, readonly MinigameInputEvent[]>();
+  for (const event of events) grouped.set(event.step, [...(grouped.get(event.step) ?? []), event]);
+  return grouped;
+}
+
 function playStep<C, S extends SimState, I>(
   sim: MinigameSim<C, S, I>,
   config: C,
-  log: MinigameLog,
+  due: ReadonlyMap<number, readonly MinigameInputEvent[]>,
   played: Played<S>
 ): Played<S> {
+  if (sim.isTerminal(played.run.state)) return played;
   const before = played.run.state;
-  const due = log.events.filter((event) => event.step === before.step);
-  const fed = due.reduce((run, event) => inputRun(run, event.input), played.run);
+  const fed = (due.get(before.step) ?? []).reduce(
+    (run, event) => inputRun(run, event.input),
+    played.run
+  );
   const run = stepRun(sim, config, fed);
   if (run.state.mode === before.mode) return { run, trace: played.trace };
   return { run, trace: [...played.trace, [before.step, before.mode, run.state.mode]] };
@@ -80,8 +89,9 @@ export function replayTo<C, S extends SimState, I>(
 ): MinigameVerdict & { readonly state: S } {
   const limit = Math.min(log.steps, sim.maxSteps, untilStep);
   const start: Played<S> = { run: startRun(sim, config), trace: [] };
+  const due = eventsByStep(log.events);
   const { run, trace } = Array.from({ length: Math.max(0, limit) }).reduce<Played<S>>(
-    (played) => playStep(sim, config, log, played),
+    (played) => playStep(sim, config, due, played),
     start
   );
   return {

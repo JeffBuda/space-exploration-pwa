@@ -25,6 +25,7 @@ describe('minigame session', () => {
       kind: 'SIGNAL_JAMMER',
       key: 's1::SIGNAL_JAMMER::a>b::1',
       attempt: 1,
+      context: 'a>b',
     });
     expect(first.minigames.attempts).toEqual({ 'SIGNAL_JAMMER::a>b': 1 });
   });

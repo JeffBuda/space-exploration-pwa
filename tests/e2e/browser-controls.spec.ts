@@ -23,6 +23,7 @@ import { pressDrawerTab } from './helpers/drawer';
 import type { GameState } from '../../src/lib/universe';
 import {
   JAMMER_RUN,
+  LANDER_RUN,
   holdMinigameClock,
   N1,
   N2,
@@ -78,15 +79,16 @@ test.describe('Action dock layout (iOS portrait 390x844)', () => {
   const cases: readonly { name: string; state: GameState; cta: string | RegExp }[] = [
     { name: 'STAR_SYSTEM_HUB', state: hubSeed, cta: /Spaceport/ },
     {
-      name: 'UNSAFE_RECOVERY',
+      name: 'MINING_PROBE_LANDER',
       state: {
         ...hubSeed,
-        gamePhase: 'UNSAFE_RECOVERY',
+        gamePhase: 'MINING_PROBE_LANDER',
         currentLocationId: UNSAFE.systemId,
         selectedBodyId: UNSAFE.body.id,
         scannedBodyIds: [UNSAFE.body.id],
+        minigames: LANDER_RUN,
       },
-      cta: 'Accept Tow to Spaceport',
+      cta: /Roll d100 instead/,
     },
     {
       name: 'PIRATE_ENCOUNTER',

@@ -13,7 +13,7 @@ import { MiningActionDock } from './MiningScreen';
 import { PirateLossActionDock } from './PirateLossScreen';
 import { PirateScreenActionDock } from './PirateScreen';
 import { StarTravelActionDock } from './StarTravelScreen';
-import { UnsafeRecoveryScreenActionDock } from './UnsafeRecoveryScreen';
+import { MiningProbeLanderActionDock } from './MiningProbeLanderScreen';
 import { VictoryActionDock } from './VictoryScreen';
 
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
@@ -104,11 +104,14 @@ describe('LandingApproachActionDock', () => {
 });
 
 describe('single-CTA docks', () => {
-  it('UnsafeRecoveryScreenActionDock: Accept Tow to Spaceport', async () => {
-    const onAccept = vi.fn();
-    render(<UnsafeRecoveryScreenActionDock onAccept={onAccept} />);
-    await click('Accept Tow to Spaceport');
-    expect(onAccept).toHaveBeenCalledTimes(1);
+  it('MiningProbeLanderActionDock: Abort Landing and the d100 roll', async () => {
+    const onAbort = vi.fn();
+    const onAcceptRoll = vi.fn();
+    render(<MiningProbeLanderActionDock onAbort={onAbort} onAcceptRoll={onAcceptRoll} />);
+    await click('Abort Landing');
+    await click(/Roll d100 instead \(50\+ lands\)/);
+    expect(onAbort).toHaveBeenCalledTimes(1);
+    expect(onAcceptRoll).toHaveBeenCalledTimes(1);
   });
 
   it('PirateLossActionDock: Continue Transit', async () => {

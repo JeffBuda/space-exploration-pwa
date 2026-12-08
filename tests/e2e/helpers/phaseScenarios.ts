@@ -4,13 +4,19 @@
  * (layout-audit.spec.ts) walk exactly the same screens.
  */
 import type { Page } from '@playwright/test';
-import { MINIGAMES, jammerConfigFor, type GameState } from '../../../src/lib/universe';
+import {
+  MINIGAMES,
+  jammerConfigFor,
+  landerContext,
+  type GameState,
+} from '../../../src/lib/universe';
 import {
   buildSeedState,
   getFirstNeighborId,
   getSafeSolBody,
   getSecondNeighborId,
   getUnsafeBody,
+  UAT_SEED,
 } from './universe';
 
 export const N1 = getFirstNeighborId();
@@ -34,13 +40,43 @@ export const JAMMER_RUN: GameState['minigames'] = {
   lastAssist: null,
 };
 
+/** The seeded key of the first landing attempt on the Unsafe body. */
+const LANDER_CONTEXT = landerContext(UNSAFE.body.id, UNSAFE.body);
+export const LANDER_KEY = `e2e::MINING_PROBE_LANDER::${LANDER_CONTEXT}::1`;
+
+/** An active Mining Probe Lander run on the Unsafe body; the key fixes its course and d100. */
+export const LANDER_RUN: GameState['minigames'] = {
+  attempts: {},
+  active: { kind: 'MINING_PROBE_LANDER', key: LANDER_KEY, attempt: 1, context: LANDER_CONTEXT },
+  lastAssist: null,
+};
+
+/** What the d100 assist rolls for the seeded landing. */
+export const LANDER_ASSIST = MINIGAMES.MINING_PROBE_LANDER.assistRoll(LANDER_KEY);
+
+/**
+ * Attempt counters that make the next landing on `body` a successful d100 roll, so a spec can
+ * descend to the lander and take the accessible route down deterministically.
+ */
+export function landingAssistWins(body: Parameters<typeof landerContext>[1] & { id: string }) {
+  const context = landerContext(body.id, body);
+  const counter = `MINING_PROBE_LANDER::${context}`;
+  for (let used = 0; used < 100; used += 1) {
+    const key = `${UAT_SEED}::${counter}::${String(used + 1)}`;
+    if (MINIGAMES.MINING_PROBE_LANDER.assistRoll(key).succeeded) {
+      return { attempts: { [counter]: used }, active: null, lastAssist: null };
+    }
+  }
+  throw new Error('no winning d100 landing in 100 attempts');
+}
+
 /**
  * A minigame sim plays in animation-frame time, so a geometry spec that lingers on its screen
  * would watch the run end. Handing every frame callback the same timestamp holds the run at
  * step 0 while real timers, transitions and the drawer keep working.
  */
 export async function holdMinigameClock(page: Page, phase: string): Promise<void> {
-  if (phase !== 'PIRATE_ENCOUNTER') return;
+  if (phase !== 'PIRATE_ENCOUNTER' && phase !== 'MINING_PROBE_LANDER') return;
   await page.addInitScript(() => {
     const original = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (callback) =>
@@ -133,13 +169,14 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
     dock: true,
   },
   {
-    name: 'UNSAFE_RECOVERY',
+    name: 'MINING_PROBE_LANDER',
     state: {
       ...hubSeed,
-      gamePhase: 'UNSAFE_RECOVERY',
+      gamePhase: 'MINING_PROBE_LANDER',
       currentLocationId: UNSAFE.systemId,
       selectedBodyId: UNSAFE.body.id,
       scannedBodyIds: [UNSAFE.body.id],
+      minigames: LANDER_RUN,
     },
     dock: true,
   },

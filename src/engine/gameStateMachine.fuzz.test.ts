@@ -299,12 +299,8 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   }),
   APPROACH_LANDING: bare('APPROACH_LANDING'),
   BACK_TO_SYSTEM: bare('BACK_TO_SYSTEM'),
-  ADVANCE_LANDING: ({ i }) => ({
-    type: 'ADVANCE_LANDING',
-    payload: { safety: i.flag ? 'Safe' : 'Unsafe' },
-  }),
+  ADVANCE_LANDING: bare('ADVANCE_LANDING'),
   ABORT_LANDING: bare('ABORT_LANDING'),
-  ACCEPT_TOW_RECOVERY: bare('ACCEPT_TOW_RECOVERY'),
   SELECT_MINING_ELEMENT: (c) => ({
     type: 'SELECT_MINING_ELEMENT',
     payload: { elementSymbol: symbolOf(c) },

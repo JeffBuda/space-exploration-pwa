@@ -9,7 +9,6 @@ import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
 import { getElementBySymbol } from '@/lib/game';
 import {
   DISCOVERY_CONSTANTS,
-  applyArrivalDiscovery,
   getKnownUniverseSubgraph,
   revealAdjacentOnSystemScan,
 } from './starMapDiscovery';
@@ -47,40 +46,6 @@ export function handleApproachLanding(state: GameState): GameState {
 
 export function handleBackToSystem(state: GameState): GameState {
   return { ...state, selectedBodyId: null, gamePhase: 'STAR_SYSTEM_HUB', scanRemainingSeconds: 0 };
-}
-
-// ── Landing approach ─────────────────────────────────────────────────────────
-
-export function handleAdvanceLanding(state: GameState, action: GameAction): GameState {
-  const safety = (action as { payload: { safety: 'Safe' | 'Unsafe' } }).payload.safety;
-  const nextPhase = safety === 'Safe' ? 'LANDED_MINING' : 'UNSAFE_RECOVERY';
-  const next: GameState = { ...state, gamePhase: nextPhase, descentRemainingSeconds: 0 };
-  // A Safe touchdown counts toward First Touchdown.
-  if (safety !== 'Safe') return next;
-  return { ...next, milestones: bumpMilestone(next.milestones, 'safeLandingsCount') };
-}
-
-export function handleAbortLanding(state: GameState): GameState {
-  return { ...state, gamePhase: 'ORBITING_BODY', descentRemainingSeconds: 0 };
-}
-
-// ── Unsafe recovery ──────────────────────────────────────────────────────────
-
-export function handleAcceptTowRecovery(state: GameState): GameState {
-  return {
-    ...state,
-    cargo: {},
-    currentLocationId: state.lastSpaceportSystemId,
-    ...applyArrivalDiscovery(
-      state.universeNodes,
-      state.revealedNodeIds,
-      state.lastSpaceportSystemId
-    ),
-    activeRoute: [],
-    activeHop: null,
-    ambushTriggeredThisLeg: false,
-    gamePhase: 'SPACEPORT_WELCOME',
-  };
 }
 
 // ── Landed mining ────────────────────────────────────────────────────────────

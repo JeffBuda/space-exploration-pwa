@@ -78,7 +78,7 @@ Each row has an ID, one sentence, a status, and a workstream. See `README.md` fo
 | INT-003 | `legalIntents(state)` must list what the player can do now. It must never return an empty list.               | PLANNED | W6  |
 | INT-004 | sb must have an intent for each of the 16 engine actions that it cannot run today.                            | PLANNED | W6  |
 | INT-005 | Read intents must run with no confirm. `spend` and `risky` intents must confirm. Reads must not change state. | PLANNED | W4  |
-| INT-006 | Dead-end phases (for example `PIRATE_LOSS`, `UNSAFE_RECOVERY`, `INSTALL_GATE`) must have a way out.           | PLANNED | W4  |
+| INT-006 | Dead-end phases (for example `PIRATE_LOSS`, `MINING_PROBE_LANDER`, `INSTALL_GATE`) must have a way out.       | PLANNED | W4  |
 
 ## DLG: Dialogue
 

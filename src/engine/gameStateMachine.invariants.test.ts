@@ -25,7 +25,9 @@ import {
   TOTAL_CODEX_ELEMENTS,
 } from './constants';
 import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
+import { landerContext } from './minigames/lander.binding';
 import { MINIGAMES } from './minigames/registry';
+import { crashProbe, landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
 import { FULL_PERIODIC_ELEMENTS } from './universeElements';
 import { generateUniverseFromSeed, type CelestialBody } from './universeGenerator';
@@ -58,7 +60,7 @@ const PHASE_TABLE: Record<GamePhase, true> = {
   PIRATE_LOSS: true,
   ORBITING_BODY: true,
   LANDING_APPROACH: true,
-  UNSAFE_RECOVERY: true,
+  MINING_PROBE_LANDER: true,
   LANDED_MINING: true,
   CODEX_VICTORY: true,
 };
@@ -277,13 +279,22 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
   }),
   ORBITING_BODY: orbiting({ cargo: { Fe: 4 }, credits: 50 }),
   LANDING_APPROACH: landing({ cargo: { Fe: 4 }, credits: 50 }),
-  UNSAFE_RECOVERY: make({
-    gamePhase: 'UNSAFE_RECOVERY',
+  MINING_PROBE_LANDER: make({
+    gamePhase: 'MINING_PROBE_LANDER',
     currentLocationId: UNSAFE.systemId,
     selectedBodyId: UNSAFE.body.id,
     scannedBodyIds: [UNSAFE.body.id],
     cargo: { Fe: 4 },
     credits: 50,
+    minigames: {
+      ...INITIAL_MINIGAMES,
+      active: {
+        kind: 'MINING_PROBE_LANDER',
+        key: 'invariants::lander::1',
+        attempt: 1,
+        context: landerContext(UNSAFE.body.id, UNSAFE.body),
+      },
+    },
   }),
   LANDED_MINING: mining({ cargo: { Fe: 4 }, credits: 50 }),
   CODEX_VICTORY: make({
@@ -346,9 +357,8 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   START_OR_ADVANCE_SCAN: { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: SAFE.body.id } },
   APPROACH_LANDING: { type: 'APPROACH_LANDING' },
   BACK_TO_SYSTEM: { type: 'BACK_TO_SYSTEM' },
-  ADVANCE_LANDING: { type: 'ADVANCE_LANDING', payload: { safety: 'Safe' } },
+  ADVANCE_LANDING: { type: 'ADVANCE_LANDING' },
   ABORT_LANDING: { type: 'ABORT_LANDING' },
-  ACCEPT_TOW_RECOVERY: { type: 'ACCEPT_TOW_RECOVERY' },
   SELECT_MINING_ELEMENT: { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } },
   ADVANCE_MINING: {
     type: 'ADVANCE_MINING',
@@ -426,9 +436,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (46 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(46);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(46);
+  it('the action table covers the whole GameAction union (45 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(45);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(45);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -476,19 +486,20 @@ describe('GamePhase reachability (all 13 phases)', () => {
     expect(s.scannedBodyIds).toContain(SAFE.body.id);
     s = go(s, { type: 'APPROACH_LANDING' });
     expect(s.gamePhase).toBe('LANDING_APPROACH');
-    s = go(s, { type: 'ADVANCE_LANDING', payload: { safety: 'Safe' } });
+    s = go(s, { type: 'ADVANCE_LANDING' });
+    expect(s.gamePhase).toBe('MINING_PROBE_LANDER');
+    s = record(landProbe(s));
     expect(s.gamePhase).toBe('LANDED_MINING');
     s = go(s, mine(3, 26));
     s = go(s, { type: 'TAKE_OFF' });
     expect(s.gamePhase).toBe('ORBITING_BODY');
 
-    // Unsafe landing → tow recovery
+    // A crashed landing returns the probe to orbit
     s = go(s, { type: 'APPROACH_LANDING' });
-    s = go(s, { type: 'ADVANCE_LANDING', payload: { safety: 'Unsafe' } });
-    expect(s.gamePhase).toBe('UNSAFE_RECOVERY');
-    s = go(s, { type: 'ACCEPT_TOW_RECOVERY' });
-    expect(s.gamePhase).toBe('SPACEPORT_WELCOME');
-    expect(s.cargo).toEqual({});
+    s = go(s, { type: 'ADVANCE_LANDING' });
+    expect(s.gamePhase).toBe('MINING_PROBE_LANDER');
+    s = record(crashProbe(s));
+    expect(s.gamePhase).toBe('ORBITING_BODY');
 
     // Warp sol → A (pirate-immune), then A → B with an ambush
     s = go(s, { type: 'UNDOCK_TO_ORBIT' });
@@ -938,13 +949,14 @@ describe('TICK', () => {
       expect(r.gamePhase).toBe('LANDING_APPROACH');
     });
 
-    it('completes on a Safe body → LANDED_MINING', () => {
+    it('completes on a Safe body → MINING_PROBE_LANDER with a Safe attempt', () => {
       const r = run(landing({ descentRemainingSeconds: 2 }), tick(5));
-      expect(r.gamePhase).toBe('LANDED_MINING');
+      expect(r.gamePhase).toBe('MINING_PROBE_LANDER');
       expect(r.descentRemainingSeconds).toBe(0);
+      expect(r.minigames.active?.context).toBe(landerContext(SAFE.body.id, SAFE.body));
     });
 
-    it('completes on an Unsafe body → UNSAFE_RECOVERY', () => {
+    it('completes on an Unsafe body → MINING_PROBE_LANDER with an Unsafe attempt', () => {
       const r = run(
         landing({
           currentLocationId: UNSAFE.systemId,
@@ -953,15 +965,17 @@ describe('TICK', () => {
         }),
         tick(5)
       );
-      expect(r.gamePhase).toBe('UNSAFE_RECOVERY');
+      expect(r.gamePhase).toBe('MINING_PROBE_LANDER');
+      expect(r.minigames.active?.context).toBe(landerContext(UNSAFE.body.id, UNSAFE.body));
     });
 
-    it('treats an unknown body as Safe', () => {
+    it('treats an unknown body as a Safe planet', () => {
       const r = run(
         landing({ selectedBodyId: 'no-such-body', descentRemainingSeconds: 1 }),
         tick(5)
       );
-      expect(r.gamePhase).toBe('LANDED_MINING');
+      expect(r.gamePhase).toBe('MINING_PROBE_LANDER');
+      expect(r.minigames.active?.context).toBe('no-such-body|Safe|planet');
     });
   });
 
@@ -1036,14 +1050,16 @@ describe('TIME_SKIP_CLICK', () => {
     expect(done.scannedBodyIds).toEqual([SAFE.body.id]);
   });
 
-  it('LANDING_APPROACH: finishes Safe → LANDED_MINING and Unsafe → UNSAFE_RECOVERY', () => {
-    expect(run(landing({ descentRemainingSeconds: 1 }), skip(5)).gamePhase).toBe('LANDED_MINING');
+  it('LANDING_APPROACH: finishing the descent hands over to the lander on any body', () => {
+    expect(run(landing({ descentRemainingSeconds: 1 }), skip(5)).gamePhase).toBe(
+      'MINING_PROBE_LANDER'
+    );
     const unsafe = landing({
       currentLocationId: UNSAFE.systemId,
       selectedBodyId: UNSAFE.body.id,
       descentRemainingSeconds: 1,
     });
-    expect(run(unsafe, skip(5)).gamePhase).toBe('UNSAFE_RECOVERY');
+    expect(run(unsafe, skip(5)).gamePhase).toBe('MINING_PROBE_LANDER');
   });
 
   it.each(
@@ -1323,39 +1339,15 @@ describe('BACK_TO_SYSTEM / ABORT_LANDING / TAKE_OFF', () => {
 });
 
 describe('ADVANCE_LANDING', () => {
-  it("'Safe' → LANDED_MINING, descent cleared", () => {
-    const r = run(landing(), { type: 'ADVANCE_LANDING', payload: { safety: 'Safe' } });
-    expect(r).toMatchObject({ gamePhase: 'LANDED_MINING', descentRemainingSeconds: 0 });
+  it('hands the descent to the lander and burns an attempt, descent cleared', () => {
+    const r = run(landing(), { type: 'ADVANCE_LANDING' });
+    expect(r).toMatchObject({ gamePhase: 'MINING_PROBE_LANDER', descentRemainingSeconds: 0 });
+    expect(r.minigames.active?.kind).toBe('MINING_PROBE_LANDER');
+    expect(Object.values(r.minigames.attempts)).toEqual([1]);
   });
-  it("'Unsafe' → UNSAFE_RECOVERY, descent cleared", () => {
-    const r = run(landing(), { type: 'ADVANCE_LANDING', payload: { safety: 'Unsafe' } });
-    expect(r).toMatchObject({ gamePhase: 'UNSAFE_RECOVERY', descentRemainingSeconds: 0 });
-  });
-});
-
-describe('ACCEPT_TOW_RECOVERY', () => {
-  it('wipes cargo, returns to the last spaceport, clears route/hop, keeps credits & codex', () => {
-    const state = make({
-      gamePhase: 'UNSAFE_RECOVERY',
-      currentLocationId: UNSAFE.systemId,
-      lastSpaceportSystemId: PORT_NODE,
-      cargo: { Fe: 9, Au: 1 },
-      credits: 77,
-      discoveredElementIds: [26, 79],
-      activeRoute: [NODE_A],
-      activeHop: hop(NODE_A, NODE_B),
-      ambushTriggeredThisLeg: true,
-    });
-    const r = run(state, { type: 'ACCEPT_TOW_RECOVERY' });
-    expect(r.gamePhase).toBe('SPACEPORT_WELCOME');
-    expect(r.cargo).toEqual({});
-    expect(r.currentLocationId).toBe(PORT_NODE);
-    expect(r.activeRoute).toEqual([]);
-    expect(r.activeHop).toBeNull();
-    expect(r.ambushTriggeredThisLeg).toBe(false);
-    expect(r.credits).toBe(77);
-    expect(r.discoveredElementIds).toEqual([26, 79]);
-    expect(r.revealedNodeIds).toContain(PORT_NODE);
+  it('is ignored outside the landing approach', () => {
+    const state = orbiting();
+    expect(run(state, { type: 'ADVANCE_LANDING' })).toBe(state);
   });
 });
 
@@ -2052,16 +2044,6 @@ describe('regression: TICK arrival records lastSpaceportSystemId', () => {
     expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(r.lastSpaceportSystemId).toBe('sol');
   });
-
-  it('a tow after a tick arrival returns to that newly recorded spaceport', () => {
-    const docked = run(finishing(PORT_NODE), tick(1));
-    const stranded = {
-      ...docked,
-      gamePhase: 'UNSAFE_RECOVERY' as const,
-      currentLocationId: NODE_A,
-    };
-    expect(run(stranded, { type: 'ACCEPT_TOW_RECOVERY' }).currentLocationId).toBe(PORT_NODE);
-  });
 });
 
 describe('regression: ACKNOWLEDGE_PIRATE_LOSS hop completion records lastSpaceportSystemId', () => {
@@ -2108,16 +2090,6 @@ describe('regression: ACKNOWLEDGE_PIRATE_LOSS hop completion records lastSpacepo
     const r = run(finished(10), ack(true));
     expect(r.gamePhase).toBe('IN_TRANSIT');
     expect(r.lastSpaceportSystemId).toBe('sol');
-  });
-
-  it('a tow after a pirate-loss arrival returns to the newly recorded spaceport', () => {
-    const docked = run(finished(0), ack(true));
-    const stranded = {
-      ...docked,
-      gamePhase: 'UNSAFE_RECOVERY' as const,
-      currentLocationId: NODE_A,
-    };
-    expect(run(stranded, { type: 'ACCEPT_TOW_RECOVERY' }).currentLocationId).toBe(PORT_NODE);
   });
 });
 

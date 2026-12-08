@@ -12,7 +12,7 @@ import { MINIGAMES } from '@/engine/minigames/registry';
  * signal: update this constant on purpose and say why in the PR. The unit test checks it in
  * Node and tests/e2e/determinism.spec.ts checks it in Chromium and WebKit.
  */
-export const MINIGAME_GOLDEN_HASH = '358c896c';
+export const MINIGAME_GOLDEN_HASH = '6ae573ad';
 
 const KEY_COUNT = 40;
 

@@ -8,6 +8,7 @@ import { createInitialGameState, gameReducer } from './gameStateMachine';
 import type { ActiveHop, GameState } from './gameStateMachine.types';
 import { resolveOfflineProgression } from './offlineProgression';
 import { INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
+import { crashProbe, landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
 
 const LAST_SAVED_MS = 1_700_000_000_000;
@@ -101,18 +102,12 @@ describe('warp time and non-Sol arrival', () => {
 });
 
 describe('event counters', () => {
-  it('counts a safe touchdown only when the landing is Safe', () => {
+  it('counts a touchdown only when the probe lands', () => {
     const landing: GameState = { ...createInitialGameState('s'), gamePhase: 'LANDING_APPROACH' };
-    const safe = gameReducer(landing, {
-      type: 'ADVANCE_LANDING',
-      payload: { safety: 'Safe' },
-    });
-    const unsafe = gameReducer(landing, {
-      type: 'ADVANCE_LANDING',
-      payload: { safety: 'Unsafe' },
-    });
-    expect(safe.milestones.safeLandingsCount).toBe(1);
-    expect(unsafe.milestones.safeLandingsCount).toBe(0);
+    const lander = gameReducer(landing, { type: 'ADVANCE_LANDING' });
+    expect(lander.milestones.safeLandingsCount).toBe(0);
+    expect(landProbe(lander).milestones.safeLandingsCount).toBe(1);
+    expect(crashProbe(lander).milestones.safeLandingsCount).toBe(0);
   });
 
   it('counts a pirate evasion only when the player breaks free', () => {

@@ -1,6 +1,6 @@
 /** Leaf types shared by every arcade minigame (no imports, so every layer may use them). */
 
-export type MinigameKind = 'SIGNAL_JAMMER';
+export type MinigameKind = 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER';
 
 /** One input the UI logged: `input` is a short list of integers, applied before `step` runs. */
 export interface MinigameInputEvent {
@@ -37,6 +37,8 @@ export interface ActiveMinigame {
   readonly kind: MinigameKind;
   readonly key: string;
   readonly attempt: number;
+  /** What the attempt is for (a lane, a body); counts attempts apart. Absent in older saves. */
+  readonly context?: string;
 }
 
 /** A deterministic d100 assist roll (1..100). */
@@ -46,6 +48,14 @@ export interface AssistRoll {
   readonly succeeded: boolean;
 }
 
+/** How the latest minigame ended: `finalMode` is the sim's last mode, or ASSIST for a d100 roll. */
+export interface MinigameResult {
+  readonly kind: MinigameKind;
+  readonly context: string;
+  readonly won: boolean;
+  readonly finalMode: string;
+}
+
 /** Everything the engine keeps about minigames; the sims themselves live only in the UI and replay. */
 export interface MinigamesState {
   /** Attempts per `kind::lane`; bounded by the number of lanes. */
@@ -53,4 +63,6 @@ export interface MinigamesState {
   readonly active: ActiveMinigame | null;
   /** The roll of the latest accepted assist; cleared when the next minigame starts. */
   readonly lastAssist: AssistRoll | null;
+  /** How the latest minigame ended; cleared when the next one starts. Absent in older saves. */
+  readonly lastResult?: MinigameResult | null;
 }

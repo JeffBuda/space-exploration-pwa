@@ -18,3 +18,4 @@ export { computeRouteSummary } from '../engine/routeEngine';
 export { getAvailableContractsForPort } from '../engine/contractEngine';
 export { MINIGAMES } from '../engine/minigames/registry';
 export { jammerConfigFor } from '../engine/minigames/signalJammer.binding';
+export { landerContext } from '../engine/minigames/lander.binding';

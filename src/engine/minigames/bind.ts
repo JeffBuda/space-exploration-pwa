@@ -3,7 +3,7 @@
  * binding, so the reducer, registry and bot can use every minigame without casts.
  */
 import { createScopedRng, randomIntInclusive } from '../codexNaming';
-import type { GamePhase } from '../gameStateMachine.types';
+import type { GamePhase, GameState } from '../gameStateMachine.types';
 import type {
   AssistRoll,
   MinigameKind,
@@ -31,12 +31,18 @@ export interface MinigameDef<C, S extends SimState, I> {
   readonly configFor: (key: string) => C;
   /** The oracle: inputs that win the attempt (used by the bot and the tests). */
   readonly solve: (config: C) => readonly PlannedInput<I>[];
+  /** The phase change and rewards of winning (the reducer has already cleared the active run). */
+  readonly onWin: (state: GameState) => GameState;
+  /** The phase change and costs of losing (the reducer has already cleared the active run). */
+  readonly onLose: (state: GameState) => GameState;
 }
 
 export interface MinigameBinding {
   readonly kind: MinigameKind;
   readonly phase: GamePhase;
   readonly assistThreshold: number;
+  readonly onWin: (state: GameState) => GameState;
+  readonly onLose: (state: GameState) => GameState;
   readonly transitions: readonly MinigameTransition[];
   /** Replays an untrusted log for the attempt `key`; junk is a loss. */
   readonly judge: (key: string, log: unknown) => MinigameVerdict;
@@ -52,6 +58,8 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
     kind: def.kind,
     phase: def.phase,
     assistThreshold: def.assistThreshold,
+    onWin: def.onWin,
+    onLose: def.onLose,
     transitions: sim.transitions,
     judge: (key, log) => replay(sim, def.configFor(key), normalizeLog(log, sim.maxSteps)),
     solve: (key) => {

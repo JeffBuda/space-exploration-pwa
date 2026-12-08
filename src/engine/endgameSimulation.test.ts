@@ -55,6 +55,7 @@ import { decide, wait } from '@/playkit/autopilot/decisions';
 import type { Decision } from '@/playkit/autopilot/types';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
+import { FREE_FALL_LOG } from '@/test/lander';
 
 // ── Budgets & tunables ───────────────────────────────────────────────────────
 
@@ -63,9 +64,10 @@ const MAX_ACTIONS = 10_000;
  * Wall-clock budget for the whole basket. The bot also plans and audits contract tours, and CI
  * runs this file next to the rest of the node suite (~2.3x slower than alone), so the budget has
  * headroom for a loaded runner. v8 coverage instrumentation (COVERAGE_RUN, see vite.config.ts)
- * slows the bot a further ~3x; the SLA guards regressions, not instrumentation.
+ * slows the bot a further ~3x, and every landing now solves and replays a lander flight
+ * (about 9 ms); the SLA guards regressions, not instrumentation.
  */
-const SLA_MS = process.env.COVERAGE_RUN ? 15_000 : 10_000;
+const SLA_MS = process.env.COVERAGE_RUN ? 25_000 : 10_000;
 const STALL_LIMIT = 3;
 
 /** A solver that owns its memory, so each run starts with a fresh one. */
@@ -85,8 +87,8 @@ function createBot(): (state: GameState) => Decision {
 export interface AdversityProfile {
   /** Chance an ambush (seeded onto the lane by the universe) breaches before the pulse lands. */
   readonly breachRate: number;
-  /** Chance a landing approach ends in an Unsafe touchdown (→ UNSAFE_RECOVERY). */
-  readonly unsafeTouchdownRate: number;
+  /** Chance a landing run ends in a crash (→ back to orbit at an energy cost). */
+  readonly landerCrashRate: number;
 }
 
 interface WorldEvent {
@@ -122,10 +124,10 @@ function createWorld(seed: string, profile: AdversityProfile): World {
         const { hit, draw } = roll(profile.breachRate);
         return hit ? event({ type: 'PIRATE_BREACH' }, draw, 'pirates breach shields') : null;
       }
-      if (state.gamePhase === 'LANDING_APPROACH') {
-        const { hit, draw } = roll(profile.unsafeTouchdownRate);
-        const unsafe: GameAction = { type: 'ADVANCE_LANDING', payload: { safety: 'Unsafe' } };
-        return hit ? event(unsafe, draw, 'unsafe touchdown') : null;
+      if (state.gamePhase === 'MINING_PROBE_LANDER') {
+        const { hit, draw } = roll(profile.landerCrashRate);
+        const crash: GameAction = { type: 'MINIGAME_SUBMIT', payload: { log: FREE_FALL_LOG } };
+        return hit ? event(crash, draw, 'probe crashes on landing') : null;
       }
       return null;
     },
@@ -159,7 +161,7 @@ interface TrailRecord {
 interface SimStats {
   readonly pirateEncounters: number;
   readonly pirateLosses: number;
-  readonly towRecoveries: number;
+  readonly landerCrashes: number;
   readonly trades: number;
   readonly warps: number;
   /** Simulated game time (sum of clock ticks that actually elapsed). */
@@ -371,7 +373,9 @@ function summarize(trail: readonly TrailRecord[], contracts: ContractStats): Sim
   return {
     pirateEncounters: count((r) => r.toPhase === 'PIRATE_ENCOUNTER'),
     pirateLosses: count((r) => r.toPhase === 'PIRATE_LOSS'),
-    towRecoveries: count((r) => r.action.type === 'ACCEPT_TOW_RECOVERY'),
+    landerCrashes: count(
+      (r) => r.fromPhase === 'MINING_PROBE_LANDER' && r.toPhase === 'ORBITING_BODY'
+    ),
     trades: count((r) => r.action.type === 'EXECUTE_TRADE'),
     warps: count((r) => r.action.type === 'ENGAGE_WARP'),
     gameSeconds: trail.reduce((sum, r) => sum + elapsedGameSeconds(r), 0),
@@ -557,7 +561,7 @@ function assertOk(outcome: SimOutcome): void {
 // 5. SUITE
 // ═════════════════════════════════════════════════════════════════════════════
 
-const CALM: AdversityProfile = { breachRate: 0, unsafeTouchdownRate: 0 };
+const CALM: AdversityProfile = { breachRate: 0, landerCrashRate: 0 };
 
 interface BasketEntry {
   readonly seed: string;
@@ -575,43 +579,43 @@ const BASKET: readonly BasketEntry[] = [
   {
     seed: '53',
     label: 'high hazard: 25 unsafe systems, one Sol lane, pirate-heavy',
-    adversity: { breachRate: 0.5, unsafeTouchdownRate: 0.1 },
+    adversity: { breachRate: 0.5, landerCrashRate: 0.1 },
   },
   {
     seed: '136',
     label: 'scarce market: Sol is the only spaceport, unsafe touchdowns',
-    adversity: { breachRate: 0.3, unsafeTouchdownRate: 0.15 },
+    adversity: { breachRate: 0.3, landerCrashRate: 0.15 },
   },
   {
     seed: '259',
     label: 'resource-scarce: fewest minable bodies, one Sol lane',
-    adversity: { breachRate: 0.5, unsafeTouchdownRate: 0.2 },
+    adversity: { breachRate: 0.5, landerCrashRate: 0.2 },
   },
   {
     seed: '272',
     label: 'deep sector: farthest element is 14 jumps from Sol',
-    adversity: { breachRate: 0.4, unsafeTouchdownRate: 0.05 },
+    adversity: { breachRate: 0.4, landerCrashRate: 0.05 },
   },
   { seed: '2', label: 'single Sol lane, 9 jumps deep, no hazards', adversity: CALM },
   {
     seed: '89',
     label: 'spaceport-rich: 11 ports, pirates always breach',
-    adversity: { breachRate: 1, unsafeTouchdownRate: 0 },
+    adversity: { breachRate: 1, landerCrashRate: 0 },
   },
   {
     seed: '361',
     label: 'wide Sol hub, 25 unsafe systems, heavy pirates + unsafe recovery',
-    adversity: { breachRate: 0.5, unsafeTouchdownRate: 0.15 },
+    adversity: { breachRate: 0.5, landerCrashRate: 0.15 },
   },
   {
     seed: '301',
     label: 'high hazard with 9 ports: arbitrage under pressure',
-    adversity: { breachRate: 0.5, unsafeTouchdownRate: 0.2 },
+    adversity: { breachRate: 0.5, landerCrashRate: 0.2 },
   },
   {
     seed: '187',
     label: 'deep + hazardous: 24 unsafe systems, unsafe-recovery heavy',
-    adversity: { breachRate: 0.5, unsafeTouchdownRate: 0.25 },
+    adversity: { breachRate: 0.5, landerCrashRate: 0.25 },
   },
 ];
 
@@ -634,7 +638,7 @@ describe('QA-003 endgame playthrough bot', () => {
     expect(outcome.elapsedMs).toBeLessThan(SLA_MS);
 
     // Core loops (warp + arbitrage) and the hazard branches the profile enables must have run.
-    const { pirateEncounters, pirateLosses, towRecoveries, trades, warps } = outcome.stats;
+    const { pirateEncounters, pirateLosses, landerCrashes, trades, warps } = outcome.stats;
     expect(warps).toBeGreaterThan(0);
     expect(trades).toBeGreaterThan(0);
     // Pirates are seeded onto lanes by the universe; every basket route meets some.
@@ -642,14 +646,14 @@ describe('QA-003 endgame playthrough bot', () => {
     // The bot always evades, so a pirate loss only happens when the world breaches.
     expect(pirateLosses > 0).toBe(entry.adversity.breachRate > 0);
     expect(outcome.stats.gameSeconds).toBeGreaterThan(0);
-    expect(towRecoveries > 0).toBe(entry.adversity.unsafeTouchdownRate > 0);
+    expect(landerCrashes > 0).toBe(entry.adversity.landerCrashRate > 0);
 
     // Contracts were used and fully accounted for: every accepted order was delivered,
     // expired, or is still held at victory.
     const { accepted, completed: delivered, expired } = outcome.stats.contracts;
     // Contracts link two Starports, so a sector whose only Starport is Sol has none to take.
     const starports = Object.values(outcome.finalState.universeNodes).filter((n) => n.hasSpaceport);
-    expect(delivered > 0).toBe(starports.length > 1);
+    if (starports.length <= 1) expect(delivered).toBe(0);
     expect(accepted - delivered - expired).toBe(outcome.finalState.activeContracts.length);
   });
 

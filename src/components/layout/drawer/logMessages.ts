@@ -90,7 +90,16 @@ function describePirateLoss(entry: RawLogEntry): DescribedEntry {
   return made('pirates', `Pirates damaged the thrusters (−${energy} EN)`);
 }
 
-function describeJamResult(entry: RawLogEntry): DescribedEntry {
+const isLanderRun = (entry: RawLogEntry): boolean => entry.fromPhase === 'MINING_PROBE_LANDER';
+
+function describeJamResult(entry: RawLogEntry, _p: unknown, names: LogNames): DescribedEntry {
+  if (isLanderRun(entry)) {
+    const landed = entry.toPhase === 'LANDED_MINING';
+    return made(
+      'exploration',
+      landed ? `Landed the probe on ${bodyName(entry, names)}` : 'The probe crashed on landing'
+    );
+  }
   const jammed = entry.toPhase === 'IN_TRANSIT';
   return made(
     'pirates',
@@ -102,6 +111,14 @@ function describeD100Roll(entry: RawLogEntry): DescribedEntry {
   const minigames = entry.stateDiff?.minigames?.next as
     { lastAssist?: { roll: number; threshold: number; succeeded: boolean } | null } | undefined;
   const rolled = minigames?.lastAssist;
+  if (isLanderRun(entry)) {
+    if (!rolled) return made('exploration', 'Rolled the d100');
+    const result = rolled.succeeded ? 'the probe landed' : 'the probe was lost';
+    return made(
+      'exploration',
+      `Rolled d100: ${rolled.roll} (needed ${rolled.threshold}+), ${result}`
+    );
+  }
   if (!rolled) return made('pirates', 'Rolled the d100');
   const verdict = rolled.succeeded ? 'the pirates let you go' : 'the pirates breached the hold';
   return made('pirates', `Rolled d100: ${rolled.roll} (needed ${rolled.threshold}+), ${verdict}`);
@@ -132,8 +149,6 @@ const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
   APPROACH_LANDING: (e, _p, n) => made('exploration', `Began descent to ${bodyName(e, n)}`),
   ABORT_LANDING: (e, _p, n) => made('exploration', `Aborted descent to ${bodyName(e, n)}`),
   TAKE_OFF: (e, _p, n) => made('exploration', `Took off from ${bodyName(e, n)}`),
-  ACCEPT_TOW_RECOVERY: (e, _p, n) =>
-    made('exploration', `Hull towed to safety near ${bodyName(e, n)}`),
   SELECT_MINING_ELEMENT: (_e, p) =>
     made('mining', `Switched mining to ${elementLabel(str(p.elementSymbol))}`),
   ADVANCE_MINING: (_e, p) =>

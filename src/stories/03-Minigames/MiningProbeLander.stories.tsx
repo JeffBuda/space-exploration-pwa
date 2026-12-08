@@ -1,0 +1,103 @@
+import type { Meta, StoryObj } from '@storybook/react';
+import { LanderContainer } from '@/app/LanderContainer';
+import { MiningProbeLanderScreen } from '@/components/screens/MiningProbeLanderScreen';
+import { landerConfigFor } from '@/engine/minigames/lander.binding';
+import { LANDER_SIM, landerAltitudeMeters } from '@/engine/minigames/lander.sim';
+import type { LanderSimState } from '@/engine/minigames/lander.types';
+import type { FrameSource } from '@/lib/frameSource';
+import { toTelemetry } from '@/lib/landerView';
+import { noop } from '@/lib/noop';
+
+const FROZEN_FRAMES: FrameSource = { subscribe: () => noop };
+const SAFE_KEY = 'story::MINING_PROBE_LANDER::b|Safe|planet::1';
+const UNSAFE_KEY = 'story::MINING_PROBE_LANDER::b|Unsafe|moon::1';
+
+const meta: Meta<typeof MiningProbeLanderScreen> = {
+  title: '03-Minigames/Mining Probe Lander',
+  component: MiningProbeLanderScreen,
+  tags: ['autodocs'],
+  parameters: {
+    layout: 'fullscreen',
+    viewport: { defaultViewport: 'iphone14' },
+    docs: {
+      description: {
+        component:
+          'The Mining Probe Lander minigame: steer the probe onto a flat pad within the speed limits. The sim runs locally at a fixed 60 Hz step and logs only thruster changes; the reducer replays the log and decides. The d100 roll in the action dock is the text alternative. These stories freeze the run so every state is reproducible.',
+      },
+    },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof MiningProbeLanderScreen>;
+
+function props(key: string, safety: 'Safe' | 'Unsafe', patch: Partial<LanderSimState> = {}) {
+  const config = landerConfigFor(key);
+  const state: LanderSimState = { ...LANDER_SIM.init(config), ...patch };
+  return {
+    bodyName: 'Landau c-1',
+    safety,
+    config,
+    state,
+    telemetry: toTelemetry(state, landerAltitudeMeters(config, state)),
+    thrust: { left: 0, right: 0, up: 0 },
+    onStep: () => noop,
+    onLaunch: noop,
+    onHold: noop,
+    onContinue: noop,
+  } as const;
+}
+
+export const Briefing: Story = {
+  name: '01 Briefing (Safe)',
+  render: () => <MiningProbeLanderScreen {...props(SAFE_KEY, 'Safe')} stage="ready" />,
+};
+
+export const UnsafeBriefing: Story = {
+  name: '02 Briefing (Unsafe moon)',
+  render: () => <MiningProbeLanderScreen {...props(UNSAFE_KEY, 'Unsafe')} stage="ready" />,
+};
+
+export const Burning: Story = {
+  name: '03 Main thruster burning',
+  render: () => (
+    <MiningProbeLanderScreen
+      {...props(SAFE_KEY, 'Safe', { up: 1, vy: 9000, fuel: 62_000 })}
+      thrust={{ left: 0, right: 0, up: 1 }}
+      stage="flying"
+    />
+  ),
+};
+
+export const Landed: Story = {
+  name: '04 Landed',
+  render: () => (
+    <MiningProbeLanderScreen
+      {...props(SAFE_KEY, 'Safe', { mode: 'LANDED', vy: 3000, vx: 800 })}
+      stage="ended"
+    />
+  ),
+};
+
+export const Crashed: Story = {
+  name: '05 Crashed',
+  render: () => (
+    <MiningProbeLanderScreen
+      {...props(UNSAFE_KEY, 'Unsafe', { mode: 'CRASHED_IMPACT', vy: 21_000 })}
+      stage="ended"
+    />
+  ),
+};
+
+export const FrozenLiveRun: Story = {
+  name: '06 Live run (frozen clock)',
+  render: () => (
+    <LanderContainer
+      runKey={SAFE_KEY}
+      bodyName="Landau c-1"
+      safety="Safe"
+      dispatch={noop}
+      frames={FROZEN_FRAMES}
+    />
+  ),
+};

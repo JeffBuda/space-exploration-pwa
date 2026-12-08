@@ -35,7 +35,7 @@ export type GamePhase =
   | 'PIRATE_LOSS'
   | 'ORBITING_BODY'
   | 'LANDING_APPROACH'
-  | 'UNSAFE_RECOVERY'
+  | 'MINING_PROBE_LANDER'
   | 'LANDED_MINING'
   | 'CODEX_VICTORY';
 
@@ -237,9 +237,8 @@ export type GameAction =
   | { type: 'START_OR_ADVANCE_SCAN'; payload: { bodyId: string } }
   | { type: 'APPROACH_LANDING' }
   | { type: 'BACK_TO_SYSTEM' }
-  | { type: 'ADVANCE_LANDING'; payload: { safety: 'Safe' | 'Unsafe' } }
+  | { type: 'ADVANCE_LANDING' }
   | { type: 'ABORT_LANDING' }
-  | { type: 'ACCEPT_TOW_RECOVERY' }
   | { type: 'SELECT_MINING_ELEMENT'; payload: { elementSymbol: string } }
   | {
       type: 'ADVANCE_MINING';

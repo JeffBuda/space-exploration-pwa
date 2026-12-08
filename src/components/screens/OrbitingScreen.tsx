@@ -23,6 +23,8 @@ export interface OrbitingScreenProps {
   scanComplete: boolean;
   /** Remaining seconds until scan completes. */
   scanRemainingSeconds: number;
+  /** Why the last landing attempt on this body was lost, shown until the next descent. */
+  landerNotice?: string;
 }
 
 function BodyClassification({ safety }: { safety: 'safe' | 'unsafe' }) {
@@ -37,6 +39,14 @@ function BodyClassification({ safety }: { safety: 'safe' | 'unsafe' }) {
     <StatusBadge tone="success" compact>
       <Shield className="h-3 w-3" /> Safe
     </StatusBadge>
+  );
+}
+
+function LanderNotice({ text }: { text: string }) {
+  return (
+    <div role="status" className="w-full rounded-lg border border-danger bg-danger-bg p-3">
+      <p className="text-xs font-medium text-danger">{text}</p>
+    </div>
   );
 }
 
@@ -143,6 +153,7 @@ export function OrbitingScreen({
   scanProgress,
   scanComplete,
   scanRemainingSeconds,
+  landerNotice,
 }: OrbitingScreenProps) {
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
@@ -150,6 +161,8 @@ export function OrbitingScreen({
         <h2 className="text-lg font-bold text-foreground">{bodyName}</h2>
         {isScanned && safety ? <BodyClassification safety={safety} /> : null}
       </div>
+
+      {landerNotice ? <LanderNotice text={landerNotice} /> : null}
 
       {!isScanned ? (
         <PreScanPanel
