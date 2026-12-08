@@ -92,7 +92,7 @@ export function ScreenColumn({
   return (
     <div data-testid="screen-stage" className="relative flex min-h-0 flex-1 flex-col">
       <ScreenMain covered={covered}>{children}</ScreenMain>
-      <HelpSlot nextStrip={nextStrip} helpAlert={helpAlert} />
+      <HelpSlot nextStrip={nextStrip} helpAlert={helpAlert} covered={covered} />
       {actionDock ? (
         <div
           data-testid="screen-action-dock"

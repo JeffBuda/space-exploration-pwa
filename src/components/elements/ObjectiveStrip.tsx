@@ -10,6 +10,8 @@ export interface ObjectiveStripProps {
   detail: string;
   /** Present when tapping the strip takes the player somewhere; absent renders a plain note. */
   onPress?: () => void;
+  /** True while an overlay covers the screen, so the strip cannot be reached through it. */
+  inert?: boolean;
   className?: string;
 }
 
@@ -29,7 +31,7 @@ function StripText({ title, detail }: Pick<ObjectiveStripProps, 'title' | 'detai
  * ObjectiveStrip — one line, at least 44px tall, naming the single most useful next step:
  * `NEXT  Scan Cantor b · New: Fe, Ni ›`. It is a button when the step has somewhere to go.
  */
-export function ObjectiveStrip({ title, detail, onPress, className }: ObjectiveStripProps) {
+export function ObjectiveStrip({ title, detail, onPress, inert, className }: ObjectiveStripProps) {
   const label = (
     <>
       <StatusBadge tone="action" compact className="h-5 shrink-0 font-bold tracking-wide">
@@ -44,6 +46,7 @@ export function ObjectiveStrip({ title, detail, onPress, className }: ObjectiveS
         role="note"
         aria-label="Next step"
         data-testid="objective-strip"
+        inert={inert}
         className={cn(ROW_CLASSES, className)}
       >
         {label}
@@ -55,6 +58,8 @@ export function ObjectiveStrip({ title, detail, onPress, className }: ObjectiveS
       variant="ghost"
       aria-label={`Next: ${title}. ${detail}`}
       data-testid="objective-strip"
+      data-row
+      inert={inert}
       className={cn(
         ROW_CLASSES,
         'h-auto justify-start rounded-none font-normal lg:max-w-none',
