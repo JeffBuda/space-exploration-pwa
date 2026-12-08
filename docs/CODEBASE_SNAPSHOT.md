@@ -25,6 +25,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/drawer/RouteActionDock.tsx`
 - `src/components/drawer/RouteTab.tsx`
 - `src/components/elements/ActionButton.tsx`
+- `src/components/elements/ActionDockGrid.tsx`
 - `src/components/elements/CadenceClickerButton.tsx`
 - `src/components/elements/DropdownAndMenu.tsx`
 - `src/components/elements/HelpBar.tsx`
@@ -191,6 +192,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/registerServiceWorker.ts`
 - `src/lib/shipCopilotParser.ts`
 - `src/lib/starmap.ts`
+- `src/lib/systemSummary.ts`
 - `src/lib/universe.ts`
 - `src/lib/utils.ts`
 - `src/lib/viewportReset.ts`

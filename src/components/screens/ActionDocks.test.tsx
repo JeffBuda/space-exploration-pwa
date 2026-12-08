@@ -120,7 +120,7 @@ describe('single-CTA docks', () => {
     const onTakeOff = vi.fn();
     const onAccelerate = vi.fn();
     render(<MiningActionDock canAccelerate onAccelerate={onAccelerate} onTakeOff={onTakeOff} />);
-    const [first, second] = screen.getAllByRole('button');
+    const [second, first] = screen.getAllByRole('button');
     expect(first).toHaveTextContent('Accelerate Extraction');
     expect(second).toHaveTextContent('Take Off / Leave Surface');
     expect(first.className).toContain('bg-primary');

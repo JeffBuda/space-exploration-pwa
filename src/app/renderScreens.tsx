@@ -1,4 +1,5 @@
 import { lookup } from '@/lib/records';
+import { summarizeSystem } from '@/lib/systemSummary';
 import { noop } from '@/lib/noop';
 import type { GameState } from '@/engine/gameStateMachine';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
@@ -28,6 +29,7 @@ import {
   renderVictory,
   renderStarSystemHub,
   renderSpaceportWelcome,
+  renderSpaceportWelcomeDock,
   renderSpaceportJobBoard,
   renderSpaceportMarket,
   renderOrbitingBody,
@@ -143,6 +145,16 @@ export function renderStarTravel(
       energyCost={hop.energyCost}
       remainingSeconds={hop.remainingSeconds}
       legsRemaining={Math.max(0, state.activeRoute.length - 1)}
+      fromInfo={summarizeSystem(
+        fromName,
+        state.universeBodies[hop.fromNodeId] ?? [],
+        state.scannedBodyIds
+      )}
+      toInfo={summarizeSystem(
+        toName,
+        state.universeBodies[hop.toNodeId] ?? [],
+        state.scannedBodyIds
+      )}
     />,
     gameTabCallbacks,
     shellView,
@@ -216,13 +228,14 @@ export function renderShellScreen(
           }
           onContinueRoute={view.onContinueRoute}
           onOpenStarChart={view.drawer.openStarChart}
+          probeLaunch={view.probes.launch}
         />
       );
     }
     case 'SPACEPORT_WELCOME':
-      return shell(renderSpaceportWelcome(state, view));
+      return shell(renderSpaceportWelcome(view), renderSpaceportWelcomeDock(view));
     case 'SPACEPORT_MARKET':
-      return shell(renderSpaceportMarket(state, view.dispatch, mapNodes, view.probes));
+      return renderSpaceportMarket(state, view.dispatch, view.probes, shell);
     case 'SPACEPORT_JOB_BOARD':
       return shell(
         renderSpaceportJobBoard(state, view),

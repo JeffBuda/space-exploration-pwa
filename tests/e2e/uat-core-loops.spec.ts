@@ -193,11 +193,7 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     const bid = market.prices[symbol].bid;
     expect(ask > bid && Number.isInteger(ask) && Number.isInteger(bid)).toBe(true);
 
-    await tap(page, page.getByRole('combobox', { name: 'Select Element', exact: true }));
-    await page
-      .getByRole('option', { name: new RegExp(`^${symbol} — `), exact: false })
-      .first()
-      .click();
+    await tap(page, page.getByRole('radio', { name: new RegExp(`^${symbol} · `) }));
     await expect(page.getByText(`Bid ${bid} CR`, { exact: true })).toBeVisible();
     await expect(page.getByText(`Ask ${ask} CR`, { exact: true })).toBeVisible();
 

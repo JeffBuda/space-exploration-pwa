@@ -110,14 +110,13 @@ beforeEach(() => {
 });
 
 describe('Spaceport Probe Bay', () => {
-  it('buys a probe from the welcome screen', async () => {
-    const dispatch = renderApp({ credits: 500 });
-    const bay = screen.getByRole('region', { name: 'Probe Bay' });
-    await userEvent.click(within(bay).getByRole('button', { name: /Buy Recon Probe/ }));
-    expect(dispatch).toHaveBeenCalledWith({ type: 'BUY_PROBE', payload: { tierId: 'recon' } });
+  it('is not sold on the Spaceport welcome screen', () => {
+    renderApp({ credits: 500 });
+    expect(screen.queryByRole('region', { name: 'Probe Bay' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Buy Recon Probe/ })).not.toBeInTheDocument();
   });
 
-  it('is also on the market screen and shows owned counts', async () => {
+  it('is sold on the market screen and shows owned counts', async () => {
     const dispatch = renderApp({
       gamePhase: 'SPACEPORT_MARKET',
       credits: 500,
@@ -129,7 +128,7 @@ describe('Spaceport Probe Bay', () => {
   });
 
   it('disables a probe the player cannot afford', () => {
-    renderApp({ credits: 50 });
+    renderApp({ gamePhase: 'SPACEPORT_MARKET', credits: 50 });
     expect(screen.getByRole('button', { name: /Buy Survey Probe/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Buy Recon Probe/ })).toBeEnabled();
   });
@@ -262,9 +261,10 @@ describe('probe retirement report in the help slot', () => {
 
 describe('a probe flying through the live shell', () => {
   it('buy → launch → retire shows the report in the help slot', () => {
-    const send = renderLiveApp({ gamePhase: 'SPACEPORT_WELCOME', credits: 500 });
+    const send = renderLiveApp({ gamePhase: 'SPACEPORT_MARKET', credits: 500 });
     send({ type: 'BUY_PROBE', payload: { tierId: 'recon' } });
     expect(screen.getByText('Owned: 1')).toBeInTheDocument();
+    send({ type: 'LEAVE_MARKET' });
     send({
       type: 'LAUNCH_PROBE',
       payload: { tierId: 'recon', direction: launchableHeading() },

@@ -1,8 +1,11 @@
 import { ArrowLeft, ArrowRight, Map, Navigation, ScanSearch, Store } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { ActionDockGrid, DockBack, DockFullWidth } from '@/components/elements/ActionDockGrid';
 import { BodyInfoCard } from '@/components/screens/BodyInfoCard';
 import type { RouteSummary } from '@/engine/mapTypes';
 import type { CelestialBody } from '@/lib/game';
+import { ProbeSection } from '@/components/probes/ProbeSection';
+import type { ProbeLaunchView } from '@/lib/probeView';
 
 export interface StarSystemActionDockProps {
   /** Whether the current system hosts a Spaceport. */
@@ -21,6 +24,8 @@ export interface StarSystemActionDockProps {
   onContinueRoute?: () => void;
   /** Fired when the player taps Open Star Chart (opens the drawer's Nav tab). */
   onOpenStarChart?: () => void;
+  /** Launch Probe control, docked so it never scrolls; hidden when omitted. */
+  probeLaunch?: ProbeLaunchView;
 }
 
 const DOCK_BUTTON_CLASS = 'min-h-[48px] w-full min-w-[44px]';
@@ -82,82 +87,78 @@ function BackToSpaceportButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** The selected body's info card with its primary Go to … button underneath. */
-function SelectedBodyPanel({
-  body,
-  parentName,
-  onGoToBody,
-}: {
-  body: CelestialBody;
-  parentName?: string;
-  onGoToBody?: (body: CelestialBody) => void;
-}) {
+/** The selected body's info card, spanning the dock. */
+function SelectedBodyCard({ body, parentName }: { body: CelestialBody; parentName?: string }) {
   return (
-    <>
+    <DockFullWidth>
       <BodyInfoCard body={body} parentName={parentName} />
-      {onGoToBody ? <GoToBodyButton body={body} onGo={onGoToBody} /> : null}
-    </>
+    </DockFullWidth>
   );
 }
 
-function RouteAndChartButtons({
-  routeSummary,
-  onContinueRoute,
-  onOpenStarChart,
-  goIsPrimary,
-}: Pick<StarSystemActionDockProps, 'routeSummary' | 'onContinueRoute' | 'onOpenStarChart'> & {
-  goIsPrimary: boolean;
-}) {
-  const hasRoute = (routeSummary?.legs.length ?? 0) > 0 && !!onContinueRoute;
+interface DockButtons {
+  /** Secondary buttons, rendered before Back. */
+  secondary: React.ReactNode[];
+  /** The single primary CTA, rendered last (bottom-right). */
+  primary: React.ReactNode;
+}
+
+function routeButton(props: StarSystemActionDockProps, primary: boolean) {
+  const { routeSummary, onContinueRoute } = props;
+  if (!routeSummary || !onContinueRoute || routeSummary.legs.length === 0) return null;
   return (
-    <>
-      {hasRoute && routeSummary ? (
-        <ContinueRouteButton
-          summary={routeSummary}
-          primary={!goIsPrimary}
-          onContinueRoute={onContinueRoute}
-        />
-      ) : null}
-      {onOpenStarChart ? (
-        <StarChartButton primary={!hasRoute && !goIsPrimary} onClick={onOpenStarChart} />
-      ) : null}
-    </>
+    <ContinueRouteButton
+      key="route"
+      summary={routeSummary}
+      primary={primary}
+      onContinueRoute={onContinueRoute}
+    />
   );
+}
+
+/** Picks the one primary CTA (Go > Continue Route > Star Chart) and leaves the rest secondary. */
+function pickDockButtons(props: StarSystemActionDockProps): DockButtons {
+  const { selectedBody, onGoToBody, onOpenStarChart } = props;
+  const go =
+    selectedBody && onGoToBody ? (
+      <GoToBodyButton key="go" body={selectedBody} onGo={onGoToBody} />
+    ) : null;
+  const route = routeButton(props, !go);
+  const chart = onOpenStarChart ? (
+    <StarChartButton key="chart" primary={!route && !go} onClick={onOpenStarChart} />
+  ) : null;
+  const primary = go ?? route ?? chart;
+  return { secondary: [route, chart].filter((b) => b && b !== primary), primary };
 }
 
 /**
  * StarSystemActionDock — state-change action bar for the star system hub, so the
- * player is never stuck here. Exactly one primary CTA, in this order of priority:
+ * player is never stuck here. Exactly one primary CTA, always last (bottom-right), in
+ * this order of priority:
  *  - Scan <body> (when a planet or moon is selected; its info card sits above)
  *  - Continue Route (when a route is plotted), else Open Star Chart (plan one)
- * The rest are secondary; Back to Spaceport only appears at systems that have one.
+ * The rest are secondary; Back to Spaceport (bottom-left) only appears at systems that have one.
  */
-export function StarSystemActionDock({
-  hasSpaceport,
-  routeSummary,
-  selectedBody,
-  selectedBodyParentName,
-  onGoToBody,
-  onOpenSpaceport,
-  onContinueRoute,
-  onOpenStarChart,
-}: StarSystemActionDockProps) {
+export function StarSystemActionDock(props: StarSystemActionDockProps) {
+  const { hasSpaceport, selectedBody, selectedBodyParentName, onOpenSpaceport } = props;
+  const { secondary, primary } = pickDockButtons(props);
   return (
-    <div className="flex w-full flex-col gap-2">
-      {selectedBody ? (
-        <SelectedBodyPanel
-          body={selectedBody}
-          parentName={selectedBodyParentName}
-          onGoToBody={onGoToBody}
-        />
+    <ActionDockGrid>
+      {props.probeLaunch ? (
+        <DockFullWidth>
+          <ProbeSection launch={props.probeLaunch} />
+        </DockFullWidth>
       ) : null}
-      <RouteAndChartButtons
-        routeSummary={routeSummary}
-        onContinueRoute={onContinueRoute}
-        onOpenStarChart={onOpenStarChart}
-        goIsPrimary={!!selectedBody && !!onGoToBody}
-      />
-      {hasSpaceport && onOpenSpaceport ? <BackToSpaceportButton onClick={onOpenSpaceport} /> : null}
-    </div>
+      {selectedBody ? (
+        <SelectedBodyCard body={selectedBody} parentName={selectedBodyParentName} />
+      ) : null}
+      {secondary}
+      {hasSpaceport && onOpenSpaceport ? (
+        <DockBack>
+          <BackToSpaceportButton onClick={onOpenSpaceport} />
+        </DockBack>
+      ) : null}
+      {primary}
+    </ActionDockGrid>
   );
 }

@@ -71,9 +71,9 @@ const NOTICE = {
 };
 
 test.describe('Unmanned probes', () => {
-  test('buying a probe at the Spaceport spends whole credits', async ({ page }) => {
+  test('buying a probe at the Market spends whole credits', async ({ page }) => {
     await seedGameRun(page, {
-      state: seed({ gamePhase: 'SPACEPORT_WELCOME' }),
+      state: seed({ gamePhase: 'SPACEPORT_MARKET' }),
       lastTimestampMs: Date.now(),
     });
     const bay = page.getByRole('region', { name: 'Probe Bay' });

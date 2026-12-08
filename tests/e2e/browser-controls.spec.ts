@@ -320,7 +320,9 @@ test.describe('Regression: landing, mining and hub navigation', () => {
     await expect(accelerate).toBeEnabled();
     const takeOff = page.getByRole('button', { name: 'Take Off / Leave Surface' });
     const [a, t] = await Promise.all([accelerate.boundingBox(), takeOff.boundingBox()]);
-    expect(a?.y ?? 0, 'Accelerate stacks above Take Off').toBeLessThan(t?.y ?? 0);
+    expect(a?.x ?? 0, 'Accelerate sits right of Take Off (primary bottom-right)').toBeGreaterThan(
+      t?.x ?? 0
+    );
     const percent = async () =>
       Number(/Cycle\s*(\d+)%/.exec(await page.getByTestId('screen-main').innerText())?.[1]);
     await expect

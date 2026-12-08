@@ -1,5 +1,6 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { ActionDockGrid } from '@/components/elements/ActionDockGrid';
 import { Sparkles, ArrowLeft } from 'lucide-react';
 
 export interface PrestigeStats {
@@ -63,9 +64,9 @@ export function VictoryActionDock({
   showWipFeatures = false,
 }: VictoryActionDockProps) {
   return (
-    <div className="flex w-full flex-col gap-2">
-      <ActionButton variant="default" className="min-h-[48px] w-full" onClick={onEndlessMode}>
-        Continue in Endless Play Mode
+    <ActionDockGrid>
+      <ActionButton variant="destructive" className="min-h-[48px] w-full" onClick={onNewRun}>
+        Start New Run
       </ActionButton>
       {showWipFeatures ? (
         <ActionButton variant="secondary" className="min-h-[48px] w-full" onClick={onInspectCodex}>
@@ -75,9 +76,9 @@ export function VictoryActionDock({
           </StatusBadge>
         </ActionButton>
       ) : null}
-      <ActionButton variant="destructive" className="min-h-[48px] w-full" onClick={onNewRun}>
-        Start New Run
+      <ActionButton variant="default" className="min-h-[48px] w-full" onClick={onEndlessMode}>
+        Continue in Endless Play Mode
       </ActionButton>
-    </div>
+    </ActionDockGrid>
   );
 }
