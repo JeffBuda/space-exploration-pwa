@@ -7,6 +7,7 @@ import { lookup } from '@/lib/records';
 import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 import type { GameState } from './gameStateMachine.types';
 import { handleAdvanceMining } from './gameStateMachine.orbits';
+import { TIMER_EPSILON } from './clock';
 
 /** Seconds one extraction cycle of `symbol` takes (rarity tier, Bible §8). */
 export function miningCycleSeconds(symbol: string | null): number {
@@ -41,8 +42,11 @@ export function advanceMiningTime(input: GameState, seconds: number): GameState 
   if (!symbol || !element || seconds <= 0) return state;
   const duration = miningCycleSeconds(symbol);
   const total = state.miningProgressSeconds + seconds;
-  const cycles = Math.floor(total / duration);
-  const withProgress: GameState = { ...state, miningProgressSeconds: total - cycles * duration };
+  const cycles = Math.floor((total + TIMER_EPSILON) / duration);
+  const withProgress: GameState = {
+    ...state,
+    miningProgressSeconds: Math.max(0, total - cycles * duration),
+  };
   if (cycles === 0) return withProgress;
   return handleAdvanceMining(withProgress, {
     type: 'ADVANCE_MINING',

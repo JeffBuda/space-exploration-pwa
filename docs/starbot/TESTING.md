@@ -1,0 +1,76 @@
+# Testing
+
+The tests prove that sb can play the whole game and that sb cannot harm the engine. Tests are the strongest guard against low-quality code (see `GUARDS.md`).
+
+## Levels
+
+| Level       | What it proves                                                      | Where it runs                |
+| ----------- | ------------------------------------------------------------------- | ---------------------------- |
+| Unit        | One pure function gives the right result.                           | Vitest `node` project        |
+| Property    | A rule holds for generated input (`fast-check`).                    | Vitest `node` project        |
+| Contract    | The intent ledger, examples, dead ends, fog, and speech rules hold. | Vitest `node` project        |
+| Playthrough | sb alone reaches `CODEX_VICTORY`.                                   | Engine job (existing CI job) |
+| Component   | The chat UI has correct roles, names, and live regions.             | Vitest `jsdom` project       |
+| Browser     | The built app passes axe and ARIA snapshot checks.                  | Playwright (existing CI job) |
+
+## Contract tests (W3 and W6)
+
+- **Ledger** (ARC-006): every `GameAction` type maps to an intent or to `internal`. The type system forces this.
+- **Examples** (INT-002): each example phrase of an intent parses back to that intent.
+- **Dead ends** (INT-003): in every reachable state, `legalIntents` returns at least one intent. The test walks states from the solver trail and from random play.
+- **No oracle**: sb makes the same decisions when unrevealed universe data is removed. No output holds an unrevealed name.
+- **Speech hygiene** (SPK-003): over many generated turns, no output has markdown, ids such as `sys-004`, bare `EN`, `CR`, `LY`, or `->` and similar symbols.
+- **Persona** (DLG-010): no output has a banned phrase ("I'd be happy to", "as an AI", "certainly", "delve") or an emoji.
+- **Docs drift**: `COMMANDS.md` is generated from the registry. CI regenerates it and fails on a difference.
+
+## Playthrough suites (W11, TST-003)
+
+| Suite | Player                                                 | Proves                                                 |
+| ----- | ------------------------------------------------------ | ------------------------------------------------------ |
+| a     | Oracle that says each action as sb text                | Every action has a phrase that works.                  |
+| b     | Follows the recommendation that sb gives each turn     | A player who trusts sb reaches victory.                |
+| c     | Picks only numbered menu choices at random             | Menus never dead-end.                                  |
+| d     | Dictation noise, junk lines, and wrong confirms        | sb recovers and stays safe.                            |
+| e     | Adversity: pirate dice, unsafe landings, expired deals | Failure paths are playable.                            |
+| f     | Blind agent that sees only `Turn.facts` and `choices`  | The output holds enough information to win.            |
+| g     | Same seed twice                                        | The transcript is identical. Text goldens catch drift. |
+
+Each suite must finish within the Engine job time budget. Use short seeds and the existing solver economics (about 1,060 actions per win).
+
+## Accessibility tests
+
+No iOS device is available (D-016). Use layers that run on any OS.
+
+1. **ARIA snapshots**: Playwright `toMatchAriaSnapshot` on the chat feed, choices, and input. It proves roles, names, and order.
+2. **axe**: `@axe-core/playwright` is already a dependency. Run it on the chat in both modes.
+3. **Announcer log**: a jsdom test records every live-region change. It proves a turn makes at most one announcement, the order is stable, and no countdown text appears.
+4. **Keyboard only**: Playwright plays a short game with `Tab`, `Enter`, and typed text only.
+5. **Manual iOS checklist**: optional, run by a person with a device before a release. It is not a CI check.
+
+## Toggle test (TST-004, A11-004)
+
+Accessibility mode must not change game state. The test does this:
+
+1. Reach each of the 13 game phases with the solver trail.
+2. Switch the mode on and off at that phase.
+3. Check that `GameState` is identical, except the `assist` flags.
+4. Check that the chat still renders and still accepts input.
+5. Run one full playthrough with a random toggle every 25 steps. The final state must equal the run with no toggles.
+6. Toggle during a pirate ambush. The meter must freeze and `PARLEY` must work.
+7. Reload. The preference must come back from the session store. The save export must not contain it.
+
+## W0 tests
+
+- `tickCadenceMs` returns the right interval for each phase (unit).
+- `countDown` snaps at 1e-6 s (unit).
+- Tick-size invariance (property): for each timed phase, any split of a tick that stays inside the phase gives the same normalized state as one tick.
+- The tick hook: interval by phase, no tick while hidden, a short gap is applied, a long gap is dropped, the interval changes without losing time, and unmount clears the timer (jsdom with fake timers).
+- The save scheduler: one save per interval for ticks, an immediate save for urgent changes, a trailing save, a flush, and a cancel (unit with fake timers).
+- `usePersistentGame`: no save for a `TICK` burst beyond the throttle, a save for a discrete action, and a save on hide and `pagehide`.
+
+## Rules for every PR
+
+- Run the full checklist in `CLAUDE.md`.
+- New and changed lines need 85% coverage or more.
+- Do not add pixel snapshots.
+- Name a test by the behavior it proves. A test must be able to fail.

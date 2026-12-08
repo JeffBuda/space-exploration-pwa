@@ -1,0 +1,79 @@
+# Guards
+
+Guards are automatic checks that block low-quality code. Tests are the strongest guard. Lint rules catch style problems only. Review still catches a wrong design.
+
+## Tier 1: before any StarBot feature code (W2)
+
+| ID      | Guard                                                                                                                                   | Status  |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| GRD-010 | ESLint `boundaries` knows `playkit` and `starbot`. `starbot` cannot import the reducer.                                                 | PLANNED |
+| GRD-011 | `dependency-cruiser` has the same rules. Pure layers cannot import `node_modules` packages.                                             | PLANNED |
+| GRD-012 | Purity bans in `playkit` and `starbot`: `Date`, `performance`, timers, `fetch`, `crypto`, storage, `window`, `document`, `Math.random`. | PLANNED |
+| GRD-013 | Ban `toLocaleString()` with no locale and `Intl.*` in `playkit` and `starbot`.                                                          | PLANNED |
+| GRD-014 | `consistent-type-assertions: never` in `playkit` and `starbot`, except `as const`.                                                      | PLANNED |
+| GRD-015 | `eslint-plugin-vitest`: no focused, disabled, empty, or conditional tests. This is the only new dependency (D-017).                     | PLANNED |
+| GRD-016 | Coverage floors by folder: `playkit` and `starbot` need 90% lines and 85% branches. The diff gate stays.                                | PLANNED |
+| GRD-017 | A ratchet script counts `eslint-disable`, `@ts-expect-error`, `as` casts, and `!` assertions. The count must not rise.                  | PLANNED |
+| GRD-018 | `no-warning-comments` for `TODO`, `FIXME`, and `XXX`. `no-console` in `src`.                                                            | PLANNED |
+| GRD-019 | A handoff lint checks each `docs/starbot/handoff/W*.md` for the required sections and front matter.                                     | PLANNED |
+| GRD-020 | An ownership gate: a PR from branch `wN/...` can change only the files in `owns` of `handoff/WN.md`, plus `docs/starbot/**`.            | PLANNED |
+| GRD-021 | Fix the `Math.random` lint message. It names `src/utils/rng.ts`, which does not exist. It must name `createScopedRng`.                  | PLANNED |
+| GRD-022 | A comment-density check for `playkit` and `starbot`.                                                                                    | PLANNED |
+| GRD-023 | One `npm run guards` command runs the new script checks. CI runs it in one job. The `pr-audit-handoff` skill calls it.                  | PLANNED |
+| GRD-024 | `sonarjs` and `jscpd`.                                                                                                                  | DROPPED |
+
+GRD-024 is DROPPED because the owner approved only one new dependency (D-017).
+
+## Tier 2: with the skeleton (W3)
+
+| ID      | Guard                                                                                                       |
+| ------- | ----------------------------------------------------------------------------------------------------------- |
+| GRD-030 | The `SpokenText` branded type. Only the sanitizer can make one.                                             |
+| GRD-031 | The exhaustive intent ledger. Each intent needs `risk`, `examples`, and a speech template.                  |
+| GRD-032 | Executable examples: each example phrase must parse back to its intent.                                     |
+| GRD-033 | The dead-end detector.                                                                                      |
+| GRD-034 | The no-oracle test.                                                                                         |
+| GRD-035 | The speech-hygiene property test.                                                                           |
+| GRD-036 | The persona copy check.                                                                                     |
+| GRD-037 | A generated `COMMANDS.md`. CI fails when it differs from the registry.                                      |
+| GRD-038 | A custom ESLint rule: live-region attributes only inside the `Announcer`. Plus an announcement-budget test. |
+| GRD-039 | `jsx-a11y` strict mode and `no-autofocus` on the chat and drawer components.                                |
+
+## Tier 3: grows with the work
+
+| ID      | Guard                                                                       |
+| ------- | --------------------------------------------------------------------------- |
+| GRD-040 | The playthrough suites a to g as a required check.                          |
+| GRD-041 | The determinism matrix under two `TZ` and `LANG` pairs.                     |
+| GRD-042 | Playwright and axe on the chat in accessibility mode and on the standoff.   |
+| GRD-043 | The Stryker scope includes `playkit`. It stays advisory and never required. |
+| GRD-044 | A size cap for any LM asset.                                                |
+| GRD-045 | A PR-size advisory.                                                         |
+
+## Comment policy (applies to new and changed code)
+
+Self-documenting code is the first choice. Names, types, and small functions must carry the meaning.
+
+A comment is allowed only when it gives a reason that the code cannot show:
+
+- a unit or a range that a type cannot express,
+- a rule that is not obvious (for example, why a tick snaps to zero),
+- a quirk of a platform, such as iOS storage,
+- a safety rule, such as "do not save before hydration".
+
+A comment is not allowed when it:
+
+- repeats what the code does,
+- tells the history of a change ("now", "added", "fixed", "new"),
+- keeps old code,
+- holds a `TODO`, `FIXME`, or `XXX`. Open an issue instead.
+
+More rules:
+
+- A stale comment is a bug. When you change code, change or delete its comment.
+- A `/** */` block belongs on an exported engine function only when the name and types do not show the unit or the rule.
+- Do not mass-delete old comments. Delete a comment when you change the code next to it.
+- A test name must say the behavior. A test needs no comment.
+- A comment can name a requirement ID when that ID explains a non-obvious rule.
+
+The policy comes from the owner's wish for code that explains itself (D-020). Humans and AI agents both read the code, so a wrong comment misleads both.

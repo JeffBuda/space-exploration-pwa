@@ -11,6 +11,7 @@ import { getKnownUniverseSubgraph } from './starMapDiscovery';
 import { isValidAnchoredRoute } from './routeEngine';
 import { bumpMilestone, INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { advanceMiningTime } from './mining';
+import { countDown } from './clock';
 import { isAmbushPending } from './pirates';
 import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import {
@@ -271,14 +272,14 @@ function tickTransit(state: GameState, deltaSeconds: number, explicit?: boolean)
   if (!hop) return state;
   // A pirated lane ambushes before any of this tick's travel time is applied.
   if (isAmbushPending(state)) return handleTriggerPirateAmbush(state);
-  const remaining = Math.max(0, hop.remainingSeconds - deltaSeconds);
+  const remaining = countDown(hop.remainingSeconds, deltaSeconds);
   const elapsed = Math.min(deltaSeconds, hop.remainingSeconds);
   return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit), elapsed);
 }
 
 function tickOrbitingBody(state: GameState, deltaSeconds: number): GameState {
   if (state.scanRemainingSeconds <= 0) return state;
-  const remaining = Math.max(0, state.scanRemainingSeconds - deltaSeconds);
+  const remaining = countDown(state.scanRemainingSeconds, deltaSeconds);
   let next = { ...state, scanRemainingSeconds: remaining };
   if (remaining <= 0) {
     const bodyId = next.selectedBodyId;
@@ -291,7 +292,7 @@ function tickOrbitingBody(state: GameState, deltaSeconds: number): GameState {
 
 function tickLandingApproach(state: GameState, deltaSeconds: number): GameState {
   if (state.descentRemainingSeconds <= 0) return state;
-  const remaining = Math.max(0, state.descentRemainingSeconds - deltaSeconds);
+  const remaining = countDown(state.descentRemainingSeconds, deltaSeconds);
   let next = { ...state, descentRemainingSeconds: remaining };
   if (remaining <= 0) {
     const bodyId = next.selectedBodyId;
@@ -305,9 +306,9 @@ function tickLandingApproach(state: GameState, deltaSeconds: number): GameState 
 }
 
 function tickPirateEncounter(state: GameState, deltaSeconds: number): GameState {
-  const progress = Math.max(
-    0,
-    state.evasionProgress - PIRATE_EVASION.PRESSURE_PER_SECOND * deltaSeconds
+  const progress = countDown(
+    state.evasionProgress,
+    PIRATE_EVASION.PRESSURE_PER_SECOND * deltaSeconds
   );
   if (progress > 0) return { ...state, evasionProgress: progress };
   return { ...state, evasionProgress: 0, gamePhase: 'PIRATE_LOSS' };

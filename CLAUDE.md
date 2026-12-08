@@ -72,6 +72,10 @@ Whenever a prompt implies code changes (a feature, fix, UI tweak, refactor, test
 
 Pure questions, explanations and read-only investigations do not trigger this.
 
+## StarBot Program
+
+StarBot (the Ship Co-Pilot chat), `src/playkit/`, and the tick and save code follow a documented plan. Before you change them, read `docs/starbot/README.md`, then `DECISIONS.md` and `PLAN.md`. Do not reverse a decision without adding a new row to `DECISIONS.md`.
+
 ## Mandatory Pre-Completion Checklist
 
 Before declaring work complete, **every agent MUST run** and pass:

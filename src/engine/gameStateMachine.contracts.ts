@@ -13,6 +13,7 @@ import type {
   GameState,
 } from './gameStateMachine.types';
 import { MAX_ACTIVE_CONTRACTS, MAX_RECENT_EXPIRED_CONTRACTS } from './constants';
+import { countDown } from './clock';
 import { contractTitle, getAvailableContractsForPort } from './contractEngine';
 
 // ── Phase transitions ────────────────────────────────────────────────────────
@@ -152,7 +153,7 @@ export function advanceContractsBySeconds(state: GameState, deltaSeconds: number
   const aged = state.activeContracts.map((contract) =>
     contract.remainingSeconds === null
       ? contract
-      : { ...contract, remainingSeconds: contract.remainingSeconds - deltaSeconds }
+      : { ...contract, remainingSeconds: countDown(contract.remainingSeconds, deltaSeconds) }
   );
   const hasExpired = (contract: ActiveContract) =>
     contract.remainingSeconds !== null && contract.remainingSeconds <= 0;
