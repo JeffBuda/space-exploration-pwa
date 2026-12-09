@@ -352,6 +352,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/test/minigameTransitions.ts`
 - `src/test/observation.ts`
 - `src/test/pirateHelpers.ts`
+- `src/test/portQuote.ts`
 - `src/test/setupDom.ts`
 
 ## Exported Signatures
