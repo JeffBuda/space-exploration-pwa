@@ -36,6 +36,12 @@ export function traitsOfPhaseId(phase: string): PhaseTraits | undefined {
     : undefined;
 }
 
+const ROOM_PHASES = Object.keys(PHASE_TRAITS) as readonly Exclude<GamePhase, 'MINIGAME'>[];
+
+/** The phase named by `id` (a saved or logged id), or undefined when it is `MINIGAME` or unknown. */
+export const roomPhaseOfId = (id: string): Exclude<GamePhase, 'MINIGAME'> | undefined =>
+  ROOM_PHASES.find((phase) => phase === id);
+
 /** What the game phase says about the world. One table instead of a set per consumer. */
 export function traitsOf(state: Pick<GameState, 'gamePhase' | 'minigames'>): PhaseTraits {
   if (state.gamePhase === 'MINIGAME') return state.minigames.active?.traits ?? MINIGAME_FALLBACK;

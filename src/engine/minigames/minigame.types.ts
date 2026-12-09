@@ -71,6 +71,12 @@ export interface RunSetup {
   readonly course?: Course;
 }
 
+/** A debug run played for practice: it spends nothing, and the ship goes back to the phase it started from. */
+export interface PracticeRun {
+  /** The game phase the run started from (a `GamePhase` id; the type lives outside this leaf module). */
+  readonly origin: string;
+}
+
 /** The minigame the player is in right now. `key` seeds its config; `attempt` salts it. */
 export interface ActiveMinigame extends RunSetup {
   readonly kind: MinigameKind;
@@ -82,6 +88,8 @@ export interface ActiveMinigame extends RunSetup {
   readonly subject?: string;
   /** The phase traits of the game's screen, fixed when the run started. Absent in older saves. */
   readonly traits?: PhaseTraits;
+  /** Present on a practice run: no attempt was burned and no outcome is applied when it ends. */
+  readonly practice?: PracticeRun;
 }
 
 /** A deterministic d100 assist roll (1..100). */
@@ -99,6 +107,8 @@ export interface MinigameResult {
   readonly subject?: string;
   readonly won: boolean;
   readonly finalMode: string;
+  /** The run was a practice run, so nothing was applied. */
+  readonly practice?: true;
 }
 
 /** Everything the engine keeps about minigames; the sims themselves live only in the UI and replay. */

@@ -44,10 +44,17 @@ function resetParams(state: GameState, action: GameAction): GameState {
   return withTuning(state, Object.fromEntries(tuning));
 }
 
+/**
+ * Starts a run now. A practice run (the default) can start from any phase, burns no attempt and applies
+ * no outcome; a live run needs the game's own start rule, burns an attempt and applies the outcome.
+ */
 function startMinigame(env: EngineEnv, state: GameState, action: GameAction): GameState {
   if (action.type !== 'DEBUG_START_MINIGAME' || state.minigames.active) return state;
-  if (!env.minigames.get(action.payload.kind)?.startable?.(state)) return state;
-  return beginMinigame(env, state, action.payload.kind);
+  const { kind, practice = true } = action.payload;
+  const binding = env.minigames.get(kind);
+  if (!binding || state.gamePhase === 'MINIGAME') return state;
+  if (practice) return beginMinigame(env, state, kind, undefined, true);
+  return binding.startable?.(state) ? beginMinigame(env, state, kind) : state;
 }
 
 export function createDebugHandlers(env: EngineEnv) {

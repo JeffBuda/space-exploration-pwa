@@ -279,3 +279,21 @@ describe('a save made while the Lander had its own phase moves onto MINIGAME', (
     expect(state?.minigames.active).toBeNull();
   });
 });
+
+describe('a practice run in a save', () => {
+  const run = { kind: 'SIGNAL_JAMMER', key: 'k', attempt: 1, context: 'sol>alpha' };
+  const loaded = (practice: unknown) =>
+    load({
+      gamePhase: 'MINIGAME',
+      minigames: { ...base.minigames, active: { ...run, practice } },
+    })?.state.minigames.active;
+
+  it('keeps the phase it will return to', () => {
+    expect(loaded({ origin: 'IN_TRANSIT' })?.practice).toEqual({ origin: 'IN_TRANSIT' });
+  });
+
+  it('drops a practice mark that is not a record with a string origin', () => {
+    expect(loaded({ origin: 4 })?.practice).toBeUndefined();
+    expect(loaded('practice')?.practice).toBeUndefined();
+  });
+});

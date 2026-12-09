@@ -188,7 +188,11 @@ export function renderSpaceportMarket(
 /** Why the last landing on this body was lost, while the player is back in orbit. */
 function lostLandingNotice(state: GameState, bodyId: string): string | undefined {
   const { lastResult, lastAssist } = state.minigames;
-  if (lastResult?.kind !== 'MINING_PROBE_LANDER' || lastResult.subject !== bodyId) {
+  if (
+    lastResult?.kind !== 'MINING_PROBE_LANDER' ||
+    lastResult.subject !== bodyId ||
+    lastResult.practice
+  ) {
     return undefined;
   }
   return describeLostLanding(lastResult, lastAssist) ?? undefined;
