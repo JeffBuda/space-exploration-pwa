@@ -1,27 +1,21 @@
 /** Deterministic formatters (SPK-004): no locale or device dependence. */
 
 export function formatCredits(credits: number): string {
-  return groupCommas(Math.floor(credits)) + ' CR';
+  return `${formatCount(credits)} CR`;
 }
 
 export function formatDuration(seconds: number): string {
-  const total = Math.floor(seconds);
+  const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   const minutes = Math.floor(total / 60);
   const remainder = total % 60;
   if (minutes === 0) return `${total}s`;
   return remainder === 0 ? `${minutes}m` : `${minutes}m ${remainder}s`;
 }
 
+/** Whole number with comma grouping. A non-finite input counts as 0. */
 export function formatCount(value: number): string {
-  return groupCommas(Math.floor(value));
-}
-
-function groupCommas(value: number): string {
-  const digits = String(value < 0 ? -value : value);
-  let out = '';
-  for (let i = 0; i < digits.length; i += 1) {
-    if (i > 0 && (digits.length - i) % 3 === 0) out += ',';
-    out += digits[i];
-  }
-  return value < 0 ? `-${out}` : out;
+  const whole = Number.isFinite(value) ? Math.trunc(value) : 0;
+  const digits = BigInt(Math.abs(whole)).toString();
+  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return whole < 0 ? `-${grouped}` : grouped;
 }

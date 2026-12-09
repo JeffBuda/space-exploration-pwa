@@ -727,18 +727,41 @@ export default tseslint.config(
     plugins: { vitest },
     rules: { 'vitest/no-conditional-expect': 'error' },
   },
-  // ---- Announcer owns all live regions (GRD-038). Applies to src/starbot only;
-  // the allow list is empty until W10 ships the Announcer (D-008 keeps existing
-  // screens' live regions as they are). ----
+  // ---- Strict accessibility rules for the chat and drawer components (GRD-039). ----
   {
-    files: ['src/starbot/**/*.{ts,tsx}'],
+    files: ['src/components/layout/drawer/**/*.tsx', 'src/starbot/**/*.tsx'],
+    ignores: ['**/*.test.tsx'],
+    plugins: { 'jsx-a11y': jsxA11y },
+    rules: {
+      ...jsxA11y.configs.strict.rules,
+      'jsx-a11y/no-autofocus': 'error',
+    },
+  },
+  // ---- Only the Announcer creates live regions (GRD-038). The allow list holds the
+  // screens that had one before sb (D-008); the Announcer joins it in W10. ----
+  {
+    files: ['src/starbot/**/*.{ts,tsx}', 'src/components/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', 'src/**/*.stories.{ts,tsx}'],
     plugins: {
       'announcer-ownership': {
         rules: { 'announcer-ownership': announcerOwnership },
       },
     },
     rules: {
-      'announcer-ownership/announcer-ownership': 'error',
+      'announcer-ownership/announcer-ownership': [
+        'error',
+        {
+          allow: [
+            'components/elements/HelpBar.tsx',
+            'components/lander/LanderOutcome.tsx',
+            'components/layout/drawer/ChatTab.tsx',
+            'components/layout/drawer/NavTab.tsx',
+            'components/layout/PwaUpdateBanner.tsx',
+            'components/probes/ProbeLaunchPanel.tsx',
+            'components/screens/OrbitingScreen.tsx',
+          ],
+        },
+      ],
     },
   },
   // Tests and Storybook demos may log.

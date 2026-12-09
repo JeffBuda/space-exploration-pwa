@@ -12,12 +12,10 @@ import type { ActiveProbe, ProbeTierId, RetiredProbeNotice } from '@/engine/prob
 /** Risk class of an intent (INT-001): `read` runs at once; `spend` and `risky` confirm. */
 export type RiskClass = 'read' | 'navigate' | 'spend' | 'risky';
 
-/** Brand symbol for `SpokenText` (SPK-001, GRD-030): only the sanitizer forges values. */
-export const spokenTextBrand = Symbol('SpokenText');
-
-export interface SpokenText {
-  readonly [spokenTextBrand]: true;
-  readonly text: string;
+/** Speech-safe text (SPK-001). The private member makes it nominal: only `speak()` makes one. */
+export abstract class SpokenText {
+  declare private readonly brand: true;
+  abstract readonly text: string;
 }
 
 export interface Intent {
@@ -25,7 +23,7 @@ export interface Intent {
   readonly risk: RiskClass;
   /** Example phrases. Each must parse back to this intent (INT-002). */
   readonly examples: readonly string[];
-  readonly speechTemplate: (args: Readonly<Record<string, string>>) => SpokenText;
+  readonly speechTemplate: (args: Readonly<Record<string, unknown>>) => SpokenText;
   /** True when the intent is legal in the observed state. */
   legal(state: Observation): boolean;
   /** Engine actions the intent dispatches. Empty when blocked. */

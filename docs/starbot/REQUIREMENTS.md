@@ -21,7 +21,7 @@ Each row has an ID, one sentence, a status, and a workstream. See `README.md` fo
 | ARC-003 | `src/engine/` must not import `playkit`, `starbot`, hooks, or components.                                                            | DONE    | W2    |
 | ARC-004 | An `Interpreter(utterance, TurnContext) -> Interpretation` seam must allow a rules, small-LM, or LLM backend.                        | PLANNED | W9    |
 | ARC-005 | The tool schema for an LLM must be generated from the intent registry.                                                               | PLANNED | W6    |
-| ARC-006 | The intent registry must be an exhaustive `Record<GameAction['type'], Intent \| 'internal'>`.                                        | PLANNED | W3    |
+| ARC-006 | The intent registry must be an exhaustive `Record<GameAction['type'], Intent \| 'internal' \| 'missing'>`.                           | DONE    | W3    |
 | ARC-007 | `playkit/preview` must run the reducer on a copy and must never change real state.                                                   | PLANNED | W6    |
 | ARC-008 | sb output must be a `Turn` object. Renderers must turn a `Turn` into text, speech, or DOM.                                           | PLANNED | W10   |
 | ARC-009 | sb must reach storage only through a `SessionStore` interface. Hooks supply the adapter.                                             | PLANNED | W10   |
@@ -78,10 +78,10 @@ ENG-001 to ENG-007 are DROPPED because D-033 replaced the standoff plan. ENG-008
 
 | ID      | Requirement                                                                                                   | Status  | WS  |
 | ------- | ------------------------------------------------------------------------------------------------------------- | ------- | --- |
-| INT-001 | Every intent must declare a risk class: `read`, `navigate`, `spend`, or `risky`.                              | PLANNED | W3  |
-| INT-002 | Every intent must declare example phrases. Each example must parse back to its own intent (tested).           | PLANNED | W3  |
+| INT-001 | Every intent must declare a risk class: `read`, `navigate`, `spend`, or `risky`.                              | DONE    | W3  |
+| INT-002 | Every intent must declare example phrases. Each example must parse back to its own intent (tested).           | DONE    | W3  |
 | INT-003 | `legalIntents(state)` must list what the player can do now. It must never return an empty list.               | PLANNED | W6  |
-| INT-004 | sb must have an intent for each of the 16 engine actions that it cannot run today.                            | PLANNED | W6  |
+| INT-004 | sb must have an intent for each action that the ledger marks `missing`.                                       | PLANNED | W6  |
 | INT-005 | Read intents must run with no confirm. `spend` and `risky` intents must confirm. Reads must not change state. | PLANNED | W4  |
 | INT-006 | Dead-end phases (for example `PIRATE_LOSS`, a running minigame, `INSTALL_GATE`) must have a way out.          | PLANNED | W4  |
 
@@ -107,10 +107,10 @@ ENG-001 to ENG-007 are DROPPED because D-033 replaced the standoff plan. ENG-008
 
 | ID      | Requirement                                                                                      | Status  | WS  |
 | ------- | ------------------------------------------------------------------------------------------------ | ------- | --- |
-| SPK-001 | Text for the live region must be a `SpokenText`, made only by the sanitizer.                     | PLANNED | W3  |
-| SPK-002 | The sanitizer must say words for `EN`, `CR`, `LY`, and symbols. It must remove markdown and ids. | PLANNED | W3  |
-| SPK-003 | A property test must prove that no output has markdown, `sys-004` ids, or bare abbreviations.    | PLANNED | W3  |
-| SPK-004 | Number and locale formatting must not depend on the device. Formatters must fix the locale.      | PLANNED | W3  |
+| SPK-001 | Text for the live region must be a `SpokenText`, made only by the sanitizer.                     | DONE    | W3  |
+| SPK-002 | The sanitizer must say words for `EN`, `CR`, `LY`, and symbols. It must remove markdown and ids. | DONE    | W3  |
+| SPK-003 | A property test must prove that no output has markdown, `sys-004` ids, or bare abbreviations.    | DONE    | W3  |
+| SPK-004 | Number and locale formatting must not depend on the device. Formatters must fix the locale.      | DONE    | W3  |
 | SPK-005 | The matcher must use phonetic keys and ordinals ("the second one").                              | PLANNED | W9  |
 
 ## A11: Accessibility rules
@@ -148,12 +148,12 @@ ENG-001 to ENG-007 are DROPPED because D-033 replaced the standoff plan. ENG-008
 | ID      | Requirement                                                                                                                         | Status  | WS    |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------- | ----- |
 | MGM-001 | sb must let a player finish every minigame with no real-time input. The `assist` and `abort` intents must be legal on frame one.    | PLANNED | W6    |
-| MGM-002 | `MINIGAME_SUBMIT` must be `internal` in the intent ledger. A game must submit by itself when it finishes.                           | PLANNED | W3    |
+| MGM-002 | `MINIGAME_SUBMIT` must be `internal` in the intent ledger. A game must submit by itself when it finishes.                           | DONE    | W3    |
 | MGM-003 | The `mg` intents must come from the `ParamSpec` list of each game. A new game must need no `starbot` edit.                          | PLANNED | MG:E1 |
 | MGM-004 | `mg` intents must be legal only after `debug on`. They must not appear in menus, hints, or `legalIntents`. `debug on` is not saved. | PLANNED | MG:E1 |
 | MGM-005 | `mg` replies must be `SpokenText`. A list must show 3 to 5 items with `more`. A number must come with its unit and range.           | PLANNED | MG:E1 |
 | MGM-006 | `mg <game> export` must return a `Turn` effect with a button. The file must be built before the tap and shared in the tap.          | PLANNED | MG:E1 |
-| MGM-007 | The ledger must classify each minigame action and each `DEBUG_*` action. A `DEBUG_*` action stays `internal` until E1 replaces it.  | PLANNED | W3    |
+| MGM-007 | The ledger must classify each minigame action and each `DEBUG_*` action. A `DEBUG_*` action stays `internal` until E1 replaces it.  | DONE    | W3    |
 | MGM-008 | Playthrough suite e and the toggle test must run once for each registered minigame.                                                 | PLANNED | W11   |
 
 ## TST: Tests
@@ -161,7 +161,7 @@ ENG-001 to ENG-007 are DROPPED because D-033 replaced the standoff plan. ENG-008
 | ID      | Requirement                                                                                                   | Status  | WS  |
 | ------- | ------------------------------------------------------------------------------------------------------------- | ------- | --- |
 | TST-001 | Each workstream must add unit tests. Pure functions must also have property tests.                            | PLANNED | all |
-| TST-002 | Contract tests must cover the intent ledger, example round-trips, dead ends, fog honesty, and speech hygiene. | PLANNED | W3  |
+| TST-002 | Contract tests must cover the intent ledger, example round-trips, dead ends, fog honesty, and speech hygiene. | ACTIVE  | W3  |
 | TST-003 | Playthrough suites a to g (see `TESTING.md`) must run in the Engine test job and reach victory.               | PLANNED | W11 |
 | TST-004 | A toggle test must switch accessibility mode at every game phase and prove that game state is unchanged.      | PLANNED | W11 |
 | TST-005 | New and changed lines must have at least 85% coverage. `playkit` and `starbot` need 90% lines, 85% branches.  | DONE    | W2  |
@@ -172,7 +172,7 @@ ENG-001 to ENG-007 are DROPPED because D-033 replaced the standoff plan. ENG-008
 | ID      | Requirement                                                                                    | Status   | WS  |
 | ------- | ---------------------------------------------------------------------------------------------- | -------- | --- |
 | GRD-001 | The Tier 1 guards in `GUARDS.md` must be active before any StarBot feature code.               | DONE     | W2  |
-| GRD-002 | The Tier 2 guards must be active with the Phase 0 skeleton.                                    | PLANNED  | W3  |
+| GRD-002 | The Tier 2 guards must be active with the Phase 0 skeleton.                                    | ACTIVE   | W3  |
 | GRD-003 | The comment policy in `GUARDS.md` must apply to new code.                                      | DONE     | W2  |
 | PRC-001 | Each PR must pass the CLAUDE.md checklist and run `pr-audit-handoff`. Each PR must be a Draft. | ACTIVE   | all |
 | PRC-002 | Each workstream must have a handoff prompt in `HANDOFF.md` that stands alone.                  | ACTIVE   | all |

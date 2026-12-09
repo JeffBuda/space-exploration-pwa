@@ -12,7 +12,7 @@ Work is split into workstreams. Each has one branch and one Draft PR. PRs are st
 | W3  | Skeleton: `playkit` and `starbot` folders, ledger types, `SpokenText`, Tier 2. | `w3/skeleton-and-contracts`       | W2         | DONE     |
 | W4  | Immediate reads, dead-end fixes, specific hints, welcome-back briefing.        | `w4/reads-and-briefing`           | W3         | PLANNED  |
 | W5  | Dropped: the standoff assist (see D-033) and undo (see D-046).                 | -                                 | -          | DROPPED  |
-| W6  | `playkit` observe, intents, preview, `legalIntents`, the 16 missing intents.   | `w6/playkit-core`                 | W3         | PLANNED  |
+| W6  | `playkit` observe, intents, preview, `legalIntents`, the missing intents.      | `w6/playkit-core`                 | W3         | PLANNED  |
 | W7  | `playkit` events and hook wiring for proactive notices.                        | `w7/playkit-events`               | W6         | PLANNED  |
 | W8  | `playkit` autopilot, extracted from the solver.                                | `w8/playkit-autopilot`            | W6         | PLANNED  |
 | W9  | Move `src/lib/copilot*` to `src/starbot/`. Interpreter and NLU v2.             | `w9/starbot-migration`            | W6         | PLANNED  |

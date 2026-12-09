@@ -1,71 +1,70 @@
 /**
- * Custom ESLint rule: announcer-ownership
+ * Custom ESLint rule: announcer-ownership (GRD-038, A11-005, D-028)
  *
- * Live regions (`aria-live`, `role="log"`, `role="status"`, `role="alert"`) may
- * only be owned by the `Announcer` in `src/starbot/` (GRD-038, D-028). Everywhere
- * else they are forbidden so sb output stays de-duplicated, priority-ranked, and
- * never a countdown.
+ * Live regions (`aria-live`, `role="log"`, `role="status"`, `role="alert"`) may only be
+ * created by the `Announcer`, so sb output stays de-duplicated, ranked, and never a countdown.
  *
- * The rule applies to `src/starbot/**`. The allow list starts empty: no sb file
- * may own a live region until the `Announcer` exists (W10). Existing screens are
- * out of scope and keep their own live regions (D-008).
+ * Option `allow`: path suffixes of files that may own a live region. It lists the
+ * `Announcer` file once W10 adds it, and the screens that had live regions before sb (D-008).
  */
 
-const LIVE_REGION_ATTRIBUTES = new Set(['aria-live']);
-const ROLE_LOG_VALUES = new Set(['log', 'status', 'alert']);
+const LIVE_ATTRIBUTE = 'aria-live';
+const LIVE_ROLES = new Set(['log', 'status', 'alert']);
 
-/** Files allowed to own live regions. Empty until W10 ships the `Announcer`. */
-const ALLOW_LIST = new Set([]);
-
-function isAllowed(filename) {
-  return ALLOW_LIST.has(filename);
+function normalizePath(filename) {
+  return filename.replaceAll('\\', '/');
 }
 
-function reportLiveRegion(context, node) {
-  context.report({
-    node,
-    messageId: 'liveRegionOutsideAnnouncer',
-  });
+function literalString(valueNode) {
+  if (!valueNode) return undefined;
+  if (valueNode.type === 'Literal') return valueNode.value;
+  if (valueNode.type === 'JSXExpressionContainer' && valueNode.expression.type === 'Literal') {
+    return valueNode.expression.value;
+  }
+  if (
+    valueNode.type === 'JSXExpressionContainer' &&
+    valueNode.expression.type === 'TemplateLiteral' &&
+    valueNode.expression.expressions.length === 0
+  ) {
+    return valueNode.expression.quasis[0].value.cooked;
+  }
+  return undefined;
+}
+
+function createsLiveRegion(attribute) {
+  if (attribute.name.type !== 'JSXIdentifier') return false;
+  if (attribute.name.name === LIVE_ATTRIBUTE) return true;
+  if (attribute.name.name !== 'role') return false;
+  const role = literalString(attribute.value);
+  return typeof role === 'string' && LIVE_ROLES.has(role.trim());
 }
 
 const rule = {
   meta: {
-    type: 'suggestion',
-    docs: {
-      description: 'Live regions may only be owned by the Announcer (src/starbot).',
-      category: 'Best Practices',
-      recommended: true,
-    },
-    fixable: null,
-    schema: [],
+    type: 'problem',
+    docs: { description: 'Live regions may only be created by the Announcer.' },
+    schema: [
+      {
+        type: 'object',
+        properties: { allow: { type: 'array', items: { type: 'string' } } },
+        additionalProperties: false,
+      },
+    ],
     messages: {
       liveRegionOutsideAnnouncer:
-        'Live regions are owned by the Announcer only. Move aria-live / role="log|status|alert" into src/starbot/Announcer.',
+        'Only the Announcer may create live regions (aria-live, role="log|status|alert"). Send the text to the Announcer.',
     },
   },
 
   create(context) {
-    const filename = context.filename || '';
-    if (!filename.includes('/src/starbot/') || isAllowed(filename)) return {};
+    const allow = (context.options[0] && context.options[0].allow) || [];
+    const filename = normalizePath(context.filename || '');
+    if (allow.some((suffix) => filename.endsWith(suffix))) return {};
 
     return {
       JSXAttribute(node) {
-        const name = node.name;
-        if (!name) return;
-        if (name.type === 'JSXIdentifier' && LIVE_REGION_ATTRIBUTES.has(name.name)) {
-          reportLiveRegion(context, node);
-          return;
-        }
-        if (
-          name.type === 'JSXIdentifier' &&
-          name.name === 'role' &&
-          node.value &&
-          node.value.type === 'Literal' &&
-          typeof node.value.value === 'string' &&
-          ROLE_LOG_VALUES.has(node.value.value)
-        ) {
-          reportLiveRegion(context, node);
-        }
+        if (createsLiveRegion(node))
+          context.report({ node, messageId: 'liveRegionOutsideAnnouncer' });
       },
     };
   },

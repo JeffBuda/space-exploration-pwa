@@ -261,9 +261,13 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/playkit/autopilot/solver.ts`
 - `src/playkit/autopilot/trading.ts`
 - `src/playkit/autopilot/types.ts`
+- `src/playkit/commandsDoc.ts`
+- `src/playkit/examples.ts`
 - `src/playkit/formatters.ts`
 - `src/playkit/index.ts`
+- `src/playkit/intentArgs.ts`
 - `src/playkit/ledger.ts`
+- `src/playkit/ledgerView.ts`
 - `src/playkit/sanitizer.ts`
 - `src/playkit/types.ts`
 - `src/starbot/index.ts`

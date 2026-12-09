@@ -11,15 +11,11 @@ export const BANNED_PHRASES: readonly string[] = [
   'it is important to note',
 ];
 
-/** Any unicode emoji. */
-export const EMOJI = /\p{Emoji}/u;
+/** Pictographs and flags only. `\p{Emoji}` also matches digits, `#`, and `*`. */
+export const EMOJI = /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20E3]/u;
 
 export function checkPersona(text: string): string[] {
   const lowered = text.toLowerCase();
-  let findings: string[] = [];
-  for (const phrase of BANNED_PHRASES) {
-    if (lowered.includes(phrase.toLowerCase())) findings = [...findings, phrase];
-  }
-  if (EMOJI.test(text)) findings = [...findings, 'emoji'];
-  return findings;
+  const findings = BANNED_PHRASES.filter((phrase) => lowered.includes(phrase.toLowerCase()));
+  return EMOJI.test(text) ? [...findings, 'emoji'] : findings;
 }

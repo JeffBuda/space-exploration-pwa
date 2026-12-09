@@ -158,7 +158,7 @@ The mechanics are in `docs/minigames/ARCHITECTURE_REVIEW.md`, sections 6.1 to 6.
 
 - StarBot code: `src/lib/copilot*.ts`, `src/lib/shipCopilotParser.ts`, `src/hooks/useCopilotSession.ts`, `src/components/layout/drawer/ChatTab.tsx`, `ChatBubble.tsx`.
 - sb proposes every command except `identity`, `win`, `location`, and `howto`. Read commands such as `status` also ask "Proceed?" today.
-- sb cannot run 16 of the 45 `GameAction` types. W3 produces the exact list as the intent ledger.
+- Legacy sb has no path to 26 of the 45 `GameAction` types. The intent ledger classifies each one: an intent, `internal` (never a player command), or `missing` (a player action that needs an intent). `COMMANDS.md` lists them.
 - Minigame code is in `src/engine/minigames/`, and its UI is spread over `app`, `components`, `hooks`, and `lib`. The solver `src/playkit/autopilot/solver.ts` imports the registry `MINIGAMES` today. Minigame PR B3 replaces that import with injection (D-041).
 - The solver is `src/engine/endgameSimulation.test.ts`. It uses module-level memory (`botContractIds`, `lastPick`, caches).
 - The welcome-back path is `usePersistentGame` -> `resolveOfflineProgression` -> `WelcomeBackModal`. The modal opens after 60 s away.

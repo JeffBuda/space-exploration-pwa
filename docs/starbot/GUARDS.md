@@ -37,8 +37,8 @@ Run `npm run guards -- --base=origin/<base branch>`. CI runs the same command in
 
 ## Tier 2: with the skeleton (W3)
 
-| ID      | Guard                                                                                                       |
-| ------- | ----------------------------------------------------------------------------------------------------------- |
+| ID      | Guard                                                                                                       | Status |
+| ------- | ----------------------------------------------------------------------------------------------------------- | ------ |
 | GRD-030 | The `SpokenText` branded type. Only the sanitizer can make one.                                             |
 | GRD-031 | The exhaustive intent ledger. Each intent needs `risk`, `examples`, and a speech template.                  |
 | GRD-032 | Executable examples: each example phrase must parse back to its intent.                                     |
@@ -49,6 +49,8 @@ Run `npm run guards -- --base=origin/<base branch>`. CI runs the same command in
 | GRD-037 | A generated `COMMANDS.md`. CI fails when it differs from the registry.                                      |
 | GRD-038 | A custom ESLint rule: live-region attributes only inside the `Announcer`. Plus an announcement-budget test. |
 | GRD-039 | `jsx-a11y` strict mode and `no-autofocus` on the chat and drawer components.                                |
+
+W6 delivers GRD-033 and GRD-034: both need `observe` and `legalIntents` (`handoff/W6.md`, step 4). `GRD-002` stays ACTIVE until then.
 
 ## Tier 3: grows with the work
 
