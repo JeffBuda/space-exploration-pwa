@@ -112,7 +112,7 @@ describe('event counters', () => {
   });
 
   it('counts a pirate evasion only when the player breaks free', () => {
-    const encounter: GameState = { ...createInitialGameState('s'), gamePhase: 'PIRATE_ENCOUNTER' };
+    const encounter: GameState = { ...createInitialGameState('s'), gamePhase: 'MINIGAME' };
     const evaded = winAmbush(encounter);
     const lost = gameReducer(encounter, { type: 'PIRATE_BREACH' });
     expect(evaded.milestones.piratesEvadedCount).toBe(1);

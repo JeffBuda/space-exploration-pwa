@@ -9,12 +9,36 @@ import type { MinigameBinding } from '@/engine/minigames/bind';
 
 const keyOf = (index: number, attempt = 1): string =>
   `contract::${String(index)}::${String(attempt)}`;
+const CORNER_KEYS = 8;
 const KEYS = Array.from({ length: 60 }, (_, index) => keyOf(index));
 
 export function describeMinigameContract(binding: MinigameBinding): void {
   describe(`minigame contract: ${binding.kind}`, () => {
     it('the oracle always wins, so the bot can play it', () => {
       for (const key of KEYS) expect(binding.judge(key, binding.solve(key)).won, key).toBe(true);
+    });
+
+    it('declares valid whole-number params whose defaults are what a run starts with', () => {
+      const ids = binding.params.map((spec) => spec.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const spec of binding.params) {
+        expect([spec.min, spec.max, spec.default].every(Number.isInteger), spec.id).toBe(true);
+        expect(spec.min <= spec.default && spec.default <= spec.max, spec.id).toBe(true);
+        expect(spec.label.length * spec.unit.length * spec.effect.length, spec.id).toBeGreaterThan(
+          0
+        );
+        expect(binding.defaultParams[spec.id]).toBe(spec.default);
+      }
+    });
+
+    it('judges the same with no params, the defaults, and a junk snapshot', () => {
+      const key = KEYS[5];
+      const log = binding.solve(key);
+      expect(binding.judge(key, log, { params: binding.defaultParams })).toEqual(
+        binding.judge(key, log)
+      );
+      expect(binding.judge(key, log, { params: { nope: 1 } })).toEqual(binding.judge(key, log));
+      expect(binding.solve(key, { params: binding.defaultParams })).toEqual(log);
     });
 
     it('an empty log (AFK) loses', () => {
@@ -28,6 +52,23 @@ export function describeMinigameContract(binding: MinigameBinding): void {
         }),
         { numRuns: 300 }
       );
+    });
+
+    it('satisfies the sim contract on every oracle run (G-09)', () => {
+      for (const key of KEYS) expect(binding.check(key), key).toEqual([]);
+    });
+
+    it('survives the corner of every parameter range (G-17)', () => {
+      const keys = KEYS.slice(0, CORNER_KEYS);
+      const corners = binding.params.flatMap((spec) =>
+        [spec.min, spec.max].map((value) => ({ id: spec.id, value }))
+      );
+      for (const { id, value } of corners) {
+        for (const key of keys) {
+          const found = binding.check(key, { params: { [id]: value } }, { expectWin: false });
+          expect(found, `${id}=${String(value)} ${key}`).toEqual([]);
+        }
+      }
     });
 
     it('judging is deterministic', () => {

@@ -8,8 +8,8 @@ export const FREE_FALL_LOG = { steps: 1200, events: [] } as const;
 /** Submit the oracle's winning flight for the active landing; other states pass through. */
 export function landProbe(state: GameState): GameState {
   const { active } = state.minigames;
-  if (state.gamePhase !== 'MINING_PROBE_LANDER' || !active) return state;
-  const log = MINIGAME_DEFS[active.kind].solve(active.key);
+  if (state.gamePhase !== 'MINIGAME' || active?.kind !== 'MINING_PROBE_LANDER') return state;
+  const log = MINIGAME_DEFS[active.kind].solve(active.key, active);
   return gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log } });
 }
 

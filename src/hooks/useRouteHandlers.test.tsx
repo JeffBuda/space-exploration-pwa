@@ -6,6 +6,7 @@ import type { StarNode, RouteSummary } from '@/engine/mapTypes';
 
 import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
 import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
+import { INITIAL_DEBUG } from '@/engine/gameStateMachine.minigameDebug';
 
 // Mock the dependencies
 vi.mock('@/lib/knownMap', () => ({
@@ -57,6 +58,7 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   descentRemainingSeconds: 0,
   scanRemainingSeconds: 0,
   minigames: INITIAL_MINIGAMES,
+  debug: INITIAL_DEBUG,
   miningProgressSeconds: 0,
   milestones: INITIAL_MILESTONE_COUNTERS,
   unlockedAchievementIds: [],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SIGNAL_JAMMER } from './constants';
-import { jammerConfigFor } from './def';
+import { jammerConfigFor } from './config';
 import {
   JAMMER_AXES,
   JAMMER_MAX_STEPS,
@@ -11,7 +11,7 @@ import {
 } from './sim';
 import type { JammerConfig, JammerSimState } from './types';
 
-const config: JammerConfig = { wave: { frequencyTenths: 30, periodMs: 500 } };
+const config: JammerConfig = { wave: { frequencyTenths: 30, periodMs: 500 }, tolerancePercent: 10 };
 
 function run(inputs: Readonly<Record<number, readonly number[]>>, steps: number): JammerSimState {
   return Array.from({ length: steps }).reduce<JammerSimState>((state, _, step) => {
@@ -70,11 +70,11 @@ describe('Signal Jammer sim', () => {
   });
 
   it('a flat jammer locks nothing, even for a degenerate carrier', () => {
-    expect(jammerLocks(config.wave, { ...sim.init(config) })).toEqual({
+    expect(jammerLocks(config.wave, { ...sim.init(config) }, config.tolerancePercent)).toEqual({
       frequency: false,
       period: false,
     });
-    expect(isWithinTolerance(5, 0)).toBe(false);
+    expect(isWithinTolerance(5, 0, 10)).toBe(false);
   });
 
   it('ignores malformed inputs', () => {
@@ -96,6 +96,22 @@ describe('Signal Jammer sim', () => {
       Array.from({ length: 30 }, (_, i) => JSON.stringify(jammerConfigFor(`k${String(i)}`)))
     );
     expect(others.size).toBeGreaterThan(20);
+  });
+
+  it('takes its lock tolerance from the params, and the default equals the constant', () => {
+    expect(jammerConfigFor('k::1').tolerancePercent).toBe(SIGNAL_JAMMER.TOLERANCE_PERCENT);
+    expect(jammerConfigFor('k::1', { tolerancePercent: 25 }).tolerancePercent).toBe(25);
+    expect(jammerConfigFor('k::1', { tolerancePercent: 999 }).tolerancePercent).toBe(50);
+    expect(jammerConfigFor('k::1', { tolerancePercent: 25 }).wave).toEqual(
+      jammerConfigFor('k::1').wave
+    );
+  });
+
+  it('locks a near miss only under a wider tolerance', () => {
+    const wave = { frequencyTenths: 40, periodMs: 800 };
+    const off = { ...wave, engaged: true, frequencyTenths: 42, periodMs: 840 };
+    expect(jammerLocks(wave, off, 10)).toEqual({ frequency: true, period: true });
+    expect(jammerLocks(wave, off, 1)).toEqual({ frequency: false, period: false });
   });
 
   it('keeps the window at the configured duration', () => {

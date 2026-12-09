@@ -37,35 +37,35 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | B1  | Thread the registry                                | `mg/b1-thread-registry`       | A7         | DRAFT   | #131 |
 | B2  | Composition root `src/game/`                       | `mg/b2-composition-root`      | B1         | DRAFT   | #132 |
 | B3  | Engine without games                               | `mg/b3-engine-without-games`  | B2         | DRAFT   | #134 |
-| B4  | Move the sims                                      | `mg/b4-move-sims`             | B3         | DRAFT   |      |
-| B5  | Move the UI                                        | `mg/b5-move-ui`               | B4         | PLANNED |      |
-| B6  | Flip lint, depcruise, knip, Stryker scopes         | `mg/b6-flip-scopes`           | B5         | PLANNED |      |
-| B7  | Amend `CLAUDE.md` and docs                         | `mg/b7-amend-docs`            | B6         | PLANNED |      |
-| C1  | `ParamSpec` and params snapshot                    | `mg/c1-paramspec`             | B7         | PLANNED |      |
-| C2  | Typed course profile                               | `mg/c2-typed-profile`         | C1         | PLANNED |      |
-| C3  | Debug state and `DEBUG_*` actions                  | `mg/c3-debug-state`           | C2         | PLANNED |      |
-| C4  | Triggers plumbing                                  | `mg/c4-triggers-plumbing`     | C3         | PLANNED |      |
-| C5  | `MINIGAME` phase beside the legacy phases          | `mg/c5-phase-beside`          | C4         | PLANNED |      |
-| C6  | **Δ** Migrate the Jammer to `MINIGAME`             | `mg/c6-phase-migrate-jammer`  | C5         | PLANNED |      |
-| C7  | **Δ** Migrate the Lander to `MINIGAME`             | `mg/c7-phase-migrate-lander`  | C6         | PLANNED |      |
-| C8  | Outcomes for the Jammer                            | `mg/c8-outcomes-jammer`       | C7         | PLANNED |      |
-| C9  | Outcomes for the Lander                            | `mg/c9-outcomes-lander`       | C8         | PLANNED |      |
-| C10 | Practice mode                                      | `mg/c10-practice-mode`        | C9         | PLANNED |      |
-| D1  | Host with the Jammer                               | `mg/d1-host-jammer`           | C10        | PLANNED |      |
-| D2  | **Δ** Host with the Lander, auto-submit            | `mg/d2-host-lander`           | D1         | PLANNED |      |
-| D3  | Sandbox and playable stories                       | `mg/d3-sandbox-playable`      | D2         | PLANNED |      |
-| D4  | Debug panel                                        | `mg/d4-debug-panel`           | D3         | PLANNED |      |
-| D5  | Log export                                         | `mg/d5-log-export`            | D4         | PLANNED |      |
-| D6  | Replay fixtures                                    | `mg/d6-replay-fixtures`       | D5         | PLANNED |      |
-| D7  | Registry tests                                     | `mg/d7-registry-tests`        | D6         | PLANNED |      |
-| D8  | Contract additions                                 | `mg/d8-contract-additions`    | D7         | PLANNED |      |
+| B4  | Move the sims                                      | `mg/b4-move-sims`             | B3         | DRAFT   | #135 |
+| B5  | Move the UI                                        | `mg/b5-move-ui`               | B4         | DRAFT   | #136 |
+| B6  | Flip lint, depcruise, knip, Stryker scopes         | `mg/b6-flip-scopes`           | B5         | DRAFT   | #140 |
+| B7  | Amend `CLAUDE.md` and docs                         | `mg/b7-amend-docs`            | B6         | DRAFT   | #141 |
+| C1  | `ParamSpec` and params snapshot                    | `mg/c1-paramspec`             | B7         | DRAFT   | #143 |
+| C2  | Typed course profile                               | `mg/c2-typed-profile`         | C1         | DRAFT   | #145 |
+| C3  | Debug state and `DEBUG_*` actions                  | `mg/c3-debug-state`           | C2         | DRAFT   | #146 |
+| C4  | Triggers plumbing                                  | `mg/c4-triggers-plumbing`     | C3         | DRAFT   | #149 |
+| C5  | `MINIGAME` phase beside the legacy phases          | `mg/c5-phase-beside`          | C4         | DRAFT   | #152 |
+| C6  | **Δ** Migrate the Jammer to `MINIGAME`             | `mg/c6-phase-migrate-jammer`  | C5         | DRAFT   | #154 |
+| C7  | **Δ** Migrate the Lander to `MINIGAME`             | `mg/c7-phase-migrate-lander`  | C6         | DRAFT   | #155 |
+| C8  | Outcomes for the Jammer                            | `mg/c8-outcomes-jammer`       | C7         | DRAFT   | #156 |
+| C9  | Outcomes for the Lander                            | `mg/c9-outcomes-lander`       | C8         | DRAFT   | #157 |
+| C10 | Practice mode                                      | `mg/c10-practice-mode`        | C9         | DRAFT   | #158 |
+| D1  | Host with the Jammer                               | `mg/d1-host-jammer`           | C10        | DRAFT   | #159 |
+| D2  | **Δ** Host with the Lander, auto-submit            | `mg/d2-host-lander`           | D1         | DRAFT   | #160 |
+| D3  | Sandbox and playable stories                       | `mg/d3-sandbox-playable`      | D2         | DRAFT   | #161 |
+| D4  | Debug panel                                        | `mg/d4-debug-panel`           | D3         | DRAFT   | #162 |
+| D5  | Log export                                         | `mg/d5-log-export`            | D4         | DRAFT   | #163 |
+| D6  | Replay fixtures                                    | `mg/d6-replay-fixtures`       | D5         | DRAFT   | #164 |
+| D7  | Registry tests                                     | `mg/d7-registry-tests`        | D6         | DRAFT   | #165 |
+| D8  | Contract additions                                 | `mg/d8-contract-additions`    | D7         | PLANNED | #166 |
 | E1  | StarBot `mg` commands (needs StarBot W9)           | `mg/e1-starbot-mg-commands`   | D8         | BLOCKED |      |
-| F1  | Deterministic kit                                  | `mg/f1-kit`                   | D8         | PLANNED |      |
-| F2  | Generator and skill                                | `mg/f2-generator-skill`       | F1         | PLANNED |      |
-| F3  | Lazy chunks                                        | `mg/f3-lazy-chunks`           | F2         | PLANNED |      |
-| F4  | Frame source                                       | `mg/f4-frame-source`          | F3         | PLANNED |      |
-| F5  | Soak and save size                                 | `mg/f5-soak-and-save-size`    | F4         | PLANNED |      |
-| F6  | Registry doc and CI job                            | `mg/f6-registry-doc-ci`       | F5         | PLANNED |      |
+| F1  | Deterministic kit                                  | `mg/f1-kit`                   | D8         | PLANNED | #168 |
+| F2  | Generator and skill                                | `mg/f2-generator-skill`       | F1         | PLANNED | #169 |
+| F3  | Lazy chunks                                        | `mg/f3-lazy-chunks`           | F2         | PLANNED | #171 |
+| F4  | Frame source                                       | `mg/f4-frame-source`          | F3         | PLANNED | #172 |
+| F5  | Soak and save size                                 | `mg/f5-soak-and-save-size`    | F4         | PLANNED | #173 |
+| F6  | Registry doc and CI job                            | `mg/f6-registry-doc-ci`       | F5         | PLANNED | #175 |
 | F7  | Standalone pages (only if a trigger in 6.8 fires)  | `mg/f7-standalone-pages`      | F6         | SKIPPED |      |
 
 ## Stalls and stops

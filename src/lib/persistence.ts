@@ -11,8 +11,9 @@
  * serialization so the pure layers stay framework-free.
  */
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
-import { MINIGAME_KINDS } from '@/game/minigameKinds';
+import { LEGACY_PHASES, MINIGAME_KINDS } from '@/game/minigameKinds';
 import {
+  isValidDebugState,
   isValidMinigamesState,
   withContractDefaults,
   withDiscoveryDefaults,
@@ -34,11 +35,10 @@ const PHASE_SET: Readonly<Record<GamePhase, true>> = {
   SPACEPORT_MARKET: true,
   SPACEPORT_JOB_BOARD: true,
   IN_TRANSIT: true,
-  PIRATE_ENCOUNTER: true,
   PIRATE_LOSS: true,
   ORBITING_BODY: true,
   LANDING_APPROACH: true,
-  MINING_PROBE_LANDER: true,
+  MINIGAME: true,
   LANDED_MINING: true,
   CODEX_VICTORY: true,
 };
@@ -109,7 +109,9 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
 /** Bring a save from any earlier shape up to the current one. */
 function migrateSave(state: unknown): unknown {
   const earlier = withProbeDefaults(withContractDefaults(state));
-  return withLaneIntelDefaults(withDiscoveryDefaults(withPirateDefaults(earlier, MINIGAME_KINDS)));
+  return withLaneIntelDefaults(
+    withDiscoveryDefaults(withPirateDefaults(earlier, MINIGAME_KINDS, LEGACY_PHASES))
+  );
 }
 
 /**
@@ -292,7 +294,8 @@ function isValidGameState(value: unknown): value is GameState {
     isValidUniverseState(state) &&
     isValidRunState(state) &&
     isValidMilestoneState(state) &&
-    isValidMinigamesState(state.minigames, MINIGAME_KINDS)
+    isValidMinigamesState(state.minigames, MINIGAME_KINDS) &&
+    isValidDebugState(state.debug, MINIGAME_KINDS)
   );
 }
 

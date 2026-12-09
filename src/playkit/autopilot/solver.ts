@@ -233,30 +233,28 @@ function decidePirateLoss(state: GameState): Decision {
   );
 }
 
-/** Submit the minigame oracle's winning log: it keeps the cargo and costs nothing. */
-function decideJammer(
+/** Submit the oracle's winning log for the active run: it keeps the cargo and costs nothing. */
+function submitOracleLog(
   state: GameState,
-  _memory: AutopilotMemory,
-  oracles: MinigameOracles
+  oracles: MinigameOracles,
+  noRun: Decision,
+  reason: string
 ): Decision {
   const { active } = state.minigames;
-  if (!active) return decide({ type: 'PIRATE_BREACH' }, 'no minigame is active: yield');
-  const log = oracles.solve(active.kind, active.key);
-  if (!log) return decide({ type: 'PIRATE_BREACH' }, 'no oracle for this game: yield');
-  return decide({ type: 'MINIGAME_SUBMIT', payload: { log } }, 'jam the pirate signal');
+  if (!active) return noRun;
+  const log = oracles.solve(active.kind, active.key, active);
+  if (!log) return decide({ type: 'MINIGAME_ABORT' }, 'no oracle for this game: yield');
+  return decide({ type: 'MINIGAME_SUBMIT', payload: { log } }, reason);
 }
 
-/** Fly the oracle's winning landing: the probe touches down on a pad and mining can start. */
-function decideLander(
+/** A minigame screen: play the active run with its oracle. */
+function decideMinigame(
   state: GameState,
   _memory: AutopilotMemory,
   oracles: MinigameOracles
 ): Decision {
-  const { active } = state.minigames;
-  if (!active) return decide({ type: 'ADVANCE_LANDING' }, 'start the landing run');
-  const log = oracles.solve(active.kind, active.key);
-  if (!log) return decide({ type: 'ABORT_LANDING' }, 'no oracle for this game: abort the descent');
-  return decide({ type: 'MINIGAME_SUBMIT', payload: { log } }, 'land the mining probe');
+  const noRun = decide({ type: 'MINIGAME_ABORT' }, 'no minigame is active: yield');
+  return submitOracleLog(state, oracles, noRun, 'play the minigame with its oracle');
 }
 
 function victory(): never {
@@ -274,11 +272,10 @@ const PHASE_DECIDERS: Readonly<Record<GamePhase, Decider>> = {
   SPACEPORT_MARKET: decideMarket,
   SPACEPORT_JOB_BOARD: decideJobBoard,
   IN_TRANSIT: decideTransit,
-  PIRATE_ENCOUNTER: decideJammer,
   PIRATE_LOSS: decidePirateLoss,
   ORBITING_BODY: decideOrbit,
   LANDING_APPROACH: decideDescent,
-  MINING_PROBE_LANDER: decideLander,
+  MINIGAME: decideMinigame,
   LANDED_MINING: decideMining,
   CODEX_VICTORY: victory,
 };

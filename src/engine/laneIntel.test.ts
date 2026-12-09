@@ -94,7 +94,7 @@ describe('laneRisk', () => {
 describe('learning from ambushes and flights', () => {
   it('an ambush marks its lane pirated once', () => {
     const ambushed = gameReducer(inTransit('a', 'b'), tick(1));
-    expect(ambushed.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(ambushed.gamePhase).toBe('MINIGAME');
     expect(ambushed.knownPirateEdgeIds).toEqual(['a--b']);
     expect(learnAmbush(ambushed, hop('a', 'b')).knownPirateEdgeIds).toEqual(['a--b']);
   });

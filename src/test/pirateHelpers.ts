@@ -8,10 +8,10 @@ const ENV = { minigames: registryOf(MINIGAME_DEFS) };
 
 /** Submit a winning Signal Jammer log so the ambush ends in the player's favour. */
 export function winAmbush(state: GameState): GameState {
-  if (state.gamePhase !== 'PIRATE_ENCOUNTER') return state;
+  if (state.gamePhase !== 'MINIGAME') return state;
   const live = state.minigames.active ? state : beginMinigame(ENV, state, 'SIGNAL_JAMMER');
   const { active } = live.minigames;
   if (!active) return state;
-  const log = MINIGAME_DEFS[active.kind].solve(active.key);
+  const log = MINIGAME_DEFS[active.kind].solve(active.key, active);
   return gameReducer(live, { type: 'MINIGAME_SUBMIT', payload: { log } });
 }

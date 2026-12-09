@@ -79,7 +79,7 @@ function hopTo(state: GameState, nodeId: string): GameState {
     tick
   );
   // A pirated lane ambushes first: evade, then finish the hop.
-  return underway.gamePhase === 'PIRATE_ENCOUNTER' ? run(winAmbush(underway), tick) : underway;
+  return underway.gamePhase === 'MINIGAME' ? run(winAmbush(underway), tick) : underway;
 }
 
 /** First Sol neighbor that itself has neighbors beyond what Sol's scan revealed. */

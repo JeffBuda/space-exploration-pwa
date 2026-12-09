@@ -11,6 +11,7 @@ import { lookup } from '@/lib/records';
 import { lyToCanvasPx } from './constants';
 import { getEdgeTravelMetrics } from './starMapDiscovery';
 import type { GameState } from './gameStateMachine.types';
+import { traitsOf } from './phaseTraits';
 import type {
   ActiveTransitVisual,
   EditModeSelectionResult,
@@ -28,13 +29,11 @@ import type {
  * `progressRatio` is clamped to [0, 1]; a zero-length hop counts as arrived.
  */
 export function deriveActiveTransitVisual(
-  state: Pick<GameState, 'gamePhase' | 'activeHop'>
+  state: Pick<GameState, 'gamePhase' | 'activeHop' | 'minigames'>
 ): ActiveTransitVisual | null {
   const hop = state.activeHop;
-  if (
-    hop === null ||
-    (state.gamePhase !== 'IN_TRANSIT' && state.gamePhase !== 'PIRATE_ENCOUNTER')
-  ) {
+  const ambushed = state.gamePhase === 'MINIGAME' && traitsOf(state).inTransitFamily;
+  if (hop === null || (state.gamePhase !== 'IN_TRANSIT' && !ambushed)) {
     return null;
   }
   const total = hop.totalSeconds ?? hop.remainingSeconds;

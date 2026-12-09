@@ -530,18 +530,18 @@ describe('IN_TRANSIT', () => {
     });
     expect(gameReducer(fromSol, { type: 'TRIGGER_PIRATE_AMBUSH' }).gamePhase).toBe('IN_TRANSIT');
 
-    // From non-Sol → PIRATE_ENCOUNTER
+    // From non-Sol → MINIGAME
     const fromElsewhere = transitState({
       currentLocationId: 'alpha',
       activeHop: hop('alpha', 'beta', 30, 5),
     });
     const result = gameReducer(fromElsewhere, { type: 'TRIGGER_PIRATE_AMBUSH' });
-    expect(result.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(result.gamePhase).toBe('MINIGAME');
     expect(result.ambushTriggeredThisLeg).toBe(true);
 
     // Already triggered this leg → no-op
     const again = gameReducer(result, { type: 'TRIGGER_PIRATE_AMBUSH' });
-    expect(again.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(again.gamePhase).toBe('MINIGAME');
   });
 
   it('does not mutate input state on CANCEL_HOP', () => {
@@ -553,12 +553,12 @@ describe('IN_TRANSIT', () => {
   });
 });
 
-// ── PIRATE_ENCOUNTER ─────────────────────────────────────────────────────────
+// ── MINIGAME (Signal Jammer) ─────────────────────────────────────────────────────────
 
-describe('PIRATE_ENCOUNTER', () => {
+describe('MINIGAME (Signal Jammer)', () => {
   const encounter = (overrides: Partial<GameState> = {}) =>
     freshState({
-      gamePhase: 'PIRATE_ENCOUNTER',
+      gamePhase: 'MINIGAME',
       activeHop: hop('alpha', 'beta', 30, 5),
       minigames: {
         attempts: {},
@@ -605,7 +605,7 @@ describe('PIRATE_ENCOUNTER', () => {
       type: 'TICK',
       payload: { deltaMs: 30000, deltaSeconds: 30 },
     });
-    expect(result.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(result.gamePhase).toBe('MINIGAME');
     expect(result.minigames.active).toEqual(state.minigames.active);
   });
 
@@ -770,10 +770,10 @@ describe('ORBITING_BODY', () => {
 // ── LANDING_APPROACH ─────────────────────────────────────────────────────────
 
 describe('LANDING_APPROACH', () => {
-  it('ADVANCE_LANDING → MINING_PROBE_LANDER with a seeded run', () => {
+  it('ADVANCE_LANDING → the Lander on MINIGAME with a seeded run', () => {
     const state = freshState({ gamePhase: 'LANDING_APPROACH' });
     const result = gameReducer(state, { type: 'ADVANCE_LANDING' });
-    expect(result.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(result.gamePhase).toBe('MINIGAME');
     expect(result.minigames.active).toMatchObject({ kind: 'MINING_PROBE_LANDER', attempt: 1 });
   });
 
@@ -1223,7 +1223,7 @@ describe('Slice 3 end-to-end planetary flow', () => {
 
     // ── Safe landing → LANDED_MINING ──
     state = gameReducer(state, { type: 'ADVANCE_LANDING' });
-    expect(state.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(state.gamePhase).toBe('MINIGAME');
     state = landProbe(state);
     expect(state.gamePhase).toBe('LANDED_MINING');
 
@@ -1252,7 +1252,7 @@ describe('Slice 3 end-to-end planetary flow', () => {
 
     // ── A crashed landing → back to orbit, cargo kept ──
     state = gameReducer(state, { type: 'ADVANCE_LANDING' });
-    expect(state.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(state.gamePhase).toBe('MINIGAME');
     state = crashProbe(state);
     expect(state.gamePhase).toBe('ORBITING_BODY');
     expect(state.cargo).toEqual({ Fe: 1 });

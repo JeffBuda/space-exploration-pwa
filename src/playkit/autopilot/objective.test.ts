@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/engine/gameStateMachine';
+import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { walk } from '@/test/autopilotWalk';
@@ -65,9 +66,20 @@ describe('nextObjective phases and rules', () => {
   const hub = firstState('53', (s) => s.gamePhase === 'STAR_SYSTEM_HUB');
 
   it('evades pirates during an ambush', () => {
-    expect(nextObjective({ ...hub, gamePhase: 'PIRATE_ENCOUNTER' })).toEqual({
-      kind: 'EVADE_PIRATES',
-    });
+    const ambushed: GameState = {
+      ...hub,
+      gamePhase: 'MINIGAME',
+      minigames: {
+        ...INITIAL_MINIGAMES,
+        active: {
+          kind: 'SIGNAL_JAMMER',
+          key: 'k',
+          attempt: 1,
+          traits: { cadence: 'IDLE', onBody: false, routeLocked: true, inTransitFamily: true },
+        },
+      },
+    };
+    expect(nextObjective(ambushed)).toEqual({ kind: 'EVADE_PIRATES' });
   });
 
   it('reports arrival time while in transit', () => {
@@ -140,7 +152,16 @@ describe('nextObjective phases and rules', () => {
       (s) => s.gamePhase === 'ORBITING_BODY' && nextObjective(s).kind === 'SCAN_BODY'
     );
     const scan = nextObjective(orbiting);
-    const descending = nextObjective({ ...orbiting, gamePhase: 'MINING_PROBE_LANDER' });
+    const landerRun = {
+      ...INITIAL_MINIGAMES,
+      active: {
+        kind: 'MINING_PROBE_LANDER',
+        key: 'k',
+        attempt: 1,
+        traits: { cadence: 'IDLE', onBody: true, routeLocked: false, inTransitFamily: false },
+      },
+    } as const;
+    const descending = nextObjective({ ...orbiting, gamePhase: 'MINIGAME', minigames: landerRun });
     expect(descending).toEqual(
       expect.objectContaining({
         kind: 'MINE',

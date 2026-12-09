@@ -1,140 +1,24 @@
-/** Mining Probe Lander's seeded course, its oracle pilot and its binding into the minigame framework. */
+/** Mining Probe Lander's oracle pilot and its binding into the minigame framework. */
 import { lookup } from '@/lib/records';
-import { createScopedRng, type SeededRng } from '@/engine/codexNaming';
 import { LANDER } from './constants';
+import { LANDER_PARAMS } from './params';
+import type { Course } from '@/engine/minigames/minigame.types';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
-import { bumpMilestone } from '@/engine/milestoneTracker';
-import { withDefaultMiningElement } from '@/engine/mining';
-import { bindMinigame, type PlannedInput } from '@/engine/minigames/bind';
+import { bindMinigame, type MinigameEntry, type PlannedInput } from '@/engine/minigames/bind';
 import { LANDER_SIM } from './sim';
-import type {
-  LanderConfig,
-  LanderInput,
-  LanderPad,
-  LanderProfile,
-  LanderSimState,
-  LanderStar,
-} from './types';
+import { MILLI, STEP_X, landerConfigFor } from './config';
+import type { LanderConfig, LanderInput, LanderProfile, LanderSimState } from './types';
 
-const COURSE_SALT = 611;
-const STEP_X = LANDER.WORLD_WIDTH / LANDER.SEGMENTS;
-const MILLI = 1000;
-
-interface Difficulty {
-  readonly gravityStep: number;
-  readonly roughness: number;
-  readonly padCount: number;
-  readonly safeMaxVy: number;
-  readonly safeMaxVx: number;
-}
-
-/** Gravity per step in mm/s: 2.8 and 4.5 m/s² (moon, planet), one more on an Unsafe body. */
-const GRAVITY_STEP = {
-  moon: { Safe: 47, Unsafe: 63 },
-  planet: { Safe: 75, Unsafe: 92 },
-} as const;
-
-function difficultyFor({ kind, safety }: LanderProfile): Difficulty {
-  const unsafe = safety === 'Unsafe';
-  return {
-    gravityStep: GRAVITY_STEP[kind][safety],
-    roughness: unsafe ? 1.05 : 0.8,
-    padCount: kind === 'moon' || unsafe ? 2 : 3,
-    safeMaxVy: unsafe ? 14_000 : 18_000,
-    safeMaxVx: unsafe ? 7000 : 10_000,
-  };
-}
-
-const PAD_SEGMENTS = 3;
-const PROFILE_TAIL = /\|(Safe|Unsafe)\|(planet|moon)::\d+$/;
-
-/** The context that keys a body's attempts; it carries the profile the course is built from. */
+/** The context that keys a body's attempts. */
 export function landerContext(bodyId: string, profile: LanderProfile): string {
   return `${bodyId}|${profile.safety}|${profile.kind}`;
 }
 
-/** The profile an attempt key was made with; anything else is a Safe planet. */
-export function landerProfileOf(key: string): LanderProfile {
-  const match = PROFILE_TAIL.exec(key);
-  if (!match) return { kind: 'planet', safety: 'Safe' };
-  return {
-    safety: match[1] === 'Unsafe' ? 'Unsafe' : 'Safe',
-    kind: match[2] === 'moon' ? 'moon' : 'planet',
-  };
-}
-
-function roughHeights(rng: SeededRng, roughness: number): readonly number[] {
-  const minY = LANDER.WORLD_HEIGHT * 0.56;
-  const maxY = LANDER.WORLD_HEIGHT * 0.9;
-  const first = LANDER.WORLD_HEIGHT * 0.75 + (rng() - 0.5) * 50 * MILLI;
-  return Array.from({ length: LANDER.SEGMENTS }).reduce<readonly number[]>(
-    (heights, _, i) => {
-      const drift = (rng() - 0.5) * 68 * MILLI * roughness;
-      return [...heights, Math.round(Math.max(minY, Math.min(maxY, heights[i] + drift)))];
-    },
-    [Math.round(first)]
-  );
-}
-
-interface PadSpan {
-  readonly start: number;
-  readonly end: number;
-}
-
-function padSpans(rng: SeededRng, padCount: number): readonly PadSpan[] {
-  const zoneSpan = Math.floor((LANDER.SEGMENTS - 4) / padCount);
-  return Array.from({ length: padCount }, (_, p) => {
-    const slack = Math.max(0, zoneSpan - PAD_SEGMENTS - 1);
-    const start = 2 + p * zoneSpan + Math.floor(rng() * (slack + 1));
-    return { start, end: start + PAD_SEGMENTS };
-  });
-}
-
-function flattenPads(heights: readonly number[], spans: readonly PadSpan[]) {
-  const padYs = spans.map((span) => {
-    const slice = heights.slice(span.start, span.end + 1);
-    return Math.round(slice.reduce((sum, h) => sum + h, 0) / slice.length);
-  });
-  const pads: readonly LanderPad[] = spans.map((span, i) => ({
-    x1: span.start * STEP_X,
-    x2: span.end * STEP_X,
-    y: padYs[i],
-  }));
-  const terrain = heights.map((h, i) => {
-    const padIndex = spans.findIndex((span) => i >= span.start && i <= span.end);
-    return padIndex < 0 ? h : padYs[padIndex];
-  });
-  return { terrain, pads };
-}
-
-function makeStars(rng: SeededRng): readonly LanderStar[] {
-  const count = Math.floor((LANDER.WORLD_WIDTH * LANDER.WORLD_HEIGHT) / MILLI / MILLI / 4800);
-  return Array.from({ length: count }, () => ({
-    x: Math.round(rng() * LANDER.WORLD_WIDTH),
-    y: Math.round(rng() * LANDER.WORLD_HEIGHT * 0.78),
-    radius: rng() < 0.8 ? 1 : 1.7,
-    alpha: 0.25 + rng() * 0.65,
-  }));
-}
-
-/** The course of the attempt identified by `key`: terrain, pads and limits for its body profile. */
-export function landerConfigFor(key: string): LanderConfig {
-  const difficulty = difficultyFor(landerProfileOf(key));
-  const rng = createScopedRng(key, COURSE_SALT);
-  const spans = padSpans(rng, difficulty.padCount);
-  const { terrain, pads } = flattenPads(roughHeights(rng, difficulty.roughness), spans);
-  const fromLeft = rng() < 0.5;
-  return {
-    terrain,
-    pads,
-    gravityStep: difficulty.gravityStep,
-    safeMaxVy: difficulty.safeMaxVy,
-    safeMaxVx: difficulty.safeMaxVx,
-    startX: LANDER.WORLD_WIDTH * (fromLeft ? 0.22 : 0.78),
-    startVx: fromLeft ? LANDER.START_VX : -LANDER.START_VX,
-    stars: makeStars(rng),
-  };
-}
+/** The course facts a run carries: what its body is. */
+export const landerCourse = (profile: LanderProfile): Course => ({
+  kind: profile.kind,
+  safety: profile.safety,
+});
 
 // ── Oracle pilot ─────────────────────────────────────────────────────────────
 
@@ -196,41 +80,64 @@ function selectedBody(state: GameState): CelestialBody | undefined {
   );
 }
 
-function landed(state: GameState): GameState {
-  return withDefaultMiningElement({
-    ...state,
-    gamePhase: 'LANDED_MINING',
-    milestones: bumpMilestone(state.milestones, 'safeLandingsCount'),
-  });
-}
-
-/** The probe is lost: back to orbit, with a bigger energy bill on an Unsafe body. */
-function crashed(state: GameState): GameState {
-  const cost = LANDER.FAILURE_ENERGY_COST[selectedBody(state)?.safety ?? 'Safe'];
+/** The attempt counts against the selected body, with the profile its course is built from. */
+function landerEntry(state: GameState): MinigameEntry {
+  const body = selectedBody(state);
+  const bodyId = body?.id ?? state.selectedBodyId ?? state.currentLocationId;
+  const profile: LanderProfile = { kind: body?.kind ?? 'planet', safety: body?.safety ?? 'Safe' };
   return {
-    ...state,
-    gamePhase: 'ORBITING_BODY',
-    currentEnergy: Math.max(0, state.currentEnergy - cost),
+    context: landerContext(bodyId, profile),
+    subject: bodyId,
+    course: landerCourse(profile),
   };
 }
 
-/** The attempt counts against the selected body, with the profile its course is built from. */
-function landerEntryContext(state: GameState): string {
-  const body = selectedBody(state);
-  return landerContext(body?.id ?? state.selectedBodyId ?? state.currentLocationId, {
-    kind: body?.kind ?? 'planet',
-    safety: body?.safety ?? 'Safe',
-  });
+/** A landing needs a body to land on, from orbit or the approach. */
+function landerStartable(state: GameState): boolean {
+  const inOrbit = state.gamePhase === 'ORBITING_BODY' || state.gamePhase === 'LANDING_APPROACH';
+  return inOrbit && state.selectedBodyId !== null;
 }
 
 export const LANDER_BINDING = bindMinigame({
   kind: 'MINING_PROBE_LANDER',
-  phase: 'MINING_PROBE_LANDER',
+  phase: 'MINIGAME',
   assistThreshold: LANDER.D100_SUCCESS_THRESHOLD,
-  entryContext: landerEntryContext,
+  archetype: 'GATE',
+  simRevision: 1,
+  triggers: ['BODY_LANDING'],
+  traits: { cadence: 'IDLE', onBody: true, routeLocked: false, inTransitFamily: false },
+  entry: landerEntry,
+  presentation: {
+    title: 'Mining Probe Lander',
+    log: {
+      category: 'exploration',
+      entered: 'Probe released over {body}',
+      won: 'Landed the probe on {body}',
+      lost: 'The probe crashed on landing',
+      assistWon: 'the probe landed',
+      assistLost: 'the probe was lost',
+    },
+  },
+  startable: landerStartable,
   sim: LANDER_SIM,
+  params: LANDER_PARAMS,
   configFor: landerConfigFor,
   solve: planLanding,
-  onWin: landed,
-  onLose: crashed,
+  outcomes: {
+    win: [
+      { kind: 'RETURN_TO', phase: 'LANDED_MINING' },
+      { kind: 'MILESTONE', counter: 'safeLandingsCount' },
+      { kind: 'DEFAULT_MINING_ELEMENT' },
+    ],
+    lose: [
+      { kind: 'RETURN_TO', phase: 'ORBITING_BODY' },
+      {
+        kind: 'ENERGY_BY_SAFETY',
+        delta: {
+          Safe: -LANDER.FAILURE_ENERGY_COST.Safe,
+          Unsafe: -LANDER.FAILURE_ENERGY_COST.Unsafe,
+        },
+      },
+    ],
+  },
 });

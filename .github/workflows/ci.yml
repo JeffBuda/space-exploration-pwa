@@ -218,6 +218,23 @@ jobs:
         run: npm run guards -- --branch="$HEAD_REF" --base="origin/$BASE_BRANCH"
 
   # -----------------------------------------------------------------------
+  # Minigame Contract: the fast minigame loop (lint and layering of the minigame code, the
+  # contract suite over every registered game, the golden hash, and the generated
+  # TRANSITIONS.md and REGISTRY.md; stale generated docs fail here).
+  # -----------------------------------------------------------------------
+  minigame-contract:
+    name: Minigame Contract
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-deps
+        if: needs.changes.outputs.any_code == 'true'
+      - run: npm run minigames:check
+        if: needs.changes.outputs.any_code == 'true'
+
+  # -----------------------------------------------------------------------
   # Engine & Fuzz Tests (Vitest node project)
   # Runs for application source, unit test and tooling/configuration changes.
   # A unit-test-only PR must not skip these.

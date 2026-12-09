@@ -6,7 +6,7 @@ All code MUST adhere to these principles:
 
 ### Engine-First Architecture
 
-**All game logic lives in `src/engine/`; UIs are thin.** More UIs will follow, so anything that decides game outcomes (timers, mining cycles, pirate ambushes and tolls, discovery, economy, victory) is pure engine code driven by actions (`TICK`, `TIME_SKIP_CLICK`, …) and reproducible from the seed. Components and hooks only render engine state and dispatch actions; they never own game-affecting timers or randomness. The headless endgame bot (`src/engine/endgameSimulation.test.ts`) plays the whole game using only `src/engine/` and `src/playkit/` — the layers the headless bot may use.
+**All game logic lives in `src/engine/`; UIs are thin.** More UIs will follow, so anything that decides game outcomes (timers, mining cycles, pirate ambushes and tolls, discovery, economy, victory) is pure engine code driven by actions (`TICK`, `TIME_SKIP_CLICK`, …) and reproducible from the seed. Components and hooks only render engine state and dispatch actions; they never own game-affecting timers or randomness. The engine is game-blind: it never imports a minigame. Each game is a slice in `src/minigames/<game>/` that the composition root `src/game/gameReducer.ts` injects into `createGameReducer`. The headless endgame bot (`src/engine/endgameSimulation.test.ts`) must be able to play the whole game using only the engine, `src/playkit/autopilot` and the injected games, with no UI.
 
 ### SOLID
 
@@ -76,7 +76,7 @@ Pure questions, explanations and read-only investigations do not trigger this.
 
 StarBot (the Ship Co-Pilot chat), `src/playkit/`, and the tick and save code follow a documented plan. Before you change them, read `docs/starbot/README.md`, then `DECISIONS.md` and `PLAN.md`. Do not reverse a decision without adding a new row to `DECISIONS.md`.
 
-Layering for the StarBot code: `engine` types and constants → `src/playkit/` → `src/starbot/` → hooks → components. `playkit` and `starbot` are pure (no React, `Date`, timers, storage, `Math.random`, or npm package). `starbot` never imports the reducer or `lib/persistence`; its only write path is `dispatch(action)`. ESLint and `depcruise` enforce this.
+Layering for the StarBot code: `engine` types and constants → `src/playkit/` → `src/starbot/` → hooks → components. The minigame code follows `docs/minigames/README.md`: `engine` port → `src/minigames/` slices → `src/game/` composition root → hooks → components, and `playkit` and `starbot` never import `src/minigames` or `src/game`. `playkit` and `starbot` are pure (no React, `Date`, timers, storage, `Math.random`, or npm package). `starbot` never imports the reducer or `lib/persistence`; its only write path is `dispatch(action)`. ESLint and `depcruise` enforce this.
 
 ## Comment Policy
 
@@ -116,9 +116,12 @@ src/
 │   ├── gameStateMachine*.ts  # Reducer, types, handlers (transitions, orbits)
 │   ├── universeGenerator.ts  # Seeded universe: systems, lanes (incl. pirated lanes), bodies
 │   ├── mining.ts / pirates.ts # Extraction timer; pirate lane + toll rules
-│   ├── minigames/    # Arcade minigames: pure *.sim.ts state machines, replay, registry (see docs/starbot/ARCHITECTURE.md)
+│   ├── minigames/    # The game-blind minigame port: bind, run, replay, sim and log types (see docs/minigames/README.md)
 │   ├── routeEngine.ts, starMapDiscovery.ts, offlineProgression.ts, stateLogger.ts, …
 │   └── *.test.ts     # Engine tests, incl. endgameSimulation.test.ts (headless full playthrough)
+├── minigames/        # One slice per game: types, sim, def, constants, ui/ (see docs/minigames/README.md); index.ts lists the games
+├── game/             # Composition root: builds the reducer from the engine and the games
+├── playkit/          # Framework-free read models and the autopilot (see docs/starbot/)
 ├── components/
 │   ├── elements/     # Elemental design-system primitives (ActionButton, StatusBadge, …)
 │   ├── ui/           # shadcn base components

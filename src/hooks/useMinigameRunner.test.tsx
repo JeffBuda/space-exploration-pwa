@@ -7,7 +7,7 @@ import type { JammerConfig } from '@/minigames/signal-jammer/types';
 import { createFakeFrames } from '@/test/fakeFrames';
 import { useMinigameRunner } from './useMinigameRunner';
 
-const config: JammerConfig = { wave: { frequencyTenths: 30, periodMs: 500 } };
+const config: JammerConfig = { wave: { frequencyTenths: 30, periodMs: 500 }, tolerancePercent: 10 };
 /** Slightly over one 60 Hz step, so float rounding never costs a step. */
 const FRAME_MS = 17;
 

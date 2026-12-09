@@ -10,7 +10,6 @@ import {
   MissionBriefActionDock,
 } from '@/components/screens/MissionBriefScreen';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
-import { PirateScreenActionDock } from '@/components/screens/PirateScreen';
 import { PirateLossActionDock } from '@/components/screens/PirateLossScreen';
 import { VictoryActionDock } from '@/components/screens/VictoryScreen';
 import { Screen } from '@/components/layout/Screen';
@@ -19,7 +18,6 @@ import { OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { LandingApproachActionDock } from '@/components/screens/LandingScreen';
 import { MiningActionDock } from '@/components/screens/MiningScreen';
 import { SpaceportMarketActionDock } from '@/components/screens/SpaceportMarketScreen';
-import { MiningProbeLanderActionDock } from '@/components/screens/MiningProbeLanderScreen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { SpaceportJobBoardActionDock } from '@/components/contracts/SpaceportJobBoardScreen';
 import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
@@ -27,7 +25,8 @@ import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
 import { type HelpBarControl, type HubView, type TransitView } from '@/app/shellTypes';
 import { buildGameTabCallbacks } from '@/app/viewModels';
 import {
-  renderPirateEncounter,
+  renderMinigame,
+  renderMinigameDock,
   renderPirateLoss,
   renderVictory,
   renderStarSystemHub,
@@ -37,7 +36,6 @@ import {
   renderSpaceportMarket,
   renderOrbitingBody,
   renderLandingApproach,
-  renderLander,
   renderLandedMining,
 } from '@/app/renderPhases';
 import { renderShell } from '@/app/renderShell';
@@ -276,22 +274,11 @@ export function renderShellScreen(
         />
       );
     }
-    case 'MINING_PROBE_LANDER':
+    case 'MINIGAME':
       return shell(
-        renderLander(state, view.dispatch, bodyById),
-        <MiningProbeLanderActionDock
-          onAcceptRoll={() => view.dispatch({ type: 'MINIGAME_ASSIST' })}
-          onAbort={() => view.dispatch({ type: 'ABORT_LANDING' })}
-        />
+        renderMinigame(state, view.dispatch, bodyById),
+        renderMinigameDock(state, view.dispatch)
       );
-    case 'PIRATE_ENCOUNTER': {
-      return shell(
-        renderPirateEncounter(state, view.dispatch),
-        <PirateScreenActionDock
-          onAcceptD100Roll={() => view.dispatch({ type: 'MINIGAME_ASSIST' })}
-        />
-      );
-    }
     case 'PIRATE_LOSS':
       return shell(
         renderPirateLoss(state),

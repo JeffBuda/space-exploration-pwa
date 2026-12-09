@@ -5,10 +5,32 @@
  */
 import type { GameAction, GameState } from './gameStateMachine.types';
 import type { EngineEnv } from './engineEnv';
-import type { MinigameKind, MinigameResult, MinigamesState } from './minigames/minigame.types';
-import { lookup } from '@/lib/records';
+import type {
+  MinigameKind,
+  MinigameResult,
+  MinigamesState,
+  MinigameTrigger,
+} from './minigames/minigame.types';
+import { resolveParams } from './minigames/params';
+import { MINIGAME } from './constants';
+import { roomPhaseOfId, traitsOf } from './phaseTraits';
+import { lookup, omitKey } from '@/lib/records';
 
 export const INITIAL_MINIGAMES: MinigamesState = { attempts: {}, active: null, lastAssist: null };
+
+/**
+ * `attempts` with `counter` set to `attempt` and moved to the newest position. Only the
+ * `MAX_ATTEMPT_COUNTERS` most recently played counters are kept, so a long save cannot grow
+ * without bound; a context dropped this way starts again at attempt 1.
+ */
+export function recordAttempt(
+  attempts: Readonly<Record<string, number>>,
+  counter: string,
+  attempt: number
+): Record<string, number> {
+  const next = Object.entries({ ...omitKey(attempts, counter), [counter]: attempt });
+  return Object.fromEntries(next.slice(-MINIGAME.MAX_ATTEMPT_COUNTERS));
+}
 
 function laneOf(state: GameState): string {
   const hop = state.activeHop;
@@ -16,35 +38,76 @@ function laneOf(state: GameState): string {
 }
 
 /**
- * Enters `kind`: counts the attempt (burned on entry) and fixes the seeded key of this run.
+ * Enters `kind`: counts the attempt (burned on entry) and fixes the seeded key of this run. A practice
+ * run burns nothing, so it gets the key the next live run on the same context will get.
  * `context` says what the attempt is for (a lane by default); each context counts on its own.
  */
 export function beginMinigame(
   env: EngineEnv,
   state: GameState,
   kind: MinigameKind,
-  context?: string
+  context?: string,
+  practice = false
 ): GameState {
   const binding = env.minigames.get(kind);
   if (!binding) return state;
-  const where = context ?? binding.entryContext?.(state) ?? laneOf(state);
+  const entry = binding.entry?.(state);
+  const where = context ?? entry?.context ?? laneOf(state);
   const counter = `${kind}::${where}`;
   const attempt = (lookup(state.minigames.attempts, counter) ?? 0) + 1;
   return {
     ...state,
     gamePhase: binding.phase,
     minigames: {
-      attempts: { ...state.minigames.attempts, [counter]: attempt },
+      attempts: practice
+        ? state.minigames.attempts
+        : recordAttempt(state.minigames.attempts, counter, attempt),
       active: {
         kind,
         key: `${state.originalSeed}::${counter}::${attempt}`,
         attempt,
         context: where,
+        subject: entry?.subject ?? where,
+        params: resolveParams(binding.params, lookup(state.debug.minigameTuning, kind)),
+        course: entry?.course,
+        traits: binding.traits,
+        ...(practice ? { practice: { origin: state.gamePhase } } : {}),
       },
       lastAssist: null,
       lastResult: null,
     },
   };
+}
+
+/** What a trigger's pick depends on: the same seed and place always pick the same game. */
+function triggerKey(state: GameState, trigger: MinigameTrigger): string {
+  const place = state.activeHop ? laneOf(state) : (state.selectedBodyId ?? state.currentLocationId);
+  return `${state.originalSeed}::${trigger}::${place}`;
+}
+
+/**
+ * The turn-based game reached a situation: the registry names the game that answers it, which starts.
+ * A registry with no game for the trigger leaves the state as it is, so the engine plays on without one.
+ */
+export function beginForTrigger(env: EngineEnv, state: GameState, trigger: MinigameTrigger) {
+  const binding = env.minigames.forTrigger(trigger, triggerKey(state, trigger));
+  return binding ? beginMinigame(env, state, binding.kind) : state;
+}
+
+/** The descent is over: the probe starts its landing run on the selected body. */
+export function enterLander(env: EngineEnv, state: GameState): GameState {
+  return beginForTrigger(env, { ...state, descentRemainingSeconds: 0 }, 'BODY_LANDING');
+}
+
+export function handleAdvanceLanding(env: EngineEnv, state: GameState): GameState {
+  return state.gamePhase === 'LANDING_APPROACH' ? enterLander(env, state) : state;
+}
+
+/** Calling off the descent: free during the approach, a lost probe once the lander is flying. */
+export function handleAbortLanding(env: EngineEnv, state: GameState): GameState {
+  if (state.gamePhase === 'MINIGAME' && traitsOf(state).onBody)
+    return failActiveMinigame(env, state);
+  return { ...state, gamePhase: 'ORBITING_BODY', descentRemainingSeconds: 0 };
 }
 
 function settle(
@@ -59,6 +122,7 @@ function settle(
   const result: MinigameResult = {
     kind,
     context: state.minigames.active?.context ?? '',
+    subject: state.minigames.active?.subject,
     won,
     finalMode,
   };
@@ -66,13 +130,22 @@ function settle(
     ...state,
     minigames: { ...state.minigames, active: null, lastResult: result },
   };
+  const practice = state.minigames.active?.practice;
+  if (practice) {
+    const back = roomPhaseOfId(practice.origin) ?? 'STAR_SYSTEM_HUB';
+    return {
+      ...settled,
+      gamePhase: back,
+      minigames: { ...settled.minigames, lastResult: { ...result, practice: true } },
+    };
+  }
   return won ? binding.onWin(settled) : binding.onLose(settled);
 }
 
 /** The player gives up or the pirates win without a roll: the active minigame is lost. */
 export function failActiveMinigame(env: EngineEnv, state: GameState): GameState {
-  const kind = state.minigames.active?.kind ?? 'SIGNAL_JAMMER';
-  return settle(env, state, kind, false, 'ABANDONED');
+  const kind = state.minigames.active?.kind;
+  return kind === undefined ? state : settle(env, state, kind, false, 'ABANDONED');
 }
 
 /** Replays the submitted log; ignored unless a minigame of this phase is active. */
@@ -85,7 +158,7 @@ export function handleMinigameSubmit(
   if (action.type !== 'MINIGAME_SUBMIT' || !active) return state;
   const binding = env.minigames.get(active.kind);
   if (state.gamePhase !== binding?.phase) return state;
-  const { won, finalMode } = binding.judge(active.key, action.payload.log);
+  const { won, finalMode } = binding.judge(active.key, action.payload.log, active);
   return settle(env, state, active.kind, won, finalMode);
 }
 
