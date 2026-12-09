@@ -18,7 +18,7 @@ import {
 const NOW = Date.UTC(2026, 0, 2, 3, 4, 5);
 
 function send(session: CopilotSession, text: string, state: GameState = buildCopilotState()) {
-  return submitCopilotInput(session, text, state, NOW);
+  return submitCopilotInput(session, text, state, NOW, () => 0);
 }
 
 function proposed(text: string, state: GameState = buildCopilotState()) {

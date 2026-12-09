@@ -111,7 +111,8 @@ describe('fog of war: unrevealed names never leak', () => {
       EMPTY_COPILOT_SESSION,
       'select hawking',
       withHiddenSystem(),
-      NOW
+      NOW,
+      () => 0
     );
     expect(step.session.pending).toBeNull();
     expect(step.actions).toEqual([]);
@@ -146,7 +147,8 @@ describe('typo auto-correction on revealed names', () => {
       EMPTY_COPILOT_SESSION,
       'select keplr-186',
       buildCopilotState(),
-      NOW
+      NOW,
+      () => 0
     );
     expect(step.session.messages[1].text).toBe(
       'I understood: **Plot route to Kepler-186 — 1 hop, 3 EN**. Proceed?\nI took “keplr-186” to mean Kepler-186.'
