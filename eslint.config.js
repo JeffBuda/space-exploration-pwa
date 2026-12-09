@@ -13,6 +13,7 @@ import noSetStateInRender from './eslint-rules/no-setstate-in-render.cjs';
 import noEslintDisableWithoutReason from './eslint-rules/no-eslint-disable-without-reason.cjs';
 import noRawHtmlControlsInScreens from './eslint-rules/no-raw-html-controls-in-screens.cjs';
 import minigameDeterminism from './eslint-rules/minigameDeterminism.cjs';
+import minigameUiBans from './eslint-rules/minigameUiBans.cjs';
 
 export default tseslint.config(
   // Stale `eslint-disable` comments are errors, so suppressions never outlive their cause.
@@ -481,6 +482,8 @@ export default tseslint.config(
   },
   // ---- Determinism of minigame code: replay must give the same verdict on every engine ----
   ...minigameDeterminism.blocks,
+  // ---- A game's UI never owns a game timer ----
+  ...minigameUiBans.blocks,
   // ---- Code-level restrictions for the db layer ----
   {
     files: ['src/db/**/*.ts'],

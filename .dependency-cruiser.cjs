@@ -16,6 +16,8 @@
 const UPPER = '^src/(hooks|components|app|stories|playkit|starbot|App\.tsx|main\.tsx)';
 const ABOVE_STARBOT = '^src/(hooks|components|app|stories|App\.tsx|main\.tsx)';
 const ENGINE_TYPES_AND_CONSTANTS = '^src/engine/((.+\.types)|mapTypes|constants)\.ts$';
+const MINIGAME_TREES = '(engine/minigames|minigames)';
+const KIT = `^src/${MINIGAME_TREES}/kit/`;
 const PERSISTENCE = '^src/lib/(persistence|logStorage)';
 const NOT_LOCAL_CODE = [
   'npm',
@@ -49,12 +51,44 @@ module.exports = {
       name: 'minigame-sim-closed',
       severity: 'error',
       comment:
-        'A minigame sim is a closed pure machine: it may import only the shared constants and type modules, so replay cannot depend on anything that varies by device or run.',
-      from: { path: '^src/engine/minigames/[^/]+\.sim\.ts$' },
+        'A minigame sim is a closed pure machine: it may import only the shared constants, type modules and the kit, so replay cannot depend on anything that varies by device or run. The path covers nested game folders and both trees (before and after the move to src/minigames).',
+      from: { path: `^src/${MINIGAME_TREES}/.+\.sim\.ts$`, pathNot: '\.test\.ts$' },
       to: {
         path: '^src/',
-        pathNot: ['^src/engine/constants\.ts$', '^src/engine/minigames/[^/]+\.types\.ts$'],
+        pathNot: ['^src/engine/constants\.ts$', `^src/${MINIGAME_TREES}/.+\.types\.ts$`, KIT],
       },
+    },
+    {
+      name: 'minigame-kit-closed',
+      severity: 'error',
+      comment:
+        'The minigame kit is pure integer math: it imports only constants, type modules and itself.',
+      from: { path: KIT, pathNot: '\.test\.ts$' },
+      to: {
+        path: '^src/',
+        pathNot: ['^src/engine/constants\.ts$', `^src/${MINIGAME_TREES}/.+\.types\.ts$`, KIT],
+      },
+    },
+    {
+      name: 'bindings-only-from-registry',
+      severity: 'error',
+      comment:
+        'Only the registry and the composition root import a game binding. The listed files are known leaks that PRs B1, B3, D1 and D2 remove; do not add to the list.',
+      from: {
+        path: '^src/',
+        pathNot: [
+          '\.test\.tsx?$',
+          '^src/stories/',
+          '^src/engine/minigames/registry\.ts$',
+          '^src/minigames/index\.ts$',
+          '^src/game/',
+          '^src/engine/minigames/.+\.binding\.ts$',
+          '^src/engine/gameStateMachine\.lander\.ts$',
+          '^src/app/(LanderContainer|PirateEncounterContainer)\.tsx$',
+          '^src/lib/universe\.ts$',
+        ],
+      },
+      to: { path: `^src/${MINIGAME_TREES}/.+\.binding\.ts$` },
     },
     {
       name: 'constants-below-engine',
