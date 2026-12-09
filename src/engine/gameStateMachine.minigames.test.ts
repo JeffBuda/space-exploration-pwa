@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { MINIGAME } from './constants';
 import { createInitialGameState } from './gameStateMachine';
+import { recordAttempt } from './gameStateMachine.minigames';
 import type { GameState } from './gameStateMachine.types';
 import { MINIGAME_DEFS } from '@/minigames';
 import { jammerConfigFor } from '@/minigames/signal-jammer/config';
@@ -132,3 +134,59 @@ describe('minigame session', () => {
     expect(again.minigames.lastAssist).toBeNull();
   });
 });
+
+describe('the attempt counters of a long save', () => {
+  const counters = (count: number): Record<string, number> =>
+    Object.fromEntries(
+      Array.from({ length: count }, (_, i) => [`SIGNAL_JAMMER::lane${String(i)}`, 1])
+    );
+
+  it('keep every counter while the save is small', () => {
+    const next = recordAttempt(counters(3), 'SIGNAL_JAMMER::lane9', 1);
+    expect(Object.keys(next)).toEqual([
+      'SIGNAL_JAMMER::lane0',
+      'SIGNAL_JAMMER::lane1',
+      'SIGNAL_JAMMER::lane2',
+      'SIGNAL_JAMMER::lane9',
+    ]);
+  });
+
+  it('drop the least recently played ones past the cap', () => {
+    const full = counters(MINIGAME.MAX_ATTEMPT_COUNTERS);
+    const next = recordAttempt(full, 'SIGNAL_JAMMER::fresh', 1);
+    expect(Object.keys(next)).toHaveLength(MINIGAME.MAX_ATTEMPT_COUNTERS);
+    expect(next).not.toHaveProperty('SIGNAL_JAMMER::lane0');
+    expect(next).toHaveProperty('SIGNAL_JAMMER::lane1');
+    expect(Object.keys(next).at(-1)).toBe('SIGNAL_JAMMER::fresh');
+  });
+
+  it('count a context played again as the newest, so a busy lane is never the one dropped', () => {
+    const full = counters(MINIGAME.MAX_ATTEMPT_COUNTERS);
+    const replayed = recordAttempt(full, 'SIGNAL_JAMMER::lane0', 2);
+    const next = recordAttempt(replayed, 'SIGNAL_JAMMER::fresh', 1);
+    expect(next['SIGNAL_JAMMER::lane0']).toBe(2);
+    expect(next).not.toHaveProperty('SIGNAL_JAMMER::lane1');
+  });
+
+  it('stay bounded across many real entries, and a dropped lane restarts at attempt 1', () => {
+    const lanes = MINIGAME.MAX_ATTEMPT_COUNTERS + 5;
+    const state = Array.from({ length: lanes }).reduce<GameState>(
+      (current, _, i) => ambushedFrom(current, `from${String(i)}`),
+      createInitialGameState('s-long')
+    );
+    expect(Object.keys(state.minigames.attempts)).toHaveLength(MINIGAME.MAX_ATTEMPT_COUNTERS);
+    const again = ambushedFrom(state, 'from0');
+    expect(again.minigames.active?.attempt).toBe(1);
+  });
+});
+
+function ambushedFrom(state: GameState, from: string): GameState {
+  const flying = {
+    ...state,
+    gamePhase: 'IN_TRANSIT' as const,
+    activeHop: hop(from, 'z'),
+    ambushTriggeredThisLeg: false,
+    minigames: { ...state.minigames, active: null },
+  };
+  return gameReducer(deepFreeze(flying), { type: 'TRIGGER_PIRATE_AMBUSH' });
+}

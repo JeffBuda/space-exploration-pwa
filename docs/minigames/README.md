@@ -45,7 +45,7 @@ The story ids are `03-minigames-<game>--playable` and `03-minigames-<game>--auto
 4. **UI.** Add the view, controls and painter, then a Storybook story under `src/stories/03-Minigames/`.
 5. **Register.** Add the game to the list in `src/minigames/index.ts` (`MINIGAME_DEFS`, the engine half; see Appendix B of the review for all touchpoints).
 6. **Golden hash.** Re-record `MINIGAME_GOLDEN_HASH` in `src/lib/minigameGolden.ts` and add a row to `docs/starbot/DECISIONS.md`.
-7. **Check.** Run `npm run minigames:check` in the loop, then the full checklist in `CLAUDE.md`.
+7. **Check.** Run `npm run minigames:check` in the loop, then the full checklist in `CLAUDE.md`. `npm run minigames:soak` plays the oracle over 1,000 keys and prints idle, random and oracle win rates; the nightly workflow runs it. A save keeps at most 256 attempt counters (the least recently played are dropped).
 8. **Review.** Fill in the "New minigame" block of the PR template, including a human playtest note.
 
 ## Exemplars and anti-exemplars

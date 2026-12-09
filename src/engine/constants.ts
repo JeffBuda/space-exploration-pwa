@@ -48,6 +48,8 @@ export const MINIGAME = {
   MAX_INPUT_VALUES: 4,
   /** A finger cannot log faster than this; the contract's worst-case stream uses it. */
   MAX_INPUTS_PER_SECOND: 15,
+  /** Attempt counters a save keeps (one per lane or body played); the least recently played are dropped first. */
+  MAX_ATTEMPT_COUNTERS: 256,
 } as const;
 
 /** Milliseconds between `TICK` actions: idle screens and timed progress bars. */
