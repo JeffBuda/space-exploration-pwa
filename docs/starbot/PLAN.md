@@ -1,6 +1,6 @@
 # Plan
 
-Work is split into workstreams. Each has one branch and one Draft PR. PRs are stacked: each branch starts from the one before it. The owner merges from the bottom (D-021).
+Work is split into workstreams. Each has one branch and one Draft PR. PRs are stacked: each branch starts from the one before it. The owner merges from the bottom (D-021). A second program, the minigame program, runs beside this one. Its plan is `docs/minigames/ARCHITECTURE_REVIEW.md`, section 10. The gates in "Order with the minigame program" set which step goes first (D-047).
 
 ## Order and status
 
@@ -11,7 +11,7 @@ Work is split into workstreams. Each has one branch and one Draft PR. PRs are st
 | W2  | Tier 1 guards, stale lint message, comment policy.                             | `w2/tier1-guards`                 | W1         | DONE     |
 | W3  | Skeleton: `playkit` and `starbot` folders, ledger types, `SpokenText`, Tier 2. | `w3/skeleton-and-contracts`       | W2         | PLANNED  |
 | W4  | Immediate reads, dead-end fixes, specific hints, welcome-back briefing.        | `w4/reads-and-briefing`           | W3         | PLANNED  |
-| W5  | Engine: standoff assist, parley, undo.                                         | `w5/engine-assist-undo`           | W3         | PLANNED  |
+| W5  | Dropped: the standoff assist (see D-033) and undo (see D-046).                 | -                                 | -          | DROPPED  |
 | W6  | `playkit` observe, intents, preview, `legalIntents`, the 16 missing intents.   | `w6/playkit-core`                 | W3         | PLANNED  |
 | W7  | `playkit` events and hook wiring for proactive notices.                        | `w7/playkit-events`               | W6         | PLANNED  |
 | W8  | `playkit` autopilot, extracted from the solver.                                | `w8/playkit-autopilot`            | W6         | PLANNED  |
@@ -20,9 +20,22 @@ Work is split into workstreams. Each has one branch and one Draft PR. PRs are st
 | W11 | Playthrough suites a to g, toggle test, determinism matrix.                    | `w11/playthrough-harness`         | W10        | PLANNED  |
 | W12 | Optional: small LM experiment, `sb` CLI, MCP server.                           | `w12/lm-and-tools`                | W11        | DEFERRED |
 
-W5 and W6 do not depend on each other after W3. They can run at the same time with two delegates (D-021). All other steps run in order.
+The steps run in order, except where the gates below say otherwise.
 
-Value order, if a quota stop ends the work early: W0, W1, W2, W3, W4 (the first visible win), W5, W6, then the rest.
+Value order, if a quota stop ends the work early: W0, W1, W2, W3, W4 (the first visible win), W6, then the rest.
+
+## Order with the minigame program
+
+Both programs edit lint, depcruise, knip, and `CLAUDE.md`. StarBot code that reads `GamePhase` is affected by minigame PRs C5 to C7, which collapse two phases into one `MINIGAME` phase. These gates keep each file edited once (D-047).
+
+| Step        | Starts after | Why                                                                                   |
+| ----------- | ------------ | ------------------------------------------------------------------------------------- |
+| MG P1 to B7 | main         | They change no StarBot code. P1 extends the shared guard scripts.                     |
+| W3          | MG B7        | The move is merged, so the W3 lint, depcruise, and knip rules name the final folders. |
+| W4 to W11   | MG C7        | One `MINIGAME` phase exists, so hints, `observe`, and intents are written once.       |
+| MG E1       | W9           | E1 needs the intent registry (W6) and the interpreter (W9).                           |
+
+A PR that adds a `GameAction` type adds its ledger row in the same PR, once W3 has landed. The ledger file must be in that PR `owns` list.
 
 ## Per-workstream summary
 
@@ -30,14 +43,14 @@ Value order, if a quota stop ends the work early: W0, W1, W2, W3, W4 (the first 
 - **W1** (CLK-001 to CLK-005): pure combo module in the engine. One source for each constant. Reducers clamp `comboTier`. The button renders only. The travel dock had a second copy of the rules and now uses the same hook. Its "Go Faster" label now falls back to ×1 after the combo window, as the Time-Skip button already did.
 - **W2** (GRD-001, GRD-003): see `GUARDS.md`, Tier 1. Also fixes the `Math.random` lint message that points to a file that does not exist (`src/utils/rng.ts`). Also removes two debug `console.log` calls from `WelcomeScreen` and two empty tests that `eslint-plugin-vitest` found. CI now also runs on pull requests that target a `wN/...` branch, so stacked PRs get checks.
 - **W3** (GRD-002, ARC-006, SPK-001 to SPK-004, INT-001, INT-002): empty-but-wired folders, the exhaustive intent ledger, `SpokenText`, the generated `COMMANDS.md`, the Tier 2 guards, and `knip` entries for the new folders.
-- **W4** (INT-005, INT-006, DLG-005, DLG-011): read commands run at once. Every phase has a way out. Hints replace the help wall. A pure `buildBriefing` feeds a welcome-back message in chat.
-- **W5** (ENG-001 to ENG-011, DLG-013): one sequential engine workstream. Assist and parley first, then undo if low risk.
-- **W6** (INT-003, INT-004, ARC-005, ARC-007, DLG-008, GOL-002): the read model and the full intent set. Adds the dead-end detector as a test.
+- **W4** (INT-005, INT-006, DLG-005, DLG-011): read commands run at once. Every phase has a way out. Hints replace the help wall. A pure `buildBriefing` feeds a welcome-back message in chat. A running minigame has a way out (`assist` and `abort`).
+- **W5** (dropped): D-033 replaced the standoff assist, and D-046 dropped undo. The row keeps its ID.
+- **W6** (INT-003, INT-004, ARC-005, ARC-007, DLG-008, GOL-002): the read model and the full intent set. Adds the dead-end detector as a test. Adds the `assist` and `abort` intents (MGM-001). `observe` reads an injected `MinigameCatalog`, and `preview` takes the reducer as an argument (ARC-012, ARC-013).
 - **W7**: `deriveEvents` and a throttled hook effect. Proactive notices: scan done, arrival, contract expiring.
-- **W8** (AUT-001 to AUT-004, ARC-010): the solver moves to `playkit/autopilot`. The endgame test imports it from there.
+- **W8** (AUT-001 to AUT-004, ARC-010): the solver moves to `playkit/autopilot`. The endgame test imports it from there. The oracles stay an injected argument (D-041).
 - **W9** (ARC-004, DLG-006, DLG-009, SPK-005): `git mv` first, with no behavior change. Then the `Interpreter` seam and phonetic matching.
-- **W10** (DLG-001 to DLG-004, DLG-007, DLG-010, DLG-012, A11-002 to A11-006, SES-001 to SES-004, ARC-008, ARC-009): the large UI and dialogue step.
-- **W11** (TST-003, TST-004, TST-006): the playthrough harness.
+- **W10** (DLG-001 to DLG-004, DLG-007, DLG-010, DLG-012, A11-002 to A11-006, SES-001 to SES-004, ARC-008, ARC-009): the large UI and dialogue step. A `Turn` can carry an effect that the chat shows as a button (MGM-006).
+- **W11** (TST-003, TST-004, TST-006, MGM-008): the playthrough harness. Suite e and the toggle test run once for each registered minigame.
 - **W12** (LM-001): optional.
 
 ## Evidence (measured on 2026-12-07 and 2026-12-08)
@@ -56,7 +69,8 @@ These numbers come from the headless solver on 5 seeds, with pirate and unsafe-l
 - Moving about 700 lines of tests with `git mv` (W9) can break imports. Do a pure move first.
 - `formatCredits` uses `toLocaleString(undefined, ...)`. Transcripts would differ by device. Fix the locale in `playkit` formatters.
 - The JS bundle budget is 350 KB gzipped. A small LM must be a lazy asset.
-- `knip:prod` flags exports that only tests use. Add entry points for `src/playkit/index.ts` and `src/starbot/index.ts`.
+- `knip:prod` flags exports that only tests use. Add entry points for `src/playkit/index.ts` and `src/starbot/index.ts`. The minigame plan adds `src/minigames/index.ts`, `ui.index.ts`, and `src/game/gameReducer.ts` in PR B6.
+- Two programs edit the same config files. Follow the gates (D-047).
 - iOS can remove a backgrounded PWA. The session store must survive this.
 - The `?a11y=1` idea is dropped (R-003). Offer accessibility mode in the first sb message only.
 - Not yet verified: how well a virtual screen reader handles live regions. No such package is approved (R-006).
@@ -69,3 +83,4 @@ These numbers come from the headless solver on 5 seeds, with pirate and unsafe-l
 3. Open a Draft PR against the previous branch. Use `gh pr create --draft --base <previous branch>`.
 4. Put the natural-language summary first, the Pull Request Explanation second, and the Code Review Bundle last.
 5. Wait for the owner to merge. After a bottom merge, retarget the next PR to `main`.
+6. Minigame PRs use branches `mg/<id>-<slug>` and their own stack. Do not stack a `wN` PR on an `mg` PR.
