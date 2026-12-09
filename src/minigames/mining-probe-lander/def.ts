@@ -4,11 +4,11 @@ import { createScopedRng, type SeededRng } from '@/engine/codexNaming';
 import { LANDER } from './constants';
 import { LANDER_PARAMS } from './params';
 import { resolveParams } from '@/engine/minigames/params';
-import type { Params } from '@/engine/minigames/minigame.types';
+import type { Course, Params } from '@/engine/minigames/minigame.types';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import { bumpMilestone } from '@/engine/milestoneTracker';
 import { withDefaultMiningElement } from '@/engine/mining';
-import { bindMinigame, type PlannedInput } from '@/engine/minigames/bind';
+import { bindMinigame, type MinigameEntry, type PlannedInput } from '@/engine/minigames/bind';
 import { LANDER_SIM } from './sim';
 import type {
   LanderConfig,
@@ -49,20 +49,22 @@ function difficultyFor({ kind, safety }: LanderProfile): Difficulty {
 }
 
 const PAD_SEGMENTS = 3;
-const PROFILE_TAIL = /\|(Safe|Unsafe)\|(planet|moon)::\d+$/;
-
-/** The context that keys a body's attempts; it carries the profile the course is built from. */
+/** The context that keys a body's attempts. */
 export function landerContext(bodyId: string, profile: LanderProfile): string {
   return `${bodyId}|${profile.safety}|${profile.kind}`;
 }
 
-/** The profile an attempt key was made with; anything else is a Safe planet. */
-export function landerProfileOf(key: string): LanderProfile {
-  const match = PROFILE_TAIL.exec(key);
-  if (!match) return { kind: 'planet', safety: 'Safe' };
+/** The course facts a run carries: what its body is. */
+export const landerCourse = (profile: LanderProfile): Course => ({
+  kind: profile.kind,
+  safety: profile.safety,
+});
+
+/** The profile of a run's course; a run without one (an older save) is a Safe planet. */
+export function landerProfileOf(course: Course | undefined): LanderProfile {
   return {
-    safety: match[1] === 'Unsafe' ? 'Unsafe' : 'Safe',
-    kind: match[2] === 'moon' ? 'moon' : 'planet',
+    kind: course?.kind === 'moon' ? 'moon' : 'planet',
+    safety: course?.safety === 'Unsafe' ? 'Unsafe' : 'Safe',
   };
 }
 
@@ -126,9 +128,13 @@ const PERCENT = 100;
 const scaled = (value: number, percent: number): number => Math.round((value * percent) / PERCENT);
 
 /** The course of the attempt identified by `key`: terrain, pads and limits for its body profile, under `params` (the defaults when absent). */
-export function landerConfigFor(key: string, params: Params = DEFAULT_PARAMS): LanderConfig {
+export function landerConfigFor(
+  key: string,
+  params: Params = DEFAULT_PARAMS,
+  course?: Course
+): LanderConfig {
   const tuning = resolveParams(LANDER_PARAMS, params);
-  const difficulty = difficultyFor(landerProfileOf(key));
+  const difficulty = difficultyFor(landerProfileOf(course));
   const rng = createScopedRng(key, COURSE_SALT);
   const spans = padSpans(rng, difficulty.padCount);
   const { terrain, pads } = flattenPads(roughHeights(rng, difficulty.roughness), spans);
@@ -221,19 +227,22 @@ function crashed(state: GameState): GameState {
 }
 
 /** The attempt counts against the selected body, with the profile its course is built from. */
-function landerEntryContext(state: GameState): string {
+function landerEntry(state: GameState): MinigameEntry {
   const body = selectedBody(state);
-  return landerContext(body?.id ?? state.selectedBodyId ?? state.currentLocationId, {
-    kind: body?.kind ?? 'planet',
-    safety: body?.safety ?? 'Safe',
-  });
+  const bodyId = body?.id ?? state.selectedBodyId ?? state.currentLocationId;
+  const profile: LanderProfile = { kind: body?.kind ?? 'planet', safety: body?.safety ?? 'Safe' };
+  return {
+    context: landerContext(bodyId, profile),
+    subject: bodyId,
+    course: landerCourse(profile),
+  };
 }
 
 export const LANDER_BINDING = bindMinigame({
   kind: 'MINING_PROBE_LANDER',
   phase: 'MINING_PROBE_LANDER',
   assistThreshold: LANDER.D100_SUCCESS_THRESHOLD,
-  entryContext: landerEntryContext,
+  entry: landerEntry,
   sim: LANDER_SIM,
   params: LANDER_PARAMS,
   configFor: landerConfigFor,

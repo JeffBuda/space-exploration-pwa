@@ -241,7 +241,7 @@ function decideJammer(
 ): Decision {
   const { active } = state.minigames;
   if (!active) return decide({ type: 'PIRATE_BREACH' }, 'no minigame is active: yield');
-  const log = oracles.solve(active.kind, active.key);
+  const log = oracles.solve(active.kind, active.key, active);
   if (!log) return decide({ type: 'PIRATE_BREACH' }, 'no oracle for this game: yield');
   return decide({ type: 'MINIGAME_SUBMIT', payload: { log } }, 'jam the pirate signal');
 }
@@ -254,7 +254,7 @@ function decideLander(
 ): Decision {
   const { active } = state.minigames;
   if (!active) return decide({ type: 'ADVANCE_LANDING' }, 'start the landing run');
-  const log = oracles.solve(active.kind, active.key);
+  const log = oracles.solve(active.kind, active.key, active);
   if (!log) return decide({ type: 'ABORT_LANDING' }, 'no oracle for this game: abort the descent');
   return decide({ type: 'MINIGAME_SUBMIT', payload: { log } }, 'land the mining probe');
 }

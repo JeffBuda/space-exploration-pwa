@@ -11,7 +11,6 @@ import {
   LanderContainer,
   PirateEncounterContainer,
   describeLostLanding,
-  isLanderContextFor,
 } from '@/minigames/ui.index';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
@@ -37,7 +36,14 @@ import {
 export function renderPirateEncounter(state: GameState, dispatch: GameDispatch) {
   const { active } = state.minigames;
   if (!active) return null;
-  return <PirateEncounterContainer key={active.key} runKey={active.key} dispatch={dispatch} />;
+  return (
+    <PirateEncounterContainer
+      key={active.key}
+      runKey={active.key}
+      dispatch={dispatch}
+      setup={active}
+    />
+  );
 }
 
 export function renderLander(
@@ -55,6 +61,7 @@ export function renderLander(
       bodyName={body?.name ?? 'Unknown body'}
       safety={body?.safety === 'unsafe' ? 'Unsafe' : 'Safe'}
       dispatch={dispatch}
+      setup={active}
     />
   );
 }
@@ -178,10 +185,7 @@ export function renderSpaceportMarket(
 /** Why the last landing on this body was lost, while the player is back in orbit. */
 function lostLandingNotice(state: GameState, bodyId: string): string | undefined {
   const { lastResult, lastAssist } = state.minigames;
-  if (
-    lastResult?.kind !== 'MINING_PROBE_LANDER' ||
-    !isLanderContextFor(lastResult.context, bodyId)
-  ) {
+  if (lastResult?.kind !== 'MINING_PROBE_LANDER' || lastResult.subject !== bodyId) {
     return undefined;
   }
   return describeLostLanding(lastResult, lastAssist) ?? undefined;

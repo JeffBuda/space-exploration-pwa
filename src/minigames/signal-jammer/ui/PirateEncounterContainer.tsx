@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { MINIGAME } from '@/engine/constants';
 import { SIGNAL_JAMMER } from '../constants';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
-import type { MinigameLog } from '@/engine/minigames/minigame.types';
+import type { MinigameLog, RunSetup } from '@/engine/minigames/minigame.types';
 import { jammerConfigFor } from '../def';
 import { JAMMER_MAX_STEPS, SIGNAL_JAMMER_SIM, jammerLocks } from '../sim';
 import type { JammerConfig, JammerSimState } from '../types';
@@ -21,6 +21,8 @@ export interface PirateEncounterContainerProps {
   /** Seeds the carrier wave; a new key (a new attempt) remounts the run. */
   runKey: string;
   dispatch: GameDispatch;
+  /** The run's fixed parameters; absent means the defaults. */
+  setup?: RunSetup;
   /** Frame clock for the run; tests pass a fake one. */
   frames?: FrameSource;
 }
@@ -43,9 +45,10 @@ function useJammerRun(config: JammerConfig, dispatch: GameDispatch, frames?: Fra
 export function PirateEncounterContainer({
   runKey,
   dispatch,
+  setup,
   frames,
 }: PirateEncounterContainerProps) {
-  const config = useMemo(() => jammerConfigFor(runKey), [runKey]);
+  const config = useMemo(() => jammerConfigFor(runKey, setup?.params), [runKey, setup]);
   const runner = useJammerRun(config, dispatch, frames);
   const [tuning, setTuning] = useState<TuningHz>(FLAT_TUNING);
   const { input, onStep: onSimStep } = runner;

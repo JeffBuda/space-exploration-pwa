@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { landerConfigFor } from '../def';
 import { LANDER_SIM, landerAltitudeMeters } from '../sim';
-import type { MinigameLog } from '@/engine/minigames/minigame.types';
+import type { MinigameLog, RunSetup } from '@/engine/minigames/minigame.types';
 import { MiningProbeLanderScreen, type LanderStage } from './MiningProbeLanderScreen';
 import { useLanderControls } from './useLanderControls';
 import { useMinigameRunner } from '@/hooks/useMinigameRunner';
@@ -18,6 +18,8 @@ export interface LanderContainerProps {
   bodyName: string;
   safety: 'Safe' | 'Unsafe';
   dispatch: GameDispatch;
+  /** The run's fixed parameters and course; absent means the defaults. */
+  setup?: RunSetup;
   /** Frame clock for the flight; tests pass a fake one. */
   frames?: FrameSource;
 }
@@ -32,9 +34,13 @@ export function LanderContainer({
   bodyName,
   safety,
   dispatch,
+  setup,
   frames = browserFrameSource,
 }: LanderContainerProps) {
-  const config = useMemo(() => landerConfigFor(runKey), [runKey]);
+  const config = useMemo(
+    () => landerConfigFor(runKey, setup?.params, setup?.course),
+    [runKey, setup]
+  );
   const [launched, setLaunched] = useState(false);
   const [finished, setFinished] = useState<MinigameLog | null>(null);
   const runner = useMinigameRunner({

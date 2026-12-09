@@ -41,8 +41,8 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | B5  | Move the UI                                        | `mg/b5-move-ui`               | B4         | DRAFT   | #136 |
 | B6  | Flip lint, depcruise, knip, Stryker scopes         | `mg/b6-flip-scopes`           | B5         | DRAFT   | #140 |
 | B7  | Amend `CLAUDE.md` and docs                         | `mg/b7-amend-docs`            | B6         | DRAFT   | #141 |
-| C1  | `ParamSpec` and params snapshot                    | `mg/c1-paramspec`             | B7         | DRAFT   |      |
-| C2  | Typed course profile                               | `mg/c2-typed-profile`         | C1         | PLANNED |      |
+| C1  | `ParamSpec` and params snapshot                    | `mg/c1-paramspec`             | B7         | DRAFT   | #143 |
+| C2  | Typed course profile                               | `mg/c2-typed-profile`         | C1         | DRAFT   |      |
 | C3  | Debug state and `DEBUG_*` actions                  | `mg/c3-debug-state`           | C2         | PLANNED |      |
 | C4  | Triggers plumbing                                  | `mg/c4-triggers-plumbing`     | C3         | PLANNED |      |
 | C5  | `MINIGAME` phase beside the legacy phases          | `mg/c5-phase-beside`          | C4         | PLANNED |      |

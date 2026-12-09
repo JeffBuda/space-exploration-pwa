@@ -36,15 +36,26 @@ export interface MinigameTransition {
 /** Parameter values by `ParamSpec.id`. */
 export type Params = Readonly<Record<string, number>>;
 
+/** Facts that shape one attempt's course (the kind of body a landing is on). Strings only, so saves stay plain JSON. */
+export type Course = Readonly<Record<string, string>>;
+
+/** What a replay needs besides the attempt key: absent fields mean the defaults. */
+export interface RunSetup {
+  /** The parameter values fixed when the run started; replay uses these, never live settings. */
+  readonly params?: Params;
+  /** The course facts fixed when the run started. */
+  readonly course?: Course;
+}
+
 /** The minigame the player is in right now. `key` seeds its config; `attempt` salts it. */
-export interface ActiveMinigame {
+export interface ActiveMinigame extends RunSetup {
   readonly kind: MinigameKind;
   readonly key: string;
   readonly attempt: number;
   /** What the attempt is for (a lane, a body); counts attempts apart. Absent in older saves. */
   readonly context?: string;
-  /** The parameter values fixed when the run started; replay uses these, never live settings. Absent in older saves, which means the defaults. */
-  readonly params?: Params;
+  /** What the attempt is about (a body id, a lane): lets the UI tie a result to a place. */
+  readonly subject?: string;
 }
 
 /** A deterministic d100 assist roll (1..100). */
@@ -58,6 +69,8 @@ export interface AssistRoll {
 export interface MinigameResult {
   readonly kind: MinigameKind;
   readonly context: string;
+  /** The `subject` of the run that ended. Absent in older saves. */
+  readonly subject?: string;
   readonly won: boolean;
   readonly finalMode: string;
 }
