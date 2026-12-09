@@ -90,12 +90,38 @@ test.describe('Spaceport Job Board', () => {
     for (const id of hidden) {
       const name = nodeName(id);
       for (const text of rowTexts) {
-        expect(text, `undiscovered ${name} leaked onto the Sol board`).not.toContain(`→ ${name} ·`);
+        expect(text, `undiscovered ${name} leaked onto the Sol board`).not.toMatch(
+          new RegExp(`→ ${name}\\b`)
+        );
       }
     }
     await expect(
-      page.getByText('Explore and scan more star systems to unlock Mid-Range & Epic contracts')
+      page.getByText('Explore and scan more star systems to unlock longer trips and bigger payouts')
     ).toBeVisible();
+  });
+
+  test('each card answers worth-it, can-I-make-it and can-I-afford-it', async ({ page }) => {
+    await seedGameRun(page, { state: solSeed(), lastTimestampMs: Date.now() });
+    await tap(page, page.getByRole('button', { name: /^Job Board/ }));
+    const cards = page.locator('[data-testid^="contract-listing-"]');
+    const count = await cards.count();
+    expect(count).toBeGreaterThanOrEqual(3);
+    for (let i = 0; i < count; i++) {
+      const card = cards.nth(i);
+      await expect(card).toContainText(/CR\/EN/);
+      await expect(card).toContainText(/trip · |Route not charted yet/);
+      const accept = card.getByRole('button', { name: /^Accept · deposit \d+ CR$/ });
+      const acceptBox = await accept.boundingBox();
+      expect(acceptBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    await page.getByRole('radio', { name: 'Soonest' }).click();
+    await expect(cards).toHaveCount(count);
+    await expect(page.getByRole('radio', { name: 'Soonest' })).toBeChecked();
   });
 
   test('expiry alert, action dock and bottom drawer never overlap', async ({ page }) => {
@@ -144,16 +170,17 @@ test.describe('Spaceport Job Board', () => {
     await seedGameRun(page, { state: solSeed(), lastTimestampMs: Date.now() });
 
     await tap(page, page.getByRole('button', { name: /^Job Board/ }));
-    await tap(page, page.getByTestId(`contract-listing-${listing.id}`));
-    await expect(page.getByRole('region', { name: 'Contract detail' })).toBeVisible();
+    const card = page.getByTestId(`contract-listing-${listing.id}`);
+    await expect(card).toContainText(/CR\/EN/);
+    await expect(card).toContainText(/ trip · /);
     await tap(
       page,
-      page.getByRole('button', { name: `Accept Contract (-${listing.depositCredits} CR)` })
+      card.getByRole('button', { name: `Accept · deposit ${listing.depositCredits} CR` })
     );
     await expect(page.getByTestId(`active-contract-${listing.id}`)).toBeVisible();
     await expect(page.getByText(`1 / 4`, { exact: false }).first()).toBeVisible();
 
-    await tap(page, page.getByRole('button', { name: 'Leave Job Board' }));
+    await tap(page, page.getByRole('button', { name: 'Back to Spaceport' }));
 
     // Plot the 1-hop route on the Nav map and warp.
     await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));

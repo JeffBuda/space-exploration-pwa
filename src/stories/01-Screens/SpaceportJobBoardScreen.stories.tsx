@@ -9,11 +9,8 @@ import { SpaceportWelcomeScreen } from '@/components/screens/SpaceportWelcomeScr
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
 import type { ActiveContract, ExpiredContractNotice } from '@/engine/gameStateMachine.types';
 import { generatePortContractCatalog, getAvailableContractsForPort } from '@/engine/contractEngine';
-import {
-  buildDeliveryItems,
-  formatExpiredContractMessage,
-  type DeliveryItem,
-} from '@/lib/contractView';
+import { buildJobBoard } from '@/app/contractBoardView';
+import { buildDeliveryItems, formatExpiredContractMessage } from '@/lib/contractView';
 
 const SEED = 'sol-prime-001';
 const EARLY = createInitialGameState(SEED);
@@ -34,15 +31,16 @@ function held(state: GameState, index: number, remainingSeconds: number | null):
 
 interface BoardProps {
   state: GameState;
-  deliveries?: readonly DeliveryItem[];
-  /** Listing opened in the detail view on first render. */
-  openListing?: boolean;
+  /** Where the ship is for the active tray (defaults to the board's own state). */
+  shipAt?: GameState;
   expired?: ExpiredContractNotice;
 }
 
-function Board({ state, deliveries = [], expired }: BoardProps) {
+function Board({ state, shipAt, expired }: BoardProps) {
   const [credits] = useState(state.credits);
   const listings = getAvailableContractsForPort(asBoard(state), 'sol');
+  const { cards } = buildJobBoard(asBoard(state), listings);
+  const deliveries = buildJobBoard(asBoard(shipAt ?? state), listings).tray;
   return (
     <Screen
       hudTitle="Job Board"
@@ -64,7 +62,7 @@ function Board({ state, deliveries = [], expired }: BoardProps) {
       <SpaceportJobBoardScreen
         systemName="Sol"
         credits={credits}
-        listings={listings}
+        cards={cards}
         deliveries={deliveries}
         nameOf={nameOf}
         onAccept={() => {}}
@@ -84,7 +82,7 @@ const meta: Meta<typeof Board> = {
     docs: {
       description: {
         component:
-          'Spaceport Job Board: the engine fog-of-war filter (`getAvailableContractsForPort`) decides which contracts exist on screen. Tap a listing for its detail view.',
+          'Spaceport Job Board: the engine fog-of-war filter (`getAvailableContractsForPort`) decides which contracts exist on screen. Each card shows CR per EN, feasibility and what the hold still needs.',
       },
     },
   },
@@ -123,16 +121,22 @@ export const WallClockDeadlineSpread: Story = {
   args: { state: { ...LATE, credits: 50000 } },
 };
 
-export const DetailView: Story = {
-  name: 'Detail View',
+export const DecisionCards: Story = {
+  name: 'Decision Cards (CR/EN, Feasibility, Status)',
   parameters: {
     docs: {
       description: {
-        story: 'Tap any listing to open its detail card (Accept Contract / Back to Listings).',
+        story:
+          'Every card states reward, CR per EN, the trip and whether it fits the deadline, what the hold still needs, and the deposit. Sort by Best CR/EN, Soonest or ★ On the way.',
       },
     },
   },
   args: { state: { ...LATE, credits: 5000 } },
+};
+
+export const AcceptGated: Story = {
+  name: 'Accept Disabled With a Reason (No Credits)',
+  args: { state: { ...LATE, credits: 0 } },
 };
 
 export const ReadyToDeliver: Story = {
@@ -145,13 +149,7 @@ export const ReadyToDeliver: Story = {
       currentLocationId: contract.destinationSystemId,
       activeContracts: [contract],
     };
-    const deliveries = buildDeliveryItems({ ...here, gamePhase: 'SPACEPORT_JOB_BOARD' });
-    return (
-      <Board
-        state={{ ...LATE, credits: 300, activeContracts: [contract] }}
-        deliveries={deliveries}
-      />
-    );
+    return <Board state={{ ...LATE, credits: 300, activeContracts: [contract] }} shipAt={here} />;
   },
 };
 
@@ -169,13 +167,7 @@ export const UntimedContractReady: Story = {
       currentLocationId: contract.destinationSystemId,
       activeContracts: [contract],
     };
-    const deliveries = buildDeliveryItems({ ...here, gamePhase: 'SPACEPORT_JOB_BOARD' });
-    return (
-      <Board
-        state={{ ...LATE, credits: 300, activeContracts: [contract] }}
-        deliveries={deliveries}
-      />
-    );
+    return <Board state={{ ...LATE, credits: 300, activeContracts: [contract] }} shipAt={here} />;
   },
 };
 

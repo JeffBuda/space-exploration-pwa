@@ -12,7 +12,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/app/PirateEncounterContainer.tsx`
 - `src/app/awayReport.ts`
 - `src/app/codexView.ts`
-- `src/app/LanderContainer.tsx`
+- `src/app/contractBoardView.ts`
 - `src/app/discoveryView.ts`
 - `src/app/laneIntelView.ts`
 - `src/app/laneRiskView.ts`
@@ -37,9 +37,8 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/codex/WhereNextCard.tsx`
 - `src/components/contracts/ActiveContractCard.tsx`
 - `src/components/contracts/ActiveContractsPanel.tsx`
-- `src/components/contracts/ContractBadges.tsx`
-- `src/components/contracts/ContractDetailCard.tsx`
-- `src/components/contracts/ContractListingRow.tsx`
+- `src/components/contracts/ContractCard.tsx`
+- `src/components/contracts/ContractChips.tsx`
 - `src/components/contracts/ReadyDeliveryList.tsx`
 - `src/components/contracts/SpaceportJobBoardScreen.tsx`
 - `src/components/drawer/RouteActionDock.tsx`
@@ -248,6 +247,9 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/hooks/useWallClockMs.ts`
 - `src/lib/achievements.ts`
 - `src/lib/codexView.ts`
+- `src/lib/contractDecision.ts`
+- `src/lib/contractSort.ts`
+- `src/lib/contractTrip.ts`
 - `src/lib/contractView.ts`
 - `src/lib/copilotFlightPlanner.ts`
 - `src/lib/copilotInfoPlanner.ts`
