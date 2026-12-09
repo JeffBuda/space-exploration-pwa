@@ -5,7 +5,9 @@
  */
 import type { GameAction, GameState } from './gameStateMachine.types';
 import type { EngineEnv } from './engineEnv';
+import type { MinigameBinding } from './minigames/bind';
 import type {
+  ActiveMinigame,
   MinigameKind,
   MinigameResult,
   MinigamesState,
@@ -51,7 +53,7 @@ export function beginMinigame(
 ): GameState {
   const binding = env.minigames.get(kind);
   if (!binding) return state;
-  const entry = binding.entry?.(state);
+  const entry = entryOf(binding, state);
   const where = context ?? entry?.context ?? laneOf(state);
   const counter = `${kind}::${where}`;
   const attempt = (lookup(state.minigames.attempts, counter) ?? 0) + 1;
@@ -77,6 +79,15 @@ export function beginMinigame(
       lastResult: null,
     },
   };
+}
+
+/** A game's own code runs inside the reducer, so a throw there must not stop it; the run starts without the entry facts. */
+function entryOf(binding: MinigameBinding, state: GameState) {
+  try {
+    return binding.entry?.(state);
+  } catch {
+    return undefined;
+  }
 }
 
 /** What a trigger's pick depends on: the same seed and place always pick the same game. */
@@ -158,8 +169,31 @@ export function handleMinigameSubmit(
   if (action.type !== 'MINIGAME_SUBMIT' || !active) return state;
   const binding = env.minigames.get(active.kind);
   if (state.gamePhase !== binding?.phase) return state;
-  const { won, finalMode } = binding.judge(active.key, action.payload.log, active);
-  return settle(env, state, active.kind, won, finalMode);
+  const verdict = judgeOf(binding, active, action.payload.log);
+  if (verdict === null) return settleByAssist(env, state, active, binding, 'FAULT');
+  return settle(env, state, active.kind, verdict.won, verdict.finalMode);
+}
+
+/** The game's verdict on a log, or null when the game's own code threw. */
+function judgeOf(binding: MinigameBinding, active: ActiveMinigame, log: unknown) {
+  try {
+    return binding.judge(active.key, log, active);
+  } catch {
+    return null;
+  }
+}
+
+/** Settles the run by its deterministic d100 roll: the player's alternative, and the fair way out when the game itself failed. */
+function settleByAssist(
+  env: EngineEnv,
+  state: GameState,
+  active: ActiveMinigame,
+  binding: MinigameBinding,
+  finalMode: 'ASSIST' | 'FAULT'
+): GameState {
+  const roll = binding.assistRoll(active.key);
+  const rolled: GameState = { ...state, minigames: { ...state.minigames, lastAssist: roll } };
+  return settle(env, rolled, active.kind, roll.succeeded, finalMode);
 }
 
 /** Takes the deterministic d100 assist for the active minigame; the roll is kept for display. */
@@ -168,7 +202,5 @@ export function handleMinigameAssist(env: EngineEnv, state: GameState): GameStat
   if (!active) return state;
   const binding = env.minigames.get(active.kind);
   if (state.gamePhase !== binding?.phase) return state;
-  const roll = binding.assistRoll(active.key);
-  const rolled: GameState = { ...state, minigames: { ...state.minigames, lastAssist: roll } };
-  return settle(env, rolled, active.kind, roll.succeeded, 'ASSIST');
+  return settleByAssist(env, state, active, binding, 'ASSIST');
 }
