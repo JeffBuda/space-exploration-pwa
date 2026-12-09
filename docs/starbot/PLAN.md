@@ -9,7 +9,7 @@ Work is split into workstreams. Each has one branch and one Draft PR. PRs are st
 | W0  | Tick cadence, save rate, timer accuracy. These docs.                           | `w0/tick-cadence-and-persistence` | main       | DONE     |
 | W1  | Cadence clicker cleanup.                                                       | `w1/cadence-clicker-engine`       | W0         | DONE     |
 | W2  | Tier 1 guards, stale lint message, comment policy.                             | `w2/tier1-guards`                 | W1         | DONE     |
-| W3  | Skeleton: `playkit` and `starbot` folders, ledger types, `SpokenText`, Tier 2. | `w3/skeleton-and-contracts`       | W2         | PLANNED  |
+| W3  | Skeleton: `playkit` and `starbot` folders, ledger types, `SpokenText`, Tier 2. | `w3/skeleton-and-contracts`       | W2         | DONE     |
 | W4  | Immediate reads, dead-end fixes, specific hints, welcome-back briefing.        | `w4/reads-and-briefing`           | W3         | PLANNED  |
 | W5  | Dropped: the standoff assist (see D-033) and undo (see D-046).                 | -                                 | -          | DROPPED  |
 | W6  | `playkit` observe, intents, preview, `legalIntents`, the 16 missing intents.   | `w6/playkit-core`                 | W3         | PLANNED  |
