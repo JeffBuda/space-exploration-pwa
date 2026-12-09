@@ -3,6 +3,7 @@ import { SIGNAL_JAMMER_UI } from '@/minigames/signal-jammer/ui/signalJammerUi';
 import { PirateScreen } from '@/minigames/signal-jammer/ui/PirateScreen';
 import type { FrameSource } from '@/lib/frameSource';
 import { noop } from '@/lib/noop';
+import { sandboxStories } from './minigameSandboxStories';
 
 const FROZEN_FRAMES: FrameSource = { subscribe: () => noop };
 
@@ -76,3 +77,7 @@ export const FrozenLiveRun: Story = {
     />
   ),
 };
+
+const SANDBOX = sandboxStories('SIGNAL_JAMMER');
+export const Playable = SANDBOX.playable;
+export const AutoplayOracle = SANDBOX.autoplay;

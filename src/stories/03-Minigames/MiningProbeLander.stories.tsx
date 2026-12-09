@@ -7,6 +7,8 @@ import type { LanderSimState } from '@/minigames/mining-probe-lander/types';
 import type { FrameSource } from '@/lib/frameSource';
 import { toTelemetry } from '@/minigames/mining-probe-lander/ui/landerView';
 import { noop } from '@/lib/noop';
+import { sandboxStories } from './minigameSandboxStories';
+import { landerCourse } from '@/minigames/mining-probe-lander/def';
 
 const FROZEN_FRAMES: FrameSource = { subscribe: () => noop };
 const SAFE_KEY = 'story::MINING_PROBE_LANDER::b|Safe|planet::1';
@@ -100,3 +102,11 @@ export const FrozenLiveRun: Story = {
     />
   ),
 };
+
+const SANDBOX = sandboxStories('MINING_PROBE_LANDER', {
+  course: landerCourse({ kind: 'moon', safety: 'Unsafe' }),
+  bodyName: 'Landau c-1',
+  safety: 'Unsafe',
+});
+export const Playable = SANDBOX.playable;
+export const AutoplayOracle = SANDBOX.autoplay;

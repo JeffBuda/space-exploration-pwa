@@ -21,6 +21,22 @@ The engine names a situation (a trigger), never a game. A def lists the triggers
 - Aborting is one action, `MINIGAME_ABORT`; it loses the run on screen. `PIRATE_BREACH` and `ABORT_LANDING` stay as aliases.
 - **The world clock always runs.** A tick keeps solar regeneration, contract aging and probe aging going while a game is on screen, so a 120-second flight ages every contract by 120 seconds. This is deliberate and is the same for every archetype until a game's brief says otherwise.
 
+## Playing a game in Storybook
+
+Every game gets two stories from its def, with no extra code (`sandboxStories(kind)` in `src/stories/03-Minigames/minigameSandboxStories.tsx`):
+
+- **Playable**: the game on the real clock inside `MinigameSandbox` (no reducer, shell or save). The Controls panel has a seed and one slider per `ParamSpec`. A finished run is judged by the game's own `judge`, the one the reducer calls, and the verdict shows under the game.
+- **Autoplay (oracle)**: the same run, with the oracle's log judged at once, so a regression in the oracle or the judge shows as a lost verdict.
+
+The deployed Storybook serves each story alone and full screen, and Storybook sets args from the URL, so a phone with no Controls panel can still tune:
+
+```text
+iframe.html?id=03-minigames-signal-jammer--playable&viewMode=story&args=seed:alpha;tolerancePercent:25
+iframe.html?id=03-minigames-mining-probe-lander--playable&viewMode=story&args=gravityPercent:150
+```
+
+The story ids are `03-minigames-<game>--playable` and `03-minigames-<game>--autoplay-oracle`. Parameter ids are the `ParamSpec.id` values; numbers are clamped to the spec's range. `tests/e2e/minigame-sandbox.spec.ts` plays each story to a verdict in Chromium and WebKit, and the Storybook audit runs axe over every `03-minigames` story.
+
 ## Golden path
 
 1. **Brief.** Copy `briefs/_TEMPLATE.md` to `briefs/<ID>.md` and fill it in: archetype, trigger, assist threshold, step and input budgets, win and lose outcomes, the accessibility statement.
