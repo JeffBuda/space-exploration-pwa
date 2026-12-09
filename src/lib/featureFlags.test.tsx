@@ -78,7 +78,7 @@ const phaseMarkers: Record<GamePhase, string> = {
   ORBITING_BODY: 'Sol b',
   LANDING_APPROACH: 'Sol b',
   LANDED_MINING: 'Element to Mine',
-  MINIGAME: 'Pirate Interception!',
+  MINIGAME: 'Pirate Ambush',
   PIRATE_LOSS: 'Pirate Loss',
   CODEX_VICTORY: 'CODEX COMPLETE',
 };
