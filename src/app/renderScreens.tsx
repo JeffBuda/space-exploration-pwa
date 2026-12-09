@@ -130,6 +130,7 @@ export function renderStarTravel(
       energyShortfall: 0,
     },
     onContinueRoute: noop,
+    onGoToDestination: noop,
     onEditModeNodeTap: noop,
     onRemoveStopAtIndex: noop,
     onClearRoute: noop,

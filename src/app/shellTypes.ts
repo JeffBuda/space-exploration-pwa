@@ -61,6 +61,8 @@ export interface HubView {
   summary: RouteSummary;
   onContinueRoute: () => void;
   onEditModeNodeTap: (nodeId: string) => void;
+  /** Plots the route to a Codex pick and opens the map, like the Next strip. */
+  onGoToDestination: (nodeId: string) => void;
   onRemoveStopAtIndex: (legIndex: number) => void;
   onClearRoute: () => void;
   /** Non-blocking hint from the last rejected route tap. */

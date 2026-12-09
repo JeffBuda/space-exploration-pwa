@@ -1,89 +1,99 @@
+import { useMemo, useState } from 'react';
+import { CodexCellSheet } from '@/components/codex/CodexCellSheet';
+import { CodexList } from '@/components/codex/CodexList';
+import { CodexTable } from '@/components/codex/CodexTable';
+import { WhereNextCard } from '@/components/codex/WhereNextCard';
+import { PillGroup } from '@/components/elements/InputControls';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
-import { cn } from '@/lib/utils';
+import { useCodexViewport } from '@/hooks/useCodexViewport';
+import { codexEntries, type CodexEntry, type CodexHint, type WhereNextView } from '@/lib/codexView';
 
 interface ElementCodexProps {
   /** Atomic numbers discovered so far, live from the reducer. */
   discoveredElementIds: readonly number[];
   /** Undiscovered atomic numbers that a revealed system hints at. */
   hintedElementIds?: readonly number[];
+  /** For each hinted element, the cheapest revealed system that hints at it. */
+  hintSources?: Readonly<Record<number, CodexHint>>;
+  /** The advisor's best destinations, best first. */
+  whereNext?: readonly WhereNextView[];
+  onGoToDestination?: (nodeId: string) => void;
 }
 
-function cellTone(discovered: boolean, hinted: boolean) {
-  if (discovered) return 'success';
-  return hinted ? 'caution' : 'neutral';
-}
+type CodexLayout = 'table' | 'list';
 
-function CodexCell({
-  el,
-  discovered,
-  hinted,
-}: {
-  el: PeriodicElement;
-  discovered: boolean;
-  hinted: boolean;
-}) {
-  const hintNote = hinted ? ' - hinted nearby' : '';
+const LAYOUT_OPTIONS = [
+  { value: 'table', label: 'Table' },
+  { value: 'list', label: 'List' },
+];
+
+function CodexSummary({ count }: { count: number }) {
+  const complete = count >= 118;
   return (
-    <StatusBadge
-      tone={cellTone(discovered, hinted)}
-      compact
-      className={cn(
-        'flex aspect-square items-center justify-center p-1 font-mono text-label leading-none'
-      )}
-      title={`${el.atomicNumber}: ${el.name} (${el.symbol})${hintNote}`}
-    >
-      {el.symbol}
-    </StatusBadge>
-  );
-}
-
-function CodexGrid({
-  discovered,
-  hinted,
-}: {
-  discovered: readonly number[];
-  hinted: readonly number[];
-}) {
-  return (
-    <div className="scrollbar-visible max-h-[280px] overflow-y-auto overscroll-contain rounded-lg border border-border bg-card p-2">
-      <p className="mb-1 text-label text-muted-foreground">118 elements · H → Og</p>
-      <div className="grid grid-cols-18 gap-1.5">
-        {ELEMENTS.map((el) => (
-          <CodexCell
-            key={el.symbol}
-            el={el}
-            discovered={discovered.includes(el.atomicNumber)}
-            hinted={hinted.includes(el.atomicNumber)}
-          />
-        ))}
+    <div className="rounded-lg border border-border/50 bg-background/20 p-2">
+      <div className="mb-1 flex items-center justify-between">
+        <p className="text-xs font-medium text-secondary-foreground">Discovery Codex</p>
+        <StatusBadge tone={complete ? 'success' : 'neutral'} compact>
+          {count} / 118
+        </StatusBadge>
       </div>
+      <ProgressMeter
+        value={Math.min(100, (count / 118) * 100)}
+        label="Discovery Progress"
+        showValue
+      />
+      {complete ? <p className="mt-1 text-label text-success">ENDLESS MODE UNLOCKED</p> : null}
     </div>
   );
 }
 
 /**
- * ElementCodex — 118-element Periodic Discovery grid with its X / 118 counter,
- * highlighting state.discoveredElementIds live as elements are mined. Rendered
- * inside the Goals (Achievements) tab.
+ * ElementCodex — "Where next?" picks, then the 118-element Codex as a zoomable table or a
+ * list, with a detail sheet per element. Rendered inside the Goals (Achievements) tab.
  */
-export function ElementCodex({ discoveredElementIds, hintedElementIds = [] }: ElementCodexProps) {
-  const progress = Math.min(100, (discoveredElementIds.length / 118) * 100);
-  const complete = discoveredElementIds.length >= 118;
+export function ElementCodex({
+  discoveredElementIds,
+  hintedElementIds = [],
+  hintSources,
+  whereNext = [],
+  onGoToDestination,
+}: ElementCodexProps) {
+  const entries = useMemo(
+    () => codexEntries(discoveredElementIds, hintedElementIds, hintSources),
+    [discoveredElementIds, hintedElementIds, hintSources]
+  );
+  const viewport = useCodexViewport();
+  const [layout, setLayout] = useState<CodexLayout>('table');
+  const [selected, setSelected] = useState<CodexEntry | null>(null);
   return (
     <section aria-label="Discovery Codex" className="space-y-2">
-      <div className="rounded-lg border border-border/50 bg-background/20 p-2">
-        <div className="mb-1 flex items-center justify-between">
-          <p className="text-xs font-medium text-secondary-foreground">Discovery Codex</p>
-          <StatusBadge tone={complete ? 'success' : 'neutral'} compact>
-            {discoveredElementIds.length} / 118
-          </StatusBadge>
-        </div>
-        <ProgressMeter value={progress} label="Discovery Progress" showValue />
-        {complete ? <p className="mt-1 text-label text-success">ENDLESS MODE UNLOCKED</p> : null}
-      </div>
-      <CodexGrid discovered={discoveredElementIds} hinted={hintedElementIds} />
+      <CodexSummary count={discoveredElementIds.length} />
+      {onGoToDestination ? <WhereNextCard picks={whereNext} onGo={onGoToDestination} /> : null}
+      <PillGroup
+        ariaLabel="Codex view"
+        value={layout}
+        options={LAYOUT_OPTIONS}
+        onChange={(value) => {
+          if (value === 'table' || value === 'list') setLayout(value);
+        }}
+      />
+      {layout === 'table' ? (
+        <CodexTable
+          entries={entries}
+          zoomed={viewport.zoomed}
+          onToggleZoom={viewport.toggleZoom}
+          onSelect={setSelected}
+        />
+      ) : (
+        <CodexList entries={entries} onSelect={setSelected} />
+      )}
+      <CodexCellSheet
+        entry={selected}
+        onClose={() => {
+          setSelected(null);
+        }}
+      />
     </section>
   );
 }

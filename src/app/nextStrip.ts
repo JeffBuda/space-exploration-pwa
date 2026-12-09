@@ -71,6 +71,16 @@ export function resolveStripTap(state: GameState, objective: Objective): StripTa
   }
 }
 
+/** A handler that plots the route to a destination and opens the map, exactly as the Next strip does. */
+export function destinationHandler(
+  state: GameState,
+  handlers: StripHandlers
+): (nodeId: string) => void {
+  return (nodeId) => {
+    pressFor(travelTap(state, nodeId), handlers)();
+  };
+}
+
 function pressFor(tap: StripTap, handlers: StripHandlers): () => void {
   switch (tap.kind) {
     case 'OPEN_PANEL':

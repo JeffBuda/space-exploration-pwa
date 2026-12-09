@@ -31,6 +31,10 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/app/useContractsShell.ts`
 - `src/app/viewModels.ts`
 - `src/app/warpView.ts`
+- `src/components/codex/CodexCellSheet.tsx`
+- `src/components/codex/CodexList.tsx`
+- `src/components/codex/CodexTable.tsx`
+- `src/components/codex/WhereNextCard.tsx`
 - `src/components/contracts/ActiveContractCard.tsx`
 - `src/components/contracts/ActiveContractsPanel.tsx`
 - `src/components/contracts/ContractBadges.tsx`
@@ -224,6 +228,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/universeGenerator.ts`
 - `src/engine/universeLayout.ts`
 - `src/hooks/useCentralizedTick.ts`
+- `src/hooks/useCodexViewport.ts`
 - `src/hooks/useCopilotSession.ts`
 - `src/hooks/useDesktopPrefs.ts`
 - `src/hooks/useGripperDrag.ts`
@@ -242,6 +247,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/hooks/useViewportResetOnKeyboardDismiss.ts`
 - `src/hooks/useWallClockMs.ts`
 - `src/lib/achievements.ts`
+- `src/lib/codexView.ts`
 - `src/lib/contractView.ts`
 - `src/lib/copilotFlightPlanner.ts`
 - `src/lib/copilotInfoPlanner.ts`

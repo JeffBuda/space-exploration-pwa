@@ -5,7 +5,7 @@ import { useRouteHandlers } from '@/hooks/useRouteHandlers';
 import { useCopilotSession } from '@/hooks/useCopilotSession';
 import { computeRouteSummary } from '@/engine/routeEngine';
 import { buildKnownMapView } from '@/lib/knownMap';
-import { resolveNextStrip } from '@/app/nextStrip';
+import { destinationHandler, resolveNextStrip } from '@/app/nextStrip';
 import { type DrawerTabId } from '@/components/layout/Screen';
 import { PwaUpdatePrompt } from '@/components/layout/PwaUpdateBanner';
 import { usePersistentGame } from '@/hooks/usePersistentGame';
@@ -108,10 +108,9 @@ export const App = () => {
     setDrawerTab(panel);
     setDrawerState('fullscreen');
   };
+  const stripHandlers = { dispatch, openPanel, selectHubBody: setHubBodyId };
   const helpBar: HelpBarControl = {
-    nextStrip: showHelpBar
-      ? resolveNextStrip(state, { dispatch, openPanel, selectHubBody: setHubBodyId })
-      : undefined,
+    nextStrip: showHelpBar ? resolveNextStrip(state, stripHandlers) : undefined,
     visible: showHelpBar,
     onToggle: () => setShowHelpBar((current) => !current),
     // Contract expiry costs Credits, so it outranks the (informational) probe report.
@@ -176,6 +175,7 @@ export const App = () => {
     summary,
     onContinueRoute: handleEngageWarp,
     onEditModeNodeTap: handleEditModeNodeTap,
+    onGoToDestination: destinationHandler(state, stripHandlers),
     onRemoveStopAtIndex: handleRemoveStopAtIndex,
     onClearRoute: handleClearRoute,
     routeError,
@@ -236,7 +236,7 @@ export const App = () => {
             welcomeBack,
             acknowledgeWelcomeBack,
             nameOf,
-            strip: resolveNextStrip(state, { dispatch, openPanel, selectHubBody: setHubBodyId }),
+            strip: resolveNextStrip(state, stripHandlers),
           })
         : null}
       {welcomeBack ? null : renderDiscoveryReveal(state, dispatch, () => openPanel('achievements'))}

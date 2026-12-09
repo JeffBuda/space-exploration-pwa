@@ -203,7 +203,7 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     if (!tradeElement) {
       throw new Error('no purchasable common element in Sol market');
     }
-    const { symbol, name, atomicNumber } = tradeElement;
+    const { symbol, name } = tradeElement;
     const ask = market.prices[symbol].ask;
     const bid = market.prices[symbol].bid;
     expect(ask > bid && Number.isInteger(ask) && Number.isInteger(bid)).toBe(true);
@@ -242,9 +242,8 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
 
     // Goals tab: element highlighted in the 118-element Periodic Table grid.
     await page.getByRole('tab', { name: 'Missions', exact: true }).click();
-    const codexCell = page.locator(`[title="${atomicNumber}: ${name} (${symbol})"]`);
+    const codexCell = page.getByLabel(`${name} (${symbol}), discovered`, { exact: true });
     await expect(codexCell).toBeVisible();
-    await expect(codexCell).toHaveClass(/bg-success-bg/);
 
     await tap(page, page.locator('button[aria-label="Collapse drawer"]'));
     await tap(page, page.getByRole('button', { name: 'Back to Spaceport', exact: true }));

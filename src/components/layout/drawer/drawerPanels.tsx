@@ -21,6 +21,7 @@ import { type ContractAlertEntry, type LogEntry } from './logFormat';
 import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
 import type { LaneIntelView } from '@/lib/mapLens';
+import type { CodexHint, WhereNextView } from '@/lib/codexView';
 import type { RouteSheetView } from '@/lib/routeSheetView';
 
 export interface BottomDrawerTabData {
@@ -45,6 +46,11 @@ export interface BottomDrawerTabData {
   discoveredElementIds?: readonly number[];
   /** Goals tab: undiscovered atomic numbers a revealed system hints at (from the app layer). */
   hintedElementIds?: readonly number[];
+  /** Goals tab: the cheapest hinting system per hinted element. */
+  hintSources?: Readonly<Record<number, CodexHint>>;
+  /** Goals tab: the advisor's picks and the shell's Go handler. */
+  whereNext?: readonly WhereNextView[];
+  onGoToDestination?: (nodeId: string) => void;
   /** StarBot tab: session history, pending proposal and handlers (lifted to the shell). */
   chat?: ChatTabProps;
   /** Log tab - formatted entries for display */
@@ -205,6 +211,9 @@ export function renderAchievementsPanel(data: BottomDrawerTabData) {
       viewModel={data.achievementsViewModel ?? empty}
       discoveredElementIds={data.discoveredElementIds}
       hintedElementIds={data.hintedElementIds}
+      hintSources={data.hintSources}
+      whereNext={data.whereNext}
+      onGoToDestination={data.onGoToDestination}
     />
   );
 }
