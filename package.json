@@ -16,6 +16,7 @@
     "test:e2e": "playwright test",
     "test:e2e:storybook": "playwright test --config=playwright.storybook.config.ts",
     "test:e2e:all": "npm run test:e2e && npm run test:e2e:storybook",
+    "verify": "node scripts/verify.mjs",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",
     "typecheck": "tsc --noEmit",
