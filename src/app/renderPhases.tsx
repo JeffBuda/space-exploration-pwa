@@ -139,14 +139,13 @@ export function renderSpaceportWelcomeDock(view: HubView) {
 }
 
 export function renderSpaceportJobBoard(state: GameState, view: HubView) {
-  const { listings, routes, deliveries, nameOf, onAccept, onComplete } = view.contracts;
+  const { cards, tray, nameOf, onAccept, onComplete } = view.contracts;
   return (
     <SpaceportJobBoardScreen
       systemName={view.node.name}
       credits={state.credits}
-      listings={listings}
-      routes={routes}
-      deliveries={deliveries}
+      cards={cards}
+      deliveries={tray}
       nameOf={nameOf}
       onAccept={onAccept}
       onComplete={onComplete}

@@ -23,6 +23,7 @@ import {
 } from '@/components/contracts/SpaceportJobBoardScreen';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import { getAvailableContractsForPort } from '@/engine/contractEngine';
+import { buildJobBoard } from '@/app/contractBoardView';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
 import { OrbitingScreen, OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { LandingScreen, LandingApproachActionDock } from '@/components/screens/LandingScreen';
@@ -447,7 +448,7 @@ export const SpaceportJobBoard: Story = {
           <SpaceportJobBoardScreen
             systemName="Sol"
             credits={api.credits}
-            listings={listings}
+            cards={buildJobBoard({ ...world, gamePhase: 'SPACEPORT_JOB_BOARD' }, listings).cards}
             deliveries={[]}
             nameOf={(id) => world.universeNodes[id]?.name ?? id}
             onAccept={() => {}}

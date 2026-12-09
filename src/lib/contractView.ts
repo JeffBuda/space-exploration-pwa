@@ -9,29 +9,15 @@ import { MAX_ACTIVE_CONTRACTS } from '@/engine/constants';
 import { getDeliveryBlocker, type DeliveryBlocker } from '@/engine/gameStateMachine.contracts';
 import type {
   ActiveContract,
-  ContractDistanceTier,
   ContractListing,
-  ContractDeadlineBucket,
   ExpiredContractNotice,
   GameState,
 } from '@/engine/gameStateMachine.types';
 import { getElementBySymbol } from '@/lib/game';
+import type { TripEstimate } from '@/lib/contractTrip';
 
 /** Resolves a system id to its display name (the shell backs this with the known map). */
 export type SystemNameResolver = (systemId: string) => string;
-
-export const DISTANCE_TIER_LABELS: Readonly<Record<ContractDistanceTier, string>> = {
-  local: 'Local',
-  mid_range: 'Mid-Range',
-  epic: 'Epic',
-};
-
-export const DEADLINE_BUCKET_LABELS: Readonly<Record<ContractDeadlineBucket, string>> = {
-  sprint: 'Sprint',
-  session: 'Session',
-  multi_day: 'Multi-Day',
-  untimed: 'No deadline',
-};
 
 const NO_DEADLINE = 'No deadline';
 
@@ -125,6 +111,29 @@ export function formatExpiredContractMessage(
   );
 }
 
+export type ChipTone = 'neutral' | 'success' | 'caution' | 'danger';
+
+/** A one-glance state of a contract, e.g. "In hold ✓" or "Need 2 · buy here". */
+export interface StatusChip {
+  readonly label: string;
+  readonly tone: ChipTone;
+}
+
+/** Whether the known trip fits inside the deadline. */
+export type Feasibility =
+  | { readonly kind: 'ok'; readonly spareSeconds: number | null }
+  | { readonly kind: 'late'; readonly shortSeconds: number }
+  | { readonly kind: 'unknown' };
+
+/** What a player needs to decide about an accepted contract without opening anything. */
+export interface ContractDecision {
+  readonly status: StatusChip;
+  readonly trip: TripEstimate | null;
+  readonly feasibility: Feasibility;
+  /** Share of the deadline still left (0-100); null when the contract has no deadline. */
+  readonly timeLeftPercent: number | null;
+}
+
 /** One active contract plus whether (and why not) it can be turned in right now. */
 export interface DeliveryItem {
   readonly contract: ActiveContract;
@@ -132,6 +141,8 @@ export interface DeliveryItem {
   readonly atDestination: boolean;
   /** Why Complete Delivery is disabled; undefined when it can be pressed. */
   readonly blockReason?: string;
+  /** Present on the Job Board tray, where each card has to answer "can I make it?". */
+  readonly decision?: ContractDecision;
 }
 
 /** Delivery status of every active contract, derived from the engine's own blocker rule. */

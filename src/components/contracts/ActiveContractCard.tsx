@@ -1,12 +1,14 @@
 import { ActionButton } from '@/components/elements/ActionButton';
+import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import {
   contractOrderLabel,
   formatContractTime,
   formatRoute,
+  type ContractDecision,
   type DeliveryItem,
   type SystemNameResolver,
 } from '@/lib/contractView';
-import { DeadlineBucketBadge, DistanceTierBadge } from './ContractBadges';
+import { ContractStatusChip, FeasibilityText } from './ContractChips';
 
 export interface ActiveContractCardProps {
   item: DeliveryItem;
@@ -14,9 +16,23 @@ export interface ActiveContractCardProps {
   onComplete?: (contractId: string) => void;
 }
 
-/** An accepted contract: order, route, live countdown, terms, and Complete Delivery. */
+function DecisionRow({ decision }: { decision: ContractDecision }) {
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ContractStatusChip chip={decision.status} />
+        <FeasibilityText feasibility={decision.feasibility} trip={decision.trip} />
+      </div>
+      {decision.timeLeftPercent !== null ? (
+        <ProgressMeter value={decision.timeLeftPercent} ariaLabel="Time left" />
+      ) : null}
+    </div>
+  );
+}
+
+/** An accepted contract: order, route, live countdown, terms, status and Complete Delivery. */
 export function ActiveContractCard({ item, nameOf, onComplete }: ActiveContractCardProps) {
-  const { contract, atDestination, blockReason } = item;
+  const { contract, atDestination, blockReason, decision } = item;
   const payout = contract.bidCredits + contract.depositCredits;
   return (
     <article
@@ -30,13 +46,10 @@ export function ActiveContractCard({ item, nameOf, onComplete }: ActiveContractC
         </span>
       </div>
       <p className="text-xs text-muted-foreground">{formatRoute(contract, nameOf)}</p>
-      <div className="flex flex-wrap items-center gap-1">
-        <DistanceTierBadge tier={contract.distanceTier} />
-        <DeadlineBucketBadge bucket={contract.deadlineBucket} />
-        <span className="font-mono text-xs">
-          +{contract.bidCredits} CR · Deposit {contract.depositCredits} CR
-        </span>
-      </div>
+      <p className="font-mono text-xs">
+        +{contract.bidCredits} CR · Deposit {contract.depositCredits} CR
+      </p>
+      {decision ? <DecisionRow decision={decision} /> : null}
       {atDestination && onComplete ? (
         <>
           <ActionButton
