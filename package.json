@@ -21,6 +21,7 @@
     "typecheck": "tsc --noEmit",
     "guards": "node scripts/guards/run.mjs",
     "minigames:check": "node scripts/guards/minigamesCheck.mjs",
+    "new:minigame": "node scripts/newMinigame.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "knip": "knip",

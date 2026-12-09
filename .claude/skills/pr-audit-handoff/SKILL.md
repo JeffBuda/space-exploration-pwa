@@ -96,6 +96,14 @@ npm run test:mutation -- --mutate "src/engine/<changed-file>.ts"   # ~2 min for 
 
 Run it only on the changed engine files, one `--mutate` value per run or a comma-separated list. Never run the full suite locally (~3.1k mutants, hours): CI does it weekly. For the PR itself CI also runs this scoped job (`mutation.yml`, advisory, never a required check), so a local run is only needed to put the score in the bundle before the PR exists. See `docs/mutation-testing.md`.
 
+11. **Minigame changes only (anything under `src/minigames/` or `src/engine/minigames/`):** run the fast loop, which covers lint, layering and the minigame tests in about a minute:
+
+    ```bash
+    npm run minigames:check
+    ```
+
+    A new game comes from `npm run new:minigame` (see the `new-minigame` skill). In the PR body add a **New minigame** block: the brief, the contract result, the golden-hash decision row, and a human playtest note (who played it, on what device).
+
 **Screenshots are not part of this audit bundle:** Do **not** commit, stage, or place screenshots in `screenshots/` or any tracked path. If the PR changes UI, follow `CLAUDE.md` PR rule 5: capture mobile (390×844) and desktop (1280×800) PNGs into the gitignored `artifacts/pr-screenshots/` folder and attach them with `gh --attach` (requires `gh` v2.99.0+). Nemotron and Baidu models skip screenshot steps entirely. Never add screenshot content or image markup to the audit bundle text.
 
 ---

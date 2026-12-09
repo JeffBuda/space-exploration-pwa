@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { MinigameVerdict } from '@/engine/minigames/minigame.types';
-import { checkFixture, type FixtureGame, type FixtureResult } from './minigameFixtures';
+import {
+  buildFixture,
+  checkFixture,
+  type FixtureGame,
+  type FixtureResult,
+  type FixtureSource,
+} from './minigameFixtures';
 import {
   buildMinigameLogExport,
   type MinigameLogExportV1,
@@ -66,6 +72,39 @@ describe('checkFixture', () => {
     expect(result).toEqual({
       status: 'needs-re-record',
       reason: 'recorded under sim revision 1, the game is at 2',
+    });
+  });
+});
+
+describe('buildFixture', () => {
+  const source: FixtureSource = {
+    kind: 'G',
+    name: 'Game',
+    simRevision: 3,
+    maxSteps: 50,
+    defaultParams: { level: 2 },
+    solve: () => ({ steps: 4, events: [{ step: 0, input: [1] }] }),
+    judge: (_key, log) => {
+      const played = JSON.stringify(log).includes('"input"');
+      return verdict(played, played ? 'WON' : 'LOST', 4);
+    },
+  };
+
+  it('records the oracle win and an idle loss, each with the verdict the game gives', () => {
+    const file = buildFixture(source, 'abc');
+    expect(file.game).toEqual({ id: 'G', name: 'Game', simRevision: 3 });
+    expect(file.build.goldenHash).toBe('abc');
+    expect(file.attempts.map((attempt) => attempt.verdict)).toEqual([
+      { won: true, finalMode: 'WON' },
+      { won: false, finalMode: 'LOST' },
+    ]);
+    expect(file.attempts[1].log).toEqual({ steps: 50, events: [] });
+  });
+
+  it('makes a file the corpus check accepts for the same game', () => {
+    expect(checkFixture(buildFixture(source, 'abc'), source)).toEqual({
+      status: 'ok',
+      attempts: 2,
     });
   });
 });

@@ -33,7 +33,7 @@ export function parseFrontMatter(text) {
   let listKey = null;
   for (const line of match[1].split('\n')) {
     const item = /^\s+-\s+(.*)$/.exec(line);
-    const pair = /^([a-z_]+):\s*(.*)$/.exec(line);
+    const pair = /^([A-Za-z_]+):\s*(.*)$/.exec(line);
     if (item && listKey) data[listKey].push(item[1].trim());
     else if (pair) {
       listKey = pair[2] === '' ? pair[1] : null;

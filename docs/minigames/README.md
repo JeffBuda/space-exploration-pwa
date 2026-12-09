@@ -40,12 +40,12 @@ The story ids are `03-minigames-<game>--playable` and `03-minigames-<game>--auto
 ## Golden path
 
 1. **Brief.** Copy `briefs/_TEMPLATE.md` to `briefs/<ID>.md` and fill it in: archetype, trigger, assist threshold, step and input budgets, win and lose outcomes, the accessibility statement.
-2. **Skeleton.** Copy the nearest exemplar (below). A generator arrives in PR F2.
+2. **Skeleton.** Run `npm run new:minigame -- <ID> "<Title>"`. It writes a working starter game (slice, tests, story, brief, fixture), adds it to the three lists, re-records the golden hash and adds the decision row, so steps 5 and 6 are done for you. The `new-minigame` skill walks an agent through the rest. Copy the nearest exemplar (below) for the real rules.
 3. **Sim first.** Write the sim, its oracle and its tests. Run the contract suite.
 4. **UI.** Add the view, controls and painter, then a Storybook story under `src/stories/03-Minigames/`.
 5. **Register.** Add the game to the list in `src/minigames/index.ts` (`MINIGAME_DEFS`, the engine half; see Appendix B of the review for all touchpoints).
 6. **Golden hash.** Re-record `MINIGAME_GOLDEN_HASH` in `src/lib/minigameGolden.ts` and add a row to `docs/starbot/DECISIONS.md`.
-7. **Check.** Run `npm run minigames:check` in the loop (after PR A7), then the full checklist in `CLAUDE.md`.
+7. **Check.** Run `npm run minigames:check` in the loop, then the full checklist in `CLAUDE.md`.
 8. **Review.** Fill in the "New minigame" block of the PR template, including a human playtest note.
 
 ## Exemplars and anti-exemplars

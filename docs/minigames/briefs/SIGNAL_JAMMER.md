@@ -28,3 +28,7 @@ The d100 alternative is offered from the first frame in the action dock. A roll 
 ## Accessibility statement
 
 Both sliders are keyboard operable with step buttons beside them, and the d100 alternative is a normal button in the dock, so the game can be skipped without playing. The scope shows the target values as text ("Red: 3 Hz · 500 ms") and the lock state as badges; the countdown text updates a few times per second, not every frame. The animation is decorative and respects reduced motion.
+
+## Tuning
+
+- `tolerancePercent` (Lock tolerance, %): default 10, minimum 1, maximum 50. A higher value makes each axis easier to lock.
