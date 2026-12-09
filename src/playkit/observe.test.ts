@@ -4,9 +4,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { createInitialGameState, gameReducer } from '@/engine/gameStateMachine';
+import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
+import { gameReducer } from '@/game/gameReducer';
 import { walk } from '@/test/autopilotWalk';
 import { observe } from './observe';
 

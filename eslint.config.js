@@ -300,6 +300,11 @@ export default tseslint.config(
               from: { element: { type: 'engine' }, file: { categories: 'test' } },
               allow: { to: { element: { types: ['playkit', 'game'] } } },
             },
+            // Playkit tests drive the same composed reducer the app runs.
+            {
+              from: { element: { type: 'playkit' }, file: { categories: 'test' } },
+              allow: { to: { element: { types: ['game'] } } },
+            },
             // Db: persistence layer — must not depend on any other internal layer
             {
               from: { element: { type: 'db' } },
