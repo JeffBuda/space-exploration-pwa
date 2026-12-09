@@ -16,6 +16,21 @@ import announcerOwnership from './eslint-rules/announcer-ownership.cjs';
 import minigameDeterminism from './eslint-rules/minigameDeterminism.cjs';
 import minigameUiBans from './eslint-rules/minigameUiBans.cjs';
 
+/** The shell around the engine: persistence, hooks, components and their stories. */
+const SHELL_LAYERS = ['db', 'hooks', 'components', 'stories'];
+
+/** Boundary policy: the `from` layer may not import any of the `types` layers. */
+const mayNotImport = (from, types) => ({
+  from: { element: { type: from } },
+  disallow: { to: { element: { types } } },
+});
+
+/** Boundary policy: the test files of the `from` layer may import the `types` layers. */
+const testsMayImport = (from, types) => ({
+  from: { element: { type: from }, file: { categories: 'test' } },
+  allow: { to: { element: { types } } },
+});
+
 export default tseslint.config(
   // Stale `eslint-disable` comments are errors, so suppressions never outlive their cause.
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
@@ -240,50 +255,14 @@ export default tseslint.config(
           default: 'allow',
           policies: [
             // Engine: pure layer — must not depend on db, hooks, components
-            {
-              from: { element: { type: 'engine' } },
-              disallow: {
-                to: {
-                  element: {
-                    types: ['db', 'hooks', 'components', 'stories', 'playkit', 'starbot', 'game'],
-                  },
-                },
-              },
-            },
+            mayNotImport('engine', [...SHELL_LAYERS, 'playkit', 'starbot', 'game']),
             // The composition root builds the reducer: engine and games below it, nothing above.
-            {
-              from: { element: { type: 'game' } },
-              disallow: {
-                to: {
-                  element: {
-                    types: ['db', 'hooks', 'components', 'stories', 'playkit', 'starbot', 'app'],
-                  },
-                },
-              },
-            },
+            mayNotImport('game', [...SHELL_LAYERS, 'playkit', 'starbot', 'app']),
             // Playkit: framework-free read models and helpers — engine and lib only
-            {
-              from: { element: { type: 'playkit' } },
-              disallow: {
-                to: {
-                  element: {
-                    types: ['db', 'hooks', 'components', 'stories', 'starbot', 'app', 'game'],
-                  },
-                },
-              },
-            },
+            mayNotImport('playkit', [...SHELL_LAYERS, 'starbot', 'app', 'game']),
             // Starbot: conversation layer — playkit and lib, plus engine types and constants only,
             // so it can never reach the reducer or createInitialGameState (its write path is dispatch).
-            {
-              from: { element: { type: 'starbot' } },
-              disallow: {
-                to: {
-                  element: {
-                    types: ['engine', 'db', 'hooks', 'components', 'stories', 'app', 'game'],
-                  },
-                },
-              },
-            },
+            mayNotImport('starbot', ['engine', ...SHELL_LAYERS, 'app', 'game']),
             {
               from: { element: { type: 'starbot' } },
               allow: {
@@ -291,20 +270,11 @@ export default tseslint.config(
               },
             },
             // ...and test files, which may build engine fixtures.
-            {
-              from: { element: { type: 'starbot' }, file: { categories: 'test' } },
-              allow: { to: { element: { types: ['engine'] } } },
-            },
+            testsMayImport('starbot', ['engine']),
             // The headless endgame bot (an engine test) plays the game through playkit/autopilot.
-            {
-              from: { element: { type: 'engine' }, file: { categories: 'test' } },
-              allow: { to: { element: { types: ['playkit', 'game'] } } },
-            },
+            testsMayImport('engine', ['playkit', 'game']),
             // Playkit tests drive the same composed reducer the app runs.
-            {
-              from: { element: { type: 'playkit' }, file: { categories: 'test' } },
-              allow: { to: { element: { types: ['game'] } } },
-            },
+            testsMayImport('playkit', ['game']),
             // Db: persistence layer — must not depend on any other internal layer
             {
               from: { element: { type: 'db' } },
