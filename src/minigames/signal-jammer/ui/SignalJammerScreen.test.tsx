@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { PirateScreen, PirateScreenActionDock, type PirateScreenProps } from './PirateScreen';
+import { PirateScreen, type PirateScreenProps } from './PirateScreen';
+import { SIGNAL_JAMMER_UI } from './signalJammerUi';
 import { noop } from '@/lib/noop';
 
 const props = (overrides: Partial<PirateScreenProps> = {}): PirateScreenProps => ({
@@ -71,10 +72,10 @@ describe('PirateScreen (Signal Jammer)', () => {
   });
 });
 
-describe('PirateScreenActionDock', () => {
+describe('the Signal Jammer dock', () => {
   it('offers the d100 skip with its threshold', async () => {
     const onAcceptD100Roll = vi.fn();
-    render(<PirateScreenActionDock onAcceptD100Roll={onAcceptD100Roll} />);
+    render(<SIGNAL_JAMMER_UI.Dock onAcceptD100Roll={onAcceptD100Roll} onAbort={vi.fn()} />);
     await userEvent.click(
       screen.getByRole('button', { name: /Roll d100 instead \(50\+ evades\)/ })
     );

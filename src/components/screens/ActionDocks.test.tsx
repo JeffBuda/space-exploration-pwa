@@ -11,7 +11,7 @@ import { MissionBriefActionDock } from './MissionBriefScreen';
 import { LandingApproachActionDock } from './LandingScreen';
 import { MiningActionDock } from './MiningScreen';
 import { PirateLossActionDock } from './PirateLossScreen';
-import { PirateScreenActionDock } from '@/minigames/signal-jammer/ui/PirateScreen';
+import { SIGNAL_JAMMER_UI } from '@/minigames/signal-jammer/ui/signalJammerUi';
 import { StarTravelActionDock } from './StarTravelScreen';
 import { MiningProbeLanderActionDock } from '@/minigames/mining-probe-lander/ui/MiningProbeLanderScreen';
 import { VictoryActionDock } from './VictoryScreen';
@@ -157,10 +157,10 @@ describe('StarTravelActionDock', () => {
   });
 });
 
-describe('PirateScreenActionDock', () => {
+describe('the Signal Jammer dock', () => {
   it('has the d100 skip as its one button, which reports the accept', async () => {
     const onAcceptD100Roll = vi.fn();
-    render(<PirateScreenActionDock onAcceptD100Roll={onAcceptD100Roll} />);
+    render(<SIGNAL_JAMMER_UI.Dock onAcceptD100Roll={onAcceptD100Roll} onAbort={vi.fn()} />);
     expect(screen.getAllByRole('button')).toHaveLength(1);
     await userEvent.click(
       screen.getByRole('button', { name: /Roll d100 instead \(50\+ evades\)/ })

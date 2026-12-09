@@ -466,7 +466,7 @@ export default tseslint.config(
             testsMayImport('minigame-ui', ['engine', 'db', 'game']),
             {
               from: { element: { type: 'minigames' }, file: { categories: 'minigame-list' } },
-              allow: { to: { element: { types: ['minigame-ui', 'minigames'] } } },
+              allow: { to: { element: { types: ['minigame-ui', 'minigame-host', 'minigames'] } } },
             },
             // ...and its tests, which run whole games through the composition root.
             testsMayImport('minigames', ['game']),

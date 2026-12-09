@@ -7,7 +7,7 @@
  * `usePersistentGame` is mocked, so there is no IndexedDB, browser or server.
  * State inputs are deep-frozen: any mutation by the UI throws.
  */
-import { jammerConfigFor } from '@/minigames/signal-jammer/def';
+import { jammerConfigFor } from '@/minigames/signal-jammer/config';
 import { MINIGAME_DEFS } from '@/minigames';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';

@@ -77,7 +77,7 @@ module.exports = {
       name: 'bindings-only-from-registry',
       severity: 'error',
       comment:
-        'Only the game list (src/minigames/index.ts) and the composition root import a game def. The listed files are known leaks that PRs D1 and D2 remove; do not add to the list.',
+        'Only the game list (src/minigames/index.ts) and the composition root import a game def. The listed file is a known leak that PR D2 removes; do not add to the list.',
       from: {
         path: '^src/',
         pathNot: [
@@ -86,7 +86,7 @@ module.exports = {
           '^src/minigames/index\.ts$',
           '^src/game/',
           '^src/minigames/.+/def\.ts$',
-          '^src/minigames/.+/ui/(LanderContainer|PirateEncounterContainer)\.tsx$',
+          '^src/minigames/.+/ui/LanderContainer\.tsx$',
         ],
       },
       to: { path: '^src/minigames/.+/def\.ts$' },
@@ -165,7 +165,7 @@ module.exports = {
       },
       to: {
         path: '^src/minigames/',
-        pathNot: ['^src/minigames/$1/', '^src/minigames/kit/'],
+        pathNot: ['^src/minigames/$1/', '^src/minigames/(kit|host)/'],
       },
     },
     {
@@ -175,7 +175,7 @@ module.exports = {
         'G-13: a slice outside its ui/ folder (types, sim, def, constants) is pure: no React, components, hooks, app or stories.',
       from: {
         path: '^src/minigames/[^/]+/',
-        pathNot: ['^src/minigames/[^/]+/ui/', '\.test\.tsx?$'],
+        pathNot: ['^src/minigames/host/', '^src/minigames/[^/]+/ui/', '\.test\.tsx?$'],
       },
       to: { path: ['^src/(components|hooks|app|stories)/', 'node_modules/react'] },
     },
