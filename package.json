@@ -27,7 +27,7 @@
     "knip:prod": "knip -c knip.production.json --include files,exports,types",
     "depcruise": "depcruise src --config .dependency-cruiser.cjs",
     "test:coverage": "vitest run --coverage",
-    "diff-coverage": "node scripts/diff-coverage.mjs coverage/lcov.info --compare-branch=origin/main --fail-under=85",
+    "diff-coverage": "node scripts/diff-coverage.mjs coverage/lcov.info --fail-under=85",
     "test:mutation": "stryker run",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
     "generate-pwa-assets": "pwa-assets-generator",
