@@ -45,7 +45,10 @@ const defaultHookReturn = {
   getDiagnosticBundle: () => '',
 };
 
-const phaseOverrides: Record<GamePhase, Partial<GameState>> = {
+/** The phases with a screen today; `MINIGAME` has none until a game enters it (C6). */
+type ScreenPhase = Exclude<GamePhase, 'MINIGAME'>;
+
+const phaseOverrides: Record<ScreenPhase, Partial<GameState>> = {
   INSTALL_GATE: {},
   STAR_SYSTEM_HUB: {},
   SPACEPORT_WELCOME: {},
@@ -76,7 +79,7 @@ const phaseOverrides: Record<GamePhase, Partial<GameState>> = {
   CODEX_VICTORY: {},
 };
 
-const phaseMarkers: Record<GamePhase, string> = {
+const phaseMarkers: Record<ScreenPhase, string> = {
   INSTALL_GATE: 'Install Required',
   STAR_SYSTEM_HUB: 'Sol',
   SPACEPORT_WELCOME: 'Sol Spaceport',
@@ -92,7 +95,7 @@ const phaseMarkers: Record<GamePhase, string> = {
   CODEX_VICTORY: 'CODEX COMPLETE',
 };
 
-function renderAppForPhase(phase: GamePhase): string {
+function renderAppForPhase(phase: ScreenPhase): string {
   mockUsePersistentGame.mockReturnValue({
     ...defaultHookReturn,
     state: { ...createInitialGameState('test-seed'), gamePhase: phase, ...phaseOverrides[phase] },
@@ -111,7 +114,7 @@ const appSrc = ['App.tsx', 'app/renderScreens.tsx']
   .join('\n');
 
 describe('FEATURE_REGISTRY manifest', () => {
-  it('classifies every GamePhase, with only WELCOME_BRIEFING as wip', () => {
+  it('classifies every GamePhase, with only WELCOME_BRIEFING and MINIGAME as wip', () => {
     const expectedKeys = [
       'INSTALL_GATE',
       'STAR_SYSTEM_HUB',
@@ -126,6 +129,7 @@ describe('FEATURE_REGISTRY manifest', () => {
       'PIRATE_ENCOUNTER',
       'PIRATE_LOSS',
       'CODEX_VICTORY',
+      'MINIGAME',
       'WELCOME_BRIEFING',
     ];
     expect(Object.keys(FEATURE_REGISTRY.screens).sort()).toEqual(expectedKeys.sort());
@@ -135,9 +139,10 @@ describe('FEATURE_REGISTRY manifest', () => {
         'verified'
     );
     expect(verifiedPhases.sort()).toEqual(
-      expectedKeys.filter((k) => k !== 'WELCOME_BRIEFING').sort()
+      expectedKeys.filter((k) => k !== 'WELCOME_BRIEFING' && k !== 'MINIGAME').sort()
     );
     expect(FEATURE_REGISTRY.screens.WELCOME_BRIEFING.readiness).toBe('wip');
+    expect(FEATURE_REGISTRY.screens.MINIGAME.readiness).toBe('wip');
   });
 
   it('marks every drawer tab verified, including the log tab', () => {
@@ -201,7 +206,7 @@ describe('App.tsx route coverage for verified screens', () => {
   const verifiedPhases = Object.keys(FEATURE_REGISTRY.screens).filter(
     (k) =>
       FEATURE_REGISTRY.screens[k as keyof typeof FEATURE_REGISTRY.screens].readiness === 'verified'
-  ) as GamePhase[];
+  ) as ScreenPhase[];
 
   it('every verified GamePhase maps to an active switch branch in App.tsx', () => {
     for (const phase of verifiedPhases) {

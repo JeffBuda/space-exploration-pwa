@@ -34,8 +34,11 @@ const bodyOverrides = {
   scannedBodyIds: SAFE_BODY ? [SAFE_BODY.id] : [],
 };
 
-/** A renderable, self-consistent state per phase. Exhaustive over `GamePhase`. */
-const PHASES: Record<GamePhase, Partial<GameState>> = {
+/** The phases with a screen today; `MINIGAME` has none until a game enters it (C6). */
+type ScreenPhase = Exclude<GamePhase, 'MINIGAME'>;
+
+/** A renderable, self-consistent state per phase. Exhaustive over `ScreenPhase`. */
+const PHASES: Record<ScreenPhase, Partial<GameState>> = {
   INSTALL_GATE: {},
   STAR_SYSTEM_HUB: {},
   SPACEPORT_WELCOME: {},
@@ -50,9 +53,9 @@ const PHASES: Record<GamePhase, Partial<GameState>> = {
   LANDED_MINING: { ...bodyOverrides, miningElement: 'Fe' },
   CODEX_VICTORY: {},
 };
-const ALL_PHASES = Object.keys(PHASES) as GamePhase[];
+const ALL_PHASES = Object.keys(PHASES) as ScreenPhase[];
 
-function stateFor(phase: GamePhase): GameState {
+function stateFor(phase: ScreenPhase): GameState {
   return deepFreeze({ ...BASE, ...PHASES[phase], gamePhase: phase, credits: 100 });
 }
 
@@ -109,7 +112,7 @@ describe('GamePhase wiring', () => {
 
   it('has no feature-registry screen without a matching engine phase', () => {
     const extras = Object.keys(FEATURE_REGISTRY.screens).filter(
-      (id) => !(id in PHASES) && id !== 'WELCOME_BRIEFING'
+      (id) => !(id in PHASES) && id !== 'WELCOME_BRIEFING' && id !== 'MINIGAME'
     );
     expect(extras).toEqual([]);
   });

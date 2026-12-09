@@ -12,6 +12,18 @@ export type MinigameTrigger = 'LANE_AMBUSH' | 'BODY_LANDING';
 /** How a game joins the turn-based game; it decides the entry, the abort and the failure cost. */
 export type MinigameArchetype = 'INTERRUPT' | 'GATE' | 'ACTIVITY' | 'MODIFIER';
 
+/** The per-phase facts the rest of the game reads; for a minigame screen the game's def supplies them. */
+export interface PhaseTraits {
+  /** How often the clock ticks: IDLE while nothing is timed, TIMED while a timer runs. */
+  readonly cadence: 'IDLE' | 'TIMED';
+  /** The ship is at a body (orbiting, descending, flying a landing, mining). */
+  readonly onBody: boolean;
+  /** The route cannot be edited: the ship is committed to something else. */
+  readonly routeLocked: boolean;
+  /** A lane trip is under way or just ended in a loss: leaving it into a system is an arrival. */
+  readonly inTransitFamily: boolean;
+}
+
 /** One input the UI logged: `input` is a short list of integers, applied before `step` runs. */
 export interface MinigameInputEvent {
   readonly step: number;
@@ -68,6 +80,8 @@ export interface ActiveMinigame extends RunSetup {
   readonly context?: string;
   /** What the attempt is about (a body id, a lane): lets the UI tie a result to a place. */
   readonly subject?: string;
+  /** The phase traits of the game's screen, fixed when the run started. Absent in older saves. */
+  readonly traits?: PhaseTraits;
 }
 
 /** A deterministic d100 assist roll (1..100). */

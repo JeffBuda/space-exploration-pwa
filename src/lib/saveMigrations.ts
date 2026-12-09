@@ -37,10 +37,18 @@ const isParams = (value: unknown): boolean =>
 const isCourse = (value: unknown): boolean =>
   isRecord(value) && Object.values(value).every((fact) => typeof fact === 'string');
 
+const TRAIT_FLAGS = ['onBody', 'routeLocked', 'inTransitFamily'];
+
+const isTraits = (value: unknown): boolean =>
+  isRecord(value) &&
+  (value.cadence === 'IDLE' || value.cadence === 'TIMED') &&
+  TRAIT_FLAGS.every((flag) => typeof value[flag] === 'boolean');
+
 /** Optional fields of an active run and how to tell a saved value is usable; an unusable one falls back to the default. */
 const OPTIONAL_ACTIVE_FIELDS: Readonly<Record<string, (value: unknown) => boolean>> = {
   params: isParams,
   course: isCourse,
+  traits: isTraits,
   subject: (value) => typeof value === 'string',
 };
 

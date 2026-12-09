@@ -33,6 +33,7 @@ const PHASE_SET: Readonly<Record<GamePhase, true>> = {
   ORBITING_BODY: true,
   LANDING_APPROACH: true,
   MINING_PROBE_LANDER: true,
+  MINIGAME: true,
   LANDED_MINING: true,
   CODEX_VICTORY: true,
 };

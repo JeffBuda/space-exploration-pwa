@@ -50,6 +50,7 @@ export function beginMinigame(
         subject: entry?.subject ?? where,
         params: resolveParams(binding.params, lookup(state.debug.minigameTuning, kind)),
         course: entry?.course,
+        traits: binding.traits,
       },
       lastAssist: null,
       lastResult: null,

@@ -14,6 +14,7 @@ const PHASE_LABELS: Readonly<Record<string, string>> = {
   ORBITING_BODY: 'Orbit',
   LANDING_APPROACH: 'Descent',
   MINING_PROBE_LANDER: 'Landing',
+  MINIGAME: 'Minigame',
   LANDED_MINING: 'Mining',
   CODEX_VICTORY: 'Victory',
 };

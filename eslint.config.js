@@ -130,7 +130,11 @@ export default tseslint.config(
         { category: 'engine-constants', pattern: 'src/engine/constants.ts' },
         {
           category: 'engine-render-math',
-          pattern: ['src/engine/routeEngine.ts', 'src/engine/systemOrbitLayout.ts'],
+          pattern: [
+            'src/engine/routeEngine.ts',
+            'src/engine/systemOrbitLayout.ts',
+            'src/engine/phaseTraits.ts',
+          ],
         },
       ],
     },

@@ -1,6 +1,7 @@
 /** Time-driven Log lines: read from the state diff and context snapshot of TICK-style entries. */
 import { formatProbeDiscovery, formatProbeNotice } from '@/lib/probeView';
 import type { RetiredProbeNotice } from '@/engine/probe.types';
+import { traitsOfPhaseId } from '@/engine/phaseTraits';
 import {
   addedIds,
   bodyName,
@@ -12,12 +13,6 @@ import {
   type DescribedEntry,
 } from './logMessageParts';
 import type { LogNames, RawLogEntry } from './logTypes';
-
-const TRAVEL_ARRIVAL_PHASES: ReadonlySet<string> = new Set([
-  'IN_TRANSIT',
-  'PIRATE_ENCOUNTER',
-  'PIRATE_LOSS',
-]);
 
 function describeProbeMilestone(entry: RawLogEntry): DescribedEntry | null {
   const diff = entry.stateDiff;
@@ -45,7 +40,8 @@ function describeArrival(entry: RawLogEntry, names: LogNames): DescribedEntry | 
   const { context, fromPhase, toPhase } = entry;
   if (!context || fromPhase === toPhase) return null;
   const intoSystem = toPhase === 'STAR_SYSTEM_HUB' || toPhase === 'SPACEPORT_WELCOME';
-  const byTravel = TRAVEL_ARRIVAL_PHASES.has(fromPhase) || toPhase === 'STAR_SYSTEM_HUB';
+  const byTravel =
+    traitsOfPhaseId(fromPhase)?.inTransitFamily === true || toPhase === 'STAR_SYSTEM_HUB';
   if (!intoSystem || !byTravel) return null;
   return made('travel', `Arrived at System ${names.system(context.locationId)}`);
 }

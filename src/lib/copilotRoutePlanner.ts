@@ -7,7 +7,8 @@
  * contiguous chain anchored at the ship's current system.
  */
 import { lookup } from '@/lib/records';
-import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
+import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
+import { traitsOf } from '@/engine/phaseTraits';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { computeRouteSummary, findShortestPath } from '@/engine/routeEngine';
 import { formatDuration } from '@/lib/game';
@@ -27,15 +28,6 @@ import { formatHudEnergy } from './hudTitle';
 /** Route slot the Co-Pilot's `save route` writes to. */
 const COPILOT_ROUTE_SLOT = 'copilot';
 
-/** The route cannot be edited while the ship is committed to something else. */
-const ROUTE_LOCKED_PHASES: ReadonlySet<GamePhase> = new Set([
-  'INSTALL_GATE',
-  'IN_TRANSIT',
-  'PIRATE_ENCOUNTER',
-  'PIRATE_LOSS',
-  'CODEX_VICTORY',
-]);
-
 /** Route summary over the known (fog-of-war filtered) map, as the Nav tab shows it. */
 export function routeSummaryOf(state: GameState): RouteSummary {
   const { nodes, edges } = buildKnownMapView(state);
@@ -49,7 +41,7 @@ export function routeSummaryOf(state: GameState): RouteSummary {
 }
 
 function lockReason(state: GameState): string | null {
-  if (!ROUTE_LOCKED_PHASES.has(state.gamePhase)) return null;
+  if (!traitsOf(state).routeLocked) return null;
   return `Route planning is locked on the ${phaseLabel(state)} screen. Finish this first, then ask again.`;
 }
 
