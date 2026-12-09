@@ -183,6 +183,9 @@ jobs:
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       # Full history: the ownership gate diffs the PR branch against its base branch.
       - uses: actions/checkout@v4
@@ -190,12 +193,29 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup-node-deps
         if: needs.changes.outputs.any_code == 'true'
+      # A PR that belongs to a GitHub stack reports an empty github.base_ref, which would diff
+      # it against main and flag every lower PR's files as outside its scope. Ask the API which
+      # branch the PR really targets; push runs and API failures fall back to github.base_ref.
+      - name: Resolve PR base branch
+        if: needs.changes.outputs.any_code == 'true'
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_BASE_REF: ${{ github.base_ref }}
+        run: |
+          base="$EVENT_BASE_REF"
+          if [ -n "$PR_NUMBER" ]; then
+            base="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .base.ref)" || base="$EVENT_BASE_REF"
+          fi
+          echo "base=${base:-main}" >> "$GITHUB_OUTPUT"
+          echo "Slop Guards base branch: ${base:-main}"
       - name: Run guards
         if: needs.changes.outputs.any_code == 'true'
-        run: >-
-          npm run guards --
-          --branch=${{ github.head_ref || github.ref_name }}
-          --base=origin/${{ github.base_ref || 'main' }}
+        env:
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          BASE_BRANCH: ${{ steps.base.outputs.base }}
+        run: npm run guards -- --branch="$HEAD_REF" --base="origin/$BASE_BRANCH"
 
   # -----------------------------------------------------------------------
   # Engine & Fuzz Tests (Vitest node project)
