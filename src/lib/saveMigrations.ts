@@ -1,18 +1,83 @@
 import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
+import { MINIGAMES } from '@/engine/minigames/registry';
 import { omitKey } from '@/lib/records';
+
+type UnknownRecord = Record<string, unknown>;
+
+const isRecord = (value: unknown): value is UnknownRecord =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+const isKnownKind = (kind: unknown): boolean =>
+  typeof kind === 'string' && Object.prototype.hasOwnProperty.call(MINIGAMES, kind);
+
+/** Where the player waits when the game they were playing no longer exists. */
+const PHASE_AFTER_LOST_GAME: Readonly<Record<string, string>> = {
+  PIRATE_ENCOUNTER: 'IN_TRANSIT',
+  MINING_PROBE_LANDER: 'ORBITING_BODY',
+};
+
+function repairAttempts(value: unknown): Readonly<Record<string, number>> {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      ([, count]) => typeof count === 'number' && Number.isInteger(count) && count >= 0
+    )
+  ) as Record<string, number>;
+}
+
+interface RepairedMinigames {
+  readonly minigames: UnknownRecord;
+  /** An active run existed but its game is unknown. */
+  readonly lostActiveGame: boolean;
+}
+
+/**
+ * Minigame kinds are append-only: renaming or removing one is a save migration. A saved run whose
+ * `active.kind` or `lastResult.kind` is unknown loses that run and goes back to the phase before it.
+ */
+function repairMinigames(minigames: unknown): RepairedMinigames {
+  if (!isRecord(minigames)) return { minigames: { ...INITIAL_MINIGAMES }, lostActiveGame: false };
+  const hadActive = minigames.active !== null && minigames.active !== undefined;
+  const active = isRecord(minigames.active) && isKnownKind(minigames.active.kind);
+  const result = isRecord(minigames.lastResult) && isKnownKind(minigames.lastResult.kind);
+  return {
+    lostActiveGame: hadActive && !active,
+    minigames: {
+      ...minigames,
+      attempts: repairAttempts(minigames.attempts),
+      active: active ? minigames.active : null,
+      lastAssist: isRecord(minigames.lastAssist) ? minigames.lastAssist : null,
+      ...(minigames.lastResult === undefined
+        ? {}
+        : { lastResult: result ? minigames.lastResult : null }),
+    },
+  };
+}
 
 /**
  * Save migration: ambush state moved from `pirates` to the replay-verified `minigames`, and the
  * retired UNSAFE_RECOVERY phase (a failed landing now returns the probe to orbit) maps to ORBITING_BODY.
+ * The minigames block is repaired here so a bad or unknown entry never makes a save unloadable.
  */
 export function withPirateDefaults(state: unknown): unknown {
-  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
-  const record = state as Record<string, unknown>;
+  if (!isRecord(state)) return state;
   const retired = ['ambushRemainingSeconds', 'evasionProgress', 'pirates'];
-  const current = retired.reduce((acc, key) => omitKey(acc, key), record);
-  return {
-    ...current,
-    minigames: current.minigames ?? INITIAL_MINIGAMES,
-    gamePhase: current.gamePhase === 'UNSAFE_RECOVERY' ? 'ORBITING_BODY' : current.gamePhase,
-  };
+  const current = retired.reduce((acc, key) => omitKey(acc, key), state);
+  const { minigames, lostActiveGame } = repairMinigames(current.minigames);
+  const phase = current.gamePhase === 'UNSAFE_RECOVERY' ? 'ORBITING_BODY' : current.gamePhase;
+  const lostPhase = lostActiveGame ? PHASE_AFTER_LOST_GAME[String(phase)] : undefined;
+  return { ...current, minigames, gamePhase: lostPhase ?? phase };
+}
+
+/** Runs after `withPirateDefaults` repaired the block, so `active` is null or a known kind. */
+export function isValidMinigamesState(value: unknown): boolean {
+  if (!isRecord(value) || !isRecord(value.attempts)) return false;
+  const { active } = value;
+  if (active === null) return true;
+  return (
+    isRecord(active) &&
+    isKnownKind(active.kind) &&
+    typeof active.key === 'string' &&
+    Number.isInteger(active.attempt)
+  );
 }
