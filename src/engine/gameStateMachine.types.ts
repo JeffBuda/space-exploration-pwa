@@ -186,6 +186,20 @@ export interface GameState {
   minigames: MinigamesState;
   /** Seconds accrued toward the current extraction cycle (LANDED_MINING phase). */
   miningProgressSeconds: number;
+  /** Lanes that ambushed the player or that a probe found pirated. */
+  knownPirateEdgeIds: readonly string[];
+  /** Lanes the player flew from a non-Sol system without an ambush, or that a probe found clear. */
+  knownClearEdgeIds: readonly string[];
+  /** The latest first-time element discovery, until acknowledged. Absent in older saves. */
+  lastDiscovery?: DiscoveryRecord | null;
+}
+
+export type DiscoverySource = 'MINING' | 'MARKET';
+
+export interface DiscoveryRecord {
+  readonly symbol: string;
+  readonly atomicNumber: number;
+  readonly source: DiscoverySource;
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────────
@@ -259,6 +273,7 @@ export type GameAction =
   | { type: 'BUY_PROBE'; payload: { tierId: ProbeTierId } }
   | { type: 'LAUNCH_PROBE'; payload: { tierId: ProbeTierId; direction: ProbeDirection } }
   | { type: 'DISMISS_PROBE_NOTICE' }
+  | { type: 'ACK_DISCOVERY' }
   | { type: 'DEBUG_SET_CREDITS'; payload: { credits: number } }
   | { type: 'DEBUG_SET_ENERGY'; payload: { energy: number } };
 

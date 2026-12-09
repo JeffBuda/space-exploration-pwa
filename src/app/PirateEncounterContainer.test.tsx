@@ -15,7 +15,14 @@ const FRAME_MS = 17;
 function setup() {
   const frames = createFakeFrames();
   const dispatch = vi.fn<GameDispatch>();
-  render(<PirateEncounterContainer runKey={KEY} dispatch={dispatch} frames={frames} />);
+  render(
+    <PirateEncounterContainer
+      runKey={KEY}
+      stakes="Empty hold: −5 EN"
+      dispatch={dispatch}
+      frames={frames}
+    />
+  );
   const play = (count: number, from = 0) =>
     act(() => {
       for (let i = 0; i <= count; i += 1) frames.emit(from + i * FRAME_MS);

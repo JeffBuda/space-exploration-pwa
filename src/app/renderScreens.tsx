@@ -1,5 +1,5 @@
 import { lookup } from '@/lib/records';
-import { summarizeSystem } from '@/lib/systemSummary';
+import { buildWarpView } from '@/app/warpView';
 import { noop } from '@/lib/noop';
 import type { GameState } from '@/engine/gameStateMachine';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
@@ -111,6 +111,7 @@ export function renderStarTravel(
     x: 0,
     y: 0,
   };
+  const warp = buildWarpView(state, view.nowMs, view.firstLegDurationSeconds);
   const shellView: HubView = {
     dispatch: view.dispatch,
     drawer: view.drawer,
@@ -129,6 +130,7 @@ export function renderStarTravel(
       energyShortfall: 0,
     },
     onContinueRoute: noop,
+    onGoToDestination: noop,
     onEditModeNodeTap: noop,
     onRemoveStopAtIndex: noop,
     onClearRoute: noop,
@@ -141,20 +143,12 @@ export function renderStarTravel(
     <StarTravelScreen
       fromName={fromName}
       toName={toName}
-      legDurationSeconds={view.firstLegDurationSeconds}
       energyCost={hop.energyCost}
-      remainingSeconds={hop.remainingSeconds}
       legsRemaining={Math.max(0, state.activeRoute.length - 1)}
-      fromInfo={summarizeSystem(
-        fromName,
-        state.universeBodies[hop.fromNodeId] ?? [],
-        state.scannedBodyIds
-      )}
-      toInfo={summarizeSystem(
-        toName,
-        state.universeBodies[hop.toNodeId] ?? [],
-        state.scannedBodyIds
-      )}
+      arrivesIn={warp.arrivesIn}
+      arrivalClock={warp.arrivalClock}
+      progress={warp.progress}
+      waitCards={warp.waitCards}
     />,
     gameTabCallbacks,
     shellView,

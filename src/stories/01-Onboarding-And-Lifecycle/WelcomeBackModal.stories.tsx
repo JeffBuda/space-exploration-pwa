@@ -8,51 +8,70 @@ const meta: Meta<typeof WelcomeBackModal> = {
   parameters: {
     layout: 'fullscreen',
     viewport: { defaultViewport: 'iphone14' },
+    docs: {
+      description: {
+        component:
+          '**WelcomeBackModal** (the away report): a bottom sheet shown after the page was hidden longer than 60 seconds. Finished / Gained / Waiting / Lost sections (empty ones are omitted) and the best next move as the primary button, with Resume as the plain dismiss.',
+      },
+    },
   },
 };
 
 export default meta;
 type Story = StoryObj<typeof WelcomeBackModal>;
 
-export const OfflineResumption: Story = {
+const noop = () => undefined;
+
+export const MiningWhileAway: Story = {
   args: {
     open: true,
-    onClose: () => console.log('Closed'),
-    offlineDurationDHMS: '42s',
-    line1: '+42 Iron mined',
-  },
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '**WelcomeBackModal**: shown after the page was hidden longer than 60 seconds. Displays the offline duration in days/hours/minutes/seconds plus a summary line of what the offline delta engine resolved. Tapping Resume dismisses onto the resolved screen.',
+    onClose: noop,
+    offlineDurationDHMS: '1h 5m',
+    sections: [
+      {
+        id: 'finished',
+        title: 'Finished',
+        rows: [{ id: 'mined', text: 'Mined 960 × Iron', badge: '★ New' }],
       },
-    },
+      { id: 'gained', title: 'Gained', rows: [{ id: 'energy', text: '+37 EN' }] },
+    ],
+    cta: { label: 'Mine Sol b', onPress: noop },
   },
 };
 
-export const WelcomeBack24Hours: Story = {
+export const MixedReport: Story = {
   args: {
     open: true,
-    onClose: () => console.log('Closed'),
+    onClose: noop,
     offlineDurationDHMS: '1d 0h 0m 0s',
-    line1: 'Arrived at Proxima',
-  },
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '**WelcomeBackModal** after a long offline period: multi-day duration, arrival line when a transit completed offline.',
+    sections: [
+      {
+        id: 'finished',
+        title: 'Finished',
+        rows: [{ id: 'arrived', text: 'Arrived at Proxima' }],
       },
-    },
+      { id: 'gained', title: 'Gained', rows: [{ id: 'energy', text: '+100 EN' }] },
+      {
+        id: 'waiting',
+        title: 'Waiting',
+        rows: [{ id: 'job', text: 'Deliver Amara Okafor', detail: 'Ready here · +228 CR' }],
+      },
+      {
+        id: 'lost',
+        title: 'Lost',
+        rows: [
+          {
+            id: 'x',
+            text: 'Contract expired: 5 Fe',
+            detail: 'Sol → Proxima · Deposit forfeited -48 CR · Payout missed 480 CR',
+          },
+        ],
+      },
+    ],
+    cta: { label: 'Deliver your contract', onPress: noop },
   },
 };
 
-export const TransitProgressOnly: Story = {
-  args: {
-    open: true,
-    onClose: () => console.log('Closed'),
-    offlineDurationDHMS: '5m 30s',
-    line1: 'Transit progress updated',
-  },
+export const NothingHappened: Story = {
+  args: { open: true, onClose: noop, offlineDurationDHMS: '5m 30s', sections: [] },
 };

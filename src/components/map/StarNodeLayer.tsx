@@ -1,5 +1,8 @@
 import { lyToCanvasPx } from '@/engine/constants';
 import { cn } from '@/lib/utils';
+import { lookup } from '@/lib/records';
+import { nodeTag, type MapNodeTag } from '@/lib/mapNodeTags';
+import type { MapLens } from '@/lib/mapLens';
 import { IDENTITY_PROJECTION, type MapProjection } from '@/lib/mapProjection';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { ActiveTransitVisual, StarNode } from '@/engine/mapTypes';
@@ -21,6 +24,9 @@ export interface StarNodeLayerProps {
   activeTransit: ActiveTransitVisual | null;
   /** Zoom-aware screen projection; defaults to the 1:1 identity. */
   projection?: MapProjection;
+  /** Per-star tags from the app; when omitted each star falls back to PORT / unscanned. */
+  nodeTags?: Readonly<Record<string, MapNodeTag>>;
+  lens?: MapLens;
 }
 
 interface StarNodeMarkerProps {
@@ -32,6 +38,8 @@ interface StarNodeMarkerProps {
   showLabels: boolean;
   hitSlopSize: number;
   projection: MapProjection;
+  nodeTags: Readonly<Record<string, MapNodeTag>> | undefined;
+  isDimmed: boolean;
   onNodeTap: (nodeId: string) => void;
 }
 
@@ -39,6 +47,9 @@ interface StarNodeMarkerProps {
 function StarNodeMarker(props: StarNodeMarkerProps) {
   const { node, isCurrent, isSelected, isInspected, isDeparted, projection, hitSlopSize } = props;
   const at = projection.project({ x: lyToCanvasPx(node.x), y: lyToCanvasPx(node.y) });
+  const tag = props.nodeTags
+    ? (lookup(props.nodeTags, node.id) ?? null)
+    : nodeTag(node, [], isCurrent);
   const handleClick = (event: ReactMouseEvent<SVGGElement>) => {
     event.stopPropagation();
     props.onNodeTap(node.id);
@@ -48,7 +59,8 @@ function StarNodeMarker(props: StarNodeMarkerProps) {
       transform={`translate(${at.x}, ${at.y})`}
       onClick={handleClick}
       className={cn(
-        'cursor-pointer touch-none',
+        'cursor-pointer touch-none transition-opacity',
+        props.isDimmed && 'opacity-35',
         props.showLabels && isCurrent ? 'pointer-events-auto' : undefined
       )}
       role="button"
@@ -71,11 +83,21 @@ function StarNodeMarker(props: StarNodeMarkerProps) {
         />
         <StarCoreCircle node={node} isCurrent={isCurrent} isSelected={isSelected} />
         {props.showLabels ? (
-          <StarNodeLabel node={node} isCurrent={isCurrent} isSelected={isSelected} />
+          <StarNodeLabel node={node} isCurrent={isCurrent} isSelected={isSelected} tag={tag} />
         ) : null}
       </MapGlyph>
     </g>
   );
+}
+
+/** The Codex lens keeps ★ targets in focus and the Ports lens keeps ports; others fade back. */
+function isDimmedByLens(
+  node: StarNode,
+  lens: MapLens,
+  nodeTags: StarNodeLayerProps['nodeTags']
+): boolean {
+  if (lens === 'codex') return (nodeTags ? lookup(nodeTags, node.id)?.tone : undefined) !== 'codex';
+  return lens === 'ports' && !node.hasSpaceport;
 }
 
 export function StarNodeLayer({
@@ -88,6 +110,8 @@ export function StarNodeLayer({
   onNodeTap,
   activeTransit,
   projection = IDENTITY_PROJECTION,
+  nodeTags,
+  lens = 'route',
 }: StarNodeLayerProps) {
   return (
     <>
@@ -103,6 +127,8 @@ export function StarNodeLayer({
           showLabels={showLabels}
           hitSlopSize={hitSlopSize}
           projection={projection}
+          nodeTags={nodeTags}
+          isDimmed={isDimmedByLens(node, lens, nodeTags)}
           onNodeTap={onNodeTap}
         />
       ))}

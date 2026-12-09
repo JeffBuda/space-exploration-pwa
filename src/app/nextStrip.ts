@@ -24,7 +24,7 @@ export interface StripHandlers {
   readonly selectHubBody: (bodyId: string) => void;
 }
 
-function namesOf(state: GameState): ObjectiveNames {
+export function namesOf(state: GameState): ObjectiveNames {
   return {
     node: (nodeId) => lookup(state.universeNodes, nodeId)?.name ?? nodeId,
     body: (bodyId) =>
@@ -69,6 +69,16 @@ export function resolveStripTap(state: GameState, objective: Objective): StripTa
     case 'WAIT_FOR_ENERGY':
       return null;
   }
+}
+
+/** A handler that plots the route to a destination and opens the map, exactly as the Next strip does. */
+export function destinationHandler(
+  state: GameState,
+  handlers: StripHandlers
+): (nodeId: string) => void {
+  return (nodeId) => {
+    pressFor(travelTap(state, nodeId), handlers)();
+  };
 }
 
 function pressFor(tap: StripTap, handlers: StripHandlers): () => void {

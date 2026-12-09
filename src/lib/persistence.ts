@@ -11,9 +11,15 @@
  * serialization so the pure layers stay framework-free.
  */
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
-import { deadlineBucketForSeconds } from '@/engine/contractEngine';
 import { MINIGAME_KINDS } from '@/game/minigameKinds';
-import { isValidMinigamesState, withPirateDefaults } from '@/lib/saveMigrations';
+import {
+  isValidMinigamesState,
+  withContractDefaults,
+  withDiscoveryDefaults,
+  withLaneIntelDefaults,
+  withPirateDefaults,
+  withProbeDefaults,
+} from '@/lib/saveMigrations';
 
 const DB_NAME = 'space_idle_db';
 const STORE_NAME = 'gameState';
@@ -100,68 +106,24 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
   });
 }
 
+/** Bring a save from any earlier shape up to the current one. */
+function migrateSave(state: unknown): unknown {
+  const earlier = withProbeDefaults(withContractDefaults(state));
+  return withLaneIntelDefaults(withDiscoveryDefaults(withPirateDefaults(earlier, MINIGAME_KINDS)));
+}
+
 /**
  * Accept a stored run only when it still matches the current save shape. Legacy
  * saves (e.g. missing `scannedSystemIds` or universe fields) resolve to null so
  * the app boots a fresh seeded run instead of crashing on undefined fields.
  */
-const migrateState = (state: unknown): unknown =>
-  withPirateDefaults(withProbeDefaults(withContractDefaults(state)), MINIGAME_KINDS);
-
 function toValidPersistedRun(value: unknown): PersistedRun | null {
   const run = value as { state?: unknown; lastTimestampMs?: unknown } | null | undefined;
   if (run === null || run === undefined || typeof run !== 'object') return null;
-  const state = migrateState(run.state);
+  const state = migrateSave(run.state);
   return isValidGameState(state) && isValidTimestamp(run.lastTimestampMs)
     ? ({ ...run, state } as PersistedRun)
     : null;
-}
-
-/**
- * Contracts accepted before deadline buckets existed carry `riskTier` instead of
- * `deadlineBucket`: derive the bucket from the time limit and drop the old field.
- */
-function migrateActiveContracts(value: unknown): unknown {
-  if (!Array.isArray(value)) return value ?? [];
-  return value.map((entry: unknown) => {
-    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return entry;
-    const contract: Record<string, unknown> = { ...(entry as Record<string, unknown>) };
-    delete contract.riskTier;
-    if (typeof contract.deadlineBucket === 'string') return contract;
-    const limit = typeof contract.timeLimitSeconds === 'number' ? contract.timeLimitSeconds : null;
-    return { ...contract, deadlineBucket: deadlineBucketForSeconds(limit) };
-  });
-}
-
-/**
- * Save migration: runs saved before the Job Board shipped have no contract fields.
- * Default them so those saves keep loading instead of resetting to a fresh run.
- */
-function withContractDefaults(state: unknown): unknown {
-  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
-  const legacy = state as Record<string, unknown>;
-  return {
-    ...legacy,
-    activeContracts: migrateActiveContracts(legacy.activeContracts),
-    recentExpiredContracts: legacy.recentExpiredContracts ?? [],
-    elapsedSeconds: legacy.elapsedSeconds ?? 0,
-  };
-}
-
-/**
- * Save migration: runs saved before unmanned probes shipped have no probe fields.
- * Default them so those saves keep loading instead of resetting to a fresh run.
- */
-function withProbeDefaults(state: unknown): unknown {
-  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
-  const legacy = state as Record<string, unknown>;
-  return {
-    ...legacy,
-    probes: legacy.probes ?? { recon: 0, survey: 0 },
-    activeProbes: legacy.activeProbes ?? [],
-    latestRetiredProbeNotice: legacy.latestRetiredProbeNotice ?? null,
-    probeChartedEdgeIds: legacy.probeChartedEdgeIds ?? [],
-  };
 }
 
 // ── Save export / import (JSON) ───────────────────────────────────────────────
@@ -197,7 +159,7 @@ export function importSave(json: string): PersistedRun | null {
   if (parsed === null || typeof parsed !== 'object') return null;
   const migrated = {
     ...parsed,
-    state: migrateState((parsed as { state?: unknown }).state),
+    state: migrateSave((parsed as { state?: unknown }).state),
   };
   return isValidSavePayload(migrated) ? migrated : null;
 }
@@ -262,6 +224,8 @@ function isValidProbeState(state: Partial<GameState>): boolean {
     isWholeCount(probes.recon) &&
     isWholeCount(probes.survey) &&
     isStringArray(state.probeChartedEdgeIds) &&
+    isStringArray(state.knownPirateEdgeIds) &&
+    isStringArray(state.knownClearEdgeIds) &&
     Array.isArray(state.activeProbes) &&
     state.activeProbes.every(isActiveProbeShape) &&
     (state.latestRetiredProbeNotice === null ||

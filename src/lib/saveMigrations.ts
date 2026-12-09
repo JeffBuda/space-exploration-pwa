@@ -1,3 +1,4 @@
+import { deadlineBucketForSeconds } from '@/engine/contractEngine';
 import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { omitKey } from '@/lib/records';
 
@@ -82,4 +83,69 @@ export function isValidMinigamesState(value: unknown, kinds: KnownKinds): boolea
     typeof active.key === 'string' &&
     Number.isInteger(active.attempt)
   );
+}
+
+/** Save migration: runs saved before pirate lane intel know no lanes either way. */
+export function withLaneIntelDefaults(state: unknown): unknown {
+  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
+  const legacy = state as Record<string, unknown>;
+  return {
+    ...legacy,
+    knownPirateEdgeIds: legacy.knownPirateEdgeIds ?? [],
+    knownClearEdgeIds: legacy.knownClearEdgeIds ?? [],
+  };
+}
+
+/** Save migration: runs saved before the discovery reveal have no `lastDiscovery`. */
+export function withDiscoveryDefaults(state: unknown): unknown {
+  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
+  const legacy = state as Record<string, unknown>;
+  return { ...legacy, lastDiscovery: legacy.lastDiscovery ?? null };
+}
+
+/**
+ * Contracts accepted before deadline buckets existed carry `riskTier` instead of
+ * `deadlineBucket`: derive the bucket from the time limit and drop the old field.
+ */
+function migrateActiveContracts(value: unknown): unknown {
+  if (!Array.isArray(value)) return value ?? [];
+  return value.map((entry: unknown) => {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return entry;
+    const contract: Record<string, unknown> = { ...(entry as Record<string, unknown>) };
+    delete contract.riskTier;
+    if (typeof contract.deadlineBucket === 'string') return contract;
+    const limit = typeof contract.timeLimitSeconds === 'number' ? contract.timeLimitSeconds : null;
+    return { ...contract, deadlineBucket: deadlineBucketForSeconds(limit) };
+  });
+}
+
+/**
+ * Save migration: runs saved before the Job Board shipped have no contract fields.
+ * Default them so those saves keep loading instead of resetting to a fresh run.
+ */
+export function withContractDefaults(state: unknown): unknown {
+  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
+  const legacy = state as Record<string, unknown>;
+  return {
+    ...legacy,
+    activeContracts: migrateActiveContracts(legacy.activeContracts),
+    recentExpiredContracts: legacy.recentExpiredContracts ?? [],
+    elapsedSeconds: legacy.elapsedSeconds ?? 0,
+  };
+}
+
+/**
+ * Save migration: runs saved before unmanned probes shipped have no probe fields.
+ * Default them so those saves keep loading instead of resetting to a fresh run.
+ */
+export function withProbeDefaults(state: unknown): unknown {
+  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
+  const legacy = state as Record<string, unknown>;
+  return {
+    ...legacy,
+    probes: legacy.probes ?? { recon: 0, survey: 0 },
+    activeProbes: legacy.activeProbes ?? [],
+    latestRetiredProbeNotice: legacy.latestRetiredProbeNotice ?? null,
+    probeChartedEdgeIds: legacy.probeChartedEdgeIds ?? [],
+  };
 }

@@ -23,6 +23,7 @@ import {
 } from '@/components/contracts/SpaceportJobBoardScreen';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import { getAvailableContractsForPort } from '@/engine/contractEngine';
+import { buildJobBoard } from '@/app/contractBoardView';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
 import { OrbitingScreen, OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { LandingScreen, LandingApproachActionDock } from '@/components/screens/LandingScreen';
@@ -447,7 +448,7 @@ export const SpaceportJobBoard: Story = {
           <SpaceportJobBoardScreen
             systemName="Sol"
             credits={api.credits}
-            listings={listings}
+            cards={buildJobBoard({ ...world, gamePhase: 'SPACEPORT_JOB_BOARD' }, listings).cards}
             deliveries={[]}
             nameOf={(id) => world.universeNodes[id]?.name ?? id}
             onAccept={() => {}}
@@ -465,7 +466,7 @@ export const SpaceportMarket: Story = {
     docs: {
       description: {
         story:
-          'Static seeded bid/ask market as a list of TradeRows (symbol, name, rarity, bid, ask, Buy, Sell) with the Recon and Survey probes on top and a units-per-trade picker. Buy/Sell update Credits & Cargo immediately; Back to Spaceport sits in the action dock.',
+          'Static seeded bid/ask market: search, filter pills (All, In hold, ★ For Codex, Rare+) and a list of TradeRows with the Recon and Survey probes on top. Tapping a row opens the trade sheet; confirming updates Credits & Cargo immediately. Back to Spaceport sits in the action dock.',
       },
     },
   },
@@ -479,6 +480,7 @@ export const SpaceportMarket: Story = {
           credits={api.credits}
           cargoHold={api.cargoHold}
           market={getPortMarket('sol')}
+          discoveredElementIds={[1, 26]}
           probeTrade={{
             credits: api.credits,
             owned: { recon: 1, survey: 0 },
@@ -504,7 +506,7 @@ export const InTransit: Story = {
     docs: {
       description: {
         story:
-          'Full-viewport single-leg warp transit with live countdown, goal-gradient progress bar, queued remaining legs badge, Time-Skip/Accelerate clicker, and Emergency drop….',
+          'Full-viewport single-leg warp transit with an Arrives-in countdown with the arrival clock, a lane progress track, a While-you-wait list, Tap to go faster, and Emergency drop….',
       },
     },
   },
@@ -519,10 +521,15 @@ export const InTransit: Story = {
         <StarTravelScreen
           fromName="Sol"
           toName="Proxima"
-          legDurationSeconds={120}
           energyCost={7}
-          remainingSeconds={45}
           legsRemaining={1}
+          arrivesIn="0:45"
+          arrivalClock="7:42 PM"
+          progress={62}
+          waitCards={[
+            { id: 'job', title: 'Deliver: Amara Okafor', detail: 'Pays 480 CR on arrival' },
+            { id: 'hints', title: 'Proxima may hold', detail: 'Fe, Si, Ne' },
+          ]}
         />
       )}
     </DemoShell>
@@ -639,6 +646,7 @@ export const LandedMining: Story = {
           credits={api.credits}
           bodyName="Earth"
           cargo={Object.fromEntries(api.cargoHold.map((slot) => [slot.symbol, slot.quantity]))}
+          discoveredElementIds={api.discoveredElementIds}
           selectedElement={ELEMENTS.find((e) => e.symbol === 'Fe') ?? null}
           elements={ELEMENTS.slice(0, 5)}
           onSelectElement={() => {}}
@@ -664,6 +672,7 @@ export const PirateEncounter: Story = {
     >
       {() => (
         <PirateScreen
+          stakes="Lose 1 × Gold — half of your most valuable stack"
           wave={{ frequencyHz: 3.2, periodMs: 550 }}
           tuning={{ frequencyHz: 2.9, periodMs: 500, engaged: true }}
           locks={{ frequency: true, period: false }}
@@ -695,6 +704,10 @@ export const PirateLoss: Story = {
         <PirateLossScreen
           stolenCargo={[{ symbol: 'Au', name: 'Gold', quantity: 15 }]}
           hasEmptyHold={false}
+          teaching={{
+            laneLine: 'Sol → Kolmogorov is now marked ☠ on your chart',
+            nextStep: { title: 'Arriving at Kolmogorov', detail: '2m left' },
+          }}
         />
       )}
     </DemoShell>

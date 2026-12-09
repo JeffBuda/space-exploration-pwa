@@ -2,6 +2,7 @@ import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { cn } from '@/lib/utils';
 import type { AchievementsViewModel, AchievementViewItem } from '@/lib/achievements';
+import type { CodexHint, WhereNextView } from '@/lib/codexView';
 import { ElementCodex } from './ElementCodex';
 
 export type { AchievementsViewModel };
@@ -12,6 +13,9 @@ interface AchievementsTabProps {
   /** Atomic numbers discovered so far, for the 118-element Periodic Table grid. */
   discoveredElementIds?: readonly number[];
   hintedElementIds?: readonly number[];
+  hintSources?: Readonly<Record<number, CodexHint>>;
+  whereNext?: readonly WhereNextView[];
+  onGoToDestination?: (nodeId: string) => void;
 }
 
 function AchievementRow({ item, index }: { item: AchievementViewItem; index: number }) {
@@ -71,6 +75,9 @@ export function AchievementsTab({
   viewModel,
   discoveredElementIds = [],
   hintedElementIds = [],
+  hintSources,
+  whereNext,
+  onGoToDestination,
 }: AchievementsTabProps) {
   const { items, unlockedCount, totalCount, nextGoal } = viewModel;
   const progressPercent = totalCount > 0 ? (unlockedCount / totalCount) * 100 : 0;
@@ -104,6 +111,9 @@ export function AchievementsTab({
       <ElementCodex
         discoveredElementIds={discoveredElementIds}
         hintedElementIds={hintedElementIds}
+        hintSources={hintSources}
+        whereNext={whereNext}
+        onGoToDestination={onGoToDestination}
       />
 
       {/* Ordered achievement list */}

@@ -10,6 +10,10 @@ import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import type { ActiveTransitVisual, MapInteractionMode } from '@/engine/mapTypes';
 import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
+import { piratedLaneIds } from '@/app/laneIntelView';
+import { buildMapNodeTags } from '@/app/mapNodeView';
+import { buildLaneIntelViews } from '@/app/laneRiskView';
+import type { MapLens } from '@/lib/mapLens';
 import {
   arriveOutward,
   exploreOutward,
@@ -68,11 +72,20 @@ const EDGE_PLOTTED: GameState = run(
 );
 const EDGE_NEXT_ARRIVED: GameState = hopTo(EDGE_SCANNED, EDGE_TARGET);
 
+/** Sol's first lane, marked as one the player learned is pirated. */
+const KNOWN_PIRATE_LANE: GameState = {
+  ...INITIAL,
+  knownPirateEdgeIds: INITIAL.universeEdges
+    .flatMap((edge) => (edge.sourceId === 'sol' || edge.targetId === 'sol' ? [edge.id] : []))
+    .slice(0, 1),
+};
+
 interface StarMapDemoProps {
   start?: GameState;
   mode?: MapInteractionMode;
   inspectedNodeId?: string | null;
   activeTransit?: ActiveTransitVisual | null;
+  lens?: MapLens;
 }
 
 /** Engine-backed reducer for the demo: hops complete instantly when engaged. */
@@ -96,10 +109,12 @@ function StarMapDemo({
   mode: initialMode = 'edit_route',
   inspectedNodeId: initialInspected = null,
   activeTransit = null,
+  lens: initialLens = 'route',
 }: StarMapDemoProps) {
   const [state, dispatch] = useReducer(demoReducer, start);
   const [mode, setMode] = useState<MapInteractionMode>(initialMode);
   const [inspectedId, setInspectedId] = useState<string | null>(initialInspected);
+  const [lens, setLens] = useState<MapLens>(initialLens);
   const [routeError, setRouteError] = useState<string | null>(null);
 
   const { nodes, edges } = buildKnownMapView(state);
@@ -118,6 +133,11 @@ function StarMapDemo({
       <StarMapCanvas
         nodes={nodes}
         edges={edges}
+        piratedEdgeIds={piratedLaneIds(state, edges)}
+        nodeTags={buildMapNodeTags(state, nodes)}
+        laneIntel={buildLaneIntelViews(state, edges)}
+        lens={lens}
+        onLensChange={setLens}
         currentLocationId={state.currentLocationId}
         activeRoute={[...state.activeRoute]}
         mode={mode}
@@ -368,6 +388,44 @@ export const _13_EdgeOfKnownUniverse_4_NextEdge: Story = {
         story: `Step 4 of 4. Arrived at ${nameOf(
           EDGE_TARGET
         )}: again only this system is revealed and a new fog frontier lies beyond it. Scan again to keep pushing the map outward.`,
+      },
+    },
+  },
+};
+
+export const _14_KnownPirateLane: Story = {
+  name: '14_KnownPirateLane',
+  args: { start: KNOWN_PIRATE_LANE },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'A lane the player has learned is pirated (an ambush, or a probe flew it) draws red and is named "Pirated lane". Every other lane stays plain, even ones that are secretly pirated.',
+      },
+    },
+  },
+};
+
+export const _15_RiskLens: Story = {
+  name: '15_RiskLens',
+  args: { start: KNOWN_PIRATE_LANE, lens: 'risk' },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The ☠ Risk lens: the known-pirated lane is red with a skull, a lane flown safely would be green, and every unknown lane shows the generator\'s published chance (for example "≈ 1 in 8"), never the seeded outcome.',
+      },
+    },
+  },
+};
+
+export const _16_CodexLens: Story = {
+  name: '16_CodexLens',
+  args: { lens: 'codex' },
+  parameters: {
+    docs: {
+      description: {
+        story: 'The ★ Codex lens fades every star that holds no new element, so targets stand out.',
       },
     },
   },

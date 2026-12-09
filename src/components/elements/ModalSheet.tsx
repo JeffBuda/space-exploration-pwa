@@ -21,23 +21,40 @@ export interface ModalSheetProps {
   children?: React.ReactNode;
   primaryActionLabel?: string;
   onPrimaryAction?: () => void;
+  primaryActionDisabled?: boolean;
   secondaryActionLabel?: string;
   onSecondaryAction?: () => void;
   explicitDismiss?: boolean;
+  /** `takeover` fills the screen (a reveal moment); `sheet` docks to the bottom edge (a report). */
+  variant?: 'dialog' | 'takeover' | 'sheet';
   className?: string;
 }
+
+const VARIANT_CLASSES = {
+  dialog: 'top-1/2 left-1/2 max-h-[90vh] max-w-md -translate-x-1/2 -translate-y-1/2',
+  sheet:
+    'inset-x-0 top-auto bottom-0 max-h-[85dvh] max-w-none translate-x-0 translate-y-0 rounded-t-2xl',
+  takeover: 'inset-0 h-dvh max-h-none max-w-none translate-x-0 translate-y-0 content-center',
+} as const;
 
 function ModalHeader({
   title,
   description,
   explicitDismiss,
+  centered,
 }: {
   title?: string;
   description?: string;
   explicitDismiss: boolean;
+  centered: boolean;
 }) {
   return (
-    <DialogHeader className="flex flex-col space-y-1 sm:flex-row sm:items-start sm:justify-between sm:space-y-0">
+    <DialogHeader
+      className={cn(
+        'flex flex-col space-y-1 sm:flex-row sm:items-start sm:justify-between sm:space-y-0',
+        centered && 'items-center text-center sm:flex-col sm:items-center sm:justify-center'
+      )}
+    >
       <div>
         {title ? (
           <DialogTitle className="text-lg leading-none font-semibold tracking-tight">
@@ -63,17 +80,29 @@ function ModalHeader({
 function ModalFooterActions({
   primaryActionLabel,
   onPrimaryAction,
+  primaryActionDisabled,
   secondaryActionLabel,
   onSecondaryAction,
+  centered,
 }: Pick<
   ModalSheetProps,
-  'primaryActionLabel' | 'onPrimaryAction' | 'secondaryActionLabel' | 'onSecondaryAction'
->) {
+  | 'primaryActionLabel'
+  | 'onPrimaryAction'
+  | 'primaryActionDisabled'
+  | 'secondaryActionLabel'
+  | 'onSecondaryAction'
+> & { centered: boolean }) {
   return (
-    <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2">
+    <DialogFooter
+      className={cn(
+        'flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2',
+        centered && 'sm:justify-center'
+      )}
+    >
       {primaryActionLabel ? (
         <button
           onClick={onPrimaryAction}
+          disabled={primaryActionDisabled}
           className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
         >
           <span>{primaryActionLabel}</span>
@@ -103,9 +132,11 @@ function ModalSheet({
   children,
   primaryActionLabel = 'Confirm',
   onPrimaryAction,
+  primaryActionDisabled,
   secondaryActionLabel = 'Cancel',
   onSecondaryAction,
   explicitDismiss = false,
+  variant = 'dialog',
   className,
 }: ModalSheetProps) {
   return (
@@ -114,17 +145,25 @@ function ModalSheet({
         <DialogOverlay className={cn('fixed inset-0 z-50 bg-black/80', className)} />
         <DialogContent
           className={cn(
-            'fixed top-1/2 left-1/2 z-50 grid max-h-[90vh] w-full max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain border bg-card p-6 shadow-lg',
+            'fixed z-50 grid w-full gap-4 overflow-y-auto overscroll-contain border bg-card p-6 shadow-lg',
+            VARIANT_CLASSES[variant],
             className
           )}
         >
-          <ModalHeader title={title} description={description} explicitDismiss={explicitDismiss} />
+          <ModalHeader
+            title={title}
+            description={description}
+            explicitDismiss={explicitDismiss}
+            centered={variant === 'takeover'}
+          />
           <div className="mt-3 space-y-3">{children}</div>
           <ModalFooterActions
             primaryActionLabel={primaryActionLabel}
             onPrimaryAction={onPrimaryAction}
+            primaryActionDisabled={primaryActionDisabled}
             secondaryActionLabel={secondaryActionLabel}
             onSecondaryAction={onSecondaryAction}
+            centered={variant === 'takeover'}
           />
         </DialogContent>
       </DialogPortal>

@@ -35,6 +35,28 @@ describe('PirateLossScreen', () => {
   });
 });
 
+describe('PirateLossScreen teaching', () => {
+  const nextStep = { title: 'Arriving at Kolmogorov', detail: '2m left' };
+
+  it('says the lane is now marked and names the one next step', () => {
+    render(
+      <PirateLossScreen
+        teaching={{ laneLine: 'Sol → Kolmogorov is now marked ☠ on your chart', nextStep }}
+      />
+    );
+    expect(screen.getByText('Sol → Kolmogorov is now marked ☠ on your chart')).toBeInTheDocument();
+    expect(screen.getByText(/Arriving at Kolmogorov · 2m left/)).toHaveTextContent(
+      'Next: Arriving at Kolmogorov · 2m left'
+    );
+  });
+
+  it('shows no lane line when no lane is in flight', () => {
+    render(<PirateLossScreen teaching={{ laneLine: null, nextStep }} />);
+    expect(screen.queryByText(/marked ☠/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Next:/)).toBeInTheDocument();
+  });
+});
+
 describe('PirateLossActionDock', () => {
   it('fires onContinueTransit when Continue Transit is tapped', async () => {
     const onContinueTransit = vi.fn();

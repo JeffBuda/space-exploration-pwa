@@ -19,6 +19,10 @@ import { type LogEntry as FormattedLogEntry, type RuntimeError } from '@/lib/log
 import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 import { type ContractAlertEntry, type LogEntry } from './logFormat';
 import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
+import type { MapNodeTag } from '@/lib/mapNodeTags';
+import type { LaneIntelView } from '@/lib/mapLens';
+import type { CodexHint, WhereNextView } from '@/lib/codexView';
+import type { RouteSheetView } from '@/lib/routeSheetView';
 
 export interface BottomDrawerTabData {
   /** Nav tab: map nodes/edges for RouteTab */
@@ -42,6 +46,11 @@ export interface BottomDrawerTabData {
   discoveredElementIds?: readonly number[];
   /** Goals tab: undiscovered atomic numbers a revealed system hints at (from the app layer). */
   hintedElementIds?: readonly number[];
+  /** Goals tab: the cheapest hinting system per hinted element. */
+  hintSources?: Readonly<Record<number, CodexHint>>;
+  /** Goals tab: the advisor's picks and the shell's Go handler. */
+  whereNext?: readonly WhereNextView[];
+  onGoToDestination?: (nodeId: string) => void;
   /** StarBot tab: session history, pending proposal and handlers (lifted to the shell). */
   chat?: ChatTabProps;
   /** Log tab - formatted entries for display */
@@ -90,6 +99,14 @@ export interface BottomDrawerTabData {
   /** False until the current system is scanned (drives the Scan System CTA). */
   isCurrentSystemScanned?: boolean;
   onScanSystem?: () => void;
+  /** Nav tab: lanes the player knows are pirated (never the seeded truth). */
+  piratedEdgeIds?: readonly string[];
+  /** Nav tab: per-star map tags (★ Codex target, PORT, unscanned). */
+  nodeTags?: Readonly<Record<string, MapNodeTag>>;
+  /** Nav tab: per-lane intel for the Risk lens, by edge id. */
+  laneIntel?: Readonly<Record<string, LaneIntelView>>;
+  /** Nav tab: the planned route's peek sheet content. */
+  routeSheet?: RouteSheetView | null;
   /** Nav tab: Launch Probe control and in-flight probe markers. */
   probeLaunch?: ProbeLaunchView;
   probeMarkers?: readonly ProbeMarkerView[];
@@ -102,6 +119,10 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
     <NavTab
       nodes={data.nodes}
       edges={data.edges}
+      piratedEdgeIds={data.piratedEdgeIds}
+      nodeTags={data.nodeTags}
+      laneIntel={data.laneIntel}
+      routeSheet={data.routeSheet}
       currentLocationId={data.currentLocationId}
       activeRoute={data.activeRoute}
       currentEnergy={data.currentEnergy}
@@ -190,6 +211,9 @@ export function renderAchievementsPanel(data: BottomDrawerTabData) {
       viewModel={data.achievementsViewModel ?? empty}
       discoveredElementIds={data.discoveredElementIds}
       hintedElementIds={data.hintedElementIds}
+      hintSources={data.hintSources}
+      whereNext={data.whereNext}
+      onGoToDestination={data.onGoToDestination}
     />
   );
 }

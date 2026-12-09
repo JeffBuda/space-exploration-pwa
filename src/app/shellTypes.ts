@@ -6,6 +6,7 @@ import { type ContractAlertEntry } from '@/components/layout/drawer/logFormat';
 import type { HelpBarAlert } from '@/components/elements/HelpBar';
 import type { ObjectiveStripProps } from '@/components/elements/ObjectiveStrip';
 import { type DeliveryItem, type SystemNameResolver } from '@/lib/contractView';
+import type { ContractCardView } from '@/lib/contractSort';
 import type { DrawerState } from '@/components/layout/BottomDrawer';
 import { type ProbesView } from '@/lib/probeView';
 import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
@@ -22,10 +23,10 @@ export interface HelpBarControl {
 /** Everything the contract UI reads, resolved once per render from engine state. */
 export interface ContractsView {
   nameOf: SystemNameResolver;
-  /** Fog-of-war filtered listings at the current port (engine `getAvailableContractsForPort`). */
-  listings: readonly ContractListing[];
-  /** System ids from this port to each listing's destination (engine `getContractRoutes`). */
-  routes: Readonly<Record<string, readonly string[]>>;
+  /** Fog-of-war filtered listings at this port (engine `getAvailableContractsForPort`), as decision cards. */
+  cards: readonly ContractCardView[];
+  /** Accepted contracts with trip, feasibility and status, for the Job Board tray. */
+  tray: readonly DeliveryItem[];
   deliveries: readonly DeliveryItem[];
   onAccept: (listing: ContractListing) => void;
   onComplete: (contractId: string) => void;
@@ -61,6 +62,8 @@ export interface HubView {
   summary: RouteSummary;
   onContinueRoute: () => void;
   onEditModeNodeTap: (nodeId: string) => void;
+  /** Plots the route to a Codex pick and opens the map, like the Next strip. */
+  onGoToDestination: (nodeId: string) => void;
   onRemoveStopAtIndex: (legIndex: number) => void;
   onClearRoute: () => void;
   /** Non-blocking hint from the last rejected route tap. */
@@ -76,4 +79,6 @@ export interface TransitView {
   probes: ProbesView;
   destinationHasSpaceport: boolean;
   firstLegDurationSeconds: number;
+  /** Wall-clock time of this render, for display-only arrival clocks. */
+  nowMs: number;
 }

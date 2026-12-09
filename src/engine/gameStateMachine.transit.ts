@@ -16,6 +16,7 @@ import { advanceMiningTime } from './mining';
 import { computePirateToll, isAmbushPending } from './pirates';
 import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import { advanceProbesBySeconds } from './probeEngine';
+import { learnAmbush, learnHopCompleted } from './laneIntel';
 
 // ── In transit ───────────────────────────────────────────────────────────────
 
@@ -39,21 +40,24 @@ export function applyTick(
   if (remaining > 0) {
     return { ...state, activeHop: { ...hop, remainingSeconds: remaining }, milestones };
   }
-  return {
-    ...state,
-    currentLocationId: hop.toNodeId,
-    lastSpaceportSystemId: hasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
-    ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
-    ...advanceRouteAfterArrival(state.activeRoute, state.routeLegsDone),
-    activeHop: null,
-    ambushTriggeredThisLeg: false,
-    gamePhase: hasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
-    milestones: recordArrivalMilestones(
-      milestones,
-      hop.toNodeId,
-      isMultiHopRouteCompletion(state.activeRoute, state.routeLegsDone)
-    ),
-  };
+  return learnHopCompleted(
+    {
+      ...state,
+      currentLocationId: hop.toNodeId,
+      lastSpaceportSystemId: hasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
+      ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
+      ...advanceRouteAfterArrival(state.activeRoute, state.routeLegsDone),
+      activeHop: null,
+      ambushTriggeredThisLeg: false,
+      gamePhase: hasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
+      milestones: recordArrivalMilestones(
+        milestones,
+        hop.toNodeId,
+        isMultiHopRouteCompletion(state.activeRoute, state.routeLegsDone)
+      ),
+    },
+    hop
+  );
 }
 
 /**
@@ -170,7 +174,11 @@ export function handleTriggerPirateAmbush(env: EngineEnv, state: GameState): Gam
   // Sol is pirate-immune; an ambush can only fire once per leg.
   if (hop.fromNodeId === 'sol') return state;
   if (state.ambushTriggeredThisLeg) return state;
-  return beginMinigame(env, { ...state, ambushTriggeredThisLeg: true }, 'SIGNAL_JAMMER');
+  return beginMinigame(
+    env,
+    learnAmbush({ ...state, ambushTriggeredThisLeg: true }, hop),
+    'SIGNAL_JAMMER'
+  );
 }
 
 // ── Pirate encounter ─────────────────────────────────────────────────────────

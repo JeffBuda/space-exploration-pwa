@@ -4,7 +4,12 @@ import { type GameState } from '@/engine/gameStateMachine';
 import type { GameAction } from '@/engine/gameStateMachine.types';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import { nextObjective, type Objective } from '@/playkit/autopilot/objective';
-import { resolveNextStrip, resolveStripTap, type StripHandlers } from './nextStrip';
+import {
+  destinationHandler,
+  resolveNextStrip,
+  resolveStripTap,
+  type StripHandlers,
+} from './nextStrip';
 import { gameReducer } from '@/game/gameReducer';
 
 function spyHandlers(): StripHandlers & {
@@ -62,6 +67,21 @@ describe('resolveNextStrip', () => {
     const strip = resolveNextStrip(state, spyHandlers());
     const names = Object.values(state.universeNodes).map((n) => n.name);
     expect(names.some((name) => strip?.title.includes(name))).toBe(true);
+  });
+});
+
+describe('destinationHandler (Where next? Go)', () => {
+  it('does exactly what a Next strip trip tap does for the same destination', () => {
+    const state = findState('53', (o) => o.kind === 'TRAVEL_TO');
+    const objective = nextObjective(state);
+    if (objective.kind !== 'TRAVEL_TO') throw new Error('expected a trip');
+    const viaStrip = spyHandlers();
+    resolveNextStrip(state, viaStrip)?.onPress?.();
+    const viaGo = spyHandlers();
+    destinationHandler(state, viaGo)(objective.nodeId);
+    expect(viaGo.dispatched).toEqual(viaStrip.dispatched);
+    expect(viaGo.openPanel).toHaveBeenCalledWith('nav');
+    expect(viaGo.dispatched.every((a) => a.type !== 'ENGAGE_WARP')).toBe(true);
   });
 });
 

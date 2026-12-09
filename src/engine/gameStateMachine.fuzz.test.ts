@@ -224,6 +224,7 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   ENTER_MARKET: bare('ENTER_MARKET'),
   UNDOCK_TO_ORBIT: bare('UNDOCK_TO_ORBIT'),
   LEAVE_MARKET: bare('LEAVE_MARKET'),
+  ACK_DISCOVERY: bare('ACK_DISCOVERY'),
   ENTER_JOB_BOARD: bare('ENTER_JOB_BOARD'),
   LEAVE_JOB_BOARD: bare('LEAVE_JOB_BOARD'),
   ACCEPT_CONTRACT: ({ s, i }) => ({

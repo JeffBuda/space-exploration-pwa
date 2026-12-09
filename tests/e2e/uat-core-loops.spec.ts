@@ -44,6 +44,13 @@ function assertQuiet(pageErrors: string[], consoleErrors: string[], where: strin
   expect(consoleErrors, `console errors during ${where}: ${consoleErrors.join('; ')}`).toEqual([]);
 }
 
+/** The first-discovery reveal covers the screen until acknowledged; close it if it is up. */
+async function dismissDiscovery(page: Page): Promise<void> {
+  const keepMining = page.getByRole('button', { name: 'Keep mining' });
+  if (await keepMining.isVisible()) await tap(page, keepMining);
+  await expect(keepMining).toHaveCount(0);
+}
+
 // ── Tap helper: fire a real click without Playwright's heavy actionability
 // retry loop (matches the project's existing elemental-ui e2e convention). ──
 async function tap(page: Page, locator: Locator): Promise<void> {
@@ -196,27 +203,32 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     if (!tradeElement) {
       throw new Error('no purchasable common element in Sol market');
     }
-    const { symbol, name, atomicNumber } = tradeElement;
+    const { symbol, name } = tradeElement;
     const ask = market.prices[symbol].ask;
     const bid = market.prices[symbol].bid;
     expect(ask > bid && Number.isInteger(ask) && Number.isInteger(bid)).toBe(true);
 
-    // The element is one row of the market list: symbol, name, rarity, bid, ask, Buy, Sell.
+    // The element is one row of the market list: symbol, name, hold, ask and bid.
     const row = page.getByTestId(`trade-row-${symbol}`);
     await row.scrollIntoViewIfNeeded();
     await expect(row.getByText(`Bid ${bid} CR`, { exact: true })).toBeVisible();
     await expect(row.getByText(`Ask ${ask} CR`, { exact: true })).toBeVisible();
 
-    // Buy 1 unit twice (1 unit per tap is the default).
+    // Tapping the row opens the trade sheet; Buy 1 unit twice (the sheet closes after each trade).
     const creditsBeforeBuy = await topHudCredits(page);
     expect(creditsBeforeBuy).toBe(100);
-    const buy = row.getByRole('button', { name: `Buy 1 ${name} @ ${ask} CR`, exact: true });
+    const buy = page.getByRole('button', { name: `Buy 1 ${name} · ${ask} CR`, exact: true });
+    await tap(page, row);
     await tap(page, buy);
+    await dismissDiscovery(page);
+    await tap(page, row);
     await tap(page, buy);
     expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask);
 
     // Sell 1 unit.
-    const sell = row.getByRole('button', { name: `Sell 1 ${name} @ ${bid} CR`, exact: true });
+    await tap(page, row);
+    await tap(page, page.getByRole('radio', { name: 'Sell', exact: true }));
+    const sell = page.getByRole('button', { name: `Sell 1 ${name} · ${bid} CR`, exact: true });
     await expect(sell).toBeEnabled();
     await tap(page, sell);
     expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask + bid);
@@ -230,9 +242,8 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
 
     // Goals tab: element highlighted in the 118-element Periodic Table grid.
     await page.getByRole('tab', { name: 'Missions', exact: true }).click();
-    const codexCell = page.locator(`[title="${atomicNumber}: ${name} (${symbol})"]`);
+    const codexCell = page.getByLabel(`${name} (${symbol}), discovered`, { exact: true });
     await expect(codexCell).toBeVisible();
-    await expect(codexCell).toHaveClass(/bg-success-bg/);
 
     await tap(page, page.locator('button[aria-label="Collapse drawer"]'));
     await tap(page, page.getByRole('button', { name: 'Back to Spaceport', exact: true }));
@@ -312,6 +323,8 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     await expect(page.getByText('1 units held')).toBeVisible();
 
     // Take Off → back in orbit; the mining regen penalty badge is gone (solar regen restored).
+    await expect(page.getByRole('dialog', { name: 'New element discovered' })).toBeVisible();
+    await dismissDiscovery(page);
     await tap(page, page.getByRole('button', { name: /Take Off \/ Leave Surface/, exact: false }));
     await expect(page.getByText('Minable Elements')).toBeVisible();
     await expect(page.getByText('0 EN/m (Mining)')).toHaveCount(0);
@@ -487,7 +500,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
 
     // Fog of war at start: only Sol + its 1..5 neighbors are on the map.
     const map = await openNavMap(page);
-    const svg = map.locator('> svg');
+    const svg = map.getByTestId('star-map-viewport').locator('> svg');
     const box = await svg.boundingBox();
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(300);
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(300);
@@ -507,7 +520,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     await expect(page.getByText('Warp progress')).toBeVisible();
     await tapClickerUntil(
       page,
-      page.getByRole('button', { name: /Go Faster/ }),
+      page.getByRole('button', { name: /Tap to go faster/ }),
       page.getByText('Star System Hub'),
       400
     );
@@ -739,8 +752,11 @@ test.describe('UAT 6 — Offline Delta Resolution & Welcome Back Modal', () => {
     await seedGameRun(page, { state: offlineSeed, lastTimestampMs: Date.now() - 3_600_000 });
 
     await expect(page.getByText('Welcome Back!')).toBeVisible();
-    await expect(page.getByText(/^1h( \d+s)?$/)).toBeVisible();
-    await expect(page.getByText(`+${offlineUnits} ${element.name} mined`)).toBeVisible();
+    await expect(page.getByText(/^Away for 1h( \d+s)?$/)).toBeVisible();
+    await expect(
+      page.getByText(`Mined ${offlineUnits.toLocaleString()} × ${element.name}`)
+    ).toBeVisible();
+    await expect(page.getByText('★ New')).toBeVisible();
 
     await tap(page, page.getByRole('button', { name: 'Resume', exact: true }));
     await expect(page.getByText('Welcome Back!')).not.toBeVisible();

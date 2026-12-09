@@ -79,7 +79,8 @@ test.describe('Unmanned probes', () => {
     await expect(page.getByRole('region', { name: 'Probe Bay' })).toHaveCount(0);
     const row = page.getByTestId('trade-row-RCN');
     await expect(row).toBeVisible();
-    await tap(row.getByRole('button', { name: 'Buy 1 Recon Probe @ 45 CR' }));
+    await tap(row);
+    await tap(page.getByRole('button', { name: 'Buy 1 Recon Probe · 45 CR' }));
     await expect(row).toContainText('Held 1');
     await expect(page.getByTestId('hud-recon-probes')).toHaveText('1 recon');
     await expect(page.getByTestId('top-hud-bar')).toContainText('955');

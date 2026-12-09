@@ -14,6 +14,8 @@ export interface MiningScreenProps {
   elements: PeriodicElement[];
   selectedElement: PeriodicElement | null;
   cargo: Readonly<Record<string, number>>;
+  /** Atomic numbers already in the Codex; the rest are badged New. */
+  discoveredElementIds: readonly number[];
   onSelectElement: (symbol: string) => void;
   /** Engine-owned seconds accrued toward the current extraction cycle. */
   cycleProgressSeconds: number;
@@ -58,10 +60,12 @@ function MiningHeader({ name, credits, held }: { name: string; credits: number; 
 function MiningElementRow({
   element,
   active,
+  isNew,
   onSelect,
 }: {
   element: PeriodicElement;
   active: boolean;
+  isNew: boolean;
   onSelect: (symbol: string) => void;
 }) {
   const cycleSeconds = cycleDurationForRarity(element.rarity);
@@ -75,9 +79,14 @@ function MiningElementRow({
         <StatusBadge tone="neutral" compact className="font-mono font-bold">
           {element.symbol}
         </StatusBadge>
-        <span className="text-xs">{element.name}</span>
+        <span className="text-label">{element.name}</span>
       </div>
       <div className="flex items-center gap-1">
+        {isNew ? (
+          <StatusBadge tone={active ? 'neutral' : 'success'} compact>
+            New
+          </StatusBadge>
+        ) : null}
         <StatusBadge tone="neutral" compact>
           {element.rarity}
         </StatusBadge>
@@ -92,10 +101,12 @@ function MiningElementRow({
 function MiningElementList({
   elements,
   selectedSymbol,
+  discoveredElementIds,
   onSelect,
 }: {
   elements: PeriodicElement[];
   selectedSymbol: string | null;
+  discoveredElementIds: readonly number[];
   onSelect: (symbol: string) => void;
 }) {
   return (
@@ -107,6 +118,7 @@ function MiningElementList({
             key={element.symbol}
             element={element}
             active={selectedSymbol === element.symbol}
+            isNew={!discoveredElementIds.includes(element.atomicNumber)}
             onSelect={onSelect}
           />
         ))}
@@ -132,6 +144,7 @@ export function MiningScreen({
   elements,
   selectedElement,
   cargo,
+  discoveredElementIds,
   onSelectElement,
   cycleProgressSeconds,
 }: MiningScreenProps) {
@@ -145,6 +158,7 @@ export function MiningScreen({
         <MiningElementList
           elements={elements}
           selectedSymbol={el?.symbol ?? null}
+          discoveredElementIds={discoveredElementIds}
           onSelect={onSelectElement}
         />
       </div>
@@ -185,6 +199,7 @@ export function MiningActionDock({
         label="Tap to accelerate"
         onTap={(_skip, tier) => onAccelerate(tier)}
         disabled={!canAccelerate}
+        tall
         className="w-full items-stretch"
       />
     </ActionDockGrid>

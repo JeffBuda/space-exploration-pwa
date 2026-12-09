@@ -140,14 +140,14 @@ describe('single-CTA docks', () => {
 });
 
 describe('StarTravelActionDock', () => {
-  it('Go Faster time-skips and a confirmed Emergency drop cancels the hop', async () => {
+  it('Tap to go faster time-skips and a confirmed Emergency drop cancels the hop', async () => {
     const onTimeSkip = vi.fn();
     const onCancelHop = vi.fn();
     render(
       <StarTravelActionDock fromName="Sol" onTimeSkip={onTimeSkip} onCancelHop={onCancelHop} />
     );
-    await click(/Go Faster/);
-    await click(/Go Faster/);
+    await click(/Tap to go faster/);
+    await click(/Tap to go faster/);
     await click('Emergency drop…');
     expect(onCancelHop).not.toHaveBeenCalled();
     expect(screen.getByText(/Return to Sol\?/)).toBeInTheDocument();

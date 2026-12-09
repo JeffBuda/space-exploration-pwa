@@ -1,18 +1,22 @@
 import { AlertTriangle, Dices } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { StatusBadge } from '@/components/elements/StatusBadge';
 import { SIGNAL_JAMMER } from '@/minigames/signal-jammer/constants';
 import { SignalJammerScreen, type SignalJammerScreenProps } from './SignalJammerScreen';
 
 const HEADLINE = 'Pirate Interception!';
 
-export type PirateScreenProps = SignalJammerScreenProps;
+export interface PirateScreenProps extends SignalJammerScreenProps {
+  /** What losing costs, worded up front (the app view-model computes it from the hold). */
+  stakes: string;
+}
 
 /**
  * PirateScreen — standard PIRATE_ENCOUNTER gameplay screen: the Signal Jammer mini-game in
  * the scrollable middle, with the d100 skip in the action dock. The TopHudBar and
  * BottomDrawer stay visible.
  */
-export function PirateScreen(props: PirateScreenProps) {
+export function PirateScreen({ stakes, ...jammer }: PirateScreenProps) {
   return (
     <div
       data-testid="pirate-ambush-overlay"
@@ -27,7 +31,13 @@ export function PirateScreen(props: PirateScreenProps) {
           </div>
         </div>
       </div>
-      <SignalJammerScreen {...props} />
+      <div className="flex w-full max-w-[360px] items-center gap-2 rounded-lg border border-danger-border bg-danger-bg p-3">
+        <StatusBadge tone="danger" compact>
+          At stake
+        </StatusBadge>
+        <p className="text-sm font-semibold text-danger">{stakes}</p>
+      </div>
+      <SignalJammerScreen {...jammer} />
     </div>
   );
 }

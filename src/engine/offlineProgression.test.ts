@@ -262,7 +262,21 @@ describe('LANDED_MINING offline resolution', () => {
       name: 'Iron',
       atomicNumber: 26,
       units: 960,
+      newlyDiscovered: false,
     });
+  });
+
+  it('flags a first-time element as newly discovered without opening the live reveal', () => {
+    const first = freshState({
+      gamePhase: 'LANDED_MINING',
+      miningElement: 'Cu',
+      discoveredElementIds: [],
+      lastDiscovery: null,
+    });
+    const result = resolve(first, NOW_MS - EIGHT_HOURS_MS);
+    expect(result.summary.mined?.newlyDiscovered).toBe(true);
+    expect(result.state.discoveredElementIds).toContain(29);
+    expect(result.state.lastDiscovery).toBeNull();
   });
 
   it('recharges solar energy offline (+1.0 EN/min) with no offline cap', () => {

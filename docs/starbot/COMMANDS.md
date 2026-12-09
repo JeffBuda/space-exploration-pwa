@@ -2,7 +2,7 @@
 
 Generated from `src/playkit/ledger.ts`. Do not edit by hand. After you change the ledger, run `UPDATE_DOCS=1 npx vitest run src/playkit/commandsDoc.test.ts` and then `npx prettier --write docs/starbot/COMMANDS.md`.
 
-## Intents (37)
+## Intents (38)
 
 | Action                            | Intent               | Risk     | Example phrases                                       |
 | --------------------------------- | -------------------- | -------- | ----------------------------------------------------- |
@@ -39,6 +39,7 @@ Generated from `src/playkit/ledger.ts`. Do not edit by hand. After you change th
 | `TAKE_OFF`                        | Take off             | navigate | `take off`                                            |
 | `COMPLETE_INSTALL`                | Install              | navigate | `install`; `begin mission`                            |
 | `ACKNOWLEDGE_PIRATE_LOSS`         | Pay toll             | navigate | `pay the toll`; `pay toll`                            |
+| `ACK_DISCOVERY`                   | Close discovery card | navigate | `close discovery card`; `dismiss discovery`           |
 | `MINIGAME_ASSIST`                 | Assist               | risky    | `assist`; `use assist`; `take the assist`             |
 | `PIRATE_BREACH`                   | Abandon              | risky    | `abandon run`; `give up`; `yield`                     |
 | `CONTINUE_ENDLESS_MODE`           | Continue endless     | navigate | `continue endless`; `keep playing`                    |

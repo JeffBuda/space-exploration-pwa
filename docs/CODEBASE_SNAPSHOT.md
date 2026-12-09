@@ -8,24 +8,37 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 ## Active Source Files
 
 - `src/App.tsx`
-- `src/app/codexView.ts`
 - `src/app/LanderContainer.tsx`
+- `src/app/PirateEncounterContainer.tsx`
+- `src/app/awayReport.ts`
+- `src/app/codexView.ts`
+- `src/app/contractBoardView.ts`
+- `src/app/discoveryView.ts`
+- `src/app/laneIntelView.ts`
+- `src/app/laneRiskView.ts`
+- `src/app/mapNodeView.ts`
 - `src/app/nextStrip.ts`
 - `src/app/objectiveCopy.ts`
-- `src/app/PirateEncounterContainer.tsx`
+- `src/app/pirateView.ts`
 - `src/app/portHub.ts`
+- `src/app/renderDiscoveryReveal.tsx`
 - `src/app/renderPhases.tsx`
 - `src/app/renderScreens.tsx`
 - `src/app/renderShell.tsx`
 - `src/app/renderWelcomeBack.tsx`
+- `src/app/routeSheetView.ts`
 - `src/app/shellTypes.ts`
 - `src/app/useContractsShell.ts`
 - `src/app/viewModels.ts`
+- `src/app/warpView.ts`
+- `src/components/codex/CodexCellSheet.tsx`
+- `src/components/codex/CodexList.tsx`
+- `src/components/codex/CodexTable.tsx`
+- `src/components/codex/WhereNextCard.tsx`
 - `src/components/contracts/ActiveContractCard.tsx`
 - `src/components/contracts/ActiveContractsPanel.tsx`
-- `src/components/contracts/ContractBadges.tsx`
-- `src/components/contracts/ContractDetailCard.tsx`
-- `src/components/contracts/ContractListingRow.tsx`
+- `src/components/contracts/ContractCard.tsx`
+- `src/components/contracts/ContractChips.tsx`
 - `src/components/contracts/ReadyDeliveryList.tsx`
 - `src/components/contracts/SpaceportJobBoardScreen.tsx`
 - `src/components/drawer/RouteActionDock.tsx`
@@ -34,23 +47,29 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/elements/ActionDockGrid.tsx`
 - `src/components/elements/CadenceClickerButton.tsx`
 - `src/components/elements/ConfirmAction.tsx`
+- `src/components/elements/CycleRing.tsx`
 - `src/components/elements/ElementalSlider.tsx`
 - `src/components/elements/HelpBar.tsx`
 - `src/components/elements/InputControls.tsx`
 - `src/components/elements/InputControlsNamespace.ts`
+- `src/components/elements/LaneProgress.tsx`
 - `src/components/elements/ModalSheet.tsx`
 - `src/components/elements/ObjectiveStrip.tsx`
 - `src/components/elements/ProgressMeter.tsx`
+- `src/components/elements/RevealCard.tsx`
+- `src/components/elements/RouteSheet.tsx`
 - `src/components/elements/StatusBadge.tsx`
 - `src/components/elements/Stepper.tsx`
 - `src/components/elements/Tabs.tsx`
 - `src/components/elements/Tooltip.tsx`
 - `src/components/elements/TradeRow.tsx`
 - `src/components/game/CargoHoldList.tsx`
+- `src/components/game/DiscoveryReveal.tsx`
 - `src/components/game/HudChips.tsx`
 - `src/components/game/NewRunConfirm.tsx`
 - `src/components/game/SignalOscilloscope.tsx`
 - `src/components/game/TopHudBar.tsx`
+- `src/components/game/TradeSheet.tsx`
 - `src/components/lander/LanderBriefing.tsx`
 - `src/components/lander/LanderCanvas.tsx`
 - `src/components/lander/LanderOutcome.tsx`
@@ -89,12 +108,37 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/ScreenParts.tsx`
 - `src/components/layout/SplitDivider.tsx`
 - `src/components/layout/StatusBar.tsx`
+- `src/components/layout/drawer/AchievementsTab.tsx`
+- `src/components/layout/drawer/BottomDrawerHeader.tsx`
+- `src/components/layout/drawer/CargoTab.tsx`
+- `src/components/layout/drawer/ChatBubble.tsx`
+- `src/components/layout/drawer/ChatTab.tsx`
+- `src/components/layout/drawer/DebugTab.tsx`
+- `src/components/layout/drawer/DrawerTabTrigger.tsx`
+- `src/components/layout/drawer/ElementCodex.tsx`
+- `src/components/layout/drawer/GameTab.tsx`
+- `src/components/layout/drawer/LogTab.tsx`
+- `src/components/layout/drawer/NavTab.tsx`
+- `src/components/layout/drawer/ShellPanelParts.tsx`
+- `src/components/layout/drawer/ShellTabTrigger.tsx`
+- `src/components/layout/drawer/drawerPanels.tsx`
+- `src/components/layout/drawer/logDiffMessages.ts`
+- `src/components/layout/drawer/logFormat.ts`
+- `src/components/layout/drawer/logMessageParts.ts`
+- `src/components/layout/drawer/logMessages.ts`
+- `src/components/layout/drawer/logTypes.ts`
+- `src/components/layout/drawer/navTabModel.ts`
+- `src/components/layout/drawer/shellPanels.tsx`
+- `src/components/layout/drawer/tabMeta.ts`
 - `src/components/map/MapGlyph.tsx`
+- `src/components/map/MapLensPills.tsx`
 - `src/components/map/MapModeSwitcher.tsx`
 - `src/components/map/ProbeMarkerLayer.tsx`
 - `src/components/map/RecenterButton.tsx`
 - `src/components/map/RouteEdge.tsx`
 - `src/components/map/RouteEdgeLayer.tsx`
+- `src/components/map/RouteEdgeParts.tsx`
+- `src/components/map/RoutePeek.tsx`
 - `src/components/map/StarCoreCircle.tsx`
 - `src/components/map/StarMapCanvas.tsx`
 - `src/components/map/StarNodeLabel.tsx`
@@ -102,6 +146,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/map/StarStatusRings.tsx`
 - `src/components/map/TransitMarker.tsx`
 - `src/components/map/ZoomControls.tsx`
+- `src/components/map/laneAppearance.ts`
 - `src/components/probes/ProbeLaunchPanel.tsx`
 - `src/components/screens/BodyInfoCard.tsx`
 - `src/components/screens/HubTile.tsx`
@@ -141,6 +186,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/constants.ts`
 - `src/engine/contractEngine.ts`
 - `src/engine/contractNames.ts`
+- `src/engine/discovery.ts`
 - `src/engine/energy.ts`
 - `src/engine/gameStateMachine.contracts.ts`
 - `src/engine/gameStateMachine.lander.ts`
@@ -150,6 +196,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/gameStateMachine.transitions.ts`
 - `src/engine/gameStateMachine.ts`
 - `src/engine/gameStateMachine.types.ts`
+- `src/engine/laneIntel.ts`
 - `src/engine/mapTypes.ts`
 - `src/engine/milestoneTracker.ts`
 - `src/engine/minigames/bind.ts`
@@ -168,6 +215,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/offlineProgression.ts`
 - `src/engine/pirates.ts`
 - `src/engine/probe.types.ts`
+- `src/engine/probeDiscovery.ts`
 - `src/engine/probeEngine.ts`
 - `src/engine/routeEngine.ts`
 - `src/engine/starMapDiscovery.ts`
@@ -179,6 +227,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/universeGenerator.ts`
 - `src/engine/universeLayout.ts`
 - `src/hooks/useCentralizedTick.ts`
+- `src/hooks/useCodexViewport.ts`
 - `src/hooks/useCopilotSession.ts`
 - `src/hooks/useDesktopPrefs.ts`
 - `src/hooks/useGripperDrag.ts`
@@ -195,7 +244,12 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/hooks/useStarMapViewport.ts`
 - `src/hooks/useTapCombo.ts`
 - `src/hooks/useViewportResetOnKeyboardDismiss.ts`
+- `src/hooks/useWallClockMs.ts`
 - `src/lib/achievements.ts`
+- `src/lib/codexView.ts`
+- `src/lib/contractDecision.ts`
+- `src/lib/contractSort.ts`
+- `src/lib/contractTrip.ts`
 - `src/lib/contractView.ts`
 - `src/lib/copilotFlightPlanner.ts`
 - `src/lib/copilotInfoPlanner.ts`
@@ -225,25 +279,29 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/landerDraw.ts`
 - `src/lib/landerView.ts`
 - `src/lib/logStorage.ts`
+- `src/lib/mapLens.ts`
+- `src/lib/mapNodeTags.ts`
 - `src/lib/mapProjection.ts`
 - `src/lib/market.ts`
 - `src/lib/marketRows.ts`
 - `src/lib/minigameGolden.ts`
 - `src/lib/noop.ts`
+- `src/lib/periodicPosition.ts`
 - `src/lib/persistence.ts`
 - `src/lib/phaseLabels.ts`
+- `src/lib/pirateTeaching.ts`
 - `src/lib/probeView.ts`
 - `src/lib/pwaManifest.ts`
 - `src/lib/pwaUpdateStore.ts`
 - `src/lib/records.ts`
 - `src/lib/registerServiceWorker.ts`
+- `src/lib/routeSheetView.ts`
 - `src/lib/saveMigrations.ts`
 - `src/lib/saveScheduler.ts`
 - `src/lib/shellTabs.ts`
 - `src/lib/shipCopilotParser.ts`
 - `src/lib/snapToStep.ts`
 - `src/lib/starmap.ts`
-- `src/lib/systemSummary.ts`
 - `src/lib/universe.ts`
 - `src/lib/utils.ts`
 - `src/lib/viewportReset.ts`
@@ -357,6 +415,13 @@ export const PASSENGER_FIRST_NAMES = [ 'Amara', 'Bastian', 'Calista', 'Dmitri', 
 export const PASSENGER_LAST_NAMES = [ 'Okafor', 'Lindqvist', 'Moreau', 'Castellanos', 'Varga', 'Tanaka', 'Abernathy', 'Kowalski', 'Dragomir', 'Nakamura', 'Fontaine', 'Mbeki', 'Halloran', 'Petrov', 'Oy …
 ```
 
+### `src/engine/discovery.ts`
+
+```ts
+export function recordDiscovery( state: GameState, symbol: string, atomicNumber: number, source: DiscoverySource ): GameState { … }
+export function acknowledgeDiscovery(state: GameState): GameState { … }
+```
+
 ### `src/engine/energy.ts`
 
 ```ts
@@ -447,6 +512,7 @@ export function handleTick(state: GameState, action: GameAction): GameState { �
 export function handleBuyProbe(state: GameState, action: GameAction): GameState { … }
 export function handleLaunchProbe(state: GameState, action: GameAction): GameState { … }
 export function handleDismissProbeNotice(state: GameState): GameState { … }
+export function handleAckDiscovery(state: GameState): GameState { … }
 ```
 
 ### `src/engine/gameStateMachine.ts`
@@ -471,8 +537,23 @@ export interface ContractListing { readonly id: string; readonly kind: ContractK
 export interface ActiveContract extends ContractListing { readonly acceptedAtElapsedSeconds: number; readonly remainingSeconds: number | null; }
 export interface ExpiredContractNotice { readonly id: string; readonly kind: ContractKind; readonly title: string; readonly originSystemId: string; readonly destinationSystemId: string; readonly depos …
 export interface GameState { originalSeed: string; universeNodes: Readonly<Record<string, StarNode>>; universeEdges: readonly RouteEdge[]; universeBodies: Readonly<Record<string, readonly CelestialBod …
+export type DiscoverySource = 'MINING' | 'MARKET';
+export interface DiscoveryRecord { readonly symbol: string; readonly atomicNumber: number; readonly source: DiscoverySource; }
 export type GameAction = | { type: 'COMPLETE_INSTALL'; payload: { isStandalone: boolean; existingRun: boolean } } | { type: 'SELECT_BODY'; payload: { bodyId: string } } | { type: 'ENTER_SPACEPORT'; pa …
 export type GameDispatch = (action: GameAction) => void;
+```
+
+### `src/engine/laneIntel.ts`
+
+```ts
+export type LaneRisk = 'pirated' | 'clear' | 'unknown';
+export function laneRisk(state: LaneIntel, edgeId: string): LaneRisk { … }
+export function learnAmbush(state: GameState, hop: ActiveHop): GameState { … }
+export function learnHopCompleted(state: GameState, hop: ActiveHop): GameState { … }
+export function learnProbeFlight( intel: LaneIntel, edge: { readonly id: string; readonly hasPirates: boolean } ): LaneIntel { … }
+export interface RouteRisk { readonly pirated: number; readonly clear: number; readonly unknown: number; readonly worstCaseToll: Readonly<Record<string, number>>; }
+export function routeRisk(state: GameState, legs: readonly RouteLegRef[]): RouteRisk { … }
+export function lanePriorRate(state: GameState, edgeId: string): number { … }
 ```
 
 ### `src/engine/mapTypes.ts`
@@ -649,7 +730,7 @@ export function advanceMiningTime(input: GameState, seconds: number): GameState 
 
 ```ts
 export const OFFLINE_WELCOME_BACK_THRESHOLD_MS = 60_000;
-export interface OfflineMinedResult { symbol: string; name: string; atomicNumber: number; units: number; }
+export interface OfflineMinedResult { symbol: string; name: string; atomicNumber: number; units: number; newlyDiscovered: boolean; }
 export interface OfflineSummary { mined?: OfflineMinedResult; arrivedAt?: string; transitRemainingSeconds?: number; energyRecharged: number; codexVictory?: boolean; expiredContracts?: readonly Expired …
 export interface OfflineResolution { state: GameState; showWelcomeBack: boolean; elapsedMs: number; elapsedSeconds: number; summary: OfflineSummary; }
 export function formatElapsedDuration(totalSeconds: number): string { … }
@@ -662,6 +743,7 @@ export function resolveOfflineProgression( state: GameState, nowMs: number, last
 ```ts
 export const PIRATE_TOLL_FRACTION = 0.5;
 export const PIRATE_EDGE_RATE = { safe: 0.12, unsafe: 0.3 } as const;
+export function findLaneEdge( edges: readonly RouteEdge[], a: string, b: string ): RouteEdge | undefined { … }
 export function isAmbushPending(state: GameState): boolean { … }
 export function computePirateToll( cargo: Readonly<Record<string, number>> ): Readonly<Record<string, number>> { … }
 ```
@@ -675,6 +757,14 @@ export type ProbeRetireReason = 'out_of_range' | 'dead_end';
 export interface ProbeSpec { readonly name: string; readonly costCredits: number; readonly maxRangeLY: number; readonly secondsPerLY: number; readonly scansSystems: boolean; }
 export interface ActiveProbe { readonly id: string; readonly tierId: ProbeTierId; readonly direction: ProbeDirection; readonly originNodeId: string; readonly currentNodeId: string; readonly legToNodeI …
 export interface RetiredProbeNotice { readonly id: string; readonly tierId: ProbeTierId; readonly direction: ProbeDirection; readonly systemsRevealedCount: number; readonly lastSystemId: string; reado …
+export interface ProbeArrival { readonly atSeconds: number; readonly probeIndex: number; readonly tierId: ProbeTierId; readonly nodeId: string; readonly edgeId: string; }
+```
+
+### `src/engine/probeDiscovery.ts`
+
+```ts
+export interface DiscoverySlice { readonly revealedNodeIds: readonly string[]; readonly scannedSystemIds: readonly string[]; readonly universeNodes: Readonly<Record<string, StarNode>>; readonly probeC …
+export function applyArrival( world: Pick<GameState, 'universeEdges'>, charted: DiscoverySlice, arrival: ProbeArrival, scansSystems: boolean ): DiscoverySlice { … }
 ```
 
 ### `src/engine/probeEngine.ts`

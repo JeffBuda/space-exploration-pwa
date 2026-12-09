@@ -119,14 +119,19 @@ describe('Spaceport Market probe rows', () => {
       probes: { recon: 0, survey: 4 },
     });
     const survey = within(screen.getByTestId('trade-row-SVY'));
-    expect(survey.getByText('Held 4')).toBeInTheDocument();
-    await userEvent.click(survey.getByRole('button', { name: /^Buy 1 Survey Probe/ }));
+    expect(survey.getByText('Held 4 · probe')).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('trade-row-SVY'));
+    await userEvent.click(screen.getByRole('button', { name: /^Buy 1 Survey Probe/ }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'BUY_PROBE', payload: { tierId: 'survey' } });
   });
 
-  it('disables a probe the player cannot afford', () => {
+  it('blocks a probe the player cannot afford and offers one they can', async () => {
     renderApp({ gamePhase: 'SPACEPORT_MARKET', credits: 50 });
-    expect(screen.getByRole('button', { name: /^Buy 1 Survey Probe/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: /^Trade Survey Probe/ }));
+    expect(screen.getByRole('button', { name: 'Buy Survey Probe' })).toBeDisabled();
+    expect(screen.getByText('Not enough credits for one unit.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Trade Recon Probe/ }));
     expect(screen.getByRole('button', { name: /^Buy 1 Recon Probe/ })).toBeEnabled();
   });
 

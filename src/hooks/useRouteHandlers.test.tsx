@@ -28,6 +28,8 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   revealedNodeIds: ['sol', 'alpha'],
   scannedSystemIds: ['sol'],
   probeChartedEdgeIds: [],
+  knownPirateEdgeIds: [],
+  knownClearEdgeIds: [],
   probes: { recon: 0, survey: 0 },
   activeProbes: [],
   latestRetiredProbeNotice: null,

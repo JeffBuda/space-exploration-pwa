@@ -50,8 +50,11 @@ test('the HUD menu button is a 44px target reachable from every phase but the in
     await seedGameRun(page, { state: scenario.state, lastTimestampMs: Date.now() });
     const more = page.getByRole('button', { name: 'More options', exact: true });
     await expect(more).toBeVisible();
-    const box = await more.boundingBox();
-    expect(box?.width, `${scenario.name} width`).toBeGreaterThanOrEqual(44);
-    expect(box?.height, `${scenario.name} height`).toBeGreaterThanOrEqual(44);
+    await expect
+      .poll(async () => (await more.boundingBox())?.width, { message: `${scenario.name} width` })
+      .toBeGreaterThanOrEqual(44);
+    await expect
+      .poll(async () => (await more.boundingBox())?.height, { message: `${scenario.name} height` })
+      .toBeGreaterThanOrEqual(44);
   }
 });

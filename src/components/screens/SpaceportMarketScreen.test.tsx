@@ -58,6 +58,8 @@ describe('SpaceportMarketScreen', () => {
         credits={credits}
         cargoHold={cargoHold}
         market={mockMarket}
+        discoveredElementIds={[26, 2]}
+        neededSymbols={new Set(['Fe'])}
         onBuy={onBuy}
         onSell={onSell}
         probeTrade={withProbes ? { ...probeTrade, credits } : undefined}
@@ -65,37 +67,33 @@ describe('SpaceportMarketScreen', () => {
     );
   }
 
-  it('lists every element as one row: symbol, name, rarity, bid, ask, Buy and Sell', () => {
+  it('lists every element as one tap-target row with its ask, bid and hold', () => {
     renderMarket();
     const fe = row('Fe');
     expect(fe.getByText('Fe')).toBeInTheDocument();
     expect(fe.getByText('Iron')).toBeInTheDocument();
-    expect(fe.getByText('common')).toBeInTheDocument();
+    expect(fe.getByText('Held 50 · common')).toBeInTheDocument();
     expect(fe.getByText('Bid 10 CR')).toBeInTheDocument();
     expect(fe.getByText('Ask 15 CR')).toBeInTheDocument();
-    expect(fe.getByText('Held 50')).toBeInTheDocument();
-    expect(fe.getByRole('button', { name: 'Buy 1 Iron @ 15 CR' })).toBeEnabled();
-    expect(fe.getByRole('button', { name: 'Sell 1 Iron @ 10 CR' })).toBeEnabled();
     expect(screen.getAllByTestId(/^trade-row-/)).toHaveLength(5);
+    expect(screen.queryByRole('button', { name: /^Buy \d/ })).not.toBeInTheDocument();
   });
 
-  it('has no dropdown, stepper or Back to Spaceport button (the CTA lives in the dock)', () => {
+  it('has no dropdown or Back to Spaceport button (the CTA lives in the dock)', () => {
     renderMarket();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Back to Spaceport' })).not.toBeInTheDocument();
   });
 
-  it('lists the Recon and Survey probes first, sell-disabled, with their credit cost', () => {
+  it('lists the Recon and Survey probes first with their credit cost', () => {
     renderMarket();
     const rows = screen.getAllByTestId(/^trade-row-/);
     expect(rows[0]).toHaveAttribute('data-testid', 'trade-row-RCN');
     expect(rows[1]).toHaveAttribute('data-testid', 'trade-row-SVY');
     const recon = row('RCN');
     expect(recon.getByText('Recon Probe')).toBeInTheDocument();
-    expect(recon.getByText('Held 2')).toBeInTheDocument();
+    expect(recon.getByText('Held 2 · probe')).toBeInTheDocument();
     expect(recon.getByText('Ask 45 CR')).toBeInTheDocument();
-    expect(recon.getByRole('button', { name: /^Sell/ })).toBeDisabled();
   });
 
   it('omits the probe rows when the port has no probes to sell', () => {
@@ -104,45 +102,79 @@ describe('SpaceportMarketScreen', () => {
     expect(screen.getAllByTestId(/^trade-row-/)).toHaveLength(3);
   });
 
-  it('buys and sells one unit of an element from its own row', async () => {
+  it('searches by name or symbol and says when nothing matches', async () => {
     renderMarket();
-    await userEvent.click(row('Fe').getByRole('button', { name: 'Buy 1 Iron @ 15 CR' }));
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search market' }), 'heli');
+    expect(screen.getAllByTestId(/^trade-row-/)).toHaveLength(1);
+    expect(screen.getByTestId('trade-row-He')).toBeInTheDocument();
+    await userEvent.clear(screen.getByRole('searchbox', { name: 'Search market' }));
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search market' }), 'zzz');
+    expect(screen.getByText('Nothing matches.')).toBeInTheDocument();
+  });
+
+  it('filters to what is held, and to elements new for the Codex', async () => {
+    renderMarket();
+    await userEvent.click(screen.getByRole('radio', { name: 'In hold' }));
+    expect(screen.getAllByTestId(/^trade-row-/).map((el) => el.dataset.testid)).toEqual([
+      'trade-row-RCN',
+      'trade-row-Fe',
+      'trade-row-He',
+    ]);
+    await userEvent.click(screen.getByRole('radio', { name: '★ For Codex' }));
+    expect(screen.getAllByTestId(/^trade-row-/).map((el) => el.dataset.testid)).toEqual([
+      'trade-row-C',
+    ]);
+  });
+
+  it('flags only undiscovered elements ★ New, and elements a contract needs', () => {
+    renderMarket();
+    expect(row('Fe').queryByText('★ New')).not.toBeInTheDocument();
+    expect(row('C').getByText('★ New')).toBeInTheDocument();
+    expect(row('Fe').getByText('Contract')).toBeInTheDocument();
+  });
+
+  it('buys through the trade sheet and closes it', async () => {
+    renderMarket();
+    await userEvent.click(screen.getByTestId('trade-row-Fe'));
+    await userEvent.click(screen.getByRole('button', { name: 'Buy 1 Iron · 15 CR' }));
     expect(onBuy).toHaveBeenCalledWith('Fe', 1, 15, 26);
-    await userEvent.click(row('Fe').getByRole('button', { name: 'Sell 1 Iron @ 10 CR' }));
-    expect(onSell).toHaveBeenCalledWith('Fe', 1, 10, 26);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('trades the chosen units per tap and Max spends all credits / sells the whole hold', async () => {
-    renderMarket(100);
-    await userEvent.click(screen.getByRole('radio', { name: '5' }));
-    await userEvent.click(row('Fe').getByRole('button', { name: 'Buy 5 Iron @ 15 CR' }));
-    expect(onBuy).toHaveBeenLastCalledWith('Fe', 5, 15, 26);
-    await userEvent.click(screen.getByRole('radio', { name: 'Max' }));
-    await userEvent.click(row('Fe').getByRole('button', { name: 'Buy 6 Iron @ 15 CR' }));
-    expect(onBuy).toHaveBeenLastCalledWith('Fe', 6, 15, 26);
-    await userEvent.click(row('Fe').getByRole('button', { name: 'Sell 50 Iron @ 10 CR' }));
-    expect(onSell).toHaveBeenLastCalledWith('Fe', 50, 10, 26);
-  });
-
-  it('disables Buy when credits fall short and Sell when none is held', () => {
-    renderMarket(10, []);
-    expect(row('Fe').getByRole('button', { name: /^Buy/ })).toBeDisabled();
-    expect(row('Fe').getByRole('button', { name: /^Sell/ })).toBeDisabled();
-  });
-
-  it('buys one probe per unit through the probe view', async () => {
+  it('sells through the trade sheet at the bid', async () => {
     renderMarket();
-    await userEvent.click(screen.getByRole('radio', { name: '5' }));
-    await userEvent.click(row('RCN').getByRole('button', { name: 'Buy 5 Recon Probe @ 45 CR' }));
-    expect(probeBuy).toHaveBeenCalledTimes(5);
+    await userEvent.click(screen.getByTestId('trade-row-Fe'));
+    await userEvent.click(screen.getByRole('radio', { name: 'Sell' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Max' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sell 50 Iron · 500 CR' }));
+    expect(onSell).toHaveBeenCalledWith('Fe', 50, 10, 26);
+  });
+
+  it('buys one probe per unit through the probe view and never sells a probe', async () => {
+    renderMarket();
+    await userEvent.click(screen.getByTestId('trade-row-RCN'));
+    expect(screen.queryByRole('radio', { name: 'Sell' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Increment' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Buy 2 Recon Probe · 90 CR' }));
+    expect(probeBuy).toHaveBeenCalledTimes(2);
     expect(probeBuy).toHaveBeenCalledWith('recon');
     expect(onBuy).not.toHaveBeenCalled();
+    expect(onSell).not.toHaveBeenCalled();
   });
 
-  it('never sells a probe', async () => {
+  it('ignores a trade when no handler is wired', async () => {
+    render(<SpaceportMarketScreen credits={100} market={mockMarket} discoveredElementIds={[26]} />);
+    await userEvent.click(screen.getByTestId('trade-row-Fe'));
+    await userEvent.click(screen.getByRole('button', { name: 'Buy 1 Iron · 15 CR' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('closes the sheet from Cancel without trading', async () => {
     renderMarket();
-    await userEvent.click(row('RCN').getByRole('button', { name: /^Sell/ }));
-    expect(onSell).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByTestId('trade-row-Fe'));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onBuy).not.toHaveBeenCalled();
   });
 
   it('handles an empty market', () => {
@@ -150,6 +182,7 @@ describe('SpaceportMarketScreen', () => {
       <SpaceportMarketScreen credits={5} market={{ systemId: 's', prices: {} }} onBuy={onBuy} />
     );
     expect(screen.queryAllByTestId(/^trade-row-/)).toHaveLength(0);
+    expect(screen.getByText('Nothing matches.')).toBeInTheDocument();
   });
 });
 

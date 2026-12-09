@@ -30,6 +30,7 @@ const BASE = {
   tuning: { frequencyHz: 1, periodMs: 200, engaged: false },
   locks: { frequency: false, period: false },
   remainingSeconds: 10,
+  stakes: 'Lose 2 × Gold — half of your most valuable stack',
   onTune: noop,
   onStep: () => noop,
 };
@@ -65,6 +66,11 @@ export const LastSeconds: Story = {
 export const FrozenLiveRun: Story = {
   name: '04 Live run (frozen clock)',
   render: () => (
-    <PirateEncounterContainer runKey="story::jammer::1" dispatch={noop} frames={FROZEN_FRAMES} />
+    <PirateEncounterContainer
+      runKey="story::jammer::1"
+      stakes="Empty hold: −5 EN"
+      dispatch={noop}
+      frames={FROZEN_FRAMES}
+    />
   ),
 };

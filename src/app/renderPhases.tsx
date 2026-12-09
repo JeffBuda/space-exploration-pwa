@@ -9,6 +9,7 @@ import { getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
 import { LanderContainer } from '@/app/LanderContainer';
 import { PirateEncounterContainer } from '@/app/PirateEncounterContainer';
+import { ambushStakes, lossTeaching } from '@/app/pirateView';
 import { describeLostLanding, isLanderContextFor } from '@/lib/landerView';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
@@ -23,6 +24,7 @@ import { LandingScreen } from '@/components/screens/LandingScreen';
 import { MiningScreen } from '@/components/screens/MiningScreen';
 import { SpaceportJobBoardScreen } from '@/components/contracts/SpaceportJobBoardScreen';
 import { type ProbesView } from '@/lib/probeView';
+import { neededContractSymbols } from '@/lib/marketRows';
 import { type HubView } from '@/app/shellTypes';
 import {
   scanProgressPercent,
@@ -34,7 +36,14 @@ import {
 export function renderPirateEncounter(state: GameState, dispatch: GameDispatch) {
   const { active } = state.minigames;
   if (!active) return null;
-  return <PirateEncounterContainer key={active.key} runKey={active.key} dispatch={dispatch} />;
+  return (
+    <PirateEncounterContainer
+      key={active.key}
+      runKey={active.key}
+      stakes={ambushStakes(state.cargo)}
+      dispatch={dispatch}
+    />
+  );
 }
 
 export function renderLander(
@@ -68,6 +77,7 @@ export function renderPirateLoss(state: GameState) {
       stolenCargo={stolen}
       hasEmptyHold={empty}
       skipRoll={state.minigames.lastAssist ?? undefined}
+      teaching={lossTeaching(state)}
     />
   );
 }
@@ -129,14 +139,13 @@ export function renderSpaceportWelcomeDock(view: HubView) {
 }
 
 export function renderSpaceportJobBoard(state: GameState, view: HubView) {
-  const { listings, routes, deliveries, nameOf, onAccept, onComplete } = view.contracts;
+  const { cards, tray, nameOf, onAccept, onComplete } = view.contracts;
   return (
     <SpaceportJobBoardScreen
       systemName={view.node.name}
       credits={state.credits}
-      listings={listings}
-      routes={routes}
-      deliveries={deliveries}
+      cards={cards}
+      deliveries={tray}
       nameOf={nameOf}
       onAccept={onAccept}
       onComplete={onComplete}
@@ -155,6 +164,8 @@ export function renderSpaceportMarket(
       credits={state.credits}
       cargoHold={cargoSlots(state.cargo)}
       market={market}
+      discoveredElementIds={state.discoveredElementIds}
+      neededSymbols={neededContractSymbols(state.activeContracts)}
       onBuy={(symbol, quantity, price, atomicNumber) =>
         dispatch({
           type: 'EXECUTE_TRADE',
@@ -254,6 +265,7 @@ export function renderLandedMining(
       elements={elements}
       selectedElement={element ?? null}
       cargo={state.cargo}
+      discoveredElementIds={state.discoveredElementIds}
       onSelectElement={(symbol) =>
         dispatch({ type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: symbol } })
       }

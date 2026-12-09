@@ -16,6 +16,9 @@ import { TransitMarker } from './TransitMarker';
 import { ProbeMarkerLayer } from './ProbeMarkerLayer';
 import type { ProbeMarkerView } from '@/lib/probeView';
 import { RecenterButton } from './RecenterButton';
+import type { MapNodeTag } from '@/lib/mapNodeTags';
+import type { LaneIntelView, MapLens } from '@/lib/mapLens';
+import { MapLensPills } from './MapLensPills';
 import { MAP_LABEL_MIN_ZOOM } from '@/lib/desktopPrefs';
 
 export interface StarMapCanvasProps {
@@ -26,8 +29,16 @@ export interface StarMapCanvasProps {
   mode: MapInteractionMode;
   inspectedNodeId: string | null;
   activeTransit?: ActiveTransitVisual | null;
+  /** Lanes the player knows are pirated (earned intel only); drawn red-dashed. */
+  piratedEdgeIds?: readonly string[];
   /** Unmanned probes in flight, drawn as telemetry markers. */
   probeMarkers?: readonly ProbeMarkerView[];
+  /** Per-star tags (★ Codex target, PORT, unscanned); omit to show PORT / unscanned only. */
+  nodeTags?: Readonly<Record<string, MapNodeTag>>;
+  lens?: MapLens;
+  onLensChange?: (lens: MapLens) => void;
+  /** Per-lane intel for the Risk lens, by edge id. */
+  laneIntel?: Readonly<Record<string, LaneIntelView>>;
   onModeChange: (mode: MapInteractionMode) => void;
   onEditModeNodeTap: (nodeId: string) => void;
   onInfoModeNodeTap: (nodeId: string) => void;
@@ -47,6 +58,11 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     inspectedNodeId,
     activeTransit = null,
     probeMarkers = [],
+    piratedEdgeIds = [],
+    nodeTags,
+    lens = 'route',
+    onLensChange,
+    laneIntel,
     onModeChange,
     onEditModeNodeTap,
     onInfoModeNodeTap,
@@ -85,58 +101,77 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     [viewport]
   );
 
-  const onPointerDown = viewport.handlePointerDown;
-  const onPointerMove = viewport.handlePointerMove;
-  const onPointerUp = viewport.handlePointerUp;
-  const onPointerCancel = viewport.handlePointerUp;
-  const recenterOnShip = viewport.recenterOnShip;
-
   const nodeList = Object.values(nodes);
 
   return (
     <div
-      ref={viewport.containerRef}
       data-testid="star-map-canvas"
       data-low-zoom={viewport.transform.scale < MAP_LABEL_MIN_ZOOM}
-      className="relative h-full min-h-[300px] w-full flex-1 touch-none overflow-hidden bg-background font-sans text-foreground select-none xl:min-h-0"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
-      onWheel={onWheel}
+      className="flex h-full min-h-[300px] w-full flex-1 touch-none flex-col overflow-hidden bg-background font-sans text-foreground select-none xl:min-h-0"
     >
-      <MapModeSwitcher mode={mode} onModeChange={onModeChange} />
-      <ZoomControls scale={viewport.transform.scale} onZoom={viewport.zoomBy} />
-      <svg className="h-full w-full">
-        {/* No group scale: stars are projected to screen px so zoom adds spacing, not font weight. */}
-        <g data-testid="star-map-scene">
-          <RouteEdgeLayer
-            edges={edges}
-            nodes={nodes}
-            currentLocationId={currentLocationId}
-            activeRoute={activeRoute}
-            showLabels={showLabels}
-            activeTransit={activeTransit}
-            projection={viewport.projection}
-          />
-          <StarNodeLayer
-            nodes={nodeList}
-            currentLocationId={currentLocationId}
-            activeRoute={activeRoute}
-            inspectedNodeId={inspectedNodeId}
-            showLabels={showLabels}
-            hitSlopSize={viewport.hitSlopSize}
-            onNodeTap={handleNodeTap}
-            activeTransit={activeTransit}
-            projection={viewport.projection}
-          />
-          {activeTransit ? (
-            <TransitMarker transit={activeTransit} nodes={nodes} projection={viewport.projection} />
-          ) : null}
-          <ProbeMarkerLayer markers={probeMarkers} nodes={nodes} projection={viewport.projection} />
-        </g>
-      </svg>
-      <RecenterButton onClick={recenterOnShip} />
+      <div className="flex shrink-0 flex-col gap-1.5 border-b border-border px-2 py-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <MapModeSwitcher mode={mode} onModeChange={onModeChange} />
+          <div className="flex items-center gap-1.5">
+            <ZoomControls scale={viewport.transform.scale} onZoom={viewport.zoomBy} />
+            <RecenterButton onClick={viewport.recenterOnShip} />
+          </div>
+        </div>
+        {onLensChange ? <MapLensPills lens={lens} onLensChange={onLensChange} /> : null}
+      </div>
+      <div
+        ref={viewport.containerRef}
+        data-testid="star-map-viewport"
+        className="relative min-h-0 flex-1"
+        onPointerDown={viewport.handlePointerDown}
+        onPointerMove={viewport.handlePointerMove}
+        onPointerUp={viewport.handlePointerUp}
+        onPointerCancel={viewport.handlePointerUp}
+        onWheel={onWheel}
+      >
+        <svg className="h-full w-full">
+          {/* No group scale: stars are projected to screen px so zoom adds spacing, not font weight. */}
+          <g data-testid="star-map-scene">
+            <RouteEdgeLayer
+              edges={edges}
+              piratedEdgeIds={piratedEdgeIds}
+              nodes={nodes}
+              currentLocationId={currentLocationId}
+              activeRoute={activeRoute}
+              showLabels={showLabels}
+              lens={lens}
+              laneIntel={laneIntel}
+              activeTransit={activeTransit}
+              projection={viewport.projection}
+            />
+            <StarNodeLayer
+              nodes={nodeList}
+              currentLocationId={currentLocationId}
+              activeRoute={activeRoute}
+              inspectedNodeId={inspectedNodeId}
+              showLabels={showLabels}
+              hitSlopSize={viewport.hitSlopSize}
+              onNodeTap={handleNodeTap}
+              activeTransit={activeTransit}
+              projection={viewport.projection}
+              nodeTags={nodeTags}
+              lens={lens}
+            />
+            {activeTransit ? (
+              <TransitMarker
+                transit={activeTransit}
+                nodes={nodes}
+                projection={viewport.projection}
+              />
+            ) : null}
+            <ProbeMarkerLayer
+              markers={probeMarkers}
+              nodes={nodes}
+              projection={viewport.projection}
+            />
+          </g>
+        </svg>
+      </div>
     </div>
   );
 }

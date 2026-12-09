@@ -1,11 +1,14 @@
-import { GAME_CONSTANTS } from '@/engine/constants';
+import { lookup } from '@/lib/records';
 import { buildAnchoredChain } from '@/engine/routeEngine';
 import type { ActiveTransitVisual, RouteEdge, StarNode } from '@/engine/mapTypes';
 import type { MapProjection } from '@/lib/mapProjection';
+import type { LaneIntelView, MapLens } from '@/lib/mapLens';
 import { RouteEdge as RouteEdgeView } from './RouteEdge';
 
 export interface RouteEdgeLayerProps {
   edges: RouteEdge[];
+  /** Lanes known to be pirated; every other lane draws as plain. */
+  piratedEdgeIds?: readonly string[];
   nodes: Record<string, StarNode>;
   /** The ship's current location: Hop 1 always starts here. */
   currentLocationId: string;
@@ -13,6 +16,9 @@ export interface RouteEdgeLayerProps {
    *  sanitized again here so a stale or malformed route can never mis-anchor. */
   activeRoute: readonly string[];
   showLabels: boolean;
+  lens?: MapLens;
+  /** Per-lane intel for the Risk lens, by edge id. */
+  laneIntel?: Readonly<Record<string, LaneIntelView>>;
   /** The ship's live position on a lane, or null when it is stationary. */
   activeTransit?: ActiveTransitVisual | null;
   /** Zoom-aware screen projection (defaults to the 1:1 identity inside each edge). */
@@ -43,15 +49,15 @@ function buildHopByEdgeId(chain: readonly string[], edges: readonly RouteEdge[])
   return hopByEdgeId;
 }
 
-const travelMinutesFor = (distanceLY: number): number =>
-  Math.max(1, Math.round((distanceLY * GAME_CONSTANTS.SECONDS_PER_LY) / 60));
-
 export function RouteEdgeLayer({
   edges,
+  piratedEdgeIds = [],
   nodes,
   currentLocationId,
   activeRoute,
   showLabels,
+  lens,
+  laneIntel,
   activeTransit = null,
   projection,
 }: RouteEdgeLayerProps) {
@@ -68,9 +74,11 @@ export function RouteEdgeLayer({
             edge={edge}
             nodes={nodes}
             isActive={hopNumber > 0}
+            isPirated={piratedEdgeIds.includes(edge.id)}
             hopNumber={hopNumber}
-            travelMinutes={travelMinutesFor(edge.distanceLY)}
             showLabels={showLabels}
+            lens={lens}
+            intel={laneIntel ? lookup(laneIntel, edge.id) : undefined}
             projection={projection}
             transit={isTransitEdge(edge, activeTransit) ? activeTransit : null}
           />

@@ -1,10 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
+import { useWallClockMs } from '@/hooks/useWallClockMs';
 import { useRouteHandlers } from '@/hooks/useRouteHandlers';
 import { useCopilotSession } from '@/hooks/useCopilotSession';
 import { computeRouteSummary } from '@/engine/routeEngine';
 import { buildKnownMapView } from '@/lib/knownMap';
-import { resolveNextStrip } from '@/app/nextStrip';
+import { destinationHandler, resolveNextStrip } from '@/app/nextStrip';
 import { type DrawerTabId } from '@/components/layout/Screen';
 import { PwaUpdatePrompt } from '@/components/layout/PwaUpdateBanner';
 import { usePersistentGame } from '@/hooks/usePersistentGame';
@@ -16,15 +17,10 @@ import {
   type HubView,
   type TransitView,
 } from '@/app/shellTypes';
-import {
-  buildBodyMap,
-  toProbeAlert,
-  buildGameTabCallbacks,
-  resolveWelcomeBackLine1,
-  toWelcomeBackExpired,
-} from '@/app/viewModels';
+import { buildBodyMap, toProbeAlert, buildGameTabCallbacks } from '@/app/viewModels';
 import { renderInstallGate, renderStarTravel, renderShellScreen } from '@/app/renderScreens';
 import { renderWelcomeBackPanel } from '@/app/renderWelcomeBack';
+import { renderDiscoveryReveal } from '@/app/renderDiscoveryReveal';
 import { useContractsShell } from '@/app/useContractsShell';
 
 // ── Root shell router ────────────────────────────────────────────────────────
@@ -41,6 +37,7 @@ export const App = () => {
     copyLogs,
     copyError,
   } = usePersistentGame();
+  const nowMs = useWallClockMs();
   const [showWipFeatures, setShowWipFeatures] = useState(false);
   // Help bar above the action dock (Debug tab toggle); in-memory like showWipFeatures.
   const [showHelpBar, setShowHelpBar] = useState(true);
@@ -111,10 +108,9 @@ export const App = () => {
     setDrawerTab(panel);
     setDrawerState('fullscreen');
   };
+  const stripHandlers = { dispatch, openPanel, selectHubBody: setHubBodyId };
   const helpBar: HelpBarControl = {
-    nextStrip: showHelpBar
-      ? resolveNextStrip(state, { dispatch, openPanel, selectHubBody: setHubBodyId })
-      : undefined,
+    nextStrip: showHelpBar ? resolveNextStrip(state, stripHandlers) : undefined,
     visible: showHelpBar,
     onToggle: () => setShowHelpBar((current) => !current),
     // Contract expiry costs Credits, so it outranks the (informational) probe report.
@@ -179,6 +175,7 @@ export const App = () => {
     summary,
     onContinueRoute: handleEngageWarp,
     onEditModeNodeTap: handleEditModeNodeTap,
+    onGoToDestination: destinationHandler(state, stripHandlers),
     onRemoveStopAtIndex: handleRemoveStopAtIndex,
     onClearRoute: handleClearRoute,
     routeError,
@@ -193,6 +190,7 @@ export const App = () => {
     probes,
     destinationHasSpaceport,
     firstLegDurationSeconds: summary.legs[0]?.durationSeconds ?? 0,
+    nowMs,
   };
 
   const gameTabCallbacks = buildGameTabCallbacks(dispatch, exportSaveGame, importSave);
@@ -237,10 +235,11 @@ export const App = () => {
         ? renderWelcomeBackPanel({
             welcomeBack,
             acknowledgeWelcomeBack,
-            line1: resolveWelcomeBackLine1(mapNodes, welcomeBack),
-            expiredContracts: toWelcomeBackExpired(welcomeBack.summary.expiredContracts, nameOf),
+            nameOf,
+            strip: resolveNextStrip(state, stripHandlers),
           })
         : null}
+      {welcomeBack ? null : renderDiscoveryReveal(state, dispatch, () => openPanel('achievements'))}
     </div>
   );
 };

@@ -20,6 +20,8 @@ const FLAT_TUNING: TuningHz = {
 export interface PirateEncounterContainerProps {
   /** Seeds the carrier wave; a new key (a new attempt) remounts the run. */
   runKey: string;
+  /** What losing costs, shown before the player starts tuning. */
+  stakes: string;
   dispatch: GameDispatch;
   /** Frame clock for the run; tests pass a fake one. */
   frames?: FrameSource;
@@ -42,6 +44,7 @@ function useJammerRun(config: JammerConfig, dispatch: GameDispatch, frames?: Fra
  */
 export function PirateEncounterContainer({
   runKey,
+  stakes,
   dispatch,
   frames,
 }: PirateEncounterContainerProps) {
@@ -67,6 +70,7 @@ export function PirateEncounterContainer({
   const sim = runner.state;
   return (
     <PirateScreen
+      stakes={stakes}
       wave={waveToHz(config.wave)}
       tuning={tuning}
       locks={jammerLocks(config.wave, sim)}

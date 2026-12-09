@@ -224,7 +224,7 @@ test.describe('Layout & touch geometry contracts (iOS portrait 390x844)', () => 
     const errors = attachErrorTracking(page);
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
     await pressDrawerTab(page, 'Map');
-    const svg = page.getByTestId('star-map-canvas').locator('svg').first();
+    const svg = page.getByTestId('star-map-viewport').locator('svg').first();
     await expect(svg).toBeVisible();
     const box = await svg.boundingBox();
     if (!box) throw new Error('Star Map <svg> has no bounding box');
@@ -331,8 +331,8 @@ test.describe('Regression: landing, mining and hub navigation', () => {
     expect(a?.x ?? 0, 'Accelerate sits right of Take Off (primary bottom-right)').toBeGreaterThan(
       t?.x ?? 0
     );
-    const percent = async () =>
-      Number(/Cycle\s*(\d+)%/.exec(await page.getByTestId('screen-main').innerText())?.[1]);
+    const ring = page.getByRole('progressbar', { name: 'Extraction cycle' });
+    const percent = async () => Number(await ring.getAttribute('aria-valuenow'));
     await expect
       .poll(percent, {
         message: 'cycle must fill without any tap',

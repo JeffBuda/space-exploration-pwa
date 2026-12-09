@@ -4,6 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { ModalSheet } from './ModalSheet';
 
 describe('ModalSheet', () => {
+  it('takeover fills the screen instead of floating as a dialog', () => {
+    render(<ModalSheet open variant="takeover" title="Big moment" />);
+    const cls = screen.getByRole('dialog').className;
+    expect(cls).toContain('h-dvh');
+    expect(cls).not.toContain('max-w-md');
+  });
+
   it('renders title and description when provided', () => {
     render(<ModalSheet open={true} title="Test Title" description="Test Description" />);
     expect(screen.getByRole('heading', { name: 'Test Title' })).toBeInTheDocument();
@@ -41,6 +48,22 @@ describe('ModalSheet', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onSecondaryAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables the primary button when primaryActionDisabled is set', async () => {
+    const onPrimaryAction = vi.fn();
+    render(
+      <ModalSheet
+        open={true}
+        primaryActionLabel="Buy"
+        primaryActionDisabled
+        onPrimaryAction={onPrimaryAction}
+      />
+    );
+    const buy = screen.getByRole('button', { name: 'Buy' });
+    expect(buy).toBeDisabled();
+    await userEvent.click(buy);
+    expect(onPrimaryAction).not.toHaveBeenCalled();
   });
 
   it('does not render primary button when primaryActionLabel is empty string', () => {

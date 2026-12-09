@@ -11,6 +11,7 @@ import { getKnownUniverseSubgraph } from './starMapDiscovery';
 import { isValidAnchoredRoute } from './routeEngine';
 import { bumpMilestone, INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { advanceMiningTime } from './mining';
+import { acknowledgeDiscovery, recordDiscovery } from './discovery';
 import { countDown } from './clock';
 import { isAmbushPending } from './pirates';
 import type { EngineEnv } from './engineEnv';
@@ -57,6 +58,8 @@ export function resetNewRun(state: GameState): GameState {
     revealedNodeIds: universe.revealedNodeIds,
     scannedSystemIds: universe.scannedSystemIds,
     probeChartedEdgeIds: [],
+    knownPirateEdgeIds: [],
+    knownClearEdgeIds: [],
     probes: DEFAULT_PROBE_INVENTORY,
     activeProbes: [],
     latestRetiredProbeNotice: null,
@@ -64,6 +67,7 @@ export function resetNewRun(state: GameState): GameState {
     currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
     cargo: {},
     discoveredElementIds: [],
+    lastDiscovery: null,
     endlessMode: false,
     activeRoute: [],
     activeHop: null,
@@ -115,6 +119,7 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
       currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
       cargo: {},
       discoveredElementIds: [],
+      lastDiscovery: null,
       endlessMode: false,
       scannedBodyIds: [],
       routeSlots: {},
@@ -241,12 +246,10 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
   }
 
   // Log discovery on buy; promote to victory when the codex completes.
-  if (direction === 'BUY' && !next.discoveredElementIds.includes(atomicNumber)) {
-    next.discoveredElementIds = [...next.discoveredElementIds, atomicNumber];
-  }
+  if (direction === 'BUY') next = recordDiscovery(next, symbol, atomicNumber, 'MARKET');
   next = { ...next, milestones: bumpMilestone(next.milestones, 'tradesCompletedCount') };
   if (!next.endlessMode && next.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
-    return { ...next, gamePhase: 'CODEX_VICTORY' };
+    return { ...next, lastDiscovery: null, gamePhase: 'CODEX_VICTORY' };
   }
   return next;
 }
@@ -362,4 +365,8 @@ export function handleLaunchProbe(state: GameState, action: GameAction): GameSta
 
 export function handleDismissProbeNotice(state: GameState): GameState {
   return dismissProbeNotice(state);
+}
+
+export function handleAckDiscovery(state: GameState): GameState {
+  return acknowledgeDiscovery(state);
 }

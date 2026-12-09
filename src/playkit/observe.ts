@@ -77,6 +77,7 @@ export function observe(state: GameState, minigames: MinigameRegistry): Observat
     activeContracts: state.activeContracts,
     recentExpiredContracts: state.recentExpiredContracts,
     latestRetiredProbeNotice: state.latestRetiredProbeNotice,
+    pendingDiscovery: Boolean(state.lastDiscovery),
     elapsedSeconds: state.elapsedSeconds,
     miningElement: state.miningElement,
     descentRemainingSeconds: state.descentRemainingSeconds,

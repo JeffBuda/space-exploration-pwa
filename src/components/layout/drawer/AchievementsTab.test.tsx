@@ -41,34 +41,33 @@ function renderTab(snapshot: MilestoneSnapshot, discoveredElementIds?: readonly 
 }
 
 describe('AchievementsTab Periodic Table (moved from the Codex tab)', () => {
-  it('renders the milestones and the 118-element grid together', () => {
+  it('renders the milestones and the 118-element table together', () => {
     renderTab(FIRST_ORBIT_ONLY, [1, 26]);
 
     expect(screen.getByText('Milestone Progress')).toBeInTheDocument();
     const codex = screen.getByRole('region', { name: 'Discovery Codex' });
     expect(within(codex).getByText('2 / 118')).toBeInTheDocument();
-    expect(within(codex).getByText('118 elements · H → Og')).toBeInTheDocument();
-    expect(codex.querySelectorAll('[title*="("]')).toHaveLength(118);
+    expect(within(codex).getByTestId('codex-table').children[0].children).toHaveLength(118);
   });
 
-  it('highlights discovered elements and shows atomic number, name and symbol', () => {
+  it('highlights discovered elements and names each cell with its state', () => {
     renderTab(FIRST_ORBIT_ONLY, [26]);
 
-    const iron = screen.getByTitle('26: Iron (Fe)');
+    const iron = screen.getByLabelText('Iron (Fe), discovered');
     expect(iron).toHaveTextContent('Fe');
     expect(iron).toHaveClass('bg-success-bg/40');
-    expect(screen.getByTitle('1: Hydrogen (H)')).not.toHaveClass('bg-success-bg/40');
+    expect(screen.getByLabelText('Hydrogen (H), unknown')).not.toHaveClass('bg-success-bg/40');
   });
 
-  it('marks hinted undiscovered elements with the caution tone and a title note', () => {
+  it('marks hinted undiscovered elements with the caution tone and a hinted label', () => {
     const viewModel = selectAchievementsViewModel(FIRST_ORBIT_ONLY);
     render(
       <AchievementsTab viewModel={viewModel} discoveredElementIds={[26]} hintedElementIds={[29]} />
     );
 
-    const copper = screen.getByTitle('29: Copper (Cu) - hinted nearby');
+    const copper = screen.getByLabelText('Copper (Cu), hinted');
     expect(copper).toHaveClass('bg-warning-bg/40');
-    expect(screen.getByTitle('1: Hydrogen (H)')).not.toHaveClass('bg-warning-bg/40');
+    expect(screen.getByLabelText('Hydrogen (H), unknown')).not.toHaveClass('bg-warning-bg/40');
   });
 
   it('defaults to an empty grid and celebrates a complete Codex', () => {

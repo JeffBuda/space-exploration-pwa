@@ -1,7 +1,7 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
-import { ProgressMeter } from '@/components/elements/ProgressMeter';
+import { CycleRing } from '@/components/elements/CycleRing';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
@@ -113,20 +113,22 @@ function PreScanPanel({
   hints,
   scanProgress,
   scanComplete,
-  _scanRemainingSeconds,
+  scanRemainingSeconds,
 }: {
   hints: string[];
   scanProgress: number;
   scanComplete: boolean;
-  _scanRemainingSeconds: number;
+  scanRemainingSeconds: number;
 }) {
   return (
     <>
       <SpectralHintsPanel hints={hints} />
-      <div className="text-label text-muted-foreground">
-        {scanComplete ? 'Scan Complete' : 'Scanning…'}
-      </div>
-      <ProgressMeter label="Scan" value={scanProgress} showValue className="w-full" />
+      <CycleRing
+        label="Scan"
+        progress={scanProgress}
+        remainingSeconds={scanComplete ? 0 : scanRemainingSeconds}
+        caption={scanComplete ? 'scan complete' : 'left to scan'}
+      />
       {scanComplete ? (
         <div className="w-full rounded-lg border border-success bg-success-bg p-3">
           <p className="text-xs font-medium text-success">Scan Complete — Resources Identified</p>
@@ -169,7 +171,7 @@ export function OrbitingScreen({
           hints={spectralHints}
           scanProgress={scanProgress}
           scanComplete={scanComplete}
-          _scanRemainingSeconds={scanRemainingSeconds}
+          scanRemainingSeconds={scanRemainingSeconds}
         />
       ) : (
         <ScannedElementsPanel elements={minableElements} />

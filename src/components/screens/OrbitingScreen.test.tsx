@@ -22,7 +22,9 @@ describe('OrbitingScreen', () => {
     render(<OrbitingScreen {...preScan} safety="unsafe" />);
     expect(screen.getByRole('heading', { name: 'Mercury' })).toBeInTheDocument();
     expect(screen.getByText('Spectral Hints')).toBeInTheDocument();
-    expect(screen.getByText('Scanning…')).toBeInTheDocument();
+    const ring = screen.getByRole('progressbar', { name: 'Scan' });
+    expect(ring).toHaveAttribute('aria-valuenow', '40');
+    expect(ring).toHaveAttribute('aria-valuetext', '0:18 left to scan');
     expect(screen.queryByText('Unsafe')).not.toBeInTheDocument();
     expect(screen.queryByText('Minable Elements')).not.toBeInTheDocument();
   });
@@ -30,6 +32,10 @@ describe('OrbitingScreen', () => {
   it('pre-scan complete: announces resources identified', () => {
     render(<OrbitingScreen {...preScan} scanComplete scanProgress={100} />);
     expect(screen.getByText('Scan Complete — Resources Identified')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Scan' })).toHaveAttribute(
+      'aria-valuetext',
+      '0:00 scan complete'
+    );
   });
 
   it.each([
