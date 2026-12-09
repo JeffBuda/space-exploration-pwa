@@ -6,6 +6,7 @@ import { formatLogEntry, type LogNames, type RawLogEntry } from './logFormat';
 const NAMES: LogNames = {
   system: (id) => ({ sol: 'Sol', arc: 'Arcturus' })[id] ?? id,
   body: (id) => id,
+  lane: (id) => id,
   minigameLog: minigameLogOf,
 };
 

@@ -299,7 +299,9 @@ describe('time-driven entries read from the diff', () => {
       message: 'Pirates marked on lane Sol–Kepler',
       category: 'pirates',
     });
-    expect(tick({ stateDiff: diff, fromPhase: 'IN_TRANSIT', toPhase: 'MINIGAME' })).toBeNull();
+    expect(
+      tick({ stateDiff: diff, fromPhase: 'IN_TRANSIT', toPhase: 'MINIGAME' })?.message
+    ).not.toContain('Pirates marked');
     const unchanged = { knownPirateEdgeIds: { prev: ['kep--arc'], next: ['kep--arc'] } };
     expect(tick({ stateDiff: unchanged })).toBeNull();
     const first = { knownPirateEdgeIds: { prev: undefined, next: ['kep--arc'] } };

@@ -86,7 +86,7 @@ export const SURFACE_INTENTS: Readonly<Record<SurfaceKey, LedgerEntry>> = {
     risk: 'risky',
     examples: ['abort landing'],
     speechTemplate: () => speak('Abort the descent and return to orbit.'),
-    legal: (obs) => inPhase(obs, 'LANDING_APPROACH', 'MINING_PROBE_LANDER'),
+    legal: (obs) => inPhase(obs, 'LANDING_APPROACH'),
     plan: () => [{ type: 'ABORT_LANDING' }],
   },
   SELECT_MINING_ELEMENT: {

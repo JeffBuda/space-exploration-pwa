@@ -10,7 +10,6 @@ import type {
 import type { LogEntry as LogEntryRecord } from '@/lib/logStorage';
 import { cycleDurationForRarity, getElementBySymbol, type CelestialBody } from '@/lib/game';
 import { resolveHudTitle } from '@/lib/hudTitle';
-import { MINIGAME_UIS } from '@/minigames/ui.index';
 import { presentationOf } from '@/game/minigamePresentation';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { formatLogEntry, type LogEntry, type LogNames } from '@/components/layout/drawer/logFormat';

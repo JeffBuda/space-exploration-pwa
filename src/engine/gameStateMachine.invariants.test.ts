@@ -462,9 +462,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (49 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(49);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(49);
+  it('the action table covers the whole GameAction union (50 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(50);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(50);
   });
 
   it('unknown action types return the same state reference', () => {

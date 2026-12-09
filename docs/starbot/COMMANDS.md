@@ -64,17 +64,21 @@ Player actions that have no intent yet. W6 must clear this list.
 
 None.
 
-## Internal actions (8)
+## Internal actions (12)
 
 Actions that are never a player command.
 
-| Action                  |
-| ----------------------- |
-| `TICK`                  |
-| `TRIGGER_PIRATE_AMBUSH` |
-| `MINIGAME_SUBMIT`       |
-| `ADVANCE_MINING`        |
-| `TOGGLE_SYSTEM_MENU`    |
-| `TOGGLE_DEBUG_CONSOLE`  |
-| `DEBUG_SET_CREDITS`     |
-| `DEBUG_SET_ENERGY`      |
+| Action                        |
+| ----------------------------- |
+| `TICK`                        |
+| `TRIGGER_PIRATE_AMBUSH`       |
+| `MINIGAME_SUBMIT`             |
+| `ADVANCE_MINING`              |
+| `TOGGLE_SYSTEM_MENU`          |
+| `TOGGLE_DEBUG_CONSOLE`        |
+| `DEBUG_SET_CREDITS`           |
+| `DEBUG_SET_ENERGY`            |
+| `DEBUG_SET_MINIGAME_PARAM`    |
+| `DEBUG_RESET_MINIGAME_PARAMS` |
+| `DEBUG_START_MINIGAME`        |
+| `MINIGAME_ABORT`              |

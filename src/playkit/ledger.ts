@@ -20,4 +20,8 @@ export const INTENT_LEDGER: Record<GameAction['type'], LedgerEntry> = {
   TOGGLE_DEBUG_CONSOLE: 'internal',
   DEBUG_SET_CREDITS: 'internal',
   DEBUG_SET_ENERGY: 'internal',
+  DEBUG_SET_MINIGAME_PARAM: 'internal',
+  DEBUG_RESET_MINIGAME_PARAMS: 'internal',
+  DEBUG_START_MINIGAME: 'internal',
+  MINIGAME_ABORT: 'internal',
 };

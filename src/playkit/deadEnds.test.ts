@@ -24,11 +24,10 @@ const PHASE_FIXTURES: Readonly<Record<GamePhase, Partial<Observation>>> = {
   SPACEPORT_MARKET: {},
   SPACEPORT_JOB_BOARD: {},
   IN_TRANSIT: { activeHop: HOP },
-  PIRATE_ENCOUNTER: {},
+  MINIGAME: {},
   PIRATE_LOSS: {},
   ORBITING_BODY: {},
   LANDING_APPROACH: { descentRemainingSeconds: 12 },
-  MINING_PROBE_LANDER: {},
   LANDED_MINING: {},
   CODEX_VICTORY: {},
 };
@@ -37,7 +36,7 @@ const SEEDS = ['sol-prime-001', '53', '136'];
 
 function argsOf(action: GameAction): Readonly<Record<string, unknown>> {
   if (action.type === 'ACCEPT_CONTRACT') return { contractId: action.payload.contract.id };
-  if ('payload' in action && action.payload) return action.payload;
+  if ('payload' in action && action.payload) return { ...action.payload };
   return {};
 }
 
@@ -48,7 +47,7 @@ describe('dead ends', () => {
   });
 
   it('keeps a way out of a pirate ambush whether or not a run is registered', () => {
-    const ambush = baseObservation({ gamePhase: 'PIRATE_ENCOUNTER' });
+    const ambush = baseObservation({ gamePhase: 'MINIGAME' });
     expect(legalIntents(ambush).map(({ key }) => key)).toEqual(['PIRATE_BREACH']);
     const running = { ...ambush, activeMinigame: 'SIGNAL_JAMMER' };
     expect(legalIntents(running).map(({ key }) => key)).toContain('MINIGAME_ASSIST');

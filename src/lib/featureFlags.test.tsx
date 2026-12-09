@@ -102,7 +102,7 @@ const appSrc = ['App.tsx', 'app/renderScreens.tsx']
   .join('\n');
 
 describe('FEATURE_REGISTRY manifest', () => {
-  it('classifies every GamePhase, with only MINIGAME as wip', () => {
+  it('classifies every GamePhase as verified', () => {
     const expectedKeys = [
       'INSTALL_GATE',
       'STAR_SYSTEM_HUB',
@@ -123,8 +123,7 @@ describe('FEATURE_REGISTRY manifest', () => {
         FEATURE_REGISTRY.screens[k as keyof typeof FEATURE_REGISTRY.screens].readiness ===
         'verified'
     );
-    expect(verifiedPhases.sort()).toEqual(expectedKeys.filter((k) => k !== 'MINIGAME').sort());
-    expect(FEATURE_REGISTRY.screens.MINIGAME.readiness).toBe('wip');
+    expect(verifiedPhases.sort()).toEqual(expectedKeys.sort());
   });
 
   it('marks every drawer tab verified, including the log tab', () => {
