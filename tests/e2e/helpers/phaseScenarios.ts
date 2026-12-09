@@ -4,7 +4,12 @@
  * (layout-audit.spec.ts) walk exactly the same screens.
  */
 import type { Page } from '@playwright/test';
-import { MINIGAME_DEFS, jammerConfigFor, landerContext } from '../../../src/game/minigameFixtures';
+import {
+  MINIGAME_DEFS,
+  jammerConfigFor,
+  landerContext,
+  landerCourse,
+} from '../../../src/game/minigameFixtures';
 import type { GameState } from '../../../src/lib/universe';
 import {
   buildSeedState,
@@ -32,7 +37,12 @@ export const JAMMER_CARRIER = {
 /** An active Signal Jammer run; the sim plays in the browser, the key fixes its carrier and d100. */
 export const JAMMER_RUN: GameState['minigames'] = {
   attempts: {},
-  active: { kind: 'SIGNAL_JAMMER', key: JAMMER_KEY, attempt: 1 },
+  active: {
+    kind: 'SIGNAL_JAMMER',
+    key: JAMMER_KEY,
+    attempt: 1,
+    traits: MINIGAME_DEFS.SIGNAL_JAMMER.traits,
+  },
   lastAssist: null,
 };
 
@@ -43,7 +53,15 @@ export const LANDER_KEY = `e2e::MINING_PROBE_LANDER::${LANDER_CONTEXT}::1`;
 /** An active Mining Probe Lander run on the Unsafe body; the key fixes its course and d100. */
 export const LANDER_RUN: GameState['minigames'] = {
   attempts: {},
-  active: { kind: 'MINING_PROBE_LANDER', key: LANDER_KEY, attempt: 1, context: LANDER_CONTEXT },
+  active: {
+    kind: 'MINING_PROBE_LANDER',
+    key: LANDER_KEY,
+    attempt: 1,
+    context: LANDER_CONTEXT,
+    subject: UNSAFE.body.id,
+    course: landerCourse(UNSAFE.body),
+    traits: MINIGAME_DEFS.MINING_PROBE_LANDER.traits,
+  },
   lastAssist: null,
 };
 
@@ -72,7 +90,7 @@ export function landingAssistWins(body: Parameters<typeof landerContext>[1] & { 
  * step 0 while real timers, transitions and the drawer keep working.
  */
 export async function holdMinigameClock(page: Page, phase: string): Promise<void> {
-  if (phase !== 'PIRATE_ENCOUNTER' && phase !== 'MINING_PROBE_LANDER') return;
+  if (phase !== 'MINIGAME' && phase !== 'MINING_PROBE_LANDER') return;
   await page.addInitScript(() => {
     const original = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (callback) =>
@@ -140,10 +158,10 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
     dock: true,
   },
   {
-    name: 'PIRATE_ENCOUNTER',
+    name: 'MINIGAME',
     state: {
       ...hubSeed,
-      gamePhase: 'PIRATE_ENCOUNTER',
+      gamePhase: 'MINIGAME',
       minigames: JAMMER_RUN,
       activeHop: hopN1toN2,
     },

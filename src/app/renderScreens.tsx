@@ -7,7 +7,7 @@ import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { type CelestialBody } from '@/lib/game';
 import { InstallScreen, InstallActionDock } from '@/components/screens/InstallScreen';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
-import { MiningProbeLanderActionDock, PirateScreenActionDock } from '@/minigames/ui.index';
+import { MiningProbeLanderActionDock } from '@/minigames/ui.index';
 import { PirateLossActionDock } from '@/components/screens/PirateLossScreen';
 import { VictoryActionDock } from '@/components/screens/VictoryScreen';
 import { Screen } from '@/components/layout/Screen';
@@ -23,7 +23,8 @@ import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
 import { type HelpBarControl, type HubView, type TransitView } from '@/app/shellTypes';
 import { buildGameTabCallbacks } from '@/app/viewModels';
 import {
-  renderPirateEncounter,
+  renderMinigame,
+  renderMinigameDock,
   renderPirateLoss,
   renderVictory,
   renderStarSystemHub,
@@ -288,14 +289,8 @@ export function renderShellScreen(
           onAbort={() => view.dispatch({ type: 'ABORT_LANDING' })}
         />
       );
-    case 'PIRATE_ENCOUNTER': {
-      return shell(
-        renderPirateEncounter(state, view.dispatch),
-        <PirateScreenActionDock
-          onAcceptD100Roll={() => view.dispatch({ type: 'MINIGAME_ASSIST' })}
-        />
-      );
-    }
+    case 'MINIGAME':
+      return shell(renderMinigame(state, view.dispatch), renderMinigameDock(state, view.dispatch));
     case 'PIRATE_LOSS':
       return shell(
         renderPirateLoss(state),

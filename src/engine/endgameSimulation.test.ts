@@ -121,7 +121,7 @@ function createWorld(seed: string, profile: AdversityProfile): World {
       const entered = state.gamePhase !== lastPhase;
       lastPhase = state.gamePhase;
       if (!entered) return null;
-      if (state.gamePhase === 'PIRATE_ENCOUNTER') {
+      if (state.gamePhase === 'MINIGAME') {
         const { hit, draw } = roll(profile.breachRate);
         return hit ? event({ type: 'PIRATE_BREACH' }, draw, 'pirates breach shields') : null;
       }
@@ -365,14 +365,14 @@ function isCompleteCodex(state: GameState): boolean {
 
 /** Clock time a record consumed: TICK deltas, except the tick that merely springs an ambush. */
 function elapsedGameSeconds(r: TrailRecord): number {
-  if (r.action.type !== 'TICK' || r.toPhase === 'PIRATE_ENCOUNTER') return 0;
+  if (r.action.type !== 'TICK' || r.toPhase === 'MINIGAME') return 0;
   return r.action.payload.deltaSeconds;
 }
 
 function summarize(trail: readonly TrailRecord[], contracts: ContractStats): SimStats {
   const count = (pred: (r: TrailRecord) => boolean): number => trail.filter(pred).length;
   return {
-    pirateEncounters: count((r) => r.toPhase === 'PIRATE_ENCOUNTER'),
+    pirateEncounters: count((r) => r.toPhase === 'MINIGAME'),
     pirateLosses: count((r) => r.toPhase === 'PIRATE_LOSS'),
     landerCrashes: count(
       (r) => r.fromPhase === 'MINING_PROBE_LANDER' && r.toPhase === 'ORBITING_BODY'

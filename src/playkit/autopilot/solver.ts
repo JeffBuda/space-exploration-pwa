@@ -247,15 +247,6 @@ function submitOracleLog(
   return decide({ type: 'MINIGAME_SUBMIT', payload: { log } }, reason);
 }
 
-function decideJammer(
-  state: GameState,
-  _memory: AutopilotMemory,
-  oracles: MinigameOracles
-): Decision {
-  const noRun = decide({ type: 'PIRATE_BREACH' }, 'no minigame is active: yield');
-  return submitOracleLog(state, oracles, noRun, 'jam the pirate signal');
-}
-
 /** Fly the oracle's winning landing: the probe touches down on a pad and mining can start. */
 function decideLander(
   state: GameState,
@@ -291,7 +282,6 @@ const PHASE_DECIDERS: Readonly<Record<GamePhase, Decider>> = {
   SPACEPORT_MARKET: decideMarket,
   SPACEPORT_JOB_BOARD: decideJobBoard,
   IN_TRANSIT: decideTransit,
-  PIRATE_ENCOUNTER: decideJammer,
   PIRATE_LOSS: decidePirateLoss,
   ORBITING_BODY: decideOrbit,
   LANDING_APPROACH: decideDescent,

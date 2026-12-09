@@ -12,6 +12,7 @@ import type {
 import type { LogEntry as LogEntryRecord } from '@/lib/logStorage';
 import { cycleDurationForRarity, getElementBySymbol, type CelestialBody } from '@/lib/game';
 import { resolveHudTitle } from '@/lib/hudTitle';
+import { MINIGAME_UIS } from '@/minigames/ui.index';
 import { type WelcomeBackExpiredContract } from '@/components/screens/WelcomeBackModal';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { formatLogEntry, type LogEntry, type LogNames } from '@/components/layout/drawer/logFormat';
@@ -102,6 +103,7 @@ export function resolveShellHudTitle(
     hopFromName: hop ? (lookup(mapNodes, hop.fromNodeId)?.name ?? hop.fromNodeId) : undefined,
     hopToName: hop ? (lookup(mapNodes, hop.toNodeId)?.name ?? hop.toNodeId) : undefined,
     bodyName,
+    minigameTitle: lookup(MINIGAME_UIS, state.minigames.active?.kind ?? '')?.title,
   });
 }
 

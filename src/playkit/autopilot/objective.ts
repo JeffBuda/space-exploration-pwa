@@ -108,7 +108,9 @@ function explorationObjective(state: GameState, map: KnownMap): Objective {
 }
 
 function inFlightObjective(state: GameState): Objective | null {
-  if (state.gamePhase === 'PIRATE_ENCOUNTER') return { kind: 'EVADE_PIRATES' };
+  if (state.gamePhase === 'MINIGAME' && traitsOf(state).inTransitFamily) {
+    return { kind: 'EVADE_PIRATES' };
+  }
   const hop = state.activeHop;
   const flying = state.gamePhase === 'IN_TRANSIT' || state.gamePhase === 'PIRATE_LOSS';
   if (flying && hop) {

@@ -7,11 +7,7 @@ import { getPortMarket } from '@/lib/market';
 import { resolvePortHubBadges } from '@/app/portHub';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
-import {
-  LanderContainer,
-  PirateEncounterContainer,
-  describeLostLanding,
-} from '@/minigames/ui.index';
+import { LanderContainer, MINIGAME_UIS, describeLostLanding } from '@/minigames/ui.index';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
@@ -33,17 +29,20 @@ import {
   totalCargoUnits,
 } from '@/app/viewModels';
 
-export function renderPirateEncounter(state: GameState, dispatch: GameDispatch) {
+/** The game on the shared MINIGAME screen, picked by the active run's kind. */
+export function renderMinigame(state: GameState, dispatch: GameDispatch) {
   const { active } = state.minigames;
-  if (!active) return null;
-  return (
-    <PirateEncounterContainer
-      key={active.key}
-      runKey={active.key}
-      dispatch={dispatch}
-      setup={active}
-    />
-  );
+  const ui = active ? lookup(MINIGAME_UIS, active.kind) : undefined;
+  if (!active || !ui) return null;
+  return <ui.Container key={active.key} runKey={active.key} dispatch={dispatch} setup={active} />;
+}
+
+/** The dock under the game on the MINIGAME screen: the d100 alternative. */
+export function renderMinigameDock(state: GameState, dispatch: GameDispatch) {
+  const { active } = state.minigames;
+  const ui = active ? lookup(MINIGAME_UIS, active.kind) : undefined;
+  if (!ui) return undefined;
+  return <ui.Dock onAcceptD100Roll={() => dispatch({ type: 'MINIGAME_ASSIST' })} />;
 }
 
 export function renderLander(

@@ -37,7 +37,7 @@ describe('engine without games', () => {
       expect(state.minigames.active).toBeNull();
     }
     expect(state.gamePhase).not.toBe('IN_TRANSIT');
-    expect(state.gamePhase).not.toBe('PIRATE_ENCOUNTER');
+    expect(state.gamePhase).not.toBe('MINIGAME');
   });
 
   it('ignores a submit for a run no registered game can judge', () => {

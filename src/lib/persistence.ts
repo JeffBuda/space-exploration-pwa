@@ -12,7 +12,7 @@
  */
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
 import { deadlineBucketForSeconds } from '@/engine/contractEngine';
-import { MINIGAME_KINDS } from '@/game/minigameKinds';
+import { LEGACY_PHASES, MINIGAME_KINDS } from '@/game/minigameKinds';
 import { isValidDebugState, isValidMinigamesState, withPirateDefaults } from '@/lib/saveMigrations';
 
 const DB_NAME = 'space_idle_db';
@@ -28,7 +28,6 @@ const PHASE_SET: Readonly<Record<GamePhase, true>> = {
   SPACEPORT_MARKET: true,
   SPACEPORT_JOB_BOARD: true,
   IN_TRANSIT: true,
-  PIRATE_ENCOUNTER: true,
   PIRATE_LOSS: true,
   ORBITING_BODY: true,
   LANDING_APPROACH: true,
@@ -107,7 +106,7 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
  * the app boots a fresh seeded run instead of crashing on undefined fields.
  */
 const migrateState = (state: unknown): unknown =>
-  withPirateDefaults(withProbeDefaults(withContractDefaults(state)), MINIGAME_KINDS);
+  withPirateDefaults(withProbeDefaults(withContractDefaults(state)), MINIGAME_KINDS, LEGACY_PHASES);
 
 function toValidPersistedRun(value: unknown): PersistedRun | null {
   const run = value as { state?: unknown; lastTimestampMs?: unknown } | null | undefined;

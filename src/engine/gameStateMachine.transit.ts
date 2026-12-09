@@ -129,13 +129,12 @@ export function handleTimeSkipClick(
     case 'LANDED_MINING':
       next = advanceMiningTime(next, skip);
       break;
-    case 'PIRATE_ENCOUNTER': // the ambush is fought with the jammer, not time-skips
+    case 'MINIGAME': // a game is played, not time-skipped
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
     case 'SPACEPORT_JOB_BOARD':
     case 'MINING_PROBE_LANDER': // flown in the lander minigame, not time-skipped
-    case 'MINIGAME':
     case 'PIRATE_LOSS':
     case 'CODEX_VICTORY':
     case 'INSTALL_GATE':

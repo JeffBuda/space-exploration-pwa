@@ -18,6 +18,8 @@ import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { FEATURE_REGISTRY } from '@/lib/featureFlags';
 import { resolveHudTitle } from '@/lib/hudTitle';
+import { lookup } from '@/lib/records';
+import { MINIGAME_UIS } from '@/minigames/ui.index';
 import { deepFreeze } from '@/test/deepFreeze';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
@@ -34,18 +36,23 @@ const bodyOverrides = {
   scannedBodyIds: SAFE_BODY ? [SAFE_BODY.id] : [],
 };
 
-/** The phases with a screen today; `MINIGAME` has none until a game enters it (C6). */
-type ScreenPhase = Exclude<GamePhase, 'MINIGAME'>;
-
-/** A renderable, self-consistent state per phase. Exhaustive over `ScreenPhase`. */
-const PHASES: Record<ScreenPhase, Partial<GameState>> = {
+/** A renderable, self-consistent state per phase. Exhaustive over `GamePhase`. */
+const PHASES: Record<GamePhase, Partial<GameState>> = {
   INSTALL_GATE: {},
   STAR_SYSTEM_HUB: {},
   SPACEPORT_WELCOME: {},
   SPACEPORT_MARKET: {},
   SPACEPORT_JOB_BOARD: {},
   IN_TRANSIT: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },
-  PIRATE_ENCOUNTER: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },
+  MINIGAME: {
+    activeHop: hop,
+    activeRoute: [SOL_NEIGHBOR],
+    minigames: {
+      attempts: {},
+      lastAssist: null,
+      active: { kind: 'SIGNAL_JAMMER', key: 'arch::jammer::1', attempt: 1 },
+    },
+  },
   PIRATE_LOSS: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },
   ORBITING_BODY: { ...bodyOverrides, scanRemainingSeconds: 30 },
   LANDING_APPROACH: { ...bodyOverrides, descentRemainingSeconds: 20 },
@@ -53,9 +60,9 @@ const PHASES: Record<ScreenPhase, Partial<GameState>> = {
   LANDED_MINING: { ...bodyOverrides, miningElement: 'Fe' },
   CODEX_VICTORY: {},
 };
-const ALL_PHASES = Object.keys(PHASES) as ScreenPhase[];
+const ALL_PHASES = Object.keys(PHASES) as GamePhase[];
 
-function stateFor(phase: ScreenPhase): GameState {
+function stateFor(phase: GamePhase): GameState {
   return deepFreeze({ ...BASE, ...PHASES[phase], gamePhase: phase, credits: 100 });
 }
 
@@ -106,13 +113,14 @@ describe('GamePhase wiring', () => {
       hopFromName: state.universeNodes.sol?.name,
       hopToName: state.universeNodes[SOL_NEIGHBOR]?.name,
       bodyName: SAFE_BODY?.name,
+      minigameTitle: lookup(MINIGAME_UIS, state.minigames.active?.kind ?? '')?.title,
     });
     expect(markup, `${phase} screen shows its HUD title`).toContain(escapeHtml(title));
   });
 
   it('has no feature-registry screen without a matching engine phase', () => {
     const extras = Object.keys(FEATURE_REGISTRY.screens).filter(
-      (id) => !(id in PHASES) && id !== 'WELCOME_BRIEFING' && id !== 'MINIGAME'
+      (id) => !(id in PHASES) && id !== 'WELCOME_BRIEFING'
     );
     expect(extras).toEqual([]);
   });
