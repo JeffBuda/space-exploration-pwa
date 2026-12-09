@@ -13,6 +13,7 @@
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
 import { MINIGAME_KINDS } from '@/game/minigameKinds';
 import {
+  isValidDebugState,
   isValidMinigamesState,
   withContractDefaults,
   withDiscoveryDefaults,
@@ -292,7 +293,8 @@ function isValidGameState(value: unknown): value is GameState {
     isValidUniverseState(state) &&
     isValidRunState(state) &&
     isValidMilestoneState(state) &&
-    isValidMinigamesState(state.minigames, MINIGAME_KINDS)
+    isValidMinigamesState(state.minigames, MINIGAME_KINDS) &&
+    isValidDebugState(state.debug, MINIGAME_KINDS)
   );
 }
 

@@ -42,8 +42,8 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | B6  | Flip lint, depcruise, knip, Stryker scopes         | `mg/b6-flip-scopes`           | B5         | DRAFT   | #140 |
 | B7  | Amend `CLAUDE.md` and docs                         | `mg/b7-amend-docs`            | B6         | DRAFT   | #141 |
 | C1  | `ParamSpec` and params snapshot                    | `mg/c1-paramspec`             | B7         | DRAFT   | #143 |
-| C2  | Typed course profile                               | `mg/c2-typed-profile`         | C1         | DRAFT   |      |
-| C3  | Debug state and `DEBUG_*` actions                  | `mg/c3-debug-state`           | C2         | PLANNED |      |
+| C2  | Typed course profile                               | `mg/c2-typed-profile`         | C1         | DRAFT   | #145 |
+| C3  | Debug state and `DEBUG_*` actions                  | `mg/c3-debug-state`           | C2         | DRAFT   |      |
 | C4  | Triggers plumbing                                  | `mg/c4-triggers-plumbing`     | C3         | PLANNED |      |
 | C5  | `MINIGAME` phase beside the legacy phases          | `mg/c5-phase-beside`          | C4         | PLANNED |      |
 | C6  | **Δ** Migrate the Jammer to `MINIGAME`             | `mg/c6-phase-migrate-jammer`  | C5         | PLANNED |      |

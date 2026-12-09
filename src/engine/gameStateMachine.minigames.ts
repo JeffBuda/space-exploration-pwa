@@ -6,6 +6,7 @@
 import type { GameAction, GameState } from './gameStateMachine.types';
 import type { EngineEnv } from './engineEnv';
 import type { MinigameKind, MinigameResult, MinigamesState } from './minigames/minigame.types';
+import { resolveParams } from './minigames/params';
 import { lookup } from '@/lib/records';
 
 export const INITIAL_MINIGAMES: MinigamesState = { attempts: {}, active: null, lastAssist: null };
@@ -42,7 +43,7 @@ export function beginMinigame(
         attempt,
         context: where,
         subject: entry?.subject ?? where,
-        params: binding.defaultParams,
+        params: resolveParams(binding.params, lookup(state.debug.minigameTuning, kind)),
         course: entry?.course,
       },
       lastAssist: null,

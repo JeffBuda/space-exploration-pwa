@@ -40,6 +40,8 @@ export interface MinigameDef<C, S extends SimState, I> {
   readonly assistThreshold: number;
   /** How an attempt starts (a body, say); absent means the current lane with no course. */
   readonly entry?: (state: GameState) => MinigameEntry;
+  /** Whether the debug tools may start this game now; absent means they never can. */
+  readonly startable?: (state: GameState) => boolean;
   readonly sim: MinigameSim<C, S, I>;
   /** The tunable parameters, with their defaults and ranges. */
   readonly params: readonly ParamSpec[];
@@ -58,6 +60,7 @@ export interface MinigameBinding {
   readonly phase: GamePhase;
   readonly assistThreshold: number;
   readonly entry?: (state: GameState) => MinigameEntry;
+  readonly startable?: (state: GameState) => boolean;
   readonly onWin: (state: GameState) => GameState;
   readonly onLose: (state: GameState) => GameState;
   readonly transitions: readonly MinigameTransition[];
@@ -81,6 +84,7 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
     phase: def.phase,
     assistThreshold: def.assistThreshold,
     entry: def.entry,
+    startable: def.startable,
     onWin: def.onWin,
     onLose: def.onLose,
     transitions: sim.transitions,
