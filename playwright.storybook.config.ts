@@ -7,7 +7,11 @@ import base, { BASE_USE } from './playwright.config';
  * fast app gate never waits for Storybook to boot.
  */
 const STORYBOOK_URL = `http://localhost:${process.env.STORYBOOK_PORT ?? '6006'}`;
-const AUDIT_MATCH = ['tests/e2e/accessibility.spec.ts', 'tests/e2e/elemental-ui.spec.ts'];
+const AUDIT_MATCH = [
+  'tests/e2e/accessibility.spec.ts',
+  'tests/e2e/elemental-ui.spec.ts',
+  'tests/e2e/minigame-sandbox.spec.ts',
+];
 
 export default defineConfig({
   ...base,
