@@ -3,14 +3,9 @@ import { MINIGAME_DEFS } from '@/minigames';
 import { minigameDebugGames } from './minigameDebugGames';
 
 describe('minigameDebugGames', () => {
-  it('lists every game that has parameters, with titles from the defs', () => {
+  it('lists every game, with titles from the defs', () => {
     const games = minigameDebugGames({});
-    expect(games.map((game) => game.kind).sort()).toEqual(
-      Object.values(MINIGAME_DEFS)
-        .filter((binding) => binding.params.length > 0)
-        .map((binding) => binding.kind)
-        .sort()
-    );
+    expect(games.map((game) => game.kind).sort()).toEqual(Object.keys(MINIGAME_DEFS).sort());
     expect(games.find((game) => game.kind === 'MINING_PROBE_LANDER')?.title).toBe(
       'Mining Probe Lander'
     );
