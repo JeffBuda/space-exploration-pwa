@@ -29,4 +29,6 @@ export interface MinigameDebugProps {
   readonly onSetParam: (kind: MinigameKind, paramId: string, value: number) => void;
   /** Clears one parameter's override, or all of the game's when `paramId` is absent. */
   readonly onReset: (kind: MinigameKind, paramId?: string) => void;
+  /** Builds the export file of a game's recent attempts; the panel builds it before the tap. */
+  readonly prepareExport: (kind: MinigameKind) => Promise<File>;
 }

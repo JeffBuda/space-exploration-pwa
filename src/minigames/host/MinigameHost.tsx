@@ -29,6 +29,7 @@ function stageOf(started: boolean, finished: boolean): MinigameStage {
  */
 export function MinigameHost<C, S extends SimState, I, K>({
   view,
+  kind,
   runKey,
   dispatch,
   setup,
@@ -48,10 +49,10 @@ export function MinigameHost<C, S extends SimState, I, K>({
   const onFinish = useCallback(
     (log: MinigameLog) => {
       setFinished(true);
-      sink.record({ key: runKey, params, course: setup?.course, log });
+      sink.record({ kind, key: runKey, params, course: setup?.course, log });
       dispatch({ type: 'MINIGAME_SUBMIT', payload: { log } });
     },
-    [dispatch, sink, runKey, params, setup]
+    [dispatch, sink, kind, runKey, params, setup]
   );
   const runner = useMinigameRunner({
     sim: view.sim,

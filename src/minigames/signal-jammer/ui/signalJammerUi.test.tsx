@@ -17,6 +17,7 @@ function setup() {
   const dispatch = vi.fn<GameDispatch>();
   render(
     <SIGNAL_JAMMER_UI.Container
+      kind="SIGNAL_JAMMER"
       runKey={KEY}
       dispatch={dispatch}
       frames={frames}

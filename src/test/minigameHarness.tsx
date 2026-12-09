@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { vi } from 'vitest';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
-import type { MinigameLog } from '@/engine/minigames/minigame.types';
+import type { MinigameKind, MinigameLog } from '@/engine/minigames/minigame.types';
 import type { MinigameUi } from '@/minigames/host/hostTypes';
 import { createFakeFrames } from './fakeFrames';
 
@@ -13,12 +13,14 @@ export function mountMinigameUi(
   ui: MinigameUi,
   runKey: string,
   bodyName: string,
-  safety: 'Safe' | 'Unsafe'
+  safety: 'Safe' | 'Unsafe',
+  kind: MinigameKind = 'SIGNAL_JAMMER'
 ) {
   const frames = createFakeFrames();
   const dispatch = vi.fn<GameDispatch>();
   render(
     <ui.Container
+      kind={kind}
       runKey={runKey}
       dispatch={dispatch}
       frames={frames}

@@ -15,7 +15,13 @@ describe('the Mining Probe Lander on the host', () => {
   });
 
   it('opens on the briefing, holds the clock, and starts it on Start Landing', async () => {
-    const { dispatch, play } = mountMinigameUi(LANDER_UI, KEY, 'Landau c-1', 'Unsafe');
+    const { dispatch, play } = mountMinigameUi(
+      LANDER_UI,
+      KEY,
+      'Landau c-1',
+      'Unsafe',
+      'MINING_PROBE_LANDER'
+    );
     expect(screen.getByRole('button', { name: 'Start Landing' })).toBeInTheDocument();
     play(2000);
     expect(dispatch).not.toHaveBeenCalled();
@@ -24,7 +30,13 @@ describe('the Mining Probe Lander on the host', () => {
   });
 
   it('submits the flight itself the moment it ends: no Continue tap stands between the crash and the reducer', async () => {
-    const { dispatch, play } = mountMinigameUi(LANDER_UI, KEY, 'Landau c-1', 'Unsafe');
+    const { dispatch, play } = mountMinigameUi(
+      LANDER_UI,
+      KEY,
+      'Landau c-1',
+      'Unsafe',
+      'MINING_PROBE_LANDER'
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Start Landing' }));
     play(2000);
     expect(dispatch).toHaveBeenCalledTimes(1);
@@ -34,7 +46,13 @@ describe('the Mining Probe Lander on the host', () => {
   });
 
   it('submits once, however many frames follow the finish', async () => {
-    const { dispatch, play } = mountMinigameUi(LANDER_UI, KEY, 'Landau c-1', 'Unsafe');
+    const { dispatch, play } = mountMinigameUi(
+      LANDER_UI,
+      KEY,
+      'Landau c-1',
+      'Unsafe',
+      'MINING_PROBE_LANDER'
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Start Landing' }));
     play(2000);
     play(500, 2000 * FRAME_MS);

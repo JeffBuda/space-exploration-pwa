@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { MinigameLog, RunSetup } from '@/engine/minigames/minigame.types';
+import { ActionButton } from '@/components/elements/ActionButton';
 import { createFakeFrames } from '@/test/fakeFrames';
 import { MinigameSandbox, type SandboxBinding, type SandboxGame } from './MinigameSandbox';
 import type { MinigameContainerProps, MinigameUi } from './hostTypes';
@@ -27,19 +28,19 @@ function toyUi(seen: MinigameContainerProps[]): MinigameUi {
     Container: (props) => {
       seen.push(props);
       return (
-        <button
+        <ActionButton
           onClick={() => {
             props.dispatch({ type: 'MINIGAME_SUBMIT', payload: { log: WIN } });
           }}
         >
           finish the toy
-        </button>
+        </ActionButton>
       );
     },
     Dock: ({ onAcceptD100Roll, onAbort }) => (
       <>
-        <button onClick={onAcceptD100Roll}>toy roll</button>
-        <button onClick={onAbort}>toy abort</button>
+        <ActionButton onClick={onAcceptD100Roll}>toy roll</ActionButton>
+        <ActionButton onClick={onAbort}>toy abort</ActionButton>
       </>
     ),
   };

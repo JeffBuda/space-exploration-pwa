@@ -7,6 +7,8 @@ import type { FrameSource } from '@/lib/frameSource';
 
 /** One finished attempt, as the log sink sees it. */
 export interface MinigameAttempt {
+  /** The game's kind, so a sink can file the attempt under its game. */
+  readonly kind: string;
   readonly key: string;
   readonly params: Params;
   readonly course: Course | undefined;
@@ -59,6 +61,8 @@ export interface MinigameView<C, S extends SimState, I, K> {
 
 /** What the shell gives a game's screen. */
 export interface MinigameContainerProps {
+  /** The game being played, so a sink can file its attempts. */
+  readonly kind: string;
   /** Seeds the run; a new key (a new attempt) remounts it. */
   readonly runKey: string;
   readonly dispatch: GameDispatch;

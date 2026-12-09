@@ -68,6 +68,7 @@ export const FrozenLiveRun: Story = {
   name: '04 Live run (frozen clock)',
   render: () => (
     <SIGNAL_JAMMER_UI.Container
+      kind="SIGNAL_JAMMER"
       runKey="story::jammer::1"
       stakes="Empty hold: −5 EN"
       dispatch={noop}

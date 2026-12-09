@@ -1,6 +1,7 @@
 import type { GameState } from '@/engine/gameStateMachine';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { minigameDebugGames } from '@/game/minigameDebugGames';
+import { prepareMinigameLogExport } from '@/game/minigameLogs';
 import type { MinigameDebugProps } from '@/lib/minigameDebug.types';
 
 /** The Debug tab's Minigames section: the games under the current tuning, and the two writes. */
@@ -13,5 +14,6 @@ export function minigameDebugProps(state: GameState, dispatch?: GameDispatch): M
     onReset: (kind, paramId) => {
       dispatch?.({ type: 'DEBUG_RESET_MINIGAME_PARAMS', payload: { kind, paramId } });
     },
+    prepareExport: (kind) => prepareMinigameLogExport(kind, state.debug.minigameTuning),
   };
 }

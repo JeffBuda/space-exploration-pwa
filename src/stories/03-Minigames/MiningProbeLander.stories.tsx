@@ -94,6 +94,7 @@ export const FrozenLiveRun: Story = {
   name: '06 Live run (frozen clock)',
   render: () => (
     <LANDER_UI.Container
+      kind="MINING_PROBE_LANDER"
       runKey={SAFE_KEY}
       bodyName="Landau c-1"
       safety="Safe"

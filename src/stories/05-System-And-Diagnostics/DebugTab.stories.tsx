@@ -112,6 +112,7 @@ export const WithMinigames: Story = {
       ],
       onSetParam: () => {},
       onReset: () => {},
+      prepareExport: () => Promise.resolve(new File(['{}'], 'minigame-story.json')),
     },
   },
 };
