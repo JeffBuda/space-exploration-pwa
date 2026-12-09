@@ -1,18 +1,29 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { PirateScreen, PirateScreenActionDock } from './PirateScreen';
+import { PirateScreen, PirateScreenActionDock, type PirateScreenProps } from './PirateScreen';
 import { noop } from '@/lib/noop';
-import type { SignalJammerScreenProps } from './SignalJammerScreen';
 
-const props = (overrides: Partial<SignalJammerScreenProps> = {}): SignalJammerScreenProps => ({
+const props = (overrides: Partial<PirateScreenProps> = {}): PirateScreenProps => ({
   wave: { frequencyHz: 3, periodMs: 500 },
   tuning: { frequencyHz: 1, periodMs: 200, engaged: false },
   locks: { frequency: false, period: false },
   remainingSeconds: 10,
+  stakes: 'Lose 2 × Gold — half of your most valuable stack',
   onTune: vi.fn(),
   onStep: () => noop,
   ...overrides,
+});
+
+describe('PirateScreen stakes', () => {
+  it('states what losing costs before the player tunes anything', () => {
+    render(<PirateScreen {...props({ stakes: 'Empty hold: −5 EN' })} />);
+    expect(screen.getByText('At stake')).toBeInTheDocument();
+    expect(screen.getByText('Empty hold: −5 EN')).toBeInTheDocument();
+    const stakes = screen.getByText('At stake');
+    const jammer = screen.getByRole('heading', { name: 'Signal Jammer' });
+    expect(stakes.compareDocumentPosition(jammer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
 
 describe('PirateScreen (Signal Jammer)', () => {

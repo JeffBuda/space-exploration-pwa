@@ -9,6 +9,7 @@ import { getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
 import { LanderContainer } from '@/app/LanderContainer';
 import { PirateEncounterContainer } from '@/app/PirateEncounterContainer';
+import { ambushStakes, lossTeaching } from '@/app/pirateView';
 import { describeLostLanding, isLanderContextFor } from '@/lib/landerView';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
@@ -35,7 +36,14 @@ import {
 export function renderPirateEncounter(state: GameState, dispatch: GameDispatch) {
   const { active } = state.minigames;
   if (!active) return null;
-  return <PirateEncounterContainer key={active.key} runKey={active.key} dispatch={dispatch} />;
+  return (
+    <PirateEncounterContainer
+      key={active.key}
+      runKey={active.key}
+      stakes={ambushStakes(state.cargo)}
+      dispatch={dispatch}
+    />
+  );
 }
 
 export function renderLander(
@@ -69,6 +77,7 @@ export function renderPirateLoss(state: GameState) {
       stolenCargo={stolen}
       hasEmptyHold={empty}
       skipRoll={state.minigames.lastAssist ?? undefined}
+      teaching={lossTeaching(state)}
     />
   );
 }
