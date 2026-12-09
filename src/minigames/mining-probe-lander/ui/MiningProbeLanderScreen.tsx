@@ -1,24 +1,20 @@
-import { Dices, Shield, ShieldAlert } from 'lucide-react';
-import { ActionButton } from '@/components/elements/ActionButton';
-import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
+import { Shield, ShieldAlert } from 'lucide-react';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { LanderBriefing } from './LanderBriefing';
 import { LanderCanvas } from './LanderCanvas';
 import type { LanderStepSubscribe } from './useLanderPainter';
-import { LanderOutcome } from './LanderOutcome';
 import { LanderTelemetry } from './LanderTelemetry';
 import { LanderThrusters, type ThrusterName } from './LanderThrusters';
-import { LANDER } from '../constants';
 import type { LanderConfig, LanderSimState, LanderThrust } from '../types';
 import type { LanderTelemetry as Telemetry } from './landerView';
 
-export type LanderStage = 'ready' | 'flying' | 'ended';
+import type { MinigameStage } from '@/minigames/host/hostTypes';
 
 export interface MiningProbeLanderScreenProps {
   bodyName: string;
   safety: 'Safe' | 'Unsafe';
   config: LanderConfig;
-  stage: LanderStage;
+  stage: MinigameStage;
   /** The sim as of the last HUD update (about 10 Hz); the canvas paints every step itself. */
   state: LanderSimState;
   telemetry: Telemetry;
@@ -26,8 +22,6 @@ export interface MiningProbeLanderScreenProps {
   onStep: LanderStepSubscribe;
   onLaunch: () => void;
   onHold: (thruster: ThrusterName, held: boolean) => void;
-  /** Hands the finished flight to the reducer, which replays it and decides. */
-  onContinue: () => void;
 }
 
 function canvasLabel({ altitude, vy, fuel }: Telemetry): string {
@@ -55,7 +49,7 @@ function LanderHeader({
 
 /**
  * MiningProbeLanderScreen (MINING_PROBE_LANDER): fly the probe onto a flat pad, or take the
- * d100 from the action dock. It renders the run the container plays; the reducer judges it.
+ * d100 from the action dock. It renders the run the host plays; the reducer judges it.
  */
 export function MiningProbeLanderScreen(props: MiningProbeLanderScreenProps) {
   const { config, stage, state, telemetry, thrust } = props;
@@ -71,34 +65,8 @@ export function MiningProbeLanderScreen(props: MiningProbeLanderScreenProps) {
           label={canvasLabel(telemetry)}
         />
         {stage === 'ready' ? <LanderBriefing config={config} onLaunch={props.onLaunch} /> : null}
-        {stage === 'ended' ? <LanderOutcome state={state} onContinue={props.onContinue} /> : null}
       </div>
-      <LanderThrusters thrust={thrust} disabled={stage !== 'flying'} onHold={props.onHold} />
+      <LanderThrusters thrust={thrust} disabled={stage !== 'playing'} onHold={props.onHold} />
     </div>
-  );
-}
-
-export interface MiningProbeLanderActionDockProps {
-  onAcceptD100Roll: () => void;
-  onAbort: () => void;
-}
-
-/** Dock for the lander: call it off (the probe is lost), or take the d100 and skip the flight. */
-export function MiningProbeLanderActionDock({
-  onAcceptD100Roll,
-  onAbort,
-}: MiningProbeLanderActionDockProps) {
-  return (
-    <ActionDockGrid>
-      <DockBack>
-        <ActionButton variant="outline" className="w-full" onClick={onAbort}>
-          Abort Landing
-        </ActionButton>
-      </DockBack>
-      <ActionButton variant="secondary" onClick={onAcceptD100Roll}>
-        <Dices className="mr-2 h-4 w-4 shrink-0" />
-        Roll d100 instead ({LANDER.D100_SUCCESS_THRESHOLD}+ lands)
-      </ActionButton>
-    </ActionDockGrid>
   );
 }

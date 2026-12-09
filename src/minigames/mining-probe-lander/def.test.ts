@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LANDER } from './constants';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
-import {
-  LANDER_BINDING,
-  landerConfigFor,
-  landerContext,
-  landerCourse,
-  landerProfileOf,
-  planLanding,
-} from './def';
+import { LANDER_BINDING, landerContext, landerCourse, planLanding } from './def';
+import { landerConfigFor, landerProfileOf } from './config';
 import { LANDER_SIM } from './sim';
 import type { LanderProfile } from './types';
 import { gameReducer } from '@/game/gameReducer';
