@@ -3,8 +3,9 @@ import type { DiscoveryRecord, DiscoverySource, GameState } from './gameStateMac
 
 /**
  * Add `atomicNumber` to the Codex. Only a first discovery sets `lastDiscovery`; a repeat leaves
- * the state untouched. There is no timestamp: it would make mining depend on tick size. No rule may depend on `lastDiscovery` being null, because the headless bot
- * never acknowledges it and a later discovery simply overwrites it.
+ * the state untouched. There is no timestamp: it would make mining depend on tick size.
+ * No rule may depend on `lastDiscovery` being null, because the headless bot never
+ * acknowledges it and a later discovery simply overwrites it.
  */
 export function recordDiscovery(
   state: GameState,
