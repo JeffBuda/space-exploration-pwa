@@ -61,6 +61,18 @@ export default defineConfig({
       thresholds: {
         'src/playkit/**': { lines: 90, branches: 85 },
         'src/starbot/**': { lines: 90, branches: 85 },
+        // Minigame floors sit at the values measured when PR A6 landed (see docs/minigames/PLAN.md, A6); raise them, never lower them.
+        'src/engine/minigames/**': { lines: 100, branches: 99 },
+        'src/engine/gameStateMachine.minigames.ts': { lines: 100, branches: 90 },
+        'src/engine/gameStateMachine.lander.ts': { lines: 100, branches: 100 },
+        'src/hooks/useMinigame*.ts': { lines: 100, branches: 100 },
+        'src/hooks/useLander*.ts': { lines: 98, branches: 91 },
+        'src/components/lander/**': { lines: 100, branches: 75 },
+        'src/lib/jammerView.ts': { lines: 100, branches: 100 },
+        'src/lib/landerView.ts': { lines: 100, branches: 100 },
+        'src/lib/landerDraw.ts': { lines: 100, branches: 100 },
+        'src/app/LanderContainer.tsx': { lines: 91, branches: 66 },
+        'src/app/PirateEncounterContainer.tsx': { lines: 100, branches: 100 },
       },
     },
     projects: [
