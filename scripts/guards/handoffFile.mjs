@@ -11,6 +11,9 @@ export const REQUIRED_SECTIONS = [
   'Stop and ask when',
 ];
 
+export const branchPrefixOf = (id) =>
+  id.startsWith('W') ? `w${id.slice(1)}/` : `mg/${id.toLowerCase()}-`;
+
 function parseValue(raw) {
   const value = raw.trim();
   if (value.startsWith('[') && value.endsWith(']')) {
@@ -76,11 +79,11 @@ export function lintHandoff(name, text) {
   const problems = REQUIRED_KEYS.filter((key) => !(key in data)).map(
     (key) => `${name}: front matter key "${key}" is missing`
   );
-  const expected = /^W(\d+)\.md$/.exec(name)?.[1];
-  if (expected && data.workstream !== `W${expected}`)
-    problems.push(`${name}: workstream must be W${expected}`);
-  if (expected && typeof data.branch === 'string' && !data.branch.startsWith(`w${expected}/`)) {
-    problems.push(`${name}: branch must start with w${expected}/`);
+  const id = /^([A-Z]\d+)\.md$/.exec(name)?.[1];
+  if (id && data.workstream !== id) problems.push(`${name}: workstream must be ${id}`);
+  const prefix = id ? branchPrefixOf(id) : null;
+  if (prefix && typeof data.branch === 'string' && !data.branch.startsWith(prefix)) {
+    problems.push(`${name}: branch must start with ${prefix}`);
   }
   for (const section of REQUIRED_SECTIONS) {
     if (!new RegExp(`^## ${section}$`, 'm').test(text))

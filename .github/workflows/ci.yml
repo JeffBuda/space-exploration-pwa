@@ -35,8 +35,8 @@ name: CI
 
 on:
   pull_request:
-    # Stacked StarBot PRs (docs/starbot/PLAN.md) target the branch below them, not main.
-    branches: [main, 'w[0-9]*/**']
+    # Stacked StarBot and minigame PRs (docs/starbot/PLAN.md, docs/minigames/PLAN.md) target the branch below them, not main.
+    branches: [main, 'w[0-9]*/**', 'mg/**']
   push:
     branches: [main]
 

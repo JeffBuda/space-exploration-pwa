@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lintHandoff, parseFrontMatter } from './handoffFile.mjs';
+import { branchPrefixOf, lintHandoff, parseFrontMatter } from './handoffFile.mjs';
 
 const GOOD = `---
 workstream: W3
@@ -59,5 +59,25 @@ describe('lintHandoff', () => {
     const problems = lintHandoff('W4.md', GOOD);
     expect(problems).toContain('W4.md: workstream must be W4');
     expect(problems).toContain('W4.md: branch must start with w4/');
+  });
+});
+
+describe('minigame handoffs', () => {
+  const MG = GOOD.replace('W3', 'A1').replace('w3/skeleton', 'mg/a1-persistence-roundtrip');
+
+  it('accepts an mg branch named after its id', () => {
+    expect(lintHandoff('A1.md', MG)).toEqual([]);
+  });
+
+  it('rejects an mg branch that does not match the file name', () => {
+    expect(lintHandoff('A2.md', MG)).toEqual([
+      'A2.md: workstream must be A2',
+      'A2.md: branch must start with mg/a2-',
+    ]);
+  });
+
+  it('derives the branch prefix from the id', () => {
+    expect(branchPrefixOf('W12')).toBe('w12/');
+    expect(branchPrefixOf('C7')).toBe('mg/c7-');
   });
 });
