@@ -18,6 +18,7 @@ function setup() {
   const dispatch = vi.fn<GameDispatch>();
   render(
     <LANDER_UI.Container
+      kind="MINING_PROBE_LANDER"
       runKey={KEY}
       dispatch={dispatch}
       frames={frames}

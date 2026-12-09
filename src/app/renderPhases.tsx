@@ -8,6 +8,7 @@ import { resolvePortHubBadges } from '@/app/portHub';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
 import { MINIGAME_UIS, describeLostLanding } from '@/minigames/ui.index';
+import { MINIGAME_LOG_SINKS } from '@/game/minigameLogs';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
@@ -42,9 +43,11 @@ export function renderMinigame(
   return (
     <ui.Container
       key={active.key}
+      kind={active.kind}
       runKey={active.key}
       dispatch={dispatch}
       setup={active}
+      sink={MINIGAME_LOG_SINKS[active.practice ? 'PRACTICE' : 'LIVE']}
       bodyName={body?.name ?? 'Unknown body'}
       safety={body?.safety === 'unsafe' ? 'Unsafe' : 'Safe'}
     />

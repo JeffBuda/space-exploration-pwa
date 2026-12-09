@@ -1,6 +1,7 @@
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { MinigameExportButton } from './MinigameExportButton';
 import type {
   MinigameDebugGame,
   MinigameDebugParam,
@@ -35,6 +36,7 @@ function GameSection({
   game,
   onSetParam,
   onReset,
+  prepareExport,
 }: Omit<MinigameDebugProps, 'games'> & {
   readonly game: MinigameDebugGame;
 }) {
@@ -61,6 +63,7 @@ function GameSection({
       {game.params.map((param) => (
         <ParamRow key={param.id} game={game} param={param} onSetParam={onSetParam} />
       ))}
+      <MinigameExportButton game={game} prepareExport={prepareExport} />
     </section>
   );
 }
@@ -69,13 +72,24 @@ function GameSection({
  * MinigameDebugPanel — the Debug tab's Minigames section: one stepper per parameter of every
  * game, a reset, and a Tuned badge. A run started after a change plays under the new values.
  */
-export function MinigameDebugPanel({ games, onSetParam, onReset }: MinigameDebugProps) {
+export function MinigameDebugPanel({
+  games,
+  onSetParam,
+  onReset,
+  prepareExport,
+}: MinigameDebugProps) {
   if (games.length === 0) return null;
   return (
     <div className="space-y-3">
       <p className="text-xs font-medium text-secondary-foreground">Minigames</p>
       {games.map((game) => (
-        <GameSection key={game.kind} game={game} onSetParam={onSetParam} onReset={onReset} />
+        <GameSection
+          key={game.kind}
+          game={game}
+          onSetParam={onSetParam}
+          onReset={onReset}
+          prepareExport={prepareExport}
+        />
       ))}
     </div>
   );

@@ -83,6 +83,7 @@ export function MinigameSandbox(props: MinigameSandboxProps) {
     <div className="flex flex-col">
       <Container
         key={run.key}
+        kind={game.binding.kind}
         runKey={run.key}
         dispatch={run.dispatch}
         setup={run.setup}

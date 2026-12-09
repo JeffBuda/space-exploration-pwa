@@ -62,6 +62,7 @@ function setup(props: Partial<MinigameContainerProps> = {}) {
   const ui = (runKey: string) => (
     <MinigameHost
       view={toyView}
+      kind="TOY"
       runKey={runKey}
       dispatch={dispatch}
       frames={frames}
@@ -99,6 +100,7 @@ describe('MinigameHost', () => {
       payload: { log: { steps: 3, events: [] } },
     });
     expect(record).toHaveBeenCalledWith({
+      kind: 'TOY',
       key: 'a',
       params: {},
       course: undefined,
