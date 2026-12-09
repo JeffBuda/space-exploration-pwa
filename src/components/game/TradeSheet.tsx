@@ -38,7 +38,7 @@ function TradeSummary({
   quote: TradeQuote;
 }) {
   return (
-    <div className="space-y-1 text-sm" aria-live="polite">
+    <div className="space-y-1 text-sm">
       <p className="text-foreground">
         {quote.unitPrice === null ? '—' : `${formatCredits(quote.unitPrice)} CR each`}
       </p>
