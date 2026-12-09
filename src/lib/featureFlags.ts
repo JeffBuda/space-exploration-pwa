@@ -29,7 +29,7 @@ export interface FeatureEntry {
 }
 
 export interface FeatureRegistry {
-  readonly screens: Readonly<Record<GamePhase | 'WELCOME_BRIEFING', FeatureEntry>>;
+  readonly screens: Readonly<Record<GamePhase, FeatureEntry>>;
   readonly drawerTabs: Readonly<Record<DrawerTabId, FeatureEntry>>;
   readonly controls: Readonly<Record<ControlId, FeatureEntry>>;
 }
@@ -49,9 +49,6 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     PIRATE_ENCOUNTER: { readiness: 'verified', label: 'Pirate Encounter' },
     PIRATE_LOSS: { readiness: 'verified', label: 'Pirate Loss' },
     CODEX_VICTORY: { readiness: 'verified', label: 'Codex Victory' },
-    // WELCOME_BRIEFING (WelcomeScreen.tsx) is a standalone screen that is not
-    // wired to gameReducer and not routed by App.tsx: hidden by default.
-    WELCOME_BRIEFING: { readiness: 'wip', label: 'Welcome Briefing (standalone)' },
   } as const,
   drawerTabs: {
     nav: { readiness: 'verified', label: 'Map' },
@@ -99,7 +96,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'pirate-loss.continue-transit': { readiness: 'verified', label: 'Continue Transit' },
     'victory.endless-mode': { readiness: 'verified', label: 'Continue in Endless Play Mode' },
     'victory.new-run': { readiness: 'verified', label: 'Start New Run…' },
-    'install.later': { readiness: 'verified', label: 'Later (Dismiss Install Gate)' },
+    'install.begin-mission': { readiness: 'verified', label: 'Begin mission' },
     'hud.more-menu': { readiness: 'verified', label: 'More options (Game, Developer)' },
     'game.export-save': { readiness: 'verified', label: 'Export Save' },
     'game.import-save': { readiness: 'verified', label: 'Import Save' },
@@ -110,7 +107,6 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'log.copy-logs': { readiness: 'verified', label: 'Copy Logs' },
     // ── WIP: stubbed / no-op / placeholder — hidden unless showWipFeatures ──
     'victory.inspect-codex': { readiness: 'wip', label: 'Inspect Full Codex' },
-    'install.how-to-install': { readiness: 'wip', label: 'How to Install Guide' },
     'game.view-guide': { readiness: 'wip', label: 'View Game Guide' },
     'game.install-guide': { readiness: 'wip', label: 'iOS Install Guide' },
     'game.force-update': { readiness: 'wip', label: 'Force UI Update (Preserve Save)' },

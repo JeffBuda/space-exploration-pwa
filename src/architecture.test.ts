@@ -108,9 +108,7 @@ describe('GamePhase wiring', () => {
   });
 
   it('has no feature-registry screen without a matching engine phase', () => {
-    const extras = Object.keys(FEATURE_REGISTRY.screens).filter(
-      (id) => !(id in PHASES) && id !== 'WELCOME_BRIEFING'
-    );
+    const extras = Object.keys(FEATURE_REGISTRY.screens).filter((id) => !(id in PHASES));
     expect(extras).toEqual([]);
   });
 });

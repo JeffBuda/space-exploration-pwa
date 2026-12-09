@@ -5,7 +5,10 @@ import type { GameState } from '@/engine/gameStateMachine';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { type CelestialBody } from '@/lib/game';
-import { InstallScreen, InstallActionDock } from '@/components/screens/InstallScreen';
+import {
+  MissionBriefScreen,
+  MissionBriefActionDock,
+} from '@/components/screens/MissionBriefScreen';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
 import { PirateScreenActionDock } from '@/components/screens/PirateScreen';
 import { PirateLossActionDock } from '@/components/screens/PirateLossScreen';
@@ -41,7 +44,6 @@ import { renderShell } from '@/app/renderShell';
 
 export function renderInstallGate(
   dispatch: GameDispatch,
-  showWipFeatures: boolean,
   helpBar: HelpBarControl,
   chat: ChatTabProps
 ) {
@@ -61,9 +63,8 @@ export function renderInstallGate(
         showStatusBar={false}
         tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
         actionDock={
-          <InstallActionDock
-            showWipFeatures={showWipFeatures}
-            onDismiss={() =>
+          <MissionBriefActionDock
+            onBegin={() =>
               dispatch({
                 type: 'COMPLETE_INSTALL',
                 payload: { isStandalone: true, existingRun: false },
@@ -76,7 +77,7 @@ export function renderInstallGate(
           chat,
         }}
       >
-        <InstallScreen />
+        <MissionBriefScreen />
       </Screen>
     </div>
   );

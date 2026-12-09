@@ -14,7 +14,6 @@ const meta: typeof Mobile.default = {
 export default meta;
 
 export const InstallGate = Mobile.InstallGate;
-export const WelcomeBriefing = Mobile.WelcomeBriefing;
 export const StarSystemHub = Mobile.StarSystemHub;
 export const SpaceportWelcome = Mobile.SpaceportWelcome;
 export const SpaceportJobBoard = Mobile.SpaceportJobBoard;
