@@ -211,10 +211,20 @@ function crashed(state: GameState): GameState {
   };
 }
 
+/** The attempt counts against the selected body, with the profile its course is built from. */
+function landerEntryContext(state: GameState): string {
+  const body = selectedBody(state);
+  return landerContext(body?.id ?? state.selectedBodyId ?? state.currentLocationId, {
+    kind: body?.kind ?? 'planet',
+    safety: body?.safety ?? 'Safe',
+  });
+}
+
 export const LANDER_BINDING = bindMinigame({
   kind: 'MINING_PROBE_LANDER',
   phase: 'MINING_PROBE_LANDER',
   assistThreshold: LANDER.D100_SUCCESS_THRESHOLD,
+  entryContext: landerEntryContext,
   sim: LANDER_SIM,
   configFor: landerConfigFor,
   solve: planLanding,
