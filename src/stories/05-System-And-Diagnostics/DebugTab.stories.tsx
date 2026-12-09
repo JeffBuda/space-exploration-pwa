@@ -68,3 +68,50 @@ export const Default: Story = {
     onToggleShowWipFeatures: () => {},
   },
 };
+
+export const WithMinigames: Story = {
+  name: 'With minigame tuning',
+  args: {
+    showWipFeatures: false,
+    minigameDebug: {
+      games: [
+        {
+          kind: 'MINING_PROBE_LANDER',
+          title: 'Mining Probe Lander',
+          tuned: true,
+          params: [
+            {
+              id: 'gravityPercent',
+              label: 'Gravity',
+              unit: '%',
+              min: 50,
+              max: 300,
+              default: 100,
+              value: 150,
+              effect: 'Higher pulls the probe down harder.',
+            },
+          ],
+        },
+        {
+          kind: 'SIGNAL_JAMMER',
+          title: 'Pirate Ambush',
+          tuned: false,
+          params: [
+            {
+              id: 'tolerancePercent',
+              label: 'Tolerance',
+              unit: '%',
+              min: 1,
+              max: 50,
+              default: 10,
+              value: 10,
+              effect: 'Higher locks on a looser match.',
+            },
+          ],
+        },
+      ],
+      onSetParam: () => {},
+      onReset: () => {},
+    },
+  },
+};

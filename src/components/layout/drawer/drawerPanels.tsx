@@ -5,6 +5,7 @@ import { ChatTab, type ChatTabProps } from './ChatTab';
 import { GameTab, type GameTabProps } from './GameTab';
 import { LogTab } from './LogTab';
 import { DebugTab } from './DebugTab';
+import type { MinigameDebugProps } from '@/lib/minigameDebug.types';
 import { AchievementsTab } from './AchievementsTab';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import type { AchievementsViewModel } from '@/lib/achievements';
@@ -82,6 +83,8 @@ export interface BottomDrawerTabData {
   energy?: number;
   /** Debug tab: handler for setting energy. */
   onSetEnergy?: (energy: number) => void;
+  /** Debug tab: the Minigames section (every game's parameters). */
+  minigameDebug?: MinigameDebugProps;
   /** Nav tab callbacks, wired to gameReducer by the shell. */
   onEditModeNodeTap?: (nodeId: string) => void;
   onClearRoute?: () => void;
@@ -139,6 +142,7 @@ function renderDebugPanel(data: BottomDrawerTabData) {
       energy={data.energy ?? 0}
       maxEnergy={data.maxEnergy ?? 100}
       onSetEnergy={data.onSetEnergy ?? noop}
+      minigameDebug={data.minigameDebug}
     />
   );
 }
