@@ -534,13 +534,18 @@ const write = (path, text) => {
   writeFileSync(path, text);
 };
 
-function npx(args, env = {}) {
-  const result = spawnSync('npx', args, {
+const LOCAL_BINS = {
+  vitest: 'node_modules/vitest/vitest.mjs',
+  prettier: 'node_modules/prettier/bin/prettier.cjs',
+};
+
+/** Runs an installed dev tool with the current Node, never through a PATH lookup. */
+function npx([tool, ...args], env = {}) {
+  const result = spawnSync(process.execPath, [resolve(LOCAL_BINS[tool]), ...args], {
     stdio: 'inherit',
-    shell: true,
     env: { ...process.env, ...env },
   });
-  if (result.status !== 0) throw new Error(`npx ${args.join(' ')} failed`);
+  if (result.status !== 0) throw new Error(`${tool} ${args.join(' ')} failed`);
 }
 
 function main(argv) {

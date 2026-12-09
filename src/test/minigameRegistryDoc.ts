@@ -1,6 +1,6 @@
 import type { MinigameBinding } from '@/engine/minigames/bind';
 
-const cell = (text: string): string => text.replace(/\|/g, '\\|');
+const cell = (text: string): string => text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
 
 function paramTable(binding: MinigameBinding): string {
   const rows = binding.params.map(
