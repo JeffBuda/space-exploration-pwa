@@ -5,9 +5,9 @@
 [**▶ Play it**](https://jeffbuda.github.io/space-exploration-pwa/) · [**Storybook**](https://jeffbuda.github.io/space-exploration-pwa/storybook/) · [Architecture](#architecture) · [AI-first development](#ai-first-development) · [CI pipeline](#the-ci-pipeline)
 
 <p align="center">
-  <img src="docs/readme/desktop-late-game-star-map.webp" alt="Desktop star map late in a run: 54 systems charted, ports and frontier systems marked, and a four-hop route plotted" width="100%" />
+  <img src="docs/readme/desktop-system-hub.webp" alt="Desktop command deck late in a run: the whole 54-system sector charted on the left, the current system's orbit view and cargo drawer on the right" width="100%" />
 </p>
-<p align="center"><sub>Late game on desktop: all 54 systems charted, 101 of 118 elements found, and a four-hop route plotted.</sub></p>
+<p align="center"><sub>Late game on desktop: all 54 systems charted and 101 of 118 elements found.</sub></p>
 
 It installs as a PWA (add it to your Home Screen), works offline, and saves to IndexedDB on your device. There is no account and no server.
 
@@ -68,10 +68,6 @@ Pirates and unsafe landings are short arcade interludes. Each one is a pure, det
 ## On desktop
 
 On a wide screen the same game becomes a command deck: the star map on the left, the system and action dock on the right, and the Cargo / StarBot / Log / Goals drawer underneath.
-
-<p align="center">
-  <img src="docs/readme/desktop-system-hub.webp" alt="Desktop command deck: star map with the whole sector on the left, orbit view of the current system and cargo drawer on the right" width="100%" />
-</p>
 
 <table>
   <tr>
