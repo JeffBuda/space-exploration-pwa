@@ -21,7 +21,7 @@ export function boardDestinations(
   state: Pick<GameState, 'activeContracts'>
 ): readonly string[] {
   const ids = [...listings, ...state.activeContracts].map((c) => c.destinationSystemId);
-  return [...new Set(ids)].sort();
+  return [...new Set(ids)].sort((a, b) => a.localeCompare(b));
 }
 
 /** Offered contracts as decision cards: CR/EN, feasibility, hold status. */
