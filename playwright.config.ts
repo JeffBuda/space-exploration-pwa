@@ -34,6 +34,7 @@ const APP_MATCH = [
   'tests/e2e/chat-keyboard.spec.ts',
   'tests/e2e/probes.spec.ts',
   'tests/e2e/market.spec.ts',
+  'tests/e2e/lane-intel.spec.ts',
   'tests/e2e/desktop-layout.spec.ts',
   'tests/e2e/desktop-button-width.spec.ts',
   'tests/e2e/desktop-a11y.spec.ts',

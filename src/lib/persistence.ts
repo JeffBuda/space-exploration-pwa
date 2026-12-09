@@ -12,7 +12,11 @@
  */
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
 import { deadlineBucketForSeconds } from '@/engine/contractEngine';
-import { withDiscoveryDefaults, withPirateDefaults } from '@/lib/saveMigrations';
+import {
+  withDiscoveryDefaults,
+  withLaneIntelDefaults,
+  withPirateDefaults,
+} from '@/lib/saveMigrations';
 
 const DB_NAME = 'space_idle_db';
 const STORE_NAME = 'gameState';
@@ -97,6 +101,12 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
   });
 }
 
+/** Bring a save from any earlier shape up to the current one. */
+function migrateSave(state: unknown): unknown {
+  const earlier = withProbeDefaults(withContractDefaults(state));
+  return withLaneIntelDefaults(withDiscoveryDefaults(withPirateDefaults(earlier)));
+}
+
 /**
  * Accept a stored run only when it still matches the current save shape. Legacy
  * saves (e.g. missing `scannedSystemIds` or universe fields) resolve to null so
@@ -105,9 +115,7 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
 function toValidPersistedRun(value: unknown): PersistedRun | null {
   const run = value as { state?: unknown; lastTimestampMs?: unknown } | null | undefined;
   if (run === null || run === undefined || typeof run !== 'object') return null;
-  const state = withDiscoveryDefaults(
-    withPirateDefaults(withProbeDefaults(withContractDefaults(run.state)))
-  );
+  const state = migrateSave(run.state);
   return isValidGameState(state) && isValidTimestamp(run.lastTimestampMs)
     ? ({ ...run, state } as PersistedRun)
     : null;
@@ -193,11 +201,7 @@ export function importSave(json: string): PersistedRun | null {
   if (parsed === null || typeof parsed !== 'object') return null;
   const migrated = {
     ...parsed,
-    state: withDiscoveryDefaults(
-      withPirateDefaults(
-        withProbeDefaults(withContractDefaults((parsed as { state?: unknown }).state))
-      )
-    ),
+    state: migrateSave((parsed as { state?: unknown }).state),
   };
   return isValidSavePayload(migrated) ? migrated : null;
 }
@@ -262,6 +266,8 @@ function isValidProbeState(state: Partial<GameState>): boolean {
     isWholeCount(probes.recon) &&
     isWholeCount(probes.survey) &&
     isStringArray(state.probeChartedEdgeIds) &&
+    isStringArray(state.knownPirateEdgeIds) &&
+    isStringArray(state.knownClearEdgeIds) &&
     Array.isArray(state.activeProbes) &&
     state.activeProbes.every(isActiveProbeShape) &&
     (state.latestRetiredProbeNotice === null ||

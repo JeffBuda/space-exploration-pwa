@@ -14,6 +14,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/app/codexView.ts`
 - `src/app/LanderContainer.tsx`
 - `src/app/discoveryView.ts`
+- `src/app/laneIntelView.ts`
 - `src/app/nextStrip.ts`
 - `src/app/objectiveCopy.ts`
 - `src/app/PirateEncounterContainer.tsx`
@@ -106,6 +107,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/map/RecenterButton.tsx`
 - `src/components/map/RouteEdge.tsx`
 - `src/components/map/RouteEdgeLayer.tsx`
+- `src/components/map/RouteEdgeParts.tsx`
 - `src/components/map/StarCoreCircle.tsx`
 - `src/components/map/StarMapCanvas.tsx`
 - `src/components/map/StarNodeLabel.tsx`
@@ -162,6 +164,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/gameStateMachine.transitions.ts`
 - `src/engine/gameStateMachine.ts`
 - `src/engine/gameStateMachine.types.ts`
+- `src/engine/laneIntel.ts`
 - `src/engine/mapTypes.ts`
 - `src/engine/milestoneTracker.ts`
 - `src/engine/minigames/bind.ts`
@@ -180,6 +183,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/offlineProgression.ts`
 - `src/engine/pirates.ts`
 - `src/engine/probe.types.ts`
+- `src/engine/probeDiscovery.ts`
 - `src/engine/probeEngine.ts`
 - `src/engine/routeEngine.ts`
 - `src/engine/starMapDiscovery.ts`
@@ -498,6 +502,16 @@ export type GameAction = | { type: 'COMPLETE_INSTALL'; payload: { isStandalone: 
 export type GameDispatch = (action: GameAction) => void;
 ```
 
+### `src/engine/laneIntel.ts`
+
+```ts
+export type LaneRisk = 'pirated' | 'clear' | 'unknown';
+export function laneRisk(state: LaneIntel, edgeId: string): LaneRisk { … }
+export function learnAmbush(state: GameState, hop: ActiveHop): GameState { … }
+export function learnHopCompleted(state: GameState, hop: ActiveHop): GameState { … }
+export function learnProbeFlight( intel: LaneIntel, edge: { readonly id: string; readonly hasPirates: boolean } ): LaneIntel { … }
+```
+
 ### `src/engine/mapTypes.ts`
 
 ```ts
@@ -685,6 +699,7 @@ export function resolveOfflineProgression( state: GameState, nowMs: number, last
 ```ts
 export const PIRATE_TOLL_FRACTION = 0.5;
 export const PIRATE_EDGE_RATE = { safe: 0.12, unsafe: 0.3 } as const;
+export function findLaneEdge( edges: readonly RouteEdge[], a: string, b: string ): RouteEdge | undefined { … }
 export function isAmbushPending(state: GameState): boolean { … }
 export function computePirateToll( cargo: Readonly<Record<string, number>> ): Readonly<Record<string, number>> { … }
 ```
@@ -698,6 +713,14 @@ export type ProbeRetireReason = 'out_of_range' | 'dead_end';
 export interface ProbeSpec { readonly name: string; readonly costCredits: number; readonly maxRangeLY: number; readonly secondsPerLY: number; readonly scansSystems: boolean; }
 export interface ActiveProbe { readonly id: string; readonly tierId: ProbeTierId; readonly direction: ProbeDirection; readonly originNodeId: string; readonly currentNodeId: string; readonly legToNodeI …
 export interface RetiredProbeNotice { readonly id: string; readonly tierId: ProbeTierId; readonly direction: ProbeDirection; readonly systemsRevealedCount: number; readonly lastSystemId: string; reado …
+export interface ProbeArrival { readonly atSeconds: number; readonly probeIndex: number; readonly tierId: ProbeTierId; readonly nodeId: string; readonly edgeId: string; }
+```
+
+### `src/engine/probeDiscovery.ts`
+
+```ts
+export interface DiscoverySlice { readonly revealedNodeIds: readonly string[]; readonly scannedSystemIds: readonly string[]; readonly universeNodes: Readonly<Record<string, StarNode>>; readonly probeC …
+export function applyArrival( world: Pick<GameState, 'universeEdges'>, charted: DiscoverySlice, arrival: ProbeArrival, scansSystems: boolean ): DiscoverySlice { … }
 ```
 
 ### `src/engine/probeEngine.ts`

@@ -6,6 +6,8 @@ import { RouteEdge as RouteEdgeView } from './RouteEdge';
 
 export interface RouteEdgeLayerProps {
   edges: RouteEdge[];
+  /** Lanes known to be pirated; every other lane draws as plain. */
+  piratedEdgeIds?: readonly string[];
   nodes: Record<string, StarNode>;
   /** The ship's current location: Hop 1 always starts here. */
   currentLocationId: string;
@@ -48,6 +50,7 @@ const travelMinutesFor = (distanceLY: number): number =>
 
 export function RouteEdgeLayer({
   edges,
+  piratedEdgeIds = [],
   nodes,
   currentLocationId,
   activeRoute,
@@ -68,6 +71,7 @@ export function RouteEdgeLayer({
             edge={edge}
             nodes={nodes}
             isActive={hopNumber > 0}
+            isPirated={piratedEdgeIds.includes(edge.id)}
             hopNumber={hopNumber}
             travelMinutes={travelMinutesFor(edge.distanceLY)}
             showLabels={showLabels}

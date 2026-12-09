@@ -26,6 +26,8 @@ export interface StarMapCanvasProps {
   mode: MapInteractionMode;
   inspectedNodeId: string | null;
   activeTransit?: ActiveTransitVisual | null;
+  /** Lanes the player knows are pirated (earned intel only); drawn red-dashed. */
+  piratedEdgeIds?: readonly string[];
   /** Unmanned probes in flight, drawn as telemetry markers. */
   probeMarkers?: readonly ProbeMarkerView[];
   onModeChange: (mode: MapInteractionMode) => void;
@@ -47,6 +49,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     inspectedNodeId,
     activeTransit = null,
     probeMarkers = [],
+    piratedEdgeIds = [],
     onModeChange,
     onEditModeNodeTap,
     onInfoModeNodeTap,
@@ -112,6 +115,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
         <g data-testid="star-map-scene">
           <RouteEdgeLayer
             edges={edges}
+            piratedEdgeIds={piratedEdgeIds}
             nodes={nodes}
             currentLocationId={currentLocationId}
             activeRoute={activeRoute}

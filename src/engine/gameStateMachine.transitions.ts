@@ -57,6 +57,8 @@ export function resetNewRun(state: GameState): GameState {
     revealedNodeIds: universe.revealedNodeIds,
     scannedSystemIds: universe.scannedSystemIds,
     probeChartedEdgeIds: [],
+    knownPirateEdgeIds: [],
+    knownClearEdgeIds: [],
     probes: DEFAULT_PROBE_INVENTORY,
     activeProbes: [],
     latestRetiredProbeNotice: null,

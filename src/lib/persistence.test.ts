@@ -272,6 +272,20 @@ describe('importSave', () => {
     expect(restored?.state.probeChartedEdgeIds).toEqual([]);
   });
 
+  it('migrates an export from before pirate lane intel (no known lanes)', () => {
+    const { knownPirateEdgeIds, knownClearEdgeIds, ...legacy } = baseState();
+    const restored = importSave(validPayload(legacy as unknown as GameState));
+    expect(restored?.state.knownPirateEdgeIds).toEqual([]);
+    expect(restored?.state.knownClearEdgeIds).toEqual([]);
+  });
+
+  it('keeps known lanes through an export and import', () => {
+    const state = { ...baseState(), knownPirateEdgeIds: ['a~b'], knownClearEdgeIds: ['b~c'] };
+    const restored = importSave(validPayload(state));
+    expect(restored?.state.knownPirateEdgeIds).toEqual(['a~b']);
+    expect(restored?.state.knownClearEdgeIds).toEqual(['b~c']);
+  });
+
   it('migrates an export from the evasion-meter era (no minigame state)', () => {
     const { minigames, ...current } = baseState();
     expect(minigames).toEqual(INITIAL_MINIGAMES);
@@ -362,6 +376,8 @@ describe('importSave', () => {
     ['an active probe of an unknown tier', { activeProbes: [{ id: 'p', tierId: 'warp' }] }],
     ['a malformed retirement notice', { latestRetiredProbeNotice: { id: 5 } }],
     ['a non-array charted-edge list', { probeChartedEdgeIds: 'sol~b' }],
+    ['a non-array known-pirated list', { knownPirateEdgeIds: 'a~b' }],
+    ['a non-string known-clear lane', { knownClearEdgeIds: [7] }],
   ])('rejects a save with %s', (_label, patch) => {
     const state = { ...baseState(), ...patch } as unknown as GameState;
     expect(importSave(validPayload(state))).toBeNull();

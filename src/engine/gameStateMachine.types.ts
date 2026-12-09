@@ -186,6 +186,10 @@ export interface GameState {
   minigames: MinigamesState;
   /** Seconds accrued toward the current extraction cycle (LANDED_MINING phase). */
   miningProgressSeconds: number;
+  /** Lanes that ambushed the player or that a probe found pirated. */
+  knownPirateEdgeIds: readonly string[];
+  /** Lanes the player flew from a non-Sol system without an ambush, or that a probe found clear. */
+  knownClearEdgeIds: readonly string[];
   /** The latest first-time element discovery, until acknowledged. Absent in older saves. */
   lastDiscovery?: DiscoveryRecord | null;
 }

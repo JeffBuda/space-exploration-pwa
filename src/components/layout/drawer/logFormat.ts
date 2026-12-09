@@ -14,7 +14,11 @@ export type { LogCategory, LogEntry, LogNames, RawLogEntry } from './logTypes';
 export { LOG_CATEGORY_LABELS } from './logTypes';
 
 /** Fallback names for entries whose ids can no longer be resolved. */
-export const PLAIN_LOG_NAMES: LogNames = { system: (id) => id, body: (id) => id };
+export const PLAIN_LOG_NAMES: LogNames = {
+  system: (id) => id,
+  body: (id) => id,
+  lane: (id) => id.split('--').join('–'),
+};
 
 /** Name lookups backed by the run's universe (bodies are indexed once, on first use). */
 export function createLogNames(
@@ -22,8 +26,10 @@ export function createLogNames(
   bodiesBySystem: Readonly<Record<string, readonly Pick<CelestialBody, 'id' | 'name'>[]>>
 ): LogNames {
   let bodyNames: Map<string, string> | undefined;
+  const system = (id: string): string => lookup(systems, id)?.name ?? id;
   return {
-    system: (id) => lookup(systems, id)?.name ?? id,
+    system,
+    lane: (id) => id.split('--').map(system).join('–'),
     body: (id) => {
       bodyNames ??= new Map(
         Object.values(bodiesBySystem).flatMap((bodies) => bodies.map((b) => [b.id, b.name]))

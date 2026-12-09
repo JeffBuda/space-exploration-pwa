@@ -8,6 +8,7 @@
  * timestamps are passed in explicitly. The input `GameState` is never mutated;
  * arrays are only read or copied via `slice` / spread.
  */
+import { learnHopCompleted } from './laneIntel';
 import type { ExpiredContractNotice, GameState } from './gameStateMachine.types';
 import { GAME_CONSTANTS } from './constants';
 import { applyArrivalDiscovery } from './starMapDiscovery';
@@ -202,6 +203,7 @@ export function resolveOfflineProgression(
             isMultiHopRouteCompletion(state.activeRoute, state.routeLegsDone)
           ),
         };
+        next = learnHopCompleted(next, hop);
         summary.arrivedAt = hop.toNodeId;
         // Passive solar regen for any idle time left after arrival.
         const idleAfterArrival = elapsedSeconds - hop.remainingSeconds;

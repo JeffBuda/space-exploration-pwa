@@ -90,6 +90,8 @@ export interface BottomDrawerTabData {
   /** False until the current system is scanned (drives the Scan System CTA). */
   isCurrentSystemScanned?: boolean;
   onScanSystem?: () => void;
+  /** Nav tab: lanes the player knows are pirated (never the seeded truth). */
+  piratedEdgeIds?: readonly string[];
   /** Nav tab: Launch Probe control and in-flight probe markers. */
   probeLaunch?: ProbeLaunchView;
   probeMarkers?: readonly ProbeMarkerView[];
@@ -102,6 +104,7 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
     <NavTab
       nodes={data.nodes}
       edges={data.edges}
+      piratedEdgeIds={data.piratedEdgeIds}
       currentLocationId={data.currentLocationId}
       activeRoute={data.activeRoute}
       currentEnergy={data.currentEnergy}

@@ -120,6 +120,14 @@ function assertInvariants(state: GameState, label: string): void {
   for (const id of state.probeChartedEdgeIds) {
     expect(laneIds.has(id), `${ctx} probe-charted lane ${id} exists`).toBe(true);
   }
+  for (const id of [...state.knownPirateEdgeIds, ...state.knownClearEdgeIds]) {
+    expect(laneIds.has(id), `${ctx} known lane ${id} exists`).toBe(true);
+  }
+  const knownPirated = new Set(state.knownPirateEdgeIds);
+  expect(
+    state.knownClearEdgeIds.some((id) => knownPirated.has(id)),
+    `${ctx} no lane is known both pirated and clear`
+  ).toBe(false);
   for (const tier of ['recon', 'survey'] as const) {
     expect(Number.isInteger(state.probes[tier]), `${ctx} ${tier} count integer`).toBe(true);
     expect(state.probes[tier], `${ctx} ${tier} count >= 0`).toBeGreaterThanOrEqual(0);
