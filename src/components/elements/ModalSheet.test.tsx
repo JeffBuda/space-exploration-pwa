@@ -50,6 +50,22 @@ describe('ModalSheet', () => {
     expect(onSecondaryAction).toHaveBeenCalledTimes(1);
   });
 
+  it('disables the primary button when primaryActionDisabled is set', async () => {
+    const onPrimaryAction = vi.fn();
+    render(
+      <ModalSheet
+        open={true}
+        primaryActionLabel="Buy"
+        primaryActionDisabled
+        onPrimaryAction={onPrimaryAction}
+      />
+    );
+    const buy = screen.getByRole('button', { name: 'Buy' });
+    expect(buy).toBeDisabled();
+    await userEvent.click(buy);
+    expect(onPrimaryAction).not.toHaveBeenCalled();
+  });
+
   it('does not render primary button when primaryActionLabel is empty string', () => {
     render(<ModalSheet open={true} primaryActionLabel="" onPrimaryAction={vi.fn()} />);
     expect(screen.queryByRole('button', { name: /confirm/i })).not.toBeInTheDocument();
