@@ -33,6 +33,9 @@ export interface MinigameTransition {
   readonly on: string;
 }
 
+/** Parameter values by `ParamSpec.id`. */
+export type Params = Readonly<Record<string, number>>;
+
 /** The minigame the player is in right now. `key` seeds its config; `attempt` salts it. */
 export interface ActiveMinigame {
   readonly kind: MinigameKind;
@@ -40,6 +43,8 @@ export interface ActiveMinigame {
   readonly attempt: number;
   /** What the attempt is for (a lane, a body); counts attempts apart. Absent in older saves. */
   readonly context?: string;
+  /** The parameter values fixed when the run started; replay uses these, never live settings. Absent in older saves, which means the defaults. */
+  readonly params?: Params;
 }
 
 /** A deterministic d100 assist roll (1..100). */

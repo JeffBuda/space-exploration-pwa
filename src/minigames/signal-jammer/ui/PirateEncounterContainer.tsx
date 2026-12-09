@@ -73,7 +73,7 @@ export function PirateEncounterContainer({
       stakes={stakes}
       wave={waveToHz(config.wave)}
       tuning={tuning}
-      locks={jammerLocks(config.wave, sim)}
+      locks={jammerLocks(config.wave, sim, config.tolerancePercent)}
       remainingSeconds={(JAMMER_MAX_STEPS - sim.step) / MINIGAME.STEPS_PER_SECOND}
       onTune={onTune}
       onStep={onStep}

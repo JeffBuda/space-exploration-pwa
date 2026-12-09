@@ -28,6 +28,19 @@ function repairAttempts(value: unknown): Readonly<Record<string, number>> {
   ) as Record<string, number>;
 }
 
+const isWholeNumber = (value: unknown): boolean =>
+  typeof value === 'number' && Number.isInteger(value);
+
+const isParams = (value: unknown): boolean =>
+  isRecord(value) && Object.values(value).every(isWholeNumber);
+
+/** An active run whose saved parameters are not whole numbers falls back to the defaults. */
+function repairActive(active: UnknownRecord): UnknownRecord {
+  return active.params === undefined || isParams(active.params)
+    ? active
+    : omitKey(active, 'params');
+}
+
 interface RepairedMinigames {
   readonly minigames: UnknownRecord;
   /** An active run existed but its game is unknown. */
@@ -48,7 +61,7 @@ function repairMinigames(kinds: KnownKinds, minigames: unknown): RepairedMinigam
     minigames: {
       ...minigames,
       attempts: repairAttempts(minigames.attempts),
-      active: active ? minigames.active : null,
+      active: active && isRecord(minigames.active) ? repairActive(minigames.active) : null,
       lastAssist: isRecord(minigames.lastAssist) ? minigames.lastAssist : null,
       ...(minigames.lastResult === undefined
         ? {}
@@ -80,6 +93,7 @@ export function isValidMinigamesState(value: unknown, kinds: KnownKinds): boolea
   return (
     isRecord(active) &&
     isKnownKind(kinds, active.kind) &&
+    (active.params === undefined || isParams(active.params)) &&
     typeof active.key === 'string' &&
     Number.isInteger(active.attempt)
   );

@@ -32,6 +32,25 @@ describe('landerProfileOf', () => {
   });
 });
 
+describe('landerConfigFor params', () => {
+  const key = keyFor(PROFILES[0], 5);
+
+  it('equals the untuned course at the default params', () => {
+    expect(landerConfigFor(key, { gravityPercent: 100, safeSpeedPercent: 100 })).toEqual(
+      landerConfigFor(key)
+    );
+  });
+
+  it('scales gravity and the safe speeds and leaves the terrain alone', () => {
+    const base = landerConfigFor(key);
+    const tuned = landerConfigFor(key, { gravityPercent: 200, safeSpeedPercent: 50 });
+    expect(tuned.gravityStep).toBe(base.gravityStep * 2);
+    expect(tuned.safeMaxVy).toBe(Math.round(base.safeMaxVy / 2));
+    expect(tuned.safeMaxVx).toBe(Math.round(base.safeMaxVx / 2));
+    expect(tuned.terrain).toEqual(base.terrain);
+  });
+});
+
 describe('landerConfigFor', () => {
   it('is deterministic and varies by seed', () => {
     const a = keyFor(PROFILES[0], 1);

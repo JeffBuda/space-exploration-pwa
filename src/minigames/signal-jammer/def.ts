@@ -1,6 +1,9 @@
 /** Signal Jammer's seeded config and its binding into the minigame framework. */
 import { createScopedRng, randomIntInclusive, type SeededRng } from '@/engine/codexNaming';
 import { SIGNAL_JAMMER } from './constants';
+import { resolveParams } from '@/engine/minigames/params';
+import type { Params } from '@/engine/minigames/minigame.types';
+import { SIGNAL_JAMMER_PARAMS } from './params';
 import { bumpMilestone } from '@/engine/milestoneTracker';
 import { bindMinigame } from '@/engine/minigames/bind';
 import { JAMMER_AXES, SIGNAL_JAMMER_SIM } from './sim';
@@ -19,14 +22,17 @@ function drawOnGrid(rng: SeededRng, axis: TargetAxis): number {
   return axis.targetMin + randomIntInclusive(rng, 0, steps) * axis.step;
 }
 
-/** The carrier wave of the attempt identified by `key`. */
-export function jammerConfigFor(key: string): JammerConfig {
+const DEFAULT_PARAMS = resolveParams(SIGNAL_JAMMER_PARAMS);
+
+/** The carrier wave of the attempt identified by `key`, under `params` (the defaults when absent). */
+export function jammerConfigFor(key: string, params: Params = DEFAULT_PARAMS): JammerConfig {
   const rng = createScopedRng(key, WAVE_SALT);
   return {
     wave: {
       frequencyTenths: drawOnGrid(rng, JAMMER_AXES.frequency),
       periodMs: drawOnGrid(rng, JAMMER_AXES.period),
     },
+    tolerancePercent: resolveParams(SIGNAL_JAMMER_PARAMS, params).tolerancePercent,
   };
 }
 
@@ -35,6 +41,7 @@ export const SIGNAL_JAMMER_BINDING = bindMinigame({
   phase: 'PIRATE_ENCOUNTER',
   assistThreshold: SIGNAL_JAMMER.D100_SUCCESS_THRESHOLD,
   sim: SIGNAL_JAMMER_SIM,
+  params: SIGNAL_JAMMER_PARAMS,
   configFor: jammerConfigFor,
   solve: (config) => [{ step: 0, input: config.wave }],
   onWin: (state) => ({

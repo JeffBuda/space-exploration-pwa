@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createInitialGameState } from './gameStateMachine';
 import type { GameState } from './gameStateMachine.types';
 import { MINIGAME_DEFS } from '@/minigames';
+import { jammerConfigFor } from '@/minigames/signal-jammer/def';
 import { deepFreeze } from '@/test/deepFreeze';
 import { gameReducer } from '@/game/gameReducer';
 
@@ -27,8 +28,29 @@ describe('minigame session', () => {
       key: 's1::SIGNAL_JAMMER::a>b::1',
       attempt: 1,
       context: 'a>b',
+      params: { tolerancePercent: 10 },
     });
     expect(first.minigames.attempts).toEqual({ 'SIGNAL_JAMMER::a>b': 1 });
+  });
+
+  it('judges a run under the params it started with, not the live defaults', () => {
+    const live = ambushed('s1');
+    const key = live.minigames.active?.key ?? '';
+    const { wave } = jammerConfigFor(key);
+    const nearMiss = {
+      steps: 60,
+      events: [{ step: 0, input: [wave.frequencyTenths + 3, wave.periodMs + 50] }],
+    };
+    const submit = (params?: Record<string, number>) => {
+      const active = live.minigames.active;
+      const state = active
+        ? { ...live, minigames: { ...live.minigames, active: { ...active, params } } }
+        : live;
+      return gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log: nearMiss } });
+    };
+    expect(submit({ tolerancePercent: 50 }).gamePhase).toBe('IN_TRANSIT');
+    expect(submit({ tolerancePercent: 1 }).gamePhase).toBe('PIRATE_LOSS');
+    expect(submit(undefined).gamePhase).toBe(submit({ tolerancePercent: 10 }).gamePhase);
   });
 
   it('a retry of the same lane is a new attempt with a new key and carrier', () => {

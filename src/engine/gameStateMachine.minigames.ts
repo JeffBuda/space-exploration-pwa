@@ -40,6 +40,7 @@ export function beginMinigame(
         key: `${state.originalSeed}::${counter}::${attempt}`,
         attempt,
         context: where,
+        params: binding.defaultParams,
       },
       lastAssist: null,
       lastResult: null,
@@ -85,7 +86,7 @@ export function handleMinigameSubmit(
   if (action.type !== 'MINIGAME_SUBMIT' || !active) return state;
   const binding = env.minigames.get(active.kind);
   if (state.gamePhase !== binding?.phase) return state;
-  const { won, finalMode } = binding.judge(active.key, action.payload.log);
+  const { won, finalMode } = binding.judge(active.key, action.payload.log, active.params);
   return settle(env, state, active.kind, won, finalMode);
 }
 

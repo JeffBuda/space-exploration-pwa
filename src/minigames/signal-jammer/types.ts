@@ -7,6 +7,8 @@ export interface JammerWave {
 
 export interface JammerConfig {
   readonly wave: JammerWave;
+  /** Each axis must land within this percentage of the carrier. */
+  readonly tolerancePercent: number;
 }
 
 export type JammerMode = 'TUNING' | 'JAMMED' | 'TIMED_OUT';
