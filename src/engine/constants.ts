@@ -63,6 +63,8 @@ export const MINIGAME = {
   STEPS_PER_SECOND: 60,
   MAX_LOG_EVENTS: 2048,
   MAX_INPUT_VALUES: 4,
+  /** A finger cannot log faster than this; the contract's worst-case stream uses it. */
+  MAX_INPUTS_PER_SECOND: 15,
 } as const;
 
 /**

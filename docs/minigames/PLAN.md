@@ -30,8 +30,8 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | A1  | **Δ** Persistence round trip                       | `mg/a1-persistence-roundtrip` | P2         | DRAFT   | #122 |
 | A2  | Determinism lint scope                             | `mg/a2-determinism-lint`      | A1         | DRAFT   | #123 |
 | A3  | Boundary scope                                     | `mg/a3-boundary-scope`        | A2         | DRAFT   | #125 |
-| A4  | Runner finish-once                                 | `mg/a4-runner-finish-once`    | A3         | DRAFT   |      |
-| A5  | **Δ** Input budget                                 | `mg/a5-input-budget`          | A4         | PLANNED |      |
+| A4  | Runner finish-once                                 | `mg/a4-runner-finish-once`    | A3         | DRAFT   | #126 |
+| A5  | **Δ** Input budget                                 | `mg/a5-input-budget`          | A4         | DRAFT   |      |
 | A6  | Coverage ratchets                                  | `mg/a6-coverage-ratchets`     | A5         | PLANNED |      |
 | A7  | Golden guard and `minigames:check`                 | `mg/a7-golden-and-check`      | A6         | PLANNED |      |
 | B1  | Thread the registry                                | `mg/b1-thread-registry`       | A7         | PLANNED |      |

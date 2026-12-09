@@ -5,7 +5,7 @@
  * submitted log, so a run and its replay cannot drift apart.
  */
 import type { MinigameInputEvent, MinigameLog } from './minigame.types';
-import type { MinigameSim, SimState } from './minigame.sim.types';
+import type { InputBudget, MinigameSim, SimState } from './minigame.sim.types';
 
 export interface MinigameRun<S extends SimState> {
   readonly state: S;
@@ -21,14 +21,19 @@ export function startRun<C, S extends SimState, I>(
   return { state: sim.init(config), events: [], pending: null };
 }
 
-/** Logs `input` for the step about to run (replacing an earlier input at the same step). */
+/**
+ * Logs `input` for the step about to run (replacing an earlier input at the same step). With a
+ * `budget`, input that is too wide, or would add an event past the budget, is not recorded.
+ */
 export function inputRun<S extends SimState>(
   run: MinigameRun<S>,
-  input: readonly number[]
+  input: readonly number[],
+  budget?: InputBudget
 ): MinigameRun<S> {
   const step = run.state.step;
   const last = run.events.at(-1);
   const kept = last?.step === step ? run.events.slice(0, -1) : run.events;
+  if (budget && (input.length > budget.arity || kept.length >= budget.maxEvents)) return run;
   return { ...run, events: [...kept, { step, input }], pending: input };
 }
 
