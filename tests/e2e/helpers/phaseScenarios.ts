@@ -5,6 +5,7 @@
  */
 import type { Page } from '@playwright/test';
 import { MINIGAME_DEFS, jammerConfigFor, landerContext } from '../../../src/game/minigameFixtures';
+import { landerCourse } from '../../../src/minigames/mining-probe-lander/def';
 import type { GameState } from '../../../src/lib/universe';
 import {
   buildSeedState,
@@ -43,7 +44,14 @@ export const LANDER_KEY = `e2e::MINING_PROBE_LANDER::${LANDER_CONTEXT}::1`;
 /** An active Mining Probe Lander run on the Unsafe body; the key fixes its course and d100. */
 export const LANDER_RUN: GameState['minigames'] = {
   attempts: {},
-  active: { kind: 'MINING_PROBE_LANDER', key: LANDER_KEY, attempt: 1, context: LANDER_CONTEXT },
+  active: {
+    kind: 'MINING_PROBE_LANDER',
+    key: LANDER_KEY,
+    attempt: 1,
+    context: LANDER_CONTEXT,
+    subject: UNSAFE.body.id,
+    course: landerCourse(UNSAFE.body),
+  },
   lastAssist: null,
 };
 
