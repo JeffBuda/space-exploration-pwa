@@ -23,11 +23,13 @@ export const PLAIN_LOG_NAMES: LogNames = {
 /** Name lookups backed by the run's universe (bodies are indexed once, on first use). */
 export function createLogNames(
   systems: Readonly<Record<string, Pick<StarNode, 'name'>>>,
-  bodiesBySystem: Readonly<Record<string, readonly Pick<CelestialBody, 'id' | 'name'>[]>>
+  bodiesBySystem: Readonly<Record<string, readonly Pick<CelestialBody, 'id' | 'name'>[]>>,
+  minigameLog?: LogNames['minigameLog']
 ): LogNames {
   let bodyNames: Map<string, string> | undefined;
   const system = (id: string): string => lookup(systems, id)?.name ?? id;
   return {
+    minigameLog,
     system,
     lane: (id) => id.split('--').map(system).join('–'),
     body: (id) => {

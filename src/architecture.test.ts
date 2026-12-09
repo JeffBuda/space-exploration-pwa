@@ -18,8 +18,7 @@ import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { FEATURE_REGISTRY } from '@/lib/featureFlags';
 import { resolveHudTitle } from '@/lib/hudTitle';
-import { lookup } from '@/lib/records';
-import { MINIGAME_UIS } from '@/minigames/ui.index';
+import { presentationOf } from '@/game/minigamePresentation';
 import { deepFreeze } from '@/test/deepFreeze';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
@@ -112,7 +111,7 @@ describe('GamePhase wiring', () => {
       hopFromName: state.universeNodes.sol?.name,
       hopToName: state.universeNodes[SOL_NEIGHBOR]?.name,
       bodyName: SAFE_BODY?.name,
-      minigameTitle: lookup(MINIGAME_UIS, state.minigames.active?.kind ?? '')?.title,
+      minigameTitle: presentationOf(state.minigames.active?.kind ?? '')?.title,
     });
     expect(markup, `${phase} screen shows its HUD title`).toContain(escapeHtml(title));
   });

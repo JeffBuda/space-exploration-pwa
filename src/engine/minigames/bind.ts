@@ -18,6 +18,8 @@ import type {
   RunSetup,
 } from './minigame.types';
 import type { InputBudget, MinigameSim, SimState } from './minigame.sim.types';
+import { applyOutcome } from './outcome';
+import type { MinigameOutcomes, MinigamePresentation } from './outcome.types';
 import { resolveParams, type ParamSpec } from './params';
 import { normalizeLog, replay, replayTo } from './replay';
 
@@ -36,7 +38,7 @@ export interface MinigameEntry {
   readonly course?: Course;
 }
 
-export interface MinigameDef<C, S extends SimState, I> {
+interface MinigameDefBase<C, S extends SimState, I> {
   readonly kind: MinigameKind;
   readonly phase: GamePhase;
   /** An assist roll at or above this wins. */
@@ -57,11 +59,23 @@ export interface MinigameDef<C, S extends SimState, I> {
   readonly configFor: (key: string, params: Params, course: Course | undefined) => C;
   /** The oracle: inputs that win the attempt (used by the bot and the tests). */
   readonly solve: (config: C) => readonly PlannedInput<I>[];
-  /** The phase change and rewards of winning (the reducer has already cleared the active run). */
-  readonly onWin: (state: GameState) => GameState;
-  /** The phase change and costs of losing (the reducer has already cleared the active run). */
-  readonly onLose: (state: GameState) => GameState;
+  /** What the player reads about the game: the HUD title and the Log lines. */
+  readonly presentation?: MinigamePresentation;
 }
+
+/**
+ * How a win and a loss end. Declare `outcomes` as data; a game whose ending cannot be said in the
+ * closed `Effect` vocabulary writes `onWin` and `onLose` by hand (the reducer has cleared the active run).
+ */
+type OutcomeRules =
+  | { readonly outcomes: MinigameOutcomes; readonly onWin?: undefined; readonly onLose?: undefined }
+  | {
+      readonly outcomes?: undefined;
+      readonly onWin: (state: GameState) => GameState;
+      readonly onLose: (state: GameState) => GameState;
+    };
+
+export type MinigameDef<C, S extends SimState, I> = MinigameDefBase<C, S, I> & OutcomeRules;
 
 export interface MinigameBinding {
   readonly kind: MinigameKind;
@@ -72,6 +86,7 @@ export interface MinigameBinding {
   readonly traits: PhaseTraits;
   readonly entry?: (state: GameState) => MinigameEntry;
   readonly startable?: (state: GameState) => boolean;
+  readonly presentation?: MinigamePresentation;
   readonly onWin: (state: GameState) => GameState;
   readonly onLose: (state: GameState) => GameState;
   readonly transitions: readonly MinigameTransition[];
@@ -99,8 +114,9 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
     traits: def.traits,
     entry: def.entry,
     startable: def.startable,
-    onWin: def.onWin,
-    onLose: def.onLose,
+    presentation: def.presentation,
+    onWin: def.outcomes ? (state) => applyOutcome(state, def.outcomes.win) : def.onWin,
+    onLose: def.outcomes ? (state) => applyOutcome(state, def.outcomes.lose) : def.onLose,
     transitions: sim.transitions,
     maxSteps: sim.maxSteps,
     inputBudget: sim.inputBudget,

@@ -299,9 +299,7 @@ describe('time-driven entries read from the diff', () => {
       message: 'Pirates marked on lane Sol–Kepler',
       category: 'pirates',
     });
-    expect(
-      tick({ stateDiff: diff, fromPhase: 'IN_TRANSIT', toPhase: 'PIRATE_ENCOUNTER' })?.message
-    ).toContain('Pirates intercepted you');
+    expect(tick({ stateDiff: diff, fromPhase: 'IN_TRANSIT', toPhase: 'MINIGAME' })).toBeNull();
     const unchanged = { knownPirateEdgeIds: { prev: ['kep--arc'], next: ['kep--arc'] } };
     expect(tick({ stateDiff: unchanged })).toBeNull();
     const first = { knownPirateEdgeIds: { prev: undefined, next: ['kep--arc'] } };
@@ -309,27 +307,11 @@ describe('time-driven entries read from the diff', () => {
     expect(tick({ stateDiff: { knownPirateEdgeIds: { prev: [], next: 'x' } } })).toBeNull();
   });
 
-  it('pirate ambush lines', () => {
-    const hop = { locationId: 'sol', selectedBodyId: null, hopFromId: 'sol', hopToId: 'arc' };
-    expect(tick({ fromPhase: 'IN_TRANSIT', toPhase: 'MINIGAME', context: hop })).toMatchObject({
-      message: 'Pirates intercepted you on the way to Arcturus',
-      category: 'pirates',
-    });
-    expect(
-      tick({ fromPhase: 'IN_TRANSIT', toPhase: 'MINIGAME', context: undefined })?.message
-    ).toBe('Pirates intercepted you on the way to its destination');
+  it('the pirates overpowering you, and no line for a plain departure', () => {
     expect(tick({ fromPhase: 'MINIGAME', toPhase: 'PIRATE_LOSS' })).toMatchObject({
       message: 'The pirates overpowered you',
       category: 'pirates',
     });
-    expect(
-      msg({
-        action: { type: 'SET_JAMMER_TUNING', payload: { comboTier: 3 } },
-        fromPhase: 'MINIGAME',
-        toPhase: 'IN_TRANSIT',
-        context: hop,
-      })?.message
-    ).toBe('Evaded the pirates, resuming the hop to Arcturus');
     expect(tick({ fromPhase: 'SPACEPORT_WELCOME', toPhase: 'IN_TRANSIT' })).toBeNull();
   });
 
@@ -350,22 +332,6 @@ describe('time-driven entries read from the diff', () => {
     });
     expect(empty?.message).toBe('Pirates damaged the thrusters (−5 EN)');
     expect(msg({ action: { type: 'PIRATE_BREACH' } })?.message).toBe('Pirates breached the hold');
-  });
-
-  it('a submitted jam logs whether the signal was jammed', () => {
-    const submitted = (toPhase: string) =>
-      msg({
-        action: {
-          type: 'MINIGAME_SUBMIT',
-          payload: { kind: 'SIGNAL_JAMMER', events: 3, steps: 90 },
-        },
-        toPhase,
-      });
-    expect(submitted('IN_TRANSIT')).toMatchObject({
-      message: 'Jammed the pirate signal',
-      category: 'pirates',
-    });
-    expect(submitted('PIRATE_LOSS')?.message).toBe('The jammer failed; pirates closed in');
   });
 
   it('a submitted landing logs whether the probe landed', () => {
@@ -401,24 +367,6 @@ describe('time-driven entries read from the diff', () => {
       msg({ action: { type: 'MINIGAME_ASSIST' }, fromPhase: 'MINIGAME', toPhase: 'LANDED_MINING' })
         ?.message
     ).toBe('Rolled the d100');
-  });
-
-  it('the d100 skip logs the roll, whether it evaded or breached', () => {
-    const rolled = (roll: number, succeeded: boolean) =>
-      msg({
-        action: { type: 'MINIGAME_ASSIST' },
-        stateDiff: {
-          minigames: { prev: {}, next: { lastAssist: { roll, threshold: 50, succeeded } } },
-        },
-      });
-    expect(rolled(73, true)).toMatchObject({
-      message: 'Rolled d100: 73 (needed 50+), the pirates let you go',
-      category: 'pirates',
-    });
-    expect(rolled(12, false)?.message).toBe(
-      'Rolled d100: 12 (needed 50+), the pirates breached the hold'
-    );
-    expect(msg({ action: { type: 'MINIGAME_ASSIST' } })?.message).toBe('Rolled the d100');
   });
 
   it('landing lines name the body', () => {

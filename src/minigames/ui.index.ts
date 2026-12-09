@@ -10,8 +10,6 @@ export { describeLostLanding } from '@/minigames/mining-probe-lander/ui/landerVi
 
 /** What the shell needs to show a game on the shared MINIGAME screen. */
 export interface MinigameUi {
-  /** The HUD title while the game is on screen. */
-  readonly title: string;
   /** `bodyName` and `safety` describe the body the ship is at; a game with no use for them ignores them. */
   readonly Container: ComponentType<{
     runKey: string;
@@ -28,12 +26,10 @@ export interface MinigameUi {
 /** The screens of the games that have moved onto the shared MINIGAME phase, by kind. */
 export const MINIGAME_UIS: Readonly<Partial<Record<MinigameKind, MinigameUi>>> = {
   SIGNAL_JAMMER: {
-    title: 'Pirate Ambush',
     Container: PirateEncounterContainer,
     Dock: PirateScreenActionDock,
   },
   MINING_PROBE_LANDER: {
-    title: 'Mining Probe Lander',
     Container: LanderContainer,
     Dock: MiningProbeLanderActionDock,
   },
