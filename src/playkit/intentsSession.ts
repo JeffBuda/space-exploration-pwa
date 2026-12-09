@@ -10,7 +10,8 @@ type SessionKey =
   | 'MINIGAME_ASSIST'
   | 'PIRATE_BREACH'
   | 'CONTINUE_ENDLESS_MODE'
-  | 'RESET_NEW_RUN';
+  | 'RESET_NEW_RUN'
+  | 'ACK_DISCOVERY';
 
 export const SESSION_INTENTS: Readonly<Record<SessionKey, LedgerEntry>> = {
   COMPLETE_INSTALL: {
@@ -44,6 +45,14 @@ export const SESSION_INTENTS: Readonly<Record<SessionKey, LedgerEntry>> = {
             },
           ]
         : [],
+  },
+  ACK_DISCOVERY: {
+    name: 'Close discovery card',
+    risk: 'navigate',
+    examples: ['close discovery card', 'dismiss discovery'],
+    speechTemplate: () => speak('Close the new element discovery card.'),
+    legal: (obs) => obs.pendingDiscovery,
+    plan: (obs) => (obs.pendingDiscovery ? [{ type: 'ACK_DISCOVERY' }] : []),
   },
   MINIGAME_ASSIST: {
     name: 'Assist',

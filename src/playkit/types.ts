@@ -83,6 +83,7 @@ export interface Observation {
   readonly activeContracts: readonly ActiveContract[];
   readonly recentExpiredContracts: readonly ExpiredContractNotice[];
   readonly latestRetiredProbeNotice: RetiredProbeNotice | null;
+  readonly pendingDiscovery: boolean;
   readonly elapsedSeconds: number;
   readonly miningElement: string | null;
   readonly descentRemainingSeconds: number;
