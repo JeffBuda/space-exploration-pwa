@@ -89,6 +89,8 @@ export default tseslint.config(
         { type: 'engine', pattern: 'src/engine/**' },
         // The composition root: the only place that names both the engine and its games.
         { type: 'game', pattern: 'src/game/**' },
+        // Game content: one slice per game (types, sim, def). Only the composition root and the UI reach it.
+        { type: 'minigames', pattern: 'src/minigames/**' },
         { type: 'playkit', pattern: 'src/playkit/**' },
         { type: 'starbot', pattern: 'src/starbot/**' },
         { type: 'db', pattern: 'src/db/**' },
@@ -244,7 +246,16 @@ export default tseslint.config(
               disallow: {
                 to: {
                   element: {
-                    types: ['db', 'hooks', 'components', 'stories', 'playkit', 'starbot', 'game'],
+                    types: [
+                      'db',
+                      'hooks',
+                      'components',
+                      'stories',
+                      'playkit',
+                      'starbot',
+                      'game',
+                      'minigames',
+                    ],
                   },
                 },
               },
@@ -266,7 +277,16 @@ export default tseslint.config(
               disallow: {
                 to: {
                   element: {
-                    types: ['db', 'hooks', 'components', 'stories', 'starbot', 'app', 'game'],
+                    types: [
+                      'db',
+                      'hooks',
+                      'components',
+                      'stories',
+                      'starbot',
+                      'app',
+                      'game',
+                      'minigames',
+                    ],
                   },
                 },
               },
@@ -278,7 +298,16 @@ export default tseslint.config(
               disallow: {
                 to: {
                   element: {
-                    types: ['engine', 'db', 'hooks', 'components', 'stories', 'app', 'game'],
+                    types: [
+                      'engine',
+                      'db',
+                      'hooks',
+                      'components',
+                      'stories',
+                      'app',
+                      'game',
+                      'minigames',
+                    ],
                   },
                 },
               },
@@ -297,7 +326,32 @@ export default tseslint.config(
             // The headless endgame bot (an engine test) plays the game through playkit/autopilot.
             {
               from: { element: { type: 'engine' }, file: { categories: 'test' } },
-              allow: { to: { element: { types: ['playkit', 'game'] } } },
+              allow: { to: { element: { types: ['playkit', 'game', 'minigames'] } } },
+            },
+            // A game slice is pure content over the engine port: no state, no UI, no persistence.
+            {
+              from: { element: { type: 'minigames' } },
+              disallow: {
+                to: {
+                  element: {
+                    types: [
+                      'db',
+                      'hooks',
+                      'components',
+                      'stories',
+                      'playkit',
+                      'starbot',
+                      'app',
+                      'game',
+                    ],
+                  },
+                },
+              },
+            },
+            // ...and its tests, which run whole games through the composition root.
+            {
+              from: { element: { type: 'minigames' }, file: { categories: 'test' } },
+              allow: { to: { element: { types: ['game'] } } },
             },
             // Db: persistence layer — must not depend on any other internal layer
             {

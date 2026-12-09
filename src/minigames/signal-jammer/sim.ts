@@ -2,16 +2,11 @@
  * Signal Jammer as an extended state machine. Modes: TUNING (running) → JAMMED (both axes
  * locked: a win) or TIMED_OUT (the window closed). Integer-only, so every engine agrees.
  */
-import { MINIGAME, SIGNAL_JAMMER } from '../constants';
-import type { MinigameTransition } from './minigame.types';
-import type { MinigameSim } from './minigame.sim.types';
-import type {
-  JammerConfig,
-  JammerInput,
-  JammerLocks,
-  JammerSimState,
-  JammerWave,
-} from './signalJammer.types';
+import { MINIGAME } from '@/engine/constants';
+import { SIGNAL_JAMMER } from './constants';
+import type { MinigameTransition } from '@/engine/minigames/minigame.types';
+import type { MinigameSim } from '@/engine/minigames/minigame.sim.types';
+import type { JammerConfig, JammerInput, JammerLocks, JammerSimState, JammerWave } from './types';
 
 const toTenths = (hz: number): number => Math.round(hz * 10);
 

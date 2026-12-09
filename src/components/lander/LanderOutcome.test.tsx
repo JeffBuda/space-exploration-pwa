@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { LanderSimState } from '@/engine/minigames/lander.types';
+import type { LanderSimState } from '@/minigames/mining-probe-lander/types';
 import { LanderOutcome } from './LanderOutcome';
 
 const base: LanderSimState = {

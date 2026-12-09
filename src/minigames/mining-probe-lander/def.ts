@@ -1,12 +1,12 @@
 /** Mining Probe Lander's seeded course, its oracle pilot and its binding into the minigame framework. */
 import { lookup } from '@/lib/records';
-import { createScopedRng, type SeededRng } from '../codexNaming';
-import { LANDER } from '../constants';
-import type { CelestialBody, GameState } from '../gameStateMachine.types';
-import { bumpMilestone } from '../milestoneTracker';
-import { withDefaultMiningElement } from '../mining';
-import { bindMinigame, type PlannedInput } from './bind';
-import { LANDER_SIM } from './lander.sim';
+import { createScopedRng, type SeededRng } from '@/engine/codexNaming';
+import { LANDER } from './constants';
+import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
+import { bumpMilestone } from '@/engine/milestoneTracker';
+import { withDefaultMiningElement } from '@/engine/mining';
+import { bindMinigame, type PlannedInput } from '@/engine/minigames/bind';
+import { LANDER_SIM } from './sim';
 import type {
   LanderConfig,
   LanderInput,
@@ -14,7 +14,7 @@ import type {
   LanderProfile,
   LanderSimState,
   LanderStar,
-} from './lander.types';
+} from './types';
 
 const COURSE_SALT = 611;
 const STEP_X = LANDER.WORLD_WIDTH / LANDER.SEGMENTS;

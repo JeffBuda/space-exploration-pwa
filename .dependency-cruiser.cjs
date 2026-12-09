@@ -55,7 +55,11 @@ module.exports = {
       from: { path: `^src/${MINIGAME_TREES}/.+\.sim\.ts$`, pathNot: '\.test\.ts$' },
       to: {
         path: '^src/',
-        pathNot: ['^src/engine/constants\.ts$', `^src/${MINIGAME_TREES}/.+\.types\.ts$`, KIT],
+        pathNot: [
+          '^src/engine/constants\.ts$',
+          `^src/${MINIGAME_TREES}/.+\.(types|constants)\.ts$`,
+          KIT,
+        ],
       },
     },
     {
@@ -73,32 +77,31 @@ module.exports = {
       name: 'bindings-only-from-registry',
       severity: 'error',
       comment:
-        'Only the registry and the composition root import a game binding. The listed files are known leaks that PRs D1 and D2 remove; do not add to the list.',
+        'Only the game list (src/minigames/index.ts) and the composition root import a game def. The listed files are known leaks that PRs D1 and D2 remove; do not add to the list.',
       from: {
         path: '^src/',
         pathNot: [
           '\.test\.tsx?$',
           '^src/stories/',
-          '^src/engine/minigames/registry\.ts$',
           '^src/minigames/index\.ts$',
           '^src/game/',
-          '^src/engine/minigames/.+\.binding\.ts$',
+          '^src/minigames/.+/def\.ts$',
           '^src/engine/gameStateMachine\.lander\.ts$',
           '^src/app/(LanderContainer|PirateEncounterContainer)\.tsx$',
         ],
       },
-      to: { path: `^src/${MINIGAME_TREES}/.+\.binding\.ts$` },
+      to: { path: '^src/minigames/.+/def\.ts$' },
     },
     {
       name: 'registry-only-from-game',
       severity: 'error',
       comment:
-        'Only the composition root (src/game) imports the minigame registry; the engine receives it through EngineEnv.',
+        'Only the composition root (src/game) imports the game list (src/minigames/index.ts); the engine receives it through EngineEnv.',
       from: {
         path: '^src/',
         pathNot: ['\.test\.tsx?$', '^src/stories/', '^src/test/', '^src/game/'],
       },
-      to: { path: '^src/engine/minigames/registry\.ts$' },
+      to: { path: '^src/minigames/index\.ts$' },
     },
     {
       name: 'constants-below-engine',
@@ -129,6 +132,14 @@ module.exports = {
         'The engine receives its games from the composition root; it never imports src/game.',
       from: { path: '^src/engine/', pathNot: '\.test\.tsx?$' },
       to: { path: '^src/game/' },
+    },
+    {
+      name: 'engine-not-minigames',
+      severity: 'error',
+      comment:
+        'The engine is game-blind: it never imports src/minigames (its tests may, to run real games).',
+      from: { path: '^src/engine/', pathNot: '\.test\.tsx?$' },
+      to: { path: '^src/minigames/' },
     },
     {
       name: 'lib-not-upward',

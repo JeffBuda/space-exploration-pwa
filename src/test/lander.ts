@@ -1,5 +1,5 @@
 import type { GameState } from '@/engine/gameStateMachine.types';
-import { MINIGAMES } from '@/engine/minigames/registry';
+import { MINIGAME_DEFS } from '@/minigames';
 import { gameReducer } from '@/game/gameReducer';
 
 /** A log with no thruster input: the probe falls and the flight is lost. */
@@ -9,7 +9,7 @@ export const FREE_FALL_LOG = { steps: 1200, events: [] } as const;
 export function landProbe(state: GameState): GameState {
   const { active } = state.minigames;
   if (state.gamePhase !== 'MINING_PROBE_LANDER' || !active) return state;
-  const log = MINIGAMES[active.kind].solve(active.key);
+  const log = MINIGAME_DEFS[active.kind].solve(active.key);
   return gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log } });
 }
 

@@ -4,7 +4,7 @@
  * (layout-audit.spec.ts) walk exactly the same screens.
  */
 import type { Page } from '@playwright/test';
-import { MINIGAMES, jammerConfigFor, landerContext } from '../../../src/game/minigameFixtures';
+import { MINIGAME_DEFS, jammerConfigFor, landerContext } from '../../../src/game/minigameFixtures';
 import type { GameState } from '../../../src/lib/universe';
 import {
   buildSeedState,
@@ -48,7 +48,7 @@ export const LANDER_RUN: GameState['minigames'] = {
 };
 
 /** What the d100 assist rolls for the seeded landing. */
-export const LANDER_ASSIST = MINIGAMES.MINING_PROBE_LANDER.assistRoll(LANDER_KEY);
+export const LANDER_ASSIST = MINIGAME_DEFS.MINING_PROBE_LANDER.assistRoll(LANDER_KEY);
 
 /**
  * Attempt counters that make the next landing on `body` a successful d100 roll, so a spec can
@@ -59,7 +59,7 @@ export function landingAssistWins(body: Parameters<typeof landerContext>[1] & { 
   const counter = `MINING_PROBE_LANDER::${context}`;
   for (let used = 0; used < 100; used += 1) {
     const key = `${UAT_SEED}::${counter}::${String(used + 1)}`;
-    if (MINIGAMES.MINING_PROBE_LANDER.assistRoll(key).succeeded) {
+    if (MINIGAME_DEFS.MINING_PROBE_LANDER.assistRoll(key).succeeded) {
       return { attempts: { [counter]: used }, active: null, lastAssist: null };
     }
   }
@@ -83,7 +83,7 @@ export async function holdMinigameClock(page: Page, phase: string): Promise<void
 }
 
 /** What the d100 assist rolls for the seeded run. */
-export const JAMMER_ASSIST = MINIGAMES.SIGNAL_JAMMER.assistRoll(JAMMER_KEY);
+export const JAMMER_ASSIST = MINIGAME_DEFS.SIGNAL_JAMMER.assistRoll(JAMMER_KEY);
 
 export function baseSeed(overrides: Partial<GameState> = {}): GameState {
   return buildSeedState({

@@ -57,13 +57,11 @@ describe.each(['src/engine/minigames', 'src/minigames'])('depcruise rules in %s'
     );
   });
 
-  it('lets only the registry import a binding', () => {
-    const binding = `${tree}/x.binding.ts`;
+  it('lets only the game list import a def', () => {
+    const binding = 'src/minigames/x/def.ts';
     expect(violates('bindings-only-from-registry', 'src/components/Foo.tsx', binding)).toBe(true);
     expect(violates('bindings-only-from-registry', 'src/hooks/useFoo.ts', binding)).toBe(true);
-    expect(
-      violates('bindings-only-from-registry', 'src/engine/minigames/registry.ts', binding)
-    ).toBe(false);
+    expect(violates('bindings-only-from-registry', 'src/minigames/index.ts', binding)).toBe(false);
     expect(violates('bindings-only-from-registry', 'src/game/gameReducer.ts', binding)).toBe(false);
   });
 });
@@ -85,12 +83,21 @@ describe('composition root rules', () => {
   });
 
   it('lets only the composition root import the registry', () => {
-    const registry = 'src/engine/minigames/registry.ts';
+    const registry = 'src/minigames/index.ts';
     expect(violates('registry-only-from-game', 'src/lib/universe.ts', registry)).toBe(true);
     expect(violates('registry-only-from-game', 'src/hooks/useFoo.ts', registry)).toBe(true);
     expect(violates('registry-only-from-game', 'src/game/gameReducer.ts', registry)).toBe(false);
     expect(violates('registry-only-from-game', 'src/test/oracles.ts', registry)).toBe(false);
     expect(violates('registry-only-from-game', 'src/lib/x.test.ts', registry)).toBe(false);
+  });
+
+  it('keeps the engine game-blind, except in its tests', () => {
+    const def = 'src/minigames/signal-jammer/def.ts';
+    expect(violates('engine-not-minigames', 'src/engine/gameStateMachine.ts', def)).toBe(true);
+    expect(violates('engine-not-minigames', 'src/engine/gameStateMachine.test.ts', def)).toBe(
+      false
+    );
+    expect(violates('engine-not-minigames', 'src/game/gameReducer.ts', def)).toBe(false);
   });
 
   it('stops the engine from importing the composition root, except in tests', () => {

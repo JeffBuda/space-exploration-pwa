@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState } from './gameStateMachine';
 import type { GameState } from './gameStateMachine.types';
-import { MINIGAMES } from './minigames/registry';
+import { MINIGAME_DEFS } from '@/minigames';
 import { deepFreeze } from '@/test/deepFreeze';
 import { gameReducer } from '@/game/gameReducer';
 
@@ -61,7 +61,7 @@ describe('minigame session', () => {
     if (!active) throw new Error('no active run');
     const won = gameReducer(state, {
       type: 'MINIGAME_SUBMIT',
-      payload: { log: MINIGAMES.SIGNAL_JAMMER.solve(active.key) },
+      payload: { log: MINIGAME_DEFS.SIGNAL_JAMMER.solve(active.key) },
     });
     expect(won.gamePhase).toBe('IN_TRANSIT');
     expect(won.minigames.active).toBeNull();
@@ -76,7 +76,7 @@ describe('minigame session', () => {
     const state = ambushed('s3');
     const { active } = state.minigames;
     if (!active) throw new Error('no active run');
-    const log = MINIGAMES.SIGNAL_JAMMER.solve(active.key);
+    const log = MINIGAME_DEFS.SIGNAL_JAMMER.solve(active.key);
     const won = gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log } });
     expect(gameReducer(won, { type: 'MINIGAME_SUBMIT', payload: { log } })).toBe(won);
     expect(gameReducer(won, { type: 'MINIGAME_ASSIST' })).toBe(won);
@@ -86,7 +86,7 @@ describe('minigame session', () => {
     const state = ambushed('s4');
     const { active } = state.minigames;
     if (!active) throw new Error('no active run');
-    const roll = MINIGAMES.SIGNAL_JAMMER.assistRoll(active.key);
+    const roll = MINIGAME_DEFS.SIGNAL_JAMMER.assistRoll(active.key);
     const after = gameReducer(state, { type: 'MINIGAME_ASSIST' });
     expect(after.minigames.lastAssist).toEqual(roll);
     expect(after.gamePhase).toBe(roll.succeeded ? 'IN_TRANSIT' : 'PIRATE_LOSS');

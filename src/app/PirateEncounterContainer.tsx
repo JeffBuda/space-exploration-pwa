@@ -1,14 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
-import { MINIGAME, SIGNAL_JAMMER } from '@/engine/constants';
+import { MINIGAME } from '@/engine/constants';
+import { SIGNAL_JAMMER } from '@/minigames/signal-jammer/constants';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import type { MinigameLog } from '@/engine/minigames/minigame.types';
-import { jammerConfigFor } from '@/engine/minigames/signalJammer.binding';
-import {
-  JAMMER_MAX_STEPS,
-  SIGNAL_JAMMER_SIM,
-  jammerLocks,
-} from '@/engine/minigames/signalJammer.sim';
-import type { JammerConfig, JammerSimState } from '@/engine/minigames/signalJammer.types';
+import { jammerConfigFor } from '@/minigames/signal-jammer/def';
+import { JAMMER_MAX_STEPS, SIGNAL_JAMMER_SIM, jammerLocks } from '@/minigames/signal-jammer/sim';
+import type { JammerConfig, JammerSimState } from '@/minigames/signal-jammer/types';
 import { PirateScreen } from '@/components/screens/PirateScreen';
 import { useMinigameRunner } from '@/hooks/useMinigameRunner';
 import type { FrameSource } from '@/lib/frameSource';

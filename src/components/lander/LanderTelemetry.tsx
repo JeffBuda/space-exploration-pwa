@@ -1,5 +1,5 @@
-import { LANDER } from '@/engine/constants';
-import type { LanderConfig } from '@/engine/minigames/lander.types';
+import { LANDER } from '@/minigames/mining-probe-lander/constants';
+import type { LanderConfig } from '@/minigames/mining-probe-lander/types';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { toMetersPerSecond, type LanderTelemetry as Telemetry } from '@/lib/landerView';
 import { cn } from '@/lib/utils';

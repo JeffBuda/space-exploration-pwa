@@ -2,7 +2,7 @@
 
 How to add and change an arcade minigame. The design is in `ARCHITECTURE_REVIEW.md`. The program plan and status are in `PLAN.md`. Each PR has a prompt in `handoff/`.
 
-Until wave B moves the code, the games live in `src/engine/minigames/`. After B4 to B6 they live in `src/minigames/<game>/`. Where a path differs, this file names both.
+Each game lives in `src/minigames/<game>/` (types, sim, def, tests); the generic port stays in `src/engine/minigames/`. The UI still lives in `app`, `components`, `hooks` and `lib` until PR B5 moves it into the slice.
 
 ## What a minigame is
 
@@ -19,7 +19,7 @@ A pure state machine (`*.sim.ts`) driven by a seeded config and a log of inputs.
 2. **Skeleton.** Copy the nearest exemplar (below). A generator arrives in PR F2.
 3. **Sim first.** Write the sim, its oracle and its tests. Run the contract suite.
 4. **UI.** Add the view, controls and painter, then a Storybook story under `src/stories/03-Minigames/`.
-5. **Register.** Add the game to the registry (today `src/engine/minigames/registry.ts`, which is only the engine half; see Appendix B of the review for all touchpoints).
+5. **Register.** Add the game to the list in `src/minigames/index.ts` (`MINIGAME_DEFS`, the engine half; see Appendix B of the review for all touchpoints).
 6. **Golden hash.** Re-record `MINIGAME_GOLDEN_HASH` in `src/lib/minigameGolden.ts` and add a row to `docs/starbot/DECISIONS.md`.
 7. **Check.** Run `npm run minigames:check` in the loop (after PR A7), then the full checklist in `CLAUDE.md`.
 8. **Review.** Fill in the "New minigame" block of the PR template, including a human playtest note.

@@ -14,8 +14,9 @@ export const KINDS = [
 
 const PHASE_SET = /Set<GamePhase>/;
 const KIND_LITERAL = /(['"`])(SIGNAL_JAMMER|MINING_PROBE_LANDER)\1/g;
-/** Where a minigame kind string may live: the definitions, the registry and each binding. */
-const KIND_HOMES = /(\.binding\.ts|registry\.ts|minigame\.types\.ts|gameStateMachine\.types\.ts)$/;
+/** Where a minigame kind string may live: the definitions, the game list and each game's def. */
+const KIND_HOMES =
+  /(src\/minigames\/index\.ts|\/def\.ts|minigame\.types\.ts|gameStateMachine\.types\.ts)$/;
 
 const STRING_LITERAL = /(['"`])(?:\\.|(?!\1).)*\1/g;
 const COMMENT_LINE = /^\s*(\/\/|\/\*|\*)/;
