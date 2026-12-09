@@ -69,3 +69,39 @@ describe('DebugTab', () => {
     expect(screen.queryByRole('switch', { name: 'Show Next Step' })).not.toBeInTheDocument();
   });
 });
+
+describe('DebugTab Minigames section', () => {
+  it('is absent without minigame props and present with them', () => {
+    const { rerender } = render(<DebugTab />);
+    expect(screen.queryByText('Minigames')).not.toBeInTheDocument();
+    rerender(
+      <DebugTab
+        minigameDebug={{
+          games: [
+            {
+              kind: 'SIGNAL_JAMMER',
+              title: 'Pirate Ambush',
+              tuned: false,
+              params: [
+                {
+                  id: 'tolerancePercent',
+                  label: 'Tolerance',
+                  unit: '%',
+                  min: 1,
+                  max: 50,
+                  default: 10,
+                  value: 10,
+                  effect: 'Wider locks sooner.',
+                },
+              ],
+            },
+          ],
+          onSetParam: vi.fn(),
+          onReset: vi.fn(),
+        }}
+      />
+    );
+    expect(screen.getByText('Minigames')).toBeInTheDocument();
+    expect(screen.getByLabelText('Pirate Ambush: Tolerance (%)')).toHaveValue(10);
+  });
+});

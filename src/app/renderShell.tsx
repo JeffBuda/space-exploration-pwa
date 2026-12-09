@@ -15,6 +15,7 @@ import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievem
 import { type HubView } from '@/app/shellTypes';
 import { buildHintSources, buildWhereNext, hintedElementIds } from '@/app/codexView';
 import { minigameLogOf } from '@/game/minigamePresentation';
+import { minigameDebugProps } from '@/app/minigameDebug';
 import { buildLogEntries, cargoSlots, resolveShellHudTitle } from '@/app/viewModels';
 
 export function renderShell(
@@ -127,6 +128,7 @@ export function renderShell(
           onSetCredits: handleSetCredits,
           energy: currentEnergy,
           onSetEnergy: handleSetEnergy,
+          minigameDebug: minigameDebugProps(state, dispatch),
         }}
       >
         {children}
