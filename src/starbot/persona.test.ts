@@ -1,7 +1,7 @@
 /** Persona copy check (DLG-010, GRD-036). */
 
 import { describe, expect, it } from 'vitest';
-import { ledgerIntents } from '@/playkit';
+import { META_INTENTS, ledgerIntents } from '@/playkit';
 import { BANNED_PHRASES, checkPersona } from './persona';
 
 describe('checkPersona', () => {
@@ -32,6 +32,12 @@ describe('checkPersona', () => {
   it('passes the speech template of every intent', () => {
     for (const { key, intent } of ledgerIntents()) {
       expect(checkPersona(intent.speechTemplate({}).text), key).toEqual([]);
+    }
+  });
+
+  it('passes the speech of every reserved command', () => {
+    for (const meta of META_INTENTS) {
+      expect(checkPersona(meta.speechTemplate({}).text), meta.name).toEqual([]);
     }
   });
 });

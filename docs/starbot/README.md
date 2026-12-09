@@ -70,7 +70,7 @@ Decision IDs have the form `D-NNN`. Workstream IDs have the form `W<n>`. A step 
 - A PR that finishes a requirement must set its status in `REQUIREMENTS.md` in the same PR.
 - A PR that changes a decision must add a new row to `DECISIONS.md`. Do not edit an old row except its status.
 - A PR that adds a workstream step must update `PLAN.md`.
-- A PR that adds a `GameAction` type must add its row to the intent ledger in the same PR, once W3 has landed (D-047).
+- A PR that adds a `GameAction` type must add its row to the intent ledger in the same PR (D-047).
 - A PR in either program must follow the gates in `PLAN.md`, section "Order with the minigame program".
 - Do not add a code comment that repeats a requirement ID unless the code has a non-obvious rule. See `GUARDS.md` for the comment policy.
 

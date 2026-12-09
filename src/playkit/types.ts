@@ -3,6 +3,7 @@
 import type {
   ActiveContract,
   ActiveHop,
+  ContractListing,
   ExpiredContractNotice,
   GameAction,
   GamePhase,
@@ -30,7 +31,38 @@ export interface Intent {
   plan(state: Observation, args: Readonly<Record<string, unknown>>): readonly GameAction[];
 }
 
-/** A plain read model of the game state (playkit/observe in W6). Fog-safe. */
+/** Reserved global command (D-025): a read that plans no engine action. */
+export interface MetaIntent extends Pick<Intent, 'name' | 'examples' | 'speechTemplate'> {
+  readonly risk: 'read';
+}
+
+export type LedgerEntry = Intent | 'internal' | 'missing';
+
+export interface FirstLeg {
+  readonly toNodeId: string;
+  readonly energyCost: number;
+  readonly durationSeconds: number;
+}
+
+/** A body of the current system. Safety and minable elements show only after a scan. */
+export interface ObservedBody {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: 'planet' | 'moon';
+  readonly scanned: boolean;
+  readonly resourceHints: readonly string[];
+  readonly safety: 'Safe' | 'Unsafe' | null;
+  readonly minableElements: readonly string[];
+}
+
+export interface ObservedPrice {
+  readonly symbol: string;
+  readonly atomicNumber: number;
+  readonly bid: number;
+  readonly ask: number;
+}
+
+/** A plain read model of the game state, built by `observe`. It holds no unrevealed data (fog of war). */
 export interface Observation {
   readonly gamePhase: GamePhase;
   readonly credits: number;
@@ -55,6 +87,19 @@ export interface Observation {
   readonly miningElement: string | null;
   readonly descentRemainingSeconds: number;
   readonly scanRemainingSeconds: number;
+  readonly endlessMode: boolean;
+  /** Kind of the minigame the reducer would accept input for now, else null. */
+  readonly activeMinigame: string | null;
+  readonly systemHasSpaceport: boolean;
+  /** Spaceport flag of the hop target, or of this system when no hop is running. */
+  readonly destinationHasSpaceport: boolean;
+  readonly firstLeg: FirstLeg | null;
+  readonly bodies: readonly ObservedBody[];
+  /** Port quotes; empty unless the ship is in the market. */
+  readonly market: readonly ObservedPrice[];
+  /** Job board listings; empty unless the ship is at the job board. */
+  readonly contractOffers: readonly ContractListing[];
+  readonly deliverableContractIds: readonly string[];
 }
 
 export interface Choice {

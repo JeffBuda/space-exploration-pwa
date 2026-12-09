@@ -7,7 +7,7 @@ Each row has an ID, one sentence, a status, and a workstream. See `README.md` fo
 | ID      | Requirement                                                                                                  | Status  | WS  |
 | ------- | ------------------------------------------------------------------------------------------------------------ | ------- | --- |
 | GOL-001 | A player must be able to win the game with sb alone, using text input and text output.                       | PLANNED | all |
-| GOL-002 | sb must reach every player action of the engine. Each `GameAction` type has an intent or is marked internal. | PLANNED | W6  |
+| GOL-002 | sb must reach every player action of the engine. Each `GameAction` type has an intent or is marked internal. | DONE    | W3  |
 | GOL-003 | sb must work with Dictation, Voice Control, a screen reader, and a keyboard.                                 | PLANNED | W10 |
 | GOL-004 | sb must say that it is a scripted helper when the player asks. It must not claim to be an LLM.               | DONE    | -   |
 | GOL-005 | sb must feel like an agent: free text input, clarifying questions, explanations, proactive notices.          | PLANNED | W9  |
@@ -80,8 +80,8 @@ ENG-001 to ENG-007 are DROPPED because D-033 replaced the standoff plan. ENG-008
 | ------- | ------------------------------------------------------------------------------------------------------------- | ------- | --- |
 | INT-001 | Every intent must declare a risk class: `read`, `navigate`, `spend`, or `risky`.                              | DONE    | W3  |
 | INT-002 | Every intent must declare example phrases. Each example must parse back to its own intent (tested).           | DONE    | W3  |
-| INT-003 | `legalIntents(state)` must list what the player can do now. It must never return an empty list.               | PLANNED | W6  |
-| INT-004 | sb must have an intent for each action that the ledger marks `missing`.                                       | PLANNED | W6  |
+| INT-003 | `legalIntents(state)` must list what the player can do now. It must never return an empty list.               | DONE    | W3  |
+| INT-004 | sb must have an intent for each action that the ledger marks `missing`.                                       | DONE    | W3  |
 | INT-005 | Read intents must run with no confirm. `spend` and `risky` intents must confirm. Reads must not change state. | PLANNED | W4  |
 | INT-006 | Dead-end phases (for example `PIRATE_LOSS`, a running minigame, `INSTALL_GATE`) must have a way out.          | PLANNED | W4  |
 
@@ -161,7 +161,7 @@ ENG-001 to ENG-007 are DROPPED because D-033 replaced the standoff plan. ENG-008
 | ID      | Requirement                                                                                                   | Status  | WS  |
 | ------- | ------------------------------------------------------------------------------------------------------------- | ------- | --- |
 | TST-001 | Each workstream must add unit tests. Pure functions must also have property tests.                            | PLANNED | all |
-| TST-002 | Contract tests must cover the intent ledger, example round-trips, dead ends, fog honesty, and speech hygiene. | ACTIVE  | W3  |
+| TST-002 | Contract tests must cover the intent ledger, example round-trips, dead ends, fog honesty, and speech hygiene. | DONE    | W3  |
 | TST-003 | Playthrough suites a to g (see `TESTING.md`) must run in the Engine test job and reach victory.               | PLANNED | W11 |
 | TST-004 | A toggle test must switch accessibility mode at every game phase and prove that game state is unchanged.      | PLANNED | W11 |
 | TST-005 | New and changed lines must have at least 85% coverage. `playkit` and `starbot` need 90% lines, 85% branches.  | DONE    | W2  |
@@ -172,7 +172,7 @@ ENG-001 to ENG-007 are DROPPED because D-033 replaced the standoff plan. ENG-008
 | ID      | Requirement                                                                                    | Status   | WS  |
 | ------- | ---------------------------------------------------------------------------------------------- | -------- | --- |
 | GRD-001 | The Tier 1 guards in `GUARDS.md` must be active before any StarBot feature code.               | DONE     | W2  |
-| GRD-002 | The Tier 2 guards must be active with the Phase 0 skeleton.                                    | ACTIVE   | W3  |
+| GRD-002 | The Tier 2 guards must be active with the Phase 0 skeleton.                                    | DONE     | W3  |
 | GRD-003 | The comment policy in `GUARDS.md` must apply to new code.                                      | DONE     | W2  |
 | PRC-001 | Each PR must pass the CLAUDE.md checklist and run `pr-audit-handoff`. Each PR must be a Draft. | ACTIVE   | all |
 | PRC-002 | Each workstream must have a handoff prompt in `HANDOFF.md` that stands alone.                  | ACTIVE   | all |

@@ -1,6 +1,7 @@
 /** Renders `docs/starbot/COMMANDS.md` from the intent ledger (GRD-037). */
 
 import { ledgerIntents, ledgerKeysWithStatus } from './ledgerView';
+import { META_INTENTS } from './metaIntents';
 
 const MIN_COLUMN_WIDTH = 3;
 
@@ -15,6 +16,7 @@ function table(header: readonly string[], rows: readonly (readonly string[])[]):
 }
 
 function actionTable(keys: readonly string[]): string[] {
+  if (keys.length === 0) return ['None.'];
   return table(
     ['Action'],
     keys.map((key) => [`\`${key}\``])
@@ -39,6 +41,18 @@ export function renderCommandsDoc(): string {
     `## Intents (${intents.length})`,
     '',
     ...table(['Action', 'Intent', 'Risk', 'Example phrases'], intentRows),
+    '',
+    `## Reserved commands (${META_INTENTS.length})`,
+    '',
+    'Always available. They win over any game verb (D-025).',
+    '',
+    ...table(
+      ['Command', 'Example phrases'],
+      META_INTENTS.map(({ name, examples }) => [
+        `\`${name}\``,
+        examples.map((example) => `\`${example}\``).join('; '),
+      ])
+    ),
     '',
     `## Missing intents (${missing.length})`,
     '',

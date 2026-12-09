@@ -1,6 +1,6 @@
 # Plan
 
-Work is split into workstreams. Each has one branch and one Draft PR. PRs are stacked: each branch starts from the one before it. The owner merges from the bottom (D-021). A second program, the minigame program, runs beside this one. Its plan is `docs/minigames/ARCHITECTURE_REVIEW.md`, section 10. The gates in "Order with the minigame program" set which step goes first (D-047).
+Work is split into workstreams. Each has one branch and one Draft PR. PRs are stacked: each branch starts from the one before it. The owner merges from the bottom (D-021). A second program, the minigame program, runs beside this one. Its plan is `docs/minigames/ARCHITECTURE_REVIEW.md`, section 10. StarBot does not wait for it, and its integration comes later (D-049).
 
 ## Order and status
 
@@ -20,32 +20,34 @@ Work is split into workstreams. Each has one branch and one Draft PR. PRs are st
 | W11 | Playthrough suites a to g, toggle test, determinism matrix.                    | `w11/playthrough-harness`         | W10        | PLANNED  |
 | W12 | Optional: small LM experiment, `sb` CLI, MCP server.                           | `w12/lm-and-tools`                | W11        | DEFERRED |
 
-The steps run in order, except where the gates below say otherwise.
+The steps run in order. The minigame program does not gate them (D-049).
 
 Value order, if a quota stop ends the work early: W0, W1, W2, W3, W4 (the first visible win), W6, then the rest.
 
 ## Order with the minigame program
 
-Both programs edit lint, depcruise, knip, and `CLAUDE.md`. StarBot code that reads `GamePhase` is affected by minigame PRs C5 to C7, which collapse two phases into one `MINIGAME` phase. These gates keep each file edited once (D-047).
+StarBot does not wait for the minigame program (D-049). Minigame integration comes later. Both programs edit lint, depcruise, knip, and `CLAUDE.md`, so the second PR to merge rebases over the first.
 
-| Step        | Starts after | Why                                                                                   |
-| ----------- | ------------ | ------------------------------------------------------------------------------------- |
-| MG P1 to B7 | main         | They change no StarBot code. P1 extends the shared guard scripts.                     |
-| W3          | MG B7        | The move is merged, so the W3 lint, depcruise, and knip rules name the final folders. |
-| W4 to W11   | MG C7        | One `MINIGAME` phase exists, so hints, `observe`, and intents are written once.       |
-| MG E1       | W9           | E1 needs the intent registry (W6) and the interpreter (W9).                           |
+| Step        | Starts after       | Why                                                                                   |
+| ----------- | ------------------ | ------------------------------------------------------------------------------------- |
+| MG P1 to B7 | main               | They change no StarBot code. P1 extends the shared guard scripts.                     |
+| W3 to W11   | their `Depends on` | None of them waits for a minigame PR (D-049).                                         |
+| MG C5 to C7 | main               | They collapse `PIRATE_ENCOUNTER` and `MINING_PROBE_LANDER` into one `MINIGAME` phase. |
+| MG E1       | W9                 | E1 needs the intent registry (W6) and the interpreter (W9).                           |
 
-A PR that adds a `GameAction` type adds its ledger row in the same PR, once W3 has landed. The ledger file must be in that PR `owns` list.
+Until C7, StarBot code names the two current minigame phases in three places only: `src/playkit/legalRules.ts` and the intents that use it, `observe` (`activeMinigame`), and the phase fixtures in `deadEnds.test.ts`. Intents use `obs.activeMinigame`, not a phase name, where they can. The PR that merges C7 updates those places and the ledger rows for any action it adds.
+
+A PR that adds a `GameAction` type adds its ledger row in the same PR. The ledger file must be in that PR `owns` list.
 
 ## Per-workstream summary
 
 - **W0** (TIK-001 to TIK-009): the engine sets the tick interval. The tick hook uses timers. Saves leave the `setState` updater and become throttled. Timers snap to zero. A property test proves tick-size invariance. This folder is the first commit.
 - **W1** (CLK-001 to CLK-005): pure combo module in the engine. One source for each constant. Reducers clamp `comboTier`. The button renders only. The travel dock had a second copy of the rules and now uses the same hook. Its "Go Faster" label now falls back to ×1 after the combo window, as the Time-Skip button already did.
 - **W2** (GRD-001, GRD-003): see `GUARDS.md`, Tier 1. Also fixes the `Math.random` lint message that points to a file that does not exist (`src/utils/rng.ts`). Also removes two debug `console.log` calls from `WelcomeScreen` and two empty tests that `eslint-plugin-vitest` found. CI now also runs on pull requests that target a `wN/...` branch, so stacked PRs get checks.
-- **W3** (GRD-002, ARC-006, SPK-001 to SPK-004, INT-001, INT-002): empty-but-wired folders, the exhaustive intent ledger, `SpokenText`, the generated `COMMANDS.md`, the Tier 2 guards, and `knip` entries for the new folders.
+- **W3** (GRD-002, ARC-006, SPK-001 to SPK-004, INT-001 to INT-004, GOL-002, TST-002, MGM-002, MGM-007): the folders, the exhaustive intent ledger with an intent for every player action, `SpokenText`, the generated `COMMANDS.md`, the reserved commands, `observe` and `legalIntents`, and all Tier 2 guards. The owner moved the read model, the dead-end test, and the no-oracle test here from W6 (D-049).
 - **W4** (INT-005, INT-006, DLG-005, DLG-011): read commands run at once. Every phase has a way out. Hints replace the help wall. A pure `buildBriefing` feeds a welcome-back message in chat. A running minigame has a way out (`assist` and `abort`).
 - **W5** (dropped): D-033 replaced the standoff assist, and D-046 dropped undo. The row keeps its ID.
-- **W6** (INT-003, INT-004, ARC-005, ARC-007, DLG-008, GOL-002): the read model and the full intent set. Adds the dead-end detector as a test. Adds the `assist` and `abort` intents (MGM-001). `observe` reads an injected `MinigameCatalog`, and `preview` takes the reducer as an argument (ARC-012, ARC-013).
+- **W6** (ARC-005, ARC-007, DLG-008, MGM-001): `preview`, `map`, and the tool schema. The read model, the intent set, and the dead-end test moved to W3. Adds the `assist` and `abort` intents (MGM-001). `observe` reads an injected `MinigameCatalog`, and `preview` takes the reducer as an argument (ARC-012, ARC-013).
 - **W7**: `deriveEvents` and a throttled hook effect. Proactive notices: scan done, arrival, contract expiring.
 - **W8** (AUT-001 to AUT-004, ARC-010): the solver moves to `playkit/autopilot`. The endgame test imports it from there. The oracles stay an injected argument (D-041).
 - **W9** (ARC-004, DLG-006, DLG-009, SPK-005): `git mv` first, with no behavior change. Then the `Interpreter` seam and phonetic matching.

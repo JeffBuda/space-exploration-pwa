@@ -1,7 +1,7 @@
 /** Read-only views of the intent ledger. */
 
 import { INTENT_LEDGER } from './ledger';
-import type { Intent } from './types';
+import type { Intent, Observation } from './types';
 
 export interface LedgerIntent {
   readonly key: string;
@@ -19,4 +19,9 @@ export function ledgerKeysWithStatus(status: 'internal' | 'missing'): readonly s
   return Object.entries(INTENT_LEDGER)
     .filter(([, entry]) => entry === status)
     .map(([key]) => key);
+}
+
+/** The game intents the player can run in `obs`. Reserved commands are always on offer and are not listed. */
+export function legalIntents(obs: Observation): readonly LedgerIntent[] {
+  return ledgerIntents().filter(({ intent }) => intent.legal(obs));
 }

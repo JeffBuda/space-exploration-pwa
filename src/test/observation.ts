@@ -1,0 +1,40 @@
+import type { Observation } from '@/playkit/types';
+
+/** A hub observation with every field at a neutral value. Override fields per test. */
+export function baseObservation(overrides: Partial<Observation> = {}): Observation {
+  return {
+    gamePhase: 'STAR_SYSTEM_HUB',
+    credits: 1000,
+    currentEnergy: 50,
+    maxEnergy: 100,
+    currentLocationId: 'sol',
+    lastSpaceportSystemId: 'sol',
+    activeRoute: [],
+    activeHop: null,
+    selectedBodyId: null,
+    scannedBodyIds: [],
+    scannedSystemIds: [],
+    revealedNodeIds: ['sol', 'alpha'],
+    probes: { recon: 0, survey: 0 },
+    activeProbes: [],
+    cargo: {},
+    discoveredElementIds: [],
+    activeContracts: [],
+    recentExpiredContracts: [],
+    latestRetiredProbeNotice: null,
+    elapsedSeconds: 0,
+    miningElement: null,
+    descentRemainingSeconds: 0,
+    scanRemainingSeconds: 0,
+    endlessMode: false,
+    activeMinigame: null,
+    systemHasSpaceport: true,
+    destinationHasSpaceport: true,
+    firstLeg: null,
+    bodies: [],
+    market: [],
+    contractOffers: [],
+    deliverableContractIds: [],
+    ...overrides,
+  };
+}

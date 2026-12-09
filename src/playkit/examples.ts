@@ -1,6 +1,7 @@
 /** Example phrases of the intent ledger, and the matcher that proves each parses back (INT-002, GRD-032). */
 
 import { ledgerIntents } from './ledgerView';
+import { META_INTENTS } from './metaIntents';
 
 const SLOT = /<[a-z]+>/g;
 const SLOT_PATTERN = '(.+)';
@@ -18,11 +19,24 @@ function patternOf(example: string): RegExp {
   return new RegExp(`^${literals.join(SLOT_PATTERN)}$`);
 }
 
-/** Ledger keys of every intent that has an example matching the utterance. */
+export interface ExampleSet {
+  readonly key: string;
+  readonly examples: readonly string[];
+}
+
+/** Every example phrase by owner: a ledger action key, or `meta:<name>` for a reserved command. */
+export function exampleSets(): readonly ExampleSet[] {
+  return [
+    ...ledgerIntents().map(({ key, intent }) => ({ key, examples: intent.examples })),
+    ...META_INTENTS.map(({ name, examples }) => ({ key: `meta:${name}`, examples })),
+  ];
+}
+
+/** Keys of every intent that has an example matching the utterance. */
 export function matchExamples(utterance: string): readonly string[] {
   const text = normalize(utterance);
-  return ledgerIntents()
-    .filter(({ intent }) => intent.examples.some((example) => patternOf(example).test(text)))
+  return exampleSets()
+    .filter(({ examples }) => examples.some((example) => patternOf(example).test(text)))
     .map(({ key }) => key);
 }
 

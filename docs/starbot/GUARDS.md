@@ -39,18 +39,18 @@ Run `npm run guards -- --base=origin/<base branch>`. CI runs the same command in
 
 | ID      | Guard                                                                                                       | Status |
 | ------- | ----------------------------------------------------------------------------------------------------------- | ------ |
-| GRD-030 | The `SpokenText` branded type. Only the sanitizer can make one.                                             |
-| GRD-031 | The exhaustive intent ledger. Each intent needs `risk`, `examples`, and a speech template.                  |
-| GRD-032 | Executable examples: each example phrase must parse back to its intent.                                     |
-| GRD-033 | The dead-end detector.                                                                                      |
-| GRD-034 | The no-oracle test.                                                                                         |
-| GRD-035 | The speech-hygiene property test.                                                                           |
-| GRD-036 | The persona copy check.                                                                                     |
-| GRD-037 | A generated `COMMANDS.md`. CI fails when it differs from the registry.                                      |
-| GRD-038 | A custom ESLint rule: live-region attributes only inside the `Announcer`. Plus an announcement-budget test. |
-| GRD-039 | `jsx-a11y` strict mode and `no-autofocus` on the chat and drawer components.                                |
+| GRD-030 | The `SpokenText` branded type. Only the sanitizer can make one.                                             | DONE   |
+| GRD-031 | The exhaustive intent ledger. Each intent needs `risk`, `examples`, and a speech template.                  | DONE   |
+| GRD-032 | Executable examples: each example phrase must parse back to its intent.                                     | DONE   |
+| GRD-033 | The dead-end detector.                                                                                      | DONE   |
+| GRD-034 | The no-oracle test.                                                                                         | DONE   |
+| GRD-035 | The speech-hygiene property test.                                                                           | DONE   |
+| GRD-036 | The persona copy check.                                                                                     | DONE   |
+| GRD-037 | A generated `COMMANDS.md`. CI fails when it differs from the registry.                                      | DONE   |
+| GRD-038 | A custom ESLint rule: live-region attributes only inside the `Announcer`. Plus an announcement-budget test. | DONE   |
+| GRD-039 | `jsx-a11y` strict mode and `no-autofocus` on the chat and drawer components.                                | DONE   |
 
-W6 delivers GRD-033 and GRD-034: both need `observe` and `legalIntents` (`handoff/W6.md`, step 4). `GRD-002` stays ACTIVE until then.
+The announcement-budget test of GRD-038 arrives with the `Announcer` in W10 (A11-006).
 
 ## Tier 3: grows with the work
 
