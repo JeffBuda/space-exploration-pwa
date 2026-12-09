@@ -2,99 +2,107 @@
 /**
  * Deterministic static bundle size check for CI.
  *
- * Inspects `dist/assets/*.js` and `dist/assets/*.css` after `npm run build`
- * and fails if any single JS chunk exceeds the configured ceiling.
+ * Inspects `dist/assets/*.js` and `dist/assets/*.css` after `npm run build` and fails when a chunk
+ * is over its budget. The entry chunk (`index-*.js`) has its own ceiling, every other JS chunk (a
+ * lazy game screen, a vendor split) a smaller one, and every JS chunk must be in the service
+ * worker's precache list so a lazy game still loads offline.
  *
- * Thresholds are set slightly above current main chunk sizes to catch regressions
- * without being flaky. Logs exact asset sizes for auditability.
+ * Thresholds are set slightly above current sizes to catch regressions without being flaky. Logs
+ * exact asset sizes for auditability.
  */
 
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
-const DIST_DIR = join(process.cwd(), 'dist', 'assets');
+const KB = 1024;
 
-// Thresholds (bytes) — set slightly above current observed sizes
-// Run `npm run build && node scripts/check-bundle-budget.mjs` to see current sizes
-const THRESHOLDS = {
-  // Gzipped thresholds (what actually transfers over the network)
-  jsGzippedMax: 350 * 1024, // 350 KB gzipped
-  cssGzippedMax: 50 * 1024, // 50 KB gzipped
-
-  // Raw thresholds (for reference)
-  jsRawMax: 1.2 * 1024 * 1024, // 1.2 MB raw
-  cssRawMax: 200 * 1024, // 200 KB raw
+export const THRESHOLDS = {
+  /** The entry chunk, gzipped: what a first visit transfers before any game opens. */
+  entryGzippedMax: 240 * KB,
+  /** Any other JS chunk, gzipped: a lazy game screen or a split-out library. */
+  chunkGzippedMax: 40 * KB,
+  cssGzippedMax: 50 * KB,
+  jsRawMax: 1.2 * KB * KB,
+  cssRawMax: 200 * KB,
 };
 
+export const isEntry = (file) => /^index-.*\.js$/.test(file);
+
+export function budgetFor(file) {
+  if (!file.endsWith('.js')) {
+    return { gzippedMax: THRESHOLDS.cssGzippedMax, rawMax: THRESHOLDS.cssRawMax };
+  }
+  const gzippedMax = isEntry(file) ? THRESHOLDS.entryGzippedMax : THRESHOLDS.chunkGzippedMax;
+  return { gzippedMax, rawMax: THRESHOLDS.jsRawMax };
+}
+
 function formatBytes(bytes) {
-  if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  if (bytes < KB) return bytes + ' B';
+  if (bytes < KB * KB) return (bytes / KB).toFixed(1) + ' KB';
+  return (bytes / (KB * KB)).toFixed(2) + ' MB';
 }
 
-function checkBundleBudget() {
-  const results = [];
+/** The JS chunk names a service worker script precaches (`assets/<name>.js`). */
+export function precachedChunks(serviceWorkerSource) {
+  return new Set(
+    [...serviceWorkerSource.matchAll(/assets\/([A-Za-z0-9_.-]+\.js)/g)].map((m) => m[1])
+  );
+}
+
+/** The report lines and the verdict for `assets` (`{ name, raw, gzipped }`) and the precached JS names. */
+export function evaluateBudget(assets, precached) {
+  const lines = ['Bundle Size Report', '='.repeat(60)];
   let passed = true;
-
-  if (!existsSync(DIST_DIR)) {
-    results.push('Dist directory not found: ' + DIST_DIR);
-    return { passed: false, results };
-  }
-
-  const files = readdirSync(DIST_DIR).filter((f) => f.endsWith('.js') || f.endsWith('.css'));
-
-  if (files.length === 0) {
-    results.push('No asset files found in dist/assets/');
-    return { passed: false, results };
-  }
-
-  results.push('Bundle Size Report');
-  results.push('='.repeat(60));
-
-  for (const file of files.sort()) {
-    const filePath = join(DIST_DIR, file);
-    const rawSize = statSync(filePath).size;
-    const rawContent = readFileSync(filePath);
-    const gzippedSize = gzipSync(rawContent).length;
-
-    const isJs = file.endsWith('.js');
-    const gzippedMax = isJs ? THRESHOLDS.jsGzippedMax : THRESHOLDS.cssGzippedMax;
-    const rawMax = isJs ? THRESHOLDS.jsRawMax : THRESHOLDS.cssRawMax;
-
-    const gzippedStatus = gzippedSize <= gzippedMax ? 'PASS' : 'FAIL';
-    const rawStatus = rawSize <= rawMax ? 'PASS' : 'FAIL';
-
-    if (gzippedSize > gzippedMax || rawSize > rawMax) {
-      passed = false;
-    }
-
-    results.push(
-      '[' +
-        gzippedStatus +
-        '] ' +
-        file.padEnd(50) +
-        ' gzipped: ' +
-        formatBytes(gzippedSize).padStart(10) +
-        ' / ' +
-        formatBytes(gzippedMax) +
-        '  raw: ' +
-        formatBytes(rawSize).padStart(10) +
-        ' / ' +
-        formatBytes(rawMax)
+  for (const { name, raw, gzipped } of [...assets].sort((a, b) => a.name.localeCompare(b.name))) {
+    const { gzippedMax, rawMax } = budgetFor(name);
+    const inBudget = gzipped <= gzippedMax && raw <= rawMax;
+    const missing = name.endsWith('.js') && !precached.has(name);
+    if (!inBudget || missing) passed = false;
+    lines.push(
+      `[${inBudget ? 'PASS' : 'FAIL'}] ${name.padEnd(50)} gzipped: ${formatBytes(gzipped).padStart(10)} / ${formatBytes(gzippedMax)}  raw: ${formatBytes(raw).padStart(10)} / ${formatBytes(rawMax)}`
     );
+    if (missing) lines.push(`[FAIL] ${name} is not in the service worker precache`);
   }
-
-  results.push('='.repeat(60));
-  results.push(passed ? 'All assets within budget' : 'Bundle budget exceeded');
-
-  return { passed, results };
+  lines.push('='.repeat(60), passed ? 'All assets within budget' : 'Bundle budget exceeded');
+  return { passed, lines };
 }
 
-const { passed, results } = checkBundleBudget();
-
-for (const line of results) {
-  console.log(line);
+function readAssets(dir) {
+  return readdirSync(dir)
+    .filter((file) => file.endsWith('.js') || file.endsWith('.css'))
+    .map((name) => ({
+      name,
+      raw: statSync(join(dir, name)).size,
+      gzipped: gzipSync(readFileSync(join(dir, name))).length,
+    }));
 }
 
-process.exit(passed ? 0 : 1);
+function main() {
+  const dist = join(process.cwd(), 'dist');
+  const assetsDir = join(dist, 'assets');
+  if (!existsSync(assetsDir)) {
+    console.log('Dist directory not found: ' + assetsDir);
+    return 1;
+  }
+  const assets = readAssets(assetsDir);
+  if (assets.length === 0) {
+    console.log('No asset files found in dist/assets/');
+    return 1;
+  }
+  const worker = join(dist, 'sw.js');
+  if (!existsSync(worker)) {
+    console.log('Service worker not found: ' + worker);
+    return 1;
+  }
+  const { passed, lines } = evaluateBudget(assets, precachedChunks(readFileSync(worker, 'utf8')));
+  lines.forEach((line) => {
+    console.log(line);
+  });
+  return passed ? 0 : 1;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exit(main());
+}

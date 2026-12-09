@@ -4,6 +4,9 @@ import { MINIGAME_DEFS } from '@/minigames';
 import { sandboxStories } from './minigameSandboxStories';
 import { SandboxHarness } from './SandboxHarness';
 
+/** The first load of a game's code is slow in a cold test run. */
+const SLOW = { timeout: 8000 };
+
 beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 });
@@ -41,16 +44,16 @@ describe('sandboxStories', () => {
     expect(empty.childElementCount).toBe(0);
   });
 
-  it('renders the harness for the story args', () => {
+  it('renders the harness for the story args', async () => {
     const { playable } = sandboxStories('SIGNAL_JAMMER');
     const element = playable.render?.({ seed: 'x' }, {} as never);
     render(element);
-    expect(screen.getByText(/Red: [\d.]+ Hz/)).toBeInTheDocument();
+    expect(await screen.findByText(/Red: [\d.]+ Hz/, {}, SLOW)).toBeInTheDocument();
   });
 });
 
 describe('SandboxHarness', () => {
-  it('clamps a parameter arg to the spec and ignores one that is not a number', () => {
+  it('clamps a parameter arg to the spec and ignores one that is not a number', async () => {
     render(
       <SandboxHarness
         kind="SIGNAL_JAMMER"
@@ -65,11 +68,11 @@ describe('SandboxHarness', () => {
         options={{}}
       />
     );
-    expect(screen.getAllByText(/Red: [\d.]+ Hz/)).toHaveLength(2);
+    expect(await screen.findAllByText(/Red: [\d.]+ Hz/, {}, SLOW)).toHaveLength(2);
   });
 
-  it('falls back to the default seed when the seed arg is not text', () => {
+  it('falls back to the default seed when the seed arg is not text', async () => {
     render(<SandboxHarness kind="SIGNAL_JAMMER" args={{ seed: 5 }} options={{}} />);
-    expect(screen.getByText(/Red: [\d.]+ Hz/)).toBeInTheDocument();
+    expect(await screen.findByText(/Red: [\d.]+ Hz/, {}, SLOW)).toBeInTheDocument();
   });
 });

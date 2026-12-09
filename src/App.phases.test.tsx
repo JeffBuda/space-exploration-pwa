@@ -10,7 +10,7 @@
 import { jammerConfigFor } from '@/minigames/signal-jammer/config';
 import { MINIGAME_DEFS } from '@/minigames';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type {
   CelestialBody,
@@ -41,6 +41,16 @@ function need<T>(value: T | undefined, what: string): T {
 }
 
 const safeBody: CelestialBody = need(SAFE_BODY, 'safe Sol body');
+
+/** A game's code loads on first use, so wait for its screen and its dock before asserting. */
+async function renderMinigame(overrides: Partial<GameState> = {}): Promise<GameState> {
+  const state = renderPhase('MINIGAME', overrides);
+  await screen.findByRole('button', { name: /Roll d100 instead/ });
+  await waitFor(() => {
+    expect(screen.queryByText('Loading game')).not.toBeInTheDocument();
+  });
+  return state;
+}
 
 function renderPhase(phase: GamePhase, overrides: Partial<GameState> = {}): GameState {
   const state = deepFreeze({
@@ -416,8 +426,8 @@ describe('MINING_PROBE_LANDER', () => {
   const restoreCanvas = stubCanvasContext();
   afterAll(restoreCanvas);
 
-  it('is a docked screen (no modal): briefing, telemetry and a hidden-roll skip', () => {
-    renderPhase('MINIGAME', landing('Safe'));
+  it('is a docked screen (no modal): briefing, telemetry and a hidden-roll skip', async () => {
+    await renderMinigame(landing('Safe'));
     expect(hud()).toHaveTextContent('Mining Probe Lander');
     expect(screen.getByRole('button', { name: 'Start Landing' })).toBeInTheDocument();
     expect(screen.getByTestId('lander-telemetry')).toBeInTheDocument();
@@ -427,13 +437,13 @@ describe('MINING_PROBE_LANDER', () => {
     expect(screen.queryByText(/d100 Roll:/)).not.toBeInTheDocument();
   });
 
-  it('badges an Unsafe body', () => {
-    renderPhase('MINIGAME', landing('Unsafe'));
+  it('badges an Unsafe body', async () => {
+    await renderMinigame(landing('Unsafe'));
     expect(screen.getByText('Unsafe')).toBeInTheDocument();
   });
 
   it('launching enables the thrusters and dispatches nothing', async () => {
-    renderPhase('MINIGAME', landing('Safe'));
+    await renderMinigame(landing('Safe'));
     const main = screen.getByRole('button', { name: /Main thrust thruster/ });
     expect(main).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Start Landing' }));
@@ -443,7 +453,7 @@ describe('MINING_PROBE_LANDER', () => {
   });
 
   it('the dock dispatches MINIGAME_ASSIST and MINIGAME_ABORT', async () => {
-    renderPhase('MINIGAME', landing('Safe'));
+    await renderMinigame(landing('Safe'));
     await userEvent.click(dockButton(/Roll d100 instead/));
     await userEvent.click(dockButton('Abort Landing'));
     expect(playerActions()).toEqual([{ type: 'MINIGAME_ASSIST' }, { type: 'MINIGAME_ABORT' }]);
@@ -512,8 +522,8 @@ describe('MINIGAME (Signal Jammer)', () => {
   const carrier = jammerConfigFor('phases::jammer::1').wave;
   const playerActions = () => dispatch.mock.calls.map(([a]) => a).filter((a) => a.type !== 'TICK');
 
-  it('is a docked ambush screen whose one CTA is the d100 skip', () => {
-    renderPhase('MINIGAME', ambush);
+  it('is a docked ambush screen whose one CTA is the d100 skip', async () => {
+    await renderMinigame(ambush);
     expect(screen.getByText('Pirate Interception!')).toBeInTheDocument();
     expect(screen.getByTestId('pirate-ambush-overlay')).toBeInTheDocument();
     expect(hud()).toHaveTextContent('Pirate Ambush');
@@ -523,8 +533,8 @@ describe('MINIGAME (Signal Jammer)', () => {
     expect(screen.getByText('10.0s')).toBeInTheDocument();
   });
 
-  it('shows the seeded carrier and a flat jammer', () => {
-    renderPhase('MINIGAME', ambush);
+  it('shows the seeded carrier and a flat jammer', async () => {
+    await renderMinigame(ambush);
     expect(
       screen.getByText(`Red: ${carrier.frequencyTenths / 10} Hz · ${carrier.periodMs} ms`)
     ).toBeInTheDocument();
@@ -533,14 +543,14 @@ describe('MINIGAME (Signal Jammer)', () => {
   });
 
   it('moving a jammer slider is logged by the run, not dispatched to the reducer', async () => {
-    renderPhase('MINIGAME', ambush);
+    await renderMinigame(ambush);
     await userEvent.click(screen.getByRole('button', { name: 'Increase Jammer frequency' }));
     expect(screen.getByRole('slider', { name: 'Jammer frequency' })).toHaveValue('1.1');
     expect(playerActions()).toEqual([]);
   });
 
   it('the d100 button dispatches MINIGAME_ASSIST', async () => {
-    renderPhase('MINIGAME', { ...ambush, cargo: { Fe: 3 } });
+    await renderMinigame({ ...ambush, cargo: { Fe: 3 } });
     await userEvent.click(dockButton(/Roll d100 instead/));
     expect(playerActions()).toEqual([{ type: 'MINIGAME_ASSIST' }]);
   });
