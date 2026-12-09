@@ -20,6 +20,8 @@ export interface GameTabProps {
   showHelpBar?: boolean;
   /** Fired when the 'Show Next Step' toggle is clicked. */
   onToggleShowHelpBar?: () => void;
+  /** Fired when the Import Save trigger is clicked (before the file dialog opens). */
+  onTriggerClick?: () => void;
 }
 
 interface HelpBarToggleProps {
@@ -56,6 +58,7 @@ export function GameTab(props: GameTabProps) {
     onExportSave,
     onImportSave,
     onNewRun,
+    onTriggerClick,
     showWipFeatures = false,
     showHelpBar = true,
     onToggleShowHelpBar = noop,
@@ -115,6 +118,7 @@ export function GameTab(props: GameTabProps) {
           triggerLabel="Import Save"
           triggerVariant="outline"
           disabled={!onImportSave}
+          onTriggerClick={onTriggerClick}
           triggerClassName="w-full"
         />
         {importError ? <p className="text-xs text-destructive">Invalid save file</p> : null}

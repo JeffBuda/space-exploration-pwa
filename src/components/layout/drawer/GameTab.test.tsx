@@ -53,6 +53,14 @@ describe('GameTab', () => {
     expect(screen.getByRole('button', { name: 'Import Save' })).toBeDisabled();
   });
 
+  it('Import Save disabled does not fire onTriggerClick', async () => {
+    const onTriggerClick = vi.fn();
+    render(<GameTab onTriggerClick={onTriggerClick} />);
+    expect(screen.getByRole('button', { name: 'Import Save' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Import Save' }));
+    expect(onTriggerClick).not.toHaveBeenCalled();
+  });
+
   it('Import Save opens the file chooser and passes the chosen file contents on', async () => {
     const onImportSave = vi.fn();
     const { container } = render(<GameTab onImportSave={onImportSave} />);

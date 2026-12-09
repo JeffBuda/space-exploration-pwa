@@ -1,4 +1,4 @@
-import { ActionButton } from './ActionButton';
+import { ActionButton, type ActionButtonProps } from './ActionButton';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -157,7 +157,7 @@ export interface FileInputProps {
   /** Label for the trigger ActionButton. */
   triggerLabel?: string;
   /** Variant for the trigger ActionButton. */
-  triggerVariant?: 'default' | 'secondary' | 'destructive' | 'outline' | 'ghost';
+  triggerVariant?: ActionButtonProps['variant'];
   /** Fired when the trigger button is clicked (before file dialog opens). */
   onTriggerClick?: () => void;
   /** Extra classes for the trigger ActionButton. */
@@ -193,7 +193,7 @@ export function FileInput({
     if (file) {
       onChange(file);
       // Reset so selecting the same file again fires onChange
-      e.target.value = '';
+      e.currentTarget.value = '';
     }
   };
 
