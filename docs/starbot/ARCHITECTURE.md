@@ -69,7 +69,7 @@ sequenceDiagram
 
 ## Modules
 
-- `playkit/observe`: `observe(state)` returns a plain read model: where the ship is, what is legal, what is known. It never leaks unrevealed universe data (fog of war).
+- `playkit/observe`: `observe(state, minigames)` (the games are injected) returns a plain read model: where the ship is, what is legal, what is known. It never leaks unrevealed universe data (fog of war).
 - `playkit/intents`: the intent registry. Each intent has a name, a risk class, example phrases, a speech template, `legal(state)`, and `plan(state, args) -> GameAction[]`.
 - `playkit/events`: `deriveEvents(before, after)` returns facts such as "scan complete" or "contract expiring".
 - `playkit/autopilot`: the solver moved out of the test file. It keeps explicit memory and takes budgets.
