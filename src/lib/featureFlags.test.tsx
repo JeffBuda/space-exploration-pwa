@@ -77,7 +77,7 @@ const phaseOverrides: Record<GamePhase, Partial<GameState>> = {
 };
 
 const phaseMarkers: Record<GamePhase, string> = {
-  INSTALL_GATE: 'Install Required',
+  INSTALL_GATE: 'Fill the periodic table.',
   STAR_SYSTEM_HUB: 'Sol',
   SPACEPORT_WELCOME: 'Sol Spaceport',
   SPACEPORT_MARKET: 'Bid',
@@ -111,7 +111,7 @@ const appSrc = ['App.tsx', 'app/renderScreens.tsx']
   .join('\n');
 
 describe('FEATURE_REGISTRY manifest', () => {
-  it('classifies every GamePhase, with only WELCOME_BRIEFING as wip', () => {
+  it('classifies every GamePhase as verified', () => {
     const expectedKeys = [
       'INSTALL_GATE',
       'STAR_SYSTEM_HUB',
@@ -126,7 +126,6 @@ describe('FEATURE_REGISTRY manifest', () => {
       'PIRATE_ENCOUNTER',
       'PIRATE_LOSS',
       'CODEX_VICTORY',
-      'WELCOME_BRIEFING',
     ];
     expect(Object.keys(FEATURE_REGISTRY.screens).sort()).toEqual(expectedKeys.sort());
     const verifiedPhases = Object.keys(FEATURE_REGISTRY.screens).filter(
@@ -134,10 +133,7 @@ describe('FEATURE_REGISTRY manifest', () => {
         FEATURE_REGISTRY.screens[k as keyof typeof FEATURE_REGISTRY.screens].readiness ===
         'verified'
     );
-    expect(verifiedPhases.sort()).toEqual(
-      expectedKeys.filter((k) => k !== 'WELCOME_BRIEFING').sort()
-    );
-    expect(FEATURE_REGISTRY.screens.WELCOME_BRIEFING.readiness).toBe('wip');
+    expect(verifiedPhases.sort()).toEqual(expectedKeys.sort());
   });
 
   it('marks every drawer tab verified, including the log tab', () => {
@@ -215,12 +211,6 @@ describe('App.tsx route coverage for verified screens', () => {
       expect(html, `${phase} renders its screen content`).toContain(phaseMarkers[phase]);
       expect(html, `${phase} renders no WIP badges in default mode`).not.toContain('WIP');
     }
-  });
-
-  it('WELCOME_BRIEFING / WelcomeScreen is not routed by App.tsx', () => {
-    expect(appSrc).not.toContain("case 'WELCOME_BRIEFING':");
-    expect(appSrc).not.toContain('import { WelcomeScreen }');
-    expect(appSrc).not.toContain("from '@/components/screens/WelcomeScreen'");
   });
 });
 

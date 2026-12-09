@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState, type ReactNode } from 'react';
 import { Screen, type DrawerTabId } from '@/components/layout/Screen';
-import { InstallScreen, InstallActionDock } from '@/components/screens/InstallScreen';
+import {
+  MissionBriefScreen,
+  MissionBriefActionDock,
+} from '@/components/screens/MissionBriefScreen';
 import { resolveHudTitle } from '@/lib/hudTitle';
-import { WelcomeScreen } from '@/components/screens/WelcomeScreen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
 import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
 import {
@@ -60,10 +62,7 @@ function buildLogEntries(phase: string): LogEntry[] {
 
   switch (phase) {
     case 'INSTALL_GATE':
-      push(2000, 'install_gate_shown', 'Install screen shown on first launch');
-      break;
-    case 'WELCOME_BRIEFING':
-      push(1000, 'welcome_shown', 'Welcome briefing displayed');
+      push(2000, 'install_gate_shown', 'Mission brief shown on first launch');
       break;
     case 'STAR_SYSTEM_HUB':
       push(500, 'system_hub_shown', 'Star system hub loaded with Sol');
@@ -125,8 +124,6 @@ function phaseInitialState(phase: string): {
   switch (phase) {
     case 'INSTALL_GATE':
       return { ...base, logEntries: buildLogEntries(phase) };
-    case 'WELCOME_BRIEFING':
-      return { ...base, discoveredElementIds: [], logEntries: buildLogEntries(phase) };
     case 'STAR_SYSTEM_HUB':
       return {
         ...base,
@@ -270,7 +267,7 @@ function DemoShell({
     reset,
   };
 
-  const showStatusBar = phase !== 'INSTALL_GATE' && phase !== 'WELCOME_BRIEFING';
+  const showStatusBar = phase !== 'INSTALL_GATE';
 
   return (
     <Screen
@@ -319,46 +316,21 @@ type Story = StoryObj<typeof Screen>;
 // ── 13 stories ─────────────────────────────────────────────────────
 
 export const InstallGate: Story = {
-  name: '01 Install Gate',
+  name: '01 Mission Brief',
   parameters: {
     docs: {
       description: {
         story:
-          'Blocks non-standalone mobile Safari with Share -> Add to Home Screen instructions and How to Install Guide button.',
+          'First-launch mission brief: the 118-element premise, the three-step loop and the check-in rhythm, one Begin mission CTA, and a dismissible Add to Home Screen tip with a How? sheet.',
       },
     },
   },
   render: () => (
     <DemoShell
       phase="INSTALL_GATE"
-      actionDock={() => (
-        <InstallActionDock showWipFeatures onHowToInstall={() => {}} onDismiss={() => {}} />
-      )}
+      actionDock={() => <MissionBriefActionDock onBegin={() => {}} />}
     >
-      {() => <InstallScreen />}
-    </DemoShell>
-  ),
-};
-
-export const WelcomeBriefing: Story = {
-  name: '02 Welcome Briefing',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'Standalone session briefing with New Expedition (initializes Sol, 100 CR, 100/100 EN, 1.0 EN/min) and Resume Expedition (WelcomeBackModal + NewRunConfirmModal).',
-      },
-    },
-  },
-  render: () => (
-    <DemoShell phase="WELCOME_BRIEFING">
-      {(api) => (
-        <WelcomeScreen
-          hasExistingSave={api.discoveredElementIds.length > 5}
-          initialCredits={api.credits}
-          initialEnergy={api.energy}
-        />
-      )}
+      {() => <MissionBriefScreen />}
     </DemoShell>
   ),
 };

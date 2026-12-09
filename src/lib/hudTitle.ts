@@ -20,7 +20,7 @@ const STATIC_TITLES: Readonly<Record<string, string>> = {
   MINING_PROBE_LANDER: 'Mining Probe Lander',
   SPACEPORT_JOB_BOARD: 'Job Board',
   CODEX_VICTORY: 'Victory',
-  INSTALL_GATE: 'Install Required',
+  INSTALL_GATE: 'Mission Brief',
 };
 
 /** Active screen / game-state title shown in the Top HUD. Pure. */

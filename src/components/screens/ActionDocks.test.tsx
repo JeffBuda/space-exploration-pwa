@@ -7,7 +7,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { InstallActionDock } from './InstallScreen';
+import { MissionBriefActionDock } from './MissionBriefScreen';
 import { LandingApproachActionDock } from './LandingScreen';
 import { MiningActionDock } from './MiningScreen';
 import { PirateLossActionDock } from './PirateLossScreen';
@@ -19,22 +19,14 @@ import { VictoryActionDock } from './VictoryScreen';
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 const noWip = () => expect(screen.queryByText('WIP')).not.toBeInTheDocument();
 
-describe('InstallActionDock', () => {
-  it('default: only Later; How to Install Guide is WIP-gated', async () => {
-    const onDismiss = vi.fn();
-    render(<InstallActionDock onDismiss={onDismiss} onHowToInstall={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: /How to Install Guide/ })).not.toBeInTheDocument();
+describe('MissionBriefActionDock', () => {
+  it('Begin mission is the only action and fires once', async () => {
+    const onBegin = vi.fn();
+    render(<MissionBriefActionDock onBegin={onBegin} />);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
     noWip();
-    await click('Later');
-    expect(onDismiss).toHaveBeenCalledTimes(1);
-  });
-
-  it('WIP on: How to Install Guide appears with a WIP badge', async () => {
-    const onHowToInstall = vi.fn();
-    render(<InstallActionDock showWipFeatures onHowToInstall={onHowToInstall} />);
-    expect(screen.getByText('WIP')).toBeInTheDocument();
-    await click(/How to Install Guide/);
-    expect(onHowToInstall).toHaveBeenCalledTimes(1);
+    await click('Begin mission');
+    expect(onBegin).toHaveBeenCalledTimes(1);
   });
 });
 
