@@ -23,6 +23,7 @@ import { LandingScreen } from '@/components/screens/LandingScreen';
 import { MiningScreen } from '@/components/screens/MiningScreen';
 import { SpaceportJobBoardScreen } from '@/components/contracts/SpaceportJobBoardScreen';
 import { type ProbesView } from '@/lib/probeView';
+import { neededContractSymbols } from '@/lib/marketRows';
 import { type HubView } from '@/app/shellTypes';
 import {
   scanProgressPercent,
@@ -155,6 +156,8 @@ export function renderSpaceportMarket(
       credits={state.credits}
       cargoHold={cargoSlots(state.cargo)}
       market={market}
+      discoveredElementIds={state.discoveredElementIds}
+      neededSymbols={neededContractSymbols(state.activeContracts)}
       onBuy={(symbol, quantity, price, atomicNumber) =>
         dispatch({
           type: 'EXECUTE_TRADE',

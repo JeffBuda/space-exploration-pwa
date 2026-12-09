@@ -208,23 +208,27 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     const bid = market.prices[symbol].bid;
     expect(ask > bid && Number.isInteger(ask) && Number.isInteger(bid)).toBe(true);
 
-    // The element is one row of the market list: symbol, name, rarity, bid, ask, Buy, Sell.
+    // The element is one row of the market list: symbol, name, hold, ask and bid.
     const row = page.getByTestId(`trade-row-${symbol}`);
     await row.scrollIntoViewIfNeeded();
     await expect(row.getByText(`Bid ${bid} CR`, { exact: true })).toBeVisible();
     await expect(row.getByText(`Ask ${ask} CR`, { exact: true })).toBeVisible();
 
-    // Buy 1 unit twice (1 unit per tap is the default).
+    // Tapping the row opens the trade sheet; Buy 1 unit twice (the sheet closes after each trade).
     const creditsBeforeBuy = await topHudCredits(page);
     expect(creditsBeforeBuy).toBe(100);
-    const buy = row.getByRole('button', { name: `Buy 1 ${name} @ ${ask} CR`, exact: true });
+    const buy = page.getByRole('button', { name: `Buy 1 ${name} · ${ask} CR`, exact: true });
+    await tap(page, row);
     await tap(page, buy);
     await dismissDiscovery(page);
+    await tap(page, row);
     await tap(page, buy);
     expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask);
 
     // Sell 1 unit.
-    const sell = row.getByRole('button', { name: `Sell 1 ${name} @ ${bid} CR`, exact: true });
+    await tap(page, row);
+    await tap(page, page.getByRole('radio', { name: 'Sell', exact: true }));
+    const sell = page.getByRole('button', { name: `Sell 1 ${name} · ${bid} CR`, exact: true });
     await expect(sell).toBeEnabled();
     await tap(page, sell);
     expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask + bid);

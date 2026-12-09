@@ -61,6 +61,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/game/NewRunConfirm.tsx`
 - `src/components/game/SignalOscilloscope.tsx`
 - `src/components/game/TopHudBar.tsx`
+- `src/components/game/TradeSheet.tsx`
 - `src/components/lander/LanderBriefing.tsx`
 - `src/components/lander/LanderCanvas.tsx`
 - `src/components/lander/LanderOutcome.tsx`

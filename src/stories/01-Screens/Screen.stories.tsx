@@ -465,7 +465,7 @@ export const SpaceportMarket: Story = {
     docs: {
       description: {
         story:
-          'Static seeded bid/ask market as a list of TradeRows (symbol, name, rarity, bid, ask, Buy, Sell) with the Recon and Survey probes on top and a units-per-trade picker. Buy/Sell update Credits & Cargo immediately; Back to Spaceport sits in the action dock.',
+          'Static seeded bid/ask market: search, filter pills (All, In hold, ★ For Codex, Rare+) and a list of TradeRows with the Recon and Survey probes on top. Tapping a row opens the trade sheet; confirming updates Credits & Cargo immediately. Back to Spaceport sits in the action dock.',
       },
     },
   },
@@ -479,6 +479,7 @@ export const SpaceportMarket: Story = {
           credits={api.credits}
           cargoHold={api.cargoHold}
           market={getPortMarket('sol')}
+          discoveredElementIds={[1, 26]}
           probeTrade={{
             credits: api.credits,
             owned: { recon: 1, survey: 0 },
