@@ -5,7 +5,6 @@ on:
   # must always report. (Path-filtered runs never report and would block merges.)
   # Stacked PRs (e.g. w*/** branches) target the branch below them, not main.
   pull_request:
-    branches: [main, 'w[0-9]*/**']
   push:
     branches: [main]
     paths:
@@ -30,17 +29,20 @@ jobs:
           fetch-depth: 0
 
       # Detect if any app-affecting files changed (non-docs, non-stories, non-unit-tests).
-      # Docs-only PRs: only *.md, docs/**, src/stories/**, *.test.tsx changed.
+      # Docs-only PRs: only *.md, docs/**, *.test.tsx, *.spec.tsx changed.
+      # src/stories/ changes still run the Storybook accessibility audit (this job's purpose).
       # The job still runs and reports success so the required check is satisfied.
       - name: Detect app-affecting changes
         id: changes
         run: |
-          if changed=$(git diff --name-only "$(git merge-base HEAD origin/${{ github.base_ref || 'main' }})" HEAD 2>/dev/null) && [ -n "$changed" ]; then
-            if echo "$changed" | grep -qvE '^(docs/|screenshots/|src/stories/)|\.md$|\.test\.tsx?$'; then
+          BASE_REF="${{ github.base_ref || 'main' }}"
+          git fetch --no-tags --depth=1 origin "$BASE_REF" || true
+          if changed=$(git diff --name-only "$(git merge-base HEAD FETCH_HEAD 2>/dev/null || echo FETCH_HEAD)" HEAD 2>/dev/null) && [ -n "$changed" ]; then
+            if echo "$changed" | grep -qvE '^(docs/|screenshots/)|\.md$|\.(test|spec)\.tsx?$'; then
               echo "run=true" >> "$GITHUB_OUTPUT"
             else
               echo "run=false" >> "$GITHUB_OUTPUT"
-              echo "Only docs/stories/unit-test files changed; skipping heavy Storybook build and Playwright audit."
+              echo "Only docs/unit-test files changed; skipping heavy Storybook build and Playwright audit."
             fi
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
