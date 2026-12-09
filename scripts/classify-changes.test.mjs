@@ -14,6 +14,27 @@ const expectDocsOnly = (result) => {
 };
 
 describe('classify-changes', () => {
+  describe('per-file independence (order must not matter)', () => {
+    const files = ['src/engine/mining.test.ts', 'src/engine/mining.ts'];
+
+    it.each([[files], [[...files].reverse()]])('flags source next to a unit test: %j', (list) => {
+      expect(classify(list)).toMatchObject({ application_source: true, unit_tests: true });
+    });
+
+    it.each([
+      ['docs/a.md', 'unknown.file'],
+      ['unknown.file', 'docs/a.md'],
+    ])('flags an unknown file next to docs: %j', (...list) => {
+      expect(classify(list)).toMatchObject({ application_source: true, any_code: true });
+    });
+
+    it('flags source next to a story', () => {
+      expect(
+        classify(['src/stories/a.stories.tsx', 'src/engine/mining.ts']).application_source
+      ).toBe(true);
+    });
+  });
+
   describe('application source', () => {
     it('classifies engine source as application source only', () => {
       expect(classify(['src/engine/mining.ts'])).toMatchObject({

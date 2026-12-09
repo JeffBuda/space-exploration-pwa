@@ -149,28 +149,16 @@ export function classify(files) {
     const file = rawFile.replace(/\\/g, '/').replace(/\/$/, '');
     if (!file) continue;
 
-    for (const category of GLOB_CATEGORIES) {
-      if (matchesAny(file, compiled.get(category))) {
-        flags[category] = true;
-      }
-    }
+    const matched = new Set(GLOB_CATEGORIES.filter((c) => matchesAny(file, compiled.get(c))));
+    for (const category of matched) flags[category] = true;
 
-    // src/ that is neither a test nor a story is application source.
-    if (!flags.unit_tests && !flags.storybook && (file === 'src' || file.startsWith(SRC_PREFIX))) {
-      flags.application_source = true;
-    }
-
-    // Anything we do not recognize as documentation or a known category is
-    // treated conservatively as application source: run every check rather
-    // than silently skipping checks on an unfamiliar file.
-    if (
-      !flags.documentation &&
-      !flags.unit_tests &&
-      !flags.e2e_tests &&
-      !flags.storybook &&
-      !flags.tooling_config &&
-      !flags.application_source
-    ) {
+    // src/ that is neither a test nor a story is application source. An
+    // unrecognized file is treated conservatively the same way: run every check
+    // rather than silently skipping checks on an unfamiliar file. Decided per
+    // file so one file's category never hides another file's.
+    const inSrc = file === 'src' || file.startsWith(SRC_PREFIX);
+    const isSrcSource = inSrc && !matched.has('unit_tests') && !matched.has('storybook');
+    if (isSrcSource || matched.size === 0) {
       flags.application_source = true;
     }
   }
