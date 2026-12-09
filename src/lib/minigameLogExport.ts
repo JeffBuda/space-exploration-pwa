@@ -47,7 +47,7 @@ export interface MinigameLogExportV1 {
   readonly exportedAt: string;
   readonly build: { readonly goldenHash: string };
   readonly device: DeviceInfo;
-  readonly game: { readonly id: string; readonly name: string };
+  readonly game: { readonly id: string; readonly name: string; readonly simRevision: number };
   readonly tuning: {
     readonly defaults: Params;
     readonly overrides: Params;
@@ -60,7 +60,7 @@ export interface ExportInput {
   readonly exportedAt: string;
   readonly goldenHash: string;
   readonly device: DeviceInfo;
-  readonly game: { readonly id: string; readonly name: string };
+  readonly game: { readonly id: string; readonly name: string; readonly simRevision: number };
   readonly defaults: Params;
   readonly overrides: Params;
   readonly attempts: readonly StoredAttempt[];
@@ -115,7 +115,8 @@ function isExportV1(value: unknown): value is MinigameLogExportV1 {
     Array.isArray(value.attempts) &&
     value.attempts.every(isExportedAttempt) &&
     isRecord(value.game) &&
-    typeof value.game.id === 'string'
+    typeof value.game.id === 'string' &&
+    typeof value.game.simRevision === 'number'
   );
 }
 

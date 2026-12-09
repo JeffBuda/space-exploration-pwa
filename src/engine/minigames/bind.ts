@@ -44,6 +44,8 @@ interface MinigameDefBase<C, S extends SimState, I> {
   /** An assist roll at or above this wins. */
   readonly assistThreshold: number;
   readonly archetype: MinigameArchetype;
+  /** Bump when a change can alter a verdict; an export carries it, so an old fixture is told from a broken one. */
+  readonly simRevision: number;
   /** The situations this game answers; several games may share one, and the seed picks. */
   readonly triggers: readonly MinigameTrigger[];
   /** What the phase of this game's screen says about the world (the HUD, the route editor, the clock). */
@@ -82,6 +84,7 @@ export interface MinigameBinding {
   readonly phase: GamePhase;
   readonly assistThreshold: number;
   readonly archetype: MinigameArchetype;
+  readonly simRevision: number;
   readonly triggers: readonly MinigameTrigger[];
   readonly traits: PhaseTraits;
   readonly entry?: (state: GameState) => MinigameEntry;
@@ -97,6 +100,13 @@ export interface MinigameBinding {
   readonly defaultParams: Params;
   /** Replays an untrusted log for the attempt `key` under `setup` (absent fields mean the defaults); junk is a loss. */
   readonly judge: (key: string, log: unknown, setup?: RunSetup) => MinigameVerdict;
+  /** The run of `log` played up to (not including) step `untilStep`: its mode then, and the verdict if it had ended. */
+  readonly replayTo: (
+    key: string,
+    log: unknown,
+    setup: RunSetup | undefined,
+    untilStep: number
+  ) => MinigameVerdict;
   /** A winning log for the attempt `key` under `setup`. */
   readonly solve: (key: string, setup?: RunSetup) => MinigameLog;
   /** The deterministic, attempt-salted d100 assist roll. */
@@ -110,6 +120,7 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
     phase: def.phase,
     assistThreshold: def.assistThreshold,
     archetype: def.archetype,
+    simRevision: def.simRevision,
     triggers: def.triggers,
     traits: def.traits,
     entry: def.entry,
@@ -128,6 +139,16 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
         def.configFor(key, resolveParams(def.params, setup?.params), setup?.course),
         normalizeLog(log, sim.maxSteps, sim.inputBudget)
       ),
+    replayTo: (key, log, setup, untilStep) => {
+      const config = def.configFor(key, resolveParams(def.params, setup?.params), setup?.course);
+      const { won, steps, finalMode, trace } = replayTo(
+        sim,
+        config,
+        normalizeLog(log, sim.maxSteps, sim.inputBudget),
+        untilStep
+      );
+      return { won, steps, finalMode, trace };
+    },
     solve: (key, setup) => {
       const config = def.configFor(key, resolveParams(def.params, setup?.params), setup?.course);
       const events = def.solve(config).map(({ step, input }) => ({

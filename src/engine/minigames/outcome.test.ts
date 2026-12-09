@@ -143,6 +143,7 @@ describe('a game that writes its ending by hand', () => {
     phase: 'MINIGAME',
     assistThreshold: 50,
     archetype: 'ACTIVITY',
+    simRevision: 1,
     triggers: [],
     traits: { cadence: 'IDLE', onBody: false, routeLocked: false, inTransitFamily: false },
     sim,

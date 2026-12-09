@@ -99,7 +99,11 @@ describe('the export round trip (G-18)', () => {
     const file = await prepareMinigameLogExport('MINING_PROBE_LANDER', {}, store, () => DEVICE);
     expect(file.name).toMatch(/^minigame-mining-probe-lander-\d{8}-\d{4}\.json$/);
     const parsed = parseMinigameLogExport(await file.text());
-    expect(parsed?.game).toEqual({ id: 'MINING_PROBE_LANDER', name: 'Mining Probe Lander' });
+    expect(parsed?.game).toEqual({
+      id: 'MINING_PROBE_LANDER',
+      name: 'Mining Probe Lander',
+      simRevision: MINIGAME_DEFS.MINING_PROBE_LANDER.simRevision,
+    });
     expect(parsed?.attempts.map((a) => a.verdict.won)).toEqual([false, true]);
     for (const recorded of parsed?.attempts ?? []) {
       const again = lander.judge(recorded.key, recorded.log, {

@@ -29,7 +29,7 @@ const build = (overrides: Record<string, number> = {}) =>
     exportedAt: '2026-12-08T14:35:00.000Z',
     goldenHash: 'abc12345',
     device: DEVICE,
-    game: { id: 'GAME', name: 'The Game' },
+    game: { id: 'GAME', name: 'The Game', simRevision: 1 },
     defaults: { power: 2 },
     overrides,
     attempts: [ATTEMPT],
@@ -65,6 +65,7 @@ describe('parseMinigameLogExport', () => {
     ['attempts that are not a list', JSON.stringify({ ...build(), attempts: 3 })],
     ['an attempt without a verdict', JSON.stringify({ ...build(), attempts: [{ key: 'k' }] })],
     ['a game without an id', JSON.stringify({ ...build(), game: {} })],
+    ['a game without a revision', JSON.stringify({ ...build(), game: { id: 'GAME' } })],
   ])('refuses %s', (_name, json) => {
     expect(parseMinigameLogExport(json)).toBeNull();
   });
