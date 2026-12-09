@@ -10,7 +10,7 @@ const SHELL_PANELS: Readonly<Record<Exclude<ShellTabId, 'here'>, readonly Drawer
   map: ['nav'],
   hold: ['cargo'],
   missions: ['achievements'],
-  comms: ['chat', 'log'],
+  comms: ['log', 'chat'],
 };
 
 const PANEL_TABS = ['map', 'hold', 'missions', 'comms'] as const;

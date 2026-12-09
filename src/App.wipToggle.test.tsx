@@ -44,10 +44,10 @@ function renderHub(entries: readonly LogEntry[] = []) {
   render(<App />);
 }
 
-async function openComms(channel: 'StarBot' | 'Log') {
+async function openComms(channel: 'StarBot' | 'Logs') {
   const drawer = screen.getByTestId('bottom-drawer');
   await userEvent.click(within(drawer).getByRole('tab', { name: 'Comms' }));
-  await userEvent.click(within(drawer).getByRole('radio', { name: channel }));
+  await userEvent.click(within(drawer).getByRole('button', { name: channel }));
   return drawer;
 }
 
@@ -70,7 +70,7 @@ describe('Show WIP Features toggle', () => {
     expect(toggle).toHaveAttribute('aria-checked', 'false');
 
     await userEvent.keyboard('{Escape}');
-    const drawer = await openComms('Log');
+    const drawer = await openComms('Logs');
     expect(within(drawer).getByText('Copy Logs')).toBeInTheDocument();
     expect(within(drawer).getByRole('tab', { name: 'Comms' })).not.toHaveTextContent('WIP');
     expect(wipBadges()).toHaveLength(0);
@@ -78,7 +78,7 @@ describe('Show WIP Features toggle', () => {
 
   it('Log channel: an empty log shows Log Empty with no WIP badges', async () => {
     renderHub();
-    const drawer = await openComms('Log');
+    const drawer = await openComms('Logs');
     expect(within(drawer).getByText('Log Empty')).toBeInTheDocument();
     expect(wipBadges()).toHaveLength(0);
   });

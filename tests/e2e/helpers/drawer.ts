@@ -49,8 +49,8 @@ export async function openHudMenuPanel(page: Page, panel: 'Game' | 'Developer'):
   await page.getByRole('dialog').getByRole('button', { name: panel, exact: true }).click();
 }
 
-/** Open the Comms tab on its StarBot or Log channel. */
-export async function openComms(page: Page, channel: 'StarBot' | 'Log'): Promise<void> {
+/** Open the Comms tab on its Logs or StarBot channel. */
+export async function openComms(page: Page, channel: 'StarBot' | 'Logs'): Promise<void> {
   await pressDrawerTab(page, 'Comms');
-  await page.getByRole('radio', { name: channel, exact: true }).click();
+  await page.getByRole('button', { name: channel, exact: true }).click();
 }

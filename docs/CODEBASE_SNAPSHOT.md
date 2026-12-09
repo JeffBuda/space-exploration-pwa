@@ -8,17 +8,17 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 ## Active Source Files
 
 - `src/App.tsx`
-- `src/app/LanderContainer.tsx`
-- `src/app/PirateEncounterContainer.tsx`
 - `src/app/awayReport.ts`
 - `src/app/codexView.ts`
 - `src/app/contractBoardView.ts`
 - `src/app/discoveryView.ts`
+- `src/app/LanderContainer.tsx`
 - `src/app/laneIntelView.ts`
 - `src/app/laneRiskView.ts`
 - `src/app/mapNodeView.ts`
 - `src/app/nextStrip.ts`
 - `src/app/objectiveCopy.ts`
+- `src/app/PirateEncounterContainer.tsx`
 - `src/app/pirateView.ts`
 - `src/app/portHub.ts`
 - `src/app/renderDiscoveryReveal.tsx`
@@ -96,9 +96,11 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/drawer/LogTab.tsx`
 - `src/components/layout/drawer/logTypes.ts`
 - `src/components/layout/drawer/NavTab.tsx`
+- `src/components/layout/drawer/navTabModel.ts`
 - `src/components/layout/drawer/ShellPanelParts.tsx`
 - `src/components/layout/drawer/shellPanels.tsx`
 - `src/components/layout/drawer/ShellTabTrigger.tsx`
+- `src/components/layout/drawer/StarBotName.tsx`
 - `src/components/layout/drawer/tabMeta.ts`
 - `src/components/layout/DrawerGripper.tsx`
 - `src/components/layout/HelpSlot.tsx`
@@ -108,28 +110,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/ScreenParts.tsx`
 - `src/components/layout/SplitDivider.tsx`
 - `src/components/layout/StatusBar.tsx`
-- `src/components/layout/drawer/AchievementsTab.tsx`
-- `src/components/layout/drawer/BottomDrawerHeader.tsx`
-- `src/components/layout/drawer/CargoTab.tsx`
-- `src/components/layout/drawer/ChatBubble.tsx`
-- `src/components/layout/drawer/ChatTab.tsx`
-- `src/components/layout/drawer/DebugTab.tsx`
-- `src/components/layout/drawer/DrawerTabTrigger.tsx`
-- `src/components/layout/drawer/ElementCodex.tsx`
-- `src/components/layout/drawer/GameTab.tsx`
-- `src/components/layout/drawer/LogTab.tsx`
-- `src/components/layout/drawer/NavTab.tsx`
-- `src/components/layout/drawer/ShellPanelParts.tsx`
-- `src/components/layout/drawer/ShellTabTrigger.tsx`
-- `src/components/layout/drawer/drawerPanels.tsx`
-- `src/components/layout/drawer/logDiffMessages.ts`
-- `src/components/layout/drawer/logFormat.ts`
-- `src/components/layout/drawer/logMessageParts.ts`
-- `src/components/layout/drawer/logMessages.ts`
-- `src/components/layout/drawer/logTypes.ts`
-- `src/components/layout/drawer/navTabModel.ts`
-- `src/components/layout/drawer/shellPanels.tsx`
-- `src/components/layout/drawer/tabMeta.ts`
+- `src/components/map/laneAppearance.ts`
 - `src/components/map/MapGlyph.tsx`
 - `src/components/map/MapLensPills.tsx`
 - `src/components/map/MapModeSwitcher.tsx`
@@ -146,7 +127,6 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/map/StarStatusRings.tsx`
 - `src/components/map/TransitMarker.tsx`
 - `src/components/map/ZoomControls.tsx`
-- `src/components/map/laneAppearance.ts`
 - `src/components/probes/ProbeLaunchPanel.tsx`
 - `src/components/screens/BodyInfoCard.tsx`
 - `src/components/screens/HubTile.tsx`
@@ -259,6 +239,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/copilotPlanner.ts`
 - `src/lib/copilotPlanSupport.ts`
 - `src/lib/copilotRoutePlanner.ts`
+- `src/lib/copilotSayCommand.ts`
 - `src/lib/copilotSession.ts`
 - `src/lib/copilotTypes.ts`
 - `src/lib/copilotVocabulary.ts`

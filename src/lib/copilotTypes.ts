@@ -50,8 +50,19 @@ export type OnboardingCommand =
   | { readonly kind: 'identity' | 'win' | 'location' }
   | { readonly kind: 'howto'; readonly topic: HowToTopic };
 
+/** StarBot speaks the given words as its reply. Chat only: it never reaches the engine. */
+export interface SayCommand {
+  readonly kind: 'say';
+  /** The words to speak, already cleaned of the verb, lead-ins and recipient. Empty when none were given. */
+  readonly text: string;
+}
+
+/** Commands that get their reply at once, with no confirmation: onboarding questions and `say`. */
+export type ImmediateCommand = OnboardingCommand | SayCommand;
+
 /** A fully resolved command: every target is already an id/symbol in scope. */
-export type CopilotCommand = RouteCommand | InfoCommand | FlightCommand | OnboardingCommand;
+export type CopilotCommand =
+  RouteCommand | InfoCommand | FlightCommand | OnboardingCommand | SayCommand;
 
 /** A labelled row of a telemetry card. */
 export interface CopilotCardRow {

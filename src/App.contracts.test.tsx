@@ -287,7 +287,10 @@ describe('Contract expiry alert', () => {
     const drawer = screen.getByTestId('bottom-drawer');
     expect(within(drawer).getByTestId('comms-badge')).toHaveTextContent('1');
     await userEvent.click(within(drawer).getByRole('tab', { name: 'Comms' }));
-    await userEvent.click(within(drawer).getByRole('radio', { name: 'Log' }));
+    expect(within(drawer).getByRole('button', { name: 'Logs' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     const entry = within(drawer).getByTestId('contract-alert-entry');
     expect(entry).toHaveTextContent('Contract Expired');
     expect(entry).not.toHaveTextContent('_');
@@ -301,7 +304,6 @@ describe('Contract expiry alert', () => {
     expect(within(drawer).queryByTestId('comms-badge')).not.toBeInTheDocument();
     // The Log alert can be cleared with its own dismiss button.
     await userEvent.click(within(drawer).getByRole('tab', { name: 'Comms' }));
-    await userEvent.click(within(drawer).getByRole('radio', { name: 'Log' }));
     await userEvent.click(
       within(within(drawer).getByTestId('contract-alert-entry')).getByRole('button', {
         name: 'Dismiss contract alert',

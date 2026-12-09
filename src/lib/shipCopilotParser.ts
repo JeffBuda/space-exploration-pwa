@@ -4,14 +4,14 @@
  * Free text goes through a fixed pipeline — no ML, no randomness, no state change:
  *   1. split into clauses on `. ! ? ;` and newlines
  *   2. a clause that opens with an onboarding question ("who are you", "how do I win",
- *      "where am I") is answered directly; otherwise the clause is tokenized
+ *      "where am I") or with "say" is answered directly; otherwise the clause is tokenized
  *   3. strip greetings, polite filler and the articles `a` / `an` / `the`
  *   4. find the first command verb or alias (longest phrase wins) and take what follows as arguments
  *   5. fuzzy-match arguments, scoped strictly to what the player may know: revealed systems,
  *      the bodies of revealed systems (current system first), and the 118 Periodic Table elements
  *   6. resolve the command to a plan (summary, guard, engine actions) against the game state
  * Every command that changes the ship becomes a proposal the player must confirm before
- * anything runs. Onboarding questions are read-only and reply at once.
+ * anything runs. Onboarding questions and `say` are read-only and reply at once.
  */
 import { lookup } from '@/lib/records';
 import type { GameState } from '@/engine/gameStateMachine.types';
@@ -20,7 +20,8 @@ import { ELEMENTS } from '@/lib/elements';
 import { matchTarget, type MatchCandidate, type MatchResult } from './copilotMatch';
 import { COPILOT_EXAMPLES } from './copilotInfoPlanner';
 import { planCopilotCommand } from './copilotPlanner';
-import type { CopilotCommand, OnboardingCommand } from './copilotTypes';
+import { detectSayCommand } from './copilotSayCommand';
+import type { CopilotCommand, ImmediateCommand } from './copilotTypes';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import {
   ARGUMENT_NOISE,
@@ -358,10 +359,10 @@ function buildProposal(
   };
 }
 
-/** An onboarding question: read-only, so its plan is shown now and needs no confirmation. */
-function onboardingProposal(
+/** A read-only command: its plan is shown now and needs no confirmation. */
+function immediateProposal(
   clause: string,
-  command: OnboardingCommand,
+  command: ImmediateCommand,
   state: GameState
 ): ParsedCopilotProposal {
   const plan = planCopilotCommand(command, state);
@@ -370,12 +371,14 @@ function onboardingProposal(
 
 /**
  * Parse free text into a confirmable proposal. Returns `null` when no clause holds a
- * known command verb or onboarding question. Pure: never touches `state`.
+ * known command verb, onboarding question or `say`. Pure: never touches `state`.
  */
 export function parseCopilotCommand(input: string, state: GameState): ParsedCopilotProposal | null {
   for (const clause of input.split(SENTENCE_SPLIT)) {
     const onboarding = detectOnboardingCommand(clause);
-    if (onboarding) return onboardingProposal(clause.trim(), onboarding, state);
+    if (onboarding) return immediateProposal(clause.trim(), onboarding, state);
+    const spoken = detectSayCommand(clause);
+    if (spoken) return immediateProposal(clause.trim(), spoken, state);
     const tokens = tokenize(clause);
     const verb = findVerb(tokens);
     if (verb) return buildProposal(clause.trim(), verb, tokens, state);

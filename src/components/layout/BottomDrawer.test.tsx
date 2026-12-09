@@ -64,8 +64,15 @@ describe('BottomDrawer tab set', () => {
     }
   });
 
-  it('opens the StarBot panel with the chat input and history feed', async () => {
+  it('opens Comms on the Log panel, not StarBot', async () => {
     render(<BottomDrawer tabs={[...ALL_TABS]} />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Comms' }));
+    expect(screen.getByText('Log Empty')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Message to StarBot' })).not.toBeInTheDocument();
+  });
+
+  it('opens the StarBot panel with the chat input and history feed', async () => {
+    render(<BottomDrawer tabs={[...ALL_TABS]} defaultTab="chat" />);
     await userEvent.click(screen.getByRole('tab', { name: 'Comms' }));
     expect(screen.getByRole('log', { name: 'StarBot conversation' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Message to StarBot' })).toBeInTheDocument();
