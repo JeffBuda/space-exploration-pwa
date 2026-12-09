@@ -62,7 +62,7 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | E1  | StarBot `mg` commands (needs StarBot W9)           | `mg/e1-starbot-mg-commands`   | D8         | BLOCKED |      |
 | F1  | Deterministic kit                                  | `mg/f1-kit`                   | D8         | PLANNED | #168 |
 | F2  | Generator and skill                                | `mg/f2-generator-skill`       | F1         | PLANNED | #169 |
-| F3  | Lazy chunks                                        | `mg/f3-lazy-chunks`           | F2         | PLANNED |      |
+| F3  | Lazy chunks                                        | `mg/f3-lazy-chunks`           | F2         | PLANNED | #171 |
 | F4  | Frame source                                       | `mg/f4-frame-source`          | F3         | PLANNED |      |
 | F5  | Soak and save size                                 | `mg/f5-soak-and-save-size`    | F4         | PLANNED |      |
 | F6  | Registry doc and CI job                            | `mg/f6-registry-doc-ci`       | F5         | PLANNED |      |

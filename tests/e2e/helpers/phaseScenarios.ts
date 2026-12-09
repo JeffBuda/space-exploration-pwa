@@ -10,6 +10,7 @@ import {
   landerContext,
   landerCourse,
 } from '../../../src/game/minigameFixtures';
+import { FRAME_SOURCE_OVERRIDE } from '../../../src/lib/frameSource';
 import type { GameState } from '../../../src/lib/universe';
 import {
   buildSeedState,
@@ -86,18 +87,14 @@ export function landingAssistWins(body: Parameters<typeof landerContext>[1] & { 
 
 /**
  * A minigame sim plays in animation-frame time, so a geometry spec that lingers on its screen
- * would watch the run end. Handing every frame callback the same timestamp holds the run at
+ * would watch the run end. Injecting a frame source that never delivers a frame holds the run at
  * step 0 while real timers, transitions and the drawer keep working.
  */
 export async function holdMinigameClock(page: Page, phase: string): Promise<void> {
   if (!phase.startsWith('MINIGAME')) return;
-  await page.addInitScript(() => {
-    const original = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (callback) =>
-      original(() => {
-        callback(0);
-      });
-  });
+  await page.addInitScript((key) => {
+    Reflect.set(window, key, { subscribe: () => () => undefined });
+  }, FRAME_SOURCE_OVERRIDE);
 }
 
 /** What the d100 assist rolls for the seeded run. */
