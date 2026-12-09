@@ -62,6 +62,20 @@ export function generateCommands(ledgerSource) {
   intents.sort((a, b) => a.key.localeCompare(b.key));
   internals.sort((a, b) => a.key.localeCompare(b.key));
 
+  // Render a markdown table whose columns are padded to match prettier's
+  // alignment, so `npm run format:check` is stable and the drift test can
+  // compare the committed file to the generator output exactly.
+  const table = (header, rows) => {
+    const cols = header.length;
+    const width = header.map((_, ci) =>
+      Math.max(header[ci].length, ...rows.map((row) => String(row[ci]).length))
+    );
+    const sep = `|` + width.map((w) => ` ${'-'.repeat(w)} `).join(` | `) + `|`;
+    const pad = (text, w) => text + ' '.repeat(w - text.length);
+    const line = (cells) => `|` + cells.map((c, i) => ` ${pad(String(c), width[i])} |`).join('');
+    return [line(header), sep, ...rows.map(line)];
+  };
+
   const lines = [];
   lines.push('# StarBot Commands');
   lines.push('');
@@ -72,23 +86,26 @@ export function generateCommands(ledgerSource) {
   lines.push('');
   lines.push(`## Intents (${intents.length})`);
   lines.push('');
-  lines.push('| Action | Intent | Risk | Example phrases |');
-  lines.push('| --- | --- | --- | --- |');
-  for (const { key, name, risk, examples } of intents) {
-    lines.push(`| \`${key}\` | ${name} | ${risk} | ${examples.join('; ')} |`);
-  }
+  lines.push(
+    table(
+      ['Action', 'Intent', 'Risk', 'Example phrases'],
+      intents.map(({ key, name, risk, examples }) => [
+        `\`${key}\``,
+        name,
+        risk,
+        examples.join('; '),
+      ])
+    ).join('\n')
+  );
   lines.push('');
   lines.push(`## Internal actions (${internals.length})`);
   lines.push('');
   lines.push(
-    'Engine actions sb never exposes to the player: timers, debug, arcade, ambush outcomes.'
+    table(
+      ['Action'],
+      internals.map(({ key }) => [`\`${key}\` `])
+    ).join('\n')
   );
-  lines.push('');
-  lines.push('| Action |');
-  lines.push('| --- |');
-  for (const { key } of internals) {
-    lines.push(`| \`${key}\` |`);
-  }
   lines.push('');
 
   return lines.join('\n');
