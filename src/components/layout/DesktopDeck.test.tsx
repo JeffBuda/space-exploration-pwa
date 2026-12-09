@@ -5,6 +5,7 @@ import { DesktopDeck } from './DesktopDeck';
 import { DockedConsoleTabs } from './DockedConsoleTabs';
 import { DEFAULT_DESKTOP_PREFS } from '@/lib/desktopPrefs';
 import type { DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
+import { ActionButton } from '@/components/elements/ActionButton';
 
 function makeDesktop(over: Partial<DesktopPrefsApi> = {}): DesktopPrefsApi {
   return {
@@ -24,7 +25,7 @@ function renderDeck() {
       desktop={makeDesktop()}
       mapPane={<div data-testid="map">map</div>}
       nextStrip={{ title: 'Scan Cantor b', detail: 'New: Fe' }}
-      actionDock={<button type="button">Dock</button>}
+      actionDock={<ActionButton>Dock</ActionButton>}
       console={<div data-testid="console">console</div>}
     >
       <p>active screen</p>

@@ -56,6 +56,7 @@ describe('GameTab', () => {
   it('Import Save opens the file chooser and passes the chosen file contents on', async () => {
     const onImportSave = vi.fn();
     const { container } = render(<GameTab onImportSave={onImportSave} />);
+    // FileInput renders a hidden input with aria-hidden="true"
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     const clickSpy = vi.spyOn(input, 'click');
     await userEvent.click(screen.getByRole('button', { name: 'Import Save' }));
