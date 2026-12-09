@@ -17,7 +17,7 @@ const LANE = UAT_UNIVERSE.universeEdges.find((e) => e.sourceId === 'sol' || e.ta
 test.describe('Ambush stakes (iOS portrait 390x844)', () => {
   test('a loaded hold states the toll up front', async ({ page }) => {
     await seedGameRun(page, {
-      state: { ...scenario('PIRATE_ENCOUNTER'), cargo: { Au: 4, Fe: 10 } },
+      state: { ...scenario('MINIGAME'), cargo: { Au: 4, Fe: 10 } },
       lastTimestampMs: Date.now(),
     });
     await expect(page.getByText('At stake')).toBeVisible();
@@ -27,7 +27,7 @@ test.describe('Ambush stakes (iOS portrait 390x844)', () => {
 
   test('an empty hold states the energy penalty up front', async ({ page }) => {
     await seedGameRun(page, {
-      state: { ...scenario('PIRATE_ENCOUNTER'), cargo: {} },
+      state: { ...scenario('MINIGAME'), cargo: {} },
       lastTimestampMs: Date.now(),
     });
     await expect(page.getByText('Empty hold: −5 EN')).toBeVisible();
