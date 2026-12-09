@@ -11,6 +11,21 @@ describe('ModalSheet', () => {
     expect(cls).not.toContain('max-w-md');
   });
 
+  it('centered floats mid-screen with a gutter and a dynamic-viewport height cap', () => {
+    render(<ModalSheet open variant="centered" title="Report" />);
+    const cls = screen.getByRole('dialog').className;
+    expect(cls).toContain('top-1/2');
+    expect(cls).toContain('max-h-[85dvh]');
+    expect(cls).toContain('w-[calc(100%_-_2rem)]');
+    expect(cls).not.toContain('max-h-[90vh]');
+    expect(cls).not.toContain('w-full');
+  });
+
+  it('stacks footer buttons on phones with a vertical gap so their focus rings do not touch', () => {
+    render(<ModalSheet open primaryActionLabel="Resume" secondaryActionLabel="Next move" />);
+    expect(screen.getByRole('button', { name: 'Resume' }).parentElement).toHaveClass('gap-y-2');
+  });
+
   it('renders title and description when provided', () => {
     render(<ModalSheet open={true} title="Test Title" description="Test Description" />);
     expect(screen.getByRole('heading', { name: 'Test Title' })).toBeInTheDocument();

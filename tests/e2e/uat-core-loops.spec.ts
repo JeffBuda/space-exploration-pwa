@@ -751,6 +751,12 @@ test.describe('UAT 6 — Offline Delta Resolution & Welcome Back Modal', () => {
     await seedGameRun(page, { state: offlineSeed, lastTimestampMs: Date.now() - 3_600_000 });
 
     await expect(page.getByText('Welcome Back!')).toBeVisible();
+    const dialog = await page.getByRole('dialog', { name: 'Welcome Back!' }).boundingBox();
+    const viewport = page.viewportSize();
+    if (!dialog || !viewport) throw new Error('Welcome Back dialog has no geometry');
+    expect(Math.abs(dialog.y + dialog.height / 2 - viewport.height / 2)).toBeLessThanOrEqual(2);
+    expect(dialog.y).toBeGreaterThanOrEqual(0);
+    expect(dialog.y + dialog.height).toBeLessThanOrEqual(viewport.height);
     await expect(page.getByText(/^Away for 1h( \d+s)?$/)).toBeVisible();
     await expect(
       page.getByText(`Mined ${offlineUnits.toLocaleString()} × ${element.name}`)
