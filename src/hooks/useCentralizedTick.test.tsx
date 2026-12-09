@@ -5,7 +5,7 @@ import { OFFLINE_WELCOME_BACK_THRESHOLD_MS } from '@/engine/offlineProgression';
 import { resumeBaselineMs, useCentralizedTick } from './useCentralizedTick';
 
 const hub: GameState = { ...createInitialGameState('tick-hook'), gamePhase: 'STAR_SYSTEM_HUB' };
-const ambush: GameState = { ...hub, gamePhase: 'PIRATE_ENCOUNTER' };
+const ambush: GameState = { ...hub, gamePhase: 'MINIGAME' };
 const transit: GameState = { ...hub, gamePhase: 'IN_TRANSIT' };
 
 function setVisibility(value: 'visible' | 'hidden'): void {

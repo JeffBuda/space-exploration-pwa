@@ -85,7 +85,6 @@ const NEXT_STEP: Record<GamePhase, (state: GameState) => string> = {
   MINING_PROBE_LANDER: () =>
     'The probe is on its landing run. Fly it from the screen, or say "roll" to take the d100 instead.',
   MINIGAME: () => 'A minigame is on screen. Play it, or say "roll" to take the d100 instead.',
-  PIRATE_ENCOUNTER: () => 'Pirates are on your lane. Use the on-screen buttons to respond.',
   PIRATE_LOSS: () => 'Pirates took their toll. Use the on-screen buttons to continue.',
   CODEX_VICTORY: () =>
     'Codex complete! Continue in Endless Mode from the victory screen, or start a new run.',

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GamePhase } from '@/engine/gameStateMachine.types';
+import { gameReducer } from '@/game/gameReducer';
+import { MINIGAME_DEFS } from '@/minigames';
 import { exportSave, importSave } from './persistence';
 
 const EVERY_PHASE: Readonly<Record<GamePhase, true>> = {
@@ -10,7 +12,6 @@ const EVERY_PHASE: Readonly<Record<GamePhase, true>> = {
   SPACEPORT_MARKET: true,
   SPACEPORT_JOB_BOARD: true,
   IN_TRANSIT: true,
-  PIRATE_ENCOUNTER: true,
   PIRATE_LOSS: true,
   ORBITING_BODY: true,
   LANDING_APPROACH: true,
@@ -29,8 +30,10 @@ function load(patch: Record<string, unknown>) {
 }
 
 describe('every GamePhase survives a save and load', () => {
+  const run = { kind: 'SIGNAL_JAMMER', key: 'k', attempt: 1 };
   it.each(Object.keys(EVERY_PHASE))('%s loads', (phase) => {
-    expect(load({ gamePhase: phase })?.state.gamePhase).toBe(phase);
+    const minigames = phase === 'MINIGAME' ? { ...base.minigames, active: run } : base.minigames;
+    expect(load({ gamePhase: phase, minigames })?.state.gamePhase).toBe(phase);
   });
 });
 
@@ -63,9 +66,9 @@ describe('unknown or malformed minigame state is repaired, never fatal', () => {
 
   it('keeps a known active run untouched', () => {
     const active = { kind: 'SIGNAL_JAMMER', key: 'k', attempt: 2, context: 'lane' };
-    const run = load({ gamePhase: 'PIRATE_ENCOUNTER', minigames: { ...base.minigames, active } });
+    const run = load({ gamePhase: 'MINIGAME', minigames: { ...base.minigames, active } });
     expect(run?.state.minigames.active).toEqual(active);
-    expect(run?.state.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(run?.state.gamePhase).toBe('MINIGAME');
   });
 
   it('keeps a course and a subject of strings and drops ones that are not', () => {
@@ -85,7 +88,7 @@ describe('unknown or malformed minigame state is repaired, never fatal', () => {
     const active = { kind: 'SIGNAL_JAMMER', key: 'k', attempt: 1, context: 'c' };
     const withParams = (params: unknown) =>
       load({
-        gamePhase: 'PIRATE_ENCOUNTER',
+        gamePhase: 'MINIGAME',
         minigames: { ...base.minigames, active: { ...active, params } },
       })?.state.minigames.active;
     expect(withParams({ tolerancePercent: 5 })).toEqual({
@@ -173,5 +176,64 @@ describe('the debug tuning is saved, defaulted and repaired', () => {
   it('recomputes a wrong tuned flag from the overrides', () => {
     const debug = { minigameTuning: { SIGNAL_JAMMER: { tolerancePercent: 40 } }, tuned: false };
     expect(load({ debug })?.state.debug.tuned).toBe(true);
+  });
+});
+
+describe('a save made while the Jammer had its own phase moves onto MINIGAME', () => {
+  const jammer = MINIGAME_DEFS.SIGNAL_JAMMER;
+  const hop = { fromNodeId: 'sol', toNodeId: 'alpha', remainingSeconds: 40, energyCost: 5 };
+  const ambushed = {
+    key: 's::SIGNAL_JAMMER::sol>alpha::1',
+    kind: 'SIGNAL_JAMMER',
+    attempt: 1,
+    context: 'sol>alpha',
+  };
+  const legacy = (patch: Record<string, unknown>) =>
+    load({ gamePhase: 'PIRATE_ENCOUNTER', activeHop: hop, ...patch })?.state;
+
+  it('turns the ambush phase and its run into MINIGAME and gives the run the Jammer traits', () => {
+    const state = legacy({ minigames: { ...base.minigames, active: ambushed } });
+    expect(state?.gamePhase).toBe('MINIGAME');
+    expect(state?.minigames.active).toEqual({ ...ambushed, traits: jammer.traits });
+    expect(state?.activeHop).toEqual(hop);
+  });
+
+  it('plays the migrated run: the reducer judges it with the oracle log', () => {
+    const state = legacy({ minigames: { ...base.minigames, active: ambushed } });
+    const active = state?.minigames.active;
+    if (!state || !active) throw new Error('no migrated run');
+    const log = jammer.solve(active.key, active);
+    const next = gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log } });
+    expect(next.gamePhase).toBe('IN_TRANSIT');
+    expect(next.minigames.active).toBeNull();
+  });
+
+  it('keeps traits a run already has', () => {
+    const own = { ...jammer.traits, inTransitFamily: false };
+    const state = legacy({
+      minigames: { ...base.minigames, active: { ...ambushed, traits: own } },
+    });
+    expect(state?.minigames.active?.traits).toEqual(own);
+  });
+
+  it('sends an ambush phase with no run back to its hop', () => {
+    const state = legacy({ minigames: base.minigames });
+    expect(state?.gamePhase).toBe('IN_TRANSIT');
+    expect(state?.minigames.active).toBeNull();
+  });
+
+  it('sends an ambush phase holding another game run back to its hop and drops that run', () => {
+    const lander = { kind: 'MINING_PROBE_LANDER', key: 'k', attempt: 1 };
+    const state = legacy({ minigames: { ...base.minigames, active: lander } });
+    expect(state?.gamePhase).toBe('IN_TRANSIT');
+    expect(state?.minigames.active).toBeNull();
+  });
+
+  it('returns a MINIGAME phase with no run to where the ship is', () => {
+    const phaseOf = (patch: Record<string, unknown>) =>
+      load({ gamePhase: 'MINIGAME', minigames: base.minigames, ...patch })?.state.gamePhase;
+    expect(phaseOf({ activeHop: hop })).toBe('IN_TRANSIT');
+    expect(phaseOf({ activeHop: null, selectedBodyId: 'sol-earth' })).toBe('ORBITING_BODY');
+    expect(phaseOf({ activeHop: null, selectedBodyId: null })).toBe('STAR_SYSTEM_HUB');
   });
 });

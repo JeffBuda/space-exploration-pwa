@@ -12,6 +12,8 @@ export interface HudTitleContext {
   readonly hopToName?: string;
   /** Display name of the planet or moon the ship is orbiting or mining. */
   readonly bodyName?: string;
+  /** The title of the game on the MINIGAME screen, from that game's UI. */
+  readonly minigameTitle?: string;
 }
 
 const STATIC_TITLES: Readonly<Record<string, string>> = {
@@ -38,8 +40,8 @@ export function resolveHudTitle(ctx: HudTitleContext): string {
       return `Mining on ${ctx.bodyName ?? 'Surface'}`;
     case 'IN_TRANSIT':
       return `Traveling ${ctx.hopFromName ?? ctx.locationName} → ${dest}`;
-    case 'PIRATE_ENCOUNTER':
-      return 'Pirate Ambush';
+    case 'MINIGAME':
+      return ctx.minigameTitle ?? 'Minigame';
     case 'PIRATE_LOSS':
       return 'Cargo Lost';
     default:

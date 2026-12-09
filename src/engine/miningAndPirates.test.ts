@@ -174,7 +174,7 @@ describe('seeded pirate lanes', () => {
 
   it('a pirated lane ambushes before any travel time elapses, once per leg', () => {
     const ambushed = gameReducer(inTransitOn(true), tick(10));
-    expect(ambushed.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(ambushed.gamePhase).toBe('MINIGAME');
     expect(ambushed.activeHop?.remainingSeconds).toBe(60);
     const resumed = winAmbush(ambushed);
     expect(gameReducer(resumed, tick(10)).activeHop?.remainingSeconds).toBe(50);

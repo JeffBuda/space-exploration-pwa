@@ -616,7 +616,7 @@ const pirateDestId = getSecondNeighborId();
 const pirateOriginName = nodeName(pirateOriginId);
 
 const pirateSeed = buildSeedState({
-  gamePhase: 'PIRATE_ENCOUNTER',
+  gamePhase: 'MINIGAME',
   credits: 100,
   currentEnergy: 50,
   maxEnergy: 100,

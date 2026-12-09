@@ -311,23 +311,21 @@ describe('time-driven entries read from the diff', () => {
 
   it('pirate ambush lines', () => {
     const hop = { locationId: 'sol', selectedBodyId: null, hopFromId: 'sol', hopToId: 'arc' };
-    expect(
-      tick({ fromPhase: 'IN_TRANSIT', toPhase: 'PIRATE_ENCOUNTER', context: hop })
-    ).toMatchObject({
+    expect(tick({ fromPhase: 'IN_TRANSIT', toPhase: 'MINIGAME', context: hop })).toMatchObject({
       message: 'Pirates intercepted you on the way to Arcturus',
       category: 'pirates',
     });
     expect(
-      tick({ fromPhase: 'IN_TRANSIT', toPhase: 'PIRATE_ENCOUNTER', context: undefined })?.message
+      tick({ fromPhase: 'IN_TRANSIT', toPhase: 'MINIGAME', context: undefined })?.message
     ).toBe('Pirates intercepted you on the way to its destination');
-    expect(tick({ fromPhase: 'PIRATE_ENCOUNTER', toPhase: 'PIRATE_LOSS' })).toMatchObject({
+    expect(tick({ fromPhase: 'MINIGAME', toPhase: 'PIRATE_LOSS' })).toMatchObject({
       message: 'The pirates overpowered you',
       category: 'pirates',
     });
     expect(
       msg({
         action: { type: 'SET_JAMMER_TUNING', payload: { comboTier: 3 } },
-        fromPhase: 'PIRATE_ENCOUNTER',
+        fromPhase: 'MINIGAME',
         toPhase: 'IN_TRANSIT',
         context: hop,
       })?.message

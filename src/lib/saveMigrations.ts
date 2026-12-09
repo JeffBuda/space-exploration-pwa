@@ -1,7 +1,8 @@
 import { deadlineBucketForSeconds } from '@/engine/contractEngine';
 import { INITIAL_DEBUG } from '@/engine/gameStateMachine.minigameDebug';
 import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
-import { omitKey } from '@/lib/records';
+import type { PhaseTraits } from '@/engine/minigames/minigame.types';
+import { lookup, omitKey } from '@/lib/records';
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -13,6 +14,14 @@ export type KnownKinds = ReadonlySet<string>;
 
 const isKnownKind = (kinds: KnownKinds, kind: unknown): boolean =>
   typeof kind === 'string' && kinds.has(kind);
+
+/** A game that once had its own phase: the phase it had, and the traits its run carries on MINIGAME. */
+export interface LegacyPhaseGame {
+  readonly kind: string;
+  readonly traits: PhaseTraits;
+}
+
+export type LegacyPhaseGames = Readonly<Record<string, LegacyPhaseGame>>;
 
 /** Where the player waits when the game they were playing no longer exists. */
 const PHASE_AFTER_LOST_GAME: Readonly<Record<string, string>> = {
@@ -114,20 +123,63 @@ function repairMinigames(kinds: KnownKinds, minigames: unknown): RepairedMinigam
   };
 }
 
+const activeKindOf = (minigames: UnknownRecord): unknown =>
+  isRecord(minigames.active) ? minigames.active.kind : undefined;
+
+/** The phase of a ship whose game is gone: still on its hop, at its body, or in the system. */
+function phaseWithoutGame(state: UnknownRecord): string {
+  if (isRecord(state.activeHop)) return 'IN_TRANSIT';
+  return typeof state.selectedBodyId === 'string' ? 'ORBITING_BODY' : 'STAR_SYSTEM_HUB';
+}
+
+/**
+ * Save migration: a game that had its own phase now plays on the shared MINIGAME phase. A saved run
+ * in that legacy phase with its game's `active` run becomes MINIGAME and the run gains the game's
+ * traits. A legacy or MINIGAME phase with no usable run returns the player to the phase before it.
+ */
+function movedToMinigamePhase(
+  state: UnknownRecord,
+  repaired: RepairedMinigames,
+  legacyPhases: LegacyPhaseGames
+): { minigames: UnknownRecord; gamePhase: unknown } {
+  const { minigames, lostActiveGame } = repaired;
+  const phase = String(state.gamePhase);
+  const legacy = lookup(legacyPhases, phase);
+  const runKind = activeKindOf(minigames);
+  if (legacy && runKind === legacy.kind && isRecord(minigames.active)) {
+    const active = { traits: legacy.traits, ...minigames.active };
+    return { minigames: { ...minigames, active }, gamePhase: 'MINIGAME' };
+  }
+  const stranded = legacy !== undefined || (phase === 'MINIGAME' && runKind === undefined);
+  if (stranded) {
+    const home = PHASE_AFTER_LOST_GAME[phase] ?? phaseWithoutGame(state);
+    return { minigames: { ...minigames, active: null }, gamePhase: home };
+  }
+  const lostPhase = lostActiveGame ? PHASE_AFTER_LOST_GAME[phase] : undefined;
+  return { minigames, gamePhase: lostPhase ?? state.gamePhase };
+}
+
 /**
  * Save migration: ambush state moved from `pirates` to the replay-verified `minigames`, and the
  * retired UNSAFE_RECOVERY phase (a failed landing now returns the probe to orbit) maps to ORBITING_BODY.
  * The minigames block is repaired here so a bad or unknown entry never makes a save unloadable.
  */
-export function withPirateDefaults(state: unknown, kinds: KnownKinds): unknown {
+export function withPirateDefaults(
+  state: unknown,
+  kinds: KnownKinds,
+  legacyPhases: LegacyPhaseGames = {}
+): unknown {
   if (!isRecord(state)) return state;
   const retired = ['ambushRemainingSeconds', 'evasionProgress', 'pirates'];
   const current = retired.reduce((acc, key) => omitKey(acc, key), state);
-  const { minigames, lostActiveGame } = repairMinigames(kinds, current.minigames);
+  const repaired = repairMinigames(kinds, current.minigames);
   const phase = current.gamePhase === 'UNSAFE_RECOVERY' ? 'ORBITING_BODY' : current.gamePhase;
-  const lostPhase = lostActiveGame ? PHASE_AFTER_LOST_GAME[String(phase)] : undefined;
-  const debug = repairDebug(kinds, current.debug);
-  return { ...current, minigames, debug, gamePhase: lostPhase ?? phase };
+  const { minigames, gamePhase } = movedToMinigamePhase(
+    { ...current, gamePhase: phase },
+    repaired,
+    legacyPhases
+  );
+  return { ...current, minigames, debug: repairDebug(kinds, current.debug), gamePhase };
 }
 
 /** Runs after `withPirateDefaults` repaired the block, so `active` is null or a known kind. */

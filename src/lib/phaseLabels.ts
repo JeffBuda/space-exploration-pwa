@@ -9,7 +9,6 @@ const PHASE_LABELS: Readonly<Record<string, string>> = {
   SPACEPORT_MARKET: 'Market',
   SPACEPORT_JOB_BOARD: 'Job Board',
   IN_TRANSIT: 'Warp',
-  PIRATE_ENCOUNTER: 'Pirate Ambush',
   PIRATE_LOSS: 'Pirate Raid',
   ORBITING_BODY: 'Orbit',
   LANDING_APPROACH: 'Descent',

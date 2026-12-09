@@ -41,9 +41,17 @@ describe('registry triggers and phases', () => {
 
   it('finds the game that owns a phase', () => {
     const registry = registryOf(MINIGAME_DEFS);
-    expect(registry.forPhase('PIRATE_ENCOUNTER')?.kind).toBe('SIGNAL_JAMMER');
+    expect(registry.forPhase('MINIGAME')?.kind).toBe('SIGNAL_JAMMER');
     expect(registry.forPhase('MINING_PROBE_LANDER')?.kind).toBe('MINING_PROBE_LANDER');
     expect(registry.forPhase('STAR_SYSTEM_HUB')).toBeUndefined();
+  });
+
+  it('answers nothing for a phase that several games share', () => {
+    const shared = registryOf({
+      SIGNAL_JAMMER: SIGNAL_JAMMER_BINDING,
+      MINING_PROBE_LANDER: { ...MINIGAME_DEFS.MINING_PROBE_LANDER, phase: 'MINIGAME' },
+    });
+    expect(shared.forPhase('MINIGAME')).toBeUndefined();
   });
 });
 
@@ -64,7 +72,7 @@ describe('the engine names triggers, not games', () => {
 
   it('re-arms a game screen that has no run, and leaves other states alone', () => {
     const env = { minigames: registryOf(MINIGAME_DEFS) };
-    const stranded = { ...state, gamePhase: 'PIRATE_ENCOUNTER' as const };
+    const stranded = { ...state, gamePhase: 'MINIGAME' as const };
     expect(rearmMinigame(env, stranded).minigames.active?.kind).toBe('SIGNAL_JAMMER');
     expect(rearmMinigame(env, state)).toBe(state);
     const live = rearmMinigame(env, stranded);

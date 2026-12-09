@@ -9,14 +9,8 @@ import { gameReducer } from '@/game/gameReducer';
 import { MINIGAME_DEFS } from '@/minigames';
 
 const LEGACY_BODY = ['ORBITING_BODY', 'LANDING_APPROACH', 'LANDED_MINING', 'MINING_PROBE_LANDER'];
-const LEGACY_ROUTE_LOCKED = [
-  'INSTALL_GATE',
-  'IN_TRANSIT',
-  'PIRATE_ENCOUNTER',
-  'PIRATE_LOSS',
-  'CODEX_VICTORY',
-];
-const LEGACY_TRAVEL = ['IN_TRANSIT', 'PIRATE_ENCOUNTER', 'PIRATE_LOSS'];
+const LEGACY_ROUTE_LOCKED = ['INSTALL_GATE', 'IN_TRANSIT', 'PIRATE_LOSS', 'CODEX_VICTORY'];
+const LEGACY_TRAVEL = ['IN_TRANSIT', 'PIRATE_LOSS'];
 const LEGACY_TIMED = ['IN_TRANSIT', 'ORBITING_BODY', 'LANDING_APPROACH', 'LANDED_MINING'];
 
 const LEGACY_PHASES: readonly Exclude<GamePhase, 'MINIGAME'>[] = [
@@ -26,7 +20,6 @@ const LEGACY_PHASES: readonly Exclude<GamePhase, 'MINIGAME'>[] = [
   'SPACEPORT_MARKET',
   'SPACEPORT_JOB_BOARD',
   'IN_TRANSIT',
-  'PIRATE_ENCOUNTER',
   'PIRATE_LOSS',
   'ORBITING_BODY',
   'LANDING_APPROACH',
@@ -98,6 +91,12 @@ describe('traits of the MINIGAME phase', () => {
     };
     const ambushed = gameReducer(flying, { type: 'TRIGGER_PIRATE_AMBUSH' });
     expect(ambushed.minigames.active?.traits).toEqual(jammer.traits);
-    expect(traitsOf(ambushed)).toEqual(traitsOf({ ...ambushed, gamePhase: 'PIRATE_ENCOUNTER' }));
+    expect(ambushed.gamePhase).toBe('MINIGAME');
+    expect(traitsOf(ambushed)).toEqual({
+      cadence: 'IDLE',
+      onBody: false,
+      routeLocked: true,
+      inTransitFamily: true,
+    });
   });
 });

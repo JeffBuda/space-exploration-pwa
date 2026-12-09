@@ -515,18 +515,18 @@ describe('IN_TRANSIT', () => {
     });
     expect(gameReducer(fromSol, { type: 'TRIGGER_PIRATE_AMBUSH' }).gamePhase).toBe('IN_TRANSIT');
 
-    // From non-Sol → PIRATE_ENCOUNTER
+    // From non-Sol → MINIGAME
     const fromElsewhere = transitState({
       currentLocationId: 'alpha',
       activeHop: hop('alpha', 'beta', 30, 5),
     });
     const result = gameReducer(fromElsewhere, { type: 'TRIGGER_PIRATE_AMBUSH' });
-    expect(result.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(result.gamePhase).toBe('MINIGAME');
     expect(result.ambushTriggeredThisLeg).toBe(true);
 
     // Already triggered this leg → no-op
     const again = gameReducer(result, { type: 'TRIGGER_PIRATE_AMBUSH' });
-    expect(again.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(again.gamePhase).toBe('MINIGAME');
   });
 
   it('does not mutate input state on CANCEL_HOP', () => {
@@ -538,12 +538,12 @@ describe('IN_TRANSIT', () => {
   });
 });
 
-// ── PIRATE_ENCOUNTER ─────────────────────────────────────────────────────────
+// ── MINIGAME (Signal Jammer) ─────────────────────────────────────────────────────────
 
-describe('PIRATE_ENCOUNTER', () => {
+describe('MINIGAME (Signal Jammer)', () => {
   const encounter = (overrides: Partial<GameState> = {}) =>
     freshState({
-      gamePhase: 'PIRATE_ENCOUNTER',
+      gamePhase: 'MINIGAME',
       activeHop: hop('alpha', 'beta', 30, 5),
       minigames: {
         attempts: {},
@@ -590,7 +590,7 @@ describe('PIRATE_ENCOUNTER', () => {
       type: 'TICK',
       payload: { deltaMs: 30000, deltaSeconds: 30 },
     });
-    expect(result.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(result.gamePhase).toBe('MINIGAME');
     expect(result.minigames.active).toEqual(state.minigames.active);
   });
 

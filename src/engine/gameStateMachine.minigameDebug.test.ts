@@ -125,7 +125,7 @@ describe('DEBUG_START_MINIGAME', () => {
     expect(start(BASE, 'MINING_PROBE_LANDER')).toBe(BASE);
     expect(start(inTransit, 'MINING_PROBE_LANDER')).toBe(inTransit);
     const jammer = start(inTransit, 'SIGNAL_JAMMER');
-    expect(jammer.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(jammer.gamePhase).toBe('MINIGAME');
     expect(jammer.minigames.active?.kind).toBe('SIGNAL_JAMMER');
     const lander = start(orbiting, 'MINING_PROBE_LANDER');
     expect(lander.gamePhase).toBe('MINING_PROBE_LANDER');

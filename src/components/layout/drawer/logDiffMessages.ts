@@ -67,12 +67,12 @@ function describePhaseMilestone(entry: RawLogEntry, names: LogNames): DescribedE
   if (fromPhase === toPhase) return null;
   const dest = context?.hopToId ? names.system(context.hopToId) : 'its destination';
   switch (toPhase) {
-    case 'PIRATE_ENCOUNTER':
+    case 'MINIGAME':
       return made('pirates', `Pirates intercepted you on the way to ${dest}`);
     case 'PIRATE_LOSS':
       return made('pirates', 'The pirates overpowered you');
     case 'IN_TRANSIT':
-      return fromPhase === 'PIRATE_ENCOUNTER'
+      return fromPhase === 'MINIGAME'
         ? made('pirates', `Evaded the pirates, resuming the hop to ${dest}`)
         : null;
     case 'LANDED_MINING':

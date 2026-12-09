@@ -2,3 +2,4 @@
 export { MINIGAME_DEFS } from '@/minigames';
 export { jammerConfigFor } from '@/minigames/signal-jammer/def';
 export { landerContext } from '@/minigames/mining-probe-lander/def';
+export { landerCourse } from '@/minigames/mining-probe-lander/def';

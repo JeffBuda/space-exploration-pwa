@@ -91,10 +91,10 @@ test.describe('Action dock layout (iOS portrait 390x844)', () => {
       cta: /Roll d100 instead/,
     },
     {
-      name: 'PIRATE_ENCOUNTER',
+      name: 'MINIGAME',
       state: {
         ...hubSeed,
-        gamePhase: 'PIRATE_ENCOUNTER',
+        gamePhase: 'MINIGAME',
         minigames: JAMMER_RUN,
         activeHop: { fromNodeId: N1, toNodeId: N2, remainingSeconds: 300, energyCost: 72 },
       },

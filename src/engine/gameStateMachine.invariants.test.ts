@@ -57,7 +57,6 @@ const PHASE_TABLE: Record<GamePhase, true> = {
   SPACEPORT_MARKET: true,
   SPACEPORT_JOB_BOARD: true,
   IN_TRANSIT: true,
-  PIRATE_ENCOUNTER: true,
   PIRATE_LOSS: true,
   ORBITING_BODY: true,
   LANDING_APPROACH: true,
@@ -266,8 +265,8 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
   SPACEPORT_MARKET: make({ gamePhase: 'SPACEPORT_MARKET', cargo: { Fe: 4 }, credits: 50 }),
   SPACEPORT_JOB_BOARD: make({ gamePhase: 'SPACEPORT_JOB_BOARD', cargo: { Fe: 4 }, credits: 50 }),
   IN_TRANSIT: transit({ cargo: { Fe: 4 }, credits: 50 }),
-  PIRATE_ENCOUNTER: transit({
-    gamePhase: 'PIRATE_ENCOUNTER',
+  MINIGAME: transit({
+    gamePhase: 'MINIGAME',
     currentLocationId: NODE_A,
     activeHop: hop(NODE_A, NODE_B),
     activeRoute: [NODE_B],
@@ -276,7 +275,12 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
     credits: 50,
     minigames: {
       ...INITIAL_MINIGAMES,
-      active: { kind: 'SIGNAL_JAMMER', key: 'invariants::jammer::1', attempt: 1 },
+      active: {
+        kind: 'SIGNAL_JAMMER',
+        key: 'invariants::jammer::1',
+        attempt: 1,
+        traits: MINIGAME_DEFS.SIGNAL_JAMMER.traits,
+      },
     },
   }),
   PIRATE_LOSS: transit({
@@ -304,20 +308,6 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
         key: 'invariants::lander::1',
         attempt: 1,
         context: landerContext(UNSAFE.body.id, UNSAFE.body),
-      },
-    },
-  }),
-  MINIGAME: make({
-    gamePhase: 'MINIGAME',
-    cargo: { Fe: 4 },
-    credits: 50,
-    minigames: {
-      ...INITIAL_MINIGAMES,
-      active: {
-        kind: 'SIGNAL_JAMMER',
-        key: 'invariants::minigame::1',
-        attempt: 1,
-        traits: MINIGAME_DEFS.SIGNAL_JAMMER.traits,
       },
     },
   }),
@@ -547,7 +537,7 @@ describe('GamePhase reachability (all 13 phases)', () => {
     s = go(s, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NODE_B } });
     s = go(s, { type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 } });
     s = go(s, { type: 'TRIGGER_PIRATE_AMBUSH' });
-    expect(s.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(s.gamePhase).toBe('MINIGAME');
     s = go(s, { type: 'PIRATE_BREACH' });
     expect(s.gamePhase).toBe('PIRATE_LOSS');
     s = go(s, {
@@ -562,8 +552,7 @@ describe('GamePhase reachability (all 13 phases)', () => {
     s = go(s, mine(1, 118, 'Og'));
     expect(s.gamePhase).toBe('CODEX_VICTORY');
 
-    // Nothing enters MINIGAME until a game migrates to it (C6).
-    expect([...visited].sort()).toEqual(ALL_PHASES.filter((p) => p !== 'MINIGAME').sort());
+    expect([...visited].sort()).toEqual([...ALL_PHASES].sort());
   });
 
   it.each(ALL_PHASES)('constructed %s state satisfies every invariant', (phase) => {
@@ -900,13 +889,9 @@ describe('TICK', () => {
   it.each(
     ALL_PHASES.filter(
       (p) =>
-        ![
-          'IN_TRANSIT',
-          'ORBITING_BODY',
-          'LANDING_APPROACH',
-          'PIRATE_ENCOUNTER',
-          'LANDED_MINING',
-        ].includes(p)
+        !['IN_TRANSIT', 'ORBITING_BODY', 'LANDING_APPROACH', 'MINIGAME', 'LANDED_MINING'].includes(
+          p
+        )
     )
   )('in %s only regenerates energy', (phase) => {
     const state = { ...PHASE_STATES[phase], currentEnergy: 50 };
@@ -1013,15 +998,15 @@ describe('TICK', () => {
     });
   });
 
-  describe('PIRATE_ENCOUNTER', () => {
+  describe('MINIGAME', () => {
     it('ticks never decide the ambush: the minigame runs in the UI, not on engine time', () => {
-      const after = run(PHASE_STATES.PIRATE_ENCOUNTER, tick(60));
-      expect(after.gamePhase).toBe('PIRATE_ENCOUNTER');
-      expect(after.minigames).toBe(PHASE_STATES.PIRATE_ENCOUNTER.minigames);
+      const after = run(PHASE_STATES.MINIGAME, tick(60));
+      expect(after.gamePhase).toBe('MINIGAME');
+      expect(after.minigames).toBe(PHASE_STATES.MINIGAME.minigames);
     });
 
     it('a tick re-arms an encounter that reached the phase without an active minigame', () => {
-      const orphan = { ...PHASE_STATES.PIRATE_ENCOUNTER, minigames: INITIAL_MINIGAMES };
+      const orphan = { ...PHASE_STATES.MINIGAME, minigames: INITIAL_MINIGAMES };
       const healed = run(orphan, tick(1));
       expect(healed.minigames.active?.kind).toBe('SIGNAL_JAMMER');
       expect(healed.minigames.active?.attempt).toBe(1);
@@ -1133,7 +1118,7 @@ describe('CANCEL_HOP', () => {
   });
 
   it('also clears an active ambush', () => {
-    const r = run(PHASE_STATES.PIRATE_ENCOUNTER, { type: 'CANCEL_HOP' });
+    const r = run(PHASE_STATES.MINIGAME, { type: 'CANCEL_HOP' });
     expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(r.minigames.active).toBeNull();
   });
@@ -1163,9 +1148,9 @@ describe('pirates', () => {
   });
 
   describe('TRIGGER_PIRATE_AMBUSH', () => {
-    it('fires on a non-Sol leg: PIRATE_ENCOUNTER, an attempt burned and keyed to the lane', () => {
+    it('fires on a non-Sol leg: MINIGAME, an attempt burned and keyed to the lane', () => {
       const r = run(ambushable, { type: 'TRIGGER_PIRATE_AMBUSH' });
-      expect(r.gamePhase).toBe('PIRATE_ENCOUNTER');
+      expect(r.gamePhase).toBe('MINIGAME');
       expect(r.ambushTriggeredThisLeg).toBe(true);
       expect(r.minigames.active).toMatchObject({ kind: 'SIGNAL_JAMMER', attempt: 1 });
       expect(r.minigames.attempts[`SIGNAL_JAMMER::${NODE_A}>${NODE_B}`]).toBe(1);
@@ -1193,7 +1178,7 @@ describe('pirates', () => {
         gamePhase: 'IN_TRANSIT' as const,
         activeHop: hop(NODE_B, NODE_A),
       };
-      expect(run(nextLeg, { type: 'TRIGGER_PIRATE_AMBUSH' }).gamePhase).toBe('PIRATE_ENCOUNTER');
+      expect(run(nextLeg, { type: 'TRIGGER_PIRATE_AMBUSH' }).gamePhase).toBe('MINIGAME');
     });
 
     it('without a hop is a no-op', () => {
@@ -1203,7 +1188,7 @@ describe('pirates', () => {
   });
 
   describe('MINIGAME_SUBMIT / MINIGAME_ASSIST / PIRATE_BREACH', () => {
-    const encounter = PHASE_STATES.PIRATE_ENCOUNTER;
+    const encounter = PHASE_STATES.MINIGAME;
     const active = encounter.minigames.active;
     if (!active) throw new Error('test setup: the encounter fixture has no active minigame');
     const submit = (log: unknown): GameAction => ({
@@ -2428,7 +2413,7 @@ describe('debug actions', () => {
     const start = (state: GameState) =>
       run(state, { type: 'DEBUG_START_MINIGAME', payload: { kind: 'SIGNAL_JAMMER' } });
     expect(start(base)).toBe(base);
-    expect(start(PHASE_STATES.IN_TRANSIT).gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(start(PHASE_STATES.IN_TRANSIT).gamePhase).toBe('MINIGAME');
   });
 });
 

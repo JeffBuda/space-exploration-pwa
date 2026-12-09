@@ -13,7 +13,7 @@ const TRIGGER_SALT = 613;
 export interface MinigameRegistry {
   /** The binding of `kind`, or undefined for a kind this registry does not know. */
   readonly get: (kind: MinigameKind) => MinigameBinding | undefined;
-  /** The game that owns `phase` (its own screen), or undefined for a phase no game owns. */
+  /** The game that owns `phase`, or undefined when no game or several games do (the shared MINIGAME). */
   readonly forPhase: (phase: GamePhase) => MinigameBinding | undefined;
   /**
    * The game that answers `trigger`, or undefined when none does. With several candidates the seeded
@@ -43,7 +43,10 @@ export function registryOf(
   return {
     get: (kind) =>
       Object.prototype.hasOwnProperty.call(bindings, kind) ? lookup(bindings, kind) : undefined,
-    forPhase: (phase) => all.find((binding) => binding.phase === phase),
+    forPhase: (phase) => {
+      const owners = all.filter((binding) => binding.phase === phase);
+      return owners.length === 1 ? owners[0] : undefined;
+    },
     forTrigger: (trigger, key) =>
       pickByKey(
         all.filter((binding) => binding.triggers.includes(trigger)),

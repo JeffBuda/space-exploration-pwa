@@ -14,6 +14,9 @@ import {
 import { GAME_CONSTANTS, lyToCanvasPx } from './constants';
 import type { StarNode, RouteEdge } from './mapTypes';
 import type { GamePhase } from './gameStateMachine.types';
+import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
+import type { MinigamesState } from './minigames/minigame.types';
+import { MINIGAME_DEFS } from '@/minigames';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────
 
@@ -401,11 +404,25 @@ describe('deriveActiveTransitVisual', () => {
     totalSeconds,
     energyCost: 4,
   });
+  const ambushRun: MinigamesState = {
+    ...INITIAL_MINIGAMES,
+    active: {
+      kind: 'SIGNAL_JAMMER',
+      key: 'k',
+      attempt: 1,
+      traits: MINIGAME_DEFS.SIGNAL_JAMMER.traits,
+    },
+  };
   const visual = (
     remainingSeconds: number,
     totalSeconds?: number,
     gamePhase: GamePhase = 'IN_TRANSIT'
-  ) => deriveActiveTransitVisual({ gamePhase, activeHop: hop(remainingSeconds, totalSeconds) });
+  ) =>
+    deriveActiveTransitVisual({
+      gamePhase,
+      activeHop: hop(remainingSeconds, totalSeconds),
+      minigames: ambushRun,
+    });
 
   it.each([
     [100, 0],
@@ -434,7 +451,7 @@ describe('deriveActiveTransitVisual', () => {
   });
 
   it('also reports a pirate ambush mid-lane', () => {
-    expect(visual(50, 100, 'PIRATE_ENCOUNTER')?.progressRatio).toBe(0.5);
+    expect(visual(50, 100, 'MINIGAME')?.progressRatio).toBe(0.5);
   });
 
   it('is null in every stationary phase, even if a stale hop lingers', () => {
@@ -452,7 +469,13 @@ describe('deriveActiveTransitVisual', () => {
   });
 
   it('is null in transit phases that have no active hop', () => {
-    expect(deriveActiveTransitVisual({ gamePhase: 'IN_TRANSIT', activeHop: null })).toBeNull();
+    expect(
+      deriveActiveTransitVisual({
+        gamePhase: 'IN_TRANSIT',
+        activeHop: null,
+        minigames: INITIAL_MINIGAMES,
+      })
+    ).toBeNull();
   });
 });
 

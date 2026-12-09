@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/engine/gameStateMachine';
+import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { walk } from '@/test/autopilotWalk';
@@ -65,9 +66,20 @@ describe('nextObjective phases and rules', () => {
   const hub = firstState('53', (s) => s.gamePhase === 'STAR_SYSTEM_HUB');
 
   it('evades pirates during an ambush', () => {
-    expect(nextObjective({ ...hub, gamePhase: 'PIRATE_ENCOUNTER' })).toEqual({
-      kind: 'EVADE_PIRATES',
-    });
+    const ambushed: GameState = {
+      ...hub,
+      gamePhase: 'MINIGAME',
+      minigames: {
+        ...INITIAL_MINIGAMES,
+        active: {
+          kind: 'SIGNAL_JAMMER',
+          key: 'k',
+          attempt: 1,
+          traits: { cadence: 'IDLE', onBody: false, routeLocked: true, inTransitFamily: true },
+        },
+      },
+    };
+    expect(nextObjective(ambushed)).toEqual({ kind: 'EVADE_PIRATES' });
   });
 
   it('reports arrival time while in transit', () => {

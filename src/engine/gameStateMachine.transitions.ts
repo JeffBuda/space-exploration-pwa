@@ -333,7 +333,6 @@ export function handleTick(env: EngineEnv, state: GameState, action: GameAction)
     case 'LANDED_MINING':
       next = advanceMiningTime(next, deltaSeconds);
       break;
-    case 'PIRATE_ENCOUNTER':
     case 'MINING_PROBE_LANDER':
     case 'MINIGAME':
       next = rearmMinigame(env, next);
