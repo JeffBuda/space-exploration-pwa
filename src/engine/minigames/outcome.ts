@@ -24,5 +24,5 @@ function applyEffect(state: GameState, effect: Effect): GameState {
 
 /** Applies `effects` to `state` in order. Energy stays within 0 and the maximum, credits never go below 0. */
 export function applyOutcome(state: GameState, effects: readonly Effect[]): GameState {
-  return effects.reduce(applyEffect, state);
+  return effects.reduce((acc, effect) => applyEffect(acc, effect), state);
 }
