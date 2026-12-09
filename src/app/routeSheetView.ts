@@ -8,7 +8,8 @@ import type { RouteSheetView } from '@/lib/routeSheetView';
 
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-function safetyOf(risk: RouteRisk): RouteSheetView['safety'] {
+/** The safety badge for a route's known lanes. */
+export function routeSafety(risk: RouteRisk): RouteSheetView['safety'] {
   if (risk.pirated > 0)
     return { tone: 'danger', label: `☠ ${plural(risk.pirated, 'pirated lane')}` };
   if (risk.unknown > 0) {
@@ -43,7 +44,7 @@ export function buildRouteSheetView(
     arriveWith: summary.canAfford
       ? Math.floor(state.currentEnergy - summary.totalEnergyCost)
       : null,
-    safety: safetyOf(risk),
+    safety: routeSafety(risk),
     stakes: stakesOf(risk),
     blockedReason: summary.canAfford
       ? null

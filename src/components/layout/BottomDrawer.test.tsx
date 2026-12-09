@@ -76,7 +76,7 @@ describe('BottomDrawer tab set', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Missions' }));
     const panel = screen.getByRole('tabpanel');
     expect(panel).toHaveClass('scrollbar-visible', 'overflow-y-auto');
-    expect(panel.querySelector('[class*="max-h-[280px]"]')).toHaveClass('scrollbar-visible');
+    expect(within(panel).getByTestId('codex-table')).toHaveClass('scrollbar-visible');
   });
 
   it('renders the Periodic Table inside the Goals panel', async () => {

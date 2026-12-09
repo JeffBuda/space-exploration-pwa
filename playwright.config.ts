@@ -38,6 +38,7 @@ const APP_MATCH = [
   'tests/e2e/map-layout.spec.ts',
   'tests/e2e/route-risk.spec.ts',
   'tests/e2e/pirate-stakes.spec.ts',
+  'tests/e2e/codex-advisor.spec.ts',
   'tests/e2e/desktop-layout.spec.ts',
   'tests/e2e/desktop-button-width.spec.ts',
   'tests/e2e/desktop-a11y.spec.ts',
