@@ -34,7 +34,7 @@ flowchart BT
 | `src/minigames` (UI)   | Game views, the generic host, the sandbox, the debug panel, the log export.  | Import another game or the reducer.                                                                                |
 | `src/lib`              | Shared helpers and constants that do not depend on the engine.               | Import hooks or components.                                                                                        |
 
-This table is the target design (D-039). Today `src/playkit` holds only `autopilot` (D-030), `src/starbot` does not exist, and `src/minigames` and `src/game` do not exist. W3 adds the StarBot folders. The minigame plan adds the other two in PRs B2 to B6 (`docs/minigames/ARCHITECTURE_REVIEW.md`, section 10). Until then, the minigame code is in `src/engine/minigames/`.
+This table is the target design (D-039). Today `src/playkit` holds only `autopilot` (D-030) and `src/starbot` does not exist. W3 adds the StarBot folders. `src/game` (PR B2) and the game slices in `src/minigames` (PR B4) exist; the UI joins them in PR B5 (`docs/minigames/ARCHITECTURE_REVIEW.md`, section 10).
 
 ### How playkit and starbot reach minigames
 
@@ -107,11 +107,11 @@ The mechanics are in `docs/minigames/ARCHITECTURE_REVIEW.md`, sections 6.1 to 6.
 
 ### The game model (D-031 to D-034, D-039)
 
-- A minigame is a pure sim: an enumerated `mode`, integer context, and one fixed 1/60 s step as the transition input. It lives in `sim.ts` in the game slice. Until minigame PR B4, it is a `*.sim.ts` file in `src/engine/minigames/`.
+- A minigame is a pure sim: an enumerated `mode`, integer context, and one fixed 1/60 s step as the transition input. It lives in `sim.ts` in the game slice. Today the slice is `src/minigames/<game>/` (minigame PR B4).
 - The UI plays the sim with `useMinigameRunner` and logs inputs. It paints from the sim step count and never owns a game timer.
 - `MINIGAME_SUBMIT` carries the log. The reducer calls `replay` and applies the outcome. `replayTo(step)` stops early, to debug a submitted run.
 - One rule defines how inputs meet steps (`run.ts`): an input logged at step N is applied by the transition from step N to N+1, and the last input at the same step wins. The UI and the replay both use it.
-- A game is a `MinigameDef`. `MINIGAME_DEFS` lists every def, and `src/game/gameReducer.ts` builds the reducer from that list. Until PR B4, `bindMinigame` and `MINIGAMES` in `registry.ts` play that part. `registry.test.ts` runs the shared contract suite on each game (D-033, D-034).
+- A game is a `MinigameDef`. `MINIGAME_DEFS` lists every def, and `src/game/gameReducer.ts` builds the reducer from that list. Until the `MinigameDef` port lands (wave C), `bindMinigame` and `MINIGAME_DEFS` in `src/minigames/index.ts` play that part. `src/minigames/index.test.ts` runs the shared contract suite on each game (D-033, D-034).
 - Entering a minigame burns an attempt per lane. The key `seed::kind::lane::attempt` seeds the config and the assist roll. A practice run burns none (D-043).
 - The golden hash changes when any verdict changes. Treat that as a review signal. A change needs a new row in `DECISIONS.md` in the same PR (GRD-055).
 - The generated diagram is `docs/minigames/TRANSITIONS.md`.
@@ -159,6 +159,6 @@ The mechanics are in `docs/minigames/ARCHITECTURE_REVIEW.md`, sections 6.1 to 6.
 - StarBot code: `src/lib/copilot*.ts`, `src/lib/shipCopilotParser.ts`, `src/hooks/useCopilotSession.ts`, `src/components/layout/drawer/ChatTab.tsx`, `ChatBubble.tsx`.
 - sb proposes every command except `identity`, `win`, `location`, and `howto`. Read commands such as `status` also ask "Proceed?" today.
 - Legacy sb has no path to 26 of the 45 `GameAction` types. The intent ledger classifies each one: an intent, `internal` (never a player command), or `missing` (a player action that needs an intent). `COMMANDS.md` lists them.
-- Minigame code is in `src/engine/minigames/`, and its UI is spread over `app`, `components`, `hooks`, and `lib`. The solver `src/playkit/autopilot/solver.ts` imports the registry `MINIGAMES` today. Minigame PR B3 replaces that import with injection (D-041).
+- Minigame content is in `src/minigames/<game>/`, the port in `src/engine/minigames/`, and the UI is spread over `app`, `components`, `hooks`, and `lib` until PR B5. The solver `src/playkit/autopilot/solver.ts` receives its oracles by injection (D-041).
 - The solver is `src/engine/endgameSimulation.test.ts`. It uses module-level memory (`botContractIds`, `lastPick`, caches).
 - The welcome-back path is `usePersistentGame` -> `resolveOfflineProgression` -> `WelcomeBackModal`. The modal opens after 60 s away.

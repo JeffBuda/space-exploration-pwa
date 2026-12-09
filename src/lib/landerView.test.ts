@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LanderMode, LanderSimState } from '@/engine/minigames/lander.types';
+import type { LanderMode, LanderSimState } from '@/minigames/mining-probe-lander/types';
 import type { MinigameResult } from '@/engine/minigames/minigame.types';
 import {
   describeLostLanding,

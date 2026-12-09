@@ -3,13 +3,13 @@ import { registryOf } from './engineEnv';
 import { createGameReducer, createInitialGameState } from './gameStateMachine';
 import { beginMinigame } from './gameStateMachine.minigames';
 import type { GameState } from './gameStateMachine.types';
-import { LANDER_BINDING } from './minigames/lander.binding';
-import { MINIGAMES } from './minigames/registry';
-import { SIGNAL_JAMMER_BINDING } from './minigames/signalJammer.binding';
+import { LANDER_BINDING } from '@/minigames/mining-probe-lander/def';
+import { MINIGAME_DEFS } from '@/minigames';
+import { SIGNAL_JAMMER_BINDING } from '@/minigames/signal-jammer/def';
 import { gameReducer } from '@/game/gameReducer';
 
 const NONE = createGameReducer({ minigames: registryOf({}) });
-const FULL_ENV = { minigames: registryOf(MINIGAMES) };
+const FULL_ENV = { minigames: registryOf(MINIGAME_DEFS) };
 
 function ambushed(): GameState {
   const base = createInitialGameState('env-seed');

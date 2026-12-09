@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { MINIGAME } from '../constants';
 import { EMPTY_LOG, normalizeLog, replay, replayTo } from './replay';
 import { inputRun, runLog, startRun, stepRun, type MinigameRun } from './run';
-import { SIGNAL_JAMMER_SIM as sim } from './signalJammer.sim';
-import type { JammerConfig, JammerSimState } from './signalJammer.types';
+import { SIGNAL_JAMMER_SIM as sim } from '@/minigames/signal-jammer/sim';
+import type { JammerConfig, JammerSimState } from '@/minigames/signal-jammer/types';
 
 const config: JammerConfig = { wave: { frequencyTenths: 30, periodMs: 500 } };
 const WIN = [30, 500];

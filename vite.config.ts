@@ -63,6 +63,7 @@ export default defineConfig({
         'src/starbot/**': { lines: 90, branches: 85 },
         // Minigame floors sit at the values measured when PR A6 landed (see docs/minigames/PLAN.md, A6); raise them, never lower them.
         'src/engine/minigames/**': { lines: 100, branches: 99 },
+        'src/minigames/**': { lines: 100, branches: 99 },
         'src/engine/gameStateMachine.minigames.ts': { lines: 100, branches: 90 },
         'src/engine/gameStateMachine.lander.ts': { lines: 100, branches: 100 },
         'src/hooks/useMinigame*.ts': { lines: 100, branches: 100 },

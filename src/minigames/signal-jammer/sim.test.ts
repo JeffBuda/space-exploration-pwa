@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SIGNAL_JAMMER } from '../constants';
-import { jammerConfigFor } from './signalJammer.binding';
+import { SIGNAL_JAMMER } from './constants';
+import { jammerConfigFor } from './def';
 import {
   JAMMER_AXES,
   JAMMER_MAX_STEPS,
@@ -8,8 +8,8 @@ import {
   isWithinTolerance,
   jammerLocks,
   snapAxis,
-} from './signalJammer.sim';
-import type { JammerConfig, JammerSimState } from './signalJammer.types';
+} from './sim';
+import type { JammerConfig, JammerSimState } from './types';
 
 const config: JammerConfig = { wave: { frequencyTenths: 30, periodMs: 500 } };
 

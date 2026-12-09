@@ -1,11 +1,11 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { deepFreeze } from '@/test/deepFreeze';
-import { LANDER } from '../constants';
-import { landerConfigFor } from './lander.binding';
-import { LANDER_MAX_STEPS, LANDER_SIM, landerAltitudeMeters, terrainYAt } from './lander.sim';
-import type { LanderConfig, LanderSimState } from './lander.types';
-import { replay } from './replay';
+import { LANDER } from './constants';
+import { landerConfigFor } from './def';
+import { LANDER_MAX_STEPS, LANDER_SIM, landerAltitudeMeters, terrainYAt } from './sim';
+import type { LanderConfig, LanderSimState } from './types';
+import { replay } from '@/engine/minigames/replay';
 
 const sim = LANDER_SIM;
 const FLAT = LANDER.WORLD_HEIGHT * 0.8;

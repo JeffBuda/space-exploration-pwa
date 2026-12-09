@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
-import { landerConfigFor } from '@/engine/minigames/lander.binding';
-import { LANDER_SIM, landerAltitudeMeters } from '@/engine/minigames/lander.sim';
+import { landerConfigFor } from '@/minigames/mining-probe-lander/def';
+import { LANDER_SIM, landerAltitudeMeters } from '@/minigames/mining-probe-lander/sim';
 import type { MinigameLog } from '@/engine/minigames/minigame.types';
 import {
   MiningProbeLanderScreen,

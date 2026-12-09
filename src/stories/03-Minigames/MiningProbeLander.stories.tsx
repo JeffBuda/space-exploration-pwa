@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { LanderContainer } from '@/app/LanderContainer';
 import { MiningProbeLanderScreen } from '@/components/screens/MiningProbeLanderScreen';
-import { landerConfigFor } from '@/engine/minigames/lander.binding';
-import { LANDER_SIM, landerAltitudeMeters } from '@/engine/minigames/lander.sim';
-import type { LanderSimState } from '@/engine/minigames/lander.types';
+import { landerConfigFor } from '@/minigames/mining-probe-lander/def';
+import { LANDER_SIM, landerAltitudeMeters } from '@/minigames/mining-probe-lander/sim';
+import type { LanderSimState } from '@/minigames/mining-probe-lander/types';
 import type { FrameSource } from '@/lib/frameSource';
 import { toTelemetry } from '@/lib/landerView';
 import { noop } from '@/lib/noop';

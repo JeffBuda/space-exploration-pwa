@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
-import type { LanderThrust } from '@/engine/minigames/lander.types';
+import type { LanderThrust } from '@/minigames/mining-probe-lander/types';
 import { cn } from '@/lib/utils';
 
 export type ThrusterName = keyof LanderThrust;

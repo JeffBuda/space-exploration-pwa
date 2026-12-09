@@ -1,5 +1,5 @@
 /** Display units and copy for the Mining Probe Lander: the sim counts milli-units and mm/s. */
-import type { LanderMode, LanderSimState } from '@/engine/minigames/lander.types';
+import type { LanderMode, LanderSimState } from '@/minigames/mining-probe-lander/types';
 import type { AssistRoll, MinigameResult } from '@/engine/minigames/minigame.types';
 
 /** Live readouts in the units the player reads (metres, m/s, percent). */

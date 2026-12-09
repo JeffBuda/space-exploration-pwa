@@ -1,10 +1,10 @@
 /** Signal Jammer's seeded config and its binding into the minigame framework. */
-import { createScopedRng, randomIntInclusive, type SeededRng } from '../codexNaming';
-import { SIGNAL_JAMMER } from '../constants';
-import { bumpMilestone } from '../milestoneTracker';
-import { bindMinigame } from './bind';
-import { JAMMER_AXES, SIGNAL_JAMMER_SIM } from './signalJammer.sim';
-import type { JammerConfig } from './signalJammer.types';
+import { createScopedRng, randomIntInclusive, type SeededRng } from '@/engine/codexNaming';
+import { SIGNAL_JAMMER } from './constants';
+import { bumpMilestone } from '@/engine/milestoneTracker';
+import { bindMinigame } from '@/engine/minigames/bind';
+import { JAMMER_AXES, SIGNAL_JAMMER_SIM } from './sim';
+import type { JammerConfig } from './types';
 
 const WAVE_SALT = 401;
 

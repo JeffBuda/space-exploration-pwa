@@ -51,12 +51,8 @@ describe('structure counters', () => {
       "const s = 'SIGNAL_JAMMERS';",
     ].join(NEWLINE);
     expect(countSuppressions(source, 'src/engine/x.ts').minigameKindLiteral).toBe(2);
-    expect(countSuppressions(source, 'src/engine/minigames/a.binding.ts').minigameKindLiteral).toBe(
-      0
-    );
-    expect(countSuppressions(source, 'src/engine/minigames/registry.ts').minigameKindLiteral).toBe(
-      0
-    );
+    expect(countSuppressions(source, 'src/minigames/a/def.ts').minigameKindLiteral).toBe(0);
+    expect(countSuppressions(source, 'src/minigames/index.ts').minigameKindLiteral).toBe(0);
   });
 });
 

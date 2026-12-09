@@ -2,8 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { MinigameLog } from '@/engine/minigames/minigame.types';
 import { replay } from '@/engine/minigames/replay';
-import { SIGNAL_JAMMER_SIM as sim } from '@/engine/minigames/signalJammer.sim';
-import type { JammerConfig } from '@/engine/minigames/signalJammer.types';
+import { SIGNAL_JAMMER_SIM as sim } from '@/minigames/signal-jammer/sim';
+import type { JammerConfig } from '@/minigames/signal-jammer/types';
 import { createFakeFrames } from '@/test/fakeFrames';
 import { useMinigameRunner } from './useMinigameRunner';
 

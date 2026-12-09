@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { LANDER } from '../constants';
-import { createInitialGameState, type GameState } from '../gameStateMachine';
+import { LANDER } from './constants';
+import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
 import {
   LANDER_BINDING,
   landerConfigFor,
   landerContext,
   landerProfileOf,
   planLanding,
-} from './lander.binding';
-import { LANDER_SIM } from './lander.sim';
-import type { LanderProfile } from './lander.types';
+} from './def';
+import { LANDER_SIM } from './sim';
+import type { LanderProfile } from './types';
 import { gameReducer } from '@/game/gameReducer';
 
 const PROFILES: readonly LanderProfile[] = [

@@ -17,6 +17,9 @@ export default {
     '!src/engine/**/*.test.ts',
     '!src/engine/**/*.types.ts',
     '!src/engine/**/*.contracts.ts',
+    'src/minigames/**/*.ts',
+    '!src/minigames/**/*.test.ts',
+    '!src/minigames/**/types.ts',
   ],
 
   // Incremental mode: only re-mutate changed files since last run

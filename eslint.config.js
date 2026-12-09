@@ -105,6 +105,8 @@ export default tseslint.config(
         { type: 'engine', pattern: 'src/engine/**' },
         // The composition root: the only place that names both the engine and its games.
         { type: 'game', pattern: 'src/game/**' },
+        // Game content: one slice per game (types, sim, def). Only the composition root and the UI reach it.
+        { type: 'minigames', pattern: 'src/minigames/**' },
         { type: 'playkit', pattern: 'src/playkit/**' },
         { type: 'starbot', pattern: 'src/starbot/**' },
         { type: 'db', pattern: 'src/db/**' },
@@ -255,14 +257,14 @@ export default tseslint.config(
           default: 'allow',
           policies: [
             // Engine: pure layer — must not depend on db, hooks, components
-            mayNotImport('engine', [...SHELL_LAYERS, 'playkit', 'starbot', 'game']),
+            mayNotImport('engine', [...SHELL_LAYERS, 'playkit', 'starbot', 'game', 'minigames']),
             // The composition root builds the reducer: engine and games below it, nothing above.
             mayNotImport('game', [...SHELL_LAYERS, 'playkit', 'starbot', 'app']),
             // Playkit: framework-free read models and helpers — engine and lib only
-            mayNotImport('playkit', [...SHELL_LAYERS, 'starbot', 'app', 'game']),
+            mayNotImport('playkit', [...SHELL_LAYERS, 'starbot', 'app', 'game', 'minigames']),
             // Starbot: conversation layer — playkit and lib, plus engine types and constants only,
             // so it can never reach the reducer or createInitialGameState (its write path is dispatch).
-            mayNotImport('starbot', ['engine', ...SHELL_LAYERS, 'app', 'game']),
+            mayNotImport('starbot', ['engine', ...SHELL_LAYERS, 'app', 'game', 'minigames']),
             {
               from: { element: { type: 'starbot' } },
               allow: {
@@ -272,7 +274,11 @@ export default tseslint.config(
             // ...and test files, which may build engine fixtures.
             testsMayImport('starbot', ['engine']),
             // The headless endgame bot (an engine test) plays the game through playkit/autopilot.
-            testsMayImport('engine', ['playkit', 'game']),
+            testsMayImport('engine', ['playkit', 'game', 'minigames']),
+            // A game slice is pure content over the engine port: no state, no UI, no persistence.
+            mayNotImport('minigames', [...SHELL_LAYERS, 'playkit', 'starbot', 'app', 'game']),
+            // ...and its tests, which run whole games through the composition root.
+            testsMayImport('minigames', ['game']),
             // Playkit tests drive the same composed reducer the app runs.
             testsMayImport('playkit', ['game']),
             // Db: persistence layer — must not depend on any other internal layer
