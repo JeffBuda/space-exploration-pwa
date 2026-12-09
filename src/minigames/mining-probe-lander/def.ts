@@ -6,8 +6,6 @@ import { LANDER_PARAMS } from './params';
 import { resolveParams } from '@/engine/minigames/params';
 import type { Course, Params } from '@/engine/minigames/minigame.types';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
-import { bumpMilestone } from '@/engine/milestoneTracker';
-import { withDefaultMiningElement } from '@/engine/mining';
 import { bindMinigame, type MinigameEntry, type PlannedInput } from '@/engine/minigames/bind';
 import { LANDER_SIM } from './sim';
 import type {
@@ -208,24 +206,6 @@ function selectedBody(state: GameState): CelestialBody | undefined {
   );
 }
 
-function landed(state: GameState): GameState {
-  return withDefaultMiningElement({
-    ...state,
-    gamePhase: 'LANDED_MINING',
-    milestones: bumpMilestone(state.milestones, 'safeLandingsCount'),
-  });
-}
-
-/** The probe is lost: back to orbit, with a bigger energy bill on an Unsafe body. */
-function crashed(state: GameState): GameState {
-  const cost = LANDER.FAILURE_ENERGY_COST[selectedBody(state)?.safety ?? 'Safe'];
-  return {
-    ...state,
-    gamePhase: 'ORBITING_BODY',
-    currentEnergy: Math.max(0, state.currentEnergy - cost),
-  };
-}
-
 /** The attempt counts against the selected body, with the profile its course is built from. */
 function landerEntry(state: GameState): MinigameEntry {
   const body = selectedBody(state);
@@ -252,12 +232,37 @@ export const LANDER_BINDING = bindMinigame({
   triggers: ['BODY_LANDING'],
   traits: { cadence: 'IDLE', onBody: true, routeLocked: false, inTransitFamily: false },
   entry: landerEntry,
-  presentation: { title: 'Mining Probe Lander' },
+  presentation: {
+    title: 'Mining Probe Lander',
+    log: {
+      category: 'exploration',
+      entered: 'Probe released over {body}',
+      won: 'Landed the probe on {body}',
+      lost: 'The probe crashed on landing',
+      assistWon: 'the probe landed',
+      assistLost: 'the probe was lost',
+    },
+  },
   startable: landerStartable,
   sim: LANDER_SIM,
   params: LANDER_PARAMS,
   configFor: landerConfigFor,
   solve: planLanding,
-  onWin: landed,
-  onLose: crashed,
+  outcomes: {
+    win: [
+      { kind: 'RETURN_TO', phase: 'LANDED_MINING' },
+      { kind: 'MILESTONE', counter: 'safeLandingsCount' },
+      { kind: 'DEFAULT_MINING_ELEMENT' },
+    ],
+    lose: [
+      { kind: 'RETURN_TO', phase: 'ORBITING_BODY' },
+      {
+        kind: 'ENERGY_BY_SAFETY',
+        delta: {
+          Safe: -LANDER.FAILURE_ENERGY_COST.Safe,
+          Unsafe: -LANDER.FAILURE_ENERGY_COST.Unsafe,
+        },
+      },
+    ],
+  },
 });

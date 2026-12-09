@@ -12,6 +12,7 @@ import type {
   MinigameTrigger,
 } from './minigames/minigame.types';
 import { resolveParams } from './minigames/params';
+import { traitsOf } from './phaseTraits';
 import { lookup } from '@/lib/records';
 
 export const INITIAL_MINIGAMES: MinigamesState = { attempts: {}, active: null, lastAssist: null };
@@ -71,6 +72,22 @@ function triggerKey(state: GameState, trigger: MinigameTrigger): string {
 export function beginForTrigger(env: EngineEnv, state: GameState, trigger: MinigameTrigger) {
   const binding = env.minigames.forTrigger(trigger, triggerKey(state, trigger));
   return binding ? beginMinigame(env, state, binding.kind) : state;
+}
+
+/** The descent is over: the probe starts its landing run on the selected body. */
+export function enterLander(env: EngineEnv, state: GameState): GameState {
+  return beginForTrigger(env, { ...state, descentRemainingSeconds: 0 }, 'BODY_LANDING');
+}
+
+export function handleAdvanceLanding(env: EngineEnv, state: GameState): GameState {
+  return state.gamePhase === 'LANDING_APPROACH' ? enterLander(env, state) : state;
+}
+
+/** Calling off the descent: free during the approach, a lost probe once the lander is flying. */
+export function handleAbortLanding(env: EngineEnv, state: GameState): GameState {
+  if (state.gamePhase === 'MINIGAME' && traitsOf(state).onBody)
+    return failActiveMinigame(env, state);
+  return { ...state, gamePhase: 'ORBITING_BODY', descentRemainingSeconds: 0 };
 }
 
 function settle(

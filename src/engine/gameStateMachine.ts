@@ -46,11 +46,12 @@ import {
 import {
   INITIAL_MINIGAMES,
   failActiveMinigame,
+  handleAbortLanding,
+  handleAdvanceLanding,
   handleMinigameAssist,
   handleMinigameSubmit,
 } from './gameStateMachine.minigames';
 import { INITIAL_DEBUG, createDebugHandlers } from './gameStateMachine.minigameDebug';
-import { handleAbortLanding, handleAdvanceLanding } from './gameStateMachine.lander';
 import type { EngineEnv } from './engineEnv';
 import {
   handleAcknowledgePirateLoss,

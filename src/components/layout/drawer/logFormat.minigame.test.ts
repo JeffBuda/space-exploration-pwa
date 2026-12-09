@@ -47,6 +47,83 @@ const rolled = (roll: number, succeeded: boolean) =>
     NAMES
   );
 
+const LANDING = { kind: 'MINING_PROBE_LANDER', key: 'k', attempt: 1 };
+const BODY = { locationId: 'kep', selectedBodyId: 'kep:b1', hopFromId: null, hopToId: null };
+
+describe('Lander log text', () => {
+  const names: LogNames = { ...NAMES, body: (id) => (id === 'kep:b1' ? 'Kepler b' : id) };
+  const ended = (won: boolean) =>
+    formatLogEntry(
+      entry({
+        action: {
+          type: 'MINIGAME_SUBMIT',
+          payload: { kind: 'MINING_PROBE_LANDER', events: 40, steps: 900 },
+        },
+        context: BODY,
+        toPhase: won ? 'LANDED_MINING' : 'ORBITING_BODY',
+        stateDiff: {
+          minigames: { prev: { active: LANDING }, next: { active: null, lastResult: { won } } },
+        },
+      }),
+      names
+    );
+
+  it('says the probe was released over the body', () => {
+    const began = formatLogEntry(
+      entry({
+        fromPhase: 'LANDING_APPROACH',
+        action: { type: 'TICK', payload: { deltaSeconds: 1 } },
+        context: BODY,
+        stateDiff: { minigames: { prev: { active: null }, next: { active: LANDING } } },
+      }),
+      names
+    );
+    expect(began).toMatchObject({
+      message: 'Probe released over Kepler b',
+      category: 'exploration',
+    });
+  });
+
+  it('says whether the probe landed', () => {
+    expect(ended(true)).toMatchObject({
+      message: 'Landed the probe on Kepler b',
+      category: 'exploration',
+    });
+    expect(ended(false)?.message).toBe('The probe crashed on landing');
+  });
+
+  it('says what the d100 meant', () => {
+    const rolled = (roll: number, succeeded: boolean) =>
+      formatLogEntry(
+        entry({
+          action: { type: 'MINIGAME_ASSIST' },
+          context: BODY,
+          stateDiff: {
+            minigames: {
+              prev: { active: LANDING },
+              next: { active: null, lastAssist: { roll, threshold: 50, succeeded } },
+            },
+          },
+        }),
+        names
+      );
+    expect(rolled(80, true)?.message).toBe('Rolled d100: 80 (needed 50+), the probe landed');
+    expect(rolled(10, false)?.message).toBe('Rolled d100: 10 (needed 50+), the probe was lost');
+  });
+
+  it('does not read a landing as a resumed hop', () => {
+    const resumed = formatLogEntry(
+      entry({
+        toPhase: 'IN_TRANSIT',
+        action: { type: 'TICK', payload: {} },
+        stateDiff: { minigames: { prev: { active: LANDING }, next: { active: null } } },
+      }),
+      names
+    );
+    expect(resumed).toBeNull();
+  });
+});
+
 describe('Jammer log text', () => {
   it('says the ambush began, with the destination', () => {
     const began = formatLogEntry(

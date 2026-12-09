@@ -6,7 +6,6 @@
 import { lookup } from '@/lib/records';
 import { formatProbeLaunch, formatProbePurchase } from '@/lib/probeView';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
-import { traitsOfPhaseId } from '@/engine/phaseTraits';
 import { describeFromDiff } from './logDiffMessages';
 import { describeGameAssist, describeGameResult } from './logMinigame';
 import {
@@ -92,34 +91,12 @@ function describePirateLoss(entry: RawLogEntry): DescribedEntry {
   return made('pirates', `Pirates damaged the thrusters (−${energy} EN)`);
 }
 
-/** A run ends back where the ship was: a landing returns to a body, a pirate ambush to the lane. */
-const isLanderRun = (entry: RawLogEntry): boolean =>
-  entry.fromPhase === 'MINIGAME' && traitsOfPhaseId(entry.toPhase)?.onBody === true;
-
 function describeGameResultEntry(entry: RawLogEntry, _p: unknown, names: LogNames): DescribedEntry {
-  const declared = describeGameResult(entry, names);
-  if (declared) return declared;
-  if (!isLanderRun(entry)) return made('system', 'A minigame ended');
-  const landed = entry.toPhase === 'LANDED_MINING';
-  return made(
-    'exploration',
-    landed ? `Landed the probe on ${bodyName(entry, names)}` : 'The probe crashed on landing'
-  );
+  return describeGameResult(entry, names) ?? made('system', 'A minigame ended');
 }
 
 function describeD100Roll(entry: RawLogEntry, _p: unknown, names: LogNames): DescribedEntry {
-  const declared = describeGameAssist(entry, names);
-  if (declared) return declared;
-  const minigames = entry.stateDiff?.minigames?.next as
-    { lastAssist?: { roll: number; threshold: number; succeeded: boolean } | null } | undefined;
-  const rolled = minigames?.lastAssist;
-  if (!isLanderRun(entry)) return made('system', 'Rolled the d100');
-  if (!rolled) return made('exploration', 'Rolled the d100');
-  const result = rolled.succeeded ? 'the probe landed' : 'the probe was lost';
-  return made(
-    'exploration',
-    `Rolled d100: ${rolled.roll} (needed ${rolled.threshold}+), ${result}`
-  );
+  return describeGameAssist(entry, names) ?? made('system', 'Rolled the d100');
 }
 
 const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {

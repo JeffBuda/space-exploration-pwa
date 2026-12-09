@@ -15,8 +15,9 @@ describe('presentationOf', () => {
 });
 
 describe('minigameLogOf', () => {
-  it('gives the Log lines of a game that declares them, and none for one that does not', () => {
+  it('gives the Log lines of each shipped game, and none for an unknown kind', () => {
     expect(minigameLogOf('SIGNAL_JAMMER')?.won).toBe('Jammed the pirate signal');
-    expect(minigameLogOf('MINING_PROBE_LANDER')).toBeUndefined();
+    expect(minigameLogOf('MINING_PROBE_LANDER')?.won).toBe('Landed the probe on {body}');
+    expect(minigameLogOf('NO_SUCH_GAME')).toBeUndefined();
   });
 });
