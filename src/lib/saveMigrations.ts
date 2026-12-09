@@ -1,3 +1,4 @@
+import { INITIAL_DEBUG } from '@/engine/gameStateMachine.minigameDebug';
 import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { omitKey } from '@/lib/records';
 
@@ -54,6 +55,27 @@ function repairActive(active: UnknownRecord): UnknownRecord {
   );
 }
 
+/** The whole-number overrides of one game; anything else is dropped (the range is checked when a run starts). */
+const repairTuningParams = (params: unknown): UnknownRecord =>
+  isRecord(params)
+    ? Object.fromEntries(Object.entries(params).filter(([, value]) => isWholeNumber(value)))
+    : {};
+
+/**
+ * Save migration: `debug` is new, so an old save gets the untuned default. A saved one keeps only the
+ * overrides of known games and recomputes `tuned` from them.
+ */
+function repairDebug(kinds: KnownKinds, debug: unknown): UnknownRecord {
+  const saved = isRecord(debug) && isRecord(debug.minigameTuning) ? debug.minigameTuning : {};
+  const minigameTuning = Object.fromEntries(
+    Object.entries(saved)
+      .filter(([kind]) => isKnownKind(kinds, kind))
+      .map(([kind, params]) => [kind, repairTuningParams(params)])
+  );
+  const tuned = Object.values(minigameTuning).some((params) => Object.keys(params).length > 0);
+  return { ...INITIAL_DEBUG, minigameTuning, tuned };
+}
+
 interface RepairedMinigames {
   readonly minigames: UnknownRecord;
   /** An active run existed but its game is unknown. */
@@ -95,7 +117,8 @@ export function withPirateDefaults(state: unknown, kinds: KnownKinds): unknown {
   const { minigames, lostActiveGame } = repairMinigames(kinds, current.minigames);
   const phase = current.gamePhase === 'UNSAFE_RECOVERY' ? 'ORBITING_BODY' : current.gamePhase;
   const lostPhase = lostActiveGame ? PHASE_AFTER_LOST_GAME[String(phase)] : undefined;
-  return { ...current, minigames, gamePhase: lostPhase ?? phase };
+  const debug = repairDebug(kinds, current.debug);
+  return { ...current, minigames, debug, gamePhase: lostPhase ?? phase };
 }
 
 /** Runs after `withPirateDefaults` repaired the block, so `active` is null or a known kind. */
@@ -111,5 +134,15 @@ export function isValidMinigamesState(value: unknown, kinds: KnownKinds): boolea
     ) &&
     typeof active.key === 'string' &&
     Number.isInteger(active.attempt)
+  );
+}
+
+/** Runs after `withPirateDefaults` repaired the block, so every override is a whole number of a known game. */
+export function isValidDebugState(value: unknown, kinds: KnownKinds): boolean {
+  if (!isRecord(value) || typeof value.tuned !== 'boolean' || !isRecord(value.minigameTuning)) {
+    return false;
+  }
+  return Object.entries(value.minigameTuning).every(
+    ([kind, params]) => isKnownKind(kinds, kind) && isParams(params)
   );
 }

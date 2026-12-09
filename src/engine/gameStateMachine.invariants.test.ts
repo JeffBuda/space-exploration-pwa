@@ -28,6 +28,7 @@ import { landerContext } from '@/minigames/mining-probe-lander/def';
 import { MINIGAME_DEFS } from '@/minigames';
 import { crashProbe, landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
+import { assertValidDebugState } from '@/test/debugInvariants';
 import { FULL_PERIODIC_ELEMENTS } from './universeElements';
 import { generateUniverseFromSeed, type CelestialBody } from './universeGenerator';
 import {
@@ -92,6 +93,7 @@ const hasDuplicates = (items: readonly unknown[]): boolean => new Set(items).siz
 
 function assertInvariants(state: GameState, label: string): void {
   const ctx = `[${label}]`;
+  assertValidDebugState(state.debug);
   expect(ALL_PHASES, `${ctx} valid gamePhase`).toContain(state.gamePhase);
   expect(Number.isInteger(state.credits), `${ctx} credits integer`).toBe(true);
   expect(state.credits, `${ctx} credits >= 0`).toBeGreaterThanOrEqual(0);
@@ -381,6 +383,12 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   DISMISS_PROBE_NOTICE: { type: 'DISMISS_PROBE_NOTICE' },
   DEBUG_SET_CREDITS: { type: 'DEBUG_SET_CREDITS', payload: { credits: 12345 } },
   DEBUG_SET_ENERGY: { type: 'DEBUG_SET_ENERGY', payload: { energy: 50 } },
+  DEBUG_SET_MINIGAME_PARAM: {
+    type: 'DEBUG_SET_MINIGAME_PARAM',
+    payload: { kind: 'SIGNAL_JAMMER', paramId: 'tolerancePercent', value: 20 },
+  },
+  DEBUG_RESET_MINIGAME_PARAMS: { type: 'DEBUG_RESET_MINIGAME_PARAMS', payload: {} },
+  DEBUG_START_MINIGAME: { type: 'DEBUG_START_MINIGAME', payload: { kind: 'SIGNAL_JAMMER' } },
 };
 const ALL_ACTION_TYPES = Object.keys(SAMPLE_ACTIONS) as ActionType[];
 
@@ -436,9 +444,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (45 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(45);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(45);
+  it('the action table covers the whole GameAction union (48 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(48);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(48);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2354,6 +2362,25 @@ describe('debug actions', () => {
       payload: { energy: 'xyz' as unknown as number },
     });
     expect(r5.currentEnergy).toBe(0);
+  });
+
+  it('DEBUG_SET_MINIGAME_PARAM and DEBUG_RESET_MINIGAME_PARAMS keep the overrides valid', () => {
+    const tune = (value: number) =>
+      run(base, {
+        type: 'DEBUG_SET_MINIGAME_PARAM',
+        payload: { kind: 'MINING_PROBE_LANDER', paramId: 'gravityPercent', value },
+      });
+    expect(tune(1e9).debug.minigameTuning.MINING_PROBE_LANDER).toEqual({ gravityPercent: 300 });
+    expect(tune(Number.NaN)).toBe(base);
+    const cleared = run(tune(150), { type: 'DEBUG_RESET_MINIGAME_PARAMS', payload: {} });
+    expect(cleared.debug.tuned).toBe(false);
+  });
+
+  it('DEBUG_START_MINIGAME enters only a game that can start here', () => {
+    const start = (state: GameState) =>
+      run(state, { type: 'DEBUG_START_MINIGAME', payload: { kind: 'SIGNAL_JAMMER' } });
+    expect(start(base)).toBe(base);
+    expect(start(PHASE_STATES.IN_TRANSIT).gamePhase).toBe('PIRATE_ENCOUNTER');
   });
 });
 

@@ -6,7 +6,12 @@
  */
 import type { RouteEdge, StarNode } from './mapTypes';
 import type { ActiveProbe, ProbeDirection, ProbeTierId, RetiredProbeNotice } from './probe.types';
-import type { MinigameLog, MinigamesState } from './minigames/minigame.types';
+import type {
+  MinigameKind,
+  MinigameLog,
+  MinigamesState,
+  MinigameTuning,
+} from './minigames/minigame.types';
 
 /**
  * Milestone counters for achievement progression tracking.
@@ -184,8 +189,23 @@ export interface GameState {
   scanRemainingSeconds: number;
   /** Arcade minigames: attempt counters, the active run's seeded key, the latest assist roll. */
   minigames: MinigamesState;
+  /** Tester overrides; a rule flag, so it is saved and a replay can be reproduced. */
+  debug: DebugState;
   /** Seconds accrued toward the current extraction cycle (LANDED_MINING phase). */
   miningProgressSeconds: number;
+}
+
+/** Tester settings: per-game parameter overrides and whether any is in force. */
+export interface DebugState {
+  readonly minigameTuning: MinigameTuning;
+  /** True while any override is set; a tuned run is labelled so it is never mistaken for a normal one. */
+  readonly tuned: boolean;
+}
+
+export interface DebugSetMinigameParam {
+  readonly kind: MinigameKind;
+  readonly paramId: string;
+  readonly value: number;
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────────
@@ -260,7 +280,10 @@ export type GameAction =
   | { type: 'LAUNCH_PROBE'; payload: { tierId: ProbeTierId; direction: ProbeDirection } }
   | { type: 'DISMISS_PROBE_NOTICE' }
   | { type: 'DEBUG_SET_CREDITS'; payload: { credits: number } }
-  | { type: 'DEBUG_SET_ENERGY'; payload: { energy: number } };
+  | { type: 'DEBUG_SET_ENERGY'; payload: { energy: number } }
+  | { type: 'DEBUG_SET_MINIGAME_PARAM'; payload: DebugSetMinigameParam }
+  | { type: 'DEBUG_RESET_MINIGAME_PARAMS'; payload: { kind?: MinigameKind; paramId?: string } }
+  | { type: 'DEBUG_START_MINIGAME'; payload: { kind: MinigameKind } };
 
 /** Dispatch signature shared by the hooks layer and screen components. */
 export type GameDispatch = (action: GameAction) => void;

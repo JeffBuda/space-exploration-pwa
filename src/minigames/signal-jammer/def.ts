@@ -2,6 +2,7 @@
 import { createScopedRng, randomIntInclusive, type SeededRng } from '@/engine/codexNaming';
 import { SIGNAL_JAMMER } from './constants';
 import { resolveParams } from '@/engine/minigames/params';
+import type { GameState } from '@/engine/gameStateMachine.types';
 import type { Params } from '@/engine/minigames/minigame.types';
 import { SIGNAL_JAMMER_PARAMS } from './params';
 import { bumpMilestone } from '@/engine/milestoneTracker';
@@ -36,10 +37,15 @@ export function jammerConfigFor(key: string, params: Params = DEFAULT_PARAMS): J
   };
 }
 
+/** The pirates can only ambush a ship that is flying a hop. */
+const jammerStartable = (state: GameState): boolean =>
+  state.gamePhase === 'IN_TRANSIT' && state.activeHop !== null;
+
 export const SIGNAL_JAMMER_BINDING = bindMinigame({
   kind: 'SIGNAL_JAMMER',
   phase: 'PIRATE_ENCOUNTER',
   assistThreshold: SIGNAL_JAMMER.D100_SUCCESS_THRESHOLD,
+  startable: jammerStartable,
   sim: SIGNAL_JAMMER_SIM,
   params: SIGNAL_JAMMER_PARAMS,
   configFor: jammerConfigFor,

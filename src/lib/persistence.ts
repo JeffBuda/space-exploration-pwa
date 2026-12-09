@@ -13,7 +13,7 @@
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
 import { deadlineBucketForSeconds } from '@/engine/contractEngine';
 import { MINIGAME_KINDS } from '@/game/minigameKinds';
-import { isValidMinigamesState, withPirateDefaults } from '@/lib/saveMigrations';
+import { isValidDebugState, isValidMinigamesState, withPirateDefaults } from '@/lib/saveMigrations';
 
 const DB_NAME = 'space_idle_db';
 const STORE_NAME = 'gameState';
@@ -328,7 +328,8 @@ function isValidGameState(value: unknown): value is GameState {
     isValidUniverseState(state) &&
     isValidRunState(state) &&
     isValidMilestoneState(state) &&
-    isValidMinigamesState(state.minigames, MINIGAME_KINDS)
+    isValidMinigamesState(state.minigames, MINIGAME_KINDS) &&
+    isValidDebugState(state.debug, MINIGAME_KINDS)
   );
 }
 

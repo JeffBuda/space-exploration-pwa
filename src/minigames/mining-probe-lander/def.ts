@@ -238,11 +238,18 @@ function landerEntry(state: GameState): MinigameEntry {
   };
 }
 
+/** A landing needs a body to land on, from orbit or the approach. */
+function landerStartable(state: GameState): boolean {
+  const inOrbit = state.gamePhase === 'ORBITING_BODY' || state.gamePhase === 'LANDING_APPROACH';
+  return inOrbit && state.selectedBodyId !== null;
+}
+
 export const LANDER_BINDING = bindMinigame({
   kind: 'MINING_PROBE_LANDER',
   phase: 'MINING_PROBE_LANDER',
   assistThreshold: LANDER.D100_SUCCESS_THRESHOLD,
   entry: landerEntry,
+  startable: landerStartable,
   sim: LANDER_SIM,
   params: LANDER_PARAMS,
   configFor: landerConfigFor,

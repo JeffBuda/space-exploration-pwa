@@ -36,6 +36,9 @@ export interface MinigameTransition {
 /** Parameter values by `ParamSpec.id`. */
 export type Params = Readonly<Record<string, number>>;
 
+/** Tester overrides by game, each a partial set of parameter values (validated against the game's specs). */
+export type MinigameTuning = Readonly<Partial<Record<MinigameKind, Params>>>;
+
 /** Facts that shape one attempt's course (the kind of body a landing is on). Strings only, so saves stay plain JSON. */
 export type Course = Readonly<Record<string, string>>;
 

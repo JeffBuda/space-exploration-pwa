@@ -14,7 +14,8 @@ export interface ParamSpec {
   readonly effect: string;
 }
 
-const clampWhole = (spec: ParamSpec, value: number): number =>
+/** `value` rounded to a whole number and clamped to the spec's range. */
+export const clampParam = (spec: ParamSpec, value: number): number =>
   Math.min(spec.max, Math.max(spec.min, Math.round(value)));
 
 /**
@@ -28,7 +29,7 @@ export function resolveParams(specs: readonly ParamSpec[], overrides?: Params): 
       return [
         spec.id,
         typeof value === 'number' && Number.isFinite(value)
-          ? clampWhole(spec, value)
+          ? clampParam(spec, value)
           : spec.default,
       ];
     })

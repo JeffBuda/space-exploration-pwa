@@ -14,6 +14,7 @@ import { advanceMiningTime } from './mining';
 import { countDown } from './clock';
 import { isAmbushPending } from './pirates';
 import type { EngineEnv } from './engineEnv';
+import { INITIAL_DEBUG } from './gameStateMachine.minigameDebug';
 import { INITIAL_MINIGAMES, beginMinigame } from './gameStateMachine.minigames';
 import { enterLander } from './gameStateMachine.lander';
 import { advanceContractsBySeconds } from './gameStateMachine.contracts';
@@ -83,6 +84,7 @@ export function resetNewRun(state: GameState): GameState {
     descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
     minigames: INITIAL_MINIGAMES,
+    debug: INITIAL_DEBUG,
     miningProgressSeconds: 0,
   };
 }

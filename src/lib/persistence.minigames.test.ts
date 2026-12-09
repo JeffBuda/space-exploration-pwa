@@ -122,3 +122,41 @@ describe('unknown or malformed minigame state is repaired, never fatal', () => {
     expect(run?.state.minigames.lastAssist).toBeNull();
   });
 });
+
+describe('the debug tuning is saved, defaulted and repaired', () => {
+  it('round-trips the overrides and the tuned flag', () => {
+    const debug = { minigameTuning: { SIGNAL_JAMMER: { tolerancePercent: 40 } }, tuned: true };
+    expect(load({ debug })?.state.debug).toEqual(debug);
+  });
+
+  it('gives a save from before the debug state the untuned default', () => {
+    const { debug: _debug, ...old } = base;
+    const run = importSave(exportSave(old as typeof base, SAVED_AT));
+    expect(run?.state.debug).toEqual({ minigameTuning: {}, tuned: false });
+  });
+
+  it('replaces a debug block that is not an object', () => {
+    expect(load({ debug: 7 })?.state.debug).toEqual({ minigameTuning: {}, tuned: false });
+    expect(load({ debug: { minigameTuning: [] } })?.state.debug.tuned).toBe(false);
+  });
+
+  it('drops unknown games and non-whole overrides, and recomputes tuned', () => {
+    const debug = {
+      minigameTuning: {
+        FUTURE_GAME: { x: 1 },
+        SIGNAL_JAMMER: { tolerancePercent: 12.5, other: 'x' },
+        MINING_PROBE_LANDER: 'junk',
+      },
+      tuned: true,
+    };
+    expect(load({ debug })?.state.debug).toEqual({
+      minigameTuning: { SIGNAL_JAMMER: {}, MINING_PROBE_LANDER: {} },
+      tuned: false,
+    });
+  });
+
+  it('recomputes a wrong tuned flag from the overrides', () => {
+    const debug = { minigameTuning: { SIGNAL_JAMMER: { tolerancePercent: 40 } }, tuned: false };
+    expect(load({ debug })?.state.debug.tuned).toBe(true);
+  });
+});
