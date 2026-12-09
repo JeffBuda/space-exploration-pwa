@@ -2,7 +2,13 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ToggleSwitch, PillGroup, SearchField, FileInput } from './InputControls';
+import {
+  ToggleSwitch,
+  PillGroup,
+  SearchField,
+  FileInput,
+  type FileInputProps,
+} from './InputControls';
 import { Stepper } from './Stepper';
 
 describe('Stepper', () => {
@@ -327,13 +333,35 @@ describe('SearchField', () => {
 });
 
 describe('FileInput', () => {
+  const renderFileInput = (props: Partial<FileInputProps> = {}) => {
+    const defaultProps: FileInputProps = {
+      accept: '.json',
+      triggerLabel: 'Import Save',
+      onChange: vi.fn(),
+      ...props,
+    };
+    return render(<FileInput {...defaultProps} />);
+  };
+
+  const getHiddenInput = (): HTMLInputElement => {
+    const trigger = screen.getByRole('button', { name: 'Import Save' });
+    const wrapper = trigger.closest('div');
+    if (!wrapper) throw new Error('FileInput trigger missing wrapper div');
+    const input = wrapper.querySelector('input[type="file"]');
+    if (!input) throw new Error('FileInput missing hidden file input');
+    return input as HTMLInputElement;
+  };
+
+  const makeFile = (name: string, content: string): File => {
+    const file = new File([content], name, { type: 'application/json' });
+    Object.defineProperty(file, 'text', { value: () => Promise.resolve(content) });
+    return file;
+  };
+
   it('renders trigger button and hidden file input', () => {
-    render(<FileInput onChange={vi.fn()} accept=".json" triggerLabel="Import Save" />);
+    renderFileInput();
     expect(screen.getByRole('button', { name: 'Import Save' })).toBeInTheDocument();
-    const input = screen
-      .getByRole('button', { name: 'Import Save' })
-      .closest('div')
-      ?.querySelector('input[type="file"]');
+    const input = getHiddenInput();
     expect(input).toBeInTheDocument();
     expect(input).toHaveAttribute('accept', '.json');
     expect(input).toHaveAttribute('aria-hidden', 'true');
@@ -341,28 +369,18 @@ describe('FileInput', () => {
 
   it('calls onChange with the selected file', () => {
     const onChange = vi.fn();
-    render(<FileInput onChange={onChange} accept=".json" triggerLabel="Import Save" />);
-    const input = screen
-      .getByRole('button', { name: 'Import Save' })
-      .closest('div')
-      ?.querySelector('input[type="file"]') as HTMLInputElement;
-
-    const file = new File(['{"v":1}'], 'save.json', { type: 'application/json' });
-    Object.defineProperty(file, 'text', { value: () => Promise.resolve('{"v":1}') });
+    renderFileInput({ onChange });
+    const input = getHiddenInput();
+    const file = makeFile('save.json', '{"v":1}');
     fireEvent.change(input, { target: { files: [file] } });
     expect(onChange).toHaveBeenCalledWith(file);
   });
 
   it('resets input value so re-selecting the same file fires onChange again', () => {
     const onChange = vi.fn();
-    render(<FileInput onChange={onChange} accept=".json" triggerLabel="Import Save" />);
-    const input = screen
-      .getByRole('button', { name: 'Import Save' })
-      .closest('div')
-      ?.querySelector('input[type="file"]') as HTMLInputElement;
-
-    const file = new File(['{"v":1}'], 'save.json', { type: 'application/json' });
-    Object.defineProperty(file, 'text', { value: () => Promise.resolve('{"v":1}') });
+    renderFileInput({ onChange });
+    const input = getHiddenInput();
+    const file = makeFile('save.json', '{"v":1}');
     fireEvent.change(input, { target: { files: [file] } });
     expect(onChange).toHaveBeenCalledTimes(1);
 
@@ -373,15 +391,7 @@ describe('FileInput', () => {
   it('disabled trigger does not call onTriggerClick or onChange', async () => {
     const onTriggerClick = vi.fn();
     const onChange = vi.fn();
-    render(
-      <FileInput
-        onChange={onChange}
-        accept=".json"
-        triggerLabel="Import Save"
-        disabled
-        onTriggerClick={onTriggerClick}
-      />
-    );
+    renderFileInput({ disabled: true, onTriggerClick, onChange });
     await userEvent.click(screen.getByRole('button', { name: 'Import Save' }));
     expect(onTriggerClick).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
@@ -390,14 +400,7 @@ describe('FileInput', () => {
   it('calls onTriggerClick when trigger is clicked and not disabled', async () => {
     const onTriggerClick = vi.fn();
     const onChange = vi.fn();
-    render(
-      <FileInput
-        onChange={onChange}
-        accept=".json"
-        triggerLabel="Import Save"
-        onTriggerClick={onTriggerClick}
-      />
-    );
+    renderFileInput({ onTriggerClick, onChange });
     await userEvent.click(screen.getByRole('button', { name: 'Import Save' }));
     expect(onTriggerClick).toHaveBeenCalledTimes(1);
   });
