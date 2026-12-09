@@ -18,7 +18,7 @@ export function listFiles(dir, accept) {
     }
   };
   if (existsSync(dir)) walk(dir);
-  return found.sort();
+  return found.sort((a, b) => a.localeCompare(b));
 }
 
 export function globToRegExp(glob) {

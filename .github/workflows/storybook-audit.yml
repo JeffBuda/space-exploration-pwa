@@ -55,7 +55,7 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Build Vite app (needed by preview webServer)
         if: steps.changes.outputs.run == 'true'

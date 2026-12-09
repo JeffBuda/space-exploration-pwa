@@ -151,7 +151,7 @@ export function Stepper({
         onDecrement={() => commit(v - 1)}
         onIncrement={() => commit(v + 1)}
         onSetMax={() => commit(max)}
-        onInputChange={(e) => commit(parseInt(e.target.value, 10) || min)}
+        onInputChange={(e) => commit(Number.parseInt(e.target.value, 10) || min)}
         ariaLabel={label}
         inputId={inputId}
       />

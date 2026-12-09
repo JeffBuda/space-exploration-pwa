@@ -24,20 +24,48 @@ function parseValue(raw) {
 }
 
 export function parseFrontMatter(text) {
-  const match = /^---\n([\s\S]*?)\n---\n/.exec(text);
-  if (!match) return null;
+  const fence = '---';
+  if (!text.startsWith(`${fence}\n`)) return null;
+  const end = text.indexOf(`\n${fence}\n`, fence.length + 1);
+  if (end === -1) return null;
+  const block = text.slice(fence.length + 1, end);
   const data = {};
   let listKey = null;
-  for (const line of match[1].split('\n')) {
-    const item = /^\s+-\s+(.*)$/.exec(line);
-    const pair = /^([a-z_]+):\s*(.*)$/.exec(line);
-    if (item && listKey) data[listKey].push(item[1].trim());
-    else if (pair) {
-      listKey = pair[2] === '' ? pair[1] : null;
-      data[pair[1]] = pair[2] === '' ? [] : parseValue(pair[2]);
+  for (const line of block.split('\n')) {
+    const item = listItemOf(line);
+    if (item !== null) {
+      if (listKey) data[listKey].push(item);
+    } else {
+      const pair = keyValueOf(line);
+      if (pair) {
+        const [key, value] = pair;
+        listKey = value === '' ? key : null;
+        data[key] = value === '' ? [] : parseValue(value);
+      }
     }
   }
   return data;
+}
+
+/** The text of a `- item` line (any indentation), trimmed; `null` when it is not a list item. */
+function listItemOf(line) {
+  let i = 0;
+  while (i < line.length && (line[i] === ' ' || line[i] === '\t')) i++;
+  return line.slice(i).startsWith('- ') ? line.slice(i + 2).trim() : null;
+}
+
+/** A `key: value` pair whose key is lowercase letters and underscores; `null` otherwise. */
+function keyValueOf(line) {
+  let i = 0;
+  while (i < line.length && (line[i] === ' ' || line[i] === '\t')) i++;
+  const start = i;
+  while (i < line.length && (isLowerKeyChar(line[i]) || line[i] === '_')) i++;
+  if (i === start || i >= line.length || line[i] !== ':') return null;
+  return [line.slice(start, i), line.slice(i + 1).trim()];
+}
+
+function isLowerKeyChar(ch) {
+  return ch >= 'a' && ch <= 'z';
 }
 
 export const parseHandoff = (file) => parseFrontMatter(readText(file));

@@ -126,7 +126,7 @@ function StarMapDemo({
         onEditModeNodeTap={(id) => {
           const plan = planEditModeTap(state, id);
           setRouteError(plan.error);
-          plan.actions.forEach(dispatch);
+          plan.actions.forEach((action) => dispatch(action));
         }}
         onInfoModeNodeTap={setInspectedId}
       />

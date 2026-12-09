@@ -56,7 +56,7 @@ export function isMutationTarget(file, patterns) {
 /** Filter + sort + de-duplicate candidate files down to the mutation targets. */
 export function selectTargets(files, patterns) {
   const targets = files.map(toPosix).filter((file) => isMutationTarget(file, patterns));
-  return [...new Set(targets)].sort();
+  return [...new Set(targets)].sort((a, b) => a.localeCompare(b));
 }
 
 /** Number of lines in a text file (trailing newlines do not add lines). */

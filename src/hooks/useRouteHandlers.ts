@@ -43,7 +43,7 @@ export function useRouteHandlers({
     (nodeId: string) => {
       const plan = planEditModeTap(state, nodeId);
       setRouteError(plan.error);
-      plan.actions.forEach(dispatch);
+      plan.actions.forEach((action) => dispatch(action));
     },
     [state, dispatch, setRouteError]
   );

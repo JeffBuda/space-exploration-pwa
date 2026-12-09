@@ -142,7 +142,10 @@ const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit,
 
 function nearestPad(config: LanderConfig, x: number): { readonly cx: number; readonly y: number } {
   const centers = config.pads.map((pad) => ({ cx: (pad.x1 + pad.x2) / 2, y: pad.y }));
-  return centers.reduce((best, c) => (Math.abs(c.cx - x) < Math.abs(best.cx - x) ? c : best));
+  return centers.reduce(
+    (best, c) => (Math.abs(c.cx - x) < Math.abs(best.cx - x) ? c : best),
+    centers[0]
+  );
 }
 
 function ridgeBetween(config: LanderConfig, from: number, to: number): number {

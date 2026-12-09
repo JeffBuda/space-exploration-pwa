@@ -49,7 +49,7 @@ function collectSourceFiles(dir, relative = '') {
       files.push(rel);
     }
   }
-  return files.sort();
+  return files.sort((a, b) => a.localeCompare(b));
 }
 
 /** Remove line and block comments so they cannot trigger false matches. */
@@ -107,7 +107,7 @@ function scanTo(s, i, stopChar) {
 function compactSignature(sig) {
   let oneLine = sig.replace(/\s+/g, ' ').trim();
   if (oneLine.length > MAX_SIGNATURE_LEN) {
-    oneLine = oneLine.slice(0, MAX_SIGNATURE_LEN).replace(/\s+$/, '') + ' …';
+    oneLine = oneLine.slice(0, MAX_SIGNATURE_LEN).trimEnd() + ' …';
   }
   return oneLine;
 }

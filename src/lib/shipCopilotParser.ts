@@ -285,7 +285,7 @@ function resolveProbePurchase(
 
 function resolveTrade(kind: 'buy' | 'sell', args: readonly string[]): Resolved {
   const quantityToken = args.find((token) => /^\d+$/.test(token));
-  const quantity = quantityToken === undefined ? 1 : parseInt(quantityToken, 10);
+  const quantity = quantityToken === undefined ? 1 : Number.parseInt(quantityToken, 10);
   if (quantity < 1 || quantity > MAX_TRADE_QUANTITY) {
     return { error: `Quantity must be between 1 and ${MAX_TRADE_QUANTITY}.` };
   }
