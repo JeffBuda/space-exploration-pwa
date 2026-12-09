@@ -310,11 +310,11 @@ describe('WelcomeBackModal offline expiry', () => {
       summary: { energyRecharged: 0, expiredContracts: [NOTICE] },
     };
     renderApp({ welcomeBack: resolution });
-    const list = screen.getByTestId('welcome-back-expired');
+    const list = screen.getByTestId('welcome-back-lost');
     expect(list).toHaveTextContent('Amara Okafor');
     expect(list).toHaveTextContent(`Sol → ${NEIGHBOR_NAME}`);
     expect(list).toHaveTextContent('Deposit forfeited -48 CR');
     expect(list).toHaveTextContent('Payout missed 480 CR');
-    expect(screen.getByText('Contracts timed out while you were away')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Lost' })).toBeInTheDocument();
   });
 });

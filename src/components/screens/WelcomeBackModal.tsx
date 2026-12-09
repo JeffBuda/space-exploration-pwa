@@ -1,81 +1,95 @@
-import { useCallback } from 'react';
-import { ActionButton } from '@/components/elements/ActionButton';
+import { ModalSheet } from '@/components/elements/ModalSheet';
+import { StatusBadge } from '@/components/elements/StatusBadge';
 
-/** One contract whose timer ran out while the app was closed. */
-export interface WelcomeBackExpiredContract {
-  id: string;
-  title: string;
-  /** "Origin → Destination". */
-  route: string;
-  depositCredits: number;
-  bidCredits: number;
+export interface AwayRow {
+  readonly id: string;
+  readonly text: string;
+  /** Smaller second line, e.g. a payout or a time left. */
+  readonly detail?: string;
+  /** Chip after the text, e.g. `★ New`. */
+  readonly badge?: string;
+}
+
+export interface AwaySection {
+  readonly id: 'finished' | 'gained' | 'waiting' | 'lost';
+  readonly title: string;
+  readonly rows: readonly AwayRow[];
 }
 
 export interface WelcomeBackModalProps {
   open: boolean;
+  /** Plain Resume: dismiss and stay where the offline pass left the ship. */
   onClose: () => void;
   /** Formatted offline duration in DHMS, e.g. `1d 2h 30m 15s`. Computed by the shell via
    * `formatElapsedDurationDHMS` from the engine (components may not import engine). */
   offlineDurationDHMS: string;
-  /** First summary line, e.g. `+960 Iron mined` / `Arrived at Proxima` / `Transit progress updated`. */
-  line1: string;
-  /** Contracts that expired offline: each lists its route, forfeited deposit and missed payout. */
-  expiredContracts?: readonly WelcomeBackExpiredContract[];
+  sections: readonly AwaySection[];
+  /** Best next move; when present it is the primary button and Resume becomes secondary. */
+  cta?: { label: string; onPress: () => void };
 }
 
-function ExpiredContractList({ items }: { items: readonly WelcomeBackExpiredContract[] }) {
-  if (items.length === 0) return null;
+function AwaySectionBlock({ section }: { section: AwaySection }) {
   return (
-    <ul data-testid="welcome-back-expired" className="space-y-1 text-left text-xs">
-      {items.map((item) => (
-        <li key={item.id} className="rounded-lg border border-warning/60 bg-warning-bg/40 p-2">
-          <span className="font-semibold">Contract expired: {item.title}</span>
-          <br />
-          {item.route} · Deposit forfeited -{item.depositCredits} CR · Payout missed{' '}
-          {item.bidCredits} CR
-        </li>
-      ))}
-    </ul>
+    <section
+      aria-label={section.title}
+      data-testid={`welcome-back-${section.id}`}
+      className="space-y-1"
+    >
+      <h3 className="text-label font-semibold tracking-wide text-muted-foreground uppercase">
+        {section.title}
+      </h3>
+      <ul className="space-y-1">
+        {section.rows.map((row) => (
+          <li
+            key={row.id}
+            className="rounded-lg border border-border bg-muted/30 p-2 text-left text-body text-foreground"
+          >
+            <span className="font-semibold">{row.text}</span>
+            {row.badge ? (
+              <StatusBadge tone="success" compact className="ml-2">
+                {row.badge}
+              </StatusBadge>
+            ) : null}
+            {row.detail ? <p className="text-label text-muted-foreground">{row.detail}</p> : null}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
 /**
- * WelcomeBackModal — shown after the page was hidden longer than 60 seconds.
- * Displays the offline duration in days/hours/minutes/seconds and a summary
- * line of what the offline delta engine resolved; tapping Resume dismisses
- * onto the resolved screen. Pure composition over elemental components — no engine import.
+ * WelcomeBackModal — the away report, shown after the page was hidden longer than 60 seconds.
+ * A bottom sheet with Finished / Gained / Waiting / Lost sections (empty ones are omitted) and the
+ * best next move as its primary action. Pure composition over elemental components.
  */
 export function WelcomeBackModal({
   open,
   onClose,
   offlineDurationDHMS,
-  line1,
-  expiredContracts = [],
+  sections,
+  cta,
 }: WelcomeBackModalProps) {
-  const handleClose = useCallback(() => onClose(), [onClose]);
-
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div
-        className="w-full max-w-md space-y-2 rounded-2xl border border-border bg-card p-6 shadow-2xl shadow-black/30"
-        style={{ maxHeight: '90vh' }}
-      >
-        <div className="mb-6 flex flex-col items-center text-center">
-          <h2 className="text-xl font-bold text-foreground">Welcome Back!</h2>
-          <p className="text-sm text-secondary-foreground/60">
-            Away for <span className="font-mono font-bold">{offlineDurationDHMS}</span>
-          </p>
-        </div>
-
-        <div className="py-2 text-center text-sm text-secondary-foreground">{line1}</div>
-        <ExpiredContractList items={expiredContracts} />
-
-        <ActionButton variant="default" className="mt-4 w-full" onClick={handleClose}>
-          Resume
-        </ActionButton>
-      </div>
-    </div>
+    <ModalSheet
+      open={open}
+      variant="sheet"
+      explicitDismiss
+      title="Welcome Back!"
+      description={`Away for ${offlineDurationDHMS}`}
+      primaryActionLabel={cta ? cta.label : 'Resume'}
+      onPrimaryAction={cta ? cta.onPress : onClose}
+      secondaryActionLabel={cta ? 'Resume' : ''}
+      onSecondaryAction={onClose}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      {sections.length === 0 ? (
+        <p className="text-body text-secondary-foreground">Nothing changed while you were away.</p>
+      ) : (
+        sections.map((section) => <AwaySectionBlock key={section.id} section={section} />)
+      )}
+    </ModalSheet>
   );
 }

@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
+import { useWallClockMs } from '@/hooks/useWallClockMs';
 import { useRouteHandlers } from '@/hooks/useRouteHandlers';
 import { useCopilotSession } from '@/hooks/useCopilotSession';
 import { computeRouteSummary } from '@/engine/routeEngine';
@@ -16,13 +17,7 @@ import {
   type HubView,
   type TransitView,
 } from '@/app/shellTypes';
-import {
-  buildBodyMap,
-  toProbeAlert,
-  buildGameTabCallbacks,
-  resolveWelcomeBackLine1,
-  toWelcomeBackExpired,
-} from '@/app/viewModels';
+import { buildBodyMap, toProbeAlert, buildGameTabCallbacks } from '@/app/viewModels';
 import { renderInstallGate, renderStarTravel, renderShellScreen } from '@/app/renderScreens';
 import { renderWelcomeBackPanel } from '@/app/renderWelcomeBack';
 import { renderDiscoveryReveal } from '@/app/renderDiscoveryReveal';
@@ -42,6 +37,7 @@ export const App = () => {
     copyLogs,
     copyError,
   } = usePersistentGame();
+  const nowMs = useWallClockMs();
   const [showWipFeatures, setShowWipFeatures] = useState(false);
   // Help bar above the action dock (Debug tab toggle); in-memory like showWipFeatures.
   const [showHelpBar, setShowHelpBar] = useState(true);
@@ -194,6 +190,7 @@ export const App = () => {
     probes,
     destinationHasSpaceport,
     firstLegDurationSeconds: summary.legs[0]?.durationSeconds ?? 0,
+    nowMs,
   };
 
   const gameTabCallbacks = buildGameTabCallbacks(dispatch, exportSaveGame, importSave);
@@ -238,8 +235,8 @@ export const App = () => {
         ? renderWelcomeBackPanel({
             welcomeBack,
             acknowledgeWelcomeBack,
-            line1: resolveWelcomeBackLine1(mapNodes, welcomeBack),
-            expiredContracts: toWelcomeBackExpired(welcomeBack.summary.expiredContracts, nameOf),
+            nameOf,
+            strip: resolveNextStrip(state, { dispatch, openPanel, selectHubBody: setHubBodyId }),
           })
         : null}
       {welcomeBack ? null : renderDiscoveryReveal(state, dispatch, () => openPanel('achievements'))}

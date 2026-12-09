@@ -163,7 +163,7 @@ test.describe('Spaceport Job Board', () => {
     await tap(page, page.getByRole('button', { name: 'Engage warp', exact: true }));
     await expect(page.getByText('Warp progress')).toBeVisible();
 
-    const goFaster = page.getByRole('button', { name: /Go Faster/ });
+    const goFaster = page.getByRole('button', { name: /Tap to go faster/ });
     const complete = page.getByRole('button', { name: /^Complete Delivery/ });
     for (let i = 0; i < 400 && !(await complete.isVisible()); i++) {
       try {

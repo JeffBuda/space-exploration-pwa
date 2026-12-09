@@ -24,13 +24,15 @@ export interface ModalSheetProps {
   secondaryActionLabel?: string;
   onSecondaryAction?: () => void;
   explicitDismiss?: boolean;
-  /** `takeover` fills the screen and centres its content (a reveal moment). */
-  variant?: 'dialog' | 'takeover';
+  /** `takeover` fills the screen (a reveal moment); `sheet` docks to the bottom edge (a report). */
+  variant?: 'dialog' | 'takeover' | 'sheet';
   className?: string;
 }
 
 const VARIANT_CLASSES = {
   dialog: 'top-1/2 left-1/2 max-h-[90vh] max-w-md -translate-x-1/2 -translate-y-1/2',
+  sheet:
+    'inset-x-0 top-auto bottom-0 max-h-[85dvh] max-w-none translate-x-0 translate-y-0 rounded-t-2xl',
   takeover: 'inset-0 h-dvh max-h-none max-w-none translate-x-0 translate-y-0 content-center',
 } as const;
 

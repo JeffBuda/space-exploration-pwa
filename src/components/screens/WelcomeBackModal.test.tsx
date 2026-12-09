@@ -1,32 +1,75 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { WelcomeBackModal } from './WelcomeBackModal';
+import { WelcomeBackModal, type AwaySection } from './WelcomeBackModal';
+
+const sections: AwaySection[] = [
+  {
+    id: 'finished',
+    title: 'Finished',
+    rows: [{ id: 'mined', text: 'Mined 960 × Iron', badge: '★ New' }],
+  },
+  { id: 'gained', title: 'Gained', rows: [{ id: 'energy', text: '+37 EN' }] },
+  {
+    id: 'waiting',
+    title: 'Waiting',
+    rows: [{ id: 'job', text: 'Deliver Amara Okafor', detail: 'Ready here · +228 CR' }],
+  },
+  {
+    id: 'lost',
+    title: 'Lost',
+    rows: [{ id: 'x', text: 'Contract expired: 5 Fe', detail: 'Deposit forfeited -48 CR' }],
+  },
+];
+
+const base = { open: true, onClose: vi.fn(), offlineDurationDHMS: '1h 5m', sections };
 
 describe('WelcomeBackModal', () => {
   it('renders nothing while closed', () => {
-    render(<WelcomeBackModal open={false} onClose={vi.fn()} offlineDurationDHMS="1h" line1="x" />);
+    render(<WelcomeBackModal {...base} open={false} />);
     expect(screen.queryByText('Welcome Back!')).not.toBeInTheDocument();
   });
 
-  it('shows the offline duration and the resolved summary line', () => {
-    render(
-      <WelcomeBackModal
-        open
-        onClose={vi.fn()}
-        offlineDurationDHMS="1h 5m"
-        line1="+960 Iron mined"
-      />
-    );
+  it('shows the duration and the four sections with their rows', () => {
+    render(<WelcomeBackModal {...base} />);
     expect(screen.getByText('Welcome Back!')).toBeInTheDocument();
-    expect(screen.getByText('1h 5m')).toBeInTheDocument();
-    expect(screen.getByText('+960 Iron mined')).toBeInTheDocument();
+    expect(screen.getByText('Away for 1h 5m')).toBeInTheDocument();
+    for (const title of ['Finished', 'Gained', 'Waiting', 'Lost']) {
+      expect(screen.getByRole('region', { name: title })).toBeInTheDocument();
+    }
+    const finished = within(screen.getByRole('region', { name: 'Finished' }));
+    expect(finished.getByText('Mined 960 × Iron')).toBeInTheDocument();
+    expect(finished.getByText('★ New')).toBeInTheDocument();
+    expect(screen.getByText('Ready here · +228 CR')).toBeInTheDocument();
   });
 
-  it('Resume dismisses the modal', async () => {
+  it('says so when nothing happened', () => {
+    render(<WelcomeBackModal {...base} sections={[]} />);
+    expect(screen.getByText('Nothing changed while you were away.')).toBeInTheDocument();
+  });
+
+  it('without a CTA, Resume is the only button and dismisses', async () => {
     const onClose = vi.fn();
-    render(<WelcomeBackModal open onClose={onClose} offlineDurationDHMS="1h" line1="x" />);
+    render(<WelcomeBackModal {...base} onClose={onClose} />);
     await userEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('with a CTA, it is primary and Resume stays as the plain dismiss', async () => {
+    const onClose = vi.fn();
+    const onPress = vi.fn();
+    render(<WelcomeBackModal {...base} onClose={onClose} cta={{ label: 'Mine Sol b', onPress }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Mine Sol b' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Escape dismisses like Resume', async () => {
+    const onClose = vi.fn();
+    render(<WelcomeBackModal {...base} onClose={onClose} />);
+    await userEvent.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

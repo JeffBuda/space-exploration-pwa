@@ -76,4 +76,6 @@ export interface TransitView {
   probes: ProbesView;
   destinationHasSpaceport: boolean;
   firstLegDurationSeconds: number;
+  /** Wall-clock time of this render, for display-only arrival clocks. */
+  nowMs: number;
 }

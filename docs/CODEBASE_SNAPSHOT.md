@@ -8,6 +8,9 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 ## Active Source Files
 
 - `src/App.tsx`
+- `src/app/LanderContainer.tsx`
+- `src/app/PirateEncounterContainer.tsx`
+- `src/app/awayReport.ts`
 - `src/app/codexView.ts`
 - `src/app/LanderContainer.tsx`
 - `src/app/discoveryView.ts`
@@ -23,6 +26,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/app/shellTypes.ts`
 - `src/app/useContractsShell.ts`
 - `src/app/viewModels.ts`
+- `src/app/warpView.ts`
 - `src/components/contracts/ActiveContractCard.tsx`
 - `src/components/contracts/ActiveContractsPanel.tsx`
 - `src/components/contracts/ContractBadges.tsx`
@@ -41,6 +45,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/elements/HelpBar.tsx`
 - `src/components/elements/InputControls.tsx`
 - `src/components/elements/InputControlsNamespace.ts`
+- `src/components/elements/LaneProgress.tsx`
 - `src/components/elements/ModalSheet.tsx`
 - `src/components/elements/ObjectiveStrip.tsx`
 - `src/components/elements/ProgressMeter.tsx`
@@ -201,6 +206,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/hooks/useStarMapViewport.ts`
 - `src/hooks/useTapCombo.ts`
 - `src/hooks/useViewportResetOnKeyboardDismiss.ts`
+- `src/hooks/useWallClockMs.ts`
 - `src/lib/achievements.ts`
 - `src/lib/contractView.ts`
 - `src/lib/copilotFlightPlanner.ts`
@@ -250,7 +256,6 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/shipCopilotParser.ts`
 - `src/lib/snapToStep.ts`
 - `src/lib/starmap.ts`
-- `src/lib/systemSummary.ts`
 - `src/lib/universe.ts`
 - `src/lib/utils.ts`
 - `src/lib/viewportReset.ts`
