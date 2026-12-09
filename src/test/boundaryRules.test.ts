@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint';
 import { describe, expect, it } from 'vitest';
 
 interface PathCondition {
-  readonly path?: string;
+  readonly path?: string | readonly string[];
   readonly pathNot?: string | readonly string[];
 }
 interface DepcruiseRule {
@@ -25,16 +25,20 @@ const rawControls = load('../../eslint-rules/no-raw-html-controls-in-screens.cjs
   create: unknown;
 };
 
-function matches(condition: PathCondition, file: string): boolean {
-  const notList = [condition.pathNot ?? []].flat();
-  const included = condition.path === undefined || new RegExp(condition.path).test(file);
+/** `group` stands in for dependency-cruiser's `$1`: the first capture group of the `from` path. */
+function matches(condition: PathCondition, file: string, group = ''): boolean {
+  const notList = [condition.pathNot ?? []].flat().map((pattern) => pattern.replace('$1', group));
+  const paths = [condition.path ?? []].flat();
+  const included = paths.length === 0 || paths.some((pattern) => new RegExp(pattern).test(file));
   return included && !notList.some((pattern) => new RegExp(pattern).test(file));
 }
 
 function violates(rule: string, from: string, to: string): boolean {
   const found = forbidden.find((candidate) => candidate.name === rule);
   if (!found) throw new Error(`no depcruise rule ${rule}`);
-  return matches(found.from, from) && matches(found.to, to);
+  const fromPath = [found.from.path ?? []].flat()[0];
+  const group = fromPath === undefined ? '' : (new RegExp(fromPath).exec(from)?.[1] ?? '');
+  return matches(found.from, from) && matches(found.to, to, group);
 }
 
 describe.each(['src/engine/minigames', 'src/minigames'])('depcruise rules in %s', (tree) => {
@@ -66,6 +70,66 @@ describe.each(['src/engine/minigames', 'src/minigames'])('depcruise rules in %s'
   });
 });
 
+describe('slice layout rules', () => {
+  const SIM = 'src/minigames/probe/sim.ts';
+
+  it('closes a sim named sim.ts as well as x.sim.ts', () => {
+    expect(violates('minigame-sim-closed', SIM, 'src/lib/records.ts')).toBe(true);
+    expect(violates('minigame-sim-closed', SIM, 'src/minigames/probe/types.ts')).toBe(false);
+    expect(violates('minigame-sim-closed', SIM, 'src/minigames/probe/constants.ts')).toBe(false);
+    expect(violates('minigame-sim-closed', SIM, 'src/minigames/kit/rng.ts')).toBe(false);
+  });
+
+  it('keeps the engine, playkit, starbot, lib and components game-blind', () => {
+    const def = 'src/minigames/probe/def.ts';
+    for (const from of [
+      'src/engine/x.ts',
+      'src/playkit/x.ts',
+      'src/starbot/x.ts',
+      'src/lib/x.ts',
+      'src/components/x/Y.tsx',
+    ]) {
+      expect(violates('engine-closed-to-minigames', from, def)).toBe(true);
+    }
+    expect(violates('engine-closed-to-minigames', 'src/game/x.ts', def)).toBe(false);
+    expect(violates('engine-closed-to-minigames', 'src/engine/x.test.ts', def)).toBe(false);
+  });
+
+  it('lets the host import only the two lists', () => {
+    const host = 'src/minigames/host/Host.tsx';
+    expect(violates('minigame-host-only-lists', host, 'src/minigames/probe/sim.ts')).toBe(true);
+    expect(violates('minigame-host-only-lists', host, 'src/minigames/index.ts')).toBe(false);
+    expect(violates('minigame-host-only-lists', host, 'src/minigames/ui.index.ts')).toBe(false);
+    expect(violates('minigame-host-only-lists', host, 'src/components/elements/X.tsx')).toBe(false);
+  });
+
+  it('stops one game importing another, or the reducer', () => {
+    const from = 'src/minigames/probe/ui/View.tsx';
+    expect(violates('minigame-slice-no-cross-game', from, 'src/minigames/other/sim.ts')).toBe(true);
+    expect(violates('minigame-slice-no-cross-game', from, 'src/minigames/probe/sim.ts')).toBe(
+      false
+    );
+    expect(violates('minigame-slice-no-cross-game', from, 'src/minigames/kit/rng.ts')).toBe(false);
+    expect(violates('minigame-slice-not-reducer', from, 'src/game/gameReducer.ts')).toBe(true);
+    expect(violates('minigame-slice-not-reducer', from, 'src/engine/gameStateMachine.ts')).toBe(
+      true
+    );
+    expect(
+      violates('minigame-slice-not-reducer', from, 'src/engine/gameStateMachine.types.ts')
+    ).toBe(false);
+  });
+
+  it('keeps a slice outside ui/ free of React and the shell', () => {
+    const from = 'src/minigames/probe/def.ts';
+    expect(violates('minigame-slice-no-react', from, 'src/hooks/useX.ts')).toBe(true);
+    expect(violates('minigame-slice-no-react', from, 'src/components/elements/X.tsx')).toBe(true);
+    expect(
+      violates('minigame-slice-no-react', 'src/minigames/probe/ui/View.tsx', 'src/hooks/useX.ts')
+    ).toBe(false);
+    expect(violates('minigame-slice-no-react', from, 'src/engine/minigames/bind.ts')).toBe(false);
+  });
+});
+
 describe('composition root rules', () => {
   it('keeps src/game below hooks, components and app', () => {
     expect(violates('game-not-upward', 'src/game/gameReducer.ts', 'src/hooks/useFoo.ts')).toBe(
@@ -89,15 +153,6 @@ describe('composition root rules', () => {
     expect(violates('registry-only-from-game', 'src/game/gameReducer.ts', registry)).toBe(false);
     expect(violates('registry-only-from-game', 'src/test/oracles.ts', registry)).toBe(false);
     expect(violates('registry-only-from-game', 'src/lib/x.test.ts', registry)).toBe(false);
-  });
-
-  it('keeps the engine game-blind, except in its tests', () => {
-    const def = 'src/minigames/signal-jammer/def.ts';
-    expect(violates('engine-not-minigames', 'src/engine/gameStateMachine.ts', def)).toBe(true);
-    expect(violates('engine-not-minigames', 'src/engine/gameStateMachine.test.ts', def)).toBe(
-      false
-    );
-    expect(violates('engine-not-minigames', 'src/game/gameReducer.ts', def)).toBe(false);
   });
 
   it('stops the engine from importing the composition root, except in tests', () => {

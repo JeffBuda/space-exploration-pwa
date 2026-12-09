@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { PirateEncounterContainer } from '@/minigames/ui.index';
-import { PirateScreen } from '@/components/screens/PirateScreen';
+import { PirateScreen } from '@/minigames/signal-jammer/ui/PirateScreen';
 import type { FrameSource } from '@/lib/frameSource';
 import { noop } from '@/lib/noop';
 

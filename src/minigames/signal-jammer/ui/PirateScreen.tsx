@@ -1,10 +1,7 @@
 import { AlertTriangle, Dices } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { SIGNAL_JAMMER } from '@/minigames/signal-jammer/constants';
-import {
-  SignalJammerScreen,
-  type SignalJammerScreenProps,
-} from '@/minigames/signal-jammer/ui/SignalJammerScreen';
+import { SIGNAL_JAMMER } from '../constants';
+import { SignalJammerScreen, type SignalJammerScreenProps } from './SignalJammerScreen';
 
 const HEADLINE = 'Pirate Interception!';
 

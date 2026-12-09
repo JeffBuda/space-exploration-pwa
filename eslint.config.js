@@ -89,10 +89,14 @@ export default tseslint.config(
         { type: 'engine', pattern: 'src/engine/**' },
         // The composition root: the only place that names both the engine and its games.
         { type: 'game', pattern: 'src/game/**' },
-        // A game's screens, hooks and painters, plus the host shell: React code that may use hooks and components.
+        // A game's screens, hooks and painters, React code that may use hooks and components.
+        // The generic host: runs any game through the two game lists, never a specific game.
+        { type: 'minigame-host', pattern: 'src/minigames/host/**' },
+        // The deterministic game-math kit: pure integer helpers shared by sims.
+        { type: 'minigame-kit', pattern: 'src/minigames/kit/**' },
         {
           type: 'minigame-ui',
-          pattern: ['src/minigames/**/ui/**', 'src/minigames/host/**'],
+          pattern: 'src/minigames/**/ui/**',
         },
         // Game content: one slice per game (types, sim, def). Only the composition root and the UI reach it.
         { type: 'minigames', pattern: 'src/minigames/**' },
@@ -110,8 +114,11 @@ export default tseslint.config(
       ],
       'boundaries/files': [
         { category: 'test', pattern: 'src/**/*.test.{ts,tsx}' },
-        // The one file of the minigames tree that lists every game's UI.
-        { category: 'minigame-ui-list', pattern: 'src/minigames/ui.index.ts' },
+        // The two files that list every game's def and UI.
+        {
+          category: 'minigame-list',
+          pattern: ['src/minigames/index.ts', 'src/minigames/ui.index.ts'],
+        },
         // Entry files that sit above every layer.
         { category: 'entry', pattern: ['src/App.tsx', 'src/main.tsx'] },
         // Engine files that sit below components in the documented layering
@@ -263,6 +270,8 @@ export default tseslint.config(
                       'game',
                       'minigames',
                       'minigame-ui',
+                      'minigame-host',
+                      'minigame-kit',
                     ],
                   },
                 },
@@ -295,6 +304,8 @@ export default tseslint.config(
                       'game',
                       'minigames',
                       'minigame-ui',
+                      'minigame-host',
+                      'minigame-kit',
                     ],
                   },
                 },
@@ -317,6 +328,8 @@ export default tseslint.config(
                       'game',
                       'minigames',
                       'minigame-ui',
+                      'minigame-host',
+                      'minigame-kit',
                     ],
                   },
                 },
@@ -337,7 +350,18 @@ export default tseslint.config(
             {
               from: { element: { type: 'engine' }, file: { categories: 'test' } },
               allow: {
-                to: { element: { types: ['playkit', 'game', 'minigames', 'minigame-ui'] } },
+                to: {
+                  element: {
+                    types: [
+                      'playkit',
+                      'game',
+                      'minigames',
+                      'minigame-ui',
+                      'minigame-host',
+                      'minigame-kit',
+                    ],
+                  },
+                },
               },
             },
             // A game slice is pure content over the engine port: no state, no UI, no persistence.
@@ -355,6 +379,67 @@ export default tseslint.config(
                       'starbot',
                       'app',
                       'game',
+                      'minigame-ui',
+                      'minigame-host',
+                    ],
+                  },
+                },
+              },
+            },
+            // The kit is below every game: it imports nothing but the engine port and itself.
+            {
+              from: { element: { type: 'minigame-kit' } },
+              disallow: {
+                to: {
+                  element: {
+                    types: [
+                      'db',
+                      'hooks',
+                      'components',
+                      'stories',
+                      'playkit',
+                      'starbot',
+                      'app',
+                      'game',
+                      'lib',
+                      'minigames',
+                      'minigame-ui',
+                      'minigame-host',
+                    ],
+                  },
+                },
+              },
+            },
+            // The host is generic: engine types and constants, components and hooks, and the two lists only.
+            {
+              from: { element: { type: 'minigame-host' } },
+              disallow: {
+                to: {
+                  element: {
+                    types: [
+                      'engine',
+                      'db',
+                      'game',
+                      'playkit',
+                      'starbot',
+                      'stories',
+                      'minigames',
+                      'minigame-ui',
+                    ],
+                  },
+                },
+              },
+            },
+            {
+              from: { element: { type: 'minigame-host' } },
+              allow: {
+                to: {
+                  file: {
+                    categories: [
+                      'engine-types',
+                      'engine-constants',
+                      'engine-render-math',
+                      'minigame-list',
                     ],
                   },
                 },
@@ -382,8 +467,8 @@ export default tseslint.config(
               allow: { to: { element: { types: ['engine', 'db', 'game'] } } },
             },
             {
-              from: { element: { type: 'minigames' }, file: { categories: 'minigame-ui-list' } },
-              allow: { to: { element: { types: ['minigame-ui'] } } },
+              from: { element: { type: 'minigames' }, file: { categories: 'minigame-list' } },
+              allow: { to: { element: { types: ['minigame-ui', 'minigames'] } } },
             },
             // ...and its tests, which run whole games through the composition root.
             {
