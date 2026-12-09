@@ -4,7 +4,8 @@
  * flying it without an ambush. Everything the UI shows about risk comes from here, never
  * from `RouteEdge.hasPirates`.
  */
-import { findLaneEdge } from './pirates';
+import { lookup } from '@/lib/records';
+import { computePirateToll, findLaneEdge, PIRATE_EDGE_RATE } from './pirates';
 import type { ActiveHop, GameState } from './gameStateMachine.types';
 
 export type LaneRisk = 'pirated' | 'clear' | 'unknown';
@@ -56,4 +57,50 @@ export function learnProbeFlight(
   edge: { readonly id: string; readonly hasPirates: boolean }
 ): LaneIntel {
   return markLane(intel, edge.id, edge.hasPirates ? 'pirated' : 'clear');
+}
+
+export interface RouteRisk {
+  /** Legs on lanes the player knows are pirated. */
+  readonly pirated: number;
+  /** Legs on lanes known clear, plus Sol-origin legs, which are pirate-immune. */
+  readonly clear: number;
+  readonly unknown: number;
+  /** What an ambush would take from the hold right now (`{}` for an empty hold). */
+  readonly worstCaseToll: Readonly<Record<string, number>>;
+}
+
+interface RouteLegRef {
+  readonly fromNodeId: string;
+  readonly toNodeId: string;
+}
+
+/** Sol-origin legs are always safe; every other leg is what the player has learned of its lane. */
+function legRisk(state: GameState, leg: RouteLegRef): LaneRisk {
+  if (leg.fromNodeId === 'sol') return 'clear';
+  const edge = findLaneEdge(state.universeEdges, leg.fromNodeId, leg.toNodeId);
+  return edge ? laneRisk(state, edge.id) : 'unknown';
+}
+
+/** The known risk of a planned route, leg by leg. Never reads `RouteEdge.hasPirates`. */
+export function routeRisk(state: GameState, legs: readonly RouteLegRef[]): RouteRisk {
+  const risks = legs.map((leg) => legRisk(state, leg));
+  const count = (risk: LaneRisk) => risks.filter((r) => r === risk).length;
+  return {
+    pirated: count('pirated'),
+    clear: count('clear'),
+    unknown: count('unknown'),
+    worstCaseToll: computePirateToll(state.cargo),
+  };
+}
+
+/**
+ * The generator's published chance that a lane is pirated: higher when it touches an Unsafe
+ * system. This is the prior shown for an unknown lane, never the seeded outcome.
+ */
+export function lanePriorRate(state: GameState, edgeId: string): number {
+  const edge = state.universeEdges.find((e) => e.id === edgeId);
+  const unsafe = [edge?.sourceId, edge?.targetId].some(
+    (id) => id !== undefined && lookup(state.universeNodes, id)?.safety === 'Unsafe'
+  );
+  return unsafe ? PIRATE_EDGE_RATE.unsafe : PIRATE_EDGE_RATE.safe;
 }

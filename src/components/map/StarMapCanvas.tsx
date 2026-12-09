@@ -17,6 +17,8 @@ import { ProbeMarkerLayer } from './ProbeMarkerLayer';
 import type { ProbeMarkerView } from '@/lib/probeView';
 import { RecenterButton } from './RecenterButton';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
+import type { LaneIntelView, MapLens } from '@/lib/mapLens';
+import { MapLensPills } from './MapLensPills';
 import { MAP_LABEL_MIN_ZOOM } from '@/lib/desktopPrefs';
 
 export interface StarMapCanvasProps {
@@ -33,6 +35,10 @@ export interface StarMapCanvasProps {
   probeMarkers?: readonly ProbeMarkerView[];
   /** Per-star tags (★ Codex target, PORT, unscanned); omit to show PORT / unscanned only. */
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
+  lens?: MapLens;
+  onLensChange?: (lens: MapLens) => void;
+  /** Per-lane intel for the Risk lens, by edge id. */
+  laneIntel?: Readonly<Record<string, LaneIntelView>>;
   onModeChange: (mode: MapInteractionMode) => void;
   onEditModeNodeTap: (nodeId: string) => void;
   onInfoModeNodeTap: (nodeId: string) => void;
@@ -54,6 +60,9 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     probeMarkers = [],
     piratedEdgeIds = [],
     nodeTags,
+    lens = 'route',
+    onLensChange,
+    laneIntel,
     onModeChange,
     onEditModeNodeTap,
     onInfoModeNodeTap,
@@ -100,12 +109,15 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
       data-low-zoom={viewport.transform.scale < MAP_LABEL_MIN_ZOOM}
       className="flex h-full min-h-[300px] w-full flex-1 touch-none flex-col overflow-hidden bg-background font-sans text-foreground select-none xl:min-h-0"
     >
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-2 py-1.5">
-        <MapModeSwitcher mode={mode} onModeChange={onModeChange} />
-        <div className="flex items-center gap-1.5">
-          <ZoomControls scale={viewport.transform.scale} onZoom={viewport.zoomBy} />
-          <RecenterButton onClick={viewport.recenterOnShip} />
+      <div className="flex shrink-0 flex-col gap-1.5 border-b border-border px-2 py-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <MapModeSwitcher mode={mode} onModeChange={onModeChange} />
+          <div className="flex items-center gap-1.5">
+            <ZoomControls scale={viewport.transform.scale} onZoom={viewport.zoomBy} />
+            <RecenterButton onClick={viewport.recenterOnShip} />
+          </div>
         </div>
+        {onLensChange ? <MapLensPills lens={lens} onLensChange={onLensChange} /> : null}
       </div>
       <div
         ref={viewport.containerRef}
@@ -127,6 +139,8 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
               currentLocationId={currentLocationId}
               activeRoute={activeRoute}
               showLabels={showLabels}
+              lens={lens}
+              laneIntel={laneIntel}
               activeTransit={activeTransit}
               projection={viewport.projection}
             />
@@ -141,6 +155,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
               activeTransit={activeTransit}
               projection={viewport.projection}
               nodeTags={nodeTags}
+              lens={lens}
             />
             {activeTransit ? (
               <TransitMarker
