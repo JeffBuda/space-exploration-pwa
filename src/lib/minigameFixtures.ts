@@ -1,6 +1,15 @@
 /** Checks a recorded export (a fixture) against the game as it is now. */
-import type { RunSetup, MinigameVerdict } from '@/engine/minigames/minigame.types';
-import type { MinigameLogExportV1 } from './minigameLogExport';
+import type {
+  MinigameLog,
+  MinigameVerdict,
+  Params,
+  RunSetup,
+} from '@/engine/minigames/minigame.types';
+import {
+  buildMinigameLogExport,
+  type MinigameLogExportV1,
+  type StoredAttempt,
+} from './minigameLogExport';
 
 /** The part of a game a fixture is checked against: a game's `MinigameBinding` fits it. */
 export interface FixtureGame {
@@ -43,4 +52,48 @@ export function checkFixture(file: MinigameLogExportV1, game: FixtureGame): Fixt
     }
   }
   return { status: 'ok', attempts: file.attempts.length };
+}
+
+/** The part of a game a new fixture is recorded from: a game's `MinigameBinding` fits it, with the title for `name`. */
+export interface FixtureSource extends FixtureGame {
+  readonly kind: string;
+  readonly name: string;
+  readonly maxSteps: number;
+  readonly defaultParams: Params;
+  readonly solve: (key: string) => MinigameLog;
+}
+
+const FIXTURE_TIME = '2026-12-08T14:32:00.000Z';
+
+/**
+ * A synthetic export of `game`: the oracle's winning flight and an idle losing one, each judged by the
+ * game's own judge. Recording one per game gives the corpus test something to replay.
+ */
+export function buildFixture(game: FixtureSource, goldenHash: string): MinigameLogExportV1 {
+  const attempt = (label: string, log: MinigameLog): StoredAttempt => ({
+    at: FIXTURE_TIME,
+    key: `fixture::${game.kind}::${label}::1`,
+    mode: 'LIVE',
+    params: game.defaultParams,
+    log,
+  });
+  return buildMinigameLogExport({
+    exportedAt: FIXTURE_TIME,
+    goldenHash,
+    device: {
+      userAgent: 'synthetic fixture',
+      viewport: [390, 844],
+      dpr: 3,
+      standalone: false,
+      reducedMotion: false,
+    },
+    game: { id: game.kind, name: game.name, simRevision: game.simRevision },
+    defaults: game.defaultParams,
+    overrides: {},
+    attempts: [
+      attempt('oracle', game.solve(`fixture::${game.kind}::oracle::1`)),
+      attempt('idle', { steps: game.maxSteps, events: [] }),
+    ],
+    judge: (stored) => game.judge(stored.key, stored.log, { params: stored.params }),
+  });
 }

@@ -28,3 +28,8 @@ The d100 alternative is offered from the first frame in the action dock, next to
 ## Accessibility statement
 
 A briefing says what to do before the clock starts, and the flight does not begin until the player taps Start Landing. The thrusters have keyboard keys (W or the up arrow, A and D or the side arrows) and large touch pads. The telemetry (altitude, speeds, fuel) is text that updates about ten times a second. The d100 alternative skips the flight with a normal button. The finish is submitted at once and the outcome shows on the screen the ship returns to.
+
+## Tuning
+
+- `gravityPercent` (Gravity, %): default 100, minimum 25, maximum 300. Higher pulls the probe down harder.
+- `safeSpeedPercent` (Safe touchdown speed, %): default 100, minimum 25, maximum 300. Higher allows a faster touchdown.
