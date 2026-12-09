@@ -15,7 +15,7 @@ import { countDown } from './clock';
 import { isAmbushPending } from './pirates';
 import type { EngineEnv } from './engineEnv';
 import { INITIAL_DEBUG } from './gameStateMachine.minigameDebug';
-import { INITIAL_MINIGAMES, beginMinigame } from './gameStateMachine.minigames';
+import { INITIAL_MINIGAMES, rearmMinigame } from './gameStateMachine.minigames';
 import { enterLander } from './gameStateMachine.lander';
 import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import {
@@ -331,10 +331,8 @@ export function handleTick(env: EngineEnv, state: GameState, action: GameAction)
       next = advanceMiningTime(next, deltaSeconds);
       break;
     case 'PIRATE_ENCOUNTER':
-      next = state.minigames.active ? next : beginMinigame(env, next, 'SIGNAL_JAMMER');
-      break;
     case 'MINING_PROBE_LANDER':
-      next = state.minigames.active ? next : enterLander(env, next);
+      next = rearmMinigame(env, next);
       break;
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':

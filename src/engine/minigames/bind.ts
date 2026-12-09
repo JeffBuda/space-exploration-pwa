@@ -7,9 +7,11 @@ import type { GamePhase, GameState } from '../gameStateMachine.types';
 import type {
   AssistRoll,
   Course,
+  MinigameArchetype,
   MinigameKind,
   MinigameLog,
   MinigameTransition,
+  MinigameTrigger,
   MinigameVerdict,
   Params,
   RunSetup,
@@ -38,6 +40,9 @@ export interface MinigameDef<C, S extends SimState, I> {
   readonly phase: GamePhase;
   /** An assist roll at or above this wins. */
   readonly assistThreshold: number;
+  readonly archetype: MinigameArchetype;
+  /** The situations this game answers; several games may share one, and the seed picks. */
+  readonly triggers: readonly MinigameTrigger[];
   /** How an attempt starts (a body, say); absent means the current lane with no course. */
   readonly entry?: (state: GameState) => MinigameEntry;
   /** Whether the debug tools may start this game now; absent means they never can. */
@@ -59,6 +64,8 @@ export interface MinigameBinding {
   readonly kind: MinigameKind;
   readonly phase: GamePhase;
   readonly assistThreshold: number;
+  readonly archetype: MinigameArchetype;
+  readonly triggers: readonly MinigameTrigger[];
   readonly entry?: (state: GameState) => MinigameEntry;
   readonly startable?: (state: GameState) => boolean;
   readonly onWin: (state: GameState) => GameState;
@@ -83,6 +90,8 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
     kind: def.kind,
     phase: def.phase,
     assistThreshold: def.assistThreshold,
+    archetype: def.archetype,
+    triggers: def.triggers,
     entry: def.entry,
     startable: def.startable,
     onWin: def.onWin,

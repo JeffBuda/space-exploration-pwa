@@ -61,8 +61,8 @@ The ownership gate (GRD-020) reads `branch` and `owns`. `docs/starbot/**` is alw
 ## Repo facts for a new agent
 
 - Language: TypeScript, React 19, Vite, Vitest (`node` and `jsdom` projects), Playwright, Storybook.
-- Engine: `src/engine/gameStateMachine*.ts`. The reducer is `gameReducer(state, action)`. There are 48 action types. The `HANDLERS` table maps a type to a handler.
-- Intent ledger owed: StarBot W3 has not landed, so no intent ledger exists. When it does, add rows for `DEBUG_SET_MINIGAME_PARAM`, `DEBUG_RESET_MINIGAME_PARAMS` and `DEBUG_START_MINIGAME` (minigame PR C3; C4 and C10 add more).
+- Engine: `src/engine/gameStateMachine*.ts`. The reducer is `gameReducer(state, action)`. There are 49 action types. The `HANDLERS` table maps a type to a handler.
+- Intent ledger owed: StarBot W3 has not landed, so no intent ledger exists. When it does, add rows for `DEBUG_SET_MINIGAME_PARAM`, `DEBUG_RESET_MINIGAME_PARAMS` and `DEBUG_START_MINIGAME` (minigame PR C3), and `MINIGAME_ABORT` (minigame PR C4; C10 adds more).
 - Minigames: game content is in `src/minigames/<game>/` and the port in `src/engine/minigames/`; each game's UI is in its `ui/` folder. The reducer is built in `src/game/gameReducer.ts` (D-039).
 - Branches: `wN/<name>` for StarBot and `mg/<id>-<slug>` for minigames. Each program has its own handoff folder and ownership gate.
 - Seeded random: `createScopedRng`. Never use `Math.random` or `Date` in the engine.

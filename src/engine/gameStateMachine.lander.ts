@@ -3,12 +3,12 @@
  * (see `gameStateMachine.minigames.ts`); this only hands a finished descent to it.
  */
 import type { EngineEnv } from './engineEnv';
-import { beginMinigame, failActiveMinigame } from './gameStateMachine.minigames';
+import { beginForTrigger, failActiveMinigame } from './gameStateMachine.minigames';
 import type { GameState } from './gameStateMachine.types';
 
 /** The descent is over: the probe starts its landing run on the selected body. */
 export function enterLander(env: EngineEnv, state: GameState): GameState {
-  return beginMinigame(env, { ...state, descentRemainingSeconds: 0 }, 'MINING_PROBE_LANDER');
+  return beginForTrigger(env, { ...state, descentRemainingSeconds: 0 }, 'BODY_LANDING');
 }
 
 export function handleAdvanceLanding(env: EngineEnv, state: GameState): GameState {

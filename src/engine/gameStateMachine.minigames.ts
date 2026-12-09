@@ -5,7 +5,12 @@
  */
 import type { GameAction, GameState } from './gameStateMachine.types';
 import type { EngineEnv } from './engineEnv';
-import type { MinigameKind, MinigameResult, MinigamesState } from './minigames/minigame.types';
+import type {
+  MinigameKind,
+  MinigameResult,
+  MinigamesState,
+  MinigameTrigger,
+} from './minigames/minigame.types';
 import { resolveParams } from './minigames/params';
 import { lookup } from '@/lib/records';
 
@@ -52,6 +57,28 @@ export function beginMinigame(
   };
 }
 
+/** What a trigger's pick depends on: the same seed and place always pick the same game. */
+function triggerKey(state: GameState, trigger: MinigameTrigger): string {
+  const place = state.activeHop ? laneOf(state) : (state.selectedBodyId ?? state.currentLocationId);
+  return `${state.originalSeed}::${trigger}::${place}`;
+}
+
+/**
+ * The turn-based game reached a situation: the registry names the game that answers it, which starts.
+ * A registry with no game for the trigger leaves the state as it is, so the engine plays on without one.
+ */
+export function beginForTrigger(env: EngineEnv, state: GameState, trigger: MinigameTrigger) {
+  const binding = env.minigames.forTrigger(trigger, triggerKey(state, trigger));
+  return binding ? beginMinigame(env, state, binding.kind) : state;
+}
+
+/** A game's screen with no run behind it (a save or a skipped step): enter the game that owns the phase. */
+export function rearmMinigame(env: EngineEnv, state: GameState): GameState {
+  if (state.minigames.active) return state;
+  const binding = env.minigames.forPhase(state.gamePhase);
+  return binding ? beginMinigame(env, state, binding.kind) : state;
+}
+
 function settle(
   env: EngineEnv,
   state: GameState,
@@ -75,10 +102,10 @@ function settle(
   return won ? binding.onWin(settled) : binding.onLose(settled);
 }
 
-/** The player gives up or the pirates win without a roll: the active minigame is lost. */
+/** The player gives up or the pirates win without a roll: the active minigame (or the one on screen) is lost. */
 export function failActiveMinigame(env: EngineEnv, state: GameState): GameState {
-  const kind = state.minigames.active?.kind ?? 'SIGNAL_JAMMER';
-  return settle(env, state, kind, false, 'ABANDONED');
+  const kind = state.minigames.active?.kind ?? env.minigames.forPhase(state.gamePhase)?.kind;
+  return kind === undefined ? state : settle(env, state, kind, false, 'ABANDONED');
 }
 
 /** Replays the submitted log; ignored unless a minigame of this phase is active. */

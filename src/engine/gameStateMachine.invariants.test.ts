@@ -351,6 +351,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   TRIGGER_PIRATE_AMBUSH: { type: 'TRIGGER_PIRATE_AMBUSH' },
   MINIGAME_SUBMIT: { type: 'MINIGAME_SUBMIT', payload: { log: { steps: 0, events: [] } } },
   MINIGAME_ASSIST: { type: 'MINIGAME_ASSIST' },
+  MINIGAME_ABORT: { type: 'MINIGAME_ABORT' },
   PIRATE_BREACH: { type: 'PIRATE_BREACH' },
   ACKNOWLEDGE_PIRATE_LOSS: {
     type: 'ACKNOWLEDGE_PIRATE_LOSS',
@@ -444,9 +445,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (48 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(48);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(48);
+  it('the action table covers the whole GameAction union (49 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(49);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(49);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -1207,6 +1208,15 @@ describe('pirates', () => {
       expect(r.minigames.lastAssist).toEqual(roll);
       expect(r.gamePhase).toBe(roll.succeeded ? 'IN_TRANSIT' : 'PIRATE_LOSS');
       expect(r.minigames.active).toBeNull();
+    });
+    it('MINIGAME_ABORT and its alias PIRATE_BREACH lose the run on screen, and only then', () => {
+      for (const type of ['MINIGAME_ABORT', 'PIRATE_BREACH'] as const) {
+        const r = run(encounter, { type });
+        expect(r.gamePhase).toBe('PIRATE_LOSS');
+        expect(r.minigames.active).toBeNull();
+        const calm = PHASE_STATES.STAR_SYSTEM_HUB;
+        expect(run(calm, { type })).toBe(calm);
+      }
     });
     it('MINIGAME_ASSIST outside an ambush is inert', () => {
       const state = PHASE_STATES.IN_TRANSIT;

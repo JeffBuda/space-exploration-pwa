@@ -45,6 +45,7 @@ import {
 } from './gameStateMachine.transitions';
 import {
   INITIAL_MINIGAMES,
+  failActiveMinigame,
   handleMinigameAssist,
   handleMinigameSubmit,
 } from './gameStateMachine.minigames';
@@ -164,6 +165,7 @@ function createHandlers(env: EngineEnv): HandlerTable {
     TRIGGER_PIRATE_AMBUSH: (state) => handleTriggerPirateAmbush(env, state),
     MINIGAME_SUBMIT: (state, action) => handleMinigameSubmit(env, state, action),
     MINIGAME_ASSIST: (state) => handleMinigameAssist(env, state),
+    MINIGAME_ABORT: (state) => failActiveMinigame(env, state),
     PIRATE_BREACH: (state) => handlePirateBreach(env, state),
     ADVANCE_LANDING: (state) => handleAdvanceLanding(env, state),
     ABORT_LANDING: (state) => handleAbortLanding(env, state),

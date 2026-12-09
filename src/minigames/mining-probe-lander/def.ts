@@ -248,6 +248,8 @@ export const LANDER_BINDING = bindMinigame({
   kind: 'MINING_PROBE_LANDER',
   phase: 'MINING_PROBE_LANDER',
   assistThreshold: LANDER.D100_SUCCESS_THRESHOLD,
+  archetype: 'GATE',
+  triggers: ['BODY_LANDING'],
   entry: landerEntry,
   startable: landerStartable,
   sim: LANDER_SIM,
