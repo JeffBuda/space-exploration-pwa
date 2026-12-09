@@ -1,5 +1,5 @@
 /** Display units for the Signal Jammer: the sim counts tenths of Hz, the screen shows Hz. */
-import type { JammerWave } from '@/minigames/signal-jammer/types';
+import type { JammerWave } from '../types';
 
 export interface WaveHz {
   readonly frequencyHz: number;

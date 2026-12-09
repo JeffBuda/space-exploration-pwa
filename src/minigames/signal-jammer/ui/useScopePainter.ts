@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { MINIGAME } from '@/engine/constants';
-import type { TuningHz, WaveHz } from '@/lib/jammerView';
+import type { TuningHz, WaveHz } from './jammerView';
 import { wavePath, type WaveShape } from '@/lib/waveform';
-import { useMediaQuery } from './useMediaQuery';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 /** Subscribes to the minigame's fixed steps; returns the unsubscribe. */
 export type StepSubscribe = (listener: (step: number) => void) => () => void;

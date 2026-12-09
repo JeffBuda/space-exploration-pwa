@@ -16,7 +16,7 @@ import { OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { LandingApproachActionDock } from '@/components/screens/LandingScreen';
 import { MiningActionDock } from '@/components/screens/MiningScreen';
 import { SpaceportMarketActionDock } from '@/components/screens/SpaceportMarketScreen';
-import { MiningProbeLanderActionDock } from '@/components/screens/MiningProbeLanderScreen';
+import { MiningProbeLanderActionDock } from '@/minigames/mining-probe-lander/ui/MiningProbeLanderScreen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { SpaceportJobBoardActionDock } from '@/components/contracts/SpaceportJobBoardScreen';
 import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';

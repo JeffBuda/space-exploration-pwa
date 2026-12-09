@@ -34,7 +34,7 @@ flowchart BT
 | `src/minigames` (UI)   | Game views, the generic host, the sandbox, the debug panel, the log export.  | Import another game or the reducer.                                                                                |
 | `src/lib`              | Shared helpers and constants that do not depend on the engine.               | Import hooks or components.                                                                                        |
 
-This table is the target design (D-039). Today `src/playkit` holds only `autopilot` (D-030) and `src/starbot` does not exist. W3 adds the StarBot folders. `src/game` (PR B2) and the game slices in `src/minigames` (PR B4) exist; the UI joins them in PR B5 (`docs/minigames/ARCHITECTURE_REVIEW.md`, section 10).
+This table is the target design (D-039). Today `src/playkit` holds only `autopilot` (D-030) and `src/starbot` does not exist. W3 adds the StarBot folders. `src/game` (PR B2) and the game slices in `src/minigames`, UI included (PRs B4 and B5), exist (`docs/minigames/ARCHITECTURE_REVIEW.md`, section 10).
 
 ### How playkit and starbot reach minigames
 
@@ -159,6 +159,6 @@ The mechanics are in `docs/minigames/ARCHITECTURE_REVIEW.md`, sections 6.1 to 6.
 - StarBot code: `src/lib/copilot*.ts`, `src/lib/shipCopilotParser.ts`, `src/hooks/useCopilotSession.ts`, `src/components/layout/drawer/ChatTab.tsx`, `ChatBubble.tsx`.
 - sb proposes every command except `identity`, `win`, `location`, and `howto`. Read commands such as `status` also ask "Proceed?" today.
 - sb cannot run 16 of the 45 `GameAction` types. W3 produces the exact list as the intent ledger.
-- Minigame content is in `src/minigames/<game>/`, the port in `src/engine/minigames/`, and the UI is spread over `app`, `components`, `hooks`, and `lib` until PR B5. The solver `src/playkit/autopilot/solver.ts` receives its oracles by injection (D-041).
+- Minigame content is in `src/minigames/<game>/`, the port in `src/engine/minigames/`, and each game's UI is in `src/minigames/<game>/ui/`. The solver `src/playkit/autopilot/solver.ts` receives its oracles by injection (D-041).
 - The solver is `src/engine/endgameSimulation.test.ts`. It uses module-level memory (`botContractIds`, `lastPick`, caches).
 - The welcome-back path is `usePersistentGame` -> `resolveOfflineProgression` -> `WelcomeBackModal`. The modal opens after 60 s away.

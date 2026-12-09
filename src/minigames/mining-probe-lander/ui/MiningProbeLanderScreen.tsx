@@ -2,19 +2,15 @@ import { Dices, Shield, ShieldAlert } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import { LanderBriefing } from '@/components/lander/LanderBriefing';
-import { LanderCanvas } from '@/components/lander/LanderCanvas';
-import type { LanderStepSubscribe } from '@/hooks/useLanderPainter';
-import { LanderOutcome } from '@/components/lander/LanderOutcome';
-import { LanderTelemetry } from '@/components/lander/LanderTelemetry';
-import { LanderThrusters, type ThrusterName } from '@/components/lander/LanderThrusters';
-import { LANDER } from '@/minigames/mining-probe-lander/constants';
-import type {
-  LanderConfig,
-  LanderSimState,
-  LanderThrust,
-} from '@/minigames/mining-probe-lander/types';
-import type { LanderTelemetry as Telemetry } from '@/lib/landerView';
+import { LanderBriefing } from './LanderBriefing';
+import { LanderCanvas } from './LanderCanvas';
+import type { LanderStepSubscribe } from './useLanderPainter';
+import { LanderOutcome } from './LanderOutcome';
+import { LanderTelemetry } from './LanderTelemetry';
+import { LanderThrusters, type ThrusterName } from './LanderThrusters';
+import { LANDER } from '../constants';
+import type { LanderConfig, LanderSimState, LanderThrust } from '../types';
+import type { LanderTelemetry as Telemetry } from './landerView';
 
 export type LanderStage = 'ready' | 'flying' | 'ended';
 

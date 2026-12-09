@@ -7,9 +7,11 @@ import { getPortMarket } from '@/lib/market';
 import { resolvePortHubBadges } from '@/app/portHub';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
-import { LanderContainer } from '@/app/LanderContainer';
-import { PirateEncounterContainer } from '@/app/PirateEncounterContainer';
-import { describeLostLanding, isLanderContextFor } from '@/lib/landerView';
+import { LanderContainer, PirateEncounterContainer } from '@/minigames/ui.index';
+import {
+  describeLostLanding,
+  isLanderContextFor,
+} from '@/minigames/mining-probe-lander/ui/landerView';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';

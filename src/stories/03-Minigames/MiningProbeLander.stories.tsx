@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { LanderContainer } from '@/app/LanderContainer';
-import { MiningProbeLanderScreen } from '@/components/screens/MiningProbeLanderScreen';
+import { LanderContainer } from '@/minigames/ui.index';
+import { MiningProbeLanderScreen } from '@/minigames/mining-probe-lander/ui/MiningProbeLanderScreen';
 import { landerConfigFor } from '@/minigames/mining-probe-lander/def';
 import { LANDER_SIM, landerAltitudeMeters } from '@/minigames/mining-probe-lander/sim';
 import type { LanderSimState } from '@/minigames/mining-probe-lander/types';
 import type { FrameSource } from '@/lib/frameSource';
-import { toTelemetry } from '@/lib/landerView';
+import { toTelemetry } from '@/minigames/mining-probe-lander/ui/landerView';
 import { noop } from '@/lib/noop';
 
 const FROZEN_FRAMES: FrameSource = { subscribe: () => noop };

@@ -2,7 +2,7 @@
 
 How to add and change an arcade minigame. The design is in `ARCHITECTURE_REVIEW.md`. The program plan and status are in `PLAN.md`. Each PR has a prompt in `handoff/`.
 
-Each game lives in `src/minigames/<game>/` (types, sim, def, tests); the generic port stays in `src/engine/minigames/`. The UI still lives in `app`, `components`, `hooks` and `lib` until PR B5 moves it into the slice.
+Each game lives in `src/minigames/<game>/` (types, sim, def, tests); the generic port stays in `src/engine/minigames/`. Each game's UI lives in its `ui/` folder (containers, screens, painters, controls hooks, view helpers); `src/minigames/ui.index.ts` lists them, and the generic `useMinigameRunner` stays in `src/hooks`.
 
 ## What a minigame is
 

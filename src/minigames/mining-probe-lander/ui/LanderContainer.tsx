@@ -1,16 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
-import { landerConfigFor } from '@/minigames/mining-probe-lander/def';
-import { LANDER_SIM, landerAltitudeMeters } from '@/minigames/mining-probe-lander/sim';
+import { landerConfigFor } from '../def';
+import { LANDER_SIM, landerAltitudeMeters } from '../sim';
 import type { MinigameLog } from '@/engine/minigames/minigame.types';
-import {
-  MiningProbeLanderScreen,
-  type LanderStage,
-} from '@/components/screens/MiningProbeLanderScreen';
-import { useLanderControls } from '@/hooks/useLanderControls';
+import { MiningProbeLanderScreen, type LanderStage } from './MiningProbeLanderScreen';
+import { useLanderControls } from './useLanderControls';
 import { useMinigameRunner } from '@/hooks/useMinigameRunner';
 import { browserFrameSource, type FrameSource } from '@/lib/frameSource';
-import { toTelemetry } from '@/lib/landerView';
+import { toTelemetry } from './landerView';
 import { noop } from '@/lib/noop';
 
 const WAITING_FRAMES: FrameSource = { subscribe: () => noop };

@@ -62,7 +62,7 @@ The ownership gate (GRD-020) reads `branch` and `owns`. `docs/starbot/**` is alw
 
 - Language: TypeScript, React 19, Vite, Vitest (`node` and `jsdom` projects), Playwright, Storybook.
 - Engine: `src/engine/gameStateMachine*.ts`. The reducer is `gameReducer(state, action)`. There are 45 action types. The `HANDLERS` table maps a type to a handler.
-- Minigames: game content is in `src/minigames/<game>/` and the port in `src/engine/minigames/`; the UI moves into the slice in PR B5. The reducer is built in `src/game/gameReducer.ts` (D-039).
+- Minigames: game content is in `src/minigames/<game>/` and the port in `src/engine/minigames/`; each game's UI is in its `ui/` folder. The reducer is built in `src/game/gameReducer.ts` (D-039).
 - Branches: `wN/<name>` for StarBot and `mg/<id>-<slug>` for minigames. Each program has its own handoff folder and ownership gate.
 - Seeded random: `createScopedRng`. Never use `Math.random` or `Date` in the engine.
 - Layer rules: `.dependency-cruiser.cjs` and `eslint.config.js` (`boundaries/dependencies`, `boundaries/no-unknown-files`).

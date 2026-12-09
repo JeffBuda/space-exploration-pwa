@@ -1,15 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
 import { MINIGAME } from '@/engine/constants';
-import { SIGNAL_JAMMER } from '@/minigames/signal-jammer/constants';
+import { SIGNAL_JAMMER } from '../constants';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import type { MinigameLog } from '@/engine/minigames/minigame.types';
-import { jammerConfigFor } from '@/minigames/signal-jammer/def';
-import { JAMMER_MAX_STEPS, SIGNAL_JAMMER_SIM, jammerLocks } from '@/minigames/signal-jammer/sim';
-import type { JammerConfig, JammerSimState } from '@/minigames/signal-jammer/types';
+import { jammerConfigFor } from '../def';
+import { JAMMER_MAX_STEPS, SIGNAL_JAMMER_SIM, jammerLocks } from '../sim';
+import type { JammerConfig, JammerSimState } from '../types';
 import { PirateScreen } from '@/components/screens/PirateScreen';
 import { useMinigameRunner } from '@/hooks/useMinigameRunner';
 import type { FrameSource } from '@/lib/frameSource';
-import { tenthsOf, waveToHz, type TuningHz, type WaveHz } from '@/lib/jammerView';
+import { tenthsOf, waveToHz, type TuningHz, type WaveHz } from './jammerView';
 
 const FLAT_TUNING: TuningHz = {
   frequencyHz: SIGNAL_JAMMER.FREQUENCY_HZ.MIN,

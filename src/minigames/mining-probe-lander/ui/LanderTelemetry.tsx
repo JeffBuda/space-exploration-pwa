@@ -1,7 +1,7 @@
-import { LANDER } from '@/minigames/mining-probe-lander/constants';
-import type { LanderConfig } from '@/minigames/mining-probe-lander/types';
+import { LANDER } from '../constants';
+import type { LanderConfig } from '../types';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
-import { toMetersPerSecond, type LanderTelemetry as Telemetry } from '@/lib/landerView';
+import { toMetersPerSecond, type LanderTelemetry as Telemetry } from './landerView';
 import { cn } from '@/lib/utils';
 
 type Tone = 'ok' | 'caution' | 'danger' | 'plain';

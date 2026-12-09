@@ -126,6 +126,7 @@ describe('UI timer bans', () => {
   it.each([
     'src/components/lander/LanderCanvas.tsx',
     'src/app/LanderContainer.tsx',
+    'src/minigames/mining-probe-lander/ui/useLanderControls.ts',
     'src/hooks/useMinigameRunner.ts',
     'src/minigames/probe/ui/View.tsx',
   ])('flags rAF and timers in %s', (file) => {
@@ -160,5 +161,7 @@ describe('elemental UI rule scope', () => {
     expect(count('src/components/map/Probe.tsx')).toBe(1);
     expect(count('src/components/elements/Probe.tsx')).toBe(0);
     expect(count('src/components/ui/Probe.tsx')).toBe(0);
+    expect(count('src/minigames/probe/ui/Probe.tsx')).toBe(1);
+    expect(count('src/minigames/probe/sim.tsx')).toBe(0);
   });
 });

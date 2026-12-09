@@ -89,6 +89,11 @@ export default tseslint.config(
         { type: 'engine', pattern: 'src/engine/**' },
         // The composition root: the only place that names both the engine and its games.
         { type: 'game', pattern: 'src/game/**' },
+        // A game's screens, hooks and painters, plus the host shell: React code that may use hooks and components.
+        {
+          type: 'minigame-ui',
+          pattern: ['src/minigames/**/ui/**', 'src/minigames/host/**'],
+        },
         // Game content: one slice per game (types, sim, def). Only the composition root and the UI reach it.
         { type: 'minigames', pattern: 'src/minigames/**' },
         { type: 'playkit', pattern: 'src/playkit/**' },
@@ -105,6 +110,8 @@ export default tseslint.config(
       ],
       'boundaries/files': [
         { category: 'test', pattern: 'src/**/*.test.{ts,tsx}' },
+        // The one file of the minigames tree that lists every game's UI.
+        { category: 'minigame-ui-list', pattern: 'src/minigames/ui.index.ts' },
         // Entry files that sit above every layer.
         { category: 'entry', pattern: ['src/App.tsx', 'src/main.tsx'] },
         // Engine files that sit below components in the documented layering
@@ -255,6 +262,7 @@ export default tseslint.config(
                       'starbot',
                       'game',
                       'minigames',
+                      'minigame-ui',
                     ],
                   },
                 },
@@ -286,6 +294,7 @@ export default tseslint.config(
                       'app',
                       'game',
                       'minigames',
+                      'minigame-ui',
                     ],
                   },
                 },
@@ -307,6 +316,7 @@ export default tseslint.config(
                       'app',
                       'game',
                       'minigames',
+                      'minigame-ui',
                     ],
                   },
                 },
@@ -326,7 +336,9 @@ export default tseslint.config(
             // The headless endgame bot (an engine test) plays the game through playkit/autopilot.
             {
               from: { element: { type: 'engine' }, file: { categories: 'test' } },
-              allow: { to: { element: { types: ['playkit', 'game', 'minigames'] } } },
+              allow: {
+                to: { element: { types: ['playkit', 'game', 'minigames', 'minigame-ui'] } },
+              },
             },
             // A game slice is pure content over the engine port: no state, no UI, no persistence.
             {
@@ -347,6 +359,31 @@ export default tseslint.config(
                   },
                 },
               },
+            },
+            // A game's UI reads engine types, constants and render math like a component, and never reaches state, persistence or the reducer.
+            {
+              from: { element: { type: 'minigame-ui' } },
+              disallow: {
+                to: {
+                  element: { types: ['engine', 'db', 'game', 'playkit', 'starbot', 'stories'] },
+                },
+              },
+            },
+            {
+              from: { element: { type: 'minigame-ui' } },
+              allow: {
+                to: {
+                  file: { categories: ['engine-types', 'engine-constants', 'engine-render-math'] },
+                },
+              },
+            },
+            {
+              from: { element: { type: 'minigame-ui' }, file: { categories: 'test' } },
+              allow: { to: { element: { types: ['engine', 'db', 'game'] } } },
+            },
+            {
+              from: { element: { type: 'minigames' }, file: { categories: 'minigame-ui-list' } },
+              allow: { to: { element: { types: ['minigame-ui'] } } },
             },
             // ...and its tests, which run whole games through the composition root.
             {
@@ -436,7 +473,7 @@ export default tseslint.config(
   },
   // Strict budgets for shared UI primitives — small single-purpose components
   {
-    files: ['src/components/**/*.{ts,tsx}'],
+    files: ['src/components/**/*.{ts,tsx}', 'src/minigames/**/ui/**/*.tsx'],
     rules: {
       complexity: ['error', { max: 10 }],
       'max-lines': ['error', { max: 220, skipBlankLines: true, skipComments: true }],
@@ -446,7 +483,7 @@ export default tseslint.config(
   },
   // Allow useEffect in hooks layer and App.tsx (centralized tick loop)
   {
-    files: ['src/hooks/**/*.{ts,tsx}', 'src/App.tsx'],
+    files: ['src/hooks/**/*.{ts,tsx}', 'src/App.tsx', 'src/minigames/**/ui/use*.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': 'off',
     },

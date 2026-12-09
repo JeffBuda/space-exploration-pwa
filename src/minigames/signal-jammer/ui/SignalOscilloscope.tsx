@@ -1,10 +1,5 @@
-import {
-  SCOPE_HEIGHT,
-  SCOPE_WIDTH,
-  useScopePainter,
-  type StepSubscribe,
-} from '@/hooks/useScopePainter';
-import type { TuningHz, WaveHz } from '@/lib/jammerView';
+import { SCOPE_HEIGHT, SCOPE_WIDTH, useScopePainter, type StepSubscribe } from './useScopePainter';
+import type { TuningHz, WaveHz } from './jammerView';
 
 export type { StepSubscribe };
 
