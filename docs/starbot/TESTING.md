@@ -21,21 +21,24 @@ The tests prove that sb can play the whole game and that sb cannot harm the engi
 - **No oracle**: sb makes the same decisions when unrevealed universe data is removed. No output holds an unrevealed name.
 - **Speech hygiene** (SPK-003): over many generated turns, no output has markdown, ids such as `sys-004`, bare `EN`, `CR`, `LY`, or `->` and similar symbols.
 - **Persona** (DLG-010): no output has a banned phrase ("I'd be happy to", "as an AI", "certainly", "delve") or an emoji.
-- **Docs drift**: `COMMANDS.md` is generated from the registry. CI regenerates it and fails on a difference.
+- **Minigame ledger** (MGM-002, MGM-007): `MINIGAME_SUBMIT` and every `DEBUG_*` action are `internal`. Adding an action with no ledger row fails the type check.
+- **Minigame reachability** (MGM-001): in every minigame phase, `legalIntents` holds `assist` and `abort` on the first frame.
+- **Debug intents** (MGM-003 to MGM-005): for every registered game and every param, an `mg` example phrase parses back to its intent. With `debug` off, no `mg` intent is legal. `mg` replies pass the speech-hygiene test.
+- **Docs drift**: `COMMANDS.md` is generated from the registry, with the `mg` set of every registered game. CI regenerates it and fails on a difference.
 
 ## Playthrough suites (W11, TST-003)
 
-| Suite | Player                                                 | Proves                                                 |
-| ----- | ------------------------------------------------------ | ------------------------------------------------------ |
-| a     | Oracle that says each action as sb text                | Every action has a phrase that works.                  |
-| b     | Follows the recommendation that sb gives each turn     | A player who trusts sb reaches victory.                |
-| c     | Picks only numbered menu choices at random             | Menus never dead-end.                                  |
-| d     | Dictation noise, junk lines, and wrong confirms        | sb recovers and stays safe.                            |
-| e     | Adversity: pirate dice, unsafe landings, expired deals | Failure paths are playable.                            |
-| f     | Blind agent that sees only `Turn.facts` and `choices`  | The output holds enough information to win.            |
-| g     | Same seed twice                                        | The transcript is identical. Text goldens catch drift. |
+| Suite | Player                                                                                | Proves                                                 |
+| ----- | ------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| a     | Oracle that says each action as sb text                                               | Every action has a phrase that works.                  |
+| b     | Follows the recommendation that sb gives each turn                                    | A player who trusts sb reaches victory.                |
+| c     | Picks only numbered menu choices at random                                            | Menus never dead-end.                                  |
+| d     | Dictation noise, junk lines, and wrong confirms                                       | sb recovers and stays safe.                            |
+| e     | Adversity: failed and aborted minigames, assist rolls, unsafe landings, expired deals | Failure paths are playable.                            |
+| f     | Blind agent that sees only `Turn.facts` and `choices`                                 | The output holds enough information to win.            |
+| g     | Same seed twice                                                                       | The transcript is identical. Text goldens catch drift. |
 
-Each suite must finish within the Engine job time budget. Use short seeds and the existing solver economics (about 1,060 actions per win).
+Suite e runs once for each registered minigame (MGM-008). Each suite must finish within the Engine job time budget. Use short seeds and the existing solver economics (about 1,060 actions per win).
 
 ## Accessibility tests
 
@@ -51,12 +54,12 @@ No iOS device is available (D-016). Use layers that run on any OS.
 
 Accessibility mode must not change game state. The test does this:
 
-1. Reach each of the 13 game phases with the solver trail.
+1. Reach each game phase with the solver trail, and each registered minigame.
 2. Switch the mode on and off at that phase.
-3. Check that `GameState` is identical, except the `assist` flags.
+3. Check that `GameState` is identical.
 4. Check that the chat still renders and still accepts input.
 5. Run one full playthrough with a random toggle every 25 steps. The final state must equal the run with no toggles.
-6. Toggle during a pirate ambush. The meter must freeze and `PARLEY` must work.
+6. Toggle during each registered minigame. The run must go on, and `assist` and `abort` must still work.
 7. Reload. The preference must come back from the session store. The save export must not contain it.
 
 ## W0 tests

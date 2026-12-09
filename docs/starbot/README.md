@@ -19,6 +19,7 @@ sb is a UI. It does not live in the engine. The engine stays a pure reducer.
 5. `PLAN.md`: workstreams, order, PR stack, status.
 6. `TESTING.md` and `GUARDS.md`: how we prove the work and block bad code.
 7. `HANDOFF.md`: how to start a workstream, and the prompt for each one.
+8. `docs/minigames/ARCHITECTURE_REVIEW.md`, sections 6 and 10: read them before you change minigames, `src/game`, or the minigame port.
 
 ## Writing rules for these docs
 
@@ -48,12 +49,13 @@ An ID has the form `AREA-NNN`. The number never changes. A dropped item keeps it
 | A11  | Accessibility rules                      |
 | AUT  | Autopilot                                |
 | SES  | Session store                            |
+| MGM  | Minigames as sb sees them                |
 | TST  | Tests                                    |
 | GRD  | Guards against low-quality code          |
 | PRC  | Process                                  |
 | LM   | Optional language model experiment       |
 
-Decision IDs have the form `D-NNN`. Workstream IDs have the form `W<n>`.
+Decision IDs have the form `D-NNN`. Workstream IDs have the form `W<n>`. A step of the minigame plan has the form `MG:<id>`, such as `MG:B7`. It names a PR in `docs/minigames/ARCHITECTURE_REVIEW.md`, section 10.
 
 ## Status words
 
@@ -68,21 +70,28 @@ Decision IDs have the form `D-NNN`. Workstream IDs have the form `W<n>`.
 - A PR that finishes a requirement must set its status in `REQUIREMENTS.md` in the same PR.
 - A PR that changes a decision must add a new row to `DECISIONS.md`. Do not edit an old row except its status.
 - A PR that adds a workstream step must update `PLAN.md`.
+- A PR that adds a `GameAction` type must add its row to the intent ledger in the same PR, once W3 has landed (D-047).
+- A PR in either program must follow the gates in `PLAN.md`, section "Order with the minigame program".
 - Do not add a code comment that repeats a requirement ID unless the code has a non-obvious rule. See `GUARDS.md` for the comment policy.
 
 ## Glossary
 
-| Term               | Meaning                                                                                  |
-| ------------------ | ---------------------------------------------------------------------------------------- |
-| Engine             | `src/engine/`. The pure reducer and all game rules.                                      |
-| playkit            | `src/playkit/`. Framework-free helpers that read engine state and list legal actions.    |
-| starbot            | `src/starbot/`. Conversation: interpreter, dialogue, persona, renderers.                 |
-| Intent             | A named player command, such as `warp` or `sell`. It maps to one or more engine actions. |
-| Turn               | The structured output of sb for one input: narration, glance, choices, facts.            |
-| Glance             | A short state summary that sb can add to a Turn.                                         |
-| Assist             | An opt-in rule flag in `GameState` that changes how an encounter resolves.               |
-| Standoff           | The pirate ambush when assist is on. The player parleys with dice, not reflex taps.      |
-| Session store      | A separate IndexedDB store for sb data. It never holds game state.                       |
-| Tick               | A `TICK` action. It moves game time forward by a measured number of seconds.             |
-| Clock-gated        | A turn-based game where time is the cost. The game does not need fast input.             |
-| Accessibility mode | A sb mode with speech-safe text and numbered choices. Turned on by a sb command only.    |
+| Term               | Meaning                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| Engine             | `src/engine/`. The pure reducer, all game rules, and the game-blind minigame port.        |
+| playkit            | `src/playkit/`. Framework-free helpers that read engine state and list legal actions.     |
+| starbot            | `src/starbot/`. Conversation: interpreter, dialogue, persona, renderers.                  |
+| Intent             | A named player command, such as `warp` or `sell`. It maps to one or more engine actions.  |
+| Turn               | The structured output of sb for one input: narration, glance, choices, facts.             |
+| Glance             | A short state summary that sb can add to a Turn.                                          |
+| Assist             | A minigame action that is always on offer. A hidden seeded d100 roll decides the run.     |
+| Minigame           | An arcade game that the player plays in real time. The reducer judges its input log.      |
+| Def                | The `MinigameDef` of one game: sim, params, trigger, outcomes, and assist threshold.      |
+| Oracle (minigame)  | The exact `solve` function of a game. It wins every seed. Not the no-oracle test.         |
+| Practice run       | A debug-started minigame. It burns no attempt and applies no outcome.                     |
+| Tuning             | Debug overrides of the `ParamSpec` values of a game. They are saved in `GameState.debug`. |
+| Composition root   | `src/game/gameReducer.ts`. The one file that joins the engine and the game defs.          |
+| Session store      | A separate IndexedDB store for sb data. It never holds game state.                        |
+| Tick               | A `TICK` action. It moves game time forward by a measured number of seconds.              |
+| Clock-gated        | A turn-based game where time is the cost. The game does not need fast input.              |
+| Accessibility mode | A sb mode with speech-safe text and numbered choices. Turned on by a sb command only.     |

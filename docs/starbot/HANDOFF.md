@@ -4,9 +4,9 @@ This file tells a new AI agent or a new person how to start work. Each workstrea
 
 ## Start procedure
 
-1. Read `README.md`, `DECISIONS.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, and `PLAN.md`.
+1. Read `README.md`, `DECISIONS.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, and `PLAN.md`. If the task touches minigames, also read `docs/minigames/ARCHITECTURE_REVIEW.md`, sections 6 and 10.
 2. Open `handoff/W<n>.md` for your workstream. Read its "Read first" list.
-3. Check that each workstream in "Depends on" has status DONE in `PLAN.md`. If not, stop and tell the owner.
+3. Check that each workstream in "Depends on" has status DONE in `PLAN.md`. Check the gates in "Order with the minigame program". If one is open, stop and tell the owner.
 4. Create the branch named in `PLAN.md`. Start it from the branch of the workstream before it.
 5. Change only the files in `owns`. If you need another file, stop and tell the owner.
 6. Write tests first for pure logic.
@@ -36,6 +36,7 @@ Then invoke the `pr-audit-handoff` skill. After W2, also run `npm run guards`.
 - You must change a visible screen (D-008).
 - You must change a file outside `owns`.
 - A test in the existing suite fails for a reason you do not understand.
+- A task needs `playkit` or `starbot` to import `src/minigames` or `src/game` (D-041).
 - You find a bug outside your workstream. Write it in the PR text. Do not fix it.
 
 ## Prompt template
@@ -61,6 +62,8 @@ The ownership gate (GRD-020) reads `branch` and `owns`. `docs/starbot/**` is alw
 
 - Language: TypeScript, React 19, Vite, Vitest (`node` and `jsdom` projects), Playwright, Storybook.
 - Engine: `src/engine/gameStateMachine*.ts`. The reducer is `gameReducer(state, action)`. There are 45 action types. The `HANDLERS` table maps a type to a handler.
+- Minigames: the code is in `src/engine/minigames/` until minigame PRs B4 to B6. After them it is in `src/minigames/`, and the reducer is built in `src/game/gameReducer.ts` (D-039).
+- Branches: `wN/<name>` for StarBot and `mg/<id>-<slug>` for minigames. Each program has its own handoff folder and ownership gate.
 - Seeded random: `createScopedRng`. Never use `Math.random` or `Date` in the engine.
 - Layer rules: `.dependency-cruiser.cjs` and `eslint.config.js` (`boundaries/dependencies`, `boundaries/no-unknown-files`).
 - `knip:prod` does not count unit tests as use. Delete dead code and its tests.
@@ -85,4 +88,4 @@ When the owner is away and has asked for no questions:
 
 ## Resume after a quota stop
 
-Open `PLAN.md`. Find the first workstream that is not DONE. Read its branch and its last commit. Run `git log --oneline origin/main..HEAD`. Continue from the "Steps" list of its prompt.
+Open `PLAN.md`. Find the first workstream that is not DONE. Read its branch and its last commit. Run `git log --oneline origin/main..HEAD`. Continue from the "Steps" list of its prompt. For the minigame program, open `docs/minigames/PLAN.md` after PR P1 adds it.
