@@ -29,6 +29,7 @@ import { MINIGAME_DEFS } from '@/minigames';
 import { crashProbe, landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
 import { assertValidDebugState } from '@/test/debugInvariants';
+import { portQuote } from '@/test/portQuote';
 import { FULL_PERIODIC_ELEMENTS } from './universeElements';
 import { generateUniverseFromSeed, type CelestialBody } from './universeGenerator';
 import {
@@ -804,80 +805,131 @@ describe('market navigation', () => {
 describe('EXECUTE_TRADE', () => {
   const market = (o: Partial<GameState> = {}) =>
     make({ gamePhase: 'SPACEPORT_MARKET', credits: 100, cargo: {}, ...o });
+  const rich = (o: Partial<GameState> = {}) => market({ credits: 1_000_000, ...o });
+  const buy = (state: GameState, quantity: number, symbol = 'Fe', atomicNumber = 26) =>
+    run(state, trade('BUY', quantity, portQuote(state, symbol, 'BUY'), symbol, atomicNumber));
+  const sell = (state: GameState, quantity: number, symbol = 'Fe', atomicNumber = 26) =>
+    run(state, trade('SELL', quantity, portQuote(state, symbol, 'SELL'), symbol, atomicNumber));
+  const expectRejected = (state: GameState, action: GameAction) => {
+    const r = run(state, action);
+    expect(r).toBe(state);
+    expect(r.credits).toBe(state.credits);
+    expect(r.cargo).toEqual(state.cargo);
+  };
 
-  it('BUY: spends whole credits, adds cargo and logs the discovery', () => {
-    const r = run(market(), trade('BUY', 3, 10));
-    expect(r.credits).toBe(70);
+  it('BUY: pays the port ask, adds cargo and logs the discovery', () => {
+    const state = rich();
+    const r = buy(state, 3);
+    expect(r.credits).toBe(state.credits - 3 * portQuote(state, 'Fe', 'BUY'));
     expect(r.cargo).toEqual({ Fe: 3 });
     expect(r.discoveredElementIds).toEqual([26]);
     expect(r.gamePhase).toBe('SPACEPORT_MARKET');
   });
 
   it('BUY: stacks onto existing cargo and never double-logs a discovery', () => {
-    const r = run(market({ cargo: { Fe: 2 }, discoveredElementIds: [26] }), trade('BUY', 1, 10));
+    const r = buy(rich({ cargo: { Fe: 2 }, discoveredElementIds: [26] }), 1);
     expect(r.cargo).toEqual({ Fe: 3 });
     expect(r.discoveredElementIds).toEqual([26]);
   });
 
-  it('BUY: fractional price·quantity is floored so credits stay integers', () => {
-    const r = run(market(), trade('BUY', 3, 3.5)); // floor(10.5) = 10
-    expect(r.credits).toBe(90);
-    expect(Number.isInteger(r.credits)).toBe(true);
+  it('BUY: refuses when the hold cannot cover the ask', () => {
+    const state = market({ credits: 0 });
+    expectRejected(state, trade('BUY', 1, portQuote(state, 'Fe', 'BUY')));
   });
 
-  it('BUY: spending every credit is allowed (boundary), overspending is rejected', () => {
-    expect(run(market(), trade('BUY', 10, 10)).credits).toBe(0);
-    const state = market();
-    expect(run(state, trade('BUY', 10, 10.1))).toBe(state); // total 101 > 100
+  it('BUY: spending every credit is allowed (boundary), one credit short is rejected', () => {
+    const exact = 10 * portQuote(rich(), 'Fe', 'BUY');
+    expect(buy(market({ credits: exact }), 10).credits).toBe(0);
+    expectRejected(
+      market({ credits: exact - 1 }),
+      trade('BUY', 10, portQuote(rich(), 'Fe', 'BUY'))
+    );
   });
 
   it.each([0, -1])('rejects quantity %s for BUY and SELL', (quantity) => {
     const state = market({ cargo: { Fe: 5 } });
-    expect(run(state, trade('BUY', quantity, 10))).toBe(state);
-    expect(run(state, trade('SELL', quantity, 10))).toBe(state);
+    expect(buy(state, quantity)).toBe(state);
+    expect(sell(state, quantity)).toBe(state);
   });
 
-  it('SELL: credits the floored total and decrements cargo', () => {
-    const r = run(market({ cargo: { Fe: 5 } }), trade('SELL', 2, 7.5)); // floor(15)
-    expect(r.credits).toBe(115);
+  it('SELL: credits the port bid and decrements cargo', () => {
+    const state = market({ cargo: { Fe: 5 } });
+    const r = sell(state, 2);
+    expect(r.credits).toBe(state.credits + 2 * portQuote(state, 'Fe', 'SELL'));
     expect(r.cargo).toEqual({ Fe: 3 });
   });
 
   it('SELL: removes the cargo key entirely when the stack hits zero', () => {
-    const r = run(market({ cargo: { Fe: 2, Au: 1 } }), trade('SELL', 2, 5));
+    const r = sell(market({ cargo: { Fe: 2, Au: 1 } }), 2);
     expect(r.cargo).toEqual({ Au: 1 });
     expect('Fe' in r.cargo).toBe(false);
   });
 
   it('SELL: rejects selling more than held or an element not in the hold', () => {
     const state = market({ cargo: { Fe: 1 } });
-    expect(run(state, trade('SELL', 2, 5))).toBe(state);
-    expect(run(state, trade('SELL', 1, 5, 'Au', 79))).toBe(state);
+    expect(sell(state, 2)).toBe(state);
+    expect(sell(state, 1, 'Au', 79)).toBe(state);
   });
 
   it('SELL: does not log discoveries', () => {
-    const r = run(market({ cargo: { Fe: 1 } }), trade('SELL', 1, 5));
+    const r = sell(market({ cargo: { Fe: 1 } }), 1);
     expect(r.discoveredElementIds).toEqual([]);
   });
 
   it('BUY of the 118th element → CODEX_VICTORY when !endlessMode', () => {
-    const r = run(market({ discoveredElementIds: range(1, 117) }), trade('BUY', 1, 1, 'Og', 118));
+    const r = buy(rich({ discoveredElementIds: range(1, 117) }), 1, 'Og', 118);
     expect(r.gamePhase).toBe('CODEX_VICTORY');
     expect(r.discoveredElementIds).toHaveLength(TOTAL_CODEX_ELEMENTS);
   });
 
   it('BUY of the 117th element does not end the run', () => {
-    const r = run(market({ discoveredElementIds: range(1, 116) }), trade('BUY', 1, 1, 'Ts', 117));
+    const r = buy(rich({ discoveredElementIds: range(1, 116) }), 1, 'Ts', 117);
     expect(r.gamePhase).toBe('SPACEPORT_MARKET');
   });
 
   it('BUY of the 118th element stays in SPACEPORT_MARKET when endlessMode', () => {
-    const r = run(
-      market({ endlessMode: true, discoveredElementIds: range(1, 117) }),
-      trade('BUY', 1, 1, 'Og', 118)
-    );
+    const r = buy(rich({ endlessMode: true, discoveredElementIds: range(1, 117) }), 1, 'Og', 118);
     expect(r.gamePhase).toBe('SPACEPORT_MARKET');
     expect(r.discoveredElementIds).toHaveLength(TOTAL_CODEX_ELEMENTS);
+  });
+
+  describe('the engine prices the trade from the port quote, not the payload', () => {
+    it('rejects a BUY priced above or below the ask', () => {
+      const state = rich();
+      const ask = portQuote(state, 'Fe', 'BUY');
+      expectRejected(state, trade('BUY', 1, ask + 1));
+      expectRejected(state, trade('BUY', 1, ask - 1));
+      expectRejected(state, trade('BUY', 1, ask + 0.5));
+    });
+
+    it('rejects a BUY at the bid (the wrong side of the market)', () => {
+      const state = rich();
+      expectRejected(state, trade('BUY', 1, portQuote(state, 'Fe', 'SELL')));
+    });
+
+    it('rejects a tampered SELL price, so an inflated bid mints no credits', () => {
+      const state = market({ cargo: { Fe: 5 } });
+      const bid = portQuote(state, 'Fe', 'SELL');
+      expectRejected(state, trade('SELL', 2, bid * 100));
+      expectRejected(state, trade('SELL', 2, bid + 1));
+    });
+
+    it('rejects a SELL at the ask (the wrong side of the market)', () => {
+      const state = market({ cargo: { Fe: 5 } });
+      expectRejected(state, trade('SELL', 1, portQuote(state, 'Fe', 'BUY')));
+    });
+
+    it('rejects a wrong atomic number for a quoted symbol', () => {
+      const state = rich({ cargo: { Fe: 5 } });
+      expectRejected(state, trade('BUY', 1, portQuote(state, 'Fe', 'BUY'), 'Fe', 79));
+      expectRejected(state, trade('SELL', 1, portQuote(state, 'Fe', 'SELL'), 'Fe', 79));
+    });
+
+    it('rejects a symbol the port has no quote for', () => {
+      const state = rich({ cargo: { Zz: 5 } });
+      expectRejected(state, trade('BUY', 1, 1, 'Zz', 999));
+      expectRejected(state, trade('SELL', 1, 1, 'Zz', 999));
+    });
   });
 });
 
@@ -2189,11 +2241,10 @@ describe('regression: EXECUTE_TRADE price guard', () => {
     }
   );
 
-  it('a free (price 0) trade is still allowed and keeps credits an integer', () => {
-    const r = run(market(), trade('SELL', 2, 0));
-    expect(r.credits).toBe(100);
-    expect(r.cargo).toEqual({ Fe: 3 });
-    expect(Number.isInteger(r.credits)).toBe(true);
+  it('a price of 0 is rejected for BUY and SELL, so no goods leave or enter for free', () => {
+    const state = market({ cargo: { Fe: 5 } });
+    expect(run(state, trade('SELL', 2, 0))).toBe(state);
+    expect(run(state, trade('BUY', 2, 0))).toBe(state);
   });
 });
 

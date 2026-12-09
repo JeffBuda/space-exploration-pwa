@@ -23,6 +23,7 @@ import { cycleDurationForRarity } from '@/lib/game';
 import { crashProbe, landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
 import { gameReducer } from '@/game/gameReducer';
+import { portQuote } from '@/test/portQuote';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -374,15 +375,16 @@ describe('SPACEPORT_MARKET', () => {
   it('EXECUTE_TRADE BUY deducts credits, adds cargo, logs discovery', () => {
     const state = freshState({
       gamePhase: 'SPACEPORT_MARKET',
-      credits: 100,
+      credits: 1000,
       cargo: {},
       discoveredElementIds: [],
     });
+    const price = portQuote(state, 'Fe', 'BUY');
     const result = gameReducer(state, {
       type: 'EXECUTE_TRADE',
-      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: 10, atomicNumber: 26 },
+      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price, atomicNumber: 26 },
     });
-    expect(result.credits).toBe(70);
+    expect(result.credits).toBe(1000 - 3 * price);
     expect(result.cargo).toEqual({ Fe: 3 });
     expect(result.discoveredElementIds).toEqual([26]);
     expect(result.gamePhase).toBe('SPACEPORT_MARKET');
@@ -392,7 +394,13 @@ describe('SPACEPORT_MARKET', () => {
     const state = freshState({ gamePhase: 'SPACEPORT_MARKET', credits: 5, cargo: {} });
     const result = gameReducer(state, {
       type: 'EXECUTE_TRADE',
-      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: 10, atomicNumber: 26 },
+      payload: {
+        direction: 'BUY',
+        symbol: 'Fe',
+        quantity: 3,
+        price: portQuote(state, 'Fe', 'BUY'),
+        atomicNumber: 26,
+      },
     });
     expect(result).toBe(state);
     expect(result.cargo).toEqual({});
@@ -405,11 +413,12 @@ describe('SPACEPORT_MARKET', () => {
       cargo: { Fe: 5 },
       discoveredElementIds: [],
     });
+    const price = portQuote(state, 'Fe', 'SELL');
     const result = gameReducer(state, {
       type: 'EXECUTE_TRADE',
-      payload: { direction: 'SELL', symbol: 'Fe', quantity: 2, price: 10, atomicNumber: 26 },
+      payload: { direction: 'SELL', symbol: 'Fe', quantity: 2, price, atomicNumber: 26 },
     });
-    expect(result.credits).toBe(120);
+    expect(result.credits).toBe(100 + 2 * price);
     expect(result.cargo).toEqual({ Fe: 3 });
   });
 
@@ -417,7 +426,13 @@ describe('SPACEPORT_MARKET', () => {
     const state = freshState({ gamePhase: 'SPACEPORT_MARKET', credits: 100, cargo: { Fe: 1 } });
     const result = gameReducer(state, {
       type: 'EXECUTE_TRADE',
-      payload: { direction: 'SELL', symbol: 'Fe', quantity: 5, price: 10, atomicNumber: 26 },
+      payload: {
+        direction: 'SELL',
+        symbol: 'Fe',
+        quantity: 5,
+        price: portQuote(state, 'Fe', 'SELL'),
+        atomicNumber: 26,
+      },
     });
     expect(result).toBe(state);
     expect(result.credits).toBe(100);
@@ -1262,19 +1277,21 @@ describe('Slice 2 end-to-end flow', () => {
     state = gameReducer(state, { type: 'ENTER_MARKET' });
     expect(state.gamePhase).toBe('SPACEPORT_MARKET');
 
+    const buyPrice = portQuote(state, 'Fe', 'BUY');
     state = gameReducer(state, {
       type: 'EXECUTE_TRADE',
-      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: 10, atomicNumber: 26 },
+      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: buyPrice, atomicNumber: 26 },
     });
-    expect(state.credits).toBe(170);
+    expect(state.credits).toBe(200 - 3 * buyPrice);
     expect(state.cargo).toEqual({ Fe: 3 });
     expect(state.discoveredElementIds).toEqual([26]);
 
+    const sellPrice = portQuote(state, 'Fe', 'SELL');
     state = gameReducer(state, {
       type: 'EXECUTE_TRADE',
-      payload: { direction: 'SELL', symbol: 'Fe', quantity: 1, price: 14, atomicNumber: 26 },
+      payload: { direction: 'SELL', symbol: 'Fe', quantity: 1, price: sellPrice, atomicNumber: 26 },
     });
-    expect(state.credits).toBe(184);
+    expect(state.credits).toBe(200 - 3 * buyPrice + sellPrice);
     expect(state.cargo).toEqual({ Fe: 2 });
 
     state = gameReducer(state, { type: 'LEAVE_MARKET' });
