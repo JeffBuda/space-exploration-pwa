@@ -26,6 +26,14 @@ Explain this PR to a reviewer who has not read the diff:
 - Include at least one **Mermaid diagram** (flowchart, sequence, or state) of the flow, state transitions, or components affected.
 - **Call out risks and gaps:** untested paths, behavior changes that could affect existing saves or flows, assumptions, known limitations, and anything deliberately deferred.
 
+## New minigame (delete this section if the PR adds no minigame)
+
+- [ ] Design brief linked: `docs/minigames/briefs/<ID>.md`
+- [ ] Balance report attached (oracle win rate, median steps)
+- [ ] Human playtest note: touch ergonomics and readability at 390 px
+- [ ] `MINIGAME_GOLDEN_HASH` decision row added to `docs/starbot/DECISIONS.md`
+- [ ] `npm run minigames:check` passes
+
 ## Code Review Bundle
 
 `## 🔍 Code Review Bundle` — output of the `pr-audit-handoff` skill appended below. This is the last substantive section of this PR description so reviewers can cross-check it against the Living Design & Architecture Bible without hunting past unrelated text.

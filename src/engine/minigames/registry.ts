@@ -1,4 +1,4 @@
-/** Every minigame, by kind. A new minigame is one binding added here. */
+/** The engine half of the minigame list, by kind. A new game also touches the UI and the phase lists: see docs/minigames/README.md. */
 import type { MinigameBinding } from './bind';
 import type { MinigameKind } from './minigame.types';
 import { LANDER_BINDING } from './lander.binding';

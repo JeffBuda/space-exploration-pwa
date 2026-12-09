@@ -33,7 +33,7 @@ export function PirateScreen(props: PirateScreenProps) {
 }
 
 export interface PirateScreenActionDockProps {
-  /** Fired when the player takes the d100 skip (the shell dispatches ACCEPT_D100_ROLL). */
+  /** Fired when the player takes the d100 skip (the shell dispatches MINIGAME_ASSIST). */
   onAcceptD100Roll: () => void;
 }
 
