@@ -45,6 +45,8 @@ export const SIGNAL_JAMMER_BINDING = bindMinigame({
   kind: 'SIGNAL_JAMMER',
   phase: 'PIRATE_ENCOUNTER',
   assistThreshold: SIGNAL_JAMMER.D100_SUCCESS_THRESHOLD,
+  archetype: 'INTERRUPT',
+  triggers: ['LANE_AMBUSH'],
   startable: jammerStartable,
   sim: SIGNAL_JAMMER_SIM,
   params: SIGNAL_JAMMER_PARAMS,

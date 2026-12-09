@@ -13,6 +13,14 @@ A pure state machine (`*.sim.ts`) driven by a seeded config and a log of inputs.
 - Every game ships an exact oracle that wins every seed (decision 2).
 - An assist is always on offer, from the first frame (section 9.3).
 
+## How a game joins the turn-based game
+
+The engine names a situation (a trigger), never a game. A def lists the triggers it answers (`triggers`) and its `archetype` (`INTERRUPT`, `GATE`, `ACTIVITY` or `MODIFIER`). The registry's `forTrigger(trigger, key)` returns the game for a trigger; when several games share one, the seeded key picks, the same way on every run. With no game for a trigger the engine plays on without one. `forPhase(phase)` finds the game that owns a screen, and the same registry call re-arms a game screen that has no run.
+
+- Triggers today: `LANE_AMBUSH` (a pirate ambush on a hop) and `BODY_LANDING` (the end of a descent). A new trigger is an engine change with a design review.
+- Aborting is one action, `MINIGAME_ABORT`; it loses the run on screen. `PIRATE_BREACH` and `ABORT_LANDING` stay as aliases.
+- **The world clock always runs.** A tick keeps solar regeneration, contract aging and probe aging going while a game is on screen, so a 120-second flight ages every contract by 120 seconds. This is deliberate and is the same for every archetype until a game's brief says otherwise.
+
 ## Golden path
 
 1. **Brief.** Copy `briefs/_TEMPLATE.md` to `briefs/<ID>.md` and fill it in: archetype, trigger, assist threshold, step and input budgets, win and lose outcomes, the accessibility statement.

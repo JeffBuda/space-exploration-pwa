@@ -7,7 +7,7 @@ import type { EngineEnv } from './engineEnv';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
 import { skipSecondsForTier } from './tapCombo';
-import { beginMinigame, failActiveMinigame } from './gameStateMachine.minigames';
+import { beginForTrigger, failActiveMinigame } from './gameStateMachine.minigames';
 import { enterLander } from './gameStateMachine.lander';
 import { applyArrivalDiscovery } from './starMapDiscovery';
 import { advanceRouteAfterArrival } from './routeEngine';
@@ -174,10 +174,10 @@ export function handleTriggerPirateAmbush(env: EngineEnv, state: GameState): Gam
   // Sol is pirate-immune; an ambush can only fire once per leg.
   if (hop.fromNodeId === 'sol') return state;
   if (state.ambushTriggeredThisLeg) return state;
-  return beginMinigame(
+  return beginForTrigger(
     env,
     learnAmbush({ ...state, ambushTriggeredThisLeg: true }, hop),
-    'SIGNAL_JAMMER'
+    'LANE_AMBUSH'
   );
 }
 

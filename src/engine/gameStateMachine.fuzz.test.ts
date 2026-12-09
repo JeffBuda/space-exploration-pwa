@@ -289,6 +289,7 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
     },
   }),
   MINIGAME_ASSIST: bare('MINIGAME_ASSIST'),
+  MINIGAME_ABORT: bare('MINIGAME_ABORT'),
   PIRATE_BREACH: bare('PIRATE_BREACH'),
   ACKNOWLEDGE_PIRATE_LOSS: (c) => ({
     type: 'ACKNOWLEDGE_PIRATE_LOSS',

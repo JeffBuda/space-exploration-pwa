@@ -3,6 +3,15 @@
 /** Append-only: a saved run stores the value, so renaming or removing one needs a save migration. */
 export type MinigameKind = 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER';
 
+/**
+ * The situations the turn-based game interrupts itself for. The engine names a trigger, never a game:
+ * the registry says which game answers it. A new trigger is an engine change with a design review.
+ */
+export type MinigameTrigger = 'LANE_AMBUSH' | 'BODY_LANDING';
+
+/** How a game joins the turn-based game; it decides the entry, the abort and the failure cost. */
+export type MinigameArchetype = 'INTERRUPT' | 'GATE' | 'ACTIVITY' | 'MODIFIER';
+
 /** One input the UI logged: `input` is a short list of integers, applied before `step` runs. */
 export interface MinigameInputEvent {
   readonly step: number;

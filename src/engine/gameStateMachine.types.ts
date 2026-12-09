@@ -259,6 +259,7 @@ export type GameAction =
   | { type: 'TRIGGER_PIRATE_AMBUSH' }
   | { type: 'MINIGAME_SUBMIT'; payload: { log: MinigameLog } }
   | { type: 'MINIGAME_ASSIST' }
+  | { type: 'MINIGAME_ABORT' }
   | { type: 'PIRATE_BREACH' }
   | {
       type: 'ACKNOWLEDGE_PIRATE_LOSS';
