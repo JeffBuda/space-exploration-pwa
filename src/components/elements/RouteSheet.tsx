@@ -43,9 +43,7 @@ export function RouteSheet({ open, onOpenChange, view, onEngage, onClear }: Rout
       <RouteFacts view={view} />
       {view.stakes ? <p className="text-sm text-foreground">{view.stakes}</p> : null}
       {view.blockedReason ? (
-        <p role="status" className="text-sm text-[hsl(var(--color-danger))]">
-          {view.blockedReason}
-        </p>
+        <p className="text-sm text-[hsl(var(--color-danger))]">{view.blockedReason}</p>
       ) : null}
     </ModalSheet>
   );

@@ -64,7 +64,7 @@ describe('RouteSheet', () => {
   it('disables Engage warp and explains why when energy is short', () => {
     renderSheet({ ...VIEW, arriveWith: null, blockedReason: 'Need 8 more EN' });
     expect(screen.getByRole('button', { name: 'Engage warp' })).toBeDisabled();
-    expect(screen.getByRole('status')).toHaveTextContent('Need 8 more EN');
+    expect(screen.getByText('Need 8 more EN')).toBeInTheDocument();
     expect(screen.getByText('Not enough energy')).toBeInTheDocument();
   });
 });
