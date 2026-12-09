@@ -9,8 +9,7 @@
  * releases its actions. `cancel` drops it, and a new command replaces it.
  */
 import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
-import { planCopilotCommand } from './copilotPlanner';
-import { isOnboardingCommand } from './copilotOnboardingPlanner';
+import { isImmediateCommand, planCopilotCommand } from './copilotPlanner';
 import type { CopilotCard, CopilotCommand, CopilotEffect } from './copilotTypes';
 import {
   copilotFallbackText,
@@ -204,8 +203,8 @@ export function submitCopilotInput(
   if (proposal.command === null || proposal.rejection !== null) {
     return idle(say(asked, (proposal.rejection ?? '') + reminder(asked), state, nowMs));
   }
-  if (isOnboardingCommand(proposal.command)) {
-    // Read-only questions are answered straight away: nothing to confirm.
+  if (isImmediateCommand(proposal.command)) {
+    // Read-only questions and `say` are answered straight away: nothing to confirm.
     const plan = planCopilotCommand(proposal.command, state);
     return idle(say(asked, plan.reply.text, state, nowMs));
   }

@@ -23,19 +23,42 @@ describe('renderShellPanel', () => {
     expect(screen.queryByText(/Active Contracts/)).not.toBeInTheDocument();
   });
 
-  it('Comms toggles between StarBot and the Log and reports the choice', async () => {
-    const context = ctx();
-    render(renderShellPanel('chat', {}, context));
-    expect(screen.getByRole('radio', { name: 'StarBot' })).toBeChecked();
-    expect(screen.getByRole('log', { name: 'StarBot conversation' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('radio', { name: 'Log' }));
-    expect(context.onPanelChange).toHaveBeenCalledWith('log');
+  it('Comms lists Logs first as the primary channel, with StarBot second', () => {
+    render(renderShellPanel('log', { logEntries: [] }, ctx()));
+    const [logs, starbot] = screen
+      .getByRole('group', { name: 'Comms channel' })
+      .querySelectorAll('button');
+    expect(logs).toHaveAccessibleName('Logs');
+    expect(starbot).toHaveAccessibleName('StarBot');
   });
 
-  it('Comms shows the Log when it is the current panel', () => {
+  it('Comms opens on Logs: Logs is primary and pressed, StarBot is secondary', () => {
     render(renderShellPanel('log', { logEntries: [] }, ctx()));
-    expect(screen.getByRole('radio', { name: 'Log' })).toBeChecked();
+    const logs = screen.getByRole('button', { name: 'Logs' });
+    const starbot = screen.getByRole('button', { name: 'StarBot' });
+    expect(logs).toHaveAttribute('aria-pressed', 'true');
+    expect(logs).toHaveClass('bg-primary');
+    expect(starbot).toHaveAttribute('aria-pressed', 'false');
+    expect(starbot).toHaveClass('bg-secondary');
     expect(screen.getByText('Log Empty')).toBeInTheDocument();
+  });
+
+  it('Comms reports each channel choice and makes the open channel primary', async () => {
+    const context = ctx();
+    const { rerender } = render(renderShellPanel('log', { logEntries: [] }, context));
+    await userEvent.click(screen.getByRole('button', { name: 'StarBot' }));
+    expect(context.onPanelChange).toHaveBeenLastCalledWith('chat');
+    rerender(renderShellPanel('chat', {}, context));
+    expect(screen.getByRole('log', { name: 'StarBot conversation' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'StarBot' })).toHaveClass('bg-primary');
+    expect(screen.getByRole('button', { name: 'Logs' })).toHaveClass('bg-secondary');
+    await userEvent.click(screen.getByRole('button', { name: 'Logs' }));
+    expect(context.onPanelChange).toHaveBeenLastCalledWith('log');
+  });
+
+  it('Comms gives the StarBot channel a robot glyph that screen readers skip', () => {
+    render(renderShellPanel('log', {}, ctx()));
+    expect(screen.getByText('🤖')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('other panels render unchanged', () => {

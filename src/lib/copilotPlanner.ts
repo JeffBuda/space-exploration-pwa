@@ -8,7 +8,14 @@ import { planFlightCommand } from './copilotFlightPlanner';
 import { planInfoCommand } from './copilotInfoPlanner';
 import { isOnboardingCommand, planOnboardingCommand } from './copilotOnboardingPlanner';
 import { planRouteCommand } from './copilotRoutePlanner';
-import type { CopilotCommand, CopilotPlan, InfoCommand, RouteCommand } from './copilotTypes';
+import { planSayCommand } from './copilotSayCommand';
+import type {
+  CopilotCommand,
+  CopilotPlan,
+  ImmediateCommand,
+  InfoCommand,
+  RouteCommand,
+} from './copilotTypes';
 
 const ROUTE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'select',
@@ -40,10 +47,16 @@ function isInfoCommand(command: CopilotCommand): command is InfoCommand {
   return INFO_KINDS.has(command.kind);
 }
 
+/** True for replies given at once, with no confirmation step. */
+export function isImmediateCommand(command: CopilotCommand): command is ImmediateCommand {
+  return isOnboardingCommand(command) || command.kind === 'say';
+}
+
 /** What `command` would do right now: the interpretation, the guard, the actions. */
 export function planCopilotCommand(command: CopilotCommand, state: GameState): CopilotPlan {
   if (isRouteCommand(command)) return planRouteCommand(command, state);
   if (isInfoCommand(command)) return planInfoCommand(command, state);
   if (isOnboardingCommand(command)) return planOnboardingCommand(command, state);
+  if (command.kind === 'say') return planSayCommand(command);
   return planFlightCommand(command, state);
 }

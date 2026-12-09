@@ -29,6 +29,7 @@ export const COPILOT_EXAMPLES: readonly string[] = [
   'probe recon NE',
   'export / export --file',
   'who are you / how do I win / what should I do',
+  'say <words>, e.g. say hi to Penelope',
 ];
 
 /** File name of the downloadable transcript for a run seed. */

@@ -2,6 +2,7 @@ import { lookup } from '@/lib/records';
 import { TabsTrigger } from '@/components/ui/tabs';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { TAB_ICONS, TAB_LABELS } from './tabMeta';
+import { StarBotName } from './StarBotName';
 import { cn } from '@/lib/utils';
 import { FEATURE_REGISTRY, type DrawerTabId } from '@/lib/featureFlags';
 
@@ -48,7 +49,7 @@ export function DrawerTabTrigger({
     >
       <Icon className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
       {unread > 0 ? <UnreadBadge count={unread} /> : null}
-      <span className="leading-none">{TAB_LABELS[tab]}</span>
+      <span className="leading-none">{tab === 'chat' ? <StarBotName /> : TAB_LABELS[tab]}</span>
       {isWipTab ? (
         <StatusBadge tone="caution" compact data-testid="wip-badge">
           WIP

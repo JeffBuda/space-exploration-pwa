@@ -13,8 +13,9 @@ describe('shell tabs', () => {
   });
 
   it('opens a tab on its first panel, or keeps the current panel when it already belongs there', () => {
-    expect(panelForShellTab('comms', 'nav')).toBe('chat');
+    expect(panelForShellTab('comms', 'nav')).toBe('log');
     expect(panelForShellTab('comms', 'log')).toBe('log');
+    expect(panelForShellTab('comms', 'chat')).toBe('chat');
     expect(panelForShellTab('map', 'log')).toBe('nav');
   });
 
