@@ -2,7 +2,10 @@
 
 **Fill the periodic table.** Chart a hand-made galaxy, mine its worlds, and discover all **118 elements**. It is a pocket-sized space game you play in 1–3 minute check-ins, and it keeps mining while you are away.
 
-[**▶ Play it**](https://jeffbuda.github.io/space-exploration-pwa/) · [**Storybook**](https://jeffbuda.github.io/space-exploration-pwa/storybook/) · [Architecture](#architecture) · [AI-first development](#ai-first-development) · [CI pipeline](#the-ci-pipeline)
+- **▶ Play the game (GitHub Pages):** [jeffbuda.github.io/space-exploration-pwa](https://jeffbuda.github.io/space-exploration-pwa/). It runs in any browser, and you can add it to your Home Screen.
+- **📚 Storybook (GitHub Pages):** [jeffbuda.github.io/space-exploration-pwa/storybook](https://jeffbuda.github.io/space-exploration-pwa/storybook/). Every screen, component and minigame state, in isolation.
+
+[Architecture](#architecture) · [AI-first development](#ai-first-development) · [CI pipeline](#the-ci-pipeline)
 
 <p align="center">
   <img src="docs/readme/desktop-system-hub.webp" alt="Desktop command deck late in a run: the whole 54-system sector charted on the left, the current system's orbit view and cargo drawer on the right" width="100%" />
