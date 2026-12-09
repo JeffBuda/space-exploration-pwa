@@ -32,8 +32,8 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | A3  | Boundary scope                                     | `mg/a3-boundary-scope`        | A2         | DRAFT   | #125 |
 | A4  | Runner finish-once                                 | `mg/a4-runner-finish-once`    | A3         | DRAFT   | #126 |
 | A5  | **Δ** Input budget                                 | `mg/a5-input-budget`          | A4         | DRAFT   | #127 |
-| A6  | Coverage ratchets                                  | `mg/a6-coverage-ratchets`     | A5         | DRAFT   |      |
-| A7  | Golden guard and `minigames:check`                 | `mg/a7-golden-and-check`      | A6         | PLANNED |      |
+| A6  | Coverage ratchets                                  | `mg/a6-coverage-ratchets`     | A5         | DRAFT   | #129 |
+| A7  | Golden guard and `minigames:check`                 | `mg/a7-golden-and-check`      | A6         | DRAFT   |      |
 | B1  | Thread the registry                                | `mg/b1-thread-registry`       | A7         | PLANNED |      |
 | B2  | Composition root `src/game/`                       | `mg/b2-composition-root`      | B1         | PLANNED |      |
 | B3  | Engine without games                               | `mg/b3-engine-without-games`  | B2         | PLANNED |      |
