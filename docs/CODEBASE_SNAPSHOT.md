@@ -105,11 +105,11 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/probes/ProbeLaunchPanel.tsx`
 - `src/components/screens/BodyInfoCard.tsx`
 - `src/components/screens/HubTile.tsx`
-- `src/components/screens/InstallScreen.tsx`
 - `src/components/screens/LandingScreen.tsx`
 - `src/components/screens/MiningCycle.tsx`
 - `src/components/screens/MiningProbeLanderScreen.tsx`
 - `src/components/screens/MiningScreen.tsx`
+- `src/components/screens/MissionBriefScreen.tsx`
 - `src/components/screens/OrbitBodyMarker.tsx`
 - `src/components/screens/OrbitingScreen.tsx`
 - `src/components/screens/PirateLossScreen.tsx`
@@ -123,7 +123,6 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/screens/StarTravelScreen.tsx`
 - `src/components/screens/VictoryScreen.tsx`
 - `src/components/screens/WelcomeBackModal.tsx`
-- `src/components/screens/WelcomeScreen.tsx`
 - `src/components/ui/ScrollRegion.tsx`
 - `src/components/ui/ScrollableList.tsx`
 - `src/components/ui/badge.tsx`
@@ -809,7 +808,7 @@ export type FeatureReadiness = 'verified' | 'wip';
 export type DrawerTabId = 'nav' | 'cargo' | 'chat' | 'log' | 'game' | 'debug' | 'achievements';
 export type ControlId = string;
 export interface FeatureEntry { readonly readiness: FeatureReadiness; readonly label: string; }
-export interface FeatureRegistry { readonly screens: Readonly<Record<GamePhase | 'WELCOME_BRIEFING', FeatureEntry>>; readonly drawerTabs: Readonly<Record<DrawerTabId, FeatureEntry>>; readonly controls …
+export interface FeatureRegistry { readonly screens: Readonly<Record<GamePhase, FeatureEntry>>; readonly drawerTabs: Readonly<Record<DrawerTabId, FeatureEntry>>; readonly controls: Readonly<Record<Con …
 export const FEATURE_REGISTRY: FeatureRegistry = { screens: { INSTALL_GATE: { readiness: 'verified', label: 'Install Gate' }, STAR_SYSTEM_HUB: { readiness: 'verified', label: 'Star System Hub' }, SPAC …
 export function isFeatureEnabled(readiness: FeatureReadiness, showWipFeatures: boolean): boolean { … }
 export function isDrawerTabEnabled(tab: DrawerTabId, showWipFeatures: boolean): boolean { … }

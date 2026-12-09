@@ -30,7 +30,7 @@ const LOOP_STEPS: readonly { icon: ReactNode; title: string; detail: string }[] 
 
 function MissionHero() {
   return (
-    <div className="space-y-3 text-center">
+    <div className="space-y-2 text-center">
       <div
         className="flex flex-wrap justify-center gap-1.5"
         aria-hidden="true"
@@ -53,7 +53,7 @@ function MissionHero() {
 
 function LoopSteps() {
   return (
-    <ol className="space-y-3 rounded-xl border border-border bg-card p-4" aria-label="How to play">
+    <ol className="space-y-2 rounded-xl border border-border bg-card p-3" aria-label="How to play">
       {LOOP_STEPS.map(({ icon, title, detail }) => (
         <li key={title} className="flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary [&>svg]:h-6 [&>svg]:w-6">
@@ -120,7 +120,7 @@ export function MissionBriefScreen() {
   const [tipDismissed, setTipDismissed] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
   return (
-    <div className="flex flex-col gap-5 p-4">
+    <div className="flex flex-col gap-3 p-4">
       <p className="flex items-center justify-center gap-2 text-label font-bold tracking-widest text-muted-foreground uppercase">
         <Rocket className="h-4 w-4" aria-hidden="true" />
         Space Explorer · Mission Brief
