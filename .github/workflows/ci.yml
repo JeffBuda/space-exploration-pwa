@@ -34,9 +34,11 @@ name: CI
 # by scripts/classify-changes.test.mjs.
 
 on:
+  # No base-branch filter: a PR must get every check whatever it targets. Stacked PRs
+  # (mg/*, ux/*, w*/*) target the branch below them, and a filter that lists only some
+  # bases leaves the rest with no CI at all. Each job derives its comparison base from
+  # the PR event (github.base_ref), never from a hardcoded main.
   pull_request:
-    # Stacked StarBot and minigame PRs (docs/starbot/PLAN.md, docs/minigames/PLAN.md) target the branch below them, not main.
-    branches: [main, 'w[0-9]*/**', 'mg/**']
   push:
     branches: [main]
 
@@ -76,12 +78,15 @@ jobs:
 
       - name: Classify changed files
         id: classify
+        env:
+          PR_BASE_REF: ${{ github.base_ref }}
         run: |
           # PR changes = everything on HEAD not in the merge base with the target branch.
-          # Stacked PRs target the branch below them (github.base_ref); push to main has
+          # Stacked PRs target the branch below them (PR_BASE_REF); push to main has
           # no base ref, so fall back to main (an up-to-date push diffs to nothing and
-          # runs every check below).
-          BASE_REF="${{ github.base_ref || 'main' }}"
+          # runs every check below). The ref arrives through env, never interpolated
+          # into the script, because branch names are attacker-controlled text.
+          BASE_REF="${PR_BASE_REF:-main}"
           git fetch --no-tags --depth=1 origin "$BASE_REF" || true
           changed="$(git diff --name-only "$(git merge-base HEAD FETCH_HEAD 2>/dev/null || echo FETCH_HEAD)" HEAD 2>/dev/null || true)"
           if [ -n "$changed" ]; then
@@ -292,7 +297,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      # Full history: the gate diffs the PR against merge-base(origin/main, HEAD).
+      # Full history: the gate diffs the PR against merge-base(origin/<PR base>, HEAD);
+      # scripts/diff-coverage.mjs reads the base from GITHUB_BASE_REF, so a stacked PR is
+      # graded on its own lines, not on every line of the PRs below it.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
