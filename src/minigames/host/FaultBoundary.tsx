@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from 'react';
 
-export interface FaultBoundaryProps {
+interface FaultBoundaryProps {
   readonly fallback: ReactNode;
   readonly children: ReactNode;
 }
