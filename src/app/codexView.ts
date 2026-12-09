@@ -26,7 +26,7 @@ export function buildHintSources(state: GameState): Readonly<Record<number, Code
   const hinted = new Set(hintedElementIds(state));
   const { table } = knownMapOf(state);
   const sources: Record<number, CodexHint> = {};
-  for (const id of [...state.revealedNodeIds].sort()) {
+  for (const id of [...state.revealedNodeIds].sort((a, b) => a.localeCompare(b))) {
     const node = lookup(state.universeNodes, id);
     if (!node) continue;
     const cost = table.dist.get(id) ?? null;
