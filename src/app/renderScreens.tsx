@@ -10,7 +10,7 @@ import {
   MissionBriefActionDock,
 } from '@/components/screens/MissionBriefScreen';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
-import { PirateScreenActionDock } from '@/components/screens/PirateScreen';
+import { MiningProbeLanderActionDock, PirateScreenActionDock } from '@/minigames/ui.index';
 import { PirateLossActionDock } from '@/components/screens/PirateLossScreen';
 import { VictoryActionDock } from '@/components/screens/VictoryScreen';
 import { Screen } from '@/components/layout/Screen';
@@ -19,7 +19,6 @@ import { OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { LandingApproachActionDock } from '@/components/screens/LandingScreen';
 import { MiningActionDock } from '@/components/screens/MiningScreen';
 import { SpaceportMarketActionDock } from '@/components/screens/SpaceportMarketScreen';
-import { MiningProbeLanderActionDock } from '@/minigames/mining-probe-lander/ui/MiningProbeLanderScreen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { SpaceportJobBoardActionDock } from '@/components/contracts/SpaceportJobBoardScreen';
 import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';

@@ -11,7 +11,7 @@ import { MissionBriefActionDock } from './MissionBriefScreen';
 import { LandingApproachActionDock } from './LandingScreen';
 import { MiningActionDock } from './MiningScreen';
 import { PirateLossActionDock } from './PirateLossScreen';
-import { PirateScreenActionDock } from './PirateScreen';
+import { PirateScreenActionDock } from '@/minigames/signal-jammer/ui/PirateScreen';
 import { StarTravelActionDock } from './StarTravelScreen';
 import { MiningProbeLanderActionDock } from '@/minigames/mining-probe-lander/ui/MiningProbeLanderScreen';
 import { VictoryActionDock } from './VictoryScreen';

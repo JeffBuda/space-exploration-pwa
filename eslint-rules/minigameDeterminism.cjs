@@ -96,7 +96,7 @@ const deviceRules = (extraSyntax) => ({
 const blocks = [
   { files: inTrees('**/*.ts'), ignores: TESTS, rules: deviceRules([]) },
   {
-    files: [...inTrees('**/*.sim.ts'), ...inTrees('kit/**/*.ts')],
+    files: [...inTrees('**/*.sim.ts'), ...inTrees('**/sim.ts'), ...inTrees('kit/**/*.ts')],
     ignores: TESTS,
     rules: deviceRules([NO_UNBOUNDED_LOOP]),
   },

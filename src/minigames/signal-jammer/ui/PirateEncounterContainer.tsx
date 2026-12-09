@@ -6,7 +6,7 @@ import type { MinigameLog } from '@/engine/minigames/minigame.types';
 import { jammerConfigFor } from '../def';
 import { JAMMER_MAX_STEPS, SIGNAL_JAMMER_SIM, jammerLocks } from '../sim';
 import type { JammerConfig, JammerSimState } from '../types';
-import { PirateScreen } from '@/components/screens/PirateScreen';
+import { PirateScreen } from './PirateScreen';
 import { useMinigameRunner } from '@/hooks/useMinigameRunner';
 import type { FrameSource } from '@/lib/frameSource';
 import { tenthsOf, waveToHz, type TuningHz, type WaveHz } from './jammerView';

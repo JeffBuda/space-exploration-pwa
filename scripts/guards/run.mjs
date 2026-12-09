@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { runEngineClosedGuard } from './engineClosedGuard.mjs';
 import { runCommentDensity } from './commentDensity.mjs';
 import { runGoldenGuard } from './goldenGuard.mjs';
 import { runHandoffLint } from './handoffLint.mjs';
@@ -26,6 +27,7 @@ const results = [
   report('handoff prompts', runHandoffLint()),
   report(`ownership gate (${branch} vs ${base})`, runOwnershipGate({ branch, base })),
   report('golden hash needs a decision row', runGoldenGuard({ base })),
+  report('a new game leaves the engine alone', runEngineClosedGuard({ branch, base })),
 ];
 
 process.exit(results.every(Boolean) ? 0 : 1);
