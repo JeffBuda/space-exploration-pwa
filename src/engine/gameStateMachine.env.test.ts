@@ -3,6 +3,7 @@ import { registryOf } from './engineEnv';
 import { createGameReducer, createInitialGameState } from './gameStateMachine';
 import { beginMinigame } from './gameStateMachine.minigames';
 import type { GameState } from './gameStateMachine.types';
+import type { MinigameBinding } from './minigames/bind';
 import { LANDER_BINDING } from '@/minigames/mining-probe-lander/def';
 import { MINIGAME_DEFS } from '@/minigames';
 import { SIGNAL_JAMMER_BINDING } from '@/minigames/signal-jammer/def';
@@ -60,9 +61,40 @@ describe('the reducer is built from its registry', () => {
     const entered = createGameReducer({
       minigames: registryOf({ MINING_PROBE_LANDER: LANDER_BINDING }),
     })(state, { type: 'ADVANCE_LANDING' });
-    expect(entered.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(entered.gamePhase).toBe('MINIGAME');
     expect(entered.minigames.active?.context).toBe(LANDER_BINDING.entry?.(state).context);
     expect(entered.minigames.active?.course).toEqual(LANDER_BINDING.entry?.(state).course);
     expect(NONE(state, { type: 'ADVANCE_LANDING' }).gamePhase).toBe('LANDING_APPROACH');
+  });
+});
+
+describe('a game needs no phase of its own', () => {
+  /** A new game standing in the Lander's slot: its own rules, the shared MINIGAME phase, no phase edit. */
+  const FAKE: MinigameBinding = {
+    ...LANDER_BINDING,
+    triggers: ['BODY_LANDING'],
+    traits: { cadence: 'IDLE', onBody: true, routeLocked: false, inTransitFamily: false },
+    onWin: (state) => ({ ...state, gamePhase: 'LANDED_MINING', credits: state.credits + 7 }),
+    onLose: (state) => ({ ...state, gamePhase: 'ORBITING_BODY' }),
+  };
+  const reduce = createGameReducer({ minigames: registryOf({ MINING_PROBE_LANDER: FAKE }) });
+  const landing = {
+    ...createInitialGameState('fake-seed'),
+    gamePhase: 'LANDING_APPROACH',
+    descentRemainingSeconds: 1,
+  } as GameState;
+
+  it('enters on the shared phase with the traits of its def', () => {
+    const entered = reduce(landing, { type: 'ADVANCE_LANDING' });
+    expect(entered.gamePhase).toBe('MINIGAME');
+    expect(entered.minigames.active?.traits).toEqual(FAKE.traits);
+  });
+
+  it('is settled by the reducer, which runs the def and not a phase table', () => {
+    const entered = reduce(landing, { type: 'ADVANCE_LANDING' });
+    const lost = reduce(entered, { type: 'MINIGAME_ABORT' });
+    expect(lost.gamePhase).toBe('ORBITING_BODY');
+    const won = reduce(entered, { type: 'MINIGAME_ASSIST' });
+    expect(['LANDED_MINING', 'ORBITING_BODY']).toContain(won.gamePhase);
   });
 });

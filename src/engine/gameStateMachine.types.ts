@@ -39,7 +39,6 @@ export type GamePhase =
   | 'PIRATE_LOSS'
   | 'ORBITING_BODY'
   | 'LANDING_APPROACH'
-  | 'MINING_PROBE_LANDER'
   | 'MINIGAME'
   | 'LANDED_MINING'
   | 'CODEX_VICTORY';

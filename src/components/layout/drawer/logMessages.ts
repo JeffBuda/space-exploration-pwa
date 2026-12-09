@@ -6,6 +6,7 @@
 import { lookup } from '@/lib/records';
 import { formatProbeLaunch, formatProbePurchase } from '@/lib/probeView';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
+import { traitsOfPhaseId } from '@/engine/phaseTraits';
 import { describeFromDiff } from './logDiffMessages';
 import {
   bodyName,
@@ -90,7 +91,9 @@ function describePirateLoss(entry: RawLogEntry): DescribedEntry {
   return made('pirates', `Pirates damaged the thrusters (−${energy} EN)`);
 }
 
-const isLanderRun = (entry: RawLogEntry): boolean => entry.fromPhase === 'MINING_PROBE_LANDER';
+/** A run ends back where the ship was: a landing returns to a body, a pirate ambush to the lane. */
+const isLanderRun = (entry: RawLogEntry): boolean =>
+  entry.fromPhase === 'MINIGAME' && traitsOfPhaseId(entry.toPhase)?.onBody === true;
 
 function describeJamResult(entry: RawLogEntry, _p: unknown, names: LogNames): DescribedEntry {
   if (isLanderRun(entry)) {

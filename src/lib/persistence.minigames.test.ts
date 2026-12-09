@@ -15,7 +15,6 @@ const EVERY_PHASE: Readonly<Record<GamePhase, true>> = {
   PIRATE_LOSS: true,
   ORBITING_BODY: true,
   LANDING_APPROACH: true,
-  MINING_PROBE_LANDER: true,
   MINIGAME: true,
   LANDED_MINING: true,
   CODEX_VICTORY: true,
@@ -79,9 +78,10 @@ describe('unknown or malformed minigame state is repaired, never fatal', () => {
         minigames: { ...base.minigames, active: { ...active, ...fields } },
       })?.state.minigames.active;
     const good = { course: { kind: 'moon', safety: 'Unsafe' }, subject: 'body-1' };
-    expect(withFields(good)).toEqual({ ...active, ...good });
-    expect(withFields({ course: { kind: 4 }, subject: 7 })).toEqual(active);
-    expect(withFields({ course: [1] })).toEqual(active);
+    const traits = MINIGAME_DEFS.MINING_PROBE_LANDER.traits;
+    expect(withFields(good)).toEqual({ ...active, ...good, traits });
+    expect(withFields({ course: { kind: 4 }, subject: 7 })).toEqual({ ...active, traits });
+    expect(withFields({ course: [1] })).toEqual({ ...active, traits });
   });
 
   it('keeps whole-number params and drops params that are not', () => {
@@ -235,5 +235,47 @@ describe('a save made while the Jammer had its own phase moves onto MINIGAME', (
     expect(phaseOf({ activeHop: hop })).toBe('IN_TRANSIT');
     expect(phaseOf({ activeHop: null, selectedBodyId: 'sol-earth' })).toBe('ORBITING_BODY');
     expect(phaseOf({ activeHop: null, selectedBodyId: null })).toBe('STAR_SYSTEM_HUB');
+  });
+});
+
+describe('a save made while the Lander had its own phase moves onto MINIGAME', () => {
+  const lander = MINIGAME_DEFS.MINING_PROBE_LANDER;
+  const landing = {
+    key: 's::MINING_PROBE_LANDER::sol-earth::1',
+    kind: 'MINING_PROBE_LANDER',
+    attempt: 1,
+    context: 'sol-earth',
+    subject: 'sol-earth',
+  };
+  const legacy = (patch: Record<string, unknown>) =>
+    load({ gamePhase: 'MINING_PROBE_LANDER', selectedBodyId: 'sol-earth', ...patch })?.state;
+
+  it('turns the landing phase and its run into MINIGAME and gives the run the Lander traits', () => {
+    const state = legacy({ minigames: { ...base.minigames, active: landing } });
+    expect(state?.gamePhase).toBe('MINIGAME');
+    expect(state?.minigames.active).toEqual({ ...landing, traits: lander.traits });
+    expect(state?.selectedBodyId).toBe('sol-earth');
+  });
+
+  it('plays the migrated run: calling it off loses the probe and returns to orbit', () => {
+    const state = legacy({ minigames: { ...base.minigames, active: landing } });
+    const active = state?.minigames.active;
+    if (!state || !active) throw new Error('no migrated run');
+    const next = gameReducer(state, { type: 'MINIGAME_ABORT' });
+    expect(next.gamePhase).toBe('ORBITING_BODY');
+    expect(next.minigames.active).toBeNull();
+  });
+
+  it('sends a landing phase with no run back to orbit', () => {
+    const state = legacy({ minigames: base.minigames });
+    expect(state?.gamePhase).toBe('ORBITING_BODY');
+    expect(state?.minigames.active).toBeNull();
+  });
+
+  it('sends a landing phase holding another game run back to orbit and drops that run', () => {
+    const jammer = { kind: 'SIGNAL_JAMMER', key: 'k', attempt: 1 };
+    const state = legacy({ minigames: { ...base.minigames, active: jammer } });
+    expect(state?.gamePhase).toBe('ORBITING_BODY');
+    expect(state?.minigames.active).toBeNull();
   });
 });

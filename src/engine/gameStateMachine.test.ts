@@ -755,10 +755,10 @@ describe('ORBITING_BODY', () => {
 // ── LANDING_APPROACH ─────────────────────────────────────────────────────────
 
 describe('LANDING_APPROACH', () => {
-  it('ADVANCE_LANDING → MINING_PROBE_LANDER with a seeded run', () => {
+  it('ADVANCE_LANDING → the Lander on MINIGAME with a seeded run', () => {
     const state = freshState({ gamePhase: 'LANDING_APPROACH' });
     const result = gameReducer(state, { type: 'ADVANCE_LANDING' });
-    expect(result.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(result.gamePhase).toBe('MINIGAME');
     expect(result.minigames.active).toMatchObject({ kind: 'MINING_PROBE_LANDER', attempt: 1 });
   });
 
@@ -1208,7 +1208,7 @@ describe('Slice 3 end-to-end planetary flow', () => {
 
     // ── Safe landing → LANDED_MINING ──
     state = gameReducer(state, { type: 'ADVANCE_LANDING' });
-    expect(state.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(state.gamePhase).toBe('MINIGAME');
     state = landProbe(state);
     expect(state.gamePhase).toBe('LANDED_MINING');
 
@@ -1237,7 +1237,7 @@ describe('Slice 3 end-to-end planetary flow', () => {
 
     // ── A crashed landing → back to orbit, cargo kept ──
     state = gameReducer(state, { type: 'ADVANCE_LANDING' });
-    expect(state.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(state.gamePhase).toBe('MINIGAME');
     state = crashProbe(state);
     expect(state.gamePhase).toBe('ORBITING_BODY');
     expect(state.cargo).toEqual({ Fe: 1 });

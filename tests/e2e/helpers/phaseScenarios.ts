@@ -86,7 +86,7 @@ export function landingAssistWins(body: Parameters<typeof landerContext>[1] & { 
  * step 0 while real timers, transitions and the drawer keep working.
  */
 export async function holdMinigameClock(page: Page, phase: string): Promise<void> {
-  if (phase !== 'MINIGAME' && phase !== 'MINING_PROBE_LANDER') return;
+  if (!phase.startsWith('MINIGAME')) return;
   await page.addInitScript(() => {
     const original = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (callback) =>
@@ -179,10 +179,10 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
     dock: true,
   },
   {
-    name: 'MINING_PROBE_LANDER',
+    name: 'MINIGAME (landing)',
     state: {
       ...hubSeed,
-      gamePhase: 'MINING_PROBE_LANDER',
+      gamePhase: 'MINIGAME',
       currentLocationId: UNSAFE.systemId,
       selectedBodyId: UNSAFE.body.id,
       scannedBodyIds: [UNSAFE.body.id],

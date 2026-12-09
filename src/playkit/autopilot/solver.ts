@@ -247,16 +247,6 @@ function submitOracleLog(
   return decide({ type: 'MINIGAME_SUBMIT', payload: { log } }, reason);
 }
 
-/** Fly the oracle's winning landing: the probe touches down on a pad and mining can start. */
-function decideLander(
-  state: GameState,
-  _memory: AutopilotMemory,
-  oracles: MinigameOracles
-): Decision {
-  const noRun = decide({ type: 'ADVANCE_LANDING' }, 'start the landing run');
-  return submitOracleLog(state, oracles, noRun, 'land the mining probe');
-}
-
 /** A minigame screen: play the active run with its oracle. */
 function decideMinigame(
   state: GameState,
@@ -285,7 +275,6 @@ const PHASE_DECIDERS: Readonly<Record<GamePhase, Decider>> = {
   PIRATE_LOSS: decidePirateLoss,
   ORBITING_BODY: decideOrbit,
   LANDING_APPROACH: decideDescent,
-  MINING_PROBE_LANDER: decideLander,
   MINIGAME: decideMinigame,
   LANDED_MINING: decideMining,
   CODEX_VICTORY: victory,

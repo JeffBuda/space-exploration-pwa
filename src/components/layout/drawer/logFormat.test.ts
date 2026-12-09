@@ -375,7 +375,7 @@ describe('time-driven entries read from the diff', () => {
           type: 'MINIGAME_SUBMIT',
           payload: { kind: 'MINING_PROBE_LANDER', events: 40, steps: 900 },
         },
-        fromPhase: 'MINING_PROBE_LANDER',
+        fromPhase: 'MINIGAME',
         toPhase,
       });
     expect(submitted('LANDED_MINING')).toMatchObject({
@@ -389,7 +389,8 @@ describe('time-driven entries read from the diff', () => {
     const rolled = (roll: number, succeeded: boolean) =>
       msg({
         action: { type: 'MINIGAME_ASSIST' },
-        fromPhase: 'MINING_PROBE_LANDER',
+        fromPhase: 'MINIGAME',
+        toPhase: 'ORBITING_BODY',
         stateDiff: {
           minigames: { prev: {}, next: { lastAssist: { roll, threshold: 50, succeeded } } },
         },
@@ -397,7 +398,8 @@ describe('time-driven entries read from the diff', () => {
     expect(rolled(80, true)?.message).toBe('Rolled d100: 80 (needed 50+), the probe landed');
     expect(rolled(10, false)?.message).toBe('Rolled d100: 10 (needed 50+), the probe was lost');
     expect(
-      msg({ action: { type: 'MINIGAME_ASSIST' }, fromPhase: 'MINING_PROBE_LANDER' })?.message
+      msg({ action: { type: 'MINIGAME_ASSIST' }, fromPhase: 'MINIGAME', toPhase: 'LANDED_MINING' })
+        ?.message
     ).toBe('Rolled the d100');
   });
 
@@ -423,7 +425,7 @@ describe('time-driven entries read from the diff', () => {
     expect(tick({ fromPhase: 'LANDING_APPROACH', toPhase: 'LANDED_MINING' })?.message).toBe(
       'Landed on Kepler b'
     );
-    expect(tick({ fromPhase: 'LANDING_APPROACH', toPhase: 'MINING_PROBE_LANDER' })?.message).toBe(
+    expect(tick({ fromPhase: 'LANDING_APPROACH', toPhase: 'MINIGAME' })?.message).toBe(
       'Probe released over Kepler b'
     );
   });

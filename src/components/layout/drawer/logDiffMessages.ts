@@ -62,13 +62,24 @@ function describeArrival(entry: RawLogEntry, names: LogNames): DescribedEntry | 
   return made('travel', `Arrived at System ${names.system(context.locationId)}`);
 }
 
+/** A game began: from a body it is a landing run, from the lane an ambush. */
+function describeMinigameEntered(
+  entry: RawLogEntry,
+  names: LogNames,
+  dest: string
+): DescribedEntry {
+  return traitsOfPhaseId(entry.fromPhase)?.onBody === true
+    ? made('exploration', `Probe released over ${bodyName(entry, names)}`)
+    : made('pirates', `Pirates intercepted you on the way to ${dest}`);
+}
+
 function describePhaseMilestone(entry: RawLogEntry, names: LogNames): DescribedEntry | null {
   const { context, fromPhase, toPhase } = entry;
   if (fromPhase === toPhase) return null;
   const dest = context?.hopToId ? names.system(context.hopToId) : 'its destination';
   switch (toPhase) {
     case 'MINIGAME':
-      return made('pirates', `Pirates intercepted you on the way to ${dest}`);
+      return describeMinigameEntered(entry, names, dest);
     case 'PIRATE_LOSS':
       return made('pirates', 'The pirates overpowered you');
     case 'IN_TRANSIT':
@@ -77,8 +88,6 @@ function describePhaseMilestone(entry: RawLogEntry, names: LogNames): DescribedE
         : null;
     case 'LANDED_MINING':
       return made('exploration', `Landed on ${bodyName(entry, names)}`);
-    case 'MINING_PROBE_LANDER':
-      return made('exploration', `Probe released over ${bodyName(entry, names)}`);
     default:
       return null;
   }

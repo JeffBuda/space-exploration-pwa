@@ -60,7 +60,6 @@ const PHASE_TABLE: Record<GamePhase, true> = {
   PIRATE_LOSS: true,
   ORBITING_BODY: true,
   LANDING_APPROACH: true,
-  MINING_PROBE_LANDER: true,
   MINIGAME: true,
   LANDED_MINING: true,
   CODEX_VICTORY: true,
@@ -294,23 +293,6 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
   }),
   ORBITING_BODY: orbiting({ cargo: { Fe: 4 }, credits: 50 }),
   LANDING_APPROACH: landing({ cargo: { Fe: 4 }, credits: 50 }),
-  MINING_PROBE_LANDER: make({
-    gamePhase: 'MINING_PROBE_LANDER',
-    currentLocationId: UNSAFE.systemId,
-    selectedBodyId: UNSAFE.body.id,
-    scannedBodyIds: [UNSAFE.body.id],
-    cargo: { Fe: 4 },
-    credits: 50,
-    minigames: {
-      ...INITIAL_MINIGAMES,
-      active: {
-        kind: 'MINING_PROBE_LANDER',
-        key: 'invariants::lander::1',
-        attempt: 1,
-        context: landerContext(UNSAFE.body.id, UNSAFE.body),
-      },
-    },
-  }),
   LANDED_MINING: mining({ cargo: { Fe: 4 }, credits: 50 }),
   CODEX_VICTORY: make({
     gamePhase: 'CODEX_VICTORY',
@@ -319,6 +301,27 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
     credits: 50,
   }),
 };
+
+/** A landing in flight: the Lander on the MINIGAME phase, next to the Jammer in PHASE_STATES. */
+const LANDER_STATE = make({
+  gamePhase: 'MINIGAME',
+  currentLocationId: UNSAFE.systemId,
+  selectedBodyId: UNSAFE.body.id,
+  scannedBodyIds: [UNSAFE.body.id],
+  cargo: { Fe: 4 },
+  credits: 50,
+  minigames: {
+    ...INITIAL_MINIGAMES,
+    active: {
+      kind: 'MINING_PROBE_LANDER',
+      key: 'invariants::lander::1',
+      attempt: 1,
+      context: landerContext(UNSAFE.body.id, UNSAFE.body),
+      subject: UNSAFE.body.id,
+      traits: MINIGAME_DEFS.MINING_PROBE_LANDER.traits,
+    },
+  },
+});
 
 /** One representative, valid payload per action (typed exhaustively). */
 const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
@@ -510,7 +513,7 @@ describe('GamePhase reachability (all 13 phases)', () => {
     s = go(s, { type: 'APPROACH_LANDING' });
     expect(s.gamePhase).toBe('LANDING_APPROACH');
     s = go(s, { type: 'ADVANCE_LANDING' });
-    expect(s.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(s.gamePhase).toBe('MINIGAME');
     s = record(landProbe(s));
     expect(s.gamePhase).toBe('LANDED_MINING');
     s = go(s, mine(3, 26));
@@ -520,7 +523,7 @@ describe('GamePhase reachability (all 13 phases)', () => {
     // A crashed landing returns the probe to orbit
     s = go(s, { type: 'APPROACH_LANDING' });
     s = go(s, { type: 'ADVANCE_LANDING' });
-    expect(s.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(s.gamePhase).toBe('MINIGAME');
     s = record(crashProbe(s));
     expect(s.gamePhase).toBe('ORBITING_BODY');
 
@@ -560,35 +563,44 @@ describe('GamePhase reachability (all 13 phases)', () => {
     expect(state.gamePhase).toBe(phase);
     assertInvariants(state, `constructed ${phase}`);
   });
+
+  it('a constructed landing run satisfies every invariant', () => {
+    assertInvariants(LANDER_STATE, 'constructed landing');
+  });
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
 // 2. Phase × Action matrix — no action may corrupt phase or numeric fields
 // ═════════════════════════════════════════════════════════════════════════════
 
-describe('phase × action matrix (686 combinations)', () => {
-  const cases = ALL_PHASES.flatMap((phase) =>
-    ALL_ACTION_TYPES.map((type) => [phase, type] as const)
+describe('phase × action matrix (every phase and the landing, every action)', () => {
+  const scenarios: readonly (readonly [string, GameState])[] = [
+    ...ALL_PHASES.map((phase) => [phase, PHASE_STATES[phase]] as const),
+    ['LANDER_RUN', LANDER_STATE],
+  ];
+  const cases = scenarios.flatMap(([name, state]) =>
+    ALL_ACTION_TYPES.map((type) => [name, type, state] as const)
   );
 
-  it.each(cases)('%s + %s keeps invariants, is pure and deterministic', (phase, type) => {
-    const state = PHASE_STATES[phase];
+  it.each(cases)('%s + %s keeps invariants, is pure and deterministic', (_name, type, state) => {
     const action = SAMPLE_ACTIONS[type];
     const a = reduce(state, action);
     const b = reduce(state, action);
     expect(a).toEqual(b);
   });
 
-  it.each(cases)('%s + %s never touches maxEnergy or the generated bodies', (phase, type) => {
-    const state = PHASE_STATES[phase];
-    const next = reduce(state, SAMPLE_ACTIONS[type]);
-    expect(next.maxEnergy).toBe(state.maxEnergy);
-    if (type !== 'RESET_NEW_RUN') {
-      expect(next.universeBodies).toBe(state.universeBodies);
-      expect(next.universeEdges).toBe(state.universeEdges);
-      expect(next.originalSeed).toBe(state.originalSeed);
+  it.each(cases)(
+    '%s + %s never touches maxEnergy or the generated bodies',
+    (_name, type, state) => {
+      const next = reduce(state, SAMPLE_ACTIONS[type]);
+      expect(next.maxEnergy).toBe(state.maxEnergy);
+      if (type !== 'RESET_NEW_RUN') {
+        expect(next.universeBodies).toBe(state.universeBodies);
+        expect(next.universeEdges).toBe(state.universeEdges);
+        expect(next.originalSeed).toBe(state.originalSeed);
+      }
     }
-  });
+  );
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -968,14 +980,14 @@ describe('TICK', () => {
       expect(r.gamePhase).toBe('LANDING_APPROACH');
     });
 
-    it('completes on a Safe body → MINING_PROBE_LANDER with a Safe attempt', () => {
+    it('completes on a Safe body → the Lander on MINIGAME with a Safe attempt', () => {
       const r = run(landing({ descentRemainingSeconds: 2 }), tick(5));
-      expect(r.gamePhase).toBe('MINING_PROBE_LANDER');
+      expect(r.gamePhase).toBe('MINIGAME');
       expect(r.descentRemainingSeconds).toBe(0);
       expect(r.minigames.active?.context).toBe(landerContext(SAFE.body.id, SAFE.body));
     });
 
-    it('completes on an Unsafe body → MINING_PROBE_LANDER with an Unsafe attempt', () => {
+    it('completes on an Unsafe body → the Lander on MINIGAME with an Unsafe attempt', () => {
       const r = run(
         landing({
           currentLocationId: UNSAFE.systemId,
@@ -984,7 +996,7 @@ describe('TICK', () => {
         }),
         tick(5)
       );
-      expect(r.gamePhase).toBe('MINING_PROBE_LANDER');
+      expect(r.gamePhase).toBe('MINIGAME');
       expect(r.minigames.active?.context).toBe(landerContext(UNSAFE.body.id, UNSAFE.body));
     });
 
@@ -993,7 +1005,7 @@ describe('TICK', () => {
         landing({ selectedBodyId: 'no-such-body', descentRemainingSeconds: 1 }),
         tick(5)
       );
-      expect(r.gamePhase).toBe('MINING_PROBE_LANDER');
+      expect(r.gamePhase).toBe('MINIGAME');
       expect(r.minigames.active?.context).toBe('no-such-body|Safe|planet');
     });
   });
@@ -1005,11 +1017,10 @@ describe('TICK', () => {
       expect(after.minigames).toBe(PHASE_STATES.MINIGAME.minigames);
     });
 
-    it('a tick re-arms an encounter that reached the phase without an active minigame', () => {
-      const orphan = { ...PHASE_STATES.MINIGAME, minigames: INITIAL_MINIGAMES };
-      const healed = run(orphan, tick(1));
-      expect(healed.minigames.active?.kind).toBe('SIGNAL_JAMMER');
-      expect(healed.minigames.active?.attempt).toBe(1);
+    it('a tick leaves a game on screen as it is: the world clock does not play it', () => {
+      const live = PHASE_STATES.MINIGAME;
+      expect(run(live, tick(1)).minigames).toEqual(live.minigames);
+      expect(run(LANDER_STATE, tick(1)).minigames).toEqual(LANDER_STATE.minigames);
     });
   });
 
@@ -1070,15 +1081,13 @@ describe('TIME_SKIP_CLICK', () => {
   });
 
   it('LANDING_APPROACH: finishing the descent hands over to the lander on any body', () => {
-    expect(run(landing({ descentRemainingSeconds: 1 }), skip(5)).gamePhase).toBe(
-      'MINING_PROBE_LANDER'
-    );
+    expect(run(landing({ descentRemainingSeconds: 1 }), skip(5)).gamePhase).toBe('MINIGAME');
     const unsafe = landing({
       currentLocationId: UNSAFE.systemId,
       selectedBodyId: UNSAFE.body.id,
       descentRemainingSeconds: 1,
     });
-    expect(run(unsafe, skip(5)).gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(run(unsafe, skip(5)).gamePhase).toBe('MINIGAME');
   });
 
   it.each(
@@ -1369,7 +1378,7 @@ describe('BACK_TO_SYSTEM / ABORT_LANDING / TAKE_OFF', () => {
 describe('ADVANCE_LANDING', () => {
   it('hands the descent to the lander and burns an attempt, descent cleared', () => {
     const r = run(landing(), { type: 'ADVANCE_LANDING' });
-    expect(r).toMatchObject({ gamePhase: 'MINING_PROBE_LANDER', descentRemainingSeconds: 0 });
+    expect(r).toMatchObject({ gamePhase: 'MINIGAME', descentRemainingSeconds: 0 });
     expect(r.minigames.active?.kind).toBe('MINING_PROBE_LANDER');
     expect(Object.values(r.minigames.attempts)).toEqual([1]);
   });

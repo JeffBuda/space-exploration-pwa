@@ -73,13 +73,6 @@ export function beginForTrigger(env: EngineEnv, state: GameState, trigger: Minig
   return binding ? beginMinigame(env, state, binding.kind) : state;
 }
 
-/** A game's screen with no run behind it (a save or a skipped step): enter the game that owns the phase. */
-export function rearmMinigame(env: EngineEnv, state: GameState): GameState {
-  if (state.minigames.active) return state;
-  const binding = env.minigames.forPhase(state.gamePhase);
-  return binding ? beginMinigame(env, state, binding.kind) : state;
-}
-
 function settle(
   env: EngineEnv,
   state: GameState,
@@ -103,9 +96,9 @@ function settle(
   return won ? binding.onWin(settled) : binding.onLose(settled);
 }
 
-/** The player gives up or the pirates win without a roll: the active minigame (or the one on screen) is lost. */
+/** The player gives up or the pirates win without a roll: the active minigame is lost. */
 export function failActiveMinigame(env: EngineEnv, state: GameState): GameState {
-  const kind = state.minigames.active?.kind ?? env.minigames.forPhase(state.gamePhase)?.kind;
+  const kind = state.minigames.active?.kind;
   return kind === undefined ? state : settle(env, state, kind, false, 'ABANDONED');
 }
 
