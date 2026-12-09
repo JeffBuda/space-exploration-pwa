@@ -1,5 +1,6 @@
 import { lookup } from '@/lib/records';
-import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
+import type { GameState } from '@/engine/gameStateMachine.types';
+import { traitsOf } from '@/engine/phaseTraits';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { timeToFullEnergySeconds } from '@/engine/energy';
 import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
@@ -8,6 +9,7 @@ import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 export type HudStatsState = Pick<
   GameState,
   | 'gamePhase'
+  | 'minigames'
   | 'activeRoute'
   | 'routeLegsDone'
   | 'activeHop'
@@ -61,13 +63,6 @@ export interface HudStats {
   readonly probes?: { readonly recon: number; readonly survey: number };
 }
 
-const BODY_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
-  'ORBITING_BODY',
-  'LANDING_APPROACH',
-  'LANDED_MINING',
-  'MINING_PROBE_LANDER',
-]);
-
 function resolveRouteLeg(state: HudStatsState): HudStats['routeLeg'] {
   const done = state.routeLegsDone ?? 0;
   const underway = state.activeHop !== null || done > 0;
@@ -111,7 +106,7 @@ export function resolveHudStats(state: HudStatsState, bodyName?: string): HudSta
     timeToFullSeconds: Math.ceil(timeToFullEnergySeconds(state)),
     contractCount: state.activeContracts.length,
     routeLeg: resolveRouteLeg(state),
-    bodyName: BODY_PHASES.has(state.gamePhase) ? bodyName : undefined,
+    bodyName: traitsOf(state).onBody ? bodyName : undefined,
     routeSynopsis: resolveRouteSynopsis(state),
     mining: resolveMining(state),
     codex: { discovered: state.discoveredElementIds.length, total: TOTAL_CODEX_ELEMENTS },

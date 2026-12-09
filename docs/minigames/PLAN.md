@@ -44,8 +44,8 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | C1  | `ParamSpec` and params snapshot                    | `mg/c1-paramspec`             | B7         | DRAFT   | #143 |
 | C2  | Typed course profile                               | `mg/c2-typed-profile`         | C1         | DRAFT   | #145 |
 | C3  | Debug state and `DEBUG_*` actions                  | `mg/c3-debug-state`           | C2         | DRAFT   | #146 |
-| C4  | Triggers plumbing                                  | `mg/c4-triggers-plumbing`     | C3         | DRAFT   |      |
-| C5  | `MINIGAME` phase beside the legacy phases          | `mg/c5-phase-beside`          | C4         | PLANNED |      |
+| C4  | Triggers plumbing                                  | `mg/c4-triggers-plumbing`     | C3         | DRAFT   | #149 |
+| C5  | `MINIGAME` phase beside the legacy phases          | `mg/c5-phase-beside`          | C4         | DRAFT   |      |
 | C6  | **Δ** Migrate the Jammer to `MINIGAME`             | `mg/c6-phase-migrate-jammer`  | C5         | PLANNED |      |
 | C7  | **Δ** Migrate the Lander to `MINIGAME`             | `mg/c7-phase-migrate-lander`  | C6         | PLANNED |      |
 | C8  | Outcomes for the Jammer                            | `mg/c8-outcomes-jammer`       | C7         | PLANNED |      |

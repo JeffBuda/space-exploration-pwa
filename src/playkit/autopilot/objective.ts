@@ -1,6 +1,7 @@
 import { lookup } from '@/lib/records';
 
 import { SECONDS_PER_ENERGY } from '@/engine/energy';
+import { traitsOf } from '@/engine/phaseTraits';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import { DISCOVERY_CONSTANTS, getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
 import { bestLocalBody, knownMapOf, nearestUnscanned, rankDestinations } from './advisor';
@@ -76,16 +77,9 @@ function bodyObjective(state: GameState, body: CelestialBody): Objective | null 
   return mineable.length > 0 ? { kind: 'MINE', bodyId: body.id, newSymbols: mineable } : null;
 }
 
-const SURFACE_PHASES: ReadonlySet<GameState['gamePhase']> = new Set([
-  'ORBITING_BODY',
-  'LANDING_APPROACH',
-  'MINING_PROBE_LANDER',
-  'LANDED_MINING',
-]);
-
 function localObjective(state: GameState): Objective | null {
   const selected = selectedBody(state);
-  if (SURFACE_PHASES.has(state.gamePhase)) {
+  if (traitsOf(state).onBody) {
     return selected ? bodyObjective(state, selected) : null;
   }
   const target = bestLocalBody(state);
@@ -136,7 +130,7 @@ export function nextObjective(state: GameState): Objective {
   const delivery = deliverableHere(state);
   if (delivery) return { kind: 'COMPLETE_CONTRACT', contractId: delivery.id };
   const map = knownMapOf(state);
-  const onSurface = SURFACE_PHASES.has(state.gamePhase);
+  const onSurface = traitsOf(state).onBody;
   const contract = onSurface ? null : contractObjective(state, map);
   return contract ?? localObjective(state) ?? explorationObjective(state, map);
 }

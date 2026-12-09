@@ -14,6 +14,7 @@ import type {
   MinigameTrigger,
   MinigameVerdict,
   Params,
+  PhaseTraits,
   RunSetup,
 } from './minigame.types';
 import type { InputBudget, MinigameSim, SimState } from './minigame.sim.types';
@@ -43,6 +44,8 @@ export interface MinigameDef<C, S extends SimState, I> {
   readonly archetype: MinigameArchetype;
   /** The situations this game answers; several games may share one, and the seed picks. */
   readonly triggers: readonly MinigameTrigger[];
+  /** What the phase of this game's screen says about the world (the HUD, the route editor, the clock). */
+  readonly traits: PhaseTraits;
   /** How an attempt starts (a body, say); absent means the current lane with no course. */
   readonly entry?: (state: GameState) => MinigameEntry;
   /** Whether the debug tools may start this game now; absent means they never can. */
@@ -66,6 +69,7 @@ export interface MinigameBinding {
   readonly assistThreshold: number;
   readonly archetype: MinigameArchetype;
   readonly triggers: readonly MinigameTrigger[];
+  readonly traits: PhaseTraits;
   readonly entry?: (state: GameState) => MinigameEntry;
   readonly startable?: (state: GameState) => boolean;
   readonly onWin: (state: GameState) => GameState;
@@ -92,6 +96,7 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
     assistThreshold: def.assistThreshold,
     archetype: def.archetype,
     triggers: def.triggers,
+    traits: def.traits,
     entry: def.entry,
     startable: def.startable,
     onWin: def.onWin,

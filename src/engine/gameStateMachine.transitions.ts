@@ -335,6 +335,7 @@ export function handleTick(env: EngineEnv, state: GameState, action: GameAction)
       break;
     case 'PIRATE_ENCOUNTER':
     case 'MINING_PROBE_LANDER':
+    case 'MINIGAME':
       next = rearmMinigame(env, next);
       break;
     case 'STAR_SYSTEM_HUB':

@@ -45,6 +45,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     ORBITING_BODY: { readiness: 'verified', label: 'Orbiting Body' },
     LANDING_APPROACH: { readiness: 'verified', label: 'Landing Approach' },
     MINING_PROBE_LANDER: { readiness: 'verified', label: 'Mining Probe Lander' },
+    MINIGAME: { readiness: 'wip', label: 'Minigame (no game enters it yet)' },
     LANDED_MINING: { readiness: 'verified', label: 'Landed Mining' },
     PIRATE_ENCOUNTER: { readiness: 'verified', label: 'Pirate Encounter' },
     PIRATE_LOSS: { readiness: 'verified', label: 'Pirate Loss' },

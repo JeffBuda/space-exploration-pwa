@@ -62,6 +62,7 @@ const PHASE_TABLE: Record<GamePhase, true> = {
   ORBITING_BODY: true,
   LANDING_APPROACH: true,
   MINING_PROBE_LANDER: true,
+  MINIGAME: true,
   LANDED_MINING: true,
   CODEX_VICTORY: true,
 };
@@ -306,6 +307,20 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
       },
     },
   }),
+  MINIGAME: make({
+    gamePhase: 'MINIGAME',
+    cargo: { Fe: 4 },
+    credits: 50,
+    minigames: {
+      ...INITIAL_MINIGAMES,
+      active: {
+        kind: 'SIGNAL_JAMMER',
+        key: 'invariants::minigame::1',
+        attempt: 1,
+        traits: MINIGAME_DEFS.SIGNAL_JAMMER.traits,
+      },
+    },
+  }),
   LANDED_MINING: mining({ cargo: { Fe: 4 }, credits: 50 }),
   CODEX_VICTORY: make({
     gamePhase: 'CODEX_VICTORY',
@@ -547,7 +562,8 @@ describe('GamePhase reachability (all 13 phases)', () => {
     s = go(s, mine(1, 118, 'Og'));
     expect(s.gamePhase).toBe('CODEX_VICTORY');
 
-    expect([...visited].sort()).toEqual([...ALL_PHASES].sort());
+    // Nothing enters MINIGAME until a game migrates to it (C6).
+    expect([...visited].sort()).toEqual(ALL_PHASES.filter((p) => p !== 'MINIGAME').sort());
   });
 
   it.each(ALL_PHASES)('constructed %s state satisfies every invariant', (phase) => {
@@ -561,7 +577,7 @@ describe('GamePhase reachability (all 13 phases)', () => {
 // 2. Phase × Action matrix — no action may corrupt phase or numeric fields
 // ═════════════════════════════════════════════════════════════════════════════
 
-describe('phase × action matrix (520 combinations)', () => {
+describe('phase × action matrix (686 combinations)', () => {
   const cases = ALL_PHASES.flatMap((phase) =>
     ALL_ACTION_TYPES.map((type) => [phase, type] as const)
   );

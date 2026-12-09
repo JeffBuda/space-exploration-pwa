@@ -1,8 +1,8 @@
 {
   "eslintDisable": 10,
   "tsSuppression": 0,
-  "typeAssertion": 87,
-  "nonNullAssertion": 1,
-  "phaseSetLiteral": 7,
-  "minigameKindLiteral": 16
+  "typeAssertion": 86,
+  "nonNullAssertion": 2,
+  "phaseSetLiteral": 5,
+  "minigameKindLiteral": 9
 }

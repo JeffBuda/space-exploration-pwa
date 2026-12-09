@@ -15,6 +15,7 @@ const EVERY_PHASE: Readonly<Record<GamePhase, true>> = {
   ORBITING_BODY: true,
   LANDING_APPROACH: true,
   MINING_PROBE_LANDER: true,
+  MINIGAME: true,
   LANDED_MINING: true,
   CODEX_VICTORY: true,
 };
@@ -93,6 +94,20 @@ describe('unknown or malformed minigame state is repaired, never fatal', () => {
     });
     expect(withParams({ tolerancePercent: 5.5 })).toEqual(active);
     expect(withParams('junk')).toEqual(active);
+  });
+
+  it('keeps well-formed traits and drops traits that are not', () => {
+    const active = { kind: 'SIGNAL_JAMMER', key: 'k', attempt: 1, context: 'c' };
+    const withTraits = (traits: unknown) =>
+      load({
+        gamePhase: 'MINIGAME',
+        minigames: { ...base.minigames, active: { ...active, traits } },
+      })?.state.minigames.active;
+    const good = { cadence: 'IDLE', onBody: false, routeLocked: true, inTransitFamily: true };
+    expect(withTraits(good)).toEqual({ ...active, traits: good });
+    expect(withTraits({ ...good, cadence: 'FAST' })).toEqual(active);
+    expect(withTraits({ ...good, onBody: 'yes' })).toEqual(active);
+    expect(withTraits(7)).toEqual(active);
   });
 
   it('drops a last result of an unknown kind and a bad attempts entry', () => {

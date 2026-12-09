@@ -30,6 +30,7 @@ describe('minigame session', () => {
       context: 'a>b',
       subject: 'a>b',
       params: { tolerancePercent: 10 },
+      traits: MINIGAME_DEFS.SIGNAL_JAMMER.traits,
     });
     expect(first.minigames.attempts).toEqual({ 'SIGNAL_JAMMER::a>b': 1 });
   });
