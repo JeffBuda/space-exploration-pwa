@@ -61,7 +61,8 @@ describe('the reducer is built from its registry', () => {
       minigames: registryOf({ MINING_PROBE_LANDER: LANDER_BINDING }),
     })(state, { type: 'ADVANCE_LANDING' });
     expect(entered.gamePhase).toBe('MINING_PROBE_LANDER');
-    expect(entered.minigames.active?.context).toBe(LANDER_BINDING.entryContext?.(state));
+    expect(entered.minigames.active?.context).toBe(LANDER_BINDING.entry?.(state).context);
+    expect(entered.minigames.active?.course).toEqual(LANDER_BINDING.entry?.(state).course);
     expect(NONE(state, { type: 'ADVANCE_LANDING' }).gamePhase).toBe('LANDING_APPROACH');
   });
 });

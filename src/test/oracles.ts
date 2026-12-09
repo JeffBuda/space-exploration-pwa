@@ -7,5 +7,5 @@ export const REGISTRY = registryOf(MINIGAME_DEFS);
 
 /** The oracles of every shipped game, for tests and bots that play the whole game. */
 export const ORACLES: MinigameOracles = {
-  solve: (kind, key) => REGISTRY.get(kind)?.solve(key),
+  solve: (kind, key, setup) => REGISTRY.get(kind)?.solve(key, setup),
 };

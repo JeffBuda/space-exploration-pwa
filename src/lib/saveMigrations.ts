@@ -34,11 +34,25 @@ const isWholeNumber = (value: unknown): boolean =>
 const isParams = (value: unknown): boolean =>
   isRecord(value) && Object.values(value).every(isWholeNumber);
 
-/** An active run whose saved parameters are not whole numbers falls back to the defaults. */
+const isCourse = (value: unknown): boolean =>
+  isRecord(value) && Object.values(value).every((fact) => typeof fact === 'string');
+
+/** Optional fields of an active run and how to tell a saved value is usable; an unusable one falls back to the default. */
+const OPTIONAL_ACTIVE_FIELDS: Readonly<Record<string, (value: unknown) => boolean>> = {
+  params: isParams,
+  course: isCourse,
+  subject: (value) => typeof value === 'string',
+};
+
+const fieldIsUsable = (active: UnknownRecord, field: string, usable: (v: unknown) => boolean) =>
+  active[field] === undefined || usable(active[field]);
+
 function repairActive(active: UnknownRecord): UnknownRecord {
-  return active.params === undefined || isParams(active.params)
-    ? active
-    : omitKey(active, 'params');
+  return Object.entries(OPTIONAL_ACTIVE_FIELDS).reduce(
+    (repaired, [field, usable]) =>
+      fieldIsUsable(repaired, field, usable) ? repaired : omitKey(repaired, field),
+    active
+  );
 }
 
 interface RepairedMinigames {
@@ -93,7 +107,9 @@ export function isValidMinigamesState(value: unknown, kinds: KnownKinds): boolea
   return (
     isRecord(active) &&
     isKnownKind(kinds, active.kind) &&
-    (active.params === undefined || isParams(active.params)) &&
+    Object.entries(OPTIONAL_ACTIVE_FIELDS).every(([field, usable]) =>
+      fieldIsUsable(active, field, usable)
+    ) &&
     typeof active.key === 'string' &&
     Number.isInteger(active.attempt)
   );

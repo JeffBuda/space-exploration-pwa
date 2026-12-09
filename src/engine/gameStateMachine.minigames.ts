@@ -27,7 +27,8 @@ export function beginMinigame(
 ): GameState {
   const binding = env.minigames.get(kind);
   if (!binding) return state;
-  const where = context ?? binding.entryContext?.(state) ?? laneOf(state);
+  const entry = binding.entry?.(state);
+  const where = context ?? entry?.context ?? laneOf(state);
   const counter = `${kind}::${where}`;
   const attempt = (lookup(state.minigames.attempts, counter) ?? 0) + 1;
   return {
@@ -40,7 +41,9 @@ export function beginMinigame(
         key: `${state.originalSeed}::${counter}::${attempt}`,
         attempt,
         context: where,
+        subject: entry?.subject ?? where,
         params: binding.defaultParams,
+        course: entry?.course,
       },
       lastAssist: null,
       lastResult: null,
@@ -60,6 +63,7 @@ function settle(
   const result: MinigameResult = {
     kind,
     context: state.minigames.active?.context ?? '',
+    subject: state.minigames.active?.subject,
     won,
     finalMode,
   };
@@ -86,7 +90,7 @@ export function handleMinigameSubmit(
   if (action.type !== 'MINIGAME_SUBMIT' || !active) return state;
   const binding = env.minigames.get(active.kind);
   if (state.gamePhase !== binding?.phase) return state;
-  const { won, finalMode } = binding.judge(active.key, action.payload.log, active.params);
+  const { won, finalMode } = binding.judge(active.key, action.payload.log, active);
   return settle(env, state, active.kind, won, finalMode);
 }
 

@@ -33,9 +33,11 @@ export function describeMinigameContract(binding: MinigameBinding): void {
     it('judges the same with no params, the defaults, and a junk snapshot', () => {
       const key = KEYS[5];
       const log = binding.solve(key);
-      expect(binding.judge(key, log, binding.defaultParams)).toEqual(binding.judge(key, log));
-      expect(binding.judge(key, log, { nope: 1 })).toEqual(binding.judge(key, log));
-      expect(binding.solve(key, binding.defaultParams)).toEqual(log);
+      expect(binding.judge(key, log, { params: binding.defaultParams })).toEqual(
+        binding.judge(key, log)
+      );
+      expect(binding.judge(key, log, { params: { nope: 1 } })).toEqual(binding.judge(key, log));
+      expect(binding.solve(key, { params: binding.defaultParams })).toEqual(log);
     });
 
     it('an empty log (AFK) loses', () => {

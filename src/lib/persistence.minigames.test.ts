@@ -67,6 +67,19 @@ describe('unknown or malformed minigame state is repaired, never fatal', () => {
     expect(run?.state.gamePhase).toBe('PIRATE_ENCOUNTER');
   });
 
+  it('keeps a course and a subject of strings and drops ones that are not', () => {
+    const active = { kind: 'MINING_PROBE_LANDER', key: 'k', attempt: 1, context: 'c' };
+    const withFields = (fields: Record<string, unknown>) =>
+      load({
+        gamePhase: 'MINING_PROBE_LANDER',
+        minigames: { ...base.minigames, active: { ...active, ...fields } },
+      })?.state.minigames.active;
+    const good = { course: { kind: 'moon', safety: 'Unsafe' }, subject: 'body-1' };
+    expect(withFields(good)).toEqual({ ...active, ...good });
+    expect(withFields({ course: { kind: 4 }, subject: 7 })).toEqual(active);
+    expect(withFields({ course: [1] })).toEqual(active);
+  });
+
   it('keeps whole-number params and drops params that are not', () => {
     const active = { kind: 'SIGNAL_JAMMER', key: 'k', attempt: 1, context: 'c' };
     const withParams = (params: unknown) =>

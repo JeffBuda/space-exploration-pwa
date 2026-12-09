@@ -4,7 +4,6 @@ import type { MinigameResult } from '@/engine/minigames/minigame.types';
 import {
   describeLostLanding,
   isCrash,
-  isLanderContextFor,
   landerModeText,
   toMetersPerSecond,
   toTelemetry,
@@ -36,12 +35,10 @@ describe('lander display helpers', () => {
     expect(toTelemetry(STATE, 120)).toEqual({ altitude: 120, vx: -2.5, vy: 4, fuel: 75.5 });
   });
 
-  it('classifies crashes and matches a context to its body', () => {
+  it('classifies crashes', () => {
     expect(isCrash('FLYING')).toBe(false);
     expect(isCrash('LANDED')).toBe(false);
     expect(isCrash('CRASHED_UNEVEN')).toBe(true);
-    expect(isLanderContextFor('b|Safe|planet', 'b')).toBe(true);
-    expect(isLanderContextFor('bb|Safe|planet', 'b')).toBe(false);
   });
 
   it('has copy for every mode', () => {

@@ -32,10 +32,6 @@ const CRASH_TEXT: Readonly<Record<LanderMode, string>> = {
   TIMED_OUT: 'The flight ran out of time before touchdown.',
 };
 
-/** True when the attempt `context` (see `landerContext`) belongs to the body `bodyId`. */
-export const isLanderContextFor = (context: string, bodyId: string): boolean =>
-  context.startsWith(`${bodyId}|`);
-
 export const isCrash = (mode: LanderMode): boolean => mode !== 'FLYING' && mode !== 'LANDED';
 
 export function landerModeText(mode: LanderMode): string {
