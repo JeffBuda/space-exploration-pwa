@@ -141,3 +141,29 @@ export const _04_Takeover: Story = {
     },
   },
 };
+
+export const _05_Centered: Story = {
+  name: '05_Centered',
+  render: () => (
+    <ModalSheet
+      open
+      variant="centered"
+      title="Welcome Back!"
+      description="Away for 1h 5m"
+      primaryActionLabel="Resume"
+      onPrimaryAction={() => {}}
+      secondaryActionLabel="Mine Sol b"
+      onSecondaryAction={() => {}}
+    >
+      <p className="text-body text-muted-foreground">Report content goes here.</p>
+    </ModalSheet>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '**ModalSheet** `variant="centered"`: floats mid-screen with a phone gutter, sized to the iOS dynamic viewport (`dvh`), for a report that must stay clear of the browser toolbars.',
+      },
+    },
+  },
+};
