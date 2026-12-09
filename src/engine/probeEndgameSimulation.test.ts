@@ -10,7 +10,7 @@
  * Pure TypeScript: zero React, DOM, Date, Math.random. Deterministic per seed.
  */
 import { describe, expect, test } from 'vitest';
-import { createInitialGameState, gameReducer, type GameState } from './gameStateMachine';
+import { createInitialGameState, type GameState } from './gameStateMachine';
 import {
   getProbeLaunchBlocker,
   launchProbe,
@@ -21,6 +21,7 @@ import {
 } from './probeEngine';
 import { resolveOfflineProgression } from './offlineProgression';
 import { deepFreeze } from '@/test/deepFreeze';
+import { gameReducer } from '@/game/gameReducer';
 
 // ── Test Suite ────────────────────────────────────────────────────────────────
 

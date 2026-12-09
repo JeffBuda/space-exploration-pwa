@@ -7,12 +7,7 @@ import { useReducer } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {
-  createInitialGameState,
-  gameReducer,
-  type GameAction,
-  type GameState,
-} from '@/engine/gameStateMachine';
+import { createInitialGameState, type GameAction, type GameState } from '@/engine/gameStateMachine';
 import type { RetiredProbeNotice } from '@/engine/probe.types';
 import { deepFreeze } from '@/test/deepFreeze';
 
@@ -20,6 +15,7 @@ vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
 
 import { usePersistentGame } from '@/hooks/usePersistentGame';
 import { App } from '@/App';
+import { gameReducer } from '@/game/gameReducer';
 
 const WORLD = createInitialGameState('test-seed');
 

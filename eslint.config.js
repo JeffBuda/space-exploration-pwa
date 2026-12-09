@@ -88,6 +88,8 @@ export default tseslint.config(
         // Shell view-models and screen renderers composed by App.tsx (may use engine + components).
         { type: 'app', pattern: 'src/app/**' },
         { type: 'engine', pattern: 'src/engine/**' },
+        // The composition root: the only place that names both the engine and its games.
+        { type: 'game', pattern: 'src/game/**' },
         { type: 'playkit', pattern: 'src/playkit/**' },
         { type: 'starbot', pattern: 'src/starbot/**' },
         { type: 'db', pattern: 'src/db/**' },
@@ -243,7 +245,18 @@ export default tseslint.config(
               disallow: {
                 to: {
                   element: {
-                    types: ['db', 'hooks', 'components', 'stories', 'playkit', 'starbot'],
+                    types: ['db', 'hooks', 'components', 'stories', 'playkit', 'starbot', 'game'],
+                  },
+                },
+              },
+            },
+            // The composition root builds the reducer: engine and games below it, nothing above.
+            {
+              from: { element: { type: 'game' } },
+              disallow: {
+                to: {
+                  element: {
+                    types: ['db', 'hooks', 'components', 'stories', 'playkit', 'starbot', 'app'],
                   },
                 },
               },
@@ -253,7 +266,9 @@ export default tseslint.config(
               from: { element: { type: 'playkit' } },
               disallow: {
                 to: {
-                  element: { types: ['db', 'hooks', 'components', 'stories', 'starbot', 'app'] },
+                  element: {
+                    types: ['db', 'hooks', 'components', 'stories', 'starbot', 'app', 'game'],
+                  },
                 },
               },
             },
@@ -263,7 +278,9 @@ export default tseslint.config(
               from: { element: { type: 'starbot' } },
               disallow: {
                 to: {
-                  element: { types: ['engine', 'db', 'hooks', 'components', 'stories', 'app'] },
+                  element: {
+                    types: ['engine', 'db', 'hooks', 'components', 'stories', 'app', 'game'],
+                  },
                 },
               },
             },
@@ -281,7 +298,7 @@ export default tseslint.config(
             // The headless endgame bot (an engine test) plays the game through playkit/autopilot.
             {
               from: { element: { type: 'engine' }, file: { categories: 'test' } },
-              allow: { to: { element: { types: ['playkit'] } } },
+              allow: { to: { element: { types: ['playkit', 'game'] } } },
             },
             // Db: persistence layer — must not depend on any other internal layer
             {
@@ -299,7 +316,7 @@ export default tseslint.config(
             {
               from: { element: { type: 'components' } },
               disallow: {
-                to: { element: { types: ['engine', 'db'] } },
+                to: { element: { types: ['engine', 'db', 'game'] } },
               },
             },
             // ...except engine types, constants and the pure render-math helpers (the allowlist; any
@@ -319,7 +336,7 @@ export default tseslint.config(
             {
               from: { element: { type: 'components' }, file: { categories: 'test' } },
               allow: {
-                to: { element: { types: ['engine', 'db'] } },
+                to: { element: { types: ['engine', 'db', 'game'] } },
               },
             },
             // Hooks: must not depend on components

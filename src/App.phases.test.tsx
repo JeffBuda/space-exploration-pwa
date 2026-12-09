@@ -17,7 +17,7 @@ import type {
   GamePhase,
   GameState,
 } from '@/engine/gameStateMachine.types';
-import { createInitialGameState, gameReducer } from '@/engine/gameStateMachine';
+import { createInitialGameState } from '@/engine/gameStateMachine';
 import { deepFreeze } from '@/test/deepFreeze';
 import { stubCanvasContext } from '@/test/fakeCanvas';
 
@@ -25,6 +25,7 @@ vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
 
 import { usePersistentGame } from '@/hooks/usePersistentGame';
 import { App } from '@/App';
+import { gameReducer } from '@/game/gameReducer';
 
 const mockUsePersistentGame = vi.mocked(usePersistentGame);
 const dispatch = vi.fn<(action: GameAction) => void>();

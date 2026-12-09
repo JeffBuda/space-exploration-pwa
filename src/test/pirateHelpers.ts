@@ -1,8 +1,8 @@
-import { gameReducer } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { beginMinigame } from '@/engine/gameStateMachine.minigames';
 import { registryOf } from '@/engine/engineEnv';
 import { MINIGAMES } from '@/engine/minigames/registry';
+import { gameReducer } from '@/game/gameReducer';
 
 const ENV = { minigames: registryOf(MINIGAMES) };
 

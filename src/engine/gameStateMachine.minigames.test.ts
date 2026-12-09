@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialGameState, gameReducer } from './gameStateMachine';
+import { createInitialGameState } from './gameStateMachine';
 import type { GameState } from './gameStateMachine.types';
 import { MINIGAMES } from './minigames/registry';
 import { deepFreeze } from '@/test/deepFreeze';
+import { gameReducer } from '@/game/gameReducer';
 
 const hop = (from: string, to: string) => ({
   fromNodeId: from,

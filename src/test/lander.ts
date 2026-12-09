@@ -1,6 +1,6 @@
-import { gameReducer } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { MINIGAMES } from '@/engine/minigames/registry';
+import { gameReducer } from '@/game/gameReducer';
 
 /** A log with no thruster input: the probe falls and the flight is lost. */
 export const FREE_FALL_LOG = { steps: 1200, events: [] } as const;

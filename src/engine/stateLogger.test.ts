@@ -1,15 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import {
-  gameReducer,
-  createInitialGameState,
-  type GameAction,
-  type GameState,
-} from '@/engine/gameStateMachine';
+import { createInitialGameState, type GameAction, type GameState } from '@/engine/gameStateMachine';
 import {
   formatDiagnosticBundle,
   type StateTransitionLogEntry,
   withStateTransitionLogging,
 } from '@/engine/stateLogger';
+import { gameReducer } from '@/game/gameReducer';
 
 /** Deep-freeze a value so any reducer mutation throws in strict mode. */
 function deepFreeze<T>(value: T): T {

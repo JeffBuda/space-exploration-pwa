@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  gameReducer,
   createInitialGameState,
   type GameState,
   type GameAction,
@@ -23,6 +22,7 @@ import { assertValidDiscoveryInvariants } from '@/test/discoveryInvariants';
 import { cycleDurationForRarity } from '@/lib/game';
 import { crashProbe, landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
+import { gameReducer } from '@/game/gameReducer';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 

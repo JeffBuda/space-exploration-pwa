@@ -34,8 +34,8 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | A5  | **Δ** Input budget                                 | `mg/a5-input-budget`          | A4         | DRAFT   | #127 |
 | A6  | Coverage ratchets                                  | `mg/a6-coverage-ratchets`     | A5         | DRAFT   | #129 |
 | A7  | Golden guard and `minigames:check`                 | `mg/a7-golden-and-check`      | A6         | DRAFT   | #130 |
-| B1  | Thread the registry                                | `mg/b1-thread-registry`       | A7         | DRAFT   |      |
-| B2  | Composition root `src/game/`                       | `mg/b2-composition-root`      | B1         | PLANNED |      |
+| B1  | Thread the registry                                | `mg/b1-thread-registry`       | A7         | DRAFT   | #131 |
+| B2  | Composition root `src/game/`                       | `mg/b2-composition-root`      | B1         | DRAFT   |      |
 | B3  | Engine without games                               | `mg/b3-engine-without-games`  | B2         | PLANNED |      |
 | B4  | Move the sims                                      | `mg/b4-move-sims`             | B3         | PLANNED |      |
 | B5  | Move the UI                                        | `mg/b5-move-ui`               | B4         | PLANNED |      |

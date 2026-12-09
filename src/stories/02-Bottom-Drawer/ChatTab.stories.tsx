@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useReducer } from 'react';
 import { ChatTab } from '@/components/layout/drawer/ChatTab';
-import { createInitialGameState, gameReducer } from '@/engine/gameStateMachine';
+import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { useCopilotSession } from '@/hooks/useCopilotSession';
 import type { CopilotMessage } from '@/lib/copilotSession';
+import { gameReducer } from '@/game/gameReducer';
 
 const meta: Meta<typeof ChatTab> = {
   title: '02-Bottom-Drawer/ChatTab',

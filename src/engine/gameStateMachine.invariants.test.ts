@@ -14,7 +14,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import {
   createInitialGameState,
-  gameReducer,
   type GameAction,
   type GamePhase,
   type GameState,
@@ -38,6 +37,7 @@ import {
   revealArrivedSystemOnly,
 } from './starMapDiscovery';
 import { getAvailableContractsForPort } from './contractEngine';
+import { gameReducer } from '@/game/gameReducer';
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Harness

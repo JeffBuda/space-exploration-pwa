@@ -1,8 +1,8 @@
-import { gameReducer } from '@/engine/gameStateMachine';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { computeRouteSummary, findShortestPath } from '@/engine/routeEngine';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
+import { gameReducer } from '@/game/gameReducer';
 
 /**
  * Pure scenario builders for the Star Map stories. Every state is produced by the

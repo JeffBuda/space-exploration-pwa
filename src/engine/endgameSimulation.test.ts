@@ -38,7 +38,6 @@
 import { describe, expect, test } from 'vitest';
 import {
   createInitialGameState,
-  gameReducer,
   type GameAction,
   type GamePhase,
   type GameState,
@@ -56,6 +55,7 @@ import type { Decision } from '@/playkit/autopilot/types';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { FREE_FALL_LOG } from '@/test/lander';
+import { gameReducer } from '@/game/gameReducer';
 
 // ── Budgets & tunables ───────────────────────────────────────────────────────
 

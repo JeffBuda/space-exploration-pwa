@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LANDER } from '../constants';
-import { createInitialGameState, gameReducer, type GameState } from '../gameStateMachine';
+import { createInitialGameState, type GameState } from '../gameStateMachine';
 import {
   LANDER_BINDING,
   landerConfigFor,
@@ -10,6 +10,7 @@ import {
 } from './lander.binding';
 import { LANDER_SIM } from './lander.sim';
 import type { LanderProfile } from './lander.types';
+import { gameReducer } from '@/game/gameReducer';
 
 const PROFILES: readonly LanderProfile[] = [
   { kind: 'planet', safety: 'Safe' },
