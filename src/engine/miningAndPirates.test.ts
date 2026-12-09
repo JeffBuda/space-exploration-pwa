@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialGameState, gameReducer, type GameState } from '@/engine/gameStateMachine';
+import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
 import { miningCycleSeconds } from '@/engine/mining';
 import { computePirateToll } from '@/engine/pirates';
 import { generateUniverseFromSeed } from '@/engine/universeGenerator';
 import { landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
+import { gameReducer } from '@/game/gameReducer';
 
 const landed = (overrides: Partial<GameState> = {}): GameState => ({
   ...createInitialGameState('mining-pirates-seed'),

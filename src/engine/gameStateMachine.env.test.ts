@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { registryOf } from './engineEnv';
-import { createGameReducer, createInitialGameState, gameReducer } from './gameStateMachine';
+import { createGameReducer, createInitialGameState } from './gameStateMachine';
 import { beginMinigame } from './gameStateMachine.minigames';
 import type { GameState } from './gameStateMachine.types';
 import { LANDER_BINDING } from './minigames/lander.binding';
 import { MINIGAMES } from './minigames/registry';
 import { SIGNAL_JAMMER_BINDING } from './minigames/signalJammer.binding';
+import { gameReducer } from '@/game/gameReducer';
 
 const NONE = createGameReducer({ minigames: registryOf({}) });
 const FULL_ENV = { minigames: registryOf(MINIGAMES) };

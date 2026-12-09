@@ -68,6 +68,35 @@ describe.each(['src/engine/minigames', 'src/minigames'])('depcruise rules in %s'
   });
 });
 
+describe('composition root rules', () => {
+  it('keeps src/game below hooks, components and app', () => {
+    expect(violates('game-not-upward', 'src/game/gameReducer.ts', 'src/hooks/useFoo.ts')).toBe(
+      true
+    );
+    expect(violates('game-not-upward', 'src/game/gameReducer.ts', 'src/components/Foo.tsx')).toBe(
+      true
+    );
+    expect(
+      violates('game-not-upward', 'src/game/gameReducer.ts', 'src/engine/gameStateMachine.ts')
+    ).toBe(false);
+    expect(violates('game-not-upward', 'src/game/gameReducer.test.ts', 'src/hooks/useFoo.ts')).toBe(
+      false
+    );
+  });
+
+  it('stops the engine from importing the composition root, except in tests', () => {
+    expect(
+      violates('engine-not-game', 'src/engine/gameStateMachine.ts', 'src/game/gameReducer.ts')
+    ).toBe(true);
+    expect(
+      violates('engine-not-game', 'src/engine/gameStateMachine.test.ts', 'src/game/gameReducer.ts')
+    ).toBe(false);
+    expect(
+      violates('engine-not-game', 'src/hooks/usePersistentGame.ts', 'src/game/gameReducer.ts')
+    ).toBe(false);
+  });
+});
+
 const linter = new Linter({ configType: 'flat' });
 
 describe('UI timer bans', () => {

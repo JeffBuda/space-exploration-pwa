@@ -264,7 +264,7 @@ export function formatDiagnosticBundle(params: FormatDiagnosticBundleParams): st
     '## Vitest Reproduction Skeleton',
     '',
     '```ts',
-    `import { gameReducer } from '@/engine/gameStateMachine';`,
+    `import { gameReducer } from '@/game/gameReducer';`,
     `import type { GameState, GameAction } from '@/engine/gameStateMachine.types';`,
     '',
     `it('reproduces reported state bug', () => {`,

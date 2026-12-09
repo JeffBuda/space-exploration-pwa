@@ -1,7 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { createInitialGameState, gameReducer, type GameState } from './gameStateMachine';
+import { createInitialGameState, type GameState } from './gameStateMachine';
 import { miningCycleSeconds } from './mining';
+import { gameReducer } from '@/game/gameReducer';
 
 const tick = (seconds: number) =>
   ({ type: 'TICK', payload: { deltaMs: seconds * 1000, deltaSeconds: seconds } }) as const;

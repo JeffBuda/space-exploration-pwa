@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  gameReducer,
-  createInitialGameState,
-  type GameState,
-  type GameAction,
-} from '@/engine/gameStateMachine';
+import { createInitialGameState, type GameState, type GameAction } from '@/engine/gameStateMachine';
 import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
 import {
   formatDiagnosticBundle,
@@ -25,6 +20,7 @@ import {
 import { copyTextSyncSafe, type LogEntry, type RuntimeError, logStorage } from '@/lib/logStorage';
 import { withUnlockedAchievements } from '@/lib/achievements';
 import { createSaveScheduler, type SaveScheduler } from '@/lib/saveScheduler';
+import { gameReducer } from '@/game/gameReducer';
 
 /** Mirror offline contract expiries into the Log (as one big TICK) so the Log tab can alert on them. */
 function logOfflineContractExpiries(resolution: OfflineResolution, before: GameState): void {

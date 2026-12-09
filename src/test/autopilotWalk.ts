@@ -1,7 +1,8 @@
-import { createInitialGameState, gameReducer, type GameState } from '@/engine/gameStateMachine';
+import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
 import { createAutopilotMemory } from '@/playkit/autopilot/memory';
 import { solveNextAction } from '@/playkit/autopilot/solver';
 import type { Decision } from '@/playkit/autopilot/types';
+import { gameReducer } from '@/game/gameReducer';
 
 /** Plays `seed` with the autopilot and reports every state the bot decides on. */
 export function walk(

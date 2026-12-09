@@ -49,8 +49,7 @@ import {
   handleMinigameSubmit,
 } from './gameStateMachine.minigames';
 import { handleAbortLanding, handleAdvanceLanding } from './gameStateMachine.lander';
-import { registryOf, type EngineEnv } from './engineEnv';
-import { MINIGAMES } from './minigames/registry';
+import type { EngineEnv } from './engineEnv';
 import {
   handleAcknowledgePirateLoss,
   handleCancelHop,
@@ -224,11 +223,6 @@ export function createGameReducer(env: EngineEnv) {
     return resetFlownLegsWhenRouteEmpty(handler(state, action));
   };
 }
-
-const defaultEnv: EngineEnv = { minigames: registryOf(MINIGAMES) };
-
-/** The reducer for the games this build ships (moves to the composition root in PR B2). */
-export const gameReducer = createGameReducer(defaultEnv);
 
 /** An emptied route (finished, cleared, cancelled, edited away) restarts leg counting. */
 function resetFlownLegsWhenRouteEmpty(state: GameState): GameState {

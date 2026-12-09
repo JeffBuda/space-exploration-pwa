@@ -3,7 +3,7 @@
  * mutation in the generator or selector throws.
  */
 import { describe, expect, it } from 'vitest';
-import { createInitialGameState, gameReducer, type GameState } from './gameStateMachine';
+import { createInitialGameState, type GameState } from './gameStateMachine';
 import type { ContractListing } from './gameStateMachine.types';
 import {
   contractTitle,
@@ -18,6 +18,7 @@ import { getDirectNeighborIds } from './starMapDiscovery';
 import { findShortestPath } from './routeEngine';
 import { getElementBySymbol } from '@/lib/game';
 import { deepFreeze } from '@/test/deepFreeze';
+import { gameReducer } from '@/game/gameReducer';
 
 const SEED = '89';
 const WORLD = createInitialGameState(SEED);

@@ -11,12 +11,7 @@
  * ticks that cross a milestone; `recordSession` asserts nothing was suppressed.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  createInitialGameState,
-  gameReducer,
-  type GameAction,
-  type GameState,
-} from '@/engine/gameStateMachine';
+import { createInitialGameState, type GameAction, type GameState } from '@/engine/gameStateMachine';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import {
   withStateTransitionLogging,
@@ -25,6 +20,7 @@ import {
 } from '@/engine/stateLogger';
 import { createLogStorage } from '@/lib/logStorage';
 import { deepFreeze } from '@/test/deepFreeze';
+import { gameReducer } from '@/game/gameReducer';
 
 const SEED = 'state-log-replay-seed';
 

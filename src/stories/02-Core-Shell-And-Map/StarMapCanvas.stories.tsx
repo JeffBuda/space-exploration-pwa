@@ -5,7 +5,7 @@ import { RouteTab } from '@/components/drawer/RouteTab';
 import { RouteActionDock } from '@/components/drawer/RouteActionDock';
 import { computeRouteSummary } from '@/engine/routeEngine';
 import { GAME_CONSTANTS } from '@/engine/constants';
-import { createInitialGameState, gameReducer } from '@/engine/gameStateMachine';
+import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import type { ActiveTransitVisual, MapInteractionMode } from '@/engine/mapTypes';
@@ -19,6 +19,7 @@ import {
   plotPathTo,
   run,
 } from './explorationScenarios';
+import { gameReducer } from '@/game/gameReducer';
 
 /**
  * Storybook drives the REAL engine: `createInitialGameState` generates the sector

@@ -105,6 +105,22 @@ module.exports = {
       to: { path: UPPER },
     },
     {
+      name: 'game-not-upward',
+      severity: 'error',
+      comment:
+        'src/game is the composition root: it may import the engine and the games, never hooks, components or app.',
+      from: { path: '^src/game/', pathNot: '\.test\.tsx?$' },
+      to: { path: UPPER },
+    },
+    {
+      name: 'engine-not-game',
+      severity: 'error',
+      comment:
+        'The engine receives its games from the composition root; it never imports src/game.',
+      from: { path: '^src/engine/', pathNot: '\.test\.tsx?$' },
+      to: { path: '^src/game/' },
+    },
+    {
       name: 'lib-not-upward',
       severity: 'error',
       comment: 'lib/ must not import hooks, components or App.',
