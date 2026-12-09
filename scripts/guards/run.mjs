@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { runCommentDensity } from './commentDensity.mjs';
+import { runGoldenGuard } from './goldenGuard.mjs';
 import { runHandoffLint } from './handoffLint.mjs';
 import { runOwnershipGate } from './ownershipGate.mjs';
 import { runRatchet } from './ratchet.mjs';
@@ -24,6 +25,7 @@ const results = [
   report('comment policy (playkit and starbot)', runCommentDensity()),
   report('handoff prompts', runHandoffLint()),
   report(`ownership gate (${branch} vs ${base})`, runOwnershipGate({ branch, base })),
+  report('golden hash needs a decision row', runGoldenGuard({ base })),
 ];
 
 process.exit(results.every(Boolean) ? 0 : 1);
