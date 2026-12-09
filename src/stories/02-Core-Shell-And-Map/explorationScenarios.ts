@@ -12,7 +12,7 @@ import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
 
 /** Apply `actions` to `state` in order. */
 export const run = (state: GameState, ...actions: readonly GameAction[]): GameState =>
-  actions.reduce(gameReducer, state);
+  actions.reduce((next, action) => gameReducer(next, action), state);
 
 /**
  * Plot a multi-hop route to `targetId` the way a player would: one tap per hop
@@ -29,7 +29,10 @@ export function plotPathTo(state: GameState, targetId: string): GameState {
 
 /** Plot `nodeId`, engage the first leg, and complete the hop instantly. */
 export function hopTo(state: GameState, nodeId: string): GameState {
-  const planned = planEditModeTap(state, nodeId).actions.reduce(gameReducer, state);
+  const planned = planEditModeTap(state, nodeId).actions.reduce(
+    (next, action) => gameReducer(next, action),
+    state
+  );
   const { nodes, edges } = buildKnownMapView(planned);
   const leg = computeRouteSummary(
     nodes,

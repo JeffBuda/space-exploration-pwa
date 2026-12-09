@@ -25,6 +25,8 @@ export function summarizeSystem(
     name,
     planets: bodies.filter((b) => b.kind === 'planet').length,
     moons: bodies.filter((b) => b.kind === 'moon').length,
-    minerals: [...symbols].map((s) => getElementBySymbol(s)?.name ?? s).sort(),
+    minerals: [...symbols]
+      .map((s) => getElementBySymbol(s)?.name ?? s)
+      .sort((a, b) => a.localeCompare(b)),
   };
 }
