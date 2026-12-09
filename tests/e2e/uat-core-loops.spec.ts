@@ -44,6 +44,13 @@ function assertQuiet(pageErrors: string[], consoleErrors: string[], where: strin
   expect(consoleErrors, `console errors during ${where}: ${consoleErrors.join('; ')}`).toEqual([]);
 }
 
+/** The first-discovery reveal covers the screen until acknowledged; close it if it is up. */
+async function dismissDiscovery(page: Page): Promise<void> {
+  const keepMining = page.getByRole('button', { name: 'Keep mining' });
+  if (await keepMining.isVisible()) await tap(page, keepMining);
+  await expect(keepMining).toHaveCount(0);
+}
+
 // ── Tap helper: fire a real click without Playwright's heavy actionability
 // retry loop (matches the project's existing elemental-ui e2e convention). ──
 async function tap(page: Page, locator: Locator): Promise<void> {
@@ -212,6 +219,7 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     expect(creditsBeforeBuy).toBe(100);
     const buy = row.getByRole('button', { name: `Buy 1 ${name} @ ${ask} CR`, exact: true });
     await tap(page, buy);
+    await dismissDiscovery(page);
     await tap(page, buy);
     expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask);
 
@@ -312,6 +320,8 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     await expect(page.getByText('1 units held')).toBeVisible();
 
     // Take Off → back in orbit; the mining regen penalty badge is gone (solar regen restored).
+    await expect(page.getByRole('dialog', { name: 'New element discovered' })).toBeVisible();
+    await dismissDiscovery(page);
     await tap(page, page.getByRole('button', { name: /Take Off \/ Leave Surface/, exact: false }));
     await expect(page.getByText('Minable Elements')).toBeVisible();
     await expect(page.getByText('0 EN/m (Mining)')).toHaveCount(0);

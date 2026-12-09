@@ -42,6 +42,7 @@ import {
   handleBuyProbe,
   handleLaunchProbe,
   handleDismissProbeNotice,
+  handleAckDiscovery,
 } from './gameStateMachine.transitions';
 import {
   INITIAL_MINIGAMES,
@@ -120,6 +121,7 @@ export function createInitialGameState(seed: string): GameState {
     maxEnergy: GAME_CONSTANTS.MAX_ENERGY,
     cargo: {},
     discoveredElementIds: [],
+    lastDiscovery: null,
     endlessMode: false,
     currentLocationId: 'sol',
     lastSpaceportSystemId: 'sol',
@@ -195,6 +197,7 @@ const HANDLERS: Record<string, StateHandler> = {
   BUY_PROBE: (state, action) => handleBuyProbe(state, action),
   LAUNCH_PROBE: (state, action) => handleLaunchProbe(state, action),
   DISMISS_PROBE_NOTICE: handleDismissProbeNotice,
+  ACK_DISCOVERY: handleAckDiscovery,
   DEBUG_SET_CREDITS: (state, action) => handleDebugSetCredits(state, action),
   DEBUG_SET_ENERGY: (state, action) => handleDebugSetEnergy(state, action),
 };

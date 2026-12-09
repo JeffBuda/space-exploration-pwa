@@ -254,6 +254,7 @@ export function renderLandedMining(
       elements={elements}
       selectedElement={element ?? null}
       cargo={state.cargo}
+      discoveredElementIds={state.discoveredElementIds}
       onSelectElement={(symbol) =>
         dispatch({ type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: symbol } })
       }

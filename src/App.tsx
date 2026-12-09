@@ -25,6 +25,7 @@ import {
 } from '@/app/viewModels';
 import { renderInstallGate, renderStarTravel, renderShellScreen } from '@/app/renderScreens';
 import { renderWelcomeBackPanel } from '@/app/renderWelcomeBack';
+import { renderDiscoveryReveal } from '@/app/renderDiscoveryReveal';
 import { useContractsShell } from '@/app/useContractsShell';
 
 // ── Root shell router ────────────────────────────────────────────────────────
@@ -241,6 +242,7 @@ export const App = () => {
             expiredContracts: toWelcomeBackExpired(welcomeBack.summary.expiredContracts, nameOf),
           })
         : null}
+      {welcomeBack ? null : renderDiscoveryReveal(state, dispatch, () => openPanel('achievements'))}
     </div>
   );
 };

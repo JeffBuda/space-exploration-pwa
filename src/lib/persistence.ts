@@ -12,7 +12,7 @@
  */
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
 import { deadlineBucketForSeconds } from '@/engine/contractEngine';
-import { withPirateDefaults } from '@/lib/saveMigrations';
+import { withDiscoveryDefaults, withPirateDefaults } from '@/lib/saveMigrations';
 
 const DB_NAME = 'space_idle_db';
 const STORE_NAME = 'gameState';
@@ -105,7 +105,9 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
 function toValidPersistedRun(value: unknown): PersistedRun | null {
   const run = value as { state?: unknown; lastTimestampMs?: unknown } | null | undefined;
   if (run === null || run === undefined || typeof run !== 'object') return null;
-  const state = withPirateDefaults(withProbeDefaults(withContractDefaults(run.state)));
+  const state = withDiscoveryDefaults(
+    withPirateDefaults(withProbeDefaults(withContractDefaults(run.state)))
+  );
   return isValidGameState(state) && isValidTimestamp(run.lastTimestampMs)
     ? ({ ...run, state } as PersistedRun)
     : null;
@@ -191,8 +193,10 @@ export function importSave(json: string): PersistedRun | null {
   if (parsed === null || typeof parsed !== 'object') return null;
   const migrated = {
     ...parsed,
-    state: withPirateDefaults(
-      withProbeDefaults(withContractDefaults((parsed as { state?: unknown }).state))
+    state: withDiscoveryDefaults(
+      withPirateDefaults(
+        withProbeDefaults(withContractDefaults((parsed as { state?: unknown }).state))
+      )
     ),
   };
   return isValidSavePayload(migrated) ? migrated : null;

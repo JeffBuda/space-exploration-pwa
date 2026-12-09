@@ -379,6 +379,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   BUY_PROBE: { type: 'BUY_PROBE', payload: { tierId: 'recon' } },
   LAUNCH_PROBE: { type: 'LAUNCH_PROBE', payload: { tierId: 'recon', direction: 'N' } },
   DISMISS_PROBE_NOTICE: { type: 'DISMISS_PROBE_NOTICE' },
+  ACK_DISCOVERY: { type: 'ACK_DISCOVERY' },
   DEBUG_SET_CREDITS: { type: 'DEBUG_SET_CREDITS', payload: { credits: 12345 } },
   DEBUG_SET_ENERGY: { type: 'DEBUG_SET_ENERGY', payload: { energy: 50 } },
 };
@@ -436,9 +437,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (45 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(45);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(45);
+  it('the action table covers the whole GameAction union (46 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(46);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(46);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2316,6 +2317,19 @@ describe('unmanned probes', () => {
     expect(done.latestRetiredProbeNotice).not.toBeNull();
     const cleared = run(done, { type: 'DISMISS_PROBE_NOTICE' });
     expect(cleared.latestRetiredProbeNotice).toBeNull();
+  });
+});
+
+describe('discovery reveal', () => {
+  it('ACK_DISCOVERY clears a pending reveal and keeps every invariant', () => {
+    const mined = run(mining({ discoveredElementIds: [] }), {
+      type: 'ADVANCE_MINING',
+      payload: { elementSymbol: 'Fe', units: 1, atomicNumber: 26 },
+    });
+    expect(mined.lastDiscovery).toMatchObject({ symbol: 'Fe', source: 'MINING' });
+    const cleared = run(mined, { type: 'ACK_DISCOVERY' });
+    expect(cleared.lastDiscovery).toBeNull();
+    expect(cleared.discoveredElementIds).toEqual([26]);
   });
 });
 

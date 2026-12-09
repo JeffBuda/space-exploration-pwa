@@ -331,8 +331,8 @@ test.describe('Regression: landing, mining and hub navigation', () => {
     expect(a?.x ?? 0, 'Accelerate sits right of Take Off (primary bottom-right)').toBeGreaterThan(
       t?.x ?? 0
     );
-    const percent = async () =>
-      Number(/Cycle\s*(\d+)%/.exec(await page.getByTestId('screen-main').innerText())?.[1]);
+    const ring = page.getByRole('progressbar', { name: 'Extraction cycle' });
+    const percent = async () => Number(await ring.getAttribute('aria-valuenow'));
     await expect
       .poll(percent, {
         message: 'cycle must fill without any tap',
