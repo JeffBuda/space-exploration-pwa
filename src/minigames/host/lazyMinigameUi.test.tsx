@@ -1,12 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { ActionButton } from '@/components/elements/ActionButton';
 import { noop } from '@/lib/noop';
 import { lazyMinigameUi } from './lazyMinigameUi';
 import type { MinigameUi } from './hostTypes';
 
 const REAL: MinigameUi = {
   Container: () => <p>the game</p>,
-  Dock: () => <button type="button">the dock</button>,
+  Dock: () => <ActionButton>the dock</ActionButton>,
 };
 
 const containerProps = {
