@@ -57,18 +57,18 @@ function listItemOf(line) {
   return line.slice(i).startsWith('- ') ? line.slice(i + 2).trim() : null;
 }
 
-/** A `key: value` pair whose key is lowercase letters and underscores; `null` otherwise. */
+/** A `key: value` pair whose key is letters and underscores; `null` otherwise. */
 function keyValueOf(line) {
   let i = 0;
   while (i < line.length && (line[i] === ' ' || line[i] === '\t')) i++;
   const start = i;
-  while (i < line.length && (isLowerKeyChar(line[i]) || line[i] === '_')) i++;
+  while (i < line.length && (isKeyLetter(line[i]) || line[i] === '_')) i++;
   if (i === start || i >= line.length || line[i] !== ':') return null;
   return [line.slice(start, i), line.slice(i + 1).trim()];
 }
 
-function isLowerKeyChar(ch) {
-  return ch >= 'a' && ch <= 'z';
+function isKeyLetter(ch) {
+  return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
 }
 
 export const parseHandoff = (file) => parseFrontMatter(readText(file));

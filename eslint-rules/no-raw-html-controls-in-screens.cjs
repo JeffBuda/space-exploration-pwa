@@ -2,7 +2,7 @@
  * Custom ESLint rule: no-raw-html-controls-in-screens
  *
  * Flags raw `<button>`, `<input>`, `<select>`, `<textarea>` JSX elements
- * inside every `src/components/**` folder except `elements/` and `ui/`, so any feature
+ * inside every `src/components/**` folder except `elements/` and `ui/`, and in a game's `ui/` folder, so any feature
  * folder (including a new game's) composes from `src/components/elements/*` and `src/components/ui/*`.
  */
 
@@ -11,7 +11,10 @@ const FORBIDDEN_ELEMENTS = new Set(['button', 'input', 'select', 'textarea']);
 const ALLOWED_PATHS = ['src/components/elements/', 'src/components/ui/'];
 
 function isInComponentsDir(filePath) {
-  return filePath.includes('src/components/');
+  return (
+    filePath.includes('src/components/') ||
+    /src\/minigames\/(.+\/)?ui\/|src\/minigames\/(host\/|ui\.index)/.test(filePath)
+  );
 }
 
 function isInAllowedDir(filePath) {

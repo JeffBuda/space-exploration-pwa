@@ -1,6 +1,8 @@
 import { noop } from '@/lib/noop';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { isControlEnabled } from '@/lib/featureFlags';
+import type { MinigameDebugProps } from '@/lib/minigameDebug.types';
+import { MinigameDebugPanel } from './MinigameDebugPanel';
 
 export interface DebugTabProps {
   /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
@@ -17,6 +19,8 @@ export interface DebugTabProps {
   maxEnergy?: number;
   /** Fired when the energy input is committed. */
   onSetEnergy?: (energy: number) => void;
+  /** The Minigames section: every game's parameters and the writes; absent hides it. */
+  minigameDebug?: MinigameDebugProps;
 }
 
 interface WipFeaturesToggleProps {
@@ -92,6 +96,7 @@ export function DebugTab({
   energy = 0,
   maxEnergy = 100,
   onSetEnergy = noop,
+  minigameDebug,
 }: DebugTabProps = {}) {
   return (
     <div className="space-y-2">
@@ -106,6 +111,7 @@ export function DebugTab({
         <CreditsInput value={credits} onChange={onSetCredits} />
         <EnergyInput value={energy} maxEnergy={maxEnergy} onChange={onSetEnergy} />
       </div>
+      {minigameDebug ? <MinigameDebugPanel {...minigameDebug} /> : null}
       <p className="text-label text-muted-foreground">
         Default: Verified features only (in-memory session toggle)
       </p>

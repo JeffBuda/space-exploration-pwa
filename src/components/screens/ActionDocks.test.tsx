@@ -11,9 +11,9 @@ import { MissionBriefActionDock } from './MissionBriefScreen';
 import { LandingApproachActionDock } from './LandingScreen';
 import { MiningActionDock } from './MiningScreen';
 import { PirateLossActionDock } from './PirateLossScreen';
-import { PirateScreenActionDock } from './PirateScreen';
+import { SIGNAL_JAMMER_UI } from '@/minigames/signal-jammer/ui/signalJammerUi';
 import { StarTravelActionDock } from './StarTravelScreen';
-import { MiningProbeLanderActionDock } from './MiningProbeLanderScreen';
+import { LANDER_UI } from '@/minigames/mining-probe-lander/ui/landerUi';
 import { VictoryActionDock } from './VictoryScreen';
 
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
@@ -96,14 +96,14 @@ describe('LandingApproachActionDock', () => {
 });
 
 describe('single-CTA docks', () => {
-  it('MiningProbeLanderActionDock: Abort Landing and the d100 roll', async () => {
+  it('the Lander dock: Abort Landing and the d100 roll', async () => {
     const onAbort = vi.fn();
-    const onAcceptRoll = vi.fn();
-    render(<MiningProbeLanderActionDock onAbort={onAbort} onAcceptRoll={onAcceptRoll} />);
+    const onAcceptD100Roll = vi.fn();
+    render(<LANDER_UI.Dock onAbort={onAbort} onAcceptD100Roll={onAcceptD100Roll} />);
     await click('Abort Landing');
     await click(/Roll d100 instead \(50\+ lands\)/);
     expect(onAbort).toHaveBeenCalledTimes(1);
-    expect(onAcceptRoll).toHaveBeenCalledTimes(1);
+    expect(onAcceptD100Roll).toHaveBeenCalledTimes(1);
   });
 
   it('PirateLossActionDock: Continue Transit', async () => {
@@ -157,10 +157,10 @@ describe('StarTravelActionDock', () => {
   });
 });
 
-describe('PirateScreenActionDock', () => {
+describe('the Signal Jammer dock', () => {
   it('has the d100 skip as its one button, which reports the accept', async () => {
     const onAcceptD100Roll = vi.fn();
-    render(<PirateScreenActionDock onAcceptD100Roll={onAcceptD100Roll} />);
+    render(<SIGNAL_JAMMER_UI.Dock onAcceptD100Roll={onAcceptD100Roll} onAbort={vi.fn()} />);
     expect(screen.getAllByRole('button')).toHaveLength(1);
     await userEvent.click(
       screen.getByRole('button', { name: /Roll d100 instead \(50\+ evades\)/ })

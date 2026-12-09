@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { PirateEncounterContainer } from '@/app/PirateEncounterContainer';
-import { PirateScreen } from '@/components/screens/PirateScreen';
+import { SIGNAL_JAMMER_UI } from '@/minigames/signal-jammer/ui/signalJammerUi';
+import { PirateScreen } from '@/minigames/signal-jammer/ui/PirateScreen';
 import type { FrameSource } from '@/lib/frameSource';
 import { noop } from '@/lib/noop';
+import { sandboxStories } from './minigameSandboxStories';
 
 const FROZEN_FRAMES: FrameSource = { subscribe: () => noop };
 
@@ -66,11 +67,18 @@ export const LastSeconds: Story = {
 export const FrozenLiveRun: Story = {
   name: '04 Live run (frozen clock)',
   render: () => (
-    <PirateEncounterContainer
+    <SIGNAL_JAMMER_UI.Container
+      kind="SIGNAL_JAMMER"
       runKey="story::jammer::1"
       stakes="Empty hold: −5 EN"
       dispatch={noop}
       frames={FROZEN_FRAMES}
+      bodyName=""
+      safety="Safe"
     />
   ),
 };
+
+const SANDBOX = sandboxStories('SIGNAL_JAMMER');
+export const Playable = SANDBOX.playable;
+export const AutoplayOracle = SANDBOX.autoplay;

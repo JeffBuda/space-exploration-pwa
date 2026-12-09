@@ -7,6 +7,7 @@ import { lookup } from '@/lib/records';
 import { formatProbeLaunch, formatProbePurchase } from '@/lib/probeView';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import { describeFromDiff } from './logDiffMessages';
+import { describeGameAssist, describeGameResult } from './logMinigame';
 import {
   bodyName,
   cargoDeltas,
@@ -90,38 +91,12 @@ function describePirateLoss(entry: RawLogEntry): DescribedEntry {
   return made('pirates', `Pirates damaged the thrusters (−${energy} EN)`);
 }
 
-const isLanderRun = (entry: RawLogEntry): boolean => entry.fromPhase === 'MINING_PROBE_LANDER';
-
-function describeJamResult(entry: RawLogEntry, _p: unknown, names: LogNames): DescribedEntry {
-  if (isLanderRun(entry)) {
-    const landed = entry.toPhase === 'LANDED_MINING';
-    return made(
-      'exploration',
-      landed ? `Landed the probe on ${bodyName(entry, names)}` : 'The probe crashed on landing'
-    );
-  }
-  const jammed = entry.toPhase === 'IN_TRANSIT';
-  return made(
-    'pirates',
-    jammed ? 'Jammed the pirate signal' : 'The jammer failed; pirates closed in'
-  );
+function describeGameResultEntry(entry: RawLogEntry, _p: unknown, names: LogNames): DescribedEntry {
+  return describeGameResult(entry, names) ?? made('system', 'A minigame ended');
 }
 
-function describeD100Roll(entry: RawLogEntry): DescribedEntry {
-  const minigames = entry.stateDiff?.minigames?.next as
-    { lastAssist?: { roll: number; threshold: number; succeeded: boolean } | null } | undefined;
-  const rolled = minigames?.lastAssist;
-  if (isLanderRun(entry)) {
-    if (!rolled) return made('exploration', 'Rolled the d100');
-    const result = rolled.succeeded ? 'the probe landed' : 'the probe was lost';
-    return made(
-      'exploration',
-      `Rolled d100: ${rolled.roll} (needed ${rolled.threshold}+), ${result}`
-    );
-  }
-  if (!rolled) return made('pirates', 'Rolled the d100');
-  const verdict = rolled.succeeded ? 'the pirates let you go' : 'the pirates breached the hold';
-  return made('pirates', `Rolled d100: ${rolled.roll} (needed ${rolled.threshold}+), ${verdict}`);
+function describeD100Roll(entry: RawLogEntry, _p: unknown, names: LogNames): DescribedEntry {
+  return describeGameAssist(entry, names) ?? made('system', 'Rolled the d100');
 }
 
 const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
@@ -131,7 +106,7 @@ const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
   COMPLETE_CONTRACT: describeCompleteContract,
   ACKNOWLEDGE_PIRATE_LOSS: describePirateLoss,
   PIRATE_BREACH: () => made('pirates', 'Pirates breached the hold'),
-  MINIGAME_SUBMIT: describeJamResult,
+  MINIGAME_SUBMIT: describeGameResultEntry,
   MINIGAME_ASSIST: describeD100Roll,
   CANCEL_HOP: (e, _p, n) => made('travel', `Emergency drop: back at ${place(e, n)}`),
   ENTER_SPACEPORT: (e, _p, n) => made('travel', `Docked at ${place(e, n)} spaceport`),

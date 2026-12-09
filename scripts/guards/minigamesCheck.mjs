@@ -7,7 +7,7 @@ const LINT_PATHS = [
   'src/minigames',
   'src/game',
   'src/hooks/useMinigameRunner.ts',
-  'src/hooks/useLander*.ts',
+  'src/minigames/mining-probe-lander/ui',
   'src/test',
 ];
 const TEST_FILTERS = [

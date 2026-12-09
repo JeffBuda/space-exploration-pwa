@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
+import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 import { resolveHudStats, type HudStatsState } from './hudStats';
 
 function make(overrides: Partial<HudStatsState> = {}): HudStatsState {
   return {
     gamePhase: 'STAR_SYSTEM_HUB',
+    minigames: INITIAL_MINIGAMES,
     activeRoute: [],
     routeLegsDone: 0,
     activeHop: null,
@@ -67,12 +69,7 @@ describe('resolveHudStats', () => {
   });
 
   it('surfaces the body name only in phases where the ship is at that body', () => {
-    for (const phase of [
-      'ORBITING_BODY',
-      'LANDING_APPROACH',
-      'LANDED_MINING',
-      'MINING_PROBE_LANDER',
-    ]) {
+    for (const phase of ['ORBITING_BODY', 'LANDING_APPROACH', 'LANDED_MINING']) {
       expect(resolveHudStats(make({ gamePhase: phase as never }), 'Kepler b').bodyName).toBe(
         'Kepler b'
       );

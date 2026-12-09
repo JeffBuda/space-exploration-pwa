@@ -17,6 +17,7 @@
  * Runs are seeded (`FUZZ_SEED` overrides) so CI is reproducible; a failure
  * prints the counterexample and the fast-check seed/path to replay it.
  */
+import { assertValidDebugState } from '@/test/debugInvariants';
 import { afterAll, describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
@@ -71,6 +72,7 @@ function assertRouteContiguous(state: GameState): void {
 }
 
 function assertInvariants(state: GameState): void {
+  assertValidDebugState(state.debug);
   expect(Number.isInteger(state.credits), `credits integer (${state.credits})`).toBe(true);
   expect(state.credits, 'credits >= 0').toBeGreaterThanOrEqual(0);
   expect(Number.isFinite(state.currentEnergy), 'energy finite').toBe(true);
@@ -203,6 +205,7 @@ const FALLBACK_CONTRACT: ContractListing = {
   bidCredits: 100,
   depositCredits: 10,
 };
+const TUNABLE_PARAMS = ['tolerancePercent', 'gravityPercent', 'safeSpeedPercent'];
 const slotOf = ({ i }: Ctx): string => `slot-${(i.a % 3) + 1}`;
 const bare =
   <K extends ActionType>(type: K) =>
@@ -286,6 +289,7 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
     },
   }),
   MINIGAME_ASSIST: bare('MINIGAME_ASSIST'),
+  MINIGAME_ABORT: bare('MINIGAME_ABORT'),
   PIRATE_BREACH: bare('PIRATE_BREACH'),
   ACKNOWLEDGE_PIRATE_LOSS: (c) => ({
     type: 'ACKNOWLEDGE_PIRATE_LOSS',
@@ -345,6 +349,27 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   DEBUG_SET_ENERGY: ({ i, s }) => ({
     type: 'DEBUG_SET_ENERGY',
     payload: { energy: i.junk ? -i.b : i.b % (s.maxEnergy + 1) },
+  }),
+  DEBUG_SET_MINIGAME_PARAM: ({ i }) => ({
+    type: 'DEBUG_SET_MINIGAME_PARAM',
+    payload: {
+      kind: i.flag ? 'SIGNAL_JAMMER' : 'MINING_PROBE_LANDER',
+      paramId: i.junk ? 'no-such-param' : pick(TUNABLE_PARAMS, i.a, 'tolerancePercent'),
+      value: i.junk ? i.b / 7 - 100 : i.b - 500,
+    },
+  }),
+  DEBUG_RESET_MINIGAME_PARAMS: ({ i }) => ({
+    type: 'DEBUG_RESET_MINIGAME_PARAMS',
+    payload: i.junk
+      ? {}
+      : {
+          kind: i.flag ? 'SIGNAL_JAMMER' : 'MINING_PROBE_LANDER',
+          paramId: pick(TUNABLE_PARAMS, i.a, 'tolerancePercent'),
+        },
+  }),
+  DEBUG_START_MINIGAME: ({ i }) => ({
+    type: 'DEBUG_START_MINIGAME',
+    payload: { kind: i.flag ? 'SIGNAL_JAMMER' : 'MINING_PROBE_LANDER' },
   }),
 };
 

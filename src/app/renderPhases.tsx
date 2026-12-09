@@ -7,10 +7,9 @@ import { getPortMarket } from '@/lib/market';
 import { resolvePortHubBadges } from '@/app/portHub';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
-import { LanderContainer } from '@/app/LanderContainer';
-import { PirateEncounterContainer } from '@/app/PirateEncounterContainer';
+import { MINIGAME_UIS, describeLostLanding } from '@/minigames/ui.index';
 import { ambushStakes, lossTeaching } from '@/app/pirateView';
-import { describeLostLanding, isLanderContextFor } from '@/lib/landerView';
+import { MINIGAME_LOG_SINKS } from '@/game/minigameLogs';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
@@ -33,34 +32,40 @@ import {
   totalCargoUnits,
 } from '@/app/viewModels';
 
-export function renderPirateEncounter(state: GameState, dispatch: GameDispatch) {
-  const { active } = state.minigames;
-  if (!active) return null;
-  return (
-    <PirateEncounterContainer
-      key={active.key}
-      runKey={active.key}
-      stakes={ambushStakes(state.cargo)}
-      dispatch={dispatch}
-    />
-  );
-}
-
-export function renderLander(
+/** The game on the shared MINIGAME screen, picked by the active run's kind. */
+export function renderMinigame(
   state: GameState,
   dispatch: GameDispatch,
   bodyById: Record<string, CelestialBody>
 ) {
   const { active } = state.minigames;
-  if (!active) return null;
+  const ui = active ? lookup(MINIGAME_UIS, active.kind) : undefined;
+  if (!active || !ui) return null;
   const body = lookup(bodyById, state.selectedBodyId ?? '');
   return (
-    <LanderContainer
+    <ui.Container
       key={active.key}
+      kind={active.kind}
       runKey={active.key}
+      stakes={ambushStakes(state.cargo)}
+      dispatch={dispatch}
+      setup={active}
+      sink={MINIGAME_LOG_SINKS[active.practice ? 'PRACTICE' : 'LIVE']}
       bodyName={body?.name ?? 'Unknown body'}
       safety={body?.safety === 'unsafe' ? 'Unsafe' : 'Safe'}
-      dispatch={dispatch}
+    />
+  );
+}
+
+/** The dock under the game on the MINIGAME screen: the d100 alternative. */
+export function renderMinigameDock(state: GameState, dispatch: GameDispatch) {
+  const { active } = state.minigames;
+  const ui = active ? lookup(MINIGAME_UIS, active.kind) : undefined;
+  if (!ui) return undefined;
+  return (
+    <ui.Dock
+      onAcceptD100Roll={() => dispatch({ type: 'MINIGAME_ASSIST' })}
+      onAbort={() => dispatch({ type: 'MINIGAME_ABORT' })}
     />
   );
 }
@@ -188,7 +193,8 @@ function lostLandingNotice(state: GameState, bodyId: string): string | undefined
   const { lastResult, lastAssist } = state.minigames;
   if (
     lastResult?.kind !== 'MINING_PROBE_LANDER' ||
-    !isLanderContextFor(lastResult.context, bodyId)
+    lastResult.subject !== bodyId ||
+    lastResult.practice
   ) {
     return undefined;
   }

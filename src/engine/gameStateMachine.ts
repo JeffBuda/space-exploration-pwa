@@ -46,10 +46,13 @@ import {
 } from './gameStateMachine.transitions';
 import {
   INITIAL_MINIGAMES,
+  failActiveMinigame,
+  handleAbortLanding,
+  handleAdvanceLanding,
   handleMinigameAssist,
   handleMinigameSubmit,
 } from './gameStateMachine.minigames';
-import { handleAbortLanding, handleAdvanceLanding } from './gameStateMachine.lander';
+import { INITIAL_DEBUG, createDebugHandlers } from './gameStateMachine.minigameDebug';
 import type { EngineEnv } from './engineEnv';
 import {
   handleAcknowledgePirateLoss,
@@ -145,6 +148,7 @@ export function createInitialGameState(seed: string): GameState {
     descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
     minigames: INITIAL_MINIGAMES,
+    debug: INITIAL_DEBUG,
     miningProgressSeconds: 0,
   };
 }
@@ -166,9 +170,11 @@ function createHandlers(env: EngineEnv): HandlerTable {
     TRIGGER_PIRATE_AMBUSH: (state) => handleTriggerPirateAmbush(env, state),
     MINIGAME_SUBMIT: (state, action) => handleMinigameSubmit(env, state, action),
     MINIGAME_ASSIST: (state) => handleMinigameAssist(env, state),
+    MINIGAME_ABORT: (state) => failActiveMinigame(env, state),
     PIRATE_BREACH: (state) => handlePirateBreach(env, state),
     ADVANCE_LANDING: (state) => handleAdvanceLanding(env, state),
     ABORT_LANDING: (state) => handleAbortLanding(env, state),
+    ...createDebugHandlers(env),
   };
 }
 

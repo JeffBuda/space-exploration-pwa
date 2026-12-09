@@ -41,20 +41,25 @@ export function snapAxis(value: number, axis: Axis): number {
   return axis.min + Math.round((clamped - axis.min) / axis.step) * axis.step;
 }
 
-/** True when `value` is within the tolerance percentage of a positive `target`. */
-export function isWithinTolerance(value: number, target: number): boolean {
-  return target > 0 && Math.abs(value - target) * 100 <= target * SIGNAL_JAMMER.TOLERANCE_PERCENT;
+/** True when `value` is within `tolerancePercent` of a positive `target`. */
+export function isWithinTolerance(
+  value: number,
+  target: number,
+  tolerancePercent: number
+): boolean {
+  return target > 0 && Math.abs(value - target) * 100 <= target * tolerancePercent;
 }
 
 /** Per-axis lock state; nothing locks while the jammer is still flat. */
 export function jammerLocks(
   wave: JammerWave,
-  tuning: JammerWave & { readonly engaged: boolean }
+  tuning: JammerWave & { readonly engaged: boolean },
+  tolerancePercent: number
 ): JammerLocks {
   if (!tuning.engaged) return { frequency: false, period: false };
   return {
-    frequency: isWithinTolerance(tuning.frequencyTenths, wave.frequencyTenths),
-    period: isWithinTolerance(tuning.periodMs, wave.periodMs),
+    frequency: isWithinTolerance(tuning.frequencyTenths, wave.frequencyTenths, tolerancePercent),
+    period: isWithinTolerance(tuning.periodMs, wave.periodMs, tolerancePercent),
   };
 }
 
@@ -84,7 +89,7 @@ function stepTuning(
 ): JammerSimState {
   const tuned = input ? retune(state, input) : state;
   const step = state.step + 1;
-  const locks = jammerLocks(config.wave, tuned);
+  const locks = jammerLocks(config.wave, tuned, config.tolerancePercent);
   if (locks.frequency && locks.period) return { ...tuned, step, mode: 'JAMMED' };
   if (step >= JAMMER_MAX_STEPS) return { ...tuned, step, mode: 'TIMED_OUT' };
   return { ...tuned, step };

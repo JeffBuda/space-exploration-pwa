@@ -1,12 +1,12 @@
 import type { GameAction } from '@/engine/gameStateMachine';
 import type { ContractListing } from '@/engine/gameStateMachine.types';
-import type { MinigameKind, MinigameLog } from '@/engine/minigames/minigame.types';
+import type { MinigameKind, MinigameLog, RunSetup } from '@/engine/minigames/minigame.types';
 import type { StarNode } from '@/engine/mapTypes';
 import type { getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
 
 /** The exact winning log of a minigame attempt, handed to the bot by whoever runs it (D-041). */
 export interface MinigameOracles {
-  readonly solve: (kind: MinigameKind, key: string) => MinigameLog | undefined;
+  readonly solve: (kind: MinigameKind, key: string, setup?: RunSetup) => MinigameLog | undefined;
 }
 
 export interface Decision {

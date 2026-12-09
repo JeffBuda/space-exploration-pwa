@@ -18,6 +18,10 @@ const ABOVE_STARBOT = '^src/(hooks|components|app|stories|App\.tsx|main\.tsx)';
 const ENGINE_TYPES_AND_CONSTANTS = '^src/engine/((.+\.types)|mapTypes|constants)\.ts$';
 const MINIGAME_TREES = '(engine/minigames|minigames)';
 const KIT = `^src/${MINIGAME_TREES}/kit/`;
+/** Type and constants modules of both layouts: `x.types.ts` before the move, `<game>/types.ts` after it. */
+const TYPE_MODULES = `^src/${MINIGAME_TREES}/.+(\.|/)(types|constants)\.ts$`;
+/** A game's sim, `x.sim.ts` before the move and `<game>/sim.ts` after it. */
+const SIM_FILES = `^src/${MINIGAME_TREES}/.+(\.|/)sim\.ts$`;
 const PERSISTENCE = '^src/lib/(persistence|logStorage)';
 const NOT_LOCAL_CODE = [
   'npm',
@@ -52,14 +56,10 @@ module.exports = {
       severity: 'error',
       comment:
         'A minigame sim is a closed pure machine: it may import only the shared constants, type modules and the kit, so replay cannot depend on anything that varies by device or run. The path covers nested game folders and both trees (before and after the move to src/minigames).',
-      from: { path: `^src/${MINIGAME_TREES}/.+\.sim\.ts$`, pathNot: '\.test\.ts$' },
+      from: { path: SIM_FILES, pathNot: '\.test\.ts$' },
       to: {
         path: '^src/',
-        pathNot: [
-          '^src/engine/constants\.ts$',
-          `^src/${MINIGAME_TREES}/.+\.(types|constants)\.ts$`,
-          KIT,
-        ],
+        pathNot: ['^src/engine/constants\.ts$', TYPE_MODULES, KIT],
       },
     },
     {
@@ -70,14 +70,14 @@ module.exports = {
       from: { path: KIT, pathNot: '\.test\.ts$' },
       to: {
         path: '^src/',
-        pathNot: ['^src/engine/constants\.ts$', `^src/${MINIGAME_TREES}/.+\.types\.ts$`, KIT],
+        pathNot: ['^src/engine/constants\.ts$', TYPE_MODULES, KIT],
       },
     },
     {
       name: 'bindings-only-from-registry',
       severity: 'error',
       comment:
-        'Only the game list (src/minigames/index.ts) and the composition root import a game def. The listed files are known leaks that PRs D1 and D2 remove; do not add to the list.',
+        'Only the game list (src/minigames/index.ts) and the composition root import a game def.',
       from: {
         path: '^src/',
         pathNot: [
@@ -86,8 +86,6 @@ module.exports = {
           '^src/minigames/index\.ts$',
           '^src/game/',
           '^src/minigames/.+/def\.ts$',
-          '^src/engine/gameStateMachine\.lander\.ts$',
-          '^src/app/(LanderContainer|PirateEncounterContainer)\.tsx$',
         ],
       },
       to: { path: '^src/minigames/.+/def\.ts$' },
@@ -134,12 +132,62 @@ module.exports = {
       to: { path: '^src/game/' },
     },
     {
-      name: 'engine-not-minigames',
+      name: 'engine-closed-to-minigames',
       severity: 'error',
       comment:
-        'The engine is game-blind: it never imports src/minigames (its tests may, to run real games).',
-      from: { path: '^src/engine/', pathNot: '\.test\.tsx?$' },
+        'G-12: the engine, playkit, starbot, lib and components never import a game; only src/game, tests and stories may. Engine tests may import games to run them.',
+      from: { path: '^src/(engine|playkit|starbot|lib|components)/', pathNot: '\.test\.tsx?$' },
       to: { path: '^src/minigames/' },
+    },
+    {
+      name: 'minigame-host-only-lists',
+      severity: 'error',
+      comment: 'G-12: the generic host imports the two game lists, never a specific game slice.',
+      from: { path: '^src/minigames/host/', pathNot: '\.test\.tsx?$' },
+      to: {
+        path: '^src/minigames/',
+        pathNot: [
+          '^src/minigames/host/',
+          '^src/minigames/(ui\.)?index\.ts$',
+          '^src/minigames/kit/',
+        ],
+      },
+    },
+    {
+      name: 'minigame-slice-no-cross-game',
+      severity: 'error',
+      comment:
+        'G-13: a game slice (types, sim, def, ui) imports only the engine port, the kit and itself, never another game.',
+      from: {
+        path: '^src/minigames/([^/]+)/',
+        pathNot: ['^src/minigames/(kit|host)/', '\.test\.tsx?$'],
+      },
+      to: {
+        path: '^src/minigames/',
+        pathNot: ['^src/minigames/$1/', '^src/minigames/(kit|host)/'],
+      },
+    },
+    {
+      name: 'minigame-slice-no-react',
+      severity: 'error',
+      comment:
+        'G-13: a slice outside its ui/ folder (types, sim, def, constants) is pure: no React, components, hooks, app or stories.',
+      from: {
+        path: '^src/minigames/[^/]+/',
+        pathNot: ['^src/minigames/host/', '^src/minigames/[^/]+/ui/', '\.test\.tsx?$'],
+      },
+      to: { path: ['^src/(components|hooks|app|stories)/', 'node_modules/react'] },
+    },
+    {
+      name: 'minigame-slice-not-reducer',
+      severity: 'error',
+      comment:
+        'G-13: a game slice never imports the reducer or the composition root; its only write path is the action a container dispatches.',
+      from: { path: '^src/minigames/', pathNot: '\.test\.tsx?$' },
+      to: {
+        path: ['^src/game/', '^src/engine/gameStateMachine'],
+        pathNot: '\.types\.ts$',
+      },
     },
     {
       name: 'lib-not-upward',

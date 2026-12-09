@@ -2,7 +2,8 @@
  * Handler functions for install-gate, hub, market, transit, and pirate phases.
  * Each handler is pure and copy-on-write.
  */
-import { omitKey } from '@/lib/records';
+import { getPortMarket } from '@/lib/market';
+import { lookup, omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
 import { createScopedRng } from './codexNaming';
@@ -15,8 +16,8 @@ import { acknowledgeDiscovery, recordDiscovery } from './discovery';
 import { countDown } from './clock';
 import { isAmbushPending } from './pirates';
 import type { EngineEnv } from './engineEnv';
-import { INITIAL_MINIGAMES, beginMinigame } from './gameStateMachine.minigames';
-import { enterLander } from './gameStateMachine.lander';
+import { INITIAL_DEBUG } from './gameStateMachine.minigameDebug';
+import { INITIAL_MINIGAMES, enterLander } from './gameStateMachine.minigames';
 import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import {
   applyTick,
@@ -87,6 +88,7 @@ export function resetNewRun(state: GameState): GameState {
     descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
     minigames: INITIAL_MINIGAMES,
+    debug: INITIAL_DEBUG,
     miningProgressSeconds: 0,
   };
 }
@@ -211,6 +213,18 @@ export function handleLeaveMarket(state: GameState): GameState {
 
 // ── Spaceport market ─────────────────────────────────────────────────────────
 
+/** The port's real price for a trade, or undefined when the port does not quote this element. */
+function quotedTradePrice(
+  state: GameState,
+  direction: 'BUY' | 'SELL',
+  symbol: string,
+  atomicNumber: number
+): number | undefined {
+  const quote = lookup(getPortMarket(state.currentLocationId).prices, symbol);
+  if (quote?.atomicNumber !== atomicNumber) return undefined;
+  return direction === 'BUY' ? quote.ask : quote.bid;
+}
+
 export function handleExecuteTrade(state: GameState, action: GameAction): GameState {
   const { direction, symbol, quantity, price, atomicNumber } = (
     action as {
@@ -224,9 +238,9 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
     }
   ).payload;
   if (!Number.isFinite(quantity) || quantity <= 0) return state;
-  // Negative or non-finite prices would mint credits on BUY / drain them below
-  // zero on SELL; reject them outright so credits stay non-negative integers.
-  if (!Number.isFinite(price) || price < 0) return state;
+  // The engine prices the trade itself: the caller's price must equal the port quote,
+  // so a tampered price (including 0, negative or NaN) can never mint or drain credits.
+  if (price !== quotedTradePrice(state, direction, symbol, atomicNumber)) return state;
 
   const total = Math.floor(price * quantity);
   let next: GameState = { ...state };
@@ -331,16 +345,11 @@ export function handleTick(env: EngineEnv, state: GameState, action: GameAction)
     case 'LANDED_MINING':
       next = advanceMiningTime(next, deltaSeconds);
       break;
-    case 'PIRATE_ENCOUNTER':
-      next = state.minigames.active ? next : beginMinigame(env, next, 'SIGNAL_JAMMER');
-      break;
-    case 'MINING_PROBE_LANDER':
-      next = state.minigames.active ? next : enterLander(env, next);
-      break;
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
     case 'SPACEPORT_JOB_BOARD':
+    case 'MINIGAME':
     case 'PIRATE_LOSS':
     case 'CODEX_VICTORY':
     case 'INSTALL_GATE':

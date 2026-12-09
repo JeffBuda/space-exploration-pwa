@@ -378,10 +378,9 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
 
     // Launch and never touch a thruster: the probe falls and the flight is lost.
     await tap(page, launch);
-    await expect(page.getByText('Signal lost')).toBeVisible({ timeout: 30_000 });
-    await tap(page, page.getByRole('button', { name: 'Continue', exact: true }));
-
-    await expect(page.getByText(/Probe lost\./)).toBeVisible();
+    // The host submits the flight at the crash: no Continue tap, straight back to orbit with the notice.
+    await expect(page.getByText(/Probe lost\./)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
     expect(Math.round(await topHudEnergy(page))).toBeLessThanOrEqual(90);
     await expect.poll(() => topHudCredits(page)).toBe(300);
@@ -398,7 +397,7 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     page,
   }) => {
     const tracked = attachErrorTracking(page);
-    const state = unsafeOrbitSeed({ gamePhase: 'MINING_PROBE_LANDER', minigames: LANDER_RUN });
+    const state = unsafeOrbitSeed({ gamePhase: 'MINIGAME', minigames: LANDER_RUN });
     const { roll, succeeded } = LANDER_ASSIST;
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
@@ -418,7 +417,7 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     page,
   }) => {
     const tracked = attachErrorTracking(page);
-    const state = unsafeOrbitSeed({ gamePhase: 'MINING_PROBE_LANDER', minigames: LANDER_RUN });
+    const state = unsafeOrbitSeed({ gamePhase: 'MINIGAME', minigames: LANDER_RUN });
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await tap(page, page.getByRole('button', { name: 'Abort Landing' }));
@@ -616,7 +615,7 @@ const pirateDestId = getSecondNeighborId();
 const pirateOriginName = nodeName(pirateOriginId);
 
 const pirateSeed = buildSeedState({
-  gamePhase: 'PIRATE_ENCOUNTER',
+  gamePhase: 'MINIGAME',
   credits: 100,
   currentEnergy: 50,
   maxEnergy: 100,

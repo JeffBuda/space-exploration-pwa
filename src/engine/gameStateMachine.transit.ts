@@ -7,8 +7,7 @@ import type { EngineEnv } from './engineEnv';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
 import { skipSecondsForTier } from './tapCombo';
-import { beginMinigame, failActiveMinigame } from './gameStateMachine.minigames';
-import { enterLander } from './gameStateMachine.lander';
+import { beginForTrigger, enterLander, failActiveMinigame } from './gameStateMachine.minigames';
 import { applyArrivalDiscovery } from './starMapDiscovery';
 import { advanceRouteAfterArrival } from './routeEngine';
 import { isMultiHopRouteCompletion, recordArrivalMilestones } from './milestoneTracker';
@@ -133,12 +132,11 @@ export function handleTimeSkipClick(
     case 'LANDED_MINING':
       next = advanceMiningTime(next, skip);
       break;
-    case 'PIRATE_ENCOUNTER': // the ambush is fought with the jammer, not time-skips
+    case 'MINIGAME': // a game is played, not time-skipped
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
     case 'SPACEPORT_JOB_BOARD':
-    case 'MINING_PROBE_LANDER': // flown in the lander minigame, not time-skipped
     case 'PIRATE_LOSS':
     case 'CODEX_VICTORY':
     case 'INSTALL_GATE':
@@ -174,10 +172,10 @@ export function handleTriggerPirateAmbush(env: EngineEnv, state: GameState): Gam
   // Sol is pirate-immune; an ambush can only fire once per leg.
   if (hop.fromNodeId === 'sol') return state;
   if (state.ambushTriggeredThisLeg) return state;
-  return beginMinigame(
+  return beginForTrigger(
     env,
     learnAmbush({ ...state, ambushTriggeredThisLeg: true }, hop),
-    'SIGNAL_JAMMER'
+    'LANE_AMBUSH'
   );
 }
 

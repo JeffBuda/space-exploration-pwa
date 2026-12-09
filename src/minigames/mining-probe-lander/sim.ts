@@ -7,17 +7,13 @@ import { MINIGAME } from '@/engine/constants';
 import { LANDER } from './constants';
 import type { MinigameSim } from '@/engine/minigames/minigame.sim.types';
 import type { MinigameTransition } from '@/engine/minigames/minigame.types';
+import { roundDiv } from '@/minigames/kit/fixed';
 import type { LanderConfig, LanderInput, LanderMode, LanderSimState, LanderThrust } from './types';
 
 const SEGMENT_WIDTH = LANDER.WORLD_WIDTH / LANDER.SEGMENTS;
 /** Converts mm/s to milli-units per step: UNITS_PER_METER / STEPS_PER_SECOND = 11 / 300. */
 const POSITION_NUMERATOR = 11;
 const POSITION_DENOMINATOR = 300;
-
-/** `numerator / denominator` rounded to an integer, never negative zero. */
-function roundDiv(numerator: number, denominator: number): number {
-  return Math.round(numerator / denominator) + 0;
-}
 
 /** Surface height (milli-units) at world x, interpolated between terrain points. */
 export function terrainYAt(config: LanderConfig, x: number): number {

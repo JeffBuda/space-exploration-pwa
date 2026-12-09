@@ -6,6 +6,7 @@ import {
   withStateTransitionLogging,
 } from '@/engine/stateLogger';
 import { gameReducer } from '@/game/gameReducer';
+import { portQuote } from '@/test/portQuote';
 
 /** Deep-freeze a value so any reducer mutation throws in strict mode. */
 function deepFreeze<T>(value: T): T {
@@ -89,17 +90,18 @@ describe('stateLogger tick filtering', () => {
     const { reducer, entries } = collectEntries();
     const state = freshState({
       gamePhase: 'SPACEPORT_MARKET',
-      credits: 100,
+      credits: 1000,
       cargo: {},
       discoveredElementIds: [],
     });
+    const price = portQuote(state, 'Fe', 'BUY');
     reducer(state, {
       type: 'EXECUTE_TRADE',
-      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: 10, atomicNumber: 26 },
+      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price, atomicNumber: 26 },
     });
     expect(entries).toHaveLength(1);
     expect(entries[0].action.type).toBe('EXECUTE_TRADE');
-    expect(entries[0].stateDiff.credits).toEqual({ prev: 100, next: 70 });
+    expect(entries[0].stateDiff.credits).toEqual({ prev: 1000, next: 1000 - 3 * price });
     expect(entries[0].stateDiff.cargo).toEqual({
       prev: { units: 0, keys: [], items: {} },
       next: { units: 3, keys: ['Fe'], items: { Fe: 3 } },
@@ -230,7 +232,13 @@ describe('gameplay generates state-transition logs', () => {
     state = reducer(state, { type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } });
     state = reducer(state, {
       type: 'EXECUTE_TRADE',
-      payload: { direction: 'BUY', symbol: 'Fe', quantity: 2, price: 10, atomicNumber: 26 },
+      payload: {
+        direction: 'BUY',
+        symbol: 'Fe',
+        quantity: 2,
+        price: portQuote(state, 'Fe', 'BUY'),
+        atomicNumber: 26,
+      },
     });
     state = reducer(state, { type: 'BACK_TO_SYSTEM' });
     state = reducer(state, {

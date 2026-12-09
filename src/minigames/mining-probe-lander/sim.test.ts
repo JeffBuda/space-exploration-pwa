@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { deepFreeze } from '@/test/deepFreeze';
 import { LANDER } from './constants';
-import { landerConfigFor } from './def';
+import { landerConfigFor } from './config';
 import { LANDER_MAX_STEPS, LANDER_SIM, landerAltitudeMeters, terrainYAt } from './sim';
 import type { LanderConfig, LanderSimState } from './types';
 import { replay } from '@/engine/minigames/replay';

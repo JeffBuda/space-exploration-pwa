@@ -1,0 +1,90 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import type { MinigameDebugGame, MinigameDebugProps } from '@/lib/minigameDebug.types';
+import { MinigameDebugPanel } from './MinigameDebugPanel';
+
+const lander = (tuned: boolean, value = 100): MinigameDebugGame => ({
+  kind: 'MINING_PROBE_LANDER',
+  title: 'Mining Probe Lander',
+  tuned,
+  params: [
+    {
+      id: 'gravityPercent',
+      label: 'Gravity',
+      unit: '%',
+      min: 50,
+      max: 300,
+      default: 100,
+      value,
+      effect: 'Higher pulls the probe down harder.',
+    },
+  ],
+});
+
+const prepare = vi.fn(() => Promise.resolve(new File(['{}'], 'minigame-x.json')));
+
+function setup(games: readonly MinigameDebugGame[]) {
+  const props: MinigameDebugProps = {
+    games,
+    onSetParam: vi.fn(),
+    onReset: vi.fn(),
+    prepareExport: prepare,
+  };
+  render(<MinigameDebugPanel {...props} />);
+  return props;
+}
+
+describe('MinigameDebugPanel', () => {
+  it('renders nothing without games', () => {
+    const { container } = render(
+      <MinigameDebugPanel
+        games={[]}
+        onSetParam={vi.fn()}
+        onReset={vi.fn()}
+        prepareExport={prepare}
+      />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows one stepper per parameter, at the current value, with its range and effect', () => {
+    setup([lander(false, 140)]);
+    expect(screen.getByLabelText('Mining Probe Lander: Gravity (%)')).toHaveValue(140);
+    expect(
+      screen.getByText('Higher pulls the probe down harder. Range 50 to 300, default 100.')
+    ).toBeInTheDocument();
+  });
+
+  it('reports a changed value with the game and parameter it belongs to', async () => {
+    const props = setup([lander(false)]);
+    await userEvent.click(screen.getByRole('button', { name: 'Increment' }));
+    expect(props.onSetParam).toHaveBeenCalledWith('MINING_PROBE_LANDER', 'gravityPercent', 101);
+  });
+
+  it('badges a tuned game and resets it', async () => {
+    const props = setup([lander(true, 150)]);
+    expect(screen.getByText('Tuned')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Reset Mining Probe Lander' }));
+    expect(props.onReset).toHaveBeenCalledWith('MINING_PROBE_LANDER');
+  });
+
+  it('shows no badge and a disabled reset for a game at its defaults', () => {
+    setup([lander(false)]);
+    expect(screen.queryByText('Tuned')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reset Mining Probe Lander' })).toBeDisabled();
+  });
+});
+
+describe('the export button of a game', () => {
+  it('appears for any game in the list, with no per-game UI', () => {
+    const fake: MinigameDebugGame = { ...lander(false), kind: 'SIGNAL_JAMMER', title: 'Fake Game' };
+    setup([lander(false), fake]);
+    expect(
+      screen.getByRole('button', { name: 'Export Minigame Fake Game logs' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Export Minigame Mining Probe Lander logs' })
+    ).toBeInTheDocument();
+  });
+});

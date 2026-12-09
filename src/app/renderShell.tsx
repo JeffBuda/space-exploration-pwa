@@ -14,6 +14,8 @@ import { resolveHudStats } from '@/lib/hudStats';
 import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
 import { type HubView } from '@/app/shellTypes';
 import { buildHintSources, buildWhereNext, hintedElementIds } from '@/app/codexView';
+import { minigameLogOf } from '@/game/minigamePresentation';
+import { minigameDebugProps } from '@/app/minigameDebug';
 import { buildLogEntries, cargoSlots, resolveShellHudTitle } from '@/app/viewModels';
 
 export function renderShell(
@@ -98,7 +100,7 @@ export function renderShell(
           // no IndexedDB await during render), worded with the run's system and body names.
           logEntries: buildLogEntries(
             debug?.getLogSnapshotSync().entries ?? [],
-            createLogNames(state.universeNodes, state.universeBodies)
+            createLogNames(state.universeNodes, state.universeBodies, minigameLogOf)
           ),
           game: gameTabProps,
           nodes: mapNodes,
@@ -126,6 +128,7 @@ export function renderShell(
           onSetCredits: handleSetCredits,
           energy: currentEnergy,
           onSetEnergy: handleSetEnergy,
+          minigameDebug: minigameDebugProps(state, dispatch),
         }}
       >
         {children}

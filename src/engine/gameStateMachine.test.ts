@@ -23,6 +23,7 @@ import { cycleDurationForRarity } from '@/lib/game';
 import { crashProbe, landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
 import { gameReducer } from '@/game/gameReducer';
+import { portQuote } from '@/test/portQuote';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -374,15 +375,16 @@ describe('SPACEPORT_MARKET', () => {
   it('EXECUTE_TRADE BUY deducts credits, adds cargo, logs discovery', () => {
     const state = freshState({
       gamePhase: 'SPACEPORT_MARKET',
-      credits: 100,
+      credits: 1000,
       cargo: {},
       discoveredElementIds: [],
     });
+    const price = portQuote(state, 'Fe', 'BUY');
     const result = gameReducer(state, {
       type: 'EXECUTE_TRADE',
-      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: 10, atomicNumber: 26 },
+      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price, atomicNumber: 26 },
     });
-    expect(result.credits).toBe(70);
+    expect(result.credits).toBe(1000 - 3 * price);
     expect(result.cargo).toEqual({ Fe: 3 });
     expect(result.discoveredElementIds).toEqual([26]);
     expect(result.gamePhase).toBe('SPACEPORT_MARKET');
@@ -392,7 +394,13 @@ describe('SPACEPORT_MARKET', () => {
     const state = freshState({ gamePhase: 'SPACEPORT_MARKET', credits: 5, cargo: {} });
     const result = gameReducer(state, {
       type: 'EXECUTE_TRADE',
-      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: 10, atomicNumber: 26 },
+      payload: {
+        direction: 'BUY',
+        symbol: 'Fe',
+        quantity: 3,
+        price: portQuote(state, 'Fe', 'BUY'),
+        atomicNumber: 26,
+      },
     });
     expect(result).toBe(state);
     expect(result.cargo).toEqual({});
@@ -405,11 +413,12 @@ describe('SPACEPORT_MARKET', () => {
       cargo: { Fe: 5 },
       discoveredElementIds: [],
     });
+    const price = portQuote(state, 'Fe', 'SELL');
     const result = gameReducer(state, {
       type: 'EXECUTE_TRADE',
-      payload: { direction: 'SELL', symbol: 'Fe', quantity: 2, price: 10, atomicNumber: 26 },
+      payload: { direction: 'SELL', symbol: 'Fe', quantity: 2, price, atomicNumber: 26 },
     });
-    expect(result.credits).toBe(120);
+    expect(result.credits).toBe(100 + 2 * price);
     expect(result.cargo).toEqual({ Fe: 3 });
   });
 
@@ -417,7 +426,13 @@ describe('SPACEPORT_MARKET', () => {
     const state = freshState({ gamePhase: 'SPACEPORT_MARKET', credits: 100, cargo: { Fe: 1 } });
     const result = gameReducer(state, {
       type: 'EXECUTE_TRADE',
-      payload: { direction: 'SELL', symbol: 'Fe', quantity: 5, price: 10, atomicNumber: 26 },
+      payload: {
+        direction: 'SELL',
+        symbol: 'Fe',
+        quantity: 5,
+        price: portQuote(state, 'Fe', 'SELL'),
+        atomicNumber: 26,
+      },
     });
     expect(result).toBe(state);
     expect(result.credits).toBe(100);
@@ -515,18 +530,18 @@ describe('IN_TRANSIT', () => {
     });
     expect(gameReducer(fromSol, { type: 'TRIGGER_PIRATE_AMBUSH' }).gamePhase).toBe('IN_TRANSIT');
 
-    // From non-Sol → PIRATE_ENCOUNTER
+    // From non-Sol → MINIGAME
     const fromElsewhere = transitState({
       currentLocationId: 'alpha',
       activeHop: hop('alpha', 'beta', 30, 5),
     });
     const result = gameReducer(fromElsewhere, { type: 'TRIGGER_PIRATE_AMBUSH' });
-    expect(result.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(result.gamePhase).toBe('MINIGAME');
     expect(result.ambushTriggeredThisLeg).toBe(true);
 
     // Already triggered this leg → no-op
     const again = gameReducer(result, { type: 'TRIGGER_PIRATE_AMBUSH' });
-    expect(again.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(again.gamePhase).toBe('MINIGAME');
   });
 
   it('does not mutate input state on CANCEL_HOP', () => {
@@ -538,12 +553,12 @@ describe('IN_TRANSIT', () => {
   });
 });
 
-// ── PIRATE_ENCOUNTER ─────────────────────────────────────────────────────────
+// ── MINIGAME (Signal Jammer) ─────────────────────────────────────────────────────────
 
-describe('PIRATE_ENCOUNTER', () => {
+describe('MINIGAME (Signal Jammer)', () => {
   const encounter = (overrides: Partial<GameState> = {}) =>
     freshState({
-      gamePhase: 'PIRATE_ENCOUNTER',
+      gamePhase: 'MINIGAME',
       activeHop: hop('alpha', 'beta', 30, 5),
       minigames: {
         attempts: {},
@@ -590,7 +605,7 @@ describe('PIRATE_ENCOUNTER', () => {
       type: 'TICK',
       payload: { deltaMs: 30000, deltaSeconds: 30 },
     });
-    expect(result.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(result.gamePhase).toBe('MINIGAME');
     expect(result.minigames.active).toEqual(state.minigames.active);
   });
 
@@ -755,10 +770,10 @@ describe('ORBITING_BODY', () => {
 // ── LANDING_APPROACH ─────────────────────────────────────────────────────────
 
 describe('LANDING_APPROACH', () => {
-  it('ADVANCE_LANDING → MINING_PROBE_LANDER with a seeded run', () => {
+  it('ADVANCE_LANDING → the Lander on MINIGAME with a seeded run', () => {
     const state = freshState({ gamePhase: 'LANDING_APPROACH' });
     const result = gameReducer(state, { type: 'ADVANCE_LANDING' });
-    expect(result.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(result.gamePhase).toBe('MINIGAME');
     expect(result.minigames.active).toMatchObject({ kind: 'MINING_PROBE_LANDER', attempt: 1 });
   });
 
@@ -1208,7 +1223,7 @@ describe('Slice 3 end-to-end planetary flow', () => {
 
     // ── Safe landing → LANDED_MINING ──
     state = gameReducer(state, { type: 'ADVANCE_LANDING' });
-    expect(state.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(state.gamePhase).toBe('MINIGAME');
     state = landProbe(state);
     expect(state.gamePhase).toBe('LANDED_MINING');
 
@@ -1237,7 +1252,7 @@ describe('Slice 3 end-to-end planetary flow', () => {
 
     // ── A crashed landing → back to orbit, cargo kept ──
     state = gameReducer(state, { type: 'ADVANCE_LANDING' });
-    expect(state.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(state.gamePhase).toBe('MINIGAME');
     state = crashProbe(state);
     expect(state.gamePhase).toBe('ORBITING_BODY');
     expect(state.cargo).toEqual({ Fe: 1 });
@@ -1262,19 +1277,21 @@ describe('Slice 2 end-to-end flow', () => {
     state = gameReducer(state, { type: 'ENTER_MARKET' });
     expect(state.gamePhase).toBe('SPACEPORT_MARKET');
 
+    const buyPrice = portQuote(state, 'Fe', 'BUY');
     state = gameReducer(state, {
       type: 'EXECUTE_TRADE',
-      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: 10, atomicNumber: 26 },
+      payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: buyPrice, atomicNumber: 26 },
     });
-    expect(state.credits).toBe(170);
+    expect(state.credits).toBe(200 - 3 * buyPrice);
     expect(state.cargo).toEqual({ Fe: 3 });
     expect(state.discoveredElementIds).toEqual([26]);
 
+    const sellPrice = portQuote(state, 'Fe', 'SELL');
     state = gameReducer(state, {
       type: 'EXECUTE_TRADE',
-      payload: { direction: 'SELL', symbol: 'Fe', quantity: 1, price: 14, atomicNumber: 26 },
+      payload: { direction: 'SELL', symbol: 'Fe', quantity: 1, price: sellPrice, atomicNumber: 26 },
     });
-    expect(state.credits).toBe(184);
+    expect(state.credits).toBe(200 - 3 * buyPrice + sellPrice);
     expect(state.cargo).toEqual({ Fe: 2 });
 
     state = gameReducer(state, { type: 'LEAVE_MARKET' });

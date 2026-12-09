@@ -67,7 +67,7 @@ export const SESSION_INTENTS: Readonly<Record<SessionKey, LedgerEntry>> = {
     risk: 'risky',
     examples: ['abandon run', 'give up', 'yield'],
     speechTemplate: () => speak('Abandon the run and take the loss.'),
-    legal: (obs) => obs.activeMinigame !== null || inPhase(obs, 'PIRATE_ENCOUNTER'),
+    legal: (obs) => obs.activeMinigame !== null || inPhase(obs, 'MINIGAME'),
     plan: () => [{ type: 'PIRATE_BREACH' }],
   },
   CONTINUE_ENDLESS_MODE: {

@@ -28,6 +28,8 @@ import { landerContext } from '@/minigames/mining-probe-lander/def';
 import { MINIGAME_DEFS } from '@/minigames';
 import { crashProbe, landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
+import { assertValidDebugState } from '@/test/debugInvariants';
+import { portQuote } from '@/test/portQuote';
 import { FULL_PERIODIC_ELEMENTS } from './universeElements';
 import { generateUniverseFromSeed, type CelestialBody } from './universeGenerator';
 import {
@@ -56,11 +58,10 @@ const PHASE_TABLE: Record<GamePhase, true> = {
   SPACEPORT_MARKET: true,
   SPACEPORT_JOB_BOARD: true,
   IN_TRANSIT: true,
-  PIRATE_ENCOUNTER: true,
   PIRATE_LOSS: true,
   ORBITING_BODY: true,
   LANDING_APPROACH: true,
-  MINING_PROBE_LANDER: true,
+  MINIGAME: true,
   LANDED_MINING: true,
   CODEX_VICTORY: true,
 };
@@ -92,6 +93,7 @@ const hasDuplicates = (items: readonly unknown[]): boolean => new Set(items).siz
 
 function assertInvariants(state: GameState, label: string): void {
   const ctx = `[${label}]`;
+  assertValidDebugState(state.debug);
   expect(ALL_PHASES, `${ctx} valid gamePhase`).toContain(state.gamePhase);
   expect(Number.isInteger(state.credits), `${ctx} credits integer`).toBe(true);
   expect(state.credits, `${ctx} credits >= 0`).toBeGreaterThanOrEqual(0);
@@ -263,8 +265,8 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
   SPACEPORT_MARKET: make({ gamePhase: 'SPACEPORT_MARKET', cargo: { Fe: 4 }, credits: 50 }),
   SPACEPORT_JOB_BOARD: make({ gamePhase: 'SPACEPORT_JOB_BOARD', cargo: { Fe: 4 }, credits: 50 }),
   IN_TRANSIT: transit({ cargo: { Fe: 4 }, credits: 50 }),
-  PIRATE_ENCOUNTER: transit({
-    gamePhase: 'PIRATE_ENCOUNTER',
+  MINIGAME: transit({
+    gamePhase: 'MINIGAME',
     currentLocationId: NODE_A,
     activeHop: hop(NODE_A, NODE_B),
     activeRoute: [NODE_B],
@@ -273,7 +275,12 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
     credits: 50,
     minigames: {
       ...INITIAL_MINIGAMES,
-      active: { kind: 'SIGNAL_JAMMER', key: 'invariants::jammer::1', attempt: 1 },
+      active: {
+        kind: 'SIGNAL_JAMMER',
+        key: 'invariants::jammer::1',
+        attempt: 1,
+        traits: MINIGAME_DEFS.SIGNAL_JAMMER.traits,
+      },
     },
   }),
   PIRATE_LOSS: transit({
@@ -287,23 +294,6 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
   }),
   ORBITING_BODY: orbiting({ cargo: { Fe: 4 }, credits: 50 }),
   LANDING_APPROACH: landing({ cargo: { Fe: 4 }, credits: 50 }),
-  MINING_PROBE_LANDER: make({
-    gamePhase: 'MINING_PROBE_LANDER',
-    currentLocationId: UNSAFE.systemId,
-    selectedBodyId: UNSAFE.body.id,
-    scannedBodyIds: [UNSAFE.body.id],
-    cargo: { Fe: 4 },
-    credits: 50,
-    minigames: {
-      ...INITIAL_MINIGAMES,
-      active: {
-        kind: 'MINING_PROBE_LANDER',
-        key: 'invariants::lander::1',
-        attempt: 1,
-        context: landerContext(UNSAFE.body.id, UNSAFE.body),
-      },
-    },
-  }),
   LANDED_MINING: mining({ cargo: { Fe: 4 }, credits: 50 }),
   CODEX_VICTORY: make({
     gamePhase: 'CODEX_VICTORY',
@@ -312,6 +302,27 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
     credits: 50,
   }),
 };
+
+/** A landing in flight: the Lander on the MINIGAME phase, next to the Jammer in PHASE_STATES. */
+const LANDER_STATE = make({
+  gamePhase: 'MINIGAME',
+  currentLocationId: UNSAFE.systemId,
+  selectedBodyId: UNSAFE.body.id,
+  scannedBodyIds: [UNSAFE.body.id],
+  cargo: { Fe: 4 },
+  credits: 50,
+  minigames: {
+    ...INITIAL_MINIGAMES,
+    active: {
+      kind: 'MINING_PROBE_LANDER',
+      key: 'invariants::lander::1',
+      attempt: 1,
+      context: landerContext(UNSAFE.body.id, UNSAFE.body),
+      subject: UNSAFE.body.id,
+      traits: MINIGAME_DEFS.MINING_PROBE_LANDER.traits,
+    },
+  },
+});
 
 /** One representative, valid payload per action (typed exhaustively). */
 const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
@@ -357,6 +368,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   TRIGGER_PIRATE_AMBUSH: { type: 'TRIGGER_PIRATE_AMBUSH' },
   MINIGAME_SUBMIT: { type: 'MINIGAME_SUBMIT', payload: { log: { steps: 0, events: [] } } },
   MINIGAME_ASSIST: { type: 'MINIGAME_ASSIST' },
+  MINIGAME_ABORT: { type: 'MINIGAME_ABORT' },
   PIRATE_BREACH: { type: 'PIRATE_BREACH' },
   ACKNOWLEDGE_PIRATE_LOSS: {
     type: 'ACKNOWLEDGE_PIRATE_LOSS',
@@ -390,6 +402,12 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   ACK_DISCOVERY: { type: 'ACK_DISCOVERY' },
   DEBUG_SET_CREDITS: { type: 'DEBUG_SET_CREDITS', payload: { credits: 12345 } },
   DEBUG_SET_ENERGY: { type: 'DEBUG_SET_ENERGY', payload: { energy: 50 } },
+  DEBUG_SET_MINIGAME_PARAM: {
+    type: 'DEBUG_SET_MINIGAME_PARAM',
+    payload: { kind: 'SIGNAL_JAMMER', paramId: 'tolerancePercent', value: 20 },
+  },
+  DEBUG_RESET_MINIGAME_PARAMS: { type: 'DEBUG_RESET_MINIGAME_PARAMS', payload: {} },
+  DEBUG_START_MINIGAME: { type: 'DEBUG_START_MINIGAME', payload: { kind: 'SIGNAL_JAMMER' } },
 };
 const ALL_ACTION_TYPES = Object.keys(SAMPLE_ACTIONS) as ActionType[];
 
@@ -445,9 +463,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (46 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(46);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(46);
+  it('the action table covers the whole GameAction union (50 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(50);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(50);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -496,7 +514,7 @@ describe('GamePhase reachability (all 13 phases)', () => {
     s = go(s, { type: 'APPROACH_LANDING' });
     expect(s.gamePhase).toBe('LANDING_APPROACH');
     s = go(s, { type: 'ADVANCE_LANDING' });
-    expect(s.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(s.gamePhase).toBe('MINIGAME');
     s = record(landProbe(s));
     expect(s.gamePhase).toBe('LANDED_MINING');
     s = go(s, mine(3, 26));
@@ -506,7 +524,7 @@ describe('GamePhase reachability (all 13 phases)', () => {
     // A crashed landing returns the probe to orbit
     s = go(s, { type: 'APPROACH_LANDING' });
     s = go(s, { type: 'ADVANCE_LANDING' });
-    expect(s.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(s.gamePhase).toBe('MINIGAME');
     s = record(crashProbe(s));
     expect(s.gamePhase).toBe('ORBITING_BODY');
 
@@ -523,7 +541,7 @@ describe('GamePhase reachability (all 13 phases)', () => {
     s = go(s, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NODE_B } });
     s = go(s, { type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 } });
     s = go(s, { type: 'TRIGGER_PIRATE_AMBUSH' });
-    expect(s.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(s.gamePhase).toBe('MINIGAME');
     s = go(s, { type: 'PIRATE_BREACH' });
     expect(s.gamePhase).toBe('PIRATE_LOSS');
     s = go(s, {
@@ -546,35 +564,44 @@ describe('GamePhase reachability (all 13 phases)', () => {
     expect(state.gamePhase).toBe(phase);
     assertInvariants(state, `constructed ${phase}`);
   });
+
+  it('a constructed landing run satisfies every invariant', () => {
+    assertInvariants(LANDER_STATE, 'constructed landing');
+  });
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
 // 2. Phase × Action matrix — no action may corrupt phase or numeric fields
 // ═════════════════════════════════════════════════════════════════════════════
 
-describe('phase × action matrix (520 combinations)', () => {
-  const cases = ALL_PHASES.flatMap((phase) =>
-    ALL_ACTION_TYPES.map((type) => [phase, type] as const)
+describe('phase × action matrix (every phase and the landing, every action)', () => {
+  const scenarios: readonly (readonly [string, GameState])[] = [
+    ...ALL_PHASES.map((phase) => [phase, PHASE_STATES[phase]] as const),
+    ['LANDER_RUN', LANDER_STATE],
+  ];
+  const cases = scenarios.flatMap(([name, state]) =>
+    ALL_ACTION_TYPES.map((type) => [name, type, state] as const)
   );
 
-  it.each(cases)('%s + %s keeps invariants, is pure and deterministic', (phase, type) => {
-    const state = PHASE_STATES[phase];
+  it.each(cases)('%s + %s keeps invariants, is pure and deterministic', (_name, type, state) => {
     const action = SAMPLE_ACTIONS[type];
     const a = reduce(state, action);
     const b = reduce(state, action);
     expect(a).toEqual(b);
   });
 
-  it.each(cases)('%s + %s never touches maxEnergy or the generated bodies', (phase, type) => {
-    const state = PHASE_STATES[phase];
-    const next = reduce(state, SAMPLE_ACTIONS[type]);
-    expect(next.maxEnergy).toBe(state.maxEnergy);
-    if (type !== 'RESET_NEW_RUN') {
-      expect(next.universeBodies).toBe(state.universeBodies);
-      expect(next.universeEdges).toBe(state.universeEdges);
-      expect(next.originalSeed).toBe(state.originalSeed);
+  it.each(cases)(
+    '%s + %s never touches maxEnergy or the generated bodies',
+    (_name, type, state) => {
+      const next = reduce(state, SAMPLE_ACTIONS[type]);
+      expect(next.maxEnergy).toBe(state.maxEnergy);
+      if (type !== 'RESET_NEW_RUN') {
+        expect(next.universeBodies).toBe(state.universeBodies);
+        expect(next.universeEdges).toBe(state.universeEdges);
+        expect(next.originalSeed).toBe(state.originalSeed);
+      }
     }
-  });
+  );
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -778,80 +805,131 @@ describe('market navigation', () => {
 describe('EXECUTE_TRADE', () => {
   const market = (o: Partial<GameState> = {}) =>
     make({ gamePhase: 'SPACEPORT_MARKET', credits: 100, cargo: {}, ...o });
+  const rich = (o: Partial<GameState> = {}) => market({ credits: 1_000_000, ...o });
+  const buy = (state: GameState, quantity: number, symbol = 'Fe', atomicNumber = 26) =>
+    run(state, trade('BUY', quantity, portQuote(state, symbol, 'BUY'), symbol, atomicNumber));
+  const sell = (state: GameState, quantity: number, symbol = 'Fe', atomicNumber = 26) =>
+    run(state, trade('SELL', quantity, portQuote(state, symbol, 'SELL'), symbol, atomicNumber));
+  const expectRejected = (state: GameState, action: GameAction) => {
+    const r = run(state, action);
+    expect(r).toBe(state);
+    expect(r.credits).toBe(state.credits);
+    expect(r.cargo).toEqual(state.cargo);
+  };
 
-  it('BUY: spends whole credits, adds cargo and logs the discovery', () => {
-    const r = run(market(), trade('BUY', 3, 10));
-    expect(r.credits).toBe(70);
+  it('BUY: pays the port ask, adds cargo and logs the discovery', () => {
+    const state = rich();
+    const r = buy(state, 3);
+    expect(r.credits).toBe(state.credits - 3 * portQuote(state, 'Fe', 'BUY'));
     expect(r.cargo).toEqual({ Fe: 3 });
     expect(r.discoveredElementIds).toEqual([26]);
     expect(r.gamePhase).toBe('SPACEPORT_MARKET');
   });
 
   it('BUY: stacks onto existing cargo and never double-logs a discovery', () => {
-    const r = run(market({ cargo: { Fe: 2 }, discoveredElementIds: [26] }), trade('BUY', 1, 10));
+    const r = buy(rich({ cargo: { Fe: 2 }, discoveredElementIds: [26] }), 1);
     expect(r.cargo).toEqual({ Fe: 3 });
     expect(r.discoveredElementIds).toEqual([26]);
   });
 
-  it('BUY: fractional price·quantity is floored so credits stay integers', () => {
-    const r = run(market(), trade('BUY', 3, 3.5)); // floor(10.5) = 10
-    expect(r.credits).toBe(90);
-    expect(Number.isInteger(r.credits)).toBe(true);
+  it('BUY: refuses when the hold cannot cover the ask', () => {
+    const state = market({ credits: 0 });
+    expectRejected(state, trade('BUY', 1, portQuote(state, 'Fe', 'BUY')));
   });
 
-  it('BUY: spending every credit is allowed (boundary), overspending is rejected', () => {
-    expect(run(market(), trade('BUY', 10, 10)).credits).toBe(0);
-    const state = market();
-    expect(run(state, trade('BUY', 10, 10.1))).toBe(state); // total 101 > 100
+  it('BUY: spending every credit is allowed (boundary), one credit short is rejected', () => {
+    const exact = 10 * portQuote(rich(), 'Fe', 'BUY');
+    expect(buy(market({ credits: exact }), 10).credits).toBe(0);
+    expectRejected(
+      market({ credits: exact - 1 }),
+      trade('BUY', 10, portQuote(rich(), 'Fe', 'BUY'))
+    );
   });
 
   it.each([0, -1])('rejects quantity %s for BUY and SELL', (quantity) => {
     const state = market({ cargo: { Fe: 5 } });
-    expect(run(state, trade('BUY', quantity, 10))).toBe(state);
-    expect(run(state, trade('SELL', quantity, 10))).toBe(state);
+    expect(buy(state, quantity)).toBe(state);
+    expect(sell(state, quantity)).toBe(state);
   });
 
-  it('SELL: credits the floored total and decrements cargo', () => {
-    const r = run(market({ cargo: { Fe: 5 } }), trade('SELL', 2, 7.5)); // floor(15)
-    expect(r.credits).toBe(115);
+  it('SELL: credits the port bid and decrements cargo', () => {
+    const state = market({ cargo: { Fe: 5 } });
+    const r = sell(state, 2);
+    expect(r.credits).toBe(state.credits + 2 * portQuote(state, 'Fe', 'SELL'));
     expect(r.cargo).toEqual({ Fe: 3 });
   });
 
   it('SELL: removes the cargo key entirely when the stack hits zero', () => {
-    const r = run(market({ cargo: { Fe: 2, Au: 1 } }), trade('SELL', 2, 5));
+    const r = sell(market({ cargo: { Fe: 2, Au: 1 } }), 2);
     expect(r.cargo).toEqual({ Au: 1 });
     expect('Fe' in r.cargo).toBe(false);
   });
 
   it('SELL: rejects selling more than held or an element not in the hold', () => {
     const state = market({ cargo: { Fe: 1 } });
-    expect(run(state, trade('SELL', 2, 5))).toBe(state);
-    expect(run(state, trade('SELL', 1, 5, 'Au', 79))).toBe(state);
+    expect(sell(state, 2)).toBe(state);
+    expect(sell(state, 1, 'Au', 79)).toBe(state);
   });
 
   it('SELL: does not log discoveries', () => {
-    const r = run(market({ cargo: { Fe: 1 } }), trade('SELL', 1, 5));
+    const r = sell(market({ cargo: { Fe: 1 } }), 1);
     expect(r.discoveredElementIds).toEqual([]);
   });
 
   it('BUY of the 118th element → CODEX_VICTORY when !endlessMode', () => {
-    const r = run(market({ discoveredElementIds: range(1, 117) }), trade('BUY', 1, 1, 'Og', 118));
+    const r = buy(rich({ discoveredElementIds: range(1, 117) }), 1, 'Og', 118);
     expect(r.gamePhase).toBe('CODEX_VICTORY');
     expect(r.discoveredElementIds).toHaveLength(TOTAL_CODEX_ELEMENTS);
   });
 
   it('BUY of the 117th element does not end the run', () => {
-    const r = run(market({ discoveredElementIds: range(1, 116) }), trade('BUY', 1, 1, 'Ts', 117));
+    const r = buy(rich({ discoveredElementIds: range(1, 116) }), 1, 'Ts', 117);
     expect(r.gamePhase).toBe('SPACEPORT_MARKET');
   });
 
   it('BUY of the 118th element stays in SPACEPORT_MARKET when endlessMode', () => {
-    const r = run(
-      market({ endlessMode: true, discoveredElementIds: range(1, 117) }),
-      trade('BUY', 1, 1, 'Og', 118)
-    );
+    const r = buy(rich({ endlessMode: true, discoveredElementIds: range(1, 117) }), 1, 'Og', 118);
     expect(r.gamePhase).toBe('SPACEPORT_MARKET');
     expect(r.discoveredElementIds).toHaveLength(TOTAL_CODEX_ELEMENTS);
+  });
+
+  describe('the engine prices the trade from the port quote, not the payload', () => {
+    it('rejects a BUY priced above or below the ask', () => {
+      const state = rich();
+      const ask = portQuote(state, 'Fe', 'BUY');
+      expectRejected(state, trade('BUY', 1, ask + 1));
+      expectRejected(state, trade('BUY', 1, ask - 1));
+      expectRejected(state, trade('BUY', 1, ask + 0.5));
+    });
+
+    it('rejects a BUY at the bid (the wrong side of the market)', () => {
+      const state = rich();
+      expectRejected(state, trade('BUY', 1, portQuote(state, 'Fe', 'SELL')));
+    });
+
+    it('rejects a tampered SELL price, so an inflated bid mints no credits', () => {
+      const state = market({ cargo: { Fe: 5 } });
+      const bid = portQuote(state, 'Fe', 'SELL');
+      expectRejected(state, trade('SELL', 2, bid * 100));
+      expectRejected(state, trade('SELL', 2, bid + 1));
+    });
+
+    it('rejects a SELL at the ask (the wrong side of the market)', () => {
+      const state = market({ cargo: { Fe: 5 } });
+      expectRejected(state, trade('SELL', 1, portQuote(state, 'Fe', 'BUY')));
+    });
+
+    it('rejects a wrong atomic number for a quoted symbol', () => {
+      const state = rich({ cargo: { Fe: 5 } });
+      expectRejected(state, trade('BUY', 1, portQuote(state, 'Fe', 'BUY'), 'Fe', 79));
+      expectRejected(state, trade('SELL', 1, portQuote(state, 'Fe', 'SELL'), 'Fe', 79));
+    });
+
+    it('rejects a symbol the port has no quote for', () => {
+      const state = rich({ cargo: { Zz: 5 } });
+      expectRejected(state, trade('BUY', 1, 1, 'Zz', 999));
+      expectRejected(state, trade('SELL', 1, 1, 'Zz', 999));
+    });
   });
 });
 
@@ -875,13 +953,9 @@ describe('TICK', () => {
   it.each(
     ALL_PHASES.filter(
       (p) =>
-        ![
-          'IN_TRANSIT',
-          'ORBITING_BODY',
-          'LANDING_APPROACH',
-          'PIRATE_ENCOUNTER',
-          'LANDED_MINING',
-        ].includes(p)
+        !['IN_TRANSIT', 'ORBITING_BODY', 'LANDING_APPROACH', 'MINIGAME', 'LANDED_MINING'].includes(
+          p
+        )
     )
   )('in %s only regenerates energy', (phase) => {
     const state = { ...PHASE_STATES[phase], currentEnergy: 50 };
@@ -958,14 +1032,14 @@ describe('TICK', () => {
       expect(r.gamePhase).toBe('LANDING_APPROACH');
     });
 
-    it('completes on a Safe body → MINING_PROBE_LANDER with a Safe attempt', () => {
+    it('completes on a Safe body → the Lander on MINIGAME with a Safe attempt', () => {
       const r = run(landing({ descentRemainingSeconds: 2 }), tick(5));
-      expect(r.gamePhase).toBe('MINING_PROBE_LANDER');
+      expect(r.gamePhase).toBe('MINIGAME');
       expect(r.descentRemainingSeconds).toBe(0);
       expect(r.minigames.active?.context).toBe(landerContext(SAFE.body.id, SAFE.body));
     });
 
-    it('completes on an Unsafe body → MINING_PROBE_LANDER with an Unsafe attempt', () => {
+    it('completes on an Unsafe body → the Lander on MINIGAME with an Unsafe attempt', () => {
       const r = run(
         landing({
           currentLocationId: UNSAFE.systemId,
@@ -974,7 +1048,7 @@ describe('TICK', () => {
         }),
         tick(5)
       );
-      expect(r.gamePhase).toBe('MINING_PROBE_LANDER');
+      expect(r.gamePhase).toBe('MINIGAME');
       expect(r.minigames.active?.context).toBe(landerContext(UNSAFE.body.id, UNSAFE.body));
     });
 
@@ -983,23 +1057,22 @@ describe('TICK', () => {
         landing({ selectedBodyId: 'no-such-body', descentRemainingSeconds: 1 }),
         tick(5)
       );
-      expect(r.gamePhase).toBe('MINING_PROBE_LANDER');
+      expect(r.gamePhase).toBe('MINIGAME');
       expect(r.minigames.active?.context).toBe('no-such-body|Safe|planet');
     });
   });
 
-  describe('PIRATE_ENCOUNTER', () => {
+  describe('MINIGAME', () => {
     it('ticks never decide the ambush: the minigame runs in the UI, not on engine time', () => {
-      const after = run(PHASE_STATES.PIRATE_ENCOUNTER, tick(60));
-      expect(after.gamePhase).toBe('PIRATE_ENCOUNTER');
-      expect(after.minigames).toBe(PHASE_STATES.PIRATE_ENCOUNTER.minigames);
+      const after = run(PHASE_STATES.MINIGAME, tick(60));
+      expect(after.gamePhase).toBe('MINIGAME');
+      expect(after.minigames).toBe(PHASE_STATES.MINIGAME.minigames);
     });
 
-    it('a tick re-arms an encounter that reached the phase without an active minigame', () => {
-      const orphan = { ...PHASE_STATES.PIRATE_ENCOUNTER, minigames: INITIAL_MINIGAMES };
-      const healed = run(orphan, tick(1));
-      expect(healed.minigames.active?.kind).toBe('SIGNAL_JAMMER');
-      expect(healed.minigames.active?.attempt).toBe(1);
+    it('a tick leaves a game on screen as it is: the world clock does not play it', () => {
+      const live = PHASE_STATES.MINIGAME;
+      expect(run(live, tick(1)).minigames).toEqual(live.minigames);
+      expect(run(LANDER_STATE, tick(1)).minigames).toEqual(LANDER_STATE.minigames);
     });
   });
 
@@ -1060,15 +1133,13 @@ describe('TIME_SKIP_CLICK', () => {
   });
 
   it('LANDING_APPROACH: finishing the descent hands over to the lander on any body', () => {
-    expect(run(landing({ descentRemainingSeconds: 1 }), skip(5)).gamePhase).toBe(
-      'MINING_PROBE_LANDER'
-    );
+    expect(run(landing({ descentRemainingSeconds: 1 }), skip(5)).gamePhase).toBe('MINIGAME');
     const unsafe = landing({
       currentLocationId: UNSAFE.systemId,
       selectedBodyId: UNSAFE.body.id,
       descentRemainingSeconds: 1,
     });
-    expect(run(unsafe, skip(5)).gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(run(unsafe, skip(5)).gamePhase).toBe('MINIGAME');
   });
 
   it.each(
@@ -1108,7 +1179,7 @@ describe('CANCEL_HOP', () => {
   });
 
   it('also clears an active ambush', () => {
-    const r = run(PHASE_STATES.PIRATE_ENCOUNTER, { type: 'CANCEL_HOP' });
+    const r = run(PHASE_STATES.MINIGAME, { type: 'CANCEL_HOP' });
     expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(r.minigames.active).toBeNull();
   });
@@ -1138,9 +1209,9 @@ describe('pirates', () => {
   });
 
   describe('TRIGGER_PIRATE_AMBUSH', () => {
-    it('fires on a non-Sol leg: PIRATE_ENCOUNTER, an attempt burned and keyed to the lane', () => {
+    it('fires on a non-Sol leg: MINIGAME, an attempt burned and keyed to the lane', () => {
       const r = run(ambushable, { type: 'TRIGGER_PIRATE_AMBUSH' });
-      expect(r.gamePhase).toBe('PIRATE_ENCOUNTER');
+      expect(r.gamePhase).toBe('MINIGAME');
       expect(r.ambushTriggeredThisLeg).toBe(true);
       expect(r.minigames.active).toMatchObject({ kind: 'SIGNAL_JAMMER', attempt: 1 });
       expect(r.minigames.attempts[`SIGNAL_JAMMER::${NODE_A}>${NODE_B}`]).toBe(1);
@@ -1168,7 +1239,7 @@ describe('pirates', () => {
         gamePhase: 'IN_TRANSIT' as const,
         activeHop: hop(NODE_B, NODE_A),
       };
-      expect(run(nextLeg, { type: 'TRIGGER_PIRATE_AMBUSH' }).gamePhase).toBe('PIRATE_ENCOUNTER');
+      expect(run(nextLeg, { type: 'TRIGGER_PIRATE_AMBUSH' }).gamePhase).toBe('MINIGAME');
     });
 
     it('without a hop is a no-op', () => {
@@ -1178,7 +1249,7 @@ describe('pirates', () => {
   });
 
   describe('MINIGAME_SUBMIT / MINIGAME_ASSIST / PIRATE_BREACH', () => {
-    const encounter = PHASE_STATES.PIRATE_ENCOUNTER;
+    const encounter = PHASE_STATES.MINIGAME;
     const active = encounter.minigames.active;
     if (!active) throw new Error('test setup: the encounter fixture has no active minigame');
     const submit = (log: unknown): GameAction => ({
@@ -1208,6 +1279,15 @@ describe('pirates', () => {
       expect(r.minigames.lastAssist).toEqual(roll);
       expect(r.gamePhase).toBe(roll.succeeded ? 'IN_TRANSIT' : 'PIRATE_LOSS');
       expect(r.minigames.active).toBeNull();
+    });
+    it('MINIGAME_ABORT and its alias PIRATE_BREACH lose the run on screen, and only then', () => {
+      for (const type of ['MINIGAME_ABORT', 'PIRATE_BREACH'] as const) {
+        const r = run(encounter, { type });
+        expect(r.gamePhase).toBe('PIRATE_LOSS');
+        expect(r.minigames.active).toBeNull();
+        const calm = PHASE_STATES.STAR_SYSTEM_HUB;
+        expect(run(calm, { type })).toBe(calm);
+      }
     });
     it('MINIGAME_ASSIST outside an ambush is inert', () => {
       const state = PHASE_STATES.IN_TRANSIT;
@@ -1350,7 +1430,7 @@ describe('BACK_TO_SYSTEM / ABORT_LANDING / TAKE_OFF', () => {
 describe('ADVANCE_LANDING', () => {
   it('hands the descent to the lander and burns an attempt, descent cleared', () => {
     const r = run(landing(), { type: 'ADVANCE_LANDING' });
-    expect(r).toMatchObject({ gamePhase: 'MINING_PROBE_LANDER', descentRemainingSeconds: 0 });
+    expect(r).toMatchObject({ gamePhase: 'MINIGAME', descentRemainingSeconds: 0 });
     expect(r.minigames.active?.kind).toBe('MINING_PROBE_LANDER');
     expect(Object.values(r.minigames.attempts)).toEqual([1]);
   });
@@ -2161,11 +2241,10 @@ describe('regression: EXECUTE_TRADE price guard', () => {
     }
   );
 
-  it('a free (price 0) trade is still allowed and keeps credits an integer', () => {
-    const r = run(market(), trade('SELL', 2, 0));
-    expect(r.credits).toBe(100);
-    expect(r.cargo).toEqual({ Fe: 3 });
-    expect(Number.isInteger(r.credits)).toBe(true);
+  it('a price of 0 is rejected for BUY and SELL, so no goods leave or enter for free', () => {
+    const state = market({ cargo: { Fe: 5 } });
+    expect(run(state, trade('SELL', 2, 0))).toBe(state);
+    expect(run(state, trade('BUY', 2, 0))).toBe(state);
   });
 });
 
@@ -2376,6 +2455,26 @@ describe('debug actions', () => {
       payload: { energy: 'xyz' as unknown as number },
     });
     expect(r5.currentEnergy).toBe(0);
+  });
+
+  it('DEBUG_SET_MINIGAME_PARAM and DEBUG_RESET_MINIGAME_PARAMS keep the overrides valid', () => {
+    const tune = (value: number) =>
+      run(base, {
+        type: 'DEBUG_SET_MINIGAME_PARAM',
+        payload: { kind: 'MINING_PROBE_LANDER', paramId: 'gravityPercent', value },
+      });
+    expect(tune(1e9).debug.minigameTuning.MINING_PROBE_LANDER).toEqual({ gravityPercent: 300 });
+    expect(tune(Number.NaN)).toBe(base);
+    const cleared = run(tune(150), { type: 'DEBUG_RESET_MINIGAME_PARAMS', payload: {} });
+    expect(cleared.debug.tuned).toBe(false);
+  });
+
+  it('DEBUG_START_MINIGAME enters a live run only where the game can start, a practice run anywhere', () => {
+    const start = (state: GameState, practice: boolean) =>
+      run(state, { type: 'DEBUG_START_MINIGAME', payload: { kind: 'SIGNAL_JAMMER', practice } });
+    expect(start(base, false)).toBe(base);
+    expect(start(PHASE_STATES.IN_TRANSIT, false).gamePhase).toBe('MINIGAME');
+    expect(start(base, true).gamePhase).toBe('MINIGAME');
   });
 });
 

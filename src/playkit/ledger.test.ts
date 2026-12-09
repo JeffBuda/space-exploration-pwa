@@ -14,8 +14,12 @@ import type { Intent, Observation, ObservedBody } from './types';
 
 const INTERNAL = [
   'ADVANCE_MINING',
+  'DEBUG_RESET_MINIGAME_PARAMS',
   'DEBUG_SET_CREDITS',
   'DEBUG_SET_ENERGY',
+  'DEBUG_SET_MINIGAME_PARAM',
+  'DEBUG_START_MINIGAME',
+  'MINIGAME_ABORT',
   'MINIGAME_SUBMIT',
   'TICK',
   'TOGGLE_DEBUG_CONSOLE',
@@ -30,11 +34,10 @@ const ALL_PHASES: readonly GamePhase[] = [
   'SPACEPORT_MARKET',
   'SPACEPORT_JOB_BOARD',
   'IN_TRANSIT',
-  'PIRATE_ENCOUNTER',
+  'MINIGAME',
   'PIRATE_LOSS',
   'ORBITING_BODY',
   'LANDING_APPROACH',
-  'MINING_PROBE_LANDER',
   'LANDED_MINING',
   'CODEX_VICTORY',
 ];
@@ -82,9 +85,9 @@ describe('INTENT_LEDGER classification', () => {
     expect(INTENT_LEDGER.ADVANCE_MINING).toBe('internal');
   });
 
-  it('classifies all 46 actions', () => {
+  it('classifies all 50 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(46);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(50);
   });
 });
 
@@ -134,7 +137,7 @@ describe('phase guards', () => {
     LEAVE_JOB_BOARD: ['SPACEPORT_JOB_BOARD'],
     BUY_PROBE: ['SPACEPORT_MARKET'],
     BACK_TO_SYSTEM: ['ORBITING_BODY'],
-    ABORT_LANDING: ['LANDING_APPROACH', 'MINING_PROBE_LANDER'],
+    ABORT_LANDING: ['LANDING_APPROACH'],
     TAKE_OFF: ['LANDED_MINING'],
     COMPLETE_INSTALL: ['INSTALL_GATE'],
     ACKNOWLEDGE_PIRATE_LOSS: ['PIRATE_LOSS'],
@@ -191,9 +194,9 @@ describe('phase guards', () => {
   it('lets the pirate and minigame outs run when a run is on', () => {
     expect(phasesWhereLegal('MINIGAME_ASSIST')).toEqual([]);
     expect(phasesWhereLegal('MINIGAME_ASSIST', { activeMinigame: 'SIGNAL_JAMMER' })).toHaveLength(
-      13
+      12
     );
-    expect(phasesWhereLegal('PIRATE_BREACH')).toEqual(['PIRATE_ENCOUNTER']);
+    expect(phasesWhereLegal('PIRATE_BREACH')).toEqual(['MINIGAME']);
     expect(intentOf('MINIGAME_ASSIST').plan(baseObservation(), {})).toEqual([]);
   });
 
@@ -494,7 +497,7 @@ describe('session intents', () => {
 
   it('MINIGAME_ASSIST and PIRATE_BREACH plan their action when legal', () => {
     const running = baseObservation({
-      gamePhase: 'PIRATE_ENCOUNTER',
+      gamePhase: 'MINIGAME',
       activeMinigame: 'SIGNAL_JAMMER',
     });
     expect(intentOf('MINIGAME_ASSIST').plan(running, {})).toEqual([{ type: 'MINIGAME_ASSIST' }]);

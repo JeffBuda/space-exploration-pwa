@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { runDocPaths } from './docPaths.mjs';
+import { runEngineClosedGuard } from './engineClosedGuard.mjs';
+import { runBriefLint } from './briefLint.mjs';
 import { runCommentDensity } from './commentDensity.mjs';
 import { runGoldenGuard } from './goldenGuard.mjs';
 import { runHandoffLint } from './handoffLint.mjs';
@@ -25,8 +28,11 @@ const results = [
   report('ratchet (suppressions and assertions never rise)', runRatchet()),
   report('comment policy (playkit and starbot)', runCommentDensity()),
   report('handoff prompts', runHandoffLint()),
+  report('game briefs', runBriefLint()),
   report(`ownership gate (${branch} vs ${base})`, runOwnershipGate({ branch, base })),
   report('golden hash needs a decision row', runGoldenGuard({ base })),
+  report('docs name paths that exist', runDocPaths()),
+  report('a new game leaves the engine alone', runEngineClosedGuard({ branch, base })),
 ];
 
 process.exit(results.every(Boolean) ? 0 : 1);

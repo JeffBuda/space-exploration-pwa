@@ -1,0 +1,15 @@
+/** The screens of the games, one group per game. The shell imports a game's UI only through this file. */
+import type { MinigameKind } from '@/engine/minigames/minigame.types';
+import { lazyMinigameUi } from '@/minigames/host/lazyMinigameUi';
+import type { MinigameUi } from '@/minigames/host/hostTypes';
+export { describeLostLanding } from '@/minigames/mining-probe-lander/ui/landerView';
+
+/** The screens of the games, by kind; each game's code loads when it is first opened. */
+export const MINIGAME_UIS: Readonly<Partial<Record<MinigameKind, MinigameUi>>> = {
+  SIGNAL_JAMMER: lazyMinigameUi(() =>
+    import('@/minigames/signal-jammer/ui/signalJammerUi').then((module) => module.SIGNAL_JAMMER_UI)
+  ),
+  MINING_PROBE_LANDER: lazyMinigameUi(() =>
+    import('@/minigames/mining-probe-lander/ui/landerUi').then((module) => module.LANDER_UI)
+  ),
+};

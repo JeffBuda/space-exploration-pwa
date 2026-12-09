@@ -18,6 +18,7 @@ import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { FEATURE_REGISTRY } from '@/lib/featureFlags';
 import { resolveHudTitle } from '@/lib/hudTitle';
+import { presentationOf } from '@/game/minigamePresentation';
 import { deepFreeze } from '@/test/deepFreeze';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
@@ -42,11 +43,18 @@ const PHASES: Record<GamePhase, Partial<GameState>> = {
   SPACEPORT_MARKET: {},
   SPACEPORT_JOB_BOARD: {},
   IN_TRANSIT: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },
-  PIRATE_ENCOUNTER: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },
+  MINIGAME: {
+    activeHop: hop,
+    activeRoute: [SOL_NEIGHBOR],
+    minigames: {
+      attempts: {},
+      lastAssist: null,
+      active: { kind: 'SIGNAL_JAMMER', key: 'arch::jammer::1', attempt: 1 },
+    },
+  },
   PIRATE_LOSS: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },
   ORBITING_BODY: { ...bodyOverrides, scanRemainingSeconds: 30 },
   LANDING_APPROACH: { ...bodyOverrides, descentRemainingSeconds: 20 },
-  MINING_PROBE_LANDER: bodyOverrides,
   LANDED_MINING: { ...bodyOverrides, miningElement: 'Fe' },
   CODEX_VICTORY: {},
 };
@@ -103,12 +111,15 @@ describe('GamePhase wiring', () => {
       hopFromName: state.universeNodes.sol?.name,
       hopToName: state.universeNodes[SOL_NEIGHBOR]?.name,
       bodyName: SAFE_BODY?.name,
+      minigameTitle: presentationOf(state.minigames.active?.kind ?? '')?.title,
     });
     expect(markup, `${phase} screen shows its HUD title`).toContain(escapeHtml(title));
   });
 
   it('has no feature-registry screen without a matching engine phase', () => {
-    const extras = Object.keys(FEATURE_REGISTRY.screens).filter((id) => !(id in PHASES));
+    const extras = Object.keys(FEATURE_REGISTRY.screens).filter(
+      (id) => !(id in PHASES) && id !== 'MINIGAME'
+    );
     expect(extras).toEqual([]);
   });
 });
