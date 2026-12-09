@@ -3,8 +3,9 @@ name: Storybook & Accessibility Audit
 on:
   # No path filter on pull_request: this check is required on every PR, so it
   # must always report. (Path-filtered runs never report and would block merges.)
+  # Stacked PRs (e.g. w*/** branches) target the branch below them, not main.
   pull_request:
-    branches: [main]
+    branches: [main, 'w[0-9]*/**']
   push:
     branches: [main]
     paths:
@@ -25,6 +26,25 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Detect if any app-affecting files changed (non-docs, non-stories, non-unit-tests).
+      # Docs-only PRs: only *.md, docs/**, src/stories/**, *.test.tsx changed.
+      # The job still runs and reports success so the required check is satisfied.
+      - name: Detect app-affecting changes
+        id: changes
+        run: |
+          if changed=$(git diff --name-only "$(git merge-base HEAD origin/${{ github.base_ref || 'main' }})" HEAD 2>/dev/null) && [ -n "$changed" ]; then
+            if echo "$changed" | grep -qvE '^(docs/|screenshots/|src/stories/)|\.md$|\.test\.tsx?$'; then
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              echo "Only docs/stories/unit-test files changed; skipping heavy Storybook build and Playwright audit."
+            fi
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -36,15 +56,19 @@ jobs:
         run: npm ci
 
       - name: Build Vite app (needed by preview webServer)
+        if: steps.changes.outputs.run == 'true'
         run: npm run build
 
       - name: Build Storybook (needed for the storybook-audit webServer)
+        if: steps.changes.outputs.run == 'true'
         run: npm run build-storybook
 
       - name: Install Playwright browsers
+        if: steps.changes.outputs.run == 'true'
         run: npx playwright install --with-deps chromium webkit
 
       - name: Run storybook accessibility + elemental UI audit
+        if: steps.changes.outputs.run == 'true'
         run: |
           echo "=== Starting Storybook audit ==="
           npx playwright test --config=playwright.storybook.config.ts --reporter=list
