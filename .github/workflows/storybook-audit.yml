@@ -28,49 +28,50 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Detect if any app-affecting files changed (non-docs, non-stories, non-unit-tests).
-      # Docs-only PRs: only *.md, docs/**, *.test.tsx, *.spec.tsx changed.
-      # src/stories/ changes still run the Storybook accessibility audit (this job's purpose).
-      # The job still runs and reports success so the required check is satisfied.
-      - name: Detect app-affecting changes
-        id: changes
+      # Classify changed files with the shared classifier (scripts/classify-changes.mjs).
+      # Docs-only PRs (only docs/**, screenshots/**, *.md) skip the heavy steps but the
+      # job still completes with success so the required check is satisfied.
+      # src/stories/ and .storybook/ changes classify as storybook and always run this
+      # audit — Storybook changes never silently skip the checks that build or exercise
+      # Storybook. Test/config/tooling changes classify as code and run it too.
+      - name: Classify changed files
+        id: classify
         run: |
           BASE_REF="${{ github.base_ref || 'main' }}"
           git fetch --no-tags --depth=1 origin "$BASE_REF" || true
-          if changed=$(git diff --name-only "$(git merge-base HEAD FETCH_HEAD 2>/dev/null || echo FETCH_HEAD)" HEAD 2>/dev/null) && [ -n "$changed" ]; then
-            if echo "$changed" | grep -qvE '^(docs/|screenshots/)|\.md$|\.(test|spec)\.tsx?$'; then
-              echo "run=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "run=false" >> "$GITHUB_OUTPUT"
-              echo "Only docs/unit-test files changed; skipping heavy Storybook build and Playwright audit."
-            fi
+          changed="$(git diff --name-only "$(git merge-base HEAD FETCH_HEAD 2>/dev/null || echo FETCH_HEAD)" HEAD 2>/dev/null || true)"
+          if [ -n "$changed" ]; then
+            printf '%s\n' "$changed" | node scripts/classify-changes.mjs >> "$GITHUB_OUTPUT"
           else
-            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "any_code=true" >> "$GITHUB_OUTPUT"
+            echo "documentation=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Setup Node
+        if: steps.classify.outputs.any_code == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
+        if: steps.classify.outputs.any_code == 'true'
         run: npm ci
 
       - name: Build Vite app (needed by preview webServer)
-        if: steps.changes.outputs.run == 'true'
+        if: steps.classify.outputs.any_code == 'true'
         run: npm run build
 
       - name: Build Storybook (needed for the storybook-audit webServer)
-        if: steps.changes.outputs.run == 'true'
+        if: steps.classify.outputs.any_code == 'true'
         run: npm run build-storybook
 
       - name: Install Playwright browsers
-        if: steps.changes.outputs.run == 'true'
+        if: steps.classify.outputs.any_code == 'true'
         run: npx playwright install --with-deps chromium webkit
 
       - name: Run storybook accessibility + elemental UI audit
-        if: steps.changes.outputs.run == 'true'
+        if: steps.classify.outputs.any_code == 'true'
         run: |
           echo "=== Starting Storybook audit ==="
           npx playwright test --config=playwright.storybook.config.ts --reporter=list
