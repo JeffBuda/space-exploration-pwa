@@ -13,7 +13,7 @@ import { MiningActionDock } from './MiningScreen';
 import { PirateLossActionDock } from './PirateLossScreen';
 import { SIGNAL_JAMMER_UI } from '@/minigames/signal-jammer/ui/signalJammerUi';
 import { StarTravelActionDock } from './StarTravelScreen';
-import { MiningProbeLanderActionDock } from '@/minigames/mining-probe-lander/ui/MiningProbeLanderScreen';
+import { LANDER_UI } from '@/minigames/mining-probe-lander/ui/landerUi';
 import { VictoryActionDock } from './VictoryScreen';
 
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
@@ -96,10 +96,10 @@ describe('LandingApproachActionDock', () => {
 });
 
 describe('single-CTA docks', () => {
-  it('MiningProbeLanderActionDock: Abort Landing and the d100 roll', async () => {
+  it('the Lander dock: Abort Landing and the d100 roll', async () => {
     const onAbort = vi.fn();
     const onAcceptD100Roll = vi.fn();
-    render(<MiningProbeLanderActionDock onAbort={onAbort} onAcceptD100Roll={onAcceptD100Roll} />);
+    render(<LANDER_UI.Dock onAbort={onAbort} onAcceptD100Roll={onAcceptD100Roll} />);
     await click('Abort Landing');
     await click(/Roll d100 instead \(50\+ lands\)/);
     expect(onAbort).toHaveBeenCalledTimes(1);

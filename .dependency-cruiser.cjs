@@ -77,7 +77,7 @@ module.exports = {
       name: 'bindings-only-from-registry',
       severity: 'error',
       comment:
-        'Only the game list (src/minigames/index.ts) and the composition root import a game def. The listed file is a known leak that PR D2 removes; do not add to the list.',
+        'Only the game list (src/minigames/index.ts) and the composition root import a game def.',
       from: {
         path: '^src/',
         pathNot: [
@@ -86,7 +86,6 @@ module.exports = {
           '^src/minigames/index\.ts$',
           '^src/game/',
           '^src/minigames/.+/def\.ts$',
-          '^src/minigames/.+/ui/LanderContainer\.tsx$',
         ],
       },
       to: { path: '^src/minigames/.+/def\.ts$' },

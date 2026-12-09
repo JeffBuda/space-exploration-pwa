@@ -180,7 +180,7 @@ describe('UI timer bans', () => {
 
   it.each([
     'src/components/lander/LanderCanvas.tsx',
-    'src/app/LanderContainer.tsx',
+    'src/app/landerUi.ts',
     'src/minigames/mining-probe-lander/ui/useLanderControls.ts',
     'src/hooks/useMinigameRunner.ts',
     'src/minigames/probe/ui/View.tsx',

@@ -378,10 +378,9 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
 
     // Launch and never touch a thruster: the probe falls and the flight is lost.
     await tap(page, launch);
-    await expect(page.getByText('Signal lost')).toBeVisible({ timeout: 30_000 });
-    await tap(page, page.getByRole('button', { name: 'Continue', exact: true }));
-
-    await expect(page.getByText(/Probe lost\./)).toBeVisible();
+    // The host submits the flight at the crash: no Continue tap, straight back to orbit with the notice.
+    await expect(page.getByText(/Probe lost\./)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
     expect(Math.round(await topHudEnergy(page))).toBeLessThanOrEqual(90);
     await expect.poll(() => topHudCredits(page)).toBe(300);

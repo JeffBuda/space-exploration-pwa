@@ -1,4 +1,4 @@
-import { ActionButton } from '@/components/elements/ActionButton';
+import { MinigameBriefing } from '@/minigames/host/Briefing';
 import type { LanderConfig } from '../types';
 import { toMetersPerSecond } from './landerView';
 
@@ -10,7 +10,7 @@ export interface LanderBriefingProps {
 /** Overlay before launch: the limits, the controls, and the Start Landing button. */
 export function LanderBriefing({ config, onLaunch }: LanderBriefingProps) {
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/80 p-4 text-center backdrop-blur-sm">
+    <MinigameBriefing startLabel="Start Landing" onStart={onLaunch}>
       <p className="max-w-xs text-sm text-foreground">
         Steer onto a flat green pad and keep touchdown at or under{' '}
         <span className="font-mono text-success">
@@ -25,7 +25,6 @@ export function LanderBriefing({ config, onLaunch }: LanderBriefingProps) {
       <p className="text-xs text-muted-foreground">
         Keyboard: W / ↑ main thrust · A/D or ←/→ lateral. Touch: hold the thruster pads.
       </p>
-      <ActionButton onClick={onLaunch}>Start Landing</ActionButton>
-    </div>
+    </MinigameBriefing>
   );
 }

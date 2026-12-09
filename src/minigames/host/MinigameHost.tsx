@@ -1,26 +1,45 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { SimState } from '@/engine/minigames/minigame.sim.types';
 import type { MinigameLog } from '@/engine/minigames/minigame.types';
 import { useMinigameRunner } from '@/hooks/useMinigameRunner';
-import { NO_SINK, type MinigameContainerProps, type MinigameView } from './hostTypes';
+import { browserFrameSource, type FrameSource } from '@/lib/frameSource';
+import { noop } from '@/lib/noop';
+import {
+  NO_SINK,
+  type MinigameContainerProps,
+  type MinigameStage,
+  type MinigameView,
+} from './hostTypes';
+
+const HELD_FRAMES: FrameSource = { subscribe: () => noop };
 
 export interface MinigameHostProps<C, S extends SimState, I, K> extends MinigameContainerProps {
   readonly view: MinigameView<C, S, I, K>;
 }
 
+function stageOf(started: boolean, finished: boolean): MinigameStage {
+  if (!started) return 'ready';
+  return finished ? 'done' : 'playing';
+}
+
 /**
  * MinigameHost — plays a game's sim locally at a fixed step, hands every finished log to the
- * sink, and submits it to the reducer, which replays it and is the only judge.
+ * sink, and submits it to the reducer at the finish (decision 6), which replays it and is the
+ * only judge. A briefed game holds its clock until the player starts it.
  */
 export function MinigameHost<C, S extends SimState, I, K>({
   view,
   runKey,
   dispatch,
   setup,
-  frames,
+  frames = browserFrameSource,
   sink = NO_SINK,
-  stakes,
+  stakes = '',
+  bodyName,
+  safety,
 }: MinigameHostProps<C, S, I, K>) {
+  const [started, setStarted] = useState(view.briefed !== true);
+  const [finished, setFinished] = useState(false);
   const params = useMemo(() => setup?.params ?? {}, [setup]);
   const config = useMemo(
     () => view.configFor(runKey, params, setup?.course),
@@ -28,19 +47,33 @@ export function MinigameHost<C, S extends SimState, I, K>({
   );
   const onFinish = useCallback(
     (log: MinigameLog) => {
+      setFinished(true);
       sink.record({ key: runKey, params, course: setup?.course, log });
       dispatch({ type: 'MINIGAME_SUBMIT', payload: { log } });
     },
     [dispatch, sink, runKey, params, setup]
   );
-  const runner = useMinigameRunner({ sim: view.sim, config, onFinish, frames });
-  const controls = view.useControls(runner.input);
+  const runner = useMinigameRunner({
+    sim: view.sim,
+    config,
+    onFinish,
+    frames: started ? frames : HELD_FRAMES,
+  });
+  const stage = stageOf(started, finished);
+  const controls = view.useControls(runner.input, stage === 'playing');
+  const onStart = useCallback(() => {
+    setStarted(true);
+  }, []);
   return (
     <view.View
       config={config}
+      stage={stage}
+      onStart={onStart}
+      stakes={stakes}
+      bodyName={bodyName}
+      safety={safety}
       state={runner.state}
       controls={controls}
-      stakes={stakes}
       onStep={runner.onStep}
     />
   );

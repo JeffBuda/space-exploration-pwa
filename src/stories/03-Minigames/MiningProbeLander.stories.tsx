@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { LanderContainer } from '@/minigames/mining-probe-lander/ui/LanderContainer';
+import { LANDER_UI } from '@/minigames/mining-probe-lander/ui/landerUi';
 import { MiningProbeLanderScreen } from '@/minigames/mining-probe-lander/ui/MiningProbeLanderScreen';
-import { landerConfigFor } from '@/minigames/mining-probe-lander/def';
+import { landerConfigFor } from '@/minigames/mining-probe-lander/config';
 import { LANDER_SIM, landerAltitudeMeters } from '@/minigames/mining-probe-lander/sim';
 import type { LanderSimState } from '@/minigames/mining-probe-lander/types';
 import type { FrameSource } from '@/lib/frameSource';
@@ -44,7 +44,6 @@ function props(key: string, safety: 'Safe' | 'Unsafe', patch: Partial<LanderSimS
     onStep: () => noop,
     onLaunch: noop,
     onHold: noop,
-    onContinue: noop,
   } as const;
 }
 
@@ -64,7 +63,7 @@ export const Burning: Story = {
     <MiningProbeLanderScreen
       {...props(SAFE_KEY, 'Safe', { up: 1, vy: 9000, fuel: 62_000 })}
       thrust={{ left: 0, right: 0, up: 1 }}
-      stage="flying"
+      stage="playing"
     />
   ),
 };
@@ -74,7 +73,7 @@ export const Landed: Story = {
   render: () => (
     <MiningProbeLanderScreen
       {...props(SAFE_KEY, 'Safe', { mode: 'LANDED', vy: 3000, vx: 800 })}
-      stage="ended"
+      stage="done"
     />
   ),
 };
@@ -84,7 +83,7 @@ export const Crashed: Story = {
   render: () => (
     <MiningProbeLanderScreen
       {...props(UNSAFE_KEY, 'Unsafe', { mode: 'CRASHED_IMPACT', vy: 21_000 })}
-      stage="ended"
+      stage="done"
     />
   ),
 };
@@ -92,7 +91,7 @@ export const Crashed: Story = {
 export const FrozenLiveRun: Story = {
   name: '06 Live run (frozen clock)',
   render: () => (
-    <LanderContainer
+    <LANDER_UI.Container
       runKey={SAFE_KEY}
       bodyName="Landau c-1"
       safety="Safe"

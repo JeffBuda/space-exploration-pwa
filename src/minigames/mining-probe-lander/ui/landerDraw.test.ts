@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { landerConfigFor } from '../def';
+import { landerConfigFor } from '../config';
 import { LANDER_SIM } from '../sim';
 import { drawLander, readPalette, type LanderPalette } from './landerDraw';
 

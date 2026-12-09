@@ -51,8 +51,8 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | C8  | Outcomes for the Jammer                            | `mg/c8-outcomes-jammer`       | C7         | DRAFT   | #156 |
 | C9  | Outcomes for the Lander                            | `mg/c9-outcomes-lander`       | C8         | DRAFT   | #157 |
 | C10 | Practice mode                                      | `mg/c10-practice-mode`        | C9         | DRAFT   | #158 |
-| D1  | Host with the Jammer                               | `mg/d1-host-jammer`           | C10        | DRAFT   |      |
-| D2  | **Δ** Host with the Lander, auto-submit            | `mg/d2-host-lander`           | D1         | PLANNED |      |
+| D1  | Host with the Jammer                               | `mg/d1-host-jammer`           | C10        | DRAFT   | #159 |
+| D2  | **Δ** Host with the Lander, auto-submit            | `mg/d2-host-lander`           | D1         | DRAFT   |      |
 | D3  | Sandbox and playable stories                       | `mg/d3-sandbox-playable`      | D2         | PLANNED |      |
 | D4  | Debug panel                                        | `mg/d4-debug-panel`           | D3         | PLANNED |      |
 | D5  | Log export                                         | `mg/d5-log-export`            | D4         | PLANNED |      |
