@@ -417,7 +417,7 @@ describe('MINING_PROBE_LANDER', () => {
   afterAll(restoreCanvas);
 
   it('is a docked screen (no modal): briefing, telemetry and a hidden-roll skip', () => {
-    renderPhase('MINING_PROBE_LANDER', landing('Safe'));
+    renderPhase('MINIGAME', landing('Safe'));
     expect(hud()).toHaveTextContent('Mining Probe Lander');
     expect(screen.getByRole('button', { name: 'Start Landing' })).toBeInTheDocument();
     expect(screen.getByTestId('lander-telemetry')).toBeInTheDocument();
@@ -428,12 +428,12 @@ describe('MINING_PROBE_LANDER', () => {
   });
 
   it('badges an Unsafe body', () => {
-    renderPhase('MINING_PROBE_LANDER', landing('Unsafe'));
+    renderPhase('MINIGAME', landing('Unsafe'));
     expect(screen.getByText('Unsafe')).toBeInTheDocument();
   });
 
   it('launching enables the thrusters and dispatches nothing', async () => {
-    renderPhase('MINING_PROBE_LANDER', landing('Safe'));
+    renderPhase('MINIGAME', landing('Safe'));
     const main = screen.getByRole('button', { name: /Main thrust thruster/ });
     expect(main).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Start Landing' }));
@@ -442,11 +442,11 @@ describe('MINING_PROBE_LANDER', () => {
     expect(playerActions()).toEqual([]);
   });
 
-  it('the dock dispatches MINIGAME_ASSIST and ABORT_LANDING', async () => {
-    renderPhase('MINING_PROBE_LANDER', landing('Safe'));
+  it('the dock dispatches MINIGAME_ASSIST and MINIGAME_ABORT', async () => {
+    renderPhase('MINIGAME', landing('Safe'));
     await userEvent.click(dockButton(/Roll d100 instead/));
     await userEvent.click(dockButton('Abort Landing'));
-    expect(playerActions()).toEqual([{ type: 'MINIGAME_ASSIST' }, { type: 'ABORT_LANDING' }]);
+    expect(playerActions()).toEqual([{ type: 'MINIGAME_ASSIST' }, { type: 'MINIGAME_ABORT' }]);
   });
 });
 

@@ -79,13 +79,13 @@ export function MiningProbeLanderScreen(props: MiningProbeLanderScreenProps) {
 }
 
 export interface MiningProbeLanderActionDockProps {
-  onAcceptRoll: () => void;
+  onAcceptD100Roll: () => void;
   onAbort: () => void;
 }
 
 /** Dock for the lander: call it off (the probe is lost), or take the d100 and skip the flight. */
 export function MiningProbeLanderActionDock({
-  onAcceptRoll,
+  onAcceptD100Roll,
   onAbort,
 }: MiningProbeLanderActionDockProps) {
   return (
@@ -95,7 +95,7 @@ export function MiningProbeLanderActionDock({
           Abort Landing
         </ActionButton>
       </DockBack>
-      <ActionButton variant="secondary" onClick={onAcceptRoll}>
+      <ActionButton variant="secondary" onClick={onAcceptD100Roll}>
         <Dices className="mr-2 h-4 w-4 shrink-0" />
         Roll d100 instead ({LANDER.D100_SUCCESS_THRESHOLD}+ lands)
       </ActionButton>

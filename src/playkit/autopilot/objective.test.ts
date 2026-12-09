@@ -152,7 +152,16 @@ describe('nextObjective phases and rules', () => {
       (s) => s.gamePhase === 'ORBITING_BODY' && nextObjective(s).kind === 'SCAN_BODY'
     );
     const scan = nextObjective(orbiting);
-    const descending = nextObjective({ ...orbiting, gamePhase: 'MINING_PROBE_LANDER' });
+    const landerRun = {
+      ...INITIAL_MINIGAMES,
+      active: {
+        kind: 'MINING_PROBE_LANDER',
+        key: 'k',
+        attempt: 1,
+        traits: { cadence: 'IDLE', onBody: true, routeLocked: false, inTransitFamily: false },
+      },
+    } as const;
+    const descending = nextObjective({ ...orbiting, gamePhase: 'MINIGAME', minigames: landerRun });
     expect(descending).toEqual(
       expect.objectContaining({
         kind: 'MINE',

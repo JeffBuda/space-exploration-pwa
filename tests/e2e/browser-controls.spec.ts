@@ -79,10 +79,10 @@ test.describe('Action dock layout (iOS portrait 390x844)', () => {
   const cases: readonly { name: string; state: GameState; cta: string | RegExp }[] = [
     { name: 'STAR_SYSTEM_HUB', state: hubSeed, cta: /Spaceport/ },
     {
-      name: 'MINING_PROBE_LANDER',
+      name: 'MINIGAME (landing)',
       state: {
         ...hubSeed,
-        gamePhase: 'MINING_PROBE_LANDER',
+        gamePhase: 'MINIGAME',
         currentLocationId: UNSAFE.systemId,
         selectedBodyId: UNSAFE.body.id,
         scannedBodyIds: [UNSAFE.body.id],

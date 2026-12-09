@@ -121,16 +121,14 @@ function createWorld(seed: string, profile: AdversityProfile): World {
       const entered = state.gamePhase !== lastPhase;
       lastPhase = state.gamePhase;
       if (!entered) return null;
-      if (state.gamePhase === 'MINIGAME') {
-        const { hit, draw } = roll(profile.breachRate);
-        return hit ? event({ type: 'PIRATE_BREACH' }, draw, 'pirates breach shields') : null;
-      }
-      if (state.gamePhase === 'MINING_PROBE_LANDER') {
+      if (state.gamePhase !== 'MINIGAME') return null;
+      if (state.minigames.active?.kind === 'MINING_PROBE_LANDER') {
         const { hit, draw } = roll(profile.landerCrashRate);
         const crash: GameAction = { type: 'MINIGAME_SUBMIT', payload: { log: FREE_FALL_LOG } };
         return hit ? event(crash, draw, 'probe crashes on landing') : null;
       }
-      return null;
+      const { hit, draw } = roll(profile.breachRate);
+      return hit ? event({ type: 'PIRATE_BREACH' }, draw, 'pirates breach shields') : null;
     },
   };
 }
@@ -363,20 +361,21 @@ function isCompleteCodex(state: GameState): boolean {
   return state.gamePhase === 'CODEX_VICTORY' && covered && ids.size === TOTAL_CODEX_ELEMENTS;
 }
 
+const isAmbushEntry = (r: TrailRecord): boolean =>
+  r.fromPhase === 'IN_TRANSIT' && r.toPhase === 'MINIGAME';
+
 /** Clock time a record consumed: TICK deltas, except the tick that merely springs an ambush. */
 function elapsedGameSeconds(r: TrailRecord): number {
-  if (r.action.type !== 'TICK' || r.toPhase === 'MINIGAME') return 0;
+  if (r.action.type !== 'TICK' || isAmbushEntry(r)) return 0;
   return r.action.payload.deltaSeconds;
 }
 
 function summarize(trail: readonly TrailRecord[], contracts: ContractStats): SimStats {
   const count = (pred: (r: TrailRecord) => boolean): number => trail.filter(pred).length;
   return {
-    pirateEncounters: count((r) => r.toPhase === 'MINIGAME'),
+    pirateEncounters: count(isAmbushEntry),
     pirateLosses: count((r) => r.toPhase === 'PIRATE_LOSS'),
-    landerCrashes: count(
-      (r) => r.fromPhase === 'MINING_PROBE_LANDER' && r.toPhase === 'ORBITING_BODY'
-    ),
+    landerCrashes: count((r) => r.fromPhase === 'MINIGAME' && r.toPhase === 'ORBITING_BODY'),
     trades: count((r) => r.action.type === 'EXECUTE_TRADE'),
     warps: count((r) => r.action.type === 'ENGAGE_WARP'),
     gameSeconds: trail.reduce((sum, r) => sum + elapsedGameSeconds(r), 0),

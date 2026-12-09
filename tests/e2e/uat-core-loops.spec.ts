@@ -385,7 +385,7 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     page,
   }) => {
     const tracked = attachErrorTracking(page);
-    const state = unsafeOrbitSeed({ gamePhase: 'MINING_PROBE_LANDER', minigames: LANDER_RUN });
+    const state = unsafeOrbitSeed({ gamePhase: 'MINIGAME', minigames: LANDER_RUN });
     const { roll, succeeded } = LANDER_ASSIST;
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
@@ -405,7 +405,7 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     page,
   }) => {
     const tracked = attachErrorTracking(page);
-    const state = unsafeOrbitSeed({ gamePhase: 'MINING_PROBE_LANDER', minigames: LANDER_RUN });
+    const state = unsafeOrbitSeed({ gamePhase: 'MINIGAME', minigames: LANDER_RUN });
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await tap(page, page.getByRole('button', { name: 'Abort Landing' }));

@@ -96,7 +96,7 @@ describe('landing auto-starts extraction', () => {
       type: 'TIME_SKIP_CLICK',
       payload: { comboTier: 0 },
     });
-    expect(skipped.gamePhase).toBe('MINING_PROBE_LANDER');
+    expect(skipped.gamePhase).toBe('MINIGAME');
     const r = landProbe(skipped);
     expect(r.gamePhase).toBe('LANDED_MINING');
     expect(r.miningElement).toBe(first);
@@ -124,8 +124,8 @@ describe('landing auto-starts extraction', () => {
     expect(r.miningElement).toBe(other);
   });
 
-  it('only defaults while landed: the lander phase does not start mining', () => {
-    const r = gameReducer(onSurface({ gamePhase: 'MINING_PROBE_LANDER' }), tick(3));
+  it('only defaults while landed: orbit does not start mining', () => {
+    const r = gameReducer(onSurface({ gamePhase: 'ORBITING_BODY' }), tick(3));
     expect(r.miningElement).toBeNull();
   });
 });

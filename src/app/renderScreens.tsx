@@ -7,7 +7,6 @@ import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { type CelestialBody } from '@/lib/game';
 import { InstallScreen, InstallActionDock } from '@/components/screens/InstallScreen';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
-import { MiningProbeLanderActionDock } from '@/minigames/ui.index';
 import { PirateLossActionDock } from '@/components/screens/PirateLossScreen';
 import { VictoryActionDock } from '@/components/screens/VictoryScreen';
 import { Screen } from '@/components/layout/Screen';
@@ -34,7 +33,6 @@ import {
   renderSpaceportMarket,
   renderOrbitingBody,
   renderLandingApproach,
-  renderLander,
   renderLandedMining,
 } from '@/app/renderPhases';
 import { renderShell } from '@/app/renderShell';
@@ -281,16 +279,11 @@ export function renderShellScreen(
         />
       );
     }
-    case 'MINING_PROBE_LANDER':
-      return shell(
-        renderLander(state, view.dispatch, bodyById),
-        <MiningProbeLanderActionDock
-          onAcceptRoll={() => view.dispatch({ type: 'MINIGAME_ASSIST' })}
-          onAbort={() => view.dispatch({ type: 'ABORT_LANDING' })}
-        />
-      );
     case 'MINIGAME':
-      return shell(renderMinigame(state, view.dispatch), renderMinigameDock(state, view.dispatch));
+      return shell(
+        renderMinigame(state, view.dispatch, bodyById),
+        renderMinigameDock(state, view.dispatch)
+      );
     case 'PIRATE_LOSS':
       return shell(
         renderPirateLoss(state),

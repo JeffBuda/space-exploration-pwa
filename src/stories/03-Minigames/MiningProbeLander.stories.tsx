@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { LanderContainer } from '@/minigames/ui.index';
+import { LanderContainer } from '@/minigames/mining-probe-lander/ui/LanderContainer';
 import { MiningProbeLanderScreen } from '@/minigames/mining-probe-lander/ui/MiningProbeLanderScreen';
 import { landerConfigFor } from '@/minigames/mining-probe-lander/def';
 import { LANDER_SIM, landerAltitudeMeters } from '@/minigames/mining-probe-lander/sim';

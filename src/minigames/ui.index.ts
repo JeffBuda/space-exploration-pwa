@@ -4,22 +4,24 @@ import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import type { MinigameKind, RunSetup } from '@/engine/minigames/minigame.types';
 import { PirateEncounterContainer } from '@/minigames/signal-jammer/ui/PirateEncounterContainer';
 import { PirateScreenActionDock } from '@/minigames/signal-jammer/ui/PirateScreen';
-export { PirateEncounterContainer, PirateScreenActionDock };
-export { LanderContainer } from '@/minigames/mining-probe-lander/ui/LanderContainer';
-export { MiningProbeLanderActionDock } from '@/minigames/mining-probe-lander/ui/MiningProbeLanderScreen';
+import { LanderContainer } from '@/minigames/mining-probe-lander/ui/LanderContainer';
+import { MiningProbeLanderActionDock } from '@/minigames/mining-probe-lander/ui/MiningProbeLanderScreen';
 export { describeLostLanding } from '@/minigames/mining-probe-lander/ui/landerView';
 
 /** What the shell needs to show a game on the shared MINIGAME screen. */
 export interface MinigameUi {
   /** The HUD title while the game is on screen. */
   readonly title: string;
+  /** `bodyName` and `safety` describe the body the ship is at; a game with no use for them ignores them. */
   readonly Container: ComponentType<{
     runKey: string;
     dispatch: GameDispatch;
     setup?: RunSetup;
+    bodyName: string;
+    safety: 'Safe' | 'Unsafe';
   }>;
-  /** The action dock under the game: the d100 alternative to playing. */
-  readonly Dock: ComponentType<{ onAcceptD100Roll: () => void }>;
+  /** The action dock under the game: call it off, or take the d100 instead of playing. */
+  readonly Dock: ComponentType<{ onAcceptD100Roll: () => void; onAbort: () => void }>;
 }
 
 /** The screens of the games that have moved onto the shared MINIGAME phase, by kind. */
@@ -28,5 +30,10 @@ export const MINIGAME_UIS: Readonly<Partial<Record<MinigameKind, MinigameUi>>> =
     title: 'Pirate Ambush',
     Container: PirateEncounterContainer,
     Dock: PirateScreenActionDock,
+  },
+  MINING_PROBE_LANDER: {
+    title: 'Mining Probe Lander',
+    Container: LanderContainer,
+    Dock: MiningProbeLanderActionDock,
   },
 };

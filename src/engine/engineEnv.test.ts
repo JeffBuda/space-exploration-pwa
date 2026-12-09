@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { registryOf } from './engineEnv';
 import { createGameReducer, createInitialGameState } from './gameStateMachine';
-import { rearmMinigame } from './gameStateMachine.minigames';
 import type { MinigameBinding } from './minigames/bind';
 import { MINIGAME_DEFS } from '@/minigames';
 import { SIGNAL_JAMMER_BINDING } from '@/minigames/signal-jammer/def';
@@ -38,21 +37,6 @@ describe('registry triggers and phases', () => {
       new Set(['SIGNAL_JAMMER', 'MINING_PROBE_LANDER'])
     );
   });
-
-  it('finds the game that owns a phase', () => {
-    const registry = registryOf(MINIGAME_DEFS);
-    expect(registry.forPhase('MINIGAME')?.kind).toBe('SIGNAL_JAMMER');
-    expect(registry.forPhase('MINING_PROBE_LANDER')?.kind).toBe('MINING_PROBE_LANDER');
-    expect(registry.forPhase('STAR_SYSTEM_HUB')).toBeUndefined();
-  });
-
-  it('answers nothing for a phase that several games share', () => {
-    const shared = registryOf({
-      SIGNAL_JAMMER: SIGNAL_JAMMER_BINDING,
-      MINING_PROBE_LANDER: { ...MINIGAME_DEFS.MINING_PROBE_LANDER, phase: 'MINIGAME' },
-    });
-    expect(shared.forPhase('MINIGAME')).toBeUndefined();
-  });
 });
 
 describe('the engine names triggers, not games', () => {
@@ -68,14 +52,5 @@ describe('the engine names triggers, not games', () => {
     const named = SHARED.forTrigger('LANE_AMBUSH', 'trigger-seed::LANE_AMBUSH::alpha>beta');
     expect(entered.minigames.active?.kind).toBe(named?.kind);
     expect(reduce(state, { type: 'TRIGGER_PIRATE_AMBUSH' })).toEqual(entered);
-  });
-
-  it('re-arms a game screen that has no run, and leaves other states alone', () => {
-    const env = { minigames: registryOf(MINIGAME_DEFS) };
-    const stranded = { ...state, gamePhase: 'MINIGAME' as const };
-    expect(rearmMinigame(env, stranded).minigames.active?.kind).toBe('SIGNAL_JAMMER');
-    expect(rearmMinigame(env, state)).toBe(state);
-    const live = rearmMinigame(env, stranded);
-    expect(rearmMinigame(env, live)).toBe(live);
   });
 });

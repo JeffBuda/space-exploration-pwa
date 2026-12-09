@@ -134,7 +134,6 @@ export function handleTimeSkipClick(
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
     case 'SPACEPORT_JOB_BOARD':
-    case 'MINING_PROBE_LANDER': // flown in the lander minigame, not time-skipped
     case 'PIRATE_LOSS':
     case 'CODEX_VICTORY':
     case 'INSTALL_GATE':

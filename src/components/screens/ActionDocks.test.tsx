@@ -106,12 +106,12 @@ describe('LandingApproachActionDock', () => {
 describe('single-CTA docks', () => {
   it('MiningProbeLanderActionDock: Abort Landing and the d100 roll', async () => {
     const onAbort = vi.fn();
-    const onAcceptRoll = vi.fn();
-    render(<MiningProbeLanderActionDock onAbort={onAbort} onAcceptRoll={onAcceptRoll} />);
+    const onAcceptD100Roll = vi.fn();
+    render(<MiningProbeLanderActionDock onAbort={onAbort} onAcceptD100Roll={onAcceptD100Roll} />);
     await click('Abort Landing');
     await click(/Roll d100 instead \(50\+ lands\)/);
     expect(onAbort).toHaveBeenCalledTimes(1);
-    expect(onAcceptRoll).toHaveBeenCalledTimes(1);
+    expect(onAcceptD100Roll).toHaveBeenCalledTimes(1);
   });
 
   it('PirateLossActionDock: Continue Transit', async () => {
