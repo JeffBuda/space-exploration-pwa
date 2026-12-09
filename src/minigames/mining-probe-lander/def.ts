@@ -100,6 +100,7 @@ export const LANDER_BINDING = bindMinigame({
   phase: 'MINIGAME',
   assistThreshold: LANDER.D100_SUCCESS_THRESHOLD,
   archetype: 'GATE',
+  simRevision: 1,
   triggers: ['BODY_LANDING'],
   traits: { cadence: 'IDLE', onBody: true, routeLocked: false, inTransitFamily: false },
   entry: landerEntry,

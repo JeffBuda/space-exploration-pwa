@@ -52,7 +52,7 @@ export async function prepareMinigameLogExport(
     exportedAt,
     goldenHash: MINIGAME_GOLDEN_HASH,
     device: device(),
-    game: { id: kind, name },
+    game: { id: kind, name, simRevision: binding.simRevision },
     defaults: binding.defaultParams,
     overrides: resolveOverrides(kind, overrides),
     attempts,
