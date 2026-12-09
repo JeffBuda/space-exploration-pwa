@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { lintBrief } from './guards/briefLint.mjs';
 import {
   addDecisionRow,
   addKind,
@@ -34,9 +33,8 @@ describe('namesFor', () => {
 describe('renderGame', () => {
   const files = renderGame(names);
 
-  it('makes the slice, the story and the brief', () => {
+  it('makes the slice and the story', () => {
     expect(Object.keys(files).sort()).toEqual([
-      'docs/minigames/briefs/BEACON_TAP.md',
       'src/minigames/beacon-tap/config.ts',
       'src/minigames/beacon-tap/constants.ts',
       'src/minigames/beacon-tap/def.ts',
@@ -66,10 +64,6 @@ describe('renderGame', () => {
       "sandboxStories('BEACON_TAP')"
     );
   });
-
-  it('writes a brief the brief lint accepts', () => {
-    expect(lintBrief('BEACON_TAP.md', files['docs/minigames/briefs/BEACON_TAP.md'])).toEqual([]);
-  });
 });
 
 const LIST = `import type { MinigameBinding } from '@/engine/minigames/bind';
@@ -93,19 +87,18 @@ describe('registration edits', () => {
     expect(next).toContain('  A: A_BINDING,\n  BEACON_TAP: BEACON_TAP_BINDING,\n};');
   });
 
-  it('adds an import and an entry to the UI list', () => {
-    const source = `import { A_UI } from '@/minigames/a/ui';
-export { describeLostLanding } from '@/x';
+  it('adds a lazy entry to the UI list', () => {
+    const source = `import { lazyMinigameUi } from '@/minigames/host/lazyMinigameUi';
 
 export const MINIGAME_UIS: Readonly<Partial<Record<MinigameKind, MinigameUi>>> = {
-  A: A_UI,
+  A: lazyMinigameUi(() => import('@/minigames/a/ui/aUi').then((module) => module.A_UI)),
 };
 `;
     const next = addToUiList(source, names);
     expect(next).toContain(
-      "import { BEACON_TAP_UI } from '@/minigames/beacon-tap/ui/beaconTapUi';"
+      "BEACON_TAP: lazyMinigameUi(() =>\n    import('@/minigames/beacon-tap/ui/beaconTapUi').then((module) => module.BEACON_TAP_UI)\n  ),\n};"
     );
-    expect(next).toContain('  A: A_UI,\n  BEACON_TAP: BEACON_TAP_UI,\n};');
+    expect(next).not.toContain('import { BEACON_TAP_UI }');
   });
 
   it('stops when the list has changed shape', () => {

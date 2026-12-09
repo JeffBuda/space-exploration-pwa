@@ -1,4 +1,4 @@
-/** The list of games, by kind: the only file that names every game. A new game is one line here (see docs/minigames/README.md). */
+/** The list of games, by kind: the only file that names every game. A new game is one line here (see the new-minigame skill). */
 import type { MinigameBinding } from '@/engine/minigames/bind';
 import type { MinigameKind } from '@/engine/minigames/minigame.types';
 import { LANDER_BINDING } from '@/minigames/mining-probe-lander/def';

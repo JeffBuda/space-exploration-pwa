@@ -291,6 +291,8 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/minigames/host/AssistDock.tsx`
 - `src/minigames/host/Briefing.tsx`
 - `src/minigames/host/createMinigameUi.tsx`
+- `src/minigames/host/FaultBoundary.tsx`
+- `src/minigames/host/GameFault.tsx`
 - `src/minigames/host/hostTypes.ts`
 - `src/minigames/host/lazyMinigameUi.tsx`
 - `src/minigames/host/LoadingGame.tsx`
@@ -385,8 +387,6 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/test/minigameBalance.ts`
 - `src/test/minigameContract.ts`
 - `src/test/minigameHarness.tsx`
-- `src/test/minigameRegistryDoc.ts`
-- `src/test/minigameTransitions.ts`
 - `src/test/observation.ts`
 - `src/test/oracles.ts`
 - `src/test/pirateHelpers.ts`

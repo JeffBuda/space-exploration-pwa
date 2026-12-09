@@ -62,22 +62,8 @@ describe('lintHandoff', () => {
   });
 });
 
-describe('minigame handoffs', () => {
-  const MG = GOOD.replace('W3', 'A1').replace('w3/skeleton', 'mg/a1-persistence-roundtrip');
-
-  it('accepts an mg branch named after its id', () => {
-    expect(lintHandoff('A1.md', MG)).toEqual([]);
-  });
-
-  it('rejects an mg branch that does not match the file name', () => {
-    expect(lintHandoff('A2.md', MG)).toEqual([
-      'A2.md: workstream must be A2',
-      'A2.md: branch must start with mg/a2-',
-    ]);
-  });
-
+describe('branchPrefixOf', () => {
   it('derives the branch prefix from the id', () => {
     expect(branchPrefixOf('W12')).toBe('w12/');
-    expect(branchPrefixOf('C7')).toBe('mg/c7-');
   });
 });

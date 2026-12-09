@@ -99,7 +99,7 @@ export interface AssistRoll {
   readonly succeeded: boolean;
 }
 
-/** How the latest minigame ended: `finalMode` is the sim's last mode, or ASSIST for a d100 roll. */
+/** How the latest minigame ended: `finalMode` is the sim's last mode, ASSIST for a d100 roll the player took, or FAULT when the game's code threw and the d100 roll decided. */
 export interface MinigameResult {
   readonly kind: MinigameKind;
   readonly context: string;

@@ -28,7 +28,7 @@ Explain this PR to a reviewer who has not read the diff:
 
 ## New minigame (delete this section if the PR adds no minigame)
 
-- [ ] Design brief linked: `docs/minigames/briefs/<ID>.md`
+- [ ] Scope guard passes: only `src/minigames/<slug>/`, its story and its registration lines changed
 - [ ] Balance report attached (oracle win rate, median steps)
 - [ ] Human playtest note: touch ergonomics and readability at 390 px
 - [ ] `MINIGAME_GOLDEN_HASH` decision row added to `docs/starbot/DECISIONS.md`

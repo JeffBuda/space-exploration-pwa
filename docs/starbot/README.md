@@ -19,7 +19,7 @@ sb is a UI. It does not live in the engine. The engine stays a pure reducer.
 5. `PLAN.md`: workstreams, order, PR stack, status.
 6. `TESTING.md` and `GUARDS.md`: how we prove the work and block bad code.
 7. `HANDOFF.md`: how to start a workstream, and the prompt for each one.
-8. `docs/minigames/ARCHITECTURE_REVIEW.md`, sections 6 and 10: read them before you change minigames, `src/game`, or the minigame port.
+8. `.claude/skills/new-minigame/SKILL.md`: read it before you change minigames, `src/game`, or the minigame port.
 
 ## Writing rules for these docs
 
@@ -55,7 +55,7 @@ An ID has the form `AREA-NNN`. The number never changes. A dropped item keeps it
 | PRC  | Process                                  |
 | LM   | Optional language model experiment       |
 
-Decision IDs have the form `D-NNN`. Workstream IDs have the form `W<n>`. A step of the minigame plan has the form `MG:<id>`, such as `MG:B7`. It names a PR in `docs/minigames/ARCHITECTURE_REVIEW.md`, section 10.
+Decision IDs have the form `D-NNN`. Workstream IDs have the form `W<n>`.
 
 ## Status words
 

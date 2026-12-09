@@ -61,7 +61,7 @@ export default defineConfig({
       thresholds: {
         'src/playkit/**': { lines: 90, branches: 85 },
         'src/starbot/**': { lines: 90, branches: 85 },
-        // Minigame floors sit at the values measured when PR A6 landed (see docs/minigames/PLAN.md, A6); raise them, never lower them.
+        // Minigame floors sit at the values measured when PR A6 landed (PR A6); raise them, never lower them.
         'src/engine/minigames/**': { lines: 100, branches: 99 },
         'src/minigames/index.ts': { lines: 100, branches: 99 },
         'src/minigames/*/{sim,def,types,constants}.ts': { lines: 100, branches: 99 },

@@ -4,7 +4,7 @@ This file tells a new AI agent or a new person how to start work. Each workstrea
 
 ## Start procedure
 
-1. Read `README.md`, `DECISIONS.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, and `PLAN.md`. If the task touches minigames, also read `docs/minigames/ARCHITECTURE_REVIEW.md`, sections 6 and 10.
+1. Read `README.md`, `DECISIONS.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, and `PLAN.md`. If the task touches minigames, also read `.claude/skills/new-minigame/SKILL.md`.
 2. Open `handoff/W<n>.md` for your workstream. Read its "Read first" list.
 3. Check that each workstream in "Depends on" has status DONE in `PLAN.md`. Check the gates in "Order with the minigame program". If one is open, stop and tell the owner.
 4. Create the branch named in `PLAN.md`. Start it from the branch of the workstream before it.
@@ -89,4 +89,4 @@ When the owner is away and has asked for no questions:
 
 ## Resume after a quota stop
 
-Open `PLAN.md`. Find the first workstream that is not DONE. Read its branch and its last commit. Run `git log --oneline origin/main..HEAD`. Continue from the "Steps" list of its prompt. For the minigame program, open `docs/minigames/PLAN.md` after PR P1 adds it.
+Open `PLAN.md`. Find the first workstream that is not DONE. Read its branch and its last commit. Run `git log --oneline origin/main..HEAD`. Continue from the "Steps" list of its prompt.
