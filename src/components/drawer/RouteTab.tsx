@@ -36,13 +36,15 @@ function SystemInfoPeekCard({
           </div>
           <div className="text-base font-bold text-foreground">{node.name}</div>
         </div>
-        <button
-          type="button"
+        <ActionButton
+          variant="ghost"
+          size="icon"
           onClick={onClose}
-          className="rounded-lg bg-secondary px-2 py-1 text-xs text-secondary-foreground hover:opacity-90"
+          aria-label="Close system telemetry"
+          className="rounded-lg px-2 py-1 text-xs"
         >
           Close
-        </button>
+        </ActionButton>
       </div>
 
       <div className="grid grid-cols-3 gap-2 text-xs">

@@ -1,4 +1,4 @@
-import { ToggleSwitch, PillGroup, SearchField } from './InputControls';
+import { ToggleSwitch, PillGroup, SearchField, FileInput } from './InputControls';
 import { Stepper } from './Stepper';
 
 export const InputControls = {
@@ -6,4 +6,5 @@ export const InputControls = {
   ToggleSwitch,
   PillGroup,
   SearchField,
+  FileInput,
 };
