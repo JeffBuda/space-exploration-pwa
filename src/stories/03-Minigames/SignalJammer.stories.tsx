@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { PirateEncounterContainer } from '@/minigames/signal-jammer/ui/PirateEncounterContainer';
+import { SIGNAL_JAMMER_UI } from '@/minigames/signal-jammer/ui/signalJammerUi';
 import { PirateScreen } from '@/minigames/signal-jammer/ui/PirateScreen';
 import type { FrameSource } from '@/lib/frameSource';
 import { noop } from '@/lib/noop';
@@ -65,6 +65,12 @@ export const LastSeconds: Story = {
 export const FrozenLiveRun: Story = {
   name: '04 Live run (frozen clock)',
   render: () => (
-    <PirateEncounterContainer runKey="story::jammer::1" dispatch={noop} frames={FROZEN_FRAMES} />
+    <SIGNAL_JAMMER_UI.Container
+      runKey="story::jammer::1"
+      dispatch={noop}
+      frames={FROZEN_FRAMES}
+      bodyName=""
+      safety="Safe"
+    />
   ),
 };

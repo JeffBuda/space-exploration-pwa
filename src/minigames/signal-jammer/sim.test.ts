@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SIGNAL_JAMMER } from './constants';
-import { jammerConfigFor } from './def';
+import { jammerConfigFor } from './config';
 import {
   JAMMER_AXES,
   JAMMER_MAX_STEPS,

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createInitialGameState } from './gameStateMachine';
 import type { GameState } from './gameStateMachine.types';
 import { MINIGAME_DEFS } from '@/minigames';
-import { jammerConfigFor } from '@/minigames/signal-jammer/def';
+import { jammerConfigFor } from '@/minigames/signal-jammer/config';
 import { deepFreeze } from '@/test/deepFreeze';
 import { gameReducer } from '@/game/gameReducer';
 

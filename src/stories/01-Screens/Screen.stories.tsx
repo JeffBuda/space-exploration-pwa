@@ -25,7 +25,8 @@ import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/Sta
 import { OrbitingScreen, OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { LandingScreen, LandingApproachActionDock } from '@/components/screens/LandingScreen';
 import { MiningScreen, MiningActionDock } from '@/components/screens/MiningScreen';
-import { PirateScreen, PirateScreenActionDock } from '@/minigames/signal-jammer/ui/PirateScreen';
+import { PirateScreen } from '@/minigames/signal-jammer/ui/PirateScreen';
+import { SIGNAL_JAMMER_UI } from '@/minigames/signal-jammer/ui/signalJammerUi';
 import { PirateLossScreen, PirateLossActionDock } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen, VictoryActionDock } from '@/components/screens/VictoryScreen';
 import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
@@ -688,7 +689,7 @@ export const PirateEncounter: Story = {
   render: () => (
     <DemoShell
       phase="PIRATE_ENCOUNTER"
-      actionDock={() => <PirateScreenActionDock onAcceptD100Roll={() => {}} />}
+      actionDock={() => <SIGNAL_JAMMER_UI.Dock onAcceptD100Roll={() => {}} onAbort={() => {}} />}
     >
       {() => (
         <PirateScreen

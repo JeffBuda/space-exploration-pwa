@@ -1,5 +1,4 @@
-import { AlertTriangle, Dices } from 'lucide-react';
-import { ActionButton } from '@/components/elements/ActionButton';
+import { AlertTriangle } from 'lucide-react';
 import { SIGNAL_JAMMER } from '../constants';
 import { SignalJammerScreen, type SignalJammerScreenProps } from './SignalJammerScreen';
 
@@ -28,26 +27,6 @@ export function PirateScreen(props: PirateScreenProps) {
         </div>
       </div>
       <SignalJammerScreen {...props} />
-    </div>
-  );
-}
-
-export interface PirateScreenActionDockProps {
-  /** Fired when the player takes the d100 skip (the shell dispatches MINIGAME_ASSIST). */
-  onAcceptD100Roll: () => void;
-}
-
-/**
- * PirateScreenActionDock — the ambush's skip: a seeded d100 roll that evades at the
- * threshold or higher and loses the toll below it. The roll is revealed after it is taken.
- */
-export function PirateScreenActionDock({ onAcceptD100Roll }: PirateScreenActionDockProps) {
-  return (
-    <div className="flex w-full flex-col gap-2">
-      <ActionButton variant="secondary" className="w-full" onClick={onAcceptD100Roll}>
-        <Dices className="mr-2 h-4 w-4 shrink-0" />
-        Roll d100 instead ({SIGNAL_JAMMER.D100_SUCCESS_THRESHOLD}+ evades)
-      </ActionButton>
     </div>
   );
 }

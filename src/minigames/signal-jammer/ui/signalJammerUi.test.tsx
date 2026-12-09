@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import type { MinigameLog } from '@/engine/minigames/minigame.types';
 import { replay } from '@/engine/minigames/replay';
-import { jammerConfigFor } from '../def';
+import { jammerConfigFor } from '../config';
 import { SIGNAL_JAMMER_SIM } from '../sim';
 import { createFakeFrames } from '@/test/fakeFrames';
-import { PirateEncounterContainer } from './PirateEncounterContainer';
+import { SIGNAL_JAMMER_UI } from './signalJammerUi';
 
 const KEY = 'container::jammer::1';
 /** Slightly over one 60 Hz step, so float rounding never costs a step. */
@@ -15,7 +15,15 @@ const FRAME_MS = 17;
 function setup() {
   const frames = createFakeFrames();
   const dispatch = vi.fn<GameDispatch>();
-  render(<PirateEncounterContainer runKey={KEY} dispatch={dispatch} frames={frames} />);
+  render(
+    <SIGNAL_JAMMER_UI.Container
+      runKey={KEY}
+      dispatch={dispatch}
+      frames={frames}
+      bodyName=""
+      safety="Safe"
+    />
+  );
   const play = (count: number, from = 0) =>
     act(() => {
       for (let i = 0; i <= count; i += 1) frames.emit(from + i * FRAME_MS);
@@ -29,7 +37,7 @@ function submittedLog(dispatch: ReturnType<typeof vi.fn<GameDispatch>>): Minigam
   return action.payload.log;
 }
 
-describe('PirateEncounterContainer', () => {
+describe('the Signal Jammer on the host', () => {
   it('shows the seeded carrier and the full window before the first frame', () => {
     setup();
     const { wave } = jammerConfigFor(KEY);
