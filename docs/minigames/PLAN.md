@@ -26,8 +26,8 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | ID  | Name                                               | Branch                        | Depends on | Status  | PR   |
 | --- | -------------------------------------------------- | ----------------------------- | ---------- | ------- | ---- |
 | P1  | Handoff program, ownership gate for `mg/` branches | `mg/p1-handoff-program`       | PR 116     | DRAFT   | #120 |
-| P2  | Golden-path docs, PR template, stale comments      | `mg/p2-golden-path-docs`      | P1         | DRAFT   |      |
-| A1  | **Δ** Persistence round trip                       | `mg/a1-persistence-roundtrip` | P2         | PLANNED |      |
+| P2  | Golden-path docs, PR template, stale comments      | `mg/p2-golden-path-docs`      | P1         | DRAFT   | #121 |
+| A1  | **Δ** Persistence round trip                       | `mg/a1-persistence-roundtrip` | P2         | DRAFT   |      |
 | A2  | Determinism lint scope                             | `mg/a2-determinism-lint`      | A1         | PLANNED |      |
 | A3  | Boundary scope                                     | `mg/a3-boundary-scope`        | A2         | PLANNED |      |
 | A4  | Runner finish-once                                 | `mg/a4-runner-finish-once`    | A3         | PLANNED |      |
