@@ -16,7 +16,7 @@ import type { HowToTopic } from './copilotTypes';
 const NOW = Date.UTC(2026, 0, 2, 3, 4, 5);
 
 function answer(input: string, state: GameState = buildCopilotState()): string {
-  const step = submitCopilotInput(EMPTY_COPILOT_SESSION, input, state, NOW);
+  const step = submitCopilotInput(EMPTY_COPILOT_SESSION, input, state, NOW, () => 0);
   expect(step.session.pending, `"${input}" must not ask to confirm`).toBeNull();
   expect(step.actions, input).toEqual([]);
   return step.session.messages[1].text;

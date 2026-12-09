@@ -11,6 +11,7 @@
 import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { planCopilotCommand } from './copilotPlanner';
 import { isOnboardingCommand } from './copilotOnboardingPlanner';
+import { flourishReply, matchFlourish } from './chatFlourish';
 import type { CopilotCard, CopilotCommand, CopilotEffect } from './copilotTypes';
 import {
   copilotFallbackText,
@@ -174,15 +175,24 @@ function describeProposal(proposal: ParsedCopilotProposal): string {
     : proposal.rejection;
 }
 
-/** Handle one line typed by the player. */
+/**
+ * Handle one line typed by the player. `drawUnit` returns a uniform number in [0, 1); the
+ * host injects it, so the chat flourish stays deterministic under test.
+ */
 export function submitCopilotInput(
   session: CopilotSession,
   rawInput: string,
   state: GameState,
-  nowMs: number
+  nowMs: number,
+  drawUnit: () => number
 ): CopilotStep {
   const input = rawInput.trim();
   if (input === '') return idle(session);
+  const flourish = matchFlourish(input);
+  if (flourish) {
+    const asked = append(session, { role: 'user', text: input }, state, nowMs);
+    return idle(say(asked, flourishReply(flourish, drawUnit()), state, nowMs));
+  }
   const answer = session.pending ? parseConfirmation(input) : null;
   if (answer) {
     const asked = append(

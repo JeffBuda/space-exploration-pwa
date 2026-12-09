@@ -13,6 +13,7 @@ import {
 import { copilotLogFileName } from '@/lib/copilotInfoPlanner';
 import { downloadTextFile } from '@/lib/downloadFile';
 import { copyTextSyncSafe } from '@/lib/logStorage';
+import { secureRandomUnit } from '@/lib/secureRandom';
 
 /** What the Co-Pilot chat tab renders and calls. */
 export interface CopilotChatView {
@@ -54,7 +55,7 @@ export function useCopilotSession(state: GameState, dispatch: GameDispatch): Cop
   return {
     messages: session.messages,
     pendingMessageId: session.pending?.messageId ?? null,
-    onSend: (text) => run(submitCopilotInput(session, text, state, Date.now())),
+    onSend: (text) => run(submitCopilotInput(session, text, state, Date.now(), secureRandomUnit)),
     onConfirm: () => run(confirmPending(session, state, Date.now())),
     onCancel: () => run(cancelPending(session, state, Date.now())),
   };
