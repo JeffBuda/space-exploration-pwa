@@ -639,6 +639,7 @@ export const LandedMining: Story = {
           credits={api.credits}
           bodyName="Earth"
           cargo={Object.fromEntries(api.cargoHold.map((slot) => [slot.symbol, slot.quantity]))}
+          discoveredElementIds={api.discoveredElementIds}
           selectedElement={ELEMENTS.find((e) => e.symbol === 'Fe') ?? null}
           elements={ELEMENTS.slice(0, 5)}
           onSelectElement={() => {}}

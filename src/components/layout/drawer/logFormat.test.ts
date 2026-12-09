@@ -128,6 +128,7 @@ describe('action messages', () => {
     );
     expect(msg({ action: { type: 'ENTER_MARKET' } })?.message).toBe('Entered the Kepler market');
     expect(msg({ action: { type: 'LEAVE_MARKET' } })?.message).toBe('Left the market');
+    expect(msg({ action: { type: 'ACK_DISCOVERY' } })?.message).toBe('Closed the discovery card');
     expect(msg({ action: { type: 'ENTER_JOB_BOARD' } })).toMatchObject({
       message: 'Opened the Kepler job board',
       category: 'contracts',

@@ -14,6 +14,7 @@ import {
 } from './starMapDiscovery';
 import { isValidAnchoredRoute, sanitizeAnchoredRoute, selectNodeInEditMode } from './routeEngine';
 import { bumpMilestone } from './milestoneTracker';
+import { recordDiscovery } from './discovery';
 
 // ── Orbiting body ────────────────────────────────────────────────────────────
 
@@ -75,9 +76,9 @@ export function handleAdvanceMining(state: GameState, action: GameAction): GameS
   const next: GameState = { ...state };
   const current = next.cargo[elementSymbol] ?? 0;
   next.cargo = { ...next.cargo, [elementSymbol]: current + units };
-  if (!next.discoveredElementIds.includes(atomicNumber)) {
-    next.discoveredElementIds = [...next.discoveredElementIds, atomicNumber];
-  }
+  const discovered = recordDiscovery(next, elementSymbol, atomicNumber, 'MINING');
+  next.discoveredElementIds = discovered.discoveredElementIds;
+  next.lastDiscovery = discovered.lastDiscovery;
 
   // Track mining of Rare or Exotic (epic/legendary) elements for the Exotic Prospector achievement.
   const element = getElementBySymbol(elementSymbol);
@@ -92,7 +93,7 @@ export function handleAdvanceMining(state: GameState, action: GameAction): GameS
   }
 
   if (!next.endlessMode && next.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
-    return { ...next, gamePhase: 'CODEX_VICTORY' };
+    return { ...next, lastDiscovery: null, gamePhase: 'CODEX_VICTORY' };
   }
   return next;
 }

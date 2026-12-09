@@ -10,10 +10,12 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/App.tsx`
 - `src/app/codexView.ts`
 - `src/app/LanderContainer.tsx`
+- `src/app/discoveryView.ts`
 - `src/app/nextStrip.ts`
 - `src/app/objectiveCopy.ts`
 - `src/app/PirateEncounterContainer.tsx`
 - `src/app/portHub.ts`
+- `src/app/renderDiscoveryReveal.tsx`
 - `src/app/renderPhases.tsx`
 - `src/app/renderScreens.tsx`
 - `src/app/renderShell.tsx`
@@ -34,6 +36,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/elements/ActionDockGrid.tsx`
 - `src/components/elements/CadenceClickerButton.tsx`
 - `src/components/elements/ConfirmAction.tsx`
+- `src/components/elements/CycleRing.tsx`
 - `src/components/elements/ElementalSlider.tsx`
 - `src/components/elements/HelpBar.tsx`
 - `src/components/elements/InputControls.tsx`
@@ -41,12 +44,14 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/elements/ModalSheet.tsx`
 - `src/components/elements/ObjectiveStrip.tsx`
 - `src/components/elements/ProgressMeter.tsx`
+- `src/components/elements/RevealCard.tsx`
 - `src/components/elements/StatusBadge.tsx`
 - `src/components/elements/Stepper.tsx`
 - `src/components/elements/Tabs.tsx`
 - `src/components/elements/Tooltip.tsx`
 - `src/components/elements/TradeRow.tsx`
 - `src/components/game/CargoHoldList.tsx`
+- `src/components/game/DiscoveryReveal.tsx`
 - `src/components/game/HudChips.tsx`
 - `src/components/game/NewRunConfirm.tsx`
 - `src/components/game/SignalOscilloscope.tsx`
@@ -141,6 +146,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/engine/constants.ts`
 - `src/engine/contractEngine.ts`
 - `src/engine/contractNames.ts`
+- `src/engine/discovery.ts`
 - `src/engine/energy.ts`
 - `src/engine/gameStateMachine.contracts.ts`
 - `src/engine/gameStateMachine.lander.ts`
@@ -230,6 +236,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/marketRows.ts`
 - `src/lib/minigameGolden.ts`
 - `src/lib/noop.ts`
+- `src/lib/periodicPosition.ts`
 - `src/lib/persistence.ts`
 - `src/lib/phaseLabels.ts`
 - `src/lib/probeView.ts`
@@ -357,6 +364,13 @@ export const PASSENGER_FIRST_NAMES = [ 'Amara', 'Bastian', 'Calista', 'Dmitri', 
 export const PASSENGER_LAST_NAMES = [ 'Okafor', 'Lindqvist', 'Moreau', 'Castellanos', 'Varga', 'Tanaka', 'Abernathy', 'Kowalski', 'Dragomir', 'Nakamura', 'Fontaine', 'Mbeki', 'Halloran', 'Petrov', 'Oy …
 ```
 
+### `src/engine/discovery.ts`
+
+```ts
+export function recordDiscovery( state: GameState, symbol: string, atomicNumber: number, source: DiscoverySource ): GameState { … }
+export function acknowledgeDiscovery(state: GameState): GameState { … }
+```
+
 ### `src/engine/energy.ts`
 
 ```ts
@@ -447,6 +461,7 @@ export function handleTick(state: GameState, action: GameAction): GameState { �
 export function handleBuyProbe(state: GameState, action: GameAction): GameState { … }
 export function handleLaunchProbe(state: GameState, action: GameAction): GameState { … }
 export function handleDismissProbeNotice(state: GameState): GameState { … }
+export function handleAckDiscovery(state: GameState): GameState { … }
 ```
 
 ### `src/engine/gameStateMachine.ts`
@@ -471,6 +486,8 @@ export interface ContractListing { readonly id: string; readonly kind: ContractK
 export interface ActiveContract extends ContractListing { readonly acceptedAtElapsedSeconds: number; readonly remainingSeconds: number | null; }
 export interface ExpiredContractNotice { readonly id: string; readonly kind: ContractKind; readonly title: string; readonly originSystemId: string; readonly destinationSystemId: string; readonly depos …
 export interface GameState { originalSeed: string; universeNodes: Readonly<Record<string, StarNode>>; universeEdges: readonly RouteEdge[]; universeBodies: Readonly<Record<string, readonly CelestialBod …
+export type DiscoverySource = 'MINING' | 'MARKET';
+export interface DiscoveryRecord { readonly symbol: string; readonly atomicNumber: number; readonly source: DiscoverySource; }
 export type GameAction = | { type: 'COMPLETE_INSTALL'; payload: { isStandalone: boolean; existingRun: boolean } } | { type: 'SELECT_BODY'; payload: { bodyId: string } } | { type: 'ENTER_SPACEPORT'; pa …
 export type GameDispatch = (action: GameAction) => void;
 ```
@@ -649,7 +666,7 @@ export function advanceMiningTime(input: GameState, seconds: number): GameState 
 
 ```ts
 export const OFFLINE_WELCOME_BACK_THRESHOLD_MS = 60_000;
-export interface OfflineMinedResult { symbol: string; name: string; atomicNumber: number; units: number; }
+export interface OfflineMinedResult { symbol: string; name: string; atomicNumber: number; units: number; newlyDiscovered: boolean; }
 export interface OfflineSummary { mined?: OfflineMinedResult; arrivedAt?: string; transitRemainingSeconds?: number; energyRecharged: number; codexVictory?: boolean; expiredContracts?: readonly Expired …
 export interface OfflineResolution { state: GameState; showWelcomeBack: boolean; elapsedMs: number; elapsedSeconds: number; summary: OfflineSummary; }
 export function formatElapsedDuration(totalSeconds: number): string { … }

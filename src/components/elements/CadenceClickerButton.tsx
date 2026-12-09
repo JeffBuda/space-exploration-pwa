@@ -11,6 +11,8 @@ export interface CadenceClickerButtonProps {
   onTap?: (skip: number, tier: number) => void;
   disabled?: boolean;
   showFeedback?: boolean;
+  /** A 72px-tall thumb-zone target for the main tap of a screen. */
+  tall?: boolean;
   className?: string;
 }
 
@@ -36,6 +38,7 @@ function CadenceClickerButton({
   onTap,
   disabled = false,
   showFeedback = true,
+  tall = false,
   className,
 }: CadenceClickerButtonProps) {
   const { tier, secondsPerTap, tap } = useTapCombo(onTap);
@@ -44,7 +47,10 @@ function CadenceClickerButton({
       <ActionButton
         onClick={tap}
         disabled={disabled}
-        className="min-w-[140px] justify-center gap-2 text-center transition-transform active:scale-[0.98]"
+        className={cn(
+          'min-w-[140px] justify-center gap-2 text-center transition-transform active:scale-[0.98]',
+          tall && 'min-h-[72px] w-full text-base'
+        )}
       >
         {icon}
         <span>{label}</span>

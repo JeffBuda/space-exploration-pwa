@@ -82,9 +82,9 @@ describe('INTENT_LEDGER classification', () => {
     expect(INTENT_LEDGER.ADVANCE_MINING).toBe('internal');
   });
 
-  it('classifies all 45 actions', () => {
+  it('classifies all 46 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(45);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(46);
   });
 });
 
@@ -474,6 +474,14 @@ describe('session intents', () => {
     expect(install.plan(gate, { isStandalone: true, existingRun: false })).toEqual([
       { type: 'COMPLETE_INSTALL', payload: { isStandalone: true, existingRun: false } },
     ]);
+  });
+
+  it('ACK_DISCOVERY is legal only while a discovery card waits', () => {
+    expect(intentOf('ACK_DISCOVERY').legal(baseObservation())).toBe(false);
+    const pending = baseObservation({ pendingDiscovery: true });
+    expect(intentOf('ACK_DISCOVERY').legal(pending)).toBe(true);
+    expect(intentOf('ACK_DISCOVERY').plan(pending, {})).toEqual([{ type: 'ACK_DISCOVERY' }]);
+    expect(intentOf('ACK_DISCOVERY').plan(baseObservation(), {})).toEqual([]);
   });
 
   it('ACKNOWLEDGE_PIRATE_LOSS carries the destination spaceport flag', () => {

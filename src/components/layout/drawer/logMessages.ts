@@ -160,6 +160,7 @@ const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
   LAUNCH_PROBE: (_e, p) =>
     made('exploration', formatProbeLaunch(p.tierId as ProbeTierId, p.direction as ProbeDirection)),
   DISMISS_PROBE_NOTICE: () => made('exploration', 'Dismissed probe report'),
+  ACK_DISCOVERY: () => made('exploration', 'Closed the discovery card'),
   RESET_NEW_RUN: () => made('system', 'New run started'),
   CONTINUE_ENDLESS_MODE: () => made('system', 'Continued in Endless Mode'),
 };

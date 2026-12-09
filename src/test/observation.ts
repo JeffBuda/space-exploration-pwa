@@ -22,6 +22,7 @@ export function baseObservation(overrides: Partial<Observation> = {}): Observati
     activeContracts: [],
     recentExpiredContracts: [],
     latestRetiredProbeNotice: null,
+    pendingDiscovery: false,
     elapsedSeconds: 0,
     miningElement: null,
     descentRemainingSeconds: 0,

@@ -174,6 +174,12 @@ describe('persistRun / loadSavedRun round trip', () => {
     expect(loaded?.state.elapsedSeconds).toBe(0);
   });
 
+  it('migrates a save without lastDiscovery by defaulting it to null', async () => {
+    const legacy = { ...baseState(), lastDiscovery: undefined } as unknown as GameState;
+    await persistRun(legacy, SAVED_AT);
+    expect((await loadSavedRun())?.state.lastDiscovery).toBeNull();
+  });
+
   it('migrates contracts saved with a risk tier to a deadline bucket and keeps null timers', async () => {
     const base = {
       id: 'job-sol-1',

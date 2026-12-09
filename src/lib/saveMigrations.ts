@@ -16,3 +16,10 @@ export function withPirateDefaults(state: unknown): unknown {
     gamePhase: current.gamePhase === 'UNSAFE_RECOVERY' ? 'ORBITING_BODY' : current.gamePhase,
   };
 }
+
+/** Save migration: runs saved before the discovery reveal have no `lastDiscovery`. */
+export function withDiscoveryDefaults(state: unknown): unknown {
+  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
+  const legacy = state as Record<string, unknown>;
+  return { ...legacy, lastDiscovery: legacy.lastDiscovery ?? null };
+}
