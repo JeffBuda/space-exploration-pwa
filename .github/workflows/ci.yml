@@ -7,13 +7,31 @@ name: CI
 # Job display names are the GitHub status-check names. Renaming one means updating
 # the branch-protection required checks to match.
 #
-# A shared `changes` job runs first and detects whether the PR contains any
-# app-affecting changes (non-docs, non-stories, non-unit-tests).
-# All required-check jobs depend on it and gate their heavy steps with
-# `if: needs.changes.outputs.code_changed == 'true'`. Fast steps (checkout,
-# setup-node-deps) always run so every job completes with `success` in ~10–15 s
-# on docs-only PRs, satisfying branch-protection required checks.
-# .github/** workflow/guard/action edits always run — they never bypass Slop Guards or Lint & Format.
+# A shared `changes` job runs first and classifies the PR's changed files into
+# explicit categories (application source, unit tests, E2E tests, Storybook,
+# tooling/configuration, documentation). Every required-check job depends on it
+# and gates its heavy steps on the categories that apply to that job:
+#
+#   * Typecheck, Lint & Format, Dead Code & Dep Graph, Slop Guards:
+#     any non-docs change (any_code)
+#   * Engine & Fuzz Tests / UI Component Tests / Diff Coverage:
+#     application source, unit tests or tooling/configuration changes
+#   * Production Build: application source, tooling/configuration or Storybook
+#     changes (Storybook changes must run `build-storybook`)
+#   * Browser UAT & Geometry: application source, E2E test or tooling/config
+#     changes (playwright.config.ts is both)
+#
+# Docs-only PRs (`docs/**`, `screenshots/**`, `*.md`) skip every heavy step but
+# still complete all jobs with `success` in ~10–15 s, satisfying branch-protection
+# required checks. Test files, configuration files, scripts and workflow files
+# are never documentation-only.
+#
+# Fast steps (checkout, setup-node-deps) always run so every job completes on
+# docs-only PRs. .github/** workflow/guard/action edits always run code checks
+# (they classify as tooling_config).
+#
+# The classification itself lives in scripts/classify-changes.mjs and is covered
+# by scripts/classify-changes.test.mjs.
 
 on:
   pull_request:
@@ -32,37 +50,50 @@ concurrency:
 
 jobs:
   # -----------------------------------------------------------------------
-  # Shared changes detection — runs first, outputs `code_changed` (true/false).
-  # Docs-only = only *.md, docs/**, screenshots/**, src/stories/**, *.test.tsx?,
-  # *.spec.tsx? files changed. Any other file => code_changed=true.
-  # .github/** workflow/guard/action edits always run code checks.
+  # Shared changes detection — runs first, outputs one boolean per change
+  # category: application_source, unit_tests, e2e_tests, storybook,
+  # tooling_config, documentation, plus any_code (true unless docs-only).
+  # Docs-only = only docs/**, screenshots/**, *.md files changed.
+  # .github/** workflow/guard/action edits always run code checks (tooling_config).
   # -----------------------------------------------------------------------
   changes:
     name: Detect Changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      code_changed: ${{ steps.detect.outputs.code_changed }}
+      application_source: ${{ steps.classify.outputs.application_source }}
+      unit_tests: ${{ steps.classify.outputs.unit_tests }}
+      e2e_tests: ${{ steps.classify.outputs.e2e_tests }}
+      storybook: ${{ steps.classify.outputs.storybook }}
+      tooling_config: ${{ steps.classify.outputs.tooling_config }}
+      documentation: ${{ steps.classify.outputs.documentation }}
+      any_code: ${{ steps.classify.outputs.any_code }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Detect app-affecting changes
-        id: detect
+      - name: Classify changed files
+        id: classify
         run: |
+          # PR changes = everything on HEAD not in the merge base with the target branch.
+          # Stacked PRs target the branch below them (github.base_ref); push to main has
+          # no base ref, so fall back to main (an up-to-date push diffs to nothing and
+          # runs every check below).
           BASE_REF="${{ github.base_ref || 'main' }}"
           git fetch --no-tags --depth=1 origin "$BASE_REF" || true
-          if changed=$(git diff --name-only "$(git merge-base HEAD FETCH_HEAD 2>/dev/null || echo FETCH_HEAD)" HEAD 2>/dev/null) && [ -n "$changed" ]; then
-            if echo "$changed" | grep -qvE '^(docs/|screenshots/|src/stories/)|\.md$|\.(test|spec)\.tsx?$'; then
-              echo "code_changed=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "code_changed=false" >> "$GITHUB_OUTPUT"
-              echo "Only docs/stories/unit-test files changed; skipping heavy steps in dependent jobs."
-            fi
+          changed="$(git diff --name-only "$(git merge-base HEAD FETCH_HEAD 2>/dev/null || echo FETCH_HEAD)" HEAD 2>/dev/null || true)"
+          if [ -n "$changed" ]; then
+            printf '%s\n' "$changed" | node scripts/classify-changes.mjs >> "$GITHUB_OUTPUT"
           else
-            echo "code_changed=true" >> "$GITHUB_OUTPUT"
+            echo "application_source=true" >> "$GITHUB_OUTPUT"
+            echo "unit_tests=false" >> "$GITHUB_OUTPUT"
+            echo "e2e_tests=false" >> "$GITHUB_OUTPUT"
+            echo "storybook=false" >> "$GITHUB_OUTPUT"
+            echo "tooling_config=false" >> "$GITHUB_OUTPUT"
+            echo "documentation=false" >> "$GITHUB_OUTPUT"
+            echo "any_code=true" >> "$GITHUB_OUTPUT"
           fi
 
   # -----------------------------------------------------------------------
@@ -81,7 +112,7 @@ jobs:
           fetch-depth: 0
 
       - name: Run gitleaks
-        if: needs.changes.outputs.code_changed == 'true'
+        if: needs.changes.outputs.any_code == 'true'
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -98,9 +129,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
-        if: needs.changes.outputs.code_changed == 'true'
+        if: needs.changes.outputs.any_code == 'true'
       - name: Typecheck
-        if: needs.changes.outputs.code_changed == 'true'
+        if: needs.changes.outputs.any_code == 'true'
         run: npm run typecheck
 
   # -----------------------------------------------------------------------
@@ -114,12 +145,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
-        if: needs.changes.outputs.code_changed == 'true'
+        if: needs.changes.outputs.any_code == 'true'
       - name: Lint
-        if: needs.changes.outputs.code_changed == 'true'
+        if: needs.changes.outputs.any_code == 'true'
         run: npm run lint
       - name: Format check
-        if: needs.changes.outputs.code_changed == 'true'
+        if: needs.changes.outputs.any_code == 'true'
         run: npm run format:check
 
   # -----------------------------------------------------------------------
@@ -133,15 +164,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
-        if: needs.changes.outputs.code_changed == 'true'
+        if: needs.changes.outputs.any_code == 'true'
       - name: knip (unused files/exports/types/deps)
-        if: needs.changes.outputs.code_changed == 'true'
+        if: needs.changes.outputs.any_code == 'true'
         run: npm run knip
       - name: knip:prod (dead exports/files not used by app/stories/e2e)
-        if: needs.changes.outputs.code_changed == 'true'
+        if: needs.changes.outputs.any_code == 'true'
         run: npm run knip:prod
       - name: depcruise (circular deps + layering)
-        if: needs.changes.outputs.code_changed == 'true'
+        if: needs.changes.outputs.any_code == 'true'
         run: npm run depcruise
 
   # -----------------------------------------------------------------------
@@ -158,9 +189,9 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup-node-deps
-        if: needs.changes.outputs.code_changed == 'true'
+        if: needs.changes.outputs.any_code == 'true'
       - name: Run guards
-        if: needs.changes.outputs.code_changed == 'true'
+        if: needs.changes.outputs.any_code == 'true'
         run: >-
           npm run guards --
           --branch=${{ github.head_ref || github.ref_name }}
@@ -168,6 +199,8 @@ jobs:
 
   # -----------------------------------------------------------------------
   # Engine & Fuzz Tests (Vitest node project)
+  # Runs for application source, unit test and tooling/configuration changes.
+  # A unit-test-only PR must not skip these.
   # -----------------------------------------------------------------------
   engine-tests:
     name: Engine & Fuzz Tests
@@ -177,13 +210,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
       - name: Run engine tests
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
         run: npx vitest run --project=node
 
   # -----------------------------------------------------------------------
   # UI Component Tests (Vitest jsdom project)
+  # Runs for application source, unit test and tooling/configuration changes.
+  # A unit-test-only PR must not skip these.
   # -----------------------------------------------------------------------
   ui-tests:
     name: UI Component Tests
@@ -193,13 +234,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
       - name: Run UI tests
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
         run: npx vitest run --project=jsdom
 
   # -----------------------------------------------------------------------
   # Diff Coverage (>=85%)
+  # Runs for application source, unit test and tooling/configuration changes.
   # -----------------------------------------------------------------------
   diff-coverage:
     name: Diff Coverage (>=85%)
@@ -212,18 +260,31 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup-node-deps
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
       - name: Unit test coverage (v8)
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
         run: npm run test:coverage
       # >= 85% of the executable lines a PR adds or changes must be covered.
       # On push to main there is no PR diff to gate: coverage is still collected.
       - name: Diff coverage gate (>= 85%)
-        if: needs.changes.outputs.code_changed == 'true' && github.event_name == 'pull_request'
+        if: >
+          (
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+          ) && github.event_name == 'pull_request'
         run: npm run diff-coverage
 
   # -----------------------------------------------------------------------
   # Production Build
+  # Runs for application source, tooling/configuration or Storybook changes:
+  # Storybook changes must not silently skip `build-storybook`.
   # -----------------------------------------------------------------------
   build:
     name: Production Build
@@ -233,19 +294,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.tooling_config == 'true' ||
+          needs.changes.outputs.storybook == 'true'
       - name: Build Vite app
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.tooling_config == 'true' ||
+          needs.changes.outputs.storybook == 'true'
         run: npm run build
       - name: Check bundle size
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.tooling_config == 'true' ||
+          needs.changes.outputs.storybook == 'true'
         run: npm run check:bundle
       - name: Build Storybook
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.tooling_config == 'true' ||
+          needs.changes.outputs.storybook == 'true'
         run: npm run build-storybook
 
   # -----------------------------------------------------------------------
   # Browser UAT & Geometry (Playwright E2E)
+  # Runs for application source, E2E test or tooling/configuration changes:
+  # playwright.config.ts (and playwright.storybook.config.ts) classify as both
+  # e2e_tests and tooling_config, so E2E configuration changes run the suite.
+  # An E2E-spec-only PR must not skip this job.
   # -----------------------------------------------------------------------
   e2e:
     name: Browser UAT & Geometry
@@ -257,20 +334,28 @@ jobs:
         with:
           fetch-depth: 2
 
-      # The shared `changes` job already determined whether app-affecting files
-      # changed. We reuse its output here so the job still reports success on
-      # docs-only PRs (satisfying the required check) while skipping the heavy
-      # browser suite.
+      # The shared `changes` job already classified the PR. We reuse its outputs
+      # here so docs-only PRs still report success (satisfying the required
+      # check) while skipping the heavy browser suite.
       - name: Setup Node (for build + Playwright)
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
         uses: ./.github/actions/setup-node-deps
 
       - name: Build Vite app (needed by the preview webServer)
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
         run: npm run build
 
       - name: Cache Playwright browsers
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
@@ -281,14 +366,20 @@ jobs:
       # a warm run skip the network. apt is pointed at a runner-owned folder so
       # actions/cache can restore and save it without sudo.
       - name: Cache apt packages for Playwright
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
         uses: actions/cache@v4
         with:
           path: ~/apt-archives
           key: playwright-apt-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Point apt at the cached archive folder
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
         run: |
           mkdir -p "$HOME/apt-archives/partial"
           echo "Dir::Cache::archives \"$HOME/apt-archives\";" | sudo tee /etc/apt/apt.conf.d/99-playwright-archives
@@ -298,7 +389,10 @@ jobs:
       # drop the first mirror in apt-mirrors.txt so the retry uses the next one.
       # Partial downloads survive in the cached archive folder.
       - name: Install Playwright browsers
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
         run: |
           mirrors=/etc/apt/apt-mirrors.txt
           for attempt in 1 2 3; do
@@ -314,15 +408,28 @@ jobs:
           exit 1
 
       - name: Hand the apt archive folder back to the runner user
-        if: always() && needs.changes.outputs.code_changed == 'true'
+        if: >
+          always() && (
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+          )
         run: sudo chown -R "$USER" "$HOME/apt-archives"
 
       - name: Browser UAT & geometry contracts (Chromium + WebKit, 390x844)
-        if: needs.changes.outputs.code_changed == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
         run: npm run test:e2e
 
       - name: Upload failure screenshots and traces
-        if: failure() && needs.changes.outputs.code_changed == 'true'
+        if: >
+          failure() && (
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+          )
         uses: actions/upload-artifact@v4
         with:
           name: e2e-test-results
