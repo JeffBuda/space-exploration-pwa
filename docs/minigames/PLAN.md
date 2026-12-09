@@ -39,8 +39,8 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | B3  | Engine without games                               | `mg/b3-engine-without-games`  | B2         | DRAFT   | #134 |
 | B4  | Move the sims                                      | `mg/b4-move-sims`             | B3         | DRAFT   | #135 |
 | B5  | Move the UI                                        | `mg/b5-move-ui`               | B4         | DRAFT   | #136 |
-| B6  | Flip lint, depcruise, knip, Stryker scopes         | `mg/b6-flip-scopes`           | B5         | DRAFT   |      |
-| B7  | Amend `CLAUDE.md` and docs                         | `mg/b7-amend-docs`            | B6         | PLANNED |      |
+| B6  | Flip lint, depcruise, knip, Stryker scopes         | `mg/b6-flip-scopes`           | B5         | DRAFT   | #140 |
+| B7  | Amend `CLAUDE.md` and docs                         | `mg/b7-amend-docs`            | B6         | DRAFT   |      |
 | C1  | `ParamSpec` and params snapshot                    | `mg/c1-paramspec`             | B7         | PLANNED |      |
 | C2  | Typed course profile                               | `mg/c2-typed-profile`         | C1         | PLANNED |      |
 | C3  | Debug state and `DEBUG_*` actions                  | `mg/c3-debug-state`           | C2         | PLANNED |      |
