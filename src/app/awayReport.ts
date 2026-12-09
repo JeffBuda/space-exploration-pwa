@@ -85,8 +85,8 @@ export interface AwayCta {
 }
 
 /**
- * The sheet's primary action: whatever the Next strip says to do, or the victory screen
- * when the Codex was completed while away. Null when the plain Resume button is enough.
+ * The sheet's next-move action, shown beside Resume: whatever the Next strip says to do, or the
+ * victory screen when the Codex was completed while away. Null when Resume alone is enough.
  */
 export function resolveAwayCta(
   resolution: OfflineResolution,

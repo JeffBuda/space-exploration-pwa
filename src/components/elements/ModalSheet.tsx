@@ -25,8 +25,11 @@ export interface ModalSheetProps {
   secondaryActionLabel?: string;
   onSecondaryAction?: () => void;
   explicitDismiss?: boolean;
-  /** `takeover` fills the screen (a reveal moment); `sheet` docks to the bottom edge (a report). */
-  variant?: 'dialog' | 'takeover' | 'sheet';
+  /**
+   * `takeover` fills the screen (a reveal moment); `sheet` docks to the bottom edge (a report);
+   * `centered` floats mid-screen with a phone gutter (a report that must stay clear of iOS toolbars).
+   */
+  variant?: 'dialog' | 'takeover' | 'sheet' | 'centered';
   className?: string;
 }
 
@@ -35,6 +38,8 @@ const VARIANT_CLASSES = {
   sheet:
     'inset-x-0 top-auto bottom-0 max-h-[85dvh] max-w-none translate-x-0 translate-y-0 rounded-t-2xl',
   takeover: 'inset-0 h-dvh max-h-none max-w-none translate-x-0 translate-y-0 content-center',
+  centered:
+    'top-1/2 left-1/2 max-h-[85dvh] w-[calc(100%_-_2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl',
 } as const;
 
 function ModalHeader({

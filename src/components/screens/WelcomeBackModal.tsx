@@ -24,7 +24,7 @@ export interface WelcomeBackModalProps {
    * `formatElapsedDurationDHMS` from the engine (components may not import engine). */
   offlineDurationDHMS: string;
   sections: readonly AwaySection[];
-  /** Best next move; when present it is the primary button and Resume becomes secondary. */
+  /** Best next move; shown as the secondary button beside Resume. */
   cta?: { label: string; onPress: () => void };
 }
 
@@ -60,8 +60,9 @@ function AwaySectionBlock({ section }: { section: AwaySection }) {
 
 /**
  * WelcomeBackModal — the away report, shown after the page was hidden longer than 60 seconds.
- * A bottom sheet with Finished / Gained / Waiting / Lost sections (empty ones are omitted) and the
- * best next move as its primary action. Pure composition over elemental components.
+ * A dialog centered in the iOS visible viewport with Finished / Gained / Waiting / Lost sections
+ * (empty ones are omitted). Resume is the primary action; the best next move sits beside it.
+ * Pure composition over elemental components.
  */
 export function WelcomeBackModal({
   open,
@@ -73,14 +74,14 @@ export function WelcomeBackModal({
   return (
     <ModalSheet
       open={open}
-      variant="sheet"
+      variant="centered"
       explicitDismiss
       title="Welcome Back!"
       description={`Away for ${offlineDurationDHMS}`}
-      primaryActionLabel={cta ? cta.label : 'Resume'}
-      onPrimaryAction={cta ? cta.onPress : onClose}
-      secondaryActionLabel={cta ? 'Resume' : ''}
-      onSecondaryAction={onClose}
+      primaryActionLabel="Resume"
+      onPrimaryAction={onClose}
+      secondaryActionLabel={cta ? cta.label : ''}
+      onSecondaryAction={cta?.onPress}
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
