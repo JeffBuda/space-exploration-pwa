@@ -189,7 +189,7 @@ export function findReportFiles(dir) {
     if (entry.isDirectory()) found.push(...findReportFiles(full));
     else if (entry.name === 'mutation.json') found.push(full);
   }
-  return found.sort();
+  return found.sort((a, b) => a.localeCompare(b));
 }
 
 /** Expected shard names that have no corresponding report file (`…/<name>/…/mutation.json`). */

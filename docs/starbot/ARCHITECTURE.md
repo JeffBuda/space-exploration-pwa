@@ -9,24 +9,42 @@ Imports go one way: from a layer to the layers below it.
 ```mermaid
 flowchart BT
   types[types] --> constants[constants]
-  constants --> engine[src/engine]
+  constants --> engine["src/engine<br/>reducer and minigame port"]
+  engine --> core["src/minigames core<br/>game slices and kit"]
   engine --> playkit[src/playkit]
   playkit --> starbot[src/starbot]
-  starbot --> hooks[src/hooks]
-  engine --> hooks
+  core --> game["src/game<br/>composition root"]
+  engine --> game
+  game --> hooks[src/hooks]
+  starbot --> hooks
   hooks --> components[src/components]
-  components --> app[src/app and App.tsx]
+  components --> mgui["src/minigames UI<br/>host and game views"]
+  core --> mgui
+  mgui --> app[src/app and App.tsx]
 ```
 
-| Layer         | Holds                                                            | Must not                                                                    |
-| ------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `src/engine`  | Reducer, rules, universe, offline progression. Pure TypeScript.  | Import playkit, starbot, hooks, components. Use `Date` or `Math.random`.    |
-| `src/playkit` | Read models, intents, events, autopilot, preview. No framework.  | Use React, the DOM, time, storage, or network. Write state except preview.  |
-| `src/starbot` | Interpreter, dialogue, persona, renderers. No framework.         | Import the reducer or `createInitialGameState`. Use time, storage, network. |
-| `src/hooks`   | React bindings, the tick loop, saves, the session-store adapter. | Hold game rules.                                                            |
-| `src/lib`     | Shared helpers and constants that do not depend on the engine.   | Import hooks or components.                                                 |
+| Layer                  | Holds                                                                        | Must not                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `src/engine`           | Reducer, rules, universe, offline progression, the game-blind minigame port. | Import `src/minigames`, `src/game`, playkit, starbot, hooks, components. Name a game. Use `Date` or `Math.random`. |
+| `src/minigames` (core) | One slice for each game: types, sim, def, oracle. Also `kit/`. Pure code.    | Import React, the DOM, `lib`, the reducer, another game, playkit, or starbot.                                      |
+| `src/game`             | The composition root. It builds the reducer from the engine and the defs.    | Import hooks, components, or any UI.                                                                               |
+| `src/playkit`          | Read models, intents, events, autopilot, preview. No framework.              | Use React, the DOM, time, storage, or network. Import `src/minigames` or `src/game`. Write state except preview.   |
+| `src/starbot`          | Interpreter, dialogue, persona, renderers. No framework.                     | Import the reducer, `createInitialGameState`, `src/minigames`, or `src/game`. Use time, storage, network.          |
+| `src/hooks`            | React bindings, the tick loop, saves, the session-store adapter.             | Hold game rules.                                                                                                   |
+| `src/minigames` (UI)   | Game views, the generic host, the sandbox, the debug panel, the log export.  | Import another game or the reducer.                                                                                |
+| `src/lib`              | Shared helpers and constants that do not depend on the engine.               | Import hooks or components.                                                                                        |
 
-`playkit` and `starbot` do not exist yet. W2 adds the lint and import rules for them. W3 adds the folders.
+This table is the target design (D-039). Today `src/playkit` holds only `autopilot` (D-030), `src/starbot` does not exist, and `src/minigames` and `src/game` do not exist. W3 adds the StarBot folders. The minigame plan adds the other two in PRs B2 to B6 (`docs/minigames/ARCHITECTURE_REVIEW.md`, section 10). Until then, the minigame code is in `src/engine/minigames/`.
+
+### How playkit and starbot reach minigames
+
+They never import a game. The hook layer builds three things and passes them in:
+
+- `MinigameCatalog`: a read-only list of each registered game, with its name, trigger, `ParamSpec` list, and assist threshold. `observe` reads it.
+- Oracles and `balanceReport`: the `solve` function of each game, loaded on demand, and the pure balance check. `playkit/autopilot` and the `mg check` intent call them (D-041).
+- `reduce`: the reducer from `src/game`. `playkit/preview` calls it on a copy.
+
+This keeps D-002. Only `preview.ts` runs a reducer, and `starbot` writes only through `dispatch`.
 
 ## Data flow for one player turn
 
@@ -63,33 +81,15 @@ sequenceDiagram
 
 ## Turn and choices
 
-A `Turn` has `narration`, `glance`, `choices`, an optional `interrupt`, and `facts`. A choice holds an intent, its arguments, and the state sequence number it was built for. Before a choice runs, sb runs `preview` again. If the result differs, sb says "that changed" and builds a new menu (DLG-003).
+A `Turn` has `narration`, `glance`, `choices`, `facts`, and an optional `interrupt` and `effects`. An effect is an action that the player must trigger with a tap, such as a file export. A choice holds an intent, its arguments, and the state sequence number it was built for. Before a choice runs, sb runs `preview` again. If the result differs, sb says "that changed" and builds a new menu (DLG-003).
 
 Risk classes: `read` runs at once. `navigate` runs after a short echo. `spend` and `risky` ask for a confirm. A fuzzy match always asks for a confirm.
-
-## Pirate standoff assist
-
-- `GameState.assist?.standoff` is a saved rule flag. A default fills it for old saves.
-- When the flag is on and an ambush starts, the reducer freezes the meter. It casts one d100 from the seed, the lane, and the elapsed time. The roll is hidden until the player parleys.
-- `PARLEY {burnEnergy}` succeeds when `roll <= standoffOdds(state, burnEnergy)`. Success runs the same transition as a full meter (evaded). Failure runs the same transition as a breach (loss and toll).
-- `standoffOdds` is one pure function. The pirate screen and sb both call it.
-- `SET_ASSIST` also works during an ambush. It freezes the meter where it is. It cannot re-roll, because the roll comes from the ambush start.
-- The odds are tuned with the simulator so that parley is neither always right nor always wrong.
-
-## Undo
-
-- `UNDO_ROUTE_EDIT` restores the previous `activeRoute` from a bounded history (20 entries). A hop start clears the history.
-- `UNDO_TRADE` reverses only the last trade. It works only at the same port and only if no other action came after it. Prices are static per system (`src/lib/market.ts`), so the inverse is exact.
-- A buy adds a codex discovery and raises `tradesCompletedCount`. The trade journal stores the earlier values and restores them. Without this, "buy then undo" would discover elements for free.
-- Undo refuses when the trade crossed a milestone or unlocked an achievement.
-- New optional fields need defaults for old saves. See `ensureMilestoneDefaults` in `usePersistentGame.ts`.
-- If this needs more than a small reducer change, ship route undo only (D-013).
 
 ## Session store
 
 - A separate IndexedDB database (for example `starbot_session`) holds the last 50 turns, preferences, and pending proposals. It uses the run seed as a key.
 - `starbot` sees only a `SessionStore` interface. A hook supplies the IndexedDB adapter.
-- Preferences such as accessibility mode and glance mode live here. Rule flags such as `assist.standoff` live in `GameState`, because replay needs them.
+- Preferences such as accessibility mode and glance mode live here. Rule flags such as `debug.minigameTuning` live in `GameState`, because replay needs them (D-043).
 - A dependency rule stops `starbot` from importing `lib/persistence`.
 
 ## Tick cadence and saves (W0)
@@ -103,14 +103,41 @@ Risk classes: `read` runs at once. `navigate` runs after a short echo. `spend` a
 
 ## Arcade minigames
 
-- A minigame is a pure sim in `src/engine/minigames/*.sim.ts`: an enumerated `mode`, integer context, and one fixed 1/60 s step as the transition input (D-032).
+The mechanics are in `docs/minigames/ARCHITECTURE_REVIEW.md`, sections 6.1 to 6.10. This section holds what the StarBot layers need.
+
+### The game model (D-031 to D-034, D-039)
+
+- A minigame is a pure sim: an enumerated `mode`, integer context, and one fixed 1/60 s step as the transition input. It lives in `sim.ts` in the game slice. Until minigame PR B4, it is a `*.sim.ts` file in `src/engine/minigames/`.
 - The UI plays the sim with `useMinigameRunner` and logs inputs. It paints from the sim step count and never owns a game timer.
-- `MINIGAME_SUBMIT` carries the log. The reducer calls `replay` and applies the outcome (D-031). `replayTo(step)` stops early, to debug a submitted run.
+- `MINIGAME_SUBMIT` carries the log. The reducer calls `replay` and applies the outcome. `replayTo(step)` stops early, to debug a submitted run.
 - One rule defines how inputs meet steps (`run.ts`): an input logged at step N is applied by the transition from step N to N+1, and the last input at the same step wins. The UI and the replay both use it.
-- `bindMinigame` closes a typed sim behind a type-erased binding. `MINIGAMES` in `registry.ts` lists every binding, and `registry.test.ts` runs the shared contract suite on each (D-033, D-034).
-- Entering a minigame burns an attempt per lane. The key `seed::kind::lane::attempt` seeds the config and the assist roll.
-- The golden hash in `src/lib/minigameGolden.ts` changes when any verdict changes. Treat that as a review signal.
+- A game is a `MinigameDef`. `MINIGAME_DEFS` lists every def, and `src/game/gameReducer.ts` builds the reducer from that list. Until PR B4, `bindMinigame` and `MINIGAMES` in `registry.ts` play that part. `registry.test.ts` runs the shared contract suite on each game (D-033, D-034).
+- Entering a minigame burns an attempt per lane. The key `seed::kind::lane::attempt` seeds the config and the assist roll. A practice run burns none (D-043).
+- The golden hash changes when any verdict changes. Treat that as a review signal. A change needs a new row in `DECISIONS.md` in the same PR (GRD-055).
 - The generated diagram is `docs/minigames/TRANSITIONS.md`.
+
+### Phases and triggers (D-040)
+
+- The engine names situations, not games. `LANE_AMBUSH` and `BODY_LANDING` are triggers. The registry maps a trigger and the attempt key to a def. Several games can share a trigger, and the seed picks one.
+- One `MINIGAME` phase hosts every game. Until minigame PR C7, the two games still use `PIRATE_ENCOUNTER` and `MINING_PROBE_LANDER`.
+- `observe` reports the phase, the game name, and which of `assist` and `abort` are legal. sb does not branch on a game id.
+
+### Assist and abort for the voice player (D-033, MGM-001)
+
+- The assist is always on offer. `MINIGAME_ASSIST` casts a seeded d100 roll, salted with the attempt. The roll stays hidden until the player accepts it. A roll at or above the game threshold wins. The threshold is 50 for both games today.
+- sb offers the assist as the intent `assist` and the exit as `abort`. Both are legal on the first frame of every minigame. A voice or screen-reader player never needs real-time input.
+- `MINIGAME_SUBMIT` is `internal` in the intent ledger, because speech cannot produce an input log. A game submits by itself when it finishes (D-042).
+- Autopilot plays a game with an injected oracle only where AUT-001 allows the encounter.
+
+### Debug intents for balance tuning (D-043 to D-045)
+
+- The commands are `debug on`, `debug off`, and `mg list`, `mg <game> params`, `set`, `reset`, `start`, `check`, `force`, `last`, and `export`. The full table is in the review, section 6.9. The generated `COMMANDS.md` lists the real set (GRD-054).
+- The registry builds the intents from each game `ParamSpec` list. A new game adds no `starbot` code.
+- Risk classes: `list`, `params`, `last`, `check`, and `export` are `read`. `set`, `reset`, and `start practice` are `navigate`. `start live` and `force` are `risky` and need a confirm (Q-003).
+- `debug on` is a session flag in the sb session. It is not in `GameState`, and it ends with the session.
+- The write path is `dispatch` of `DEBUG_SET_MINIGAME_PARAM`, `DEBUG_RESET_MINIGAME_PARAMS`, `DEBUG_START_MINIGAME`, or `DEBUG_FORCE_MINIGAME_OUTCOME`. The reducer checks every value against the `ParamSpec`, so sb cannot write a bad number.
+- `mg <game> export` returns a `Turn` effect that holds a button. A tap builds and shares the file. iOS allows a share only from a tap, so sb never shares by itself (MGM-006).
+- The Debug tab has the same controls and ships first (D-045). The `mg` intents wait for the registry (W6) and the interpreter (W9).
 
 ## Cadence clicker (W1)
 
@@ -124,6 +151,7 @@ Risk classes: `read` runs at once. `navigate` runs after a short echo. `spend` a
 - Engine and `playkit` code must give the same output for the same input on every device.
 - Number formatting must fix the locale. Do not call `toLocaleString()` without a locale in `playkit` or `starbot`.
 - A seeded random source is the only random source. Use `createScopedRng`.
+- A minigame sim uses integers only (D-034). A tuning override is checked, clamped, and copied into the run at entry, so a replay never reads later tuning (D-043).
 - A playthrough test must produce the same transcript twice.
 
 ## What exists today
@@ -131,5 +159,6 @@ Risk classes: `read` runs at once. `navigate` runs after a short echo. `spend` a
 - StarBot code: `src/lib/copilot*.ts`, `src/lib/shipCopilotParser.ts`, `src/hooks/useCopilotSession.ts`, `src/components/layout/drawer/ChatTab.tsx`, `ChatBubble.tsx`.
 - sb proposes every command except `identity`, `win`, `location`, and `howto`. Read commands such as `status` also ask "Proceed?" today.
 - sb cannot run 16 of the 45 `GameAction` types. W3 produces the exact list as the intent ledger.
+- Minigame code is in `src/engine/minigames/`, and its UI is spread over `app`, `components`, `hooks`, and `lib`. The solver `src/playkit/autopilot/solver.ts` imports the registry `MINIGAMES` today. Minigame PR B3 replaces that import with injection (D-041).
 - The solver is `src/engine/endgameSimulation.test.ts`. It uses module-level memory (`botContractIds`, `lastPick`, caches).
 - The welcome-back path is `usePersistentGame` -> `resolveOfflineProgression` -> `WelcomeBackModal`. The modal opens after 60 s away.

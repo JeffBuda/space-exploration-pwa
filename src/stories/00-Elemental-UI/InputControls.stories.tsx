@@ -208,3 +208,63 @@ export const _04_SearchField: Story = {
     },
   },
 };
+
+function FileInputDemo() {
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [triggerClickCount, setTriggerClickCount] = useState(0);
+
+  return (
+    <div className="flex flex-col gap-6 p-4">
+      <div className="space-y-4">
+        <h3 className="text-sm font-semibold text-foreground">FileInput (Default)</h3>
+        <InputControls.FileInput
+          onChange={setSelectedFile}
+          accept=".json"
+          triggerLabel="Import Save"
+        />
+        <p className="text-[10px] text-muted-foreground">
+          Selected: <span className="font-medium">{selectedFile?.name ?? '(none)'}</span>
+        </p>
+      </div>
+
+      <div className="space-y-4 border-t pt-4">
+        <h3 className="text-sm font-semibold text-foreground">FileInput (Disabled)</h3>
+        <InputControls.FileInput
+          onChange={() => {}}
+          accept=".json"
+          triggerLabel="Import Save"
+          disabled
+        />
+      </div>
+
+      <div className="space-y-4 border-t pt-4">
+        <h3 className="text-sm font-semibold text-foreground">
+          FileInput (Custom Variant + onTriggerClick)
+        </h3>
+        <InputControls.FileInput
+          onChange={setSelectedFile}
+          accept=".json"
+          triggerLabel="Import Save"
+          triggerVariant="secondary"
+          onTriggerClick={() => setTriggerClickCount((c) => c + 1)}
+        />
+        <p className="text-[10px] text-muted-foreground">
+          Trigger clicks: <span className="font-medium">{triggerClickCount}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export const _05_FileInput: Story = {
+  name: '05_FileInput',
+  render: () => <FileInputDemo />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'FileInput composes ActionButton + hidden native file input. Clicking the button opens the file dialog; onChange receives the File. Value resets so re-selecting the same file fires again. Includes disabled state and onTriggerClick callback.',
+      },
+    },
+  },
+};

@@ -14,34 +14,39 @@ Each row has an ID, one sentence, a status, and a workstream. See `README.md` fo
 
 ## ARC: Architecture
 
-| ID      | Requirement                                                                                                         | Status  | WS    |
-| ------- | ------------------------------------------------------------------------------------------------------------------- | ------- | ----- |
-| ARC-001 | `src/starbot/` must not import the reducer or `createInitialGameState`. Its only write path is `dispatch`.          | DONE    | W2,W3 |
-| ARC-002 | `src/playkit/` and `src/starbot/` must not use `Date`, `performance`, timers, `fetch`, storage, `window`, or React. | DONE    | W2,W3 |
-| ARC-003 | `src/engine/` must not import `playkit`, `starbot`, hooks, or components.                                           | DONE    | W2    |
-| ARC-004 | An `Interpreter(utterance, TurnContext) -> Interpretation` seam must allow a rules, small-LM, or LLM backend.       | PLANNED | W9    |
-| ARC-005 | The tool schema for an LLM must be generated from the intent registry.                                              | PLANNED | W6    |
-| ARC-006 | The intent registry must be an exhaustive `Record<GameAction['type'], Intent \| 'internal'>`.                       | PLANNED | W3    |
-| ARC-007 | `playkit/preview` must run the reducer on a copy and must never change real state.                                  | PLANNED | W6    |
-| ARC-008 | sb output must be a `Turn` object. Renderers must turn a `Turn` into text, speech, or DOM.                          | PLANNED | W10   |
-| ARC-009 | sb must reach storage only through a `SessionStore` interface. Hooks supply the adapter.                            | PLANNED | W10   |
-| ARC-010 | The solver in `endgameSimulation.test.ts` must move to `playkit/autopilot` with explicit memory.                    | DONE    | WI-04 |
+| ID      | Requirement                                                                                                                          | Status  | WS    |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------- | ----- |
+| ARC-001 | `src/starbot/` must not import the reducer or `createInitialGameState`. Its only write path is `dispatch`.                           | DONE    | W2,W3 |
+| ARC-002 | `src/playkit/` and `src/starbot/` must not use `Date`, `performance`, timers, `fetch`, storage, `window`, or React.                  | DONE    | W2,W3 |
+| ARC-003 | `src/engine/` must not import `playkit`, `starbot`, hooks, or components.                                                            | DONE    | W2    |
+| ARC-004 | An `Interpreter(utterance, TurnContext) -> Interpretation` seam must allow a rules, small-LM, or LLM backend.                        | PLANNED | W9    |
+| ARC-005 | The tool schema for an LLM must be generated from the intent registry.                                                               | PLANNED | W6    |
+| ARC-006 | The intent registry must be an exhaustive `Record<GameAction['type'], Intent \| 'internal'>`.                                        | PLANNED | W3    |
+| ARC-007 | `playkit/preview` must run the reducer on a copy and must never change real state.                                                   | PLANNED | W6    |
+| ARC-008 | sb output must be a `Turn` object. Renderers must turn a `Turn` into text, speech, or DOM.                                           | PLANNED | W10   |
+| ARC-009 | sb must reach storage only through a `SessionStore` interface. Hooks supply the adapter.                                             | PLANNED | W10   |
+| ARC-010 | The solver in `endgameSimulation.test.ts` must move to `playkit/autopilot` with explicit memory.                                     | DONE    | WI-04 |
+| ARC-011 | `src/engine/` must not import `src/minigames/` or name a game. Only `src/game/gameReducer.ts` joins the engine and the game defs.    | PLANNED | MG:B6 |
+| ARC-012 | `src/playkit/` and `src/starbot/` must not import `src/minigames/` or `src/game/`. The catalog and the oracles come in by injection. | PLANNED | MG:B3 |
+| ARC-013 | `playkit/preview` must take the reducer as a function argument. It must not import the reducer module.                               | PLANNED | W6    |
 
 ## ENG: Engine changes for sb
 
 | ID      | Requirement                                                                                                           | Status  | WS  |
 | ------- | --------------------------------------------------------------------------------------------------------------------- | ------- | --- |
-| ENG-001 | `GameState` can hold an optional `assist.standoff` flag. Old saves must load with a default.                          | PLANNED | W5  |
-| ENG-002 | A `SET_ASSIST` action must set the flag, also during an ambush.                                                       | PLANNED | W5  |
-| ENG-003 | When the flag is on, the ambush meter must not drain. The reducer pre-casts a d100 from seed, lane, and elapsed time. | PLANNED | W5  |
-| ENG-004 | A `PARLEY {burnEnergy}` action must succeed when `roll <= standoffOdds(state, burnEnergy)`.                           | PLANNED | W5  |
-| ENG-005 | Parley success must reuse the evaded transition. Parley failure must reuse the breach transition and the toll.        | PLANNED | W5  |
-| ENG-006 | One `standoffOdds` function must serve the pirate screen and sb. Odds must be calibrated with the simulator.          | PLANNED | W5  |
-| ENG-007 | The pirate screen must show a "Parley" button only when assist is on.                                                 | PLANNED | W5  |
-| ENG-008 | `UNDO_ROUTE_EDIT` must restore the earlier route from a bounded history. The history clears when a hop starts.        | PLANNED | W5  |
-| ENG-009 | `UNDO_TRADE` must reverse the last trade at the same port, including discovery and the trade count.                   | PLANNED | W5  |
-| ENG-010 | `UNDO_TRADE` must refuse when the trade crossed a milestone or when any other action followed.                        | PLANNED | W5  |
-| ENG-011 | Undo must be DEFERRED if it needs more than a small, low-risk reducer change.                                         | PLANNED | W5  |
+| ENG-001 | `GameState` can hold an optional `assist.standoff` flag. Old saves must load with a default.                          | DROPPED | -   |
+| ENG-002 | A `SET_ASSIST` action must set the flag, also during an ambush.                                                       | DROPPED | -   |
+| ENG-003 | When the flag is on, the ambush meter must not drain. The reducer pre-casts a d100 from seed, lane, and elapsed time. | DROPPED | -   |
+| ENG-004 | A `PARLEY {burnEnergy}` action must succeed when `roll <= standoffOdds(state, burnEnergy)`.                           | DROPPED | -   |
+| ENG-005 | Parley success must reuse the evaded transition. Parley failure must reuse the breach transition and the toll.        | DROPPED | -   |
+| ENG-006 | One `standoffOdds` function must serve the pirate screen and sb. Odds must be calibrated with the simulator.          | DROPPED | -   |
+| ENG-007 | The pirate screen must show a "Parley" button only when assist is on.                                                 | DROPPED | -   |
+| ENG-008 | `UNDO_ROUTE_EDIT` must restore the earlier route from a bounded history. The history clears when a hop starts.        | DROPPED | -   |
+| ENG-009 | `UNDO_TRADE` must reverse the last trade at the same port, including discovery and the trade count.                   | DROPPED | -   |
+| ENG-010 | `UNDO_TRADE` must refuse when the trade crossed a milestone or when any other action followed.                        | DROPPED | -   |
+| ENG-011 | Undo must be DEFERRED if it needs more than a small, low-risk reducer change.                                         | DROPPED | -   |
+
+ENG-001 to ENG-007 are DROPPED because D-033 replaced the standoff plan. ENG-008 to ENG-011 and DLG-013 are DROPPED because D-046 dropped undo.
 
 ## TIK: Tick cadence, save rate, timer accuracy
 
@@ -78,13 +83,13 @@ Each row has an ID, one sentence, a status, and a workstream. See `README.md` fo
 | INT-003 | `legalIntents(state)` must list what the player can do now. It must never return an empty list.               | PLANNED | W6  |
 | INT-004 | sb must have an intent for each of the 16 engine actions that it cannot run today.                            | PLANNED | W6  |
 | INT-005 | Read intents must run with no confirm. `spend` and `risky` intents must confirm. Reads must not change state. | PLANNED | W4  |
-| INT-006 | Dead-end phases (for example `PIRATE_LOSS`, `MINING_PROBE_LANDER`, `INSTALL_GATE`) must have a way out.       | PLANNED | W4  |
+| INT-006 | Dead-end phases (for example `PIRATE_LOSS`, a running minigame, `INSTALL_GATE`) must have a way out.          | PLANNED | W4  |
 
 ## DLG: Dialogue
 
 | ID      | Requirement                                                                                            | Status  | WS  |
 | ------- | ------------------------------------------------------------------------------------------------------ | ------- | --- |
-| DLG-001 | A `Turn` must have `narration`, `glance`, `choices`, optional `interrupt`, and `facts`.                | PLANNED | W10 |
+| DLG-001 | A `Turn` must have `narration`, `glance`, `choices`, `facts`, and optional `interrupt` and `effects`.  | PLANNED | W10 |
 | DLG-002 | A numbered choice must bind to an intent and the state sequence it was shown for.                      | PLANNED | W10 |
 | DLG-003 | sb must test a choice again before it runs. If the choice changed, sb must say so and must not run it. | PLANNED | W10 |
 | DLG-004 | Glance modes must be `off`, `delta`, `full`, with the D-009 default.                                   | PLANNED | W10 |
@@ -96,7 +101,7 @@ Each row has an ID, one sentence, a status, and a workstream. See `README.md` fo
 | DLG-010 | The persona must be terse. A copy check must ban generic assistant phrases and emoji.                  | PLANNED | W10 |
 | DLG-011 | sb must not print the 14-line help wall. It must give a specific hint for the current state.           | PLANNED | W4  |
 | DLG-012 | The first sb message must offer accessibility mode (D-015).                                            | PLANNED | W10 |
-| DLG-013 | An `undo` intent must run `UNDO_ROUTE_EDIT` or `UNDO_TRADE` and name what it undid.                    | PLANNED | W5  |
+| DLG-013 | An `undo` intent must run `UNDO_ROUTE_EDIT` or `UNDO_TRADE` and name what it undid.                    | DROPPED | -   |
 
 ## SPK: Speech-safe text
 
@@ -110,14 +115,14 @@ Each row has an ID, one sentence, a status, and a workstream. See `README.md` fo
 
 ## A11: Accessibility rules
 
-| ID      | Requirement                                                                                            | Status  | WS  |
-| ------- | ------------------------------------------------------------------------------------------------------ | ------- | --- |
-| A11-001 | Existing screens must have no visible change (D-008).                                                  | PLANNED | all |
-| A11-002 | Each new sb control must have an accessible name that says what it does, not "1".                      | PLANNED | W10 |
-| A11-003 | New sb UI must not use colour alone to show status.                                                    | PLANNED | W10 |
-| A11-004 | Accessibility mode must change only sb behavior and assist flags. It must not change other game state. | PLANNED | W10 |
-| A11-005 | Only the `Announcer` can create `aria-live`, `role=log`, `role=status`, or `role=alert` regions.       | PLANNED | W10 |
-| A11-006 | The `Announcer` must de-duplicate, rank by priority, never stream, and never announce countdowns.      | PLANNED | W10 |
+| ID      | Requirement                                                                                       | Status  | WS  |
+| ------- | ------------------------------------------------------------------------------------------------- | ------- | --- |
+| A11-001 | Existing screens must have no visible change (D-008).                                             | PLANNED | all |
+| A11-002 | Each new sb control must have an accessible name that says what it does, not "1".                 | PLANNED | W10 |
+| A11-003 | New sb UI must not use colour alone to show status.                                               | PLANNED | W10 |
+| A11-004 | Accessibility mode must change only sb behavior. It must not change game state.                   | PLANNED | W10 |
+| A11-005 | Only the `Announcer` can create `aria-live`, `role=log`, `role=status`, or `role=alert` regions.  | PLANNED | W10 |
+| A11-006 | The `Announcer` must de-duplicate, rank by priority, never stream, and never announce countdowns. | PLANNED | W10 |
 
 ## AUT: Autopilot
 
@@ -137,6 +142,19 @@ Each row has an ID, one sentence, a status, and a workstream. See `README.md` fo
 | SES-003 | The store must keep at most 50 turns. A pending proposal must expire after a reload.                    | PLANNED | W10 |
 | SES-004 | Wiping the session store must leave `GameState` identical. The save export must have no session fields. | PLANNED | W10 |
 | SES-005 | A dependency rule must stop `starbot` from importing `lib/persistence`.                                 | DONE    | W2  |
+
+## MGM: Minigames in sb
+
+| ID      | Requirement                                                                                                                         | Status  | WS    |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------- | ----- |
+| MGM-001 | sb must let a player finish every minigame with no real-time input. The `assist` and `abort` intents must be legal on frame one.    | PLANNED | W6    |
+| MGM-002 | `MINIGAME_SUBMIT` must be `internal` in the intent ledger. A game must submit by itself when it finishes.                           | PLANNED | W3    |
+| MGM-003 | The `mg` intents must come from the `ParamSpec` list of each game. A new game must need no `starbot` edit.                          | PLANNED | MG:E1 |
+| MGM-004 | `mg` intents must be legal only after `debug on`. They must not appear in menus, hints, or `legalIntents`. `debug on` is not saved. | PLANNED | MG:E1 |
+| MGM-005 | `mg` replies must be `SpokenText`. A list must show 3 to 5 items with `more`. A number must come with its unit and range.           | PLANNED | MG:E1 |
+| MGM-006 | `mg <game> export` must return a `Turn` effect with a button. The file must be built before the tap and shared in the tap.          | PLANNED | MG:E1 |
+| MGM-007 | The ledger must classify each minigame action and each `DEBUG_*` action. A `DEBUG_*` action stays `internal` until E1 replaces it.  | PLANNED | W3    |
+| MGM-008 | Playthrough suite e and the toggle test must run once for each registered minigame.                                                 | PLANNED | W11   |
 
 ## TST: Tests
 

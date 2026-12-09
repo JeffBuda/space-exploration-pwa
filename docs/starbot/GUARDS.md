@@ -31,7 +31,7 @@ Run `npm run guards -- --base=origin/<base branch>`. CI runs the same command in
 - Ratchet: counts `eslint-disable`, `@ts-*` suppressions, `as` casts, and `!` assertions in `src` (not tests or stories). The count must not rise above `scripts/guards/ratchet-baseline.json`. After you remove some, run `npm run guards -- --update-ratchet` and commit the lower numbers.
 - Comment policy: in `src/playkit` and `src/starbot`, no `TODO`, `FIXME`, `XXX`, no history comments, and at most 12% comment lines in a file that has four or more.
 - Handoff lint: every `handoff/W*.md` has the front matter keys and the six sections.
-- Ownership gate: a branch `wN/...` may change only the files in `owns` of `handoff/WN.md`, plus `docs/starbot/**` and `docs/CODEBASE_SNAPSHOT.md`. A file in `must_not_touch` is refused. Other branches skip this check.
+- Ownership gate: a branch `wN/...` may change only the files in `owns` of `handoff/WN.md`, plus `docs/starbot/**` and `docs/CODEBASE_SNAPSHOT.md`. A file in `must_not_touch` is refused. Other branches skip this check. Minigame PR P1 extends the gate to branches `mg/<id>-<slug>` and to `docs/minigames/handoff/*.md` (GRD-056).
 
 `eslint-plugin-vitest` found problems in old tests. Rules that need old tests to change (`no-conditional-expect`) apply only to new layers. Two empty tests were deleted.
 
@@ -52,14 +52,28 @@ Run `npm run guards -- --base=origin/<base branch>`. CI runs the same command in
 
 ## Tier 3: grows with the work
 
-| ID      | Guard                                                                       |
-| ------- | --------------------------------------------------------------------------- |
-| GRD-040 | The playthrough suites a to g as a required check.                          |
-| GRD-041 | The determinism matrix under two `TZ` and `LANG` pairs.                     |
-| GRD-042 | Playwright and axe on the chat in accessibility mode and on the standoff.   |
-| GRD-043 | The Stryker scope includes `playkit`. It stays advisory and never required. |
-| GRD-044 | A size cap for any LM asset.                                                |
-| GRD-045 | A PR-size advisory.                                                         |
+| ID      | Guard                                                                            |
+| ------- | -------------------------------------------------------------------------------- |
+| GRD-040 | The playthrough suites a to g as a required check.                               |
+| GRD-041 | The determinism matrix under two `TZ` and `LANG` pairs.                          |
+| GRD-042 | Playwright and axe on the chat in accessibility mode and on the minigame assist. |
+| GRD-043 | The Stryker scope includes `playkit`. It stays advisory and never required.      |
+| GRD-044 | A size cap for any LM asset.                                                     |
+| GRD-045 | A PR-size advisory.                                                              |
+
+## Tier M: minigame layers (minigame plan)
+
+These guards come from the minigame plan (`docs/minigames/ARCHITECTURE_REVIEW.md`, section 7, shown as G-nn). They keep game code and StarBot code apart. The WS column names the minigame PR that adds each guard.
+
+| ID      | Guard                                                                                                                             | Status  | WS       |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------- | ------- | -------- |
+| GRD-050 | `playkit` and `starbot` cannot import `src/minigames` or `src/game`. Same ESLint and depcruise mechanism as GRD-010 (G-12).       | PLANNED | MG:B6    |
+| GRD-051 | `src/engine` cannot import `src/minigames`. The engine suites also pass with an empty game registry (G-12, G-14).                 | PLANNED | MG:B3,B6 |
+| GRD-052 | The determinism bans and the purity bans of GRD-012 cover the sim, def, and oracle files and `kit/` (G-01, G-02).                 | PLANNED | MG:A2    |
+| GRD-053 | The comment-policy check covers new files in `src/minigames` and `src/game`. Moved files get an exemption list that only shrinks. | PLANNED | MG:B6    |
+| GRD-054 | `COMMANDS.md` also lists the `mg` commands of every registered game. Each param has an example that parses back (G-19).           | PLANNED | MG:E1    |
+| GRD-055 | A change of `MINIGAME_GOLDEN_HASH` needs a new row in `DECISIONS.md` in the same PR (G-10).                                       | PLANNED | MG:A7    |
+| GRD-056 | The handoff lint and the ownership gate also read `docs/minigames/handoff/*.md` and branches `mg/<id>-<slug>`.                    | PLANNED | MG:P1    |
 
 ## Comment policy (applies to new and changed code)
 

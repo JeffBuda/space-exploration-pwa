@@ -2,20 +2,42 @@ import { vi } from 'vitest';
 
 /** Vitest-only helpers for reading projected Star Map geometry back out of the DOM. */
 
-const TRANSLATE = /translate\(\s*([-\d.e+]+)[ ,]+\s*([-\d.e+]+)\s*\)/;
-const SCALE = /scale\(\s*([-\d.e+]+)\s*\)/;
+/** Read a number starting at `i` (separators `,` and whitespace skipped first), or `null` when none is there. */
+function readNumber(source: string, i: number): { value: number; next: number } | null {
+  let j = skipSeparators(source, i);
+  const start = j;
+  while (j < source.length && /[-0-9.e+]/.test(source[j])) j++;
+  if (start === j) return null;
+  return { value: Number(source.slice(start, j)), next: j };
+}
+
+function skipSeparators(source: string, i: number): number {
+  let j = i;
+  while (j < source.length && (source[j] === ',' || /\s/.test(source[j]))) j++;
+  return j;
+}
 
 /** The `translate(x, y)` of an SVG element's transform attribute. */
 export function translateOf(el: Element): { x: number; y: number } {
-  const match = TRANSLATE.exec(el.getAttribute('transform') ?? '');
-  if (!match) throw new Error(`no translate() on ${el.getAttribute('transform')}`);
-  return { x: Number(match[1]), y: Number(match[2]) };
+  const attribute = el.getAttribute('transform');
+  const transform = attribute ?? '';
+  const at = transform.indexOf('translate(');
+  if (at === -1) throw new Error(`no translate() on ${attribute}`);
+  const x = readNumber(transform, at + 'translate('.length);
+  if (!x) throw new Error(`no translate() on ${attribute}`);
+  const y = readNumber(transform, x.next);
+  if (!y) throw new Error(`no translate() on ${attribute}`);
+  return { x: x.value, y: y.value };
 }
 
 /** The `scale(k)` of an SVG element's transform attribute, or null when it has none. */
 export function scaleOf(el: Element): number | null {
-  const match = SCALE.exec(el.getAttribute('transform') ?? '');
-  return match ? Number(match[1]) : null;
+  const attribute = el.getAttribute('transform');
+  const transform = attribute ?? '';
+  const at = transform.indexOf('scale(');
+  if (at === -1) return null;
+  const number = readNumber(transform, at + 'scale('.length);
+  return number ? number.value : null;
 }
 
 /**

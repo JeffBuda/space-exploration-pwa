@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Screen } from './Screen';
+import { ActionButton } from '@/components/elements/ActionButton';
 
 describe('Screen shell', () => {
   it('titles the HUD from hudTitle and shows the location beside it', () => {
@@ -47,7 +48,7 @@ describe('Screen shell', () => {
 
   it('renders the action dock in the stage above the reserved tab-bar spacer, only when provided', () => {
     const { rerender } = render(
-      <Screen actionDock={<button type="button">Go</button>}>
+      <Screen actionDock={<ActionButton>Go</ActionButton>}>
         <p>content</p>
       </Screen>
     );
@@ -70,7 +71,7 @@ describe('Screen shell', () => {
     const { rerender } = render(
       <Screen
         nextStrip={{ title: 'Tap Go', detail: 'to continue' }}
-        actionDock={<button type="button">Go</button>}
+        actionDock={<ActionButton>Go</ActionButton>}
       >
         <p>content</p>
       </Screen>
@@ -81,7 +82,7 @@ describe('Screen shell', () => {
     expect(screen.getByTestId('screen-main').nextElementSibling).toBe(help);
     expect(screen.getByTestId('screen-main')).toHaveClass('scrollbar-visible');
     rerender(
-      <Screen actionDock={<button type="button">Go</button>}>
+      <Screen actionDock={<ActionButton>Go</ActionButton>}>
         <p>content</p>
       </Screen>
     );
@@ -90,7 +91,7 @@ describe('Screen shell', () => {
 
   it('keeps the screen mounted under a fullscreen drawer, but inert (overlay, not reflow)', () => {
     render(
-      <Screen drawerState="fullscreen" actionDock={<button type="button">Go</button>}>
+      <Screen drawerState="fullscreen" actionDock={<ActionButton>Go</ActionButton>}>
         <p>content</p>
       </Screen>
     );
@@ -102,7 +103,7 @@ describe('Screen shell', () => {
 
   it('leaves the screen interactive while the drawer is collapsed', () => {
     render(
-      <Screen actionDock={<button type="button">Go</button>}>
+      <Screen actionDock={<ActionButton>Go</ActionButton>}>
         <p>content</p>
       </Screen>
     );
@@ -151,7 +152,7 @@ describe('Screen desktop deck (>=1280px)', () => {
   it('shows the map pane, screen and docked console without a drawer at >=1280px', () => {
     stubWide(true);
     render(
-      <Screen actionDock={<button type="button">Go</button>}>
+      <Screen actionDock={<ActionButton>Go</ActionButton>}>
         <p>content</p>
       </Screen>
     );

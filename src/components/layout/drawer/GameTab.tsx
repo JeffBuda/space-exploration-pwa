@@ -1,5 +1,5 @@
 import { noop } from '@/lib/noop';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { NewRunConfirm } from '@/components/game/NewRunConfirm';
 import { StatusBadge } from '@/components/elements/StatusBadge';
@@ -20,6 +20,8 @@ export interface GameTabProps {
   showHelpBar?: boolean;
   /** Fired when the 'Show Next Step' toggle is clicked. */
   onToggleShowHelpBar?: () => void;
+  /** Fired when the Import Save trigger is clicked (before the file dialog opens). */
+  onTriggerClick?: () => void;
 }
 
 interface HelpBarToggleProps {
@@ -56,20 +58,17 @@ export function GameTab(props: GameTabProps) {
     onExportSave,
     onImportSave,
     onNewRun,
+    onTriggerClick,
     showWipFeatures = false,
     showHelpBar = true,
     onToggleShowHelpBar = noop,
   } = props;
-  const importFileInput = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState(false);
 
   const handleImportFile = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>): void => {
+    (file: File): void => {
       setImportError(false);
-      const file = e.target.files?.[0];
-      if (!file) return;
       void file.text().then((json) => {
-        e.target.value = '';
         if (!onImportSave) return;
         try {
           onImportSave(json);
@@ -80,11 +79,6 @@ export function GameTab(props: GameTabProps) {
     },
     [onImportSave]
   );
-
-  const handleOpenImportFile = useCallback((): void => {
-    setImportError(false);
-    importFileInput.current?.click();
-  }, []);
 
   return (
     <div className="space-y-2">
@@ -118,14 +112,15 @@ export function GameTab(props: GameTabProps) {
         <ActionButton variant="outline" className="w-full" onClick={onExportSave}>
           <span>Export Save</span>
         </ActionButton>
-        <ActionButton
-          variant="outline"
-          className="w-full"
-          onClick={handleOpenImportFile}
+        <InputControls.FileInput
+          onChange={handleImportFile}
+          accept=".json"
+          triggerLabel="Import Save"
+          triggerVariant="outline"
           disabled={!onImportSave}
-        >
-          <span>Import Save</span>
-        </ActionButton>
+          onTriggerClick={onTriggerClick}
+          triggerClassName="w-full"
+        />
         {importError ? <p className="text-xs text-destructive">Invalid save file</p> : null}
         <div className="border-t border-border pt-2 lg:self-stretch" />
         <NewRunConfirm
@@ -137,7 +132,6 @@ export function GameTab(props: GameTabProps) {
         <div className="border-t border-border pt-2 lg:self-stretch" />
         <HelpBarToggle showHelpBar={showHelpBar} onToggleShowHelpBar={onToggleShowHelpBar} />
       </div>
-      <input ref={importFileInput} type="file" accept=".json" hidden onChange={handleImportFile} />
     </div>
   );
 }
