@@ -69,5 +69,5 @@ The story ids are `03-minigames-<game>--playable` and `03-minigames-<game>--auto
 - [ ] An assist is reachable from the first frame.
 - [ ] Story, geometry test and e2e journey exist.
 - [ ] Golden hash re-recorded with a decision row.
-- [ ] `docs/minigames/TRANSITIONS.md` regenerated if phases changed.
+- [ ] `docs/minigames/TRANSITIONS.md` and `docs/minigames/REGISTRY.md` regenerated (`UPDATE_DOCS=1 npx vitest run src/minigames/index.test.ts`); the `Minigame Contract` CI job fails when either is stale.
 - [ ] Full `CLAUDE.md` checklist passes.
