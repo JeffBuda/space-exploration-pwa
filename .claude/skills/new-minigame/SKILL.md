@@ -5,7 +5,7 @@ description: Add, tune or fix an arcade minigame in the Space Exploration PWA. U
 
 # Minigames
 
-The code is the documentation. This file says where to look, which commands to run and what the checks enforce. Older design history is in git (`git show a55dcef:docs/minigames/ARCHITECTURE_REVIEW.md`); the decisions are rows D-031 to D-051 in `docs/starbot/DECISIONS.md`.
+The code is the documentation. This file says where to look, which commands to run and what the checks enforce. Older design history is in git (`git show a55dcef:docs/minigames/ARCHITECTURE_REVIEW.md`); the decisions are rows D-031 to D-052 in `docs/starbot/DECISIONS.md`.
 
 ## What a game is
 

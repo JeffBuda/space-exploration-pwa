@@ -75,7 +75,7 @@ These guards come from the minigame program (G-nn ids are from its review, kept 
 | GRD-053 | The comment-policy check covers new files in `src/minigames` and `src/game`. Moved files get an exemption list that only shrinks.                  | PLANNED | MG:B6    |
 | GRD-054 | `COMMANDS.md` also lists the `mg` commands of every registered game. Each param has an example that parses back (G-19).                            | PLANNED | MG:E1    |
 | GRD-055 | A change of `MINIGAME_GOLDEN_HASH` needs a new row in `DECISIONS.md` in the same PR (G-10).                                                        | DONE    | MG:A7    |
-| GRD-056 | A game PR (`game/<slug>`, or any PR that edits a game slice) changes only that game, its story and its registration lines (D-051).                 | DONE    | MG:scope |
+| GRD-056 | A game PR (`game/<slug>`, or any PR that edits a game slice) changes only that game, its story and its registration lines (D-052).                 | DONE    | MG:scope |
 | GRD-057 | CI runs the scope guard from the base branch, and the ownership gate reads `owns` from the base, so a PR cannot widen its own scope.               | DONE    | MG:scope |
 | GRD-058 | A game whose own code throws cannot stop the reducer or hide the assist: the run settles by the d100 roll (`FAULT`) and the screen shows a notice. | DONE    | MG:scope |
 

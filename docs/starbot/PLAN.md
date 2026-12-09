@@ -1,6 +1,6 @@
 # Plan
 
-Work is split into workstreams. Each has one branch and one Draft PR. PRs are stacked: each branch starts from the one before it. The owner merges from the bottom (D-021). A second program, the minigame program, ran beside this one and has landed (D-049, D-050); see `.claude/skills/new-minigame/SKILL.md`.
+Work is split into workstreams. Each has one branch and one Draft PR. PRs are stacked: each branch starts from the one before it. The owner merges from the bottom (D-021). A second program, the minigame program, ran beside this one and has landed (D-049, D-051); see `.claude/skills/new-minigame/SKILL.md`.
 
 ## Order and status
 

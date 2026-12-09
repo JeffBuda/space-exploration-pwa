@@ -55,10 +55,18 @@ function exitCodeOf(error) {
   return typeof error.code === 'number' ? error.code : 1;
 }
 
+/**
+ * Windows runs bare names such as `npm` (a .cmd shim) through a shell. A shell splits an
+ * absolute path that contains spaces, such as process.execPath, so those run directly.
+ */
+function usesShell(command) {
+  return process.platform === 'win32' && !path.isAbsolute(command);
+}
+
 /** Runs a command, saves its output to `logPath`, and resolves with its exit code. */
 export function runLogged(command, args, logPath) {
   return new Promise((resolve) => {
-    const options = { maxBuffer: MAX_LOG_BYTES, shell: process.platform === 'win32' };
+    const options = { maxBuffer: MAX_LOG_BYTES, shell: usesShell(command) };
     execFile(command, args, options, (error, stdout, stderr) => {
       writeFileSync(logPath, `${stdout}${stderr}`);
       resolve(exitCodeOf(error));

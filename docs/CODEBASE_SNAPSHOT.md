@@ -222,6 +222,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/hooks/useViewportResetOnKeyboardDismiss.ts`
 - `src/hooks/useWallClockMs.ts`
 - `src/lib/achievements.ts`
+- `src/lib/chatFlourish.ts`
 - `src/lib/codexView.ts`
 - `src/lib/contractDecision.ts`
 - `src/lib/contractSort.ts`
@@ -276,6 +277,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/routeSheetView.ts`
 - `src/lib/saveMigrations.ts`
 - `src/lib/saveScheduler.ts`
+- `src/lib/secureRandom.ts`
 - `src/lib/shareOrDownload.ts`
 - `src/lib/shellTabs.ts`
 - `src/lib/shipCopilotParser.ts`
