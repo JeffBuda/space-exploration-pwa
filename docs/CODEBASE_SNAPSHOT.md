@@ -261,6 +261,24 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/playkit/autopilot/solver.ts`
 - `src/playkit/autopilot/trading.ts`
 - `src/playkit/autopilot/types.ts`
+- `src/playkit/commandsDoc.ts`
+- `src/playkit/examples.ts`
+- `src/playkit/formatters.ts`
+- `src/playkit/index.ts`
+- `src/playkit/intentArgs.ts`
+- `src/playkit/intentsFlight.ts`
+- `src/playkit/intentsPort.ts`
+- `src/playkit/intentsSession.ts`
+- `src/playkit/intentsSurface.ts`
+- `src/playkit/ledger.ts`
+- `src/playkit/ledgerView.ts`
+- `src/playkit/legalRules.ts`
+- `src/playkit/metaIntents.ts`
+- `src/playkit/observe.ts`
+- `src/playkit/sanitizer.ts`
+- `src/playkit/types.ts`
+- `src/starbot/index.ts`
+- `src/starbot/persona.ts`
 - `src/stories/02-Core-Shell-And-Map/explorationScenarios.ts`
 - `src/test/autopilotWalk.ts`
 - `src/test/copilotFixture.ts`
@@ -274,6 +292,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/test/mapDom.ts`
 - `src/test/minigameContract.ts`
 - `src/test/minigameTransitions.ts`
+- `src/test/observation.ts`
 - `src/test/pirateHelpers.ts`
 - `src/test/setupDom.ts`
 

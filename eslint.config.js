@@ -12,6 +12,7 @@ import noDuplicateComponentNames from './eslint-rules/no-duplicate-component-nam
 import noSetStateInRender from './eslint-rules/no-setstate-in-render.cjs';
 import noEslintDisableWithoutReason from './eslint-rules/no-eslint-disable-without-reason.cjs';
 import noRawHtmlControlsInScreens from './eslint-rules/no-raw-html-controls-in-screens.cjs';
+import announcerOwnership from './eslint-rules/announcer-ownership.cjs';
 
 export default tseslint.config(
   // Stale `eslint-disable` comments are errors, so suppressions never outlive their cause.
@@ -725,6 +726,43 @@ export default tseslint.config(
     files: ['src/playkit/**/*.test.ts', 'src/starbot/**/*.test.ts', 'scripts/guards/**/*.test.mjs'],
     plugins: { vitest },
     rules: { 'vitest/no-conditional-expect': 'error' },
+  },
+  // ---- Strict accessibility rules for the chat and drawer components (GRD-039). ----
+  {
+    files: ['src/components/layout/drawer/**/*.tsx', 'src/starbot/**/*.tsx'],
+    ignores: ['**/*.test.tsx'],
+    plugins: { 'jsx-a11y': jsxA11y },
+    rules: {
+      ...jsxA11y.configs.strict.rules,
+      'jsx-a11y/no-autofocus': 'error',
+    },
+  },
+  // ---- Only the Announcer creates live regions (GRD-038). The allow list holds the
+  // screens that had one before sb (D-008); the Announcer joins it in W10. ----
+  {
+    files: ['src/starbot/**/*.{ts,tsx}', 'src/components/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', 'src/**/*.stories.{ts,tsx}'],
+    plugins: {
+      'announcer-ownership': {
+        rules: { 'announcer-ownership': announcerOwnership },
+      },
+    },
+    rules: {
+      'announcer-ownership/announcer-ownership': [
+        'error',
+        {
+          allow: [
+            'components/elements/HelpBar.tsx',
+            'components/lander/LanderOutcome.tsx',
+            'components/layout/drawer/ChatTab.tsx',
+            'components/layout/drawer/NavTab.tsx',
+            'components/layout/PwaUpdateBanner.tsx',
+            'components/probes/ProbeLaunchPanel.tsx',
+            'components/screens/OrbitingScreen.tsx',
+          ],
+        },
+      ],
+    },
   },
   // Tests and Storybook demos may log.
   {

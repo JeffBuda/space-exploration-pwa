@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["src/stories/**/*.stories.tsx"],
+  "entry": ["src/stories/**/*.stories.tsx", "src/playkit/index.ts", "src/starbot/index.ts"],
   "project": ["src/**/*.{ts,tsx}"],
   "ignoreExportsUsedInFile": true,
   "ignoreDependencies": [
