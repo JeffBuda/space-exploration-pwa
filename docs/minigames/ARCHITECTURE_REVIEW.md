@@ -1,12 +1,12 @@
 # Minigame Architecture Review: readiness for minigame number three and beyond
 
-|          |                                                                                                                                                                                                                                |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Reviewer | Senior Game Architect (read-only review of `main` at `060bab3`, 2026-12-08)                                                                                                                                                    |
-| Scope    | The two merged arcade minigames (Signal Jammer #106/#107, Mining Probe Lander #112) and everything that carries them                                                                                                           |
-| Question | Can dozens more real-time arcade minigames be added to this turn-based game with a consistent, safe, AI-friendly path?                                                                                                         |
-| Method   | Read all minigame code, tests, lint, CI and docs. Ran a full coverage run, a production build, lint probes and runner probes. See [Appendix A](#appendix-a-evidence).                                                          |
-| Revision | 2 (2026-12-08): adds the owner requirements R1 to R5 (separate `src/minigames` tree, playable Storybook games, StarBot tuning commands, per-game log export, model cost plan). One earlier recommendation is reversed: see 6.5 |
+|          |                                                                                                                                                                                                                                  |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reviewer | Senior Game Architect (read-only review of `main` at `060bab3`, 2026-12-08)                                                                                                                                                      |
+| Scope    | The two merged arcade minigames (Signal Jammer #106/#107, Mining Probe Lander #112) and everything that carries them                                                                                                             |
+| Question | Can dozens more real-time arcade minigames be added to this turn-based game with a consistent, safe, AI-friendly path?                                                                                                           |
+| Method   | Read all minigame code, tests, lint, CI and docs. Ran a full coverage run, a production build, lint probes and runner probes. See [Appendix A](#appendix-a-evidence).                                                            |
+| Revision | 3 (2026-12-08): owner decisions answered, and the plan rewritten as 35 sequenced PRs sized for one Sonnet 5.5 session each (section 10). Revision 2 added requirements R1 to R5. One earlier recommendation is reversed: see 6.5 |
 
 ## Contents
 
@@ -19,7 +19,7 @@
 7. [Codifying it: lint rules, static checks and fitness tests](#7-codifying-it-lint-rules-static-checks-and-fitness-tests)
 8. [Testing, CI/CD and PR integration scorecard](#8-testing-cicd-and-pr-integration-scorecard)
 9. [A consistent path for humans and AI agents](#9-a-consistent-path-for-humans-and-ai-agents)
-10. [Roadmap: follow-up PRs before game number three](#10-roadmap-follow-up-prs-before-game-number-three)
+10. [Sequenced implementation plan](#10-sequenced-implementation-plan)
 11. [Decisions the owner needs to make](#11-decisions-the-owner-needs-to-make)
 12. [Pattern references](#12-pattern-references)
 13. [Appendix A: evidence](#appendix-a-evidence)
@@ -54,21 +54,31 @@ The weak point is the seam between a minigame and the turn-based game. The code 
 | Can lint rules or static checkers codify the architecture?                               | Yes. Twenty concrete rules, tests and ratchets (G-01 to G-20) in [section 7](#7-codifying-it-lint-rules-static-checks-and-fitness-tests), including four (G-01 to G-04) that close real gaps found by probing the current config.             |
 | How do we make later games follow one pattern?                                           | A typed `MinigameDef` v2, a UI `MinigameUi` descriptor plus one `MinigameHost`, a `PHASE_TRAITS` table, a deterministic game-math kit, a generator and a skill. See [sections 6 and 9](#9-a-consistent-path-for-humans-and-ai-agents).        |
 | Are the two games fully integrated into tests, lint, CI/CD and PRs at the same standard? | **Engine code: yes** (100% line coverage, mutation scope, contract suite, golden hash). **UI code: mostly.** **Process (PR template, floors, scaffolding, per-game e2e): no.** See [section 8](#8-testing-cicd-and-pr-integration-scorecard). |
-| Are follow-up PRs needed before game three?                                              | Yes. Five small safety-net PRs (wave M0) and eleven separation and consolidation PRs (wave M1), starting with the move out of the engine. See [section 10](#10-roadmap-follow-up-prs-before-game-number-three).                               |
+| Are follow-up PRs needed before game three?                                              | Yes. A sequenced plan of 35 small PRs in six waves, 28 of them before a third game starts. Each PR is one concept and fits one Sonnet High session. See [section 10](#10-sequenced-implementation-plan).                                      |
 
 ### Revision 2: five owner requirements
 
 After reading revision 1, the owner added five requirements. They change the target architecture, so they are folded into the sections below and not bolted on at the end.
 
-| #   | Requirement                                                                 | Answer                                                                                                                                                                                                                                                                                                                                            | Where                                |
-| --- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| R1  | Minigames live in a completely separate folder so the engine stays pure     | **Yes.** A new tree `src/minigames/<game>/`. The engine keeps a small, game-blind port and receives the registry by injection (`createGameReducer`). Nothing under `src/engine/` may import a game, and a PR that adds a game may not touch `src/engine/`. Both rules are machine-checked.                                                        | 6.6, F-16, G-12 to G-15, G-20, M1.0a |
-| R2  | Every game fully playable in Storybook; if impossible, one Pages URL a game | **Possible. No blocker found.** One shared `MinigameSandbox` plus a generated `Playable` story per game. Storybook already deploys to Pages, and its `iframe.html?id=...` URL is already unique per game and full screen on a phone. The per-game dist fallback is specified, but not recommended now.                                            | 6.8, F-17, M1.7                      |
-| R3  | StarBot debug commands to tune balance on iOS without a redeploy            | **Yes.** Generic `mg` commands driven by a typed `ParamSpec` list on each game, so a new game gets them for free. Overrides live in saved debug state and are snapshotted when a run starts, so replay stays deterministic. The Debug tab gets the same controls first, because StarBot's intent ledger (W3) is not on `main` yet.                | 6.9, F-18, M1.3, M1.8, M1.9          |
-| R4  | An "Export Minigame {name} logs" button in the Debug menu                   | **Yes.** One button per registry entry, generated from the registry. It shares a versioned JSON file (params, device, every recent attempt with its input log and verdict) through the iOS share sheet. An export replays on a desktop and can be kept as a regression fixture.                                                                   | 6.10, F-19, M1.8                     |
-| R5  | What costs less: several Sonnet runs at extra-high effort, or fewer Opus?   | **Neither as a blanket rule.** At list prices Opus 5.5 costs exactly twice Sonnet 5.5 per token, so Opus wins only if it needs fewer than half the tokens for the same merged PR. Use Sonnet at `medium` or `high` for well-specified work and one Opus run for the few design-sensitive PRs. Extra-high on Sonnet is rarely worth its cost here. | 9.4                                  |
+| #   | Requirement                                                                 | Answer                                                                                                                                                                                                                                                                                                                                                    | Where                                |
+| --- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| R1  | Minigames live in a completely separate folder so the engine stays pure     | **Yes.** A new tree `src/minigames/<game>/`. The engine keeps a small, game-blind port and receives the registry by injection (`createGameReducer`). Nothing under `src/engine/` may import a game, and a PR that adds a game may not touch `src/engine/`. Both rules are machine-checked.                                                                | 6.6, F-16, G-12 to G-15, G-20, M1.0a |
+| R2  | Every game fully playable in Storybook; if impossible, one Pages URL a game | **Possible. No blocker found.** One shared `MinigameSandbox` plus a generated `Playable` story per game. Storybook already deploys to Pages, and its `iframe.html?id=...` URL is already unique per game and full screen on a phone. The per-game dist fallback is specified, but not recommended now.                                                    | 6.8, F-17, M1.7                      |
+| R3  | StarBot debug commands to tune balance on iOS without a redeploy            | **Yes.** Generic `mg` commands driven by a typed `ParamSpec` list on each game, so a new game gets them for free. Overrides live in saved debug state and are snapshotted when a run starts, so replay stays deterministic. The Debug tab gets the same controls first, because StarBot's intent ledger (W3) is not on `main` yet.                        | 6.9, F-18, M1.3, M1.8, M1.9          |
+| R4  | An "Export Minigame {name} logs" button in the Debug menu                   | **Yes.** One button per registry entry, generated from the registry. It shares a versioned JSON file (params, device, every recent attempt with its input log and verdict) through the iOS share sheet. An export replays on a desktop and can be kept as a regression fixture.                                                                           | 6.10, F-19, M1.8                     |
+| R5  | What costs less: several Sonnet runs at extra-high effort, or fewer Opus?   | **Decided: Sonnet 5.5 at high effort for every PR**, one PR per fresh session, Opus only after a PR stalls twice. At list prices Opus 5.5 costs exactly twice Sonnet 5.5 per token, so Opus wins only if it needs under half the tokens for the same merged PR, and extra-high effort on Sonnet is rarely worth its cost with this repo's tests and lint. | 9.4                                  |
 
 One earlier recommendation is **reversed** because of R1: revision 1 said to keep one `GamePhase` per game. The engine cannot list game phases and also stay game-blind, so section 6.5 now recommends a single `MINIGAME` phase.
+
+### Revision 3: decisions answered, and a sequenced plan
+
+The owner answered the open decisions and asked for a plan that one Sonnet 5.5 session at high effort can execute one PR at a time. Section 10 is rewritten as **35 small PRs in six waves**, each with a scope, an owned-file list (through a handoff prompt), a proof and a size, and section 11 now records the answers.
+
+- **Packaging.** One handoff prompt per PR, stacked Draft PRs, and a `PLAN.md` status table so work resumes after a quota stop. It reuses StarBot's handoff lint and ownership gate (PR P1 extends them).
+- **Sizing.** The three PRs that were too large (the `MINIGAME` phase and save migration, declarative outcomes, the UI host) are split into 3, 3 and 2 steps. Every step ends green. Behavior-neutral steps prove it with the golden hash. The five behavior-changing PRs are marked **Δ**.
+- **Model.** Sonnet 5.5 at high effort for every PR. Opus only after a PR stalls twice (section 9.4).
+- **Decisions that changed the design.** One `MINIGAME` phase; an exact oracle for every game; the world clock always runs (the `clock` field is dropped); auto-submit at finish; no Firefox in the determinism job; 50 attempts per game in exports; the composition root is `src/game/`, not `src/app/`, because `hooks-not-upward` forbids hooks from importing `app`.
+- **Game three may start after 28 PRs** (P, A, B, C1 to C7, D1 to D5).
 
 No screenshots are included. This is an architecture review of code and tooling, and the project rule is never to commit screenshots. The diagrams are Mermaid so GitHub renders them.
 
@@ -202,6 +212,8 @@ Severity: **High** can lose player data or let a defect pass every gate. **Mediu
 | F-13 | Low    | Single 689 KB JS chunk; no lazy loading for game UIs                                       | M2.3             |
 | F-14 | Low    | The state log drops the input log, so a lost run cannot be reproduced from a bug report    | M2.5             |
 | F-15 | Low    | The "elemental UI only" lint rule does not cover `components/lander/`                      | M0.2             |
+
+The PR IDs in the table above and in the "Fix" lines (M0.1 to M2.7) are work items. Section 10.5 maps each one to the sequenced PRs in section 10.4.
 
 ### F-01 (High): silent save wipe, and `minigames` is never validated
 
@@ -393,7 +405,6 @@ export const MINIGAME_UIS = {
 interface MinigameDef<C, S, I, P> {
   // ...existing fields
   readonly archetype: 'INTERRUPT' | 'GATE' | 'ACTIVITY' | 'MODIFIER';
-  readonly clock: 'WORLD_RUNS' | 'FROZEN';
   readonly outcomes: { readonly win: Outcome; readonly lose: Outcome };
 }
 interface Outcome {
@@ -408,6 +419,8 @@ type Effect =
 ```
 
 One `applyOutcome(state, outcome)` in the engine interprets effects and is the single place that enforces economy caps. A generated phase-graph document and the dead-end detector then read `outcomes` directly.
+
+**Decided (revision 3):** the world clock always runs (decision 5) and every game auto-submits at finish (decision 6). PRs C4 and D2.
 
 ### F-08 (Medium): there is no sanctioned deterministic game-math kit
 
@@ -521,7 +534,7 @@ Design goals:
 
 ```mermaid
 flowchart TB
-  APP["src/app: composition root<br/>gameReducer = createGameReducer({ minigames: MINIGAME_DEFS })"]
+  APP["src/game: composition root<br/>gameReducer = createGameReducer({ minigames: MINIGAME_DEFS })"]
   subgraph ENG["src/engine: pure, knows no game"]
     PORT["engine/minigames: the port<br/>MinigameDef, ParamSpec, Effect, run, replay, judge"]
     RED["createGameReducer(env)<br/>generic MINIGAME handlers, applyOutcome"]
@@ -546,7 +559,7 @@ flowchart TB
   HOST --> DEFS
 ```
 
-Arrows mean "imports". Nothing in `src/engine` points at `src/minigames`. Only the composition root (`src/app`) knows both.
+Arrows mean "imports". Nothing in `src/engine` points at `src/minigames`. Only the composition root (`src/game`) knows both.
 
 ### 6.1 `MinigameDef` v2 (the port, owned by the engine)
 
@@ -571,7 +584,6 @@ export interface MinigameDef<C, S extends SimState, I> {
   readonly simRevision: number; // bump when verdicts can change; stamped into every export
   readonly trigger: MinigameTrigger; // a situation the engine names, never a game (6.7)
   readonly archetype: 'INTERRUPT' | 'GATE' | 'ACTIVITY' | 'MODIFIER';
-  readonly clock: 'WORLD_RUNS' | 'FROZEN'; // explicit time policy
   readonly params: readonly ParamSpec[];
   readonly sim: MinigameSim<C, S, I>; // adds inputBudget and optional invariants
   readonly configFor: (key: string, params: Params) => C;
@@ -588,7 +600,6 @@ export interface MinigameDef<C, S extends SimState, I> {
 interface MinigameUi<C, S extends SimState, I> {
   readonly sim: MinigameSim<C, S, I>;
   readonly configFor: (key: string, params: Params) => C;
-  readonly finish: 'AUTO_SUBMIT' | 'CONFIRM'; // today a per-container accident
   readonly presentation: {
     hudTitle: string;
     briefing: ReactNode;
@@ -645,10 +656,12 @@ That is about a dozen hand-written files in one folder plus two registry lines, 
 Revision 1 recommended keeping one `GamePhase` per game. R1 changes the answer. If the engine must not name games, it cannot enumerate `PIRATE_ENCOUNTER` and `MINING_PROBE_LANDER`, and every new game would otherwise need a new literal in an engine union and in the persistence phase list.
 
 - `GamePhase` gains a single `MINIGAME` member. The active game is `minigames.active.kind`.
-- Per-phase facts that today live in five hand-kept sets (`BODY_PHASES`, `SURFACE_PHASES`, `ROUTE_LOCKED_PHASES`, `TRAVEL_ARRIVAL_PHASES`, the tick cadence row) become `traitsOf(state)`: for `MINIGAME`, it reads the active def's `archetype`, `clock` and `bodyBound` fields. This is a statechart superstate with the game as its child (David Harel, 1987).
+- Per-phase facts that today live in five hand-kept sets (`BODY_PHASES`, `SURFACE_PHASES`, `ROUTE_LOCKED_PHASES`, `TRAVEL_ARRIVAL_PHASES`, the tick cadence row) become `traitsOf(state)`: for `MINIGAME`, it reads the active def's `archetype` and trait fields such as `bodyBound` fields. This is a statechart superstate with the game as its child (David Harel, 1987).
 - `VALID_PHASES` never changes when a game is added, so F-01 cannot recur for games. An unknown `active.kind` on load (for example, a game removed in a later build) aborts the minigame with a refunded attempt instead of wiping the save.
 
 Costs, stated plainly: a save-migration step maps the two legacy phases to `MINIGAME` plus the right `active`; e2e fixtures (`phaseScenarios`), `renderScreens`, HUD titles, the solver's `PHASE_DECIDERS` and the log text all change once. Use the _strangler fig_ sequence in section 6.6 so the legacy phases keep working until the last step. M0.1 stays as the cheap interim guard until M1.1 lands.
+
+Decided by the owner (decision 1). The work is PRs C5 to C7.
 
 ### 6.6 The separate tree and the engine port (R1)
 
@@ -669,7 +682,7 @@ export function createGameReducer(env: EngineEnv) {
   };
 }
 
-// src/app/gameReducer.ts: the only file that names both sides
+// src/game/gameReducer.ts: the only file that names both sides
 import { MINIGAME_DEFS } from '@/minigames';
 export const gameReducer = createGameReducer({ minigames: registryOf(MINIGAME_DEFS) });
 ```
@@ -685,13 +698,14 @@ A module-level `registerMinigame()` call would be shorter, but it is global muta
 | `src/minigames/<game>/ui`               | its own slice, `minigames/host` contracts, `components/elements`, generic `hooks`, `lib/frameSource`     | another game, the reducer                       |
 | `src/minigames/host`                    | the engine port, `components/elements`, `hooks`, and the two registry files `index.ts` and `ui.index.ts` | a specific game slice                           |
 | `src/playkit`, `src/starbot`            | the engine port, injected catalog and oracles                                                            | `src/minigames/**`                              |
-| `src/app/**`                            | everything (composition root)                                                                            | n/a                                             |
+| `src/game/**`                           | the engine and `src/minigames/index.ts` (the composition root builds the reducer from the defs)          | `hooks`, `components`, UI                       |
+| `src/hooks/**`, `src/app/**`            | `src/game/**` and everything below them                                                                  | n/a                                             |
 
 **Migration, in three steps that each stay green. The golden hash must not change in any of them.**
 
-1. **M1.0a: port and injection, no file moves.** Add `createGameReducer`, `src/app/gameReducer.ts`, move the generic handlers behind `env`, and codemod the importers (8 production files and 25 test files import `gameReducer` today). Add the "engine without games" test (G-14).
-2. **M1.0b: move the content.** `git mv` the files so history follows, flip the lint, depcruise, knip, Stryker, coverage and Storybook scopes to the new tree (G-20), and amend the docs that state the old location (decision 12).
-3. **M1.1: one `MINIGAME` phase** with a save migration, then delete the legacy literals and the per-game phase sets.
+1. **B1 to B3: port and injection, no file moves.** Add `createGameReducer`, thread `env.minigames` through the handlers, and add the composition root `src/game/gameReducer.ts`. It is a new layer and not `src/app`, because `hooks-not-upward` forbids hooks from importing `app` and `usePersistentGame` needs the reducer. Codemod the importers (8 production files and 25 test files import `gameReducer` today). Add the "engine without games" test (G-14).
+2. **B4 to B7: move the content.** `git mv` the files so history follows, flip the lint, depcruise, knip, Stryker, coverage and Storybook scopes to the new tree (G-20), and amend the docs that state the old location (decision 12, approved).
+3. **C5 to C7: one `MINIGAME` phase** with a save migration, then delete the legacy literals and the per-game phase sets.
 
 **The proof that the engine is game-blind.** One test constructs `createGameReducer({ minigames: emptyRegistry })`, runs the engine's non-minigame suites, and checks that a `MINIGAME_SUBMIT` for an unknown kind is a no-op. If the engine ever grows a hidden dependency on a game, that test fails.
 
@@ -760,7 +774,7 @@ Storybook can also set args from the URL, so a phone with no Controls panel can 
 
 **Gap, and the options.** Pages hosts one site per repo, and Storybook is built only on a push to `main` or by `manual-deploy-pages.yml`. That manual workflow builds the app and Storybook for any ref, but it replaces the live site until the next `main` deploy. For an unmerged game: (a) run the manual deploy on the branch, (b) run `storybook dev` bound to the LAN and open the same `iframe.html` URL from the phone (not tested here), or (c) merge behind a flag. There is no per-PR preview on Pages.
 
-**The `Playable` story is also the best e2e fixture.** It needs no app boot and no seeded IndexedDB, so a generic Playwright spec can open every game's story, run the oracle through the real controls on a manual clock, and assert a win, in Chromium and WebKit. `storybook-audit.yml` already boots Storybook and runs both engines. This is M2.4, and it is cheaper and steadier than the app-level journeys.
+**The `Playable` story is also the best e2e fixture.** It needs no app boot and no seeded IndexedDB, so a generic Playwright spec can open every game's story, run the oracle through the real controls on a manual clock, and assert a win, in Chromium and WebKit. `storybook-audit.yml` already boots Storybook and runs both engines. This is PR D3 (the spec) and F4 (the clock), and it is cheaper and steadier than the app-level journeys.
 
 **Fallback if Storybook ever cannot do it (not needed now).** Build one standalone page per game: a Vite multi-page input per registry entry (`play/<id>/index.html` mounting `MinigameSandbox`), emitted to `dist/play/<id>/`, with `navigateFallbackDenylist` extended for `play/`. Build it only when a trigger fires:
 
@@ -825,7 +839,7 @@ sequenceDiagram
 
 **The button.** The Debug tab renders, for each entry in `MINIGAME_DEFS`, an `ActionButton` labeled `Export Minigame ${def.name} logs`. A new game gets its button with no UI edit. It sits in a new `MinigameDebugPanel` component, which keeps `DebugTab` inside its size budget.
 
-**Capture.** `MinigameHost` calls a `MinigameLogSink` port when a run finishes. The adapter writes to its **own IndexedDB database**, a ring of the last 20 attempts per game, never into `GameState` or the save export (the same separation StarBot's session store uses, D-014). The reducer remains the only judge: the record stores the submitted log and, afterwards, the reducer's `lastResult`; at export time the panel also re-judges the log with the pure `replay` and records `judgeAgreement`.
+**Capture.** `MinigameHost` calls a `MinigameLogSink` port when a run finishes. The adapter writes to its **own IndexedDB database**, a ring of the last 50 attempts per game, never into `GameState` or the save export (the same separation StarBot's session store uses, D-014). The reducer remains the only judge: the record stores the submitted log and, afterwards, the reducer's `lastResult`; at export time the panel also re-judges the log with the pure `replay` and records `judgeAgreement`.
 
 **Schema (versioned, so old exports stay readable):**
 
@@ -920,7 +934,7 @@ The repository already treats architecture as testable (`boundaries`, depcruise,
 | G-09 | Contract additions                  | See below                                                                                                                                                                                                                                            | F-04, F-09       |
 | G-10 | Guard script                        | A change to `MINIGAME_GOLDEN_HASH` must come with a changed row in `docs/starbot/DECISIONS.md` (the constant's own comment demands "say why in the PR"; make the machine check it)                                                                   | F-09             |
 | G-11 | Coverage thresholds                 | `vite.config.ts`: `src/minigames/**` (sims, defs, oracles, kit) plus the port in `src/engine/minigames/**` 98% lines and 90% branches; `src/minigames/**/ui/**` and `src/hooks/useMinigame*` 90% lines                                               | F-09             |
-| G-12 | depcruise and ESLint `boundaries`   | `engine-closed-to-minigames`: nothing under `src/engine/**`, `playkit`, `starbot`, `lib` or `components` imports `src/minigames/**`. Only `src/app/**`, tests and stories may. `minigames/host` may import only the two registry files               | F-16             |
+| G-12 | depcruise and ESLint `boundaries`   | `engine-closed-to-minigames`: nothing under `src/engine/**`, `playkit`, `starbot`, `lib` or `components` imports `src/minigames/**`. Only `src/game/**`, tests and stories may. `minigames/host` may import only the two registry files              | F-16             |
 | G-13 | depcruise and ESLint                | `minigame-slice-closed`: a slice's `types`, `sim`, `def` and `oracle` import only the engine port, `kit` and themselves (no React, DOM, `lib`, reducer or other game); `ui` cannot import another slice or the reducer; no cross-game imports        | F-16, F-06       |
 | G-14 | Fitness test                        | "Engine without games": `createGameReducer({ minigames: emptyRegistry })` passes the engine's non-minigame suites, and an unknown kind in `MINIGAME_SUBMIT`, on load or in a save is a safe no-op, never a crash or a wipe                           | F-16, F-01       |
 | G-15 | Guard script (ownership-gate style) | A PR that adds a folder under `src/minigames/` may not change `src/engine/**`, except a listed set (a new trigger or `Effect`, with a design-review label). Same mechanism as the StarBot ownership gate (GRD-020)                                   | F-16             |
@@ -977,7 +991,7 @@ Legend: ✅ integrated and automatic, ⚠️ present but partial or manual, ❌ 
 | Binding tests (config, oracle)                             |      ⚠️       |          ✅          |          ❌           | Jammer binding has no dedicated test; contract covers it                                                                               |
 | Shared contract suite (7 checks)                           |      ✅       |          ✅          |          ✅           | Registry-driven                                                                                                                        |
 | Golden hash in Node                                        |      ✅       |          ✅          |          ✅           | Registry-driven                                                                                                                        |
-| Golden hash in Chromium and WebKit                         |      ✅       |          ✅          |          ✅           | No Firefox                                                                                                                             |
+| Golden hash in Chromium and WebKit                         |      ✅       |          ✅          |          ✅           | No Firefox (accepted, decision 7)                                                                                                      |
 | Generated transition diagram, kept in sync by test         |      ✅       |          ✅          |          ✅           | `docs/minigames/TRANSITIONS.md`                                                                                                        |
 | Reducer session semantics                                  |      ✅       |          ⚠️          |          ❌           | `gameStateMachine.minigames.test.ts` is Jammer-only; Lander covered in `invariants` and `binding` tests                                |
 | Fuzz (`MINIGAME_SUBMIT`, `MINIGAME_ASSIST`) and invariants |      ✅       |          ✅          |          ⚠️           | Action-level, generic                                                                                                                  |
@@ -1035,9 +1049,9 @@ An AI agent is a very fast, very literal contributor. It copies the nearest exam
 
 ### 9.2 The golden path, mechanized
 
-1. **Design brief first.** `docs/minigames/briefs/KIND.md` with front matter: `archetype`, `phase`, `clock`, `assistThreshold`, `maxSteps`, `inputBudget`, `win` and `lose` outcomes, and the accessibility statement (section 9.3). A guard reuses the existing `scripts/guards/handoffLint.mjs` approach to check that the brief's numbers equal the registry's, so docs cannot drift.
+1. **Design brief first.** `docs/minigames/briefs/KIND.md` with front matter: `archetype`, `trigger`, `assistThreshold`, `maxSteps`, `inputBudget`, `win` and `lose` outcomes, and the accessibility statement (section 9.3). A guard reuses the existing `scripts/guards/handoffLint.mjs` approach to check that the brief's numbers equal the registry's, so docs cannot drift.
 2. **Generate the skeleton.** `npm run new:minigame -- --id MY_GAME --archetype GATE` writes the whole slice under `src/minigames/my-game/` (types, sim, def with a `ParamSpec` table, oracle, UI, and tests wired to the contract), the generated stories, the brief, and the two one-line registrations. A small Node script with template files adds no dependency (D-017).
-3. **A skill for agents.** `.claude/skills/new-minigame/SKILL.md`, mirrored in `.agents/skills/`: when to use it, the decision tree (archetype, clock), the reference exemplars (Signal Jammer for discrete input, Lander for held input), the **anti-exemplars** (what not to copy), the fast check command, and the definition of done. Add a "Minigame" step to `pr-audit-handoff` that prints a generated _Minigame Footprint_ table (files by layer, contract result, golden delta, balance report) into the Code Review Bundle.
+3. **A skill for agents.** `.claude/skills/new-minigame/SKILL.md`, mirrored in `.agents/skills/`: when to use it, the decision tree (archetype), the reference exemplars (Signal Jammer for discrete input, Lander for held input), the **anti-exemplars** (what not to copy), the fast check command, and the definition of done. Add a "Minigame" step to `pr-audit-handoff` that prints a generated _Minigame Footprint_ table (files by layer, contract result, golden delta, balance report) into the Code Review Bundle.
 4. **Fast local loop.** `npm run minigames:check` runs ESLint on the minigame folders, `depcruise`, the minigame, golden, persistence and architecture tests, and the UI contract. Target: under 60 seconds.
 5. **Playtest by oracle.** Replace the `requestAnimationFrame` monkey-patch in `holdMinigameClock` with an injected `FrameSource` (a React context, or `?frames=manual` in test builds). Then one generic Playwright journey, parameterized over `MINIGAMES`, can hold a manual clock, feed the oracle's log through each game's real controls (a per-game `drive(page, input)` adapter in `tests/e2e/drivers/`, with a fitness test that every registry kind has one), and assert the win lands in the right phase. That closes the missing win-by-play journey for every game at once.
 6. **Human gate.** The PR template gets a conditional "New minigame" block: brief linked, balance report attached, human playtest note (touch ergonomics, readability at 390 px), golden-hash decision row.
@@ -1075,138 +1089,205 @@ What follows from that:
 4. **Parallel sub-agents do not save tokens.** Each cold start re-reads the repo. Use one agent per PR, and at most two delegates when tasks are truly independent.
 5. **Plan limits.** If usage is capped by a plan window and not billed per token, the exact per-model weighting is not in the material used for this report. Treat the 2x price ratio as the proxy and measure.
 
-**Recommended policy** (a starting point; adjust after measuring):
+**Policy (decision 16): Sonnet 5.5 at high effort for every PR.** High is Sonnet 5.5's default and fits coding with a strong test suite as the safety net. Do not raise it to extra-high as a default. One PR per fresh session keeps the context small, which keeps the cache-read share of the cost low. The plan in section 10 makes this safe: each PR is small, characterization tests come first, behavior-neutral PRs are proved by the golden hash, and mechanical work is done by a script. Move to Opus 5.5 only when a PR stalls twice, and write the stall in `docs/minigames/PLAN.md` so the cost of escalating is visible. For the engine and persistence PRs, add one `/code-review high` pass before marking ready (rule 7 in 10.1).
 
-| Work                                                       | Model and effort                                       | Why                                                                           |
-| ---------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| M0.1 to M0.5: safety nets, lint rules, docs, guards        | Sonnet 5.5, `medium`                                   | Specified in this report, and tests and lint verify the result                |
-| M1.0a: port and injection                                  | Opus 5.5, `medium`                                     | A design-sensitive seam. A mistake surfaces in about 33 importers             |
-| M1.0b: move the content                                    | Sonnet 5.5, `medium`                                   | Mechanical. The unchanged golden hash proves nothing moved behavior           |
-| M1.1: `MINIGAME` phase and save migration                  | Opus 5.5, `high`, one focused prompt, then a review    | A save-compatibility bug is the costliest failure in this roadmap             |
-| M1.2 to M1.4: plumbing, params, declarative outcomes       | Sonnet 5.5, `high`; Opus for the M1.4 design pass      | The contract suite catches most errors                                        |
-| M1.5 to M1.8: UI host, sandbox, Debug panel, export        | Sonnet 5.5, `medium` to `high`                         | Pattern-following work with story and UI contract tests                       |
-| M1.9: StarBot `mg` intents                                 | Sonnet 5.5, `high`                                     | Follows the intent ledger and the executable-examples guard                   |
-| A new game from the generator, brief written first         | Sonnet 5.5, `medium`                                   | Cheapest path once the golden path exists. Use Opus only for novel sim design |
-| Independent review of engine, persistence and lint changes | A different model from the author, `/code-review high` | One extra pass costs less than one escaped save-wipe                          |
-
-**Measure, then freeze.** For the first three roadmap PRs, put tokens in and out, cache reads, wall time and review rounds in the PR description. Then pick the policy from those numbers. This section comes from a price sheet and reasoning; it is not measured on this repository.
+**Measure, then freeze.** For the first three PRs (P1, P2 and A1), put tokens in and out, cache reads, wall time and review rounds in the PR description. Then pick the policy from those numbers. This section comes from a price sheet and reasoning; it is not measured on this repository.
 
 ---
 
-## 10. Roadmap: follow-up PRs before game number three
+## 10. Sequenced implementation plan
 
-Effort: **S** is under half a day, **M** one to two days, **L** three to five. Each PR is small, independently reviewable and keeps the existing behavior. **Sequence the move first.** Every game added before the move multiplies the cost of moving, and every game added after it starts in the right place.
+This replaces the roadmaps of revisions 1 and 2. It is written so that **one Sonnet 5.5 session at high effort can finish one PR** from a short prompt, without loading this whole report. The old work-item IDs (M0.1 to M2.7) stay, because findings and guards cite them. The table in 10.5 maps each old ID to the new PRs.
+
+### 10.1 Rules for every PR
+
+1. **One PR, one fresh session, one concept.** Start by reading `docs/minigames/PLAN.md`, the PR's handoff prompt, and only the files in its "Read first" list (about ten files). Do not load this report. The handoff quotes the facts it needs, and the "Report" column below says which sections to read when more detail helps.
+2. **Size budget.** About 15 hand-edited files and 600 changed lines at most. Mechanical work (moves, import rewrites, codemods) is done by a throwaway script the agent writes in its scratchpad, never by hand-editing 40 files. PRs marked `M*` are mechanical and large; review them by their proofs. If a PR outgrows its budget, stop and split it.
+3. **Tests first.** For pure logic, write the failing test, then the code. Before any refactor or move, write a **characterization test** that pins today's behavior.
+4. **Behavior-neutral PRs prove it.** The proof is a named invariant: `MINIGAME_GOLDEN_HASH` unchanged, `docs/minigames/TRANSITIONS.md` unchanged, the existing suites green. A PR that **does** change behavior is marked **Δ** and names the test that pins the new behavior. The Δ PRs are A1, A5, C6, C7 and D2.
+5. **Stop and ask the owner** when: the golden hash changes and the PR was not marked Δ; a file outside the PR's `owns` list must change; a new dependency is needed; a visible screen changes and the PR does not say so; a save format changes and the PR is not marked Δ; or a failing test is not understood. Write the case in `docs/minigames/PLAN.md` and take the reversible default only if one exists.
+6. **Checklist.** Run the full `CLAUDE.md` pre-completion checklist and then `pr-audit-handoff`. After A7, run `npm run minigames:check` in the inner loop (target under 60 seconds).
+7. **Review.** Run `/code-review high` before marking ready on the engine and persistence PRs: A1, A5, B1, B2, C1, C3, C5, C6, C7.
+8. **Model.** Sonnet 5.5, high effort, for every PR (decision 16). Move to Opus only after a PR stalls twice, and write that in `PLAN.md`.
+9. **Stacking.** PRs are Draft and stacked in table order within a wave; ⟂ marks a PR that may branch from the wave's base instead. The owner merges bottom-up. A wave boundary is a merge point: the next wave starts from `main` after the previous wave is merged. The last PR of each wave also writes the handoff prompts for the next wave, so they are written by someone who just touched the code.
+10. **Resume after a quota stop.** Open `docs/minigames/PLAN.md`, find the first PR that is not DONE, read its branch and last commit, run `git log --oneline origin/main..HEAD`, and continue from the handoff's "Steps".
+
+### 10.2 The handoff prompt
+
+One file per PR in `docs/minigames/handoff/<ID>.md`, using the format and lint StarBot already has (`docs/starbot/HANDOFF.md`, `scripts/guards/handoffFile.mjs`). The ownership gate then fails any PR that edits a file outside its `owns` list.
+
+```text
+---
+workstream: A1
+branch: mg/a1-persistence-roundtrip
+depends_on: [P2]
+owns:
+  - src/lib/persistence*
+  - src/engine/minigames/minigame.types.ts
+must_not_touch:
+  - src/components/**
+---
+Goal / Requirements / Read first / Steps / Done when / Stop and ask when
+```
+
+PR P1 extends the gate: it also reads `docs/minigames/handoff/*.md`, maps a branch `mg/<id>-<slug>` to its handoff file, always allows `docs/minigames/**`, and adds `'mg/**'` to the `pull_request.branches` filter in `ci.yml`, as StarBot's `w[0-9]*/**` already does for stacked PRs.
+
+### 10.3 Order, and why
 
 ```mermaid
 flowchart LR
-  subgraph M0["Wave M0: safety nets (independent)"]
-    P01["M0.1 persistence"]
-    P02["M0.2 lint holes"]
-    P03["M0.3 runner and budget"]
-    P04["M0.4 docs and templates"]
-    P05["M0.5 guards and floors"]
-  end
-  subgraph M1["Wave M1: separate and consolidate"]
-    P10a["M1.0a port and injection"]
-    P10b["M1.0b move to src/minigames"]
-    P11["M1.1 MINIGAME phase"]
-    P12["M1.2 generic plumbing, triggers"]
-    P13["M1.3 ParamSpec and tuning state"]
-    P14["M1.4 declarative outcomes"]
-    P15["M1.5 UI registry and host"]
-    P16["M1.6 parameterized tests"]
-    P17["M1.7 playable sandbox"]
-    P18["M1.8 Debug panel and export"]
-    P19["M1.9 StarBot mg commands"]
-  end
-  subgraph M2["Wave M2: scale (as games 3 to 6 land)"]
-    P21["M2.1 game-math kit"]
-    P22["M2.2 generator and skill"]
-    P23["M2.3 lazy UI chunks"]
-    P24["M2.4 FrameSource, Firefox"]
-    P25["M2.5 soak, perf, fixture corpus"]
-    P26["M2.6 registry doc and CI job"]
-  end
-  W3["StarBot W3: intent ledger"]
-  P01 --> P11
-  P02 --> P10b
-  P10a --> P10b --> P11 --> P12
-  P10b --> P13 --> P14 --> P15 --> P16
-  P15 --> P17
-  P13 --> P18 --> P19
-  W3 --> P19
-  P16 --> P22
-  P15 --> P23
-  P17 --> P24
-  P18 --> P25
+  P["P: program setup<br/>2 PRs"] --> A["A: safety nets<br/>7 PRs"]
+  A --> B["B: separate the tree<br/>7 PRs, golden hash unchanged"]
+  B --> C["C: model<br/>10 PRs"]
+  C --> D["D: UI and dev tools<br/>8 PRs"]
+  D --> E["E: StarBot mg commands<br/>1 PR, after StarBot W3"]
+  D --> F["F: scale<br/>7 PRs, alongside games 3 to 6"]
+  C -.->|C1 to C7| G3["Game three may start"]
+  D -.->|D1 to D5| G3
 ```
 
-### Wave M0: safety nets (do first; nothing here changes gameplay)
+- **P first**, so the ownership gate and status table exist before any code moves.
+- **A before B.** The persistence guard and the lint and depcruise scopes protect the move, and the runner and budget fixes touch the sims while they are still in one place.
+- **B before C and D.** New things (params, debug state, host, sandbox) are then born in `src/minigames/` and `src/game/`, so nothing is built twice or moved twice.
+- **C1 to C4 before C5 to C7.** The phase change reads traits from definitions that C1 to C4 enrich.
+- **C5 to C7 before D1.** The host renders by `active.kind` under the single phase.
+- **D3 to D5 right after the host,** so game three is built playable, tunable and exportable from its first commit.
+- **C8 to C10 and D6 to D8 can trail.** They must land before game three merges, not before it starts.
 
-| PR   | Scope                                                                                                                                                                                                                                                      | Closes     | Effort |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------ |
-| M0.1 | Derive `VALID_PHASES` from an exhaustive record; validate `minigames` state; fitness test G-06; document that kinds are append-only. Interim: M1.1 removes the need                                                                                        | F-01       | S      |
-| M0.2 | Directory-scoped determinism block (G-01), lint-the-linter test (G-02), depcruise nested globs and kit rule (G-03), widen the elemental-UI rule (G-04). **Write every glob as a list naming both `src/engine/minigames/**` and `src/minigames/**`** (G-20) | F-02, F-15 | M      |
-| M0.3 | `useMinigameRunner`: finish-once ref, `runKey` reset. `MinigameSim.inputBudget` plus runner enforcement and a truncate-not-lose decision; contract checks for budget                                                                                       | F-04, F-11 | M      |
-| M0.4 | `docs/minigames/README.md` (golden path, checklist, exemplars, anti-exemplars), brief template, fix the `registry.ts` comment and the stale `ACCEPT_D100_ROLL` comment, PR template block, a pointer in `CLAUDE.md`                                        | F-10, F-12 | S      |
-| M0.5 | Coverage floors (G-11), ratchet counters (G-08), golden-needs-decision guard (G-10), `npm run minigames:check`                                                                                                                                             | F-09       | M      |
+### 10.4 The PRs
 
-### Wave M1: separate and consolidate (before game number three)
+Size: **S** up to 6 files, **M** up to 15, **M\*** mechanical and large. **Δ** changes behavior. "Report" lists the sections that give detail.
 
-| PR    | Scope                                                                                                                                                                                                                                                                                                                                                                                               | Closes     | Effort |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------ |
-| M1.0a | **Port and injection, no file moves.** `createGameReducer(env)`, `src/app/gameReducer.ts`, generic handlers behind `env.minigames`, codemod the importers, the "engine without games" test (G-14). Golden hash unchanged                                                                                                                                                                            | F-16       | M      |
-| M1.0b | **Move the content.** `git mv` sims, game types, bindings, game constants, containers, screens, painters, view helpers and tests into `src/minigames/<game>/`; add `kit/` and `host/` shells; flip lint, depcruise, knip, Stryker, coverage and Storybook scopes (G-12, G-13, G-20); amend `CLAUDE.md` and `docs/starbot/ARCHITECTURE.md` after owner approval (decision 12). Golden hash unchanged | F-16       | M      |
-| M1.1  | One `MINIGAME` phase and `traitsOf(state)`; save migration for the two legacy phases; derive or delete `BODY_PHASES`, `SURFACE_PHASES`, `ROUTE_LOCKED_PHASES`, `TRAVEL_ARRIVAL_PHASES`, `VALID_PHASES` and the tick-cadence row; unknown kind on load aborts and refunds the attempt                                                                                                                | F-03, F-01 | L      |
-| M1.2  | Generic engine plumbing: `MinigameTrigger` and `forTrigger`; one tick re-arm; a generic `MINIGAME_ABORT` (old `ABORT_LANDING` and `PIRATE_BREACH` stay as aliases); remove the `'SIGNAL_JAMMER'` defaults; add `archetype` and `clock`                                                                                                                                                              | F-07, F-12 | M      |
-| M1.3  | `ParamSpec` on every def; typed `params` on `ActiveMinigame` (snapshot at entry); `configFor(key, params)`; `GameState.debug.minigameTuning` with its defaults, validation and `DEBUG_*` actions; corner sweep (G-17); one-time save migration; delete the regex                                                                                                                                    | F-05, F-18 | M      |
-| M1.4  | Declarative `outcomes` plus `applyOutcome` and the `Effect` vocabulary; **practice mode**; `presentation` metadata drives HUD title, log lines and bot steps; delete `describeJamResult` branches and the `decideJammer` and `decideLander` duplication                                                                                                                                             | F-07, F-12 | L      |
-| M1.5  | `MinigameUi`, `MINIGAME_UIS`, `MinigameHost`, shared `AssistDock`, `Outcome`, `Briefing`; migrate Jammer then Lander into their slices' `ui/`; one `FrameSource` provider                                                                                                                                                                                                                           | F-06       | L      |
-| M1.6  | Parameterize the reducer session tests and the e2e journeys over the registry; UI contract test (G-07, G-16); meta-tests with bad-sim fixtures; contract additions (G-09)                                                                                                                                                                                                                           | F-09       | M      |
-| M1.7  | `MinigameSandbox` and a generator for `Playable`, `Autoplay (oracle)` and `Replay an export` stories; URL args documented; a Playwright spec that plays every game's story (added to the Storybook audit config)                                                                                                                                                                                    | F-17       | M      |
-| M1.8  | Debug-tab `MinigameDebugPanel`: tuning steppers and `Export Minigame {name} logs`; `MinigameLogSink` with an IndexedDB ring; `shareOrDownload`; export schema v1 and round-trip test (G-18); the `minigameLogStore` replaces count-only summaries in the diagnostic bundle                                                                                                                          | F-14, F-19 | M      |
-| M1.9  | StarBot `mg` intents generated from the defs, `debug on`, `balanceReport` reply, export button reply; generated `COMMANDS.md` section. **Needs StarBot W3 (the intent ledger)**                                                                                                                                                                                                                     | F-18       | M      |
+#### P: program setup
 
-### Wave M2: scale (alongside games three to six)
+| PR  | Branch slug           | Scope                                                                                                                                                                                                                                                                                                                    | Report          | Proof                                                                                                              | Size |
+| --- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------ | ---- |
+| P1  | `p1-handoff-program`  | `docs/minigames/PLAN.md` (status table, resume rules), `handoff/_TEMPLATE.md`; extend the handoff lint and ownership gate to `docs/minigames/handoff/*.md` and `mg/<id>-<slug>` branches; add `'mg/**'` to the CI PR base filter; guard tests. Owns `docs/minigames/**`, `scripts/guards/**`, `.github/workflows/ci.yml` | 10.1, 10.2      | Guard tests: an owned file passes, a foreign file fails, a missing handoff fails, StarBot `wN/` behavior unchanged | S    |
+| P2  | `p2-golden-path-docs` | `docs/minigames/README.md` (golden path, checklist, exemplars, anti-exemplars), `briefs/_TEMPLATE.md`, a conditional "New minigame" block in `.github/PULL_REQUEST_TEMPLATE.md`, fix the false `registry.ts` comment and the stale `ACCEPT_D100_ROLL` comment, handoff prompts for waves A and B                         | F-10, F-12, 9.2 | `npm run guards` passes; handoff lint passes on every new prompt; no behavior change                               | S    |
 
-| PR   | Scope                                                                                                                                                                                                    | Closes     | Effort |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------ |
-| M2.1 | Deterministic kit (`rng32`, `fixed`, `trig`, `vec`, `collide`, `balanceReport`); move the Lander's `roundDiv` into it                                                                                    | F-08       | M      |
-| M2.2 | Scaffold generator (the whole slice, both registrations, the stories), brief lint, `new-minigame` skill (mirrored), `pr-audit-handoff` minigame step                                                     | F-10       | M      |
-| M2.3 | Lazy-loaded game UIs behind `MINIGAME_UIS`, per-chunk bundle budget in `check-bundle-budget.mjs`                                                                                                         | F-13       | M      |
-| M2.4 | Replace the rAF monkey-patch with an injected `FrameSource`; add Firefox to the determinism job; extend the playable-story spec to all engines                                                           | F-09       | M      |
-| M2.5 | Nightly solvability soak and replay-cost budget; fixture corpus test (G-18) fed by real exports                                                                                                          | F-09, F-14 | M      |
-| M2.6 | Generated `docs/minigames/REGISTRY.md` (id, trigger, archetype, budgets, assist threshold, params, balance), plus a fast required "Minigame Contract" CI job running the determinism spec on all engines | F-10       | S      |
-| M2.7 | **Only if a trigger in 6.8 fires:** one standalone page per game under `dist/play/<id>/`                                                                                                                 | F-17       | M      |
+#### A: safety nets (nothing here changes gameplay except where marked)
 
-**Minimum before a third game starts:** all of M0, then M1.0a, M1.0b, M1.1, M1.2 and M1.3, plus **M1.7 and M1.8** so game three is built playable, tunable and exportable from day one. M1.4 to M1.6 should land before game three merges. M1.9 follows StarBot W3. M2 can ride along with games three to six.
+| PR  | Branch slug                | Scope                                                                                                                                                                                                                                                                              | Report                | Proof                                                                                                                                 | Size |
+| --- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| A1  | `a1-persistence-roundtrip` | **Δ** Derive `VALID_PHASES` from an exhaustive `Record<GamePhase, true>`; add `isValidMinigamesState` (an unknown `active.kind` is repaired, never fatal); document that kinds are append-only. Owns `src/lib/persistence*`, `src/lib/saveMigrations*`                             | F-01, 6.5             | New tests fail on `main`, pass here: every `GamePhase` loads, an unknown kind loads; deleting a phase from the record fails typecheck | S    |
+| A2  | `a2-determinism-lint`      | Directory-scoped determinism blocks with shared ban lists, written as globs naming both trees; "lint the linter" test with the five probes. Owns `eslint.config.js`, `src/test/**`                                                                                                 | F-02, G-01, G-02, A.2 | Each probe in Appendix A.2 is flagged; all existing code still lints clean                                                            | M    |
+| A3  | `a3-boundary-scope`        | Stacks on A2 (same file). Depcruise nested globs and `minigame-kit-closed`; only the registry and composition root import bindings; widen the elemental-UI rule to `src/components/**` minus `elements/` and `ui/`; ban rAF and timers in UI and hooks except `lib/frameSource.ts` | F-15, G-03 to G-05    | A probe file in each folder fails the right rule; `depcruise`, `knip` and `lint` pass                                                 | M    |
+| A4  | `a4-runner-finish-once` ⟂  | `useMinigameRunner`: finish-once ref and `runKey` reset. Owns `src/hooks/useMinigameRunner*`                                                                                                                                                                                       | F-11, A.3             | The re-subscribe probe from A.3 now calls `onFinish` once                                                                             | S    |
+| A5  | `a5-input-budget`          | **Δ** Stacks on A4. `inputBudget` on `MinigameSim` (declared by both sims); `normalizeLog` truncates to the budget and judges instead of emptying; runner stops recording at the budget; contract checks that the oracle log and a max-rate legal stream fit                       | F-04, decision 4      | New contract checks pass for both games; an over-budget log is judged, not emptied; golden hash unchanged                             | M    |
+| A6  | `a6-coverage-ratchets` ⟂   | Coverage floors for minigame paths at today's measured values (add the few Lander tests that are missing), ratchet counters for stray `Set<GamePhase>` literals and kind string literals. Owns `vite.config.ts`, `scripts/guards/**`                                               | F-09, G-08, G-11      | `test:coverage` passes with the new floors; the ratchet baseline is committed                                                         | M    |
+| A7  | `a7-golden-and-check` ⟂    | Guard: a change to `MINIGAME_GOLDEN_HASH` must come with a changed row in `docs/starbot/DECISIONS.md`; `npm run minigames:check` (lint, depcruise, minigame, golden, persistence and architecture tests). Owns `scripts/guards/**`, `package.json`                                 | F-09, G-10, 9.2       | Guard tests; `minigames:check` finishes in about a minute. Also writes the handoffs for wave B                                        | S    |
+
+#### B: separate the tree (the golden hash and `TRANSITIONS.md` are unchanged in every PR)
+
+| PR  | Branch slug               | Scope                                                                                                                                                                                                                                                                                                                                | Report             | Proof                                                                                                                           | Size |
+| --- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| B1  | `b1-thread-registry`      | `EngineEnv` and `MinigameRegistry` types; `createGameReducer(env)`; thread `env.minigames` through `beginMinigame`, settle, submit, assist, abort and the tick callers; the Lander's `landerContext` becomes a method on its def. The engine still exports `gameReducer = createGameReducer(defaultEnv)`, so no importer changes yet | F-16, 6.6          | Whole suite green, golden unchanged, no test edits except changed signatures                                                    | M    |
+| B2  | `b2-composition-root`     | New layer `src/game/` with `gameReducer.ts` (the composition root; `hooks-not-upward` forbids hooks from importing `src/app`). A codemod rewrites every importer (8 production files, 25 tests, 3 stories). The engine stops exporting `gameReducer`. Adds the depcruise rule `game-not-upward`                                      | 6.6, A.7           | `typecheck`, suite and golden unchanged; no remaining `gameReducer` import from the engine module                               | M\*  |
+| B3  | `b3-engine-without-games` | The "engine without games" test (G-14). The autopilot solver, `lib/universe`, `lib/minigameGolden` and the endgame bot receive the registry by injection instead of importing `MINIGAMES`                                                                                                                                            | F-16, G-14         | Engine suites pass with `{ minigames: emptyRegistry }`; `MINIGAMES` is imported only by `src/game`, tests and stories           | M    |
+| B4  | `b4-move-sims`            | `git mv` both games' types, sims, bindings (renamed `def`) and tests to `src/minigames/<game>/`; move `SIGNAL_JAMMER` and `LANDER` constants; add `src/minigames/index.ts` (`MINIGAME_DEFS`) and `kit/` and `host/` shells; the engine keeps only the port                                                                           | 6.3, 6.6           | Zero imports from `src/engine/**` to `src/minigames/**`; golden and `TRANSITIONS.md` unchanged; history follows the moved files | M\*  |
+| B5  | `b5-move-ui`              | Move containers, screens, painters, controls hooks and view helpers (`jammerView`, `landerView`, `landerDraw`) into `src/minigames/<game>/ui/`; add `src/minigames/ui.index.ts`; the generic `useMinigameRunner` stays in `hooks/`; stories stay in `src/stories`                                                                    | 6.3, F-06          | `build`, `build-storybook`, e2e (Chromium and WebKit) green; golden unchanged                                                   | M\*  |
+| B6  | `b6-flip-scopes`          | ESLint `boundaries` categories for sim, ui, host, kit; depcruise rules G-12 and G-13 (and `UPPER` gains `minigames` and `game`); knip entries; Stryker `mutate`; coverage include and thresholds; the "adds a game, touches no engine" guard (G-15); the tool-scope test (G-20)                                                      | G-12 to G-15, G-20 | Probe files break each new rule; the tool-scope test names every config; all gates green                                        | M    |
+| B7  | `b7-amend-docs`           | Owner-approved edits: `CLAUDE.md` (Engine-First paragraph and structure list), `docs/starbot/ARCHITECTURE.md` (arcade minigames section), `docs/starbot/DECISIONS.md` rows for decisions 1 to 18, `docs/minigames/README.md` paths. Writes the handoffs for wave C                                                                   | decision 12        | `guards` and `format:check` pass; every moved path named in docs exists                                                         | S    |
+
+#### C: model
+
+| PR  | Branch slug               | Scope                                                                                                                                                                                                                                                                                                                 | Report                 | Proof                                                                                                           | Size |
+| --- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------- | ---- |
+| C1  | `c1-paramspec`            | `ParamSpec`, `Params` and `resolveParams` in the port; a spec list for each game built from today's constants (defaults equal today's values); `configFor(key, params)`; `ActiveMinigame.params` snapshotted at entry; defaults for old saves                                                                         | 6.1, F-05, F-18        | Golden unchanged; a test shows the snapshot equals the defaults and replay uses the snapshot                    | M    |
+| C2  | `c2-typed-profile`        | Typed course profile on `ActiveMinigame` instead of re-parsing the key (the key string is unchanged); delete `PROFILE_TAIL` and the `startsWith` check; one `CelestialBody` type at the boundary                                                                                                                      | F-05                   | Golden unchanged; old saves load; the regex is gone                                                             | M    |
+| C3  | `c3-debug-state`          | `GameState.debug.minigameTuning` and `tuned`; `DEBUG_SET_MINIGAME_PARAM`, `DEBUG_RESET_MINIGAME_PARAMS`, `DEBUG_START_MINIGAME` (live); validation (integer, clamped); defaults and validation in persistence; `RESET_NEW_RUN` clears; fuzz and invariant tests                                                       | 6.9, F-18, decision 13 | Golden unchanged without overrides; with overrides a replay equals the live run; fuzz suite green               | M    |
+| C4  | `c4-triggers-plumbing`    | `MinigameTrigger` and `forTrigger(trigger, key)` (deterministic pick among several games, decision 18); one tick re-arm through the registry; generic `MINIGAME_ABORT` with the old actions kept as aliases; remove the `'SIGNAL_JAMMER'` defaults; `archetype` on the def; document that the world clock always runs | 6.7, F-07, F-12        | Golden unchanged; two defs on one trigger pick deterministically; the endgame bot passes                        | M    |
+| C5  | `c5-phase-beside`         | Add `MINIGAME` to `GamePhase` and `traitsOf(state)`. Every consumer of the five phase sets reads `traitsOf` or a derived set, while the two legacy phases still exist. Characterization test first                                                                                                                    | 6.5, F-03              | For every phase, old set membership equals the new traits; golden unchanged                                     | M    |
+| C6  | `c6-phase-migrate-jammer` | **Δ** Save migration (version bump): `PIRATE_ENCOUNTER` plus a Jammer `active` becomes `MINIGAME`; entry sets the new phase; `renderPhases` switches on `active.kind`; e2e fixtures and `holdMinigameClock` for the Jammer; HUD and labels                                                                            | 6.5, F-03              | A saved pre-migration run loads and plays; Jammer e2e journeys green; golden unchanged                          | M    |
+| C7  | `c7-phase-migrate-lander` | **Δ** Same for the Lander. Delete the legacy phase literals, `BODY_PHASES`, `SURFACE_PHASES`, `ROUTE_LOCKED_PHASES`, `TRAVEL_ARRIVAL_PHASES`, the tick-cadence rows and the A1 interim code if redundant                                                                                                              | 6.5, F-03, F-01        | The two literals appear only in the migration; a test adds a fake def and needs no phase edit; Lander e2e green | M    |
+| C8  | `c8-outcomes-jammer`      | The `Effect` vocabulary and `applyOutcome` in the engine; the Jammer def declares `outcomes` and `presentation` (HUD title, log lines); delete the Jammer branches in `describeJamResult` and the `decideJammer` duplication                                                                                          | F-07, F-12, 6.1        | Golden unchanged; a snapshot test shows the log text is identical; the bot passes                               | M    |
+| C9  | `c9-outcomes-lander`      | Same for the Lander; delete `gameStateMachine.lander.ts`, the `describeD100Roll` branches and `decideLander`                                                                                                                                                                                                          | F-07, F-12             | Same proofs as C8                                                                                               | M    |
+| C10 | `c10-practice-mode`       | `DEBUG_START_MINIGAME` takes `practice` (the default): no attempt burned, `applyOutcome` skipped, the origin phase stored and restored                                                                                                                                                                                | 6.9, decision 15       | A practice run changes no economy field; the verdict equals a live run on the same key                          | S    |
+
+#### D: UI and dev tools
+
+| PR  | Branch slug             | Scope                                                                                                                                                                                                                              | Report                | Proof                                                                                                                    | Size |
+| --- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---- |
+| D1  | `d1-host-jammer`        | `MinigameUi`, `MINIGAME_UIS`, `MinigameHost` (briefing, play, outcome, assist dock, abort, log-sink port); the runner takes `params`; the Jammer moves onto the host and `PirateEncounterContainer` is deleted                     | 6.2, F-06             | The container's tests are ported to the host; Jammer e2e green                                                           | M    |
+| D2  | `d2-host-lander`        | **Δ** The Lander moves onto the host; it auto-submits at finish (decision 6); delete `LanderContainer`; shared `Outcome` and `Briefing`                                                                                            | 6.2, F-07, decision 6 | New test: a reload after finish cannot replay the run for free; Lander crash, assist and abort journeys green            | M    |
+| D3  | `d3-sandbox-playable`   | `MinigameSandbox`; a story factory that generates `Playable` and `Autoplay (oracle)` from the def; both games get them; a Playwright spec that plays each story to a win, added to the Storybook audit config; URL args documented | 6.8, F-17             | The spec passes in Chromium and WebKit; the stories pass the axe audit                                                   | M    |
+| D4  | `d4-debug-panel`        | `MinigameDebugPanel` in the Debug tab: one stepper per `ParamSpec`, reset, a tuned badge, wired through the existing props                                                                                                         | 6.9, F-18             | Component test, story and axe audit; `DebugTab` stays inside its size budget                                             | S    |
+| D5  | `d5-log-export`         | `MinigameLogSink` adapter (IndexedDB ring of 50 attempts per game), `shareOrDownload`, export schema v1, one `Export Minigame {name} logs` button per def, and the round-trip test                                                 | 6.10, F-14, F-19      | Round-trip test (G-18); the file is built before the tap; the button appears for a fake def with no UI edit              | M    |
+| D6  | `d6-replay-fixtures`    | A `Replay an export` story (paste JSON, scrub with `replayTo`), `fixtures/` folders and the corpus test, `simRevision` on the def                                                                                                  | 6.10, G-18            | One synthetic fixture per game replays to its recorded verdict; a changed `simRevision` is reported as "needs re-record" | M    |
+| D7  | `d7-registry-tests`     | Registry completeness (G-07, G-16), reducer session tests and e2e journeys parameterized over the registry, the UI contract test                                                                                                   | F-09, G-07, G-16      | Deleting a game's story, params or UI entry fails a named test                                                           | M    |
+| D8  | `d8-contract-additions` | The G-09 checks (integer state, purity, termination, absorbing terminal, prefix property, codec round trip), the G-17 corner sweep, and the meta-tests with deliberately bad sims. Writes the handoffs for waves E and F           | F-09, G-09, G-17      | Each bad-sim fixture produces its expected violation code                                                                | M    |
+
+#### E: StarBot, after StarBot W3 (the intent ledger)
+
+| PR  | Branch slug              | Scope                                                                                                                                                                                                                               | Report    | Proof                                                                                                              | Size |
+| --- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------ | ---- |
+| E1  | `e1-starbot-mg-commands` | `mg` intents generated from the defs, `debug on`, a pure `balanceReport` in `src/minigames/kit`, replies for `check` and `export`, the generated `COMMANDS.md` section, and the executable-examples guard over every game and param | 6.9, G-19 | Every game's every param has an example phrase that parses back to its intent; the sequence in 6.9 works in a test | M    |
+
+#### F: scale (alongside games three to six)
+
+| PR  | Branch slug             | Scope                                                                                                                                                                      | Report           | Proof                                                                 | Size |
+| --- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------- | ---- |
+| F1  | `f1-kit`                | `rng32`, `fixed`, `trig`, `vec`, `collide`; move the Lander's `roundDiv` into it                                                                                           | F-08             | Kit tests; the determinism lint covers the kit                        | M    |
+| F2  | `f2-generator-skill`    | `npm run new:minigame`, brief lint, the `new-minigame` skill (mirrored in `.agents/skills/`), a minigame step in `pr-audit-handoff`                                        | F-10, 9.2        | The generator output passes `minigames:check` untouched               | M    |
+| F3  | `f3-lazy-chunks`        | Lazy game UIs and oracles behind `MINIGAME_UIS`, a per-chunk bundle budget                                                                                                 | F-13, decision 8 | `check:bundle` per chunk; offline play still works from the precache  | M    |
+| F4  | `f4-frame-source`       | Replace the rAF monkey-patch in the e2e clock with an injected `FrameSource`                                                                                               | F-09, 9.2        | The Playwright clock tests pass with no `requestAnimationFrame` patch | S    |
+| F5  | `f5-soak-and-save-size` | Nightly solvability soak (the exact oracle wins every key), a replay-cost budget, a CI balance summary, a save-size budget test and the attempts prune policy (decision 9) | F-09, decision 9 | The nightly job is green; the budget tests fail when exceeded         | M    |
+| F6  | `f6-registry-doc-ci`    | Generated `docs/minigames/REGISTRY.md`, and a fast required "Minigame Contract" CI job                                                                                     | F-10, G-19       | CI fails when `REGISTRY.md` is stale                                  | S    |
+| F7  | `f7-standalone-pages`   | **Only if a trigger in 6.8 fires:** one standalone page per game under `dist/play/<id>/`                                                                                   | 6.8              | Each game loads from its own Pages URL                                | M    |
+
+### 10.5 Where the old work items went
+
+| Old ID | Now            | Old ID | Now        |
+| ------ | -------------- | ------ | ---------- |
+| M0.1   | A1             | M1.5   | D1, D2     |
+| M0.2   | A2, A3         | M1.6   | D7, D8     |
+| M0.3   | A4, A5         | M1.7   | D3         |
+| M0.4   | P2             | M1.8   | D4, D5, D6 |
+| M0.5   | A6, A7         | M1.9   | E1         |
+| M1.0a  | B1, B2, B3     | M2.1   | F1         |
+| M1.0b  | B4, B5, B6, B7 | M2.2   | F2         |
+| M1.1   | C5, C6, C7     | M2.3   | F3         |
+| M1.2   | C4             | M2.4   | F4         |
+| M1.3   | C1, C2, C3     | M2.5   | F5, D6     |
+| M1.4   | C8, C9, C10    | M2.6   | F6         |
+|        |                | M2.7   | F7         |
+
+### 10.6 When game three may start
+
+- **Start:** P1, P2, A1 to A7, B1 to B7, C1 to C7 and D1 to D5. That is 28 PRs. Game three is then built in the right folder, playable in Storybook, tunable and exportable from its first commit.
+- **Merge:** also C8 to C10 and D6 to D8.
+- **When StarBot W3 lands:** E1.
+- **Alongside games three to six:** F1 to F6.
 
 ---
 
 ## 11. Decisions the owner needs to make
 
-Each has a recommendation. Record the answers as new rows in `docs/starbot/DECISIONS.md`. Decisions 11 to 18 are new in revision 2, and decision 1 has changed.
+**Status (2026-12-08): answered.** The owner answered the questions below in a review session. Items marked _accepted_ are the report's recommendation, taken as the default. Items marked _assumed_ got no answer and are reversible: they are applied in the plan and should be confirmed or overruled when the doc is next reviewed. Record every row in `docs/starbot/DECISIONS.md` in PR B7.
 
-| #   | Decision                                                        | Recommendation                                                                                                                                                                                                                                                                                                                            |
-| --- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | One `GamePhase` per game, or one `MINIGAME` superstate?         | **Changed from revision 1: one `MINIGAME` phase.** The active game is `minigames.active.kind`, and per-game traits come from the def. R1 means the engine cannot list game phases, and it removes F-01 and F-03 for every future game. Migrate with a save-migration step and the strangler sequence in 6.6                               |
-| 2   | Is a `solve` oracle mandatory for skill-heavy games?            | Mandatory for the bot, but allow a _reference bot with a proven win rate_; the bot takes the assist when the reference bot's odds are below 100%                                                                                                                                                                                          |
-| 3   | One global 60 Hz step, or a per-sim rate?                       | Keep 60 Hz for all (YAGNI); record it as a decision so nobody adds a second rate casually                                                                                                                                                                                                                                                 |
-| 4   | Over-budget input log: truncate or lose?                        | Truncate to the budget and judge it; never lose silently                                                                                                                                                                                                                                                                                  |
-| 5   | World clock while a minigame is on screen                       | Decide per archetype; recommend `WORLD_RUNS` for interrupts and gates (current behavior), `FROZEN` for optional activities                                                                                                                                                                                                                |
-| 6   | Finish policy: auto-submit or wait for Continue                 | Auto-submit at finish, then show the outcome. Today the Lander waits for Continue, which opens a crash-then-reload window with no cost (F-07). A reload mid-flight also restarts the same seeded course; treat that as a free practice run or block it                                                                                    |
-| 7   | Add Firefox (SpiderMonkey) to the cross-engine determinism job? | Yes, in the fast "Minigame Contract" job only; cost is small and the guarantee is the core promise                                                                                                                                                                                                                                        |
-| 8   | Lazy-load game UIs?                                             | Yes after M1.5; sims stay eager; confirm PWA precache keeps offline play                                                                                                                                                                                                                                                                  |
-| 9   | Retention of `attempts` counters                                | Bounded by lanes and bodies today; with dozens of games define a per-game scope and a prune policy before the save grows                                                                                                                                                                                                                  |
-| 10  | Ship oracles to players?                                        | Move heavy solvers to `playkit` and tests when the first search-based oracle appears; harmless for the two current ones                                                                                                                                                                                                                   |
-| 11  | Folder or workspace package for `src/minigames`?                | A folder, enforced by depcruise and ESLint `boundaries` (G-12, G-13). An npm workspace would enforce the boundary physically but adds tooling for little gain. Revisit if a leak ever passes both gates                                                                                                                                   |
-| 12  | Amend durable docs for the move                                 | `CLAUDE.md` says all game logic lives in `src/engine/`, and its structure list names `engine/minigames/`. The intent (pure, headless, reproducible, no React) is kept and only the location changes. This needs the owner's explicit approval, a `DECISIONS.md` row, and edits to `CLAUDE.md` and `docs/starbot/ARCHITECTURE.md` in M1.0b |
-| 13  | Where do debug overrides live?                                  | In saved `GameState.debug`, flagged `tuned` and snapshotted at entry (rule flags belong in state because replay needs them, D-014). Keep `DEBUG_*` in production builds behind the debug toggle, as `DEBUG_SET_CREDITS` already is, because iOS testing needs the deployed build. Stripping them from production would defeat R3          |
-| 14  | Storybook-first, or per-game Pages pages?                       | Storybook-first. Build standalone per-game pages only when a trigger in 6.8 fires (M2.7)                                                                                                                                                                                                                                                  |
-| 15  | Debug start: practice or live?                                  | Practice by default (no attempt burned, no outcome applied), `live` explicit. Needs declarative outcomes (M1.4). Until then, practice runs only in the Storybook sandbox                                                                                                                                                                  |
-| 16  | Model policy for this roadmap                                   | Section 9.4: Sonnet 5.5 at `medium` or `high` by default, Opus 5.5 for the few design-sensitive PRs, a different model for review. Measure the first three PRs, then freeze the policy                                                                                                                                                    |
-| 17  | Log retention and privacy                                       | 20 attempts per game in a separate IndexedDB database, never in the save or its export. The tester shares a file by hand. The export includes the user agent and viewport, and the button's help text says so                                                                                                                             |
-| 18  | May several games share one trigger?                            | Yes. The seed picks one, which gives variety with no engine change. Decide before game four                                                                                                                                                                                                                                               |
+| #   | Decision                                              | Answer                                                                                                                                                                               | Effect on the plan                                                                                      |
+| --- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| 1   | One `GamePhase` per game, or one `MINIGAME` phase?    | **One `MINIGAME` phase.** The game is `minigames.active.kind`; per-game traits come from the def. Reverses revision 1                                                                | C5 to C7, with a save migration in C6 and C7                                                            |
+| 2   | Must every game ship an exact `solve` oracle?         | **Yes, always.** The oracle must win every seed. This replaces the "reference bot" idea                                                                                              | Contract and nightly soak assert 100% oracle wins (D8, F5); oracles live in a lazy module (decision 10) |
+| 3   | One global 60 Hz step?                                | _Accepted:_ yes, 60 Hz for every game                                                                                                                                                | Record as a decision in B7                                                                              |
+| 4   | Over-budget input log?                                | **Truncate to the budget and judge it.** Never empty the log silently                                                                                                                | A5 (Δ)                                                                                                  |
+| 5   | World clock while a minigame is on screen             | **Always `WORLD_RUNS`**, as today. There is no `clock` field on the def                                                                                                              | C4 documents it; a game that needs a frozen world is a future engine PR                                 |
+| 6   | Finish policy: auto-submit or Continue                | **Auto-submit at finish, then show the outcome.** Closes the Lander reload window                                                                                                    | D2 (Δ)                                                                                                  |
+| 7   | Firefox in the determinism job                        | **No, to save CI time.** Changed from the recommendation. Accepted risk: determinism is checked on Node, Chromium and WebKit only, so SpiderMonkey is untested                       | No Firefox work in F4; the "Golden hash" row in section 8 notes it                                      |
+| 8   | Lazy-load game UIs                                    | _Accepted:_ yes, after the host; sims stay eager                                                                                                                                     | F3                                                                                                      |
+| 9   | Retention of `attempts` counters                      | _Accepted:_ define a per-game scope and a prune policy before the save grows                                                                                                         | F5 (with a save-size budget test)                                                                       |
+| 10  | Where do oracles live?                                | _Assumed:_ in each game's own lazy module, imported only by the sandbox, tests, the bot and `mg check`, never by the reducer                                                         | Oracle file per game from B4; lazy chunk in F3                                                          |
+| 11  | Folder or workspace package?                          | **A plain folder** `src/minigames/`, enforced by depcruise and ESLint `boundaries`                                                                                                   | B4 to B6                                                                                                |
+| 12  | Amend `CLAUDE.md` and `docs/starbot/ARCHITECTURE.md`? | **Approved.** Engine-First intent is kept (pure, headless, reproducible, no React in sims); only the location changes                                                                | B7                                                                                                      |
+| 13  | Where do debug overrides live?                        | **Saved `GameState.debug`**, flagged `tuned`, snapshotted at entry. `DEBUG_*` actions stay in production behind the debug toggle                                                     | C3                                                                                                      |
+| 14  | Storybook-first, or per-game Pages pages?             | _Assumed:_ Storybook-first; standalone pages only when a trigger in 6.8 fires                                                                                                        | D3; F7 is conditional                                                                                   |
+| 15  | Debug start: practice or live?                        | **Practice by default**, `live` explicit                                                                                                                                             | C10 (needs C8 and C9 for clean effect skipping)                                                         |
+| 16  | Model policy                                          | **Sonnet 5.5 at high effort for every PR**, one PR per fresh session. Opus only after a PR stalls twice                                                                              | Section 9.4 and the rules in 10.1                                                                       |
+| 17  | Export size and privacy                               | **50 attempts per game, with device info** (user agent, viewport, pixel ratio, standalone flag), in a separate IndexedDB database, never in the save. The button's help text says so | D5                                                                                                      |
+| 18  | May several games share one trigger?                  | **Yes.** The seed picks one                                                                                                                                                          | C4                                                                                                      |
+| 19  | How is the plan packaged? (new)                       | **Handoff prompts and stacked Draft PRs**, with a status table for resuming after a quota stop                                                                                       | P1, section 10.1 and 10.2                                                                               |
+| 20  | What unlocks minigame debug tools on a phone? (new)   | **The existing Debug tab, plus a session-only `debug on` in chat.** No new gesture, URL parameter or visible-UI change                                                               | D4, E1                                                                                                  |
+| 21  | Where do generated stories live? (new)                | _Assumed:_ `src/stories/03-Minigames/<game>.stories.tsx`, as `CLAUDE.md` requires, so the audit prefix keeps working                                                                 | D3                                                                                                      |
 
 ---
 
@@ -1241,10 +1322,10 @@ Added in revision 2:
 
 | Pattern or principle                                   | Where it applies                                                  | Reference                                                                                                                                   |
 | ------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dependency Inversion; Composition Root                 | `createGameReducer(env)` built in `src/app/gameReducer.ts`        | Robert C. Martin, "The Dependency Inversion Principle"; Mark Seemann, <https://blog.ploeh.dk/2011/07/28/CompositionRoot/>                   |
+| Dependency Inversion; Composition Root                 | `createGameReducer(env)` built in `src/game/gameReducer.ts`       | Robert C. Martin, "The Dependency Inversion Principle"; Mark Seemann, <https://blog.ploeh.dk/2011/07/28/CompositionRoot/>                   |
 | Ports and adapters; microkernel (plug-in) architecture | The engine port, `src/minigames/*` as plug-ins, the log sink      | Cockburn (above); Richards, _Software Architecture Patterns_, "Microkernel"                                                                 |
 | Vertical slice architecture                            | One folder per game with its own sim, UI and tests                | Jimmy Bogard, <https://www.jimmybogard.com/vertical-slice-architecture/>                                                                    |
-| Strangler Fig, applied to a module move                | M1.0a, M1.0b, M1.1: new seam first, move second, delete last      | Fowler (above)                                                                                                                              |
+| Strangler Fig, applied to a module move                | B1 to B7 and C5 to C7: new seam first, move second, delete last   | Fowler (above)                                                                                                                              |
 | Command pattern                                        | `mg` chat commands and `DEBUG_*` actions as serializable commands | Gamma et al., _Design Patterns_; Nystrom, "Command"                                                                                         |
 | Feature toggles and operational toggles                | `debug on`, tuned-run flag                                        | Pete Hodgson, <https://martinfowler.com/articles/feature-toggles.html>                                                                      |
 | Replay debugging; golden master and snapshot corpus    | Export, `Replay an export` story, `fixtures/` corpus test         | Michael Feathers, _Working Effectively with Legacy Code_ (characterization tests); Fowler, "Event Sourcing" (above)                         |
@@ -1287,7 +1368,7 @@ All commands ran in a clean worktree of `main` at `060bab3` with `npm ci`. Throw
 | Four non-test engine files depend on game content | `grep -ln "minigames/" src/engine/*.ts`: `gameStateMachine.minigames.ts`, `gameStateMachine.types.ts`, `gameStateMachine.lander.ts`, `stateLogger.ts`                                  |
 | Game tuning sits in the engine constants          | `src/engine/constants.ts`: `SIGNAL_JAMMER` at line 51, `MINIGAME` at 62, `LANDER` at 73                                                                                                |
 | Size of the game folder in the engine             | `src/engine/minigames/`: 17 files, 1,599 lines in total, of which 586 are tests                                                                                                        |
-| Importers of `gameReducer`                        | 8 production files and 25 test files (plus 3 stories). This is the codemod size for M1.0a                                                                                              |
+| Importers of `gameReducer`                        | 8 production files and 25 test files (plus 3 stories). This is the codemod size for B2                                                                                                 |
 | Outside importers of game internals               | `playkit/autopilot/solver.ts`, `lib/universe.ts`, `lib/minigameGolden.ts`, `lib/jammerView.ts`, `lib/landerView.ts`, `lib/landerDraw.ts`, the two containers, the screens, the stories |
 | Stories freeze the clock                          | Both `src/stories/03-Minigames/*.stories.tsx` define `FROZEN_FRAMES` and pass it as `frames`; both set `layout: 'fullscreen'` and the iPhone 14 viewport                               |
 | Storybook is already deployed per merge           | `deploy-pages.yml` builds Storybook into `dist/storybook/` on every push to `main`. `manual-deploy-pages.yml` does the same for any ref, and replaces the single Pages site            |
