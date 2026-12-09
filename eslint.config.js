@@ -12,6 +12,7 @@ import noDuplicateComponentNames from './eslint-rules/no-duplicate-component-nam
 import noSetStateInRender from './eslint-rules/no-setstate-in-render.cjs';
 import noEslintDisableWithoutReason from './eslint-rules/no-eslint-disable-without-reason.cjs';
 import noRawHtmlControlsInScreens from './eslint-rules/no-raw-html-controls-in-screens.cjs';
+import announcerOwnership from './eslint-rules/announcer-ownership.cjs';
 
 export default tseslint.config(
   // Stale `eslint-disable` comments are errors, so suppressions never outlive their cause.
@@ -725,6 +726,20 @@ export default tseslint.config(
     files: ['src/playkit/**/*.test.ts', 'src/starbot/**/*.test.ts', 'scripts/guards/**/*.test.mjs'],
     plugins: { vitest },
     rules: { 'vitest/no-conditional-expect': 'error' },
+  },
+  // ---- Announcer owns all live regions (GRD-038). Applies to src/starbot only;
+  // the allow list is empty until W10 ships the Announcer (D-008 keeps existing
+  // screens' live regions as they are). ----
+  {
+    files: ['src/starbot/**/*.{ts,tsx}'],
+    plugins: {
+      'announcer-ownership': {
+        rules: { 'announcer-ownership': announcerOwnership },
+      },
+    },
+    rules: {
+      'announcer-ownership/announcer-ownership': 'error',
+    },
   },
   // Tests and Storybook demos may log.
   {

@@ -6,7 +6,7 @@ All code MUST adhere to these principles:
 
 ### Engine-First Architecture
 
-**All game logic lives in `src/engine/`; UIs are thin.** More UIs will follow, so anything that decides game outcomes (timers, mining cycles, pirate ambushes and tolls, discovery, economy, victory) is pure engine code driven by actions (`TICK`, `TIME_SKIP_CLICK`, …) and reproducible from the seed. Components and hooks only render engine state and dispatch actions; they never own game-affecting timers or randomness. The headless endgame bot (`src/engine/endgameSimulation.test.ts`) must be able to play the whole game using only the engine.
+**All game logic lives in `src/engine/`; UIs are thin.** More UIs will follow, so anything that decides game outcomes (timers, mining cycles, pirate ambushes and tolls, discovery, economy, victory) is pure engine code driven by actions (`TICK`, `TIME_SKIP_CLICK`, …) and reproducible from the seed. Components and hooks only render engine state and dispatch actions; they never own game-affecting timers or randomness. The headless endgame bot (`src/engine/endgameSimulation.test.ts`) plays the whole game using only `src/engine/` and `src/playkit/` — the layers the headless bot may use.
 
 ### SOLID
 
