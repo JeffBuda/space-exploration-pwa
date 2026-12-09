@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { createInitialGameState, gameReducer, type GameState } from './gameStateMachine';
 import { advanceProbesBySeconds, launchProbe } from './probeEngine';
 import { resolveOfflineProgression } from './offlineProgression';
-import { laneRisk, learnAmbush, learnHopCompleted, learnProbeFlight } from './laneIntel';
+import {
+  lanePriorRate,
+  laneRisk,
+  learnAmbush,
+  learnHopCompleted,
+  learnProbeFlight,
+  routeRisk,
+} from './laneIntel';
+import { computePirateToll, PIRATE_EDGE_RATE } from './pirates';
 import type { RouteEdge, StarNode } from './mapTypes';
 import { deepFreeze } from '@/test/deepFreeze';
 
@@ -202,5 +210,45 @@ describe('new runs', () => {
     );
     expect(continued.knownPirateEdgeIds).toEqual(['a--b']);
     expect(continued.knownClearEdgeIds).toEqual(['b--c']);
+  });
+});
+
+describe('routeRisk', () => {
+  const legs = (...ids: string[]) =>
+    ids.slice(0, -1).map((from, i) => ({ fromNodeId: from, toNodeId: ids[i + 1] }));
+  const known = world({
+    knownPirateEdgeIds: ['a--b'],
+    knownClearEdgeIds: ['b--c'],
+    cargo: { Au: 4, Fe: 10 },
+  });
+
+  it('counts each leg by what the player knows, Sol-origin legs counting as clear', () => {
+    const risk = routeRisk(known, legs('sol', 'a', 'b', 'c', 'd'));
+    expect(risk).toMatchObject({ pirated: 1, clear: 2, unknown: 1 });
+  });
+
+  it('never reveals a secretly pirated lane the player has not learned of', () => {
+    expect(routeRisk(world(), legs('b', 'a'))).toMatchObject({ pirated: 0, unknown: 1 });
+    expect(routeRisk(world(), legs('c', 'd'))).toMatchObject({ pirated: 0, unknown: 1 });
+  });
+
+  it('reports the toll an ambush would take from the hold, matching the engine rule', () => {
+    expect(routeRisk(known, legs('a', 'b')).worstCaseToll).toEqual(computePirateToll(known.cargo));
+    expect(routeRisk(world({ cargo: {} }), legs('a', 'b')).worstCaseToll).toEqual({});
+  });
+
+  it('treats a leg with no lane as unknown', () => {
+    expect(routeRisk(known, legs('a', 'd'))).toMatchObject({ unknown: 1 });
+  });
+});
+
+describe('lanePriorRate', () => {
+  it('is the safe-lane prior, or the higher one when the lane touches an Unsafe system', () => {
+    expect(lanePriorRate(world(), 'a--b')).toBe(PIRATE_EDGE_RATE.safe);
+    expect(lanePriorRate(world(), 'c--d')).toBe(PIRATE_EDGE_RATE.unsafe);
+  });
+
+  it('falls back to the safe prior for an unknown lane id', () => {
+    expect(lanePriorRate(world(), 'x--y')).toBe(PIRATE_EDGE_RATE.safe);
   });
 });

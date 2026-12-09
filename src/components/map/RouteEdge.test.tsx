@@ -91,6 +91,40 @@ describe('RouteEdge distance label', () => {
   });
 });
 
+describe('RouteEdge in the Risk lens', () => {
+  it('prints the prior on an unknown lane and a tick on a clear one, with no seeded truth', () => {
+    const { rerender } = render(
+      <svg>
+        <RouteEdge
+          edge={EDGES[0]}
+          nodes={NODES}
+          isActive={false}
+          hopNumber={0}
+          showLabels
+          lens="risk"
+          intel={{ kind: 'unknown', prior: '≈ 1 in 8' }}
+        />
+      </svg>
+    );
+    expect(screen.getByText('≈ 1 in 8 ☠')).toBeInTheDocument();
+    rerender(
+      <svg>
+        <RouteEdge
+          edge={EDGES[0]}
+          nodes={NODES}
+          isActive={false}
+          hopNumber={0}
+          showLabels
+          lens="risk"
+          intel={{ kind: 'clear', prior: '≈ 1 in 8' }}
+        />
+      </svg>
+    );
+    expect(screen.getByText('✓ 4 LY')).toBeInTheDocument();
+    expect(line('route-edge-a-b')?.getAttribute('stroke')).toBe('hsl(var(--color-success))');
+  });
+});
+
 describe('RouteEdgeLayer', () => {
   it('marks only the lanes in piratedEdgeIds', () => {
     render(

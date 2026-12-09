@@ -1,5 +1,7 @@
 import { piratedLaneIds } from './laneIntelView';
 import { buildMapNodeTags } from './mapNodeView';
+import { buildLaneIntelViews } from './laneRiskView';
+import { buildRouteSheetView } from './routeSheetView';
 import type { GameState } from '@/engine/gameStateMachine';
 import { deriveActiveTransitVisual } from '@/engine/routeEngine';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
@@ -100,6 +102,8 @@ export function renderShell(
           edges: mapEdges,
           piratedEdgeIds: piratedLaneIds(state, mapEdges),
           nodeTags: buildMapNodeTags(state, mapNodes),
+          laneIntel: buildLaneIntelViews(state, mapEdges),
+          routeSheet: buildRouteSheetView(state, view.summary),
           onEditModeNodeTap: view.onEditModeNodeTap,
           onRemoveStopAtIndex: view.onRemoveStopAtIndex,
           onClearRoute: view.onClearRoute,

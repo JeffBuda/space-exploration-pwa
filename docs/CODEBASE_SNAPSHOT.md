@@ -15,6 +15,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/app/LanderContainer.tsx`
 - `src/app/discoveryView.ts`
 - `src/app/laneIntelView.ts`
+- `src/app/laneRiskView.ts`
 - `src/app/mapNodeView.ts`
 - `src/app/nextStrip.ts`
 - `src/app/objectiveCopy.ts`
@@ -25,6 +26,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/app/renderScreens.tsx`
 - `src/app/renderShell.tsx`
 - `src/app/renderWelcomeBack.tsx`
+- `src/app/routeSheetView.ts`
 - `src/app/shellTypes.ts`
 - `src/app/useContractsShell.ts`
 - `src/app/viewModels.ts`
@@ -52,6 +54,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/elements/ObjectiveStrip.tsx`
 - `src/components/elements/ProgressMeter.tsx`
 - `src/components/elements/RevealCard.tsx`
+- `src/components/elements/RouteSheet.tsx`
 - `src/components/elements/StatusBadge.tsx`
 - `src/components/elements/Stepper.tsx`
 - `src/components/elements/Tabs.tsx`
@@ -102,13 +105,37 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/layout/ScreenParts.tsx`
 - `src/components/layout/SplitDivider.tsx`
 - `src/components/layout/StatusBar.tsx`
+- `src/components/layout/drawer/AchievementsTab.tsx`
+- `src/components/layout/drawer/BottomDrawerHeader.tsx`
+- `src/components/layout/drawer/CargoTab.tsx`
+- `src/components/layout/drawer/ChatBubble.tsx`
+- `src/components/layout/drawer/ChatTab.tsx`
+- `src/components/layout/drawer/DebugTab.tsx`
+- `src/components/layout/drawer/DrawerTabTrigger.tsx`
+- `src/components/layout/drawer/ElementCodex.tsx`
+- `src/components/layout/drawer/GameTab.tsx`
+- `src/components/layout/drawer/LogTab.tsx`
+- `src/components/layout/drawer/NavTab.tsx`
+- `src/components/layout/drawer/ShellPanelParts.tsx`
+- `src/components/layout/drawer/ShellTabTrigger.tsx`
+- `src/components/layout/drawer/drawerPanels.tsx`
+- `src/components/layout/drawer/logDiffMessages.ts`
+- `src/components/layout/drawer/logFormat.ts`
+- `src/components/layout/drawer/logMessageParts.ts`
+- `src/components/layout/drawer/logMessages.ts`
+- `src/components/layout/drawer/logTypes.ts`
+- `src/components/layout/drawer/navTabModel.ts`
+- `src/components/layout/drawer/shellPanels.tsx`
+- `src/components/layout/drawer/tabMeta.ts`
 - `src/components/map/MapGlyph.tsx`
+- `src/components/map/MapLensPills.tsx`
 - `src/components/map/MapModeSwitcher.tsx`
 - `src/components/map/ProbeMarkerLayer.tsx`
 - `src/components/map/RecenterButton.tsx`
 - `src/components/map/RouteEdge.tsx`
 - `src/components/map/RouteEdgeLayer.tsx`
 - `src/components/map/RouteEdgeParts.tsx`
+- `src/components/map/RoutePeek.tsx`
 - `src/components/map/StarCoreCircle.tsx`
 - `src/components/map/StarMapCanvas.tsx`
 - `src/components/map/StarNodeLabel.tsx`
@@ -116,6 +143,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/components/map/StarStatusRings.tsx`
 - `src/components/map/TransitMarker.tsx`
 - `src/components/map/ZoomControls.tsx`
+- `src/components/map/laneAppearance.ts`
 - `src/components/probes/ProbeLaunchPanel.tsx`
 - `src/components/screens/BodyInfoCard.tsx`
 - `src/components/screens/HubTile.tsx`
@@ -243,6 +271,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/landerDraw.ts`
 - `src/lib/landerView.ts`
 - `src/lib/logStorage.ts`
+- `src/lib/mapLens.ts`
 - `src/lib/mapNodeTags.ts`
 - `src/lib/mapProjection.ts`
 - `src/lib/market.ts`
@@ -257,6 +286,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/pwaUpdateStore.ts`
 - `src/lib/records.ts`
 - `src/lib/registerServiceWorker.ts`
+- `src/lib/routeSheetView.ts`
 - `src/lib/saveMigrations.ts`
 - `src/lib/saveScheduler.ts`
 - `src/lib/shellTabs.ts`
@@ -512,6 +542,9 @@ export function laneRisk(state: LaneIntel, edgeId: string): LaneRisk { … }
 export function learnAmbush(state: GameState, hop: ActiveHop): GameState { … }
 export function learnHopCompleted(state: GameState, hop: ActiveHop): GameState { … }
 export function learnProbeFlight( intel: LaneIntel, edge: { readonly id: string; readonly hasPirates: boolean } ): LaneIntel { … }
+export interface RouteRisk { readonly pirated: number; readonly clear: number; readonly unknown: number; readonly worstCaseToll: Readonly<Record<string, number>>; }
+export function routeRisk(state: GameState, legs: readonly RouteLegRef[]): RouteRisk { … }
+export function lanePriorRate(state: GameState, edgeId: string): number { … }
 ```
 
 ### `src/engine/mapTypes.ts`

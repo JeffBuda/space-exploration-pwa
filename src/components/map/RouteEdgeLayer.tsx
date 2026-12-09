@@ -1,6 +1,8 @@
+import { lookup } from '@/lib/records';
 import { buildAnchoredChain } from '@/engine/routeEngine';
 import type { ActiveTransitVisual, RouteEdge, StarNode } from '@/engine/mapTypes';
 import type { MapProjection } from '@/lib/mapProjection';
+import type { LaneIntelView, MapLens } from '@/lib/mapLens';
 import { RouteEdge as RouteEdgeView } from './RouteEdge';
 
 export interface RouteEdgeLayerProps {
@@ -14,6 +16,9 @@ export interface RouteEdgeLayerProps {
    *  sanitized again here so a stale or malformed route can never mis-anchor. */
   activeRoute: readonly string[];
   showLabels: boolean;
+  lens?: MapLens;
+  /** Per-lane intel for the Risk lens, by edge id. */
+  laneIntel?: Readonly<Record<string, LaneIntelView>>;
   /** The ship's live position on a lane, or null when it is stationary. */
   activeTransit?: ActiveTransitVisual | null;
   /** Zoom-aware screen projection (defaults to the 1:1 identity inside each edge). */
@@ -51,6 +56,8 @@ export function RouteEdgeLayer({
   currentLocationId,
   activeRoute,
   showLabels,
+  lens,
+  laneIntel,
   activeTransit = null,
   projection,
 }: RouteEdgeLayerProps) {
@@ -70,6 +77,8 @@ export function RouteEdgeLayer({
             isPirated={piratedEdgeIds.includes(edge.id)}
             hopNumber={hopNumber}
             showLabels={showLabels}
+            lens={lens}
+            intel={laneIntel ? lookup(laneIntel, edge.id) : undefined}
             projection={projection}
             transit={isTransitEdge(edge, activeTransit) ? activeTransit : null}
           />

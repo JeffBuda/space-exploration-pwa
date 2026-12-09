@@ -58,10 +58,10 @@ test.describe('Star Map layout (iOS portrait 390x844)', () => {
     for (const size of sizes) expect(size).toBeGreaterThanOrEqual(MIN_LABEL_PX);
   });
 
-  test('Route and Info switch the map mode', async ({ page }) => {
+  test('Plan and Info switch the map mode', async ({ page }) => {
     await openMap(page);
     const canvas = page.getByTestId('star-map-canvas');
-    await expect(canvas.getByRole('button', { name: 'Edit Route' })).toHaveText('Route');
+    await expect(canvas.getByRole('button', { name: 'Edit Route' })).toHaveText('Plan');
     await canvas.getByRole('button', { name: 'System Info' }).click();
     await canvas.getByRole('button', { name: /^Sol/ }).click();
     await expect(page.getByText(/Info Mode — Route Locked/)).toBeVisible();

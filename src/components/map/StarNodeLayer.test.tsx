@@ -17,7 +17,10 @@ const star = (id: string, extra: Partial<StarNode> = {}): StarNode => ({
   ...extra,
 });
 
-function renderLayer(nodeTags?: Parameters<typeof StarNodeLayer>[0]['nodeTags']) {
+function renderLayer(
+  nodeTags?: Parameters<typeof StarNodeLayer>[0]['nodeTags'],
+  lens?: Parameters<typeof StarNodeLayer>[0]['lens']
+) {
   render(
     <svg>
       <StarNodeLayer
@@ -34,6 +37,7 @@ function renderLayer(nodeTags?: Parameters<typeof StarNodeLayer>[0]['nodeTags'])
         onNodeTap={() => undefined}
         activeTransit={null}
         nodeTags={nodeTags}
+        lens={lens}
       />
     </svg>
   );
@@ -53,5 +57,27 @@ describe('StarNodeLayer tags', () => {
     expect(Number(screen.getByText('★ S · Ti').getAttribute('font-size'))).toBeGreaterThanOrEqual(
       13.4
     );
+  });
+});
+
+describe('StarNodeLayer lenses', () => {
+  const dimmed = (name: string) =>
+    screen
+      .getByRole('button', { name: new RegExp(`^${name}`, 'i') })
+      .classList.contains('opacity-35');
+
+  it('keeps every star in focus under the route and risk lenses', () => {
+    renderLayer(undefined, 'risk');
+    expect(['SOL', 'DOCK', 'FAR'].map(dimmed)).toEqual([false, false, false]);
+  });
+
+  it('fades every star but the ★ targets under the Codex lens', () => {
+    renderLayer({ far: { text: '★ S', tone: 'codex' } }, 'codex');
+    expect(['SOL', 'DOCK', 'FAR'].map(dimmed)).toEqual([true, true, false]);
+  });
+
+  it('fades every star but the ports under the Ports lens', () => {
+    renderLayer(undefined, 'ports');
+    expect(['SOL', 'DOCK', 'FAR'].map(dimmed)).toEqual([true, false, true]);
   });
 });

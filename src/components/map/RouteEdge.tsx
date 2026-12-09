@@ -2,6 +2,8 @@ import { lookup } from '@/lib/records';
 import { lyToCanvasPx } from '@/engine/constants';
 import { IDENTITY_PROJECTION, type MapProjection } from '@/lib/mapProjection';
 import type { ActiveTransitVisual, RouteEdge, StarNode } from '@/engine/mapTypes';
+import type { LaneIntelView, MapLens } from '@/lib/mapLens';
+import { laneAppearance } from './laneAppearance';
 import { EdgeAnnotations, TransitSplitLine, type Point } from './RouteEdgeParts';
 
 export interface RouteEdgeProps {
@@ -12,6 +14,10 @@ export interface RouteEdgeProps {
   isPirated?: boolean;
   hopNumber: number;
   showLabels: boolean;
+  /** How the map is coloured; defaults to the route lens. */
+  lens?: MapLens;
+  /** Earned intel and the prior for this lane, used by the Risk lens. */
+  intel?: LaneIntelView;
   /** Set when the ship is flying this lane: the line splits at the ship. */
   transit?: ActiveTransitVisual | null;
   /** Zoom-aware screen projection; defaults to the 1:1 identity. */
@@ -22,24 +28,24 @@ interface EdgeLineProps {
   a: Point;
   b: Point;
   isActive: boolean;
+  stroke: string;
   isPirated: boolean;
   transit: ActiveTransitVisual | null;
   nodes: Record<string, StarNode>;
   projection: MapProjection;
 }
 
-/** The text on a lane's pill: its length, with a skull when pirates are known there. */
-function laneLabel(distanceLY: number, isPirated: boolean): string {
-  return `${isPirated ? '☠ ' : ''}${distanceLY} LY`;
-}
-
-function laneStroke(isActive: boolean, isPirated: boolean): string {
-  if (isPirated) return 'hsl(var(--destructive))';
-  return isActive ? 'hsl(var(--primary))' : 'hsl(var(--border))';
-}
-
 /** The lane itself: split at the ship while it flies this lane, otherwise one plain line. */
-function EdgeLine({ a, b, isActive, isPirated, transit, nodes, projection }: EdgeLineProps) {
+function EdgeLine({
+  a,
+  b,
+  isActive,
+  isPirated,
+  stroke,
+  transit,
+  nodes,
+  projection,
+}: EdgeLineProps) {
   if (transit) return <TransitSplitLine transit={transit} nodes={nodes} projection={projection} />;
   return (
     <line
@@ -47,7 +53,7 @@ function EdgeLine({ a, b, isActive, isPirated, transit, nodes, projection }: Edg
       y1={a.y}
       x2={b.x}
       y2={b.y}
-      stroke={laneStroke(isActive, isPirated)}
+      stroke={stroke}
       strokeWidth={isActive || isPirated ? 2.5 : 1.5}
       strokeDasharray={isActive ? undefined : '3 3'}
     />
@@ -61,6 +67,8 @@ export function RouteEdge({
   isPirated = false,
   hopNumber,
   showLabels,
+  lens,
+  intel,
   transit = null,
   projection = IDENTITY_PROJECTION,
 }: RouteEdgeProps) {
@@ -72,10 +80,13 @@ export function RouteEdge({
   const p1 = projection.project({ x: lyToCanvasPx(n1.x), y: lyToCanvasPx(n1.y) });
   const p2 = projection.project({ x: lyToCanvasPx(n2.x), y: lyToCanvasPx(n2.y) });
 
+  const look = laneAppearance({ distanceLY: edge.distanceLY, isActive, isPirated, lens, intel });
+
   return (
     <g
       data-testid={`route-edge-${edge.sourceId}-${edge.targetId}`}
       data-pirated={isPirated || undefined}
+      opacity={look.opacity}
     >
       {isPirated ? <title>Pirated lane</title> : null}
       <EdgeLine
@@ -83,6 +94,7 @@ export function RouteEdge({
         b={p2}
         isActive={isActive}
         isPirated={isPirated}
+        stroke={look.stroke}
         transit={transit}
         nodes={nodes}
         projection={projection}
@@ -91,7 +103,7 @@ export function RouteEdge({
         <EdgeAnnotations
           from={p1}
           to={p2}
-          text={showLabels ? laneLabel(edge.distanceLY, isPirated) : null}
+          text={showLabels ? look.label : null}
           isActive={isActive}
           hopNumber={hopNumber}
           glyphScale={projection.glyphScale}
