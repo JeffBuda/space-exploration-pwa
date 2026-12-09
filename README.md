@@ -237,3 +237,7 @@ brew install gitleaks
 Restart your terminal after installing so the PATH change takes effect. If the binary is missing, the hook prints a warning and skips the scan; CI still enforces it.
 
 If a finding is a false positive, add a narrow allowlist entry to `.gitleaks.toml`. Do not use `git commit --no-verify` to skip a real leak.
+
+## License
+
+[MIT](LICENSE) © 2026 Jeff Buda
