@@ -275,77 +275,50 @@ export default tseslint.config(
           default: 'allow',
           policies: [
             // Engine: pure layer — must not depend on db, hooks, components
-            {
-              from: { element: { type: 'engine' } },
-              disallow: {
-                to: {
-                  element: {
-                    types: [
-                      'db',
-                      'hooks',
-                      'components',
-                      'stories',
-                      'playkit',
-                      'starbot',
-                      'game',
-                      'minigames',
-                      'minigame-ui',
-                      'minigame-host',
-                      'minigame-kit',
-                    ],
-                  },
-                },
-              },
-            },
+            mayNotImport('engine', [
+              'db',
+              'hooks',
+              'components',
+              'stories',
+              'playkit',
+              'starbot',
+              'game',
+              'minigames',
+              'minigame-ui',
+              'minigame-host',
+              'minigame-kit',
+            ]),
             // The composition root builds the reducer: engine and games below it, nothing above.
             mayNotImport('game', [...SHELL_LAYERS, 'playkit', 'starbot', 'app']),
             // Playkit: framework-free read models and helpers — engine and lib only
-            {
-              from: { element: { type: 'playkit' } },
-              disallow: {
-                to: {
-                  element: {
-                    types: [
-                      'db',
-                      'hooks',
-                      'components',
-                      'stories',
-                      'starbot',
-                      'app',
-                      'game',
-                      'minigames',
-                      'minigame-ui',
-                      'minigame-host',
-                      'minigame-kit',
-                    ],
-                  },
-                },
-              },
-            },
+            mayNotImport('playkit', [
+              'db',
+              'hooks',
+              'components',
+              'stories',
+              'starbot',
+              'app',
+              'game',
+              'minigames',
+              'minigame-ui',
+              'minigame-host',
+              'minigame-kit',
+            ]),
             // Starbot: conversation layer — playkit and lib, plus engine types and constants only,
             // so it can never reach the reducer or createInitialGameState (its write path is dispatch).
-            {
-              from: { element: { type: 'starbot' } },
-              disallow: {
-                to: {
-                  element: {
-                    types: [
-                      'engine',
-                      'db',
-                      'hooks',
-                      'components',
-                      'stories',
-                      'app',
-                      'game',
-                      'minigames',
-                      'minigame-ui',
-                      'minigame-host',
-                      'minigame-kit',
-                    ],
-                  },
-                },
-              },
-            },
+            mayNotImport('starbot', [
+              'engine',
+              'db',
+              'hooks',
+              'components',
+              'stories',
+              'app',
+              'game',
+              'minigames',
+              'minigame-ui',
+              'minigame-host',
+              'minigame-kit',
+            ]),
             {
               from: { element: { type: 'starbot' } },
               allow: {
@@ -355,89 +328,53 @@ export default tseslint.config(
             // ...and test files, which may build engine fixtures.
             testsMayImport('starbot', ['engine']),
             // The headless endgame bot (an engine test) plays the game through playkit/autopilot.
-            {
-              from: { element: { type: 'engine' }, file: { categories: 'test' } },
-              allow: {
-                to: {
-                  element: {
-                    types: [
-                      'playkit',
-                      'game',
-                      'minigames',
-                      'minigame-ui',
-                      'minigame-host',
-                      'minigame-kit',
-                    ],
-                  },
-                },
-              },
-            },
+            testsMayImport('engine', [
+              'playkit',
+              'game',
+              'minigames',
+              'minigame-ui',
+              'minigame-host',
+              'minigame-kit',
+            ]),
             // A game slice is pure content over the engine port: no state, no UI, no persistence.
-            {
-              from: { element: { type: 'minigames' } },
-              disallow: {
-                to: {
-                  element: {
-                    types: [
-                      'db',
-                      'hooks',
-                      'components',
-                      'stories',
-                      'playkit',
-                      'starbot',
-                      'app',
-                      'game',
-                      'minigame-ui',
-                      'minigame-host',
-                    ],
-                  },
-                },
-              },
-            },
+            mayNotImport('minigames', [
+              'db',
+              'hooks',
+              'components',
+              'stories',
+              'playkit',
+              'starbot',
+              'app',
+              'game',
+              'minigame-ui',
+              'minigame-host',
+            ]),
             // The kit is below every game: it imports nothing but the engine port and itself.
-            {
-              from: { element: { type: 'minigame-kit' } },
-              disallow: {
-                to: {
-                  element: {
-                    types: [
-                      'db',
-                      'hooks',
-                      'components',
-                      'stories',
-                      'playkit',
-                      'starbot',
-                      'app',
-                      'game',
-                      'lib',
-                      'minigames',
-                      'minigame-ui',
-                      'minigame-host',
-                    ],
-                  },
-                },
-              },
-            },
+            mayNotImport('minigame-kit', [
+              'db',
+              'hooks',
+              'components',
+              'stories',
+              'playkit',
+              'starbot',
+              'app',
+              'game',
+              'lib',
+              'minigames',
+              'minigame-ui',
+              'minigame-host',
+            ]),
             // The host is generic: engine types and constants, components and hooks, and the two lists only.
-            {
-              from: { element: { type: 'minigame-host' } },
-              disallow: {
-                to: {
-                  element: {
-                    types: [
-                      'engine',
-                      'db',
-                      'game',
-                      'playkit',
-                      'starbot',
-                      'stories',
-                      'minigames',
-                      'minigame-ui',
-                    ],
-                  },
-                },
-              },
-            },
+            mayNotImport('minigame-host', [
+              'engine',
+              'db',
+              'game',
+              'playkit',
+              'starbot',
+              'stories',
+              'minigames',
+              'minigame-ui',
+            ]),
             {
               from: { element: { type: 'minigame-host' } },
               allow: {
@@ -505,12 +442,7 @@ export default tseslint.config(
             },
             // ...and test files, which may reach into the engine for fixtures (the LAST matching
             // policy decides, so this allow must come after the disallow above).
-            {
-              from: { element: { type: 'components' }, file: { categories: 'test' } },
-              allow: {
-                to: { element: { types: ['engine', 'db', 'game'] } },
-              },
-            },
+            testsMayImport('components', ['engine', 'db', 'game']),
             // Hooks: must not depend on components
             {
               from: { element: { type: 'hooks' } },
