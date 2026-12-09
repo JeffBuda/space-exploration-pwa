@@ -29,8 +29,8 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | P2  | Golden-path docs, PR template, stale comments      | `mg/p2-golden-path-docs`      | P1         | DRAFT   | #121 |
 | A1  | **Δ** Persistence round trip                       | `mg/a1-persistence-roundtrip` | P2         | DRAFT   | #122 |
 | A2  | Determinism lint scope                             | `mg/a2-determinism-lint`      | A1         | DRAFT   | #123 |
-| A3  | Boundary scope                                     | `mg/a3-boundary-scope`        | A2         | DRAFT   |      |
-| A4  | Runner finish-once                                 | `mg/a4-runner-finish-once`    | A3         | PLANNED |      |
+| A3  | Boundary scope                                     | `mg/a3-boundary-scope`        | A2         | DRAFT   | #125 |
+| A4  | Runner finish-once                                 | `mg/a4-runner-finish-once`    | A3         | DRAFT   |      |
 | A5  | **Δ** Input budget                                 | `mg/a5-input-budget`          | A4         | PLANNED |      |
 | A6  | Coverage ratchets                                  | `mg/a6-coverage-ratchets`     | A5         | PLANNED |      |
 | A7  | Golden guard and `minigames:check`                 | `mg/a7-golden-and-check`      | A6         | PLANNED |      |
