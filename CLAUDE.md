@@ -66,9 +66,9 @@ The elemental components are the design system's building blocks:
 
 Whenever a prompt implies code changes (a feature, fix, UI tweak, refactor, test or doc-in-repo edit), **always**, without being asked:
 
-1. Implement the change.
-2. Run the full Pre-Completion Checklist below locally (lint, format, typecheck, knip, knip:prod, depcruise, test:coverage, diff-coverage) and fix every failure. Do not rely on CI to find them.
-3. Commit, push, and open a **Draft** PR following the PR Workflow Instructions (including `pr-audit-handoff`). If a PR already exists for the branch, push to it instead.
+1. Implement the change, iterating as described in [Verification Budget](#verification-budget).
+2. When the change is complete, run `npm run verify` once locally and fix every FAIL. Do not rely on CI to find them.
+3. Commit, push, and open a **Draft** PR following the PR Workflow Instructions (including `pr-audit-handoff`, run once per PR). If a PR already exists for the branch, push to it instead.
 
 Pure questions, explanations and read-only investigations do not trigger this.
 
@@ -82,21 +82,28 @@ Layering for the StarBot code: `engine` types and constants → `src/playkit/` �
 
 Write code that explains itself: names, types, and small functions first. Add a comment only for a reason the code cannot show: a unit or range, a non-obvious rule, a platform quirk, or a safety rule. Do not write comments that repeat the code, tell the history of a change, keep old code, or hold `TODO`/`FIXME`/`XXX` (open an issue). When you change code, fix or delete the comment next to it. Do not mass-delete old comments. Full policy: `docs/starbot/GUARDS.md`.
 
+## Verification Budget
+
+Full gates, Playwright, Storybook builds, screenshots and the audit bundle are the most expensive steps in this repo, and in past sessions the agent re-ran them 5–14 times each. Run each one once per PR, in this order:
+
+1. **Iterate after every edit: run only `npx tsc --noEmit` and the test files you touched**, for example `npx vitest run src/engine/mining.test.ts`. Do not run `npm run verify`, the full Vitest suite, a repo-wide lint, a build or any browser test while iterating. Fix failures from the output you already have.
+2. **Verify once, when the change is ready to commit: run `npm run verify`.** It runs every checklist gate in one pass and prints one line per gate, plus the failing lines of each failed gate. Full logs are in `artifacts/verify/<gate>.log`; read them with Read or grep, and quote only the failing lines in chat.
+   - Fix all FAILs as one batch, then run `npm run verify` once more. To check a fixed file first, use that gate's own command, such as `npx eslint <file>` or `npx prettier --check <file>`.
+   - For a stacked PR, run `npm run verify -- --base=<base branch>`.
+3. **UI-only checks.** If the PR changes UI (`src/components/`, `src/app/`, `src/stories/`, `src/App*.tsx`, `src/index.css`, `tests/e2e/` or `.storybook/`), run `npm run test:e2e`, `npm run build-storybook` and `npm run test:e2e:storybook` once at PR creation, then capture screenshots (PR rule 5). Otherwise leave Playwright and Storybook builds to CI, and skip screenshots.
+4. **Audit bundle once per PR.** Invoke `pr-audit-handoff` when you open the PR or hand it over for review, not after each push or fix. Where its steps repeat `npm run verify`, quote that run's results instead of re-running them. Skip its Storybook steps unless the PR changes UI. Its production build (`npm run build`, `npm run check:bundle`) runs once, for the bundle. Run `npm run test:mutation` only when the PR changes `src/engine/`, and only once.
+
+Expected cost per PR: one `npm run verify` (plus one re-run after a batch of fixes), one audit bundle, and screenshots only for UI PRs.
+
 ## Mandatory Pre-Completion Checklist
 
-Before declaring work complete, **every agent MUST run** and pass:
+Before declaring work complete, **every agent MUST run `npm run verify` and get exit 0**. It runs these gates:
 
-```bash
-npm run lint      # ESLint (must exit 0, no errors)
-npm run format    # Prettier (must exit 0, no changes)
-npm run typecheck # TypeScript (must exit 0, no errors)
-npm run knip      # Unused files/exports/types/deps (must exit 0)
-npm run knip:prod # Dead code: exports/files not used by the app, stories or e2e (must exit 0)
-npm run depcruise # Zero circular deps + one-way layering types -> constants -> engine -> hooks -> components -> App.tsx (must exit 0)
-npm run test:coverage # Vitest + v8 coverage (must exit 0; writes coverage/lcov.info)
-npm run diff-coverage # >= 85% of the executable lines you add/modify must be covered (needs origin/main)
-npm run guards -- --base=origin/main # suppression ratchet, comment policy, handoff prompts, ownership (use the PR's base branch when stacked)
-```
+- `lint`, `format` (`format:check`), `typecheck`, `knip`, `knip:prod`, `depcruise`
+- `test` (`test:coverage`, writes `coverage/lcov.info`), then `diff-coverage` (>= 85% of the executable lines you add or modify under `src/`, against `origin/main`)
+- `guards` (`--base=origin/main`: suppression ratchet, comment policy, handoff prompts, ownership)
+
+For a stacked PR, pass the base branch: `npm run verify -- --base=<branch>`.
 
 `knip` counts unit tests as usage; `knip:prod` (`knip.production.json`) does not, so a function that only its own test calls is flagged as dead. Delete dead code (and its tests) instead of leaving it around.
 
@@ -106,7 +113,7 @@ npm run guards -- --base=origin/main # suppression ratchet, comment policy, hand
 - CI/CD (`.github/workflows/ci.yml`) runs one parallel job (= one GitHub status check) per concern: `Typecheck (tsc)`, `Lint & Format`, `Dead Code & Dep Graph`, `Engine & Fuzz Tests`, `UI Component Tests`, `Diff Coverage (>=85%)`, `Production Build`, `Browser UAT & Geometry` — a failing check blocks merge.
 - No pixel-snapshot tests (`toHaveScreenshot()`): UI contracts are asserted via geometry and semantic ARIA/role queries.
 - Mutation testing (Stryker, engine only) runs in two **advisory** workflows that are not part of the checks above and must never become required: `mutation.yml` (changed engine files on PRs) and `mutation-weekly.yml` (full run, one job per engine file). See `docs/mutation-testing.md`.
-- If you modify code, run the checklist locally first.
+- If you modify code, run `npm run verify` once before you finish (see Verification Budget).
 
 ## Project Structure Reference
 
@@ -141,7 +148,7 @@ tests/e2e/            # Playwright journeys against the built PWA
 1. Create small, single-purpose components in `src/components/ui/` or feature folder.
 2. Export from the component file; import where needed.
 3. Write a Storybook story in `src/stories/<feature>/ComponentName.stories.tsx`.
-4. Run the pre-completion checklist.
+4. Run `npm run verify` once, at the end (see Verification Budget).
 
 ## TypeScript Standards
 
@@ -154,7 +161,7 @@ tests/e2e/            # Playwright journeys against the built PWA
 
 **Every agent MUST follow these rules when creating/managing PRs:**
 
-1. **Invoke `pr-audit-handoff` before review** — whenever opening a PR, preparing a handoff, or finishing a feature/bugfix task for review, invoke and follow the `pr-audit-handoff` skill (`.claude/skills/pr-audit-handoff/SKILL.md`, mirrored at `.agents/skills/pr-audit-handoff/SKILL.md`) before concluding the turn, and include the resulting Code Review Bundle as the last substantive section of the PR description.
+1. **Invoke `pr-audit-handoff` once per PR, before review** — when opening the PR or handing it over for review (not after each push or fix; see Verification Budget step 4), invoke and follow the `pr-audit-handoff` skill (`.claude/skills/pr-audit-handoff/SKILL.md`, mirrored at `.agents/skills/pr-audit-handoff/SKILL.md`) before concluding the turn, and include the resulting Code Review Bundle as the last substantive section of the PR description.
 
 2. **Always create PRs as Draft** — never open a PR as "ready for review" by default. Use `gh pr create --draft` or the equivalent API call.
    - **On successful completion of any work, always create a Draft PR** (after the pre-completion checklist passes and `pr-audit-handoff` has run). Do not stop at a local commit or ask whether to open one; if a PR for the branch already exists, push to it instead.
@@ -174,7 +181,7 @@ tests/e2e/            # Playwright journeys against the built PWA
      - Engine & Type Diffs (verbatim diffs for `src/engine/`, which also holds the shared state and map types)
      - UI / Component Summary (files touched, state consumed, actions dispatched, intentional omissions)
 
-5. **Attach mobile + desktop screenshots of changed game areas (conditional).** Apply this rule only when the PR changes UI, screens, HUD, drawers, maps, or styles. Pure engine, data, or docs changes skip it. Screenshots are **never committed**: do not `git add` them and do not write them into `screenshots/`. They are uploaded to the PR with `gh --attach`.
+5. **Attach mobile + desktop screenshots of changed game areas (conditional).** Apply this rule only when the PR changes UI, screens, HUD, drawers, maps, or styles (see Verification Budget step 3). Pure engine, data, or docs changes skip it. Capture once, at PR creation, not after each push. Screenshots are **never committed**: do not `git add` them and do not write them into `screenshots/`. They are uploaded to the PR with `gh --attach`.
    - **Model guard:** If you identify as an NVIDIA Nemotron model or a Baidu (ERNIE) model, skip this rule entirely: no screenshot capture and no `--attach` steps.
    - **CLI check:** Run `gh --version` and confirm `gh` is **v2.99.0 or newer** (the release that added `--attach` to `gh pr create`, `gh pr edit`, and `gh pr comment`), and that `gh auth status` shows write access to the repo. If `gh` is older, `--attach` is unavailable, or auth/permissions block uploads, **explicitly warn the user** in your handoff that image attachments were not possible. Do not commit binary screenshots as a fallback.
    - **Capture:** Run `npm run build`, then `npm run preview -- --port 4173` (keep it running in the background). Use Playwright against `http://localhost:4173/space-exploration-pwa/` at two viewports, each for every changed game area:
