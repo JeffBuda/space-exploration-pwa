@@ -283,7 +283,7 @@ export type GameAction =
   | { type: 'DEBUG_SET_ENERGY'; payload: { energy: number } }
   | { type: 'DEBUG_SET_MINIGAME_PARAM'; payload: DebugSetMinigameParam }
   | { type: 'DEBUG_RESET_MINIGAME_PARAMS'; payload: { kind?: MinigameKind; paramId?: string } }
-  | { type: 'DEBUG_START_MINIGAME'; payload: { kind: MinigameKind } };
+  | { type: 'DEBUG_START_MINIGAME'; payload: { kind: MinigameKind; practice?: boolean } };
 
 /** Dispatch signature shared by the hooks layer and screen components. */
 export type GameDispatch = (action: GameAction) => void;

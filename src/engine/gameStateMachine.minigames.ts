@@ -12,7 +12,7 @@ import type {
   MinigameTrigger,
 } from './minigames/minigame.types';
 import { resolveParams } from './minigames/params';
-import { traitsOf } from './phaseTraits';
+import { roomPhaseOfId, traitsOf } from './phaseTraits';
 import { lookup } from '@/lib/records';
 
 export const INITIAL_MINIGAMES: MinigamesState = { attempts: {}, active: null, lastAssist: null };
@@ -23,14 +23,16 @@ function laneOf(state: GameState): string {
 }
 
 /**
- * Enters `kind`: counts the attempt (burned on entry) and fixes the seeded key of this run.
+ * Enters `kind`: counts the attempt (burned on entry) and fixes the seeded key of this run. A practice
+ * run burns nothing, so it gets the key the next live run on the same context will get.
  * `context` says what the attempt is for (a lane by default); each context counts on its own.
  */
 export function beginMinigame(
   env: EngineEnv,
   state: GameState,
   kind: MinigameKind,
-  context?: string
+  context?: string,
+  practice = false
 ): GameState {
   const binding = env.minigames.get(kind);
   if (!binding) return state;
@@ -42,7 +44,9 @@ export function beginMinigame(
     ...state,
     gamePhase: binding.phase,
     minigames: {
-      attempts: { ...state.minigames.attempts, [counter]: attempt },
+      attempts: practice
+        ? state.minigames.attempts
+        : { ...state.minigames.attempts, [counter]: attempt },
       active: {
         kind,
         key: `${state.originalSeed}::${counter}::${attempt}`,
@@ -52,6 +56,7 @@ export function beginMinigame(
         params: resolveParams(binding.params, lookup(state.debug.minigameTuning, kind)),
         course: entry?.course,
         traits: binding.traits,
+        ...(practice ? { practice: { origin: state.gamePhase } } : {}),
       },
       lastAssist: null,
       lastResult: null,
@@ -110,6 +115,15 @@ function settle(
     ...state,
     minigames: { ...state.minigames, active: null, lastResult: result },
   };
+  const practice = state.minigames.active?.practice;
+  if (practice) {
+    const back = roomPhaseOfId(practice.origin) ?? 'STAR_SYSTEM_HUB';
+    return {
+      ...settled,
+      gamePhase: back,
+      minigames: { ...settled.minigames, lastResult: { ...result, practice: true } },
+    };
+  }
   return won ? binding.onWin(settled) : binding.onLose(settled);
 }
 

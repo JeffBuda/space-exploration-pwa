@@ -49,8 +49,8 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | C6  | **Δ** Migrate the Jammer to `MINIGAME`             | `mg/c6-phase-migrate-jammer`  | C5         | DRAFT   | #154 |
 | C7  | **Δ** Migrate the Lander to `MINIGAME`             | `mg/c7-phase-migrate-lander`  | C6         | DRAFT   | #155 |
 | C8  | Outcomes for the Jammer                            | `mg/c8-outcomes-jammer`       | C7         | DRAFT   | #156 |
-| C9  | Outcomes for the Lander                            | `mg/c9-outcomes-lander`       | C8         | DRAFT   |      |
-| C10 | Practice mode                                      | `mg/c10-practice-mode`        | C9         | PLANNED |      |
+| C9  | Outcomes for the Lander                            | `mg/c9-outcomes-lander`       | C8         | DRAFT   | #157 |
+| C10 | Practice mode                                      | `mg/c10-practice-mode`        | C9         | DRAFT   |      |
 | D1  | Host with the Jammer                               | `mg/d1-host-jammer`           | C10        | PLANNED |      |
 | D2  | **Δ** Host with the Lander, auto-submit            | `mg/d2-host-lander`           | D1         | PLANNED |      |
 | D3  | Sandbox and playable stories                       | `mg/d3-sandbox-playable`      | D2         | PLANNED |      |

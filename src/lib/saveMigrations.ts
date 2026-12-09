@@ -59,6 +59,7 @@ const OPTIONAL_ACTIVE_FIELDS: Readonly<Record<string, (value: unknown) => boolea
   course: isCourse,
   traits: isTraits,
   subject: (value) => typeof value === 'string',
+  practice: (value) => isRecord(value) && typeof value.origin === 'string',
 };
 
 const fieldIsUsable = (active: UnknownRecord, field: string, usable: (v: unknown) => boolean) =>

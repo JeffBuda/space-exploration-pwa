@@ -116,9 +116,9 @@ describe('DEBUG_RESET_MINIGAME_PARAMS', () => {
   });
 });
 
-describe('DEBUG_START_MINIGAME', () => {
+describe('DEBUG_START_MINIGAME (live)', () => {
   const start = (state: GameState, kind: 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER') =>
-    gameReducer(state, { type: 'DEBUG_START_MINIGAME', payload: { kind } });
+    gameReducer(state, { type: 'DEBUG_START_MINIGAME', payload: { kind, practice: false } });
 
   it('starts a jammer run only on a hop, and a lander run only at a selected body', () => {
     expect(start(BASE, 'SIGNAL_JAMMER')).toBe(BASE);

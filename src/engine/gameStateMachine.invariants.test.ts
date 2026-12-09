@@ -2396,11 +2396,12 @@ describe('debug actions', () => {
     expect(cleared.debug.tuned).toBe(false);
   });
 
-  it('DEBUG_START_MINIGAME enters only a game that can start here', () => {
-    const start = (state: GameState) =>
-      run(state, { type: 'DEBUG_START_MINIGAME', payload: { kind: 'SIGNAL_JAMMER' } });
-    expect(start(base)).toBe(base);
-    expect(start(PHASE_STATES.IN_TRANSIT).gamePhase).toBe('MINIGAME');
+  it('DEBUG_START_MINIGAME enters a live run only where the game can start, a practice run anywhere', () => {
+    const start = (state: GameState, practice: boolean) =>
+      run(state, { type: 'DEBUG_START_MINIGAME', payload: { kind: 'SIGNAL_JAMMER', practice } });
+    expect(start(base, false)).toBe(base);
+    expect(start(PHASE_STATES.IN_TRANSIT, false).gamePhase).toBe('MINIGAME');
+    expect(start(base, true).gamePhase).toBe('MINIGAME');
   });
 });
 
