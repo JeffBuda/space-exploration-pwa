@@ -81,7 +81,7 @@ describe('StarMapCanvas transit framing', () => {
 
   it('Re-center Ship returns to the moving ship after panning away', () => {
     renderCanvas(transit);
-    const canvas = screen.getByTestId('star-map-canvas');
+    const canvas = screen.getByTestId('star-map-viewport');
     fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 100, clientY: 100 });
     fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 140, clientY: 100 });
     fireEvent.pointerUp(canvas, { pointerId: 1 });

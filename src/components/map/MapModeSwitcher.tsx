@@ -7,16 +7,17 @@ export interface MapModeSwitcherProps {
   onModeChange: (mode: MapInteractionMode) => void;
 }
 
+/** Route (plan hops) / Info (inspect a system) toggle in the map toolbar. */
 export function MapModeSwitcher({ mode, onModeChange }: MapModeSwitcherProps) {
   return (
-    <div className="absolute top-3 left-3 z-20 flex items-center gap-1 rounded-xl border border-border bg-card/90 p-1 shadow-lg backdrop-blur-xs xl:top-2 xl:left-2 xl:gap-0.5 xl:rounded-lg xl:p-0.5 xl:shadow-md">
+    <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
       <ActionButton
         aria-label="Edit Route"
         variant={mode === 'edit_route' ? 'default' : 'ghost'}
         size="sm"
         onClick={() => onModeChange('edit_route')}
       >
-        Edit Route
+        Route
       </ActionButton>
       <ActionButton
         aria-label="System Info"
@@ -25,7 +26,7 @@ export function MapModeSwitcher({ mode, onModeChange }: MapModeSwitcherProps) {
         onClick={() => onModeChange('info')}
         className={cn(mode === 'info' && 'bg-[hsl(var(--color-warning))] text-primary-foreground')}
       >
-        System Info
+        Info
       </ActionButton>
     </div>
   );

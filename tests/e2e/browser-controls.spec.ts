@@ -224,7 +224,7 @@ test.describe('Layout & touch geometry contracts (iOS portrait 390x844)', () => 
     const errors = attachErrorTracking(page);
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
     await pressDrawerTab(page, 'Map');
-    const svg = page.getByTestId('star-map-canvas').locator('svg').first();
+    const svg = page.getByTestId('star-map-viewport').locator('svg').first();
     await expect(svg).toBeVisible();
     const box = await svg.boundingBox();
     if (!box) throw new Error('Star Map <svg> has no bounding box');

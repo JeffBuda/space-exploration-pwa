@@ -4,6 +4,7 @@ import { RouteActionDock } from '@/components/drawer/RouteActionDock';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import { buildRouteHops, getStarName } from '@/lib/starmap';
 import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
+import type { MapNodeTag } from '@/lib/mapNodeTags';
 import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
 import type {
   ActiveTransitVisual,
@@ -18,6 +19,8 @@ interface NavTabProps {
   edges?: RouteEdge[];
   /** Lanes the player knows are pirated; drawn red-dashed on the map. */
   piratedEdgeIds?: readonly string[];
+  /** Per-star map tags (★ Codex target, PORT, unscanned). */
+  nodeTags?: Readonly<Record<string, MapNodeTag>>;
   currentLocationId?: string;
   activeRoute?: string[];
   currentEnergy?: number;
@@ -124,6 +127,7 @@ interface NavScrollAreaProps {
   probeMarkers?: readonly ProbeMarkerView[];
   activeTransit?: ActiveTransitVisual | null;
   piratedEdgeIds?: readonly string[];
+  nodeTags?: Readonly<Record<string, MapNodeTag>>;
 }
 
 /** Scrollable upper region of the Nav tab: star map canvas, then the route planner. */
@@ -139,6 +143,7 @@ function NavScrollArea({
   probeMarkers,
   activeTransit,
   piratedEdgeIds,
+  nodeTags,
 }: NavScrollAreaProps) {
   const [mode, setMode] = useState<MapInteractionMode>('edit_route');
   const [inspectedId, setInspectedId] = useState<string | null>(null);
@@ -149,11 +154,12 @@ function NavScrollArea({
       className="min-h-0 flex-1 overflow-y-auto overscroll-contain xl:flex xl:flex-col"
     >
       {/* Desktop: the map absorbs all spare height; the route strip below keeps its natural size. */}
-      <div className="h-[42vh] min-h-[300px] shrink-0 border-b border-border xl:h-auto xl:min-h-[180px] xl:flex-1">
+      <div className="h-[55dvh] min-h-[300px] shrink-0 border-b border-border xl:h-auto xl:min-h-[180px] xl:flex-1">
         <StarMapCanvas
           nodes={config.nodes}
           edges={config.edges}
           piratedEdgeIds={piratedEdgeIds}
+          nodeTags={nodeTags}
           currentLocationId={config.currentLocationId}
           activeRoute={config.activeRoute}
           mode={mode}
@@ -209,6 +215,7 @@ export function NavTab(props: NavTabProps) {
         routeError={props.routeError}
         isCurrentSystemScanned={props.isCurrentSystemScanned}
         piratedEdgeIds={props.piratedEdgeIds}
+        nodeTags={props.nodeTags}
         onEditModeNodeTap={props.onEditModeNodeTap}
         onRemoveStopAtIndex={props.onRemoveStopAtIndex}
         probeLaunch={props.probeLaunch}

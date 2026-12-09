@@ -19,6 +19,7 @@ import { type LogEntry as FormattedLogEntry, type RuntimeError } from '@/lib/log
 import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 import { type ContractAlertEntry, type LogEntry } from './logFormat';
 import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
+import type { MapNodeTag } from '@/lib/mapNodeTags';
 
 export interface BottomDrawerTabData {
   /** Nav tab: map nodes/edges for RouteTab */
@@ -92,6 +93,8 @@ export interface BottomDrawerTabData {
   onScanSystem?: () => void;
   /** Nav tab: lanes the player knows are pirated (never the seeded truth). */
   piratedEdgeIds?: readonly string[];
+  /** Nav tab: per-star map tags (★ Codex target, PORT, unscanned). */
+  nodeTags?: Readonly<Record<string, MapNodeTag>>;
   /** Nav tab: Launch Probe control and in-flight probe markers. */
   probeLaunch?: ProbeLaunchView;
   probeMarkers?: readonly ProbeMarkerView[];
@@ -105,6 +108,7 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
       nodes={data.nodes}
       edges={data.edges}
       piratedEdgeIds={data.piratedEdgeIds}
+      nodeTags={data.nodeTags}
       currentLocationId={data.currentLocationId}
       activeRoute={data.activeRoute}
       currentEnergy={data.currentEnergy}

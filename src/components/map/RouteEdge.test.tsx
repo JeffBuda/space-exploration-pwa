@@ -37,7 +37,6 @@ describe('RouteEdge', () => {
           isActive={false}
           isPirated
           hopNumber={0}
-          travelMinutes={4}
           showLabels={false}
         />
       </svg>
@@ -55,13 +54,40 @@ describe('RouteEdge', () => {
           nodes={NODES}
           isActive={false}
           hopNumber={0}
-          travelMinutes={4}
           showLabels={false}
         />
       </svg>
     );
     expect(laneTitle('route-edge-a-b')).toBeNull();
     expect(line('route-edge-a-b')?.getAttribute('stroke')).toBe('hsl(var(--border))');
+  });
+});
+
+describe('RouteEdge distance label', () => {
+  const labelFor = (isPirated: boolean) => {
+    render(
+      <svg>
+        <RouteEdge
+          edge={EDGES[0]}
+          nodes={NODES}
+          isActive={false}
+          isPirated={isPirated}
+          hopNumber={0}
+          showLabels
+        />
+      </svg>
+    );
+    return screen.getByText(/LY$/);
+  };
+
+  it('reads "4 LY" at a legible size on a plain lane', () => {
+    const label = labelFor(false);
+    expect(label).toHaveTextContent(/^4 LY$/);
+    expect(Number(label.getAttribute('font-size'))).toBeGreaterThanOrEqual(13.4);
+  });
+
+  it('prefixes a skull on a known-pirated lane', () => {
+    expect(labelFor(true)).toHaveTextContent('☠ 4 LY');
   });
 });
 
