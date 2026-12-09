@@ -92,6 +92,18 @@ jobs:
           --branch=${{ github.head_ref || github.ref_name }}
           --base=origin/${{ github.base_ref || 'main' }}
 
+  minigame-contract:
+    name: Minigame Contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-deps
+      # The fast minigame loop: lint and layering of the minigame code, the contract suite over
+      # every registered game, the golden hash, and the generated TRANSITIONS.md and REGISTRY.md
+      # (stale generated docs fail here).
+      - run: npm run minigames:check
+
   engine-tests:
     name: Engine & Fuzz Tests
     runs-on: ubuntu-latest
