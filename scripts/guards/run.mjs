@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { runDocPaths } from './docPaths.mjs';
 import { runEngineClosedGuard } from './engineClosedGuard.mjs';
 import { runCommentDensity } from './commentDensity.mjs';
 import { runGoldenGuard } from './goldenGuard.mjs';
@@ -27,6 +28,7 @@ const results = [
   report('handoff prompts', runHandoffLint()),
   report(`ownership gate (${branch} vs ${base})`, runOwnershipGate({ branch, base })),
   report('golden hash needs a decision row', runGoldenGuard({ base })),
+  report('docs name paths that exist', runDocPaths()),
   report('a new game leaves the engine alone', runEngineClosedGuard({ branch, base })),
 ];
 
