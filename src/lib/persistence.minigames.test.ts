@@ -67,6 +67,21 @@ describe('unknown or malformed minigame state is repaired, never fatal', () => {
     expect(run?.state.gamePhase).toBe('PIRATE_ENCOUNTER');
   });
 
+  it('keeps whole-number params and drops params that are not', () => {
+    const active = { kind: 'SIGNAL_JAMMER', key: 'k', attempt: 1, context: 'c' };
+    const withParams = (params: unknown) =>
+      load({
+        gamePhase: 'PIRATE_ENCOUNTER',
+        minigames: { ...base.minigames, active: { ...active, params } },
+      })?.state.minigames.active;
+    expect(withParams({ tolerancePercent: 5 })).toEqual({
+      ...active,
+      params: { tolerancePercent: 5 },
+    });
+    expect(withParams({ tolerancePercent: 5.5 })).toEqual(active);
+    expect(withParams('junk')).toEqual(active);
+  });
+
   it('drops a last result of an unknown kind and a bad attempts entry', () => {
     const run = load({
       minigames: {

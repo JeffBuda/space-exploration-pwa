@@ -10,8 +10,10 @@ import type {
   MinigameLog,
   MinigameTransition,
   MinigameVerdict,
+  Params,
 } from './minigame.types';
 import type { InputBudget, MinigameSim, SimState } from './minigame.sim.types';
+import { resolveParams, type ParamSpec } from './params';
 import { normalizeLog, replay, replayTo } from './replay';
 
 const ASSIST_SALT = 907;
@@ -29,8 +31,10 @@ export interface MinigameDef<C, S extends SimState, I> {
   /** What an attempt is counted against when it starts (a body, say); absent means the current lane. */
   readonly entryContext?: (state: GameState) => string;
   readonly sim: MinigameSim<C, S, I>;
-  /** The seeded config of the attempt identified by `key`. */
-  readonly configFor: (key: string) => C;
+  /** The tunable parameters, with their defaults and ranges. */
+  readonly params: readonly ParamSpec[];
+  /** The seeded config of the attempt identified by `key`, under resolved `params`. */
+  readonly configFor: (key: string, params: Params) => C;
   /** The oracle: inputs that win the attempt (used by the bot and the tests). */
   readonly solve: (config: C) => readonly PlannedInput<I>[];
   /** The phase change and rewards of winning (the reducer has already cleared the active run). */
@@ -49,10 +53,13 @@ export interface MinigameBinding {
   readonly transitions: readonly MinigameTransition[];
   readonly maxSteps: number;
   readonly inputBudget: InputBudget;
-  /** Replays an untrusted log for the attempt `key`; junk is a loss. */
-  readonly judge: (key: string, log: unknown) => MinigameVerdict;
-  /** A winning log for the attempt `key`. */
-  readonly solve: (key: string) => MinigameLog;
+  readonly params: readonly ParamSpec[];
+  /** The default value of every parameter: what a run starts with. */
+  readonly defaultParams: Params;
+  /** Replays an untrusted log for the attempt `key` under `params` (absent means the defaults); junk is a loss. */
+  readonly judge: (key: string, log: unknown, params?: Params) => MinigameVerdict;
+  /** A winning log for the attempt `key` under `params`. */
+  readonly solve: (key: string, params?: Params) => MinigameLog;
   /** The deterministic, attempt-salted d100 assist roll. */
   readonly assistRoll: (key: string) => AssistRoll;
 }
@@ -69,10 +76,16 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
     transitions: sim.transitions,
     maxSteps: sim.maxSteps,
     inputBudget: sim.inputBudget,
-    judge: (key, log) =>
-      replay(sim, def.configFor(key), normalizeLog(log, sim.maxSteps, sim.inputBudget)),
-    solve: (key) => {
-      const config = def.configFor(key);
+    params: def.params,
+    defaultParams: resolveParams(def.params),
+    judge: (key, log, params) =>
+      replay(
+        sim,
+        def.configFor(key, resolveParams(def.params, params)),
+        normalizeLog(log, sim.maxSteps, sim.inputBudget)
+      ),
+    solve: (key, params) => {
+      const config = def.configFor(key, resolveParams(def.params, params));
       const events = def.solve(config).map(({ step, input }) => ({
         step,
         input: sim.encodeInput(input),

@@ -2,6 +2,9 @@
 import { lookup } from '@/lib/records';
 import { createScopedRng, type SeededRng } from '@/engine/codexNaming';
 import { LANDER } from './constants';
+import { LANDER_PARAMS } from './params';
+import { resolveParams } from '@/engine/minigames/params';
+import type { Params } from '@/engine/minigames/minigame.types';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import { bumpMilestone } from '@/engine/milestoneTracker';
 import { withDefaultMiningElement } from '@/engine/mining';
@@ -117,8 +120,14 @@ function makeStars(rng: SeededRng): readonly LanderStar[] {
   }));
 }
 
-/** The course of the attempt identified by `key`: terrain, pads and limits for its body profile. */
-export function landerConfigFor(key: string): LanderConfig {
+const DEFAULT_PARAMS = resolveParams(LANDER_PARAMS);
+const PERCENT = 100;
+
+const scaled = (value: number, percent: number): number => Math.round((value * percent) / PERCENT);
+
+/** The course of the attempt identified by `key`: terrain, pads and limits for its body profile, under `params` (the defaults when absent). */
+export function landerConfigFor(key: string, params: Params = DEFAULT_PARAMS): LanderConfig {
+  const tuning = resolveParams(LANDER_PARAMS, params);
   const difficulty = difficultyFor(landerProfileOf(key));
   const rng = createScopedRng(key, COURSE_SALT);
   const spans = padSpans(rng, difficulty.padCount);
@@ -127,9 +136,9 @@ export function landerConfigFor(key: string): LanderConfig {
   return {
     terrain,
     pads,
-    gravityStep: difficulty.gravityStep,
-    safeMaxVy: difficulty.safeMaxVy,
-    safeMaxVx: difficulty.safeMaxVx,
+    gravityStep: scaled(difficulty.gravityStep, tuning.gravityPercent),
+    safeMaxVy: scaled(difficulty.safeMaxVy, tuning.safeSpeedPercent),
+    safeMaxVx: scaled(difficulty.safeMaxVx, tuning.safeSpeedPercent),
     startX: LANDER.WORLD_WIDTH * (fromLeft ? 0.22 : 0.78),
     startVx: fromLeft ? LANDER.START_VX : -LANDER.START_VX,
     stars: makeStars(rng),
@@ -226,6 +235,7 @@ export const LANDER_BINDING = bindMinigame({
   assistThreshold: LANDER.D100_SUCCESS_THRESHOLD,
   entryContext: landerEntryContext,
   sim: LANDER_SIM,
+  params: LANDER_PARAMS,
   configFor: landerConfigFor,
   solve: planLanding,
   onWin: landed,

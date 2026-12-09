@@ -17,6 +17,27 @@ export function describeMinigameContract(binding: MinigameBinding): void {
       for (const key of KEYS) expect(binding.judge(key, binding.solve(key)).won, key).toBe(true);
     });
 
+    it('declares valid whole-number params whose defaults are what a run starts with', () => {
+      const ids = binding.params.map((spec) => spec.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const spec of binding.params) {
+        expect([spec.min, spec.max, spec.default].every(Number.isInteger), spec.id).toBe(true);
+        expect(spec.min <= spec.default && spec.default <= spec.max, spec.id).toBe(true);
+        expect(spec.label.length * spec.unit.length * spec.effect.length, spec.id).toBeGreaterThan(
+          0
+        );
+        expect(binding.defaultParams[spec.id]).toBe(spec.default);
+      }
+    });
+
+    it('judges the same with no params, the defaults, and a junk snapshot', () => {
+      const key = KEYS[5];
+      const log = binding.solve(key);
+      expect(binding.judge(key, log, binding.defaultParams)).toEqual(binding.judge(key, log));
+      expect(binding.judge(key, log, { nope: 1 })).toEqual(binding.judge(key, log));
+      expect(binding.solve(key, binding.defaultParams)).toEqual(log);
+    });
+
     it('an empty log (AFK) loses', () => {
       for (const key of KEYS) expect(binding.judge(key, { steps: 0, events: [] }).won).toBe(false);
     });
