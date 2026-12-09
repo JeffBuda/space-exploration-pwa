@@ -1,6 +1,6 @@
-import { LANDER } from '@/minigames/mining-probe-lander/constants';
-import type { LanderConfig, LanderSimState } from '@/minigames/mining-probe-lander/types';
-import { isCrash } from '@/lib/landerView';
+import { LANDER } from '../constants';
+import type { LanderConfig, LanderSimState } from '../types';
+import { isCrash } from './landerView';
 
 export interface LanderPalette {
   readonly background: string;

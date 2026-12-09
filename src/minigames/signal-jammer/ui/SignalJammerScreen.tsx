@@ -1,10 +1,10 @@
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { ElementalSlider } from '@/components/elements/ElementalSlider';
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import { SignalOscilloscope, type StepSubscribe } from '@/components/game/SignalOscilloscope';
-import { SIGNAL_JAMMER } from '@/minigames/signal-jammer/constants';
-import type { JammerLocks } from '@/minigames/signal-jammer/types';
-import type { TuningHz, WaveHz } from '@/lib/jammerView';
+import { SignalOscilloscope, type StepSubscribe } from './SignalOscilloscope';
+import { SIGNAL_JAMMER } from '../constants';
+import type { JammerLocks } from '../types';
+import type { TuningHz, WaveHz } from './jammerView';
 
 export interface SignalJammerScreenProps {
   wave: WaveHz;

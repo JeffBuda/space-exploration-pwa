@@ -13,7 +13,7 @@ import { MiningActionDock } from './MiningScreen';
 import { PirateLossActionDock } from './PirateLossScreen';
 import { PirateScreenActionDock } from './PirateScreen';
 import { StarTravelActionDock } from './StarTravelScreen';
-import { MiningProbeLanderActionDock } from './MiningProbeLanderScreen';
+import { MiningProbeLanderActionDock } from '@/minigames/mining-probe-lander/ui/MiningProbeLanderScreen';
 import { VictoryActionDock } from './VictoryScreen';
 
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));

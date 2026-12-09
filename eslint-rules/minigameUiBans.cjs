@@ -13,8 +13,6 @@ const UI_FILES = [
   'src/components/**/*.{ts,tsx}',
   'src/app/**/*.{ts,tsx}',
   'src/hooks/useMinigame*.{ts,tsx}',
-  'src/hooks/useLander*.{ts,tsx}',
-  'src/hooks/useScope*.{ts,tsx}',
   'src/minigames/**/ui/**/*.{ts,tsx}',
 ];
 

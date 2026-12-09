@@ -1,4 +1,4 @@
-import { useLanderPainter, type LanderPainterOptions } from '@/hooks/useLanderPainter';
+import { useLanderPainter, type LanderPainterOptions } from './useLanderPainter';
 
 export interface LanderCanvasProps extends LanderPainterOptions {
   readonly label: string;

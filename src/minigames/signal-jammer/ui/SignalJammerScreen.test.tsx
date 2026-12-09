@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { PirateScreen, PirateScreenActionDock, type PirateScreenProps } from './PirateScreen';
+import {
+  PirateScreen,
+  PirateScreenActionDock,
+  type PirateScreenProps,
+} from '@/components/screens/PirateScreen';
 import { noop } from '@/lib/noop';
 
 const props = (overrides: Partial<PirateScreenProps> = {}): PirateScreenProps => ({

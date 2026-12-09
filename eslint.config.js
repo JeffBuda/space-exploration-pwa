@@ -105,6 +105,11 @@ export default tseslint.config(
         { type: 'engine', pattern: 'src/engine/**' },
         // The composition root: the only place that names both the engine and its games.
         { type: 'game', pattern: 'src/game/**' },
+        // A game's screens, hooks and painters, plus the host shell: React code that may use hooks and components.
+        {
+          type: 'minigame-ui',
+          pattern: ['src/minigames/**/ui/**', 'src/minigames/host/**'],
+        },
         // Game content: one slice per game (types, sim, def). Only the composition root and the UI reach it.
         { type: 'minigames', pattern: 'src/minigames/**' },
         { type: 'playkit', pattern: 'src/playkit/**' },
@@ -121,6 +126,8 @@ export default tseslint.config(
       ],
       'boundaries/files': [
         { category: 'test', pattern: 'src/**/*.test.{ts,tsx}' },
+        // The one file of the minigames tree that lists every game's UI.
+        { category: 'minigame-ui-list', pattern: 'src/minigames/ui.index.ts' },
         // Entry files that sit above every layer.
         { category: 'entry', pattern: ['src/App.tsx', 'src/main.tsx'] },
         // Engine files that sit below components in the documented layering
@@ -257,14 +264,35 @@ export default tseslint.config(
           default: 'allow',
           policies: [
             // Engine: pure layer — must not depend on db, hooks, components
-            mayNotImport('engine', [...SHELL_LAYERS, 'playkit', 'starbot', 'game', 'minigames']),
+            mayNotImport('engine', [
+              ...SHELL_LAYERS,
+              'playkit',
+              'starbot',
+              'game',
+              'minigames',
+              'minigame-ui',
+            ]),
             // The composition root builds the reducer: engine and games below it, nothing above.
             mayNotImport('game', [...SHELL_LAYERS, 'playkit', 'starbot', 'app']),
             // Playkit: framework-free read models and helpers — engine and lib only
-            mayNotImport('playkit', [...SHELL_LAYERS, 'starbot', 'app', 'game', 'minigames']),
+            mayNotImport('playkit', [
+              ...SHELL_LAYERS,
+              'starbot',
+              'app',
+              'game',
+              'minigames',
+              'minigame-ui',
+            ]),
             // Starbot: conversation layer — playkit and lib, plus engine types and constants only,
             // so it can never reach the reducer or createInitialGameState (its write path is dispatch).
-            mayNotImport('starbot', ['engine', ...SHELL_LAYERS, 'app', 'game', 'minigames']),
+            mayNotImport('starbot', [
+              'engine',
+              ...SHELL_LAYERS,
+              'app',
+              'game',
+              'minigames',
+              'minigame-ui',
+            ]),
             {
               from: { element: { type: 'starbot' } },
               allow: {
@@ -274,9 +302,24 @@ export default tseslint.config(
             // ...and test files, which may build engine fixtures.
             testsMayImport('starbot', ['engine']),
             // The headless endgame bot (an engine test) plays the game through playkit/autopilot.
-            testsMayImport('engine', ['playkit', 'game', 'minigames']),
+            testsMayImport('engine', ['playkit', 'game', 'minigames', 'minigame-ui']),
             // A game slice is pure content over the engine port: no state, no UI, no persistence.
             mayNotImport('minigames', [...SHELL_LAYERS, 'playkit', 'starbot', 'app', 'game']),
+            // A game's UI reads engine types, constants and render math like a component, and never reaches state, persistence or the reducer.
+            mayNotImport('minigame-ui', ['engine', 'db', 'game', 'playkit', 'starbot', 'stories']),
+            {
+              from: { element: { type: 'minigame-ui' } },
+              allow: {
+                to: {
+                  file: { categories: ['engine-types', 'engine-constants', 'engine-render-math'] },
+                },
+              },
+            },
+            testsMayImport('minigame-ui', ['engine', 'db', 'game']),
+            {
+              from: { element: { type: 'minigames' }, file: { categories: 'minigame-ui-list' } },
+              allow: { to: { element: { types: ['minigame-ui'] } } },
+            },
             // ...and its tests, which run whole games through the composition root.
             testsMayImport('minigames', ['game']),
             // Playkit tests drive the same composed reducer the app runs.
@@ -364,7 +407,7 @@ export default tseslint.config(
   },
   // Strict budgets for shared UI primitives — small single-purpose components
   {
-    files: ['src/components/**/*.{ts,tsx}'],
+    files: ['src/components/**/*.{ts,tsx}', 'src/minigames/**/ui/**/*.tsx'],
     rules: {
       complexity: ['error', { max: 10 }],
       'max-lines': ['error', { max: 220, skipBlankLines: true, skipComments: true }],
@@ -374,7 +417,7 @@ export default tseslint.config(
   },
   // Allow useEffect in hooks layer and App.tsx (centralized tick loop)
   {
-    files: ['src/hooks/**/*.{ts,tsx}', 'src/App.tsx'],
+    files: ['src/hooks/**/*.{ts,tsx}', 'src/App.tsx', 'src/minigames/**/ui/use*.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': 'off',
     },

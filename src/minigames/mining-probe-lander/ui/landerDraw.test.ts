@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { landerConfigFor } from '@/minigames/mining-probe-lander/def';
-import { LANDER_SIM } from '@/minigames/mining-probe-lander/sim';
+import { landerConfigFor } from '../def';
+import { LANDER_SIM } from '../sim';
 import { drawLander, readPalette, type LanderPalette } from './landerDraw';
 
 const PALETTE: LanderPalette = {

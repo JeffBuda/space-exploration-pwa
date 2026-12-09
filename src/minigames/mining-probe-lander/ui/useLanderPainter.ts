@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import type { LanderConfig, LanderSimState } from '@/minigames/mining-probe-lander/types';
-import { drawLander, readPalette, WORLD_UNITS } from '@/lib/landerDraw';
+import type { LanderConfig, LanderSimState } from '../types';
+import { drawLander, readPalette, WORLD_UNITS } from './landerDraw';
 
 /** Subscribes to the run's fixed steps; returns the unsubscribe. */
 export type LanderStepSubscribe = (listener: (state: LanderSimState) => void) => () => void;
