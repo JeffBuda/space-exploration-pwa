@@ -66,4 +66,51 @@ describe('useMinigameRunner', () => {
     expect(listener).toHaveBeenCalledTimes(2);
     unmount();
   });
+
+  it('does not finish a second time when the frame source changes after the run ended', () => {
+    const first = createFakeFrames();
+    const onFinish = vi.fn<(log: MinigameLog) => void>();
+    const { result, rerender } = renderHook(
+      ({ frames }) => useMinigameRunner({ sim, config, onFinish, frames }),
+      { initialProps: { frames: first } }
+    );
+    act(() => {
+      first.emit(0);
+      result.current.input([30, 500]);
+      for (let i = 1; i <= 12; i += 1) first.emit(i * FRAME_MS);
+    });
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    const second = createFakeFrames();
+    rerender({ frames: second });
+    act(() => {
+      for (let i = 0; i <= 12; i += 1) second.emit(i * FRAME_MS);
+    });
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a fresh run, and finishes it once, when runKey changes', () => {
+    const frames = createFakeFrames();
+    const onFinish = vi.fn<(log: MinigameLog) => void>();
+    const { result, rerender } = renderHook(
+      ({ runKey }) => useMinigameRunner({ sim, config, onFinish, frames, runKey }),
+      { initialProps: { runKey: 1 } }
+    );
+    const playOut = (from: number) =>
+      act(() => {
+        for (let i = 0; i <= 12; i += 1) frames.emit(from + i * FRAME_MS);
+      });
+    act(() => {
+      result.current.input([30, 500]);
+    });
+    playOut(0);
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    rerender({ runKey: 2 });
+    expect(result.current.state.step).toBe(0);
+    act(() => {
+      result.current.input([30, 500]);
+    });
+    playOut(1000);
+    expect(onFinish).toHaveBeenCalledTimes(2);
+    expect(onFinish.mock.calls[1][0].events).toEqual([{ step: 0, input: [30, 500] }]);
+  });
 });
