@@ -11,6 +11,11 @@ import {
 const NAMES: LogNames = {
   system: (id) => ({ sol: 'Sol', kep: 'Kepler', arc: 'Arcturus' })[id] ?? id,
   body: (id) => ({ 'kep:b1': 'Kepler b', 'sol:p0': 'Earth' })[id] ?? id,
+  lane: (id) =>
+    id
+      .split('--')
+      .map((part) => NAMES.system(part))
+      .join('–'),
 };
 
 const entry = (overrides: Partial<RawLogEntry> = {}): RawLogEntry => ({
@@ -286,6 +291,22 @@ describe('time-driven entries read from the diff', () => {
     expect(
       tick({ fromPhase: 'IN_TRANSIT', toPhase: 'STAR_SYSTEM_HUB', context: undefined })
     ).toBeNull();
+  });
+
+  it('marks a lane a probe found pirated, but leaves ambushes to their own line', () => {
+    const diff = { knownPirateEdgeIds: { prev: ['kep--arc'], next: ['kep--arc', 'sol--kep'] } };
+    expect(tick({ stateDiff: diff })).toMatchObject({
+      message: 'Pirates marked on lane Sol–Kepler',
+      category: 'pirates',
+    });
+    expect(
+      tick({ stateDiff: diff, fromPhase: 'IN_TRANSIT', toPhase: 'PIRATE_ENCOUNTER' })?.message
+    ).toContain('Pirates intercepted you');
+    const unchanged = { knownPirateEdgeIds: { prev: ['kep--arc'], next: ['kep--arc'] } };
+    expect(tick({ stateDiff: unchanged })).toBeNull();
+    const first = { knownPirateEdgeIds: { prev: undefined, next: ['kep--arc'] } };
+    expect(tick({ stateDiff: first })?.message).toBe('Pirates marked on lane Kepler–Arcturus');
+    expect(tick({ stateDiff: { knownPirateEdgeIds: { prev: [], next: 'x' } } })).toBeNull();
   });
 
   it('pirate ambush lines', () => {

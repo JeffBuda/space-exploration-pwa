@@ -10,6 +10,7 @@ import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import type { ActiveTransitVisual, MapInteractionMode } from '@/engine/mapTypes';
 import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
+import { piratedLaneIds } from '@/app/laneIntelView';
 import {
   arriveOutward,
   exploreOutward,
@@ -67,6 +68,14 @@ const EDGE_PLOTTED: GameState = run(
 );
 const EDGE_NEXT_ARRIVED: GameState = hopTo(EDGE_SCANNED, EDGE_TARGET);
 
+/** Sol's first lane, marked as one the player learned is pirated. */
+const KNOWN_PIRATE_LANE: GameState = {
+  ...INITIAL,
+  knownPirateEdgeIds: INITIAL.universeEdges
+    .flatMap((edge) => (edge.sourceId === 'sol' || edge.targetId === 'sol' ? [edge.id] : []))
+    .slice(0, 1),
+};
+
 interface StarMapDemoProps {
   start?: GameState;
   mode?: MapInteractionMode;
@@ -117,6 +126,7 @@ function StarMapDemo({
       <StarMapCanvas
         nodes={nodes}
         edges={edges}
+        piratedEdgeIds={piratedLaneIds(state, edges)}
         currentLocationId={state.currentLocationId}
         activeRoute={[...state.activeRoute]}
         mode={mode}
@@ -367,6 +377,19 @@ export const _13_EdgeOfKnownUniverse_4_NextEdge: Story = {
         story: `Step 4 of 4. Arrived at ${nameOf(
           EDGE_TARGET
         )}: again only this system is revealed and a new fog frontier lies beyond it. Scan again to keep pushing the map outward.`,
+      },
+    },
+  },
+};
+
+export const _14_KnownPirateLane: Story = {
+  name: '14_KnownPirateLane',
+  args: { start: KNOWN_PIRATE_LANE },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'A lane the player has learned is pirated (an ambush, or a probe flew it) draws red and is named "Pirated lane". Every other lane stays plain, even ones that are secretly pirated.',
       },
     },
   },

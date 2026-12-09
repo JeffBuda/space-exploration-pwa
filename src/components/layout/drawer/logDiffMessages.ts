@@ -29,6 +29,22 @@ function describeProbeMilestone(entry: RawLogEntry): DescribedEntry | null {
   return charted > 0 && !shipMoved ? made('exploration', formatProbeDiscovery(charted)) : null;
 }
 
+function stringList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+}
+
+function describeLaneMarked(entry: RawLogEntry, names: LogNames): DescribedEntry | null {
+  // An ambush already has its own line (the phase change); this is for probe reports.
+  if (entry.fromPhase !== entry.toPhase) return null;
+  const diff = entry.stateDiff?.knownPirateEdgeIds;
+  const before = stringList(diff?.prev);
+  const marked = stringList(diff?.next).find((id) => !before.includes(id));
+  if (!marked) return null;
+  return made('pirates', `Pirates marked on lane ${names.lane(marked)}`);
+}
+
 function describeContractExpiry(entry: RawLogEntry, names: LogNames): DescribedEntry | null {
   const diff = entry.stateDiff?.recentExpiredContracts;
   if (!diff || !Array.isArray(diff.next)) return null;
@@ -89,6 +105,7 @@ function describeMined(entry: RawLogEntry, names: LogNames): DescribedEntry | nu
 
 export function describeFromDiff(entry: RawLogEntry, names: LogNames): DescribedEntry | null {
   return (
+    describeLaneMarked(entry, names) ??
     describeProbeMilestone(entry) ??
     describeContractExpiry(entry, names) ??
     describeArrival(entry, names) ??

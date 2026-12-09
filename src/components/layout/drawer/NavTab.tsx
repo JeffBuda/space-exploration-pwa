@@ -16,6 +16,8 @@ import type {
 interface NavTabProps {
   nodes?: Record<string, StarNode>;
   edges?: RouteEdge[];
+  /** Lanes the player knows are pirated; drawn red-dashed on the map. */
+  piratedEdgeIds?: readonly string[];
   currentLocationId?: string;
   activeRoute?: string[];
   currentEnergy?: number;
@@ -121,6 +123,7 @@ interface NavScrollAreaProps {
   probeLaunch?: ProbeLaunchView;
   probeMarkers?: readonly ProbeMarkerView[];
   activeTransit?: ActiveTransitVisual | null;
+  piratedEdgeIds?: readonly string[];
 }
 
 /** Scrollable upper region of the Nav tab: star map canvas, then the route planner. */
@@ -135,6 +138,7 @@ function NavScrollArea({
   probeLaunch,
   probeMarkers,
   activeTransit,
+  piratedEdgeIds,
 }: NavScrollAreaProps) {
   const [mode, setMode] = useState<MapInteractionMode>('edit_route');
   const [inspectedId, setInspectedId] = useState<string | null>(null);
@@ -149,6 +153,7 @@ function NavScrollArea({
         <StarMapCanvas
           nodes={config.nodes}
           edges={config.edges}
+          piratedEdgeIds={piratedEdgeIds}
           currentLocationId={config.currentLocationId}
           activeRoute={config.activeRoute}
           mode={mode}
@@ -203,6 +208,7 @@ export function NavTab(props: NavTabProps) {
         currentNode={currentNode}
         routeError={props.routeError}
         isCurrentSystemScanned={props.isCurrentSystemScanned}
+        piratedEdgeIds={props.piratedEdgeIds}
         onEditModeNodeTap={props.onEditModeNodeTap}
         onRemoveStopAtIndex={props.onRemoveStopAtIndex}
         probeLaunch={props.probeLaunch}

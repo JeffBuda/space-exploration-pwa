@@ -19,6 +19,8 @@ export const LOG_CATEGORY_LABELS: Readonly<Record<LogCategory, string>> = {
 export interface LogNames {
   system: (systemId: string) => string;
   body: (bodyId: string) => string;
+  /** A lane id (`a--b`) as "A–B". */
+  lane: (edgeId: string) => string;
 }
 
 export interface RawLogEntry {
