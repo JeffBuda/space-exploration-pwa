@@ -2,12 +2,13 @@ import { computeTransitPose } from '@/engine/routeEngine';
 import type { ActiveTransitVisual, StarNode } from '@/engine/mapTypes';
 import type { MapProjection } from '@/lib/mapProjection';
 import { MapGlyph } from './MapGlyph';
+import { MAP_LABEL_FONT_PX } from './StarNodeLabel';
 
 /** Distance of the pill's centre from the lane, so it clears the lane and node labels. */
-const PILL_OFFSET_PX = 13;
-const PILL_HEIGHT_PX = 12;
-const PILL_CHAR_WIDTH_PX = 5.2;
-const PILL_PADDING_PX = 8;
+const PILL_OFFSET_PX = 18;
+const PILL_HEIGHT_PX = 20;
+const PILL_CHAR_WIDTH_PX = 8.2;
+const PILL_PADDING_PX = 10;
 
 export interface Point {
   x: number;
@@ -54,10 +55,10 @@ function EdgeDistancePill({
           fillOpacity="0.9"
         />
         <text
-          y="3"
+          y="4.8"
           textAnchor="middle"
           fill={isActive ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'}
-          fontSize="8.5"
+          fontSize={MAP_LABEL_FONT_PX}
           className="font-mono"
         >
           {text}

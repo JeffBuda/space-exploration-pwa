@@ -15,6 +15,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/app/LanderContainer.tsx`
 - `src/app/discoveryView.ts`
 - `src/app/laneIntelView.ts`
+- `src/app/mapNodeView.ts`
 - `src/app/nextStrip.ts`
 - `src/app/objectiveCopy.ts`
 - `src/app/PirateEncounterContainer.tsx`
@@ -242,6 +243,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/landerDraw.ts`
 - `src/lib/landerView.ts`
 - `src/lib/logStorage.ts`
+- `src/lib/mapNodeTags.ts`
 - `src/lib/mapProjection.ts`
 - `src/lib/market.ts`
 - `src/lib/marketRows.ts`

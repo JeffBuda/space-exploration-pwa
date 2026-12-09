@@ -11,6 +11,7 @@ import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import type { ActiveTransitVisual, MapInteractionMode } from '@/engine/mapTypes';
 import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
 import { piratedLaneIds } from '@/app/laneIntelView';
+import { buildMapNodeTags } from '@/app/mapNodeView';
 import {
   arriveOutward,
   exploreOutward,
@@ -127,6 +128,7 @@ function StarMapDemo({
         nodes={nodes}
         edges={edges}
         piratedEdgeIds={piratedLaneIds(state, edges)}
+        nodeTags={buildMapNodeTags(state, nodes)}
         currentLocationId={state.currentLocationId}
         activeRoute={[...state.activeRoute]}
         mode={mode}

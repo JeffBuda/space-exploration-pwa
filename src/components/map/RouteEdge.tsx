@@ -11,7 +11,6 @@ export interface RouteEdgeProps {
   /** Earned intel: pirates were met (or seen by a probe) on this lane. */
   isPirated?: boolean;
   hopNumber: number;
-  travelMinutes: number;
   showLabels: boolean;
   /** Set when the ship is flying this lane: the line splits at the ship. */
   transit?: ActiveTransitVisual | null;
@@ -27,6 +26,11 @@ interface EdgeLineProps {
   transit: ActiveTransitVisual | null;
   nodes: Record<string, StarNode>;
   projection: MapProjection;
+}
+
+/** The text on a lane's pill: its length, with a skull when pirates are known there. */
+function laneLabel(distanceLY: number, isPirated: boolean): string {
+  return `${isPirated ? '☠ ' : ''}${distanceLY} LY`;
 }
 
 function laneStroke(isActive: boolean, isPirated: boolean): string {
@@ -56,7 +60,6 @@ export function RouteEdge({
   isActive,
   isPirated = false,
   hopNumber,
-  travelMinutes,
   showLabels,
   transit = null,
   projection = IDENTITY_PROJECTION,
@@ -88,7 +91,7 @@ export function RouteEdge({
         <EdgeAnnotations
           from={p1}
           to={p2}
-          text={showLabels ? `${edge.distanceLY} LY · ${travelMinutes}m` : null}
+          text={showLabels ? laneLabel(edge.distanceLY, isPirated) : null}
           isActive={isActive}
           hopNumber={hopNumber}
           glyphScale={projection.glyphScale}

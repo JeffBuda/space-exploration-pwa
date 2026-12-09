@@ -4,6 +4,7 @@ import { GAME_CONSTANTS } from '@/engine/constants';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { scaleOf, stubPointerEvents, translateOf } from '@/test/mapDom';
 import { StarMapCanvas } from './StarMapCanvas';
+import { MAP_LABEL_FONT_PX } from './StarNodeLabel';
 
 const node = (id: string, x: number, extra: Partial<StarNode> = {}): StarNode => ({
   id,
@@ -79,6 +80,7 @@ function renderMap(width: number) {
 const zoomIn = () => fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
 const zoomOut = () => fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
 const canvas = () => screen.getByTestId('star-map-canvas');
+const viewportEl = () => screen.getByTestId('star-map-viewport');
 const star = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
 const starX = (name: string) => translateOf(star(name)).x;
 const gap = () => starX('NEAR') - starX('SOL');
@@ -124,7 +126,7 @@ describe.each([
     for (const zoom of [0.25, 1, 3]) {
       goToZoom(zoom);
       const name = screen.getByText('NEAR');
-      expect(name).toHaveAttribute('font-size', '10');
+      expect(name).toHaveAttribute('font-size', String(MAP_LABEL_FONT_PX));
       const glyph = name.closest('.map-glyph');
       expect(glyph).not.toBeNull();
       const g = scaleOf(glyph as Element) ?? NaN;
@@ -165,9 +167,9 @@ describe.each([
     expect(label('FAR')).toHaveAttribute('data-essential', 'true');
     expect(label('NEAR')).toHaveAttribute('data-essential', 'false');
     // Lane pills: the active route's stays, the idle lane's may fade. Tags stay in the DOM.
-    const pills = screen.getAllByText(/LY · /).map((t) => t.closest('.star-map-label'));
+    const pills = screen.getAllByText(/ LY$/).map((t) => t.closest('.star-map-label'));
     expect(pills.map((p) => p?.getAttribute('data-essential')).sort()).toEqual(['false', 'true']);
-    expect(screen.getByText('[PORT]')).toBeInTheDocument();
+    expect(screen.getByText('PORT')).toBeInTheDocument();
     goToZoom(1);
     expect(canvas()).toHaveAttribute('data-low-zoom', 'false');
   });
@@ -185,10 +187,10 @@ describe.each([
     const cursor = { clientX: viewport.width * 0.7, clientY: 200 };
     const before = zoomNow();
     const under = (cursor.clientX - starX('SOL')) / before;
-    fireEvent.wheel(canvas(), { deltaY: -100, ...cursor });
+    fireEvent.wheel(viewportEl(), { deltaY: -100, ...cursor });
     expect(zoomNow()).toBeGreaterThan(before);
     expect(starX('SOL') + under * zoomNow()).toBeCloseTo(cursor.clientX, 0);
-    fireEvent.wheel(canvas(), { deltaY: 100, ...cursor });
+    fireEvent.wheel(viewportEl(), { deltaY: 100, ...cursor });
     expect(zoomNow()).toBeCloseTo(before, 1);
   });
 
@@ -197,15 +199,15 @@ describe.each([
     const mid = 200; // midpoint of the two fingers once the pinch has spread
     const under = (mid - starX('SOL')) / zoomNow();
     const down = (id: number, x: number) =>
-      fireEvent.pointerDown(canvas(), { pointerId: id, clientX: x, clientY: 200 });
+      fireEvent.pointerDown(viewportEl(), { pointerId: id, clientX: x, clientY: 200 });
     const move = (id: number, x: number) =>
-      fireEvent.pointerMove(canvas(), { pointerId: id, clientX: x, clientY: 200 });
+      fireEvent.pointerMove(viewportEl(), { pointerId: id, clientX: x, clientY: 200 });
     down(1, 100);
     down(2, 200);
     move(2, 200); // baseline: 100px apart (no movement yet)
     move(2, 300); // 100 -> 200px apart, midpoint stays 200
-    fireEvent.pointerUp(canvas(), { pointerId: 1 });
-    fireEvent.pointerUp(canvas(), { pointerId: 2 });
+    fireEvent.pointerUp(viewportEl(), { pointerId: 1 });
+    fireEvent.pointerUp(viewportEl(), { pointerId: 2 });
     expect(zoomNow()).toBeCloseTo(2, 1);
     expect(starX('SOL') + under * zoomNow()).toBeCloseTo(mid, 0);
   });
@@ -214,18 +216,18 @@ describe.each([
     goToZoom(1);
     const spacing = gap();
     const solBefore = starX('SOL');
-    fireEvent.pointerDown(canvas(), { pointerId: 1, clientX: 100, clientY: 100 });
-    fireEvent.pointerMove(canvas(), { pointerId: 1, clientX: 60, clientY: 100 });
-    fireEvent.pointerUp(canvas(), { pointerId: 1 });
+    fireEvent.pointerDown(viewportEl(), { pointerId: 1, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(viewportEl(), { pointerId: 1, clientX: 60, clientY: 100 });
+    fireEvent.pointerUp(viewportEl(), { pointerId: 1 });
     expect(starX('SOL')).toBeCloseTo(solBefore - 40, 3);
     expect(gap()).toBeCloseTo(spacing, 3);
   });
 
   it('pan stops PAN_PADDING_PX past the outermost star when zoomed in', () => {
     goToZoom(3);
-    fireEvent.pointerDown(canvas(), { pointerId: 1, clientX: 0, clientY: 100 });
-    fireEvent.pointerMove(canvas(), { pointerId: 1, clientX: 9000, clientY: 100 });
-    fireEvent.pointerUp(canvas(), { pointerId: 1 });
+    fireEvent.pointerDown(viewportEl(), { pointerId: 1, clientX: 0, clientY: 100 });
+    fireEvent.pointerMove(viewportEl(), { pointerId: 1, clientX: 9000, clientY: 100 });
+    fireEvent.pointerUp(viewportEl(), { pointerId: 1 });
     expect(starX('SOL')).toBeCloseTo(GAME_CONSTANTS.PAN_PADDING_PX, 3);
   });
 

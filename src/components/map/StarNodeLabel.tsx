@@ -1,44 +1,24 @@
+import type { MapNodeTag, MapTagTone } from '@/lib/mapNodeTags';
 import type { StarNode } from '@/engine/mapTypes';
+
+/** Screen-px font size. At the 0.9x minimum glyph scale it still renders at 12px or more. */
+export const MAP_LABEL_FONT_PX = 13.4;
+
+const TAG_COLOR: Record<MapTagTone, string> = {
+  codex: 'hsl(var(--color-warning))',
+  port: 'hsl(var(--primary))',
+  unscanned: 'hsl(var(--muted-foreground))',
+};
 
 export interface StarNodeLabelProps {
   node: StarNode;
   isCurrent: boolean;
   isSelected: boolean;
+  tag: MapNodeTag | null;
 }
 
-/** The small mono tag under a star's name, or null when it has none. */
-function StarNodeBadge({ node, isCurrent }: { node: StarNode; isCurrent: boolean }) {
-  if (node.hasSpaceport) {
-    return (
-      <text
-        y="30"
-        textAnchor="middle"
-        fill="hsl(var(--primary))"
-        fontSize="7.5"
-        className="font-mono"
-      >
-        [PORT]
-      </text>
-    );
-  }
-  if (node.isFrontier && !isCurrent) {
-    return (
-      <text
-        y="30"
-        textAnchor="middle"
-        fill="hsl(var(--color-warning))"
-        fontSize="7.5"
-        className="font-mono"
-      >
-        [FRONTIER]
-      </text>
-    );
-  }
-  return null;
-}
-
-/** Renders the star name and badges (PORT / FRONTIER). */
-export function StarNodeLabel({ node, isCurrent, isSelected }: StarNodeLabelProps) {
+/** The star name with its one-line tag (★ symbols, PORT or unscanned) below it. */
+export function StarNodeLabel({ node, isCurrent, isSelected, tag }: StarNodeLabelProps) {
   const color = isCurrent
     ? 'hsl(var(--color-success))'
     : isSelected
@@ -52,10 +32,26 @@ export function StarNodeLabel({ node, isCurrent, isSelected }: StarNodeLabelProp
       data-node-label="true"
       data-essential={isCurrent || isSelected}
     >
-      <text y="20" textAnchor="middle" fill={color} fontSize="10" fontWeight={weight}>
+      <text
+        y="22"
+        textAnchor="middle"
+        fill={color}
+        fontSize={MAP_LABEL_FONT_PX}
+        fontWeight={weight}
+      >
         {node.name}
       </text>
-      <StarNodeBadge node={node} isCurrent={isCurrent} />
+      {tag ? (
+        <text
+          y="38"
+          textAnchor="middle"
+          fill={TAG_COLOR[tag.tone]}
+          fontSize={MAP_LABEL_FONT_PX}
+          className="font-mono"
+        >
+          {tag.text}
+        </text>
+      ) : null}
     </g>
   );
 }

@@ -1,4 +1,3 @@
-import { GAME_CONSTANTS } from '@/engine/constants';
 import { buildAnchoredChain } from '@/engine/routeEngine';
 import type { ActiveTransitVisual, RouteEdge, StarNode } from '@/engine/mapTypes';
 import type { MapProjection } from '@/lib/mapProjection';
@@ -45,9 +44,6 @@ function buildHopByEdgeId(chain: readonly string[], edges: readonly RouteEdge[])
   return hopByEdgeId;
 }
 
-const travelMinutesFor = (distanceLY: number): number =>
-  Math.max(1, Math.round((distanceLY * GAME_CONSTANTS.SECONDS_PER_LY) / 60));
-
 export function RouteEdgeLayer({
   edges,
   piratedEdgeIds = [],
@@ -73,7 +69,6 @@ export function RouteEdgeLayer({
             isActive={hopNumber > 0}
             isPirated={piratedEdgeIds.includes(edge.id)}
             hopNumber={hopNumber}
-            travelMinutes={travelMinutesFor(edge.distanceLY)}
             showLabels={showLabels}
             projection={projection}
             transit={isTransitEdge(edge, activeTransit) ? activeTransit : null}

@@ -501,7 +501,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
 
     // Fog of war at start: only Sol + its 1..5 neighbors are on the map.
     const map = await openNavMap(page);
-    const svg = map.locator('> svg');
+    const svg = map.getByTestId('star-map-viewport').locator('> svg');
     const box = await svg.boundingBox();
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(300);
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(300);
