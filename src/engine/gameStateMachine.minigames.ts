@@ -12,10 +12,25 @@ import type {
   MinigameTrigger,
 } from './minigames/minigame.types';
 import { resolveParams } from './minigames/params';
+import { MINIGAME } from './constants';
 import { roomPhaseOfId, traitsOf } from './phaseTraits';
-import { lookup } from '@/lib/records';
+import { lookup, omitKey } from '@/lib/records';
 
 export const INITIAL_MINIGAMES: MinigamesState = { attempts: {}, active: null, lastAssist: null };
+
+/**
+ * `attempts` with `counter` set to `attempt` and moved to the newest position. Only the
+ * `MAX_ATTEMPT_COUNTERS` most recently played counters are kept, so a long save cannot grow
+ * without bound; a context dropped this way starts again at attempt 1.
+ */
+export function recordAttempt(
+  attempts: Readonly<Record<string, number>>,
+  counter: string,
+  attempt: number
+): Record<string, number> {
+  const next = Object.entries({ ...omitKey(attempts, counter), [counter]: attempt });
+  return Object.fromEntries(next.slice(-MINIGAME.MAX_ATTEMPT_COUNTERS));
+}
 
 function laneOf(state: GameState): string {
   const hop = state.activeHop;
@@ -46,7 +61,7 @@ export function beginMinigame(
     minigames: {
       attempts: practice
         ? state.minigames.attempts
-        : { ...state.minigames.attempts, [counter]: attempt },
+        : recordAttempt(state.minigames.attempts, counter, attempt),
       active: {
         kind,
         key: `${state.originalSeed}::${counter}::${attempt}`,
