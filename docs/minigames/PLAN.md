@@ -56,8 +56,8 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | D3  | Sandbox and playable stories                       | `mg/d3-sandbox-playable`      | D2         | DRAFT   | #161 |
 | D4  | Debug panel                                        | `mg/d4-debug-panel`           | D3         | DRAFT   | #162 |
 | D5  | Log export                                         | `mg/d5-log-export`            | D4         | DRAFT   | #163 |
-| D6  | Replay fixtures                                    | `mg/d6-replay-fixtures`       | D5         | DRAFT   |      |
-| D7  | Registry tests                                     | `mg/d7-registry-tests`        | D6         | PLANNED |      |
+| D6  | Replay fixtures                                    | `mg/d6-replay-fixtures`       | D5         | DRAFT   | #164 |
+| D7  | Registry tests                                     | `mg/d7-registry-tests`        | D6         | DRAFT   |      |
 | D8  | Contract additions                                 | `mg/d8-contract-additions`    | D7         | PLANNED |      |
 | E1  | StarBot `mg` commands (needs StarBot W9)           | `mg/e1-starbot-mg-commands`   | D8         | BLOCKED |      |
 | F1  | Deterministic kit                                  | `mg/f1-kit`                   | D8         | PLANNED |      |

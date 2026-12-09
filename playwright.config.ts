@@ -44,6 +44,7 @@ const APP_MATCH = [
   'tests/e2e/accessibility-app.spec.ts',
   'tests/e2e/type-floor.spec.ts',
   'tests/e2e/determinism.spec.ts',
+  'tests/e2e/minigame-registry.spec.ts',
 ];
 
 export default defineConfig({
