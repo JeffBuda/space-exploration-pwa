@@ -11,8 +11,17 @@ export interface SimState {
   readonly step: number;
 }
 
+/** The most input a log may carry: more events are cut off, never the whole log. */
+export interface InputBudget {
+  /** Events kept from a submitted log; the runner stops recording at this many. */
+  readonly maxEvents: number;
+  /** Integers in one event's input. */
+  readonly arity: number;
+}
+
 export interface MinigameSim<C, S extends SimState, I> {
   readonly maxSteps: number;
+  readonly inputBudget: InputBudget;
   /** Every mode change `step` can make; a test checks reachable behaviour against it. */
   readonly transitions: readonly MinigameTransition[];
   init: (config: C) => S;

@@ -41,12 +41,36 @@ describe('normalizeLog', () => {
     expect(normalizeLog(raw, 600)).toBe(EMPTY_LOG);
   });
 
-  it('rejects a log over the event cap', () => {
-    const events = Array.from({ length: MINIGAME.MAX_LOG_EVENTS + 1 }, () => ({
-      step: 0,
+  it('cuts a log over the event cap to its first events instead of emptying it', () => {
+    const events = Array.from({ length: MINIGAME.MAX_LOG_EVENTS + 100 }, (_, i) => ({
+      step: i,
       input: [1],
     }));
-    expect(normalizeLog({ steps: 5, events }, 600)).toBe(EMPTY_LOG);
+    const kept = normalizeLog({ steps: 5, events }, 600);
+    expect(kept.events).toHaveLength(MINIGAME.MAX_LOG_EVENTS);
+    expect(kept.events).toEqual(events.slice(0, MINIGAME.MAX_LOG_EVENTS));
+  });
+
+  it('uses the budget of the sim: its event cap and the width of one input', () => {
+    const events = [
+      { step: 0, input: [1, 2] },
+      { step: 1, input: [1, 2] },
+      { step: 2, input: [1, 2] },
+    ];
+    expect(normalizeLog({ steps: 5, events }, 600, { maxEvents: 2, arity: 2 }).events).toEqual(
+      events.slice(0, 2)
+    );
+    expect(normalizeLog({ steps: 5, events }, 600, { maxEvents: 5, arity: 1 })).toBe(EMPTY_LOG);
+  });
+
+  it('judges a log whose winning input comes after thousands of early events', () => {
+    const early = Array.from({ length: 2100 }, () => ({ step: 0, input: [1, 1] }));
+    const late = { step: 5, input: WIN };
+    const log = normalizeLog({ steps: 100, events: [...early, late] }, 600, sim.inputBudget);
+    expect(log.events).toHaveLength(sim.inputBudget.maxEvents);
+    expect(replay(sim, config, log).won).toBe(false);
+    const fits = normalizeLog({ steps: 100, events: [late] }, 600, sim.inputBudget);
+    expect(replay(sim, config, fits).won).toBe(true);
   });
 });
 
@@ -145,5 +169,28 @@ describe('run vs replay parity', () => {
     const a = replay(sim, config, { steps: 600, events });
     const b = replay(sim, config, { steps: 600, events: [...events] });
     expect(a).toEqual(b);
+  });
+});
+
+describe('inputRun with a budget', () => {
+  const budget = { maxEvents: 2, arity: 2 };
+  const fresh = () => startRun(sim, config);
+
+  it('records until the budget, then stops recording', () => {
+    const first = inputRun(fresh(), [1, 1], budget);
+    const second = inputRun({ ...first, state: { ...first.state, step: 1 } }, [2, 2], budget);
+    const third = inputRun({ ...second, state: { ...second.state, step: 2 } }, [3, 3], budget);
+    expect(third.events).toHaveLength(2);
+    expect(third.events.at(-1)).toEqual({ step: 1, input: [2, 2] });
+  });
+
+  it('still replaces the input of the same step when the budget is full', () => {
+    const full = inputRun(inputRun(fresh(), [1, 1], budget), [4, 4], budget);
+    expect(full.events).toEqual([{ step: 0, input: [4, 4] }]);
+  });
+
+  it('ignores an input wider than the arity', () => {
+    const run = fresh();
+    expect(inputRun(run, [1, 2, 3], budget)).toBe(run);
   });
 });

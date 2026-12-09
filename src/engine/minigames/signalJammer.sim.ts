@@ -125,6 +125,7 @@ function decodeInput(raw: readonly number[]): JammerInput | null {
 
 export const SIGNAL_JAMMER_SIM: MinigameSim<JammerConfig, JammerSimState, JammerInput> = {
   maxSteps: JAMMER_MAX_STEPS,
+  inputBudget: { maxEvents: MINIGAME.MAX_LOG_EVENTS, arity: 2 },
   transitions: TRANSITIONS,
   init: initJammer,
   step: stepJammer,

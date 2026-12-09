@@ -86,9 +86,12 @@ export function useMinigameRunner<C, S extends SimState, I>(
     return stop;
   }, [sim, config, frames]);
 
-  const input = useCallback((raw: readonly number[]) => {
-    runRef.current = inputRun(runRef.current, raw);
-  }, []);
+  const input = useCallback(
+    (raw: readonly number[]) => {
+      runRef.current = inputRun(runRef.current, raw, sim.inputBudget);
+    },
+    [sim]
+  );
   const onStep = useCallback((listener: (next: S) => void) => {
     listeners.current.add(listener);
     return () => {

@@ -113,4 +113,22 @@ describe('useMinigameRunner', () => {
     expect(onFinish).toHaveBeenCalledTimes(2);
     expect(onFinish.mock.calls[1][0].events).toEqual([{ step: 0, input: [30, 500] }]);
   });
+
+  it('stops recording input at the budget but still finishes with what it kept', () => {
+    const frames = createFakeFrames();
+    const onFinish = vi.fn<(log: MinigameLog) => void>();
+    const small = { ...sim, inputBudget: { maxEvents: 1, arity: 2 } };
+    const { result } = renderHook(() =>
+      useMinigameRunner({ sim: small, config, onFinish, frames })
+    );
+    act(() => {
+      frames.emit(0);
+      result.current.input([1, 1]);
+      frames.emit(FRAME_MS);
+      result.current.input([30, 500]);
+      for (let i = 2; i <= 700; i += 1) frames.emit(i * FRAME_MS);
+    });
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish.mock.calls[0][0].events).toEqual([{ step: 0, input: [1, 1] }]);
+  });
 });
