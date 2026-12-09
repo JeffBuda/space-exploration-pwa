@@ -47,8 +47,8 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | C4  | Triggers plumbing                                  | `mg/c4-triggers-plumbing`     | C3         | DRAFT   | #149 |
 | C5  | `MINIGAME` phase beside the legacy phases          | `mg/c5-phase-beside`          | C4         | DRAFT   | #152 |
 | C6  | **Δ** Migrate the Jammer to `MINIGAME`             | `mg/c6-phase-migrate-jammer`  | C5         | DRAFT   | #154 |
-| C7  | **Δ** Migrate the Lander to `MINIGAME`             | `mg/c7-phase-migrate-lander`  | C6         | DRAFT   |      |
-| C8  | Outcomes for the Jammer                            | `mg/c8-outcomes-jammer`       | C7         | PLANNED |      |
+| C7  | **Δ** Migrate the Lander to `MINIGAME`             | `mg/c7-phase-migrate-lander`  | C6         | DRAFT   | #155 |
+| C8  | Outcomes for the Jammer                            | `mg/c8-outcomes-jammer`       | C7         | DRAFT   |      |
 | C9  | Outcomes for the Lander                            | `mg/c9-outcomes-lander`       | C8         | PLANNED |      |
 | C10 | Practice mode                                      | `mg/c10-practice-mode`        | C9         | PLANNED |      |
 | D1  | Host with the Jammer                               | `mg/d1-host-jammer`           | C10        | PLANNED |      |

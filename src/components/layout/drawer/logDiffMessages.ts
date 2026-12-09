@@ -12,6 +12,7 @@ import {
   type ContractLike,
   type DescribedEntry,
 } from './logMessageParts';
+import { describeGameEntered, describeGameResumed } from './logMinigame';
 import type { LogNames, RawLogEntry } from './logTypes';
 
 function describeProbeMilestone(entry: RawLogEntry): DescribedEntry | null {
@@ -52,9 +53,11 @@ function describeMinigameEntered(
   names: LogNames,
   dest: string
 ): DescribedEntry {
+  const declared = describeGameEntered(entry, names, dest);
+  if (declared) return declared;
   return traitsOfPhaseId(entry.fromPhase)?.onBody === true
     ? made('exploration', `Probe released over ${bodyName(entry, names)}`)
-    : made('pirates', `Pirates intercepted you on the way to ${dest}`);
+    : made('system', 'A minigame began');
 }
 
 function describePhaseMilestone(entry: RawLogEntry, names: LogNames): DescribedEntry | null {
@@ -67,9 +70,7 @@ function describePhaseMilestone(entry: RawLogEntry, names: LogNames): DescribedE
     case 'PIRATE_LOSS':
       return made('pirates', 'The pirates overpowered you');
     case 'IN_TRANSIT':
-      return fromPhase === 'MINIGAME'
-        ? made('pirates', `Evaded the pirates, resuming the hop to ${dest}`)
-        : null;
+      return fromPhase === 'MINIGAME' ? (describeGameResumed(entry, names, dest) ?? null) : null;
     case 'LANDED_MINING':
       return made('exploration', `Landed on ${bodyName(entry, names)}`);
     default:

@@ -252,6 +252,7 @@ export const LANDER_BINDING = bindMinigame({
   triggers: ['BODY_LANDING'],
   traits: { cadence: 'IDLE', onBody: true, routeLocked: false, inTransitFamily: false },
   entry: landerEntry,
+  presentation: { title: 'Mining Probe Lander' },
   startable: landerStartable,
   sim: LANDER_SIM,
   params: LANDER_PARAMS,

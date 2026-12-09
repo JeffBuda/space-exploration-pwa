@@ -5,7 +5,6 @@ import { resolveParams } from '@/engine/minigames/params';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { Params } from '@/engine/minigames/minigame.types';
 import { SIGNAL_JAMMER_PARAMS } from './params';
-import { bumpMilestone } from '@/engine/milestoneTracker';
 import { bindMinigame } from '@/engine/minigames/bind';
 import { JAMMER_AXES, SIGNAL_JAMMER_SIM } from './sim';
 import type { JammerConfig } from './types';
@@ -53,10 +52,23 @@ export const SIGNAL_JAMMER_BINDING = bindMinigame({
   params: SIGNAL_JAMMER_PARAMS,
   configFor: jammerConfigFor,
   solve: (config) => [{ step: 0, input: config.wave }],
-  onWin: (state) => ({
-    ...state,
-    gamePhase: 'IN_TRANSIT',
-    milestones: bumpMilestone(state.milestones, 'piratesEvadedCount'),
-  }),
-  onLose: (state) => ({ ...state, gamePhase: 'PIRATE_LOSS' }),
+  outcomes: {
+    win: [
+      { kind: 'RETURN_TO', phase: 'IN_TRANSIT' },
+      { kind: 'MILESTONE', counter: 'piratesEvadedCount' },
+    ],
+    lose: [{ kind: 'RETURN_TO', phase: 'PIRATE_LOSS' }],
+  },
+  presentation: {
+    title: 'Pirate Ambush',
+    log: {
+      category: 'pirates',
+      entered: 'Pirates intercepted you on the way to {dest}',
+      resumed: 'Evaded the pirates, resuming the hop to {dest}',
+      won: 'Jammed the pirate signal',
+      lost: 'The jammer failed; pirates closed in',
+      assistWon: 'the pirates let you go',
+      assistLost: 'the pirates breached the hold',
+    },
+  },
 });
