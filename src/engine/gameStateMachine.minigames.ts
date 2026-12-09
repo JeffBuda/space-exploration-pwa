@@ -4,7 +4,7 @@
  * only judge. A d100 assist is the always-available alternative to playing.
  */
 import type { GameAction, GameState } from './gameStateMachine.types';
-import { MINIGAMES } from './minigames/registry';
+import type { EngineEnv } from './engineEnv';
 import type { MinigameKind, MinigameResult, MinigamesState } from './minigames/minigame.types';
 import { lookup } from '@/lib/records';
 
@@ -20,26 +20,42 @@ function laneOf(state: GameState): string {
  * `context` says what the attempt is for (a lane by default); each context counts on its own.
  */
 export function beginMinigame(
+  env: EngineEnv,
   state: GameState,
   kind: MinigameKind,
-  context: string = laneOf(state)
+  context?: string
 ): GameState {
-  const counter = `${kind}::${context}`;
+  const binding = env.minigames.get(kind);
+  if (!binding) return state;
+  const where = context ?? binding.entryContext?.(state) ?? laneOf(state);
+  const counter = `${kind}::${where}`;
   const attempt = (lookup(state.minigames.attempts, counter) ?? 0) + 1;
   return {
     ...state,
-    gamePhase: MINIGAMES[kind].phase,
+    gamePhase: binding.phase,
     minigames: {
       attempts: { ...state.minigames.attempts, [counter]: attempt },
-      active: { kind, key: `${state.originalSeed}::${counter}::${attempt}`, attempt, context },
+      active: {
+        kind,
+        key: `${state.originalSeed}::${counter}::${attempt}`,
+        attempt,
+        context: where,
+      },
       lastAssist: null,
       lastResult: null,
     },
   };
 }
 
-function settle(state: GameState, kind: MinigameKind, won: boolean, finalMode: string): GameState {
-  const binding = MINIGAMES[kind];
+function settle(
+  env: EngineEnv,
+  state: GameState,
+  kind: MinigameKind,
+  won: boolean,
+  finalMode: string
+): GameState {
+  const binding = env.minigames.get(kind);
+  if (!binding) return state;
   const result: MinigameResult = {
     kind,
     context: state.minigames.active?.context ?? '',
@@ -54,28 +70,32 @@ function settle(state: GameState, kind: MinigameKind, won: boolean, finalMode: s
 }
 
 /** The player gives up or the pirates win without a roll: the active minigame is lost. */
-export function failActiveMinigame(state: GameState): GameState {
+export function failActiveMinigame(env: EngineEnv, state: GameState): GameState {
   const kind = state.minigames.active?.kind ?? 'SIGNAL_JAMMER';
-  return settle(state, kind, false, 'ABANDONED');
+  return settle(env, state, kind, false, 'ABANDONED');
 }
 
 /** Replays the submitted log; ignored unless a minigame of this phase is active. */
-export function handleMinigameSubmit(state: GameState, action: GameAction): GameState {
+export function handleMinigameSubmit(
+  env: EngineEnv,
+  state: GameState,
+  action: GameAction
+): GameState {
   const { active } = state.minigames;
   if (action.type !== 'MINIGAME_SUBMIT' || !active) return state;
-  const binding = MINIGAMES[active.kind];
-  if (state.gamePhase !== binding.phase) return state;
+  const binding = env.minigames.get(active.kind);
+  if (state.gamePhase !== binding?.phase) return state;
   const { won, finalMode } = binding.judge(active.key, action.payload.log);
-  return settle(state, active.kind, won, finalMode);
+  return settle(env, state, active.kind, won, finalMode);
 }
 
 /** Takes the deterministic d100 assist for the active minigame; the roll is kept for display. */
-export function handleMinigameAssist(state: GameState): GameState {
+export function handleMinigameAssist(env: EngineEnv, state: GameState): GameState {
   const { active } = state.minigames;
   if (!active) return state;
-  const binding = MINIGAMES[active.kind];
-  if (state.gamePhase !== binding.phase) return state;
+  const binding = env.minigames.get(active.kind);
+  if (state.gamePhase !== binding?.phase) return state;
   const roll = binding.assistRoll(active.key);
   const rolled: GameState = { ...state, minigames: { ...state.minigames, lastAssist: roll } };
-  return settle(rolled, active.kind, roll.succeeded, 'ASSIST');
+  return settle(env, rolled, active.kind, roll.succeeded, 'ASSIST');
 }

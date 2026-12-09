@@ -26,6 +26,8 @@ export interface MinigameDef<C, S extends SimState, I> {
   readonly phase: GamePhase;
   /** An assist roll at or above this wins. */
   readonly assistThreshold: number;
+  /** What an attempt is counted against when it starts (a body, say); absent means the current lane. */
+  readonly entryContext?: (state: GameState) => string;
   readonly sim: MinigameSim<C, S, I>;
   /** The seeded config of the attempt identified by `key`. */
   readonly configFor: (key: string) => C;
@@ -41,6 +43,7 @@ export interface MinigameBinding {
   readonly kind: MinigameKind;
   readonly phase: GamePhase;
   readonly assistThreshold: number;
+  readonly entryContext?: (state: GameState) => string;
   readonly onWin: (state: GameState) => GameState;
   readonly onLose: (state: GameState) => GameState;
   readonly transitions: readonly MinigameTransition[];
@@ -60,6 +63,7 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
     kind: def.kind,
     phase: def.phase,
     assistThreshold: def.assistThreshold,
+    entryContext: def.entryContext,
     onWin: def.onWin,
     onLose: def.onLose,
     transitions: sim.transitions,

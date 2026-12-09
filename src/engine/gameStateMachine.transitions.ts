@@ -13,6 +13,7 @@ import { bumpMilestone, INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { advanceMiningTime } from './mining';
 import { countDown } from './clock';
 import { isAmbushPending } from './pirates';
+import type { EngineEnv } from './engineEnv';
 import { INITIAL_MINIGAMES, beginMinigame } from './gameStateMachine.minigames';
 import { enterLander } from './gameStateMachine.lander';
 import { advanceContractsBySeconds } from './gameStateMachine.contracts';
@@ -267,11 +268,16 @@ function applySolarRegen(state: GameState, deltaSeconds: number): GameState {
   };
 }
 
-function tickTransit(state: GameState, deltaSeconds: number, explicit?: boolean): GameState {
+function tickTransit(
+  env: EngineEnv,
+  state: GameState,
+  deltaSeconds: number,
+  explicit?: boolean
+): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
   // A pirated lane ambushes before any of this tick's travel time is applied.
-  if (isAmbushPending(state)) return handleTriggerPirateAmbush(state);
+  if (isAmbushPending(state)) return handleTriggerPirateAmbush(env, state);
   const remaining = countDown(hop.remainingSeconds, deltaSeconds);
   const elapsed = Math.min(deltaSeconds, hop.remainingSeconds);
   return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit), elapsed);
@@ -290,15 +296,15 @@ function tickOrbitingBody(state: GameState, deltaSeconds: number): GameState {
   return next;
 }
 
-function tickLandingApproach(state: GameState, deltaSeconds: number): GameState {
+function tickLandingApproach(env: EngineEnv, state: GameState, deltaSeconds: number): GameState {
   if (state.descentRemainingSeconds <= 0) return state;
   const remaining = countDown(state.descentRemainingSeconds, deltaSeconds);
   let next = { ...state, descentRemainingSeconds: remaining };
-  if (remaining <= 0) next = enterLander(next);
+  if (remaining <= 0) next = enterLander(env, next);
   return next;
 }
 
-export function handleTick(state: GameState, action: GameAction): GameState {
+export function handleTick(env: EngineEnv, state: GameState, action: GameAction): GameState {
   const { deltaSeconds, destinationHasSpaceport } = (
     action as {
       payload: { deltaMs: number; deltaSeconds: number; destinationHasSpaceport?: boolean };
@@ -311,22 +317,22 @@ export function handleTick(state: GameState, action: GameAction): GameState {
   // Phase-specific tick handling
   switch (next.gamePhase) {
     case 'IN_TRANSIT':
-      next = tickTransit(next, deltaSeconds, destinationHasSpaceport);
+      next = tickTransit(env, next, deltaSeconds, destinationHasSpaceport);
       break;
     case 'ORBITING_BODY':
       next = tickOrbitingBody(next, deltaSeconds);
       break;
     case 'LANDING_APPROACH':
-      next = tickLandingApproach(next, deltaSeconds);
+      next = tickLandingApproach(env, next, deltaSeconds);
       break;
     case 'LANDED_MINING':
       next = advanceMiningTime(next, deltaSeconds);
       break;
     case 'PIRATE_ENCOUNTER':
-      next = state.minigames.active ? next : beginMinigame(next, 'SIGNAL_JAMMER');
+      next = state.minigames.active ? next : beginMinigame(env, next, 'SIGNAL_JAMMER');
       break;
     case 'MINING_PROBE_LANDER':
-      next = state.minigames.active ? next : enterLander(next);
+      next = state.minigames.active ? next : enterLander(env, next);
       break;
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':
