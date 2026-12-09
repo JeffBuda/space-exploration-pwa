@@ -4,12 +4,8 @@
  * (layout-audit.spec.ts) walk exactly the same screens.
  */
 import type { Page } from '@playwright/test';
-import {
-  MINIGAMES,
-  jammerConfigFor,
-  landerContext,
-  type GameState,
-} from '../../../src/lib/universe';
+import { MINIGAMES, jammerConfigFor, landerContext } from '../../../src/game/minigameFixtures';
+import type { GameState } from '../../../src/lib/universe';
 import {
   buildSeedState,
   getFirstNeighborId,

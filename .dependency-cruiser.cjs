@@ -73,7 +73,7 @@ module.exports = {
       name: 'bindings-only-from-registry',
       severity: 'error',
       comment:
-        'Only the registry and the composition root import a game binding. The listed files are known leaks that PRs B1, B3, D1 and D2 remove; do not add to the list.',
+        'Only the registry and the composition root import a game binding. The listed files are known leaks that PRs D1 and D2 remove; do not add to the list.',
       from: {
         path: '^src/',
         pathNot: [
@@ -85,10 +85,20 @@ module.exports = {
           '^src/engine/minigames/.+\.binding\.ts$',
           '^src/engine/gameStateMachine\.lander\.ts$',
           '^src/app/(LanderContainer|PirateEncounterContainer)\.tsx$',
-          '^src/lib/universe\.ts$',
         ],
       },
       to: { path: `^src/${MINIGAME_TREES}/.+\.binding\.ts$` },
+    },
+    {
+      name: 'registry-only-from-game',
+      severity: 'error',
+      comment:
+        'Only the composition root (src/game) imports the minigame registry; the engine receives it through EngineEnv.',
+      from: {
+        path: '^src/',
+        pathNot: ['\.test\.tsx?$', '^src/stories/', '^src/test/', '^src/game/'],
+      },
+      to: { path: '^src/engine/minigames/registry\.ts$' },
     },
     {
       name: 'constants-below-engine',

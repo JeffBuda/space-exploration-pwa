@@ -5,7 +5,6 @@
  */
 import { hashSeed } from '@/engine/codexNaming';
 import type { MinigameBinding } from '@/engine/minigames/bind';
-import { MINIGAMES } from '@/engine/minigames/registry';
 
 /**
  * Changing a sim, its seeded config or the assist roll changes the hash. That is the review
@@ -42,8 +41,8 @@ function digest(binding: MinigameBinding, index: number): readonly unknown[] {
 }
 
 /** Hex hash over every minigame's verdicts for the fixed probe set. */
-export function minigameGolden(): string {
-  const all = Object.values(MINIGAMES).flatMap((binding) =>
+export function minigameGolden(bindings: readonly MinigameBinding[]): string {
+  const all = bindings.flatMap((binding) =>
     Array.from({ length: KEY_COUNT }, (_, index) => digest(binding, index))
   );
   return hashSeed(JSON.stringify(all)).toString(16);

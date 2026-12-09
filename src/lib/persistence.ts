@@ -12,6 +12,7 @@
  */
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
 import { deadlineBucketForSeconds } from '@/engine/contractEngine';
+import { MINIGAME_KINDS } from '@/game/minigameKinds';
 import { isValidMinigamesState, withPirateDefaults } from '@/lib/saveMigrations';
 
 const DB_NAME = 'space_idle_db';
@@ -104,10 +105,13 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
  * saves (e.g. missing `scannedSystemIds` or universe fields) resolve to null so
  * the app boots a fresh seeded run instead of crashing on undefined fields.
  */
+const migrateState = (state: unknown): unknown =>
+  withPirateDefaults(withProbeDefaults(withContractDefaults(state)), MINIGAME_KINDS);
+
 function toValidPersistedRun(value: unknown): PersistedRun | null {
   const run = value as { state?: unknown; lastTimestampMs?: unknown } | null | undefined;
   if (run === null || run === undefined || typeof run !== 'object') return null;
-  const state = withPirateDefaults(withProbeDefaults(withContractDefaults(run.state)));
+  const state = migrateState(run.state);
   return isValidGameState(state) && isValidTimestamp(run.lastTimestampMs)
     ? ({ ...run, state } as PersistedRun)
     : null;
@@ -193,9 +197,7 @@ export function importSave(json: string): PersistedRun | null {
   if (parsed === null || typeof parsed !== 'object') return null;
   const migrated = {
     ...parsed,
-    state: withPirateDefaults(
-      withProbeDefaults(withContractDefaults((parsed as { state?: unknown }).state))
-    ),
+    state: migrateState((parsed as { state?: unknown }).state),
   };
   return isValidSavePayload(migrated) ? migrated : null;
 }
@@ -326,7 +328,7 @@ function isValidGameState(value: unknown): value is GameState {
     isValidUniverseState(state) &&
     isValidRunState(state) &&
     isValidMilestoneState(state) &&
-    isValidMinigamesState(state.minigames)
+    isValidMinigamesState(state.minigames, MINIGAME_KINDS)
   );
 }
 
