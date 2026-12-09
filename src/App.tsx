@@ -201,7 +201,7 @@ export const App = () => {
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check -- exhaustive over GamePhase union
   switch (state.gamePhase) {
     case 'INSTALL_GATE':
-      content = renderInstallGate(dispatch, showWipFeatures, helpBar, drawer.chat);
+      content = renderInstallGate(dispatch, helpBar, drawer.chat);
       break;
     case 'IN_TRANSIT':
       content = renderStarTravel(

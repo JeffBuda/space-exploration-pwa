@@ -124,8 +124,8 @@ async function startFreshRun(page: Page): Promise<void> {
   await page.goto('/');
   await clearIndexedDb(page);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Later', exact: true })).toBeVisible();
-  await tap(page, page.getByRole('button', { name: 'Later', exact: true }));
+  await expect(page.getByRole('heading', { name: 'Fill the periodic table.' })).toBeVisible();
+  await tap(page, page.getByRole('button', { name: 'Begin mission', exact: true }));
   await expect.poll(() => topHudCredits(page)).toBe(100);
   expect(await topHudEnergy(page)).toBe(100);
 }

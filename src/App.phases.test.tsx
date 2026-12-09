@@ -81,13 +81,12 @@ beforeEach(() => {
 });
 
 describe('INSTALL_GATE', () => {
-  it('shows only Later in the dock (How to Install Guide is WIP-gated) and dismisses', async () => {
+  it('shows the mission brief and starts the run from Begin mission', async () => {
     renderPhase('INSTALL_GATE');
-    expect(screen.getByText('Install Required')).toBeInTheDocument();
+    expect(screen.getByText('Fill the periodic table.')).toBeInTheDocument();
     expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
-    expect(screen.queryByText('How to Install Guide')).not.toBeInTheDocument();
     expectNoWip();
-    await userEvent.click(dockButton('Later'));
+    await userEvent.click(dockButton('Begin mission'));
     expect(dispatch).toHaveBeenCalledWith({
       type: 'COMPLETE_INSTALL',
       payload: { isStandalone: true, existingRun: false },
