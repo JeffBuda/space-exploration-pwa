@@ -16,8 +16,7 @@ import { countDown } from './clock';
 import { isAmbushPending } from './pirates';
 import type { EngineEnv } from './engineEnv';
 import { INITIAL_DEBUG } from './gameStateMachine.minigameDebug';
-import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
-import { enterLander } from './gameStateMachine.lander';
+import { INITIAL_MINIGAMES, enterLander } from './gameStateMachine.minigames';
 import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import {
   applyTick,

@@ -334,47 +334,9 @@ describe('time-driven entries read from the diff', () => {
     expect(msg({ action: { type: 'PIRATE_BREACH' } })?.message).toBe('Pirates breached the hold');
   });
 
-  it('a submitted landing logs whether the probe landed', () => {
-    const submitted = (toPhase: string) =>
-      msg({
-        action: {
-          type: 'MINIGAME_SUBMIT',
-          payload: { kind: 'MINING_PROBE_LANDER', events: 40, steps: 900 },
-        },
-        fromPhase: 'MINIGAME',
-        toPhase,
-      });
-    expect(submitted('LANDED_MINING')).toMatchObject({
-      message: 'Landed the probe on Kepler b',
-      category: 'exploration',
-    });
-    expect(submitted('ORBITING_BODY')?.message).toBe('The probe crashed on landing');
-  });
-
-  it('the landing d100 logs the roll and whether the probe landed', () => {
-    const rolled = (roll: number, succeeded: boolean) =>
-      msg({
-        action: { type: 'MINIGAME_ASSIST' },
-        fromPhase: 'MINIGAME',
-        toPhase: 'ORBITING_BODY',
-        stateDiff: {
-          minigames: { prev: {}, next: { lastAssist: { roll, threshold: 50, succeeded } } },
-        },
-      });
-    expect(rolled(80, true)?.message).toBe('Rolled d100: 80 (needed 50+), the probe landed');
-    expect(rolled(10, false)?.message).toBe('Rolled d100: 10 (needed 50+), the probe was lost');
-    expect(
-      msg({ action: { type: 'MINIGAME_ASSIST' }, fromPhase: 'MINIGAME', toPhase: 'LANDED_MINING' })
-        ?.message
-    ).toBe('Rolled the d100');
-  });
-
   it('landing lines name the body', () => {
     expect(tick({ fromPhase: 'LANDING_APPROACH', toPhase: 'LANDED_MINING' })?.message).toBe(
       'Landed on Kepler b'
-    );
-    expect(tick({ fromPhase: 'LANDING_APPROACH', toPhase: 'MINIGAME' })?.message).toBe(
-      'Probe released over Kepler b'
     );
   });
 

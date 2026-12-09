@@ -69,11 +69,7 @@ function describeMinigameEntered(
   names: LogNames,
   dest: string
 ): DescribedEntry {
-  const declared = describeGameEntered(entry, names, dest);
-  if (declared) return declared;
-  return traitsOfPhaseId(entry.fromPhase)?.onBody === true
-    ? made('exploration', `Probe released over ${bodyName(entry, names)}`)
-    : made('system', 'A minigame began');
+  return describeGameEntered(entry, names, dest) ?? made('system', 'A minigame began');
 }
 
 function describePhaseMilestone(entry: RawLogEntry, names: LogNames): DescribedEntry | null {

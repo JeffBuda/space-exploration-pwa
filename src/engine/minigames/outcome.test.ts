@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState } from '../gameStateMachine';
 import type { GameState } from '../gameStateMachine.types';
+import { bindMinigame } from './bind';
+import type { MinigameSim, SimState } from './minigame.sim.types';
 import { applyOutcome } from './outcome';
 import type { Effect } from './outcome.types';
+import { LANDER_BINDING } from '@/minigames/mining-probe-lander/def';
 import { SIGNAL_JAMMER_BINDING } from '@/minigames/signal-jammer/def';
 
 const base: GameState = {
@@ -71,5 +74,101 @@ describe('a game that declares its outcomes', () => {
 
   it('loses with the Jammer def: the pirates take their toll', () => {
     expect(SIGNAL_JAMMER_BINDING.onLose(base)).toEqual({ ...base, gamePhase: 'PIRATE_LOSS' });
+  });
+});
+
+describe('the Lander declares its outcomes', () => {
+  const orbit = (safety: 'Safe' | 'Unsafe'): GameState => {
+    const [systemId, bodies] = Object.entries(base.universeBodies).find(([, list]) =>
+      list.some((body) => body.safety === safety)
+    ) ?? ['', []];
+    const body = bodies.find((candidate) => candidate.safety === safety);
+    return {
+      ...base,
+      currentLocationId: systemId,
+      selectedBodyId: body?.id ?? null,
+      gamePhase: 'MINIGAME',
+      miningElement: null,
+    };
+  };
+
+  it('wins onto the surface, raises the landing count and starts mining', () => {
+    const won = LANDER_BINDING.onWin(orbit('Safe'));
+    expect(won.gamePhase).toBe('LANDED_MINING');
+    expect(won.milestones.safeLandingsCount).toBe(base.milestones.safeLandingsCount + 1);
+    expect(won.miningElement).not.toBeNull();
+  });
+
+  it('loses back to orbit and pays more energy on an Unsafe body', () => {
+    const safe = LANDER_BINDING.onLose(orbit('Safe'));
+    const unsafe = LANDER_BINDING.onLose(orbit('Unsafe'));
+    expect(safe.gamePhase).toBe('ORBITING_BODY');
+    expect(base.currentEnergy - safe.currentEnergy).toBe(5);
+    expect(base.currentEnergy - unsafe.currentEnergy).toBe(10);
+  });
+
+  it('charges the Safe cost when no body is selected, and never below 0', () => {
+    const none = { ...orbit('Safe'), selectedBodyId: null, currentEnergy: 3 };
+    expect(LANDER_BINDING.onLose(none).currentEnergy).toBe(0);
+    expect(
+      applyOutcome({ ...none, currentEnergy: 40 }, [
+        { kind: 'ENERGY_BY_SAFETY', delta: { Safe: -7, Unsafe: -9 } },
+      ]).currentEnergy
+    ).toBe(33);
+  });
+
+  it('does not start mining when it is not landed or the body has nothing to mine', () => {
+    const orbiting = { ...orbit('Safe'), gamePhase: 'ORBITING_BODY' as const };
+    expect(applyOutcome(orbiting, [{ kind: 'DEFAULT_MINING_ELEMENT' }]).miningElement).toBeNull();
+  });
+});
+
+describe('a game that writes its ending by hand', () => {
+  interface Tick extends SimState {
+    readonly mode: 'RUN' | 'DONE';
+  }
+  const sim: MinigameSim<null, Tick, number> = {
+    maxSteps: 1,
+    inputBudget: { maxEvents: 1, arity: 1 },
+    transitions: [],
+    init: () => ({ mode: 'RUN', step: 0 }),
+    step: (_config, state) => ({ mode: 'DONE', step: state.step + 1 }),
+    isTerminal: (state) => state.mode === 'DONE',
+    isWin: (state) => state.mode === 'DONE',
+    decodeInput: () => null,
+    encodeInput: () => [],
+  };
+  const common = {
+    kind: 'SIGNAL_JAMMER',
+    phase: 'MINIGAME',
+    assistThreshold: 50,
+    archetype: 'ACTIVITY',
+    triggers: [],
+    traits: { cadence: 'IDLE', onBody: false, routeLocked: false, inTransitFamily: false },
+    sim,
+    params: [],
+    configFor: () => null,
+    solve: () => [],
+  } as const;
+
+  it('runs the onWin and onLose it was given', () => {
+    const bound = bindMinigame({
+      ...common,
+      onWin: (state) => ({ ...state, credits: state.credits + 1 }),
+      onLose: (state) => ({ ...state, credits: 0 }),
+    });
+    expect(bound.onWin(base).credits).toBe(base.credits + 1);
+    expect(bound.onLose(base).credits).toBe(0);
+  });
+
+  it('runs the effects it declared, and a presentation passes through', () => {
+    const bound = bindMinigame({
+      ...common,
+      outcomes: { win: [{ kind: 'CREDITS', delta: 5 }], lose: [] },
+      presentation: { title: 'Fake' },
+    });
+    expect(bound.onWin(base).credits).toBe(base.credits + 5);
+    expect(bound.onLose(base)).toBe(base);
+    expect(bound.presentation?.title).toBe('Fake');
   });
 });

@@ -1,7 +1,21 @@
 /** The one place an outcome changes the game: a closed list of effects, applied in order. */
+import { lookup } from '@/lib/records';
 import { bumpMilestone } from '../milestoneTracker';
+import { withDefaultMiningElement } from '../mining';
 import type { GameState } from '../gameStateMachine.types';
 import type { Effect } from './outcome.types';
+
+function bodySafety(state: GameState): 'Safe' | 'Unsafe' {
+  const body = lookup(state.universeBodies, state.currentLocationId)?.find(
+    (candidate) => candidate.id === state.selectedBodyId
+  );
+  return body?.safety ?? 'Safe';
+}
+
+const changeEnergy = (state: GameState, delta: number): GameState => ({
+  ...state,
+  currentEnergy: Math.min(state.maxEnergy, Math.max(0, state.currentEnergy + Math.trunc(delta))),
+});
 
 function applyEffect(state: GameState, effect: Effect): GameState {
   switch (effect.kind) {
@@ -10,13 +24,11 @@ function applyEffect(state: GameState, effect: Effect): GameState {
     case 'MILESTONE':
       return { ...state, milestones: bumpMilestone(state.milestones, effect.counter) };
     case 'ENERGY':
-      return {
-        ...state,
-        currentEnergy: Math.min(
-          state.maxEnergy,
-          Math.max(0, state.currentEnergy + Math.trunc(effect.delta))
-        ),
-      };
+      return changeEnergy(state, effect.delta);
+    case 'ENERGY_BY_SAFETY':
+      return changeEnergy(state, effect.delta[bodySafety(state)]);
+    case 'DEFAULT_MINING_ELEMENT':
+      return withDefaultMiningElement(state);
     case 'CREDITS':
       return { ...state, credits: Math.max(0, state.credits + Math.trunc(effect.delta)) };
   }

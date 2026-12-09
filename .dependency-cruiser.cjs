@@ -86,7 +86,6 @@ module.exports = {
           '^src/minigames/index\.ts$',
           '^src/game/',
           '^src/minigames/.+/def\.ts$',
-          '^src/engine/gameStateMachine\.lander\.ts$',
           '^src/minigames/.+/ui/(LanderContainer|PirateEncounterContainer)\.tsx$',
         ],
       },

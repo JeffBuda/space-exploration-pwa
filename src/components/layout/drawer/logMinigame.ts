@@ -1,5 +1,5 @@
 /** Log lines of a game whose def declares them, read from the kind the entry's state diff names. */
-import { made, type DescribedEntry } from './logMessageParts';
+import { bodyName, made, type DescribedEntry } from './logMessageParts';
 import type { LogNames, RawLogEntry } from './logTypes';
 import type { MinigameLogText } from '@/engine/minigames/outcome.types';
 
@@ -25,7 +25,9 @@ function textOf(entry: RawLogEntry, names: LogNames, side: 'prev' | 'next') {
   return kind === undefined ? undefined : names.minigameLog?.(kind);
 }
 
-const fill = (template: string, dest: string): string => template.split('{dest}').join(dest);
+function fill(template: string, entry: RawLogEntry, names: LogNames, dest = ''): string {
+  return template.split('{dest}').join(dest).split('{body}').join(bodyName(entry, names));
+}
 
 const line = (text: MinigameLogText, message: string): DescribedEntry =>
   made(text.category, message);
@@ -37,7 +39,7 @@ export function describeGameEntered(
   dest: string
 ): DescribedEntry | undefined {
   const text = textOf(entry, names, 'next');
-  return text && line(text, fill(text.entered, dest));
+  return text && line(text, fill(text.entered, entry, names, dest));
 }
 
 /** The game ended in a win and the ship goes on with its hop. */
@@ -47,7 +49,9 @@ export function describeGameResumed(
   dest: string
 ): DescribedEntry | undefined {
   const text = textOf(entry, names, 'prev');
-  return text && line(text, fill(text.resumed, dest));
+  return text?.resumed === undefined
+    ? undefined
+    : line(text, fill(text.resumed, entry, names, dest));
 }
 
 /** A submitted run was judged. */
@@ -58,7 +62,7 @@ export function describeGameResult(
   const text = textOf(entry, names, 'prev');
   const won = sideOf(entry, 'next')?.lastResult?.won;
   if (!text || typeof won !== 'boolean') return undefined;
-  return line(text, won ? text.won : text.lost);
+  return line(text, fill(won ? text.won : text.lost, entry, names));
 }
 
 /** The d100 alternative was taken. */
