@@ -84,6 +84,15 @@ describe('composition root rules', () => {
     );
   });
 
+  it('lets only the composition root import the registry', () => {
+    const registry = 'src/engine/minigames/registry.ts';
+    expect(violates('registry-only-from-game', 'src/lib/universe.ts', registry)).toBe(true);
+    expect(violates('registry-only-from-game', 'src/hooks/useFoo.ts', registry)).toBe(true);
+    expect(violates('registry-only-from-game', 'src/game/gameReducer.ts', registry)).toBe(false);
+    expect(violates('registry-only-from-game', 'src/test/oracles.ts', registry)).toBe(false);
+    expect(violates('registry-only-from-game', 'src/lib/x.test.ts', registry)).toBe(false);
+  });
+
   it('stops the engine from importing the composition root, except in tests', () => {
     expect(
       violates('engine-not-game', 'src/engine/gameStateMachine.ts', 'src/game/gameReducer.ts')

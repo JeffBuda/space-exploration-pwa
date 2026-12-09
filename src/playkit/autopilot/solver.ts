@@ -3,7 +3,6 @@ import { lookup } from '@/lib/records';
 import type { GameAction, GamePhase } from '@/engine/gameStateMachine';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import { miningCycleSeconds } from '@/engine/mining';
-import { MINIGAMES } from '@/engine/minigames/registry';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { bestHintTarget, bestLocalBody, nearestUnscanned } from './advisor';
 import { contractGoal } from './contractRules';
@@ -26,14 +25,14 @@ import {
   SURPLUS_SWEEP_UNITS,
   sweepWanted,
 } from './trading';
-import type { Decision, KnownMap } from './types';
+import type { Decision, KnownMap, MinigameOracles } from './types';
 
 export interface AutopilotStep {
   readonly decision: Decision;
   readonly memory: AutopilotMemory;
 }
 
-type Decider = (state: GameState, memory: AutopilotMemory) => Decision;
+type Decider = (state: GameState, memory: AutopilotMemory, oracles: MinigameOracles) => Decision;
 
 function bodiesHere(state: GameState): readonly CelestialBody[] {
   return state.universeBodies[state.currentLocationId] ?? [];
@@ -235,18 +234,28 @@ function decidePirateLoss(state: GameState): Decision {
 }
 
 /** Submit the minigame oracle's winning log: it keeps the cargo and costs nothing. */
-function decideJammer(state: GameState): Decision {
+function decideJammer(
+  state: GameState,
+  _memory: AutopilotMemory,
+  oracles: MinigameOracles
+): Decision {
   const { active } = state.minigames;
   if (!active) return decide({ type: 'PIRATE_BREACH' }, 'no minigame is active: yield');
-  const log = MINIGAMES[active.kind].solve(active.key);
+  const log = oracles.solve(active.kind, active.key);
+  if (!log) return decide({ type: 'PIRATE_BREACH' }, 'no oracle for this game: yield');
   return decide({ type: 'MINIGAME_SUBMIT', payload: { log } }, 'jam the pirate signal');
 }
 
 /** Fly the oracle's winning landing: the probe touches down on a pad and mining can start. */
-function decideLander(state: GameState): Decision {
+function decideLander(
+  state: GameState,
+  _memory: AutopilotMemory,
+  oracles: MinigameOracles
+): Decision {
   const { active } = state.minigames;
   if (!active) return decide({ type: 'ADVANCE_LANDING' }, 'start the landing run');
-  const log = MINIGAMES[active.kind].solve(active.key);
+  const log = oracles.solve(active.kind, active.key);
+  if (!log) return decide({ type: 'ABORT_LANDING' }, 'no oracle for this game: abort the descent');
   return decide({ type: 'MINIGAME_SUBMIT', payload: { log } }, 'land the mining probe');
 }
 
@@ -281,7 +290,11 @@ function memoryAfter(memory: AutopilotMemory, action: GameAction): AutopilotMemo
 }
 
 /** The next action for `state`, and the memory to pass to the following call. */
-export function solveNextAction(state: GameState, memory: AutopilotMemory): AutopilotStep {
-  const decision = PHASE_DECIDERS[state.gamePhase](state, memory);
+export function solveNextAction(
+  state: GameState,
+  memory: AutopilotMemory,
+  oracles: MinigameOracles
+): AutopilotStep {
+  const decision = PHASE_DECIDERS[state.gamePhase](state, memory, oracles);
   return { decision, memory: memoryAfter(memory, decision.action) };
 }

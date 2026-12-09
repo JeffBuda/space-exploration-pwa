@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MINIGAME_GOLDEN_HASH, minigameGolden } from './minigameGolden';
+import { minigameGolden } from '@/game/minigameGolden';
+import { MINIGAME_GOLDEN_HASH } from './minigameGolden';
 
 describe('minigame golden hash', () => {
   it('is stable across runs', () => {

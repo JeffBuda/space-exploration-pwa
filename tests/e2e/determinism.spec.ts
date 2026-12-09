@@ -13,7 +13,7 @@ async function bundleProbe(): Promise<string> {
       write: false,
       minify: false,
       lib: {
-        entry: path.resolve('src/lib/minigameGolden.ts'),
+        entry: path.resolve('src/game/minigameGolden.ts'),
         name: 'MinigameProbe',
         formats: ['iife'],
       },

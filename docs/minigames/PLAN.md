@@ -35,8 +35,8 @@ Status values: `PLANNED`, `IN PROGRESS`, `DRAFT` (Draft PR open), `DONE` (merged
 | A6  | Coverage ratchets                                  | `mg/a6-coverage-ratchets`     | A5         | DRAFT   | #129 |
 | A7  | Golden guard and `minigames:check`                 | `mg/a7-golden-and-check`      | A6         | DRAFT   | #130 |
 | B1  | Thread the registry                                | `mg/b1-thread-registry`       | A7         | DRAFT   | #131 |
-| B2  | Composition root `src/game/`                       | `mg/b2-composition-root`      | B1         | DRAFT   |      |
-| B3  | Engine without games                               | `mg/b3-engine-without-games`  | B2         | PLANNED |      |
+| B2  | Composition root `src/game/`                       | `mg/b2-composition-root`      | B1         | DRAFT   | #132 |
+| B3  | Engine without games                               | `mg/b3-engine-without-games`  | B2         | DRAFT   |      |
 | B4  | Move the sims                                      | `mg/b4-move-sims`             | B3         | PLANNED |      |
 | B5  | Move the UI                                        | `mg/b5-move-ui`               | B4         | PLANNED |      |
 | B6  | Flip lint, depcruise, knip, Stryker scopes         | `mg/b6-flip-scopes`           | B5         | PLANNED |      |

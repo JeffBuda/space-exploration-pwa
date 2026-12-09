@@ -3,6 +3,7 @@ import { walk } from '@/test/autopilotWalk';
 import { rankDestinations } from './advisor';
 import { pursuableStops } from './contractRules';
 import { createAutopilotMemory, rememberContract } from './memory';
+import { ORACLES } from '@/test/oracles';
 import { solveNextAction } from './solver';
 
 describe('advisor and autopilot share one decision rule', () => {
@@ -52,7 +53,9 @@ describe('autopilot memory', () => {
       '136',
       (state) => {
         const memory = createAutopilotMemory();
-        expect(solveNextAction(state, memory)).toEqual(solveNextAction(state, memory));
+        expect(solveNextAction(state, memory, ORACLES)).toEqual(
+          solveNextAction(state, memory, ORACLES)
+        );
       },
       150
     );
