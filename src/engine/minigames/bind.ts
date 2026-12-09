@@ -22,6 +22,7 @@ import { applyOutcome } from './outcome';
 import type { MinigameOutcomes, MinigamePresentation } from './outcome.types';
 import { resolveParams, type ParamSpec } from './params';
 import { normalizeLog, replay, replayTo } from './replay';
+import { checkSim, type CheckOptions, type Violation } from './simChecks';
 
 const ASSIST_SALT = 907;
 
@@ -109,6 +110,8 @@ export interface MinigameBinding {
   ) => MinigameVerdict;
   /** A winning log for the attempt `key` under `setup`. */
   readonly solve: (key: string, setup?: RunSetup) => MinigameLog;
+  /** The sim-contract violations of the attempt `key` under `setup` (none for a sound game); the oracle plays it. */
+  readonly check: (key: string, setup?: RunSetup, options?: CheckOptions) => readonly Violation[];
   /** The deterministic, attempt-salted d100 assist roll. */
   readonly assistRoll: (key: string) => AssistRoll;
 }
@@ -157,6 +160,10 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
       }));
       const { steps } = replayTo(sim, config, { steps: sim.maxSteps, events }, sim.maxSteps);
       return { steps, events };
+    },
+    check: (key, setup, options = { expectWin: true }) => {
+      const config = def.configFor(key, resolveParams(def.params, setup?.params), setup?.course);
+      return checkSim(sim, config, def.solve(config), options);
     },
     assistRoll: (key) => {
       const roll = randomIntInclusive(createScopedRng(`${key}::assist`, ASSIST_SALT), 1, 100);
