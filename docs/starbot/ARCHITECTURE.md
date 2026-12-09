@@ -34,7 +34,7 @@ flowchart BT
 | `src/minigames` (UI)   | Game views, the generic host, the sandbox, the debug panel, the log export.  | Import another game or the reducer.                                                                                |
 | `src/lib`              | Shared helpers and constants that do not depend on the engine.               | Import hooks or components.                                                                                        |
 
-This table is the target design (D-039). Today `src/playkit` holds only `autopilot` (D-030) and `src/starbot` does not exist. W3 adds the StarBot folders. `src/game` (PR B2) and the game slices in `src/minigames`, UI included (PRs B4 and B5), exist (`docs/minigames/ARCHITECTURE_REVIEW.md`, section 10).
+This table is the target design (D-039). Today `src/playkit` holds only `autopilot` (D-030) and `src/starbot` does not exist. W3 adds the StarBot folders. `src/game` (PR B2) and the game slices in `src/minigames`, UI included (PRs B4 and B5), exist (D-039 to D-042).
 
 ### How playkit and starbot reach minigames
 
@@ -103,7 +103,7 @@ Risk classes: `read` runs at once. `navigate` runs after a short echo. `spend` a
 
 ## Arcade minigames
 
-The mechanics are in `docs/minigames/ARCHITECTURE_REVIEW.md`, sections 6.1 to 6.10. This section holds what the StarBot layers need.
+The mechanics are in the code and in `.claude/skills/new-minigame/SKILL.md`. This section holds what the StarBot layers need.
 
 ### The game model (D-031 to D-034, D-039)
 
@@ -114,7 +114,7 @@ The mechanics are in `docs/minigames/ARCHITECTURE_REVIEW.md`, sections 6.1 to 6.
 - A game is a `MinigameDef`. `MINIGAME_DEFS` lists every def, and `src/game/gameReducer.ts` builds the reducer from that list. Until the `MinigameDef` port lands (wave C), `bindMinigame` and `MINIGAME_DEFS` in `src/minigames/index.ts` play that part. `src/minigames/index.test.ts` runs the shared contract suite on each game (D-033, D-034).
 - Entering a minigame burns an attempt per lane. The key `seed::kind::lane::attempt` seeds the config and the assist roll. A practice run burns none (D-043).
 - The golden hash changes when any verdict changes. Treat that as a review signal. A change needs a new row in `DECISIONS.md` in the same PR (GRD-055).
-- The generated diagram is `docs/minigames/TRANSITIONS.md`.
+- Each sim lists its transitions in its `transitions` array; read the sim for the diagram.
 
 ### Phases and triggers (D-040)
 

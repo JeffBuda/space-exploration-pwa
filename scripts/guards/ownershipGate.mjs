@@ -1,17 +1,13 @@
-import { existsSync } from 'node:fs';
-import { git, matchesAny } from './shared.mjs';
-import { HANDOFF_DIR, MINIGAME_HANDOFF_DIR } from './handoffLint.mjs';
-import { parseHandoff } from './handoffFile.mjs';
+import { git, matchesAny, toLf } from './shared.mjs';
+import { HANDOFF_DIR } from './handoffLint.mjs';
+import { parseFrontMatter } from './handoffFile.mjs';
 
-export const ALWAYS_ALLOWED = ['docs/starbot/**', 'docs/minigames/**', 'docs/CODEBASE_SNAPSHOT.md'];
+export const ALWAYS_ALLOWED = ['docs/starbot/**', 'docs/CODEBASE_SNAPSHOT.md'];
 
 export function handoffOfBranch(branch) {
   const starbot = /^w(\d+)\//.exec(branch);
-  if (starbot) return { id: `W${starbot[1]}`, file: `${HANDOFF_DIR}/W${starbot[1]}.md` };
-  const minigame = /^mg\/([a-z])(\d+)-/.exec(branch);
-  if (!minigame) return null;
-  const id = `${minigame[1].toUpperCase()}${minigame[2]}`;
-  return { id, file: `${MINIGAME_HANDOFF_DIR}/${id}.md` };
+  if (!starbot) return null;
+  return { id: `W${starbot[1]}`, file: `${HANDOFF_DIR}/W${starbot[1]}.md` };
 }
 
 export function filesOutsideOwnership(changedFiles, owns, mustNotTouch = []) {
@@ -23,11 +19,20 @@ export function filesOutsideOwnership(changedFiles, owns, mustNotTouch = []) {
   );
 }
 
+/** The handoff as the base branch has it: a PR cannot widen the scope it is judged by. */
+function handoffOnBase(base, file) {
+  try {
+    return parseFrontMatter(toLf(git(['show', `${base}:${file}`])));
+  } catch {
+    return undefined;
+  }
+}
+
 export function runOwnershipGate({ branch, base }) {
   const target = handoffOfBranch(branch);
   if (target === null) return [];
-  if (!existsSync(target.file)) return [`branch ${branch} has no ${target.file}`];
-  const handoff = parseHandoff(target.file);
+  const handoff = handoffOnBase(base, target.file);
+  if (handoff === undefined) return [`branch ${branch} has no ${target.file} on ${base}`];
   const changed = git(['diff', '--name-only', `${base}...HEAD`])
     .split('\n')
     .filter((file) => file !== '');

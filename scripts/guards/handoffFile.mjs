@@ -1,5 +1,3 @@
-import { readText } from './shared.mjs';
-
 export const REQUIRED_KEYS = ['workstream', 'branch', 'depends_on', 'owns', 'must_not_touch'];
 
 export const REQUIRED_SECTIONS = [
@@ -11,8 +9,7 @@ export const REQUIRED_SECTIONS = [
   'Stop and ask when',
 ];
 
-export const branchPrefixOf = (id) =>
-  id.startsWith('W') ? `w${id.slice(1)}/` : `mg/${id.toLowerCase()}-`;
+export const branchPrefixOf = (id) => `w${id.slice(1)}/`;
 
 function parseValue(raw) {
   const value = raw.trim();
@@ -70,8 +67,6 @@ function keyValueOf(line) {
 function isKeyLetter(ch) {
   return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
 }
-
-export const parseHandoff = (file) => parseFrontMatter(readText(file));
 
 export function lintHandoff(name, text) {
   const data = parseFrontMatter(text);

@@ -76,7 +76,7 @@ Pure questions, explanations and read-only investigations do not trigger this.
 
 StarBot (the Ship Co-Pilot chat), `src/playkit/`, and the tick and save code follow a documented plan. Before you change them, read `docs/starbot/README.md`, then `DECISIONS.md` and `PLAN.md`. Do not reverse a decision without adding a new row to `DECISIONS.md`.
 
-Layering for the StarBot code: `engine` types and constants → `src/playkit/` → `src/starbot/` → hooks → components. The minigame code follows `docs/minigames/README.md`: `engine` port → `src/minigames/` slices → `src/game/` composition root → hooks → components, and `playkit` and `starbot` never import `src/minigames` or `src/game`. `playkit` and `starbot` are pure (no React, `Date`, timers, storage, `Math.random`, or npm package). `starbot` never imports the reducer or `lib/persistence`; its only write path is `dispatch(action)`. ESLint and `depcruise` enforce this.
+Layering for the StarBot code: `engine` types and constants → `src/playkit/` → `src/starbot/` → hooks → components. The minigame code follows the `new-minigame` skill (`.claude/skills/new-minigame/SKILL.md`): `engine` port → `src/minigames/` slices → `src/game/` composition root → hooks → components, and `playkit` and `starbot` never import `src/minigames` or `src/game`. `playkit` and `starbot` are pure (no React, `Date`, timers, storage, `Math.random`, or npm package). `starbot` never imports the reducer or `lib/persistence`; its only write path is `dispatch(action)`. ESLint and `depcruise` enforce this.
 
 ## Comment Policy
 
@@ -123,10 +123,10 @@ src/
 │   ├── gameStateMachine*.ts  # Reducer, types, handlers (transitions, orbits)
 │   ├── universeGenerator.ts  # Seeded universe: systems, lanes (incl. pirated lanes), bodies
 │   ├── mining.ts / pirates.ts # Extraction timer; pirate lane + toll rules
-│   ├── minigames/    # The game-blind minigame port: bind, run, replay, sim and log types (see docs/minigames/README.md)
+│   ├── minigames/    # The game-blind minigame port: bind, run, replay, sim and log types (see the new-minigame skill)
 │   ├── routeEngine.ts, starMapDiscovery.ts, offlineProgression.ts, stateLogger.ts, …
 │   └── *.test.ts     # Engine tests, incl. endgameSimulation.test.ts (headless full playthrough)
-├── minigames/        # One slice per game: types, sim, def, constants, ui/ (see docs/minigames/README.md); index.ts lists the games
+├── minigames/        # One slice per game: types, sim, def, constants, ui/; index.ts lists the games (see the new-minigame skill)
 ├── game/             # Composition root: builds the reducer from the engine and the games
 ├── playkit/          # Framework-free read models and the autopilot (see docs/starbot/)
 ├── components/

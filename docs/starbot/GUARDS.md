@@ -31,7 +31,7 @@ Run `npm run guards -- --base=origin/<base branch>`. CI runs the same command in
 - Ratchet: counts `eslint-disable`, `@ts-*` suppressions, `as` casts, and `!` assertions in `src` (not tests or stories). The count must not rise above `scripts/guards/ratchet-baseline.json`. After you remove some, run `npm run guards -- --update-ratchet` and commit the lower numbers.
 - Comment policy: in `src/playkit` and `src/starbot`, no `TODO`, `FIXME`, `XXX`, no history comments, and at most 12% comment lines in a file that has four or more.
 - Handoff lint: every `handoff/W*.md` has the front matter keys and the six sections.
-- Ownership gate: a branch `wN/...` may change only the files in `owns` of `handoff/WN.md`, plus `docs/starbot/**` and `docs/CODEBASE_SNAPSHOT.md`. A file in `must_not_touch` is refused. Other branches skip this check. Minigame PR P1 extends the gate to branches `mg/<id>-<slug>` and to `docs/minigames/handoff/*.md` (GRD-056).
+- Ownership gate: a branch `wN/...` may change only the files in `owns` of `handoff/WN.md`, plus `docs/starbot/**` and `docs/CODEBASE_SNAPSHOT.md`. A file in `must_not_touch` is refused. The gate reads the handoff from the base branch, so a PR cannot widen its own `owns`. Other branches skip this check.
 
 `eslint-plugin-vitest` found problems in old tests. Rules that need old tests to change (`no-conditional-expect`) apply only to new layers. Two empty tests were deleted.
 
@@ -65,17 +65,19 @@ The announcement-budget test of GRD-038 arrives with the `Announcer` in W10 (A11
 
 ## Tier M: minigame layers (minigame plan)
 
-These guards come from the minigame plan (`docs/minigames/ARCHITECTURE_REVIEW.md`, section 7, shown as G-nn). They keep game code and StarBot code apart. The WS column names the minigame PR that adds each guard.
+These guards come from the minigame program (G-nn ids are from its review, kept in git history). They keep game code and StarBot code apart. The WS column names the program PR that added each guard.
 
-| ID      | Guard                                                                                                                             | Status  | WS       |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------- | ------- | -------- |
-| GRD-050 | `playkit` and `starbot` cannot import `src/minigames` or `src/game`. Same ESLint and depcruise mechanism as GRD-010 (G-12).       | PLANNED | MG:B6    |
-| GRD-051 | `src/engine` cannot import `src/minigames`. The engine suites also pass with an empty game registry (G-12, G-14).                 | PLANNED | MG:B3,B6 |
-| GRD-052 | The determinism bans and the purity bans of GRD-012 cover the sim, def, and oracle files and `kit/` (G-01, G-02).                 | PLANNED | MG:A2    |
-| GRD-053 | The comment-policy check covers new files in `src/minigames` and `src/game`. Moved files get an exemption list that only shrinks. | PLANNED | MG:B6    |
-| GRD-054 | `COMMANDS.md` also lists the `mg` commands of every registered game. Each param has an example that parses back (G-19).           | PLANNED | MG:E1    |
-| GRD-055 | A change of `MINIGAME_GOLDEN_HASH` needs a new row in `DECISIONS.md` in the same PR (G-10).                                       | PLANNED | MG:A7    |
-| GRD-056 | The handoff lint and the ownership gate also read `docs/minigames/handoff/*.md` and branches `mg/<id>-<slug>`.                    | PLANNED | MG:P1    |
+| ID      | Guard                                                                                                                                              | Status  | WS       |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------- |
+| GRD-050 | `playkit` and `starbot` cannot import `src/minigames` or `src/game`. Same ESLint and depcruise mechanism as GRD-010 (G-12).                        | DONE    | MG:B6    |
+| GRD-051 | `src/engine` cannot import `src/minigames`. The engine suites also pass with an empty game registry (G-12, G-14).                                  | DONE    | MG:B3,B6 |
+| GRD-052 | The determinism bans and the purity bans of GRD-012 cover the sim, def, and oracle files and `kit/` (G-01, G-02).                                  | DONE    | MG:A2    |
+| GRD-053 | The comment-policy check covers new files in `src/minigames` and `src/game`. Moved files get an exemption list that only shrinks.                  | PLANNED | MG:B6    |
+| GRD-054 | `COMMANDS.md` also lists the `mg` commands of every registered game. Each param has an example that parses back (G-19).                            | PLANNED | MG:E1    |
+| GRD-055 | A change of `MINIGAME_GOLDEN_HASH` needs a new row in `DECISIONS.md` in the same PR (G-10).                                                        | DONE    | MG:A7    |
+| GRD-056 | A game PR (`game/<slug>`, or any PR that edits a game slice) changes only that game, its story and its registration lines (D-051).                 | DONE    | MG:scope |
+| GRD-057 | CI runs the scope guard from the base branch, and the ownership gate reads `owns` from the base, so a PR cannot widen its own scope.               | DONE    | MG:scope |
+| GRD-058 | A game whose own code throws cannot stop the reducer or hide the assist: the run settles by the d100 roll (`FAULT`) and the screen shows a notice. | DONE    | MG:scope |
 
 ## Comment policy (applies to new and changed code)
 

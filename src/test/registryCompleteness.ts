@@ -14,8 +14,6 @@ export interface RegistryParts {
   readonly uis: Readonly<Record<string, MinigameUi | undefined>>;
   /** The source text of every story file under `src/stories/03-Minigames`. */
   readonly storySources: readonly string[];
-  /** The kinds that have a brief in `docs/minigames/briefs`, by the id in its front matter. */
-  readonly briefIds: ReadonlySet<string>;
   /** The Debug tab's sections. */
   readonly debugGames: readonly MinigameDebugGame[];
 }
@@ -44,7 +42,6 @@ export function findRegistryGaps(parts: RegistryParts): readonly string[] {
     if (!parts.storySources.some((source) => source.includes(`sandboxStories('${kind}'`))) {
       gaps.push(`${kind}: no Playable story (sandboxStories) in src/stories/03-Minigames`);
     }
-    if (!parts.briefIds.has(kind)) gaps.push(`${kind}: no brief in docs/minigames/briefs`);
     if (!parts.debugGames.some((game) => game.kind === kind)) {
       gaps.push(`${kind}: no Debug tab section, so no export button`);
     }

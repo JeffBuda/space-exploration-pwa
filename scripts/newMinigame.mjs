@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * `npm run new:minigame -- <ID> ["Title"]` scaffolds a playable minigame (a tap-the-beacon starter)
- * with its slice, tests, story and brief, adds it to the three places that list games, records
+ * with its slice, tests and story, adds it to the three places that list games, records
  * its fixture and the golden hash, and adds the decision row. The result passes
  * `npm run minigames:check` with no hand edit; replace the starter rules with the real game.
  */
@@ -432,42 +432,6 @@ export const Playable = SANDBOX.playable;
 export const AutoplayOracle = SANDBOX.autoplay;
 `;
 
-const BRIEF = `---
-id: __ID__
-archetype: ACTIVITY
-trigger: none
-assistThreshold: 50
-maxSteps: 360
-inputBudget: 2048
-win: Returns the ship to the star system hub.
-lose: Returns the ship to the star system hub.
----
-
-## Idea
-
-Starter game from the generator: tap the beacon the needed number of times before the six-second window closes. Replace this paragraph with what the player does and why it is fun for 30 seconds.
-
-## Input
-
-One tap on the button logs one input event, \`[1]\`, for the next step. A tap sooner than the seeded gap after the last counted one is ignored.
-
-## Win and lose
-
-Enough counted taps win; the window closing loses. Either way the ship returns to the star system hub. Replace this with the real consequence in the economy or route.
-
-## Assist
-
-The d100 alternative is in the action dock from the first frame and costs nothing; a roll of 50 or more wins.
-
-## Accessibility statement
-
-The tap button is a real button, reachable by keyboard and screen reader. The tap count is a polite live region that changes only when a tap counts; the time left changes once a second. The starter has no motion.
-
-## Tuning
-
-- \`tapsNeeded\`: default 4, minimum 1, maximum 8.
-`;
-
 export function renderGame(names) {
   const files = Object.fromEntries(
     Object.entries(TEMPLATES).map(([path, text]) => [
@@ -476,7 +440,6 @@ export function renderGame(names) {
     ])
   );
   files[`src/stories/03-Minigames/${names.P}.stories.tsx`] = fill(STORY, names);
-  files[`docs/minigames/briefs/${names.ID}.md`] = fill(BRIEF, names);
   return files;
 }
 
@@ -506,17 +469,11 @@ export function addToList(source, names) {
   );
 }
 
-/** The UI list with the game's UI added. */
+/** The UI list with the game's UI added; its code loads when the game first opens. */
 export function addToUiList(source, names) {
-  const withImport = once(
-    source,
-    '\nexport { describeLostLanding }',
-    `import { ${names.ID}_UI } from '@/minigames/${names.SLUG}/ui/${names.c}Ui';\n`,
-    'before'
-  );
-  return withImport.replace(
+  return source.replace(
     /(MINIGAME_UIS[^{]*\{\n[\s\S]*?)(\n\};)/,
-    `$1\n  ${names.ID}: ${names.ID}_UI,$2`
+    `$1\n  ${names.ID}: lazyMinigameUi(() =>\n    import('@/minigames/${names.SLUG}/ui/${names.c}Ui').then((module) => module.${names.ID}_UI)\n  ),$2`
   );
 }
 
@@ -566,7 +523,6 @@ function main(argv) {
   edit('src/minigames/ui.index.ts', (source) => addToUiList(source, names));
   npx(['vitest', 'run', 'src/minigames/fixtures.record.test.ts'], { RECORD_FIXTURE: id });
   npx(['vitest', 'run', 'src/lib/minigameGolden.test.ts'], { UPDATE_GOLDEN: '1' });
-  npx(['vitest', 'run', 'src/minigames/index.test.ts'], { UPDATE_DOCS: '1' });
   edit('docs/starbot/DECISIONS.md', (source) =>
     addDecisionRow(source, names, new Date().toISOString().slice(0, 10))
   );
@@ -579,7 +535,6 @@ function main(argv) {
     'src/minigames/ui.index.ts',
     'src/engine/minigames/minigame.types.ts',
     'src/lib/minigameGolden.ts',
-    'docs/minigames',
     'docs/starbot/DECISIONS.md',
   ]);
   process.stdout.write(

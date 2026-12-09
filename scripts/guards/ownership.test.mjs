@@ -9,18 +9,10 @@ describe('handoffOfBranch', () => {
     });
   });
 
-  it('maps an mg branch to its minigame handoff', () => {
-    expect(handoffOfBranch('mg/a1-persistence-roundtrip')).toEqual({
-      id: 'A1',
-      file: 'docs/minigames/handoff/A1.md',
-    });
-    expect(handoffOfBranch('mg/c10-practice-mode')?.id).toBe('C10');
-  });
-
   it('returns null for any other branch', () => {
     expect(handoffOfBranch('main')).toBeNull();
     expect(handoffOfBranch('feature/w2/x')).toBeNull();
-    expect(handoffOfBranch('mg/no-id-here')).toBeNull();
+    expect(handoffOfBranch('mg/a1-old-program-branch')).toBeNull();
   });
 });
 
@@ -35,10 +27,6 @@ describe('filesOutsideOwnership', () => {
       'docs/CODEBASE_SNAPSHOT.md',
     ];
     expect(filesOutsideOwnership(changed, owns)).toEqual([]);
-  });
-
-  it('allows the minigame docs for any owner', () => {
-    expect(filesOutsideOwnership(['docs/minigames/PLAN.md'], owns)).toEqual([]);
   });
 
   it('returns files that are not owned', () => {

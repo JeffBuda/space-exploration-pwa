@@ -7,23 +7,15 @@ import { MINIGAME_UIS } from '@/minigames/ui.index';
 import { findRegistryGaps, type RegistryParts } from '@/test/registryCompleteness';
 
 const STORIES = 'src/stories/03-Minigames';
-const BRIEFS = 'docs/minigames/briefs';
 
 const storySources = readdirSync(STORIES)
   .filter((name) => name.endsWith('.stories.tsx'))
   .map((name) => readFileSync(join(STORIES, name), 'utf8'));
 
-const briefIds = new Set(
-  readdirSync(BRIEFS)
-    .filter((name) => name.endsWith('.md') && !name.startsWith('_'))
-    .map((name) => /^id:\s*(\S+)/m.exec(readFileSync(join(BRIEFS, name), 'utf8'))?.[1] ?? '')
-);
-
 const REAL: RegistryParts = {
   bindings: MINIGAME_DEFS,
   uis: MINIGAME_UIS,
   storySources,
-  briefIds,
   debugGames: minigameDebugGames({}),
 };
 
@@ -58,12 +50,6 @@ describe('a missing piece fails by name', () => {
     const without = storySources.map((source) => source.replace(`sandboxStories('${kind}'`, ''));
     expect(gapsWith({ storySources: without })).toEqual([
       'SIGNAL_JAMMER: no Playable story (sandboxStories) in src/stories/03-Minigames',
-    ]);
-  });
-
-  it('names a missing brief', () => {
-    expect(gapsWith({ briefIds: new Set() })).toEqual([
-      'SIGNAL_JAMMER: no brief in docs/minigames/briefs',
     ]);
   });
 
