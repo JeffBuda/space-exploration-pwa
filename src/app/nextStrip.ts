@@ -24,7 +24,7 @@ export interface StripHandlers {
   readonly selectHubBody: (bodyId: string) => void;
 }
 
-function namesOf(state: GameState): ObjectiveNames {
+export function namesOf(state: GameState): ObjectiveNames {
   return {
     node: (nodeId) => lookup(state.universeNodes, nodeId)?.name ?? nodeId,
     body: (bodyId) =>

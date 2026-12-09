@@ -3,6 +3,7 @@ import { StatusBadge } from '@/components/elements/StatusBadge';
 import { CargoHoldList } from '@/components/game/CargoHoldList';
 import { PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from '@/engine/constants';
 import type { AssistRoll } from '@/engine/minigames/minigame.types';
+import type { LossTeaching } from '@/lib/pirateTeaching';
 import { ShieldAlert, HeartPulse } from 'lucide-react';
 
 export interface PirateLossScreenProps {
@@ -10,6 +11,8 @@ export interface PirateLossScreenProps {
   hasEmptyHold?: boolean;
   /** Set when the player took the d100 skip and lost the roll. */
   skipRoll?: AssistRoll;
+  /** The lane now marked ☠ on the chart, and what to do next. */
+  teaching?: LossTeaching;
 }
 
 function D100Result({ skipRoll }: { skipRoll: AssistRoll }) {
@@ -18,6 +21,19 @@ function D100Result({ skipRoll }: { skipRoll: AssistRoll }) {
       d100 roll: <span className="font-mono font-bold">{skipRoll.roll}</span> (needed{' '}
       {skipRoll.threshold}+)
     </p>
+  );
+}
+
+/** What to remember from the loss: the lane is marked, and the one next step. */
+function LossLessons({ teaching }: { teaching: LossTeaching }) {
+  return (
+    <div className="w-full space-y-1 rounded-lg border border-border bg-muted/30 p-3 text-sm">
+      {teaching.laneLine ? <p className="font-semibold text-danger">{teaching.laneLine}</p> : null}
+      <p className="text-secondary-foreground">
+        <span className="font-semibold text-foreground">Next:</span> {teaching.nextStep.title} ·{' '}
+        {teaching.nextStep.detail}
+      </p>
+    </div>
   );
 }
 
@@ -30,6 +46,7 @@ export function PirateLossScreen({
   stolenCargo = [],
   hasEmptyHold = false,
   skipRoll,
+  teaching,
 }: PirateLossScreenProps) {
   // Empty hold → thruster-damage energy penalty (clamped at 0 by the reducer).
   // Non-empty hold → cargo stolen; no energy penalty.
@@ -67,6 +84,7 @@ export function PirateLossScreen({
           <p className="font-mono font-bold text-danger">-{damage} EN Thruster Damage</p>
         </div>
       ) : null}
+      {teaching ? <LossLessons teaching={teaching} /> : null}
     </div>
   );
 }

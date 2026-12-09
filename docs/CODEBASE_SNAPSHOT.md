@@ -19,7 +19,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/app/mapNodeView.ts`
 - `src/app/nextStrip.ts`
 - `src/app/objectiveCopy.ts`
-- `src/app/PirateEncounterContainer.tsx`
+- `src/app/pirateView.ts`
 - `src/app/portHub.ts`
 - `src/app/renderDiscoveryReveal.tsx`
 - `src/app/renderPhases.tsx`
@@ -281,6 +281,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/periodicPosition.ts`
 - `src/lib/persistence.ts`
 - `src/lib/phaseLabels.ts`
+- `src/lib/pirateTeaching.ts`
 - `src/lib/probeView.ts`
 - `src/lib/pwaManifest.ts`
 - `src/lib/pwaUpdateStore.ts`

@@ -671,6 +671,7 @@ export const PirateEncounter: Story = {
     >
       {() => (
         <PirateScreen
+          stakes="Lose 1 × Gold — half of your most valuable stack"
           wave={{ frequencyHz: 3.2, periodMs: 550 }}
           tuning={{ frequencyHz: 2.9, periodMs: 500, engaged: true }}
           locks={{ frequency: true, period: false }}
@@ -702,6 +703,10 @@ export const PirateLoss: Story = {
         <PirateLossScreen
           stolenCargo={[{ symbol: 'Au', name: 'Gold', quantity: 15 }]}
           hasEmptyHold={false}
+          teaching={{
+            laneLine: 'Sol → Kolmogorov is now marked ☠ on your chart',
+            nextStep: { title: 'Arriving at Kolmogorov', detail: '2m left' },
+          }}
         />
       )}
     </DemoShell>
