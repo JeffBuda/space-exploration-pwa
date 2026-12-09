@@ -250,13 +250,14 @@ describe('IN_TRANSIT', () => {
     energyCost: 42,
   });
 
-  it('shows warp progress and wires Go Faster / confirmed Emergency drop', async () => {
+  it('shows warp progress and wires Tap to go faster / confirmed Emergency drop', async () => {
     renderPhase('IN_TRANSIT', { activeHop: hopTo(NO_PORT_NODE.id) });
     expect(hud()).toHaveTextContent(/^Traveling .+ → .+/);
-    expect(screen.getByText('Warp progress')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Warp progress' })).toBeInTheDocument();
+    expect(screen.getByText(/^Arrives in /)).toBeInTheDocument();
     expectNoWip();
-    await userEvent.click(dockButton(/Go Faster/));
-    await userEvent.click(dockButton(/Go Faster/));
+    await userEvent.click(dockButton(/Tap to go faster/));
+    await userEvent.click(dockButton(/Tap to go faster/));
     expectTimeSkipDispatched(0, { destinationHasSpaceport: false });
     expectTimeSkipDispatched(1, { destinationHasSpaceport: false });
     await userEvent.click(dockButton('Emergency drop…'));
@@ -267,7 +268,7 @@ describe('IN_TRANSIT', () => {
 
   it('time-skip toward a spaceport system passes destinationHasSpaceport: true', async () => {
     renderPhase('IN_TRANSIT', { activeHop: hopTo(PORT_NODE.id) });
-    await userEvent.click(dockButton(/Go Faster/));
+    await userEvent.click(dockButton(/Tap to go faster/));
     expectTimeSkipDispatched(0, { destinationHasSpaceport: true });
   });
 
@@ -276,7 +277,7 @@ describe('IN_TRANSIT', () => {
       activeHop: { ...hopTo(PORT_NODE.id), remainingSeconds: 1 },
       activeRoute: [PORT_NODE.id],
     });
-    await userEvent.click(dockButton(/Go Faster/));
+    await userEvent.click(dockButton(/Tap to go faster/));
     // The App's rAF tick loop may dispatch a TICK before the tap on a slow machine
     // (e.g. under coverage instrumentation), so select the time-skip explicitly.
     const action = need(
@@ -292,7 +293,7 @@ describe('IN_TRANSIT', () => {
 
   it('time-skip toward an unknown node falls back to destinationHasSpaceport: false', async () => {
     renderPhase('IN_TRANSIT', { activeHop: hopTo('no-such-node') });
-    await userEvent.click(dockButton(/Go Faster/));
+    await userEvent.click(dockButton(/Tap to go faster/));
     expectTimeSkipDispatched(0, { destinationHasSpaceport: false });
   });
 });

@@ -2,21 +2,17 @@ import { lookup } from '@/lib/records';
 import { noop } from '@/lib/noop';
 import type { GameState } from '@/engine/gameStateMachine';
 import { GAME_CONSTANTS } from '@/engine/constants';
-import { type OfflineResolution } from '@/engine/offlineProgression';
 import type { StarNode } from '@/engine/mapTypes';
 import type {
   CelestialBody as EngineCelestialBody,
-  ExpiredContractNotice,
   GameDispatch,
 } from '@/engine/gameStateMachine.types';
 import type { LogEntry as LogEntryRecord } from '@/lib/logStorage';
 import { cycleDurationForRarity, getElementBySymbol, type CelestialBody } from '@/lib/game';
 import { resolveHudTitle } from '@/lib/hudTitle';
-import { type WelcomeBackExpiredContract } from '@/components/screens/WelcomeBackModal';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { formatLogEntry, type LogEntry, type LogNames } from '@/components/layout/drawer/logFormat';
 import type { HelpBarAlert } from '@/components/elements/HelpBar';
-import { formatRoute, type SystemNameResolver } from '@/lib/contractView';
 import { type ProbesView } from '@/lib/probeView';
 import { downloadTextFile } from '@/lib/downloadFile';
 
@@ -125,33 +121,4 @@ export function buildGameTabCallbacks(
     },
     onNewRun: () => dispatch({ type: 'RESET_NEW_RUN' }),
   };
-}
-
-export function resolveWelcomeBackLine1(
-  mapNodes: Record<string, StarNode>,
-  resolution: OfflineResolution
-): string {
-  const { summary } = resolution;
-  if (summary.mined) return `+${summary.mined.units} ${summary.mined.name} mined`;
-  if (summary.arrivedAt) {
-    const node = lookup(mapNodes, summary.arrivedAt);
-    return `Arrived at ${node?.name ?? summary.arrivedAt}`;
-  }
-  if (summary.transitRemainingSeconds === undefined && summary.expiredContracts?.length) {
-    return 'Contracts timed out while you were away';
-  }
-  return 'Transit progress updated';
-}
-
-export function toWelcomeBackExpired(
-  notices: readonly ExpiredContractNotice[] | undefined,
-  nameOf: SystemNameResolver
-): WelcomeBackExpiredContract[] {
-  return (notices ?? []).map((notice) => ({
-    id: `${notice.id}@${notice.expiredAtTick}`,
-    title: notice.title,
-    route: formatRoute(notice, nameOf),
-    depositCredits: notice.depositCredits,
-    bidCredits: notice.bidCredits,
-  }));
 }

@@ -504,7 +504,7 @@ export const InTransit: Story = {
     docs: {
       description: {
         story:
-          'Full-viewport single-leg warp transit with live countdown, goal-gradient progress bar, queued remaining legs badge, Time-Skip/Accelerate clicker, and Emergency drop….',
+          'Full-viewport single-leg warp transit with an Arrives-in countdown with the arrival clock, a lane progress track, a While-you-wait list, Tap to go faster, and Emergency drop….',
       },
     },
   },
@@ -519,10 +519,15 @@ export const InTransit: Story = {
         <StarTravelScreen
           fromName="Sol"
           toName="Proxima"
-          legDurationSeconds={120}
           energyCost={7}
-          remainingSeconds={45}
           legsRemaining={1}
+          arrivesIn="0:45"
+          arrivalClock="7:42 PM"
+          progress={62}
+          waitCards={[
+            { id: 'job', title: 'Deliver: Amara Okafor', detail: 'Pays 480 CR on arrival' },
+            { id: 'hints', title: 'Proxima may hold', detail: 'Fe, Si, Ne' },
+          ]}
         />
       )}
     </DemoShell>

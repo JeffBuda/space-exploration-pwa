@@ -517,7 +517,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     await expect(page.getByText('Warp progress')).toBeVisible();
     await tapClickerUntil(
       page,
-      page.getByRole('button', { name: /Go Faster/ }),
+      page.getByRole('button', { name: /Tap to go faster/ }),
       page.getByText('Star System Hub'),
       400
     );
@@ -749,8 +749,11 @@ test.describe('UAT 6 — Offline Delta Resolution & Welcome Back Modal', () => {
     await seedGameRun(page, { state: offlineSeed, lastTimestampMs: Date.now() - 3_600_000 });
 
     await expect(page.getByText('Welcome Back!')).toBeVisible();
-    await expect(page.getByText(/^1h( \d+s)?$/)).toBeVisible();
-    await expect(page.getByText(`+${offlineUnits} ${element.name} mined`)).toBeVisible();
+    await expect(page.getByText(/^Away for 1h( \d+s)?$/)).toBeVisible();
+    await expect(
+      page.getByText(`Mined ${offlineUnits.toLocaleString()} × ${element.name}`)
+    ).toBeVisible();
+    await expect(page.getByText('★ New')).toBeVisible();
 
     await tap(page, page.getByRole('button', { name: 'Resume', exact: true }));
     await expect(page.getByText('Welcome Back!')).not.toBeVisible();

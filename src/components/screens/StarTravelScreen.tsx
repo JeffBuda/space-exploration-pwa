@@ -1,51 +1,33 @@
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ConfirmAction } from '@/components/elements/ConfirmAction';
 import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
-import { ProgressMeter } from '@/components/elements/ProgressMeter';
+import { LaneProgress } from '@/components/elements/LaneProgress';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { Zap } from 'lucide-react';
-import { formatRemainingTime } from '@/lib/game';
 import { useTapCombo } from '@/hooks/useTapCombo';
-import type { SystemSummary } from '@/lib/systemSummary';
+
+/** One line in the "While you wait" list. */
+export interface WaitCard {
+  readonly id: string;
+  readonly title: string;
+  readonly detail: string;
+}
 
 export interface StarTravelScreenProps {
   /** Display names of the hop's origin and target systems. */
   fromName: string;
   toName: string;
-  legDurationSeconds: number;
   energyCost: number;
-  remainingSeconds: number;
   legsRemaining: number;
-  /** Details about each end of the hop; the panel is hidden when omitted. */
-  fromInfo?: SystemSummary;
-  toInfo?: SystemSummary;
+  /** Time left on this leg, `2:57`. */
+  arrivesIn: string;
+  /** Wall-clock arrival time, e.g. `7:42 PM`. */
+  arrivalClock: string;
+  /** How far along the lane, 0–100. */
+  progress: number;
+  waitCards: readonly WaitCard[];
 }
 
-function SystemInfoColumn({ label, info }: { label: string; info: SystemSummary }) {
-  return (
-    <section
-      aria-label={`${label}: ${info.name}`}
-      className="min-w-0 space-y-1 rounded-lg border border-border bg-muted/30 p-2 text-xs"
-    >
-      <p className="text-label tracking-wide text-muted-foreground uppercase">{label}</p>
-      <h3 className="truncate text-sm font-semibold text-foreground">{info.name}</h3>
-      <p>Planets: {info.planets}</p>
-      <p>Moons: {info.moons}</p>
-      <p>
-        Minerals: {info.minerals.length > 0 ? info.minerals.join(', ') : 'Unknown — not scanned'}
-      </p>
-    </section>
-  );
-}
-
-/** Warp progress percentage (0–100). */
-function computeWarpProgress(legDurationSeconds: number, remainingSeconds: number): number {
-  return legDurationSeconds > 0
-    ? ((legDurationSeconds - remainingSeconds) / legDurationSeconds) * 100
-    : 0;
-}
-
-/** Human-readable remaining legs label. */
 function computeLegsLabel(legsRemaining: number): string {
   if (legsRemaining > 0) {
     return `${legsRemaining} leg${legsRemaining > 1 ? 's' : ''} remaining`;
@@ -53,53 +35,57 @@ function computeLegsLabel(legsRemaining: number): string {
   return 'Final leg';
 }
 
+function WhileYouWait({ cards }: { cards: readonly WaitCard[] }) {
+  if (cards.length === 0) return null;
+  return (
+    <section aria-label="While you wait" className="w-full space-y-2">
+      <h3 className="text-label font-semibold tracking-wide text-muted-foreground uppercase">
+        While you wait
+      </h3>
+      <ul className="space-y-2">
+        {cards.map((card) => (
+          <li key={card.id} className="rounded-lg border border-border bg-card p-3">
+            <p className="text-body font-semibold text-foreground">{card.title}</p>
+            <p className="text-label text-muted-foreground">{card.detail}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * StarTravelScreen — single-leg warp transit (IN_TRANSIT).
- * Live countdown driven by centralized TICK action from App.tsx.
- * CTA buttons (Go Faster, Emergency drop…) rendered via Screen's actionDock prop.
- * Bottom drawer is visible like all other screens.
+ * Every number is derived by the app layer from the engine's hop timer; this only lays it out.
+ * CTA buttons (Tap to go faster, Emergency drop…) rendered via Screen's actionDock prop.
  */
 export function StarTravelScreen({
   fromName,
   toName,
-  legDurationSeconds,
   energyCost,
-  remainingSeconds,
   legsRemaining,
-  fromInfo,
-  toInfo,
+  arrivesIn,
+  arrivalClock,
+  progress,
+  waitCards,
 }: StarTravelScreenProps) {
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4">
-      <div className="w-full space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold">{fromName}</span>
-          <span className="font-mono text-xs text-muted-foreground">{energyCost} EN</span>
-          <span className="text-sm font-semibold">{toName}</span>
-        </div>
-        <div className="space-y-1 text-center">
-          <ProgressMeter
-            value={computeWarpProgress(legDurationSeconds, remainingSeconds)}
-            label="Warp progress"
-            accelerateTail
-          />
-          <div className="font-mono text-2xl font-bold text-primary">
-            {formatRemainingTime(remainingSeconds)}
-          </div>
-          <StatusBadge tone="neutral" compact>
-            {computeLegsLabel(legsRemaining)}
-          </StatusBadge>
-        </div>
-        {fromInfo && toInfo ? (
-          <div className="grid grid-cols-2 gap-2">
-            <SystemInfoColumn label="From" info={fromInfo} />
-            <SystemInfoColumn label="To" info={toInfo} />
-          </div>
-        ) : null}
-        <p className="text-center font-mono text-label text-muted-foreground">
-          Warp drive active · tap Go Faster to accelerate
-        </p>
+    <div className="flex flex-col items-center gap-4 p-4">
+      <div className="space-y-1 text-center">
+        <p className="text-label tracking-wide text-muted-foreground uppercase">Warp to {toName}</p>
+        <p className="font-mono text-display font-bold text-primary">Arrives in {arrivesIn}</p>
+        <p className="text-body text-secondary-foreground">Around {arrivalClock}</p>
       </div>
+      <LaneProgress label="Warp progress" fromName={fromName} toName={toName} progress={progress} />
+      <div className="flex items-center gap-2">
+        <StatusBadge tone="neutral" compact>
+          {computeLegsLabel(legsRemaining)}
+        </StatusBadge>
+        <StatusBadge tone="neutral" compact>
+          {energyCost} EN
+        </StatusBadge>
+      </div>
+      <WhileYouWait cards={waitCards} />
     </div>
   );
 }
@@ -107,7 +93,7 @@ export function StarTravelScreen({
 export interface StarTravelActionDockProps {
   /** Display name of the hop origin: the system an Emergency drop returns to. */
   fromName: string;
-  /** Fired when the player taps Go Faster (time-skip) with the tap's combo tier. */
+  /** Fired when the player taps Tap to go faster (time-skip) with the tap's combo tier. */
   onTimeSkip: (comboTier: number) => void;
   /** Fired when the player confirms the Emergency drop. */
   onCancelHop: () => void;
@@ -116,7 +102,7 @@ export interface StarTravelActionDockProps {
 /**
  * StarTravelActionDock — state-change action bar for in-transit.
  * Owns the time-skip cadence clicker. Renders:
- * - CadenceClickerButton for Go Faster
+ * - Tap to go faster (the primary tap)
  * - Emergency drop… (ghost; asks for confirmation, then cancels the hop)
  */
 export function StarTravelActionDock({
@@ -139,8 +125,8 @@ export function StarTravelActionDock({
           onConfirm={onCancelHop}
         />
       </DockBack>
-      <ActionButton variant="default" onClick={tap} className="min-h-[48px] w-full min-w-[44px]">
-        <Zap className="mr-2 h-4 w-4" /> Go Faster ×{secondsPerTap}
+      <ActionButton variant="default" onClick={tap} className="min-h-[72px] w-full min-w-[44px]">
+        <Zap className="mr-2 h-4 w-4" /> Tap to go faster ×{secondsPerTap}
       </ActionButton>
     </ActionDockGrid>
   );
