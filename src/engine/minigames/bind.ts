@@ -11,7 +11,7 @@ import type {
   MinigameTransition,
   MinigameVerdict,
 } from './minigame.types';
-import type { MinigameSim, SimState } from './minigame.sim.types';
+import type { InputBudget, MinigameSim, SimState } from './minigame.sim.types';
 import { normalizeLog, replay, replayTo } from './replay';
 
 const ASSIST_SALT = 907;
@@ -26,6 +26,8 @@ export interface MinigameDef<C, S extends SimState, I> {
   readonly phase: GamePhase;
   /** An assist roll at or above this wins. */
   readonly assistThreshold: number;
+  /** What an attempt is counted against when it starts (a body, say); absent means the current lane. */
+  readonly entryContext?: (state: GameState) => string;
   readonly sim: MinigameSim<C, S, I>;
   /** The seeded config of the attempt identified by `key`. */
   readonly configFor: (key: string) => C;
@@ -41,9 +43,12 @@ export interface MinigameBinding {
   readonly kind: MinigameKind;
   readonly phase: GamePhase;
   readonly assistThreshold: number;
+  readonly entryContext?: (state: GameState) => string;
   readonly onWin: (state: GameState) => GameState;
   readonly onLose: (state: GameState) => GameState;
   readonly transitions: readonly MinigameTransition[];
+  readonly maxSteps: number;
+  readonly inputBudget: InputBudget;
   /** Replays an untrusted log for the attempt `key`; junk is a loss. */
   readonly judge: (key: string, log: unknown) => MinigameVerdict;
   /** A winning log for the attempt `key`. */
@@ -58,10 +63,14 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
     kind: def.kind,
     phase: def.phase,
     assistThreshold: def.assistThreshold,
+    entryContext: def.entryContext,
     onWin: def.onWin,
     onLose: def.onLose,
     transitions: sim.transitions,
-    judge: (key, log) => replay(sim, def.configFor(key), normalizeLog(log, sim.maxSteps)),
+    maxSteps: sim.maxSteps,
+    inputBudget: sim.inputBudget,
+    judge: (key, log) =>
+      replay(sim, def.configFor(key), normalizeLog(log, sim.maxSteps, sim.inputBudget)),
     solve: (key) => {
       const config = def.configFor(key);
       const events = def.solve(config).map(({ step, input }) => ({

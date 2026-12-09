@@ -8,8 +8,12 @@ import type { LanderStepSubscribe } from '@/hooks/useLanderPainter';
 import { LanderOutcome } from '@/components/lander/LanderOutcome';
 import { LanderTelemetry } from '@/components/lander/LanderTelemetry';
 import { LanderThrusters, type ThrusterName } from '@/components/lander/LanderThrusters';
-import { LANDER } from '@/engine/constants';
-import type { LanderConfig, LanderSimState, LanderThrust } from '@/engine/minigames/lander.types';
+import { LANDER } from '@/minigames/mining-probe-lander/constants';
+import type {
+  LanderConfig,
+  LanderSimState,
+  LanderThrust,
+} from '@/minigames/mining-probe-lander/types';
 import type { LanderTelemetry as Telemetry } from '@/lib/landerView';
 
 export type LanderStage = 'ready' | 'flying' | 'ended';

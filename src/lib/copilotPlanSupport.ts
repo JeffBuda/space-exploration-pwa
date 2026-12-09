@@ -4,10 +4,10 @@
  * plan's actions (the reducer is pure, so previewing never touches live state).
  */
 import { lookup } from '@/lib/records';
-import { gameReducer } from '@/engine/gameStateMachine';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { FEATURE_REGISTRY } from '@/lib/featureFlags';
 import type { CopilotPlan, CopilotReply } from './copilotTypes';
+import { gameReducer } from '@/game/gameReducer';
 
 export function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? '' : 's'}`;

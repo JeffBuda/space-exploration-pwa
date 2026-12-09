@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { walk } from '@/test/autopilotWalk';
-import { gameReducer, type GameState } from '@/engine/gameStateMachine';
+import { type GameState } from '@/engine/gameStateMachine';
 import type { GameAction } from '@/engine/gameStateMachine.types';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import { nextObjective, type Objective } from '@/playkit/autopilot/objective';
@@ -10,6 +10,7 @@ import {
   resolveStripTap,
   type StripHandlers,
 } from './nextStrip';
+import { gameReducer } from '@/game/gameReducer';
 
 function spyHandlers(): StripHandlers & {
   dispatched: GameAction[];

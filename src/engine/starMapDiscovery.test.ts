@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deepFreeze } from '@/test/deepFreeze';
 import { winAmbush } from '@/test/pirateHelpers';
-import { createInitialGameState, gameReducer } from './gameStateMachine';
+import { createInitialGameState } from './gameStateMachine';
 import type { GameAction, GameState } from './gameStateMachine.types';
 import type { RouteEdge, StarNode } from './mapTypes';
 import { planEditModeTap, buildKnownMapView } from '@/lib/knownMap';
@@ -22,6 +22,7 @@ import {
   syncEdgeDistancesToCoordinates,
 } from './starMapDiscovery';
 import { generateUniverseFromSeed } from './universeGenerator';
+import { gameReducer } from '@/game/gameReducer';
 
 const SEEDS = Array.from({ length: 24 }, (_, i) => `discovery-seed-${i}`);
 const SEED = SEEDS[0];

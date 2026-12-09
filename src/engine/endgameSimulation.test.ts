@@ -38,7 +38,6 @@
 import { describe, expect, test } from 'vitest';
 import {
   createInitialGameState,
-  gameReducer,
   type GameAction,
   type GamePhase,
   type GameState,
@@ -51,11 +50,13 @@ import { withStateTransitionLogging, type StateTransitionLogEntry } from '@/engi
 import { createAutopilotMemory } from '@/playkit/autopilot/memory';
 import { missingElements } from '@/playkit/autopilot/scoring';
 import { solveNextAction } from '@/playkit/autopilot/solver';
+import { ORACLES } from '@/test/oracles';
 import { decide, wait } from '@/playkit/autopilot/decisions';
 import type { Decision } from '@/playkit/autopilot/types';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { FREE_FALL_LOG } from '@/test/lander';
+import { gameReducer } from '@/game/gameReducer';
 
 // ── Budgets & tunables ───────────────────────────────────────────────────────
 
@@ -74,7 +75,7 @@ const STALL_LIMIT = 3;
 function createBot(): (state: GameState) => Decision {
   let memory = createAutopilotMemory();
   return (state) => {
-    const step = solveNextAction(state, memory);
+    const step = solveNextAction(state, memory, ORACLES);
     memory = step.memory;
     return step.decision;
   };

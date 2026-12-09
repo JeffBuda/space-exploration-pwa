@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialGameState, gameReducer } from '@/engine/gameStateMachine';
+import { createInitialGameState } from '@/engine/gameStateMachine';
 import { getAvailableContractsForPort } from '@/engine/contractEngine';
 import { ELEMENTS } from '@/lib/elements';
 import { resolvePortHubBadges } from './portHub';
+import { gameReducer } from '@/game/gameReducer';
 
 describe('resolvePortHubBadges', () => {
   it('counts every undiscovered element as a Codex target and drops discovered ones', () => {

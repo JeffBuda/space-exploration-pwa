@@ -2,8 +2,8 @@
 
 import { getAvailableContractsForPort } from '@/engine/contractEngine';
 import { getDeliveryBlocker } from '@/engine/gameStateMachine.contracts';
+import type { MinigameRegistry } from '@/engine/engineEnv';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
-import { MINIGAMES } from '@/engine/minigames/registry';
 import { getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
 import { getPortMarket } from '@/lib/market';
 import { lookup } from '@/lib/records';
@@ -45,16 +45,17 @@ function marketOf(state: GameState): readonly ObservedPrice[] {
   }));
 }
 
-function activeMinigameOf(state: GameState): string | null {
+function activeMinigameOf(state: GameState, minigames: MinigameRegistry): string | null {
   const { active } = state.minigames;
-  return active && MINIGAMES[active.kind].phase === state.gamePhase ? active.kind : null;
+  return active && minigames.get(active.kind)?.phase === state.gamePhase ? active.kind : null;
 }
 
 function hasSpaceport(state: GameState, nodeId: string): boolean {
   return lookup(state.universeNodes, nodeId)?.hasSpaceport ?? false;
 }
 
-export function observe(state: GameState): Observation {
+/** The games are injected (like the solver's oracles): playkit never imports a game. */
+export function observe(state: GameState, minigames: MinigameRegistry): Observation {
   const here = state.currentLocationId;
   return {
     gamePhase: state.gamePhase,
@@ -82,7 +83,7 @@ export function observe(state: GameState): Observation {
     descentRemainingSeconds: state.descentRemainingSeconds,
     scanRemainingSeconds: state.scanRemainingSeconds,
     endlessMode: state.endlessMode,
-    activeMinigame: activeMinigameOf(state),
+    activeMinigame: activeMinigameOf(state, minigames),
     systemHasSpaceport: hasSpaceport(state, here),
     destinationHasSpaceport: hasSpaceport(state, state.activeHop?.toNodeId ?? here),
     firstLeg: firstLegOf(state),

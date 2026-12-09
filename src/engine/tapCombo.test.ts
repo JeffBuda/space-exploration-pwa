@@ -1,8 +1,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { GAME_CONSTANTS } from './constants';
-import { createInitialGameState, gameReducer, type GameState } from './gameStateMachine';
+import { createInitialGameState, type GameState } from './gameStateMachine';
 import { clampComboTier, NO_COMBO, registerTap, skipSecondsForTier } from './tapCombo';
+import { gameReducer } from '@/game/gameReducer';
 
 const { CLICKER_DECAY_MS, CLICKER_MAX_TIER } = GAME_CONSTANTS;
 

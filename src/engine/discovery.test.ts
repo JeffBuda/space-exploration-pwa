@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialGameState, gameReducer } from './gameStateMachine';
+import { createInitialGameState } from './gameStateMachine';
+import { gameReducer } from '@/game/gameReducer';
 import type { GameAction, GameState } from './gameStateMachine.types';
 import { TOTAL_CODEX_ELEMENTS } from './constants';
 

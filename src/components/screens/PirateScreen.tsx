@@ -1,7 +1,7 @@
 import { AlertTriangle, Dices } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import { SIGNAL_JAMMER } from '@/engine/constants';
+import { SIGNAL_JAMMER } from '@/minigames/signal-jammer/constants';
 import { SignalJammerScreen, type SignalJammerScreenProps } from './SignalJammerScreen';
 
 const HEADLINE = 'Pirate Interception!';
@@ -43,7 +43,7 @@ export function PirateScreen({ stakes, ...jammer }: PirateScreenProps) {
 }
 
 export interface PirateScreenActionDockProps {
-  /** Fired when the player takes the d100 skip (the shell dispatches ACCEPT_D100_ROLL). */
+  /** Fired when the player takes the d100 skip (the shell dispatches MINIGAME_ASSIST). */
   onAcceptD100Roll: () => void;
 }
 

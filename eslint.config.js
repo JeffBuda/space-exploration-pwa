@@ -13,6 +13,23 @@ import noSetStateInRender from './eslint-rules/no-setstate-in-render.cjs';
 import noEslintDisableWithoutReason from './eslint-rules/no-eslint-disable-without-reason.cjs';
 import noRawHtmlControlsInScreens from './eslint-rules/no-raw-html-controls-in-screens.cjs';
 import announcerOwnership from './eslint-rules/announcer-ownership.cjs';
+import minigameDeterminism from './eslint-rules/minigameDeterminism.cjs';
+import minigameUiBans from './eslint-rules/minigameUiBans.cjs';
+
+/** The shell around the engine: persistence, hooks, components and their stories. */
+const SHELL_LAYERS = ['db', 'hooks', 'components', 'stories'];
+
+/** Boundary policy: the `from` layer may not import any of the `types` layers. */
+const mayNotImport = (from, types) => ({
+  from: { element: { type: from } },
+  disallow: { to: { element: { types } } },
+});
+
+/** Boundary policy: the test files of the `from` layer may import the `types` layers. */
+const testsMayImport = (from, types) => ({
+  from: { element: { type: from }, file: { categories: 'test' } },
+  allow: { to: { element: { types } } },
+});
 
 export default tseslint.config(
   // Stale `eslint-disable` comments are errors, so suppressions never outlive their cause.
@@ -86,6 +103,10 @@ export default tseslint.config(
         // Shell view-models and screen renderers composed by App.tsx (may use engine + components).
         { type: 'app', pattern: 'src/app/**' },
         { type: 'engine', pattern: 'src/engine/**' },
+        // The composition root: the only place that names both the engine and its games.
+        { type: 'game', pattern: 'src/game/**' },
+        // Game content: one slice per game (types, sim, def). Only the composition root and the UI reach it.
+        { type: 'minigames', pattern: 'src/minigames/**' },
         { type: 'playkit', pattern: 'src/playkit/**' },
         { type: 'starbot', pattern: 'src/starbot/**' },
         { type: 'db', pattern: 'src/db/**' },
@@ -236,35 +257,14 @@ export default tseslint.config(
           default: 'allow',
           policies: [
             // Engine: pure layer — must not depend on db, hooks, components
-            {
-              from: { element: { type: 'engine' } },
-              disallow: {
-                to: {
-                  element: {
-                    types: ['db', 'hooks', 'components', 'stories', 'playkit', 'starbot'],
-                  },
-                },
-              },
-            },
+            mayNotImport('engine', [...SHELL_LAYERS, 'playkit', 'starbot', 'game', 'minigames']),
+            // The composition root builds the reducer: engine and games below it, nothing above.
+            mayNotImport('game', [...SHELL_LAYERS, 'playkit', 'starbot', 'app']),
             // Playkit: framework-free read models and helpers — engine and lib only
-            {
-              from: { element: { type: 'playkit' } },
-              disallow: {
-                to: {
-                  element: { types: ['db', 'hooks', 'components', 'stories', 'starbot', 'app'] },
-                },
-              },
-            },
+            mayNotImport('playkit', [...SHELL_LAYERS, 'starbot', 'app', 'game', 'minigames']),
             // Starbot: conversation layer — playkit and lib, plus engine types and constants only,
             // so it can never reach the reducer or createInitialGameState (its write path is dispatch).
-            {
-              from: { element: { type: 'starbot' } },
-              disallow: {
-                to: {
-                  element: { types: ['engine', 'db', 'hooks', 'components', 'stories', 'app'] },
-                },
-              },
-            },
+            mayNotImport('starbot', ['engine', ...SHELL_LAYERS, 'app', 'game', 'minigames']),
             {
               from: { element: { type: 'starbot' } },
               allow: {
@@ -272,15 +272,15 @@ export default tseslint.config(
               },
             },
             // ...and test files, which may build engine fixtures.
-            {
-              from: { element: { type: 'starbot' }, file: { categories: 'test' } },
-              allow: { to: { element: { types: ['engine'] } } },
-            },
+            testsMayImport('starbot', ['engine']),
             // The headless endgame bot (an engine test) plays the game through playkit/autopilot.
-            {
-              from: { element: { type: 'engine' }, file: { categories: 'test' } },
-              allow: { to: { element: { types: ['playkit'] } } },
-            },
+            testsMayImport('engine', ['playkit', 'game', 'minigames']),
+            // A game slice is pure content over the engine port: no state, no UI, no persistence.
+            mayNotImport('minigames', [...SHELL_LAYERS, 'playkit', 'starbot', 'app', 'game']),
+            // ...and its tests, which run whole games through the composition root.
+            testsMayImport('minigames', ['game']),
+            // Playkit tests drive the same composed reducer the app runs.
+            testsMayImport('playkit', ['game']),
             // Db: persistence layer — must not depend on any other internal layer
             {
               from: { element: { type: 'db' } },
@@ -297,7 +297,7 @@ export default tseslint.config(
             {
               from: { element: { type: 'components' } },
               disallow: {
-                to: { element: { types: ['engine', 'db'] } },
+                to: { element: { types: ['engine', 'db', 'game'] } },
               },
             },
             // ...except engine types, constants and the pure render-math helpers (the allowlist; any
@@ -317,7 +317,7 @@ export default tseslint.config(
             {
               from: { element: { type: 'components' }, file: { categories: 'test' } },
               allow: {
-                to: { element: { types: ['engine', 'db'] } },
+                to: { element: { types: ['engine', 'db', 'game'] } },
               },
             },
             // Hooks: must not depend on components
@@ -479,77 +479,10 @@ export default tseslint.config(
       ],
     },
   },
-  // ---- Determinism of minigame sims: replay must give the same verdict on every engine ----
-  {
-    files: ['src/engine/minigames/*.sim.ts'],
-    ignores: ['src/**/*.test.ts'],
-    rules: {
-      'no-restricted-globals': [
-        'error',
-        ...[
-          'Date',
-          'performance',
-          'requestAnimationFrame',
-          'setTimeout',
-          'setInterval',
-          'Intl',
-          'crypto',
-        ].map((name) => ({
-          name,
-          message: `${name} is not allowed in a minigame sim: replay must not depend on the device.`,
-        })),
-      ],
-      'no-restricted-properties': [
-        'error',
-        ...[
-          'random',
-          'sin',
-          'cos',
-          'tan',
-          'asin',
-          'acos',
-          'atan',
-          'atan2',
-          'sinh',
-          'cosh',
-          'tanh',
-          'asinh',
-          'acosh',
-          'atanh',
-          'exp',
-          'expm1',
-          'log',
-          'log1p',
-          'log2',
-          'log10',
-          'pow',
-          'cbrt',
-          'hypot',
-          'fround',
-        ].map((property) => ({
-          object: 'Math',
-          property,
-          message: `Math.${property} can differ between JS engines. Sims use only + - * / sqrt abs min max floor round on integers.`,
-        })),
-      ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "BinaryExpression[operator='**'], AssignmentExpression[operator='**=']",
-          message: '`**` can differ between JS engines; multiply instead.',
-        },
-        {
-          selector: 'WhileStatement, DoWhileStatement',
-          message: 'A sim step must terminate by construction: use a bounded for loop or no loop.',
-        },
-        {
-          selector:
-            'CallExpression[callee.property.name=/^(push|pop|splice|shift|unshift|sort|reverse)$/]',
-          message: 'Sim state is copy-on-write: use spread copies, not in-place array mutation.',
-        },
-      ],
-    },
-  },
+  // ---- Determinism of minigame code: replay must give the same verdict on every engine ----
+  ...minigameDeterminism.blocks,
+  // ---- A game's UI never owns a game timer ----
+  ...minigameUiBans.blocks,
   // ---- Code-level restrictions for the db layer ----
   {
     files: ['src/db/**/*.ts'],

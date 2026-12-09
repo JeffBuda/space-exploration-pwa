@@ -26,9 +26,11 @@ export interface MinigameRunner<S extends SimState> {
 export interface MinigameRunnerOptions<C, S extends SimState, I> {
   readonly sim: MinigameSim<C, S, I>;
   readonly config: C;
-  /** Called once, with the input log, when the sim reaches a terminal mode. */
+  /** Called once per run, with the input log, when the sim reaches a terminal mode. */
   readonly onFinish: (log: MinigameLog) => void;
   readonly frames?: FrameSource;
+  /** A new value starts a fresh run, so a caller need not remount the hook for attempt two. */
+  readonly runKey?: string | number;
 }
 
 /**
@@ -39,41 +41,57 @@ export interface MinigameRunnerOptions<C, S extends SimState, I> {
 export function useMinigameRunner<C, S extends SimState, I>(
   options: MinigameRunnerOptions<C, S, I>
 ): MinigameRunner<S> {
-  const { sim, config, onFinish, frames = browserFrameSource } = options;
+  const { sim, config, onFinish, frames = browserFrameSource, runKey } = options;
   const [initial] = useState(() => startRun(sim, config));
   const runRef = useRef<MinigameRun<S>>(initial);
   const listeners = useRef(new Set<(state: S) => void>());
   const [state, setState] = useState<S>(initial.state);
   const finishRef = useRef(onFinish);
+  const finishedRef = useRef(false);
+  const [seenKey, setSeenKey] = useState(runKey);
   useEffect(() => {
     finishRef.current = onFinish;
   }, [onFinish]);
 
+  if (seenKey !== runKey) {
+    setSeenKey(runKey);
+    setState(startRun(sim, config).state);
+  }
+  const startedKeyRef = useRef(runKey);
+  useEffect(() => {
+    if (startedKeyRef.current === runKey) return;
+    startedKeyRef.current = runKey;
+    runRef.current = startRun(sim, config);
+    finishedRef.current = false;
+  }, [runKey, sim, config]);
+
   useEffect(() => {
     let carryMs = 0;
     let lastMs: number | null = null;
-    let finished = false;
     const stop = frames.subscribe((nowMs) => {
       const frame = advanceFixedSteps(CLOCK, carryMs, lastMs === null ? 0 : nowMs - lastMs);
       lastMs = nowMs;
       carryMs = frame.carryMs;
-      for (let i = 0; i < frame.steps && !finished; i += 1) {
+      for (let i = 0; i < frame.steps && !finishedRef.current; i += 1) {
         runRef.current = stepRun(sim, config, runRef.current);
         const current = runRef.current.state;
         listeners.current.forEach((listener) => {
           listener(current);
         });
-        finished = sim.isTerminal(current);
-        if (finished || current.step % HUD_STEPS === 0) setState(current);
-        if (finished) finishRef.current(runLog(runRef.current));
+        finishedRef.current = sim.isTerminal(current);
+        if (finishedRef.current || current.step % HUD_STEPS === 0) setState(current);
+        if (finishedRef.current) finishRef.current(runLog(runRef.current));
       }
     });
     return stop;
   }, [sim, config, frames]);
 
-  const input = useCallback((raw: readonly number[]) => {
-    runRef.current = inputRun(runRef.current, raw);
-  }, []);
+  const input = useCallback(
+    (raw: readonly number[]) => {
+      runRef.current = inputRun(runRef.current, raw, sim.inputBudget);
+    },
+    [sim]
+  );
   const onStep = useCallback((listener: (next: S) => void) => {
     listeners.current.add(listener);
     return () => {

@@ -11,11 +11,14 @@
  * serialization so the pure layers stay framework-free.
  */
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
-import { deadlineBucketForSeconds } from '@/engine/contractEngine';
+import { MINIGAME_KINDS } from '@/game/minigameKinds';
 import {
+  isValidMinigamesState,
+  withContractDefaults,
   withDiscoveryDefaults,
   withLaneIntelDefaults,
   withPirateDefaults,
+  withProbeDefaults,
 } from '@/lib/saveMigrations';
 
 const DB_NAME = 'space_idle_db';
@@ -23,21 +26,23 @@ const STORE_NAME = 'gameState';
 const KEY = 'current_run';
 const VERSION = 1;
 
-const VALID_PHASES: readonly GamePhase[] = [
-  'INSTALL_GATE',
-  'STAR_SYSTEM_HUB',
-  'SPACEPORT_WELCOME',
-  'SPACEPORT_MARKET',
-  'SPACEPORT_JOB_BOARD',
-  'IN_TRANSIT',
-  'PIRATE_ENCOUNTER',
-  'PIRATE_LOSS',
-  'ORBITING_BODY',
-  'LANDING_APPROACH',
-  'MINING_PROBE_LANDER',
-  'LANDED_MINING',
-  'CODEX_VICTORY',
-];
+/** Exhaustive on purpose: adding a `GamePhase` fails typecheck until it is listed here. */
+const PHASE_SET: Readonly<Record<GamePhase, true>> = {
+  INSTALL_GATE: true,
+  STAR_SYSTEM_HUB: true,
+  SPACEPORT_WELCOME: true,
+  SPACEPORT_MARKET: true,
+  SPACEPORT_JOB_BOARD: true,
+  IN_TRANSIT: true,
+  PIRATE_ENCOUNTER: true,
+  PIRATE_LOSS: true,
+  ORBITING_BODY: true,
+  LANDING_APPROACH: true,
+  MINING_PROBE_LANDER: true,
+  LANDED_MINING: true,
+  CODEX_VICTORY: true,
+};
+const VALID_PHASES: ReadonlySet<string> = new Set(Object.keys(PHASE_SET));
 
 export interface PersistedRun {
   state: GameState;
@@ -104,7 +109,7 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
 /** Bring a save from any earlier shape up to the current one. */
 function migrateSave(state: unknown): unknown {
   const earlier = withProbeDefaults(withContractDefaults(state));
-  return withLaneIntelDefaults(withDiscoveryDefaults(withPirateDefaults(earlier)));
+  return withLaneIntelDefaults(withDiscoveryDefaults(withPirateDefaults(earlier, MINIGAME_KINDS)));
 }
 
 /**
@@ -119,53 +124,6 @@ function toValidPersistedRun(value: unknown): PersistedRun | null {
   return isValidGameState(state) && isValidTimestamp(run.lastTimestampMs)
     ? ({ ...run, state } as PersistedRun)
     : null;
-}
-
-/**
- * Contracts accepted before deadline buckets existed carry `riskTier` instead of
- * `deadlineBucket`: derive the bucket from the time limit and drop the old field.
- */
-function migrateActiveContracts(value: unknown): unknown {
-  if (!Array.isArray(value)) return value ?? [];
-  return value.map((entry: unknown) => {
-    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return entry;
-    const contract: Record<string, unknown> = { ...(entry as Record<string, unknown>) };
-    delete contract.riskTier;
-    if (typeof contract.deadlineBucket === 'string') return contract;
-    const limit = typeof contract.timeLimitSeconds === 'number' ? contract.timeLimitSeconds : null;
-    return { ...contract, deadlineBucket: deadlineBucketForSeconds(limit) };
-  });
-}
-
-/**
- * Save migration: runs saved before the Job Board shipped have no contract fields.
- * Default them so those saves keep loading instead of resetting to a fresh run.
- */
-function withContractDefaults(state: unknown): unknown {
-  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
-  const legacy = state as Record<string, unknown>;
-  return {
-    ...legacy,
-    activeContracts: migrateActiveContracts(legacy.activeContracts),
-    recentExpiredContracts: legacy.recentExpiredContracts ?? [],
-    elapsedSeconds: legacy.elapsedSeconds ?? 0,
-  };
-}
-
-/**
- * Save migration: runs saved before unmanned probes shipped have no probe fields.
- * Default them so those saves keep loading instead of resetting to a fresh run.
- */
-function withProbeDefaults(state: unknown): unknown {
-  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
-  const legacy = state as Record<string, unknown>;
-  return {
-    ...legacy,
-    probes: legacy.probes ?? { recon: 0, survey: 0 },
-    activeProbes: legacy.activeProbes ?? [],
-    latestRetiredProbeNotice: legacy.latestRetiredProbeNotice ?? null,
-    probeChartedEdgeIds: legacy.probeChartedEdgeIds ?? [],
-  };
 }
 
 // ── Save export / import (JSON) ───────────────────────────────────────────────
@@ -329,8 +287,13 @@ function isActiveContractShape(value: unknown): boolean {
 function isValidGameState(value: unknown): value is GameState {
   if (value === null || typeof value !== 'object') return false;
   const state = value as Partial<GameState>;
-  if (!VALID_PHASES.includes(state.gamePhase as GamePhase)) return false;
-  return isValidUniverseState(state) && isValidRunState(state) && isValidMilestoneState(state);
+  if (typeof state.gamePhase !== 'string' || !VALID_PHASES.has(state.gamePhase)) return false;
+  return (
+    isValidUniverseState(state) &&
+    isValidRunState(state) &&
+    isValidMilestoneState(state) &&
+    isValidMinigamesState(state.minigames, MINIGAME_KINDS)
+  );
 }
 
 /** Milestone fields are optional so pre-US-018 saves still load; hydration defaults them. */

@@ -1,12 +1,12 @@
 /** Mining Probe Lander's seeded course, its oracle pilot and its binding into the minigame framework. */
 import { lookup } from '@/lib/records';
-import { createScopedRng, type SeededRng } from '../codexNaming';
-import { LANDER } from '../constants';
-import type { CelestialBody, GameState } from '../gameStateMachine.types';
-import { bumpMilestone } from '../milestoneTracker';
-import { withDefaultMiningElement } from '../mining';
-import { bindMinigame, type PlannedInput } from './bind';
-import { LANDER_SIM } from './lander.sim';
+import { createScopedRng, type SeededRng } from '@/engine/codexNaming';
+import { LANDER } from './constants';
+import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
+import { bumpMilestone } from '@/engine/milestoneTracker';
+import { withDefaultMiningElement } from '@/engine/mining';
+import { bindMinigame, type PlannedInput } from '@/engine/minigames/bind';
+import { LANDER_SIM } from './sim';
 import type {
   LanderConfig,
   LanderInput,
@@ -14,7 +14,7 @@ import type {
   LanderProfile,
   LanderSimState,
   LanderStar,
-} from './lander.types';
+} from './types';
 
 const COURSE_SALT = 611;
 const STEP_X = LANDER.WORLD_WIDTH / LANDER.SEGMENTS;
@@ -214,10 +214,20 @@ function crashed(state: GameState): GameState {
   };
 }
 
+/** The attempt counts against the selected body, with the profile its course is built from. */
+function landerEntryContext(state: GameState): string {
+  const body = selectedBody(state);
+  return landerContext(body?.id ?? state.selectedBodyId ?? state.currentLocationId, {
+    kind: body?.kind ?? 'planet',
+    safety: body?.safety ?? 'Safe',
+  });
+}
+
 export const LANDER_BINDING = bindMinigame({
   kind: 'MINING_PROBE_LANDER',
   phase: 'MINING_PROBE_LANDER',
   assistThreshold: LANDER.D100_SUCCESS_THRESHOLD,
+  entryContext: landerEntryContext,
   sim: LANDER_SIM,
   configFor: landerConfigFor,
   solve: planLanding,

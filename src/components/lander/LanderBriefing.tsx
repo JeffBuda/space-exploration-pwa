@@ -1,5 +1,5 @@
 import { ActionButton } from '@/components/elements/ActionButton';
-import type { LanderConfig } from '@/engine/minigames/lander.types';
+import type { LanderConfig } from '@/minigames/mining-probe-lander/types';
 import { toMetersPerSecond } from '@/lib/landerView';
 
 export interface LanderBriefingProps {

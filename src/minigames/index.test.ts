@@ -2,16 +2,16 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { describeMinigameContract } from '@/test/minigameContract';
 import { renderTransitionsMarkdown } from '@/test/minigameTransitions';
-import { MINIGAMES } from './registry';
+import { MINIGAME_DEFS } from '@/minigames';
 
-const bindings = Object.values(MINIGAMES);
+const bindings = Object.values(MINIGAME_DEFS);
 const DOC = 'docs/minigames/TRANSITIONS.md';
 
 bindings.forEach(describeMinigameContract);
 
 describe('minigame registry', () => {
   it('keys every binding by its own kind, one phase each', () => {
-    for (const [kind, binding] of Object.entries(MINIGAMES)) expect(binding.kind).toBe(kind);
+    for (const [kind, binding] of Object.entries(MINIGAME_DEFS)) expect(binding.kind).toBe(kind);
     expect(new Set(bindings.map((binding) => binding.phase)).size).toBe(bindings.length);
   });
 

@@ -3,6 +3,7 @@
  * Each handler is pure and copy-on-write.
  */
 import { lookup, omitKey } from '@/lib/records';
+import type { EngineEnv } from './engineEnv';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
 import { skipSecondsForTier } from './tapCombo';
@@ -72,20 +73,25 @@ export function resolveHasSpaceport(
   return explicit ?? Boolean(lookup(state.universeNodes, toNodeId)?.hasSpaceport);
 }
 
-function timeSkipTransit(state: GameState, skip: number, explicit?: boolean): GameState {
+function timeSkipTransit(
+  env: EngineEnv,
+  state: GameState,
+  skip: number,
+  explicit?: boolean
+): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
-  if (isAmbushPending(state)) return handleTriggerPirateAmbush(state);
+  if (isAmbushPending(state)) return handleTriggerPirateAmbush(env, state);
   const remaining = Math.max(0, hop.remainingSeconds - skip);
   const elapsed = Math.min(skip, hop.remainingSeconds);
   return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit), elapsed);
 }
 
-function timeSkipLandingApproach(state: GameState, skip: number): GameState {
+function timeSkipLandingApproach(env: EngineEnv, state: GameState, skip: number): GameState {
   if (state.descentRemainingSeconds <= 0) return state;
   const remaining = Math.max(0, state.descentRemainingSeconds - skip);
   let next = { ...state, descentRemainingSeconds: remaining };
-  if (remaining <= 0) next = enterLander(next);
+  if (remaining <= 0) next = enterLander(env, next);
   return next;
 }
 
@@ -102,7 +108,11 @@ function timeSkipOrbitingBody(state: GameState, skip: number): GameState {
   return next;
 }
 
-export function handleTimeSkipClick(state: GameState, action: GameAction): GameState {
+export function handleTimeSkipClick(
+  env: EngineEnv,
+  state: GameState,
+  action: GameAction
+): GameState {
   const { comboTier, destinationHasSpaceport } = (
     action as { payload: { comboTier: number; destinationHasSpaceport?: boolean } }
   ).payload;
@@ -112,10 +122,10 @@ export function handleTimeSkipClick(state: GameState, action: GameAction): GameS
 
   switch (next.gamePhase) {
     case 'IN_TRANSIT':
-      next = timeSkipTransit(next, skip, destinationHasSpaceport);
+      next = timeSkipTransit(env, next, skip, destinationHasSpaceport);
       break;
     case 'LANDING_APPROACH':
-      next = timeSkipLandingApproach(next, skip);
+      next = timeSkipLandingApproach(env, next, skip);
       break;
     case 'ORBITING_BODY':
       next = timeSkipOrbitingBody(next, skip);
@@ -158,13 +168,14 @@ export function handleCancelHop(state: GameState): GameState {
   };
 }
 
-export function handleTriggerPirateAmbush(state: GameState): GameState {
+export function handleTriggerPirateAmbush(env: EngineEnv, state: GameState): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
   // Sol is pirate-immune; an ambush can only fire once per leg.
   if (hop.fromNodeId === 'sol') return state;
   if (state.ambushTriggeredThisLeg) return state;
   return beginMinigame(
+    env,
     learnAmbush({ ...state, ambushTriggeredThisLeg: true }, hop),
     'SIGNAL_JAMMER'
   );
@@ -172,8 +183,8 @@ export function handleTriggerPirateAmbush(state: GameState): GameState {
 
 // ── Pirate encounter ─────────────────────────────────────────────────────────
 
-export function handlePirateBreach(state: GameState): GameState {
-  return failActiveMinigame(state);
+export function handlePirateBreach(env: EngineEnv, state: GameState): GameState {
+  return failActiveMinigame(env, state);
 }
 
 // ── Pirate loss ──────────────────────────────────────────────────────────────

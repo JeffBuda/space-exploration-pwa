@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { LanderThrust } from '@/engine/minigames/lander.types';
+import type { LanderThrust } from '@/minigames/mining-probe-lander/types';
 import { lookup } from '@/lib/records';
 
 type ThrusterName = keyof LanderThrust;

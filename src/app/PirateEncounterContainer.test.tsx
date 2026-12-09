@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import type { MinigameLog } from '@/engine/minigames/minigame.types';
 import { replay } from '@/engine/minigames/replay';
-import { jammerConfigFor } from '@/engine/minigames/signalJammer.binding';
-import { SIGNAL_JAMMER_SIM } from '@/engine/minigames/signalJammer.sim';
+import { jammerConfigFor } from '@/minigames/signal-jammer/def';
+import { SIGNAL_JAMMER_SIM } from '@/minigames/signal-jammer/sim';
 import { createFakeFrames } from '@/test/fakeFrames';
 import { PirateEncounterContainer } from './PirateEncounterContainer';
 

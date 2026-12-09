@@ -3,16 +3,11 @@
  * win), a crash (one mode per cause) or TIMED_OUT. Integer-only, so every engine agrees.
  * Held thrust lives in the state: an input is logged only when a thruster is pressed or released.
  */
-import { LANDER } from '../constants';
-import type { MinigameSim } from './minigame.sim.types';
-import type { MinigameTransition } from './minigame.types';
-import type {
-  LanderConfig,
-  LanderInput,
-  LanderMode,
-  LanderSimState,
-  LanderThrust,
-} from './lander.types';
+import { MINIGAME } from '@/engine/constants';
+import { LANDER } from './constants';
+import type { MinigameSim } from '@/engine/minigames/minigame.sim.types';
+import type { MinigameTransition } from '@/engine/minigames/minigame.types';
+import type { LanderConfig, LanderInput, LanderMode, LanderSimState, LanderThrust } from './types';
 
 const SEGMENT_WIDTH = LANDER.WORLD_WIDTH / LANDER.SEGMENTS;
 /** Converts mm/s to milli-units per step: UNITS_PER_METER / STEPS_PER_SECOND = 11 / 300. */
@@ -154,6 +149,7 @@ function decodeInput(raw: readonly number[]): LanderInput | null {
 
 export const LANDER_SIM: MinigameSim<LanderConfig, LanderSimState, LanderInput> = {
   maxSteps: LANDER_MAX_STEPS,
+  inputBudget: { maxEvents: MINIGAME.MAX_LOG_EVENTS, arity: 3 },
   transitions: TRANSITIONS,
   init: initLander,
   step: (config, state, input) =>

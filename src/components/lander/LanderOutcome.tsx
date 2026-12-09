@@ -1,6 +1,6 @@
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import type { LanderSimState } from '@/engine/minigames/lander.types';
+import type { LanderSimState } from '@/minigames/mining-probe-lander/types';
 import { landerModeText, toMetersPerSecond } from '@/lib/landerView';
 
 export interface LanderOutcomeProps {

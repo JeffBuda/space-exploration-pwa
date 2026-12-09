@@ -1,0 +1,49 @@
+# Minigames
+
+How to add and change an arcade minigame. The design is in `ARCHITECTURE_REVIEW.md`. The program plan and status are in `PLAN.md`. Each PR has a prompt in `handoff/`.
+
+Each game lives in `src/minigames/<game>/` (types, sim, def, tests); the generic port stays in `src/engine/minigames/`. The UI still lives in `app`, `components`, `hooks` and `lib` until PR B5 moves it into the slice.
+
+## What a minigame is
+
+A pure state machine (`*.sim.ts`) driven by a seeded config and a log of inputs. The engine replays the log to judge the run, so the result never depends on the screen. The UI only records inputs and draws.
+
+- No `Date`, `Math.random`, DOM, React or floating-point trigonometry in a sim.
+- Integer state only. One global step of 60 Hz.
+- Every game ships an exact oracle that wins every seed (decision 2).
+- An assist is always on offer, from the first frame (section 9.3).
+
+## Golden path
+
+1. **Brief.** Copy `briefs/_TEMPLATE.md` to `briefs/<ID>.md` and fill it in: archetype, trigger, assist threshold, step and input budgets, win and lose outcomes, the accessibility statement.
+2. **Skeleton.** Copy the nearest exemplar (below). A generator arrives in PR F2.
+3. **Sim first.** Write the sim, its oracle and its tests. Run the contract suite.
+4. **UI.** Add the view, controls and painter, then a Storybook story under `src/stories/03-Minigames/`.
+5. **Register.** Add the game to the list in `src/minigames/index.ts` (`MINIGAME_DEFS`, the engine half; see Appendix B of the review for all touchpoints).
+6. **Golden hash.** Re-record `MINIGAME_GOLDEN_HASH` in `src/lib/minigameGolden.ts` and add a row to `docs/starbot/DECISIONS.md`.
+7. **Check.** Run `npm run minigames:check` in the loop (after PR A7), then the full checklist in `CLAUDE.md`.
+8. **Review.** Fill in the "New minigame" block of the PR template, including a human playtest note.
+
+## Exemplars and anti-exemplars
+
+| Copy this                                                                  | Not this                                                                                  |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Signal Jammer for discrete input (taps against a wave)                     | The Lander's string-key course profile (`PROFILE_TAIL` and a regex): use typed params     |
+| Lander for held input (thrusters over time)                                | A per-frame input log: log changes only, and stay inside `inputBudget`                    |
+| `fixedStepLoop` and `useMinigameRunner` for timing                         | A `setInterval` or `requestAnimationFrame` in a component                                 |
+| A pure view helper (`jammerView`, `landerView`) for what the painter draws | `Math.sin` or floats in a helper or binding: use integer math                             |
+| `ActionButton` and the other elemental components                          | A raw `<button>` in a minigame screen                                                     |
+| A new `GamePhase` only until the single `MINIGAME` phase lands (PR C5)     | Another silent phase list (`Set<GamePhase>`): the ratchet counts them                     |
+| `Math.floor` credits, no cargo cap, `createScopedRng` for chance           | Editing `MINIGAME_GOLDEN_HASH` by hand to turn red green: it needs a decision row (PR A7) |
+
+## Checklist
+
+- [ ] Brief written and linked in the PR.
+- [ ] Sim is deterministic: the contract suite passes, the oracle wins every sampled seed.
+- [ ] The log fits `inputBudget` (after PR A5).
+- [ ] UI is keyboard operable, honors `prefers-reduced-motion`, and has a text alternative that updates at a bounded rate.
+- [ ] An assist is reachable from the first frame.
+- [ ] Story, geometry test and e2e journey exist.
+- [ ] Golden hash re-recorded with a decision row.
+- [ ] `docs/minigames/TRANSITIONS.md` regenerated if phases changed.
+- [ ] Full `CLAUDE.md` checklist passes.

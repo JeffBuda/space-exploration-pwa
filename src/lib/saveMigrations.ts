@@ -1,20 +1,88 @@
+import { deadlineBucketForSeconds } from '@/engine/contractEngine';
 import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { omitKey } from '@/lib/records';
+
+type UnknownRecord = Record<string, unknown>;
+
+const isRecord = (value: unknown): value is UnknownRecord =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** The kinds of the games the build ships; a save naming any other kind is repaired. */
+export type KnownKinds = ReadonlySet<string>;
+
+const isKnownKind = (kinds: KnownKinds, kind: unknown): boolean =>
+  typeof kind === 'string' && kinds.has(kind);
+
+/** Where the player waits when the game they were playing no longer exists. */
+const PHASE_AFTER_LOST_GAME: Readonly<Record<string, string>> = {
+  PIRATE_ENCOUNTER: 'IN_TRANSIT',
+  MINING_PROBE_LANDER: 'ORBITING_BODY',
+};
+
+function repairAttempts(value: unknown): Readonly<Record<string, number>> {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      ([, count]) => typeof count === 'number' && Number.isInteger(count) && count >= 0
+    )
+  ) as Record<string, number>;
+}
+
+interface RepairedMinigames {
+  readonly minigames: UnknownRecord;
+  /** An active run existed but its game is unknown. */
+  readonly lostActiveGame: boolean;
+}
+
+/**
+ * Minigame kinds are append-only: renaming or removing one is a save migration. A saved run whose
+ * `active.kind` or `lastResult.kind` is unknown loses that run and goes back to the phase before it.
+ */
+function repairMinigames(kinds: KnownKinds, minigames: unknown): RepairedMinigames {
+  if (!isRecord(minigames)) return { minigames: { ...INITIAL_MINIGAMES }, lostActiveGame: false };
+  const hadActive = minigames.active !== null && minigames.active !== undefined;
+  const active = isRecord(minigames.active) && isKnownKind(kinds, minigames.active.kind);
+  const result = isRecord(minigames.lastResult) && isKnownKind(kinds, minigames.lastResult.kind);
+  return {
+    lostActiveGame: hadActive && !active,
+    minigames: {
+      ...minigames,
+      attempts: repairAttempts(minigames.attempts),
+      active: active ? minigames.active : null,
+      lastAssist: isRecord(minigames.lastAssist) ? minigames.lastAssist : null,
+      ...(minigames.lastResult === undefined
+        ? {}
+        : { lastResult: result ? minigames.lastResult : null }),
+    },
+  };
+}
 
 /**
  * Save migration: ambush state moved from `pirates` to the replay-verified `minigames`, and the
  * retired UNSAFE_RECOVERY phase (a failed landing now returns the probe to orbit) maps to ORBITING_BODY.
+ * The minigames block is repaired here so a bad or unknown entry never makes a save unloadable.
  */
-export function withPirateDefaults(state: unknown): unknown {
-  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
-  const record = state as Record<string, unknown>;
+export function withPirateDefaults(state: unknown, kinds: KnownKinds): unknown {
+  if (!isRecord(state)) return state;
   const retired = ['ambushRemainingSeconds', 'evasionProgress', 'pirates'];
-  const current = retired.reduce((acc, key) => omitKey(acc, key), record);
-  return {
-    ...current,
-    minigames: current.minigames ?? INITIAL_MINIGAMES,
-    gamePhase: current.gamePhase === 'UNSAFE_RECOVERY' ? 'ORBITING_BODY' : current.gamePhase,
-  };
+  const current = retired.reduce((acc, key) => omitKey(acc, key), state);
+  const { minigames, lostActiveGame } = repairMinigames(kinds, current.minigames);
+  const phase = current.gamePhase === 'UNSAFE_RECOVERY' ? 'ORBITING_BODY' : current.gamePhase;
+  const lostPhase = lostActiveGame ? PHASE_AFTER_LOST_GAME[String(phase)] : undefined;
+  return { ...current, minigames, gamePhase: lostPhase ?? phase };
+}
+
+/** Runs after `withPirateDefaults` repaired the block, so `active` is null or a known kind. */
+export function isValidMinigamesState(value: unknown, kinds: KnownKinds): boolean {
+  if (!isRecord(value) || !isRecord(value.attempts)) return false;
+  const { active } = value;
+  if (active === null) return true;
+  return (
+    isRecord(active) &&
+    isKnownKind(kinds, active.kind) &&
+    typeof active.key === 'string' &&
+    Number.isInteger(active.attempt)
+  );
 }
 
 /** Save migration: runs saved before pirate lane intel know no lanes either way. */
@@ -33,4 +101,51 @@ export function withDiscoveryDefaults(state: unknown): unknown {
   if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
   const legacy = state as Record<string, unknown>;
   return { ...legacy, lastDiscovery: legacy.lastDiscovery ?? null };
+}
+
+/**
+ * Contracts accepted before deadline buckets existed carry `riskTier` instead of
+ * `deadlineBucket`: derive the bucket from the time limit and drop the old field.
+ */
+function migrateActiveContracts(value: unknown): unknown {
+  if (!Array.isArray(value)) return value ?? [];
+  return value.map((entry: unknown) => {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return entry;
+    const contract: Record<string, unknown> = { ...(entry as Record<string, unknown>) };
+    delete contract.riskTier;
+    if (typeof contract.deadlineBucket === 'string') return contract;
+    const limit = typeof contract.timeLimitSeconds === 'number' ? contract.timeLimitSeconds : null;
+    return { ...contract, deadlineBucket: deadlineBucketForSeconds(limit) };
+  });
+}
+
+/**
+ * Save migration: runs saved before the Job Board shipped have no contract fields.
+ * Default them so those saves keep loading instead of resetting to a fresh run.
+ */
+export function withContractDefaults(state: unknown): unknown {
+  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
+  const legacy = state as Record<string, unknown>;
+  return {
+    ...legacy,
+    activeContracts: migrateActiveContracts(legacy.activeContracts),
+    recentExpiredContracts: legacy.recentExpiredContracts ?? [],
+    elapsedSeconds: legacy.elapsedSeconds ?? 0,
+  };
+}
+
+/**
+ * Save migration: runs saved before unmanned probes shipped have no probe fields.
+ * Default them so those saves keep loading instead of resetting to a fresh run.
+ */
+export function withProbeDefaults(state: unknown): unknown {
+  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
+  const legacy = state as Record<string, unknown>;
+  return {
+    ...legacy,
+    probes: legacy.probes ?? { recon: 0, survey: 0 },
+    activeProbes: legacy.activeProbes ?? [],
+    latestRetiredProbeNotice: legacy.latestRetiredProbeNotice ?? null,
+    probeChartedEdgeIds: legacy.probeChartedEdgeIds ?? [],
+  };
 }

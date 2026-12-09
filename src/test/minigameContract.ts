@@ -4,6 +4,7 @@
  */
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { MINIGAME } from '@/engine/constants';
 import type { MinigameBinding } from '@/engine/minigames/bind';
 
 const keyOf = (index: number, attempt = 1): string =>
@@ -40,6 +41,33 @@ export function describeMinigameContract(binding: MinigameBinding): void {
         const { trace } = binding.judge(key, binding.solve(key));
         for (const [, from, to] of trace) expect(declared.has(`${from}>${to}`)).toBe(true);
       }
+    });
+
+    it('the oracle log fits the input budget', () => {
+      for (const key of KEYS) {
+        const { events } = binding.solve(key);
+        expect(events.length, key).toBeLessThanOrEqual(binding.inputBudget.maxEvents);
+        for (const { input } of events) {
+          expect(input.length).toBeLessThanOrEqual(binding.inputBudget.arity);
+        }
+      }
+    });
+
+    it('a max-rate legal input stream fits the input budget', () => {
+      const every = Math.ceil(MINIGAME.STEPS_PER_SECOND / MINIGAME.MAX_INPUTS_PER_SECOND);
+      expect(Math.ceil(binding.maxSteps / every)).toBeLessThanOrEqual(
+        binding.inputBudget.maxEvents
+      );
+    });
+
+    it('an over-budget log is judged on its prefix, not emptied', () => {
+      const winning = binding.solve(KEYS[1]);
+      const filler = Array.from({ length: binding.inputBudget.maxEvents + 50 }, () => ({
+        step: 0,
+        input: winning.events[0].input,
+      }));
+      const verdict = binding.judge(KEYS[1], { steps: winning.steps, events: filler });
+      expect(verdict.steps).toBeGreaterThan(0);
     });
 
     it('the assist roll is 1..100, deterministic and salted by attempt', () => {

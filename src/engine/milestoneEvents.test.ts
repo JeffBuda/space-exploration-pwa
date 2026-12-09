@@ -4,12 +4,13 @@
  * every transition is copy-on-write (inputs are never mutated).
  */
 import { describe, it, expect } from 'vitest';
-import { createInitialGameState, gameReducer } from './gameStateMachine';
+import { createInitialGameState } from './gameStateMachine';
 import type { ActiveHop, GameState } from './gameStateMachine.types';
 import { resolveOfflineProgression } from './offlineProgression';
 import { INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { crashProbe, landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
+import { gameReducer } from '@/game/gameReducer';
 
 const LAST_SAVED_MS = 1_700_000_000_000;
 

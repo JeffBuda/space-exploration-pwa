@@ -50,6 +50,7 @@ import {
   handleMinigameSubmit,
 } from './gameStateMachine.minigames';
 import { handleAbortLanding, handleAdvanceLanding } from './gameStateMachine.lander';
+import type { EngineEnv } from './engineEnv';
 import {
   handleAcknowledgePirateLoss,
   handleCancelHop,
@@ -154,7 +155,24 @@ export function createInitialGameState(seed: string): GameState {
 
 type StateHandler = (state: GameState, action: GameAction) => GameState;
 
-const HANDLERS: Record<string, StateHandler> = {
+type HandlerTable = Readonly<Record<string, StateHandler>>;
+
+/** The handler table of one reducer: the handlers that start, judge or abort a minigame close over `env`. */
+function createHandlers(env: EngineEnv): HandlerTable {
+  return {
+    ...envFreeHandlers,
+    TICK: (state, action) => handleTick(env, state, action),
+    TIME_SKIP_CLICK: (state, action) => handleTimeSkipClick(env, state, action),
+    TRIGGER_PIRATE_AMBUSH: (state) => handleTriggerPirateAmbush(env, state),
+    MINIGAME_SUBMIT: (state, action) => handleMinigameSubmit(env, state, action),
+    MINIGAME_ASSIST: (state) => handleMinigameAssist(env, state),
+    PIRATE_BREACH: (state) => handlePirateBreach(env, state),
+    ADVANCE_LANDING: (state) => handleAdvanceLanding(env, state),
+    ABORT_LANDING: (state) => handleAbortLanding(env, state),
+  };
+}
+
+const envFreeHandlers: HandlerTable = {
   COMPLETE_INSTALL: (state, action) => handleCompleteInstall(state, action),
   SELECT_BODY: (state, action) => handleSelectBody(state, action),
   ENTER_SPACEPORT: handleEnterSpaceport,
@@ -169,19 +187,11 @@ const HANDLERS: Record<string, StateHandler> = {
   DISMISS_EXPIRED_CONTRACT_NOTICE: (state, action) =>
     handleDismissExpiredContractNotice(state, action),
   EXECUTE_TRADE: (state, action) => handleExecuteTrade(state, action),
-  TICK: (state, action) => handleTick(state, action),
-  TIME_SKIP_CLICK: (state, action) => handleTimeSkipClick(state, action),
   CANCEL_HOP: handleCancelHop,
-  TRIGGER_PIRATE_AMBUSH: handleTriggerPirateAmbush,
-  MINIGAME_SUBMIT: (state, action) => handleMinigameSubmit(state, action),
-  MINIGAME_ASSIST: handleMinigameAssist,
-  PIRATE_BREACH: handlePirateBreach,
   ACKNOWLEDGE_PIRATE_LOSS: (state, action) => handleAcknowledgePirateLoss(state, action),
   START_OR_ADVANCE_SCAN: (state, action) => handleStartOrAdvanceScan(state, action),
   APPROACH_LANDING: handleApproachLanding,
   BACK_TO_SYSTEM: handleBackToSystem,
-  ADVANCE_LANDING: handleAdvanceLanding,
-  ABORT_LANDING: handleAbortLanding,
   SELECT_MINING_ELEMENT: (state, action) => handleSelectMiningElement(state, action),
   ADVANCE_MINING: (state, action) => handleAdvanceMining(state, action),
   TAKE_OFF: handleTakeOff,
@@ -210,10 +220,13 @@ const HANDLERS: Record<string, StateHandler> = {
  * Pure finite-state reducer. Returns a new `GameState` for every action;
  * never mutates the input. Unknown action types return state unchanged.
  */
-export function gameReducer(state: GameState, action: GameAction): GameState {
-  const handler = lookup(HANDLERS, action.type);
-  if (!handler) return state;
-  return resetFlownLegsWhenRouteEmpty(handler(state, action));
+export function createGameReducer(env: EngineEnv) {
+  const handlers = createHandlers(env);
+  return function gameReducer(state: GameState, action: GameAction): GameState {
+    const handler = lookup(handlers, action.type);
+    if (!handler) return state;
+    return resetFlownLegsWhenRouteEmpty(handler(state, action));
+  };
 }
 
 /** An emptied route (finished, cleared, cancelled, edited away) restarts leg counting. */

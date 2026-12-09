@@ -2,8 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { MinigameLog } from '@/engine/minigames/minigame.types';
 import { replay } from '@/engine/minigames/replay';
-import { SIGNAL_JAMMER_SIM as sim } from '@/engine/minigames/signalJammer.sim';
-import type { JammerConfig } from '@/engine/minigames/signalJammer.types';
+import { SIGNAL_JAMMER_SIM as sim } from '@/minigames/signal-jammer/sim';
+import type { JammerConfig } from '@/minigames/signal-jammer/types';
 import { createFakeFrames } from '@/test/fakeFrames';
 import { useMinigameRunner } from './useMinigameRunner';
 
@@ -65,5 +65,70 @@ describe('useMinigameRunner', () => {
     play(2, 2 * FRAME_MS);
     expect(listener).toHaveBeenCalledTimes(2);
     unmount();
+  });
+
+  it('does not finish a second time when the frame source changes after the run ended', () => {
+    const first = createFakeFrames();
+    const onFinish = vi.fn<(log: MinigameLog) => void>();
+    const { result, rerender } = renderHook(
+      ({ frames }) => useMinigameRunner({ sim, config, onFinish, frames }),
+      { initialProps: { frames: first } }
+    );
+    act(() => {
+      first.emit(0);
+      result.current.input([30, 500]);
+      for (let i = 1; i <= 12; i += 1) first.emit(i * FRAME_MS);
+    });
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    const second = createFakeFrames();
+    rerender({ frames: second });
+    act(() => {
+      for (let i = 0; i <= 12; i += 1) second.emit(i * FRAME_MS);
+    });
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a fresh run, and finishes it once, when runKey changes', () => {
+    const frames = createFakeFrames();
+    const onFinish = vi.fn<(log: MinigameLog) => void>();
+    const { result, rerender } = renderHook(
+      ({ runKey }) => useMinigameRunner({ sim, config, onFinish, frames, runKey }),
+      { initialProps: { runKey: 1 } }
+    );
+    const playOut = (from: number) =>
+      act(() => {
+        for (let i = 0; i <= 12; i += 1) frames.emit(from + i * FRAME_MS);
+      });
+    act(() => {
+      result.current.input([30, 500]);
+    });
+    playOut(0);
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    rerender({ runKey: 2 });
+    expect(result.current.state.step).toBe(0);
+    act(() => {
+      result.current.input([30, 500]);
+    });
+    playOut(1000);
+    expect(onFinish).toHaveBeenCalledTimes(2);
+    expect(onFinish.mock.calls[1][0].events).toEqual([{ step: 0, input: [30, 500] }]);
+  });
+
+  it('stops recording input at the budget but still finishes with what it kept', () => {
+    const frames = createFakeFrames();
+    const onFinish = vi.fn<(log: MinigameLog) => void>();
+    const small = { ...sim, inputBudget: { maxEvents: 1, arity: 2 } };
+    const { result } = renderHook(() =>
+      useMinigameRunner({ sim: small, config, onFinish, frames })
+    );
+    act(() => {
+      frames.emit(0);
+      result.current.input([1, 1]);
+      frames.emit(FRAME_MS);
+      result.current.input([30, 500]);
+      for (let i = 2; i <= 700; i += 1) frames.emit(i * FRAME_MS);
+    });
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish.mock.calls[0][0].events).toEqual([{ step: 0, input: [1, 1] }]);
   });
 });

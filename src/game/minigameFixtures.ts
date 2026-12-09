@@ -1,0 +1,4 @@
+/** The shipped games, for e2e journeys that build fixtures and solve runs from outside the engine. */
+export { MINIGAME_DEFS } from '@/minigames';
+export { jammerConfigFor } from '@/minigames/signal-jammer/def';
+export { landerContext } from '@/minigames/mining-probe-lander/def';

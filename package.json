@@ -20,6 +20,7 @@
     "lint:fix": "eslint . --fix --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "guards": "node scripts/guards/run.mjs",
+    "minigames:check": "node scripts/guards/minigamesCheck.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "knip": "knip",

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { LanderConfig, LanderSimState } from '@/engine/minigames/lander.types';
+import type { LanderConfig, LanderSimState } from '@/minigames/mining-probe-lander/types';
 import { drawLander, readPalette, WORLD_UNITS } from '@/lib/landerDraw';
 
 /** Subscribes to the run's fixed steps; returns the unsubscribe. */

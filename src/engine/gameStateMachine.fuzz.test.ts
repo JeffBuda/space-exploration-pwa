@@ -21,7 +21,6 @@ import { afterAll, describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
   createInitialGameState,
-  gameReducer,
   type ContractListing,
   type GameAction,
   type GamePhase,
@@ -33,6 +32,7 @@ import { getDirectNeighborIds } from './starMapDiscovery';
 import { PROBE_DIRECTIONS } from './probeEngine';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
+import { gameReducer } from '@/game/gameReducer';
 
 // ── Tunables ─────────────────────────────────────────────────────────────────
 

@@ -3,7 +3,20 @@ import { isTestFile, listFiles, readText } from './shared.mjs';
 
 export const BASELINE_FILE = 'scripts/guards/ratchet-baseline.json';
 
-export const KINDS = ['eslintDisable', 'tsSuppression', 'typeAssertion', 'nonNullAssertion'];
+export const KINDS = [
+  'eslintDisable',
+  'tsSuppression',
+  'typeAssertion',
+  'nonNullAssertion',
+  'phaseSetLiteral',
+  'minigameKindLiteral',
+];
+
+const PHASE_SET = /Set<GamePhase>/;
+const KIND_LITERAL = /(['"`])(SIGNAL_JAMMER|MINING_PROBE_LANDER)\1/g;
+/** Where a minigame kind string may live: the definitions, the game list and each game's def. */
+const KIND_HOMES =
+  /(src\/minigames\/index\.ts|\/def\.ts|minigame\.types\.ts|gameStateMachine\.types\.ts)$/;
 
 const STRING_LITERAL = /(['"`])(?:\\.|(?!\1).)*\1/g;
 const COMMENT_LINE = /^\s*(\/\/|\/\*|\*)/;
@@ -11,9 +24,12 @@ const MODULE_LINE = /^\s*(import\b|export\s*(\{|\*|type\s*\{))/;
 
 const countMatches = (text, pattern) => text.match(pattern)?.length ?? 0;
 
-export function countSuppressions(source) {
-  const counts = { eslintDisable: 0, tsSuppression: 0, typeAssertion: 0, nonNullAssertion: 0 };
+export function countSuppressions(source, file = '') {
+  const counts = Object.fromEntries(KINDS.map((kind) => [kind, 0]));
+  const countKinds = !KIND_HOMES.test(file);
   for (const line of source.split('\n')) {
+    if (PHASE_SET.test(line)) counts.phaseSetLiteral += 1;
+    if (countKinds) counts.minigameKindLiteral += countMatches(line, KIND_LITERAL);
     counts.eslintDisable += countMatches(line, /eslint-disable/g);
     counts.tsSuppression += countMatches(line, /@ts-(expect-error|ignore|nocheck)/g);
     if (COMMENT_LINE.test(line) || MODULE_LINE.test(line)) continue;
@@ -27,7 +43,7 @@ export function countSuppressions(source) {
 export function totalSuppressions(files, read = readText) {
   const totals = Object.fromEntries(KINDS.map((kind) => [kind, 0]));
   for (const file of files) {
-    const counts = countSuppressions(read(file));
+    const counts = countSuppressions(read(file), file);
     for (const kind of KINDS) totals[kind] += counts[kind];
   }
   return totals;

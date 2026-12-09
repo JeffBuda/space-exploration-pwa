@@ -7,10 +7,13 @@ import { describe, expect, it } from 'vitest';
 import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { walk } from '@/test/autopilotWalk';
 import { baseObservation } from '@/test/observation';
+import { REGISTRY } from '@/test/oracles';
 import { INTENT_LEDGER } from './ledger';
 import { legalIntents } from './ledgerView';
-import { observe } from './observe';
+import { observe as observeWith } from './observe';
 import type { Observation } from './types';
+
+const observe = (state: GameState) => observeWith(state, REGISTRY);
 
 const HOP = { fromNodeId: 'sol', toNodeId: 'alpha', remainingSeconds: 30, energyCost: 5 };
 

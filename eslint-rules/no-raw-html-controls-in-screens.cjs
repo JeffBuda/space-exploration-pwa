@@ -2,16 +2,16 @@
  * Custom ESLint rule: no-raw-html-controls-in-screens
  *
  * Flags raw `<button>`, `<input>`, `<select>`, `<textarea>` JSX elements
- * inside `src/components/screens/**` and `src/components/game/**` so screens
- * compose from `src/components/elements/*` and `src/components/ui/*`.
+ * inside every `src/components/**` folder except `elements/` and `ui/`, so any feature
+ * folder (including a new game's) composes from `src/components/elements/*` and `src/components/ui/*`.
  */
 
 const FORBIDDEN_ELEMENTS = new Set(['button', 'input', 'select', 'textarea']);
 
 const ALLOWED_PATHS = ['src/components/elements/', 'src/components/ui/'];
 
-function isInScreenOrGameDir(filePath) {
-  return filePath.includes('src/components/screens/') || filePath.includes('src/components/game/');
+function isInComponentsDir(filePath) {
+  return filePath.includes('src/components/');
 }
 
 function isInAllowedDir(filePath) {
@@ -39,7 +39,7 @@ const rule = {
     const filePath = context.getFilename();
 
     // Only apply to screen and game components
-    if (!isInScreenOrGameDir(filePath)) {
+    if (!isInComponentsDir(filePath)) {
       return {};
     }
 

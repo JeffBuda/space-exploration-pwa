@@ -4,13 +4,17 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { createInitialGameState, gameReducer } from '@/engine/gameStateMachine';
+import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
+import { gameReducer } from '@/game/gameReducer';
 import { walk } from '@/test/autopilotWalk';
-import { observe } from './observe';
+import { REGISTRY } from '@/test/oracles';
+import { observe as observeWith } from './observe';
 
 const SEED = 'sol-prime-001';
+
+const observe = (state: GameState) => observeWith(state, REGISTRY);
 
 function hiddenIds(state: GameState): string[] {
   return Object.keys(state.universeNodes).filter((id) => !state.revealedNodeIds.includes(id));

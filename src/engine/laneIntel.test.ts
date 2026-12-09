@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialGameState, gameReducer, type GameState } from './gameStateMachine';
+import { createInitialGameState, type GameState } from './gameStateMachine';
+import { gameReducer } from '@/game/gameReducer';
 import { advanceProbesBySeconds, launchProbe } from './probeEngine';
 import { resolveOfflineProgression } from './offlineProgression';
 import {

@@ -1,5 +1,6 @@
 /** Leaf types shared by every arcade minigame (no imports, so every layer may use them). */
 
+/** Append-only: a saved run stores the value, so renaming or removing one needs a save migration. */
 export type MinigameKind = 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER';
 
 /** One input the UI logged: `input` is a short list of integers, applied before `step` runs. */

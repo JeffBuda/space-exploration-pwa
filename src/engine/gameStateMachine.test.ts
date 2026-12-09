@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  gameReducer,
   createInitialGameState,
   type GameState,
   type GameAction,
@@ -16,13 +15,14 @@ import {
   TOTAL_CODEX_ELEMENTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
   GAME_CONSTANTS,
-  LANDER,
 } from './constants';
+import { LANDER } from '@/minigames/mining-probe-lander/constants';
 import { getDirectNeighborIds } from './starMapDiscovery';
 import { assertValidDiscoveryInvariants } from '@/test/discoveryInvariants';
 import { cycleDurationForRarity } from '@/lib/game';
 import { crashProbe, landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
+import { gameReducer } from '@/game/gameReducer';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 

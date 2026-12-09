@@ -14,7 +14,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import {
   createInitialGameState,
-  gameReducer,
   type GameAction,
   type GamePhase,
   type GameState,
@@ -25,8 +24,8 @@ import {
   TOTAL_CODEX_ELEMENTS,
 } from './constants';
 import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
-import { landerContext } from './minigames/lander.binding';
-import { MINIGAMES } from './minigames/registry';
+import { landerContext } from '@/minigames/mining-probe-lander/def';
+import { MINIGAME_DEFS } from '@/minigames';
 import { crashProbe, landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
 import { FULL_PERIODIC_ELEMENTS } from './universeElements';
@@ -38,6 +37,7 @@ import {
   revealArrivedSystemOnly,
 } from './starMapDiscovery';
 import { getAvailableContractsForPort } from './contractEngine';
+import { gameReducer } from '@/game/gameReducer';
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Harness
@@ -1186,7 +1186,7 @@ describe('pirates', () => {
       payload: { log: log as { steps: number; events: [] } },
     });
     it('a winning log breaks free: IN_TRANSIT, minigame cleared, evasion counted', () => {
-      const r = run(encounter, submit(MINIGAMES.SIGNAL_JAMMER.solve(active.key)));
+      const r = run(encounter, submit(MINIGAME_DEFS.SIGNAL_JAMMER.solve(active.key)));
       expect(r.gamePhase).toBe('IN_TRANSIT');
       expect(r.minigames.active).toBeNull();
       expect(r.milestones.piratesEvadedCount).toBe(encounter.milestones.piratesEvadedCount + 1);
@@ -1200,11 +1200,11 @@ describe('pirates', () => {
     });
     it('submitting outside an ambush is inert', () => {
       const state = PHASE_STATES.IN_TRANSIT;
-      expect(run(state, submit(MINIGAMES.SIGNAL_JAMMER.solve(active.key)))).toBe(state);
+      expect(run(state, submit(MINIGAME_DEFS.SIGNAL_JAMMER.solve(active.key)))).toBe(state);
     });
     it('MINIGAME_ASSIST resolves the ambush by the seeded roll and records it', () => {
       const r = run(encounter, { type: 'MINIGAME_ASSIST' });
-      const roll = MINIGAMES.SIGNAL_JAMMER.assistRoll(active.key);
+      const roll = MINIGAME_DEFS.SIGNAL_JAMMER.assistRoll(active.key);
       expect(r.minigames.lastAssist).toEqual(roll);
       expect(r.gamePhase).toBe(roll.succeeded ? 'IN_TRANSIT' : 'PIRATE_LOSS');
       expect(r.minigames.active).toBeNull();

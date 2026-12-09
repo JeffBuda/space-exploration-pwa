@@ -6,13 +6,14 @@
  * explicitly — no `Date.now()` anywhere in this file.
  */
 import { describe, it, expect } from 'vitest';
-import { gameReducer, createInitialGameState, type GameState } from './gameStateMachine';
+import { createInitialGameState, type GameState } from './gameStateMachine';
 import {
   resolveOfflineProgression,
   formatElapsedDuration,
   OFFLINE_WELCOME_BACK_THRESHOLD_MS,
   type OfflineResolution,
 } from './offlineProgression';
+import { gameReducer } from '@/game/gameReducer';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
