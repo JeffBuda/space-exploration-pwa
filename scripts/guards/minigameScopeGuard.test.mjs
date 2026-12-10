@@ -143,16 +143,12 @@ describe('scopeProblems', () => {
     expect(problemsOf({ branch: 'cheap/anything', changes: GENERATED_CHANGES })).toEqual([]);
   });
 
-  it('passes a snapshot refresh', () => {
-    const changes = [...GENERATED_CHANGES, modified('docs/CODEBASE_SNAPSHOT.md')];
-    expect(problemsOf({ changes })).toEqual([]);
-  });
-
   it('ignores a PR that touches no game', () => {
     expect(problemsOf({ branch: 'ux/wi-20', changes: [modified('src/engine/a.ts')] })).toEqual([]);
   });
 
   it.each([
+    'docs/CODEBASE_SNAPSHOT.md',
     'src/engine/gameStateMachine.ts',
     'src/components/elements/ActionButton.tsx',
     'src/minigames/kit/rng32.ts',

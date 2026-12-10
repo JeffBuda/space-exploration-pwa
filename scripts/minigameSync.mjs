@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 /**
  * `npm run minigames:sync` brings the shared minigame files up to date: it fetches origin/main,
- * rewrites the generated registry blocks, re-records the golden hash, rebuilds the decision log
- * and refreshes the codebase snapshot. Run it after a merge of origin/main, or after a game
- * folder changes.
+ * rewrites the generated registry blocks, re-records the golden hash and rebuilds the decision
+ * log. Run it after a merge of origin/main, or after a game folder changes.
  *
  * On a merge conflict in one of these files, take the branch's version (`git checkout --ours`),
  * then run this script: it regenerates the file from the folders and from origin/main.
@@ -18,7 +17,6 @@ import { readText, writeKeepingEol } from './guards/shared.mjs';
 export const MAIN_REF = 'origin/main';
 export const DECISIONS_FILE = 'docs/starbot/DECISIONS.md';
 export const GOLDEN_FILE = 'src/lib/minigameGolden.ts';
-export const SNAPSHOT_FILE = 'docs/CODEBASE_SNAPSHOT.md';
 const VITEST = 'node_modules/vitest/vitest.mjs';
 export const PRETTIER_BIN = 'node_modules/prettier/bin/prettier.cjs';
 
@@ -52,13 +50,7 @@ export async function syncDecisions({ newRow } = {}) {
   if (formatted !== workingText) writeKeepingEol(DECISIONS_FILE, formatted);
 }
 
-async function refreshSnapshot() {
-  runNode('scripts/generate-snapshot.mjs', []);
-  const text = readText(SNAPSHOT_FILE);
-  writeKeepingEol(SNAPSHOT_FILE, await formatTs(text, SNAPSHOT_FILE));
-}
-
-const TOUCHABLE = [...Object.values(REGISTRY_FILES), GOLDEN_FILE, DECISIONS_FILE, SNAPSHOT_FILE];
+const TOUCHABLE = [...Object.values(REGISTRY_FILES), GOLDEN_FILE, DECISIONS_FILE];
 
 /**
  * Syncs the shared files. `newGame` is set by the scaffolder: it records the new game's fixture
@@ -76,7 +68,6 @@ export async function syncMinigames({ newGame } = {}) {
   }
   runNode(VITEST, ['run', 'src/lib/minigameGolden.test.ts'], { UPDATE_GOLDEN: '1' });
   await syncDecisions({ newRow: newGame?.decisionRow });
-  await refreshSnapshot();
   return TOUCHABLE.filter((file) => readText(file) !== before[file]);
 }
 

@@ -1055,7 +1055,6 @@ npm run build
 npm run format:check         # LAST, after every step that writes files
 ```
 
-- If you run `node scripts/generate-snapshot.mjs` (the `pr-audit-handoff` skill does), follow with `npx prettier --write docs/CODEBASE_SNAPSHOT.md` and re-run `npm run format:check`; **never commit an un-formatted regenerated snapshot**.
 - Invoke the **`pr-audit-handoff`** skill and append its **Code Review Bundle last** in the PR description.
 - PR is a **Draft** (`gh pr create --draft`); description order: summary → Pull Request Explanation (pseudocode, Mermaid, risks/gaps) → Code Review Bundle. UI PRs attach 390×844 + 1280×800 screenshots with `gh ... --attach` (never commit them; needs `gh` ≥ 2.99.0).
 - **Never merge without explicit approval.**
@@ -1075,7 +1074,6 @@ npm run format:check         # LAST, after every step that writes files
 ### 11.3 Stale or misleading docs
 
 - `REPO_CONTEXT.md` is **stale** (describes React 18 / Vite 5 and an old tree). The real stack: React 19.3, Vite 8, Tailwind 4.3, Vitest 5, Storybook 11, Playwright 1.65, TypeScript strict. Trust `package.json`, `CLAUDE.md` and the code.
-- `docs/CODEBASE_SNAPSHOT.md` is generated; do not hand-edit.
 - `UX_REVIEW.md` keeps its original claims; see §4.3 for what is wrong in it.
 - Root `PR_BODY.md` is tracked but unrelated to this plan.
 - `CLAUDE.md` still says the bot plays "using only the engine" in checkouts that predate E1. The intended wording is "engine + playkit"; E1 amends it. Do not edit it from a UX PR.

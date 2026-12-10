@@ -83,8 +83,7 @@ Outsourced work uses a branch named `game/<slug>`. The scope guard (`scripts/gua
 
 - `src/minigames/<slug>/**` and `src/stories/03-Minigames/<PascalName>.*`;
 - the generated lines for that game in the three registry files (`minigame.types.ts`, `index.ts`, `ui.index.ts`), as `npm run minigames:sync` writes them;
-- the golden hash line in `src/lib/minigameGolden.ts` and a new row in `docs/starbot/DECISIONS.md`;
-- `docs/CODEBASE_SNAPSHOT.md`.
+- the golden hash line in `src/lib/minigameGolden.ts` and a new row in `docs/starbot/DECISIONS.md`.
 
 Everything else is out of scope: the kit, the host, the engine, shared tests, scripts, lint, depcruise and ratchet config, `package.json`, CI, another game, and a def's `triggers`. If the game cannot be built inside that scope, **stop and report what you need and why**; do not edit it. Never change a check to make it pass: the guards run from the base branch, so such an edit fails the PR. An owner PR that changes a game together with the shell uses a `shell/` branch.
 

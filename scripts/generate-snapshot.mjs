@@ -11,6 +11,8 @@
  *      `src/lib/featureFlags.ts`, without dumping full function bodies or huge
  *      static lookup arrays.
  *
+ * The output is git-ignored: it is a local reading aid and is never committed.
+ *
  * Usage: node scripts/generate-snapshot.mjs
  */
 

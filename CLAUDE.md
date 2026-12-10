@@ -108,7 +108,7 @@ For a stacked PR, pass the base branch: `npm run verify -- --base=<branch>`.
 `knip` counts unit tests as usage; `knip:prod` (`knip.production.json`) does not, so a function that only its own test calls is flagged as dead. Delete dead code (and its tests) instead of leaving it around.
 
 - Fix all lint errors and formatting issues before finishing.
-- **Run `npm run format:check` LAST, after every step that writes files.** `node scripts/generate-snapshot.mjs` (run by `pr-audit-handoff`) rewrites `docs/CODEBASE_SNAPSHOT.md` in a form Prettier rejects, and CI's `Lint & Format` job checks that file. After regenerating it, run `npx prettier --write docs/CODEBASE_SNAPSHOT.md`, then re-run `npm run format:check` before committing. Never commit a regenerated snapshot you haven't re-formatted.
+- **Run `npm run format:check` LAST, after every step that writes files.**
 - **New/modified lines need >= 85% unit-test coverage.** CI's `Diff Coverage (>=85%)` check runs `scripts/diff-coverage.mjs` against `origin/main` using the lcov report; add tests for the uncovered lines it lists.
 - CI/CD (`.github/workflows/ci.yml`) runs one parallel job (= one GitHub status check) per concern: `Typecheck (tsc)`, `Lint & Format`, `Dead Code & Dep Graph`, `Engine & Fuzz Tests`, `UI Component Tests`, `Diff Coverage (>=85%)`, `Production Build`, `Browser UAT & Geometry` — a failing check blocks merge.
 - No pixel-snapshot tests (`toHaveScreenshot()`): UI contracts are asserted via geometry and semantic ARIA/role queries.
