@@ -1417,3 +1417,6 @@ and lets the benchmark guide later work.
 - A condition on a route plot, such as "if I have enough, let's head to Mars," needs the route's Energy cost. Plotting does not compute it yet, so "if I have enough" gates only warp and scan.
 - The entity extractor reads "am" in "where am I" as the element Americium. Compound answers route around it for onboarding questions, but the extractor needs a fix.
 - "unless", "when", "once", "after" and "instead of" are not supported clause links yet. "unless" gets a clarification. The others are refused or fail target matching.
+- The unsupported-action words in `copilotFallbacks.ts` (refuel, repair, upgrade, pause, nearby) are a fixed list. A feature that ships must remove its word from that list in the same change.
+- Parser-worded refusals (missing entity, ambiguous target, ambiguous intent, unsafe speech act) keep the parser's text and carry no reason tag. Add a tag when a caller must branch on the reason.
+- A negated command gets an acknowledgement and no next steps. A reply that offers the negated step again would confuse the player, so the next-step list is left out on purpose.

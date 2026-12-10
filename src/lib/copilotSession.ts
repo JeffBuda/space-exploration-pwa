@@ -39,8 +39,8 @@ import {
   say,
   type CopilotStep,
 } from './copilotChatMessages';
+import { failureText, unparsedReply } from './copilotFallbacks';
 import {
-  copilotFallbackText,
   parseConfirmation,
   parseCopilotCommand,
   type ParsedCopilotProposal,
@@ -88,7 +88,8 @@ export function confirmPending(
     blocked ? 'blocked' : 'confirmed'
   );
   if (blocked) {
-    return idle(say(marked, `I can't do that now. ${blocked}`, state, nowMs));
+    const reply = failureText('blocked_by_game_state', `I can't do that now. ${blocked}`, state);
+    return idle(say(marked, reply, state, nowMs));
   }
   const reply = append(
     marked,
@@ -105,7 +106,7 @@ export function confirmPending(
 }
 
 /** Deterministic reply for an unsafe speech act: acknowledged, never executed. */
-function replyForSpeechAct(normalized: NormalizedInput): string {
+function replyForSpeechAct(normalized: NormalizedInput, text: string, state: GameState): string {
   switch (normalized.speechAct) {
     case 'NEGATED_COMMAND':
       return "Okay — I won't do that. Tell me what you would like instead.";
@@ -117,7 +118,7 @@ function replyForSpeechAct(normalized: NormalizedInput): string {
       return "I can't act on 'if'. Tell me what you want, and I'll propose it first.";
     case 'COMMAND':
     case 'UNKNOWN':
-      return copilotFallbackText();
+      return unparsedReply(text, state);
   }
 }
 
@@ -264,7 +265,9 @@ function speechActStep(
     state,
     nowMs
   );
-  return idle(say(asked, replyForSpeechAct(normalized) + reminder(asked), state, nowMs));
+  return idle(
+    say(asked, replyForSpeechAct(normalized, text, state) + reminder(asked), state, nowMs)
+  );
 }
 
 /** Remember what the line named, then answer it, propose it, or refuse it. */
@@ -281,10 +284,14 @@ function parsedStep(
   const interpretation = proposal ? describeProposal(proposal) : undefined;
   const asked = append(learned, { role: 'user', text: input, interpretation }, state, nowMs);
   if (!proposal) {
-    return idle(say(asked, copilotFallbackText() + reminder(asked), state, nowMs));
+    return idle(say(asked, unparsedReply(text, state) + reminder(asked), state, nowMs));
   }
-  if (proposal.command === null || proposal.rejection !== null) {
+  if (proposal.command === null) {
     return idle(say(asked, (proposal.rejection ?? '') + reminder(asked), state, nowMs));
+  }
+  if (proposal.rejection !== null) {
+    const blocked = failureText('blocked_by_game_state', proposal.rejection, state);
+    return idle(say(asked, blocked + reminder(asked), state, nowMs));
   }
   if (answersQuestion || isOnboardingCommand(proposal.command)) {
     return answerNow(asked, text, proposal.command, state, nowMs);

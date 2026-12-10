@@ -17,7 +17,7 @@ import { lookup } from '@/lib/records';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import { matchTarget, type MatchCandidate, type MatchResult } from './copilotMatch';
-import { COPILOT_EXAMPLES } from './copilotInfoPlanner';
+import { isReferencePhrase, UNCLEAR_REFERENCE_TEXT } from './copilotFallbacks';
 import { planCopilotCommand } from './copilotPlanner';
 import type { CopilotCommand, OnboardingCommand } from './copilotTypes';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
@@ -179,6 +179,7 @@ function interpretMatch(
       ambiguity: { query, choices },
     };
   }
+  if (isReferencePhrase(query)) return { error: UNCLEAR_REFERENCE_TEXT };
   return { error: labels.missing(query, listNames(known)) };
 }
 
@@ -425,10 +426,4 @@ export function parseConfirmation(input: string): 'confirm' | 'cancel' | null {
   if (CONFIRM_WORDS.has(text)) return 'confirm';
   if (CANCEL_WORDS.has(text)) return 'cancel';
   return null;
-}
-
-/** Friendly reply for input that holds no command: valid examples, no state change. */
-export function copilotFallbackText(): string {
-  const examples = COPILOT_EXAMPLES.map((example) => `• ${example}`);
-  return ["Sorry, I didn't catch a command. Try one of these:", ...examples].join('\n');
 }

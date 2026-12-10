@@ -12,7 +12,6 @@ import { applyActions } from './copilotPlanSupport';
 import { copilotLogFileName } from './copilotInfoPlanner';
 import { planCopilotCommand } from './copilotPlanner';
 import {
-  copilotFallbackText,
   parseConfirmation,
   parseCopilotCommand,
   type ParsedCopilotProposal,
@@ -67,12 +66,6 @@ describe('noise stripping', () => {
     expect(parseCopilotCommand('hello there, nice weather', state)).toBeNull();
     expect(parseCopilotCommand('', state)).toBeNull();
     expect(parseCopilotCommand('thanks!!!', state)).toBeNull();
-  });
-
-  it('fallback text lists example commands', () => {
-    const text = copilotFallbackText();
-    expect(text).toContain('select <system>');
-    expect(text).toContain('export --file');
   });
 });
 
