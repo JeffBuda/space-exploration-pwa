@@ -290,6 +290,20 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/viewportReset.ts`
 - `src/lib/waveform.ts`
 - `src/main.tsx`
+- `src/minigames/cargo-snag/config.ts`
+- `src/minigames/cargo-snag/constants.ts`
+- `src/minigames/cargo-snag/def.ts`
+- `src/minigames/cargo-snag/params.ts`
+- `src/minigames/cargo-snag/sim.ts`
+- `src/minigames/cargo-snag/solve.ts`
+- `src/minigames/cargo-snag/types.ts`
+- `src/minigames/cargo-snag/ui/CargoSnagBayButton.tsx`
+- `src/minigames/cargo-snag/ui/CargoSnagBayGrid.tsx`
+- `src/minigames/cargo-snag/ui/CargoSnagHostView.tsx`
+- `src/minigames/cargo-snag/ui/CargoSnagStatus.tsx`
+- `src/minigames/cargo-snag/ui/cargoSnagUi.ts`
+- `src/minigames/cargo-snag/ui/cargoSnagView.ts`
+- `src/minigames/cargo-snag/ui/useCargoSnagControls.ts`
 - `src/minigames/core-ignition/config.ts`
 - `src/minigames/core-ignition/constants.ts`
 - `src/minigames/core-ignition/def.ts`
@@ -694,7 +708,7 @@ export interface MinigameSim<C, S extends SimState, I> { readonly maxSteps: numb
 ### `src/engine/minigames/minigame.types.ts`
 
 ```ts
-export type MinigameKind = 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER' | 'CORE_IGNITION' | 'SOLDIERING_CIRCUIT';
+export type MinigameKind = 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER' | 'CORE_IGNITION' | 'SOLDIERING_CIRCUIT' | 'CARGO_SNAG';
 export type MinigameTrigger = 'LANE_AMBUSH' | 'BODY_LANDING';
 export type MinigameArchetype = 'INTERRUPT' | 'GATE' | 'ACTIVITY' | 'MODIFIER';
 export interface PhaseTraits { readonly cadence: 'IDLE' | 'TIMED'; readonly onBody: boolean; readonly routeLocked: boolean; readonly inTransitFamily: boolean; }

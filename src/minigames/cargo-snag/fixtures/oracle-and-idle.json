@@ -1,0 +1,78 @@
+{
+  "schema": "space-exploration-pwa/minigame-log/v1",
+  "exportedAt": "2026-12-08T14:32:00.000Z",
+  "build": {
+    "goldenHash": "ff0dab9e"
+  },
+  "device": {
+    "userAgent": "synthetic fixture",
+    "viewport": [390, 844],
+    "dpr": 3,
+    "standalone": false,
+    "reducedMotion": false
+  },
+  "game": {
+    "id": "CARGO_SNAG",
+    "name": "Cargo Snag",
+    "simRevision": 1
+  },
+  "tuning": {
+    "defaults": {
+      "timeLimitSeconds": 15,
+      "targetTriplets": 1
+    },
+    "overrides": {},
+    "tuned": false
+  },
+  "attempts": [
+    {
+      "at": "2026-12-08T14:32:00.000Z",
+      "key": "fixture::CARGO_SNAG::oracle::1",
+      "mode": "LIVE",
+      "params": {
+        "timeLimitSeconds": 15,
+        "targetTriplets": 1
+      },
+      "log": {
+        "steps": 9,
+        "events": [
+          {
+            "step": 0,
+            "input": [0]
+          },
+          {
+            "step": 4,
+            "input": [4]
+          },
+          {
+            "step": 8,
+            "input": [15]
+          }
+        ]
+      },
+      "steps": 9,
+      "verdict": {
+        "won": true,
+        "finalMode": "WON"
+      }
+    },
+    {
+      "at": "2026-12-08T14:32:00.000Z",
+      "key": "fixture::CARGO_SNAG::idle::1",
+      "mode": "LIVE",
+      "params": {
+        "timeLimitSeconds": 15,
+        "targetTriplets": 1
+      },
+      "log": {
+        "steps": 1950,
+        "events": []
+      },
+      "steps": 900,
+      "verdict": {
+        "won": false,
+        "finalMode": "TIMED_OUT"
+      }
+    }
+  ]
+}

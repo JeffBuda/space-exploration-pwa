@@ -20,4 +20,7 @@ export const MINIGAME_UIS: Readonly<Partial<Record<MinigameKind, MinigameUi>>> =
       (module) => module.SOLDIERING_CIRCUIT_UI
     )
   ),
+  CARGO_SNAG: lazyMinigameUi(() =>
+    import('@/minigames/cargo-snag/ui/cargoSnagUi').then((module) => module.CARGO_SNAG_UI)
+  ),
 };
