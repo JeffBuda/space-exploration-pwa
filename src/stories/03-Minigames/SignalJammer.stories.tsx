@@ -17,7 +17,7 @@ const meta: Meta<typeof PirateScreen> = {
     docs: {
       description: {
         component:
-          'The Signal Jammer minigame: match the red carrier frequency and period within the tolerance before the window closes. The sim runs locally at a fixed 60 Hz step and logs its inputs; the reducer replays the log and decides. These stories freeze the run so every state is reproducible.',
+          'The Signal Jammer minigame: match the red carrier frequency and amplitude within the tolerance before the window closes. The sim runs locally at a fixed 60 Hz step and logs its inputs; the reducer replays the log and decides. These stories freeze the run so every state is reproducible.',
       },
     },
   },
@@ -27,9 +27,9 @@ export default meta;
 type Story = StoryObj<typeof PirateScreen>;
 
 const BASE = {
-  wave: { frequencyHz: 3.2, periodMs: 550 },
-  tuning: { frequencyHz: 1, periodMs: 200, engaged: false },
-  locks: { frequency: false, period: false },
+  wave: { frequencyHz: 3.2, amplitudePercent: 60 },
+  tuning: { frequencyHz: 1, amplitudePercent: 10, engaged: false },
+  locks: { frequency: false, amplitude: false },
   remainingSeconds: 10,
   stakes: 'Lose 2 × Gold — half of your most valuable stack',
   onTune: noop,
@@ -46,8 +46,8 @@ export const FrequencyLocked: Story = {
   render: () => (
     <PirateScreen
       {...BASE}
-      tuning={{ frequencyHz: 3.3, periodMs: 400, engaged: true }}
-      locks={{ frequency: true, period: false }}
+      tuning={{ frequencyHz: 3.3, amplitudePercent: 40, engaged: true }}
+      locks={{ frequency: true, amplitude: false }}
       remainingSeconds={6.4}
     />
   ),
@@ -58,7 +58,7 @@ export const LastSeconds: Story = {
   render: () => (
     <PirateScreen
       {...BASE}
-      tuning={{ frequencyHz: 2.5, periodMs: 700, engaged: true }}
+      tuning={{ frequencyHz: 2.5, amplitudePercent: 80, engaged: true }}
       remainingSeconds={2}
     />
   ),
