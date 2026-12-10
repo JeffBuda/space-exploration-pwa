@@ -127,7 +127,9 @@ function compare<T extends string | boolean | null>(
 }
 
 function describeEntities(entities: readonly NluEntity[]): string {
-  const parts = entities.map((entity) => `${entity.type}:${entity.value}`).sort();
+  const parts = entities
+    .map((entity) => `${entity.type}:${entity.value}`)
+    .sort((a, b) => a.localeCompare(b));
   return parts.length === 0 ? 'none' : parts.join(', ');
 }
 
