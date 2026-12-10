@@ -174,7 +174,7 @@ export function Screen(props: ScreenProps) {
         hudStats={props.hudStats}
         menu={
           isDeck ? undefined : (
-            <HudMenu panels={menuPanels} renderPanel={(p) => renderPanel(p, noop)} />
+            <HudMenu panels={menuPanels} renderPanel={(p, dismiss) => renderPanel(p, dismiss)} />
           )
         }
       />

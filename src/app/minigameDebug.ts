@@ -11,6 +11,9 @@ export function minigameDebugProps(state: GameState, dispatch?: GameDispatch): M
     onSetParam: (kind, paramId, value) => {
       dispatch?.({ type: 'DEBUG_SET_MINIGAME_PARAM', payload: { kind, paramId, value } });
     },
+    onStart: (kind) => {
+      dispatch?.({ type: 'DEBUG_START_MINIGAME', payload: { kind, practice: true } });
+    },
     onReset: (kind, paramId) => {
       dispatch?.({ type: 'DEBUG_RESET_MINIGAME_PARAMS', payload: { kind, paramId } });
     },

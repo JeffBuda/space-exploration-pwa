@@ -153,7 +153,22 @@ function renderGamePanel(data: BottomDrawerTabData) {
   return <GameTab {...(data.game ?? {})} showWipFeatures={data.showWipFeatures ?? false} />;
 }
 
-function renderDebugPanel(data: BottomDrawerTabData) {
+/** A practice run leaves the menu, so the game it starts is not hidden behind the Developer panel. */
+function minigameDebugLeavingMenu(
+  debug: BottomDrawerTabData['minigameDebug'],
+  onCollapse: () => void
+): BottomDrawerTabData['minigameDebug'] {
+  if (debug === undefined) return undefined;
+  return {
+    ...debug,
+    onStart: (kind) => {
+      debug.onStart(kind);
+      onCollapse();
+    },
+  };
+}
+
+function renderDebugPanel(data: BottomDrawerTabData, onCollapse: () => void) {
   return (
     <DebugTab
       showWipFeatures={data.showWipFeatures ?? false}
@@ -163,7 +178,7 @@ function renderDebugPanel(data: BottomDrawerTabData) {
       energy={data.energy ?? 0}
       maxEnergy={data.maxEnergy ?? 100}
       onSetEnergy={data.onSetEnergy ?? noop}
-      minigameDebug={data.minigameDebug}
+      minigameDebug={minigameDebugLeavingMenu(data.minigameDebug, onCollapse)}
     />
   );
 }
@@ -199,7 +214,7 @@ export function renderDrawerPanel(
     case 'achievements':
       return renderAchievementsPanel(data);
     case 'debug':
-      return renderDebugPanel(data);
+      return renderDebugPanel(data, onCollapse);
   }
 }
 

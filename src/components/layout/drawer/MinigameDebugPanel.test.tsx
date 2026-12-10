@@ -28,6 +28,7 @@ function setup(games: readonly MinigameDebugGame[]) {
   const props: MinigameDebugProps = {
     games,
     onSetParam: vi.fn(),
+    onStart: vi.fn(),
     onReset: vi.fn(),
     prepareExport: prepare,
   };
@@ -41,6 +42,7 @@ describe('MinigameDebugPanel', () => {
       <MinigameDebugPanel
         games={[]}
         onSetParam={vi.fn()}
+        onStart={vi.fn()}
         onReset={vi.fn()}
         prepareExport={prepare}
       />
@@ -60,6 +62,12 @@ describe('MinigameDebugPanel', () => {
     const props = setup([lander(false)]);
     await userEvent.click(screen.getByRole('button', { name: 'Increment' }));
     expect(props.onSetParam).toHaveBeenCalledWith('MINING_PROBE_LANDER', 'gravityPercent', 101);
+  });
+
+  it('starts a practice run of a game from its own section', async () => {
+    const props = setup([lander(false)]);
+    await userEvent.click(screen.getByRole('button', { name: 'Practice Mining Probe Lander' }));
+    expect(props.onStart).toHaveBeenCalledWith('MINING_PROBE_LANDER');
   });
 
   it('badges a tuned game and resets it', async () => {

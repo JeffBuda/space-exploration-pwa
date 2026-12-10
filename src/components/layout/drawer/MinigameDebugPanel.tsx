@@ -35,6 +35,7 @@ function ParamRow({ game, param, onSetParam }: ParamRowProps) {
 function GameSection({
   game,
   onSetParam,
+  onStart,
   onReset,
   prepareExport,
 }: Omit<MinigameDebugProps, 'games'> & {
@@ -49,6 +50,15 @@ function GameSection({
             Tuned
           </StatusBadge>
         ) : null}
+        <ActionButton
+          variant="default"
+          size="sm"
+          onClick={() => {
+            onStart(game.kind);
+          }}
+        >
+          {`Practice ${game.title}`}
+        </ActionButton>
         <ActionButton
           variant="outline"
           size="sm"
@@ -75,6 +85,7 @@ function GameSection({
 export function MinigameDebugPanel({
   games,
   onSetParam,
+  onStart,
   onReset,
   prepareExport,
 }: MinigameDebugProps) {
@@ -87,6 +98,7 @@ export function MinigameDebugPanel({
           key={game.kind}
           game={game}
           onSetParam={onSetParam}
+          onStart={onStart}
           onReset={onReset}
           prepareExport={prepareExport}
         />
