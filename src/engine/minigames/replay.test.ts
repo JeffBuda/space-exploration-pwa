@@ -6,8 +6,11 @@ import { inputRun, runLog, startRun, stepRun, type MinigameRun } from './run';
 import { SIGNAL_JAMMER_SIM as sim } from '@/minigames/signal-jammer/sim';
 import type { JammerConfig, JammerSimState } from '@/minigames/signal-jammer/types';
 
-const config: JammerConfig = { wave: { frequencyTenths: 30, periodMs: 500 }, tolerancePercent: 10 };
-const WIN = [30, 500];
+const config: JammerConfig = {
+  wave: { frequencyTenths: 30, amplitudePercent: 60 },
+  tolerancePercent: 10,
+};
+const WIN = [30, 60];
 
 describe('normalizeLog', () => {
   it('keeps a well formed log and clamps steps to the window', () => {

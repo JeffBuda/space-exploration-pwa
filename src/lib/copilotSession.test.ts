@@ -184,6 +184,61 @@ describe('a new command while one is pending', () => {
   });
 });
 
+describe('unsafe speech acts never become commands', () => {
+  it.each(["don't scan", "Don't scan.", "I don't want to scan.", 'Do not scan.', 'never scan'])(
+    '%s is refused with no proposal',
+    (text) => {
+      const { session } = send(EMPTY_COPILOT_SESSION, text);
+      expect(session.pending).toBeNull();
+      expect(lastMessage(session).text).toContain("won't do that");
+      expect(session.messages[0].interpretation).toMatch(/^negated_command:/);
+    }
+  );
+
+  it.each(['Can I scan?', 'Should I scan?', 'scan?'])(
+    '%s is a question with no proposal',
+    (text) => {
+      const { session } = send(EMPTY_COPILOT_SESSION, text);
+      expect(session.pending).toBeNull();
+      expect(lastMessage(session).text).toContain('not a command');
+      expect(session.messages[0].interpretation).toMatch(/^question:/);
+    }
+  );
+
+  it("'If we scan, what happens?' is conditional with no proposal", () => {
+    const { session } = send(EMPTY_COPILOT_SESSION, 'If we scan, what happens?');
+    expect(session.pending).toBeNull();
+    expect(lastMessage(session).text).toContain("'if'");
+    expect(session.messages[0].interpretation).toMatch(/^conditional:/);
+  });
+
+  it('Maybe we should scan is a suggestion with no proposal', () => {
+    const { session } = send(EMPTY_COPILOT_SESSION, 'Maybe we should scan');
+    expect(session.pending).toBeNull();
+    expect(lastMessage(session).text).toContain('suggestion');
+    expect(session.messages[0].interpretation).toMatch(/^suggestion:/);
+  });
+
+  it('keeps a pending proposal alive when the input is not a command', () => {
+    const session = proposed('select kepler');
+    const step = send(session, "don't scan");
+    expect(step.session.pending?.messageId).toBe(1);
+    expect(lastMessage(step.session).text).toContain("won't do that");
+    expect(lastMessage(step.session).text).toContain('Still waiting on');
+  });
+
+  it('still parses polite commands after normalization', () => {
+    const state = buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });
+    const { session } = send(EMPTY_COPILOT_SESSION, "I'd like to mine iron", state);
+    expect(session.pending?.command).toEqual({ kind: 'mine', symbol: 'Fe' });
+  });
+
+  it('existing commands still work', () => {
+    const { session } = send(EMPTY_COPILOT_SESSION, 'select kepler');
+    expect(session.pending?.command).toEqual({ kind: 'select', systemId: 'kepler-186' });
+  });
+});
+
 describe('transcript', () => {
   it('records time, phase, location, raw input, parse, confirmation and replies', () => {
     const asked = send(EMPTY_COPILOT_SESSION, 'select kepler').session;

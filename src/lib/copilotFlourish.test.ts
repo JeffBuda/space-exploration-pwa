@@ -46,4 +46,46 @@ describe('chat-only flourishes', () => {
     expect(second.messages[1].text).toBe('Sure! Here it is 🌟');
     expect(second.messages[3].text).toBe('Sure! Here it is 🎨');
   });
+
+  describe('echo', () => {
+    it("repeats the player's words with no engine action", () => {
+      const step = send(EMPTY_COPILOT_SESSION, 'repeat hello there');
+      expect(step.session.messages.map((m) => m.role)).toEqual(['user', 'copilot']);
+      expect(step.session.messages[1].text).toBe('hello there');
+      expect(step.session.pending).toBeNull();
+      expect(step.actions).toEqual([]);
+      expect(step.effect).toBeNull();
+    });
+
+    it('recognizes echo, say, and say again triggers', () => {
+      expect(send(EMPTY_COPILOT_SESSION, 'echo proceed to warp').session.messages[1].text).toBe(
+        'proceed to warp'
+      );
+      expect(send(EMPTY_COPILOT_SESSION, 'say umm').session.messages[1].text).toBe('umm');
+      expect(
+        send(EMPTY_COPILOT_SESSION, 'say again the coordinates').session.messages[1].text
+      ).toBe('the coordinates');
+    });
+
+    it('is checked before the command parser, so it wins over game verbs', () => {
+      const step = send(EMPTY_COPILOT_SESSION, 'repeat mine iron');
+      expect(step.session.messages[1].text).toBe('mine iron');
+      expect(step.actions).toEqual([]);
+      expect(step.session.pending).toBeNull();
+    });
+
+    it('keeps a pending proposal waiting when an echo arrives', () => {
+      const proposed = send(EMPTY_COPILOT_SESSION, 'dock').session;
+      expect(proposed.pending).not.toBeNull();
+      const step = send(proposed, 'echo wait');
+      expect(step.session.pending).toEqual(proposed.pending);
+      expect(step.actions).toEqual([]);
+    });
+
+    it('leaves bare repeat and say again to the normal parser', () => {
+      const step = send(EMPTY_COPILOT_SESSION, 'repeat');
+      expect(step.session.messages[1].text).toContain("Sorry, I didn't catch a command");
+      expect(step.actions).toEqual([]);
+    });
+  });
 });
