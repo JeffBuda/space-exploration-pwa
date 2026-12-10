@@ -4,7 +4,7 @@
  * plan's actions (the reducer is pure, so previewing never touches live state).
  */
 import { lookup } from '@/lib/records';
-import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
+import type { CelestialBody, GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { FEATURE_REGISTRY } from '@/lib/featureFlags';
 import type { CopilotPlan, CopilotReply } from './copilotTypes';
 import { gameReducer } from '@/game/gameReducer';
@@ -15,6 +15,12 @@ export function plural(count: number, word: string): string {
 
 export function systemNameOf(state: GameState, systemId: string): string {
   return lookup(state.universeNodes, systemId)?.name ?? systemId;
+}
+
+/** The body the ship has selected, looked up among the bodies of its current system. */
+export function selectedBodyOf(state: GameState): CelestialBody | undefined {
+  const bodies = lookup(state.universeBodies, state.currentLocationId) ?? [];
+  return bodies.find((body) => body.id === state.selectedBodyId);
 }
 
 /** Player-facing name of the screen the engine is on. */
