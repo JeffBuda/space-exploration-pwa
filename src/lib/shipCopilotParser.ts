@@ -23,6 +23,14 @@ import { planCopilotCommand } from './copilotPlanner';
 import type { CopilotCommand, OnboardingCommand } from './copilotTypes';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { extractCopilotEntities, type ExtractedEntity } from './copilotEntityExtractor';
+import { intentOfId } from './copilotIntentCatalog';
+import {
+  classifyCopilotIntent,
+  isHesitantSpeechAct,
+  type IntentClassification,
+} from './copilotIntentClassifier';
+import { normalizeCopilotInput } from './copilotNormalization';
+import { chooseVerb, verbHits, type VerbHit, type VerbKind } from './copilotVerbSelection';
 import {
   ARGUMENT_NOISE,
   CANCEL_WORDS,
@@ -34,7 +42,6 @@ import {
   NOISE_TOKENS,
   PROBE_TIERS,
   PROBE_WORDS,
-  VERBS,
 } from './copilotVocabulary';
 
 /** A recognized command (or a recognized verb whose argument failed) awaiting confirmation. */
@@ -52,8 +59,6 @@ export interface ParsedCopilotProposal {
   /** Entities extracted from the clause, independent of where the verb sits. */
   readonly entities: readonly ExtractedEntity[];
 }
-
-type VerbKind = CopilotCommand['kind'];
 
 const SENTENCE_SPLIT = /[.!?;\n]+/;
 
@@ -74,22 +79,9 @@ function tokenize(clause: string): string[] {
     .filter((token) => token.length > 0 && !NOISE_TOKENS.has(token));
 }
 
-interface VerbHit {
-  readonly kind: VerbKind;
-  readonly index: number;
-  readonly length: number;
-}
-
-function matchesAt(tokens: readonly string[], phrase: readonly string[], index: number): boolean {
-  return phrase.every((word, offset) => tokens[index + offset] === word);
-}
-
-function findVerb(tokens: readonly string[]): VerbHit | null {
-  for (let index = 0; index < tokens.length; index++) {
-    const verb = VERBS.find((candidate) => matchesAt(tokens, candidate.tokens, index));
-    if (verb) return { kind: verb.kind, index, length: verb.tokens.length };
-  }
-  return null;
+function selectedKindOf(classification: IntentClassification): VerbKind | null {
+  if (classification.selected === null) return null;
+  return intentOfId(classification.selected.intentId)?.commandKind ?? null;
 }
 
 /**
@@ -386,6 +378,37 @@ function onboardingProposal(
   };
 }
 
+/** A non-executable reply: the clause is named, nothing is proposed. */
+function refusalProposal(clause: string, reply: string, state: GameState): ParsedCopilotProposal {
+  return {
+    command: null,
+    clause,
+    summary: '',
+    rejection: reply,
+    note: null,
+    entities: extractCopilotEntities(clause, state).entities,
+  };
+}
+
+/** Classify one clause and build its proposal. `null` when the clause holds no usable verb. */
+function parseClause(clause: string, state: GameState): ParsedCopilotProposal | null {
+  const tokens = tokenize(clause);
+  const hits = verbHits(tokens);
+  if (hits.length === 0) return null;
+  const normalized = normalizeCopilotInput(clause);
+  const extracted = extractCopilotEntities(normalized.normalized, state);
+  const classification = classifyCopilotIntent(normalized, extracted, state);
+  if (classification.reason === 'unsafe_speech_act' || classification.reason === 'ambiguous') {
+    return refusalProposal(clause.trim(), classification.clarification ?? '', state);
+  }
+  const verb = chooseVerb(
+    hits,
+    selectedKindOf(classification),
+    isHesitantSpeechAct(normalized.speechAct)
+  );
+  return verb ? buildProposal(clause.trim(), verb, tokens, state) : null;
+}
+
 /**
  * Parse free text into a confirmable proposal. Returns `null` when no clause holds a
  * known command verb or onboarding question. Pure: never touches `state`.
@@ -394,9 +417,8 @@ export function parseCopilotCommand(input: string, state: GameState): ParsedCopi
   for (const clause of input.split(SENTENCE_SPLIT)) {
     const onboarding = detectOnboardingCommand(clause);
     if (onboarding) return onboardingProposal(clause.trim(), onboarding, state);
-    const tokens = tokenize(clause);
-    const verb = findVerb(tokens);
-    if (verb) return buildProposal(clause.trim(), verb, tokens, state);
+    const proposal = parseClause(clause, state);
+    if (proposal) return proposal;
   }
   return null;
 }

@@ -1,0 +1,252 @@
+/**
+ * Ranked, deterministic intent classification for the Ship Co-Pilot.
+ *
+ * Instead of accepting the first recognized verb, the classifier scores every
+ * semantic intent from the catalog against the normalized utterance and the
+ * entities extracted from it. It selects an intent only when one clearly leads,
+ * and every point comes from a named signal.
+ *
+ * A question, suggestion, negation or conditional can select only a read-only
+ * intent. A mutating intent that such an utterance names is reported as unsafe
+ * and is never selected.
+ *
+ * Pure: no state, no randomness, no side effects. A selected intent is only a
+ * ranking result; the planners and the reducer preview stay the authority on
+ * what a command does against live state.
+ */
+
+import type { GameState } from '@/engine/gameStateMachine.types';
+import type { NormalizedInput, SpeechAct } from './copilotNormalization';
+import {
+  INTENTS,
+  intentOfId,
+  type IntentDefinition,
+  type SemanticIntentId,
+} from './copilotIntentCatalog';
+import type { EntityExtractionResult, EntityType } from './copilotEntityExtractor';
+
+export interface IntentCandidate {
+  readonly intentId: SemanticIntentId;
+  readonly score: number;
+  readonly matchedExamples: readonly string[];
+  readonly reasons: readonly string[];
+}
+
+export type IntentClassificationReason =
+  'matched' | 'ambiguous' | 'low_confidence' | 'no_match' | 'unsafe_speech_act';
+
+export interface IntentClassification {
+  readonly selected: IntentCandidate | null;
+  /** The candidates the classifier may choose from, best first. */
+  readonly candidates: readonly IntentCandidate[];
+  readonly needsClarification: boolean;
+  readonly clarification?: string;
+  readonly reason: IntentClassificationReason;
+}
+
+const SCORE = {
+  examplePattern: 20,
+  knownAlias: 25,
+  resolvedRequiredEntity: 20,
+  compatiblePhase: 15,
+} as const;
+
+/** Signals that come from the words themselves. */
+const LEXICAL_REASONS: ReadonlySet<string> = new Set(['example_pattern', 'known_alias']);
+
+/** A candidate needs at least this score before it may be selected. */
+const MIN_SCORE = 40;
+/** The selected candidate must lead the runner-up by at least this much. */
+const MIN_LEAD_OVER_SECOND = 10;
+
+const SLOT = /\{(\w+)\}/g;
+
+/** Slot name → the entity type that can satisfy it. */
+const SLOT_ENTITY_TYPE: ReadonlyMap<string, EntityType> = new Map([
+  ['destination', 'system'],
+  ['location', 'system'],
+  ['body', 'body'],
+  ['element', 'element'],
+  ['quantity', 'quantity'],
+  ['direction', 'direction'],
+  ['tier', 'probe_tier'],
+]);
+
+/** Speech acts that may select only a read-only intent. */
+const HESITANT_SPEECH_ACTS: ReadonlySet<SpeechAct> = new Set([
+  'QUESTION',
+  'SUGGESTION',
+  'NEGATED_COMMAND',
+  'CONDITIONAL',
+]);
+
+const UNSAFE_REPLY =
+  "I won't act on a question, suggestion or negation. Say the command directly if you want it.";
+const LOW_CONFIDENCE_REPLY = "I'm not confident I understood that. Could you rephrase?";
+const NO_MATCH_REPLY = "Sorry, I didn't catch a command.";
+
+export function isHesitantSpeechAct(speechAct: SpeechAct): boolean {
+  return HESITANT_SPEECH_ACTS.has(speechAct);
+}
+
+function wordsOf(text: string): readonly string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 0);
+}
+
+/** True when every word of `phrase` appears in `words` in order (subsequence). */
+function isSubsequence(phrase: readonly string[], words: readonly string[]): boolean {
+  let pi = 0;
+  for (const word of words) {
+    if (pi < phrase.length && word === phrase[pi]) pi += 1;
+  }
+  return pi === phrase.length;
+}
+
+function matchesPhrase(phrase: readonly string[], words: readonly string[]): boolean {
+  return phrase.length > 0 && isSubsequence(phrase, words);
+}
+
+function examplePatternWords(example: string): readonly string[] {
+  return wordsOf(example.replace(SLOT, ''));
+}
+
+function isReadOnlyIntent(id: SemanticIntentId): boolean {
+  return intentOfId(id)?.readOnly === true;
+}
+
+function requiredEntitiesPresent(
+  intent: IntentDefinition,
+  extracted: EntityExtractionResult
+): boolean {
+  const present = new Set(extracted.entities.map((entity) => entity.type));
+  return (intent.requiredSlots ?? []).every((slot) => {
+    const type = SLOT_ENTITY_TYPE.get(slot);
+    return type === undefined || present.has(type);
+  });
+}
+
+interface Signal {
+  readonly reason: string;
+  readonly points: number;
+}
+
+function signalsFor(
+  intent: IntentDefinition,
+  words: readonly string[],
+  extracted: EntityExtractionResult,
+  state: GameState
+): Signal[] {
+  const signals: Signal[] = [];
+  if (intent.examples.some((example) => matchesPhrase(examplePatternWords(example), words))) {
+    signals.push({ reason: 'example_pattern', points: SCORE.examplePattern });
+  }
+  if (intent.aliases.some((alias) => matchesPhrase(wordsOf(alias), words))) {
+    signals.push({ reason: 'known_alias', points: SCORE.knownAlias });
+  }
+  if ((intent.requiredSlots ?? []).length > 0 && requiredEntitiesPresent(intent, extracted)) {
+    signals.push({ reason: 'resolved_required_entity', points: SCORE.resolvedRequiredEntity });
+  }
+  if (intent.phaseHints?.includes(state.gamePhase) === true) {
+    signals.push({ reason: 'compatible_phase', points: SCORE.compatiblePhase });
+  }
+  return signals;
+}
+
+function candidateFor(
+  intent: IntentDefinition,
+  words: readonly string[],
+  extracted: EntityExtractionResult,
+  state: GameState
+): IntentCandidate {
+  const signals = signalsFor(intent, words, extracted, state);
+  return {
+    intentId: intent.id,
+    score: signals.reduce((total, signal) => total + signal.points, 0),
+    matchedExamples: intent.examples.filter((example) =>
+      matchesPhrase(examplePatternWords(example), words)
+    ),
+    reasons: signals.map((signal) => signal.reason),
+  };
+}
+
+/**
+ * Score every intent the utterance could mean. An intent is a candidate only when the
+ * words name it (an example or an alias). Entities and phase rank candidates but never
+ * create one. An intent that needs an entity the utterance does not name is excluded,
+ * so the legacy parser can explain what is missing ("Which element?").
+ */
+function rankIntents(
+  normalized: NormalizedInput,
+  extracted: EntityExtractionResult,
+  state: GameState
+): IntentCandidate[] {
+  const words = wordsOf(normalized.normalized);
+  return INTENTS.filter((intent) => requiredEntitiesPresent(intent, extracted))
+    .map((intent) => candidateFor(intent, words, extracted, state))
+    .filter((candidate) => candidate.reasons.some((reason) => LEXICAL_REASONS.has(reason)))
+    .sort((a, b) => b.score - a.score || a.intentId.localeCompare(b.intentId));
+}
+
+interface Decision {
+  readonly reason: IntentClassificationReason;
+  readonly selected: IntentCandidate | null;
+}
+
+/** Pick the top candidate only when it is strong enough and clearly ahead. */
+function decide(ranked: readonly IntentCandidate[]): Decision {
+  if (ranked.length === 0) return { reason: 'no_match', selected: null };
+  const top = ranked[0];
+  if (top.score < MIN_SCORE) return { reason: 'low_confidence', selected: null };
+  if (ranked.length > 1 && top.score - ranked[1].score < MIN_LEAD_OVER_SECOND) {
+    return { reason: 'ambiguous', selected: null };
+  }
+  return { reason: 'matched', selected: top };
+}
+
+function ambiguityReply(candidates: readonly IntentCandidate[]): string {
+  const options = candidates
+    .slice(0, 3)
+    .map((candidate) => candidate.intentId.replace(/_/g, ' '))
+    .join(' or ');
+  return `Did you mean to ${options}?`;
+}
+
+function clarificationFor(
+  reason: IntentClassificationReason,
+  candidates: readonly IntentCandidate[]
+): string {
+  if (reason === 'unsafe_speech_act') return UNSAFE_REPLY;
+  if (reason === 'ambiguous') return ambiguityReply(candidates);
+  if (reason === 'low_confidence') return LOW_CONFIDENCE_REPLY;
+  return NO_MATCH_REPLY;
+}
+
+/**
+ * Classify one normalized utterance into the best-fitting semantic intent.
+ */
+export function classifyCopilotIntent(
+  normalized: NormalizedInput,
+  extracted: EntityExtractionResult,
+  state: GameState
+): IntentClassification {
+  const ranked = rankIntents(normalized, extracted, state);
+  const hesitant = isHesitantSpeechAct(normalized.speechAct);
+  const eligible = hesitant ? ranked.filter((c) => isReadOnlyIntent(c.intentId)) : ranked;
+  const decision = decide(eligible);
+  const blockedMutation =
+    hesitant && ranked.some((c) => !isReadOnlyIntent(c.intentId) && c.score >= MIN_SCORE);
+  const reason =
+    blockedMutation && decision.reason !== 'matched' ? 'unsafe_speech_act' : decision.reason;
+  const needsClarification = decision.selected === null;
+  return {
+    selected: decision.selected,
+    candidates: eligible,
+    needsClarification,
+    clarification: needsClarification ? clarificationFor(reason, eligible) : undefined,
+    reason,
+  };
+}

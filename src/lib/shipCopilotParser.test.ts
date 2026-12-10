@@ -657,3 +657,37 @@ describe('plans never mutate the state they read', () => {
     );
   });
 });
+
+describe('ranked intent selection', () => {
+  it('builds the command from the intent the words name most strongly, not the first verb', () => {
+    expect(parse('land and mine iron').command).toEqual({ kind: 'mine', symbol: 'Fe' });
+  });
+
+  it('refuses a suggestion that names a mutating intent', () => {
+    const proposal = parse('Maybe we should warp');
+    expect(proposal.command).toBeNull();
+    expect(proposal.rejection).toContain("won't act");
+  });
+
+  it.each(['Can I buy 2 recon probes?', "Don't buy 2 recon probes"])(
+    '%s answers read-only and never builds a purchase',
+    (text) => {
+      expect(parse(text).command).toEqual({ kind: 'probes' });
+    }
+  );
+
+  it('asks which intent is meant when two read-only intents tie', () => {
+    const proposal = parse('status goals');
+    expect(proposal.command).toBeNull();
+    expect(proposal.rejection).toBe('Did you mean to check objectives or check status?');
+  });
+
+  it('answers a question that names a purchase with the read-only probe count', () => {
+    expect(parse('Do I have enough credits to buy probes?').command).toEqual({ kind: 'probes' });
+  });
+
+  it('keeps the legacy explanation when no intent is named clearly', () => {
+    expect(parse('buy').rejection).toContain('Which element?');
+    expect(parse('probe').rejection).toContain('Say which probe');
+  });
+});

@@ -25,7 +25,7 @@ export interface NormalizedInput {
   readonly negated: boolean;
   /** A conditional word (`if`, `when`, `once`…) appears anywhere in the utterance. */
   readonly conditional: boolean;
-  /** The utterance starts with a question word or ends with a question mark. */
+  /** A question word opens the utterance (not a request such as "can you"), it ends with "?", or it embeds "whether". */
   readonly interrogative: boolean;
 }
 
@@ -104,6 +104,12 @@ const INTERROGATIVE_STARTERS: readonly string[] = [
   'how',
 ];
 
+/** Openers that ask for an action ("Can you scan?"). They are requests, not questions. */
+const REQUEST_OPENERS: readonly string[] = ['can you', 'could you', 'would you', 'will you'];
+
+/** Words that make an utterance a question wherever they sit ("I want to know whether…"). */
+const EMBEDDED_QUESTION_WORDS: readonly string[] = ['whether'];
+
 /** Negation words, in the forms players actually type. Never stripped as noise. */
 const NEGATION_WORDS: readonly string[] = [
   'not',
@@ -166,6 +172,7 @@ function startsWithWord(text: string, word: string): boolean {
 }
 
 function isInterrogative(text: string): boolean {
+  if (REQUEST_OPENERS.some((opener) => startsWithWord(text, opener))) return false;
   if (text.endsWith('?')) return true;
   return INTERROGATIVE_STARTERS.some((word) => startsWithWord(text, word));
 }
@@ -233,7 +240,7 @@ export function normalizeCopilotInput(input: string): NormalizedInput {
 
   const conditional = containsAnyWord(text, CONDITIONAL_WORDS);
   const negated = containsAnyWord(text, NEGATION_WORDS);
-  const interrogative = isInterrogative(text);
+  const interrogative = isInterrogative(text) || containsAnyWord(text, EMBEDDED_QUESTION_WORDS);
 
   return {
     original,

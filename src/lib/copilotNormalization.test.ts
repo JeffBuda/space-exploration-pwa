@@ -155,3 +155,19 @@ describe('existing commands still parse after normalization', () => {
     expect(parseOf('hello there, nice weather')).toBeNull();
   });
 });
+
+describe('polite requests and embedded questions', () => {
+  it.each([
+    ['Can you take me to Mars?', 'COMMAND'],
+    ['Could you please scan the system?', 'COMMAND'],
+    ['Would you scan?', 'COMMAND'],
+    ['Can I scan?', 'QUESTION'],
+    ['I want to know whether I can afford to buy more probes.', 'QUESTION'],
+  ])('%s is %s', (input, act) => {
+    expect(normalize(input).speechAct).toBe(act as SpeechAct);
+  });
+
+  it('a polite request is not an interrogative', () => {
+    expect(normalize('Could you scan?').interrogative).toBe(false);
+  });
+});
