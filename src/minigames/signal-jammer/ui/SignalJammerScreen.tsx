@@ -25,7 +25,7 @@ function JammerHeader({ remainingSeconds }: { remainingSeconds: number }) {
       <div>
         <h2 className="text-base font-semibold text-foreground">Signal Jammer</h2>
         <p className="text-label text-muted-foreground">
-          Match the red carrier&apos;s frequency and period within ±
+          Match the red carrier&apos;s frequency and amplitude within ±
           {SIGNAL_JAMMER.TOLERANCE_PERCENT}%.
         </p>
       </div>
@@ -46,22 +46,25 @@ function JammerReadout({
       <div className="flex flex-wrap justify-between gap-2 font-mono text-label text-foreground">
         <span>
           <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full bg-danger" />
-          Red: {wave.frequencyHz} Hz · {wave.periodMs} ms
+          Red: {wave.frequencyHz} Hz · {wave.amplitudePercent}% amplitude
         </span>
         <span>
           <span
             aria-hidden="true"
             className="mr-1.5 inline-block h-2 w-2 rounded-full bg-success"
           />
-          Green: {tuning.engaged ? `${tuning.frequencyHz} Hz · ${tuning.periodMs} ms` : 'flat'}
+          Green:{' '}
+          {tuning.engaged
+            ? `${tuning.frequencyHz} Hz · ${tuning.amplitudePercent}% amplitude`
+            : 'flat'}
         </span>
       </div>
       <div className="flex gap-2">
         <StatusBadge tone={locks.frequency ? 'success' : 'neutral'}>
           Frequency {locks.frequency ? 'locked' : 'unmatched'}
         </StatusBadge>
-        <StatusBadge tone={locks.period ? 'success' : 'neutral'}>
-          Period {locks.period ? 'locked' : 'unmatched'}
+        <StatusBadge tone={locks.amplitude ? 'success' : 'neutral'}>
+          Amplitude {locks.amplitude ? 'locked' : 'unmatched'}
         </StatusBadge>
       </div>
     </div>
@@ -69,7 +72,7 @@ function JammerReadout({
 }
 
 function JammerControls({ tuning, onTune }: Pick<SignalJammerScreenProps, 'tuning' | 'onTune'>) {
-  const { FREQUENCY_HZ: freq, PERIOD_MS: period } = SIGNAL_JAMMER;
+  const { FREQUENCY_HZ: freq, AMPLITUDE_PERCENT: amp } = SIGNAL_JAMMER;
   return (
     <>
       <ElementalSlider
@@ -86,16 +89,16 @@ function JammerControls({ tuning, onTune }: Pick<SignalJammerScreenProps, 'tunin
         }}
       />
       <ElementalSlider
-        label="Jammer period"
+        label="Jammer amplitude"
         tone="success"
-        unit="ms"
+        unit="%"
         stepButtons
-        value={tuning.periodMs}
-        min={period.MIN}
-        max={period.MAX}
-        step={period.STEP}
-        onChange={(periodMs) => {
-          onTune({ periodMs });
+        value={tuning.amplitudePercent}
+        min={amp.MIN}
+        max={amp.MAX}
+        step={amp.STEP}
+        onChange={(amplitudePercent) => {
+          onTune({ amplitudePercent });
         }}
       />
     </>

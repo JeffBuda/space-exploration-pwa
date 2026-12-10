@@ -97,6 +97,7 @@ describe('DebugTab Minigames section', () => {
             },
           ],
           onSetParam: vi.fn(),
+          onStart: vi.fn(),
           onReset: vi.fn(),
           prepareExport: () => Promise.resolve(new File(['{}'], 'x.json')),
         }}

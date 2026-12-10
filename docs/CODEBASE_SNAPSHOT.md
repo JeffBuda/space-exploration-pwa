@@ -293,6 +293,20 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/viewportReset.ts`
 - `src/lib/waveform.ts`
 - `src/main.tsx`
+- `src/minigames/cargo-snag/config.ts`
+- `src/minigames/cargo-snag/constants.ts`
+- `src/minigames/cargo-snag/def.ts`
+- `src/minigames/cargo-snag/params.ts`
+- `src/minigames/cargo-snag/sim.ts`
+- `src/minigames/cargo-snag/solve.ts`
+- `src/minigames/cargo-snag/types.ts`
+- `src/minigames/cargo-snag/ui/CargoSnagBayButton.tsx`
+- `src/minigames/cargo-snag/ui/CargoSnagBayGrid.tsx`
+- `src/minigames/cargo-snag/ui/CargoSnagHostView.tsx`
+- `src/minigames/cargo-snag/ui/CargoSnagStatus.tsx`
+- `src/minigames/cargo-snag/ui/cargoSnagUi.ts`
+- `src/minigames/cargo-snag/ui/cargoSnagView.ts`
+- `src/minigames/cargo-snag/ui/useCargoSnagControls.ts`
 - `src/minigames/core-ignition/config.ts`
 - `src/minigames/core-ignition/constants.ts`
 - `src/minigames/core-ignition/def.ts`
@@ -345,6 +359,22 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/minigames/mining-probe-lander/ui/MiningProbeLanderScreen.tsx`
 - `src/minigames/mining-probe-lander/ui/useLanderControls.ts`
 - `src/minigames/mining-probe-lander/ui/useLanderPainter.ts`
+- `src/minigames/password-haxr/config.ts`
+- `src/minigames/password-haxr/constants.ts`
+- `src/minigames/password-haxr/def.ts`
+- `src/minigames/password-haxr/oracle.ts`
+- `src/minigames/password-haxr/params.ts`
+- `src/minigames/password-haxr/sim.ts`
+- `src/minigames/password-haxr/types.ts`
+- `src/minigames/password-haxr/ui/CipherSlots.tsx`
+- `src/minigames/password-haxr/ui/HaxrBriefing.tsx`
+- `src/minigames/password-haxr/ui/HaxrHostView.tsx`
+- `src/minigames/password-haxr/ui/HaxrKeypad.tsx`
+- `src/minigames/password-haxr/ui/HaxrTelemetry.tsx`
+- `src/minigames/password-haxr/ui/haxrView.ts`
+- `src/minigames/password-haxr/ui/PasswordHaxrScreen.tsx`
+- `src/minigames/password-haxr/ui/passwordHaxrUi.ts`
+- `src/minigames/password-haxr/ui/usePasswordHaxrControls.ts`
 - `src/minigames/signal-jammer/config.ts`
 - `src/minigames/signal-jammer/constants.ts`
 - `src/minigames/signal-jammer/def.ts`
@@ -359,6 +389,22 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/minigames/signal-jammer/ui/SignalOscilloscope.tsx`
 - `src/minigames/signal-jammer/ui/useJammerControls.ts`
 - `src/minigames/signal-jammer/ui/useScopePainter.ts`
+- `src/minigames/soldiering-circuit/config.ts`
+- `src/minigames/soldiering-circuit/constants.ts`
+- `src/minigames/soldiering-circuit/def.ts`
+- `src/minigames/soldiering-circuit/params.ts`
+- `src/minigames/soldiering-circuit/plan.ts`
+- `src/minigames/soldiering-circuit/puzzle.ts`
+- `src/minigames/soldiering-circuit/sim.ts`
+- `src/minigames/soldiering-circuit/types.ts`
+- `src/minigames/soldiering-circuit/ui/circuitView.ts`
+- `src/minigames/soldiering-circuit/ui/EnergizedNodes.tsx`
+- `src/minigames/soldiering-circuit/ui/GateSwitches.tsx`
+- `src/minigames/soldiering-circuit/ui/RouteStatus.tsx`
+- `src/minigames/soldiering-circuit/ui/SoldieringCircuitHostView.tsx`
+- `src/minigames/soldiering-circuit/ui/soldieringCircuitUi.ts`
+- `src/minigames/soldiering-circuit/ui/useSoldieringCircuitControls.ts`
+- `src/minigames/soldiering-circuit/ui/WindowClock.tsx`
 - `src/minigames/ui.index.ts`
 - `src/playkit/autopilot/advisor.ts`
 - `src/playkit/autopilot/contractRules.ts`
@@ -681,7 +727,7 @@ export interface MinigameSim<C, S extends SimState, I> { readonly maxSteps: numb
 ### `src/engine/minigames/minigame.types.ts`
 
 ```ts
-export type MinigameKind = 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER' | 'CORE_IGNITION';
+export type MinigameKind = | 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER' | 'CORE_IGNITION' | 'SOLDIERING_CIRCUIT' | 'CARGO_SNAG' | 'PASSWORD_HAXR';
 export type MinigameTrigger = 'LANE_AMBUSH' | 'BODY_LANDING';
 export type MinigameArchetype = 'INTERRUPT' | 'GATE' | 'ACTIVITY' | 'MODIFIER';
 export interface PhaseTraits { readonly cadence: 'IDLE' | 'TIMED'; readonly onBody: boolean; readonly routeLocked: boolean; readonly inTransitFamily: boolean; }

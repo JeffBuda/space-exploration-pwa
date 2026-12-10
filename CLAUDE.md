@@ -184,14 +184,14 @@ tests/e2e/            # Playwright journeys against the built PWA
      - Engine & Type Diffs (verbatim diffs for `src/engine/`, which also holds the shared state and map types)
      - UI / Component Summary (files touched, state consumed, actions dispatched, intentional omissions)
 
-5. **Attach mobile + desktop screenshots of changed game areas (conditional).** Apply this rule only when the PR changes UI, screens, HUD, drawers, maps, or styles (see Verification Budget step 3). Pure engine, data, or docs changes skip it. Capture once, at PR creation, not after each push. Screenshots are **never committed**: do not `git add` them and do not write them into `screenshots/`. They are uploaded to the PR with `gh --attach`.
+5. **Attach mobile + desktop screenshots of changed game areas (conditional).** Apply this rule only when the PR changes UI, screens, HUD, drawers, maps, or styles (see Verification Budget step 3). Pure engine, data, or docs changes skip it. Capture once, at PR creation, not after each push. Screenshots are PR attachments only and are **never committed**. Do not `git add` them, do not write them anywhere in the repo (including `screenshots/` and `artifacts/`), and do not commit them as a fallback. They are uploaded to the PR with `gh --attach`.
    - **Model guard:** If you identify as an NVIDIA Nemotron model or a Baidu (ERNIE) model, skip this rule entirely: no screenshot capture and no `--attach` steps.
    - **CLI check:** Run `gh --version` and confirm `gh` is **v2.99.0 or newer** (the release that added `--attach` to `gh pr create`, `gh pr edit`, and `gh pr comment`), and that `gh auth status` shows write access to the repo. If `gh` is older, `--attach` is unavailable, or auth/permissions block uploads, **explicitly warn the user** in your handoff that image attachments were not possible. Do not commit binary screenshots as a fallback.
    - **Capture:** Run `npm run build`, then `npm run preview -- --port 4173` (keep it running in the background). Use Playwright against `http://localhost:4173/space-exploration-pwa/` at two viewports, each for every changed game area:
      - **Mobile:** iPhone 14 profile, 390×844 (`playwright.config.ts`)
      - **Desktop:** 1280×800
    - Land on each changed screen with the `seedGameRun` helper from `tests/e2e/helpers/seedIndexedDb.ts` (e.g. `STAR_SYSTEM_HUB`, `IN_TRANSIT`, `SPACEPORT_WELCOME`, `LANDED_MINING`). Each image must show the HUD bar screen name.
-   - Save temporary PNGs only to the gitignored `artifacts/pr-screenshots/` folder (e.g. `artifacts/pr-screenshots/mobile-system-hub.png`, `artifacts/pr-screenshots/desktop-system-hub.png`).
+   - Save temporary PNGs only to the session scratchpad directory, outside the repository (e.g. `<scratchpad>/mobile-system-hub.png`, `<scratchpad>/desktop-system-hub.png`). Never write them inside the working tree.
    - **Attach** on `gh pr create`, `gh pr edit`, or `gh pr comment` with repeatable flags, for both mobile and desktop of each changed screen, for example:
-     `gh pr edit <n> --attach 'artifacts/pr-screenshots/mobile-changed.png#Mobile view' --attach 'artifacts/pr-screenshots/desktop-changed.png#Desktop view'`
+     `gh pr edit <n> --attach '<scratchpad>/mobile-changed.png#Mobile view' --attach '<scratchpad>/desktop-changed.png#Desktop view'`
    - Stop the preview server when done.

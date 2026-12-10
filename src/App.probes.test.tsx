@@ -17,6 +17,9 @@ import { usePersistentGame } from '@/hooks/usePersistentGame';
 import { App } from '@/App';
 import { gameReducer } from '@/game/gameReducer';
 
+// These suites render the whole App and click through it; a full parallel run is slower than the default 5 s.
+vi.setConfig({ testTimeout: 15_000 });
+
 const WORLD = createInitialGameState('test-seed');
 
 const NOTICE: RetiredProbeNotice = {

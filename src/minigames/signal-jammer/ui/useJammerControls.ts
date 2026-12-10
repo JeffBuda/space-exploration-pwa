@@ -4,7 +4,7 @@ import { tenthsOf, type TuningHz, type WaveHz } from './jammerView';
 
 const FLAT_TUNING: TuningHz = {
   frequencyHz: SIGNAL_JAMMER.FREQUENCY_HZ.MIN,
-  periodMs: SIGNAL_JAMMER.PERIOD_MS.MIN,
+  amplitudePercent: SIGNAL_JAMMER.AMPLITUDE_PERCENT.MIN,
   engaged: false,
 };
 
@@ -21,7 +21,7 @@ export function useJammerControls(input: (raw: readonly number[]) => void): Jamm
     (change: Partial<WaveHz>) => {
       const next = { ...tuning, ...change, engaged: true };
       setTuning(next);
-      input([tenthsOf(next.frequencyHz), next.periodMs]);
+      input([tenthsOf(next.frequencyHz), next.amplitudePercent]);
     },
     [tuning, input]
   );

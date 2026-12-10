@@ -28,7 +28,7 @@ const JAMMER_KEY = 'e2e::jammer::1';
 const carrierWave = jammerConfigFor(JAMMER_KEY).wave;
 export const JAMMER_CARRIER = {
   frequencyHz: carrierWave.frequencyTenths / 10,
-  periodMs: carrierWave.periodMs,
+  amplitudePercent: carrierWave.amplitudePercent,
 } as const;
 
 /** An active Signal Jammer run; the sim plays in the browser, the key fixes its carrier and d100. */

@@ -30,7 +30,7 @@ It installs as a PWA (add it to your Home Screen), works offline, and saves to I
 
 ### The hazards
 
-- **Pirates** hold some hyperlanes. When they ambush you, you play the **Signal Jammer** minigame: match the red carrier's frequency and period before the meter runs out, or roll a d100 and risk a toll on your most valuable cargo.
+- **Pirates** hold some hyperlanes. When they ambush you, you play the **Signal Jammer** minigame: match the red carrier's frequency and amplitude (wave height) before the meter runs out, or roll a d100 and risk a toll on your most valuable cargo.
 - **Unsafe worlds** need a manual descent. You fly the **Mining Probe Lander** minigame onto a flat pad within the speed limits, or crash and limp back to orbit.
 - **Energy** is the budget for everything. Plan a route that you can afford, because the sun recharges you slowly.
 - **Unmanned probes** fly a lane on their own, chart it for you, and retire when they run out of range.
@@ -63,7 +63,7 @@ Pirates and unsafe landings are short arcade interludes. Each one is a pure, det
 
 <table>
   <tr>
-    <td align="center" valign="top"><img src="docs/readme/minigame-signal-jammer.webp" alt="Signal Jammer minigame with two overlapping sine waves, frequency locked, and two sliders" width="300" /><br /><sub><b>Signal Jammer</b><br />Frequency locked, now match the period</sub></td>
+    <td align="center" valign="top"><img src="docs/readme/minigame-signal-jammer.webp" alt="Signal Jammer minigame with frequency locked and amplitude unmatched, and frequency and amplitude sliders" width="300" /><br /><sub><b>Signal Jammer</b><br />Frequency locked, now match the amplitude</sub></td>
     <td align="center" valign="top"><img src="docs/readme/minigame-probe-lander.webp" alt="Mining Probe Lander minigame with altitude, speed and fuel gauges and a lander above flat pads" width="300" /><br /><sub><b>Mining Probe Lander</b><br />Thrust, steer, touch down gently</sub></td>
   </tr>
 </table>

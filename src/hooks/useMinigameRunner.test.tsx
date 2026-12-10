@@ -7,7 +7,10 @@ import type { JammerConfig } from '@/minigames/signal-jammer/types';
 import { createFakeFrames } from '@/test/fakeFrames';
 import { useMinigameRunner } from './useMinigameRunner';
 
-const config: JammerConfig = { wave: { frequencyTenths: 30, periodMs: 500 }, tolerancePercent: 10 };
+const config: JammerConfig = {
+  wave: { frequencyTenths: 30, amplitudePercent: 60 },
+  tolerancePercent: 10,
+};
 /** Slightly over one 60 Hz step, so float rounding never costs a step. */
 const FRAME_MS = 17;
 
@@ -37,12 +40,12 @@ describe('useMinigameRunner', () => {
     const { result, play, onFinish } = setup();
     play(3);
     act(() => {
-      result.current.input([30, 500]);
+      result.current.input([30, 60]);
     });
     play(10, 3 * FRAME_MS);
     expect(onFinish).toHaveBeenCalledTimes(1);
     const log = onFinish.mock.calls[0][0];
-    expect(log).toEqual({ steps: 4, events: [{ step: 3, input: [30, 500] }] });
+    expect(log).toEqual({ steps: 4, events: [{ step: 3, input: [30, 60] }] });
     expect(replay(sim, config, log).won).toBe(true);
     expect(result.current.state.mode).toBe('JAMMED');
   });
@@ -76,7 +79,7 @@ describe('useMinigameRunner', () => {
     );
     act(() => {
       first.emit(0);
-      result.current.input([30, 500]);
+      result.current.input([30, 60]);
       for (let i = 1; i <= 12; i += 1) first.emit(i * FRAME_MS);
     });
     expect(onFinish).toHaveBeenCalledTimes(1);
@@ -100,18 +103,18 @@ describe('useMinigameRunner', () => {
         for (let i = 0; i <= 12; i += 1) frames.emit(from + i * FRAME_MS);
       });
     act(() => {
-      result.current.input([30, 500]);
+      result.current.input([30, 60]);
     });
     playOut(0);
     expect(onFinish).toHaveBeenCalledTimes(1);
     rerender({ runKey: 2 });
     expect(result.current.state.step).toBe(0);
     act(() => {
-      result.current.input([30, 500]);
+      result.current.input([30, 60]);
     });
     playOut(1000);
     expect(onFinish).toHaveBeenCalledTimes(2);
-    expect(onFinish.mock.calls[1][0].events).toEqual([{ step: 0, input: [30, 500] }]);
+    expect(onFinish.mock.calls[1][0].events).toEqual([{ step: 0, input: [30, 60] }]);
   });
 
   it('stops recording input at the budget but still finishes with what it kept', () => {
@@ -125,7 +128,7 @@ describe('useMinigameRunner', () => {
       frames.emit(0);
       result.current.input([1, 1]);
       frames.emit(FRAME_MS);
-      result.current.input([30, 500]);
+      result.current.input([30, 60]);
       for (let i = 2; i <= 700; i += 1) frames.emit(i * FRAME_MS);
     });
     expect(onFinish).toHaveBeenCalledTimes(1);

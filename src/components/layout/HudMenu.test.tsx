@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ActionButton } from '@/components/elements/ActionButton';
 import { HudMenu } from './HudMenu';
 
 const renderPanel = (panel: 'game' | 'debug') => <p>{panel} panel</p>;
@@ -32,5 +33,22 @@ describe('HudMenu', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'More options' }));
     expect(screen.getByRole('dialog', { name: 'More' })).toBeInTheDocument();
+  });
+
+  it('closes the sheet when a panel asks to dismiss it', async () => {
+    render(
+      <HudMenu
+        panels={['debug']}
+        renderPanel={(panel, dismiss) => (
+          <ActionButton variant="outline" onClick={dismiss}>
+            leave {panel}
+          </ActionButton>
+        )}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'More options' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Developer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'leave debug' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

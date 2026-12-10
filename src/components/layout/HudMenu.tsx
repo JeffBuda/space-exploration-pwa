@@ -11,7 +11,8 @@ const MENU_LABELS: Record<MenuPanel, string> = { game: 'Game', debug: 'Developer
 export interface HudMenuProps {
   /** Which of Game / Developer this build offers, in menu order. */
   panels: readonly MenuPanel[];
-  renderPanel: (panel: MenuPanel) => React.ReactNode;
+  /** `dismiss` closes the sheet; a panel calls it when its action leaves the menu. */
+  renderPanel: (panel: MenuPanel, dismiss: () => void) => React.ReactNode;
 }
 
 function MenuChoices({
@@ -66,7 +67,9 @@ export function HudMenu({ panels, renderPanel }: HudMenuProps) {
             <ActionButton variant="ghost" onClick={() => setPanel(null)}>
               Back
             </ActionButton>
-            {renderPanel(panel)}
+            {renderPanel(panel, () => {
+              close(false);
+            })}
           </>
         ) : (
           <MenuChoices panels={panels} onPick={setPanel} />
