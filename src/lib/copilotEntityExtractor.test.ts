@@ -6,6 +6,13 @@ import { describe, it, expect } from 'vitest';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { extractCopilotEntities, type EntityExtractionResult } from './copilotEntityExtractor';
 
+interface Expected {
+  readonly type: string;
+  readonly value: string | number;
+  readonly matchedBy: string;
+  readonly canonicalId?: string;
+}
+
 function extract(text: string, state = buildCopilotState()): EntityExtractionResult {
   return extractCopilotEntities(text, state);
 }
@@ -20,11 +27,11 @@ function summaries(result: EntityExtractionResult) {
 }
 
 /** A resolved entity whose canonical id is its own value. */
-function resolved(type: string, value: string, matchedBy: string) {
+function resolved(type: string, value: string, matchedBy: string): Expected {
   return { type, value, matchedBy, canonicalId: value };
 }
 
-function quantity(value: number) {
+function quantity(value: number): Expected {
   return { type: 'quantity', value, matchedBy: 'number', canonicalId: undefined };
 }
 
@@ -55,20 +62,17 @@ function ambiguousSystemsState() {
 }
 
 describe('system extraction', () => {
-  it('resolves a revealed system by exact id', () => {
-    expect(summaries(extract('kepler-186'))).toEqual([resolved('system', 'kepler-186', 'exact')]);
-  });
-
-  it('resolves a revealed system by name', () => {
-    expect(summaries(extract('Sol'))).toEqual([resolved('system', 'sol', 'exact')]);
-  });
-
-  it('resolves a revealed system by unique prefix', () => {
-    expect(summaries(extract('kepler'))).toEqual([resolved('system', 'kepler-186', 'prefix')]);
-  });
-
-  it('resolves a revealed system by typo', () => {
-    expect(summaries(extract('keplr-186'))).toEqual([resolved('system', 'kepler-186', 'fuzzy')]);
+  it.each([
+    { how: 'exact id', text: 'kepler-186', expected: [resolved('system', 'kepler-186', 'exact')] },
+    { how: 'name', text: 'Sol', expected: [resolved('system', 'sol', 'exact')] },
+    {
+      how: 'unique prefix',
+      text: 'kepler',
+      expected: [resolved('system', 'kepler-186', 'prefix')],
+    },
+    { how: 'typo', text: 'keplr-186', expected: [resolved('system', 'kepler-186', 'fuzzy')] },
+  ])('resolves a revealed system by $how', ({ text, expected }) => {
+    expect(summaries(extract(text))).toEqual(expected);
   });
 
   it('resolves a system whether it sits before or after the action verb', () => {
@@ -91,39 +95,38 @@ describe('system extraction', () => {
 });
 
 describe('body extraction', () => {
-  it('resolves a body of the current system by name', () => {
-    expect(summaries(extract('earth'))).toEqual([resolved('body', 'sol-earth', 'exact')]);
-  });
-
-  it('resolves a body of the current system by id', () => {
-    expect(summaries(extract('luna'))).toEqual([resolved('body', 'sol-luna', 'exact')]);
+  it.each([
+    { how: 'name', text: 'earth', expected: [resolved('body', 'sol-earth', 'exact')] },
+    { how: 'id', text: 'luna', expected: [resolved('body', 'sol-luna', 'exact')] },
+  ])('resolves a body of the current system by $how', ({ text, expected }) => {
+    expect(summaries(extract(text))).toEqual(expected);
   });
 });
 
 describe('element extraction', () => {
-  it('resolves an element by name and by symbol', () => {
-    expect(summaries(extract('iron'))).toEqual([resolved('element', 'Fe', 'exact')]);
-    expect(summaries(extract('Fe'))).toEqual([resolved('element', 'Fe', 'exact')]);
-  });
-
-  it('resolves an element by typo', () => {
-    expect(summaries(extract('carbn'))).toEqual([resolved('element', 'C', 'fuzzy')]);
+  it.each([
+    { how: 'name', text: 'iron', expected: [resolved('element', 'Fe', 'exact')] },
+    { how: 'symbol', text: 'Fe', expected: [resolved('element', 'Fe', 'exact')] },
+    { how: 'typo', text: 'carbn', expected: [resolved('element', 'C', 'fuzzy')] },
+  ])('resolves an element by $how', ({ text, expected }) => {
+    expect(summaries(extract(text))).toEqual(expected);
   });
 });
 
 describe('quantity extraction', () => {
-  it('extracts a quantity beside an element', () => {
-    expect(summaries(extract('buy 5 iron'))).toEqual([
-      quantity(5),
-      resolved('element', 'Fe', 'exact'),
-    ]);
-  });
-
-  it('extracts a quantity beside a probe tier', () => {
-    expect(summaries(extract('5 recon'))).toEqual([
-      quantity(5),
-      resolved('probe_tier', 'recon', 'alias'),
-    ]);
+  it.each([
+    {
+      how: 'beside an element',
+      text: 'buy 5 iron',
+      expected: [quantity(5), resolved('element', 'Fe', 'exact')],
+    },
+    {
+      how: 'beside a probe tier',
+      text: '5 recon',
+      expected: [quantity(5), resolved('probe_tier', 'recon', 'alias')],
+    },
+  ])('extracts a quantity $how', ({ text, expected }) => {
+    expect(summaries(extract(text))).toEqual(expected);
   });
 
   it('does not extract an unrelated number as a quantity', () => {
@@ -141,13 +144,12 @@ describe('quantity extraction', () => {
 });
 
 describe('direction and probe tier', () => {
-  it('resolves a direction by alias', () => {
-    expect(summaries(extract('NE'))).toEqual([resolved('direction', 'NE', 'alias')]);
-    expect(summaries(extract('north'))).toEqual([resolved('direction', 'N', 'alias')]);
-  });
-
-  it('resolves a probe tier by alias', () => {
-    expect(summaries(extract('recon'))).toEqual([resolved('probe_tier', 'recon', 'alias')]);
+  it.each([
+    { how: 'NE', text: 'NE', expected: [resolved('direction', 'NE', 'alias')] },
+    { how: 'north', text: 'north', expected: [resolved('direction', 'N', 'alias')] },
+    { how: 'probe tier', text: 'recon', expected: [resolved('probe_tier', 'recon', 'alias')] },
+  ])('resolves a direction or probe tier by alias: $how', ({ text, expected }) => {
+    expect(summaries(extract(text))).toEqual(expected);
   });
 
   it('extracts tier and heading together', () => {
@@ -204,18 +206,11 @@ describe('verb position', () => {
     expect(summaries(extract("Let's"))).toEqual([]);
   });
 
-  it('extracts a quantity and an element from a sentence with a unit word between them', () => {
-    expect(summaries(extract('Mine five units of iron.'))).toEqual([
-      quantity(5),
-      resolved('element', 'Fe', 'exact'),
-    ]);
-  });
-
-  it('reads a number word beside an element as a quantity', () => {
-    expect(summaries(extract('buy five iron'))).toEqual([
-      quantity(5),
-      resolved('element', 'Fe', 'exact'),
-    ]);
+  it.each([
+    { how: 'a unit word between them', text: 'Mine five units of iron.' },
+    { how: 'a number word beside an element', text: 'buy five iron' },
+  ])('reads a quantity and an element with $how', ({ text }) => {
+    expect(summaries(extract(text))).toEqual([quantity(5), resolved('element', 'Fe', 'exact')]);
   });
 
   it('extracts a count and a probe tier from a probe purchase', () => {
