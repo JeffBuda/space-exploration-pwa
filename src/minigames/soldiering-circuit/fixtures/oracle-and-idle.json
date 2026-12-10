@@ -1,0 +1,69 @@
+{
+  "schema": "space-exploration-pwa/minigame-log/v1",
+  "exportedAt": "2026-12-08T14:32:00.000Z",
+  "build": {
+    "goldenHash": "10bd31af"
+  },
+  "device": {
+    "userAgent": "synthetic fixture",
+    "viewport": [390, 844],
+    "dpr": 3,
+    "standalone": false,
+    "reducedMotion": false
+  },
+  "game": {
+    "id": "SOLDIERING_CIRCUIT",
+    "name": "Soldiering",
+    "simRevision": 1
+  },
+  "tuning": {
+    "defaults": {},
+    "overrides": {},
+    "tuned": false
+  },
+  "attempts": [
+    {
+      "at": "2026-12-08T14:32:00.000Z",
+      "key": "fixture::SOLDIERING_CIRCUIT::oracle::1",
+      "mode": "LIVE",
+      "params": {},
+      "log": {
+        "steps": 3,
+        "events": [
+          {
+            "step": 0,
+            "input": [1]
+          },
+          {
+            "step": 1,
+            "input": [2]
+          },
+          {
+            "step": 2,
+            "input": [3]
+          }
+        ]
+      },
+      "steps": 3,
+      "verdict": {
+        "won": true,
+        "finalMode": "LOCKED"
+      }
+    },
+    {
+      "at": "2026-12-08T14:32:00.000Z",
+      "key": "fixture::SOLDIERING_CIRCUIT::idle::1",
+      "mode": "LIVE",
+      "params": {},
+      "log": {
+        "steps": 1080,
+        "events": []
+      },
+      "steps": 1080,
+      "verdict": {
+        "won": false,
+        "finalMode": "TIMED_OUT"
+      }
+    }
+  ]
+}
