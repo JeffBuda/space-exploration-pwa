@@ -191,7 +191,7 @@ export function submitCopilotInput(
   const flourish = matchFlourish(input);
   if (flourish) {
     const asked = append(session, { role: 'user', text: input }, state, nowMs);
-    return idle(say(asked, flourishReply(flourish, drawUnit()), state, nowMs));
+    return idle(say(asked, flourishReply(flourish, drawUnit(), input), state, nowMs));
   }
   const answer = session.pending ? parseConfirmation(input) : null;
   if (answer) {
