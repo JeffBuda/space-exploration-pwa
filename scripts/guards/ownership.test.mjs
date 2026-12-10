@@ -20,12 +20,7 @@ describe('filesOutsideOwnership', () => {
   const owns = ['src/playkit/**', 'scripts/**'];
 
   it('allows owned files and the always-allowed docs', () => {
-    const changed = [
-      'src/playkit/a.ts',
-      'scripts/x.mjs',
-      'docs/starbot/PLAN.md',
-      'docs/CODEBASE_SNAPSHOT.md',
-    ];
+    const changed = ['src/playkit/a.ts', 'scripts/x.mjs', 'docs/starbot/PLAN.md'];
     expect(filesOutsideOwnership(changed, owns)).toEqual([]);
   });
 

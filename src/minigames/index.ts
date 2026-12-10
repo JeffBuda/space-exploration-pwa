@@ -8,6 +8,8 @@ import { CORE_IGNITION_BINDING } from '@/minigames/core-ignition/def';
 import { CORE_IGNITION_GOLDEN_HASH } from '@/minigames/core-ignition/golden';
 import { LANDER_BINDING } from '@/minigames/mining-probe-lander/def';
 import { MINING_PROBE_LANDER_GOLDEN_HASH } from '@/minigames/mining-probe-lander/golden';
+import { PASSWORD_HAXR_BINDING } from '@/minigames/password-haxr/def';
+import { PASSWORD_HAXR_GOLDEN_HASH } from '@/minigames/password-haxr/golden';
 import { SIGNAL_JAMMER_BINDING } from '@/minigames/signal-jammer/def';
 import { SIGNAL_JAMMER_GOLDEN_HASH } from '@/minigames/signal-jammer/golden';
 import { SOLDIERING_CIRCUIT_BINDING } from '@/minigames/soldiering-circuit/def';
@@ -19,6 +21,7 @@ export const MINIGAME_DEFS: Readonly<Record<MinigameKind, MinigameBinding>> = {
   CARGO_SNAG: CARGO_SNAG_BINDING,
   CORE_IGNITION: CORE_IGNITION_BINDING,
   MINING_PROBE_LANDER: LANDER_BINDING,
+  PASSWORD_HAXR: PASSWORD_HAXR_BINDING,
   SIGNAL_JAMMER: SIGNAL_JAMMER_BINDING,
   SOLDIERING_CIRCUIT: SOLDIERING_CIRCUIT_BINDING,
   // END GENERATED: MINIGAME_DEFS
@@ -29,6 +32,7 @@ export const MINIGAME_GOLDEN_HASHES: Readonly<Record<MinigameKind, string>> = {
   CARGO_SNAG: CARGO_SNAG_GOLDEN_HASH,
   CORE_IGNITION: CORE_IGNITION_GOLDEN_HASH,
   MINING_PROBE_LANDER: MINING_PROBE_LANDER_GOLDEN_HASH,
+  PASSWORD_HAXR: PASSWORD_HAXR_GOLDEN_HASH,
   SIGNAL_JAMMER: SIGNAL_JAMMER_GOLDEN_HASH,
   SOLDIERING_CIRCUIT: SOLDIERING_CIRCUIT_GOLDEN_HASH,
   // END GENERATED: MINIGAME_GOLDENS

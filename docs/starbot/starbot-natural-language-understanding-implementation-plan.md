@@ -1407,3 +1407,18 @@ Every agent session must:
 the next agent session. Do not ask one agent to implement the entire
 plan in one pass. The staged approach makes regressions easier to locate
 and lets the benchmark guide later work.
+
+---
+
+## Future Work
+
+- "Show nearby systems" has no catalog intent, so "the second one" only works after an ambiguous-name reply such as "Take me to Te." It needs a listing intent first.
+- "Tell me about X" still asks "Proceed?" before answering. That is INT-005 work (W4), so I left it alone.
+- A condition on a route plot, such as "if I have enough, let's head to Mars," needs the route's Energy cost. Plotting does not compute it yet, so "if I have enough" gates only warp and scan.
+- The entity extractor reads "am" in "where am I" as the element Americium. Compound answers route around it for onboarding questions, but the extractor needs a fix.
+- "unless", "when", "once", "after" and "instead of" are not supported clause links yet. "unless" gets a clarification. The others are refused or fail target matching.
+- The unsupported-action words in `copilotFallbacks.ts` (refuel, repair, upgrade, pause, nearby) are a fixed list. A feature that ships must remove its word from that list in the same change.
+- Parser-worded refusals (missing entity, ambiguous target, ambiguous intent, unsafe speech act) keep the parser's text and carry no reason tag. Add a tag when a caller must branch on the reason.
+- A negated command gets an acknowledgement and no next steps. A reply that offers the negated step again would confuse the player, so the next-step list is left out on purpose.
+- The NLU benchmark (`src/test/nlu/`) has 517 utterances in 20 categories. Its known gaps are in `nluKnownGaps.ts`, each with its cause. Remove a gap's entry in the PR that fixes it.
+- Advisory wording outside the suggestion list, such as "consider mining carbon", still reads as a command. Some of these lines propose nothing only because the current screen blocks them.

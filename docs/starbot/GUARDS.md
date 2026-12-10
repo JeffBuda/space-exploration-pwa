@@ -31,7 +31,7 @@ Run `npm run guards -- --base=origin/<base branch>`. CI runs the same command in
 - Ratchet: counts `eslint-disable`, `@ts-*` suppressions, `as` casts, and `!` assertions in `src` (not tests or stories). The count must not rise above `scripts/guards/ratchet-baseline.json`. After you remove some, run `npm run guards -- --update-ratchet` and commit the lower numbers.
 - Comment policy: in `src/playkit` and `src/starbot`, no `TODO`, `FIXME`, `XXX`, no history comments, and at most 12% comment lines in a file that has four or more.
 - Handoff lint: every `handoff/W*.md` has the front matter keys and the six sections.
-- Ownership gate: a branch `wN/...` may change only the files in `owns` of `handoff/WN.md`, plus `docs/starbot/**` and `docs/CODEBASE_SNAPSHOT.md`. A file in `must_not_touch` is refused. The gate reads the handoff from the base branch, so a PR cannot widen its own `owns`. Other branches skip this check.
+- Ownership gate: a branch `wN/...` may change only the files in `owns` of `handoff/WN.md`, plus `docs/starbot/**`. A file in `must_not_touch` is refused. The gate reads the handoff from the base branch, so a PR cannot widen its own `owns`. Other branches skip this check.
 
 `eslint-plugin-vitest` found problems in old tests. Rules that need old tests to change (`no-conditional-expect`) apply only to new layers. Two empty tests were deleted.
 
@@ -74,12 +74,12 @@ These guards come from the minigame program (G-nn ids are from its review, kept 
 | GRD-052 | The determinism bans and the purity bans of GRD-012 cover the sim, def, and oracle files and `kit/` (G-01, G-02).                                  | DONE    | MG:A2    |
 | GRD-053 | The comment-policy check covers new files in `src/minigames` and `src/game`. Moved files get an exemption list that only shrinks.                  | PLANNED | MG:B6    |
 | GRD-054 | `COMMANDS.md` also lists the `mg` commands of every registered game. Each param has an example that parses back (G-19).                            | PLANNED | MG:E1    |
-| GRD-055 | A change of a game's `golden.ts` hash needs a new row in that game's ledger in the same PR (G-10, D-060).                                          | DROPPED | MG:A7    |
-| GRD-056 | A game PR (`game/<slug>`, or any PR that edits a game slice) changes only that game, its story and its registration lines (D-052, D-061).          | DONE    | MG:scope |
+| GRD-055 | A change of a game's `golden.ts` hash needs a new row in that game's ledger in the same PR (G-10, D-062).                                          | DROPPED | MG:A7    |
+| GRD-056 | A game PR (`game/<slug>`, or any PR that edits a game slice) changes only that game, its story and its registration lines (D-052, D-063).          | DONE    | MG:scope |
 | GRD-057 | CI runs the scope guard from the base branch, and the ownership gate reads `owns` from the base, so a PR cannot widen its own scope.               | DONE    | MG:scope |
 | GRD-058 | A game whose own code throws cannot stop the reducer or hide the assist: the run settles by the d100 roll (`FAULT`) and the screen shows a notice. | DONE    | MG:scope |
 
-GRD-055 is DROPPED because D-061 removed the per-game ledgers. A changed golden hash needs no extra row: the PR diff and the commit message say why.
+GRD-055 is DROPPED because D-063 removed the per-game ledgers. A changed golden hash needs no extra row: the PR diff and the commit message say why.
 
 ## Comment policy (applies to new and changed code)
 

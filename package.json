@@ -23,6 +23,7 @@
     "guards": "node scripts/guards/run.mjs",
     "minigames:check": "node scripts/guards/minigamesCheck.mjs",
     "minigames:soak": "node scripts/minigameSoak.mjs",
+    "nlu:review": "node scripts/nluReview.mjs",
     "new:minigame": "node scripts/newMinigame.mjs",
     "minigames:sync": "node scripts/minigameSync.mjs",
     "format": "prettier --write .",

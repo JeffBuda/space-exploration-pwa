@@ -82,8 +82,7 @@ Rules:
 Outsourced work uses a branch named `game/<slug>`. The scope guard (`scripts/guards/minigameScopeGuard.mjs`) also applies to any PR that edits a game's slice, whatever the branch is called. A game PR may change only:
 
 - `src/minigames/<slug>/**` and `src/stories/03-Minigames/<PascalName>.*`;
-- the generated lines for that game in the three registry files (`minigame.types.ts`, `index.ts`, `ui.index.ts`), as `npm run minigames:sync` writes them;
-- `docs/CODEBASE_SNAPSHOT.md`.
+- the generated lines for that game in the three registry files (`minigame.types.ts`, `index.ts`, `ui.index.ts`), as `npm run minigames:sync` writes them.
 
 `DECISIONS.md` and every other game's files are out of scope for a game PR.
 

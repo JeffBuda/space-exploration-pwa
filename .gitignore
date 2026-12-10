@@ -13,3 +13,5 @@ coverage/
 reports/mutation/
 # Local tool output (verify logs); never committed
 /artifacts/
+# Written by scripts/generate-snapshot.mjs for local reading; never committed
+/docs/CODEBASE_SNAPSHOT.md

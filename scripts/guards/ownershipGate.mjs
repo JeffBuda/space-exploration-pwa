@@ -2,7 +2,7 @@ import { git, matchesAny, toLf } from './shared.mjs';
 import { HANDOFF_DIR } from './handoffLint.mjs';
 import { parseFrontMatter } from './handoffFile.mjs';
 
-export const ALWAYS_ALLOWED = ['docs/starbot/**', 'docs/CODEBASE_SNAPSHOT.md'];
+export const ALWAYS_ALLOWED = ['docs/starbot/**'];
 
 export function handoffOfBranch(branch) {
   const starbot = /^w(\d+)\//.exec(branch);

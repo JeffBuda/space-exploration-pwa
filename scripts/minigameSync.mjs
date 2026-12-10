@@ -2,7 +2,7 @@
 /**
  * `npm run minigames:sync` brings the shared minigame files up to date: it fetches origin/main,
  * rewrites the generated registry blocks, records each game's golden hash in its slice, rebuilds
- * the shared decision log (DECISIONS.md) and refreshes the snapshot.
+ * the shared decision log (DECISIONS.md).
  * Run it after a merge of origin/main, or after a game folder changes.
  *
  * On a merge conflict in one of these files, take the branch's version (`git checkout --ours`),
@@ -18,7 +18,6 @@ import { readText, writeKeepingEol } from './guards/shared.mjs';
 
 export const MAIN_REF = 'origin/main';
 export const DECISIONS_FILE = 'docs/starbot/DECISIONS.md';
-export const SNAPSHOT_FILE = 'docs/CODEBASE_SNAPSHOT.md';
 export const sliceGoldenOf = (slug) => `src/minigames/${slug}/golden.ts`;
 const VITEST = 'node_modules/vitest/vitest.mjs';
 export const PRETTIER_BIN = 'node_modules/prettier/bin/prettier.cjs';
@@ -66,19 +65,12 @@ export async function syncLog(file, { prefix, newRow } = {}) {
   if (formatted !== workingText) writeKeepingEol(file, formatted);
 }
 
-async function refreshSnapshot() {
-  runNode('scripts/generate-snapshot.mjs', []);
-  const text = readText(SNAPSHOT_FILE);
-  writeKeepingEol(SNAPSHOT_FILE, await formatTs(text, SNAPSHOT_FILE));
-}
-
 /** Every file this sync may change, as it stands now. */
 function touchableFiles(games) {
   return [
     ...Object.values(REGISTRY_FILES),
     ...games.map((game) => sliceGoldenOf(game.slug)),
     DECISIONS_FILE,
-    SNAPSHOT_FILE,
   ];
 }
 
@@ -99,7 +91,6 @@ export async function syncMinigames({ newGame } = {}) {
   }
   runNode(VITEST, ['run', 'src/lib/minigameGolden.test.ts'], { UPDATE_GOLDEN: '1' });
   await syncLog(DECISIONS_FILE, { prefix: SHARED_PREFIX });
-  await refreshSnapshot();
   const after = await Promise.all(
     files.map(async (file) => [file, existsSync(file) ? readText(file) : null])
   );

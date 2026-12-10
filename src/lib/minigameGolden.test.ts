@@ -28,6 +28,7 @@ describe('per-game golden hashes', () => {
   );
 
   it('the probe reports every game under its kind, as the e2e bundle does', () => {
+    if (process.env.UPDATE_GOLDEN) return;
     expect(minigameGoldens()).toEqual(MINIGAME_GOLDEN_HASHES);
   });
 

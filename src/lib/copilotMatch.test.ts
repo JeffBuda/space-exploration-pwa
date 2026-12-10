@@ -36,9 +36,10 @@ describe('matchTarget', () => {
 
   it('falls back to a unique prefix, and reports shared prefixes as ambiguous', () => {
     expect(matchTarget('haw', SYSTEMS)).toMatchObject({ status: 'match', value: 'hawking' });
-    expect(matchTarget('kepler', SYSTEMS)).toEqual({
+    expect(matchTarget('kepler', SYSTEMS)).toMatchObject({
       status: 'ambiguous',
       values: ['kepler-186', 'kepler-452'],
+      via: 'prefix',
     });
   });
 
@@ -55,9 +56,10 @@ describe('matchTarget', () => {
       { value: 'abcdxx', keys: ['abcdxx'] },
     ];
     expect(matchTarget('abcdeg', candidates)).toMatchObject({ status: 'match', value: 'abcdef' });
-    expect(matchTarget('abcdex', candidates)).toEqual({
+    expect(matchTarget('abcdex', candidates)).toMatchObject({
       status: 'ambiguous',
       values: ['abcdef', 'abcdxx'],
+      via: 'typo',
     });
   });
 

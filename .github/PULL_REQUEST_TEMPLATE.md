@@ -16,7 +16,6 @@ Natural-language summary of what changed and why.
 - [ ] `npm run build` — PASS
 - [ ] `npx knip || true` — PASS (if configured)
 - [ ] Anti-slop audit — CLEAN (no forbidden frameworks/mechanics/storage/timers; no `src/engine` boundary leaks)
-- [ ] `docs/CODEBASE_SNAPSHOT.md` refreshed via `node scripts/generate-snapshot.mjs`
 
 ## Pull Request Explanation
 

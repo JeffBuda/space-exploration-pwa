@@ -1,0 +1,254 @@
+/**
+ * Follow-up references for the Ship Co-Pilot: "it", "there", "that", "again", "the second
+ * one" and "the other one". A reference becomes explicit words only when exactly one live
+ * antecedent fits. Any other reference becomes a question, never a guess.
+ *
+ * Pure. The rewritten text still goes through the normal parser and planners, which check
+ * it against the live state, so a reference can never reach a hidden entity or skip a guard.
+ */
+import type { GameState } from '@/engine/gameStateMachine.types';
+import { lookup } from '@/lib/records';
+import { extractCopilotEntities } from './copilotEntityExtractor';
+import {
+  isReferableType,
+  liveEntities,
+  liveOptions,
+  type ConversationContext,
+  type ConversationEntity,
+} from './copilotConversation';
+
+export type ReferenceOutcome =
+  | { readonly kind: 'literal' }
+  | {
+      readonly kind: 'rewritten';
+      readonly text: string;
+      /** What the Co-Pilot says it took the reference to mean, shown before the reply. */
+      readonly echo: string;
+      /** True when the rewrite picks from the option list, which then stays current. */
+      readonly keepsOptions: boolean;
+    }
+  | { readonly kind: 'clarify'; readonly question: string };
+
+type Pronoun = 'it' | 'there';
+
+interface PronounHit {
+  readonly pronoun: Pronoun;
+  readonly start: number;
+  readonly end: number;
+}
+
+const THAT_PHRASE = /^(?:(?:do|run|use|go with|go ahead with) )?that(?: one)?$/;
+const AGAIN_PHRASE = /^(?:(?:do|say|run) )?(?:(?:it|that|this) )?again$/;
+const ORDINAL_PHRASE = /^(?:the )?(first|second|third|fourth) one$/;
+const OTHER_PHRASE = /^(?:the )?other one$/;
+const ORDINAL_INDEX: Readonly<Record<string, number>> = {
+  first: 0,
+  second: 1,
+  third: 2,
+  fourth: 3,
+};
+const WORD = /[a-z'’]+/gi;
+/** A "there" that opens an existence question ("is there a spaceport") is not a place. */
+const EXISTENTIAL_FOLLOWERS: ReadonlySet<string> = new Set([
+  'a',
+  'an',
+  'any',
+  'some',
+  'no',
+  'is',
+  'are',
+  'was',
+  'were',
+  'be',
+  'will',
+  'must',
+  'enough',
+]);
+const GREETING_LEADS: ReadonlySet<string> = new Set(['hi', 'hello', 'hey', 'greetings']);
+
+function clarify(question: string): ReferenceOutcome {
+  return { kind: 'clarify', question };
+}
+
+function rewritten(text: string, echo: string, keepsOptions = false): ReferenceOutcome {
+  return { kind: 'rewritten', text, echo, keepsOptions };
+}
+
+function listOr(labels: readonly string[]): string {
+  if (labels.length <= 1) return labels.join('');
+  return `${labels.slice(0, -1).join(', ')} or ${labels[labels.length - 1]}`;
+}
+
+function phraseOf(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/[.!?,]/g, ' ')
+    .replace(/\bplease\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Resolve the references in one player line against the memory and the live state. */
+export function resolveConversationReferences(
+  input: string,
+  context: ConversationContext,
+  pendingSummary: string | null,
+  state: GameState
+): ReferenceOutcome {
+  const phrase = phraseOf(input);
+  if (THAT_PHRASE.test(phrase)) return thatReference(pendingSummary);
+  if (AGAIN_PHRASE.test(phrase)) return againReference(context);
+  const ordinal = ORDINAL_PHRASE.exec(phrase);
+  if (ordinal) return ordinalReference(ordinal[1], context, state);
+  if (OTHER_PHRASE.test(phrase)) return otherReference(context, state);
+  return pronounReference(input, context, state);
+}
+
+/** "that" never confirms. It names the pending proposal, which still needs a yes. */
+function thatReference(pendingSummary: string | null): ReferenceOutcome {
+  if (pendingSummary === null) {
+    return clarify('I have no pending proposal for “that”. Tell me the command you want.');
+  }
+  return clarify(`To run **${pendingSummary}**, say yes. To drop it, say no.`);
+}
+
+/** "again" repeats a read-only query. It never repeats a change on its own. */
+function againReference(context: ConversationContext): ReferenceOutcome {
+  const last = context.lastTurn;
+  if (last === null) return clarify('There is nothing to repeat yet.');
+  if (last.kind === 'change') {
+    return clarify(
+      "I won't repeat a change on my own. Type the command again and I'll propose it."
+    );
+  }
+  return rewritten(last.text, `I took “again” to mean “${last.text}”.`);
+}
+
+function noListReply(): ReferenceOutcome {
+  return clarify("I don't have a list to pick from. Name the one you want.");
+}
+
+function ordinalReference(
+  word: string,
+  context: ConversationContext,
+  state: GameState
+): ReferenceOutcome {
+  const options = liveOptions(context, state);
+  if (options.length === 0) return noListReply();
+  const index = lookup(ORDINAL_INDEX, word) ?? -1;
+  const option = index >= 0 && index < options.length ? options[index] : undefined;
+  if (option === undefined) {
+    return clarify(`My last list has only ${options.length}, so there is no ${word} one.`);
+  }
+  return rewritten(option.rewrite, `I took “the ${word} one” to mean ${option.label}.`, true);
+}
+
+/** "the other one" is clear only for a two-option list with one of its options already named. */
+function otherReference(context: ConversationContext, state: GameState): ReferenceOutcome {
+  const options = liveOptions(context, state);
+  if (options.length === 0) return clarify("I don't have a list of options right now.");
+  if (options.length === 1) return clarify('My last list has no other option.');
+  const labels = options.map((option) => option.label);
+  if (options.length > 2) return clarify(`Which one? I can choose from ${listOr(labels)}.`);
+  const anchor = liveEntities(context, state).find((entity) =>
+    options.some((option) => option.id === entity.id)
+  );
+  const other = anchor && options.find((option) => option.id !== anchor.id);
+  if (!other) return clarify(`Which one? ${listOr(labels)}?`);
+  return rewritten(other.rewrite, `I took “the other one” to mean ${other.label}.`, true);
+}
+
+interface Word {
+  readonly text: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+function wordAt(words: readonly Word[], index: number): string | undefined {
+  return index >= 0 && index < words.length ? words[index].text : undefined;
+}
+
+function pronounOf(words: readonly Word[], index: number): Pronoun | null {
+  const word = words[index].text;
+  if (word === 'it') return 'it';
+  if (word !== 'there') return null;
+  const previous = wordAt(words, index - 1);
+  const next = wordAt(words, index + 1);
+  if (previous !== undefined && GREETING_LEADS.has(previous)) return null;
+  if (next !== undefined && EXISTENTIAL_FOLLOWERS.has(next)) return null;
+  return 'there';
+}
+
+function wordsOf(input: string): Word[] {
+  return [...input.matchAll(WORD)].map((match) => {
+    const { index } = match;
+    return { text: match[0].toLowerCase(), start: index, end: index + match[0].length };
+  });
+}
+
+function pronounHits(input: string): PronounHit[] {
+  const words = wordsOf(input);
+  return words.flatMap((word, index) => {
+    const pronoun = pronounOf(words, index);
+    return pronoun === null ? [] : [{ pronoun, start: word.start, end: word.end }];
+  });
+}
+
+/** A line that names a target outright needs no antecedent: the new target wins. */
+function namesTarget(input: string, state: GameState): boolean {
+  return extractCopilotEntities(input, state).entities.some((entity) =>
+    isReferableType(entity.type)
+  );
+}
+
+function distinctById(entities: readonly ConversationEntity[]): ConversationEntity[] {
+  const byId = new Map<string, ConversationEntity>();
+  for (const entity of entities) {
+    if (!byId.has(entity.id)) byId.set(entity.id, entity);
+  }
+  return [...byId.values()];
+}
+
+function antecedentsFor(
+  pronoun: Pronoun,
+  context: ConversationContext,
+  state: GameState
+): ConversationEntity[] {
+  const live = liveEntities(context, state);
+  return distinctById(live.filter((entity) => pronoun === 'it' || entity.type !== 'element'));
+}
+
+function missingAntecedent(pronoun: Pronoun): string {
+  if (pronoun === 'it') return 'What does “it” refer to? Name the system or body.';
+  return 'Which place do you mean by “there”? Name the system or body.';
+}
+
+function replaceSpans(input: string, spans: readonly { hit: PronounHit; label: string }[]): string {
+  let text = input;
+  for (const { hit, label } of [...spans].reverse()) {
+    text = text.slice(0, hit.start) + label + text.slice(hit.end);
+  }
+  return text;
+}
+
+function pronounReference(
+  input: string,
+  context: ConversationContext,
+  state: GameState
+): ReferenceOutcome {
+  const hits = pronounHits(input);
+  if (hits.length === 0 || namesTarget(input, state)) return { kind: 'literal' };
+  const spans: { hit: PronounHit; label: string }[] = [];
+  for (const hit of hits) {
+    const antecedents = antecedentsFor(hit.pronoun, context, state);
+    if (antecedents.length === 0) return clarify(missingAntecedent(hit.pronoun));
+    if (antecedents.length > 1) {
+      return clarify(`Do you mean ${listOr(antecedents.map((entity) => entity.label))}?`);
+    }
+    spans.push({ hit, label: antecedents[0].label });
+  }
+  const echo = spans
+    .map(({ hit, label }) => `I took “${input.slice(hit.start, hit.end)}” to mean ${label}.`)
+    .join(' ');
+  return rewritten(replaceSpans(input, spans), echo);
+}

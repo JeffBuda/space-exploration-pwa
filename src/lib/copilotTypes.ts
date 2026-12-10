@@ -3,7 +3,7 @@
  * recognize, the plan a command resolves to against the current game state, and
  * the reply shown in chat. Pure types — no runtime code.
  */
-import type { GameAction } from '@/engine/gameStateMachine.types';
+import type { GameAction, GamePhase } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 
 /** Nav-map route and telemetry commands. */
@@ -87,4 +87,72 @@ export interface CopilotPlan {
   readonly actions: readonly GameAction[];
   readonly effect: CopilotEffect | null;
   readonly reply: CopilotReply;
+}
+
+export type ConfirmationStatus =
+  'none' | 'pending' | 'confirmed' | 'cancelled' | 'replaced' | 'blocked';
+
+export interface CopilotMessage {
+  readonly id: number;
+  readonly role: 'user' | 'copilot';
+  readonly text: string;
+  readonly timestampMs: number;
+  /** Game context when the message was written (transcript only). */
+  readonly gamePhase: GamePhase;
+  readonly locationId: string;
+  /** How the Co-Pilot read a user message (transcript only). */
+  readonly interpretation?: string;
+  /** Lifecycle of the proposal a Co-Pilot message carries; `none` for everything else. */
+  readonly confirmation: ConfirmationStatus;
+  readonly card?: CopilotCard;
+  /** Show a `[View on Map]` chip on this reply. */
+  readonly viewOnMap?: boolean;
+}
+
+/**
+ * The one proposal waiting for the player's yes / no. `maxCredits` is a spending limit the
+ * player set in the same request; confirmation checks it against the live port again.
+ */
+export interface PendingProposal {
+  readonly messageId: number;
+  readonly command: CopilotCommand;
+  readonly summary: string;
+  readonly maxCredits?: number;
+}
+
+export interface CopilotSession {
+  readonly messages: readonly CopilotMessage[];
+  readonly pending: PendingProposal | null;
+  /** What follow-up references may point at. The pending proposal is read from `pending`. */
+  readonly context: ConversationContext;
+}
+
+/** Entity kinds a follow-up can point at. Quantities, directions and probe tiers never are. */
+export type ReferableType = 'system' | 'body' | 'element';
+
+export interface ConversationEntity {
+  readonly id: string;
+  readonly type: ReferableType;
+  readonly label: string;
+}
+
+/** One choice from a "matches several…" reply. `rewrite` is the clause re-run with this choice. */
+export interface ConversationOption extends ConversationEntity {
+  readonly rewrite: string;
+}
+
+export type LastTurn =
+  { readonly kind: 'read'; readonly text: string } | { readonly kind: 'change' };
+
+export interface ConversationScope {
+  readonly gamePhase: GamePhase;
+  readonly locationId: string;
+}
+
+export interface ConversationContext {
+  readonly lastEntities: readonly ConversationEntity[];
+  readonly lastCandidateList: readonly ConversationOption[];
+  readonly lastTurn: LastTurn | null;
+  /** The game state that the two lists were recorded in. They are stale once it changes. */
+  readonly scope: ConversationScope | null;
 }
