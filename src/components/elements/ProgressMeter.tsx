@@ -31,11 +31,11 @@ const FILL_CLASS: Readonly<Record<StatusTone, string>> = {
 };
 
 const ZONE_CLASS: Readonly<Record<StatusTone, string>> = {
-  neutral: 'bg-muted-foreground/40',
-  action: 'bg-primary/40',
-  success: 'bg-success/40',
-  caution: 'bg-warning/40',
-  danger: 'bg-danger/40',
+  neutral: 'bg-muted-foreground',
+  action: 'bg-primary',
+  success: 'bg-success',
+  caution: 'bg-warning',
+  danger: 'bg-danger',
 };
 
 interface ResolvedZone {
@@ -148,7 +148,7 @@ function MeterTrack({
 /** Thin strip directly under the bar; the band is positioned by percentage. */
 function ProgressZoneStrip({ zone, id }: { zone: ResolvedZone; id: string }) {
   return (
-    <div className="relative h-1 w-full">
+    <div className="relative mt-0.5 h-1.5 w-full">
       <div
         data-testid="progress-zone"
         className={cn('absolute inset-y-0 rounded-full', ZONE_CLASS[zone.tone])}

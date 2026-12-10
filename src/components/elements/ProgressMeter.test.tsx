@@ -62,12 +62,12 @@ describe('ProgressMeter', () => {
     const band = screen.getByTestId('progress-zone');
     expect(band.style.left).toBe('60%');
     expect(band.style.width).toBe('25%');
-    expect(band).toHaveClass('bg-success/40');
+    expect(band).toHaveClass('bg-success');
   });
 
   it('uses the zone tone when one is given', () => {
     render(<ProgressMeter value={70} ariaLabel="p" zone={{ from: 60, to: 85, tone: 'caution' }} />);
-    expect(screen.getByTestId('progress-zone')).toHaveClass('bg-warning/40');
+    expect(screen.getByTestId('progress-zone')).toHaveClass('bg-warning');
   });
 
   it('clamps the zone to 0-100 before positioning it', () => {
