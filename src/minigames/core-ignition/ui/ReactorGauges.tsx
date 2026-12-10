@@ -1,8 +1,13 @@
-import { ProgressMeter } from '@/components/elements/ProgressMeter';
+import { ProgressMeter, type ProgressZone } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import type { Gauges } from '../types';
-import { GAUGE_SPECS, gaugePercent, type GaugeSpec } from './reactorView';
+import { GAUGE_SPECS, gaugePercent, type GaugeRule, type GaugeSpec } from './reactorView';
 import { gaugeTone } from './reactorTone';
+
+/** A band gauge is a target the player must hold; a limit gauge is only a line to stay under. */
+function targetZone(rule: GaugeRule): ProgressZone | undefined {
+  return rule.kind === 'band' ? { from: rule.min, to: rule.max } : undefined;
+}
 
 interface GaugeRowProps {
   readonly index: number;
@@ -28,7 +33,12 @@ function GaugeRow({ index, spec, percent }: GaugeRowProps) {
           {percent}%
         </span>
       </div>
-      <ProgressMeter value={percent} ariaLabel={spec.name} />
+      <ProgressMeter
+        value={percent}
+        ariaLabel={spec.name}
+        tone={tone}
+        zone={targetZone(spec.rule)}
+      />
     </div>
   );
 }
