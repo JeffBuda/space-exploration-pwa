@@ -21,6 +21,7 @@ import type {
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import { deepFreeze } from '@/test/deepFreeze';
 import { stubCanvasContext } from '@/test/fakeCanvas';
+import { SAVED_COURSE_SLOT_ID } from '@/lib/routeSlots';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
 
@@ -209,6 +210,74 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(card).toHaveTextContent('Safe');
     expect(card).toHaveTextContent('Resources');
     for (const symbol of safeBody.minableElements) expect(card).toHaveTextContent(symbol);
+  });
+});
+
+describe('Map tab course controls', () => {
+  const laneOut = need(
+    BASE.universeEdges.find((e) => e.sourceId === 'sol' || e.targetId === 'sol'),
+    'a lane out of Sol'
+  );
+  const nextSystem = laneOut.sourceId === 'sol' ? laneOut.targetId : laneOut.sourceId;
+  const scannedSol = { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] };
+  const plottedCourse = {
+    ...scannedSol,
+    activeRoute: [nextSystem],
+    revealedNodeIds: [...BASE.revealedNodeIds, nextSystem],
+  };
+
+  async function openMapTab() {
+    await userEvent.click(dockButton('Open Star Chart'));
+    return within(screen.getByTestId('bottom-drawer'));
+  }
+
+  it('with no course, Set course and Clear are disabled', async () => {
+    renderPhase('STAR_SYSTEM_HUB', scannedSol);
+    const drawer = await openMapTab();
+    expect(drawer.getByRole('button', { name: 'Set course' })).toBeDisabled();
+    expect(drawer.getByRole('button', { name: 'Clear' })).toBeDisabled();
+  });
+
+  it('Set course dispatches SAVE_ROUTE_SLOT for the plotted course', async () => {
+    renderPhase('STAR_SYSTEM_HUB', plottedCourse);
+    const drawer = await openMapTab();
+    await userEvent.click(drawer.getByRole('button', { name: 'Set course' }));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'SAVE_ROUTE_SLOT',
+      payload: { slotId: SAVED_COURSE_SLOT_ID },
+    });
+  });
+
+  it('Clear dispatches CLEAR_ROUTE for the plotted course', async () => {
+    renderPhase('STAR_SYSTEM_HUB', plottedCourse);
+    const drawer = await openMapTab();
+    await userEvent.click(drawer.getByRole('button', { name: 'Clear' }));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'CLEAR_ROUTE' });
+  });
+
+  it('Get underway dispatches ENGAGE_WARP for the plotted course', async () => {
+    renderPhase('STAR_SYSTEM_HUB', plottedCourse);
+    const drawer = await openMapTab();
+    const underway = drawer.getByRole('button', { name: 'Get underway' });
+    expect(underway).toBeEnabled();
+    await userEvent.click(underway);
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
+  });
+
+  it('in orbit, Set course and Clear are offered but Get underway is not', async () => {
+    renderPhase('ORBITING_BODY', plottedCourse);
+    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    const drawer = within(screen.getByTestId('bottom-drawer'));
+    expect(drawer.getByRole('button', { name: 'Set course' })).toBeEnabled();
+    expect(drawer.getByRole('button', { name: 'Clear' })).toBeEnabled();
+    expect(drawer.queryByRole('button', { name: 'Get underway' })).not.toBeInTheDocument();
+  });
+
+  it('in transit, the chart drawer is not reachable, so no chart actions are offered', () => {
+    renderPhase('IN_TRANSIT', plottedCourse);
+    expect(screen.queryByRole('tab', { name: 'Map' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set course' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Get underway' })).not.toBeInTheDocument();
   });
 });
 

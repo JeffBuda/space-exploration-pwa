@@ -12,6 +12,7 @@ const VIEW: RouteSheetView = {
   arriveWith: 55,
   safety: { tone: 'caution', label: '1 unexplored lane' },
   stakes: 'An ambush would take 1 × Au.',
+  warpAvailable: true,
   blockedReason: null,
 };
 
@@ -32,10 +33,10 @@ describe('RoutePeek', () => {
     expect(screen.getByRole('dialog', { name: 'Route to Hertz' })).toBeInTheDocument();
   });
 
-  it('closes the sheet and engages the warp', async () => {
+  it('closes the sheet and gets underway', async () => {
     const { onEngageWarp } = renderPeek();
     await userEvent.click(screen.getByRole('button', { name: /Route to Hertz/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Engage warp' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Get underway' }));
     expect(onEngageWarp).toHaveBeenCalledOnce();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

@@ -132,6 +132,7 @@ export function renderStarTravel(
     onEditModeNodeTap: noop,
     onRemoveStopAtIndex: noop,
     onClearRoute: noop,
+    onSaveCourse: noop,
     routeError: null,
     isCurrentSystemScanned: true,
     onScanSystem: noop,

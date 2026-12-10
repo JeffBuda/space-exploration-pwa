@@ -66,6 +66,7 @@ export interface HubView {
   onGoToDestination: (nodeId: string) => void;
   onRemoveStopAtIndex: (legIndex: number) => void;
   onClearRoute: () => void;
+  onSaveCourse: () => void;
   /** Non-blocking hint from the last rejected route tap. */
   routeError: string | null;
   isCurrentSystemScanned: boolean;

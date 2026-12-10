@@ -208,12 +208,12 @@ describe('BottomDrawer overlay', () => {
     expect(drawerState()).toBe('collapsed');
   });
 
-  it('Engage warp in the Nav tab engages warp and closes the drawer', async () => {
+  it('Get underway in the Map tab engages warp and closes the drawer', async () => {
     const onGo = vi.fn();
     render(<Harness onGo={onGo} />);
     await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
     expect(drawerState()).toBe('fullscreen');
-    await userEvent.click(screen.getByRole('button', { name: 'Engage warp' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Get underway' }));
     expect(onGo).toHaveBeenCalledTimes(1);
     expect(drawerState()).toBe('collapsed');
   });

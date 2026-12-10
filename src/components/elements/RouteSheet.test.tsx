@@ -12,6 +12,7 @@ const VIEW: RouteSheetView = {
   arriveWith: 55,
   safety: { tone: 'success', label: '✓ Safe lanes' },
   stakes: null,
+  warpAvailable: true,
   blockedReason: null,
 };
 
@@ -44,7 +45,7 @@ describe('RouteSheet', () => {
 
   it('engages and clears through its two actions', async () => {
     const { onEngage, onClear } = renderSheet();
-    await userEvent.click(screen.getByRole('button', { name: 'Engage warp' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Get underway' }));
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(onEngage).toHaveBeenCalledOnce();
     expect(onClear).toHaveBeenCalledOnce();
@@ -61,9 +62,15 @@ describe('RouteSheet', () => {
     expect(screen.getByText('Pirates will take 2 × Au.')).toBeInTheDocument();
   });
 
-  it('disables Engage warp and explains why when energy is short', () => {
+  it('omits Get underway outside a star system hub, leaving Clear', () => {
+    renderSheet({ ...VIEW, warpAvailable: false });
+    expect(screen.queryByRole('button', { name: 'Get underway' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument();
+  });
+
+  it('disables Get underway and explains why when energy is short', () => {
     renderSheet({ ...VIEW, arriveWith: null, blockedReason: 'Need 8 more EN' });
-    expect(screen.getByRole('button', { name: 'Engage warp' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Get underway' })).toBeDisabled();
     expect(screen.getByText('Need 8 more EN')).toBeInTheDocument();
     expect(screen.getByText('Not enough energy')).toBeInTheDocument();
   });

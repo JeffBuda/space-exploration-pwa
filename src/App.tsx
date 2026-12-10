@@ -101,7 +101,6 @@ export const App = () => {
     getLogSnapshotSync,
     drawerState === 'collapsed' ? null : drawerTab
   );
-  const nameOf = contracts.nameOf;
   const probes = buildProbesView(state, dispatch);
   const openPanel = (panel: DrawerTabId) => {
     markAlertsRead();
@@ -116,9 +115,7 @@ export const App = () => {
     // Contract expiry costs Credits, so it outranks the (informational) probe report.
     alert: helpAlert ?? toProbeAlert(probes),
   };
-  const openStarChart = () => {
-    openPanel('nav');
-  };
+  const openStarChart = () => openPanel('nav');
   const copilot = useCopilotSession(state, dispatch);
   const drawer: DrawerControl = {
     helpBar,
@@ -152,6 +149,7 @@ export const App = () => {
     handleEngageWarp,
     handleScanSystem,
     handleClearRoute,
+    handleSaveCourse,
     destinationHasSpaceport,
     node,
   } = useRouteHandlers({
@@ -178,6 +176,7 @@ export const App = () => {
     onGoToDestination: destinationHandler(state, stripHandlers),
     onRemoveStopAtIndex: handleRemoveStopAtIndex,
     onClearRoute: handleClearRoute,
+    onSaveCourse: handleSaveCourse,
     routeError,
     isCurrentSystemScanned: state.scannedSystemIds.includes(state.currentLocationId),
     onScanSystem: handleScanSystem,
@@ -235,7 +234,7 @@ export const App = () => {
         ? renderWelcomeBackPanel({
             welcomeBack,
             acknowledgeWelcomeBack,
-            nameOf,
+            nameOf: contracts.nameOf,
             strip: resolveNextStrip(state, stripHandlers),
           })
         : null}

@@ -89,7 +89,17 @@ describe('buildRouteSheetView', () => {
     );
   });
 
-  it('blocks Engage with a reason when energy is short', () => {
+  it('offers Get underway only from a star system hub', () => {
+    const route = summaryOf([leg('sol', 'a', 0)]);
+    expect(buildRouteSheetView(world({ gamePhase: 'STAR_SYSTEM_HUB' }), route)?.warpAvailable).toBe(
+      true
+    );
+    expect(buildRouteSheetView(world({ gamePhase: 'ORBITING_BODY' }), route)?.warpAvailable).toBe(
+      false
+    );
+  });
+
+  it('blocks Get underway with a reason when energy is short', () => {
     const view = buildRouteSheetView(world(), summaryOf([leg('sol', 'a', 0)], false));
     expect(view).toMatchObject({ arriveWith: null, blockedReason: 'Need 8 more EN' });
   });

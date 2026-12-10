@@ -10,7 +10,7 @@
  * plus the shell-level contracts the audit cannot express:
  *   - the drawer is an overlay: opening it never moves the screen's content or dock
  *   - the Top HUD clears the iOS safe-area inset and is never flush with the top edge
- *   - Nav tab Engage warp / Clear are visible without scrolling
+ *   - Nav tab Get underway / Clear are visible without scrolling
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
@@ -227,7 +227,7 @@ test.describe('Nav tab route actions', () => {
   // A valid single-hop chain anchored at Sol (the engine rejects non-contiguous routes).
   const routed = baseSeed({ ...hubSeed, activeRoute: [N1] });
 
-  test('Clear and Engage warp are visible without scrolling', async ({ page }) => {
+  test('Clear and Get underway are visible without scrolling', async ({ page }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
     await pressDrawerTab(page, 'Map');
     await expectVisibleWithoutScrolling(
@@ -235,20 +235,28 @@ test.describe('Nav tab route actions', () => {
       'Nav tab Clear'
     );
     await expectVisibleWithoutScrolling(
-      page.getByRole('button', { name: 'Engage warp', exact: true }),
-      'Nav tab Engage warp'
+      page.getByRole('button', { name: 'Get underway', exact: true }),
+      'Nav tab Get underway'
     );
   });
 
-  test('pressing Engage warp engages warp and closes the drawer', async ({ page }) => {
+  test('Set course stores the chart and Clear empties it', async ({ page }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
     await pressDrawerTab(page, 'Map');
-    await page.getByRole('button', { name: 'Engage warp', exact: true }).click();
+    await page.getByRole('button', { name: 'Set course', exact: true }).click();
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Clear', exact: true })).toBeDisabled();
+  });
+
+  test('pressing Get underway engages warp and closes the drawer', async ({ page }) => {
+    await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
+    await pressDrawerTab(page, 'Map');
+    await page.getByRole('button', { name: 'Get underway', exact: true }).click();
     await waitForDrawerSettled(page);
     await expect(page.getByTestId('top-hud-bar')).toContainText('Traveling');
     const drawer = await boxOf(page, 'bottom-drawer');
     const viewport = page.viewportSize();
-    expect(drawer.height, 'drawer collapsed after Engage warp').toBeLessThan(
+    expect(drawer.height, 'drawer collapsed after Get underway').toBeLessThan(
       (viewport?.height ?? 844) / 4
     );
   });

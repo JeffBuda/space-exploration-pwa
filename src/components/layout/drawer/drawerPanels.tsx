@@ -97,6 +97,11 @@ export interface BottomDrawerTabData {
   /** Nav tab callbacks, wired to gameReducer by the shell. */
   onEditModeNodeTap?: (nodeId: string) => void;
   onClearRoute?: () => void;
+  onSaveCourse?: () => void;
+  /** Set course and Clear are offered only while the state machine allows chart edits. */
+  chartEditable?: boolean;
+  /** Get underway is offered only where the state machine allows warp. */
+  warpAvailable?: boolean;
   onRemoveStopAtIndex?: (idx: number) => void;
   onEngageWarp?: () => void;
   /** False until the current system is scanned (drives the Scan System CTA). */
@@ -134,6 +139,9 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
       routeError={data.routeError}
       onEditModeNodeTap={data.onEditModeNodeTap}
       onClearRoute={data.onClearRoute}
+      onSaveCourse={data.onSaveCourse}
+      chartEditable={data.chartEditable}
+      warpAvailable={data.warpAvailable}
       onRemoveStopAtIndex={data.onRemoveStopAtIndex}
       onEngageWarp={() => {
         data.onEngageWarp?.();

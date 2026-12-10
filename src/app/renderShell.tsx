@@ -1,6 +1,7 @@
 import { piratedLaneIds } from './laneIntelView';
 import { buildMapNodeTags } from './mapNodeView';
 import { buildLaneIntelViews } from './laneRiskView';
+import { canEditChart, canEngageWarp } from '@/engine/actionRules';
 import { buildRouteSheetView } from './routeSheetView';
 import type { GameState } from '@/engine/gameStateMachine';
 import { deriveActiveTransitVisual } from '@/engine/routeEngine';
@@ -112,6 +113,9 @@ export function renderShell(
           onEditModeNodeTap: view.onEditModeNodeTap,
           onRemoveStopAtIndex: view.onRemoveStopAtIndex,
           onClearRoute: view.onClearRoute,
+          onSaveCourse: view.onSaveCourse,
+          chartEditable: canEditChart(state.gamePhase),
+          warpAvailable: canEngageWarp(state.gamePhase),
           routeError: view.routeError,
           onEngageWarp: view.onContinueRoute,
           isCurrentSystemScanned: view.isCurrentSystemScanned,

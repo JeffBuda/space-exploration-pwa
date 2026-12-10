@@ -5,6 +5,7 @@
 import { getPortMarket } from '@/lib/market';
 import { lookup, omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
+import { canEngageWarp } from './actionRules';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
 import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed } from './universeGenerator';
@@ -166,8 +167,7 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
   const { firstLegEnergyCost, firstLegSeconds } = (
     action as { payload: { firstLegEnergyCost: number; firstLegSeconds: number } }
   ).payload;
-  if (state.gamePhase !== 'STAR_SYSTEM_HUB' && state.gamePhase !== 'SPACEPORT_WELCOME')
-    return state;
+  if (!canEngageWarp(state.gamePhase)) return state;
   if (state.activeRoute.length === 0) return state;
   if (!(firstLegEnergyCost > 0)) return state;
   if (state.currentEnergy < firstLegEnergyCost) return state;

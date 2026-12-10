@@ -14,6 +14,8 @@ import { piratedLaneIds } from '@/app/laneIntelView';
 import { buildMapNodeTags } from '@/app/mapNodeView';
 import { buildLaneIntelViews } from '@/app/laneRiskView';
 import type { MapLens } from '@/lib/mapLens';
+import { canEditChart, canEngageWarp } from '@/engine/actionRules';
+import { SAVED_COURSE_SLOT_ID } from '@/lib/routeSlots';
 import {
   arriveOutward,
   exploreOutward,
@@ -165,10 +167,16 @@ function StarMapDemo({
         />
         <RouteActionDock
           summary={summary}
+          hasCourse={state.activeRoute.length > 0}
+          chartEditable={canEditChart(state.gamePhase)}
+          warpAvailable={canEngageWarp(state.gamePhase)}
           currentEnergy={state.currentEnergy}
           maxEnergy={GAME_CONSTANTS.MAX_ENERGY}
           needsScan={!isScanned}
           onScanSystem={() => dispatch({ type: 'SCAN_CURRENT_SYSTEM' })}
+          onSaveCourse={() =>
+            dispatch({ type: 'SAVE_ROUTE_SLOT', payload: { slotId: SAVED_COURSE_SLOT_ID } })
+          }
           onClearRoute={() => {
             setRouteError(null);
             dispatch({ type: 'CLEAR_ROUTE' });

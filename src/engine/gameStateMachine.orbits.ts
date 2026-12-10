@@ -5,6 +5,7 @@
  */
 import { lookup } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
+import { canEditChart } from './actionRules';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
 import { getElementBySymbol } from '@/lib/game';
 import {
@@ -130,6 +131,7 @@ function hasNode(nodes: Readonly<Record<string, unknown>>, nodeId: string): bool
  * non-adjacent system) leaves the state untouched; nothing is ever bridged.
  */
 export function handlePlotRouteNode(state: GameState, action: GameAction): GameState {
+  if (!canEditChart(state.gamePhase)) return state;
   const { nodeId } = (action as { payload: { nodeId: string } }).payload;
   const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
     state.universeNodes,
@@ -150,6 +152,7 @@ export function handlePlotRouteNode(state: GameState, action: GameAction): GameS
  * joined to the tail appends. Rejected taps leave the state untouched.
  */
 export function handleTapRouteNode(state: GameState, action: GameAction): GameState {
+  if (!canEditChart(state.gamePhase)) return state;
   const { nodeId } = (action as { payload: { nodeId: string } }).payload;
   const { knownNodes, knownEdges } = getKnownUniverseSubgraph(
     state.universeNodes,
@@ -170,10 +173,12 @@ export function handleTapRouteNode(state: GameState, action: GameAction): GameSt
 }
 
 export function handleClearRoute(state: GameState): GameState {
+  if (!canEditChart(state.gamePhase)) return state;
   return { ...state, activeRoute: [] };
 }
 
 export function handleSaveRouteSlot(state: GameState, action: GameAction): GameState {
+  if (!canEditChart(state.gamePhase) || state.activeRoute.length === 0) return state;
   return {
     ...state,
     routeSlots: {
@@ -184,6 +189,7 @@ export function handleSaveRouteSlot(state: GameState, action: GameAction): GameS
 }
 
 export function handleLoadRouteSlot(state: GameState, action: GameAction): GameState {
+  if (!canEditChart(state.gamePhase)) return state;
   const slot = lookup(state.routeSlots, (action as { payload: { slotId: string } }).payload.slotId);
   if (!slot) return state;
   const { knownEdges } = getKnownUniverseSubgraph(

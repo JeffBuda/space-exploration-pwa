@@ -1092,17 +1092,40 @@ describe('route / map actions', () => {
     expect(gameReducer(state, { type: 'CLEAR_ROUTE' }).activeRoute).toEqual([]);
   });
 
+  it('SAVE_ROUTE_SLOT with no course plotted is a no-op', () => {
+    const state = freshState({ gamePhase: 'ORBITING_BODY', activeRoute: [], routeSlots: {} });
+    expect(
+      gameReducer(state, { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'saved-course' } })
+    ).toBe(state);
+  });
+
+  it('chart edits are no-ops in transit: plot, tap, clear, set and load', () => {
+    const state = freshState({
+      gamePhase: 'IN_TRANSIT',
+      activeRoute: [NA],
+      routeSlots: { 'slot-1': [NA, NB] },
+    });
+    const actions: GameAction[] = [
+      { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NB } },
+      { type: 'TAP_ROUTE_NODE', payload: { nodeId: NB } },
+      { type: 'CLEAR_ROUTE' },
+      { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'slot-1' } },
+      { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } },
+    ];
+    for (const action of actions) expect(gameReducer(state, action)).toBe(state);
+  });
+
   it('SAVE_ROUTE_SLOT / LOAD_ROUTE_SLOT round-trip and preserve gamePhase', () => {
-    const state = freshState({ gamePhase: 'IN_TRANSIT', activeRoute: [NA, NB] });
+    const state = freshState({ gamePhase: 'ORBITING_BODY', activeRoute: [NA, NB] });
     const saved = gameReducer(state, { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'slot-1' } });
-    expect(saved.gamePhase).toBe('IN_TRANSIT');
+    expect(saved.gamePhase).toBe('ORBITING_BODY');
 
     const cleared = gameReducer(saved, { type: 'CLEAR_ROUTE' });
     expect(cleared.activeRoute).toEqual([]);
 
     const loaded = gameReducer(cleared, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } });
     expect(loaded.activeRoute).toEqual([NA, NB]);
-    expect(loaded.gamePhase).toBe('IN_TRANSIT');
+    expect(loaded.gamePhase).toBe('ORBITING_BODY');
 
     // Missing slot is a no-op.
     expect(gameReducer(cleared, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'missing' } })).toBe(

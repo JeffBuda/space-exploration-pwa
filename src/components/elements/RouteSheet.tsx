@@ -24,7 +24,7 @@ function RouteFacts({ view }: { view: RouteSheetView }) {
   );
 }
 
-/** Route peek: what a planned route costs and risks, with Engage warp one tap away. */
+/** Route peek: what a planned route costs and risks, with Get underway one tap away where warp is allowed. */
 export function RouteSheet({ open, onOpenChange, view, onEngage, onClear }: RouteSheetProps) {
   return (
     <ModalSheet
@@ -33,7 +33,7 @@ export function RouteSheet({ open, onOpenChange, view, onEngage, onClear }: Rout
       open={open}
       onOpenChange={onOpenChange}
       title={`Route to ${view.destination}`}
-      primaryActionLabel="Engage warp"
+      primaryActionLabel={view.warpAvailable ? 'Get underway' : undefined}
       onPrimaryAction={onEngage}
       primaryActionDisabled={view.blockedReason !== null}
       secondaryActionLabel="Clear"

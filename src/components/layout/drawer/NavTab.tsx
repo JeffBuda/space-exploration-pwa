@@ -34,9 +34,14 @@ interface NavTabProps extends NavTabConfigProps {
   summary?: RouteSummary;
   routeError?: string | null;
   onEditModeNodeTap?: (nodeId: string) => void;
+  onSaveCourse?: () => void;
   onClearRoute?: () => void;
   onRemoveStopAtIndex?: (idx: number) => void;
   onEngageWarp?: () => void;
+  /** Defaults to true; false hides Set course and Clear. */
+  chartEditable?: boolean;
+  /** Defaults to true; false hides Get underway. */
+  warpAvailable?: boolean;
   /** False when the current system has not been scanned yet (shows the Scan System CTA). */
   isCurrentSystemScanned?: boolean;
   onScanSystem?: () => void;
@@ -162,7 +167,7 @@ function NavScrollArea({
  * callbacks wired to gameReducer by the shell (App.tsx).
  */
 export function NavTab(props: NavTabProps) {
-  const { summary: summaryProp, onClearRoute, onEngageWarp, onScanSystem } = props;
+  const { summary: summaryProp, onSaveCourse, onClearRoute, onEngageWarp, onScanSystem } = props;
   const config = resolveNavConfig(props);
   const summary = summaryProp ?? buildSummary(config.activeRoute, config.currentEnergy);
   const currentNode = resolveCurrentNode(config.nodes, config.currentLocationId);
@@ -192,8 +197,12 @@ export function NavTab(props: NavTabProps) {
         summary={summary}
         currentEnergy={config.currentEnergy}
         maxEnergy={config.maxEnergy}
+        hasCourse={config.activeRoute.length > 0}
+        chartEditable={props.chartEditable !== false}
+        warpAvailable={props.warpAvailable !== false}
         needsScan={needsScan}
         onScanSystem={onScanSystem}
+        onSaveCourse={() => onSaveCourse?.()}
         onClearRoute={() => onClearRoute?.()}
         onEngageWarp={() => onEngageWarp?.()}
       />

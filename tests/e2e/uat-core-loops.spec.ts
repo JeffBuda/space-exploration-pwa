@@ -512,9 +512,9 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     await tap(page, page.locator(`svg g[aria-label="${targetName}"]`));
     await expect(page.getByText('Anchored Itinerary (1 Hops)')).toBeVisible();
 
-    // Engage warp, accelerate through transit with the time-skip clicker, arrive at the HUB.
-    // Engage warp closes the drawer on its own (no manual collapse step).
-    await tap(page, page.getByRole('button', { name: 'Engage warp', exact: true }));
+    // Get underway, accelerate through transit with the time-skip clicker, arrive at the HUB.
+    // Get underway closes the drawer on its own (no manual collapse step).
+    await tap(page, page.getByRole('button', { name: 'Get underway', exact: true }));
     await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
     await tapClickerUntil(
@@ -588,9 +588,9 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     await expect(page.getByText(n2Name).first()).toBeVisible();
     expect(await topHudEnergy(page)).toBe(100); // energy not spent until engage
 
-    // Engage warp → full-viewport StarTravelScreen, bottom drawer hidden.
-    // Engage warp closes the drawer on its own (no manual collapse step).
-    await tap(page, page.getByRole('button', { name: 'Engage warp', exact: true }));
+    // Get underway → full-viewport StarTravelScreen, bottom drawer hidden.
+    // Get underway closes the drawer on its own (no manual collapse step).
+    await tap(page, page.getByRole('button', { name: 'Get underway', exact: true }));
     await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
 
