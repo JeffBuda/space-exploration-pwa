@@ -336,6 +336,20 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/minigames/signal-jammer/ui/SignalOscilloscope.tsx`
 - `src/minigames/signal-jammer/ui/useJammerControls.ts`
 - `src/minigames/signal-jammer/ui/useScopePainter.ts`
+- `src/minigames/soldiering-circuit/config.ts`
+- `src/minigames/soldiering-circuit/constants.ts`
+- `src/minigames/soldiering-circuit/def.ts`
+- `src/minigames/soldiering-circuit/params.ts`
+- `src/minigames/soldiering-circuit/sim.ts`
+- `src/minigames/soldiering-circuit/types.ts`
+- `src/minigames/soldiering-circuit/ui/circuitView.ts`
+- `src/minigames/soldiering-circuit/ui/EnergizedNodes.tsx`
+- `src/minigames/soldiering-circuit/ui/GateSwitches.tsx`
+- `src/minigames/soldiering-circuit/ui/RouteStatus.tsx`
+- `src/minigames/soldiering-circuit/ui/SoldieringCircuitHostView.tsx`
+- `src/minigames/soldiering-circuit/ui/soldieringCircuitUi.ts`
+- `src/minigames/soldiering-circuit/ui/useSoldieringCircuitControls.ts`
+- `src/minigames/soldiering-circuit/ui/WindowClock.tsx`
 - `src/minigames/ui.index.ts`
 - `src/playkit/autopilot/advisor.ts`
 - `src/playkit/autopilot/contractRules.ts`
@@ -657,7 +671,7 @@ export interface MinigameSim<C, S extends SimState, I> { readonly maxSteps: numb
 ### `src/engine/minigames/minigame.types.ts`
 
 ```ts
-export type MinigameKind = 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER';
+export type MinigameKind = 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER' | 'SOLDIERING_CIRCUIT';
 export type MinigameTrigger = 'LANE_AMBUSH' | 'BODY_LANDING';
 export type MinigameArchetype = 'INTERRUPT' | 'GATE' | 'ACTIVITY' | 'MODIFIER';
 export interface PhaseTraits { readonly cadence: 'IDLE' | 'TIMED'; readonly onBody: boolean; readonly routeLocked: boolean; readonly inTransitFamily: boolean; }
