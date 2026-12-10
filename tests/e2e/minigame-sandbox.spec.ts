@@ -7,6 +7,8 @@ const SANDBOX_STORIES = [
   '03-minigames-mining-probe-lander--playable',
   '03-minigames-signal-jammer--autoplay-oracle',
   '03-minigames-mining-probe-lander--autoplay-oracle',
+  '03-minigames-soldiering--playable',
+  '03-minigames-soldiering--autoplay-oracle',
 ];
 
 async function openStory(page: Page, id: string, args = ''): Promise<void> {
@@ -26,10 +28,10 @@ test.describe('Minigame sandbox stories play to a win', () => {
 
   test('Signal Jammer Playable: tuning the sliders onto the carrier wins', async ({ page }) => {
     await openStory(page, '03-minigames-signal-jammer--playable');
-    const carrier = await page.getByText(/Red: [\d.]+ Hz · \d+ ms/).innerText();
-    const [, hz, ms] = /Red: ([\d.]+) Hz · (\d+) ms/.exec(carrier) ?? [];
+    const carrier = await page.getByText(/Red: [\d.]+ Hz · \d+% amplitude/).innerText();
+    const [, hz, percent] = /Red: ([\d.]+) Hz · (\d+)% amplitude/.exec(carrier) ?? [];
     await page.getByRole('slider', { name: 'Jammer frequency' }).fill(hz);
-    await page.getByRole('slider', { name: 'Jammer period' }).fill(ms);
+    await page.getByRole('slider', { name: 'Jammer amplitude' }).fill(percent);
     await expect(verdict(page)).toContainText('Won', { timeout: 15_000 });
     await expect(verdict(page)).toContainText('Your log');
   });
@@ -38,9 +40,9 @@ test.describe('Minigame sandbox stories play to a win', () => {
     page,
   }) => {
     await openStory(page, '03-minigames-signal-jammer--playable', 'seed:alpha');
-    const first = await page.getByText(/Red: [\d.]+ Hz · \d+ ms/).innerText();
+    const first = await page.getByText(/Red: [\d.]+ Hz · \d+% amplitude/).innerText();
     await openStory(page, '03-minigames-signal-jammer--playable', 'seed:omega');
-    const second = await page.getByText(/Red: [\d.]+ Hz · \d+ ms/).innerText();
+    const second = await page.getByText(/Red: [\d.]+ Hz · \d+% amplitude/).innerText();
     expect(second).not.toBe(first);
   });
 
@@ -51,6 +53,29 @@ test.describe('Minigame sandbox stories play to a win', () => {
     await page.getByRole('button', { name: 'Start Landing' }).click();
     await expect(page.getByRole('button', { name: 'Start Landing' })).toHaveCount(0);
     await expect(verdict(page)).toContainText(/Won|Lost/, { timeout: 90_000 });
+  });
+
+  test('Soldiering Playable: a tap swings a junction and the label follows', async ({ page }) => {
+    await openStory(page, '03-minigames-soldiering--playable');
+    const junction = page.getByRole('button', { name: /^Gate G1:/ });
+    const before = await junction.innerText();
+    await junction.click();
+    await expect(junction).not.toHaveText(before);
+  });
+
+  test('Soldiering Playable: the Junctions arg sets how many gates the circuit has', async ({
+    page,
+  }) => {
+    await openStory(page, '03-minigames-soldiering--playable', 'gateCount:6');
+    await expect(page.getByRole('button', { name: /^Gate G/ })).toHaveCount(6);
+  });
+
+  test('Soldiering Playable: an untouched circuit runs out of time and says so', async ({
+    page,
+  }) => {
+    await openStory(page, '03-minigames-soldiering--playable');
+    await expect(verdict(page)).toContainText('Lost', { timeout: 40_000 });
+    await expect(verdict(page)).toContainText('TIMED_OUT');
   });
 
   for (const id of SANDBOX_STORIES.filter((story) => story.includes('autoplay'))) {

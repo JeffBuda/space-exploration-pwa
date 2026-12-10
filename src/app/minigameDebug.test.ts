@@ -45,11 +45,25 @@ describe('minigameDebugProps', () => {
     ]);
   });
 
+  it('starts a practice run of the game through the reducer', () => {
+    const dispatch = vi.fn();
+    minigameDebugProps(state, dispatch).onStart('SOLDIERING_CIRCUIT');
+    const action = {
+      type: 'DEBUG_START_MINIGAME' as const,
+      payload: { kind: 'SOLDIERING_CIRCUIT' as const, practice: true },
+    };
+    expect(dispatch).toHaveBeenCalledWith(action);
+    const started = gameReducer(state, action);
+    expect(started.gamePhase).toBe('MINIGAME');
+    expect(started.minigames.active?.kind).toBe('SOLDIERING_CIRCUIT');
+  });
+
   it('does nothing without a dispatch', () => {
     const props = minigameDebugProps(state);
     expect(() => {
       props.onSetParam('SIGNAL_JAMMER', 'tolerancePercent', 20);
       props.onReset('SIGNAL_JAMMER');
+      props.onStart('SIGNAL_JAMMER');
     }).not.toThrow();
   });
 });

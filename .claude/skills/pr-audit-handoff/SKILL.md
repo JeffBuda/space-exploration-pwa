@@ -104,7 +104,14 @@ Run it only on the changed engine files, one `--mutate` value per run or a comma
 
     A new game comes from `npm run new:minigame` (see the `new-minigame` skill). In the PR body add a **New minigame** block: the brief, the contract result, the golden-hash decision row, and a human playtest note (who played it, on what device).
 
-**Screenshots are not part of this audit bundle:** Do **not** commit, stage, or place screenshots in `screenshots/` or any tracked path. If the PR changes UI, follow `CLAUDE.md` PR rule 5: capture mobile (390×844) and desktop (1280×800) PNGs into the gitignored `artifacts/pr-screenshots/` folder and attach them with `gh --attach` (requires `gh` v2.99.0+). Nemotron and Baidu models skip screenshot steps entirely. Never add screenshot content or image markup to the audit bundle text.
+**Screenshots are attached to the PR, never committed:** If the PR changes UI, screens, HUD, drawers, maps or styles, attach screenshots of the improvements with the latest `gh` CLI, which supports image attachments (v2.99.0 or newer). The audit bundle itself contains no screenshot content and no image markup.
+
+- **Tooling:** run `gh --version`. If it is older than v2.99.0, upgrade `gh` first. Run `gh auth status` to confirm write access to the repo. If the upload is not possible, say so in the handoff. Do not commit binaries as a fallback.
+- **Capture:** run `npm run build`, serve it with `npm run preview -- --port 4173` in the background, and use Playwright against `http://localhost:4173/space-exploration-pwa/`. Take a mobile view (iPhone 14 profile, 390×844) and a desktop view (1280×800) of each changed screen. Land on each screen with `seedGameRun` from `tests/e2e/helpers/seedIndexedDb.ts`. Each image must show the HUD bar screen name. Stop the preview server when you are done.
+- **Location:** write the PNGs to the session scratchpad directory, outside the repository. Do not `git add` them, do not write them anywhere in the working tree, and do not leave them in the repo.
+- **Attach:** attach at PR creation with `gh pr create` or `gh pr edit`, one `--attach '<absolute path>#<alt text>'` per image. For example: `gh pr edit <n> --attach 'C:/…/scratchpad/mobile-changed.png#Mobile: Signal Jammer' --attach 'C:/…/scratchpad/desktop-changed.png#Desktop: Signal Jammer'`. If a later push changes the rendered output, attach the new images with `gh pr comment --attach`.
+
+Nemotron and Baidu models skip screenshot steps entirely.
 
 ---
 

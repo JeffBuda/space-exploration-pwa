@@ -27,6 +27,8 @@ export interface MinigameDebugGame {
 export interface MinigameDebugProps {
   readonly games: readonly MinigameDebugGame[];
   readonly onSetParam: (kind: MinigameKind, paramId: string, value: number) => void;
+  /** Starts a practice run of the game now: it burns no attempt and applies no outcome. */
+  readonly onStart: (kind: MinigameKind) => void;
   /** Clears one parameter's override, or all of the game's when `paramId` is absent. */
   readonly onReset: (kind: MinigameKind, paramId?: string) => void;
   /** Builds the export file of a game's recent attempts; the panel builds it before the tap. */
