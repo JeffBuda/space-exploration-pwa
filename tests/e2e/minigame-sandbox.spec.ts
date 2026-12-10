@@ -26,10 +26,10 @@ test.describe('Minigame sandbox stories play to a win', () => {
 
   test('Signal Jammer Playable: tuning the sliders onto the carrier wins', async ({ page }) => {
     await openStory(page, '03-minigames-signal-jammer--playable');
-    const carrier = await page.getByText(/Red: [\d.]+ Hz · \d+ ms/).innerText();
-    const [, hz, ms] = /Red: ([\d.]+) Hz · (\d+) ms/.exec(carrier) ?? [];
+    const carrier = await page.getByText(/Red: [\d.]+ Hz · \d+% amplitude/).innerText();
+    const [, hz, percent] = /Red: ([\d.]+) Hz · (\d+)% amplitude/.exec(carrier) ?? [];
     await page.getByRole('slider', { name: 'Jammer frequency' }).fill(hz);
-    await page.getByRole('slider', { name: 'Jammer period' }).fill(ms);
+    await page.getByRole('slider', { name: 'Jammer amplitude' }).fill(percent);
     await expect(verdict(page)).toContainText('Won', { timeout: 15_000 });
     await expect(verdict(page)).toContainText('Your log');
   });
@@ -38,9 +38,9 @@ test.describe('Minigame sandbox stories play to a win', () => {
     page,
   }) => {
     await openStory(page, '03-minigames-signal-jammer--playable', 'seed:alpha');
-    const first = await page.getByText(/Red: [\d.]+ Hz · \d+ ms/).innerText();
+    const first = await page.getByText(/Red: [\d.]+ Hz · \d+% amplitude/).innerText();
     await openStory(page, '03-minigames-signal-jammer--playable', 'seed:omega');
-    const second = await page.getByText(/Red: [\d.]+ Hz · \d+ ms/).innerText();
+    const second = await page.getByText(/Red: [\d.]+ Hz · \d+% amplitude/).innerText();
     expect(second).not.toBe(first);
   });
 

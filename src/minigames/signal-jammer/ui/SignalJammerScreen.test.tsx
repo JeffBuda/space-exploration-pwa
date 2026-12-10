@@ -6,9 +6,9 @@ import { SIGNAL_JAMMER_UI } from './signalJammerUi';
 import { noop } from '@/lib/noop';
 
 const props = (overrides: Partial<PirateScreenProps> = {}): PirateScreenProps => ({
-  wave: { frequencyHz: 3, periodMs: 500 },
-  tuning: { frequencyHz: 1, periodMs: 200, engaged: false },
-  locks: { frequency: false, period: false },
+  wave: { frequencyHz: 3, amplitudePercent: 60 },
+  tuning: { frequencyHz: 1, amplitudePercent: 10, engaged: false },
+  locks: { frequency: false, amplitude: false },
   remainingSeconds: 10,
   stakes: 'Lose 2 × Gold — half of your most valuable stack',
   onTune: vi.fn(),
@@ -30,10 +30,10 @@ describe('PirateScreen stakes', () => {
 describe('PirateScreen (Signal Jammer)', () => {
   it('starts with a flat green jammer against the red carrier, nothing locked', () => {
     render(<PirateScreen {...props()} />);
-    expect(screen.getByText('Red: 3 Hz · 500 ms')).toBeInTheDocument();
+    expect(screen.getByText('Red: 3 Hz · 60% amplitude')).toBeInTheDocument();
     expect(screen.getByText('Green: flat')).toBeInTheDocument();
     expect(screen.getByText('Frequency unmatched')).toBeInTheDocument();
-    expect(screen.getByText('Period unmatched')).toBeInTheDocument();
+    expect(screen.getByText('Amplitude unmatched')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /green jammer flat/ })).toBeInTheDocument();
   });
 
@@ -48,22 +48,22 @@ describe('PirateScreen (Signal Jammer)', () => {
     render(
       <PirateScreen
         {...props({
-          tuning: { frequencyHz: 3.1, periodMs: 400, engaged: true },
-          locks: { frequency: true, period: false },
+          tuning: { frequencyHz: 3.1, amplitudePercent: 58, engaged: true },
+          locks: { frequency: true, amplitude: false },
         })}
       />
     );
-    expect(screen.getByText('Green: 3.1 Hz · 400 ms')).toBeInTheDocument();
+    expect(screen.getByText('Green: 3.1 Hz · 58% amplitude')).toBeInTheDocument();
     expect(screen.getByText('Frequency locked')).toBeInTheDocument();
-    expect(screen.getByText('Period unmatched')).toBeInTheDocument();
+    expect(screen.getByText('Amplitude unmatched')).toBeInTheDocument();
   });
 
   it('reports each slider move for its own axis only', async () => {
     const onTune = vi.fn();
     render(<PirateScreen {...props({ onTune })} />);
     await userEvent.click(screen.getByRole('button', { name: 'Increase Jammer frequency' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Increase Jammer period' }));
-    expect(onTune.mock.calls).toEqual([[{ frequencyHz: 1.1 }], [{ periodMs: 225 }]]);
+    await userEvent.click(screen.getByRole('button', { name: 'Increase Jammer amplitude' }));
+    expect(onTune.mock.calls).toEqual([[{ frequencyHz: 1.1 }], [{ amplitudePercent: 12 }]]);
   });
 
   it('marks the last seconds as urgent', () => {

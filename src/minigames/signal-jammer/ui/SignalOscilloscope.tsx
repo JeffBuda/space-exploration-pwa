@@ -11,9 +11,9 @@ export interface SignalOscilloscopeProps {
 
 function describeScope(wave: WaveHz, tuning: TuningHz): string {
   const green = tuning.engaged
-    ? `green jammer ${tuning.frequencyHz} Hz, ${tuning.periodMs} ms`
+    ? `green jammer ${tuning.frequencyHz} Hz, ${tuning.amplitudePercent}% amplitude`
     : 'green jammer flat';
-  return `Oscilloscope: red carrier ${wave.frequencyHz} Hz, ${wave.periodMs} ms; ${green}`;
+  return `Oscilloscope: red carrier ${wave.frequencyHz} Hz, ${wave.amplitudePercent}% amplitude; ${green}`;
 }
 
 /**

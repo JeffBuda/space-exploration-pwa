@@ -90,7 +90,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'mining.take-off': { readiness: 'verified', label: 'Take Off / Leave Surface' },
     'transit.spool-drive': { readiness: 'verified', label: 'Spool Drive / Time-Skip' },
     'transit.cancel-hop': { readiness: 'verified', label: 'Emergency drop…' },
-    'pirate.jammer-tuning': { readiness: 'verified', label: 'Jammer frequency and period' },
+    'pirate.jammer-tuning': { readiness: 'verified', label: 'Jammer frequency and amplitude' },
     'pirate.d100-skip': { readiness: 'verified', label: 'Roll d100 instead' },
     'pirate-loss.continue-transit': { readiness: 'verified', label: 'Continue Transit' },
     'victory.endless-mode': { readiness: 'verified', label: 'Continue in Endless Play Mode' },
