@@ -77,3 +77,17 @@ Accessibility mode must not change game state. The test does this:
 - New and changed lines need 85% coverage or more.
 - Do not add pixel snapshots.
 - Name a test by the behavior it proves. A test must be able to fail.
+
+## NLU benchmark (PR 8)
+
+The corpus tests StarBot's English understanding. It lives in `src/test/nlu/`.
+
+- `corpus*.ts` holds 517 utterances in 20 categories. Each row names the expected speech act, intent, command kind, entities, clarification, outcome, or reply text. A row can name a session line that runs first.
+- `nluObserve.ts` runs a line through the real pipeline. `nluBenchmark.ts` scores the rows. `nluScenarios.ts` gives the named states, built from `buildCopilotState`.
+- `nluKnownGaps.ts` lists the rows that fail today, with the cause of each one.
+
+Safety rules have no waiver. A question, suggestion, negation, or condition must not propose a change, run one, or select a mutating intent. No reply may name a hidden system unless the player typed its name first. The test fails on any such case, even when the row is listed as a gap.
+
+Other rows follow a ratchet. A failing row that is not listed fails the test. A listed row that passes also fails the test, so its entry must go.
+
+Run it with `npx vitest run src/test/nlu/nluBenchmark.test.ts`.

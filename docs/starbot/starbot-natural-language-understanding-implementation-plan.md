@@ -1420,3 +1420,5 @@ and lets the benchmark guide later work.
 - The unsupported-action words in `copilotFallbacks.ts` (refuel, repair, upgrade, pause, nearby) are a fixed list. A feature that ships must remove its word from that list in the same change.
 - Parser-worded refusals (missing entity, ambiguous target, ambiguous intent, unsafe speech act) keep the parser's text and carry no reason tag. Add a tag when a caller must branch on the reason.
 - A negated command gets an acknowledgement and no next steps. A reply that offers the negated step again would confuse the player, so the next-step list is left out on purpose.
+- The NLU benchmark (`src/test/nlu/`) has 517 utterances in 20 categories. Its known gaps are in `nluKnownGaps.ts`, each with its cause. Remove a gap's entry in the PR that fixes it.
+- Advisory wording outside the suggestion list, such as "consider mining carbon", still reads as a command. Some of these lines propose nothing only because the current screen blocks them.

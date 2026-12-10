@@ -156,6 +156,11 @@ const SUGGESTION_WORDS: readonly string[] = [
   'we should',
   'we could',
   'how about',
+  'you might want to',
+  'i suggest',
+  'would be nice',
+  'good time to',
+  'may be wise',
 ];
 
 function escapeRegExp(text: string): string {
