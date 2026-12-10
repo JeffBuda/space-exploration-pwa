@@ -32,6 +32,8 @@ export const PHRASING_CORPUS = [
     }),
     question('Is it worth it to scan Tesla?', { outcome: 'none' }),
     question('Can I take off yet?', { outcome: 'none', scenario: 'landed' }),
+    command('Can you mine iron?', 'mine_element', { scenario: 'landed', outcome: 'none' }),
+    question('What can I mine here?', { scenario: 'landed', outcome: 'none' }),
   ]),
   ...group('suggestion_advisory', 'hub-sol', [
     suggestion('Maybe we should scan.', { outcome: 'none', scenario: 'hub-unscanned' }),
@@ -134,6 +136,7 @@ export const PHRASING_CORPUS = [
       outcome: 'none',
       scenario: 'in-transit',
     }),
+    conditional('If iron is available, mine it.', { scenario: 'landed', outcome: 'none' }),
   ]),
   ...group('quantity_unit', 'market', [
     command('Buy 3 iron.', 'buy_resource', {

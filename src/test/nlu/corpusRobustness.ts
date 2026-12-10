@@ -144,7 +144,7 @@ export const ROBUSTNESS_CORPUS = [
     effect('Scan and mine iron.', { outcome: 'none', scenario: 'landed' }),
     effect('Take me to Kepler-186; scan it.', { outcome: 'none' }),
     effect('Buy 2 survey probes and mine carbon.', { outcome: 'none', scenario: 'market' }),
-    effect('Check probes, then buy 2 survey probes.', { outcome: 'none', scenario: 'market' }),
+    effect('Check probes, then buy 2 survey probes.', { outcome: 'proposed', scenario: 'market' }),
     effect('Save the route and warp.', { outcome: 'none' }),
     effect('Undo the last stop and clear the route.', { outcome: 'none' }),
     effect('Land, then mine iron.', { outcome: 'none' }),

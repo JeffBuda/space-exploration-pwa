@@ -136,6 +136,8 @@ describe('fuzzy matching is scoped to what the player may know', () => {
     expect(away.rejection).toBe('Luna is in Sol, not here. Plot a route there first.');
   });
 
+  const LANDED_SOL = buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });
+
   it('matches elements by symbol, name, prefix and typo', () => {
     expect(parse('mine Fe').command).toEqual({ kind: 'mine', symbol: 'Fe' });
     expect(parse('mine iron').command).toEqual({ kind: 'mine', symbol: 'Fe' });
@@ -147,7 +149,32 @@ describe('fuzzy matching is scoped to what the player may know', () => {
   it('reports ambiguous and unknown elements', () => {
     expect(parse('mine cal').rejection).toContain('matches several elements');
     expect(parse('mine unobtainium').rejection).toContain("couldn't find an element matching");
-    expect(parse('mine').rejection).toContain('Which element?');
+    expect(parse('mine').rejection).toBe(
+      'Mining needs a landing on a safe body. You are on the Star System Hub screen.'
+    );
+  });
+
+  it('reads "start mining" and "mining" as the mining verb', () => {
+    expect(parse('start mining iron', LANDED_SOL).command).toEqual({
+      kind: 'mine',
+      symbol: 'Fe',
+    });
+    expect(parse('mining carbon', LANDED_SOL).command).toEqual({
+      kind: 'mine',
+      symbol: 'C',
+    });
+  });
+
+  it('offers the local minable elements when a landed ship says "mine" alone', () => {
+    const asked = parse('mine', LANDED_SOL);
+    expect(asked.command).toBeNull();
+    expect(asked.rejection).toBe(
+      'Which element would you like to mine? You can mine here: Iron (Fe), Carbon (C).'
+    );
+    expect(asked.options.map((option) => [option.id, option.rewrite])).toEqual([
+      ['Fe', 'mine Iron'],
+      ['C', 'mine Carbon'],
+    ]);
   });
 });
 

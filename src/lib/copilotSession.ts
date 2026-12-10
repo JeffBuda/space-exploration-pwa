@@ -6,7 +6,7 @@
  *
  * Two-step flow: a recognized command becomes a pending proposal; only `confirm`
  * (button or typing yes / y / confirm / ok) re-plans it against the live state and
- * releases its actions. `cancel` drops it, and a new command replaces it.
+ * releases its actions. A clear mining order runs at once instead, after the same planner check. `cancel` drops it, and a new command replaces it.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { planCopilotCommand } from './copilotPlanner';
@@ -20,6 +20,7 @@ import type {
   PendingProposal,
 } from './copilotTypes';
 import {
+  isAbilityQuestion,
   normalizeCopilotInput,
   questionSubject,
   type NormalizedInput,
@@ -28,8 +29,9 @@ import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { isAnswerableNow } from './copilotReadOnly';
 import { getCopilotActionPolicy } from './copilotActionPolicy';
 import { greetingReply, matchGreeting } from './copilotGreeting';
-import { speechActReply } from './copilotSpeechReplies';
-import { EMPTY_CONVERSATION_CONTEXT, forgetOptions } from './copilotConversation';
+import { questionReply, speechActReply } from './copilotSpeechReplies';
+import { EMPTY_CONVERSATION_CONTEXT, forgetOptions, liveOptions } from './copilotConversation';
+import { openElementAnswer } from './copilotElementAnswer';
 import { planCompoundRequest } from './copilotCompound';
 import { compoundStep } from './copilotCompoundStep';
 import { spendLimitBreach } from './copilotConstraints';
@@ -156,16 +158,36 @@ export function submitCopilotInput(
     return idle(say(asked, greetingReply(greeting) + reminder(asked), state, nowMs));
   }
 
+  if (session.pending === null && isCancelOfOpenChoice(input, session, state)) {
+    const asked = append(
+      withoutOptions(session),
+      { role: 'user', text: input, interpretation: 'cancel' },
+      state,
+      nowMs
+    );
+    return idle(say(asked, 'Cancelled.', state, nowMs));
+  }
+
   return referenceStep(session, input, state, nowMs);
 }
 
-/** Resolve follow-up references first, then run the line through the same gates as before. */
+/** A "no" or "cancel" with an open list of options drops that list, as it drops a proposal. */
+function isCancelOfOpenChoice(input: string, session: CopilotSession, state: GameState): boolean {
+  return parseConfirmation(input) === 'cancel' && liveOptions(session.context, state).length > 0;
+}
+
+/**
+ * Resolve follow-up references first, then run the line through the same gates as before. A
+ * one-word element answers an open element question before any other reading.
+ */
 function referenceStep(
   session: CopilotSession,
   input: string,
   state: GameState,
   nowMs: number
 ): CopilotStep {
+  const element = openElementAnswer(input, session.context, state);
+  if (element !== null) return runText(withoutOptions(session), input, element, state, nowMs);
   const outcome: ReferenceOutcome = resolveConversationReferences(
     input,
     session.context,
@@ -294,6 +316,9 @@ function parsedStep(
     return answerNow(asked, text, command, state, nowMs);
   }
   if (policy === 'execute-without-confirmation') {
+    if (isAbilityQuestion(text)) {
+      return idle(say(asked, questionReply(proposal, state) + reminder(asked), state, nowMs));
+    }
     return executeNow(asked, text, command, proposal.note, state, nowMs);
   }
   const offer = { command, summary: proposal.summary, note: proposal.note };

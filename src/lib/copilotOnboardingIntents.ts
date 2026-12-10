@@ -20,7 +20,7 @@ const LOCATION_QUESTION =
   /where am i|where are we|current location|what(?:'s| is) (?:my|our|the current) location|what system (?:is this|am i in|are we in|is here)/;
 
 const HOWTO_QUESTION =
-  /how (?:do|can|should) (?:i|we)\b|how to\b|how does (?:this|it) work|what should i do|what do i do|what now|what'?s next|what next|next step|where do i start|get started/;
+  /how (?:do|can|should) (?:i|we)\b|how to\b|how does (?:this|it) work|what should i do|what do i do|what can (?:i|we) mine\b|what now|what'?s next|what next|next step|where do i start|get started/;
 
 /** First matching topic wins; `next` is used when the question names no action. */
 const TOPIC_WORDS: readonly (readonly [HowToTopic, RegExp])[] = [

@@ -241,3 +241,36 @@ describe('the other refusals and readings', () => {
     ]);
   });
 });
+
+describe('a clause is never dropped from a longer line', () => {
+  const landed = () =>
+    buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });
+
+  it('answers the read-only clause and proposes the purchase after "then"', () => {
+    const result = plan('Check probes, then buy 2 survey probes.', market());
+    expect(outline(result)).toEqual([
+      ['answer', 'probes'],
+      ['proposal', 'buy_probe'],
+    ]);
+  });
+
+  it('explains the purchase when it cannot run here, rather than ignoring it', () => {
+    const result = plan('Check probes, then buy 2 survey probes.', landed());
+    expect(outline(result)).toEqual([['answer', 'probes'], 'note']);
+    expect(notes(result)[0]).toContain('Probes are sold in the spaceport market');
+  });
+
+  it('refuses a mining order inside a longer line, and says to give it on its own', () => {
+    const result = plan('Check status, then mine iron', landed());
+    expect(outline(result)).toEqual([['answer', 'status'], 'note']);
+    expect(notes(result)[0]).toBe('“mine iron” runs at once, so give it on its own.');
+  });
+
+  it('refuses a condition it cannot check, even when its clause is a mining order', () => {
+    const result = plan('If iron is available, mine it', landed());
+    expect(outline(result)).toEqual(['note']);
+    expect(notes(result)[0]).toBe(
+      "I can't check “iron is available” yet. I can only check “if I have enough” Energy."
+    );
+  });
+});

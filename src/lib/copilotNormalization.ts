@@ -239,6 +239,15 @@ const QUESTION_LEADS: readonly string[] = [
   'would i',
 ];
 
+/**
+ * "Can you mine iron?" asks whether the ship can do it. Without "please" it is an ability
+ * question, which the session answers rather than runs. "Can you please ..." is a request.
+ */
+export function isAbilityQuestion(input: string): boolean {
+  const text = input.trim().toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
+  return startsWithWord(text, 'can you') && !containsAnyWord(text, ['please']);
+}
+
 /** The command a question asks about: "can i mine iron" is read as "mine iron". */
 export function questionSubject(normalized: string): string {
   const lead = QUESTION_LEADS.find((candidate) => startsWithWord(normalized, candidate));

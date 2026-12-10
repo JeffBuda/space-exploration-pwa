@@ -44,6 +44,10 @@ export const COMMAND_CORPUS = [
       entities: [entity.probeTier('recon'), entity.direction('NE')],
     }),
     command('abort', 'abort_current_action', { commandKind: 'abort', scenario: 'in-transit' }),
+    command('Start mining iron.', 'mine_element', { scenario: 'landed' }),
+    command('I want to mine iron.', 'mine_element', { scenario: 'landed' }),
+    command('Mine some iron.', 'mine_element', { scenario: 'landed' }),
+    command('Mine the element iron.', 'mine_element', { scenario: 'landed' }),
   ]),
   ...group('polite_request', 'hub-sol', [
     command('Could you please take me to Tesla?', 'navigate_to', {

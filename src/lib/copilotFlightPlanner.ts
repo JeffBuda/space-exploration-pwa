@@ -182,14 +182,25 @@ function planTakeoff(state: GameState): CopilotPlan {
   }));
 }
 
+/** Why mining cannot start on this screen, or null when the ship is landed and may mine. */
+export function miningBlock(state: GameState): string | null {
+  return state.gamePhase === 'LANDED_MINING'
+    ? null
+    : wrongScreen(state, 'Mining needs a landing on a safe body.');
+}
+
+/** The element symbols the selected body offers for mining. */
+export function minableElementsOf(state: GameState): readonly string[] {
+  return selectedBody(state)?.minableElements ?? [];
+}
+
 function planMine(state: GameState, symbol: string): CopilotPlan {
   const element = getElementBySymbol(symbol);
   const label = element ? `${element.name} (${symbol})` : symbol;
   const intent = `Mine ${label}`;
-  if (state.gamePhase !== 'LANDED_MINING') {
-    return blockedPlan(intent, wrongScreen(state, 'Mining needs a landing on a safe body.'));
-  }
-  const minable = selectedBody(state)?.minableElements ?? [];
+  const blocked = miningBlock(state);
+  if (blocked !== null) return blockedPlan(intent, blocked);
+  const minable = minableElementsOf(state);
   if (!minable.includes(symbol)) {
     return blockedPlan(
       intent,

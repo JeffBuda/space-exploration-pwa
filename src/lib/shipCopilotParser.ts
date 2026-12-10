@@ -11,13 +11,15 @@
  *      the bodies of revealed systems (current system first), and the 118 Periodic Table elements
  *   6. resolve the command to a plan (summary, guard, engine actions) against the game state
  * Every command that changes the ship becomes a proposal the player must confirm before
- * anything runs. Onboarding questions are read-only and reply at once.
+ * anything runs, except a clear mining order, which runs at once. Onboarding questions are
+ * read-only and reply at once.
  */
 import { lookup } from '@/lib/records';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import { matchTarget, type MatchCandidate, type MatchResult } from './copilotMatch';
 import { isReferencePhrase, UNCLEAR_REFERENCE_TEXT } from './copilotFallbacks';
+import { miningPrompt } from './copilotMiningPrompt';
 import { planCopilotCommand } from './copilotPlanner';
 import type { CopilotCommand, OnboardingCommand } from './copilotTypes';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
@@ -80,10 +82,14 @@ interface Ambiguity {
   readonly choices: readonly MentionChoice[];
 }
 
-/** A failed resolution: the reply to show, plus the choices when the name was ambiguous. */
+/**
+ * A failed resolution: the reply to show, plus the choices it offers. An ambiguous name offers
+ * the clause re-run with each choice; a missing element offers the local minable elements.
+ */
 interface Failure {
   readonly error: string;
   readonly ambiguity?: Ambiguity;
+  readonly options?: readonly ConversationOption[];
 }
 
 const SENTENCE_SPLIT = /[.!?;\n]+/;
@@ -248,8 +254,10 @@ function resolveElement(query: string): Target {
   return resolveTarget(query, elementCandidates(), ELEMENT_LABELS);
 }
 
-function resolveMine(args: readonly string[]): Resolved {
-  const target = resolveElement(targetText(args, true));
+function resolveMine(args: readonly string[], state: GameState): Resolved {
+  const query = targetText(args, true);
+  if (query === '') return miningPrompt(state);
+  const target = resolveElement(query);
   return 'error' in target
     ? target
     : { command: { kind: 'mine', symbol: target.value }, note: target.note };
@@ -307,7 +315,7 @@ function resolveCommand(
     return resolveSystemCommand(kind, args, state);
   }
   if (kind === 'orbit') return resolveOrbit(args, state);
-  if (kind === 'mine') return resolveMine(args);
+  if (kind === 'mine') return resolveMine(args, state);
   if (kind === 'buy' || kind === 'sell') return resolveTrade(kind, args);
   // "launch a recon probe east": the tier may come before the verb word `probe`.
   if (kind === 'probe') return resolveProbe(clauseTokens);
@@ -319,6 +327,13 @@ function resolveCommand(
 }
 
 // ── Public API ───────────────────────────────────────────────────────────────
+
+function failureOptions(clause: string, failure: Failure): readonly ConversationOption[] {
+  if (failure.ambiguity) {
+    return optionsForMention(clause, failure.ambiguity.query, failure.ambiguity.choices);
+  }
+  return failure.options ?? [];
+}
 
 function buildProposal(
   clause: string,
@@ -336,9 +351,7 @@ function buildProposal(
       rejection: resolved.error,
       note: null,
       entities: [],
-      options: resolved.ambiguity
-        ? optionsForMention(clause, resolved.ambiguity.query, resolved.ambiguity.choices)
-        : [],
+      options: failureOptions(clause, resolved),
     };
   }
   const plan = planCopilotCommand(resolved.command, state);

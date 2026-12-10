@@ -64,6 +64,8 @@ export const ARGUMENT_NOISE: ReadonlySet<string> = new Set([
   'unit',
   'units',
   'x',
+  'some',
+  'element',
 ]);
 
 export const VERB_PHRASES: readonly (readonly [string, VerbKind])[] = [
@@ -121,6 +123,8 @@ export const VERB_PHRASES: readonly (readonly [string, VerbKind])[] = [
   ['take off', 'takeoff'],
   ['lift off', 'takeoff'],
   ['mine', 'mine'],
+  ['mining', 'mine'],
+  ['start mining', 'mine'],
   ['extract', 'mine'],
   ['port', 'port'],
   ['spaceport', 'port'],

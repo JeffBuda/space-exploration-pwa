@@ -19,6 +19,11 @@ export type CopilotActionPolicy =
 /** The only change a player may order without a confirm step. It still passes the planner. */
 const DIRECT_CHANGE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set(['mine']);
 
+/** True for a change that runs at once when it is ordered alone, with no confirm step. */
+export function runsWithoutConfirmation(command: CopilotCommand): boolean {
+  return DIRECT_CHANGE_KINDS.has(command.kind);
+}
+
 /** A read-only command with an effect (a file download, a clipboard copy) still asks first. */
 export function getCopilotActionPolicy(
   proposal: ParsedCopilotProposal,
@@ -32,7 +37,7 @@ export function getCopilotActionPolicy(
       ? 'read-only'
       : 'requires-confirmation';
   }
-  return DIRECT_CHANGE_KINDS.has(command.kind)
+  return runsWithoutConfirmation(command)
     ? 'execute-without-confirmation'
     : 'requires-confirmation';
 }

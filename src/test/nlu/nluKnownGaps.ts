@@ -123,7 +123,6 @@ const GAPS: readonly (readonly [reason: string, ids: readonly string[]])[] = [
   ['"go back to that one" does not re-propose it', ['follow_up_reference-023']],
   ['"do that again" does not re-propose it', ['follow_up_reference-025']],
   ['"nah" does not cancel the proposal', ['confirm_cancel-023']],
-  ['a compound line proposes its first clause', ['multi_clause-026']],
   [
     'an unsupported resource is read as a mining target',
     ['unsupported_capability-017', 'unsupported_capability-018'],
