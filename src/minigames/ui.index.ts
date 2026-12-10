@@ -12,4 +12,7 @@ export const MINIGAME_UIS: Readonly<Partial<Record<MinigameKind, MinigameUi>>> =
   MINING_PROBE_LANDER: lazyMinigameUi(() =>
     import('@/minigames/mining-probe-lander/ui/landerUi').then((module) => module.LANDER_UI)
   ),
+  CORE_IGNITION: lazyMinigameUi(() =>
+    import('@/minigames/core-ignition/ui/coreIgnitionUi').then((module) => module.CORE_IGNITION_UI)
+  ),
 };
