@@ -1,58 +1,56 @@
-import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { cn } from '@/lib/utils';
 import { REACTOR } from '../constants';
-import { qFactorHundredths } from '../sim';
-import type { CoreIgnitionConfig, CoreIgnitionSimState } from '../types';
-import { formatQ, formatSeconds, secondsLeft } from './reactorView';
+import type { CoreIgnitionMode, CoreIgnitionSimState } from '../types';
+import { bandLabel, formatRemaining } from './reactorView';
+import { isWindowLow } from './reactorTone';
 
-interface ReadoutProps {
-  readonly label: string;
-  readonly value: string;
-}
-
-function Readout({ label, value }: ReadoutProps) {
+function ObjectiveLine({ mode }: { readonly mode: CoreIgnitionMode }) {
+  const playing = mode === 'PLAYING';
   return (
-    <div className="rounded-lg border border-border bg-background/70 px-2.5 py-2">
-      <div className="text-label tracking-wide text-muted-foreground uppercase">{label}</div>
-      <div className="font-mono text-sm font-bold text-foreground tabular-nums">{value}</div>
+    <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/70 px-2.5 py-2">
+      <span className="text-xs font-semibold text-foreground">
+        Stabilize temp ({bandLabel(REACTOR.TEMP_BAND)}) &amp; density (
+        {bandLabel(REACTOR.DENSITY_BAND)})
+      </span>
+      <StatusBadge tone={playing ? 'action' : 'neutral'} compact>
+        {playing ? 'ACTIVE' : 'ENDED'}
+      </StatusBadge>
     </div>
   );
 }
 
 export interface ReactorHeaderProps {
-  readonly config: CoreIgnitionConfig;
   readonly state: CoreIgnitionSimState;
 }
 
-/** The Q reading, the countdown, the ignition lock and the burn progress. */
-export function ReactorHeader({ config, state }: ReactorHeaderProps) {
-  const q = qFactorHundredths(state.gauges);
-  const progress = (state.burnSteps * 100) / config.targetBurnSteps;
+/** The reactor's name, the window still open, and the band the run is holding to. */
+export function ReactorHeader({ state }: ReactorHeaderProps) {
   return (
-    <header className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
+    <header className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-3">
       <div className="flex items-center justify-between gap-2">
-        <div>
-          <p className="text-label font-semibold tracking-wider text-muted-foreground uppercase">
-            Fusion Containment Trim
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <p className="flex items-center gap-1.5 text-label font-semibold tracking-wider text-muted-foreground uppercase">
+            <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
+            MK-IV Tokamak
           </p>
           <h1 className="text-title font-bold text-foreground">Core Ignition</h1>
         </div>
-        <StatusBadge tone={q >= REACTOR.IGNITION_Q ? 'success' : 'neutral'}>
-          {formatQ(q)}
-        </StatusBadge>
+        <div className="text-right">
+          <p className="text-label font-semibold tracking-wider text-muted-foreground uppercase">
+            Window
+          </p>
+          <p
+            className={cn(
+              'font-mono text-lg font-bold tabular-nums',
+              isWindowLow(state.step) ? 'text-danger' : 'text-primary'
+            )}
+          >
+            {formatRemaining(state.step)}
+          </p>
+        </div>
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Readout label="Countdown" value={`${String(secondsLeft(state.step))} s`} />
-        <Readout
-          label="Ignition lock"
-          value={`${formatSeconds(state.burnSteps)} / ${formatSeconds(config.targetBurnSteps)}`}
-        />
-      </div>
-      <ProgressMeter
-        value={progress}
-        label="Net-positive burn progress (1.00Q or more)"
-        showValue
-      />
+      <ObjectiveLine mode={state.mode} />
     </header>
   );
 }

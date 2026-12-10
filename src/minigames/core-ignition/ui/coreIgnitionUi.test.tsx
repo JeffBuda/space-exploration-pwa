@@ -35,9 +35,9 @@ async function start() {
 describe('Core Ignition on the host', () => {
   it('opens on the briefing and holds the reactor until it is started', async () => {
     setup();
-    expect(screen.queryByText('Fusion Containment Trim')).not.toBeInTheDocument();
+    expect(screen.queryByText('MK-IV Tokamak')).not.toBeInTheDocument();
     await start();
-    expect(screen.getByText('Fusion Containment Trim')).toBeInTheDocument();
+    expect(screen.getByText('MK-IV Tokamak')).toBeInTheDocument();
   });
 
   it('moves the plasma gauge when the RF heater is pressed', async () => {

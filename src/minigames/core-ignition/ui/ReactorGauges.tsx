@@ -1,23 +1,53 @@
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
+import { StatusBadge } from '@/components/elements/StatusBadge';
 import type { Gauges } from '../types';
-import { gaugePercent } from './reactorView';
+import { GAUGE_SPECS, gaugePercent, type GaugeSpec } from './reactorView';
+import { gaugeTone } from './reactorTone';
 
-const GAUGES: readonly { readonly key: keyof Gauges; readonly label: string }[] = [
-  { key: 'plasmaTemp', label: 'Plasma temperature (target 60%–85%)' },
-  { key: 'fuelDensity', label: 'Fuel density (target 55%–80%)' },
-  { key: 'wallPressure', label: 'Wall pressure (breach at 100%)' },
-  { key: 'coilHeat', label: 'Coil thermal load (quench at 100%)' },
-];
+interface GaugeRowProps {
+  readonly index: number;
+  readonly spec: GaugeSpec;
+  readonly percent: number;
+}
 
-/** The four competing reactor gauges, one card each. */
+function GaugeRow({ index, spec, percent }: GaugeRowProps) {
+  const tone = gaugeTone(spec.rule, percent);
+  return (
+    <div className="rounded-lg border border-border/80 bg-background/60 px-2.5 py-2">
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="font-mono text-xs text-muted-foreground">{index}.</span>
+          <span className="truncate text-xs font-bold tracking-wide text-foreground uppercase">
+            {spec.name}
+          </span>
+          <StatusBadge tone={tone} compact>
+            {spec.limit}
+          </StatusBadge>
+        </div>
+        <span className="shrink-0 font-mono text-xs font-bold text-foreground tabular-nums">
+          {percent}%
+        </span>
+      </div>
+      <ProgressMeter value={percent} ariaLabel={spec.name} tone={tone} />
+    </div>
+  );
+}
+
+/** The four competing reactor gauges, each with its target band or limit and its status color. */
 export function ReactorGauges({ gauges }: { readonly gauges: Gauges }) {
   return (
-    <div className="flex flex-col gap-2">
-      {GAUGES.map((gauge) => (
-        <div key={gauge.key} className="rounded-lg border border-border bg-card p-3">
-          <ProgressMeter value={gaugePercent(gauges[gauge.key])} label={gauge.label} showValue />
-        </div>
+    <section
+      aria-label="Reactor gauges"
+      className="flex flex-col gap-2 rounded-xl border border-border bg-card p-2.5"
+    >
+      {GAUGE_SPECS.map((spec, position) => (
+        <GaugeRow
+          key={spec.key}
+          index={position + 1}
+          spec={spec}
+          percent={gaugePercent(gauges[spec.key])}
+        />
       ))}
-    </div>
+    </section>
   );
 }

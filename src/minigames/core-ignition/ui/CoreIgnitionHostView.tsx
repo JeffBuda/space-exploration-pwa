@@ -3,6 +3,7 @@ import type { MinigameViewProps } from '@/minigames/host/hostTypes';
 import type { CoreIgnitionConfig, CoreIgnitionSimState } from '../types';
 import { OutcomeBanner } from './OutcomeBanner';
 import { ReactorControls } from './ReactorControls';
+import { ReactorCoreVisual } from './ReactorCoreVisual';
 import { ReactorGauges } from './ReactorGauges';
 import { ReactorHeader } from './ReactorHeader';
 import type { CoreIgnitionControls } from './useCoreIgnitionControls';
@@ -38,9 +39,10 @@ export function CoreIgnitionHostView({
         </MinigameBriefing>
       ) : (
         <>
-          <ReactorHeader config={config} state={state} />
+          <ReactorHeader state={state} />
+          <ReactorCoreVisual config={config} state={state} />
           <ReactorGauges gauges={state.gauges} />
-          <OutcomeBanner mode={state.mode} />
+          <OutcomeBanner config={config} state={state} />
           <ReactorControls disabled={stage !== 'playing'} onControl={controls.onControl} />
         </>
       )}
