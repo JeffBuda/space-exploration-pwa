@@ -49,13 +49,13 @@ Run the repository's verification commands sequentially and fix any failures bef
    npm run depcruise   # zero circular deps + one-way layering: types -> constants -> engine -> hooks -> components -> App.tsx
    ```
 
-6. **Slop guards (suppression ratchet, comment policy, handoff prompts, workstream ownership):**
+6. **Slop guards (suppression ratchet, comment policy, docs-path check, minigame scope):**
 
    ```bash
    npm run guards -- --base=origin/<the branch your PR targets>
    ```
 
-   Pass the branch the PR targets (`origin/main`, or the branch below you in a stacked PR). See `docs/starbot/GUARDS.md`.
+   Pass the branch the PR targets (`origin/main`, or the branch below you in a stacked PR).
 
 7. **Formatting:**
 

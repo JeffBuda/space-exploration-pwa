@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
  * `npm run minigames:sync` brings the shared minigame files up to date: it fetches origin/main,
- * rewrites the generated registry blocks, records each game's golden hash in its slice, rebuilds
- * the shared decision log (DECISIONS.md).
+ * rewrites the generated registry blocks, and records each game's golden hash in its slice.
  * Run it after a merge of origin/main, or after a game folder changes.
  *
  * On a merge conflict in one of these files, take the branch's version (`git checkout --ours`),
@@ -12,12 +11,10 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { rebuildDecisionLog, SHARED_PREFIX } from './decisionIds.mjs';
-import { discoverGames, formatTs, REGISTRY_FILES, writeRegistry } from './minigameRegistry.mjs';
-import { readText, writeKeepingEol } from './guards/shared.mjs';
+import { discoverGames, REGISTRY_FILES, writeRegistry } from './minigameRegistry.mjs';
+import { readText } from './guards/shared.mjs';
 
 export const MAIN_REF = 'origin/main';
-export const DECISIONS_FILE = 'docs/starbot/DECISIONS.md';
 export const sliceGoldenOf = (slug) => `src/minigames/${slug}/golden.ts`;
 const VITEST = 'node_modules/vitest/vitest.mjs';
 export const PRETTIER_BIN = 'node_modules/prettier/bin/prettier.cjs';
@@ -36,42 +33,9 @@ export function fetchMain() {
   execFileSync('git', ['fetch', '--quiet', remote, branch], { stdio: 'inherit' });
 }
 
-/** The file as origin/main has it, or null when main does not have it yet. */
-export function mainFileOrNull(file) {
-  try {
-    return execFileSync('git', ['show', `${MAIN_REF}:${file}`], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-  } catch {
-    return null;
-  }
-}
-
-/** Rebuilds one decision log from origin/main plus this branch's rows, and formats it. */
-export async function syncLog(file, { prefix, newRow } = {}) {
-  const workingText = readText(file);
-  const mainText = mainFileOrNull(file);
-  const next =
-    mainText === null
-      ? workingText
-      : rebuildDecisionLog({
-          mainText: mainText.replace(/\r\n/g, '\n'),
-          workingText,
-          newRow,
-          prefix,
-        });
-  const formatted = await formatTs(next, file);
-  if (formatted !== workingText) writeKeepingEol(file, formatted);
-}
-
 /** Every file this sync may change, as it stands now. */
 function touchableFiles(games) {
-  return [
-    ...Object.values(REGISTRY_FILES),
-    ...games.map((game) => sliceGoldenOf(game.slug)),
-    DECISIONS_FILE,
-  ];
+  return [...Object.values(REGISTRY_FILES), ...games.map((game) => sliceGoldenOf(game.slug))];
 }
 
 /**
@@ -90,7 +54,6 @@ export async function syncMinigames({ newGame } = {}) {
     });
   }
   runNode(VITEST, ['run', 'src/lib/minigameGolden.test.ts'], { UPDATE_GOLDEN: '1' });
-  await syncLog(DECISIONS_FILE, { prefix: SHARED_PREFIX });
   const after = await Promise.all(
     files.map(async (file) => [file, existsSync(file) ? readText(file) : null])
   );

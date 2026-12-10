@@ -5,7 +5,7 @@ description: Add, tune or fix an arcade minigame in the Space Exploration PWA. U
 
 # Minigames
 
-The code is the documentation. This file says where to look, which commands to run and what the checks enforce. Older design history is in git (`git show a55dcef:docs/minigames/ARCHITECTURE_REVIEW.md`); the decisions are the minigame rows in `docs/starbot/DECISIONS.md` (search for `minigame`).
+The code is the documentation. This file says where to look, which commands to run and what the checks enforce. Older design history is in git (`git show a55dcef:docs/minigames/ARCHITECTURE_REVIEW.md`).
 
 ## What a game is
 
@@ -59,22 +59,20 @@ A story goes in `src/stories/03-Minigames/<PascalName>.stories.tsx` (`sandboxSto
 
 ## Shared files
 
-Three registry files are shared by every game. The game lines in them are generated from the folders under `src/minigames/` (`scripts/minigameRegistry.mjs`), sorted by ID with one member per line. `DECISIONS.md` is shared too, but only for owner decisions:
+Three registry files are shared by every game. The game lines in them are generated from the folders under `src/minigames/` (`scripts/minigameRegistry.mjs`), sorted by ID with one member per line:
 
-| File                                     | Generated                                                                        | Written by hand                                  |
-| ---------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `src/engine/minigames/minigame.types.ts` | the `MinigameKind` union, between the `MINIGAME_KINDS` markers                   | the rest of the file                             |
-| `src/minigames/index.ts`                 | the imports, the `MINIGAME_DEFS` and `MINIGAME_GOLDENS` entries, between markers | the header and the type                          |
-| `src/minigames/ui.index.ts`              | the `MINIGAME_UIS` entries, between the `MINIGAME_UIS` markers                   | the re-export                                    |
-| `docs/starbot/DECISIONS.md`              | nothing: rows are appended, see the rule below                                   | the shared rows (an owner change, not a game PR) |
+| File                                     | Generated                                                                        | Written by hand         |
+| ---------------------------------------- | -------------------------------------------------------------------------------- | ----------------------- |
+| `src/engine/minigames/minigame.types.ts` | the `MinigameKind` union, between the `MINIGAME_KINDS` markers                   | the rest of the file    |
+| `src/minigames/index.ts`                 | the imports, the `MINIGAME_DEFS` and `MINIGAME_GOLDENS` entries, between markers | the header and the type |
+| `src/minigames/ui.index.ts`              | the `MINIGAME_UIS` entries, between the `MINIGAME_UIS` markers                   | the re-export           |
 
 Each game owns its golden hash (`src/minigames/<slug>/golden.ts`). No game shares it, so two game PRs never edit the same line.
 
 Rules:
 
 - Shared lines come only from `npm run minigames:sync`. Never hand-edit, reorder or reformat a generated line. `npm run guards` fails while a generated block is stale.
-- Run `git fetch origin` and merge `origin/main` before you recompute a golden hash or take a decision ID. `minigames:sync` fetches `origin/main` itself.
-- A decision ID is `D-NNN`: one more than the highest on `origin/main` or in your file (`scripts/decisionIds.mjs`). If another branch took your ID on main, `minigames:sync` renumbers your row. The file is rebuilt as `origin/main` plus your new rows, so only rows may change there.
+- Run `git fetch origin` and merge `origin/main` before you recompute a golden hash. `minigames:sync` fetches `origin/main` itself.
 - Merge with `git merge origin/main`, never a rebase or a force-push. On a conflict in one of the shared files, take your version (`git checkout --ours -- <file>`), run `npm run minigames:sync`, then run `npm run verify` and commit. If main changed a line outside a generated block, put that line back by hand.
 
 ## Scope of a game PR
@@ -84,7 +82,7 @@ Outsourced work uses a branch named `game/<slug>`. The scope guard (`scripts/gua
 - `src/minigames/<slug>/**` and `src/stories/03-Minigames/<PascalName>.*`;
 - the generated lines for that game in the three registry files (`minigame.types.ts`, `index.ts`, `ui.index.ts`), as `npm run minigames:sync` writes them.
 
-`DECISIONS.md` and every other game's files are out of scope for a game PR.
+Every other game's files are out of scope for a game PR.
 
 Everything else is out of scope: the kit, the host, the engine, shared tests, scripts, lint, depcruise and ratchet config, `package.json`, CI, another game, and a def's `triggers`. If the game cannot be built inside that scope, **stop and report what you need and why**; do not edit it. Never change a check to make it pass: the guards run from the base branch, so such an edit fails the PR. An owner PR that changes a game together with the shell uses a `shell/` branch.
 

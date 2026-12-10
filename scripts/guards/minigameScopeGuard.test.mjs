@@ -141,10 +141,7 @@ describe('scopeProblems', () => {
   });
 
   it.each([
-    'docs/starbot/DECISIONS.md',
     'docs/CODEBASE_SNAPSHOT.md',
-    'docs/starbot/decisions/minigames/signal-jammer.md',
-    `docs/starbot/decisions/minigames/${SLUG}.md`,
     'src/lib/minigameGolden.ts',
     'src/engine/gameStateMachine.ts',
     'src/components/elements/ActionButton.tsx',
@@ -152,7 +149,7 @@ describe('scopeProblems', () => {
     'src/minigames/host/MinigameHost.tsx',
     'src/minigames/signal-jammer/sim.ts',
     'src/test/minigameContract.ts',
-    'scripts/guards/ownershipGate.mjs',
+    'scripts/guards/ratchet.mjs',
     'eslint.config.js',
     '.dependency-cruiser.cjs',
     'package.json',

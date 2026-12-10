@@ -41,7 +41,7 @@ The game is built around a **1–3 minute check-in rhythm**. When you close the 
 
 ### An accessible second front end
 
-**StarBot** is the Ship Co-Pilot, a chat panel that talks to the same engine. The goal is that a player can win the whole game with StarBot alone, with text or voice, using a screen reader, Dictation, Voice Control, or a keyboard. See the [StarBot program docs](docs/starbot/README.md).
+**StarBot** is the Ship Co-Pilot, a chat panel that talks to the same engine. The goal is that a player can win the whole game with StarBot alone, with text or voice, using a screen reader, Dictation, Voice Control, or a keyboard. See the [StarBot second-phase plan](docs/starbot/starbot-second-phase-implementation-plan.md).
 
 ## On your phone
 
@@ -127,9 +127,8 @@ This game is built **by AI agents, supervised by a human.** Roughly 265 commits 
 That only works if the repo can say "no" on its own. So the project is set up so an agent can be fast and still be held to a standard:
 
 - **The rules are in the repo, not in a prompt.** [`CLAUDE.md`](CLAUDE.md) and [`AGENTS.md`](AGENTS.md) give every agent the same instructions: engine-first architecture, the elemental-UI rule, function-size and complexity budgets, a comment policy, and a mandatory pre-completion checklist.
-- **Decisions are written down.** The StarBot program keeps a [`DECISIONS.md`](docs/starbot/DECISIONS.md) log (an agent may not reverse a decision without adding a new row), a [`PLAN.md`](docs/starbot/PLAN.md), and a prompt per workstream in [`docs/starbot/handoff/`](docs/starbot/handoff). Work can be paused and resumed by a fresh agent with no loss of context.
 - **Every PR ends with a review bundle.** The `pr-audit-handoff` [skill](.claude/skills/pr-audit-handoff/SKILL.md) runs all the gates, audits the diff for AI slop, and writes a Code Review Bundle (verification results, file list, engine and type diffs, UI summary) that is the last section of the PR description. Each PR also gets pseudocode, a Mermaid diagram, and a list of risks and gaps.
-- **Guards catch low-quality output.** `npm run guards` enforces a suppression ratchet (`eslint-disable`, `as` casts and `!` never go up), a comment-density check, handoff-prompt lint, and a per-workstream file ownership gate. See [`docs/starbot/GUARDS.md`](docs/starbot/GUARDS.md).
+- **Guards catch low-quality output.** `npm run guards` enforces a suppression ratchet (`eslint-disable`, `as` casts and `!` never go up), a comment-density check, a docs-path check, and the minigame scope and registry checks.
 - **PRs are always drafts.** Agents never merge. A human says "merge".
 
 ### T3 Code and T3 Code Connect
@@ -147,7 +146,7 @@ Nothing reaches `main` on trust. A pull request starts these checks in parallel,
 | **Typecheck (tsc)**                      | Strict TypeScript compiles.                                                                                      |
 | **Lint & Format**                        | ESLint with `--max-warnings 0` (strict typed rules, layer boundaries, a11y) and Prettier.                        |
 | **Dead Code & Dep Graph**                | `knip` and `knip:prod` find unused code, and `dependency-cruiser` allows zero cycles and one-way layers.         |
-| **Slop Guards**                          | Suppression ratchet, comment policy, handoff lint, and the ownership gate.                                       |
+| **Slop Guards**                          | Suppression ratchet, comment policy, docs-path check, and minigame scope.                                        |
 | **Engine & Fuzz Tests**                  | Reducer, universe, offline catch-up, the headless endgame bot, property-based fuzzing, and log replay.           |
 | **UI Component Tests**                   | React Testing Library tests of every component and the app shell.                                                |
 | **Diff Coverage (≥85%)**                 | At least 85% of the lines a PR adds or changes must be covered by tests.                                         |
@@ -213,7 +212,7 @@ tests/e2e/         # Playwright journeys against the built PWA
 docs/              # StarBot program, UX review, minigame transitions, mutation testing
 ```
 
-More reading: [StarBot program](docs/starbot/README.md) · [architecture](docs/starbot/ARCHITECTURE.md) · [UX review](docs/UX/UX_REVIEW.md) · [mutation testing](docs/mutation-testing.md) · [Storybook requirements](docs/storybook-requirements.md).
+More reading: [StarBot plan](docs/starbot/starbot-second-phase-implementation-plan.md) · [UX review](docs/UX/UX_REVIEW.md) · [mutation testing](docs/mutation-testing.md) · [Storybook requirements](docs/storybook-requirements.md).
 
 ## Secret scanning
 

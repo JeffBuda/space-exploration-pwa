@@ -74,13 +74,13 @@ Pure questions, explanations and read-only investigations do not trigger this.
 
 ## StarBot Program
 
-StarBot (the Ship Co-Pilot chat), `src/playkit/`, and the tick and save code follow a documented plan. Before you change them, read `docs/starbot/README.md`, then `DECISIONS.md` and `PLAN.md`. Do not reverse a decision without adding a new row to `DECISIONS.md`.
+StarBot (the Ship Co-Pilot chat), `src/playkit/`, and the tick and save code follow a documented plan. Before you change them, read `docs/starbot/starbot-second-phase-implementation-plan.md`.
 
 Layering for the StarBot code: `engine` types and constants → `src/playkit/` → `src/starbot/` → hooks → components. The minigame code follows the `new-minigame` skill (`.claude/skills/new-minigame/SKILL.md`): `engine` port → `src/minigames/` slices → `src/game/` composition root → hooks → components, and `playkit` and `starbot` never import `src/minigames` or `src/game`. A minigame PR touches only its own slice (including its `golden.ts`), its story and the generated lines of the shared registry: those lines come from `npm run minigames:sync`, never by hand, and the skill's "Shared files" section says how to merge `origin/main`. `playkit` and `starbot` are pure (no React, `Date`, timers, storage, `Math.random`, or npm package). `starbot` never imports the reducer or `lib/persistence`; its only write path is `dispatch(action)`. ESLint and `depcruise` enforce this.
 
 ## Comment Policy
 
-Write code that explains itself: names, types, and small functions first. Add a comment only for a reason the code cannot show: a unit or range, a non-obvious rule, a platform quirk, or a safety rule. Do not write comments that repeat the code, tell the history of a change, keep old code, or hold `TODO`/`FIXME`/`XXX` (open an issue). When you change code, fix or delete the comment next to it. Do not mass-delete old comments. Full policy: `docs/starbot/GUARDS.md`.
+Write code that explains itself: names, types, and small functions first. Add a comment only for a reason the code cannot show: a unit or range, a non-obvious rule, a platform quirk, or a safety rule. Do not write comments that repeat the code, tell the history of a change, keep old code, or hold `TODO`/`FIXME`/`XXX` (open an issue). When you change code, fix or delete the comment next to it. Do not mass-delete old comments.
 
 ## Verification Budget
 
@@ -101,7 +101,7 @@ Before declaring work complete, **every agent MUST run `npm run verify` and get 
 
 - `lint`, `format` (`format:check`), `typecheck`, `knip`, `knip:prod`, `depcruise`
 - `test` (`test:coverage`, writes `coverage/lcov.info`), then `diff-coverage` (>= 85% of the executable lines you add or modify under `src/`, against `origin/main`)
-- `guards` (`--base=origin/main`: suppression ratchet, comment policy, handoff prompts, ownership)
+- `guards` (`--base=origin/main`: suppression ratchet, comment policy, docs-path check, minigame scope)
 
 For a stacked PR, pass the base branch: `npm run verify -- --base=<branch>`.
 
@@ -128,7 +128,7 @@ src/
 │   └── *.test.ts     # Engine tests, incl. endgameSimulation.test.ts (headless full playthrough)
 ├── minigames/        # One slice per game: types, sim, def, constants, ui/; index.ts lists the games (see the new-minigame skill)
 ├── game/             # Composition root: builds the reducer from the engine and the games
-├── playkit/          # Framework-free read models and the autopilot (see docs/starbot/)
+├── playkit/          # Framework-free read models and the autopilot
 ├── components/
 │   ├── elements/     # Elemental design-system primitives (ActionButton, StatusBadge, …)
 │   ├── ui/           # shadcn base components

@@ -183,7 +183,7 @@ jobs:
         run: npm run depcruise
 
   # -----------------------------------------------------------------------
-  # Slop Guards (suppression ratchet, comment policy, handoff prompts, ownership)
+  # Slop Guards (suppression ratchet, comment policy, docs-path check, minigame scope)
   # -----------------------------------------------------------------------
   slop-guards:
     name: Slop Guards
