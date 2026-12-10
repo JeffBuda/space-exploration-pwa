@@ -43,7 +43,7 @@ describe('the Signal Jammer on the host', () => {
     setup();
     const { wave } = jammerConfigFor(KEY);
     expect(
-      screen.getByText(`Red: ${wave.frequencyTenths / 10} Hz · ${wave.periodMs} ms`)
+      screen.getByText(`Red: ${wave.frequencyTenths / 10} Hz · ${wave.amplitudePercent}% amplitude`)
     ).toBeInTheDocument();
     expect(screen.getByText('10.0s')).toBeInTheDocument();
   });
@@ -69,21 +69,21 @@ describe('the Signal Jammer on the host', () => {
     const { wave } = jammerConfigFor(KEY);
     play(2);
     const freq = screen.getByRole('slider', { name: 'Jammer frequency' });
-    const period = screen.getByRole('slider', { name: 'Jammer period' });
+    const amplitude = screen.getByRole('slider', { name: 'Jammer amplitude' });
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
     act(() => {
       setValue?.call(freq, String(wave.frequencyTenths / 10));
       fireEvent.input(freq);
     });
     act(() => {
-      setValue?.call(period, String(wave.periodMs));
-      fireEvent.input(period);
+      setValue?.call(amplitude, String(wave.amplitudePercent));
+      fireEvent.input(amplitude);
     });
     play(10, 2 * FRAME_MS);
     expect(dispatch).toHaveBeenCalledTimes(1);
     const log = submittedLog(dispatch);
     // Both slider moves landed before the next step, so the last input at that step wins.
-    expect(log.events).toEqual([{ step: 2, input: [wave.frequencyTenths, wave.periodMs] }]);
+    expect(log.events).toEqual([{ step: 2, input: [wave.frequencyTenths, wave.amplitudePercent] }]);
     expect(replay(SIGNAL_JAMMER_SIM, jammerConfigFor(KEY), log).won).toBe(true);
   });
 });

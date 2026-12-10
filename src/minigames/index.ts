@@ -3,10 +3,12 @@ import type { MinigameBinding } from '@/engine/minigames/bind';
 import type { MinigameKind } from '@/engine/minigames/minigame.types';
 import { LANDER_BINDING } from '@/minigames/mining-probe-lander/def';
 import { SIGNAL_JAMMER_BINDING } from '@/minigames/signal-jammer/def';
+import { CORE_IGNITION_BINDING } from '@/minigames/core-ignition/def';
 import { SOLDIERING_CIRCUIT_BINDING } from '@/minigames/soldiering-circuit/def';
 
 export const MINIGAME_DEFS: Readonly<Record<MinigameKind, MinigameBinding>> = {
   SIGNAL_JAMMER: SIGNAL_JAMMER_BINDING,
   MINING_PROBE_LANDER: LANDER_BINDING,
+  CORE_IGNITION: CORE_IGNITION_BINDING,
   SOLDIERING_CIRCUIT: SOLDIERING_CIRCUIT_BINDING,
 };

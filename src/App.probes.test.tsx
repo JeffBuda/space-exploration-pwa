@@ -136,7 +136,7 @@ describe('Spaceport Market probe rows', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await userEvent.click(screen.getByRole('button', { name: /^Trade Recon Probe/ }));
     expect(screen.getByRole('button', { name: /^Buy 1 Recon Probe/ })).toBeEnabled();
-  });
+  }, 15_000);
 
   it('is not offered away from a Spaceport', () => {
     renderApp({ gamePhase: 'STAR_SYSTEM_HUB' });

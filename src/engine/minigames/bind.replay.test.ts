@@ -26,8 +26,8 @@ describe('binding.replayTo and simRevision', () => {
     expect(LANDER_BINDING.replayTo(key, log, setup, log.steps).won).toBe(true);
   });
 
-  it('every game starts at sim revision 1', () => {
-    expect(SIGNAL_JAMMER_BINDING.simRevision).toBe(1);
+  it('the jammer is at sim revision 2 (amplitude replaced period); the lander is still at 1', () => {
+    expect(SIGNAL_JAMMER_BINDING.simRevision).toBe(2);
     expect(LANDER_BINDING.simRevision).toBe(1);
   });
 });

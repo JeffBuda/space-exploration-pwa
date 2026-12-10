@@ -18,12 +18,12 @@ export const JAMMER_AXES = {
     targetMin: toTenths(SIGNAL_JAMMER.FREQUENCY_HZ.TARGET_MIN),
     targetMax: toTenths(SIGNAL_JAMMER.FREQUENCY_HZ.TARGET_MAX),
   },
-  period: {
-    min: SIGNAL_JAMMER.PERIOD_MS.MIN,
-    max: SIGNAL_JAMMER.PERIOD_MS.MAX,
-    step: SIGNAL_JAMMER.PERIOD_MS.STEP,
-    targetMin: SIGNAL_JAMMER.PERIOD_MS.TARGET_MIN,
-    targetMax: SIGNAL_JAMMER.PERIOD_MS.TARGET_MAX,
+  amplitude: {
+    min: SIGNAL_JAMMER.AMPLITUDE_PERCENT.MIN,
+    max: SIGNAL_JAMMER.AMPLITUDE_PERCENT.MAX,
+    step: SIGNAL_JAMMER.AMPLITUDE_PERCENT.STEP,
+    targetMin: SIGNAL_JAMMER.AMPLITUDE_PERCENT.TARGET_MIN,
+    targetMax: SIGNAL_JAMMER.AMPLITUDE_PERCENT.TARGET_MAX,
   },
 } as const;
 
@@ -56,10 +56,10 @@ export function jammerLocks(
   tuning: JammerWave & { readonly engaged: boolean },
   tolerancePercent: number
 ): JammerLocks {
-  if (!tuning.engaged) return { frequency: false, period: false };
+  if (!tuning.engaged) return { frequency: false, amplitude: false };
   return {
     frequency: isWithinTolerance(tuning.frequencyTenths, wave.frequencyTenths, tolerancePercent),
-    period: isWithinTolerance(tuning.periodMs, wave.periodMs, tolerancePercent),
+    amplitude: isWithinTolerance(tuning.amplitudePercent, wave.amplitudePercent, tolerancePercent),
   };
 }
 
@@ -69,7 +69,7 @@ function initJammer(): JammerSimState {
     step: 0,
     engaged: false,
     frequencyTenths: JAMMER_AXES.frequency.min,
-    periodMs: JAMMER_AXES.period.min,
+    amplitudePercent: JAMMER_AXES.amplitude.min,
   };
 }
 
@@ -78,7 +78,7 @@ function retune(state: JammerSimState, input: JammerInput): JammerSimState {
     ...state,
     engaged: true,
     frequencyTenths: snapAxis(input.frequencyTenths, JAMMER_AXES.frequency),
-    periodMs: snapAxis(input.periodMs, JAMMER_AXES.period),
+    amplitudePercent: snapAxis(input.amplitudePercent, JAMMER_AXES.amplitude),
   };
 }
 
@@ -90,7 +90,7 @@ function stepTuning(
   const tuned = input ? retune(state, input) : state;
   const step = state.step + 1;
   const locks = jammerLocks(config.wave, tuned, config.tolerancePercent);
-  if (locks.frequency && locks.period) return { ...tuned, step, mode: 'JAMMED' };
+  if (locks.frequency && locks.amplitude) return { ...tuned, step, mode: 'JAMMED' };
   if (step >= JAMMER_MAX_STEPS) return { ...tuned, step, mode: 'TIMED_OUT' };
   return { ...tuned, step };
 }
@@ -116,11 +116,15 @@ const TRANSITIONS: readonly MinigameTransition[] = [
 ];
 
 function decodeInput(raw: readonly number[]): JammerInput | null {
-  const [frequencyTenths, periodMs] = raw;
-  if (raw.length !== 2 || !Number.isInteger(frequencyTenths) || !Number.isInteger(periodMs)) {
+  const [frequencyTenths, amplitudePercent] = raw;
+  if (
+    raw.length !== 2 ||
+    !Number.isInteger(frequencyTenths) ||
+    !Number.isInteger(amplitudePercent)
+  ) {
     return null;
   }
-  return { frequencyTenths, periodMs };
+  return { frequencyTenths, amplitudePercent };
 }
 
 export const SIGNAL_JAMMER_SIM: MinigameSim<JammerConfig, JammerSimState, JammerInput> = {
@@ -132,5 +136,5 @@ export const SIGNAL_JAMMER_SIM: MinigameSim<JammerConfig, JammerSimState, Jammer
   isTerminal: (state) => state.mode !== 'TUNING',
   isWin: (state) => state.mode === 'JAMMED',
   decodeInput,
-  encodeInput: (input) => [input.frequencyTenths, input.periodMs],
+  encodeInput: (input) => [input.frequencyTenths, input.amplitudePercent],
 };

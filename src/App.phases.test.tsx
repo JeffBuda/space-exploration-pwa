@@ -536,7 +536,9 @@ describe('MINIGAME (Signal Jammer)', () => {
   it('shows the seeded carrier and a flat jammer', async () => {
     await renderMinigame(ambush);
     expect(
-      screen.getByText(`Red: ${carrier.frequencyTenths / 10} Hz · ${carrier.periodMs} ms`)
+      screen.getByText(
+        `Red: ${carrier.frequencyTenths / 10} Hz · ${carrier.amplitudePercent}% amplitude`
+      )
     ).toBeInTheDocument();
     expect(screen.getByText('Green: flat')).toBeInTheDocument();
     expect(screen.getByRole('slider', { name: 'Jammer frequency' })).toHaveValue('1');

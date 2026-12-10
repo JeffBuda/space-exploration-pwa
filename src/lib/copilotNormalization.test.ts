@@ -1,0 +1,157 @@
+/**
+ * Pure normalization and speech-act detection: polite framing, contractions,
+ * questions, suggestions, negations and conditionals. Regression tests cover
+ * every existing parser fixture phrase that still must parse.
+ */
+import { describe, it, expect } from 'vitest';
+import type { GameState } from '@/engine/gameStateMachine.types';
+import { buildCopilotState } from '@/test/copilotFixture';
+import { parseCopilotCommand } from './shipCopilotParser';
+import {
+  normalizeCopilotInput,
+  type NormalizedInput,
+  type SpeechAct,
+} from './copilotNormalization';
+
+function normalize(input: string): NormalizedInput {
+  return normalizeCopilotInput(input);
+}
+
+function parseOf(input: string, state: GameState = buildCopilotState()) {
+  return parseCopilotCommand(normalizeCopilotInput(input).normalized, state);
+}
+
+describe('normalization', () => {
+  it.each([
+    ["I'd like to go to Mars", 'go to mars'],
+    ['Could we travel to Mars?', 'travel to mars'],
+    ['Can you take me to Mars?', 'take me to mars'],
+    ['I want to mine iron', 'mine iron'],
+    ["Let's scan the system", 'scan the system'],
+    ['Would you mind scanning?', 'mind scanning'],
+    ['Please go ahead and scan', 'scan'],
+    ["I don't want to scan", 'i do not want to scan'],
+    ['Hey! please select Kepler-186', 'hey! select kepler-186'],
+  ])('%s normalizes to %s', (input, expected) => {
+    expect(normalize(input).normalized).toBe(expected);
+  });
+
+  it('strips stacked polite wrappers from the front', () => {
+    expect(normalize('Could you please scan the system').normalized).toBe('scan the system');
+  });
+
+  it('preserves the action, target and quantity of a command', () => {
+    expect(normalize('buy 5 recon probes please').normalized).toBe('buy 5 recon probes');
+    expect(normalize('sell 2 Fe at the market').normalized).toBe('sell 2 fe at the market');
+    expect(normalize('plot route to tesla').normalized).toBe('plot route to tesla');
+  });
+
+  it('preserves the original utterance', () => {
+    expect(normalize('Can I scan?').original).toBe('Can I scan?');
+  });
+});
+
+describe('speech act detection', () => {
+  it.each([
+    ['scan', 'COMMAND'],
+    ['select kepler-186', 'COMMAND'],
+    ['status', 'COMMAND'],
+    ['warp', 'COMMAND'],
+    ["Let's scan", 'COMMAND'],
+    ['let us mine iron', 'COMMAND'],
+    ["don't scan", 'NEGATED_COMMAND'],
+    ["Don't scan.", 'NEGATED_COMMAND'],
+    ["I don't want to scan.", 'NEGATED_COMMAND'],
+    ['Do not scan.', 'NEGATED_COMMAND'],
+    ['never scan', 'NEGATED_COMMAND'],
+    ['cant scan', 'NEGATED_COMMAND'],
+    ['will not scan', 'NEGATED_COMMAND'],
+    ['Can I scan?', 'QUESTION'],
+    ['Should I scan?', 'QUESTION'],
+    ['scan?', 'QUESTION'],
+    ['What is my energy?', 'QUESTION'],
+    ['If we scan, what happens?', 'CONDITIONAL'],
+    ['scan if we have energy', 'CONDITIONAL'],
+    ["Unless we're landed, scan", 'CONDITIONAL'],
+    ['Maybe we should scan', 'SUGGESTION'],
+    ['Perhaps scan the system', 'SUGGESTION'],
+    ['we could scan', 'SUGGESTION'],
+    ['maybe', 'SUGGESTION'],
+  ])('%s is a %s', (input, act) => {
+    expect(normalize(input).speechAct).toBe(act as SpeechAct);
+  });
+});
+
+describe('flags', () => {
+  it('sets negated, conditional and interrogative independently of the act', () => {
+    expect(normalize("don't scan?")).toMatchObject({
+      speechAct: 'NEGATED_COMMAND',
+      negated: true,
+      conditional: false,
+      interrogative: true,
+    });
+    expect(normalize('If we scan, what happens?')).toMatchObject({
+      speechAct: 'CONDITIONAL',
+      negated: false,
+      conditional: true,
+      interrogative: true,
+    });
+    expect(normalize('scan')).toMatchObject({
+      speechAct: 'COMMAND',
+      negated: false,
+      conditional: false,
+      interrogative: false,
+    });
+  });
+
+  it('is case-insensitive', () => {
+    expect(normalize("DON'T SCAN").speechAct).toBe('NEGATED_COMMAND');
+    expect(normalize('Can I Scan?').speechAct).toBe('QUESTION');
+    expect(normalize('SELECT Kepler-186').speechAct).toBe('COMMAND');
+  });
+
+  it('handles extra whitespace and punctuation', () => {
+    expect(normalize('  Do   NOT  scan  ').normalized).toBe('do not scan');
+    expect(normalize('scan!!!').normalized).toBe('scan');
+    expect(normalize('select kepler.').normalized).toBe('select kepler');
+  });
+});
+
+describe('negation safety', () => {
+  it('never turns a negated command into a positive command', () => {
+    for (const input of [
+      "don't scan",
+      'do not scan',
+      'never scan',
+      "i don't want to scan",
+      "don't, i mean, scan",
+    ]) {
+      const n = normalize(input);
+      expect(n.speechAct).toBe('NEGATED_COMMAND');
+      expect(n.negated).toBe(true);
+      expect(n.normalized).toMatch(/\b(not|never)\b/);
+    }
+  });
+
+  it('never strips a negation word as noise', () => {
+    expect(normalize("i don't want to scan").normalized).toContain('not');
+  });
+});
+
+describe('existing commands still parse after normalization', () => {
+  const state = buildCopilotState();
+
+  it.each([
+    ['select kepler-186', { kind: 'select', systemId: 'kepler-186' }],
+    ['mine iron', { kind: 'mine', symbol: 'Fe' }],
+    ['status', { kind: 'status' }],
+    ['warp', { kind: 'warp' }],
+    ['plot route to tesla', { kind: 'select', systemId: 'tesla' }],
+  ])('%s parses to the same command', (input, expected) => {
+    expect(parseOf(input, state)?.command).toEqual(expected);
+  });
+
+  it('treats an unrecognized normalized utterance as no command', () => {
+    expect(parseOf('hello there, nice weather')).toBeNull();
+  });
+});

@@ -666,7 +666,7 @@ test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
     await setSlider(page, 'Jammer frequency', JAMMER_CARRIER.frequencyHz);
     await expect(page.getByText('Frequency locked')).toBeVisible();
     await expect(panel).toBeVisible();
-    await setSlider(page, 'Jammer period', JAMMER_CARRIER.periodMs);
+    await setSlider(page, 'Jammer amplitude', JAMMER_CARRIER.amplitudePercent);
 
     await expect(page.getByText('Warp progress')).toBeVisible();
     await expect(panel).not.toBeVisible();

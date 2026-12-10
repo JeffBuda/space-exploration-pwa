@@ -1,7 +1,8 @@
 /** Leaf types shared by every arcade minigame (no imports, so every layer may use them). */
 
 /** Append-only: a saved run stores the value, so renaming or removing one needs a save migration. */
-export type MinigameKind = 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER' | 'SOLDIERING_CIRCUIT';
+export type MinigameKind =
+  'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER' | 'CORE_IGNITION' | 'SOLDIERING_CIRCUIT';
 
 /**
  * The situations the turn-based game interrupts itself for. The engine names a trigger, never a game:

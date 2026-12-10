@@ -1,0 +1,209 @@
+/**
+ * Catalog shape tests for `copilotIntentCatalog`. The catalog is declarative
+ * data only: these tests prove its ids, kinds, slots and classifications are
+ * self-consistent. Parser behavior itself is untouched by this file.
+ */
+import { describe, it, expect } from 'vitest';
+import type { CopilotCommand } from './copilotTypes';
+import { VERB_PHRASES } from './copilotVocabulary';
+import {
+  INTENTS,
+  intentOfId,
+  intentsForCommand,
+  readOnlyIntents,
+  mutatingIntents,
+  catalogCommandKinds,
+  exampleSlots,
+  type IntentDefinition,
+  type SemanticIntentId,
+} from './copilotIntentCatalog';
+
+/** Every command kind the parser can produce: verb-phrase kinds plus `buy_probe`, which the
+ * trade resolver constructs for "buy N <tier> probes" rather than listing as a verb. */
+const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>([
+  ...VERB_PHRASES.map(([, kind]) => kind),
+  // `buy_probe` is constructed by the trade resolver for probe purchases; no verb lists it.
+  'buy_probe',
+]);
+
+const READ_ONLY_IDS = [
+  'check_status',
+  'check_location',
+  'check_cargo',
+  'check_energy',
+  'check_probes',
+  'check_codex',
+  'check_objectives',
+  'check_help',
+  'inspect_location',
+  'export_transcript',
+  'download_transcript',
+] as const;
+
+const MUTATING_IDS = [
+  'navigate_to',
+  'deselect_route',
+  'route_undo',
+  'route_clear',
+  'route_save',
+  'engage_warp',
+  'abort_current_action',
+  'scan_current_area',
+  'orbit_body',
+  'land_on_body',
+  'take_off',
+  'mine_element',
+  'enter_spaceport',
+  'enter_market',
+  'buy_resource',
+  'sell_resource',
+  'buy_probes',
+  'launch_probe',
+] as const;
+
+/** Look up an intent, failing the test if the catalog is missing it. */
+function requiredIntent(id: SemanticIntentId): IntentDefinition {
+  const intent = intentOfId(id);
+  if (!intent) throw new Error(`catalog is missing intent "${id}"`);
+  return intent;
+}
+
+describe('catalog shape', () => {
+  it('declares unique ids', () => {
+    const ids = INTENTS.map((intent) => intent.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('gives every intent at least one non-empty example', () => {
+    for (const intent of INTENTS) {
+      expect(intent.examples.length).toBeGreaterThan(0);
+      for (const example of intent.examples) {
+        expect(example.trim().length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('maps every intent to a known parser command kind', () => {
+    for (const intent of INTENTS) {
+      expect(KNOWN_KINDS.has(intent.commandKind)).toBe(true);
+    }
+  });
+
+  it('represents every existing canonical command kind', () => {
+    const covered = new Set(INTENTS.map((intent) => intent.commandKind));
+    for (const kind of KNOWN_KINDS) {
+      expect(covered.has(kind)).toBe(true);
+    }
+  });
+
+  it('declares exactly the slots that appear as placeholders in examples', () => {
+    const problems: string[] = [];
+    for (const intent of INTENTS) {
+      const declared = new Set([...(intent.requiredSlots ?? []), ...(intent.optionalSlots ?? [])]);
+      for (const example of intent.examples) {
+        for (const slot of exampleSlots(example)) {
+          if (!declared.has(slot)) {
+            problems.push(`${intent.id} uses {${slot}} in "${example}" but does not declare it`);
+          }
+        }
+      }
+      for (const slot of declared) {
+        if (!intent.examples.some((example) => exampleSlots(example).includes(slot))) {
+          problems.push(`${intent.id} declares slot "${slot}" but no example uses it`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('declares at least one slot for every parameterized intent', () => {
+    for (const intent of INTENTS) {
+      const parameterized = intent.examples.some((example) => exampleSlots(example).length > 0);
+      if (parameterized) {
+        const declared = [...(intent.requiredSlots ?? []), ...(intent.optionalSlots ?? [])];
+        expect(declared.length).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
+describe('read-only versus mutating classification', () => {
+  it('classifies read queries as read-only', () => {
+    for (const id of READ_ONLY_IDS) {
+      const intent = intentOfId(id);
+      expect(intent).toBeDefined();
+      expect(intent?.readOnly).toBe(true);
+    }
+  });
+
+  it('classifies state-changing commands as mutating', () => {
+    for (const id of MUTATING_IDS) {
+      const intent = intentOfId(id);
+      expect(intent).toBeDefined();
+      expect(intent?.readOnly).toBe(false);
+    }
+  });
+
+  it('partitions every intent into exactly one of the two lists', () => {
+    const readOnly = readOnlyIntents();
+    const mutating = mutatingIntents();
+    expect(readOnly.length + mutating.length).toBe(INTENTS.length);
+    const readOnlyIds = new Set(readOnly.map((intent) => intent.id));
+    for (const intent of mutating) {
+      expect(readOnlyIds.has(intent.id)).toBe(false);
+    }
+  });
+});
+
+describe('ambiguous wording is not forced into one intent', () => {
+  it('keeps inspect_location and navigate_to as separate intents with different kinds', () => {
+    const inspect = intentOfId('inspect_location');
+    const navigate = intentOfId('navigate_to');
+    expect(inspect).toBeDefined();
+    expect(navigate).toBeDefined();
+    expect(inspect?.id).not.toBe(navigate?.id);
+    expect(inspect?.commandKind).toBe('info');
+    expect(navigate?.commandKind).toBe('select');
+  });
+
+  it('offers "check out" as inspect wording without collapsing navigation into it', () => {
+    const inspect = requiredIntent('inspect_location');
+    const navigate = requiredIntent('navigate_to');
+    expect(inspect.aliases).toContain('check out');
+    expect(navigate.examples).toContain('can we head over to {destination}');
+    expect(inspect.examples).not.toContain('can we head over to {destination}');
+  });
+});
+
+describe('lookups', () => {
+  it('finds an intent by id', () => {
+    expect(intentOfId('mine_element')?.commandKind).toBe('mine');
+    expect(intentOfId('buy_probes')?.commandKind).toBe('buy_probe');
+    expect(intentOfId('mine_element')?.requiredSlots).toEqual(['element']);
+  });
+
+  it('groups intents by command kind', () => {
+    expect(intentsForCommand('select').map((intent) => intent.id)).toEqual(['navigate_to']);
+    expect(intentsForCommand('buy').map((intent) => intent.id)).toEqual(['buy_resource']);
+    expect(intentsForCommand('bogus' as CopilotCommand['kind'])).toEqual([]);
+  });
+
+  it('lists every covered command kind exactly once', () => {
+    const kinds = catalogCommandKinds();
+    expect(new Set(kinds).size).toBe(kinds.length);
+    expect(kinds).toContain('export_file');
+  });
+
+  it('returns undefined for an unknown id; an alias is not an id', () => {
+    expect(intentOfId('no_such_intent')).toBeUndefined();
+    expect(intentOfId('scan')).toBeUndefined();
+  });
+});
+
+describe('example slots', () => {
+  it('extracts placeholders in order', () => {
+    expect(exampleSlots('buy {quantity} {element}')).toEqual(['quantity', 'element']);
+    expect(exampleSlots('status')).toEqual([]);
+    expect(exampleSlots('launch {tier} probe {direction}')).toEqual(['tier', 'direction']);
+  });
+});

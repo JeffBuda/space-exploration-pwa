@@ -1,8 +1,10 @@
 /** Leaf types for the Signal Jammer minigame. Frequency is in tenths of Hz so the sim is all integers. */
 
 export interface JammerWave {
+  /** Frequency in tenths of Hz. */
   readonly frequencyTenths: number;
-  readonly periodMs: number;
+  /** Wave height as a whole percent of full height. */
+  readonly amplitudePercent: number;
 }
 
 export interface JammerConfig {
@@ -27,5 +29,5 @@ export type JammerInput = JammerWave;
 /** Which axes of the jammer currently sit within tolerance of the carrier. */
 export interface JammerLocks {
   readonly frequency: boolean;
-  readonly period: boolean;
+  readonly amplitude: boolean;
 }
