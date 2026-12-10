@@ -1,6 +1,6 @@
 # Proposal: per-game golden hashes and decision ledgers
 
-**Status: owner decision, not implemented.** This proposal changes no check, no file format and no value. `DECISIONS.md` keeps its format, and `MINIGAME_GOLDEN_HASH` stays a single global constant.
+**Status: decided (D-060), implemented.** Option A and Option B are both adopted. Each game owns its golden hash in `golden.ts`, and its rows in `docs/starbot/decisions/minigames/<slug>.md`, numbered `MG-<FULL-SLUG>-NNN`. The global `MINIGAME_GOLDEN_HASH` is removed. The text below is the proposal as it was written.
 
 ## The problem left after the registry change
 
@@ -35,8 +35,8 @@ global:    fold(sorted IDs, per-game hashes)   (or no global value)
 
 Choose A first. The hash is the only shared line that a game PR must change, so A removes the one remaining conflict that needs a rerun. Choose B only if the global `D-NNN` counter causes trouble after A.
 
-## Questions for the owner
+## Decisions taken
 
-1. Keep one aggregate hash for the whole build, or accept per-game hashes only?
-2. Which ID scheme for game rows: the global `D-NNN` in per-game files, or a per-game prefix?
-3. Do the per-game files live in the slices (`golden.ts`), as Option A says, or in a separate golden folder?
+1. **Per-game hashes only.** The single hash goes; no aggregate value is kept.
+2. **A per-game prefix with the full slug**, `MG-<FULL-SLUG>-NNN`, so `MG-CARGO-SNAG-001` never collides with `MG-CORE-IGNITION-001`. The shared `D-NNN` stays for `DECISIONS.md`.
+3. **In the slices**: `src/minigames/<slug>/golden.ts`, next to the game it measures.

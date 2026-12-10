@@ -1,9 +1,8 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { MINIGAME_GOLDEN_HASH } from '@/lib/minigameGolden';
 import { buildFixture } from '@/lib/minigameFixtures';
-import { MINIGAME_DEFS } from '@/minigames';
+import { MINIGAME_DEFS, MINIGAME_GOLDEN_HASHES } from '@/minigames';
 
 const kind = process.env.RECORD_FIXTURE;
 
@@ -15,7 +14,7 @@ it.runIf(kind !== undefined)('records a fixture for the game named by RECORD_FIX
   mkdirSync(dir, { recursive: true });
   const file = buildFixture(
     { ...game, name: game.presentation?.title ?? game.kind },
-    MINIGAME_GOLDEN_HASH
+    MINIGAME_GOLDEN_HASHES[game.kind]
   );
   const path = join(dir, 'oracle-and-idle.json');
   writeFileSync(path, `${JSON.stringify(file, null, 2)}\n`);

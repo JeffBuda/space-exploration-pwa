@@ -1,22 +1,36 @@
 import { git } from './shared.mjs';
 
-export const GOLDEN_FILE = 'src/lib/minigameGolden.ts';
-export const DECISIONS_FILE = 'docs/starbot/DECISIONS.md';
+const SLICES_DIR = 'src/minigames/';
+const GOLDEN_FILE = /^src\/minigames\/([a-z0-9]+(?:-[a-z0-9]+)*)\/golden\.ts$/;
 
-const HASH_LINE = /^[+-]\s*export const MINIGAME_GOLDEN_HASH\b/m;
-const DECISION_ROW = /^\+\| D-\d+ /m;
+export const goldenFileOf = (slug) => `${SLICES_DIR}${slug}/golden.ts`;
+export const ledgerFileOf = (slug) => `docs/starbot/decisions/minigames/${slug}.md`;
+
+const HASH_LINE = /^[+-]export const [A-Z0-9_]+_GOLDEN_HASH\b/m;
+const LEDGER_ROW = /^\+\| MG-[A-Z0-9-]+-\d+ \|/m;
 
 export const goldenHashChanged = (diff) => HASH_LINE.test(diff);
-export const decisionRowAdded = (diff) => DECISION_ROW.test(diff);
+export const ledgerRowAdded = (diff) => LEDGER_ROW.test(diff);
 
-export function goldenProblems(goldenDiff, decisionsDiff) {
-  if (!goldenHashChanged(goldenDiff) || decisionRowAdded(decisionsDiff)) return [];
+/** The games whose golden hash a change of these files moves, by slug. */
+export function goldenSlugsOf(changedFiles) {
+  return changedFiles
+    .map((file) => GOLDEN_FILE.exec(file)?.[1])
+    .filter((slug) => slug !== undefined);
+}
+
+export function goldenProblems(slug, goldenDiff, ledgerDiff) {
+  if (!goldenHashChanged(goldenDiff) || ledgerRowAdded(ledgerDiff)) return [];
   return [
-    `MINIGAME_GOLDEN_HASH changed in ${GOLDEN_FILE} without a new decision row in ${DECISIONS_FILE}. Say why the verdicts changed.`,
+    `${goldenFileOf(slug)} changed its golden hash without a new row in ${ledgerFileOf(slug)}. Say why the verdicts changed.`,
   ];
 }
 
 export function runGoldenGuard({ base }) {
-  const diff = (file) => git(['diff', '-U0', `${base}...HEAD`, '--', file]);
-  return goldenProblems(diff(GOLDEN_FILE), diff(DECISIONS_FILE));
+  const range = `${base}...HEAD`;
+  const changed = git(['diff', '--name-only', '--no-renames', range]).split('\n').filter(Boolean);
+  const diff = (file) => git(['diff', '-U0', range, '--', file]);
+  return goldenSlugsOf(changed).flatMap((slug) =>
+    goldenProblems(slug, diff(goldenFileOf(slug)), diff(ledgerFileOf(slug)))
+  );
 }

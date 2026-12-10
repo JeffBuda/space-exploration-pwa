@@ -293,6 +293,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/minigames/cargo-snag/config.ts`
 - `src/minigames/cargo-snag/constants.ts`
 - `src/minigames/cargo-snag/def.ts`
+- `src/minigames/cargo-snag/golden.ts`
 - `src/minigames/cargo-snag/params.ts`
 - `src/minigames/cargo-snag/sim.ts`
 - `src/minigames/cargo-snag/solve.ts`
@@ -307,6 +308,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/minigames/core-ignition/config.ts`
 - `src/minigames/core-ignition/constants.ts`
 - `src/minigames/core-ignition/def.ts`
+- `src/minigames/core-ignition/golden.ts`
 - `src/minigames/core-ignition/oracle.ts`
 - `src/minigames/core-ignition/params.ts`
 - `src/minigames/core-ignition/sim.ts`
@@ -342,6 +344,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/minigames/mining-probe-lander/config.ts`
 - `src/minigames/mining-probe-lander/constants.ts`
 - `src/minigames/mining-probe-lander/def.ts`
+- `src/minigames/mining-probe-lander/golden.ts`
 - `src/minigames/mining-probe-lander/params.ts`
 - `src/minigames/mining-probe-lander/sim.ts`
 - `src/minigames/mining-probe-lander/types.ts`
@@ -359,6 +362,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/minigames/signal-jammer/config.ts`
 - `src/minigames/signal-jammer/constants.ts`
 - `src/minigames/signal-jammer/def.ts`
+- `src/minigames/signal-jammer/golden.ts`
 - `src/minigames/signal-jammer/params.ts`
 - `src/minigames/signal-jammer/sim.ts`
 - `src/minigames/signal-jammer/types.ts`
@@ -373,6 +377,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/minigames/soldiering-circuit/config.ts`
 - `src/minigames/soldiering-circuit/constants.ts`
 - `src/minigames/soldiering-circuit/def.ts`
+- `src/minigames/soldiering-circuit/golden.ts`
 - `src/minigames/soldiering-circuit/params.ts`
 - `src/minigames/soldiering-circuit/plan.ts`
 - `src/minigames/soldiering-circuit/puzzle.ts`

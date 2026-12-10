@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decisionRowFor, namesFor, renderGame } from './newMinigame.mjs';
+import { ledgerFor, namesFor, renderGame } from './newMinigame.mjs';
 
 const names = namesFor('BEACON_TAP', 'Beacon Tap');
 
@@ -31,6 +31,7 @@ describe('renderGame', () => {
       'src/minigames/beacon-tap/config.ts',
       'src/minigames/beacon-tap/constants.ts',
       'src/minigames/beacon-tap/def.ts',
+      'src/minigames/beacon-tap/golden.ts',
       'src/minigames/beacon-tap/params.ts',
       'src/minigames/beacon-tap/sim.test.ts',
       'src/minigames/beacon-tap/sim.ts',
@@ -50,19 +51,23 @@ describe('renderGame', () => {
   });
 
   it('names the game by its id where the registry looks for it', () => {
-    expect(files['src/minigames/beacon-tap/def.ts']).toContain(
-      "kind: '__ID__'".replace('__ID__', 'BEACON_TAP')
-    );
+    expect(files['src/minigames/beacon-tap/def.ts']).toContain("kind: 'BEACON_TAP'");
     expect(files['src/stories/03-Minigames/BeaconTap.stories.tsx']).toContain(
       "sandboxStories('BEACON_TAP')"
     );
   });
+
+  it('starts the game with its own golden hash, not a shared one', () => {
+    expect(files['src/minigames/beacon-tap/golden.ts']).toContain(
+      "export const BEACON_TAP_GOLDEN_HASH = '00000000';"
+    );
+  });
 });
 
-describe('decisionRowFor', () => {
-  it('names the game and the ID it was given', () => {
-    expect(decisionRowFor(names, 'D-058', '2027-01-02')).toMatch(
-      /^\| D-058 \| 2027-01-02 \| The minigame golden hash was re-recorded because Beacon Tap \(BEACON_TAP\) joined/
+describe('ledgerFor', () => {
+  it('opens the ledger with a row numbered by the game prefix', () => {
+    expect(ledgerFor(names, '2027-01-02')).toContain(
+      '| MG-BEACON-TAP-001 | 2027-01-02 | Beacon Tap (BEACON_TAP) joined the list'
     );
   });
 });

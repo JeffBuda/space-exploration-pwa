@@ -2,13 +2,15 @@
 /**
  * `npm run new:minigame -- <ID> ["Title"]` scaffolds a playable minigame (a tap-the-beacon starter)
  * with its slice, tests, fixture and story. It then runs `npm run minigames:sync`, which adds the
- * game to the generated registry, records the fixture and the golden hash, and appends the
- * decision row. The result passes `npm run minigames:check` with no hand edit.
+ * game to the generated registry, records the fixture and the game's golden hash in its slice.
+ * The game's ledger (its own decision log) is written here too, with its first row. The result
+ * passes `npm run minigames:check` with no hand edit.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PRETTIER_BIN, runNode, syncMinigames } from './minigameSync.mjs';
+import { ledgerPrefix } from './decisionIds.mjs';
+import { ledgerOf, PRETTIER_BIN, runNode, syncMinigames } from './minigameSync.mjs';
 
 const ID_PATTERN = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/;
 
@@ -168,6 +170,9 @@ export const __ID___SIM: MinigameSim<__P__Config, __P__SimState, __P__Input> = {
   decodeInput: (raw) => (raw.length === 1 && raw[0] === 1 ? 'TAP' : null),
   encodeInput: () => [1],
 };
+`,
+  'golden.ts': `/** The golden hash of __TITLE__ on the shared probe set; written by npm run minigames:sync. */
+export const __ID___GOLDEN_HASH = '00000000';
 `,
   'def.ts': `/** __TITLE__'s binding into the minigame framework. */
 import type { GameState } from '@/engine/gameStateMachine.types';
@@ -448,9 +453,19 @@ const write = (path, text) => {
   writeFileSync(path, text);
 };
 
-/** The decision row for a new game. `id` is the next free ID (see scripts/decisionIds.mjs). */
-export function decisionRowFor(names, id, date) {
-  return `| ${id} | ${date} | The minigame golden hash was re-recorded because ${names.TITLE} (${names.ID}) joined the list. | A new game adds its verdicts to the probe set, so the hash changes once, by design. |`;
+/** The game's ledger: its own decision log, numbered with its prefix (see docs/starbot/README.md). */
+export function ledgerFor(names, date) {
+  const id = `${ledgerPrefix(names.SLUG)}-001`;
+  return [
+    `# ${names.TITLE}: decisions`,
+    '',
+    "Decisions for this game. Rows are append-only, and each row is numbered by this game's prefix.",
+    '',
+    '| ID | Date | Decision | Why |',
+    '| --- | --- | --- | --- |',
+    `| ${id} | ${date} | ${names.TITLE} (${names.ID}) joined the list, and its golden hash is recorded in its slice. | A new game adds its verdicts to the probe set. Its golden hash is its own, so no other game changes. |`,
+    '',
+  ].join('\n');
 }
 
 async function main(argv) {
@@ -458,15 +473,15 @@ async function main(argv) {
   if (!id) throw new Error('usage: npm run new:minigame -- <ID> ["Title"]');
   const names = namesFor(id, title);
   const files = renderGame(names);
-  const clash = Object.keys(files).filter((path) => existsSync(path));
+  const ledger = ledgerOf(names.SLUG);
+  const clash = [...Object.keys(files), ledger].filter((path) => existsSync(path));
   if (clash.length > 0) throw new Error(`already exists: ${clash.join(', ')}`);
   Object.entries(files).forEach(([path, text]) => {
     write(path, text);
   });
   const date = new Date().toISOString().slice(0, 10);
-  await syncMinigames({
-    newGame: { id, decisionRow: (decisionId) => decisionRowFor(names, decisionId, date) },
-  });
+  write(ledger, ledgerFor(names, date));
+  await syncMinigames({ newGame: { id } });
   runNode(PRETTIER_BIN, ['--write', `src/minigames/${names.SLUG}`, 'src/stories/03-Minigames']);
   process.stdout.write(
     `Created ${id}. Run \`npm run minigames:check\`, then replace the starter rules.\n`

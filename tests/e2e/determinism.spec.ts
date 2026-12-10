@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { build } from 'vite';
-import { MINIGAME_GOLDEN_HASH } from '../../src/lib/minigameGolden';
+import type { minigameGoldens } from '../../src/game/minigameGolden';
+import { MINIGAME_GOLDEN_HASHES } from '../../src/minigames';
 
 /** Bundles the probe for the browser, so the very same sim code runs in each engine. */
 async function bundleProbe(): Promise<string> {
@@ -30,11 +31,12 @@ test.describe('minigame determinism across JS engines', () => {
   test('the sims give the recorded verdicts in this browser engine', async ({ page }) => {
     await page.goto('about:blank');
     await page.addScriptTag({ content: await bundleProbe() });
-    const hash = await page.evaluate(() => {
-      const probe = (window as unknown as { MinigameProbe: { minigameGolden: () => string } })
-        .MinigameProbe;
-      return probe.minigameGolden();
+    const goldens = await page.evaluate(() => {
+      const probe = (
+        window as unknown as { MinigameProbe: { minigameGoldens: typeof minigameGoldens } }
+      ).MinigameProbe;
+      return probe.minigameGoldens();
     });
-    expect(hash).toBe(MINIGAME_GOLDEN_HASH);
+    expect(goldens).toEqual(MINIGAME_GOLDEN_HASHES);
   });
 });

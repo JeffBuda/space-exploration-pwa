@@ -1,0 +1,7 @@
+# Mining Probe Lander: decisions
+
+Decisions for this game. Rows are append-only, and each row is numbered by this game's prefix.
+
+| ID                         | Date       | Decision                                                                                                                                                                                                                       | Why                                                                                                                                                                       |
+| -------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MG-MINING-PROBE-LANDER-001 | 2026-12-10 | The golden hash moved from the shared `MINIGAME_GOLDEN_HASH` to this game's `golden.ts`, which `npm run minigames:sync` records. Its verdicts did not change. The shared line and its row in DECISIONS.md are retired (D-060). | A game's golden change now touches only its own files, so two games' PRs no longer conflict on one line. Earlier verdict rows stay in DECISIONS.md, which is append-only. |

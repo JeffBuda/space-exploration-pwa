@@ -21,6 +21,7 @@ export const REGISTRY_FILES = {
 
 const BINDING_EXPORT = /^export const (\w+_BINDING)\b/m;
 const UI_EXPORT = /^export const (\w+_UI)\b/m;
+const GOLDEN_EXPORT = /^export const (\w+_GOLDEN_HASH)\b/m;
 const SOURCE_FILE = /\.tsx?$/;
 const TEST_FILE = /\.test\.tsx?$/;
 
@@ -29,22 +30,25 @@ export const idOfSlug = (slug) => slug.replaceAll('-', '_').toUpperCase();
 const byId = (a, b) => (a.id < b.id ? -1 : Number(a.id > b.id));
 
 /**
- * One game from the source of its folder: `defSource` is `def.ts`, `uiFiles` are the `ui/`
- * files as `{ name, source }` (name without extension). The binding and the UI are found by
- * their export names, so a file name such as `landerUi` needs no special case.
+ * One game from the source of its folder: `defSource` is `def.ts`, `goldenSource` is `golden.ts`,
+ * `uiFiles` are the `ui/` files as `{ name, source }` (name without extension). The binding, the
+ * UI and the golden hash are found by their export names, so a file name such as `landerUi` needs
+ * no special case.
  */
-export function gameFromSources({ slug, defSource, uiFiles }) {
+export function gameFromSources({ slug, defSource, goldenSource, uiFiles }) {
   const id = idOfSlug(slug);
   if (!defSource.includes(`kind: '${id}'`)) {
     throw new Error(`${slug}/def.ts must declare kind: '${id}'`);
   }
   const binding = BINDING_EXPORT.exec(defSource)?.[1];
   if (binding === undefined) throw new Error(`${slug}/def.ts exports no *_BINDING`);
+  const golden = GOLDEN_EXPORT.exec(goldenSource)?.[1];
+  if (golden === undefined) throw new Error(`${slug}/golden.ts exports no *_GOLDEN_HASH`);
   const ui = uiFiles
     .map((file) => ({ module: file.name, exportName: UI_EXPORT.exec(file.source)?.[1] }))
     .find((candidate) => candidate.exportName !== undefined);
   if (ui === undefined) throw new Error(`${slug}/ui exports no *_UI`);
-  return { id, slug, binding, uiModule: ui.module, uiExport: ui.exportName };
+  return { id, slug, binding, golden, uiModule: ui.module, uiExport: ui.exportName };
 }
 
 function uiFilesOf(dir) {
@@ -67,6 +71,7 @@ export function discoverGames(root = '.') {
       gameFromSources({
         slug: entry.name,
         defSource: readText(path.join(dir, entry.name, 'def.ts')),
+        goldenSource: readText(path.join(dir, entry.name, 'golden.ts')),
         uiFiles: uiFilesOf(path.join(dir, entry.name, 'ui')),
       })
     )
@@ -85,13 +90,22 @@ export function renderKinds(games) {
 
 export function renderImports(games) {
   return requireGames(games)
-    .map((game) => `import { ${game.binding} } from '@/minigames/${game.slug}/def';`)
+    .flatMap((game) => [
+      `import { ${game.binding} } from '@/minigames/${game.slug}/def';`,
+      `import { ${game.golden} } from '@/minigames/${game.slug}/golden';`,
+    ])
     .join('\n');
 }
 
 export function renderDefs(games) {
   return requireGames(games)
     .map((game) => `  ${game.id}: ${game.binding},`)
+    .join('\n');
+}
+
+export function renderGoldens(games) {
+  return requireGames(games)
+    .map((game) => `  ${game.id}: ${game.golden},`)
     .join('\n');
 }
 
@@ -119,9 +133,13 @@ export function spliceBlock(source, name, body) {
 /** The three files with their generated blocks rewritten, before formatting. */
 export function generateRegistry(sources, games) {
   const index = spliceBlock(
-    spliceBlock(sources[REGISTRY_FILES.index], 'MINIGAME_IMPORTS', renderImports(games)),
-    'MINIGAME_DEFS',
-    renderDefs(games)
+    spliceBlock(
+      spliceBlock(sources[REGISTRY_FILES.index], 'MINIGAME_IMPORTS', renderImports(games)),
+      'MINIGAME_DEFS',
+      renderDefs(games)
+    ),
+    'MINIGAME_GOLDENS',
+    renderGoldens(games)
   );
   return {
     [REGISTRY_FILES.kinds]: spliceBlock(

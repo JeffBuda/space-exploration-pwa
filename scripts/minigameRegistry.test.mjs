@@ -9,6 +9,7 @@ import {
   generateRegistry,
   idOfSlug,
   registryProblems,
+  renderGoldens,
   renderKinds,
   REGISTRY_FILES,
   spliceBlock,
@@ -18,12 +19,14 @@ import {
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 
 const DEF = (id, binding) => `export const ${binding} = bindMinigame({\n  kind: '${id}',\n});\n`;
-const UI = (name, exportName) => `export const ${exportName} = createMinigameUi(VIEW, {});\n`;
+const GOLDEN = (id) => `export const ${id}_GOLDEN_HASH = '00000000';\n`;
+const UI = (exportName) => `export const ${exportName} = createMinigameUi(VIEW, {});\n`;
 
 const game = (id, binding, uiModule, uiExport) => ({
   id,
   slug: id.toLowerCase().replaceAll('_', '-'),
   binding,
+  golden: `${id}_GOLDEN_HASH`,
   uiModule,
   uiExport,
 });
@@ -37,20 +40,23 @@ describe('idOfSlug', () => {
 describe('gameFromSources', () => {
   const uiFiles = [
     { name: 'landerView', source: 'export function view() {}' },
-    { name: 'landerUi', source: UI('landerUi', 'LANDER_UI') },
+    { name: 'landerUi', source: UI('LANDER_UI') },
   ];
+  const goldenSource = GOLDEN('MINING_PROBE_LANDER');
 
-  it('finds the binding and the UI by their export names, not by file name', () => {
+  it('finds the binding, the golden hash and the UI by their export names, not by file name', () => {
     expect(
       gameFromSources({
         slug: 'mining-probe-lander',
         defSource: `kind: 'MINING_PROBE_LANDER',\n${DEF('MINING_PROBE_LANDER', 'LANDER_BINDING')}`,
+        goldenSource,
         uiFiles,
       })
     ).toEqual({
       id: 'MINING_PROBE_LANDER',
       slug: 'mining-probe-lander',
       binding: 'LANDER_BINDING',
+      golden: 'MINING_PROBE_LANDER_GOLDEN_HASH',
       uiModule: 'landerUi',
       uiExport: 'LANDER_UI',
     });
@@ -58,14 +64,35 @@ describe('gameFromSources', () => {
 
   it('refuses a def whose kind does not match its folder', () => {
     expect(() =>
-      gameFromSources({ slug: 'cargo-snag', defSource: "kind: 'CARGO_SNAP';", uiFiles })
+      gameFromSources({
+        slug: 'cargo-snag',
+        defSource: "kind: 'CARGO_SNAP';",
+        goldenSource,
+        uiFiles,
+      })
     ).toThrow(/must declare kind: 'CARGO_SNAG'/);
   });
 
   it('refuses a def with no binding export', () => {
     expect(() =>
-      gameFromSources({ slug: 'cargo-snag', defSource: "kind: 'CARGO_SNAG';", uiFiles })
+      gameFromSources({
+        slug: 'cargo-snag',
+        defSource: "kind: 'CARGO_SNAG';",
+        goldenSource,
+        uiFiles,
+      })
     ).toThrow(/no \*_BINDING/);
+  });
+
+  it('refuses a slice with no golden hash', () => {
+    expect(() =>
+      gameFromSources({
+        slug: 'cargo-snag',
+        defSource: `kind: 'CARGO_SNAG';\n${DEF('CARGO_SNAG', 'CARGO_SNAG_BINDING')}`,
+        goldenSource: 'export const x = 1;',
+        uiFiles,
+      })
+    ).toThrow(/no \*_GOLDEN_HASH/);
   });
 
   it('refuses a folder with no UI export', () => {
@@ -73,6 +100,7 @@ describe('gameFromSources', () => {
       gameFromSources({
         slug: 'cargo-snag',
         defSource: `kind: 'CARGO_SNAG';\n${DEF('CARGO_SNAG', 'CARGO_SNAG_BINDING')}`,
+        goldenSource: GOLDEN('CARGO_SNAG'),
         uiFiles: [{ name: 'view', source: 'export const x = 1;' }],
       })
     ).toThrow(/no \*_UI/);
@@ -88,6 +116,12 @@ describe('rendering', () => {
   it('renders the kind union one member per line', () => {
     expect(renderKinds(games)).toBe(
       "export type MinigameKind =\n  | 'ALPHA_GAME'\n  | 'BETA_GAME';"
+    );
+  });
+
+  it('renders each game golden hash entry', () => {
+    expect(renderGoldens(games)).toBe(
+      '  ALPHA_GAME: ALPHA_GAME_GOLDEN_HASH,\n  BETA_GAME: BETA_GAME_GOLDEN_HASH,'
     );
   });
 
@@ -124,14 +158,16 @@ describe('a registry on disk', () => {
   write(REGISTRY_FILES.kinds, `export type MinigameKind = 'STALE';\n${block('MINIGAME_KINDS')}`);
   write(
     REGISTRY_FILES.index,
-    `${block('MINIGAME_IMPORTS')}export const MINIGAME_DEFS = {\n${block('MINIGAME_DEFS')}};\n`
+    `${block('MINIGAME_IMPORTS')}export const MINIGAME_DEFS = {\n${block('MINIGAME_DEFS')}};\n` +
+      `export const MINIGAME_GOLDEN_HASHES = {\n${block('MINIGAME_GOLDENS')}};\n`
   );
   write(REGISTRY_FILES.ui, `export const MINIGAME_UIS = {\n${block('MINIGAME_UIS')}};\n`);
   write(
     'src/minigames/beta-game/def.ts',
     `kind: 'BETA_GAME';\n${DEF('BETA_GAME', 'BETA_GAME_BINDING')}`
   );
-  write('src/minigames/beta-game/ui/betaUi.ts', UI('betaUi', 'BETA_GAME_UI'));
+  write('src/minigames/beta-game/golden.ts', GOLDEN('BETA_GAME'));
+  write('src/minigames/beta-game/ui/betaUi.ts', UI('BETA_GAME_UI'));
   write('src/minigames/beta-game/ui/betaUi.test.ts', 'export const NOT_A_UI = 1;');
   write('src/minigames/host/README.md', 'the shell, not a game');
 
@@ -145,6 +181,9 @@ describe('a registry on disk', () => {
     expect(await registryProblems(root)).toEqual([]);
     expect(readFileSync(path.join(root, REGISTRY_FILES.kinds), 'utf8')).toContain(
       "export type MinigameKind = 'BETA_GAME';"
+    );
+    expect(readFileSync(path.join(root, REGISTRY_FILES.index), 'utf8')).toContain(
+      "import { BETA_GAME_GOLDEN_HASH } from '@/minigames/beta-game/golden';"
     );
   });
 
@@ -161,9 +200,12 @@ describe('a registry on disk', () => {
 describe('generateRegistry', () => {
   it('writes every generated block from the same game list', () => {
     const sources = {
-      [REGISTRY_FILES.kinds]: `${'// BEGIN GENERATED: MINIGAME_KINDS\n// END GENERATED: MINIGAME_KINDS'}`,
+      [REGISTRY_FILES.kinds]:
+        '// BEGIN GENERATED: MINIGAME_KINDS\n// END GENERATED: MINIGAME_KINDS',
       [REGISTRY_FILES.index]:
-        '// BEGIN GENERATED: MINIGAME_IMPORTS\n// END GENERATED: MINIGAME_IMPORTS\n// BEGIN GENERATED: MINIGAME_DEFS\n// END GENERATED: MINIGAME_DEFS',
+        '// BEGIN GENERATED: MINIGAME_IMPORTS\n// END GENERATED: MINIGAME_IMPORTS\n' +
+        '// BEGIN GENERATED: MINIGAME_DEFS\n// END GENERATED: MINIGAME_DEFS\n' +
+        '// BEGIN GENERATED: MINIGAME_GOLDENS\n// END GENERATED: MINIGAME_GOLDENS',
       [REGISTRY_FILES.ui]: '// BEGIN GENERATED: MINIGAME_UIS\n// END GENERATED: MINIGAME_UIS',
     };
     const games = [game('ALPHA_GAME', 'ALPHA_GAME_BINDING', 'alphaUi', 'ALPHA_GAME_UI')];
@@ -171,7 +213,11 @@ describe('generateRegistry', () => {
     expect(out[REGISTRY_FILES.index]).toContain(
       "import { ALPHA_GAME_BINDING } from '@/minigames/alpha-game/def';"
     );
+    expect(out[REGISTRY_FILES.index]).toContain(
+      "import { ALPHA_GAME_GOLDEN_HASH } from '@/minigames/alpha-game/golden';"
+    );
     expect(out[REGISTRY_FILES.index]).toContain('  ALPHA_GAME: ALPHA_GAME_BINDING,');
+    expect(out[REGISTRY_FILES.index]).toContain('  ALPHA_GAME: ALPHA_GAME_GOLDEN_HASH,');
     expect(out[REGISTRY_FILES.ui]).toContain("import('@/minigames/alpha-game/ui/alphaUi')");
   });
 });

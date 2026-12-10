@@ -24,10 +24,10 @@ The engine names a situation (a trigger), never a game. A def lists the triggers
 ## Add a game
 
 1. Pick an id in UPPER_SNAKE_CASE with at least two words, for example `SOLAR_FLARE_DODGE`.
-2. `npm run new:minigame -- <ID> "<Title>"`. In about 6 seconds it writes a working starter game (slice, tests, story, fixture), then runs `npm run minigames:sync`: the registry lines are regenerated from the folders, the fixture is recorded, `MINIGAME_GOLDEN_HASH` is re-recorded and the decision row takes the next free ID.
+2. `npm run new:minigame -- <ID> "<Title>"`. In about 6 seconds it writes a working starter game (slice, tests, story, fixture), then runs `npm run minigames:sync`: the registry lines are regenerated from the folders, the fixture is recorded, the game's golden hash is written to its own `golden.ts`, and its ledger `docs/starbot/decisions/minigames/<slug>.md` is opened with its first row.
 3. `npm run minigames:check` (about 30 seconds: lint, layering, the contract suite over every game). It must pass before you change anything, and after every file you change.
 4. Replace the starter rules one file at a time: types and constants, then the sim and its tests, then the oracle (`solve`), then the UI. Copy the nearest exemplar below.
-5. When a rule change alters a verdict, bump `simRevision` in the def, re-record the fixture with `RECORD_FIXTURE=<ID> npx vitest run src/minigames/fixtures.record.test.ts`, run `npm run minigames:sync` to re-record the golden hash, and add a decision row.
+5. When a rule change alters a verdict, bump `simRevision` in the def, re-record the fixture with `RECORD_FIXTURE=<ID> npx vitest run src/minigames/fixtures.record.test.ts`, run `npm run minigames:sync` to re-record the golden hash in the slice, and add a row to the game's ledger.
 6. Run the checklist in `CLAUDE.md` (`npm run verify`), then add a human playtest note to the PR: touch ergonomics and readability at 390 px, which no check can judge.
 
 ## What a slice holds
@@ -52,30 +52,31 @@ A story goes in `src/stories/03-Minigames/<PascalName>.stories.tsx` (`sandboxSto
 - **Isolation**: a slice never imports another game, the reducer or `src/game`; only `src/minigames/index.ts` and `ui.index.ts` name a game; the engine never imports a game.
 - **Contract suite** (`src/test/minigameContract.ts`, run over every registered game): determinism, terminal state absorbs, the sim ends by `maxSteps`, the codec survives junk input, the log fits the budget, the oracle wins every sampled key at every parameter corner.
 - **UI**: elemental components only (`@/components/elements/*`), no raw `<button>`, no `setInterval` or `requestAnimationFrame` in a component (use `fixedStepLoop` and `useMinigameRunner`), no ad-hoc timers.
-- **Golden hash**: `MINIGAME_GOLDEN_HASH` changes whenever a verdict changes, and when the registry order changes. It needs a new decision row in the same PR.
+- **Golden hash**: each game has its own `golden.ts` (`<ID>_GOLDEN_HASH`), which changes whenever one of that game's verdicts changes. The change needs a new row in that game's ledger in the same PR. A game's hash does not move when another game changes.
 - **Slow suites**: a `*.slow.test.ts` file runs only with `RUN_SLOW_TESTS=1`. CI and `npm run verify` set it for a change to non-test files under `src/engine/`.
 - **Budgets**: replay time per key, save size, bundle size per game chunk, diff coverage of 85%.
 - **Accessibility**: the assist is on offer from the first frame; the game is keyboard operable; a canvas has a polite live region updating at a bounded rate; honor `prefers-reduced-motion`; no flashing above three per second; touch targets at least 44 px. Storybook axe and the geometry specs cover part of this; the playtest covers the rest.
 
 ## Shared files
 
-Five files are shared by every game. The game lines in them are generated from the folders under `src/minigames/` (`scripts/minigameRegistry.mjs`), sorted by ID with one member per line:
+Three registry files are shared by every game. The game lines in them are generated from the folders under `src/minigames/` (`scripts/minigameRegistry.mjs`), sorted by ID with one member per line. `DECISIONS.md` is shared too, but only for owner decisions:
 
-| File                                     | Generated                                                      | Written by hand         |
-| ---------------------------------------- | -------------------------------------------------------------- | ----------------------- |
-| `src/engine/minigames/minigame.types.ts` | the `MinigameKind` union, between the `MINIGAME_KINDS` markers | the rest of the file    |
-| `src/minigames/index.ts`                 | the imports and the `MINIGAME_DEFS` entries, between markers   | the header and the type |
-| `src/minigames/ui.index.ts`              | the `MINIGAME_UIS` entries, between the `MINIGAME_UIS` markers | the re-export           |
-| `src/lib/minigameGolden.ts`              | the `MINIGAME_GOLDEN_HASH` line                                | the rest                |
-| `docs/starbot/DECISIONS.md`              | nothing: rows are appended, see the rule below                 | the rows                |
+| File                                     | Generated                                                                        | Written by hand                                  |
+| ---------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `src/engine/minigames/minigame.types.ts` | the `MinigameKind` union, between the `MINIGAME_KINDS` markers                   | the rest of the file                             |
+| `src/minigames/index.ts`                 | the imports, the `MINIGAME_DEFS` and `MINIGAME_GOLDENS` entries, between markers | the header and the type                          |
+| `src/minigames/ui.index.ts`              | the `MINIGAME_UIS` entries, between the `MINIGAME_UIS` markers                   | the re-export                                    |
+| `docs/starbot/DECISIONS.md`              | nothing: rows are appended, see the rule below                                   | the shared rows (an owner change, not a game PR) |
+
+Each game owns its golden hash (`src/minigames/<slug>/golden.ts`) and its ledger (`docs/starbot/decisions/minigames/<slug>.md`). No game shares them, so two game PRs never edit the same line.
 
 Rules:
 
 - Shared lines come only from `npm run minigames:sync`. Never hand-edit, reorder or reformat a generated line. `npm run guards` fails while a generated block is stale.
-- Run `git fetch origin` and merge `origin/main` before you recompute the golden hash or take a decision ID. `minigames:sync` fetches `origin/main` itself.
-- A decision ID is one more than the highest ID on `origin/main` or in your file (`scripts/decisionIds.mjs`). If another branch took your ID on main, `minigames:sync` renumbers your row. `DECISIONS.md` is rebuilt as `origin/main` plus your new rows, so only rows may change there.
+- Run `git fetch origin` and merge `origin/main` before you recompute a golden hash or take a decision ID. `minigames:sync` fetches `origin/main` itself.
+- A ledger row ID is `MG-<FULL-SLUG>-NNN`, for example `MG-CARGO-SNAG-001`: one more than the highest in that ledger on `origin/main` or in your file (`scripts/decisionIds.mjs`). A shared `D-NNN` ID works the same way. If another branch took your ID on main, `minigames:sync` renumbers your row. Each file is rebuilt as `origin/main` plus your new rows, so only rows may change there.
 - Merge with `git merge origin/main`, never a rebase or a force-push. On a conflict in one of the shared files, take your version (`git checkout --ours -- <file>`), run `npm run minigames:sync`, then run `npm run verify` and commit. If main changed a line outside a generated block, put that line back by hand.
-- The golden hash folds in the registry order, so a new game, or a reorder, changes it. A decision row must say why.
+- A golden change needs a row that says why the verdicts changed. The row goes in the game's own ledger, not in `DECISIONS.md`.
 
 ## Scope of a game PR
 
@@ -83,8 +84,10 @@ Outsourced work uses a branch named `game/<slug>`. The scope guard (`scripts/gua
 
 - `src/minigames/<slug>/**` and `src/stories/03-Minigames/<PascalName>.*`;
 - the generated lines for that game in the three registry files (`minigame.types.ts`, `index.ts`, `ui.index.ts`), as `npm run minigames:sync` writes them;
-- the golden hash line in `src/lib/minigameGolden.ts` and a new row in `docs/starbot/DECISIONS.md`;
+- its ledger `docs/starbot/decisions/minigames/<slug>.md`, which may only gain rows (a new game creates it);
 - `docs/CODEBASE_SNAPSHOT.md`.
+
+`DECISIONS.md` and every other game's files are out of scope for a game PR.
 
 Everything else is out of scope: the kit, the host, the engine, shared tests, scripts, lint, depcruise and ratchet config, `package.json`, CI, another game, and a def's `triggers`. If the game cannot be built inside that scope, **stop and report what you need and why**; do not edit it. Never change a check to make it pass: the guards run from the base branch, so such an edit fails the PR. An owner PR that changes a game together with the shell uses a `shell/` branch.
 
@@ -97,7 +100,7 @@ Everything else is out of scope: the kit, the host, the engine, shared tests, sc
 | `fixedStepLoop` and `useMinigameRunner` for timing                         | A `setInterval` or `requestAnimationFrame` in a component              |
 | A pure view helper (`jammerView`, `landerView`) for what the painter draws | `Math.sin` or floats in a helper or binding: use integer math          |
 | `ActionButton` and the other elemental components                          | A raw `<button>` in a minigame screen                                  |
-| `Math.floor` credits, `createScopedRng` for chance                         | Editing `MINIGAME_GOLDEN_HASH` by hand to turn red green               |
+| `Math.floor` credits, `createScopedRng` for chance                         | Editing the game's `<ID>_GOLDEN_HASH` by hand to turn red green        |
 
 ## Play and tune in Storybook
 

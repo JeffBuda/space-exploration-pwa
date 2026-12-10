@@ -1,10 +1,9 @@
 /** Where finished attempts are kept and how they are exported: the log ring, wired to the games' judges. */
 import type { MinigameKind, MinigameTuning } from '@/engine/minigames/minigame.types';
 import { resolveParams } from '@/engine/minigames/params';
-import { MINIGAME_DEFS } from '@/minigames';
+import { MINIGAME_DEFS, MINIGAME_GOLDEN_HASHES } from '@/minigames';
 import type { MinigameLogSink } from '@/minigames/host/hostTypes';
 import { readDeviceInfo } from '@/lib/deviceInfo';
-import { MINIGAME_GOLDEN_HASH } from '@/lib/minigameGolden';
 import {
   buildMinigameLogExport,
   minigameExportFileName,
@@ -50,7 +49,7 @@ export async function prepareMinigameLogExport(
   const overrides = tuning[kind] ?? {};
   const body = buildMinigameLogExport({
     exportedAt,
-    goldenHash: MINIGAME_GOLDEN_HASH,
+    goldenHash: MINIGAME_GOLDEN_HASHES[kind],
     device: device(),
     game: { id: kind, name, simRevision: binding.simRevision },
     defaults: binding.defaultParams,
