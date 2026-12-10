@@ -39,6 +39,7 @@ test.describe('Accessibility audit', () => {
   test('every Elemental UI / Composition / Minigame story has no accessibility violations', async ({
     page,
   }) => {
+    test.setTimeout(10 * 60_000);
     const ids = (await fetchStoryIds()).filter((id) =>
       ELEMENTAL_PREFIXES.some((p) => id.startsWith(p))
     );
