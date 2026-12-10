@@ -91,3 +91,19 @@ Safety rules have no waiver. A question, suggestion, negation, or condition must
 Other rows follow a ratchet. A failing row that is not listed fails the test. A listed row that passes also fails the test, so its entry must go.
 
 Run it with `npx vitest run src/test/nlu/nluBenchmark.test.ts`.
+
+## NLU review workflow (PR 9)
+
+A maintainer writes utterances by hand, and the review tool scores them with the same pipeline. It runs offline. It adds no runtime code and no model. It lives in `src/test/nlu/review/`.
+
+- Input: a JSONL file with one utterance per line. `input` and `expectedIntent` are required. `expectedIntent` is a catalog intent id, `clarify`, `unsupported`, or `none`. `none` means a question, suggestion, negation, or condition: only the safety rules apply.
+- Optional fields: `id`, `expectedSpeechAct`, `expectedEntities`, `scenario` (default `hub-sol`), `after`, and `notes`. A field the format does not define fails the file.
+- Run it with `npm run nlu:review -- <reviews.jsonl> [report.md]`. The report defaults to `artifacts/nlu-review/report.md`, which git ignores.
+- The report starts with the safety counts. It then lists unrecognized paraphrases, missing entity patterns, conflicting labels, and unsafe negation or condition cases. Each group shares a pattern, where a resolved name becomes its type, such as `take me to <system>`.
+- The tool changes nothing. The suggestions are candidates. A maintainer adds an accepted line to a `corpus*.ts` file or to an intent's examples in `copilotIntentCatalog.ts`, in a normal PR.
+- Privacy: the tool reads one local file and sends nothing. It has no telemetry. Anonymize each line before you write it. Do not commit raw player chat.
+
+```text
+{"input":"take me to Tesla","expectedIntent":"navigate_to","scenario":"hub-sol"}
+{"input":"can I scan?","expectedIntent":"none","expectedSpeechAct":"QUESTION"}
+```
