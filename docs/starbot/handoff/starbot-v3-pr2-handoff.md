@@ -90,3 +90,23 @@ Do not run `pkill -f "vite preview"`. Kill preview servers by PID.
 - `npm run verify -- --base=origin/main` passes, or each failing gate is named and proven unrelated.
 - Diff coverage is at least 85%.
 - The handoff file is updated: a "PR 2 outcome" section and the next PR's handoff at `docs/starbot/handoff/starbot-v3-pr3-handoff.md`.
+
+## PR 2 outcome (done on this branch, commit `ba7f940`)
+
+- Scope: phase-aware status on the existing `status` path (`planStatus` in `src/lib/copilotInfoPlanner.ts`). No new command. Still read-only: no actions, no effect, no proposal.
+- Mining: location (system › body), element with rarity, time to the next unit, cycle progress, quantity held. With no element chosen it says so and lists the minable elements.
+- Transit: destination, progress (shown only when the hop records `totalSeconds`), time left.
+- Orbit and landing: the body in the location, and the scan or descent countdown ("Complete" / "Touching down" at zero).
+- Probes in flight: tier, heading and time to the next system. Hidden targets are never named.
+- Route row only on route screens. Location names the body only on body screens.
+- Helper `selectedBodyOf` added to `src/lib/copilotPlanSupport.ts`. The flight and onboarding planners keep their own local copies; not refactored here.
+- Phase mapping uses `Record<GamePhase, …>` tables, so a new phase fails to compile until it has an answer. The first attempt used `Set<GamePhase>` and a `switch`. The guards ratchet (`phaseSetLiteral`) and lint (`switch-exhaustiveness-check`) rejected them, and the fix is in the same commit.
+- Tests: `src/lib/copilotStatus.test.ts`, 40 tests. Mining boundaries (0, partial, one second short, half a second short, completion clamped at zero), a completion round trip through `advanceMiningTime`, no-element, a per-phase table, a probe leak check, and read-only status for every `GamePhase`.
+- Gates: first `npm run verify -- --base=origin/main` failed on `lint` (switch exhaustiveness) and `guards` (ratchet). After the fix, the second run passed all nine gates. Then `npm run build` and `npm run check:bundle` passed, and diff coverage was 96.9% (94 of 97 changed executable lines). `npm run format:check` passed last. The test gate did not flake in either run.
+- Suites: copilot, shipCopilot and NLU tests, 607 passing and 1 skipped. No known-gap markers changed.
+- Gaps and deferrals:
+  - Space base: no such `GamePhase` exists in the engine, so there is no space-base status.
+  - Mining capacity: the engine has no hold capacity, so there is no capacity row. Add one if a cap is introduced.
+  - Scan completion reads `scanRemainingSeconds` (zero means complete). `scannedBodyIds` is written at scan start in one handler, so it is not used.
+  - Transit progress is omitted for hops saved before `totalSeconds` existed.
+  - Probe detail (per-probe state beyond heading and time) is PR 6.
