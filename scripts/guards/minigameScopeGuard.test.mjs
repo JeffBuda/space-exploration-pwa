@@ -45,7 +45,6 @@ const GENERATED_CHANGES = [
   added(`src/minigames/${SLUG}/sim.ts`),
   added(`src/minigames/${SLUG}/ui/SolarFlareDodgeHostView.tsx`),
   added(`src/minigames/${SLUG}/golden.ts`),
-  added(`docs/starbot/decisions/minigames/${SLUG}.md`),
   added('src/stories/03-Minigames/SolarFlareDodge.stories.tsx'),
   ...Object.keys(GENERATED_DIFFS).map(modified),
 ];
@@ -149,6 +148,7 @@ describe('scopeProblems', () => {
   it.each([
     'docs/starbot/DECISIONS.md',
     'docs/starbot/decisions/minigames/signal-jammer.md',
+    `docs/starbot/decisions/minigames/${SLUG}.md`,
     'src/lib/minigameGolden.ts',
     'src/engine/gameStateMachine.ts',
     'src/components/elements/ActionButton.tsx',
@@ -231,30 +231,6 @@ describe('registration lines', () => {
       expect(only(file, { removed: [], added: ['  const hijack = 1;'] })).toEqual([message]);
     }
   );
-
-  it.each([
-    ['a removed row', ['| MG-SOLAR-FLARE-DODGE-001 | 2026-12-10 | Old. | Why. |'], []],
-    ['prose', [], ['Some prose.']],
-  ])('refuses a ledger change that adds %s', (_name, removed, addedLines) => {
-    const file = 'docs/starbot/decisions/minigames/solar-flare-dodge.md';
-    expect(only(file, { removed, added: addedLines })).toEqual([
-      `${file} may only gain decision rows`,
-    ]);
-  });
-
-  it('accepts a ledger that only gains rows, and a ledger a new game creates', () => {
-    const file = 'docs/starbot/decisions/minigames/solar-flare-dodge.md';
-    const row = '| MG-SOLAR-FLARE-DODGE-002 | 2026-12-10 | Re-record. | Verdicts moved. |';
-    expect(only(file, { removed: [], added: [row] })).toEqual([]);
-    expect(problemsOf({ changes: [...GENERATED_CHANGES] })).toEqual([]);
-  });
-
-  it('refuses a ledger for another game', () => {
-    const file = 'docs/starbot/decisions/minigames/signal-jammer.md';
-    expect(problemsOf({ changes: [...GENERATED_CHANGES, modified(file)] })[0]).toBe(
-      `${file} is outside the scope of ${SLUG}`
-    );
-  });
 });
 
 describe('triggers', () => {

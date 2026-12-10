@@ -3,14 +3,12 @@
  * `npm run new:minigame -- <ID> ["Title"]` scaffolds a playable minigame (a tap-the-beacon starter)
  * with its slice, tests, fixture and story. It then runs `npm run minigames:sync`, which adds the
  * game to the generated registry, records the fixture and the game's golden hash in its slice.
- * The game's ledger (its own decision log) is written here too, with its first row. The result
- * passes `npm run minigames:check` with no hand edit.
+ * The result passes `npm run minigames:check` with no hand edit.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ledgerPrefix } from './decisionIds.mjs';
-import { ledgerOf, PRETTIER_BIN, runNode, syncMinigames } from './minigameSync.mjs';
+import { PRETTIER_BIN, runNode, syncMinigames } from './minigameSync.mjs';
 
 const ID_PATTERN = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/;
 
@@ -453,34 +451,16 @@ const write = (path, text) => {
   writeFileSync(path, text);
 };
 
-/** The game's ledger: its own decision log, numbered with its prefix (see docs/starbot/README.md). */
-export function ledgerFor(names, date) {
-  const id = `${ledgerPrefix(names.SLUG)}-001`;
-  return [
-    `# ${names.TITLE}: decisions`,
-    '',
-    "Decisions for this game. Rows are append-only, and each row is numbered by this game's prefix.",
-    '',
-    '| ID | Date | Decision | Why |',
-    '| --- | --- | --- | --- |',
-    `| ${id} | ${date} | ${names.TITLE} (${names.ID}) joined the list, and its golden hash is recorded in its slice. | A new game adds its verdicts to the probe set. Its golden hash is its own, so no other game changes. |`,
-    '',
-  ].join('\n');
-}
-
 async function main(argv) {
   const [id, title] = argv;
   if (!id) throw new Error('usage: npm run new:minigame -- <ID> ["Title"]');
   const names = namesFor(id, title);
   const files = renderGame(names);
-  const ledger = ledgerOf(names.SLUG);
-  const clash = [...Object.keys(files), ledger].filter((path) => existsSync(path));
+  const clash = Object.keys(files).filter((path) => existsSync(path));
   if (clash.length > 0) throw new Error(`already exists: ${clash.join(', ')}`);
   Object.entries(files).forEach(([path, text]) => {
     write(path, text);
   });
-  const date = new Date().toISOString().slice(0, 10);
-  write(ledger, ledgerFor(names, date));
   await syncMinigames({ newGame: { id } });
   runNode(PRETTIER_BIN, ['--write', `src/minigames/${names.SLUG}`, 'src/stories/03-Minigames']);
   process.stdout.write(

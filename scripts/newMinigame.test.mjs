@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ledgerFor, namesFor, renderGame } from './newMinigame.mjs';
+import { namesFor, renderGame } from './newMinigame.mjs';
 
 const names = namesFor('BEACON_TAP', 'Beacon Tap');
 
@@ -60,14 +60,6 @@ describe('renderGame', () => {
   it('starts the game with its own golden hash, not a shared one', () => {
     expect(files['src/minigames/beacon-tap/golden.ts']).toContain(
       "export const BEACON_TAP_GOLDEN_HASH = '00000000';"
-    );
-  });
-});
-
-describe('ledgerFor', () => {
-  it('opens the ledger with a row numbered by the game prefix', () => {
-    expect(ledgerFor(names, '2027-01-02')).toContain(
-      '| MG-BEACON-TAP-001 | 2027-01-02 | Beacon Tap (BEACON_TAP) joined the list'
     );
   });
 });

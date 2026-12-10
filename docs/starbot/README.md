@@ -55,7 +55,7 @@ An ID has the form `AREA-NNN`. The number never changes. A dropped item keeps it
 | PRC  | Process                                  |
 | LM   | Optional language model experiment       |
 
-Decision IDs have the form `D-NNN`. A new one is one more than the highest ID on `origin/main` or in your branch's file (`scripts/decisionIds.mjs`), so fetch first. A minigame keeps its own ledger, `docs/starbot/decisions/minigames/<slug>.md`, and numbers its rows `MG-<FULL-SLUG>-NNN` (for example `MG-CARGO-SNAG-001`), so each game counts its own rows. Workstream IDs have the form `W<n>`.
+Decision IDs have the form `D-NNN`. A new one is one more than the highest ID on `origin/main` or in your branch's file (`scripts/decisionIds.mjs`), so fetch first. Workstream IDs have the form `W<n>`.
 
 ## Status words
 
@@ -68,7 +68,7 @@ Decision IDs have the form `D-NNN`. A new one is one more than the highest ID on
 ## Rules for a change
 
 - A PR that finishes a requirement must set its status in `REQUIREMENTS.md` in the same PR.
-- A PR that changes a decision must add a new row to `DECISIONS.md`. A minigame's verdict change adds a row to that game's ledger instead. Do not edit an old row except its status.
+- A PR that changes a decision must add a new row to `DECISIONS.md`. Do not edit an old row except its status.
 - A PR that adds a workstream step must update `PLAN.md`.
 - A PR that adds a `GameAction` type must add its row to the intent ledger in the same PR (D-047).
 - A PR in either program must follow the gates in `PLAN.md`, section "Order with the minigame program".

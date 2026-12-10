@@ -1,5 +1,4 @@
 import { git, report } from './shared.mjs';
-import { ledgerFileOf } from './goldenGuard.mjs';
 
 const SLICES_DIR = 'src/minigames/';
 const SHELL_FOLDERS = new Set(['kit', 'host']);
@@ -76,16 +75,6 @@ function listProblems(file, diff, names) {
   return [`${file} may only gain lines that register ${names.id}`];
 }
 
-const LEDGER_ROW = /^\| MG-[A-Z0-9-]+-\d+ \|/;
-
-/** A game's ledger may only gain rows: a new game creates it, an old one appends. */
-function ledgerProblems(change, diffOf) {
-  if (change.status === 'A') return [];
-  const { removed, added } = diffOf(change.file);
-  const ok = removed.length === 0 && added.every((line) => LEDGER_ROW.test(line));
-  return ok ? [] : [`${change.file} may only gain decision rows`];
-}
-
 const TRIGGERS_MESSAGE = 'a game PR must leave triggers empty; wiring a trigger is an owner change';
 
 function triggerProblems(change, diffOf, headFileOf) {
@@ -114,7 +103,6 @@ function fileProblems(change, names, { diffOf, headFileOf }) {
     return triggerProblems(change, diffOf, headFileOf);
   }
   if (file.startsWith(`${SLICES_DIR}${names.slug}/`)) return [];
-  if (file === ledgerFileOf(names.slug)) return ledgerProblems(change, diffOf);
   if (file.startsWith(`${STORIES_DIR}${names.pascal}.`)) return [];
   const registration = registrationProblems(change, names, diffOf);
   if (registration !== null) return registration;

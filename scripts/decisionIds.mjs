@@ -3,8 +3,7 @@
  * branch adds, so two branches never both append at the same place, and a row whose ID main
  * already uses gets the next free ID.
  *
- * An ID is `<PREFIX>-<NNN>`. The shared log `docs/starbot/DECISIONS.md` uses `D`. A game's ledger
- * uses `MG-<FULL-SLUG>`, for example `MG-CARGO-SNAG-001`, so each game numbers its own rows.
+ * An ID is `<PREFIX>-<NNN>`. The shared log `docs/starbot/DECISIONS.md` uses `D`.
  */
 
 const ROW = /^\| ([A-Z][A-Z0-9-]*)-(\d+) \|/;
@@ -16,7 +15,6 @@ const prefixOf = (line) => ROW.exec(line)[1];
 const numberOf = (line) => Number(ROW.exec(line)[2]);
 export const formatId = (number, prefix = SHARED_PREFIX) =>
   `${prefix}-${String(number).padStart(3, '0')}`;
-export const ledgerPrefix = (slug) => `MG-${slug.toUpperCase()}`;
 
 /** A row with its cell padding removed, so a re-aligned table still matches. */
 const keyOf = (line) =>
