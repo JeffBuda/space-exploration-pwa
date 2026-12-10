@@ -79,7 +79,13 @@ export interface TransitView {
   contracts: ContractsView;
   probes: ProbesView;
   destinationHasSpaceport: boolean;
-  firstLegDurationSeconds: number;
   /** Wall-clock time of this render, for display-only arrival clocks. */
   nowMs: number;
+  /** The saved course, anchored at the destination while underway. */
+  summary: RouteSummary;
+  routeError: string | null;
+  onEditModeNodeTap: (nodeId: string) => void;
+  onRemoveStopAtIndex: (legIndex: number) => void;
+  onClearRoute: () => void;
+  onSaveCourse: () => void;
 }

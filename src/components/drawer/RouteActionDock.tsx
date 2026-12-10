@@ -7,8 +7,6 @@ export interface RouteActionDockProps {
   summary: RouteSummary;
   /** True when the chart holds a course, even one whose legs do not resolve. */
   hasCourse: boolean;
-  /** From the state machine: Set course and Clear exist only while the chart is editable. */
-  chartEditable: boolean;
   /** From the state machine: Get underway exists only where warp is allowed. */
   warpAvailable: boolean;
   currentEnergy: number;
@@ -59,13 +57,7 @@ function DockHint({ children }: { children: React.ReactNode }) {
 
 interface CourseActionRowProps extends Pick<
   RouteActionDockProps,
-  | 'summary'
-  | 'hasCourse'
-  | 'chartEditable'
-  | 'warpAvailable'
-  | 'onSaveCourse'
-  | 'onClearRoute'
-  | 'onEngageWarp'
+  'summary' | 'hasCourse' | 'warpAvailable' | 'onSaveCourse' | 'onClearRoute' | 'onEngageWarp'
 > {
   isPrimaryEngage: boolean;
 }
@@ -73,7 +65,6 @@ interface CourseActionRowProps extends Pick<
 function CourseActionRow({
   summary,
   hasCourse,
-  chartEditable,
   warpAvailable,
   isPrimaryEngage,
   onSaveCourse,
@@ -83,26 +74,22 @@ function CourseActionRow({
   const canFly = summary.legs.length > 0 && summary.canAfford;
   return (
     <div className="flex gap-2 xl:gap-1.5">
-      {chartEditable ? (
-        <ActionButton
-          variant="secondary"
-          disabled={!hasCourse}
-          onClick={onSaveCourse}
-          className={SAVE_CLASS}
-        >
-          Set course
-        </ActionButton>
-      ) : null}
-      {chartEditable ? (
-        <ActionButton
-          variant="secondary"
-          disabled={!hasCourse}
-          onClick={onClearRoute}
-          className={CLEAR_CLASS}
-        >
-          Clear
-        </ActionButton>
-      ) : null}
+      <ActionButton
+        variant="secondary"
+        disabled={!hasCourse}
+        onClick={onSaveCourse}
+        className={SAVE_CLASS}
+      >
+        Set course
+      </ActionButton>
+      <ActionButton
+        variant="secondary"
+        disabled={!hasCourse}
+        onClick={onClearRoute}
+        className={CLEAR_CLASS}
+      >
+        Clear
+      </ActionButton>
       {warpAvailable ? (
         <ActionButton
           variant={isPrimaryEngage ? 'default' : 'secondary'}
@@ -120,14 +107,13 @@ function CourseActionRow({
 /**
  * RouteActionDock — the Map tab's call-to-action stack, pinned to the bottom of
  * the drawer panel (thumb reach). Which buttons exist comes from the state
- * machine (chartEditable, warpAvailable); whether they are enabled comes from the
- * course itself. Exactly one primary CTA: Scan System at the edge of the known
- * map, otherwise Get underway.
+ * machine (warpAvailable for Get underway; Set course and Clear are always
+ * offered); whether they are enabled comes from the course itself. Exactly one
+ * primary CTA: Scan System at the edge of the known map, otherwise Get underway.
  */
 export function RouteActionDock({
   summary,
   hasCourse,
-  chartEditable,
   warpAvailable,
   currentEnergy,
   maxEnergy,
@@ -139,7 +125,7 @@ export function RouteActionDock({
 }: RouteActionDockProps) {
   const hasLegs = summary.legs.length > 0;
   const scanCost = GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST;
-  const showCourseRow = (chartEditable || warpAvailable) && (!needsScan || hasCourse);
+  const showCourseRow = !needsScan || hasCourse;
   return (
     <div
       data-testid="route-action-dock"
@@ -158,7 +144,6 @@ export function RouteActionDock({
         <CourseActionRow
           summary={summary}
           hasCourse={hasCourse}
-          chartEditable={chartEditable}
           warpAvailable={warpAvailable}
           isPrimaryEngage={!needsScan}
           onSaveCourse={onSaveCourse}

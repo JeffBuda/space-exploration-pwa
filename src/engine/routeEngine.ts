@@ -83,13 +83,30 @@ export function computeTransitPose(
 
 // ── Route progress ───────────────────────────────────────────────────────
 
-/** Route queue and flown-leg counter after one hop completes (arrival). */
-export function advanceRouteAfterArrival(
+/**
+ * Flown-leg counter after the leg in flight arrives. The saved course holds only the
+ * stops after that leg, so when none remain the counter restarts at zero.
+ */
+export function legsDoneAfterArrival(
   activeRoute: readonly string[],
   legsDone: number | undefined
-): { activeRoute: readonly string[]; routeLegsDone: number } {
-  const remaining = activeRoute.slice(1);
-  return { activeRoute: remaining, routeLegsDone: remaining.length > 0 ? (legsDone ?? 0) + 1 : 0 };
+): number {
+  return activeRoute.length > 0 ? (legsDone ?? 0) + 1 : 0;
+}
+
+/** The node the ship is flying to. Written at departure, never changed until arrival. */
+export function currentDestinationId(state: {
+  activeHop: { readonly toNodeId: string } | null;
+}): string | null {
+  return state.activeHop?.toNodeId ?? null;
+}
+
+/** Where the saved course starts: the current destination while underway, else the current system. */
+export function routeAnchorId(state: {
+  currentLocationId: string;
+  activeHop: { readonly toNodeId: string } | null;
+}): string {
+  return currentDestinationId(state) ?? state.currentLocationId;
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────

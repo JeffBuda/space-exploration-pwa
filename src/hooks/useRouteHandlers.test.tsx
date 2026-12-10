@@ -17,6 +17,7 @@ vi.mock('@/lib/knownMap', () => ({
 vi.mock('@/engine/routeEngine', () => ({
   buildAnchoredChain: vi.fn(),
   removeRouteStopAtIndex: vi.fn(),
+  routeAnchorId: (state: { currentLocationId: string }) => state.currentLocationId,
 }));
 
 import { planEditModeTap } from '@/lib/knownMap';

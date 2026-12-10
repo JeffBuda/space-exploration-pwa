@@ -235,8 +235,8 @@ export function createGameReducer(env: EngineEnv) {
   };
 }
 
-/** An emptied route (finished, cleared, cancelled, edited away) restarts leg counting. */
+/** An emptied route restarts leg counting, once no leg is still in flight. */
 function resetFlownLegsWhenRouteEmpty(state: GameState): GameState {
-  if (state.activeRoute.length > 0 || !state.routeLegsDone) return state;
+  if (state.activeRoute.length > 0 || state.activeHop || !state.routeLegsDone) return state;
   return { ...state, routeLegsDone: 0 };
 }

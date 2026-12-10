@@ -188,7 +188,7 @@ describe('IN_TRANSIT offline resolution', () => {
   const baseState = freshState({
     gamePhase: 'IN_TRANSIT',
     activeHop: hop('sol', 'sys-2', 60),
-    activeRoute: ['sys-2', 'sys-3'],
+    activeRoute: ['sys-3'],
     currentLocationId: 'sol',
   });
 
@@ -216,7 +216,7 @@ describe('IN_TRANSIT offline resolution', () => {
     expect(result.state.currentLocationId).toBe('sol');
     expect(result.state.activeHop?.remainingSeconds).toBe(30);
     expect(result.summary.transitRemainingSeconds).toBe(30);
-    expect(result.state.activeRoute).toEqual(['sys-2', 'sys-3']);
+    expect(result.state.activeRoute).toEqual(['sys-3']);
   });
 
   it('applies passive solar regen for idle time after arrival, capped at maxEnergy', () => {
@@ -362,7 +362,7 @@ describe('gameReducer immutability with offline-resolved state', () => {
       freshState({
         gamePhase: 'IN_TRANSIT',
         activeHop: hop('sol', 'sys-2', 60),
-        activeRoute: ['sys-2'],
+        activeRoute: [],
       }),
       NOW_MS - 30_000
     );

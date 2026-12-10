@@ -9,7 +9,7 @@ import { PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
 import { skipSecondsForTier } from './tapCombo';
 import { beginForTrigger, enterLander, failActiveMinigame } from './gameStateMachine.minigames';
 import { applyArrivalDiscovery } from './starMapDiscovery';
-import { advanceRouteAfterArrival } from './routeEngine';
+import { legsDoneAfterArrival } from './routeEngine';
 import { isMultiHopRouteCompletion, recordArrivalMilestones } from './milestoneTracker';
 import { advanceMiningTime } from './mining';
 import { computePirateToll, isAmbushPending } from './pirates';
@@ -45,7 +45,7 @@ export function applyTick(
       currentLocationId: hop.toNodeId,
       lastSpaceportSystemId: hasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
       ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
-      ...advanceRouteAfterArrival(state.activeRoute, state.routeLegsDone),
+      routeLegsDone: legsDoneAfterArrival(state.activeRoute, state.routeLegsDone),
       activeHop: null,
       ambushTriggeredThisLeg: false,
       gamePhase: hasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
@@ -231,7 +231,7 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
       currentLocationId: hop.toNodeId,
       lastSpaceportSystemId: destinationHasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
       ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
-      ...advanceRouteAfterArrival(state.activeRoute, state.routeLegsDone),
+      routeLegsDone: legsDoneAfterArrival(state.activeRoute, state.routeLegsDone),
       activeHop: null,
       ambushTriggeredThisLeg: false,
       gamePhase: destinationHasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',

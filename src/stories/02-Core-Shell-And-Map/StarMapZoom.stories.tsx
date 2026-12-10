@@ -70,6 +70,7 @@ function ZoomDemo({ frame }: ZoomDemoProps) {
         nodes={NODES}
         edges={EDGES}
         currentLocationId="sol"
+        routeAnchorId="sol"
         activeRoute={['alpha', 'wolf']}
         mode="edit_route"
         inspectedNodeId={null}

@@ -722,7 +722,7 @@ describe('ENGAGE_WARP', () => {
   const ready = make({ gamePhase: 'STAR_SYSTEM_HUB', ...KNOWN_AB, activeRoute: [NODE_A, NODE_B] });
 
   it.each(['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME'] as const)(
-    'launches from %s: spends energy, builds the hop from current location to route[0]',
+    'launches from %s: spends energy, moves route[0] into the leg in flight',
     (phase) => {
       const r = run({ ...ready, gamePhase: phase }, engage(7, 42));
       expect(r.gamePhase).toBe('IN_TRANSIT');
@@ -734,7 +734,7 @@ describe('ENGAGE_WARP', () => {
         totalSeconds: 42,
         energyCost: 7,
       });
-      expect(r.activeRoute).toEqual([NODE_A, NODE_B]);
+      expect(r.activeRoute).toEqual([NODE_B]);
     }
   );
 
@@ -975,7 +975,7 @@ describe('TICK', () => {
     it('arrival at a system without a spaceport → HUB; shifts route, reveals, resets ambush flag', () => {
       const state = transit({
         activeHop: hop('sol', NO_PORT_NODE, 5),
-        activeRoute: [NO_PORT_NODE, NODE_B],
+        activeRoute: [NODE_B],
         ambushTriggeredThisLeg: true,
       });
       const r = run(state, tick(5));
@@ -993,10 +993,7 @@ describe('TICK', () => {
     });
 
     it('arrival at a spaceport system → SPACEPORT_WELCOME', () => {
-      const r = run(
-        transit({ activeHop: hop('sol', PORT_NODE, 1), activeRoute: [PORT_NODE] }),
-        tick(100)
-      );
+      const r = run(transit({ activeHop: hop('sol', PORT_NODE, 1), activeRoute: [] }), tick(100));
       expect(r.gamePhase).toBe('SPACEPORT_WELCOME');
       expect(r.currentLocationId).toBe(PORT_NODE);
       expect(r.activeRoute).toEqual([]);
@@ -1109,10 +1106,7 @@ describe('TIME_SKIP_CLICK', () => {
   });
 
   it('a huge combo completes the hop without negative time (arrives, shifts route)', () => {
-    const r = run(
-      transit({ activeHop: hop('sol', NO_PORT_NODE, 30), activeRoute: [NO_PORT_NODE] }),
-      skip(40)
-    );
+    const r = run(transit({ activeHop: hop('sol', NO_PORT_NODE, 30), activeRoute: [] }), skip(40));
     expect(r.activeHop).toBeNull();
     expect(r.currentLocationId).toBe(NO_PORT_NODE);
     expect(r.activeRoute).toEqual([]);
@@ -1344,7 +1338,7 @@ describe('pirates', () => {
       [false, 'STAR_SYSTEM_HUB'],
       [undefined, 'STAR_SYSTEM_HUB'],
     ] as const)('hop already finished, destinationHasSpaceport=%s → %s', (port, phase) => {
-      const done = { ...loss, activeHop: hop(NODE_A, NODE_B, 0), activeRoute: [NODE_B, NODE_A] };
+      const done = { ...loss, activeHop: hop(NODE_A, NODE_B, 0), activeRoute: [NODE_A] };
       const r = run(done, ack({ Fe: 1 }, port));
       expect(r.gamePhase).toBe(phase);
       expect(r.currentLocationId).toBe(NODE_B);
@@ -2009,7 +2003,7 @@ describe('regression: TIME_SKIP_CLICK arrival parity with TICK', () => {
     transit({
       currentLocationId: 'sol',
       activeHop: hop('sol', to, 1),
-      activeRoute: [to, NODE_B],
+      activeRoute: [NODE_B],
       ambushTriggeredThisLeg: true,
       lastSpaceportSystemId: 'sol',
       ...o,
@@ -2084,7 +2078,7 @@ describe('regression: TICK arrival records lastSpaceportSystemId', () => {
     transit({
       currentLocationId: 'sol',
       activeHop: hop('sol', to, 1),
-      activeRoute: [to, NODE_B],
+      activeRoute: [NODE_B],
       ambushTriggeredThisLeg: true,
       lastSpaceportSystemId: 'sol',
       ...o,
@@ -2145,7 +2139,7 @@ describe('regression: ACKNOWLEDGE_PIRATE_LOSS hop completion records lastSpacepo
     currentLocationId: NODE_A,
     lastSpaceportSystemId: 'sol',
     activeHop: hop(NODE_A, PORT_NODE, remainingSeconds),
-    activeRoute: [PORT_NODE, NODE_B],
+    activeRoute: [NODE_B],
     ...o,
   });
 

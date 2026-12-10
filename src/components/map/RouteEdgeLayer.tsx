@@ -10,9 +10,9 @@ export interface RouteEdgeLayerProps {
   /** Lanes known to be pirated; every other lane draws as plain. */
   piratedEdgeIds?: readonly string[];
   nodes: Record<string, StarNode>;
-  /** The ship's current location: Hop 1 always starts here. */
-  currentLocationId: string;
-  /** Ordered post-origin stops. Never contains `currentLocationId`; it is
+  /** Where the planned course starts: the destination of the leg in flight, else the ship's system. */
+  routeAnchorId: string;
+  /** Ordered planned stops after the anchor. Never contains `routeAnchorId`; it is
    *  sanitized again here so a stale or malformed route can never mis-anchor. */
   activeRoute: readonly string[];
   showLabels: boolean;
@@ -53,7 +53,7 @@ export function RouteEdgeLayer({
   edges,
   piratedEdgeIds = [],
   nodes,
-  currentLocationId,
+  routeAnchorId,
   activeRoute,
   showLabels,
   lens,
@@ -61,7 +61,7 @@ export function RouteEdgeLayer({
   activeTransit = null,
   projection,
 }: RouteEdgeLayerProps) {
-  const chain = buildAnchoredChain(currentLocationId, activeRoute);
+  const chain = buildAnchoredChain(routeAnchorId, activeRoute);
   const hopByEdgeId = buildHopByEdgeId(chain, edges);
 
   return (

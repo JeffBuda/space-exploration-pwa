@@ -12,7 +12,7 @@ import { learnHopCompleted } from './laneIntel';
 import type { ExpiredContractNotice, GameState } from './gameStateMachine.types';
 import { GAME_CONSTANTS } from './constants';
 import { applyArrivalDiscovery } from './starMapDiscovery';
-import { advanceRouteAfterArrival } from './routeEngine';
+import { legsDoneAfterArrival } from './routeEngine';
 import { getElementBySymbol } from '@/lib/game';
 import { advanceMiningTime } from './mining';
 import { advanceContractsBySeconds, newlyExpiredNotices } from './gameStateMachine.contracts';
@@ -193,7 +193,7 @@ export function resolveOfflineProgression(
           ...next,
           currentLocationId: hop.toNodeId,
           ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
-          ...advanceRouteAfterArrival(state.activeRoute, state.routeLegsDone),
+          routeLegsDone: legsDoneAfterArrival(state.activeRoute, state.routeLegsDone),
           activeHop: null,
           ambushTriggeredThisLeg: false,
           gamePhase: destinationHasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',

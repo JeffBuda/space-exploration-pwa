@@ -19,6 +19,7 @@ import {
   withDiscoveryDefaults,
   withLaneIntelDefaults,
   withPirateDefaults,
+  withDepartedDestination,
   withProbeDefaults,
 } from '@/lib/saveMigrations';
 
@@ -108,7 +109,7 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
 
 /** Bring a save from any earlier shape up to the current one. */
 function migrateSave(state: unknown): unknown {
-  const earlier = withProbeDefaults(withContractDefaults(state));
+  const earlier = withDepartedDestination(withProbeDefaults(withContractDefaults(state)));
   return withLaneIntelDefaults(
     withDiscoveryDefaults(withPirateDefaults(earlier, MINIGAME_KINDS, LEGACY_PHASES))
   );

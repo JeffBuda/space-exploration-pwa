@@ -183,9 +183,12 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
     state.probeChartedEdgeIds
   );
   if (!isValidAnchoredRoute(state.currentLocationId, state.activeRoute, knownEdges)) return state;
+  // Departure moves the first stop out of the saved course into the in-flight leg:
+  // the destination is then fixed, and the saved course is the stops after it.
   return {
     ...state,
     currentEnergy: state.currentEnergy - firstLegEnergyCost,
+    activeRoute: state.activeRoute.slice(1),
     activeHop: {
       fromNodeId: state.currentLocationId,
       toNodeId,

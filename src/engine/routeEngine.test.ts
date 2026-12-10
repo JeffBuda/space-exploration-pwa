@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
-  advanceRouteAfterArrival,
+  currentDestinationId,
+  legsDoneAfterArrival,
+  routeAnchorId,
   computeDistanceLY,
   sanitizeAnchoredRoute,
   buildAnchoredChain,
@@ -371,26 +373,24 @@ describe('removeRouteStopAtIndex', () => {
   });
 });
 
-describe('advanceRouteAfterArrival', () => {
-  it('drops the leg just flown and counts it while stops remain', () => {
-    expect(advanceRouteAfterArrival(['A', 'B', 'C'], undefined)).toEqual({
-      activeRoute: ['B', 'C'],
-      routeLegsDone: 1,
-    });
-    expect(advanceRouteAfterArrival(['B', 'C'], 1)).toEqual({
-      activeRoute: ['C'],
-      routeLegsDone: 2,
-    });
+describe('routeAnchorId and currentDestinationId', () => {
+  it('starts the course at the leg in flight destination, else at the current system', () => {
+    const hop = { fromNodeId: 'A', toNodeId: 'B', remainingSeconds: 5, energyCost: 1 };
+    expect(routeAnchorId({ currentLocationId: 'A', activeHop: hop })).toBe('B');
+    expect(routeAnchorId({ currentLocationId: 'A', activeHop: null })).toBe('A');
+    expect(currentDestinationId({ activeHop: hop })).toBe('B');
+    expect(currentDestinationId({ activeHop: null })).toBeNull();
+  });
+});
+
+describe('legsDoneAfterArrival', () => {
+  it('counts the leg just flown while planned stops remain', () => {
+    expect(legsDoneAfterArrival(['B', 'C'], undefined)).toBe(1);
+    expect(legsDoneAfterArrival(['C'], 1)).toBe(2);
   });
 
-  it('resets the counter when the final leg completes', () => {
-    expect(advanceRouteAfterArrival(['C'], 2)).toEqual({ activeRoute: [], routeLegsDone: 0 });
-  });
-
-  it('never mutates its input', () => {
-    const route = Object.freeze(['A', 'B']);
-    expect(() => advanceRouteAfterArrival(route, 0)).not.toThrow();
-    expect(route).toEqual(['A', 'B']);
+  it('restarts the counter when the final leg completes', () => {
+    expect(legsDoneAfterArrival([], 2)).toBe(0);
   });
 });
 

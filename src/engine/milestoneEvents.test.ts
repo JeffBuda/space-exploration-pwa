@@ -18,7 +18,7 @@ function hop(fromNodeId: string, toNodeId: string, remainingSeconds: number): Ac
   return { fromNodeId, toNodeId, remainingSeconds, energyCost: 0 };
 }
 
-/** A transit state flying `activeHop`; `activeRoute[0]` is that leg's destination. */
+/** A transit state flying `activeHop`; `activeRoute` holds the stops planned after it. */
 function transitState(
   activeHop: ActiveHop,
   activeRoute: readonly string[],
@@ -43,23 +43,24 @@ function tick(state: GameState, seconds: number): GameState {
 
 describe('multi-hop completion parity (live transit vs offline arrival)', () => {
   it('live: a 2-leg route completes multi-hop only on its final leg', () => {
-    const first = transitState(hop('sol', 'alpha', 10), ['alpha', 'beta'], 0);
+    const first = transitState(hop('sol', 'alpha', 10), ['beta'], 0);
     const afterFirst = tick(first, 10);
     expect(afterFirst.milestones.multiHopCompleted).toBe(false);
     expect(afterFirst.activeRoute).toEqual(['beta']);
     expect(afterFirst.routeLegsDone).toBe(1);
 
-    // Depart from the first stop on the final leg.
+    // Depart: the last planned stop moves into the leg in flight, leaving the course empty.
     const finalLeg: GameState = {
       ...afterFirst,
       gamePhase: 'IN_TRANSIT',
       activeHop: hop('alpha', 'beta', 10),
+      activeRoute: [],
     };
     expect(tick(finalLeg, 10).milestones.multiHopCompleted).toBe(true);
   });
 
   it('offline: a 2-leg route completes multi-hop on its final leg, matching live', () => {
-    const first = transitState(hop('sol', 'alpha', 10), ['alpha', 'beta'], 0);
+    const first = transitState(hop('sol', 'alpha', 10), ['beta'], 0);
     const offlineFirst = resolveOfflineProgression(first, LAST_SAVED_MS + 20_000, LAST_SAVED_MS);
     expect(offlineFirst.state.milestones.multiHopCompleted).toBe(false);
     expect(offlineFirst.state.routeLegsDone).toBe(1);
@@ -68,13 +69,14 @@ describe('multi-hop completion parity (live transit vs offline arrival)', () => 
       ...offlineFirst.state,
       gamePhase: 'IN_TRANSIT',
       activeHop: hop('alpha', 'beta', 10),
+      activeRoute: [],
     };
     const offlineFinal = resolveOfflineProgression(finalLeg, LAST_SAVED_MS + 20_000, LAST_SAVED_MS);
     expect(offlineFinal.state.milestones.multiHopCompleted).toBe(true);
   });
 
   it('a single-leg route never counts as multi-hop, live or offline', () => {
-    const single = transitState(hop('sol', 'alpha', 10), ['alpha'], 0);
+    const single = transitState(hop('sol', 'alpha', 10), [], 0);
     expect(tick(single, 10).milestones.multiHopCompleted).toBe(false);
     const offline = resolveOfflineProgression(single, LAST_SAVED_MS + 20_000, LAST_SAVED_MS);
     expect(offline.state.milestones.multiHopCompleted).toBe(false);
@@ -83,19 +85,19 @@ describe('multi-hop completion parity (live transit vs offline arrival)', () => 
 
 describe('warp time and non-Sol arrival', () => {
   it('accrues only the elapsed warp seconds mid-leg, without marking a visit', () => {
-    const next = tick(transitState(hop('sol', 'alpha', 10), ['alpha'], 0), 4);
+    const next = tick(transitState(hop('sol', 'alpha', 10), [], 0), 4);
     expect(next.milestones.totalWarpSeconds).toBe(4);
     expect(next.milestones.visitedNonSolSystem).toBe(false);
   });
 
   it('clamps warp seconds to the hop remainder and marks a non-Sol visit on arrival', () => {
-    const next = tick(transitState(hop('sol', 'alpha', 10), ['alpha'], 0), 25);
+    const next = tick(transitState(hop('sol', 'alpha', 10), [], 0), 25);
     expect(next.milestones.totalWarpSeconds).toBe(10);
     expect(next.milestones.visitedNonSolSystem).toBe(true);
   });
 
   it('offline transit accrues the same warp seconds as live', () => {
-    const state = transitState(hop('sol', 'alpha', 100), ['alpha'], 0);
+    const state = transitState(hop('sol', 'alpha', 100), [], 0);
     const offline = resolveOfflineProgression(state, LAST_SAVED_MS + 30_000, LAST_SAVED_MS);
     expect(offline.state.milestones.totalWarpSeconds).toBe(30);
     expect(offline.state.milestones.visitedNonSolSystem).toBe(false);
@@ -122,7 +124,7 @@ describe('event counters', () => {
 
 describe('copy-on-write and reset', () => {
   it('never mutates the input state during transit, landing, or evasion', () => {
-    const state = transitState(hop('sol', 'alpha', 10), ['alpha', 'beta'], 0);
+    const state = transitState(hop('sol', 'alpha', 10), ['beta'], 0);
     const before = JSON.stringify(state);
     tick(state, 10);
     resolveOfflineProgression(state, LAST_SAVED_MS + 20_000, LAST_SAVED_MS);

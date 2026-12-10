@@ -23,16 +23,15 @@ export const INITIAL_MILESTONE_COUNTERS: MilestoneCounters = Object.freeze({
 
 /**
  * True when a hop's arrival finishes a route of 2+ legs. Evaluate it against the
- * PRE-arrival route: `activeRoute[0]` is the leg being flown and `routeLegsDone`
- * counts legs already completed, so a final leg (length 1) that follows at least
- * one completed leg closes a multi-hop route. Shared by live transit and offline
- * arrival so both paths agree.
+ * PRE-arrival state: the saved course is empty, so the leg in flight is the last
+ * one, and `routeLegsDone` counts legs already completed. Shared by live transit
+ * and offline arrival so both paths agree.
  */
 export function isMultiHopRouteCompletion(
   activeRoute: readonly string[],
   routeLegsDone: number | undefined
 ): boolean {
-  return activeRoute.length === 1 && (routeLegsDone ?? 0) >= 1;
+  return activeRoute.length === 0 && (routeLegsDone ?? 0) >= 1;
 }
 
 /** Counters that rise by one per discrete event. */

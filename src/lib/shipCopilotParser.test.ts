@@ -209,15 +209,21 @@ describe('route commands', () => {
     );
   });
 
-  it('locks route planning during transit and other committed screens', () => {
+  it('locks route planning on committed screens such as the pirate loss', () => {
+    const loss = buildCopilotState({ gamePhase: 'PIRATE_LOSS' });
+    expect(parse('select tesla', loss).rejection).toContain(
+      'Route planning is locked on the Pirate Loss screen'
+    );
+    expect(parse('clear route', loss).rejection).toContain('locked');
+    expect(parse('save route', loss).rejection).toContain('locked');
+    expect(parse('undo', loss).rejection).toContain('locked');
+  });
+
+  it('keeps planning stops while underway; the leg in flight is not a planned stop', () => {
     const hop = { fromNodeId: 'sol', toNodeId: 'kepler-186', remainingSeconds: 60, energyCost: 3 };
     const transit = buildCopilotState({ gamePhase: 'IN_TRANSIT', activeHop: hop });
-    expect(parse('select tesla', transit).rejection).toContain(
-      'Route planning is locked on the In Transit screen'
-    );
-    expect(parse('clear route', transit).rejection).toContain('locked');
-    expect(parse('save route', transit).rejection).toContain('locked');
-    expect(parse('undo', transit).rejection).toContain('locked');
+    expect(parse('clear route', transit).rejection ?? '').not.toContain('locked');
+    expect(parse('select tesla', transit).rejection ?? '').not.toContain('locked');
   });
 
   it('deselects a stop and severs every later stop', () => {

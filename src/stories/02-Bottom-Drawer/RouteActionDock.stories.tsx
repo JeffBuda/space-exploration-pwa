@@ -5,10 +5,10 @@ import { noop } from '@/lib/noop';
 
 /**
  * The Map tab's call-to-action stack. The state machine decides which buttons exist:
- * Set course and Clear exist wherever the chart is editable (not in transit), and
- * Get underway exists only where warp is allowed (a star system hub or spaceport).
- * The course decides whether they are enabled: Set course and Clear need a course on
- * the chart, Get underway needs a first leg the ship can afford.
+ * Set course and Clear are always offered, and Get underway exists only where warp is
+ * allowed (a star system hub or spaceport). The course decides whether
+ * they are enabled: Set course and Clear need a course on the chart, Get underway needs a
+ * first leg the ship can afford.
  */
 const NO_COURSE: RouteSummary = {
   legs: [],
@@ -43,7 +43,6 @@ const UNAFFORDABLE: RouteSummary = { ...COURSE, canAfford: false, energyShortfal
 const BASE: RouteActionDockProps = {
   summary: NO_COURSE,
   hasCourse: false,
-  chartEditable: true,
   warpAvailable: true,
   currentEnergy: 50,
   maxEnergy: 100,
@@ -90,10 +89,10 @@ const NO_COURSE_IN_ORBIT: DockState = {
   props: { warpAvailable: false },
 };
 
-const LOCKED_IN_TRANSIT: DockState = {
-  name: '06_ChartLockedInTransit',
-  rule: 'In transit the chart is locked and warp is not allowed: the dock offers no course actions.',
-  props: { hasCourse: true, chartEditable: false, warpAvailable: false },
+const UNDERWAY_PLANNING: DockState = {
+  name: '06_UnderwayPlanning',
+  rule: 'Underway: Set course and Clear edit the saved course for the next stops; the leg in flight is locked on the map. Get underway is not offered.',
+  props: { summary: COURSE, hasCourse: true, warpAvailable: false },
 };
 
 const UNSCANNED_NO_COURSE: DockState = {
@@ -126,7 +125,7 @@ const ALL_STATES: readonly DockState[] = [
   COURSE_UNAFFORDABLE,
   COURSE_IN_ORBIT,
   NO_COURSE_IN_ORBIT,
-  LOCKED_IN_TRANSIT,
+  UNDERWAY_PLANNING,
   UNSCANNED_NO_COURSE,
   UNSCANNED_COURSE_READY,
   UNSCANNED_LOW_ENERGY,
@@ -158,7 +157,7 @@ const meta: Meta<typeof RouteActionDock> = {
     docs: {
       description: {
         component:
-          'The Map tab action stack. Presence comes from the state machine (`canEditChart`, `canEngageWarp`); enablement comes from the course. Set course stores the chart as the saved course; Get underway executes the chart.',
+          'The Map tab action stack. Presence comes from the state machine (`canEngageWarp`; Set course and Clear are always offered); enablement comes from the course. Set course stores the chart as the saved course; Get underway executes the chart.',
       },
     },
   },
@@ -175,7 +174,7 @@ export const _02_CourseReadyAtHub: Story = asStory(COURSE_READY_AT_HUB);
 export const _03_CourseUnaffordable: Story = asStory(COURSE_UNAFFORDABLE);
 export const _04_CourseInOrbit: Story = asStory(COURSE_IN_ORBIT);
 export const _05_NoCourseInOrbit: Story = asStory(NO_COURSE_IN_ORBIT);
-export const _06_ChartLockedInTransit: Story = asStory(LOCKED_IN_TRANSIT);
+export const _06_UnderwayPlanning: Story = asStory(UNDERWAY_PLANNING);
 export const _07_UnscannedNoCourse: Story = asStory(UNSCANNED_NO_COURSE);
 export const _08_UnscannedCourseReady: Story = asStory(UNSCANNED_COURSE_READY);
 export const _09_UnscannedLowEnergy: Story = asStory(UNSCANNED_LOW_ENERGY);

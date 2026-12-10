@@ -320,7 +320,8 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(result.gamePhase).toBe('IN_TRANSIT');
     expect(result.currentEnergy).toBe(93);
     expect(result.activeHop).toEqual({ ...hop('sol', NA, 120, 7), totalSeconds: 120 });
-    expect(result.activeRoute).toEqual([NA, NB]);
+    // Departure moves the first stop (NA) into the in-flight leg; only later stops stay planned.
+    expect(result.activeRoute).toEqual([NB]);
   });
 
   it('does not mutate input state on ENGAGE_WARP', () => {
@@ -466,10 +467,10 @@ describe('IN_TRANSIT', () => {
     expect(result.activeHop?.remainingSeconds).toBe(20);
   });
 
-  it('TICK arrival at a non-spaceport system → STAR_SYSTEM_HUB, shifts route', () => {
+  it('TICK arrival at a non-spaceport system → STAR_SYSTEM_HUB, keeps the planned stops', () => {
     const state = transitState({
       activeHop: hop('sol', NA, 5, 5),
-      activeRoute: [NA, NB],
+      activeRoute: [NB],
     });
     const result = gameReducer(state, {
       type: 'TICK',
@@ -1099,20 +1100,35 @@ describe('route / map actions', () => {
     ).toBe(state);
   });
 
-  it('chart edits are no-ops in transit: plot, tap, clear, set and load', () => {
+  it('underway: planned stops stay editable, but the leg in flight never changes', () => {
     const state = freshState({
       gamePhase: 'IN_TRANSIT',
-      activeRoute: [NA],
-      routeSlots: { 'slot-1': [NA, NB] },
+      activeHop: hop('sol', NA, 60, 5),
+      activeRoute: [NB],
+      routeSlots: { 'slot-1': [NB] },
     });
     const actions: GameAction[] = [
       { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NB } },
-      { type: 'TAP_ROUTE_NODE', payload: { nodeId: NB } },
+      { type: 'TAP_ROUTE_NODE', payload: { nodeId: NA } },
       { type: 'CLEAR_ROUTE' },
-      { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'slot-1' } },
+      { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'slot-2' } },
       { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } },
     ];
-    for (const action of actions) expect(gameReducer(state, action)).toBe(state);
+    for (const action of actions) {
+      const next = gameReducer(state, action);
+      expect(next.activeHop).toEqual(state.activeHop);
+      expect(next.currentLocationId).toBe('sol');
+    }
+    expect(gameReducer(state, { type: 'CLEAR_ROUTE' }).activeRoute).toEqual([]);
+  });
+
+  it('underway: tapping the destination of the leg in flight is a no-op', () => {
+    const state = freshState({
+      gamePhase: 'IN_TRANSIT',
+      activeHop: hop('sol', NA, 60, 5),
+      activeRoute: [NB],
+    });
+    expect(gameReducer(state, { type: 'TAP_ROUTE_NODE', payload: { nodeId: NA } })).toBe(state);
   });
 
   it('SAVE_ROUTE_SLOT / LOAD_ROUTE_SLOT round-trip and preserve gamePhase', () => {
@@ -1334,7 +1350,7 @@ describe('Slice 2 end-to-end flow', () => {
     expect(state.gamePhase).toBe('IN_TRANSIT');
     expect(state.currentEnergy).toBe(95);
     expect(state.activeHop).toEqual({ ...hop('sol', NA, 60, 5), totalSeconds: 60 });
-    expect(state.activeRoute).toEqual([NA, NB]);
+    expect(state.activeRoute).toEqual([NB]);
 
     // ── Exponential time-skip clicker (tier 3 → floor(1.35^3) = 2s) ──
     state = gameReducer(state, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } });

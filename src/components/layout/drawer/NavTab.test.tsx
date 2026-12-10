@@ -222,14 +222,7 @@ describe('NavTab', () => {
     expect(onClearRoute).toHaveBeenCalledTimes(1);
   });
 
-  it('omits Set course and Clear when the chart is locked (in transit)', () => {
-    renderNav({ chartEditable: false, warpAvailable: false });
-    expect(screen.queryByRole('button', { name: 'Set course' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Get underway' })).not.toBeInTheDocument();
-  });
-
-  it('keeps the chart actions but omits Get underway where warp is not allowed (orbit)', () => {
+  it('keeps the chart actions but omits Get underway where warp is not allowed (orbit, underway)', () => {
     renderNav({ warpAvailable: false });
     expect(screen.getByRole('button', { name: 'Set course' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Clear' })).toBeEnabled();
@@ -278,5 +271,32 @@ describe('NavTab', () => {
   it('explains why Scan is disabled when energy is short', () => {
     renderNav({ activeRoute: [], isCurrentSystemScanned: false, currentEnergy: 4 });
     expect(screen.getByText(/Not enough energy to scan/)).toBeInTheDocument();
+  });
+
+  it('names the locked destination as the planning anchor while underway, with no origin scan note', () => {
+    renderNav({
+      currentLocationId: 'sol',
+      routeAnchorId: 'aaa',
+      activeRoute: [],
+      activeTransit: { fromNodeId: 'sol', toNodeId: 'aaa', progressRatio: 0.5 },
+      isCurrentSystemScanned: false,
+      summary: { ...SUMMARY, legs: [] },
+    });
+    expect(screen.getByText('Destination').parentElement).toHaveTextContent('AAA');
+    expect(screen.queryByText('Origin Anchor')).not.toBeInTheDocument();
+    expect(screen.getByText(/Tap a system connected to AAA/)).toBeInTheDocument();
+    expect(screen.queryByText(/Outgoing routes from/)).not.toBeInTheDocument();
+  });
+
+  it('names the current system as the origin anchor while parked and notes when it is uncharted', () => {
+    renderNav({
+      activeRoute: [],
+      isCurrentSystemScanned: false,
+      summary: { ...SUMMARY, legs: [] },
+    });
+    expect(screen.getByText('Origin Anchor').parentElement).toHaveTextContent('SOL');
+    expect(screen.queryByText('Destination')).not.toBeInTheDocument();
+    expect(screen.getByText(/Tap a system connected to SOL/)).toBeInTheDocument();
+    expect(screen.getByText(/Outgoing routes from SOL are uncharted/)).toBeInTheDocument();
   });
 });

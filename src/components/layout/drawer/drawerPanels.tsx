@@ -30,6 +30,8 @@ export interface BottomDrawerTabData {
   nodes?: Record<string, StarNode>;
   edges?: RouteEdge[];
   currentLocationId?: string;
+  /** Where the saved course starts: the current destination while underway, else the system. */
+  routeAnchorId?: string;
   activeRoute?: string[];
   currentEnergy?: number;
   maxEnergy?: number;
@@ -98,8 +100,6 @@ export interface BottomDrawerTabData {
   onEditModeNodeTap?: (nodeId: string) => void;
   onClearRoute?: () => void;
   onSaveCourse?: () => void;
-  /** Set course and Clear are offered only while the state machine allows chart edits. */
-  chartEditable?: boolean;
   /** Get underway is offered only where the state machine allows warp. */
   warpAvailable?: boolean;
   onRemoveStopAtIndex?: (idx: number) => void;
@@ -132,6 +132,7 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
       laneIntel={data.laneIntel}
       routeSheet={data.routeSheet}
       currentLocationId={data.currentLocationId}
+      routeAnchorId={data.routeAnchorId}
       activeRoute={data.activeRoute}
       currentEnergy={data.currentEnergy}
       maxEnergy={data.maxEnergy}
@@ -140,7 +141,6 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
       onEditModeNodeTap={data.onEditModeNodeTap}
       onClearRoute={data.onClearRoute}
       onSaveCourse={data.onSaveCourse}
-      chartEditable={data.chartEditable}
       warpAvailable={data.warpAvailable}
       onRemoveStopAtIndex={data.onRemoveStopAtIndex}
       onEngageWarp={() => {

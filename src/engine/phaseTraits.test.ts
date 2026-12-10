@@ -9,7 +9,9 @@ import { gameReducer } from '@/game/gameReducer';
 import { MINIGAME_DEFS } from '@/minigames';
 
 const LEGACY_BODY = ['ORBITING_BODY', 'LANDING_APPROACH', 'LANDED_MINING'];
-const LEGACY_ROUTE_LOCKED = ['INSTALL_GATE', 'IN_TRANSIT', 'PIRATE_LOSS', 'CODEX_VICTORY'];
+// IN_TRANSIT is deliberately not route-locked: planned stops stay editable underway, and the
+// engine protects the leg in flight instead.
+const LEGACY_ROUTE_LOCKED = ['INSTALL_GATE', 'PIRATE_LOSS', 'CODEX_VICTORY'];
 const LEGACY_TRAVEL = ['IN_TRANSIT', 'PIRATE_LOSS'];
 const LEGACY_TIMED = ['IN_TRANSIT', 'ORBITING_BODY', 'LANDING_APPROACH', 'LANDED_MINING'];
 

@@ -25,6 +25,8 @@ export interface StarMapCanvasProps {
   nodes: Record<string, StarNode>;
   edges: RouteEdge[];
   currentLocationId: string;
+  /** Where the planned course starts: the destination of the leg in flight, else the ship's system. */
+  routeAnchorId: string;
   activeRoute: string[];
   mode: MapInteractionMode;
   inspectedNodeId: string | null;
@@ -53,6 +55,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     nodes,
     edges,
     currentLocationId,
+    routeAnchorId,
     activeRoute,
     mode,
     inspectedNodeId,
@@ -136,7 +139,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
               edges={edges}
               piratedEdgeIds={piratedEdgeIds}
               nodes={nodes}
-              currentLocationId={currentLocationId}
+              routeAnchorId={routeAnchorId}
               activeRoute={activeRoute}
               showLabels={showLabels}
               lens={lens}

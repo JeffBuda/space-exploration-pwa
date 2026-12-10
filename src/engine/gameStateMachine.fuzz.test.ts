@@ -9,8 +9,8 @@
  *
  *  - credits are integers >= 0
  *  - 0 <= currentEnergy <= maxEnergy
- *  - activeRoute is a contiguous lane chain anchored at currentLocationId and
- *    never contains currentLocationId
+ *  - activeRoute is a contiguous lane chain anchored at routeAnchorId (the
+ *    destination while underway, else currentLocationId) and never contains its anchor
  *  - nothing throws, and every input state is `deepFreeze`d so any mutation
  *    throws (this file runs in strict-mode ESM).
  *
@@ -31,6 +31,7 @@ import { resolveOfflineProgression } from './offlineProgression';
 import { generatePortContractCatalog } from './contractEngine';
 import { getDirectNeighborIds } from './starMapDiscovery';
 import { PROBE_DIRECTIONS } from './probeEngine';
+import { routeAnchorId } from './routeEngine';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { gameReducer } from '@/game/gameReducer';
@@ -59,10 +60,9 @@ function hasLane(state: GameState, a: string, b: string): boolean {
 }
 
 function assertRouteContiguous(state: GameState): void {
-  expect(state.activeRoute, 'activeRoute must not contain currentLocationId').not.toContain(
-    state.currentLocationId
-  );
-  const chain = [state.currentLocationId, ...state.activeRoute];
+  const anchor = routeAnchorId(state);
+  expect(state.activeRoute, 'planned stops must not contain their anchor').not.toContain(anchor);
+  const chain = [anchor, ...state.activeRoute];
   chain.forEach((id, i) => {
     if (i === 0) return;
     expect(hasLane(state, chain[i - 1], id), `no lane ${chain[i - 1]} -> ${id} in route`).toBe(
@@ -122,7 +122,7 @@ function transitFixture(hub: GameState): GameState {
   return {
     ...hub,
     gamePhase: 'IN_TRANSIT',
-    activeRoute: [next],
+    activeRoute: [],
     activeHop: {
       fromNodeId: hub.currentLocationId,
       toNodeId: next,

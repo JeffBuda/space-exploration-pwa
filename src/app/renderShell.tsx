@@ -1,10 +1,10 @@
 import { piratedLaneIds } from './laneIntelView';
 import { buildMapNodeTags } from './mapNodeView';
 import { buildLaneIntelViews } from './laneRiskView';
-import { canEditChart, canEngageWarp } from '@/engine/actionRules';
+import { canEngageWarp } from '@/engine/actionRules';
 import { buildRouteSheetView } from './routeSheetView';
 import type { GameState } from '@/engine/gameStateMachine';
-import { deriveActiveTransitVisual } from '@/engine/routeEngine';
+import { deriveActiveTransitVisual, routeAnchorId } from '@/engine/routeEngine';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { Screen } from '@/components/layout/Screen';
@@ -77,6 +77,7 @@ export function renderShell(
         helpAlert={view.drawer.helpBar.alert}
         drawerData={{
           currentLocationId,
+          routeAnchorId: routeAnchorId(state),
           activeRoute: [...activeRoute],
           currentEnergy,
           maxEnergy,
@@ -114,7 +115,6 @@ export function renderShell(
           onRemoveStopAtIndex: view.onRemoveStopAtIndex,
           onClearRoute: view.onClearRoute,
           onSaveCourse: view.onSaveCourse,
-          chartEditable: canEditChart(state.gamePhase),
           warpAvailable: canEngageWarp(state.gamePhase),
           routeError: view.routeError,
           onEngageWarp: view.onContinueRoute,

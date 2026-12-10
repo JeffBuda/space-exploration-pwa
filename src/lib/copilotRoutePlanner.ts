@@ -10,7 +10,7 @@ import { lookup } from '@/lib/records';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { traitsOf } from '@/engine/phaseTraits';
 import type { RouteSummary } from '@/engine/mapTypes';
-import { computeRouteSummary, findShortestPath } from '@/engine/routeEngine';
+import { computeRouteSummary, findShortestPath, routeAnchorId } from '@/engine/routeEngine';
 import { formatDuration } from '@/lib/game';
 import { buildKnownMapView } from '@/lib/knownMap';
 import {
@@ -85,7 +85,7 @@ function planSelect(state: GameState, systemId: string): CopilotPlan {
   if (state.activeRoute.includes(systemId)) {
     return blockedPlan(intent, `${name} is already on your route.`);
   }
-  const tailId = state.activeRoute.at(-1) ?? state.currentLocationId;
+  const tailId = state.activeRoute.at(-1) ?? routeAnchorId(state);
   const path = findShortestPath(buildKnownMapView(state).edges, tailId, systemId);
   if (!path) {
     return blockedPlan(

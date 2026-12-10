@@ -48,6 +48,7 @@ function renderCanvas(activeTransit: ActiveTransitVisual | null) {
       nodes={NODES}
       edges={EDGES}
       currentLocationId="sol"
+      routeAnchorId="sol"
       activeRoute={['far']}
       mode="edit_route"
       inspectedNodeId={null}

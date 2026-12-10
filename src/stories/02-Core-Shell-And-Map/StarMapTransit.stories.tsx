@@ -5,7 +5,11 @@ import { Stepper } from '@/components/elements/Stepper';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
-import { computeRouteSummary, deriveActiveTransitVisual } from '@/engine/routeEngine';
+import {
+  computeRouteSummary,
+  deriveActiveTransitVisual,
+  routeAnchorId,
+} from '@/engine/routeEngine';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
 import { run } from './explorationScenarios';
@@ -81,6 +85,7 @@ function TransitDemo({ percent, scrubber = false }: TransitDemoProps) {
         nodes={nodes}
         edges={edges}
         currentLocationId={state.currentLocationId}
+        routeAnchorId={routeAnchorId(state)}
         activeRoute={[...state.activeRoute]}
         mode="edit_route"
         inspectedNodeId={null}

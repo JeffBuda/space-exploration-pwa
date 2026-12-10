@@ -3,7 +3,7 @@ import { useCentralizedTick } from '@/hooks/useCentralizedTick';
 import { useWallClockMs } from '@/hooks/useWallClockMs';
 import { useRouteHandlers } from '@/hooks/useRouteHandlers';
 import { useCopilotSession } from '@/hooks/useCopilotSession';
-import { computeRouteSummary } from '@/engine/routeEngine';
+import { computeRouteSummary, routeAnchorId } from '@/engine/routeEngine';
 import { buildKnownMapView } from '@/lib/knownMap';
 import { destinationHandler, resolveNextStrip } from '@/app/nextStrip';
 import { type DrawerTabId } from '@/components/layout/Screen';
@@ -139,7 +139,7 @@ export const App = () => {
   const summary = computeRouteSummary(
     mapNodes,
     mapEdges,
-    state.currentLocationId,
+    routeAnchorId(state),
     state.activeRoute,
     state.currentEnergy
   );
@@ -182,15 +182,7 @@ export const App = () => {
     onScanSystem: handleScanSystem,
   };
 
-  const transitView: TransitView = {
-    dispatch,
-    drawer,
-    contracts,
-    probes,
-    destinationHasSpaceport,
-    firstLegDurationSeconds: summary.legs[0]?.durationSeconds ?? 0,
-    nowMs,
-  };
+  const transitView: TransitView = { ...view, destinationHasSpaceport, nowMs };
 
   const gameTabCallbacks = buildGameTabCallbacks(dispatch, exportSaveGame, importSave);
 

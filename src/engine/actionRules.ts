@@ -4,8 +4,3 @@ import type { GamePhase } from './gameStateMachine.types';
 export function canEngageWarp(phase: GamePhase): boolean {
   return phase === 'STAR_SYSTEM_HUB' || phase === 'SPACEPORT_WELCOME';
 }
-
-/** The chart is locked mid-transit: the ship's course is fixed until it arrives. */
-export function canEditChart(phase: GamePhase): boolean {
-  return phase !== 'IN_TRANSIT';
-}

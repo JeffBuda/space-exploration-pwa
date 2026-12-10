@@ -5,6 +5,8 @@ export interface NavTabConfigProps {
   nodes?: Record<string, StarNode>;
   edges?: RouteEdge[];
   currentLocationId?: string;
+  /** Where the saved course starts; defaults to `currentLocationId` when parked. */
+  routeAnchorId?: string;
   activeRoute?: string[];
   currentEnergy?: number;
   maxEnergy?: number;
@@ -14,6 +16,7 @@ export interface NavTabConfig {
   nodes: Record<string, StarNode>;
   edges: RouteEdge[];
   currentLocationId: string;
+  routeAnchorId: string;
   activeRoute: string[];
   currentEnergy: number;
   maxEnergy: number;
@@ -25,6 +28,7 @@ export function resolveNavConfig(props: NavTabConfigProps): NavTabConfig {
     nodes: props.nodes ?? {},
     edges: props.edges ?? [],
     currentLocationId,
+    routeAnchorId: props.routeAnchorId ?? currentLocationId,
     activeRoute: props.activeRoute ?? [],
     currentEnergy: props.currentEnergy ?? 100,
     maxEnergy: props.maxEnergy ?? 100,
@@ -56,14 +60,11 @@ export function buildSummary(route: string[], currentEnergy: number): RouteSumma
   };
 }
 
-export function resolveCurrentNode(
-  nodes: Record<string, StarNode>,
-  currentLocationId: string
-): StarNode {
+export function resolveStarNode(nodes: Record<string, StarNode>, nodeId: string): StarNode {
   return (
-    nodes[currentLocationId] ?? {
-      id: currentLocationId,
-      name: getStarName(currentLocationId),
+    nodes[nodeId] ?? {
+      id: nodeId,
+      name: getStarName(nodeId),
       x: 0,
       y: 0,
       isDiscovered: true,

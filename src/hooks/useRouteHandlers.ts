@@ -2,7 +2,7 @@ import { lookup } from '@/lib/records';
 import { useCallback } from 'react';
 import type { GameState, GameAction } from '@/engine/gameStateMachine';
 import { planEditModeTap } from '@/lib/knownMap';
-import { buildAnchoredChain, removeRouteStopAtIndex } from '@/engine/routeEngine';
+import { buildAnchoredChain, removeRouteStopAtIndex, routeAnchorId } from '@/engine/routeEngine';
 import type { RouteSummary, StarNode } from '@/engine/mapTypes';
 import { SAVED_COURSE_SLOT_ID } from '@/lib/routeSlots';
 
@@ -51,7 +51,7 @@ export function useRouteHandlers({
 
   const handleRemoveStopAtIndex = useCallback(
     (legIndex: number) => {
-      const chain = buildAnchoredChain(state.currentLocationId, state.activeRoute);
+      const chain = buildAnchoredChain(routeAnchorId(state), state.activeRoute);
       const kept = removeRouteStopAtIndex(chain, legIndex);
       const next = kept.slice(1);
       if (next.length === 0) {
