@@ -194,6 +194,116 @@ describe('fog of war', () => {
   });
 });
 
+function withMars() {
+  const base = buildCopilotState();
+  return buildCopilotState({
+    universeNodes: { ...base.universeNodes, mars: alphaNode('mars', 'Mars') },
+    revealedNodeIds: [...base.revealedNodeIds, 'mars'],
+  });
+}
+
+describe('verb position', () => {
+  it('finds the same destination system wherever the verb sits', () => {
+    const sentences = [
+      'I want to visit Mars.',
+      'Mars is where I want to go.',
+      "I'd like to make Mars my next stop.",
+      'Can we make Mars our next destination?',
+      "Let's head over to Mars.",
+    ];
+    for (const sentence of sentences) {
+      const systems = extract(sentence, withMars()).entities.filter((e) => e.type === 'system');
+      expect(
+        systems.map((e) => e.canonicalId),
+        sentence
+      ).toEqual(['mars']);
+    }
+  });
+
+  it('does not read the "s" of a contraction as the direction South', () => {
+    expect(summaries(extract("Let's"))).toEqual([]);
+  });
+
+  it('extracts a quantity and an element from a sentence with a unit word between them', () => {
+    expect(summaries(extract('Mine five units of iron.'))).toEqual([
+      { type: 'quantity', value: 5, matchedBy: 'number', canonicalId: undefined },
+      { type: 'element', value: 'Fe', matchedBy: 'exact', canonicalId: 'Fe' },
+    ]);
+  });
+
+  it('reads a number word beside an element as a quantity', () => {
+    expect(summaries(extract('buy five iron'))).toEqual([
+      { type: 'quantity', value: 5, matchedBy: 'number', canonicalId: undefined },
+      { type: 'element', value: 'Fe', matchedBy: 'exact', canonicalId: 'Fe' },
+    ]);
+  });
+
+  it('extracts a count and a probe tier from a probe purchase', () => {
+    expect(summaries(extract('Buy 12 recon probes.'))).toEqual([
+      { type: 'quantity', value: 12, matchedBy: 'number', canonicalId: undefined },
+      { type: 'probe_tier', value: 'recon', matchedBy: 'alias', canonicalId: 'recon' },
+    ]);
+  });
+
+  it('extracts a probe tier and a heading from a launch request', () => {
+    expect(summaries(extract('Launch a survey probe northeast.'))).toEqual([
+      { type: 'probe_tier', value: 'survey', matchedBy: 'alias', canonicalId: 'survey' },
+      { type: 'direction', value: 'NE', matchedBy: 'alias', canonicalId: 'NE' },
+    ]);
+  });
+
+  it('does not treat an "all" quantity as a number', () => {
+    expect(summaries(extract('Sell all my carbon.'))).toEqual([
+      { type: 'element', value: 'C', matchedBy: 'exact', canonicalId: 'C' },
+    ]);
+  });
+
+  it('finds no entity in a descriptive body phrase it cannot resolve', () => {
+    expect(extract('Orbit the red planet.').entities).toHaveLength(0);
+  });
+});
+
+describe('ambiguity across categories', () => {
+  it('reports a word that names an element and a body as ambiguous, not as either alone', () => {
+    const base = buildCopilotState();
+    const ironBody = { ...base.universeBodies.sol[0], id: 'sol-iron', name: 'Iron' };
+    const state = buildCopilotState({ universeBodies: { sol: [ironBody] } });
+    const result = extract('iron', state);
+    expect(result.entities).toHaveLength(0);
+    expect(result.ambiguities).toEqual([
+      { type: 'body', rawText: 'iron', candidateIds: ['sol-iron'] },
+      { type: 'element', rawText: 'iron', candidateIds: ['Fe'] },
+    ]);
+  });
+});
+
+describe('body scope', () => {
+  it('resolves a body of another revealed system', () => {
+    const base = buildCopilotState();
+    const pluto = { ...base.universeBodies.sol[0], id: 'kepler-pluto', name: 'Pluto' };
+    const state = buildCopilotState({
+      universeBodies: {
+        ...base.universeBodies,
+        'kepler-186': [{ ...pluto, systemId: 'kepler-186' }],
+      },
+    });
+    expect(summaries(extract('Pluto', state))).toEqual([
+      { type: 'body', value: 'kepler-pluto', matchedBy: 'exact', canonicalId: 'kepler-pluto' },
+    ]);
+  });
+
+  it('never resolves a body of a hidden system', () => {
+    const base = buildCopilotState();
+    const vesta = { ...base.universeBodies.sol[0], id: 'ghost-vesta', name: 'Vesta' };
+    const state = buildCopilotState({
+      universeBodies: { ...base.universeBodies, ghost: [{ ...vesta, systemId: 'ghost' }] },
+    });
+    const result = extract('vesta', state);
+    expect(result.entities).toHaveLength(0);
+    expect(result.ambiguities).toHaveLength(0);
+  });
+});
+
 describe('empty input', () => {
   it('returns empty results', () => {
     expect(extract('')).toEqual({ entities: [], unresolvedMentions: [], ambiguities: [] });
