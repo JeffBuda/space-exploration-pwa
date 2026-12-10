@@ -22,6 +22,7 @@ import { COPILOT_EXAMPLES } from './copilotInfoPlanner';
 import { planCopilotCommand } from './copilotPlanner';
 import type { CopilotCommand, OnboardingCommand } from './copilotTypes';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
+import { extractCopilotEntities, type ExtractedEntity } from './copilotEntityExtractor';
 import {
   ARGUMENT_NOISE,
   CANCEL_WORDS,
@@ -48,6 +49,8 @@ export interface ParsedCopilotProposal {
   readonly rejection: string | null;
   /** Lightweight auto-correction note when a typo was matched to a known name, else null. */
   readonly note: string | null;
+  /** Entities extracted from the clause, independent of where the verb sits. */
+  readonly entities: readonly ExtractedEntity[];
 }
 
 type VerbKind = CopilotCommand['kind'];
@@ -346,7 +349,14 @@ function buildProposal(
   const args = tokens.slice(verb.index + verb.length);
   const resolved = resolveCommand(verb.kind, args, tokens, state);
   if ('error' in resolved) {
-    return { command: null, clause, summary: '', rejection: resolved.error, note: null };
+    return {
+      command: null,
+      clause,
+      summary: '',
+      rejection: resolved.error,
+      note: null,
+      entities: [],
+    };
   }
   const plan = planCopilotCommand(resolved.command, state);
   return {
@@ -355,6 +365,7 @@ function buildProposal(
     summary: plan.summary,
     rejection: plan.blocked,
     note: resolved.note,
+    entities: extractCopilotEntities(clause, state).entities,
   };
 }
 
@@ -365,7 +376,14 @@ function onboardingProposal(
   state: GameState
 ): ParsedCopilotProposal {
   const plan = planCopilotCommand(command, state);
-  return { command, clause, summary: plan.summary, rejection: null, note: null };
+  return {
+    command,
+    clause,
+    summary: plan.summary,
+    rejection: null,
+    note: null,
+    entities: extractCopilotEntities(clause, state).entities,
+  };
 }
 
 /**
