@@ -644,7 +644,7 @@ export default tseslint.config(
       ],
     },
   },
-  // ---- Purity of the framework-free StarBot layers (docs/starbot/ARCHITECTURE.md) ----
+  // ---- Purity of the framework-free StarBot layers ----
   {
     files: ['src/playkit/**/*.ts', 'src/starbot/**/*.ts'],
     ignores: ['src/**/*.test.ts'],

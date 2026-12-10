@@ -23,4 +23,3 @@ export { observe } from './observe';
 export { META_INTENTS } from './metaIntents';
 export type { LedgerIntent } from './ledgerView';
 export { matchExamples, fillSlots } from './examples';
-export { renderCommandsDoc } from './commandsDoc';

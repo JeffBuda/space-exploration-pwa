@@ -1,10 +1,8 @@
 #!/usr/bin/env node
 import { runDocPaths } from './docPaths.mjs';
 import { runCommentDensity } from './commentDensity.mjs';
-import { runHandoffLint } from './handoffLint.mjs';
 import { runMinigameScopeGuard } from './minigameScopeGuard.mjs';
 import { registryProblems } from '../minigameRegistry.mjs';
-import { runOwnershipGate } from './ownershipGate.mjs';
 import { resolveBaseRef } from '../baseRef.mjs';
 import { runRatchet } from './ratchet.mjs';
 import { git, report } from './shared.mjs';
@@ -26,8 +24,6 @@ const base = option('base', resolveBaseRef());
 const results = [
   report('ratchet (suppressions and assertions never rise)', runRatchet()),
   report('comment policy (playkit and starbot)', runCommentDensity()),
-  report('handoff prompts', runHandoffLint()),
-  report(`ownership gate (${branch} vs ${base})`, runOwnershipGate({ branch, base })),
   report('docs name paths that exist', runDocPaths()),
   report(`game scope (${branch} vs ${base})`, runMinigameScopeGuard({ branch, base })),
   report(

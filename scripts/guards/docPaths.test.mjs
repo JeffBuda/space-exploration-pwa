@@ -20,7 +20,7 @@ describe('missingPaths', () => {
 });
 
 describe('runDocPaths', () => {
-  it('finds every path the two docs name', () => {
+  it('finds every path the guarded docs name', () => {
     expect(runDocPaths()).toEqual([]);
   });
 });

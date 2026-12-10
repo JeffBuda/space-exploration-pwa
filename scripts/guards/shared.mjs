@@ -27,26 +27,6 @@ export function listFiles(dir, accept) {
   return found.sort((a, b) => a.localeCompare(b));
 }
 
-export function globToRegExp(glob) {
-  const body = glob
-    .split('**/')
-    .map((part) =>
-      part
-        .split('**')
-        .map((chunk) =>
-          chunk
-            .split('*')
-            .map((piece) => piece.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-            .join('[^/]*')
-        )
-        .join('.*')
-    )
-    .join('(?:.*/)?');
-  return new RegExp(`^${body}$`);
-}
-
-export const matchesAny = (file, globs) => globs.some((glob) => globToRegExp(glob).test(file));
-
 export const isTestFile = (file) => /\.test\.[cm]?[jt]sx?$/.test(file);
 
 export function report(name, problems) {

@@ -1,10 +1,7 @@
 import { existsSync } from 'node:fs';
 import { readText } from './shared.mjs';
 
-export const DOCS_WITH_PATHS = [
-  '.claude/skills/new-minigame/SKILL.md',
-  'docs/starbot/ARCHITECTURE.md',
-];
+export const DOCS_WITH_PATHS = ['.claude/skills/new-minigame/SKILL.md'];
 
 /** Folders and files the plans name before they exist. Remove an entry when its PR lands. */
 export const PLANNED_PATHS = ['src/starbot'];

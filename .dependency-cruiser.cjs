@@ -4,7 +4,7 @@
  *
  *   types -> constants -> engine -> hooks -> components -> app/ -> App.tsx
  *
- * `playkit/` and `starbot/` are the framework-free StarBot layers (docs/starbot/ARCHITECTURE.md):
+ * `playkit/` and `starbot/` are the framework-free StarBot layers:
  *   engine types and constants -> playkit -> starbot -> hooks -> components
  * They never import the reducer, persistence or an npm package.
  *
