@@ -13,6 +13,8 @@ import { planCopilotCommand } from './copilotPlanner';
 import { isOnboardingCommand } from './copilotOnboardingPlanner';
 import { flourishReply, matchFlourish } from './chatFlourish';
 import type { CopilotCard, CopilotCommand, CopilotEffect } from './copilotTypes';
+import { normalizeCopilotInput, type NormalizedInput } from './copilotNormalization';
+import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import {
   copilotFallbackText,
   parseConfirmation,
@@ -167,6 +169,23 @@ function reminder(session: CopilotSession): string {
     : '';
 }
 
+/** Deterministic reply for an unsafe speech act: acknowledged, never executed. */
+function replyForSpeechAct(normalized: NormalizedInput): string {
+  switch (normalized.speechAct) {
+    case 'NEGATED_COMMAND':
+      return "Okay — I won't do that. Tell me what you would like instead.";
+    case 'QUESTION':
+      return "That's a question, not a command. Tell me what to do — I'll ask you to confirm before anything changes.";
+    case 'SUGGESTION':
+      return 'That sounds like a suggestion. Shall I do it? Say yes to confirm.';
+    case 'CONDITIONAL':
+      return "I can't act on 'if'. Tell me what you want, and I'll propose it first.";
+    case 'COMMAND':
+    case 'UNKNOWN':
+      return copilotFallbackText();
+  }
+}
+
 /** The parse as the transcript records it: the interpretation, plus why it was refused. */
 function describeProposal(proposal: ParsedCopilotProposal): string {
   if (proposal.rejection === null) return proposal.summary;
@@ -191,7 +210,7 @@ export function submitCopilotInput(
   const flourish = matchFlourish(input);
   if (flourish) {
     const asked = append(session, { role: 'user', text: input }, state, nowMs);
-    return idle(say(asked, flourishReply(flourish, drawUnit()), state, nowMs));
+    return idle(say(asked, flourishReply(flourish, drawUnit(), input), state, nowMs));
   }
   const answer = session.pending ? parseConfirmation(input) : null;
   if (answer) {
@@ -205,7 +224,28 @@ export function submitCopilotInput(
       ? confirmPending(asked, state, nowMs)
       : cancelPending(asked, state, nowMs);
   }
-  const proposal = parseCopilotCommand(input, state);
+
+  const normalized = normalizeCopilotInput(input);
+  const onboarding = detectOnboardingCommand(input) !== null;
+
+  // Questions, suggestions, negations and conditionals are unsafe speech acts:
+  // they are answered or clarified, never turned into a mutation proposal.
+  // Onboarding questions are read-only and keep going through the parser.
+  if (!onboarding && normalized.speechAct !== 'COMMAND' && normalized.speechAct !== 'UNKNOWN') {
+    const asked = append(
+      session,
+      {
+        role: 'user',
+        text: input,
+        interpretation: `${normalized.speechAct.toLowerCase()}: ${normalized.normalized}`,
+      },
+      state,
+      nowMs
+    );
+    return idle(say(asked, replyForSpeechAct(normalized) + reminder(asked), state, nowMs));
+  }
+
+  const proposal = parseCopilotCommand(normalized.normalized, state);
   const interpretation = proposal ? describeProposal(proposal) : undefined;
   const asked = append(session, { role: 'user', text: input, interpretation }, state, nowMs);
   if (!proposal) {
