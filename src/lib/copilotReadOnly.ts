@@ -2,15 +2,32 @@
  * Which commands only read the game. A read-only command may be answered at once and may
  * be repeated with "again"; a command that changes the ship never repeats on its own.
  */
+import type { GameState } from '@/engine/gameStateMachine.types';
 import { isOnboardingCommand } from './copilotOnboardingPlanner';
+import { planCopilotCommand } from './copilotPlanner';
 import { intentsForCommand } from './copilotIntentCatalog';
-import type { LastTurn } from './copilotConversation';
+import { isReferableType, type LastTurn } from './copilotConversation';
+import type { ParsedCopilotProposal } from './shipCopilotParser';
 import type { CopilotCommand } from './copilotTypes';
 
 export function isReadOnlyCommand(command: CopilotCommand): boolean {
   if (isOnboardingCommand(command)) return true;
   const intents = intentsForCommand(command.kind);
   return intents.length > 0 && intents.every((intent) => intent.readOnly);
+}
+
+/**
+ * A question is answered at once only when it names a read-only command that changes nothing,
+ * and uses the target the question names. "Where is Kepler?" must not be answered as "where am I".
+ */
+export function isAnswerableNow(proposal: ParsedCopilotProposal, state: GameState): boolean {
+  const { command } = proposal;
+  if (command === null || proposal.rejection !== null || !isReadOnlyCommand(command)) return false;
+  if (isOnboardingCommand(command)) return true;
+  const namesTarget = proposal.entities.some((entity) => isReferableType(entity.type));
+  if (namesTarget && !takesNamedTarget(command)) return false;
+  const plan = planCopilotCommand(command, state);
+  return plan.blocked === null && plan.actions.length === 0;
 }
 
 const TARGETED_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([

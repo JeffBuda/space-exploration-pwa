@@ -1407,3 +1407,13 @@ Every agent session must:
 the next agent session. Do not ask one agent to implement the entire
 plan in one pass. The staged approach makes regressions easier to locate
 and lets the benchmark guide later work.
+
+---
+
+## Future Work
+
+- "Show nearby systems" has no catalog intent, so "the second one" only works after an ambiguous-name reply such as "Take me to Te." It needs a listing intent first.
+- "Tell me about X" still asks "Proceed?" before answering. That is INT-005 work (W4), so I left it alone.
+- A condition on a route plot, such as "if I have enough, let's head to Mars," needs the route's Energy cost. Plotting does not compute it yet, so "if I have enough" gates only warp and scan.
+- The entity extractor reads "am" in "where am I" as the element Americium. Compound answers route around it for onboarding questions, but the extractor needs a fix.
+- "unless", "when", "once", "after" and "instead of" are not supported clause links yet. "unless" gets a clarification. The others are refused or fail target matching.

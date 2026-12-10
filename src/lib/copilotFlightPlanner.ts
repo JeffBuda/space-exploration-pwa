@@ -14,7 +14,7 @@ import { getPortMarket } from '@/lib/market';
 import { PROBE_SPECS, formatProbeLaunch, getLaunchError } from '@/lib/probeView';
 import { actionPlan, blockedPlan, phaseLabel, plural, systemNameOf } from './copilotPlanSupport';
 import { routeSummaryOf } from './copilotRoutePlanner';
-import type { CopilotPlan, FlightCommand } from './copilotTypes';
+import type { CopilotCommand, CopilotPlan, FlightCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
 
 type SingleKind<K extends FlightCommand['kind']> = Extract<FlightCommand, { kind: K }>;
@@ -325,6 +325,16 @@ function planProbe(state: GameState, command: SingleKind<'probe'>): CopilotPlan 
     [{ type: 'LAUNCH_PROBE', payload: { tierId, direction } }],
     () => ({ text: `${intent}. Watch the Nav map for its reports.`, viewOnMap: true })
   );
+}
+
+/** Credits a purchase costs at the current port, or null when the command is not a purchase. */
+export function buyTotalCredits(command: CopilotCommand, state: GameState): number | null {
+  if (command.kind === 'buy_probe') {
+    return PROBE_SPECS[command.tierId].costCredits * command.quantity;
+  }
+  if (command.kind !== 'buy') return null;
+  const ask = getPortMarket(state.currentLocationId).prices[command.symbol].ask;
+  return Math.floor(ask * command.quantity);
 }
 
 /** Resolve one gameplay command against `state`. */

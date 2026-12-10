@@ -109,11 +109,15 @@ export interface CopilotMessage {
   readonly viewOnMap?: boolean;
 }
 
-/** The one proposal waiting for the player's yes / no. */
+/**
+ * The one proposal waiting for the player's yes / no. `maxCredits` is a spending limit the
+ * player set in the same request; confirmation checks it against the live port again.
+ */
 export interface PendingProposal {
   readonly messageId: number;
   readonly command: CopilotCommand;
   readonly summary: string;
+  readonly maxCredits?: number;
 }
 
 export interface CopilotSession {
