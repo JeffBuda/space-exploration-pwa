@@ -340,6 +340,8 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/minigames/soldiering-circuit/constants.ts`
 - `src/minigames/soldiering-circuit/def.ts`
 - `src/minigames/soldiering-circuit/params.ts`
+- `src/minigames/soldiering-circuit/plan.ts`
+- `src/minigames/soldiering-circuit/puzzle.ts`
 - `src/minigames/soldiering-circuit/sim.ts`
 - `src/minigames/soldiering-circuit/types.ts`
 - `src/minigames/soldiering-circuit/ui/circuitView.ts`
