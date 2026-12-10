@@ -1,8 +1,8 @@
 {
   "schema": "space-exploration-pwa/minigame-log/v1",
-  "exportedAt": "2026-12-08T14:35:00.000Z",
+  "exportedAt": "2026-12-08T14:32:00.000Z",
   "build": {
-    "goldenHash": "6ae573ad"
+    "goldenHash": "114db308"
   },
   "device": {
     "userAgent": "synthetic fixture",
@@ -14,7 +14,7 @@
   "game": {
     "id": "SIGNAL_JAMMER",
     "name": "Pirate Ambush",
-    "simRevision": 1
+    "simRevision": 2
   },
   "tuning": {
     "defaults": {
@@ -26,7 +26,7 @@
   "attempts": [
     {
       "at": "2026-12-08T14:32:00.000Z",
-      "key": "fixture::SIGNAL_JAMMER::a>b::1",
+      "key": "fixture::SIGNAL_JAMMER::oracle::1",
       "mode": "LIVE",
       "params": {
         "tolerancePercent": 10
@@ -36,7 +36,7 @@
         "events": [
           {
             "step": 0,
-            "input": [46, 1100]
+            "input": [53, 66]
           }
         ]
       },
@@ -48,13 +48,13 @@
     },
     {
       "at": "2026-12-08T14:32:00.000Z",
-      "key": "fixture::SIGNAL_JAMMER::a>b::1",
+      "key": "fixture::SIGNAL_JAMMER::idle::1",
       "mode": "LIVE",
       "params": {
         "tolerancePercent": 10
       },
       "log": {
-        "steps": 1200,
+        "steps": 600,
         "events": []
       },
       "steps": 600,

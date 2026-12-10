@@ -663,7 +663,7 @@ export const PirateEncounter: Story = {
   parameters: {
     docs: {
       story:
-        'Standard docked mid-hop pirate ambush: TopHudBar, the Signal Jammer in the scrollable middle (match the red carrier frequency and period within ±10% in 10s), and the d100 skip in the bottom action dock above the drawer tab bar.',
+        'Standard docked mid-hop pirate ambush: TopHudBar, the Signal Jammer in the scrollable middle (match the red carrier frequency and amplitude within ±10% in 10s), and the d100 skip in the bottom action dock above the drawer tab bar.',
     },
   },
   render: () => (
@@ -674,9 +674,9 @@ export const PirateEncounter: Story = {
       {() => (
         <PirateScreen
           stakes="Lose 1 × Gold — half of your most valuable stack"
-          wave={{ frequencyHz: 3.2, periodMs: 550 }}
-          tuning={{ frequencyHz: 2.9, periodMs: 500, engaged: true }}
-          locks={{ frequency: true, period: false }}
+          wave={{ frequencyHz: 3.2, amplitudePercent: 60 }}
+          tuning={{ frequencyHz: 2.9, amplitudePercent: 40, engaged: true }}
+          locks={{ frequency: true, amplitude: false }}
           remainingSeconds={6.4}
           onTune={() => {}}
           onStep={() => () => {}}

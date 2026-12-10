@@ -43,7 +43,7 @@ describe('minigame session', () => {
     const { wave } = jammerConfigFor(key);
     const nearMiss = {
       steps: 60,
-      events: [{ step: 0, input: [wave.frequencyTenths + 3, wave.periodMs + 50] }],
+      events: [{ step: 0, input: [wave.frequencyTenths + 3, wave.amplitudePercent + 2] }],
     };
     const submit = (params?: Record<string, number>) => {
       const active = live.minigames.active;

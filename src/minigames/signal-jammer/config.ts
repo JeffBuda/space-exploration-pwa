@@ -27,7 +27,7 @@ export function jammerConfigFor(key: string, params: Params = DEFAULT_PARAMS): J
   return {
     wave: {
       frequencyTenths: drawOnGrid(rng, JAMMER_AXES.frequency),
-      periodMs: drawOnGrid(rng, JAMMER_AXES.period),
+      amplitudePercent: drawOnGrid(rng, JAMMER_AXES.amplitude),
     },
     tolerancePercent: resolveParams(SIGNAL_JAMMER_PARAMS, params).tolerancePercent,
   };
