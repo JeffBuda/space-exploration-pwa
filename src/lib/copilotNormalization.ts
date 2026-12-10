@@ -163,6 +163,17 @@ const SUGGESTION_WORDS: readonly string[] = [
   'may be wise',
 ];
 
+/**
+ * Drops the possessive of a name ("Tesla's" → "Tesla"), so it is not read as a word. A pronoun
+ * contraction such as "it's" keeps its apostrophe-s, so its meaning is unchanged.
+ */
+const POSSESSIVE =
+  /\b(?!(?:it|that|what|there|here|where|who|let|he|she|how)['’]s\b)([a-z0-9-]+)['’]s\b/g;
+
+export function stripPossessives(text: string): string {
+  return text.replace(POSSESSIVE, '$1');
+}
+
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

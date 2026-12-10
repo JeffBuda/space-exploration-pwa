@@ -17,8 +17,7 @@
 import { lookup } from '@/lib/records';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
-import { matchTarget, type MatchCandidate, type MatchResult } from './copilotMatch';
-import { isReferencePhrase, UNCLEAR_REFERENCE_TEXT } from './copilotFallbacks';
+import { matchTarget, type MatchCandidate } from './copilotMatch';
 import { miningPrompt } from './copilotMiningPrompt';
 import { planCopilotCommand } from './copilotPlanner';
 import type { CopilotCommand, OnboardingCommand } from './copilotTypes';
@@ -28,15 +27,11 @@ import { intentOfId } from './copilotIntentCatalog';
 import {
   classifyCopilotIntent,
   isHesitantSpeechAct,
+  REFUSING_REASONS,
   type IntentClassification,
 } from './copilotIntentClassifier';
-import { normalizeCopilotInput } from './copilotNormalization';
-import {
-  optionsForMention,
-  type ConversationOption,
-  type MentionChoice,
-  type ReferableType,
-} from './copilotConversation';
+import { normalizeCopilotInput, stripPossessives } from './copilotNormalization';
+import { optionsForMention, type ConversationOption } from './copilotConversation';
 import {
   bodyCandidates,
   elementCandidates,
@@ -44,6 +39,15 @@ import {
   matchInScopes,
   systemCandidates,
 } from './copilotTargetScope';
+import {
+  BODY_LABELS,
+  ELEMENT_LABELS,
+  interpretMatch,
+  SYSTEM_LABELS,
+  type Failure,
+  type Target,
+  type TargetLabels,
+} from './copilotTargetReply';
 import { chooseVerb, verbHits, type VerbHit, type VerbKind } from './copilotVerbSelection';
 import {
   ARGUMENT_NOISE,
@@ -51,6 +55,7 @@ import {
   CONFIRM_WORDS,
   DIRECTION_WORDS,
   FILE_FLAGS,
+  FILE_SAVE_WORDS,
   FILLER_PHRASES,
   MAX_TRADE_QUANTITY,
   NOISE_TOKENS,
@@ -76,23 +81,9 @@ export interface ParsedCopilotProposal {
   readonly options: readonly ConversationOption[];
 }
 
-/** A name that matched several targets: the query, and the targets it could mean. */
-interface Ambiguity {
-  readonly query: string;
-  readonly choices: readonly MentionChoice[];
-}
-
-/**
- * A failed resolution: the reply to show, plus the choices it offers. An ambiguous name offers
- * the clause re-run with each choice; a missing element offers the local minable elements.
- */
-interface Failure {
-  readonly error: string;
-  readonly ambiguity?: Ambiguity;
-  readonly options?: readonly ConversationOption[];
-}
-
 const SENTENCE_SPLIT = /[.!?;\n]+/;
+
+const FILE_SAVE_REFUSAL = 'I can only save the chat log as a file. Say "save" to download it.';
 
 // ── Tokenizing ───────────────────────────────────────────────────────────────
 
@@ -105,7 +96,7 @@ function stripPhrases(text: string): string {
 
 /** Lower-case word tokens with filler, greetings and articles removed (hyphens are kept). */
 function tokenize(clause: string): string[] {
-  const text = clause.toLowerCase().replace(/[“”"'`,:()]/g, ' ');
+  const text = stripPossessives(clause.toLowerCase()).replace(/[“”"'`,:()]/g, ' ');
   return stripPhrases(text)
     .split(/\s+/)
     .filter((token) => token.length > 0 && !NOISE_TOKENS.has(token));
@@ -134,60 +125,6 @@ interface Resolution {
 }
 
 type Resolved = Resolution | Failure;
-
-/** A matched target id, plus its auto-correction note. */
-type Target = { readonly value: string; readonly note: string | null } | Failure;
-
-/** Wording of one kind of target: the list heading, the ambiguity and the "not found" reply. */
-interface TargetLabels {
-  readonly plural: string;
-  readonly entityType: ReferableType;
-  readonly missing: (query: string, known: string) => string;
-}
-
-const SYSTEM_LABELS: TargetLabels = {
-  plural: 'known systems',
-  entityType: 'system',
-  missing: (query, known) => `“${query}” isn't on my known charts. I know: ${known}.`,
-};
-
-const BODY_LABELS: TargetLabels = {
-  plural: 'known bodies',
-  entityType: 'body',
-  missing: (query, known) =>
-    `I couldn't find a known body matching “${query}”. Bodies here: ${known}.`,
-};
-
-const ELEMENT_LABELS: TargetLabels = {
-  plural: 'elements',
-  entityType: 'element',
-  missing: (query) => `I couldn't find an element matching “${query}”.`,
-};
-
-/** Turn a match into a target id, a clarifying question, or a "not on my charts" reply. */
-function interpretMatch(
-  query: string,
-  result: MatchResult<string>,
-  labels: TargetLabels,
-  known: readonly string[],
-  nameOf: (value: string) => string
-): Target {
-  if (result.status === 'match') {
-    const note =
-      result.via === 'typo' ? `I took “${query}” to mean ${nameOf(result.value)}.` : null;
-    return { value: result.value, note };
-  }
-  if (result.status === 'ambiguous') {
-    const names = result.values.map(nameOf);
-    const choices = result.values.map((id) => ({ id, label: nameOf(id), type: labels.entityType }));
-    return {
-      error: `“${query}” matches several ${labels.plural}: ${listNames(names)}. Which one?`,
-      ambiguity: { query, choices },
-    };
-  }
-  if (isReferencePhrase(query)) return { error: UNCLEAR_REFERENCE_TEXT };
-  return { error: labels.missing(query, listNames(known)) };
-}
 
 /** Match `query` against one candidate list and interpret the result. */
 function resolveTarget(
@@ -323,6 +260,11 @@ function resolveCommand(
     const command = args.some((a) => FILE_FLAGS.has(a)) ? 'export_file' : 'export';
     return { command: { kind: command }, note: null };
   }
+  if (kind === 'export_file') {
+    return args.every((word) => FILE_SAVE_WORDS.has(word))
+      ? { command: { kind }, note: null }
+      : { error: FILE_SAVE_REFUSAL };
+  }
   return { command: { kind } as CopilotCommand, note: null };
 }
 
@@ -405,7 +347,7 @@ function parseClause(clause: string, state: GameState): ParsedCopilotProposal | 
   const normalized = normalizeCopilotInput(clause);
   const extracted = extractCopilotEntities(normalized.normalized, state);
   const classification = classifyCopilotIntent(normalized, extracted, state);
-  if (classification.reason === 'unsafe_speech_act' || classification.reason === 'ambiguous') {
+  if (REFUSING_REASONS.has(classification.reason)) {
     return refusalProposal(clause.trim(), classification.clarification ?? '', state);
   }
   const verb = chooseVerb(

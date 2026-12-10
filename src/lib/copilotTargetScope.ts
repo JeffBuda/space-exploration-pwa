@@ -1,6 +1,7 @@
 /**
  * The targets a name may be matched against, scoped to what the player knows: revealed
- * systems, the bodies of revealed systems, and the elements. Pure.
+ * systems, the bodies of revealed systems, and the elements. Every entity resolver (the
+ * parser and the entity extractor) reads its candidates from here. Pure.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { ELEMENTS } from '@/lib/elements';
@@ -18,6 +19,12 @@ export function systemCandidates(state: GameState): MatchCandidate<string>[] {
   }));
 }
 
+/** The ship's own system first, then the other revealed systems. */
+export function reachableSystemIds(state: GameState): string[] {
+  const others = state.revealedNodeIds.filter((id) => id !== state.currentLocationId);
+  return [state.currentLocationId, ...others];
+}
+
 /** Bodies of the given systems. Callers pass only revealed systems. */
 export function bodyCandidates(
   systemIds: readonly string[],
@@ -31,11 +38,13 @@ export function bodyCandidates(
   );
 }
 
-export function elementCandidates(): MatchCandidate<string>[] {
-  return ELEMENTS.map((element) => ({
-    value: element.symbol,
-    keys: [element.symbol, element.name],
-  }));
+const ELEMENT_TARGETS: readonly MatchCandidate<string>[] = ELEMENTS.map((element) => ({
+  value: element.symbol,
+  keys: [element.symbol, element.name],
+}));
+
+export function elementCandidates(): readonly MatchCandidate<string>[] {
+  return ELEMENT_TARGETS;
 }
 
 export function listNames(names: readonly string[]): string {

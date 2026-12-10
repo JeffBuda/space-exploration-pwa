@@ -149,6 +149,22 @@ export const VERBS = VERB_PHRASES.map(([phrase, kind]) => ({
 
 export const FILE_FLAGS: ReadonlySet<string> = new Set(['--file', 'file', '--save']);
 
+/** Words that may follow "save" or "download" when they mean the chat log. Any other object is refused. */
+export const FILE_SAVE_WORDS: ReadonlySet<string> = new Set([
+  ...FILE_FLAGS,
+  'transcript',
+  'log',
+  'chat',
+  'session',
+  'text',
+  'it',
+  'this',
+  'as',
+  'to',
+  'on',
+  'in',
+]);
+
 export const DIRECTION_WORDS: Readonly<Record<string, ProbeDirection>> = {
   n: 'N',
   north: 'N',

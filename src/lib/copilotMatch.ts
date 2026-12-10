@@ -1,10 +1,10 @@
 /**
- * Context-scoped fuzzy matching for the Ship Co-Pilot parser.
+ * Context-scoped fuzzy matching for the Ship Co-Pilot parser and entity extractor.
  *
  * Pure string helpers (no engine, React or DOM). A query is matched against a
  * caller-supplied candidate list in four stages — exact key, unique prefix, then
- * a bounded Levenshtein distance — so a command can only ever resolve to a
- * system, body or element the caller put in scope.
+ * a bounded edit distance — so a command can only ever resolve to a system, body
+ * or element the caller put in scope. Every entity type goes through this one scorer.
  */
 
 export interface MatchCandidate<T> {
@@ -16,29 +16,48 @@ export interface MatchCandidate<T> {
 /** How a query found its target: an exact key, a unique prefix, or a typo-tolerant fuzzy match. */
 export type MatchVia = 'exact' | 'prefix' | 'typo';
 
+/**
+ * `ambiguous` covers two cases: several targets fit, or one target fits only as a prefix
+ * too short to trust. The caller must ask the player to confirm both.
+ */
 export type MatchResult<T> =
   | { readonly status: 'match'; readonly value: T; readonly via: MatchVia }
   | { readonly status: 'ambiguous'; readonly values: readonly T[]; readonly via: MatchVia }
   | { readonly status: 'none' };
 
-/** Lower-case and drop everything but letters and digits (`Kepler-186` → `kepler186`). */
+/** A prefix names a target on its own only from this many letters ("Te" is not enough). */
+const MIN_PREFIX_LETTERS = 3;
+
+/** Lower-case, drop a possessive "'s", then keep only letters and digits (`Kepler-186` → `kepler186`, `Earth’s` → `earth`). */
 export function normalizeKey(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return text
+    .toLowerCase()
+    .replace(/['’]s\b/g, '')
+    .replace(/[^a-z0-9]/g, '');
 }
 
-/** Classic edit distance between two short strings. */
-export function levenshtein(a: string, b: string): number {
-  if (a === b) return 0;
-  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= b.length; j++) {
-      const substitution = previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1);
-      row.push(Math.min(previous[j] + 1, row[j - 1] + 1, substitution));
-    }
-    previous = row;
+/**
+ * Edit distance between two short strings. An adjacent swap costs one edit, so "iorn" is one
+ * edit from "iron" and "tesal" one from "tesla", as a mistyped or mis-heard name would be.
+ */
+function editDistance(a: string, b: string): number {
+  const table: number[][] = [];
+  for (let i = 0; i <= a.length; i++) {
+    table.push(Array.from({ length: b.length + 1 }, (_, j) => (i === 0 || j === 0 ? i + j : 0)));
   }
-  return previous[b.length];
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      table[i][j] = cellDistance(table, a, b, i, j);
+    }
+  }
+  return table[a.length][b.length];
+}
+
+function cellDistance(table: number[][], a: string, b: string, i: number, j: number): number {
+  const substitution = table[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1);
+  const best = Math.min(table[i - 1][j] + 1, table[i][j - 1] + 1, substitution);
+  const swapped = i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1];
+  return swapped ? Math.min(best, table[i - 2][j - 2] + 1) : best;
 }
 
 /** Typos tolerated for a query of this length: none below 4 letters, 1 up to 5, else 2. */
@@ -51,6 +70,11 @@ function toResult<T>(values: readonly T[], via: MatchVia): MatchResult<T> {
   if (values.length === 0) return { status: 'none' };
   if (values.length === 1) return { status: 'match', value: values[0], via };
   return { status: 'ambiguous', values, via };
+}
+
+function prefixResult<T>(values: readonly T[], query: string): MatchResult<T> {
+  if (query.length < MIN_PREFIX_LETTERS) return { status: 'ambiguous', values, via: 'prefix' };
+  return toResult(values, 'prefix');
 }
 
 function matchingValues<T>(
@@ -68,7 +92,7 @@ function bestFuzzy<T>(query: string, candidates: readonly MatchCandidate<T>[]): 
   const scored = candidates
     .map((candidate) => ({
       value: candidate.value,
-      distance: Math.min(...candidate.keys.map((key) => levenshtein(query, normalizeKey(key)))),
+      distance: Math.min(...candidate.keys.map((key) => editDistance(query, normalizeKey(key)))),
     }))
     .filter((entry) => entry.distance <= limit);
   const best = Math.min(...scored.map((entry) => entry.distance));
@@ -76,8 +100,8 @@ function bestFuzzy<T>(query: string, candidates: readonly MatchCandidate<T>[]): 
 }
 
 /**
- * Resolve `query` against `candidates`: exact key → prefix (2+ letters) → fuzzy.
- * The first stage that finds anything decides; several hits are `ambiguous`.
+ * Resolve `query` against `candidates`: exact key → prefix → fuzzy. The first stage that
+ * finds anything decides. Ties keep the candidates' own order, so the result is deterministic.
  */
 export function matchTarget<T>(
   query: string,
@@ -89,7 +113,7 @@ export function matchTarget<T>(
   if (exact.length > 0) return toResult(exact, 'exact');
   if (normalized.length >= 2) {
     const prefix = matchingValues(candidates, (key) => key.startsWith(normalized));
-    if (prefix.length > 0) return toResult(prefix, 'prefix');
+    if (prefix.length > 0) return prefixResult(prefix, normalized);
   }
   return toResult(bestFuzzy(normalized, candidates), 'typo');
 }

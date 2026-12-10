@@ -23,7 +23,7 @@ import {
   type IntentDefinition,
   type SemanticIntentId,
 } from './copilotIntentCatalog';
-import type { EntityExtractionResult, EntityType } from './copilotEntityExtractor';
+import type { EntityExtractionResult, EntityType, TargetChoice } from './copilotEntityExtractor';
 
 export interface IntentCandidate {
   readonly intentId: SemanticIntentId;
@@ -33,7 +33,14 @@ export interface IntentCandidate {
 }
 
 export type IntentClassificationReason =
-  'matched' | 'ambiguous' | 'low_confidence' | 'no_match' | 'unsafe_speech_act';
+  'matched' | 'ambiguous' | 'target_choice' | 'low_confidence' | 'no_match' | 'unsafe_speech_act';
+
+/** Reasons that refuse a clause and ask the player instead of proposing a command. */
+export const REFUSING_REASONS: ReadonlySet<IntentClassificationReason> = new Set([
+  'unsafe_speech_act',
+  'ambiguous',
+  'target_choice',
+]);
 
 export interface IntentClassification {
   readonly selected: IntentCandidate | null;
@@ -225,8 +232,18 @@ function clarificationFor(
   return NO_MATCH_REPLY;
 }
 
+function firstChoice(choices: readonly TargetChoice[]): TargetChoice | undefined {
+  return choices.length > 0 ? choices[0] : undefined;
+}
+
+/** Names both targets as the player typed them, and asks for one. */
+function targetChoiceReply(choice: TargetChoice): string {
+  return `Which one do you mean: “${choice.first}” or “${choice.second}”? Name one at a time.`;
+}
+
 /**
- * Classify one normalized utterance into the best-fitting semantic intent.
+ * Classify one normalized utterance into the best-fitting semantic intent. A line that
+ * offers a choice between two targets selects nothing: the player must name one.
  */
 export function classifyCopilotIntent(
   normalized: NormalizedInput,
@@ -236,17 +253,24 @@ export function classifyCopilotIntent(
   const ranked = rankIntents(normalized, extracted, state);
   const hesitant = isHesitantSpeechAct(normalized.speechAct);
   const eligible = hesitant ? ranked.filter((c) => isReadOnlyIntent(c.intentId)) : ranked;
-  const decision = decide(eligible);
+  const choice = firstChoice(extracted.choices);
+  const decision: Decision = choice
+    ? { reason: 'target_choice', selected: null }
+    : decide(eligible);
   const blockedMutation =
     hesitant && ranked.some((c) => !isReadOnlyIntent(c.intentId) && c.score >= MIN_SCORE);
   const reason =
     blockedMutation && decision.reason !== 'matched' ? 'unsafe_speech_act' : decision.reason;
   const needsClarification = decision.selected === null;
+  const clarification =
+    reason === 'target_choice' && choice
+      ? targetChoiceReply(choice)
+      : clarificationFor(reason, eligible);
   return {
     selected: decision.selected,
     candidates: eligible,
     needsClarification,
-    clarification: needsClarification ? clarificationFor(reason, eligible) : undefined,
+    clarification: needsClarification ? clarification : undefined,
     reason,
   };
 }

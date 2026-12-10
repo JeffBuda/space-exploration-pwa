@@ -72,7 +72,7 @@ const GAPS: readonly (readonly [reason: string, ids: readonly string[]])[] = [
   ],
   ['a probe purchase with no tier reads as a probe report', ['quantity_unit-021']],
   [
-    'the misspelled word is not matched',
+    'a misspelled command verb is not matched (verb typos are outside entity matching)',
     [
       'typo_misspelling-001',
       'typo_misspelling-002',
@@ -82,8 +82,6 @@ const GAPS: readonly (readonly [reason: string, ids: readonly string[]])[] = [
       'typo_misspelling-006',
       'typo_misspelling-007',
       'typo_misspelling-008',
-      'typo_misspelling-009',
-      'typo_misspelling-011',
       'typo_misspelling-012',
       'typo_misspelling-013',
       'typo_misspelling-014',
@@ -97,21 +95,14 @@ const GAPS: readonly (readonly [reason: string, ids: readonly string[]])[] = [
       'typo_misspelling-022',
       'typo_misspelling-023',
       'typo_misspelling-024',
-      'typo_misspelling-025',
       'typo_misspelling-026',
     ],
   ],
-  ['a prefix such as "Te" is proposed as a system', ['ambiguous_target-001']],
   [
-    'an "or" choice is acted on, not asked about',
-    [
-      'ambiguous_target-004',
-      'ambiguous_target-010',
-      'ambiguous_target-017',
-      'ambiguous_target-021',
-      'ambiguous_intent-002',
-    ],
+    'a misspelled verb ("sel") also matches the element Selenium by its prefix',
+    ['typo_misspelling-025'],
   ],
+  ['two commands joined by "or" are acted on, not asked about', ['ambiguous_intent-002']],
   ['a vague target is acted on, not asked about', ['ambiguous_target-011', 'ambiguous_target-019']],
   ['a reference with no list behind it is acted on, not asked about', ['ambiguous_target-023']],
   [
@@ -123,12 +114,7 @@ const GAPS: readonly (readonly [reason: string, ids: readonly string[]])[] = [
   ['"go back to that one" does not re-propose it', ['follow_up_reference-023']],
   ['"do that again" does not re-propose it', ['follow_up_reference-025']],
   ['"nah" does not cancel the proposal', ['confirm_cancel-023']],
-  [
-    'an unsupported resource is read as a mining target',
-    ['unsupported_capability-017', 'unsupported_capability-018'],
-  ],
   ['an unsupported scope is read as a scan', ['unsupported_capability-019']],
-  ['"save my game" is read as a route save', ['unsupported_capability-015']],
   [
     'an action word is read as a command when the target is hidden or unnamed',
     [

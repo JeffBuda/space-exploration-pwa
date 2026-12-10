@@ -7,19 +7,26 @@
  *
  * Extraction respects fog-of-war: systems are limited to revealedNodeIds, bodies are
  * scoped to the current system and other revealed systems, and hidden entities are
- * never resolved or disclosed.
+ * never resolved or disclosed. Candidate lists come from copilotTargetScope, and
+ * matching from copilotMatch, so the parser and this extractor agree.
  *
  * A word that matches several categories at the same strength is reported as an
  * ambiguity for each of them. It is never resolved by a fixed category priority.
+ * Two targets joined by "or" are reported as a choice the player must make.
  *
  * Pure: no state, no randomness, no side effects. It never dispatches or plans;
  * the session/classifier layer decides what to do with the entities.
  */
 
-import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
-import { ELEMENTS } from '@/lib/elements';
+import type { GameState } from '@/engine/gameStateMachine.types';
 import { lookup } from '@/lib/records';
-import { matchTarget, type MatchCandidate, type MatchVia } from './copilotMatch';
+import { matchTarget, normalizeKey, type MatchCandidate, type MatchVia } from './copilotMatch';
+import {
+  bodyCandidates,
+  elementCandidates,
+  reachableSystemIds,
+  systemCandidates,
+} from './copilotTargetScope';
 import {
   ARGUMENT_NOISE,
   DIRECTION_WORDS,
@@ -47,6 +54,12 @@ export interface ExtractedEntity {
   readonly matchedBy: 'exact' | 'prefix' | 'fuzzy' | 'alias' | 'number';
 }
 
+/** Two targets joined by "or" ("Tesla or Kepler-186"): the player must say which one. */
+export interface TargetChoice {
+  readonly first: string;
+  readonly second: string;
+}
+
 export interface EntityExtractionResult {
   readonly entities: ExtractedEntity[];
   /** Mentions that look like entities but could not be resolved. */
@@ -62,6 +75,7 @@ export interface EntityExtractionResult {
     readonly rawText: string;
     readonly candidateIds: readonly string[];
   }[];
+  readonly choices: readonly TargetChoice[];
 }
 
 interface Token {
@@ -107,10 +121,12 @@ const SKIP_WORDS: ReadonlySet<string> = new Set([
   ...VERB_PHRASES.map(([phrase]) => phrase.split(' ')[0]).filter((word) => word.length > 0),
 ]);
 
+const ARTICLES: ReadonlySet<string> = new Set(['a', 'an', 'the']);
+
 interface MentionScope {
-  readonly systems: MatchCandidate<string>[];
-  readonly bodies: MatchCandidate<string>[];
-  readonly elements: MatchCandidate<string>[];
+  readonly systems: readonly MatchCandidate<string>[];
+  readonly bodies: readonly MatchCandidate<string>[];
+  readonly elements: readonly MatchCandidate<string>[];
 }
 
 type TargetResolution =
@@ -131,10 +147,11 @@ interface CategoryHit {
   readonly resolution: FoundResolution;
 }
 
-const ELEMENT_CANDIDATES: MatchCandidate<string>[] = ELEMENTS.map((element) => ({
-  value: element.symbol,
-  keys: [element.symbol, element.name],
-}));
+/** Token positions that are entities of any type, and positions that name a system, body or element. */
+interface MentionIndex {
+  readonly claimed: ReadonlySet<number>;
+  readonly targets: ReadonlySet<number>;
+}
 
 function scanTokens(text: string): Token[] {
   const tokens: Token[] = [];
@@ -145,38 +162,18 @@ function scanTokens(text: string): Token[] {
   return tokens;
 }
 
-function normalizeKey(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-
-function systemCandidates(state: GameState): MatchCandidate<string>[] {
-  return state.revealedNodeIds.map((id) => ({
-    value: id,
-    keys: [id, lookup(state.universeNodes, id)?.name ?? id],
-  }));
-}
-
-function bodyCandidate(body: CelestialBody): MatchCandidate<string> {
-  return { value: body.id, keys: [body.id, body.name] };
-}
-
-function bodyCandidates(state: GameState): MatchCandidate<string>[] {
-  const here = (state.universeBodies[state.currentLocationId] ?? []).map(bodyCandidate);
-  const elsewhere = state.revealedNodeIds
-    .filter((id) => id !== state.currentLocationId)
-    .flatMap((id) => (state.universeBodies[id] ?? []).map(bodyCandidate));
-  return [...here, ...elsewhere];
-}
-
 function mentionScope(state: GameState): MentionScope {
   return {
     systems: systemCandidates(state),
-    bodies: bodyCandidates(state),
-    elements: ELEMENT_CANDIDATES,
+    bodies: bodyCandidates(reachableSystemIds(state), state),
+    elements: elementCandidates(),
   };
 }
 
-function resolveTarget(query: string, candidates: MatchCandidate<string>[]): TargetResolution {
+function resolveTarget(
+  query: string,
+  candidates: readonly MatchCandidate<string>[]
+): TargetResolution {
   const result = matchTarget(query, candidates);
   if (result.status === 'match') return { status: 'match', value: result.value, via: result.via };
   if (result.status === 'ambiguous') {
@@ -193,7 +190,7 @@ function resolveTarget(query: string, candidates: MatchCandidate<string>[]): Tar
 function resolveElement(
   token: Token,
   lower: string,
-  elements: MatchCandidate<string>[]
+  elements: readonly MatchCandidate<string>[]
 ): TargetResolution {
   if (token.text.length < 2) return { status: 'none' };
   const result = resolveTarget(lower, elements);
@@ -275,6 +272,42 @@ function isNearEntity(index: number, entityTokenIndices: ReadonlySet<number>): b
   return [...entityTokenIndices].some((j) => Math.abs(index - j) <= QUANTITY_WINDOW);
 }
 
+/** The nearest word from `index` in direction `step` that is not a number or an article. */
+function nearestWord(tokens: readonly Token[], index: number, step: 1 | -1): number | null {
+  for (let j = index + step; j >= 0 && j < tokens.length; j += step) {
+    const lower = tokens[j].text.toLowerCase();
+    if (numericValue(lower) === undefined && !ARTICLES.has(lower)) return j;
+  }
+  return null;
+}
+
+/** A word that names nothing the game knows and is not a command or filler word, such as "somewhere". */
+function isFreeWord(tokens: readonly Token[], j: number, mentions: MentionIndex): boolean {
+  return !mentions.claimed.has(j) && !SKIP_WORDS.has(tokens[j].text.toLowerCase());
+}
+
+/** "A or B" is a choice when a target is on one side and another target or a free word on the other. */
+function isChoice(tokens: readonly Token[], left: number, right: number, mentions: MentionIndex) {
+  const leftTarget = mentions.targets.has(left);
+  const rightTarget = mentions.targets.has(right);
+  return (
+    (leftTarget && (rightTarget || isFreeWord(tokens, right, mentions))) ||
+    (rightTarget && isFreeWord(tokens, left, mentions))
+  );
+}
+
+function targetChoicesIn(tokens: readonly Token[], mentions: MentionIndex): TargetChoice[] {
+  const choices: TargetChoice[] = [];
+  tokens.forEach((token, k) => {
+    if (token.text.toLowerCase() !== 'or') return;
+    const left = nearestWord(tokens, k, -1);
+    const right = nearestWord(tokens, k, 1);
+    if (left === null || right === null || !isChoice(tokens, left, right, mentions)) return;
+    choices.push({ first: tokens[left].text, second: tokens[right].text });
+  });
+  return choices;
+}
+
 /** Extract every game entity mentioned in `text`, independently of verb position. */
 export function extractCopilotEntities(text: string, state: GameState): EntityExtractionResult {
   const tokens = scanTokens(text);
@@ -283,6 +316,7 @@ export function extractCopilotEntities(text: string, state: GameState): EntityEx
   const ambiguities: EntityExtractionResult['ambiguities'] = [];
   const unresolvedMentions: EntityExtractionResult['unresolvedMentions'] = [];
   const entityTokenIndices = new Set<number>();
+  const targetTokenIndices = new Set<number>();
 
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
@@ -309,7 +343,9 @@ export function extractCopilotEntities(text: string, state: GameState): EntityEx
     } else if (hits.length === 1 && hits[0].resolution.status === 'match') {
       entities.push(entityFromMatch(hits[0].type, token, hits[0].resolution));
       entityTokenIndices.add(i);
+      targetTokenIndices.add(i);
     } else {
+      targetTokenIndices.add(i);
       for (const hit of hits) {
         ambiguities.push({
           type: hit.type,
@@ -338,6 +374,8 @@ export function extractCopilotEntities(text: string, state: GameState): EntityEx
     });
   }
 
+  const claimed = new Set([...entityTokenIndices, ...targetTokenIndices]);
+  const choices = targetChoicesIn(tokens, { claimed, targets: targetTokenIndices });
   entities.sort((a, b) => a.start - b.start || a.end - b.end);
-  return { entities, unresolvedMentions, ambiguities };
+  return { entities, unresolvedMentions, ambiguities, choices };
 }
