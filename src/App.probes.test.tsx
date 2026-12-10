@@ -17,6 +17,9 @@ import { usePersistentGame } from '@/hooks/usePersistentGame';
 import { App } from '@/App';
 import { gameReducer } from '@/game/gameReducer';
 
+// These suites render the whole App and click through it; a full parallel run is slower than the default 5 s.
+vi.setConfig({ testTimeout: 15_000 });
+
 const WORLD = createInitialGameState('test-seed');
 
 const NOTICE: RetiredProbeNotice = {
@@ -133,7 +136,7 @@ describe('Spaceport Market probe rows', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await userEvent.click(screen.getByRole('button', { name: /^Trade Recon Probe/ }));
     expect(screen.getByRole('button', { name: /^Buy 1 Recon Probe/ })).toBeEnabled();
-  }, 15_000);
+  });
 
   it('is not offered away from a Spaceport', () => {
     renderApp({ gamePhase: 'STAR_SYSTEM_HUB' });
