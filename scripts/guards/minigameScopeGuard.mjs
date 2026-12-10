@@ -8,7 +8,6 @@ const KIND_UNION_FILE = 'src/engine/minigames/minigame.types.ts';
 const LIST_FILES = ['src/minigames/index.ts', 'src/minigames/ui.index.ts'];
 const GOLDEN_FILE = 'src/lib/minigameGolden.ts';
 const DECISIONS_FILE = 'docs/starbot/DECISIONS.md';
-const SNAPSHOT_FILE = 'docs/CODEBASE_SNAPSHOT.md';
 
 const GAME_BRANCH = /^game\/([a-z0-9]+(?:-[a-z0-9]+)+)$/;
 const EXEMPT_BRANCH = /^(w\d+|shell)\//;
@@ -106,7 +105,6 @@ function triggerProblems(change, diffOf, headFileOf) {
 
 function registrationProblems(change, names, diffOf) {
   const { file } = change;
-  if (file === SNAPSHOT_FILE) return [];
   const diff = diffOf(file);
   if (file === KIND_UNION_FILE) return unionProblems(diff, names);
   if (LIST_FILES.includes(file)) return listProblems(file, diff, names);

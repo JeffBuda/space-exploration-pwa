@@ -7,6 +7,8 @@
  *   produce different universes (node positions and hyperlanes are seeded).
  *
  * Pure engine only: no React / DOM, no `Date.now()` / `Math.random()`.
+ *
+ * Slow (over 120 s under load): runs only with RUN_SLOW_TESTS=1 (see vite.config.ts).
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';

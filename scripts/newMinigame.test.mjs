@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  addDecisionRow,
-  addKind,
-  addToList,
-  addToUiList,
-  namesFor,
-  renderGame,
-} from './newMinigame.mjs';
+import { decisionRowFor, namesFor, renderGame } from './newMinigame.mjs';
 
 const names = namesFor('BEACON_TAP', 'Beacon Tap');
 
@@ -66,51 +59,10 @@ describe('renderGame', () => {
   });
 });
 
-const LIST = `import type { MinigameBinding } from '@/engine/minigames/bind';
-import { A_BINDING } from '@/minigames/a/def';
-
-export const MINIGAME_DEFS: Readonly<Record<MinigameKind, MinigameBinding>> = {
-  A: A_BINDING,
-};
-`;
-
-describe('registration edits', () => {
-  it('adds the kind to the union', () => {
-    expect(addKind("export type MinigameKind = 'A' | 'B';", 'C_D')).toBe(
-      "export type MinigameKind = 'A' | 'B' | 'C_D';"
+describe('decisionRowFor', () => {
+  it('names the game and the ID it was given', () => {
+    expect(decisionRowFor(names, 'D-058', '2027-01-02')).toMatch(
+      /^\| D-058 \| 2027-01-02 \| The minigame golden hash was re-recorded because Beacon Tap \(BEACON_TAP\) joined/
     );
-  });
-
-  it('adds an import and an entry to the game list', () => {
-    const next = addToList(LIST, names);
-    expect(next).toContain("import { BEACON_TAP_BINDING } from '@/minigames/beacon-tap/def';");
-    expect(next).toContain('  A: A_BINDING,\n  BEACON_TAP: BEACON_TAP_BINDING,\n};');
-  });
-
-  it('adds a lazy entry to the UI list', () => {
-    const source = `import { lazyMinigameUi } from '@/minigames/host/lazyMinigameUi';
-
-export const MINIGAME_UIS: Readonly<Partial<Record<MinigameKind, MinigameUi>>> = {
-  A: lazyMinigameUi(() => import('@/minigames/a/ui/aUi').then((module) => module.A_UI)),
-};
-`;
-    const next = addToUiList(source, names);
-    expect(next).toContain(
-      "BEACON_TAP: lazyMinigameUi(() =>\n    import('@/minigames/beacon-tap/ui/beaconTapUi').then((module) => module.BEACON_TAP_UI)\n  ),\n};"
-    );
-    expect(next).not.toContain('import { BEACON_TAP_UI }');
-  });
-
-  it('stops when the list has changed shape', () => {
-    expect(() => addToList('nothing here', names)).toThrow(/cannot find/);
-  });
-
-  it('adds the next decision row', () => {
-    const log = '| D-001 | 2026-01-01 | a | b |\n| D-047 | 2026-12-08 | c | d |\n';
-    const next = addDecisionRow(log, names, '2027-01-02');
-    expect(next.split('\n').filter(Boolean).at(-1)).toMatch(
-      /^\| D-048 \| 2027-01-02 \| .*Beacon Tap/
-    );
-    expect(addDecisionRow('| D-009 | x | y | z |', names, '2027-01-02')).toContain('| D-010 |');
   });
 });

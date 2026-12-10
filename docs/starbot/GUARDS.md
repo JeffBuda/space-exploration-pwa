@@ -31,7 +31,7 @@ Run `npm run guards -- --base=origin/<base branch>`. CI runs the same command in
 - Ratchet: counts `eslint-disable`, `@ts-*` suppressions, `as` casts, and `!` assertions in `src` (not tests or stories). The count must not rise above `scripts/guards/ratchet-baseline.json`. After you remove some, run `npm run guards -- --update-ratchet` and commit the lower numbers.
 - Comment policy: in `src/playkit` and `src/starbot`, no `TODO`, `FIXME`, `XXX`, no history comments, and at most 12% comment lines in a file that has four or more.
 - Handoff lint: every `handoff/W*.md` has the front matter keys and the six sections.
-- Ownership gate: a branch `wN/...` may change only the files in `owns` of `handoff/WN.md`, plus `docs/starbot/**` and `docs/CODEBASE_SNAPSHOT.md`. A file in `must_not_touch` is refused. The gate reads the handoff from the base branch, so a PR cannot widen its own `owns`. Other branches skip this check.
+- Ownership gate: a branch `wN/...` may change only the files in `owns` of `handoff/WN.md`, plus `docs/starbot/**`. A file in `must_not_touch` is refused. The gate reads the handoff from the base branch, so a PR cannot widen its own `owns`. Other branches skip this check.
 
 `eslint-plugin-vitest` found problems in old tests. Rules that need old tests to change (`no-conditional-expect`) apply only to new layers. Two empty tests were deleted.
 

@@ -127,21 +127,17 @@ Check all changed and created files (`git diff --name-only origin/main...HEAD` o
 
 ---
 
-## Step 3 — Refresh `docs/CODEBASE_SNAPSHOT.md` & Collect Compact Diffs
+## Step 3 — Collect Compact Diffs
 
-1. **Refresh the codebase snapshot:**
-   ```bash
-   node scripts/generate-snapshot.mjs || true
-   npx prettier --write docs/CODEBASE_SNAPSHOT.md   # generator output is not Prettier-clean; CI checks this file
-   npm run format:check   # re-run LAST: Step 1's format check predates the regenerated snapshot
-   ```
-2. **Gather diff evidence:**
-   ```bash
-   git status -s
-   git diff --stat            # exclude package-lock.json
-   git diff docs/CODEBASE_SNAPSHOT.md
-   git diff -U3 -- src/engine/   # exclude test files and giant static data arrays
-   ```
+**Gather diff evidence:**
+
+```bash
+git status -s
+git diff --stat            # exclude package-lock.json
+git diff -U3 -- src/engine/   # exclude test files and giant static data arrays
+```
+
+`node scripts/generate-snapshot.mjs` writes `docs/CODEBASE_SNAPSHOT.md`, a list of source files and exported engine signatures. The file is git-ignored: read it if it helps, and never commit it.
 
 ---
 
@@ -174,9 +170,9 @@ Format the final response as:
 
 <paste `git status -s` and `git diff --stat` output, excluding lockfiles>
 
-### 3. Codebase Snapshot & Type Contract Diff
+### 3. Type Contract Diff
 
-<paste `git diff docs/CODEBASE_SNAPSHOT.md`, or list added/changed exported types, constants, and engine signatures from the refreshed snapshot>
+<list added/changed exported types, constants, and engine signatures, from `git diff -U3 -- src/engine/`>
 
 ### 4. Engine & State Logic Diff
 

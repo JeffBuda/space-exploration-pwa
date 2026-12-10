@@ -76,7 +76,7 @@ Pure questions, explanations and read-only investigations do not trigger this.
 
 StarBot (the Ship Co-Pilot chat), `src/playkit/`, and the tick and save code follow a documented plan. Before you change them, read `docs/starbot/README.md`, then `DECISIONS.md` and `PLAN.md`. Do not reverse a decision without adding a new row to `DECISIONS.md`.
 
-Layering for the StarBot code: `engine` types and constants → `src/playkit/` → `src/starbot/` → hooks → components. The minigame code follows the `new-minigame` skill (`.claude/skills/new-minigame/SKILL.md`): `engine` port → `src/minigames/` slices → `src/game/` composition root → hooks → components, and `playkit` and `starbot` never import `src/minigames` or `src/game`. `playkit` and `starbot` are pure (no React, `Date`, timers, storage, `Math.random`, or npm package). `starbot` never imports the reducer or `lib/persistence`; its only write path is `dispatch(action)`. ESLint and `depcruise` enforce this.
+Layering for the StarBot code: `engine` types and constants → `src/playkit/` → `src/starbot/` → hooks → components. The minigame code follows the `new-minigame` skill (`.claude/skills/new-minigame/SKILL.md`): `engine` port → `src/minigames/` slices → `src/game/` composition root → hooks → components, and `playkit` and `starbot` never import `src/minigames` or `src/game`. A minigame PR touches only its own slice, its story and the generated lines of the shared registry: those lines come from `npm run minigames:sync`, never by hand, and the skill's "Shared files" section says how to merge `origin/main`. `playkit` and `starbot` are pure (no React, `Date`, timers, storage, `Math.random`, or npm package). `starbot` never imports the reducer or `lib/persistence`; its only write path is `dispatch(action)`. ESLint and `depcruise` enforce this.
 
 ## Comment Policy
 
@@ -108,7 +108,7 @@ For a stacked PR, pass the base branch: `npm run verify -- --base=<branch>`.
 `knip` counts unit tests as usage; `knip:prod` (`knip.production.json`) does not, so a function that only its own test calls is flagged as dead. Delete dead code (and its tests) instead of leaving it around.
 
 - Fix all lint errors and formatting issues before finishing.
-- **Run `npm run format:check` LAST, after every step that writes files.** `node scripts/generate-snapshot.mjs` (run by `pr-audit-handoff`) rewrites `docs/CODEBASE_SNAPSHOT.md` in a form Prettier rejects, and CI's `Lint & Format` job checks that file. After regenerating it, run `npx prettier --write docs/CODEBASE_SNAPSHOT.md`, then re-run `npm run format:check` before committing. Never commit a regenerated snapshot you haven't re-formatted.
+- **Run `npm run format:check` LAST, after every step that writes files.**
 - **New/modified lines need >= 85% unit-test coverage.** CI's `Diff Coverage (>=85%)` check runs `scripts/diff-coverage.mjs` against `origin/main` using the lcov report; add tests for the uncovered lines it lists.
 - CI/CD (`.github/workflows/ci.yml`) runs one parallel job (= one GitHub status check) per concern: `Typecheck (tsc)`, `Lint & Format`, `Dead Code & Dep Graph`, `Engine & Fuzz Tests`, `UI Component Tests`, `Diff Coverage (>=85%)`, `Production Build`, `Browser UAT & Geometry` — a failing check blocks merge.
 - No pixel-snapshot tests (`toHaveScreenshot()`): UI contracts are asserted via geometry and semantic ARIA/role queries.
