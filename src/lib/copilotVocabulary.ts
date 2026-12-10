@@ -37,6 +37,8 @@ export const NOISE_TOKENS: ReadonlySet<string> = new Set([
   'the',
   'my',
   'our',
+  'actually',
+  'instead',
 ]);
 
 /** Words that may sit between a verb and its target without being part of it. */
@@ -70,6 +72,11 @@ export const VERB_PHRASES: readonly (readonly [string, VerbKind])[] = [
   ['plot route', 'select'],
   ['plot', 'select'],
   ['navigate', 'select'],
+  ['take me to', 'select'],
+  ['go to', 'select'],
+  ['add', 'select'],
+  ['how far away is', 'info'],
+  ['how far is', 'info'],
   ['deselect', 'deselect'],
   ['unselect', 'deselect'],
   ['remove last', 'undo'],

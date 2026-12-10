@@ -8,13 +8,32 @@
  * (button or typing yes / y / confirm / ok) re-plans it against the live state and
  * releases its actions. `cancel` drops it, and a new command replaces it.
  */
-import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
+import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { planCopilotCommand } from './copilotPlanner';
 import { isOnboardingCommand } from './copilotOnboardingPlanner';
 import { flourishReply, matchFlourish } from './chatFlourish';
-import type { CopilotCard, CopilotCommand, CopilotEffect } from './copilotTypes';
+import type {
+  ConfirmationStatus,
+  CopilotCommand,
+  CopilotEffect,
+  CopilotMessage,
+  CopilotPlan,
+  CopilotSession,
+  PendingProposal,
+} from './copilotTypes';
 import { normalizeCopilotInput, type NormalizedInput } from './copilotNormalization';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
+import { isReadOnlyCommand, takesNamedTarget, turnFor } from './copilotReadOnly';
+import { extractCopilotEntities } from './copilotEntityExtractor';
+import {
+  EMPTY_CONVERSATION_CONTEXT,
+  forgetOptions,
+  isReferableType,
+  rememberEntities,
+  rememberOptions,
+  rememberTurn,
+} from './copilotConversation';
+import { resolveConversationReferences, type ReferenceOutcome } from './copilotReferences';
 import {
   copilotFallbackText,
   parseConfirmation,
@@ -22,39 +41,11 @@ import {
   type ParsedCopilotProposal,
 } from './shipCopilotParser';
 
-export type ConfirmationStatus =
-  'none' | 'pending' | 'confirmed' | 'cancelled' | 'replaced' | 'blocked';
-
-export interface CopilotMessage {
-  readonly id: number;
-  readonly role: 'user' | 'copilot';
-  readonly text: string;
-  readonly timestampMs: number;
-  /** Game context when the message was written (transcript only). */
-  readonly gamePhase: GamePhase;
-  readonly locationId: string;
-  /** How the Co-Pilot read a user message (transcript only). */
-  readonly interpretation?: string;
-  /** Lifecycle of the proposal a Co-Pilot message carries; `none` for everything else. */
-  readonly confirmation: ConfirmationStatus;
-  readonly card?: CopilotCard;
-  /** Show a `[View on Map]` chip on this reply. */
-  readonly viewOnMap?: boolean;
-}
-
-/** The one proposal waiting for the player's yes / no. */
-export interface PendingProposal {
-  readonly messageId: number;
-  readonly command: CopilotCommand;
-  readonly summary: string;
-}
-
-export interface CopilotSession {
-  readonly messages: readonly CopilotMessage[];
-  readonly pending: PendingProposal | null;
-}
-
-export const EMPTY_COPILOT_SESSION: CopilotSession = { messages: [], pending: null };
+export const EMPTY_COPILOT_SESSION: CopilotSession = {
+  messages: [],
+  pending: null,
+  context: EMPTY_CONVERSATION_CONTEXT,
+};
 
 /** The next session plus what the host must now do. */
 export interface CopilotStep {
@@ -151,6 +142,7 @@ export function confirmPending(
 
 function propose(
   session: CopilotSession,
+  text: string,
   command: CopilotCommand,
   proposal: ParsedCopilotProposal,
   state: GameState,
@@ -158,9 +150,18 @@ function propose(
 ): CopilotSession {
   const replaced = session.pending ? mark(session, session.pending.messageId, 'replaced') : session;
   const messageId = replaced.messages.length;
-  const text = proposalText(proposal.summary, proposal.note);
-  const next = append(replaced, { role: 'copilot', text, confirmation: 'pending' }, state, nowMs);
-  return { ...next, pending: { messageId, command, summary: proposal.summary } };
+  const reply = proposalText(proposal.summary, proposal.note);
+  const next = append(
+    replaced,
+    { role: 'copilot', text: reply, confirmation: 'pending' },
+    state,
+    nowMs
+  );
+  return {
+    ...next,
+    pending: { messageId, command, summary: proposal.summary },
+    context: rememberTurn(next.context, turnFor(command, text)),
+  };
 }
 
 function reminder(session: CopilotSession): string {
@@ -225,67 +226,190 @@ export function submitCopilotInput(
       : cancelPending(asked, state, nowMs);
   }
 
-  const normalized = normalizeCopilotInput(input);
-  const onboarding = detectOnboardingCommand(input) !== null;
+  return referenceStep(session, input, state, nowMs);
+}
+
+/** Resolve follow-up references first, then run the line through the same gates as before. */
+function referenceStep(
+  session: CopilotSession,
+  input: string,
+  state: GameState,
+  nowMs: number
+): CopilotStep {
+  const outcome: ReferenceOutcome = resolveConversationReferences(
+    input,
+    session.context,
+    session.pending?.summary ?? null,
+    state
+  );
+  if (outcome.kind === 'clarify') {
+    const cleared = withoutOptions(session);
+    const asked = append(
+      cleared,
+      { role: 'user', text: input, interpretation: 'unresolved reference' },
+      state,
+      nowMs
+    );
+    return idle(say(asked, outcome.question, state, nowMs));
+  }
+  if (outcome.kind === 'literal')
+    return runText(withoutOptions(session), input, input, state, nowMs);
+  const base = outcome.keepsOptions ? session : withoutOptions(session);
+  return withEcho(runText(base, input, outcome.text, state, nowMs), outcome.echo);
+}
+
+function withoutOptions(session: CopilotSession): CopilotSession {
+  return { ...session, context: forgetOptions(session.context) };
+}
+
+/** The echo sits above the reply, so the player sees what a reference was taken to mean. */
+function withEcho(step: CopilotStep, echo: string): CopilotStep {
+  const { messages } = step.session;
+  if (messages.length === 0) return step;
+  const last = messages[messages.length - 1];
+  if (last.role !== 'copilot') return step;
+  const edited = { ...last, text: `${echo}\n${last.text}` };
+  return { ...step, session: { ...step.session, messages: [...messages.slice(0, -1), edited] } };
+}
+
+/**
+ * Run one line, which may be a rewritten follow-up. `input` is what the player typed, and
+ * `text` is what the parser reads.
+ */
+function runText(
+  session: CopilotSession,
+  input: string,
+  text: string,
+  state: GameState,
+  nowMs: number
+): CopilotStep {
+  const normalized = normalizeCopilotInput(text);
+  const onboarding = detectOnboardingCommand(text) !== null;
 
   // Questions, suggestions, negations and conditionals are unsafe speech acts:
   // they are answered or clarified, never turned into a mutation proposal.
   // Onboarding questions are read-only and keep going through the parser.
   if (!onboarding && normalized.speechAct !== 'COMMAND' && normalized.speechAct !== 'UNKNOWN') {
-    const asked = append(
-      session,
-      {
-        role: 'user',
-        text: input,
-        interpretation: `${normalized.speechAct.toLowerCase()}: ${normalized.normalized}`,
-      },
-      state,
-      nowMs
-    );
-    return idle(say(asked, replyForSpeechAct(normalized) + reminder(asked), state, nowMs));
+    return speechActStep(session, input, text, normalized, state, nowMs);
   }
+  return parsedStep(
+    session,
+    input,
+    text,
+    parseCopilotCommand(normalized.normalized, state),
+    false,
+    state,
+    nowMs
+  );
+}
 
-  const proposal = parseCopilotCommand(normalized.normalized, state);
+/** A question is answered at once only when it names a read-only command that changes nothing. */
+function speechActStep(
+  session: CopilotSession,
+  input: string,
+  text: string,
+  normalized: NormalizedInput,
+  state: GameState,
+  nowMs: number
+): CopilotStep {
+  if (normalized.speechAct === 'QUESTION') {
+    const proposal = parseCopilotCommand(normalized.normalized, state);
+    if (proposal && isAnswerableNow(proposal, state)) {
+      return parsedStep(session, input, text, proposal, true, state, nowMs);
+    }
+  }
+  const asked = append(
+    session,
+    {
+      role: 'user',
+      text: input,
+      interpretation: `${normalized.speechAct.toLowerCase()}: ${normalized.normalized}`,
+    },
+    state,
+    nowMs
+  );
+  return idle(say(asked, replyForSpeechAct(normalized) + reminder(asked), state, nowMs));
+}
+
+/**
+ * A question is answered only when its command is read-only, changes nothing, and uses
+ * the target the question names. "Where is Kepler?" must not be answered as "where am I".
+ */
+function isAnswerableNow(proposal: ParsedCopilotProposal, state: GameState): boolean {
+  const { command } = proposal;
+  if (command === null || proposal.rejection !== null || !isReadOnlyCommand(command)) return false;
+  const namesTarget = proposal.entities.some((entity) => isReferableType(entity.type));
+  if (namesTarget && !takesNamedTarget(command)) return false;
+  const plan = planCopilotCommand(command, state);
+  return plan.blocked === null && plan.actions.length === 0;
+}
+
+/** Remember what the line named, then answer it, propose it, or refuse it. */
+function parsedStep(
+  session: CopilotSession,
+  input: string,
+  text: string,
+  proposal: ParsedCopilotProposal | null,
+  answersQuestion: boolean,
+  state: GameState,
+  nowMs: number
+): CopilotStep {
+  const learned = rememberParse(session, text, proposal, state);
   const interpretation = proposal ? describeProposal(proposal) : undefined;
-  const asked = append(session, { role: 'user', text: input, interpretation }, state, nowMs);
+  const asked = append(learned, { role: 'user', text: input, interpretation }, state, nowMs);
   if (!proposal) {
     return idle(say(asked, copilotFallbackText() + reminder(asked), state, nowMs));
   }
   if (proposal.command === null || proposal.rejection !== null) {
     return idle(say(asked, (proposal.rejection ?? '') + reminder(asked), state, nowMs));
   }
-  if (isOnboardingCommand(proposal.command)) {
-    // Read-only questions are answered straight away: nothing to confirm.
-    const plan = planCopilotCommand(proposal.command, state);
-    return idle(say(asked, plan.reply.text, state, nowMs));
+  if (answersQuestion || isOnboardingCommand(proposal.command)) {
+    return answerNow(asked, text, proposal.command, state, nowMs);
   }
-  return idle(propose(asked, proposal.command, proposal, state, nowMs));
+  return idle(propose(asked, text, proposal.command, proposal, state, nowMs));
 }
 
-// ── Transcript ───────────────────────────────────────────────────────────────
-
-function formatMessage(message: CopilotMessage): string[] {
-  const who = message.role === 'user' ? 'USER' : 'CO-PILOT';
-  const context = `${message.gamePhase} @ ${message.locationId}`;
-  const status = message.confirmation === 'none' ? '' : ` | confirmation: ${message.confirmation}`;
-  const header = `[${new Date(message.timestampMs).toISOString()}] ${who} | ${context}${status}`;
-  const body = message.text.split('\n').map((line) => `  ${line}`);
-  const parsed = message.interpretation ? [`  parsed: ${message.interpretation}`] : [];
-  const card = (message.card?.rows ?? []).map((row) => `  - ${row.label}: ${row.value}`);
-  return [header, ...body, ...parsed, ...card];
-}
-
-/** Plain-text transcript: timestamps, phase, location, raw input, parse, confirmation, reply. */
-export function formatCopilotTranscript(
+/** Read-only answers are given straight away: nothing to confirm. */
+function answerNow(
   session: CopilotSession,
-  meta: { readonly seed: string; readonly exportedAtMs: number }
-): string {
-  const head = [
-    'Ship Co-Pilot session transcript',
-    `Seed: ${meta.seed}`,
-    `Exported: ${new Date(meta.exportedAtMs).toISOString()}`,
-    `Messages: ${session.messages.length}`,
-    '='.repeat(40),
-  ];
-  return [...head, ...session.messages.flatMap(formatMessage)].join('\n');
+  text: string,
+  command: CopilotCommand,
+  state: GameState,
+  nowMs: number
+): CopilotStep {
+  const plan: CopilotPlan = planCopilotCommand(command, state);
+  const reply = append(
+    session,
+    {
+      role: 'copilot',
+      text: plan.reply.text,
+      card: plan.reply.card,
+      viewOnMap: plan.reply.viewOnMap,
+    },
+    state,
+    nowMs
+  );
+  return {
+    session: { ...reply, context: rememberTurn(reply.context, turnFor(command, text)) },
+    actions: plan.actions,
+    effect: plan.effect,
+  };
 }
+
+function rememberParse(
+  session: CopilotSession,
+  text: string,
+  proposal: ParsedCopilotProposal | null,
+  state: GameState
+): CopilotSession {
+  const entities = rememberEntities(
+    session.context,
+    extractCopilotEntities(text, state).entities,
+    state
+  );
+  const context = rememberOptions(entities, proposal?.options ?? [], state);
+  return { ...session, context };
+}
+
+export type { ConfirmationStatus, CopilotMessage, CopilotSession, PendingProposal };
+export { formatCopilotTranscript } from './copilotTranscript';

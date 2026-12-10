@@ -16,7 +16,6 @@
 import { lookup } from '@/lib/records';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
-import { ELEMENTS } from '@/lib/elements';
 import { matchTarget, type MatchCandidate, type MatchResult } from './copilotMatch';
 import { COPILOT_EXAMPLES } from './copilotInfoPlanner';
 import { planCopilotCommand } from './copilotPlanner';
@@ -30,6 +29,19 @@ import {
   type IntentClassification,
 } from './copilotIntentClassifier';
 import { normalizeCopilotInput } from './copilotNormalization';
+import {
+  optionsForMention,
+  type ConversationOption,
+  type MentionChoice,
+  type ReferableType,
+} from './copilotConversation';
+import {
+  bodyCandidates,
+  elementCandidates,
+  listNames,
+  matchInScopes,
+  systemCandidates,
+} from './copilotTargetScope';
 import { chooseVerb, verbHits, type VerbHit, type VerbKind } from './copilotVerbSelection';
 import {
   ARGUMENT_NOISE,
@@ -58,6 +70,20 @@ export interface ParsedCopilotProposal {
   readonly note: string | null;
   /** Entities extracted from the clause, independent of where the verb sits. */
   readonly entities: readonly ExtractedEntity[];
+  /** The choices of a name that matched several targets, each one re-running this clause. */
+  readonly options: readonly ConversationOption[];
+}
+
+/** A name that matched several targets: the query, and the targets it could mean. */
+interface Ambiguity {
+  readonly query: string;
+  readonly choices: readonly MentionChoice[];
+}
+
+/** A failed resolution: the reply to show, plus the choices when the name was ambiguous. */
+interface Failure {
+  readonly error: string;
+  readonly ambiguity?: Ambiguity;
 }
 
 const SENTENCE_SPLIT = /[.!?;\n]+/;
@@ -101,77 +127,36 @@ interface Resolution {
   readonly note: string | null;
 }
 
-type Resolved = Resolution | { readonly error: string };
+type Resolved = Resolution | Failure;
 
 /** A matched target id, plus its auto-correction note. */
-type Target = { readonly value: string; readonly note: string | null } | { readonly error: string };
+type Target = { readonly value: string; readonly note: string | null } | Failure;
 
 /** Wording of one kind of target: the list heading, the ambiguity and the "not found" reply. */
 interface TargetLabels {
   readonly plural: string;
+  readonly entityType: ReferableType;
   readonly missing: (query: string, known: string) => string;
 }
 
 const SYSTEM_LABELS: TargetLabels = {
   plural: 'known systems',
+  entityType: 'system',
   missing: (query, known) => `“${query}” isn't on my known charts. I know: ${known}.`,
 };
 
 const BODY_LABELS: TargetLabels = {
   plural: 'known bodies',
+  entityType: 'body',
   missing: (query, known) =>
     `I couldn't find a known body matching “${query}”. Bodies here: ${known}.`,
 };
 
 const ELEMENT_LABELS: TargetLabels = {
   plural: 'elements',
+  entityType: 'element',
   missing: (query) => `I couldn't find an element matching “${query}”.`,
 };
-
-/**
- * Systems the player may know: only `revealedNodeIds`. Unrevealed systems are never a
- * candidate, so they cannot be matched, listed or proposed.
- */
-function systemCandidates(state: GameState): MatchCandidate<string>[] {
-  return state.revealedNodeIds.map((id) => ({
-    value: id,
-    keys: [id, lookup(state.universeNodes, id)?.name ?? id],
-  }));
-}
-
-/** Bodies of the given systems. Callers pass only revealed systems. */
-function bodyCandidates(systemIds: readonly string[], state: GameState): MatchCandidate<string>[] {
-  return systemIds.flatMap((systemId) =>
-    (state.universeBodies[systemId] ?? []).map((body) => ({
-      value: body.id,
-      keys: [body.id, body.name],
-    }))
-  );
-}
-
-function elementCandidates(): MatchCandidate<string>[] {
-  return ELEMENTS.map((element) => ({
-    value: element.symbol,
-    keys: [element.symbol, element.name],
-  }));
-}
-
-function listNames(names: readonly string[]): string {
-  const shown = names.slice(0, 8).join(', ');
-  return names.length > 8 ? `${shown}, …` : shown;
-}
-
-/** First scope (in priority order) that matches `query` at all; scopes are searched in turn. */
-function matchInScopes(
-  query: string,
-  scopes: readonly (readonly MatchCandidate<string>[])[]
-): MatchResult<string> {
-  for (const scope of scopes) {
-    const result = matchTarget(query, scope);
-    if (result.status !== 'none') return result;
-  }
-  return { status: 'none' };
-}
 
 /** Turn a match into a target id, a clarifying question, or a "not on my charts" reply. */
 function interpretMatch(
@@ -188,8 +173,10 @@ function interpretMatch(
   }
   if (result.status === 'ambiguous') {
     const names = result.values.map(nameOf);
+    const choices = result.values.map((id) => ({ id, label: nameOf(id), type: labels.entityType }));
     return {
       error: `“${query}” matches several ${labels.plural}: ${listNames(names)}. Which one?`,
+      ambiguity: { query, choices },
     };
   }
   return { error: labels.missing(query, listNames(known)) };
@@ -348,6 +335,9 @@ function buildProposal(
       rejection: resolved.error,
       note: null,
       entities: [],
+      options: resolved.ambiguity
+        ? optionsForMention(clause, resolved.ambiguity.query, resolved.ambiguity.choices)
+        : [],
     };
   }
   const plan = planCopilotCommand(resolved.command, state);
@@ -358,6 +348,7 @@ function buildProposal(
     rejection: plan.blocked,
     note: resolved.note,
     entities: extractCopilotEntities(clause, state).entities,
+    options: [],
   };
 }
 
@@ -375,6 +366,7 @@ function onboardingProposal(
     rejection: null,
     note: null,
     entities: extractCopilotEntities(clause, state).entities,
+    options: [],
   };
 }
 
@@ -387,6 +379,7 @@ function refusalProposal(clause: string, reply: string, state: GameState): Parse
     rejection: reply,
     note: null,
     entities: extractCopilotEntities(clause, state).entities,
+    options: [],
   };
 }
 
