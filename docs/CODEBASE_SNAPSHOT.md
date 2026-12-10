@@ -230,7 +230,9 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/contractView.ts`
 - `src/lib/copilotFlightPlanner.ts`
 - `src/lib/copilotInfoPlanner.ts`
+- `src/lib/copilotIntentCatalog.ts`
 - `src/lib/copilotMatch.ts`
+- `src/lib/copilotNormalization.ts`
 - `src/lib/copilotOnboardingIntents.ts`
 - `src/lib/copilotOnboardingPlanner.ts`
 - `src/lib/copilotPlanner.ts`
@@ -288,6 +290,24 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/viewportReset.ts`
 - `src/lib/waveform.ts`
 - `src/main.tsx`
+- `src/minigames/core-ignition/config.ts`
+- `src/minigames/core-ignition/constants.ts`
+- `src/minigames/core-ignition/def.ts`
+- `src/minigames/core-ignition/oracle.ts`
+- `src/minigames/core-ignition/params.ts`
+- `src/minigames/core-ignition/sim.ts`
+- `src/minigames/core-ignition/types.ts`
+- `src/minigames/core-ignition/ui/CoreIgnitionHostView.tsx`
+- `src/minigames/core-ignition/ui/coreIgnitionUi.ts`
+- `src/minigames/core-ignition/ui/OutcomeBanner.tsx`
+- `src/minigames/core-ignition/ui/ReactorControls.tsx`
+- `src/minigames/core-ignition/ui/ReactorCoreVisual.tsx`
+- `src/minigames/core-ignition/ui/ReactorGauges.tsx`
+- `src/minigames/core-ignition/ui/ReactorHeader.tsx`
+- `src/minigames/core-ignition/ui/reactorTone.ts`
+- `src/minigames/core-ignition/ui/ReactorTorus.tsx`
+- `src/minigames/core-ignition/ui/reactorView.ts`
+- `src/minigames/core-ignition/ui/useCoreIgnitionControls.ts`
 - `src/minigames/host/AssistDock.tsx`
 - `src/minigames/host/Briefing.tsx`
 - `src/minigames/host/createMinigameUi.tsx`
@@ -657,7 +677,7 @@ export interface MinigameSim<C, S extends SimState, I> { readonly maxSteps: numb
 ### `src/engine/minigames/minigame.types.ts`
 
 ```ts
-export type MinigameKind = 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER';
+export type MinigameKind = 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER' | 'CORE_IGNITION';
 export type MinigameTrigger = 'LANE_AMBUSH' | 'BODY_LANDING';
 export type MinigameArchetype = 'INTERRUPT' | 'GATE' | 'ACTIVITY' | 'MODIFIER';
 export interface PhaseTraits { readonly cadence: 'IDLE' | 'TIMED'; readonly onBody: boolean; readonly routeLocked: boolean; readonly inTransitFamily: boolean; }
