@@ -22,11 +22,12 @@ export function SoldieringCircuitHostView({
     <div className="flex flex-col gap-4 p-4">
       <WindowClock config={config} step={state.step} />
       <GateSwitches
+        gates={config.activeGateIds}
         gateThrows={state.gateThrows}
         disabled={stage !== 'playing'}
         onToggle={controls.onToggleGate}
       />
-      <EnergizedNodes nodes={energizedNodes(state.gateThrows)} />
+      <EnergizedNodes nodes={energizedNodes(config.edges, state.gateThrows)} />
       <RouteStatus mode={state.mode} />
     </div>
   );

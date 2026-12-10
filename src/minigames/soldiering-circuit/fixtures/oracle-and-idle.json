@@ -2,7 +2,7 @@
   "schema": "space-exploration-pwa/minigame-log/v1",
   "exportedAt": "2026-12-08T14:32:00.000Z",
   "build": {
-    "goldenHash": "10bd31af"
+    "goldenHash": "6b03375e"
   },
   "device": {
     "userAgent": "synthetic fixture",
@@ -14,10 +14,12 @@
   "game": {
     "id": "SOLDIERING_CIRCUIT",
     "name": "Soldiering",
-    "simRevision": 1
+    "simRevision": 2
   },
   "tuning": {
-    "defaults": {},
+    "defaults": {
+      "gateCount": 4
+    },
     "overrides": {},
     "tuned": false
   },
@@ -26,9 +28,11 @@
       "at": "2026-12-08T14:32:00.000Z",
       "key": "fixture::SOLDIERING_CIRCUIT::oracle::1",
       "mode": "LIVE",
-      "params": {},
+      "params": {
+        "gateCount": 4
+      },
       "log": {
-        "steps": 3,
+        "steps": 2,
         "events": [
           {
             "step": 0,
@@ -36,15 +40,11 @@
           },
           {
             "step": 1,
-            "input": [2]
-          },
-          {
-            "step": 2,
-            "input": [3]
+            "input": [0]
           }
         ]
       },
-      "steps": 3,
+      "steps": 2,
       "verdict": {
         "won": true,
         "finalMode": "LOCKED"
@@ -54,7 +54,9 @@
       "at": "2026-12-08T14:32:00.000Z",
       "key": "fixture::SOLDIERING_CIRCUIT::idle::1",
       "mode": "LIVE",
-      "params": {},
+      "params": {
+        "gateCount": 4
+      },
       "log": {
         "steps": 1080,
         "events": []

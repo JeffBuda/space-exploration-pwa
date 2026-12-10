@@ -1,19 +1,19 @@
 import { ActionButton } from '@/components/elements/ActionButton';
-import { GATE_IDS } from '../constants';
 import type { GateId, GateThrows } from '../types';
 import { gateLabel } from './circuitView';
 
 interface GateSwitchesProps {
+  readonly gates: readonly GateId[];
   readonly gateThrows: GateThrows;
   readonly disabled: boolean;
   readonly onToggle: (gate: GateId) => void;
 }
 
-/** The four junctions, one button each: BUS A is the filled button. */
-export function GateSwitches({ gateThrows, disabled, onToggle }: GateSwitchesProps) {
+/** The circuit's junctions, one button each: BUS A is the filled button. */
+export function GateSwitches({ gates, gateThrows, disabled, onToggle }: GateSwitchesProps) {
   return (
     <div className="grid grid-cols-2 gap-2">
-      {GATE_IDS.map((gate) => {
+      {gates.map((gate) => {
         const position = gateThrows[gate];
         return (
           <ActionButton

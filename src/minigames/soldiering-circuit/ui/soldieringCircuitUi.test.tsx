@@ -2,10 +2,19 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { createFakeFrames } from '@/test/fakeFrames';
+import { soldieringCircuitConfigFor } from '../config';
+import { ALL_GATE_IDS } from '../constants';
+import { SOLDIERING_CIRCUIT_BINDING } from '../def';
+import type { GateId } from '../types';
 import { SOLDIERING_CIRCUIT_UI } from './soldieringCircuitUi';
 
 const FRAME_MS = 17;
 const WINDOW_FRAMES = 1100;
+const RUN_KEY = 'container::soldiering-circuit::1';
+const CONFIG = soldieringCircuitConfigFor(RUN_KEY);
+
+const gateButton = (gate: GateId) =>
+  screen.getByRole('button', { name: new RegExp(`gate ${gate}:`, 'i') });
 
 function setup() {
   const frames = createFakeFrames();
@@ -13,7 +22,7 @@ function setup() {
   render(
     <SOLDIERING_CIRCUIT_UI.Container
       kind="SOLDIERING_CIRCUIT"
-      runKey="container::soldiering-circuit::1"
+      runKey={RUN_KEY}
       dispatch={dispatch}
       frames={frames}
       bodyName=""
@@ -32,39 +41,37 @@ function setup() {
 }
 
 describe('Soldiering on the host', () => {
-  it('shows the starting gates before the first frame', () => {
+  it('shows one junction button per gate of the generated circuit, before the first frame', () => {
     setup();
-    expect(screen.getByRole('button', { name: /gate g1: bus a/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /gate g2: bus b/i })).toBeInTheDocument();
+    const buttons = screen.getAllByRole('button', { name: /^gate g/i });
+    expect(buttons).toHaveLength(CONFIG.activeGateIds.length);
+    CONFIG.activeGateIds.forEach((gate) => {
+      const bus = CONFIG.initialThrows[gate] === 1 ? 'BUS A' : 'BUS B';
+      expect(gateButton(gate)).toHaveAccessibleName(new RegExp(bus));
+    });
   });
 
   it('swings a junction once the clock runs', () => {
     const { play } = setup();
+    const gate = CONFIG.activeGateIds[1];
+    const before = CONFIG.initialThrows[gate] === 1 ? 'BUS A' : 'BUS B';
     play(2);
-    fireEvent.click(screen.getByRole('button', { name: /gate g2/i }));
+    fireEvent.click(gateButton(gate));
     play(4);
-    expect(screen.getByRole('button', { name: /gate g2: bus a/i })).toBeInTheDocument();
+    expect(gateButton(gate)).not.toHaveAccessibleName(new RegExp(before));
   });
 
-  it('locks the circuit and lights SINK once G2 to G4 are on BUS A', () => {
+  it('locks the circuit when the player swings the junctions the way the oracle does', () => {
     const { play } = setup();
+    const plan = SOLDIERING_CIRCUIT_BINDING.solve(RUN_KEY).events;
     play(2);
-    fireEvent.click(screen.getByRole('button', { name: /gate g2/i }));
+    plan.forEach(({ input: [index] }) => {
+      fireEvent.click(gateButton(ALL_GATE_IDS[index]));
+      play(2);
+    });
     play(2);
-    fireEvent.click(screen.getByRole('button', { name: /gate g3/i }));
-    play(2);
-    fireEvent.click(screen.getByRole('button', { name: /gate g4/i }));
-    play(4);
     expect(screen.getByRole('status')).toHaveTextContent('Continuity locked');
     expect(screen.getByText('SINK')).toBeInTheDocument();
-  });
-
-  it('reports a ground fault when G1 is swung onto the ground branch', () => {
-    const { play } = setup();
-    play(2);
-    fireEvent.click(screen.getByRole('button', { name: /gate g1/i }));
-    play(4);
-    expect(screen.getByRole('status')).toHaveTextContent('Ground fault');
   });
 
   it('submits the log when the window closes with no swings', () => {

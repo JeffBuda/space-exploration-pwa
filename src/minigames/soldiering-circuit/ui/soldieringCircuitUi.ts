@@ -1,7 +1,7 @@
 import { createMinigameUi } from '@/minigames/host/createMinigameUi';
 import type { MinigameView } from '@/minigames/host/hostTypes';
 import { SOLDIERING_CIRCUIT } from '../constants';
-import { SOLDIERING_CIRCUIT_CONFIG } from '../config';
+import { soldieringCircuitConfigFor } from '../config';
 import { SOLDIERING_CIRCUIT_SIM } from '../sim';
 import type {
   SoldieringCircuitConfig,
@@ -21,7 +21,7 @@ const VIEW: MinigameView<
   SoldieringCircuitControls
 > = {
   sim: SOLDIERING_CIRCUIT_SIM,
-  configFor: () => SOLDIERING_CIRCUIT_CONFIG,
+  configFor: soldieringCircuitConfigFor,
   useControls: useSoldieringCircuitControls,
   View: SoldieringCircuitHostView,
 };

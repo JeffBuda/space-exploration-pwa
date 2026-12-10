@@ -7,10 +7,8 @@ import { MINIGAME } from '@/engine/constants';
 import type { MinigameTransition } from '@/engine/minigames/minigame.types';
 import type { MinigameSim } from '@/engine/minigames/minigame.sim.types';
 import {
+  ALL_GATE_IDS,
   FAULT_NODE,
-  GATE_IDS,
-  INITIAL_GATE_THROWS,
-  SCHEMATIC_EDGES,
   SINK_NODE,
   SOLDIERING_CIRCUIT_WINDOW_STEPS,
   SOURCE_NODE,
@@ -33,8 +31,12 @@ function isActive(edge: SchematicEdge, gateThrows: GateThrows): boolean {
 }
 
 /** One layer of the signal: every active edge out of a reached node reaches its far end. */
-function extendReach(reached: readonly string[], gateThrows: GateThrows): readonly string[] {
-  return SCHEMATIC_EDGES.reduce<readonly string[]>(
+function extendReach(
+  edges: readonly SchematicEdge[],
+  reached: readonly string[],
+  gateThrows: GateThrows
+): readonly string[] {
+  return edges.reduce<readonly string[]>(
     (acc, edge) =>
       isActive(edge, gateThrows) && acc.includes(edge.from) && !acc.includes(edge.to)
         ? [...acc, edge.to]
@@ -44,25 +46,33 @@ function extendReach(reached: readonly string[], gateThrows: GateThrows): readon
 }
 
 /** The nodes the signal reaches from SOURCE. The layers are bounded by the edge count. */
-export function energizedNodes(gateThrows: GateThrows): readonly string[] {
-  return Array.from({ length: SCHEMATIC_EDGES.length }).reduce<readonly string[]>(
-    (reached) => extendReach(reached, gateThrows),
+export function energizedNodes(
+  edges: readonly SchematicEdge[],
+  gateThrows: GateThrows
+): readonly string[] {
+  return Array.from({ length: edges.length }).reduce<readonly string[]>(
+    (reached) => extendReach(edges, reached, gateThrows),
     [SOURCE_NODE]
   );
 }
 
 function modeAfter(
+  config: SoldieringCircuitConfig,
   gateThrows: GateThrows,
-  step: number,
-  windowSteps: number
+  step: number
 ): SoldieringCircuitMode {
-  const nodes = energizedNodes(gateThrows);
+  const nodes = energizedNodes(config.edges, gateThrows);
   if (nodes.includes(FAULT_NODE)) return 'FAULTED';
   if (nodes.includes(SINK_NODE)) return 'LOCKED';
-  return step >= windowSteps ? 'TIMED_OUT' : 'ROUTING';
+  return step >= config.windowSteps ? 'TIMED_OUT' : 'ROUTING';
 }
 
-function toggleGate(gateThrows: GateThrows, gate: GateId): GateThrows {
+function toggleGate(
+  config: SoldieringCircuitConfig,
+  gateThrows: GateThrows,
+  gate: GateId
+): GateThrows {
+  if (!config.activeGateIds.includes(gate)) return gateThrows;
   const nextThrow: GateThrow = gateThrows[gate] === 1 ? 0 : 1;
   return { ...gateThrows, [gate]: nextThrow };
 }
@@ -72,9 +82,9 @@ function stepRouting(
   state: SoldieringCircuitSimState,
   input: SoldieringCircuitInput | null
 ): SoldieringCircuitSimState {
-  const gateThrows = input ? toggleGate(state.gateThrows, input.gate) : state.gateThrows;
+  const gateThrows = input ? toggleGate(config, state.gateThrows, input.gate) : state.gateThrows;
   const step = state.step + 1;
-  return { mode: modeAfter(gateThrows, step, config.windowSteps), step, gateThrows };
+  return { mode: modeAfter(config, gateThrows, step), step, gateThrows };
 }
 
 function stepSoldieringCircuit(
@@ -101,10 +111,10 @@ const TRANSITIONS: readonly MinigameTransition[] = [
 
 function decodeInput(raw: readonly number[]): SoldieringCircuitInput | null {
   const [index] = raw;
-  if (raw.length !== 1 || !Number.isInteger(index) || index < 0 || index >= GATE_IDS.length) {
+  if (raw.length !== 1 || !Number.isInteger(index) || index < 0 || index >= ALL_GATE_IDS.length) {
     return null;
   }
-  return { gate: GATE_IDS[index] };
+  return { gate: ALL_GATE_IDS[index] };
 }
 
 export const SOLDIERING_CIRCUIT_SIM: MinigameSim<
@@ -115,10 +125,10 @@ export const SOLDIERING_CIRCUIT_SIM: MinigameSim<
   maxSteps: SOLDIERING_CIRCUIT_MAX_STEPS,
   inputBudget: { maxEvents: MINIGAME.MAX_LOG_EVENTS, arity: 1 },
   transitions: TRANSITIONS,
-  init: () => ({ mode: 'ROUTING', step: 0, gateThrows: INITIAL_GATE_THROWS }),
+  init: (config) => ({ mode: 'ROUTING', step: 0, gateThrows: config.initialThrows }),
   step: stepSoldieringCircuit,
   isTerminal: (state) => state.mode !== 'ROUTING',
   isWin: (state) => state.mode === 'LOCKED',
   decodeInput,
-  encodeInput: (input) => [GATE_IDS.indexOf(input.gate)],
+  encodeInput: (input) => [ALL_GATE_IDS.indexOf(input.gate)],
 };

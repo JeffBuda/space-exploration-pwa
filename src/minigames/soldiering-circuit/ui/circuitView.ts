@@ -2,15 +2,18 @@
 import { MINIGAME } from '@/engine/constants';
 import type { GateId, GateThrow, SoldieringCircuitConfig, SoldieringCircuitMode } from '../types';
 
+/** The window readings need only its length. */
+type WindowConfig = Pick<SoldieringCircuitConfig, 'windowSteps'>;
+
 export function gateLabel(gate: GateId, position: GateThrow): string {
   return `Gate ${gate}: ${position === 1 ? 'BUS A (FWD)' : 'BUS B (ALT)'}`;
 }
 
-export function secondsLeft(config: SoldieringCircuitConfig, step: number): number {
+export function secondsLeft(config: WindowConfig, step: number): number {
   return Math.ceil(Math.max(0, config.windowSteps - step) / MINIGAME.STEPS_PER_SECOND);
 }
 
-export function percentOfWindowLeft(config: SoldieringCircuitConfig, step: number): number {
+export function percentOfWindowLeft(config: WindowConfig, step: number): number {
   return Math.round((Math.max(0, config.windowSteps - step) * 100) / config.windowSteps);
 }
 
