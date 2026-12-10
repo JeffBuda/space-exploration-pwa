@@ -131,7 +131,7 @@ function refusalFor(
     case 'QUESTION':
       return isAnswerableNow(proposal, state)
         ? null
-        : `“${text}” is a question, not a command. Ask it on its own.`;
+        : `“${text}” can't be answered inside a longer line. Ask it on its own.`;
     case 'COMMAND':
     case 'UNKNOWN':
       return null;

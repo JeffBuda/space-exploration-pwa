@@ -31,7 +31,7 @@ const HUB_SCREENS: ReadonlySet<GamePhase> = new Set(['STAR_SYSTEM_HUB', ...SPACE
 const WARP_SCREENS: ReadonlySet<GamePhase> = new Set(['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME']);
 
 const IDENTITY_TEXT =
-  "Beep. I'm StarBot, your ship's onboard computer. I'm a scripted helper, not a language model: fixed rules, no guessing. I always ask before I act.";
+  "Beep. I'm StarBot, your ship's onboard computer. I'm a scripted helper, not a language model: fixed rules, no guessing. I ask before any change, except a clear mining order, which I start at once.";
 
 function winText(state: GameState): string {
   const found = state.discoveredElementIds.length;

@@ -119,7 +119,11 @@ function planGoals(state: GameState): CopilotPlan {
 function planHelp(): CopilotPlan {
   const lines = COPILOT_EXAMPLES.map((example) => `• ${example}`);
   return readOnlyPlan('Show the command list', {
-    text: ['I understand these commands:', ...lines, 'I always ask before acting.'].join('\n'),
+    text: [
+      'I understand these commands:',
+      ...lines,
+      'I ask before any change, except a clear mining order.',
+    ].join('\n'),
   });
 }
 

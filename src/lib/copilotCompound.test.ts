@@ -63,7 +63,7 @@ describe('read-only requests answered together', () => {
   it('refuses a question about a named place, and still answers the rest', () => {
     const result = plan('What is my energy and where is Tesla?');
     expect(outline(result)).toEqual([['answer', 'energy'], 'note']);
-    expect(notes(result)[0]).toContain('is a question, not a command');
+    expect(notes(result)[0]).toContain("can't be answered inside a longer line");
   });
 });
 

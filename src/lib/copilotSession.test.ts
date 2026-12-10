@@ -58,7 +58,7 @@ describe('proposing', () => {
   });
 
   it('replies with examples, and no pending proposal, when nothing is a command', () => {
-    const { session } = send(EMPTY_COPILOT_SESSION, 'hello there');
+    const { session } = send(EMPTY_COPILOT_SESSION, 'blorp zanzibar');
     expect(session.pending).toBeNull();
     expect(lastMessage(session).text).toContain("Sorry, I didn't catch a command.");
   });
@@ -119,8 +119,8 @@ describe('confirming', () => {
     expect(step.session.pending).toBeNull();
   });
 
-  it('carries the telemetry card and the export effect through confirmation', () => {
-    const info = send(proposed('tell me about tesla'), 'yes');
+  it('carries the telemetry card through at once, and asks before a clipboard or file effect', () => {
+    const info = send(EMPTY_COPILOT_SESSION, 'tell me about tesla');
     expect(lastMessage(info.session).card?.title).toBe('Tesla');
     expect(send(proposed('export'), 'yes').effect).toBe('copy_transcript');
     expect(send(proposed('export --file'), 'ok').effect).toBe('download_transcript');
@@ -158,13 +158,11 @@ describe('cancelling', () => {
 describe('a new command while one is pending', () => {
   it('replaces the pending proposal and asks again', () => {
     const first = proposed('select kepler');
-    const step = send(first, 'actually, tell me about tesla');
+    const step = send(first, 'actually, select tesla');
     expect(step.session.messages[1].confirmation).toBe('replaced');
-    expect(step.session.pending?.command).toEqual({ kind: 'info', systemId: 'tesla' });
+    expect(step.session.pending?.command).toEqual({ kind: 'select', systemId: 'tesla' });
     expect(step.session.pending?.messageId).toBe(3);
-    expect(lastMessage(step.session).text).toBe(
-      'I understood: **Show telemetry for Tesla**. Proceed?'
-    );
+    expect(lastMessage(step.session).text).toMatch(/Proceed\?$/);
   });
 
   it('keeps the old proposal when the new input is not a command', () => {
@@ -196,11 +194,11 @@ describe('unsafe speech acts never become commands', () => {
   );
 
   it.each(['Can I scan?', 'Should I scan?', 'scan?'])(
-    '%s is a question with no proposal',
+    '%s is a question: it is answered, and never proposed',
     (text) => {
       const { session } = send(EMPTY_COPILOT_SESSION, text);
       expect(session.pending).toBeNull();
-      expect(lastMessage(session).text).toContain('not a command');
+      expect(lastMessage(session).text).not.toContain('Proceed?');
       expect(session.messages[0].interpretation).toMatch(/^question:/);
     }
   );
@@ -215,7 +213,7 @@ describe('unsafe speech acts never become commands', () => {
   it('Maybe we should scan is a suggestion with no proposal', () => {
     const { session } = send(EMPTY_COPILOT_SESSION, 'Maybe we should scan');
     expect(session.pending).toBeNull();
-    expect(lastMessage(session).text).toContain('suggestion');
+    expect(lastMessage(session).text).toContain('clear order');
     expect(session.messages[0].interpretation).toMatch(/^suggestion:/);
   });
 
@@ -227,10 +225,13 @@ describe('unsafe speech acts never become commands', () => {
     expect(lastMessage(step.session).text).toContain('Still waiting on');
   });
 
-  it('still parses polite commands after normalization', () => {
+  it('still parses polite commands after normalization, and mines them without a proposal', () => {
     const state = buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });
-    const { session } = send(EMPTY_COPILOT_SESSION, "I'd like to mine iron", state);
-    expect(session.pending?.command).toEqual({ kind: 'mine', symbol: 'Fe' });
+    const step = send(EMPTY_COPILOT_SESSION, "I'd like to mine iron", state);
+    expect(step.session.pending).toBeNull();
+    expect(step.actions).toEqual([
+      { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } },
+    ]);
   });
 
   it('existing commands still work', () => {
@@ -256,7 +257,7 @@ describe('transcript', () => {
   });
 
   it('lists card rows under the reply', () => {
-    const done = send(proposed('tell me about tesla'), 'yes').session;
+    const done = send(EMPTY_COPILOT_SESSION, 'tell me about tesla').session;
     const text = formatCopilotTranscript(done, { seed: 's', exportedAtMs: NOW });
     expect(text).toContain('  - Safety: Unsafe');
     expect(text).toContain('  - From here: 2 hops, 7 EN · 7.0 LY');

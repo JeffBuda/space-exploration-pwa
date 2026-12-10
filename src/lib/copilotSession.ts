@@ -10,7 +10,6 @@
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { planCopilotCommand } from './copilotPlanner';
-import { isOnboardingCommand } from './copilotOnboardingPlanner';
 import { flourishReply, matchFlourish } from './chatFlourish';
 import type {
   ConfirmationStatus,
@@ -20,9 +19,16 @@ import type {
   CopilotSession,
   PendingProposal,
 } from './copilotTypes';
-import { normalizeCopilotInput, type NormalizedInput } from './copilotNormalization';
+import {
+  normalizeCopilotInput,
+  questionSubject,
+  type NormalizedInput,
+} from './copilotNormalization';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { isAnswerableNow } from './copilotReadOnly';
+import { getCopilotActionPolicy } from './copilotActionPolicy';
+import { greetingReply, matchGreeting } from './copilotGreeting';
+import { speechActReply } from './copilotSpeechReplies';
 import { EMPTY_CONVERSATION_CONTEXT, forgetOptions } from './copilotConversation';
 import { planCompoundRequest } from './copilotCompound';
 import { compoundStep } from './copilotCompoundStep';
@@ -105,23 +111,6 @@ export function confirmPending(
   return { session: reply, actions: plan.actions, effect: plan.effect };
 }
 
-/** Deterministic reply for an unsafe speech act: acknowledged, never executed. */
-function replyForSpeechAct(normalized: NormalizedInput, text: string, state: GameState): string {
-  switch (normalized.speechAct) {
-    case 'NEGATED_COMMAND':
-      return "Okay — I won't do that. Tell me what you would like instead.";
-    case 'QUESTION':
-      return "That's a question, not a command. Tell me what to do — I'll ask you to confirm before anything changes.";
-    case 'SUGGESTION':
-      return 'That sounds like a suggestion. Shall I do it? Say yes to confirm.';
-    case 'CONDITIONAL':
-      return "I can't act on 'if'. Tell me what you want, and I'll propose it first.";
-    case 'COMMAND':
-    case 'UNKNOWN':
-      return unparsedReply(text, state);
-  }
-}
-
 /** The parse as the transcript records it: the interpretation, plus why it was refused. */
 function describeProposal(proposal: ParsedCopilotProposal): string {
   if (proposal.rejection === null) return proposal.summary;
@@ -159,6 +148,12 @@ export function submitCopilotInput(
     return answer === 'confirm'
       ? confirmPending(asked, state, nowMs)
       : cancelPending(asked, state, nowMs);
+  }
+
+  const greeting = matchGreeting(input);
+  if (greeting) {
+    const asked = append(session, { role: 'user', text: input }, state, nowMs);
+    return idle(say(asked, greetingReply(greeting) + reminder(asked), state, nowMs));
   }
 
   return referenceStep(session, input, state, nowMs);
@@ -249,11 +244,12 @@ function speechActStep(
   state: GameState,
   nowMs: number
 ): CopilotStep {
-  if (normalized.speechAct === 'QUESTION') {
-    const proposal = parseCopilotCommand(normalized.normalized, state);
-    if (proposal && isAnswerableNow(proposal, state)) {
-      return parsedStep(session, input, text, proposal, true, state, nowMs);
-    }
+  const proposal =
+    normalized.speechAct === 'QUESTION'
+      ? parseCopilotCommand(questionSubject(normalized.normalized), state)
+      : null;
+  if (proposal && isAnswerableNow(proposal, state)) {
+    return parsedStep(session, input, text, proposal, true, state, nowMs);
   }
   const asked = append(
     session,
@@ -265,9 +261,8 @@ function speechActStep(
     state,
     nowMs
   );
-  return idle(
-    say(asked, replyForSpeechAct(normalized, text, state) + reminder(asked), state, nowMs)
-  );
+  const reply = speechActReply(normalized, text, proposal, state);
+  return idle(say(asked, reply + reminder(asked), state, nowMs));
 }
 
 /** Remember what the line named, then answer it, propose it, or refuse it. */
@@ -286,17 +281,22 @@ function parsedStep(
   if (!proposal) {
     return idle(say(asked, unparsedReply(text, state) + reminder(asked), state, nowMs));
   }
-  if (proposal.command === null) {
+  const { command } = proposal;
+  if (command === null) {
     return idle(say(asked, (proposal.rejection ?? '') + reminder(asked), state, nowMs));
   }
-  if (proposal.rejection !== null) {
-    const blocked = failureText('blocked_by_game_state', proposal.rejection, state);
+  const policy = getCopilotActionPolicy(proposal, state);
+  if (policy === 'not-executable') {
+    const blocked = failureText('blocked_by_game_state', proposal.rejection ?? '', state);
     return idle(say(asked, blocked + reminder(asked), state, nowMs));
   }
-  if (answersQuestion || isOnboardingCommand(proposal.command)) {
-    return answerNow(asked, text, proposal.command, state, nowMs);
+  if (answersQuestion || policy === 'read-only') {
+    return answerNow(asked, text, command, state, nowMs);
   }
-  const offer = { command: proposal.command, summary: proposal.summary, note: proposal.note };
+  if (policy === 'execute-without-confirmation') {
+    return executeNow(asked, text, command, proposal.note, state, nowMs);
+  }
+  const offer = { command, summary: proposal.summary, note: proposal.note };
   return idle(propose(asked, text, offer, state, nowMs));
 }
 
@@ -311,6 +311,35 @@ function answerNow(
   const plan: CopilotPlan = planCopilotCommand(command, state);
   return {
     session: replyWith(session, plan.reply, command, text, state, nowMs),
+    actions: plan.actions,
+    effect: plan.effect,
+  };
+}
+
+/**
+ * A valid, fully resolved change the player ordered outright runs now, with no confirm step.
+ * It is planned against the live state first, so a blocked plan is refused, not forced. A
+ * proposal waiting from before is replaced, as a new proposal would replace it.
+ */
+function executeNow(
+  session: CopilotSession,
+  text: string,
+  command: CopilotCommand,
+  note: string | null,
+  state: GameState,
+  nowMs: number
+): CopilotStep {
+  const plan = planCopilotCommand(command, state);
+  if (plan.blocked) {
+    const blocked = failureText('blocked_by_game_state', plan.blocked, state);
+    return idle(say(session, blocked + reminder(session), state, nowMs));
+  }
+  const cleared = session.pending
+    ? { ...mark(session, session.pending.messageId, 'replaced'), pending: null }
+    : session;
+  const replyText = note ? `${note}\n${plan.reply.text}` : plan.reply.text;
+  return {
+    session: replyWith(cleared, { ...plan.reply, text: replyText }, command, text, state, nowMs),
     actions: plan.actions,
     effect: plan.effect,
   };

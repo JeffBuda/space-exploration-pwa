@@ -27,7 +27,7 @@ export function isAnswerableNow(proposal: ParsedCopilotProposal, state: GameStat
   const namesTarget = proposal.entities.some((entity) => isReferableType(entity.type));
   if (namesTarget && !takesNamedTarget(command)) return false;
   const plan = planCopilotCommand(command, state);
-  return plan.blocked === null && plan.actions.length === 0;
+  return plan.blocked === null && plan.actions.length === 0 && plan.effect === null;
 }
 
 const TARGETED_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([

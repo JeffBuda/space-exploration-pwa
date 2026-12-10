@@ -105,8 +105,8 @@ function ChatFeed({ chat }: { chat: ChatTabProps }) {
     >
       {chat.messages.length === 0 ? (
         <p className="text-sm text-muted-foreground xl:text-xs">
-          StarBot online. Type a command, or tap “help” to see what I understand. I always ask
-          before acting.
+          StarBot online. Type a command, or tap “help” to see what I understand. I ask before any
+          change, except a clear mining order.
         </p>
       ) : null}
       {chat.messages.map((message) => (

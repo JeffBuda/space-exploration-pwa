@@ -336,7 +336,7 @@ describe('read-only commands', () => {
     expect(goals).toContain('Next goal:');
     const help = run('help').plan.reply.text;
     expect(help).toContain('• select <system>');
-    expect(help).toContain('I always ask before acting.');
+    expect(help).toContain('I ask before any change, except a clear mining order.');
   });
 
   it('goals reports completion once every milestone is unlocked', () => {

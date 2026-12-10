@@ -229,6 +229,22 @@ function normalizeText(text: string): string {
   return result.replace(/[.!?]+$/, '').trim();
 }
 
+/** Openers that ask whether the player may do something. Removed only from questions, which never run. */
+const QUESTION_LEADS: readonly string[] = [
+  'can i',
+  'could i',
+  'should i',
+  'shall i',
+  'may i',
+  'would i',
+];
+
+/** The command a question asks about: "can i mine iron" is read as "mine iron". */
+export function questionSubject(normalized: string): string {
+  const lead = QUESTION_LEADS.find((candidate) => startsWithWord(normalized, candidate));
+  return lead === undefined ? normalized : normalized.slice(lead.length).trimStart();
+}
+
 /**
  * Normalize one player utterance. Pure: the original text is kept alongside the
  * normalized text, and the speech act is classified before anything is stripped
