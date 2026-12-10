@@ -11,7 +11,7 @@ import type { MinigameBinding } from '@/engine/minigames/bind';
  * signal: update this constant on purpose and say why in the PR. The unit test checks it in
  * Node and tests/e2e/determinism.spec.ts checks it in Chromium and WebKit.
  */
-export const MINIGAME_GOLDEN_HASH = '235f58de';
+export const MINIGAME_GOLDEN_HASH = '2c15a1cf';
 
 const KEY_COUNT = 40;
 

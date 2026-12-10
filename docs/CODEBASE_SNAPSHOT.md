@@ -356,6 +356,22 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/minigames/mining-probe-lander/ui/MiningProbeLanderScreen.tsx`
 - `src/minigames/mining-probe-lander/ui/useLanderControls.ts`
 - `src/minigames/mining-probe-lander/ui/useLanderPainter.ts`
+- `src/minigames/password-haxr/config.ts`
+- `src/minigames/password-haxr/constants.ts`
+- `src/minigames/password-haxr/def.ts`
+- `src/minigames/password-haxr/oracle.ts`
+- `src/minigames/password-haxr/params.ts`
+- `src/minigames/password-haxr/sim.ts`
+- `src/minigames/password-haxr/types.ts`
+- `src/minigames/password-haxr/ui/CipherSlots.tsx`
+- `src/minigames/password-haxr/ui/HaxrBriefing.tsx`
+- `src/minigames/password-haxr/ui/HaxrHostView.tsx`
+- `src/minigames/password-haxr/ui/HaxrKeypad.tsx`
+- `src/minigames/password-haxr/ui/HaxrTelemetry.tsx`
+- `src/minigames/password-haxr/ui/haxrView.ts`
+- `src/minigames/password-haxr/ui/PasswordHaxrScreen.tsx`
+- `src/minigames/password-haxr/ui/passwordHaxrUi.ts`
+- `src/minigames/password-haxr/ui/usePasswordHaxrControls.ts`
 - `src/minigames/signal-jammer/config.ts`
 - `src/minigames/signal-jammer/constants.ts`
 - `src/minigames/signal-jammer/def.ts`
@@ -708,7 +724,7 @@ export interface MinigameSim<C, S extends SimState, I> { readonly maxSteps: numb
 ### `src/engine/minigames/minigame.types.ts`
 
 ```ts
-export type MinigameKind = 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER' | 'CORE_IGNITION' | 'SOLDIERING_CIRCUIT' | 'CARGO_SNAG';
+export type MinigameKind = | 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER' | 'CORE_IGNITION' | 'SOLDIERING_CIRCUIT' | 'CARGO_SNAG' | 'PASSWORD_HAXR';
 export type MinigameTrigger = 'LANE_AMBUSH' | 'BODY_LANDING';
 export type MinigameArchetype = 'INTERRUPT' | 'GATE' | 'ACTIVITY' | 'MODIFIER';
 export interface PhaseTraits { readonly cadence: 'IDLE' | 'TIMED'; readonly onBody: boolean; readonly routeLocked: boolean; readonly inTransitFamily: boolean; }

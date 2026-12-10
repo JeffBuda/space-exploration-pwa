@@ -6,6 +6,7 @@ import { SIGNAL_JAMMER_BINDING } from '@/minigames/signal-jammer/def';
 import { CORE_IGNITION_BINDING } from '@/minigames/core-ignition/def';
 import { SOLDIERING_CIRCUIT_BINDING } from '@/minigames/soldiering-circuit/def';
 import { CARGO_SNAG_BINDING } from '@/minigames/cargo-snag/def';
+import { PASSWORD_HAXR_BINDING } from '@/minigames/password-haxr/def';
 
 export const MINIGAME_DEFS: Readonly<Record<MinigameKind, MinigameBinding>> = {
   SIGNAL_JAMMER: SIGNAL_JAMMER_BINDING,
@@ -13,4 +14,5 @@ export const MINIGAME_DEFS: Readonly<Record<MinigameKind, MinigameBinding>> = {
   CORE_IGNITION: CORE_IGNITION_BINDING,
   SOLDIERING_CIRCUIT: SOLDIERING_CIRCUIT_BINDING,
   CARGO_SNAG: CARGO_SNAG_BINDING,
+  PASSWORD_HAXR: PASSWORD_HAXR_BINDING,
 };

@@ -23,4 +23,7 @@ export const MINIGAME_UIS: Readonly<Partial<Record<MinigameKind, MinigameUi>>> =
   CARGO_SNAG: lazyMinigameUi(() =>
     import('@/minigames/cargo-snag/ui/cargoSnagUi').then((module) => module.CARGO_SNAG_UI)
   ),
+  PASSWORD_HAXR: lazyMinigameUi(() =>
+    import('@/minigames/password-haxr/ui/passwordHaxrUi').then((module) => module.PASSWORD_HAXR_UI)
+  ),
 };
