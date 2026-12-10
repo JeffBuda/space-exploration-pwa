@@ -6,8 +6,6 @@ const STORIES_DIR = 'src/stories/03-Minigames/';
 
 const KIND_UNION_FILE = 'src/engine/minigames/minigame.types.ts';
 const LIST_FILES = ['src/minigames/index.ts', 'src/minigames/ui.index.ts'];
-const GOLDEN_FILE = 'src/lib/minigameGolden.ts';
-const DECISIONS_FILE = 'docs/starbot/DECISIONS.md';
 
 const GAME_BRANCH = /^game\/([a-z0-9]+(?:-[a-z0-9]+)+)$/;
 const EXEMPT_BRANCH = /^(w\d+|shell)\//;
@@ -76,20 +74,6 @@ function listProblems(file, diff, names) {
   return [`${file} may only gain lines that register ${names.id}`];
 }
 
-const HASH_LINE = /^export const MINIGAME_GOLDEN_HASH = '[0-9a-f]+';$/;
-
-function goldenProblems(diff) {
-  const ok = [diff.removed, diff.added].every(
-    (lines) => lines.length === 1 && HASH_LINE.test(lines[0])
-  );
-  return ok ? [] : [`${GOLDEN_FILE} may only change the MINIGAME_GOLDEN_HASH line`];
-}
-
-function decisionProblems(diff) {
-  const ok = diff.removed.length === 0 && diff.added.every((line) => /^\| D-\d+ \|/.test(line));
-  return ok ? [] : [`${DECISIONS_FILE} may only gain decision rows`];
-}
-
 const TRIGGERS_MESSAGE = 'a game PR must leave triggers empty; wiring a trigger is an owner change';
 
 function triggerProblems(change, diffOf, headFileOf) {
@@ -108,8 +92,6 @@ function registrationProblems(change, names, diffOf) {
   const diff = diffOf(file);
   if (file === KIND_UNION_FILE) return unionProblems(diff, names);
   if (LIST_FILES.includes(file)) return listProblems(file, diff, names);
-  if (file === GOLDEN_FILE) return goldenProblems(diff);
-  if (file === DECISIONS_FILE) return decisionProblems(diff);
   return null;
 }
 

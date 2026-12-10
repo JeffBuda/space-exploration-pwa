@@ -2,8 +2,8 @@
 /**
  * `npm run new:minigame -- <ID> ["Title"]` scaffolds a playable minigame (a tap-the-beacon starter)
  * with its slice, tests, fixture and story. It then runs `npm run minigames:sync`, which adds the
- * game to the generated registry, records the fixture and the golden hash, and appends the
- * decision row. The result passes `npm run minigames:check` with no hand edit.
+ * game to the generated registry, records the fixture and the game's golden hash in its slice.
+ * The result passes `npm run minigames:check` with no hand edit.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -168,6 +168,9 @@ export const __ID___SIM: MinigameSim<__P__Config, __P__SimState, __P__Input> = {
   decodeInput: (raw) => (raw.length === 1 && raw[0] === 1 ? 'TAP' : null),
   encodeInput: () => [1],
 };
+`,
+  'golden.ts': `/** The golden hash of __TITLE__ on the shared probe set; written by npm run minigames:sync. */
+export const __ID___GOLDEN_HASH = '00000000';
 `,
   'def.ts': `/** __TITLE__'s binding into the minigame framework. */
 import type { GameState } from '@/engine/gameStateMachine.types';
@@ -448,11 +451,6 @@ const write = (path, text) => {
   writeFileSync(path, text);
 };
 
-/** The decision row for a new game. `id` is the next free ID (see scripts/decisionIds.mjs). */
-export function decisionRowFor(names, id, date) {
-  return `| ${id} | ${date} | The minigame golden hash was re-recorded because ${names.TITLE} (${names.ID}) joined the list. | A new game adds its verdicts to the probe set, so the hash changes once, by design. |`;
-}
-
 async function main(argv) {
   const [id, title] = argv;
   if (!id) throw new Error('usage: npm run new:minigame -- <ID> ["Title"]');
@@ -463,10 +461,7 @@ async function main(argv) {
   Object.entries(files).forEach(([path, text]) => {
     write(path, text);
   });
-  const date = new Date().toISOString().slice(0, 10);
-  await syncMinigames({
-    newGame: { id, decisionRow: (decisionId) => decisionRowFor(names, decisionId, date) },
-  });
+  await syncMinigames({ newGame: { id } });
   runNode(PRETTIER_BIN, ['--write', `src/minigames/${names.SLUG}`, 'src/stories/03-Minigames']);
   process.stdout.write(
     `Created ${id}. Run \`npm run minigames:check\`, then replace the starter rules.\n`

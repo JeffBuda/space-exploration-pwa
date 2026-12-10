@@ -1,22 +1,24 @@
 #!/usr/bin/env node
 /**
  * `npm run minigames:sync` brings the shared minigame files up to date: it fetches origin/main,
- * rewrites the generated registry blocks, re-records the golden hash and rebuilds the decision
- * log. Run it after a merge of origin/main, or after a game folder changes.
+ * rewrites the generated registry blocks, records each game's golden hash in its slice, rebuilds
+ * the shared decision log (DECISIONS.md).
+ * Run it after a merge of origin/main, or after a game folder changes.
  *
  * On a merge conflict in one of these files, take the branch's version (`git checkout --ours`),
  * then run this script: it regenerates the file from the folders and from origin/main.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { rebuildDecisionLog } from './decisionIds.mjs';
-import { formatTs, REGISTRY_FILES, writeRegistry } from './minigameRegistry.mjs';
+import { rebuildDecisionLog, SHARED_PREFIX } from './decisionIds.mjs';
+import { discoverGames, formatTs, REGISTRY_FILES, writeRegistry } from './minigameRegistry.mjs';
 import { readText, writeKeepingEol } from './guards/shared.mjs';
 
 export const MAIN_REF = 'origin/main';
 export const DECISIONS_FILE = 'docs/starbot/DECISIONS.md';
-export const GOLDEN_FILE = 'src/lib/minigameGolden.ts';
+export const sliceGoldenOf = (slug) => `src/minigames/${slug}/golden.ts`;
 const VITEST = 'node_modules/vitest/vitest.mjs';
 export const PRETTIER_BIN = 'node_modules/prettier/bin/prettier.cjs';
 
@@ -34,31 +36,52 @@ export function fetchMain() {
   execFileSync('git', ['fetch', '--quiet', remote, branch], { stdio: 'inherit' });
 }
 
-/** The file as origin/main has it. Read after `fetchMain`, never from the local checkout. */
-export function mainFile(file) {
-  return execFileSync('git', ['show', `${MAIN_REF}:${file}`], { encoding: 'utf8' });
+/** The file as origin/main has it, or null when main does not have it yet. */
+export function mainFileOrNull(file) {
+  try {
+    return execFileSync('git', ['show', `${MAIN_REF}:${file}`], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+  } catch {
+    return null;
+  }
 }
 
-export async function syncDecisions({ newRow } = {}) {
-  const workingText = readText(DECISIONS_FILE);
-  const rebuilt = rebuildDecisionLog({
-    mainText: mainFile(DECISIONS_FILE).replace(/\r\n/g, '\n'),
-    workingText,
-    newRow,
-  });
-  const formatted = await formatTs(rebuilt, DECISIONS_FILE);
-  if (formatted !== workingText) writeKeepingEol(DECISIONS_FILE, formatted);
+/** Rebuilds one decision log from origin/main plus this branch's rows, and formats it. */
+export async function syncLog(file, { prefix, newRow } = {}) {
+  const workingText = readText(file);
+  const mainText = mainFileOrNull(file);
+  const next =
+    mainText === null
+      ? workingText
+      : rebuildDecisionLog({
+          mainText: mainText.replace(/\r\n/g, '\n'),
+          workingText,
+          newRow,
+          prefix,
+        });
+  const formatted = await formatTs(next, file);
+  if (formatted !== workingText) writeKeepingEol(file, formatted);
 }
 
-const TOUCHABLE = [...Object.values(REGISTRY_FILES), GOLDEN_FILE, DECISIONS_FILE];
+/** Every file this sync may change, as it stands now. */
+function touchableFiles(games) {
+  return [
+    ...Object.values(REGISTRY_FILES),
+    ...games.map((game) => sliceGoldenOf(game.slug)),
+    DECISIONS_FILE,
+  ];
+}
 
 /**
- * Syncs the shared files. `newGame` is set by the scaffolder: it records the new game's fixture
- * and adds its decision row (`decisionRow(id)`) before the rest of the sync runs.
- * Returns the files whose text changed.
+ * Syncs the shared files. `newGame` is set by the scaffolder, which has already written the slice:
+ * the fixture is recorded for it. Returns the files whose text changed.
  */
 export async function syncMinigames({ newGame } = {}) {
-  const before = Object.fromEntries(TOUCHABLE.map((file) => [file, readText(file)]));
+  const games = discoverGames();
+  const files = touchableFiles(games);
+  const before = Object.fromEntries(files.map((file) => [file, readText(file)]));
   fetchMain();
   await writeRegistry();
   if (newGame) {
@@ -67,8 +90,11 @@ export async function syncMinigames({ newGame } = {}) {
     });
   }
   runNode(VITEST, ['run', 'src/lib/minigameGolden.test.ts'], { UPDATE_GOLDEN: '1' });
-  await syncDecisions({ newRow: newGame?.decisionRow });
-  return TOUCHABLE.filter((file) => readText(file) !== before[file]);
+  await syncLog(DECISIONS_FILE, { prefix: SHARED_PREFIX });
+  const after = await Promise.all(
+    files.map(async (file) => [file, existsSync(file) ? readText(file) : null])
+  );
+  return after.filter(([file, text]) => before[file] !== text).map(([file]) => file);
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

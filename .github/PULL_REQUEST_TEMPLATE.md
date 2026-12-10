@@ -30,7 +30,6 @@ Explain this PR to a reviewer who has not read the diff:
 - [ ] Scope guard passes: only `src/minigames/<slug>/`, its story and its registration lines changed
 - [ ] Balance report attached (oracle win rate, median steps)
 - [ ] Human playtest note: touch ergonomics and readability at 390 px
-- [ ] `MINIGAME_GOLDEN_HASH` decision row added to `docs/starbot/DECISIONS.md`
 - [ ] `npm run minigames:check` passes
 
 ## Code Review Bundle

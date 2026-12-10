@@ -1,5 +1,8 @@
-/** The golden hash of the games this build ships; the e2e determinism probe bundles this file. */
+/** The golden hash of each game this build ships; the e2e determinism probe bundles this file. */
 import { MINIGAME_DEFS } from '@/minigames';
-import { minigameGolden as goldenOf } from '@/lib/minigameGolden';
+import { gameGolden } from '@/lib/minigameGolden';
 
-export const minigameGolden = (): string => goldenOf(Object.values(MINIGAME_DEFS));
+export const minigameGoldens = (): Record<string, string> =>
+  Object.fromEntries(
+    Object.values(MINIGAME_DEFS).map((binding) => [binding.kind, gameGolden(binding)])
+  );

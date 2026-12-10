@@ -1,16 +1,20 @@
 /**
- * Decision rows in `docs/starbot/DECISIONS.md`. Rows are append-only, so the log is rebuilt as
- * origin/main's text plus the rows this branch adds. That keeps two branches from both
- * appending at the end of the file, and a row whose ID another branch already took on main
- * gets the next free ID.
+ * Decision rows. Rows are append-only: a file is rebuilt as origin/main's text plus the rows this
+ * branch adds, so two branches never both append at the same place, and a row whose ID main
+ * already uses gets the next free ID.
+ *
+ * An ID is `<PREFIX>-<NNN>`. The shared log `docs/starbot/DECISIONS.md` uses `D`.
  */
 
-const ROW = /^\| D-(\d+) \|/;
+const ROW = /^\| ([A-Z][A-Z0-9-]*)-(\d+) \|/;
 const SEPARATOR = /^\|?[\s:|-]*$/;
+export const SHARED_PREFIX = 'D';
 
 const isRow = (line) => ROW.test(line);
-const numberOf = (line) => Number(ROW.exec(line)[1]);
-export const formatId = (number) => `D-${String(number).padStart(3, '0')}`;
+const prefixOf = (line) => ROW.exec(line)[1];
+const numberOf = (line) => Number(ROW.exec(line)[2]);
+export const formatId = (number, prefix = SHARED_PREFIX) =>
+  `${prefix}-${String(number).padStart(3, '0')}`;
 
 /** A row with its cell padding removed, so a re-aligned table still matches. */
 const keyOf = (line) =>
@@ -21,37 +25,41 @@ const keyOf = (line) =>
 
 const linesOf = (text) => text.split('\n');
 
-export function highestDecision(...texts) {
-  return Math.max(0, ...texts.flatMap((text) => linesOf(text).filter(isRow).map(numberOf)));
+const rowsWith = (prefix, text) =>
+  linesOf(text).filter((line) => isRow(line) && prefixOf(line) === prefix);
+
+export function highestNumber(prefix, ...texts) {
+  return Math.max(0, ...texts.flatMap((text) => rowsWith(prefix, text).map(numberOf)));
 }
 
-/** One more than the highest ID in any of `texts`: pass origin/main first, then the branch. */
-export function nextDecisionId(...texts) {
-  return formatId(highestDecision(...texts) + 1);
+/** One more than the highest ID with `prefix` in any text: pass origin/main first, then the branch. */
+export function nextId(prefix, ...texts) {
+  return formatId(highestNumber(prefix, ...texts) + 1, prefix);
 }
+
+export const nextDecisionId = (...texts) => nextId(SHARED_PREFIX, ...texts);
 
 /**
- * The log as origin/main plus this branch's own rows. `newRow(id)` may add one more row; it
- * takes the next free ID. A branch row whose ID main already uses is renumbered. Throws on any
- * other edit, because only rows may change in this file.
+ * The file as origin/main plus this branch's own rows. `newRow(id)` may add one more row; it takes
+ * the next free ID. A branch row whose ID main already uses is renumbered. Throws on any other
+ * edit, because only rows may change in these files.
  */
-export function rebuildDecisionLog({ mainText, workingText, newRow }) {
+export function rebuildDecisionLog({ mainText, workingText, newRow, prefix = SHARED_PREFIX }) {
   const withNew = newRow
-    ? appendRow(workingText, newRow(nextDecisionId(mainText, workingText)))
+    ? appendRow(workingText, newRow(nextId(prefix, mainText, workingText)))
     : workingText;
   const mainLines = linesOf(mainText);
   const onMain = new Set(mainLines.map(keyOf));
-  const mainIds = new Set(mainLines.filter(isRow).map(numberOf));
+  const taken = new Set(rowsWith(prefix, mainText).map(numberOf));
   const working = linesOf(withNew);
   const own = working.filter((line) => isRow(line) && !onMain.has(keyOf(line)));
   const stray = working.filter(
     (line) => !isRow(line) && !SEPARATOR.test(line) && !onMain.has(keyOf(line))
   );
   if (stray.length > 0) {
-    throw new Error(`DECISIONS.md has edits outside new rows: ${stray[0].slice(0, 60)}`);
+    throw new Error(`the decision log has edits outside new rows: ${stray[0].slice(0, 60)}`);
   }
-  let next = highestDecision(mainText, withNew);
-  const taken = new Set(mainIds);
+  let next = highestNumber(prefix, mainText, withNew);
   const renumbered = own.map((line) => {
     if (!taken.has(numberOf(line))) {
       taken.add(numberOf(line));
@@ -59,7 +67,7 @@ export function rebuildDecisionLog({ mainText, workingText, newRow }) {
     }
     next += 1;
     taken.add(next);
-    return line.replace(ROW, `| ${formatId(next)} |`);
+    return line.replace(ROW, `| ${formatId(next, prefixOf(line))} |`);
   });
   const base = mainText.endsWith('\n') ? mainText : `${mainText}\n`;
   return `${base}${renumbered.map((line) => `${line}\n`).join('')}`;

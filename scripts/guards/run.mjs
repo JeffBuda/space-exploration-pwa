@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { runDocPaths } from './docPaths.mjs';
 import { runCommentDensity } from './commentDensity.mjs';
-import { runGoldenGuard } from './goldenGuard.mjs';
 import { runHandoffLint } from './handoffLint.mjs';
 import { runMinigameScopeGuard } from './minigameScopeGuard.mjs';
 import { registryProblems } from '../minigameRegistry.mjs';
@@ -29,7 +28,6 @@ const results = [
   report('comment policy (playkit and starbot)', runCommentDensity()),
   report('handoff prompts', runHandoffLint()),
   report(`ownership gate (${branch} vs ${base})`, runOwnershipGate({ branch, base })),
-  report('golden hash needs a decision row', runGoldenGuard({ base })),
   report('docs name paths that exist', runDocPaths()),
   report(`game scope (${branch} vs ${base})`, runMinigameScopeGuard({ branch, base })),
   report(

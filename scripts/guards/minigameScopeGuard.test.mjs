@@ -38,20 +38,13 @@ const GENERATED_DIFFS = {
       '  ),',
     ],
   },
-  'src/lib/minigameGolden.ts': {
-    removed: ["export const MINIGAME_GOLDEN_HASH = '6ae573ad';"],
-    added: ["export const MINIGAME_GOLDEN_HASH = '13158874';"],
-  },
-  'docs/starbot/DECISIONS.md': {
-    removed: [],
-    added: ['| D-052 | 2026-12-09 | The golden hash was re-recorded. | A new game joined. |'],
-  },
 };
 
 const GENERATED_CHANGES = [
   added(`src/minigames/${SLUG}/def.ts`),
   added(`src/minigames/${SLUG}/sim.ts`),
   added(`src/minigames/${SLUG}/ui/SolarFlareDodgeHostView.tsx`),
+  added(`src/minigames/${SLUG}/golden.ts`),
   added('src/stories/03-Minigames/SolarFlareDodge.stories.tsx'),
   ...Object.keys(GENERATED_DIFFS).map(modified),
 ];
@@ -148,7 +141,11 @@ describe('scopeProblems', () => {
   });
 
   it.each([
+    'docs/starbot/DECISIONS.md',
     'docs/CODEBASE_SNAPSHOT.md',
+    'docs/starbot/decisions/minigames/signal-jammer.md',
+    `docs/starbot/decisions/minigames/${SLUG}.md`,
+    'src/lib/minigameGolden.ts',
     'src/engine/gameStateMachine.ts',
     'src/components/elements/ActionButton.tsx',
     'src/minigames/kit/rng32.ts',
@@ -230,26 +227,6 @@ describe('registration lines', () => {
       expect(only(file, { removed: [], added: ['  const hijack = 1;'] })).toEqual([message]);
     }
   );
-
-  it('refuses a golden file change beyond the hash line', () => {
-    const file = 'src/lib/minigameGolden.ts';
-    const message = `${file} may only change the MINIGAME_GOLDEN_HASH line`;
-    const hash = "export const MINIGAME_GOLDEN_HASH = '13158874';";
-    expect(only(file, { removed: [], added: [hash] })).toEqual([message]);
-    expect(only(file, { removed: [hash], added: [hash, 'export const x = 1;'] })).toEqual([
-      message,
-    ]);
-    expect(
-      only(file, { removed: ['export const MINIGAME_GOLDEN_HASH = 7;'], added: [hash] })
-    ).toEqual([message]);
-  });
-
-  it('refuses a decision log change that edits or removes a row', () => {
-    const file = 'docs/starbot/DECISIONS.md';
-    const message = `${file} may only gain decision rows`;
-    expect(only(file, { removed: ['| D-001 | x |'], added: ['| D-001 | y |'] })).toEqual([message]);
-    expect(only(file, { removed: [], added: ['Some prose.'] })).toEqual([message]);
-  });
 });
 
 describe('triggers', () => {

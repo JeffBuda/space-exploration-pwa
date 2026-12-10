@@ -1,17 +1,11 @@
 /**
- * Cross-engine determinism probe: replays every minigame over fixed keys and scripted inputs
- * and folds the results into one hash. Node (unit test) and Chromium/WebKit (e2e) must agree
- * on it, so a sim change that alters any verdict is a deliberate, reviewed edit of the constant.
+ * Cross-engine determinism probe: replays one minigame over fixed keys and scripted inputs and
+ * folds its verdicts into one hash. Node (unit test) and Chromium/WebKit (e2e) must agree on it.
+ * Each game records its own value in its slice (`src/minigames/<slug>/golden.ts`), so a change to
+ * one game's verdicts touches only that game.
  */
 import { hashSeed } from '@/engine/codexNaming';
 import type { MinigameBinding } from '@/engine/minigames/bind';
-
-/**
- * Changing a sim, its seeded config or the assist roll changes the hash. That is the review
- * signal: update this constant on purpose and say why in the PR. The unit test checks it in
- * Node and tests/e2e/determinism.spec.ts checks it in Chromium and WebKit.
- */
-export const MINIGAME_GOLDEN_HASH = 'a7733f1f';
 
 const KEY_COUNT = 40;
 
@@ -40,10 +34,8 @@ function digest(binding: MinigameBinding, index: number): readonly unknown[] {
   ];
 }
 
-/** Hex hash over every minigame's verdicts for the fixed probe set. */
-export function minigameGolden(bindings: readonly MinigameBinding[]): string {
-  const all = bindings.flatMap((binding) =>
-    Array.from({ length: KEY_COUNT }, (_, index) => digest(binding, index))
-  );
+/** Hex hash over one game's verdicts for the fixed probe set. */
+export function gameGolden(binding: MinigameBinding): string {
+  const all = Array.from({ length: KEY_COUNT }, (_, index) => digest(binding, index));
   return hashSeed(JSON.stringify(all)).toString(16);
 }
