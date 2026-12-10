@@ -18,7 +18,7 @@ export type MatchVia = 'exact' | 'prefix' | 'typo';
 
 export type MatchResult<T> =
   | { readonly status: 'match'; readonly value: T; readonly via: MatchVia }
-  | { readonly status: 'ambiguous'; readonly values: readonly T[] }
+  | { readonly status: 'ambiguous'; readonly values: readonly T[]; readonly via: MatchVia }
   | { readonly status: 'none' };
 
 /** Lower-case and drop everything but letters and digits (`Kepler-186` → `kepler186`). */
@@ -50,7 +50,7 @@ function maxTypos(queryLength: number): number {
 function toResult<T>(values: readonly T[], via: MatchVia): MatchResult<T> {
   if (values.length === 0) return { status: 'none' };
   if (values.length === 1) return { status: 'match', value: values[0], via };
-  return { status: 'ambiguous', values };
+  return { status: 'ambiguous', values, via };
 }
 
 function matchingValues<T>(

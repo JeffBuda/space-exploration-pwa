@@ -16,6 +16,9 @@ export const MINIGAME_UIS: Readonly<Partial<Record<MinigameKind, MinigameUi>>> =
   MINING_PROBE_LANDER: lazyMinigameUi(() =>
     import('@/minigames/mining-probe-lander/ui/landerUi').then((module) => module.LANDER_UI)
   ),
+  PASSWORD_HAXR: lazyMinigameUi(() =>
+    import('@/minigames/password-haxr/ui/passwordHaxrUi').then((module) => module.PASSWORD_HAXR_UI)
+  ),
   SIGNAL_JAMMER: lazyMinigameUi(() =>
     import('@/minigames/signal-jammer/ui/signalJammerUi').then((module) => module.SIGNAL_JAMMER_UI)
   ),
