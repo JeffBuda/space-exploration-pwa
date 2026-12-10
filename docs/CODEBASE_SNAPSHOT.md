@@ -228,9 +228,11 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/contractSort.ts`
 - `src/lib/contractTrip.ts`
 - `src/lib/contractView.ts`
+- `src/lib/copilotEntityExtractor.ts`
 - `src/lib/copilotFlightPlanner.ts`
 - `src/lib/copilotInfoPlanner.ts`
 - `src/lib/copilotIntentCatalog.ts`
+- `src/lib/copilotIntentClassifier.ts`
 - `src/lib/copilotMatch.ts`
 - `src/lib/copilotNormalization.ts`
 - `src/lib/copilotOnboardingIntents.ts`
@@ -240,6 +242,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/copilotRoutePlanner.ts`
 - `src/lib/copilotSession.ts`
 - `src/lib/copilotTypes.ts`
+- `src/lib/copilotVerbSelection.ts`
 - `src/lib/copilotVocabulary.ts`
 - `src/lib/desktopPrefs.ts`
 - `src/lib/deviceInfo.ts`
