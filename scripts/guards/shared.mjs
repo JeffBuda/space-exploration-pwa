@@ -1,10 +1,16 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const toLf = (text) => text.replace(/\r\n/g, '\n');
 
 export const readText = (file) => toLf(readFileSync(file, 'utf8'));
+
+/** Writes LF text, in CRLF when the file on disk already uses CRLF. */
+export function writeKeepingEol(file, text) {
+  const crlf = readFileSync(file, 'utf8').includes('\r\n');
+  writeFileSync(file, crlf ? text.replace(/\n/g, '\r\n') : text);
+}
 
 export const git = (args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 

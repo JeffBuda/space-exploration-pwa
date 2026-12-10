@@ -6,21 +6,23 @@ export { describeLostLanding } from '@/minigames/mining-probe-lander/ui/landerVi
 
 /** The screens of the games, by kind; each game's code loads when it is first opened. */
 export const MINIGAME_UIS: Readonly<Partial<Record<MinigameKind, MinigameUi>>> = {
-  SIGNAL_JAMMER: lazyMinigameUi(() =>
-    import('@/minigames/signal-jammer/ui/signalJammerUi').then((module) => module.SIGNAL_JAMMER_UI)
+  // BEGIN GENERATED: MINIGAME_UIS
+  CARGO_SNAG: lazyMinigameUi(() =>
+    import('@/minigames/cargo-snag/ui/cargoSnagUi').then((module) => module.CARGO_SNAG_UI)
+  ),
+  CORE_IGNITION: lazyMinigameUi(() =>
+    import('@/minigames/core-ignition/ui/coreIgnitionUi').then((module) => module.CORE_IGNITION_UI)
   ),
   MINING_PROBE_LANDER: lazyMinigameUi(() =>
     import('@/minigames/mining-probe-lander/ui/landerUi').then((module) => module.LANDER_UI)
   ),
-  CORE_IGNITION: lazyMinigameUi(() =>
-    import('@/minigames/core-ignition/ui/coreIgnitionUi').then((module) => module.CORE_IGNITION_UI)
+  SIGNAL_JAMMER: lazyMinigameUi(() =>
+    import('@/minigames/signal-jammer/ui/signalJammerUi').then((module) => module.SIGNAL_JAMMER_UI)
   ),
   SOLDIERING_CIRCUIT: lazyMinigameUi(() =>
     import('@/minigames/soldiering-circuit/ui/soldieringCircuitUi').then(
       (module) => module.SOLDIERING_CIRCUIT_UI
     )
   ),
-  CARGO_SNAG: lazyMinigameUi(() =>
-    import('@/minigames/cargo-snag/ui/cargoSnagUi').then((module) => module.CARGO_SNAG_UI)
-  ),
+  // END GENERATED: MINIGAME_UIS
 };

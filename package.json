@@ -24,6 +24,7 @@
     "minigames:check": "node scripts/guards/minigamesCheck.mjs",
     "minigames:soak": "node scripts/minigameSoak.mjs",
     "new:minigame": "node scripts/newMinigame.mjs",
+    "minigames:sync": "node scripts/minigameSync.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "knip": "knip",

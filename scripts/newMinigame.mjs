@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
  * `npm run new:minigame -- <ID> ["Title"]` scaffolds a playable minigame (a tap-the-beacon starter)
- * with its slice, tests and story, adds it to the three places that list games, records
- * its fixture and the golden hash, and adds the decision row. The result passes
- * `npm run minigames:check` with no hand edit; replace the starter rules with the real game.
+ * with its slice, tests, fixture and story. It then runs `npm run minigames:sync`, which adds the
+ * game to the generated registry, records the fixture and the golden hash, and appends the
+ * decision row. The result passes `npm run minigames:check` with no hand edit.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { PRETTIER_BIN, runNode, syncMinigames } from './minigameSync.mjs';
 
 const ID_PATTERN = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/;
 
@@ -443,69 +443,17 @@ export function renderGame(names) {
   return files;
 }
 
-const once = (source, anchor, insert, where) => {
-  if (!source.includes(anchor)) throw new Error(`cannot find "${anchor}" to register the game`);
-  return source.replace(anchor, where === 'before' ? `${insert}${anchor}` : `${anchor}${insert}`);
-};
-
-/** The kind union with `id` added. */
-export function addKind(source, id) {
-  return source.replace(/export type MinigameKind = ([^;]+);/, (_, union) => {
-    return `export type MinigameKind = ${union} | '${id}';`;
-  });
-}
-
-/** The game list with the game's binding added. */
-export function addToList(source, names) {
-  const withImport = once(
-    source,
-    '\nexport const MINIGAME_DEFS',
-    `import { ${names.ID}_BINDING } from '@/minigames/${names.SLUG}/def';\n`,
-    'before'
-  );
-  return withImport.replace(
-    /(MINIGAME_DEFS[^{]*\{\n[\s\S]*?)(\n\};)/,
-    `$1\n  ${names.ID}: ${names.ID}_BINDING,$2`
-  );
-}
-
-/** The UI list with the game's UI added; its code loads when the game first opens. */
-export function addToUiList(source, names) {
-  return source.replace(
-    /(MINIGAME_UIS[^{]*\{\n[\s\S]*?)(\n\};)/,
-    `$1\n  ${names.ID}: lazyMinigameUi(() =>\n    import('@/minigames/${names.SLUG}/ui/${names.c}Ui').then((module) => module.${names.ID}_UI)\n  ),$2`
-  );
-}
-
-/** The decision log with a row for the new golden hash. */
-export function addDecisionRow(source, names, date) {
-  const rows = [...source.matchAll(/^\| D-(\d+) /gm)].map((match) => Number(match[1]));
-  const next = `D-${String(Math.max(...rows) + 1).padStart(3, '0')}`;
-  const row = `| ${next} | ${date} | The minigame golden hash was re-recorded because ${names.TITLE} (${names.ID}) joined the list. | A new game adds its verdicts to the probe set, so the hash changes once, by design. |`;
-  return source.endsWith('\n') ? `${source}${row}\n` : `${source}\n${row}\n`;
-}
-
-const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const write = (path, text) => {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, text);
 };
 
-const LOCAL_BINS = {
-  vitest: 'node_modules/vitest/vitest.mjs',
-  prettier: 'node_modules/prettier/bin/prettier.cjs',
-};
-
-/** Runs an installed dev tool with the current Node, never through a PATH lookup. */
-function npx([tool, ...args], env = {}) {
-  const result = spawnSync(process.execPath, [resolve(LOCAL_BINS[tool]), ...args], {
-    stdio: 'inherit',
-    env: { ...process.env, ...env },
-  });
-  if (result.status !== 0) throw new Error(`${tool} ${args.join(' ')} failed`);
+/** The decision row for a new game. `id` is the next free ID (see scripts/decisionIds.mjs). */
+export function decisionRowFor(names, id, date) {
+  return `| ${id} | ${date} | The minigame golden hash was re-recorded because ${names.TITLE} (${names.ID}) joined the list. | A new game adds its verdicts to the probe set, so the hash changes once, by design. |`;
 }
 
-function main(argv) {
+async function main(argv) {
   const [id, title] = argv;
   if (!id) throw new Error('usage: npm run new:minigame -- <ID> ["Title"]');
   const names = namesFor(id, title);
@@ -515,33 +463,19 @@ function main(argv) {
   Object.entries(files).forEach(([path, text]) => {
     write(path, text);
   });
-  const edit = (path, change) => {
-    write(path, change(read(path)));
-  };
-  edit('src/engine/minigames/minigame.types.ts', (source) => addKind(source, id));
-  edit('src/minigames/index.ts', (source) => addToList(source, names));
-  edit('src/minigames/ui.index.ts', (source) => addToUiList(source, names));
-  npx(['vitest', 'run', 'src/minigames/fixtures.record.test.ts'], { RECORD_FIXTURE: id });
-  npx(['vitest', 'run', 'src/lib/minigameGolden.test.ts'], { UPDATE_GOLDEN: '1' });
-  edit('docs/starbot/DECISIONS.md', (source) =>
-    addDecisionRow(source, names, new Date().toISOString().slice(0, 10))
-  );
-  npx([
-    'prettier',
-    '--write',
-    `src/minigames/${names.SLUG}`,
-    'src/stories/03-Minigames',
-    'src/minigames/index.ts',
-    'src/minigames/ui.index.ts',
-    'src/engine/minigames/minigame.types.ts',
-    'src/lib/minigameGolden.ts',
-    'docs/starbot/DECISIONS.md',
-  ]);
+  const date = new Date().toISOString().slice(0, 10);
+  await syncMinigames({
+    newGame: { id, decisionRow: (decisionId) => decisionRowFor(names, decisionId, date) },
+  });
+  runNode(PRETTIER_BIN, ['--write', `src/minigames/${names.SLUG}`, 'src/stories/03-Minigames']);
   process.stdout.write(
     `Created ${id}. Run \`npm run minigames:check\`, then replace the starter rules.\n`
   );
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main(process.argv.slice(2));
+  main(process.argv.slice(2)).catch((error) => {
+    process.stderr.write(`${error.message}\n`);
+    process.exit(1);
+  });
 }

@@ -11,6 +11,7 @@
 import { execFile } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { classify } from './classify-changes.mjs';
 
 export const DEFAULT_BASE = 'origin/main';
 export const LOG_DIR = 'artifacts/verify';
@@ -64,9 +65,13 @@ function usesShell(command) {
 }
 
 /** Runs a command, saves its output to `logPath`, and resolves with its exit code. */
-export function runLogged(command, args, logPath) {
+export function runLogged(command, args, logPath, env = {}) {
   return new Promise((resolve) => {
-    const options = { maxBuffer: MAX_LOG_BYTES, shell: usesShell(command) };
+    const options = {
+      maxBuffer: MAX_LOG_BYTES,
+      shell: usesShell(command),
+      env: { ...process.env, ...env },
+    };
     execFile(command, args, options, (error, stdout, stderr) => {
       writeFileSync(logPath, `${stdout}${stderr}`);
       resolve(exitCodeOf(error));
@@ -74,16 +79,42 @@ export function runLogged(command, args, logPath) {
   });
 }
 
-export async function runGate(gate, { base, logDir }) {
+export async function runGate(gate, { base, logDir, env }) {
   const started = Date.now();
   const logPath = path.join(logDir, `${gate.name}.log`);
-  const exitCode = await runLogged('npm', gateArgs(gate, base), logPath);
+  const exitCode = await runLogged('npm', gateArgs(gate, base), logPath, env);
   return {
     name: gate.name,
     status: exitCode === 0 ? 'pass' : 'fail',
     seconds: (Date.now() - started) / 1000,
     logPath,
   };
+}
+
+/**
+ * `RUN_SLOW_TESTS=1` only when the change touches non-test engine code. CI sets it from the same
+ * `engine_core` category (.github/workflows/ci.yml).
+ */
+export function slowTestEnv(files) {
+  return { RUN_SLOW_TESTS: classify(files).engine_core ? '1' : '' };
+}
+
+function gitLines(args) {
+  return new Promise((resolve, reject) => {
+    execFile('git', args, { maxBuffer: MAX_LOG_BYTES }, (error, stdout) => {
+      if (error) reject(error);
+      else resolve(stdout.split('\n').filter((line) => line !== ''));
+    });
+  });
+}
+
+/** The files this change touches against `base`: committed, uncommitted and new. */
+export async function changedFiles(base) {
+  const [tracked, untracked] = await Promise.all([
+    gitLines(['diff', '--name-only', base]),
+    gitLines(['ls-files', '--others', '--exclude-standard']),
+  ]);
+  return [...tracked, ...untracked];
 }
 
 export const skipped = (gate, reason) => ({ name: gate.name, status: 'skip', reason });
@@ -120,10 +151,19 @@ export async function runPool(tasks, limit) {
   await Promise.all(Array.from({ length: Math.min(limit, queue.length) }, worker));
 }
 
+async function slowTestsFor(base) {
+  try {
+    return slowTestEnv(await changedFiles(base));
+  } catch {
+    console.log(`could not list the changed files against ${base}: running the slow tests`);
+    return { RUN_SLOW_TESTS: '1' };
+  }
+}
+
 async function main(argv) {
   const base = baseFromArgs(argv);
   const started = Date.now();
-  const options = { base, logDir: LOG_DIR };
+  const options = { base, logDir: LOG_DIR, env: await slowTestsFor(base) };
   mkdirSync(LOG_DIR, { recursive: true });
   console.log(`verify against ${base}; full logs in ${LOG_DIR}/`);
 

@@ -13,6 +13,9 @@ const coverageRun = process.argv.includes('--coverage');
 
 const base = process.env.NODE_ENV === 'production' ? PWA_BASE_PATH : '/';
 
+/** Slow suites run only when a change touches engine code (scripts/classify-changes.mjs). */
+const SLOW_TEST_EXCLUDE = process.env.RUN_SLOW_TESTS === '1' ? [] : ['src/**/*.slow.test.ts'];
+
 export default defineConfig({
   plugins: [
     react(),
@@ -96,6 +99,7 @@ export default defineConfig({
             'src/hooks/**/*.test.tsx',
             'src/minigames/**/*.test.tsx',
             'src/stories/**/*.test.tsx',
+            ...SLOW_TEST_EXCLUDE,
           ],
           testTimeout: 30_000,
         },

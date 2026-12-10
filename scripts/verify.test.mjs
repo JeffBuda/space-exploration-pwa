@@ -12,6 +12,7 @@ import {
   runLogged,
   runPool,
   skipped,
+  slowTestEnv,
   summarize,
 } from './verify.mjs';
 
@@ -165,5 +166,21 @@ describe('runLogged', () => {
   it('treats a command that cannot start as a failed gate', async () => {
     const logPath = path.join(dir, 'missing.log');
     expect(await runLogged('verify-no-such-command', [], logPath)).toBe(1);
+  });
+});
+
+describe('slowTestEnv', () => {
+  it('sets RUN_SLOW_TESTS for a change to non-test engine code', () => {
+    expect(slowTestEnv(['src/engine/mining.ts'])).toEqual({ RUN_SLOW_TESTS: '1' });
+  });
+
+  it('leaves the slow tests off for a change outside the engine', () => {
+    expect(slowTestEnv(['src/minigames/signal-jammer/sim.ts', 'docs/a.md'])).toEqual({
+      RUN_SLOW_TESTS: '',
+    });
+  });
+
+  it('leaves the slow tests off for an engine test alone', () => {
+    expect(slowTestEnv(['src/engine/mining.test.ts'])).toEqual({ RUN_SLOW_TESTS: '' });
   });
 });

@@ -708,7 +708,7 @@ export interface MinigameSim<C, S extends SimState, I> { readonly maxSteps: numb
 ### `src/engine/minigames/minigame.types.ts`
 
 ```ts
-export type MinigameKind = 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER' | 'CORE_IGNITION' | 'SOLDIERING_CIRCUIT' | 'CARGO_SNAG';
+export type MinigameKind = 'CARGO_SNAG' | 'CORE_IGNITION' | 'MINING_PROBE_LANDER' | 'SIGNAL_JAMMER' | 'SOLDIERING_CIRCUIT';
 export type MinigameTrigger = 'LANE_AMBUSH' | 'BODY_LANDING';
 export type MinigameArchetype = 'INTERRUPT' | 'GATE' | 'ACTIVITY' | 'MODIFIER';
 export interface PhaseTraits { readonly cadence: 'IDLE' | 'TIMED'; readonly onBody: boolean; readonly routeLocked: boolean; readonly inTransitFamily: boolean; }

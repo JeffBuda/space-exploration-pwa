@@ -67,6 +67,7 @@ jobs:
       unit_tests: ${{ steps.classify.outputs.unit_tests }}
       e2e_tests: ${{ steps.classify.outputs.e2e_tests }}
       storybook: ${{ steps.classify.outputs.storybook }}
+      engine_core: ${{ steps.classify.outputs.engine_core }}
       tooling_config: ${{ steps.classify.outputs.tooling_config }}
       documentation: ${{ steps.classify.outputs.documentation }}
       any_code: ${{ steps.classify.outputs.any_code }}
@@ -93,6 +94,7 @@ jobs:
             printf '%s\n' "$changed" | node scripts/classify-changes.mjs >> "$GITHUB_OUTPUT"
           else
             echo "application_source=true" >> "$GITHUB_OUTPUT"
+            echo "engine_core=true" >> "$GITHUB_OUTPUT"
             echo "unit_tests=false" >> "$GITHUB_OUTPUT"
             echo "e2e_tests=false" >> "$GITHUB_OUTPUT"
             echo "storybook=false" >> "$GITHUB_OUTPUT"
@@ -278,6 +280,8 @@ jobs:
           needs.changes.outputs.application_source == 'true' ||
           needs.changes.outputs.unit_tests == 'true' ||
           needs.changes.outputs.tooling_config == 'true'
+        env:
+          RUN_SLOW_TESTS: ${{ needs.changes.outputs.engine_core == 'true' && '1' || '' }}
         run: npx vitest run --project=node
 
   # -----------------------------------------------------------------------
@@ -330,6 +334,8 @@ jobs:
           needs.changes.outputs.application_source == 'true' ||
           needs.changes.outputs.unit_tests == 'true' ||
           needs.changes.outputs.tooling_config == 'true'
+        env:
+          RUN_SLOW_TESTS: ${{ needs.changes.outputs.engine_core == 'true' && '1' || '' }}
         run: npm run test:coverage
       # >= 85% of the executable lines a PR adds or changes must be covered.
       # On push to main there is no PR diff to gate: coverage is still collected.

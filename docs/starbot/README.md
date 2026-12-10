@@ -55,7 +55,7 @@ An ID has the form `AREA-NNN`. The number never changes. A dropped item keeps it
 | PRC  | Process                                  |
 | LM   | Optional language model experiment       |
 
-Decision IDs have the form `D-NNN`. Workstream IDs have the form `W<n>`.
+Decision IDs have the form `D-NNN`. A new one is one more than the highest ID on `origin/main` or in your branch's file (`scripts/decisionIds.mjs`), so fetch first. Workstream IDs have the form `W<n>`.
 
 ## Status words
 

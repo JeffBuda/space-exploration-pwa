@@ -8,6 +8,8 @@
 // Categories (a file can belong to several of them):
 //   - documentation    docs/**, screenshots/**, any *.md  -> lightweight path
 //   - application_source  src/ that is neither a test nor a story
+//   - engine_core      non-test, non-story files under src/engine/ (a subset of
+//                      application_source); these runs also set RUN_SLOW_TESTS=1
 //   - unit_tests       vitest files: src/**/*.test.{ts,tsx},
 //                      scripts/**/*.test.mjs, src/test/**
 //   - e2e_tests        Playwright specs/helpers and playwright configs
@@ -65,9 +67,11 @@ const TOOLING_CONFIG_GLOBS = [
 ];
 
 const SRC_PREFIX = 'src/';
+const ENGINE_PREFIX = 'src/engine/';
 
 export const CATEGORY_NAMES = [
   'application_source',
+  'engine_core',
   'unit_tests',
   'e2e_tests',
   'storybook',
@@ -129,6 +133,7 @@ function matchesAny(file, patterns) {
 export function classify(files) {
   const flags = {
     application_source: false,
+    engine_core: false,
     unit_tests: false,
     e2e_tests: false,
     storybook: false,
@@ -160,6 +165,9 @@ export function classify(files) {
     const isSrcSource = inSrc && !matched.has('unit_tests') && !matched.has('storybook');
     if (isSrcSource || matched.size === 0) {
       flags.application_source = true;
+    }
+    if (file.startsWith(ENGINE_PREFIX) && !matched.has('unit_tests') && !matched.has('storybook')) {
+      flags.engine_core = true;
     }
   }
 

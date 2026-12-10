@@ -40,6 +40,7 @@ describe('classify-changes', () => {
       expect(classify(['src/engine/mining.ts'])).toMatchObject({
         ...all(),
         application_source: true,
+        engine_core: true,
         any_code: true,
       });
     });
@@ -259,7 +260,7 @@ describe('classify-changes CLI', () => {
     expect(lines).toHaveLength(CATEGORY_NAMES.length);
     for (const line of lines) {
       expect(line).toMatch(
-        /^(application_source|unit_tests|e2e_tests|storybook|tooling_config|documentation|any_code)=(true|false)$/
+        /^(application_source|engine_core|unit_tests|e2e_tests|storybook|tooling_config|documentation|any_code)=(true|false)$/
       );
     }
     const parsed = Object.fromEntries(lines.map((line) => line.split('=')));
@@ -277,5 +278,31 @@ describe('classify-changes CLI', () => {
     );
     expect(parsed.documentation).toBe('true');
     expect(parsed.any_code).toBe('false');
+  });
+
+  describe('engine core', () => {
+    it('flags non-test engine source', () => {
+      expect(classify(['src/engine/mining.ts']).engine_core).toBe(true);
+      expect(classify(['src/engine/minigames/minigame.types.ts']).engine_core).toBe(true);
+    });
+
+    it('does not flag engine tests or stories', () => {
+      expect(classify(['src/engine/mining.test.ts']).engine_core).toBe(false);
+      expect(
+        classify(['src/engine/gameStateMachine.properties.seeds.slow.test.ts']).engine_core
+      ).toBe(false);
+      expect(classify(['src/engine/mining.stories.tsx']).engine_core).toBe(false);
+    });
+
+    it('does not flag engine-adjacent files outside src/engine', () => {
+      expect(classify(['src/minigames/signal-jammer/sim.ts']).engine_core).toBe(false);
+      expect(classify(['src/engineering/notes.ts']).engine_core).toBe(false);
+    });
+
+    it('stays a subset of application source', () => {
+      const result = classify(['src/engine/mining.ts']);
+      expect(result.application_source).toBe(true);
+      expect(result.any_code).toBe(true);
+    });
   });
 });
