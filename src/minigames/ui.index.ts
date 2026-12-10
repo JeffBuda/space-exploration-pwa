@@ -15,4 +15,9 @@ export const MINIGAME_UIS: Readonly<Partial<Record<MinigameKind, MinigameUi>>> =
   CORE_IGNITION: lazyMinigameUi(() =>
     import('@/minigames/core-ignition/ui/coreIgnitionUi').then((module) => module.CORE_IGNITION_UI)
   ),
+  SOLDIERING_CIRCUIT: lazyMinigameUi(() =>
+    import('@/minigames/soldiering-circuit/ui/soldieringCircuitUi').then(
+      (module) => module.SOLDIERING_CIRCUIT_UI
+    )
+  ),
 };
