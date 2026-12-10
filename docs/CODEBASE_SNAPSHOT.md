@@ -228,6 +228,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/contractSort.ts`
 - `src/lib/contractTrip.ts`
 - `src/lib/contractView.ts`
+- `src/lib/copilotEntityExtractor.ts`
 - `src/lib/copilotFlightPlanner.ts`
 - `src/lib/copilotInfoPlanner.ts`
 - `src/lib/copilotIntentCatalog.ts`
