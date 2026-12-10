@@ -13,7 +13,10 @@ type CoreIgnitionViewProps = MinigameViewProps<
   CoreIgnitionControls
 >;
 
-/** Core Ignition over the host's run: the briefing, then the reactor readouts and controls. */
+/** Core Ignition over the host's run: the briefing, then the reactor readouts and controls.
+ * The ready-state briefing is contained inside this relative section (like the lander's briefing
+ * inside its canvas) so the action dock below stays reachable while the run is unstarted.
+ */
 export function CoreIgnitionHostView({
   config,
   stage,
@@ -21,22 +24,26 @@ export function CoreIgnitionHostView({
   state,
   controls,
 }: CoreIgnitionViewProps) {
-  if (stage === 'ready') {
-    return (
-      <MinigameBriefing startLabel="Start Ignition" onStart={onStart}>
-        <p className="max-w-xs text-sm text-foreground">
-          Hold the reactor in its ignition band until it has banked the burn target inside the
-          window. A breach or a quench ends the run early.
-        </p>
-      </MinigameBriefing>
-    );
-  }
   return (
-    <section aria-label="Core Ignition Reactor Trim" className="flex flex-col gap-3 p-3">
-      <ReactorHeader config={config} state={state} />
-      <ReactorGauges gauges={state.gauges} />
-      <OutcomeBanner mode={state.mode} />
-      <ReactorControls disabled={stage !== 'playing'} onControl={controls.onControl} />
+    <section
+      aria-label="Core Ignition Reactor Trim"
+      className="relative flex min-h-[44dvh] flex-col gap-3 p-3"
+    >
+      {stage === 'ready' ? (
+        <MinigameBriefing startLabel="Start Ignition" onStart={onStart}>
+          <p className="max-w-xs text-sm text-foreground">
+            Hold the reactor in its ignition band until it has banked the burn target inside the
+            window. A breach or a quench ends the run early.
+          </p>
+        </MinigameBriefing>
+      ) : (
+        <>
+          <ReactorHeader config={config} state={state} />
+          <ReactorGauges gauges={state.gauges} />
+          <OutcomeBanner mode={state.mode} />
+          <ReactorControls disabled={stage !== 'playing'} onControl={controls.onControl} />
+        </>
+      )}
     </section>
   );
 }
