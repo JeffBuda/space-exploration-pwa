@@ -50,7 +50,7 @@ function SustainLock({ config, burnSteps }: SustainLockProps) {
           {formatSeconds(burnSteps)} / {formatSeconds(config.targetBurnSteps)}
         </span>
       </div>
-      <ProgressMeter value={percent} ariaLabel="Ignition sustain lock" tone="success" />
+      <ProgressMeter value={percent} ariaLabel="Ignition sustain lock" />
     </div>
   );
 }
@@ -66,10 +66,7 @@ export function ReactorCoreVisual({ config, state }: ReactorCoreVisualProps) {
   const status = reactorStatus(state.mode, state.gauges);
   const ignited = qHundredths >= REACTOR.IGNITION_Q;
   return (
-    <section
-      aria-label="Reactor yield"
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3"
-    >
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
       <YieldReadout qHundredths={qHundredths} status={status} />
       <div className="flex justify-center">
         <ReactorTorus
@@ -81,6 +78,6 @@ export function ReactorCoreVisual({ config, state }: ReactorCoreVisualProps) {
         />
       </div>
       <SustainLock config={config} burnSteps={state.burnSteps} />
-    </section>
+    </div>
   );
 }

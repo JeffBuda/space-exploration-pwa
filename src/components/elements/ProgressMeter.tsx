@@ -1,6 +1,5 @@
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
-import type { StatusTone } from './StatusBadge';
 
 export interface ProgressMeterProps {
   value: number;
@@ -9,18 +8,8 @@ export interface ProgressMeterProps {
   ariaLabel?: string;
   showValue?: boolean;
   accelerateTail?: boolean;
-  /** Colors the fill with the same status palette as StatusBadge. */
-  tone?: StatusTone;
   className?: string;
 }
-
-const INDICATOR_CLASSES: Record<StatusTone, string> = {
-  neutral: 'bg-muted-foreground',
-  action: 'bg-primary',
-  success: 'bg-success',
-  caution: 'bg-warning',
-  danger: 'bg-danger',
-};
 
 /**
  * ProgressMeter — elemental progress bar built on the shadcn/ui Progress
@@ -39,7 +28,6 @@ function ProgressMeter({
   ariaLabel,
   showValue = false,
   accelerateTail = false,
-  tone = 'action',
   className,
 }: ProgressMeterProps) {
   const clamped = Math.max(0, Math.min(100, value));
@@ -72,11 +60,7 @@ function ProgressMeter({
           <div className="absolute inset-y-0 w-1/4 element-indeterminate-bar rounded-full bg-primary" />
         </div>
       ) : (
-        <Progress
-          value={display}
-          aria-label={a11yLabel}
-          indicatorClassName={INDICATOR_CLASSES[tone]}
-        />
+        <Progress value={display} aria-label={a11yLabel} />
       )}
     </div>
   );

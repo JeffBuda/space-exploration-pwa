@@ -28,7 +28,7 @@ function GaugeRow({ index, spec, percent }: GaugeRowProps) {
           {percent}%
         </span>
       </div>
-      <ProgressMeter value={percent} ariaLabel={spec.name} tone={tone} />
+      <ProgressMeter value={percent} ariaLabel={spec.name} />
     </div>
   );
 }

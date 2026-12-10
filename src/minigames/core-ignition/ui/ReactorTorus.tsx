@@ -174,14 +174,16 @@ export function ReactorTorus({ gauges, step, palette, active, ignited }: Reactor
           ignited={ignited}
         />
       </svg>
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-label font-semibold tracking-wider text-muted-foreground uppercase">
-          Temp
-        </span>
-        <span className="font-mono text-sm font-bold text-foreground tabular-nums">
-          {temperature}
-          <span className="text-xs">%</span>
-        </span>
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <div className="flex flex-col items-center rounded-md bg-background/85 px-2 py-0.5">
+          <span className="text-label font-semibold tracking-wider text-muted-foreground uppercase">
+            Temp
+          </span>
+          <span className="font-mono text-sm font-bold text-foreground tabular-nums">
+            {temperature}
+            <span className="text-xs">%</span>
+          </span>
+        </div>
       </div>
     </div>
   );

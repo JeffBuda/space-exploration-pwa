@@ -93,23 +93,3 @@ export const _04_LongTask: Story = {
     },
   },
 };
-
-export const _05_StatusTones: Story = {
-  name: '05_StatusTones',
-  render: () => (
-    <div className="flex w-full flex-col gap-5 p-4">
-      <ProgressMeter value={70} label="Action" showValue tone="action" />
-      <ProgressMeter value={70} label="Success" showValue tone="success" />
-      <ProgressMeter value={70} label="Caution" showValue tone="caution" />
-      <ProgressMeter value={70} label="Danger" showValue tone="danger" />
-    </div>
-  ),
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '**ProgressMeter** `tone` colors the fill with the StatusBadge palette, so a gauge reads as OK, caution or danger at a glance.',
-      },
-    },
-  },
-};

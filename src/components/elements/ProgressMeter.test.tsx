@@ -24,15 +24,6 @@ describe('ProgressMeter', () => {
     expect(screen.getByRole('progressbar').className).not.toMatch(/transition/);
   });
 
-  it('colors the fill with the status tone and defaults to the action color', () => {
-    const { rerender } = render(<ProgressMeter value={50} ariaLabel="p" tone="danger" />);
-    const indicator = () => screen.getByRole('progressbar').firstElementChild as HTMLElement;
-    expect(indicator().className).toContain('bg-danger');
-    expect(indicator().className).not.toContain('bg-primary');
-    rerender(<ProgressMeter value={50} ariaLabel="p" />);
-    expect(indicator().className).toContain('bg-primary');
-  });
-
   it('accelerates the tail and clamps out-of-range values', () => {
     const { rerender } = render(<ProgressMeter value={90} accelerateTail ariaLabel="p" />);
     expect(fillTransform()).toBe('translateX(-5%)');
