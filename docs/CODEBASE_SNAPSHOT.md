@@ -232,6 +232,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/copilotFlightPlanner.ts`
 - `src/lib/copilotInfoPlanner.ts`
 - `src/lib/copilotIntentCatalog.ts`
+- `src/lib/copilotIntentClassifier.ts`
 - `src/lib/copilotMatch.ts`
 - `src/lib/copilotNormalization.ts`
 - `src/lib/copilotOnboardingIntents.ts`
@@ -241,6 +242,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/lib/copilotRoutePlanner.ts`
 - `src/lib/copilotSession.ts`
 - `src/lib/copilotTypes.ts`
+- `src/lib/copilotVerbSelection.ts`
 - `src/lib/copilotVocabulary.ts`
 - `src/lib/desktopPrefs.ts`
 - `src/lib/deviceInfo.ts`
@@ -402,6 +404,7 @@ Scope: `src/` (excludes `*.test.*` and `*.stories.*`).
 - `src/test/discoveryInvariants.ts`
 - `src/test/fakeCanvas.ts`
 - `src/test/fakeFrames.ts`
+- `src/test/gameFixtures.ts`
 - `src/test/hudMenu.ts`
 - `src/test/lander.ts`
 - `src/test/mapDom.ts`
