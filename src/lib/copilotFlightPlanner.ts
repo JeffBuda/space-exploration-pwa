@@ -12,9 +12,15 @@ import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { formatCredits, formatDuration, getElementBySymbol } from '@/lib/game';
 import { getPortMarket } from '@/lib/market';
 import { PROBE_SPECS, formatProbeLaunch, getLaunchError } from '@/lib/probeView';
-import { actionPlan, blockedPlan, phaseLabel, plural, systemNameOf } from './copilotPlanSupport';
 import {
-  DOCKED_PHASES,
+  SPACEPORT_PHASES,
+  actionPlan,
+  blockedPlan,
+  phaseLabel,
+  plural,
+  systemNameOf,
+} from './copilotPlanSupport';
+import {
   planBack,
   planContinueAfterPirateLoss,
   planStart,
@@ -137,7 +143,7 @@ function bodyElsewhereText(state: GameState, bodyId: string): string {
 function planOrbit(state: GameState, bodyId: string): CopilotPlan {
   const body = bodiesHere(state).find((candidate) => candidate.id === bodyId);
   const intent = `Fly to orbit ${body?.name ?? bodyId}`;
-  const docked = DOCKED_PHASES.has(state.gamePhase);
+  const docked = SPACEPORT_PHASES.has(state.gamePhase);
   if (state.gamePhase !== 'STAR_SYSTEM_HUB' && !docked) {
     return blockedPlan(
       intent,

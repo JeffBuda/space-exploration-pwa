@@ -9,6 +9,7 @@
  */
 import { lookup } from '@/lib/records';
 import { traitsOf } from '@/engine/phaseTraits';
+import { AMBUSH_MINIGAME, LANDING_MINIGAME } from '@/engine/minigames/minigame.types';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { actionPlan, blockedPlan } from './copilotPlanSupport';
 import type { CopilotPlan, CopilotReply } from './copilotTypes';
@@ -22,11 +23,11 @@ function landingBodyName(state: GameState): string | null {
 }
 
 function isLanding(state: GameState): boolean {
-  return state.minigames.active?.kind === 'MINING_PROBE_LANDER' || traitsOf(state).onBody;
+  return state.minigames.active?.kind === LANDING_MINIGAME || traitsOf(state).onBody;
 }
 
 function isAmbush(state: GameState): boolean {
-  return state.minigames.active?.kind === 'SIGNAL_JAMMER' || traitsOf(state).inTransitFamily;
+  return state.minigames.active?.kind === AMBUSH_MINIGAME || traitsOf(state).inTransitFamily;
 }
 
 /** What the pending roll resolves, in the words the player confirms. */

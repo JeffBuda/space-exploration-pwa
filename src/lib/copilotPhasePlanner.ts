@@ -5,15 +5,15 @@
  * dispatches; the reducer stays the single source of truth for outcomes.
  */
 import { lookup } from '@/lib/records';
-import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
-import { actionPlan, blockedPlan, phaseLabel, systemNameOf } from './copilotPlanSupport';
+import type { GameState } from '@/engine/gameStateMachine.types';
+import {
+  SPACEPORT_PHASES,
+  actionPlan,
+  blockedPlan,
+  phaseLabel,
+  systemNameOf,
+} from './copilotPlanSupport';
 import type { CopilotPlan } from './copilotTypes';
-
-export const DOCKED_PHASES: ReadonlySet<GamePhase> = new Set([
-  'SPACEPORT_WELCOME',
-  'SPACEPORT_MARKET',
-  'SPACEPORT_JOB_BOARD',
-]);
 
 function wrongScreen(state: GameState, needs: string): string {
   return `${needs} You are on the ${phaseLabel(state)} screen.`;
@@ -37,7 +37,7 @@ export function planStart(state: GameState): CopilotPlan {
 }
 
 export function planUndock(state: GameState): CopilotPlan {
-  if (!DOCKED_PHASES.has(state.gamePhase)) {
+  if (!SPACEPORT_PHASES.has(state.gamePhase)) {
     return blockedPlan(
       'Undock',
       wrongScreen(state, 'Undocking is for a docked ship. Say "port" to dock first.')
