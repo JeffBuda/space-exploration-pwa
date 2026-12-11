@@ -3,7 +3,6 @@
  * phases. Each handler is pure and copy-on-write; route/map actions preserve
  * the underlying `gamePhase`.
  */
-import { lookup } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { GAME_CONSTANTS, SAVED_COURSE_SLOT_ID, TOTAL_CODEX_ELEMENTS } from './constants';
 import { getElementBySymbol } from '@/lib/game';
@@ -34,15 +33,6 @@ export function handleStartOrAdvanceScan(state: GameState, action: GameAction): 
     gamePhase: 'ORBITING_BODY',
     scanRemainingSeconds,
   };
-}
-
-export function handleApproachLanding(state: GameState): GameState {
-  if (!state.selectedBodyId || !state.scannedBodyIds.includes(state.selectedBodyId)) return state;
-  const body = lookup(state.universeBodies, state.currentLocationId)?.find(
-    (b) => b.id === state.selectedBodyId
-  );
-  const landingDuration = body?.landingDuration ?? 20;
-  return { ...state, gamePhase: 'LANDING_APPROACH', descentRemainingSeconds: landingDuration };
 }
 
 export function handleBackToSystem(state: GameState): GameState {

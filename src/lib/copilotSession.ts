@@ -24,11 +24,12 @@ import {
   questionSubject,
   type NormalizedInput,
 } from './copilotNormalization';
+import type { LocalTimeContext } from './localTime';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { isLocalInfoCommand } from './copilotLocalInfoPlanner';
 import { isAnswerableNow, isImmediatelyAnsweredContract } from './copilotReadOnly';
 import { getCopilotActionPolicy } from './copilotActionPolicy';
-import { greetingReply, matchGreeting } from './copilotGreeting';
+import { greetingReplyFor, matchGreeting, sessionHasTimeGreeting } from './copilotGreeting';
 import { confirmationModeStep, matchConfirmationRequest } from './copilotConfirmationMode';
 import { questionReply, speechActReply } from './copilotSpeechReplies';
 import {
@@ -132,7 +133,7 @@ function describeProposal(proposal: ParsedCopilotProposal): string {
 
 /**
  * Handle one line typed by the player. `drawUnit` returns a uniform number in [0, 1); the
- * host injects it, so the chat flourish stays deterministic under test.
+ * host injects it and the local-time clock, so flourish and greetings stay deterministic.
  */
 export function submitCopilotInput(
   session: CopilotSession,
@@ -140,7 +141,8 @@ export function submitCopilotInput(
   state: GameState,
   nowMs: number,
   drawUnit: () => number,
-  advisor: CopilotAdvisor = NO_ADVISOR
+  advisor: CopilotAdvisor = NO_ADVISOR,
+  localTime: LocalTimeContext | null = null
 ): CopilotStep {
   const input = rawInput.trim();
   if (input === '') return idle(session);
@@ -165,7 +167,8 @@ export function submitCopilotInput(
   const greeting = matchGreeting(input);
   if (greeting) {
     const asked = append(session, { role: 'user', text: input }, state, nowMs);
-    return idle(say(asked, greetingReply(greeting) + reminder(asked), state, nowMs));
+    const reply = greetingReplyFor(greeting, localTime, sessionHasTimeGreeting(session.messages));
+    return idle(say(asked, reply + reminder(asked), state, nowMs));
   }
 
   const request = matchConfirmationRequest(input);

@@ -216,7 +216,6 @@ describe('what should I do: next step by screen', () => {
       [{ gamePhase: 'SPACEPORT_JOB_BOARD' }, 'Jobs are listed'],
       [{ gamePhase: 'IN_TRANSIT' }, '"where am i"'],
       [{ gamePhase: 'ORBITING_BODY', selectedBodyId: 'sol-earth' }, 'orbiting Earth'],
-      [{ gamePhase: 'LANDING_APPROACH' }, 'Touchdown'],
       [{ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' }, '"mine <element>"'],
       [{ gamePhase: 'MINIGAME' }, 'A minigame is on screen'],
       [{ gamePhase: 'PIRATE_LOSS' }, 'Pirates took their toll'],

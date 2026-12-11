@@ -173,11 +173,6 @@ function decideOrbit(state: GameState): Decision {
   return decide({ type: 'BACK_TO_SYSTEM' }, `${body.id} exhausted or unsafe`);
 }
 
-function decideDescent(state: GameState): Decision {
-  if (state.descentRemainingSeconds > 0) return wait(state.descentRemainingSeconds, 'descent');
-  return decide({ type: 'ADVANCE_LANDING' }, 'descent complete');
-}
-
 /** Select the element, then tick the clock through `cycles` extraction cycles. */
 function mineAction(state: GameState, symbol: string, cycles: number, reason: string): Decision {
   if (state.miningElement !== symbol) {
@@ -274,7 +269,6 @@ const PHASE_DECIDERS: Readonly<Record<GamePhase, Decider>> = {
   IN_TRANSIT: decideTransit,
   PIRATE_LOSS: decidePirateLoss,
   ORBITING_BODY: decideOrbit,
-  LANDING_APPROACH: decideDescent,
   MINIGAME: decideMinigame,
   LANDED_MINING: decideMining,
   CODEX_VICTORY: victory,

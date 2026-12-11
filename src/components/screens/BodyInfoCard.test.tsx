@@ -15,7 +15,6 @@ const BODY: CelestialBody = {
     { symbol: 'Fe', extractionDuration: 30 },
     { symbol: 'Au', extractionDuration: 60 },
   ],
-  landingDuration: 20,
 };
 
 describe('BodyInfoCard', () => {

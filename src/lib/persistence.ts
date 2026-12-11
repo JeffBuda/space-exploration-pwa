@@ -17,6 +17,7 @@ import {
   isValidMinigamesState,
   withContractDefaults,
   withDiscoveryDefaults,
+  withDescentRemoved,
   withLaneIntelDefaults,
   withPirateDefaults,
   withDepartedDestination,
@@ -38,7 +39,6 @@ const PHASE_SET: Readonly<Record<GamePhase, true>> = {
   IN_TRANSIT: true,
   PIRATE_LOSS: true,
   ORBITING_BODY: true,
-  LANDING_APPROACH: true,
   MINIGAME: true,
   LANDED_MINING: true,
   CODEX_VICTORY: true,
@@ -110,8 +110,10 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
 /** Bring a save from any earlier shape up to the current one. */
 function migrateSave(state: unknown): unknown {
   const earlier = withDepartedDestination(withProbeDefaults(withContractDefaults(state)));
-  return withLaneIntelDefaults(
-    withDiscoveryDefaults(withPirateDefaults(earlier, MINIGAME_KINDS, LEGACY_PHASES))
+  return withDescentRemoved(
+    withLaneIntelDefaults(
+      withDiscoveryDefaults(withPirateDefaults(earlier, MINIGAME_KINDS, LEGACY_PHASES))
+    )
   );
 }
 

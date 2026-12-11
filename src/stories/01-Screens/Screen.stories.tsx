@@ -26,7 +26,6 @@ import { getAvailableContractsForPort } from '@/engine/contractEngine';
 import { buildJobBoard } from '@/app/contractBoardView';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
 import { OrbitingScreen, OrbitingActionDock } from '@/components/screens/OrbitingScreen';
-import { LandingScreen, LandingApproachActionDock } from '@/components/screens/LandingScreen';
 import { MiningScreen, MiningActionDock } from '@/components/screens/MiningScreen';
 import { PirateScreen } from '@/minigames/signal-jammer/ui/PirateScreen';
 import { SIGNAL_JAMMER_UI } from '@/minigames/signal-jammer/ui/signalJammerUi';
@@ -86,10 +85,6 @@ function buildLogEntries(phase: string): LogEntry[] {
       break;
     case 'ORBITING_BODY':
       push(500, 'orbit_started', 'Entered orbit around Earth');
-      break;
-    case 'LANDING_APPROACH':
-      push(2000, 'landing_started', 'Landing approach initiated');
-      push(500, 'landing_complete', 'Landing completed successfully');
       break;
     case 'LANDED_MINING':
       push(3000, 'mining_started', 'Mining operation started');
@@ -155,13 +150,6 @@ function phaseInitialState(phase: string): {
         logEntries: buildLogEntries(phase),
       };
     case 'ORBITING_BODY':
-      return {
-        ...base,
-        cargoHold: [{ symbol: 'Fe', quantity: 10 }],
-        discoveredElementIds: [26],
-        logEntries: buildLogEntries(phase),
-      };
-    case 'LANDING_APPROACH':
       return {
         ...base,
         cargoHold: [{ symbol: 'Fe', quantity: 10 }],
@@ -577,47 +565,8 @@ export const OrbitingBodyAndScanning: Story = {
   ),
 };
 
-export const LandingApproachAndHazard: Story = {
-  name: '08 Landing Approach & Hazard',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'Descent staging and active countdown with Safe vs Unsafe toggle, Land (cadence acceleration), Leave; completing landing on Unsafe routes to the standard docked Unsafe Recovery screen.',
-      },
-    },
-  },
-  render: () => (
-    <DemoShell
-      phase="LANDING_APPROACH"
-      actionDock={(_api) => (
-        <LandingApproachActionDock
-          landingDurationSeconds={20}
-          descentRemainingSeconds={10}
-          descentComplete={false}
-          safety="unsafe"
-          onTimeSkip={() => {}}
-          onBackToOrbit={() => {}}
-          onLeave={() => {}}
-        />
-      )}
-    >
-      {() => (
-        <LandingScreen
-          bodyName="Mars"
-          safety="unsafe"
-          landingDurationSeconds={20}
-          descentProgress={50}
-          descentComplete={false}
-          descentRemainingSeconds={10}
-        />
-      )}
-    </DemoShell>
-  ),
-};
-
 export const LandedMining: Story = {
-  name: '09 Landed Mining',
+  name: '08 Landed Mining',
   parameters: {
     docs: {
       description: {

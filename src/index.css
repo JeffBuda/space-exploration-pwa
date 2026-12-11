@@ -175,8 +175,9 @@
   }
 
   /* The app never scrolls the page (internal regions do): a full-height root
-     with no page-level overflow/scroll chaining, and `--app-height` (set from
-     the visual viewport) sizing the shell on top of it. */
+     with no page-level overflow/scroll chaining, and `--app-height` /
+     `--app-offset-top` (set from the live visual viewport) sizing and panning
+     the shell so it always covers exactly the displayed slice. */
   html,
   body,
   #root {

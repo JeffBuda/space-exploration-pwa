@@ -53,8 +53,10 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
         const rect = document.querySelector('main')?.getBoundingClientRect();
         return {
           appHeight: document.documentElement.style.getPropertyValue('--app-height'),
+          appOffsetTop: document.documentElement.style.getPropertyValue('--app-offset-top'),
           shellBottom: rect?.bottom ?? -1,
           visualHeight: window.visualViewport?.height ?? window.innerHeight,
+          visualOffsetTop: window.visualViewport?.offsetTop ?? 0,
         };
       });
 
@@ -72,6 +74,7 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
       .toBeLessThanOrEqual(2);
     const after = await probe();
     expect(after.appHeight).toBe(`${Math.round(after.visualHeight)}px`);
+    expect(after.appOffsetTop).toBe(`${Math.round(after.visualOffsetTop)}px`);
   });
 
   test('focus, type, blur: layout stays intact and the view returns to origin at scale 1', async ({
@@ -125,10 +128,15 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
     await expect(page.getByTestId('drawer-dock-spacer')).toHaveCount(0);
     await expect(page.getByTestId('chat-feed')).toBeVisible();
     await expect(input).toBeVisible();
+    // iOS swallows the first tap on a button while its keyboard is up, so Send/Copy
+    // are hidden then; the keyboard's own Send key submits instead.
+    await expect(page.getByRole('button', { name: 'Send message' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Copy chat log' })).toHaveCount(0);
 
     await page.evaluate(() => document.documentElement.removeAttribute('data-keyboard-open'));
     await expect(page.getByTestId('top-hud-bar')).toBeVisible();
     await expect(page.getByRole('tablist')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible();
   });
 
   test('suggestion strip: starters, prefix completions, tap keeps focus, 44px chips', async ({

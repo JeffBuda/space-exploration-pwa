@@ -53,7 +53,6 @@ function buildSession(initial: GameState): readonly GameAction[] {
     { type: 'SELECT_BODY', payload: { bodyId: body.id } },
     { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: body.id } },
     { type: 'APPROACH_LANDING' },
-    { type: 'ADVANCE_LANDING' },
     { type: 'MINIGAME_ASSIST' },
     { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: body.minableElements[0] } },
     {

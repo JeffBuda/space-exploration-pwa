@@ -81,29 +81,29 @@ describe('landing auto-starts extraction', () => {
     miningElement: null,
     ...overrides,
   });
-  const descending = (remaining: number): GameState =>
-    onSurface({ gamePhase: 'LANDING_APPROACH', descentRemainingSeconds: remaining });
+  const orbiting = (): GameState => onSurface({ gamePhase: 'ORBITING_BODY', miningElement: null });
 
-  it('a TICK that completes the descent lands with the first minable element selected', () => {
-    const r = landProbe(gameReducer(descending(1), tick(2)));
+  it('starting the landing run lands with the first minable element selected', () => {
+    const entered = gameReducer(orbiting(), { type: 'APPROACH_LANDING' });
+    expect(entered.gamePhase).toBe('MINIGAME');
+    const r = landProbe(entered);
     expect(r.gamePhase).toBe('LANDED_MINING');
     expect(r.miningElement).toBe(first);
     expect(r.miningProgressSeconds).toBe(0);
   });
 
-  it('a TIME_SKIP_CLICK that completes the descent lands with the element selected', () => {
-    const skipped = gameReducer(descending(1), {
-      type: 'TIME_SKIP_CLICK',
-      payload: { comboTier: 0 },
-    });
-    expect(skipped.gamePhase).toBe('MINIGAME');
-    const r = landProbe(skipped);
+  it('time cannot be skipped during the landing run; winning it lands with the element selected', () => {
+    const entered = gameReducer(orbiting(), { type: 'APPROACH_LANDING' });
+    expect(gameReducer(entered, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } })).toBe(
+      entered
+    );
+    const r = landProbe(entered);
     expect(r.gamePhase).toBe('LANDED_MINING');
     expect(r.miningElement).toBe(first);
   });
 
   it('the extraction cycle counts up on its own after touchdown (no element tap needed)', () => {
-    const landedState = landProbe(gameReducer(descending(1), tick(1)));
+    const landedState = landProbe(gameReducer(orbiting(), { type: 'APPROACH_LANDING' }));
     const later = gameReducer(landedState, tick(5));
     expect(later.miningProgressSeconds).toBeCloseTo(5);
   });

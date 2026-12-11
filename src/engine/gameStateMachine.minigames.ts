@@ -105,20 +105,17 @@ export function beginForTrigger(env: EngineEnv, state: GameState, trigger: Minig
   return binding ? beginMinigame(env, state, binding.kind) : state;
 }
 
-/** The descent is over: the probe starts its landing run on the selected body. */
-export function enterLander(env: EngineEnv, state: GameState): GameState {
-  return beginForTrigger(env, { ...state, descentRemainingSeconds: 0 }, 'BODY_LANDING');
+/** Landing on the selected body starts its landing run straight away: there is no descent timer to wait out. */
+export function handleApproachLanding(env: EngineEnv, state: GameState): GameState {
+  if (!state.selectedBodyId || !state.scannedBodyIds.includes(state.selectedBodyId)) return state;
+  return beginForTrigger(env, state, 'BODY_LANDING');
 }
 
-export function handleAdvanceLanding(env: EngineEnv, state: GameState): GameState {
-  return state.gamePhase === 'LANDING_APPROACH' ? enterLander(env, state) : state;
-}
-
-/** Calling off the descent: free during the approach, a lost probe once the lander is flying. */
+/** Calling off a landing only means something while the lander is flying: the probe is lost. */
 export function handleAbortLanding(env: EngineEnv, state: GameState): GameState {
   if (state.gamePhase === 'MINIGAME' && traitsOf(state).onBody)
     return failActiveMinigame(env, state);
-  return { ...state, gamePhase: 'ORBITING_BODY', descentRemainingSeconds: 0 };
+  return state;
 }
 
 function settle(

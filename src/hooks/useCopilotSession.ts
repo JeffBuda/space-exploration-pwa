@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { GameDispatch, GameState } from '@/engine/gameStateMachine.types';
 import {
-  EMPTY_COPILOT_SESSION,
   appendCopilotReply,
   cancelPending,
   confirmPending,
@@ -11,6 +10,8 @@ import {
   type CopilotSession,
   type CopilotStep,
 } from '@/lib/copilotSession';
+import { createInitialCopilotSession } from '@/lib/copilotGreeting';
+import { getLocalTimeContext } from '@/lib/localTime';
 import { copilotLogFileName } from '@/lib/copilotInfoPlanner';
 import { createCopilotPrefsStore } from '@/lib/copilotPrefsStore';
 import { downloadTextFile } from '@/lib/downloadFile';
@@ -43,20 +44,30 @@ export interface CopilotChatView {
   readonly onDismissCopyFallback: () => void;
 }
 
+/** A new chat, opened with StarBot's time-aware greeting from the player's local clock. */
+function newInitialSession(state: GameState): CopilotSession {
+  const nowMs = Date.now();
+  return createInitialCopilotSession(state, nowMs, getLocalTimeContext(new Date(nowMs)));
+}
+
 /**
  * Binds the pure Co-Pilot session to React: the history lives in ephemeral state (it
- * survives tab switches, never a reload) and is cleared when the run's seed changes
- * (`RESET_NEW_RUN`, importing a save). Confirmed commands are dispatched as engine actions.
- * The "disable confirmation" switch is the one setting that outlives both: it is read from
- * the chat's own IndexedDB on mount, kept across a new run, and saved when the player flips it.
+ * survives tab switches, never a reload), opens with a time-aware greeting, and is
+ * cleared — greeting included — when the run's seed changes (`RESET_NEW_RUN`, importing
+ * a save). Confirmed commands are dispatched as engine actions. The "disable
+ * confirmation" switch is the one setting that outlives both: it is read from the chat's
+ * own IndexedDB on mount, kept across a new run, and saved when the player flips it.
  */
 export function useCopilotSession(state: GameState, dispatch: GameDispatch): CopilotChatView {
-  const [session, setSession] = useState<CopilotSession>(EMPTY_COPILOT_SESSION);
+  const [session, setSession] = useState<CopilotSession>(() => newInitialSession(state));
   const [copyFallbackText, setCopyFallbackText] = useState<string | null>(null);
   const [seed, setSeed] = useState(state.originalSeed);
   if (seed !== state.originalSeed) {
     setSeed(state.originalSeed);
-    setSession((current) => ({ ...EMPTY_COPILOT_SESSION, confirmations: current.confirmations }));
+    setSession((current) => ({
+      ...newInitialSession(state),
+      confirmations: current.confirmations,
+    }));
     setCopyFallbackText(null);
   }
 
@@ -111,8 +122,20 @@ export function useCopilotSession(state: GameState, dispatch: GameDispatch): Cop
   return {
     messages: session.messages,
     pendingMessageId: session.pending?.messageId ?? null,
-    onSend: (text) =>
-      run(submitCopilotInput(session, text, state, Date.now(), secureRandomUnit, COPILOT_ADVISOR)),
+    onSend: (text) => {
+      const nowMs = Date.now();
+      run(
+        submitCopilotInput(
+          session,
+          text,
+          state,
+          nowMs,
+          secureRandomUnit,
+          COPILOT_ADVISOR,
+          getLocalTimeContext(new Date(nowMs))
+        )
+      );
+    },
     onConfirm: () => run(confirmPending(session, state, Date.now())),
     onCancel: () => run(cancelPending(session, state, Date.now())),
     onCopyChatLog: () => {

@@ -13,7 +13,6 @@ function body(id: string, name: string, over: Partial<CelestialBody> = {}): Cele
     preScanHints: [],
     scanned: false,
     minableElements: [],
-    landingDuration: 20,
     ...over,
   };
 }

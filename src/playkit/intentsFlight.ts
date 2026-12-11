@@ -23,7 +23,7 @@ type FlightKey =
 
 const canSkipTime = (obs: Observation): boolean =>
   (inPhase(obs, 'IN_TRANSIT') && obs.activeHop !== null) ||
-  inPhase(obs, 'LANDING_APPROACH', 'LANDED_MINING') ||
+  inPhase(obs, 'LANDED_MINING') ||
   (inPhase(obs, 'ORBITING_BODY') && obs.scanRemainingSeconds > 0);
 
 const ownedProbes = (obs: Observation): number => obs.probes.recon + obs.probes.survey;

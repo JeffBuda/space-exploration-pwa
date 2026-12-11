@@ -28,7 +28,6 @@ function withHiddenSystem(overrides: Partial<GameState> = {}): GameState {
     safety: 'Safe',
     resourceHints: ['Fe'],
     minableElements: ['Fe'],
-    landingDuration: 20,
   };
   return buildCopilotState({
     universeNodes: {

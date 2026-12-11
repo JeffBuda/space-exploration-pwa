@@ -120,8 +120,8 @@ const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
       `Entered orbit of ${n.body(firstNonEmpty(str(p.bodyId), e.context?.selectedBodyId))}`
     ),
   START_OR_ADVANCE_SCAN: (_e, p, n) => made('exploration', `Scanning ${n.body(str(p.bodyId))}`),
-  APPROACH_LANDING: (e, _p, n) => made('exploration', `Began descent to ${bodyName(e, n)}`),
-  ABORT_LANDING: (e, _p, n) => made('exploration', `Aborted descent to ${bodyName(e, n)}`),
+  APPROACH_LANDING: (e, _p, n) => made('exploration', `Began landing on ${bodyName(e, n)}`),
+  ABORT_LANDING: (e, _p, n) => made('exploration', `Aborted landing on ${bodyName(e, n)}`),
   TAKE_OFF: (e, _p, n) => made('exploration', `Took off from ${bodyName(e, n)}`),
   SELECT_MINING_ELEMENT: (_e, p) =>
     made('mining', `Switched mining to ${elementLabel(str(p.elementSymbol))}`),

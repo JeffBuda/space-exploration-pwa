@@ -1,11 +1,12 @@
 import { CONFIRMATION_POLICY_TEXT } from '@/lib/copilotConfirmationText';
 import { noop } from '@/lib/noop';
 import { copilotSuggestions, type CopilotSuggestion } from '@/lib/copilotSuggestions';
-import { useRef, useState, type MouseEvent, type SyntheticEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from 'react';
 import { Copy, Send } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import type { CopilotChatView } from '@/hooks/useCopilotSession';
+import { useKeyboardOpen } from '@/hooks/useKeyboardOpen';
 import { usePlaceholderSelection } from '@/hooks/usePlaceholderSelection';
 import { useScrollToBottom } from '@/hooks/useScrollToBottom';
 import { useViewportResetOnKeyboardDismiss } from '@/hooks/useViewportResetOnKeyboardDismiss';
@@ -45,6 +46,13 @@ const EMPTY_CHAT: ChatTabProps = {
  * types, completions for the canonical command phrases. When nothing matches — a complete
  * command, or a free argument like a system name — it unmounts and the feed reclaims the row.
  * Chips swallow `mousedown` so tapping one never blurs the input or drops the keyboard.
+ *
+ * While the iOS keyboard is up the Send and Copy buttons are not rendered: iOS spends the
+ * first tap while its keyboard is visible on focus/keyboard handling and never delivers
+ * the click, so the blue Send appears dead and the draft stays in the field. The keyboard's
+ * own Send key is the way to send then — Enter is handled explicitly on the input (not via
+ * implicit form submission, which cannot be relied on once no submit button is shown), so
+ * one press sends once and clears the draft.
  */
 function ChatInputBar({
   onSend,
@@ -60,11 +68,20 @@ function ChatInputBar({
   const [draft, setDraft] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
   const scheduleViewportReset = useViewportResetOnKeyboardDismiss(formRef);
-  const submit = (event: SyntheticEvent) => {
-    event.preventDefault();
+  const keyboardOpen = useKeyboardOpen();
+  const submitDraft = (): void => {
     if (draft.trim() === '') return;
     onSend(draft);
     setDraft('');
+  };
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    submitDraft();
+  };
+  const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    submitDraft();
   };
   const queuePlaceholderSelection = usePlaceholderSelection(formRef, draft);
   const applySuggestion = (suggestion: CopilotSuggestion) => {
@@ -118,24 +135,29 @@ function ChatInputBar({
             autoComplete: 'off',
             spellCheck: false,
             enterKeyHint: 'send',
+            onKeyDown: handleInputKeyDown,
           }}
           className="flex-1"
           inputClassName="min-h-[44px] text-base xl:h-[30px] xl:min-h-0 xl:py-0 xl:text-[13px]"
           onBlur={scheduleViewportReset}
         />
-        <ActionButton type="submit" iconOnly aria-label="Send message">
-          <Send className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
-        </ActionButton>
-        <ActionButton
-          type="button"
-          variant="outline"
-          iconOnly
-          aria-label="Copy chat log"
-          disabled={copyDisabled}
-          onClick={onCopyChatLog}
-        >
-          <Copy className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
-        </ActionButton>
+        {keyboardOpen ? null : (
+          <>
+            <ActionButton type="submit" iconOnly aria-label="Send message">
+              <Send className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
+            </ActionButton>
+            <ActionButton
+              type="button"
+              variant="outline"
+              iconOnly
+              aria-label="Copy chat log"
+              disabled={copyDisabled}
+              onClick={onCopyChatLog}
+            >
+              <Copy className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
+            </ActionButton>
+          </>
+        )}
       </form>
     </div>
   );

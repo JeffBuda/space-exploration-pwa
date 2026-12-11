@@ -61,7 +61,6 @@ const PHASE_TABLE: Record<GamePhase, true> = {
   IN_TRANSIT: true,
   PIRATE_LOSS: true,
   ORBITING_BODY: true,
-  LANDING_APPROACH: true,
   MINIGAME: true,
   LANDED_MINING: true,
   CODEX_VICTORY: true,
@@ -240,12 +239,13 @@ const orbiting = (o: Partial<GameState> = {}): GameState =>
     ...o,
   });
 
+/** Orbiting a scanned body: ready to start the landing run. */
 const landing = (o: Partial<GameState> = {}): GameState =>
   make({
-    gamePhase: 'LANDING_APPROACH',
+    gamePhase: 'ORBITING_BODY',
     selectedBodyId: SAFE.body.id,
     scannedBodyIds: [SAFE.body.id],
-    descentRemainingSeconds: 20,
+    scanRemainingSeconds: 0,
     ...o,
   });
 
@@ -294,7 +294,6 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
     credits: 50,
   }),
   ORBITING_BODY: orbiting({ cargo: { Fe: 4 }, credits: 50 }),
-  LANDING_APPROACH: landing({ cargo: { Fe: 4 }, credits: 50 }),
   LANDED_MINING: mining({ cargo: { Fe: 4 }, credits: 50 }),
   CODEX_VICTORY: make({
     gamePhase: 'CODEX_VICTORY',
@@ -377,7 +376,6 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   START_OR_ADVANCE_SCAN: { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: SAFE.body.id } },
   APPROACH_LANDING: { type: 'APPROACH_LANDING' },
   BACK_TO_SYSTEM: { type: 'BACK_TO_SYSTEM' },
-  ADVANCE_LANDING: { type: 'ADVANCE_LANDING' },
   ABORT_LANDING: { type: 'ABORT_LANDING' },
   SELECT_MINING_ELEMENT: { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } },
   ADVANCE_MINING: {
@@ -463,9 +461,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (49 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(49);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(49);
+  it('the action table covers the whole GameAction union (48 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(48);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(48);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -512,8 +510,6 @@ describe('GamePhase reachability (all 13 phases)', () => {
     s = go(s, tick(GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS));
     expect(s.scannedBodyIds).toContain(SAFE.body.id);
     s = go(s, { type: 'APPROACH_LANDING' });
-    expect(s.gamePhase).toBe('LANDING_APPROACH');
-    s = go(s, { type: 'ADVANCE_LANDING' });
     expect(s.gamePhase).toBe('MINIGAME');
     s = record(landProbe(s));
     expect(s.gamePhase).toBe('LANDED_MINING');
@@ -523,7 +519,6 @@ describe('GamePhase reachability (all 13 phases)', () => {
 
     // A crashed landing returns the probe to orbit
     s = go(s, { type: 'APPROACH_LANDING' });
-    s = go(s, { type: 'ADVANCE_LANDING' });
     expect(s.gamePhase).toBe('MINIGAME');
     s = record(crashProbe(s));
     expect(s.gamePhase).toBe('ORBITING_BODY');
@@ -952,10 +947,7 @@ describe('TICK', () => {
 
   it.each(
     ALL_PHASES.filter(
-      (p) =>
-        !['IN_TRANSIT', 'ORBITING_BODY', 'LANDING_APPROACH', 'MINIGAME', 'LANDED_MINING'].includes(
-          p
-        )
+      (p) => !['IN_TRANSIT', 'ORBITING_BODY', 'MINIGAME', 'LANDED_MINING'].includes(p)
     )
   )('in %s only regenerates energy', (phase) => {
     const state = { ...PHASE_STATES[phase], currentEnergy: 50 };
@@ -1022,43 +1014,6 @@ describe('TICK', () => {
     });
   });
 
-  describe('LANDING_APPROACH', () => {
-    it('counts the descent down', () => {
-      const r = run(landing(), tick(5));
-      expect(r.descentRemainingSeconds).toBe(15);
-      expect(r.gamePhase).toBe('LANDING_APPROACH');
-    });
-
-    it('completes on a Safe body → the Lander on MINIGAME with a Safe attempt', () => {
-      const r = run(landing({ descentRemainingSeconds: 2 }), tick(5));
-      expect(r.gamePhase).toBe('MINIGAME');
-      expect(r.descentRemainingSeconds).toBe(0);
-      expect(r.minigames.active?.context).toBe(landerContext(SAFE.body.id, SAFE.body));
-    });
-
-    it('completes on an Unsafe body → the Lander on MINIGAME with an Unsafe attempt', () => {
-      const r = run(
-        landing({
-          currentLocationId: UNSAFE.systemId,
-          selectedBodyId: UNSAFE.body.id,
-          descentRemainingSeconds: 2,
-        }),
-        tick(5)
-      );
-      expect(r.gamePhase).toBe('MINIGAME');
-      expect(r.minigames.active?.context).toBe(landerContext(UNSAFE.body.id, UNSAFE.body));
-    });
-
-    it('treats an unknown body as a Safe planet', () => {
-      const r = run(
-        landing({ selectedBodyId: 'no-such-body', descentRemainingSeconds: 1 }),
-        tick(5)
-      );
-      expect(r.gamePhase).toBe('MINIGAME');
-      expect(r.minigames.active?.context).toBe('no-such-body|Safe|planet');
-    });
-  });
-
   describe('MINIGAME', () => {
     it('ticks never decide the ambush: the minigame runs in the UI, not on engine time', () => {
       const after = run(PHASE_STATES.MINIGAME, tick(60));
@@ -1074,10 +1029,7 @@ describe('TICK', () => {
   });
 
   it('timers at zero are inert (no phase change)', () => {
-    for (const state of [
-      orbiting({ scanRemainingSeconds: 0 }),
-      landing({ descentRemainingSeconds: 0 }),
-    ]) {
+    for (const state of [orbiting({ scanRemainingSeconds: 0 }), landing()]) {
       expect(run(state, tick(10)).gamePhase).toBe(state.gamePhase);
     }
   });
@@ -1126,24 +1078,13 @@ describe('TIME_SKIP_CLICK', () => {
     expect(done.scannedBodyIds).toEqual([SAFE.body.id]);
   });
 
-  it('LANDING_APPROACH: finishing the descent hands over to the lander on any body', () => {
-    expect(run(landing({ descentRemainingSeconds: 1 }), skip(5)).gamePhase).toBe('MINIGAME');
-    const unsafe = landing({
-      currentLocationId: UNSAFE.systemId,
-      selectedBodyId: UNSAFE.body.id,
-      descentRemainingSeconds: 1,
-    });
-    expect(run(unsafe, skip(5)).gamePhase).toBe('MINIGAME');
-  });
-
-  it.each(
-    ALL_PHASES.filter(
-      (p) => !['IN_TRANSIT', 'ORBITING_BODY', 'LANDING_APPROACH', 'LANDED_MINING'].includes(p)
-    )
-  )('is inert (same reference) in %s', (phase) => {
-    const state = PHASE_STATES[phase];
-    expect(run(state, skip(10))).toBe(state);
-  });
+  it.each(ALL_PHASES.filter((p) => !['IN_TRANSIT', 'ORBITING_BODY', 'LANDED_MINING'].includes(p)))(
+    'is inert (same reference) in %s',
+    (phase) => {
+      const state = PHASE_STATES[phase];
+      expect(run(state, skip(10))).toBe(state);
+    }
+  );
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -1346,15 +1287,33 @@ describe('APPROACH_LANDING', () => {
     expect(run(unscanned, { type: 'APPROACH_LANDING' })).toBe(unscanned);
   });
 
-  it("uses the body's landingDuration", () => {
-    const r = run(orbiting({ scannedBodyIds: [SAFE.body.id] }), { type: 'APPROACH_LANDING' });
-    expect(r.gamePhase).toBe('LANDING_APPROACH');
-    expect(r.descentRemainingSeconds).toBe(SAFE.body.landingDuration);
+  it('starts the lander at once on a Safe body, burning an attempt', () => {
+    const r = run(landing(), { type: 'APPROACH_LANDING' });
+    expect(r.gamePhase).toBe('MINIGAME');
+    expect(r.minigames.active?.kind).toBe('MINING_PROBE_LANDER');
+    expect(r.minigames.active?.context).toBe(landerContext(SAFE.body.id, SAFE.body));
+    expect(Object.values(r.minigames.attempts)).toEqual([1]);
   });
 
-  it('falls back to 20s when the body is not in the current system', () => {
-    const state = orbiting({ selectedBodyId: 'ghost', scannedBodyIds: ['ghost'] });
-    expect(run(state, { type: 'APPROACH_LANDING' }).descentRemainingSeconds).toBe(20);
+  it('starts the lander on an Unsafe body with an Unsafe attempt', () => {
+    const r = run(
+      landing({
+        currentLocationId: UNSAFE.systemId,
+        selectedBodyId: UNSAFE.body.id,
+        scannedBodyIds: [UNSAFE.body.id],
+      }),
+      { type: 'APPROACH_LANDING' }
+    );
+    expect(r.gamePhase).toBe('MINIGAME');
+    expect(r.minigames.active?.context).toBe(landerContext(UNSAFE.body.id, UNSAFE.body));
+  });
+
+  it('treats an unknown body as a Safe planet', () => {
+    const r = run(landing({ selectedBodyId: 'no-such-body', scannedBodyIds: ['no-such-body'] }), {
+      type: 'APPROACH_LANDING',
+    });
+    expect(r.gamePhase).toBe('MINIGAME');
+    expect(r.minigames.active?.context).toBe('no-such-body|Safe|planet');
   });
 });
 
@@ -1368,31 +1327,20 @@ describe('BACK_TO_SYSTEM / ABORT_LANDING / TAKE_OFF', () => {
     });
   });
 
-  it('ABORT_LANDING → ORBITING_BODY with descent cleared, body still selected', () => {
-    const r = run(landing(), { type: 'ABORT_LANDING' });
-    expect(r).toMatchObject({
-      gamePhase: 'ORBITING_BODY',
-      descentRemainingSeconds: 0,
-      selectedBodyId: SAFE.body.id,
-    });
+  it('ABORT_LANDING in orbit is a no-op (same reference)', () => {
+    const state = landing();
+    expect(run(state, { type: 'ABORT_LANDING' })).toBe(state);
+  });
+
+  it('ABORT_LANDING while the lander flies loses the probe → ORBITING_BODY', () => {
+    const r = run(LANDER_STATE, { type: 'ABORT_LANDING' });
+    expect(r.gamePhase).toBe('ORBITING_BODY');
+    expect(r.minigames.active).toBeNull();
   });
 
   it('TAKE_OFF clears the mining element → ORBITING_BODY', () => {
     const r = run(mining(), { type: 'TAKE_OFF' });
     expect(r).toMatchObject({ gamePhase: 'ORBITING_BODY', miningElement: null });
-  });
-});
-
-describe('ADVANCE_LANDING', () => {
-  it('hands the descent to the lander and burns an attempt, descent cleared', () => {
-    const r = run(landing(), { type: 'ADVANCE_LANDING' });
-    expect(r).toMatchObject({ gamePhase: 'MINIGAME', descentRemainingSeconds: 0 });
-    expect(r.minigames.active?.kind).toBe('MINING_PROBE_LANDER');
-    expect(Object.values(r.minigames.attempts)).toEqual([1]);
-  });
-  it('is ignored outside the landing approach', () => {
-    const state = orbiting();
-    expect(run(state, { type: 'ADVANCE_LANDING' })).toBe(state);
   });
 });
 
@@ -1504,7 +1452,6 @@ describe('RESET_NEW_RUN', () => {
     miningElement: 'Fe',
     ambushTriggeredThisLeg: true,
     routeSlots: { a: [NODE_A] },
-    descentRemainingSeconds: 4,
     scanRemainingSeconds: 5,
     minigames: { ...INITIAL_MINIGAMES, attempts: { 'SIGNAL_JAMMER::a>b': 3 } },
   });
@@ -1527,7 +1474,6 @@ describe('RESET_NEW_RUN', () => {
       miningElement: null,
       ambushTriggeredThisLeg: false,
       routeSlots: {},
-      descentRemainingSeconds: 0,
       scanRemainingSeconds: 0,
       minigames: INITIAL_MINIGAMES,
     });
@@ -1865,7 +1811,7 @@ describe('universeGenerator invariants', () => {
     );
   });
 
-  it('bodies: keyed by real systems, unique ids, consistent systemId, valid parents, sane timers', () => {
+  it('bodies: keyed by real systems, unique ids, consistent systemId, valid parents', () => {
     const allBodies = Object.entries(universe.universeBodies).flatMap(([systemId, bodies]) =>
       bodies.map((b) => ({ systemId, b }))
     );
@@ -1875,7 +1821,6 @@ describe('universeGenerator invariants', () => {
     expect(hasDuplicates(allBodies.map(({ b }) => b.id))).toBe(false);
     for (const { systemId, b } of allBodies) {
       expect(b.systemId).toBe(systemId);
-      expect(b.landingDuration).toBeGreaterThan(0);
       if (b.kind === 'planet') expect(b.parentBodyId).toBeNull();
       else
         expect(universe.universeBodies[systemId]?.some((p) => p.id === b.parentBodyId)).toBe(true);

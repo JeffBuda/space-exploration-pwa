@@ -1,13 +1,20 @@
 import { useEffect } from 'react';
-import { resolveAppHeightPx, resolveFullHeight, resolveKeyboardOpen } from '@/lib/viewportHeight';
+import {
+  nextBaselineHeight,
+  resolveKeyboardOpen,
+  resolveVisualViewportRect,
+} from '@/lib/viewportHeight';
 
 /** CSS variable the app shell (`Screen`) sizes itself with. */
 export const APP_HEIGHT_VAR = '--app-height';
 
+/** CSS variable the shell translates by: the visual viewport's pan within the layout page. */
+export const APP_OFFSET_TOP_VAR = '--app-offset-top';
+
 /** Root dataset flag (`data-keyboard-open`) `useKeyboardOpen` mirrors into React state. */
 export const KEYBOARD_OPEN_DATA_ATTR = 'data-keyboard-open';
 
-/** Delay after focus leaves a field before re-checking the settled viewport height. */
+/** Delay after focus leaves a field before re-checking the settled viewport geometry. */
 const KEYBOARD_SETTLE_MS = 350;
 
 const EDITABLE_INPUT_TYPES = new Set(['', 'text', 'search', 'url', 'tel', 'email', 'password']);
@@ -23,54 +30,52 @@ function isEditableFocused(element: Element | null): boolean {
 }
 
 /**
- * Keeps `--app-height` on the root element equal to the current viewport height
- * — the visual height while the soft keyboard is up, the remembered full height
- * otherwise — and mirrors keyboard visibility into `data-keyboard-open` for
- * `useKeyboardOpen`. The shell falls back to `100dvh` while the variable is
- * unset (e.g. stories).
+ * Keeps `--app-height` / `--app-offset-top` on the root element equal to the live visual
+ * viewport rect, and mirrors keyboard visibility into `data-keyboard-open` for
+ * `useKeyboardOpen`. The shell falls back to `100dvh` with no offset while the variables
+ * are unset (e.g. stories).
  *
- * Why not trust `100dvh` alone: on iOS (standalone PWA, and Safari after the
- * soft keyboard dismisses) the `dvh` unit can stay stuck at the keyboard-open
- * height, leaving the whole app floating above the bottom edge until some
- * interaction forces a relayout. Rewriting the variable on every visual
- * viewport resize/scroll forces that relayout with the restored height, and
- * the remembered full height (plus a settle re-check after focus leaves a
- * field) covers the case where iOS reports the stuck height and then fires no
- * further event. Presentation only; no game state involved.
+ * Sizing from the live rect (height + pan) instead of a remembered full height is what
+ * removes the dead band below the app: iOS pans the visual viewport to reveal a focused
+ * field and can leave it panned (with heights stuck short) after the keyboard closes, so
+ * a top-anchored shell of any remembered height either leaves blank below it or pushes
+ * its own bottom off-screen. A shell translated by the pan and sized to the visual height
+ * covers exactly what is displayed in every state. The remembered baseline is kept only
+ * as the reference for keyboard detection, and is learned solely while no field is
+ * focused so keyboard-shrunk measurements cannot corrupt it. Presentation only; no game
+ * state involved.
  */
 export function useAppViewportHeight(): void {
   useEffect(() => {
     const root = document.documentElement;
     const viewport = window.visualViewport;
-    let fullHeight = 0;
-    let keyboardOpenNow = false;
+    let baselineHeight = 0;
     let settleTimer: ReturnType<typeof setTimeout> | null = null;
 
     const apply = (): void => {
       const visualHeight = viewport?.height ?? null;
-      fullHeight = resolveFullHeight({
+      const editableFocused = isEditableFocused(document.activeElement);
+      baselineHeight = nextBaselineHeight({
+        innerHeight: window.innerHeight,
+        visualHeight,
+        currentBaselineHeight: baselineHeight,
+        editableFocused,
+      });
+      const keyboardOpen = resolveKeyboardOpen({
+        visualHeight,
+        baselineHeight,
+        editableFocused,
+      });
+      const rect = resolveVisualViewportRect({
         innerHeight: window.innerHeight,
         visualHeight,
         visualOffsetTop: viewport?.offsetTop ?? 0,
-        currentFullHeight: fullHeight,
-      });
-      const editableFocused = isEditableFocused(document.activeElement);
-      const keyboardOpen = resolveKeyboardOpen({
-        visualHeight,
-        fullHeight,
-        editableFocused,
-      });
-      keyboardOpenNow = keyboardOpen;
-      const heightPx = resolveAppHeightPx({
-        innerHeight: window.innerHeight,
-        visualHeight,
         visualScale: viewport?.scale ?? 1,
-        fullHeight,
-        editableFocused,
       });
-      if (heightPx > 0) {
-        root.style.setProperty(APP_HEIGHT_VAR, `${heightPx}px`);
+      if (rect.heightPx > 0) {
+        root.style.setProperty(APP_HEIGHT_VAR, `${rect.heightPx}px`);
       }
+      root.style.setProperty(APP_OFFSET_TOP_VAR, `${rect.offsetTopPx}px`);
       if (keyboardOpen) {
         root.setAttribute(KEYBOARD_OPEN_DATA_ATTR, 'true');
       } else {
@@ -78,22 +83,25 @@ export function useAppViewportHeight(): void {
       }
     };
 
-    // A plain window resize is a real viewport change (desktop drag, rotation
-    // without an orientation event): forget the remembered height and trust the
-    // new one — unless the keyboard was just up, when the resize may be iOS
-    // reporting the stuck keyboard-open height on dismissal.
+    // A plain window resize while nothing is focused is a real viewport change
+    // (desktop drag, rotation without an orientation event): forget the baseline
+    // and re-learn it from the new size. While a field is focused a resize may be
+    // iOS reporting keyboard geometry, so the baseline is left alone.
     const handleWindowResize = (): void => {
-      if (!keyboardOpenNow) fullHeight = 0;
+      if (!isEditableFocused(document.activeElement)) baselineHeight = 0;
       apply();
     };
 
     const handleOrientationChange = (): void => {
-      // Portrait/landscape swap the lengths; the remembered height is stale.
-      fullHeight = 0;
+      // Portrait/landscape swap the lengths; the baseline is stale.
+      baselineHeight = 0;
       apply();
       requestAnimationFrame(apply);
     };
 
+    // Timer only, deliberately: applying immediately on every focusout would let
+    // layout changes that move focus (the keyboard-open chrome hiding itself)
+    // recompute the flag off again in the same breath.
     const scheduleSettle = (): void => {
       if (settleTimer !== null) clearTimeout(settleTimer);
       settleTimer = setTimeout(apply, KEYBOARD_SETTLE_MS);
@@ -115,6 +123,7 @@ export function useAppViewportHeight(): void {
       viewport?.removeEventListener('scroll', apply);
       if (settleTimer !== null) clearTimeout(settleTimer);
       root.style.removeProperty(APP_HEIGHT_VAR);
+      root.style.removeProperty(APP_OFFSET_TOP_VAR);
       root.removeAttribute(KEYBOARD_OPEN_DATA_ATTR);
     };
   }, []);

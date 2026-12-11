@@ -84,7 +84,6 @@ export function observe(state: GameState, minigames: MinigameRegistry): Observat
     pendingDiscovery: Boolean(state.lastDiscovery),
     elapsedSeconds: state.elapsedSeconds,
     miningElement: state.miningElement,
-    descentRemainingSeconds: state.descentRemainingSeconds,
     scanRemainingSeconds: state.scanRemainingSeconds,
     endlessMode: state.endlessMode,
     activeMinigame: activeMinigameOf(state, minigames),

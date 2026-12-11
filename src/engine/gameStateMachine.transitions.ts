@@ -18,7 +18,7 @@ import { countDown } from './clock';
 import { isAmbushPending } from './pirates';
 import type { EngineEnv } from './engineEnv';
 import { INITIAL_DEBUG } from './gameStateMachine.minigameDebug';
-import { INITIAL_MINIGAMES, enterLander } from './gameStateMachine.minigames';
+import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
 import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import {
   applyTick,
@@ -86,7 +86,6 @@ export function resetNewRun(state: GameState): GameState {
     milestones: INITIAL_MILESTONE_COUNTERS,
     unlockedAchievementIds: [],
     gamePhase: 'SPACEPORT_WELCOME',
-    descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
     minigames: INITIAL_MINIGAMES,
     debug: INITIAL_DEBUG,
@@ -275,7 +274,6 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
 // Handles all time-based progression across phases:
 // - IN_TRANSIT: warp hop countdown, ambush trigger check
 // - ORBITING_BODY: scan countdown
-// - LANDING_APPROACH: descent countdown
 // - All phases: passive solar energy regeneration
 
 function applySolarRegen(state: GameState, deltaSeconds: number): GameState {
@@ -316,14 +314,6 @@ function tickOrbitingBody(state: GameState, deltaSeconds: number): GameState {
   return next;
 }
 
-function tickLandingApproach(env: EngineEnv, state: GameState, deltaSeconds: number): GameState {
-  if (state.descentRemainingSeconds <= 0) return state;
-  const remaining = countDown(state.descentRemainingSeconds, deltaSeconds);
-  let next = { ...state, descentRemainingSeconds: remaining };
-  if (remaining <= 0) next = enterLander(env, next);
-  return next;
-}
-
 export function handleTick(env: EngineEnv, state: GameState, action: GameAction): GameState {
   const { deltaSeconds, destinationHasSpaceport } = (
     action as {
@@ -341,9 +331,6 @@ export function handleTick(env: EngineEnv, state: GameState, action: GameAction)
       break;
     case 'ORBITING_BODY':
       next = tickOrbitingBody(next, deltaSeconds);
-      break;
-    case 'LANDING_APPROACH':
-      next = tickLandingApproach(env, next, deltaSeconds);
       break;
     case 'LANDED_MINING':
       next = advanceMiningTime(next, deltaSeconds);

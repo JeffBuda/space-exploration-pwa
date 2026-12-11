@@ -734,7 +734,7 @@ describe('ORBITING_BODY', () => {
       selectedBodyId: 'earth',
       scannedBodyIds: ['earth'],
     });
-    expect(gameReducer(scanned, { type: 'APPROACH_LANDING' }).gamePhase).toBe('LANDING_APPROACH');
+    expect(gameReducer(scanned, { type: 'APPROACH_LANDING' }).gamePhase).toBe('MINIGAME');
   });
 
   it('BACK_TO_SYSTEM clears selectedBodyId and returns to STAR_SYSTEM_HUB', () => {
@@ -749,19 +749,27 @@ describe('ORBITING_BODY', () => {
   });
 });
 
-// ── LANDING_APPROACH ─────────────────────────────────────────────────────────
+// ── Landing: orbit → the Lander ─────────────────────────────────────────────
 
-describe('LANDING_APPROACH', () => {
-  it('ADVANCE_LANDING → the Lander on MINIGAME with a seeded run', () => {
-    const state = freshState({ gamePhase: 'LANDING_APPROACH' });
-    const result = gameReducer(state, { type: 'ADVANCE_LANDING' });
+describe('APPROACH_LANDING entry', () => {
+  const orbitingScanned = () =>
+    freshState({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: 'earth',
+      scannedBodyIds: ['earth'],
+    });
+
+  it('starts the Lander on MINIGAME with a seeded run', () => {
+    const result = gameReducer(orbitingScanned(), { type: 'APPROACH_LANDING' });
     expect(result.gamePhase).toBe('MINIGAME');
     expect(result.minigames.active).toMatchObject({ kind: 'MINING_PROBE_LANDER', attempt: 1 });
   });
 
-  it('ABORT_LANDING → ORBITING_BODY', () => {
-    const state = freshState({ gamePhase: 'LANDING_APPROACH' });
-    expect(gameReducer(state, { type: 'ABORT_LANDING' }).gamePhase).toBe('ORBITING_BODY');
+  it('ABORT_LANDING in orbit is a no-op; while the lander flies it loses the probe', () => {
+    const orbitingState = orbitingScanned();
+    expect(gameReducer(orbitingState, { type: 'ABORT_LANDING' })).toBe(orbitingState);
+    const flying = gameReducer(orbitingState, { type: 'APPROACH_LANDING' });
+    expect(gameReducer(flying, { type: 'ABORT_LANDING' }).gamePhase).toBe('ORBITING_BODY');
   });
 });
 
@@ -769,9 +777,15 @@ describe('LANDING_APPROACH', () => {
 
 describe('MINING_PROBE_LANDER', () => {
   const lander = () =>
-    gameReducer(freshState({ gamePhase: 'LANDING_APPROACH', currentEnergy: 50 }), {
-      type: 'ADVANCE_LANDING',
-    });
+    gameReducer(
+      freshState({
+        gamePhase: 'ORBITING_BODY',
+        selectedBodyId: 'earth',
+        scannedBodyIds: ['earth'],
+        currentEnergy: 50,
+      }),
+      { type: 'APPROACH_LANDING' }
+    );
 
   it('a winning flight → LANDED_MINING, run cleared', () => {
     const result = landProbe(lander());
@@ -920,7 +934,7 @@ describe('Slice 3 planetary flow variations', () => {
     state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'mercury' } });
     state = gameReducer(state, { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'mercury' } });
     state = gameReducer(state, { type: 'APPROACH_LANDING' });
-    state = crashProbe(gameReducer(state, { type: 'ADVANCE_LANDING' }));
+    state = crashProbe(state);
     expect(state.gamePhase).toBe('ORBITING_BODY');
     expect(state.cargo).toEqual({ Fe: 10, Au: 3 });
     expect(state.selectedBodyId).toBe('mercury');
@@ -937,9 +951,15 @@ describe('Slice 3 planetary flow variations', () => {
     expect(result.selectedBodyId).toBeNull();
   });
 
-  it('Abort Landing returns to ORBITING_BODY', () => {
-    const state = freshState({ gamePhase: 'LANDING_APPROACH' });
-    const result = gameReducer(state, { type: 'ABORT_LANDING' });
+  it('Abort Landing while the lander flies returns to ORBITING_BODY', () => {
+    const orbitingState = freshState({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: 'earth',
+      scannedBodyIds: ['earth'],
+    });
+    const result = gameReducer(gameReducer(orbitingState, { type: 'APPROACH_LANDING' }), {
+      type: 'ABORT_LANDING',
+    });
     expect(result.gamePhase).toBe('ORBITING_BODY');
   });
 
@@ -1263,7 +1283,6 @@ describe('purity (zero mutation)', () => {
       { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } },
       { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'earth' } },
       { type: 'APPROACH_LANDING' },
-      { type: 'ADVANCE_LANDING' },
       { type: 'ABORT_LANDING' },
       { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } },
       { type: 'ADVANCE_MINING', payload: { elementSymbol: 'Fe', units: 1, atomicNumber: 26 } },
@@ -1279,12 +1298,7 @@ describe('purity (zero mutation)', () => {
     ];
 
     for (const action of actions) {
-      // Set a phase that makes the action meaningful where needed, then run.
-      const base =
-        state.gamePhase === 'STAR_SYSTEM_HUB' && action.type === 'APPROACH_LANDING'
-          ? ({ ...state, gamePhase: 'LANDING_APPROACH' } as GameState)
-          : state;
-      gameReducer(base, action);
+      gameReducer(state, action);
     }
 
     expect(state.credits).toBe(100);
@@ -1315,10 +1329,6 @@ describe('Slice 3 end-to-end planetary flow', () => {
     expect(state.scannedBodyIds).toEqual(['earth']);
 
     state = gameReducer(state, { type: 'APPROACH_LANDING' });
-    expect(state.gamePhase).toBe('LANDING_APPROACH');
-
-    // ── Safe landing → LANDED_MINING ──
-    state = gameReducer(state, { type: 'ADVANCE_LANDING' });
     expect(state.gamePhase).toBe('MINIGAME');
     state = landProbe(state);
     expect(state.gamePhase).toBe('LANDED_MINING');
@@ -1344,11 +1354,9 @@ describe('Slice 3 end-to-end planetary flow', () => {
     state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'mercury' } });
     state = gameReducer(state, { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'mercury' } });
     state = gameReducer(state, { type: 'APPROACH_LANDING' });
-    expect(state.gamePhase).toBe('LANDING_APPROACH');
+    expect(state.gamePhase).toBe('MINIGAME');
 
     // ── A crashed landing → back to orbit, cargo kept ──
-    state = gameReducer(state, { type: 'ADVANCE_LANDING' });
-    expect(state.gamePhase).toBe('MINIGAME');
     state = crashProbe(state);
     expect(state.gamePhase).toBe('ORBITING_BODY');
     expect(state.cargo).toEqual({ Fe: 1 });

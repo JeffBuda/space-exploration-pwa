@@ -111,7 +111,6 @@ export const SOL_BODIES: CelestialBody[] = [
     preScanHints: ['Fe', 'Si', 'Mg'],
     scanned: false,
     minableElements: solMinable('Fe', 'Si', 'Mg'),
-    landingDuration: 30,
   },
   {
     id: 'venus',
@@ -121,7 +120,6 @@ export const SOL_BODIES: CelestialBody[] = [
     preScanHints: ['C', 'S', 'Fe'],
     scanned: false,
     minableElements: solMinable('C', 'S', 'Fe'),
-    landingDuration: 45,
   },
   {
     id: 'earth',
@@ -131,7 +129,6 @@ export const SOL_BODIES: CelestialBody[] = [
     preScanHints: ['H', 'O', 'Fe', 'Si', 'Al'],
     scanned: false,
     minableElements: solMinable('H', 'O', 'Fe', 'Si', 'Al'),
-    landingDuration: 20,
   },
   {
     id: 'moon',
@@ -142,7 +139,6 @@ export const SOL_BODIES: CelestialBody[] = [
     preScanHints: ['Si', 'Fe', 'Al', 'Ca', 'Ti'],
     scanned: false,
     minableElements: solMinable('Si', 'Fe', 'Al', 'Ca', 'Ti'),
-    landingDuration: 10,
   },
   {
     id: 'mars',
@@ -152,7 +148,6 @@ export const SOL_BODIES: CelestialBody[] = [
     preScanHints: ['Fe', 'Si', 'Mg', 'Al', 'Ca'],
     scanned: false,
     minableElements: solMinable('Fe', 'Si', 'Mg', 'Al', 'Ca'),
-    landingDuration: 20,
   },
 ];
 
@@ -172,5 +167,4 @@ export interface CelestialBody {
   preScanHints: string[]; // element symbols likely minable here
   scanned: boolean;
   minableElements: { symbol: string; extractionDuration: number }[];
-  landingDuration: number; // seconds
 }

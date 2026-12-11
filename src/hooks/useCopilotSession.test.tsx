@@ -48,13 +48,17 @@ describe('useCopilotSession', () => {
     prefs.saveConfirmations.mockResolvedValue(undefined);
   });
 
-  it('starts empty, then holds a pending proposal without dispatching', () => {
+  it('starts with a time-aware greeting, then holds a pending proposal without dispatching', () => {
     const { result, dispatch } = setup(ROUTED);
-    expect(result.current.messages).toEqual([]);
     expect(result.current.pendingMessageId).toBeNull();
+    expect(result.current.messages).toHaveLength(1);
+    expect(result.current.messages[0]).toMatchObject({ role: 'copilot' });
+    expect(result.current.messages[0]?.text).toMatch(
+      /^Good (?:morning|afternoon|evening|night)\. StarBot online\./
+    );
     act(() => result.current.onSend('clear route'));
-    expect(result.current.messages).toHaveLength(2);
-    expect(result.current.pendingMessageId).toBe(1);
+    expect(result.current.messages).toHaveLength(3);
+    expect(result.current.pendingMessageId).toBe(2);
     expect(dispatch).not.toHaveBeenCalled();
   });
 
@@ -88,14 +92,17 @@ describe('useCopilotSession', () => {
     const { result, rerender } = setup();
     act(() => result.current.onSend('status'));
     rerender({ state: buildCopilotState({ credits: 5 }) });
-    expect(result.current.messages).toHaveLength(2);
+    expect(result.current.messages).toHaveLength(3);
   });
 
   it('clears the history and the pending proposal when the run seed changes', () => {
     const { result, rerender } = setup();
     act(() => result.current.onSend('status'));
     rerender({ state: { ...buildCopilotState(), originalSeed: 'a-new-run' } });
-    expect(result.current.messages).toEqual([]);
+    expect(result.current.messages).toHaveLength(1);
+    expect(result.current.messages[0]?.text).toMatch(
+      /^Good (?:morning|afternoon|evening|night)\. StarBot online\./
+    );
     expect(result.current.pendingMessageId).toBeNull();
   });
 
@@ -143,25 +150,30 @@ describe('useCopilotSession', () => {
     expect(result.current.copyFallbackText).toBeNull();
   });
 
-  it('the Copy chat log button copies without a typed request, and does nothing when empty', async () => {
-    const empty = setup();
-    act(() => empty.result.current.onCopyChatLog());
-    expect(copyMock).not.toHaveBeenCalled();
+  it('the Copy chat log button copies without a typed request, greeting included', async () => {
+    const fresh = setup();
+    act(() => fresh.result.current.onCopyChatLog());
+    expect(copyMock).toHaveBeenCalledTimes(1);
+    expect(copyMock.mock.calls[0]?.[0]).toContain('StarBot online. Type a command');
 
     const { result } = talked();
     act(() => result.current.onCopyChatLog());
-    expect(copyMock).toHaveBeenCalledTimes(1);
+    expect(copyMock).toHaveBeenCalledTimes(2);
     await act(async () => {
       await Promise.resolve();
     });
     expect(result.current.messages.at(-1)?.text).toBe('Conversation copied to the clipboard.');
   });
 
-  it('copying an empty conversation in chat copies nothing', () => {
+  it('copying in chat copies the opening greeting before anything else is said', async () => {
     const { result } = setup();
     act(() => result.current.onSend('Copy this chat.'));
-    expect(copyMock).not.toHaveBeenCalled();
-    expect(result.current.messages.at(-1)?.text).toContain('nothing to copy yet');
+    expect(copyMock).toHaveBeenCalledTimes(1);
+    expect(copyMock.mock.calls[0]?.[0]).toContain('StarBot online. Type a command');
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.messages.at(-1)?.text).toBe('Conversation copied to the clipboard.');
   });
 
   it('export --file downloads copilot-log-<seed>.txt', () => {
@@ -207,7 +219,10 @@ describe('useCopilotSession', () => {
       const { result, rerender } = setup(ROUTED);
       act(() => result.current.onSend('disable confirmation'));
       rerender({ state: { ...ROUTED, originalSeed: 'a-new-run' } });
-      expect(result.current.messages).toEqual([]);
+      expect(result.current.messages).toHaveLength(1);
+      expect(result.current.messages[0]?.text).toMatch(
+        /^Good (?:morning|afternoon|evening|night)\. StarBot online\./
+      );
       act(() => result.current.onSend('clear route'));
       expect(result.current.pendingMessageId).toBeNull();
     });

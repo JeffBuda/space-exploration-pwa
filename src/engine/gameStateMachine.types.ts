@@ -38,7 +38,6 @@ export type GamePhase =
   | 'IN_TRANSIT'
   | 'PIRATE_LOSS'
   | 'ORBITING_BODY'
-  | 'LANDING_APPROACH'
   | 'MINIGAME'
   | 'LANDED_MINING'
   | 'CODEX_VICTORY';
@@ -68,8 +67,6 @@ export interface CelestialBody {
   readonly resourceHints: readonly string[];
   /** Empty [] on barren or Unsafe bodies. */
   readonly minableElements: readonly string[];
-  /** Seconds required to land on this body. */
-  readonly landingDuration: number;
 }
 
 // ── Spaceport contracts (Job Board) ──────────────────────────────────────────
@@ -182,8 +179,6 @@ export interface GameState {
   elapsedSeconds: number;
 
   // ── Timer state for centralized tick ──────────────────────────────────────
-  /** Seconds remaining on landing descent (LANDING_APPROACH phase). */
-  descentRemainingSeconds: number;
   /** Seconds remaining on orbiting scan (ORBITING_BODY phase). */
   scanRemainingSeconds: number;
   /** Arcade minigames: attempt counters, the active run's seeded key, the latest assist roll. */
@@ -270,7 +265,6 @@ export type GameAction =
   | { type: 'START_OR_ADVANCE_SCAN'; payload: { bodyId: string } }
   | { type: 'APPROACH_LANDING' }
   | { type: 'BACK_TO_SYSTEM' }
-  | { type: 'ADVANCE_LANDING' }
   | { type: 'ABORT_LANDING' }
   | { type: 'SELECT_MINING_ELEMENT'; payload: { elementSymbol: string } }
   | {
