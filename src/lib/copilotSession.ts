@@ -23,8 +23,9 @@ import type {
 } from './copilotTypes';
 import { normalizeCopilotInput, type NormalizedInput } from './copilotNormalization';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
-import { isAnswerableNow } from './copilotReadOnly';
-import { EMPTY_CONVERSATION_CONTEXT, forgetOptions } from './copilotConversation';
+import { isAnswerableNow, isImmediatelyAnsweredContract } from './copilotReadOnly';
+import { EMPTY_CONVERSATION_CONTEXT, forgetOptions, liveContractList } from './copilotConversation';
+import type { ContractListOrder } from './copilotContractIntents';
 import { planCompoundRequest } from './copilotCompound';
 import { compoundStep } from './copilotCompoundStep';
 import { adviceStep, NO_ADVISOR } from './copilotAdviceStep';
@@ -234,7 +235,11 @@ function runText(
   if (!onboarding && normalized.speechAct !== 'COMMAND' && normalized.speechAct !== 'UNKNOWN') {
     return speechActStep(session, input, text, normalized, state, nowMs, advisor);
   }
-  const proposal = parseCopilotCommand(normalized.normalized, state);
+  const proposal = parseCopilotCommand(
+    normalized.normalized,
+    state,
+    contractOrderOf(session, state)
+  );
   return parsedStep(session, input, text, proposal, false, state, nowMs, advisor);
 }
 
@@ -249,7 +254,11 @@ function speechActStep(
   advisor: CopilotAdvisor
 ): CopilotStep {
   if (normalized.speechAct === 'QUESTION') {
-    const proposal = parseCopilotCommand(normalized.normalized, state);
+    const proposal = parseCopilotCommand(
+      normalized.normalized,
+      state,
+      contractOrderOf(session, state)
+    );
     if (proposal && isAnswerableNow(proposal, state)) {
       return parsedStep(session, input, text, proposal, true, state, nowMs, advisor);
     }
@@ -269,6 +278,18 @@ function speechActStep(
   );
 }
 
+/** The contract lists shown earlier in this scope, for index follow-ups. */
+function contractOrderOf(session: CopilotSession, state: GameState): ContractListOrder | null {
+  const memory = liveContractList(session.context, state);
+  return memory === null
+    ? null
+    : {
+        availableIds: memory.availableIds,
+        activeIds: memory.activeIds,
+        lastKind: memory.lastKind,
+      };
+}
+
 /** Remember what the line named, then answer it, propose it, or refuse it. */
 function parsedStep(
   session: CopilotSession,
@@ -280,7 +301,10 @@ function parsedStep(
   nowMs: number,
   advisor: CopilotAdvisor
 ): CopilotStep {
-  const learned = rememberParse(session, text, proposal?.options ?? [], state);
+  const learned = rememberParse(session, text, proposal?.options ?? [], state, {
+    command: proposal?.command ?? null,
+    clarification: proposal?.contractClarification,
+  });
   const interpretation = proposal ? describeProposal(proposal) : undefined;
   const asked = append(learned, { role: 'user', text: input, interpretation }, state, nowMs);
   if (!proposal) {
@@ -299,7 +323,11 @@ function parsedStep(
   if (proposal.command.kind === 'advice') {
     return adviceStep(asked, text, proposal.command, state, nowMs, advisor);
   }
-  if (answersQuestion || isOnboardingCommand(proposal.command)) {
+  if (
+    answersQuestion ||
+    isOnboardingCommand(proposal.command) ||
+    isImmediatelyAnsweredContract(proposal.command)
+  ) {
     return answerNow(asked, text, proposal.command, state, nowMs);
   }
   const offer = { command: proposal.command, summary: proposal.summary, note: proposal.note };

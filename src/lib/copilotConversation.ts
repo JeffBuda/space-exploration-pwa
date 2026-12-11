@@ -9,6 +9,8 @@ import { ELEMENTS } from '@/lib/elements';
 import { lookup } from '@/lib/records';
 import type { EntityType, ExtractedEntity } from './copilotEntityExtractor';
 import type {
+  ContractClarification,
+  ContractListMemory,
   ConversationContext,
   ConversationEntity,
   ConversationOption,
@@ -31,6 +33,8 @@ export const EMPTY_CONVERSATION_CONTEXT: ConversationContext = {
   lastCandidateList: [],
   lastTurn: null,
   lastAdvice: null,
+  contractList: null,
+  contractClarification: null,
   scope: null,
 };
 
@@ -77,7 +81,14 @@ function referableOf(entity: ExtractedEntity, state: GameState): ConversationEnt
 /** Drop what was recorded in another state, before anything new is stored. */
 function forgetStale(context: ConversationContext, state: GameState): ConversationContext {
   if (isCurrent(context, state)) return context;
-  return { ...context, lastEntities: [], lastCandidateList: [], scope: null };
+  return {
+    ...context,
+    lastEntities: [],
+    lastCandidateList: [],
+    contractList: null,
+    contractClarification: null,
+    scope: null,
+  };
 }
 
 /** The entities a follow-up may point at, if the state they were named in is still current. */
@@ -129,9 +140,64 @@ export function rememberTurn(context: ConversationContext, turn: LastTurn): Conv
   return { ...context, lastTurn: turn };
 }
 
-/** The option list lasts for one turn. Only a reference that picks from it keeps it. */
+/** The option list lasts one turn. A contract clarification survives until the next parse supersedes it. */
 export function forgetOptions(context: ConversationContext): ConversationContext {
   return { ...context, lastCandidateList: [] };
+}
+
+/** Store the contract lists as last displayed, replacing any earlier board. */
+export function rememberContractList(
+  context: ConversationContext,
+  list: Omit<ContractListMemory, 'scope'>,
+  state: GameState
+): ConversationContext {
+  return {
+    ...forgetStale(context, state),
+    contractList: { ...list, scope: scopeOf(state) },
+    contractClarification: null,
+    scope: scopeOf(state),
+  };
+}
+
+/** Store a "which contract?" question so the next bare pick can answer it. */
+export function rememberContractClarification(
+  context: ConversationContext,
+  clarification: Omit<ContractClarification, 'scope'>,
+  state: GameState
+): ConversationContext {
+  return {
+    ...forgetStale(context, state),
+    contractClarification: { ...clarification, scope: scopeOf(state) },
+    scope: scopeOf(state),
+  };
+}
+
+/** The displayed contract lists, only while phase and place still match. */
+export function liveContractList(
+  context: ConversationContext,
+  state: GameState
+): ContractListMemory | null {
+  const { contractList } = context;
+  if (contractList === null) return null;
+  const now = scopeOf(state);
+  const current =
+    contractList.scope.gamePhase === now.gamePhase &&
+    contractList.scope.locationId === now.locationId;
+  return current ? contractList : null;
+}
+
+/** The outstanding contract clarification, only in the state that asked it. */
+export function liveContractClarification(
+  context: ConversationContext,
+  state: GameState
+): ContractClarification | null {
+  const { contractClarification } = context;
+  if (contractClarification === null) return null;
+  const now = scopeOf(state);
+  const current =
+    contractClarification.scope.gamePhase === now.gamePhase &&
+    contractClarification.scope.locationId === now.locationId;
+  return current ? contractClarification : null;
 }
 
 /** A target a name could mean, before the clause is re-run with it. */

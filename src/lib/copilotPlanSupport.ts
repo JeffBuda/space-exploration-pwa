@@ -4,10 +4,17 @@
  * plan's actions (the reducer is pure, so previewing never touches live state).
  */
 import { lookup } from '@/lib/records';
-import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
+import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { FEATURE_REGISTRY } from '@/lib/featureFlags';
 import type { CopilotPlan, CopilotReply } from './copilotTypes';
 import { gameReducer } from '@/game/gameReducer';
+
+/** Screens docked at a spaceport (concourse, market, job board). */
+export const SPACEPORT_PHASES: ReadonlySet<GamePhase> = new Set([
+  'SPACEPORT_WELCOME',
+  'SPACEPORT_MARKET',
+  'SPACEPORT_JOB_BOARD',
+]);
 
 export function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? '' : 's'}`;

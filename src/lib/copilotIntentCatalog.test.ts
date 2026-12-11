@@ -24,6 +24,14 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   ...VERB_PHRASES.map(([, kind]) => kind),
   // `buy_probe` is constructed by the trade resolver for probe purchases; no verb lists it.
   'buy_probe',
+  // Contract kinds are constructed by the contract detector, not the verb catalog.
+  'contracts_available',
+  'contracts_active',
+  'contract_info',
+  'contract_accept',
+  'contract_complete',
+  'contract_accept_check',
+  'contract_complete_check',
 ]);
 
 const READ_ONLY_IDS = [

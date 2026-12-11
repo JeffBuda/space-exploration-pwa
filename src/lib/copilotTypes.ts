@@ -40,7 +40,45 @@ export type FlightCommand =
     };
 
 /** Topics the "how do I…" guidance can answer. `next` is the generic "what should I do". */
-export type HowToTopic = 'scan' | 'mine' | 'warp' | 'trade' | 'route' | 'next';
+export type HowToTopic = 'scan' | 'mine' | 'warp' | 'trade' | 'route' | 'contracts' | 'next';
+
+/** Spaceport contract (Job Board) filter for a search over the port listings. */
+export interface ContractFilter {
+  readonly kind?: 'passenger' | 'element_supply';
+  readonly destinationSystemId?: string;
+  readonly maxHops?: number;
+  readonly distanceTier?: 'local' | 'mid_range' | 'epic';
+  readonly elementSymbol?: string;
+  readonly minPayout?: number;
+  readonly maxDeposit?: number;
+  readonly affordableOnly?: boolean;
+  readonly noDeadlineOnly?: boolean;
+  readonly maxTimeLimitSeconds?: number;
+}
+
+/** Deterministic ordering for a contract listing. */
+export interface ContractSort {
+  readonly key: 'payout' | 'deposit' | 'hops' | 'deadline';
+  readonly direction: 'asc' | 'desc';
+}
+
+/** Spaceport contract commands: read-only lists/checks plus accept and turn-in. */
+export type ContractCommand =
+  | {
+      readonly kind: 'contracts_available';
+      readonly filter?: ContractFilter;
+      readonly sort?: ContractSort;
+    }
+  | { readonly kind: 'contracts_active' }
+  | {
+      readonly kind: 'contract_info';
+      readonly contractId: string;
+      readonly source: 'available' | 'active';
+    }
+  | { readonly kind: 'contract_accept'; readonly contractId: string }
+  | { readonly kind: 'contract_complete'; readonly contractId: string }
+  | { readonly kind: 'contract_accept_check'; readonly contractId: string }
+  | { readonly kind: 'contract_complete_check'; readonly contractId: string };
 
 /**
  * Onboarding questions: StarBot's identity, the win condition, the live location and
@@ -78,8 +116,46 @@ export interface CopilotAdvisor {
   readonly getNextHint: (state: Readonly<GameState>, level: HintLevel) => CopilotHint | null;
 }
 
+export interface ExtractedEntity {
+  readonly type: EntityType;
+  /** The text exactly as typed. */
+  readonly rawText: string;
+  readonly normalizedText: string;
+  readonly value: string | number;
+  /** Canonical id the engine can use (system id, element symbol, body id…). */
+  readonly canonicalId?: string;
+  readonly start: number;
+  readonly end: number;
+  /** How the mention was resolved. */
+  readonly matchedBy: 'exact' | 'prefix' | 'fuzzy' | 'alias' | 'number';
+}
+
+export interface EntityExtractionResult {
+  readonly entities: ExtractedEntity[];
+  /** Mentions that look like entities but could not be resolved. */
+  readonly unresolvedMentions: {
+    readonly type: EntityType;
+    readonly rawText: string;
+    readonly start: number;
+    readonly end: number;
+  }[];
+  /** Mentions that matched several candidates or several categories and need disambiguation. */
+  readonly ambiguities: {
+    readonly type: EntityType;
+    readonly rawText: string;
+    readonly candidateIds: readonly string[];
+  }[];
+}
+
+/** A contract pick still outstanding ("which contract?"), answered by a bare reply. */
+export interface ContractClarificationDraft {
+  readonly action: 'accept' | 'complete' | 'info';
+  readonly ids: readonly string[];
+}
+
 /** A fully resolved command: every target is already an id/symbol in scope. */
-export type CopilotCommand = RouteCommand | InfoCommand | FlightCommand | OnboardingCommand;
+export type CopilotCommand =
+  RouteCommand | InfoCommand | FlightCommand | OnboardingCommand | ContractCommand;
 
 /** A labelled row of a telemetry card. */
 export interface CopilotCardRow {
@@ -115,6 +191,60 @@ export interface CopilotPlan {
   readonly actions: readonly GameAction[];
   readonly effect: CopilotEffect | null;
   readonly reply: CopilotReply;
+}
+
+export type EntityType = 'system' | 'body' | 'element' | 'quantity' | 'direction' | 'probe_tier';
+
+export interface ExtractedEntity {
+  readonly type: EntityType;
+  /** The text exactly as typed. */
+  readonly rawText: string;
+  readonly normalizedText: string;
+  readonly value: string | number;
+  /** Canonical id the engine can use (system id, element symbol, body id…). */
+  readonly canonicalId?: string;
+  readonly start: number;
+  readonly end: number;
+  /** How the mention was resolved. */
+  readonly matchedBy: 'exact' | 'prefix' | 'fuzzy' | 'alias' | 'number';
+}
+
+export interface EntityExtractionResult {
+  readonly entities: ExtractedEntity[];
+  /** Mentions that look like entities but could not be resolved. */
+  readonly unresolvedMentions: {
+    readonly type: EntityType;
+    readonly rawText: string;
+    readonly start: number;
+    readonly end: number;
+  }[];
+  /** Mentions that matched several candidates or several categories and need disambiguation. */
+  readonly ambiguities: {
+    readonly type: EntityType;
+    readonly rawText: string;
+    readonly candidateIds: readonly string[];
+  }[];
+}
+
+/** A recognized command (or a recognized verb whose argument failed) awaiting confirmation. */
+export interface ParsedCopilotProposal {
+  /** The resolved command; null when the verb was found but its target could not be resolved. */
+  readonly command: CopilotCommand | null;
+  /** The clause of the input the command was found in. */
+  readonly clause: string;
+  /** Human-readable interpretation the player is asked to confirm. Empty when `command` is null. */
+  readonly summary: string;
+  /** Why the command cannot run right now (unknown target, wrong phase, not enough Energy…). */
+  readonly rejection: string | null;
+  /** Lightweight auto-correction note when a typo was matched to a known name, else null. */
+  readonly note: string | null;
+  /** Entities extracted from the clause, independent of where the verb sits. */
+  readonly entities: readonly ExtractedEntity[];
+  /** The choices of a name that matched several targets, each one re-running this clause. */
+  readonly options: readonly ConversationOption[];
+
+  /** A contract pick still outstanding ("which contract?"), answered by a bare reply. */
+  readonly contractClarification?: ContractClarificationDraft;
 }
 
 export type ConfirmationStatus =
@@ -183,11 +313,32 @@ export interface ConversationScope {
   readonly locationId: string;
 }
 
+/** The contract listings last shown in chat, in display order, for index follow-ups. */
+export interface ContractListMemory {
+  readonly availableIds: readonly string[];
+  readonly activeIds: readonly string[];
+  /** Which list the player saw last ('available' board or 'active' hold). */
+  readonly lastKind: 'available' | 'active';
+  readonly scope: ConversationScope;
+}
+
+/** A contract question waiting for a numbered or named pick. */
+export interface ContractClarification {
+  readonly action: 'accept' | 'complete' | 'info';
+  /** Candidate contract ids, in the order they were listed in the question. */
+  readonly ids: readonly string[];
+  readonly scope: ConversationScope;
+}
+
 export interface ConversationContext {
   readonly lastEntities: readonly ConversationEntity[];
   readonly lastCandidateList: readonly ConversationOption[];
   readonly lastTurn: LastTurn | null;
   readonly lastAdvice: LastAdvice | null;
+  /** The most recent contract list shown, for "accept contract 1" index resolution. */
+  readonly contractList: ContractListMemory | null;
+  /** A pending contract clarification ("which contract?"), answered by a bare pick. */
+  readonly contractClarification: ContractClarification | null;
   /** The game state that the two lists were recorded in. They are stale once it changes. */
   readonly scope: ConversationScope | null;
 }

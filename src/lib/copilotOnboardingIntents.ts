@@ -20,7 +20,7 @@ const LOCATION_QUESTION =
   /where am i|where are we|current location|what(?:'s| is) (?:my|our|the current) location|what system (?:is this|am i in|are we in|is here)/;
 
 const HOWTO_QUESTION =
-  /how (?:do|can|should) (?:i|we)\b|how to\b|how does (?:this|it) work|what should i do|what do i do|what now|what'?s next|what next|next step|where do i start|get started/;
+  /how (?:do|can|should) (?:i|we)\b|how to\b|how does (?:this|it) work|how do (?:contracts?|they) work|what should i do|what do i do|what now|what'?s next|what next|next step|where do i start|get started/;
 
 /** "I'm stuck", "give me a hint": a request for a nudge that grows when it is repeated. */
 const HINT_REQUEST =
@@ -32,6 +32,7 @@ const NEXT_MOVE_REQUEST =
 
 /** First matching topic wins; `next` is used when the question names no action. */
 const TOPIC_WORDS: readonly (readonly [HowToTopic, RegExp])[] = [
+  ['contracts', /\bcontracts?\b|\bjob board\b/],
   ['scan', /\bscan(?:s|ning)?\b/],
   ['mine', /\b(?:mine|mining|extract|extraction|harvest)\b/],
   ['trade', /\b(?:trade|trading|buy|sell|market|shop|profit)\b/],

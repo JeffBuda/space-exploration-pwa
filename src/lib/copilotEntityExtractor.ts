@@ -28,41 +28,11 @@ import {
   PROBE_TIERS,
   VERB_PHRASES,
 } from './copilotVocabulary';
+import type { EntityExtractionResult, EntityType, ExtractedEntity } from './copilotTypes';
 
-export type EntityType = 'system' | 'body' | 'element' | 'quantity' | 'direction' | 'probe_tier';
+export type { EntityExtractionResult, EntityType, ExtractedEntity };
 
 type ScopedEntityType = Extract<EntityType, 'system' | 'body' | 'element'>;
-
-export interface ExtractedEntity {
-  readonly type: EntityType;
-  /** The text exactly as typed. */
-  readonly rawText: string;
-  readonly normalizedText: string;
-  readonly value: string | number;
-  /** Canonical id the engine can use (system id, element symbol, body id…). */
-  readonly canonicalId?: string;
-  readonly start: number;
-  readonly end: number;
-  /** How the mention was resolved. */
-  readonly matchedBy: 'exact' | 'prefix' | 'fuzzy' | 'alias' | 'number';
-}
-
-export interface EntityExtractionResult {
-  readonly entities: ExtractedEntity[];
-  /** Mentions that look like entities but could not be resolved. */
-  readonly unresolvedMentions: {
-    readonly type: EntityType;
-    readonly rawText: string;
-    readonly start: number;
-    readonly end: number;
-  }[];
-  /** Mentions that matched several candidates or several categories and need disambiguation. */
-  readonly ambiguities: {
-    readonly type: EntityType;
-    readonly rawText: string;
-    readonly candidateIds: readonly string[];
-  }[];
-}
 
 interface Token {
   readonly text: string;
