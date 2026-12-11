@@ -23,7 +23,6 @@ import { renderInstallGate, renderStarTravel, renderShellScreen } from '@/app/re
 import { renderWelcomeBackPanel } from '@/app/renderWelcomeBack';
 import { renderDiscoveryReveal } from '@/app/renderDiscoveryReveal';
 import { useContractsShell } from '@/app/useContractsShell';
-import { contractSuggestions } from '@/lib/copilotContractPlanner';
 
 // ── Root shell router ────────────────────────────────────────────────────────
 
@@ -141,7 +140,6 @@ export const App = () => {
     chat: {
       ...copilot,
       onViewOnMap: openStarChart,
-      quickCommands: ['status', 'where', 'cargo', 'help', ...contractSuggestions(state)],
     },
   };
 

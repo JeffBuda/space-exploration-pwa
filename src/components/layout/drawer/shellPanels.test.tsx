@@ -4,7 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { deliveryItem } from '@/test/deliveryItem';
 import { renderShellPanel } from './shellPanels';
 
-const ctx = () => ({ onPanelChange: vi.fn(), onCollapse: vi.fn() });
+const ctx = (keyboardOpen = false) => ({
+  onPanelChange: vi.fn(),
+  onCollapse: vi.fn(),
+  keyboardOpen,
+});
 const ITEM = deliveryItem();
 
 describe('renderShellPanel', () => {
@@ -30,6 +34,14 @@ describe('renderShellPanel', () => {
     expect(screen.getByRole('log', { name: 'StarBot conversation' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'Log' }));
     expect(context.onPanelChange).toHaveBeenCalledWith('log');
+  });
+
+  it('Comms hides the StarBot/Log toggle while the keyboard is up', () => {
+    render(renderShellPanel('chat', {}, ctx(true)));
+    expect(screen.queryByRole('radio', { name: 'StarBot' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Log' })).not.toBeInTheDocument();
+    expect(screen.getByRole('log', { name: 'StarBot conversation' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Message to StarBot' })).toBeInTheDocument();
   });
 
   it('Comms shows the Log when it is the current panel', () => {

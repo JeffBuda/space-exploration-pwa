@@ -188,19 +188,23 @@ describe('input bar', () => {
     expect(onSend).toHaveBeenCalledWith('status');
   });
 
-  it('quick-command chips send their command', async () => {
-    const { onSend } = setup();
-    const chips = screen.getByLabelText('Quick commands');
-    for (const chip of within(chips).getAllByRole('button')) {
-      expect(chip).toHaveClass('min-h-[44px]');
-    }
-    await userEvent.click(within(chips).getByRole('button', { name: 'help' }));
-    expect(onSend).toHaveBeenCalledWith('help');
+  it('renders no quick-command chips — the input bar is only Send and Copy', () => {
+    setup();
+    expect(screen.queryByLabelText('Quick commands')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'status' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'where' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'cargo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'help' })).not.toBeInTheDocument();
   });
 
-  it('accepts custom quick commands', () => {
-    setup({ quickCommands: ['scan'] });
-    expect(within(screen.getByLabelText('Quick commands')).getAllByRole('button')).toHaveLength(1);
+  it('keeps commands lowercase-friendly: no autocapitalize/autocorrect, Send return key', () => {
+    setup();
+    const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
+    expect(input).toHaveAttribute('autocapitalize', 'none');
+    expect(input).toHaveAttribute('autocorrect', 'off');
+    expect(input).toHaveAttribute('autocomplete', 'off');
+    expect(input).toHaveAttribute('enterkeyhint', 'send');
+    expect(input).toHaveAttribute('spellcheck', 'false');
   });
 });
 

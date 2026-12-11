@@ -8,6 +8,8 @@ import { ScrollRegion } from '@/components/ui/ScrollRegion';
 
 interface ScreenStatusBarSlotProps {
   showStatusBar: boolean;
+  /** Soft keyboard up: no HUD row at all (not even the menu-only slim row). */
+  keyboardOpen?: boolean;
   displaySystemName: string;
   credits: number;
   energy: number;
@@ -18,6 +20,7 @@ interface ScreenStatusBarSlotProps {
 }
 
 export function ScreenStatusBarSlot({
+  keyboardOpen,
   showStatusBar,
   displaySystemName,
   credits,
@@ -26,6 +29,7 @@ export function ScreenStatusBarSlot({
   hudStats,
   menu,
 }: ScreenStatusBarSlotProps) {
+  if (keyboardOpen) return null;
   if (!showStatusBar) {
     // No HUD (pre-game gate): the `⋯` menu keeps its own slim row so Game stays reachable.
     return menu ? (
@@ -72,6 +76,8 @@ function ScreenMain({ children, covered }: ScreenMainProps) {
 interface ScreenColumnProps extends HelpSlotProps {
   children: ReactNode;
   covered: boolean;
+  /** Soft keyboard up: the reserved tab-bar spacer collapses with the tab bar. */
+  keyboardOpen?: boolean;
   actionDock?: ReactNode;
   /** The overlay drawer (collapsed tab bar + sheet). */
   drawer: ReactNode;
@@ -84,6 +90,7 @@ interface ScreenColumnProps extends HelpSlotProps {
 export function ScreenColumn({
   children,
   covered,
+  keyboardOpen,
   nextStrip,
   helpAlert,
   actionDock,
@@ -103,11 +110,13 @@ export function ScreenColumn({
         </div>
       ) : null}
       {/* Reserves the collapsed tab bar so the overlay drawer never covers the dock at rest. */}
-      <div
-        aria-hidden="true"
-        data-testid="drawer-dock-spacer"
-        className={cn('shrink-0', DRAWER_BAR_HEIGHT_CLASS)}
-      />
+      {keyboardOpen ? null : (
+        <div
+          aria-hidden="true"
+          data-testid="drawer-dock-spacer"
+          className={cn('shrink-0', DRAWER_BAR_HEIGHT_CLASS)}
+        />
+      )}
       {drawer}
     </div>
   );

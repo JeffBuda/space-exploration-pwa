@@ -287,19 +287,6 @@ export function displayedContractIds(
   return null;
 }
 
-/** Contextual chat suggestions: contracts only where they can be acted on. */
-export function contractSuggestions(state: GameState): readonly string[] {
-  if (SPACEPORT_PHASES.has(state.gamePhase)) {
-    return state.gamePhase === 'SPACEPORT_JOB_BOARD'
-      ? ['list contracts', 'show my contracts', 'sort contracts by payout']
-      : ['list contracts', 'show my contracts'];
-  }
-  const ready = state.activeContracts.some(
-    (contract) => getDeliveryBlocker(state, contract) === null
-  );
-  return ready ? ['complete delivery'] : [];
-}
-
 /** How contracts work, for the "how do contracts work?" question. */
 export function contractsHowToText(state: GameState): string {
   return (
