@@ -3,7 +3,7 @@
  * recognize, the plan a command resolves to against the current game state, and
  * the reply shown in chat. Pure types — no runtime code.
  */
-import type { GameAction, GamePhase } from '@/engine/gameStateMachine.types';
+import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 
 /** Nav-map route and telemetry commands. */
@@ -48,7 +48,35 @@ export type HowToTopic = 'scan' | 'mine' | 'warp' | 'trade' | 'route' | 'next';
  */
 export type OnboardingCommand =
   | { readonly kind: 'identity' | 'win' | 'location' }
-  | { readonly kind: 'howto'; readonly topic: HowToTopic };
+  | { readonly kind: 'howto'; readonly topic: HowToTopic }
+  | { readonly kind: 'advice'; readonly ask: AdviceAsk };
+
+/**
+ * How a player asked for advice. `hint` ("I'm stuck", "give me a hint") starts gentle and
+ * grows more specific when asked again; `next` ("what should I do next?") asks for the move.
+ */
+export type AdviceAsk = 'hint' | 'next';
+
+/** From a broad direction to a concrete move the player can say. */
+export type HintLevel = 'gentle' | 'specific' | 'explicit';
+
+/** One piece of advice. `topic` names what it is about, so a repeat can tell it is the same. */
+export interface CopilotHint {
+  readonly topic: string;
+  readonly level: HintLevel;
+  readonly text: string;
+  readonly rationale?: string;
+  /** A phrase the player could type. The chat checks it with the parser before offering it. */
+  readonly suggestedUtterance?: string;
+}
+
+/**
+ * Read-only advice for the live state. It returns text and never an engine action, and it
+ * names only what the player has discovered. `null` means it has no useful advice.
+ */
+export interface CopilotAdvisor {
+  readonly getNextHint: (state: Readonly<GameState>, level: HintLevel) => CopilotHint | null;
+}
 
 /** A fully resolved command: every target is already an id/symbol in scope. */
 export type CopilotCommand = RouteCommand | InfoCommand | FlightCommand | OnboardingCommand;
@@ -144,6 +172,12 @@ export interface ConversationOption extends ConversationEntity {
 export type LastTurn =
   { readonly kind: 'read'; readonly text: string } | { readonly kind: 'change' };
 
+/** The last advice given, so asking for a hint again about the same thing goes one level deeper. */
+export interface LastAdvice {
+  readonly topic: string;
+  readonly level: HintLevel;
+}
+
 export interface ConversationScope {
   readonly gamePhase: GamePhase;
   readonly locationId: string;
@@ -153,6 +187,7 @@ export interface ConversationContext {
   readonly lastEntities: readonly ConversationEntity[];
   readonly lastCandidateList: readonly ConversationOption[];
   readonly lastTurn: LastTurn | null;
+  readonly lastAdvice: LastAdvice | null;
   /** The game state that the two lists were recorded in. They are stale once it changes. */
   readonly scope: ConversationScope | null;
 }

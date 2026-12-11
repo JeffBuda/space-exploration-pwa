@@ -15,6 +15,7 @@ import { copilotLogFileName } from '@/lib/copilotInfoPlanner';
 import { downloadTextFile } from '@/lib/downloadFile';
 import { copyTextToClipboard } from '@/lib/logStorage';
 import { secureRandomUnit } from '@/lib/secureRandom';
+import { COPILOT_ADVISOR } from '@/starbot';
 
 const COPY_SUCCESS = 'Conversation copied to the clipboard.';
 const COPY_FAILURE =
@@ -92,7 +93,8 @@ export function useCopilotSession(state: GameState, dispatch: GameDispatch): Cop
   return {
     messages: session.messages,
     pendingMessageId: session.pending?.messageId ?? null,
-    onSend: (text) => run(submitCopilotInput(session, text, state, Date.now(), secureRandomUnit)),
+    onSend: (text) =>
+      run(submitCopilotInput(session, text, state, Date.now(), secureRandomUnit, COPILOT_ADVISOR)),
     onConfirm: () => run(confirmPending(session, state, Date.now())),
     onCancel: () => run(cancelPending(session, state, Date.now())),
     onCopyChatLog: () => {

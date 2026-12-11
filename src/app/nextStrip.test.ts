@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { walk } from '@/test/autopilotWalk';
-import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
+import type { GameState } from '@/engine/gameStateMachine';
 import type { GameAction } from '@/engine/gameStateMachine.types';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import { nextObjective, type Objective } from '@/playkit/autopilot/objective';
@@ -9,7 +9,6 @@ import {
   resolveAwayNextStrip,
   resolveNextStrip,
   resolveStripTap,
-  visibleObjective,
   type StripHandlers,
 } from './nextStrip';
 import { gameReducer } from '@/game/gameReducer';
@@ -194,32 +193,5 @@ describe('Next strip taps', () => {
     resolveNextStrip(state, handlers)?.onPress?.();
     expect(handlers.openPanel).toHaveBeenCalledTimes(1);
     expect(handlers.dispatched).toEqual([]);
-  });
-});
-
-describe('visibleObjective (fog of war)', () => {
-  it('lists only elements found on scanned bodies at the destination', () => {
-    const base = createInitialGameState('next-strip-fog');
-    const [nodeId, bodies] = Object.entries(base.universeBodies).find(([, list]) =>
-      list.some((b) => b.minableElements.length > 0)
-    ) ?? ['', []];
-    const body = bodies.find((b) => b.minableElements.length > 0);
-    const symbol = body?.minableElements[0] ?? 'H';
-    const objective: Objective = {
-      kind: 'TRAVEL_TO',
-      nodeId,
-      reason: 'CODEX_HINT',
-      newSymbols: [symbol, 'Zz'],
-      energyCost: 1,
-    };
-    expect(visibleObjective(base, objective)).toMatchObject({ newSymbols: [] });
-    const scanned = { ...base, scannedBodyIds: [...base.scannedBodyIds, body?.id ?? ''] };
-    expect(visibleObjective(scanned, objective)).toMatchObject({ newSymbols: [symbol] });
-  });
-
-  it('leaves non-travel objectives untouched', () => {
-    const base = createInitialGameState('next-strip-fog-other');
-    const objective: Objective = { kind: 'SCAN_SYSTEM' };
-    expect(visibleObjective(base, objective)).toBe(objective);
   });
 });

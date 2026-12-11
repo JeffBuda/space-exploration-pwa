@@ -15,6 +15,7 @@ const ONBOARDING_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'win',
   'location',
   'howto',
+  'advice',
 ]);
 
 /** True for the read-only onboarding questions, which skip the confirmation step. */
@@ -145,8 +146,13 @@ const TOPIC_TEXT: Record<Exclude<HowToTopic, 'next'>, (state: GameState) => stri
   warp: warpText,
 };
 
+/** The screen-by-screen next step, for when no advisor can read the game any deeper. */
+export function screenNextStepText(state: GameState): string {
+  return `You are on the ${phaseLabel(state)} screen. ${nextStepText(state)}`;
+}
+
 function howToText(state: GameState, topic: HowToTopic): string {
-  if (topic === 'next') return `You are on the ${phaseLabel(state)} screen. ${nextStepText(state)}`;
+  if (topic === 'next') return screenNextStepText(state);
   return TOPIC_TEXT[topic](state);
 }
 
@@ -163,5 +169,7 @@ export function planOnboardingCommand(command: OnboardingCommand, state: GameSta
       return readOnlyPlan(`Guide the next step (${command.topic})`, {
         text: howToText(state, command.topic),
       });
+    case 'advice':
+      return readOnlyPlan('Suggest the next step', { text: screenNextStepText(state) });
   }
 }

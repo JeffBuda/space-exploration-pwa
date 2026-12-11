@@ -4,7 +4,7 @@ import type { ObjectiveStripProps } from '@/components/elements/ObjectiveStrip';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import { knownMapOf } from '@/playkit/autopilot/advisor';
 import { pathTo } from '@/playkit/autopilot/graph';
-import { nextObjective, type Objective } from '@/playkit/autopilot/objective';
+import { nextObjective, visibleObjective, type Objective } from '@/playkit/autopilot/objective';
 import { describeObjective, type ObjectiveNames } from '@/app/objectiveCopy';
 
 /** Where a tap on the Next strip leads. None of these engages warp. */
@@ -47,21 +47,6 @@ function routeActions(state: GameState, nodeId: string): GameAction[] {
 
 function travelTap(state: GameState, nodeId: string): StripTap {
   return { kind: 'PLOT_ROUTE', actions: routeActions(state, nodeId), panel: 'nav' };
-}
-
-/**
- * Fog of war: a travel objective names only the elements found on scanned bodies at its
- * destination. Hints on unscanned bodies are not shown to the player.
- */
-export function visibleObjective(state: GameState, objective: Objective): Objective {
-  if (objective.kind !== 'TRAVEL_TO') return objective;
-  const scannedAtDestination = (state.universeBodies[objective.nodeId] ?? [])
-    .filter((body) => state.scannedBodyIds.includes(body.id))
-    .flatMap((body) => body.minableElements);
-  return {
-    ...objective,
-    newSymbols: objective.newSymbols.filter((symbol) => scannedAtDestination.includes(symbol)),
-  };
 }
 
 /** What tapping the strip does for this objective, or null when the step is done from the dock. */
