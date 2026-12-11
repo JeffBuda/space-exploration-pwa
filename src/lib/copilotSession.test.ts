@@ -67,6 +67,18 @@ describe('proposing', () => {
     expect(lastMessage(session).text).toContain("Sorry, I didn't catch a command.");
   });
 
+  it('answers a bare greeting plainly (no clock injected), with no pending proposal', () => {
+    const { session } = send(EMPTY_COPILOT_SESSION, 'hello there');
+    expect(session.pending).toBeNull();
+    expect(lastMessage(session).text).toMatch(/^Hello\. I'm StarBot/);
+  });
+
+  it('replies with examples when nothing is a command', () => {
+    const { session } = send(EMPTY_COPILOT_SESSION, 'hello there, nice weather');
+    expect(session.pending).toBeNull();
+    expect(lastMessage(session).text).toContain("Sorry, I didn't catch a command.");
+  });
+
   it('refuses a blocked command straight away, without asking to confirm', () => {
     const { session } = send(EMPTY_COPILOT_SESSION, 'warp');
     expect(session.pending).toBeNull();
