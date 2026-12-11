@@ -236,6 +236,15 @@ describe('classify-changes', () => {
       expectDocsOnly(classify(['docs/some-note.md']));
     });
 
+    it('classifies agent-skill trees as documentation-only', () => {
+      expectDocsOnly(classify(['.claude/skills/pr-audit-handoff/SKILL.md']));
+      expectDocsOnly(classify(['.agents/skills/new-minigame/SKILL.md']));
+    });
+
+    it('classifies non-Markdown agent-skill assets as documentation-only', () => {
+      expectDocsOnly(classify(['.agents/skills/some-skill/reference-data.json']));
+    });
+
     it('does not treat scripts/ Markdown as documentation-only (scripts are tooling config)', () => {
       const result = classify(['scripts/some-note.md']);
       expect(result.documentation).toBe(true);

@@ -17,9 +17,13 @@ name: CI
 #   * Engine & Fuzz Tests / UI Component Tests / Diff Coverage:
 #     application source, unit tests or tooling/configuration changes
 #   * Production Build: application source, tooling/configuration or Storybook
-#     changes (Storybook changes must run `build-storybook`)
+#     changes (Storybook changes must run `build-storybook`). Also uploads the
+#     built `dist/` as the `app-dist` artifact for the Browser UAT job.
 #   * Browser UAT & Geometry: application source, E2E test or tooling/config
-#     changes (playwright.config.ts is both)
+#     changes (playwright.config.ts is both). Needs Production Build and
+#     downloads `app-dist` instead of rebuilding; sharded 4 ways across
+#     runners (`--shard=n/4`), so its check names carry a shard suffix:
+#     `Browser UAT & Geometry (shard 1/4)` … `(shard 4/4)`.
 #
 # Docs-only PRs (`docs/**`, `screenshots/**`, `*.md`) skip every heavy step but
 # still complete all jobs with `success` in ~10–15 s, satisfying branch-protection
@@ -375,6 +379,18 @@ jobs:
           needs.changes.outputs.tooling_config == 'true' ||
           needs.changes.outputs.storybook == 'true'
         run: npm run build
+      # Hand the built app to Browser UAT & Geometry so it downloads dist/
+      # instead of running `npm run build` a second time on every shard.
+      - name: Upload built app (dist/) for Browser UAT
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.tooling_config == 'true' ||
+          needs.changes.outputs.storybook == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-dist
+          path: dist
+          retention-days: 1
       - name: Check bundle size
         if: >
           needs.changes.outputs.application_source == 'true' ||
@@ -396,10 +412,14 @@ jobs:
   # An E2E-spec-only PR must not skip this job.
   # -----------------------------------------------------------------------
   e2e:
-    name: Browser UAT & Geometry
-    needs: changes
+    name: Browser UAT & Geometry (shard ${{ matrix.shard }}/4)
+    needs: [changes, build]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -415,22 +435,43 @@ jobs:
           needs.changes.outputs.tooling_config == 'true'
         uses: ./.github/actions/setup-node-deps
 
-      - name: Build Vite app (needed by the preview webServer)
+      # Production Build already ran `npm run build` and uploaded dist/ as
+      # `app-dist`; download it instead of rebuilding on every shard. On an
+      # E2E-spec-only PR Production Build builds nothing (no app source), so
+      # the download misses and the fallback step below builds locally.
+      - name: Download built app (dist/) from Production Build
         if: >
           needs.changes.outputs.application_source == 'true' ||
           needs.changes.outputs.e2e_tests == 'true' ||
           needs.changes.outputs.tooling_config == 'true'
-        run: npm run build
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: app-dist
+          path: dist
+
+      - name: Build Vite app (fallback when no app-dist artifact exists)
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+        run: |
+          if [ ! -f dist/index.html ]; then
+            npm run build
+          fi
 
       - name: Cache Playwright browsers
         if: >
           needs.changes.outputs.application_source == 'true' ||
           needs.changes.outputs.e2e_tests == 'true' ||
           needs.changes.outputs.tooling_config == 'true'
+        id: pw-cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
 
       # `--with-deps` apt-installs ~190 OS packages on every run, and a stalled
       # Ubuntu mirror there cancels the job. Keeping the downloaded .debs makes
@@ -465,9 +506,18 @@ jobs:
           needs.changes.outputs.e2e_tests == 'true' ||
           needs.changes.outputs.tooling_config == 'true'
         run: |
+          # On an exact browser-cache hit the binaries are already on disk and
+          # only the OS libraries are missing on a fresh runner, so install
+          # deps only. A prefix restore (lockfile changed) falls through to
+          # the full install, which downloads just the missing browser build.
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+            install_cmd="npx playwright install-deps chromium webkit"
+          else
+            install_cmd="npx playwright install --with-deps chromium webkit"
+          fi
           mirrors=/etc/apt/apt-mirrors.txt
           for attempt in 1 2 3; do
-            if timeout -k 10 300 npx playwright install --with-deps chromium webkit; then
+            if timeout -k 10 300 $install_cmd; then
               exit 0
             fi
             echo "::warning::Playwright install attempt $attempt failed or stalled"
@@ -492,7 +542,7 @@ jobs:
           needs.changes.outputs.application_source == 'true' ||
           needs.changes.outputs.e2e_tests == 'true' ||
           needs.changes.outputs.tooling_config == 'true'
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
 
       - name: Upload failure screenshots and traces
         if: >
@@ -503,7 +553,7 @@ jobs:
           )
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-test-results
+          name: e2e-test-results-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
