@@ -1,11 +1,17 @@
+interface FakeRequest {
+  result?: unknown;
+  onsuccess?: ((event: Event) => void) | null;
+  onupgradeneeded?: ((event: Event) => void) | null;
+}
+
 /** Just enough IndexedDB for the single-store databases: one object store of values by key. */
 export function fakeIndexedDb(): IDBFactory {
   const data = new Map<string, unknown>();
   let created = false;
-  const request = <T>(run: () => T): IDBRequest<T> => {
-    const req = {} as IDBRequest<T>;
+  const request = (run: () => unknown): FakeRequest => {
+    const req: FakeRequest = {};
     queueMicrotask(() => {
-      Object.assign(req, { result: run() });
+      req.result = run();
       req.onsuccess?.(new Event('success'));
     });
     return req;
@@ -23,14 +29,13 @@ export function fakeIndexedDb(): IDBFactory {
     transaction: () => ({ objectStore: () => objectStore }),
     close: () => undefined,
   };
-  return {
-    open: () => {
-      const req = { result: db } as unknown as IDBOpenDBRequest;
-      queueMicrotask(() => {
-        req.onupgradeneeded?.(new Event('upgradeneeded') as IDBVersionChangeEvent);
-        req.onsuccess?.(new Event('success'));
-      });
-      return req;
-    },
-  } as unknown as IDBFactory;
+  const open = (_name: string, _version?: number): FakeRequest => {
+    const req: FakeRequest = { result: db };
+    queueMicrotask(() => {
+      req.onupgradeneeded?.(new Event('upgradeneeded'));
+      req.onsuccess?.(new Event('success'));
+    });
+    return req;
+  };
+  return { open } as IDBFactory;
 }
