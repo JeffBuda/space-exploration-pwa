@@ -20,6 +20,7 @@ import {
   planStart,
   planUndock,
 } from './copilotPhasePlanner';
+import { planMinigameAssist } from './copilotMinigamePlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import { planWait } from './copilotTimePlanner';
 import type { CopilotCommand, CopilotPlan, FlightCommand } from './copilotTypes';
@@ -81,9 +82,7 @@ function planAbort(state: GameState): CopilotPlan {
       state,
       'Abort the descent and return to orbit',
       [{ type: 'ABORT_LANDING' }],
-      () => ({
-        text: 'Descent aborted. Back in orbit.',
-      })
+      () => ({ text: 'Descent aborted. Back in orbit.' })
     );
   }
   return blockedPlan(
@@ -273,9 +272,8 @@ function planTrade(state: GameState, command: SingleKind<'buy' | 'sell'>): Copil
       `That costs ${total} CR but you have ${formatCredits(state.credits)} CR.`
     );
   }
-  const held = state.cargo[symbol] ?? 0;
-  if (!buying && held < quantity) {
-    return blockedPlan(intent, `You only hold ${held} ${label}.`);
+  if (!buying && (state.cargo[symbol] ?? 0) < quantity) {
+    return blockedPlan(intent, `You only hold ${state.cargo[symbol] ?? 0} ${label}.`);
   }
   const trade = {
     type: 'EXECUTE_TRADE',
@@ -379,5 +377,7 @@ export function planFlightCommand(command: FlightCommand, state: GameState): Cop
       return planContinueAfterPirateLoss(state);
     case 'wait':
       return planWait(state, command.seconds);
+    case 'roll':
+      return planMinigameAssist(state);
   }
 }

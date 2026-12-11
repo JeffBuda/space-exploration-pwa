@@ -3,6 +3,7 @@ import { createInitialGameState, type GameState } from '@/engine/gameStateMachin
 import { EMPTY_COPILOT_SESSION, submitCopilotInput } from '@/lib/copilotSession';
 import type { HintLevel } from '@/lib/copilotTypes';
 import { deepFreeze } from '@/test/deepFreeze';
+import { buildCopilotState } from '@/test/copilotFixture';
 import { walk } from '@/test/autopilotWalk';
 import { COPILOT_ADVISOR, getNextHint } from './advisor';
 
@@ -127,5 +128,61 @@ describe('advice through the chat', () => {
     for (const state of ALL.slice(0, 150)) {
       expect(chat(state, 'what should i do next').actions).toEqual([]);
     }
+  });
+});
+
+describe('advice during a minigame (CBS-3)', () => {
+  it('offers "roll" for the probe landing, never "land" or "scan"', () => {
+    const state = buildCopilotState({
+      gamePhase: 'MINIGAME',
+      selectedBodyId: 'sol-earth',
+      minigames: {
+        attempts: {},
+        lastAssist: null,
+        active: {
+          kind: 'MINING_PROBE_LANDER',
+          key: 'copilot-test::MINING_PROBE_LANDER::sol-earth|Safe|planet::1',
+          attempt: 1,
+          context: 'sol-earth|Safe|planet',
+          subject: 'sol-earth',
+          traits: { cadence: 'IDLE', onBody: true, routeLocked: false, inTransitFamily: false },
+        },
+      },
+    });
+    expect(getNextHint(state, 'explicit')?.suggestedUtterance).toBe('roll');
+    const reply = chat(state, 'what should i do next?').session.messages[1].text;
+    expect(reply).toContain('Try saying: "roll"');
+    expect(reply).not.toContain('"land"');
+    expect(reply).not.toContain('"scan"');
+  });
+
+  it('offers "roll" for a pirate ambush, never "land" or "scan"', () => {
+    const state = buildCopilotState({
+      gamePhase: 'MINIGAME',
+      activeHop: {
+        fromNodeId: 'sol',
+        toNodeId: 'kepler-186',
+        remainingSeconds: 60,
+        totalSeconds: 60,
+        energyCost: 3,
+      },
+      minigames: {
+        attempts: {},
+        lastAssist: null,
+        active: {
+          kind: 'SIGNAL_JAMMER',
+          key: 'copilot-test::SIGNAL_JAMMER::sol>kepler-186::1',
+          attempt: 1,
+          context: 'sol>kepler-186',
+          subject: 'sol>kepler-186',
+          traits: { cadence: 'IDLE', onBody: false, routeLocked: true, inTransitFamily: true },
+        },
+      },
+    });
+    expect(getNextHint(state, 'explicit')?.suggestedUtterance).toBe('roll');
+    const reply = chat(state, 'what should i do next?').session.messages[1].text;
+    expect(reply).toContain('Try saying: "roll"');
+    expect(reply).not.toContain('"land"');
+    expect(reply).not.toContain('"scan"');
   });
 });

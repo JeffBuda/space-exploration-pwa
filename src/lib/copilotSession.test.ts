@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
+import { MINIGAME_DEFS } from '@/minigames';
 import {
   EMPTY_COPILOT_SESSION,
   cancelPending,
@@ -360,5 +361,49 @@ describe('bounded waits through the confirmation gate (CBS-2)', () => {
     const { session } = send(EMPTY_COPILOT_SESSION, "don't wait", state);
     expect(session.pending).toBeNull();
     expect(lastMessage(session).text).toContain("I won't do that");
+  });
+});
+
+describe('rolling the d100 through the confirmation gate (CBS-3)', () => {
+  /** A landing run over Earth whose seeded d100 roll succeeds. */
+  function landingState(): GameState {
+    for (let attempt = 1; attempt <= 50; attempt += 1) {
+      const key = `copilot-test::MINING_PROBE_LANDER::sol-earth|Safe|planet::${String(attempt)}`;
+      if (!MINIGAME_DEFS.MINING_PROBE_LANDER.assistRoll(key).succeeded) continue;
+      return buildCopilotState({
+        gamePhase: 'MINIGAME',
+        selectedBodyId: 'sol-earth',
+        minigames: {
+          attempts: {},
+          lastAssist: null,
+          active: {
+            kind: 'MINING_PROBE_LANDER',
+            key,
+            attempt,
+            context: 'sol-earth|Safe|planet',
+            subject: 'sol-earth',
+            traits: MINIGAME_DEFS.MINING_PROBE_LANDER.traits,
+          },
+        },
+      });
+    }
+    throw new Error('no landing attempt with a winning roll');
+  }
+
+  it('"roll" then "yes" releases the MINIGAME_ASSIST', () => {
+    const state = landingState();
+    const session = proposed('roll', state);
+    expect(session.pending?.summary).toContain('probe landing');
+    const step = send(session, 'yes', state);
+    expect(step.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(lastMessage(step.session).text).toContain('landed');
+  });
+
+  it('"roll" then "no" releases nothing', () => {
+    const state = landingState();
+    const step = send(proposed('roll', state), 'no', state);
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toBeNull();
+    expect(lastMessage(step.session).text).toBe('Cancelled.');
   });
 });

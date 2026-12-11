@@ -10,6 +10,7 @@ import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { deepFreeze } from '@/test/deepFreeze';
+import { MINIGAME_DEFS } from '@/minigames';
 import { getPortMarket } from '@/lib/market';
 import { applyActions } from './copilotPlanSupport';
 import { copilotLogFileName } from './copilotInfoPlanner';
@@ -957,5 +958,118 @@ describe('bounded waits (CBS-2)', () => {
     expect(plan.blocked).toBeNull();
     expect(plan.summary).toContain('180s');
     expect(next.cargo.Fe ?? 0).toBeGreaterThan(1);
+  });
+});
+
+/** A landing run over Earth whose seeded d100 roll goes the way `succeeded` says. */
+function landerState(succeeded: boolean): GameState {
+  for (let attempt = 1; attempt <= 50; attempt += 1) {
+    const key = `copilot-test::MINING_PROBE_LANDER::sol-earth|Safe|planet::${String(attempt)}`;
+    if (MINIGAME_DEFS.MINING_PROBE_LANDER.assistRoll(key).succeeded !== succeeded) continue;
+    return buildCopilotState({
+      gamePhase: 'MINIGAME',
+      selectedBodyId: 'sol-earth',
+      minigames: {
+        attempts: {},
+        lastAssist: null,
+        active: {
+          kind: 'MINING_PROBE_LANDER',
+          key,
+          attempt,
+          context: 'sol-earth|Safe|planet',
+          subject: 'sol-earth',
+          traits: MINIGAME_DEFS.MINING_PROBE_LANDER.traits,
+        },
+      },
+    });
+  }
+  throw new Error('no landing attempt with the wanted roll');
+}
+
+/** A pirate-ambush run on the Sol lane whose seeded d100 roll goes the way `succeeded` says. */
+function jammerState(succeeded: boolean): GameState {
+  for (let attempt = 1; attempt <= 50; attempt += 1) {
+    const key = `copilot-test::SIGNAL_JAMMER::sol>kepler-186::${String(attempt)}`;
+    if (MINIGAME_DEFS.SIGNAL_JAMMER.assistRoll(key).succeeded !== succeeded) continue;
+    return buildCopilotState({
+      gamePhase: 'MINIGAME',
+      activeHop: {
+        fromNodeId: 'sol',
+        toNodeId: 'kepler-186',
+        remainingSeconds: 60,
+        totalSeconds: 60,
+        energyCost: 3,
+      },
+      minigames: {
+        attempts: {},
+        lastAssist: null,
+        active: {
+          kind: 'SIGNAL_JAMMER',
+          key,
+          attempt,
+          context: 'sol>kepler-186',
+          subject: 'sol>kepler-186',
+          traits: MINIGAME_DEFS.SIGNAL_JAMMER.traits,
+        },
+      },
+    });
+  }
+  throw new Error('no ambush attempt with the wanted roll');
+}
+
+describe('rolling the d100 for a minigame (CBS-3)', () => {
+  it.each([
+    'roll',
+    'roll d100',
+    'd100',
+    'take the d100 assist',
+    'take the d100',
+    'assist',
+    'minigame assist',
+    'auto resolve',
+  ])('"%s" resolves the probe landing through MINIGAME_ASSIST', (text) => {
+    const { proposal, plan, next } = run(text, landerState(true));
+    expect(proposal.command).toEqual({ kind: 'roll' });
+    expect(plan.blocked).toBeNull();
+    expect(plan.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(plan.summary).toContain('probe landing');
+    expect(next.gamePhase).toBe('LANDED_MINING');
+    expect(next.minigames.active).toBeNull();
+    expect(plan.reply.text).toContain('landed');
+  });
+
+  it('a failed landing roll is back in orbit, told how to retry', () => {
+    const { plan, next } = run('roll', landerState(false));
+    expect(plan.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(next.gamePhase).toBe('ORBITING_BODY');
+    expect(plan.reply.text).toContain('back in orbit');
+    expect(plan.reply.text).toContain('"land"');
+  });
+
+  it('"roll" names the ambush it evades and resumes the transit', () => {
+    const { proposal, plan, next } = run('roll', jammerState(true));
+    expect(proposal.command).toEqual({ kind: 'roll' });
+    expect(plan.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(plan.summary).toContain('pirate ambush');
+    expect(next.gamePhase).toBe('IN_TRANSIT');
+    expect(plan.reply.text).toContain('transit has resumed');
+  });
+
+  it('a failed ambush roll ends in the pirate-loss toll, told to continue', () => {
+    const { plan, next } = run('roll', jammerState(false));
+    expect(next.gamePhase).toBe('PIRATE_LOSS');
+    expect(plan.reply.text).toContain('breached the hold');
+    expect(plan.reply.text).toContain('"continue"');
+  });
+
+  it('outside a minigame the roll is blocked honestly, with no actions', () => {
+    expect(parse('roll').rejection).toContain('No minigame is on screen right now.');
+    expect(parse('roll', buildCopilotState({ gamePhase: 'MINIGAME' })).rejection).toContain(
+      'No minigame is on screen right now.'
+    );
+    expect(planCopilotCommand({ kind: 'roll' }, buildCopilotState()).actions).toEqual([]);
+    expect(planCopilotCommand({ kind: 'roll' }, buildCopilotState()).blocked).toContain(
+      'No minigame is on screen right now.'
+    );
   });
 });

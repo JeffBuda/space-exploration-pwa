@@ -65,10 +65,28 @@ function travelDraft(
   };
 }
 
+/** A minigame is already on screen: the only move left there is resolving it. Saying "land" or "scan" would be refused. */
+function minigameDraft(
+  topic: string,
+  specific: string,
+  explicit: string,
+  rationale: string
+): Draft {
+  return { topic, gentle: specific, specific, explicit, rationale, utterance: 'roll' };
+}
+
 function scanBodyDraft(
   objective: Extract<Objective, { kind: 'SCAN_BODY' }>,
   scene: AdviceScene
 ): Draft {
+  if (scene.gamePhase === 'MINIGAME') {
+    return minigameDraft(
+      `scan-body:${objective.bodyId}`,
+      'A minigame is under way.',
+      'Roll the d100 to resolve the minigame.',
+      'The d100 always resolves the minigame one way or the other.'
+    );
+  }
   const name = scene.names.body(objective.bodyId);
   const orbiting = scene.gamePhase === 'ORBITING_BODY';
   const hints =
@@ -86,6 +104,14 @@ function scanBodyDraft(
 }
 
 function mineDraft(objective: Extract<Objective, { kind: 'MINE' }>, scene: AdviceScene): Draft {
+  if (scene.gamePhase === 'MINIGAME') {
+    return minigameDraft(
+      `mine:${objective.bodyId}`,
+      'The probe landing is under way.',
+      'Roll the d100 to resolve the probe landing.',
+      'A successful landing puts you on the surface, where you can mine.'
+    );
+  }
   const name = scene.names.body(objective.bodyId);
   const symbols = scene.bodyScanned ? objective.newSymbols : [];
   const landed = scene.gamePhase === 'LANDED_MINING';
@@ -117,6 +143,21 @@ function energyDraft(objective: Extract<Objective, { kind: 'WAIT_FOR_ENERGY' }>)
 
 /** The draft advice for an objective, or null when there is nothing to chase. */
 export function draftFor(objective: Objective, scene: AdviceScene): Draft | null {
+  // While a minigame is on screen every world objective is paused behind it; the
+  // roll is the one move the chat can still make there.
+  if (
+    scene.gamePhase === 'MINIGAME' &&
+    objective.kind !== 'EVADE_PIRATES' &&
+    objective.kind !== 'MINE' &&
+    objective.kind !== 'SCAN_BODY'
+  ) {
+    return minigameDraft(
+      'minigame-roll',
+      'A minigame is under way.',
+      'Roll the d100 to resolve the minigame.',
+      'The d100 always resolves the minigame one way or the other.'
+    );
+  }
   switch (objective.kind) {
     case 'TRAVEL_TO':
       return travelDraft(objective, scene);
@@ -167,9 +208,10 @@ export function draftFor(objective: Objective, scene: AdviceScene): Draft | null
       return {
         topic: 'evade-pirates',
         gentle: 'Pirates are on you.',
-        specific: 'Tune the jammer to the red signal, or roll d100.',
-        explicit: 'Tune the jammer to the red signal, or roll d100.',
+        specific: 'Tune the jammer to the red signal, or roll the d100.',
+        explicit: 'Tune the jammer to the red signal, or roll the d100.',
         rationale: 'Escaping keeps your cargo.',
+        utterance: 'roll',
       };
     case 'EXPLORE_FREELY':
       return null;

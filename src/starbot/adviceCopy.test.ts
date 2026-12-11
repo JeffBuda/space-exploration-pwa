@@ -116,4 +116,35 @@ describe('advice copy', () => {
     expect(draft && hintAt(draft, 'gentle').suggestedUtterance).toBeUndefined();
     expect(draft && hintAt(draft, 'specific').suggestedUtterance).toBeUndefined();
   });
+
+  it('during a minigame, every draft resolves it with "roll" instead of the paused world move', () => {
+    const minigame = { gamePhase: 'MINIGAME' } as const;
+    expect(explicit({ kind: 'EVADE_PIRATES' }, minigame)).toMatchObject({
+      suggestedUtterance: 'roll',
+    });
+    const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe'] };
+    const mineHint = explicit(mine, minigame);
+    expect(mineHint?.suggestedUtterance).toBe('roll');
+    expect(mineHint?.text).toContain('Roll the d100');
+    expect(mineHint?.text).not.toContain('Land on');
+    const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'b', newSymbols: ['Fe'] };
+    const scanHint = explicit(scan, minigame);
+    expect(scanHint?.suggestedUtterance).toBe('roll');
+    expect(scanHint?.text).not.toContain('scan');
+    const travel: Objective = {
+      kind: 'TRAVEL_TO',
+      nodeId: 'k',
+      reason: 'CODEX_HINT',
+      newSymbols: [],
+      energyCost: 1,
+    };
+    expect(explicit(travel, minigame)?.suggestedUtterance).toBe('roll');
+  });
+
+  it('outside a minigame the land and scan moves are unchanged', () => {
+    const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe'] };
+    expect(explicit(mine, { gamePhase: 'ORBITING_BODY' })?.suggestedUtterance).toBe('land');
+    const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'b', newSymbols: [] };
+    expect(explicit(scan, { gamePhase: 'ORBITING_BODY' })?.suggestedUtterance).toBe('scan');
+  });
 });

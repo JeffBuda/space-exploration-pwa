@@ -40,7 +40,8 @@ export type FlightCommand =
         | 'start'
         | 'undock'
         | 'back'
-        | 'continue';
+        | 'continue'
+        | 'roll';
     }
   | { readonly kind: 'orbit'; readonly bodyId: string }
   | { readonly kind: 'wait'; readonly seconds?: number }
