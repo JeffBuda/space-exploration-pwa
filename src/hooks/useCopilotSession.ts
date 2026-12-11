@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { GameDispatch, GameState } from '@/engine/gameStateMachine.types';
 import {
   EMPTY_COPILOT_SESSION,
+  appendCopilotReply,
   cancelPending,
   confirmPending,
   formatCopilotTranscript,
@@ -12,9 +13,13 @@ import {
 } from '@/lib/copilotSession';
 import { copilotLogFileName } from '@/lib/copilotInfoPlanner';
 import { downloadTextFile } from '@/lib/downloadFile';
-import { copyTextSyncSafe } from '@/lib/logStorage';
+import { copyTextToClipboard } from '@/lib/logStorage';
 import { secureRandomUnit } from '@/lib/secureRandom';
 import { COPILOT_ADVISOR } from '@/starbot';
+
+const COPY_SUCCESS = 'Conversation copied to the clipboard.';
+const COPY_FAILURE =
+  "I couldn't copy the conversation — clipboard access didn't work. The transcript is shown below so you can select it and copy it manually.";
 
 /** What the Co-Pilot chat tab renders and calls. */
 export interface CopilotChatView {
@@ -24,13 +29,14 @@ export interface CopilotChatView {
   readonly onSend: (text: string) => void;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
-}
-
-function runEffect(step: CopilotStep, seed: string): void {
-  if (step.effect === null) return;
-  const transcript = formatCopilotTranscript(step.session, { seed, exportedAtMs: Date.now() });
-  if (step.effect === 'copy_transcript') copyTextSyncSafe(transcript);
-  else downloadTextFile(copilotLogFileName(seed), transcript);
+  /** Copy the current conversation to the clipboard (the chat-log button). */
+  readonly onCopyChatLog: () => void;
+  /**
+   * Plain-text transcript to show as selectable text when the clipboard write
+   * failed, so the player can copy it by hand. Null when not needed.
+   */
+  readonly copyFallbackText: string | null;
+  readonly onDismissCopyFallback: () => void;
 }
 
 /**
@@ -40,17 +46,48 @@ function runEffect(step: CopilotStep, seed: string): void {
  */
 export function useCopilotSession(state: GameState, dispatch: GameDispatch): CopilotChatView {
   const [session, setSession] = useState<CopilotSession>(EMPTY_COPILOT_SESSION);
+  const [copyFallbackText, setCopyFallbackText] = useState<string | null>(null);
   const [seed, setSeed] = useState(state.originalSeed);
   if (seed !== state.originalSeed) {
     setSeed(state.originalSeed);
     setSession(EMPTY_COPILOT_SESSION);
+    setCopyFallbackText(null);
   }
+
+  const reportCopyOutcome = (transcript: string, copied: boolean): void => {
+    setSession((current) =>
+      appendCopilotReply(current, copied ? COPY_SUCCESS : COPY_FAILURE, state, Date.now())
+    );
+    if (!copied) setCopyFallbackText(transcript);
+  };
+
+  // The clipboard write is issued synchronously in the caller's tap handler
+  // (iOS transient activation); only its outcome is awaited, then reported in chat.
+  const copyTranscript = (snapshot: CopilotSession): void => {
+    const transcript = formatCopilotTranscript(snapshot, {
+      seed: state.originalSeed,
+      exportedAtMs: Date.now(),
+    });
+    void copyTextToClipboard(transcript).then((copied) => reportCopyOutcome(transcript, copied));
+  };
+
+  const runEffect = (step: CopilotStep): void => {
+    if (step.effect === null) return;
+    if (step.effect === 'copy_transcript') copyTranscript(step.session);
+    else {
+      const transcript = formatCopilotTranscript(step.session, {
+        seed: state.originalSeed,
+        exportedAtMs: Date.now(),
+      });
+      downloadTextFile(copilotLogFileName(state.originalSeed), transcript);
+    }
+  };
 
   // Effects run inside the tap handler so the clipboard write keeps its user gesture (iOS).
   const run = (step: CopilotStep): void => {
     setSession(step.session);
     step.actions.forEach(dispatch);
-    runEffect(step, state.originalSeed);
+    runEffect(step);
   };
 
   return {
@@ -60,5 +97,10 @@ export function useCopilotSession(state: GameState, dispatch: GameDispatch): Cop
       run(submitCopilotInput(session, text, state, Date.now(), secureRandomUnit, COPILOT_ADVISOR)),
     onConfirm: () => run(confirmPending(session, state, Date.now())),
     onCancel: () => run(cancelPending(session, state, Date.now())),
+    onCopyChatLog: () => {
+      if (session.messages.length > 0) copyTranscript(session);
+    },
+    copyFallbackText,
+    onDismissCopyFallback: () => setCopyFallbackText(null),
   };
 }

@@ -376,6 +376,18 @@ describe('transcript export commands', () => {
     expect(run('export').plan.actions).toEqual([]);
   });
 
+  it.each([
+    'Copy this chat.',
+    'Copy the chat log.',
+    'Copy our conversation.',
+    'Export this transcript.',
+  ])('"%s" parses as a transcript copy with no premature success claim', (text) => {
+    const { plan } = run(text);
+    expect(plan.effect).toBe('copy_transcript');
+    expect(plan.actions).toEqual([]);
+    expect(plan.reply.text).not.toContain('copied');
+  });
+
   it('keeps the log file name filesystem-safe', () => {
     expect(copilotLogFileName('seed 1/2:x')).toBe('copilot-log-seed_1_2_x.txt');
   });

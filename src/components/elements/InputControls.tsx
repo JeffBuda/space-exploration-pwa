@@ -1,4 +1,5 @@
 import { ActionButton, type ActionButtonProps } from './ActionButton';
+import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -144,6 +145,37 @@ export function SearchField({
         </ActionButton>
       ) : null}
     </div>
+  );
+}
+
+export interface TextAreaProps {
+  value: string;
+  /** Accessible name when there is no visible label. */
+  ariaLabel?: string;
+  readOnly?: boolean;
+  rows?: number;
+  className?: string;
+  /** Extra classes merged onto the `<textarea>` itself. */
+  textareaClassName?: string;
+}
+
+/** Multi-line text area; with `readOnly`, a selectable readout (e.g. a copy fallback). */
+export function TextArea({
+  value,
+  ariaLabel,
+  readOnly = false,
+  rows = 6,
+  className,
+  textareaClassName,
+}: TextAreaProps) {
+  return (
+    <Textarea
+      value={value}
+      readOnly={readOnly}
+      rows={rows}
+      aria-label={ariaLabel}
+      className={cn('text-base xl:text-sm', className, textareaClassName)}
+    />
   );
 }
 

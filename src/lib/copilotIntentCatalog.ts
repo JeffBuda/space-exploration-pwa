@@ -173,7 +173,16 @@ export const INTENTS: readonly IntentDefinition[] = [
   },
   {
     id: 'export_transcript',
-    examples: ['export', 'export my transcript', 'download transcript', 'export --file'],
+    examples: [
+      'export',
+      'export my transcript',
+      'copy this chat',
+      'copy the chat log',
+      'copy our conversation',
+      'export this transcript',
+      'download transcript',
+      'export --file',
+    ],
     aliases: ['export', 'copy'],
     readOnly: true,
     commandKind: 'export',

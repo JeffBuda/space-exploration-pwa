@@ -44,6 +44,10 @@ export const COMMAND_CORPUS = [
       entities: [entity.probeTier('recon'), entity.direction('NE')],
     }),
     command('abort', 'abort_current_action', { commandKind: 'abort', scenario: 'in-transit' }),
+    command('Copy this chat.', 'export_transcript'),
+    command('Copy the chat log.', 'export_transcript'),
+    command('Copy our conversation.', 'export_transcript'),
+    command('Export this transcript.', 'export_transcript'),
   ]),
   ...group('polite_request', 'hub-sol', [
     command('Could you please take me to Tesla?', 'navigate_to', {

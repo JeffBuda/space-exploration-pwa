@@ -6,12 +6,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import type { GameDispatch, GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
-import { copyTextSyncSafe } from '@/lib/logStorage';
+import { copyTextToClipboard } from '@/lib/logStorage';
 import { downloadTextFile } from '@/lib/downloadFile';
 import { useCopilotSession } from './useCopilotSession';
 
-vi.mock('@/lib/logStorage', () => ({ copyTextSyncSafe: vi.fn() }));
+vi.mock('@/lib/logStorage', () => ({ copyTextToClipboard: vi.fn() }));
 vi.mock('@/lib/downloadFile', () => ({ downloadTextFile: vi.fn() }));
+
+const copyMock = vi.mocked(copyTextToClipboard);
 
 function setup(initial: GameState = buildCopilotState()) {
   const dispatch = vi.fn<GameDispatch>();
@@ -21,8 +23,19 @@ function setup(initial: GameState = buildCopilotState()) {
   return { dispatch, ...hook };
 }
 
+/** One finished exchange, so the chat log has something to copy. */
+function talked() {
+  const result = setup();
+  act(() => result.result.current.onSend('status'));
+  act(() => result.result.current.onConfirm());
+  return result;
+}
+
 describe('useCopilotSession', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    copyMock.mockResolvedValue(true);
+  });
 
   it('starts empty, then holds a pending proposal without dispatching', () => {
     const { result, dispatch } = setup();
@@ -68,17 +81,69 @@ describe('useCopilotSession', () => {
     expect(result.current.pendingMessageId).toBeNull();
   });
 
-  it('export copies the transcript synchronously on confirm', () => {
-    const { result } = setup();
-    act(() => result.current.onSend('export'));
-    expect(copyTextSyncSafe).not.toHaveBeenCalled();
-    act(() => result.current.onConfirm());
-    expect(copyTextSyncSafe).toHaveBeenCalledTimes(1);
-    const transcript = vi.mocked(copyTextSyncSafe).mock.calls[0][0];
+  it('copying the chat log writes the clipboard on send and reports success only after it resolves', async () => {
+    let resolveCopy: (copied: boolean) => void = () => {};
+    copyMock.mockReturnValue(
+      new Promise<boolean>((resolve) => {
+        resolveCopy = resolve;
+      })
+    );
+    const { result } = talked();
+    act(() => result.current.onSend('Copy the chat log.'));
+    expect(copyMock).toHaveBeenCalledTimes(1);
+    const transcript = copyMock.mock.calls[0]?.[0] ?? '';
     expect(transcript).toContain('Ship Co-Pilot session transcript');
     expect(transcript).toContain('Seed: copilot-test');
-    expect(transcript).toContain('confirmation: confirmed');
+    expect(transcript).toContain('USER\n  status');
+    expect(transcript).toContain('USER\n  Copy the chat log.');
+    expect(transcript).not.toContain('parsed:');
+    expect(transcript).not.toContain('confirmation:');
+    // No success claim while the write is still pending.
+    expect(result.current.messages.at(-1)?.text).toBe(
+      'Copying this conversation to the clipboard…'
+    );
+    await act(async () => {
+      resolveCopy(true);
+      await Promise.resolve();
+    });
+    expect(result.current.messages.at(-1)?.text).toBe('Conversation copied to the clipboard.');
+    expect(result.current.copyFallbackText).toBeNull();
     expect(downloadTextFile).not.toHaveBeenCalled();
+  });
+
+  it('a failed clipboard write reports failure and exposes the transcript as selectable fallback text', async () => {
+    copyMock.mockResolvedValue(false);
+    const { result } = talked();
+    act(() => result.current.onSend('Copy our conversation.'));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.messages.at(-1)?.text).toContain("couldn't copy the conversation");
+    expect(result.current.copyFallbackText).toContain('Ship Co-Pilot session transcript');
+    expect(result.current.copyFallbackText).toContain('USER\n  Copy our conversation.');
+    act(() => result.current.onDismissCopyFallback());
+    expect(result.current.copyFallbackText).toBeNull();
+  });
+
+  it('the Copy chat log button copies without a typed request, and does nothing when empty', async () => {
+    const empty = setup();
+    act(() => empty.result.current.onCopyChatLog());
+    expect(copyMock).not.toHaveBeenCalled();
+
+    const { result } = talked();
+    act(() => result.current.onCopyChatLog());
+    expect(copyMock).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.messages.at(-1)?.text).toBe('Conversation copied to the clipboard.');
+  });
+
+  it('copying an empty conversation in chat copies nothing', () => {
+    const { result } = setup();
+    act(() => result.current.onSend('Copy this chat.'));
+    expect(copyMock).not.toHaveBeenCalled();
+    expect(result.current.messages.at(-1)?.text).toContain('nothing to copy yet');
   });
 
   it('export --file downloads copilot-log-<seed>.txt', () => {
@@ -87,8 +152,8 @@ describe('useCopilotSession', () => {
     act(() => result.current.onSend('yes'));
     expect(downloadTextFile).toHaveBeenCalledWith(
       'copilot-log-copilot-test.txt',
-      expect.stringContaining('USER | STAR_SYSTEM_HUB @ sol')
+      expect.stringContaining('USER\n  export --file')
     );
-    expect(copyTextSyncSafe).not.toHaveBeenCalled();
+    expect(copyMock).not.toHaveBeenCalled();
   });
 });

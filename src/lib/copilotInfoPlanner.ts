@@ -27,7 +27,7 @@ export const COPILOT_EXAMPLES: readonly string[] = [
   'buy 3 <element> / sell 3 <element>',
   'buy 2 recon probes',
   'probe recon NE',
-  'export / export --file',
+  'copy chat log / export --file',
   'who are you / how do I win / what should I do',
 ];
 
@@ -133,7 +133,9 @@ function planExport(state: GameState, toFile: boolean): CopilotPlan {
     actions: [],
     effect: toFile ? 'download_transcript' : 'copy_transcript',
     reply: {
-      text: toFile ? `Downloading ${file}.` : 'Session transcript copied to the clipboard.',
+      // No success claim for a copy: the host appends the outcome once the
+      // clipboard write actually resolves.
+      text: toFile ? `Downloading ${file}.` : 'Copying this conversation to the clipboard…',
     },
   };
 }

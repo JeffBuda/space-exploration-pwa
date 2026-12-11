@@ -1,6 +1,7 @@
 /**
- * Plain-text export of a Ship Co-Pilot session: one block per message, with the time, the
- * game phase, the location, the parse and the confirmation. Pure.
+ * Plain-text export of a Ship Co-Pilot session: one block per message with its
+ * timestamp and speaker label. Only what the player said and saw — no parse
+ * notes, confirmation lifecycle, or internal ids. Pure.
  */
 import type { CopilotMessage, CopilotSession } from './copilotTypes';
 
@@ -8,16 +9,13 @@ import type { CopilotMessage, CopilotSession } from './copilotTypes';
 
 function formatMessage(message: CopilotMessage): string[] {
   const who = message.role === 'user' ? 'USER' : 'CO-PILOT';
-  const context = `${message.gamePhase} @ ${message.locationId}`;
-  const status = message.confirmation === 'none' ? '' : ` | confirmation: ${message.confirmation}`;
-  const header = `[${new Date(message.timestampMs).toISOString()}] ${who} | ${context}${status}`;
+  const header = `[${new Date(message.timestampMs).toISOString()}] ${who}`;
   const body = message.text.split('\n').map((line) => `  ${line}`);
-  const parsed = message.interpretation ? [`  parsed: ${message.interpretation}`] : [];
   const card = (message.card?.rows ?? []).map((row) => `  - ${row.label}: ${row.value}`);
-  return [header, ...body, ...parsed, ...card];
+  return [header, ...body, ...card];
 }
 
-/** Plain-text transcript: timestamps, phase, location, raw input, parse, confirmation, reply. */
+/** Plain-text transcript: seed header, then timestamped USER / CO-PILOT blocks in order. */
 export function formatCopilotTranscript(
   session: CopilotSession,
   meta: { readonly seed: string; readonly exportedAtMs: number }
