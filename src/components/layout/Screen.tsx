@@ -187,7 +187,10 @@ export function Screen(props: ScreenProps) {
     <main
       data-desktop-density={densityAttr(isDeck, desktop)}
       className={cn(
-        'relative mx-auto flex h-[var(--app-height,100dvh)] w-full max-w-[430px] flex-col overflow-hidden bg-background lg:max-w-2xl xl:max-w-none',
+        // Height + pan follow the live visual viewport (see useAppViewportHeight): the
+        // translate keeps the shell covering exactly the displayed slice even when iOS
+        // leaves the visual viewport panned after the keyboard closes.
+        'relative mx-auto flex h-[var(--app-height,100dvh)] w-full max-w-[430px] [transform:translateY(var(--app-offset-top,0px))] flex-col overflow-hidden bg-background lg:max-w-2xl xl:max-w-none',
         className
       )}
     >
