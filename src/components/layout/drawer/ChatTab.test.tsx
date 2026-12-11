@@ -179,13 +179,34 @@ describe('input bar', () => {
     expect(input).toHaveValue('');
   });
 
-  it('sends with the Send button, and never sends a blank line', async () => {
+  it('sends with the Send button, clears the field, and never sends a blank line', async () => {
     const { onSend } = setup();
     await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
     expect(onSend).not.toHaveBeenCalled();
-    await userEvent.type(screen.getByRole('textbox'), 'status');
+    const input = screen.getByRole('textbox');
+    await userEvent.type(input, 'status');
     await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    expect(onSend).toHaveBeenCalledTimes(1);
     expect(onSend).toHaveBeenCalledWith('status');
+    expect(input).toHaveValue('');
+  });
+
+  it('hides Send and Copy while the iOS keyboard is up; its Send key sends once and clears', async () => {
+    document.documentElement.setAttribute('data-keyboard-open', 'true');
+    try {
+      const { onSend } = setup({ messages: PENDING });
+      // iOS spends the first tap while its keyboard is up without delivering a
+      // click, so the buttons are not offered at all in that state.
+      expect(screen.queryByRole('button', { name: 'Send message' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Copy chat log' })).not.toBeInTheDocument();
+      const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
+      await userEvent.type(input, 'status{Enter}');
+      expect(onSend).toHaveBeenCalledTimes(1);
+      expect(onSend).toHaveBeenCalledWith('status');
+      expect(input).toHaveValue('');
+    } finally {
+      document.documentElement.removeAttribute('data-keyboard-open');
+    }
   });
 
   it('renders no quick-command chips — the input bar is only Send and Copy', () => {
