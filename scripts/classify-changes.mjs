@@ -6,7 +6,8 @@
 // actually apply, instead of one blunt "code changed" flag.
 //
 // Categories (a file can belong to several of them):
-//   - documentation    docs/**, screenshots/**, any *.md  -> lightweight path
+//   - documentation    docs/**, screenshots/**, any *.md, agent-skill trees
+//                      (.claude/**, .agents/**)             -> lightweight path
 //   - application_source  src/ that is neither a test nor a story
 //   - engine_core      non-test, non-story files under src/engine/ (a subset of
 //                      application_source); these runs also set RUN_SLOW_TESTS=1
@@ -28,7 +29,12 @@
 //
 // The pure `classify(files)` export is covered by scripts/classify-changes.test.mjs.
 
-const DOCUMENTATION_GLOBS = ['docs/**', 'screenshots/**', '**/*.md'];
+// Agent-skill trees (.claude/skills/**, .agents/skills/**) are instructions
+// for coding agents, never shipped app code or runtime configuration, so a
+// skill-only PR takes the same lightweight path as a docs-only PR. Listed
+// explicitly (not just via *.md) so a non-Markdown skill asset cannot fall
+// through to the conservative application_source default below.
+const DOCUMENTATION_GLOBS = ['docs/**', 'screenshots/**', '**/*.md', '.claude/**', '.agents/**'];
 
 const UNIT_TEST_GLOBS = [
   'src/**/*.test.ts',

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { settleLayout } from './helpers/settle';
 
 const STORYBOOK_URL = `http://localhost:${process.env.STORYBOOK_PORT ?? '6006'}`;
 const ELEMENTAL_PREFIXES = [
@@ -24,7 +25,7 @@ async function fetchStoryIds(): Promise<string[]> {
 async function openStory(page: Page, storyId: string): Promise<void> {
   await page.goto(`${STORYBOOK_URL}/iframe.html?id=${storyId}&viewMode=story`);
   await page.locator('#storybook-root').waitFor({ state: 'visible' });
-  await page.waitForTimeout(250);
+  await settleLayout(page);
 }
 
 test.describe('Accessibility audit', () => {

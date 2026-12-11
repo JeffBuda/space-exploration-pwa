@@ -19,7 +19,9 @@ export const BASE_USE = {
   hasTouch: true,
   trace: 'on-first-retry',
   screenshot: 'only-on-failure',
-  video: 'retain-on-failure',
+  // Recording video for every test costs measurable CPU under parallel
+  // workers; the retry trace + failure screenshot carry the diagnostics.
+  video: 'on-first-retry',
 } as const;
 
 // The preview port is the only knob (E2E_PORT) so a stale server on 4173 can't hijack a local run.
@@ -62,11 +64,19 @@ export default defineConfig({
   // Fail fast: one retry in CI (flake guard), none locally; stop a doomed CI run early.
   retries: process.env.CI ? 1 : 0,
   maxFailures: process.env.CI ? 5 : undefined,
-  workers: process.env.CI ? 2 : 4,
-  reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
-  timeout: 25_000,
+  // CI runners expose 4 cores and the UAT job is sharded across runners
+  // (.github/workflows/ci.yml), so 3 workers per runner keeps tests parallel
+  // without starving the preview server and the main runner process.
+  workers: process.env.CI ? 3 : undefined,
+  // The HTML report is a local convenience; generating it in CI only adds
+  // seconds at the end of a run whose failures are already uploaded as
+  // test-results artifacts. List output stays (it is the CI log).
+  reporter: process.env.CI
+    ? [['list']]
+    : [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
+  timeout: 30_000,
   globalTimeout: 10 * 60_000,
-  expect: { timeout: 8_000 },
+  expect: { timeout: 5_000 },
   use: { ...BASE_USE, baseURL: APP_URL },
   projects: [
     // BASE_USE spreads the iPhone 14 preset, whose default browser is WebKit: pin each engine.
@@ -82,7 +92,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run preview -- --port ${APP_PORT}`,
+    // Serve the already-built dist/ directly: no `npm run build` (or npm
+    // wrapper overhead) inside Playwright startup. --strictPort stops Vite
+    // silently moving to another port behind baseURL's back.
+    command: `npx vite preview --port ${APP_PORT} --strictPort`,
     url: APP_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

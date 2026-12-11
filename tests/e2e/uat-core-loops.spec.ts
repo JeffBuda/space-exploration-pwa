@@ -432,8 +432,9 @@ async function openNavMap(page: Page): Promise<Locator> {
   await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
   const map = page.locator(MAP_SELECTOR);
   await expect(map).toBeVisible();
-  // Give the SVG node layer a tick to lay out (and auto-fit) the star nodes.
-  await page.waitForTimeout(500);
+  // The SVG node layer lays out (and auto-fits) asynchronously; poll until
+  // at least one star node is rendered instead of sleeping a fixed interval.
+  await expect.poll(async () => (await renderedStarNames(page)).length).toBeGreaterThan(0);
   return map;
 }
 
@@ -524,8 +525,9 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     const energyBeforeScan = await topHudEnergy(page);
     await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
     await expect(page.getByText(/Outgoing routes from .* are uncharted/)).toBeVisible();
-    await page.waitForTimeout(500);
-    expect((await renderedStarNames(page)).sort()).toEqual([...startNames].sort());
+    await expect
+      .poll(async () => (await renderedStarNames(page)).sort())
+      .toEqual([...startNames].sort());
     for (const hidden of hiddenUntilScan) {
       await expect(page.locator(`svg g[aria-label="${hidden}"]`)).toHaveCount(0);
     }
@@ -536,8 +538,9 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     const energyAfterScan = await topHudEnergy(page);
     expect(energyBeforeScan - energyAfterScan).toBeGreaterThanOrEqual(4);
     expect(energyBeforeScan - energyAfterScan).toBeLessThanOrEqual(6);
-    await page.waitForTimeout(500);
-    expect((await renderedStarNames(page)).sort()).toEqual([...scannedNames].sort());
+    await expect
+      .poll(async () => (await renderedStarNames(page)).sort())
+      .toEqual([...scannedNames].sort());
     expect(await overlappingHitboxPairs(page)).toEqual([]);
     expect(await renderedStarNames(page)).toContain(targetName);
 

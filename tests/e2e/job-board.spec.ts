@@ -185,7 +185,9 @@ test.describe('Spaceport Job Board', () => {
     // Plot the 1-hop route on the Nav map and warp.
     await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
     await expect(page.locator(MAP_SELECTOR)).toBeVisible();
-    await page.waitForTimeout(500);
+    // Wait for the destination node itself (auto-fit lays the SVG out
+    // asynchronously) instead of sleeping a fixed interval.
+    await expect(page.locator(`svg g[aria-label="${destination}"]`)).toBeVisible();
     await tap(page, page.locator(`svg g[aria-label="${destination}"]`));
     await tap(page, page.getByRole('button', { name: 'Begin Transit', exact: true }));
     await expect(page.getByText('Warp progress')).toBeVisible();
