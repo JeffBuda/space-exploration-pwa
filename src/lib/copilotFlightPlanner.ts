@@ -7,7 +7,7 @@
  * The reducer stays the single source of truth for outcomes.
  */
 import { lookup } from '@/lib/records';
-import type { CelestialBody, GamePhase, GameState } from '@/engine/gameStateMachine.types';
+import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { formatCredits, formatDuration, getElementBySymbol } from '@/lib/game';
 import { getPortMarket } from '@/lib/market';
@@ -18,6 +18,7 @@ import {
   blockedPlan,
   phaseLabel,
   plural,
+  selectedBodyOf,
   systemNameOf,
 } from './copilotPlanSupport';
 import { planPhaseCommand } from './copilotPhasePlanner';
@@ -37,14 +38,6 @@ const SYSTEM_SCAN_PHASES: ReadonlySet<GamePhase> = new Set([
 
 /** One tap of the cadence clicker: the smallest legal time skip. */
 const ONE_TAP = { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } } as const;
-
-function bodiesHere(state: GameState): readonly CelestialBody[] {
-  return state.universeBodies[state.currentLocationId] ?? [];
-}
-
-function selectedBody(state: GameState): CelestialBody | undefined {
-  return bodiesHere(state).find((body) => body.id === state.selectedBodyId);
-}
 
 function wrongScreen(state: GameState, needs: string): string {
   return `${needs} You are on the ${phaseLabel(state)} screen.`;
@@ -136,7 +129,8 @@ function bodyElsewhereText(state: GameState, bodyId: string): string {
 }
 
 function planOrbit(state: GameState, bodyId: string): CopilotPlan {
-  const body = bodiesHere(state).find((candidate) => candidate.id === bodyId);
+  const here = lookup(state.universeBodies, state.currentLocationId) ?? [];
+  const body = here.find((candidate) => candidate.id === bodyId);
   const intent = `Fly to orbit ${body?.name ?? bodyId}`;
   const docked = SPACEPORT_PHASES.has(state.gamePhase);
   if (state.gamePhase !== 'STAR_SYSTEM_HUB' && !docked) {
@@ -156,7 +150,7 @@ function planOrbit(state: GameState, bodyId: string): CopilotPlan {
 }
 
 function planLand(state: GameState): CopilotPlan {
-  const body = selectedBody(state);
+  const body = selectedBodyOf(state);
   if (state.gamePhase === 'LANDING_APPROACH') {
     return actionPlan(state, 'Accelerate the descent (one tap)', [ONE_TAP], (next) => ({
       text: `Descent accelerated. ${Math.ceil(next.descentRemainingSeconds)}s remaining.`,
@@ -186,14 +180,25 @@ function planTakeoff(state: GameState): CopilotPlan {
   }));
 }
 
+/** Why mining cannot start on this screen, or null when the ship is landed and may mine. */
+export function miningBlock(state: GameState): string | null {
+  return state.gamePhase === 'LANDED_MINING'
+    ? null
+    : wrongScreen(state, 'Mining needs a landing on a safe body.');
+}
+
+/** The element symbols the selected body offers for mining. */
+export function minableElementsOf(state: GameState): readonly string[] {
+  return selectedBodyOf(state)?.minableElements ?? [];
+}
+
 function planMine(state: GameState, symbol: string): CopilotPlan {
   const element = getElementBySymbol(symbol);
   const label = element ? `${element.name} (${symbol})` : symbol;
   const intent = `Mine ${label}`;
-  if (state.gamePhase !== 'LANDED_MINING') {
-    return blockedPlan(intent, wrongScreen(state, 'Mining needs a landing on a safe body.'));
-  }
-  const minable = selectedBody(state)?.minableElements ?? [];
+  const blocked = miningBlock(state);
+  if (blocked !== null) return blockedPlan(intent, blocked);
+  const minable = minableElementsOf(state);
   if (!minable.includes(symbol)) {
     return blockedPlan(
       intent,

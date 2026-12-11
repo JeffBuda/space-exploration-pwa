@@ -277,7 +277,12 @@ describe('body scope', () => {
 
 describe('empty input', () => {
   it('returns empty results', () => {
-    expect(extract('')).toEqual({ entities: [], unresolvedMentions: [], ambiguities: [] });
+    expect(extract('')).toEqual({
+      entities: [],
+      unresolvedMentions: [],
+      ambiguities: [],
+      choices: [],
+    });
   });
 });
 
@@ -294,5 +299,31 @@ describe('extracted entity shape', () => {
       end: 4,
       matchedBy: 'exact',
     });
+  });
+});
+
+describe('choices between two targets', () => {
+  const choiceOf = (text: string) => extract(text).choices;
+
+  it('reports two systems, or a system and a free word, joined by "or"', () => {
+    expect(choiceOf('Go to Kepler-186 or Tesla')).toEqual([
+      { first: 'Kepler-186', second: 'Tesla' },
+    ]);
+    expect(choiceOf('Take me to Tesla or somewhere')).toEqual([
+      { first: 'Tesla', second: 'somewhere' },
+    ]);
+    expect(choiceOf('somewhere or Tesla')).toEqual([{ first: 'somewhere', second: 'Tesla' }]);
+  });
+
+  it('skips a number and an article between the target and "or"', () => {
+    expect(choiceOf('buy 2 iron or the carbon')).toEqual([{ first: 'iron', second: 'carbon' }]);
+  });
+
+  it('reports nothing when "or" joins two commands, or has no target beside it', () => {
+    expect(choiceOf('Land or take off')).toEqual([]);
+    expect(choiceOf('Mine iron or sell carbon')).toEqual([]);
+    expect(choiceOf('or Tesla')).toEqual([]);
+    expect(choiceOf('Tesla or')).toEqual([]);
+    expect(choiceOf('Tesla')).toEqual([]);
   });
 });

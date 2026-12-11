@@ -22,6 +22,8 @@ import {
   type IntentDefinition,
   type SemanticIntentId,
 } from './copilotIntentCatalogContracts';
+import { INSPECTION_INTENTS } from './copilotInspectionIntents';
+import { PROBE_INTENTS } from './copilotProbeIntents';
 
 export type { IntentDefinition, SemanticIntentId };
 
@@ -283,8 +285,14 @@ const CORE: readonly IntentDefinition[] = [
   },
 ];
 
-/** Every intent: the core catalog plus the phase-plumbing and local-inspection intents. */
-export const INTENTS: readonly IntentDefinition[] = [...CORE, ...PHASE_INTENTS, ...LOCAL_INTENTS];
+/** Every intent: the core catalog plus the phase-plumbing, local and read-only inspection intents. */
+export const INTENTS: readonly IntentDefinition[] = [
+  ...CORE,
+  ...PHASE_INTENTS,
+  ...LOCAL_INTENTS,
+  ...INSPECTION_INTENTS,
+  ...PROBE_INTENTS,
+];
 
 /** All intents keyed by id. */
 export const INTENT_BY_ID: ReadonlyMap<string, IntentDefinition> = new Map(

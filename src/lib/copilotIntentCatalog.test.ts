@@ -34,6 +34,10 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   'contract_complete',
   'contract_accept_check',
   'contract_complete_check',
+  // `inspect` comes from the inspection questions, which no verb lists.
+  'inspect',
+  // `probe_detail` comes from the probe questions, which no verb lists.
+  'probe_detail',
 ]);
 
 const READ_ONLY_IDS = [
@@ -46,6 +50,14 @@ const READ_ONLY_IDS = [
   'check_objectives',
   'check_help',
   'inspect_location',
+  'inspect_planets',
+  'inspect_base',
+  'inspect_contracts',
+  'inspect_market',
+  'probe_status_one',
+  'probe_findings',
+  'probe_route',
+  'probe_range',
   'export_transcript',
   'download_transcript',
   'list_local_bodies',

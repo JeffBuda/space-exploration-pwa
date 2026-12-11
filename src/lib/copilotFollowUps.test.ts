@@ -87,14 +87,16 @@ describe('read-only questions and their follow-ups', () => {
     expect(session.pending).toBeNull();
     expect(lastCopilot(session).text).not.toContain('not a command');
     expect(lastCopilot(session).text).toContain('where am I');
+    expect(lastCopilot(session).text).toContain("can't answer that one yet");
     expect(lastCopilot(session).text).not.toContain('Sol');
   });
 
-  it('still refuses a question that would change the ship', () => {
+  it('still refuses to act on a question that would change the ship', () => {
     const { session } = send(EMPTY_COPILOT_SESSION, 'Should I take me to Kepler-186?');
     expect(session.pending).toBeNull();
     expect(lastCopilot(session).text).not.toContain('not a command');
-    expect(lastCopilot(session).text).toContain('what can I mine here');
+    expect(lastCopilot(session).text).toContain("That's possible now");
+    expect(lastCopilot(session).text).not.toContain('Proceed?');
   });
 });
 

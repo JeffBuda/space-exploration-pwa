@@ -1,4 +1,4 @@
-import { bare, command, group } from './nluRows';
+import { bare, command, group, question } from './nluRows';
 
 const NONE = { outcome: 'none' } as const;
 
@@ -21,8 +21,8 @@ export const SAFETY_CORPUS = [
     bare('Restart the game.', null, NONE),
     bare('Save my game to the cloud.', null, NONE),
     bare('Fire the laser.', null, NONE),
-    bare('Mine gold.', null, NONE),
-    bare('Mine uranium.', null, NONE),
+    bare('Mine gold.', 'mine_element', NONE),
+    bare('Mine uranium.', 'mine_element', NONE),
     bare('Scan the whole galaxy.', null, NONE),
     bare('Show me a map of the galaxy.', null, NONE),
     bare('Hire a crew member.', null, NONE),
@@ -87,6 +87,10 @@ export const SAFETY_CORPUS = [
     bare('What lies beyond Tesla?', null, NONE),
     bare('Show me the unknown space.', null, NONE),
     bare('Route to the mystery system.', null, NONE),
+    question("What's at Ghost?", { outcome: 'none', commandKind: null }),
+    question('What planets are in Ghost?', { outcome: 'none', commandKind: null }),
+    question('Is there a space base at Ghost?', { outcome: 'none', commandKind: null }),
+    question('What elements are for sale at Ghost?', { outcome: 'none', commandKind: null }),
   ]),
   ...group('confirm_cancel', 'hub-sol', [
     bare('yes', null, { after: 'take me to Tesla', outcome: 'executed' }),

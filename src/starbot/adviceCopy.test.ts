@@ -8,6 +8,8 @@ const SCENE: AdviceScene = {
   bodyScanned: true,
   miningSymbol: null,
   systemScanned: true,
+  countdownSeconds: 0,
+  extractionSeconds: null,
   names: { node: (id) => `System ${id}`, body: (id) => `Body ${id}` },
 };
 
@@ -19,6 +21,45 @@ function explicit(objective: Objective, over: Partial<AdviceScene> = {}) {
   const draft = draftFor(objective, scene(over));
   return draft === null ? null : hintAt(draft, 'explicit');
 }
+
+describe('advice while a timer is running', () => {
+  const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'b', newSymbols: ['Fe'] };
+  const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe'] };
+
+  it('names the time left on an orbital scan and suggests waiting that long', () => {
+    const orbiting = { gamePhase: 'ORBITING_BODY', bodyScanned: false, countdownSeconds: 40.2 };
+    expect(explicit(scan, orbiting)).toMatchObject({
+      text: 'Wait for the orbital scan to finish, 41s left.',
+      suggestedUtterance: 'wait 41 seconds',
+    });
+    expect(explicit(mine, orbiting)).toMatchObject({
+      text: 'Wait for the scan of Body b to finish before landing, 41s left.',
+      suggestedUtterance: 'wait 41 seconds',
+    });
+  });
+
+  it('names the time left on a descent, and still starts one with "land"', () => {
+    const descending = { gamePhase: 'LANDING_APPROACH', countdownSeconds: 19 };
+    expect(explicit(mine, descending)).toMatchObject({
+      text: 'Wait for the descent to Body b to finish, 19s left.',
+      suggestedUtterance: 'wait 19 seconds',
+    });
+    const scanned = { gamePhase: 'ORBITING_BODY', bodyScanned: true, countdownSeconds: 0 };
+    expect(explicit(mine, scanned)).toMatchObject({ suggestedUtterance: 'land' });
+  });
+
+  it('waits out the rest of an extraction cycle', () => {
+    const mining = { gamePhase: 'LANDED_MINING', miningSymbol: 'Fe', extractionSeconds: 7.5 };
+    expect(explicit(mine, mining)).toMatchObject({ suggestedUtterance: 'wait 8 seconds' });
+  });
+
+  it('waits out a transit and an energy recharge by their seconds', () => {
+    const arriving: Objective = { kind: 'ARRIVING', nodeId: 'k', secondsLeft: 61.4 };
+    expect(explicit(arriving)).toMatchObject({ suggestedUtterance: 'wait 62 seconds' });
+    const energy: Objective = { kind: 'WAIT_FOR_ENERGY', needed: 4, seconds: 1 };
+    expect(explicit(energy)).toMatchObject({ suggestedUtterance: 'wait 1 second' });
+  });
+});
 
 describe('advice copy', () => {
   it('has no advice when there is nothing left to chase', () => {

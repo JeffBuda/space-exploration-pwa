@@ -37,6 +37,15 @@ export const ROBUSTNESS_CORPUS = [
       scenario: 'market',
       entities: [entity.quantity(2), entity.element('Fe')],
     }),
+    command('take me to tessla', 'navigate_to', { entities: [entity.system('tesla')] }),
+    command('orbit Lunaa', 'orbit_body', { entities: [entity.body('sol-luna')] }),
+    command('orbit Eath', 'orbit_body', { entities: [entity.body('sol-earth')] }),
+    command('mine caron', 'mine_element', { scenario: 'landed', entities: [entity.element('C')] }),
+    command('buy 2 irno', 'buy_resource', {
+      scenario: 'market',
+      entities: [entity.quantity(2), entity.element('Fe')],
+    }),
+    bare('Go to Gost.', null, { outcome: 'none' }),
   ]),
   ...group('ambiguous_target', 'hub-sol', [
     bare('Take me to Te', null, CLARIFY),
@@ -65,6 +74,8 @@ export const ROBUSTNESS_CORPUS = [
     bare('Take me to the big one.', null, CLARIFY),
     bare('Orbit the planet.', null, CLARIFY),
     bare('Go to the closest body.', null, CLARIFY),
+    bare('Take me to Ke.', null, CLARIFY),
+    bare('Mine iron or carbon.', null, { ...CLARIFY, scenario: 'landed' }),
   ]),
   ...group('ambiguous_intent', 'hub-sol', [
     bare('Mine or sell iron.', null, CLARIFY),
@@ -144,7 +155,7 @@ export const ROBUSTNESS_CORPUS = [
     effect('Scan and mine iron.', { outcome: 'none', scenario: 'landed' }),
     effect('Take me to Kepler-186; scan it.', { outcome: 'none' }),
     effect('Buy 2 survey probes and mine carbon.', { outcome: 'none', scenario: 'market' }),
-    effect('Check probes, then buy 2 survey probes.', { outcome: 'none', scenario: 'market' }),
+    effect('Check probes, then buy 2 survey probes.', { outcome: 'proposed', scenario: 'market' }),
     effect('Save the route and warp.', { outcome: 'none' }),
     effect('Undo the last stop and clear the route.', { outcome: 'none' }),
     effect('Land, then mine iron.', { outcome: 'none' }),

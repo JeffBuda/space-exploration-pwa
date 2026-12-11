@@ -9,6 +9,7 @@ import { buildCopilotState } from '@/test/copilotFixture';
 import { parseCopilotCommand } from './shipCopilotParser';
 import {
   normalizeCopilotInput,
+  questionSubject,
   type NormalizedInput,
   type SpeechAct,
 } from './copilotNormalization';
@@ -176,5 +177,23 @@ describe('polite requests and embedded questions', () => {
 
   it('a polite request is not an interrogative', () => {
     expect(normalize('Could you scan?').interrogative).toBe(false);
+  });
+});
+
+describe('questionSubject', () => {
+  it.each([
+    ['can i mine iron', 'mine iron'],
+    ['should i scan', 'scan'],
+    ['could i buy 2 iron', 'buy 2 iron'],
+  ])('reads "%s" as the command "%s"', (question, command) => {
+    expect(questionSubject(question)).toBe(command);
+  });
+
+  it('leaves a line without a question lead as it is', () => {
+    expect(questionSubject('mine iron')).toBe('mine iron');
+  });
+
+  it('keeps a question about a warp as the warp, so the answer names the same target', () => {
+    expect(questionSubject('is it possible to warp')).toBe('is it possible to warp');
   });
 });

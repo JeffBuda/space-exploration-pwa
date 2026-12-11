@@ -7,6 +7,8 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import { planContractCommand } from './copilotContractPlanner';
 import { planFlightCommand } from './copilotFlightPlanner';
 import { planInfoCommand } from './copilotInfoPlanner';
+import { planInspectCommand } from './copilotInspectPlanner';
+import { planProbeDetail } from './copilotProbePlanner';
 import { isOnboardingCommand, planOnboardingCommand } from './copilotOnboardingPlanner';
 import { planRouteCommand } from './copilotRoutePlanner';
 import type {
@@ -14,6 +16,8 @@ import type {
   CopilotCommand,
   CopilotPlan,
   InfoCommand,
+  InspectCommand,
+  ProbeDetailCommand,
   RouteCommand,
 } from './copilotTypes';
 
@@ -50,6 +54,16 @@ function isInfoCommand(command: CopilotCommand): command is InfoCommand {
   return INFO_KINDS.has(command.kind);
 }
 
+const INSPECT_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set(['inspect']);
+
+function isInspectCommand(command: CopilotCommand): command is InspectCommand {
+  return INSPECT_KINDS.has(command.kind);
+}
+
+function isProbeDetailCommand(command: CopilotCommand): command is ProbeDetailCommand {
+  return command.kind === 'probe_detail';
+}
+
 const CONTRACT_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'contracts_available',
   'contracts_active',
@@ -68,6 +82,8 @@ function isContractCommand(command: CopilotCommand): command is ContractCommand 
 export function planCopilotCommand(command: CopilotCommand, state: GameState): CopilotPlan {
   if (isRouteCommand(command)) return planRouteCommand(command, state);
   if (isInfoCommand(command)) return planInfoCommand(command, state);
+  if (isInspectCommand(command)) return planInspectCommand(command, state);
+  if (isProbeDetailCommand(command)) return planProbeDetail(command, state);
   if (isOnboardingCommand(command)) return planOnboardingCommand(command, state);
   if (isContractCommand(command)) return planContractCommand(command, state);
   return planFlightCommand(command, state);

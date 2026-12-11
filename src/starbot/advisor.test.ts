@@ -197,7 +197,10 @@ describe('advice while a mining cycle is already running', () => {
       discoveredElementIds: [],
     });
     const reply = chat(state, 'what should i do next').session.messages[1].text;
-    expect(reply).toContain('Try saying: "wait"');
+    const phrase = /Try saying: "(wait \d+ seconds?)"/.exec(reply)?.[1];
+    expect(phrase).toBeDefined();
     expect(reply).not.toContain('Try saying: "mine');
+    const step = chat(state, phrase ?? '');
+    expect(step.session.messages[1].text).not.toMatch(/not sure|can't do that/i);
   });
 });

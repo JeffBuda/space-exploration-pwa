@@ -140,6 +140,8 @@ describe('fuzzy matching is scoped to what the player may know', () => {
     expect(away.rejection).toBe('Luna is in Sol, not here. Plot a route there first.');
   });
 
+  const LANDED_SOL = buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });
+
   it('matches elements by symbol, name, prefix and typo', () => {
     expect(parse('mine Fe').command).toEqual({ kind: 'mine', symbol: 'Fe' });
     expect(parse('mine iron').command).toEqual({ kind: 'mine', symbol: 'Fe' });
@@ -151,7 +153,32 @@ describe('fuzzy matching is scoped to what the player may know', () => {
   it('reports ambiguous and unknown elements', () => {
     expect(parse('mine cal').rejection).toContain('matches several elements');
     expect(parse('mine unobtainium').rejection).toContain("couldn't find an element matching");
-    expect(parse('mine').rejection).toContain('Which element?');
+    expect(parse('mine').rejection).toBe(
+      'Mining needs a landing on a safe body. You are on the Star System Hub screen.'
+    );
+  });
+
+  it('reads "start mining" and "mining" as the mining verb', () => {
+    expect(parse('start mining iron', LANDED_SOL).command).toEqual({
+      kind: 'mine',
+      symbol: 'Fe',
+    });
+    expect(parse('mining carbon', LANDED_SOL).command).toEqual({
+      kind: 'mine',
+      symbol: 'C',
+    });
+  });
+
+  it('offers the local minable elements when a landed ship says "mine" alone', () => {
+    const asked = parse('mine', LANDED_SOL);
+    expect(asked.command).toBeNull();
+    expect(asked.rejection).toBe(
+      'Which element would you like to mine? You can mine here: Iron (Fe), Carbon (C).'
+    );
+    expect(asked.options.map((option) => [option.id, option.rewrite])).toEqual([
+      ['Fe', 'mine Iron'],
+      ['C', 'mine Carbon'],
+    ]);
   });
 });
 
@@ -281,7 +308,9 @@ describe('route commands', () => {
       { label: 'Safety', value: 'Unsafe' },
       { label: 'Spaceport', value: 'No' },
       { label: 'Frontier', value: 'Yes (unscanned)' },
-      { label: 'Bodies', value: '2' },
+      { label: 'Stars', value: '1' },
+      { label: 'Bodies', value: '0' },
+      { label: 'Minerals (scanned)', value: 'None scanned yet' },
       { label: 'Spectral hints', value: 'Fe, C' },
       { label: 'From here', value: '2 hops, 7 EN · 7.0 LY' },
     ]);
@@ -346,7 +375,7 @@ describe('read-only commands', () => {
     expect(goals).toContain('Next goal:');
     const help = run('help').plan.reply.text;
     expect(help).toContain('• select <system>');
-    expect(help).toContain('I always ask before acting.');
+    expect(help).toContain('I ask before any change, except a clear mining order.');
   });
 
   it('goals reports completion once every milestone is unlocked', () => {
@@ -1080,8 +1109,6 @@ describe('local inspection (CBS-4)', () => {
     'what is here',
     'what is at this system',
     "what's in this system",
-    'what planets are here',
-    'what bodies are here',
     'list bodies',
     'list planets',
   ])('"%s" lists the current system read-only, leaking no unscanned details', (text) => {

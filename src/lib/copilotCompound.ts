@@ -17,11 +17,12 @@ import {
 } from './copilotConstraints';
 import { extractCopilotEntities } from './copilotEntityExtractor';
 import { buyTotalCredits } from './copilotFlightPlanner';
+import { runsWithoutConfirmation } from './copilotActionPolicy';
 import { normalizeCopilotInput } from './copilotNormalization';
 import { planCopilotCommand } from './copilotPlanner';
 import { isAnswerableNow, isReadOnlyCommand } from './copilotReadOnly';
 import type { CopilotCommand, CopilotReply } from './copilotTypes';
-import { NOISE_TOKENS } from './copilotVocabulary';
+import { NOISE_TOKENS, NUMBER_WORDS } from './copilotVocabulary';
 import { parseCopilotCommand, type ParsedCopilotProposal } from './shipCopilotParser';
 
 export type CompoundEntry =
@@ -78,25 +79,8 @@ interface Pending {
   readonly excluded: Excluded[];
 }
 
-const NUMBER_WORDS: Readonly<Record<string, number>> = {
-  one: 1,
-  two: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  six: 6,
-  seven: 7,
-  eight: 8,
-  nine: 9,
-  ten: 10,
-  eleven: 11,
-  twelve: 12,
-};
-
-/** "buy five recon probes" reads as "buy 5 recon probes", the only form the parser counts. */
-function withDigits(text: string): string {
-  return text.replace(/\b[a-z]+\b/g, (word) => lookup(NUMBER_WORDS, word)?.toString() ?? word);
-}
+const withDigits = (text: string): string =>
+  text.replace(/\b[a-z]+\b/g, (word) => lookup(NUMBER_WORDS, word)?.toString() ?? word);
 
 function isNoise(text: string): boolean {
   return text
@@ -131,7 +115,7 @@ function refusalFor(
     case 'QUESTION':
       return isAnswerableNow(proposal, state)
         ? null
-        : `“${text}” is a question, not a command. Ask it on its own.`;
+        : `“${text}” can't be answered inside a longer line. Ask it on its own.`;
     case 'COMMAND':
     case 'UNKNOWN':
       return null;
@@ -143,6 +127,9 @@ function readCommand(clause: Clause, text: string, state: GameState): Item {
   if (proposal === null) return isNoise(text) ? { kind: 'noise' } : { kind: 'unknown', text };
   const refusal = refusalFor(text, proposal, state);
   if (refusal !== null) return { kind: 'refused', note: refusal };
+  if (clause.condition !== null && !isEnoughEnergyCondition(clause.condition)) {
+    return { kind: 'refused', note: unsupportedConditionNote(clause.condition) };
+  }
   if (proposal.command === null) {
     return {
       kind: 'failed',
@@ -203,10 +190,12 @@ function answerOf(action: Action, state: GameState): CompoundEntry {
   return { kind: 'answer', command: action.command, reply: plan.reply };
 }
 
+function unsupportedConditionNote(condition: string): string {
+  return `I can't check “${condition}” yet. I can only check “if I have enough” Energy.`;
+}
+
 function conditionProblem(condition: string, command: CopilotCommand): string | null {
-  if (!isEnoughEnergyCondition(condition)) {
-    return `I can't check “${condition}” yet. I can only check “if I have enough” Energy.`;
-  }
+  if (!isEnoughEnergyCondition(condition)) return unsupportedConditionNote(condition);
   if (!isEnergyGated(command)) {
     return '“If I have enough” is checked only before a warp or a scan.';
   }
@@ -225,6 +214,9 @@ function decideChange(pending: Pending, limit: number | null, state: GameState):
   if (problem !== null) return note(problem);
   const plan = planCopilotCommand(command, state);
   if (plan.blocked !== null) return note(`I can't propose this now. ${plan.blocked}`);
+  if (runsWithoutConfirmation(command)) {
+    return note(`“${action.text}” runs at once, so give it on its own.`);
+  }
   if (limit !== null) {
     if (buyTotalCredits(command, state) === null) {
       return note('A spending limit only applies to a purchase in the same request.');

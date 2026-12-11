@@ -48,6 +48,10 @@ export const COMMAND_CORPUS = [
     command('Copy the chat log.', 'export_transcript'),
     command('Copy our conversation.', 'export_transcript'),
     command('Export this transcript.', 'export_transcript'),
+    command('Start mining iron.', 'mine_element', { scenario: 'landed' }),
+    command('I want to mine iron.', 'mine_element', { scenario: 'landed' }),
+    command('Mine some iron.', 'mine_element', { scenario: 'landed' }),
+    command('Mine the element iron.', 'mine_element', { scenario: 'landed' }),
   ]),
   ...group('polite_request', 'hub-sol', [
     command('Could you please take me to Tesla?', 'navigate_to', {

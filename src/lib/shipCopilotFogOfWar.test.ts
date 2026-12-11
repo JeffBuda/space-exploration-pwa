@@ -155,3 +155,23 @@ describe('typo auto-correction on revealed names', () => {
     );
   });
 });
+
+describe('the new error paths name nothing unrevealed', () => {
+  it('a too-short prefix offers only a revealed system', () => {
+    const proposal = parse('select Ha', withHiddenSystem());
+    expect(proposal.rejection).not.toContain('Hawking');
+    expect(proposal.options.map((option) => option.id)).toEqual([]);
+  });
+
+  it('a choice between targets never names a hidden system the player did not type', () => {
+    const proposal = parse('go to Tesla or Kepler-186', withHiddenSystem());
+    expect(proposal.command).toBeNull();
+    expect(proposal.rejection).not.toContain('Hawking');
+  });
+
+  it('a refused file save names no hidden system', () => {
+    const proposal = parse('save my game', withHiddenSystem());
+    expect(proposal.command).toBeNull();
+    expect(proposal.rejection).not.toContain('Hawking');
+  });
+});

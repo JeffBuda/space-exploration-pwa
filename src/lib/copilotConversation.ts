@@ -8,6 +8,7 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import { ELEMENTS } from '@/lib/elements';
 import { lookup } from '@/lib/records';
 import type { EntityType, ExtractedEntity } from './copilotEntityExtractor';
+import { reachableSystemIds } from './copilotTargetScope';
 import type {
   ContractClarification,
   ContractListMemory,
@@ -50,9 +51,7 @@ function isCurrent(context: ConversationContext, state: GameState): boolean {
 }
 
 function bodiesInReach(state: GameState) {
-  return [state.currentLocationId, ...state.revealedNodeIds].flatMap(
-    (systemId) => state.universeBodies[systemId] ?? []
-  );
+  return reachableSystemIds(state).flatMap((systemId) => state.universeBodies[systemId] ?? []);
 }
 
 /** Fog of war: a remembered entity counts only while the player may still know it. */
