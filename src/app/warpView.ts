@@ -34,7 +34,9 @@ function scannedMinerals(state: GameState, bodies: readonly CelestialBody[]): st
       .filter((body) => state.scannedBodyIds.includes(body.id))
       .flatMap((body) => body.minableElements)
   );
-  return [...symbols].map((symbol) => getElementBySymbol(symbol)?.name ?? symbol).sort();
+  return [...symbols]
+    .map((symbol) => getElementBySymbol(symbol)?.name ?? symbol)
+    .sort((a, b) => a.localeCompare(b));
 }
 
 /**

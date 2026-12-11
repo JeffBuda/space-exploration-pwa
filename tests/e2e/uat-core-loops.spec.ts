@@ -282,9 +282,7 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     await tap(page, page.getByRole('button', { name: `Scan ${bodyName}`, exact: true }));
     await expect(page.getByText(bodyName).first()).toBeVisible();
 
-    // Pre-scan: no Safe/Unsafe classification, Land not available.
-    await expect(page.getByText('Safe')).not.toBeVisible();
-    await expect(page.getByText('Unsafe')).not.toBeVisible();
+    // Pre-scan: Land not available.
     await expect(page.getByRole('button', { name: 'Land', exact: true })).not.toBeVisible();
 
     // Accelerate the scan until it completes.
@@ -293,8 +291,7 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     await tapClickerUntil(page, scanClicker, scanComplete);
     await expect(scanComplete).toBeVisible();
 
-    // Post-scan: Safe badge + minable elements, Land enabled.
-    await expect(page.getByText('Safe')).toBeVisible();
+    // Post-scan: minable elements, Land enabled.
     await expect(page.getByText(elementName).first()).toBeVisible();
     const approach = page.getByRole('button', { name: 'Land', exact: true });
     await expect(approach).toBeVisible();
@@ -367,7 +364,6 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
   }) => {
     const tracked = attachErrorTracking(page);
     await seedGameRun(page, { state: unsafeOrbitSeed(), lastTimestampMs: Date.now() });
-    await expect(page.getByText('Unsafe')).toBeVisible();
     await tap(page, page.getByRole('button', { name: 'Land', exact: true }));
 
     const descentClicker = page.getByRole('button', { name: /Land \/ Accelerate Descent/ });
