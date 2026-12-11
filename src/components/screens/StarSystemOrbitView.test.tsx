@@ -28,7 +28,6 @@ function body(over: Partial<CelestialBody> & Pick<CelestialBody, 'id' | 'name'>)
     preScanHints: [],
     scanned: false,
     minableElements: [],
-    landingDuration: 20,
     ...over,
   };
 }

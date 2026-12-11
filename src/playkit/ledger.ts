@@ -24,4 +24,5 @@ export const INTENT_LEDGER: Record<GameAction['type'], LedgerEntry> = {
   DEBUG_RESET_MINIGAME_PARAMS: 'internal',
   DEBUG_START_MINIGAME: 'internal',
   MINIGAME_ABORT: 'internal',
+  ABORT_LANDING: 'internal',
 };

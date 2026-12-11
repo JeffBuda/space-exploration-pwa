@@ -460,7 +460,6 @@ describe('deriveActiveTransitVisual', () => {
       'SPACEPORT_WELCOME',
       'SPACEPORT_MARKET',
       'ORBITING_BODY',
-      'LANDING_APPROACH',
       'LANDED_MINING',
       'CODEX_VICTORY',
     ];

@@ -179,22 +179,96 @@ describe('input bar', () => {
     expect(input).toHaveValue('');
   });
 
-  it('sends with the Send button, and never sends a blank line', async () => {
+  it('sends with the Send button, clears the field, and never sends a blank line', async () => {
     const { onSend } = setup();
     await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
     expect(onSend).not.toHaveBeenCalled();
-    await userEvent.type(screen.getByRole('textbox'), 'status');
+    const input = screen.getByRole('textbox');
+    await userEvent.type(input, 'status');
     await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    expect(onSend).toHaveBeenCalledTimes(1);
     expect(onSend).toHaveBeenCalledWith('status');
+    expect(input).toHaveValue('');
   });
 
-  it('renders no quick-command chips — the input bar is only Send and Copy', () => {
-    setup();
+  it('hides Send and Copy while the iOS keyboard is up; its Send key sends once and clears', async () => {
+    document.documentElement.setAttribute('data-keyboard-open', 'true');
+    try {
+      const { onSend } = setup({ messages: PENDING });
+      // iOS spends the first tap while its keyboard is up without delivering a
+      // click, so the buttons are not offered at all in that state.
+      expect(screen.queryByRole('button', { name: 'Send message' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Copy chat log' })).not.toBeInTheDocument();
+      const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
+      await userEvent.type(input, 'status{Enter}');
+      expect(onSend).toHaveBeenCalledTimes(1);
+      expect(onSend).toHaveBeenCalledWith('status');
+      expect(input).toHaveValue('');
+    } finally {
+      document.documentElement.removeAttribute('data-keyboard-open');
+    }
+  });
+
+  it('offers one-tap starters in a single scrollable row while the draft is empty', async () => {
+    const { onSend } = setup();
+    const strip = screen.getByLabelText('Suggested commands');
+    expect(strip).toHaveClass('overflow-x-auto', 'flex');
     expect(screen.queryByLabelText('Quick commands')).not.toBeInTheDocument();
+    for (const starter of ['status', 'where', 'cargo', 'what should I do next', 'help']) {
+      expect(screen.getByRole('button', { name: starter })).toHaveClass('min-h-[44px]');
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'status' }));
+    expect(onSend).toHaveBeenCalledWith('status');
+    expect(screen.getByRole('textbox', { name: 'Message to StarBot' })).toHaveValue('');
+  });
+
+  it('offers completions as the draft grows, and hides the strip for free text', async () => {
+    setup();
+    const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
+    await userEvent.type(input, 'sel');
+    expect(screen.getByRole('button', { name: 'select <system>' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'sell 3 <element>' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'status' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'where' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'cargo' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'help' })).not.toBeInTheDocument();
+    await userEvent.type(input, 'ect kepler');
+    expect(screen.queryByLabelText('Suggested commands')).not.toBeInTheDocument();
+  });
+
+  it('inserts a completion and pre-selects its placeholder instead of sending', async () => {
+    setup();
+    const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
+    await userEvent.type(input, 'sel');
+    await userEvent.click(screen.getByRole('button', { name: 'select <system>' }));
+    expect(input).toHaveValue('select <system>');
+    expect(input).toHaveFocus();
+    if (!(input instanceof HTMLInputElement)) throw new Error('expected a text input');
+    expect(input.selectionStart).toBe('select '.length);
+    expect(input.selectionEnd).toBe('select <system>'.length);
+  });
+
+  it('uses the (self-erasing) placeholder as the zero-height hint when the draft is empty', async () => {
+    setup();
+    const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
+    expect(input).toHaveAttribute('placeholder', 'Type a command… try "help"');
+    await userEvent.type(input, 's');
+    // Once typing starts the placeholder is gone — the strip takes over from here.
+    expect(screen.getByRole('button', { name: 'status' })).toBeInTheDocument();
+  });
+
+  it('switches the placeholder to the pending confirmation while a proposal awaits', () => {
+    setup({ messages: PENDING, pendingMessageId: 1 });
+    expect(screen.getByRole('textbox', { name: 'Message to StarBot' })).toHaveAttribute(
+      'placeholder',
+      'Say "yes" to confirm…'
+    );
+  });
+
+  it('offers only yes/no while a proposal is pending, and sends them on tap', async () => {
+    const { onSend } = setup({ messages: PENDING, pendingMessageId: 1 });
+    expect(screen.getByRole('button', { name: 'yes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'no' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'status' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'yes' }));
+    expect(onSend).toHaveBeenCalledWith('yes');
   });
 
   it('keeps commands lowercase-friendly: no autocapitalize/autocorrect, Send return key', () => {

@@ -210,6 +210,18 @@ export function withLaneIntelDefaults(state: unknown): unknown {
   };
 }
 
+/**
+ * Save migration: the landing descent phase and its countdown are gone — landing starts the
+ * probe lander at once. A run saved mid-descent is back in orbit at its body, ready to land again.
+ */
+export function withDescentRemoved(state: unknown): unknown {
+  if (!isRecord(state)) return state;
+  return {
+    ...omitKey(state, 'descentRemainingSeconds'),
+    gamePhase: state.gamePhase === 'LANDING_APPROACH' ? 'ORBITING_BODY' : state.gamePhase,
+  };
+}
+
 /** Save migration: runs saved before the discovery reveal have no `lastDiscovery`. */
 export function withDiscoveryDefaults(state: unknown): unknown {
   if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;

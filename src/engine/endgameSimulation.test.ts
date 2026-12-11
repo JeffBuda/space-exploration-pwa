@@ -32,7 +32,7 @@
  *    audited against the engine's contract rules (deposit, payout, slot cap, clocks,
  *    expiry notices), so the full playthrough doubles as a contract-mechanic soak test.
  *  - Unsafe landings are never chosen by the bot. The world can force one
- *    (`ADVANCE_LANDING` with `safety: 'Unsafe'`) and can breach an ambush
+ *    (`APPROACH_LANDING` on an unsafe body) and can breach an ambush
  *    (`PIRATE_BREACH`) to exercise tow recovery and the pirate-loss branch.
  */
 import { describe, expect, test } from 'vitest';

@@ -14,7 +14,6 @@ const EVERY_PHASE: Readonly<Record<GamePhase, true>> = {
   IN_TRANSIT: true,
   PIRATE_LOSS: true,
   ORBITING_BODY: true,
-  LANDING_APPROACH: true,
   MINIGAME: true,
   LANDED_MINING: true,
   CODEX_VICTORY: true,
@@ -33,6 +32,14 @@ describe('every GamePhase survives a save and load', () => {
   it.each(Object.keys(EVERY_PHASE))('%s loads', (phase) => {
     const minigames = phase === 'MINIGAME' ? { ...base.minigames, active: run } : base.minigames;
     expect(load({ gamePhase: phase, minigames })?.state.gamePhase).toBe(phase);
+  });
+});
+
+describe('a save from the removed descent phase loads back in orbit', () => {
+  it('maps LANDING_APPROACH to ORBITING_BODY and drops the countdown', () => {
+    const run = load({ gamePhase: 'LANDING_APPROACH', descentRemainingSeconds: 7 });
+    expect(run?.state.gamePhase).toBe('ORBITING_BODY');
+    expect('descentRemainingSeconds' in (run?.state ?? {})).toBe(false);
   });
 });
 

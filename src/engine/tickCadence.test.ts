@@ -21,7 +21,6 @@ describe('tickCadenceMs', () => {
     ['PIRATE_LOSS', TICK_CADENCE_MS.IDLE],
     ['CODEX_VICTORY', TICK_CADENCE_MS.IDLE],
     ['IN_TRANSIT', TICK_CADENCE_MS.TIMED],
-    ['LANDING_APPROACH', TICK_CADENCE_MS.TIMED],
     ['LANDED_MINING', TICK_CADENCE_MS.TIMED],
   ])('%s ticks every %i ms', (phase, expected) => {
     expect(tickCadenceMs(stateIn(phase))).toBe(expected);

@@ -15,12 +15,7 @@ function sceneOf(state: GameState): AdviceScene {
     bodyScanned: selected !== null && state.scannedBodyIds.includes(selected),
     miningSymbol: state.gamePhase === 'LANDED_MINING' ? state.miningElement : null,
     systemScanned: state.scannedSystemIds.includes(state.currentLocationId),
-    countdownSeconds:
-      state.gamePhase === 'ORBITING_BODY'
-        ? state.scanRemainingSeconds
-        : state.gamePhase === 'LANDING_APPROACH'
-          ? state.descentRemainingSeconds
-          : 0,
+    countdownSeconds: state.gamePhase === 'ORBITING_BODY' ? state.scanRemainingSeconds : 0,
     extractionSeconds: extractionSecondsLeft(state),
     names: {
       node: (nodeId) => lookup(state.universeNodes, nodeId)?.name ?? nodeId,

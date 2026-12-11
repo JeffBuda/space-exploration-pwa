@@ -161,8 +161,8 @@ describe('nextObjective phases and rules', () => {
         traits: { cadence: 'IDLE', onBody: true, routeLocked: false, inTransitFamily: false },
       },
     } as const;
-    const descending = nextObjective({ ...orbiting, gamePhase: 'MINIGAME', minigames: landerRun });
-    expect(descending).toEqual(
+    const flying = nextObjective({ ...orbiting, gamePhase: 'MINIGAME', minigames: landerRun });
+    expect(flying).toEqual(
       expect.objectContaining({
         kind: 'MINE',
         bodyId: scan.kind === 'SCAN_BODY' ? scan.bodyId : '',

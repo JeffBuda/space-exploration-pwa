@@ -7,8 +7,8 @@ import { seedGameRun } from './helpers/seedIndexedDb';
 import { PHASE_SCENARIOS } from './helpers/phaseScenarios';
 
 const WIDTHS = [390, 360] as const;
-/** The landing mini game hides the HUD on phone widths to keep vertical room. */
-const HUD_HIDDEN_ON_PHONE = new Set(['INSTALL_GATE', 'LANDING_APPROACH']);
+/** The install gate has no HUD at all. */
+const HUD_HIDDEN_ON_PHONE = new Set(['INSTALL_GATE']);
 
 async function hudMetrics(page: Page) {
   return page.getByTestId('top-hud-bar').evaluate((hud) => {
@@ -45,11 +45,10 @@ for (const width of WIDTHS) {
   });
 }
 
-test('the HUD menu button is a 44px target reachable from every phase but the install gate and the landing descent', async ({
+test('the HUD menu button is a 44px target reachable from every phase but the install gate', async ({
   page,
 }) => {
   for (const scenario of PHASE_SCENARIOS) {
-    if (scenario.name === 'LANDING_APPROACH') continue;
     await seedGameRun(page, { state: scenario.state, lastTimestampMs: Date.now() });
     const more = page.getByRole('button', { name: 'More options', exact: true });
     await expect(more).toBeVisible();
@@ -60,12 +59,4 @@ test('the HUD menu button is a 44px target reachable from every phase but the in
       .poll(async () => (await more.boundingBox())?.height, { message: `${scenario.name} height` })
       .toBeGreaterThanOrEqual(44);
   }
-});
-
-test('the landing descent hides the HUD on phone widths', async ({ page }) => {
-  const scenario = PHASE_SCENARIOS.find(({ name }) => name === 'LANDING_APPROACH');
-  if (!scenario) throw new Error('LANDING_APPROACH scenario missing');
-  await seedGameRun(page, { state: scenario.state, lastTimestampMs: Date.now() });
-  await expect(page.getByRole('button', { name: /Land \/ Accelerate Descent/ })).toBeVisible();
-  await expect(page.getByTestId('top-hud-bar')).toHaveCount(0);
 });

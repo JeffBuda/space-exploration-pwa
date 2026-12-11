@@ -54,7 +54,6 @@ const PHASES: Record<GamePhase, Partial<GameState>> = {
   },
   PIRATE_LOSS: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },
   ORBITING_BODY: { ...bodyOverrides, scanRemainingSeconds: 30 },
-  LANDING_APPROACH: { ...bodyOverrides, descentRemainingSeconds: 20 },
   LANDED_MINING: { ...bodyOverrides, miningElement: 'Fe' },
   CODEX_VICTORY: {},
 };
@@ -105,11 +104,6 @@ describe('GamePhase wiring', () => {
     const state = stateFor(phase);
     const markup = renderApp(state);
     expect(markup.length).toBeGreaterThan(0);
-    if (phase === 'LANDING_APPROACH') {
-      // The landing mini game hides the HUD on phone widths to free vertical space.
-      expect(markup).not.toContain('data-testid="top-hud-bar"');
-      return;
-    }
     const title = resolveHudTitle({
       gamePhase: phase,
       locationName: state.universeNodes[state.currentLocationId]?.name ?? '',

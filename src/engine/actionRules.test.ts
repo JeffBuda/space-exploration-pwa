@@ -11,7 +11,6 @@ const PHASES: readonly GamePhase[] = [
   'IN_TRANSIT',
   'PIRATE_LOSS',
   'ORBITING_BODY',
-  'LANDING_APPROACH',
   'MINIGAME',
   'LANDED_MINING',
   'CODEX_VICTORY',

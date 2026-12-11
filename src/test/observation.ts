@@ -26,7 +26,6 @@ export function baseObservation(overrides: Partial<Observation> = {}): Observati
     pendingDiscovery: false,
     elapsedSeconds: 0,
     miningElement: null,
-    descentRemainingSeconds: 0,
     scanRemainingSeconds: 0,
     endlessMode: false,
     activeMinigame: null,

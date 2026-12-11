@@ -29,7 +29,7 @@ export type MinigameArchetype = 'INTERRUPT' | 'GATE' | 'ACTIVITY' | 'MODIFIER';
 export interface PhaseTraits {
   /** How often the clock ticks: IDLE while nothing is timed, TIMED while a timer runs. */
   readonly cadence: 'IDLE' | 'TIMED';
-  /** The ship is at a body (orbiting, descending, flying a landing, mining). */
+  /** The ship is at a body (orbiting, flying a landing, mining). */
   readonly onBody: boolean;
   /** The route cannot be edited: the ship is committed to something else. */
   readonly routeLocked: boolean;

@@ -43,7 +43,6 @@ export function renderShell(
   } = state;
   const achievementsViewModel = selectAchievementsViewModel(toMilestoneSnapshot(state));
   const selectedBodyName = view.bodies.find((body) => body.id === state.selectedBodyId)?.name;
-  const landingMiniGame = state.gamePhase === 'LANDING_APPROACH';
 
   // Debug tab handlers for credits/energy
   const handleSetCredits = (value: number) => {
@@ -63,7 +62,6 @@ export function renderShell(
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
       <Screen
-        hideStatusBarOnMobile={landingMiniGame}
         hudTitle={resolveShellHudTitle(state, view.node.name, mapNodes, selectedBodyName)}
         systemName={view.node.name}
         credits={credits}

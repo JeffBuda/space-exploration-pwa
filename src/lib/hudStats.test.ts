@@ -67,7 +67,7 @@ describe('resolveHudStats', () => {
   });
 
   it('surfaces the body name only in phases where the ship is at that body', () => {
-    for (const phase of ['ORBITING_BODY', 'LANDING_APPROACH', 'LANDED_MINING']) {
+    for (const phase of ['ORBITING_BODY', 'LANDED_MINING']) {
       expect(resolveHudStats(make({ gamePhase: phase as never }), 'Kepler b').bodyName).toBe(
         'Kepler b'
       );

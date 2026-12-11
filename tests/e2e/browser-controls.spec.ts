@@ -296,23 +296,16 @@ test.describe('Semantic accessibility & runtime cleanliness', () => {
 // ── Regressions for manually-reported gameplay bugs (real engine + real rAF clock) ──
 
 test.describe('Regression: landing, mining and hub navigation', () => {
-  test('Landing: the descent readout counts down on its own and Land / Accelerate speeds it up', async ({
+  test('Landing: Land starts the probe lander at once, with no descent countdown', async ({
     page,
   }) => {
     await seedGameRun(page, {
-      state: baseSeed({ gamePhase: 'LANDING_APPROACH', descentRemainingSeconds: 40, ...bodyFocus }),
+      state: baseSeed({ gamePhase: 'ORBITING_BODY', ...bodyFocus }),
       lastTimestampMs: Date.now(),
     });
-    const readout = page.getByText(/Time to landing: \d+s/);
-    const seconds = async () => Number(/(\d+)s/.exec((await readout.textContent()) ?? '')?.[1]);
-    await expect(readout).toBeVisible();
-    const start = await seconds();
-    await expect.poll(seconds, { message: 'timer must tick without input' }).toBeLessThan(start);
-    const beforeTap = await seconds();
-    for (let i = 0; i < 6; i++) {
-      await page.getByRole('button', { name: 'Land / Accelerate Descent' }).click();
-    }
-    await expect.poll(seconds).toBeLessThan(beforeTap - 3);
+    await expect(page.getByText(/Time to landing/)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Land', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Start Landing' })).toBeVisible();
   });
 
   test('Mining: touchdown with no element chosen still extracts; Accelerate is the live primary CTA', async ({

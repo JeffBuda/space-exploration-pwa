@@ -35,12 +35,6 @@ export function scanProgressPercent(scanned: boolean, remainingSeconds: number):
   return Math.round(Math.min(1, Math.max(0, 1 - remainingSeconds / total)) * 100);
 }
 
-/** Landing descent progress (0-100) from the engine's remaining-seconds timer. */
-export function descentProgressPercent(totalSeconds: number, remainingSeconds: number): number {
-  if (totalSeconds <= 0) return 100;
-  return Math.round(Math.min(1, Math.max(0, 1 - remainingSeconds / totalSeconds)) * 100);
-}
-
 export function cargoSlots(cargo: Readonly<Record<string, number>>) {
   return Object.entries(cargo).map(([symbol, quantity]) => ({ symbol, quantity }));
 }
@@ -66,7 +60,6 @@ export function toScreenBody(body: EngineCelestialBody, scanned: boolean): Celes
         extractionDuration: element ? cycleDurationForRarity(element.rarity) : 30,
       };
     }),
-    landingDuration: body.kind === 'moon' ? 10 : 20,
   };
 }
 

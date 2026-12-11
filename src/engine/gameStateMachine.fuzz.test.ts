@@ -302,7 +302,6 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   }),
   APPROACH_LANDING: bare('APPROACH_LANDING'),
   BACK_TO_SYSTEM: bare('BACK_TO_SYSTEM'),
-  ADVANCE_LANDING: bare('ADVANCE_LANDING'),
   ABORT_LANDING: bare('ABORT_LANDING'),
   SELECT_MINING_ELEMENT: (c) => ({
     type: 'SELECT_MINING_ELEMENT',
@@ -390,7 +389,6 @@ const WEIGHTED_KINDS: readonly ActionType[] = [
   'SELECT_BODY',
   'START_OR_ADVANCE_SCAN',
   'APPROACH_LANDING',
-  'ADVANCE_LANDING',
   'SELECT_MINING_ELEMENT',
   'ADVANCE_MINING',
 ];

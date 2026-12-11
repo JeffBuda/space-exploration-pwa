@@ -21,7 +21,6 @@ const PHASE_TRAITS: Readonly<Record<Exclude<GamePhase, 'MINIGAME'>, PhaseTraits>
   IN_TRANSIT: { ...ROOM, cadence: 'TIMED', inTransitFamily: true },
   PIRATE_LOSS: { ...LOCKED, inTransitFamily: true },
   ORBITING_BODY: AT_BODY,
-  LANDING_APPROACH: AT_BODY,
   LANDED_MINING: AT_BODY,
   CODEX_VICTORY: LOCKED,
 };
