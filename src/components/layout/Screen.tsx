@@ -25,6 +25,8 @@ export type DrawerTabId = BottomDrawerTab;
 export interface ScreenProps extends HelpSlotProps {
   /** Render the status bar (hidden on pre-game gates) */
   showStatusBar?: boolean;
+  /** Hide the status bar on phone-width layouts only, so a mini game gets the vertical space. */
+  hideStatusBarOnMobile?: boolean;
   /** Active screen / game-state title shown in the Top HUD (defaults to the location). */
   hudTitle?: string;
   /** Current location / system name for the Top HUD */
@@ -110,6 +112,15 @@ function isMenuPanel(tab: DrawerTabId): tab is 'game' | 'debug' {
   return tab === 'game' || tab === 'debug';
 }
 
+/** The HUD shows unless it is hidden outright, or hidden on phone widths only (not the desktop deck). */
+function resolveStatusBarVisible(
+  showStatusBar: boolean | undefined,
+  hideOnMobile: boolean | undefined,
+  isDeck: boolean
+): boolean {
+  return (showStatusBar ?? true) && !(hideOnMobile === true && !isDeck);
+}
+
 /** Density scopes the compact desktop CSS; it is only set while the deck is mounted. */
 function densityAttr(isDeck: boolean, desktop: DesktopPrefsApi): string | undefined {
   return isDeck ? desktop.prefs.density : undefined;
@@ -135,6 +146,11 @@ export function Screen(props: ScreenProps) {
   const [internalTab, setInternalTab] = useState<DrawerTabId>('nav');
   const isDeck = useMediaQuery(DESKTOP_DECK_QUERY);
   const desktop = useDesktopPrefs();
+  const showStatusBar = resolveStatusBarVisible(
+    props.showStatusBar,
+    props.hideStatusBarOnMobile,
+    isDeck
+  );
   const drawerState = props.drawerState ?? internalDrawerState;
   const activeTab = props.activeTab ?? internalTab;
   const displaySystemName = resolveDisplaySystemName(
@@ -166,7 +182,7 @@ export function Screen(props: ScreenProps) {
       )}
     >
       <ScreenStatusBarSlot
-        showStatusBar={props.showStatusBar ?? true}
+        showStatusBar={showStatusBar}
         displaySystemName={displaySystemName}
         credits={credits}
         energy={energy}

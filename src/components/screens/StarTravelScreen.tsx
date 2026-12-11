@@ -6,11 +6,12 @@ import { StatusBadge } from '@/components/elements/StatusBadge';
 import { Zap } from 'lucide-react';
 import { useTapCombo } from '@/hooks/useTapCombo';
 
-/** One line in the "While you wait" list. */
+/** One line in the "While you wait" list; `chips` lists names such as minerals. */
 export interface WaitCard {
   readonly id: string;
   readonly title: string;
   readonly detail: string;
+  readonly chips?: readonly string[];
 }
 
 export interface StarTravelScreenProps {
@@ -35,6 +36,19 @@ function computeLegsLabel(legsRemaining: number): string {
   return 'Final leg';
 }
 
+function WaitCardChips({ chips }: { chips: readonly string[] }) {
+  if (chips.length === 0) return null;
+  return (
+    <div className="mt-2 flex flex-wrap gap-1">
+      {chips.map((chip) => (
+        <StatusBadge key={chip} tone="neutral" compact>
+          {chip}
+        </StatusBadge>
+      ))}
+    </div>
+  );
+}
+
 function WhileYouWait({ cards }: { cards: readonly WaitCard[] }) {
   if (cards.length === 0) return null;
   return (
@@ -47,6 +61,7 @@ function WhileYouWait({ cards }: { cards: readonly WaitCard[] }) {
           <li key={card.id} className="rounded-lg border border-border bg-card p-3">
             <p className="text-body font-semibold text-foreground">{card.title}</p>
             <p className="text-label text-muted-foreground">{card.detail}</p>
+            <WaitCardChips chips={card.chips ?? []} />
           </li>
         ))}
       </ul>

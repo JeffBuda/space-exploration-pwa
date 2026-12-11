@@ -54,7 +54,6 @@ function DeckDemo({ prefs }: { prefs: DesktopPrefs }) {
     >
       <StarSystemScreen
         systemName="Sol"
-        systemSafety="Safe"
         hasSpaceport={true}
         routeSummary={ROUTE}
         onSelectBody={() => {}}

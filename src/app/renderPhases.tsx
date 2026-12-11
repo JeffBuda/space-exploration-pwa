@@ -98,7 +98,6 @@ export function renderStarSystemHub(state: GameState, view: HubView) {
       systemName={node.name}
       systemId={node.id}
       originalSeed={state.originalSeed}
-      systemSafety={view.isCurrentSystemScanned ? node.safety : undefined}
       hasSpaceport={node.hasSpaceport}
       bodies={bodies}
       routeSummary={summary}
@@ -210,12 +209,12 @@ export function renderOrbitingBody(
   const bodyId = state.selectedBodyId ?? '';
   const body = lookup(bodyById, bodyId);
   const scanned = state.scannedBodyIds.includes(bodyId);
+  const moonCount = Object.values(bodyById).filter((b) => b.parentBodyId === bodyId).length;
   return (
     <OrbitingScreen
       bodyName={body?.name ?? bodyId}
+      moonCount={moonCount}
       isScanned={scanned}
-      safety={scanned ? (body?.safety ?? 'safe') : undefined}
-      spectralHints={body?.preScanHints ?? []}
       minableElements={
         scanned
           ? (body?.minableElements ?? [])

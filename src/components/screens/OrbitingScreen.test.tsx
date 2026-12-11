@@ -9,8 +9,8 @@ const minable = ELEMENTS.filter((e) => ['H', 'Fe'].includes(e.symbol));
 
 const preScan: OrbitingScreenProps = deepFreeze({
   bodyName: 'Mercury',
+  moonCount: 0,
   isScanned: false,
-  spectralHints: ['Fe', 'Si'],
   minableElements: [],
   scanProgress: 40,
   scanComplete: false,
@@ -18,13 +18,15 @@ const preScan: OrbitingScreenProps = deepFreeze({
 });
 
 describe('OrbitingScreen', () => {
-  it('pre-scan: shows spectral hints and scan progress but hides Safe/Unsafe', () => {
-    render(<OrbitingScreen {...preScan} safety="unsafe" />);
+  it('pre-scan: shows scan progress without hints or a Safe/Unsafe badge', () => {
+    render(<OrbitingScreen {...preScan} />);
     expect(screen.getByRole('heading', { name: 'Mercury' })).toBeInTheDocument();
-    expect(screen.getByText('Spectral Hints')).toBeInTheDocument();
-    const ring = screen.getByRole('progressbar', { name: 'Scan' });
-    expect(ring).toHaveAttribute('aria-valuenow', '40');
-    expect(ring).toHaveAttribute('aria-valuetext', '0:18 left to scan');
+    expect(screen.getByRole('progressbar', { name: 'Scan' })).toHaveAttribute(
+      'aria-valuetext',
+      '0:18 left to scan'
+    );
+    expect(screen.queryByText('Spectral Hints')).not.toBeInTheDocument();
+    expect(screen.queryByText('Safe')).not.toBeInTheDocument();
     expect(screen.queryByText('Unsafe')).not.toBeInTheDocument();
     expect(screen.queryByText('Minable Elements')).not.toBeInTheDocument();
   });
@@ -32,32 +34,29 @@ describe('OrbitingScreen', () => {
   it('pre-scan complete: announces resources identified', () => {
     render(<OrbitingScreen {...preScan} scanComplete scanProgress={100} />);
     expect(screen.getByText('Scan Complete — Resources Identified')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Scan' })).toHaveAttribute(
-      'aria-valuetext',
-      '0:00 scan complete'
-    );
   });
 
-  it.each([
-    ['safe', 'Safe'],
-    ['unsafe', 'Unsafe'],
-  ] as const)(
-    'scanned %s body reveals its classification and minable elements',
-    (safety, label) => {
-      render(
-        <OrbitingScreen
-          {...preScan}
-          isScanned
-          safety={safety}
-          minableElements={deepFreeze([...minable])}
-        />
-      );
-      expect(screen.getByText(label)).toBeInTheDocument();
-      expect(screen.getByText('Minable Elements')).toBeInTheDocument();
-      expect(screen.getByText('Hydrogen')).toBeInTheDocument();
-      expect(screen.queryByText('Spectral Hints')).not.toBeInTheDocument();
-    }
-  );
+  it('scanned body reveals its minable elements without a Safe/Unsafe badge', () => {
+    render(<OrbitingScreen {...preScan} isScanned minableElements={deepFreeze([...minable])} />);
+    expect(screen.getByText('Minable Elements')).toBeInTheDocument();
+    expect(screen.getByText('Hydrogen')).toBeInTheDocument();
+    expect(screen.queryByText('Safe')).not.toBeInTheDocument();
+    expect(screen.queryByText('Spectral Hints')).not.toBeInTheDocument();
+  });
+
+  it('shows the moon count beside the body name when it has moons', () => {
+    render(<OrbitingScreen {...preScan} moonCount={2} />);
+    expect(screen.getByRole('heading', { name: 'Mercury' })).toBeInTheDocument();
+    expect(screen.getByText('2 moons')).toBeInTheDocument();
+  });
+
+  it('uses the singular for a single moon and hides the count when there are none', () => {
+    const { unmount } = render(<OrbitingScreen {...preScan} moonCount={1} />);
+    expect(screen.getByText('1 moon')).toBeInTheDocument();
+    unmount();
+    render(<OrbitingScreen {...preScan} moonCount={0} />);
+    expect(screen.queryByText(/moons?$/)).not.toBeInTheDocument();
+  });
 });
 
 describe('OrbitingActionDock', () => {

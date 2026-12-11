@@ -62,10 +62,12 @@ describe('StarSystemScreen', () => {
     expect(onSelectBody).toHaveBeenLastCalledWith(bodies[2]);
   });
 
-  it('shows the system name, safety badge and one card per body in List View', async () => {
-    render(<StarSystemScreen systemName="Sol" systemSafety="Safe" bodies={bodies} />);
+  it('shows the system name and one card per body in List View, with no header safety badge', async () => {
+    render(<StarSystemScreen systemName="Sol" bodies={bodies} />);
     await userEvent.click(screen.getByRole('radio', { name: 'List' }));
     expect(screen.getByRole('heading', { name: 'Sol' })).toBeInTheDocument();
+    expect(screen.queryByText('Safe')).not.toBeInTheDocument();
+    expect(screen.queryByText('Unsafe')).not.toBeInTheDocument();
     for (const body of bodies) {
       expect(screen.getByText(body.name)).toBeInTheDocument();
     }
@@ -77,17 +79,6 @@ describe('StarSystemScreen', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'List' }));
     await userEvent.click(screen.getByText(bodies[0].name));
     expect(onSelectBody).toHaveBeenCalledWith(bodies[0]);
-  });
-
-  it('flags unsafe systems', () => {
-    render(<StarSystemScreen systemName="Rift" systemSafety="Unsafe" bodies={[]} />);
-    expect(screen.getByText('Unsafe')).toBeInTheDocument();
-  });
-
-  it('hides the system safety badge until the system is scanned', () => {
-    render(<StarSystemScreen systemName="Rift" bodies={[]} />);
-    expect(screen.queryByText('Unsafe')).not.toBeInTheDocument();
-    expect(screen.queryByText('Safe')).not.toBeInTheDocument();
   });
 
   it('hides body Safe/Unsafe tags until each body is scanned', async () => {

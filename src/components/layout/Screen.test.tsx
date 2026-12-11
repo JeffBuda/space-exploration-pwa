@@ -138,6 +138,24 @@ describe('Screen desktop deck (>=1280px)', () => {
   }
   afterEach(() => vi.unstubAllGlobals());
 
+  it('hides the HUD on phone widths only when hideStatusBarOnMobile is set', () => {
+    stubWide(false);
+    const { unmount } = render(
+      <Screen hideStatusBarOnMobile>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
+    unmount();
+    stubWide(true);
+    render(
+      <Screen hideStatusBarOnMobile>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('top-hud-bar')).toBeInTheDocument();
+  });
+
   it('keeps the mobile column and drawer below 1280px', () => {
     stubWide(false);
     render(

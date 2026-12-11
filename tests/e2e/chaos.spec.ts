@@ -95,7 +95,6 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY / LANDIN
 
     // Should complete scan and show "Minable Elements"
     await expect(scanComplete).toBeVisible({ timeout: 5000 });
-    await expect(page.getByText('Safe')).toBeVisible();
 
     // No double-skipped phases or stuck state
     await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
