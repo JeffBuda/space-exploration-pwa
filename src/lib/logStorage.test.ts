@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createLogStorage, logStorage, copyTextSyncSafe, type LogEntry } from './logStorage';
+import {
+  createLogStorage,
+  logStorage,
+  copyTextSyncSafe,
+  copyTextToClipboard,
+  type LogEntry,
+} from './logStorage';
 
 // Mock IndexedDB
 const mockDB = {
@@ -228,6 +234,57 @@ describe('logStorage', () => {
       vi.stubGlobal('document', undefined);
 
       expect(() => copyTextSyncSafe('test')).not.toThrow();
+    });
+  });
+
+  describe('copyTextToClipboard', () => {
+    function stubExecCommand(result: boolean) {
+      const execCommandMock = vi.fn().mockReturnValue(result);
+      const mockTextarea = { value: '', style: {}, select: vi.fn() };
+      vi.stubGlobal('document', {
+        createElement: vi.fn(() => mockTextarea),
+        body: { appendChild: vi.fn(), removeChild: vi.fn() },
+        execCommand: execCommandMock,
+      });
+      return execCommandMock;
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('resolves true when writeText resolves, issuing the write synchronously', async () => {
+      const writeTextMock = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal('navigator', { clipboard: { writeText: writeTextMock } });
+
+      const outcome = copyTextToClipboard('chat log');
+
+      expect(writeTextMock).toHaveBeenCalledWith('chat log');
+      await expect(outcome).resolves.toBe(true);
+    });
+
+    it('falls back to execCommand when writeText rejects', async () => {
+      const writeTextMock = vi.fn().mockRejectedValue(new Error('denied'));
+      vi.stubGlobal('navigator', { clipboard: { writeText: writeTextMock } });
+      const execCommandMock = stubExecCommand(true);
+
+      await expect(copyTextToClipboard('chat log')).resolves.toBe(true);
+      expect(execCommandMock).toHaveBeenCalledWith('copy');
+    });
+
+    it('resolves false when both the Clipboard API and the fallback fail', async () => {
+      const writeTextMock = vi.fn().mockRejectedValue(new Error('denied'));
+      vi.stubGlobal('navigator', { clipboard: { writeText: writeTextMock } });
+      stubExecCommand(false);
+
+      await expect(copyTextToClipboard('chat log')).resolves.toBe(false);
+    });
+
+    it('uses execCommand when the Clipboard API is unavailable', async () => {
+      vi.stubGlobal('navigator', { userAgent: 'test-agent' });
+      stubExecCommand(true);
+
+      await expect(copyTextToClipboard('chat log')).resolves.toBe(true);
     });
   });
 });

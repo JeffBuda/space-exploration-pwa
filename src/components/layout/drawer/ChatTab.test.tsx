@@ -26,6 +26,8 @@ function setup(props: Partial<ChatTabProps> = {}) {
     onSend: vi.fn(),
     onConfirm: vi.fn(),
     onCancel: vi.fn(),
+    onCopyChatLog: vi.fn(),
+    onDismissCopyFallback: vi.fn(),
     onViewOnMap: vi.fn(),
   };
   render(<ChatTab {...handlers} {...props} />);
@@ -199,5 +201,39 @@ describe('input bar', () => {
   it('accepts custom quick commands', () => {
     setup({ quickCommands: ['scan'] });
     expect(within(screen.getByLabelText('Quick commands')).getAllByRole('button')).toHaveLength(1);
+  });
+});
+
+describe('copy chat log', () => {
+  it('disables the Copy chat log button while the conversation is empty', () => {
+    setup();
+    expect(screen.getByRole('button', { name: 'Copy chat log' })).toBeDisabled();
+  });
+
+  it('the Copy chat log button calls back without sending a message', async () => {
+    const { onCopyChatLog, onSend } = setup({ messages: PENDING });
+    const button = screen.getByRole('button', { name: 'Copy chat log' });
+    expect(button).toBeEnabled();
+    expect(button).toHaveClass('min-h-[44px]');
+    await userEvent.click(button);
+    expect(onCopyChatLog).toHaveBeenCalledTimes(1);
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it('shows the transcript as selectable read-only text when the clipboard failed', async () => {
+    const { onDismissCopyFallback } = setup({
+      messages: PENDING,
+      copyFallbackText: 'USER\n  status',
+    });
+    const readout = screen.getByRole('textbox', { name: /chat transcript/i });
+    expect(readout).toHaveValue('USER\n  status');
+    expect(readout).toHaveAttribute('readonly');
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(onDismissCopyFallback).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no fallback readout when there is no failed copy', () => {
+    setup({ messages: PENDING });
+    expect(screen.queryByRole('textbox', { name: /chat transcript/i })).not.toBeInTheDocument();
   });
 });

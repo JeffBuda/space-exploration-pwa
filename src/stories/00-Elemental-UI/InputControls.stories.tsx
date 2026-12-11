@@ -76,6 +76,15 @@ function InputControlsDemo() {
       </div>
 
       <div className="space-y-4 border-t pt-4">
+        <h3 className="text-sm font-semibold text-foreground">Text Area (Read-Only Readout)</h3>
+        <InputControls.TextArea
+          value={'Line one\nLine two\nLine three'}
+          readOnly
+          ariaLabel="Example transcript. Select all text to copy it."
+        />
+      </div>
+
+      <div className="space-y-4 border-t pt-4">
         <h3 className="text-sm font-semibold text-foreground">Disabled States</h3>
         <InputControls.Stepper
           value={5}

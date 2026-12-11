@@ -1,6 +1,6 @@
 import { noop } from '@/lib/noop';
 import { useRef, useState, type SyntheticEvent } from 'react';
-import { Send } from 'lucide-react';
+import { Copy, Send } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import type { CopilotChatView } from '@/hooks/useCopilotSession';
@@ -23,6 +23,9 @@ const EMPTY_CHAT: ChatTabProps = {
   onSend: noop,
   onConfirm: noop,
   onCancel: noop,
+  onCopyChatLog: noop,
+  copyFallbackText: null,
+  onDismissCopyFallback: noop,
   onViewOnMap: noop,
 };
 
@@ -58,7 +61,15 @@ function QuickCommands({
  * (`text-base`): iOS Safari auto-zooms any smaller focused input and can stay zoomed after the
  * keyboard closes. Blur / keyboard dismissal resets any stray scroll offset.
  */
-function ChatInputBar({ onSend }: { onSend: (text: string) => void }) {
+function ChatInputBar({
+  onSend,
+  onCopyChatLog,
+  copyDisabled,
+}: {
+  onSend: (text: string) => void;
+  onCopyChatLog: () => void;
+  copyDisabled: boolean;
+}) {
   const [draft, setDraft] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
   const scheduleViewportReset = useViewportResetOnKeyboardDismiss(formRef);
@@ -87,6 +98,16 @@ function ChatInputBar({ onSend }: { onSend: (text: string) => void }) {
       />
       <ActionButton type="submit" iconOnly aria-label="Send message">
         <Send className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
+      </ActionButton>
+      <ActionButton
+        type="button"
+        variant="outline"
+        iconOnly
+        aria-label="Copy chat log"
+        disabled={copyDisabled}
+        onClick={onCopyChatLog}
+      >
+        <Copy className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
       </ActionButton>
     </form>
   );
@@ -123,6 +144,26 @@ function ChatFeed({ chat }: { chat: ChatTabProps }) {
   );
 }
 
+/** Selectable transcript shown when the clipboard write failed, so the player can copy by hand. */
+function CopyFallback({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+  return (
+    <div className="shrink-0 space-y-2 border-t border-border p-2 xl:px-3">
+      <p className="text-sm text-muted-foreground xl:text-xs">
+        Copying didn’t work automatically — select this transcript and copy it manually:
+      </p>
+      <InputControls.TextArea
+        value={text}
+        readOnly
+        rows={5}
+        ariaLabel="Chat transcript. Select all text to copy it."
+      />
+      <ActionButton size="sm" variant="outline" className="min-h-[44px]" onClick={onDismiss}>
+        Done
+      </ActionButton>
+    </div>
+  );
+}
+
 /**
  * ChatTab — the Ship StarBot: a scroll-isolated history of alternating bubbles, quick
  * command chips and a free-text bar pinned to the bottom. Presentational only: the
@@ -133,12 +174,19 @@ export function ChatTab(props: Partial<ChatTabProps> = {}) {
   return (
     <div data-testid="chat-tab" className="flex h-full min-h-0 flex-col overflow-hidden">
       <ChatFeed chat={chat} />
+      {chat.copyFallbackText !== null ? (
+        <CopyFallback text={chat.copyFallbackText} onDismiss={chat.onDismissCopyFallback} />
+      ) : null}
       <div className="flex shrink-0 flex-col xl:flex-row xl:items-center xl:border-t xl:border-border">
         <QuickCommands
           commands={chat.quickCommands ?? DEFAULT_QUICK_COMMANDS}
           onSend={chat.onSend}
         />
-        <ChatInputBar onSend={chat.onSend} />
+        <ChatInputBar
+          onSend={chat.onSend}
+          onCopyChatLog={chat.onCopyChatLog}
+          copyDisabled={chat.messages.length === 0}
+        />
       </div>
     </div>
   );

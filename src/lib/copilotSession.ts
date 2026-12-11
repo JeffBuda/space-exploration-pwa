@@ -293,11 +293,50 @@ function parsedStep(
     const blocked = failureText('blocked_by_game_state', proposal.rejection, state);
     return idle(say(asked, blocked + reminder(asked), state, nowMs));
   }
+  if (proposal.command.kind === 'export') {
+    return copyStep(session, asked, text, proposal.command, state, nowMs);
+  }
   if (answersQuestion || isOnboardingCommand(proposal.command)) {
     return answerNow(asked, text, proposal.command, state, nowMs);
   }
   const offer = { command: proposal.command, summary: proposal.summary, note: proposal.note };
   return idle(propose(asked, text, offer, state, nowMs));
+}
+
+/**
+ * Copying the chat log changes nothing in the game, so it runs straight away —
+ * no confirmation (the host reports the clipboard outcome as a follow-up
+ * message). With no prior exchange there is nothing to copy.
+ */
+function copyStep(
+  session: CopilotSession,
+  asked: CopilotSession,
+  text: string,
+  command: CopilotCommand,
+  state: GameState,
+  nowMs: number
+): CopilotStep {
+  if (session.messages.length === 0) {
+    return idle(
+      say(
+        asked,
+        "There's nothing to copy yet — we haven't talked yet. Ask me something first, then I can copy the chat log.",
+        state,
+        nowMs
+      )
+    );
+  }
+  return answerNow(asked, text, command, state, nowMs);
+}
+
+/** Append a host-reported outcome (e.g. a clipboard result) as a StarBot message. */
+export function appendCopilotReply(
+  session: CopilotSession,
+  text: string,
+  state: GameState,
+  nowMs: number
+): CopilotSession {
+  return say(session, text, state, nowMs);
 }
 
 /** Read-only answers are given straight away: nothing to confirm. */

@@ -119,10 +119,9 @@ describe('confirming', () => {
     expect(step.session.pending).toBeNull();
   });
 
-  it('carries the telemetry card and the export effect through confirmation', () => {
+  it('carries the telemetry card and the download effect through confirmation', () => {
     const info = send(proposed('tell me about tesla'), 'yes');
     expect(lastMessage(info.session).card?.title).toBe('Tesla');
-    expect(send(proposed('export'), 'yes').effect).toBe('copy_transcript');
     expect(send(proposed('export --file'), 'ok').effect).toBe('download_transcript');
   });
 });
@@ -239,8 +238,43 @@ describe('unsafe speech acts never become commands', () => {
   });
 });
 
+describe('copying the chat log', () => {
+  /** A session with one finished exchange, so there is something to copy. */
+  function talked() {
+    return send(send(EMPTY_COPILOT_SESSION, 'status').session, 'yes').session;
+  }
+
+  it.each([
+    'Copy this chat.',
+    'Copy the chat log.',
+    'Copy our conversation.',
+    'Export this transcript.',
+    'Can you copy the chat log?',
+  ])('"%s" copies at once, with no confirmation and no success claim yet', (text) => {
+    const step = send(talked(), text);
+    expect(step.effect).toBe('copy_transcript');
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toBeNull();
+    expect(lastMessage(step.session).text).toBe('Copying this conversation to the clipboard…');
+  });
+
+  it('copies nothing when the conversation is empty', () => {
+    const step = send(EMPTY_COPILOT_SESSION, 'Copy this chat.');
+    expect(step.effect).toBeNull();
+    expect(step.session.pending).toBeNull();
+    expect(lastMessage(step.session).text).toContain('nothing to copy yet');
+  });
+
+  it('a negated copy request never copies', () => {
+    const step = send(talked(), "Don't copy the chat log.");
+    expect(step.effect).toBeNull();
+    expect(step.session.pending).toBeNull();
+    expect(lastMessage(step.session).text).toContain("won't do that");
+  });
+});
+
 describe('transcript', () => {
-  it('records time, phase, location, raw input, parse, confirmation and replies', () => {
+  it('lists timestamped USER / CO-PILOT blocks in order, with no internal metadata', () => {
     const asked = send(EMPTY_COPILOT_SESSION, 'select kepler').session;
     const done = send(asked, 'yes').session;
     const text = formatCopilotTranscript(done, { seed: 'copilot-test', exportedAtMs: NOW });
@@ -248,11 +282,21 @@ describe('transcript', () => {
     expect(text).toContain('Seed: copilot-test');
     expect(text).toContain('Exported: 2026-01-02T03:04:05.000Z');
     expect(text).toContain('Messages: 4');
-    expect(text).toContain('[2026-01-02T03:04:05.000Z] USER | STAR_SYSTEM_HUB @ sol');
-    expect(text).toContain('  select kepler');
-    expect(text).toContain('  parsed: Plot route to Kepler-186 — 1 hop, 3 EN');
-    expect(text).toContain('CO-PILOT | STAR_SYSTEM_HUB @ sol | confirmation: confirmed');
-    expect(text).toContain('  parsed: confirm');
+    expect(text).toContain('[2026-01-02T03:04:05.000Z] USER\n  select kepler');
+    expect(text).toContain('[2026-01-02T03:04:05.000Z] CO-PILOT\n  Route plotted to Kepler-186.');
+    expect(text.indexOf('USER')).toBeLessThan(text.indexOf('CO-PILOT'));
+    expect(text).not.toContain('parsed:');
+    expect(text).not.toContain('confirmation:');
+    expect(text).not.toContain('STAR_SYSTEM_HUB @');
+  });
+
+  it('handles an empty transcript', () => {
+    const text = formatCopilotTranscript(EMPTY_COPILOT_SESSION, {
+      seed: 's',
+      exportedAtMs: NOW,
+    });
+    expect(text).toContain('Messages: 0');
+    expect(text).not.toContain('USER');
   });
 
   it('lists card rows under the reply', () => {

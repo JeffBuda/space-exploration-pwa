@@ -218,10 +218,34 @@ export const logStorage = createLogStorage();
  * it), with a hidden `<textarea>` + `document.execCommand('copy')` fallback
  * when the Clipboard API is unavailable.
  */
-export function copyTextSyncSafe(text: string): void {
+/** Legacy copy via a hidden `<textarea>`; returns whether the browser reported success. */
+function execCommandCopy(text: string): boolean {
+  if (typeof document === 'undefined') return false;
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'absolute';
+  textarea.style.left = '-9999px';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  let copied = false;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- legacy fallback for browsers without navigator.clipboard
+    copied = document.execCommand('copy');
+  } catch {
+    copied = false;
+  }
+  document.body.removeChild(textarea);
+  return copied;
+}
+
+function navigatorClipboard(): Clipboard | undefined {
   // The Clipboard API is missing (or undefined) in insecure contexts and some test environments.
-  const clipboard =
-    typeof navigator === 'undefined' ? undefined : (navigator as Partial<Navigator>).clipboard;
+  return typeof navigator === 'undefined' ? undefined : navigator.clipboard;
+}
+
+export function copyTextSyncSafe(text: string): void {
+  const clipboard = navigatorClipboard();
   if (clipboard) {
     // Issue the write synchronously (fire-and-forget) — iOS-safe when invoked
     // directly from a user tap handler; never await before this point.
@@ -231,20 +255,23 @@ export function copyTextSyncSafe(text: string): void {
     });
     return;
   }
-  // Fallback: hidden <textarea> + document.execCommand('copy').
-  if (typeof document === 'undefined') return;
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  textarea.style.position = 'absolute';
-  textarea.style.left = '-9999px';
-  textarea.style.opacity = '0';
-  document.body.appendChild(textarea);
-  textarea.select();
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- legacy fallback for browsers without navigator.clipboard
-    document.execCommand('copy');
-  } catch {
-    // best-effort
+  execCommandCopy(text);
+}
+
+/**
+ * Copy `text`, resolving to whether it landed. The write is still issued
+ * synchronously inside the caller's tap handler (iOS transient activation);
+ * only the outcome is awaited, so callers never claim success early. Falls
+ * back to the legacy textarea copy when the Clipboard API is unavailable or
+ * rejects (permission denied, insecure context).
+ */
+export function copyTextToClipboard(text: string): Promise<boolean> {
+  const clipboard = navigatorClipboard();
+  if (clipboard) {
+    return clipboard.writeText(text).then(
+      () => true,
+      () => execCommandCopy(text)
+    );
   }
-  document.body.removeChild(textarea);
+  return Promise.resolve(execCommandCopy(text));
 }
