@@ -26,6 +26,11 @@ const CASES: readonly (readonly [Objective, string, string])[] = [
     'New: He · 7 EN',
   ],
   [
+    { kind: 'TRAVEL_TO', nodeId: 'n', reason: 'CODEX_HINT', newSymbols: [], energyCost: 6.4 },
+    'Travel to System n',
+    'Nothing new known · 7 EN',
+  ],
+  [
     { kind: 'TRAVEL_TO', nodeId: 'n', reason: 'CONTRACT', newSymbols: [], energyCost: 3 },
     'Travel to System n',
     'Delivery destination · 3 EN',

@@ -49,6 +49,21 @@ function travelTap(state: GameState, nodeId: string): StripTap {
   return { kind: 'PLOT_ROUTE', actions: routeActions(state, nodeId), panel: 'nav' };
 }
 
+/**
+ * Fog of war: a travel objective names only the elements found on scanned bodies at its
+ * destination. Hints on unscanned bodies are not shown to the player.
+ */
+export function visibleObjective(state: GameState, objective: Objective): Objective {
+  if (objective.kind !== 'TRAVEL_TO') return objective;
+  const scannedAtDestination = (state.universeBodies[objective.nodeId] ?? [])
+    .filter((body) => state.scannedBodyIds.includes(body.id))
+    .flatMap((body) => body.minableElements);
+  return {
+    ...objective,
+    newSymbols: objective.newSymbols.filter((symbol) => scannedAtDestination.includes(symbol)),
+  };
+}
+
 /** What tapping the strip does for this objective, or null when the step is done from the dock. */
 export function resolveStripTap(state: GameState, objective: Objective): StripTap | null {
   switch (objective.kind) {
@@ -105,7 +120,7 @@ export function resolveNextStrip(
   handlers: StripHandlers
 ): ObjectiveStripProps | undefined {
   if (state.gamePhase === 'INSTALL_GATE') return undefined;
-  const objective = nextObjective(state);
+  const objective = visibleObjective(state, nextObjective(state));
   const { title, detail } = describeObjective(objective, namesOf(state));
   const tap = resolveStripTap(state, objective);
   return { title, detail, onPress: tap ? pressFor(tap, handlers) : undefined };

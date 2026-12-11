@@ -20,6 +20,7 @@ function travelDetail(objective: Extract<Objective, { kind: 'TRAVEL_TO' }>): str
   const cost = `${formatEnergyNeeded(objective.energyCost)} EN`;
   if (objective.reason === 'CONTRACT') return `Delivery destination · ${cost}`;
   if (objective.reason === 'FRONTIER') return `Unscanned frontier · ${cost}`;
+  if (objective.newSymbols.length === 0) return `Nothing new known · ${cost}`;
   return `${symbolList(objective.newSymbols)} · ${cost}`;
 }
 

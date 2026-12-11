@@ -368,7 +368,6 @@ export const StarSystemHub: Story = {
       {() => (
         <StarSystemScreen
           systemName="Sol"
-          systemSafety="Safe"
           hasSpaceport={true}
           routeSummary={{
             legs: [
@@ -529,7 +528,12 @@ export const InTransit: Story = {
           progress={62}
           waitCards={[
             { id: 'job', title: 'Deliver: Amara Okafor', detail: 'Pays 480 CR on arrival' },
-            { id: 'hints', title: 'Proxima may hold', detail: 'Fe, Si, Ne' },
+            {
+              id: 'system',
+              title: 'Proxima Details',
+              detail: '3 planets · 1 moon',
+              chips: ['Iron', 'Neon'],
+            },
           ]}
         />
       )}
@@ -564,9 +568,8 @@ export const OrbitingBodyAndScanning: Story = {
       {() => (
         <OrbitingScreen
           bodyName="Earth"
+          moonCount={1}
           isScanned={true}
-          safety="safe"
-          spectralHints={['H', 'He', 'C', 'N', 'O']}
           minableElements={['Fe', 'O', 'Si']
             .map((symbol) => ELEMENTS.find((el) => el.symbol === symbol))
             .filter((el): el is PeriodicElement => el !== undefined)}

@@ -5,16 +5,14 @@ import { CycleRing } from '@/components/elements/CycleRing';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
-import { Shield, ShieldAlert, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 export interface OrbitingScreenProps {
   bodyName: string;
-  /** Whether the body has been scanned (Safe/Unsafe + minables revealed). */
+  /** Moons orbiting this body; the count is shown beside the name when non-zero. */
+  moonCount: number;
+  /** Whether the body has been scanned (minables revealed). */
   isScanned: boolean;
-  /** Safe/Unsafe classification — only shown when isScanned. */
-  safety?: 'safe' | 'unsafe';
-  /** Pre-scan spectral resource hints (element symbols). */
-  spectralHints: string[];
   /** Exact minable Periodic Table elements — only populated when isScanned. */
   minableElements: PeriodicElement[];
   /** Current scan progress (0-100). */
@@ -27,17 +25,11 @@ export interface OrbitingScreenProps {
   landerNotice?: string;
 }
 
-function BodyClassification({ safety }: { safety: 'safe' | 'unsafe' }) {
-  if (safety === 'unsafe') {
-    return (
-      <StatusBadge tone="danger" compact>
-        <ShieldAlert className="h-3 w-3" /> Unsafe
-      </StatusBadge>
-    );
-  }
+function MoonCountBadge({ moonCount }: { moonCount: number }) {
+  if (moonCount === 0) return null;
   return (
-    <StatusBadge tone="success" compact>
-      <Shield className="h-3 w-3" /> Safe
+    <StatusBadge tone="neutral" compact>
+      {moonCount} {moonCount === 1 ? 'moon' : 'moons'}
     </StatusBadge>
   );
 }
@@ -46,21 +38,6 @@ function LanderNotice({ text }: { text: string }) {
   return (
     <div role="status" className="w-full rounded-lg border border-danger bg-danger-bg p-3">
       <p className="text-xs font-medium text-danger">{text}</p>
-    </div>
-  );
-}
-
-function SpectralHintsPanel({ hints }: { hints: string[] }) {
-  return (
-    <div className="w-full rounded-lg border border-border bg-muted/30 p-3">
-      <p className="mb-2 text-xs font-medium text-secondary-foreground">Spectral Hints</p>
-      <div className="flex flex-wrap gap-1">
-        {hints.map((s) => (
-          <StatusBadge key={s} tone="neutral" compact>
-            {s}
-          </StatusBadge>
-        ))}
-      </div>
     </div>
   );
 }
@@ -110,19 +87,16 @@ function ScannedElementsPanel({ elements }: { elements: PeriodicElement[] }) {
 }
 
 function PreScanPanel({
-  hints,
   scanProgress,
   scanComplete,
   scanRemainingSeconds,
 }: {
-  hints: string[];
   scanProgress: number;
   scanComplete: boolean;
   scanRemainingSeconds: number;
 }) {
   return (
     <>
-      <SpectralHintsPanel hints={hints} />
       <CycleRing
         label="Scan"
         progress={scanProgress}
@@ -139,18 +113,16 @@ function PreScanPanel({
 }
 
 /**
- * OrbitingScreen — focused orbital view around a celestial body.
- * Pre-scan: spectral hints only, Safe/Unsafe hidden.
- * Scan timer state lives in engine (updated by centralized TICK).
+ * OrbitingScreen — focused orbital view around a celestial body: its name, moon count and
+ * scan progress. Scan timer state lives in engine (updated by centralized TICK).
  * Cadence clicker dispatches TIME_SKIP_CLICK to accelerate scan.
  * Post-scan: minable elements revealed.
  * CTA buttons are rendered via the Screen's actionDock prop.
  */
 export function OrbitingScreen({
   bodyName,
+  moonCount,
   isScanned,
-  safety,
-  spectralHints,
   minableElements,
   scanProgress,
   scanComplete,
@@ -159,16 +131,15 @@ export function OrbitingScreen({
 }: OrbitingScreenProps) {
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
-      <div className="flex items-center gap-2 text-center">
+      <div className="flex flex-wrap items-center justify-center gap-2 text-center">
         <h2 className="text-lg font-bold text-foreground">{bodyName}</h2>
-        {isScanned && safety ? <BodyClassification safety={safety} /> : null}
+        <MoonCountBadge moonCount={moonCount} />
       </div>
 
       {landerNotice ? <LanderNotice text={landerNotice} /> : null}
 
       {!isScanned ? (
         <PreScanPanel
-          hints={spectralHints}
           scanProgress={scanProgress}
           scanComplete={scanComplete}
           scanRemainingSeconds={scanRemainingSeconds}

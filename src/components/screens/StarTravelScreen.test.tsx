@@ -35,12 +35,26 @@ describe('StarTravelScreen', () => {
         {...base}
         waitCards={[
           { id: 'c1', title: 'Deliver: Amara Okafor', detail: 'Pays 480 CR on arrival' },
-          { id: 'hints', title: 'Kepler may hold', detail: 'Fe, Si' },
+          { id: 'system', title: 'Kepler Details', detail: '2 planets · 0 moons', chips: ['Iron'] },
         ]}
       />
     );
     const list = within(screen.getByRole('region', { name: 'While you wait' }));
     expect(list.getAllByRole('listitem')).toHaveLength(2);
     expect(list.getByText('Pays 480 CR on arrival')).toBeInTheDocument();
+    expect(list.getByText('Kepler Details')).toBeInTheDocument();
+    expect(list.getByText('Iron')).toBeInTheDocument();
+  });
+
+  it('shows ??? for an unscanned destination without any element chips', () => {
+    render(
+      <StarTravelScreen
+        {...base}
+        waitCards={[{ id: 'system', title: 'Kepler Details', detail: '???' }]}
+      />
+    );
+    const list = within(screen.getByRole('region', { name: 'While you wait' }));
+    expect(list.getByText('???')).toBeInTheDocument();
+    expect(list.queryByText('Iron')).not.toBeInTheDocument();
   });
 });

@@ -366,13 +366,13 @@ describe('ORBITING_BODY', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'BACK_TO_SYSTEM' });
   });
 
-  it('scanned: reveals Safe badge and Land', async () => {
+  it('scanned: reveals minable elements and Land, with no Safe badge', async () => {
     renderPhase('ORBITING_BODY', {
       ...orbit,
       scanRemainingSeconds: 0,
       scannedBodyIds: [safeBody.id],
     });
-    expect(screen.getByText('Safe')).toBeInTheDocument();
+    expect(screen.queryByText('Safe')).not.toBeInTheDocument();
     expect(
       within(dock()).queryByRole('button', { name: /Accelerate Scan/ })
     ).not.toBeInTheDocument();
@@ -388,7 +388,7 @@ describe('LANDING_APPROACH', () => {
       scannedBodyIds: [safeBody.id],
       descentRemainingSeconds: 15,
     });
-    expect(hud()).toHaveTextContent('Landing Approach');
+    expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
     expectNoWip();
     // The descent readout tracks the engine timer (it used to be frozen at 0% / full duration).
     expect(screen.getByText('Time to landing: 15s')).toBeInTheDocument();
