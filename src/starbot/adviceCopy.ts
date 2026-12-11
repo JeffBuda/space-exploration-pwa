@@ -21,8 +21,6 @@ export interface AdviceScene {
   readonly miningSymbol: string | null;
   /** Whether this system's hyperlanes are charted (a route can be plotted only then). */
   readonly systemScanned: boolean;
-  /** Seconds left on a running orbital scan; 0 when it is not counting down. */
-  readonly countdownSeconds: number;
   /** Seconds left in the current extraction cycle while mining, else null. */
   readonly extractionSeconds: number | null;
 }
@@ -148,17 +146,9 @@ function scanBodyDraft(
     topic: `scan-body:${objective.bodyId}`,
     gentle: 'A world nearby may be hiding an element you have not found.',
     specific: hints,
-    explicit: orbiting
-      ? scene.countdownSeconds > 0
-        ? `Wait for the orbital scan to finish, ${timeLeft(scene.countdownSeconds)} left.`
-        : 'Speed up the orbital scan.'
-      : `Fly to orbit ${name} and scan it.`,
+    explicit: orbiting ? `Run the orbital scan of ${name}.` : `Fly to orbit ${name} and scan it.`,
     rationale: 'A scan shows what a world holds before you spend time landing.',
-    utterance: orbiting
-      ? scene.countdownSeconds > 0
-        ? waitPhrase(scene.countdownSeconds)
-        : 'scan'
-      : `orbit ${name}`,
+    utterance: orbiting ? 'scan' : `orbit ${name}`,
   };
 }
 
@@ -172,19 +162,16 @@ function mineDraft(objective: Extract<Objective, { kind: 'MINE' }>, scene: Advic
     );
   }
   const name = scene.names.body(objective.bodyId);
-  // Orbiting an unscanned body: landing is refused until the scan finishes, so
+  // Orbiting an unscanned body: landing is refused until the scan is won, so
   // the scan — not the landing — is the runnable move (its hints stay hidden).
   if (scene.gamePhase === 'ORBITING_BODY' && !scene.bodyScanned) {
     return {
       topic: `mine:${objective.bodyId}`,
       gentle: 'There is still something worth mining on this world.',
       specific: `${name} may hold something new once you land.`,
-      explicit:
-        scene.countdownSeconds > 0
-          ? `Wait for the scan of ${name} to finish before landing, ${timeLeft(scene.countdownSeconds)} left.`
-          : `Scan ${name} before landing.`,
+      explicit: `Scan ${name} before landing.`,
       rationale: NEW_ELEMENTS,
-      utterance: scene.countdownSeconds > 0 ? waitPhrase(scene.countdownSeconds) : 'scan',
+      utterance: 'scan',
     };
   }
   const symbols = scene.bodyScanned ? objective.newSymbols : [];

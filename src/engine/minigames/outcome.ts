@@ -29,6 +29,11 @@ function applyEffect(state: GameState, effect: Effect): GameState {
       return changeEnergy(state, effect.delta[bodySafety(state)]);
     case 'DEFAULT_MINING_ELEMENT':
       return withDefaultMiningElement(state);
+    case 'MARK_BODY_SCANNED': {
+      const bodyId = state.selectedBodyId;
+      if (bodyId === null || state.scannedBodyIds.includes(bodyId)) return state;
+      return { ...state, scannedBodyIds: [...state.scannedBodyIds, bodyId] };
+    }
     case 'CREDITS':
       return { ...state, credits: Math.max(0, state.credits + Math.trunc(effect.delta)) };
   }

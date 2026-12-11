@@ -111,6 +111,22 @@ export function handleApproachLanding(env: EngineEnv, state: GameState): GameSta
   return beginForTrigger(env, state, 'BODY_LANDING');
 }
 
+/**
+ * Accepting the scan of a body starts its scan run: the player orbits the body and the
+ * registry's scan game begins. An already-scanned body just stays in orbit. Like
+ * `SELECT_BODY`, the body id is taken as given; the entry facts fall back gracefully.
+ */
+export function handleStartOrAdvanceScan(
+  env: EngineEnv,
+  state: GameState,
+  action: GameAction
+): GameState {
+  const { bodyId } = (action as Extract<GameAction, { type: 'START_OR_ADVANCE_SCAN' }>).payload;
+  const orbiting: GameState = { ...state, selectedBodyId: bodyId, gamePhase: 'ORBITING_BODY' };
+  if (state.scannedBodyIds.includes(bodyId)) return orbiting;
+  return beginForTrigger(env, orbiting, 'BODY_SCAN');
+}
+
 /** Calling off a landing only means something while the lander is flying: the probe is lost. */
 export function handleAbortLanding(env: EngineEnv, state: GameState): GameState {
   if (state.gamePhase === 'MINIGAME' && traitsOf(state).onBody)

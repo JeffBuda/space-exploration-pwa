@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { hudNumber } from './helpers/hud';
+import { playScanToWin } from './helpers/scanMinigame';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { buildSeedState, getSafeSolBody, getFirstNeighborId } from './helpers/universe';
 import { getElementBySymbol } from '../../src/lib/game';
@@ -53,7 +54,7 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY)', () =>
     consoleErrors = tracked.consoleErrors;
   });
 
-  test('rapid taps on scan clicker completes cleanly to ORBITING_BODY scanned state', async ({
+  test('rapid taps in the scan minigame completes cleanly to ORBITING_BODY scanned state', async ({
     page,
   }) => {
     const body = getSafeSolBody();
@@ -76,21 +77,14 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY)', () =>
       routeSlots: {},
       systemMenuOpen: false,
       debugConsoleOpen: false,
-      scanRemainingSeconds: 30, // Full scan timer
     });
     await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
 
-    const scanClicker = page.getByRole('button', { name: /Accelerate Scan/, exact: false });
-    const scanComplete = page.getByText('Minable Elements');
-
-    // Wait for clicker to be ready
-    await expect(scanClicker).toBeVisible({ timeout: 10000 });
-
-    // Dispatch 25 rapid taps using tapClickerUntil for reliability
-    await tapClickerUntil(page, scanClicker, scanComplete, 50);
+    // Accept the scan offer and tap through the minigame until the body is scanned.
+    await playScanToWin(page, body.name);
 
     // Should complete scan and show "Minable Elements"
-    await expect(scanComplete).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('Minable Elements')).toBeVisible({ timeout: 5000 });
 
     // No double-skipped phases or stuck state
     await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();

@@ -8,7 +8,6 @@ const SCENE: AdviceScene = {
   bodyScanned: true,
   miningSymbol: null,
   systemScanned: true,
-  countdownSeconds: 0,
   extractionSeconds: null,
   names: { node: (id) => `System ${id}`, body: (id) => `Body ${id}` },
 };
@@ -22,19 +21,19 @@ function explicit(objective: Objective, over: Partial<AdviceScene> = {}) {
   return draft === null ? null : hintAt(draft, 'explicit');
 }
 
-describe('advice while a timer is running', () => {
+describe('advice while orbiting an unscanned body', () => {
   const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'b', newSymbols: ['Fe'] };
   const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe'] };
 
-  it('names the time left on an orbital scan and suggests waiting that long', () => {
-    const orbiting = { gamePhase: 'ORBITING_BODY', bodyScanned: false, countdownSeconds: 40.2 };
+  it('suggests running the scan minigame before landing', () => {
+    const orbiting = { gamePhase: 'ORBITING_BODY', bodyScanned: false };
     expect(explicit(scan, orbiting)).toMatchObject({
-      text: 'Wait for the orbital scan to finish, 41s left.',
-      suggestedUtterance: 'wait 41 seconds',
+      text: 'Run the orbital scan of Body b.',
+      suggestedUtterance: 'scan',
     });
     expect(explicit(mine, orbiting)).toMatchObject({
-      text: 'Wait for the scan of Body b to finish before landing, 41s left.',
-      suggestedUtterance: 'wait 41 seconds',
+      text: 'Scan Body b before landing.',
+      suggestedUtterance: 'scan',
     });
   });
 

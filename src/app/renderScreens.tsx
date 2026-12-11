@@ -200,7 +200,13 @@ export function renderShellScreen(
           }
           onGoToBody={(body) => {
             view.onHubBodySelect(null);
-            view.dispatch({ type: 'SELECT_BODY', payload: { bodyId: body.id } });
+            // The hub card's "Scan <body>" is the player's yes: it starts the scan
+            // minigame at once. A scanned body's "Go to" only orbits it.
+            view.dispatch(
+              state.scannedBodyIds.includes(body.id)
+                ? { type: 'SELECT_BODY', payload: { bodyId: body.id } }
+                : { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: body.id } }
+            );
           }}
           onOpenSpaceport={
             hasSpaceport
@@ -228,16 +234,12 @@ export function renderShellScreen(
     case 'ORBITING_BODY': {
       const bodyId = state.selectedBodyId ?? '';
       const scanned = state.scannedBodyIds.includes(bodyId);
-      const scanComplete = state.scanRemainingSeconds <= 0;
       return shell(
         renderOrbitingBody(state, view.dispatch, bodyById, view.node.name),
         <OrbitingActionDock
           isScanned={scanned}
-          scanRemainingSeconds={state.scanRemainingSeconds}
-          scanComplete={scanComplete}
-          onTimeSkip={(comboTier) =>
-            view.dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })
-          }
+          bodyName={lookup(bodyById, bodyId)?.name ?? bodyId}
+          onScanBody={() => view.dispatch({ type: 'START_OR_ADVANCE_SCAN', payload: { bodyId } })}
           onApproachLanding={() => view.dispatch({ type: 'APPROACH_LANDING' })}
           onBackToSystem={() => view.dispatch({ type: 'BACK_TO_SYSTEM' })}
         />

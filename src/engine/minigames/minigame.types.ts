@@ -16,11 +16,12 @@ export type MinigameKind =
  * The situations the turn-based game interrupts itself for. The engine names a trigger, never a game:
  * the registry says which game answers it. A new trigger is an engine change with a design review.
  */
-export type MinigameTrigger = 'LANE_AMBUSH' | 'BODY_LANDING';
+export type MinigameTrigger = 'LANE_AMBUSH' | 'BODY_LANDING' | 'BODY_SCAN';
 
 /** The games the Co-Pilot's d100 assist names: the body landing run and the lane ambush run. */
 export const LANDING_MINIGAME: MinigameKind = 'MINING_PROBE_LANDER';
 export const AMBUSH_MINIGAME: MinigameKind = 'SIGNAL_JAMMER';
+export const SCAN_MINIGAME: MinigameKind = 'ORBITAL_PLANET_SCANR';
 
 /** How a game joins the turn-based game; it decides the entry, the abort and the failure cost. */
 export type MinigameArchetype = 'INTERRUPT' | 'GATE' | 'ACTIVITY' | 'MODIFIER';

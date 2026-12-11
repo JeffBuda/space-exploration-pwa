@@ -1,23 +1,32 @@
 /** Orbital Planet Scanr's binding into the minigame framework. */
 import type { GameState } from '@/engine/gameStateMachine.types';
-import { bindMinigame } from '@/engine/minigames/bind';
+import { bindMinigame, type MinigameEntry } from '@/engine/minigames/bind';
 import { orbitalPlanetScanrConfigFor } from './config';
 import { ORBITAL_PLANET_SCANR } from './constants';
 import { ORBITAL_PLANET_SCANR_PARAMS } from './params';
 import { ORBITAL_PLANET_SCANR_SIM } from './sim';
 
-/** Until the game answers a trigger, the debug tools start it from the star system hub. */
+/** The attempt counts against the body being scanned. */
+function scannerEntry(state: GameState): MinigameEntry {
+  const bodyId = state.selectedBodyId ?? state.currentLocationId;
+  return { context: bodyId, subject: bodyId };
+}
+
+/** A scan needs an unscanned body in orbit; a scanned one is already known. */
 const orbitalPlanetScanrStartable = (state: GameState): boolean =>
-  state.gamePhase === 'STAR_SYSTEM_HUB';
+  state.gamePhase === 'ORBITING_BODY' &&
+  state.selectedBodyId !== null &&
+  !state.scannedBodyIds.includes(state.selectedBodyId);
 
 export const ORBITAL_PLANET_SCANR_BINDING = bindMinigame({
   kind: 'ORBITAL_PLANET_SCANR',
   phase: 'MINIGAME',
   assistThreshold: ORBITAL_PLANET_SCANR.D100_SUCCESS_THRESHOLD,
-  archetype: 'ACTIVITY',
+  archetype: 'GATE',
   simRevision: 1,
-  triggers: [],
+  triggers: ['BODY_SCAN'],
   traits: { cadence: 'IDLE', onBody: false, routeLocked: true, inTransitFamily: false },
+  entry: scannerEntry,
   startable: orbitalPlanetScanrStartable,
   sim: ORBITAL_PLANET_SCANR_SIM,
   params: ORBITAL_PLANET_SCANR_PARAMS,
@@ -28,8 +37,8 @@ export const ORBITAL_PLANET_SCANR_BINDING = bindMinigame({
       input: 'SCAN' as const,
     })),
   outcomes: {
-    win: [{ kind: 'RETURN_TO', phase: 'STAR_SYSTEM_HUB' }],
-    lose: [{ kind: 'RETURN_TO', phase: 'STAR_SYSTEM_HUB' }],
+    win: [{ kind: 'MARK_BODY_SCANNED' }, { kind: 'RETURN_TO', phase: 'ORBITING_BODY' }],
+    lose: [{ kind: 'RETURN_TO', phase: 'ORBITING_BODY' }],
   },
   presentation: {
     title: 'Orbital Planet Scanr',

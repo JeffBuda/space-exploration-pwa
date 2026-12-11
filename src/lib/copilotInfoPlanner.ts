@@ -138,10 +138,6 @@ function transitRows(state: GameState, hop: ActiveHop): readonly CopilotCardRow[
   return rows;
 }
 
-function countdownRow(label: string, seconds: number, doneText: string): CopilotCardRow {
-  return { label, value: seconds > 0 ? `${countdownText(seconds)} left` : doneText };
-}
-
 function noActivity(): readonly CopilotCardRow[] {
   return [];
 }
@@ -155,12 +151,15 @@ function transitActivity(state: GameState): readonly CopilotCardRow[] {
 }
 
 function orbitActivity(state: GameState): readonly CopilotCardRow[] {
+  const body = selectedBodyOf(state);
+  if (!body) return [];
   return [
-    countdownRow(
-      'Orbital scan',
-      state.scanRemainingSeconds,
-      'Complete. Say "land" to start the landing run.'
-    ),
+    {
+      label: 'Orbital scan',
+      value: state.scannedBodyIds.includes(body.id)
+        ? 'Complete. Say "land" to start the landing run.'
+        : 'Not scanned yet. Say "scan" to run the Orbital Planet Scanr.',
+    },
   ];
 }
 

@@ -4,10 +4,9 @@ import { createInitialGameState } from './gameStateMachine';
 import type { GamePhase } from './gameStateMachine.types';
 import { tickCadenceMs } from './tickCadence';
 
-const stateIn = (gamePhase: GamePhase, scanRemainingSeconds = 0) => ({
+const stateIn = (gamePhase: GamePhase) => ({
   ...createInitialGameState('cadence-seed'),
   gamePhase,
-  scanRemainingSeconds,
 });
 
 describe('tickCadenceMs', () => {
@@ -26,9 +25,8 @@ describe('tickCadenceMs', () => {
     expect(tickCadenceMs(stateIn(phase))).toBe(expected);
   });
 
-  it('ticks fast only while a scan is running in orbit', () => {
-    expect(tickCadenceMs(stateIn('ORBITING_BODY', 12))).toBe(TICK_CADENCE_MS.TIMED);
-    expect(tickCadenceMs(stateIn('ORBITING_BODY', 0))).toBe(TICK_CADENCE_MS.IDLE);
+  it('ticks idle in orbit: the scan is a minigame, not a running timer', () => {
+    expect(tickCadenceMs(stateIn('ORBITING_BODY'))).toBe(TICK_CADENCE_MS.IDLE);
   });
 
   it('orders the intervals from timed to idle', () => {

@@ -4,6 +4,7 @@ import { ELEMENTS } from '../../src/lib/elements';
 import { cycleDurationForRarity, formatDuration, getElementBySymbol } from '../../src/lib/game';
 import { computeRouteSummary, type GameState } from '../../src/lib/universe';
 import { hudNumber } from './helpers/hud';
+import { playScanToWin } from './helpers/scanMinigame';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import {
   JAMMER_ASSIST,
@@ -277,19 +278,17 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     const bodyName = body.name;
     const elementName = element.name;
 
-    // Select the Safe starter body (info card), then Scan it → ORBITING_BODY.
+    // Select the Safe starter body (info card), then accept its Scan offer: the
+    // Orbital Planet Scanr starts at once.
     await tap(page, page.getByRole('button', { name: bodyName, exact: false }).first());
     await tap(page, page.getByRole('button', { name: `Scan ${bodyName}`, exact: true }));
-    await expect(page.getByText(bodyName).first()).toBeVisible();
 
     // Pre-scan: Land not available.
     await expect(page.getByRole('button', { name: 'Land', exact: true })).not.toBeVisible();
 
-    // Accelerate the scan until it completes.
-    const scanClicker = page.getByRole('button', { name: /Accelerate Scan/, exact: false });
-    const scanComplete = page.getByText('Minable Elements');
-    await tapClickerUntil(page, scanClicker, scanComplete);
-    await expect(scanComplete).toBeVisible();
+    // Tap through the minigame until the planet comes into focus and the body is scanned.
+    await playScanToWin(page, bodyName);
+    await expect(page.getByText('Minable Elements')).toBeVisible();
 
     // Post-scan: minable elements, Land enabled.
     await expect(page.getByText(elementName).first()).toBeVisible();

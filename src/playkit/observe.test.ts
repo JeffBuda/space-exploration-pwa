@@ -9,6 +9,7 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import { getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
 import { gameReducer } from '@/game/gameReducer';
 import { walk } from '@/test/autopilotWalk';
+import { winScan } from '@/test/scanBody';
 import { REGISTRY } from '@/test/oracles';
 import { observe as observeWith } from './observe';
 
@@ -99,10 +100,13 @@ describe('observe: fog of war (GRD-034)', () => {
       expect(body.minableElements).toEqual([]);
     }
     const target = bodies[0];
-    const scanned = gameReducer(state, {
+    const started = gameReducer(state, {
       type: 'START_OR_ADVANCE_SCAN',
       payload: { bodyId: target?.id ?? '' },
     });
+    // Starting the scan reveals nothing yet: only winning it lifts the fog.
+    expect(observe(started).bodies.find((body) => body.id === target?.id)?.scanned).toBe(false);
+    const scanned = winScan(state, target?.id ?? '');
     const after = observe(scanned).bodies.find((body) => body.id === target?.id);
     expect(after?.scanned).toBe(true);
     expect(after?.safety).not.toBeNull();

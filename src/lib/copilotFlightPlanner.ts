@@ -7,7 +7,6 @@
  * The reducer stays the single source of truth for outcomes.
  */
 import { lookup } from '@/lib/records';
-import { traitsOf } from '@/engine/phaseTraits';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { formatCredits, formatDuration, getElementBySymbol } from '@/lib/game';
@@ -23,7 +22,7 @@ import {
   systemNameOf,
 } from './copilotPlanSupport';
 import { planPhaseCommand } from './copilotPhasePlanner';
-import { planMinigameAssist } from './copilotMinigamePlanner';
+import { planMinigameAbort, planMinigameAssist } from './copilotMinigamePlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import { planWait } from './copilotTimePlanner';
 import type { CopilotCommand, CopilotPlan, FlightCommand } from './copilotTypes';
@@ -36,9 +35,6 @@ const SYSTEM_SCAN_PHASES: ReadonlySet<GamePhase> = new Set([
   'STAR_SYSTEM_HUB',
   'SPACEPORT_WELCOME',
 ]);
-
-/** One tap of the cadence clicker: the smallest legal time skip. */
-const ONE_TAP = { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } } as const;
 
 function wrongScreen(state: GameState, needs: string): string {
   return `${needs} You are on the ${phaseLabel(state)} screen.`;
@@ -71,21 +67,6 @@ function planWarp(state: GameState): CopilotPlan {
   }));
 }
 
-function planAbort(state: GameState): CopilotPlan {
-  if (state.gamePhase === 'MINIGAME' && traitsOf(state).onBody) {
-    return actionPlan(
-      state,
-      'Abort the landing and return to orbit',
-      [{ type: 'ABORT_LANDING' }],
-      () => ({ text: 'Landing aborted. Back in orbit.' })
-    );
-  }
-  return blockedPlan(
-    'Abort',
-    wrongScreen(state, 'Nothing to abort. Abort works during a landing run.')
-  );
-}
-
 function planSystemScan(state: GameState): CopilotPlan {
   const name = systemNameOf(state, state.currentLocationId);
   const cost = DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST;
@@ -107,11 +88,21 @@ function planSystemScan(state: GameState): CopilotPlan {
 
 function planScan(state: GameState): CopilotPlan {
   if (state.gamePhase === 'ORBITING_BODY') {
-    const done = state.selectedBodyId && state.scannedBodyIds.includes(state.selectedBodyId);
-    if (done) return blockedPlan('Accelerate the scan', 'The orbital scan is already complete.');
-    return actionPlan(state, 'Accelerate the orbital scan (one tap)', [ONE_TAP], (next) => ({
-      text: `Scan accelerated. ${Math.ceil(next.scanRemainingSeconds)}s remaining.`,
-    }));
+    const body = selectedBodyOf(state);
+    if (!body) return blockedPlan('Scan', 'No body is selected to scan.');
+    if (state.scannedBodyIds.includes(body.id))
+      return blockedPlan('Scan', `${body.name} is already scanned.`);
+    const action = {
+      type: 'START_OR_ADVANCE_SCAN',
+      payload: { bodyId: body.id },
+    } as const;
+    return actionPlan(state, `Scan ${body.name} with the Orbital Planet Scanr`, [action], (next) =>
+      next.gamePhase === 'MINIGAME'
+        ? {
+            text: `Orbital scan of ${body.name} begun. Play the scan minigame, or say "roll" to take the d100.`,
+          }
+        : { text: `${body.name} scanned. Its minable elements are revealed.` }
+    );
   }
   if (SYSTEM_SCAN_PHASES.has(state.gamePhase)) return planSystemScan(state);
   return blockedPlan(
@@ -146,7 +137,7 @@ function planOrbit(state: GameState, bodyId: string): CopilotPlan {
     : [{ type: 'SELECT_BODY', payload: { bodyId } } as const];
   const summary = docked ? `Undock and fly to orbit ${body.name}` : intent;
   return actionPlan(state, summary, actions, () => ({
-    text: `Orbiting ${body.name}. The orbital scan has started — say "scan" to speed it up.`,
+    text: `Orbiting ${body.name}. Say "scan" to run the orbital scan of ${body.name}.`,
   }));
 }
 
@@ -347,7 +338,7 @@ export function planFlightCommand(command: FlightCommand, state: GameState): Cop
     case 'warp':
       return planWarp(state);
     case 'abort':
-      return planAbort(state);
+      return planMinigameAbort(state);
     case 'scan':
       return planScan(state);
     case 'orbit':

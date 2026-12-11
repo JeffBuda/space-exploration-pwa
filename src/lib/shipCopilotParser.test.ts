@@ -465,7 +465,7 @@ describe('phase-guarded flight commands', () => {
     expect(parse('abort', transit).rejection).toContain('Nothing to abort');
   });
 
-  it('scan: system scan when in a system, accelerate when orbiting', () => {
+  it('scan: system scan when in a system, starts the scan minigame when orbiting', () => {
     const unscanned = buildCopilotState({ scannedSystemIds: [] });
     const scan = run('scan', unscanned);
     expect(scan.proposal.summary).toBe('Scan Sol (5 EN) to chart nearby hyperlanes');
@@ -477,15 +477,16 @@ describe('phase-guarded flight commands', () => {
     const orbiting = buildCopilotState({
       gamePhase: 'ORBITING_BODY',
       selectedBodyId: 'sol-earth',
-      scanRemainingSeconds: 30,
     });
-    const accelerate = run('scan', orbiting);
-    expect(accelerate.plan.actions).toEqual([
-      { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } },
+    const started = run('scan', orbiting);
+    expect(started.plan.actions).toEqual([
+      { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'sol-earth' } },
     ]);
-    expect(accelerate.next.scanRemainingSeconds).toBeLessThan(30);
+    expect(started.next.gamePhase).toBe('MINIGAME');
+    expect(started.next.minigames.active?.kind).toBe('ORBITAL_PLANET_SCANR');
+    expect(started.next.scannedBodyIds).not.toContain('sol-earth');
     const done = buildCopilotState({ ...orbiting, scannedBodyIds: ['sol-earth'] });
-    expect(parse('scan', done).rejection).toBe('The orbital scan is already complete.');
+    expect(parse('scan', done).rejection).toBe('Earth is already scanned.');
     expect(parse('scan', buildCopilotState(mining)).rejection).toContain('Scanning is available');
   });
 
@@ -869,21 +870,16 @@ describe('bounded waits (CBS-2)', () => {
     expect(long.next.currentLocationId).toBe('kepler-186');
   });
 
-  it('waiting finishes an orbital scan, without stealing "accelerate the scan"', () => {
+  it('waiting cannot finish a scan (it is a minigame now), without stealing "accelerate the scan"', () => {
     const state = buildCopilotState({
       gamePhase: 'ORBITING_BODY',
       selectedBodyId: 'sol-earth',
-      scanRemainingSeconds: 45,
     });
-    const { plan, next } = run('wait', state);
-    expect(plan.blocked).toBeNull();
-    expect(plan.summary).toContain('45s');
-    expect(next.scanRemainingSeconds).toBe(0);
-    expect(next.scannedBodyIds).toContain('sol-earth');
+    expect(parse('wait', state).rejection).toContain('minigame, not a timer');
 
     expect(run('accelerate the scan', state).proposal.command).toEqual({ kind: 'scan' });
-    const done = buildCopilotState({ ...state, scanRemainingSeconds: 0 });
-    expect(parse('wait', done).rejection).toContain('already complete');
+    const done = buildCopilotState({ ...state, scannedBodyIds: ['sol-earth'] });
+    expect(parse('wait', done).rejection).toContain('already full');
   });
 
   it('waiting is refused while a landing run is flying (no timer to run down)', () => {
@@ -1037,6 +1033,31 @@ function jammerState(succeeded: boolean): GameState {
   throw new Error('no ambush attempt with the wanted roll');
 }
 
+/** An orbital-scan run over Earth whose seeded d100 roll goes the way `succeeded` says. */
+function scannerState(succeeded: boolean): GameState {
+  for (let attempt = 1; attempt <= 50; attempt += 1) {
+    const key = `copilot-test::ORBITAL_PLANET_SCANR::sol-earth::${String(attempt)}`;
+    if (MINIGAME_DEFS.ORBITAL_PLANET_SCANR.assistRoll(key).succeeded !== succeeded) continue;
+    return buildCopilotState({
+      gamePhase: 'MINIGAME',
+      selectedBodyId: 'sol-earth',
+      minigames: {
+        attempts: {},
+        lastAssist: null,
+        active: {
+          kind: 'ORBITAL_PLANET_SCANR',
+          key,
+          attempt,
+          context: 'sol-earth',
+          subject: 'sol-earth',
+          traits: MINIGAME_DEFS.ORBITAL_PLANET_SCANR.traits,
+        },
+      },
+    });
+  }
+  throw new Error('no scan attempt with the wanted roll');
+}
+
 describe('rolling the d100 for a minigame (CBS-3)', () => {
   it.each([
     'roll',
@@ -1080,6 +1101,29 @@ describe('rolling the d100 for a minigame (CBS-3)', () => {
     expect(next.gamePhase).toBe('PIRATE_LOSS');
     expect(plan.reply.text).toContain('breached the hold');
     expect(plan.reply.text).toContain('"continue"');
+  });
+
+  it('"roll" names the orbital scan it resolves; a win scans the body', () => {
+    const { plan, next } = run('roll', scannerState(true));
+    expect(plan.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(plan.summary).toContain('orbital scan');
+    expect(next.gamePhase).toBe('ORBITING_BODY');
+    expect(next.scannedBodyIds).toContain('sol-earth');
+    expect(plan.reply.text).toContain('is scanned');
+  });
+
+  it('a failed scan roll leaves the body unscanned, told how to retry', () => {
+    const { plan, next } = run('roll', scannerState(false));
+    expect(next.gamePhase).toBe('ORBITING_BODY');
+    expect(next.scannedBodyIds).not.toContain('sol-earth');
+    expect(plan.reply.text).toContain('"scan" again');
+  });
+
+  it('"abort" during a scan run yields the minigame and keeps the body unscanned', () => {
+    const { plan, next } = run('abort', scannerState(true));
+    expect(plan.actions).toEqual([{ type: 'MINIGAME_ABORT' }]);
+    expect(next.gamePhase).toBe('ORBITING_BODY');
+    expect(next.scannedBodyIds).not.toContain('sol-earth');
   });
 
   it('outside a minigame the roll is blocked honestly, with no actions', () => {

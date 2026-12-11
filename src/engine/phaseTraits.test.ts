@@ -13,7 +13,7 @@ const LEGACY_BODY = ['ORBITING_BODY', 'LANDED_MINING'];
 // engine protects the leg in flight instead.
 const LEGACY_ROUTE_LOCKED = ['INSTALL_GATE', 'PIRATE_LOSS', 'CODEX_VICTORY'];
 const LEGACY_TRAVEL = ['IN_TRANSIT', 'PIRATE_LOSS'];
-const LEGACY_TIMED = ['IN_TRANSIT', 'ORBITING_BODY', 'LANDED_MINING'];
+const LEGACY_TIMED = ['IN_TRANSIT', 'LANDED_MINING'];
 
 const LEGACY_PHASES: readonly Exclude<GamePhase, 'MINIGAME'>[] = [
   'INSTALL_GATE',
@@ -44,8 +44,7 @@ describe.each(LEGACY_PHASES)('traits of %s', (phase) => {
 
   it('matches the old tick cadence', () => {
     expect(traits.cadence).toBe(LEGACY_TIMED.includes(phase) ? 'TIMED' : 'IDLE');
-    const settled = { ...stateIn(phase), scanRemainingSeconds: 5 };
-    expect(tickCadenceMs(settled)).toBe(TICK_CADENCE_MS[traits.cadence]);
+    expect(tickCadenceMs(stateIn(phase))).toBe(TICK_CADENCE_MS[traits.cadence]);
   });
 
   it('is found by id as well', () => {

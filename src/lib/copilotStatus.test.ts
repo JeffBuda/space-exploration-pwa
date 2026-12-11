@@ -144,13 +144,15 @@ describe('status by phase', () => {
       absent: ['Next unit in', 'Element'],
     },
     {
-      name: 'orbit shows the body and the scan countdown',
+      name: 'orbit shows the body and the pending scan',
       state: {
         gamePhase: 'ORBITING_BODY',
         selectedBodyId: 'sol-earth',
-        scanRemainingSeconds: 10,
       },
-      expects: { Location: 'Sol › Earth', 'Orbital scan': '10s left' },
+      expects: {
+        Location: 'Sol › Earth',
+        'Orbital scan': 'Not scanned yet. Say "scan" to run the Orbital Planet Scanr.',
+      },
       absent: ['Route', 'Element'],
     },
     {
@@ -158,7 +160,7 @@ describe('status by phase', () => {
       state: {
         gamePhase: 'ORBITING_BODY',
         selectedBodyId: 'sol-earth',
-        scanRemainingSeconds: 0,
+        scannedBodyIds: ['sol-earth'],
       },
       expects: { 'Orbital scan': 'Complete. Say "land" to start the landing run.' },
       absent: [],

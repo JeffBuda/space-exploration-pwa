@@ -23,7 +23,7 @@ import { SpaceportJobBoardScreen } from '@/components/contracts/SpaceportJobBoar
 import { type ProbesView } from '@/lib/probeView';
 import { neededContractSymbols } from '@/lib/marketRows';
 import { type HubView } from '@/app/shellTypes';
-import { scanProgressPercent, cargoSlots, totalCargoUnits } from '@/app/viewModels';
+import { cargoSlots, totalCargoUnits } from '@/app/viewModels';
 
 /** The game on the shared MINIGAME screen, picked by the active run's kind. */
 export function renderMinigame(
@@ -180,6 +180,21 @@ export function renderSpaceportMarket(
   );
 }
 
+/** Why the last scan of this body did not take, while the player is back in orbit unscanned. */
+function lostScanNotice(state: GameState, bodyId: string): string | undefined {
+  const { lastResult } = state.minigames;
+  if (
+    lastResult?.kind !== 'ORBITAL_PLANET_SCANR' ||
+    lastResult.subject !== bodyId ||
+    lastResult.won ||
+    lastResult.practice ||
+    state.scannedBodyIds.includes(bodyId)
+  ) {
+    return undefined;
+  }
+  return 'The last scan did not come into focus, so this body is still unscanned. Scan again to try another pass.';
+}
+
 /** Why the last landing on this body was lost, while the player is back in orbit. */
 function lostLandingNotice(state: GameState, bodyId: string): string | undefined {
   const { lastResult, lastAssist } = state.minigames;
@@ -215,10 +230,8 @@ export function renderOrbitingBody(
               .filter((element): element is PeriodicElement => element !== undefined)
           : []
       }
-      scanProgress={scanProgressPercent(scanned, state.scanRemainingSeconds)}
-      scanComplete={scanned}
-      scanRemainingSeconds={state.scanRemainingSeconds}
       landerNotice={lostLandingNotice(state, bodyId)}
+      scanNotice={lostScanNotice(state, bodyId)}
     />
   );
 }

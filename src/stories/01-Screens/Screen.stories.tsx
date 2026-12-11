@@ -530,7 +530,7 @@ export const OrbitingBodyAndScanning: Story = {
     docs: {
       description: {
         story:
-          'Focused orbital view around a celestial body with Scan -> Accelerate Scan cadence clicker transitioning unscanned spectral hints to revealed Safe/Unsafe classification and minable elements.',
+          'Focused orbital view around a celestial body: the Scan offer starts the Orbital Planet Scanr, and winning it reveals the minable elements.',
       },
     },
   },
@@ -540,9 +540,8 @@ export const OrbitingBodyAndScanning: Story = {
       actionDock={(_api) => (
         <OrbitingActionDock
           isScanned={true}
-          scanRemainingSeconds={0}
-          scanComplete={true}
-          onTimeSkip={() => {}}
+          bodyName="Earth"
+          onScanBody={() => {}}
           onApproachLanding={() => {}}
           onBackToSystem={() => {}}
         />
@@ -556,9 +555,6 @@ export const OrbitingBodyAndScanning: Story = {
           minableElements={['Fe', 'O', 'Si']
             .map((symbol) => ELEMENTS.find((el) => el.symbol === symbol))
             .filter((el): el is PeriodicElement => el !== undefined)}
-          scanProgress={100}
-          scanComplete={true}
-          scanRemainingSeconds={0}
         />
       )}
     </DemoShell>

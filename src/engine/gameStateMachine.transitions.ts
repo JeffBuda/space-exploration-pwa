@@ -86,7 +86,6 @@ export function resetNewRun(state: GameState): GameState {
     milestones: INITIAL_MILESTONE_COUNTERS,
     unlockedAchievementIds: [],
     gamePhase: 'SPACEPORT_WELCOME',
-    scanRemainingSeconds: 0,
     minigames: INITIAL_MINIGAMES,
     debug: INITIAL_DEBUG,
     miningProgressSeconds: 0,
@@ -143,16 +142,8 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
 
 export function handleSelectBody(state: GameState, action: GameAction): GameState {
   const { bodyId } = (action as { payload: { bodyId: string } }).payload;
-  return {
-    ...state,
-    selectedBodyId: bodyId,
-    gamePhase: 'ORBITING_BODY',
-    // Start the orbital scan timer for a body that has not been scanned yet;
-    // without it the scan never runs and the player is stuck pre-scan.
-    scanRemainingSeconds: state.scannedBodyIds.includes(bodyId)
-      ? 0
-      : GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS,
-  };
+  // Orbiting only brings the scan offer into view; START_OR_ADVANCE_SCAN accepts it.
+  return { ...state, selectedBodyId: bodyId, gamePhase: 'ORBITING_BODY' };
 }
 
 export function handleEnterSpaceport(state: GameState, action: GameAction): GameState {
@@ -273,7 +264,6 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
 // ── Centralized tick handler ──────────────────────────────────────────────────
 // Handles all time-based progression across phases:
 // - IN_TRANSIT: warp hop countdown, ambush trigger check
-// - ORBITING_BODY: scan countdown
 // - All phases: passive solar energy regeneration
 
 function applySolarRegen(state: GameState, deltaSeconds: number): GameState {
@@ -301,19 +291,6 @@ function tickTransit(
   return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit), elapsed);
 }
 
-function tickOrbitingBody(state: GameState, deltaSeconds: number): GameState {
-  if (state.scanRemainingSeconds <= 0) return state;
-  const remaining = countDown(state.scanRemainingSeconds, deltaSeconds);
-  let next = { ...state, scanRemainingSeconds: remaining };
-  if (remaining <= 0) {
-    const bodyId = next.selectedBodyId;
-    if (bodyId && !next.scannedBodyIds.includes(bodyId)) {
-      next = { ...next, scannedBodyIds: [...next.scannedBodyIds, bodyId] };
-    }
-  }
-  return next;
-}
-
 export function handleTick(env: EngineEnv, state: GameState, action: GameAction): GameState {
   const { deltaSeconds, destinationHasSpaceport } = (
     action as {
@@ -329,12 +306,10 @@ export function handleTick(env: EngineEnv, state: GameState, action: GameAction)
     case 'IN_TRANSIT':
       next = tickTransit(env, next, deltaSeconds, destinationHasSpaceport);
       break;
-    case 'ORBITING_BODY':
-      next = tickOrbitingBody(next, deltaSeconds);
-      break;
     case 'LANDED_MINING':
       next = advanceMiningTime(next, deltaSeconds);
       break;
+    case 'ORBITING_BODY':
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':

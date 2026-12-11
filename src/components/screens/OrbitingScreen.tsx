@@ -1,8 +1,6 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
-import { CycleRing } from '@/components/elements/CycleRing';
-import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
 import { ArrowLeft } from 'lucide-react';
@@ -15,14 +13,10 @@ export interface OrbitingScreenProps {
   isScanned: boolean;
   /** Exact minable Periodic Table elements — only populated when isScanned. */
   minableElements: PeriodicElement[];
-  /** Current scan progress (0-100). */
-  scanProgress: number;
-  /** Whether scan is complete. */
-  scanComplete: boolean;
-  /** Remaining seconds until scan completes. */
-  scanRemainingSeconds: number;
   /** Why the last landing attempt on this body was lost, shown until the next descent. */
   landerNotice?: string;
+  /** Why the last scan of this body did not take, shown while it is still unscanned. */
+  scanNotice?: string;
 }
 
 function MoonCountBadge({ moonCount }: { moonCount: number }) {
@@ -86,37 +80,31 @@ function ScannedElementsPanel({ elements }: { elements: PeriodicElement[] }) {
   );
 }
 
-function PreScanPanel({
-  scanProgress,
-  scanComplete,
-  scanRemainingSeconds,
-}: {
-  scanProgress: number;
-  scanComplete: boolean;
-  scanRemainingSeconds: number;
-}) {
+function ScanNotice({ text }: { text: string }) {
   return (
-    <>
-      <CycleRing
-        label="Scan"
-        progress={scanProgress}
-        remainingSeconds={scanComplete ? 0 : scanRemainingSeconds}
-        caption={scanComplete ? 'scan complete' : 'left to scan'}
-      />
-      {scanComplete ? (
-        <div className="w-full rounded-lg border border-success bg-success-bg p-3">
-          <p className="text-xs font-medium text-success">Scan Complete — Resources Identified</p>
-        </div>
-      ) : null}
-    </>
+    <div role="status" className="w-full rounded-lg border border-danger bg-danger-bg p-3">
+      <p className="text-xs font-medium text-danger">{text}</p>
+    </div>
+  );
+}
+
+function PreScanPanel({ bodyName }: { bodyName: string }) {
+  return (
+    <div className="flex w-full flex-col items-center gap-2 rounded-lg border border-border/50 bg-background/20 p-3">
+      <StatusBadge tone="caution" compact>
+        Unscanned
+      </StatusBadge>
+      <p className="text-center text-xs text-muted-foreground">
+        Run the orbital scan of {bodyName} to reveal its minable elements.
+      </p>
+    </div>
   );
 }
 
 /**
- * OrbitingScreen — focused orbital view around a celestial body: its name, moon count and
- * scan progress. Scan timer state lives in engine (updated by centralized TICK).
- * Cadence clicker dispatches TIME_SKIP_CLICK to accelerate scan.
- * Post-scan: minable elements revealed.
+ * OrbitingScreen — focused orbital view around a celestial body: its name, moon count and,
+ * until it is scanned, the offer to run the orbital scan. Winning that scan marks the body
+ * scanned in the engine and reveals its minable elements here.
  * CTA buttons are rendered via the Screen's actionDock prop.
  */
 export function OrbitingScreen({
@@ -124,10 +112,8 @@ export function OrbitingScreen({
   moonCount,
   isScanned,
   minableElements,
-  scanProgress,
-  scanComplete,
-  scanRemainingSeconds,
   landerNotice,
+  scanNotice,
 }: OrbitingScreenProps) {
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
@@ -137,13 +123,10 @@ export function OrbitingScreen({
       </div>
 
       {landerNotice ? <LanderNotice text={landerNotice} /> : null}
+      {scanNotice ? <ScanNotice text={scanNotice} /> : null}
 
       {!isScanned ? (
-        <PreScanPanel
-          scanProgress={scanProgress}
-          scanComplete={scanComplete}
-          scanRemainingSeconds={scanRemainingSeconds}
-        />
+        <PreScanPanel bodyName={bodyName} />
       ) : (
         <ScannedElementsPanel elements={minableElements} />
       )}
@@ -154,12 +137,10 @@ export function OrbitingScreen({
 export interface OrbitingActionDockProps {
   /** Whether the body has been scanned. */
   isScanned: boolean;
-  /** Current remaining scan seconds (from engine state). */
-  scanRemainingSeconds: number;
-  /** Whether scan is complete. */
-  scanComplete: boolean;
-  /** Fired when the player taps Accelerate Scan (dispatches TIME_SKIP_CLICK). */
-  onTimeSkip?: (comboTier: number) => void;
+  /** The body's name, for the Scan button's label. */
+  bodyName: string;
+  /** Fired when the player accepts the scan offer; starts the scan minigame. */
+  onScanBody?: () => void;
   /** Fired when the player taps Land. */
   onApproachLanding?: () => void;
   /** Fired when the player taps Back to System. */
@@ -168,23 +149,18 @@ export interface OrbitingActionDockProps {
 
 /**
  * OrbitingActionDock — state-change action bar for orbiting body.
- * Reads scan timer from engine state (via props). Cadence clicker dispatches
- * TIME_SKIP_CLICK to accelerate scan.
  * Renders:
- * - CadenceClickerButton for Accelerate Scan (pre-scan, while scanning)
+ * - Scan <body> (pre-scan): accepts the offer and starts the scan minigame
  * - Land (post-scan)
  * - Back to System (always)
  */
 export function OrbitingActionDock({
   isScanned,
-  scanRemainingSeconds,
-  scanComplete,
-  onTimeSkip,
+  bodyName,
+  onScanBody,
   onApproachLanding,
   onBackToSystem,
 }: OrbitingActionDockProps) {
-  const complete = scanComplete || scanRemainingSeconds <= 0 || isScanned;
-
   return (
     <ActionDockGrid>
       <DockBack>
@@ -192,12 +168,14 @@ export function OrbitingActionDock({
           <ArrowLeft className="mr-2 h-4 w-4" /> Back to System
         </ActionButton>
       </DockBack>
-      {!isScanned && !complete && onTimeSkip ? (
-        <CadenceClickerButton
-          label="Accelerate Scan"
-          onTap={(_skip, tier) => onTimeSkip(tier)}
+      {!isScanned && onScanBody ? (
+        <ActionButton
+          variant="default"
           className="min-h-[48px] w-full min-w-[44px]"
-        />
+          onClick={onScanBody}
+        >
+          Scan {bodyName}
+        </ActionButton>
       ) : null}
       {isScanned && onApproachLanding ? (
         <ActionButton

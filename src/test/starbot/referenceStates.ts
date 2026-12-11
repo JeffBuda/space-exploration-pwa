@@ -55,7 +55,6 @@ const PASSENGER: ActiveContract = {
 function landingRun(): GameState {
   const orbiting = buildCopilotState({
     gamePhase: 'ORBITING_BODY',
-    scanRemainingSeconds: 0,
     ...SCANNED_EARTH,
   });
   return gameReducer(orbiting, { type: 'APPROACH_LANDING' });
@@ -68,7 +67,6 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
     buildCopilotState({
       gamePhase: 'ORBITING_BODY',
       probes: { recon: 2, survey: 0 },
-      scanRemainingSeconds: 0,
       ...SCANNED_EARTH,
     }),
   landed: () => buildCopilotState({ gamePhase: 'LANDED_MINING', ...SCANNED_EARTH }),

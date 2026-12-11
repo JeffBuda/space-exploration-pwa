@@ -52,13 +52,12 @@ const PHASES: readonly PhaseCase[] = [
     },
   },
   {
-    name: 'scan',
+    name: 'orbit',
     phaseSeconds: 30,
     state: {
       ...base,
       gamePhase: 'ORBITING_BODY',
       selectedBodyId: body.id,
-      scanRemainingSeconds: 30,
     },
   },
   {
@@ -90,16 +89,15 @@ describe('tick-size invariance inside one phase', () => {
     );
   });
 
-  it('ends a 30 s scan after 1800 ticks of 1/60 s', () => {
-    const scanning = PHASES.find((phase) => phase.name === 'scan')?.state;
-    if (!scanning) throw new Error('test setup: no scan phase');
-    const scanned = tickInPieces(
-      scanning,
+  it('never scans a body by time alone, however the ticks are split', () => {
+    const orbiting = PHASES.find((phase) => phase.name === 'orbit')?.state;
+    if (!orbiting) throw new Error('test setup: no orbit phase');
+    const after = tickInPieces(
+      orbiting,
       30,
       Array.from({ length: 1800 }, () => 1)
     );
-    expect(scanned.scanRemainingSeconds).toBe(0);
-    expect(scanned.scannedBodyIds).toContain(body.id);
+    expect(after.scannedBodyIds).not.toContain(body.id);
   });
 
   it('yields one unit when mining ticks add up to exactly one cycle', () => {

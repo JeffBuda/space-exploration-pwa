@@ -167,7 +167,7 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
   },
   {
     name: 'ORBITING_BODY',
-    state: baseSeed({ gamePhase: 'ORBITING_BODY', scanRemainingSeconds: 30, ...bodyFocus }),
+    state: baseSeed({ gamePhase: 'ORBITING_BODY', ...bodyFocus }),
     dock: true,
   },
   {

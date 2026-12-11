@@ -43,6 +43,20 @@ describe('a save from the removed descent phase loads back in orbit', () => {
   });
 });
 
+describe('a save from the removed scan countdown loads at the scan offer', () => {
+  it('drops scanRemainingSeconds and keeps the body unscanned', () => {
+    const run = load({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: 'sol-earth',
+      scannedBodyIds: [],
+      scanRemainingSeconds: 12,
+    });
+    expect(run?.state.gamePhase).toBe('ORBITING_BODY');
+    expect('scanRemainingSeconds' in (run?.state ?? {})).toBe(false);
+    expect(run?.state.scannedBodyIds).toEqual([]);
+  });
+});
+
 describe('a known game with a broken active run is rejected', () => {
   it('rejects an active run without a key', () => {
     const active = { kind: 'SIGNAL_JAMMER', attempt: 1 };

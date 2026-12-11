@@ -1,7 +1,6 @@
 import { lookup } from '@/lib/records';
 import { noop } from '@/lib/noop';
 import type { GameState } from '@/engine/gameStateMachine';
-import { GAME_CONSTANTS } from '@/engine/constants';
 import type { StarNode } from '@/engine/mapTypes';
 import type {
   CelestialBody as EngineCelestialBody,
@@ -26,13 +25,6 @@ export function buildLogEntries(entries: readonly LogEntryRecord[], names: LogNa
     );
     return row ? [row] : [];
   });
-}
-
-/** Orbital scan progress (0-100) from the engine's remaining-seconds timer. */
-export function scanProgressPercent(scanned: boolean, remainingSeconds: number): number {
-  if (scanned) return 100;
-  const total = GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS;
-  return Math.round(Math.min(1, Math.max(0, 1 - remainingSeconds / total)) * 100);
 }
 
 export function cargoSlots(cargo: Readonly<Record<string, number>>) {
