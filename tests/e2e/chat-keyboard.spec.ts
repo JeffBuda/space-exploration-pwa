@@ -109,6 +109,28 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
     await expectCleanLayout(page, 'StarBot tab after blur / keyboard dismiss');
   });
 
+  test('keyboard-open flag hides HUD, drawer header/tab bar and the comms toggle', async ({
+    page,
+  }) => {
+    const input = await openChat(page);
+    await expect(page.getByTestId('top-hud-bar')).toBeVisible();
+    await expect(page.getByRole('tablist')).toBeVisible();
+
+    // No soft keyboard exists in Playwright: set the tracker's flag directly.
+    await page.evaluate(() => document.documentElement.setAttribute('data-keyboard-open', 'true'));
+    await expect(page.getByTestId('top-hud-bar')).toHaveCount(0);
+    await expect(page.getByTestId('bottom-drawer-header')).toHaveCount(0);
+    await expect(page.getByRole('tablist')).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: 'StarBot' })).toHaveCount(0);
+    await expect(page.getByTestId('drawer-dock-spacer')).toHaveCount(0);
+    await expect(page.getByTestId('chat-feed')).toBeVisible();
+    await expect(input).toBeVisible();
+
+    await page.evaluate(() => document.documentElement.removeAttribute('data-keyboard-open'));
+    await expect(page.getByTestId('top-hud-bar')).toBeVisible();
+    await expect(page.getByRole('tablist')).toBeVisible();
+  });
+
   test('the shell never scrolls; only the chat feed does', async ({ page }) => {
     await openChat(page);
     const overflow = await page.evaluate(() => {

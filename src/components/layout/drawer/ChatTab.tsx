@@ -9,13 +9,9 @@ import { useScrollToBottom } from '@/hooks/useScrollToBottom';
 import { useViewportResetOnKeyboardDismiss } from '@/hooks/useViewportResetOnKeyboardDismiss';
 import { ChatBubble } from './ChatBubble';
 
-/** Chips that send a command straight to the StarBot (it still asks to confirm). */
-const DEFAULT_QUICK_COMMANDS: readonly string[] = ['status', 'where', 'cargo', 'help'];
-
 export interface ChatTabProps extends CopilotChatView {
   /** `[View on Map]` chip: slide the Nav tab (star chart) open. */
   readonly onViewOnMap: () => void;
-  readonly quickCommands?: readonly string[];
 }
 
 const EMPTY_CHAT: ChatTabProps = {
@@ -30,37 +26,16 @@ const EMPTY_CHAT: ChatTabProps = {
   onViewOnMap: noop,
 };
 
-function QuickCommands({
-  commands,
-  onSend,
-}: {
-  commands: readonly string[];
-  onSend: (text: string) => void;
-}) {
-  return (
-    <div
-      aria-label="Quick commands"
-      className="flex shrink-0 flex-wrap gap-2 px-2 py-2 xl:flex-nowrap xl:gap-1 xl:py-0 xl:pr-0"
-    >
-      {commands.map((command) => (
-        <ActionButton
-          key={command}
-          size="sm"
-          variant="outline"
-          className="min-h-[44px] shrink-0"
-          onClick={() => onSend(command)}
-        >
-          {command}
-        </ActionButton>
-      ))}
-    </div>
-  );
-}
-
 /**
  * Free-text input: Enter (or Send) submits the line and clears the field. The text is 16px
  * (`text-base`): iOS Safari auto-zooms any smaller focused input and can stay zoomed after the
  * keyboard closes. Blur / keyboard dismissal resets any stray scroll offset.
+ *
+ * iOS draws its own accessory bar (previous/next field chevrons + Done ✓) above the keyboard
+ * for every text field; web content cannot remove it. Keeping this the only editable field
+ * while the drawer is open leaves its chevrons disabled, and `enterKeyHint="send"` labels
+ * the keyboard's return key for what it does. Commands are lowercase, so autocapitalize /
+ * autocorrect are off instead of turning "help" into "Help".
  */
 function ChatInputBar({
   onSend,
@@ -84,7 +59,7 @@ function ChatInputBar({
     <form
       ref={formRef}
       onSubmit={submit}
-      className="flex shrink-0 items-center gap-2 border-t border-border p-2 xl:min-w-0 xl:flex-1 xl:gap-1.5 xl:border-t-0 xl:px-2 xl:py-1.5"
+      className="flex shrink-0 items-center gap-2 border-t border-border p-2 xl:min-w-0 xl:flex-1 xl:gap-1.5 xl:px-2 xl:py-1.5"
     >
       <InputControls.SearchField
         value={draft}
@@ -93,6 +68,13 @@ function ChatInputBar({
         clearable={false}
         ariaLabel="Message to StarBot"
         placeholder="Type a command…"
+        inputProps={{
+          autoCapitalize: 'none',
+          autoCorrect: 'off',
+          autoComplete: 'off',
+          spellCheck: false,
+          enterKeyHint: 'send',
+        }}
         className="flex-1"
         inputClassName="min-h-[44px] text-base xl:h-[30px] xl:min-h-0 xl:py-0 xl:text-[13px]"
         onBlur={scheduleViewportReset}
@@ -127,7 +109,7 @@ function ChatFeed({ chat }: { chat: ChatTabProps }) {
     >
       {chat.messages.length === 0 ? (
         <p className="text-sm text-muted-foreground xl:text-xs">
-          StarBot online. Type a command, or tap “help” to see what I understand.{' '}
+          StarBot online. Type a command — “help” lists what I understand.{' '}
           {CONFIRMATION_POLICY_TEXT}
         </p>
       ) : null}
@@ -166,9 +148,9 @@ function CopyFallback({ text, onDismiss }: { text: string; onDismiss: () => void
 }
 
 /**
- * ChatTab — the Ship StarBot: a scroll-isolated history of alternating bubbles, quick
- * command chips and a free-text bar pinned to the bottom. Presentational only: the
- * session (history, pending proposal) lives in the shell and is passed in.
+ * ChatTab — the Ship StarBot: a scroll-isolated history of alternating bubbles and a
+ * free-text bar pinned to the bottom. Presentational only: the session (history,
+ * pending proposal) lives in the shell and is passed in.
  */
 export function ChatTab(props: Partial<ChatTabProps> = {}) {
   const chat: ChatTabProps = { ...EMPTY_CHAT, ...props };
@@ -178,17 +160,11 @@ export function ChatTab(props: Partial<ChatTabProps> = {}) {
       {chat.copyFallbackText !== null ? (
         <CopyFallback text={chat.copyFallbackText} onDismiss={chat.onDismissCopyFallback} />
       ) : null}
-      <div className="flex shrink-0 flex-col xl:flex-row xl:items-center xl:border-t xl:border-border">
-        <QuickCommands
-          commands={chat.quickCommands ?? DEFAULT_QUICK_COMMANDS}
-          onSend={chat.onSend}
-        />
-        <ChatInputBar
-          onSend={chat.onSend}
-          onCopyChatLog={chat.onCopyChatLog}
-          copyDisabled={chat.messages.length === 0}
-        />
-      </div>
+      <ChatInputBar
+        onSend={chat.onSend}
+        onCopyChatLog={chat.onCopyChatLog}
+        copyDisabled={chat.messages.length === 0}
+      />
     </div>
   );
 }
