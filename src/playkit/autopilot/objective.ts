@@ -136,3 +136,18 @@ export function nextObjective(state: GameState): Objective {
   const contract = onSurface ? null : contractObjective(state, map);
   return contract ?? localObjective(state) ?? explorationObjective(state, map);
 }
+
+/**
+ * Fog of war: a travel objective names only the elements found on scanned bodies at its
+ * destination. Hints on unscanned bodies are not shown to the player.
+ */
+export function visibleObjective(state: GameState, objective: Objective): Objective {
+  if (objective.kind !== 'TRAVEL_TO') return objective;
+  const scannedAtDestination = (state.universeBodies[objective.nodeId] ?? [])
+    .filter((body) => state.scannedBodyIds.includes(body.id))
+    .flatMap((body) => body.minableElements);
+  return {
+    ...objective,
+    newSymbols: objective.newSymbols.filter((symbol) => scannedAtDestination.includes(symbol)),
+  };
+}

@@ -13,6 +13,7 @@ import type {
   ConversationEntity,
   ConversationOption,
   ConversationScope,
+  LastAdvice,
   LastTurn,
   ReferableType,
 } from './copilotTypes';
@@ -29,6 +30,7 @@ export const EMPTY_CONVERSATION_CONTEXT: ConversationContext = {
   lastEntities: [],
   lastCandidateList: [],
   lastTurn: null,
+  lastAdvice: null,
   scope: null,
 };
 
@@ -114,6 +116,13 @@ export function rememberOptions(
 ): ConversationContext {
   if (options.length === 0) return context;
   return { ...forgetStale(context, state), lastCandidateList: options, scope: scopeOf(state) };
+}
+
+export function rememberAdvice(
+  context: ConversationContext,
+  lastAdvice: LastAdvice
+): ConversationContext {
+  return { ...context, lastAdvice };
 }
 
 export function rememberTurn(context: ConversationContext, turn: LastTurn): ConversationContext {

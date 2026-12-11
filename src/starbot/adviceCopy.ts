@@ -1,0 +1,179 @@
+/** Player-facing words for an objective, at each hint level. Data in, text out: nothing is dispatched. */
+import { elementOf } from '@/playkit/autopilot/scoring';
+import { formatDuration } from '@/playkit/formatters';
+import type { Objective } from '@/playkit/autopilot/objective';
+import type { CopilotHint, HintLevel } from '@/lib/copilotTypes';
+
+export interface AdviceNames {
+  readonly node: (nodeId: string) => string;
+  readonly body: (bodyId: string) => string;
+}
+
+/** What the advisor knows about the live screen that the objective itself does not say. */
+export interface AdviceScene {
+  readonly names: AdviceNames;
+  readonly gamePhase: string;
+  /** The stops of the plotted route, in order. */
+  readonly route: readonly string[];
+  /** Whether the current body's orbital scan is already done. */
+  readonly bodyScanned: boolean;
+}
+
+/** One piece of advice at every level. Only the explicit level offers `utterance`. */
+interface Draft {
+  readonly topic: string;
+  readonly gentle: string;
+  readonly specific: string;
+  readonly explicit: string;
+  readonly rationale: string;
+  readonly utterance?: string;
+}
+
+const NEW_ELEMENTS = 'Each new element fills your Codex, which is how you win.';
+
+function elementList(symbols: readonly string[]): string {
+  return symbols.map((symbol) => `${elementOf(symbol).name} (${symbol})`).join(', ');
+}
+
+function travelDraft(
+  objective: Extract<Objective, { kind: 'TRAVEL_TO' }>,
+  scene: AdviceScene
+): Draft {
+  const place = scene.names.node(objective.nodeId);
+  const plotted = scene.route.at(-1) === objective.nodeId;
+  const topic = `travel:${objective.nodeId}`;
+  const cost = `about ${Math.ceil(objective.energyCost)} EN`;
+  const gentle = {
+    CONTRACT: 'A delivery is waiting at another system.',
+    CODEX_HINT: 'Another system looks promising for elements you have not found.',
+    FRONTIER: 'There are uncharted systems nearby worth a look.',
+  }[objective.reason];
+  const found =
+    objective.newSymbols.length > 0 ? ` You could find ${elementList(objective.newSymbols)}.` : '';
+  return {
+    topic,
+    gentle,
+    specific: `${place} is your best next stop, ${cost} away.${found}`,
+    explicit: plotted
+      ? `Your route to ${place} is plotted. Fly it.`
+      : `Chart a course to ${place}, ${cost} away.`,
+    rationale:
+      objective.reason === 'CONTRACT'
+        ? 'Delivering a contract pays out credits.'
+        : 'Reaching new systems is how you find new elements.',
+    utterance: plotted ? 'warp' : `select ${place}`,
+  };
+}
+
+function scanBodyDraft(
+  objective: Extract<Objective, { kind: 'SCAN_BODY' }>,
+  scene: AdviceScene
+): Draft {
+  const name = scene.names.body(objective.bodyId);
+  const orbiting = scene.gamePhase === 'ORBITING_BODY';
+  const hints =
+    objective.newSymbols.length > 0
+      ? `${name} shows signs of ${elementList(objective.newSymbols)}.`
+      : `${name} has not been scanned yet.`;
+  return {
+    topic: `scan-body:${objective.bodyId}`,
+    gentle: 'A world nearby may be hiding an element you have not found.',
+    specific: hints,
+    explicit: orbiting ? 'Speed up the orbital scan.' : `Fly to orbit ${name} and scan it.`,
+    rationale: 'A scan shows what a world holds before you spend time landing.',
+    utterance: orbiting ? 'scan' : `orbit ${name}`,
+  };
+}
+
+function mineDraft(objective: Extract<Objective, { kind: 'MINE' }>, scene: AdviceScene): Draft {
+  const name = scene.names.body(objective.bodyId);
+  const symbols = scene.bodyScanned ? objective.newSymbols : [];
+  const landed = scene.gamePhase === 'LANDED_MINING';
+  const target = symbols.at(0);
+  return {
+    topic: `mine:${objective.bodyId}`,
+    gentle: 'There is still something worth mining on this world.',
+    specific:
+      symbols.length > 0
+        ? `${name} holds ${elementList(symbols)}, which you have not discovered yet.`
+        : `${name} may hold something new once you land.`,
+    explicit: landed && target !== undefined ? `Mine ${target}.` : `Land on ${name}.`,
+    rationale: NEW_ELEMENTS,
+    utterance: landed ? (target === undefined ? undefined : `mine ${target}`) : 'land',
+  };
+}
+
+function energyDraft(objective: Extract<Objective, { kind: 'WAIT_FOR_ENERGY' }>): Draft {
+  const wait = `Your ship needs about ${Math.ceil(objective.needed)} EN first. That is roughly ${formatDuration(objective.seconds)} of recharging.`;
+  return {
+    topic: 'wait-for-energy',
+    gentle: 'Your ship is low on energy for the next step.',
+    specific: wait,
+    explicit: `${wait} Give it a moment.`,
+    rationale: 'Energy recharges over time, so waiting costs nothing.',
+  };
+}
+
+/** The draft advice for an objective, or null when there is nothing to chase. */
+export function draftFor(objective: Objective, scene: AdviceScene): Draft | null {
+  switch (objective.kind) {
+    case 'TRAVEL_TO':
+      return travelDraft(objective, scene);
+    case 'SCAN_BODY':
+      return scanBodyDraft(objective, scene);
+    case 'MINE':
+      return mineDraft(objective, scene);
+    case 'WAIT_FOR_ENERGY':
+      return energyDraft(objective);
+    case 'SCAN_SYSTEM':
+      return {
+        topic: 'scan-system',
+        gentle: 'The lanes out of this system are still uncharted.',
+        specific: 'Scanning this system will show where you can go next.',
+        explicit: 'Scan this system.',
+        rationale: 'Scanning reveals the lanes out of here.',
+        utterance: 'scan',
+      };
+    case 'COMPLETE_CONTRACT':
+      return {
+        topic: 'complete-contract',
+        gentle: 'You have something to hand in here.',
+        specific: 'A contract you hold can be delivered at this port.',
+        explicit: 'Open the Contracts tab and turn it in.',
+        rationale: 'Delivering a contract pays out credits.',
+      };
+    case 'ARRIVING': {
+      const text = `You are on your way to ${scene.names.node(objective.nodeId)}, ${formatDuration(Math.ceil(objective.secondsLeft))} left.`;
+      return {
+        topic: `arriving:${objective.nodeId}`,
+        gentle: text,
+        specific: text,
+        explicit: text,
+        rationale: 'Nothing else can be done until you arrive.',
+      };
+    }
+    case 'EVADE_PIRATES':
+      return {
+        topic: 'evade-pirates',
+        gentle: 'Pirates are on you.',
+        specific: 'Tune the jammer to the red signal, or roll d100.',
+        explicit: 'Tune the jammer to the red signal, or roll d100.',
+        rationale: 'Escaping keeps your cargo.',
+      };
+    case 'EXPLORE_FREELY':
+      return null;
+  }
+}
+
+/** The draft as a hint at `level`. Only the explicit level carries a phrase to say. */
+export function hintAt(draft: Draft, level: HintLevel): CopilotHint {
+  const hint: CopilotHint = {
+    topic: draft.topic,
+    level,
+    text: draft[level],
+    rationale: draft.rationale,
+  };
+  return level === 'explicit' && draft.utterance !== undefined
+    ? { ...hint, suggestedUtterance: draft.utterance }
+    : hint;
+}

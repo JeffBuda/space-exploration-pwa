@@ -14,6 +14,7 @@ import { isOnboardingCommand } from './copilotOnboardingPlanner';
 import { flourishReply, matchFlourish } from './chatFlourish';
 import type {
   ConfirmationStatus,
+  CopilotAdvisor,
   CopilotCommand,
   CopilotMessage,
   CopilotPlan,
@@ -26,6 +27,7 @@ import { isAnswerableNow } from './copilotReadOnly';
 import { EMPTY_CONVERSATION_CONTEXT, forgetOptions } from './copilotConversation';
 import { planCompoundRequest } from './copilotCompound';
 import { compoundStep } from './copilotCompoundStep';
+import { adviceStep, NO_ADVISOR } from './copilotAdviceStep';
 import { spendLimitBreach } from './copilotConstraints';
 import { resolveConversationReferences, type ReferenceOutcome } from './copilotReferences';
 import {
@@ -139,7 +141,8 @@ export function submitCopilotInput(
   rawInput: string,
   state: GameState,
   nowMs: number,
-  drawUnit: () => number
+  drawUnit: () => number,
+  advisor: CopilotAdvisor = NO_ADVISOR
 ): CopilotStep {
   const input = rawInput.trim();
   if (input === '') return idle(session);
@@ -161,7 +164,7 @@ export function submitCopilotInput(
       : cancelPending(asked, state, nowMs);
   }
 
-  return referenceStep(session, input, state, nowMs);
+  return referenceStep(session, input, state, nowMs, advisor);
 }
 
 /** Resolve follow-up references first, then run the line through the same gates as before. */
@@ -169,7 +172,8 @@ function referenceStep(
   session: CopilotSession,
   input: string,
   state: GameState,
-  nowMs: number
+  nowMs: number,
+  advisor: CopilotAdvisor
 ): CopilotStep {
   const outcome: ReferenceOutcome = resolveConversationReferences(
     input,
@@ -188,9 +192,9 @@ function referenceStep(
     return idle(say(asked, outcome.question, state, nowMs));
   }
   if (outcome.kind === 'literal')
-    return runText(withoutOptions(session), input, input, state, nowMs);
+    return runText(withoutOptions(session), input, input, state, nowMs, advisor);
   const base = outcome.keepsOptions ? session : withoutOptions(session);
-  return withEcho(runText(base, input, outcome.text, state, nowMs), outcome.echo);
+  return withEcho(runText(base, input, outcome.text, state, nowMs, advisor), outcome.echo);
 }
 
 function withoutOptions(session: CopilotSession): CopilotSession {
@@ -216,7 +220,8 @@ function runText(
   input: string,
   text: string,
   state: GameState,
-  nowMs: number
+  nowMs: number,
+  advisor: CopilotAdvisor
 ): CopilotStep {
   const compound = planCompoundRequest(text, state);
   if (compound) return compoundStep(session, input, text, compound, state, nowMs);
@@ -227,17 +232,10 @@ function runText(
   // they are answered or clarified, never turned into a mutation proposal.
   // Onboarding questions are read-only and keep going through the parser.
   if (!onboarding && normalized.speechAct !== 'COMMAND' && normalized.speechAct !== 'UNKNOWN') {
-    return speechActStep(session, input, text, normalized, state, nowMs);
+    return speechActStep(session, input, text, normalized, state, nowMs, advisor);
   }
-  return parsedStep(
-    session,
-    input,
-    text,
-    parseCopilotCommand(normalized.normalized, state),
-    false,
-    state,
-    nowMs
-  );
+  const proposal = parseCopilotCommand(normalized.normalized, state);
+  return parsedStep(session, input, text, proposal, false, state, nowMs, advisor);
 }
 
 /** A question is answered at once only when it names a read-only command that changes nothing. */
@@ -247,12 +245,13 @@ function speechActStep(
   text: string,
   normalized: NormalizedInput,
   state: GameState,
-  nowMs: number
+  nowMs: number,
+  advisor: CopilotAdvisor
 ): CopilotStep {
   if (normalized.speechAct === 'QUESTION') {
     const proposal = parseCopilotCommand(normalized.normalized, state);
     if (proposal && isAnswerableNow(proposal, state)) {
-      return parsedStep(session, input, text, proposal, true, state, nowMs);
+      return parsedStep(session, input, text, proposal, true, state, nowMs, advisor);
     }
   }
   const asked = append(
@@ -278,7 +277,8 @@ function parsedStep(
   proposal: ParsedCopilotProposal | null,
   answersQuestion: boolean,
   state: GameState,
-  nowMs: number
+  nowMs: number,
+  advisor: CopilotAdvisor
 ): CopilotStep {
   const learned = rememberParse(session, text, proposal?.options ?? [], state);
   const interpretation = proposal ? describeProposal(proposal) : undefined;
@@ -292,6 +292,9 @@ function parsedStep(
   if (proposal.rejection !== null) {
     const blocked = failureText('blocked_by_game_state', proposal.rejection, state);
     return idle(say(asked, blocked + reminder(asked), state, nowMs));
+  }
+  if (proposal.command.kind === 'advice') {
+    return adviceStep(asked, text, proposal.command, state, nowMs, advisor);
   }
   if (answersQuestion || isOnboardingCommand(proposal.command)) {
     return answerNow(asked, text, proposal.command, state, nowMs);
