@@ -19,6 +19,7 @@ import type { CopilotCommand, CopilotPlan } from './copilotTypes';
 
 const LOCAL_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'local_bodies',
+  'local_moons',
   'body_info',
   'minables_here',
 ]);
@@ -56,18 +57,26 @@ function bodyLine(state: GameState, body: CelestialBody): string {
   return `${body.name} (${body.kind}) — scanned · Safety: ${body.safety} · Minables: ${minablesLabel(state, body.minableElements)}`;
 }
 
-/** The bodies of the current system: name, kind and scan state for each, nothing deeper. */
-export function planLocalBodies(state: GameState): CopilotPlan {
+function bodiesLabel(count: number): string {
+  return count === 1 ? '1 body' : `${count} bodies`;
+}
+
+/**
+ * The bodies of the current system: name, kind and scan state for each, nothing deeper. With
+ * `only`, just the bodies of that kind ("list moons").
+ */
+export function planLocalBodies(state: GameState, only?: CelestialBody['kind']): CopilotPlan {
   const system = systemNameOf(state, state.currentLocationId);
   const node = lookup(state.universeNodes, state.currentLocationId);
-  const bodies = bodiesHere(state);
+  const bodies = bodiesHere(state).filter((body) => only === undefined || body.kind === only);
+  const count = only === undefined ? bodiesLabel(bodies.length) : plural(bodies.length, only);
   const lines =
-    bodies.length === 0 ? ['No bodies charted here.'] : bodies.map((b) => bodyLine(state, b));
-  const text = [
-    `In ${system} (${plural(bodies.length, 'body')}): spaceport ${node?.hasSpaceport ? 'here' : 'none'}.`,
-    ...lines.map((line) => `• ${line}`),
-  ].join('\n');
-  return readOnlyPlan('List bodies here', { text });
+    bodies.length === 0
+      ? [`No ${only === undefined ? 'bodies' : `${only}s`} charted here.`]
+      : bodies.map((b) => bodyLine(state, b));
+  const port = only === undefined ? `: spaceport ${node?.hasSpaceport ? 'here' : 'none'}` : '';
+  const text = [`In ${system} (${count})${port}.`, ...lines.map((line) => `• ${line}`)].join('\n');
+  return readOnlyPlan(only === undefined ? 'List bodies here' : `List ${only}s here`, { text });
 }
 
 interface LocatedBody {

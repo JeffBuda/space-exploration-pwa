@@ -92,6 +92,29 @@ test.describe('Layout audit self-test (negative controls)', () => {
     const rules = (await auditLayout(page)).map((v) => v.rule);
     expect(rules).toContain('clipped');
   });
+
+  const cols = (n: number) =>
+    Array.from(
+      { length: n },
+      (_, i) => `<button style="flex:0 0 200px;height:60px">Col ${i}</button>`
+    ).join('');
+
+  test('a long row inside a horizontal scroller is not "clipped" past its right edge', async ({
+    page,
+  }) => {
+    await page.setContent(`<div style="display:flex;overflow-x:auto;width:300px">${cols(6)}</div>`);
+    expect(await auditLayout(page)).toEqual([]);
+  });
+
+  test('a control cut off sideways by a non-scrollable overflow:hidden box is still reported', async ({
+    page,
+  }) => {
+    await page.setContent(
+      `<div style="width:200px;overflow:hidden"><div style="display:flex">${cols(4)}</div></div>`
+    );
+    const rules = (await auditLayout(page)).map((v) => v.rule);
+    expect(rules).toContain('clipped');
+  });
 });
 
 test.describe('Every phase x every drawer tab: nothing clipped, covered or off-screen', () => {

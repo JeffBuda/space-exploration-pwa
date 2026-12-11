@@ -192,7 +192,8 @@ function rankIntents(
   state: GameState
 ): IntentCandidate[] {
   const words = wordsOf(normalized.normalized);
-  return INTENTS.filter((intent) => requiredEntitiesPresent(intent, extracted))
+  return INTENTS.filter((intent) => intent.exactOnly !== true)
+    .filter((intent) => requiredEntitiesPresent(intent, extracted))
     .map((intent) => candidateFor(intent, words, extracted, state))
     .filter((candidate) => candidate.reasons.some((reason) => LEXICAL_REASONS.has(reason)))
     .sort((a, b) => b.score - a.score || a.intentId.localeCompare(b.intentId));

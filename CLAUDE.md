@@ -77,6 +77,8 @@ Pure questions, explanations and read-only investigations do not trigger this.
 
 StarBot (the Ship Co-Pilot chat), `src/playkit/`, and the tick and save code follow a documented plan. Before you change them, read `docs/starbot/starbot-second-phase-implementation-plan.md`.
 
+To add or change a chat command, follow the `new-starbot-command` skill (`.claude/skills/new-starbot-command/SKILL.md`). Every phrase StarBot understands is listed in `docs/starbot/COMMANDS.md`, which `src/test/starbot/commandReference.test.ts` generates and checks, so a new command needs an entry there.
+
 Layering for the StarBot code: `engine` types and constants → `src/playkit/` → `src/starbot/` → hooks → components. The minigame code follows the `new-minigame` skill (`.claude/skills/new-minigame/SKILL.md`): `engine` port → `src/minigames/` slices → `src/game/` composition root → hooks → components, and `playkit` and `starbot` never import `src/minigames` or `src/game`. A minigame PR touches only its own slice (including its `golden.ts`), its story and the generated lines of the shared registry: those lines come from `npm run minigames:sync`, never by hand, and the skill's "Shared files" section says how to merge `origin/main`. `playkit` and `starbot` are pure (no React, `Date`, timers, storage, `Math.random`, or npm package). `starbot` never imports the reducer or `lib/persistence`; its only write path is `dispatch(action)`. ESLint and `depcruise` enforce this.
 
 ## Comment Policy

@@ -7,6 +7,10 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import { idle, mark, replyWith, reminder, say, type CopilotStep } from './copilotChatMessages';
 import { failureText } from './copilotFallbacks';
 import { planCopilotCommand } from './copilotPlanner';
+import { EMPTY_CONVERSATION_CONTEXT } from './copilotConversation';
+import { isAbilityQuestion } from './copilotNormalization';
+import { questionReply } from './copilotSpeechReplies';
+import type { ParsedCopilotProposal } from './shipCopilotParser';
 import type { CopilotCommand, CopilotPlan, CopilotSession } from './copilotTypes';
 
 /** Read-only answers are given straight away: nothing to confirm. */
@@ -17,7 +21,7 @@ export function answerNow(
   state: GameState,
   nowMs: number
 ): CopilotStep {
-  const plan: CopilotPlan = planCopilotCommand(command, state);
+  const plan: CopilotPlan = planCopilotCommand(command, state, nowMs);
   return {
     session: replyWith(session, plan.reply, command, text, state, nowMs),
     actions: plan.actions,
@@ -38,7 +42,7 @@ export function executeNow(
   state: GameState,
   nowMs: number
 ): CopilotStep {
-  const plan = planCopilotCommand(command, state);
+  const plan = planCopilotCommand(command, state, nowMs);
   if (plan.blocked) {
     const blocked = failureText('blocked_by_game_state', plan.blocked, state);
     return idle(say(session, blocked + reminder(session), state, nowMs));
@@ -78,4 +82,39 @@ export function copyStep(
     );
   }
   return answerNow(asked, text, command, state, nowMs);
+}
+
+/**
+ * "clear" empties the chat: the messages, any proposal still waiting and what follow-ups may
+ * refer to. The player's confirmation setting stays. One line is left so the chat is not blank.
+ */
+export function clearStep(session: CopilotSession, state: GameState, nowMs: number): CopilotStep {
+  const emptied: CopilotSession = {
+    messages: [],
+    pending: null,
+    context: EMPTY_CONVERSATION_CONTEXT,
+    confirmations: session.confirmations,
+  };
+  return idle(say(emptied, 'Chat cleared.', state, nowMs));
+}
+
+/**
+ * An order that needs no confirm step. A question about whether it is possible is answered, not
+ * run; "clear" empties the session itself; every other order runs through the planner.
+ */
+export function orderStep(
+  session: CopilotSession,
+  asked: CopilotSession,
+  text: string,
+  proposal: ParsedCopilotProposal,
+  state: GameState,
+  nowMs: number
+): CopilotStep {
+  const { command } = proposal;
+  if (command === null) return idle(asked);
+  if (isAbilityQuestion(text)) {
+    return idle(say(asked, questionReply(proposal) + reminder(asked), state, nowMs));
+  }
+  if (command.kind === 'clear_chat') return clearStep(session, state, nowMs);
+  return executeNow(asked, text, command, proposal.note, state, nowMs);
 }

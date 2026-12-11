@@ -29,6 +29,7 @@ import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { resolveInspectionQuestion } from './copilotInspectionParser';
 import { resolveProbeQuestion } from './copilotProbeParser';
 import { extractCopilotEntities } from './copilotEntityExtractor';
+import { matchExactCommand } from './copilotExactCommands';
 import {
   classifyCopilotIntent,
   isHesitantSpeechAct,
@@ -345,8 +346,9 @@ function parseClause(
 }
 
 /**
- * Parse free text into a confirmable proposal. Returns `null` when no clause holds a
- * known command verb or onboarding question. Pure: never touches `state`.
+ * Parse free text into a confirmable proposal. A clause that is a whole-line command
+ * (`copilotExactCommands`) is read first. Returns `null` when no clause holds a known command
+ * verb or onboarding question. Pure: never touches `state`.
  */
 export function parseCopilotCommand(
   input: string,
@@ -354,7 +356,12 @@ export function parseCopilotCommand(
   contractOrder: ContractListOrder | null = null
 ): ParsedCopilotProposal | null {
   const titled = protectContractTitles(input);
-  for (const clause of titled.split(SENTENCE_SPLIT)) {
+  for (const typed of titled.split(SENTENCE_SPLIT)) {
+    const exact = matchExactCommand(typed);
+    if (exact?.kind === 'command') {
+      return proposalFromResolution(typed.trim(), { command: exact.command, note: null }, state);
+    }
+    const clause = exact?.text ?? typed;
     const onboarding = detectOnboardingCommand(clause);
     if (onboarding) return onboardingProposal(clause.trim(), onboarding, state);
     const probeQuestion = resolveProbeQuestion(clause);

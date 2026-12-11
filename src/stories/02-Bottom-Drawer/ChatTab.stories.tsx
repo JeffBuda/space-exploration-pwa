@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { expect, userEvent, within } from 'storybook/test';
 import { useReducer } from 'react';
 import { ChatTab } from '@/components/layout/drawer/ChatTab';
 import { createInitialGameState } from '@/engine/gameStateMachine';
@@ -46,6 +47,16 @@ function message(
 
 export const Empty: Story = {
   name: 'Empty session',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Empty draft: the placeholder (`Type a command… try "help"`) is the zero-height hint, ' +
+          'and the strip above the input offers one-tap starters (`status`, `where`, `cargo`, ' +
+          '`what should I do next`, `help`).',
+      },
+    },
+  },
   render: () => (
     <Panel>
       <ChatTab />
@@ -55,6 +66,15 @@ export const Empty: Story = {
 
 export const PendingConfirmation: Story = {
   name: 'Pending confirmation',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'While a proposal awaits confirmation the strip collapses to `yes` / `no` and the ' +
+          'placeholder switches to `Say "yes" to confirm…`.',
+      },
+    },
+  },
   render: () => (
     <Panel>
       <ChatTab
@@ -71,6 +91,63 @@ export const PendingConfirmation: Story = {
       />
     </Panel>
   ),
+};
+
+/** Types the prefix "sel": the strip swaps the starters for verb completions. */
+export const TypingCompletion: Story = {
+  name: 'Suggestion strip: typing a verb prefix',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'As soon as the player types, the placeholder disappears and the strip offers ' +
+          'completions for the canonical phrases (`select <system>`, `sell 3 <element>`). ' +
+          'Typing free text such as a system name matches nothing and the strip unmounts, ' +
+          'handing its height back to the feed.',
+      },
+    },
+  },
+  render: () => (
+    <Panel>
+      <ChatTab messages={[message(0, 'user', 'status'), message(1, 'copilot', 'Ship status: …')]} />
+    </Panel>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Message to StarBot' }), 'sel');
+    await expect(canvas.getByRole('button', { name: 'select <system>' })).toBeInTheDocument();
+  },
+};
+
+/** Tapping a `<placeholder>` completion inserts it and pre-selects the argument. */
+export const InsertedCompletion: Story = {
+  name: 'Suggestion strip: completion inserted',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Tapping `select <system>` inserts the phrase without sending it and pre-selects ' +
+          '`<system>`, so the next keystrokes replace the argument in place. The strip tap ' +
+          'never blurs the input, so an open iOS keyboard stays open.',
+      },
+    },
+  },
+  render: () => (
+    <Panel>
+      <ChatTab messages={[message(0, 'user', 'status'), message(1, 'copilot', 'Ship status: …')]} />
+    </Panel>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('textbox', { name: 'Message to StarBot' });
+    await userEvent.type(input, 'sel');
+    await userEvent.click(canvas.getByRole('button', { name: 'select <system>' }));
+    await expect(input).toHaveValue('select <system>');
+    if (input instanceof HTMLInputElement) {
+      await expect(input.selectionStart).toBe('select '.length);
+      await expect(input.selectionEnd).toBe('select <system>'.length);
+    }
+  },
 };
 
 export const ViewOnMapReply: Story = {

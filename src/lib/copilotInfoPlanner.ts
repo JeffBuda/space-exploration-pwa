@@ -9,6 +9,8 @@ import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievem
 import { formatCredits, getElementBySymbol } from '@/lib/game';
 import { lookup } from '@/lib/records';
 import { PROBE_SPECS } from '@/lib/probeView';
+import { planClock } from './copilotClockPlanner';
+import { LIST_TOPICS } from './copilotExactCommands';
 import { planBodyInfo, planLocalBodies, planMinablesHere } from './copilotLocalInfoPlanner';
 import {
   countdownText,
@@ -29,8 +31,11 @@ export const COPILOT_EXAMPLES: readonly string[] = [
   'deselect <system> / undo',
   'save route / clear route',
   'tell me about <system>',
-  'status / where / cargo / probes / energy',
+  'status / where / cargo / probes / energy / credits',
   'codex / goals',
+  'chart / systems / route',
+  'list <commands, route, systems, moons, cargo, …>',
+  'time / date / clear',
   'warp / abort',
   'scan / orbit <body> / land / takeoff',
   'mine <element>',
@@ -249,6 +254,22 @@ function planHelp(): CopilotPlan {
   });
 }
 
+function planCredits(state: GameState): CopilotPlan {
+  return readOnlyPlan('Report credits', { text: `Credits: ${formatCredits(state.credits)} CR.` });
+}
+
+function planListMenu(): CopilotPlan {
+  const topics = LIST_TOPICS.join(', ');
+  return readOnlyPlan('Show what can be listed', {
+    text: `I can list: ${topics}. For example: "list cargo".`,
+  });
+}
+
+/** The reply to "clear"; the chat session clears itself, so the plan changes nothing in the game. */
+function planClearChat(): CopilotPlan {
+  return readOnlyPlan('Clear the chat', { text: 'Chat cleared.' });
+}
+
 function planExport(state: GameState, toFile: boolean): CopilotPlan {
   const file = copilotLogFileName(state.originalSeed);
   return {
@@ -267,7 +288,11 @@ function planExport(state: GameState, toFile: boolean): CopilotPlan {
 }
 
 /** Resolve one read-only / export command against `state`. */
-export function planInfoCommand(command: InfoCommand, state: GameState): CopilotPlan {
+export function planInfoCommand(
+  command: InfoCommand,
+  state: GameState,
+  nowMs?: number
+): CopilotPlan {
   switch (command.kind) {
     case 'status':
       return planStatus(state);
@@ -295,5 +320,16 @@ export function planInfoCommand(command: InfoCommand, state: GameState): Copilot
       return planBodyInfo(state, command.bodyId);
     case 'minables_here':
       return planMinablesHere(state);
+    case 'local_moons':
+      return planLocalBodies(state, 'moon');
+    case 'credits':
+      return planCredits(state);
+    case 'time':
+    case 'date':
+      return planClock(command.kind, nowMs);
+    case 'list_menu':
+      return planListMenu();
+    case 'clear_chat':
+      return planClearChat();
   }
 }

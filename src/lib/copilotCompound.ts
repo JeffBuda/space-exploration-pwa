@@ -180,8 +180,8 @@ function note(text: string): CompoundEntry {
   return { kind: 'note', text };
 }
 
-function answerOf(action: Action, state: GameState): CompoundEntry {
-  const plan = planCopilotCommand(action.command, state);
+function answerOf(action: Action, state: GameState, nowMs: number | undefined): CompoundEntry {
+  const plan = planCopilotCommand(action.command, state, nowMs);
   if (plan.blocked !== null) return note(plan.blocked);
   if (plan.actions.length > 0 || plan.effect !== null) {
     return note(`Ask for “${action.text}” on its own.`);
@@ -213,7 +213,7 @@ function decideChange(pending: Pending, limit: number | null, state: GameState):
   if (problem !== null) return note(problem);
   const plan = planCopilotCommand(command, state);
   if (plan.blocked !== null) return note(`I can't propose this now. ${plan.blocked}`);
-  if (command.kind === 'mine') {
+  if (command.kind === 'mine' || command.kind === 'clear_chat') {
     return note(`“${action.text}” runs at once, so give it on its own.`);
   }
   if (limit !== null) {
@@ -242,7 +242,8 @@ function oneChangeAtATime(changes: readonly Pending[], state: GameState): Compou
 /** Answers and notes in the order typed, then the one change, if any may be proposed. */
 function decide(
   items: readonly Item[],
-  state: GameState
+  state: GameState,
+  nowMs: number | undefined
 ): Pick<CompoundPlan, 'entries' | 'options'> {
   const entries: CompoundEntry[] = [];
   const changes: Pending[] = [];
@@ -275,7 +276,7 @@ function decide(
       }
     } else if (item.kind === 'action') {
       last = { action: item.action, excluded: [] };
-      if (item.action.readOnly) entries.push(answerOf(item.action, state));
+      if (item.action.readOnly) entries.push(answerOf(item.action, state, nowMs));
       else changes.push(last);
     }
   }
@@ -327,9 +328,13 @@ function needsCompoundReading(items: readonly Item[], clauses: readonly Clause[]
 
 /**
  * Plan a compound line, or return null when it is a single command or not a command at all.
- * Pure: never touches `state`.
+ * Pure: never touches `state`. `nowMs` is the injected clock for a `time` or `date` clause.
  */
-export function planCompoundRequest(text: string, state: GameState): CompoundPlan | null {
+export function planCompoundRequest(
+  text: string,
+  state: GameState,
+  nowMs?: number
+): CompoundPlan | null {
   const segmentation = segmentRequest(text);
   const items = segmentation.clauses.map((clause) => readClause(clause, state));
   if (!items.some(isCommandItem)) return null;
@@ -339,5 +344,5 @@ export function planCompoundRequest(text: string, state: GameState): CompoundPla
     return { interpretation, entries: [note(reason)], options: [] };
   }
   if (!needsCompoundReading(items, segmentation.clauses)) return null;
-  return { interpretation, ...decide(items, state) };
+  return { interpretation, ...decide(items, state, nowMs) };
 }

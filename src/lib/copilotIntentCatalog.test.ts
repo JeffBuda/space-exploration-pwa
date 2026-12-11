@@ -5,6 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import type { CopilotCommand } from './copilotTypes';
+import { EXACT_COMMANDS } from './copilotExactCommands';
 import { VERB_PHRASES } from './copilotVocabulary';
 import {
   INTENTS,
@@ -38,6 +39,8 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   'inspect',
   // `probe_detail` comes from the probe questions, which no verb lists.
   'probe_detail',
+  // The whole-line commands (`time`, `route`, `clear`…) are matched by their own table, not a verb.
+  ...EXACT_COMMANDS.map((entry) => entry.command.kind),
 ]);
 
 const READ_ONLY_IDS = [
@@ -63,6 +66,14 @@ const READ_ONLY_IDS = [
   'list_local_bodies',
   'inspect_body',
   'check_minables_here',
+  'check_time',
+  'check_date',
+  'check_credits',
+  'chart_nearby',
+  'list_systems',
+  'list_route',
+  'list_moons',
+  'list_menu',
 ] as const;
 
 const MUTATING_IDS = [
@@ -84,6 +95,7 @@ const MUTATING_IDS = [
   'sell_resource',
   'buy_probes',
   'launch_probe',
+  'clear_chat',
 ] as const;
 
 /** Look up an intent, failing the test if the catalog is missing it. */
