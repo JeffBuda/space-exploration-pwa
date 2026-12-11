@@ -20,12 +20,7 @@ import {
   plural,
   systemNameOf,
 } from './copilotPlanSupport';
-import {
-  planBack,
-  planContinueAfterPirateLoss,
-  planStart,
-  planUndock,
-} from './copilotPhasePlanner';
+import { planPhaseCommand } from './copilotPhasePlanner';
 import { planMinigameAssist } from './copilotMinigamePlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import { planWait } from './copilotTimePlanner';
@@ -374,13 +369,10 @@ export function planFlightCommand(command: FlightCommand, state: GameState): Cop
     case 'probe':
       return planProbe(state, command);
     case 'start':
-      return planStart(state);
     case 'undock':
-      return planUndock(state);
     case 'back':
-      return planBack(state);
     case 'continue':
-      return planContinueAfterPirateLoss(state);
+      return planPhaseCommand(command.kind, state);
     case 'wait':
       return planWait(state, command.seconds);
     case 'roll':

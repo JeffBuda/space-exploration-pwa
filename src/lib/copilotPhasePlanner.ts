@@ -80,3 +80,20 @@ export function planContinueAfterPirateLoss(state: GameState): CopilotPlan {
     () => ({ text: 'Toll accepted. Continuing your transit.' })
   );
 }
+
+/** Routes the four phase-plumbing flight commands to their planners. */
+export function planPhaseCommand(
+  kind: 'start' | 'undock' | 'back' | 'continue',
+  state: GameState
+): CopilotPlan {
+  switch (kind) {
+    case 'start':
+      return planStart(state);
+    case 'undock':
+      return planUndock(state);
+    case 'back':
+      return planBack(state);
+    case 'continue':
+      return planContinueAfterPirateLoss(state);
+  }
+}
