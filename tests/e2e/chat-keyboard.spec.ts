@@ -131,6 +131,42 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
     await expect(page.getByRole('tablist')).toBeVisible();
   });
 
+  test('suggestion strip: starters, prefix completions, tap keeps focus, 44px chips', async ({
+    page,
+  }) => {
+    const input = await openChat(page);
+    await expect(input).toHaveAttribute('placeholder', 'Type a command… try "help"');
+
+    // Empty draft: one-tap starters in the single row above the input.
+    const chip = page.getByRole('button', { name: 'status' });
+    await expect(chip).toBeVisible();
+    const box = await chip.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    await expectCleanLayout(page, 'suggestion starters');
+
+    // Typing a prefix swaps in completions for the canonical command phrases.
+    await input.click();
+    await input.fill('sel');
+    const completion = page.getByRole('button', { name: 'select <system>' });
+    await expect(completion).toBeVisible();
+    await expect(page.getByRole('button', { name: 'status' })).toHaveCount(0);
+
+    // Tapping a completion inserts it, keeps the keyboard up, selects the placeholder.
+    await completion.click();
+    await expect(input).toHaveValue('select <system>');
+    await expect(input).toBeFocused();
+    const selection = await input.evaluate((el: HTMLInputElement) => ({
+      start: el.selectionStart,
+      end: el.selectionEnd,
+    }));
+    expect(selection).toEqual({ start: 'select '.length, end: 'select <system>'.length });
+
+    // Free text (a system name) matches nothing: the strip hands its height back.
+    await input.fill('select kepler');
+    await expect(page.locator('[aria-label="Suggested commands"]')).toHaveCount(0);
+    await expectCleanLayout(page, 'suggestion strip hidden for free text');
+  });
+
   test('the shell never scrolls; only the chat feed does', async ({ page }) => {
     await openChat(page);
     const overflow = await page.evaluate(() => {

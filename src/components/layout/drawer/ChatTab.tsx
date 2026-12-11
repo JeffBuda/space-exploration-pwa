@@ -1,10 +1,12 @@
 import { CONFIRMATION_POLICY_TEXT } from '@/lib/copilotConfirmationText';
 import { noop } from '@/lib/noop';
-import { useRef, useState, type SyntheticEvent } from 'react';
+import { copilotSuggestions, type CopilotSuggestion } from '@/lib/copilotSuggestions';
+import { useRef, useState, type MouseEvent, type SyntheticEvent } from 'react';
 import { Copy, Send } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import type { CopilotChatView } from '@/hooks/useCopilotSession';
+import { usePlaceholderSelection } from '@/hooks/usePlaceholderSelection';
 import { useScrollToBottom } from '@/hooks/useScrollToBottom';
 import { useViewportResetOnKeyboardDismiss } from '@/hooks/useViewportResetOnKeyboardDismiss';
 import { ChatBubble } from './ChatBubble';
@@ -32,19 +34,28 @@ const EMPTY_CHAT: ChatTabProps = {
  * keyboard closes. Blur / keyboard dismissal resets any stray scroll offset.
  *
  * iOS draws its own accessory bar (previous/next field chevrons + Done ✓) above the keyboard
- * for every text field; web content cannot remove it. Keeping this the only editable field
- * while the drawer is open leaves its chevrons disabled, and `enterKeyHint="send"` labels
+ * for every text field; web content cannot add to or remove it. Keeping this the only editable
+ * field while the drawer is open leaves its chevrons disabled, and `enterKeyHint="send"` labels
  * the keyboard's return key for what it does. Commands are lowercase, so autocapitalize /
  * autocorrect are off instead of turning "help" into "Help".
+ *
+ * The suggestion strip is the part of that dead space we *can* use: a single 44px row pinned
+ * between the feed and this bar, merging visually with the accessory strip below the input.
+ * It shows one-tap starters (`yes`/`no` while a proposal is pending) and, as the player
+ * types, completions for the canonical command phrases. When nothing matches — a complete
+ * command, or a free argument like a system name — it unmounts and the feed reclaims the row.
+ * Chips swallow `mousedown` so tapping one never blurs the input or drops the keyboard.
  */
 function ChatInputBar({
   onSend,
   onCopyChatLog,
   copyDisabled,
+  pending,
 }: {
   onSend: (text: string) => void;
   onCopyChatLog: () => void;
   copyDisabled: boolean;
+  pending: boolean;
 }) {
   const [draft, setDraft] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
@@ -55,44 +66,78 @@ function ChatInputBar({
     onSend(draft);
     setDraft('');
   };
+  const queuePlaceholderSelection = usePlaceholderSelection(formRef, draft);
+  const applySuggestion = (suggestion: CopilotSuggestion) => {
+    if (!suggestion.completion) {
+      onSend(suggestion.text);
+      return;
+    }
+    setDraft(suggestion.text);
+    const open = suggestion.text.indexOf('<');
+    const close = suggestion.text.indexOf('>');
+    if (open >= 0 && close > open) queuePlaceholderSelection(open, close + 1);
+  };
+  const keepFocus = (event: MouseEvent) => event.preventDefault();
+  const suggestions = copilotSuggestions(draft, { pending });
   return (
-    <form
-      ref={formRef}
-      onSubmit={submit}
-      className="flex shrink-0 items-center gap-2 border-t border-border p-2 xl:min-w-0 xl:flex-1 xl:gap-1.5 xl:px-2 xl:py-1.5"
-    >
-      <InputControls.SearchField
-        value={draft}
-        onChange={setDraft}
-        type="text"
-        clearable={false}
-        ariaLabel="Message to StarBot"
-        placeholder="Type a command…"
-        inputProps={{
-          autoCapitalize: 'none',
-          autoCorrect: 'off',
-          autoComplete: 'off',
-          spellCheck: false,
-          enterKeyHint: 'send',
-        }}
-        className="flex-1"
-        inputClassName="min-h-[44px] text-base xl:h-[30px] xl:min-h-0 xl:py-0 xl:text-[13px]"
-        onBlur={scheduleViewportReset}
-      />
-      <ActionButton type="submit" iconOnly aria-label="Send message">
-        <Send className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
-      </ActionButton>
-      <ActionButton
-        type="button"
-        variant="outline"
-        iconOnly
-        aria-label="Copy chat log"
-        disabled={copyDisabled}
-        onClick={onCopyChatLog}
+    <div className="shrink-0">
+      {suggestions.length > 0 ? (
+        <div
+          aria-label="Suggested commands"
+          className="flex gap-2 overflow-x-auto border-t border-border px-2 xl:gap-1.5"
+        >
+          {suggestions.map((suggestion) => (
+            <ActionButton
+              key={suggestion.text}
+              size="sm"
+              variant="outline"
+              className="min-h-[44px] shrink-0"
+              onMouseDown={keepFocus}
+              onClick={() => applySuggestion(suggestion)}
+            >
+              {suggestion.text}
+            </ActionButton>
+          ))}
+        </div>
+      ) : null}
+      <form
+        ref={formRef}
+        onSubmit={submit}
+        className="flex items-center gap-2 border-t border-border p-2 xl:min-w-0 xl:flex-1 xl:gap-1.5 xl:px-2 xl:py-1.5"
       >
-        <Copy className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
-      </ActionButton>
-    </form>
+        <InputControls.SearchField
+          value={draft}
+          onChange={setDraft}
+          type="text"
+          clearable={false}
+          ariaLabel="Message to StarBot"
+          placeholder={pending ? 'Say "yes" to confirm…' : 'Type a command… try "help"'}
+          inputProps={{
+            autoCapitalize: 'none',
+            autoCorrect: 'off',
+            autoComplete: 'off',
+            spellCheck: false,
+            enterKeyHint: 'send',
+          }}
+          className="flex-1"
+          inputClassName="min-h-[44px] text-base xl:h-[30px] xl:min-h-0 xl:py-0 xl:text-[13px]"
+          onBlur={scheduleViewportReset}
+        />
+        <ActionButton type="submit" iconOnly aria-label="Send message">
+          <Send className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
+        </ActionButton>
+        <ActionButton
+          type="button"
+          variant="outline"
+          iconOnly
+          aria-label="Copy chat log"
+          disabled={copyDisabled}
+          onClick={onCopyChatLog}
+        >
+          <Copy className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
+        </ActionButton>
+      </form>
+    </div>
   );
 }
 
@@ -164,6 +209,7 @@ export function ChatTab(props: Partial<ChatTabProps> = {}) {
         onSend={chat.onSend}
         onCopyChatLog={chat.onCopyChatLog}
         copyDisabled={chat.messages.length === 0}
+        pending={chat.pendingMessageId !== null}
       />
     </div>
   );
