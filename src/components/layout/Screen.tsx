@@ -26,8 +26,6 @@ export type DrawerTabId = BottomDrawerTab;
 export interface ScreenProps extends HelpSlotProps {
   /** Render the status bar (hidden on pre-game gates) */
   showStatusBar?: boolean;
-  /** Hide the status bar on phone-width layouts only, so a mini game gets the vertical space. */
-  hideStatusBarOnMobile?: boolean;
   /** Active screen / game-state title shown in the Top HUD (defaults to the location). */
   hudTitle?: string;
   /** Current location / system name for the Top HUD */
@@ -115,13 +113,9 @@ function isMenuPanel(tab: DrawerTabId): tab is 'game' | 'debug' {
   return tab === 'game' || tab === 'debug';
 }
 
-/** The HUD shows unless it is hidden outright, or hidden on phone widths only (not the desktop deck). */
-function resolveStatusBarVisible(
-  showStatusBar: boolean | undefined,
-  hideOnMobile: boolean | undefined,
-  isDeck: boolean
-): boolean {
-  return (showStatusBar ?? true) && !(hideOnMobile === true && !isDeck);
+/** The HUD shows unless it is hidden outright. */
+function resolveStatusBarVisible(showStatusBar: boolean | undefined): boolean {
+  return showStatusBar ?? true;
 }
 
 /** Density scopes the compact desktop CSS; it is only set while the deck is mounted. */
@@ -152,11 +146,7 @@ export function Screen(props: ScreenProps) {
   // Phone only: while typing, the HUD (and below, the drawer chrome) gives its
   // height to the text. The desktop deck has no soft keyboard to reclaim space from.
   const keyboardOpen = useKeyboardOpen() && !isDeck;
-  const showStatusBar = resolveStatusBarVisible(
-    props.showStatusBar,
-    props.hideStatusBarOnMobile,
-    isDeck
-  );
+  const showStatusBar = resolveStatusBarVisible(props.showStatusBar);
   const drawerState = props.drawerState ?? internalDrawerState;
   const activeTab = props.activeTab ?? internalTab;
   const displaySystemName = resolveDisplaySystemName(

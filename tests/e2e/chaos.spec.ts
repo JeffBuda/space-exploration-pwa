@@ -43,7 +43,7 @@ async function tapClickerUntil(
 
 test.describe.configure({ retries: 0 });
 
-test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY / LANDING_APPROACH)', () => {
+test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY)', () => {
   let pageErrors: string[];
   let consoleErrors: string[];
 
@@ -97,10 +97,10 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY / LANDIN
     assertQuiet(pageErrors, consoleErrors, 'rapid scan clicks');
   });
 
-  test('rapid taps on descent clicker completes cleanly to the lander', async ({ page }) => {
+  test('rapid taps on Land reach the lander cleanly', async ({ page }) => {
     const body = getSafeSolBody();
     const seed = buildSeedState({
-      gamePhase: 'LANDING_APPROACH',
+      gamePhase: 'ORBITING_BODY',
       credits: 300,
       currentEnergy: 100,
       maxEnergy: 100,
@@ -118,25 +118,19 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY / LANDIN
       routeSlots: {},
       systemMenuOpen: false,
       debugConsoleOpen: false,
-      descentRemainingSeconds: 30,
     });
     await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
 
-    const descentClicker = page.getByRole('button', {
-      name: /Land \/ Accelerate Descent/,
-      exact: false,
-    });
+    const landButton = page.getByRole('button', { name: 'Land', exact: true });
     const landerScreen = page.getByRole('button', { name: 'Start Landing' });
 
-    // Wait for clicker to be ready
-    await expect(descentClicker).toBeVisible({ timeout: 10000 });
+    await expect(landButton).toBeVisible({ timeout: 10000 });
 
-    // Dispatch 25 rapid taps using tapClickerUntil
-    await tapClickerUntil(page, descentClicker, landerScreen, 50);
+    // Rapid taps: only the first lands; the rest meet the departing button.
+    await tapClickerUntil(page, landButton, landerScreen, 50);
 
-    // Should complete descent and hand over to the lander
     await expect(landerScreen).toBeVisible({ timeout: 5000 });
-    assertQuiet(pageErrors, consoleErrors, 'rapid descent clicks');
+    assertQuiet(pageErrors, consoleErrors, 'rapid Land taps');
   });
 });
 

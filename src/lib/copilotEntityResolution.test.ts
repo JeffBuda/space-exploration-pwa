@@ -29,7 +29,6 @@ function body(id: string, name: string, systemId: string): CelestialBody {
     safety: 'Safe',
     resourceHints: ['Fe'],
     minableElements: ['Fe'],
-    landingDuration: 20,
   };
 }
 

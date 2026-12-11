@@ -11,8 +11,6 @@ type SurfaceKey =
   | 'START_OR_ADVANCE_SCAN'
   | 'APPROACH_LANDING'
   | 'BACK_TO_SYSTEM'
-  | 'ADVANCE_LANDING'
-  | 'ABORT_LANDING'
   | 'SELECT_MINING_ELEMENT'
   | 'TAKE_OFF';
 
@@ -60,7 +58,10 @@ export const SURFACE_INTENTS: Readonly<Record<SurfaceKey, LedgerEntry>> = {
     examples: ['land', 'land on <body>'],
     speechTemplate: () => speak('Begin landing on the selected body.'),
     legal: (obs) => inPhase(obs, 'ORBITING_BODY') && selectedBody(obs)?.scanned === true,
-    plan: () => [{ type: 'APPROACH_LANDING' }],
+    plan: (obs) =>
+      inPhase(obs, 'ORBITING_BODY') && selectedBody(obs)?.scanned === true
+        ? [{ type: 'APPROACH_LANDING' }]
+        : [],
   },
   BACK_TO_SYSTEM: {
     name: 'Back to system',
@@ -69,25 +70,6 @@ export const SURFACE_INTENTS: Readonly<Record<SurfaceKey, LedgerEntry>> = {
     speechTemplate: () => speak('Return to the star system screen.'),
     legal: (obs) => inPhase(obs, 'ORBITING_BODY'),
     plan: () => [{ type: 'BACK_TO_SYSTEM' }],
-  },
-  ADVANCE_LANDING: {
-    name: 'Touch down',
-    risk: 'navigate',
-    examples: ['touch down', 'start landing run'],
-    speechTemplate: () => speak('Finish the descent and start the landing run.'),
-    legal: (obs) => inPhase(obs, 'LANDING_APPROACH') && obs.descentRemainingSeconds <= 0,
-    plan: (obs) =>
-      inPhase(obs, 'LANDING_APPROACH') && obs.descentRemainingSeconds <= 0
-        ? [{ type: 'ADVANCE_LANDING' }]
-        : [],
-  },
-  ABORT_LANDING: {
-    name: 'Abort landing',
-    risk: 'risky',
-    examples: ['abort landing'],
-    speechTemplate: () => speak('Abort the descent and return to orbit.'),
-    legal: (obs) => inPhase(obs, 'LANDING_APPROACH'),
-    plan: () => [{ type: 'ABORT_LANDING' }],
   },
   SELECT_MINING_ELEMENT: {
     name: 'Mine',

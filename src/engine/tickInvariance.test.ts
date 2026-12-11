@@ -62,16 +62,6 @@ const PHASES: readonly PhaseCase[] = [
     },
   },
   {
-    name: 'landing',
-    phaseSeconds: 20,
-    state: {
-      ...base,
-      gamePhase: 'LANDING_APPROACH',
-      selectedBodyId: body.id,
-      descentRemainingSeconds: 20,
-    },
-  },
-  {
     name: 'ambush',
     phaseSeconds: 10,
     state: { ...base, gamePhase: 'MINIGAME' },

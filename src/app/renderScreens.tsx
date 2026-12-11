@@ -15,7 +15,6 @@ import { VictoryActionDock } from '@/components/screens/VictoryScreen';
 import { Screen } from '@/components/layout/Screen';
 import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
 import { OrbitingActionDock } from '@/components/screens/OrbitingScreen';
-import { LandingApproachActionDock } from '@/components/screens/LandingScreen';
 import { MiningActionDock } from '@/components/screens/MiningScreen';
 import { SpaceportMarketActionDock } from '@/components/screens/SpaceportMarketScreen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
@@ -35,7 +34,6 @@ import {
   renderSpaceportJobBoard,
   renderSpaceportMarket,
   renderOrbitingBody,
-  renderLandingApproach,
   renderLandedMining,
 } from '@/app/renderPhases';
 import { renderShell } from '@/app/renderShell';
@@ -242,27 +240,6 @@ export function renderShellScreen(
           }
           onApproachLanding={() => view.dispatch({ type: 'APPROACH_LANDING' })}
           onBackToSystem={() => view.dispatch({ type: 'BACK_TO_SYSTEM' })}
-        />
-      );
-    }
-    case 'LANDING_APPROACH': {
-      const bodyId = state.selectedBodyId ?? '';
-      const body = lookup(bodyById, bodyId);
-      const safety = body?.safety ?? 'safe';
-      const bodyLandingDuration = body?.landingDuration ?? 20;
-      const descentComplete = state.descentRemainingSeconds <= 0;
-      return shell(
-        renderLandingApproach(state, view.dispatch, bodyById),
-        <LandingApproachActionDock
-          landingDurationSeconds={bodyLandingDuration}
-          descentRemainingSeconds={state.descentRemainingSeconds}
-          descentComplete={descentComplete}
-          safety={safety}
-          onTimeSkip={(comboTier) =>
-            view.dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })
-          }
-          onBackToOrbit={() => view.dispatch({ type: 'ABORT_LANDING' })}
-          onLeave={() => view.dispatch({ type: 'BACK_TO_SYSTEM' })}
         />
       );
     }

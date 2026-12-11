@@ -216,9 +216,9 @@ describe('action messages', () => {
       msg({ action: { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'sol:p0' } } })?.message
     ).toBe('Scanning Earth');
     expect(msg({ action: { type: 'APPROACH_LANDING' } })?.message).toBe(
-      'Began descent to Kepler b'
+      'Began landing on Kepler b'
     );
-    expect(msg({ action: { type: 'ABORT_LANDING' } })?.message).toBe('Aborted descent to Kepler b');
+    expect(msg({ action: { type: 'ABORT_LANDING' } })?.message).toBe('Aborted landing on Kepler b');
     expect(msg({ action: { type: 'TAKE_OFF' } })?.message).toBe('Took off from Kepler b');
     expect(msg({ action: { type: 'TAKE_OFF' }, context: undefined })?.message).toBe(
       'Took off from the body'
@@ -333,7 +333,7 @@ describe('time-driven entries read from the diff', () => {
   });
 
   it('landing lines name the body', () => {
-    expect(tick({ fromPhase: 'LANDING_APPROACH', toPhase: 'LANDED_MINING' })?.message).toBe(
+    expect(tick({ fromPhase: 'MINIGAME', toPhase: 'LANDED_MINING' })?.message).toBe(
       'Landed on Kepler b'
     );
   });

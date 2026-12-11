@@ -87,7 +87,6 @@ export interface Observation {
   readonly pendingDiscovery: boolean;
   readonly elapsedSeconds: number;
   readonly miningElement: string | null;
-  readonly descentRemainingSeconds: number;
   readonly scanRemainingSeconds: number;
   readonly endlessMode: boolean;
   /** Kind of the minigame the reducer would accept input for now, else null. */

@@ -53,7 +53,7 @@ function assistReply(state: GameState, next: GameState): CopilotReply {
   }
   if (next.gamePhase === 'ORBITING_BODY') {
     return {
-      text: `${lead}The probe was lost and you are back in orbit. Say "land" again to try another descent.`,
+      text: `${lead}The probe was lost and you are back in orbit. Say "land" again to try another landing.`,
     };
   }
   if (next.gamePhase === 'IN_TRANSIT') {

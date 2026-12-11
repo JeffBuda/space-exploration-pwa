@@ -38,12 +38,7 @@ describe('advice while a timer is running', () => {
     });
   });
 
-  it('names the time left on a descent, and still starts one with "land"', () => {
-    const descending = { gamePhase: 'LANDING_APPROACH', countdownSeconds: 19 };
-    expect(explicit(mine, descending)).toMatchObject({
-      text: 'Wait for the descent to Body b to finish, 19s left.',
-      suggestedUtterance: 'wait 19 seconds',
-    });
+  it('starts a landing with "land" once the body is scanned', () => {
     const scanned = { gamePhase: 'ORBITING_BODY', bodyScanned: true, countdownSeconds: 0 };
     expect(explicit(mine, scanned)).toMatchObject({ suggestedUtterance: 'land' });
   });

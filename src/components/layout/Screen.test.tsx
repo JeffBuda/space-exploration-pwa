@@ -138,24 +138,6 @@ describe('Screen desktop deck (>=1280px)', () => {
   }
   afterEach(() => vi.unstubAllGlobals());
 
-  it('hides the HUD on phone widths only when hideStatusBarOnMobile is set', () => {
-    stubWide(false);
-    const { unmount } = render(
-      <Screen hideStatusBarOnMobile>
-        <p>content</p>
-      </Screen>
-    );
-    expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
-    unmount();
-    stubWide(true);
-    render(
-      <Screen hideStatusBarOnMobile>
-        <p>content</p>
-      </Screen>
-    );
-    expect(screen.getByTestId('top-hud-bar')).toBeInTheDocument();
-  });
-
   it('hides the HUD and the drawer spacer while the soft keyboard is up (phone widths)', () => {
     stubWide(false);
     document.documentElement.setAttribute('data-keyboard-open', 'true');

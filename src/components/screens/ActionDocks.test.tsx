@@ -8,7 +8,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MissionBriefActionDock } from './MissionBriefScreen';
-import { LandingApproachActionDock } from './LandingScreen';
 import { MiningActionDock } from './MiningScreen';
 import { PirateLossActionDock } from './PirateLossScreen';
 import { SIGNAL_JAMMER_UI } from '@/minigames/signal-jammer/ui/signalJammerUi';
@@ -51,47 +50,6 @@ describe('VictoryActionDock', () => {
     expect(screen.getByText('WIP')).toBeInTheDocument();
     await click(/Inspect Full Codex/);
     expect(onInspectCodex).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('LandingApproachActionDock', () => {
-  const base = { landingDurationSeconds: 20, safety: 'safe', descentComplete: false } as const;
-
-  it('descending: Land / Accelerate Descent + Abort Descent + Leave to System', async () => {
-    const onTimeSkip = vi.fn();
-    const onBackToOrbit = vi.fn();
-    const onLeave = vi.fn();
-    render(
-      <LandingApproachActionDock
-        {...base}
-        descentRemainingSeconds={12}
-        onTimeSkip={onTimeSkip}
-        onBackToOrbit={onBackToOrbit}
-        onLeave={onLeave}
-      />
-    );
-    // Rapid taps climb the combo tier; the dock must report the TIER (not the skip).
-    await click(/Land \/ Accelerate Descent/);
-    await click(/Land \/ Accelerate Descent/);
-    await click(/Land \/ Accelerate Descent/);
-    expect(onTimeSkip.mock.calls).toEqual([[0], [1], [2]]);
-    await click('Abort Descent');
-    await click('Leave to System');
-    expect(onBackToOrbit).toHaveBeenCalledTimes(1);
-    expect(onLeave).toHaveBeenCalledTimes(1);
-  });
-
-  it('touchdown: the accelerate clicker is gone', () => {
-    render(
-      <LandingApproachActionDock
-        {...base}
-        descentComplete
-        descentRemainingSeconds={0}
-        onTimeSkip={vi.fn()}
-      />
-    );
-    expect(screen.queryByRole('button', { name: /Accelerate Descent/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Abort Descent' })).toBeInTheDocument();
   });
 });
 

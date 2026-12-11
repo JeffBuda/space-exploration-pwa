@@ -21,7 +21,7 @@ export interface AdviceScene {
   readonly miningSymbol: string | null;
   /** Whether this system's hyperlanes are charted (a route can be plotted only then). */
   readonly systemScanned: boolean;
-  /** Seconds left on a running orbital scan or landing descent; 0 when neither is counting down. */
+  /** Seconds left on a running orbital scan; 0 when it is not counting down. */
   readonly countdownSeconds: number;
   /** Seconds left in the current extraction cycle while mining, else null. */
   readonly extractionSeconds: number | null;
@@ -200,7 +200,7 @@ function mineDraft(objective: Extract<Objective, { kind: 'MINE' }>, scene: Advic
   };
 }
 
-/** The move on a scanned body: wait out an extraction or a descent, mine the target, or land. */
+/** The move on a scanned body: wait out an extraction, mine the target, or land. */
 function surfaceMove(
   scene: AdviceScene,
   name: string,
@@ -214,13 +214,6 @@ function surfaceMove(
     return {
       explicit: `Wait for the ${elementList([target])} extraction to finish${left === null ? '' : `, ${timeLeft(left)} left`}.`,
       utterance: left === null ? 'wait' : waitPhrase(left),
-    };
-  }
-  // A descent that is already under way is run down by waiting; "land" would tap it one second.
-  if (scene.gamePhase === 'LANDING_APPROACH' && scene.countdownSeconds > 0) {
-    return {
-      explicit: `Wait for the descent to ${name} to finish, ${timeLeft(scene.countdownSeconds)} left.`,
-      utterance: waitPhrase(scene.countdownSeconds),
     };
   }
   if (landed) {

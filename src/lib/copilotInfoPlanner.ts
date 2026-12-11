@@ -71,7 +71,6 @@ const SHOWS_ROUTE: Record<GamePhase, boolean> = {
   IN_TRANSIT: true,
   PIRATE_LOSS: false,
   ORBITING_BODY: false,
-  LANDING_APPROACH: false,
   MINIGAME: false,
   LANDED_MINING: false,
   CODEX_VICTORY: false,
@@ -87,7 +86,6 @@ const AT_BODY: Record<GamePhase, boolean> = {
   IN_TRANSIT: false,
   PIRATE_LOSS: false,
   ORBITING_BODY: true,
-  LANDING_APPROACH: true,
   MINIGAME: false,
   LANDED_MINING: true,
   CODEX_VICTORY: false,
@@ -153,12 +151,12 @@ function transitActivity(state: GameState): readonly CopilotCardRow[] {
 
 function orbitActivity(state: GameState): readonly CopilotCardRow[] {
   return [
-    countdownRow('Orbital scan', state.scanRemainingSeconds, 'Complete. Say "land" to descend.'),
+    countdownRow(
+      'Orbital scan',
+      state.scanRemainingSeconds,
+      'Complete. Say "land" to start the landing run.'
+    ),
   ];
-}
-
-function landingActivity(state: GameState): readonly CopilotCardRow[] {
-  return [countdownRow('Descent', state.descentRemainingSeconds, 'Touching down')];
 }
 
 /** The rows only this screen has: each phase names its own, so the record must cover them all. */
@@ -171,7 +169,6 @@ const ACTIVITY: Record<GamePhase, (state: GameState) => readonly CopilotCardRow[
   IN_TRANSIT: transitActivity,
   PIRATE_LOSS: noActivity,
   ORBITING_BODY: orbitActivity,
-  LANDING_APPROACH: landingActivity,
   MINIGAME: noActivity,
   LANDED_MINING: miningActivity,
   CODEX_VICTORY: noActivity,

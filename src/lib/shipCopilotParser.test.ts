@@ -451,12 +451,15 @@ describe('phase-guarded flight commands', () => {
     );
   });
 
-  it('abort aborts a descent, and is refused elsewhere, including mid-warp', () => {
-    const landing = buildCopilotState({
-      gamePhase: 'LANDING_APPROACH',
+  it('abort aborts a landing run, and is refused elsewhere, including mid-warp', () => {
+    const orbiting = buildCopilotState({
+      gamePhase: 'ORBITING_BODY',
       selectedBodyId: 'sol-earth',
+      scannedBodyIds: ['sol-earth'],
     });
-    expect(run('abort', landing).next.gamePhase).toBe('ORBITING_BODY');
+    const flying = run('land', orbiting).next;
+    expect(flying.gamePhase).toBe('MINIGAME');
+    expect(run('abort', flying).next.gamePhase).toBe('ORBITING_BODY');
     expect(parse('abort').rejection).toContain('Nothing to abort');
     const transit = buildCopilotState({ gamePhase: 'IN_TRANSIT', activeHop: hop });
     expect(parse('abort', transit).rejection).toContain('Nothing to abort');
@@ -501,7 +504,7 @@ describe('phase-guarded flight commands', () => {
       'Finish the orbital scan first — say "scan".'
     );
     const scanned = buildCopilotState({ ...orbiting, scannedBodyIds: ['sol-earth'] });
-    expect(run('land', scanned).next.gamePhase).toBe('LANDING_APPROACH');
+    expect(run('land', scanned).next.gamePhase).toBe('MINIGAME');
     expect(run('land', scanned).proposal.summary).toBe('Begin landing on Earth');
     const state = buildCopilotState({ ...orbiting, scannedBodyIds: ['sol-earth'] });
     const unsafe = {
@@ -511,12 +514,8 @@ describe('phase-guarded flight commands', () => {
       },
     };
     expect(parse('land', unsafe).summary).toContain('WARNING: unsafe surface');
-    const descending = buildCopilotState({
-      gamePhase: 'LANDING_APPROACH',
-      selectedBodyId: 'sol-earth',
-      descentRemainingSeconds: 20,
-    });
-    expect(run('land', descending).next.descentRemainingSeconds).toBeLessThan(20);
+    const flying = run('land', scanned).next;
+    expect(parse('land', flying).rejection).toContain('Landing needs you to be orbiting a body');
     expect(parse('land').rejection).toContain('Landing needs you to be orbiting a body');
   });
 
@@ -887,17 +886,15 @@ describe('bounded waits (CBS-2)', () => {
     expect(parse('wait', done).rejection).toContain('already complete');
   });
 
-  it('waiting finishes a landing descent', () => {
-    const state = buildCopilotState({
-      gamePhase: 'LANDING_APPROACH',
+  it('waiting is refused while a landing run is flying (no timer to run down)', () => {
+    const orbiting = buildCopilotState({
+      gamePhase: 'ORBITING_BODY',
       selectedBodyId: 'sol-earth',
-      descentRemainingSeconds: 20,
+      scannedBodyIds: ['sol-earth'],
     });
-    const { plan, next } = run('wait', state);
-    expect(plan.blocked).toBeNull();
-    expect(plan.summary).toContain('20s');
-    expect(next.descentRemainingSeconds).toBe(0);
-    expect(next.gamePhase).not.toBe('LANDING_APPROACH');
+    const flying = run('land', orbiting).next;
+    expect(flying.gamePhase).toBe('MINIGAME');
+    expect(parse('wait', flying).rejection).toContain('Waiting works during a transit');
   });
 
   it('waiting completes the running extraction cycle', () => {
@@ -950,12 +947,6 @@ describe('bounded waits (CBS-2)', () => {
     expect(parse('wait', buildCopilotState({ gamePhase: 'IN_TRANSIT' })).rejection).toContain(
       'No warp transit is in progress'
     );
-    const spent = buildCopilotState({
-      gamePhase: 'LANDING_APPROACH',
-      selectedBodyId: 'sol-earth',
-      descentRemainingSeconds: 0,
-    });
-    expect(parse('wait', spent).rejection).toContain('already complete');
     const untimeable = buildCopilotState({
       gamePhase: 'LANDED_MINING',
       miningElement: 'Xx',
@@ -1174,7 +1165,6 @@ describe('local inspection (CBS-4)', () => {
             safety: 'Unsafe',
             resourceHints: ['Au'],
             minableElements: ['Au'],
-            landingDuration: 20,
           },
         ],
       },

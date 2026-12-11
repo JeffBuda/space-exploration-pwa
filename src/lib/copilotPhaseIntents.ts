@@ -60,7 +60,6 @@ export const PHASE_INTENTS = [
     phaseHints: [
       'IN_TRANSIT',
       'ORBITING_BODY',
-      'LANDING_APPROACH',
       'LANDED_MINING',
       'STAR_SYSTEM_HUB',
       'SPACEPORT_WELCOME',

@@ -55,7 +55,6 @@ const phaseOverrides: Record<GamePhase, Partial<GameState>> = {
     activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 60, energyCost: 42 },
   },
   ORBITING_BODY: { selectedBodyId: 'sol:p0' },
-  LANDING_APPROACH: { selectedBodyId: 'sol:p0' },
   LANDED_MINING: { selectedBodyId: 'sol:p0', miningElement: 'H' },
   MINIGAME: {
     minigames: {
@@ -76,7 +75,6 @@ const phaseMarkers: Record<GamePhase, string> = {
   SPACEPORT_JOB_BOARD: 'Available Contracts',
   IN_TRANSIT: 'Warp progress',
   ORBITING_BODY: 'Sol b',
-  LANDING_APPROACH: 'Sol b',
   LANDED_MINING: 'Element to Mine',
   MINIGAME: 'Pirate Ambush',
   PIRATE_LOSS: 'Pirate Loss',
@@ -111,7 +109,6 @@ describe('FEATURE_REGISTRY manifest', () => {
       'SPACEPORT_JOB_BOARD',
       'IN_TRANSIT',
       'ORBITING_BODY',
-      'LANDING_APPROACH',
       'LANDED_MINING',
       'PIRATE_LOSS',
       'CODEX_VICTORY',
@@ -263,8 +260,8 @@ describe('BottomDrawer tabs', () => {
       },
       {
         timestamp: 2_000,
-        phase: 'Orbit → Descent',
-        message: 'Approach landing',
+        phase: 'Orbit → Minigame',
+        message: 'Began landing run',
         category: 'exploration' as const,
       },
     ];
@@ -277,7 +274,7 @@ describe('BottomDrawer tabs', () => {
       />
     );
     expect(logPanel).toContain('Selected body earth');
-    expect(logPanel).toContain('Approach landing');
+    expect(logPanel).toContain('Began landing run');
     expect(logPanel).not.toContain('Log Empty');
     expect(logPanel).toContain('Copy Logs');
   });

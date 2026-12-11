@@ -20,7 +20,6 @@ export const SpaceportJobBoard = Mobile.SpaceportJobBoard;
 export const SpaceportMarket = Mobile.SpaceportMarket;
 export const InTransit = Mobile.InTransit;
 export const OrbitingBodyAndScanning = Mobile.OrbitingBodyAndScanning;
-export const LandingApproachAndHazard = Mobile.LandingApproachAndHazard;
 export const LandedMining = Mobile.LandedMining;
 export const PirateEncounter = Mobile.PirateEncounter;
 export const PirateLoss = Mobile.PirateLoss;

@@ -11,7 +11,6 @@ const PHASE_LABELS: Readonly<Record<string, string>> = {
   IN_TRANSIT: 'Warp',
   PIRATE_LOSS: 'Pirate Raid',
   ORBITING_BODY: 'Orbit',
-  LANDING_APPROACH: 'Descent',
   MINIGAME: 'Minigame',
   LANDED_MINING: 'Mining',
   CODEX_VICTORY: 'Victory',

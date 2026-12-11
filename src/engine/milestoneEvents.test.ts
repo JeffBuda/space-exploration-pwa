@@ -106,8 +106,15 @@ describe('warp time and non-Sol arrival', () => {
 
 describe('event counters', () => {
   it('counts a touchdown only when the probe lands', () => {
-    const landing: GameState = { ...createInitialGameState('s'), gamePhase: 'LANDING_APPROACH' };
-    const lander = gameReducer(landing, { type: 'ADVANCE_LANDING' });
+    const base = createInitialGameState('s');
+    const body = (base.universeBodies.sol ?? [])[0];
+    const landing: GameState = {
+      ...base,
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: body?.id ?? null,
+      scannedBodyIds: body ? [body.id] : [],
+    };
+    const lander = gameReducer(landing, { type: 'APPROACH_LANDING' });
     expect(lander.milestones.safeLandingsCount).toBe(0);
     expect(landProbe(lander).milestones.safeLandingsCount).toBe(1);
     expect(crashProbe(lander).milestones.safeLandingsCount).toBe(0);
