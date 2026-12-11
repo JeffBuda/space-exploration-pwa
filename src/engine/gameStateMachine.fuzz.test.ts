@@ -206,7 +206,6 @@ const FALLBACK_CONTRACT: ContractListing = {
   depositCredits: 10,
 };
 const TUNABLE_PARAMS = ['tolerancePercent', 'gravityPercent', 'safeSpeedPercent'];
-const slotOf = ({ i }: Ctx): string => `slot-${(i.a % 3) + 1}`;
 const bare =
   <K extends ActionType>(type: K) =>
   () =>
@@ -325,8 +324,8 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   PLOT_ROUTE_NODE: (c) => ({ type: 'PLOT_ROUTE_NODE', payload: { nodeId: neighborOf(c) } }),
   TAP_ROUTE_NODE: (c) => ({ type: 'TAP_ROUTE_NODE', payload: { nodeId: nodeIdOf(c) } }),
   CLEAR_ROUTE: bare('CLEAR_ROUTE'),
-  SAVE_ROUTE_SLOT: (c) => ({ type: 'SAVE_ROUTE_SLOT', payload: { slotId: slotOf(c) } }),
-  LOAD_ROUTE_SLOT: (c) => ({ type: 'LOAD_ROUTE_SLOT', payload: { slotId: slotOf(c) } }),
+  SAVE_ROUTE_SLOT: bare('SAVE_ROUTE_SLOT'),
+  LOAD_ROUTE_SLOT: bare('LOAD_ROUTE_SLOT'),
   SCAN_CURRENT_SYSTEM: bare('SCAN_CURRENT_SYSTEM'),
   CHART_FRONTIER_EDGE: (c) => ({
     type: 'CHART_FRONTIER_EDGE',

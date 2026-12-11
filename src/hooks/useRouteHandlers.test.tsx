@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useRouteHandlers } from './useRouteHandlers';
-import { SAVED_COURSE_SLOT_ID } from '@/lib/routeSlots';
 import type { GameState, ActiveHop } from '@/engine/gameStateMachine.types';
 import type { StarNode, RouteSummary } from '@/engine/mapTypes';
 
@@ -432,7 +431,7 @@ describe('useRouteHandlers', () => {
     expect(mockDispatch).toHaveBeenCalledTimes(1);
   });
 
-  it('handleSaveCourse dispatches SAVE_ROUTE_SLOT into the saved-course slot', () => {
+  it('handleSaveCourse dispatches SAVE_ROUTE_SLOT for the saved course', () => {
     const mockDispatch = vi.fn();
 
     const { result } = renderHook(() =>
@@ -450,10 +449,7 @@ describe('useRouteHandlers', () => {
       result.current.handleSaveCourse();
     });
 
-    expect(mockDispatch).toHaveBeenCalledWith({
-      type: 'SAVE_ROUTE_SLOT',
-      payload: { slotId: SAVED_COURSE_SLOT_ID },
-    });
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'SAVE_ROUTE_SLOT' });
   });
 
   it('destinationHasSpaceport is true when active hop destination has spaceport', () => {

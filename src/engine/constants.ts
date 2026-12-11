@@ -6,6 +6,9 @@
  * dependencies so it can be used by pure logic tests as well.
  */
 
+/** The only route slot the engine keeps: Set course and StarBot save/load all use it. */
+export const SAVED_COURSE_SLOT_ID = 'saved-course';
+
 export const GAME_CONSTANTS = {
   // ── Economy / energy ──────────────────────────────────────────────────
   ENERGY_PER_LY: 1,

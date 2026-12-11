@@ -122,7 +122,7 @@ export function baseSeed(overrides: Partial<GameState> = {}): GameState {
 export const hubSeed = baseSeed({
   gamePhase: 'STAR_SYSTEM_HUB',
   activeRoute: [N1],
-  routeSlots: { 'slot-1': [N2, N1] },
+  routeSlots: { 'saved-course': [N2, N1] },
 });
 
 export interface PhaseScenario {

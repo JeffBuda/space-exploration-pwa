@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deepFreeze } from '@/test/deepFreeze';
 import { winAmbush } from '@/test/pirateHelpers';
+import { SAVED_COURSE_SLOT_ID } from './constants';
 import { createInitialGameState } from './gameStateMachine';
 import type { GameAction, GameState } from './gameStateMachine.types';
 import type { RouteEdge, StarNode } from './mapTypes';
@@ -432,10 +433,8 @@ describe('strict known-node pathfinding', () => {
     const hidden = Object.keys(state.universeNodes).find(
       (id) => !state.revealedNodeIds.includes(id)
     ) as string;
-    const withSlot = { ...state, routeSlots: { s1: [hidden] } };
-    expect(gameReducer(withSlot, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 's1' } })).toBe(
-      withSlot
-    );
+    const withSlot = { ...state, routeSlots: { [SAVED_COURSE_SLOT_ID]: [hidden] } };
+    expect(gameReducer(withSlot, { type: 'LOAD_ROUTE_SLOT' })).toBe(withSlot);
   });
 });
 

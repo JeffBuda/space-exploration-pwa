@@ -10,6 +10,7 @@ export function baseObservation(overrides: Partial<Observation> = {}): Observati
     currentLocationId: 'sol',
     lastSpaceportSystemId: 'sol',
     activeRoute: [],
+    savedCourse: [],
     activeHop: null,
     selectedBodyId: null,
     scannedBodyIds: [],

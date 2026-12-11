@@ -21,7 +21,6 @@ import type {
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import { deepFreeze } from '@/test/deepFreeze';
 import { stubCanvasContext } from '@/test/fakeCanvas';
-import { SAVED_COURSE_SLOT_ID } from '@/lib/routeSlots';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
 
@@ -266,7 +265,6 @@ describe('Map tab course controls', () => {
     await userEvent.click(drawer.getByRole('button', { name: 'Set course' }));
     expect(dispatch).toHaveBeenCalledWith({
       type: 'SAVE_ROUTE_SLOT',
-      payload: { slotId: SAVED_COURSE_SLOT_ID },
     });
   });
 
@@ -305,7 +303,6 @@ describe('Map tab course controls', () => {
     await userEvent.click(drawer.getByRole('button', { name: 'Set course' }));
     expect(dispatch).toHaveBeenCalledWith({
       type: 'SAVE_ROUTE_SLOT',
-      payload: { slotId: SAVED_COURSE_SLOT_ID },
     });
   });
 

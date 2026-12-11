@@ -15,7 +15,6 @@ import { buildMapNodeTags } from '@/app/mapNodeView';
 import { buildLaneIntelViews } from '@/app/laneRiskView';
 import type { MapLens } from '@/lib/mapLens';
 import { canEngageWarp } from '@/engine/actionRules';
-import { SAVED_COURSE_SLOT_ID } from '@/lib/routeSlots';
 import {
   arriveOutward,
   exploreOutward,
@@ -175,9 +174,7 @@ function StarMapDemo({
           maxEnergy={GAME_CONSTANTS.MAX_ENERGY}
           needsScan={!isScanned}
           onScanSystem={() => dispatch({ type: 'SCAN_CURRENT_SYSTEM' })}
-          onSaveCourse={() =>
-            dispatch({ type: 'SAVE_ROUTE_SLOT', payload: { slotId: SAVED_COURSE_SLOT_ID } })
-          }
+          onSaveCourse={() => dispatch({ type: 'SAVE_ROUTE_SLOT' })}
           onClearRoute={() => {
             setRouteError(null);
             dispatch({ type: 'CLEAR_ROUTE' });

@@ -4,6 +4,7 @@ import { getAvailableContractsForPort } from '@/engine/contractEngine';
 import { getDeliveryBlocker } from '@/engine/gameStateMachine.contracts';
 import type { MinigameRegistry } from '@/engine/engineEnv';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
+import { SAVED_COURSE_SLOT_ID } from '@/engine/constants';
 import { routeAnchorId } from '@/engine/routeEngine';
 import { getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
 import { getPortMarket } from '@/lib/market';
@@ -68,6 +69,7 @@ export function observe(state: GameState, minigames: MinigameRegistry): Observat
     lastSpaceportSystemId: state.lastSpaceportSystemId,
     activeRoute: state.activeRoute,
     activeHop: state.activeHop,
+    savedCourse: lookup(state.routeSlots, SAVED_COURSE_SLOT_ID) ?? [],
     selectedBodyId: state.selectedBodyId,
     scannedBodyIds: state.scannedBodyIds,
     scannedSystemIds: state.scannedSystemIds,

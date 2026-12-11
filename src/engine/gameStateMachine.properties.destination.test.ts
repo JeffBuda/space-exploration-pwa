@@ -44,8 +44,8 @@ const anyAction: fc.Arbitrary<GameAction> = fc.oneof(
   fc.constantFrom(...nodeIds).map((nodeId) => ({ type: 'PLOT_ROUTE_NODE', payload: { nodeId } })),
   fc.constantFrom(...nodeIds).map((nodeId) => ({ type: 'TAP_ROUTE_NODE', payload: { nodeId } })),
   fc.constant({ type: 'CLEAR_ROUTE' }),
-  fc.constant({ type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'slot-a' } }),
-  fc.constant({ type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-a' } }),
+  fc.constant({ type: 'SAVE_ROUTE_SLOT' }),
+  fc.constant({ type: 'LOAD_ROUTE_SLOT' }),
   fc.constant({ type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 1, firstLegSeconds: 60 } }),
   fc.integer({ min: 1, max: 30 }).map((seconds) => ({
     type: 'TICK',

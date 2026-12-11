@@ -15,6 +15,7 @@ import {
   TOTAL_CODEX_ELEMENTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
   GAME_CONSTANTS,
+  SAVED_COURSE_SLOT_ID,
 } from './constants';
 import { LANDER } from '@/minigames/mining-probe-lander/constants';
 import { getDirectNeighborIds } from './starMapDiscovery';
@@ -1075,9 +1076,7 @@ describe('route / map actions', () => {
 
   it('SAVE_ROUTE_SLOT with no course plotted is a no-op', () => {
     const state = freshState({ gamePhase: 'ORBITING_BODY', activeRoute: [], routeSlots: {} });
-    expect(
-      gameReducer(state, { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'saved-course' } })
-    ).toBe(state);
+    expect(gameReducer(state, { type: 'SAVE_ROUTE_SLOT' })).toBe(state);
   });
 
   it('underway: planned stops stay editable, but the leg in flight never changes', () => {
@@ -1085,14 +1084,14 @@ describe('route / map actions', () => {
       gamePhase: 'IN_TRANSIT',
       activeHop: hop('sol', NA, 60, 5),
       activeRoute: [NB],
-      routeSlots: { 'slot-1': [NB] },
+      routeSlots: { [SAVED_COURSE_SLOT_ID]: [NB] },
     });
     const actions: GameAction[] = [
       { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NB } },
       { type: 'TAP_ROUTE_NODE', payload: { nodeId: NA } },
       { type: 'CLEAR_ROUTE' },
-      { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'slot-2' } },
-      { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } },
+      { type: 'SAVE_ROUTE_SLOT' },
+      { type: 'LOAD_ROUTE_SLOT' },
     ];
     for (const action of actions) {
       const next = gameReducer(state, action);
@@ -1113,20 +1112,19 @@ describe('route / map actions', () => {
 
   it('SAVE_ROUTE_SLOT / LOAD_ROUTE_SLOT round-trip and preserve gamePhase', () => {
     const state = freshState({ gamePhase: 'ORBITING_BODY', activeRoute: [NA, NB] });
-    const saved = gameReducer(state, { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'slot-1' } });
+    const saved = gameReducer(state, { type: 'SAVE_ROUTE_SLOT' });
     expect(saved.gamePhase).toBe('ORBITING_BODY');
 
     const cleared = gameReducer(saved, { type: 'CLEAR_ROUTE' });
     expect(cleared.activeRoute).toEqual([]);
 
-    const loaded = gameReducer(cleared, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } });
+    const loaded = gameReducer(cleared, { type: 'LOAD_ROUTE_SLOT' });
     expect(loaded.activeRoute).toEqual([NA, NB]);
     expect(loaded.gamePhase).toBe('ORBITING_BODY');
 
-    // Missing slot is a no-op.
-    expect(gameReducer(cleared, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'missing' } })).toBe(
-      cleared
-    );
+    // No saved course yet: loading is a no-op.
+    const unsaved = freshState({ gamePhase: 'ORBITING_BODY', activeRoute: [], routeSlots: {} });
+    expect(gameReducer(unsaved, { type: 'LOAD_ROUTE_SLOT' })).toBe(unsaved);
   });
 
   it('CHART_FRONTIER_EDGE deducts 5 EN and preserves gamePhase', () => {
@@ -1164,7 +1162,7 @@ describe('purity (zero mutation)', () => {
         discoveredElementIds: [1],
         activeRoute: ['a'],
         activeHop: hop('sol', 'a', 60, 5),
-        routeSlots: { s1: ['a'] },
+        routeSlots: { [SAVED_COURSE_SLOT_ID]: ['a'] },
       })
     );
 
@@ -1195,8 +1193,8 @@ describe('purity (zero mutation)', () => {
       { type: 'TOGGLE_DEBUG_CONSOLE' },
       { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'b' } },
       { type: 'CLEAR_ROUTE' },
-      { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 's1' } },
-      { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 's1' } },
+      { type: 'SAVE_ROUTE_SLOT' },
+      { type: 'LOAD_ROUTE_SLOT' },
       { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: 'f' } },
     ];
 
@@ -1215,7 +1213,7 @@ describe('purity (zero mutation)', () => {
     expect(state.discoveredElementIds).toEqual([1]);
     expect(state.activeRoute).toEqual(['a']);
     expect(state.activeHop?.remainingSeconds).toBe(60);
-    expect(state.routeSlots).toEqual({ s1: ['a'] });
+    expect(state.routeSlots).toEqual({ [SAVED_COURSE_SLOT_ID]: ['a'] });
     expect(Object.isFrozen(state.cargo)).toBe(true);
   });
 });
@@ -1395,21 +1393,21 @@ describe('Slice 2 end-to-end flow', () => {
       gamePhase: 'STAR_SYSTEM_HUB',
       currentLocationId: NB,
       activeRoute: [NA],
-      routeSlots: { 'slot-1': [NA, NB] },
+      routeSlots: { [SAVED_COURSE_SLOT_ID]: [NA, NB] },
     });
-    const loaded = gameReducer(saved, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } });
+    const loaded = gameReducer(saved, { type: 'LOAD_ROUTE_SLOT' });
     expect(loaded.activeRoute).toEqual([NA]); // heads back the way it came
 
     const notAtDestination = freshState({
       gamePhase: 'STAR_SYSTEM_HUB',
       currentLocationId: 'sol',
       activeRoute: [],
-      routeSlots: { 'slot-1': [NA, NB] },
+      routeSlots: { [SAVED_COURSE_SLOT_ID]: [NA, NB] },
     });
-    expect(
-      gameReducer(notAtDestination, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } })
-        .activeRoute
-    ).toEqual([NA, NB]);
+    expect(gameReducer(notAtDestination, { type: 'LOAD_ROUTE_SLOT' }).activeRoute).toEqual([
+      NA,
+      NB,
+    ]);
   });
 });
 

@@ -21,6 +21,7 @@ import {
 import {
   GAME_CONSTANTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
+  SAVED_COURSE_SLOT_ID,
   TOTAL_CODEX_ELEMENTS,
 } from './constants';
 import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
@@ -391,8 +392,8 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   PLOT_ROUTE_NODE: { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NODE_A } },
   TAP_ROUTE_NODE: { type: 'TAP_ROUTE_NODE', payload: { nodeId: NODE_A } },
   CLEAR_ROUTE: { type: 'CLEAR_ROUTE' },
-  SAVE_ROUTE_SLOT: { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'slot-1' } },
-  LOAD_ROUTE_SLOT: { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } },
+  SAVE_ROUTE_SLOT: { type: 'SAVE_ROUTE_SLOT' },
+  LOAD_ROUTE_SLOT: { type: 'LOAD_ROUTE_SLOT' },
   SCAN_CURRENT_SYSTEM: { type: 'SCAN_CURRENT_SYSTEM' },
   CHART_FRONTIER_EDGE: { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: NODE_A } },
   BUY_PROBE: { type: 'BUY_PROBE', payload: { tierId: 'recon' } },
@@ -1566,8 +1567,8 @@ describe('overlays', () => {
 
 describe('route / map actions', () => {
   const plot = (nodeId: string): GameAction => ({ type: 'PLOT_ROUTE_NODE', payload: { nodeId } });
-  const save = (slotId: string): GameAction => ({ type: 'SAVE_ROUTE_SLOT', payload: { slotId } });
-  const load = (slotId: string): GameAction => ({ type: 'LOAD_ROUTE_SLOT', payload: { slotId } });
+  const save = (): GameAction => ({ type: 'SAVE_ROUTE_SLOT' });
+  const load = (): GameAction => ({ type: 'LOAD_ROUTE_SLOT' });
   const chart = (frontierNodeId: string): GameAction => ({
     type: 'CHART_FRONTIER_EDGE',
     payload: { frontierNodeId },
@@ -1640,68 +1641,68 @@ describe('route / map actions', () => {
   });
 
   describe('SAVE_ROUTE_SLOT / LOAD_ROUTE_SLOT', () => {
-    it('saves the active route per slot and overwrites on re-save', () => {
-      const first = runAll(hub, [plot(NODE_A), save('s1')]);
-      expect(first.routeSlots).toEqual({ s1: [NODE_A] });
-      const second = runAll(first, [plot(NODE_B), save('s1'), save('s2')]);
-      expect(second.routeSlots).toEqual({ s1: [NODE_A, NODE_B], s2: [NODE_A, NODE_B] });
+    it('saves the active route as the saved course and overwrites on re-save', () => {
+      const first = runAll(hub, [plot(NODE_A), save()]);
+      expect(first.routeSlots).toEqual({ [SAVED_COURSE_SLOT_ID]: [NODE_A] });
+      const second = runAll(first, [plot(NODE_B), save()]);
+      expect(second.routeSlots).toEqual({ [SAVED_COURSE_SLOT_ID]: [NODE_A, NODE_B] });
     });
 
-    it('loads a saved slot into activeRoute', () => {
+    it('loads the saved course into activeRoute', () => {
       const state = make({
         ...KNOWN_AB,
-        routeSlots: { s1: [NODE_A, NODE_B] },
+        routeSlots: { [SAVED_COURSE_SLOT_ID]: [NODE_A, NODE_B] },
         activeRoute: [NO_PORT_NODE],
       });
-      expect(run(state, load('s1')).activeRoute).toEqual([NODE_A, NODE_B]);
+      expect(run(state, load()).activeRoute).toEqual([NODE_A, NODE_B]);
     });
 
-    it('rejects a saved slot that includes an unrevealed system (same reference)', () => {
-      const state = make({ routeSlots: { s1: [NODE_A, UNREVEALED_NODE] } });
-      expect(run(state, load('s1'))).toBe(state);
+    it('rejects a saved course that includes an unrevealed system (same reference)', () => {
+      const state = make({ routeSlots: { [SAVED_COURSE_SLOT_ID]: [NODE_A, UNREVEALED_NODE] } });
+      expect(run(state, load())).toBe(state);
     });
 
-    it('rejects a saved slot that is not a contiguous chain from here (same reference)', () => {
-      const state = make({ ...KNOWN_AB, routeSlots: { s1: [NODE_B] } }); // Sol → B is not a lane
-      expect(run(state, load('s1'))).toBe(state);
+    it('rejects a saved course that is not a contiguous chain from here (same reference)', () => {
+      const state = make({ ...KNOWN_AB, routeSlots: { [SAVED_COURSE_SLOT_ID]: [NODE_B] } }); // Sol → B is not a lane
+      expect(run(state, load())).toBe(state);
     });
 
-    it('unknown slot is a no-op (same reference)', () => {
-      const state = make({ routeSlots: { s1: [NODE_A] } });
-      expect(run(state, load('missing'))).toBe(state);
+    it('loading with no saved course is a no-op (same reference)', () => {
+      const state = make({ routeSlots: {} });
+      expect(run(state, load())).toBe(state);
     });
 
     it('auto-reverses when already standing at the saved destination', () => {
       const state = make({
         ...KNOWN_AB,
         currentLocationId: NODE_B,
-        routeSlots: { s1: [NODE_A, NODE_B] },
+        routeSlots: { [SAVED_COURSE_SLOT_ID]: [NODE_A, NODE_B] },
       });
       // Heads back the way it came: the leading stop equal to the current system is dropped.
-      expect(run(state, load('s1')).activeRoute).toEqual([NODE_A]);
+      expect(run(state, load()).activeRoute).toEqual([NODE_A]);
     });
 
-    it('an empty saved route loads as an empty route', () => {
-      const state = make({ routeSlots: { s1: [] }, activeRoute: [NODE_A] });
-      expect(run(state, load('s1')).activeRoute).toEqual([]);
+    it('an empty saved course loads as an empty route', () => {
+      const state = make({ routeSlots: { [SAVED_COURSE_SLOT_ID]: [] }, activeRoute: [NODE_A] });
+      expect(run(state, load()).activeRoute).toEqual([]);
     });
 
-    it('save → load round-trips and never mutates the stored slot', () => {
+    it('save → load round-trips and never mutates the stored course', () => {
       const state = make({
         ...KNOWN_AB,
         currentLocationId: NODE_B,
         activeRoute: [NODE_A, NODE_B],
       });
-      const saved = run(state, save('s1'));
-      const loaded = run(saved, load('s1'));
+      const saved = run(state, save());
+      const loaded = run(saved, load());
       expect(loaded.activeRoute).toEqual([NODE_A]);
-      expect(loaded.routeSlots).toEqual({ s1: [NODE_A, NODE_B] });
+      expect(loaded.routeSlots).toEqual({ [SAVED_COURSE_SLOT_ID]: [NODE_A, NODE_B] });
     });
 
     it.each(ALL_PHASES)('both preserve gamePhase in %s', (phase) => {
-      const state = { ...PHASE_STATES[phase], routeSlots: { 'slot-1': [NODE_A] } };
-      expect(run(state, save('slot-1')).gamePhase).toBe(phase);
-      expect(run(state, load('slot-1')).gamePhase).toBe(phase);
+      const state = { ...PHASE_STATES[phase], routeSlots: { [SAVED_COURSE_SLOT_ID]: [NODE_A] } };
+      expect(run(state, save()).gamePhase).toBe(phase);
+      expect(run(state, load()).gamePhase).toBe(phase);
     });
   });
 

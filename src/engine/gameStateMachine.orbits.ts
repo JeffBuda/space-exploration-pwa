@@ -5,7 +5,7 @@
  */
 import { lookup } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
-import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
+import { GAME_CONSTANTS, SAVED_COURSE_SLOT_ID, TOTAL_CODEX_ELEMENTS } from './constants';
 import { getElementBySymbol } from '@/lib/game';
 import {
   DISCOVERY_CONSTANTS,
@@ -181,19 +181,16 @@ export function handleClearRoute(state: GameState): GameState {
   return { ...state, activeRoute: [] };
 }
 
-export function handleSaveRouteSlot(state: GameState, action: GameAction): GameState {
+export function handleSaveRouteSlot(state: GameState): GameState {
   if (state.activeRoute.length === 0) return state;
   return {
     ...state,
-    routeSlots: {
-      ...state.routeSlots,
-      [(action as { payload: { slotId: string } }).payload.slotId]: state.activeRoute,
-    },
+    routeSlots: { ...state.routeSlots, [SAVED_COURSE_SLOT_ID]: state.activeRoute },
   };
 }
 
-export function handleLoadRouteSlot(state: GameState, action: GameAction): GameState {
-  const slot = lookup(state.routeSlots, (action as { payload: { slotId: string } }).payload.slotId);
+export function handleLoadRouteSlot(state: GameState): GameState {
+  const slot = lookup(state.routeSlots, SAVED_COURSE_SLOT_ID);
   if (!slot) return state;
   const { knownEdges } = getKnownUniverseSubgraph(
     state.universeNodes,

@@ -4,6 +4,7 @@
  * is also run through the real reducer to prove it does what its summary says.
  */
 import { describe, it, expect } from 'vitest';
+import { SAVED_COURSE_SLOT_ID } from '@/engine/constants';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { deepFreeze } from '@/test/deepFreeze';
@@ -250,11 +251,11 @@ describe('route commands', () => {
     expect(parse('undo').rejection).toBe('Your route is empty.');
   });
 
-  it('saves the route to a slot, and refuses when there is nothing to save', () => {
+  it('saves the route as the saved course, and refuses when there is nothing to save', () => {
     const state = buildCopilotState({ activeRoute: ['kepler-186'] });
     const { plan, next } = run('save my route', state);
-    expect(plan.actions).toEqual([{ type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'copilot' } }]);
-    expect(next.routeSlots.copilot).toEqual(['kepler-186']);
+    expect(plan.actions).toEqual([{ type: 'SAVE_ROUTE_SLOT' }]);
+    expect(next.routeSlots[SAVED_COURSE_SLOT_ID]).toEqual(['kepler-186']);
     expect(plan.reply.viewOnMap).toBe(true);
     expect(parse('save route').rejection).toContain('Nothing to save');
   });

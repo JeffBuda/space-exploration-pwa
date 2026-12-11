@@ -25,9 +25,6 @@ import type { CopilotPlan, CopilotReply, RouteCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
 import { formatHudEnergy } from './hudTitle';
 
-/** Route slot the Co-Pilot's `save route` writes to. */
-const COPILOT_ROUTE_SLOT = 'copilot';
-
 /** Route summary over the known (fog-of-war filtered) map, as the Nav tab shows it. */
 export function routeSummaryOf(state: GameState): RouteSummary {
   const { nodes, edges } = buildKnownMapView(state);
@@ -140,7 +137,7 @@ function planSaveRoute(state: GameState): CopilotPlan {
   return actionPlan(
     state,
     `Save the current route (${stops})`,
-    [{ type: 'SAVE_ROUTE_SLOT', payload: { slotId: COPILOT_ROUTE_SLOT } }],
+    [{ type: 'SAVE_ROUTE_SLOT' }],
     (next) => describeRoute(next, `Route saved (${stops}).`)
   );
 }

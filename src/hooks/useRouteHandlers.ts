@@ -4,7 +4,6 @@ import type { GameState, GameAction } from '@/engine/gameStateMachine';
 import { planEditModeTap } from '@/lib/knownMap';
 import { buildAnchoredChain, removeRouteStopAtIndex, routeAnchorId } from '@/engine/routeEngine';
 import type { RouteSummary, StarNode } from '@/engine/mapTypes';
-import { SAVED_COURSE_SLOT_ID } from '@/lib/routeSlots';
 
 interface UseRouteHandlersParams {
   state: GameState;
@@ -90,7 +89,7 @@ export function useRouteHandlers({
   }, [dispatch, setRouteError]);
 
   const handleSaveCourse = useCallback(() => {
-    dispatch({ type: 'SAVE_ROUTE_SLOT', payload: { slotId: SAVED_COURSE_SLOT_ID } });
+    dispatch({ type: 'SAVE_ROUTE_SLOT' });
   }, [dispatch]);
 
   const destinationHasSpaceport = !!(

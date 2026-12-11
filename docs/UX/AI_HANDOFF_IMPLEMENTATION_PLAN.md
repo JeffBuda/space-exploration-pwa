@@ -150,7 +150,7 @@ flowchart TB
 | Concern                       | Files (verified)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Engine state, actions         | `src/engine/gameStateMachine.types.ts` (`GameState`, `GamePhase`, `GameAction`), `gameStateMachine.ts` (reducer + `createInitialGameState`), `.transitions.ts`, `.transit.ts`, `.orbits.ts`, `.contracts.ts`                                                                                                                                                                                                                                                                                                              |
-| Pirates                       | `src/engine/pirates.ts` (`isAmbushPending`, `computePirateToll`, `PIRATE_EDGE_RATE`), `gameStateMachine.transit.ts` (`handleTriggerPirateAmbush`, `handleCancelHop`), seeding in `universeGenerator.ts` (~L356), `mapTypes.ts` (`RouteEdge.hasPirates`)                                                                                                                                                                                                                                                                   |
+| Pirates                       | `src/engine/pirates.ts` (`isAmbushPending`, `computePirateToll`, `PIRATE_EDGE_RATE`), `gameStateMachine.transit.ts` (`handleTriggerPirateAmbush`), seeding in `universeGenerator.ts` (~L356), `mapTypes.ts` (`RouteEdge.hasPirates`)                                                                                                                                                                                                                                                                                      |
 | Map, fog, probes              | `starMapDiscovery.ts` (`getKnownUniverseSubgraph`, `getEdgeTravelMetrics`), `routeEngine.ts` (`computeRouteSummary`), `probeEngine.ts`, `probe.types.ts`, `systemOrbitLayout.ts`                                                                                                                                                                                                                                                                                                                                          |
 | Contracts, mining, offline    | `contractEngine.ts`, `gameStateMachine.contracts.ts`, `mining.ts`, `offlineProgression.ts`, `milestoneTracker.ts`                                                                                                                                                                                                                                                                                                                                                                                                         |
 | The solver / bot (**moving**) | Today: `src/engine/endgameSimulation.test.ts` (1,520 lines). **E1 is moving it to `playkit/autopilot`** (production code cannot import tests) and the test will import it. Pre-move names, which E1 may rename: `hintWeight`, `scoreHintTarget`, `bestHintTarget`, `nearestUnscanned`, `chooseDestination`, `contractGoal`, `shortestPaths`, `pathTo`, `solveNextActionWithReason`, `PHASE_DECIDERS`, `UNSAFE_SYSTEM_SCORE_FACTOR = 0.7`                                                                                  |
@@ -323,7 +323,7 @@ flowchart LR
 - Raw float: `src/components/drawer/RouteActionDock.tsx` (`Insufficient Energy (Need ${summary.energyShortfall} EN · Max ${maxEnergy})`), `src/components/screens/SpaceportWelcomeScreen.tsx` (`Insufficient Energy (Need ${energyShortfall} EN)`), `src/components/screens/StarSystemActionDock.tsx` (same). `energyShortfall` is computed in `src/engine/routeEngine.ts` (`totalEnergyCost - currentEnergy`, fractional because lane lengths are fractional LY). The StarBot planners print it too: `src/lib/copilotFlightPlanner.ts`, `copilotInfoPlanner.ts`, `copilotRoutePlanner.ts`.
 - `−0 EN`: `src/components/screens/PirateLossScreen.tsx` renders `Thrust Damage` / `-{damage} EN Thruster Damage` unconditionally.
 - Naming: `Space Port` in `src/lib/hudTitle.ts` and `SpaceportMarketScreen.tsx` (`Back to Space Port`); `Set Route` in `RouteActionDock.tsx` (it dispatches the warp); `Accelerate Extraction` in `MiningScreen.tsx`.
-- Un-confirmed destructive actions: `StarTravelScreen.tsx` (`✕ Cancel Hop (Emergency Drop)`, full-width red under the primary), `VictoryScreen.tsx` (`Start New Run`), `GameTab.tsx` (`New Run / Reset`). `handleCancelHop` (`gameStateMachine.transit.ts`) returns to the **origin**, keeps the energy already spent, clears the route and resets `ambushTriggeredThisLeg`.
+- Un-confirmed destructive actions: `VictoryScreen.tsx` (`Start New Run`), `GameTab.tsx` (`New Run / Reset`).
 - Truncating HUD titles: `src/lib/hudTitle.ts` `resolveHudTitle` builds `Pirate Ambush — Traveling to ${dest}`, `Cargo Lost Traveling to ${dest}`, `Unsafe Recovery…`.
 - Stray chevron: `src/components/elements/DropdownAndMenu.tsx` renders the select **and** a separate overflow `ActionButton` (aria-label `Open actions`); used in `LogTab.tsx` and `SpaceportMarketScreen.tsx`.
 - Story defect: `src/stories/00-Elemental-UI/ModalSheet.stories.tsx` contains the literal text `AlertTriangle` (an icon name rendered as text) and an unlabeled `×` button.
@@ -335,8 +335,7 @@ flowchart LR
 3. **One name — "Spaceport".** Replace `Space Port` in `hudTitle.ts`, `SpaceportMarketScreen.tsx` (`Back to Spaceport`) and the registry label `market.leave-market`.
 4. **`Set Route` → `Engage warp`** (`RouteActionDock.tsx`, registry `nav.engage-warp`, the comment in `drawerPanels.tsx`).
 5. **`Accelerate Extraction` → `Tap to accelerate`** (`MiningScreen.tsx`, registry `mining.accelerate-extraction`, `helpText.ts`). Audit every `CadenceClickerButton label=` and align on one idiom (WI-09 renames the warp one, `Go Faster` → `Tap to go faster`).
-6. **Confirm pattern.** Add a small `ConfirmAction` composition in `src/components/elements/ConfirmAction.tsx` (built on `ModalSheet`'s existing `title`, `description`, `primaryActionLabel`, `onPrimaryAction`, `secondaryActionLabel`, `onSecondaryAction`; **story first**: `src/stories/00-Elemental-UI/ConfirmAction.stories.tsx`). Props: `{ label, variant, title, description, confirmLabel, tone: 'danger' | 'default', onConfirm }` — it renders the trigger `ActionButton` itself and owns the open/closed state. It is used three times (Emergency drop, Victory, Game tab), so DRY justifies it.
-   - **Emergency drop:** `StarTravelScreen.tsx` → `ActionButton variant="ghost"` labelled `Emergency drop…`; confirm text: _"Return to {origin}? Energy already spent on this leg is not refunded and your route is cleared."_ Confirm dispatches `CANCEL_HOP`.
+6. **Confirm pattern.** Add a small `ConfirmAction` composition in `src/components/elements/ConfirmAction.tsx` (built on `ModalSheet`'s existing `title`, `description`, `primaryActionLabel`, `onPrimaryAction`, `secondaryActionLabel`, `onSecondaryAction`; **story first**: `src/stories/00-Elemental-UI/ConfirmAction.stories.tsx`). Props: `{ label, variant, title, description, confirmLabel, tone: 'danger' | 'default', onConfirm }` — it renders the trigger `ActionButton` itself and owns the open/closed state. It is used twice (Victory, Game tab), so DRY justifies it.
    - **New run:** `VictoryScreen.tsx` and `GameTab.tsx` both go through the same confirm (_"This erases your current save and starts a new galaxy."_). Keep the label `Start New Run…` for now (WI-18 relabels it).
 7. **HUD titles never truncate.** Shorten `resolveHudTitle` outputs to short phase names (`Pirate Ambush`, `Cargo Lost`, `Unsafe Recovery`) and keep the destination out of the title (WI-05 moves it to the context line). Keep the full text in the element's `title`/tooltip.
 8. **`DropdownAndMenu`:** render the overflow trigger **only when actions are supplied** (read the component first; keep the `Open actions` label for the cases that still use it).
@@ -345,13 +344,12 @@ flowchart LR
 
 **Persistence.** None.
 
-**Tests.** Unit: `formatEnergyNeeded` (`6.976113333333341 → "7"`, `0 → "0"`, negative → `"0"`, `1000.2 → "1,001"`); each dock renders an integer for a fractional shortfall (assert `/\d+\.\d{2,}/` does **not** match); `PirateLossScreen` hides zero rows; `ConfirmAction` (opens, cancels, confirms once); `resolveHudTitle` outputs ≤ 24 characters for every phase. Update every test in §8.1 that references a renamed label. E2E: emergency drop now requires a confirm (`tests/e2e/uat-core-loops.spec.ts`, `chaos.spec.ts`, `accessibility-app.spec.ts`).
+**Tests.** Unit: `formatEnergyNeeded` (`6.976113333333341 → "7"`, `0 → "0"`, negative → `"0"`, `1000.2 → "1,001"`); each dock renders an integer for a fractional shortfall (assert `/\d+\.\d{2,}/` does **not** match); `PirateLossScreen` hides zero rows; `ConfirmAction` (opens, cancels, confirms once); `resolveHudTitle` outputs ≤ 24 characters for every phase. Update every test in §8.1 that references a renamed label.
 
 **Acceptance criteria.**
 
 - No user-visible string anywhere matches `\d+\.\d{3,}`.
-- `Space Port`, `Set Route`, `Accelerate Extraction` and `Cancel Hop` do not appear in `src/` user-facing strings or tests.
-- Emergency drop and New Run need two deliberate taps; Emergency drop is not a full-width red button.
+- `Space Port`, `Set Route`, `Accelerate Extraction` do not appear in `src/` user-facing strings or tests.
 - No HUD title is ellipsised at 390 px in any phase (§8.4 snippet).
 - The `AlertTriangle` text is gone from the story; the Market/Log dropdowns have no unlabeled button.
 
@@ -627,11 +625,11 @@ Set `lastDiscovery` **only on the first discovery of an element** (not repeats),
 
 **Prototype.** `img/after/m06-warp.png`, `m09-away.png`. **Before:** `img/before/m-warp.png`, `m-welcome-back.png`.
 
-**Current code.** `src/components/screens/StarTravelScreen.tsx` (131 lines; large mono `2 minutes, 57 seconds`, `Go Faster`, emergency drop), `WelcomeBackModal.tsx` (81), `src/app/renderWelcomeBack.tsx`, `viewModels.ts` (`resolveWelcomeBackLine1`, `toWelcomeBackExpired`), `offlineProgression.ts` (`OfflineSummary` already has `mined`, `arrivedAt`, `transitRemainingSeconds`, `energyRecharged`, `codexVictory`, `expiredContracts` with `depositCredits`).
+**Current code.** `src/components/screens/StarTravelScreen.tsx` (131 lines; large mono `2 minutes, 57 seconds`, `Go Faster`), `WelcomeBackModal.tsx` (81), `src/app/renderWelcomeBack.tsx`, `viewModels.ts` (`resolveWelcomeBackLine1`, `toWelcomeBackExpired`), `offlineProgression.ts` (`OfflineSummary` already has `mined`, `arrivedAt`, `transitRemainingSeconds`, `energyRecharged`, `codexVictory`, `expiredContracts` with `depositCredits`).
 
 **Steps.**
 
-1. **Warp screen:** `Arrives in 2:57` **and** the clock time (computed in the `src/app` view-model from an injected `now`; display only — never in the engine), a **`LaneProgress`** track (origin ● — ship — ○ destination; new elemental composing `ProgressMeter`; story first), a **While you wait** card list (the contract served by this destination from `activeContracts`; destination hints **only if already visible on the player's map** — respect fog of war), primary **Tap to go faster** (rename of `Go Faster`: update `App.phases.test.tsx`, `ActionDocks.test.tsx`, `job-board.spec.ts`, `uat-core-loops.spec.ts`), and the WI-01 ghost **Emergency drop…**.
+1. **Warp screen:** `Arrives in 2:57` **and** the clock time (computed in the `src/app` view-model from an injected `now`; display only — never in the engine), a **`LaneProgress`** track (origin ● — ship — ○ destination; new elemental composing `ProgressMeter`; story first), a **While you wait** card list (the contract served by this destination from `activeContracts`; destination hints **only if already visible on the player's map** — respect fog of war), primary **Tap to go faster** (rename of `Go Faster`: update `App.phases.test.tsx`, `ActionDocks.test.tsx`, `job-board.spec.ts`, `uat-core-loops.spec.ts`).
 2. **Away report** (`WelcomeBackModal` → bottom-sheet report with four sections): **Finished** (arrived at X, mined N × Y ★ New), **Gained** (`+37 EN`), **Waiting** (ready deliveries via `readyDeliveries(buildDeliveryItems(resolution.state))`, `+228 CR`), **Lost** (expired contracts with forfeited `depositCredits`). The primary CTA is the **best next action**: `describeObjective(nextObjective(resolution.state))` (WI-04/05). If `codexVictory`, route to the victory flow.
 3. **No new engine summary function** (§4.3 #2): the data is already in `OfflineSummary` + the resolved state; only add `newlyDiscovered` to `OfflineMinedResult` (WI-08).
 4. **Notify on arrival is deferred** to WI-19 (needs push). Do not render a dead toggle.
@@ -910,7 +908,6 @@ Landmarks (`<main>`, one `h1`), `aria-label` on every icon-only control (`Toolti
 | Route CTA           | `Set Route`                                       | `Engage warp`                                             | 01    |
 | Mining CTA          | `Accelerate Extraction`                           | `Tap to accelerate`                                       | 01    |
 | Warp CTA            | `Go Faster`                                       | `Tap to go faster`                                        | 09    |
-| Warp escape         | `✕ Cancel Hop (Emergency Drop)`                   | `Emergency drop…` (ghost, confirm sheet)                  | 01    |
 | Market back         | `Back to Space Port`                              | `Back to Spaceport`                                       | 01    |
 | Job board back      | `Leave Job Board`                                 | `Back to Spaceport`                                       | 14    |
 | Low energy          | `Insufficient Energy (Need 6.976113333333341 EN)` | `Need 7 more EN`                                          | 01    |
@@ -930,7 +927,6 @@ Landmarks (`<main>`, one `h1`), `aria-label` on every icon-only control (`Toolti
 | Label                                 | Source files                                                                                                    | Tests / stories / e2e that assert it                                                                                                                       |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Set Route`                           | `RouteActionDock.tsx`, `drawerPanels.tsx`, `featureFlags.ts`                                                    | `BottomDrawer.test.tsx`, `NavTab.test.tsx`; e2e `desktop-layout`, `job-board`, `layout-audit`, `uat-core-loops`, `helpers/layoutAudit.ts`                  |
-| `Cancel Hop (Emergency Drop)`         | `StarTravelScreen.tsx`, `helpText.ts`, `featureFlags.ts`                                                        | `App.phases.test.tsx`, `ActionDocks.test.tsx`, `stories/01-Screens/Screen.stories.tsx`; e2e `accessibility-app`, `chaos`, `uat-core-loops`                 |
 | `Start New Run`                       | `VictoryScreen.tsx`, `featureFlags.ts`                                                                          | `App.phases.test.tsx`, `ActionDocks.test.tsx`, `Screen.stories.tsx`                                                                                        |
 | `Back to Space Port` / `Space Port`   | `SpaceportMarketScreen.tsx`, `hudTitle.ts`, `featureFlags.ts`                                                   | `App.phases.test.tsx`, `SpaceportMarketScreen.test.tsx`, `SpaceportJobBoardScreen.stories.tsx`; e2e `browser-controls`, `uat-core-loops`                   |
 | `Accelerate Extraction`               | `MiningScreen.tsx`, `MiningCycle.tsx` (comment), `engine/mining.ts` (comment), `helpText.ts`, `featureFlags.ts` | `App.phases.test.tsx`, `ActionDocks.test.tsx`, `MiningScreen.test.tsx`, `helpText.test.ts`, `Screen.stories.tsx`; e2e `browser-controls`, `uat-core-loops` |
@@ -980,24 +976,24 @@ Baseline (review): 1,309 mobile text nodes, **71.1 %** ≤ 11 px; 2,846 desktop 
 
 All boards are in `img/after/`, editable sources in `mockups/<same-name>.html` (+ `mock.css`, `mock.js`; the page's `<meta name="mock-size">` holds width, height and device scale factor).
 
-| Board (`img/after/`)       | Shows                                               | Work item(s)        | "Before" captures (`img/before/`)           |
-| -------------------------- | --------------------------------------------------- | ------------------- | ------------------------------------------- |
-| `m01-first-launch.png`     | Mission brief + soft install card                   | WI-07               | `m-install-gate`                            |
-| `m02-hub-shell.png`        | HUD, Next strip, ★ bodies, 5-tab bar                | WI-05 (+02)         | `m-hub`                                     |
-| `m03-spaceport.png`        | Hub tiles, active-contract card                     | WI-06               | `m-port`, `m-port-mid`                      |
-| `m04-market.png`           | List-first market + trade sheet                     | WI-10               | `m-market`                                  |
-| `m05-mining-discovery.png` | Cycle ring, New badge, reveal card                  | WI-08               | `m-mining`, `m-mining-rare`, `m-orbit-scan` |
-| `m06-warp.png`             | Lane progress, while-you-wait, ghost emergency drop | WI-09, WI-01        | `m-warp`                                    |
-| `m07-star-chart.png`       | Map-first chart, lenses, route sheet                | WI-12a/b            | `m-chart`, `m-chart-mid`                    |
-| `m08-pirates.png`          | Ambush stakes + loss teaching                       | WI-12c              | `m-pirate`, `m-pirate-loss`                 |
-| `m09-away.png`             | While-you-were-away report                          | WI-09               | `m-welcome-back`                            |
-| `m10-victory.png`          | Trophy, endless, confirm-gated new galaxy           | WI-18               | `m-victory`                                 |
-| `m11-codex-targets.png`    | Where-next advisor + codex minimap                  | WI-13               | `m-goals`                                   |
-| `m12-jobboard.png`         | Active tray + decision cards                        | WI-14               | `m-jobboard`                                |
-| `d1-command-deck.png`      | Command Deck v2                                     | WI-15               | `d-hub`, `d1280-hub`, `t-hub`               |
-| `d2-market.png`            | Market table + ticket                               | WI-16               | `d-market`, `t-market`                      |
-| `d3-jobboard.png`          | Job-board table + route preview                     | WI-16               | `d-jobboard`                                |
-| `f1-foundations.png`       | Type, colour roles, copy, navigation                | WI-01, WI-02, WI-05 | —                                           |
+| Board (`img/after/`)       | Shows                                     | Work item(s)        | "Before" captures (`img/before/`)           |
+| -------------------------- | ----------------------------------------- | ------------------- | ------------------------------------------- |
+| `m01-first-launch.png`     | Mission brief + soft install card         | WI-07               | `m-install-gate`                            |
+| `m02-hub-shell.png`        | HUD, Next strip, ★ bodies, 5-tab bar      | WI-05 (+02)         | `m-hub`                                     |
+| `m03-spaceport.png`        | Hub tiles, active-contract card           | WI-06               | `m-port`, `m-port-mid`                      |
+| `m04-market.png`           | List-first market + trade sheet           | WI-10               | `m-market`                                  |
+| `m05-mining-discovery.png` | Cycle ring, New badge, reveal card        | WI-08               | `m-mining`, `m-mining-rare`, `m-orbit-scan` |
+| `m06-warp.png`             | Lane progress, while-you-wait             | WI-09, WI-01        | `m-warp`                                    |
+| `m07-star-chart.png`       | Map-first chart, lenses, route sheet      | WI-12a/b            | `m-chart`, `m-chart-mid`                    |
+| `m08-pirates.png`          | Ambush stakes + loss teaching             | WI-12c              | `m-pirate`, `m-pirate-loss`                 |
+| `m09-away.png`             | While-you-were-away report                | WI-09               | `m-welcome-back`                            |
+| `m10-victory.png`          | Trophy, endless, confirm-gated new galaxy | WI-18               | `m-victory`                                 |
+| `m11-codex-targets.png`    | Where-next advisor + codex minimap        | WI-13               | `m-goals`                                   |
+| `m12-jobboard.png`         | Active tray + decision cards              | WI-14               | `m-jobboard`                                |
+| `d1-command-deck.png`      | Command Deck v2                           | WI-15               | `d-hub`, `d1280-hub`, `t-hub`               |
+| `d2-market.png`            | Market table + ticket                     | WI-16               | `d-market`, `t-market`                      |
+| `d3-jobboard.png`          | Job-board table + route preview           | WI-16               | `d-jobboard`                                |
+| `f1-foundations.png`       | Type, colour roles, copy, navigation      | WI-01, WI-02, WI-05 | —                                           |
 
 Other "before" captures: `m-cargo`, `m-low-energy` (WI-01), `m-unsafe`, `d-goals`, `d-mining`, `d-pirate`, `d-transit`, `d-victory`, `d1280-victory`. Contact sheets: `img/overview-mobile-before.png`, `img/overview-desktop-before.png`, `img/storybook-elemental-sweep.png`.
 

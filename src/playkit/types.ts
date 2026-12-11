@@ -71,6 +71,7 @@ export interface Observation {
   readonly currentLocationId: string;
   readonly lastSpaceportSystemId: string;
   readonly activeRoute: readonly string[];
+  readonly savedCourse: readonly string[];
   readonly activeHop: ActiveHop | null;
   readonly selectedBodyId: string | null;
   readonly scannedBodyIds: readonly string[];

@@ -101,7 +101,6 @@ describe('INTENT_LEDGER entries', () => {
     const ids = {
       bodyId: 'sys-004',
       nodeId: 'sys-004',
-      slotId: 'slot-001',
       frontierNodeId: 'sys-009',
     };
     for (const { key, intent } of ledgerIntents()) {
@@ -156,7 +155,7 @@ describe('phase guards', () => {
     const free: GamePhase[] = ['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME'];
     expect(phasesWhereLegal('PLOT_ROUTE_NODE')).toEqual(free);
     expect(phasesWhereLegal('TAP_ROUTE_NODE')).toEqual(free);
-    expect(phasesWhereLegal('LOAD_ROUTE_SLOT')).toEqual(free);
+    expect(phasesWhereLegal('LOAD_ROUTE_SLOT', { savedCourse: ['alpha'] })).toEqual(free);
     expect(phasesWhereLegal('CHART_FRONTIER_EDGE')).toEqual(free);
     expect(phasesWhereLegal('SCAN_CURRENT_SYSTEM')).toEqual(free);
     expect(phasesWhereLegal('CLEAR_ROUTE', { activeRoute: ['alpha'] })).toEqual(free);
@@ -310,12 +309,17 @@ describe('plans use observed facts, not caller numbers', () => {
     expect(chart.plan(baseObservation(), { frontierNodeId: 'hidden' })).toEqual([]);
   });
 
-  it('route slots need a slot id', () => {
-    expect(intentOf('SAVE_ROUTE_SLOT').plan(baseObservation(), { slotId: 'a' })).toEqual([
-      { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'a' } },
+  it('route save and load act on the one saved course', () => {
+    expect(intentOf('SAVE_ROUTE_SLOT').plan(baseObservation(), {})).toEqual([
+      { type: 'SAVE_ROUTE_SLOT' },
     ]);
-    expect(intentOf('LOAD_ROUTE_SLOT').plan(baseObservation(), {})).toEqual([]);
-    expect(intentOf('LOAD_ROUTE_SLOT').plan(baseObservation(), { slotId: 'a' })).toHaveLength(1);
+    expect(intentOf('LOAD_ROUTE_SLOT').plan(baseObservation(), {})).toEqual([
+      { type: 'LOAD_ROUTE_SLOT' },
+    ]);
+    expect(intentOf('LOAD_ROUTE_SLOT').legal(baseObservation())).toBe(false);
+    expect(intentOf('LOAD_ROUTE_SLOT').legal(baseObservation({ savedCourse: ['alpha'] }))).toBe(
+      true
+    );
   });
 
   it('probe intents need a tier the ship owns and a real direction', () => {

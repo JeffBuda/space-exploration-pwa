@@ -285,8 +285,8 @@ export type GameAction =
   | { type: 'PLOT_ROUTE_NODE'; payload: { nodeId: string } }
   | { type: 'TAP_ROUTE_NODE'; payload: { nodeId: string } }
   | { type: 'CLEAR_ROUTE' }
-  | { type: 'SAVE_ROUTE_SLOT'; payload: { slotId: string } }
-  | { type: 'LOAD_ROUTE_SLOT'; payload: { slotId: string } }
+  | { type: 'SAVE_ROUTE_SLOT' }
+  | { type: 'LOAD_ROUTE_SLOT' }
   | { type: 'SCAN_CURRENT_SYSTEM' }
   | { type: 'CHART_FRONTIER_EDGE'; payload: { frontierNodeId: string } }
   | { type: 'BUY_PROBE'; payload: { tierId: ProbeTierId } }
