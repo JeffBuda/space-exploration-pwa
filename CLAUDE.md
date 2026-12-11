@@ -68,7 +68,8 @@ Whenever a prompt implies code changes (a feature, fix, UI tweak, refactor, test
 
 1. Implement the change, iterating as described in [Verification Budget](#verification-budget).
 2. When the change is complete, run `npm run verify` once locally and fix every FAIL. Do not rely on CI to find them.
-3. Commit, push, and open a **Draft** PR following the PR Workflow Instructions (including `pr-audit-handoff`, run once per PR). If a PR already exists for the branch, push to it instead.
+3. Before every `git push`, run the fast pre-push gate `npm run check:fast` plus the Vitest tests relevant to the change, and fix every failure locally. Never push a branch you know fails a sub-minute static/contract gate.
+4. Commit, push, and open a **Draft** PR following the PR Workflow Instructions (including `pr-audit-handoff`, run once per PR). If a PR already exists for the branch, push to it instead.
 
 Pure questions, explanations and read-only investigations do not trigger this.
 
@@ -95,6 +96,10 @@ Full gates, Playwright, Storybook builds, screenshots and the audit bundle are t
 
 Expected cost per PR: one `npm run verify` (plus one re-run after a batch of fixes), one audit bundle, and screenshots only for UI PRs.
 
+**Fast pre-push gate (before every push):** `npm run check:fast` runs every sub-minute static/contract gate in one command — `typecheck`, `lint`, `format:check`, `knip`, `knip:prod`, `depcruise`, `minigames:check`. Run it, plus the relevant Vitest tests, before every `git push`, and fix failures locally instead of pushing a knowingly red branch for CI to reject. `check:fast` does not replace the once-per-PR `npm run verify`.
+
+**Shared-file hygiene (`docs/CODEBASE_SNAPSHOT.md`):** regenerate the snapshot only when exported types/signatures in `src/engine/`, `src/types/`, or `src/lib/featureFlags.ts` actually changed. Never regenerate it on routine PRs: no-op timestamp/formatting churn in shared files causes needless merge conflicts and reruns across concurrent PRs. (The file is git-ignored and never committed; see `scripts/generate-snapshot.mjs`.)
+
 ## Mandatory Pre-Completion Checklist
 
 Before declaring work complete, **every agent MUST run `npm run verify` and get exit 0**. It runs these gates:
@@ -108,6 +113,8 @@ For a stacked PR, pass the base branch: `npm run verify -- --base=<branch>`.
 `knip` counts unit tests as usage; `knip:prod` (`knip.production.json`) does not, so a function that only its own test calls is flagged as dead. Delete dead code (and its tests) instead of leaving it around.
 
 - Fix all lint errors and formatting issues before finishing.
+- **Before pushing:** `npm run check:fast` passes (typecheck, lint, format:check, `knip`, `knip:prod`, `depcruise`, `minigames:check`), plus the Vitest tests relevant to the change.
+- **Snapshot:** regenerate `docs/CODEBASE_SNAPSHOT.md` only when exported types/signatures in `src/engine/`, `src/types/`, or `src/lib/featureFlags.ts` actually changed; never churn it on routine PRs.
 - **Run `npm run format:check` LAST, after every step that writes files.**
 - **New/modified lines need >= 85% unit-test coverage.** CI's `Diff Coverage (>=85%)` check runs `scripts/diff-coverage.mjs` against `origin/main` using the lcov report; add tests for the uncovered lines it lists.
 - CI/CD (`.github/workflows/ci.yml`) runs one parallel job (= one GitHub status check) per concern: `Typecheck (tsc)`, `Lint & Format`, `Dead Code & Dep Graph`, `Engine & Fuzz Tests`, `UI Component Tests`, `Diff Coverage (>=85%)`, `Production Build`, `Browser UAT & Geometry` — a failing check blocks merge.
@@ -167,9 +174,9 @@ tests/e2e/            # Playwright journeys against the built PWA
 1. **Invoke `pr-audit-handoff` once per PR, before review** — when opening the PR or handing it over for review (not after each push or fix; see Verification Budget step 4), invoke and follow the `pr-audit-handoff` skill (`.claude/skills/pr-audit-handoff/SKILL.md`, mirrored at `.agents/skills/pr-audit-handoff/SKILL.md`) before concluding the turn, and include the resulting Code Review Bundle as the last substantive section of the PR description.
 
 2. **Always create PRs as Draft** — never open a PR as "ready for review" by default. Use `gh pr create --draft` or the equivalent API call.
-   - **On successful completion of any work, always create a Draft PR** (after the pre-completion checklist passes and `pr-audit-handoff` has run). Do not stop at a local commit or ask whether to open one; if a PR for the branch already exists, push to it instead.
+   - **On successful completion of any work, always create a Draft PR** (after the pre-completion checklist passes and `pr-audit-handoff` has run), then arm auto-merge per rule 3. Do not stop at a local commit or ask whether to open one; if a PR for the branch already exists, push to it instead.
 
-3. **Never merge PRs without explicit user approval** — after all checks pass, wait for the user to say "merge" or "proceed" before merging. Do not auto-merge.
+3. **Arm auto-merge immediately; never poll CI** — right after creating the PR, arm `gh pr merge --auto --squash` (or the equivalent API call) so GitHub merges it once every required check passes, then end the turn. Never burn turns polling CI (`gh pr checks --watch`, sleep loops, repeated status reads). Do not manually merge, bypass required checks, or merge a red PR without explicit user approval; if auto-merge cannot be armed (permissions, branch protection, draft restrictions), say so in the handoff instead of polling.
 
 4. **Structure every PR description as: natural-language summary → Pull Request Explanation → Code Review Bundle (last).** After completing implementation work:
    - Open with a natural-language summary of what changed in the PR.

@@ -26,6 +26,14 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   'buy_probe',
   // `body_info` is constructed by the `info` resolver when the argument names a body.
   'body_info',
+  // Contract kinds are constructed by the contract detector, not the verb catalog.
+  'contracts_available',
+  'contracts_active',
+  'contract_info',
+  'contract_accept',
+  'contract_complete',
+  'contract_accept_check',
+  'contract_complete_check',
 ]);
 
 const READ_ONLY_IDS = [

@@ -6,7 +6,8 @@
 // actually apply, instead of one blunt "code changed" flag.
 //
 // Categories (a file can belong to several of them):
-//   - documentation    docs/**, screenshots/**, any *.md  -> lightweight path
+//   - documentation    docs/**, screenshots/**, any *.md, agent-skill trees
+//                      (.claude/**, .agents/**)             -> lightweight path
 //   - application_source  src/ that is neither a test nor a story
 //   - engine_core      non-test, non-story files under src/engine/ (a subset of
 //                      application_source); these runs also set RUN_SLOW_TESTS=1
@@ -14,6 +15,11 @@
 //                      scripts/**/*.test.mjs, src/test/**
 //   - e2e_tests        Playwright specs/helpers and playwright configs
 //   - storybook        src/stories/**, .storybook/**, *.stories.{ts,tsx}
+//   - storybook_audit  files that can change what the Storybook axe audit
+//                      renders or how it runs: src/components/**, minigame
+//                      UI, src/stories/**, src/index.css, .storybook/**,
+//                      colocated *.stories.* / *.mdx, the audit specs and
+//                      config, and the audit workflow itself
 //   - tooling_config   build/lint/TS/Vite/PWA/Storybook/CI/guard configuration,
 //                      scripts, package* files
 //
@@ -28,7 +34,12 @@
 //
 // The pure `classify(files)` export is covered by scripts/classify-changes.test.mjs.
 
-const DOCUMENTATION_GLOBS = ['docs/**', 'screenshots/**', '**/*.md'];
+// Agent-skill trees (.claude/skills/**, .agents/skills/**) are instructions
+// for coding agents, never shipped app code or runtime configuration, so a
+// skill-only PR takes the same lightweight path as a docs-only PR. Listed
+// explicitly (not just via *.md) so a non-Markdown skill asset cannot fall
+// through to the conservative application_source default below.
+const DOCUMENTATION_GLOBS = ['docs/**', 'screenshots/**', '**/*.md', '.claude/**', '.agents/**'];
 
 const UNIT_TEST_GLOBS = [
   'src/**/*.test.ts',
@@ -44,6 +55,25 @@ const STORYBOOK_GLOBS = [
   '.storybook/**',
   'src/**/*.stories.ts',
   'src/**/*.stories.tsx',
+];
+
+const STORYBOOK_AUDIT_GLOBS = [
+  'src/components/**',
+  'src/minigames/*/ui/**',
+  'src/stories/**',
+  'src/index.css',
+  'src/**/*.stories.js',
+  'src/**/*.stories.jsx',
+  'src/**/*.stories.mjs',
+  'src/**/*.stories.ts',
+  'src/**/*.stories.tsx',
+  'src/**/*.mdx',
+  '.storybook/**',
+  'tests/e2e/accessibility.spec.ts',
+  'tests/e2e/elemental-ui.spec.ts',
+  'tests/e2e/minigame-sandbox.spec.ts',
+  'playwright.storybook.config.ts',
+  '.github/workflows/storybook-audit.yml',
 ];
 
 const TOOLING_CONFIG_GLOBS = [
@@ -75,6 +105,7 @@ export const CATEGORY_NAMES = [
   'unit_tests',
   'e2e_tests',
   'storybook',
+  'storybook_audit',
   'tooling_config',
   'documentation',
   'any_code',
@@ -119,6 +150,7 @@ const compiled = new Map([
   ['unit_tests', UNIT_TEST_GLOBS.map(globToRegex)],
   ['e2e_tests', E2E_TEST_GLOBS.map(globToRegex)],
   ['storybook', STORYBOOK_GLOBS.map(globToRegex)],
+  ['storybook_audit', STORYBOOK_AUDIT_GLOBS.map(globToRegex)],
   ['tooling_config', TOOLING_CONFIG_GLOBS.map(globToRegex)],
 ]);
 
@@ -137,6 +169,7 @@ export function classify(files) {
     unit_tests: false,
     e2e_tests: false,
     storybook: false,
+    storybook_audit: false,
     tooling_config: false,
     documentation: false,
   };
@@ -147,6 +180,7 @@ export function classify(files) {
     'unit_tests',
     'e2e_tests',
     'storybook',
+    'storybook_audit',
     'tooling_config',
   ];
 
@@ -155,6 +189,8 @@ export function classify(files) {
     if (!file) continue;
 
     const matched = new Set(GLOB_CATEGORIES.filter((c) => matchesAny(file, compiled.get(c))));
+    // A unit test under a UI folder cannot change what the audit renders.
+    if (matched.has('unit_tests')) matched.delete('storybook_audit');
     for (const category of matched) flags[category] = true;
 
     // src/ that is neither a test nor a story is application source. An
@@ -178,6 +214,7 @@ export function classify(files) {
       flags.unit_tests ||
       flags.e2e_tests ||
       flags.storybook ||
+      flags.storybook_audit ||
       flags.tooling_config,
   };
 }

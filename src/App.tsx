@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useAppViewportHeight } from '@/hooks/useAppViewportHeight';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
 import { useWallClockMs } from '@/hooks/useWallClockMs';
 import { useRouteHandlers } from '@/hooks/useRouteHandlers';
@@ -22,10 +23,14 @@ import { renderInstallGate, renderStarTravel, renderShellScreen } from '@/app/re
 import { renderWelcomeBackPanel } from '@/app/renderWelcomeBack';
 import { renderDiscoveryReveal } from '@/app/renderDiscoveryReveal';
 import { useContractsShell } from '@/app/useContractsShell';
+import { contractSuggestions } from '@/lib/copilotContractPlanner';
 
 // ── Root shell router ────────────────────────────────────────────────────────
 
 export const App = () => {
+  // Sizes the shell from the live viewport height; iOS can leave `100dvh` stuck
+  // short after the keyboard closes (see useAppViewportHeight).
+  useAppViewportHeight();
   const {
     state,
     dispatch,
@@ -133,7 +138,11 @@ export const App = () => {
     contractAlerts,
     onDismissContractAlert,
     unreadLogAlerts,
-    chat: { ...copilot, onViewOnMap: openStarChart },
+    chat: {
+      ...copilot,
+      onViewOnMap: openStarChart,
+      quickCommands: ['status', 'where', 'cargo', 'help', ...contractSuggestions(state)],
+    },
   };
 
   const summary = computeRouteSummary(

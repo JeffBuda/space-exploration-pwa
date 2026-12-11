@@ -6,11 +6,16 @@
  */
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import {
+  liveContractList,
+  rememberContractClarification,
+  rememberContractList,
   rememberEntities,
   rememberOptions,
   rememberTurn,
   type ConversationOption,
 } from './copilotConversation';
+import { displayedContractIds } from './copilotContractPlanner';
+import type { ContractClarificationDraft } from './copilotContractIntents';
 import { extractCopilotEntities } from './copilotEntityExtractor';
 import { turnFor } from './copilotReadOnly';
 import type {
@@ -135,17 +140,53 @@ export function replyWith(
   return { ...posted, context: rememberTurn(posted.context, turnFor(command, text)) };
 }
 
+/** What a parse decided about contracts: the command shown and any pick still owed. */
+export interface ParsedContractMemory {
+  readonly command: CopilotCommand | null;
+  readonly clarification?: ContractClarificationDraft;
+}
+
 /** Remember the entities a line named, and the options of any name it could not settle. */
 export function rememberParse(
   session: CopilotSession,
   text: string,
   options: readonly ConversationOption[],
-  state: GameState
+  state: GameState,
+  parsed?: ParsedContractMemory
 ): CopilotSession {
   const entities = rememberEntities(
     session.context,
     extractCopilotEntities(text, state).entities,
     state
   );
-  return { ...session, context: rememberOptions(entities, options, state) };
+  let context = rememberOptions(entities, options, state);
+  if (parsed === undefined) return { ...session, context };
+  context =
+    parsed.clarification === undefined
+      ? { ...context, contractClarification: null }
+      : rememberContractClarification(context, parsed.clarification, state);
+  const listed =
+    parsed.command?.kind === 'contracts_available' || parsed.command?.kind === 'contracts_active'
+      ? parsed.command
+      : null;
+  const shown = listed === null ? null : displayedContractIds(listed, state);
+  if (shown !== null && parsed.command !== null) {
+    const previous = liveContractList(session.context, state);
+    context = rememberContractList(
+      context,
+      parsed.command.kind === 'contracts_available'
+        ? {
+            availableIds: shown,
+            activeIds: previous?.activeIds ?? [],
+            lastKind: 'available',
+          }
+        : {
+            availableIds: previous?.availableIds ?? [],
+            activeIds: shown,
+            lastKind: 'active',
+          },
+      state
+    );
+  }
+  return { ...session, context };
 }

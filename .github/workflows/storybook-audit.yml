@@ -1,16 +1,19 @@
 name: Storybook & Accessibility Audit
 
 on:
-  # No path filter on pull_request: this check is required on every PR, so it
-  # must always report. (Path-filtered runs never report and would block merges.)
-  # Stacked PRs (e.g. w*/** branches) target the branch below them, not main.
+  # No `paths:` filter on pull_request or push: this workflow's job is a
+  # required status check ("Storybook + Accessibility (axe-core) Audit"), and
+  # a path-filtered workflow never reports on non-matching runs, leaving the
+  # check pending forever and blocking merges. Instead the job always
+  # reports: the classify step below (scripts/classify-changes.mjs,
+  # `storybook_audit` output) gates every heavy step, so a PR that touches no
+  # UI/Storybook/style files finishes green in seconds without installing
+  # browsers or running the audit. Stacked PRs (e.g. w*/** branches) target
+  # the branch below them, so the PR diff is taken against github.base_ref.
+  # Schedule and workflow_dispatch always run the full audit.
   pull_request:
   push:
     branches: [main]
-    paths:
-      - 'src/components/**'
-      - '!src/components/**/*.test.tsx'
-      - 'src/stories/**'
   schedule:
     - cron: '0 2 * * *' # nightly
   workflow_dispatch:
@@ -29,49 +32,71 @@ jobs:
           fetch-depth: 0
 
       # Classify changed files with the shared classifier (scripts/classify-changes.mjs).
-      # Docs-only PRs (only docs/**, screenshots/**, *.md) skip the heavy steps but the
-      # job still completes with success so the required check is satisfied.
-      # src/stories/ and .storybook/ changes classify as storybook and always run this
-      # audit — Storybook changes never silently skip the checks that build or exercise
-      # Storybook. Test/config/tooling changes classify as code and run it too.
+      # PRs diff against their base branch; pushes to main diff against the
+      # previous commit (github.event.before). Schedule/dispatch have no diff
+      # and fall through to the fail-open defaults: when classification is
+      # impossible the audit runs rather than silently skipping.
       - name: Classify changed files
         id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_REF: ${{ github.base_ref }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
-          BASE_REF="${{ github.base_ref || 'main' }}"
-          git fetch --no-tags --depth=1 origin "$BASE_REF" || true
-          changed="$(git diff --name-only "$(git merge-base HEAD FETCH_HEAD 2>/dev/null || echo FETCH_HEAD)" HEAD 2>/dev/null || true)"
+          changed=""
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags --depth=1 origin "$PR_BASE_REF" || true
+            changed="$(git diff --name-only "$(git merge-base HEAD FETCH_HEAD 2>/dev/null || echo FETCH_HEAD)" HEAD 2>/dev/null || true)"
+          elif [ "$EVENT_NAME" = "push" ] && [ -n "$PUSH_BEFORE_SHA" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            changed="$(git diff --name-only "$PUSH_BEFORE_SHA" HEAD 2>/dev/null || true)"
+          fi
           if [ -n "$changed" ]; then
             printf '%s\n' "$changed" | node scripts/classify-changes.mjs >> "$GITHUB_OUTPUT"
           else
-            echo "any_code=true" >> "$GITHUB_OUTPUT"
+            echo "application_source=false" >> "$GITHUB_OUTPUT"
+            echo "engine_core=false" >> "$GITHUB_OUTPUT"
+            echo "unit_tests=false" >> "$GITHUB_OUTPUT"
+            echo "e2e_tests=false" >> "$GITHUB_OUTPUT"
+            echo "storybook=false" >> "$GITHUB_OUTPUT"
+            echo "storybook_audit=true" >> "$GITHUB_OUTPUT"
+            echo "tooling_config=false" >> "$GITHUB_OUTPUT"
             echo "documentation=false" >> "$GITHUB_OUTPUT"
+            echo "any_code=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Setup Node
-        if: steps.classify.outputs.any_code == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
+      # The heavy steps run only when the audit applies: UI/Storybook/style
+      # files changed (PR or push to main), or an event that always runs it
+      # (schedule, workflow_dispatch, fail-open classification above).
+      - name: Decide whether the audit applies
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          STORYBOOK_AUDIT: ${{ steps.classify.outputs.storybook_audit }}
+        run: |
+          if [ "$EVENT_NAME" = "schedule" ] || [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$STORYBOOK_AUDIT" = "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "Storybook audit will run (event=$EVENT_NAME, storybook_audit=$STORYBOOK_AUDIT)."
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No UI/Storybook/style files changed; skipping the Storybook audit (event=$EVENT_NAME)."
+          fi
 
-      - name: Install dependencies
-        if: steps.classify.outputs.any_code == 'true'
-        run: npm ci --ignore-scripts
+      - name: Setup Node & install dependencies
+        if: steps.gate.outputs.run == 'true'
+        uses: ./.github/actions/setup-node-deps
 
-      - name: Build Vite app (needed by preview webServer)
-        if: steps.classify.outputs.any_code == 'true'
-        run: npm run build
-
-      - name: Build Storybook (needed for the storybook-audit webServer)
-        if: steps.classify.outputs.any_code == 'true'
-        run: npm run build-storybook
-
+      # No `npm run build` / `npm run build-storybook` here: the audit's
+      # webServer (playwright.storybook.config.ts) serves the Storybook dev
+      # server, which compiles the stories itself, so pre-built output was
+      # never consumed by these tests. Production builds stay owned by CI's
+      # Production Build job, which runs `build` + `build-storybook` — this
+      # workflow no longer builds Storybook a second time on the same PR.
       - name: Install Playwright browsers
-        if: steps.classify.outputs.any_code == 'true'
+        if: steps.gate.outputs.run == 'true'
         run: npx playwright install --with-deps chromium webkit
 
       - name: Run storybook accessibility + elemental UI audit
-        if: steps.classify.outputs.any_code == 'true'
+        if: steps.gate.outputs.run == 'true'
         run: |
           echo "=== Starting Storybook audit ==="
           npx playwright test --config=playwright.storybook.config.ts --reporter=list

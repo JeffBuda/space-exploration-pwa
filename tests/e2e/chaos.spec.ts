@@ -192,8 +192,10 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
       document.dispatchEvent(new Event('visibilitychange'));
     });
 
-    // The useCentralizedTick hook should reconcile the ~60s elapsed
-    await page.waitForTimeout(500); // Let the tick reconcile
+    // The useCentralizedTick hook should reconcile the ~60s elapsed; poll the
+    // HUD instead of sleeping a fixed interval (energy only moves once the
+    // tick has run).
+    await expect.poll(async () => hudNumber(page, 'hud-energy')).toBeGreaterThanOrEqual(95);
 
     const energy = await hudNumber(page, 'hud-energy');
 
@@ -248,8 +250,9 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
       document.dispatchEvent(new Event('visibilitychange'));
     });
 
-    // The useCentralizedTick hook should reconcile the ~120s elapsed
-    await page.waitForTimeout(500);
+    // The useCentralizedTick hook should reconcile the ~120s elapsed; poll
+    // the HUD until it reflects the reconciled state instead of sleeping.
+    await expect.poll(async () => hudNumber(page, 'hud-energy')).toBeGreaterThanOrEqual(19);
 
     // Check cargo by reading HUD cargo area (if available) or just verify mining progressed
     // The mining progress should have advanced - verify by checking the progress bar or energy

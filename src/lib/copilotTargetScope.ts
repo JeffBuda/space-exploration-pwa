@@ -6,6 +6,16 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import { ELEMENTS } from '@/lib/elements';
 import { lookup } from '@/lib/records';
 import { matchTarget, type MatchCandidate, type MatchResult } from './copilotMatch';
+import { ARGUMENT_NOISE } from './copilotVocabulary';
+
+/**
+ * The target words of an argument list. With `keepIfEmpty`, a list made only of noise words
+ * is kept as typed, so the symbols `In` and `At` still resolve to Indium and Astatine.
+ */
+export function targetText(args: readonly string[], keepIfEmpty = false): string {
+  const kept = args.filter((token) => !ARGUMENT_NOISE.has(token));
+  return (kept.length === 0 && keepIfEmpty ? args : kept).join(' ');
+}
 
 /**
  * Systems the player may know: only `revealedNodeIds`. Unrevealed systems are never a

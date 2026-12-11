@@ -7,6 +7,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { seedGameRun } from './helpers/seedIndexedDb';
+import { settleLayout } from './helpers/settle';
 import { PHASE_SCENARIOS } from './helpers/phaseScenarios';
 
 const VIEWPORT = { width: 1280, height: 720 } as const;
@@ -30,7 +31,7 @@ for (const scenario of PHASE_SCENARIOS) {
   test(`${scenario.name} fits 1280x720 and is accessible`, async ({ page }) => {
     await seedGameRun(page, { state: scenario.state, lastTimestampMs: Date.now() });
     await expect(page.getByTestId('docked-console')).toBeVisible();
-    await page.waitForTimeout(500);
+    await settleLayout(page);
 
     const consoleBox = await page.getByTestId('docked-console').boundingBox();
     expect(consoleBox).not.toBeNull();

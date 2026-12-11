@@ -51,7 +51,8 @@ describe('evaluateBudget', () => {
   });
 
   it('fails when the entry chunk grows past its ceiling', () => {
-    expect(evaluateBudget([asset('index-a.js', 260)], precached).passed).toBe(false);
+    const overCeiling = THRESHOLDS.entryGzippedMax / KB + 1;
+    expect(evaluateBudget([asset('index-a.js', overCeiling)], precached).passed).toBe(false);
   });
 
   it('fails when a chunk is not precached, so a lazy game would not load offline', () => {

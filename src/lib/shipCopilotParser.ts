@@ -18,33 +18,34 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import { matchTarget, type MatchCandidate, type MatchResult } from './copilotMatch';
 import { isReferencePhrase, UNCLEAR_REFERENCE_TEXT } from './copilotFallbacks';
+import {
+  contractProposalFor,
+  protectContractTitles,
+  type ContractListOrder,
+} from './copilotContractIntents';
 import { planCopilotCommand } from './copilotPlanner';
-import type { CopilotCommand, OnboardingCommand } from './copilotTypes';
+import type { CopilotCommand, OnboardingCommand, ParsedCopilotProposal } from './copilotTypes';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
-import { extractCopilotEntities, type ExtractedEntity } from './copilotEntityExtractor';
-import { intentOfId } from './copilotIntentCatalog';
-import {
-  classifyCopilotIntent,
-  isHesitantSpeechAct,
-  type IntentClassification,
-} from './copilotIntentClassifier';
+import { extractCopilotEntities } from './copilotEntityExtractor';
+import { classifyCopilotIntent, isHesitantSpeechAct } from './copilotIntentClassifier';
 import { normalizeCopilotInput } from './copilotNormalization';
-import {
-  optionsForMention,
-  type ConversationOption,
-  type MentionChoice,
-  type ReferableType,
-} from './copilotConversation';
+import { optionsForMention, type MentionChoice, type ReferableType } from './copilotConversation';
 import {
   bodyCandidates,
   elementCandidates,
   listNames,
   systemCandidates,
+  targetText,
 } from './copilotTargetScope';
 import { resolveBodyInfo, resolveNamedBody } from './copilotBodyResolution';
-import { chooseVerb, verbHits, type VerbHit, type VerbKind } from './copilotVerbSelection';
 import {
-  ARGUMENT_NOISE,
+  chooseVerb,
+  selectedKindOf,
+  verbHits,
+  type VerbHit,
+  type VerbKind,
+} from './copilotVerbSelection';
+import {
   CANCEL_WORDS,
   CONFIRM_WORDS,
   DIRECTION_WORDS,
@@ -57,23 +58,7 @@ import {
   WAIT_UNIT_SECONDS,
 } from './copilotVocabulary';
 
-/** A recognized command (or a recognized verb whose argument failed) awaiting confirmation. */
-export interface ParsedCopilotProposal {
-  /** The resolved command; null when the verb was found but its target could not be resolved. */
-  readonly command: CopilotCommand | null;
-  /** The clause of the input the command was found in. */
-  readonly clause: string;
-  /** Human-readable interpretation the player is asked to confirm. Empty when `command` is null. */
-  readonly summary: string;
-  /** Why the command cannot run right now (unknown target, wrong phase, not enough Energy…). */
-  readonly rejection: string | null;
-  /** Lightweight auto-correction note when a typo was matched to a known name, else null. */
-  readonly note: string | null;
-  /** Entities extracted from the clause, independent of where the verb sits. */
-  readonly entities: readonly ExtractedEntity[];
-  /** The choices of a name that matched several targets, each one re-running this clause. */
-  readonly options: readonly ConversationOption[];
-}
+export type { ParsedCopilotProposal };
 
 /** A name that matched several targets: the query, and the targets it could mean. */
 interface Ambiguity {
@@ -104,20 +89,6 @@ function tokenize(clause: string): string[] {
   return stripPhrases(text)
     .split(/\s+/)
     .filter((token) => token.length > 0 && !NOISE_TOKENS.has(token));
-}
-
-function selectedKindOf(classification: IntentClassification): VerbKind | null {
-  if (classification.selected === null) return null;
-  return intentOfId(classification.selected.intentId)?.commandKind ?? null;
-}
-
-/**
- * The target words of an argument list. With `keepIfEmpty`, a list made only of noise words
- * is kept as typed, so the symbols `In` and `At` still resolve to Indium and Astatine.
- */
-function targetText(args: readonly string[], keepIfEmpty = false): string {
-  const kept = args.filter((token) => !ARGUMENT_NOISE.has(token));
-  return (kept.length === 0 && keepIfEmpty ? args : kept).join(' ');
 }
 
 // ── Argument resolution ──────────────────────────────────────────────────────
@@ -382,7 +353,13 @@ function refusalProposal(clause: string, reply: string, state: GameState): Parse
 }
 
 /** Classify one clause and build its proposal. `null` when the clause holds no usable verb. */
-function parseClause(clause: string, state: GameState): ParsedCopilotProposal | null {
+function parseClause(
+  clause: string,
+  state: GameState,
+  order: ContractListOrder | null
+): ParsedCopilotProposal | null {
+  const contract = contractProposalFor(clause, state, order);
+  if (contract) return contract;
   const tokens = tokenize(clause);
   const hits = verbHits(tokens);
   if (hits.length === 0) return null;
@@ -404,11 +381,16 @@ function parseClause(clause: string, state: GameState): ParsedCopilotProposal | 
  * Parse free text into a confirmable proposal. Returns `null` when no clause holds a
  * known command verb or onboarding question. Pure: never touches `state`.
  */
-export function parseCopilotCommand(input: string, state: GameState): ParsedCopilotProposal | null {
-  for (const clause of input.split(SENTENCE_SPLIT)) {
+export function parseCopilotCommand(
+  input: string,
+  state: GameState,
+  contractOrder: ContractListOrder | null = null
+): ParsedCopilotProposal | null {
+  const titled = protectContractTitles(input);
+  for (const clause of titled.split(SENTENCE_SPLIT)) {
     const onboarding = detectOnboardingCommand(clause);
     if (onboarding) return onboardingProposal(clause.trim(), onboarding, state);
-    const proposal = parseClause(clause, state);
+    const proposal = parseClause(clause, state, contractOrder);
     if (proposal) return proposal;
   }
   return null;

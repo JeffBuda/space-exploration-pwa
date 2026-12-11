@@ -12,14 +12,15 @@ import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { formatCredits, formatDuration, getElementBySymbol } from '@/lib/game';
 import { getPortMarket } from '@/lib/market';
 import { PROBE_SPECS, formatProbeLaunch, getLaunchError } from '@/lib/probeView';
-import { actionPlan, blockedPlan, phaseLabel, plural, systemNameOf } from './copilotPlanSupport';
 import {
-  DOCKED_PHASES,
-  planBack,
-  planContinueAfterPirateLoss,
-  planStart,
-  planUndock,
-} from './copilotPhasePlanner';
+  SPACEPORT_PHASES,
+  actionPlan,
+  blockedPlan,
+  phaseLabel,
+  plural,
+  systemNameOf,
+} from './copilotPlanSupport';
+import { planPhaseCommand } from './copilotPhasePlanner';
 import { planMinigameAssist } from './copilotMinigamePlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import { planWait } from './copilotTimePlanner';
@@ -137,7 +138,7 @@ function bodyElsewhereText(state: GameState, bodyId: string): string {
 function planOrbit(state: GameState, bodyId: string): CopilotPlan {
   const body = bodiesHere(state).find((candidate) => candidate.id === bodyId);
   const intent = `Fly to orbit ${body?.name ?? bodyId}`;
-  const docked = DOCKED_PHASES.has(state.gamePhase);
+  const docked = SPACEPORT_PHASES.has(state.gamePhase);
   if (state.gamePhase !== 'STAR_SYSTEM_HUB' && !docked) {
     return blockedPlan(
       intent,
@@ -368,13 +369,10 @@ export function planFlightCommand(command: FlightCommand, state: GameState): Cop
     case 'probe':
       return planProbe(state, command);
     case 'start':
-      return planStart(state);
     case 'undock':
-      return planUndock(state);
     case 'back':
-      return planBack(state);
     case 'continue':
-      return planContinueAfterPirateLoss(state);
+      return planPhaseCommand(command.kind, state);
     case 'wait':
       return planWait(state, command.seconds);
     case 'roll':
