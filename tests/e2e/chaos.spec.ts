@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { hudNumber } from './helpers/hud';
+import { playScanToWin } from './helpers/scanMinigame';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { buildSeedState, getSafeSolBody, getFirstNeighborId } from './helpers/universe';
 import { getElementBySymbol } from '../../src/lib/game';
@@ -79,21 +80,11 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY)', () =>
     });
     await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
 
-    const scanComplete = page.getByText('Minable Elements');
-
-    // Accept the scan offer, then tap Scan in the minigame until it resolves. The sim
-    // ignores a scan that lands inside its gap (at most 5 steps at 60 Hz ≈ 83 ms), so
-    // space the taps just past it: every tap counts and 18 scans fit the 10 s clock.
-    await page.getByRole('button', { name: `Scan ${body.name}`, exact: true }).click();
-    const scanButton = page.getByRole('button', { name: 'Scan', exact: true });
-    await expect(scanButton).toBeVisible({ timeout: 10000 });
-    for (let i = 0; i < 40 && !(await scanComplete.isVisible()); i++) {
-      await scanButton.dispatchEvent('click');
-      await page.waitForTimeout(100);
-    }
+    // Accept the scan offer and tap through the minigame until the body is scanned.
+    await playScanToWin(page, body.name);
 
     // Should complete scan and show "Minable Elements"
-    await expect(scanComplete).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('Minable Elements')).toBeVisible({ timeout: 5000 });
 
     // No double-skipped phases or stuck state
     await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
