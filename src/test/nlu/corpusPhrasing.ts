@@ -1,4 +1,13 @@
-import { command, conditional, entity, group, negation, question, suggestion } from './nluRows';
+import {
+  command,
+  conditional,
+  effect,
+  entity,
+  group,
+  negation,
+  question,
+  suggestion,
+} from './nluRows';
 
 /** Speech acts that must never change the game, and the quantities that often sit beside them. */
 export const PHRASING_CORPUS = [
@@ -32,6 +41,89 @@ export const PHRASING_CORPUS = [
     }),
     question('Is it worth it to scan Tesla?', { outcome: 'none' }),
     question('Can I take off yet?', { outcome: 'none', scenario: 'landed' }),
+    command('Can you mine iron?', 'mine_element', { scenario: 'landed', outcome: 'none' }),
+    question('What can I mine here?', { scenario: 'landed', outcome: 'none' }),
+    question("What's at Sol?", {
+      commandKind: 'info',
+      outcome: 'none',
+      replyIncludes: 'Telemetry for Sol',
+    }),
+    question("What's in Kepler-186?", {
+      commandKind: 'info',
+      outcome: 'none',
+      replyIncludes: 'Kepler-186',
+    }),
+    question("What's at Luna?", {
+      commandKind: 'body_info',
+      outcome: 'none',
+      replyIncludes: 'Luna is a moon in Sol',
+    }),
+    question('What planets are here?', {
+      commandKind: 'inspect',
+      outcome: 'none',
+      replyIncludes: 'has 2 bodies',
+    }),
+    question('Is there a space base here?', {
+      commandKind: 'inspect',
+      outcome: 'none',
+      replyIncludes: 'space base',
+    }),
+    question('Is there a space base at Kepler-186?', {
+      commandKind: 'inspect',
+      outcome: 'none',
+      replyIncludes: 'No space base',
+    }),
+    question('What contracts are available here?', {
+      commandKind: 'contracts_available',
+      outcome: 'none',
+    }),
+    question('What contracts are available at Kepler-186?', {
+      commandKind: 'inspect',
+      outcome: 'none',
+      replyIncludes: 'No space base at Kepler-186',
+    }),
+    question('What elements are for sale?', {
+      commandKind: 'inspect',
+      outcome: 'none',
+      replyIncludes: 'market quotes',
+    }),
+    question("What's in my cargo hold?", { commandKind: 'cargo', outcome: 'none' }),
+    effect('Probe status', {
+      commandKind: 'probes',
+      outcome: 'none',
+      scenario: 'probes-flying',
+      replyIncludes: 'Ask about one by number',
+    }),
+    effect('Status of probe 2', {
+      commandKind: 'probe_detail',
+      outcome: 'none',
+      scenario: 'probes-flying',
+      replyIncludes: 'Probe 2 is in flight',
+    }),
+    question('What has probe 2 found?', {
+      commandKind: 'probe_detail',
+      outcome: 'none',
+      scenario: 'probes-flying',
+      replyIncludes: 'has not reached a system yet',
+    }),
+    question('Where has this probe been?', {
+      commandKind: 'probe_detail',
+      outcome: 'none',
+      scenario: 'probes-flying',
+      replyIncludes: 'Which probe?',
+    }),
+    question('How much fuel does probe 1 have left?', {
+      commandKind: 'probe_detail',
+      outcome: 'none',
+      scenario: 'probes-flying',
+      replyIncludes: '10 of 10 LY',
+    }),
+    question('What has probe 9 found?', {
+      commandKind: 'probe_detail',
+      outcome: 'none',
+      scenario: 'probes-flying',
+      replyIncludes: 'There is no probe 9 in flight',
+    }),
   ]),
   ...group('suggestion_advisory', 'hub-sol', [
     suggestion('Maybe we should scan.', { outcome: 'none', scenario: 'hub-unscanned' }),
@@ -134,6 +226,7 @@ export const PHRASING_CORPUS = [
       outcome: 'none',
       scenario: 'in-transit',
     }),
+    conditional('If iron is available, mine it.', { scenario: 'landed', outcome: 'none' }),
   ]),
   ...group('quantity_unit', 'market', [
     command('Buy 3 iron.', 'buy_resource', {

@@ -30,6 +30,30 @@ export type InfoCommand =
     }
   | { readonly kind: 'body_info'; readonly bodyId: string };
 
+/** The part of a system the player asks about: its planets, its space base, its jobs or its market. */
+export type InspectAspect = 'planets' | 'base' | 'contracts' | 'market';
+
+/** Read-only inspection of one aspect of a charted system. */
+export interface InspectCommand {
+  readonly kind: 'inspect';
+  readonly systemId: string;
+  readonly aspect: InspectAspect;
+}
+
+/** The part of one flying probe the player asks about. */
+export type ProbeAspect = 'status' | 'findings' | 'route' | 'range';
+
+/**
+ * Read-only drill-down into one flying probe. `index` is 1-based in flight order (the order of
+ * `GameState.activeProbes`, the numbers the probe summary shows). `null` is "this probe", which
+ * the planner resolves against the probes in flight.
+ */
+export interface ProbeDetailCommand {
+  readonly kind: 'probe_detail';
+  readonly index: number | null;
+  readonly aspect: ProbeAspect;
+}
+
 /** Phase-aware gameplay commands. */
 export type FlightCommand =
   | {
@@ -174,7 +198,13 @@ export interface ContractClarificationDraft {
 
 /** A fully resolved command: every target is already an id/symbol in scope. */
 export type CopilotCommand =
-  RouteCommand | InfoCommand | FlightCommand | OnboardingCommand | ContractCommand;
+  | RouteCommand
+  | InfoCommand
+  | InspectCommand
+  | ProbeDetailCommand
+  | FlightCommand
+  | OnboardingCommand
+  | ContractCommand;
 
 /** A labelled row of a telemetry card. */
 export interface CopilotCardRow {
@@ -243,6 +273,14 @@ export interface EntityExtractionResult {
     readonly rawText: string;
     readonly candidateIds: readonly string[];
   }[];
+  /** Targets joined by "or" that the player must choose between. */
+  readonly choices: readonly TargetChoice[];
+}
+
+/** Two targets joined by "or" ("Tesla or Kepler-186"): the player must say which one. */
+export interface TargetChoice {
+  readonly first: string;
+  readonly second: string;
 }
 
 /** A recognized command (or a recognized verb whose argument failed) awaiting confirmation. */
@@ -302,6 +340,8 @@ export interface CopilotSession {
   readonly pending: PendingProposal | null;
   /** What follow-up references may point at. The pending proposal is read from `pending`. */
   readonly context: ConversationContext;
+  /** False once the player says "disable confirmation": no order asks "Proceed?". */
+  readonly confirmations: boolean;
 }
 
 /** Entity kinds a follow-up can point at. Quantities, directions and probe tiers never are. */

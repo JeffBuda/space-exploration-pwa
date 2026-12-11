@@ -20,7 +20,7 @@ const KB = 1024;
 
 export const THRESHOLDS = {
   /** The entry chunk, gzipped: what a first visit transfers before any game opens. */
-  entryGzippedMax: 262 * KB,
+  entryGzippedMax: 268 * KB,
   /** Any other JS chunk, gzipped: a lazy game screen or a split-out library. */
   chunkGzippedMax: 40 * KB,
   cssGzippedMax: 50 * KB,

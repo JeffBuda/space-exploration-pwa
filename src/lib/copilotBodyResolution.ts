@@ -5,8 +5,8 @@
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { MentionChoice } from './copilotConversation';
-import { isReferencePhrase, UNCLEAR_REFERENCE_TEXT } from './copilotFallbacks';
-import { bodyCandidates, listNames, matchInScopes } from './copilotTargetScope';
+import { BODY_LABELS, interpretMatch } from './copilotTargetReply';
+import { bodyCandidates, matchInScopes } from './copilotTargetScope';
 
 /** How a body name resolved: one body, several bodies, or none (with the reply for none). */
 export type NamedBody =
@@ -28,25 +28,23 @@ export function resolveNamedBody(query: string, state: GameState): NamedBody {
   );
   const everyone = [...here, ...elsewhere];
   const nameOf = (id: string) => everyone.find((c) => c.value === id)?.keys[1] ?? id;
-  const result = matchInScopes(query, [here, elsewhere]);
-  if (result.status === 'match') {
-    const note =
-      result.via === 'typo' ? `I took “${query}” to mean ${nameOf(result.value)}.` : null;
-    return { status: 'match', bodyId: result.value, note };
-  }
-  if (result.status === 'ambiguous') {
-    const names = result.values.map(nameOf);
+  const target = interpretMatch(
+    query,
+    matchInScopes(query, [here, elsewhere]),
+    BODY_LABELS,
+    here.map((c) => nameOf(c.value)),
+    nameOf
+  );
+  if (!('error' in target)) return { status: 'match', bodyId: target.value, note: target.note };
+  if (target.ambiguity) {
     return {
       status: 'ambiguous',
-      error: `“${query}” matches several known bodies: ${listNames(names)}. Which one?`,
-      query,
-      choices: result.values.map((id) => ({ id, label: nameOf(id), type: 'body' as const })),
+      error: target.error,
+      query: target.ambiguity.query,
+      choices: target.ambiguity.choices,
     };
   }
-  const missing = isReferencePhrase(query)
-    ? UNCLEAR_REFERENCE_TEXT
-    : `I couldn't find a known body matching “${query}”. Bodies here: ${listNames(here.map((c) => nameOf(c.value)))}.`;
-  return { status: 'none', missing };
+  return { status: 'none', missing: target.error };
 }
 
 /** A `body_info` command resolved from a name, or the failure to show instead. */

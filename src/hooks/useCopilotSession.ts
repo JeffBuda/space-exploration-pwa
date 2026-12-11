@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { GameDispatch, GameState } from '@/engine/gameStateMachine.types';
 import {
   EMPTY_COPILOT_SESSION,
@@ -12,10 +12,14 @@ import {
   type CopilotStep,
 } from '@/lib/copilotSession';
 import { copilotLogFileName } from '@/lib/copilotInfoPlanner';
+import { createCopilotPrefsStore } from '@/lib/copilotPrefsStore';
 import { downloadTextFile } from '@/lib/downloadFile';
 import { copyTextToClipboard } from '@/lib/logStorage';
+import { noop } from '@/lib/noop';
 import { secureRandomUnit } from '@/lib/secureRandom';
 import { COPILOT_ADVISOR } from '@/starbot';
+
+const prefsStore = createCopilotPrefsStore();
 
 const COPY_SUCCESS = 'Conversation copied to the clipboard.';
 const COPY_FAILURE =
@@ -43,6 +47,8 @@ export interface CopilotChatView {
  * Binds the pure Co-Pilot session to React: the history lives in ephemeral state (it
  * survives tab switches, never a reload) and is cleared when the run's seed changes
  * (`RESET_NEW_RUN`, importing a save). Confirmed commands are dispatched as engine actions.
+ * The "disable confirmation" switch is the one setting that outlives both: it is read from
+ * the chat's own IndexedDB on mount, kept across a new run, and saved when the player flips it.
  */
 export function useCopilotSession(state: GameState, dispatch: GameDispatch): CopilotChatView {
   const [session, setSession] = useState<CopilotSession>(EMPTY_COPILOT_SESSION);
@@ -50,9 +56,18 @@ export function useCopilotSession(state: GameState, dispatch: GameDispatch): Cop
   const [seed, setSeed] = useState(state.originalSeed);
   if (seed !== state.originalSeed) {
     setSeed(state.originalSeed);
-    setSession(EMPTY_COPILOT_SESSION);
+    setSession((current) => ({ ...EMPTY_COPILOT_SESSION, confirmations: current.confirmations }));
     setCopyFallbackText(null);
   }
+
+  useEffect(() => {
+    void prefsStore
+      .readConfirmations()
+      .then((confirmations) => {
+        setSession((current) => ({ ...current, confirmations }));
+      })
+      .catch(noop);
+  }, []);
 
   const reportCopyOutcome = (transcript: string, copied: boolean): void => {
     setSession((current) =>
@@ -86,6 +101,9 @@ export function useCopilotSession(state: GameState, dispatch: GameDispatch): Cop
   // Effects run inside the tap handler so the clipboard write keeps its user gesture (iOS).
   const run = (step: CopilotStep): void => {
     setSession(step.session);
+    if (step.session.confirmations !== session.confirmations) {
+      void prefsStore.saveConfirmations(step.session.confirmations).catch(noop);
+    }
     step.actions.forEach(dispatch);
     runEffect(step);
   };

@@ -8,7 +8,13 @@
 import { lookup } from '@/lib/records';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import { ELEMENTS } from '@/lib/elements';
-import { phaseLabel, plural, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
+import {
+  phaseLabel,
+  plural,
+  readOnlyPlan,
+  selectedBodyOf,
+  systemNameOf,
+} from './copilotPlanSupport';
 import type { CopilotCommand, CopilotPlan } from './copilotTypes';
 
 const LOCAL_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
@@ -108,10 +114,6 @@ export function planBodyInfo(state: GameState, bodyId: string): CopilotPlan {
   });
 }
 
-function selectedBody(state: GameState): CelestialBody | undefined {
-  return bodiesHere(state).find((body) => body.id === state.selectedBodyId);
-}
-
 /** Minables for the body the ship is on or orbiting; the scan-first reply when it is unscanned. */
 function planSelectedMinables(state: GameState, body: CelestialBody): CopilotPlan {
   if (!isScanned(state, body)) {
@@ -119,9 +121,12 @@ function planSelectedMinables(state: GameState, body: CelestialBody): CopilotPla
       text: `${body.name} hasn't been scanned yet, so I don't know what's minable there. Finish the orbital scan first — Try saying: "scan"`,
     });
   }
-  const where = state.gamePhase === 'LANDED_MINING' ? `On ${body.name}` : `${body.name} (scanned)`;
+  const landed = state.gamePhase === 'LANDED_MINING';
+  const where = landed ? `On ${body.name}` : `${body.name} (scanned)`;
+  const first = body.minableElements.at(0);
+  const nudge = landed && first ? ` Say "mine ${first}" to start.` : '';
   return readOnlyPlan(`Minables on ${body.name}`, {
-    text: `${where}: minables are ${minablesLabel(state, body.minableElements)}.`,
+    text: `${where}: minables are ${minablesLabel(state, body.minableElements)}.${nudge}`,
   });
 }
 
@@ -152,7 +157,7 @@ function planSystemMinables(state: GameState): CopilotPlan {
 /** What can be mined here, answered for the screen the ship is actually on. */
 export function planMinablesHere(state: GameState): CopilotPlan {
   if (state.gamePhase === 'LANDED_MINING' || state.gamePhase === 'ORBITING_BODY') {
-    const body = selectedBody(state);
+    const body = selectedBodyOf(state);
     if (body) return planSelectedMinables(state, body);
     return planSystemMinables(state);
   }

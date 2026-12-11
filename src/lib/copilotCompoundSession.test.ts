@@ -128,8 +128,15 @@ describe('compound requests in the chat', () => {
   });
 
   it('keeps a single command on its own path, with its own proposal text', () => {
-    const step = send(EMPTY_COPILOT_SESSION, 'Take me to Kepler-186.', buildCopilotState());
-    expect(step.session.pending?.command).toEqual({ kind: 'select', systemId: 'kepler-186' });
+    const routed = buildCopilotState({ activeRoute: ['kepler-186'] });
+    const step = send(EMPTY_COPILOT_SESSION, 'Clear my route.', routed);
+    expect(step.session.pending?.command).toEqual({ kind: 'clear_route' });
     expect(copilotTexts(step.session).at(-1)).toContain('Proceed?');
+  });
+
+  it('runs a single harmless command at once, on its own path', () => {
+    const step = send(EMPTY_COPILOT_SESSION, 'Take me to Kepler-186.', buildCopilotState());
+    expect(step.session.pending).toBeNull();
+    expect(step.actions).toEqual([{ type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'kepler-186' } }]);
   });
 });

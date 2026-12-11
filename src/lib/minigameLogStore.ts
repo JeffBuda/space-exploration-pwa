@@ -2,6 +2,7 @@
  * The ring of the last attempts per game, in its own IndexedDB database: never part of the game
  * state or the save export, so clearing it cannot touch a save and a save cannot carry it.
  */
+import { createStoreRunner, requestResult } from './indexedDbStore';
 import { isStoredAttempt, type StoredAttempt } from './minigameLogExport';
 
 const DB_NAME = 'space_idle_minigame_logs';
@@ -20,34 +21,6 @@ export interface MinigameLogStore {
   clear: (kind: string) => Promise<void>;
 }
 
-function openDatabase(factory: IDBFactory): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = factory.open(DB_NAME, VERSION);
-    request.onupgradeneeded = () => {
-      if (!request.result.objectStoreNames.contains(STORE_NAME)) {
-        request.result.createObjectStore(STORE_NAME);
-      }
-    };
-    request.onsuccess = () => {
-      resolve(request.result);
-    };
-    request.onerror = () => {
-      reject(request.error ?? new Error('IndexedDB request failed'));
-    };
-  });
-}
-
-function requestResult<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => {
-      resolve(request.result);
-    };
-    request.onerror = () => {
-      reject(request.error ?? new Error('IndexedDB request failed'));
-    };
-  });
-}
-
 async function readRing(store: IDBObjectStore, kind: string): Promise<readonly StoredAttempt[]> {
   const value: unknown = await requestResult(store.get(kind));
   return Array.isArray(value) ? value.filter(isStoredAttempt) : [];
@@ -57,18 +30,7 @@ async function readRing(store: IDBObjectStore, kind: string): Promise<readonly S
 export function createMinigameLogStore(
   factory: IDBFactory | undefined = typeof indexedDB === 'undefined' ? undefined : indexedDB
 ): MinigameLogStore {
-  const withStore = async <T>(
-    mode: IDBTransactionMode,
-    work: (store: IDBObjectStore) => Promise<T>
-  ): Promise<T | undefined> => {
-    if (!factory) return undefined;
-    const db = await openDatabase(factory);
-    try {
-      return await work(db.transaction(STORE_NAME, mode).objectStore(STORE_NAME));
-    } finally {
-      db.close();
-    }
-  };
+  const withStore = createStoreRunner(factory, DB_NAME, STORE_NAME, VERSION);
   return {
     append: async (kind, attempt) => {
       await withStore('readwrite', async (store) => {

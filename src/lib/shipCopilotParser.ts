@@ -10,26 +10,32 @@
  *   5. fuzzy-match arguments, scoped strictly to what the player may know: revealed systems,
  *      the bodies of revealed systems (current system first), and the 118 Periodic Table elements
  *   6. resolve the command to a plan (summary, guard, engine actions) against the game state
- * Every command that changes the ship becomes a proposal the player must confirm before
- * anything runs. Onboarding questions are read-only and reply at once.
+ * A bigger command that changes the ship becomes a proposal the player must confirm before
+ * anything runs; a routine one (see `copilotActionPolicy`) runs at once. Onboarding questions
+ * are read-only and reply at once.
  */
 import { lookup } from '@/lib/records';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
-import { matchTarget, type MatchCandidate, type MatchResult } from './copilotMatch';
-import { isReferencePhrase, UNCLEAR_REFERENCE_TEXT } from './copilotFallbacks';
 import {
   contractProposalFor,
   protectContractTitles,
   type ContractListOrder,
 } from './copilotContractIntents';
+import { miningPrompt } from './copilotMiningPrompt';
 import { planCopilotCommand } from './copilotPlanner';
 import type { CopilotCommand, OnboardingCommand, ParsedCopilotProposal } from './copilotTypes';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
+import { resolveInspectionQuestion } from './copilotInspectionParser';
+import { resolveProbeQuestion } from './copilotProbeParser';
 import { extractCopilotEntities } from './copilotEntityExtractor';
-import { classifyCopilotIntent, isHesitantSpeechAct } from './copilotIntentClassifier';
-import { normalizeCopilotInput } from './copilotNormalization';
-import { optionsForMention, type MentionChoice, type ReferableType } from './copilotConversation';
+import {
+  classifyCopilotIntent,
+  isHesitantSpeechAct,
+  REFUSING_REASONS,
+} from './copilotIntentClassifier';
+import { normalizeCopilotInput, stripPossessives } from './copilotNormalization';
+import { optionsForMention, type ConversationOption } from './copilotConversation';
 import {
   bodyCandidates,
   elementCandidates,
@@ -38,6 +44,13 @@ import {
   targetText,
 } from './copilotTargetScope';
 import { resolveBodyInfo, resolveNamedBody } from './copilotBodyResolution';
+import {
+  ELEMENT_LABELS,
+  resolveTarget,
+  SYSTEM_LABELS,
+  type Failure,
+  type Target,
+} from './copilotTargetReply';
 import {
   chooseVerb,
   selectedKindOf,
@@ -50,6 +63,7 @@ import {
   CONFIRM_WORDS,
   DIRECTION_WORDS,
   FILE_FLAGS,
+  FILE_SAVE_WORDS,
   FILLER_PHRASES,
   MAX_TRADE_QUANTITY,
   NOISE_TOKENS,
@@ -60,19 +74,9 @@ import {
 
 export type { ParsedCopilotProposal };
 
-/** A name that matched several targets: the query, and the targets it could mean. */
-interface Ambiguity {
-  readonly query: string;
-  readonly choices: readonly MentionChoice[];
-}
-
-/** A failed resolution: the reply to show, plus the choices when the name was ambiguous. */
-interface Failure {
-  readonly error: string;
-  readonly ambiguity?: Ambiguity;
-}
-
 const SENTENCE_SPLIT = /[.!?;\n]+/;
+
+const FILE_SAVE_REFUSAL = 'I can only save the chat log as a file. Say "save" to download it.';
 
 // ── Tokenizing ───────────────────────────────────────────────────────────────
 
@@ -85,7 +89,7 @@ function stripPhrases(text: string): string {
 
 /** Lower-case word tokens with filler, greetings and articles removed (hyphens are kept). */
 function tokenize(clause: string): string[] {
-  const text = clause.toLowerCase().replace(/[“”"'`,:()]/g, ' ');
+  const text = stripPossessives(clause.toLowerCase()).replace(/[“”"'`,:()]/g, ' ');
   return stripPhrases(text)
     .split(/\s+/)
     .filter((token) => token.length > 0 && !NOISE_TOKENS.has(token));
@@ -100,64 +104,6 @@ interface Resolution {
 }
 
 type Resolved = Resolution | Failure;
-
-/** A matched target id, plus its auto-correction note. */
-type Target = { readonly value: string; readonly note: string | null } | Failure;
-
-/** Wording of one kind of target: the list heading, the ambiguity and the "not found" reply. */
-interface TargetLabels {
-  readonly plural: string;
-  readonly entityType: ReferableType;
-  readonly missing: (query: string, known: string) => string;
-}
-
-const SYSTEM_LABELS: TargetLabels = {
-  plural: 'known systems',
-  entityType: 'system',
-  missing: (query, known) => `“${query}” isn't on my known charts. I know: ${known}.`,
-};
-
-const ELEMENT_LABELS: TargetLabels = {
-  plural: 'elements',
-  entityType: 'element',
-  missing: (query) => `I couldn't find an element matching “${query}”.`,
-};
-
-/** Turn a match into a target id, a clarifying question, or a "not on my charts" reply. */
-function interpretMatch(
-  query: string,
-  result: MatchResult<string>,
-  labels: TargetLabels,
-  known: readonly string[],
-  nameOf: (value: string) => string
-): Target {
-  if (result.status === 'match') {
-    const note =
-      result.via === 'typo' ? `I took “${query}” to mean ${nameOf(result.value)}.` : null;
-    return { value: result.value, note };
-  }
-  if (result.status === 'ambiguous') {
-    const names = result.values.map(nameOf);
-    const choices = result.values.map((id) => ({ id, label: nameOf(id), type: labels.entityType }));
-    return {
-      error: `“${query}” matches several ${labels.plural}: ${listNames(names)}. Which one?`,
-      ambiguity: { query, choices },
-    };
-  }
-  if (isReferencePhrase(query)) return { error: UNCLEAR_REFERENCE_TEXT };
-  return { error: labels.missing(query, listNames(known)) };
-}
-
-/** Match `query` against one candidate list and interpret the result. */
-function resolveTarget(
-  query: string,
-  candidates: readonly MatchCandidate<string>[],
-  labels: TargetLabels
-): Target {
-  const nameOf = (value: string) => candidates.find((c) => c.value === value)?.keys[1] ?? value;
-  const known = candidates.map((candidate) => nameOf(candidate.value));
-  return interpretMatch(query, matchTarget(query, candidates), labels, known, nameOf);
-}
 
 function resolveSystemCommand(
   kind: 'select' | 'deselect' | 'info',
@@ -203,8 +149,10 @@ function resolveElement(query: string): Target {
   return resolveTarget(query, elementCandidates(), ELEMENT_LABELS);
 }
 
-function resolveMine(args: readonly string[]): Resolved {
-  const target = resolveElement(targetText(args, true));
+function resolveMine(args: readonly string[], state: GameState): Resolved {
+  const query = targetText(args, true);
+  if (query === '') return miningPrompt(state);
+  const target = resolveElement(query);
   return 'error' in target
     ? target
     : { command: { kind: 'mine', symbol: target.value }, note: target.note };
@@ -274,7 +222,7 @@ function resolveCommand(
     return resolveSystemCommand(kind, args, state, preferBody);
   }
   if (kind === 'orbit') return resolveOrbit(args, state);
-  if (kind === 'mine') return resolveMine(args);
+  if (kind === 'mine') return resolveMine(args, state);
   if (kind === 'wait') return resolveWait(args);
   if (kind === 'buy' || kind === 'sell') return resolveTrade(kind, args);
   // "launch a recon probe east": the tier may come before the verb word `probe`.
@@ -283,19 +231,29 @@ function resolveCommand(
     const command = args.some((a) => FILE_FLAGS.has(a)) ? 'export_file' : 'export';
     return { command: { kind: command }, note: null };
   }
+  if (kind === 'export_file') {
+    return args.every((word) => FILE_SAVE_WORDS.has(word))
+      ? { command: { kind }, note: null }
+      : { error: FILE_SAVE_REFUSAL };
+  }
   return { command: { kind } as CopilotCommand, note: null };
 }
 
 // ── Public API ───────────────────────────────────────────────────────────────
 
-function buildProposal(
+function failureOptions(clause: string, failure: Failure): readonly ConversationOption[] {
+  if (failure.ambiguity) {
+    return optionsForMention(clause, failure.ambiguity.query, failure.ambiguity.choices);
+  }
+  return failure.options ?? [];
+}
+
+/** The proposal for one resolved command, or for the reason it could not be resolved. */
+function proposalFromResolution(
   clause: string,
-  verb: VerbHit,
-  tokens: readonly string[],
+  resolved: Resolved,
   state: GameState
 ): ParsedCopilotProposal {
-  const args = tokens.slice(verb.index + verb.length);
-  const resolved = resolveCommand(verb.kind, args, tokens, state, verb.preferBody);
   if ('error' in resolved) {
     return {
       command: null,
@@ -304,9 +262,7 @@ function buildProposal(
       rejection: resolved.error,
       note: null,
       entities: [],
-      options: resolved.ambiguity
-        ? optionsForMention(clause, resolved.ambiguity.query, resolved.ambiguity.choices)
-        : [],
+      options: failureOptions(clause, resolved),
     };
   }
   const plan = planCopilotCommand(resolved.command, state);
@@ -319,6 +275,17 @@ function buildProposal(
     entities: extractCopilotEntities(clause, state).entities,
     options: [],
   };
+}
+
+function buildProposal(
+  clause: string,
+  verb: VerbHit,
+  tokens: readonly string[],
+  state: GameState
+): ParsedCopilotProposal {
+  const args = tokens.slice(verb.index + verb.length);
+  const resolved = resolveCommand(verb.kind, args, tokens, state, verb.preferBody);
+  return proposalFromResolution(clause, resolved, state);
 }
 
 /** An onboarding question: read-only, so its plan is shown now and needs no confirmation. */
@@ -366,7 +333,7 @@ function parseClause(
   const normalized = normalizeCopilotInput(clause);
   const extracted = extractCopilotEntities(normalized.normalized, state);
   const classification = classifyCopilotIntent(normalized, extracted, state);
-  if (classification.reason === 'unsafe_speech_act' || classification.reason === 'ambiguous') {
+  if (REFUSING_REASONS.has(classification.reason)) {
     return refusalProposal(clause.trim(), classification.clarification ?? '', state);
   }
   const verb = chooseVerb(
@@ -390,6 +357,12 @@ export function parseCopilotCommand(
   for (const clause of titled.split(SENTENCE_SPLIT)) {
     const onboarding = detectOnboardingCommand(clause);
     if (onboarding) return onboardingProposal(clause.trim(), onboarding, state);
+    const probeQuestion = resolveProbeQuestion(clause);
+    if (probeQuestion) return proposalFromResolution(clause.trim(), probeQuestion, state);
+    const inspection = resolveInspectionQuestion(clause, state);
+    if (inspection) return proposalFromResolution(clause.trim(), inspection, state);
+    const contract = contractProposalFor(clause, state, contractOrder);
+    if (contract) return contract;
     const proposal = parseClause(clause, state, contractOrder);
     if (proposal) return proposal;
   }

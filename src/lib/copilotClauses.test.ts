@@ -106,6 +106,16 @@ describe('segmenting compound requests', () => {
     expect(shape('If I have enough, warp if I am here').unsupported).toBe('more than one if');
   });
 
+  it('splits a bare "then" into its own sequenced clause', () => {
+    expect(shape('Check probes, then buy 2 survey probes')).toEqual({
+      clauses: [
+        ['Check probes', 'start', null],
+        ['buy 2 survey probes', 'then', null],
+      ],
+      unsupported: null,
+    });
+  });
+
   it('keeps words that only contain a link word whole', () => {
     expect(shape('Scan the androids').clauses).toEqual([['Scan the androids', 'start', null]]);
   });

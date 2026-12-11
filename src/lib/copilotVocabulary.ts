@@ -64,6 +64,8 @@ export const ARGUMENT_NOISE: ReadonlySet<string> = new Set([
   'unit',
   'units',
   'x',
+  'some',
+  'element',
 ]);
 
 export const VERB_PHRASES: readonly (readonly [string, VerbKind])[] = [
@@ -138,6 +140,8 @@ export const VERB_PHRASES: readonly (readonly [string, VerbKind])[] = [
   ['take off', 'takeoff'],
   ['lift off', 'takeoff'],
   ['mine', 'mine'],
+  ['mining', 'mine'],
+  ['start mining', 'mine'],
   ['extract', 'mine'],
   ['port', 'port'],
   ['spaceport', 'port'],
@@ -200,6 +204,22 @@ export const VERBS = VERB_PHRASES.map(([phrase, kind]) => ({
 
 export const FILE_FLAGS: ReadonlySet<string> = new Set(['--file', 'file', '--save']);
 
+/** Words that may follow "save" or "download" when they mean the chat log. Any other object is refused. */
+export const FILE_SAVE_WORDS: ReadonlySet<string> = new Set([
+  ...FILE_FLAGS,
+  'transcript',
+  'log',
+  'chat',
+  'session',
+  'text',
+  'it',
+  'this',
+  'as',
+  'to',
+  'on',
+  'in',
+]);
+
 export const DIRECTION_WORDS: Readonly<Record<string, ProbeDirection>> = {
   n: 'N',
   north: 'N',
@@ -217,6 +237,30 @@ export const DIRECTION_WORDS: Readonly<Record<string, ProbeDirection>> = {
   west: 'W',
   nw: 'NW',
   northwest: 'NW',
+};
+
+/** Spoken number words ("buy five iron" → 5), shared by the entity extractor and compound planner. */
+export const NUMBER_WORDS: Readonly<Record<string, number>> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
 };
 
 export const PROBE_TIERS: ReadonlySet<string> = new Set<ProbeTierId>(['recon', 'survey']);

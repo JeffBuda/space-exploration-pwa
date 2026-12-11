@@ -1,4 +1,5 @@
 import type { GameState } from '@/engine/gameStateMachine.types';
+import { launchProbe } from '@/engine/probeEngine';
 import { buildCopilotState } from '../copilotFixture';
 
 export interface NluScenario {
@@ -10,6 +11,12 @@ export interface NluScenario {
 const HIDDEN_NAMES: readonly string[] = ['Ghost'];
 
 const scenario = (state: GameState): NluScenario => ({ state, hiddenNames: HIDDEN_NAMES });
+
+/** Two probes launched east from Sol and both still at Sol: probe 1 Recon, probe 2 Survey. */
+function twoProbesFlying(): GameState {
+  const owned = buildCopilotState({ probes: { recon: 1, survey: 1 } });
+  return launchProbe(launchProbe(owned, 'recon', 'E'), 'survey', 'E');
+}
 
 /** Named game states the corpus rows refer to. Every state comes from the shared fixture. */
 export const NLU_SCENARIOS: ReadonlyMap<string, NluScenario> = new Map<string, NluScenario>([
@@ -32,6 +39,7 @@ export const NLU_SCENARIOS: ReadonlyMap<string, NluScenario> = new Map<string, N
       })
     ),
   ],
+  ['hub-routed', scenario(buildCopilotState({ activeRoute: ['kepler-186'] }))],
   ['landed', scenario(buildCopilotState({ gamePhase: 'LANDED_MINING' }))],
   [
     'market',
@@ -42,4 +50,5 @@ export const NLU_SCENARIOS: ReadonlyMap<string, NluScenario> = new Map<string, N
     scenario(buildCopilotState({ gamePhase: 'SPACEPORT_MARKET', credits: 0, cargo: {} })),
   ],
   ['low-energy', scenario(buildCopilotState({ currentEnergy: 3 }))],
+  ['probes-flying', scenario(twoProbesFlying())],
 ]);

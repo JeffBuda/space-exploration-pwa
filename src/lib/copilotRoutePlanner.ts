@@ -6,13 +6,13 @@
  * `CLEAR_ROUTE` / `SAVE_ROUTE_SLOT` actions, so a Co-Pilot route is always a
  * contiguous chain anchored at the ship's current system.
  */
-import { lookup } from '@/lib/records';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { traitsOf } from '@/engine/phaseTraits';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { computeRouteSummary, findShortestPath, routeAnchorId } from '@/engine/routeEngine';
 import { formatDuration } from '@/lib/game';
 import { buildKnownMapView } from '@/lib/knownMap';
+import { systemOverviewRows } from './copilotInspectPlanner';
 import {
   actionPlan,
   blockedPlan,
@@ -153,8 +153,7 @@ function planClearRoute(state: GameState): CopilotPlan {
 }
 
 function planInfo(state: GameState, systemId: string): CopilotPlan {
-  const { nodes, edges } = buildKnownMapView(state);
-  const node = lookup(nodes, systemId);
+  const { edges } = buildKnownMapView(state);
   const name = systemNameOf(state, systemId);
   const path = findShortestPath(edges, state.currentLocationId, systemId);
   const away = path ? routeSummaryFor(state, path.slice(1)) : null;
@@ -164,17 +163,7 @@ function planInfo(state: GameState, systemId: string): CopilotPlan {
       : away
         ? `${routeTotals(away)} · ${away.totalDistanceLY.toFixed(1)} LY`
         : 'No charted path yet';
-  const rows = [
-    { label: 'Safety', value: node?.safety ?? 'Unknown' },
-    { label: 'Spaceport', value: node?.hasSpaceport ? 'Yes' : 'No' },
-    { label: 'Frontier', value: node?.isFrontier ? 'Yes (unscanned)' : 'No' },
-    { label: 'Bodies', value: String(node?.bodyCount ?? 0) },
-    {
-      label: 'Spectral hints',
-      value: node?.resourceHints.length ? node.resourceHints.join(', ') : 'None detected',
-    },
-    { label: 'From here', value: distance },
-  ];
+  const rows = [...systemOverviewRows(state, systemId), { label: 'From here', value: distance }];
   return readOnlyPlan(`Show telemetry for ${name}`, {
     text: `Telemetry for ${name}:`,
     card: { title: name, rows },

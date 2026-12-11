@@ -1,3 +1,4 @@
+import { CONFIRMATION_POLICY_TEXT } from '@/lib/copilotConfirmationText';
 import { noop } from '@/lib/noop';
 import { useRef, useState, type SyntheticEvent } from 'react';
 import { Copy, Send } from 'lucide-react';
@@ -108,8 +109,8 @@ function ChatFeed({ chat }: { chat: ChatTabProps }) {
     >
       {chat.messages.length === 0 ? (
         <p className="text-sm text-muted-foreground xl:text-xs">
-          StarBot online. Type a command — “help” lists what I understand. I always ask before
-          acting.
+          StarBot online. Type a command — “help” lists what I understand.{' '}
+          {CONFIRMATION_POLICY_TEXT}
         </p>
       ) : null}
       {chat.messages.map((message) => (

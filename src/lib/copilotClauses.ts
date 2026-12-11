@@ -4,7 +4,7 @@
  * The grammar is small on purpose:
  *   - sentence breaks: `;`, a newline, or `.` `!` `?` followed by a space or the end
  *     (so `2.5` and `500.5` stay whole);
- *   - links between clauses: `and then` (sequence), `and` and `but` (independent),
+ *   - links between clauses: `and then` or `then` (sequence), `and` and `but` (independent),
  *     `, not` and `but not` (exclusion: the clause names what to leave out);
  *   - one condition: `if X, Y` (the condition opens) or `Y if X` (it closes);
  *   - `unless` and a second `if` are unsupported and reported, never guessed at.
@@ -30,7 +30,7 @@ interface Segmentation {
 
 const SENTENCE_BREAK = /[;\n]+|[.!?]+(?=\s|$)/;
 const QUOTE = /["“”]/g;
-const LINK = /\s*(?:,\s*)?\b(?:and then|but not|and|but)\b\s+|\s*,\s*not\s+/gi;
+const LINK = /\s*(?:,\s*)?\b(?:and then|then|but not|and|but)\b\s+|\s*,\s*not\s+/gi;
 const IF = /\bif\b/gi;
 const UNLESS = /\bunless\b/i;
 

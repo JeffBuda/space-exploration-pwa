@@ -21,6 +21,10 @@ export interface AdviceScene {
   readonly miningSymbol: string | null;
   /** Whether this system's hyperlanes are charted (a route can be plotted only then). */
   readonly systemScanned: boolean;
+  /** Seconds left on a running orbital scan or landing descent; 0 when neither is counting down. */
+  readonly countdownSeconds: number;
+  /** Seconds left in the current extraction cycle while mining, else null. */
+  readonly extractionSeconds: number | null;
 }
 
 /** One piece of advice at every level. Only the explicit level offers `utterance`. */
@@ -34,6 +38,16 @@ interface Draft {
 }
 
 const NEW_ELEMENTS = 'Each new element fills your Codex, which is how you win.';
+
+/** The phrase that runs a timer to its end: the wait command takes whole seconds. */
+function waitPhrase(seconds: number): string {
+  const whole = Math.max(1, Math.ceil(seconds));
+  return `wait ${whole} ${whole === 1 ? 'second' : 'seconds'}`;
+}
+
+function timeLeft(seconds: number): string {
+  return formatDuration(Math.max(1, Math.ceil(seconds)));
+}
 
 function elementList(symbols: readonly string[]): string {
   return symbols.map((symbol) => `${elementOf(symbol).name} (${symbol})`).join(', ');
@@ -134,9 +148,17 @@ function scanBodyDraft(
     topic: `scan-body:${objective.bodyId}`,
     gentle: 'A world nearby may be hiding an element you have not found.',
     specific: hints,
-    explicit: orbiting ? 'Speed up the orbital scan.' : `Fly to orbit ${name} and scan it.`,
+    explicit: orbiting
+      ? scene.countdownSeconds > 0
+        ? `Wait for the orbital scan to finish, ${timeLeft(scene.countdownSeconds)} left.`
+        : 'Speed up the orbital scan.'
+      : `Fly to orbit ${name} and scan it.`,
     rationale: 'A scan shows what a world holds before you spend time landing.',
-    utterance: orbiting ? 'scan' : `orbit ${name}`,
+    utterance: orbiting
+      ? scene.countdownSeconds > 0
+        ? waitPhrase(scene.countdownSeconds)
+        : 'scan'
+      : `orbit ${name}`,
   };
 }
 
@@ -157,17 +179,15 @@ function mineDraft(objective: Extract<Objective, { kind: 'MINE' }>, scene: Advic
       topic: `mine:${objective.bodyId}`,
       gentle: 'There is still something worth mining on this world.',
       specific: `${name} may hold something new once you land.`,
-      explicit: `Scan ${name} before landing.`,
+      explicit:
+        scene.countdownSeconds > 0
+          ? `Wait for the scan of ${name} to finish before landing, ${timeLeft(scene.countdownSeconds)} left.`
+          : `Scan ${name} before landing.`,
       rationale: NEW_ELEMENTS,
-      utterance: 'scan',
+      utterance: scene.countdownSeconds > 0 ? waitPhrase(scene.countdownSeconds) : 'scan',
     };
   }
   const symbols = scene.bodyScanned ? objective.newSymbols : [];
-  const landed = scene.gamePhase === 'LANDED_MINING';
-  const target = symbols.at(0);
-  // Already mining the target: re-selecting it passes no time and completes nothing,
-  // so the move that finishes the cycle is waiting it out.
-  const alreadyMining = landed && target !== undefined && scene.miningSymbol === target;
   return {
     topic: `mine:${objective.bodyId}`,
     gentle: 'There is still something worth mining on this world.',
@@ -175,20 +195,40 @@ function mineDraft(objective: Extract<Objective, { kind: 'MINE' }>, scene: Advic
       symbols.length > 0
         ? `${name} holds ${elementList(symbols)}, which you have not discovered yet.`
         : `${name} may hold something new once you land.`,
-    explicit: alreadyMining
-      ? `Wait for the ${elementList([target])} extraction to finish.`
-      : landed && target !== undefined
-        ? `Mine ${target}.`
-        : `Land on ${name}.`,
+    ...surfaceMove(scene, name, symbols.at(0)),
     rationale: NEW_ELEMENTS,
-    utterance: alreadyMining
-      ? 'wait'
-      : landed
-        ? target === undefined
-          ? undefined
-          : `mine ${target}`
-        : 'land',
   };
+}
+
+/** The move on a scanned body: wait out an extraction or a descent, mine the target, or land. */
+function surfaceMove(
+  scene: AdviceScene,
+  name: string,
+  target: string | undefined
+): Pick<Draft, 'explicit' | 'utterance'> {
+  const landed = scene.gamePhase === 'LANDED_MINING';
+  // Already mining the target: re-selecting it passes no time and completes nothing,
+  // so the move that finishes the cycle is waiting it out.
+  if (landed && target !== undefined && scene.miningSymbol === target) {
+    const left = scene.extractionSeconds;
+    return {
+      explicit: `Wait for the ${elementList([target])} extraction to finish${left === null ? '' : `, ${timeLeft(left)} left`}.`,
+      utterance: left === null ? 'wait' : waitPhrase(left),
+    };
+  }
+  // A descent that is already under way is run down by waiting; "land" would tap it one second.
+  if (scene.gamePhase === 'LANDING_APPROACH' && scene.countdownSeconds > 0) {
+    return {
+      explicit: `Wait for the descent to ${name} to finish, ${timeLeft(scene.countdownSeconds)} left.`,
+      utterance: waitPhrase(scene.countdownSeconds),
+    };
+  }
+  if (landed) {
+    return target === undefined
+      ? { explicit: `Land on ${name}.`, utterance: undefined }
+      : { explicit: `Mine ${target}.`, utterance: `mine ${target}` };
+  }
+  return { explicit: `Land on ${name}.`, utterance: 'land' };
 }
 
 function energyDraft(objective: Extract<Objective, { kind: 'WAIT_FOR_ENERGY' }>): Draft {
@@ -199,7 +239,7 @@ function energyDraft(objective: Extract<Objective, { kind: 'WAIT_FOR_ENERGY' }>)
     specific: wait,
     explicit: `${wait} Give it a moment.`,
     rationale: 'Energy recharges over time, so waiting costs nothing.',
-    utterance: 'wait',
+    utterance: waitPhrase(objective.seconds),
   };
 }
 
@@ -264,7 +304,7 @@ export function draftFor(objective: Objective, scene: AdviceScene): Draft | null
         specific: text,
         explicit: text,
         rationale: 'Nothing else can be done until you arrive.',
-        utterance: 'wait',
+        utterance: waitPhrase(objective.secondsLeft),
       };
     }
     case 'ACKNOWLEDGE_PIRATE_LOSS':

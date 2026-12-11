@@ -6,30 +6,43 @@
  *
  * Two-step flow: a recognized command becomes a pending proposal; only `confirm`
  * (button or typing yes / y / confirm / ok) re-plans it against the live state and
- * releases its actions. `cancel` drops it, and a new command replaces it.
+ * releases its actions. A clear mining order runs at once instead, after the same planner check. `cancel` drops it, and a new command replaces it.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { planCopilotCommand } from './copilotPlanner';
-import { isOnboardingCommand } from './copilotOnboardingPlanner';
 import { flourishReply, matchFlourish } from './chatFlourish';
 import type {
   ConfirmationStatus,
   CopilotAdvisor,
-  CopilotCommand,
   CopilotMessage,
-  CopilotPlan,
   CopilotSession,
   PendingProposal,
 } from './copilotTypes';
-import { normalizeCopilotInput, type NormalizedInput } from './copilotNormalization';
+import {
+  isAbilityQuestion,
+  normalizeCopilotInput,
+  questionSubject,
+  type NormalizedInput,
+} from './copilotNormalization';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { isLocalInfoCommand } from './copilotLocalInfoPlanner';
 import { isAnswerableNow, isImmediatelyAnsweredContract } from './copilotReadOnly';
-import { EMPTY_CONVERSATION_CONTEXT, forgetOptions, liveContractList } from './copilotConversation';
+import { getCopilotActionPolicy } from './copilotActionPolicy';
+import { greetingReply, matchGreeting } from './copilotGreeting';
+import { confirmationModeStep, matchConfirmationRequest } from './copilotConfirmationMode';
+import { questionReply, speechActReply } from './copilotSpeechReplies';
+import {
+  EMPTY_CONVERSATION_CONTEXT,
+  forgetOptions,
+  liveContractList,
+  liveOptions,
+} from './copilotConversation';
 import type { ContractListOrder } from './copilotContractIntents';
+import { openElementAnswer } from './copilotElementAnswer';
 import { planCompoundRequest } from './copilotCompound';
 import { compoundStep } from './copilotCompoundStep';
 import { adviceStep, NO_ADVISOR } from './copilotAdviceStep';
+import { answerNow, copyStep, executeNow } from './copilotRunSteps';
 import { spendLimitBreach } from './copilotConstraints';
 import { resolveConversationReferences, type ReferenceOutcome } from './copilotReferences';
 import {
@@ -39,7 +52,6 @@ import {
   propose,
   reminder,
   rememberParse,
-  replyWith,
   say,
   type CopilotStep,
 } from './copilotChatMessages';
@@ -54,6 +66,7 @@ export const EMPTY_COPILOT_SESSION: CopilotSession = {
   messages: [],
   pending: null,
   context: EMPTY_CONVERSATION_CONTEXT,
+  confirmations: true,
 };
 
 export type { CopilotStep };
@@ -109,23 +122,6 @@ export function confirmPending(
   return { session: reply, actions: plan.actions, effect: plan.effect };
 }
 
-/** Deterministic reply for an unsafe speech act: acknowledged, never executed. */
-function replyForSpeechAct(normalized: NormalizedInput, text: string, state: GameState): string {
-  switch (normalized.speechAct) {
-    case 'NEGATED_COMMAND':
-      return "Okay — I won't do that. Tell me what you would like instead.";
-    case 'QUESTION':
-      return 'Happy to help with questions I can answer from the charts — try "where am I", "what\'s here", "what can I mine here", "status", or "what should I do next?".';
-    case 'SUGGESTION':
-      return 'That sounds like a suggestion. Shall I do it? Say yes to confirm.';
-    case 'CONDITIONAL':
-      return "I can't act on 'if'. Tell me what you want, and I'll propose it first.";
-    case 'COMMAND':
-    case 'UNKNOWN':
-      return unparsedReply(text, state);
-  }
-}
-
 /** The parse as the transcript records it: the interpretation, plus why it was refused. */
 function describeProposal(proposal: ParsedCopilotProposal): string {
   if (proposal.rejection === null) return proposal.summary;
@@ -166,10 +162,48 @@ export function submitCopilotInput(
       : cancelPending(asked, state, nowMs);
   }
 
-  return referenceStep(session, input, state, nowMs, advisor);
+  const greeting = matchGreeting(input);
+  if (greeting) {
+    const asked = append(session, { role: 'user', text: input }, state, nowMs);
+    return idle(say(asked, greetingReply(greeting) + reminder(asked), state, nowMs));
+  }
+
+  const request = matchConfirmationRequest(input);
+  if (request) return confirmationModeStep(session, input, request, state, nowMs);
+
+  if (session.pending === null && isCancelOfOpenChoice(input, session, state)) {
+    const asked = append(
+      withoutOptions(session),
+      { role: 'user', text: input, interpretation: 'cancel' },
+      state,
+      nowMs
+    );
+    return idle(say(asked, 'Cancelled.', state, nowMs));
+  }
+
+  return autoConfirmed(session, referenceStep(session, input, state, nowMs, advisor), state, nowMs);
 }
 
-/** Resolve follow-up references first, then run the line through the same gates as before. */
+/** With confirmations off, a proposal the line just made runs at once instead of waiting. */
+function autoConfirmed(
+  before: CopilotSession,
+  step: CopilotStep,
+  state: GameState,
+  nowMs: number
+): CopilotStep {
+  const made = step.session.pending !== null && step.session.pending !== before.pending;
+  return before.confirmations || !made ? step : confirmPending(step.session, state, nowMs);
+}
+
+/** A "no" or "cancel" with an open list of options drops that list, as it drops a proposal. */
+function isCancelOfOpenChoice(input: string, session: CopilotSession, state: GameState): boolean {
+  return parseConfirmation(input) === 'cancel' && liveOptions(session.context, state).length > 0;
+}
+
+/**
+ * Resolve follow-up references first, then run the line through the same gates as before. A
+ * one-word element answers an open element question before any other reading.
+ */
 function referenceStep(
   session: CopilotSession,
   input: string,
@@ -177,6 +211,10 @@ function referenceStep(
   nowMs: number,
   advisor: CopilotAdvisor
 ): CopilotStep {
+  const element = openElementAnswer(input, session.context, state);
+  if (element !== null) {
+    return runText(withoutOptions(session), input, element, state, nowMs, advisor);
+  }
   const outcome: ReferenceOutcome = resolveConversationReferences(
     input,
     session.context,
@@ -254,15 +292,12 @@ function speechActStep(
   nowMs: number,
   advisor: CopilotAdvisor
 ): CopilotStep {
-  if (normalized.speechAct === 'QUESTION') {
-    const proposal = parseCopilotCommand(
-      normalized.normalized,
-      state,
-      contractOrderOf(session, state)
-    );
-    if (proposal && isAnswerableNow(proposal, state)) {
-      return parsedStep(session, input, text, proposal, true, state, nowMs, advisor);
-    }
+  const proposal =
+    normalized.speechAct === 'QUESTION'
+      ? parseQuestion(normalized.normalized, session, state)
+      : null;
+  if (proposal && isAnswerableNow(proposal, state)) {
+    return parsedStep(session, input, text, proposal, true, state, nowMs, advisor);
   }
   const asked = append(
     session,
@@ -274,9 +309,24 @@ function speechActStep(
     state,
     nowMs
   );
-  return idle(
-    say(asked, replyForSpeechAct(normalized, text, state) + reminder(asked), state, nowMs)
-  );
+  const reply = speechActReply(normalized, text, proposal, state);
+  return idle(say(asked, reply + reminder(asked), state, nowMs));
+}
+
+/**
+ * What a question asks. The question as typed is read first, because a contract question ("can I
+ * accept contract 1?") is answered as a check. Otherwise the command inside the question
+ * ("can I mine iron?" asks about "mine iron") is what the reply says is possible.
+ */
+function parseQuestion(
+  question: string,
+  session: CopilotSession,
+  state: GameState
+): ParsedCopilotProposal | null {
+  const order = contractOrderOf(session, state);
+  const asked = parseCopilotCommand(question, state, order);
+  if (asked && isAnswerableNow(asked, state)) return asked;
+  return parseCopilotCommand(questionSubject(question), state, order) ?? asked;
 }
 
 /** The contract lists shown earlier in this scope, for index follow-ups. */
@@ -311,55 +361,37 @@ function parsedStep(
   if (!proposal) {
     return idle(say(asked, unparsedReply(text, state) + reminder(asked), state, nowMs));
   }
-  if (proposal.command === null) {
+  const { command } = proposal;
+  if (command === null) {
     return idle(say(asked, (proposal.rejection ?? '') + reminder(asked), state, nowMs));
   }
-  if (proposal.rejection !== null) {
-    const blocked = failureText('blocked_by_game_state', proposal.rejection, state);
+  const policy = getCopilotActionPolicy(proposal, session.confirmations);
+  if (policy === 'not-executable') {
+    const blocked = failureText('blocked_by_game_state', proposal.rejection ?? '', state);
     return idle(say(asked, blocked + reminder(asked), state, nowMs));
   }
-  if (proposal.command.kind === 'export') {
-    return copyStep(session, asked, text, proposal.command, state, nowMs);
+  if (command.kind === 'export') {
+    return copyStep(session, asked, text, command, state, nowMs);
   }
-  if (proposal.command.kind === 'advice') {
-    return adviceStep(asked, text, proposal.command, state, nowMs, advisor);
+  if (command.kind === 'advice') {
+    return adviceStep(asked, text, command, state, nowMs, advisor);
   }
   if (
     answersQuestion ||
-    isOnboardingCommand(proposal.command) ||
-    isLocalInfoCommand(proposal.command) ||
-    isImmediatelyAnsweredContract(proposal.command)
+    policy === 'read-only' ||
+    isLocalInfoCommand(command) ||
+    isImmediatelyAnsweredContract(command)
   ) {
-    return answerNow(asked, text, proposal.command, state, nowMs);
+    return answerNow(asked, text, command, state, nowMs);
   }
-  const offer = { command: proposal.command, summary: proposal.summary, note: proposal.note };
+  if (policy === 'execute-without-confirmation') {
+    if (isAbilityQuestion(text)) {
+      return idle(say(asked, questionReply(proposal) + reminder(asked), state, nowMs));
+    }
+    return executeNow(asked, text, command, proposal.note, state, nowMs);
+  }
+  const offer = { command, summary: proposal.summary, note: proposal.note };
   return idle(propose(asked, text, offer, state, nowMs));
-}
-
-/**
- * Copying the chat log changes nothing in the game, so it runs straight away —
- * no confirmation (the host reports the clipboard outcome as a follow-up
- * message). With no prior exchange there is nothing to copy.
- */
-function copyStep(
-  session: CopilotSession,
-  asked: CopilotSession,
-  text: string,
-  command: CopilotCommand,
-  state: GameState,
-  nowMs: number
-): CopilotStep {
-  if (session.messages.length === 0) {
-    return idle(
-      say(
-        asked,
-        "There's nothing to copy yet — we haven't talked yet. Ask me something first, then I can copy the chat log.",
-        state,
-        nowMs
-      )
-    );
-  }
-  return answerNow(asked, text, command, state, nowMs);
 }
 
 /** Append a host-reported outcome (e.g. a clipboard result) as a StarBot message. */
@@ -370,22 +402,6 @@ export function appendCopilotReply(
   nowMs: number
 ): CopilotSession {
   return say(session, text, state, nowMs);
-}
-
-/** Read-only answers are given straight away: nothing to confirm. */
-function answerNow(
-  session: CopilotSession,
-  text: string,
-  command: CopilotCommand,
-  state: GameState,
-  nowMs: number
-): CopilotStep {
-  const plan: CopilotPlan = planCopilotCommand(command, state);
-  return {
-    session: replyWith(session, plan.reply, command, text, state, nowMs),
-    actions: plan.actions,
-    effect: plan.effect,
-  };
 }
 
 export type { ConfirmationStatus, CopilotMessage, CopilotSession, PendingProposal };

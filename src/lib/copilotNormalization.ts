@@ -163,6 +163,17 @@ const SUGGESTION_WORDS: readonly string[] = [
   'may be wise',
 ];
 
+/**
+ * Drops the possessive of a name ("Tesla's" → "Tesla"), so it is not read as a word. A pronoun
+ * contraction such as "it's" keeps its apostrophe-s, so its meaning is unchanged.
+ */
+const POSSESSIVE =
+  /\b(?!(?:it|that|what|there|here|where|who|let|he|she|how)['’]s\b)([a-z0-9-]+)['’]s\b/g;
+
+export function stripPossessives(text: string): string {
+  return text.replace(POSSESSIVE, '$1');
+}
+
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -227,6 +238,31 @@ function normalizeText(text: string): string {
 
   // Drop trailing sentence punctuation the parser would otherwise treat as part of the last word.
   return result.replace(/[.!?]+$/, '').trim();
+}
+
+/** Openers that ask whether the player may do something. Removed only from questions, which never run. */
+const QUESTION_LEADS: readonly string[] = [
+  'can i',
+  'could i',
+  'should i',
+  'shall i',
+  'may i',
+  'would i',
+];
+
+/**
+ * "Can you mine iron?" asks whether the ship can do it. Without "please" it is an ability
+ * question, which the session answers rather than runs. "Can you please ..." is a request.
+ */
+export function isAbilityQuestion(input: string): boolean {
+  const text = input.trim().toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
+  return startsWithWord(text, 'can you') && !containsAnyWord(text, ['please']);
+}
+
+/** The command a question asks about: "can i mine iron" is read as "mine iron". */
+export function questionSubject(normalized: string): string {
+  const lead = QUESTION_LEADS.find((candidate) => startsWithWord(normalized, candidate));
+  return lead === undefined ? normalized : normalized.slice(lead.length).trimStart();
 }
 
 /**
