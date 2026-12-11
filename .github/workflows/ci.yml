@@ -557,3 +557,23 @@ jobs:
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # -----------------------------------------------------------------------
+  # Browser UAT & Geometry (required-check gate)
+  # The ruleset requires a check named `Browser UAT & Geometry`; the matrix above
+  # only reports `(shard n/4)`, so this job reports the combined result under the
+  # required name. Skipped shards (docs-only PRs) count as passing.
+  # -----------------------------------------------------------------------
+  e2e-gate:
+    name: Browser UAT & Geometry
+    needs: e2e
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every Browser UAT shard passed
+        env:
+          SHARDS_RESULT: ${{ needs.e2e.result }}
+        run: |
+          echo "Browser UAT shards: $SHARDS_RESULT"
+          [ "$SHARDS_RESULT" = "success" ] || [ "$SHARDS_RESULT" = "skipped" ]
