@@ -17,8 +17,20 @@ export type TripTable = Readonly<Record<string, TripEstimate | null>>;
 
 const TENTH = 10;
 
+/** Slice of game state the trip table reads: charted map, ship position and energy. */
+export type TripTableState = Pick<
+  GameState,
+  | 'universeNodes'
+  | 'universeEdges'
+  | 'revealedNodeIds'
+  | 'scannedSystemIds'
+  | 'probeChartedEdgeIds'
+  | 'currentLocationId'
+  | 'currentEnergy'
+>;
+
 /** Trips from the current system to each destination, over lanes the player has charted. */
-export function tripTable(state: GameState, destinationIds: readonly string[]): TripTable {
+export function tripTable(state: TripTableState, destinationIds: readonly string[]): TripTable {
   const { knownEdges } = getKnownUniverseSubgraph(
     state.universeNodes,
     state.universeEdges,

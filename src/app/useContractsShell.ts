@@ -58,35 +58,72 @@ export function useContractsShell(
       }
     : undefined;
 
-  const jobIds = state.activeContracts.map((contract) => contract.id).join(',');
+  // Both memos read only these slices of state (`state` itself changes every tick), so they
+  // depend on the slices and pass just those to the engine/lib functions.
+  const {
+    gamePhase,
+    currentLocationId,
+    currentEnergy,
+    originalSeed,
+    universeNodes,
+    universeEdges,
+    revealedNodeIds,
+    scannedSystemIds,
+    probeChartedEdgeIds,
+    activeContracts,
+  } = state;
   const listings = useMemo(
     () =>
-      state.gamePhase === 'SPACEPORT_JOB_BOARD'
-        ? getAvailableContractsForPort(state, state.currentLocationId)
+      gamePhase === 'SPACEPORT_JOB_BOARD'
+        ? getAvailableContractsForPort(
+            {
+              originalSeed,
+              universeNodes,
+              universeEdges,
+              revealedNodeIds,
+              scannedSystemIds,
+              probeChartedEdgeIds,
+              activeContracts,
+            },
+            currentLocationId
+          )
         : [],
-    // The engine filter reads only these slices; `state` itself changes every tick.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
-      state.gamePhase,
-      state.currentLocationId,
-      state.revealedNodeIds,
-      state.scannedSystemIds,
-      state.probeChartedEdgeIds,
-      state.universeEdges,
-      jobIds,
+      gamePhase,
+      currentLocationId,
+      originalSeed,
+      universeNodes,
+      universeEdges,
+      revealedNodeIds,
+      scannedSystemIds,
+      probeChartedEdgeIds,
+      activeContracts,
     ]
   );
   const destinationKey = boardDestinations(listings, state).join(',');
   const trips = useMemo(
-    () => tripTable(state, destinationKey ? destinationKey.split(',') : []),
-    // Trips depend on the charted map and where the ship is; `state` changes every tick.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    () =>
+      tripTable(
+        {
+          universeNodes,
+          universeEdges,
+          revealedNodeIds,
+          scannedSystemIds,
+          probeChartedEdgeIds,
+          currentLocationId,
+          currentEnergy,
+        },
+        destinationKey ? destinationKey.split(',') : []
+      ),
     [
       destinationKey,
-      state.currentLocationId,
-      state.revealedNodeIds,
-      state.scannedSystemIds,
-      state.probeChartedEdgeIds,
+      currentLocationId,
+      currentEnergy,
+      universeNodes,
+      universeEdges,
+      revealedNodeIds,
+      scannedSystemIds,
+      probeChartedEdgeIds,
     ]
   );
   const contracts: ContractsView = {
