@@ -292,7 +292,7 @@ export const INTENTS: readonly IntentDefinition[] = [
   },
   {
     id: 'abort_current_action',
-    examples: ['abort', 'abort the hop', 'abort landing', 'drop out of warp'],
+    examples: ['abort', 'abort landing'],
     aliases: ['abort'],
     readOnly: false,
     commandKind: 'abort',

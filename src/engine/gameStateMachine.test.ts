@@ -503,26 +503,6 @@ describe('IN_TRANSIT', () => {
     expect(t3.activeHop?.remainingSeconds).toBe(8);
   });
 
-  it('CANCEL_HOP always returns to origin (never target), keeps energy spent', () => {
-    const state = transitState({
-      currentLocationId: 'sol',
-      activeHop: hop('sol', NA, 30, 5),
-      currentEnergy: 95, // already spent 5 EN
-    });
-    const result = gameReducer(state, { type: 'CANCEL_HOP' });
-    expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(result.currentLocationId).toBe('sol'); // origin, not NA
-    expect(result.currentEnergy).toBe(95); // energy NOT refunded
-    expect(result.activeRoute).toEqual([]);
-    expect(result.activeHop).toBeNull();
-    expect(result.ambushTriggeredThisLeg).toBe(false);
-  });
-
-  it('CANCEL_HOP with no activeHop is a no-op', () => {
-    const state = transitState({ activeHop: null });
-    expect(gameReducer(state, { type: 'CANCEL_HOP' })).toBe(state);
-  });
-
   it('TRIGGER_PIRATE_AMBUSH requires non-Sol origin and not already triggered', () => {
     // From Sol → immune
     const fromSol = transitState({
@@ -545,9 +525,9 @@ describe('IN_TRANSIT', () => {
     expect(again.gamePhase).toBe('MINIGAME');
   });
 
-  it('does not mutate input state on CANCEL_HOP', () => {
+  it('does not mutate input state on a time-skip', () => {
     const state = transitState({ currentEnergy: 95, activeHop: hop('sol', NA, 30, 5) });
-    gameReducer(state, { type: 'CANCEL_HOP' });
+    gameReducer(state, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } });
     expect(state.currentLocationId).toBe('sol');
     expect(state.activeRoute).toEqual([NA]);
     expect(state.activeHop?.remainingSeconds).toBe(30);
@@ -1199,7 +1179,6 @@ describe('purity (zero mutation)', () => {
         type: 'EXECUTE_TRADE',
         payload: { direction: 'BUY', symbol: 'He', quantity: 1, price: 5, atomicNumber: 2 },
       },
-      { type: 'CANCEL_HOP' },
       { type: 'TRIGGER_PIRATE_AMBUSH' },
       { type: 'MINIGAME_SUBMIT', payload: { log: { steps: 0, events: [] } } },
       { type: 'MINIGAME_ASSIST' },
@@ -1302,7 +1281,7 @@ describe('Slice 3 end-to-end planetary flow', () => {
 // ── Slice 2 end-to-end: hub ↔ market ↔ transit flow ───────────────────────
 
 describe('Slice 2 end-to-end flow', () => {
-  it('walks a full hub → market → route plot → transit → cancel loop', () => {
+  it('walks a full hub → market → route plot → transit → arrival loop', () => {
     // ── Arrive at a spaceport ──
     let state = freshState({
       gamePhase: 'SPACEPORT_WELCOME',
@@ -1368,7 +1347,7 @@ describe('Slice 2 end-to-end flow', () => {
     expect(state.routeLegsDone).toBe(1);
     expect(state.activeHop).toBeNull();
 
-    // ── Re-engage from the system hub for leg 2, then emergency-drop home ──
+    // ── Re-engage from the system hub for leg 2, then arrive at the end of the route ──
     state = gameReducer(state, {
       type: 'ENGAGE_WARP',
       payload: { firstLegEnergyCost: 7, firstLegSeconds: 100 },
@@ -1377,14 +1356,10 @@ describe('Slice 2 end-to-end flow', () => {
     expect(state.activeHop?.fromNodeId).toBe(NA);
     expect(state.activeHop?.toNodeId).toBe(NB);
 
-    state = gameReducer(state, { type: 'CANCEL_HOP' });
-    expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(state.currentLocationId).toBe(NA); // origin, never the target
-    // Energy includes solar regen during transit (58s tick + 2s time-skip = 60s = 1 EN)
-    // 100 - 7 (first warp) - 7 (second warp) + 1 (solar) = 87, plus 58/60 from arrival tick = 88.966...
-    expect(state.currentEnergy).toBeCloseTo(88.96666666666667);
+    state = gameReducer(state, { type: 'TICK', payload: { deltaMs: 100000, deltaSeconds: 100 } });
+    expect(state.currentLocationId).toBe(NB);
     expect(state.activeRoute).toEqual([]);
-    expect(state.routeLegsDone).toBe(0); // cancelled route restarts leg counting
+    expect(state.routeLegsDone).toBe(0); // a finished route restarts leg counting
     expect(state.activeHop).toBeNull();
   });
 
@@ -1755,14 +1730,6 @@ describe('discovery invariants: visited & scanned systems are never frontier', (
       payload: { comboTier: 0 },
     });
     expectVisited(arrived, NA);
-  });
-
-  it('CANCEL_HOP back to the origin clears a stale frontier flag', () => {
-    const cancelled = gameReducer(
-      base({ currentLocationId: NA, activeHop: hop(NA, NB, 30, 5), activeRoute: [NB] }),
-      { type: 'CANCEL_HOP' }
-    );
-    expectVisited(cancelled, NA);
   });
 
   it('ACKNOWLEDGE_PIRATE_LOSS arrival marks the destination visited', () => {

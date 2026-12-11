@@ -7,7 +7,7 @@ export interface RouteActionDockProps {
   summary: RouteSummary;
   /** True when the chart holds a course, even one whose legs do not resolve. */
   hasCourse: boolean;
-  /** From the state machine: Get underway exists only where warp is allowed. */
+  /** From the state machine: Begin Transit exists only where warp is allowed. */
   warpAvailable: boolean;
   currentEnergy: number;
   maxEnergy: number;
@@ -17,11 +17,11 @@ export interface RouteActionDockProps {
   /** Set course stores the chart as the saved course (SAVE_ROUTE_SLOT). */
   onSaveCourse: () => void;
   onClearRoute: () => void;
-  /** Get underway executes the chart's course (ENGAGE_WARP). */
+  /** Begin Transit executes the chart's course (ENGAGE_WARP). */
   onEngageWarp: () => void;
 }
 
-// Desktop: quiet outlines so Get underway stays the primary CTA.
+// Desktop: quiet outlines so Begin Transit stays the primary CTA.
 const QUIET_SECONDARY =
   'flex-1 xl:flex-none xl:border xl:border-border xl:bg-transparent xl:px-3 xl:text-muted-foreground';
 const SAVE_CLASS = `${QUIET_SECONDARY} xl:hover:text-foreground`;
@@ -97,7 +97,7 @@ function CourseActionRow({
           onClick={onEngageWarp}
           className="flex-2 xl:flex-none xl:px-3"
         >
-          Get underway
+          Begin Transit
         </ActionButton>
       ) : null}
     </div>
@@ -107,9 +107,9 @@ function CourseActionRow({
 /**
  * RouteActionDock — the Map tab's call-to-action stack, pinned to the bottom of
  * the drawer panel (thumb reach). Which buttons exist comes from the state
- * machine (warpAvailable for Get underway; Set course and Clear are always
+ * machine (warpAvailable for Begin Transit; Set course and Clear are always
  * offered); whether they are enabled comes from the course itself. Exactly one
- * primary CTA: Scan System at the edge of the known map, otherwise Get underway.
+ * primary CTA: Scan System at the edge of the known map, otherwise Begin Transit.
  */
 export function RouteActionDock({
   summary,

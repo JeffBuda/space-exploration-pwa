@@ -89,7 +89,7 @@ describe('buildRouteSheetView', () => {
     );
   });
 
-  it('offers Get underway only from a star system hub', () => {
+  it('offers Begin Transit only from a star system hub', () => {
     const route = summaryOf([leg('sol', 'a', 0)]);
     expect(buildRouteSheetView(world({ gamePhase: 'STAR_SYSTEM_HUB' }), route)?.warpAvailable).toBe(
       true
@@ -99,7 +99,7 @@ describe('buildRouteSheetView', () => {
     );
   });
 
-  it('blocks Get underway with a reason when energy is short', () => {
+  it('blocks Begin Transit with a reason when energy is short', () => {
     const view = buildRouteSheetView(world(), summaryOf([leg('sol', 'a', 0)], false));
     expect(view).toMatchObject({ arriveWith: null, blockedReason: 'Need 8 more EN' });
   });

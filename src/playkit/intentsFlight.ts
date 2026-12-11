@@ -10,7 +10,6 @@ import type { LedgerEntry, Observation } from './types';
 type FlightKey =
   | 'ENTER_SPACEPORT'
   | 'ENGAGE_WARP'
-  | 'CANCEL_HOP'
   | 'TIME_SKIP_CLICK'
   | 'PLOT_ROUTE_NODE'
   | 'TAP_ROUTE_NODE'
@@ -70,14 +69,6 @@ export const FLIGHT_INTENTS: Readonly<Record<FlightKey, LedgerEntry>> = {
       };
       return [{ type: 'ENGAGE_WARP', payload }];
     },
-  },
-  CANCEL_HOP: {
-    name: 'Abort hop',
-    risk: 'risky',
-    examples: ['abort hop', 'drop out of warp'],
-    speechTemplate: () => speak('Abort the current hop.'),
-    legal: (obs) => inPhase(obs, 'IN_TRANSIT') && obs.activeHop !== null,
-    plan: () => [{ type: 'CANCEL_HOP' }],
   },
   TIME_SKIP_CLICK: {
     name: 'Skip time',

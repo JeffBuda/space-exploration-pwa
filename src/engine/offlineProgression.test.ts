@@ -357,7 +357,7 @@ describe('idle phases offline resolution', () => {
 
 describe('gameReducer immutability with offline-resolved state', () => {
   it('accepts a resolved state without mutation', () => {
-    // 30s offline leaves the hop active (30s remaining), so CANCEL_HOP applies.
+    // 30s offline leaves the hop active (30s remaining), so a time-skip applies.
     const resolved = resolve(
       freshState({
         gamePhase: 'IN_TRANSIT',
@@ -367,10 +367,12 @@ describe('gameReducer immutability with offline-resolved state', () => {
       NOW_MS - 30_000
     );
     expect(resolved.state.activeHop?.remainingSeconds).toBe(30);
-    const next = gameReducer(resolved.state, { type: 'CANCEL_HOP' });
-    expect(next.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(next.currentLocationId).toBe('sol');
-    expect(next.activeRoute).toEqual([]);
+    const next = gameReducer(resolved.state, {
+      type: 'TIME_SKIP_CLICK',
+      payload: { comboTier: 0 },
+    });
+    expect(next.gamePhase).toBe('IN_TRANSIT');
+    expect(next.activeHop?.remainingSeconds).toBe(29);
     // The resolved input was not mutated by the reducer.
     expect(resolved.state.activeHop?.remainingSeconds).toBe(30);
     expect(resolved.state.currentLocationId).toBe('sol');

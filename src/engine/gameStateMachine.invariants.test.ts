@@ -364,7 +364,6 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   },
   TICK: { type: 'TICK', payload: { deltaMs: 1000, deltaSeconds: 1 } },
   TIME_SKIP_CLICK: { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } },
-  CANCEL_HOP: { type: 'CANCEL_HOP' },
   TRIGGER_PIRATE_AMBUSH: { type: 'TRIGGER_PIRATE_AMBUSH' },
   MINIGAME_SUBMIT: { type: 'MINIGAME_SUBMIT', payload: { log: { steps: 0, events: [] } } },
   MINIGAME_ASSIST: { type: 'MINIGAME_ASSIST' },
@@ -463,9 +462,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (50 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(50);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(50);
+  it('the action table covers the whole GameAction union (49 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(49);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(49);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -551,7 +550,7 @@ describe('GamePhase reachability (all 13 phases)', () => {
     expect(s.gamePhase).toBe('IN_TRANSIT');
 
     // Codex victory via the 118th element
-    s = go(s, { type: 'CANCEL_HOP' });
+    s = go(s, tick(60));
     s = { ...s, gamePhase: 'LANDED_MINING', discoveredElementIds: range(1, 117) };
     s = go(s, mine(1, 118, 'Og'));
     expect(s.gamePhase).toBe('CODEX_VICTORY');
@@ -934,7 +933,7 @@ describe('EXECUTE_TRADE', () => {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
-// 4. Transit: TICK, TIME_SKIP_CLICK, CANCEL_HOP
+// 4. Transit: TICK, TIME_SKIP_CLICK
 // ═════════════════════════════════════════════════════════════════════════════
 
 describe('TICK', () => {
@@ -1143,44 +1142,6 @@ describe('TIME_SKIP_CLICK', () => {
   )('is inert (same reference) in %s', (phase) => {
     const state = PHASE_STATES[phase];
     expect(run(state, skip(10))).toBe(state);
-  });
-});
-
-describe('CANCEL_HOP', () => {
-  it('returns to the ORIGIN (never the target), keeps spent energy, clears route, reveals origin', () => {
-    const state = transit({
-      currentLocationId: NODE_A,
-      activeHop: hop(NODE_A, NODE_B, 30, 5),
-      activeRoute: [NODE_B, NO_PORT_NODE],
-      currentEnergy: 90,
-      ambushTriggeredThisLeg: true,
-    });
-    const r = run(state, { type: 'CANCEL_HOP' });
-    expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(r.currentLocationId).toBe(NODE_A);
-    expect(r.currentEnergy).toBe(90);
-    expect(r.activeRoute).toEqual([]);
-    expect(r.activeHop).toBeNull();
-    expect(r.ambushTriggeredThisLeg).toBe(false);
-    expect(r.revealedNodeIds).toEqual(revealArrivedSystemOnly(state.revealedNodeIds, NODE_A));
-  });
-
-  it('uses hop.fromNodeId even when currentLocationId disagrees', () => {
-    const r = run(transit({ currentLocationId: NODE_B, activeHop: hop(NODE_A, NODE_B) }), {
-      type: 'CANCEL_HOP',
-    });
-    expect(r.currentLocationId).toBe(NODE_A);
-  });
-
-  it('also clears an active ambush', () => {
-    const r = run(PHASE_STATES.MINIGAME, { type: 'CANCEL_HOP' });
-    expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(r.minigames.active).toBeNull();
-  });
-
-  it('without an activeHop is a no-op', () => {
-    const state = transit({ activeHop: null });
-    expect(run(state, { type: 'CANCEL_HOP' })).toBe(state);
   });
 });
 

@@ -196,42 +196,42 @@ describe('NavTab', () => {
     expect(onClearRoute).toHaveBeenCalledTimes(1);
   });
 
-  it('Get underway executes the planned course', async () => {
+  it('Begin Transit executes the planned course', async () => {
     const onEngageWarp = vi.fn();
     renderNav({ onEngageWarp });
-    await userEvent.click(screen.getByRole('button', { name: 'Get underway' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Begin Transit' }));
     expect(onEngageWarp).toHaveBeenCalledTimes(1);
   });
 
-  it('disables Set course, Clear and Get underway when no course is plotted', () => {
+  it('disables Set course, Clear and Begin Transit when no course is plotted', () => {
     renderNav({
       activeRoute: [],
       summary: { ...SUMMARY, legs: [], totalEnergyCost: 0, totalDurationSeconds: 0 },
     });
     expect(screen.getByRole('button', { name: 'Set course' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Get underway' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Begin Transit' })).toBeDisabled();
   });
 
   it('keeps Set course and Clear live for a stored course whose legs do not resolve', async () => {
     const onClearRoute = vi.fn();
     renderNav({ activeRoute: ['zzz'], summary: { ...SUMMARY, legs: [] }, onClearRoute });
     expect(screen.getByRole('button', { name: 'Set course' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Get underway' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Begin Transit' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(onClearRoute).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the chart actions but omits Get underway where warp is not allowed (orbit, underway)', () => {
+  it('keeps the chart actions but omits Begin Transit where warp is not allowed (orbit, underway)', () => {
     renderNav({ warpAvailable: false });
     expect(screen.getByRole('button', { name: 'Set course' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Clear' })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: 'Get underway' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
   });
 
-  it('disables Get underway and explains the shortfall when the route is unaffordable', () => {
+  it('disables Begin Transit and explains the shortfall when the route is unaffordable', () => {
     renderNav({ summary: { ...SUMMARY, canAfford: false, energyShortfall: 2.4000000000000004 } });
-    expect(screen.getByRole('button', { name: 'Get underway' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Begin Transit' })).toBeDisabled();
     const hint = screen.getByText(/Insufficient Energy \(Need 3 EN/);
     expect(hint).toBeInTheDocument();
     expect(hint.textContent).not.toMatch(/\d+\.\d{2,}/);
@@ -255,15 +255,15 @@ describe('NavTab', () => {
     // Nothing to set, clear or fly yet: no disabled course clutter next to the Scan CTA.
     expect(screen.queryByRole('button', { name: 'Set course' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Get underway' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
   });
 
-  it('keeps Scan primary and demotes Get underway when a route is plotted from an unscanned system', () => {
+  it('keeps Scan primary and demotes Begin Transit when a route is plotted from an unscanned system', () => {
     renderNav({ isCurrentSystemScanned: false });
     const dock = screen.getByTestId('route-action-dock');
     expect(dock).toContainElement(screen.getByRole('button', { name: 'Scan System (5 EN)' }));
-    expect(dock).toContainElement(screen.getByRole('button', { name: 'Get underway' }));
-    expect(screen.getByRole('button', { name: 'Get underway' }).className).not.toMatch(
+    expect(dock).toContainElement(screen.getByRole('button', { name: 'Begin Transit' }));
+    expect(screen.getByRole('button', { name: 'Begin Transit' }).className).not.toMatch(
       /bg-primary/
     );
   });
@@ -273,7 +273,7 @@ describe('NavTab', () => {
     expect(screen.getByText(/Not enough energy to scan/)).toBeInTheDocument();
   });
 
-  it('names the locked destination as the planning anchor while underway, with no origin scan note', () => {
+  it('shows the locked destination as the origin while underway, with no origin scan note', () => {
     renderNav({
       currentLocationId: 'sol',
       routeAnchorId: 'aaa',
@@ -282,20 +282,18 @@ describe('NavTab', () => {
       isCurrentSystemScanned: false,
       summary: { ...SUMMARY, legs: [] },
     });
-    expect(screen.getByText('Destination').parentElement).toHaveTextContent('AAA');
-    expect(screen.queryByText('Origin Anchor')).not.toBeInTheDocument();
+    expect(screen.getByText('Origin').parentElement).toHaveTextContent('AAA');
     expect(screen.getByText(/Tap a system connected to AAA/)).toBeInTheDocument();
     expect(screen.queryByText(/Outgoing routes from/)).not.toBeInTheDocument();
   });
 
-  it('names the current system as the origin anchor while parked and notes when it is uncharted', () => {
+  it('shows the current system as the origin while parked and notes when it is uncharted', () => {
     renderNav({
       activeRoute: [],
       isCurrentSystemScanned: false,
       summary: { ...SUMMARY, legs: [] },
     });
-    expect(screen.getByText('Origin Anchor').parentElement).toHaveTextContent('SOL');
-    expect(screen.queryByText('Destination')).not.toBeInTheDocument();
+    expect(screen.getByText('Origin').parentElement).toHaveTextContent('SOL');
     expect(screen.getByText(/Tap a system connected to SOL/)).toBeInTheDocument();
     expect(screen.getByText(/Outgoing routes from SOL are uncharted/)).toBeInTheDocument();
   });

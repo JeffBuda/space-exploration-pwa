@@ -25,7 +25,7 @@ const meta: Meta<typeof RouteSheet> = {
     docs: {
       description: {
         component:
-          '**RouteSheet**: the peek at a planned route, a `ModalSheet` with the `sheet` variant. It shows the hops, energy, time and the energy left on arrival, a safety badge, and (when a lane is pirated or unexplored) what an ambush would take. **Get underway** is omitted outside a star-system hub, and disabled with a reason when energy is short. The copy comes from the `buildRouteSheetView` view-model.',
+          '**RouteSheet**: the peek at a planned route, a `ModalSheet` with the `sheet` variant. It shows the hops, energy, time and the energy left on arrival, a safety badge, and (when a lane is pirated or unexplored) what an ambush would take. **Begin Transit** is omitted outside a star-system hub, and disabled with a reason when energy is short. The copy comes from the `buildRouteSheetView` view-model.',
       },
     },
   },

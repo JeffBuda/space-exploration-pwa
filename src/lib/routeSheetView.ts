@@ -11,7 +11,7 @@ export interface RouteSheetView {
   readonly safety: { readonly tone: RouteSafetyTone; readonly label: string };
   /** What an ambush would take, worded for the lanes' certainty; null on a clear route. */
   readonly stakes: string | null;
-  /** False outside a star system's hub, where the sheet offers no Get underway. */
+  /** False outside a star system's hub, where the sheet offers no Begin Transit. */
   readonly warpAvailable: boolean;
   readonly blockedReason: string | null;
 }

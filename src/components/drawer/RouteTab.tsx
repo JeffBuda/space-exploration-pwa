@@ -7,7 +7,7 @@ import { RouteItinerary } from './RouteItinerary';
 
 export interface RouteTabProps {
   anchorNode: StarNode;
-  /** True while underway: the anchor is the locked destination, not the origin. */
+  /** True while underway: the origin is the locked destination of the leg in flight. */
   anchorIsDestination?: boolean;
   summary: RouteSummary;
   currentEnergy: number;
@@ -92,21 +92,18 @@ function UnscannedSystemNote({ systemName }: { systemName: string }) {
 
 function RouteTelemetryHeader({
   anchorNode,
-  anchorIsDestination,
   summary,
   currentEnergy,
 }: {
+  /** The origin: the current system, or the destination while in transit. */
   anchorNode: StarNode;
-  anchorIsDestination: boolean;
   summary: RouteSummary;
   currentEnergy: number;
 }) {
   return (
     <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-muted/50 p-3 xl:rounded-md xl:px-2.5 xl:py-1.5">
       <div>
-        <div className="text-label font-bold text-muted-foreground uppercase">
-          {anchorIsDestination ? 'Destination' : 'Origin Anchor'}
-        </div>
+        <div className="text-label font-bold text-muted-foreground uppercase">Origin</div>
         <div className="truncate text-sm font-bold text-[hsl(var(--color-success))] xl:text-xs">
           {anchorNode.name}
         </div>
@@ -142,7 +139,7 @@ export function RouteTab(props: RouteTabProps) {
     onRemoveStopAtIndex,
     onCloseInspectedNode,
   } = props;
-  // Underway, isCurrentSystemScanned describes the origin, so the note would name the wrong system.
+  // Underway, isCurrentSystemScanned describes the system the ship left, not the origin.
   const showUnscannedNote = !isCurrentSystemScanned && !anchorIsDestination;
 
   return (
@@ -161,7 +158,6 @@ export function RouteTab(props: RouteTabProps) {
 
       <RouteTelemetryHeader
         anchorNode={anchorNode}
-        anchorIsDestination={anchorIsDestination}
         summary={summary}
         currentEnergy={currentEnergy}
       />

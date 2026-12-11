@@ -100,7 +100,7 @@ export interface BottomDrawerTabData {
   onEditModeNodeTap?: (nodeId: string) => void;
   onClearRoute?: () => void;
   onSaveCourse?: () => void;
-  /** Get underway is offered only where the state machine allows warp. */
+  /** Begin Transit is offered only where the state machine allows warp. */
   warpAvailable?: boolean;
   onRemoveStopAtIndex?: (idx: number) => void;
   onEngageWarp?: () => void;

@@ -85,9 +85,9 @@ describe('INTENT_LEDGER classification', () => {
     expect(INTENT_LEDGER.ADVANCE_MINING).toBe('internal');
   });
 
-  it('classifies all 50 actions', () => {
+  it('classifies all 49 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(50);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(49);
   });
 });
 
@@ -122,7 +122,6 @@ describe('INTENT_LEDGER entries', () => {
     expect(intentOf('ENGAGE_WARP').risk).toBe('spend');
     expect(intentOf('LAUNCH_PROBE').risk).toBe('spend');
     expect(intentOf('EXECUTE_TRADE').risk).toBe('spend');
-    expect(intentOf('CANCEL_HOP').risk).toBe('risky');
     expect(intentOf('RESET_NEW_RUN').risk).toBe('risky');
     expect(intentOf('MINIGAME_ASSIST').risk).toBe('risky');
   });
@@ -204,12 +203,6 @@ describe('phase guards', () => {
     expect(intentOf('COMPLETE_CONTRACT').legal(baseObservation())).toBe(false);
     expect(intentOf('DISMISS_EXPIRED_CONTRACT_NOTICE').legal(baseObservation())).toBe(false);
     expect(intentOf('DISMISS_PROBE_NOTICE').legal(baseObservation())).toBe(false);
-    const hopping = baseObservation({
-      gamePhase: 'IN_TRANSIT',
-      activeHop: { fromNodeId: 'a', toNodeId: 'b', remainingSeconds: 5, energyCost: 3 },
-    });
-    expect(intentOf('CANCEL_HOP').legal(hopping)).toBe(true);
-    expect(intentOf('CANCEL_HOP').legal({ ...hopping, activeHop: null })).toBe(false);
   });
 
   it('gates landing on the scan, the countdown, and the selected body', () => {

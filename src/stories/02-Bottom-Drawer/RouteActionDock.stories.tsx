@@ -5,9 +5,9 @@ import { noop } from '@/lib/noop';
 
 /**
  * The Map tab's call-to-action stack. The state machine decides which buttons exist:
- * Set course and Clear are always offered, and Get underway exists only where warp is
+ * Set course and Clear are always offered, and Begin Transit exists only where warp is
  * allowed (a star system hub or spaceport). The course decides whether
- * they are enabled: Set course and Clear need a course on the chart, Get underway needs a
+ * they are enabled: Set course and Clear need a course on the chart, Begin Transit needs a
  * first leg the ship can afford.
  */
 const NO_COURSE: RouteSummary = {
@@ -61,37 +61,37 @@ interface DockState {
 
 const NO_COURSE_AT_HUB: DockState = {
   name: '01_NoCourseAtHub',
-  rule: 'Hub, no course: Set course and Clear are present but disabled; Get underway is present but disabled.',
+  rule: 'Hub, no course: Set course and Clear are present but disabled; Begin Transit is present but disabled.',
   props: {},
 };
 
 const COURSE_READY_AT_HUB: DockState = {
   name: '02_CourseReadyAtHub',
-  rule: 'Hub with an affordable course: Set course and Clear are enabled; Get underway is the primary CTA.',
+  rule: 'Hub with an affordable course: Set course and Clear are enabled; Begin Transit is the primary CTA.',
   props: { summary: COURSE, hasCourse: true },
 };
 
 const COURSE_UNAFFORDABLE: DockState = {
   name: '03_CourseUnaffordable',
-  rule: 'Course costs more energy than the ship has: Get underway is disabled and the shortfall is named.',
+  rule: 'Course costs more energy than the ship has: Begin Transit is disabled and the shortfall is named.',
   props: { summary: UNAFFORDABLE, hasCourse: true },
 };
 
 const COURSE_IN_ORBIT: DockState = {
   name: '04_CourseInOrbit',
-  rule: 'Orbit: chart edits are allowed but warp is not. Set course and Clear are enabled; Get underway is not offered.',
+  rule: 'Orbit: chart edits are allowed but warp is not. Set course and Clear are enabled; Begin Transit is not offered.',
   props: { summary: COURSE, hasCourse: true, warpAvailable: false },
 };
 
 const NO_COURSE_IN_ORBIT: DockState = {
   name: '05_NoCourseInOrbit',
-  rule: 'Orbit, no course: Set course and Clear are present but disabled; Get underway is not offered.',
+  rule: 'Orbit, no course: Set course and Clear are present but disabled; Begin Transit is not offered.',
   props: { warpAvailable: false },
 };
 
 const UNDERWAY_PLANNING: DockState = {
   name: '06_UnderwayPlanning',
-  rule: 'Underway: Set course and Clear edit the saved course for the next stops; the leg in flight is locked on the map. Get underway is not offered.',
+  rule: 'Underway: Set course and Clear edit the saved course for the next stops; the leg in flight is locked on the map. Begin Transit is not offered.',
   props: { summary: COURSE, hasCourse: true, warpAvailable: false },
 };
 
@@ -103,7 +103,7 @@ const UNSCANNED_NO_COURSE: DockState = {
 
 const UNSCANNED_COURSE_READY: DockState = {
   name: '08_UnscannedCourseReady',
-  rule: 'Unscanned system with a course: Scan System is primary; Get underway drops to secondary.',
+  rule: 'Unscanned system with a course: Scan System is primary; Begin Transit drops to secondary.',
   props: { needsScan: true, summary: COURSE, hasCourse: true },
 };
 
@@ -115,7 +115,7 @@ const UNSCANNED_LOW_ENERGY: DockState = {
 
 const UNRESOLVED_COURSE: DockState = {
   name: '10_CourseWithUnresolvedLegs',
-  rule: 'A stored course whose legs are not on the known map: Set course and Clear stay enabled so it can always be cleared; Get underway is disabled.',
+  rule: 'A stored course whose legs are not on the known map: Set course and Clear stay enabled so it can always be cleared; Begin Transit is disabled.',
   props: { hasCourse: true },
 };
 
@@ -157,7 +157,7 @@ const meta: Meta<typeof RouteActionDock> = {
     docs: {
       description: {
         component:
-          'The Map tab action stack. Presence comes from the state machine (`canEngageWarp`; Set course and Clear are always offered); enablement comes from the course. Set course stores the chart as the saved course; Get underway executes the chart.',
+          'The Map tab action stack. Presence comes from the state machine (`canEngageWarp`; Set course and Clear are always offered); enablement comes from the course. Set course stores the chart as the saved course; Begin Transit executes the chart.',
       },
     },
   },

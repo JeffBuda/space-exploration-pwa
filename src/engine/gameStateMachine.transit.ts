@@ -149,23 +149,6 @@ export function handleTimeSkipClick(
     : advanceContractsBySeconds(advanceProbesBySeconds(next, skip), skip);
 }
 
-export function handleCancelHop(state: GameState): GameState {
-  const hop = state.activeHop;
-  if (!hop) return state;
-  // Emergency drop always returns to the origin (never the target). Leg energy
-  // is kept (spent), the route is cleared.
-  return {
-    ...state,
-    currentLocationId: hop.fromNodeId,
-    ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.fromNodeId),
-    activeRoute: [],
-    activeHop: null,
-    ambushTriggeredThisLeg: false,
-    minigames: { ...state.minigames, active: null },
-    gamePhase: 'STAR_SYSTEM_HUB',
-  };
-}
-
 export function handleTriggerPirateAmbush(env: EngineEnv, state: GameState): GameState {
   const hop = state.activeHop;
   if (!hop) return state;

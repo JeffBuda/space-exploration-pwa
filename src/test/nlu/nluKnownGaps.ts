@@ -40,7 +40,6 @@ const GAPS: readonly (readonly [reason: string, ids: readonly string[]])[] = [
     'the expected intent is not selected for this phrase on this screen',
     ['synonym_paraphrase-009', 'synonym_paraphrase-010', 'synonym_paraphrase-024'],
   ],
-  ['the word "warp" wins over "drop out of warp"', ['synonym_paraphrase-011']],
   ['"show me where I am" is not read as a location check', ['indirect_command-016']],
   [
     'a leading "please," hides the "could you" request frame',

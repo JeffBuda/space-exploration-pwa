@@ -406,17 +406,15 @@ describe('phase-guarded flight commands', () => {
     );
   });
 
-  it('abort drops out of warp or aborts a descent, and is refused elsewhere', () => {
-    const transit = buildCopilotState({ gamePhase: 'IN_TRANSIT', activeHop: hop });
-    const drop = run('abort', transit);
-    expect(drop.proposal.summary).toContain('Emergency drop back to Sol');
-    expect(drop.next.gamePhase).toBe('STAR_SYSTEM_HUB');
+  it('abort aborts a descent, and is refused elsewhere, including mid-warp', () => {
     const landing = buildCopilotState({
       gamePhase: 'LANDING_APPROACH',
       selectedBodyId: 'sol-earth',
     });
     expect(run('abort', landing).next.gamePhase).toBe('ORBITING_BODY');
     expect(parse('abort').rejection).toContain('Nothing to abort');
+    const transit = buildCopilotState({ gamePhase: 'IN_TRANSIT', activeHop: hop });
+    expect(parse('abort', transit).rejection).toContain('Nothing to abort');
   });
 
   it('scan: system scan when in a system, accelerate when orbiting', () => {

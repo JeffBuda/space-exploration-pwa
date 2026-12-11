@@ -44,7 +44,6 @@ const plainAction = fc.constantFrom<GameAction>(
   { type: 'TOGGLE_SYSTEM_MENU' },
   { type: 'TOGGLE_DEBUG_CONSOLE' },
   { type: 'CLEAR_ROUTE' },
-  { type: 'CANCEL_HOP' },
   { type: 'ENTER_MARKET' },
   { type: 'LEAVE_MARKET' },
   { type: 'UNDOCK_TO_ORBIT' },

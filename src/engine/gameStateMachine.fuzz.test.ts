@@ -277,7 +277,6 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
     type: 'TIME_SKIP_CLICK',
     payload: { comboTier: i.junk ? -i.b : i.b % 10, destinationHasSpaceport: i.flag },
   }),
-  CANCEL_HOP: bare('CANCEL_HOP'),
   TRIGGER_PIRATE_AMBUSH: bare('TRIGGER_PIRATE_AMBUSH'),
   MINIGAME_SUBMIT: ({ i }) => ({
     type: 'MINIGAME_SUBMIT',

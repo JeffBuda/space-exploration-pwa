@@ -38,7 +38,7 @@ interface NavTabProps extends NavTabConfigProps {
   onClearRoute?: () => void;
   onRemoveStopAtIndex?: (idx: number) => void;
   onEngageWarp?: () => void;
-  /** Defaults to true; false hides Get underway. */
+  /** Defaults to true; false hides Begin Transit. */
   warpAvailable?: boolean;
   /** False when the current system has not been scanned yet (shows the Scan System CTA). */
   isCurrentSystemScanned?: boolean;

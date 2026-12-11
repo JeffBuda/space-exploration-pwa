@@ -56,7 +56,6 @@ import { INITIAL_DEBUG, createDebugHandlers } from './gameStateMachine.minigameD
 import type { EngineEnv } from './engineEnv';
 import {
   handleAcknowledgePirateLoss,
-  handleCancelHop,
   handlePirateBreach,
   handleTimeSkipClick,
   handleTriggerPirateAmbush,
@@ -193,7 +192,6 @@ const envFreeHandlers: HandlerTable = {
   DISMISS_EXPIRED_CONTRACT_NOTICE: (state, action) =>
     handleDismissExpiredContractNotice(state, action),
   EXECUTE_TRADE: (state, action) => handleExecuteTrade(state, action),
-  CANCEL_HOP: handleCancelHop,
   ACKNOWLEDGE_PIRATE_LOSS: (state, action) => handleAcknowledgePirateLoss(state, action),
   START_OR_ADVANCE_SCAN: (state, action) => handleStartOrAdvanceScan(state, action),
   APPROACH_LANDING: handleApproachLanding,

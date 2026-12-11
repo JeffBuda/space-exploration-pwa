@@ -254,7 +254,6 @@ export type GameAction =
       type: 'TIME_SKIP_CLICK';
       payload: { comboTier: number; destinationHasSpaceport?: boolean };
     }
-  | { type: 'CANCEL_HOP' }
   | { type: 'TRIGGER_PIRATE_AMBUSH' }
   | { type: 'MINIGAME_SUBMIT'; payload: { log: MinigameLog } }
   | { type: 'MINIGAME_ASSIST' }

@@ -36,7 +36,7 @@ describe('RoutePeek', () => {
   it('closes the sheet and gets underway', async () => {
     const { onEngageWarp } = renderPeek();
     await userEvent.click(screen.getByRole('button', { name: /Route to Hertz/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Get underway' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Begin Transit' }));
     expect(onEngageWarp).toHaveBeenCalledOnce();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

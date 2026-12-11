@@ -1,6 +1,5 @@
 import { ActionButton } from '@/components/elements/ActionButton';
-import { ConfirmAction } from '@/components/elements/ConfirmAction';
-import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
+import { ActionDockGrid, DockFullWidth } from '@/components/elements/ActionDockGrid';
 import { LaneProgress } from '@/components/elements/LaneProgress';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { Zap } from 'lucide-react';
@@ -57,7 +56,7 @@ function WhileYouWait({ cards }: { cards: readonly WaitCard[] }) {
 /**
  * StarTravelScreen — single-leg warp transit (IN_TRANSIT).
  * Every number is derived by the app layer from the engine's hop timer; this only lays it out.
- * CTA buttons (Tap to go faster, Emergency drop…) rendered via Screen's actionDock prop.
+ * The Tap to go faster CTA is rendered via Screen's actionDock prop.
  */
 export function StarTravelScreen({
   fromName,
@@ -91,43 +90,21 @@ export function StarTravelScreen({
 }
 
 export interface StarTravelActionDockProps {
-  /** Display name of the hop origin: the system an Emergency drop returns to. */
-  fromName: string;
   /** Fired when the player taps Tap to go faster (time-skip) with the tap's combo tier. */
   onTimeSkip: (comboTier: number) => void;
-  /** Fired when the player confirms the Emergency drop. */
-  onCancelHop: () => void;
 }
 
-/**
- * StarTravelActionDock — state-change action bar for in-transit.
- * Owns the time-skip cadence clicker. Renders:
- * - Tap to go faster (the primary tap)
- * - Emergency drop… (ghost; asks for confirmation, then cancels the hop)
- */
-export function StarTravelActionDock({
-  fromName,
-  onTimeSkip,
-  onCancelHop,
-}: StarTravelActionDockProps) {
+/** StarTravelActionDock — the in-transit action bar: one Tap to go faster cadence clicker. */
+export function StarTravelActionDock({ onTimeSkip }: StarTravelActionDockProps) {
   const { secondsPerTap, tap } = useTapCombo((_skipSeconds, tier) => onTimeSkip(tier));
 
   return (
     <ActionDockGrid>
-      <DockBack>
-        <ConfirmAction
-          label="Emergency drop…"
-          variant="ghost"
-          className="w-full"
-          title="Emergency drop?"
-          description={`Return to ${fromName}? Energy already spent on this leg is not refunded and your route is cleared.`}
-          confirmLabel="Drop out"
-          onConfirm={onCancelHop}
-        />
-      </DockBack>
-      <ActionButton variant="default" onClick={tap} className="min-h-[72px] w-full min-w-[44px]">
-        <Zap className="mr-2 h-4 w-4" /> Tap to go faster ×{secondsPerTap}
-      </ActionButton>
+      <DockFullWidth>
+        <ActionButton variant="default" onClick={tap} className="min-h-[72px] w-full min-w-[44px]">
+          <Zap className="mr-2 h-4 w-4" /> Tap to go faster ×{secondsPerTap}
+        </ActionButton>
+      </DockFullWidth>
     </ActionDockGrid>
   );
 }

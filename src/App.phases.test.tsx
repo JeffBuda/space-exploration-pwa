@@ -277,31 +277,31 @@ describe('Map tab course controls', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'CLEAR_ROUTE' });
   });
 
-  it('Get underway dispatches ENGAGE_WARP for the plotted course', async () => {
+  it('Begin Transit dispatches ENGAGE_WARP for the plotted course', async () => {
     renderPhase('STAR_SYSTEM_HUB', plottedCourse);
     const drawer = await openMapTab();
-    const underway = drawer.getByRole('button', { name: 'Get underway' });
+    const underway = drawer.getByRole('button', { name: 'Begin Transit' });
     expect(underway).toBeEnabled();
     await userEvent.click(underway);
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
   });
 
-  it('in orbit, Set course and Clear are offered but Get underway is not', async () => {
+  it('in orbit, Set course and Clear are offered but Begin Transit is not', async () => {
     renderPhase('ORBITING_BODY', plottedCourse);
     await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
     const drawer = within(screen.getByTestId('bottom-drawer'));
     expect(drawer.getByRole('button', { name: 'Set course' })).toBeEnabled();
     expect(drawer.getByRole('button', { name: 'Clear' })).toBeEnabled();
-    expect(drawer.queryByRole('button', { name: 'Get underway' })).not.toBeInTheDocument();
+    expect(drawer.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
   });
 
-  it('underway, Set course and Clear plan onward stops from the destination and Get underway is absent', async () => {
+  it('underway, Set course and Clear plan onward stops from the destination and Begin Transit is absent', async () => {
     renderPhase('IN_TRANSIT', underway);
     await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
     const drawer = within(screen.getByTestId('bottom-drawer'));
     expect(drawer.getByRole('button', { name: 'Set course' })).toBeEnabled();
     expect(drawer.getByRole('button', { name: 'Clear' })).toBeEnabled();
-    expect(drawer.queryByRole('button', { name: 'Get underway' })).not.toBeInTheDocument();
+    expect(drawer.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
     await userEvent.click(drawer.getByRole('button', { name: 'Set course' }));
     expect(dispatch).toHaveBeenCalledWith({
       type: 'SAVE_ROUTE_SLOT',
@@ -371,7 +371,7 @@ describe('IN_TRANSIT', () => {
     energyCost: 42,
   });
 
-  it('shows warp progress and wires Tap to go faster / confirmed Emergency drop', async () => {
+  it('shows warp progress and wires Tap to go faster', async () => {
     renderPhase('IN_TRANSIT', { activeHop: hopTo(NO_PORT_NODE.id) });
     expect(hud()).toHaveTextContent(/^Traveling .+ → .+/);
     expect(screen.getByRole('progressbar', { name: 'Warp progress' })).toBeInTheDocument();
@@ -381,10 +381,6 @@ describe('IN_TRANSIT', () => {
     await userEvent.click(dockButton(/Tap to go faster/));
     expectTimeSkipDispatched(0, { destinationHasSpaceport: false });
     expectTimeSkipDispatched(1, { destinationHasSpaceport: false });
-    await userEvent.click(dockButton('Emergency drop…'));
-    expect(dispatch).not.toHaveBeenCalledWith({ type: 'CANCEL_HOP' });
-    await userEvent.click(screen.getByRole('button', { name: 'Drop out' }));
-    expect(dispatch).toHaveBeenCalledWith({ type: 'CANCEL_HOP' });
   });
 
   it('time-skip toward a spaceport system passes destinationHasSpaceport: true', async () => {

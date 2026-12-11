@@ -135,7 +135,7 @@ export const COMMAND_CORPUS = [
     command('Lift off.', 'take_off', { scenario: 'landed' }),
     command('Touch down on this body.', 'land_on_body'),
     command('Begin descent.', 'land_on_body'),
-    command('Drop out of warp.', 'abort_current_action', { scenario: 'in-transit' }),
+    command('Abort the warp.', 'abort_current_action', { scenario: 'in-transit' }),
     command('Survey the system.', 'scan_current_area', { scenario: 'hub-unscanned' }),
     command('Show my inventory.', 'check_cargo'),
     command('Tell me my energy.', 'check_energy'),
