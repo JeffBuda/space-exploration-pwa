@@ -88,19 +88,6 @@ function timeSkipTransit(
   return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit), elapsed);
 }
 
-function timeSkipOrbitingBody(state: GameState, skip: number): GameState {
-  if (state.scanRemainingSeconds <= 0) return state;
-  const remaining = Math.max(0, state.scanRemainingSeconds - skip);
-  let next = { ...state, scanRemainingSeconds: remaining };
-  if (remaining <= 0) {
-    const bodyId = next.selectedBodyId;
-    if (bodyId && !next.scannedBodyIds.includes(bodyId)) {
-      next = { ...next, scannedBodyIds: [...next.scannedBodyIds, bodyId] };
-    }
-  }
-  return next;
-}
-
 export function handleTimeSkipClick(
   env: EngineEnv,
   state: GameState,
@@ -117,13 +104,11 @@ export function handleTimeSkipClick(
     case 'IN_TRANSIT':
       next = timeSkipTransit(env, next, skip, destinationHasSpaceport);
       break;
-    case 'ORBITING_BODY':
-      next = timeSkipOrbitingBody(next, skip);
-      break;
     case 'LANDED_MINING':
       next = advanceMiningTime(next, skip);
       break;
     case 'MINIGAME': // a game is played, not time-skipped
+    case 'ORBITING_BODY': // a scan is played, not time-skipped
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':

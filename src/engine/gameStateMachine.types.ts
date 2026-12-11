@@ -178,9 +178,7 @@ export interface GameState {
   /** Game clock in seconds, advanced by TICK / TIME_SKIP_CLICK / offline progression. */
   elapsedSeconds: number;
 
-  // ── Timer state for centralized tick ──────────────────────────────────────
-  /** Seconds remaining on orbiting scan (ORBITING_BODY phase). */
-  scanRemainingSeconds: number;
+  // ── Arcade minigames ───────────────────────────────────────────────────────
   /** Arcade minigames: attempt counters, the active run's seeded key, the latest assist roll. */
   minigames: MinigamesState;
   /** Tester overrides; a rule flag, so it is saved and a replay can be reproduced. */

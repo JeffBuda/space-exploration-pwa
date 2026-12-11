@@ -95,11 +95,18 @@ describe('Orbital Planet Scanr config', () => {
     }
   });
 
-  it('can be started from the star system hub only', () => {
+  it('can be started only while orbiting an unscanned body', () => {
     const base = createInitialGameState('orbital-binding');
-    const hub = { ...base, gamePhase: 'STAR_SYSTEM_HUB' as const };
-    const elsewhere = { ...base, gamePhase: 'IN_TRANSIT' as const };
-    expect(ORBITAL_PLANET_SCANR_BINDING.startable?.(hub)).toBe(true);
+    const orbiting = {
+      ...base,
+      gamePhase: 'ORBITING_BODY' as const,
+      selectedBodyId: 'sol:p0',
+      scannedBodyIds: [] as string[],
+    };
+    const scanned = { ...orbiting, scannedBodyIds: ['sol:p0'] };
+    const elsewhere = { ...orbiting, gamePhase: 'IN_TRANSIT' as const };
+    expect(ORBITAL_PLANET_SCANR_BINDING.startable?.(orbiting)).toBe(true);
+    expect(ORBITAL_PLANET_SCANR_BINDING.startable?.(scanned)).toBe(false);
     expect(ORBITAL_PLANET_SCANR_BINDING.startable?.(elsewhere)).toBe(false);
   });
 });

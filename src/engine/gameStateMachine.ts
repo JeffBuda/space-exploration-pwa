@@ -51,6 +51,7 @@ import {
   handleApproachLanding,
   handleMinigameAssist,
   handleMinigameSubmit,
+  handleStartOrAdvanceScan,
 } from './gameStateMachine.minigames';
 import { INITIAL_DEBUG, createDebugHandlers } from './gameStateMachine.minigameDebug';
 import type { EngineEnv } from './engineEnv';
@@ -61,7 +62,6 @@ import {
   handleTriggerPirateAmbush,
 } from './gameStateMachine.transit';
 import {
-  handleStartOrAdvanceScan,
   handleBackToSystem,
   handleSelectMiningElement,
   handleAdvanceMining,
@@ -143,7 +143,6 @@ export function createInitialGameState(seed: string): GameState {
     activeContracts: [],
     recentExpiredContracts: [],
     elapsedSeconds: 0,
-    scanRemainingSeconds: 0,
     minigames: INITIAL_MINIGAMES,
     debug: INITIAL_DEBUG,
     miningProgressSeconds: 0,
@@ -169,6 +168,7 @@ function createHandlers(env: EngineEnv): HandlerTable {
     MINIGAME_ASSIST: (state) => handleMinigameAssist(env, state),
     MINIGAME_ABORT: (state) => failActiveMinigame(env, state),
     PIRATE_BREACH: (state) => handlePirateBreach(env, state),
+    START_OR_ADVANCE_SCAN: (state, action) => handleStartOrAdvanceScan(env, state, action),
     APPROACH_LANDING: (state) => handleApproachLanding(env, state),
     ABORT_LANDING: (state) => handleAbortLanding(env, state),
     ...createDebugHandlers(env),
@@ -191,7 +191,6 @@ const envFreeHandlers: HandlerTable = {
     handleDismissExpiredContractNotice(state, action),
   EXECUTE_TRADE: (state, action) => handleExecuteTrade(state, action),
   ACKNOWLEDGE_PIRATE_LOSS: (state, action) => handleAcknowledgePirateLoss(state, action),
-  START_OR_ADVANCE_SCAN: (state, action) => handleStartOrAdvanceScan(state, action),
   BACK_TO_SYSTEM: handleBackToSystem,
   SELECT_MINING_ELEMENT: (state, action) => handleSelectMiningElement(state, action),
   ADVANCE_MINING: (state, action) => handleAdvanceMining(state, action),

@@ -180,9 +180,6 @@ describe('phase guards', () => {
 
   it('lets time skip run only against a running timer', () => {
     expect(phasesWhereLegal('TIME_SKIP_CLICK')).toEqual(['LANDED_MINING']);
-    expect(phasesWhereLegal('TIME_SKIP_CLICK', { scanRemainingSeconds: 5 })).toContain(
-      'ORBITING_BODY'
-    );
     const hop = { fromNodeId: 'a', toNodeId: 'b', remainingSeconds: 5, energyCost: 3 };
     expect(phasesWhereLegal('TIME_SKIP_CLICK', { activeHop: hop })).toContain('IN_TRANSIT');
     expect(intentOf('TIME_SKIP_CLICK').plan(baseObservation(), {})).toEqual([]);

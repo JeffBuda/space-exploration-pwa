@@ -164,8 +164,11 @@ function landingWorthwhile(state: GameState, body: CelestialBody): boolean {
 function decideOrbit(state: GameState): Decision {
   const body = selectedBody(state);
   if (!body) return decide({ type: 'BACK_TO_SYSTEM' }, 'no selected body');
-  if (state.scanRemainingSeconds > 0) {
-    return wait(state.scanRemainingSeconds, `scan ${body.id}`);
+  if (!state.scannedBodyIds.includes(body.id)) {
+    return decide(
+      { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: body.id } },
+      `scan ${body.id}`
+    );
   }
   if (landingWorthwhile(state, body)) {
     return decide({ type: 'APPROACH_LANDING' }, `land on safe ${body.id}`);

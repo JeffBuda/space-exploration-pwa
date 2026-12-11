@@ -28,6 +28,7 @@ import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
 import { landerContext } from '@/minigames/mining-probe-lander/def';
 import { MINIGAME_DEFS } from '@/minigames';
 import { crashProbe, landProbe } from '@/test/lander';
+import { loseScan, winActiveScan } from '@/test/scanBody';
 import { winAmbush } from '@/test/pirateHelpers';
 import { assertValidDebugState } from '@/test/debugInvariants';
 import { portQuote } from '@/test/portQuote';
@@ -235,7 +236,6 @@ const orbiting = (o: Partial<GameState> = {}): GameState =>
   make({
     gamePhase: 'ORBITING_BODY',
     selectedBodyId: SAFE.body.id,
-    scanRemainingSeconds: GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS,
     ...o,
   });
 
@@ -245,7 +245,6 @@ const landing = (o: Partial<GameState> = {}): GameState =>
     gamePhase: 'ORBITING_BODY',
     selectedBodyId: SAFE.body.id,
     scannedBodyIds: [SAFE.body.id],
-    scanRemainingSeconds: 0,
     ...o,
   });
 
@@ -504,10 +503,13 @@ describe('GamePhase reachability (all 13 phases)', () => {
     s = go(s, { type: 'UNDOCK_TO_ORBIT' });
     expect(s.gamePhase).toBe('STAR_SYSTEM_HUB');
 
-    // Orbit → scan → land (safe) → mine → take off
+    // Orbit → scan (win the minigame) → land (safe) → mine → take off
     s = go(s, { type: 'SELECT_BODY', payload: { bodyId: SAFE.body.id } });
     expect(s.gamePhase).toBe('ORBITING_BODY');
-    s = go(s, tick(GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS));
+    expect(s.scannedBodyIds).not.toContain(SAFE.body.id);
+    s = go(s, { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: SAFE.body.id } });
+    expect(s.gamePhase).toBe('MINIGAME');
+    s = record(winActiveScan(s));
     expect(s.scannedBodyIds).toContain(SAFE.body.id);
     s = go(s, { type: 'APPROACH_LANDING' });
     expect(s.gamePhase).toBe('MINIGAME');
@@ -667,24 +669,22 @@ describe('COMPLETE_INSTALL', () => {
 });
 
 describe('SELECT_BODY', () => {
-  it('enters ORBITING_BODY and starts the scan timer for an unscanned body', () => {
+  it('enters ORBITING_BODY with the scan still to run for an unscanned body', () => {
     const r = run(PHASE_STATES.STAR_SYSTEM_HUB, {
       type: 'SELECT_BODY',
       payload: { bodyId: SAFE.body.id },
     });
     expect(r.gamePhase).toBe('ORBITING_BODY');
     expect(r.selectedBodyId).toBe(SAFE.body.id);
-    expect(r.scanRemainingSeconds).toBe(GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS);
+    expect(r.scannedBodyIds).toEqual(PHASE_STATES.STAR_SYSTEM_HUB.scannedBodyIds);
   });
 
-  it('does not restart the timer for an already-scanned body', () => {
+  it('keeps an already-scanned body scanned', () => {
     const state = make({
       gamePhase: 'STAR_SYSTEM_HUB',
       scannedBodyIds: [SAFE.body.id],
-      scanRemainingSeconds: 12,
     });
     const r = run(state, { type: 'SELECT_BODY', payload: { bodyId: SAFE.body.id } });
-    expect(r.scanRemainingSeconds).toBe(0);
     expect(r.scannedBodyIds).toEqual([SAFE.body.id]);
   });
 });
@@ -998,18 +998,14 @@ describe('TICK', () => {
   });
 
   describe('ORBITING_BODY', () => {
-    it('counts the scan down; completes by recording the body once', () => {
-      const mid = run(orbiting(), tick(10));
-      expect(mid.scanRemainingSeconds).toBe(20);
-      expect(mid.scannedBodyIds).toEqual([]);
-      const done = run(mid, tick(500));
-      expect(done.scanRemainingSeconds).toBe(0);
-      expect(done.scannedBodyIds).toEqual([SAFE.body.id]);
-      expect(run(done, tick(5)).scannedBodyIds).toEqual([SAFE.body.id]);
+    it('time passing never scans the body: only the scan minigame can', () => {
+      const after = run(orbiting(), tick(500));
+      expect(after.gamePhase).toBe('ORBITING_BODY');
+      expect(after.scannedBodyIds).toEqual([]);
     });
 
     it('does not duplicate an already-scanned body', () => {
-      const r = run(orbiting({ scannedBodyIds: [SAFE.body.id], scanRemainingSeconds: 1 }), tick(5));
+      const r = run(orbiting({ scannedBodyIds: [SAFE.body.id] }), tick(5));
       expect(r.scannedBodyIds).toEqual([SAFE.body.id]);
     });
   });
@@ -1029,7 +1025,7 @@ describe('TICK', () => {
   });
 
   it('timers at zero are inert (no phase change)', () => {
-    for (const state of [orbiting({ scanRemainingSeconds: 0 }), landing()]) {
+    for (const state of [orbiting(), landing()]) {
       expect(run(state, tick(10)).gamePhase).toBe(state.gamePhase);
     }
   });
@@ -1070,15 +1066,12 @@ describe('TIME_SKIP_CLICK', () => {
     expect(run(state, skip(5))).toBe(state);
   });
 
-  it('ORBITING_BODY: skips the scan timer and records the scanned body at zero', () => {
-    const mid = run(orbiting(), skip(3));
-    expect(mid.scanRemainingSeconds).toBe(28);
-    const done = run(mid, skip(30));
-    expect(done.scanRemainingSeconds).toBe(0);
-    expect(done.scannedBodyIds).toEqual([SAFE.body.id]);
+  it('ORBITING_BODY: a scan is played, not time-skipped', () => {
+    const state = orbiting();
+    expect(run(state, skip(30))).toBe(state);
   });
 
-  it.each(ALL_PHASES.filter((p) => !['IN_TRANSIT', 'ORBITING_BODY', 'LANDED_MINING'].includes(p)))(
+  it.each(ALL_PHASES.filter((p) => !['IN_TRANSIT', 'LANDED_MINING'].includes(p)))(
     'is inert (same reference) in %s',
     (phase) => {
       const state = PHASE_STATES[phase];
@@ -1263,19 +1256,41 @@ describe('START_OR_ADVANCE_SCAN', () => {
     payload: { bodyId },
   });
 
-  it('first scan: records body, selects it, arms the 30s timer', () => {
+  it('first scan: selects the body and starts the scan run, still unscanned', () => {
     const r = run(PHASE_STATES.STAR_SYSTEM_HUB, scan(SAFE.body.id));
-    expect(r.gamePhase).toBe('ORBITING_BODY');
+    expect(r.gamePhase).toBe('MINIGAME');
+    expect(r.minigames.active?.kind).toBe('ORBITAL_PLANET_SCANR');
+    expect(r.minigames.active?.subject).toBe(SAFE.body.id);
+    expect(r.minigames.active?.context).toBe(SAFE.body.id);
     expect(r.selectedBodyId).toBe(SAFE.body.id);
-    expect(r.scannedBodyIds).toEqual([SAFE.body.id]);
-    expect(r.scanRemainingSeconds).toBe(GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS);
+    expect(r.scannedBodyIds).toEqual(PHASE_STATES.STAR_SYSTEM_HUB.scannedBodyIds);
   });
 
-  it('re-scan: no duplicate entry and the timer is preserved', () => {
-    const state = orbiting({ scannedBodyIds: [SAFE.body.id], scanRemainingSeconds: 7 });
-    const r = run(state, scan(SAFE.body.id));
+  it('winning the scan records the body once, back in orbit', () => {
+    const started = run(PHASE_STATES.STAR_SYSTEM_HUB, scan(SAFE.body.id));
+    const r = winActiveScan(started);
+    expect(r.gamePhase).toBe('ORBITING_BODY');
     expect(r.scannedBodyIds).toEqual([SAFE.body.id]);
-    expect(r.scanRemainingSeconds).toBe(7);
+    expect(r.minigames.lastResult?.won).toBe(true);
+  });
+
+  it('losing the scan leaves the body unscanned in orbit, retryable', () => {
+    const started = run(PHASE_STATES.STAR_SYSTEM_HUB, scan(SAFE.body.id));
+    const r = loseScan(started);
+    expect(r.gamePhase).toBe('ORBITING_BODY');
+    expect(r.scannedBodyIds).toEqual(PHASE_STATES.STAR_SYSTEM_HUB.scannedBodyIds);
+    expect(r.minigames.lastResult?.won).toBe(false);
+    const retry = run(r, scan(SAFE.body.id));
+    expect(retry.gamePhase).toBe('MINIGAME');
+    expect(retry.minigames.active?.attempt).toBe(2);
+  });
+
+  it('re-scan of a scanned body: no duplicate entry and no new run', () => {
+    const state = orbiting({ scannedBodyIds: [SAFE.body.id] });
+    const r = run(state, scan(SAFE.body.id));
+    expect(r.gamePhase).toBe('ORBITING_BODY');
+    expect(r.minigames.active).toBeNull();
+    expect(r.scannedBodyIds).toEqual([SAFE.body.id]);
   });
 });
 
@@ -1318,12 +1333,11 @@ describe('APPROACH_LANDING', () => {
 });
 
 describe('BACK_TO_SYSTEM / ABORT_LANDING / TAKE_OFF', () => {
-  it('BACK_TO_SYSTEM clears the selection and scan timer → HUB', () => {
+  it('BACK_TO_SYSTEM clears the selection → HUB', () => {
     const r = run(orbiting(), { type: 'BACK_TO_SYSTEM' });
     expect(r).toMatchObject({
       gamePhase: 'STAR_SYSTEM_HUB',
       selectedBodyId: null,
-      scanRemainingSeconds: 0,
     });
   });
 
@@ -1452,7 +1466,6 @@ describe('RESET_NEW_RUN', () => {
     miningElement: 'Fe',
     ambushTriggeredThisLeg: true,
     routeSlots: { a: [NODE_A] },
-    scanRemainingSeconds: 5,
     minigames: { ...INITIAL_MINIGAMES, attempts: { 'SIGNAL_JAMMER::a>b': 3 } },
   });
 
@@ -1474,7 +1487,6 @@ describe('RESET_NEW_RUN', () => {
       miningElement: null,
       ambushTriggeredThisLeg: false,
       routeSlots: {},
-      scanRemainingSeconds: 0,
       minigames: INITIAL_MINIGAMES,
     });
     expect(r.originalSeed).not.toBe(dirty.originalSeed);

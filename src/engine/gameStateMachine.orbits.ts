@@ -4,7 +4,7 @@
  * the underlying `gamePhase`.
  */
 import type { GameState, GameAction } from './gameStateMachine.types';
-import { GAME_CONSTANTS, SAVED_COURSE_SLOT_ID, TOTAL_CODEX_ELEMENTS } from './constants';
+import { SAVED_COURSE_SLOT_ID, TOTAL_CODEX_ELEMENTS } from './constants';
 import { getElementBySymbol } from '@/lib/game';
 import {
   DISCOVERY_CONSTANTS,
@@ -17,26 +17,8 @@ import { recordDiscovery } from './discovery';
 
 // ── Orbiting body ────────────────────────────────────────────────────────────
 
-export function handleStartOrAdvanceScan(state: GameState, action: GameAction): GameState {
-  const { bodyId } = (action as { payload: { bodyId: string } }).payload;
-  const scanned = state.scannedBodyIds.includes(bodyId)
-    ? state.scannedBodyIds
-    : [...state.scannedBodyIds, bodyId];
-  // Initialize scan timer on first scan attempt
-  const scanRemainingSeconds = state.scannedBodyIds.includes(bodyId)
-    ? state.scanRemainingSeconds
-    : GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS;
-  return {
-    ...state,
-    selectedBodyId: bodyId,
-    scannedBodyIds: scanned,
-    gamePhase: 'ORBITING_BODY',
-    scanRemainingSeconds,
-  };
-}
-
 export function handleBackToSystem(state: GameState): GameState {
-  return { ...state, selectedBodyId: null, gamePhase: 'STAR_SYSTEM_HUB', scanRemainingSeconds: 0 };
+  return { ...state, selectedBodyId: null, gamePhase: 'STAR_SYSTEM_HUB' };
 }
 
 // ── Landed mining ────────────────────────────────────────────────────────────

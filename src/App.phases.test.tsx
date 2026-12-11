@@ -159,7 +159,7 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(first.className).toContain('bg-secondary');
   });
 
-  it('tapping a body in the Orbit View only selects it; Scan <body> then dispatches SELECT_BODY', async () => {
+  it('tapping a body in the Orbit View only selects it; Scan <body> then starts the scan run', async () => {
     renderPhase('STAR_SYSTEM_HUB');
     await userEvent.click(screen.getByTestId(`orbit-body-${safeBody.id}`));
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SELECT_BODY' }));
@@ -170,7 +170,7 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(dockButton('Open Star Chart').className).toContain('bg-secondary');
     await userEvent.click(go);
     expect(dispatch).toHaveBeenCalledWith({
-      type: 'SELECT_BODY',
+      type: 'START_OR_ADVANCE_SCAN',
       payload: { bodyId: safeBody.id },
     });
     expect(within(dock()).queryByTestId('body-info-card')).not.toBeInTheDocument();
@@ -185,7 +185,7 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(card).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(dockButton(`Scan ${safeBody.name}`));
     expect(dispatch).toHaveBeenCalledWith({
-      type: 'SELECT_BODY',
+      type: 'START_OR_ADVANCE_SCAN',
       payload: { bodyId: safeBody.id },
     });
   });
@@ -448,22 +448,25 @@ describe('Top HUD stats', () => {
   });
 
   it('names the system and the body while orbiting it', () => {
-    renderPhase('ORBITING_BODY', { selectedBodyId: safeBody.id, scanRemainingSeconds: 10 });
+    renderPhase('ORBITING_BODY', { selectedBodyId: safeBody.id });
     expect(hud()).toHaveTextContent(`Sol › ${safeBody.name}`);
   });
 });
 
 describe('ORBITING_BODY', () => {
-  const orbit = { selectedBodyId: safeBody.id, scanRemainingSeconds: 10 };
+  const orbit = { selectedBodyId: safeBody.id };
 
-  it('unscanned: shows Accelerate Scan, hides Approach, Back to System dispatches', async () => {
+  it('unscanned: offers Scan <body>, hides Land, Back to System dispatches', async () => {
     renderPhase('ORBITING_BODY', orbit);
     expect(hud()).toHaveTextContent(`Orbiting ${safeBody.name}`);
     expect(screen.getByRole('heading', { name: safeBody.name })).toBeInTheDocument();
     expect(screen.queryByText('Safe')).not.toBeInTheDocument();
-    expect(within(dock()).queryByRole('button', { name: /Approach/ })).not.toBeInTheDocument();
-    await userEvent.click(dockButton(/Accelerate Scan/));
-    expectTimeSkipDispatched();
+    expect(within(dock()).queryByRole('button', { name: 'Land' })).not.toBeInTheDocument();
+    await userEvent.click(dockButton(new RegExp(`Scan ${safeBody.name}`)));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'START_OR_ADVANCE_SCAN',
+      payload: { bodyId: safeBody.id },
+    });
     await userEvent.click(dockButton(/Back to System/));
     expect(dispatch).toHaveBeenCalledWith({ type: 'BACK_TO_SYSTEM' });
   });
@@ -471,12 +474,11 @@ describe('ORBITING_BODY', () => {
   it('scanned: reveals minable elements and Land, with no Safe badge', async () => {
     renderPhase('ORBITING_BODY', {
       ...orbit,
-      scanRemainingSeconds: 0,
       scannedBodyIds: [safeBody.id],
     });
     expect(screen.queryByText('Safe')).not.toBeInTheDocument();
     expect(
-      within(dock()).queryByRole('button', { name: /Accelerate Scan/ })
+      within(dock()).queryByRole('button', { name: new RegExp(`Scan ${safeBody.name}`) })
     ).not.toBeInTheDocument();
     await userEvent.click(dockButton('Land'));
     expect(dispatch).toHaveBeenCalledWith({ type: 'APPROACH_LANDING' });

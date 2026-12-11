@@ -277,18 +277,23 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     const bodyName = body.name;
     const elementName = element.name;
 
-    // Select the Safe starter body (info card), then Scan it → ORBITING_BODY.
+    // Select the Safe starter body (info card), then accept its Scan offer: the
+    // Orbital Planet Scanr starts at once.
     await tap(page, page.getByRole('button', { name: bodyName, exact: false }).first());
     await tap(page, page.getByRole('button', { name: `Scan ${bodyName}`, exact: true }));
-    await expect(page.getByText(bodyName).first()).toBeVisible();
 
     // Pre-scan: Land not available.
     await expect(page.getByRole('button', { name: 'Land', exact: true })).not.toBeVisible();
 
-    // Accelerate the scan until it completes.
-    const scanClicker = page.getByRole('button', { name: /Accelerate Scan/, exact: false });
+    // Tap Scan in the minigame until the planet comes into focus and the body is scanned.
+    // The sim ignores a scan inside its gap (at most 5 steps at 60 Hz ≈ 83 ms), so space
+    // the taps just past it: every tap counts and 18 scans fit the 10 s clock.
+    const scanButton = page.getByRole('button', { name: 'Scan', exact: true });
     const scanComplete = page.getByText('Minable Elements');
-    await tapClickerUntil(page, scanClicker, scanComplete);
+    for (let i = 0; i < 40 && !(await scanComplete.isVisible()); i++) {
+      await scanButton.dispatchEvent('click');
+      await page.waitForTimeout(100);
+    }
     await expect(scanComplete).toBeVisible();
 
     // Post-scan: minable elements, Land enabled.

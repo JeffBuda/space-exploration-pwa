@@ -12,28 +12,29 @@ const preScan: OrbitingScreenProps = deepFreeze({
   moonCount: 0,
   isScanned: false,
   minableElements: [],
-  scanProgress: 40,
-  scanComplete: false,
-  scanRemainingSeconds: 18,
 });
 
 describe('OrbitingScreen', () => {
-  it('pre-scan: shows scan progress without hints or a Safe/Unsafe badge', () => {
+  it('pre-scan: offers the scan without hints or a Safe/Unsafe badge', () => {
     render(<OrbitingScreen {...preScan} />);
     expect(screen.getByRole('heading', { name: 'Mercury' })).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Scan' })).toHaveAttribute(
-      'aria-valuetext',
-      '0:18 left to scan'
-    );
+    expect(screen.getByText('Unscanned')).toBeInTheDocument();
+    expect(screen.getByText(/Run the orbital scan of Mercury/)).toBeInTheDocument();
     expect(screen.queryByText('Spectral Hints')).not.toBeInTheDocument();
     expect(screen.queryByText('Safe')).not.toBeInTheDocument();
     expect(screen.queryByText('Unsafe')).not.toBeInTheDocument();
     expect(screen.queryByText('Minable Elements')).not.toBeInTheDocument();
   });
 
-  it('pre-scan complete: announces resources identified', () => {
-    render(<OrbitingScreen {...preScan} scanComplete scanProgress={100} />);
-    expect(screen.getByText('Scan Complete — Resources Identified')).toBeInTheDocument();
+  it('pre-scan after a lost scan: shows why the body is still unscanned', () => {
+    render(
+      <OrbitingScreen
+        {...preScan}
+        scanNotice="The last scan did not come into focus, so this body is still unscanned."
+      />
+    );
+    expect(screen.getByText(/last scan did not come into focus/)).toBeInTheDocument();
+    expect(screen.getByText('Unscanned')).toBeInTheDocument();
   });
 
   it('scanned body reveals its minable elements without a Safe/Unsafe badge', () => {
@@ -60,43 +61,39 @@ describe('OrbitingScreen', () => {
 });
 
 describe('OrbitingActionDock', () => {
-  it('unscanned: Accelerate Scan + Back to System, no Approach', async () => {
-    const onTimeSkip = vi.fn();
+  it('unscanned: Scan <body> + Back to System, no Land', async () => {
+    const onScanBody = vi.fn();
     const onBackToSystem = vi.fn();
     const onApproachLanding = vi.fn();
     render(
       <OrbitingActionDock
         isScanned={false}
-        scanRemainingSeconds={10}
-        scanComplete={false}
-        onTimeSkip={onTimeSkip}
+        bodyName="Mercury"
+        onScanBody={onScanBody}
         onApproachLanding={onApproachLanding}
         onBackToSystem={onBackToSystem}
       />
     );
-    expect(screen.queryByRole('button', { name: /Approach/ })).not.toBeInTheDocument();
-    // Rapid taps climb the combo tier; the dock must report the TIER (not the skip).
-    const accelerate = screen.getByRole('button', { name: /Accelerate Scan/ });
-    for (let i = 0; i < 4; i++) await userEvent.click(accelerate);
+    expect(screen.queryByRole('button', { name: 'Land' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Scan Mercury' }));
     await userEvent.click(screen.getByRole('button', { name: /Back to System/ }));
-    expect(onTimeSkip.mock.calls).toEqual([[0], [1], [2], [3]]);
+    expect(onScanBody).toHaveBeenCalledTimes(1);
     expect(onBackToSystem).toHaveBeenCalledTimes(1);
     expect(onApproachLanding).not.toHaveBeenCalled();
   });
 
-  it('scan finished: Accelerate Scan disappears, Land appears', async () => {
+  it('scanned: Scan disappears, Land appears', async () => {
     const onApproachLanding = vi.fn();
     render(
       <OrbitingActionDock
         isScanned
-        scanRemainingSeconds={0}
-        scanComplete
-        onTimeSkip={vi.fn()}
+        bodyName="Mercury"
+        onScanBody={vi.fn()}
         onApproachLanding={onApproachLanding}
         onBackToSystem={vi.fn()}
       />
     );
-    expect(screen.queryByRole('button', { name: /Accelerate Scan/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Scan Mercury' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Land' }));
     expect(onApproachLanding).toHaveBeenCalledTimes(1);
   });

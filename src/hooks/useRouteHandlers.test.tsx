@@ -56,7 +56,6 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   activeContracts: [],
   recentExpiredContracts: [],
   elapsedSeconds: 0,
-  scanRemainingSeconds: 0,
   minigames: INITIAL_MINIGAMES,
   debug: INITIAL_DEBUG,
   miningProgressSeconds: 0,

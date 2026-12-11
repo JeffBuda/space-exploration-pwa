@@ -22,6 +22,7 @@ import { getDirectNeighborIds } from './starMapDiscovery';
 import { assertValidDiscoveryInvariants } from '@/test/discoveryInvariants';
 import { cycleDurationForRarity } from '@/lib/game';
 import { crashProbe, landProbe } from '@/test/lander';
+import { loseScan, winActiveScan, winScan } from '@/test/scanBody';
 import { winAmbush } from '@/test/pirateHelpers';
 import { gameReducer } from '@/game/gameReducer';
 import { portQuote } from '@/test/portQuote';
@@ -190,25 +191,24 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(result.selectedBodyId).toBe('earth');
   });
 
-  it('SELECT_BODY on an unscanned body starts the scan timer (and it can complete)', () => {
-    const state = deepFreeze(freshState({ gamePhase: 'STAR_SYSTEM_HUB', scanRemainingSeconds: 0 }));
+  it('SELECT_BODY on an unscanned body only offers the scan; time alone cannot complete it', () => {
+    const state = deepFreeze(freshState({ gamePhase: 'STAR_SYSTEM_HUB' }));
     const orbit = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });
-    expect(orbit.scanRemainingSeconds).toBe(30);
+    expect(orbit.gamePhase).toBe('ORBITING_BODY');
     expect(orbit.scannedBodyIds).toEqual([]);
 
-    const done = gameReducer(orbit, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 20 } });
-    expect(done.scanRemainingSeconds).toBe(0);
-    expect(done.scannedBodyIds).toEqual(['earth']);
+    const skipped = gameReducer(orbit, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 20 } });
+    expect(skipped).toBe(orbit);
+    expect(skipped.scannedBodyIds).toEqual([]);
   });
 
-  it('SELECT_BODY on an already-scanned body does not restart the scan', () => {
+  it('SELECT_BODY on an already-scanned body stays scanned', () => {
     const state = freshState({
       gamePhase: 'STAR_SYSTEM_HUB',
       scannedBodyIds: ['earth'],
-      scanRemainingSeconds: 12,
     });
     const orbit = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });
-    expect(orbit.scanRemainingSeconds).toBe(0);
+    expect(orbit.scannedBodyIds).toEqual(['earth']);
   });
 
   it('ENTER_SPACEPORT with hasSpaceport: true moves to SPACEPORT_WELCOME', () => {
@@ -699,26 +699,50 @@ describe('PIRATE_LOSS', () => {
 // ── ORBITING_BODY ────────────────────────────────────────────────────────────
 
 describe('ORBITING_BODY', () => {
-  it('START_OR_ADVANCE_SCAN marks the body scanned and stays in ORBITING_BODY', () => {
+  it('START_OR_ADVANCE_SCAN starts the scan minigame; only a win marks the body scanned', () => {
     const state = freshState({
       gamePhase: 'ORBITING_BODY',
       selectedBodyId: null,
       scannedBodyIds: [],
     });
-    const result = gameReducer(state, {
+    const started = gameReducer(state, {
       type: 'START_OR_ADVANCE_SCAN',
       payload: { bodyId: 'earth' },
     });
-    expect(result.gamePhase).toBe('ORBITING_BODY');
-    expect(result.selectedBodyId).toBe('earth');
-    expect(result.scannedBodyIds).toEqual(['earth']);
+    expect(started.gamePhase).toBe('MINIGAME');
+    expect(started.minigames.active?.kind).toBe('ORBITAL_PLANET_SCANR');
+    expect(started.minigames.active?.subject).toBe('earth');
+    expect(started.scannedBodyIds).toEqual([]);
 
-    // Re-scanning the same body does not duplicate.
-    const again = gameReducer(result, {
+    const won = winActiveScan(started);
+    expect(won.gamePhase).toBe('ORBITING_BODY');
+    expect(won.selectedBodyId).toBe('earth');
+    expect(won.scannedBodyIds).toEqual(['earth']);
+
+    // Re-scanning the same body does not duplicate or restart a run.
+    const again = gameReducer(won, {
       type: 'START_OR_ADVANCE_SCAN',
       payload: { bodyId: 'earth' },
     });
+    expect(again.gamePhase).toBe('ORBITING_BODY');
+    expect(again.minigames.active).toBeNull();
     expect(again.scannedBodyIds).toEqual(['earth']);
+  });
+
+  it('losing the scan minigame leaves the body unscanned in orbit', () => {
+    const state = freshState({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: null,
+      scannedBodyIds: [],
+    });
+    const started = gameReducer(state, {
+      type: 'START_OR_ADVANCE_SCAN',
+      payload: { bodyId: 'earth' },
+    });
+    const lost = loseScan(started);
+    expect(lost.gamePhase).toBe('ORBITING_BODY');
+    expect(lost.scannedBodyIds).toEqual([]);
+    expect(lost.minigames.lastResult?.won).toBe(false);
   });
 
   it('APPROACH_LANDING requires the body to be scanned', () => {
@@ -932,7 +956,7 @@ describe('Slice 3 planetary flow variations', () => {
       currentEnergy: 50,
     });
     state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'mercury' } });
-    state = gameReducer(state, { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'mercury' } });
+    state = winScan(state, 'mercury');
     state = gameReducer(state, { type: 'APPROACH_LANDING' });
     state = crashProbe(state);
     expect(state.gamePhase).toBe('ORBITING_BODY');
@@ -1323,8 +1347,8 @@ describe('Slice 3 end-to-end planetary flow', () => {
     expect(state.selectedBodyId).toBe('earth');
     expect(state.scannedBodyIds).toEqual([]);
 
-    // ── Scan Earth, then approach landing ──
-    state = gameReducer(state, { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'earth' } });
+    // ── Scan Earth (win the scan minigame), then approach landing ──
+    state = winScan(state, 'earth');
     expect(state.gamePhase).toBe('ORBITING_BODY');
     expect(state.scannedBodyIds).toEqual(['earth']);
 
@@ -1352,7 +1376,7 @@ describe('Slice 3 end-to-end planetary flow', () => {
 
     // ── Select Mercury (Unsafe), scan, approach ──
     state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'mercury' } });
-    state = gameReducer(state, { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'mercury' } });
+    state = winScan(state, 'mercury');
     state = gameReducer(state, { type: 'APPROACH_LANDING' });
     expect(state.gamePhase).toBe('MINIGAME');
 

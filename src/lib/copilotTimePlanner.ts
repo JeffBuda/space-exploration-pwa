@@ -2,9 +2,9 @@
  * Bounded time advancement for the Ship Co-Pilot ("wait", "wait for energy", …).
  *
  * Without an explicit duration the wait runs to the end of the timer already running:
- * the warp hop, the orbital scan, one extraction cycle, or a full energy
+ * the warp hop, one extraction cycle, or a full energy
  * recharge. An explicit duration is clamped to that same bound where overshoot would
- * be wasted (a hop, a scan, a recharge); mining keeps the full duration
+ * be wasted (a hop, a recharge); mining keeps the full duration
  * because surplus time carries into the next cycle. The wait itself is one `TICK` —
  * the same action the autopilot solver's `wait` emits — previewed through the real
  * reducer, so contracts, probes and pirate ambushes advance exactly as in live play.
@@ -15,7 +15,7 @@ import { miningCycleSeconds } from '@/engine/mining';
 import { actionPlan, blockedPlan, phaseLabel, systemNameOf } from './copilotPlanSupport';
 import type { CopilotPlan } from './copilotTypes';
 
-type WaitKind = 'transit' | 'scan' | 'mining' | 'recharge';
+type WaitKind = 'transit' | 'mining' | 'recharge';
 
 interface WaitTarget {
   readonly kind: WaitKind;
@@ -30,7 +30,7 @@ function clampToRemaining(remaining: number, requested: number | undefined): num
 }
 
 function wrongScreen(state: GameState): string {
-  return `Waiting works during a transit, an orbital scan or mining, or while you recharge. You are on the ${phaseLabel(state)} screen.`;
+  return `Waiting works during a transit or mining, or while you recharge. You are on the ${phaseLabel(state)} screen.`;
 }
 
 /**
@@ -46,13 +46,11 @@ function waitTarget(state: GameState, requested: number | undefined): WaitTarget
     case 'IN_TRANSIT':
       return transitTarget(state, requested);
     case 'ORBITING_BODY':
-      return countdownTarget(
-        'scan',
-        state.scanRemainingSeconds,
-        requested,
-        'finish the orbital scan',
-        'The orbital scan is already complete.'
-      );
+      // No scan timer runs any more: an unscanned body waits for its scan minigame,
+      // a scanned one only has energy left to recharge.
+      return state.selectedBodyId !== null && !state.scannedBodyIds.includes(state.selectedBodyId)
+        ? 'The orbital scan is a minigame, not a timer — say "scan" to run it.'
+        : rechargeTarget(state, requested);
     case 'LANDED_MINING':
       return miningTarget(state, requested);
     case 'STAR_SYSTEM_HUB':
@@ -77,18 +75,6 @@ function transitTarget(state: GameState, requested: number | undefined): WaitTar
     seconds: clampToRemaining(hop.remainingSeconds, requested),
     purpose: 'complete warp transit',
   };
-}
-
-/** A plain running timer (the orbital scan): run it down, honestly refusing when spent. */
-function countdownTarget(
-  kind: 'scan',
-  remaining: number,
-  requested: number | undefined,
-  purpose: string,
-  doneMessage: string
-): WaitTarget | string {
-  if (remaining <= 0) return doneMessage;
-  return { kind, seconds: clampToRemaining(remaining, requested), purpose };
 }
 
 function miningTarget(state: GameState, requested: number | undefined): WaitTarget | string {
@@ -128,12 +114,6 @@ function waitReply(state: GameState, next: GameState, target: WaitTarget, second
       return next.activeHop
         ? `Warp advanced ${seconds}s. ${Math.ceil(next.activeHop.remainingSeconds)}s remaining.`
         : `Arrived at ${systemNameOf(next, next.currentLocationId)}.`;
-    case 'scan': {
-      const bodyId = state.selectedBodyId;
-      return bodyId && next.scannedBodyIds.includes(bodyId)
-        ? 'Orbital scan complete.'
-        : `Scan advanced. ${Math.ceil(next.scanRemainingSeconds)}s remaining.`;
-    }
     case 'mining': {
       const symbol = target.symbol ?? '';
       const gained = (next.cargo[symbol] ?? 0) - (state.cargo[symbol] ?? 0);

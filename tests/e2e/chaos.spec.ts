@@ -53,7 +53,7 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY)', () =>
     consoleErrors = tracked.consoleErrors;
   });
 
-  test('rapid taps on scan clicker completes cleanly to ORBITING_BODY scanned state', async ({
+  test('rapid taps in the scan minigame completes cleanly to ORBITING_BODY scanned state', async ({
     page,
   }) => {
     const body = getSafeSolBody();
@@ -76,18 +76,21 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY)', () =>
       routeSlots: {},
       systemMenuOpen: false,
       debugConsoleOpen: false,
-      scanRemainingSeconds: 30, // Full scan timer
     });
     await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
 
-    const scanClicker = page.getByRole('button', { name: /Accelerate Scan/, exact: false });
     const scanComplete = page.getByText('Minable Elements');
 
-    // Wait for clicker to be ready
-    await expect(scanClicker).toBeVisible({ timeout: 10000 });
-
-    // Dispatch 25 rapid taps using tapClickerUntil for reliability
-    await tapClickerUntil(page, scanClicker, scanComplete, 50);
+    // Accept the scan offer, then tap Scan in the minigame until it resolves. The sim
+    // ignores a scan that lands inside its gap (at most 5 steps at 60 Hz ≈ 83 ms), so
+    // space the taps just past it: every tap counts and 18 scans fit the 10 s clock.
+    await page.getByRole('button', { name: `Scan ${body.name}`, exact: true }).click();
+    const scanButton = page.getByRole('button', { name: 'Scan', exact: true });
+    await expect(scanButton).toBeVisible({ timeout: 10000 });
+    for (let i = 0; i < 40 && !(await scanComplete.isVisible()); i++) {
+      await scanButton.dispatchEvent('click');
+      await page.waitForTimeout(100);
+    }
 
     // Should complete scan and show "Minable Elements"
     await expect(scanComplete).toBeVisible({ timeout: 5000 });

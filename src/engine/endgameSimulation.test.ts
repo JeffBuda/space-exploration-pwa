@@ -127,6 +127,8 @@ function createWorld(seed: string, profile: AdversityProfile): World {
         const crash: GameAction = { type: 'MINIGAME_SUBMIT', payload: { log: FREE_FALL_LOG } };
         return hit ? event(crash, draw, 'probe crashes on landing') : null;
       }
+      // Only the ambush run can be breached; other games (the orbital scan) play out.
+      if (state.minigames.active?.kind !== 'SIGNAL_JAMMER') return null;
       const { hit, draw } = roll(profile.breachRate);
       return hit ? event({ type: 'PIRATE_BREACH' }, draw, 'pirates breach shields') : null;
     },
@@ -375,7 +377,11 @@ function summarize(trail: readonly TrailRecord[], contracts: ContractStats): Sim
   return {
     pirateEncounters: count(isAmbushEntry),
     pirateLosses: count((r) => r.toPhase === 'PIRATE_LOSS'),
-    landerCrashes: count((r) => r.fromPhase === 'MINIGAME' && r.toPhase === 'ORBITING_BODY'),
+    // A crash is the world's free-fall submission; a scan win also lands back in
+    // orbit from MINIGAME, so the phase pair alone no longer identifies one.
+    landerCrashes: count(
+      (r) => r.action.type === 'MINIGAME_SUBMIT' && r.action.payload.log === FREE_FALL_LOG
+    ),
     trades: count((r) => r.action.type === 'EXECUTE_TRADE'),
     warps: count((r) => r.action.type === 'ENGAGE_WARP'),
     gameSeconds: trail.reduce((sum, r) => sum + elapsedGameSeconds(r), 0),

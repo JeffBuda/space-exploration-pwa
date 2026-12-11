@@ -222,6 +222,16 @@ export function withDescentRemoved(state: unknown): unknown {
   };
 }
 
+/**
+ * Save migration: the orbital scan countdown is gone — accepting a scan now starts the
+ * Orbital Planet Scanr, and only a win marks the body scanned. A run saved mid-countdown
+ * is back at the scan offer, unscanned unless a scan had already completed.
+ */
+export function withScanTimerRemoved(state: unknown): unknown {
+  if (!isRecord(state)) return state;
+  return omitKey(state, 'scanRemainingSeconds');
+}
+
 /** Save migration: runs saved before the discovery reveal have no `lastDiscovery`. */
 export function withDiscoveryDefaults(state: unknown): unknown {
   if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;

@@ -20,6 +20,8 @@ export type Effect =
     }
   /** The ship starts mining the first minable element of the body it is on, when none is chosen. */
   | { readonly kind: 'DEFAULT_MINING_ELEMENT' }
+  /** The body the ship is orbiting counts as scanned, revealing its minable elements. */
+  | { readonly kind: 'MARK_BODY_SCANNED' }
   | { readonly kind: 'CREDITS'; readonly delta: number };
 
 export interface MinigameOutcomes {
