@@ -54,7 +54,9 @@ jobs:
   # -----------------------------------------------------------------------
   # Shared changes detection — runs first, outputs one boolean per change
   # category: application_source, unit_tests, e2e_tests, storybook,
-  # tooling_config, documentation, plus any_code (true unless docs-only).
+  # storybook_audit, tooling_config, documentation, plus any_code (true
+  # unless docs-only). storybook_audit also gates the separate Storybook &
+  # Accessibility Audit workflow, which re-runs this classifier itself.
   # Docs-only = only docs/**, screenshots/**, *.md files changed.
   # .github/** workflow/guard/action edits always run code checks (tooling_config).
   # -----------------------------------------------------------------------
@@ -67,6 +69,7 @@ jobs:
       unit_tests: ${{ steps.classify.outputs.unit_tests }}
       e2e_tests: ${{ steps.classify.outputs.e2e_tests }}
       storybook: ${{ steps.classify.outputs.storybook }}
+      storybook_audit: ${{ steps.classify.outputs.storybook_audit }}
       engine_core: ${{ steps.classify.outputs.engine_core }}
       tooling_config: ${{ steps.classify.outputs.tooling_config }}
       documentation: ${{ steps.classify.outputs.documentation }}
@@ -98,6 +101,7 @@ jobs:
             echo "unit_tests=false" >> "$GITHUB_OUTPUT"
             echo "e2e_tests=false" >> "$GITHUB_OUTPUT"
             echo "storybook=false" >> "$GITHUB_OUTPUT"
+            echo "storybook_audit=true" >> "$GITHUB_OUTPUT"
             echo "tooling_config=false" >> "$GITHUB_OUTPUT"
             echo "documentation=false" >> "$GITHUB_OUTPUT"
             echo "any_code=true" >> "$GITHUB_OUTPUT"

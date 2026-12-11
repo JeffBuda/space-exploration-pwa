@@ -51,6 +51,7 @@ describe('classify-changes', () => {
       ).toMatchObject({
         ...all(),
         application_source: true,
+        storybook_audit: true,
         any_code: true,
       });
     });
@@ -127,6 +128,48 @@ describe('classify-changes', () => {
 
     it('classifies .storybook configuration as storybook', () => {
       expect(classify(['.storybook/main.ts']).storybook).toBe(true);
+    });
+  });
+
+  describe('storybook audit', () => {
+    const auditFiles = [
+      'src/components/elements/ActionButton.tsx',
+      'src/stories/00-Elemental-UI/ActionButton.stories.tsx',
+      'src/index.css',
+      '.storybook/main.ts',
+      '.storybook/preview.tsx',
+      'src/components/elements/ActionButton.stories.tsx',
+      'src/minigames/cargo-snag/ui/CargoSnagGame.tsx',
+      'src/minigames/cargo-snag/CargoSnag.stories.tsx',
+      'tests/e2e/accessibility.spec.ts',
+      'tests/e2e/elemental-ui.spec.ts',
+      'tests/e2e/minigame-sandbox.spec.ts',
+      'playwright.storybook.config.ts',
+      '.github/workflows/storybook-audit.yml',
+    ];
+
+    const nonAuditFiles = [
+      'src/engine/mining.ts',
+      'src/minigames/cargo-snag/sim.ts',
+      'src/components/elements/ActionButton.test.tsx',
+      'tests/e2e/spaceport-hub.spec.ts',
+      'playwright.config.ts',
+      '.github/workflows/ci.yml',
+      'README.md',
+    ];
+
+    it.each(auditFiles)('flags %s', (file) => {
+      expect(classify([file]).storybook_audit).toBe(true);
+    });
+
+    it.each(nonAuditFiles)('does not flag %s', (file) => {
+      expect(classify([file]).storybook_audit).toBe(false);
+    });
+
+    it('stays in any_code so an audit-only change never classifies as docs-only', () => {
+      const result = classify(['.storybook/main.ts']);
+      expect(result.any_code).toBe(true);
+      expect(result.documentation).toBe(false);
     });
   });
 
@@ -260,7 +303,7 @@ describe('classify-changes CLI', () => {
     expect(lines).toHaveLength(CATEGORY_NAMES.length);
     for (const line of lines) {
       expect(line).toMatch(
-        /^(application_source|engine_core|unit_tests|e2e_tests|storybook|tooling_config|documentation|any_code)=(true|false)$/
+        /^(application_source|engine_core|unit_tests|e2e_tests|storybook|storybook_audit|tooling_config|documentation|any_code)=(true|false)$/
       );
     }
     const parsed = Object.fromEntries(lines.map((line) => line.split('=')));
