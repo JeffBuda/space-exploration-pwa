@@ -26,6 +26,14 @@ export interface InfoCommand {
     | 'export_file';
 }
 
+/** The part of a system the player asks about: its planets, its space base, its jobs or its market. */
+export type InspectAspect = 'planets' | 'base' | 'contracts' | 'market';
+
+/** Read-only inspection of a charted system's aspect, or of one charted body. */
+export type InspectCommand =
+  | { readonly kind: 'inspect'; readonly systemId: string; readonly aspect: InspectAspect }
+  | { readonly kind: 'inspect_body'; readonly bodyId: string };
+
 /** Phase-aware gameplay commands. */
 export type FlightCommand =
   | { readonly kind: 'warp' | 'abort' | 'scan' | 'land' | 'takeoff' | 'port' | 'market' }
@@ -51,7 +59,8 @@ export type OnboardingCommand =
   | { readonly kind: 'howto'; readonly topic: HowToTopic };
 
 /** A fully resolved command: every target is already an id/symbol in scope. */
-export type CopilotCommand = RouteCommand | InfoCommand | FlightCommand | OnboardingCommand;
+export type CopilotCommand =
+  RouteCommand | InfoCommand | InspectCommand | FlightCommand | OnboardingCommand;
 
 /** A labelled row of a telemetry card. */
 export interface CopilotCardRow {

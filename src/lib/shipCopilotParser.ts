@@ -17,11 +17,11 @@
 import { lookup } from '@/lib/records';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
-import { matchTarget, type MatchCandidate } from './copilotMatch';
 import { miningPrompt } from './copilotMiningPrompt';
 import { planCopilotCommand } from './copilotPlanner';
 import type { CopilotCommand, OnboardingCommand } from './copilotTypes';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
+import { resolveInfo, resolveInspectionQuestion } from './copilotInspectionParser';
 import { extractCopilotEntities, type ExtractedEntity } from './copilotEntityExtractor';
 import { intentOfId } from './copilotIntentCatalog';
 import {
@@ -34,6 +34,7 @@ import { normalizeCopilotInput, stripPossessives } from './copilotNormalization'
 import { optionsForMention, type ConversationOption } from './copilotConversation';
 import {
   bodyCandidates,
+  chartedSystemIds,
   elementCandidates,
   listNames,
   matchInScopes,
@@ -43,10 +44,10 @@ import {
   BODY_LABELS,
   ELEMENT_LABELS,
   interpretMatch,
+  resolveTarget,
   SYSTEM_LABELS,
   type Failure,
   type Target,
-  type TargetLabels,
 } from './copilotTargetReply';
 import { chooseVerb, verbHits, type VerbHit, type VerbKind } from './copilotVerbSelection';
 import {
@@ -126,17 +127,6 @@ interface Resolution {
 
 type Resolved = Resolution | Failure;
 
-/** Match `query` against one candidate list and interpret the result. */
-function resolveTarget(
-  query: string,
-  candidates: readonly MatchCandidate<string>[],
-  labels: TargetLabels
-): Target {
-  const nameOf = (value: string) => candidates.find((c) => c.value === value)?.keys[1] ?? value;
-  const known = candidates.map((candidate) => nameOf(candidate.value));
-  return interpretMatch(query, matchTarget(query, candidates), labels, known, nameOf);
-}
-
 function resolveSystemCommand(
   kind: 'select' | 'deselect' | 'info',
   args: readonly string[],
@@ -149,6 +139,7 @@ function resolveSystemCommand(
       return { command: { kind, systemId: state.currentLocationId }, note: null };
     return { error: 'Which system? For example: "select <system>".' };
   }
+  if (kind === 'info') return resolveInfo(query, state);
   const target = resolveTarget(query, systemCandidates(state), SYSTEM_LABELS);
   return 'error' in target
     ? target
@@ -168,7 +159,7 @@ function resolveOrbit(args: readonly string[], state: GameState): Resolved {
     return { error: `Which body? Bodies here: ${listNames(names)}.` };
   }
   const elsewhere = bodyCandidates(
-    state.revealedNodeIds.filter((id) => id !== state.currentLocationId),
+    chartedSystemIds(state).filter((id) => id !== state.currentLocationId),
     state
   );
   const everyone = [...here, ...elsewhere];
@@ -277,14 +268,12 @@ function failureOptions(clause: string, failure: Failure): readonly Conversation
   return failure.options ?? [];
 }
 
-function buildProposal(
+/** The proposal for one resolved command, or for the reason it could not be resolved. */
+function proposalFromResolution(
   clause: string,
-  verb: VerbHit,
-  tokens: readonly string[],
+  resolved: Resolved,
   state: GameState
 ): ParsedCopilotProposal {
-  const args = tokens.slice(verb.index + verb.length);
-  const resolved = resolveCommand(verb.kind, args, tokens, state);
   if ('error' in resolved) {
     return {
       command: null,
@@ -306,6 +295,16 @@ function buildProposal(
     entities: extractCopilotEntities(clause, state).entities,
     options: [],
   };
+}
+
+function buildProposal(
+  clause: string,
+  verb: VerbHit,
+  tokens: readonly string[],
+  state: GameState
+): ParsedCopilotProposal {
+  const args = tokens.slice(verb.index + verb.length);
+  return proposalFromResolution(clause, resolveCommand(verb.kind, args, tokens, state), state);
 }
 
 /** An onboarding question: read-only, so its plan is shown now and needs no confirmation. */
@@ -366,6 +365,8 @@ export function parseCopilotCommand(input: string, state: GameState): ParsedCopi
   for (const clause of input.split(SENTENCE_SPLIT)) {
     const onboarding = detectOnboardingCommand(clause);
     if (onboarding) return onboardingProposal(clause.trim(), onboarding, state);
+    const inspection = resolveInspectionQuestion(clause, state);
+    if (inspection) return proposalFromResolution(clause.trim(), inspection, state);
     const proposal = parseClause(clause, state);
     if (proposal) return proposal;
   }

@@ -6,9 +6,16 @@
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { planFlightCommand } from './copilotFlightPlanner';
 import { planInfoCommand } from './copilotInfoPlanner';
+import { planInspectCommand } from './copilotInspectPlanner';
 import { isOnboardingCommand, planOnboardingCommand } from './copilotOnboardingPlanner';
 import { planRouteCommand } from './copilotRoutePlanner';
-import type { CopilotCommand, CopilotPlan, InfoCommand, RouteCommand } from './copilotTypes';
+import type {
+  CopilotCommand,
+  CopilotPlan,
+  InfoCommand,
+  InspectCommand,
+  RouteCommand,
+} from './copilotTypes';
 
 const ROUTE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'select',
@@ -40,10 +47,17 @@ function isInfoCommand(command: CopilotCommand): command is InfoCommand {
   return INFO_KINDS.has(command.kind);
 }
 
+const INSPECT_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set(['inspect', 'inspect_body']);
+
+function isInspectCommand(command: CopilotCommand): command is InspectCommand {
+  return INSPECT_KINDS.has(command.kind);
+}
+
 /** What `command` would do right now: the interpretation, the guard, the actions. */
 export function planCopilotCommand(command: CopilotCommand, state: GameState): CopilotPlan {
   if (isRouteCommand(command)) return planRouteCommand(command, state);
   if (isInfoCommand(command)) return planInfoCommand(command, state);
+  if (isInspectCommand(command)) return planInspectCommand(command, state);
   if (isOnboardingCommand(command)) return planOnboardingCommand(command, state);
   return planFlightCommand(command, state);
 }

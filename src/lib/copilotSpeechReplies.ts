@@ -17,6 +17,9 @@ const CANNOT_ANSWER = "I can't answer that one yet.";
  */
 export function questionReply(proposal: ParsedCopilotProposal | null, state: GameState): string {
   const command = proposal?.command ?? null;
+  if (proposal !== null && command === null && proposal.options.length > 0 && proposal.rejection) {
+    return proposal.rejection;
+  }
   if (proposal === null || command === null || isReadOnlyCommand(command)) {
     return failureText('no_match', CANNOT_ANSWER, state);
   }

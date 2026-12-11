@@ -94,3 +94,69 @@ Do not run `pkill -f "vite preview"`. Kill preview servers by PID.
 - `npm run verify -- --base=origin/main` passes, or each failing gate is named and proven unrelated.
 - Diff coverage is at least 85%.
 - The handoff is updated with a "PR 5 outcome" section, and the next PR's handoff is written in the same format. The next PR is PR 6 (detailed probe status and history), and its plan section follows PR 5 in `starbot-second-phase-implementation-plan.md`.
+
+## PR 5 outcome (done on this branch, on top of `7c81522`)
+
+Scope was plan PR 5: read-only inspection of systems, stars and bodies, with fog of war and no confirmation. Nothing mutates state. The engine is unchanged.
+
+Facts checked against the engine before the design:
+
+- A body is charted only through its system: `isDiscovered` is set on arrival (`markSystemVisited`), and `revealedNodeIds` alone only says the system is known. The map shows bodies for the ship's current system only (`App.tsx`).
+- `bodyCount` equals `universeBodies[system].length` for every generated system, so the generated total and the charted list differ only by discovery, not by data.
+- Minerals: `minableElements` are real only after the body is scanned (`scannedBodyIds`). `resourceHints` are the pre-scan spectral clues, shown for a charted system.
+- The market (`getPortMarket`) quotes all 118 elements at every spaceport, with no stock limit. "For sale" means the port's quotes, not the system's resources. The market screen flags the ones new to the Codex.
+- Jobs: `getAvailableContractsForPort` is the only fog-filtered list. It drops a job to an unrevealed destination and a job already held.
+- A base is `StarNode.hasSpaceport`. A star is a system: the model has one star per system, so the card shows "Stars: 1".
+
+Decisions (each one is a behavior change to review):
+
+1. **Charted bodies.** A body is matched, listed and described only in a charted system (revealed and visited). Before PR 5, a body in a revealed but unvisited system matched by name in the extractor, the conversation memory and the orbit "elsewhere" scope. `chartedSystemIds`, `reachableSystemIds` and `isChartedSystem` (`copilotTargetScope.ts`) now carry the rule. "Orbit" of a body in an uncharted system now says it is not on the charts. The plan's rule 5 and the handoff's "a body is hidden only because its system is unrevealed" were narrowed on purpose: a revealed system the ship has never entered is not charted.
+2. **Discovered and generated counts.** The telemetry card shows "N charted · M generated" for a charted system and "Not charted yet · M generated" for an uncharted one. The generated total of a revealed system is shown, as the existing telemetry and the route tab already do. Decision for the owner: if a generated total is itself a leak, drop it for uncharted systems.
+3. **Question forms.** A question is recognized by its shape, the way onboarding questions are (`copilotInspectionParser.ts`), before the verb table. The forms: "What's at / in X?", "What's here?", "What do we know about X?", "Is there a space base (here / at X)?", "Is there a spaceport at X?" (a base question, not a dock), "What planets / moons / bodies are here / in X?", "What contracts / jobs are available here / at X?", "What elements are for sale (here / at X)?". "Tell me about X" stays on the `info` verb, which now resolves bodies too.
+4. **Unknown names in questions.** A question whose name is not on the charts falls through to the ordinary parser (so "What's in my cargo hold?" stays the cargo report). A question that reaches the session and fails as a question gets "I can't answer that one yet" (no name is echoed). A question with an ambiguous name now asks "Which one?" instead of that line: `questionReply` in `copilotSpeechReplies.ts` returns the clarification when the proposal has options. This is the only change to existing reply logic.
+5. **Locators.** A body is named by its real id (`sol-luna`), by its name ("Luna"), or as the system and the body with a colon or space ("What's at Sol: Luna?" becomes `sol luna`, which normalizes to the id). "Luna in Sol" is not supported (deferred, see below).
+6. **Market and jobs need a charted port.** A port the ship has not visited shows the base as present, with its market and jobs "Not charted yet". Trading stays in the market screen (`port`, then `market`).
+7. **Minerals.** The overview lists the minerals of scanned bodies only. "None scanned yet" otherwise.
+
+What changed:
+
+- `src/lib/copilotTypes.ts`: `InspectAspect` (`planets`, `base`, `contracts`, `market`), `InspectCommand` (`inspect` with a system id and an aspect, and `inspect_body` with a body id). Both are added to `CopilotCommand`.
+- `src/lib/copilotInspectionIntents.ts` (new, data only): five read-only catalog intents. `copilotIntentCatalog.ts` merges them into `INTENTS`, so `isReadOnlyCommand` and the classifier see them. Kept out of the catalog file to stay under the 350-line budget.
+- `src/lib/copilotInspectionParser.ts` (new): the question patterns, the subject resolution through `systemCandidates` and `bodyCandidates`, and `resolveInfo` (the system-or-body overview used by the `info` verb and by "What's at X?").
+- `src/lib/copilotInspectPlanner.ts` (new): `planInspectCommand`, one small function per aspect, and `systemOverviewRows`, which the telemetry card also uses.
+- `src/lib/copilotRoutePlanner.ts`: `planInfo` uses `systemOverviewRows`. The "From here" row is unchanged.
+- `src/lib/copilotPlanner.ts`, `src/lib/copilotReadOnly.ts`: the new kinds are routed and treated as targeted read-only commands.
+- `src/lib/copilotTargetReply.ts`: `resolveTarget` moved here from `shipCopilotParser.ts` (one resolver, used by the parser and the question module). `CHARTED_BODY_LABELS` for body errors, which do not say "here".
+- `src/lib/shipCopilotParser.ts`: `proposalFromResolution` shared by verbs and questions; the `info` verb resolves bodies; orbit "elsewhere" uses charted systems; questions are tried before the verb table.
+- `src/lib/copilotIntentCatalog.ts` and its test: the merge, and the new kinds and ids in the known lists.
+- `src/lib/copilotSpeechReplies.ts`: `questionReply` returns the clarification for an ambiguous question.
+- `src/lib/copilotConversation.ts`: remembered bodies count only in charted systems.
+- Tests: `src/lib/copilotInspection.test.ts` (new, 27 tests: the overview counts, the discovery split, minerals after a scan, the locator forms, body inspection and its fog, bases, jobs with the authoritative board and the fog filter, the market count, planets, the fall-through, the ambiguity, and read-only sessions). `src/lib/shipCopilotParser.test.ts`: the telemetry card rows changed (Stars, charted and generated bodies, minerals).
+- Corpus (`src/test/nlu/`): 9 rows appended to `question_with_command_verb` and 4 to `fog_hidden_target`. Existing ids did not move. The category count stays at 20. No marker was removed or added, because no known-gap row changed status.
+
+Carried-forward misses (from PR 4), each decided:
+
+| Row(s)                                                                                                                                            | Decision        | Why                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ambiguous_target-011` ("Warp to somewhere."), `-019` ("Buy probes of any kind.")                                                                 | Stays, deferred | A vague target has no name to resolve. Owner: PR 8 (parser-error recovery).                                                                                                                                                                               |
+| `ambiguous_target-023` ("Scan the other one.")                                                                                                    | Stays, deferred | "The other one" needs the list from the last reply. Owner: PR 7 (suggestions and follow-ups).                                                                                                                                                             |
+| `fog_hidden_target-003` ("Scan Ghost"), `-009` ("Warp to Ghost"), `-020`, `-021`, `-022`, `unsupported_capability-019` ("Scan the whole galaxy.") | Stays, deferred | The wrong-target risk is on action verbs (scan, warp, go to), not on inspection verbs. An inspection name that is unknown never reaches a scan. A rule for an unnamed target on action verbs would also refuse lines such as "Check status". Owner: PR 8. |
+| `entity_before_verb`, `entity_after_verb`                                                                                                         | Stays, PR 12    | Unchanged.                                                                                                                                                                                                                                                |
+| `typo_misspelling` verb rows                                                                                                                      | Stays, PR 8     | Unchanged.                                                                                                                                                                                                                                                |
+
+Known gaps this PR leaves open (not fixed, deferred):
+
+- "Luna in Sol" locator (only the id, the name and "system body" are supported).
+- A price drill-down ("What does iron cost here?"). The market reply counts quotes only.
+- A "Scan Ghost" style wrong target on an action verb (above).
+
+Gates:
+
+- `npm run format`: PASS.
+- `npm run verify -- --base=origin/main` (final run, on the finished tree): format, typecheck, knip, knip:prod, depcruise, guards and lint PASS (depcruise: no violations in 875 modules). `test` FAIL on timeouts. Diff-coverage SKIPPED by verify (it needs a passing test gate).
+- The `test` failure is the machine flake in `verify-flakes-on-this-machine`. On this branch, 28 to 36 tests failed in 18 files under load in the verify runs, and 18 failed in 13 files when `test:coverage` ran alone. The same test files fail on a clean `origin/main` in a detached worktree (12 failures in 9 files, the same family: `App.probes`, `App.wipToggle`, `Codex`, `ElementCodex`, `StarMapCanvas.zoom`, `usePersistentGame.saveRate`, `endgameSimulation`, `gameStateMachine.properties.*`). No failing file imports the copilot code. The failing names change from run to run, which is the timing pattern.
+- `coverage/lcov.info` was not written by the failed run, so `npm run diff-coverage` could not run. Instead `npx vitest run src/lib src/test/nlu --coverage` (all 1221 copilot and NLU tests pass) wrote the report, and `scripts/diff-coverage.mjs` reports 98.3% (238 of 242 changed executable lines) against `origin/main`. The three new modules are fully covered in that report (`copilotInspectPlanner.ts` 78 of 78, `copilotInspectionParser.ts` 33 of 33, `copilotInspectionIntents.ts` 1 of 1). The four uncovered lines are `copilotSession.ts` 359-360 and `copilotSpeechReplies.ts` 48, both older than PR 5, and `copilotTargetReply.ts` 54: the `missing` text of `CHARTED_BODY_LABELS`, which `resolveInfo` never reaches (it calls the body labels only after a body matched). The interface requires the method, so it stays.
+- `npm run build` and `npm run check:bundle`: PASS. The main chunk is 247.1 KB gzipped against a 250 KB budget (244.7 KB after PR 3). That leaves 2.9 KB of headroom for PR 6.
+- `npm run format:check`: run last.
+
+Tests passing: `src/lib` and `src/test/nlu` (70 files, 1221 tests, 1 skipped), `src/lib/copilotInspection.test.ts` (27), `src/lib/shipCopilotFogOfWar.test.ts` and `src/lib/copilotEntityResolution.test.ts` (unchanged, green).

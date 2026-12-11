@@ -34,6 +34,43 @@ export const PHRASING_CORPUS = [
     question('Can I take off yet?', { outcome: 'none', scenario: 'landed' }),
     command('Can you mine iron?', 'mine_element', { scenario: 'landed', outcome: 'none' }),
     question('What can I mine here?', { scenario: 'landed', outcome: 'none' }),
+    question("What's at Sol?", {
+      commandKind: 'info',
+      outcome: 'none',
+      replyIncludes: 'Telemetry for Sol',
+    }),
+    question("What's in Kepler-186?", {
+      commandKind: 'info',
+      outcome: 'none',
+      replyIncludes: 'Kepler-186',
+    }),
+    question("What's at Luna?", {
+      commandKind: 'inspect_body',
+      outcome: 'none',
+      replyIncludes: 'Luna in Sol',
+    }),
+    question('What planets are here?', {
+      commandKind: 'inspect',
+      outcome: 'none',
+      replyIncludes: 'charted of',
+    }),
+    question('Is there a space base here?', {
+      commandKind: 'inspect',
+      outcome: 'none',
+      replyIncludes: 'space base',
+    }),
+    question('Is there a space base at Kepler-186?', {
+      commandKind: 'inspect',
+      outcome: 'none',
+      replyIncludes: 'No space base',
+    }),
+    question('What contracts are available here?', { commandKind: 'inspect', outcome: 'none' }),
+    question('What elements are for sale?', {
+      commandKind: 'inspect',
+      outcome: 'none',
+      replyIncludes: 'market quotes',
+    }),
+    question("What's in my cargo hold?", { commandKind: 'cargo', outcome: 'none' }),
   ]),
   ...group('suggestion_advisory', 'hub-sol', [
     suggestion('Maybe we should scan.', { outcome: 'none', scenario: 'hub-unscanned' }),

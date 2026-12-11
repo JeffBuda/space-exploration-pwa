@@ -32,6 +32,8 @@ export function isAnswerableNow(proposal: ParsedCopilotProposal, state: GameStat
 
 const TARGETED_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'info',
+  'inspect',
+  'inspect_body',
   'select',
   'deselect',
   'orbit',

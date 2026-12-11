@@ -8,6 +8,7 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import { ELEMENTS } from '@/lib/elements';
 import { lookup } from '@/lib/records';
 import type { EntityType, ExtractedEntity } from './copilotEntityExtractor';
+import { chartedSystemIds } from './copilotTargetScope';
 import type {
   ConversationContext,
   ConversationEntity,
@@ -44,7 +45,7 @@ function isCurrent(context: ConversationContext, state: GameState): boolean {
 }
 
 function bodiesInReach(state: GameState) {
-  return [state.currentLocationId, ...state.revealedNodeIds].flatMap(
+  return [state.currentLocationId, ...chartedSystemIds(state)].flatMap(
     (systemId) => state.universeBodies[systemId] ?? []
   );
 }

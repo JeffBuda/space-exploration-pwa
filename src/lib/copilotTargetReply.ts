@@ -4,7 +4,7 @@
  */
 import type { ConversationOption, MentionChoice, ReferableType } from './copilotConversation';
 import { isReferencePhrase, UNCLEAR_REFERENCE_TEXT } from './copilotFallbacks';
-import type { MatchResult } from './copilotMatch';
+import { matchTarget, type MatchCandidate, type MatchResult } from './copilotMatch';
 import { listNames } from './copilotTargetScope';
 
 /** A name that matched several targets: the query, and the targets it could mean. */
@@ -46,6 +46,14 @@ export const BODY_LABELS: TargetLabels = {
     `I couldn't find a known body matching “${query}”. Bodies here: ${known}.`,
 };
 
+/** Bodies the player has charted, in any system: used when the ship's own system is not implied. */
+export const CHARTED_BODY_LABELS: TargetLabels = {
+  plural: 'charted bodies',
+  entityType: 'body',
+  missing: (query, known) =>
+    `I couldn't find a charted body matching “${query}”. Charted bodies: ${known}.`,
+};
+
 export const ELEMENT_LABELS: TargetLabels = {
   plural: 'elements',
   entityType: 'element',
@@ -76,4 +84,15 @@ export function interpretMatch(
   }
   if (isReferencePhrase(query)) return { error: UNCLEAR_REFERENCE_TEXT };
   return { error: labels.missing(query, listNames(known)) };
+}
+
+/** Match `query` against one candidate list and interpret the result. */
+export function resolveTarget(
+  query: string,
+  candidates: readonly MatchCandidate<string>[],
+  labels: TargetLabels
+): Target {
+  const nameOf = (value: string) => candidates.find((c) => c.value === value)?.keys[1] ?? value;
+  const known = candidates.map((candidate) => nameOf(candidate.value));
+  return interpretMatch(query, matchTarget(query, candidates), labels, known, nameOf);
 }

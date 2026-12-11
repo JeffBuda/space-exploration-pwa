@@ -15,12 +15,18 @@
  */
 
 import type { CopilotCommand } from './copilotTypes';
+import { INSPECTION_INTENTS } from './copilotInspectionIntents';
 import type { GamePhase } from '@/engine/gameStateMachine.types';
 
 export type SemanticIntentId =
   | 'navigate_to'
   | 'deselect_route'
   | 'inspect_location'
+  | 'inspect_planets'
+  | 'inspect_base'
+  | 'inspect_contracts'
+  | 'inspect_market'
+  | 'inspect_body'
   | 'check_status'
   | 'check_location'
   | 'check_cargo'
@@ -67,7 +73,7 @@ export interface IntentDefinition {
   readonly phaseHints?: readonly GamePhase[];
 }
 
-export const INTENTS: readonly IntentDefinition[] = [
+const CORE_INTENTS: readonly IntentDefinition[] = [
   {
     id: 'navigate_to',
     examples: [
@@ -323,6 +329,9 @@ export const INTENTS: readonly IntentDefinition[] = [
     phaseHints: ['STAR_SYSTEM_HUB'],
   },
 ];
+
+/** Every intent the catalog knows: the core intents, then the read-only inspection intents. */
+export const INTENTS: readonly IntentDefinition[] = [...CORE_INTENTS, ...INSPECTION_INTENTS];
 
 const SLOT = /\{(\w+)\}/g;
 

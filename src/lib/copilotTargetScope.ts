@@ -1,6 +1,6 @@
 /**
  * The targets a name may be matched against, scoped to what the player knows: revealed
- * systems, the bodies of revealed systems, and the elements. Every entity resolver (the
+ * systems, the bodies of charted systems (revealed and visited), and the elements. Every entity resolver (the
  * parser and the entity extractor) reads its candidates from here. Pure.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
@@ -19,13 +19,28 @@ export function systemCandidates(state: GameState): MatchCandidate<string>[] {
   }));
 }
 
-/** The ship's own system first, then the other revealed systems. */
+/**
+ * Systems whose bodies the player has charted: revealed, and visited (`isDiscovered`). A body
+ * in a revealed system the ship has never entered is unknown, so it is never a candidate.
+ */
+export function isChartedSystem(state: GameState, systemId: string): boolean {
+  return (
+    state.revealedNodeIds.includes(systemId) &&
+    lookup(state.universeNodes, systemId)?.isDiscovered === true
+  );
+}
+
+export function chartedSystemIds(state: GameState): string[] {
+  return state.revealedNodeIds.filter((id) => isChartedSystem(state, id));
+}
+
+/** The ship's own system first, then the other charted systems. Bodies are matched only in these. */
 export function reachableSystemIds(state: GameState): string[] {
-  const others = state.revealedNodeIds.filter((id) => id !== state.currentLocationId);
+  const others = chartedSystemIds(state).filter((id) => id !== state.currentLocationId);
   return [state.currentLocationId, ...others];
 }
 
-/** Bodies of the given systems. Callers pass only revealed systems. */
+/** Bodies of the given systems. Callers pass only charted systems. */
 export function bodyCandidates(
   systemIds: readonly string[],
   state: GameState
