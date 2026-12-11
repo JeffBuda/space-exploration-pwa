@@ -8,7 +8,7 @@ import type { ContractListing, GameState } from '@/engine/gameStateMachine.types
 import { matchTarget, type MatchVia } from './copilotMatch';
 import { systemNameOf } from './copilotPlanSupport';
 import { contractOrderLabel } from './contractView';
-import { availableContracts } from './copilotContractPlanner';
+import { availableContracts } from './copilotContractBoard';
 import { elementCandidates } from './copilotTargetScope';
 
 export type SelectorResult =

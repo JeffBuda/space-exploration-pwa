@@ -12,7 +12,6 @@
  * can never be shown, matched or accepted here.
  */
 import { MAX_ACTIVE_CONTRACTS } from '@/engine/constants';
-import { getAvailableContractsForPort } from '@/engine/contractEngine';
 import { getDeliveryBlocker } from '@/engine/gameStateMachine.contracts';
 import type { ActiveContract, ContractListing, GameState } from '@/engine/gameStateMachine.types';
 import { lookup } from '@/lib/records';
@@ -23,6 +22,7 @@ import {
   formatDeadlineLabel,
   formatSlotUsage,
 } from './contractView';
+import { availableContracts } from './copilotContractBoard';
 import { applyContractQuery } from './copilotContractQuery';
 import {
   SPACEPORT_PHASES,
@@ -33,11 +33,6 @@ import {
 } from './copilotPlanSupport';
 import type { ContractCommand, CopilotPlan } from './copilotTypes';
 import { formatCredits } from './game';
-
-/** The board at the ship's current port, fog-filtered by the engine. */
-export function availableContracts(state: GameState): readonly ContractListing[] {
-  return getAvailableContractsForPort(state, state.currentLocationId);
-}
 
 function kindLabel(contract: ContractListing): string {
   return contract.kind === 'passenger' ? 'Passenger' : 'Element Supply';

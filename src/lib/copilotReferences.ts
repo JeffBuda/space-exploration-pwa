@@ -19,7 +19,7 @@ import {
 } from './copilotConversation';
 import { type ContractClarificationDraft } from './copilotContractIntents';
 import { contractClarificationText, pickContractsByName } from './copilotContractSelector';
-import { availableContracts } from './copilotContractPlanner';
+import { availableContracts } from './copilotContractBoard';
 import { contractOrderLabel } from './contractView';
 import { systemNameOf } from './copilotPlanSupport';
 

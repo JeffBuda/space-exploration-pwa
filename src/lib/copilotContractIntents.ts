@@ -14,7 +14,8 @@
 import type { ContractListing, GameState } from '@/engine/gameStateMachine.types';
 import { getDeliveryBlocker } from '@/engine/gameStateMachine.contracts';
 import { contractOrderLabel } from './contractView';
-import { deliveryStatusOf, availableContracts } from './copilotContractPlanner';
+import { availableContracts } from './copilotContractBoard';
+import { deliveryStatusOf } from './copilotContractPlanner';
 import { parseContractQuery } from './copilotContractQuery';
 import {
   ambiguousContractText,
