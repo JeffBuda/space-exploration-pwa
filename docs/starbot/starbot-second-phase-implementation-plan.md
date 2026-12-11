@@ -914,3 +914,17 @@ Dependency notes
 - [ ] Ten fixed seeds are won using only the chat interface.
 - [ ] Arc Welder behavior remains correct.
       My recommendation: Treat PRs 1–8 as the core usability release, PR 10 as the biggest strategic feature, and PR 13 as the ultimate acceptance test. PR 13 is especially valuable because it will expose gaps that individual parser tests cannot catch: missing information, awkward follow-ups, poor advice, and commands that technically parse but don't help a player finish the game.
+
+Future work
+
+Deferred on purpose. None of these blocks the phases above, and each names the PR that owns it when the plan already says so.
+
+- Locator "Luna in Sol". "Sol: Luna" and "sol-luna" resolve to the body; the "body in system" phrasing does not. It belongs with entity word order (PR 12).
+- Price drill-down. "What does iron cost at Sol?" is not answered. The market reply counts quoted elements and the ones new to the Codex, and nothing more.
+- Wrong target on an action verb. "Scan Ghost" scans the current system when Ghost is unknown. A rule for an unnamed target would also refuse "Check status", so it needs its own design (PR 8).
+- Misspelled command verbs ("stauts", "landd", "sel iron"). Owner: PR 8.
+- Vague targets ("that planet", "the closest one"). Not resolved; StarBot asks which one or refuses.
+
+Open decision
+
+- Revealed systems are known before a visit: their names, body names, planets, moons and safety. Minerals, spectral hints, the market and the jobs wait for a visit, and the reply says so. Revisit this if playtesting shows the body list gives too much away, or too little to act on.

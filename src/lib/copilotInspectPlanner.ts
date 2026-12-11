@@ -1,7 +1,7 @@
 /**
- * Read-only inspection of a charted system and its bodies: the planets, the space base, the job
- * board and the market. Counts are split into what the player has charted and what the sector
- * generated, and nothing here reads a body, resource or job the player may not know. Pure.
+ * Read-only inspection of a revealed system and its bodies: the planets, the space base, the job
+ * board and the market. A revealed system's bodies are known. Minerals, spectral hints, the
+ * market and the jobs are known only after a visit, and show as unknown until then. Pure.
  */
 import type {
   CelestialBody,
@@ -12,11 +12,13 @@ import { contractTitle, getAvailableContractsForPort } from '@/engine/contractEn
 import { getPortMarket } from '@/lib/market';
 import { lookup } from '@/lib/records';
 import { plural, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
-import { isChartedSystem } from './copilotTargetScope';
+import { isVisitedSystem, reachableSystemIds } from './copilotTargetScope';
 import type { CopilotCardRow, CopilotPlan, InspectCommand } from './copilotTypes';
 
 /** How many jobs a card lists before it reports the rest. */
 const MAX_JOB_ROWS = 5;
+
+const UNKNOWN_UNTIL_VISIT = 'Unknown until you visit';
 
 const DEADLINE_LABELS: Record<ContractDeadlineBucket, string> = {
   sprint: 'Sprint',
@@ -38,41 +40,37 @@ function bodiesOf(state: GameState, systemId: string): readonly CelestialBody[] 
 }
 
 /**
- * The summary rows of one system, shared by the telemetry card and `planInspectCommand`. Body
- * and mineral rows appear only for a charted system; the generated total is always shown.
+ * The summary rows of one system, shared by the telemetry card and `planInspectCommand`. The body
+ * count is always known; minerals, hints and jobs wait for a visit.
  */
 export function systemOverviewRows(state: GameState, systemId: string): CopilotCardRow[] {
   const node = lookup(state.universeNodes, systemId);
-  const charted = isChartedSystem(state, systemId);
+  const visited = isVisitedSystem(state, systemId);
   const bodies = bodiesOf(state, systemId);
-  const generated = node?.bodyCount ?? 0;
   const scanned = bodies.filter((body) => state.scannedBodyIds.includes(body.id));
   const rows: CopilotCardRow[] = [
     { label: 'Safety', value: node?.safety ?? 'Unknown' },
     { label: 'Spaceport', value: node?.hasSpaceport ? 'Yes' : 'No' },
     { label: 'Frontier', value: node?.isFrontier ? 'Yes (unscanned)' : 'No' },
     { label: 'Stars', value: '1' },
-    {
-      label: 'Bodies',
-      value: charted
-        ? `${bodies.length} charted · ${generated} generated`
-        : `Not charted yet · ${generated} generated`,
-    },
+    { label: 'Bodies', value: String(bodies.length) },
     {
       label: 'Minerals (scanned)',
-      value: charted
+      value: visited
         ? listOr(uniqueSorted(scanned.flatMap((body) => body.minableElements)), 'None scanned yet')
-        : 'Not charted yet',
+        : UNKNOWN_UNTIL_VISIT,
     },
     {
       label: 'Spectral hints',
-      value: charted ? listOr(node?.resourceHints ?? [], 'None detected') : 'Not charted yet',
+      value: visited ? listOr(node?.resourceHints ?? [], 'None detected') : UNKNOWN_UNTIL_VISIT,
     },
   ];
-  if (node?.hasSpaceport && charted) {
+  if (node?.hasSpaceport) {
     rows.push({
       label: 'Jobs posted',
-      value: String(getAvailableContractsForPort(state, systemId).length),
+      value: visited
+        ? String(getAvailableContractsForPort(state, systemId).length)
+        : UNKNOWN_UNTIL_VISIT,
     });
   }
   return rows;
@@ -81,26 +79,34 @@ export function systemOverviewRows(state: GameState, systemId: string): CopilotC
 function planPlanets(state: GameState, systemId: string): CopilotPlan {
   const name = systemNameOf(state, systemId);
   const intent = `List the bodies at ${name}`;
-  const node = lookup(state.universeNodes, systemId);
-  if (!isChartedSystem(state, systemId)) {
-    return readOnlyPlan(intent, {
-      text: `${name} isn't charted yet, so I don't know its bodies. Visit it to chart them.`,
-    });
-  }
   const bodies = bodiesOf(state, systemId);
-  const generated = node?.bodyCount ?? 0;
   const planets = bodies.filter((body) => body.kind === 'planet').map((body) => body.name);
   const moons = bodies.filter((body) => body.kind === 'moon').map((body) => body.name);
   return readOnlyPlan(intent, {
-    text: `${name}: ${bodies.length} charted of ${generated} generated. Ask about one by name for details.`,
+    text: `${name} has ${bodies.length} ${bodies.length === 1 ? 'body' : 'bodies'}. Ask about one by name for details.`,
     card: {
       title: name,
       rows: [
-        { label: 'Planets', value: listOr(planets, 'None charted') },
-        { label: 'Moons', value: listOr(moons, 'None charted') },
+        { label: 'Planets', value: listOr(planets, 'None') },
+        { label: 'Moons', value: listOr(moons, 'None') },
       ],
     },
   });
+}
+
+function portRows(state: GameState, systemId: string): CopilotCardRow[] {
+  if (!isVisitedSystem(state, systemId)) {
+    return [
+      { label: 'Market', value: UNKNOWN_UNTIL_VISIT },
+      { label: 'Jobs posted', value: UNKNOWN_UNTIL_VISIT },
+    ];
+  }
+  const quoted = Object.keys(getPortMarket(systemId).prices).length;
+  const jobs = getAvailableContractsForPort(state, systemId).length;
+  return [
+    { label: 'Market', value: `${quoted} elements quoted` },
+    { label: 'Jobs posted', value: String(jobs) },
+  ];
 }
 
 function planBase(state: GameState, systemId: string): CopilotPlan {
@@ -109,20 +115,12 @@ function planBase(state: GameState, systemId: string): CopilotPlan {
   if (!lookup(state.universeNodes, systemId)?.hasSpaceport) {
     return readOnlyPlan(intent, { text: `No space base at ${name}.` });
   }
-  const rows: CopilotCardRow[] = [{ label: 'Spaceport', value: 'Yes' }];
-  if (isChartedSystem(state, systemId)) {
-    const quoted = Object.keys(getPortMarket(systemId).prices).length;
-    const jobs = getAvailableContractsForPort(state, systemId).length;
-    rows.push(
-      { label: 'Market', value: `${quoted} elements quoted` },
-      { label: 'Jobs posted', value: String(jobs) }
-    );
-  } else {
-    rows.push({ label: 'Market', value: 'Not charted yet' });
-  }
   return readOnlyPlan(intent, {
     text: `${name} has a space base: a spaceport with a market and a job board.`,
-    card: { title: name, rows },
+    card: {
+      title: name,
+      rows: [{ label: 'Spaceport', value: 'Yes' }, ...portRows(state, systemId)],
+    },
   });
 }
 
@@ -142,8 +140,10 @@ function planContracts(state: GameState, systemId: string): CopilotPlan {
   if (!lookup(state.universeNodes, systemId)?.hasSpaceport) {
     return readOnlyPlan(intent, { text: `No space base at ${name}, so no jobs are posted there.` });
   }
-  if (!isChartedSystem(state, systemId)) {
-    return readOnlyPlan(intent, { text: `${name} isn't charted yet, so its jobs are unknown.` });
+  if (!isVisitedSystem(state, systemId)) {
+    return readOnlyPlan(intent, {
+      text: `The jobs at ${name} are unknown until you visit ${name}.`,
+    });
   }
   const count = getAvailableContractsForPort(state, systemId).length;
   if (count === 0) {
@@ -163,8 +163,10 @@ function planMarket(state: GameState, systemId: string): CopilotPlan {
       text: `No space base at ${name}, so nothing is for sale there.`,
     });
   }
-  if (!isChartedSystem(state, systemId)) {
-    return readOnlyPlan(intent, { text: `${name} isn't charted yet, so its market is unknown.` });
+  if (!isVisitedSystem(state, systemId)) {
+    return readOnlyPlan(intent, {
+      text: `The market at ${name} is unknown until you visit ${name}.`,
+    });
   }
   const quotes = Object.values(getPortMarket(systemId).prices);
   const discovered = state.discoveredElementIds;
@@ -175,7 +177,7 @@ function planMarket(state: GameState, systemId: string): CopilotPlan {
 }
 
 function planBody(state: GameState, bodyId: string): CopilotPlan {
-  const body = bodiesInCharted(state).find((candidate) => candidate.id === bodyId);
+  const body = bodiesOfRevealedSystems(state).find((candidate) => candidate.id === bodyId);
   if (!body)
     return readOnlyPlan('Inspect a body', { text: "I don't have that body on my charts." });
   const systemName = systemNameOf(state, body.systemId);
@@ -183,7 +185,7 @@ function planBody(state: GameState, bodyId: string): CopilotPlan {
     ? bodiesOf(state, body.systemId).find((candidate) => candidate.id === body.parentBodyId)
     : undefined;
   const type = parent ? `Moon of ${parent.name}` : 'Planet';
-  const scanned = state.scannedBodyIds.includes(body.id);
+  const visited = isVisitedSystem(state, body.systemId);
   return readOnlyPlan(`Inspect ${body.name}`, {
     text: `${body.name} in ${systemName}:`,
     card: {
@@ -192,20 +194,25 @@ function planBody(state: GameState, bodyId: string): CopilotPlan {
         { label: 'System', value: systemName },
         { label: 'Type', value: type },
         { label: 'Safety', value: body.safety },
-        { label: 'Spectral hints', value: listOr(body.resourceHints, 'None detected') },
         {
-          label: 'Minerals',
-          value: scanned ? listOr(body.minableElements, 'None') : 'Not scanned yet',
+          label: 'Spectral hints',
+          value: visited ? listOr(body.resourceHints, 'None detected') : UNKNOWN_UNTIL_VISIT,
         },
+        { label: 'Minerals', value: mineralsOf(state, body, visited) },
       ],
     },
   });
 }
 
-function bodiesInCharted(state: GameState): readonly CelestialBody[] {
-  return Object.keys(state.universeBodies)
-    .filter((systemId) => isChartedSystem(state, systemId))
-    .flatMap((systemId) => bodiesOf(state, systemId));
+function mineralsOf(state: GameState, body: CelestialBody, visited: boolean): string {
+  if (!visited) return UNKNOWN_UNTIL_VISIT;
+  return state.scannedBodyIds.includes(body.id)
+    ? listOr(body.minableElements, 'None')
+    : 'Not scanned yet';
+}
+
+function bodiesOfRevealedSystems(state: GameState): readonly CelestialBody[] {
+  return reachableSystemIds(state).flatMap((systemId) => bodiesOf(state, systemId));
 }
 
 /** Resolve one inspection command against `state`. Every command is read-only. */

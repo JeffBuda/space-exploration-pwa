@@ -52,7 +52,7 @@ export const PHRASING_CORPUS = [
     question('What planets are here?', {
       commandKind: 'inspect',
       outcome: 'none',
-      replyIncludes: 'charted of',
+      replyIncludes: 'has 2 bodies',
     }),
     question('Is there a space base here?', {
       commandKind: 'inspect',

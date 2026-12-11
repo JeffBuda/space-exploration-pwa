@@ -34,7 +34,7 @@ import { normalizeCopilotInput, stripPossessives } from './copilotNormalization'
 import { optionsForMention, type ConversationOption } from './copilotConversation';
 import {
   bodyCandidates,
-  chartedSystemIds,
+  reachableSystemIds,
   elementCandidates,
   listNames,
   matchInScopes,
@@ -159,7 +159,7 @@ function resolveOrbit(args: readonly string[], state: GameState): Resolved {
     return { error: `Which body? Bodies here: ${listNames(names)}.` };
   }
   const elsewhere = bodyCandidates(
-    chartedSystemIds(state).filter((id) => id !== state.currentLocationId),
+    reachableSystemIds(state).filter((id) => id !== state.currentLocationId),
     state
   );
   const everyone = [...here, ...elsewhere];

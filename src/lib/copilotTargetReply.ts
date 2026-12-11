@@ -46,12 +46,11 @@ export const BODY_LABELS: TargetLabels = {
     `I couldn't find a known body matching “${query}”. Bodies here: ${known}.`,
 };
 
-/** Bodies the player has charted, in any system: used when the ship's own system is not implied. */
-export const CHARTED_BODY_LABELS: TargetLabels = {
-  plural: 'charted bodies',
+/** Bodies of revealed systems, in any system: used when the ship's own system is not implied. */
+export const KNOWN_BODY_LABELS: TargetLabels = {
+  plural: 'bodies',
   entityType: 'body',
-  missing: (query, known) =>
-    `I couldn't find a charted body matching “${query}”. Charted bodies: ${known}.`,
+  missing: (query, known) => `I couldn't find a body matching “${query}”. Bodies I know: ${known}.`,
 };
 
 export const ELEMENT_LABELS: TargetLabels = {

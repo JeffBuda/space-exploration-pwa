@@ -24,13 +24,15 @@ function replyTo(input: string, state: GameState): string {
     .join('\n');
 }
 
-/** A fixture state with one node changed (for example to make a system uncharted). */
+const UNKNOWN = 'Unknown until you visit';
+
+/** A fixture state with one node changed (for example to make a system unvisited). */
 function withNode(state: GameState, id: string, patch: Partial<StarNode>): GameState {
   const node = state.universeNodes[id];
   return { ...state, universeNodes: { ...state.universeNodes, [id]: { ...node, ...patch } } };
 }
 
-/** A system with a spaceport at Tesla, so Sol's board can list a job to a charted port. */
+/** A system with a spaceport at Tesla, so Sol's board can list a job to a visited port. */
 function withTeslaPort(state: GameState = buildCopilotState()): GameState {
   return withNode(state, 'tesla', { hasSpaceport: true });
 }
@@ -43,18 +45,19 @@ function cardRows(input: string, state: GameState) {
 }
 
 describe('system overview', () => {
-  it('splits charted bodies from the generated total', () => {
+  it('shows the body count of a visited system', () => {
     const rows = cardRows("What's at Sol?", buildCopilotState());
-    expect(rows).toContainEqual({ label: 'Bodies', value: '2 charted · 2 generated' });
+    expect(rows).toContainEqual({ label: 'Bodies', value: '2' });
     expect(rows).toContainEqual({ label: 'Stars', value: '1' });
   });
 
-  it('shows the generated total only when the system is not charted', () => {
+  it('knows the bodies of a revealed system the ship has not visited, and marks what is unknown', () => {
     const state = withNode(buildCopilotState(), 'kepler-186', { isDiscovered: false });
     const rows = cardRows("What's in Kepler-186?", state);
-    expect(rows).toContainEqual({ label: 'Bodies', value: 'Not charted yet · 5 generated' });
-    expect(rows).toContainEqual({ label: 'Spectral hints', value: 'Not charted yet' });
-    expect(rows).toContainEqual({ label: 'Minerals (scanned)', value: 'Not charted yet' });
+    expect(rows).toContainEqual(expect.objectContaining({ label: 'Bodies' }));
+    expect(rows).not.toContainEqual({ label: 'Bodies', value: UNKNOWN });
+    expect(rows).toContainEqual({ label: 'Spectral hints', value: UNKNOWN });
+    expect(rows).toContainEqual({ label: 'Minerals (scanned)', value: UNKNOWN });
   });
 
   it('lists minerals only from scanned bodies', () => {
@@ -69,7 +72,7 @@ describe('system overview', () => {
     });
   });
 
-  it('shows the job count only for a charted space base', () => {
+  it('shows the job count only where there is a space base', () => {
     expect(cardRows("What's at Sol?", buildCopilotState())).toContainEqual({
       label: 'Jobs posted',
       value: '0',
@@ -96,7 +99,7 @@ describe('system overview', () => {
 });
 
 describe('body inspection', () => {
-  it('refuses a body id the ship has not charted', () => {
+  it('refuses a body id that is not on the charts', () => {
     const plan = planCopilotCommand(
       { kind: 'inspect_body', bodyId: 'ghost-moon' },
       buildCopilotState()
@@ -132,7 +135,7 @@ describe('body inspection', () => {
     expect(replyTo('Tell me about Luna', buildCopilotState())).toContain('Luna in Sol');
   });
 
-  it('keeps a body of a system the ship has never entered out of the reply', () => {
+  it('knows a body of a revealed system the ship has never entered, and marks its hidden details unknown', () => {
     const state = buildCopilotState({
       universeBodies: {
         sol: [],
@@ -151,10 +154,16 @@ describe('body inspection', () => {
         ],
       },
     });
-    const uncharted = withNode(state, 'tesla', { isDiscovered: false });
-    const reply = replyTo('Tell me about Lunar Base', uncharted);
-    expect(reply).not.toContain('Au');
-    expect(parse('Tell me about Lunar Base', uncharted)?.command ?? null).toBeNull();
+    const unvisited = withNode(state, 'tesla', { isDiscovered: false });
+    expect(parse('Tell me about Lunar Base', unvisited)?.command).toEqual({
+      kind: 'inspect_body',
+      bodyId: 'tesla-hidden',
+    });
+    const rows = planCopilotCommand({ kind: 'inspect_body', bodyId: 'tesla-hidden' }, unvisited)
+      .reply.card?.rows;
+    expect(rows).toContainEqual({ label: 'Spectral hints', value: UNKNOWN });
+    expect(rows).toContainEqual({ label: 'Minerals', value: UNKNOWN });
+    expect(rows?.map((row) => row.value)).not.toContain('Au');
   });
 });
 
@@ -222,14 +231,14 @@ describe('space base, jobs and market', () => {
     );
   });
 
-  it('shows a market and job board as not charted for a port the ship has not visited', () => {
+  it('marks the market and jobs unknown for a port the ship has not visited', () => {
     const state = withNode(withTeslaPort(buildCopilotState()), 'tesla', { isDiscovered: false });
     expect(cardRows('Is there a space base at Tesla?', state)).toContainEqual({
       label: 'Market',
-      value: 'Not charted yet',
+      value: UNKNOWN,
     });
     expect(replyTo('What contracts are available at Tesla?', state)).toBe(
-      "Tesla isn't charted yet, so its jobs are unknown."
+      'The jobs at Tesla are unknown until you visit Tesla.'
     );
   });
 
@@ -239,19 +248,19 @@ describe('space base, jobs and market', () => {
     );
   });
 
-  it('does not show a market the player has not charted', () => {
+  it('does not quote a market the ship has not visited', () => {
     const state = withNode(buildCopilotState(), 'sol', { isDiscovered: false });
     expect(replyTo('What elements are for sale here?', state)).toBe(
-      "Sol isn't charted yet, so its market is unknown."
+      'The market at Sol is unknown until you visit Sol.'
     );
   });
 });
 
 describe('planets', () => {
-  it('lists charted planets and moons apart, with both counts', () => {
+  it('lists planets and moons apart, with the body count', () => {
     const state = buildCopilotState();
     expect(replyTo('What planets are here?', state)).toBe(
-      'Sol: 2 charted of 2 generated. Ask about one by name for details.'
+      'Sol has 2 bodies. Ask about one by name for details.'
     );
     expect(cardRows('What planets are here?', state)).toEqual([
       { label: 'Planets', value: 'Earth' },
@@ -259,10 +268,10 @@ describe('planets', () => {
     ]);
   });
 
-  it('says a system is not charted instead of listing its bodies', () => {
-    const state = withNode(buildCopilotState(), 'tesla', { isDiscovered: false });
-    expect(replyTo('What planets are in Tesla?', state)).toBe(
-      "Tesla isn't charted yet, so I don't know its bodies. Visit it to chart them."
+  it('lists the bodies of a revealed system the ship has not visited', () => {
+    const state = withNode(buildCopilotState(), 'kepler-186', { isDiscovered: false });
+    expect(replyTo('What planets are in Kepler-186?', state)).toContain(
+      'Ask about one by name for details.'
     );
   });
 });
@@ -283,7 +292,7 @@ describe('questions that name nothing the player knows', () => {
     expect(replyTo('Tell me about Ghost', state)).toContain('I know: Sol, Kepler-186, Tesla.');
   });
 
-  it('asks which one when a body name matches two charted bodies', () => {
+  it('asks which one when a body name matches two bodies', () => {
     const base = buildCopilotState();
     const state = {
       ...base,
@@ -308,7 +317,7 @@ describe('questions that name nothing the player knows', () => {
     expect(proposal?.command).toBeNull();
     expect(proposal?.rejection).toContain('Which one?');
     expect(proposal?.options).toHaveLength(2);
-    expect(replyTo("What's at Earth?", state)).toContain('matches several charted bodies');
+    expect(replyTo("What's at Earth?", state)).toContain('matches several bodies');
   });
 });
 

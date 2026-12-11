@@ -299,7 +299,7 @@ describe('route commands', () => {
       { label: 'Spaceport', value: 'No' },
       { label: 'Frontier', value: 'Yes (unscanned)' },
       { label: 'Stars', value: '1' },
-      { label: 'Bodies', value: '0 charted · 2 generated' },
+      { label: 'Bodies', value: '0' },
       { label: 'Minerals (scanned)', value: 'None scanned yet' },
       { label: 'Spectral hints', value: 'Fe, C' },
       { label: 'From here', value: '2 hops, 7 EN · 7.0 LY' },

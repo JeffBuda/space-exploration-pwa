@@ -1,7 +1,7 @@
 /**
  * The targets a name may be matched against, scoped to what the player knows: revealed
- * systems, the bodies of charted systems (revealed and visited), and the elements. Every entity resolver (the
- * parser and the entity extractor) reads its candidates from here. Pure.
+ * systems, their bodies, and the elements. Every entity resolver (the parser and the entity
+ * extractor) reads its candidates from here. Pure.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { ELEMENTS } from '@/lib/elements';
@@ -20,27 +20,23 @@ export function systemCandidates(state: GameState): MatchCandidate<string>[] {
 }
 
 /**
- * Systems whose bodies the player has charted: revealed, and visited (`isDiscovered`). A body
- * in a revealed system the ship has never entered is unknown, so it is never a candidate.
+ * A system the ship has entered (`isDiscovered`). Its minerals, spectral hints, market and jobs
+ * are known only once visited; a revealed system that is not visited still has known bodies.
  */
-export function isChartedSystem(state: GameState, systemId: string): boolean {
+export function isVisitedSystem(state: GameState, systemId: string): boolean {
   return (
     state.revealedNodeIds.includes(systemId) &&
     lookup(state.universeNodes, systemId)?.isDiscovered === true
   );
 }
 
-export function chartedSystemIds(state: GameState): string[] {
-  return state.revealedNodeIds.filter((id) => isChartedSystem(state, id));
-}
-
-/** The ship's own system first, then the other charted systems. Bodies are matched only in these. */
+/** The ship's own system first, then the other revealed systems. Bodies are matched in these. */
 export function reachableSystemIds(state: GameState): string[] {
-  const others = chartedSystemIds(state).filter((id) => id !== state.currentLocationId);
+  const others = state.revealedNodeIds.filter((id) => id !== state.currentLocationId);
   return [state.currentLocationId, ...others];
 }
 
-/** Bodies of the given systems. Callers pass only charted systems. */
+/** Bodies of the given systems. */
 export function bodyCandidates(
   systemIds: readonly string[],
   state: GameState

@@ -1,14 +1,14 @@
 /**
  * Inspection questions for the Ship Co-Pilot: "What's at Sol?", "What planets are here?", "Is there
  * a space base at Tesla?", "What contracts are available here?", "What elements are for sale?".
- * Each question names a system or body that the player has charted (or means "here"), and resolves
+ * Each question names a revealed system or body (or means "here"), and resolves
  * it through the shared scopes and `resolveTarget`. A question that names nothing it knows returns
  * null, so the ordinary parser decides: "What's in my cargo hold?" stays the cargo report. Pure.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { matchTarget } from './copilotMatch';
 import {
-  CHARTED_BODY_LABELS,
+  KNOWN_BODY_LABELS,
   resolveTarget,
   SYSTEM_LABELS,
   type Failure,
@@ -111,8 +111,8 @@ function overviewFor(subject: string | null, state: GameState): InspectionOutcom
 }
 
 /**
- * The read-only overview of a name the player may know: a charted system is the telemetry card,
- * a charted body is its own card. A name with no match is a "not on my charts" reply that lists
+ * The read-only overview of a name the player may know: a revealed system is the telemetry card,
+ * a body of a revealed system is its own card. A name with no match is a "not on my charts" reply that lists
  * only what the player knows.
  */
 export function resolveInfo(query: string, state: GameState): InspectionOutcome {
@@ -125,7 +125,7 @@ export function resolveInfo(query: string, state: GameState): InspectionOutcome 
   }
   const bodies = bodyCandidates(reachableSystemIds(state), state);
   if (matchTarget(query, bodies).status !== 'none') {
-    return outcomeOf(resolveTarget(query, bodies, CHARTED_BODY_LABELS), (bodyId) => ({
+    return outcomeOf(resolveTarget(query, bodies, KNOWN_BODY_LABELS), (bodyId) => ({
       kind: 'inspect_body',
       bodyId,
     }));

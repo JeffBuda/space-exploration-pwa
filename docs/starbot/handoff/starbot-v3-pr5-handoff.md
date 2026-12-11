@@ -101,21 +101,21 @@ Scope was plan PR 5: read-only inspection of systems, stars and bodies, with fog
 
 Facts checked against the engine before the design:
 
-- A body is charted only through its system: `isDiscovered` is set on arrival (`markSystemVisited`), and `revealedNodeIds` alone only says the system is known. The map shows bodies for the ship's current system only (`App.tsx`).
-- `bodyCount` equals `universeBodies[system].length` for every generated system, so the generated total and the charted list differ only by discovery, not by data.
-- Minerals: `minableElements` are real only after the body is scanned (`scannedBodyIds`). `resourceHints` are the pre-scan spectral clues, shown for a charted system.
+- A system is visited when `isDiscovered` is set on arrival (`markSystemVisited`). `revealedNodeIds` says the system is known, and its bodies are known with it (see decision 1). The map shows bodies for the ship's current system only (`App.tsx`).
+- `bodyCount` equals `universeBodies[system].length` for every generated system, so a revealed system's body count is the same whether or not the ship has visited it.
+- Minerals: `minableElements` are real only after the body is scanned (`scannedBodyIds`). `resourceHints` are the pre-scan spectral clues, shown for a visited system.
 - The market (`getPortMarket`) quotes all 118 elements at every spaceport, with no stock limit. "For sale" means the port's quotes, not the system's resources. The market screen flags the ones new to the Codex.
 - Jobs: `getAvailableContractsForPort` is the only fog-filtered list. It drops a job to an unrevealed destination and a job already held.
 - A base is `StarNode.hasSpaceport`. A star is a system: the model has one star per system, so the card shows "Stars: 1".
 
 Decisions (each one is a behavior change to review):
 
-1. **Charted bodies.** A body is matched, listed and described only in a charted system (revealed and visited). Before PR 5, a body in a revealed but unvisited system matched by name in the extractor, the conversation memory and the orbit "elsewhere" scope. `chartedSystemIds`, `reachableSystemIds` and `isChartedSystem` (`copilotTargetScope.ts`) now carry the rule. "Orbit" of a body in an uncharted system now says it is not on the charts. The plan's rule 5 and the handoff's "a body is hidden only because its system is unrevealed" were narrowed on purpose: a revealed system the ship has never entered is not charted.
-2. **Discovered and generated counts.** The telemetry card shows "N charted · M generated" for a charted system and "Not charted yet · M generated" for an uncharted one. The generated total of a revealed system is shown, as the existing telemetry and the route tab already do. Decision for the owner: if a generated total is itself a leak, drop it for uncharted systems.
+1. **Revealed systems are known (revised after review).** A body is matched, listed and described in any revealed system, visited or not, at the owner's request. `reachableSystemIds` lists the ship's system, then the other revealed systems. Before this revision the scope was "revealed and visited"; that is reverted. Minerals, spectral hints, the market and the jobs still need a visit (decision 6). An unrevealed system and its bodies are still never named.
+2. **Body count and unknown details (revised).** The telemetry card shows the body count ("Bodies: 2") for every revealed system. Details that need a visit read "Unknown until you visit": minerals, spectral hints, the market and the jobs. The "charted / generated" split is removed. The engine generates every body up front, so `bodyCount` is the count the player would see once visited.
 3. **Question forms.** A question is recognized by its shape, the way onboarding questions are (`copilotInspectionParser.ts`), before the verb table. The forms: "What's at / in X?", "What's here?", "What do we know about X?", "Is there a space base (here / at X)?", "Is there a spaceport at X?" (a base question, not a dock), "What planets / moons / bodies are here / in X?", "What contracts / jobs are available here / at X?", "What elements are for sale (here / at X)?". "Tell me about X" stays on the `info` verb, which now resolves bodies too.
 4. **Unknown names in questions.** A question whose name is not on the charts falls through to the ordinary parser (so "What's in my cargo hold?" stays the cargo report). A question that reaches the session and fails as a question gets "I can't answer that one yet" (no name is echoed). A question with an ambiguous name now asks "Which one?" instead of that line: `questionReply` in `copilotSpeechReplies.ts` returns the clarification when the proposal has options. This is the only change to existing reply logic.
 5. **Locators.** A body is named by its real id (`sol-luna`), by its name ("Luna"), or as the system and the body with a colon or space ("What's at Sol: Luna?" becomes `sol luna`, which normalizes to the id). "Luna in Sol" is not supported (deferred, see below).
-6. **Market and jobs need a charted port.** A port the ship has not visited shows the base as present, with its market and jobs "Not charted yet". Trading stays in the market screen (`port`, then `market`).
+6. **Market and jobs need a visit.** A port the ship has not visited shows the base as present, with its market and jobs "Unknown until you visit". Replies say the same, for example "The jobs at Tesla are unknown until you visit Tesla." Trading stays in the market screen (`port`, then `market`).
 7. **Minerals.** The overview lists the minerals of scanned bodies only. "None scanned yet" otherwise.
 
 What changed:
@@ -126,12 +126,12 @@ What changed:
 - `src/lib/copilotInspectPlanner.ts` (new): `planInspectCommand`, one small function per aspect, and `systemOverviewRows`, which the telemetry card also uses.
 - `src/lib/copilotRoutePlanner.ts`: `planInfo` uses `systemOverviewRows`. The "From here" row is unchanged.
 - `src/lib/copilotPlanner.ts`, `src/lib/copilotReadOnly.ts`: the new kinds are routed and treated as targeted read-only commands.
-- `src/lib/copilotTargetReply.ts`: `resolveTarget` moved here from `shipCopilotParser.ts` (one resolver, used by the parser and the question module). `CHARTED_BODY_LABELS` for body errors, which do not say "here".
-- `src/lib/shipCopilotParser.ts`: `proposalFromResolution` shared by verbs and questions; the `info` verb resolves bodies; orbit "elsewhere" uses charted systems; questions are tried before the verb table.
+- `src/lib/copilotTargetReply.ts`: `resolveTarget` moved here from `shipCopilotParser.ts` (one resolver, used by the parser and the question module). `KNOWN_BODY_LABELS` for body errors (renamed from `CHARTED_BODY_LABELS` in the revision), which do not say "here".
+- `src/lib/shipCopilotParser.ts`: `proposalFromResolution` shared by verbs and questions; the `info` verb resolves bodies; orbit "elsewhere" uses the revealed systems; questions are tried before the verb table.
 - `src/lib/copilotIntentCatalog.ts` and its test: the merge, and the new kinds and ids in the known lists.
 - `src/lib/copilotSpeechReplies.ts`: `questionReply` returns the clarification for an ambiguous question.
-- `src/lib/copilotConversation.ts`: remembered bodies count only in charted systems.
-- Tests: `src/lib/copilotInspection.test.ts` (new, 27 tests: the overview counts, the discovery split, minerals after a scan, the locator forms, body inspection and its fog, bases, jobs with the authoritative board and the fog filter, the market count, planets, the fall-through, the ambiguity, and read-only sessions). `src/lib/shipCopilotParser.test.ts`: the telemetry card rows changed (Stars, charted and generated bodies, minerals).
+- `src/lib/copilotConversation.ts`: remembered bodies count in every revealed system (`reachableSystemIds`).
+- Tests: `src/lib/copilotInspection.test.ts` (new, 27 tests: the overview counts and the body count of a revealed system, the unknown details of an unvisited system, minerals after a scan, the locator forms, body inspection and its unknowns, bases, jobs with the authoritative board and the fog filter, the market count, planets, the fall-through, the ambiguity, and read-only sessions). `src/lib/shipCopilotParser.test.ts`: the telemetry card rows changed (Stars, body count, minerals, spectral hints). The Tesla fixture has no body list, so its body count reads 0 there.
 - Corpus (`src/test/nlu/`): 9 rows appended to `question_with_command_verb` and 4 to `fog_hidden_target`. Existing ids did not move. The category count stays at 20. No marker was removed or added, because no known-gap row changed status.
 
 Carried-forward misses (from PR 4), each decided:
