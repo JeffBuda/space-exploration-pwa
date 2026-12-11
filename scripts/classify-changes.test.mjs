@@ -132,52 +132,38 @@ describe('classify-changes', () => {
   });
 
   describe('storybook audit', () => {
-    it('flags component, story, style and .storybook changes', () => {
-      for (const file of [
-        'src/components/elements/ActionButton.tsx',
-        'src/stories/00-Elemental-UI/ActionButton.stories.tsx',
-        'src/index.css',
-        '.storybook/main.ts',
-        '.storybook/preview.tsx',
-      ]) {
-        expect(classify([file]).storybook_audit, file).toBe(true);
-      }
+    const auditFiles = [
+      'src/components/elements/ActionButton.tsx',
+      'src/stories/00-Elemental-UI/ActionButton.stories.tsx',
+      'src/index.css',
+      '.storybook/main.ts',
+      '.storybook/preview.tsx',
+      'src/components/elements/ActionButton.stories.tsx',
+      'src/minigames/cargo-snag/ui/CargoSnagGame.tsx',
+      'src/minigames/cargo-snag/CargoSnag.stories.tsx',
+      'tests/e2e/accessibility.spec.ts',
+      'tests/e2e/elemental-ui.spec.ts',
+      'tests/e2e/minigame-sandbox.spec.ts',
+      'playwright.storybook.config.ts',
+      '.github/workflows/storybook-audit.yml',
+    ];
+
+    const nonAuditFiles = [
+      'src/engine/mining.ts',
+      'src/minigames/cargo-snag/sim.ts',
+      'src/components/elements/ActionButton.test.tsx',
+      'tests/e2e/spaceport-hub.spec.ts',
+      'playwright.config.ts',
+      '.github/workflows/ci.yml',
+      'README.md',
+    ];
+
+    it.each(auditFiles)('flags %s', (file) => {
+      expect(classify([file]).storybook_audit).toBe(true);
     });
 
-    it('flags colocated stories, docs pages and minigame UI', () => {
-      for (const file of [
-        'src/components/elements/ActionButton.stories.tsx',
-        'src/minigames/cargo-snag/ui/CargoSnagGame.tsx',
-        'src/minigames/cargo-snag/CargoSnag.stories.tsx',
-      ]) {
-        expect(classify([file]).storybook_audit, file).toBe(true);
-      }
-    });
-
-    it('flags the Storybook audit specs, config and workflow', () => {
-      for (const file of [
-        'tests/e2e/accessibility.spec.ts',
-        'tests/e2e/elemental-ui.spec.ts',
-        'tests/e2e/minigame-sandbox.spec.ts',
-        'playwright.storybook.config.ts',
-        '.github/workflows/storybook-audit.yml',
-      ]) {
-        expect(classify([file]).storybook_audit, file).toBe(true);
-      }
-    });
-
-    it('does not flag engine or minigame logic, plain unit tests, other specs or docs', () => {
-      for (const file of [
-        'src/engine/mining.ts',
-        'src/minigames/cargo-snag/sim.ts',
-        'src/components/elements/ActionButton.test.tsx',
-        'tests/e2e/spaceport-hub.spec.ts',
-        'playwright.config.ts',
-        '.github/workflows/ci.yml',
-        'README.md',
-      ]) {
-        expect(classify([file]).storybook_audit, file).toBe(false);
-      }
+    it.each(nonAuditFiles)('does not flag %s', (file) => {
+      expect(classify([file]).storybook_audit).toBe(false);
     });
 
     it('stays in any_code so an audit-only change never classifies as docs-only', () => {
