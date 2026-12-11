@@ -7,6 +7,7 @@ const SCENE: AdviceScene = {
   route: [],
   bodyScanned: true,
   miningSymbol: null,
+  systemScanned: true,
   names: { node: (id) => `System ${id}`, body: (id) => `Body ${id}` },
 };
 
@@ -80,6 +81,9 @@ describe('advice copy', () => {
     });
     expect(explicit(travel, { ...plotted, gamePhase: 'STAR_SYSTEM_HUB' })).toMatchObject({
       suggestedUtterance: 'warp',
+    });
+    expect(explicit(travel, { systemScanned: false })).toMatchObject({
+      suggestedUtterance: 'scan',
     });
   });
 

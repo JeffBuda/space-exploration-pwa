@@ -13,6 +13,7 @@ function sceneOf(state: GameState): AdviceScene {
     route: state.activeRoute,
     bodyScanned: selected !== null && state.scannedBodyIds.includes(selected),
     miningSymbol: state.gamePhase === 'LANDED_MINING' ? state.miningElement : null,
+    systemScanned: state.scannedSystemIds.includes(state.currentLocationId),
     names: {
       node: (nodeId) => lookup(state.universeNodes, nodeId)?.name ?? nodeId,
       body: (bodyId) => here.find((body) => body.id === bodyId)?.name ?? bodyId,

@@ -19,6 +19,8 @@ export interface AdviceScene {
   readonly bodyScanned: boolean;
   /** The element currently being mined on this surface, if any. */
   readonly miningSymbol: string | null;
+  /** Whether this system's hyperlanes are charted (a route can be plotted only then). */
+  readonly systemScanned: boolean;
 }
 
 /** One piece of advice at every level. Only the explicit level offers `utterance`. */
@@ -75,18 +77,23 @@ function travelDraft(
       utterance: firstMove.move,
     };
   }
+  // From an unscanned system no lane is charted yet, so plotting a route is
+  // refused; scanning this system is the move that opens the lanes.
+  const scanFirst = !plotted && !scene.systemScanned;
   return {
     topic,
     gentle,
     specific: `${place} is your best next stop, ${cost} away.${found}`,
     explicit: plotted
       ? `Your route to ${place} is plotted. Fly it.`
-      : `Chart a course to ${place}, ${cost} away.`,
+      : scanFirst
+        ? 'Scan this system first to chart its lanes.'
+        : `Chart a course to ${place}, ${cost} away.`,
     rationale:
       objective.reason === 'CONTRACT'
         ? 'Delivering a contract pays out credits.'
         : 'Reaching new systems is how you find new elements.',
-    utterance: plotted ? 'warp' : `select ${place}`,
+    utterance: plotted ? 'warp' : scanFirst ? 'scan' : `select ${place}`,
   };
 }
 
