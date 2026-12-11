@@ -174,8 +174,19 @@
     @apply border-border;
   }
 
+  /* The app never scrolls the page (internal regions do): a full-height root
+     with no page-level overflow/scroll chaining, and `--app-height` (set from
+     the visual viewport) sizing the shell on top of it. */
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
   body {
     @apply bg-background text-foreground;
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 
   /* ── Scrollbar styling for scrollable lists (ScrollableList) ── */
