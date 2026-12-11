@@ -6,6 +6,7 @@ export type MinigameKind =
   | 'CARGO_SNAG'
   | 'CORE_IGNITION'
   | 'MINING_PROBE_LANDER'
+  | 'ORBITAL_PLANET_SCANR'
   | 'PASSWORD_HAXR'
   | 'SIGNAL_JAMMER'
   | 'SOLDIERING_CIRCUIT';
