@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import type { Objective } from '@/playkit/autopilot/objective';
+import { draftFor, hintAt, type AdviceScene } from './adviceCopy';
+
+const SCENE: AdviceScene = {
+  gamePhase: 'STAR_SYSTEM_HUB',
+  route: [],
+  bodyScanned: true,
+  names: { node: (id) => `System ${id}`, body: (id) => `Body ${id}` },
+};
+
+function scene(overrides: Partial<AdviceScene> = {}): AdviceScene {
+  return { ...SCENE, ...overrides };
+}
+
+function explicit(objective: Objective, over: Partial<AdviceScene> = {}) {
+  const draft = draftFor(objective, scene(over));
+  return draft === null ? null : hintAt(draft, 'explicit');
+}
+
+describe('advice copy', () => {
+  it('has no advice when there is nothing left to chase', () => {
+    expect(draftFor({ kind: 'EXPLORE_FREELY' }, SCENE)).toBeNull();
+  });
+
+  it('points at a system, naming the elements it may hold, and offers to plot it', () => {
+    const travel: Objective = {
+      kind: 'TRAVEL_TO',
+      nodeId: 'k',
+      reason: 'CODEX_HINT',
+      newSymbols: ['Fe'],
+      energyCost: 3.2,
+    };
+    const draft = draftFor(travel, SCENE);
+    expect(draft && hintAt(draft, 'specific').text).toBe(
+      'System k is your best next stop, about 4 EN away. You could find Iron (Fe).'
+    );
+    expect(explicit(travel)).toMatchObject({
+      text: 'Chart a course to System k, about 4 EN away.',
+      suggestedUtterance: 'select System k',
+    });
+  });
+
+  it('says to fly once the route to that system is plotted', () => {
+    const travel: Objective = {
+      kind: 'TRAVEL_TO',
+      nodeId: 'k',
+      reason: 'CONTRACT',
+      newSymbols: [],
+      energyCost: 1,
+    };
+    expect(explicit(travel, { route: ['a', 'k'] })).toMatchObject({
+      text: 'Your route to System k is plotted. Fly it.',
+      suggestedUtterance: 'warp',
+      rationale: 'Delivering a contract pays out credits.',
+    });
+  });
+
+  it('tells a frontier trip from a hint-led one', () => {
+    const frontier: Objective = {
+      kind: 'TRAVEL_TO',
+      nodeId: 'k',
+      reason: 'FRONTIER',
+      newSymbols: [],
+      energyCost: 1,
+    };
+    const draft = draftFor(frontier, SCENE);
+    expect(draft && hintAt(draft, 'gentle').text).toContain('uncharted systems');
+  });
+
+  it('scans a body from the hub by orbiting it, and from orbit by speeding the scan up', () => {
+    const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'b', newSymbols: ['Fe'] };
+    expect(explicit(scan)).toMatchObject({ suggestedUtterance: 'orbit Body b' });
+    expect(explicit(scan, { gamePhase: 'ORBITING_BODY' })).toMatchObject({
+      suggestedUtterance: 'scan',
+    });
+    const bare: Objective = { kind: 'SCAN_BODY', bodyId: 'b', newSymbols: [] };
+    const draft = draftFor(bare, SCENE);
+    expect(draft && hintAt(draft, 'specific').text).toBe('Body b has not been scanned yet.');
+  });
+
+  it('lands before it mines, and mines the first new element once on the surface', () => {
+    const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe', 'C'] };
+    expect(explicit(mine, { gamePhase: 'ORBITING_BODY' })).toMatchObject({
+      text: 'Land on Body b.',
+      suggestedUtterance: 'land',
+    });
+    expect(explicit(mine, { gamePhase: 'LANDED_MINING' })).toMatchObject({
+      text: 'Mine Fe.',
+      suggestedUtterance: 'mine Fe',
+    });
+  });
+
+  it('keeps the elements of an unscanned body to itself', () => {
+    const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe'] };
+    const draft = draftFor(mine, scene({ bodyScanned: false }));
+    expect(draft && hintAt(draft, 'specific').text).toBe(
+      'Body b may hold something new once you land.'
+    );
+  });
+
+  it('asks to scan the system, hand in a contract, wait for energy, wait for arrival', () => {
+    expect(explicit({ kind: 'SCAN_SYSTEM' })).toMatchObject({ suggestedUtterance: 'scan' });
+    expect(explicit({ kind: 'COMPLETE_CONTRACT', contractId: 'c' })?.text).toContain('Contracts');
+    expect(explicit({ kind: 'WAIT_FOR_ENERGY', needed: 4.1, seconds: 75 })?.text).toBe(
+      'Your ship needs about 5 EN first. That is roughly 1m 15s of recharging. Give it a moment.'
+    );
+    expect(explicit({ kind: 'ARRIVING', nodeId: 'k', secondsLeft: 30.2 })?.text).toBe(
+      'You are on your way to System k, 31s left.'
+    );
+    expect(explicit({ kind: 'EVADE_PIRATES' })?.text).toContain('jammer');
+  });
+
+  it('gives a phrase only at the explicit level', () => {
+    const draft = draftFor({ kind: 'SCAN_SYSTEM' }, SCENE);
+    expect(draft && hintAt(draft, 'gentle').suggestedUtterance).toBeUndefined();
+    expect(draft && hintAt(draft, 'specific').suggestedUtterance).toBeUndefined();
+  });
+});

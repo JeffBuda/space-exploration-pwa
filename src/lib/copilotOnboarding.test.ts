@@ -55,8 +55,8 @@ describe('detectOnboardingCommand', () => {
     ['how do i trade', 'trade'],
     ['how do i plot a route', 'route'],
     ['how do i route to tesla', 'route'],
-    ['what should i do', 'next'],
-    ['what now', 'next'],
+    ['what should i do to scan', 'scan'],
+    ['what should i do about mining', 'mine'],
     ['can you tell me how do i scan', 'scan'],
   ])('%s guides the %s topic', (input, topic) => {
     expect(detectOnboardingCommand(input)).toEqual({ kind: 'howto', topic });

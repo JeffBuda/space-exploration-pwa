@@ -1,6 +1,6 @@
 /**
  * Deterministic detection of onboarding questions ("who are you", "how do I win",
- * "what should I do"…). Pure regular expressions over one clause, no state: a phrase
+ * "what should I do", "I'm stuck"…). Pure regular expressions over one clause, no state: a phrase
  * only counts when it opens the clause (after greetings or "can you / tell me"), so a
  * command later in the same sentence is never swallowed by a question.
  */
@@ -21,6 +21,14 @@ const LOCATION_QUESTION =
 
 const HOWTO_QUESTION =
   /how (?:do|can|should) (?:i|we)\b|how to\b|how does (?:this|it) work|what should i do|what do i do|what now|what'?s next|what next|next step|where do i start|get started/;
+
+/** "I'm stuck", "give me a hint": a request for a nudge that grows when it is repeated. */
+const HINT_REQUEST =
+  /(?:(?:i'?m|i am|we'?re|we are) (?:still |really |totally )?stuck|(?:give|get|show) (?:me|us) (?:a |another |one |the )?(?:little |small |more specific )?hints?|(?:any|another|a) hints?|(?:i |we )?need (?:a )?hints?|how (?:can|do|could) (?:i|we) (?:make )?progress|help me (?:make )?progress|(?:i |we )?(?:don'?t|do not) know what to do)(?=$|[\s?!.,])/;
+
+/** "What should I do next?": a request for the move itself. */
+const NEXT_MOVE_REQUEST =
+  /(?:what (?:should|do|can|could) (?:i|we) do(?: (?:next|now))?|what do i do|what now|what'?s next|what next|(?:what'?s|what is) (?:the |my )?best (?:next )?(?:move|step|action|thing)|best (?:next )?(?:move|step)|next (?:move|step)|where do i start|get started|(?:just )?tell me (?:exactly )?what to do|what exactly should i do)(?=$|[\s?!.,])/;
 
 /** First matching topic wins; `next` is used when the question names no action. */
 const TOPIC_WORDS: readonly (readonly [HowToTopic, RegExp])[] = [
@@ -53,6 +61,10 @@ export function detectOnboardingCommand(clause: string): OnboardingCommand | nul
   if (anchored(WIN_QUESTION, text)) return { kind: 'win' };
   if (anchored(IDENTITY_QUESTION, text)) return { kind: 'identity' };
   if (anchored(LOCATION_QUESTION, text)) return { kind: 'location' };
+  if (anchored(HINT_REQUEST, text)) return { kind: 'advice', ask: 'hint' };
+  if (anchored(NEXT_MOVE_REQUEST, text) && howToTopic(text) === 'next') {
+    return { kind: 'advice', ask: 'next' };
+  }
   if (anchored(HOWTO_QUESTION, text)) return { kind: 'howto', topic: howToTopic(text) };
   return null;
 }
