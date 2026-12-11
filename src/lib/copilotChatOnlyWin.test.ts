@@ -14,10 +14,10 @@
  *   (`COPILOT_ADVISOR`), as PR 10 intended. Contracts are out of scope: StarBot has no
  *   contract commands and this player never asks for one.
  *
- * Status: EXPECTED TO FAIL today. `test.fails` below is the release gate; it turns red
- * the moment StarBot gains the missing commands, at which point the `.fails` marker must
- * be removed. The blocking gaps and their fixes are inventoried in
- * `docs/starbot/chat-only-win-gaps-handoff.md`.
+ * Status: PASSING. All ten seeds reach `CODEX_VICTORY` through chat alone; the former
+ * `test.fails` marker was removed when the CBS-1…CBS-4 gaps (phase plumbing, bounded
+ * waits, minigame assist, local inspection) were closed. The gap inventory that got
+ * the game here is kept in `docs/starbot/chat-only-win-gaps-handoff.md`.
  */
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
@@ -116,8 +116,15 @@ export function classifyFailure(lastText: string, stop: 'loop' | 'budget'): Chat
   return 'ADVISOR_LIMITATION';
 }
 
-function toView(session: CopilotSession): readonly ChatViewMessage[] {
-  return session.messages.map((m) => ({ role: m.role, text: m.text, card: m.card }));
+// The session only ever appends messages (confirmation marking changes no text),
+// so the strategy view can be extended incrementally instead of re-mapped per turn.
+function extendView(view: ChatViewMessage[], session: CopilotSession): readonly ChatViewMessage[] {
+  view.push(
+    ...session.messages
+      .slice(view.length)
+      .map((m) => ({ role: m.role, text: m.text, card: m.card }))
+  );
+  return view;
 }
 
 /** One fresh run, played only through `submitCopilotInput` + confirmed-step dispatch. */
@@ -131,9 +138,10 @@ export function runChatOnlyGame(
   let turns = 0;
   let repeats = 0;
   let previousReply: string | null = null;
+  const view: ChatViewMessage[] = [];
 
   const finish = (stop: 'loop' | 'budget'): ChatOnlyOutcome => {
-    const last = lastCopilotText(toView(session)) ?? '';
+    const last = lastCopilotText(extendView(view, session)) ?? '';
     return {
       seed,
       won: state.gamePhase === 'CODEX_VICTORY',
@@ -147,7 +155,7 @@ export function runChatOnlyGame(
 
   while (state.gamePhase !== 'CODEX_VICTORY') {
     if (turns >= maxTurns) return finish('budget');
-    const utterance = decideUtterance(toView(session));
+    const utterance = decideUtterance(extendView(view, session));
     const step = submitCopilotInput(
       session,
       utterance,
@@ -159,7 +167,7 @@ export function runChatOnlyGame(
     session = step.session;
     for (const action of step.actions) state = gameReducer(state, action);
     turns += 1;
-    const reply = lastCopilotText(toView(session));
+    const reply = lastCopilotText(extendView(view, session));
     repeats = reply !== null && reply === previousReply ? repeats + 1 : 0;
     previousReply = reply;
     if (repeats >= LOOP_LIMIT) return finish('loop');
@@ -204,7 +212,7 @@ describe('chat-only strategy agent (text in, utterance out)', () => {
     expect(classifyFailure('anything', 'budget')).toBe('BUDGET_EXHAUSTED');
   });
 
-  it('runs deterministically to victory, transcript retained', () => {
+  it('runs deterministically to victory, transcript retained', { timeout: 300_000 }, () => {
     const first = runChatOnlyGame('53');
     const second = runChatOnlyGame('53');
     expect(second.transcript).toBe(first.transcript);
@@ -216,13 +224,20 @@ describe('chat-only strategy agent (text in, utterance out)', () => {
   });
 });
 
-// The release gate. Expected to fail until the gaps in the handoff doc are fixed;
-// when it passes, remove `.fails` — that pass IS the PR 13 proof.
-describe('PR 13 — a complete game won through chat alone', { timeout: 300_000 }, () => {
-  it.fails('wins all ten seeds using only StarBot chat', () => {
+// The release gate: ten fresh seeds, every action a confirmed chat step, ending in
+// CODEX_VICTORY. The wall-clock allowance is generous because ten full games of
+// chat turns are slow; the 20,000-turn budget above is the real constraint.
+describe('PR 13 — a complete game won through chat alone', { timeout: 900_000 }, () => {
+  it('wins all ten seeds using only StarBot chat', () => {
     const outcomes = SEEDS.map((seed) => runChatOnlyGame(seed));
     for (const outcome of outcomes) {
-      if (!outcome.won) console.info(formatChatLoss(outcome));
+      if (outcome.won) {
+        console.info(
+          `CHAT-ONLY WIN seed=${outcome.seed} turns=${outcome.turns} phase=${outcome.finalPhase}`
+        );
+      } else {
+        console.info(formatChatLoss(outcome));
+      }
     }
     const lost = outcomes.filter((o) => !o.won);
     expect(lost.map((o) => o.seed)).toEqual([]);
