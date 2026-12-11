@@ -1,136 +1,18 @@
+import { parseReferenceTable } from './referenceParse';
 import type { ReferenceEntry } from './referenceTypes';
 
-/** Orders on the surface, at the port and for probes. */
-export const SURFACE_ENTRIES: readonly ReferenceEntry[] = [
-  {
-    group: 'Surface and mining',
-    name: 'land',
-    result: 'Begins the descent to the body you orbit.',
-    expects: { kind: 'land' },
-    policy: 'requires-confirmation',
-    engine: ['APPROACH_LANDING'],
-    intentId: 'land_on_body',
-    scenario: 'orbiting',
-    replyIncludes: 'Proceed?',
-    inputs: ['land', 'descend'],
-  },
-  {
-    group: 'Surface and mining',
-    name: 'take off',
-    result: 'Returns to orbit.',
-    expects: { kind: 'takeoff' },
-    policy: 'requires-confirmation',
-    engine: ['TAKE_OFF'],
-    intentId: 'take_off',
-    scenario: 'landed',
-    replyIncludes: 'Proceed?',
-    inputs: ['takeoff', 'take off', 'lift off'],
-  },
-  {
-    group: 'Surface and mining',
-    name: 'back to the system',
-    result: 'Leaves orbit and returns to the system screen.',
-    expects: { kind: 'back' },
-    policy: 'requires-confirmation',
-    engine: ['BACK_TO_SYSTEM'],
-    intentId: 'back_to_system',
-    scenario: 'orbiting',
-    replyIncludes: 'Proceed?',
-    inputs: ['back to system', 'return to system', 'leave orbit', 'exit orbit', 'back'],
-  },
-  {
-    group: 'Surface and mining',
-    name: 'mine an element',
-    result: 'Starts mining it at once. With no element, StarBot asks which one.',
-    expects: { kind: 'mine', symbol: 'Fe' },
-    policy: 'execute-without-confirmation',
-    engine: ['SELECT_MINING_ELEMENT'],
-    intentId: 'mine_element',
-    scenario: 'landed',
-    replyIncludes: 'Mining Iron',
-    inputs: ['mine iron', 'mine Fe', 'mining iron', 'start mining iron', 'extract iron'],
-  },
-  {
-    group: 'Port and trading',
-    name: 'dock',
-    result: 'Enters the spaceport of this system.',
-    expects: { kind: 'port' },
-    policy: 'execute-without-confirmation',
-    engine: ['ENTER_SPACEPORT'],
-    intentId: 'enter_spaceport',
-    replyIncludes: 'Docked at Sol',
-    inputs: ['port', 'spaceport', 'dock'],
-  },
-  {
-    group: 'Port and trading',
-    name: 'market',
-    result: 'Opens the market of the port.',
-    expects: { kind: 'market' },
-    policy: 'execute-without-confirmation',
-    engine: ['ENTER_MARKET'],
-    intentId: 'enter_market',
-    scenario: 'port',
-    replyIncludes: 'Market open',
-    inputs: ['market'],
-  },
-  {
-    group: 'Port and trading',
-    name: 'undock',
-    result: 'Leaves the spaceport.',
-    expects: { kind: 'undock' },
-    policy: 'execute-without-confirmation',
-    engine: ['UNDOCK_TO_ORBIT'],
-    intentId: 'undock_spaceport',
-    scenario: 'port',
-    replyIncludes: 'Undocked from Sol',
-    inputs: ['undock', 'leave spaceport', 'leave port', 'depart spaceport', 'exit spaceport'],
-  },
-  {
-    group: 'Port and trading',
-    name: 'buy',
-    result: 'Buys units at the port price.',
-    expects: { kind: 'buy', symbol: 'Fe', quantity: 3 },
-    policy: 'requires-confirmation',
-    engine: ['EXECUTE_TRADE'],
-    intentId: 'buy_resource',
-    scenario: 'market',
-    replyIncludes: 'Proceed?',
-    inputs: ['buy 3 iron', 'purchase 3 iron', 'buy 3 Fe'],
-  },
-  {
-    group: 'Port and trading',
-    name: 'sell',
-    result: 'Sells units from the hold.',
-    expects: { kind: 'sell', symbol: 'Fe', quantity: 2 },
-    policy: 'requires-confirmation',
-    engine: ['EXECUTE_TRADE'],
-    intentId: 'sell_resource',
-    scenario: 'market',
-    replyIncludes: 'Proceed?',
-    inputs: ['sell 2 iron', 'sell 2 Fe'],
-  },
-  {
-    group: 'Port and trading',
-    name: 'buy probes',
-    result: 'Buys probes of a tier (recon or survey).',
-    expects: { kind: 'buy_probe', tierId: 'recon', quantity: 2 },
-    policy: 'requires-confirmation',
-    engine: ['BUY_PROBE', 'BUY_PROBE'],
-    intentId: 'buy_probes',
-    scenario: 'market',
-    replyIncludes: 'Proceed?',
-    inputs: ['buy 2 recon probes', 'buy 2 recon probe'],
-  },
-  {
-    group: 'Probes',
-    name: 'launch a probe',
-    result: 'Launches a probe along a heading (N, NE, E, SE, S, SW, W, NW).',
-    expects: { kind: 'probe', tierId: 'recon', direction: 'NE' },
-    policy: 'requires-confirmation',
-    engine: ['LAUNCH_PROBE'],
-    intentId: 'launch_probe',
-    scenario: 'orbiting',
-    replyIncludes: 'Proceed?',
-    inputs: ['probe recon NE', 'launch probe recon NE', 'launch recon probe northeast'],
-  },
-];
+/** Orders on the surface, at the port and for probes. Rows are the pipe-separated table parsed by `parseReferenceTable` (see that file for the columns). */
+export const SURFACE_ENTRIES: readonly ReferenceEntry[] = parseReferenceTable(`
+# group | name | policy | scenario | intentId | engine | expects | after | replyIncludes | result | inputs
+Surface and mining | land | requires-confirmation | orbiting | land_on_body | APPROACH_LANDING | {"kind":"land"} |  | Proceed? | Begins the descent to the body you orbit. | land;descend
+Surface and mining | take off | requires-confirmation | landed | take_off | TAKE_OFF | {"kind":"takeoff"} |  | Proceed? | Returns to orbit. | takeoff;take off;lift off
+Surface and mining | back to the system | requires-confirmation | orbiting | back_to_system | BACK_TO_SYSTEM | {"kind":"back"} |  | Proceed? | Leaves orbit and returns to the system screen. | back to system;return to system;leave orbit;exit orbit;back
+Surface and mining | mine an element | execute-without-confirmation | landed | mine_element | SELECT_MINING_ELEMENT | {"kind":"mine","symbol":"Fe"} |  | Mining Iron | Starts mining it at once. With no element, StarBot asks which one. | mine iron;mine Fe;mining iron;start mining iron;extract iron
+Port and trading | dock | execute-without-confirmation |  | enter_spaceport | ENTER_SPACEPORT | {"kind":"port"} |  | Docked at Sol | Enters the spaceport of this system. | port;spaceport;dock
+Port and trading | market | execute-without-confirmation | port | enter_market | ENTER_MARKET | {"kind":"market"} |  | Market open | Opens the market of the port. | market
+Port and trading | undock | execute-without-confirmation | port | undock_spaceport | UNDOCK_TO_ORBIT | {"kind":"undock"} |  | Undocked from Sol | Leaves the spaceport. | undock;leave spaceport;leave port;depart spaceport;exit spaceport
+Port and trading | buy | requires-confirmation | market | buy_resource | EXECUTE_TRADE | {"kind":"buy","symbol":"Fe","quantity":3} |  | Proceed? | Buys units at the port price. | buy 3 iron;purchase 3 iron;buy 3 Fe
+Port and trading | sell | requires-confirmation | market | sell_resource | EXECUTE_TRADE | {"kind":"sell","symbol":"Fe","quantity":2} |  | Proceed? | Sells units from the hold. | sell 2 iron;sell 2 Fe
+Port and trading | buy probes | requires-confirmation | market | buy_probes | BUY_PROBE,BUY_PROBE | {"kind":"buy_probe","tierId":"recon","quantity":2} |  | Proceed? | Buys probes of a tier (recon or survey). | buy 2 recon probes;buy 2 recon probe
+Probes | launch a probe | requires-confirmation | orbiting | launch_probe | LAUNCH_PROBE | {"kind":"probe","tierId":"recon","direction":"NE"} |  | Proceed? | Launches a probe along a heading (N, NE, E, SE, S, SW, W, NW). | probe recon NE;launch probe recon NE;launch recon probe northeast
+`);

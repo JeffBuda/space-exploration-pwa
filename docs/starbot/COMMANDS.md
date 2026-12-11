@@ -39,7 +39,7 @@ same thing; the first is the canonical form.
 | **date**<br>`date` | Your local date and time zone, from the clock of the device. | — | No. Answers at once. | `date` · `today` · `current date` · `today's date` · `what's the date` · `what is the date` · `what day is it` |
 | **clear**<br>`clear_chat` | Empties the chat and forgets what "it" and "that one" meant. The game is untouched. | — | No. Runs at once. | `clear` · `clear chat` · `clear screen` · `clear history` · `cls` |
 | **copy the chat**<br>`export` | Copies the conversation to the clipboard. The chat reports whether it worked. (after `status`) | — | No. Answers at once. | `export` · `copy` · `copy this chat` · `copy the chat log` · `copy our conversation` |
-| **download the chat**<br>`export_file` | Downloads the conversation as a text file. | — | No. Answers at once. | `download` · `save` · `download transcript` · `save transcript to file` · `export --file` |
+| **download the chat**<br>`export_file` | Downloads the conversation to a text file. | — | No. Answers at once. | `download` · `save` · `download transcript` · `save transcript to file` · `export --file` |
 
 ## Lists
 
