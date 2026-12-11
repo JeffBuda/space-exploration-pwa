@@ -41,7 +41,7 @@ The game is built around a **1–3 minute check-in rhythm**. When you close the 
 
 ### An accessible second front end
 
-**StarBot** is the Ship Co-Pilot, a chat panel that talks to the same engine. The goal is that a player can win the whole game with StarBot alone, with text or voice, using a screen reader, Dictation, Voice Control, or a keyboard. See the [StarBot second-phase plan](docs/starbot/starbot-second-phase-implementation-plan.md).
+**StarBot** is the Ship Co-Pilot, a chat panel that talks to the same engine. The goal is that a player can win the whole game with StarBot alone, with text or voice, using a screen reader, Dictation, Voice Control, or a keyboard. See the [StarBot second-phase plan](docs/starbot/starbot-second-phase-implementation-plan.md) and the [list of every command StarBot understands](docs/starbot/COMMANDS.md).
 
 ## On your phone
 
@@ -212,7 +212,7 @@ tests/e2e/         # Playwright journeys against the built PWA
 docs/              # StarBot program, UX review, minigame transitions, mutation testing
 ```
 
-More reading: [StarBot plan](docs/starbot/starbot-second-phase-implementation-plan.md) · [UX review](docs/UX/UX_REVIEW.md) · [mutation testing](docs/mutation-testing.md) · [Storybook requirements](docs/storybook-requirements.md).
+More reading: [StarBot plan](docs/starbot/starbot-second-phase-implementation-plan.md) · [StarBot commands](docs/starbot/COMMANDS.md) · [UX review](docs/UX/UX_REVIEW.md) · [mutation testing](docs/mutation-testing.md) · [Storybook requirements](docs/storybook-requirements.md).
 
 ## Secret scanning
 

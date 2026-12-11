@@ -1,0 +1,18 @@
+import { parseReferenceTable } from './referenceParse';
+import type { ReferenceEntry } from './referenceTypes';
+
+/** Lines the chat session answers itself, before any command is read. Rows are the pipe-separated table parsed by `parseReferenceTable` (see that file for the columns). */
+export const TALK_ENTRIES: readonly ReferenceEntry[] = parseReferenceTable(`
+# group | name | policy | scenario | intentId | engine | expects | after | replyIncludes | result | inputs
+Conversation | greeting | chat-only |  |  |  |  |  | I'm StarBot | A friendly hello. The first one of a chat also names the time of day. | hi;hiya;hello;hey;yo;greetings;hello there;hey starbot;good morning;good afternoon;good evening;good night
+Conversation | introduction | chat-only |  |  |  |  |  | I'm StarBot | What StarBot is and how it asks before it acts. | what can you do;what do you do;what can you help with
+Conversation | answer yes | chat-only | routed |  |  |  | warp | Warp engaged | Runs the order StarBot just proposed with "Proceed?". | yes;y;confirm;ok;okay;yep;yeah;sure;proceed;go ahead;do it
+Conversation | answer no | chat-only | routed |  |  |  | warp | Cancelled. | Drops the order StarBot just proposed. | no;n;cancel;abort;nope;nevermind;never mind
+Conversation | stop asking to confirm | chat-only |  |  |  |  |  | confirmations are off | Turns the "Proceed?" prompt off for every order. The choice is kept between visits. | disable confirmation;turn off confirmations;stop asking me to confirm;auto confirm
+Conversation | ask to confirm again | chat-only |  |  |  |  |  | Confirmations are already on | Turns the "Proceed?" prompt back on. | enable confirmation;turn on confirmations;always confirm
+Conversation | are confirmations on | chat-only |  |  |  |  |  | Confirmations are on | Says whether StarBot asks "Proceed?". | are confirmations on;confirmation status
+Conversation | two reads in one line | chat-only |  |  |  |  |  | Cargo: | Answers each read in order. A line with two orders runs neither. | status and cargo;status then cargo
+Conversation | echo | chat-only |  |  |  |  |  | hello there | Says your words back. | echo hello there;say hello there;repeat hello there;say again hello there
+Conversation | picture | chat-only |  |  |  |  |  | Here it is | Sends an emoji "picture". | give me a picture;make a picture of a cat;generate a picture
+Conversation | bad robot | chat-only |  |  |  |  |  | 💩 | A rude reply. | bad;bad robot
+`);
