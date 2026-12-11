@@ -12,6 +12,8 @@ export interface VerbHit {
   readonly kind: VerbKind;
   readonly index: number;
   readonly length: number;
+  /** The classifier picked the body-inspection intent, so a body beats a system name. */
+  readonly preferBody: boolean;
 }
 
 function matchesAt(tokens: readonly string[], phrase: readonly string[], index: number): boolean {
@@ -25,7 +27,7 @@ export function verbHits(tokens: readonly string[]): VerbHit[] {
   while (index < tokens.length) {
     const verb = VERBS.find((candidate) => matchesAt(tokens, candidate.tokens, index));
     if (verb) {
-      hits.push({ kind: verb.kind, index, length: verb.tokens.length });
+      hits.push({ kind: verb.kind, index, length: verb.tokens.length, preferBody: false });
       index += verb.tokens.length;
     } else {
       index += 1;
@@ -49,7 +51,8 @@ export function chooseVerb(
   hesitant: boolean
 ): VerbHit | null {
   const preferred = hits.find((hit) => hit.kind === selectedKind);
-  if (preferred) return preferred;
+  if (preferred) return { ...preferred, preferBody: selectedKind === 'body_info' };
   const usable = hesitant ? hits.filter((hit) => isReadOnlyKind(hit.kind)) : hits;
-  return usable.length > 0 ? usable[0] : null;
+  const first = usable.at(0);
+  return first ? { ...first, preferBody: selectedKind === 'body_info' } : null;
 }

@@ -11,20 +11,24 @@ export type RouteCommand =
   | { readonly kind: 'save_route' | 'clear_route' | 'undo' }
   | { readonly kind: 'select' | 'deselect' | 'info'; readonly systemId: string };
 
-/** Read-only reports plus the transcript export commands. */
-export interface InfoCommand {
-  readonly kind:
-    | 'status'
-    | 'where'
-    | 'cargo'
-    | 'probes'
-    | 'energy'
-    | 'codex'
-    | 'goals'
-    | 'help'
-    | 'export'
-    | 'export_file';
-}
+/** Read-only reports plus the transcript export and local-inspection commands. */
+export type InfoCommand =
+  | {
+      readonly kind:
+        | 'status'
+        | 'where'
+        | 'cargo'
+        | 'probes'
+        | 'energy'
+        | 'codex'
+        | 'goals'
+        | 'help'
+        | 'export'
+        | 'export_file'
+        | 'local_bodies'
+        | 'minables_here';
+    }
+  | { readonly kind: 'body_info'; readonly bodyId: string };
 
 /** Phase-aware gameplay commands. */
 export type FlightCommand =

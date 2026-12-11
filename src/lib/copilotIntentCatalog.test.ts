@@ -24,6 +24,8 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   ...VERB_PHRASES.map(([, kind]) => kind),
   // `buy_probe` is constructed by the trade resolver for probe purchases; no verb lists it.
   'buy_probe',
+  // `body_info` is constructed by the `info` resolver when the argument names a body.
+  'body_info',
 ]);
 
 const READ_ONLY_IDS = [
@@ -38,6 +40,9 @@ const READ_ONLY_IDS = [
   'inspect_location',
   'export_transcript',
   'download_transcript',
+  'list_local_bodies',
+  'inspect_body',
+  'check_minables_here',
 ] as const;
 
 const MUTATING_IDS = [

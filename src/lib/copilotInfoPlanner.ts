@@ -7,6 +7,7 @@ import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
 import { formatCredits } from '@/lib/game';
 import { PROBE_SPECS, PROBE_TIER_IDS } from '@/lib/probeView';
+import { planBodyInfo, planLocalBodies, planMinablesHere } from './copilotLocalInfoPlanner';
 import { phaseLabel, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import type { CopilotPlan, InfoCommand } from './copilotTypes';
@@ -163,5 +164,11 @@ export function planInfoCommand(command: InfoCommand, state: GameState): Copilot
       return planExport(state, false);
     case 'export_file':
       return planExport(state, true);
+    case 'local_bodies':
+      return planLocalBodies(state);
+    case 'body_info':
+      return planBodyInfo(state, command.bodyId);
+    case 'minables_here':
+      return planMinablesHere(state);
   }
 }

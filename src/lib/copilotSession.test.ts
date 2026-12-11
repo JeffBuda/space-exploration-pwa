@@ -200,7 +200,9 @@ describe('unsafe speech acts never become commands', () => {
     (text) => {
       const { session } = send(EMPTY_COPILOT_SESSION, text);
       expect(session.pending).toBeNull();
-      expect(lastMessage(session).text).toContain('not a command');
+      expect(lastMessage(session).text).not.toContain('not a command');
+      expect(lastMessage(session).text).toContain('where am I');
+      expect(lastMessage(session).text).toContain("what's here");
       expect(session.messages[0].interpretation).toMatch(/^question:/);
     }
   );
@@ -405,5 +407,54 @@ describe('rolling the d100 through the confirmation gate (CBS-3)', () => {
     expect(step.actions).toEqual([]);
     expect(step.session.pending).toBeNull();
     expect(lastMessage(step.session).text).toBe('Cancelled.');
+  });
+});
+
+describe('local inspection questions (CBS-4)', () => {
+  it.each(["what's here", 'what is here?', 'list bodies', 'what planets are here?'])(
+    '"%s" answers at once with no proposal and no actions',
+    (text) => {
+      const step = send(EMPTY_COPILOT_SESSION, text);
+      expect(step.actions).toEqual([]);
+      expect(step.session.pending).toBeNull();
+      expect(lastMessage(step.session).text).toContain('Earth');
+      expect(lastMessage(step.session).text).toContain('unscanned');
+    }
+  );
+
+  it('"tell me about Earth?" answers body info at once, leaking nothing unscanned', () => {
+    const step = send(EMPTY_COPILOT_SESSION, 'tell me about Earth?');
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toBeNull();
+    expect(lastMessage(step.session).text).toContain("hasn't been scanned yet");
+    expect(lastMessage(step.session).text).not.toContain('Iron');
+  });
+
+  it('"what can I mine here" on a scanned surface answers at once', () => {
+    const state = buildCopilotState({
+      gamePhase: 'LANDED_MINING',
+      selectedBodyId: 'sol-earth',
+      scannedBodyIds: ['sol-earth'],
+      discoveredElementIds: [26],
+    });
+    const step = send(EMPTY_COPILOT_SESSION, 'what can I mine here?', state);
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toBeNull();
+    expect(lastMessage(step.session).text).toContain('Iron (Fe)');
+    expect(lastMessage(step.session).text).toContain('Carbon (C, undiscovered)');
+  });
+
+  it('an unrecognized question gets the helpful fallback, not the old refusal', () => {
+    const step = send(EMPTY_COPILOT_SESSION, 'what is the meaning of this?');
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toBeNull();
+    const text = lastMessage(step.session).text;
+    expect(text).not.toContain("That's a question, not a command");
+    expect(text).not.toContain('not a command');
+    expect(text).toContain('where am I');
+    expect(text).toContain("what's here");
+    expect(text).toContain('what can I mine here');
+    expect(text).toContain('status');
+    expect(text).toContain('what should I do next?');
   });
 });

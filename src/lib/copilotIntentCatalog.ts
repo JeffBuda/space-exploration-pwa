@@ -14,6 +14,7 @@
  * what is legal.
  */
 
+import { LOCAL_INTENTS } from './copilotLocalIntents';
 import { PHASE_INTENTS } from './copilotPhaseIntents';
 import type { CopilotCommand } from './copilotTypes';
 import type { GamePhase } from '@/engine/gameStateMachine.types';
@@ -53,7 +54,10 @@ export type SemanticIntentId =
   | 'back_to_system'
   | 'continue_after_pirate_loss'
   | 'advance_time'
-  | 'minigame_assist';
+  | 'minigame_assist'
+  | 'list_local_bodies'
+  | 'inspect_body'
+  | 'check_minables_here';
 
 export interface IntentDefinition {
   /** Stable intent id, separate from any raw command verb. */
@@ -74,7 +78,7 @@ export interface IntentDefinition {
   readonly phaseHints?: readonly GamePhase[];
 }
 
-const CORE_INTENTS: readonly IntentDefinition[] = [
+const CORE: readonly IntentDefinition[] = [
   {
     id: 'navigate_to',
     examples: [
@@ -180,7 +184,7 @@ const CORE_INTENTS: readonly IntentDefinition[] = [
   },
   {
     id: 'export_transcript',
-    examples: ['export', 'export my transcript', 'copy this chat', 'copy the chat log'],
+    examples: ['export', 'copy this chat', 'copy the chat log', 'copy our conversation'],
     aliases: ['export', 'copy'],
     readOnly: true,
     commandKind: 'export',
@@ -291,8 +295,8 @@ const CORE_INTENTS: readonly IntentDefinition[] = [
   },
   {
     id: 'engage_warp',
-    examples: ['warp', 'engage warp'],
-    aliases: ['warp', 'engage'],
+    examples: ['warp', 'engage warp', 'depart'],
+    aliases: ['warp', 'engage', 'depart'],
     readOnly: false,
     commandKind: 'warp',
     phaseHints: ['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME'],
@@ -331,8 +335,8 @@ const CORE_INTENTS: readonly IntentDefinition[] = [
   },
 ];
 
-/** Every intent: the core catalog plus the phase-plumbing intents. */
-export const INTENTS: readonly IntentDefinition[] = [...CORE_INTENTS, ...PHASE_INTENTS];
+/** Every intent: the core catalog plus the phase-plumbing and local-inspection intents. */
+export const INTENTS: readonly IntentDefinition[] = [...CORE, ...PHASE_INTENTS, ...LOCAL_INTENTS];
 
 const SLOT = /\{(\w+)\}/g;
 

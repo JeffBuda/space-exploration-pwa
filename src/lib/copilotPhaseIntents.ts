@@ -8,8 +8,10 @@
 export const PHASE_INTENTS = [
   {
     id: 'start_run',
-    examples: ['start', 'begin', 'start run', 'start game', 'finish install', 'new game'],
-    aliases: ['start', 'begin', 'finish install', 'complete install', 'new game'],
+    // Bare "start"/"begin" stay verb phrases only: as intent words they would claim
+    // ambiguous bare utterances the classifier must keep asking about.
+    examples: ['start run', 'start game', 'finish install', 'complete install', 'new game'],
+    aliases: ['start run', 'finish install', 'complete install', 'new game'],
     readOnly: false,
     commandKind: 'start',
     phaseHints: ['INSTALL_GATE'],
@@ -24,8 +26,8 @@ export const PHASE_INTENTS = [
   },
   {
     id: 'back_to_system',
-    examples: ['back', 'back to system', 'return to system', 'leave orbit', 'exit orbit'],
-    aliases: ['back', 'back to system', 'return to system', 'leave orbit', 'exit orbit'],
+    examples: ['back to system', 'return to system', 'leave orbit', 'exit orbit'],
+    aliases: ['back to system', 'return to system', 'leave orbit', 'exit orbit'],
     readOnly: false,
     commandKind: 'back',
     phaseHints: ['ORBITING_BODY'],
@@ -67,8 +69,8 @@ export const PHASE_INTENTS = [
   },
   {
     id: 'continue_after_pirate_loss',
-    examples: ['continue', 'acknowledge', 'ok', 'okay', 'resume'],
-    aliases: ['continue', 'acknowledge', 'resume'],
+    examples: ['acknowledge', 'ok', 'okay', 'resume'],
+    aliases: ['acknowledge', 'resume'],
     readOnly: false,
     commandKind: 'continue',
     phaseHints: ['PIRATE_LOSS'],

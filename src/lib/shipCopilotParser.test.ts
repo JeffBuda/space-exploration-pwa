@@ -1073,3 +1073,157 @@ describe('rolling the d100 for a minigame (CBS-3)', () => {
     );
   });
 });
+
+describe('local inspection (CBS-4)', () => {
+  it.each([
+    "what's here",
+    'what is here',
+    'what is at this system',
+    "what's in this system",
+    'what planets are here',
+    'what bodies are here',
+    'list bodies',
+    'list planets',
+  ])('"%s" lists the current system read-only, leaking no unscanned details', (text) => {
+    const { proposal, plan } = run(text);
+    expect(proposal.command).toEqual({ kind: 'local_bodies' });
+    expect(plan.actions).toEqual([]);
+    expect(plan.reply.text).toContain('Sol');
+    expect(plan.reply.text).toContain('spaceport here');
+    expect(plan.reply.text).toContain('Earth (planet) — unscanned');
+    expect(plan.reply.text).toContain('Luna (moon) — unscanned');
+    expect(plan.reply.text).not.toContain('Safety');
+    expect(plan.reply.text).not.toContain('Iron');
+    expect(plan.reply.text).not.toContain('(Fe)');
+  });
+
+  it('a scanned body shows safety and minables, undiscovered ones marked', () => {
+    const state = buildCopilotState({ scannedBodyIds: ['sol-earth'], discoveredElementIds: [26] });
+    const { plan } = run("what's here", state);
+    expect(plan.reply.text).toContain('Earth (planet) — scanned · Safety: Safe');
+    expect(plan.reply.text).toContain('Iron (Fe)');
+    expect(plan.reply.text).toContain('Carbon (C, undiscovered)');
+    expect(plan.reply.text).toContain('Luna (moon) — unscanned');
+  });
+
+  it.each(['tell me about Earth', 'inspect Luna', 'info on Earth'])(
+    '"%s" resolves to that body',
+    (text) => {
+      expect(parse(text).command?.kind).toBe('body_info');
+    }
+  );
+
+  it('an unscanned body answers with scan guidance and no leaked details', () => {
+    const { proposal, plan } = run('tell me about Earth');
+    expect(proposal.command).toEqual({ kind: 'body_info', bodyId: 'sol-earth' });
+    expect(plan.actions).toEqual([]);
+    expect(plan.reply.text).toContain('Earth is a planet in Sol');
+    expect(plan.reply.text).toContain("hasn't been scanned yet");
+    expect(plan.reply.text).toContain('Try saying: "orbit Earth"');
+    expect(plan.reply.text).not.toContain('Safety');
+    expect(plan.reply.text).not.toContain('Iron');
+  });
+
+  it('a scanned body answers with safety and marked minables', () => {
+    const state = buildCopilotState({ scannedBodyIds: ['sol-earth'], discoveredElementIds: [6] });
+    const { plan } = run('tell me about Earth', state);
+    expect(plan.reply.text).toContain('Safety: Safe');
+    expect(plan.reply.text).toContain('Carbon (C)');
+    expect(plan.reply.text).toContain('Iron (Fe, undiscovered)');
+  });
+
+  it('a body only in an unrevealed system is not on the charts and leaks nothing', () => {
+    const base = buildCopilotState();
+    const state = buildCopilotState({
+      universeBodies: {
+        ...base.universeBodies,
+        ghost: [
+          {
+            id: 'ghost-phantom',
+            systemId: 'ghost',
+            parentBodyId: null,
+            kind: 'planet',
+            name: 'Phantom',
+            safety: 'Unsafe',
+            resourceHints: ['Au'],
+            minableElements: ['Au'],
+            landingDuration: 20,
+          },
+        ],
+      },
+    });
+    const proposal = parse('tell me about Phantom', state);
+    expect(proposal.command).toBeNull();
+    expect(proposal.rejection).toContain("isn't on my known charts");
+    expect(proposal.rejection).not.toContain('Au');
+    expect(proposal.rejection).not.toContain('Unsafe');
+  });
+
+  it('system telemetry still wins for a system name', () => {
+    expect(parse('tell me about Sol').command).toEqual({ kind: 'info', systemId: 'sol' });
+    expect(parse('tell me about Tesla').command).toEqual({ kind: 'info', systemId: 'tesla' });
+  });
+
+  it.each([
+    'what can I mine here',
+    'what can i mine',
+    'what elements can I mine here',
+    'what resources are here',
+    'available elements',
+  ])('"%s" on a scanned surface lists marked minables', (text) => {
+    const state = buildCopilotState({
+      gamePhase: 'LANDED_MINING',
+      selectedBodyId: 'sol-earth',
+      scannedBodyIds: ['sol-earth'],
+      discoveredElementIds: [26],
+    });
+    const { proposal, plan } = run(text, state);
+    expect(proposal.command).toEqual({ kind: 'minables_here' });
+    expect(plan.actions).toEqual([]);
+    expect(plan.reply.text).toContain('Iron (Fe)');
+    expect(plan.reply.text).toContain('Carbon (C, undiscovered)');
+  });
+
+  it('minables while orbiting an unscanned body explains scan-first and leaks nothing', () => {
+    const state = buildCopilotState({ gamePhase: 'ORBITING_BODY', selectedBodyId: 'sol-earth' });
+    const { plan } = run('what can I mine here', state);
+    expect(plan.reply.text).toContain("hasn't been scanned yet");
+    expect(plan.reply.text).toContain('Try saying: "scan"');
+    expect(plan.reply.text).not.toContain('Iron');
+    expect(plan.reply.text).not.toContain('Carbon');
+  });
+
+  it('minables from the hub summarizes scanned bodies and points at an unscanned one', () => {
+    const scanned = buildCopilotState({ scannedBodyIds: ['sol-earth'], discoveredElementIds: [6] });
+    const { plan } = run('what can I mine here', scanned);
+    expect(plan.reply.text).toContain('Known minables in Sol:');
+    expect(plan.reply.text).toContain('Earth: Iron (Fe, undiscovered), Carbon (C)');
+    expect(plan.reply.text).toContain("Luna hasn't been scanned yet");
+
+    const blank = run('what can I mine here');
+    expect(blank.plan.reply.text).toContain('Nothing scanned to mine in Sol yet.');
+    expect(blank.plan.reply.text).toContain("Earth hasn't been scanned yet");
+    expect(blank.plan.reply.text).not.toContain('Iron');
+  });
+
+  it('minables in transit is an honest pointer, never a list', () => {
+    const state = buildCopilotState({
+      gamePhase: 'IN_TRANSIT',
+      activeHop: { fromNodeId: 'sol', toNodeId: 'kepler-186', remainingSeconds: 30, energyCost: 3 },
+      scannedBodyIds: ['sol-earth'],
+    });
+    const { plan } = run('what can I mine here', state);
+    expect(plan.actions).toEqual([]);
+    expect(plan.reply.text).toContain('surface of a scanned body');
+    expect(plan.reply.text).not.toContain('Iron');
+  });
+
+  it('mutating commands sharing these words still parse as before', () => {
+    const mining = buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });
+    expect(parse('mine Fe', mining).command).toEqual({ kind: 'mine', symbol: 'Fe' });
+    expect(parse('orbit Earth').command).toEqual({ kind: 'orbit', bodyId: 'sol-earth' });
+    expect(parse('scan', buildCopilotState({ scannedSystemIds: [] })).command).toEqual({
+      kind: 'scan',
+    });
+  });
+});
