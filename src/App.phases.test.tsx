@@ -483,23 +483,17 @@ describe('ORBITING_BODY', () => {
   });
 });
 
-describe('LANDING_APPROACH', () => {
-  it('wires Land / Accelerate Descent, Abort Descent and Leave to System', async () => {
-    renderPhase('LANDING_APPROACH', {
+describe('landing entry', () => {
+  it('has no descent screen: Land starts the lander run straight away', async () => {
+    renderPhase('ORBITING_BODY', {
       selectedBodyId: safeBody.id,
       scannedBodyIds: [safeBody.id],
-      descentRemainingSeconds: 15,
     });
-    expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
     expectNoWip();
-    // The descent readout tracks the engine timer (it used to be frozen at 0% / full duration).
-    expect(screen.getByText('Time to landing: 15s')).toBeInTheDocument();
-    await userEvent.click(dockButton(/Land \/ Accelerate Descent/));
-    await userEvent.click(dockButton('Abort Descent'));
-    await userEvent.click(dockButton('Leave to System'));
-    expectTimeSkipDispatched();
-    expect(dispatch).toHaveBeenCalledWith({ type: 'ABORT_LANDING' });
-    expect(dispatch).toHaveBeenCalledWith({ type: 'BACK_TO_SYSTEM' });
+    expect(screen.queryByText(/Time to landing/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Accelerate Descent/ })).not.toBeInTheDocument();
+    await userEvent.click(dockButton('Land'));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'APPROACH_LANDING' });
   });
 });
 

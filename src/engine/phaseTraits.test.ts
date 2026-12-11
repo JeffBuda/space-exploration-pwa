@@ -8,12 +8,12 @@ import { TICK_CADENCE_MS } from './constants';
 import { gameReducer } from '@/game/gameReducer';
 import { MINIGAME_DEFS } from '@/minigames';
 
-const LEGACY_BODY = ['ORBITING_BODY', 'LANDING_APPROACH', 'LANDED_MINING'];
+const LEGACY_BODY = ['ORBITING_BODY', 'LANDED_MINING'];
 // IN_TRANSIT is deliberately not route-locked: planned stops stay editable underway, and the
 // engine protects the leg in flight instead.
 const LEGACY_ROUTE_LOCKED = ['INSTALL_GATE', 'PIRATE_LOSS', 'CODEX_VICTORY'];
 const LEGACY_TRAVEL = ['IN_TRANSIT', 'PIRATE_LOSS'];
-const LEGACY_TIMED = ['IN_TRANSIT', 'ORBITING_BODY', 'LANDING_APPROACH', 'LANDED_MINING'];
+const LEGACY_TIMED = ['IN_TRANSIT', 'ORBITING_BODY', 'LANDED_MINING'];
 
 const LEGACY_PHASES: readonly Exclude<GamePhase, 'MINIGAME'>[] = [
   'INSTALL_GATE',
@@ -24,7 +24,6 @@ const LEGACY_PHASES: readonly Exclude<GamePhase, 'MINIGAME'>[] = [
   'IN_TRANSIT',
   'PIRATE_LOSS',
   'ORBITING_BODY',
-  'LANDING_APPROACH',
   'LANDED_MINING',
   'CODEX_VICTORY',
 ];

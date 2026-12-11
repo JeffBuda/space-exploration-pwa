@@ -46,7 +46,6 @@ describe('resolveHudTitle', () => {
 describe('HUD titles never truncate', () => {
   const PHASES = [
     'STAR_SYSTEM_HUB',
-    'LANDING_APPROACH',
     'SPACEPORT_JOB_BOARD',
     'CODEX_VICTORY',
     'INSTALL_GATE',

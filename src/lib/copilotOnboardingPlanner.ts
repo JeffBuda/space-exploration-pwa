@@ -78,7 +78,6 @@ const NEXT_STEP: Record<GamePhase, (state: GameState) => string> = {
   IN_TRANSIT: () => 'You are in transit. Say "where am i" for the ETA.',
   ORBITING_BODY: (state) =>
     `You are orbiting ${currentBodyName(state)}. Say "scan" to speed up the orbital scan, then "land" once it is complete.`,
-  LANDING_APPROACH: () => 'Touchdown is underway. You will be on the surface shortly.',
   LANDED_MINING: () =>
     'You are on the surface. Say "mine <element>", for example "mine Fe", or "takeoff" to leave.',
   MINIGAME: () => 'A minigame is on screen. Play it, or say "roll" to take the d100 instead.',

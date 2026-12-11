@@ -67,7 +67,7 @@ export const LANDER_ASSIST = MINIGAME_DEFS.MINING_PROBE_LANDER.assistRoll(LANDER
 
 /**
  * Attempt counters that make the next landing on `body` a successful d100 roll, so a spec can
- * descend to the lander and take the accessible route down deterministically.
+ * start the lander and take the accessible route down deterministically.
  */
 export function landingAssistWins(body: Parameters<typeof landerContext>[1] & { id: string }) {
   const context = landerContext(body.id, body);
@@ -168,11 +168,6 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
   {
     name: 'ORBITING_BODY',
     state: baseSeed({ gamePhase: 'ORBITING_BODY', scanRemainingSeconds: 30, ...bodyFocus }),
-    dock: true,
-  },
-  {
-    name: 'LANDING_APPROACH',
-    state: baseSeed({ gamePhase: 'LANDING_APPROACH', descentRemainingSeconds: 20, ...bodyFocus }),
     dock: true,
   },
   {

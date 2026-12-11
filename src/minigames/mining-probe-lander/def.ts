@@ -92,10 +92,9 @@ function landerEntry(state: GameState): MinigameEntry {
   };
 }
 
-/** A landing needs a body to land on, from orbit or the approach. */
+/** A landing needs a body to land on, from orbit. */
 function landerStartable(state: GameState): boolean {
-  const inOrbit = state.gamePhase === 'ORBITING_BODY' || state.gamePhase === 'LANDING_APPROACH';
-  return inOrbit && state.selectedBodyId !== null;
+  return state.gamePhase === 'ORBITING_BODY' && state.selectedBodyId !== null;
 }
 
 export const LANDER_BINDING = bindMinigame({

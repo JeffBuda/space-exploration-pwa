@@ -13,6 +13,7 @@ import { ledgerIntents, ledgerKeysWithStatus, legalIntents } from './ledgerView'
 import type { Intent, Observation, ObservedBody } from './types';
 
 const INTERNAL = [
+  'ABORT_LANDING',
   'ADVANCE_MINING',
   'DEBUG_RESET_MINIGAME_PARAMS',
   'DEBUG_SET_CREDITS',
@@ -37,7 +38,6 @@ const ALL_PHASES: readonly GamePhase[] = [
   'MINIGAME',
   'PIRATE_LOSS',
   'ORBITING_BODY',
-  'LANDING_APPROACH',
   'LANDED_MINING',
   'CODEX_VICTORY',
 ];
@@ -85,9 +85,9 @@ describe('INTENT_LEDGER classification', () => {
     expect(INTENT_LEDGER.ADVANCE_MINING).toBe('internal');
   });
 
-  it('classifies all 49 actions', () => {
+  it('classifies all 48 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(49);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(48);
   });
 });
 
@@ -135,7 +135,6 @@ describe('phase guards', () => {
     LEAVE_JOB_BOARD: ['SPACEPORT_JOB_BOARD'],
     BUY_PROBE: ['SPACEPORT_MARKET'],
     BACK_TO_SYSTEM: ['ORBITING_BODY'],
-    ABORT_LANDING: ['LANDING_APPROACH'],
     TAKE_OFF: ['LANDED_MINING'],
     COMPLETE_INSTALL: ['INSTALL_GATE'],
     ACKNOWLEDGE_PIRATE_LOSS: ['PIRATE_LOSS'],
@@ -180,7 +179,7 @@ describe('phase guards', () => {
   });
 
   it('lets time skip run only against a running timer', () => {
-    expect(phasesWhereLegal('TIME_SKIP_CLICK')).toEqual(['LANDING_APPROACH', 'LANDED_MINING']);
+    expect(phasesWhereLegal('TIME_SKIP_CLICK')).toEqual(['LANDED_MINING']);
     expect(phasesWhereLegal('TIME_SKIP_CLICK', { scanRemainingSeconds: 5 })).toContain(
       'ORBITING_BODY'
     );
@@ -192,7 +191,7 @@ describe('phase guards', () => {
   it('lets the pirate and minigame outs run when a run is on', () => {
     expect(phasesWhereLegal('MINIGAME_ASSIST')).toEqual([]);
     expect(phasesWhereLegal('MINIGAME_ASSIST', { activeMinigame: 'SIGNAL_JAMMER' })).toHaveLength(
-      12
+      ALL_PHASES.length
     );
     expect(phasesWhereLegal('PIRATE_BREACH')).toEqual(['MINIGAME']);
     expect(intentOf('MINIGAME_ASSIST').plan(baseObservation(), {})).toEqual([]);
@@ -204,7 +203,7 @@ describe('phase guards', () => {
     expect(intentOf('DISMISS_PROBE_NOTICE').legal(baseObservation())).toBe(false);
   });
 
-  it('gates landing on the scan, the countdown, and the selected body', () => {
+  it('gates landing on the scan and the selected body', () => {
     const orbiting = baseObservation({ gamePhase: 'ORBITING_BODY', bodies: [KEPLER] });
     expect(intentOf('APPROACH_LANDING').legal(orbiting)).toBe(false);
     expect(intentOf('APPROACH_LANDING').legal({ ...orbiting, selectedBodyId: KEPLER.id })).toBe(
@@ -216,15 +215,12 @@ describe('phase guards', () => {
       bodies: [{ ...KEPLER, scanned: false }],
     };
     expect(intentOf('APPROACH_LANDING').legal(unscanned)).toBe(false);
-    const descending = baseObservation({
-      gamePhase: 'LANDING_APPROACH',
-      descentRemainingSeconds: 9,
+    const flying = baseObservation({
+      gamePhase: 'MINIGAME',
+      activeMinigame: 'MINING_PROBE_LANDER',
     });
-    expect(intentOf('ADVANCE_LANDING').legal(descending)).toBe(false);
-    expect(intentOf('ADVANCE_LANDING').plan(descending, {})).toEqual([]);
-    const landed = { ...descending, descentRemainingSeconds: 0 };
-    expect(intentOf('ADVANCE_LANDING').legal(landed)).toBe(true);
-    expect(intentOf('ADVANCE_LANDING').plan(landed, {})).toEqual([{ type: 'ADVANCE_LANDING' }]);
+    expect(intentOf('APPROACH_LANDING').legal(flying)).toBe(false);
+    expect(intentOf('APPROACH_LANDING').plan(flying, {})).toEqual([]);
   });
 
   it('lets orbit, scan, and pick start only where a body exists', () => {
@@ -281,7 +277,7 @@ describe('plans use observed facts, not caller numbers', () => {
 
   it('TIME_SKIP_CLICK carries the hop target spaceport flag', () => {
     const landing = baseObservation({
-      gamePhase: 'LANDING_APPROACH',
+      gamePhase: 'LANDED_MINING',
       destinationHasSpaceport: false,
     });
     expect(intentOf('TIME_SKIP_CLICK').plan(landing, {})).toEqual([

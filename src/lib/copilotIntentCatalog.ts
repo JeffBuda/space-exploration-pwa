@@ -256,7 +256,7 @@ const CORE: readonly IntentDefinition[] = [
     aliases: ['abort'],
     readOnly: false,
     commandKind: 'abort',
-    phaseHints: ['IN_TRANSIT', 'LANDING_APPROACH'],
+    phaseHints: ['IN_TRANSIT', 'MINIGAME'],
   },
   {
     id: 'route_undo',

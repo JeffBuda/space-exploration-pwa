@@ -72,7 +72,7 @@ describe('Lander log text', () => {
   it('says the probe was released over the body', () => {
     const began = formatLogEntry(
       entry({
-        fromPhase: 'LANDING_APPROACH',
+        fromPhase: 'ORBITING_BODY',
         action: { type: 'TICK', payload: { deltaSeconds: 1 } },
         context: BODY,
         stateDiff: { minigames: { prev: { active: null }, next: { active: LANDING } } },

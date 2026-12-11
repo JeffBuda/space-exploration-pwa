@@ -136,7 +136,6 @@ function buildMoonBody(
     safety: moonSafety,
     resourceHints: moonElements,
     minableElements: moonElements,
-    landingDuration: 10,
   };
   return { bodies: [...acc.bodies, moonBody], usedNames: moonNameAlloc.usedNames };
 }
@@ -168,7 +167,6 @@ function buildPlanetWithMoons(
     safety: planetSafety,
     resourceHints: planetElements,
     minableElements: planetElements,
-    landingDuration: 20,
   };
   const moonCount =
     isSol && planetIndex === 0 ? 1 : rng() < 0.45 ? randomIntInclusive(rng, 1, 2) : 0;

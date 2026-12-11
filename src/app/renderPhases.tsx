@@ -1,5 +1,4 @@
 import { lookup } from '@/lib/records';
-import { type ReactNode } from 'react';
 import type { GameState } from '@/engine/gameStateMachine';
 import { computePirateToll } from '@/engine/pirates';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
@@ -19,18 +18,12 @@ import {
 } from '@/components/screens/SpaceportWelcomeScreen';
 import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScreen';
 import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
-import { LandingScreen } from '@/components/screens/LandingScreen';
 import { MiningScreen } from '@/components/screens/MiningScreen';
 import { SpaceportJobBoardScreen } from '@/components/contracts/SpaceportJobBoardScreen';
 import { type ProbesView } from '@/lib/probeView';
 import { neededContractSymbols } from '@/lib/marketRows';
 import { type HubView } from '@/app/shellTypes';
-import {
-  scanProgressPercent,
-  descentProgressPercent,
-  cargoSlots,
-  totalCargoUnits,
-} from '@/app/viewModels';
+import { scanProgressPercent, cargoSlots, totalCargoUnits } from '@/app/viewModels';
 
 /** The game on the shared MINIGAME screen, picked by the active run's kind. */
 export function renderMinigame(
@@ -226,28 +219,6 @@ export function renderOrbitingBody(
       scanComplete={scanned}
       scanRemainingSeconds={state.scanRemainingSeconds}
       landerNotice={lostLandingNotice(state, bodyId)}
-    />
-  );
-}
-
-export function renderLandingApproach(
-  state: GameState,
-  dispatch: GameDispatch,
-  bodyById: Record<string, CelestialBody>
-): ReactNode {
-  const bodyId = state.selectedBodyId ?? '';
-  const body = lookup(bodyById, bodyId);
-  const safety = body?.safety ?? 'safe';
-  const bodyLandingDuration = body?.landingDuration ?? 20;
-  const remaining = state.descentRemainingSeconds;
-  return (
-    <LandingScreen
-      bodyName={body?.name ?? bodyId}
-      safety={safety}
-      landingDurationSeconds={bodyLandingDuration}
-      descentProgress={descentProgressPercent(bodyLandingDuration, remaining)}
-      descentComplete={remaining <= 0}
-      descentRemainingSeconds={remaining}
     />
   );
 }

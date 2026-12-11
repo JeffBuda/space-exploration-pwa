@@ -7,7 +7,7 @@ import type { EngineEnv } from './engineEnv';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
 import { skipSecondsForTier } from './tapCombo';
-import { beginForTrigger, enterLander, failActiveMinigame } from './gameStateMachine.minigames';
+import { beginForTrigger, failActiveMinigame } from './gameStateMachine.minigames';
 import { applyArrivalDiscovery } from './starMapDiscovery';
 import { legsDoneAfterArrival } from './routeEngine';
 import { autoLoadSavedCourse } from './savedCourse';
@@ -88,14 +88,6 @@ function timeSkipTransit(
   return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit), elapsed);
 }
 
-function timeSkipLandingApproach(env: EngineEnv, state: GameState, skip: number): GameState {
-  if (state.descentRemainingSeconds <= 0) return state;
-  const remaining = Math.max(0, state.descentRemainingSeconds - skip);
-  let next = { ...state, descentRemainingSeconds: remaining };
-  if (remaining <= 0) next = enterLander(env, next);
-  return next;
-}
-
 function timeSkipOrbitingBody(state: GameState, skip: number): GameState {
   if (state.scanRemainingSeconds <= 0) return state;
   const remaining = Math.max(0, state.scanRemainingSeconds - skip);
@@ -124,9 +116,6 @@ export function handleTimeSkipClick(
   switch (next.gamePhase) {
     case 'IN_TRANSIT':
       next = timeSkipTransit(env, next, skip, destinationHasSpaceport);
-      break;
-    case 'LANDING_APPROACH':
-      next = timeSkipLandingApproach(env, next, skip);
       break;
     case 'ORBITING_BODY':
       next = timeSkipOrbitingBody(next, skip);

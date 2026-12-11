@@ -105,7 +105,7 @@ async function tapClickerUntil(
       continue;
     }
     // Yield to the event loop so React re-renders between taps; without this the
-    // clicker goes stale once scan/descent/mining completes mid-loop.
+    // clicker goes stale once scan/mining completes mid-loop.
     await page.waitForTimeout(0);
   }
   if (!(await until.isVisible())) {
@@ -298,14 +298,10 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     await expect(approach).toBeEnabled();
     await tap(page, approach);
 
-    // Descent: accelerate until the probe is released over the Safe body, then take the d100
-    // route down (seeded to succeed) → LANDED_MINING.
-    const descentClicker = page.getByRole('button', {
-      name: /Land \/ Accelerate Descent/,
-      exact: false,
-    });
+    // Land releases the probe at once; take the d100 route down (seeded to succeed)
+    // → LANDED_MINING.
     const launch = page.getByRole('button', { name: 'Start Landing' });
-    await tapClickerUntil(page, descentClicker, launch);
+    await expect(launch).toBeVisible();
     await tap(page, page.getByRole('button', { name: /Roll d100 instead/ }));
     await expect(page.getByText('Element to Mine')).toBeVisible();
     await expect(page.getByText('0 EN/m (Mining)').first()).toBeVisible();
@@ -359,16 +355,14 @@ function unsafeOrbitSeed(overrides: Partial<GameState> = {}): GameState {
 }
 
 test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
-  test('3A — descent hands over to the lander; a crashed flight returns to orbit, costing energy not cargo', async ({
+  test('3A — Land starts the lander at once; a crashed flight returns to orbit, costing energy not cargo', async ({
     page,
   }) => {
     const tracked = attachErrorTracking(page);
     await seedGameRun(page, { state: unsafeOrbitSeed(), lastTimestampMs: Date.now() });
     await tap(page, page.getByRole('button', { name: 'Land', exact: true }));
 
-    const descentClicker = page.getByRole('button', { name: /Land \/ Accelerate Descent/ });
     const launch = page.getByRole('button', { name: 'Start Landing' });
-    await tapClickerUntil(page, descentClicker, launch);
     await expect(launch).toBeVisible();
     await expect(page.getByTestId('lander-telemetry')).toBeVisible();
 

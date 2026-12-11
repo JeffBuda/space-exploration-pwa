@@ -7,6 +7,7 @@
  * The reducer stays the single source of truth for outcomes.
  */
 import { lookup } from '@/lib/records';
+import { traitsOf } from '@/engine/phaseTraits';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { formatCredits, formatDuration, getElementBySymbol } from '@/lib/game';
@@ -71,17 +72,17 @@ function planWarp(state: GameState): CopilotPlan {
 }
 
 function planAbort(state: GameState): CopilotPlan {
-  if (state.gamePhase === 'LANDING_APPROACH') {
+  if (state.gamePhase === 'MINIGAME' && traitsOf(state).onBody) {
     return actionPlan(
       state,
-      'Abort the descent and return to orbit',
+      'Abort the landing and return to orbit',
       [{ type: 'ABORT_LANDING' }],
-      () => ({ text: 'Descent aborted. Back in orbit.' })
+      () => ({ text: 'Landing aborted. Back in orbit.' })
     );
   }
   return blockedPlan(
     'Abort',
-    wrongScreen(state, 'Nothing to abort. Abort works during a landing descent.')
+    wrongScreen(state, 'Nothing to abort. Abort works during a landing run.')
   );
 }
 
@@ -151,11 +152,6 @@ function planOrbit(state: GameState, bodyId: string): CopilotPlan {
 
 function planLand(state: GameState): CopilotPlan {
   const body = selectedBodyOf(state);
-  if (state.gamePhase === 'LANDING_APPROACH') {
-    return actionPlan(state, 'Accelerate the descent (one tap)', [ONE_TAP], (next) => ({
-      text: `Descent accelerated. ${Math.ceil(next.descentRemainingSeconds)}s remaining.`,
-    }));
-  }
   if (state.gamePhase !== 'ORBITING_BODY' || !body) {
     return blockedPlan('Land', wrongScreen(state, 'Landing needs you to be orbiting a body.'));
   }
@@ -167,7 +163,7 @@ function planLand(state: GameState): CopilotPlan {
     state,
     `Begin landing on ${body.name}${hazard}`,
     [{ type: 'APPROACH_LANDING' }],
-    () => ({ text: `Descending to ${body.name}.${hazard}` })
+    () => ({ text: `Landing begun on ${body.name}.${hazard}` })
   );
 }
 

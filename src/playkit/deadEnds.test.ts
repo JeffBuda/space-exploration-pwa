@@ -27,7 +27,6 @@ const PHASE_FIXTURES: Readonly<Record<GamePhase, Partial<Observation>>> = {
   MINIGAME: {},
   PIRATE_LOSS: {},
   ORBITING_BODY: {},
-  LANDING_APPROACH: { descentRemainingSeconds: 12 },
   LANDED_MINING: {},
   CODEX_VICTORY: {},
 };

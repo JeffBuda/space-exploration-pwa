@@ -2,9 +2,9 @@
  * Bounded time advancement for the Ship Co-Pilot ("wait", "wait for energy", …).
  *
  * Without an explicit duration the wait runs to the end of the timer already running:
- * the warp hop, the orbital scan, the descent, one extraction cycle, or a full energy
+ * the warp hop, the orbital scan, one extraction cycle, or a full energy
  * recharge. An explicit duration is clamped to that same bound where overshoot would
- * be wasted (a hop, a scan, a descent, a recharge); mining keeps the full duration
+ * be wasted (a hop, a scan, a recharge); mining keeps the full duration
  * because surplus time carries into the next cycle. The wait itself is one `TICK` —
  * the same action the autopilot solver's `wait` emits — previewed through the real
  * reducer, so contracts, probes and pirate ambushes advance exactly as in live play.
@@ -15,7 +15,7 @@ import { miningCycleSeconds } from '@/engine/mining';
 import { actionPlan, blockedPlan, phaseLabel, systemNameOf } from './copilotPlanSupport';
 import type { CopilotPlan } from './copilotTypes';
 
-type WaitKind = 'transit' | 'scan' | 'descent' | 'mining' | 'recharge';
+type WaitKind = 'transit' | 'scan' | 'mining' | 'recharge';
 
 interface WaitTarget {
   readonly kind: WaitKind;
@@ -30,7 +30,7 @@ function clampToRemaining(remaining: number, requested: number | undefined): num
 }
 
 function wrongScreen(state: GameState): string {
-  return `Waiting works during a transit, an orbital scan, a descent or mining, or while you recharge. You are on the ${phaseLabel(state)} screen.`;
+  return `Waiting works during a transit, an orbital scan or mining, or while you recharge. You are on the ${phaseLabel(state)} screen.`;
 }
 
 /**
@@ -52,14 +52,6 @@ function waitTarget(state: GameState, requested: number | undefined): WaitTarget
         requested,
         'finish the orbital scan',
         'The orbital scan is already complete.'
-      );
-    case 'LANDING_APPROACH':
-      return countdownTarget(
-        'descent',
-        state.descentRemainingSeconds,
-        requested,
-        'finish the landing descent',
-        'The descent is already complete.'
       );
     case 'LANDED_MINING':
       return miningTarget(state, requested);
@@ -87,9 +79,9 @@ function transitTarget(state: GameState, requested: number | undefined): WaitTar
   };
 }
 
-/** A plain running timer (scan, descent): run it down, honestly refusing when spent. */
+/** A plain running timer (the orbital scan): run it down, honestly refusing when spent. */
 function countdownTarget(
-  kind: 'scan' | 'descent',
+  kind: 'scan',
   remaining: number,
   requested: number | undefined,
   purpose: string,
@@ -142,8 +134,6 @@ function waitReply(state: GameState, next: GameState, target: WaitTarget, second
         ? 'Orbital scan complete.'
         : `Scan advanced. ${Math.ceil(next.scanRemainingSeconds)}s remaining.`;
     }
-    case 'descent':
-      return 'Descent finished.';
     case 'mining': {
       const symbol = target.symbol ?? '';
       const gained = (next.cargo[symbol] ?? 0) - (state.cargo[symbol] ?? 0);
