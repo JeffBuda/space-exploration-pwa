@@ -6,6 +6,7 @@ import type { DrawerTabId } from '@/lib/featureFlags';
 import { nextObjective, type Objective } from '@/playkit/autopilot/objective';
 import {
   destinationHandler,
+  resolveAwayNextStrip,
   resolveNextStrip,
   resolveStripTap,
   type StripHandlers,
@@ -67,6 +68,24 @@ describe('resolveNextStrip', () => {
     const strip = resolveNextStrip(state, spyHandlers());
     const names = Object.values(state.universeNodes).map((n) => n.name);
     expect(names.some((name) => strip?.title.includes(name))).toBe(true);
+  });
+});
+
+describe('resolveAwayNextStrip (Welcome Back button)', () => {
+  it('offers a non-trip next step to the sheet', () => {
+    const state = findState(
+      '53',
+      (o, s) => o.kind !== 'TRAVEL_TO' && s.gamePhase !== 'INSTALL_GATE'
+    );
+    expect(resolveAwayNextStrip(state, spyHandlers())?.title).toBe(
+      resolveNextStrip(state, spyHandlers())?.title
+    );
+  });
+
+  it('leaves a trip to the HUD strip only', () => {
+    const state = findState('53', (o) => o.kind === 'TRAVEL_TO');
+    expect(resolveAwayNextStrip(state, spyHandlers())).toBeUndefined();
+    expect(resolveNextStrip(state, spyHandlers())?.title).toBeDefined();
   });
 });
 

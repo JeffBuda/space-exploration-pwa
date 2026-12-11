@@ -110,3 +110,15 @@ export function resolveNextStrip(
   const tap = resolveStripTap(state, objective);
   return { title, detail, onPress: tap ? pressFor(tap, handlers) : undefined };
 }
+
+/**
+ * The Next strip as the Welcome Back sheet's button. A trip stays on the HUD strip only: the
+ * sheet offers the other next steps, not a route to plot from it.
+ */
+export function resolveAwayNextStrip(
+  state: GameState,
+  handlers: StripHandlers
+): ObjectiveStripProps | undefined {
+  if (nextObjective(state).kind === 'TRAVEL_TO') return undefined;
+  return resolveNextStrip(state, handlers);
+}
