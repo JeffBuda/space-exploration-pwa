@@ -83,6 +83,19 @@ describe('advice copy', () => {
     });
   });
 
+  it('points back to a warp-capable screen before a system scan, and scans before landing', () => {
+    expect(explicit({ kind: 'SCAN_SYSTEM' }, { gamePhase: 'LANDED_MINING' })).toMatchObject({
+      suggestedUtterance: 'takeoff',
+    });
+    expect(explicit({ kind: 'SCAN_SYSTEM' }, { gamePhase: 'ORBITING_BODY' })).toMatchObject({
+      suggestedUtterance: 'back',
+    });
+    const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe'] };
+    expect(explicit(mine, { gamePhase: 'ORBITING_BODY', bodyScanned: false })).toMatchObject({
+      suggestedUtterance: 'scan',
+    });
+  });
+
   it('tells a frontier trip from a hint-led one', () => {
     const frontier: Objective = {
       kind: 'TRAVEL_TO',

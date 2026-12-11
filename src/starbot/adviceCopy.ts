@@ -138,6 +138,18 @@ function mineDraft(objective: Extract<Objective, { kind: 'MINE' }>, scene: Advic
     );
   }
   const name = scene.names.body(objective.bodyId);
+  // Orbiting an unscanned body: landing is refused until the scan finishes, so
+  // the scan — not the landing — is the runnable move (its hints stay hidden).
+  if (scene.gamePhase === 'ORBITING_BODY' && !scene.bodyScanned) {
+    return {
+      topic: `mine:${objective.bodyId}`,
+      gentle: 'There is still something worth mining on this world.',
+      specific: `${name} may hold something new once you land.`,
+      explicit: `Scan ${name} before landing.`,
+      rationale: NEW_ELEMENTS,
+      utterance: 'scan',
+    };
+  }
   const symbols = scene.bodyScanned ? objective.newSymbols : [];
   const landed = scene.gamePhase === 'LANDED_MINING';
   const target = symbols.at(0);
@@ -205,15 +217,25 @@ export function draftFor(objective: Objective, scene: AdviceScene): Draft | null
       return mineDraft(objective, scene);
     case 'WAIT_FOR_ENERGY':
       return energyDraft(objective);
-    case 'SCAN_SYSTEM':
+    case 'SCAN_SYSTEM': {
+      // A system scan runs from the hub/welcome screen only; from a surface or an
+      // orbit the runnable first move is the one that brings the ship back there.
+      const firstMove =
+        scene.gamePhase === 'LANDED_MINING'
+          ? { move: 'takeoff', step: 'Take off' }
+          : scene.gamePhase === 'ORBITING_BODY'
+            ? { move: 'back', step: 'Return to the hub' }
+            : null;
       return {
         topic: 'scan-system',
         gentle: 'The lanes out of this system are still uncharted.',
         specific: 'Scanning this system will show where you can go next.',
-        explicit: 'Scan this system.',
+        explicit:
+          firstMove === null ? 'Scan this system.' : `${firstMove.step}, then scan this system.`,
         rationale: 'Scanning reveals the lanes out of here.',
-        utterance: 'scan',
+        utterance: firstMove?.move ?? 'scan',
       };
+    }
     case 'COMPLETE_CONTRACT':
       return {
         topic: 'complete-contract',
