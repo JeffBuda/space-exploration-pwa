@@ -26,7 +26,7 @@ const CONFIRMS: Readonly<Record<ReferencePolicy, string>> = {
   'chat-only': 'Not a game order.',
 };
 
-const cell = (text: string): string => text.replace(/\|/g, '\\|');
+const cell = (text: string): string => text.replace(/[\\|]/g, '\\$&');
 
 function kindOf(entry: ReferenceEntry): string {
   const kind = entry.expects?.kind;
