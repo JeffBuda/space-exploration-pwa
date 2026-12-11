@@ -153,7 +153,6 @@ const plainAction = fc.constantFrom<GameAction>(
   { type: 'TOGGLE_SYSTEM_MENU' },
   { type: 'TOGGLE_DEBUG_CONSOLE' },
   { type: 'CLEAR_ROUTE' },
-  { type: 'CANCEL_HOP' },
   { type: 'TRIGGER_PIRATE_AMBUSH' },
   { type: 'PIRATE_BREACH' },
   { type: 'ENTER_MARKET' },

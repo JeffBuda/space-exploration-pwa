@@ -68,15 +68,6 @@ function planWarp(state: GameState): CopilotPlan {
 }
 
 function planAbort(state: GameState): CopilotPlan {
-  if (state.gamePhase === 'IN_TRANSIT' && state.activeHop) {
-    const origin = systemNameOf(state, state.activeHop.fromNodeId);
-    return actionPlan(
-      state,
-      `Emergency drop back to ${origin} (the hop's Energy is spent and the route is cleared)`,
-      [{ type: 'CANCEL_HOP' }],
-      () => ({ text: `Dropped out of warp. Back in ${origin}.` })
-    );
-  }
   if (state.gamePhase === 'LANDING_APPROACH') {
     return actionPlan(
       state,
@@ -89,7 +80,7 @@ function planAbort(state: GameState): CopilotPlan {
   }
   return blockedPlan(
     'Abort',
-    wrongScreen(state, 'Nothing to abort. Abort works during a warp hop or a landing descent.')
+    wrongScreen(state, 'Nothing to abort. Abort works during a landing descent.')
   );
 }
 

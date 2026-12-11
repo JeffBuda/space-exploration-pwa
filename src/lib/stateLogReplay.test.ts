@@ -63,7 +63,7 @@ function buildSession(initial: GameState): readonly GameAction[] {
     { type: 'TAKE_OFF' },
     { type: 'BACK_TO_SYSTEM' },
     { type: 'PLOT_ROUTE_NODE', payload: { nodeId: neighbor } },
-    { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'slot-1' } },
+    { type: 'SAVE_ROUTE_SLOT' },
     { type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 5, firstLegSeconds: 30 } },
     tick(30),
   ];

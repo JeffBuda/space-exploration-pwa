@@ -67,6 +67,7 @@ function renderMap(width: number) {
       nodes={nodes}
       edges={edges}
       currentLocationId="sol"
+      routeAnchorId="sol"
       activeRoute={['far']}
       mode="edit_route"
       inspectedNodeId={null}

@@ -56,7 +56,6 @@ import { INITIAL_DEBUG, createDebugHandlers } from './gameStateMachine.minigameD
 import type { EngineEnv } from './engineEnv';
 import {
   handleAcknowledgePirateLoss,
-  handleCancelHop,
   handlePirateBreach,
   handleTimeSkipClick,
   handleTriggerPirateAmbush,
@@ -73,10 +72,10 @@ import {
   handleTapRouteNode,
   handleClearRoute,
   handleSaveRouteSlot,
-  handleLoadRouteSlot,
   handleChartFrontierEdge,
   handleScanCurrentSystem,
 } from './gameStateMachine.orbits';
+import { loadSavedCourse } from './savedCourse';
 import {
   handleEnterJobBoard,
   handleLeaveJobBoard,
@@ -193,7 +192,6 @@ const envFreeHandlers: HandlerTable = {
   DISMISS_EXPIRED_CONTRACT_NOTICE: (state, action) =>
     handleDismissExpiredContractNotice(state, action),
   EXECUTE_TRADE: (state, action) => handleExecuteTrade(state, action),
-  CANCEL_HOP: handleCancelHop,
   ACKNOWLEDGE_PIRATE_LOSS: (state, action) => handleAcknowledgePirateLoss(state, action),
   START_OR_ADVANCE_SCAN: (state, action) => handleStartOrAdvanceScan(state, action),
   APPROACH_LANDING: handleApproachLanding,
@@ -208,8 +206,8 @@ const envFreeHandlers: HandlerTable = {
   PLOT_ROUTE_NODE: (state, action) => handlePlotRouteNode(state, action),
   TAP_ROUTE_NODE: (state, action) => handleTapRouteNode(state, action),
   CLEAR_ROUTE: handleClearRoute,
-  SAVE_ROUTE_SLOT: (state, action) => handleSaveRouteSlot(state, action),
-  LOAD_ROUTE_SLOT: (state, action) => handleLoadRouteSlot(state, action),
+  SAVE_ROUTE_SLOT: handleSaveRouteSlot,
+  LOAD_ROUTE_SLOT: loadSavedCourse,
   SCAN_CURRENT_SYSTEM: handleScanCurrentSystem,
   CHART_FRONTIER_EDGE: (state, action) => handleChartFrontierEdge(state, action),
   BUY_PROBE: (state, action) => handleBuyProbe(state, action),
@@ -235,8 +233,8 @@ export function createGameReducer(env: EngineEnv) {
   };
 }
 
-/** An emptied route (finished, cleared, cancelled, edited away) restarts leg counting. */
+/** An emptied route restarts leg counting, once no leg is still in flight. */
 function resetFlownLegsWhenRouteEmpty(state: GameState): GameState {
-  if (state.activeRoute.length > 0 || !state.routeLegsDone) return state;
+  if (state.activeRoute.length > 0 || state.activeHop || !state.routeLegsDone) return state;
   return { ...state, routeLegsDone: 0 };
 }

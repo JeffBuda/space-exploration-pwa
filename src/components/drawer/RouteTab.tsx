@@ -3,10 +3,12 @@ import { formatDuration } from '@/lib/game';
 import { formatHudEnergy } from '@/lib/hudTitle';
 import type { MapInteractionMode, RouteSummary, StarNode } from '@/engine/mapTypes';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { ScrollableList } from '@/components/ui/ScrollableList';
+import { RouteItinerary } from './RouteItinerary';
 
 export interface RouteTabProps {
-  currentNode: StarNode;
+  anchorNode: StarNode;
+  /** True while underway: the origin is the locked destination of the leg in flight. */
+  anchorIsDestination?: boolean;
   summary: RouteSummary;
   currentEnergy: number;
   mode: MapInteractionMode;
@@ -89,20 +91,21 @@ function UnscannedSystemNote({ systemName }: { systemName: string }) {
 }
 
 function RouteTelemetryHeader({
-  currentNode,
+  anchorNode,
   summary,
   currentEnergy,
 }: {
-  currentNode: StarNode;
+  /** The origin: the current system, or the destination while in transit. */
+  anchorNode: StarNode;
   summary: RouteSummary;
   currentEnergy: number;
 }) {
   return (
     <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-muted/50 p-3 xl:rounded-md xl:px-2.5 xl:py-1.5">
       <div>
-        <div className="text-label font-bold text-muted-foreground uppercase">Origin Anchor</div>
+        <div className="text-label font-bold text-muted-foreground uppercase">Origin</div>
         <div className="truncate text-sm font-bold text-[hsl(var(--color-success))] xl:text-xs">
-          {currentNode.name}
+          {anchorNode.name}
         </div>
       </div>
       <div className="text-center">
@@ -123,66 +126,10 @@ function RouteTelemetryHeader({
   );
 }
 
-function RouteItinerary({
-  legs,
-  currentNode,
-  onRemoveStopAtIndex,
-}: {
-  legs: readonly {
-    legIndex: number;
-    toNodeId: string;
-    toNodeName: string;
-    distanceLY: number;
-    energyCost: number;
-    durationSeconds: number;
-  }[];
-  currentNode: StarNode;
-  onRemoveStopAtIndex: (idx: number) => void;
-}) {
-  if (legs.length === 0) {
-    return (
-      <div className="rounded-lg border border-dashed border-border bg-muted/30 px-3 py-3 text-label text-muted-foreground xl:rounded-md xl:px-2.5 xl:py-1.5">
-        Tap a system connected to {currentNode.name} on the map to start plotting. Each new hop
-        continues from the end of the previous one.
-      </div>
-    );
-  }
-  return (
-    <ScrollableList maxHeight="max-h-40 xl:max-h-24" className="space-y-1 pr-1 xl:space-y-0.5">
-      {legs.map((leg) => (
-        <div
-          key={leg.toNodeId}
-          className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs xl:rounded-md xl:px-2 xl:py-1 xl:hover:border-primary/40"
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary/20 font-mono text-label font-bold text-primary">
-              {leg.legIndex + 1}
-            </span>
-            <span className="truncate font-semibold text-foreground">{leg.toNodeName}</span>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="font-mono text-muted-foreground">
-              {leg.distanceLY} LY · {leg.energyCost} EN · {formatDuration(leg.durationSeconds)}
-            </span>
-            <ActionButton
-              variant="secondary"
-              size="icon"
-              aria-label={`Remove ${leg.toNodeName}`}
-              onClick={() => onRemoveStopAtIndex(leg.legIndex)}
-              className="shrink-0 font-bold hover:bg-destructive hover:text-destructive-foreground xl:min-h-8! xl:w-8! xl:min-w-8!"
-            >
-              ✕
-            </ActionButton>
-          </div>
-        </div>
-      ))}
-    </ScrollableList>
-  );
-}
-
 export function RouteTab(props: RouteTabProps) {
   const {
-    currentNode,
+    anchorNode,
+    anchorIsDestination = false,
     summary,
     currentEnergy,
     mode,
@@ -192,6 +139,8 @@ export function RouteTab(props: RouteTabProps) {
     onRemoveStopAtIndex,
     onCloseInspectedNode,
   } = props;
+  // Underway, isCurrentSystemScanned describes the system the ship left, not the origin.
+  const showUnscannedNote = !isCurrentSystemScanned && !anchorIsDestination;
 
   return (
     <div className="space-y-3.5 bg-card p-4 font-sans text-card-foreground select-none xl:shrink-0 xl:space-y-1.5 xl:p-2">
@@ -199,7 +148,7 @@ export function RouteTab(props: RouteTabProps) {
         <SystemInfoPeekCard node={inspectedNode} mode={mode} onClose={onCloseInspectedNode} />
       ) : null}
 
-      {!isCurrentSystemScanned && <UnscannedSystemNote systemName={currentNode.name} />}
+      {showUnscannedNote ? <UnscannedSystemNote systemName={anchorNode.name} /> : null}
 
       {routeError ? (
         <div className="rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-3 py-2 text-xs text-[hsl(var(--color-danger))]">
@@ -208,7 +157,7 @@ export function RouteTab(props: RouteTabProps) {
       ) : null}
 
       <RouteTelemetryHeader
-        currentNode={currentNode}
+        anchorNode={anchorNode}
         summary={summary}
         currentEnergy={currentEnergy}
       />
@@ -220,7 +169,7 @@ export function RouteTab(props: RouteTabProps) {
         </div>
         <RouteItinerary
           legs={summary.legs}
-          currentNode={currentNode}
+          anchorNode={anchorNode}
           onRemoveStopAtIndex={onRemoveStopAtIndex}
         />
       </div>

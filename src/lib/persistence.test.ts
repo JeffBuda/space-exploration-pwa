@@ -254,6 +254,49 @@ describe('importSave', () => {
   const validPayload = (state: GameState) =>
     JSON.stringify({ schema: 'space_idle_save_v1', state, lastTimestampMs: SAVED_AT });
 
+  it('moves the leg in flight out of a saved course from before the destination lock', () => {
+    const base = baseState();
+    const [destination, onward] = Object.keys(base.universeNodes).filter(
+      (id) => id !== base.currentLocationId
+    );
+    const legacy = {
+      ...base,
+      gamePhase: 'IN_TRANSIT',
+      activeHop: {
+        fromNodeId: base.currentLocationId,
+        toNodeId: destination,
+        remainingSeconds: 30,
+        totalSeconds: 60,
+        energyCost: 4,
+      },
+      activeRoute: [destination, onward],
+    };
+    const restored = importSave(validPayload(legacy as unknown as GameState));
+    expect(restored?.state.activeRoute).toEqual([onward]);
+    expect(restored?.state.activeHop?.toNodeId).toBe(destination);
+  });
+
+  it('leaves a saved course that does not start at the leg in flight unchanged', () => {
+    const base = baseState();
+    const [destination, onward] = Object.keys(base.universeNodes).filter(
+      (id) => id !== base.currentLocationId
+    );
+    const legacy = {
+      ...base,
+      gamePhase: 'IN_TRANSIT',
+      activeHop: {
+        fromNodeId: base.currentLocationId,
+        toNodeId: destination,
+        remainingSeconds: 30,
+        totalSeconds: 60,
+        energyCost: 4,
+      },
+      activeRoute: [onward],
+    };
+    const restored = importSave(validPayload(legacy as unknown as GameState));
+    expect(restored?.state.activeRoute).toEqual([onward]);
+  });
+
   it('migrates an export from before the Job Board (no contract fields)', () => {
     const { activeContracts, recentExpiredContracts, elapsedSeconds, ...legacy } = baseState();
     const restored = importSave(validPayload(legacy as unknown as GameState));

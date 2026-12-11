@@ -14,6 +14,13 @@ import {
   type OfflineResolution,
 } from './offlineProgression';
 import { gameReducer } from '@/game/gameReducer';
+import { SAVED_COURSE_SLOT_ID } from './constants';
+import { getDirectNeighborIds } from './starMapDiscovery';
+
+function must<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`test setup: missing ${what}`);
+  return value;
+}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -182,13 +189,42 @@ describe('WelcomeBackModal threshold', () => {
   });
 });
 
+describe('offline arrival loads the saved course into an empty chart', () => {
+  const world = createInitialGameState('test-seed');
+  const neighboursOf = (id: string) => getDirectNeighborIds(id, world.universeEdges);
+  const NA = must(
+    neighboursOf('sol').find((id) => neighboursOf(id).some((n) => n !== 'sol')),
+    'Sol neighbour with a further neighbour'
+  );
+  const NB = must(
+    neighboursOf(NA).find((n) => n !== 'sol'),
+    'non-Sol neighbour of NA'
+  );
+
+  it('loads a saved course that continues from the system the leg completes at', () => {
+    const state = deepFreeze<GameState>({
+      ...world,
+      gamePhase: 'IN_TRANSIT',
+      currentLocationId: 'sol',
+      activeHop: hop('sol', NA, 60),
+      activeRoute: [],
+      revealedNodeIds: [...new Set([...world.revealedNodeIds, NA, NB])],
+      scannedSystemIds: [...new Set([...world.scannedSystemIds, NA])],
+      routeSlots: { [SAVED_COURSE_SLOT_ID]: [NB] },
+    });
+    const resolved = resolve(state, NOW_MS - EIGHT_HOURS_MS);
+    expect(resolved.state.currentLocationId).toBe(NA);
+    expect(resolved.state.activeRoute).toEqual([NB]);
+  });
+});
+
 // ── IN_TRANSIT: single-leg completion only ────────────────────────────────────
 
 describe('IN_TRANSIT offline resolution', () => {
   const baseState = freshState({
     gamePhase: 'IN_TRANSIT',
     activeHop: hop('sol', 'sys-2', 60),
-    activeRoute: ['sys-2', 'sys-3'],
+    activeRoute: ['sys-3'],
     currentLocationId: 'sol',
   });
 
@@ -216,7 +252,7 @@ describe('IN_TRANSIT offline resolution', () => {
     expect(result.state.currentLocationId).toBe('sol');
     expect(result.state.activeHop?.remainingSeconds).toBe(30);
     expect(result.summary.transitRemainingSeconds).toBe(30);
-    expect(result.state.activeRoute).toEqual(['sys-2', 'sys-3']);
+    expect(result.state.activeRoute).toEqual(['sys-3']);
   });
 
   it('applies passive solar regen for idle time after arrival, capped at maxEnergy', () => {
@@ -357,20 +393,22 @@ describe('idle phases offline resolution', () => {
 
 describe('gameReducer immutability with offline-resolved state', () => {
   it('accepts a resolved state without mutation', () => {
-    // 30s offline leaves the hop active (30s remaining), so CANCEL_HOP applies.
+    // 30s offline leaves the hop active (30s remaining), so a time-skip applies.
     const resolved = resolve(
       freshState({
         gamePhase: 'IN_TRANSIT',
         activeHop: hop('sol', 'sys-2', 60),
-        activeRoute: ['sys-2'],
+        activeRoute: [],
       }),
       NOW_MS - 30_000
     );
     expect(resolved.state.activeHop?.remainingSeconds).toBe(30);
-    const next = gameReducer(resolved.state, { type: 'CANCEL_HOP' });
-    expect(next.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(next.currentLocationId).toBe('sol');
-    expect(next.activeRoute).toEqual([]);
+    const next = gameReducer(resolved.state, {
+      type: 'TIME_SKIP_CLICK',
+      payload: { comboTier: 0 },
+    });
+    expect(next.gamePhase).toBe('IN_TRANSIT');
+    expect(next.activeHop?.remainingSeconds).toBe(29);
     // The resolved input was not mutated by the reducer.
     expect(resolved.state.activeHop?.remainingSeconds).toBe(30);
     expect(resolved.state.currentLocationId).toBe('sol');

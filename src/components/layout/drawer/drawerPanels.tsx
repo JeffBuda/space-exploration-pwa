@@ -30,6 +30,8 @@ export interface BottomDrawerTabData {
   nodes?: Record<string, StarNode>;
   edges?: RouteEdge[];
   currentLocationId?: string;
+  /** Where the saved course starts: the current destination while underway, else the system. */
+  routeAnchorId?: string;
   activeRoute?: string[];
   currentEnergy?: number;
   maxEnergy?: number;
@@ -97,6 +99,9 @@ export interface BottomDrawerTabData {
   /** Nav tab callbacks, wired to gameReducer by the shell. */
   onEditModeNodeTap?: (nodeId: string) => void;
   onClearRoute?: () => void;
+  onSaveCourse?: () => void;
+  /** Begin Transit is offered only where the state machine allows warp. */
+  warpAvailable?: boolean;
   onRemoveStopAtIndex?: (idx: number) => void;
   onEngageWarp?: () => void;
   /** False until the current system is scanned (drives the Scan System CTA). */
@@ -127,6 +132,7 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
       laneIntel={data.laneIntel}
       routeSheet={data.routeSheet}
       currentLocationId={data.currentLocationId}
+      routeAnchorId={data.routeAnchorId}
       activeRoute={data.activeRoute}
       currentEnergy={data.currentEnergy}
       maxEnergy={data.maxEnergy}
@@ -134,6 +140,8 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
       routeError={data.routeError}
       onEditModeNodeTap={data.onEditModeNodeTap}
       onClearRoute={data.onClearRoute}
+      onSaveCourse={data.onSaveCourse}
+      warpAvailable={data.warpAvailable}
       onRemoveStopAtIndex={data.onRemoveStopAtIndex}
       onEngageWarp={() => {
         data.onEngageWarp?.();

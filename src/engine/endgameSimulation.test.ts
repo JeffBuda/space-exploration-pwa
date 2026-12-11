@@ -767,11 +767,11 @@ describe('QA-003 stop-loss and black-box reporting', () => {
     const outcome = runSimulation({
       seed: entry.seed,
       adversity: CALM,
-      // CANCEL_HOP with no active hop returns the same state reference: a no-op.
+      // A time-skip outside a timed phase returns the same state reference: a no-op.
       solver: (s) =>
         s.gamePhase === 'INSTALL_GATE'
           ? bot(s)
-          : decide({ type: 'CANCEL_HOP' }, 'rejected: no active hop'),
+          : decide({ type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } }, 'rejected: no timer'),
     });
     expect(outcome.failure?.kind).toBe('STALLED');
     expect(outcome.steps).toBeLessThan(10);

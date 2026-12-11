@@ -508,9 +508,9 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     await tap(page, page.locator(`svg g[aria-label="${targetName}"]`));
     await expect(page.getByText('Anchored Itinerary (1 Hops)')).toBeVisible();
 
-    // Engage warp, accelerate through transit with the time-skip clicker, arrive at the HUB.
-    // Engage warp closes the drawer on its own (no manual collapse step).
-    await tap(page, page.getByRole('button', { name: 'Engage warp', exact: true }));
+    // Begin Transit, accelerate through transit with the time-skip clicker, arrive at the HUB.
+    // Begin Transit closes the drawer on its own (no manual collapse step).
+    await tap(page, page.getByRole('button', { name: 'Begin Transit', exact: true }));
     await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
     await tapClickerUntil(
@@ -544,7 +544,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     assertQuiet(pageErrors, consoleErrors, 'UAT 4A');
   });
 
-  test('4B — plots a multi-hop route across scanned space, engages warp and cancels the hop', async ({
+  test('4B — plots a multi-hop route across scanned space, begins transit and keeps the rest of the route after arrival', async ({
     page,
   }) => {
     // Seed the player at Sol having already scanned the frontier neighbor, so its own
@@ -584,19 +584,21 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     await expect(page.getByText(n2Name).first()).toBeVisible();
     expect(await topHudEnergy(page)).toBe(100); // energy not spent until engage
 
-    // Engage warp → full-viewport StarTravelScreen, bottom drawer hidden.
-    // Engage warp closes the drawer on its own (no manual collapse step).
-    await tap(page, page.getByRole('button', { name: 'Engage warp', exact: true }));
+    // Begin Transit → full-viewport StarTravelScreen, bottom drawer hidden.
+    // Begin Transit closes the drawer on its own (no manual collapse step).
+    await tap(page, page.getByRole('button', { name: 'Begin Transit', exact: true }));
     await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
 
-    // Emergency drop → origin node, leg energy spent, route cleared.
-    await tap(page, page.getByRole('button', { name: 'Emergency drop…' }));
-    await tap(page, page.getByRole('button', { name: 'Drop out', exact: true }));
-    await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Star System Hub')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Continue Route/ })).toHaveCount(0);
-    expect(await topHudEnergy(page)).toBe(100 - firstLeg.energyCost);
+    // Arrival at the first stop: the ship is parked there and the rest of the route is still planned.
+    await tapClickerUntil(
+      page,
+      page.getByRole('button', { name: /Tap to go faster/ }),
+      page.getByRole('button', { name: /Continue Route/ }),
+      400
+    );
+    await expect(page.getByText(n1Name).first()).toBeVisible();
+    expect(await topHudEnergy(page)).toBeLessThan(100); // leg energy stays spent
 
     assertQuiet(pageErrors, consoleErrors, 'UAT 4B');
   });
@@ -608,7 +610,6 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
 
 const pirateOriginId = getFirstNeighborId();
 const pirateDestId = getSecondNeighborId();
-const pirateOriginName = nodeName(pirateOriginId);
 
 const pirateSeed = buildSeedState({
   gamePhase: 'MINIGAME',
@@ -667,9 +668,6 @@ test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
     await expect(page.getByText('Warp progress')).toBeVisible();
     await expect(panel).not.toBeVisible();
 
-    await tap(page, page.getByRole('button', { name: 'Emergency drop…' }));
-    await tap(page, page.getByRole('button', { name: 'Drop out', exact: true }));
-    await expect(page.getByText(pirateOriginName).first()).toBeVisible();
     expect(Math.round(await topHudEnergy(page))).toBe(50);
 
     assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5A');

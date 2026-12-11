@@ -2,7 +2,7 @@ import { lookup } from '@/lib/records';
 import { useCallback } from 'react';
 import type { GameState, GameAction } from '@/engine/gameStateMachine';
 import { planEditModeTap } from '@/lib/knownMap';
-import { buildAnchoredChain, removeRouteStopAtIndex } from '@/engine/routeEngine';
+import { buildAnchoredChain, removeRouteStopAtIndex, routeAnchorId } from '@/engine/routeEngine';
 import type { RouteSummary, StarNode } from '@/engine/mapTypes';
 
 interface UseRouteHandlersParams {
@@ -50,7 +50,7 @@ export function useRouteHandlers({
 
   const handleRemoveStopAtIndex = useCallback(
     (legIndex: number) => {
-      const chain = buildAnchoredChain(state.currentLocationId, state.activeRoute);
+      const chain = buildAnchoredChain(routeAnchorId(state), state.activeRoute);
       const kept = removeRouteStopAtIndex(chain, legIndex);
       const next = kept.slice(1);
       if (next.length === 0) {
@@ -88,6 +88,10 @@ export function useRouteHandlers({
     dispatch({ type: 'CLEAR_ROUTE' });
   }, [dispatch, setRouteError]);
 
+  const handleSaveCourse = useCallback(() => {
+    dispatch({ type: 'SAVE_ROUTE_SLOT' });
+  }, [dispatch]);
+
   const destinationHasSpaceport = !!(
     state.activeHop && lookup(mapNodes, state.activeHop.toNodeId)?.hasSpaceport
   );
@@ -99,6 +103,7 @@ export function useRouteHandlers({
     handleEngageWarp,
     handleScanSystem,
     handleClearRoute,
+    handleSaveCourse,
     destinationHasSpaceport,
     node,
   };

@@ -4,6 +4,7 @@
  * is also run through the real reducer to prove it does what its summary says.
  */
 import { describe, it, expect } from 'vitest';
+import { SAVED_COURSE_SLOT_ID } from '@/engine/constants';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { deepFreeze } from '@/test/deepFreeze';
@@ -209,15 +210,21 @@ describe('route commands', () => {
     );
   });
 
-  it('locks route planning during transit and other committed screens', () => {
+  it('locks route planning on committed screens such as the pirate loss', () => {
+    const loss = buildCopilotState({ gamePhase: 'PIRATE_LOSS' });
+    expect(parse('select tesla', loss).rejection).toContain(
+      'Route planning is locked on the Pirate Loss screen'
+    );
+    expect(parse('clear route', loss).rejection).toContain('locked');
+    expect(parse('save route', loss).rejection).toContain('locked');
+    expect(parse('undo', loss).rejection).toContain('locked');
+  });
+
+  it('keeps planning stops while underway; the leg in flight is not a planned stop', () => {
     const hop = { fromNodeId: 'sol', toNodeId: 'kepler-186', remainingSeconds: 60, energyCost: 3 };
     const transit = buildCopilotState({ gamePhase: 'IN_TRANSIT', activeHop: hop });
-    expect(parse('select tesla', transit).rejection).toContain(
-      'Route planning is locked on the In Transit screen'
-    );
-    expect(parse('clear route', transit).rejection).toContain('locked');
-    expect(parse('save route', transit).rejection).toContain('locked');
-    expect(parse('undo', transit).rejection).toContain('locked');
+    expect(parse('clear route', transit).rejection ?? '').not.toContain('locked');
+    expect(parse('select tesla', transit).rejection ?? '').not.toContain('locked');
   });
 
   it('deselects a stop and severs every later stop', () => {
@@ -244,11 +251,11 @@ describe('route commands', () => {
     expect(parse('undo').rejection).toBe('Your route is empty.');
   });
 
-  it('saves the route to a slot, and refuses when there is nothing to save', () => {
+  it('saves the route as the saved course, and refuses when there is nothing to save', () => {
     const state = buildCopilotState({ activeRoute: ['kepler-186'] });
     const { plan, next } = run('save my route', state);
-    expect(plan.actions).toEqual([{ type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'copilot' } }]);
-    expect(next.routeSlots.copilot).toEqual(['kepler-186']);
+    expect(plan.actions).toEqual([{ type: 'SAVE_ROUTE_SLOT' }]);
+    expect(next.routeSlots[SAVED_COURSE_SLOT_ID]).toEqual(['kepler-186']);
     expect(plan.reply.viewOnMap).toBe(true);
     expect(parse('save route').rejection).toContain('Nothing to save');
   });
@@ -400,17 +407,15 @@ describe('phase-guarded flight commands', () => {
     );
   });
 
-  it('abort drops out of warp or aborts a descent, and is refused elsewhere', () => {
-    const transit = buildCopilotState({ gamePhase: 'IN_TRANSIT', activeHop: hop });
-    const drop = run('abort', transit);
-    expect(drop.proposal.summary).toContain('Emergency drop back to Sol');
-    expect(drop.next.gamePhase).toBe('STAR_SYSTEM_HUB');
+  it('abort aborts a descent, and is refused elsewhere, including mid-warp', () => {
     const landing = buildCopilotState({
       gamePhase: 'LANDING_APPROACH',
       selectedBodyId: 'sol-earth',
     });
     expect(run('abort', landing).next.gamePhase).toBe('ORBITING_BODY');
     expect(parse('abort').rejection).toContain('Nothing to abort');
+    const transit = buildCopilotState({ gamePhase: 'IN_TRANSIT', activeHop: hop });
+    expect(parse('abort', transit).rejection).toContain('Nothing to abort');
   });
 
   it('scan: system scan when in a system, accelerate when orbiting', () => {

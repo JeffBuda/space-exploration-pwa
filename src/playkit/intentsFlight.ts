@@ -10,7 +10,6 @@ import type { LedgerEntry, Observation } from './types';
 type FlightKey =
   | 'ENTER_SPACEPORT'
   | 'ENGAGE_WARP'
-  | 'CANCEL_HOP'
   | 'TIME_SKIP_CLICK'
   | 'PLOT_ROUTE_NODE'
   | 'TAP_ROUTE_NODE'
@@ -36,11 +35,6 @@ function routeNodePlan(
 ): readonly GameAction[] {
   const nodeId = strArg(args, 'nodeId');
   return isRevealed(obs, nodeId) ? [{ type, payload: { nodeId } }] : [];
-}
-
-function slotPlan(type: 'SAVE_ROUTE_SLOT' | 'LOAD_ROUTE_SLOT', args: Args): readonly GameAction[] {
-  const slotId = strArg(args, 'slotId');
-  return slotId ? [{ type, payload: { slotId } }] : [];
 }
 
 export const FLIGHT_INTENTS: Readonly<Record<FlightKey, LedgerEntry>> = {
@@ -70,14 +64,6 @@ export const FLIGHT_INTENTS: Readonly<Record<FlightKey, LedgerEntry>> = {
       };
       return [{ type: 'ENGAGE_WARP', payload }];
     },
-  },
-  CANCEL_HOP: {
-    name: 'Abort hop',
-    risk: 'risky',
-    examples: ['abort hop', 'drop out of warp'],
-    speechTemplate: () => speak('Abort the current hop.'),
-    legal: (obs) => inPhase(obs, 'IN_TRANSIT') && obs.activeHop !== null,
-    plan: () => [{ type: 'CANCEL_HOP' }],
   },
   TIME_SKIP_CLICK: {
     name: 'Skip time',
@@ -117,20 +103,20 @@ export const FLIGHT_INTENTS: Readonly<Record<FlightKey, LedgerEntry>> = {
     plan: () => [{ type: 'CLEAR_ROUTE' }],
   },
   SAVE_ROUTE_SLOT: {
-    name: 'Save route slot',
+    name: 'Save route',
     risk: 'navigate',
     examples: ['save route'],
-    speechTemplate: (args) => speak(`Save the route to ${labelArg(args, 'a slot')}.`),
+    speechTemplate: () => speak('Save the route as the saved course.'),
     legal: (obs) => isFreeFlight(obs) && obs.activeRoute.length > 0,
-    plan: (_obs, args) => slotPlan('SAVE_ROUTE_SLOT', args),
+    plan: () => [{ type: 'SAVE_ROUTE_SLOT' }],
   },
   LOAD_ROUTE_SLOT: {
-    name: 'Load route slot',
+    name: 'Load route',
     risk: 'navigate',
     examples: ['load route'],
-    speechTemplate: (args) => speak(`Load the route from ${labelArg(args, 'a slot')}.`),
-    legal: isFreeFlight,
-    plan: (_obs, args) => slotPlan('LOAD_ROUTE_SLOT', args),
+    speechTemplate: () => speak('Load the saved course.'),
+    legal: (obs) => isFreeFlight(obs) && obs.savedCourse.length > 0,
+    plan: () => [{ type: 'LOAD_ROUTE_SLOT' }],
   },
   SCAN_CURRENT_SYSTEM: {
     name: 'Scan system',

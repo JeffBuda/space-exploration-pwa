@@ -4,7 +4,7 @@ import { RouteActionDock } from '@/components/drawer/RouteActionDock';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import {
   buildSummary,
-  resolveCurrentNode,
+  resolveStarNode,
   resolveNavConfig,
   type NavTabConfig,
   type NavTabConfigProps,
@@ -34,9 +34,12 @@ interface NavTabProps extends NavTabConfigProps {
   summary?: RouteSummary;
   routeError?: string | null;
   onEditModeNodeTap?: (nodeId: string) => void;
+  onSaveCourse?: () => void;
   onClearRoute?: () => void;
   onRemoveStopAtIndex?: (idx: number) => void;
   onEngageWarp?: () => void;
+  /** Defaults to true; false hides Begin Transit. */
+  warpAvailable?: boolean;
   /** False when the current system has not been scanned yet (shows the Scan System CTA). */
   isCurrentSystemScanned?: boolean;
   onScanSystem?: () => void;
@@ -61,7 +64,8 @@ function RouteErrorBanner({ children }: { children: React.ReactNode }) {
 interface NavScrollAreaProps {
   config: NavTabConfig;
   summary: RouteSummary;
-  currentNode: StarNode;
+  anchorNode: StarNode;
+  anchorIsDestination: boolean;
   routeError?: string | null;
   isCurrentSystemScanned?: boolean;
   onEditModeNodeTap?: (nodeId: string) => void;
@@ -81,7 +85,8 @@ interface NavScrollAreaProps {
 function NavScrollArea({
   config,
   summary,
-  currentNode,
+  anchorNode,
+  anchorIsDestination,
   routeError,
   isCurrentSystemScanned,
   onEditModeNodeTap,
@@ -116,6 +121,7 @@ function NavScrollArea({
           onLensChange={setLens}
           laneIntel={laneIntel}
           currentLocationId={config.currentLocationId}
+          routeAnchorId={config.routeAnchorId}
           activeRoute={config.activeRoute}
           mode={mode}
           inspectedNodeId={inspectedId}
@@ -135,7 +141,8 @@ function NavScrollArea({
       ) : null}
       {routeError ? <RouteErrorBanner>{routeError}</RouteErrorBanner> : null}
       <RouteTab
-        currentNode={currentNode}
+        anchorNode={anchorNode}
+        anchorIsDestination={anchorIsDestination}
         summary={summary}
         currentEnergy={config.currentEnergy}
         mode={mode}
@@ -162,10 +169,11 @@ function NavScrollArea({
  * callbacks wired to gameReducer by the shell (App.tsx).
  */
 export function NavTab(props: NavTabProps) {
-  const { summary: summaryProp, onClearRoute, onEngageWarp, onScanSystem } = props;
+  const { summary: summaryProp, onSaveCourse, onClearRoute, onEngageWarp, onScanSystem } = props;
   const config = resolveNavConfig(props);
   const summary = summaryProp ?? buildSummary(config.activeRoute, config.currentEnergy);
-  const currentNode = resolveCurrentNode(config.nodes, config.currentLocationId);
+  const anchorNode = resolveStarNode(config.nodes, config.routeAnchorId);
+  const anchorIsDestination = config.routeAnchorId !== config.currentLocationId;
   const needsScan = Boolean(onScanSystem) && props.isCurrentSystemScanned === false;
 
   return (
@@ -173,7 +181,8 @@ export function NavTab(props: NavTabProps) {
       <NavScrollArea
         config={config}
         summary={summary}
-        currentNode={currentNode}
+        anchorNode={anchorNode}
+        anchorIsDestination={anchorIsDestination}
         routeError={props.routeError}
         isCurrentSystemScanned={props.isCurrentSystemScanned}
         piratedEdgeIds={props.piratedEdgeIds}
@@ -192,8 +201,11 @@ export function NavTab(props: NavTabProps) {
         summary={summary}
         currentEnergy={config.currentEnergy}
         maxEnergy={config.maxEnergy}
+        hasCourse={config.activeRoute.length > 0}
+        warpAvailable={props.warpAvailable !== false}
         needsScan={needsScan}
         onScanSystem={onScanSystem}
+        onSaveCourse={() => onSaveCourse?.()}
         onClearRoute={() => onClearRoute?.()}
         onEngageWarp={() => onEngageWarp?.()}
       />

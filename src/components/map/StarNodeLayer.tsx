@@ -35,6 +35,7 @@ interface StarNodeMarkerProps {
   isSelected: boolean;
   isInspected: boolean;
   isDeparted: boolean;
+  isDestination: boolean;
   showLabels: boolean;
   hitSlopSize: number;
   projection: MapProjection;
@@ -45,7 +46,16 @@ interface StarNodeMarkerProps {
 
 /** One star: an unscaled touch target at the projected position, glyphs at a clamped size. */
 function StarNodeMarker(props: StarNodeMarkerProps) {
-  const { node, isCurrent, isSelected, isInspected, isDeparted, projection, hitSlopSize } = props;
+  const {
+    node,
+    isCurrent,
+    isSelected,
+    isInspected,
+    isDeparted,
+    isDestination,
+    projection,
+    hitSlopSize,
+  } = props;
   const at = projection.project({ x: lyToCanvasPx(node.x), y: lyToCanvasPx(node.y) });
   const tag = props.nodeTags
     ? (lookup(props.nodeTags, node.id) ?? null)
@@ -64,7 +74,7 @@ function StarNodeMarker(props: StarNodeMarkerProps) {
         props.showLabels && isCurrent ? 'pointer-events-auto' : undefined
       )}
       role="button"
-      aria-label={`${node.name}${isCurrent ? ' (Current Location)' : ''}${isDeparted ? ' (Departed)' : ''}`}
+      aria-label={`${node.name}${isCurrent ? ' (Current Location)' : ''}${isDeparted ? ' (Departed)' : ''}${isDestination ? ' (Destination, locked)' : ''}`}
     >
       {/* Screen-px >=44x44 invisible iOS thumb hitbox: zoom never shrinks or grows it. */}
       <rect
@@ -80,6 +90,7 @@ function StarNodeMarker(props: StarNodeMarkerProps) {
           isCurrent={isCurrent}
           isInspected={isInspected}
           isDeparted={isDeparted}
+          isDestination={isDestination}
         />
         <StarCoreCircle node={node} isCurrent={isCurrent} isSelected={isSelected} />
         {props.showLabels ? (
@@ -124,6 +135,7 @@ export function StarNodeLayer({
           isSelected={activeRoute.includes(node.id)}
           isInspected={node.id === inspectedNodeId}
           isDeparted={activeTransit?.fromNodeId === node.id}
+          isDestination={activeTransit?.toNodeId === node.id}
           showLabels={showLabels}
           hitSlopSize={hitSlopSize}
           projection={projection}

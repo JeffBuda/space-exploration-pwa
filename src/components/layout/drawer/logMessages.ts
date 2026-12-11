@@ -108,7 +108,6 @@ const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
   PIRATE_BREACH: () => made('pirates', 'Pirates breached the hold'),
   MINIGAME_SUBMIT: describeGameResultEntry,
   MINIGAME_ASSIST: describeD100Roll,
-  CANCEL_HOP: (e, _p, n) => made('travel', `Emergency drop: back at ${place(e, n)}`),
   ENTER_SPACEPORT: (e, _p, n) => made('travel', `Docked at ${place(e, n)} spaceport`),
   UNDOCK_TO_ORBIT: (e, _p, n) => made('travel', `Undocked from ${place(e, n)} spaceport`),
   ENTER_MARKET: (e, _p, n) => made('trade', `Entered the ${place(e, n)} market`),

@@ -18,7 +18,7 @@ const PHASE_TRAITS: Readonly<Record<Exclude<GamePhase, 'MINIGAME'>, PhaseTraits>
   SPACEPORT_WELCOME: ROOM,
   SPACEPORT_MARKET: ROOM,
   SPACEPORT_JOB_BOARD: ROOM,
-  IN_TRANSIT: { ...LOCKED, cadence: 'TIMED', inTransitFamily: true },
+  IN_TRANSIT: { ...ROOM, cadence: 'TIMED', inTransitFamily: true },
   PIRATE_LOSS: { ...LOCKED, inTransitFamily: true },
   ORBITING_BODY: AT_BODY,
   LANDING_APPROACH: AT_BODY,

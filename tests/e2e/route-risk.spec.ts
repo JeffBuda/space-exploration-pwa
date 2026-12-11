@@ -57,7 +57,7 @@ test.describe('Route peek sheet', () => {
     const sheet = page.getByRole('dialog', { name: /^Route to / });
     await expect(sheet.getByText('✓ Safe lanes')).toBeVisible();
     await expect(sheet.getByText(/Arrive with \d+ EN/)).toBeVisible();
-    await expect(sheet.getByRole('button', { name: 'Engage warp' })).toBeEnabled();
+    await expect(sheet.getByRole('button', { name: 'Begin Transit' })).toBeEnabled();
     await sheet.getByRole('button', { name: 'Clear' }).click();
     await expect(sheet).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Route to / })).toHaveCount(0);

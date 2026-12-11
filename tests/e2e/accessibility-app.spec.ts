@@ -267,7 +267,7 @@ test.describe('Real-Screen Accessibility (axe-core) — IN_TRANSIT (StarTravelSc
     await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Warp progress')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Emergency drop…' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Tap to go faster/ })).toBeVisible();
     await page.waitForTimeout(300);
 
     // Disable aria-valid-attr-value: Radix UI tabs generate dynamic IDs with colons

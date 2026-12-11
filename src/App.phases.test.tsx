@@ -212,6 +212,112 @@ describe('STAR_SYSTEM_HUB', () => {
   });
 });
 
+describe('Map tab course controls', () => {
+  const laneOut = need(
+    BASE.universeEdges.find((e) => e.sourceId === 'sol' || e.targetId === 'sol'),
+    'a lane out of Sol'
+  );
+  const nextSystem = laneOut.sourceId === 'sol' ? laneOut.targetId : laneOut.sourceId;
+  const scannedSol = { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] };
+  const plottedCourse = {
+    ...scannedSol,
+    activeRoute: [nextSystem],
+    revealedNodeIds: [...BASE.revealedNodeIds, nextSystem],
+  };
+  const beyondEdge = need(
+    BASE.universeEdges.find(
+      (e) =>
+        (e.sourceId === nextSystem && e.targetId !== 'sol') ||
+        (e.targetId === nextSystem && e.sourceId !== 'sol')
+    ),
+    'a lane beyond the first system'
+  );
+  const onward = beyondEdge.sourceId === nextSystem ? beyondEdge.targetId : beyondEdge.sourceId;
+  const destinationName = need(BASE.universeNodes[nextSystem], 'the first system').name;
+  const underway = {
+    ...scannedSol,
+    activeHop: {
+      fromNodeId: 'sol',
+      toNodeId: nextSystem,
+      remainingSeconds: 60,
+      totalSeconds: 60,
+      energyCost: 4,
+    },
+    activeRoute: [onward],
+    revealedNodeIds: [...BASE.revealedNodeIds, nextSystem, onward],
+  };
+
+  async function openMapTab() {
+    await userEvent.click(dockButton('Open Star Chart'));
+    return within(screen.getByTestId('bottom-drawer'));
+  }
+
+  it('with no course, Set course and Clear are disabled', async () => {
+    renderPhase('STAR_SYSTEM_HUB', scannedSol);
+    const drawer = await openMapTab();
+    expect(drawer.getByRole('button', { name: 'Set course' })).toBeDisabled();
+    expect(drawer.getByRole('button', { name: 'Clear' })).toBeDisabled();
+  });
+
+  it('Set course dispatches SAVE_ROUTE_SLOT for the plotted course', async () => {
+    renderPhase('STAR_SYSTEM_HUB', plottedCourse);
+    const drawer = await openMapTab();
+    await userEvent.click(drawer.getByRole('button', { name: 'Set course' }));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'SAVE_ROUTE_SLOT',
+    });
+  });
+
+  it('Clear dispatches CLEAR_ROUTE for the plotted course', async () => {
+    renderPhase('STAR_SYSTEM_HUB', plottedCourse);
+    const drawer = await openMapTab();
+    await userEvent.click(drawer.getByRole('button', { name: 'Clear' }));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'CLEAR_ROUTE' });
+  });
+
+  it('Begin Transit dispatches ENGAGE_WARP for the plotted course', async () => {
+    renderPhase('STAR_SYSTEM_HUB', plottedCourse);
+    const drawer = await openMapTab();
+    const underway = drawer.getByRole('button', { name: 'Begin Transit' });
+    expect(underway).toBeEnabled();
+    await userEvent.click(underway);
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
+  });
+
+  it('in orbit, Set course and Clear are offered but Begin Transit is not', async () => {
+    renderPhase('ORBITING_BODY', plottedCourse);
+    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    const drawer = within(screen.getByTestId('bottom-drawer'));
+    expect(drawer.getByRole('button', { name: 'Set course' })).toBeEnabled();
+    expect(drawer.getByRole('button', { name: 'Clear' })).toBeEnabled();
+    expect(drawer.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
+  });
+
+  it('underway, Set course and Clear plan onward stops from the destination and Begin Transit is absent', async () => {
+    renderPhase('IN_TRANSIT', underway);
+    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    const drawer = within(screen.getByTestId('bottom-drawer'));
+    expect(drawer.getByRole('button', { name: 'Set course' })).toBeEnabled();
+    expect(drawer.getByRole('button', { name: 'Clear' })).toBeEnabled();
+    expect(drawer.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
+    await userEvent.click(drawer.getByRole('button', { name: 'Set course' }));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'SAVE_ROUTE_SLOT',
+    });
+  });
+
+  it('underway, tapping the destination of the leg in flight explains the lock and dispatches nothing', async () => {
+    renderPhase('IN_TRANSIT', underway);
+    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    const drawer = within(screen.getByTestId('bottom-drawer'));
+    await userEvent.click(
+      drawer.getByRole('button', { name: `${destinationName} (Destination, locked)` })
+    );
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'TAP_ROUTE_NODE' }));
+    expect(drawer.getByText(/stays locked until you arrive/)).toBeInTheDocument();
+  });
+});
+
 describe('SPACEPORT screens', () => {
   it('SPACEPORT_WELCOME titles the HUD and wires Enter Market / Undock', async () => {
     renderPhase('SPACEPORT_WELCOME');
@@ -262,7 +368,7 @@ describe('IN_TRANSIT', () => {
     energyCost: 42,
   });
 
-  it('shows warp progress and wires Tap to go faster / confirmed Emergency drop', async () => {
+  it('shows warp progress and wires Tap to go faster', async () => {
     renderPhase('IN_TRANSIT', { activeHop: hopTo(NO_PORT_NODE.id) });
     expect(hud()).toHaveTextContent(/^Traveling .+ → .+/);
     expect(screen.getByRole('progressbar', { name: 'Warp progress' })).toBeInTheDocument();
@@ -272,10 +378,6 @@ describe('IN_TRANSIT', () => {
     await userEvent.click(dockButton(/Tap to go faster/));
     expectTimeSkipDispatched(0, { destinationHasSpaceport: false });
     expectTimeSkipDispatched(1, { destinationHasSpaceport: false });
-    await userEvent.click(dockButton('Emergency drop…'));
-    expect(dispatch).not.toHaveBeenCalledWith({ type: 'CANCEL_HOP' });
-    await userEvent.click(screen.getByRole('button', { name: 'Drop out' }));
-    expect(dispatch).toHaveBeenCalledWith({ type: 'CANCEL_HOP' });
   });
 
   it('time-skip toward a spaceport system passes destinationHasSpaceport: true', async () => {
@@ -315,7 +417,7 @@ describe('Top HUD stats', () => {
     const [first, second] = Object.values(BASE.universeNodes).filter((n) => n.id !== 'sol');
     renderPhase('IN_TRANSIT', {
       activeHop: { fromNodeId: 'sol', toNodeId: first.id, remainingSeconds: 30, energyCost: 4 },
-      activeRoute: [first.id, second.id],
+      activeRoute: [second.id],
     });
     expect(within(hud()).getByLabelText('Route leg 1 of 2')).toHaveTextContent('Leg 1/2');
   });

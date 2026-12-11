@@ -506,16 +506,14 @@ export const InTransit: Story = {
     docs: {
       description: {
         story:
-          'Full-viewport single-leg warp transit with an Arrives-in countdown with the arrival clock, a lane progress track, a While-you-wait list, Tap to go faster, and Emergency drop….',
+          'Full-viewport single-leg warp transit with an Arrives-in countdown with the arrival clock, a lane progress track, a While-you-wait list, and Tap to go faster.',
       },
     },
   },
   render: () => (
     <DemoShell
       phase="IN_TRANSIT"
-      actionDock={(_api) => (
-        <StarTravelActionDock fromName="Sol" onTimeSkip={() => {}} onCancelHop={() => {}} />
-      )}
+      actionDock={(_api) => <StarTravelActionDock onTimeSkip={() => {}} />}
     >
       {() => (
         <StarTravelScreen

@@ -139,10 +139,6 @@ describe('action messages', () => {
       category: 'contracts',
     });
     expect(msg({ action: { type: 'LEAVE_JOB_BOARD' } })?.message).toBe('Left the job board');
-    expect(msg({ action: { type: 'CANCEL_HOP' } })).toMatchObject({
-      message: 'Emergency drop: back at Kepler',
-      category: 'travel',
-    });
   });
 
   it('accepting a passenger contract names the passenger, route and bid', () => {

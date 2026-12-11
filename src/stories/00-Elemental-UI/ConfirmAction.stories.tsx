@@ -11,7 +11,7 @@ const meta: Meta<typeof ConfirmAction> = {
     docs: {
       description: {
         component:
-          '**ConfirmAction**: a trigger `ActionButton` that opens a `ModalSheet` confirmation before a destructive action runs. Owns its open/closed state; Cancel, Esc and the scrim do nothing. Used by Emergency drop (warp) and New Run (Victory, Game tab).',
+          '**ConfirmAction**: a trigger `ActionButton` that opens a `ModalSheet` confirmation before a destructive action runs. Owns its open/closed state; Cancel, Esc and the scrim do nothing. Used by New Run (Victory, Game tab).',
       },
     },
   },
@@ -20,22 +20,8 @@ const meta: Meta<typeof ConfirmAction> = {
 export default meta;
 type Story = StoryObj<typeof ConfirmAction>;
 
-export const _01_EmergencyDrop: Story = {
-  name: '01_EmergencyDrop',
-  args: {
-    label: 'Emergency drop…',
-    variant: 'ghost',
-    title: 'Emergency drop?',
-    description:
-      'Return to Sol? Energy already spent on this leg is not refunded and your route is cleared.',
-    confirmLabel: 'Drop out',
-    tone: 'default',
-    onConfirm: noop,
-  },
-};
-
-export const _02_NewRunDanger: Story = {
-  name: '02_NewRunDanger',
+export const _01_NewRunDanger: Story = {
+  name: '01_NewRunDanger',
   args: {
     label: 'Start New Run…',
     variant: 'destructive',

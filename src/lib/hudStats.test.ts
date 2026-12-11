@@ -46,11 +46,9 @@ describe('resolveHudStats', () => {
   });
 
   it('reports the leg being flown (1-based) of the total remaining + flown', () => {
-    const first = resolveHudStats(make({ activeRoute: ['b', 'c', 'd'], activeHop: HOP }));
+    const first = resolveHudStats(make({ activeRoute: ['c', 'd'], activeHop: HOP }));
     expect(first.routeLeg).toEqual({ current: 1, total: 3 });
-    const second = resolveHudStats(
-      make({ activeRoute: ['c', 'd'], routeLegsDone: 1, activeHop: HOP })
-    );
+    const second = resolveHudStats(make({ activeRoute: ['d'], routeLegsDone: 1, activeHop: HOP }));
     expect(second.routeLeg).toEqual({ current: 2, total: 3 });
   });
 
@@ -64,7 +62,7 @@ describe('resolveHudStats', () => {
   });
 
   it('tolerates saves from before routeLegsDone existed', () => {
-    const legacy = make({ activeRoute: ['b'], activeHop: HOP, routeLegsDone: undefined });
+    const legacy = make({ activeRoute: [], activeHop: HOP, routeLegsDone: undefined });
     expect(resolveHudStats(legacy).routeLeg).toEqual({ current: 1, total: 1 });
   });
 

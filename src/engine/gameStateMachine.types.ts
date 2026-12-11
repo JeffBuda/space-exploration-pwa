@@ -254,7 +254,6 @@ export type GameAction =
       type: 'TIME_SKIP_CLICK';
       payload: { comboTier: number; destinationHasSpaceport?: boolean };
     }
-  | { type: 'CANCEL_HOP' }
   | { type: 'TRIGGER_PIRATE_AMBUSH' }
   | { type: 'MINIGAME_SUBMIT'; payload: { log: MinigameLog } }
   | { type: 'MINIGAME_ASSIST' }
@@ -286,8 +285,8 @@ export type GameAction =
   | { type: 'PLOT_ROUTE_NODE'; payload: { nodeId: string } }
   | { type: 'TAP_ROUTE_NODE'; payload: { nodeId: string } }
   | { type: 'CLEAR_ROUTE' }
-  | { type: 'SAVE_ROUTE_SLOT'; payload: { slotId: string } }
-  | { type: 'LOAD_ROUTE_SLOT'; payload: { slotId: string } }
+  | { type: 'SAVE_ROUTE_SLOT' }
+  | { type: 'LOAD_ROUTE_SLOT' }
   | { type: 'SCAN_CURRENT_SYSTEM' }
   | { type: 'CHART_FRONTIER_EDGE'; payload: { frontierNodeId: string } }
   | { type: 'BUY_PROBE'; payload: { tierId: ProbeTierId } }

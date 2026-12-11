@@ -21,6 +21,7 @@ import {
 import {
   GAME_CONSTANTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
+  SAVED_COURSE_SLOT_ID,
   TOTAL_CODEX_ELEMENTS,
 } from './constants';
 import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
@@ -364,7 +365,6 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   },
   TICK: { type: 'TICK', payload: { deltaMs: 1000, deltaSeconds: 1 } },
   TIME_SKIP_CLICK: { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } },
-  CANCEL_HOP: { type: 'CANCEL_HOP' },
   TRIGGER_PIRATE_AMBUSH: { type: 'TRIGGER_PIRATE_AMBUSH' },
   MINIGAME_SUBMIT: { type: 'MINIGAME_SUBMIT', payload: { log: { steps: 0, events: [] } } },
   MINIGAME_ASSIST: { type: 'MINIGAME_ASSIST' },
@@ -392,8 +392,8 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   PLOT_ROUTE_NODE: { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NODE_A } },
   TAP_ROUTE_NODE: { type: 'TAP_ROUTE_NODE', payload: { nodeId: NODE_A } },
   CLEAR_ROUTE: { type: 'CLEAR_ROUTE' },
-  SAVE_ROUTE_SLOT: { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'slot-1' } },
-  LOAD_ROUTE_SLOT: { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 'slot-1' } },
+  SAVE_ROUTE_SLOT: { type: 'SAVE_ROUTE_SLOT' },
+  LOAD_ROUTE_SLOT: { type: 'LOAD_ROUTE_SLOT' },
   SCAN_CURRENT_SYSTEM: { type: 'SCAN_CURRENT_SYSTEM' },
   CHART_FRONTIER_EDGE: { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: NODE_A } },
   BUY_PROBE: { type: 'BUY_PROBE', payload: { tierId: 'recon' } },
@@ -463,9 +463,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (50 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(50);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(50);
+  it('the action table covers the whole GameAction union (49 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(49);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(49);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -551,7 +551,7 @@ describe('GamePhase reachability (all 13 phases)', () => {
     expect(s.gamePhase).toBe('IN_TRANSIT');
 
     // Codex victory via the 118th element
-    s = go(s, { type: 'CANCEL_HOP' });
+    s = go(s, tick(60));
     s = { ...s, gamePhase: 'LANDED_MINING', discoveredElementIds: range(1, 117) };
     s = go(s, mine(1, 118, 'Og'));
     expect(s.gamePhase).toBe('CODEX_VICTORY');
@@ -722,7 +722,7 @@ describe('ENGAGE_WARP', () => {
   const ready = make({ gamePhase: 'STAR_SYSTEM_HUB', ...KNOWN_AB, activeRoute: [NODE_A, NODE_B] });
 
   it.each(['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME'] as const)(
-    'launches from %s: spends energy, builds the hop from current location to route[0]',
+    'launches from %s: spends energy, moves route[0] into the leg in flight',
     (phase) => {
       const r = run({ ...ready, gamePhase: phase }, engage(7, 42));
       expect(r.gamePhase).toBe('IN_TRANSIT');
@@ -734,7 +734,7 @@ describe('ENGAGE_WARP', () => {
         totalSeconds: 42,
         energyCost: 7,
       });
-      expect(r.activeRoute).toEqual([NODE_A, NODE_B]);
+      expect(r.activeRoute).toEqual([NODE_B]);
     }
   );
 
@@ -934,7 +934,7 @@ describe('EXECUTE_TRADE', () => {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
-// 4. Transit: TICK, TIME_SKIP_CLICK, CANCEL_HOP
+// 4. Transit: TICK, TIME_SKIP_CLICK
 // ═════════════════════════════════════════════════════════════════════════════
 
 describe('TICK', () => {
@@ -975,7 +975,7 @@ describe('TICK', () => {
     it('arrival at a system without a spaceport → HUB; shifts route, reveals, resets ambush flag', () => {
       const state = transit({
         activeHop: hop('sol', NO_PORT_NODE, 5),
-        activeRoute: [NO_PORT_NODE, NODE_B],
+        activeRoute: [NODE_B],
         ambushTriggeredThisLeg: true,
       });
       const r = run(state, tick(5));
@@ -993,10 +993,7 @@ describe('TICK', () => {
     });
 
     it('arrival at a spaceport system → SPACEPORT_WELCOME', () => {
-      const r = run(
-        transit({ activeHop: hop('sol', PORT_NODE, 1), activeRoute: [PORT_NODE] }),
-        tick(100)
-      );
+      const r = run(transit({ activeHop: hop('sol', PORT_NODE, 1), activeRoute: [] }), tick(100));
       expect(r.gamePhase).toBe('SPACEPORT_WELCOME');
       expect(r.currentLocationId).toBe(PORT_NODE);
       expect(r.activeRoute).toEqual([]);
@@ -1109,10 +1106,7 @@ describe('TIME_SKIP_CLICK', () => {
   });
 
   it('a huge combo completes the hop without negative time (arrives, shifts route)', () => {
-    const r = run(
-      transit({ activeHop: hop('sol', NO_PORT_NODE, 30), activeRoute: [NO_PORT_NODE] }),
-      skip(40)
-    );
+    const r = run(transit({ activeHop: hop('sol', NO_PORT_NODE, 30), activeRoute: [] }), skip(40));
     expect(r.activeHop).toBeNull();
     expect(r.currentLocationId).toBe(NO_PORT_NODE);
     expect(r.activeRoute).toEqual([]);
@@ -1149,44 +1143,6 @@ describe('TIME_SKIP_CLICK', () => {
   )('is inert (same reference) in %s', (phase) => {
     const state = PHASE_STATES[phase];
     expect(run(state, skip(10))).toBe(state);
-  });
-});
-
-describe('CANCEL_HOP', () => {
-  it('returns to the ORIGIN (never the target), keeps spent energy, clears route, reveals origin', () => {
-    const state = transit({
-      currentLocationId: NODE_A,
-      activeHop: hop(NODE_A, NODE_B, 30, 5),
-      activeRoute: [NODE_B, NO_PORT_NODE],
-      currentEnergy: 90,
-      ambushTriggeredThisLeg: true,
-    });
-    const r = run(state, { type: 'CANCEL_HOP' });
-    expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(r.currentLocationId).toBe(NODE_A);
-    expect(r.currentEnergy).toBe(90);
-    expect(r.activeRoute).toEqual([]);
-    expect(r.activeHop).toBeNull();
-    expect(r.ambushTriggeredThisLeg).toBe(false);
-    expect(r.revealedNodeIds).toEqual(revealArrivedSystemOnly(state.revealedNodeIds, NODE_A));
-  });
-
-  it('uses hop.fromNodeId even when currentLocationId disagrees', () => {
-    const r = run(transit({ currentLocationId: NODE_B, activeHop: hop(NODE_A, NODE_B) }), {
-      type: 'CANCEL_HOP',
-    });
-    expect(r.currentLocationId).toBe(NODE_A);
-  });
-
-  it('also clears an active ambush', () => {
-    const r = run(PHASE_STATES.MINIGAME, { type: 'CANCEL_HOP' });
-    expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(r.minigames.active).toBeNull();
-  });
-
-  it('without an activeHop is a no-op', () => {
-    const state = transit({ activeHop: null });
-    expect(run(state, { type: 'CANCEL_HOP' })).toBe(state);
   });
 });
 
@@ -1344,7 +1300,7 @@ describe('pirates', () => {
       [false, 'STAR_SYSTEM_HUB'],
       [undefined, 'STAR_SYSTEM_HUB'],
     ] as const)('hop already finished, destinationHasSpaceport=%s → %s', (port, phase) => {
-      const done = { ...loss, activeHop: hop(NODE_A, NODE_B, 0), activeRoute: [NODE_B, NODE_A] };
+      const done = { ...loss, activeHop: hop(NODE_A, NODE_B, 0), activeRoute: [NODE_A] };
       const r = run(done, ack({ Fe: 1 }, port));
       expect(r.gamePhase).toBe(phase);
       expect(r.currentLocationId).toBe(NODE_B);
@@ -1611,8 +1567,8 @@ describe('overlays', () => {
 
 describe('route / map actions', () => {
   const plot = (nodeId: string): GameAction => ({ type: 'PLOT_ROUTE_NODE', payload: { nodeId } });
-  const save = (slotId: string): GameAction => ({ type: 'SAVE_ROUTE_SLOT', payload: { slotId } });
-  const load = (slotId: string): GameAction => ({ type: 'LOAD_ROUTE_SLOT', payload: { slotId } });
+  const save = (): GameAction => ({ type: 'SAVE_ROUTE_SLOT' });
+  const load = (): GameAction => ({ type: 'LOAD_ROUTE_SLOT' });
   const chart = (frontierNodeId: string): GameAction => ({
     type: 'CHART_FRONTIER_EDGE',
     payload: { frontierNodeId },
@@ -1685,68 +1641,68 @@ describe('route / map actions', () => {
   });
 
   describe('SAVE_ROUTE_SLOT / LOAD_ROUTE_SLOT', () => {
-    it('saves the active route per slot and overwrites on re-save', () => {
-      const first = runAll(hub, [plot(NODE_A), save('s1')]);
-      expect(first.routeSlots).toEqual({ s1: [NODE_A] });
-      const second = runAll(first, [plot(NODE_B), save('s1'), save('s2')]);
-      expect(second.routeSlots).toEqual({ s1: [NODE_A, NODE_B], s2: [NODE_A, NODE_B] });
+    it('saves the active route as the saved course and overwrites on re-save', () => {
+      const first = runAll(hub, [plot(NODE_A), save()]);
+      expect(first.routeSlots).toEqual({ [SAVED_COURSE_SLOT_ID]: [NODE_A] });
+      const second = runAll(first, [plot(NODE_B), save()]);
+      expect(second.routeSlots).toEqual({ [SAVED_COURSE_SLOT_ID]: [NODE_A, NODE_B] });
     });
 
-    it('loads a saved slot into activeRoute', () => {
+    it('loads the saved course into activeRoute', () => {
       const state = make({
         ...KNOWN_AB,
-        routeSlots: { s1: [NODE_A, NODE_B] },
+        routeSlots: { [SAVED_COURSE_SLOT_ID]: [NODE_A, NODE_B] },
         activeRoute: [NO_PORT_NODE],
       });
-      expect(run(state, load('s1')).activeRoute).toEqual([NODE_A, NODE_B]);
+      expect(run(state, load()).activeRoute).toEqual([NODE_A, NODE_B]);
     });
 
-    it('rejects a saved slot that includes an unrevealed system (same reference)', () => {
-      const state = make({ routeSlots: { s1: [NODE_A, UNREVEALED_NODE] } });
-      expect(run(state, load('s1'))).toBe(state);
+    it('rejects a saved course that includes an unrevealed system (same reference)', () => {
+      const state = make({ routeSlots: { [SAVED_COURSE_SLOT_ID]: [NODE_A, UNREVEALED_NODE] } });
+      expect(run(state, load())).toBe(state);
     });
 
-    it('rejects a saved slot that is not a contiguous chain from here (same reference)', () => {
-      const state = make({ ...KNOWN_AB, routeSlots: { s1: [NODE_B] } }); // Sol → B is not a lane
-      expect(run(state, load('s1'))).toBe(state);
+    it('rejects a saved course that is not a contiguous chain from here (same reference)', () => {
+      const state = make({ ...KNOWN_AB, routeSlots: { [SAVED_COURSE_SLOT_ID]: [NODE_B] } }); // Sol → B is not a lane
+      expect(run(state, load())).toBe(state);
     });
 
-    it('unknown slot is a no-op (same reference)', () => {
-      const state = make({ routeSlots: { s1: [NODE_A] } });
-      expect(run(state, load('missing'))).toBe(state);
+    it('loading with no saved course is a no-op (same reference)', () => {
+      const state = make({ routeSlots: {} });
+      expect(run(state, load())).toBe(state);
     });
 
     it('auto-reverses when already standing at the saved destination', () => {
       const state = make({
         ...KNOWN_AB,
         currentLocationId: NODE_B,
-        routeSlots: { s1: [NODE_A, NODE_B] },
+        routeSlots: { [SAVED_COURSE_SLOT_ID]: [NODE_A, NODE_B] },
       });
       // Heads back the way it came: the leading stop equal to the current system is dropped.
-      expect(run(state, load('s1')).activeRoute).toEqual([NODE_A]);
+      expect(run(state, load()).activeRoute).toEqual([NODE_A]);
     });
 
-    it('an empty saved route loads as an empty route', () => {
-      const state = make({ routeSlots: { s1: [] }, activeRoute: [NODE_A] });
-      expect(run(state, load('s1')).activeRoute).toEqual([]);
+    it('an empty saved course loads as an empty route', () => {
+      const state = make({ routeSlots: { [SAVED_COURSE_SLOT_ID]: [] }, activeRoute: [NODE_A] });
+      expect(run(state, load()).activeRoute).toEqual([]);
     });
 
-    it('save → load round-trips and never mutates the stored slot', () => {
+    it('save → load round-trips and never mutates the stored course', () => {
       const state = make({
         ...KNOWN_AB,
         currentLocationId: NODE_B,
         activeRoute: [NODE_A, NODE_B],
       });
-      const saved = run(state, save('s1'));
-      const loaded = run(saved, load('s1'));
+      const saved = run(state, save());
+      const loaded = run(saved, load());
       expect(loaded.activeRoute).toEqual([NODE_A]);
-      expect(loaded.routeSlots).toEqual({ s1: [NODE_A, NODE_B] });
+      expect(loaded.routeSlots).toEqual({ [SAVED_COURSE_SLOT_ID]: [NODE_A, NODE_B] });
     });
 
     it.each(ALL_PHASES)('both preserve gamePhase in %s', (phase) => {
-      const state = { ...PHASE_STATES[phase], routeSlots: { 'slot-1': [NODE_A] } };
-      expect(run(state, save('slot-1')).gamePhase).toBe(phase);
-      expect(run(state, load('slot-1')).gamePhase).toBe(phase);
+      const state = { ...PHASE_STATES[phase], routeSlots: { [SAVED_COURSE_SLOT_ID]: [NODE_A] } };
+      expect(run(state, save()).gamePhase).toBe(phase);
+      expect(run(state, load()).gamePhase).toBe(phase);
     });
   });
 
@@ -2009,7 +1965,7 @@ describe('regression: TIME_SKIP_CLICK arrival parity with TICK', () => {
     transit({
       currentLocationId: 'sol',
       activeHop: hop('sol', to, 1),
-      activeRoute: [to, NODE_B],
+      activeRoute: [NODE_B],
       ambushTriggeredThisLeg: true,
       lastSpaceportSystemId: 'sol',
       ...o,
@@ -2084,7 +2040,7 @@ describe('regression: TICK arrival records lastSpaceportSystemId', () => {
     transit({
       currentLocationId: 'sol',
       activeHop: hop('sol', to, 1),
-      activeRoute: [to, NODE_B],
+      activeRoute: [NODE_B],
       ambushTriggeredThisLeg: true,
       lastSpaceportSystemId: 'sol',
       ...o,
@@ -2145,7 +2101,7 @@ describe('regression: ACKNOWLEDGE_PIRATE_LOSS hop completion records lastSpacepo
     currentLocationId: NODE_A,
     lastSpaceportSystemId: 'sol',
     activeHop: hop(NODE_A, PORT_NODE, remainingSeconds),
-    activeRoute: [PORT_NODE, NODE_B],
+    activeRoute: [NODE_B],
     ...o,
   });
 

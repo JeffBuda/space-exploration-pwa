@@ -4,6 +4,8 @@ import { getAvailableContractsForPort } from '@/engine/contractEngine';
 import { getDeliveryBlocker } from '@/engine/gameStateMachine.contracts';
 import type { MinigameRegistry } from '@/engine/engineEnv';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
+import { SAVED_COURSE_SLOT_ID } from '@/engine/constants';
+import { routeAnchorId } from '@/engine/routeEngine';
 import { getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
 import { getPortMarket } from '@/lib/market';
 import { lookup } from '@/lib/records';
@@ -24,11 +26,12 @@ function observeBody(state: GameState, body: CelestialBody): ObservedBody {
 
 function firstLegOf(state: GameState): FirstLeg | null {
   if (state.activeRoute.length === 0) return null;
+  const anchorId = routeAnchorId(state);
   const toNodeId = state.activeRoute[0];
   const edge = state.universeEdges.find(
     (e) =>
-      (e.sourceId === state.currentLocationId && e.targetId === toNodeId) ||
-      (e.targetId === state.currentLocationId && e.sourceId === toNodeId)
+      (e.sourceId === anchorId && e.targetId === toNodeId) ||
+      (e.targetId === anchorId && e.sourceId === toNodeId)
   );
   if (!edge) return null;
   const { energyCost, durationSeconds } = getEdgeTravelMetrics(edge.distanceLY);
@@ -66,6 +69,7 @@ export function observe(state: GameState, minigames: MinigameRegistry): Observat
     lastSpaceportSystemId: state.lastSpaceportSystemId,
     activeRoute: state.activeRoute,
     activeHop: state.activeHop,
+    savedCourse: lookup(state.routeSlots, SAVED_COURSE_SLOT_ID) ?? [],
     selectedBodyId: state.selectedBodyId,
     scannedBodyIds: state.scannedBodyIds,
     scannedSystemIds: state.scannedSystemIds,

@@ -44,7 +44,9 @@ export function buildContractCards(
         unitsHeld(state, symbol),
         symbol !== undefined && symbol in prices
       ),
-      onTheWay: state.activeRoute.includes(listing.destinationSystemId),
+      onTheWay:
+        state.activeRoute.includes(listing.destinationSystemId) ||
+        state.activeHop?.toNodeId === listing.destinationSystemId,
     };
   });
 }

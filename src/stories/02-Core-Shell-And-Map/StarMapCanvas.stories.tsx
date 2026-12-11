@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import { RouteTab } from '@/components/drawer/RouteTab';
 import { RouteActionDock } from '@/components/drawer/RouteActionDock';
-import { computeRouteSummary } from '@/engine/routeEngine';
+import { computeRouteSummary, routeAnchorId } from '@/engine/routeEngine';
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
@@ -14,6 +14,7 @@ import { piratedLaneIds } from '@/app/laneIntelView';
 import { buildMapNodeTags } from '@/app/mapNodeView';
 import { buildLaneIntelViews } from '@/app/laneRiskView';
 import type { MapLens } from '@/lib/mapLens';
+import { canEngageWarp } from '@/engine/actionRules';
 import {
   arriveOutward,
   exploreOutward,
@@ -121,7 +122,7 @@ function StarMapDemo({
   const summary = computeRouteSummary(
     nodes,
     edges,
-    state.currentLocationId,
+    routeAnchorId(state),
     state.activeRoute,
     state.currentEnergy
   );
@@ -139,6 +140,7 @@ function StarMapDemo({
         lens={lens}
         onLensChange={setLens}
         currentLocationId={state.currentLocationId}
+        routeAnchorId={routeAnchorId(state)}
         activeRoute={[...state.activeRoute]}
         mode={mode}
         inspectedNodeId={inspectedId}
@@ -153,7 +155,8 @@ function StarMapDemo({
       />
       <div className="max-h-[65vh] shrink-0 overflow-y-auto rounded-t-xl border bg-card shadow-lg">
         <RouteTab
-          currentNode={nodes[state.currentLocationId]}
+          anchorNode={nodes[routeAnchorId(state)]}
+          anchorIsDestination={routeAnchorId(state) !== state.currentLocationId}
           summary={summary}
           currentEnergy={state.currentEnergy}
           mode={mode}
@@ -165,10 +168,13 @@ function StarMapDemo({
         />
         <RouteActionDock
           summary={summary}
+          hasCourse={state.activeRoute.length > 0}
+          warpAvailable={canEngageWarp(state.gamePhase)}
           currentEnergy={state.currentEnergy}
           maxEnergy={GAME_CONSTANTS.MAX_ENERGY}
           needsScan={!isScanned}
           onScanSystem={() => dispatch({ type: 'SCAN_CURRENT_SYSTEM' })}
+          onSaveCourse={() => dispatch({ type: 'SAVE_ROUTE_SLOT' })}
           onClearRoute={() => {
             setRouteError(null);
             dispatch({ type: 'CLEAR_ROUTE' });

@@ -109,7 +109,7 @@ export function renderStarTravel(
     x: 0,
     y: 0,
   };
-  const warp = buildWarpView(state, view.nowMs, view.firstLegDurationSeconds);
+  const warp = buildWarpView(state, view.nowMs, hop.totalSeconds ?? hop.remainingSeconds);
   const shellView: HubView = {
     dispatch: view.dispatch,
     drawer: view.drawer,
@@ -119,20 +119,14 @@ export function renderStarTravel(
     bodies: [],
     hubBodyId: null,
     onHubBodySelect: noop,
-    summary: {
-      legs: [],
-      totalDistanceLY: 0,
-      totalEnergyCost: 0,
-      totalDurationSeconds: 0,
-      canAfford: true,
-      energyShortfall: 0,
-    },
+    summary: view.summary,
     onContinueRoute: noop,
     onGoToDestination: noop,
-    onEditModeNodeTap: noop,
-    onRemoveStopAtIndex: noop,
-    onClearRoute: noop,
-    routeError: null,
+    onEditModeNodeTap: view.onEditModeNodeTap,
+    onRemoveStopAtIndex: view.onRemoveStopAtIndex,
+    onClearRoute: view.onClearRoute,
+    onSaveCourse: view.onSaveCourse,
+    routeError: view.routeError,
     isCurrentSystemScanned: true,
     onScanSystem: noop,
   };
@@ -142,7 +136,7 @@ export function renderStarTravel(
       fromName={fromName}
       toName={toName}
       energyCost={hop.energyCost}
-      legsRemaining={Math.max(0, state.activeRoute.length - 1)}
+      legsRemaining={state.activeRoute.length}
       arrivesIn={warp.arrivesIn}
       arrivalClock={warp.arrivalClock}
       progress={warp.progress}
@@ -156,14 +150,12 @@ export function renderStarTravel(
     showWipFeatures,
     onToggleShowWipFeatures,
     <StarTravelActionDock
-      fromName={fromName}
       onTimeSkip={(comboTier) =>
         view.dispatch({
           type: 'TIME_SKIP_CLICK',
           payload: { comboTier, destinationHasSpaceport },
         })
       }
-      onCancelHop={() => view.dispatch({ type: 'CANCEL_HOP' })}
     />,
     view.dispatch
   );

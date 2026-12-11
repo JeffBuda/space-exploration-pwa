@@ -10,7 +10,7 @@ import { lookup } from '@/lib/records';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { traitsOf } from '@/engine/phaseTraits';
 import type { RouteSummary } from '@/engine/mapTypes';
-import { computeRouteSummary, findShortestPath } from '@/engine/routeEngine';
+import { computeRouteSummary, findShortestPath, routeAnchorId } from '@/engine/routeEngine';
 import { formatDuration } from '@/lib/game';
 import { buildKnownMapView } from '@/lib/knownMap';
 import {
@@ -24,9 +24,6 @@ import {
 import type { CopilotPlan, CopilotReply, RouteCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
 import { formatHudEnergy } from './hudTitle';
-
-/** Route slot the Co-Pilot's `save route` writes to. */
-const COPILOT_ROUTE_SLOT = 'copilot';
 
 /** Route summary over the known (fog-of-war filtered) map, as the Nav tab shows it. */
 export function routeSummaryOf(state: GameState): RouteSummary {
@@ -85,7 +82,7 @@ function planSelect(state: GameState, systemId: string): CopilotPlan {
   if (state.activeRoute.includes(systemId)) {
     return blockedPlan(intent, `${name} is already on your route.`);
   }
-  const tailId = state.activeRoute.at(-1) ?? state.currentLocationId;
+  const tailId = state.activeRoute.at(-1) ?? routeAnchorId(state);
   const path = findShortestPath(buildKnownMapView(state).edges, tailId, systemId);
   if (!path) {
     return blockedPlan(
@@ -140,7 +137,7 @@ function planSaveRoute(state: GameState): CopilotPlan {
   return actionPlan(
     state,
     `Save the current route (${stops})`,
-    [{ type: 'SAVE_ROUTE_SLOT', payload: { slotId: COPILOT_ROUTE_SLOT } }],
+    [{ type: 'SAVE_ROUTE_SLOT' }],
     (next) => describeRoute(next, `Route saved (${stops}).`)
   );
 }

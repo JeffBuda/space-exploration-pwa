@@ -17,6 +17,8 @@ import { createInitialGameState, type GameState } from './gameStateMachine';
 const FUZZ_SEED = Number(process.env.FUZZ_SEED ?? 20261209);
 // Universe generation is the expensive part; fewer runs keep each test under
 // the per-test timeout, especially under v8 coverage instrumentation.
+// Alone these take about 20 s; under verify's parallel coverage run they exceed 120 s.
+const SLOW_TEST_TIMEOUT_MS = 300_000;
 const seedFcOptions = { numRuns: 80, seed: FUZZ_SEED } as const;
 
 function universeFingerprint(state: GameState): string {
@@ -35,16 +37,20 @@ function universeFingerprint(state: GameState): string {
 }
 
 describe('seed determinism', () => {
-  it('createInitialGameState is deterministic for the same seed', { timeout: 120_000 }, () => {
-    fc.assert(
-      fc.property(fc.string({ minLength: 1, maxLength: 32 }), (seed) => {
-        expect(createInitialGameState(seed)).toEqual(createInitialGameState(seed));
-      }),
-      seedFcOptions
-    );
-  });
+  it(
+    'createInitialGameState is deterministic for the same seed',
+    { timeout: SLOW_TEST_TIMEOUT_MS },
+    () => {
+      fc.assert(
+        fc.property(fc.string({ minLength: 1, maxLength: 32 }), (seed) => {
+          expect(createInitialGameState(seed)).toEqual(createInitialGameState(seed));
+        }),
+        seedFcOptions
+      );
+    }
+  );
 
-  it('most different seeds produce different universes', { timeout: 120_000 }, () => {
+  it('most different seeds produce different universes', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     fc.assert(
       fc.property(
         fc.array(fc.string({ minLength: 1, maxLength: 16 }), { minLength: 20, maxLength: 20 }),

@@ -1,5 +1,6 @@
 import { PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from '@/engine/constants';
 import { routeRisk, type RouteRisk } from '@/engine/laneIntel';
+import { canEngageWarp } from '@/engine/actionRules';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { formatDuration } from '@/lib/game';
@@ -46,6 +47,7 @@ export function buildRouteSheetView(
       : null,
     safety: routeSafety(risk),
     stakes: stakesOf(risk),
+    warpAvailable: canEngageWarp(state.gamePhase),
     blockedReason: summary.canAfford
       ? null
       : `Need ${formatEnergyNeeded(summary.energyShortfall)} more EN`,

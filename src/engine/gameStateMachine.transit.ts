@@ -9,7 +9,8 @@ import { PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
 import { skipSecondsForTier } from './tapCombo';
 import { beginForTrigger, enterLander, failActiveMinigame } from './gameStateMachine.minigames';
 import { applyArrivalDiscovery } from './starMapDiscovery';
-import { advanceRouteAfterArrival } from './routeEngine';
+import { legsDoneAfterArrival } from './routeEngine';
+import { autoLoadSavedCourse } from './savedCourse';
 import { isMultiHopRouteCompletion, recordArrivalMilestones } from './milestoneTracker';
 import { advanceMiningTime } from './mining';
 import { computePirateToll, isAmbushPending } from './pirates';
@@ -39,13 +40,13 @@ export function applyTick(
   if (remaining > 0) {
     return { ...state, activeHop: { ...hop, remainingSeconds: remaining }, milestones };
   }
-  return learnHopCompleted(
+  const arrived = learnHopCompleted(
     {
       ...state,
       currentLocationId: hop.toNodeId,
       lastSpaceportSystemId: hasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
       ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
-      ...advanceRouteAfterArrival(state.activeRoute, state.routeLegsDone),
+      routeLegsDone: legsDoneAfterArrival(state.activeRoute, state.routeLegsDone),
       activeHop: null,
       ambushTriggeredThisLeg: false,
       gamePhase: hasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
@@ -57,6 +58,7 @@ export function applyTick(
     },
     hop
   );
+  return autoLoadSavedCourse(arrived);
 }
 
 /**
@@ -149,23 +151,6 @@ export function handleTimeSkipClick(
     : advanceContractsBySeconds(advanceProbesBySeconds(next, skip), skip);
 }
 
-export function handleCancelHop(state: GameState): GameState {
-  const hop = state.activeHop;
-  if (!hop) return state;
-  // Emergency drop always returns to the origin (never the target). Leg energy
-  // is kept (spent), the route is cleared.
-  return {
-    ...state,
-    currentLocationId: hop.fromNodeId,
-    ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.fromNodeId),
-    activeRoute: [],
-    activeHop: null,
-    ambushTriggeredThisLeg: false,
-    minigames: { ...state.minigames, active: null },
-    gamePhase: 'STAR_SYSTEM_HUB',
-  };
-}
-
 export function handleTriggerPirateAmbush(env: EngineEnv, state: GameState): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
@@ -226,16 +211,16 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
     };
   }
   if (hop.remainingSeconds <= 0) {
-    return {
+    return autoLoadSavedCourse({
       ...next,
       currentLocationId: hop.toNodeId,
       lastSpaceportSystemId: destinationHasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
       ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
-      ...advanceRouteAfterArrival(state.activeRoute, state.routeLegsDone),
+      routeLegsDone: legsDoneAfterArrival(state.activeRoute, state.routeLegsDone),
       activeHop: null,
       ambushTriggeredThisLeg: false,
       gamePhase: destinationHasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
-    };
+    });
   }
   return { ...next, gamePhase: 'IN_TRANSIT' };
 }

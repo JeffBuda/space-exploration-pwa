@@ -165,7 +165,7 @@ Claims below are about well-known, general patterns.
 | **Map**         | ≈ 35 % of the height; nodes are identical dotted rings; labels are mono 9 px; edge text `4.6 LY · 5m` is 9 px; no hazard, port, or Codex signal; no pirate lanes.                                                         |
 | **Reward**      | Mining a first-time element gives no reveal; the Codex is a 9 px grid.                                                                                                                                                    |
 | **Waiting**     | Warp = a large monospaced `2 minutes, 57 seconds` on an empty screen; scanning/mining = a thin bar.                                                                                                                       |
-| **Risk**        | Ambush screen is 10–11 px text and a thin bar; stakes (what is taken) are not stated; the loss screen shows `Thrust Damage −0 EN`; **Cancel Hop (Emergency Drop)** is a red full-width button directly under _Go Faster_. |
+| **Risk**        | Ambush screen is 10–11 px text and a thin bar; stakes (what is taken) are not stated; the loss screen shows `Thrust Damage −0 EN`.                                                                                        |
 | **Market**      | A select-style control plus a stray boxed chevron, `Bid`/`Ask` as tiny chips, the Probe Bay shop repeated underneath, no search/filter, no "do I need this?".                                                             |
 | **Spaceport**   | The Probe Bay shop occupies the first fold; Market/Job Board sit below it (the last button is partially clipped).                                                                                                         |
 | **Copy**        | `Space Port` vs `Spaceport`; `Set Route` actually launches the warp; `Need 6.976113333333341 EN`.                                                                                                                         |
@@ -199,7 +199,7 @@ Small things that make a polished game feel unfinished. Full register in [Append
 
 - Format all energy/credit numbers through one helper (`Need 7 EN`, never a float; hide `−0`).
 - One name: **Spaceport**. `Set Route` → **Engage warp**. `Accelerate Extraction` → **Tap to accelerate**.
-- Put **Emergency drop** behind a confirm and demote it (ghost, not full-width red). Put **New run** behind a confirm.
+- Put **New run** behind a confirm.
 - HUD title: never truncate (shorten the phase name, or put the sub-state on the second line).
 - Fix `DropdownAndMenu` (stray chevron button) and `ModalSheet` alert (renders the icon name `AlertTriangle` as text).
 - Fix the critical `aria-valid-attr-value` and make scrollable regions keyboard-focusable.
@@ -254,7 +254,7 @@ Small things that make a polished game feel unfinished. Full register in [Append
 
 **Recommendation.**
 
-- **Warp / travel:** `Arrives in 2:57` _and_ the clock time, a lane progress track (origin → ship → destination), "While you wait" cards (the contract it serves, destination hints, optional **Notify on arrival**), a primary **Tap to go faster**, and **Emergency drop…** as a ghost action that opens a confirm sheet explaining the cost.
+- **Warp / travel:** `Arrives in 2:57` _and_ the clock time, a lane progress track (origin → ship → destination), "While you wait" cards (the contract it serves, destination hints, optional **Notify on arrival**), a primary **Tap to go faster**.
 - **While you were away:** a bottom-sheet report — what finished (arrived, mined), what you gained (energy +37), what is waiting (contract ready to deliver, +228 CR) and what was lost (expired supply contract, −57 CR deposit) — ending with the best next action.
 
 **Inspiration.** Pocket Planes flight timers; Egg Inc./Cookie Clicker away summaries.
@@ -483,7 +483,6 @@ Severity: **H** breaks trust/accessibility, **M** noticeable, **L** polish. "(ve
 | 5   | `ModalSheet` alert story | Icon rendered as the text `AlertTriangle`; an empty bordered button with `×`                                                                                                      | M   | Render the icon component; label the button |
 | 6   | Copy                     | `Space Port` / `Spaceport`                                                                                                                                                        | L   | One name                                    |
 | 7   | Route                    | `Set Route` launches the warp                                                                                                                                                     | M   | `Engage warp`                               |
-| 8   | Warp                     | `Cancel Hop (Emergency Drop)` full-width red beside the primary, no confirmation observed                                                                                         | H   | Ghost action + confirm sheet                |
 | 9   | Victory                  | `Start New Run` is a red, un-confirmed destructive action (verify)                                                                                                                | M   | Confirm; relabel `New galaxy…`              |
 | 10  | Tab bar                  | 7 tabs; `Game` and `Debug` in the primary bar; labels 11 px                                                                                                                       | M   | 5 tabs (A3)                                 |
 | 11  | Micro-copy               | Mono 9–10 px: `Combo: 0x · Per tap: 1 unit`, `[FRONTIER]`, edge labels                                                                                                            | M   | Type floor (A2)                             |

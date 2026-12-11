@@ -186,34 +186,52 @@ describe('NavTab', () => {
     expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
   });
 
-  it('has no Save Route / Load Route buttons', () => {
-    renderNav();
-    expect(screen.queryByRole('button', { name: /Save Route/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Load Route/ })).not.toBeInTheDocument();
-  });
-
-  it('Engage warp engages the route and Clear clears it', async () => {
-    const onEngageWarp = vi.fn();
+  it('Set course stores the planned course and Clear empties it', async () => {
+    const onSaveCourse = vi.fn();
     const onClearRoute = vi.fn();
-    renderNav({ onEngageWarp, onClearRoute });
-    await userEvent.click(screen.getByRole('button', { name: 'Engage warp' }));
+    renderNav({ onSaveCourse, onClearRoute });
+    await userEvent.click(screen.getByRole('button', { name: 'Set course' }));
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
-    expect(onEngageWarp).toHaveBeenCalledTimes(1);
+    expect(onSaveCourse).toHaveBeenCalledTimes(1);
     expect(onClearRoute).toHaveBeenCalledTimes(1);
   });
 
-  it('disables Engage warp and Clear when no route is plotted', () => {
+  it('Begin Transit executes the planned course', async () => {
+    const onEngageWarp = vi.fn();
+    renderNav({ onEngageWarp });
+    await userEvent.click(screen.getByRole('button', { name: 'Begin Transit' }));
+    expect(onEngageWarp).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables Set course, Clear and Begin Transit when no course is plotted', () => {
     renderNav({
       activeRoute: [],
       summary: { ...SUMMARY, legs: [], totalEnergyCost: 0, totalDurationSeconds: 0 },
     });
-    expect(screen.getByRole('button', { name: 'Engage warp' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Set course' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Begin Transit' })).toBeDisabled();
   });
 
-  it('disables Engage warp and explains the shortfall when the route is unaffordable', () => {
+  it('keeps Set course and Clear live for a stored course whose legs do not resolve', async () => {
+    const onClearRoute = vi.fn();
+    renderNav({ activeRoute: ['zzz'], summary: { ...SUMMARY, legs: [] }, onClearRoute });
+    expect(screen.getByRole('button', { name: 'Set course' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Begin Transit' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(onClearRoute).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the chart actions but omits Begin Transit where warp is not allowed (orbit, underway)', () => {
+    renderNav({ warpAvailable: false });
+    expect(screen.getByRole('button', { name: 'Set course' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
+  });
+
+  it('disables Begin Transit and explains the shortfall when the route is unaffordable', () => {
     renderNav({ summary: { ...SUMMARY, canAfford: false, energyShortfall: 2.4000000000000004 } });
-    expect(screen.getByRole('button', { name: 'Engage warp' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Begin Transit' })).toBeDisabled();
     const hint = screen.getByText(/Insufficient Energy \(Need 3 EN/);
     expect(hint).toBeInTheDocument();
     expect(hint.textContent).not.toMatch(/\d+\.\d{2,}/);
@@ -234,21 +252,49 @@ describe('NavTab', () => {
     const scroll = screen.getByTestId('nav-scroll-area');
     expect(scroll.contains(dock)).toBe(false);
     expect(dock).toContainElement(screen.getByRole('button', { name: 'Scan System (5 EN)' }));
-    // Nothing to clear or fly yet: no disabled Clear / Engage warp clutter next to the Scan CTA.
-    expect(screen.queryByRole('button', { name: 'Engage warp' })).not.toBeInTheDocument();
+    // Nothing to set, clear or fly yet: no disabled course clutter next to the Scan CTA.
+    expect(screen.queryByRole('button', { name: 'Set course' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
   });
 
-  it('keeps Scan primary and demotes Engage warp when a route is plotted from an unscanned system', () => {
+  it('keeps Scan primary and demotes Begin Transit when a route is plotted from an unscanned system', () => {
     renderNav({ isCurrentSystemScanned: false });
     const dock = screen.getByTestId('route-action-dock');
     expect(dock).toContainElement(screen.getByRole('button', { name: 'Scan System (5 EN)' }));
-    expect(dock).toContainElement(screen.getByRole('button', { name: 'Engage warp' }));
-    expect(screen.getByRole('button', { name: 'Engage warp' }).className).not.toMatch(/bg-primary/);
+    expect(dock).toContainElement(screen.getByRole('button', { name: 'Begin Transit' }));
+    expect(screen.getByRole('button', { name: 'Begin Transit' }).className).not.toMatch(
+      /bg-primary/
+    );
   });
 
   it('explains why Scan is disabled when energy is short', () => {
     renderNav({ activeRoute: [], isCurrentSystemScanned: false, currentEnergy: 4 });
     expect(screen.getByText(/Not enough energy to scan/)).toBeInTheDocument();
+  });
+
+  it('shows the locked destination as the origin while underway, with no origin scan note', () => {
+    renderNav({
+      currentLocationId: 'sol',
+      routeAnchorId: 'aaa',
+      activeRoute: [],
+      activeTransit: { fromNodeId: 'sol', toNodeId: 'aaa', progressRatio: 0.5 },
+      isCurrentSystemScanned: false,
+      summary: { ...SUMMARY, legs: [] },
+    });
+    expect(screen.getByText('Origin').parentElement).toHaveTextContent('AAA');
+    expect(screen.getByText(/Tap a system connected to AAA/)).toBeInTheDocument();
+    expect(screen.queryByText(/Outgoing routes from/)).not.toBeInTheDocument();
+  });
+
+  it('shows the current system as the origin while parked and notes when it is uncharted', () => {
+    renderNav({
+      activeRoute: [],
+      isCurrentSystemScanned: false,
+      summary: { ...SUMMARY, legs: [] },
+    });
+    expect(screen.getByText('Origin').parentElement).toHaveTextContent('SOL');
+    expect(screen.getByText(/Tap a system connected to SOL/)).toBeInTheDocument();
+    expect(screen.getByText(/Outgoing routes from SOL are uncharted/)).toBeInTheDocument();
   });
 });

@@ -85,9 +85,9 @@ describe('INTENT_LEDGER classification', () => {
     expect(INTENT_LEDGER.ADVANCE_MINING).toBe('internal');
   });
 
-  it('classifies all 50 actions', () => {
+  it('classifies all 49 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(50);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(49);
   });
 });
 
@@ -101,7 +101,6 @@ describe('INTENT_LEDGER entries', () => {
     const ids = {
       bodyId: 'sys-004',
       nodeId: 'sys-004',
-      slotId: 'slot-001',
       frontierNodeId: 'sys-009',
     };
     for (const { key, intent } of ledgerIntents()) {
@@ -122,7 +121,6 @@ describe('INTENT_LEDGER entries', () => {
     expect(intentOf('ENGAGE_WARP').risk).toBe('spend');
     expect(intentOf('LAUNCH_PROBE').risk).toBe('spend');
     expect(intentOf('EXECUTE_TRADE').risk).toBe('spend');
-    expect(intentOf('CANCEL_HOP').risk).toBe('risky');
     expect(intentOf('RESET_NEW_RUN').risk).toBe('risky');
     expect(intentOf('MINIGAME_ASSIST').risk).toBe('risky');
   });
@@ -157,7 +155,7 @@ describe('phase guards', () => {
     const free: GamePhase[] = ['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME'];
     expect(phasesWhereLegal('PLOT_ROUTE_NODE')).toEqual(free);
     expect(phasesWhereLegal('TAP_ROUTE_NODE')).toEqual(free);
-    expect(phasesWhereLegal('LOAD_ROUTE_SLOT')).toEqual(free);
+    expect(phasesWhereLegal('LOAD_ROUTE_SLOT', { savedCourse: ['alpha'] })).toEqual(free);
     expect(phasesWhereLegal('CHART_FRONTIER_EDGE')).toEqual(free);
     expect(phasesWhereLegal('SCAN_CURRENT_SYSTEM')).toEqual(free);
     expect(phasesWhereLegal('CLEAR_ROUTE', { activeRoute: ['alpha'] })).toEqual(free);
@@ -204,12 +202,6 @@ describe('phase guards', () => {
     expect(intentOf('COMPLETE_CONTRACT').legal(baseObservation())).toBe(false);
     expect(intentOf('DISMISS_EXPIRED_CONTRACT_NOTICE').legal(baseObservation())).toBe(false);
     expect(intentOf('DISMISS_PROBE_NOTICE').legal(baseObservation())).toBe(false);
-    const hopping = baseObservation({
-      gamePhase: 'IN_TRANSIT',
-      activeHop: { fromNodeId: 'a', toNodeId: 'b', remainingSeconds: 5, energyCost: 3 },
-    });
-    expect(intentOf('CANCEL_HOP').legal(hopping)).toBe(true);
-    expect(intentOf('CANCEL_HOP').legal({ ...hopping, activeHop: null })).toBe(false);
   });
 
   it('gates landing on the scan, the countdown, and the selected body', () => {
@@ -317,12 +309,17 @@ describe('plans use observed facts, not caller numbers', () => {
     expect(chart.plan(baseObservation(), { frontierNodeId: 'hidden' })).toEqual([]);
   });
 
-  it('route slots need a slot id', () => {
-    expect(intentOf('SAVE_ROUTE_SLOT').plan(baseObservation(), { slotId: 'a' })).toEqual([
-      { type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'a' } },
+  it('route save and load act on the one saved course', () => {
+    expect(intentOf('SAVE_ROUTE_SLOT').plan(baseObservation(), {})).toEqual([
+      { type: 'SAVE_ROUTE_SLOT' },
     ]);
-    expect(intentOf('LOAD_ROUTE_SLOT').plan(baseObservation(), {})).toEqual([]);
-    expect(intentOf('LOAD_ROUTE_SLOT').plan(baseObservation(), { slotId: 'a' })).toHaveLength(1);
+    expect(intentOf('LOAD_ROUTE_SLOT').plan(baseObservation(), {})).toEqual([
+      { type: 'LOAD_ROUTE_SLOT' },
+    ]);
+    expect(intentOf('LOAD_ROUTE_SLOT').legal(baseObservation())).toBe(false);
+    expect(intentOf('LOAD_ROUTE_SLOT').legal(baseObservation({ savedCourse: ['alpha'] }))).toBe(
+      true
+    );
   });
 
   it('probe intents need a tier the ship owns and a real direction', () => {

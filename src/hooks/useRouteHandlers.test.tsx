@@ -16,6 +16,7 @@ vi.mock('@/lib/knownMap', () => ({
 vi.mock('@/engine/routeEngine', () => ({
   buildAnchoredChain: vi.fn(),
   removeRouteStopAtIndex: vi.fn(),
+  routeAnchorId: (state: { currentLocationId: string }) => state.currentLocationId,
 }));
 
 import { planEditModeTap } from '@/lib/knownMap';
@@ -428,6 +429,27 @@ describe('useRouteHandlers', () => {
 
     expect(mockSetRouteError).toHaveBeenCalledWith(null);
     expect(mockDispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('handleSaveCourse dispatches SAVE_ROUTE_SLOT for the saved course', () => {
+    const mockDispatch = vi.fn();
+
+    const { result } = renderHook(() =>
+      useRouteHandlers({
+        state: createMockState(),
+        dispatch: mockDispatch,
+        mapNodes: createMockMapNodes(),
+        _mapEdges: [],
+        setRouteError: vi.fn(),
+        summary: createMockSummary(),
+      })
+    );
+
+    act(() => {
+      result.current.handleSaveCourse();
+    });
+
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'SAVE_ROUTE_SLOT' });
   });
 
   it('destinationHasSpaceport is true when active hop destination has spaceport', () => {

@@ -5,14 +5,14 @@
  */
 import { lookup } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
-import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
+import { GAME_CONSTANTS, SAVED_COURSE_SLOT_ID, TOTAL_CODEX_ELEMENTS } from './constants';
 import { getElementBySymbol } from '@/lib/game';
 import {
   DISCOVERY_CONSTANTS,
   getKnownUniverseSubgraph,
   revealAdjacentOnSystemScan,
 } from './starMapDiscovery';
-import { isValidAnchoredRoute, sanitizeAnchoredRoute, selectNodeInEditMode } from './routeEngine';
+import { isValidAnchoredRoute, routeAnchorId, selectNodeInEditMode } from './routeEngine';
 import { bumpMilestone } from './milestoneTracker';
 import { recordDiscovery } from './discovery';
 
@@ -140,7 +140,7 @@ export function handlePlotRouteNode(state: GameState, action: GameAction): GameS
   );
   if (!hasNode(knownNodes, nodeId)) return state;
   const next = [...state.activeRoute, nodeId];
-  if (!isValidAnchoredRoute(state.currentLocationId, next, knownEdges)) return state;
+  if (!isValidAnchoredRoute(routeAnchorId(state), next, knownEdges)) return state;
   return { ...state, activeRoute: next };
 }
 
@@ -158,9 +158,12 @@ export function handleTapRouteNode(state: GameState, action: GameAction): GameSt
     state.scannedSystemIds,
     state.probeChartedEdgeIds
   );
-  if (nodeId !== state.currentLocationId && !hasNode(knownNodes, nodeId)) return state;
+  // The destination of the leg in flight is fixed: no tap can alter it.
+  if (nodeId === state.activeHop?.toNodeId) return state;
+  const anchor = routeAnchorId(state);
+  if (nodeId !== anchor && !hasNode(knownNodes, nodeId)) return state;
   const result = selectNodeInEditMode({
-    currentLocationId: state.currentLocationId,
+    currentLocationId: anchor,
     activeRoute: state.activeRoute,
     tappedNodeId: nodeId,
     nodes: { ...knownNodes },
@@ -173,37 +176,12 @@ export function handleClearRoute(state: GameState): GameState {
   return { ...state, activeRoute: [] };
 }
 
-export function handleSaveRouteSlot(state: GameState, action: GameAction): GameState {
+export function handleSaveRouteSlot(state: GameState): GameState {
+  if (state.activeRoute.length === 0) return state;
   return {
     ...state,
-    routeSlots: {
-      ...state.routeSlots,
-      [(action as { payload: { slotId: string } }).payload.slotId]: state.activeRoute,
-    },
+    routeSlots: { ...state.routeSlots, [SAVED_COURSE_SLOT_ID]: state.activeRoute },
   };
-}
-
-export function handleLoadRouteSlot(state: GameState, action: GameAction): GameState {
-  const slot = lookup(state.routeSlots, (action as { payload: { slotId: string } }).payload.slotId);
-  if (!slot) return state;
-  const { knownEdges } = getKnownUniverseSubgraph(
-    state.universeNodes,
-    state.universeEdges,
-    state.revealedNodeIds,
-    state.scannedSystemIds,
-    state.probeChartedEdgeIds
-  );
-  // Auto-reverse when the ship is already at the saved route's destination so
-  // loading the slot heads back the way it came.
-  let route: readonly string[] = slot;
-  if (route.length > 0 && state.currentLocationId === route[route.length - 1]) {
-    route = route.reduceRight<string[]>((acc, id) => [...acc, id], []);
-  }
-  // Drop a leading stop equal to the current system, then require the whole
-  // chain to be contiguous over known hyperlanes (this also rejects unrevealed stops).
-  const stops = sanitizeAnchoredRoute(state.currentLocationId, route);
-  if (!isValidAnchoredRoute(state.currentLocationId, stops, knownEdges)) return state;
-  return { ...state, activeRoute: stops };
 }
 
 /**

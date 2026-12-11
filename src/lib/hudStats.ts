@@ -65,9 +65,11 @@ export interface HudStats {
 
 function resolveRouteLeg(state: HudStatsState): HudStats['routeLeg'] {
   const done = state.routeLegsDone ?? 0;
-  const underway = state.activeHop !== null || done > 0;
-  if (!underway || state.activeRoute.length === 0) return undefined;
-  return { current: done + 1, total: done + state.activeRoute.length };
+  const inFlight = state.activeHop === null ? 0 : 1;
+  const legs = inFlight + state.activeRoute.length;
+  const underway = inFlight === 1 || done > 0;
+  if (!underway || legs === 0) return undefined;
+  return { current: done + 1, total: done + legs };
 }
 
 function systemName(state: HudStatsState, systemId: string): string {
@@ -75,11 +77,12 @@ function systemName(state: HudStatsState, systemId: string): string {
 }
 
 function resolveRouteSynopsis(state: HudStatsState): HudStats['routeSynopsis'] {
-  const destinationId = state.activeRoute.at(-1);
+  const inFlightId = state.activeHop?.toNodeId;
+  const destinationId = state.activeRoute.at(-1) ?? inFlightId;
   if (destinationId === undefined) return undefined;
   return {
     fromName: systemName(state, state.currentLocationId),
-    stops: state.activeRoute.length,
+    stops: state.activeRoute.length + (inFlightId === undefined ? 0 : 1),
     destinationName: systemName(state, destinationId),
   };
 }

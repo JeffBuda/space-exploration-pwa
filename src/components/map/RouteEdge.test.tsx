@@ -133,7 +133,7 @@ describe('RouteEdgeLayer', () => {
           edges={EDGES}
           nodes={NODES}
           piratedEdgeIds={['b--c']}
-          currentLocationId="a"
+          routeAnchorId="a"
           activeRoute={[]}
           showLabels={false}
         />

@@ -109,7 +109,7 @@ describe('confirming', () => {
 
   it('re-plans on confirm and refuses a proposal that went stale', () => {
     const session = proposed('select kepler');
-    const stale = buildCopilotState({ gamePhase: 'IN_TRANSIT' });
+    const stale = buildCopilotState({ gamePhase: 'PIRATE_LOSS' });
     const step = send(session, 'yes', stale);
     expect(step.actions).toEqual([]);
     expect(step.session.messages[1].confirmation).toBe('blocked');

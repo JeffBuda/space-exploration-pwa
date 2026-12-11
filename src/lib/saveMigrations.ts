@@ -264,6 +264,14 @@ export function withProbeDefaults(state: unknown): unknown {
   };
 }
 
+/** Saves from before departure moved the destination out of the saved course kept it as the first stop. */
+export function withDepartedDestination(state: unknown): unknown {
+  if (!isRecord(state) || !isRecord(state.activeHop)) return state;
+  const route = state.activeRoute;
+  if (!Array.isArray(route) || route[0] !== state.activeHop.toNodeId) return state;
+  return { ...state, activeRoute: route.slice(1) };
+}
+
 /** Runs after `withPirateDefaults` repaired the block, so every override is a whole number of a known game. */
 export function isValidDebugState(value: unknown, kinds: KnownKinds): boolean {
   if (!isRecord(value) || typeof value.tuned !== 'boolean' || !isRecord(value.minigameTuning)) {

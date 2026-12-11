@@ -4,10 +4,6 @@ import { seedGameRun } from './helpers/seedIndexedDb';
 import { buildSeedState, getSafeSolBody, getFirstNeighborId } from './helpers/universe';
 import { getElementBySymbol } from '../../src/lib/game';
 
-async function tap(page: Page, locator: Locator): Promise<void> {
-  await locator.dispatchEvent('click');
-}
-
 function attachErrorTracking(page: Page): { pageErrors: string[]; consoleErrors: string[] } {
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
@@ -265,78 +261,5 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
     // Verify mining screen is still active (not crashed)
     await expect(page.getByText('Element to Mine')).toBeVisible();
     assertQuiet(pageErrors, consoleErrors, 'visibilitychange mid-mining');
-  });
-});
-
-test.describe('Chaos & Stress — Emergency Drop Cancel Mid-Warp', () => {
-  let pageErrors: string[];
-  let consoleErrors: string[];
-
-  test.beforeEach(({ page }) => {
-    const tracked = attachErrorTracking(page);
-    pageErrors = tracked.pageErrors;
-    consoleErrors = tracked.consoleErrors;
-  });
-
-  test('immediate cancel hop mid-warp returns to origin with energy spent (not refunded)', async ({
-    page,
-  }) => {
-    const n1 = getFirstNeighborId();
-    const seed = buildSeedState({
-      gamePhase: 'IN_TRANSIT',
-      credits: 500,
-      currentEnergy: 95, // Already spent 5 EN on leg
-      maxEnergy: 100,
-      cargo: { Fe: 10 },
-      discoveredElementIds: [26],
-      endlessMode: false,
-      currentLocationId: 'sol',
-      lastSpaceportSystemId: 'sol',
-      activeRoute: [n1],
-      activeHop: {
-        fromNodeId: 'sol',
-        toNodeId: n1,
-        remainingSeconds: 300,
-        energyCost: 5,
-      },
-      selectedBodyId: null,
-      scannedBodyIds: [],
-      miningElement: null,
-      ambushTriggeredThisLeg: false,
-      routeSlots: {},
-      systemMenuOpen: false,
-      debugConsoleOpen: false,
-    });
-    await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
-
-    // Verify we're in IN_TRANSIT with warp progress
-    await expect(page.getByText('Warp progress')).toBeVisible();
-
-    // Immediately trigger Emergency drop (confirmed)
-    await tap(page, page.getByRole('button', { name: 'Emergency drop…' }));
-    await tap(page, page.getByRole('button', { name: 'Drop out', exact: true }));
-
-    // Should return to STAR_SYSTEM_HUB at origin (sol)
-    await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible({
-      timeout: 5000,
-    });
-    await expect(page.getByText('Star System Hub')).toBeVisible();
-
-    // Energy bounds: 0 <= currentEnergy <= maxEnergy
-    // Energy spent on first leg (5 EN) should NOT be refunded
-    const energy = await hudNumber(page, 'hud-energy');
-    expect(energy).toBeGreaterThanOrEqual(0);
-    expect(energy).toBeLessThanOrEqual(100);
-    // Should be 95 (100 - 5 spent on warp, not refunded)
-    expect(energy).toBe(95);
-
-    // Cargo should be preserved
-    await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
-    await page.getByRole('tab', { name: 'Hold', exact: true }).click();
-    const drawer = page.locator('[data-testid="bottom-drawer"]');
-    await expect(drawer.getByText('Fe')).toBeVisible();
-    await expect(drawer.getByText('10')).toBeVisible();
-
-    assertQuiet(pageErrors, consoleErrors, 'emergency drop cancel mid-warp');
   });
 });

@@ -118,12 +118,6 @@ describe('learning from ambushes and flights', () => {
     expect(arrived.knownPirateEdgeIds).toEqual([]);
   });
 
-  it('a cancelled hop teaches nothing', () => {
-    const cancelled = gameReducer(inTransit('b', 'c'), { type: 'CANCEL_HOP' });
-    expect(cancelled.knownClearEdgeIds).toEqual([]);
-    expect(cancelled.knownPirateEdgeIds).toEqual([]);
-  });
-
   it('an offline arrival on a clear lane is learned; on a pirated lane it teaches nothing', () => {
     const resolve = (from: string, to: string) =>
       resolveOfflineProgression(inTransit(from, to, 30), 120_000, 1_000).state;
