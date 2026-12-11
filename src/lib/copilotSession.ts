@@ -29,6 +29,7 @@ import { isLocalInfoCommand } from './copilotLocalInfoPlanner';
 import { isAnswerableNow, isImmediatelyAnsweredContract } from './copilotReadOnly';
 import { getCopilotActionPolicy } from './copilotActionPolicy';
 import { greetingReply, matchGreeting } from './copilotGreeting';
+import { confirmationModeStep, matchConfirmationRequest } from './copilotConfirmationMode';
 import { questionReply, speechActReply } from './copilotSpeechReplies';
 import {
   EMPTY_CONVERSATION_CONTEXT,
@@ -65,6 +66,7 @@ export const EMPTY_COPILOT_SESSION: CopilotSession = {
   messages: [],
   pending: null,
   context: EMPTY_CONVERSATION_CONTEXT,
+  confirmations: true,
 };
 
 export type { CopilotStep };
@@ -166,6 +168,9 @@ export function submitCopilotInput(
     return idle(say(asked, greetingReply(greeting) + reminder(asked), state, nowMs));
   }
 
+  const request = matchConfirmationRequest(input);
+  if (request) return confirmationModeStep(session, input, request, state, nowMs);
+
   if (session.pending === null && isCancelOfOpenChoice(input, session, state)) {
     const asked = append(
       withoutOptions(session),
@@ -176,7 +181,18 @@ export function submitCopilotInput(
     return idle(say(asked, 'Cancelled.', state, nowMs));
   }
 
-  return referenceStep(session, input, state, nowMs, advisor);
+  return autoConfirmed(session, referenceStep(session, input, state, nowMs, advisor), state, nowMs);
+}
+
+/** With confirmations off, a proposal the line just made runs at once instead of waiting. */
+function autoConfirmed(
+  before: CopilotSession,
+  step: CopilotStep,
+  state: GameState,
+  nowMs: number
+): CopilotStep {
+  const made = step.session.pending !== null && step.session.pending !== before.pending;
+  return before.confirmations || !made ? step : confirmPending(step.session, state, nowMs);
 }
 
 /** A "no" or "cancel" with an open list of options drops that list, as it drops a proposal. */
@@ -349,7 +365,7 @@ function parsedStep(
   if (command === null) {
     return idle(say(asked, (proposal.rejection ?? '') + reminder(asked), state, nowMs));
   }
-  const policy = getCopilotActionPolicy(proposal, state);
+  const policy = getCopilotActionPolicy(proposal, session.confirmations);
   if (policy === 'not-executable') {
     const blocked = failureText('blocked_by_game_state', proposal.rejection ?? '', state);
     return idle(say(asked, blocked + reminder(asked), state, nowMs));

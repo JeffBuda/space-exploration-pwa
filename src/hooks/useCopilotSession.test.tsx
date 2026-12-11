@@ -13,6 +13,15 @@ import { useCopilotSession } from './useCopilotSession';
 vi.mock('@/lib/logStorage', () => ({ copyTextToClipboard: vi.fn() }));
 vi.mock('@/lib/downloadFile', () => ({ downloadTextFile: vi.fn() }));
 
+const prefs = vi.hoisted(() => ({
+  readConfirmations: vi.fn<() => Promise<boolean>>(),
+  saveConfirmations: vi.fn<(enabled: boolean) => Promise<void>>(),
+}));
+vi.mock('@/lib/copilotPrefsStore', () => ({ createCopilotPrefsStore: () => prefs }));
+
+/** A plotted route: "clear route" is a change that still asks "Proceed?" (select no longer does). */
+const ROUTED = buildCopilotState({ activeRoute: ['kepler-186'] });
+
 const copyMock = vi.mocked(copyTextToClipboard);
 
 function setup(initial: GameState = buildCopilotState()) {
@@ -35,32 +44,41 @@ describe('useCopilotSession', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     copyMock.mockResolvedValue(true);
+    prefs.readConfirmations.mockResolvedValue(true);
+    prefs.saveConfirmations.mockResolvedValue(undefined);
   });
 
   it('starts empty, then holds a pending proposal without dispatching', () => {
-    const { result, dispatch } = setup();
+    const { result, dispatch } = setup(ROUTED);
     expect(result.current.messages).toEqual([]);
     expect(result.current.pendingMessageId).toBeNull();
-    act(() => result.current.onSend('select kepler'));
+    act(() => result.current.onSend('clear route'));
     expect(result.current.messages).toHaveLength(2);
     expect(result.current.pendingMessageId).toBe(1);
     expect(dispatch).not.toHaveBeenCalled();
   });
 
   it('dispatches the engine actions only after confirmation', () => {
+    const { result, dispatch } = setup(ROUTED);
+    act(() => result.current.onSend('clear route'));
+    act(() => result.current.onConfirm());
+    expect(dispatch.mock.calls.map(([action]) => action)).toEqual([{ type: 'CLEAR_ROUTE' }]);
+    expect(result.current.pendingMessageId).toBeNull();
+  });
+
+  it('dispatches a harmless order at once, with nothing to confirm', () => {
     const { result, dispatch } = setup();
     act(() => result.current.onSend('select tesla'));
-    act(() => result.current.onConfirm());
+    expect(result.current.pendingMessageId).toBeNull();
     expect(dispatch.mock.calls.map(([action]) => action)).toEqual([
       { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'kepler-186' } },
       { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'tesla' } },
     ]);
-    expect(result.current.pendingMessageId).toBeNull();
   });
 
   it('dispatches nothing when cancelled', () => {
-    const { result, dispatch } = setup();
-    act(() => result.current.onSend('select kepler'));
+    const { result, dispatch } = setup(ROUTED);
+    act(() => result.current.onSend('clear route'));
     act(() => result.current.onCancel());
     expect(dispatch).not.toHaveBeenCalled();
     expect(result.current.messages.at(-1)?.text).toBe('Cancelled.');
@@ -149,11 +167,49 @@ describe('useCopilotSession', () => {
   it('export --file downloads copilot-log-<seed>.txt', () => {
     const { result } = setup();
     act(() => result.current.onSend('export --file'));
-    act(() => result.current.onSend('yes'));
+    expect(result.current.pendingMessageId).toBeNull();
     expect(downloadTextFile).toHaveBeenCalledWith(
       'copilot-log-copilot-test.txt',
       expect.stringContaining('USER\n  export --file')
     );
     expect(copyMock).not.toHaveBeenCalled();
+  });
+
+  describe('the confirmation switch', () => {
+    it('is read from the chat settings on mount', async () => {
+      prefs.readConfirmations.mockResolvedValue(false);
+      const { result } = setup(ROUTED);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      act(() => result.current.onSend('clear route'));
+      expect(result.current.pendingMessageId).toBeNull();
+    });
+
+    it('is saved when the player turns it off, and again when on', async () => {
+      const { result } = setup(ROUTED);
+      act(() => result.current.onSend('disable confirmation'));
+      expect(prefs.saveConfirmations).toHaveBeenLastCalledWith(false);
+      act(() => result.current.onSend('enable confirmation'));
+      expect(prefs.saveConfirmations).toHaveBeenLastCalledWith(true);
+      await act(async () => {
+        await Promise.resolve();
+      });
+    });
+
+    it('is not saved when a line leaves it as it was', () => {
+      const { result } = setup(ROUTED);
+      act(() => result.current.onSend('status'));
+      expect(prefs.saveConfirmations).not.toHaveBeenCalled();
+    });
+
+    it('survives a new run, which clears the history', () => {
+      const { result, rerender } = setup(ROUTED);
+      act(() => result.current.onSend('disable confirmation'));
+      rerender({ state: { ...ROUTED, originalSeed: 'a-new-run' } });
+      expect(result.current.messages).toEqual([]);
+      act(() => result.current.onSend('clear route'));
+      expect(result.current.pendingMessageId).toBeNull();
+    });
   });
 });

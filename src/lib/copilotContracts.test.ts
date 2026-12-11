@@ -356,7 +356,7 @@ describe('accepting a contract', () => {
 });
 
 describe('completing a contract', () => {
-  it('turns in by index and awards bid plus deposit', () => {
+  it('turns in by index at once, and awards bid plus deposit', () => {
     const state = portState({
       gamePhase: 'STAR_SYSTEM_HUB',
       currentLocationId: 'kepler-186',
@@ -364,16 +364,11 @@ describe('completing a contract', () => {
       credits: 1000,
     });
     const step = send(EMPTY_COPILOT_SESSION, 'complete contract 1', state);
-    expect(step.session.pending?.command).toEqual({
-      kind: 'contract_complete',
-      contractId: 'test-contract-1',
-    });
-    expect(lastText(step.session)).toContain('+600 CR');
-    const confirmed = send(step.session, 'yes', state);
-    expect(confirmed.actions).toEqual([
+    expect(step.session.pending).toBeNull();
+    expect(step.actions).toEqual([
       { type: 'COMPLETE_CONTRACT', payload: { contractId: 'test-contract-1' } },
     ]);
-    const next = applyActions(state, confirmed.actions);
+    const next = applyActions(state, step.actions);
     expect(next.activeContracts).toEqual([]);
     expect(next.credits).toBe(1600);
   });
@@ -385,7 +380,8 @@ describe('completing a contract', () => {
       activeContracts: [activeContract()],
     });
     const step = send(EMPTY_COPILOT_SESSION, 'complete delivery', state);
-    expect(step.session.pending?.command).toMatchObject({ kind: 'contract_complete' });
+    expect(step.session.pending).toBeNull();
+    expect(step.actions).toMatchObject([{ type: 'COMPLETE_CONTRACT' }]);
   });
 
   it('deducts required element units from cargo on an element-supply turn-in', () => {
@@ -403,10 +399,9 @@ describe('completing a contract', () => {
       cargo: { Fe: 5 },
     });
     const step = send(EMPTY_COPILOT_SESSION, 'sell the Fe contract', state);
-    expect(step.session.pending?.command).toMatchObject({ kind: 'contract_complete' });
-    expect(lastText(step.session)).toContain('3 Fe');
-    const confirmed = send(step.session, 'yes', state);
-    expect(applyActions(state, confirmed.actions).cargo).toEqual({ Fe: 2 });
+    expect(step.session.pending).toBeNull();
+    expect(step.actions).toMatchObject([{ type: 'COMPLETE_CONTRACT' }]);
+    expect(applyActions(state, step.actions).cargo).toEqual({ Fe: 2 });
   });
 
   it('asks to clarify between two ready contracts, then completes the bare pick', () => {
@@ -422,10 +417,10 @@ describe('completing a contract', () => {
     expect(asked.session.pending).toBeNull();
     expect(lastText(asked.session)).toContain('matches several');
     const picked = send(asked.session, '2', state);
-    expect(picked.session.pending?.command).toEqual({
-      kind: 'contract_complete',
-      contractId: 'ready-2',
-    });
+    expect(picked.session.pending).toBeNull();
+    expect(picked.actions).toEqual([
+      { type: 'COMPLETE_CONTRACT', payload: { contractId: 'ready-2' } },
+    ]);
   });
 
   it('blocks at the wrong destination and when cargo units are missing', () => {

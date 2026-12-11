@@ -211,7 +211,7 @@ describe('status is read-only', () => {
       const proposal = parseCopilotCommand('status', state);
       expect(proposal).not.toBeNull();
       if (!proposal?.command) throw new Error('status should resolve to a command');
-      expect(getCopilotActionPolicy(proposal, state)).toBe('read-only');
+      expect(getCopilotActionPolicy(proposal)).toBe('read-only');
       const plan = planCopilotCommand(proposal.command, state);
       expect(plan.actions).toEqual([]);
       expect(plan.effect).toBeNull();

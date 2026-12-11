@@ -14,6 +14,9 @@ import {
 
 const NOW = Date.UTC(2026, 0, 2, 3, 4, 5);
 
+/** A plotted route: "clear route" is a change that still asks "Proceed?" (select no longer does). */
+const ROUTED = buildCopilotState({ activeRoute: ['kepler-186'] });
+
 function send(session: CopilotSession, text: string, state: GameState = buildCopilotState()) {
   return submitCopilotInput(session, text, state, NOW, () => 0);
 }
@@ -53,16 +56,22 @@ function stateWithTessera(): GameState {
 }
 
 describe('taking the player to a place, then confirming', () => {
-  it('"Yes." confirms the route proposal made by "Take me to"', () => {
-    const session = converse(['Take me to Kepler-186.']);
-    expect(session.pending?.command).toEqual({ kind: 'select', systemId: 'kepler-186' });
-    const step = send(session, 'Yes.');
+  it('"Take me to" plots the route at once, with nothing to confirm', () => {
+    const step = send(EMPTY_COPILOT_SESSION, 'Take me to Kepler-186.');
+    expect(step.session.pending).toBeNull();
     expect(step.actions).toEqual([{ type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'kepler-186' } }]);
   });
 
-  it('a later "Actually, go to …" replaces the earlier proposal', () => {
-    const session = converse(['Add Tesla to my route.', 'Actually, go to Kepler-186 instead.']);
-    expect(session.pending?.command).toEqual({ kind: 'select', systemId: 'kepler-186' });
+  it('"Yes." confirms the proposal made by "Clear my route"', () => {
+    const session = converse(['Clear my route.'], ROUTED);
+    expect(session.pending?.command).toEqual({ kind: 'clear_route' });
+    const step = send(session, 'Yes.', ROUTED);
+    expect(step.actions).toEqual([{ type: 'CLEAR_ROUTE' }]);
+  });
+
+  it('a later "Actually, save it instead" replaces the earlier proposal', () => {
+    const session = converse(['Clear my route.', 'Actually, save my route instead.'], ROUTED);
+    expect(session.pending?.command).toEqual({ kind: 'save_route' });
     expect(session.messages[1].confirmation).toBe('replaced');
   });
 });
@@ -152,10 +161,10 @@ describe('"it" and "there"', () => {
 
 describe('"that"', () => {
   it('"Do that." names the pending proposal but never confirms it', () => {
-    const session = converse(['Take me to Kepler-186.', 'Do that.']);
+    const session = converse(['Clear my route.', 'Do that.'], ROUTED);
     expect(lastCopilot(session).text).toContain('To run **');
-    expect(session.pending?.command).toEqual({ kind: 'select', systemId: 'kepler-186' });
-    expect(send(session, 'Do that.').actions).toEqual([]);
+    expect(session.pending?.command).toEqual({ kind: 'clear_route' });
+    expect(send(session, 'Do that.', ROUTED).actions).toEqual([]);
   });
 
   it('asks what "that" means when nothing is pending', () => {
@@ -173,9 +182,9 @@ describe('"again"', () => {
   });
 
   it('never repeats a change on its own', () => {
-    const session = converse(['Take me to Kepler-186.', 'Again.']);
+    const session = converse(['Clear my route.', 'Again.'], ROUTED);
     expect(lastCopilot(session).text).toContain("won't repeat a change");
-    expect(session.pending?.command).toEqual({ kind: 'select', systemId: 'kepler-186' });
+    expect(session.pending?.command).toEqual({ kind: 'clear_route' });
   });
 
   it('says there is nothing to repeat at the start of a session', () => {
@@ -194,7 +203,10 @@ describe('choosing from a list of matches', () => {
       'Tessera',
     ]);
     const picked = send(asked, 'The second one.', state);
-    expect(picked.session.pending?.command).toEqual({ kind: 'select', systemId: 'tessera' });
+    expect(picked.actions.at(-1)).toEqual({
+      type: 'PLOT_ROUTE_NODE',
+      payload: { nodeId: 'tessera' },
+    });
     expect(lastCopilot(picked.session).text).toContain('I took “the second one” to mean Tessera.');
   });
 
@@ -202,7 +214,7 @@ describe('choosing from a list of matches', () => {
     const state = stateWithTessera();
     const session = converse(['Take me to Te.', 'The second one.'], state);
     const other = send(session, 'The other one.', state);
-    expect(other.session.pending?.command).toEqual({ kind: 'select', systemId: 'tesla' });
+    expect(other.actions.at(-1)).toEqual({ type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'tesla' } });
   });
 
   it('"The second one." with no list asks which one is meant', () => {
@@ -228,7 +240,7 @@ describe('choosing from a list of matches', () => {
 
 describe('pending proposals keep working around references', () => {
   it('"Yes." still confirms after a clarifying question', () => {
-    const session = converse(['Take me to Kepler-186.', 'Do that.', 'Yes.']);
+    const session = converse(['Clear my route.', 'Do that.', 'Yes.'], ROUTED);
     expect(session.messages.at(-1)?.role).toBe('copilot');
     expect(session.messages.some((m) => m.confirmation === 'confirmed')).toBe(true);
   });

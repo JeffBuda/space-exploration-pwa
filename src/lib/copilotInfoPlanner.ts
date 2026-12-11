@@ -17,6 +17,7 @@ import {
   selectedBodyOf,
   systemNameOf,
 } from './copilotPlanSupport';
+import { CONFIRMATION_POLICY_TEXT } from './copilotConfirmationText';
 import { planProbeSummary, probeLine } from './copilotProbePlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import type { CopilotCardRow, CopilotPlan, InfoCommand } from './copilotTypes';
@@ -248,11 +249,7 @@ function planGoals(state: GameState): CopilotPlan {
 function planHelp(): CopilotPlan {
   const lines = COPILOT_EXAMPLES.map((example) => `• ${example}`);
   return readOnlyPlan('Show the command list', {
-    text: [
-      'I understand these commands:',
-      ...lines,
-      'I ask before any change, except a clear mining order.',
-    ].join('\n'),
+    text: ['I understand these commands:', ...lines, CONFIRMATION_POLICY_TEXT].join('\n'),
   });
 }
 

@@ -9,6 +9,8 @@ import { EMPTY_COPILOT_SESSION, submitCopilotInput, type CopilotStep } from './c
 
 const NOW = Date.UTC(2026, 0, 2, 3, 4, 5);
 const LANDED = buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });
+/** A plotted route: "clear route" is a change that still asks "Proceed?" (select no longer does). */
+const ROUTED = buildCopilotState({ activeRoute: ['kepler-186'] });
 const MINE_IRON = { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } };
 
 function send(text: string, state: GameState = buildCopilotState()): CopilotStep {
@@ -43,8 +45,8 @@ describe('greetings and introductions', () => {
   });
 
   it('keeps a waiting proposal in view when a greeting arrives', () => {
-    const offered = send('select kepler').session;
-    const step = submitCopilotInput(offered, 'hello', buildCopilotState(), NOW, () => 0);
+    const offered = send('clear route', ROUTED).session;
+    const step = submitCopilotInput(offered, 'hello', ROUTED, NOW, () => 0);
     expect(step.session.pending).not.toBeNull();
     expect(step.session.messages.at(-1)?.text).toContain('Still waiting on');
   });

@@ -173,8 +173,8 @@ describe('advice replies', () => {
   });
 
   it('is answered at once, with nothing to confirm, even while a proposal is pending', () => {
-    const state = buildCopilotState();
-    const proposed = submitCopilotInput(EMPTY_COPILOT_SESSION, 'select tesla', state, NOW, () => 0);
+    const state = buildCopilotState({ activeRoute: ['kepler-186'] });
+    const proposed = submitCopilotInput(EMPTY_COPILOT_SESSION, 'clear route', state, NOW, () => 0);
     expect(proposed.session.pending).not.toBeNull();
     const advisor = advisorGiving(hintFor('t'));
     const { step } = ask('what should i do next', advisor, state, proposed.session);

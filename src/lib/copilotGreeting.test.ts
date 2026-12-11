@@ -40,7 +40,7 @@ describe('greetingReply', () => {
 
   it('introduces StarBot and says when it asks before a change', () => {
     const text = greetingReply('introduction');
-    expect(text).toContain('I ask before any change, except a clear mining order');
+    expect(text).toContain('I ask "Proceed?" before bigger orders');
     expect(text).toContain('"scan"');
   });
 });

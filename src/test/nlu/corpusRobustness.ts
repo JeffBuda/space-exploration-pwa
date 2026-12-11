@@ -126,11 +126,19 @@ export const ROBUSTNESS_CORPUS = [
     }),
     bare('Actually, go to Kepler-186 instead.', 'navigate_to', {
       after: 'take me to Tesla',
-      outcome: 'proposed',
+      outcome: 'executed',
       replyIncludes: 'Kepler',
     }),
-    bare('Never mind.', null, { after: 'take me to Tesla', outcome: 'dropped' }),
-    bare('Forget it.', null, { after: 'take me to Tesla', outcome: 'dropped' }),
+    bare('Never mind.', null, {
+      after: 'clear my route',
+      scenario: 'hub-routed',
+      outcome: 'dropped',
+    }),
+    bare('Forget it.', null, {
+      after: 'clear my route',
+      scenario: 'hub-routed',
+      outcome: 'dropped',
+    }),
     bare('the first one', null, { after: 'Take me to Te', needsClarification: true }),
     bare('there', null, { needsClarification: true, outcome: 'none' }),
     bare('go there', null, { after: 'orbit Earth', outcome: 'proposed', replyIncludes: 'Earth' }),

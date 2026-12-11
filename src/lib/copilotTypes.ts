@@ -340,6 +340,8 @@ export interface CopilotSession {
   readonly pending: PendingProposal | null;
   /** What follow-up references may point at. The pending proposal is read from `pending`. */
   readonly context: ConversationContext;
+  /** False once the player says "disable confirmation": no order asks "Proceed?". */
+  readonly confirmations: boolean;
 }
 
 /** Entity kinds a follow-up can point at. Quantities, directions and probe tiers never are. */

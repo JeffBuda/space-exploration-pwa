@@ -39,6 +39,7 @@ export const NLU_SCENARIOS: ReadonlyMap<string, NluScenario> = new Map<string, N
       })
     ),
   ],
+  ['hub-routed', scenario(buildCopilotState({ activeRoute: ['kepler-186'] }))],
   ['landed', scenario(buildCopilotState({ gamePhase: 'LANDED_MINING' }))],
   [
     'market',

@@ -10,9 +10,9 @@
  *   5. fuzzy-match arguments, scoped strictly to what the player may know: revealed systems,
  *      the bodies of revealed systems (current system first), and the 118 Periodic Table elements
  *   6. resolve the command to a plan (summary, guard, engine actions) against the game state
- * Every command that changes the ship becomes a proposal the player must confirm before
- * anything runs, except a clear mining order, which runs at once. Onboarding questions are
- * read-only and reply at once.
+ * A bigger command that changes the ship becomes a proposal the player must confirm before
+ * anything runs; a routine one (see `copilotActionPolicy`) runs at once. Onboarding questions
+ * are read-only and reply at once.
  */
 import { lookup } from '@/lib/records';
 import type { GameState } from '@/engine/gameStateMachine.types';

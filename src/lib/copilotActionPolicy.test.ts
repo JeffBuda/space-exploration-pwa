@@ -5,9 +5,13 @@ import { parseCopilotCommand } from './shipCopilotParser';
 
 const LANDED = buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });
 
-function policyOf(text: string, state = buildCopilotState()): CopilotActionPolicy | null {
+function policyOf(
+  text: string,
+  state = buildCopilotState(),
+  confirmations = true
+): CopilotActionPolicy | null {
   const proposal = parseCopilotCommand(text, state);
-  return proposal ? getCopilotActionPolicy(proposal, state) : null;
+  return proposal ? getCopilotActionPolicy(proposal, confirmations) : null;
 }
 
 describe('getCopilotActionPolicy', () => {
@@ -25,12 +29,54 @@ describe('getCopilotActionPolicy', () => {
     expect(policyOf('mine iron', LANDED)).toBe('execute-without-confirmation');
   });
 
-  it('a clipboard or file effect still asks first, even when the command only reads', () => {
-    expect(policyOf('export', buildCopilotState())).toBe('requires-confirmation');
+  it.each(['export', 'download transcript'])(
+    '"%s" saves a file or copies text without asking, since it only reads',
+    (text) => {
+      expect(policyOf(text)).toBe('read-only');
+    }
+  );
+
+  it.each([
+    ['select kepler', buildCopilotState()],
+    ['deselect', buildCopilotState({ activeRoute: ['kepler-186'] })],
+    ['undo', buildCopilotState({ activeRoute: ['kepler-186'] })],
+    ['orbit earth', buildCopilotState()],
+    ['port', buildCopilotState()],
+  ])('"%s" is harmless or undone by its pair, so it runs without confirmation', (text, state) => {
+    expect(policyOf(text, state)).toBe('execute-without-confirmation');
   });
 
-  it('other mutations keep their confirmation', () => {
-    expect(policyOf('select kepler', buildCopilotState())).toBe('requires-confirmation');
+  it.each([
+    ['scan', buildCopilotState({ scannedSystemIds: [] })],
+    ['wait', buildCopilotState({ currentEnergy: 10 })],
+    ['market', buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' })],
+    ['undock', buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' })],
+  ])('"%s" runs without confirmation', (text, state) => {
+    expect(policyOf(text, state)).toBe('execute-without-confirmation');
+  });
+
+  it.each([
+    ['warp', buildCopilotState({ activeRoute: ['kepler-186'] })],
+    ['save route', buildCopilotState({ activeRoute: ['kepler-186'] })],
+    [
+      'land',
+      buildCopilotState({
+        gamePhase: 'ORBITING_BODY',
+        selectedBodyId: 'sol-earth',
+        scannedBodyIds: ['sol-earth'],
+      }),
+    ],
+  ])('"%s" still asks first', (text, state) => {
+    expect(policyOf(text, state)).toBe('requires-confirmation');
+  });
+
+  it('with confirmations off, a change that asks runs at once', () => {
+    const state = buildCopilotState({ activeRoute: ['kepler-186'] });
+    expect(policyOf('warp', state, false)).toBe('execute-without-confirmation');
+  });
+
+  it('with confirmations off, a read is still a read', () => {
+    expect(policyOf('status', buildCopilotState(), false)).toBe('read-only');
   });
 
   it('a mining command the planner refuses is not executable', () => {

@@ -5,6 +5,7 @@
  */
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
+import { CONFIRMATION_POLICY_TEXT } from './copilotConfirmationText';
 import { planWhere } from './copilotInfoPlanner';
 import { SPACEPORT_PHASES, phaseLabel, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
 import { contractsHowToText } from './copilotContractPlanner';
@@ -28,8 +29,7 @@ const SPACEPORT_SCREENS = SPACEPORT_PHASES;
 const HUB_SCREENS: ReadonlySet<GamePhase> = new Set(['STAR_SYSTEM_HUB', ...SPACEPORT_SCREENS]);
 const WARP_SCREENS: ReadonlySet<GamePhase> = new Set(['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME']);
 
-const IDENTITY_TEXT =
-  "Beep. I'm StarBot, your ship's onboard computer. I'm a scripted helper, not a language model: fixed rules, no guessing. I ask before any change, except a clear mining order, which I start at once.";
+const IDENTITY_TEXT = `Beep. I'm StarBot, your ship's onboard computer. I'm a scripted helper, not a language model: fixed rules, no guessing. ${CONFIRMATION_POLICY_TEXT}`;
 
 function winText(state: GameState): string {
   const found = state.discoveredElementIds.length;

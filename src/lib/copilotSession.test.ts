@@ -18,6 +18,9 @@ import {
 
 const NOW = Date.UTC(2026, 0, 2, 3, 4, 5);
 
+/** A plotted route: "clear route" is a change that still asks "Proceed?" (select no longer does). */
+const ROUTED = buildCopilotState({ activeRoute: ['kepler-186'] });
+
 function send(session: CopilotSession, text: string, state: GameState = buildCopilotState()) {
   return submitCopilotInput(session, text, state, NOW, () => 0);
 }
@@ -32,25 +35,25 @@ const lastMessage = (session: CopilotSession) => session.messages[session.messag
 
 describe('proposing', () => {
   it('turns a recognized command into a pending proposal and runs nothing yet', () => {
-    const step = send(EMPTY_COPILOT_SESSION, 'Hey! please select Kepler-186');
+    const step = send(EMPTY_COPILOT_SESSION, 'Hey! please clear my route', ROUTED);
     expect(step.actions).toEqual([]);
     expect(step.effect).toBeNull();
     const [user, copilot] = step.session.messages;
     expect(user).toMatchObject({
       id: 0,
       role: 'user',
-      text: 'Hey! please select Kepler-186',
-      interpretation: 'Plot route to Kepler-186 — 1 hop, 3 EN',
+      text: 'Hey! please clear my route',
+      interpretation: 'Clear the route',
       gamePhase: 'STAR_SYSTEM_HUB',
       locationId: 'sol',
     });
     expect(copilot).toMatchObject({
       id: 1,
       role: 'copilot',
-      text: 'I understood: **Plot route to Kepler-186 — 1 hop, 3 EN**. Proceed?',
+      text: 'I understood: **Clear the route**. Proceed?',
       confirmation: 'pending',
     });
-    expect(step.session.pending).toMatchObject({ messageId: 1, command: { kind: 'select' } });
+    expect(step.session.pending).toMatchObject({ messageId: 1, command: { kind: 'clear_route' } });
   });
 
   it('ignores blank input', () => {
@@ -82,13 +85,11 @@ describe('proposing', () => {
 
 describe('confirming', () => {
   it.each(['yes', 'y', 'confirm', 'ok'])('typing "%s" releases the actions', (word) => {
-    const step = send(proposed('select kepler'), word);
-    expect(step.actions).toEqual([{ type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'kepler-186' } }]);
+    const step = send(proposed('clear route', ROUTED), word, ROUTED);
+    expect(step.actions).toEqual([{ type: 'CLEAR_ROUTE' }]);
     expect(step.session.pending).toBeNull();
     expect(step.session.messages[1].confirmation).toBe('confirmed');
-    const reply = lastMessage(step.session);
-    expect(reply.text).toContain('Route plotted to Kepler-186.');
-    expect(reply.viewOnMap).toBe(true);
+    expect(lastMessage(step.session).text).toContain('Route cleared');
     expect(step.session.messages[2]).toMatchObject({ role: 'user', interpretation: 'confirm' });
   });
 
@@ -109,8 +110,8 @@ describe('confirming', () => {
   });
 
   it('re-plans on confirm and refuses a proposal that went stale', () => {
-    const session = proposed('select kepler');
-    const stale = buildCopilotState({ gamePhase: 'PIRATE_LOSS' });
+    const session = proposed('clear route', ROUTED);
+    const stale = buildCopilotState({ gamePhase: 'PIRATE_LOSS', activeRoute: ['kepler-186'] });
     const step = send(session, 'yes', stale);
     expect(step.actions).toEqual([]);
     expect(step.session.messages[1].confirmation).toBe('blocked');
@@ -120,16 +121,18 @@ describe('confirming', () => {
     expect(step.session.pending).toBeNull();
   });
 
-  it('carries the telemetry card through at once, and asks before a clipboard or file effect', () => {
+  it('carries the telemetry card through at once, and downloads the transcript without asking', () => {
     const info = send(EMPTY_COPILOT_SESSION, 'tell me about tesla');
     expect(lastMessage(info.session).card?.title).toBe('Tesla');
-    expect(send(proposed('export --file'), 'ok').effect).toBe('download_transcript');
+    const download = send(EMPTY_COPILOT_SESSION, 'export --file');
+    expect(download.effect).toBe('download_transcript');
+    expect(download.session.pending).toBeNull();
   });
 });
 
 describe('cancelling', () => {
   it.each(['no', 'n', 'cancel', 'abort'])('typing "%s" drops the proposal', (word) => {
-    const step = send(proposed('select kepler'), word);
+    const step = send(proposed('clear route', ROUTED), word, ROUTED);
     expect(step.actions).toEqual([]);
     expect(step.session.pending).toBeNull();
     expect(step.session.messages[1].confirmation).toBe('cancelled');
@@ -137,7 +140,7 @@ describe('cancelling', () => {
   });
 
   it('the [Cancel] button does the same', () => {
-    const step = cancelPending(proposed('select kepler'), buildCopilotState(), NOW);
+    const step = cancelPending(proposed('clear route', ROUTED), ROUTED, NOW);
     expect(step.actions).toEqual([]);
     expect(step.session.messages[1].confirmation).toBe('cancelled');
     expect(lastMessage(step.session).text).toBe('Cancelled.');
@@ -157,27 +160,27 @@ describe('cancelling', () => {
 
 describe('a new command while one is pending', () => {
   it('replaces the pending proposal and asks again', () => {
-    const first = proposed('select kepler');
-    const step = send(first, 'actually, select tesla');
+    const first = proposed('clear route', ROUTED);
+    const step = send(first, 'actually, save route', ROUTED);
     expect(step.session.messages[1].confirmation).toBe('replaced');
-    expect(step.session.pending?.command).toEqual({ kind: 'select', systemId: 'tesla' });
+    expect(step.session.pending?.command).toEqual({ kind: 'save_route' });
     expect(step.session.pending?.messageId).toBe(3);
     expect(lastMessage(step.session).text).toMatch(/Proceed\?$/);
   });
 
   it('keeps the old proposal when the new input is not a command', () => {
-    const step = send(proposed('select kepler'), 'hmm, let me think');
+    const step = send(proposed('clear route', ROUTED), 'hmm, let me think', ROUTED);
     expect(step.session.pending?.messageId).toBe(1);
     expect(lastMessage(step.session).text).toContain(
-      'Still waiting on: **Plot route to Kepler-186 — 1 hop, 3 EN**. Confirm or Cancel?'
+      'Still waiting on: **Clear the route**. Confirm or Cancel?'
     );
   });
 
   it('keeps the old proposal when the new command is refused', () => {
-    const step = send(proposed('select kepler'), 'warp');
+    const step = send(proposed('clear route', ROUTED), 'land', ROUTED);
     expect(step.session.pending?.messageId).toBe(1);
     expect(step.session.messages[1].confirmation).toBe('pending');
-    expect(lastMessage(step.session).text).toContain('No route is plotted');
+    expect(lastMessage(step.session).text).toContain('Landing needs you to be orbiting');
     expect(lastMessage(step.session).text).toContain('Still waiting on');
   });
 });
@@ -220,8 +223,8 @@ describe('unsafe speech acts never become commands', () => {
   });
 
   it('keeps a pending proposal alive when the input is not a command', () => {
-    const session = proposed('select kepler');
-    const step = send(session, "don't scan");
+    const session = proposed('clear route', ROUTED);
+    const step = send(session, "don't scan", ROUTED);
     expect(step.session.pending?.messageId).toBe(1);
     expect(lastMessage(step.session).text).toContain("won't do that");
     expect(lastMessage(step.session).text).toContain('Still waiting on');
@@ -236,9 +239,10 @@ describe('unsafe speech acts never become commands', () => {
     ]);
   });
 
-  it('existing commands still work', () => {
-    const { session } = send(EMPTY_COPILOT_SESSION, 'select kepler');
-    expect(session.pending?.command).toEqual({ kind: 'select', systemId: 'kepler-186' });
+  it('existing commands still work, and a harmless one runs without asking', () => {
+    const step = send(EMPTY_COPILOT_SESSION, 'select kepler');
+    expect(step.session.pending).toBeNull();
+    expect(step.actions).toEqual([{ type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'kepler-186' } }]);
   });
 });
 
@@ -279,15 +283,15 @@ describe('copying the chat log', () => {
 
 describe('transcript', () => {
   it('lists timestamped USER / CO-PILOT blocks in order, with no internal metadata', () => {
-    const asked = send(EMPTY_COPILOT_SESSION, 'select kepler').session;
-    const done = send(asked, 'yes').session;
+    const asked = send(EMPTY_COPILOT_SESSION, 'clear route', ROUTED).session;
+    const done = send(asked, 'yes', ROUTED).session;
     const text = formatCopilotTranscript(done, { seed: 'copilot-test', exportedAtMs: NOW });
     expect(text).toContain('Ship Co-Pilot session transcript');
     expect(text).toContain('Seed: copilot-test');
     expect(text).toContain('Exported: 2026-01-02T03:04:05.000Z');
     expect(text).toContain('Messages: 4');
-    expect(text).toContain('[2026-01-02T03:04:05.000Z] USER\n  select kepler');
-    expect(text).toContain('[2026-01-02T03:04:05.000Z] CO-PILOT\n  Route plotted to Kepler-186.');
+    expect(text).toContain('[2026-01-02T03:04:05.000Z] USER\n  clear route');
+    expect(text).toContain('[2026-01-02T03:04:05.000Z] CO-PILOT\n  Route cleared');
     expect(text.indexOf('USER')).toBeLessThan(text.indexOf('CO-PILOT'));
     expect(text).not.toContain('parsed:');
     expect(text).not.toContain('confirmation:');
@@ -321,10 +325,11 @@ describe('phase plumbing through the confirmation gate (CBS-1)', () => {
     ]);
   });
 
-  it('"undock" then "yes" reaches the system hub', () => {
+  it('"undock" reaches the system hub at once, with nothing to confirm', () => {
     const state = buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' });
-    const step = send(proposed('undock', state), 'yes', state);
+    const step = send(EMPTY_COPILOT_SESSION, 'undock', state);
     expect(step.actions).toEqual([{ type: 'UNDOCK_TO_ORBIT' }]);
+    expect(step.session.pending).toBeNull();
   });
 
   it('"leave orbit" then "yes" returns to the hub without naming a body', () => {
@@ -342,8 +347,8 @@ describe('phase plumbing through the confirmation gate (CBS-1)', () => {
   });
 });
 
-describe('bounded waits through the confirmation gate (CBS-2)', () => {
-  it('"wait" then "yes" releases one TICK that arrives', () => {
+describe('bounded waits (CBS-2)', () => {
+  it('"wait" releases one TICK that arrives, with nothing to confirm', () => {
     const state = buildCopilotState({
       gamePhase: 'IN_TRANSIT',
       activeHop: {
@@ -354,7 +359,8 @@ describe('bounded waits through the confirmation gate (CBS-2)', () => {
         energyCost: 3,
       },
     });
-    const step = send(proposed('wait', state), 'yes', state);
+    const step = send(EMPTY_COPILOT_SESSION, 'wait', state);
+    expect(step.session.pending).toBeNull();
     expect(step.actions).toEqual([{ type: 'TICK', payload: { deltaMs: 90000, deltaSeconds: 90 } }]);
     expect(lastMessage(step.session).text).toContain('Arrived at Kepler-186.');
   });
@@ -367,7 +373,7 @@ describe('bounded waits through the confirmation gate (CBS-2)', () => {
   });
 });
 
-describe('rolling the d100 through the confirmation gate (CBS-3)', () => {
+describe('rolling the d100 (CBS-3)', () => {
   /** A landing run over Earth whose seeded d100 roll succeeds. */
   function landingState(): GameState {
     for (let attempt = 1; attempt <= 50; attempt += 1) {
@@ -393,21 +399,12 @@ describe('rolling the d100 through the confirmation gate (CBS-3)', () => {
     throw new Error('no landing attempt with a winning roll');
   }
 
-  it('"roll" then "yes" releases the MINIGAME_ASSIST', () => {
+  it('"roll" releases the MINIGAME_ASSIST at once, with nothing to confirm', () => {
     const state = landingState();
-    const session = proposed('roll', state);
-    expect(session.pending?.summary).toContain('probe landing');
-    const step = send(session, 'yes', state);
+    const step = send(EMPTY_COPILOT_SESSION, 'roll', state);
+    expect(step.session.pending).toBeNull();
     expect(step.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
     expect(lastMessage(step.session).text).toContain('landed');
-  });
-
-  it('"roll" then "no" releases nothing', () => {
-    const state = landingState();
-    const step = send(proposed('roll', state), 'no', state);
-    expect(step.actions).toEqual([]);
-    expect(step.session.pending).toBeNull();
-    expect(lastMessage(step.session).text).toBe('Cancelled.');
   });
 });
 

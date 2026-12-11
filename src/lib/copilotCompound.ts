@@ -17,7 +17,6 @@ import {
 } from './copilotConstraints';
 import { extractCopilotEntities } from './copilotEntityExtractor';
 import { buyTotalCredits } from './copilotFlightPlanner';
-import { runsWithoutConfirmation } from './copilotActionPolicy';
 import { normalizeCopilotInput } from './copilotNormalization';
 import { planCopilotCommand } from './copilotPlanner';
 import { isAnswerableNow, isReadOnlyCommand } from './copilotReadOnly';
@@ -214,7 +213,7 @@ function decideChange(pending: Pending, limit: number | null, state: GameState):
   if (problem !== null) return note(problem);
   const plan = planCopilotCommand(command, state);
   if (plan.blocked !== null) return note(`I can't propose this now. ${plan.blocked}`);
-  if (runsWithoutConfirmation(command)) {
+  if (command.kind === 'mine') {
     return note(`“${action.text}” runs at once, so give it on its own.`);
   }
   if (limit !== null) {

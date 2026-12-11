@@ -3,8 +3,6 @@
  * refused. The session asks this one function, so confirmation is decided in one place and
  * never from the raw text. Pure: the parser and the planner have already validated the line.
  */
-import type { GameState } from '@/engine/gameStateMachine.types';
-import { planCopilotCommand } from './copilotPlanner';
 import { isReadOnlyCommand } from './copilotReadOnly';
 import type { ParsedCopilotProposal } from './shipCopilotParser';
 import type { CopilotCommand } from './copilotTypes';
@@ -16,28 +14,39 @@ export type CopilotActionPolicy =
   | 'clarification-required'
   | 'not-executable';
 
-/** The only change a player may order without a confirm step. It still passes the planner. */
-const DIRECT_CHANGE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set(['mine']);
+/**
+ * The changes a player may order without a confirm step. Each is harmless or undone by its pair
+ * (select and deselect or undo, dock and undock), so asking "Proceed?" would only slow the player down.
+ * Every one still passes the planner first.
+ */
+const DIRECT_CHANGE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
+  'mine',
+  'select',
+  'deselect',
+  'undo',
+  'scan',
+  'orbit',
+  'wait',
+  'roll',
+  'port',
+  'market',
+  'undock',
+  'contract_complete',
+]);
 
-/** True for a change that runs at once when it is ordered alone, with no confirm step. */
-export function runsWithoutConfirmation(command: CopilotCommand): boolean {
-  return DIRECT_CHANGE_KINDS.has(command.kind);
-}
-
-/** A read-only command with an effect (a file download, a clipboard copy) still asks first. */
+/**
+ * How a parsed line runs. A read never asks, even when it saves a file. With `confirmations`
+ * off, no change asks either: the player turned the prompt off for every order.
+ */
 export function getCopilotActionPolicy(
   proposal: ParsedCopilotProposal,
-  state: GameState
+  confirmations = true
 ): CopilotActionPolicy {
   const { command } = proposal;
   if (command === null) return 'clarification-required';
   if (proposal.rejection !== null) return 'not-executable';
-  if (isReadOnlyCommand(command)) {
-    return planCopilotCommand(command, state).effect === null
-      ? 'read-only'
-      : 'requires-confirmation';
-  }
-  return runsWithoutConfirmation(command)
+  if (isReadOnlyCommand(command)) return 'read-only';
+  return DIRECT_CHANGE_KINDS.has(command.kind) || !confirmations
     ? 'execute-without-confirmation'
     : 'requires-confirmation';
 }

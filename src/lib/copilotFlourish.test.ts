@@ -4,8 +4,11 @@ import { EMPTY_COPILOT_SESSION, submitCopilotInput, type CopilotSession } from '
 
 const NOW = Date.UTC(2026, 0, 2, 3, 4, 5);
 
+/** A plotted route, so "clear route" is a change that still asks "Proceed?". */
+const ROUTED = buildCopilotState({ activeRoute: ['kepler-186'] });
+
 function send(session: CopilotSession, text: string, drawUnit = () => 0) {
-  return submitCopilotInput(session, text, buildCopilotState(), NOW, drawUnit);
+  return submitCopilotInput(session, text, ROUTED, NOW, drawUnit);
 }
 
 describe('chat-only flourishes', () => {
@@ -26,7 +29,7 @@ describe('chat-only flourishes', () => {
   });
 
   it('keeps a pending proposal waiting when a flourish arrives', () => {
-    const proposed = send(EMPTY_COPILOT_SESSION, 'dock').session;
+    const proposed = send(EMPTY_COPILOT_SESSION, 'clear route').session;
     expect(proposed.pending).not.toBeNull();
     const step = send(proposed, 'bad');
     expect(step.session.pending).toEqual(proposed.pending);
@@ -75,7 +78,7 @@ describe('chat-only flourishes', () => {
     });
 
     it('keeps a pending proposal waiting when an echo arrives', () => {
-      const proposed = send(EMPTY_COPILOT_SESSION, 'dock').session;
+      const proposed = send(EMPTY_COPILOT_SESSION, 'clear route').session;
       expect(proposed.pending).not.toBeNull();
       const step = send(proposed, 'echo wait');
       expect(step.session.pending).toEqual(proposed.pending);

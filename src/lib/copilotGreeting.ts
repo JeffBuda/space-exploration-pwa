@@ -4,6 +4,8 @@
  * replies are not ledger intents, so they never produce an engine action.
  */
 
+import { CONFIRMATION_POLICY_TEXT } from './copilotConfirmationText';
+
 export type GreetingKind = 'greeting' | 'introduction';
 
 const GREETING =
@@ -14,7 +16,8 @@ const GREETING_TEXT =
   'Hello. I\'m StarBot, your ship\'s co-pilot. Try "status", "what\'s my cargo?" or "scan".';
 
 const INTRODUCTION_TEXT =
-  'I\'m StarBot, your ship\'s co-pilot. I answer questions about your ship and location, and carry out clear orders such as "scan", "warp" or "mine iron". I ask before any change, except a clear mining order, which I start at once.';
+  'I\'m StarBot, your ship\'s co-pilot. I answer questions about your ship and location, and carry out clear orders such as "scan", "warp" or "mine iron". ' +
+  CONFIRMATION_POLICY_TEXT;
 
 function normalize(input: string): string {
   return input
