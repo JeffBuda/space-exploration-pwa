@@ -13,9 +13,7 @@ describe('Screen shell', () => {
     );
     const hud = screen.getByTestId('top-hud-bar');
     // The shell sizes and pans with the live visual viewport (useAppViewportHeight).
-    expect(screen.getByRole('main').className).toContain(
-      '[transform:translateY(var(--app-offset-top,0px))]'
-    );
+    expect(screen.getByRole('main').className).toContain('top-[var(--app-offset-top,0px)]');
     expect(hud).toHaveTextContent('Landing Approach');
     expect(hud).toHaveTextContent('Sol');
     expect(hud).toHaveTextContent('42');
