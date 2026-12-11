@@ -204,13 +204,13 @@ describe('chat-only strategy agent (text in, utterance out)', () => {
     expect(classifyFailure('anything', 'budget')).toBe('BUDGET_EXHAUSTED');
   });
 
-  it('runs deterministically and stops on loop or budget, transcript retained', () => {
+  it('runs deterministically to victory, transcript retained', () => {
     const first = runChatOnlyGame('53');
     const second = runChatOnlyGame('53');
     expect(second.transcript).toBe(first.transcript);
-    expect(first.won).toBe(false);
+    expect(first.won).toBe(true);
     expect(first.turns).toBeLessThan(MAX_CHAT_TURNS);
-    expect(first.category).not.toBeNull();
+    expect(first.category).toBeNull();
     expect(formatChatLoss(first)).toContain('CHAT-ONLY LOSS seed=53');
     expect(runChatOnlyGame('53', { maxTurns: 2 }).category).toBe('BUDGET_EXHAUSTED');
   });

@@ -78,22 +78,27 @@ function travelDraft(
     };
   }
   // From an unscanned system no lane is charted yet, so plotting a route is
-  // refused; scanning this system is the move that opens the lanes.
-  const scanFirst = !plotted && !scene.systemScanned;
+  // refused; scanning this system is the move that opens the lanes. And when a
+  // route is already plotted (even to another stop), warping its first leg is
+  // the runnable move — plotting a new target may be refused for doubling back.
+  const routePlotted = scene.route.length > 0;
+  const scanFirst = !routePlotted && !scene.systemScanned;
   return {
     topic,
     gentle,
     specific: `${place} is your best next stop, ${cost} away.${found}`,
     explicit: plotted
       ? `Your route to ${place} is plotted. Fly it.`
-      : scanFirst
-        ? 'Scan this system first to chart its lanes.'
-        : `Chart a course to ${place}, ${cost} away.`,
+      : routePlotted
+        ? 'Fly your plotted route first.'
+        : scanFirst
+          ? 'Scan this system first to chart its lanes.'
+          : `Chart a course to ${place}, ${cost} away.`,
     rationale:
       objective.reason === 'CONTRACT'
         ? 'Delivering a contract pays out credits.'
         : 'Reaching new systems is how you find new elements.',
-    utterance: plotted ? 'warp' : scanFirst ? 'scan' : `select ${place}`,
+    utterance: plotted || routePlotted ? 'warp' : scanFirst ? 'scan' : `select ${place}`,
   };
 }
 

@@ -85,6 +85,12 @@ describe('advice copy', () => {
     expect(explicit(travel, { systemScanned: false })).toMatchObject({
       suggestedUtterance: 'scan',
     });
+    // A route plotted to another stop: fly it first — plotting the objective
+    // system may be refused for doubling back over the route.
+    expect(explicit(travel, { route: ['a', 'b'] })).toMatchObject({
+      text: 'Fly your plotted route first.',
+      suggestedUtterance: 'warp',
+    });
   });
 
   it('points back to a warp-capable screen before a system scan, and scans before landing', () => {
