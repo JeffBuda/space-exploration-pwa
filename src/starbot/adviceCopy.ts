@@ -17,6 +17,10 @@ export interface AdviceScene {
   readonly route: readonly string[];
   /** Whether the current body's orbital scan is already done. */
   readonly bodyScanned: boolean;
+  /** The element currently being mined on this surface, if any. */
+  readonly miningSymbol: string | null;
+  /** Whether this system's hyperlanes are charted (a route can be plotted only then). */
+  readonly systemScanned: boolean;
 }
 
 /** One piece of advice at every level. Only the explicit level offers `utterance`. */
@@ -50,25 +54,76 @@ function travelDraft(
   }[objective.reason];
   const found =
     objective.newSymbols.length > 0 ? ` You could find ${elementList(objective.newSymbols)}.` : '';
+  // Warp engages only from the hub or the port welcome screen, so on every other
+  // screen the runnable first move is the one that gets the ship back there.
+  const firstMove =
+    scene.gamePhase === 'LANDED_MINING'
+      ? { move: 'takeoff', via: 'Take off first' }
+      : scene.gamePhase === 'ORBITING_BODY'
+        ? { move: 'back', via: 'Return to the system hub first' }
+        : scene.gamePhase === 'SPACEPORT_MARKET' || scene.gamePhase === 'SPACEPORT_JOB_BOARD'
+          ? { move: 'undock', via: 'Leave the spaceport first' }
+          : null;
+  if (firstMove !== null) {
+    return {
+      topic,
+      gentle,
+      specific: `${place} is your best next stop, ${cost} away.${found}`,
+      explicit: `${firstMove.via} — ${place} is your next stop.`,
+      rationale:
+        objective.reason === 'CONTRACT'
+          ? 'Delivering a contract pays out credits.'
+          : 'Reaching new systems is how you find new elements.',
+      utterance: firstMove.move,
+    };
+  }
+  // From an unscanned system no lane is charted yet, so plotting a route is
+  // refused; scanning this system is the move that opens the lanes. And when a
+  // route is already plotted (even to another stop), warping its first leg is
+  // the runnable move — plotting a new target may be refused for doubling back.
+  const routePlotted = scene.route.length > 0;
+  const scanFirst = !routePlotted && !scene.systemScanned;
   return {
     topic,
     gentle,
     specific: `${place} is your best next stop, ${cost} away.${found}`,
     explicit: plotted
       ? `Your route to ${place} is plotted. Fly it.`
-      : `Chart a course to ${place}, ${cost} away.`,
+      : routePlotted
+        ? 'Fly your plotted route first.'
+        : scanFirst
+          ? 'Scan this system first to chart its lanes.'
+          : `Chart a course to ${place}, ${cost} away.`,
     rationale:
       objective.reason === 'CONTRACT'
         ? 'Delivering a contract pays out credits.'
         : 'Reaching new systems is how you find new elements.',
-    utterance: plotted ? 'warp' : `select ${place}`,
+    utterance: plotted || routePlotted ? 'warp' : scanFirst ? 'scan' : `select ${place}`,
   };
+}
+
+/** A minigame is already on screen: the only move left there is resolving it. Saying "land" or "scan" would be refused. */
+function minigameDraft(
+  topic: string,
+  specific: string,
+  explicit: string,
+  rationale: string
+): Draft {
+  return { topic, gentle: specific, specific, explicit, rationale, utterance: 'roll' };
 }
 
 function scanBodyDraft(
   objective: Extract<Objective, { kind: 'SCAN_BODY' }>,
   scene: AdviceScene
 ): Draft {
+  if (scene.gamePhase === 'MINIGAME') {
+    return minigameDraft(
+      `scan-body:${objective.bodyId}`,
+      'A minigame is under way.',
+      'Roll the d100 to resolve the minigame.',
+      'The d100 always resolves the minigame one way or the other.'
+    );
+  }
   const name = scene.names.body(objective.bodyId);
   const orbiting = scene.gamePhase === 'ORBITING_BODY';
   const hints =
@@ -86,10 +141,33 @@ function scanBodyDraft(
 }
 
 function mineDraft(objective: Extract<Objective, { kind: 'MINE' }>, scene: AdviceScene): Draft {
+  if (scene.gamePhase === 'MINIGAME') {
+    return minigameDraft(
+      `mine:${objective.bodyId}`,
+      'The probe landing is under way.',
+      'Roll the d100 to resolve the probe landing.',
+      'A successful landing puts you on the surface, where you can mine.'
+    );
+  }
   const name = scene.names.body(objective.bodyId);
+  // Orbiting an unscanned body: landing is refused until the scan finishes, so
+  // the scan — not the landing — is the runnable move (its hints stay hidden).
+  if (scene.gamePhase === 'ORBITING_BODY' && !scene.bodyScanned) {
+    return {
+      topic: `mine:${objective.bodyId}`,
+      gentle: 'There is still something worth mining on this world.',
+      specific: `${name} may hold something new once you land.`,
+      explicit: `Scan ${name} before landing.`,
+      rationale: NEW_ELEMENTS,
+      utterance: 'scan',
+    };
+  }
   const symbols = scene.bodyScanned ? objective.newSymbols : [];
   const landed = scene.gamePhase === 'LANDED_MINING';
   const target = symbols.at(0);
+  // Already mining the target: re-selecting it passes no time and completes nothing,
+  // so the move that finishes the cycle is waiting it out.
+  const alreadyMining = landed && target !== undefined && scene.miningSymbol === target;
   return {
     topic: `mine:${objective.bodyId}`,
     gentle: 'There is still something worth mining on this world.',
@@ -97,9 +175,19 @@ function mineDraft(objective: Extract<Objective, { kind: 'MINE' }>, scene: Advic
       symbols.length > 0
         ? `${name} holds ${elementList(symbols)}, which you have not discovered yet.`
         : `${name} may hold something new once you land.`,
-    explicit: landed && target !== undefined ? `Mine ${target}.` : `Land on ${name}.`,
+    explicit: alreadyMining
+      ? `Wait for the ${elementList([target])} extraction to finish.`
+      : landed && target !== undefined
+        ? `Mine ${target}.`
+        : `Land on ${name}.`,
     rationale: NEW_ELEMENTS,
-    utterance: landed ? (target === undefined ? undefined : `mine ${target}`) : 'land',
+    utterance: alreadyMining
+      ? 'wait'
+      : landed
+        ? target === undefined
+          ? undefined
+          : `mine ${target}`
+        : 'land',
   };
 }
 
@@ -111,11 +199,27 @@ function energyDraft(objective: Extract<Objective, { kind: 'WAIT_FOR_ENERGY' }>)
     specific: wait,
     explicit: `${wait} Give it a moment.`,
     rationale: 'Energy recharges over time, so waiting costs nothing.',
+    utterance: 'wait',
   };
 }
 
 /** The draft advice for an objective, or null when there is nothing to chase. */
 export function draftFor(objective: Objective, scene: AdviceScene): Draft | null {
+  // While a minigame is on screen every world objective is paused behind it; the
+  // roll is the one move the chat can still make there.
+  if (
+    scene.gamePhase === 'MINIGAME' &&
+    objective.kind !== 'EVADE_PIRATES' &&
+    objective.kind !== 'MINE' &&
+    objective.kind !== 'SCAN_BODY'
+  ) {
+    return minigameDraft(
+      'minigame-roll',
+      'A minigame is under way.',
+      'Roll the d100 to resolve the minigame.',
+      'The d100 always resolves the minigame one way or the other.'
+    );
+  }
   switch (objective.kind) {
     case 'TRAVEL_TO':
       return travelDraft(objective, scene);
@@ -125,15 +229,25 @@ export function draftFor(objective: Objective, scene: AdviceScene): Draft | null
       return mineDraft(objective, scene);
     case 'WAIT_FOR_ENERGY':
       return energyDraft(objective);
-    case 'SCAN_SYSTEM':
+    case 'SCAN_SYSTEM': {
+      // A system scan runs from the hub/welcome screen only; from a surface or an
+      // orbit the runnable first move is the one that brings the ship back there.
+      const firstMove =
+        scene.gamePhase === 'LANDED_MINING'
+          ? { move: 'takeoff', step: 'Take off' }
+          : scene.gamePhase === 'ORBITING_BODY'
+            ? { move: 'back', step: 'Return to the hub' }
+            : null;
       return {
         topic: 'scan-system',
         gentle: 'The lanes out of this system are still uncharted.',
         specific: 'Scanning this system will show where you can go next.',
-        explicit: 'Scan this system.',
+        explicit:
+          firstMove === null ? 'Scan this system.' : `${firstMove.step}, then scan this system.`,
         rationale: 'Scanning reveals the lanes out of here.',
-        utterance: 'scan',
+        utterance: firstMove?.move ?? 'scan',
       };
+    }
     case 'COMPLETE_CONTRACT':
       return {
         topic: 'complete-contract',
@@ -150,15 +264,26 @@ export function draftFor(objective: Objective, scene: AdviceScene): Draft | null
         specific: text,
         explicit: text,
         rationale: 'Nothing else can be done until you arrive.',
+        utterance: 'wait',
       };
     }
+    case 'ACKNOWLEDGE_PIRATE_LOSS':
+      return {
+        topic: 'pirate-loss',
+        gentle: 'Pirates took their toll.',
+        specific: 'Accept the toll to resume your transit.',
+        explicit: 'Accept the pirate toll and continue.',
+        rationale: 'Your cargo already paid the toll; continuing resumes the flight.',
+        utterance: 'continue',
+      };
     case 'EVADE_PIRATES':
       return {
         topic: 'evade-pirates',
         gentle: 'Pirates are on you.',
-        specific: 'Tune the jammer to the red signal, or roll d100.',
-        explicit: 'Tune the jammer to the red signal, or roll d100.',
+        specific: 'Tune the jammer to the red signal, or roll the d100.',
+        explicit: 'Tune the jammer to the red signal, or roll the d100.',
         rationale: 'Escaping keeps your cargo.',
+        utterance: 'roll',
       };
     case 'EXPLORE_FREELY':
       return null;

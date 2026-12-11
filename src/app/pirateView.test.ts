@@ -55,7 +55,7 @@ describe('lossTeaching', () => {
   it('says the lane is marked pirated and gives the Next strip objective', () => {
     const teaching = lossTeaching(struck());
     expect(teaching.laneLine).toBe('Alpha → Beta is now marked ☠ on your chart');
-    expect(teaching.nextStep.title).toBe('Arriving at Beta');
+    expect(teaching.nextStep.title).toBe('Accept the pirate toll');
   });
 
   it('claims no mark when the lane is not on the known-pirated list', () => {

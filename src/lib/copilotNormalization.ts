@@ -246,7 +246,14 @@ export function normalizeCopilotInput(input: string): NormalizedInput {
   const conditional = containsAnyWord(text, CONDITIONAL_WORDS);
   // "No deadline" describes a contract; it does not negate the command.
   const negationText = text.replace(/\bno[-\s](?:deadline|time limit)\b/g, 'untimed');
-  const negated = containsAnyWord(negationText, NEGATION_WORDS);
+  // "mine No" names the element Nobelium: there, "no" is the verb's object, not a negation.
+  const noAsObject = /\b(?:mine|buy|sell|extract|purchase)(?:\s+\d+)?\s+no\b/.test(negationText);
+  const negated =
+    containsAnyWord(
+      negationText,
+      NEGATION_WORDS.filter((word) => word !== 'no')
+    ) ||
+    (containsAnyWord(negationText, ['no']) && !noAsObject);
   const interrogative = isInterrogative(text) || containsAnyWord(text, EMBEDDED_QUESTION_WORDS);
 
   return {

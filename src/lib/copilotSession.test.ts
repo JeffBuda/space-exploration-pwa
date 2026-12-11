@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
+import { MINIGAME_DEFS } from '@/minigames';
 import {
   EMPTY_COPILOT_SESSION,
   cancelPending,
@@ -199,7 +200,9 @@ describe('unsafe speech acts never become commands', () => {
     (text) => {
       const { session } = send(EMPTY_COPILOT_SESSION, text);
       expect(session.pending).toBeNull();
-      expect(lastMessage(session).text).toContain('not a command');
+      expect(lastMessage(session).text).not.toContain('not a command');
+      expect(lastMessage(session).text).toContain('where am I');
+      expect(lastMessage(session).text).toContain("what's here");
       expect(session.messages[0].interpretation).toMatch(/^question:/);
     }
   );
@@ -304,5 +307,154 @@ describe('transcript', () => {
     const text = formatCopilotTranscript(done, { seed: 's', exportedAtMs: NOW });
     expect(text).toContain('  - Safety: Unsafe');
     expect(text).toContain('  - From here: 2 hops, 7 EN · 7.0 LY');
+  });
+});
+
+describe('phase plumbing through the confirmation gate (CBS-1)', () => {
+  it('"start" then "yes" leaves the install gate', () => {
+    const state = buildCopilotState({ gamePhase: 'INSTALL_GATE' });
+    const session = proposed('start', state);
+    const step = send(session, 'yes', state);
+    expect(step.actions).toEqual([
+      { type: 'COMPLETE_INSTALL', payload: { isStandalone: true, existingRun: false } },
+    ]);
+  });
+
+  it('"undock" then "yes" reaches the system hub', () => {
+    const state = buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' });
+    const step = send(proposed('undock', state), 'yes', state);
+    expect(step.actions).toEqual([{ type: 'UNDOCK_TO_ORBIT' }]);
+  });
+
+  it('"leave orbit" then "yes" returns to the hub without naming a body', () => {
+    const state = buildCopilotState({ gamePhase: 'ORBITING_BODY', selectedBodyId: 'sol-earth' });
+    const step = send(proposed('leave orbit', state), 'yes', state);
+    expect(step.actions).toEqual([{ type: 'BACK_TO_SYSTEM' }]);
+  });
+
+  it('"continue" then "yes" accepts the pirate toll', () => {
+    const state = buildCopilotState({ gamePhase: 'PIRATE_LOSS', cargo: {} });
+    const step = send(proposed('continue', state), 'yes', state);
+    expect(step.actions).toEqual([
+      { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { destinationHasSpaceport: true } },
+    ]);
+  });
+});
+
+describe('bounded waits through the confirmation gate (CBS-2)', () => {
+  it('"wait" then "yes" releases one TICK that arrives', () => {
+    const state = buildCopilotState({
+      gamePhase: 'IN_TRANSIT',
+      activeHop: {
+        fromNodeId: 'sol',
+        toNodeId: 'kepler-186',
+        remainingSeconds: 90,
+        totalSeconds: 90,
+        energyCost: 3,
+      },
+    });
+    const step = send(proposed('wait', state), 'yes', state);
+    expect(step.actions).toEqual([{ type: 'TICK', payload: { deltaMs: 90000, deltaSeconds: 90 } }]);
+    expect(lastMessage(step.session).text).toContain('Arrived at Kepler-186.');
+  });
+
+  it('a negated wait is refused outright, with nothing to confirm', () => {
+    const state = buildCopilotState({ currentEnergy: 0 });
+    const { session } = send(EMPTY_COPILOT_SESSION, "don't wait", state);
+    expect(session.pending).toBeNull();
+    expect(lastMessage(session).text).toContain("I won't do that");
+  });
+});
+
+describe('rolling the d100 through the confirmation gate (CBS-3)', () => {
+  /** A landing run over Earth whose seeded d100 roll succeeds. */
+  function landingState(): GameState {
+    for (let attempt = 1; attempt <= 50; attempt += 1) {
+      const key = `copilot-test::MINING_PROBE_LANDER::sol-earth|Safe|planet::${String(attempt)}`;
+      if (!MINIGAME_DEFS.MINING_PROBE_LANDER.assistRoll(key).succeeded) continue;
+      return buildCopilotState({
+        gamePhase: 'MINIGAME',
+        selectedBodyId: 'sol-earth',
+        minigames: {
+          attempts: {},
+          lastAssist: null,
+          active: {
+            kind: 'MINING_PROBE_LANDER',
+            key,
+            attempt,
+            context: 'sol-earth|Safe|planet',
+            subject: 'sol-earth',
+            traits: MINIGAME_DEFS.MINING_PROBE_LANDER.traits,
+          },
+        },
+      });
+    }
+    throw new Error('no landing attempt with a winning roll');
+  }
+
+  it('"roll" then "yes" releases the MINIGAME_ASSIST', () => {
+    const state = landingState();
+    const session = proposed('roll', state);
+    expect(session.pending?.summary).toContain('probe landing');
+    const step = send(session, 'yes', state);
+    expect(step.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(lastMessage(step.session).text).toContain('landed');
+  });
+
+  it('"roll" then "no" releases nothing', () => {
+    const state = landingState();
+    const step = send(proposed('roll', state), 'no', state);
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toBeNull();
+    expect(lastMessage(step.session).text).toBe('Cancelled.');
+  });
+});
+
+describe('local inspection questions (CBS-4)', () => {
+  it.each(["what's here", 'what is here?', 'list bodies', 'what planets are here?'])(
+    '"%s" answers at once with no proposal and no actions',
+    (text) => {
+      const step = send(EMPTY_COPILOT_SESSION, text);
+      expect(step.actions).toEqual([]);
+      expect(step.session.pending).toBeNull();
+      expect(lastMessage(step.session).text).toContain('Earth');
+      expect(lastMessage(step.session).text).toContain('unscanned');
+    }
+  );
+
+  it('"tell me about Earth?" answers body info at once, leaking nothing unscanned', () => {
+    const step = send(EMPTY_COPILOT_SESSION, 'tell me about Earth?');
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toBeNull();
+    expect(lastMessage(step.session).text).toContain("hasn't been scanned yet");
+    expect(lastMessage(step.session).text).not.toContain('Iron');
+  });
+
+  it('"what can I mine here" on a scanned surface answers at once', () => {
+    const state = buildCopilotState({
+      gamePhase: 'LANDED_MINING',
+      selectedBodyId: 'sol-earth',
+      scannedBodyIds: ['sol-earth'],
+      discoveredElementIds: [26],
+    });
+    const step = send(EMPTY_COPILOT_SESSION, 'what can I mine here?', state);
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toBeNull();
+    expect(lastMessage(step.session).text).toContain('Iron (Fe)');
+    expect(lastMessage(step.session).text).toContain('Carbon (C, undiscovered)');
+  });
+
+  it('an unrecognized question gets the helpful fallback, not the old refusal', () => {
+    const step = send(EMPTY_COPILOT_SESSION, 'what is the meaning of this?');
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toBeNull();
+    const text = lastMessage(step.session).text;
+    expect(text).not.toContain("That's a question, not a command");
+    expect(text).not.toContain('not a command');
+    expect(text).toContain('where am I');
+    expect(text).toContain("what's here");
+    expect(text).toContain('what can I mine here');
+    expect(text).toContain('status');
+    expect(text).toContain('what should I do next?');
   });
 });

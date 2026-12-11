@@ -37,6 +37,9 @@ const INFO_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'help',
   'export',
   'export_file',
+  'local_bodies',
+  'body_info',
+  'minables_here',
 ]);
 
 function isRouteCommand(command: CopilotCommand): command is RouteCommand {

@@ -43,7 +43,16 @@ export type SemanticIntentId =
   | 'accept_contract'
   | 'complete_contract'
   | 'check_contract_accept'
-  | 'check_contract_complete';
+  | 'check_contract_complete'
+  | 'advance_time'
+  | 'back_to_system'
+  | 'check_minables_here'
+  | 'continue_after_pirate_loss'
+  | 'inspect_body'
+  | 'list_local_bodies'
+  | 'minigame_assist'
+  | 'start_run'
+  | 'undock_spaceport';
 
 export interface IntentDefinition {
   /** Stable intent id, separate from any raw command verb. */

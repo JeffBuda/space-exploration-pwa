@@ -23,6 +23,7 @@ import type {
 } from './copilotTypes';
 import { normalizeCopilotInput, type NormalizedInput } from './copilotNormalization';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
+import { isLocalInfoCommand } from './copilotLocalInfoPlanner';
 import { isAnswerableNow, isImmediatelyAnsweredContract } from './copilotReadOnly';
 import { EMPTY_CONVERSATION_CONTEXT, forgetOptions, liveContractList } from './copilotConversation';
 import type { ContractListOrder } from './copilotContractIntents';
@@ -114,7 +115,7 @@ function replyForSpeechAct(normalized: NormalizedInput, text: string, state: Gam
     case 'NEGATED_COMMAND':
       return "Okay — I won't do that. Tell me what you would like instead.";
     case 'QUESTION':
-      return "That's a question, not a command. Tell me what to do — I'll ask you to confirm before anything changes.";
+      return 'Happy to help with questions I can answer from the charts — try "where am I", "what\'s here", "what can I mine here", "status", or "what should I do next?".';
     case 'SUGGESTION':
       return 'That sounds like a suggestion. Shall I do it? Say yes to confirm.';
     case 'CONDITIONAL':
@@ -326,6 +327,7 @@ function parsedStep(
   if (
     answersQuestion ||
     isOnboardingCommand(proposal.command) ||
+    isLocalInfoCommand(proposal.command) ||
     isImmediatelyAnsweredContract(proposal.command)
   ) {
     return answerNow(asked, text, proposal.command, state, nowMs);

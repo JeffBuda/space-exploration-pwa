@@ -6,6 +6,8 @@ const SCENE: AdviceScene = {
   gamePhase: 'STAR_SYSTEM_HUB',
   route: [],
   bodyScanned: true,
+  miningSymbol: null,
+  systemScanned: true,
   names: { node: (id) => `System ${id}`, body: (id) => `Body ${id}` },
 };
 
@@ -56,6 +58,54 @@ describe('advice copy', () => {
     });
   });
 
+  it('gives the runnable first move toward warp from screens that cannot warp', () => {
+    const travel: Objective = {
+      kind: 'TRAVEL_TO',
+      nodeId: 'k',
+      reason: 'CODEX_HINT',
+      newSymbols: [],
+      energyCost: 2,
+    };
+    const plotted = { route: ['k'] };
+    expect(explicit(travel, { ...plotted, gamePhase: 'LANDED_MINING' })).toMatchObject({
+      suggestedUtterance: 'takeoff',
+    });
+    expect(explicit(travel, { ...plotted, gamePhase: 'ORBITING_BODY' })).toMatchObject({
+      suggestedUtterance: 'back',
+    });
+    expect(explicit(travel, { ...plotted, gamePhase: 'SPACEPORT_MARKET' })).toMatchObject({
+      suggestedUtterance: 'undock',
+    });
+    expect(explicit(travel, { ...plotted, gamePhase: 'SPACEPORT_JOB_BOARD' })).toMatchObject({
+      suggestedUtterance: 'undock',
+    });
+    expect(explicit(travel, { ...plotted, gamePhase: 'STAR_SYSTEM_HUB' })).toMatchObject({
+      suggestedUtterance: 'warp',
+    });
+    expect(explicit(travel, { systemScanned: false })).toMatchObject({
+      suggestedUtterance: 'scan',
+    });
+    // A route plotted to another stop: fly it first — plotting the objective
+    // system may be refused for doubling back over the route.
+    expect(explicit(travel, { route: ['a', 'b'] })).toMatchObject({
+      text: 'Fly your plotted route first.',
+      suggestedUtterance: 'warp',
+    });
+  });
+
+  it('points back to a warp-capable screen before a system scan, and scans before landing', () => {
+    expect(explicit({ kind: 'SCAN_SYSTEM' }, { gamePhase: 'LANDED_MINING' })).toMatchObject({
+      suggestedUtterance: 'takeoff',
+    });
+    expect(explicit({ kind: 'SCAN_SYSTEM' }, { gamePhase: 'ORBITING_BODY' })).toMatchObject({
+      suggestedUtterance: 'back',
+    });
+    const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe'] };
+    expect(explicit(mine, { gamePhase: 'ORBITING_BODY', bodyScanned: false })).toMatchObject({
+      suggestedUtterance: 'scan',
+    });
+  });
+
   it('tells a frontier trip from a hint-led one', () => {
     const frontier: Objective = {
       kind: 'TRAVEL_TO',
@@ -91,6 +141,16 @@ describe('advice copy', () => {
     });
   });
 
+  it('says wait, not mine again, when the target element is already being mined', () => {
+    const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe', 'C'] };
+    expect(explicit(mine, { gamePhase: 'LANDED_MINING', miningSymbol: 'Fe' })).toMatchObject({
+      suggestedUtterance: 'wait',
+    });
+    expect(explicit(mine, { gamePhase: 'LANDED_MINING', miningSymbol: 'C' })).toMatchObject({
+      suggestedUtterance: 'mine Fe',
+    });
+  });
+
   it('keeps the elements of an unscanned body to itself', () => {
     const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe'] };
     const draft = draftFor(mine, scene({ bodyScanned: false }));
@@ -115,5 +175,36 @@ describe('advice copy', () => {
     const draft = draftFor({ kind: 'SCAN_SYSTEM' }, SCENE);
     expect(draft && hintAt(draft, 'gentle').suggestedUtterance).toBeUndefined();
     expect(draft && hintAt(draft, 'specific').suggestedUtterance).toBeUndefined();
+  });
+
+  it('during a minigame, every draft resolves it with "roll" instead of the paused world move', () => {
+    const minigame = { gamePhase: 'MINIGAME' } as const;
+    expect(explicit({ kind: 'EVADE_PIRATES' }, minigame)).toMatchObject({
+      suggestedUtterance: 'roll',
+    });
+    const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe'] };
+    const mineHint = explicit(mine, minigame);
+    expect(mineHint?.suggestedUtterance).toBe('roll');
+    expect(mineHint?.text).toContain('Roll the d100');
+    expect(mineHint?.text).not.toContain('Land on');
+    const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'b', newSymbols: ['Fe'] };
+    const scanHint = explicit(scan, minigame);
+    expect(scanHint?.suggestedUtterance).toBe('roll');
+    expect(scanHint?.text).not.toContain('scan');
+    const travel: Objective = {
+      kind: 'TRAVEL_TO',
+      nodeId: 'k',
+      reason: 'CODEX_HINT',
+      newSymbols: [],
+      energyCost: 1,
+    };
+    expect(explicit(travel, minigame)?.suggestedUtterance).toBe('roll');
+  });
+
+  it('outside a minigame the land and scan moves are unchanged', () => {
+    const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe'] };
+    expect(explicit(mine, { gamePhase: 'ORBITING_BODY' })?.suggestedUtterance).toBe('land');
+    const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'b', newSymbols: [] };
+    expect(explicit(scan, { gamePhase: 'ORBITING_BODY' })?.suggestedUtterance).toBe('scan');
   });
 });

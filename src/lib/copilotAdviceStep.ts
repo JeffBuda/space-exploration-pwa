@@ -66,8 +66,10 @@ function adviceText(command: AdviceCommand, hint: CopilotHint, state: GameState)
   return lines.join('\n');
 }
 
+// No quoted phrase after the screen text: a `Try saying: "…"` suggestion there must
+// stay the last quoted phrase, or readers extracting it would run past its closing quote.
 function noAdviceText(state: GameState): string {
-  return `I can't see a clear next step from here. ${screenNextStepText(state)} You can also ask for your status, or say "help".`;
+  return `I can't see a clear next step from here. ${screenNextStepText(state)} You can also ask for your status, or say help.`;
 }
 
 /** Answer an advice request. The reply is posted at once, with no confirmation and no action. */

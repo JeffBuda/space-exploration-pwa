@@ -63,6 +63,7 @@ export function resolveStripTap(state: GameState, objective: Objective): StripTa
     case 'SCAN_SYSTEM':
       return { kind: 'OPEN_PANEL', panel: 'nav' };
     case 'ARRIVING':
+    case 'ACKNOWLEDGE_PIRATE_LOSS':
     case 'EVADE_PIRATES':
     case 'EXPLORE_FREELY':
     case 'MINE':

@@ -17,6 +17,10 @@ export type MinigameKind =
  */
 export type MinigameTrigger = 'LANE_AMBUSH' | 'BODY_LANDING';
 
+/** The games the Co-Pilot's d100 assist names: the body landing run and the lane ambush run. */
+export const LANDING_MINIGAME: MinigameKind = 'MINING_PROBE_LANDER';
+export const AMBUSH_MINIGAME: MinigameKind = 'SIGNAL_JAMMER';
+
 /** How a game joins the turn-based game; it decides the entry, the abort and the failure cost. */
 export type MinigameArchetype = 'INTERRUPT' | 'GATE' | 'ACTIVITY' | 'MODIFIER';
 

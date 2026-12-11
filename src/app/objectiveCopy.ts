@@ -61,6 +61,8 @@ export function describeObjective(objective: Objective, names: ObjectiveNames): 
         title: 'Wait for energy',
         detail: `Need ${formatEnergyNeeded(objective.needed)} EN · about ${formatDuration(objective.seconds)}`,
       };
+    case 'ACKNOWLEDGE_PIRATE_LOSS':
+      return { title: 'Accept the pirate toll', detail: 'Continue your transit.' };
     case 'EXPLORE_FREELY':
       return { title: 'Explore freely', detail: 'Nothing left to chase.' };
   }

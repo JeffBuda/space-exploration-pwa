@@ -110,6 +110,13 @@ describe('flags', () => {
     expect(normalize('SELECT Kepler-186').speechAct).toBe('COMMAND');
   });
 
+  it('reads "no" after a mining/trade verb as the element Nobelium, not a negation', () => {
+    expect(normalize('mine No')).toMatchObject({ speechAct: 'COMMAND', negated: false });
+    expect(normalize('buy 2 No')).toMatchObject({ speechAct: 'COMMAND', negated: false });
+    expect(normalize('no thanks')).toMatchObject({ negated: true });
+    expect(normalize("don't mine No").speechAct).toBe('NEGATED_COMMAND');
+  });
+
   it('handles extra whitespace and punctuation', () => {
     expect(normalize('  Do   NOT  scan  ').normalized).toBe('do not scan');
     expect(normalize('scan!!!').normalized).toBe('scan');
