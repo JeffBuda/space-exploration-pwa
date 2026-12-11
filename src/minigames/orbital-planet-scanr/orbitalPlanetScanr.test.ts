@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createInitialGameState } from '@/engine/gameStateMachine';
 import { orbitalPlanetScanrConfigFor } from './config';
 import { ORBITAL_PLANET_SCANR } from './constants';
 import { ORBITAL_PLANET_SCANR_BINDING } from './def';
@@ -92,5 +93,13 @@ describe('Orbital Planet Scanr config', () => {
       const { solve, judge } = ORBITAL_PLANET_SCANR_BINDING;
       expect(judge('oracle', solve('oracle', setup), setup).won).toBe(true);
     }
+  });
+
+  it('can be started from the star system hub only', () => {
+    const base = createInitialGameState('orbital-binding');
+    const hub = { ...base, gamePhase: 'STAR_SYSTEM_HUB' as const };
+    const elsewhere = { ...base, gamePhase: 'IN_TRANSIT' as const };
+    expect(ORBITAL_PLANET_SCANR_BINDING.startable?.(hub)).toBe(true);
+    expect(ORBITAL_PLANET_SCANR_BINDING.startable?.(elsewhere)).toBe(false);
   });
 });
