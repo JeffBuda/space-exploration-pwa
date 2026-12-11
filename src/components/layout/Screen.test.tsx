@@ -156,6 +156,24 @@ describe('Screen desktop deck (>=1280px)', () => {
     expect(screen.getByTestId('top-hud-bar')).toBeInTheDocument();
   });
 
+  it('hides the HUD and the drawer spacer while the soft keyboard is up (phone widths)', () => {
+    stubWide(false);
+    document.documentElement.setAttribute('data-keyboard-open', 'true');
+    try {
+      render(
+        <Screen>
+          <p>content</p>
+        </Screen>
+      );
+      expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('drawer-dock-spacer')).not.toBeInTheDocument();
+      // Drawer chrome follows the same flag: open it and neither header nor tabs show.
+      expect(screen.queryByTestId('bottom-drawer-header')).not.toBeInTheDocument();
+    } finally {
+      document.documentElement.removeAttribute('data-keyboard-open');
+    }
+  });
+
   it('keeps the mobile column and drawer below 1280px', () => {
     stubWide(false);
     render(

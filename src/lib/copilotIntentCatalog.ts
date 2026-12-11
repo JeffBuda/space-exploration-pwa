@@ -14,6 +14,8 @@
  * what is legal.
  */
 
+import { LOCAL_INTENTS } from './copilotLocalIntents';
+import { PHASE_INTENTS } from './copilotPhaseIntents';
 import type { CopilotCommand } from './copilotTypes';
 import {
   CONTRACT_INTENTS,
@@ -23,7 +25,7 @@ import {
 
 export type { IntentDefinition, SemanticIntentId };
 
-export const INTENTS: readonly IntentDefinition[] = [
+const CORE: readonly IntentDefinition[] = [
   {
     id: 'navigate_to',
     examples: [
@@ -129,16 +131,7 @@ export const INTENTS: readonly IntentDefinition[] = [
   },
   {
     id: 'export_transcript',
-    examples: [
-      'export',
-      'export my transcript',
-      'copy this chat',
-      'copy the chat log',
-      'copy our conversation',
-      'export this transcript',
-      'download transcript',
-      'export --file',
-    ],
+    examples: ['export', 'copy this chat', 'copy the chat log', 'copy our conversation'],
     aliases: ['export', 'copy'],
     readOnly: true,
     commandKind: 'export',
@@ -289,6 +282,9 @@ export const INTENTS: readonly IntentDefinition[] = [
     phaseHints: ['STAR_SYSTEM_HUB'],
   },
 ];
+
+/** Every intent: the core catalog plus the phase-plumbing and local-inspection intents. */
+export const INTENTS: readonly IntentDefinition[] = [...CORE, ...PHASE_INTENTS, ...LOCAL_INTENTS];
 
 /** All intents keyed by id. */
 export const INTENT_BY_ID: ReadonlyMap<string, IntentDefinition> = new Map(

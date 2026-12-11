@@ -7,6 +7,7 @@ import { renderDrawerPanel, resolveTabs } from './drawer/drawerPanels';
 import { renderShellPanel } from './drawer/shellPanels';
 import { HudMenu } from './HudMenu';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useKeyboardOpen } from '@/hooks/useKeyboardOpen';
 import { useDesktopPrefs, type DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
 import { DesktopDeck } from './DesktopDeck';
 import { resolveDisplaySystemName } from '@/lib/displaySystemName';
@@ -66,6 +67,8 @@ const DESKTOP_DECK_QUERY = '(min-width: 1280px)';
 
 interface ScreenBodyProps extends HelpSlotProps {
   isDeck: boolean;
+  /** Soft keyboard up (phone layout): chrome stays hidden so text gets the height. */
+  keyboardOpen: boolean;
   desktop: DesktopPrefsApi;
   covered: boolean;
   children: React.ReactNode;
@@ -146,6 +149,9 @@ export function Screen(props: ScreenProps) {
   const [internalTab, setInternalTab] = useState<DrawerTabId>('nav');
   const isDeck = useMediaQuery(DESKTOP_DECK_QUERY);
   const desktop = useDesktopPrefs();
+  // Phone only: while typing, the HUD (and below, the drawer chrome) gives its
+  // height to the text. The desktop deck has no soft keyboard to reclaim space from.
+  const keyboardOpen = useKeyboardOpen() && !isDeck;
   const showStatusBar = resolveStatusBarVisible(
     props.showStatusBar,
     props.hideStatusBarOnMobile,
@@ -170,7 +176,11 @@ export function Screen(props: ScreenProps) {
   const renderPanel: DrawerPanelRenderer = (tab, collapse) =>
     renderDrawerPanel(tab, drawerData, collapse);
   const renderPhonePanel: DrawerPanelRenderer = (tab, collapse) =>
-    renderShellPanel(tab, drawerData, { onPanelChange: handleTabChange, onCollapse: collapse });
+    renderShellPanel(tab, drawerData, {
+      onPanelChange: handleTabChange,
+      onCollapse: collapse,
+      keyboardOpen,
+    });
   const menuPanels = resolveTabs(props.tabs, true).filter(isMenuPanel);
 
   return (
@@ -182,6 +192,7 @@ export function Screen(props: ScreenProps) {
       )}
     >
       <ScreenStatusBarSlot
+        keyboardOpen={keyboardOpen}
         showStatusBar={showStatusBar}
         displaySystemName={displaySystemName}
         credits={credits}
@@ -196,6 +207,7 @@ export function Screen(props: ScreenProps) {
       />
       <ScreenBody
         isDeck={isDeck}
+        keyboardOpen={keyboardOpen}
         desktop={desktop}
         covered={drawerState !== 'collapsed'}
         nextStrip={props.nextStrip}
@@ -208,6 +220,7 @@ export function Screen(props: ScreenProps) {
         onTabChange={handleTabChange}
         drawer={
           <BottomDrawer
+            keyboardOpen={keyboardOpen}
             drawerState={drawerState}
             onDrawerStateChange={handleDrawerStateChange}
             activeTab={activeTab}

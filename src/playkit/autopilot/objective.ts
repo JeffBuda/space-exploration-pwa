@@ -28,6 +28,7 @@ export type Objective =
   | { readonly kind: 'SCAN_SYSTEM' }
   | { readonly kind: 'ARRIVING'; readonly nodeId: string; readonly secondsLeft: number }
   | { readonly kind: 'WAIT_FOR_ENERGY'; readonly needed: number; readonly seconds: number }
+  | { readonly kind: 'ACKNOWLEDGE_PIRATE_LOSS' }
   | { readonly kind: 'EXPLORE_FREELY' };
 
 const EXPLORE_FREELY: Objective = { kind: 'EXPLORE_FREELY' };
@@ -111,8 +112,9 @@ function inFlightObjective(state: GameState): Objective | null {
   if (state.gamePhase === 'MINIGAME' && traitsOf(state).inTransitFamily) {
     return { kind: 'EVADE_PIRATES' };
   }
+  if (state.gamePhase === 'PIRATE_LOSS') return { kind: 'ACKNOWLEDGE_PIRATE_LOSS' };
   const hop = state.activeHop;
-  const flying = state.gamePhase === 'IN_TRANSIT' || state.gamePhase === 'PIRATE_LOSS';
+  const flying = state.gamePhase === 'IN_TRANSIT';
   if (flying && hop) {
     return { kind: 'ARRIVING', nodeId: hop.toNodeId, secondsLeft: hop.remainingSeconds };
   }

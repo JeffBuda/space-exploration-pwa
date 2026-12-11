@@ -196,12 +196,27 @@ interface Decision {
   readonly selected: IntentCandidate | null;
 }
 
-/** Pick the top candidate only when it is strong enough and clearly ahead. */
-function decide(ranked: readonly IntentCandidate[]): Decision {
+/** True when a matched example's words are the whole utterance — the most specific reading. */
+function coversAllWords(candidate: IntentCandidate, words: readonly string[]): boolean {
+  return candidate.matchedExamples.some(
+    (example) => examplePatternWords(example).length === words.length
+  );
+}
+
+/**
+ * Pick the top candidate only when it is strong enough and clearly ahead — or when the
+ * scores tie but exactly one candidate's matched example covers the whole utterance
+ * ("depart spaceport" is undock's example verbatim; warp's bare "depart" covers half).
+ */
+function decide(ranked: readonly IntentCandidate[], words: readonly string[]): Decision {
   if (ranked.length === 0) return { reason: 'no_match', selected: null };
   const top = ranked[0];
   if (top.score < MIN_SCORE) return { reason: 'low_confidence', selected: null };
   if (ranked.length > 1 && top.score - ranked[1].score < MIN_LEAD_OVER_SECOND) {
+    const near = ranked.filter((candidate) => top.score - candidate.score < MIN_LEAD_OVER_SECOND);
+    const winners = near.filter((candidate) => coversAllWords(candidate, words));
+    const winner = winners.at(0);
+    if (winners.length === 1 && winner) return { reason: 'matched', selected: winner };
     return { reason: 'ambiguous', selected: null };
   }
   return { reason: 'matched', selected: top };
@@ -236,7 +251,7 @@ export function classifyCopilotIntent(
   const ranked = rankIntents(normalized, extracted, state);
   const hesitant = isHesitantSpeechAct(normalized.speechAct);
   const eligible = hesitant ? ranked.filter((c) => isReadOnlyIntent(c.intentId)) : ranked;
-  const decision = decide(eligible);
+  const decision = decide(eligible, wordsOf(normalized.normalized));
   const blockedMutation =
     hesitant && ranked.some((c) => !isReadOnlyIntent(c.intentId) && c.score >= MIN_SCORE);
   const reason =

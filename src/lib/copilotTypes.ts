@@ -11,25 +11,44 @@ export type RouteCommand =
   | { readonly kind: 'save_route' | 'clear_route' | 'undo' }
   | { readonly kind: 'select' | 'deselect' | 'info'; readonly systemId: string };
 
-/** Read-only reports plus the transcript export commands. */
-export interface InfoCommand {
-  readonly kind:
-    | 'status'
-    | 'where'
-    | 'cargo'
-    | 'probes'
-    | 'energy'
-    | 'codex'
-    | 'goals'
-    | 'help'
-    | 'export'
-    | 'export_file';
-}
+/** Read-only reports plus the transcript export and local-inspection commands. */
+export type InfoCommand =
+  | {
+      readonly kind:
+        | 'status'
+        | 'where'
+        | 'cargo'
+        | 'probes'
+        | 'energy'
+        | 'codex'
+        | 'goals'
+        | 'help'
+        | 'export'
+        | 'export_file'
+        | 'local_bodies'
+        | 'minables_here';
+    }
+  | { readonly kind: 'body_info'; readonly bodyId: string };
 
 /** Phase-aware gameplay commands. */
 export type FlightCommand =
-  | { readonly kind: 'warp' | 'abort' | 'scan' | 'land' | 'takeoff' | 'port' | 'market' }
+  | {
+      readonly kind:
+        | 'warp'
+        | 'abort'
+        | 'scan'
+        | 'land'
+        | 'takeoff'
+        | 'port'
+        | 'market'
+        | 'start'
+        | 'undock'
+        | 'back'
+        | 'continue'
+        | 'roll';
+    }
   | { readonly kind: 'orbit'; readonly bodyId: string }
+  | { readonly kind: 'wait'; readonly seconds?: number }
   | { readonly kind: 'mine'; readonly symbol: string }
   | { readonly kind: 'buy' | 'sell'; readonly symbol: string; readonly quantity: number }
   | { readonly kind: 'buy_probe'; readonly tierId: ProbeTierId; readonly quantity: number }

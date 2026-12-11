@@ -34,10 +34,10 @@ import {
   bodyCandidates,
   elementCandidates,
   listNames,
-  matchInScopes,
   systemCandidates,
   targetText,
 } from './copilotTargetScope';
+import { resolveBodyInfo, resolveNamedBody } from './copilotBodyResolution';
 import {
   chooseVerb,
   selectedKindOf,
@@ -55,6 +55,7 @@ import {
   NOISE_TOKENS,
   PROBE_TIERS,
   PROBE_WORDS,
+  WAIT_UNIT_SECONDS,
 } from './copilotVocabulary';
 
 export type { ParsedCopilotProposal };
@@ -116,13 +117,6 @@ const SYSTEM_LABELS: TargetLabels = {
   missing: (query, known) => `“${query}” isn't on my known charts. I know: ${known}.`,
 };
 
-const BODY_LABELS: TargetLabels = {
-  plural: 'known bodies',
-  entityType: 'body',
-  missing: (query, known) =>
-    `I couldn't find a known body matching “${query}”. Bodies here: ${known}.`,
-};
-
 const ELEMENT_LABELS: TargetLabels = {
   plural: 'elements',
   entityType: 'element',
@@ -168,7 +162,8 @@ function resolveTarget(
 function resolveSystemCommand(
   kind: 'select' | 'deselect' | 'info',
   args: readonly string[],
-  state: GameState
+  state: GameState,
+  preferBody = false
 ): Resolved {
   const query = targetText(args);
   if (query === '') {
@@ -177,10 +172,11 @@ function resolveSystemCommand(
       return { command: { kind, systemId: state.currentLocationId }, note: null };
     return { error: 'Which system? For example: "select <system>".' };
   }
+  const body = kind === 'info' ? resolveBodyInfo(query, state) : null;
+  if (body && preferBody) return body;
   const target = resolveTarget(query, systemCandidates(state), SYSTEM_LABELS);
-  return 'error' in target
-    ? target
-    : { command: { kind, systemId: target.value }, note: target.note };
+  if (!('error' in target)) return { command: { kind, systemId: target.value }, note: target.note };
+  return body ?? target;
 }
 
 /**
@@ -190,28 +186,16 @@ function resolveSystemCommand(
  */
 function resolveOrbit(args: readonly string[], state: GameState): Resolved {
   const query = targetText(args);
-  const here = bodyCandidates([state.currentLocationId], state);
   if (query === '') {
-    const names = here.map((candidate) => candidate.keys[1]);
+    const names = bodyCandidates([state.currentLocationId], state).map((c) => c.keys[1]);
     return { error: `Which body? Bodies here: ${listNames(names)}.` };
   }
-  const elsewhere = bodyCandidates(
-    state.revealedNodeIds.filter((id) => id !== state.currentLocationId),
-    state
-  );
-  const everyone = [...here, ...elsewhere];
-  const nameOf = (id: string) => everyone.find((c) => c.value === id)?.keys[1] ?? id;
-  const result = matchInScopes(query, [here, elsewhere]);
-  const target = interpretMatch(
-    query,
-    result,
-    BODY_LABELS,
-    here.map((c) => nameOf(c.value)),
-    nameOf
-  );
-  return 'error' in target
-    ? target
-    : { command: { kind: 'orbit', bodyId: target.value }, note: target.note };
+  const named = resolveNamedBody(query, state);
+  if (named.status === 'match')
+    return { command: { kind: 'orbit', bodyId: named.bodyId }, note: named.note };
+  if (named.status === 'ambiguous')
+    return { error: named.error, ambiguity: { query: named.query, choices: named.choices } };
+  return { error: named.missing };
 }
 
 function resolveElement(query: string): Target {
@@ -268,17 +252,30 @@ function resolveProbe(args: readonly string[]): Resolved {
   return { command: { kind: 'probe', tierId, direction }, note: null };
 }
 
+/** "wait 3 minutes": a bare number is seconds; a unit token (or `30s`/`3m`) scales it. */
+function resolveWait(args: readonly string[]): Resolved {
+  const at = args.findIndex((token) => /^\d+[sm]?$/.test(token));
+  if (at < 0) return { command: { kind: 'wait' }, note: null };
+  const unit = lookup(WAIT_UNIT_SECONDS, args[at + 1] ?? '') ?? (args[at].endsWith('m') ? 60 : 1);
+  const seconds = Number.parseInt(args[at], 10) * unit;
+  return seconds > 0
+    ? { command: { kind: 'wait', seconds }, note: null }
+    : { error: 'How long should I wait? For example: "wait 30 seconds".' };
+}
+
 function resolveCommand(
   kind: VerbKind,
   args: readonly string[],
   clauseTokens: readonly string[],
-  state: GameState
+  state: GameState,
+  preferBody = false
 ): Resolved {
   if (kind === 'select' || kind === 'deselect' || kind === 'info') {
-    return resolveSystemCommand(kind, args, state);
+    return resolveSystemCommand(kind, args, state, preferBody);
   }
   if (kind === 'orbit') return resolveOrbit(args, state);
   if (kind === 'mine') return resolveMine(args);
+  if (kind === 'wait') return resolveWait(args);
   if (kind === 'buy' || kind === 'sell') return resolveTrade(kind, args);
   // "launch a recon probe east": the tier may come before the verb word `probe`.
   if (kind === 'probe') return resolveProbe(clauseTokens);
@@ -298,7 +295,7 @@ function buildProposal(
   state: GameState
 ): ParsedCopilotProposal {
   const args = tokens.slice(verb.index + verb.length);
-  const resolved = resolveCommand(verb.kind, args, tokens, state);
+  const resolved = resolveCommand(verb.kind, args, tokens, state, verb.preferBody);
   if ('error' in resolved) {
     return {
       command: null,

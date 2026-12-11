@@ -34,6 +34,8 @@ interface BottomDrawerProps {
   onDrawerStateChange?: (state: DrawerState) => void;
   /** Default drawer state when uncontrolled. @default 'collapsed' */
   defaultState?: DrawerState;
+  /** Soft keyboard up: hide the header and tab bar, fill the height, drop the home-indicator padding. */
+  keyboardOpen?: boolean;
   className?: string;
 }
 
@@ -73,6 +75,24 @@ const DRAWER_HEIGHT_CLASS: Record<DrawerState, string> = {
   fullscreen: 'h-full',
 };
 
+/**
+ * Sheet classes: while typing it fills the (keyboard-shrunk) stage height and sits
+ * directly on the keyboard — no home-indicator padding, no half-height.
+ */
+function drawerSheetClassName(
+  keyboardOpen: boolean | undefined,
+  isOpen: boolean,
+  drawerState: DrawerState
+): string {
+  return cn(
+    'pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col overflow-hidden border-t border-border bg-background',
+    keyboardOpen ? 'pb-0' : 'pb-(--sab)',
+    'transition-[height] duration-250 ease-out motion-reduce:transition-none',
+    isOpen && 'border-t-2 border-primary shadow-[0_-8px_28px_hsl(var(--primary)/0.4)]',
+    keyboardOpen && isOpen ? 'h-full' : DRAWER_HEIGHT_CLASS[drawerState]
+  );
+}
+
 function shellBadge(tab: ShellTabId, ready: number, unread: number): number {
   if (tab === 'missions') return ready;
   return tab === 'comms' ? unread : 0;
@@ -90,6 +110,8 @@ interface BottomDrawerTabsProps {
   onTabPress: (tab: ShellTabId) => void;
   onCollapse: () => void;
   onToggleHeight: () => void;
+  /** Soft keyboard up: the header (gripper, title, chevron, close) and tab bar are not rendered. */
+  keyboardOpen?: boolean;
 }
 
 /**
@@ -106,12 +128,13 @@ function BottomDrawerTabs({
   onTabPress,
   onCollapse,
   onToggleHeight,
+  keyboardOpen,
 }: BottomDrawerTabsProps) {
   const isOpen = drawerState !== 'collapsed';
   const shellTab = isOpen ? shellTabFor(activeTab) : 'here';
   return (
     <Tabs value={shellTab} onValueChange={noop} className="flex h-full min-h-0 flex-col">
-      {isOpen ? (
+      {isOpen && !keyboardOpen ? (
         <BottomDrawerHeader
           activeTab={shellTab}
           height={drawerState === 'fullscreen' ? 'full' : 'half'}
@@ -127,16 +150,18 @@ function BottomDrawerTabs({
           {renderPanel(activeTab, onCollapse)}
         </TabsContent>
       ) : null}
-      <TabsList className="mt-auto flex h-14 w-full shrink-0 items-center gap-1 rounded-none border-t border-border p-1">
-        {tabs.map((tab) => (
-          <ShellTabTrigger
-            key={tab}
-            tab={tab}
-            onPress={onTabPress}
-            badge={shellBadge(tab, readyDeliveries, unreadLogAlerts)}
-          />
-        ))}
-      </TabsList>
+      {keyboardOpen ? null : (
+        <TabsList className="mt-auto flex h-14 w-full shrink-0 items-center gap-1 rounded-none border-t border-border p-1">
+          {tabs.map((tab) => (
+            <ShellTabTrigger
+              key={tab}
+              tab={tab}
+              onPress={onTabPress}
+              badge={shellBadge(tab, readyDeliveries, unreadLogAlerts)}
+            />
+          ))}
+        </TabsList>
+      )}
     </Tabs>
   );
 }
@@ -165,6 +190,7 @@ export function BottomDrawer({
   drawerState: drawerStateProp,
   onDrawerStateChange,
   defaultState = 'collapsed',
+  keyboardOpen,
   className,
 }: BottomDrawerProps) {
   const tabs = visibleShellTabs(tabsProp ?? DEFAULT_PANELS);
@@ -213,12 +239,7 @@ export function BottomDrawer({
       />
       <div
         data-testid="bottom-drawer"
-        className={cn(
-          'pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col overflow-hidden border-t border-border bg-background pb-(--sab)',
-          'transition-[height] duration-250 ease-out motion-reduce:transition-none',
-          isOpen && 'border-t-2 border-primary shadow-[0_-8px_28px_hsl(var(--primary)/0.4)]',
-          DRAWER_HEIGHT_CLASS[drawerState]
-        )}
+        className={drawerSheetClassName(keyboardOpen, isOpen, drawerState)}
       >
         <BottomDrawerTabs
           activeTab={activeTab}
@@ -230,6 +251,7 @@ export function BottomDrawer({
             ((tab, collapseDrawer) => renderDrawerPanel(tab, drawerData, collapseDrawer))
           }
           drawerState={drawerState}
+          keyboardOpen={keyboardOpen}
           onTabPress={handleTabPress}
           onCollapse={collapse}
           onToggleHeight={toggleHeight}

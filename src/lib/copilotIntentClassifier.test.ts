@@ -173,3 +173,20 @@ describe('classification is deterministic', () => {
     expect(classify('status')).toEqual(classify('status'));
   });
 });
+
+describe('score ties resolved by a whole-utterance example', () => {
+  it('selects undock over warp for "depart spaceport" in a docked phase', () => {
+    const result = classify(
+      'depart spaceport',
+      buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' })
+    );
+    expect(result.reason).toBe('matched');
+    expect(result.selected?.intentId).toBe('undock_spaceport');
+  });
+
+  it('keeps genuine ambiguity ambiguous when no example covers the utterance', () => {
+    const result = classify('check status or cargo');
+    expect(result.reason).toBe('ambiguous');
+    expect(result.selected).toBeNull();
+  });
+});

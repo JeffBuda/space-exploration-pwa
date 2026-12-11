@@ -210,7 +210,7 @@ describe('what should I do: next step by screen', () => {
 
   it('gives the next move on every other screen', () => {
     const cases: [Partial<GameState>, string][] = [
-      [{ gamePhase: 'INSTALL_GATE' }, 'Finish the install'],
+      [{ gamePhase: 'INSTALL_GATE' }, '"start"'],
       [{ gamePhase: 'SPACEPORT_WELCOME' }, '"market"'],
       [{ gamePhase: 'SPACEPORT_MARKET' }, '"buy 3 <element>"'],
       [{ gamePhase: 'SPACEPORT_JOB_BOARD' }, 'Jobs are listed'],

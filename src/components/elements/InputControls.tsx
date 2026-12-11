@@ -5,7 +5,7 @@ import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
-import { useRef } from 'react';
+import { useRef, type InputHTMLAttributes } from 'react';
 
 export interface ToggleSwitchProps {
   checked: boolean;
@@ -106,6 +106,11 @@ export interface SearchFieldProps {
   inputClassName?: string;
   /** Fired when the input loses focus (e.g. the iOS keyboard is dismissed). */
   onBlur?: () => void;
+  /** Extra native-input attributes (soft-keyboard hints like `enterKeyHint="send"`). */
+  inputProps?: Omit<
+    InputHTMLAttributes<HTMLInputElement>,
+    'value' | 'onChange' | 'type' | 'placeholder' | 'disabled' | 'aria-label' | 'className'
+  >;
 }
 
 /** Text/search field with optional clear button. */
@@ -120,6 +125,7 @@ export function SearchField({
   type = 'search',
   inputClassName,
   onBlur,
+  inputProps,
 }: SearchFieldProps) {
   return (
     <div className={cn('relative flex items-center gap-2', className)}>
@@ -128,6 +134,7 @@ export function SearchField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
+        {...inputProps}
         placeholder={placeholder}
         disabled={disabled}
         aria-label={ariaLabel}

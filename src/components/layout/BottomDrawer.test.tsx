@@ -218,6 +218,31 @@ describe('BottomDrawer overlay', () => {
     expect(drawerState()).toBe('collapsed');
   });
 
+  it('keyboard open: no header, no tab bar, panel fills the sheet to the keyboard edge', () => {
+    render(
+      <BottomDrawer
+        tabs={['nav', 'cargo', 'chat', 'log', 'achievements']}
+        defaultTab="chat"
+        defaultState="fullscreen"
+        keyboardOpen
+      />
+    );
+    expect(screen.queryByTestId('bottom-drawer-header')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Collapse drawer' })).not.toBeInTheDocument();
+    const drawer = screen.getByTestId('bottom-drawer');
+    expect(drawer.className).toContain('h-full');
+    expect(drawer.className).toContain('pb-0');
+    expect(drawer.className).not.toContain('pb-(--sab)');
+    // The open panel is still there, now with the chrome's height.
+    expect(screen.getByRole('log', { name: 'StarBot conversation' })).toBeInTheDocument();
+  });
+
+  it('keyboard open from half height still fills the sheet height', () => {
+    render(<BottomDrawer tabs={['nav', 'cargo']} defaultState="expanded" keyboardOpen />);
+    expect(screen.getByTestId('bottom-drawer').className).toContain('h-full');
+  });
+
   it('works uncontrolled too', async () => {
     render(<BottomDrawer tabs={['cargo']} defaultTab="cargo" />);
     await userEvent.click(screen.getByRole('tab', { name: 'Hold' }));

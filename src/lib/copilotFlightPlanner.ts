@@ -12,8 +12,18 @@ import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { formatCredits, formatDuration, getElementBySymbol } from '@/lib/game';
 import { getPortMarket } from '@/lib/market';
 import { PROBE_SPECS, formatProbeLaunch, getLaunchError } from '@/lib/probeView';
-import { actionPlan, blockedPlan, phaseLabel, plural, systemNameOf } from './copilotPlanSupport';
+import {
+  SPACEPORT_PHASES,
+  actionPlan,
+  blockedPlan,
+  phaseLabel,
+  plural,
+  systemNameOf,
+} from './copilotPlanSupport';
+import { planPhaseCommand } from './copilotPhasePlanner';
+import { planMinigameAssist } from './copilotMinigamePlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
+import { planWait } from './copilotTimePlanner';
 import type { CopilotCommand, CopilotPlan, FlightCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
 
@@ -73,9 +83,7 @@ function planAbort(state: GameState): CopilotPlan {
       state,
       'Abort the descent and return to orbit',
       [{ type: 'ABORT_LANDING' }],
-      () => ({
-        text: 'Descent aborted. Back in orbit.',
-      })
+      () => ({ text: 'Descent aborted. Back in orbit.' })
     );
   }
   return blockedPlan(
@@ -130,14 +138,19 @@ function bodyElsewhereText(state: GameState, bodyId: string): string {
 function planOrbit(state: GameState, bodyId: string): CopilotPlan {
   const body = bodiesHere(state).find((candidate) => candidate.id === bodyId);
   const intent = `Fly to orbit ${body?.name ?? bodyId}`;
-  if (state.gamePhase !== 'STAR_SYSTEM_HUB') {
+  const docked = SPACEPORT_PHASES.has(state.gamePhase);
+  if (state.gamePhase !== 'STAR_SYSTEM_HUB' && !docked) {
     return blockedPlan(
       intent,
       wrongScreen(state, 'Pick an orbit target from the star system screen.')
     );
   }
   if (!body) return blockedPlan(intent, bodyElsewhereText(state, bodyId));
-  return actionPlan(state, intent, [{ type: 'SELECT_BODY', payload: { bodyId } }], () => ({
+  const actions = docked
+    ? [{ type: 'UNDOCK_TO_ORBIT' } as const, { type: 'SELECT_BODY', payload: { bodyId } } as const]
+    : [{ type: 'SELECT_BODY', payload: { bodyId } } as const];
+  const summary = docked ? `Undock and fly to orbit ${body.name}` : intent;
+  return actionPlan(state, summary, actions, () => ({
     text: `Orbiting ${body.name}. The orbital scan has started — say "scan" to speed it up.`,
   }));
 }
@@ -260,9 +273,8 @@ function planTrade(state: GameState, command: SingleKind<'buy' | 'sell'>): Copil
       `That costs ${total} CR but you have ${formatCredits(state.credits)} CR.`
     );
   }
-  const held = state.cargo[symbol] ?? 0;
-  if (!buying && held < quantity) {
-    return blockedPlan(intent, `You only hold ${held} ${label}.`);
+  if (!buying && (state.cargo[symbol] ?? 0) < quantity) {
+    return blockedPlan(intent, `You only hold ${state.cargo[symbol] ?? 0} ${label}.`);
   }
   const trade = {
     type: 'EXECUTE_TRADE',
@@ -356,5 +368,14 @@ export function planFlightCommand(command: FlightCommand, state: GameState): Cop
       return planBuyProbe(state, command);
     case 'probe':
       return planProbe(state, command);
+    case 'start':
+    case 'undock':
+    case 'back':
+    case 'continue':
+      return planPhaseCommand(command.kind, state);
+    case 'wait':
+      return planWait(state, command.seconds);
+    case 'roll':
+      return planMinigameAssist(state);
   }
 }
