@@ -152,6 +152,15 @@ export function draftFor(objective: Objective, scene: AdviceScene): Draft | null
         rationale: 'Nothing else can be done until you arrive.',
       };
     }
+    case 'ACKNOWLEDGE_PIRATE_LOSS':
+      return {
+        topic: 'pirate-loss',
+        gentle: 'Pirates took their toll.',
+        specific: 'Accept the toll to resume your transit.',
+        explicit: 'Accept the pirate toll and continue.',
+        rationale: 'Your cargo already paid the toll; continuing resumes the flight.',
+        utterance: 'continue',
+      };
     case 'EVADE_PIRATES':
       return {
         topic: 'evade-pirates',

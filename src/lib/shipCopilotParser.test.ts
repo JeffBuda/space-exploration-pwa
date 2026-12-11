@@ -701,3 +701,91 @@ describe('ranked intent selection', () => {
     expect(parse('probe').rejection).toContain('Say which probe');
   });
 });
+
+describe('phase plumbing commands (CBS-1)', () => {
+  it.each([
+    'start',
+    'begin',
+    'start run',
+    'start game',
+    'finish the install',
+    'complete install',
+    'new game',
+  ])('"%s" finishes the install at the gate', (text) => {
+    const state = buildCopilotState({ gamePhase: 'INSTALL_GATE' });
+    const { plan, next } = run(text, state);
+    expect(plan.blocked).toBeNull();
+    expect(plan.actions).toEqual([
+      { type: 'COMPLETE_INSTALL', payload: { isStandalone: true, existingRun: false } },
+    ]);
+    expect(next.gamePhase).toBe('SPACEPORT_WELCOME');
+  });
+
+  it('refuses to start again once the run has begun', () => {
+    expect(parse('start').rejection).toContain('already started');
+  });
+
+  it.each(['undock', 'leave spaceport', 'leave port', 'depart spaceport', 'exit spaceport'])(
+    '"%s" undocks from the spaceport welcome screen',
+    (text) => {
+      const state = buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' });
+      const { plan, next } = run(text, state);
+      expect(plan.blocked).toBeNull();
+      expect(next.gamePhase).toBe('STAR_SYSTEM_HUB');
+    }
+  );
+
+  it('undocks when undock is asked from the market', () => {
+    const state = buildCopilotState({ gamePhase: 'SPACEPORT_MARKET' });
+    expect(run('undock', state).next.gamePhase).toBe('STAR_SYSTEM_HUB');
+  });
+
+  it('plans undock together with orbit while docked', () => {
+    const state = buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' });
+    const { plan, next } = run('orbit Earth', state);
+    expect(plan.blocked).toBeNull();
+    expect(plan.actions.map((a) => a.type)).toEqual(['UNDOCK_TO_ORBIT', 'SELECT_BODY']);
+    expect(next.gamePhase).toBe('ORBITING_BODY');
+    expect(next.selectedBodyId).toBe('sol-earth');
+  });
+
+  it.each(['back', 'back to system', 'return to system', 'leave orbit', 'exit orbit'])(
+    '"%s" returns from orbit to the system hub, never to a body',
+    (text) => {
+      const state = buildCopilotState({ gamePhase: 'ORBITING_BODY', selectedBodyId: 'sol-earth' });
+      const { proposal, plan, next } = run(text, state);
+      expect(proposal.command).toEqual({ kind: 'back' });
+      expect(plan.blocked).toBeNull();
+      expect(next.gamePhase).toBe('STAR_SYSTEM_HUB');
+    }
+  );
+
+  it.each(['continue', 'acknowledge', 'ok', 'okay', 'resume'])(
+    '"%s" accepts the pirate toll from the pirate-loss screen',
+    (text) => {
+      const state = buildCopilotState({ gamePhase: 'PIRATE_LOSS', cargo: {} });
+      const { plan, next } = run(text, state);
+      expect(plan.blocked).toBeNull();
+      expect(plan.actions).toEqual([
+        { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { destinationHasSpaceport: true } },
+      ]);
+      expect(next.gamePhase).not.toBe('PIRATE_LOSS');
+    }
+  );
+
+  it('scopes "continue" to the pirate-loss screen', () => {
+    expect(parse('continue').rejection).toContain('no pirate toll');
+  });
+
+  it.each(["don't undock", 'should I leave orbit?', 'if docked, undock'])(
+    'negated and questioned plumbing ("%s") never executes',
+    (text) => {
+      const state = buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' });
+      const proposal = parseCopilotCommand(text, state);
+      const kind = proposal?.command?.kind;
+      if (kind !== undefined) {
+        expect(['undock', 'back', 'continue', 'start']).not.toContain(kind);
+      }
+    }
+  );
+});

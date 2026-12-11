@@ -14,6 +14,7 @@
  * what is legal.
  */
 
+import { PHASE_INTENTS } from './copilotPhaseIntents';
 import type { CopilotCommand } from './copilotTypes';
 import type { GamePhase } from '@/engine/gameStateMachine.types';
 
@@ -46,7 +47,11 @@ export type SemanticIntentId =
   | 'abort_current_action'
   | 'route_undo'
   | 'route_clear'
-  | 'route_save';
+  | 'route_save'
+  | 'start_run'
+  | 'undock_spaceport'
+  | 'back_to_system'
+  | 'continue_after_pirate_loss';
 
 export interface IntentDefinition {
   /** Stable intent id, separate from any raw command verb. */
@@ -67,7 +72,7 @@ export interface IntentDefinition {
   readonly phaseHints?: readonly GamePhase[];
 }
 
-export const INTENTS: readonly IntentDefinition[] = [
+const CORE_INTENTS: readonly IntentDefinition[] = [
   {
     id: 'navigate_to',
     examples: [
@@ -173,16 +178,7 @@ export const INTENTS: readonly IntentDefinition[] = [
   },
   {
     id: 'export_transcript',
-    examples: [
-      'export',
-      'export my transcript',
-      'copy this chat',
-      'copy the chat log',
-      'copy our conversation',
-      'export this transcript',
-      'download transcript',
-      'export --file',
-    ],
+    examples: ['export', 'export my transcript', 'copy this chat', 'copy the chat log'],
     aliases: ['export', 'copy'],
     readOnly: true,
     commandKind: 'export',
@@ -293,8 +289,8 @@ export const INTENTS: readonly IntentDefinition[] = [
   },
   {
     id: 'engage_warp',
-    examples: ['warp', 'engage warp', 'depart'],
-    aliases: ['warp', 'engage', 'depart'],
+    examples: ['warp', 'engage warp'],
+    aliases: ['warp', 'engage'],
     readOnly: false,
     commandKind: 'warp',
     phaseHints: ['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME'],
@@ -332,6 +328,9 @@ export const INTENTS: readonly IntentDefinition[] = [
     phaseHints: ['STAR_SYSTEM_HUB'],
   },
 ];
+
+/** Every intent: the core catalog plus the phase-plumbing intents. */
+export const INTENTS: readonly IntentDefinition[] = [...CORE_INTENTS, ...PHASE_INTENTS];
 
 const SLOT = /\{(\w+)\}/g;
 

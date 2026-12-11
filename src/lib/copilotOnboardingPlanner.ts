@@ -70,10 +70,10 @@ function hubNextStep(state: GameState): string {
 
 /** One next-step hint per screen; the record is exhaustive, so every phase has an answer. */
 const NEXT_STEP: Record<GamePhase, (state: GameState) => string> = {
-  INSTALL_GATE: () => 'Finish the install to start your run.',
+  INSTALL_GATE: () => 'Try saying: "start" to finish the install and start your run.',
   STAR_SYSTEM_HUB: hubNextStep,
   SPACEPORT_WELCOME: () =>
-    'You are docked at a spaceport. Say "market" to trade, or "warp" to leave for the next system.',
+    'You are docked at a spaceport. Say "market" to trade, "orbit <body>" to visit a body here, or "warp" to leave for the next system.',
   SPACEPORT_MARKET: () =>
     'You are at the market. Say "buy 3 <element>" or "sell 3 <element>", then confirm.',
   SPACEPORT_JOB_BOARD: () => 'Jobs are listed here. Say "market" to trade or "warp" to leave.',
@@ -84,7 +84,8 @@ const NEXT_STEP: Record<GamePhase, (state: GameState) => string> = {
   LANDED_MINING: () =>
     'You are on the surface. Say "mine <element>", for example "mine Fe", or "takeoff" to leave.',
   MINIGAME: () => 'A minigame is on screen. Play it, or say "roll" to take the d100 instead.',
-  PIRATE_LOSS: () => 'Pirates took their toll. Use the on-screen buttons to continue.',
+  PIRATE_LOSS: () =>
+    'Pirates took their toll. Try saying: "continue" to accept the toll and resume.',
   CODEX_VICTORY: () =>
     'Codex complete! Continue in Endless Mode from the victory screen, or start a new run.',
 };

@@ -13,6 +13,13 @@ import { formatCredits, formatDuration, getElementBySymbol } from '@/lib/game';
 import { getPortMarket } from '@/lib/market';
 import { PROBE_SPECS, formatProbeLaunch, getLaunchError } from '@/lib/probeView';
 import { actionPlan, blockedPlan, phaseLabel, plural, systemNameOf } from './copilotPlanSupport';
+import {
+  DOCKED_PHASES,
+  planBack,
+  planContinueAfterPirateLoss,
+  planStart,
+  planUndock,
+} from './copilotPhasePlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import type { CopilotCommand, CopilotPlan, FlightCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
@@ -130,14 +137,19 @@ function bodyElsewhereText(state: GameState, bodyId: string): string {
 function planOrbit(state: GameState, bodyId: string): CopilotPlan {
   const body = bodiesHere(state).find((candidate) => candidate.id === bodyId);
   const intent = `Fly to orbit ${body?.name ?? bodyId}`;
-  if (state.gamePhase !== 'STAR_SYSTEM_HUB') {
+  const docked = DOCKED_PHASES.has(state.gamePhase);
+  if (state.gamePhase !== 'STAR_SYSTEM_HUB' && !docked) {
     return blockedPlan(
       intent,
       wrongScreen(state, 'Pick an orbit target from the star system screen.')
     );
   }
   if (!body) return blockedPlan(intent, bodyElsewhereText(state, bodyId));
-  return actionPlan(state, intent, [{ type: 'SELECT_BODY', payload: { bodyId } }], () => ({
+  const actions = docked
+    ? [{ type: 'UNDOCK_TO_ORBIT' } as const, { type: 'SELECT_BODY', payload: { bodyId } } as const]
+    : [{ type: 'SELECT_BODY', payload: { bodyId } } as const];
+  const summary = docked ? `Undock and fly to orbit ${body.name}` : intent;
+  return actionPlan(state, summary, actions, () => ({
     text: `Orbiting ${body.name}. The orbital scan has started — say "scan" to speed it up.`,
   }));
 }
@@ -356,5 +368,13 @@ export function planFlightCommand(command: FlightCommand, state: GameState): Cop
       return planBuyProbe(state, command);
     case 'probe':
       return planProbe(state, command);
+    case 'start':
+      return planStart(state);
+    case 'undock':
+      return planUndock(state);
+    case 'back':
+      return planBack(state);
+    case 'continue':
+      return planContinueAfterPirateLoss(state);
   }
 }

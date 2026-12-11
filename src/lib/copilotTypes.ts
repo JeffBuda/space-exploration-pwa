@@ -28,7 +28,20 @@ export interface InfoCommand {
 
 /** Phase-aware gameplay commands. */
 export type FlightCommand =
-  | { readonly kind: 'warp' | 'abort' | 'scan' | 'land' | 'takeoff' | 'port' | 'market' }
+  | {
+      readonly kind:
+        | 'warp'
+        | 'abort'
+        | 'scan'
+        | 'land'
+        | 'takeoff'
+        | 'port'
+        | 'market'
+        | 'start'
+        | 'undock'
+        | 'back'
+        | 'continue';
+    }
   | { readonly kind: 'orbit'; readonly bodyId: string }
   | { readonly kind: 'mine'; readonly symbol: string }
   | { readonly kind: 'buy' | 'sell'; readonly symbol: string; readonly quantity: number }

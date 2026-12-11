@@ -306,3 +306,34 @@ describe('transcript', () => {
     expect(text).toContain('  - From here: 2 hops, 7 EN · 7.0 LY');
   });
 });
+
+describe('phase plumbing through the confirmation gate (CBS-1)', () => {
+  it('"start" then "yes" leaves the install gate', () => {
+    const state = buildCopilotState({ gamePhase: 'INSTALL_GATE' });
+    const session = proposed('start', state);
+    const step = send(session, 'yes', state);
+    expect(step.actions).toEqual([
+      { type: 'COMPLETE_INSTALL', payload: { isStandalone: true, existingRun: false } },
+    ]);
+  });
+
+  it('"undock" then "yes" reaches the system hub', () => {
+    const state = buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' });
+    const step = send(proposed('undock', state), 'yes', state);
+    expect(step.actions).toEqual([{ type: 'UNDOCK_TO_ORBIT' }]);
+  });
+
+  it('"leave orbit" then "yes" returns to the hub without naming a body', () => {
+    const state = buildCopilotState({ gamePhase: 'ORBITING_BODY', selectedBodyId: 'sol-earth' });
+    const step = send(proposed('leave orbit', state), 'yes', state);
+    expect(step.actions).toEqual([{ type: 'BACK_TO_SYSTEM' }]);
+  });
+
+  it('"continue" then "yes" accepts the pirate toll', () => {
+    const state = buildCopilotState({ gamePhase: 'PIRATE_LOSS', cargo: {} });
+    const step = send(proposed('continue', state), 'yes', state);
+    expect(step.actions).toEqual([
+      { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { destinationHasSpaceport: true } },
+    ]);
+  });
+});
