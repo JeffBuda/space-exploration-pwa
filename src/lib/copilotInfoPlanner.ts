@@ -27,6 +27,8 @@ export const COPILOT_EXAMPLES: readonly string[] = [
   'port / market',
   'buy 3 <element> / sell 3 <element>',
   'buy 2 recon probes',
+  'list contracts / show my contracts / sort contracts by payout',
+  'accept contract 1 / complete delivery',
   'probe recon NE',
   'copy chat log / export --file',
   'who are you / how do I win / what should I do',

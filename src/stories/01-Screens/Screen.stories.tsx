@@ -435,10 +435,7 @@ export const SpaceportJobBoard: Story = {
   },
   render: () => {
     const world = createInitialGameState('sol-prime-001');
-    const listings = getAvailableContractsForPort(
-      { ...world, gamePhase: 'SPACEPORT_JOB_BOARD' },
-      'sol'
-    );
+    const listings = getAvailableContractsForPort(world, 'sol');
     return (
       <DemoShell
         phase="SPACEPORT_JOB_BOARD"

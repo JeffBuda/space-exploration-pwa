@@ -6,7 +6,8 @@
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { planWhere } from './copilotInfoPlanner';
-import { phaseLabel, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
+import { SPACEPORT_PHASES, phaseLabel, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
+import { contractsHowToText } from './copilotContractPlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import type { CopilotCommand, CopilotPlan, HowToTopic, OnboardingCommand } from './copilotTypes';
 
@@ -23,11 +24,7 @@ export function isOnboardingCommand(command: CopilotCommand): command is Onboard
   return ONBOARDING_KINDS.has(command.kind);
 }
 
-const SPACEPORT_SCREENS: ReadonlySet<GamePhase> = new Set([
-  'SPACEPORT_WELCOME',
-  'SPACEPORT_MARKET',
-  'SPACEPORT_JOB_BOARD',
-]);
+const SPACEPORT_SCREENS = SPACEPORT_PHASES;
 const HUB_SCREENS: ReadonlySet<GamePhase> = new Set(['STAR_SYSTEM_HUB', ...SPACEPORT_SCREENS]);
 const WARP_SCREENS: ReadonlySet<GamePhase> = new Set(['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME']);
 
@@ -76,7 +73,8 @@ const NEXT_STEP: Record<GamePhase, (state: GameState) => string> = {
     'You are docked at a spaceport. Say "market" to trade, "orbit <body>" to visit a body here, or "warp" to leave for the next system.',
   SPACEPORT_MARKET: () =>
     'You are at the market. Say "buy 3 <element>" or "sell 3 <element>", then confirm.',
-  SPACEPORT_JOB_BOARD: () => 'Jobs are listed here. Say "market" to trade or "warp" to leave.',
+  SPACEPORT_JOB_BOARD: () =>
+    'Jobs are listed here. Say "list contracts", "accept contract 1", or "show my contracts".',
   IN_TRANSIT: () => 'You are in transit. Say "where am i" for the ETA.',
   ORBITING_BODY: (state) =>
     `You are orbiting ${currentBodyName(state)}. Say "scan" to speed up the orbital scan, then "land" once it is complete.`,
@@ -140,6 +138,7 @@ function warpText(state: GameState): string {
 }
 
 const TOPIC_TEXT: Record<Exclude<HowToTopic, 'next'>, (state: GameState) => string> = {
+  contracts: contractsHowToText,
   scan: scanText,
   mine: mineText,
   trade: tradeText,

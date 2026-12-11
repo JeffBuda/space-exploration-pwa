@@ -3,7 +3,8 @@
  * the classifier's intent picks which one builds the command. Pure: no state.
  */
 import type { CopilotCommand } from './copilotTypes';
-import { intentsForCommand } from './copilotIntentCatalog';
+import { intentOfId, intentsForCommand } from './copilotIntentCatalog';
+import type { IntentClassification } from './copilotIntentClassifier';
 import { VERBS } from './copilotVocabulary';
 
 export type VerbKind = CopilotCommand['kind'];
@@ -34,6 +35,11 @@ export function verbHits(tokens: readonly string[]): VerbHit[] {
     }
   }
   return hits;
+}
+
+export function selectedKindOf(classification: IntentClassification): VerbKind | null {
+  if (classification.selected === null) return null;
+  return intentOfId(classification.selected.intentId)?.commandKind ?? null;
 }
 
 function isReadOnlyKind(kind: VerbKind): boolean {

@@ -19,7 +19,7 @@ import { usePersistentGame } from '@/hooks/usePersistentGame';
 import { App } from '@/App';
 
 const WORLD = createInitialGameState('test-seed');
-const VISIBLE = getAvailableContractsForPort({ ...WORLD, gamePhase: 'SPACEPORT_JOB_BOARD' }, 'sol');
+const VISIBLE = getAvailableContractsForPort(WORLD, 'sol');
 // A passenger order: it needs no cargo, so the delivery tests don't depend on the hold.
 const NEIGHBOR = VISIBLE.find((c) => c.kind === 'passenger') ?? VISIBLE[0];
 const NEIGHBOR_NAME = WORLD.universeNodes[NEIGHBOR.destinationSystemId].name;

@@ -11,7 +11,14 @@ Execute this workflow **immediately after finishing implementation** and **befor
 
 ## Step 1 — Automated Quality, Coverage & Browser DOM Gates
 
-Run the repository's verification commands sequentially and fix any failures before proceeding:
+Run the repository's verification commands sequentially and fix any failures before proceeding. Before **every** `git push` (not just at PR creation), also run the fast pre-push gate plus the Vitest tests relevant to the change, and fix failures locally — never push a branch that fails a sub-minute static/contract gate:
+
+0. **Fast pre-push gate:**
+
+   ```bash
+   npm run check:fast   # typecheck + lint + format:check + knip + knip:prod + depcruise + minigames:check
+   npx vitest run <test files you touched>
+   ```
 
 1. **TypeScript strict check:**
 
@@ -137,7 +144,7 @@ git diff --stat            # exclude package-lock.json
 git diff -U3 -- src/engine/   # exclude test files and giant static data arrays
 ```
 
-`node scripts/generate-snapshot.mjs` writes `docs/CODEBASE_SNAPSHOT.md`, a list of source files and exported engine signatures. The file is git-ignored: read it if it helps, and never commit it.
+`node scripts/generate-snapshot.mjs` writes `docs/CODEBASE_SNAPSHOT.md`, a list of source files and exported engine signatures. Regenerate it **only** when exported types/signatures in `src/engine/`, `src/types/`, or `src/lib/featureFlags.ts` actually changed in this PR — never regenerate it on routine PRs, to avoid no-op timestamp/formatting churn and merge conflicts across parallel PRs. The file is git-ignored: read it if it helps, and never commit it.
 
 ---
 
@@ -154,6 +161,7 @@ Format the final response as:
 
 - `tsc --noEmit`: PASS / FAIL
 - `npm run lint`: PASS / FAIL (not run if not configured)
+- `npm run check:fast` (typecheck + lint + format:check + knip + knip:prod + depcruise + minigames:check): PASS / FAIL
 - `vitest` (`test:coverage`): PASS (X/Y tests) / FAIL
 - `diff-coverage` (>= 85% of changed executable lines): PASS (N%) / FAIL
 - `knip` / `knip:prod`: PASS / FAIL (skipped if not configured)
@@ -188,3 +196,15 @@ Format the final response as:
 ```
 
 **Strict rule:** Never summarize engine or type changes vaguely ("updated engine logic"). Include verbatim diffs for `src/engine/` so a reviewer can audit every line against the Living Design & Architecture Bible. The Code Review Bundle must be the last substantive section of any PR description.
+
+---
+
+## Step 5 — Arm Auto-Merge, Then Stop
+
+Immediately after creating the PR, arm auto-merge so GitHub merges it once every required check passes:
+
+```bash
+gh pr merge --auto --squash
+```
+
+Never burn turns polling CI afterwards (no `gh pr checks --watch`, sleep loops, or repeated status reads) — arm auto-merge and end the turn. Do not manually merge or bypass required checks without explicit user approval; if auto-merge cannot be armed (permissions, branch protection, draft restrictions), say so in the handoff instead of polling.

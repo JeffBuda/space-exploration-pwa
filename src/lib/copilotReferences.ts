@@ -11,11 +11,17 @@ import { lookup } from '@/lib/records';
 import { extractCopilotEntities } from './copilotEntityExtractor';
 import {
   isReferableType,
+  liveContractClarification,
   liveEntities,
   liveOptions,
   type ConversationContext,
   type ConversationEntity,
 } from './copilotConversation';
+import { type ContractClarificationDraft } from './copilotContractIntents';
+import { contractClarificationText, pickContractsByName } from './copilotContractSelector';
+import { availableContracts } from './copilotContractBoard';
+import { contractOrderLabel } from './contractView';
+import { systemNameOf } from './copilotPlanSupport';
 
 export type ReferenceOutcome =
   | { readonly kind: 'literal' }
@@ -101,6 +107,8 @@ export function resolveConversationReferences(
   const ordinal = ORDINAL_PHRASE.exec(phrase);
   if (ordinal) return ordinalReference(ordinal[1], context, state);
   if (OTHER_PHRASE.test(phrase)) return otherReference(context, state);
+  const contractPick = contractPickReference(input, phrase, context, state);
+  if (contractPick) return contractPick;
   return pronounReference(input, context, state);
 }
 
@@ -156,6 +164,50 @@ function otherReference(context: ConversationContext, state: GameState): Referen
   const other = anchor && options.find((option) => option.id !== anchor.id);
   if (!other) return clarify(`Which one? ${listOr(labels)}?`);
   return rewritten(other.rewrite, `I took “the other one” to mean ${other.label}.`, true);
+}
+
+const CONTRACT_VERB: Readonly<Record<ContractClarificationDraft['action'], string>> = {
+  accept: 'accept contract',
+  complete: 'complete contract',
+  info: 'inspect contract',
+};
+
+function contractPool(action: ContractClarificationDraft['action'], state: GameState) {
+  return action === 'complete' ? state.activeContracts : availableContracts(state);
+}
+
+/**
+ * A bare reply to "which contract?": a number, or a destination / passenger /
+ * element name matching exactly one candidate. Anything else keeps literal
+ * handling, and a miss re-asks with the same numbered list.
+ */
+function contractPickReference(
+  input: string,
+  phrase: string,
+  context: ConversationContext,
+  state: GameState
+): ReferenceOutcome | null {
+  const clarification = liveContractClarification(context, state);
+  const digit = /^#?(\d+)$/.exec(phrase);
+  if (clarification === null) return null;
+  const pool = contractPool(clarification.action, state);
+  const candidates = clarification.ids.flatMap((id) => pool.find((c) => c.id === id) ?? []);
+  if (candidates.length === 0) return clarify(contractClarificationText(clarification, state));
+  let picked: (typeof candidates)[number] | undefined;
+  if (digit) {
+    picked = candidates.at(Number.parseInt(digit[1], 10) - 1);
+  } else {
+    const words = phrase.split(/\s+/).filter((w) => w.length > 0);
+    const named = pickContractsByName(words, candidates, state);
+    if (named.length > 1) return clarify(contractClarificationText(clarification, state));
+    picked = named.at(0);
+  }
+  if (picked === undefined) return clarify(contractClarificationText(clarification, state));
+  const label = `${contractOrderLabel(picked)} to ${systemNameOf(state, picked.destinationSystemId)}`;
+  return rewritten(
+    `${CONTRACT_VERB[clarification.action]} ${picked.id}`,
+    `I took “${input.trim()}” to mean ${label}.`
+  );
 }
 
 interface Word {
