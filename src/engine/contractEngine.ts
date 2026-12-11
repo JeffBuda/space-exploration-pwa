@@ -9,6 +9,7 @@
  */
 import { lookup } from '@/lib/records';
 import type {
+  ActiveContract,
   ContractDeadlineBucket,
   ContractDistanceTier,
   ContractListing,
@@ -26,6 +27,14 @@ export interface ContractUniverse {
   readonly originalSeed: string;
   readonly universeNodes: Readonly<Record<string, StarNode>>;
   readonly universeEdges: readonly RouteEdge[];
+}
+
+/** Slice of game state the fog-of-war listing filter reads: charted map plus held contracts. */
+export interface AvailableContractsState extends ContractUniverse {
+  readonly revealedNodeIds: readonly string[];
+  readonly scannedSystemIds: readonly string[];
+  readonly probeChartedEdgeIds: readonly string[];
+  readonly activeContracts: readonly ActiveContract[];
 }
 
 // ── Tuning tables ────────────────────────────────────────────────────────────
@@ -387,7 +396,7 @@ export function generatePortContractCatalog(
  * UI code must call this instead of filtering the catalog itself.
  */
 export function getAvailableContractsForPort(
-  state: GameState,
+  state: AvailableContractsState,
   systemId: string
 ): readonly ContractListing[] {
   const { knownEdges } = getKnownUniverseSubgraph(
