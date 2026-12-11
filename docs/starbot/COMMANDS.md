@@ -72,7 +72,7 @@ same thing; the first is the canonical form.
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
 | --- | --- | --- | --- | --- |
 | **warp**<br>`warp` | Starts the jump along the route. | `ENGAGE_WARP` | Yes. Asks "Proceed?". | `warp` · `engage` · `depart` |
-| **abort**<br>`abort` | Aborts the landing descent. | `ABORT_LANDING` | Yes. Asks "Proceed?". | `abort` |
+| **abort**<br>`abort` | Aborts the landing run and returns to orbit, losing the probe. | `ABORT_LANDING` | Yes. Asks "Proceed?". | `abort` |
 | **scan**<br>`scan` | Scans the system, or speeds up the scan of the body you are orbiting. | `SCAN_CURRENT_SYSTEM` | No. Runs at once. | `scan` · `scan the system` · `scan this system` |
 | **orbit a body**<br>`orbit` | Flies to orbit a planet or moon of this system. | `SELECT_BODY` | No. Runs at once. | `orbit Earth` · `fly to orbit Earth` |
 | **wait**<br>`wait` | Lets the running timer finish, or recharges to full when nothing is running. | `TICK` | No. Runs at once. | `wait` · `wait for energy` · `wait for recharge` · `recharge` · `advance time` · `fast forward` · `accelerate` |
@@ -86,7 +86,7 @@ same thing; the first is the canonical form.
 
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
 | --- | --- | --- | --- | --- |
-| **land**<br>`land` | Begins the descent to the body you orbit. | `APPROACH_LANDING` | Yes. Asks "Proceed?". | `land` · `descend` |
+| **land**<br>`land` | Starts the probe lander for the body you orbit. | `APPROACH_LANDING` | Yes. Asks "Proceed?". | `land` · `descend` |
 | **take off**<br>`takeoff` | Returns to orbit. | `TAKE_OFF` | Yes. Asks "Proceed?". | `takeoff` · `take off` · `lift off` |
 | **back to the system**<br>`back` | Leaves orbit and returns to the system screen. | `BACK_TO_SYSTEM` | Yes. Asks "Proceed?". | `back to system` · `return to system` · `leave orbit` · `exit orbit` · `back` |
 | **mine an element**<br>`mine` | Starts mining it at once. With no element, StarBot asks which one. | `SELECT_MINING_ELEMENT` | No. Runs at once. | `mine iron` · `mine Fe` · `mining iron` · `start mining iron` · `extract iron` |

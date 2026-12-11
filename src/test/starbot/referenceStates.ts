@@ -1,5 +1,6 @@
 import type { ActiveContract, GameState } from '@/engine/gameStateMachine.types';
 import { launchProbe } from '@/engine/probeEngine';
+import { gameReducer } from '@/game/gameReducer';
 import { buildCopilotState } from '@/test/copilotFixture';
 
 /** The game situations a reference phrase is tried in, so each order can really run. */
@@ -50,6 +51,16 @@ const PASSENGER: ActiveContract = {
   remainingSeconds: 7200,
 };
 
+/** A landing run in flight: the probe lander started from the scanned orbiting state. */
+function landingRun(): GameState {
+  const orbiting = buildCopilotState({
+    gamePhase: 'ORBITING_BODY',
+    scanRemainingSeconds: 0,
+    ...SCANNED_EARTH,
+  });
+  return gameReducer(orbiting, { type: 'APPROACH_LANDING' });
+}
+
 export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameState>> = {
   base: () => buildCopilotState(),
   routed: () => buildCopilotState({ activeRoute: ['kepler-186'] }),
@@ -68,12 +79,7 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
   pirate: () => buildCopilotState({ gamePhase: 'PIRATE_LOSS' }),
   drained: () => buildCopilotState({ currentEnergy: 10 }),
   unscanned: () => buildCopilotState({ scannedSystemIds: [] }),
-  landing: () =>
-    buildCopilotState({
-      gamePhase: 'LANDING_APPROACH',
-      descentRemainingSeconds: 10,
-      selectedBodyId: 'sol-earth',
-    }),
+  landing: () => landingRun(),
   flying: () => launchProbe(buildCopilotState({ probes: { recon: 1, survey: 0 } }), 'recon', 'E'),
   board: () => withPorts({ gamePhase: 'SPACEPORT_JOB_BOARD' }),
   delivery: () =>

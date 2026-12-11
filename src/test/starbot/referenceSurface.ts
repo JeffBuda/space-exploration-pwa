@@ -4,7 +4,7 @@ import type { ReferenceEntry } from './referenceTypes';
 /** Orders on the surface, at the port and for probes. Rows are the pipe-separated table parsed by `parseReferenceTable` (see that file for the columns). */
 export const SURFACE_ENTRIES: readonly ReferenceEntry[] = parseReferenceTable(`
 # group | name | policy | scenario | intentId | engine | expects | after | replyIncludes | result | inputs
-Surface and mining | land | requires-confirmation | orbiting | land_on_body | APPROACH_LANDING | {"kind":"land"} |  | Proceed? | Begins the descent to the body you orbit. | land;descend
+Surface and mining | land | requires-confirmation | orbiting | land_on_body | APPROACH_LANDING | {"kind":"land"} |  | Proceed? | Starts the probe lander for the body you orbit. | land;descend
 Surface and mining | take off | requires-confirmation | landed | take_off | TAKE_OFF | {"kind":"takeoff"} |  | Proceed? | Returns to orbit. | takeoff;take off;lift off
 Surface and mining | back to the system | requires-confirmation | orbiting | back_to_system | BACK_TO_SYSTEM | {"kind":"back"} |  | Proceed? | Leaves orbit and returns to the system screen. | back to system;return to system;leave orbit;exit orbit;back
 Surface and mining | mine an element | execute-without-confirmation | landed | mine_element | SELECT_MINING_ELEMENT | {"kind":"mine","symbol":"Fe"} |  | Mining Iron | Starts mining it at once. With no element, StarBot asks which one. | mine iron;mine Fe;mining iron;start mining iron;extract iron
