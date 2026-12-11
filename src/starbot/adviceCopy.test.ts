@@ -6,6 +6,7 @@ const SCENE: AdviceScene = {
   gamePhase: 'STAR_SYSTEM_HUB',
   route: [],
   bodyScanned: true,
+  miningSymbol: null,
   names: { node: (id) => `System ${id}`, body: (id) => `Body ${id}` },
 };
 
@@ -87,6 +88,16 @@ describe('advice copy', () => {
     });
     expect(explicit(mine, { gamePhase: 'LANDED_MINING' })).toMatchObject({
       text: 'Mine Fe.',
+      suggestedUtterance: 'mine Fe',
+    });
+  });
+
+  it('says wait, not mine again, when the target element is already being mined', () => {
+    const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe', 'C'] };
+    expect(explicit(mine, { gamePhase: 'LANDED_MINING', miningSymbol: 'Fe' })).toMatchObject({
+      suggestedUtterance: 'wait',
+    });
+    expect(explicit(mine, { gamePhase: 'LANDED_MINING', miningSymbol: 'C' })).toMatchObject({
       suggestedUtterance: 'mine Fe',
     });
   });

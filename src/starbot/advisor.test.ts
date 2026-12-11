@@ -186,3 +186,18 @@ describe('advice during a minigame (CBS-3)', () => {
     expect(reply).not.toContain('"scan"');
   });
 });
+
+describe('advice while a mining cycle is already running', () => {
+  it('suggests waiting out the cycle instead of re-selecting the same element', () => {
+    const state = buildCopilotState({
+      gamePhase: 'LANDED_MINING',
+      selectedBodyId: 'sol-earth',
+      scannedBodyIds: ['sol-earth'],
+      miningElement: 'Fe',
+      discoveredElementIds: [],
+    });
+    const reply = chat(state, 'what should i do next').session.messages[1].text;
+    expect(reply).toContain('Try saying: "wait"');
+    expect(reply).not.toContain('Try saying: "mine');
+  });
+});

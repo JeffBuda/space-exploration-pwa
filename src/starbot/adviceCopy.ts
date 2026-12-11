@@ -17,6 +17,8 @@ export interface AdviceScene {
   readonly route: readonly string[];
   /** Whether the current body's orbital scan is already done. */
   readonly bodyScanned: boolean;
+  /** The element currently being mined on this surface, if any. */
+  readonly miningSymbol: string | null;
 }
 
 /** One piece of advice at every level. Only the explicit level offers `utterance`. */
@@ -116,6 +118,9 @@ function mineDraft(objective: Extract<Objective, { kind: 'MINE' }>, scene: Advic
   const symbols = scene.bodyScanned ? objective.newSymbols : [];
   const landed = scene.gamePhase === 'LANDED_MINING';
   const target = symbols.at(0);
+  // Already mining the target: re-selecting it passes no time and completes nothing,
+  // so the move that finishes the cycle is waiting it out.
+  const alreadyMining = landed && target !== undefined && scene.miningSymbol === target;
   return {
     topic: `mine:${objective.bodyId}`,
     gentle: 'There is still something worth mining on this world.',
@@ -123,9 +128,19 @@ function mineDraft(objective: Extract<Objective, { kind: 'MINE' }>, scene: Advic
       symbols.length > 0
         ? `${name} holds ${elementList(symbols)}, which you have not discovered yet.`
         : `${name} may hold something new once you land.`,
-    explicit: landed && target !== undefined ? `Mine ${target}.` : `Land on ${name}.`,
+    explicit: alreadyMining
+      ? `Wait for the ${elementList([target])} extraction to finish.`
+      : landed && target !== undefined
+        ? `Mine ${target}.`
+        : `Land on ${name}.`,
     rationale: NEW_ELEMENTS,
-    utterance: landed ? (target === undefined ? undefined : `mine ${target}`) : 'land',
+    utterance: alreadyMining
+      ? 'wait'
+      : landed
+        ? target === undefined
+          ? undefined
+          : `mine ${target}`
+        : 'land',
   };
 }
 
