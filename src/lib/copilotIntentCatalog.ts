@@ -15,57 +15,13 @@
  */
 
 import type { CopilotCommand } from './copilotTypes';
-import type { GamePhase } from '@/engine/gameStateMachine.types';
+import {
+  CONTRACT_INTENTS,
+  type IntentDefinition,
+  type SemanticIntentId,
+} from './copilotIntentCatalogContracts';
 
-export type SemanticIntentId =
-  | 'navigate_to'
-  | 'deselect_route'
-  | 'inspect_location'
-  | 'check_status'
-  | 'check_location'
-  | 'check_cargo'
-  | 'check_energy'
-  | 'check_probes'
-  | 'check_codex'
-  | 'check_objectives'
-  | 'check_help'
-  | 'export_transcript'
-  | 'download_transcript'
-  | 'scan_current_area'
-  | 'orbit_body'
-  | 'land_on_body'
-  | 'take_off'
-  | 'mine_element'
-  | 'enter_spaceport'
-  | 'enter_market'
-  | 'buy_resource'
-  | 'sell_resource'
-  | 'buy_probes'
-  | 'launch_probe'
-  | 'engage_warp'
-  | 'abort_current_action'
-  | 'route_undo'
-  | 'route_clear'
-  | 'route_save';
-
-export interface IntentDefinition {
-  /** Stable intent id, separate from any raw command verb. */
-  readonly id: SemanticIntentId;
-  /** Natural-language examples players may say. `{slot}` marks an entity. */
-  readonly examples: readonly string[];
-  /** Verbs and short phrases that point at this intent. */
-  readonly aliases: readonly string[];
-  /** Slots an utterance of this intent should provide. */
-  readonly requiredSlots?: readonly string[];
-  /** Slots the planner fills from defaults or current state. */
-  readonly optionalSlots?: readonly string[];
-  /** True when the intent can never propose an engine mutation. */
-  readonly readOnly: boolean;
-  /** The existing canonical command kind this intent maps to. */
-  readonly commandKind: CopilotCommand['kind'];
-  /** Phases where this intent is plausible; a ranking signal only. */
-  readonly phaseHints?: readonly GamePhase[];
-}
+export type { IntentDefinition, SemanticIntentId };
 
 export const INTENTS: readonly IntentDefinition[] = [
   {
@@ -323,6 +279,7 @@ export const INTENTS: readonly IntentDefinition[] = [
     commandKind: 'clear_route',
     phaseHints: ['STAR_SYSTEM_HUB'],
   },
+  ...CONTRACT_INTENTS,
   {
     id: 'route_save',
     examples: ['save route', 'store route', 'save the current route'],
@@ -332,8 +289,6 @@ export const INTENTS: readonly IntentDefinition[] = [
     phaseHints: ['STAR_SYSTEM_HUB'],
   },
 ];
-
-const SLOT = /\{(\w+)\}/g;
 
 /** All intents keyed by id. */
 export const INTENT_BY_ID: ReadonlyMap<string, IntentDefinition> = new Map(
@@ -351,12 +306,6 @@ export const INTENTS_BY_COMMAND: ReadonlyMap<CopilotCommand['kind'], SemanticInt
   return grouped;
 })();
 
-function getIntent(id: SemanticIntentId): IntentDefinition {
-  const intent = INTENT_BY_ID.get(id);
-  if (!intent) throw new Error(`catalog is missing intent "${id}"`);
-  return intent;
-}
-
 /** Look up one intent by id. Returns `undefined` for an unknown id. */
 export function intentOfId(id: string): IntentDefinition | undefined {
   return INTENT_BY_ID.get(id);
@@ -364,8 +313,11 @@ export function intentOfId(id: string): IntentDefinition | undefined {
 
 /** Every intent that maps to `kind`, in catalog order. */
 export function intentsForCommand(kind: CopilotCommand['kind']): readonly IntentDefinition[] {
-  const ids = INTENTS_BY_COMMAND.get(kind);
-  return ids === undefined ? [] : ids.map((id) => getIntent(id));
+  return (INTENTS_BY_COMMAND.get(kind) ?? []).flatMap((id) => {
+    const intent = INTENT_BY_ID.get(id);
+    if (!intent) throw new Error(`catalog is missing intent "${id}"`);
+    return [intent];
+  });
 }
 
 /** Intents that can never propose an engine mutation. */
@@ -385,7 +337,5 @@ export function catalogCommandKinds(): readonly CopilotCommand['kind'][] {
 
 /** Entity placeholders named in one example, in order of appearance. */
 export function exampleSlots(example: string): readonly string[] {
-  const slots: string[] = [];
-  for (const match of example.matchAll(SLOT)) slots.push(match[1]);
-  return slots;
+  return [...example.matchAll(/\{(\w+)\}/g)].map((match) => match[1]);
 }

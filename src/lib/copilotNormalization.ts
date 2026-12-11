@@ -244,7 +244,9 @@ export function normalizeCopilotInput(input: string): NormalizedInput {
     .replace(/\s+/g, ' ');
 
   const conditional = containsAnyWord(text, CONDITIONAL_WORDS);
-  const negated = containsAnyWord(text, NEGATION_WORDS);
+  // "No deadline" describes a contract; it does not negate the command.
+  const negationText = text.replace(/\bno[-\s](?:deadline|time limit)\b/g, 'untimed');
+  const negated = containsAnyWord(negationText, NEGATION_WORDS);
   const interrogative = isInterrogative(text) || containsAnyWord(text, EMBEDDED_QUESTION_WORDS);
 
   return {

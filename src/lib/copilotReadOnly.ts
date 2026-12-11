@@ -38,7 +38,26 @@ const TARGETED_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'mine',
   'buy',
   'sell',
+  'contracts_available',
+  'contract_info',
+  'contract_accept',
+  'contract_complete',
+  'contract_accept_check',
+  'contract_complete_check',
 ]);
+
+/** Contract reads reply at once; accept/turn-in still go through confirmation. */
+const IMMEDIATE_CONTRACT_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
+  'contracts_available',
+  'contracts_active',
+  'contract_info',
+  'contract_accept_check',
+  'contract_complete_check',
+]);
+
+export function isImmediatelyAnsweredContract(command: CopilotCommand): boolean {
+  return IMMEDIATE_CONTRACT_KINDS.has(command.kind);
+}
 
 /** Commands whose argument is a named system or body. */
 export function takesNamedTarget(command: CopilotCommand): boolean {

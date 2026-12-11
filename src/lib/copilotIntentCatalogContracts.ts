@@ -1,0 +1,134 @@
+/**
+ * Contract intents for the Ship Co-Pilot catalog: board lists and searches are
+ * read-only, accept/turn-in mutate through confirmation, and the two
+ * "can I…?" checks only report eligibility. Spliced into `INTENTS` by
+ * `copilotIntentCatalog`; this module is data only. The catalog's shared
+ * intent types also live here, so the catalog can splice these in one-way.
+ */
+import type { CopilotCommand } from './copilotTypes';
+import type { GamePhase } from '@/engine/gameStateMachine.types';
+export type SemanticIntentId =
+  | 'navigate_to'
+  | 'deselect_route'
+  | 'inspect_location'
+  | 'check_status'
+  | 'check_location'
+  | 'check_cargo'
+  | 'check_energy'
+  | 'check_probes'
+  | 'check_codex'
+  | 'check_objectives'
+  | 'check_help'
+  | 'export_transcript'
+  | 'download_transcript'
+  | 'scan_current_area'
+  | 'orbit_body'
+  | 'land_on_body'
+  | 'take_off'
+  | 'mine_element'
+  | 'enter_spaceport'
+  | 'enter_market'
+  | 'buy_resource'
+  | 'sell_resource'
+  | 'buy_probes'
+  | 'launch_probe'
+  | 'engage_warp'
+  | 'abort_current_action'
+  | 'route_undo'
+  | 'route_clear'
+  | 'route_save'
+  | 'list_contracts'
+  | 'list_active_contracts'
+  | 'inspect_contract'
+  | 'accept_contract'
+  | 'complete_contract'
+  | 'check_contract_accept'
+  | 'check_contract_complete';
+
+export interface IntentDefinition {
+  /** Stable intent id, separate from any raw command verb. */
+  readonly id: SemanticIntentId;
+  /** Natural-language examples players may say. `{slot}` marks an entity. */
+  readonly examples: readonly string[];
+  /** Verbs and short phrases that point at this intent. */
+  readonly aliases: readonly string[];
+  /** Slots an utterance of this intent should provide. */
+  readonly requiredSlots?: readonly string[];
+  /** Slots the planner fills from defaults or current state. */
+  readonly optionalSlots?: readonly string[];
+  /** True when the intent can never propose an engine mutation. */
+  readonly readOnly: boolean;
+  /** The existing canonical command kind this intent maps to. */
+  readonly commandKind: CopilotCommand['kind'];
+  /** Phases where this intent is plausible; a ranking signal only. */
+  readonly phaseHints?: readonly GamePhase[];
+}
+
+export const CONTRACT_INTENTS: readonly IntentDefinition[] = [
+  {
+    id: 'list_contracts',
+    examples: [
+      'list contracts',
+      'find contracts to {destination}',
+      'sort contracts by payout',
+      'search contracts for {element}',
+    ],
+    aliases: [
+      'list contracts',
+      'job board',
+      'search contracts',
+      'find contracts',
+      'sort contracts',
+    ],
+    optionalSlots: ['destination', 'element'],
+    readOnly: true,
+    commandKind: 'contracts_available',
+    phaseHints: ['SPACEPORT_WELCOME', 'SPACEPORT_JOB_BOARD'],
+  },
+  {
+    id: 'list_active_contracts',
+    examples: ['show my contracts', 'what contracts do i have'],
+    aliases: ['my contracts', 'active contracts'],
+    readOnly: true,
+    commandKind: 'contracts_active',
+  },
+  {
+    id: 'inspect_contract',
+    examples: ['tell me about contract {quantity}', 'inspect contract 1'],
+    aliases: ['inspect contract', 'contract details'],
+    optionalSlots: ['quantity'],
+    readOnly: true,
+    commandKind: 'contract_info',
+  },
+  {
+    id: 'accept_contract',
+    examples: ['accept contract 1', 'buy contract 2', 'take the contract to {destination}'],
+    aliases: ['accept contract', 'buy contract', 'take contract'],
+    optionalSlots: ['destination'],
+    readOnly: false,
+    commandKind: 'contract_accept',
+    phaseHints: ['SPACEPORT_WELCOME', 'SPACEPORT_JOB_BOARD'],
+  },
+  {
+    id: 'complete_contract',
+    examples: ['complete contract 1', 'complete delivery'],
+    aliases: ['complete contract', 'turn in contract', 'deliver contract'],
+    readOnly: false,
+    commandKind: 'contract_complete',
+    phaseHints: ['SPACEPORT_WELCOME', 'SPACEPORT_JOB_BOARD', 'STAR_SYSTEM_HUB'],
+  },
+  {
+    id: 'check_contract_accept',
+    examples: ['can i accept contract 1', 'can i afford this contract'],
+    aliases: ['can i accept'],
+    readOnly: true,
+    commandKind: 'contract_accept_check',
+  },
+  {
+    id: 'check_contract_complete',
+    examples: ['can i complete my contract here', 'can i turn in this contract'],
+    aliases: ['can i complete'],
+    readOnly: true,
+    commandKind: 'contract_complete_check',
+  },
+];
