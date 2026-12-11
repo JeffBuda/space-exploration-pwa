@@ -244,7 +244,14 @@ export function normalizeCopilotInput(input: string): NormalizedInput {
     .replace(/\s+/g, ' ');
 
   const conditional = containsAnyWord(text, CONDITIONAL_WORDS);
-  const negated = containsAnyWord(text, NEGATION_WORDS);
+  // "mine No" names the element Nobelium: there, "no" is the verb's object, not a negation.
+  const noAsObject = /\b(?:mine|buy|sell|extract|purchase)(?:\s+\d+)?\s+no\b/.test(text);
+  const negated =
+    containsAnyWord(
+      text,
+      NEGATION_WORDS.filter((word) => word !== 'no')
+    ) ||
+    (containsAnyWord(text, ['no']) && !noAsObject);
   const interrogative = isInterrogative(text) || containsAnyWord(text, EMBEDDED_QUESTION_WORDS);
 
   return {

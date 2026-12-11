@@ -1227,3 +1227,10 @@ describe('local inspection (CBS-4)', () => {
     });
   });
 });
+
+describe('element symbols that look like speech-act words', () => {
+  it('parses "mine No" as Nobelium, not as a negated command', () => {
+    const state = buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });
+    expect(parse('mine No', state).command).toEqual({ kind: 'mine', symbol: 'No' });
+  });
+});
