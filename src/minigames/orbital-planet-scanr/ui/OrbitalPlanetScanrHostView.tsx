@@ -1,5 +1,5 @@
 import type { MinigameViewProps } from '@/minigames/host/hostTypes';
-import type { OrbitalPlanetScanrConfig, OrbitalPlanetScanrSimState } from '../types';
+import type { OrbitalPlanetScanrViewConfig, OrbitalPlanetScanrSimState } from '../types';
 import { OrbitalPlanetScanrScreen } from './OrbitalPlanetScanrScreen';
 import type { OrbitalPlanetScanrControls } from './useOrbitalPlanetScanrControls';
 
@@ -11,7 +11,7 @@ export function OrbitalPlanetScanrHostView({
   controls,
   onStep,
 }: MinigameViewProps<
-  OrbitalPlanetScanrConfig,
+  OrbitalPlanetScanrViewConfig,
   OrbitalPlanetScanrSimState,
   OrbitalPlanetScanrControls
 >) {

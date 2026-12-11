@@ -6,7 +6,6 @@ import { ORBITAL_PLANET_SCANR_MAX_STEPS, ORBITAL_PLANET_SCANR_SIM as sim } from 
 import type { OrbitalPlanetScanrConfig, OrbitalPlanetScanrSimState } from './types';
 
 const config: OrbitalPlanetScanrConfig = {
-  ...orbitalPlanetScanrConfigFor('sim-test'),
   targetResolutionSteps: 2,
   scanGapSteps: 10,
 };
@@ -79,22 +78,12 @@ describe('Orbital Planet Scanr config', () => {
     ).toBe(40);
   });
 
-  it('keeps every planet inside its limits across many keys', () => {
-    const { MAX_RINGS, MAX_RING_TILT_DEGREES, PALETTE_COUNT } = ORBITAL_PLANET_SCANR;
-    const planets = Array.from({ length: 200 }, (_, i) =>
-      orbitalPlanetScanrConfigFor(`k${String(i)}`)
-    );
-    for (const { planet, scanGapSteps } of planets) {
-      expect(planet.rings.length).toBeLessThanOrEqual(MAX_RINGS);
-      expect(planet.paletteId).toBeLessThan(PALETTE_COUNT);
+  it('keeps the scan gap inside its limits across many keys', () => {
+    for (let i = 0; i < 200; i += 1) {
+      const { scanGapSteps } = orbitalPlanetScanrConfigFor(`k${String(i)}`);
       expect(scanGapSteps).toBeGreaterThanOrEqual(ORBITAL_PLANET_SCANR.SCAN_GAP_STEPS.MIN);
-      for (const ring of planet.rings) {
-        expect(Math.abs(ring.tiltDegrees)).toBeLessThanOrEqual(MAX_RING_TILT_DEGREES);
-        expect(ring.outerRadius).toBeLessThan(1000);
-      }
+      expect(scanGapSteps).toBeLessThanOrEqual(ORBITAL_PLANET_SCANR.SCAN_GAP_STEPS.MAX);
     }
-    expect(new Set(planets.map((c) => c.planet.rings.length))).toEqual(new Set([0, 1, 2, 3]));
-    expect(new Set(planets.map((c) => c.planet.paletteId)).size).toBe(PALETTE_COUNT);
   });
 
   it('wins with the oracle at the smallest and largest scan counts', () => {

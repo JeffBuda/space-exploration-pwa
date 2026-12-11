@@ -4,14 +4,14 @@ import { StatusBadge } from '@/components/elements/StatusBadge';
 import { MINIGAME } from '@/engine/constants';
 import type { MinigameStage } from '@/minigames/host/hostTypes';
 import { ORBITAL_PLANET_SCANR_MAX_STEPS } from '../sim';
-import type { OrbitalPlanetScanrConfig, OrbitalPlanetScanrSimState } from '../types';
+import type { OrbitalPlanetScanrViewConfig, OrbitalPlanetScanrSimState } from '../types';
 import { PlanetPixelCanvas } from './PlanetPixelCanvas';
 import { clarityPercent, describePlanet } from './planetView';
 import type { ScanStepSubscribe } from './usePlanetPainter';
 import type { OrbitalPlanetScanrControls } from './useOrbitalPlanetScanrControls';
 
 export interface OrbitalPlanetScanrScreenProps {
-  readonly config: OrbitalPlanetScanrConfig;
+  readonly config: OrbitalPlanetScanrViewConfig;
   readonly stage: MinigameStage;
   readonly state: OrbitalPlanetScanrSimState;
   readonly controls: OrbitalPlanetScanrControls;

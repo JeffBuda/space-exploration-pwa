@@ -33,6 +33,10 @@ export interface OrbitalPlanetScanrConfig {
   readonly targetResolutionSteps: number;
   /** A scan sooner than this after the last counted one is ignored. */
   readonly scanGapSteps: number;
+}
+
+/** The config as the screen sees it: the sim's config and the planet to bring into focus. */
+export interface OrbitalPlanetScanrViewConfig extends OrbitalPlanetScanrConfig {
   readonly planet: PlanetAppearance;
 }
 

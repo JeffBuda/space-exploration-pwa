@@ -5,7 +5,7 @@
  */
 import { isqrt, roundDiv } from '@/minigames/kit/fixed';
 import { cosPermille, sinPermille } from '@/minigames/kit/trig';
-import { ORBITAL_PLANET_SCANR } from '../constants';
+import { PLANET } from './planetConstants';
 import type { PlanetAppearance, PlanetEddy, PlanetRing } from '../types';
 import { valueNoise, slotValue } from './planetNoise';
 import { PLANET_PALETTES, type PlanetPalette, type Rgb } from './planetPalettes';
@@ -18,7 +18,7 @@ const UNIT_SQUARED = UNIT * UNIT;
 const LIGHT = { x: -480, y: -480, z: 732 } as const;
 const AMBIENT = 150;
 const CLEAR: Rgba = [0, 0, 0, 0];
-const { MIN: MIN_GRID, FULL: FULL_GRID } = ORBITAL_PLANET_SCANR.GRID_CELLS;
+const { MIN: MIN_GRID, FULL: FULL_GRID } = PLANET.GRID_CELLS;
 
 export const paletteOf = (planet: PlanetAppearance): PlanetPalette =>
   PLANET_PALETTES[planet.paletteId % PLANET_PALETTES.length];

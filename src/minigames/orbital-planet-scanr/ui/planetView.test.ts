@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { orbitalPlanetScanrConfigFor } from '../config';
-import { ORBITAL_PLANET_SCANR } from '../constants';
+import { PLANET } from './planetConstants';
+import { planetFor } from './planetFor';
 import { PLANET_PALETTES } from './planetPalettes';
 import {
   buildPlanetField,
@@ -12,16 +12,16 @@ import {
 } from './planetView';
 
 describe('the planet picture', () => {
-  const planet = orbitalPlanetScanrConfigFor('picture').planet;
+  const planet = planetFor('picture');
 
   it('has a palette for every id', () => {
-    expect(PLANET_PALETTES).toHaveLength(ORBITAL_PLANET_SCANR.PALETTE_COUNT);
+    expect(PLANET_PALETTES).toHaveLength(PLANET.PALETTE_COUNT);
   });
 
   it('starts at 10 cells and ends at full resolution', () => {
-    expect(gridSizeFor(0, 18)).toBe(ORBITAL_PLANET_SCANR.GRID_CELLS.MIN);
-    expect(gridSizeFor(18, 18)).toBe(ORBITAL_PLANET_SCANR.GRID_CELLS.FULL);
-    expect(gridSizeFor(99, 18)).toBe(ORBITAL_PLANET_SCANR.GRID_CELLS.FULL);
+    expect(gridSizeFor(0, 18)).toBe(PLANET.GRID_CELLS.MIN);
+    expect(gridSizeFor(18, 18)).toBe(PLANET.GRID_CELLS.FULL);
+    expect(gridSizeFor(99, 18)).toBe(PLANET.GRID_CELLS.FULL);
   });
 
   it('sharpens with every scan', () => {
@@ -60,7 +60,7 @@ describe('the planet picture', () => {
     expect(buildPlanetField(planet)).toEqual(field);
     const mosaic = mosaicOf(field, 10);
     expect(mosaic).toHaveLength(10 * 10 * 4);
-    expect(mosaicOf(field, ORBITAL_PLANET_SCANR.GRID_CELLS.FULL)).toEqual(field);
+    expect(mosaicOf(field, PLANET.GRID_CELLS.FULL)).toEqual(field);
   });
 
   it('names the planet and its rings for assistive tech', () => {
@@ -71,5 +71,29 @@ describe('the planet picture', () => {
         rings: planet.rings.slice(0, 1).length ? planet.rings.slice(0, 1) : [],
       })
     ).toMatch(/planet with/);
+  });
+});
+
+describe('the seeded planet', () => {
+  const planets = Array.from({ length: 200 }, (_, i) => planetFor(`k${String(i)}`));
+
+  it('keeps every planet inside its limits across many keys', () => {
+    for (const planet of planets) {
+      expect(planet.rings.length).toBeLessThanOrEqual(PLANET.MAX_RINGS);
+      expect(planet.paletteId).toBeLessThan(PLANET.PALETTE_COUNT);
+      for (const ring of planet.rings) {
+        expect(Math.abs(ring.tiltDegrees)).toBeLessThanOrEqual(PLANET.MAX_RING_TILT_DEGREES);
+        expect(ring.outerRadius).toBeLessThan(1000);
+      }
+    }
+  });
+
+  it('varies the ring count and the palette', () => {
+    expect(new Set(planets.map((p) => p.rings.length))).toEqual(new Set([0, 1, 2, 3]));
+    expect(new Set(planets.map((p) => p.paletteId)).size).toBe(PLANET.PALETTE_COUNT);
+  });
+
+  it('is the same planet for the same key', () => {
+    expect(planetFor('same')).toEqual(planetFor('same'));
   });
 });

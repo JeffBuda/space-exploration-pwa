@@ -4,10 +4,11 @@ import { orbitalPlanetScanrConfigFor } from '../config';
 import { ORBITAL_PLANET_SCANR } from '../constants';
 import { ORBITAL_PLANET_SCANR_SIM } from '../sim';
 import type {
-  OrbitalPlanetScanrConfig,
+  OrbitalPlanetScanrViewConfig,
   OrbitalPlanetScanrInput,
   OrbitalPlanetScanrSimState,
 } from '../types';
+import { planetFor } from './planetFor';
 import { OrbitalPlanetScanrHostView } from './OrbitalPlanetScanrHostView';
 import {
   useOrbitalPlanetScanrControls,
@@ -15,13 +16,16 @@ import {
 } from './useOrbitalPlanetScanrControls';
 
 const VIEW: MinigameView<
-  OrbitalPlanetScanrConfig,
+  OrbitalPlanetScanrViewConfig,
   OrbitalPlanetScanrSimState,
   OrbitalPlanetScanrInput,
   OrbitalPlanetScanrControls
 > = {
   sim: ORBITAL_PLANET_SCANR_SIM,
-  configFor: (key, params) => orbitalPlanetScanrConfigFor(key, params),
+  configFor: (key, params) => ({
+    ...orbitalPlanetScanrConfigFor(key, params),
+    planet: planetFor(key),
+  }),
   useControls: useOrbitalPlanetScanrControls,
   View: OrbitalPlanetScanrHostView,
 };
