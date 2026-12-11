@@ -57,6 +57,32 @@ describe('advice copy', () => {
     });
   });
 
+  it('gives the runnable first move toward warp from screens that cannot warp', () => {
+    const travel: Objective = {
+      kind: 'TRAVEL_TO',
+      nodeId: 'k',
+      reason: 'CODEX_HINT',
+      newSymbols: [],
+      energyCost: 2,
+    };
+    const plotted = { route: ['k'] };
+    expect(explicit(travel, { ...plotted, gamePhase: 'LANDED_MINING' })).toMatchObject({
+      suggestedUtterance: 'takeoff',
+    });
+    expect(explicit(travel, { ...plotted, gamePhase: 'ORBITING_BODY' })).toMatchObject({
+      suggestedUtterance: 'back',
+    });
+    expect(explicit(travel, { ...plotted, gamePhase: 'SPACEPORT_MARKET' })).toMatchObject({
+      suggestedUtterance: 'undock',
+    });
+    expect(explicit(travel, { ...plotted, gamePhase: 'SPACEPORT_JOB_BOARD' })).toMatchObject({
+      suggestedUtterance: 'undock',
+    });
+    expect(explicit(travel, { ...plotted, gamePhase: 'STAR_SYSTEM_HUB' })).toMatchObject({
+      suggestedUtterance: 'warp',
+    });
+  });
+
   it('tells a frontier trip from a hint-led one', () => {
     const frontier: Objective = {
       kind: 'TRAVEL_TO',

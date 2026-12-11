@@ -52,6 +52,29 @@ function travelDraft(
   }[objective.reason];
   const found =
     objective.newSymbols.length > 0 ? ` You could find ${elementList(objective.newSymbols)}.` : '';
+  // Warp engages only from the hub or the port welcome screen, so on every other
+  // screen the runnable first move is the one that gets the ship back there.
+  const firstMove =
+    scene.gamePhase === 'LANDED_MINING'
+      ? { move: 'takeoff', via: 'Take off first' }
+      : scene.gamePhase === 'ORBITING_BODY'
+        ? { move: 'back', via: 'Return to the system hub first' }
+        : scene.gamePhase === 'SPACEPORT_MARKET' || scene.gamePhase === 'SPACEPORT_JOB_BOARD'
+          ? { move: 'undock', via: 'Leave the spaceport first' }
+          : null;
+  if (firstMove !== null) {
+    return {
+      topic,
+      gentle,
+      specific: `${place} is your best next stop, ${cost} away.${found}`,
+      explicit: `${firstMove.via} — ${place} is your next stop.`,
+      rationale:
+        objective.reason === 'CONTRACT'
+          ? 'Delivering a contract pays out credits.'
+          : 'Reaching new systems is how you find new elements.',
+      utterance: firstMove.move,
+    };
+  }
   return {
     topic,
     gentle,
