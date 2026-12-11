@@ -46,6 +46,34 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
     expect(viewport).not.toMatch(/user-scalable|maximum-scale/);
   });
 
+  test('the shell fills the viewport height with no gap below the drawer', async ({ page }) => {
+    const input = await openChat(page);
+    const probe = () =>
+      page.evaluate(() => {
+        const rect = document.querySelector('main')?.getBoundingClientRect();
+        return {
+          appHeight: document.documentElement.style.getPropertyValue('--app-height'),
+          shellBottom: rect?.bottom ?? -1,
+          visualHeight: window.visualViewport?.height ?? window.innerHeight,
+        };
+      });
+
+    await input.click();
+    await input.fill('status');
+    await input.blur();
+
+    // iOS can leave `100dvh` short after the keyboard closes, floating the shell above the
+    // bottom edge; the JS-driven `--app-height` must track the visual viewport instead.
+    await expect
+      .poll(async () => {
+        const state = await probe();
+        return Math.abs(state.shellBottom - state.visualHeight);
+      })
+      .toBeLessThanOrEqual(2);
+    const after = await probe();
+    expect(after.appHeight).toBe(`${Math.round(after.visualHeight)}px`);
+  });
+
   test('focus, type, blur: layout stays intact and the view returns to origin at scale 1', async ({
     page,
   }) => {
