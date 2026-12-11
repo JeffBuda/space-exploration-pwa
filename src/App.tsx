@@ -5,7 +5,7 @@ import { useRouteHandlers } from '@/hooks/useRouteHandlers';
 import { useCopilotSession } from '@/hooks/useCopilotSession';
 import { computeRouteSummary, routeAnchorId } from '@/engine/routeEngine';
 import { buildKnownMapView } from '@/lib/knownMap';
-import { destinationHandler, resolveNextStrip } from '@/app/nextStrip';
+import { destinationHandler, resolveAwayNextStrip, resolveNextStrip } from '@/app/nextStrip';
 import { type DrawerTabId } from '@/components/layout/Screen';
 import { PwaUpdatePrompt } from '@/components/layout/PwaUpdateBanner';
 import { usePersistentGame } from '@/hooks/usePersistentGame';
@@ -227,7 +227,7 @@ export const App = () => {
             welcomeBack,
             acknowledgeWelcomeBack,
             nameOf: contracts.nameOf,
-            strip: resolveNextStrip(state, stripHandlers),
+            strip: resolveAwayNextStrip(state, stripHandlers),
           })
         : null}
       {welcomeBack ? null : renderDiscoveryReveal(state, dispatch, () => openPanel('achievements'))}
