@@ -3,14 +3,19 @@
  * `INTENTS`. Each one answers through `copilotProbeParser`, so none of them ever proposes a change.
  * The probe summary is `check_probes` in the catalog, not an intent here.
  */
+/** Fields shared by every probe intent: no aliases, a probe slot, read-only, drill-down command. */
+const probeIntentBase = {
+  aliases: [],
+  optionalSlots: ['probe'],
+  readOnly: true,
+  commandKind: 'probe_detail',
+} as const;
+
 export const PROBE_INTENTS = [
   {
     id: 'probe_status_one',
     examples: ['status of probe {probe}', 'probe {probe} status', 'status of this probe'],
-    aliases: [],
-    optionalSlots: ['probe'],
-    readOnly: true,
-    commandKind: 'probe_detail',
+    ...probeIntentBase,
   },
   {
     id: 'probe_findings',
@@ -19,10 +24,7 @@ export const PROBE_INTENTS = [
       'what did probe {probe} find',
       'what has this probe found',
     ],
-    aliases: [],
-    optionalSlots: ['probe'],
-    readOnly: true,
-    commandKind: 'probe_detail',
+    ...probeIntentBase,
   },
   {
     id: 'probe_route',
@@ -31,10 +33,7 @@ export const PROBE_INTENTS = [
       'where did probe {probe} go',
       'where has this probe been',
     ],
-    aliases: [],
-    optionalSlots: ['probe'],
-    readOnly: true,
-    commandKind: 'probe_detail',
+    ...probeIntentBase,
   },
   {
     id: 'probe_range',
@@ -43,9 +42,6 @@ export const PROBE_INTENTS = [
       'how much range does probe {probe} have left',
       'how much fuel does this probe have left',
     ],
-    aliases: [],
-    optionalSlots: ['probe'],
-    readOnly: true,
-    commandKind: 'probe_detail',
+    ...probeIntentBase,
   },
 ] as const;

@@ -3,6 +3,22 @@
  * into the catalog's `INTENTS`. Each intent answers through `copilotInspectionParser`, and every
  * one is read-only, so it never proposes a change.
  */
+/** Fields shared by every location-scoped inspection intent: no aliases, a location slot, read-only. */
+const inspectionIntentBase = {
+  aliases: [],
+  optionalSlots: ['location'],
+  readOnly: true,
+  commandKind: 'inspect',
+} as const;
+
+/** Fields for the single body-scoped inspection intent. */
+const bodyIntentBase = {
+  aliases: [],
+  requiredSlots: ['body'],
+  readOnly: true,
+  commandKind: 'inspect_body',
+} as const;
+
 export const INSPECTION_INTENTS = [
   {
     id: 'inspect_planets',
@@ -12,10 +28,7 @@ export const INSPECTION_INTENTS = [
       'what planets are at {location}',
       'what bodies are here',
     ],
-    aliases: [],
-    optionalSlots: ['location'],
-    readOnly: true,
-    commandKind: 'inspect',
+    ...inspectionIntentBase,
   },
   {
     id: 'inspect_base',
@@ -24,10 +37,7 @@ export const INSPECTION_INTENTS = [
       'is there a space base at {location}',
       'is there a base at {location}',
     ],
-    aliases: [],
-    optionalSlots: ['location'],
-    readOnly: true,
-    commandKind: 'inspect',
+    ...inspectionIntentBase,
   },
   {
     id: 'inspect_contracts',
@@ -36,10 +46,7 @@ export const INSPECTION_INTENTS = [
       'what contracts are available at {location}',
       'what jobs are available here',
     ],
-    aliases: [],
-    optionalSlots: ['location'],
-    readOnly: true,
-    commandKind: 'inspect',
+    ...inspectionIntentBase,
   },
   {
     id: 'inspect_market',
@@ -48,17 +55,11 @@ export const INSPECTION_INTENTS = [
       'what elements are for sale here',
       'what elements are for sale at {location}',
     ],
-    aliases: [],
-    optionalSlots: ['location'],
-    readOnly: true,
-    commandKind: 'inspect',
+    ...inspectionIntentBase,
   },
   {
     id: 'inspect_body',
     examples: ['tell me about {body}', 'what do we know about {body}'],
-    aliases: [],
-    requiredSlots: ['body'],
-    readOnly: true,
-    commandKind: 'inspect_body',
+    ...bodyIntentBase,
   },
 ] as const;
