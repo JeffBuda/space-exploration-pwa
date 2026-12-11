@@ -14,6 +14,7 @@
  * what is legal.
  */
 
+import { EXACT_INTENTS } from './copilotExactCommands';
 import { LOCAL_INTENTS } from './copilotLocalIntents';
 import { PHASE_INTENTS } from './copilotPhaseIntents';
 import type { CopilotCommand } from './copilotTypes';
@@ -292,6 +293,7 @@ export const INTENTS: readonly IntentDefinition[] = [
   ...LOCAL_INTENTS,
   ...INSPECTION_INTENTS,
   ...PROBE_INTENTS,
+  ...EXACT_INTENTS,
 ];
 
 /** All intents keyed by id. */

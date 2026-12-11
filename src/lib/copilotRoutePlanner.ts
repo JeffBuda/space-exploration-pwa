@@ -12,6 +12,7 @@ import type { RouteSummary } from '@/engine/mapTypes';
 import { computeRouteSummary, findShortestPath, routeAnchorId } from '@/engine/routeEngine';
 import { formatDuration } from '@/lib/game';
 import { buildKnownMapView } from '@/lib/knownMap';
+import { planChart, planSystems } from './copilotChartPlanner';
 import { systemOverviewRows } from './copilotInspectPlanner';
 import {
   actionPlan,
@@ -191,5 +192,11 @@ export function planRouteCommand(command: RouteCommand, state: GameState): Copil
       return planClearRoute(state);
     case 'info':
       return planInfo(state, command.systemId);
+    case 'route_list':
+      return readOnlyPlan('Show the current route', describeRoute(state, 'Current route:'));
+    case 'chart':
+      return planChart(state);
+    case 'systems':
+      return planSystems(state);
   }
 }

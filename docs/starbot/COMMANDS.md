@@ -1,0 +1,182 @@
+# StarBot commands
+
+<!-- Generated from src/test/starbot/commandReference.ts. Do not edit by hand. -->
+<!-- Regenerate: UPDATE_STARBOT_COMMANDS=1 npx vitest run src/test/starbot/commandReference.test.ts -->
+
+Every phrase below is run through the real StarBot parser and chat session by a unit test
+(`src/test/starbot/commandReference.test.ts`), so this list cannot drift from what StarBot does.
+Each row is one command. `Command` is the name StarBot uses inside (its `kind`), `Engine action` is what the
+game engine is asked to do, and the last column holds the phrases that trigger it. All phrases on a row mean the
+same thing; the first is the canonical form.
+
+## How StarBot reads a line
+
+- Case, punctuation, apostrophes and the words `please`, `the`, `my` and `a` do not matter:
+  `Status!` and `STATUS` are `status`; `what's the time?` and `WHATS TIME` are the same line.
+- Polite frames are dropped: `can you scan`, `could you scan`, `please scan`, `I want to mine iron`.
+- System, body and element names are matched by name, prefix or symbol, and close typos are corrected
+  (`mine Fe`, `mine iron`). Only systems and bodies you have charted can be named.
+- `ls` is the short form of `list` everywhere (`ls cargo` is `list cargo`).
+- Short common words (`time`, `date`, `route`, `chart`, `systems`, `clear`, `list`, `ls …`) are commands only
+  when they are the whole line. `route Kepler-186` plots a stop, and `advance time` still waits.
+- A question, a suggestion, a negation or an "if" never runs an order. `Can you clear?` says it is possible;
+  `Don't scan` does nothing. Questions about read-only things are answered at once.
+- Examples use the test sector: systems Sol and Kepler-186, the planet Earth, the element iron.
+
+## Ship and chat
+
+| Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
+| --- | --- | --- | --- | --- |
+| **status**<br>`status` | Ship status card: screen, location, the running activity, credits, energy, cargo, probes. | — | No. Answers at once. | `status` · `ship status` · `check status` |
+| **where**<br>`where` | The system and screen you are on, or the transit leg. | — | No. Answers at once. | `where` · `location` · `check location` |
+| **cargo**<br>`cargo` | What is in the hold. | — | No. Answers at once. | `cargo` · `inventory` · `check cargo` · `show inventory` · `list cargo` · `ls cargo` · `list card` · `ls card` |
+| **energy**<br>`energy` | Energy now, and what the plotted route needs. | — | No. Answers at once. | `energy` · `fuel` · `check energy` · `list energy` · `ls energy` |
+| **credits**<br>`credits` | Your credit balance. | — | No. Answers at once. | `credits` · `balance` · `how many credits` · `how many credits do i have` · `list credits` · `ls credits` |
+| **codex**<br>`codex` | How many elements you have discovered. | — | No. Answers at once. | `codex` · `check codex` · `list codex` · `ls codex` |
+| **goals**<br>`goals` | Milestones unlocked and the next goal. | — | No. Answers at once. | `goals` · `achievements` · `check goal` · `check goals` · `list goals` · `ls goals` |
+| **help**<br>`help` | The list of commands StarBot understands. | — | No. Answers at once. | `help` · `commands` · `command list` · `commands list` · `list commands` · `ls commands` |
+| **time**<br>`time` | Your local time and time zone, from the clock of the device. | — | No. Answers at once. | `time` · `time now` · `clock` · `current time` · `what time is it` · `what's the time` · `what is the time` |
+| **date**<br>`date` | Your local date and time zone, from the clock of the device. | — | No. Answers at once. | `date` · `today` · `current date` · `today's date` · `what's the date` · `what is the date` · `what day is it` |
+| **clear**<br>`clear_chat` | Empties the chat and forgets what "it" and "that one" meant. The game is untouched. | — | No. Runs at once. | `clear` · `clear chat` · `clear screen` · `clear history` · `cls` |
+| **copy the chat**<br>`export` | Copies the conversation to the clipboard. The chat reports whether it worked. (after `status`) | — | No. Answers at once. | `export` · `copy` · `copy this chat` · `copy the chat log` · `copy our conversation` |
+| **download the chat**<br>`export_file` | Downloads the conversation as a text file. | — | No. Answers at once. | `download` · `save` · `download transcript` · `save transcript to file` · `export --file` |
+
+## Lists
+
+| Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
+| --- | --- | --- | --- | --- |
+| **list**<br>`list_menu` | Says what `list` can show. `ls` is the short form of `list` everywhere. | — | No. Answers at once. | `list` · `ls` |
+| **list bodies**<br>`local_bodies` | The planets and moons of this system, and whether each is scanned. | — | No. Answers at once. | `what's here` · `what is here` · `what's in this system` · `what is in this system` · `what's at this system` · `what is at this system` · `list bodies` · `list planets` · `ls bodies` · `ls planets` |
+| **list moons**<br>`local_moons` | Only the moons of this system. | — | No. Answers at once. | `moons` · `list moons` · `ls moons` |
+| **list mine**<br>`minables_here` | What can be mined here. An unscanned body shows nothing. | — | No. Answers at once. | `what can i mine here` · `what can i mine` · `what elements can i mine here` · `what resources are here` · `what elements are here` · `available elements` · `available resources` · `list mine` · `ls mine` |
+| **list probes**<br>`probes` | Probes in the hold and in flight. | — | No. Answers at once. | `probes` · `probe inventory` · `probe count` · `probe counts` · `list probes` · `list probe` · `ls probes` · `ls probe` |
+| **list contracts**<br>`contracts_available` | The Job Board of the port you are at. | — | No. Answers at once. | `list contracts` · `ls contracts` · `what contracts are available here` |
+| **my contracts**<br>`contracts_active` | The contracts you have accepted, and which are ready to turn in here. | — | No. Answers at once. | `show my contracts` · `what contracts do i have` · `my contracts` · `active contracts` |
+
+## Map and route
+
+| Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
+| --- | --- | --- | --- | --- |
+| **chart**<br>`chart` | The charted systems one hyperlane away, nearest first, with distance, energy and time. | — | No. Answers at once. | `chart` · `list chart` · `ls chart` · `nearby` · `nearby systems` · `list nearby` |
+| **systems**<br>`systems` | Every system on your chart, by name, with whether you have scanned it. | — | No. Answers at once. | `systems` · `list systems` · `ls systems` · `known systems` · `all systems` |
+| **route**<br>`route_list` | The route you have plotted, leg by leg. `route <system>` plots a stop instead. | — | No. Answers at once. | `route` · `routes` · `list route` · `ls route` · `show route` · `current route` |
+| **plot a stop**<br>`select` | Adds the system (and any charted lanes to it) to the route. | `PLOT_ROUTE_NODE` | No. Runs at once. | `select Kepler-186` · `route Kepler-186` · `plot route Kepler-186` · `plot Kepler-186` · `navigate Kepler-186` · `take me to Kepler-186` · `go to Kepler-186` · `head to Kepler-186` · `add Kepler-186` |
+| **remove a stop**<br>`deselect` | Removes the system and every later stop from the route. | `CLEAR_ROUTE` | No. Runs at once. | `deselect Kepler-186` · `unselect Kepler-186` · `remove Kepler-186` |
+| **undo**<br>`undo` | Removes the last stop of the route. | `CLEAR_ROUTE` | No. Runs at once. | `undo` · `deselect` · `remove last` |
+| **save route**<br>`save_route` | Saves the route to the slot. | `SAVE_ROUTE_SLOT` | Yes. Asks "Proceed?". | `save route` · `store route` |
+| **clear route**<br>`clear_route` | Empties the route. | `CLEAR_ROUTE` | Yes. Asks "Proceed?". | `clear route` · `reset route` |
+| **system telemetry**<br>`info` | A card for the system: bodies, stars, distance from here. Unvisited details say so. | — | No. Answers at once. | `tell me about Kepler-186` · `info Kepler-186` · `inspect Kepler-186` · `telemetry Kepler-186` · `what's at Kepler-186` · `how far is Kepler-186` · `how far away is Kepler-186` |
+
+## Flight
+
+| Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
+| --- | --- | --- | --- | --- |
+| **warp**<br>`warp` | Starts the jump along the route. | `ENGAGE_WARP` | Yes. Asks "Proceed?". | `warp` · `engage` · `depart` |
+| **abort**<br>`abort` | Aborts the landing descent. | `ABORT_LANDING` | Yes. Asks "Proceed?". | `abort` |
+| **scan**<br>`scan` | Scans the system, or speeds up the scan of the body you are orbiting. | `SCAN_CURRENT_SYSTEM` | No. Runs at once. | `scan` · `scan the system` · `scan this system` |
+| **orbit a body**<br>`orbit` | Flies to orbit a planet or moon of this system. | `SELECT_BODY` | No. Runs at once. | `orbit Earth` · `fly to orbit Earth` |
+| **wait**<br>`wait` | Lets the running timer finish, or recharges to full when nothing is running. | `TICK` | No. Runs at once. | `wait` · `wait for energy` · `wait for recharge` · `recharge` · `advance time` · `fast forward` · `accelerate` |
+| **wait a number of seconds**<br>`wait` | Waits that long, never past the end of the running timer. | `TICK` | No. Runs at once. | `wait 90 seconds` · `wait 90s` · `wait 90` |
+| **wait a number of minutes**<br>`wait` | Waits that many minutes, never past the end of the running timer. | `TICK` | No. Runs at once. | `wait 2 minutes` · `wait 2m` · `wait 2 mins` |
+| **start the run**<br>`start` | Finishes the install screen and starts the run. | `COMPLETE_INSTALL` | Yes. Asks "Proceed?". | `start run` · `start game` · `new game` · `finish install` · `complete install` · `start` · `begin` |
+| **accept a pirate toll**<br>`continue` | Closes the pirate-loss screen. | `ACKNOWLEDGE_PIRATE_LOSS` | Yes. Asks "Proceed?". | `continue` · `acknowledge` · `resume` · `okay` · `ok` |
+| **take the d100 assist**<br>`roll` | Rolls the d100 assist in a minigame instead of playing it. With none on screen it says so. | — | No. Runs at once. | `roll` · `roll d100` · `d100` · `take d100 assist` · `take d100` · `assist` · `minigame assist` · `auto resolve` |
+
+## Surface and mining
+
+| Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
+| --- | --- | --- | --- | --- |
+| **land**<br>`land` | Begins the descent to the body you orbit. | `APPROACH_LANDING` | Yes. Asks "Proceed?". | `land` · `descend` |
+| **take off**<br>`takeoff` | Returns to orbit. | `TAKE_OFF` | Yes. Asks "Proceed?". | `takeoff` · `take off` · `lift off` |
+| **back to the system**<br>`back` | Leaves orbit and returns to the system screen. | `BACK_TO_SYSTEM` | Yes. Asks "Proceed?". | `back to system` · `return to system` · `leave orbit` · `exit orbit` · `back` |
+| **mine an element**<br>`mine` | Starts mining it at once. With no element, StarBot asks which one. | `SELECT_MINING_ELEMENT` | No. Runs at once. | `mine iron` · `mine Fe` · `mining iron` · `start mining iron` · `extract iron` |
+
+## Port and trading
+
+| Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
+| --- | --- | --- | --- | --- |
+| **dock**<br>`port` | Enters the spaceport of this system. | `ENTER_SPACEPORT` | No. Runs at once. | `port` · `spaceport` · `dock` |
+| **market**<br>`market` | Opens the market of the port. | `ENTER_MARKET` | No. Runs at once. | `market` |
+| **undock**<br>`undock` | Leaves the spaceport. | `UNDOCK_TO_ORBIT` | No. Runs at once. | `undock` · `leave spaceport` · `leave port` · `depart spaceport` · `exit spaceport` |
+| **buy**<br>`buy` | Buys units at the port price. | `EXECUTE_TRADE` | Yes. Asks "Proceed?". | `buy 3 iron` · `purchase 3 iron` · `buy 3 Fe` |
+| **sell**<br>`sell` | Sells units from the hold. | `EXECUTE_TRADE` | Yes. Asks "Proceed?". | `sell 2 iron` · `sell 2 Fe` |
+| **buy probes**<br>`buy_probe` | Buys probes of a tier (recon or survey). | `BUY_PROBE` | Yes. Asks "Proceed?". | `buy 2 recon probes` · `buy 2 recon probe` |
+
+## Probes
+
+| Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
+| --- | --- | --- | --- | --- |
+| **launch a probe**<br>`probe` | Launches a probe along a heading (N, NE, E, SE, S, SW, W, NW). | `LAUNCH_PROBE` | Yes. Asks "Proceed?". | `probe recon NE` · `launch probe recon NE` · `launch recon probe northeast` |
+| **probe status**<br>`probe_detail` | Where one flying probe is and what it is doing. | — | No. Answers at once. | `status of probe 1` · `probe 1 status` |
+| **probe findings**<br>`probe_detail` | What one probe has found. | — | No. Answers at once. | `what has probe 1 found` · `what did probe 1 find` |
+| **probe route**<br>`probe_detail` | Where one probe has been. | — | No. Answers at once. | `where has probe 1 been` · `where did probe 1 go` |
+| **probe range**<br>`probe_detail` | How much range one probe has left. | — | No. Answers at once. | `how much fuel does probe 1 have left` · `how much range does probe 1 have left` |
+
+## Contracts
+
+| Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
+| --- | --- | --- | --- | --- |
+| **sort contracts**<br>`contracts_available` | The Job Board, ordered by payout, deposit, hops or deadline. | — | No. Answers at once. | `sort contracts by payout` |
+| **find contracts**<br>`contracts_available` | The Job Board filtered by destination, element, payout or deadline. | — | No. Answers at once. | `find contracts to Kepler-186` |
+| **inspect a contract**<br>`contract_info` | One contract of the Job Board by its number: passenger, route, pay and deposit. | — | No. Answers at once. | `inspect contract 1` · `tell me about contract 1` |
+| **accept a contract**<br>`contract_accept` | Takes the contract and pays its deposit. `buy` and `take` mean the same here. | `ACCEPT_CONTRACT` | Yes. Asks "Proceed?". | `accept contract 1` · `buy contract 1` · `take contract 1` |
+| **turn in a contract**<br>`contract_complete` | Delivers it at its destination and collects the pay and deposit. | `COMPLETE_CONTRACT` | No. Runs at once. | `complete contract 1` · `complete delivery` · `turn in contract 1` |
+| **can I accept a contract**<br>`contract_accept_check` | Says whether the contract can be accepted now. Accepts nothing. | — | No. Answers at once. | `can i accept contract 1` |
+| **can I turn in a contract**<br>`contract_complete_check` | Says whether a contract is ready to turn in here. Turns in nothing. | — | No. Answers at once. | `can i complete my contract here` |
+
+## Inspection
+
+| Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
+| --- | --- | --- | --- | --- |
+| **planets of a system**<br>`inspect` | How many bodies a charted system has. Unscanned details stay hidden. | — | No. Answers at once. | `what planets are here` · `what bodies are here` · `what planets are in Sol` · `what planets are at Sol` |
+| **space base**<br>`inspect` | Whether the system has a space base. | — | No. Answers at once. | `is there a space base here` · `is there a space base at Sol` · `is there a base at Sol` |
+| **contracts of a system**<br>`inspect` | How many jobs a visited system has posted. | — | No. Answers at once. | `what contracts are available at Kepler-186` |
+| **market of a system**<br>`inspect` | How many elements the port of a visited system quotes. | — | No. Answers at once. | `what elements are for sale` · `what elements are for sale here` · `what elements are for sale at Sol` |
+| **inspect a body**<br>`body_info` | A planet or moon: its kind and, once scanned, its safety and minables. | — | No. Answers at once. | `inspect Earth` · `info on Earth` · `tell me about Earth` |
+
+## Questions and advice
+
+| Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
+| --- | --- | --- | --- | --- |
+| **who are you**<br>`identity` | StarBot introduces itself. | — | No. Answers at once. | `who are you` · `what are you` · `what's your name` |
+| **how do I win**<br>`win` | The win condition and how far along you are. | — | No. Answers at once. | `how do i win` · `win conditions` · `what is the goal` |
+| **where am I**<br>`location` | Where you are, in a sentence. | — | No. Answers at once. | `where am i` · `where are we` · `what system is this` |
+| **how do I scan**<br>`howto` | How scanning works, for the screen you are on. | — | No. Answers at once. | `how do i scan` · `how to scan` |
+| **how do I mine**<br>`howto` | How mining works, for the screen you are on. | — | No. Answers at once. | `how do i mine` · `how to mine` |
+| **how do I trade**<br>`howto` | How trading works, for the screen you are on. | — | No. Answers at once. | `how do i trade` · `how to trade` |
+| **how do I plot a route**<br>`howto` | How routes work. | — | No. Answers at once. | `how do i plot a route` · `how to plot a route` |
+| **how do I warp**<br>`howto` | How warping works, for the screen you are on. | — | No. Answers at once. | `how do i warp` · `how to warp` |
+| **how do contracts work**<br>`howto` | How contracts work. | — | No. Answers at once. | `how do i use contracts` · `how do contracts work` |
+| **give me a hint**<br>`advice` | A gentle hint. Asking again makes it more specific. | — | No. Answers at once. | `i'm stuck` · `give me a hint` · `i need a hint` |
+| **what should I do next**<br>`advice` | The next move, named plainly. StarBot never runs it for you. | — | No. Answers at once. | `what should i do next` · `what now` · `what's next` · `what can i do here` |
+
+## Conversation
+
+| Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
+| --- | --- | --- | --- | --- |
+| **greeting**<br>chat | A friendly hello. The first one of a chat also names the time of day. | — | Not a game order. | `hi` · `hiya` · `hello` · `hey` · `yo` · `greetings` · `hello there` · `hey starbot` · `good morning` · `good afternoon` · `good evening` · `good night` |
+| **introduction**<br>chat | What StarBot is and how it asks before it acts. | — | Not a game order. | `what can you do` · `what do you do` · `what can you help with` |
+| **answer yes**<br>chat | Runs the order StarBot just proposed with "Proceed?". (after `warp`) | — | Not a game order. | `yes` · `y` · `confirm` · `ok` · `okay` · `yep` · `yeah` · `sure` · `proceed` · `go ahead` · `do it` |
+| **answer no**<br>chat | Drops the order StarBot just proposed. (after `warp`) | — | Not a game order. | `no` · `n` · `cancel` · `abort` · `nope` · `nevermind` · `never mind` |
+| **stop asking to confirm**<br>chat | Turns the "Proceed?" prompt off for every order. The choice is kept between visits. | — | Not a game order. | `disable confirmation` · `turn off confirmations` · `stop asking me to confirm` · `auto confirm` |
+| **ask to confirm again**<br>chat | Turns the "Proceed?" prompt back on. | — | Not a game order. | `enable confirmation` · `turn on confirmations` · `always confirm` |
+| **are confirmations on**<br>chat | Says whether StarBot asks "Proceed?". | — | Not a game order. | `are confirmations on` · `confirmation status` |
+| **two reads in one line**<br>chat | Answers each read in order. A line with two orders runs neither. | — | Not a game order. | `status and cargo` · `status then cargo` |
+| **echo**<br>chat | Says your words back. | — | Not a game order. | `echo hello there` · `say hello there` · `repeat hello there` · `say again hello there` |
+| **picture**<br>chat | Sends an emoji "picture". | — | Not a game order. | `give me a picture` · `make a picture of a cat` · `generate a picture` |
+| **bad robot**<br>chat | A rude reply. | — | Not a game order. | `bad` · `bad robot` |
+
+## Not understood yet
+
+These look like commands, and some are listed as examples in the intent catalog, but StarBot does not
+turn them into a command today. A test fails when one starts to work, so this list stays true.
+
+- `job board`: a catalog alias for list contracts that is not parsed.
+- `what jobs are available here`: a catalog example of "contracts of a system" that is not parsed.
+- `select body Earth`: a catalog example of "orbit a body" that is not parsed.
+
+## Suggesting an addition
+
+Send the phrase you would say, the screen you would say it on, and what you expect to happen.
+A new command is added with the `new-starbot-command` skill (`.claude/skills/new-starbot-command/SKILL.md`),
+which also adds it to this list.

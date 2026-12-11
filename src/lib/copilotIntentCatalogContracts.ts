@@ -58,6 +58,15 @@ export type SemanticIntentId =
   | 'probe_route'
   | 'probe_range'
   | 'list_local_bodies'
+  | 'clear_chat'
+  | 'check_time'
+  | 'check_date'
+  | 'check_credits'
+  | 'chart_nearby'
+  | 'list_systems'
+  | 'list_route'
+  | 'list_moons'
+  | 'list_menu'
   | 'minigame_assist'
   | 'start_run'
   | 'undock_spaceport';
@@ -79,6 +88,11 @@ export interface IntentDefinition {
   readonly commandKind: CopilotCommand['kind'];
   /** Phases where this intent is plausible; a ranking signal only. */
   readonly phaseHints?: readonly GamePhase[];
+  /**
+   * True when only the whole-line table in `copilotExactCommands` can reach this intent. The
+   * classifier never ranks it, so its words cannot change how any other sentence is read.
+   */
+  readonly exactOnly?: boolean;
 }
 
 export const CONTRACT_INTENTS: readonly IntentDefinition[] = [

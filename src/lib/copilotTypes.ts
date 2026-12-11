@@ -6,9 +6,9 @@
 import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 
-/** Nav-map route and telemetry commands. */
+/** Nav-map route and telemetry commands. `route_list`, `chart` and `systems` only read the map. */
 export type RouteCommand =
-  | { readonly kind: 'save_route' | 'clear_route' | 'undo' }
+  | { readonly kind: 'save_route' | 'clear_route' | 'undo' | 'route_list' | 'chart' | 'systems' }
   | { readonly kind: 'select' | 'deselect' | 'info'; readonly systemId: string };
 
 /** Read-only reports plus the transcript export and local-inspection commands. */
@@ -26,7 +26,13 @@ export type InfoCommand =
         | 'export'
         | 'export_file'
         | 'local_bodies'
-        | 'minables_here';
+        | 'local_moons'
+        | 'minables_here'
+        | 'credits'
+        | 'time'
+        | 'date'
+        | 'list_menu'
+        | 'clear_chat';
     }
   | { readonly kind: 'body_info'; readonly bodyId: string };
 

@@ -19,7 +19,6 @@ import type {
   PendingProposal,
 } from './copilotTypes';
 import {
-  isAbilityQuestion,
   normalizeCopilotInput,
   questionSubject,
   type NormalizedInput,
@@ -30,8 +29,9 @@ import { isLocalInfoCommand } from './copilotLocalInfoPlanner';
 import { isAnswerableNow, isImmediatelyAnsweredContract } from './copilotReadOnly';
 import { getCopilotActionPolicy } from './copilotActionPolicy';
 import { greetingReplyFor, matchGreeting, sessionHasTimeGreeting } from './copilotGreeting';
+import { matchExactCommand } from './copilotExactCommands';
 import { confirmationModeStep, matchConfirmationRequest } from './copilotConfirmationMode';
-import { questionReply, speechActReply } from './copilotSpeechReplies';
+import { speechActReply } from './copilotSpeechReplies';
 import {
   EMPTY_CONVERSATION_CONTEXT,
   forgetOptions,
@@ -43,7 +43,7 @@ import { openElementAnswer } from './copilotElementAnswer';
 import { planCompoundRequest } from './copilotCompound';
 import { compoundStep } from './copilotCompoundStep';
 import { adviceStep, NO_ADVISOR } from './copilotAdviceStep';
-import { answerNow, copyStep, executeNow } from './copilotRunSteps';
+import { answerNow, copyStep, orderStep } from './copilotRunSteps';
 import { spendLimitBreach } from './copilotConstraints';
 import { resolveConversationReferences, type ReferenceOutcome } from './copilotReferences';
 import {
@@ -94,7 +94,7 @@ export function confirmPending(
 ): CopilotStep {
   const pending = session.pending;
   if (!pending) return idle(session);
-  const plan = planCopilotCommand(pending.command, state);
+  const plan = planCopilotCommand(pending.command, state, nowMs);
   const limitBreach =
     pending.maxCredits === undefined
       ? null
@@ -214,6 +214,9 @@ function referenceStep(
   nowMs: number,
   advisor: CopilotAdvisor
 ): CopilotStep {
+  if (matchExactCommand(input) !== null) {
+    return runText(withoutOptions(session), input, input, state, nowMs, advisor);
+  }
   const element = openElementAnswer(input, session.context, state);
   if (element !== null) {
     return runText(withoutOptions(session), input, element, state, nowMs, advisor);
@@ -266,7 +269,7 @@ function runText(
   nowMs: number,
   advisor: CopilotAdvisor
 ): CopilotStep {
-  const compound = planCompoundRequest(text, state);
+  const compound = planCompoundRequest(text, state, nowMs);
   if (compound) return compoundStep(session, input, text, compound, state, nowMs);
   const normalized = normalizeCopilotInput(text);
   const onboarding = detectOnboardingCommand(text) !== null;
@@ -388,10 +391,7 @@ function parsedStep(
     return answerNow(asked, text, command, state, nowMs);
   }
   if (policy === 'execute-without-confirmation') {
-    if (isAbilityQuestion(text)) {
-      return idle(say(asked, questionReply(proposal) + reminder(asked), state, nowMs));
-    }
-    return executeNow(asked, text, command, proposal.note, state, nowMs);
+    return orderStep(session, asked, text, proposal, state, nowMs);
   }
   const offer = { command, summary: proposal.summary, note: proposal.note };
   return idle(propose(asked, text, offer, state, nowMs));
