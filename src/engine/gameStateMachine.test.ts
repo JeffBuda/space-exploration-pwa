@@ -1127,6 +1127,86 @@ describe('route / map actions', () => {
     expect(gameReducer(unsaved, { type: 'LOAD_ROUTE_SLOT' })).toBe(unsaved);
   });
 
+  describe('arrival loads the saved course into an empty chart', () => {
+    const arrive: GameAction = { type: 'TICK', payload: { deltaMs: 10000, deltaSeconds: 10 } };
+    const inTransit = (overrides: Partial<GameState> = {}) =>
+      freshState({
+        gamePhase: 'IN_TRANSIT',
+        currentLocationId: 'sol',
+        activeHop: hop('sol', NA, 5, 5),
+        activeRoute: [],
+        ...overrides,
+      });
+
+    it('loads a saved course that continues from the arrived system', () => {
+      const result = gameReducer(
+        inTransit({ routeSlots: { [SAVED_COURSE_SLOT_ID]: [NB] } }),
+        arrive
+      );
+      expect(result.currentLocationId).toBe(NA);
+      expect(result.activeRoute).toEqual([NB]);
+    });
+
+    it('keeps a chart that still has stops', () => {
+      const result = gameReducer(
+        inTransit({ activeRoute: [NB], routeSlots: { [SAVED_COURSE_SLOT_ID]: [] } }),
+        arrive
+      );
+      expect(result.activeRoute).toEqual([NB]);
+    });
+
+    it('leaves the chart empty when there is no saved course', () => {
+      expect(gameReducer(inTransit(), arrive).activeRoute).toEqual([]);
+    });
+
+    it('does not load a saved course that does not continue from the arrived system', () => {
+      const notNextToNA = must(
+        getDirectNeighborIds('sol', WORLD.universeEdges).find(
+          (id) => id !== NA && !getDirectNeighborIds(NA, WORLD.universeEdges).includes(id)
+        ),
+        'Sol neighbour that is not next to NA'
+      );
+      const result = gameReducer(
+        inTransit({ routeSlots: { [SAVED_COURSE_SLOT_ID]: [notNextToNA] } }),
+        arrive
+      );
+      expect(result.activeRoute).toEqual([]);
+    });
+
+    it('loads the saved course when a pirate-loss acknowledgement completes the leg', () => {
+      const result = gameReducer(
+        inTransit({
+          gamePhase: 'PIRATE_LOSS',
+          activeHop: hop('sol', NA, 0, 5),
+          routeSlots: { [SAVED_COURSE_SLOT_ID]: [NB] },
+        }),
+        { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } }
+      );
+      expect(result.currentLocationId).toBe(NA);
+      expect(result.activeRoute).toEqual([NB]);
+    });
+
+    it('Clear stays empty until the next arrival', () => {
+      const arrived = gameReducer(
+        inTransit({ routeSlots: { [SAVED_COURSE_SLOT_ID]: [NB] } }),
+        arrive
+      );
+      const cleared = gameReducer(arrived, { type: 'CLEAR_ROUTE' });
+      expect(gameReducer(cleared, arrive).activeRoute).toEqual([]);
+
+      const nextLeg = gameReducer(
+        {
+          ...cleared,
+          currentLocationId: 'sol',
+          activeHop: hop('sol', NA, 5, 5),
+          gamePhase: 'IN_TRANSIT',
+        },
+        arrive
+      );
+      expect(nextLeg.activeRoute).toEqual([NB]);
+    });
+  });
+
   it('CHART_FRONTIER_EDGE deducts 5 EN and preserves gamePhase', () => {
     const state = freshState({
       gamePhase: 'STAR_SYSTEM_HUB',

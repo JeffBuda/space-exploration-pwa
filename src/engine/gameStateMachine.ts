@@ -72,10 +72,10 @@ import {
   handleTapRouteNode,
   handleClearRoute,
   handleSaveRouteSlot,
-  handleLoadRouteSlot,
   handleChartFrontierEdge,
   handleScanCurrentSystem,
 } from './gameStateMachine.orbits';
+import { loadSavedCourse } from './savedCourse';
 import {
   handleEnterJobBoard,
   handleLeaveJobBoard,
@@ -207,7 +207,7 @@ const envFreeHandlers: HandlerTable = {
   TAP_ROUTE_NODE: (state, action) => handleTapRouteNode(state, action),
   CLEAR_ROUTE: handleClearRoute,
   SAVE_ROUTE_SLOT: handleSaveRouteSlot,
-  LOAD_ROUTE_SLOT: handleLoadRouteSlot,
+  LOAD_ROUTE_SLOT: loadSavedCourse,
   SCAN_CURRENT_SYSTEM: handleScanCurrentSystem,
   CHART_FRONTIER_EDGE: (state, action) => handleChartFrontierEdge(state, action),
   BUY_PROBE: (state, action) => handleBuyProbe(state, action),

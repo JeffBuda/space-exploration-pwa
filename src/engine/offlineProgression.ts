@@ -13,6 +13,7 @@ import type { ExpiredContractNotice, GameState } from './gameStateMachine.types'
 import { GAME_CONSTANTS } from './constants';
 import { applyArrivalDiscovery } from './starMapDiscovery';
 import { legsDoneAfterArrival } from './routeEngine';
+import { autoLoadSavedCourse } from './savedCourse';
 import { getElementBySymbol } from '@/lib/game';
 import { advanceMiningTime } from './mining';
 import { advanceContractsBySeconds, newlyExpiredNotices } from './gameStateMachine.contracts';
@@ -203,7 +204,7 @@ export function resolveOfflineProgression(
             isMultiHopRouteCompletion(state.activeRoute, state.routeLegsDone)
           ),
         };
-        next = learnHopCompleted(next, hop);
+        next = autoLoadSavedCourse(learnHopCompleted(next, hop));
         summary.arrivedAt = hop.toNodeId;
         // Passive solar regen for any idle time left after arrival.
         const idleAfterArrival = elapsedSeconds - hop.remainingSeconds;

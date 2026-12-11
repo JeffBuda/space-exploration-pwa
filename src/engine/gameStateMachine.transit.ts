@@ -10,6 +10,7 @@ import { skipSecondsForTier } from './tapCombo';
 import { beginForTrigger, enterLander, failActiveMinigame } from './gameStateMachine.minigames';
 import { applyArrivalDiscovery } from './starMapDiscovery';
 import { legsDoneAfterArrival } from './routeEngine';
+import { autoLoadSavedCourse } from './savedCourse';
 import { isMultiHopRouteCompletion, recordArrivalMilestones } from './milestoneTracker';
 import { advanceMiningTime } from './mining';
 import { computePirateToll, isAmbushPending } from './pirates';
@@ -39,7 +40,7 @@ export function applyTick(
   if (remaining > 0) {
     return { ...state, activeHop: { ...hop, remainingSeconds: remaining }, milestones };
   }
-  return learnHopCompleted(
+  const arrived = learnHopCompleted(
     {
       ...state,
       currentLocationId: hop.toNodeId,
@@ -57,6 +58,7 @@ export function applyTick(
     },
     hop
   );
+  return autoLoadSavedCourse(arrived);
 }
 
 /**
@@ -209,7 +211,7 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
     };
   }
   if (hop.remainingSeconds <= 0) {
-    return {
+    return autoLoadSavedCourse({
       ...next,
       currentLocationId: hop.toNodeId,
       lastSpaceportSystemId: destinationHasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
@@ -218,7 +220,7 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
       activeHop: null,
       ambushTriggeredThisLeg: false,
       gamePhase: destinationHasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
-    };
+    });
   }
   return { ...next, gamePhase: 'IN_TRANSIT' };
 }

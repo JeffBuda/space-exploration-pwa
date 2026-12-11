@@ -14,6 +14,13 @@ import {
   type OfflineResolution,
 } from './offlineProgression';
 import { gameReducer } from '@/game/gameReducer';
+import { SAVED_COURSE_SLOT_ID } from './constants';
+import { getDirectNeighborIds } from './starMapDiscovery';
+
+function must<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`test setup: missing ${what}`);
+  return value;
+}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -179,6 +186,35 @@ describe('WelcomeBackModal threshold', () => {
     const state = freshState();
     const result = resolve(state, NOW_MS - OFFLINE_WELCOME_BACK_THRESHOLD_MS - 1);
     expect(result.showWelcomeBack).toBe(true);
+  });
+});
+
+describe('offline arrival loads the saved course into an empty chart', () => {
+  const world = createInitialGameState('test-seed');
+  const neighboursOf = (id: string) => getDirectNeighborIds(id, world.universeEdges);
+  const NA = must(
+    neighboursOf('sol').find((id) => neighboursOf(id).some((n) => n !== 'sol')),
+    'Sol neighbour with a further neighbour'
+  );
+  const NB = must(
+    neighboursOf(NA).find((n) => n !== 'sol'),
+    'non-Sol neighbour of NA'
+  );
+
+  it('loads a saved course that continues from the system the leg completes at', () => {
+    const state = deepFreeze<GameState>({
+      ...world,
+      gamePhase: 'IN_TRANSIT',
+      currentLocationId: 'sol',
+      activeHop: hop('sol', NA, 60),
+      activeRoute: [],
+      revealedNodeIds: [...new Set([...world.revealedNodeIds, NA, NB])],
+      scannedSystemIds: [...new Set([...world.scannedSystemIds, NA])],
+      routeSlots: { [SAVED_COURSE_SLOT_ID]: [NB] },
+    });
+    const resolved = resolve(state, NOW_MS - EIGHT_HOURS_MS);
+    expect(resolved.state.currentLocationId).toBe(NA);
+    expect(resolved.state.activeRoute).toEqual([NB]);
   });
 });
 

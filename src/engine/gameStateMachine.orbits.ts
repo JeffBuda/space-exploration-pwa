@@ -12,12 +12,7 @@ import {
   getKnownUniverseSubgraph,
   revealAdjacentOnSystemScan,
 } from './starMapDiscovery';
-import {
-  isValidAnchoredRoute,
-  routeAnchorId,
-  sanitizeAnchoredRoute,
-  selectNodeInEditMode,
-} from './routeEngine';
+import { isValidAnchoredRoute, routeAnchorId, selectNodeInEditMode } from './routeEngine';
 import { bumpMilestone } from './milestoneTracker';
 import { recordDiscovery } from './discovery';
 
@@ -187,30 +182,6 @@ export function handleSaveRouteSlot(state: GameState): GameState {
     ...state,
     routeSlots: { ...state.routeSlots, [SAVED_COURSE_SLOT_ID]: state.activeRoute },
   };
-}
-
-export function handleLoadRouteSlot(state: GameState): GameState {
-  const slot = lookup(state.routeSlots, SAVED_COURSE_SLOT_ID);
-  if (!slot) return state;
-  const { knownEdges } = getKnownUniverseSubgraph(
-    state.universeNodes,
-    state.universeEdges,
-    state.revealedNodeIds,
-    state.scannedSystemIds,
-    state.probeChartedEdgeIds
-  );
-  // Auto-reverse when the ship is already at the saved route's destination so
-  // loading the slot heads back the way it came.
-  const anchor = routeAnchorId(state);
-  let route: readonly string[] = slot;
-  if (route.length > 0 && anchor === route[route.length - 1]) {
-    route = route.reduceRight<string[]>((acc, id) => [...acc, id], []);
-  }
-  // Drop a leading stop equal to the current system, then require the whole
-  // chain to be contiguous over known hyperlanes (this also rejects unrevealed stops).
-  const stops = sanitizeAnchoredRoute(anchor, route);
-  if (!isValidAnchoredRoute(anchor, stops, knownEdges)) return state;
-  return { ...state, activeRoute: stops };
 }
 
 /**
