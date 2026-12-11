@@ -32,7 +32,7 @@ function listOr(names: readonly string[], empty: string): string {
 }
 
 function uniqueSorted(values: readonly string[]): string[] {
-  return [...new Set(values)].sort();
+  return [...new Set(values)].sort((a, b) => a.localeCompare(b));
 }
 
 function bodiesOf(state: GameState, systemId: string): readonly CelestialBody[] {

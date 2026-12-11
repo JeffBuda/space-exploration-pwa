@@ -22,7 +22,7 @@ import { normalizeCopilotInput } from './copilotNormalization';
 import { planCopilotCommand } from './copilotPlanner';
 import { isAnswerableNow, isReadOnlyCommand } from './copilotReadOnly';
 import type { CopilotCommand, CopilotReply } from './copilotTypes';
-import { NOISE_TOKENS } from './copilotVocabulary';
+import { NOISE_TOKENS, NUMBER_WORDS } from './copilotVocabulary';
 import { parseCopilotCommand, type ParsedCopilotProposal } from './shipCopilotParser';
 
 export type CompoundEntry =
@@ -79,25 +79,8 @@ interface Pending {
   readonly excluded: Excluded[];
 }
 
-const NUMBER_WORDS: Readonly<Record<string, number>> = {
-  one: 1,
-  two: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  six: 6,
-  seven: 7,
-  eight: 8,
-  nine: 9,
-  ten: 10,
-  eleven: 11,
-  twelve: 12,
-};
-
-/** "buy five recon probes" reads as "buy 5 recon probes", the only form the parser counts. */
-function withDigits(text: string): string {
-  return text.replace(/\b[a-z]+\b/g, (word) => lookup(NUMBER_WORDS, word)?.toString() ?? word);
-}
+const withDigits = (text: string): string =>
+  text.replace(/\b[a-z]+\b/g, (word) => lookup(NUMBER_WORDS, word)?.toString() ?? word);
 
 function isNoise(text: string): boolean {
   return text

@@ -32,6 +32,7 @@ import {
   DIRECTION_WORDS,
   FILLER_PHRASES,
   NOISE_TOKENS,
+  NUMBER_WORDS,
   PROBE_TIERS,
   VERB_PHRASES,
 } from './copilotVocabulary';
@@ -89,29 +90,6 @@ const WORD = /[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g;
 
 /** How many tokens a number may sit from an entity and still count as its quantity. */
 const QUANTITY_WINDOW = 3;
-
-const NUMBER_WORDS: Readonly<Record<string, number>> = {
-  one: 1,
-  two: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  six: 6,
-  seven: 7,
-  eight: 8,
-  nine: 9,
-  ten: 10,
-  eleven: 11,
-  twelve: 12,
-  thirteen: 13,
-  fourteen: 14,
-  fifteen: 15,
-  sixteen: 16,
-  seventeen: 17,
-  eighteen: 18,
-  nineteen: 19,
-  twenty: 20,
-};
 
 /** Words that are never entity mentions: filler, noise, argument glue and verbs. */
 const SKIP_WORDS: ReadonlySet<string> = new Set([

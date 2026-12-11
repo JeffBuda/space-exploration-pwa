@@ -45,7 +45,7 @@ const QUESTION_PATTERNS: readonly { readonly aspect: QuestionAspect; readonly pa
     {
       aspect: 'base',
       pattern:
-        /^(?:is|are) there (?:an? |any )?(?:space ?base|spaceport|base)(?: (?:here|there|(?:at|in|on) (.+)))?$/,
+        /^(?:is|are) there (?:an? |any )?(?:space ?base|spaceport|base)(?: (?:here|there|(?:at|in|on) (\S+)))?$/,
     },
     {
       aspect: 'planets',
@@ -54,12 +54,12 @@ const QUESTION_PATTERNS: readonly { readonly aspect: QuestionAspect; readonly pa
     {
       aspect: 'contracts',
       pattern:
-        /^what (?:contracts|jobs|job offers) (?:are|is)(?: (?:available|posted|open|on offer))?(?: (?:here|there|(?:in|at|on) (.+)))?$/,
+        /^what (?:contracts|jobs|job offers) (?:are|is)(?: (?:available|posted|open|on offer))?(?: (?:here|there|(?:in|at|on) (\S+)))?$/,
     },
     {
       aspect: 'market',
       pattern:
-        /^what (?:elements|minerals|resources) (?:are|is) (?:for sale|sold|on sale)(?: (?:here|there|(?:in|at|on) (.+)))?$/,
+        /^what (?:elements|minerals|resources) (?:are|is) (?:for sale|sold|on sale)(?: (?:here|there|(?:in|at|on) (\S+)))?$/,
     },
   ];
 
