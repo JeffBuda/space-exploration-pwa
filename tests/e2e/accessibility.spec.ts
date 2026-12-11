@@ -10,8 +10,21 @@ const ELEMENTAL_PREFIXES = [
   '05-system-and-diagnostics-debugtab',
 ];
 
-/** Shared axe rules that don't apply to stories embedded in Storybook's iframe. */
-const STORYBOOK_IFRAME_RULES = ['landmark-one-main', 'page-has-heading-one', 'region'];
+/**
+ * Shared axe rules that don't apply to stories embedded in Storybook's iframe.
+ * `label-content-name-mismatch` (experimental) is also excluded: WebKit derives the
+ * visible text of a CSS-ellipsis-truncated line by pixel-clipping, so the result can
+ * end in a partial-word fragment that is not a token in any accessible name. Where
+ * the clip lands varies with fonts/scrollbars, making the verdict nondeterministic
+ * for deliberately-truncating stories (Chromium passes the same stories). Accessible
+ * names are still asserted in unit tests via role queries.
+ */
+const STORYBOOK_IFRAME_RULES = [
+  'landmark-one-main',
+  'page-has-heading-one',
+  'region',
+  'label-content-name-mismatch',
+];
 
 async function fetchStoryIds(): Promise<string[]> {
   const res = await fetch(`${STORYBOOK_URL}/index.json`);
@@ -25,6 +38,13 @@ async function fetchStoryIds(): Promise<string[]> {
 async function openStory(page: Page, storyId: string): Promise<void> {
   await page.goto(`${STORYBOOK_URL}/iframe.html?id=${storyId}&viewMode=story`);
   await page.locator('#storybook-root').waitFor({ state: 'visible' });
+  // `#storybook-root` is visible in the iframe skeleton before the story mounts, and
+  // under parallel CI load the story (and its CSS) can lag the skeleton by seconds.
+  // Analyzing in that window catches transient layout — e.g. a CSS-truncated line
+  // clipped mid-word, whose visible-text fragment is not a token in the accessible
+  // name — so wait until the story itself has rendered and fonts have arrived.
+  await page.locator('#storybook-root > *').first().waitFor({ state: 'visible' });
+  await page.evaluate(() => document.fonts.ready);
   await settleLayout(page);
 }
 
