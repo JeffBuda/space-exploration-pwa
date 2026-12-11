@@ -154,6 +154,13 @@ export const VERB_PHRASES: readonly (readonly [string, VerbKind])[] = [
   ['resume', 'continue'],
   ['okay', 'continue'],
   ['ok', 'continue'],
+  ['wait for energy', 'wait'],
+  ['wait for recharge', 'wait'],
+  ['advance time', 'wait'],
+  ['fast forward', 'wait'],
+  ['accelerate', 'wait'],
+  ['recharge', 'wait'],
+  ['wait', 'wait'],
   ['export', 'export'],
   ['copy', 'export'],
   ['download', 'export_file'],
@@ -193,6 +200,20 @@ export const PROBE_TIERS: ReadonlySet<string> = new Set<ProbeTierId>(['recon', '
 export const PROBE_WORDS: ReadonlySet<string> = new Set(['probe', 'probes']);
 
 export const MAX_TRADE_QUANTITY = 9999;
+
+/** Unit token after a wait duration ("wait 3 minutes") → seconds. */
+export const WAIT_UNIT_SECONDS: Readonly<Record<string, number>> = {
+  s: 1,
+  sec: 1,
+  secs: 1,
+  second: 1,
+  seconds: 1,
+  m: 60,
+  min: 60,
+  mins: 60,
+  minute: 60,
+  minutes: 60,
+};
 
 export const CONFIRM_WORDS: ReadonlySet<string> = new Set([
   'yes',

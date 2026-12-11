@@ -337,3 +337,28 @@ describe('phase plumbing through the confirmation gate (CBS-1)', () => {
     ]);
   });
 });
+
+describe('bounded waits through the confirmation gate (CBS-2)', () => {
+  it('"wait" then "yes" releases one TICK that arrives', () => {
+    const state = buildCopilotState({
+      gamePhase: 'IN_TRANSIT',
+      activeHop: {
+        fromNodeId: 'sol',
+        toNodeId: 'kepler-186',
+        remainingSeconds: 90,
+        totalSeconds: 90,
+        energyCost: 3,
+      },
+    });
+    const step = send(proposed('wait', state), 'yes', state);
+    expect(step.actions).toEqual([{ type: 'TICK', payload: { deltaMs: 90000, deltaSeconds: 90 } }]);
+    expect(lastMessage(step.session).text).toContain('Arrived at Kepler-186.');
+  });
+
+  it('a negated wait is refused outright, with nothing to confirm', () => {
+    const state = buildCopilotState({ currentEnergy: 0 });
+    const { session } = send(EMPTY_COPILOT_SESSION, "don't wait", state);
+    expect(session.pending).toBeNull();
+    expect(lastMessage(session).text).toContain("I won't do that");
+  });
+});

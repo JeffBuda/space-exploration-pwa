@@ -21,6 +21,7 @@ import {
   planUndock,
 } from './copilotPhasePlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
+import { planWait } from './copilotTimePlanner';
 import type { CopilotCommand, CopilotPlan, FlightCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
 
@@ -376,5 +377,7 @@ export function planFlightCommand(command: FlightCommand, state: GameState): Cop
       return planBack(state);
     case 'continue':
       return planContinueAfterPirateLoss(state);
+    case 'wait':
+      return planWait(state, command.seconds);
   }
 }

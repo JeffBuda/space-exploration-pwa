@@ -111,6 +111,7 @@ function energyDraft(objective: Extract<Objective, { kind: 'WAIT_FOR_ENERGY' }>)
     specific: wait,
     explicit: `${wait} Give it a moment.`,
     rationale: 'Energy recharges over time, so waiting costs nothing.',
+    utterance: 'wait',
   };
 }
 
@@ -150,6 +151,7 @@ export function draftFor(objective: Objective, scene: AdviceScene): Draft | null
         specific: text,
         explicit: text,
         rationale: 'Nothing else can be done until you arrive.',
+        utterance: 'wait',
       };
     }
     case 'ACKNOWLEDGE_PIRATE_LOSS':

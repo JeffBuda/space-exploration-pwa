@@ -30,6 +30,41 @@ export const PHASE_INTENTS = [
     commandKind: 'back',
     phaseHints: ['ORBITING_BODY'],
   },
+  // 'accelerate' / 'fast forward' are aliases only, never examples: as examples they
+  // would tie with scan's 'accelerate the scan' example and stall as ambiguous.
+  {
+    id: 'advance_time',
+    examples: [
+      'wait',
+      'wait for energy',
+      'wait for recharge',
+      'recharge',
+      'advance time',
+      'wait {seconds} seconds',
+      'wait {minutes} minutes',
+    ],
+    aliases: [
+      'wait',
+      'wait for energy',
+      'wait for recharge',
+      'recharge',
+      'accelerate',
+      'fast forward',
+      'advance time',
+    ],
+    optionalSlots: ['seconds', 'minutes'],
+    readOnly: false,
+    commandKind: 'wait',
+    phaseHints: [
+      'IN_TRANSIT',
+      'ORBITING_BODY',
+      'LANDING_APPROACH',
+      'LANDED_MINING',
+      'STAR_SYSTEM_HUB',
+      'SPACEPORT_WELCOME',
+      'SPACEPORT_MARKET',
+    ],
+  },
   {
     id: 'continue_after_pirate_loss',
     examples: ['continue', 'acknowledge', 'ok', 'okay', 'resume'],

@@ -43,6 +43,7 @@ export type FlightCommand =
         | 'continue';
     }
   | { readonly kind: 'orbit'; readonly bodyId: string }
+  | { readonly kind: 'wait'; readonly seconds?: number }
   | { readonly kind: 'mine'; readonly symbol: string }
   | { readonly kind: 'buy' | 'sell'; readonly symbol: string; readonly quantity: number }
   | { readonly kind: 'buy_probe'; readonly tierId: ProbeTierId; readonly quantity: number }

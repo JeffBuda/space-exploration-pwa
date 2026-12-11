@@ -136,7 +136,7 @@ describe('advice replies', () => {
     );
     expect(reply).toContain("I can't see a clear next step");
     expect(reply).toContain('You are on the');
-    expect(reply).toContain('"help"');
+    expect(reply).toContain('say help');
     expect(step.actions).toEqual([]);
     expect(step.session.pending).toBeNull();
   });
@@ -144,6 +144,32 @@ describe('advice replies', () => {
   it('falls back the same way when no advisor is wired in', () => {
     const { reply } = ask('what should i do next', NO_ADVISOR);
     expect(reply).toContain("I can't see a clear next step");
+  });
+
+  it('offers "wait" while in transit, where the parser accepts it', () => {
+    const state = buildCopilotState({
+      gamePhase: 'IN_TRANSIT',
+      activeHop: {
+        fromNodeId: 'sol',
+        toNodeId: 'kepler-186',
+        remainingSeconds: 90,
+        totalSeconds: 90,
+        energyCost: 3,
+      },
+    });
+    const advisor = advisorGiving(hintFor('arriving:kepler-186', 'wait'));
+    const { reply } = ask('what should I do next?', advisor, state);
+    expect(reply).toContain('Try saying: "wait"');
+  });
+
+  it('offers "wait" at a low-energy hub, where it recharges', () => {
+    const advisor = advisorGiving(hintFor('wait-for-energy', 'wait'));
+    const { reply } = ask(
+      'what should I do next?',
+      advisor,
+      buildCopilotState({ currentEnergy: 0 })
+    );
+    expect(reply).toContain('Try saying: "wait"');
   });
 
   it('is answered at once, with nothing to confirm, even while a proposal is pending', () => {

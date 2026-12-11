@@ -5,6 +5,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { SAVED_COURSE_SLOT_ID } from '@/engine/constants';
+import { miningCycleSeconds } from '@/engine/mining';
+import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { deepFreeze } from '@/test/deepFreeze';
@@ -788,4 +790,172 @@ describe('phase plumbing commands (CBS-1)', () => {
       }
     }
   );
+});
+
+describe('bounded waits (CBS-2)', () => {
+  function transitState(remainingSeconds = 90): GameState {
+    return buildCopilotState({
+      gamePhase: 'IN_TRANSIT',
+      activeHop: {
+        fromNodeId: 'sol',
+        toNodeId: 'kepler-186',
+        remainingSeconds,
+        totalSeconds: 90,
+        energyCost: 3,
+      },
+    });
+  }
+
+  it('waiting out a transit arrives at the destination', () => {
+    const { proposal, plan, next } = run('wait', transitState());
+    expect(proposal.command).toEqual({ kind: 'wait' });
+    expect(plan.blocked).toBeNull();
+    expect(plan.summary).toBe('Advance time by 90s to complete warp transit');
+    expect(plan.actions).toEqual([{ type: 'TICK', payload: { deltaMs: 90000, deltaSeconds: 90 } }]);
+    expect(plan.reply.text).toBe('Arrived at Kepler-186.');
+    expect(next.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(next.currentLocationId).toBe('kepler-186');
+    expect(next.activeHop).toBeNull();
+  });
+
+  it.each(['accelerate', 'fast forward', 'advance time'])(
+    '"%s" also waits out the transit',
+    (text) => {
+      const { plan, next } = run(text, transitState());
+      expect(plan.blocked).toBeNull();
+      expect(next.currentLocationId).toBe('kepler-186');
+    }
+  );
+
+  it('an explicit duration in transit stops short, and clamps at arrival', () => {
+    const short = run('wait 30 seconds', transitState());
+    expect(short.proposal.command).toEqual({ kind: 'wait', seconds: 30 });
+    expect(short.plan.summary).toContain('30s');
+    expect(short.next.gamePhase).toBe('IN_TRANSIT');
+    expect(short.next.activeHop?.remainingSeconds).toBe(60);
+
+    const long = run('wait 3 minutes', transitState());
+    expect(long.proposal.command).toEqual({ kind: 'wait', seconds: 180 });
+    expect(long.plan.summary).toBe('Advance time by 90s to complete warp transit');
+    expect(long.next.currentLocationId).toBe('kepler-186');
+  });
+
+  it('waiting finishes an orbital scan, without stealing "accelerate the scan"', () => {
+    const state = buildCopilotState({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: 'sol-earth',
+      scanRemainingSeconds: 45,
+    });
+    const { plan, next } = run('wait', state);
+    expect(plan.blocked).toBeNull();
+    expect(plan.summary).toContain('45s');
+    expect(next.scanRemainingSeconds).toBe(0);
+    expect(next.scannedBodyIds).toContain('sol-earth');
+
+    expect(run('accelerate the scan', state).proposal.command).toEqual({ kind: 'scan' });
+    const done = buildCopilotState({ ...state, scanRemainingSeconds: 0 });
+    expect(parse('wait', done).rejection).toContain('already complete');
+  });
+
+  it('waiting finishes a landing descent', () => {
+    const state = buildCopilotState({
+      gamePhase: 'LANDING_APPROACH',
+      selectedBodyId: 'sol-earth',
+      descentRemainingSeconds: 20,
+    });
+    const { plan, next } = run('wait', state);
+    expect(plan.blocked).toBeNull();
+    expect(plan.summary).toContain('20s');
+    expect(next.descentRemainingSeconds).toBe(0);
+    expect(next.gamePhase).not.toBe('LANDING_APPROACH');
+  });
+
+  it('waiting completes the running extraction cycle', () => {
+    const cycle = miningCycleSeconds('Fe');
+    const state = buildCopilotState({
+      gamePhase: 'LANDED_MINING',
+      selectedBodyId: 'sol-earth',
+      miningElement: 'Fe',
+      miningProgressSeconds: cycle - 5,
+      cargo: {},
+    });
+    const { plan, next } = run('wait', state);
+    expect(plan.blocked).toBeNull();
+    expect(plan.summary).toContain('5s');
+    expect(next.cargo.Fe).toBe(1);
+    expect(next.miningProgressSeconds).toBeLessThan(1);
+
+    const unselected = buildCopilotState({ ...state, miningElement: null });
+    expect(parse('wait', unselected).rejection).toContain('Select an element first');
+  });
+
+  it.each(['wait', 'wait for energy', 'wait for recharge', 'recharge'])(
+    '"%s" at an empty tank recharges enough for a system scan',
+    (text) => {
+      const state = buildCopilotState({ currentEnergy: 0 });
+      const { proposal, plan, next } = run(text, state);
+      expect(proposal.command).toEqual({ kind: 'wait' });
+      expect(plan.blocked).toBeNull();
+      expect(next.currentEnergy).toBeGreaterThanOrEqual(
+        DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST
+      );
+    }
+  );
+
+  it('refuses an idle wait at full energy instead of proposing a no-op', () => {
+    const proposal = parse('wait');
+    expect(proposal.command).toEqual({ kind: 'wait' });
+    expect(proposal.rejection).toContain('already full');
+    expect(planCopilotCommand({ kind: 'wait' }, buildCopilotState()).actions).toEqual([]);
+  });
+
+  it.each(["don't wait", 'how long until we arrive?'])(
+    '"%s" never becomes a wait proposal',
+    (text) => {
+      expect(parseCopilotCommand(text, transitState())?.command?.kind).not.toBe('wait');
+    }
+  );
+
+  it('refuses waits that have no timer to run down', () => {
+    expect(parse('wait', buildCopilotState({ gamePhase: 'IN_TRANSIT' })).rejection).toContain(
+      'No warp transit is in progress'
+    );
+    const spent = buildCopilotState({
+      gamePhase: 'LANDING_APPROACH',
+      selectedBodyId: 'sol-earth',
+      descentRemainingSeconds: 0,
+    });
+    expect(parse('wait', spent).rejection).toContain('already complete');
+    const untimeable = buildCopilotState({
+      gamePhase: 'LANDED_MINING',
+      miningElement: 'Xx',
+      miningProgressSeconds: 0,
+    });
+    expect(parse('wait', untimeable).rejection).toContain("can't time an extraction cycle");
+    expect(parse('wait', buildCopilotState({ gamePhase: 'INSTALL_GATE' })).rejection).toContain(
+      'Waiting works during a transit'
+    );
+  });
+
+  it('refuses a zero-length wait however it was asked for', () => {
+    expect(parse('wait 0 seconds', transitState()).rejection).toContain('How long should I wait');
+    expect(planCopilotCommand({ kind: 'wait', seconds: 0 }, transitState()).blocked).toContain(
+      'How long should I wait'
+    );
+  });
+
+  it('an explicit mining wait keeps its full length, surplus included', () => {
+    const cycle = miningCycleSeconds('Fe');
+    const state = buildCopilotState({
+      gamePhase: 'LANDED_MINING',
+      selectedBodyId: 'sol-earth',
+      miningElement: 'Fe',
+      miningProgressSeconds: cycle - 5,
+      cargo: {},
+    });
+    const { plan, next } = run('wait 3 minutes', state);
+    expect(plan.blocked).toBeNull();
+    expect(plan.summary).toContain('180s');
+    expect(next.cargo.Fe ?? 0).toBeGreaterThan(1);
+  });
 });

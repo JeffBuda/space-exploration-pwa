@@ -51,7 +51,8 @@ export type SemanticIntentId =
   | 'start_run'
   | 'undock_spaceport'
   | 'back_to_system'
-  | 'continue_after_pirate_loss';
+  | 'continue_after_pirate_loss'
+  | 'advance_time';
 
 export interface IntentDefinition {
   /** Stable intent id, separate from any raw command verb. */

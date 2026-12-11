@@ -54,6 +54,7 @@ import {
   NOISE_TOKENS,
   PROBE_TIERS,
   PROBE_WORDS,
+  WAIT_UNIT_SECONDS,
 } from './copilotVocabulary';
 
 /** A recognized command (or a recognized verb whose argument failed) awaiting confirmation. */
@@ -297,6 +298,17 @@ function resolveProbe(args: readonly string[]): Resolved {
   return { command: { kind: 'probe', tierId, direction }, note: null };
 }
 
+/** "wait 3 minutes": a bare number is seconds; a unit token (or `30s`/`3m`) scales it. */
+function resolveWait(args: readonly string[]): Resolved {
+  const at = args.findIndex((token) => /^\d+[sm]?$/.test(token));
+  if (at < 0) return { command: { kind: 'wait' }, note: null };
+  const unit = lookup(WAIT_UNIT_SECONDS, args[at + 1] ?? '') ?? (args[at].endsWith('m') ? 60 : 1);
+  const seconds = Number.parseInt(args[at], 10) * unit;
+  return seconds > 0
+    ? { command: { kind: 'wait', seconds }, note: null }
+    : { error: 'How long should I wait? For example: "wait 30 seconds".' };
+}
+
 function resolveCommand(
   kind: VerbKind,
   args: readonly string[],
@@ -308,6 +320,7 @@ function resolveCommand(
   }
   if (kind === 'orbit') return resolveOrbit(args, state);
   if (kind === 'mine') return resolveMine(args);
+  if (kind === 'wait') return resolveWait(args);
   if (kind === 'buy' || kind === 'sell') return resolveTrade(kind, args);
   // "launch a recon probe east": the tier may come before the verb word `probe`.
   if (kind === 'probe') return resolveProbe(clauseTokens);
