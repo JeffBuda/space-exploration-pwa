@@ -34,6 +34,20 @@ export type InspectCommand =
   | { readonly kind: 'inspect'; readonly systemId: string; readonly aspect: InspectAspect }
   | { readonly kind: 'inspect_body'; readonly bodyId: string };
 
+/** The part of one flying probe the player asks about. */
+export type ProbeAspect = 'status' | 'findings' | 'route' | 'range';
+
+/**
+ * Read-only drill-down into one flying probe. `index` is 1-based in flight order (the order of
+ * `GameState.activeProbes`, the numbers the probe summary shows). `null` is "this probe", which
+ * the planner resolves against the probes in flight.
+ */
+export interface ProbeDetailCommand {
+  readonly kind: 'probe_detail';
+  readonly index: number | null;
+  readonly aspect: ProbeAspect;
+}
+
 /** Phase-aware gameplay commands. */
 export type FlightCommand =
   | { readonly kind: 'warp' | 'abort' | 'scan' | 'land' | 'takeoff' | 'port' | 'market' }
@@ -60,7 +74,12 @@ export type OnboardingCommand =
 
 /** A fully resolved command: every target is already an id/symbol in scope. */
 export type CopilotCommand =
-  RouteCommand | InfoCommand | InspectCommand | FlightCommand | OnboardingCommand;
+  | RouteCommand
+  | InfoCommand
+  | InspectCommand
+  | ProbeDetailCommand
+  | FlightCommand
+  | OnboardingCommand;
 
 /** A labelled row of a telemetry card. */
 export interface CopilotCardRow {

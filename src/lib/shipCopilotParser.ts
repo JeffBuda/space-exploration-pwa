@@ -22,6 +22,7 @@ import { planCopilotCommand } from './copilotPlanner';
 import type { CopilotCommand, OnboardingCommand } from './copilotTypes';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { resolveInfo, resolveInspectionQuestion } from './copilotInspectionParser';
+import { resolveProbeQuestion } from './copilotProbeParser';
 import { extractCopilotEntities, type ExtractedEntity } from './copilotEntityExtractor';
 import { intentOfId } from './copilotIntentCatalog';
 import {
@@ -365,6 +366,8 @@ export function parseCopilotCommand(input: string, state: GameState): ParsedCopi
   for (const clause of input.split(SENTENCE_SPLIT)) {
     const onboarding = detectOnboardingCommand(clause);
     if (onboarding) return onboardingProposal(clause.trim(), onboarding, state);
+    const probeQuestion = resolveProbeQuestion(clause);
+    if (probeQuestion) return proposalFromResolution(clause.trim(), probeQuestion, state);
     const inspection = resolveInspectionQuestion(clause, state);
     if (inspection) return proposalFromResolution(clause.trim(), inspection, state);
     const proposal = parseClause(clause, state);

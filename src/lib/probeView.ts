@@ -119,20 +119,22 @@ function legProgress(probe: ActiveProbe): number {
   return Math.min(1, Math.max(0, 1 - probe.legRemainingSeconds / total));
 }
 
+/** Light-years of range left, counting the part of the leg in flight already flown (0.1 steps). */
+export function rangeLeftLY(probe: ActiveProbe): number {
+  const flown = probe.legDistanceLY * legProgress(probe);
+  return Math.max(0, Math.round((probe.remainingRangeLY - flown) * 10) / 10);
+}
+
 /** Project active probes to map markers (light-years rounded to 0.1). */
 export function buildProbeMarkers(probes: readonly ActiveProbe[]): readonly ProbeMarkerView[] {
-  return probes.map((probe) => {
-    const progressRatio = legProgress(probe);
-    const flown = probe.legDistanceLY * progressRatio;
-    return {
-      id: probe.id,
-      tierId: probe.tierId,
-      fromNodeId: probe.currentNodeId,
-      toNodeId: probe.legToNodeId,
-      progressRatio,
-      remainingLY: Math.max(0, Math.round((probe.remainingRangeLY - flown) * 10) / 10),
-    };
-  });
+  return probes.map((probe) => ({
+    id: probe.id,
+    tierId: probe.tierId,
+    fromNodeId: probe.currentNodeId,
+    toNodeId: probe.legToNodeId,
+    progressRatio: legProgress(probe),
+    remainingLY: rangeLeftLY(probe),
+  }));
 }
 
 /** The probe report the help slot shows until the player dismisses it. */

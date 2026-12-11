@@ -6,10 +6,17 @@ import type { ActiveHop, GamePhase, GameState } from '@/engine/gameStateMachine.
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { miningCycleSeconds } from '@/engine/mining';
 import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
-import { formatCredits, formatDuration, getElementBySymbol } from '@/lib/game';
+import { formatCredits, getElementBySymbol } from '@/lib/game';
 import { lookup } from '@/lib/records';
-import { PROBE_SPECS, PROBE_TIER_IDS } from '@/lib/probeView';
-import { phaseLabel, readOnlyPlan, selectedBodyOf, systemNameOf } from './copilotPlanSupport';
+import { PROBE_SPECS } from '@/lib/probeView';
+import {
+  countdownText,
+  phaseLabel,
+  readOnlyPlan,
+  selectedBodyOf,
+  systemNameOf,
+} from './copilotPlanSupport';
+import { planProbeSummary, probeLine } from './copilotProbePlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import type { CopilotCardRow, CopilotPlan, InfoCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
@@ -42,15 +49,6 @@ function cargoLine(state: GameState): string {
   const entries = Object.entries(state.cargo).filter(([, quantity]) => quantity > 0);
   if (entries.length === 0) return 'Hold empty';
   return entries.map(([symbol, quantity]) => `${symbol} × ${quantity}`).join(', ');
-}
-
-/** "Recon Probe × 2, Survey Probe × 0 (1 in flight)": what is on board and what is flying. */
-function probeLine(state: GameState): string {
-  const owned = PROBE_TIER_IDS.map(
-    (tierId) => `${PROBE_SPECS[tierId].name} × ${state.probes[tierId]}`
-  );
-  const flying = state.activeProbes.length;
-  return `${owned.join(', ')} (${flying} in flight)`;
 }
 
 function routeLine(state: GameState): string {
@@ -96,11 +94,6 @@ function locationValue(state: GameState): string {
   const system = systemNameOf(state, state.currentLocationId);
   const body = AT_BODY[state.gamePhase] ? selectedBodyOf(state) : undefined;
   return body ? `${system} › ${body.name}` : system;
-}
-
-/** Whole seconds, rounded up so a countdown never reads 0 before it has finished. */
-function countdownText(seconds: number): string {
-  return formatDuration(Math.ceil(seconds));
 }
 
 function miningRows(state: GameState, symbol: string): readonly CopilotCardRow[] {
@@ -223,12 +216,6 @@ export function planWhere(state: GameState): CopilotPlan {
   return readOnlyPlan('Report current location', { text });
 }
 
-function planProbes(state: GameState): CopilotPlan {
-  return readOnlyPlan('Report probe inventory', {
-    text: `Probes: ${probeLine(state)}. Buy more in the spaceport market; launch with "probe recon NE".`,
-  });
-}
-
 function planEnergy(state: GameState): CopilotPlan {
   const summary = routeSummaryOf(state);
   const energy = `Energy: ${Math.floor(state.currentEnergy)} / ${state.maxEnergy} EN.`;
@@ -291,7 +278,7 @@ export function planInfoCommand(command: InfoCommand, state: GameState): Copilot
     case 'cargo':
       return readOnlyPlan('Report cargo', { text: `Cargo: ${cargoLine(state)}.` });
     case 'probes':
-      return planProbes(state);
+      return planProbeSummary(state);
     case 'energy':
       return planEnergy(state);
     case 'codex':

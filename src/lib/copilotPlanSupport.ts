@@ -6,6 +6,7 @@
 import { lookup } from '@/lib/records';
 import type { CelestialBody, GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { FEATURE_REGISTRY } from '@/lib/featureFlags';
+import { formatDuration } from '@/lib/game';
 import type { CopilotPlan, CopilotReply } from './copilotTypes';
 import { gameReducer } from '@/game/gameReducer';
 
@@ -15,6 +16,11 @@ export function plural(count: number, word: string): string {
 
 export function systemNameOf(state: GameState, systemId: string): string {
   return lookup(state.universeNodes, systemId)?.name ?? systemId;
+}
+
+/** Whole seconds, rounded up so a countdown never reads 0 before it has finished. */
+export function countdownText(seconds: number): string {
+  return formatDuration(Math.ceil(seconds));
 }
 
 /** The body the ship has selected, looked up among the bodies of its current system. */

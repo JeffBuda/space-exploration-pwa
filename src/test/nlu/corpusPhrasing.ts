@@ -1,4 +1,13 @@
-import { command, conditional, entity, group, negation, question, suggestion } from './nluRows';
+import {
+  command,
+  conditional,
+  effect,
+  entity,
+  group,
+  negation,
+  question,
+  suggestion,
+} from './nluRows';
 
 /** Speech acts that must never change the game, and the quantities that often sit beside them. */
 export const PHRASING_CORPUS = [
@@ -71,6 +80,42 @@ export const PHRASING_CORPUS = [
       replyIncludes: 'market quotes',
     }),
     question("What's in my cargo hold?", { commandKind: 'cargo', outcome: 'none' }),
+    effect('Probe status', {
+      commandKind: 'probes',
+      outcome: 'none',
+      scenario: 'probes-flying',
+      replyIncludes: 'Ask about one by number',
+    }),
+    effect('Status of probe 2', {
+      commandKind: 'probe_detail',
+      outcome: 'none',
+      scenario: 'probes-flying',
+      replyIncludes: 'Probe 2 is in flight',
+    }),
+    question('What has probe 2 found?', {
+      commandKind: 'probe_detail',
+      outcome: 'none',
+      scenario: 'probes-flying',
+      replyIncludes: 'has not reached a system yet',
+    }),
+    question('Where has this probe been?', {
+      commandKind: 'probe_detail',
+      outcome: 'none',
+      scenario: 'probes-flying',
+      replyIncludes: 'Which probe?',
+    }),
+    question('How much fuel does probe 1 have left?', {
+      commandKind: 'probe_detail',
+      outcome: 'none',
+      scenario: 'probes-flying',
+      replyIncludes: '10 of 10 LY',
+    }),
+    question('What has probe 9 found?', {
+      commandKind: 'probe_detail',
+      outcome: 'none',
+      scenario: 'probes-flying',
+      replyIncludes: 'There is no probe 9 in flight',
+    }),
   ]),
   ...group('suggestion_advisory', 'hub-sol', [
     suggestion('Maybe we should scan.', { outcome: 'none', scenario: 'hub-unscanned' }),

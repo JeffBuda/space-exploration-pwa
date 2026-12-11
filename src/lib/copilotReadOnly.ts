@@ -25,7 +25,7 @@ export function isAnswerableNow(proposal: ParsedCopilotProposal, state: GameStat
   if (command === null || proposal.rejection !== null || !isReadOnlyCommand(command)) return false;
   if (isOnboardingCommand(command)) return true;
   const namesTarget = proposal.entities.some((entity) => isReferableType(entity.type));
-  if (namesTarget && !takesNamedTarget(command)) return false;
+  if (namesTarget && !takesNamedTarget(command) && !takesProbeReference(command)) return false;
   const plan = planCopilotCommand(command, state);
   return plan.blocked === null && plan.actions.length === 0 && plan.effect === null;
 }
@@ -41,6 +41,15 @@ const TARGETED_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'buy',
   'sell',
 ]);
+
+/**
+ * A probe question's words are fixed by its pattern and name only a probe number or "this probe".
+ * A system, body or element the extractor finds among them ("has" is a prefix of Hassium) is not a
+ * target, so it must not refuse the question.
+ */
+export function takesProbeReference(command: CopilotCommand): boolean {
+  return command.kind === 'probe_detail';
+}
 
 /** Commands whose argument is a named system or body. */
 export function takesNamedTarget(command: CopilotCommand): boolean {

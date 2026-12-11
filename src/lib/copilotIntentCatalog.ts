@@ -16,6 +16,7 @@
 
 import type { CopilotCommand } from './copilotTypes';
 import { INSPECTION_INTENTS } from './copilotInspectionIntents';
+import { PROBE_INTENTS } from './copilotProbeIntents';
 import type { GamePhase } from '@/engine/gameStateMachine.types';
 
 export type SemanticIntentId =
@@ -27,6 +28,10 @@ export type SemanticIntentId =
   | 'inspect_contracts'
   | 'inspect_market'
   | 'inspect_body'
+  | 'probe_status_one'
+  | 'probe_findings'
+  | 'probe_route'
+  | 'probe_range'
   | 'check_status'
   | 'check_location'
   | 'check_cargo'
@@ -331,7 +336,9 @@ const CORE_INTENTS: readonly IntentDefinition[] = [
 ];
 
 /** Every intent the catalog knows: the core intents, then the read-only inspection intents. */
-export const INTENTS: readonly IntentDefinition[] = [...CORE_INTENTS, ...INSPECTION_INTENTS];
+const SPECIALIST_INTENTS = [...INSPECTION_INTENTS, ...PROBE_INTENTS];
+
+export const INTENTS: readonly IntentDefinition[] = [...CORE_INTENTS, ...SPECIALIST_INTENTS];
 
 const SLOT = /\{(\w+)\}/g;
 

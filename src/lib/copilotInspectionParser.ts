@@ -14,6 +14,7 @@ import {
   type Failure,
   type Target,
 } from './copilotTargetReply';
+import { groupOrNull, questionText } from './copilotQuestionText';
 import { bodyCandidates, reachableSystemIds, systemCandidates } from './copilotTargetScope';
 import type { CopilotCommand, InspectAspect } from './copilotTypes';
 
@@ -32,8 +33,6 @@ interface InspectionQuestion {
   /** The name the question asks about; null when it asks about the ship's own system. */
   readonly subject: string | null;
 }
-
-const LEAD_IN = /^(?:(?:hi|hey|hello|ok|okay|so|um|uh|please)[\s,]+)*/;
 
 /** The place words a question may use for the ship's own system. */
 const HERE_WORDS: ReadonlySet<string> = new Set(['here', 'there', 'this system', 'this place']);
@@ -64,25 +63,9 @@ const QUESTION_PATTERNS: readonly { readonly aspect: QuestionAspect; readonly pa
     },
   ];
 
-/** Lower-case, curly apostrophes straightened, trailing punctuation dropped, spaces collapsed. */
-function normalizeQuestion(clause: string): string {
-  return clause
-    .toLowerCase()
-    .replace(/[’`]/g, "'")
-    .replace(/[?!.]+\s*$/, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-/** The first capture group: the named subject, or null when the pattern named none. */
-function groupOrNull(match: RegExpExecArray): string | null {
-  const groups: readonly (string | undefined)[] = match;
-  return groups[1] ?? null;
-}
-
 /** The inspection question a clause asks, or null when the clause is not one. */
 function readQuestion(clause: string): InspectionQuestion | null {
-  const text = normalizeQuestion(clause).replace(LEAD_IN, '');
+  const text = questionText(clause);
   for (const { aspect, pattern } of QUESTION_PATTERNS) {
     const match = pattern.exec(text);
     if (match) return { aspect, subject: groupOrNull(match) };
