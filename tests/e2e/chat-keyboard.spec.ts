@@ -46,35 +46,33 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
     expect(viewport).not.toMatch(/user-scalable|maximum-scale/);
   });
 
-  test('the shell fills the viewport height with no gap below the drawer', async ({ page }) => {
+  test('the shell is a plain 100dvh column: full height after a type/blur cycle, no size variables', async ({
+    page,
+  }) => {
     const input = await openChat(page);
     const probe = () =>
-      page.evaluate(() => {
-        const rect = document.querySelector('main')?.getBoundingClientRect();
-        return {
-          appHeight: document.documentElement.style.getPropertyValue('--app-height'),
-          appOffsetTop: document.documentElement.style.getPropertyValue('--app-offset-top'),
-          shellBottom: rect?.bottom ?? -1,
-          visualHeight: window.visualViewport?.height ?? window.innerHeight,
-          visualOffsetTop: window.visualViewport?.offsetTop ?? 0,
-        };
-      });
+      page.evaluate(() => ({
+        shellBottom: document.querySelector('main')?.getBoundingClientRect().bottom ?? -1,
+        innerHeight: window.innerHeight,
+        appHeight: document.documentElement.style.getPropertyValue('--app-height'),
+        appOffsetTop: document.documentElement.style.getPropertyValue('--app-offset-top'),
+      }));
 
     await input.click();
     await input.fill('status');
     await input.blur();
 
-    // iOS can leave `100dvh` short after the keyboard closes, floating the shell above the
-    // bottom edge; the JS-driven `--app-height` must track the visual viewport instead.
+    // Dragging the page back into place is the player's fix when iOS leaves the viewport
+    // panned, so the shell must stay plain layout (`h-dvh`): nothing JS-sized to fight it.
     await expect
       .poll(async () => {
         const state = await probe();
-        return Math.abs(state.shellBottom - state.visualHeight);
+        return Math.abs(state.shellBottom - state.innerHeight);
       })
       .toBeLessThanOrEqual(2);
     const after = await probe();
-    expect(after.appHeight).toBe(`${Math.round(after.visualHeight)}px`);
-    expect(after.appOffsetTop).toBe(`${Math.round(after.visualOffsetTop)}px`);
+    expect(after.appHeight).toBe('');
+    expect(after.appOffsetTop).toBe('');
   });
 
   test('focus, type, blur: layout stays intact and the view returns to origin at scale 1', async ({
@@ -132,11 +130,14 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
     // are hidden then; the keyboard's own Send key submits instead.
     await expect(page.getByRole('button', { name: 'Send message' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Copy chat log' })).toHaveCount(0);
+    // Hints are for when there is no keyboard to type on: the strip waits until it is gone.
+    await expect(page.locator('[aria-label="Suggested commands"]')).toHaveCount(0);
 
     await page.evaluate(() => document.documentElement.removeAttribute('data-keyboard-open'));
     await expect(page.getByTestId('top-hud-bar')).toBeVisible();
     await expect(page.getByRole('tablist')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible();
+    await expect(page.locator('[aria-label="Suggested commands"]')).toBeVisible();
   });
 
   test('suggestion strip: starters, prefix completions, tap keeps focus, 44px chips', async ({

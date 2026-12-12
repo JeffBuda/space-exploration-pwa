@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { useAppViewportHeight } from '@/hooks/useAppViewportHeight';
+import { useKeyboardTracker } from '@/hooks/useKeyboardTracker';
+import { useViewportDiagnostics } from '@/hooks/useViewportDiagnostics';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
 import { useWallClockMs } from '@/hooks/useWallClockMs';
 import { useRouteHandlers } from '@/hooks/useRouteHandlers';
@@ -27,9 +28,8 @@ import { useContractsShell } from '@/app/useContractsShell';
 // ── Root shell router ────────────────────────────────────────────────────────
 
 export const App = () => {
-  // Sizes the shell from the live viewport height; iOS can leave `100dvh` stuck
-  // short after the keyboard closes (see useAppViewportHeight).
-  useAppViewportHeight();
+  useKeyboardTracker();
+  useViewportDiagnostics();
   const {
     state,
     dispatch,

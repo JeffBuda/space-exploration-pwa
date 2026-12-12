@@ -35,6 +35,9 @@
   reports during/after dismissal, and why none of the four models of that reporting
   changes the on-device result.**
 
+> **Update.** §3, §4.4 and §5 describe `main` as of #224. Attempt #5 (§9) reverts the shell to
+> plain `h-dvh` and adds the in-app Debug log; read §9 for the code that is live now.
+
 ## 1. Symptom in detail
 
 ### Reproduction (as reported)
@@ -737,7 +740,73 @@ window resize, focusin/focusout, and a 1Hz sampler, exported via the chat "Copy 
 affordance). Four attempts failed by reasoning about unobserved iOS behaviour; the
 missing artifact is the observation itself.
 
-## 9. References
+## 9. Attempt #5: revert to plain `h-dvh` + the in-app Debug log
+
+Four sizing models passed every automated test and failed on the device, and the one build
+that let the player drag the app back to the bottom edge was the one before #210. So this
+attempt stops guessing and does two things.
+
+**Reverted to the pre-#210 sizing.** The shell is `h-dvh` again. Gone: `--app-height` /
+`--app-offset-top` (live rect + pan), the `html/body/#root` height and `overflow: hidden` lock
+(#222), and #210's `visualViewport` scroll listener in the blur-reset hook. Kept, because they
+are independent of sizing: the 16px input and blur reset (#75), the `data-keyboard-open` flag
+(`useKeyboardTracker`, was `useAppViewportHeight`) that hides the HUD, drawer chrome and
+Send/Copy while typing, and Enter-to-send. New: the suggestion strip is hidden while the
+keyboard is up (hints for when there is no keyboard to type on).
+
+**Added the observation.** `useViewportDiagnostics` (mounted in `App`) writes to the Debug log,
+which is a pill (**Debug**) on Comms > Log, never mixed into _All types_. It is read-only: it
+changes no layout, scroll or focus. Hidden, zero-size `position: fixed` probes
+(`[data-viewport-probe]`) read what `100dvh`/`100svh`/`100lvh` and a `bottom: 0` fixed box
+resolve to, and the safe-area insets.
+
+### Capturing a trace on the phone
+
+1. Comms > Log > Debug, tap **Clear**.
+2. Open StarBot, tap the input, type, dismiss the keyboard (do each route in turn: Done ✓,
+   swipe-down without blurring, Send).
+3. If the app floats above the bottom edge, drag it into place, then tap **Mark now** in
+   Comms > Log > Debug (the trace also samples every touch while a gap shows).
+4. **Copy Debug Log** and paste it into the investigation. Also note the device and iOS version
+   (the `session` line has the user agent and display mode).
+
+### Reading it
+
+Lines are `time [label] snapshot`. Labels: `session` (once), `start`, `focusin`/`focusout`
+`<TAG>`, `vv.resize`, `vv.scroll`, `window.resize`, `window.scroll`, `orientationchange`,
+`pageshow`, `visibilitychange`, `touchstart`/`touchend`/`touchcancel` (only while hot or while
+a gap shows), `+frame` and `+100ms`…`+1500ms` (samples after the last event of a burst, so
+they show the settled state), `tick` (once a second for 10 s after any event, so a value
+that stays wrong is logged rather than silent), `mark`, `cleared`, and `keyboard` (the tracker's
+flag and baseline changing: does the pre-keyboard baseline survive the dismissal?).
+
+| Field      | Meaning                                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------------------------- |
+| `vv`       | `visualViewport` size, `t`/`l` = offsetTop/Left, `pt`/`pl` = pageTop/Left, `s` = scale                    |
+| `inner`    | `innerWidth`×`innerHeight`; `outerH`; `client` = `documentElement` client size                            |
+| `scroll`   | `scrollY`/`scrollX`, `scrollingElement.scrollTop` (`se`), `body.scrollTop`                                |
+| boxes      | `top..bottom` of `html`, `body`, `#root`, `main` (`-` = absent)                                           |
+| `screen`   | `screen` size, `availHeight`, `devicePixelRatio`                                                          |
+| units      | probed `dvh`/`svh`/`lvh` heights and the bottom of a fixed `bottom: 0` box                                |
+| `safe`     | `env(safe-area-inset-top/bottom)`                                                                         |
+| `focus kb` | focused element (`INPUT:text`) and the `data-keyboard-open` flag (1/0)                                    |
+| `gap`      | dead band below `main` (positive = band): vs visual-viewport bottom, vs `innerHeight`, vs `screen.height` |
+
+Compare a bad `tick` after dismissal with the `mark` taken after the drag: if only `vv`
+changes, the layout was right and WebKit's visual position was stale; if `inner`/`dvh`
+change, the layout viewport itself was stuck short (§8 Q2–Q3).
+
+### Release checklist for any viewport-touching PR
+
+Playwright cannot drive a soft keyboard, so a green run is necessary but not evidence.
+
+- [ ] Physical iPhone, installed PWA. Record device model, iOS version and the Debug log.
+- [ ] First launch fills the screen edge to edge.
+- [ ] StarBot input: dismiss with Done ✓; with keyboard swipe-down (no blur); with Send.
+- [ ] No dead band under the drawer and no drag needed after each route.
+- [ ] Repeat after rotating the device.
+
+## 10. References
 
 - PR #75 — PWA manifest/SW + zoom-stick fix (attempt #1): https://github.com/JeffBuda/space-exploration-pwa/pull/75
 - PR #210 — live `visualViewport` height, `--app-height` (attempt #2): https://github.com/JeffBuda/space-exploration-pwa/pull/210

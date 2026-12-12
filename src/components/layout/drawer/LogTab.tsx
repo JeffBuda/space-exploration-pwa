@@ -1,10 +1,11 @@
 import { X } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { PillGroup } from '@/components/elements/InputControls';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 import { isControlEnabled } from '@/lib/featureFlags';
-import { copyTextSyncSafe } from '@/lib/logStorage';
+import { CopyTextButton } from './CopyTextButton';
+import { DebugLogSection } from './DebugLogPanel';
 import { CONTRACT_EXPIRED_LABEL } from '@/lib/contractView';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import {
@@ -23,11 +24,13 @@ interface LogTabProps {
   onDismissContractAlert?: (alertId: string) => void;
 }
 
-type LogFilter = LogCategory | 'all';
+/** `debug` is not a game event: the diagnostic trace has its own view and never joins 'All types'. */
+type LogFilter = LogCategory | 'all' | 'debug';
 
 const FILTER_OPTIONS = [
   { value: 'all', label: 'All types' },
   ...Object.entries(LOG_CATEGORY_LABELS).map(([value, label]) => ({ value, label })),
+  { value: 'debug', label: 'Debug' },
 ];
 
 /**
@@ -112,17 +115,24 @@ function toClipboardText(entries: readonly LogEntry[]): string {
     .join('\n');
 }
 
-function CopyLogsButton({ entries }: { entries: readonly LogEntry[] }) {
-  const [copied, setCopied] = useState(false);
-  const handleCopy = useCallback((): void => {
-    copyTextSyncSafe(toClipboardText(entries));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  }, [entries]);
+function GameLog({
+  entries,
+  filter,
+}: {
+  entries: readonly LogEntry[];
+  filter: Exclude<LogFilter, 'debug'>;
+}) {
+  const visible = filter === 'all' ? entries : entries.filter((e) => e.category === filter);
+  if (entries.length === 0) return <p className="text-sm text-muted-foreground">Log Empty</p>;
+  if (visible.length === 0) {
+    return <p className="text-sm text-muted-foreground">No entries of this type</p>;
+  }
   return (
-    <ActionButton variant="secondary" size="sm" onClick={handleCopy}>
-      {copied ? 'Copied!' : 'Copy Logs'}
-    </ActionButton>
+    <ScrollableList maxHeight="max-h-[300px]" className="space-y-1 pr-1">
+      {newestFirst(visible).map((entry, idx) => (
+        <LogRow key={`${String(entry.timestamp)}-${String(idx)}`} entry={entry} />
+      ))}
+    </ScrollableList>
   );
 }
 
@@ -132,37 +142,26 @@ export function LogTab({
   onDismissContractAlert,
 }: LogTabProps) {
   const [filter, setFilter] = useState<LogFilter>('all');
-  const visible = filter === 'all' ? logEntries : logEntries.filter((e) => e.category === filter);
+  const showCopy =
+    filter !== 'debug' && logEntries.length > 0 && isControlEnabled('log.copy-logs', true);
 
   return (
     <div className="space-y-2">
       <ContractAlerts alerts={contractAlerts} onDismiss={onDismissContractAlert} />
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-secondary-foreground">Log</p>
-        {logEntries.length > 0 && isControlEnabled('log.copy-logs', true) && (
-          <CopyLogsButton entries={logEntries} />
-        )}
+        {showCopy ? (
+          <CopyTextButton label="Copy Logs" getText={() => toClipboardText(logEntries)} />
+        ) : null}
       </div>
-      {logEntries.length > 0 && (
-        <PillGroup
-          ariaLabel="Filter by type"
-          value={filter}
-          onChange={(next) => next && setFilter(next as LogFilter)}
-          options={FILTER_OPTIONS}
-          className="gap-1"
-        />
-      )}
-      {logEntries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Log Empty</p>
-      ) : visible.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No entries of this type</p>
-      ) : (
-        <ScrollableList maxHeight="max-h-[300px]" className="space-y-1 pr-1">
-          {newestFirst(visible).map((entry, idx) => (
-            <LogRow key={`${entry.timestamp}-${idx}`} entry={entry} />
-          ))}
-        </ScrollableList>
-      )}
+      <PillGroup
+        ariaLabel="Filter by type"
+        value={filter}
+        onChange={(next) => next && setFilter(next as LogFilter)}
+        options={FILTER_OPTIONS}
+        className="gap-1"
+      />
+      {filter === 'debug' ? <DebugLogSection /> : <GameLog entries={logEntries} filter={filter} />}
     </div>
   );
 }
