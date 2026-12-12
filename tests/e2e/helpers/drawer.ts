@@ -43,10 +43,12 @@ export async function collapseDrawer(page: Page): Promise<void> {
   await waitForDrawerSettled(page);
 }
 
-/** Open the HUD `⋯` menu and pick Game or Developer; the panel shows in a sheet. */
+/** Open the HUD `⋯` menu and pick Game or Developer; the panel shows in a sheet.
+ *  Rows are named "Title. Subtitle", so match the title prefix. */
 export async function openHudMenuPanel(page: Page, panel: 'Game' | 'Developer'): Promise<void> {
   await page.getByRole('button', { name: 'More options', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: panel, exact: true }).click();
+  const rowName = panel === 'Game' ? /^Game\./ : /^Developer\./;
+  await page.getByRole('dialog').getByRole('button', { name: rowName }).click();
 }
 
 /** Open the Comms tab on its StarBot or Log channel. */

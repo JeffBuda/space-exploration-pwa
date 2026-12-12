@@ -1,12 +1,24 @@
 import { useState } from 'react';
-import { MoreHorizontal } from 'lucide-react';
+import { ChevronRight, MoreHorizontal, Rocket, Settings2 } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { MenuRow } from '@/components/elements/MenuRow';
 import { ModalSheet } from '@/components/elements/ModalSheet';
 import type { DrawerTabId } from '@/lib/featureFlags';
 
 type MenuPanel = Extract<DrawerTabId, 'game' | 'debug'>;
 
-const MENU_LABELS: Record<MenuPanel, string> = { game: 'Game', debug: 'Developer' };
+const MENU_ITEMS: Record<MenuPanel, { label: string; subtitle: string; icon: React.ReactNode }> = {
+  game: {
+    label: 'Game',
+    subtitle: 'Save data, guides and a fresh start',
+    icon: <Rocket />,
+  },
+  debug: {
+    label: 'Developer',
+    subtitle: 'Session toggles, ship values and minigame tuning',
+    icon: <Settings2 />,
+  },
+};
 
 export interface HudMenuProps {
   /** Which of Game / Developer this build offers, in menu order. */
@@ -23,19 +35,23 @@ function MenuChoices({
   onPick: (p: MenuPanel) => void;
 }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-muted/30">
       {panels.map((panel) => (
-        <ActionButton key={panel} variant="outline" onClick={() => onPick(panel)}>
-          {MENU_LABELS[panel]}
-        </ActionButton>
+        <MenuRow
+          key={panel}
+          icon={MENU_ITEMS[panel].icon}
+          title={MENU_ITEMS[panel].label}
+          subtitle={MENU_ITEMS[panel].subtitle}
+          onClick={() => onPick(panel)}
+        />
       ))}
     </div>
   );
 }
 
 /**
- * HudMenu — the `⋯` button in the phone HUD. It opens a sheet that leads to Game (save, export,
- * import, new run) and Developer (Debug), which no longer sit on the tab bar.
+ * HudMenu — the `⋯` button in the phone HUD. It opens an iOS-style bottom sheet that leads to
+ * Game (save, export, import, new run) and Developer (Debug), which no longer sit on the tab bar.
  */
 export function HudMenu({ panels, renderPanel }: HudMenuProps) {
   const [open, setOpen] = useState(false);
@@ -58,14 +74,22 @@ export function HudMenu({ panels, renderPanel }: HudMenuProps) {
       <ModalSheet
         open={open}
         onOpenChange={close}
-        title={panel ? MENU_LABELS[panel] : 'More'}
-        primaryActionLabel=""
-        secondaryActionLabel=""
+        variant="sheet"
+        footerActions={false}
+        title={panel ? MENU_ITEMS[panel].label : 'More'}
+        description={panel ? MENU_ITEMS[panel].subtitle : 'Game and developer tools'}
       >
         {panel ? (
           <>
-            <ActionButton variant="ghost" onClick={() => setPanel(null)}>
-              Back
+            <ActionButton
+              variant="ghost"
+              size="sm"
+              aria-label="Back"
+              className="-ml-2 self-start text-primary"
+              onClick={() => setPanel(null)}
+            >
+              <ChevronRight aria-hidden="true" className="h-5 w-5 rotate-180" />
+              More
             </ActionButton>
             {renderPanel(panel, () => {
               close(false);

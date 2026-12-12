@@ -25,12 +25,13 @@ interface HudChipProps extends StatusBadgeProps {
 }
 
 /** One de-emphasised HUD readout: a compact badge with a desktop tooltip. */
-function HudChip({ tip, tone = 'neutral', className, ...props }: HudChipProps) {
+function HudChip({ tip, tone = 'neutral', critical = false, className, ...props }: HudChipProps) {
   return (
     <Tooltip content={tip}>
       <StatusBadge
         tone={tone}
         compact
+        critical={critical}
         tabIndex={0}
         className={cn(STAT_CHIP_CLASS, className)}
         {...props}
@@ -42,6 +43,7 @@ function HudChip({ tip, tone = 'neutral', className, ...props }: HudChipProps) {
 export function CreditsChip({ credits }: { credits: number }) {
   return (
     <HudChip
+      critical
       tip={HUD_TIPS.credits}
       icon={<Coins />}
       data-testid="hud-credits"
@@ -73,6 +75,7 @@ export function EnergyChip({ energy, maxEnergy, timeToFullSeconds = 0 }: EnergyC
     maxEnergy === undefined ? `${amount} EN` : `${amount}/${formatHudNumber(maxEnergy)}`;
   return (
     <HudChip
+      critical
       tip={HUD_TIPS.energy}
       icon={<Zap />}
       data-testid="hud-energy"

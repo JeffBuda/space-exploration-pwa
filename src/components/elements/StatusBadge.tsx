@@ -10,6 +10,8 @@ export interface StatusBadgeProps extends React.HTMLAttributes<HTMLSpanElement> 
   icon?: React.ReactNode;
   /** Compact layout reduces horizontal padding for dense rows. */
   compact?: boolean;
+  /** Mark as UX-critical content (`data-ux-critical`) for the browser layout audit (BT-3). */
+  critical?: boolean;
 }
 
 const TONE_CLASSES: Record<StatusTone, string> = {
@@ -26,10 +28,14 @@ const TONE_CLASSES: Record<StatusTone, string> = {
  * optional icon for recognizable compact rows.
  */
 const StatusBadge = React.forwardRef<HTMLSpanElement, StatusBadgeProps>(
-  ({ className, tone = 'neutral', icon, compact = false, children, ...props }, ref) => (
+  (
+    { className, tone = 'neutral', icon, compact = false, critical = false, children, ...props },
+    ref
+  ) => (
     <Badge
       ref={ref}
       variant="outline"
+      data-ux-critical={critical || undefined}
       className={cn(
         'inline-flex items-center gap-1 font-medium',
         compact ? 'h-7 px-2 text-label' : 'h-8 px-2.5 text-label',

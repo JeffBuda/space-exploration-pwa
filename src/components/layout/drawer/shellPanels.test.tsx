@@ -50,8 +50,9 @@ describe('renderShellPanel', () => {
     expect(screen.getByText('Log Empty')).toBeInTheDocument();
   });
 
-  it('other panels render unchanged', () => {
+  it('other panels render unchanged', async () => {
     render(renderShellPanel('game', {}, ctx()));
-    expect(screen.getByText('Game Utilities')).toBeInTheDocument();
+    // Game panel is lazy-loaded; wait for its chunk.
+    expect(await screen.findByRole('heading', { name: 'Save data' })).toBeInTheDocument();
   });
 });

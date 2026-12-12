@@ -28,11 +28,12 @@ describe('DebugTab', () => {
     const creditsInput = screen.getByLabelText('Credits');
     expect(creditsInput).toHaveValue(1234);
     // Energy input
-    const energyInput = screen.getByLabelText('Energy / 100 EN');
+    const energyInput = screen.getByLabelText('Energy');
     expect(energyInput).toHaveValue(75);
+    expect(screen.getByText('75 / 100 EN')).toBeInTheDocument();
     rerender(<DebugTab credits={0} energy={0} maxEnergy={100} />);
     expect(screen.getByLabelText('Credits')).toHaveValue(0);
-    expect(screen.getByLabelText('Energy / 100 EN')).toHaveValue(0);
+    expect(screen.getByLabelText('Energy')).toHaveValue(0);
   });
 
   it('fires onSetCredits when credits stepper changes', async () => {
@@ -71,7 +72,7 @@ describe('DebugTab', () => {
 });
 
 describe('DebugTab Minigames section', () => {
-  it('is absent without minigame props and present with them', () => {
+  it('is absent without minigame props and present with them', async () => {
     const { rerender } = render(<DebugTab />);
     expect(screen.queryByText('Minigames')).not.toBeInTheDocument();
     rerender(
@@ -104,6 +105,9 @@ describe('DebugTab Minigames section', () => {
       />
     );
     expect(screen.getByText('Minigames')).toBeInTheDocument();
+    // Minigame sections start collapsed; expanding reveals the steppers.
+    expect(screen.queryByLabelText('Pirate Ambush: Tolerance (%)')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Expand Pirate Ambush tuning' }));
     expect(screen.getByLabelText('Pirate Ambush: Tolerance (%)')).toHaveValue(10);
   });
 });

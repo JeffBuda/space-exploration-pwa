@@ -26,7 +26,7 @@ describe('the Developer panel', () => {
     const onStart = vi.fn();
     const onCollapse = vi.fn();
     render(<>{renderDrawerPanel('debug', debugData(onStart), onCollapse)}</>);
-    await userEvent.click(screen.getByRole('button', { name: 'Practice Soldiering' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Practice Soldiering' }));
     expect(onStart).toHaveBeenCalledWith('SOLDIERING_CIRCUIT');
     expect(onCollapse).toHaveBeenCalledTimes(1);
   });

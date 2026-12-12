@@ -804,7 +804,10 @@ test.describe('UAT 7 — PWA Cache Invalidation Preserves IndexedDB', () => {
 
     // Open the Game drawer tab and trigger Export Save (forces a save round-trip).
     await page.getByRole('button', { name: 'More options', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Game', exact: true }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^Game\./ })
+      .click();
     const downloadPromise = page.waitForEvent('download');
     await tap(page, page.getByRole('button', { name: 'Export Save', exact: true }));
     await downloadPromise;

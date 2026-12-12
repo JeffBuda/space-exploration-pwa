@@ -69,6 +69,41 @@ export const Default: Story = {
   },
 };
 
+export const StressContent: Story = {
+  name: 'Stress content (large values, long titles)',
+  args: {
+    showWipFeatures: true,
+    credits: 999999999,
+    energy: 100,
+    maxEnergy: 100,
+    minigameDebug: {
+      games: [
+        {
+          kind: 'MINING_PROBE_LANDER',
+          title: 'Mining Probe Lander with a deliberately long title',
+          tuned: true,
+          params: [
+            {
+              id: 'gravityPercent',
+              label: 'Gravity',
+              unit: '%',
+              min: 50,
+              max: 300,
+              default: 100,
+              value: 300,
+              effect: 'Higher pulls the probe down harder.',
+            },
+          ],
+        },
+      ],
+      onSetParam: () => {},
+      onStart: () => {},
+      onReset: () => {},
+      prepareExport: () => Promise.resolve(new File(['{}'], 'minigame-stress.json')),
+    },
+  },
+};
+
 export const WithMinigames: Story = {
   name: 'With minigame tuning',
   args: {

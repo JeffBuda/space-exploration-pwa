@@ -5,6 +5,7 @@ import { NewRunConfirm } from '@/components/game/NewRunConfirm';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { isControlEnabled } from '@/lib/featureFlags';
+import { DANGER_SECTION_CAPTION, SECTION_CAPTION } from './sectionCaption';
 
 export interface GameTabProps {
   onViewGuide?: () => void;
@@ -81,57 +82,69 @@ export function GameTab(props: GameTabProps) {
   );
 
   return (
-    <div className="space-y-2">
-      <p className="text-xs font-medium text-secondary-foreground">Game Utilities</p>
-      <div className="flex flex-col gap-2 lg:items-end">
-        {showWipFeatures ? (
+    <div className="space-y-4">
+      {showWipFeatures ? (
+        <div className="flex flex-col gap-2 lg:items-end">
           <ActionButton variant="outline" className="w-full" onClick={onViewGuide}>
             <span>View Game Guide</span>
             <StatusBadge tone="caution" compact className="ml-2">
               WIP
             </StatusBadge>
           </ActionButton>
-        ) : null}
-        {showWipFeatures ? (
           <ActionButton variant="outline" className="w-full" onClick={onInstallGuide}>
             <span>iOS Install Guide</span>
             <StatusBadge tone="caution" compact className="ml-2">
               WIP
             </StatusBadge>
           </ActionButton>
-        ) : null}
-        {showWipFeatures ? (
           <ActionButton variant="outline" className="w-full" onClick={onForceUpdate}>
             <span>Force UI Update (Preserve Save)</span>
             <StatusBadge tone="caution" compact className="ml-2">
               WIP
             </StatusBadge>
           </ActionButton>
-        ) : null}
-        <div className="border-t border-border pt-2 lg:self-stretch" />
-        <ActionButton variant="outline" className="w-full" onClick={onExportSave}>
-          <span>Export Save</span>
-        </ActionButton>
-        <InputControls.FileInput
-          onChange={handleImportFile}
-          accept=".json"
-          triggerLabel="Import Save"
-          triggerVariant="outline"
-          disabled={!onImportSave}
-          onTriggerClick={onTriggerClick}
-          triggerClassName="w-full"
-        />
-        {importError ? <p className="text-xs text-destructive">Invalid save file</p> : null}
-        <div className="border-t border-border pt-2 lg:self-stretch" />
-        <NewRunConfirm
-          label="New Run / Reset…"
-          variant="destructive"
-          className="w-full"
-          onConfirm={onNewRun}
-        />
-        <div className="border-t border-border pt-2 lg:self-stretch" />
-        <HelpBarToggle showHelpBar={showHelpBar} onToggleShowHelpBar={onToggleShowHelpBar} />
-      </div>
+        </div>
+      ) : null}
+      <section aria-label="Save data" className="space-y-1.5">
+        <h3 data-ux-critical className={SECTION_CAPTION}>
+          Save data
+        </h3>
+        <div className="flex flex-col gap-2 lg:items-end">
+          <ActionButton variant="outline" className="w-full" onClick={onExportSave}>
+            <span>Export Save</span>
+          </ActionButton>
+          <InputControls.FileInput
+            onChange={handleImportFile}
+            accept=".json"
+            triggerLabel="Import Save"
+            triggerVariant="outline"
+            disabled={!onImportSave}
+            onTriggerClick={onTriggerClick}
+            triggerClassName="w-full"
+          />
+          {importError ? (
+            <p data-ux-critical className="text-label text-destructive">
+              Invalid save file
+            </p>
+          ) : null}
+        </div>
+      </section>
+      <div className="border-t border-border pt-2 lg:self-stretch" />
+      <section aria-label="Danger zone" className="space-y-1.5">
+        <h3 data-ux-critical className={DANGER_SECTION_CAPTION}>
+          Danger zone
+        </h3>
+        <div className="flex flex-col gap-2 lg:items-end">
+          <NewRunConfirm
+            label="New Run / Reset…"
+            variant="destructive"
+            className="w-full"
+            onConfirm={onNewRun}
+          />
+        </div>
+      </section>
+      <div className="border-t border-border pt-2 lg:self-stretch" />
+      <HelpBarToggle showHelpBar={showHelpBar} onToggleShowHelpBar={onToggleShowHelpBar} />
     </div>
   );
 }

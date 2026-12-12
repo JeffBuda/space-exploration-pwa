@@ -8,10 +8,8 @@ import {
   DialogFooter,
   DialogTitle,
   DialogDescription,
-  DialogClose,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { X } from 'lucide-react';
 
 export interface ModalSheetProps {
   open?: boolean;
@@ -25,6 +23,8 @@ export interface ModalSheetProps {
   secondaryActionLabel?: string;
   onSecondaryAction?: () => void;
   explicitDismiss?: boolean;
+  /** Set false for sheets whose content owns its actions (no Confirm/Cancel footer). */
+  footerActions?: boolean;
   /**
    * `takeover` fills the screen (a reveal moment); `sheet` docks to the bottom edge (a report);
    * `centered` floats mid-screen with a phone gutter (a report that must stay clear of iOS toolbars).
@@ -35,8 +35,9 @@ export interface ModalSheetProps {
 
 const VARIANT_CLASSES = {
   dialog: 'top-1/2 left-1/2 max-h-[90vh] max-w-md -translate-x-1/2 -translate-y-1/2',
+  // Bottom padding clears the home indicator via --sab (BT-11 safe-area contract).
   sheet:
-    'inset-x-0 top-auto bottom-0 max-h-[85dvh] max-w-none translate-x-0 translate-y-0 rounded-t-2xl',
+    'inset-x-0 top-auto bottom-0 max-h-[85dvh] max-w-none translate-x-0 translate-y-0 rounded-t-2xl pb-[calc(1.5rem_+_var(--sab))]',
   takeover: 'inset-0 h-dvh max-h-none max-w-none translate-x-0 translate-y-0 content-center',
   centered:
     'top-1/2 left-1/2 max-h-[85dvh] w-[calc(100%_-_2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl',
@@ -45,12 +46,10 @@ const VARIANT_CLASSES = {
 function ModalHeader({
   title,
   description,
-  explicitDismiss,
   centered,
 }: {
   title?: string;
   description?: string;
-  explicitDismiss: boolean;
   centered: boolean;
 }) {
   return (
@@ -62,7 +61,10 @@ function ModalHeader({
     >
       <div>
         {title ? (
-          <DialogTitle className="text-lg leading-none font-semibold tracking-tight">
+          <DialogTitle
+            data-ux-critical
+            className="text-lg leading-none font-semibold tracking-tight"
+          >
             {title}
           </DialogTitle>
         ) : null}
@@ -72,12 +74,6 @@ function ModalHeader({
           </DialogDescription>
         ) : null}
       </div>
-      {!explicitDismiss && (
-        <DialogClose className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
-          <X className="h-4 w-4" />
-          <span className="sr-only">Close</span>
-        </DialogClose>
-      )}
     </DialogHeader>
   );
 }
@@ -141,6 +137,7 @@ function ModalSheet({
   secondaryActionLabel = 'Cancel',
   onSecondaryAction,
   explicitDismiss = false,
+  footerActions = true,
   variant = 'dialog',
   className,
 }: ModalSheetProps) {
@@ -149,27 +146,25 @@ function ModalSheet({
       <DialogPortal>
         <DialogOverlay className={cn('fixed inset-0 z-50 bg-black/80', className)} />
         <DialogContent
+          showClose={!explicitDismiss}
           className={cn(
-            'fixed z-50 grid w-full gap-4 overflow-y-auto overscroll-contain border bg-card p-6 shadow-lg',
+            'fixed z-50 grid w-full grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto overscroll-contain border bg-card p-6 shadow-lg',
             VARIANT_CLASSES[variant],
             className
           )}
         >
-          <ModalHeader
-            title={title}
-            description={description}
-            explicitDismiss={explicitDismiss}
-            centered={variant === 'takeover'}
-          />
-          <div className="mt-3 space-y-3">{children}</div>
-          <ModalFooterActions
-            primaryActionLabel={primaryActionLabel}
-            onPrimaryAction={onPrimaryAction}
-            primaryActionDisabled={primaryActionDisabled}
-            secondaryActionLabel={secondaryActionLabel}
-            onSecondaryAction={onSecondaryAction}
-            centered={variant === 'takeover'}
-          />
+          <ModalHeader title={title} description={description} centered={variant === 'takeover'} />
+          <div className="mt-3 min-w-0 space-y-3">{children}</div>
+          {footerActions ? (
+            <ModalFooterActions
+              primaryActionLabel={primaryActionLabel}
+              onPrimaryAction={onPrimaryAction}
+              primaryActionDisabled={primaryActionDisabled}
+              secondaryActionLabel={secondaryActionLabel}
+              onSecondaryAction={onSecondaryAction}
+              centered={variant === 'takeover'}
+            />
+          ) : null}
         </DialogContent>
       </DialogPortal>
     </Dialog>

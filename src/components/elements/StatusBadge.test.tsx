@@ -23,6 +23,13 @@ describe('StatusBadge', () => {
     expect(badge).not.toHaveClass('bg-primary');
   });
 
+  it('marks critical badges for the layout audit only when asked', () => {
+    const { rerender } = render(<StatusBadge critical>Readout</StatusBadge>);
+    expect(screen.getByText('Readout').parentElement).toHaveAttribute('data-ux-critical');
+    rerender(<StatusBadge>Readout</StatusBadge>);
+    expect(screen.getByText('Readout').parentElement).not.toHaveAttribute('data-ux-critical');
+  });
+
   it('uses the label type role, never a size below 12px', () => {
     render(<StatusBadge compact>Tier</StatusBadge>);
     expect(screen.getByText('Tier').parentElement).toHaveClass('text-label');

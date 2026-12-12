@@ -69,14 +69,23 @@ function HudTitleRow({ title, stats, location, menu }: HudTitleRowProps) {
   const headline = synopsis && !stats.bodyName ? undefined : location;
   return (
     <div className="flex h-7 w-full items-center justify-between gap-2 xl:contents">
-      <h1 className="shrink-0 text-body font-semibold whitespace-nowrap text-foreground xl:order-1">
+      <h1
+        data-ux-critical
+        className="shrink-0 text-body font-semibold whitespace-nowrap text-foreground xl:order-1"
+      >
         {title}
       </h1>
       <div className="flex min-w-0 items-center justify-end gap-2 xl:order-3 xl:ml-auto">
         {stats?.routeLeg ? <RouteLegChip leg={stats.routeLeg} /> : null}
         {synopsis ? <RouteSynopsisLine synopsis={synopsis} /> : null}
         {headline ? (
-          <span className="truncate text-label text-muted-foreground">{headline}</span>
+          <span
+            data-ux-critical
+            data-ux-truncated
+            className="truncate text-label text-muted-foreground"
+          >
+            {headline}
+          </span>
         ) : null}
         {menu}
       </div>

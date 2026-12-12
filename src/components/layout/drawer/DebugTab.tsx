@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react';
 import { noop } from '@/lib/noop';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { isControlEnabled } from '@/lib/featureFlags';
 import type { MinigameDebugProps } from '@/lib/minigameDebug.types';
 import { MinigameDebugPanel } from './MinigameDebugPanel';
+import { SECTION_CAPTION } from './sectionCaption';
 
 export interface DebugTabProps {
   /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
@@ -23,18 +25,31 @@ export interface DebugTabProps {
   minigameDebug?: MinigameDebugProps;
 }
 
+const GROUP_CARD = 'space-y-3 rounded-xl border border-border bg-muted/30 p-3';
+
+/** One labelled iOS-Settings-style group: caption heading above a bordered card. */
+function DebugGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section aria-label={label} className="space-y-1.5">
+      <h3 data-ux-critical className={SECTION_CAPTION}>
+        {label}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
 interface WipFeaturesToggleProps {
   showWipFeatures: boolean;
   onToggleShowWipFeatures: () => void;
 }
 
-/** Debug log controls. Each button is gated on the feature registry:
- *  `verified` controls are shown by default; only genuinely WIP controls stay
- *  behind the in-memory 'Show WIP Features' session toggle. */
+/** Session-only toggle revealing genuinely WIP controls elsewhere in the shell. */
 function WipFeaturesToggle({ showWipFeatures, onToggleShowWipFeatures }: WipFeaturesToggleProps) {
+  if (!isControlEnabled('debug.show-wip-features', showWipFeatures)) return null;
   return (
-    <div className="flex flex-wrap gap-2">
-      {isControlEnabled('debug.show-wip-features', showWipFeatures) && (
+    <DebugGroup label="Session">
+      <div className={GROUP_CARD}>
         <InputControls.ToggleSwitch
           checked={showWipFeatures}
           onChange={onToggleShowWipFeatures}
@@ -42,8 +57,11 @@ function WipFeaturesToggle({ showWipFeatures, onToggleShowWipFeatures }: WipFeat
           switchClassName="min-h-[44px]"
           ariaChecked={showWipFeatures}
         />
-      )}
-    </div>
+        <p data-ux-critical className="text-label text-muted-foreground">
+          Default: Verified features only (in-memory session toggle)
+        </p>
+      </div>
+    </DebugGroup>
   );
 }
 
@@ -72,21 +90,26 @@ function EnergyInput({
   onChange: (v: number) => void;
 }) {
   return (
-    <InputControls.Stepper
-      value={value}
-      min={0}
-      max={maxEnergy}
-      onChange={onChange}
-      label={`Energy / ${maxEnergy} EN`}
-      maxButtonLabel="Max"
-    />
+    <div className="space-y-1">
+      <InputControls.Stepper
+        value={value}
+        min={0}
+        max={maxEnergy}
+        onChange={onChange}
+        label="Energy"
+        maxButtonLabel="Max"
+      />
+      <p data-ux-critical className="text-label text-muted-foreground tabular-nums">
+        {`${value} / ${maxEnergy} EN`}
+      </p>
+    </div>
   );
 }
 
 /**
- * DebugTab — hosts the session-only 'Show WIP Features' toggle (reveals genuinely WIP
- * controls elsewhere in the shell) and debug value inputs for Credits and Energy.
- * The actual debug log viewer has moved to the Log tab.
+ * DebugTab — grouped developer controls: the session-only 'Show WIP Features' toggle
+ * (reveals genuinely WIP controls elsewhere in the shell), debug value inputs for
+ * Credits and Energy, and per-minigame tuning. The debug log viewer lives in the Log tab.
  */
 export function DebugTab({
   showWipFeatures = false,
@@ -99,22 +122,18 @@ export function DebugTab({
   minigameDebug,
 }: DebugTabProps = {}) {
   return (
-    <div className="space-y-2">
-      <p className="text-xs font-medium text-secondary-foreground">Debug</p>
-      <div className="flex flex-wrap gap-2">
-        <WipFeaturesToggle
-          showWipFeatures={showWipFeatures}
-          onToggleShowWipFeatures={onToggleShowWipFeatures}
-        />
-      </div>
-      <div className="grid grid-cols-1 gap-2">
-        <CreditsInput value={credits} onChange={onSetCredits} />
-        <EnergyInput value={energy} maxEnergy={maxEnergy} onChange={onSetEnergy} />
-      </div>
+    <div className="space-y-4">
+      <WipFeaturesToggle
+        showWipFeatures={showWipFeatures}
+        onToggleShowWipFeatures={onToggleShowWipFeatures}
+      />
+      <DebugGroup label="Ship">
+        <div className={GROUP_CARD}>
+          <CreditsInput value={credits} onChange={onSetCredits} />
+          <EnergyInput value={energy} maxEnergy={maxEnergy} onChange={onSetEnergy} />
+        </div>
+      </DebugGroup>
       {minigameDebug ? <MinigameDebugPanel {...minigameDebug} /> : null}
-      <p className="text-label text-muted-foreground">
-        Default: Verified features only (in-memory session toggle)
-      </p>
     </div>
   );
 }

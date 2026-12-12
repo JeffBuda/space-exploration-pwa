@@ -175,6 +175,7 @@ export function Screen(props: ScreenProps) {
 
   return (
     <main
+      data-testid="app-shell"
       data-desktop-density={densityAttr(isDeck, desktop)}
       className={cn(
         'relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background lg:max-w-2xl xl:max-w-none',
