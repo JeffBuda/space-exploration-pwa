@@ -47,7 +47,8 @@ export function MenuRow({
       aria-expanded={isDisclosure ? expanded : undefined}
       aria-controls={isDisclosure ? ariaControls : undefined}
       className={cn(
-        'flex min-h-[44px] w-full items-center gap-3 px-4 py-2.5 text-left',
+        // Desktop cap mirrors ActionButton: rows never become full-width slabs >=1024px.
+        'flex min-h-[44px] w-full items-center gap-3 px-4 py-2.5 text-left lg:max-w-72',
         'transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden',
         'disabled:pointer-events-none disabled:opacity-50',
         subtitle ? 'min-h-[52px]' : null,
