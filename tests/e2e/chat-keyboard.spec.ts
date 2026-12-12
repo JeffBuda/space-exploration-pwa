@@ -75,7 +75,7 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
     expect(after.appOffsetTop).toBe('');
   });
 
-  test('focus, type, blur: layout stays intact and the view returns to origin at scale 1', async ({
+  test('focus, type, blur: layout stays intact at scale 1 and blur leaves the page scroll alone', async ({
     page,
   }) => {
     const input = await openChat(page);
@@ -87,7 +87,8 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
     await expect(input).toHaveValue('status');
     await expectCleanLayout(page, 'StarBot tab while typing');
 
-    // Simulate what iOS leaves behind: a scrolled page/shell after the keyboard closes.
+    // A page scrolled by iOS while typing: blur must not script the scroll (the Debug log's
+    // trace is what shows what iOS itself restores when the keyboard closes).
     await page.evaluate(() => {
       const spacer = document.createElement('div');
       spacer.id = 'e2e-scroll-spacer';
@@ -99,10 +100,10 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
 
     await input.blur();
     await expect(input).not.toBeFocused();
-    await expect.poll(async () => (await viewportState(page)).scrollY).toBe(0);
-    await page.evaluate(() => document.getElementById('e2e-scroll-spacer')?.remove());
-
+    await page.waitForTimeout(300);
     const after = await viewportState(page);
+    expect(after.scrollY).toBeGreaterThan(0);
+    await page.evaluate(() => document.getElementById('e2e-scroll-spacer')?.remove());
     expect(after.scale).toBe(1);
     expect(after.overflowX).toBeLessThanOrEqual(0);
     await expect(input).toHaveValue('status');

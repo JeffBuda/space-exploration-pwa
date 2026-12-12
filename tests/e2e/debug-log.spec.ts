@@ -89,4 +89,58 @@ test.describe('Debug log (390x844)', () => {
     expect(scroll.overflowX).toBeLessThanOrEqual(0);
     expect(scroll.overflowY).toBeLessThanOrEqual(0);
   });
+
+  test('the lvh strip experiment sizes the shell to lvh, paints a band, and turns off again', async ({
+    page,
+  }) => {
+    const debug = await openDebugLog(page);
+    const experiments = page.getByTestId('viewport-experiments');
+    const strip = experiments.getByRole('button', { name: 'lvh shell + red strip' });
+    await expect(strip).toHaveAttribute('aria-pressed', 'false');
+    await strip.click();
+    await expect(strip).toHaveAttribute('aria-pressed', 'true');
+    await expect(debug.getByText('exp lvh-strip: on', { exact: true })).toBeVisible();
+    const band = await page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement, '::after');
+      return { position: style.position, height: style.height, events: style.pointerEvents };
+    });
+    expect(band).toEqual({ position: 'absolute', height: '96px', events: 'none' });
+    await strip.click();
+    await expect(strip).toHaveAttribute('aria-pressed', 'false');
+    const left = await page.evaluate(() =>
+      document.documentElement.getAttribute('data-viewport-experiment')
+    );
+    expect(left).toBeNull();
+  });
+
+  test('nudge scroll returns the page to the top and leaves nothing applied', async ({ page }) => {
+    const debug = await openDebugLog(page);
+    await page
+      .getByTestId('viewport-experiments')
+      .getByRole('button', { name: 'Nudge scroll' })
+      .click();
+    await expect(debug.getByText('exp nudge: returned', { exact: true })).toBeVisible();
+    const after = await page.evaluate(() => ({
+      scrollY: window.scrollY,
+      applied: document.documentElement.getAttribute('data-viewport-experiment'),
+    }));
+    expect(after).toEqual({ scrollY: 0, applied: null });
+  });
+
+  test('re-applying the viewport meta restores it exactly', async ({ page }) => {
+    const debug = await openDebugLog(page);
+    const before = await page.evaluate(
+      () => document.querySelector('meta[name="viewport"]')?.getAttribute('content') ?? null
+    );
+    await page
+      .getByTestId('viewport-experiments')
+      .getByRole('button', { name: 'Re-apply viewport meta' })
+      .click();
+    await expect(debug.getByText('exp meta: restored', { exact: true })).toBeVisible();
+    const after = await page.evaluate(
+      () => document.querySelector('meta[name="viewport"]')?.getAttribute('content') ?? null
+    );
+    expect(after).toBe(before);
+    expect(before).toContain('viewport-fit=cover');
+  });
 });

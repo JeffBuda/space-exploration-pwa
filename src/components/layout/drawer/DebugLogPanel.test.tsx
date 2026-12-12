@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as logStorage from '@/lib/logStorage';
 import { appendDebugLog, clearDebugLog, getDebugLog, type DebugLogEntry } from '@/lib/debugLog';
 import * as diagnostics from '@/hooks/useViewportDiagnostics';
-import { DebugLogPanel, DebugLogSection } from './DebugLogPanel';
+import { DebugLogPanel, DebugLogSection, MAX_RENDERED_DEBUG_ROWS } from './DebugLogPanel';
 
 const at = new Date(2026, 11, 11, 9, 5, 7, 42).getTime();
 
@@ -30,6 +30,25 @@ describe('DebugLogPanel', () => {
     expect(within(rows[0]).getByText('vv.resize')).toBeInTheDocument();
     expect(rows[1]).toHaveTextContent('focusin INPUT');
     expect(screen.getByText('2 lines')).toBeInTheDocument();
+  });
+
+  it('lists only the newest lines of a long log, yet copies every one', async () => {
+    const copy = vi.spyOn(logStorage, 'copyTextSyncSafe').mockImplementation(() => undefined);
+    const total = MAX_RENDERED_DEBUG_ROWS + 50;
+    const long = Array.from({ length: total }, (_, i) => ({
+      id: i + 1,
+      timestampMs: at + i,
+      label: 'tick',
+      text: `line ${String(i + 1)}`,
+    }));
+    render(<DebugLogPanel entries={long} onMark={vi.fn()} onClear={vi.fn()} />);
+    const rows = screen.getAllByTestId('debug-log-entry');
+    expect(rows).toHaveLength(MAX_RENDERED_DEBUG_ROWS);
+    expect(rows[0]).toHaveTextContent(`line ${String(total)}`);
+    expect(rows[rows.length - 1]).toHaveTextContent('line 51');
+    expect(screen.getByText(`${String(total)} lines`)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Copy Debug Log' }));
+    expect(copy.mock.calls[0]?.[0].split('\n')).toHaveLength(total);
   });
 
   it('says so when there are no lines, and disables copying', () => {
@@ -68,6 +87,17 @@ describe('DebugLogSection', () => {
       appendDebugLog('tick', 'vv 390x844');
     });
     expect(screen.getByTestId('debug-log-entry')).toHaveTextContent('vv 390x844');
+  });
+
+  it('offers the gap experiments above the log, and a tap runs one', async () => {
+    const mark = vi.spyOn(diagnostics, 'markViewportTrace').mockImplementation(() => undefined);
+    render(<DebugLogSection />);
+    const experiments = within(screen.getByTestId('viewport-experiments'));
+    expect(experiments.getAllByRole('button')).toHaveLength(3);
+    await userEvent.click(experiments.getByRole('button', { name: 'lvh shell + red strip' }));
+    expect(mark).toHaveBeenCalledWith('exp lvh-strip: on');
+    await userEvent.click(experiments.getByRole('button', { name: 'lvh shell + red strip' }));
+    expect(document.documentElement).not.toHaveAttribute('data-viewport-experiment');
   });
 
   it('Mark now asks the viewport trace for a snapshot', async () => {

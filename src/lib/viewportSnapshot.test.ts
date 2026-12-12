@@ -153,6 +153,40 @@ describe('hasBottomGap', () => {
     setVisualViewport(null);
     expect(hasBottomGap(window, document)).toBe(false);
   });
+
+  describe('when iOS shrinks the visual viewport and innerHeight along with the shell', () => {
+    function shrinkViewportTo(height: number): void {
+      Object.defineProperty(window, 'innerHeight', { value: height, configurable: true });
+      Object.defineProperty(window, 'screen', {
+        value: { width: 390, height: 844, availHeight: 844 },
+        configurable: true,
+      });
+      setVisualViewport({ height });
+      stubBoxes(height);
+    }
+
+    it('still sees the gap against the screen in an installed app', () => {
+      Object.defineProperty(window.navigator, 'standalone', { value: true, configurable: true });
+      shrinkViewportTo(785);
+      expect(hasBottomGap(window, document)).toBe(true);
+      Reflect.deleteProperty(window.navigator, 'standalone');
+    });
+
+    it('sees it by display mode too', () => {
+      Object.defineProperty(window, 'matchMedia', {
+        value: () => ({ matches: true }),
+        configurable: true,
+      });
+      shrinkViewportTo(785);
+      expect(hasBottomGap(window, document)).toBe(true);
+    });
+
+    it('ignores the screen in a browser tab, where toolbars always leave a difference', () => {
+      Object.defineProperty(window, 'matchMedia', { value: undefined, configurable: true });
+      shrinkViewportTo(785);
+      expect(hasBottomGap(window, document)).toBe(false);
+    });
+  });
 });
 
 describe('formatSessionHeader', () => {

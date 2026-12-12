@@ -7,7 +7,10 @@ export interface DebugLogEntry {
   readonly text: string;
 }
 
-/** The oldest lines drop first; a full viewport trace of one keyboard cycle is well under this. */
+/**
+ * The log never holds more than this many lines: each new line past it drops the oldest, so
+ * memory is bounded (about 0.6 MB of text) however long the app stays open.
+ */
 export const MAX_DEBUG_ENTRIES = 1500;
 
 let entries: readonly DebugLogEntry[] = [];
@@ -23,7 +26,7 @@ function notify(): void {
 export function appendDebugLog(label: string, text: string, timestampMs = Date.now()): void {
   const entry: DebugLogEntry = { id: nextId, timestampMs, label, text };
   nextId += 1;
-  entries = [...entries, entry].slice(-MAX_DEBUG_ENTRIES);
+  entries = [...entries.slice(1 - MAX_DEBUG_ENTRIES), entry];
   notify();
 }
 

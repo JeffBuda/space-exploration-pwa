@@ -3,6 +3,7 @@ import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 import { useDebugLog } from '@/hooks/useDebugLog';
 import { markViewportTrace } from '@/hooks/useViewportDiagnostics';
+import { useViewportExperiments } from '@/hooks/useViewportExperiments';
 import {
   clearDebugLog,
   debugLogToText,
@@ -10,6 +11,10 @@ import {
   type DebugLogEntry,
 } from '@/lib/debugLog';
 import { CopyTextButton } from './CopyTextButton';
+import { ExperimentButtons } from './ExperimentButtons';
+
+/** The list shows only the newest lines so a full log never means a thousand rows to lay out. */
+export const MAX_RENDERED_DEBUG_ROWS = 200;
 
 export interface DebugLogPanelProps {
   readonly entries: readonly DebugLogEntry[];
@@ -59,7 +64,8 @@ export function DebugLogPanel({ entries, onMark, onClear }: DebugLogPanelProps) 
       </div>
       <p className="text-label text-muted-foreground">
         To trace a keyboard cycle: Clear, open StarBot, type, dismiss the keyboard, drag the app
-        into place if it floats, tap Mark now, then Copy Debug Log.
+        into place if it floats, tap Mark now, then Copy Debug Log. Copy always includes every line;
+        the list below shows the newest {MAX_RENDERED_DEBUG_ROWS}.
       </p>
       {entries.length === 0 ? (
         <p className="text-sm text-muted-foreground">No debug lines yet</p>
@@ -69,28 +75,35 @@ export function DebugLogPanel({ entries, onMark, onClear }: DebugLogPanelProps) 
           maxHeight="max-h-[300px]"
           className="space-y-1 pr-1"
         >
-          {[...entries].reverse().map((entry) => (
-            <DebugRow key={entry.id} entry={entry} />
-          ))}
+          {entries
+            .slice(-MAX_RENDERED_DEBUG_ROWS)
+            .reverse()
+            .map((entry) => (
+              <DebugRow key={entry.id} entry={entry} />
+            ))}
         </ScrollableList>
       )}
     </div>
   );
 }
 
-/** The Debug log wired to the live store and the viewport trace. */
+/** The Debug log wired to the live store and the viewport trace, with the gap experiments. */
 export function DebugLogSection() {
   const entries = useDebugLog();
+  const experiments = useViewportExperiments();
   return (
-    <DebugLogPanel
-      entries={entries}
-      onMark={() => {
-        markViewportTrace('mark');
-      }}
-      onClear={() => {
-        clearDebugLog();
-        markViewportTrace('cleared');
-      }}
-    />
+    <div className="space-y-3">
+      <ExperimentButtons options={experiments.options} onRun={experiments.run} />
+      <DebugLogPanel
+        entries={entries}
+        onMark={() => {
+          markViewportTrace('mark');
+        }}
+        onClear={() => {
+          clearDebugLog();
+          markViewportTrace('cleared');
+        }}
+      />
+    </div>
   );
 }

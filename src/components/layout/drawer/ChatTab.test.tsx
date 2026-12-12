@@ -87,23 +87,15 @@ describe('iOS keyboard handling', () => {
     expect(screen.getByTestId('chat-feed')).toHaveClass('overflow-y-auto', 'overscroll-contain');
   });
 
-  it('resets stray scroll in an animation frame after the input blurs, keeping the draft', async () => {
-    const frames: FrameRequestCallback[] = [];
-    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+  it('leaves the page scroll alone when the input blurs, keeping the draft', async () => {
     const scrollTo = vi.fn();
     window.scrollTo = scrollTo;
     setup();
-    const tab = screen.getByTestId('chat-tab');
-    Object.defineProperty(tab, 'scrollTop', { value: 30, writable: true });
     const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
     await userEvent.type(input, 'status');
-    expect(frames).toHaveLength(0);
     await userEvent.tab();
     expect(input).not.toHaveFocus();
-    expect(frames).toHaveLength(1);
     expect(scrollTo).not.toHaveBeenCalled();
-    frames[0]?.(0);
-    expect(scrollTo).toHaveBeenCalledWith(0, 0);
     expect(input).toHaveValue('status');
   });
 });

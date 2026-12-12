@@ -749,7 +749,7 @@ attempt stops guessing and does two things.
 **Reverted to the pre-#210 sizing.** The shell is `h-dvh` again. Gone: `--app-height` /
 `--app-offset-top` (live rect + pan), the `html/body/#root` height and `overflow: hidden` lock
 (#222), and #210's `visualViewport` scroll listener in the blur-reset hook. Kept, because they
-are independent of sizing: the 16px input and blur reset (#75), the `data-keyboard-open` flag
+are independent of sizing: the 16px input (#75), the `data-keyboard-open` flag
 (`useKeyboardTracker`, was `useAppViewportHeight`) that hides the HUD, drawer chrome and
 Send/Copy while typing, and Enter-to-send. New: the suggestion strip is hidden while the
 keyboard is up (hints for when there is no keyboard to type on).
@@ -795,6 +795,42 @@ flag and baseline changing: does the pre-keyboard baseline survive the dismissal
 Compare a bad `tick` after dismissal with the `mark` taken after the drag: if only `vv`
 changes, the layout was right and WebKit's visual position was stale; if `inner`/`dvh`
 change, the layout viewport itself was stuck short (§8 Q2–Q3).
+
+### First device traces (iPhone 15, iOS 27, installed PWA, 2026-12-12)
+
+Two runs, one dismissed with Enter and one by tapping a DIV, give the same result:
+
+| State                | `vv.height` | `innerHeight` | `dvh` | fixed `bottom:0` | `lvh` | `screen` gap |
+| -------------------- | ----------- | ------------- | ----- | ---------------- | ----- | ------------ |
+| Before the keyboard  | 852         | 852           | 852   | 852              | 852   | 0            |
+| Keyboard open        | 483         | 483           | 793   | 483              | 852   | -            |
+| After dismissal      | **793**     | **793**       | 793   | **793**          | 852   | **59**       |
+| After a downward pan | 852         | 852           | 852   | 852              | 852   | 0            |
+
+- The 59 px is `safe-area-inset-top` (and `svh`): WebKit restores the visible area as "screen
+  minus status bar". The shell (`h-dvh`) fills that smaller viewport faithfully, so this is
+  not a CSS sizing error, and `vv`, `innerHeight`, `dvh` and the fixed-bottom probe all report
+  the same wrong number. Only `lvh` and `screen.height` keep the right one.
+- It stays that way through taps and focus changes (16 s, five taps). The first touch **pan**
+  restores it within about 130 ms: `vv.height` animates 793 to 852 while the overscroll is
+  still only -22 px, and it stays 852 after the bounce-back. So the stuck value is stale
+  native state that a scroll-view interaction refreshes, not something the page can compute
+  its way around.
+- No `window.resize` ever fires (only `visualViewport.resize`), and on this iOS `innerHeight`
+  follows the keyboard, so comparing it with `vv.height` says nothing about the keyboard.
+- The #75 blur reset (`scrollTo(0, 0)`) ran while the keyboard was still up and did not heal
+  it. It also fired when the keyboard _opened_ (`vv.height >= innerHeight - 1`, because
+  `innerHeight` shrinks too), so iOS scrolled the page back to reveal the input and the reset
+  undid it a frame later. That hook (`useViewportResetOnKeyboardDismiss`, `viewportReset.ts`)
+  was removed from this PR. If a stray scroll offset shows up after dismissal, `scroll y=` in
+  the trace will say so and a dismissal-only reset can come back.
+
+The Debug view now has three one-tap **experiments** to try while the gap shows, each logging
+snapshots before and after: _Nudge scroll_ (makes the root taller than the viewport, scrolls
+20 px, scrolls back: the scripted pan), _Re-apply viewport meta_ (drops `viewport-fit=cover`
+for two frames, then restores it) and _lvh shell + red strip_ (sizes `main` to `100lvh` and
+paints a red band at the bottom of the largest viewport, to see whether WebKit paints in the
+missing 59 px). A fix reads `screen=0` in the `gap` field of the lines that follow.
 
 ### Release checklist for any viewport-touching PR
 

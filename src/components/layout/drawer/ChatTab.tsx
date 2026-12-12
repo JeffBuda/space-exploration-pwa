@@ -9,7 +9,6 @@ import type { CopilotChatView } from '@/hooks/useCopilotSession';
 import { useKeyboardOpen } from '@/hooks/useKeyboardOpen';
 import { usePlaceholderSelection } from '@/hooks/usePlaceholderSelection';
 import { useScrollToBottom } from '@/hooks/useScrollToBottom';
-import { useViewportResetOnKeyboardDismiss } from '@/hooks/useViewportResetOnKeyboardDismiss';
 import { ChatBubble } from './ChatBubble';
 
 export interface ChatTabProps extends CopilotChatView {
@@ -32,7 +31,7 @@ const EMPTY_CHAT: ChatTabProps = {
 /**
  * Free-text input: Enter (or Send) submits the line and clears the field. The text is 16px
  * (`text-base`): iOS Safari auto-zooms any smaller focused input and can stay zoomed after the
- * keyboard closes. Blur / keyboard dismissal resets any stray scroll offset.
+ * keyboard closes.
  *
  * iOS draws its own accessory bar (previous/next field chevrons + Done ✓) above the keyboard
  * for every text field; web content cannot add to or remove it. Keeping this the only editable
@@ -67,7 +66,6 @@ function ChatInputBar({
 }) {
   const [draft, setDraft] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
-  const scheduleViewportReset = useViewportResetOnKeyboardDismiss(formRef);
   const keyboardOpen = useKeyboardOpen();
   const submitDraft = (): void => {
     if (draft.trim() === '') return;
@@ -139,7 +137,6 @@ function ChatInputBar({
           }}
           className="flex-1"
           inputClassName="min-h-[44px] text-base xl:h-[30px] xl:min-h-0 xl:py-0 xl:text-[13px]"
-          onBlur={scheduleViewportReset}
         />
         {keyboardOpen ? null : (
           <>

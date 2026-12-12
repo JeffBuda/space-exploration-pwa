@@ -393,3 +393,25 @@
 [data-low-zoom='true'] g[role='button']:hover .star-map-label {
   opacity: 1;
 }
+
+/*
+ * Viewport experiments (Comms > Log > Debug): attempts to refresh iOS's stale viewport after the
+ * keyboard closes. Unlayered on purpose so they override the layered `h-dvh` utility on <main>.
+ */
+html[data-viewport-experiment='tall'] {
+  min-height: 100lvh;
+}
+html[data-viewport-experiment='lvh-strip'] main {
+  height: 100lvh;
+}
+html[data-viewport-experiment='lvh-strip']::after {
+  content: '';
+  position: absolute;
+  top: calc(100lvh - 6rem);
+  left: 0;
+  right: 0;
+  height: 6rem;
+  background: hsl(var(--destructive));
+  pointer-events: none;
+  z-index: 2147483647;
+}
