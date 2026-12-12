@@ -13,9 +13,17 @@ The code is the documentation. This file says where to look, which commands to r
 - **One fixed step of 60 Hz** (`MINIGAME.STEPS_PER_SECOND`). The log holds input _changes_ (`{ step, input }`) and must fit `inputBudget` (at most `MINIGAME.MAX_LOG_EVENTS`, 2048). An over-budget log is cut to the budget and judged.
 - **Seeded config**: `configFor(key, params)` is a function of the attempt key and the params. Randomness comes from `createScopedRng` and the kit, never `Math.random`.
 - **An exact oracle**: `solve(config)` returns a log that wins every key, at the default and at the minimum and maximum of every param.
-- **An assist from the first frame**: a deterministic d100 roll (`assistThreshold`) in the `AssistDock`, reachable by keyboard and screen reader.
-- **Outcomes are data**: `outcomes.win` and `outcomes.lose` list `Effect`s from the closed set in `src/engine/minigames/outcome.types.ts`. A game cannot write state; a new effect is an engine change that needs a design review.
-- **Params** are integer `ParamSpec`s (label, unit, min, max, default, effect). The Debug tab gets a stepper per param and an export button, and Storybook gets a slider, with no extra code. A debug start is a practice run: it burns no attempt and applies no outcome.
+- **Flip a Quark**: a deterministic d100 roll (`assistThreshold`) offered **only on the Instructions screen**, in the shared CTA stack next to Play, reachable by keyboard and screen reader. It is never offered during play.
+- **Outcomes are data**: `outcomes.win` and `outcomes.lose` list `Effect`s from the closed set in `src/engine/minigames/outcome.types.ts`. A game cannot write state; a new effect is an engine change that needs a design review. The engine parks the judged outcome as a held result (`pendingResult`) and applies it only when the player presses OK on the Results screen (`MINIGAME_ACKNOWLEDGE_RESULT`); the UI never settles a run itself.
+- **Params** are integer `ParamSpec`s (label, unit, min, max, default, effect). The Debug tab gets a stepper per param and an export button, and Storybook gets a slider, with no extra code. A debug start is a practice run: it burns no attempt and applies no outcome. **Every value that affects player success or ergonomics is a `ParamSpec`** — durations/countdowns, speeds, sensitivities/tolerances, sizes/counts, frequencies/gaps, and the d100 threshold — so playtesting tunes it in the Developer menu with no code change. A constant may stay hard-coded only if it is render-only (colours, canvas pixels); name such exceptions in the PR. Tunable durations live in the seeded config; the sim's static `maxSteps` ceiling sits at the param maximum. Float knobs are re-expressed as integer percent/step specs, never by widening `ParamSpec`.
+
+## The standard screen pattern: Instructions → Playing → Results
+
+Every run uses the one shared `Screen` shell (`src/components/layout/Screen.tsx`) in three stages, owned by the host stage shell (T3 in `docs/minigames/minigame-standardization-tickets.md`). This is the required pattern for new games; existing games migrate to it per game under the same document — do not copy a pre-standard game's ad-hoc briefing or dock.
+
+- **Instructions** (opening screen): normal chrome — Top HUD and bottom drawer visible. The game's instruction descriptor (title, stakes line, body, controls) is the middle dynamic section, rendered by the shared host component. The bottom CTA stack has exactly two buttons: **Play** (starts the sim clock) and **Flip a Quark** (the d100; shows its threshold). No Back button.
+- **Playing**: the only chromeless stage — no Top HUD, no bottom drawer, no hint/help bar, on phone and on the desktop deck — and no CTA dock and **no exit**. The player cannot quit mid-game, so the sim must always end by its visible countdown if the player does nothing (`maxSteps` ceiling at the duration param's maximum; the view shows the remaining countdown, including any extensions the sim grants).
+- **Results**: normal chrome again. The shared results screen summarizes the held engine result — won/lost, final mode, steps/time, and for a flip the d100 roll vs threshold — plus up to three per-game lines from the game's `summarizeResult`. The CTA stack has one button: **OK**, which dispatches `MINIGAME_ACKNOWLEDGE_RESULT` and returns the player to the engine flow. Practice runs show the same three stages; OK returns to the origin phase applying nothing.
 
 ## How a game joins the game
 
@@ -26,7 +34,7 @@ The engine names a situation (a trigger), never a game. A def lists the triggers
 1. Pick an id in UPPER_SNAKE_CASE with at least two words, for example `SOLAR_FLARE_DODGE`.
 2. `npm run new:minigame -- <ID> "<Title>"`. In about 6 seconds it writes a working starter game (slice, tests, story, fixture), then runs `npm run minigames:sync`: the registry lines are regenerated from the folders, the fixture is recorded, and the game's golden hash is written to its own `golden.ts`.
 3. `npm run minigames:check` (about 30 seconds: lint, layering, the contract suite over every game). It must pass before you change anything, and after every file you change.
-4. Replace the starter rules one file at a time: types and constants, then the sim and its tests, then the oracle (`solve`), then the UI. Copy the nearest exemplar below.
+4. Replace the starter rules one file at a time: types and constants, then the sim and its tests, then the oracle (`solve`), then the UI. Copy the nearest exemplar below. The UI ends as the standard pattern above: an instruction descriptor and `summarizeResult` for the shared screens, a chromeless play view with a visible countdown, and every balance value as a `ParamSpec` — never an in-view briefing overlay, start/abort button, or per-game results markup.
 5. When a rule change alters a verdict, bump `simRevision` in the def, re-record the fixture with `RECORD_FIXTURE=<ID> npx vitest run src/minigames/fixtures.record.test.ts`, run `npm run minigames:sync` to re-record the golden hash in the slice.
 6. Run the checklist in `CLAUDE.md` (`npm run verify`), then add a human playtest note to the PR: touch ergonomics and readability at 390 px, which no check can judge.
 
@@ -34,15 +42,16 @@ The engine names a situation (a trigger), never a game. A def lists the triggers
 
 `src/minigames/<slug>/` (the slug is the id in lower case with dashes):
 
-| File                         | Job                                                                        |
-| ---------------------------- | -------------------------------------------------------------------------- |
-| `constants.ts`, `types.ts`   | Numbers and leaf types. A sim may import only these and the kit.           |
-| `params.ts`, `config.ts`     | The `ParamSpec` list and the seeded config.                                |
-| `sim.ts`                     | The state machine: `init`, `step`, `isTerminal`, `isWin`, input codec.     |
-| `def.ts`                     | `bindMinigame({...})`: ties the sim, oracle, outcomes and traits together. |
-| `fixtures/`                  | Recorded oracle and idle logs, replayed as a regression test.              |
-| `ui/`                        | The view, the controls hook, the painter and view helpers; no logic.       |
-| `*.test.ts`, `ui/*.test.tsx` | Sim and UI tests. The shared contract is run for you over every game.      |
+| File                                                  | Job                                                                                                                               |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `constants.ts`, `types.ts`                            | Numbers and leaf types. A sim may import only these and the kit.                                                                  |
+| `params.ts`, `config.ts`                              | The `ParamSpec` list and the seeded config.                                                                                       |
+| `sim.ts`                                              | The state machine: `init`, `step`, `isTerminal`, `isWin`, input codec.                                                            |
+| `def.ts`                                              | `bindMinigame({...})`: ties the sim, oracle, outcomes and traits together.                                                        |
+| instruction descriptor + `summarizeResult` (in `ui/`) | The Instructions-screen copy and up to three Results lines; rendered by the shared host components, never hand-laid-out per game. |
+| `fixtures/`                                           | Recorded oracle and idle logs, replayed as a regression test.                                                                     |
+| `ui/`                                                 | The view, the controls hook, the painter and view helpers; no logic.                                                              |
+| `*.test.ts`, `ui/*.test.tsx`                          | Sim and UI tests. The shared contract is run for you over every game.                                                             |
 
 A story goes in `src/stories/03-Minigames/<PascalName>.stories.tsx` (`sandboxStories(kind)` makes the Playable and Autoplay (oracle) stories). `src/minigames/kit/` (seeded rng, fixed-point math, trig, vectors, collision) and `src/minigames/host/` (the shell that runs any game) are shared: read their READMEs, do not edit them in a game PR.
 
@@ -55,7 +64,7 @@ A story goes in `src/stories/03-Minigames/<PascalName>.stories.tsx` (`sandboxSto
 - **Golden hash**: each game has its own `golden.ts` (`<ID>_GOLDEN_HASH`), which changes whenever one of that game's verdicts changes. It needs no decision row: the PR diff and the commit message say why. A game's hash does not move when another game changes.
 - **Slow suites**: a `*.slow.test.ts` file runs only with `RUN_SLOW_TESTS=1`. CI and `npm run verify` set it for a change to non-test files under `src/engine/`.
 - **Budgets**: replay time per key, save size, bundle size per game chunk, diff coverage of 85%.
-- **Accessibility**: the assist is on offer from the first frame; the game is keyboard operable; a canvas has a polite live region updating at a bounded rate; honor `prefers-reduced-motion`; no flashing above three per second; touch targets at least 44 px. Storybook axe and the geometry specs cover part of this; the playtest covers the rest.
+- **Accessibility**: Flip a Quark is on offer on the Instructions screen (the first frame), before the clock starts; the game is keyboard operable; a canvas has a polite live region updating at a bounded rate; honor `prefers-reduced-motion`; no flashing above three per second; touch targets at least 44 px. Storybook axe and the geometry specs cover part of this; the playtest covers the rest.
 
 ## Shared files
 
