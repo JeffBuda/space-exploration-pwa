@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { BodyInfoCard } from '@/components/screens/BodyInfoCard';
 import type { CelestialBody } from '@/lib/game';
+import { ADV_LONG_BODY_NAME, ADV_LONG_SYSTEM_NAME } from '@/stories/adversarialContent';
 
 const KEPLER_B: CelestialBody = {
   id: 'kepler:p0',
@@ -58,5 +59,31 @@ export const ScannedSafeMoon: Story = {
       scanned: true,
     },
     parentName: 'Kepler b',
+  },
+};
+
+const FULL_ELEMENTS = ['Fe', 'Ni', 'Au', 'Ag', 'Cu', 'Zn', 'Ti', 'Co', 'Cr', 'Mn', 'Pb', 'Sn'].map(
+  (symbol, i) => ({ symbol, extractionDuration: 30 + i * 15 })
+);
+
+export const AdversarialContent: Story = {
+  args: {
+    body: {
+      ...KEPLER_B,
+      name: ADV_LONG_BODY_NAME,
+      scanned: true,
+      safety: 'unsafe',
+      preScanHints: ['Fe', 'Ni', 'Au', 'Ag'],
+      minableElements: FULL_ELEMENTS,
+    },
+    parentName: ADV_LONG_SYSTEM_NAME,
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): longest realistic body and parent names with a fully populated twelve-element resource list. The name wraps inside the card and the resource list stays contained without covering the safety readout. Fixtures come from `src/stories/adversarialContent.ts`; see `storybook-adversarial.spec.ts`.',
+      },
+    },
   },
 };

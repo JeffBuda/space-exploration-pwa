@@ -150,23 +150,31 @@ function ProbeChips({ probes }: { probes: NonNullable<HudStats['probes']> }) {
   );
 }
 
-/** Mining, codex, contracts held and probes on board; empty counters stay hidden. */
+/**
+ * Mining, codex, contracts held and probes on board; empty counters stay hidden.
+ * The row never wraps: when counters outgrow the phone width it scrolls
+ * horizontally inside its own box (like the tab bar) instead of clipping the
+ * earliest chips. `ml-auto` keeps the group right-aligned while it fits and
+ * collapses to 0 when it overflows, so the start of the row stays scrollable.
+ */
 export function HudStatChips({ stats }: { stats: HudStats }) {
   const { contractCount } = stats;
   return (
-    <div className="flex min-w-0 items-center justify-end gap-1 overflow-hidden xl:order-4">
-      {stats.mining ? <MiningChip mining={stats.mining} /> : null}
-      {stats.codex ? <CodexChip codex={stats.codex} /> : null}
-      {contractCount > 0 ? (
-        <HudChip
-          tip={HUD_TIPS.contracts}
-          icon={<ClipboardList />}
-          aria-label={`${contractCount} active contracts`}
-        >
-          {contractCount} {contractCount === 1 ? 'job' : 'jobs'}
-        </HudChip>
-      ) : null}
-      {stats.probes ? <ProbeChips probes={stats.probes} /> : null}
+    <div className="min-w-0 overflow-x-auto xl:order-4">
+      <div className="ml-auto flex w-max items-center gap-1 xl:order-4">
+        {stats.mining ? <MiningChip mining={stats.mining} /> : null}
+        {stats.codex ? <CodexChip codex={stats.codex} /> : null}
+        {contractCount > 0 ? (
+          <HudChip
+            tip={HUD_TIPS.contracts}
+            icon={<ClipboardList />}
+            aria-label={`${contractCount} active contracts`}
+          >
+            {contractCount} {contractCount === 1 ? 'job' : 'jobs'}
+          </HudChip>
+        ) : null}
+        {stats.probes ? <ProbeChips probes={stats.probes} /> : null}
+      </div>
     </div>
   );
 }

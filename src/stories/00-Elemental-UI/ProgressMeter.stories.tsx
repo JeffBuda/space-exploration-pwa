@@ -130,7 +130,7 @@ export const _07_LongLabel: Story = {
     docs: {
       description: {
         story:
-          'Content stress (BT-7): a long task label beside the value readout. The label may wrap, but the value must stay fully visible and never be overlapped by the label.',
+          'Adversarial content (BT-9; BT-7 stress story): a long task label beside the value readout. The label may wrap, but the value must stay fully visible and never be overlapped by the label.',
       },
     },
   },

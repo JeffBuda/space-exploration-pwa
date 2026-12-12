@@ -213,7 +213,7 @@ export const _07_LongContent: Story = {
     docs: {
       description: {
         story:
-          'Content stress (BT-7): a long title, description, and body that exceed the dialog height. The sheet itself stays inside the viewport and scrolls internally; the primary action stays reachable by scrolling within it.',
+          'Adversarial content (BT-9; BT-7 stress story): a long title, description, and body that exceed the dialog height. The sheet itself stays inside the viewport and scrolls internally; the primary action stays reachable by scrolling within it.',
       },
     },
   },

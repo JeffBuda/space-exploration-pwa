@@ -3,18 +3,19 @@ import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { ADV_EXTREME_LABEL, ADV_LARGE_COUNT, ADV_LONG_LABEL } from '@/stories/adversarialContent';
 
 const SAMPLE_TASKS = [
   { id: 'task-1', name: 'Ore Mining Cycle', target: 300, elapsed: 180, progress: 60 },
   { id: 'task-2', name: 'Cooldown Period', target: 60, elapsed: 50, progress: 83.33 },
 ];
 
-function TimedTaskCardWithCadenceBoost() {
+function TimedTaskCardWithCadenceBoost({ tasks = SAMPLE_TASKS }: { tasks?: typeof SAMPLE_TASKS }) {
   return (
     <div className="flex max-w-full flex-col gap-5 p-4">
       <h2 className="text-sm font-semibold text-foreground">Timed Task Card</h2>
 
-      {SAMPLE_TASKS.map((task) => (
+      {tasks.map((task) => (
         <div key={task.id} className="min-h-[160px] overflow-y-auto rounded-lg border bg-card p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1">
@@ -73,6 +74,32 @@ export const _02_TwoTasks: Story = {
       description: {
         story:
           'Shows two concurrent timed tasks with separate progress and cadence combo feedback.',
+      },
+    },
+  },
+};
+
+export const _03_AdversarialContent: Story = {
+  name: '03_AdversarialContent',
+  render: () => (
+    <TimedTaskCardWithCadenceBoost
+      tasks={[
+        {
+          id: 'adv-1',
+          name: ADV_LONG_LABEL,
+          target: 999999999,
+          elapsed: ADV_LARGE_COUNT,
+          progress: 12.35,
+        },
+        { id: 'adv-2', name: ADV_EXTREME_LABEL, target: 60, elapsed: 59, progress: 98.33 },
+      ]}
+    />
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): longest realistic and deliberately extreme task names with nine-digit elapsed/target counts. Names stay inside their card, the meter keeps its set width, and boost/reset rows keep the 44px floor. Fixtures come from `src/stories/adversarialContent.ts`; see `storybook-adversarial.spec.ts`.',
       },
     },
   },

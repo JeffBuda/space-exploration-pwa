@@ -4,6 +4,12 @@ import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { PillGroup } from '@/components/elements/InputControls';
 import { ModalSheet } from '@/components/elements/ModalSheet';
+import {
+  ADV_LONG_LABEL,
+  ADV_LONG_SYSTEM_NAME,
+  ADV_LONG_TAB_LABELS,
+  ADV_MULTILINE_ERROR,
+} from '@/stories/adversarialContent';
 
 const meta: Meta<typeof HeaderToolbarWithMenuAndModal> = {
   title: '00-Elemental-Compositions/HeaderToolbarWithMenuAndModal',
@@ -21,7 +27,27 @@ const meta: Meta<typeof HeaderToolbarWithMenuAndModal> = {
   },
 };
 
-function HeaderToolbarWithMenuAndModal() {
+interface HeaderToolbarProps {
+  heading?: string;
+  actionLabel?: string;
+  pillOptions?: { value: string; label: string }[];
+  modalTitle?: string;
+  modalDescription?: string;
+}
+
+const DEFAULT_PILLS = [
+  { value: 'Option A', label: 'Option A' },
+  { value: 'Option B', label: 'Option B' },
+  { value: 'Destructive', label: 'Destructive Action' },
+];
+
+function HeaderToolbarWithMenuAndModal({
+  heading = 'Toolbar Header',
+  actionLabel = 'Action',
+  pillOptions = DEFAULT_PILLS,
+  modalTitle = 'Confirm Action',
+  modalDescription = 'Are you sure you want to proceed?',
+}: HeaderToolbarProps) {
   const [showModal, setShowModal] = useState(false);
   const [selectedAction, setSelectedAction] = useState<string | null>(null);
 
@@ -42,7 +68,7 @@ function HeaderToolbarWithMenuAndModal() {
       {/* Compact header */}
       <div className="flex min-h-[60px] items-center justify-between gap-3 rounded-lg border bg-card p-3">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-foreground">Toolbar Header</h3>
+          <h3 className="text-sm font-semibold text-foreground">{heading}</h3>
           <StatusBadge tone="success" compact>
             Active
           </StatusBadge>
@@ -53,7 +79,7 @@ function HeaderToolbarWithMenuAndModal() {
           onClick={() => setShowModal(true)}
           className="shrink-0"
         >
-          Action
+          {actionLabel}
         </ActionButton>
       </div>
 
@@ -63,11 +89,7 @@ function HeaderToolbarWithMenuAndModal() {
           ariaLabel="Select action"
           value={selectedAction ?? ''}
           onChange={handleActionSelect}
-          options={[
-            { value: 'Option A', label: 'Option A' },
-            { value: 'Option B', label: 'Option B' },
-            { value: 'Destructive', label: 'Destructive Action' },
-          ]}
+          options={pillOptions}
         />
         <p className="text-[10px] text-muted-foreground">
           {selectedAction ? `Selected: ${selectedAction}` : 'No selection'}
@@ -79,8 +101,8 @@ function HeaderToolbarWithMenuAndModal() {
         <ModalSheet
           open={showModal}
           onOpenChange={setShowModal}
-          title="Confirm Action"
-          description="Are you sure you want to proceed?"
+          title={modalTitle}
+          description={modalDescription}
           primaryActionLabel="Confirm"
           onPrimaryAction={handleConfirm}
           secondaryActionLabel="Cancel"
@@ -113,6 +135,27 @@ export const _01_HeaderToolbarWithMenuAndModal: Story = {
       description: {
         story:
           'Toolbar Header with Active badge, Action button, a PillGroup action picker, and ModalSheet confirmation. All connected via local state.',
+      },
+    },
+  },
+};
+
+export const _02_AdversarialContent: Story = {
+  name: '02_AdversarialContent',
+  render: () => (
+    <HeaderToolbarWithMenuAndModal
+      heading={ADV_LONG_SYSTEM_NAME}
+      actionLabel={ADV_LONG_LABEL}
+      pillOptions={ADV_LONG_TAB_LABELS.map((label) => ({ value: label, label }))}
+      modalTitle={ADV_LONG_LABEL}
+      modalDescription={ADV_MULTILINE_ERROR}
+    />
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): longest realistic heading, toolbar action, and pill labels, with the longest modal title and multiline description behind the action. The header row keeps the action reachable; open the modal to audit its containment. Fixtures come from `src/stories/adversarialContent.ts`; see `storybook-adversarial.spec.ts`.',
       },
     },
   },

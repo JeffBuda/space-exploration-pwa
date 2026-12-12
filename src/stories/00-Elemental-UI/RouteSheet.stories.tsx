@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { RouteSheet } from '@/components/elements/RouteSheet';
 import { noop } from '@/lib/noop';
 import type { RouteSheetView } from '@/lib/routeSheetView';
+import { ADV_LONG_SYSTEM_NAME, ADV_MULTILINE_ERROR } from '@/stories/adversarialContent';
 
 const SAFE: RouteSheetView = {
   destination: 'Hertz',
@@ -62,4 +63,28 @@ export const _03_KnownPiratedLane: Story = {
 export const _04_NotEnoughEnergy: Story = {
   name: '04_NotEnoughEnergy',
   args: { view: { ...SAFE, arriveWith: null, blockedReason: 'Need 8 more EN' } },
+};
+
+export const _05_AdversarialContent: Story = {
+  name: '05_AdversarialContent',
+  args: {
+    view: {
+      ...SAFE,
+      destination: ADV_LONG_SYSTEM_NAME,
+      hops: 12,
+      energyCost: 48,
+      duration: '48m',
+      arriveWith: 987654321,
+      safety: { tone: 'danger', label: '☠ 2 pirated lanes past the outer rim' },
+      stakes: ADV_MULTILINE_ERROR,
+    },
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): longest destination name, 12 hops, nine-digit arrival energy, a long pirated-lane safety label, and multiline stakes copy. The sheet stays bottom-contained and Begin Transit stays reachable. Fixtures come from `src/stories/adversarialContent.ts`; see `storybook-adversarial.spec.ts`.',
+      },
+    },
+  },
 };

@@ -112,7 +112,7 @@ export const _05_LongLabels: Story = {
     docs: {
       description: {
         story:
-          'Content stress (BT-7): long tab labels whose total width exceeds the phone viewport. The tab bar is an intentional horizontal scroll region; the document itself must not overflow sideways.',
+          'Adversarial content (BT-9; BT-7 stress story): long tab labels whose total width exceeds the phone viewport. The tab bar is an intentional horizontal scroll region; the document itself must not overflow sideways.',
       },
     },
   },

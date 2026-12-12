@@ -4,6 +4,7 @@ import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { StatusBadge, type StatusTone } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { cn } from '@/lib/utils';
+import { ADV_FULL_LIST, ADV_MULTILINE_ERROR } from '@/stories/adversarialContent';
 
 interface ListRow {
   id: string;
@@ -31,20 +32,20 @@ const TAG_TONE: Record<ListRow['tag'], StatusTone> = {
   alert: 'caution',
 };
 
-function FilterableListWithStepper() {
+function FilterableListWithStepper({ rows = SAMPLE_ROWS }: { rows?: readonly ListRow[] }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [selectedId, setSelectedId] = useState<string | null>('row-1');
   const [stepperValue, setStepperValue] = useState(5);
 
   const visibleRows = useMemo(() => {
-    return SAMPLE_ROWS.filter((row) => {
+    return rows.filter((row) => {
       const matchesFilter = filter === 'all' || row.tag === filter;
       const matchesSearch =
         search.trim() === '' || row.title.toLowerCase().includes(search.toLowerCase());
       return matchesFilter && matchesSearch;
     });
-  }, [filter, search]);
+  }, [filter, search, rows]);
 
   const handleSubmit = () => {
     setStepperValue((v) => v);
@@ -153,6 +154,26 @@ export const _02_SelectedRow: Story = {
       description: {
         story:
           'A row is pre-selected (Item 01), so the stepper and Submit/Reset actions are visible. Selecting other rows swaps the revealed editor.',
+      },
+    },
+  },
+};
+
+const ADVERSARIAL_ROWS: ListRow[] = ADV_FULL_LIST.map((label, i) => ({
+  id: `adv-${i}`,
+  title: label,
+  detail: ADV_MULTILINE_ERROR,
+  tag: i % 3 === 0 ? 'alert' : i % 3 === 1 ? 'active' : 'inactive',
+}));
+
+export const _03_AdversarialContent: Story = {
+  name: '03_AdversarialContent',
+  render: () => <FilterableListWithStepper rows={ADVERSARIAL_ROWS} />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): a fully populated list of twelve long row titles with multiline detail copy, long pill-free filter chrome, and the revealed stepper. Rows keep the 44px floor, details truncate inside their row, and the list scrolls internally instead of pushing the stepper off-screen. Fixtures come from `src/stories/adversarialContent.ts`; see `storybook-adversarial.spec.ts`.',
       },
     },
   },

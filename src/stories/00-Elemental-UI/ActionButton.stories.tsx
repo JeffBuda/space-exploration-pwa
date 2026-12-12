@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { ADV_EXTREME_LABEL, ADV_LONG_LABEL } from '@/stories/adversarialContent';
+import { Rocket } from 'lucide-react';
 
 const meta: Meta<typeof ActionButton> = {
   title: '00-Elemental-UI/ActionButton',
@@ -87,6 +89,32 @@ export const _03_IconOnly: Story = {
       description: {
         story:
           '**ActionButton** icon-only state: 44x44 square touch target using shadcn Button size `icon` plus explicit `min-h-[44px] min-w-[44px]`. Neutral labels only.',
+      },
+    },
+  },
+};
+
+export const _04_AdversarialContent: Story = {
+  name: '04_AdversarialContent',
+  render: () => (
+    <div className="flex flex-col gap-3 p-4">
+      <ActionButton>{ADV_LONG_LABEL}</ActionButton>
+      <ActionButton variant="secondary">
+        <Rocket aria-hidden="true" className="h-4 w-4" />
+        {ADV_LONG_LABEL}
+      </ActionButton>
+      <div className="w-56">
+        <ActionButton variant="outline" className="w-full">
+          {ADV_EXTREME_LABEL}
+        </ActionButton>
+      </div>
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): longest realistic label, icon-plus-long-text, and the deliberately extreme label in a narrow 224px slot. The 44px floor holds and the label wraps/truncates inside the button — it never widens the button past its slot. Fixtures come from `src/stories/adversarialContent.ts`; see `storybook-adversarial.spec.ts`.',
       },
     },
   },

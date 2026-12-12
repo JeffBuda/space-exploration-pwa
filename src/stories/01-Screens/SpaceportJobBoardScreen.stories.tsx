@@ -11,6 +11,7 @@ import type { ActiveContract, ExpiredContractNotice } from '@/engine/gameStateMa
 import { generatePortContractCatalog, getAvailableContractsForPort } from '@/engine/contractEngine';
 import { buildJobBoard } from '@/app/contractBoardView';
 import { buildDeliveryItems, formatExpiredContractMessage } from '@/lib/contractView';
+import { ADV_LARGE_CREDITS, ADV_LONG_PASSENGER_NAME } from '@/stories/adversarialContent';
 
 const SEED = 'sol-prime-001';
 const EARLY = createInitialGameState(SEED);
@@ -214,4 +215,19 @@ export const WelcomeScreenReadyCard: Story = {
       </Screen>
     );
   },
+};
+
+export const AdversarialContent: Story = {
+  name: 'AdversarialContent — full late board, nine-digit credits',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): the fully expanded late-game board (every contract tier on offer) with nine-digit credits in the HUD. Cards keep their CR/EN, feasibility, and deposit rows readable and clear of each other. Fixtures: `src/stories/adversarialContent.ts`. Longest passenger name: ' +
+          ADV_LONG_PASSENGER_NAME +
+          '.',
+      },
+    },
+  },
+  args: { state: { ...LATE, credits: ADV_LARGE_CREDITS } },
 };

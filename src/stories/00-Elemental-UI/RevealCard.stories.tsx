@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { RevealCard } from '@/components/elements/RevealCard';
 import { ELEMENTS } from '@/lib/elements';
 import { periodicPosition, rowNeighbours } from '@/lib/periodicPosition';
+import { ADV_LONG_HINT } from '@/stories/adversarialContent';
 
 function cardFor(symbol: string, found: readonly number[], hint: string | null) {
   const element = ELEMENTS.find((e) => e.symbol === symbol) ?? ELEMENTS[0];
@@ -63,4 +64,27 @@ export const _03_FBlock: Story = {
       <RevealCard {...cardFor('Ce', [1, 58], null)} />
     </div>
   ),
+};
+
+export const _04_AdversarialContent: Story = {
+  name: '04_AdversarialContent',
+  render: () => (
+    <div className="p-4">
+      <RevealCard
+        {...cardFor(
+          'Es',
+          Array.from({ length: 117 }, (_, i) => i + 1),
+          ADV_LONG_HINT
+        )}
+      />
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): longest element name (Einsteinium), near-complete Codex counter (117/118), and the longest realistic hint line. The hint wraps under the card without covering the counter or neighbours. Fixtures come from `src/stories/adversarialContent.ts`; see `storybook-adversarial.spec.ts`.',
+      },
+    },
+  },
 };

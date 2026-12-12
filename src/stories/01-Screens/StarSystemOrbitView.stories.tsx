@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { StarSystemOrbitView } from '@/components/screens/StarSystemOrbitView';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
 import type { CelestialBody } from '@/lib/game';
+import { ADV_LONG_BODY_NAME } from '@/stories/adversarialContent';
 
 function body(id: string, name: string, over: Partial<CelestialBody> = {}): CelestialBody {
   return {
@@ -102,4 +103,26 @@ export const ScreenWithToggle: StoryObj<typeof StarSystemScreen> = {
       onSelectBody={() => {}}
     />
   ),
+};
+
+export const AdversarialContent: Story = {
+  args: {
+    systemId: 'adversarial',
+    systemName: 'Alpha Centauri Proxima Station',
+    bodies: CROWDED.map((b, i) => ({
+      ...b,
+      id: `adv-${b.id}`,
+      name: `${ADV_LONG_BODY_NAME} ${i + 1}`,
+      preScanHints: b.preScanHints.length >= 4 ? b.preScanHints : [...b.preScanHints, 'Fe', 'Ni'],
+    })),
+    selectedBodyId: 'adv-a-c',
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): a crowded system whose every body carries the longest realistic name plus a full hint set. Orbit labels must remain readable inside the viewport (canvas-declared overlap is the documented exception, asserted in the BT-9 spec only for containment). Fixtures come from `src/stories/adversarialContent.ts`; see `storybook-adversarial.spec.ts`.',
+      },
+    },
+  },
 };

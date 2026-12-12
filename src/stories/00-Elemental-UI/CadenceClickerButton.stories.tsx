@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
+import { ADV_LONG_LABEL } from '@/stories/adversarialContent';
 
 const meta: Meta<typeof CadenceClickerButton> = {
   title: '00-Elemental-UI/CadenceClickerButton',
@@ -91,6 +92,24 @@ export const _05_Tall: Story = {
       description: {
         story:
           '`tall` makes the main tap of a screen a 72px-high thumb-zone target (used by Tap to accelerate on the mining screen).',
+      },
+    },
+  },
+};
+
+export const _06_AdversarialContent: Story = {
+  name: '06_AdversarialContent',
+  args: { label: ADV_LONG_LABEL, tall: true, showFeedback: true },
+  render: (a) => (
+    <div className="p-4">
+      <CadenceClickerButton {...a} />
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): longest realistic tap label on the tall thumb target with the feedback line on. The label stays inside the button and the combo readout stays clear below it. Fixtures come from `src/stories/adversarialContent.ts`; see `storybook-adversarial.spec.ts`.',
       },
     },
   },

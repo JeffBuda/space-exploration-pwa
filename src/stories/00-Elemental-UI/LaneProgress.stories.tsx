@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { LaneProgress } from '@/components/elements/LaneProgress';
+import { ADV_LONG_BODY_NAME, ADV_LONG_SYSTEM_NAME } from '@/stories/adversarialContent';
 
 const meta: Meta<typeof LaneProgress> = {
   title: '00-Elemental-UI/LaneProgress',
@@ -50,4 +51,33 @@ export const _03_Arriving: Story = {
       <LaneProgress {...a} />
     </div>
   ),
+};
+
+export const _04_AdversarialContent: Story = {
+  name: '04_AdversarialContent',
+  args: {
+    label: 'Warp progress',
+    fromName: ADV_LONG_BODY_NAME,
+    toName: ADV_LONG_SYSTEM_NAME,
+    progress: 45,
+  },
+  render: (a) => (
+    <div className="flex flex-col gap-4 p-4">
+      <LaneProgress {...a} />
+      <LaneProgress
+        label="Warp progress"
+        fromName={ADV_LONG_SYSTEM_NAME}
+        toName={ADV_LONG_BODY_NAME}
+        progress={98}
+      />
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): longest realistic origin and destination names at mid-lane and near-arrival. Endpoint labels must stay inside the lane row and clear of the ship marker. Fixtures come from `src/stories/adversarialContent.ts`; see `storybook-adversarial.spec.ts`.',
+      },
+    },
+  },
 };

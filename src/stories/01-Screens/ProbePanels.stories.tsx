@@ -10,6 +10,7 @@ import {
 } from '@/lib/probeView';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { RetiredProbeNotice } from '@/engine/probe.types';
+import { ADV_LARGE_COUNT, ADV_LONG_SYSTEM_NAME } from '@/stories/adversarialContent';
 
 const WORLD = { ...createInitialGameState('sol-prime-001'), gamePhase: 'STAR_SYSTEM_HUB' as const };
 
@@ -17,9 +18,9 @@ const NOTICE: RetiredProbeNotice = {
   id: 'retired-demo',
   tierId: 'survey',
   direction: 'NE',
-  systemsRevealedCount: 4,
+  systemsRevealedCount: 118,
   lastSystemId: 'demo',
-  lastSystemName: 'Kepler',
+  lastSystemName: ADV_LONG_SYSTEM_NAME,
   reason: 'out_of_range',
 };
 
@@ -94,4 +95,17 @@ export const LaunchWithoutProbes: Story = {
 export const RetiredProbeReport: Story = {
   name: 'Probe report in the help slot (X dismisses)',
   render: () => <ReportDemo />,
+};
+
+export const AdversarialContent: Story = {
+  name: 'AdversarialContent — nine-digit probe counts',
+  render: () => <LaunchDemo owned={{ recon: ADV_LARGE_COUNT, survey: ADV_LARGE_COUNT }} />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): nine-digit owned counts on both probe tiers at the longest system name. Counts stay inside their panel rows and launch controls keep the 44px floor. Fixtures come from `src/stories/adversarialContent.ts`; see `storybook-adversarial.spec.ts`.',
+      },
+    },
+  },
 };

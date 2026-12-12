@@ -72,7 +72,7 @@ export const _04_LongLabel: Story = {
     docs: {
       description: {
         story:
-          'Content stress (BT-7): a long label inside a narrow 144px slot. The badge must stay inside its slot and truncate the visible text intentionally, with the full label carried by `title`.',
+          'Adversarial content (BT-9; BT-7 stress story): a long label inside a narrow 144px slot. The badge must stay inside its slot and truncate the visible text intentionally, with the full label carried by `title`.',
       },
     },
   },

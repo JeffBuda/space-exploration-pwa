@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { TradeSheet } from '@/components/game/TradeSheet';
 import type { MarketRow } from '@/lib/marketRows';
 import { noop } from '@/lib/noop';
+import { ADV_LARGE_COUNT, ADV_LARGE_CREDITS, ADV_LARGE_PRICE } from '@/stories/adversarialContent';
 
 const GOLD: MarketRow = {
   kind: 'element',
@@ -60,3 +61,28 @@ export const Buy: Story = { args: { row: GOLD, credits: 3415 } };
 export const CannotAfford: Story = { args: { row: GOLD, credits: 100 } };
 
 export const ProbeBuyOnly: Story = { args: { row: RECON, credits: 500 } };
+
+export const AdversarialContent: Story = {
+  args: {
+    row: {
+      ...GOLD,
+      name: 'Einsteinium',
+      symbol: 'Es',
+      abbreviation: 'Es',
+      rarity: 'legendary',
+      ask: ADV_LARGE_PRICE,
+      bid: 123456,
+      owned: ADV_LARGE_COUNT,
+      askVsAveragePct: 128,
+    },
+    credits: ADV_LARGE_CREDITS,
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): longest element name, six/seven-digit quotes, nine-digit holdings, and nine-digit credits. The sheet stays contained: stepper, totals, and the single CTA keep their rows and the 44px floor. Fixtures come from `src/stories/adversarialContent.ts`; see `storybook-adversarial.spec.ts`.',
+      },
+    },
+  },
+};

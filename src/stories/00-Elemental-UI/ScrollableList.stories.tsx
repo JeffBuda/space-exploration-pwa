@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { ScrollableList } from '@/components/ui/ScrollableList';
+import { ADV_FULL_LIST } from '@/stories/adversarialContent';
 
 const meta: Meta<typeof ScrollableList> = {
   title: '00-Elemental-UI/ScrollableList',
@@ -93,6 +94,34 @@ export const NoMaxHeight: Story = {
       description: {
         story:
           'Short list (5 items) without a max-height bound — no scrollbar needed as content fits.',
+      },
+    },
+  },
+};
+
+export const AdversarialContent: Story = {
+  name: 'AdversarialContent',
+  args: {
+    maxHeight: 'max-h-48',
+    children: (
+      <>
+        {ADV_FULL_LIST.map((label) => (
+          <div
+            key={label}
+            className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs"
+          >
+            <span className="min-w-0 truncate font-semibold text-foreground">{label}</span>
+            <span className="font-mono text-muted-foreground">987654321 CR</span>
+          </div>
+        ))}
+      </>
+    ),
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): a fully populated list of twelve long labels with nine-digit values in a bounded region. Labels truncate inside their row and values stay inside the card; the list scrolls internally. Fixtures come from `src/stories/adversarialContent.ts`; see `storybook-adversarial.spec.ts`.',
       },
     },
   },

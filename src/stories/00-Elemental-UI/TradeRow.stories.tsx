@@ -95,7 +95,7 @@ export const _03_StressRow: Story = {
     docs: {
       description: {
         story:
-          'Content stress (BT-7): seven-digit prices, six- and nine-digit holdings, both row flags at once. The ask/bid column must stay fully inside the row and clear of the name column.',
+          'Adversarial content (BT-9; BT-7 stress story): seven-digit prices, six- and nine-digit holdings, both row flags at once. The ask/bid column must stay fully inside the row and clear of the name column.',
       },
     },
   },

@@ -1,6 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { useState } from 'react';
+import {
+  ADV_LARGE_COUNT,
+  ADV_LONG_LABEL,
+  ADV_LONG_TAB_LABELS,
+  ADV_MULTILINE_ERROR,
+} from '@/stories/adversarialContent';
 
 const meta: Meta<typeof InputControlsDemo> = {
   title: '00-Elemental-UI/InputControls',
@@ -273,6 +279,51 @@ export const _05_FileInput: Story = {
       description: {
         story:
           'FileInput composes ActionButton + hidden native file input. Clicking the button opens the file dialog; onChange receives the File. Value resets so re-selecting the same file fires again. Includes disabled state and onTriggerClick callback.',
+      },
+    },
+  },
+};
+
+function AdversarialDemo() {
+  const [qty, setQty] = useState(ADV_LARGE_COUNT);
+  const [on, setOn] = useState(true);
+  const [pill, setPill] = useState('0');
+  const [search, setSearch] = useState(ADV_LONG_LABEL);
+  return (
+    <div className="flex flex-col gap-6 p-4">
+      <InputControls.Stepper
+        value={qty}
+        min={0}
+        max={999999999}
+        onChange={setQty}
+        label={ADV_LONG_LABEL}
+        maxButtonLabel="Max"
+      />
+      <InputControls.ToggleSwitch checked={on} onChange={setOn} label={ADV_LONG_LABEL} />
+      <InputControls.PillGroup
+        value={pill}
+        onChange={setPill}
+        options={ADV_LONG_TAB_LABELS.map((label, i) => ({ value: String(i), label }))}
+      />
+      <InputControls.SearchField
+        value={search}
+        onChange={setSearch}
+        placeholder={ADV_LONG_LABEL}
+        clearable
+      />
+      <p className="text-[10px] text-muted-foreground">{ADV_MULTILINE_ERROR}</p>
+    </div>
+  );
+}
+
+export const _06_AdversarialContent: Story = {
+  name: '06_AdversarialContent',
+  render: () => <AdversarialDemo />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): longest realistic labels on every input, a nine-digit stepper value at its bounds, the longest pill labels, and a pre-filled long search string. Labels wrap/truncate inside their rows; controls keep the 44px floor and never collide with neighbours. Fixtures come from `src/stories/adversarialContent.ts`; see `storybook-adversarial.spec.ts`.',
       },
     },
   },

@@ -13,6 +13,7 @@ const AUDIT_MATCH = [
   'tests/e2e/storybook-geometry.spec.ts',
   'tests/e2e/storybook-contracts.spec.ts',
   'tests/e2e/storybook-spacing.spec.ts',
+  'tests/e2e/storybook-adversarial.spec.ts',
   'tests/e2e/minigame-sandbox.spec.ts',
 ];
 

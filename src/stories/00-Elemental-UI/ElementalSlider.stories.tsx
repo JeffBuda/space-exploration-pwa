@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { ElementalSlider, type SliderTone } from '@/components/elements/ElementalSlider';
+import { ADV_LARGE_CREDITS, ADV_LONG_LABEL } from '@/stories/adversarialContent';
 
 const meta: Meta<typeof ElementalSlider> = {
   title: '00-Elemental-UI/ElementalSlider',
@@ -74,4 +75,31 @@ export const _03_Disabled: Story = {
       />
     </div>
   ),
+};
+
+export const _04_AdversarialContent: Story = {
+  name: '04_AdversarialContent',
+  render: () => (
+    <div className="w-full p-4">
+      <ElementalSlider
+        label={ADV_LONG_LABEL}
+        tone="success"
+        unit="CR"
+        stepButtons
+        value={ADV_LARGE_CREDITS}
+        min={0}
+        max={999999999}
+        step={1}
+        onChange={() => undefined}
+      />
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Adversarial content (BT-9): longest realistic label beside a nine-digit readout with step buttons. The readout must stay fully visible and clear of the label inside the card. Fixtures come from `src/stories/adversarialContent.ts`; see `storybook-adversarial.spec.ts`.',
+      },
+    },
+  },
 };
