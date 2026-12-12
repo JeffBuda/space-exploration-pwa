@@ -5,7 +5,7 @@ import { PillGroup } from '@/components/elements/InputControls';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 import { isControlEnabled } from '@/lib/featureFlags';
 import { CopyTextButton } from './CopyTextButton';
-import { DebugLogSection } from './DebugLogPanel';
+import { LazyDebugLogSection } from './LazyDebugLogSection';
 import { CONTRACT_EXPIRED_LABEL } from '@/lib/contractView';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import {
@@ -161,7 +161,11 @@ export function LogTab({
         options={FILTER_OPTIONS}
         className="gap-1"
       />
-      {filter === 'debug' ? <DebugLogSection /> : <GameLog entries={logEntries} filter={filter} />}
+      {filter === 'debug' ? (
+        <LazyDebugLogSection />
+      ) : (
+        <GameLog entries={logEntries} filter={filter} />
+      )}
     </div>
   );
 }
