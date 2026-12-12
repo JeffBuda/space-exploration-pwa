@@ -34,8 +34,9 @@ function buildSeedState(overrides: Partial<GameState> = {}): GameState {
   return { ...createInitialGameState(BOARD_SEED), ...overrides };
 }
 
-async function tap(page: Page, locator: Locator): Promise<void> {
-  await locator.dispatchEvent('click');
+/** Real Playwright click (BT-5): hit-testing included, synthetic dispatch is not used for user journeys. */
+async function tap(_page: Page, locator: Locator): Promise<void> {
+  await locator.click();
 }
 
 function solSeed(overrides: Parameters<typeof buildSeedState>[0] = {}) {
@@ -196,6 +197,9 @@ test.describe('Spaceport Job Board', () => {
     const complete = page.getByRole('button', { name: /^Complete Delivery/ });
     for (let i = 0; i < 400 && !(await complete.isVisible()); i++) {
       try {
+        // Intentional synthetic dispatch (BT-5 exception): warp-speed stress taps
+        // drive the cadence handler, not a placement claim (layout audit covers
+        // reachability); completion is asserted via the Complete Delivery button.
         await goFaster.dispatchEvent('click', undefined, { timeout: 1_000 });
       } catch {
         // The clicker unmounts the instant the hop completes.

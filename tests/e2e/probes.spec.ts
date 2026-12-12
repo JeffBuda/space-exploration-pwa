@@ -12,8 +12,9 @@ import { seedGameRun } from './helpers/seedIndexedDb';
 import { UAT_UNIVERSE, buildSeedState, nodeName } from './helpers/universe';
 import { waitForDrawerSettled } from './helpers/drawer';
 
+/** Real Playwright click (BT-5): hit-testing included, synthetic dispatch is not used for user journeys. */
 async function tap(locator: Locator): Promise<void> {
-  await locator.dispatchEvent('click');
+  await locator.click();
 }
 
 async function box(page: Page, testId: string) {

@@ -30,6 +30,9 @@ async function tapClickerUntil(
     if (await until.isVisible()) return;
     try {
       if (!(await clicker.isEnabled({ timeout: 500 }))) return;
+      // Intentional synthetic dispatch (BT-5 exception): rapid cadence stress drives
+      // the tap handler/timer up to 300 times; placement is covered by the layout
+      // audit and the resulting state is asserted by the caller.
       await clicker.dispatchEvent('click', undefined, { timeout: 500 });
     } catch {
       if (await until.isVisible()) return;
@@ -173,7 +176,9 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
     // Verify we're in IN_TRANSIT with warp progress
     await expect(page.getByText('Warp progress')).toBeVisible();
 
-    // Simulate background → foreground with visibilitychange + clock jump
+    // Simulate background → foreground with visibilitychange + clock jump.
+    // Intentional synthetic lifecycle events (BT-5 exception): tab visibility
+    // cannot be driven by user input and claims no control interaction.
     await page.evaluate(() => {
       document.dispatchEvent(new Event('visibilitychange'));
       Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
@@ -231,7 +236,8 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
     // Verify we're in LANDED_MINING
     await expect(page.getByText('Element to Mine')).toBeVisible();
 
-    // Simulate background → foreground with visibilitychange
+    // Simulate background → foreground with visibilitychange (intentional synthetic
+    // lifecycle events, BT-5 exception — see the other visibilitychange site).
     await page.evaluate(() => {
       document.dispatchEvent(new Event('visibilitychange'));
       Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });

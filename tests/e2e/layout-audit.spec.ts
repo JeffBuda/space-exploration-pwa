@@ -346,6 +346,37 @@ test.describe('Geometry audit strengthening (BT-4 fixtures)', () => {
   });
 });
 
+test.describe('Real input hit-testing (BT-5)', () => {
+  const pageWith = (page: Page, body: string) =>
+    page.setContent(
+      `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">${body}`
+    );
+
+  test('a real click reaches an unobstructed button and its handler runs', async ({ page }) => {
+    await pageWith(
+      page,
+      `<button id="target" style="width:200px;height:60px" onclick="this.textContent='Clicked'">Press me</button>`
+    );
+    await page.getByRole('button', { name: 'Press me' }).click();
+    await expect(page.getByRole('button', { name: 'Clicked' })).toBeVisible();
+  });
+
+  test('a real click on an obstructed button fails instead of passing silently', async ({
+    page,
+  }) => {
+    await pageWith(
+      page,
+      `<div style="position:relative;width:300px;height:100px">` +
+        `<button style="width:200px;height:60px" onclick="this.textContent='Clicked'">Covered</button>` +
+        `<div style="position:absolute;inset:0;background:red"></div></div>`
+    );
+    await expect(
+      page.getByRole('button', { name: 'Covered' }).click({ timeout: 3_000 })
+    ).rejects.toThrow(/intercepts|Timeout/i);
+    await expect(page.getByRole('button', { name: 'Covered' })).toBeVisible();
+  });
+});
+
 test.describe('Every phase x every drawer tab: nothing clipped, covered or off-screen', () => {
   for (const { name, state } of PHASE_SCENARIOS) {
     test(name, async ({ page }) => {

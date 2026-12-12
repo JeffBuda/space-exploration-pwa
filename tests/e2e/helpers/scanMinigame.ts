@@ -30,6 +30,9 @@ export async function playScanToWin(page: Page, bodyName: string): Promise<void>
     for (let i = 0; i < 40; i++) {
       if (await visible(scanComplete)) return;
       if (!(await visible(scanButton))) break;
+      // Intentional synthetic dispatch (BT-5 exception): timed sim-driving taps, not
+      // a placement claim (the minigame layout audits cover reachability); the loop
+      // asserts the resulting scanned state each iteration.
       await scanButton.dispatchEvent('click', undefined, { timeout: 2000 }).catch(() => {});
       await page.waitForTimeout(100);
     }

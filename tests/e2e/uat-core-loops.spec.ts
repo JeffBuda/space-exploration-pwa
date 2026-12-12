@@ -52,10 +52,12 @@ async function dismissDiscovery(page: Page): Promise<void> {
   await expect(keepMining).toHaveCount(0);
 }
 
-// ── Tap helper: fire a real click without Playwright's heavy actionability
-// retry loop (matches the project's existing elemental-ui e2e convention). ──
-async function tap(page: Page, locator: Locator): Promise<void> {
-  await locator.dispatchEvent('click');
+// ── Tap helper: a real Playwright click (BT-5) — hit-testing included, so a
+// covered or off-screen control fails here instead of passing silently. The
+// rapid cadence loops below are the documented exception: they deliberately
+// drive timers/handlers hundreds of times and assert the resulting state. ──
+async function tap(_page: Page, locator: Locator): Promise<void> {
+  await locator.click();
 }
 
 // ── TopHudBar helpers (reads the live status bar, works on every screen) ──
@@ -96,6 +98,10 @@ async function tapClickerUntil(
 ): Promise<void> {
   for (let i = 0; i < maxTaps; i++) {
     if (await until.isVisible()) return;
+    // Intentional synthetic dispatch (BT-5 exception): this loop drives the cadence
+    // timer/handler up to 200 times — hit-testing every tap would be slow and flaky
+    // as the button unmounts mid-loop. Placement/reachability of the clicker is
+    // covered by the layout audit; this helper asserts the resulting visible state.
     // The clicker unmounts the instant the timer completes, so it can vanish
     // between the checks and the tap: use short timeouts and treat that as done.
     try {
@@ -593,7 +599,9 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
       page.getByRole('button', { name: /Continue Route/ }),
       400
     );
-    await expect(page.getByText(n1Name).first()).toBeVisible();
+    // Parked at the first stop: the HUD title names it (the route synopsis that
+    // also contains the name is hidden while a leg chip shows — BT-4).
+    await expect(page.getByTestId('top-hud-bar')).toContainText(n1Name);
     expect(await topHudEnergy(page)).toBeLessThan(100); // leg energy stays spent
 
     assertQuiet(pageErrors, consoleErrors, 'UAT 4B');
@@ -633,14 +641,21 @@ const pirateSeed = buildSeedState({
   debugConsoleOpen: false,
 });
 
-/** Sets a range input the way a drag does, in a form React's onChange sees. */
+/**
+ * Sets a range input with real keyboard input (BT-5): focus, Home to min, then
+ * one ArrowRight per step. Reads min/step from the element; never sets values
+ * or dispatches synthetic events, so placement and focusability are exercised.
+ */
 async function setSlider(page: Page, name: string, value: number): Promise<void> {
-  await page.getByRole('slider', { name }).evaluate((el, next) => {
+  const slider = page.getByRole('slider', { name });
+  const { min, step } = await slider.evaluate((el) => {
     const input = el as HTMLInputElement;
-    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-    setValue?.call(input, String(next));
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  }, value);
+    return { min: Number(input.min), step: Number(input.step) || 1 };
+  });
+  await slider.focus();
+  await page.keyboard.press('Home');
+  const presses = Math.round((value - min) / step);
+  for (let i = 0; i < presses; i++) await page.keyboard.press('ArrowRight');
 }
 
 test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {

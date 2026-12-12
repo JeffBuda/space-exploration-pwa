@@ -112,13 +112,17 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
   });
 
   test.describe('Core interactions', () => {
+    // BT-5: real locator clicks (hit-tested) with visible-state assertions — a
+    // covered button fails the click itself instead of passing silently.
     test('ActionButton click does not crash', async ({ page }) => {
       const ids = await fetchStoryIds();
       const id = requireStoryId(ids, '00-elemental-ui-actionbutton--01-default-primary');
       await openStory(page, id);
       const btn = page.getByRole('button', { name: 'Primary Action' });
       await expect(btn).toBeVisible();
-      await btn.dispatchEvent('click');
+      await btn.click();
+      await expect(btn).toBeVisible();
+      await expect(btn).toBeEnabled();
     });
 
     test('CadenceClickerButton click updates feedback', async ({ page }) => {
@@ -127,8 +131,11 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
       await openStory(page, id);
       const labelBtn = page.getByRole('button', { name: /Time-Skip/i });
       await expect(labelBtn).toBeVisible();
-      await labelBtn.dispatchEvent('click');
-      await page.waitForTimeout(100);
+      await expect(page.getByText(/Combo: 0x/)).toBeVisible();
+      // Two rapid real taps build the combo to tier 1 (one tap stays at tier 0).
+      await labelBtn.click();
+      await labelBtn.click();
+      await expect(page.getByText(/Combo: 1x/)).toBeVisible();
     });
 
     test('InputControls stepper click increments value', async ({ page }) => {
