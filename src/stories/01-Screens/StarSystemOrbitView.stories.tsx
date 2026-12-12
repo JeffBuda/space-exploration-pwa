@@ -83,6 +83,15 @@ export const ScannedBodies: Story = {
   },
 };
 
+export const RingedScannedWorlds: Story = {
+  args: {
+    systemId: 'alpher',
+    systemName: 'Alpher',
+    bodies: CROWDED.map((b) => ({ ...b, scanned: true })),
+    selectedBodyId: 'a-g',
+  },
+};
+
 export const ScreenWithToggle: StoryObj<typeof StarSystemScreen> = {
   render: () => (
     <StarSystemScreen

@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { Minus, Plus, RotateCcw } from 'lucide-react';
+import { Crosshair, Minus, Plus } from 'lucide-react';
 import { BodyMarker } from '@/components/screens/OrbitBodyMarker';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { useOrbitViewport, useRenderedScale } from '@/hooks/useOrbitViewport';
@@ -8,6 +8,8 @@ import {
   layoutSystemOrbits,
   type OrbitPlacement,
 } from '@/engine/systemOrbitLayout';
+import { getOrbitBodyVisuals } from '@/engine/systemOrbitVisuals';
+import { StarCore, Starfield } from '@/components/screens/OrbitViewBackdrop';
 import type { CelestialBody } from '@/lib/game';
 
 const VIEW_WIDTH = 390;
@@ -16,7 +18,6 @@ const CENTER_X = VIEW_WIDTH / 2;
 const CENTER_Y = VIEW_HEIGHT / 2;
 const MIN_TOUCH_PX = 44;
 const MAX_LAYOUT_RADIUS = 170;
-const STAR_RADIUS = 14;
 
 export interface StarSystemOrbitViewProps {
   originalSeed: string;
@@ -30,23 +31,25 @@ export interface StarSystemOrbitViewProps {
   initialZoom?: number;
 }
 
-function StarCore({ color, gradientId }: { color: string; gradientId: string }) {
-  return (
-    <g data-testid="orbit-star" data-star-color={color}>
-      <defs>
-        <radialGradient id={gradientId}>
-          <stop offset="0%" stopColor={color} stopOpacity="1" />
-          <stop offset="45%" stopColor={color} stopOpacity="0.55" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <circle r={STAR_RADIUS * 2.6} fill={`url(#${gradientId})`} />
-      <circle r={STAR_RADIUS * 0.6} fill={color} />
-    </g>
-  );
+/** Ring stroke: the selected body's path lights up in the primary colour. */
+function ringStroke(selected: boolean, isMoonRing: boolean) {
+  if (selected) return { stroke: 'hsl(var(--primary))', strokeWidth: 1.2, strokeOpacity: 0.55 };
+  return {
+    stroke: 'hsl(var(--border))',
+    strokeWidth: isMoonRing ? 0.6 : 0.8,
+    strokeOpacity: isMoonRing ? 0.75 : 1,
+  };
 }
 
-function OrbitRing({ placement, parent }: { placement: OrbitPlacement; parent?: OrbitPlacement }) {
+function OrbitRing({
+  placement,
+  parent,
+  selected,
+}: {
+  placement: OrbitPlacement;
+  parent?: OrbitPlacement;
+  selected: boolean;
+}) {
   const r = placement.ringRadius;
   return (
     <ellipse
@@ -55,22 +58,28 @@ function OrbitRing({ placement, parent }: { placement: OrbitPlacement; parent?: 
       rx={r}
       ry={r * placement.ringRatio}
       fill="none"
-      stroke="hsl(var(--border))"
-      strokeWidth={parent ? 0.6 : 0.8}
+      {...ringStroke(selected, parent !== undefined)}
       strokeDasharray={parent ? '2 2' : undefined}
     />
   );
 }
 
-function OrbitRings({ placements }: { placements: readonly OrbitPlacement[] }) {
+function OrbitRings({
+  placements,
+  selectedBodyId,
+}: {
+  placements: readonly OrbitPlacement[];
+  selectedBodyId?: string | null;
+}) {
   const placed = new Map(placements.map((p) => [p.bodyId, p]));
   return (
     <>
       {placements.map((p) => (
         <OrbitRing
-          key={`ring-${p.bodyId}`}
+          key={`ring-path-${p.bodyId}`}
           placement={p}
           parent={p.parentBodyId ? placed.get(p.parentBodyId) : undefined}
+          selected={p.bodyId === selectedBodyId}
         />
       ))}
     </>
@@ -98,8 +107,14 @@ function ZoomControls({ viewport }: { viewport: ReturnType<typeof useOrbitViewpo
       >
         <Minus className="h-4 w-4" />
       </ActionButton>
-      <ActionButton variant="outline" size="icon" aria-label="Reset zoom" onClick={viewport.reset}>
-        <RotateCcw className="h-4 w-4" />
+      <ActionButton
+        variant="outline"
+        size="icon"
+        aria-label="Center on star"
+        title="Center on star"
+        onClick={viewport.reset}
+      >
+        <Crosshair className="h-4 w-4" />
       </ActionButton>
     </div>
   );
@@ -132,6 +147,16 @@ export function StarSystemOrbitView({
     initialZoom ?? Math.min(1, MAX_LAYOUT_RADIUS / layout.extent)
   );
   const star = useMemo(() => getStarSpectrum(originalSeed, systemId), [originalSeed, systemId]);
+  const visualsById = useMemo(
+    () =>
+      new Map(
+        layout.placements.map((p) => [
+          p.bodyId,
+          getOrbitBodyVisuals(originalSeed, p.bodyId, p.parentBodyId !== null),
+        ])
+      ),
+    [originalSeed, layout]
+  );
   const byId = new Map(bodies.map((b) => [b.id, b]));
   // Planets first so moons (and their hit boxes) paint on top.
   const ordered = [...layout.placements].sort(
@@ -151,22 +176,30 @@ export function StarSystemOrbitView({
         aria-label={`${systemName} orbit diagram`}
         {...viewport.handlers}
       >
+        <Starfield
+          originalSeed={originalSeed}
+          systemId={systemId}
+          width={VIEW_WIDTH}
+          height={VIEW_HEIGHT}
+        />
         <g
           transform={`translate(${CENTER_X + viewport.panX} ${CENTER_Y + viewport.panY}) scale(${viewport.zoom})`}
           data-testid="orbit-world"
           data-zoom={viewport.zoom}
         >
-          <OrbitRings placements={layout.placements} />
+          <OrbitRings placements={layout.placements} selectedBodyId={selectedBodyId} />
           <StarCore color={star.color} gradientId={gradientId} />
           {ordered.map((p) => {
             const body = byId.get(p.bodyId);
-            return body ? (
+            const visuals = visualsById.get(p.bodyId);
+            return body && visuals ? (
               <BodyMarker
                 key={p.bodyId}
                 body={body}
                 placement={p}
                 hitSize={MIN_TOUCH_PX / (viewport.zoom * pxPerUnit)}
                 selected={p.bodyId === selectedBodyId}
+                visuals={visuals}
                 onSelect={onSelectBody}
               />
             ) : null;

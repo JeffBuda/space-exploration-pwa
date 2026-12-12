@@ -161,7 +161,7 @@ describe('STAR_SYSTEM_HUB', () => {
 
   it('tapping a body in the Orbit View only selects it; Scan <body> then starts the scan run', async () => {
     renderPhase('STAR_SYSTEM_HUB');
-    await userEvent.click(screen.getByTestId(`orbit-body-${safeBody.id}`));
+    await userEvent.click(await screen.findByTestId(`orbit-body-${safeBody.id}`));
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SELECT_BODY' }));
     const card = within(dock()).getByTestId('body-info-card');
     expect(card).toHaveTextContent(safeBody.name);
@@ -196,7 +196,7 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(screen.queryByText('Safe')).not.toBeInTheDocument();
     expect(screen.queryByText('Unsafe')).not.toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'Unsafe' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByTestId(`orbit-body-${safeBody.id}`));
+    await userEvent.click(await screen.findByTestId(`orbit-body-${safeBody.id}`));
     const card = within(dock()).getByTestId('body-info-card');
     expect(card).toHaveTextContent('Unscanned');
     expect(card).toHaveTextContent('Spectral hints');
@@ -204,7 +204,7 @@ describe('STAR_SYSTEM_HUB', () => {
 
   it('shows the safety tag and full resource list for a scanned body', async () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedBodyIds: [safeBody.id] });
-    await userEvent.click(screen.getByTestId(`orbit-body-${safeBody.id}`));
+    await userEvent.click(await screen.findByTestId(`orbit-body-${safeBody.id}`));
     const card = within(dock()).getByTestId('body-info-card');
     expect(card).toHaveTextContent('Safe');
     expect(card).toHaveTextContent('Resources');

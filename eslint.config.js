@@ -149,6 +149,7 @@ export default tseslint.config(
           pattern: [
             'src/engine/routeEngine.ts',
             'src/engine/systemOrbitLayout.ts',
+            'src/engine/systemOrbitVisuals.ts',
             'src/engine/phaseTraits.ts',
           ],
         },

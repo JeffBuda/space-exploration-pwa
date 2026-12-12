@@ -1,8 +1,13 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { PillGroup } from '@/components/elements/InputControls';
-import { StarSystemOrbitView } from '@/components/screens/StarSystemOrbitView';
+
+// Code-split: the textured orbit renderer (and its seeded visual specs) loads
+// only when the Hub's Orbit tab is shown, keeping it out of the main bundle.
+const StarSystemOrbitView = lazy(async () => ({
+  default: (await import('@/components/screens/StarSystemOrbitView')).StarSystemOrbitView,
+}));
 import { Globe, Shield, ShieldAlert, ScanLine } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SOL_BODIES, type CelestialBody } from '@/lib/game';
@@ -148,15 +153,25 @@ export function StarSystemScreen({
         />
       </div>
       {view === 'orbit' ? (
-        <StarSystemOrbitView
-          key={systemId}
-          originalSeed={originalSeed}
-          systemId={systemId}
-          systemName={systemName}
-          bodies={bodies}
-          selectedBodyId={selectedBodyId}
-          onSelectBody={onSelectBody}
-        />
+        <Suspense
+          fallback={
+            <div
+              data-testid="orbit-view-loading"
+              aria-busy="true"
+              className="relative aspect-[390/440] w-full overflow-hidden rounded-lg border border-border bg-background"
+            />
+          }
+        >
+          <StarSystemOrbitView
+            key={systemId}
+            originalSeed={originalSeed}
+            systemId={systemId}
+            systemName={systemName}
+            bodies={bodies}
+            selectedBodyId={selectedBodyId}
+            onSelectBody={onSelectBody}
+          />
+        </Suspense>
       ) : (
         <BodyList bodies={bodies} selectedBodyId={selectedBodyId} onSelectBody={onSelectBody} />
       )}

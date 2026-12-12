@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { CelestialBody } from '@/lib/game';
 import { getStarSpectrum } from '@/engine/systemOrbitLayout';
+import { getOrbitBodyVisuals } from '@/engine/systemOrbitVisuals';
 import { MAX_ZOOM, MIN_ZOOM } from '@/hooks/useOrbitViewport';
 import { StarSystemOrbitView } from './StarSystemOrbitView';
 
@@ -104,7 +105,59 @@ describe('StarSystemOrbitView', () => {
     const marker = screen.getByTestId('orbit-body-u1');
     expect(marker).toHaveAttribute('aria-label', 'Alpher u, planet, unscanned');
     expect(screen.queryByRole('img', { name: 'Unsafe' })).not.toBeInTheDocument();
-    expect(marker.querySelector('circle')).toHaveAttribute('fill', 'hsl(var(--muted-foreground))');
+    const sphere = marker.querySelector('[data-testid="orbit-sphere"]');
+    expect(sphere).toHaveAttribute('data-scanned', 'false');
+    expect(marker.querySelector('[data-testid="orbit-safety-rim"]')).toHaveAttribute(
+      'stroke',
+      'hsl(var(--border))'
+    );
+  });
+
+  it('tints the safety rim only for scanned bodies', () => {
+    renderView();
+    const rimOf = (id: string) =>
+      screen.getByTestId(`orbit-body-${id}`).querySelector('[data-testid="orbit-safety-rim"]');
+    expect(rimOf('p2')).toHaveAttribute('stroke', 'hsl(var(--destructive))');
+    expect(rimOf('m2')).toHaveAttribute('stroke', 'hsl(var(--primary))');
+    expect(rimOf('p1')).toHaveAttribute('stroke', 'hsl(var(--border))');
+    expect(
+      screen.getByTestId('orbit-body-m2').querySelector('[data-testid="orbit-sphere"]')
+    ).toHaveAttribute('data-scanned', 'true');
+  });
+
+  it('draws tilted rings on the ringed bodies the seeded spec assigns', () => {
+    renderView();
+    const ringed = bodies.filter(
+      (b) => getOrbitBodyVisuals('seed-a', b.id, b.type === 'moon').ringCount > 0
+    );
+    for (const b of ringed) {
+      const marker = screen.getByTestId(`orbit-body-${b.id}`);
+      expect(marker.querySelector('[data-testid="orbit-sphere"]')).toHaveAttribute(
+        'data-ring-count',
+        String(getOrbitBodyVisuals('seed-a', b.id, b.type === 'moon').ringCount)
+      );
+      expect(marker.querySelectorAll('path').length).toBeGreaterThan(0);
+    }
+    for (const b of bodies.filter((x) => x.type === 'moon')) {
+      expect(
+        screen.getByTestId(`orbit-body-${b.id}`).querySelector('[data-testid="orbit-sphere"]')
+      ).toHaveAttribute('data-ring-count', '0');
+    }
+  });
+
+  it('renders a seeded starfield behind the world', () => {
+    renderView();
+    const field = screen.getByTestId('orbit-starfield');
+    const stars = field.querySelectorAll('circle');
+    expect(stars.length).toBe(72);
+    for (const star of stars) {
+      const cx = Number(star.getAttribute('cx'));
+      const cy = Number(star.getAttribute('cy'));
+      expect(cx).toBeGreaterThanOrEqual(0);
+      expect(cx).toBeLessThanOrEqual(390);
+      expect(cy).toBeGreaterThanOrEqual(0);
+      expect(cy).toBeLessThanOrEqual(440);
+    }
   });
 
   it('rings only the selected body', () => {
@@ -180,7 +233,7 @@ describe('StarSystemOrbitView', () => {
     }
   });
 
-  it('zoom buttons stay within bounds and Reset restores 1x', async () => {
+  it('zoom buttons stay within bounds and Center on star restores 1x', async () => {
     renderView();
     const zoomIn = screen.getByRole('button', { name: 'Zoom in' });
     for (let i = 0; i < 10; i++) await userEvent.click(zoomIn);
@@ -190,8 +243,24 @@ describe('StarSystemOrbitView', () => {
     for (let i = 0; i < 20; i++) await userEvent.click(zoomOut);
     expect(zoomOf()).toBeCloseTo(MIN_ZOOM);
     expect(zoomOut).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Reset zoom' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Center on star' }));
     expect(zoomOf()).toBe(1);
+  });
+
+  it('Center on star returns to the fit zoom a crowded system started at', async () => {
+    render(
+      <StarSystemOrbitView
+        originalSeed="seed-a"
+        systemId="alpher"
+        systemName="Alpher"
+        bodies={bodies}
+        initialZoom={0.6}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(zoomOf()).toBeGreaterThan(0.6);
+    await userEvent.click(screen.getByRole('button', { name: 'Center on star' }));
+    expect(zoomOf()).toBeCloseTo(0.6);
   });
 
   it('honours and clamps initialZoom', () => {
