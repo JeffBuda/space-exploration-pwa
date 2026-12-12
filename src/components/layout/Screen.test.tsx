@@ -31,6 +31,16 @@ describe('Screen shell', () => {
     expect(region).toContainElement(screen.getByText('content'));
   });
 
+  it('marks the viewport shell so document geometry audits can measure it', () => {
+    render(
+      <Screen systemName="Sol" credits={1} energy={1}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('app-shell')).toBe(screen.getByRole('main'));
+    expect(screen.getByTestId('app-shell')).toHaveClass('h-dvh', 'overflow-hidden');
+  });
+
   it('falls back to the system name as the title and hides the HUD when asked', () => {
     const { rerender } = render(
       <Screen systemName="Sol">

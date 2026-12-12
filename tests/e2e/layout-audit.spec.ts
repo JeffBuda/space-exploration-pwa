@@ -11,6 +11,8 @@
  *   - the drawer is an overlay: opening it never moves the screen's content or dock
  *   - the Top HUD clears the iOS safe-area inset and is never flush with the top edge
  *   - Nav tab Begin Transit / Clear are visible without scrolling
+ *   - the document itself never overflows or scrolls, and the app shell fits the
+ *     viewport, in every phase/tab state (BT-2; internal scrollers may scroll)
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
@@ -23,8 +25,11 @@ import {
 } from './helpers/drawer';
 import {
   auditLayout,
+  documentGeometryViolations,
   expectCleanLayout,
+  expectNoDocumentOverflow,
   expectVisibleWithoutScrolling,
+  measureDocumentGeometry,
 } from './helpers/layoutAudit';
 import {
   N1,
@@ -117,14 +122,75 @@ test.describe('Layout audit self-test (negative controls)', () => {
   });
 });
 
+test.describe('Document-level invariants self-test (BT-2 negative controls)', () => {
+  // Without a viewport meta, mobile emulation lays out at ~980px and oversized
+  // fixtures silently fit — every fixture opts in to the real phone width.
+  const pageWith = (page: Page, body: string) =>
+    page.setContent(
+      `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">${body}`
+    );
+
+  test('tall content inside a designated scroller does not overflow the document', async ({
+    page,
+  }) => {
+    await pageWith(
+      page,
+      `<main style="height:200px;overflow-y:auto">${Array.from({ length: 12 }, (_, i) => `<p>Row ${i}</p>`).join('')}</main>`
+    );
+    expect(documentGeometryViolations(await measureDocumentGeometry(page))).toEqual([]);
+  });
+
+  test('content wider than the viewport is reported as horizontal document overflow', async ({
+    page,
+  }) => {
+    await pageWith(page, `<div style="width:900px;height:50px"></div>`);
+    const violations = documentGeometryViolations(await measureDocumentGeometry(page));
+    expect(violations.some((v) => v.includes('horizontal document overflow'))).toBe(true);
+  });
+
+  test('content taller than the viewport is reported as vertical document overflow', async ({
+    page,
+  }) => {
+    await pageWith(page, `<div style="height:2000px"></div>`);
+    const violations = documentGeometryViolations(await measureDocumentGeometry(page));
+    expect(violations.some((v) => v.includes('vertical document overflow'))).toBe(true);
+  });
+
+  test('a scrolled document is reported even when nothing overflows its scroller', async ({
+    page,
+  }) => {
+    await pageWith(page, `<div style="height:2000px"></div>`);
+    await page.evaluate(() => window.scrollTo(0, 120));
+    const violations = documentGeometryViolations(await measureDocumentGeometry(page));
+    expect(violations.some((v) => v.includes('document scrolled vertically'))).toBe(true);
+  });
+
+  test('an app shell larger than the viewport is reported', async ({ page }) => {
+    await pageWith(
+      page,
+      `<div data-testid="app-shell" style="position:absolute;left:0;top:0;width:500px;height:1200px"></div>`
+    );
+    const violations = documentGeometryViolations(await measureDocumentGeometry(page), true);
+    expect(violations.some((v) => v.includes('app shell exceeds'))).toBe(true);
+  });
+
+  test('requiring the shell reports it when absent', async ({ page }) => {
+    await pageWith(page, `<p>no shell here</p>`);
+    const violations = documentGeometryViolations(await measureDocumentGeometry(page), true);
+    expect(violations).toContain('app shell not found (no element with the shell test id)');
+  });
+});
+
 test.describe('Every phase x every drawer tab: nothing clipped, covered or off-screen', () => {
   for (const { name, state } of PHASE_SCENARIOS) {
     test(name, async ({ page }) => {
       await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
+      await expectNoDocumentOverflow(page, `${name} / drawer collapsed`);
       await expectCleanLayout(page, `${name} / drawer collapsed`);
       for (const tab of tabsShownIn(name)) {
         await pressDrawerTab(page, tab);
+        await expectNoDocumentOverflow(page, `${name} / ${tab} tab open`);
         await expectCleanLayout(page, `${name} / ${tab} tab open`);
         await collapseDrawer(page);
       }
