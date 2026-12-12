@@ -62,6 +62,45 @@ export const _01_RowStates: Story = {
   },
 };
 
+export const _03_StressRow: Story = {
+  name: '03_StressRow',
+  render: () => (
+    <div className="flex flex-col gap-1.5 p-4">
+      <TradeRow
+        {...BASE}
+        name="Einsteinium"
+        abbreviation="Es"
+        rarity="legendary"
+        owned={999999}
+        bid={765432}
+        ask={1234567}
+        isNew
+        neededForContract
+        askVsAveragePct={128}
+        cheap={false}
+      />
+      <TradeRow
+        {...BASE}
+        name="Molybdenum"
+        abbreviation="Mo"
+        rarity="rare"
+        owned={123456789}
+        bid={null}
+        ask={987654321}
+        askVsAveragePct={null}
+      />
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Content stress (BT-7): seven-digit prices, six- and nine-digit holdings, both row flags at once. The ask/bid column must stay fully inside the row and clear of the name column.',
+      },
+    },
+  },
+};
+
 export const _02_ProbeRow: Story = {
   name: '02_ProbeRow',
   render: () => (

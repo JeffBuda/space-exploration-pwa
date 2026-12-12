@@ -11,6 +11,7 @@ const AUDIT_MATCH = [
   'tests/e2e/accessibility.spec.ts',
   'tests/e2e/elemental-ui.spec.ts',
   'tests/e2e/storybook-geometry.spec.ts',
+  'tests/e2e/storybook-contracts.spec.ts',
   'tests/e2e/minigame-sandbox.spec.ts',
 ];
 

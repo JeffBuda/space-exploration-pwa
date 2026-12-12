@@ -148,7 +148,9 @@ function ModalSheet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPortal>
         <DialogOverlay className={cn('fixed inset-0 z-50 bg-black/80', className)} />
+        {/* ModalSheet owns the header close (explicitDismiss removes it); the primitive's corner close would duplicate it. */}
         <DialogContent
+          hideClose
           className={cn(
             'fixed z-50 grid w-full gap-4 overflow-y-auto overscroll-contain border bg-card p-6 shadow-lg',
             VARIANT_CLASSES[variant],

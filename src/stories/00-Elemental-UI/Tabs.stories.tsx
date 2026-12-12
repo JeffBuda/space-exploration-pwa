@@ -93,6 +93,31 @@ export const _03_DisabledTab: Story = {
   },
 };
 
+export const _05_LongLabels: Story = {
+  name: '05_LongLabels',
+  render: () => (
+    <div className="p-4">
+      <ElementalTabs
+        tabs={[
+          { value: 'route', label: 'Route Planner & Course' },
+          { value: 'cargo', label: 'Cargo Manifest' },
+          { value: 'charts', label: 'Star Charts & Lane Map' },
+          { value: 'comms', label: 'Station Comms Log' },
+        ]}
+        defaultValue="route"
+      />
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Content stress (BT-7): long tab labels whose total width exceeds the phone viewport. The tab bar is an intentional horizontal scroll region; the document itself must not overflow sideways.',
+      },
+    },
+  },
+};
+
 export const _04_EqualWidthTabs: Story = {
   name: '04_EqualWidthTabs',
   render: () => (

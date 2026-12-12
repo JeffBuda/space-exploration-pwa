@@ -61,6 +61,23 @@ export const _02_SemanticStatus: Story = {
   },
 };
 
+export const _04_LongLabel: Story = {
+  name: '04_LongLabel',
+  render: () => (
+    <div className="w-36 p-4">
+      <StatusBadge tone="caution">Route compromised — pirates ahead</StatusBadge>
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Content stress (BT-7): a long label inside a narrow 144px slot. The badge must stay inside its slot and truncate the visible text intentionally, with the full label carried by `title`.',
+      },
+    },
+  },
+};
+
 export const _03_TiersAndIcon: Story = {
   name: '03_TiersAndIcon',
   render: () => (

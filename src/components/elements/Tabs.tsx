@@ -31,7 +31,7 @@ function ElementalTabs({
     <Tabs defaultValue={defaultValue} onValueChange={onValueChange} className={className}>
       <TabsList
         className={cn(
-          'flex items-center gap-1 overflow-x-auto rounded-md bg-muted p-1',
+          'flex h-auto items-center gap-1 overflow-x-auto rounded-md bg-muted p-1',
           equalWidth ? 'w-full' : 'max-w-fit'
         )}
       >

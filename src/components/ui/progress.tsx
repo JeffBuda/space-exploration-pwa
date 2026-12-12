@@ -13,6 +13,7 @@ const Progress = React.forwardRef<React.ComponentRef<typeof ProgressPrimitive.Ro
   ({ className, indicatorClassName, value = 0, ...props }, ref) => (
     <ProgressPrimitive.Root
       ref={ref}
+      value={value}
       className={cn('relative h-2 w-full overflow-hidden rounded-full bg-secondary', className)}
       {...props}
     >

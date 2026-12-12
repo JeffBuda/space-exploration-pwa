@@ -142,6 +142,83 @@ export const _04_Takeover: Story = {
   },
 };
 
+export const _06_Sheet: Story = {
+  name: '06_Sheet',
+  render: () => (
+    <ModalSheet
+      open
+      variant="sheet"
+      title="Departure report"
+      description="Fuel spent and distance covered."
+      primaryActionLabel="Continue"
+      onPrimaryAction={() => {}}
+      secondaryActionLabel="Review route"
+      onSecondaryAction={() => {}}
+    >
+      <p className="text-body text-muted-foreground">Report content goes here.</p>
+    </ModalSheet>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '**ModalSheet** `variant="sheet"`: docks to the bottom edge, full width, for a report the player dismisses before flying on.',
+      },
+    },
+  },
+};
+
+export const _07_LongContent: Story = {
+  name: '07_LongContent',
+  render: () => (
+    <ModalSheet
+      open
+      title="Trajectory correction required before departure from this system"
+      description="The plotted course passes within interference range of two separate hazard zones, and the navigator requests confirmation before burning drive time on the final approach segment."
+      primaryActionLabel="Confirm departure"
+      onPrimaryAction={() => {}}
+      secondaryActionLabel="Stay and replot"
+      onSecondaryAction={() => {}}
+    >
+      <p className="text-body text-muted-foreground">
+        First hazard band crosses the lane at the midpoint waypoint, where sensor ghosts have been
+        reported on three consecutive transits by independent traffic.
+      </p>
+      <p className="text-body text-muted-foreground">
+        Second hazard band sits close to the destination approach corridor and narrows the safe
+        window considerably if the burn starts late.
+      </p>
+      <p className="text-body text-muted-foreground">
+        Confirming departure accepts both risks as plotted; staying to replot keeps the current
+        reserves untouched and opens the route planner again.
+      </p>
+      <p className="text-body text-muted-foreground">
+        The navigator also notes that the marginal course passes a fuel cache of uncertain
+        ownership, which the ship would approach with minimal reserves if the first hazard band
+        forced the plotted detour.
+      </p>
+      <p className="text-body text-muted-foreground">
+        Traffic control has broadcast two corridor advisories since the plot was filed, neither of
+        which changes the geometry of either hazard band, but both narrow the window in which a
+        correction burn remains affordable.
+      </p>
+      <p className="text-body text-muted-foreground">
+        A delayed departure shifts the arrival slot into the crossing path of scheduled freight, and
+        the harbor master has already warned that priority will pass to any vessel holding a
+        confirmed slot before the next window opens.
+      </p>
+    </ModalSheet>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Content stress (BT-7): a long title, description, and body that exceed the dialog height. The sheet itself stays inside the viewport and scrolls internally; the primary action stays reachable by scrolling within it.',
+      },
+    },
+  },
+};
+
 export const _05_Centered: Story = {
   name: '05_Centered',
   render: () => (

@@ -115,6 +115,27 @@ export const _05_Tones: Story = {
   },
 };
 
+export const _07_LongLabel: Story = {
+  name: '07_LongLabel',
+  render: () => (
+    <div className="w-full p-4">
+      <ProgressMeter
+        value={35}
+        label="Extracting volatile compounds from the fractured regolith crust"
+        showValue
+      />
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Content stress (BT-7): a long task label beside the value readout. The label may wrap, but the value must stay fully visible and never be overlapped by the label.',
+      },
+    },
+  },
+};
+
 export const _06_TargetZone: Story = {
   name: '06_TargetZone',
   render: () => (

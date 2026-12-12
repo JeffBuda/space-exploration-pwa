@@ -107,12 +107,11 @@ describe('ModalSheet', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('does not render header close button when explicitDismiss=true', () => {
+  it('renders no close button when explicitDismiss=true', () => {
     render(<ModalSheet open={true} explicitDismiss={true} />);
-    // The DialogPrimitive.Close in content is always rendered, but header close should not be
-    const closeButtons = screen.getAllByRole('button', { name: /close/i });
-    // Should only have the DialogPrimitive.Close button (1), not the header close button (would be 2)
-    expect(closeButtons).toHaveLength(1);
+    // BT-7: explicit-dismiss means no close affordance at all — ModalSheet suppresses the
+    // primitive's built-in corner close (hideClose) as well as its own header close.
+    expect(screen.queryAllByRole('button', { name: /close/i })).toHaveLength(0);
   });
 
   it('applies custom className to DialogOverlay', () => {

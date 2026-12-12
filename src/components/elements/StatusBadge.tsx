@@ -31,7 +31,7 @@ const StatusBadge = React.forwardRef<HTMLSpanElement, StatusBadgeProps>(
       ref={ref}
       variant="outline"
       className={cn(
-        'inline-flex items-center gap-1 font-medium',
+        'inline-flex max-w-full items-center gap-1 font-medium',
         compact ? 'h-7 px-2 text-label' : 'h-8 px-2.5 text-label',
         TONE_CLASSES[tone],
         className
@@ -47,7 +47,7 @@ const StatusBadge = React.forwardRef<HTMLSpanElement, StatusBadgeProps>(
         </span>
       ) : null}
       <span
-        className="truncate"
+        className="min-w-0 truncate"
         data-ux-critical
         data-ux-truncation="intentional"
         title={typeof children === 'string' ? children : undefined}
