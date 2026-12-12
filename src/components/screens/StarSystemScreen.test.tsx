@@ -32,15 +32,17 @@ function summary(canAfford: boolean): RouteSummary {
 }
 
 describe('StarSystemScreen', () => {
-  it('opens in Orbit View by default and offers an Orbit | List toggle', () => {
+  it('opens in Orbit View by default and offers an Orbit | List toggle', async () => {
     render(<StarSystemScreen systemName="Sol" bodies={bodies} />);
-    expect(screen.getByTestId('orbit-view')).toBeInTheDocument();
+    expect(screen.getByTestId('orbit-view-loading')).toBeInTheDocument();
+    expect(await screen.findByTestId('orbit-view')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Orbit' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'List' })).not.toBeChecked();
   });
 
   it('switches between Orbit View and the full List View', async () => {
     render(<StarSystemScreen systemName="Sol" bodies={scannedBodies} />);
+    expect(await screen.findByTestId('orbit-view')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'List' }));
     expect(screen.queryByTestId('orbit-view')).not.toBeInTheDocument();
     expect(screen.getAllByText('Safe').length).toBeGreaterThan(0);
@@ -55,7 +57,7 @@ describe('StarSystemScreen', () => {
   it('tapping a body in Orbit View reports the same body as the list row', async () => {
     const onSelectBody = vi.fn();
     render(<StarSystemScreen systemName="Sol" bodies={bodies} onSelectBody={onSelectBody} />);
-    await userEvent.click(screen.getByTestId(`orbit-body-${bodies[2].id}`));
+    await userEvent.click(await screen.findByTestId(`orbit-body-${bodies[2].id}`));
     expect(onSelectBody).toHaveBeenLastCalledWith(bodies[2]);
     await userEvent.click(screen.getByRole('radio', { name: 'List' }));
     await userEvent.click(screen.getByText(bodies[2].name));

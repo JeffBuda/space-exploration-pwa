@@ -139,7 +139,7 @@ export function useOrbitViewport(viewWidth: number, initialZoom = 1): OrbitViewp
     canZoomOut: view.zoom > MIN_ZOOM,
     zoomIn: () => zoomBy(ZOOM_STEP),
     zoomOut: () => zoomBy(1 / ZOOM_STEP),
-    reset: () => commit(HOME),
+    reset: () => commit(start),
     handlers: {
       onPointerDown,
       onPointerMove,
