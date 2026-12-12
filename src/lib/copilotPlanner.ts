@@ -4,11 +4,22 @@
  * live in their own planner module; this only routes by command kind.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
+import { planContractCommand } from './copilotContractPlanner';
 import { planFlightCommand } from './copilotFlightPlanner';
 import { planInfoCommand } from './copilotInfoPlanner';
+import { planInspectCommand } from './copilotInspectPlanner';
+import { planProbeDetail } from './copilotProbePlanner';
 import { isOnboardingCommand, planOnboardingCommand } from './copilotOnboardingPlanner';
 import { planRouteCommand } from './copilotRoutePlanner';
-import type { CopilotCommand, CopilotPlan, InfoCommand, RouteCommand } from './copilotTypes';
+import type {
+  ContractCommand,
+  CopilotCommand,
+  CopilotPlan,
+  InfoCommand,
+  InspectCommand,
+  ProbeDetailCommand,
+  RouteCommand,
+} from './copilotTypes';
 
 const ROUTE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'select',
@@ -17,6 +28,9 @@ const ROUTE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'undo',
   'save_route',
   'clear_route',
+  'route_list',
+  'chart',
+  'systems',
 ]);
 
 const INFO_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
@@ -30,6 +44,15 @@ const INFO_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'help',
   'export',
   'export_file',
+  'local_bodies',
+  'local_moons',
+  'body_info',
+  'minables_here',
+  'credits',
+  'time',
+  'date',
+  'list_menu',
+  'clear_chat',
 ]);
 
 function isRouteCommand(command: CopilotCommand): command is RouteCommand {
@@ -40,10 +63,44 @@ function isInfoCommand(command: CopilotCommand): command is InfoCommand {
   return INFO_KINDS.has(command.kind);
 }
 
-/** What `command` would do right now: the interpretation, the guard, the actions. */
-export function planCopilotCommand(command: CopilotCommand, state: GameState): CopilotPlan {
+const INSPECT_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set(['inspect']);
+
+function isInspectCommand(command: CopilotCommand): command is InspectCommand {
+  return INSPECT_KINDS.has(command.kind);
+}
+
+function isProbeDetailCommand(command: CopilotCommand): command is ProbeDetailCommand {
+  return command.kind === 'probe_detail';
+}
+
+const CONTRACT_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
+  'contracts_available',
+  'contracts_active',
+  'contract_info',
+  'contract_accept',
+  'contract_complete',
+  'contract_accept_check',
+  'contract_complete_check',
+]);
+
+function isContractCommand(command: CopilotCommand): command is ContractCommand {
+  return CONTRACT_KINDS.has(command.kind);
+}
+
+/**
+ * What `command` would do right now: the interpretation, the guard, the actions. `nowMs` is the
+ * injected wall clock; only the `time` and `date` replies read it.
+ */
+export function planCopilotCommand(
+  command: CopilotCommand,
+  state: GameState,
+  nowMs?: number
+): CopilotPlan {
   if (isRouteCommand(command)) return planRouteCommand(command, state);
-  if (isInfoCommand(command)) return planInfoCommand(command, state);
+  if (isInfoCommand(command)) return planInfoCommand(command, state, nowMs);
+  if (isInspectCommand(command)) return planInspectCommand(command, state);
+  if (isProbeDetailCommand(command)) return planProbeDetail(command, state);
   if (isOnboardingCommand(command)) return planOnboardingCommand(command, state);
+  if (isContractCommand(command)) return planContractCommand(command, state);
   return planFlightCommand(command, state);
 }

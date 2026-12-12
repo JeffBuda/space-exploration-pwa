@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { seedGameRun } from './helpers/seedIndexedDb';
+import { settleLayout } from './helpers/settle';
 import { buildSeedState, getSafeSolBody } from './helpers/universe';
 import { getElementBySymbol } from '../../src/lib/game';
 
@@ -47,8 +48,8 @@ test.describe('Real-Screen Accessibility (axe-core) — STAR_SYSTEM_HUB', () => 
     await seedSolHub(page);
 
     // Wait for HUD and drawer to be fully rendered
-    await expect(page.getByRole('tab', { name: 'Nav', exact: true })).toBeVisible();
-    await page.waitForTimeout(300); // Let layout settle
+    await expect(page.getByRole('tab', { name: 'Map', exact: true })).toBeVisible();
+    await settleLayout(page);
 
     // Disable aria-valid-attr-value: Radix UI tabs generate dynamic IDs with colons
     // (e.g., "radix-:r0:-content-nav") which axe flags as invalid. This is a known
@@ -101,7 +102,7 @@ test.describe('Real-Screen Accessibility (axe-core) — SPACEPORT_MARKET', () =>
     await expect(page.getByTestId('trade-row-Fe')).toBeVisible();
     await expect(page.getByText(/^Bid \d+ CR$/).first()).toBeVisible();
     await expect(page.getByText(/^Ask \d+ CR$/).first()).toBeVisible();
-    await page.waitForTimeout(300);
+    await settleLayout(page);
 
     // Disable aria-valid-attr-value: Radix UI tabs generate dynamic IDs with colons
     // (e.g., "radix-:r0:-content-nav") which axe flags as invalid. This is a known
@@ -161,7 +162,7 @@ test.describe('Real-Screen Accessibility (axe-core) — LANDED_MINING', () => {
     await expect(
       page.getByRole('button', { name: element.name, exact: false }).first()
     ).toBeVisible();
-    await page.waitForTimeout(300);
+    await settleLayout(page);
 
     // Disable aria-valid-attr-value: Radix UI tabs generate dynamic IDs with colons
     // (e.g., "radix-:r0:-content-nav") which axe flags as invalid. This is a known
@@ -212,7 +213,7 @@ test.describe('Real-Screen Accessibility (axe-core) — SPACEPORT_WELCOME', () =
     await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Sol Spaceport')).toBeVisible();
-    await page.waitForTimeout(300);
+    await settleLayout(page);
 
     // Disable aria-valid-attr-value: Radix UI tabs generate dynamic IDs with colons
     // (e.g., "radix-:r0:-content-nav") which axe flags as invalid. This is a known
@@ -267,8 +268,8 @@ test.describe('Real-Screen Accessibility (axe-core) — IN_TRANSIT (StarTravelSc
     await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Warp progress')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Emergency drop…' })).toBeVisible();
-    await page.waitForTimeout(300);
+    await expect(page.getByRole('button', { name: /Tap to go faster/ })).toBeVisible();
+    await settleLayout(page);
 
     // Disable aria-valid-attr-value: Radix UI tabs generate dynamic IDs with colons
     // (e.g., "radix-:r0:-content-nav") which axe flags as invalid. This is a known

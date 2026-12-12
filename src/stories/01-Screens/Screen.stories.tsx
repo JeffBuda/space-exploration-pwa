@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState, type ReactNode } from 'react';
 import { Screen, type DrawerTabId } from '@/components/layout/Screen';
-import { InstallScreen, InstallActionDock } from '@/components/screens/InstallScreen';
-import { resolveHudRegenLabel, resolveHudTitle } from '@/lib/hudTitle';
-import { resolveHelpText } from '@/lib/helpText';
-import type { GamePhase } from '@/engine/gameStateMachine.types';
-import { WelcomeScreen } from '@/components/screens/WelcomeScreen';
+import {
+  MissionBriefScreen,
+  MissionBriefActionDock,
+} from '@/components/screens/MissionBriefScreen';
+import { resolveHudTitle } from '@/lib/hudTitle';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
 import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
 import {
@@ -23,16 +23,13 @@ import {
 } from '@/components/contracts/SpaceportJobBoardScreen';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import { getAvailableContractsForPort } from '@/engine/contractEngine';
+import { buildJobBoard } from '@/app/contractBoardView';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
 import { OrbitingScreen, OrbitingActionDock } from '@/components/screens/OrbitingScreen';
-import { LandingScreen, LandingApproachActionDock } from '@/components/screens/LandingScreen';
 import { MiningScreen, MiningActionDock } from '@/components/screens/MiningScreen';
-import { PirateScreen, PirateScreenActionDock } from '@/components/screens/PirateScreen';
+import { PirateScreen } from '@/minigames/signal-jammer/ui/PirateScreen';
+import { SIGNAL_JAMMER_UI } from '@/minigames/signal-jammer/ui/signalJammerUi';
 import { PirateLossScreen, PirateLossActionDock } from '@/components/screens/PirateLossScreen';
-import {
-  UnsafeRecoveryScreen,
-  UnsafeRecoveryScreenActionDock,
-} from '@/components/screens/UnsafeRecoveryScreen';
 import { VictoryScreen, VictoryActionDock } from '@/components/screens/VictoryScreen';
 import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
 import { getPortMarket } from '@/lib/market';
@@ -66,10 +63,7 @@ function buildLogEntries(phase: string): LogEntry[] {
 
   switch (phase) {
     case 'INSTALL_GATE':
-      push(2000, 'install_gate_shown', 'Install screen shown on first launch');
-      break;
-    case 'WELCOME_BRIEFING':
-      push(1000, 'welcome_shown', 'Welcome briefing displayed');
+      push(2000, 'install_gate_shown', 'Mission brief shown on first launch');
       break;
     case 'STAR_SYSTEM_HUB':
       push(500, 'system_hub_shown', 'Star system hub loaded with Sol');
@@ -92,10 +86,6 @@ function buildLogEntries(phase: string): LogEntry[] {
     case 'ORBITING_BODY':
       push(500, 'orbit_started', 'Entered orbit around Earth');
       break;
-    case 'LANDING_APPROACH':
-      push(2000, 'landing_started', 'Landing approach initiated');
-      push(500, 'landing_complete', 'Landing completed successfully');
-      break;
     case 'LANDED_MINING':
       push(3000, 'mining_started', 'Mining operation started');
       push(1000, 'element_mined', 'Mined 5 Fe units');
@@ -107,9 +97,9 @@ function buildLogEntries(phase: string): LogEntry[] {
     case 'PIRATE_LOSS':
       push(100, 'loss_screen', 'Pirate loss screen displayed');
       break;
-    case 'UNSAFE_RECOVERY':
-      push(2000, 'landing_complete', 'Descent completed on an Unsafe body');
-      push(1000, 'ship_destroyed', 'Vessel destroyed — Cargo Hold wiped');
+    case 'MINING_PROBE_LANDER':
+      push(2000, 'descent_complete', 'Descent completed, probe released');
+      push(1000, 'landing_resolved', 'Probe anchored on a flat pad');
       break;
     case 'CODEX_VICTORY':
       push(500, 'victory_screen', 'Codex complete — all 118 elements discovered');
@@ -131,8 +121,6 @@ function phaseInitialState(phase: string): {
   switch (phase) {
     case 'INSTALL_GATE':
       return { ...base, logEntries: buildLogEntries(phase) };
-    case 'WELCOME_BRIEFING':
-      return { ...base, discoveredElementIds: [], logEntries: buildLogEntries(phase) };
     case 'STAR_SYSTEM_HUB':
       return {
         ...base,
@@ -168,13 +156,6 @@ function phaseInitialState(phase: string): {
         discoveredElementIds: [26],
         logEntries: buildLogEntries(phase),
       };
-    case 'LANDING_APPROACH':
-      return {
-        ...base,
-        cargoHold: [{ symbol: 'Fe', quantity: 10 }],
-        discoveredElementIds: [26],
-        logEntries: buildLogEntries(phase),
-      };
     case 'LANDED_MINING':
       return { ...base, discoveredElementIds: [], logEntries: buildLogEntries(phase) };
     case 'PIRATE_ENCOUNTER':
@@ -191,13 +172,8 @@ function phaseInitialState(phase: string): {
         discoveredElementIds: [26],
         logEntries: buildLogEntries(phase),
       };
-    case 'UNSAFE_RECOVERY':
-      return {
-        ...base,
-        cargoHold: [{ symbol: 'Fe', quantity: 12 }],
-        discoveredElementIds: [26, 79],
-        logEntries: buildLogEntries(phase),
-      };
+    case 'MINING_PROBE_LANDER':
+      return { ...base, logEntries: buildLogEntries(phase) };
     case 'CODEX_VICTORY':
       return {
         ...base,
@@ -217,19 +193,6 @@ function resolveDemoHudTitle(phase: string): string {
     locationName: 'Sol',
     hopFromName: 'Sol',
     hopToName: 'Proxima',
-  });
-}
-
-/** Same help copy the app derives from engine state (see src/lib/helpText.ts). */
-function resolveDemoHelpText(phase: string): string {
-  return resolveHelpText({
-    gamePhase: phase as GamePhase,
-    currentLocationId: 'sol',
-    universeNodes: {},
-    activeRoute: [],
-    selectedBodyId: null,
-    scannedBodyIds: [],
-    miningElement: null,
   });
 }
 
@@ -294,7 +257,7 @@ function DemoShell({
     reset,
   };
 
-  const showStatusBar = phase !== 'INSTALL_GATE' && phase !== 'WELCOME_BRIEFING';
+  const showStatusBar = phase !== 'INSTALL_GATE';
 
   return (
     <Screen
@@ -303,12 +266,11 @@ function DemoShell({
       systemName="Sol"
       credits={credits}
       energy={energy}
-      regenLabel={resolveHudRegenLabel(phase)}
       tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
       activeTab={activeTab}
       onActiveTabChange={setActiveTab}
       actionDock={actionDock?.(api)}
-      helpText={resolveDemoHelpText(phase)}
+      nextStrip={{ title: 'Scan Cantor b', detail: 'New: Fe, Ni' }}
       drawerData={{
         nodes: undefined,
         edges: undefined,
@@ -344,46 +306,21 @@ type Story = StoryObj<typeof Screen>;
 // ── 13 stories ─────────────────────────────────────────────────────
 
 export const InstallGate: Story = {
-  name: '01 Install Gate',
+  name: '01 Mission Brief',
   parameters: {
     docs: {
       description: {
         story:
-          'Blocks non-standalone mobile Safari with Share -> Add to Home Screen instructions and How to Install Guide button.',
+          'First-launch mission brief: the 118-element premise, the three-step loop and the check-in rhythm, one Begin mission CTA, and a dismissible Add to Home Screen tip with a How? sheet.',
       },
     },
   },
   render: () => (
     <DemoShell
       phase="INSTALL_GATE"
-      actionDock={() => (
-        <InstallActionDock showWipFeatures onHowToInstall={() => {}} onDismiss={() => {}} />
-      )}
+      actionDock={() => <MissionBriefActionDock onBegin={() => {}} />}
     >
-      {() => <InstallScreen />}
-    </DemoShell>
-  ),
-};
-
-export const WelcomeBriefing: Story = {
-  name: '02 Welcome Briefing',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'Standalone session briefing with New Expedition (initializes Sol, 100 CR, 100/100 EN, 1.0 EN/min) and Resume Expedition (WelcomeBackModal + NewRunConfirmModal).',
-      },
-    },
-  },
-  render: () => (
-    <DemoShell phase="WELCOME_BRIEFING">
-      {(api) => (
-        <WelcomeScreen
-          hasExistingSave={api.discoveredElementIds.length > 5}
-          initialCredits={api.credits}
-          initialEnergy={api.energy}
-        />
-      )}
+      {() => <MissionBriefScreen />}
     </DemoShell>
   ),
 };
@@ -419,7 +356,6 @@ export const StarSystemHub: Story = {
       {() => (
         <StarSystemScreen
           systemName="Sol"
-          systemSafety="Safe"
           hasSpaceport={true}
           routeSummary={{
             legs: [
@@ -453,23 +389,24 @@ export const SpaceportWelcome: Story = {
     docs: {
       description: {
         story:
-          'Spaceport arrival screen: port heading and Launch Probe in the content, with the CTA stack (Enter Market as the single primary, Job Board, Open Star Map, Undock, Continue Route) pinned in the action dock — never inside the scrolling content.',
+          'Spaceport hub: ready deliveries on top, then a 2×2 grid of tiles (Market with its Codex count, Job Board with new jobs, Star Map, Probe Bay), with Undock (primary) and Continue Route pinned in the action dock.',
       },
     },
   },
   render: () => (
     <DemoShell
       phase="SPACEPORT_WELCOME"
-      actionDock={(_api) => (
-        <SpaceportWelcomeActionDock
+      actionDock={(_api) => <SpaceportWelcomeActionDock onUndock={() => {}} />}
+    >
+      {() => (
+        <SpaceportWelcomeScreen
+          systemName="Sol"
+          badges={{ codexCount: 112, newContractCount: 2 }}
           onEnterMarket={() => {}}
           onOpenJobBoard={() => {}}
           onOpenStarMap={() => {}}
-          onUndock={() => {}}
         />
       )}
-    >
-      {() => <SpaceportWelcomeScreen systemName="Sol" />}
     </DemoShell>
   ),
 };
@@ -486,10 +423,7 @@ export const SpaceportJobBoard: Story = {
   },
   render: () => {
     const world = createInitialGameState('sol-prime-001');
-    const listings = getAvailableContractsForPort(
-      { ...world, gamePhase: 'SPACEPORT_JOB_BOARD' },
-      'sol'
-    );
+    const listings = getAvailableContractsForPort(world, 'sol');
     return (
       <DemoShell
         phase="SPACEPORT_JOB_BOARD"
@@ -499,7 +433,7 @@ export const SpaceportJobBoard: Story = {
           <SpaceportJobBoardScreen
             systemName="Sol"
             credits={api.credits}
-            listings={listings}
+            cards={buildJobBoard({ ...world, gamePhase: 'SPACEPORT_JOB_BOARD' }, listings).cards}
             deliveries={[]}
             nameOf={(id) => world.universeNodes[id]?.name ?? id}
             onAccept={() => {}}
@@ -517,7 +451,7 @@ export const SpaceportMarket: Story = {
     docs: {
       description: {
         story:
-          'Static seeded bid/ask market as a list of TradeRows (symbol, name, rarity, bid, ask, Buy, Sell) with the Recon and Survey probes on top and a units-per-trade picker. Buy/Sell update Credits & Cargo immediately; Back to Spaceport sits in the action dock.',
+          'Static seeded bid/ask market: search, filter pills (All, In hold, ★ For Codex, Rare+) and a list of TradeRows with the Recon and Survey probes on top. Tapping a row opens the trade sheet; confirming updates Credits & Cargo immediately. Back to Spaceport sits in the action dock.',
       },
     },
   },
@@ -531,6 +465,7 @@ export const SpaceportMarket: Story = {
           credits={api.credits}
           cargoHold={api.cargoHold}
           market={getPortMarket('sol')}
+          discoveredElementIds={[1, 26]}
           probeTrade={{
             credits: api.credits,
             owned: { recon: 1, survey: 0 },
@@ -556,25 +491,33 @@ export const InTransit: Story = {
     docs: {
       description: {
         story:
-          'Full-viewport single-leg warp transit with live countdown, goal-gradient progress bar, queued remaining legs badge, Time-Skip/Accelerate clicker, and Emergency drop….',
+          'Full-viewport single-leg warp transit with an Arrives-in countdown with the arrival clock, a lane progress track, a While-you-wait list, and Tap to go faster.',
       },
     },
   },
   render: () => (
     <DemoShell
       phase="IN_TRANSIT"
-      actionDock={(_api) => (
-        <StarTravelActionDock fromName="Sol" onTimeSkip={() => {}} onCancelHop={() => {}} />
-      )}
+      actionDock={(_api) => <StarTravelActionDock onTimeSkip={() => {}} />}
     >
       {() => (
         <StarTravelScreen
           fromName="Sol"
           toName="Proxima"
-          legDurationSeconds={120}
           energyCost={7}
-          remainingSeconds={45}
           legsRemaining={1}
+          arrivesIn="0:45"
+          arrivalClock="7:42 PM"
+          progress={62}
+          waitCards={[
+            { id: 'job', title: 'Deliver: Amara Okafor', detail: 'Pays 480 CR on arrival' },
+            {
+              id: 'system',
+              title: 'Proxima Details',
+              detail: '3 planets · 1 moon',
+              chips: ['Iron', 'Neon'],
+            },
+          ]}
         />
       )}
     </DemoShell>
@@ -587,7 +530,7 @@ export const OrbitingBodyAndScanning: Story = {
     docs: {
       description: {
         story:
-          'Focused orbital view around a celestial body with Scan -> Accelerate Scan cadence clicker transitioning unscanned spectral hints to revealed Safe/Unsafe classification and minable elements.',
+          'Focused orbital view around a celestial body: the Scan offer starts the Orbital Planet Scanr, and winning it reveals the minable elements.',
       },
     },
   },
@@ -597,9 +540,8 @@ export const OrbitingBodyAndScanning: Story = {
       actionDock={(_api) => (
         <OrbitingActionDock
           isScanned={true}
-          scanRemainingSeconds={0}
-          scanComplete={true}
-          onTimeSkip={() => {}}
+          bodyName="Earth"
+          onScanBody={() => {}}
           onApproachLanding={() => {}}
           onBackToSystem={() => {}}
         />
@@ -608,54 +550,11 @@ export const OrbitingBodyAndScanning: Story = {
       {() => (
         <OrbitingScreen
           bodyName="Earth"
+          moonCount={1}
           isScanned={true}
-          safety="safe"
-          spectralHints={['H', 'He', 'C', 'N', 'O']}
           minableElements={['Fe', 'O', 'Si']
             .map((symbol) => ELEMENTS.find((el) => el.symbol === symbol))
             .filter((el): el is PeriodicElement => el !== undefined)}
-          scanProgress={100}
-          scanComplete={true}
-          scanRemainingSeconds={0}
-        />
-      )}
-    </DemoShell>
-  ),
-};
-
-export const LandingApproachAndHazard: Story = {
-  name: '08 Landing Approach & Hazard',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'Descent staging and active countdown with Safe vs Unsafe toggle, Land (cadence acceleration), Leave; completing landing on Unsafe routes to the standard docked Unsafe Recovery screen.',
-      },
-    },
-  },
-  render: () => (
-    <DemoShell
-      phase="LANDING_APPROACH"
-      actionDock={(_api) => (
-        <LandingApproachActionDock
-          landingDurationSeconds={20}
-          descentRemainingSeconds={10}
-          descentComplete={false}
-          safety="unsafe"
-          onTimeSkip={() => {}}
-          onBackToOrbit={() => {}}
-          onLeave={() => {}}
-        />
-      )}
-    >
-      {() => (
-        <LandingScreen
-          bodyName="Mars"
-          safety="unsafe"
-          landingDurationSeconds={20}
-          descentProgress={50}
-          descentComplete={false}
-          descentRemainingSeconds={10}
         />
       )}
     </DemoShell>
@@ -663,7 +562,7 @@ export const LandingApproachAndHazard: Story = {
 };
 
 export const LandedMining: Story = {
-  name: '09 Landed Mining',
+  name: '08 Landed Mining',
   parameters: {
     docs: {
       description: {
@@ -691,6 +590,7 @@ export const LandedMining: Story = {
           credits={api.credits}
           bodyName="Earth"
           cargo={Object.fromEntries(api.cargoHold.map((slot) => [slot.symbol, slot.quantity]))}
+          discoveredElementIds={api.discoveredElementIds}
           selectedElement={ELEMENTS.find((e) => e.symbol === 'Fe') ?? null}
           elements={ELEMENTS.slice(0, 5)}
           onSelectElement={() => {}}
@@ -706,15 +606,25 @@ export const PirateEncounter: Story = {
   parameters: {
     docs: {
       story:
-        'Standard docked mid-hop pirate ambush: TopHudBar, the tug-of-war evasion meter in the scrollable middle (pirates drain it, 0% = they win, 100% = you escape), and the Evasive Maneuvers! cadence clicker in the bottom action dock above the drawer tab bar.',
+        'Standard docked mid-hop pirate ambush: TopHudBar, the Signal Jammer in the scrollable middle (match the red carrier frequency and amplitude within ±10% in 10s), and the d100 skip in the bottom action dock above the drawer tab bar.',
     },
   },
   render: () => (
     <DemoShell
       phase="PIRATE_ENCOUNTER"
-      actionDock={() => <PirateScreenActionDock onEvasiveManeuvers={() => {}} />}
+      actionDock={() => <SIGNAL_JAMMER_UI.Dock onAcceptD100Roll={() => {}} onAbort={() => {}} />}
     >
-      {() => <PirateScreen evasionProgress={50} />}
+      {() => (
+        <PirateScreen
+          stakes="Lose 1 × Gold — half of your most valuable stack"
+          wave={{ frequencyHz: 3.2, amplitudePercent: 60 }}
+          tuning={{ frequencyHz: 2.9, amplitudePercent: 40, engaged: true }}
+          locks={{ frequency: true, amplitude: false }}
+          remainingSeconds={6.4}
+          onTune={() => {}}
+          onStep={() => () => {}}
+        />
+      )}
     </DemoShell>
   ),
 };
@@ -738,33 +648,10 @@ export const PirateLoss: Story = {
         <PirateLossScreen
           stolenCargo={[{ symbol: 'Au', name: 'Gold', quantity: 15 }]}
           hasEmptyHold={false}
-        />
-      )}
-    </DemoShell>
-  ),
-};
-
-export const UnsafeRecovery: Story = {
-  name: '12 Unsafe Recovery',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'Standard docked UNSAFE_RECOVERY screen: TopHudBar, hull-loss alert, wiped Cargo Hold summary, and preserved Credits & Codex readout in the scrollable middle; the primary Accept Tow to Spaceport CTA sits in the bottom action dock above the drawer tab bar (no modal).',
-      },
-    },
-  },
-  render: () => (
-    <DemoShell
-      phase="UNSAFE_RECOVERY"
-      actionDock={() => <UnsafeRecoveryScreenActionDock onAccept={() => {}} />}
-    >
-      {(api) => (
-        <UnsafeRecoveryScreen
-          credits={api.credits}
-          cargoHold={api.cargoHold}
-          discoveredCount={api.discoveredElementIds.length}
-          totalElements={ELEMENTS.length}
+          teaching={{
+            laneLine: 'Sol → Kolmogorov is now marked ☠ on your chart',
+            nextStep: { title: 'Arriving at Kolmogorov', detail: '2m left' },
+          }}
         />
       )}
     </DemoShell>
@@ -772,7 +659,7 @@ export const UnsafeRecovery: Story = {
 };
 
 export const CodexVictory: Story = {
-  name: '13 Codex Victory',
+  name: '12 Codex Victory',
   parameters: {
     docs: {
       description: {

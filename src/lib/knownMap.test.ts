@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { deepFreeze } from '@/test/deepFreeze';
-import { createInitialGameState, gameReducer } from '@/engine/gameStateMachine';
+import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import { buildKnownMapView, planEditModeTap } from './knownMap';
+import { gameReducer } from '@/game/gameReducer';
 
 const start = (): GameState =>
   deepFreeze({

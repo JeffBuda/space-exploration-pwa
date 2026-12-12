@@ -6,7 +6,8 @@
  */
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
-import { selectNodeInEditMode } from '@/engine/routeEngine';
+import { currentDestinationId, routeAnchorId, selectNodeInEditMode } from '@/engine/routeEngine';
+import { lookup } from '@/lib/records';
 import { getKnownUniverseSubgraph } from '@/engine/starMapDiscovery';
 
 type KnownMapSource = Pick<
@@ -68,8 +69,12 @@ export interface EditModeTapPlan {
  */
 export function planEditModeTap(state: GameState, nodeId: string): EditModeTapPlan {
   const { nodes, edges } = buildKnownMapView(state);
+  if (nodeId === currentDestinationId(state)) {
+    const name = lookup(nodes, nodeId)?.name ?? nodeId;
+    return { actions: [], error: `${name} is your destination and stays locked until you arrive.` };
+  }
   const result = selectNodeInEditMode({
-    currentLocationId: state.currentLocationId,
+    currentLocationId: routeAnchorId(state),
     activeRoute: state.activeRoute,
     tappedNodeId: nodeId,
     nodes,

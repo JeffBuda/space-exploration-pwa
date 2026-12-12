@@ -1,0 +1,53 @@
+import { test, expect, type Page } from '@playwright/test';
+import { seedGameRun } from './helpers/seedIndexedDb';
+import { hubSeed } from './helpers/phaseScenarios';
+
+/** Every game's Practice button in the Developer menu, by its title in the Debug tab. */
+const GAMES = ['Pirate Ambush', 'Mining Probe Lander', 'Soldiering'] as const;
+
+/** Each launch renders the whole App; a loaded runner needs more than the default 25 s. */
+test.setTimeout(60_000);
+
+async function openDeveloperMenu(page: Page, phone: boolean): Promise<void> {
+  if (phone) {
+    await page.getByRole('button', { name: 'More options' }).click();
+    await page.getByRole('button', { name: 'Developer' }).click();
+  } else {
+    await page.getByRole('tab', { name: 'Debug', exact: true }).click();
+  }
+}
+
+for (const [label, width, height, phone] of [
+  ['phone', 390, 844, true],
+  ['desktop', 1280, 800, false],
+] as const) {
+  test.describe(`Developer menu practice launch (${label})`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
+      await page.goto('/space-exploration-pwa/');
+    });
+
+    for (const game of GAMES) {
+      test(`${game} starts from its Practice button and shows the game's dock`, async ({
+        page,
+      }) => {
+        await openDeveloperMenu(page, phone);
+        const practice = page.getByRole('button', { name: `Practice ${game}` });
+        await practice.scrollIntoViewIfNeeded();
+        await practice.click();
+        await expect(page.getByRole('button', { name: /Roll d100 instead/ })).toBeVisible();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+      });
+    }
+  });
+}
+
+test('the Soldiering practice run on a phone is the game, not the menu', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
+  await page.goto('/space-exploration-pwa/');
+  await openDeveloperMenu(page, true);
+  await page.getByRole('button', { name: 'Practice Soldiering' }).click();
+  await expect(page.getByRole('button', { name: /^Gate G1:/ })).toBeVisible();
+});

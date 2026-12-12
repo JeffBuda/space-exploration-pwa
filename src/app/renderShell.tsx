@@ -1,8 +1,12 @@
+import { piratedLaneIds } from './laneIntelView';
+import { buildMapNodeTags } from './mapNodeView';
+import { buildLaneIntelViews } from './laneRiskView';
+import { canEngageWarp } from '@/engine/actionRules';
+import { buildRouteSheetView } from './routeSheetView';
 import type { GameState } from '@/engine/gameStateMachine';
-import { deriveActiveTransitVisual } from '@/engine/routeEngine';
+import { deriveActiveTransitVisual, routeAnchorId } from '@/engine/routeEngine';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
-import { resolveHudRegenLabel } from '@/lib/hudTitle';
 import { Screen } from '@/components/layout/Screen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { createLogNames } from '@/components/layout/drawer/logFormat';
@@ -10,6 +14,9 @@ import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
 import { resolveHudStats } from '@/lib/hudStats';
 import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
 import { type HubView } from '@/app/shellTypes';
+import { buildHintSources, buildWhereNext, hintedElementIds } from '@/app/codexView';
+import { minigameLogOf } from '@/game/minigamePresentation';
+import { minigameDebugProps } from '@/app/minigameDebug';
 import { buildLogEntries, cargoSlots, resolveShellHudTitle } from '@/app/viewModels';
 
 export function renderShell(
@@ -59,7 +66,6 @@ export function renderShell(
         systemName={view.node.name}
         credits={credits}
         energy={currentEnergy}
-        regenLabel={resolveHudRegenLabel(state.gamePhase)}
         hudStats={resolveHudStats(state, selectedBodyName)}
         tabs={['nav', 'cargo', 'chat', 'log', 'game', 'achievements', 'debug']}
         drawerState={view.drawer.state}
@@ -67,10 +73,11 @@ export function renderShell(
         activeTab={view.drawer.activeTab}
         onActiveTabChange={view.drawer.onActiveTabChange}
         actionDock={actionDock}
-        helpText={view.drawer.helpBar.text}
+        nextStrip={view.drawer.helpBar.nextStrip}
         helpAlert={view.drawer.helpBar.alert}
         drawerData={{
           currentLocationId,
+          routeAnchorId: routeAnchorId(state),
           activeRoute: [...activeRoute],
           currentEnergy,
           maxEnergy,
@@ -78,25 +85,37 @@ export function renderShell(
           // only knows the static starmap edges and renders 0 hops for generated routes.
           summary: view.summary,
           cargoHold: cargoSlots(cargo),
-          contracts: view.contracts.deliveries,
+          // The Job Board screen already lists them, so the Cargo tab omits the duplicate.
+          contracts:
+            state.gamePhase === 'SPACEPORT_JOB_BOARD' ? undefined : view.contracts.deliveries,
           systemNameOf: view.contracts.nameOf,
           contractAlerts: view.drawer.contractAlerts,
           onDismissContractAlert: view.drawer.onDismissContractAlert,
           unreadLogAlerts: view.drawer.unreadLogAlerts,
           discoveredElementIds,
+          hintedElementIds: hintedElementIds(state),
+          hintSources: buildHintSources(state),
+          whereNext: buildWhereNext(state),
+          onGoToDestination: view.onGoToDestination,
           chat: view.drawer.chat,
           // Log: state-transition entries from the live logStorage mirror (synchronous —
           // no IndexedDB await during render), worded with the run's system and body names.
           logEntries: buildLogEntries(
             debug?.getLogSnapshotSync().entries ?? [],
-            createLogNames(state.universeNodes, state.universeBodies)
+            createLogNames(state.universeNodes, state.universeBodies, minigameLogOf)
           ),
           game: gameTabProps,
           nodes: mapNodes,
           edges: mapEdges,
+          piratedEdgeIds: piratedLaneIds(state, mapEdges),
+          nodeTags: buildMapNodeTags(state, mapNodes),
+          laneIntel: buildLaneIntelViews(state, mapEdges),
+          routeSheet: buildRouteSheetView(state, view.summary),
           onEditModeNodeTap: view.onEditModeNodeTap,
           onRemoveStopAtIndex: view.onRemoveStopAtIndex,
           onClearRoute: view.onClearRoute,
+          onSaveCourse: view.onSaveCourse,
+          warpAvailable: canEngageWarp(state.gamePhase),
           routeError: view.routeError,
           onEngageWarp: view.onContinueRoute,
           isCurrentSystemScanned: view.isCurrentSystemScanned,
@@ -113,6 +132,7 @@ export function renderShell(
           onSetCredits: handleSetCredits,
           energy: currentEnergy,
           onSetEnergy: handleSetEnergy,
+          minigameDebug: minigameDebugProps(state, dispatch),
         }}
       >
         {children}

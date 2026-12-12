@@ -2,6 +2,7 @@ import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { cn } from '@/lib/utils';
 import type { AchievementsViewModel, AchievementViewItem } from '@/lib/achievements';
+import type { CodexHint, WhereNextView } from '@/lib/codexView';
 import { ElementCodex } from './ElementCodex';
 
 export type { AchievementsViewModel };
@@ -11,6 +12,10 @@ interface AchievementsTabProps {
   viewModel: AchievementsViewModel;
   /** Atomic numbers discovered so far, for the 118-element Periodic Table grid. */
   discoveredElementIds?: readonly number[];
+  hintedElementIds?: readonly number[];
+  hintSources?: Readonly<Record<number, CodexHint>>;
+  whereNext?: readonly WhereNextView[];
+  onGoToDestination?: (nodeId: string) => void;
 }
 
 function AchievementRow({ item, index }: { item: AchievementViewItem; index: number }) {
@@ -66,7 +71,14 @@ function AchievementRow({ item, index }: { item: AchievementViewItem; index: num
  * 118-element Periodic Table discovery grid, then all 13 milestones in ascending difficulty
  * order with status. The whole tab scrolls as one (no nested scroll area).
  */
-export function AchievementsTab({ viewModel, discoveredElementIds = [] }: AchievementsTabProps) {
+export function AchievementsTab({
+  viewModel,
+  discoveredElementIds = [],
+  hintedElementIds = [],
+  hintSources,
+  whereNext,
+  onGoToDestination,
+}: AchievementsTabProps) {
   const { items, unlockedCount, totalCount, nextGoal } = viewModel;
   const progressPercent = totalCount > 0 ? (unlockedCount / totalCount) * 100 : 0;
 
@@ -96,7 +108,13 @@ export function AchievementsTab({ viewModel, discoveredElementIds = [] }: Achiev
       </div>
 
       {/* Periodic Table discovery grid (formerly the Codex tab) */}
-      <ElementCodex discoveredElementIds={discoveredElementIds} />
+      <ElementCodex
+        discoveredElementIds={discoveredElementIds}
+        hintedElementIds={hintedElementIds}
+        hintSources={hintSources}
+        whereNext={whereNext}
+        onGoToDestination={onGoToDestination}
+      />
 
       {/* Ordered achievement list */}
       <div className="space-y-1.5">

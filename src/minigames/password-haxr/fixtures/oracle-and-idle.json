@@ -1,0 +1,331 @@
+{
+  "schema": "space-exploration-pwa/minigame-log/v1",
+  "exportedAt": "2026-12-08T14:32:00.000Z",
+  "build": {
+    "goldenHash": "ba9b3f6a"
+  },
+  "device": {
+    "userAgent": "synthetic fixture",
+    "viewport": [390, 844],
+    "dpr": 3,
+    "standalone": false,
+    "reducedMotion": false
+  },
+  "game": {
+    "id": "PASSWORD_HAXR",
+    "name": "Password Haxr",
+    "simRevision": 1
+  },
+  "tuning": {
+    "defaults": {
+      "timeLimitSeconds": 40
+    },
+    "overrides": {},
+    "tuned": false
+  },
+  "attempts": [
+    {
+      "at": "2026-12-08T14:32:00.000Z",
+      "key": "fixture::PASSWORD_HAXR::oracle::1",
+      "mode": "LIVE",
+      "params": {
+        "timeLimitSeconds": 40
+      },
+      "log": {
+        "steps": 67,
+        "events": [
+          {
+            "step": 0,
+            "input": [0]
+          },
+          {
+            "step": 1,
+            "input": [1]
+          },
+          {
+            "step": 2,
+            "input": [2]
+          },
+          {
+            "step": 3,
+            "input": [3]
+          },
+          {
+            "step": 4,
+            "input": [4]
+          },
+          {
+            "step": 5,
+            "input": [5]
+          },
+          {
+            "step": 6,
+            "input": [6]
+          },
+          {
+            "step": 7,
+            "input": [7]
+          },
+          {
+            "step": 8,
+            "input": [8]
+          },
+          {
+            "step": 9,
+            "input": [9]
+          },
+          {
+            "step": 10,
+            "input": [10]
+          },
+          {
+            "step": 11,
+            "input": [11]
+          },
+          {
+            "step": 12,
+            "input": [12]
+          },
+          {
+            "step": 13,
+            "input": [13]
+          },
+          {
+            "step": 14,
+            "input": [14]
+          },
+          {
+            "step": 15,
+            "input": [15]
+          },
+          {
+            "step": 16,
+            "input": [16]
+          },
+          {
+            "step": 17,
+            "input": [17]
+          },
+          {
+            "step": 18,
+            "input": [18]
+          },
+          {
+            "step": 19,
+            "input": [19]
+          },
+          {
+            "step": 20,
+            "input": [20]
+          },
+          {
+            "step": 21,
+            "input": [0]
+          },
+          {
+            "step": 22,
+            "input": [1]
+          },
+          {
+            "step": 23,
+            "input": [2]
+          },
+          {
+            "step": 24,
+            "input": [3]
+          },
+          {
+            "step": 25,
+            "input": [4]
+          },
+          {
+            "step": 26,
+            "input": [5]
+          },
+          {
+            "step": 27,
+            "input": [6]
+          },
+          {
+            "step": 28,
+            "input": [7]
+          },
+          {
+            "step": 29,
+            "input": [0]
+          },
+          {
+            "step": 30,
+            "input": [1]
+          },
+          {
+            "step": 31,
+            "input": [2]
+          },
+          {
+            "step": 32,
+            "input": [3]
+          },
+          {
+            "step": 33,
+            "input": [4]
+          },
+          {
+            "step": 34,
+            "input": [5]
+          },
+          {
+            "step": 35,
+            "input": [6]
+          },
+          {
+            "step": 36,
+            "input": [7]
+          },
+          {
+            "step": 37,
+            "input": [8]
+          },
+          {
+            "step": 38,
+            "input": [9]
+          },
+          {
+            "step": 39,
+            "input": [10]
+          },
+          {
+            "step": 40,
+            "input": [11]
+          },
+          {
+            "step": 41,
+            "input": [12]
+          },
+          {
+            "step": 42,
+            "input": [13]
+          },
+          {
+            "step": 43,
+            "input": [14]
+          },
+          {
+            "step": 44,
+            "input": [15]
+          },
+          {
+            "step": 45,
+            "input": [16]
+          },
+          {
+            "step": 46,
+            "input": [17]
+          },
+          {
+            "step": 47,
+            "input": [18]
+          },
+          {
+            "step": 48,
+            "input": [19]
+          },
+          {
+            "step": 49,
+            "input": [20]
+          },
+          {
+            "step": 50,
+            "input": [21]
+          },
+          {
+            "step": 51,
+            "input": [0]
+          },
+          {
+            "step": 52,
+            "input": [1]
+          },
+          {
+            "step": 53,
+            "input": [2]
+          },
+          {
+            "step": 54,
+            "input": [0]
+          },
+          {
+            "step": 55,
+            "input": [1]
+          },
+          {
+            "step": 56,
+            "input": [2]
+          },
+          {
+            "step": 57,
+            "input": [3]
+          },
+          {
+            "step": 58,
+            "input": [4]
+          },
+          {
+            "step": 59,
+            "input": [5]
+          },
+          {
+            "step": 60,
+            "input": [6]
+          },
+          {
+            "step": 61,
+            "input": [7]
+          },
+          {
+            "step": 62,
+            "input": [8]
+          },
+          {
+            "step": 63,
+            "input": [9]
+          },
+          {
+            "step": 64,
+            "input": [10]
+          },
+          {
+            "step": 65,
+            "input": [11]
+          },
+          {
+            "step": 66,
+            "input": [0]
+          }
+        ]
+      },
+      "steps": 67,
+      "verdict": {
+        "won": true,
+        "finalMode": "BREACHED"
+      }
+    },
+    {
+      "at": "2026-12-08T14:32:00.000Z",
+      "key": "fixture::PASSWORD_HAXR::idle::1",
+      "mode": "LIVE",
+      "params": {
+        "timeLimitSeconds": 40
+      },
+      "log": {
+        "steps": 3600,
+        "events": []
+      },
+      "steps": 2400,
+      "verdict": {
+        "won": false,
+        "finalMode": "EXPIRED"
+      }
+    }
+  ]
+}

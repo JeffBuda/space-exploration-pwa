@@ -6,7 +6,9 @@ import type { LogEntry as LogEntryRecord } from '@/lib/logStorage';
 import { type DrawerTabId } from '@/components/layout/Screen';
 import { formatContractExpiredEntries } from '@/components/layout/drawer/logFormat';
 import type { HelpBarAlert } from '@/components/elements/HelpBar';
-import { getAvailableContractsForPort, getContractRoutes } from '@/engine/contractEngine';
+import { getAvailableContractsForPort } from '@/engine/contractEngine';
+import { boardDestinations, buildActiveTray, buildContractCards } from '@/app/contractBoardView';
+import { tripTable } from '@/lib/contractTrip';
 import {
   buildDeliveryItems,
   formatExpiredContractMessage,
@@ -56,34 +58,78 @@ export function useContractsShell(
       }
     : undefined;
 
-  const jobIds = state.activeContracts.map((contract) => contract.id).join(',');
+  // Both memos read only these slices of state (`state` itself changes every tick), so they
+  // depend on the slices and pass just those to the engine/lib functions.
+  const {
+    gamePhase,
+    currentLocationId,
+    currentEnergy,
+    originalSeed,
+    universeNodes,
+    universeEdges,
+    revealedNodeIds,
+    scannedSystemIds,
+    probeChartedEdgeIds,
+    activeContracts,
+  } = state;
   const listings = useMemo(
     () =>
-      state.gamePhase === 'SPACEPORT_JOB_BOARD'
-        ? getAvailableContractsForPort(state, state.currentLocationId)
+      gamePhase === 'SPACEPORT_JOB_BOARD'
+        ? getAvailableContractsForPort(
+            {
+              originalSeed,
+              universeNodes,
+              universeEdges,
+              revealedNodeIds,
+              scannedSystemIds,
+              probeChartedEdgeIds,
+              activeContracts,
+            },
+            currentLocationId
+          )
         : [],
-    // The engine filter reads only these slices; `state` itself changes every tick.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
-      state.gamePhase,
-      state.currentLocationId,
-      state.revealedNodeIds,
-      state.scannedSystemIds,
-      state.probeChartedEdgeIds,
-      state.universeEdges,
-      jobIds,
+      gamePhase,
+      currentLocationId,
+      originalSeed,
+      universeNodes,
+      universeEdges,
+      revealedNodeIds,
+      scannedSystemIds,
+      probeChartedEdgeIds,
+      activeContracts,
     ]
   );
-  const routes = useMemo(
-    () => getContractRoutes(state, listings),
-    // Listings change exactly when the filter's slices do; `state` changes every tick.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [listings]
+  const destinationKey = boardDestinations(listings, state).join(',');
+  const trips = useMemo(
+    () =>
+      tripTable(
+        {
+          universeNodes,
+          universeEdges,
+          revealedNodeIds,
+          scannedSystemIds,
+          probeChartedEdgeIds,
+          currentLocationId,
+          currentEnergy,
+        },
+        destinationKey ? destinationKey.split(',') : []
+      ),
+    [
+      destinationKey,
+      currentLocationId,
+      currentEnergy,
+      universeNodes,
+      universeEdges,
+      revealedNodeIds,
+      scannedSystemIds,
+      probeChartedEdgeIds,
+    ]
   );
   const contracts: ContractsView = {
     nameOf,
-    listings,
-    routes,
+    cards: buildContractCards(state, listings, trips),
+    tray: buildActiveTray(state, trips),
     deliveries: buildDeliveryItems(state),
     onAccept: (contract) => dispatch({ type: 'ACCEPT_CONTRACT', payload: { contract } }),
     onComplete: (contractId) => dispatch({ type: 'COMPLETE_CONTRACT', payload: { contractId } }),

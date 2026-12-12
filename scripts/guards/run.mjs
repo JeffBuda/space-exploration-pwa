@@ -1,7 +1,9 @@
 #!/usr/bin/env node
+import { runDocPaths } from './docPaths.mjs';
 import { runCommentDensity } from './commentDensity.mjs';
-import { runHandoffLint } from './handoffLint.mjs';
-import { runOwnershipGate } from './ownershipGate.mjs';
+import { runMinigameScopeGuard } from './minigameScopeGuard.mjs';
+import { registryProblems } from '../minigameRegistry.mjs';
+import { resolveBaseRef } from '../baseRef.mjs';
 import { runRatchet } from './ratchet.mjs';
 import { runVisualContract } from './visualContract.mjs';
 import { git, report } from './shared.mjs';
@@ -18,13 +20,17 @@ if (process.argv.includes('--update-ratchet')) {
 }
 
 const branch = option('branch', git(['rev-parse', '--abbrev-ref', 'HEAD']));
-const base = option('base', 'origin/main');
+const base = option('base', resolveBaseRef());
 
 const results = [
   report('ratchet (suppressions and assertions never rise)', runRatchet()),
   report('comment policy (playkit and starbot)', runCommentDensity()),
-  report('handoff prompts', runHandoffLint()),
-  report(`ownership gate (${branch} vs ${base})`, runOwnershipGate({ branch, base })),
+  report('docs name paths that exist', runDocPaths()),
+  report(`game scope (${branch} vs ${base})`, runMinigameScopeGuard({ branch, base })),
+  report(
+    'minigame registry matches src/minigames (npm run minigames:sync)',
+    await registryProblems()
+  ),
   report('visual UX contract (CLAUDE.md)', runVisualContract()),
 ];
 

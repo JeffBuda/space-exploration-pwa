@@ -58,3 +58,12 @@ export interface RetiredProbeNotice {
   readonly lastSystemName: string;
   readonly reason: ProbeRetireReason;
 }
+
+/** A probe reaching a system at `atSeconds` into the advance, along the lane `edgeId`. */
+export interface ProbeArrival {
+  readonly atSeconds: number;
+  readonly probeIndex: number;
+  readonly tierId: ProbeTierId;
+  readonly nodeId: string;
+  readonly edgeId: string;
+}

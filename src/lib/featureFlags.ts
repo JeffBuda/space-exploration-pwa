@@ -29,7 +29,7 @@ export interface FeatureEntry {
 }
 
 export interface FeatureRegistry {
-  readonly screens: Readonly<Record<GamePhase | 'WELCOME_BRIEFING', FeatureEntry>>;
+  readonly screens: Readonly<Record<GamePhase, FeatureEntry>>;
   readonly drawerTabs: Readonly<Record<DrawerTabId, FeatureEntry>>;
   readonly controls: Readonly<Record<ControlId, FeatureEntry>>;
 }
@@ -43,30 +43,26 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     SPACEPORT_JOB_BOARD: { readiness: 'verified', label: 'Job Board' },
     IN_TRANSIT: { readiness: 'verified', label: 'In Transit' },
     ORBITING_BODY: { readiness: 'verified', label: 'Orbiting Body' },
-    LANDING_APPROACH: { readiness: 'verified', label: 'Landing Approach' },
-    UNSAFE_RECOVERY: { readiness: 'verified', label: 'Unsafe Recovery' },
+    MINIGAME: { readiness: 'verified', label: 'Minigame' },
     LANDED_MINING: { readiness: 'verified', label: 'Landed Mining' },
-    PIRATE_ENCOUNTER: { readiness: 'verified', label: 'Pirate Encounter' },
     PIRATE_LOSS: { readiness: 'verified', label: 'Pirate Loss' },
     CODEX_VICTORY: { readiness: 'verified', label: 'Codex Victory' },
-    // WELCOME_BRIEFING (WelcomeScreen.tsx) is a standalone screen that is not
-    // wired to gameReducer and not routed by App.tsx: hidden by default.
-    WELCOME_BRIEFING: { readiness: 'wip', label: 'Welcome Briefing (standalone)' },
   } as const,
   drawerTabs: {
-    nav: { readiness: 'verified', label: 'Nav' },
-    cargo: { readiness: 'verified', label: 'Cargo' },
+    nav: { readiness: 'verified', label: 'Map' },
+    cargo: { readiness: 'verified', label: 'Hold' },
     chat: { readiness: 'verified', label: 'StarBot' },
     log: { readiness: 'verified', label: 'Log' },
     game: { readiness: 'verified', label: 'Game' },
-    achievements: { readiness: 'verified', label: 'Goals' },
+    achievements: { readiness: 'verified', label: 'Missions' },
     debug: { readiness: 'verified', label: 'Debug' },
   } as const,
   controls: {
     // ── Verified: wired to a gameReducer dispatch or real local UI state ──
     'nav.remove-stop': { readiness: 'verified', label: 'Remove Route Stop' },
+    'nav.set-course': { readiness: 'verified', label: 'Set course' },
     'nav.clear-route': { readiness: 'verified', label: 'Clear Route' },
-    'nav.engage-warp': { readiness: 'verified', label: 'Engage warp' },
+    'nav.begin-transit': { readiness: 'verified', label: 'Begin Transit' },
     'nav.chart-frontier': { readiness: 'verified', label: 'Chart Sector Edge' },
     'star-system.enter-spaceport': { readiness: 'verified', label: 'Enter Spaceport' },
     'star-system.continue-route': { readiness: 'verified', label: 'Continue Route' },
@@ -83,33 +79,29 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'market.buy': { readiness: 'verified', label: 'Buy' },
     'market.sell': { readiness: 'verified', label: 'Sell' },
     'market.leave-market': { readiness: 'verified', label: 'Back to Spaceport' },
-    'orbiting.accelerate-scan': { readiness: 'verified', label: 'Accelerate Scan' },
+    'orbiting.scan-body': { readiness: 'verified', label: 'Scan' },
     'orbiting.approach-landing': { readiness: 'verified', label: 'Land' },
     'orbiting.back-to-system': { readiness: 'verified', label: 'Back to System' },
-    'landing.accelerate-descent': { readiness: 'verified', label: 'Land / Accelerate Descent' },
-    'landing.abort-descent': { readiness: 'verified', label: 'Abort Descent' },
-    'landing.leave-to-system': { readiness: 'verified', label: 'Leave to System' },
-    'recovery.accept-tow': { readiness: 'verified', label: 'Accept Tow to Spaceport' },
     'mining.select-element': { readiness: 'verified', label: 'Select Mining Element' },
     'mining.accelerate-extraction': { readiness: 'verified', label: 'Tap to accelerate' },
     'mining.take-off': { readiness: 'verified', label: 'Take Off / Leave Surface' },
     'transit.spool-drive': { readiness: 'verified', label: 'Spool Drive / Time-Skip' },
-    'transit.cancel-hop': { readiness: 'verified', label: 'Emergency drop…' },
-    'pirate.evasive-maneuvers': { readiness: 'verified', label: 'Evasive Maneuvers!' },
+    'pirate.jammer-tuning': { readiness: 'verified', label: 'Jammer frequency and amplitude' },
+    'pirate.d100-skip': { readiness: 'verified', label: 'Roll d100 instead' },
     'pirate-loss.continue-transit': { readiness: 'verified', label: 'Continue Transit' },
     'victory.endless-mode': { readiness: 'verified', label: 'Continue in Endless Play Mode' },
     'victory.new-run': { readiness: 'verified', label: 'Start New Run…' },
-    'install.later': { readiness: 'verified', label: 'Later (Dismiss Install Gate)' },
+    'install.begin-mission': { readiness: 'verified', label: 'Begin mission' },
+    'hud.more-menu': { readiness: 'verified', label: 'More options (Game, Developer)' },
     'game.export-save': { readiness: 'verified', label: 'Export Save' },
     'game.import-save': { readiness: 'verified', label: 'Import Save' },
     'game.new-run': { readiness: 'verified', label: 'New Run / Reset…' },
     'debug.show-wip-features': { readiness: 'verified', label: 'Show WIP Features' },
-    'game.show-help-bar': { readiness: 'verified', label: 'Show Help Bar' },
+    'game.show-help-bar': { readiness: 'verified', label: 'Show Next Step' },
     // ── Verified log controls: wired to the live logStorage ring buffer ──
     'log.copy-logs': { readiness: 'verified', label: 'Copy Logs' },
     // ── WIP: stubbed / no-op / placeholder — hidden unless showWipFeatures ──
     'victory.inspect-codex': { readiness: 'wip', label: 'Inspect Full Codex' },
-    'install.how-to-install': { readiness: 'wip', label: 'How to Install Guide' },
     'game.view-guide': { readiness: 'wip', label: 'View Game Guide' },
     'game.install-guide': { readiness: 'wip', label: 'iOS Install Guide' },
     'game.force-update': { readiness: 'wip', label: 'Force UI Update (Preserve Save)' },

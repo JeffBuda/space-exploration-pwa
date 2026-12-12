@@ -1,6 +1,7 @@
 /** Time-driven Log lines: read from the state diff and context snapshot of TICK-style entries. */
 import { formatProbeDiscovery, formatProbeNotice } from '@/lib/probeView';
 import type { RetiredProbeNotice } from '@/engine/probe.types';
+import { traitsOfPhaseId } from '@/engine/phaseTraits';
 import {
   addedIds,
   bodyName,
@@ -11,13 +12,8 @@ import {
   type ContractLike,
   type DescribedEntry,
 } from './logMessageParts';
+import { describeGameEntered, describeGameResumed } from './logMinigame';
 import type { LogNames, RawLogEntry } from './logTypes';
-
-const TRAVEL_ARRIVAL_PHASES: ReadonlySet<string> = new Set([
-  'IN_TRANSIT',
-  'PIRATE_ENCOUNTER',
-  'PIRATE_LOSS',
-]);
 
 function describeProbeMilestone(entry: RawLogEntry): DescribedEntry | null {
   const diff = entry.stateDiff;
@@ -27,6 +23,22 @@ function describeProbeMilestone(entry: RawLogEntry): DescribedEntry | null {
   const shipMoved = 'currentLocationId' in diff || entry.fromPhase !== entry.toPhase;
   const charted = addedIds(diff.revealedNodeIds).length;
   return charted > 0 && !shipMoved ? made('exploration', formatProbeDiscovery(charted)) : null;
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+}
+
+function describeLaneMarked(entry: RawLogEntry, names: LogNames): DescribedEntry | null {
+  // An ambush already has its own line (the phase change); this is for probe reports.
+  if (entry.fromPhase !== entry.toPhase) return null;
+  const diff = entry.stateDiff?.knownPirateEdgeIds;
+  const before = stringList(diff?.prev);
+  const marked = stringList(diff?.next).find((id) => !before.includes(id));
+  if (!marked) return null;
+  return made('pirates', `Pirates marked on lane ${names.lane(marked)}`);
 }
 
 function describeContractExpiry(entry: RawLogEntry, names: LogNames): DescribedEntry | null {
@@ -45,9 +57,19 @@ function describeArrival(entry: RawLogEntry, names: LogNames): DescribedEntry | 
   const { context, fromPhase, toPhase } = entry;
   if (!context || fromPhase === toPhase) return null;
   const intoSystem = toPhase === 'STAR_SYSTEM_HUB' || toPhase === 'SPACEPORT_WELCOME';
-  const byTravel = TRAVEL_ARRIVAL_PHASES.has(fromPhase) || toPhase === 'STAR_SYSTEM_HUB';
+  const byTravel =
+    traitsOfPhaseId(fromPhase)?.inTransitFamily === true || toPhase === 'STAR_SYSTEM_HUB';
   if (!intoSystem || !byTravel) return null;
   return made('travel', `Arrived at System ${names.system(context.locationId)}`);
+}
+
+/** A game began: from a body it is a landing run, from the lane an ambush. */
+function describeMinigameEntered(
+  entry: RawLogEntry,
+  names: LogNames,
+  dest: string
+): DescribedEntry {
+  return describeGameEntered(entry, names, dest) ?? made('system', 'A minigame began');
 }
 
 function describePhaseMilestone(entry: RawLogEntry, names: LogNames): DescribedEntry | null {
@@ -55,18 +77,14 @@ function describePhaseMilestone(entry: RawLogEntry, names: LogNames): DescribedE
   if (fromPhase === toPhase) return null;
   const dest = context?.hopToId ? names.system(context.hopToId) : 'its destination';
   switch (toPhase) {
-    case 'PIRATE_ENCOUNTER':
-      return made('pirates', `Pirates intercepted you on the way to ${dest}`);
+    case 'MINIGAME':
+      return describeMinigameEntered(entry, names, dest);
     case 'PIRATE_LOSS':
       return made('pirates', 'The pirates overpowered you');
     case 'IN_TRANSIT':
-      return fromPhase === 'PIRATE_ENCOUNTER'
-        ? made('pirates', `Evaded the pirates, resuming the hop to ${dest}`)
-        : null;
+      return fromPhase === 'MINIGAME' ? (describeGameResumed(entry, names, dest) ?? null) : null;
     case 'LANDED_MINING':
       return made('exploration', `Landed on ${bodyName(entry, names)}`);
-    case 'UNSAFE_RECOVERY':
-      return made('exploration', `Crash-landed on ${bodyName(entry, names)}`);
     default:
       return null;
   }
@@ -89,6 +107,7 @@ function describeMined(entry: RawLogEntry, names: LogNames): DescribedEntry | nu
 
 export function describeFromDiff(entry: RawLogEntry, names: LogNames): DescribedEntry | null {
   return (
+    describeLaneMarked(entry, names) ??
     describeProbeMilestone(entry) ??
     describeContractExpiry(entry, names) ??
     describeArrival(entry, names) ??

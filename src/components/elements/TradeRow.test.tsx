@@ -7,50 +7,53 @@ const BASE: TradeRowProps = {
   name: 'Iron',
   abbreviation: 'Fe',
   rarity: 'common',
+  owned: 3,
   bid: 10,
   ask: 15,
-  owned: 3,
-  buyQuantity: 2,
-  sellQuantity: 3,
-  canBuy: true,
-  canSell: true,
-  onBuy: vi.fn(),
-  onSell: vi.fn(),
+  onSelect: vi.fn(),
 };
 
 describe('TradeRow', () => {
-  it('puts abbreviation, name, rarity, bid, ask, Buy and Sell in one row', () => {
+  it('shows symbol, name, rarity, hold, ask and bid in one tap target', () => {
     render(<TradeRow {...BASE} />);
     const row = within(screen.getByTestId('trade-row-Fe'));
-    for (const text of ['Fe', 'Iron', 'common', 'Held 3', 'Bid 10 CR', 'Ask 15 CR']) {
+    for (const text of ['Fe', 'Iron', 'Held 3 · common', 'Ask 15 CR', 'Bid 10 CR']) {
       expect(row.getByText(text)).toBeInTheDocument();
     }
-    expect(row.getByRole('button', { name: 'Buy 2 Iron @ 15 CR' })).toHaveTextContent('Buy 2');
-    expect(row.getByRole('button', { name: 'Sell 3 Iron @ 10 CR' })).toHaveTextContent('Sell 3');
+    expect(screen.getByRole('button', { name: /^Trade Iron, common, held 3, ask 15 CR/ })).toBe(
+      screen.getByTestId('trade-row-Fe')
+    );
   });
 
-  it('fires Buy and Sell, and respects disabled states', async () => {
-    const onBuy = vi.fn();
-    const onSell = vi.fn();
-    const { rerender } = render(<TradeRow {...BASE} onBuy={onBuy} onSell={onSell} />);
-    await userEvent.click(screen.getByRole('button', { name: /^Buy/ }));
-    await userEvent.click(screen.getByRole('button', { name: /^Sell/ }));
-    expect(onBuy).toHaveBeenCalledTimes(1);
-    expect(onSell).toHaveBeenCalledTimes(1);
-    rerender(<TradeRow {...BASE} canBuy={false} canSell={false} />);
-    expect(screen.getByRole('button', { name: /^Buy/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /^Sell/ })).toBeDisabled();
+  it('calls onSelect when tapped', async () => {
+    const onSelect = vi.fn();
+    render(<TradeRow {...BASE} onSelect={onSelect} />);
+    await userEvent.click(screen.getByTestId('trade-row-Fe'));
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
-  it('shows a dash for a missing bid and drops the count from a zero-unit button', () => {
-    render(<TradeRow {...BASE} bid={null} buyQuantity={0} sellQuantity={0} rarity="probe" />);
+  it('shows a dash for a missing bid', () => {
+    render(<TradeRow {...BASE} bid={null} rarity="probe" />);
     expect(screen.getByText('Bid —')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Buy/ })).toHaveTextContent(/^Buy$/);
-    expect(screen.getByRole('button', { name: /^Sell/ })).toHaveTextContent(/^Sell$/);
+  });
+
+  it('flags ★ New and contract needs, and tints a cheap ask', () => {
+    render(<TradeRow {...BASE} isNew neededForContract askVsAveragePct={25} cheap />);
+    expect(screen.getByText('★ New')).toBeInTheDocument();
+    expect(screen.getByText('Contract')).toBeInTheDocument();
+    expect(screen.getByText('+25% vs avg').className).toContain('text-success');
+  });
+
+  it('leaves out the flags and the percentage by default, and keeps a plain tone when not cheap', () => {
+    const { rerender } = render(<TradeRow {...BASE} />);
+    expect(screen.queryByText('★ New')).not.toBeInTheDocument();
+    expect(screen.queryByText(/vs avg/)).not.toBeInTheDocument();
+    rerender(<TradeRow {...BASE} askVsAveragePct={-5} />);
+    expect(screen.getByText('-5% vs avg').className).not.toContain('text-success');
   });
 
   it('falls back to a neutral rarity tone for an unknown label', () => {
     render(<TradeRow {...BASE} rarity="mythic" />);
-    expect(screen.getByText('mythic').parentElement?.className).toContain('bg-muted');
+    expect(screen.getByText('Fe').parentElement?.className).toContain('bg-muted');
   });
 });

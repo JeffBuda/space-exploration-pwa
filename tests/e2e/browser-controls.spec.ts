@@ -19,9 +19,12 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { pressDrawerTab } from './helpers/drawer';
+import { openHudMenuPanel, pressDrawerTab } from './helpers/drawer';
 import type { GameState } from '../../src/lib/universe';
 import {
+  JAMMER_RUN,
+  LANDER_RUN,
+  holdMinigameClock,
   N1,
   N2,
   PHASE_SCENARIOS,
@@ -76,31 +79,33 @@ test.describe('Action dock layout (iOS portrait 390x844)', () => {
   const cases: readonly { name: string; state: GameState; cta: string | RegExp }[] = [
     { name: 'STAR_SYSTEM_HUB', state: hubSeed, cta: /Spaceport/ },
     {
-      name: 'UNSAFE_RECOVERY',
+      name: 'MINIGAME (landing)',
       state: {
         ...hubSeed,
-        gamePhase: 'UNSAFE_RECOVERY',
+        gamePhase: 'MINIGAME',
         currentLocationId: UNSAFE.systemId,
         selectedBodyId: UNSAFE.body.id,
         scannedBodyIds: [UNSAFE.body.id],
+        minigames: LANDER_RUN,
       },
-      cta: 'Accept Tow to Spaceport',
+      cta: /Roll d100 instead/,
     },
     {
-      name: 'PIRATE_ENCOUNTER',
+      name: 'MINIGAME',
       state: {
         ...hubSeed,
-        gamePhase: 'PIRATE_ENCOUNTER',
-        evasionProgress: 90, // near-full so geometry checks outlast the pirates draining it
+        gamePhase: 'MINIGAME',
+        minigames: JAMMER_RUN,
         activeHop: { fromNodeId: N1, toNodeId: N2, remainingSeconds: 300, energyCost: 72 },
       },
-      cta: 'Evasive Maneuvers!',
+      cta: /Roll d100 instead/,
     },
   ];
 
   for (const { name, state, cta } of cases) {
     test(`${name} — CTA is docked above the drawer with a 48x44 touch target`, async ({ page }) => {
       const errors = attachErrorTracking(page);
+      await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
       await expectDockedActionButton(page, name, cta);
       expectQuiet(errors, name);
@@ -114,7 +119,7 @@ test.describe('Browser-only Game/Nav controls', () => {
   }) => {
     const errors = attachErrorTracking(page);
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Game');
+    await openHudMenuPanel(page, 'Game');
 
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export Save', exact: true }).click();
@@ -208,6 +213,7 @@ test.describe('Layout & touch geometry contracts (iOS portrait 390x844)', () => 
   for (const { name, state, dock } of PHASE_SCENARIOS) {
     test(`${name} — no overflow, dock above drawer, every control >= 44x44`, async ({ page }) => {
       const errors = attachErrorTracking(page);
+      await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
       await expectLayoutContracts(page, name, dock);
       expectQuiet(errors, name);
@@ -217,8 +223,8 @@ test.describe('Layout & touch geometry contracts (iOS portrait 390x844)', () => 
   test('Star Map renders a >= 300x300 SVG in the expanded Nav drawer', async ({ page }) => {
     const errors = attachErrorTracking(page);
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Nav');
-    const svg = page.getByTestId('star-map-canvas').locator('svg').first();
+    await pressDrawerTab(page, 'Map');
+    const svg = page.getByTestId('star-map-viewport').locator('svg').first();
     await expect(svg).toBeVisible();
     const box = await svg.boundingBox();
     if (!box) throw new Error('Star Map <svg> has no bounding box');
@@ -241,10 +247,12 @@ test.describe('Semantic accessibility & runtime cleanliness', () => {
     expectQuiet(errors, 'dock ARIA');
   });
 
-  test('Debug tab: Show WIP Features is a switch that toggles aria-checked', async ({ page }) => {
+  test('Developer menu: Show WIP Features is a switch that toggles aria-checked', async ({
+    page,
+  }) => {
     const errors = attachErrorTracking(page);
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Debug');
+    await openHudMenuPanel(page, 'Developer');
 
     const wip = page.getByRole('switch', { name: 'Show WIP Features' });
     await expect(wip).not.toBeChecked();
@@ -288,23 +296,16 @@ test.describe('Semantic accessibility & runtime cleanliness', () => {
 // ── Regressions for manually-reported gameplay bugs (real engine + real rAF clock) ──
 
 test.describe('Regression: landing, mining and hub navigation', () => {
-  test('Landing: the descent readout counts down on its own and Land / Accelerate speeds it up', async ({
+  test('Landing: Land starts the probe lander at once, with no descent countdown', async ({
     page,
   }) => {
     await seedGameRun(page, {
-      state: baseSeed({ gamePhase: 'LANDING_APPROACH', descentRemainingSeconds: 40, ...bodyFocus }),
+      state: baseSeed({ gamePhase: 'ORBITING_BODY', ...bodyFocus }),
       lastTimestampMs: Date.now(),
     });
-    const readout = page.getByText(/Time to landing: \d+s/);
-    const seconds = async () => Number(/(\d+)s/.exec((await readout.textContent()) ?? '')?.[1]);
-    await expect(readout).toBeVisible();
-    const start = await seconds();
-    await expect.poll(seconds, { message: 'timer must tick without input' }).toBeLessThan(start);
-    const beforeTap = await seconds();
-    for (let i = 0; i < 6; i++) {
-      await page.getByRole('button', { name: 'Land / Accelerate Descent' }).click();
-    }
-    await expect.poll(seconds).toBeLessThan(beforeTap - 3);
+    await expect(page.getByText(/Time to landing/)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Land', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Start Landing' })).toBeVisible();
   });
 
   test('Mining: touchdown with no element chosen still extracts; Accelerate is the live primary CTA', async ({
@@ -323,8 +324,8 @@ test.describe('Regression: landing, mining and hub navigation', () => {
     expect(a?.x ?? 0, 'Accelerate sits right of Take Off (primary bottom-right)').toBeGreaterThan(
       t?.x ?? 0
     );
-    const percent = async () =>
-      Number(/Cycle\s*(\d+)%/.exec(await page.getByTestId('screen-main').innerText())?.[1]);
+    const ring = page.getByRole('progressbar', { name: 'Extraction cycle' });
+    const percent = async () => Number(await ring.getAttribute('aria-valuenow'));
     await expect
       .poll(percent, {
         message: 'cycle must fill without any tap',
@@ -332,13 +333,13 @@ test.describe('Regression: landing, mining and hub navigation', () => {
       .toBeGreaterThan(0);
   });
 
-  test('Star System Hub: Open Star Chart slides the Nav tab over the screen', async ({ page }) => {
+  test('Star System Hub: Open Star Chart slides the Map tab over the screen', async ({ page }) => {
     await seedGameRun(page, {
       state: baseSeed({ gamePhase: 'STAR_SYSTEM_HUB' }),
       lastTimestampMs: Date.now(),
     });
     await page.getByRole('button', { name: 'Open Star Chart' }).click();
     await expect(page.getByTestId('star-map-canvas')).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Nav', selected: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Map', selected: true })).toBeVisible();
   });
 });

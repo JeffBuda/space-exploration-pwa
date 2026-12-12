@@ -7,6 +7,7 @@ import { lookup } from '@/lib/records';
 import { formatProbeLaunch, formatProbePurchase } from '@/lib/probeView';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import { describeFromDiff } from './logDiffMessages';
+import { describeGameAssist, describeGameResult } from './logMinigame';
 import {
   bodyName,
   cargoDeltas,
@@ -30,7 +31,6 @@ type Payload = Record<string, unknown>;
 const NOISE_ACTIONS: ReadonlySet<string> = new Set([
   'TICK',
   'TIME_SKIP_CLICK',
-  'EVASIVE_MANEUVERS',
   'TOGGLE_SYSTEM_MENU',
   'TOGGLE_DEBUG_CONSOLE',
   'PLOT_ROUTE_NODE',
@@ -91,6 +91,14 @@ function describePirateLoss(entry: RawLogEntry): DescribedEntry {
   return made('pirates', `Pirates damaged the thrusters (−${energy} EN)`);
 }
 
+function describeGameResultEntry(entry: RawLogEntry, _p: unknown, names: LogNames): DescribedEntry {
+  return describeGameResult(entry, names) ?? made('system', 'A minigame ended');
+}
+
+function describeD100Roll(entry: RawLogEntry, _p: unknown, names: LogNames): DescribedEntry {
+  return describeGameAssist(entry, names) ?? made('system', 'Rolled the d100');
+}
+
 const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
   EXECUTE_TRADE: describeTrade,
   ENGAGE_WARP: describeWarp,
@@ -98,7 +106,8 @@ const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
   COMPLETE_CONTRACT: describeCompleteContract,
   ACKNOWLEDGE_PIRATE_LOSS: describePirateLoss,
   PIRATE_BREACH: () => made('pirates', 'Pirates breached the hold'),
-  CANCEL_HOP: (e, _p, n) => made('travel', `Emergency drop: back at ${place(e, n)}`),
+  MINIGAME_SUBMIT: describeGameResultEntry,
+  MINIGAME_ASSIST: describeD100Roll,
   ENTER_SPACEPORT: (e, _p, n) => made('travel', `Docked at ${place(e, n)} spaceport`),
   UNDOCK_TO_ORBIT: (e, _p, n) => made('travel', `Undocked from ${place(e, n)} spaceport`),
   ENTER_MARKET: (e, _p, n) => made('trade', `Entered the ${place(e, n)} market`),
@@ -111,11 +120,9 @@ const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
       `Entered orbit of ${n.body(firstNonEmpty(str(p.bodyId), e.context?.selectedBodyId))}`
     ),
   START_OR_ADVANCE_SCAN: (_e, p, n) => made('exploration', `Scanning ${n.body(str(p.bodyId))}`),
-  APPROACH_LANDING: (e, _p, n) => made('exploration', `Began descent to ${bodyName(e, n)}`),
-  ABORT_LANDING: (e, _p, n) => made('exploration', `Aborted descent to ${bodyName(e, n)}`),
+  APPROACH_LANDING: (e, _p, n) => made('exploration', `Began landing on ${bodyName(e, n)}`),
+  ABORT_LANDING: (e, _p, n) => made('exploration', `Aborted landing on ${bodyName(e, n)}`),
   TAKE_OFF: (e, _p, n) => made('exploration', `Took off from ${bodyName(e, n)}`),
-  ACCEPT_TOW_RECOVERY: (e, _p, n) =>
-    made('exploration', `Hull towed to safety near ${bodyName(e, n)}`),
   SELECT_MINING_ELEMENT: (_e, p) =>
     made('mining', `Switched mining to ${elementLabel(str(p.elementSymbol))}`),
   ADVANCE_MINING: (_e, p) =>
@@ -127,6 +134,7 @@ const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
   LAUNCH_PROBE: (_e, p) =>
     made('exploration', formatProbeLaunch(p.tierId as ProbeTierId, p.direction as ProbeDirection)),
   DISMISS_PROBE_NOTICE: () => made('exploration', 'Dismissed probe report'),
+  ACK_DISCOVERY: () => made('exploration', 'Closed the discovery card'),
   RESET_NEW_RUN: () => made('system', 'New run started'),
   CONTINUE_ENDLESS_MODE: () => made('system', 'Continued in Endless Mode'),
 };

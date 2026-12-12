@@ -1,0 +1,67 @@
+{
+  "schema": "space-exploration-pwa/minigame-log/v1",
+  "exportedAt": "2026-12-08T14:32:00.000Z",
+  "build": {
+    "goldenHash": "114db308"
+  },
+  "device": {
+    "userAgent": "synthetic fixture",
+    "viewport": [390, 844],
+    "dpr": 3,
+    "standalone": false,
+    "reducedMotion": false
+  },
+  "game": {
+    "id": "SIGNAL_JAMMER",
+    "name": "Pirate Ambush",
+    "simRevision": 2
+  },
+  "tuning": {
+    "defaults": {
+      "tolerancePercent": 10
+    },
+    "overrides": {},
+    "tuned": false
+  },
+  "attempts": [
+    {
+      "at": "2026-12-08T14:32:00.000Z",
+      "key": "fixture::SIGNAL_JAMMER::oracle::1",
+      "mode": "LIVE",
+      "params": {
+        "tolerancePercent": 10
+      },
+      "log": {
+        "steps": 1,
+        "events": [
+          {
+            "step": 0,
+            "input": [53, 66]
+          }
+        ]
+      },
+      "steps": 1,
+      "verdict": {
+        "won": true,
+        "finalMode": "JAMMED"
+      }
+    },
+    {
+      "at": "2026-12-08T14:32:00.000Z",
+      "key": "fixture::SIGNAL_JAMMER::idle::1",
+      "mode": "LIVE",
+      "params": {
+        "tolerancePercent": 10
+      },
+      "log": {
+        "steps": 600,
+        "events": []
+      },
+      "steps": 600,
+      "verdict": {
+        "won": false,
+        "finalMode": "TIMED_OUT"
+      }
+    }
+  ]
+}

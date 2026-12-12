@@ -4,15 +4,18 @@
  * is also run through the real reducer to prove it does what its summary says.
  */
 import { describe, it, expect } from 'vitest';
+import { SAVED_COURSE_SLOT_ID } from '@/engine/constants';
+import { miningCycleSeconds } from '@/engine/mining';
+import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { deepFreeze } from '@/test/deepFreeze';
+import { MINIGAME_DEFS } from '@/minigames';
 import { getPortMarket } from '@/lib/market';
 import { applyActions } from './copilotPlanSupport';
 import { copilotLogFileName } from './copilotInfoPlanner';
 import { planCopilotCommand } from './copilotPlanner';
 import {
-  copilotFallbackText,
   parseConfirmation,
   parseCopilotCommand,
   type ParsedCopilotProposal,
@@ -67,12 +70,6 @@ describe('noise stripping', () => {
     expect(parseCopilotCommand('hello there, nice weather', state)).toBeNull();
     expect(parseCopilotCommand('', state)).toBeNull();
     expect(parseCopilotCommand('thanks!!!', state)).toBeNull();
-  });
-
-  it('fallback text lists example commands', () => {
-    const text = copilotFallbackText();
-    expect(text).toContain('select <system>');
-    expect(text).toContain('export --file');
   });
 });
 
@@ -143,6 +140,8 @@ describe('fuzzy matching is scoped to what the player may know', () => {
     expect(away.rejection).toBe('Luna is in Sol, not here. Plot a route there first.');
   });
 
+  const LANDED_SOL = buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });
+
   it('matches elements by symbol, name, prefix and typo', () => {
     expect(parse('mine Fe').command).toEqual({ kind: 'mine', symbol: 'Fe' });
     expect(parse('mine iron').command).toEqual({ kind: 'mine', symbol: 'Fe' });
@@ -154,7 +153,32 @@ describe('fuzzy matching is scoped to what the player may know', () => {
   it('reports ambiguous and unknown elements', () => {
     expect(parse('mine cal').rejection).toContain('matches several elements');
     expect(parse('mine unobtainium').rejection).toContain("couldn't find an element matching");
-    expect(parse('mine').rejection).toContain('Which element?');
+    expect(parse('mine').rejection).toBe(
+      'Mining needs a landing on a safe body. You are on the Star System Hub screen.'
+    );
+  });
+
+  it('reads "start mining" and "mining" as the mining verb', () => {
+    expect(parse('start mining iron', LANDED_SOL).command).toEqual({
+      kind: 'mine',
+      symbol: 'Fe',
+    });
+    expect(parse('mining carbon', LANDED_SOL).command).toEqual({
+      kind: 'mine',
+      symbol: 'C',
+    });
+  });
+
+  it('offers the local minable elements when a landed ship says "mine" alone', () => {
+    const asked = parse('mine', LANDED_SOL);
+    expect(asked.command).toBeNull();
+    expect(asked.rejection).toBe(
+      'Which element would you like to mine? You can mine here: Iron (Fe), Carbon (C).'
+    );
+    expect(asked.options.map((option) => [option.id, option.rewrite])).toEqual([
+      ['Fe', 'mine Iron'],
+      ['C', 'mine Carbon'],
+    ]);
   });
 });
 
@@ -216,15 +240,21 @@ describe('route commands', () => {
     );
   });
 
-  it('locks route planning during transit and other committed screens', () => {
+  it('locks route planning on committed screens such as the pirate loss', () => {
+    const loss = buildCopilotState({ gamePhase: 'PIRATE_LOSS' });
+    expect(parse('select tesla', loss).rejection).toContain(
+      'Route planning is locked on the Pirate Loss screen'
+    );
+    expect(parse('clear route', loss).rejection).toContain('locked');
+    expect(parse('save route', loss).rejection).toContain('locked');
+    expect(parse('undo', loss).rejection).toContain('locked');
+  });
+
+  it('keeps planning stops while underway; the leg in flight is not a planned stop', () => {
     const hop = { fromNodeId: 'sol', toNodeId: 'kepler-186', remainingSeconds: 60, energyCost: 3 };
     const transit = buildCopilotState({ gamePhase: 'IN_TRANSIT', activeHop: hop });
-    expect(parse('select tesla', transit).rejection).toContain(
-      'Route planning is locked on the In Transit screen'
-    );
-    expect(parse('clear route', transit).rejection).toContain('locked');
-    expect(parse('save route', transit).rejection).toContain('locked');
-    expect(parse('undo', transit).rejection).toContain('locked');
+    expect(parse('clear route', transit).rejection ?? '').not.toContain('locked');
+    expect(parse('select tesla', transit).rejection ?? '').not.toContain('locked');
   });
 
   it('deselects a stop and severs every later stop', () => {
@@ -251,11 +281,11 @@ describe('route commands', () => {
     expect(parse('undo').rejection).toBe('Your route is empty.');
   });
 
-  it('saves the route to a slot, and refuses when there is nothing to save', () => {
+  it('saves the route as the saved course, and refuses when there is nothing to save', () => {
     const state = buildCopilotState({ activeRoute: ['kepler-186'] });
     const { plan, next } = run('save my route', state);
-    expect(plan.actions).toEqual([{ type: 'SAVE_ROUTE_SLOT', payload: { slotId: 'copilot' } }]);
-    expect(next.routeSlots.copilot).toEqual(['kepler-186']);
+    expect(plan.actions).toEqual([{ type: 'SAVE_ROUTE_SLOT' }]);
+    expect(next.routeSlots[SAVED_COURSE_SLOT_ID]).toEqual(['kepler-186']);
     expect(plan.reply.viewOnMap).toBe(true);
     expect(parse('save route').rejection).toContain('Nothing to save');
   });
@@ -278,7 +308,9 @@ describe('route commands', () => {
       { label: 'Safety', value: 'Unsafe' },
       { label: 'Spaceport', value: 'No' },
       { label: 'Frontier', value: 'Yes (unscanned)' },
-      { label: 'Bodies', value: '2' },
+      { label: 'Stars', value: '1' },
+      { label: 'Bodies', value: '0' },
+      { label: 'Minerals (scanned)', value: 'None scanned yet' },
       { label: 'Spectral hints', value: 'Fe, C' },
       { label: 'From here', value: '2 hops, 7 EN · 7.0 LY' },
     ]);
@@ -343,7 +375,7 @@ describe('read-only commands', () => {
     expect(goals).toContain('Next goal:');
     const help = run('help').plan.reply.text;
     expect(help).toContain('• select <system>');
-    expect(help).toContain('I always ask before acting.');
+    expect(help).toContain('I ask "Proceed?" before bigger orders');
   });
 
   it('goals reports completion once every milestone is unlocked', () => {
@@ -374,6 +406,18 @@ describe('transcript export commands', () => {
     expect(run('save').plan.effect).toBe('download_transcript');
     expect(run('export --file').plan.reply.text).toBe('Downloading copilot-log-copilot-test.txt.');
     expect(run('export').plan.actions).toEqual([]);
+  });
+
+  it.each([
+    'Copy this chat.',
+    'Copy the chat log.',
+    'Copy our conversation.',
+    'Export this transcript.',
+  ])('"%s" parses as a transcript copy with no premature success claim', (text) => {
+    const { plan } = run(text);
+    expect(plan.effect).toBe('copy_transcript');
+    expect(plan.actions).toEqual([]);
+    expect(plan.reply.text).not.toContain('copied');
   });
 
   it('keeps the log file name filesystem-safe', () => {
@@ -407,20 +451,21 @@ describe('phase-guarded flight commands', () => {
     );
   });
 
-  it('abort drops out of warp or aborts a descent, and is refused elsewhere', () => {
-    const transit = buildCopilotState({ gamePhase: 'IN_TRANSIT', activeHop: hop });
-    const drop = run('abort', transit);
-    expect(drop.proposal.summary).toContain('Emergency drop back to Sol');
-    expect(drop.next.gamePhase).toBe('STAR_SYSTEM_HUB');
-    const landing = buildCopilotState({
-      gamePhase: 'LANDING_APPROACH',
+  it('abort aborts a landing run, and is refused elsewhere, including mid-warp', () => {
+    const orbiting = buildCopilotState({
+      gamePhase: 'ORBITING_BODY',
       selectedBodyId: 'sol-earth',
+      scannedBodyIds: ['sol-earth'],
     });
-    expect(run('abort', landing).next.gamePhase).toBe('ORBITING_BODY');
+    const flying = run('land', orbiting).next;
+    expect(flying.gamePhase).toBe('MINIGAME');
+    expect(run('abort', flying).next.gamePhase).toBe('ORBITING_BODY');
     expect(parse('abort').rejection).toContain('Nothing to abort');
+    const transit = buildCopilotState({ gamePhase: 'IN_TRANSIT', activeHop: hop });
+    expect(parse('abort', transit).rejection).toContain('Nothing to abort');
   });
 
-  it('scan: system scan when in a system, accelerate when orbiting', () => {
+  it('scan: system scan when in a system, starts the scan minigame when orbiting', () => {
     const unscanned = buildCopilotState({ scannedSystemIds: [] });
     const scan = run('scan', unscanned);
     expect(scan.proposal.summary).toBe('Scan Sol (5 EN) to chart nearby hyperlanes');
@@ -432,15 +477,16 @@ describe('phase-guarded flight commands', () => {
     const orbiting = buildCopilotState({
       gamePhase: 'ORBITING_BODY',
       selectedBodyId: 'sol-earth',
-      scanRemainingSeconds: 30,
     });
-    const accelerate = run('scan', orbiting);
-    expect(accelerate.plan.actions).toEqual([
-      { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } },
+    const started = run('scan', orbiting);
+    expect(started.plan.actions).toEqual([
+      { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'sol-earth' } },
     ]);
-    expect(accelerate.next.scanRemainingSeconds).toBeLessThan(30);
+    expect(started.next.gamePhase).toBe('MINIGAME');
+    expect(started.next.minigames.active?.kind).toBe('ORBITAL_PLANET_SCANR');
+    expect(started.next.scannedBodyIds).not.toContain('sol-earth');
     const done = buildCopilotState({ ...orbiting, scannedBodyIds: ['sol-earth'] });
-    expect(parse('scan', done).rejection).toBe('The orbital scan is already complete.');
+    expect(parse('scan', done).rejection).toBe('Earth is already scanned.');
     expect(parse('scan', buildCopilotState(mining)).rejection).toContain('Scanning is available');
   });
 
@@ -459,7 +505,7 @@ describe('phase-guarded flight commands', () => {
       'Finish the orbital scan first — say "scan".'
     );
     const scanned = buildCopilotState({ ...orbiting, scannedBodyIds: ['sol-earth'] });
-    expect(run('land', scanned).next.gamePhase).toBe('LANDING_APPROACH');
+    expect(run('land', scanned).next.gamePhase).toBe('MINIGAME');
     expect(run('land', scanned).proposal.summary).toBe('Begin landing on Earth');
     const state = buildCopilotState({ ...orbiting, scannedBodyIds: ['sol-earth'] });
     const unsafe = {
@@ -469,12 +515,8 @@ describe('phase-guarded flight commands', () => {
       },
     };
     expect(parse('land', unsafe).summary).toContain('WARNING: unsafe surface');
-    const descending = buildCopilotState({
-      gamePhase: 'LANDING_APPROACH',
-      selectedBodyId: 'sol-earth',
-      descentRemainingSeconds: 20,
-    });
-    expect(run('land', descending).next.descentRemainingSeconds).toBeLessThan(20);
+    const flying = run('land', scanned).next;
+    expect(parse('land', flying).rejection).toContain('Landing needs you to be orbiting a body');
     expect(parse('land').rejection).toContain('Landing needs you to be orbiting a body');
   });
 
@@ -655,5 +697,601 @@ describe('plans never mutate the state they read', () => {
     expect(parse('warp', state).rejection).toBe(
       'The ship rejected that command. Nothing was changed.'
     );
+  });
+});
+
+describe('ranked intent selection', () => {
+  it('builds the command from the intent the words name most strongly, not the first verb', () => {
+    expect(parse('land and mine iron').command).toEqual({ kind: 'mine', symbol: 'Fe' });
+  });
+
+  it('refuses a suggestion that names a mutating intent', () => {
+    const proposal = parse('Maybe we should warp');
+    expect(proposal.command).toBeNull();
+    expect(proposal.rejection).toContain("won't act");
+  });
+
+  it.each(['Can I buy 2 recon probes?', "Don't buy 2 recon probes"])(
+    '%s answers read-only and never builds a purchase',
+    (text) => {
+      expect(parse(text).command).toEqual({ kind: 'probes' });
+    }
+  );
+
+  it('asks which intent is meant when two read-only intents tie', () => {
+    const proposal = parse('status goals');
+    expect(proposal.command).toBeNull();
+    expect(proposal.rejection).toBe('Did you mean to check objectives or check status?');
+  });
+
+  it('answers a question that names a purchase with the read-only probe count', () => {
+    expect(parse('Do I have enough credits to buy probes?').command).toEqual({ kind: 'probes' });
+  });
+
+  it('keeps the legacy explanation when no intent is named clearly', () => {
+    expect(parse('buy').rejection).toContain('Which element?');
+    expect(parse('probe').rejection).toContain('Say which probe');
+  });
+});
+
+describe('phase plumbing commands (CBS-1)', () => {
+  it.each([
+    'start',
+    'begin',
+    'start run',
+    'start game',
+    'finish the install',
+    'complete install',
+    'new game',
+  ])('"%s" finishes the install at the gate', (text) => {
+    const state = buildCopilotState({ gamePhase: 'INSTALL_GATE' });
+    const { plan, next } = run(text, state);
+    expect(plan.blocked).toBeNull();
+    expect(plan.actions).toEqual([
+      { type: 'COMPLETE_INSTALL', payload: { isStandalone: true, existingRun: false } },
+    ]);
+    expect(next.gamePhase).toBe('SPACEPORT_WELCOME');
+  });
+
+  it('refuses to start again once the run has begun', () => {
+    expect(parse('start').rejection).toContain('already started');
+  });
+
+  it.each(['undock', 'leave spaceport', 'leave port', 'depart spaceport', 'exit spaceport'])(
+    '"%s" undocks from the spaceport welcome screen',
+    (text) => {
+      const state = buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' });
+      const { plan, next } = run(text, state);
+      expect(plan.blocked).toBeNull();
+      expect(next.gamePhase).toBe('STAR_SYSTEM_HUB');
+    }
+  );
+
+  it('undocks when undock is asked from the market', () => {
+    const state = buildCopilotState({ gamePhase: 'SPACEPORT_MARKET' });
+    expect(run('undock', state).next.gamePhase).toBe('STAR_SYSTEM_HUB');
+  });
+
+  it('plans undock together with orbit while docked', () => {
+    const state = buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' });
+    const { plan, next } = run('orbit Earth', state);
+    expect(plan.blocked).toBeNull();
+    expect(plan.actions.map((a) => a.type)).toEqual(['UNDOCK_TO_ORBIT', 'SELECT_BODY']);
+    expect(next.gamePhase).toBe('ORBITING_BODY');
+    expect(next.selectedBodyId).toBe('sol-earth');
+  });
+
+  it.each(['back', 'back to system', 'return to system', 'leave orbit', 'exit orbit'])(
+    '"%s" returns from orbit to the system hub, never to a body',
+    (text) => {
+      const state = buildCopilotState({ gamePhase: 'ORBITING_BODY', selectedBodyId: 'sol-earth' });
+      const { proposal, plan, next } = run(text, state);
+      expect(proposal.command).toEqual({ kind: 'back' });
+      expect(plan.blocked).toBeNull();
+      expect(next.gamePhase).toBe('STAR_SYSTEM_HUB');
+    }
+  );
+
+  it.each(['continue', 'acknowledge', 'ok', 'okay', 'resume'])(
+    '"%s" accepts the pirate toll from the pirate-loss screen',
+    (text) => {
+      const state = buildCopilotState({ gamePhase: 'PIRATE_LOSS', cargo: {} });
+      const { plan, next } = run(text, state);
+      expect(plan.blocked).toBeNull();
+      expect(plan.actions).toEqual([
+        { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { destinationHasSpaceport: true } },
+      ]);
+      expect(next.gamePhase).not.toBe('PIRATE_LOSS');
+    }
+  );
+
+  it('scopes "continue" to the pirate-loss screen', () => {
+    expect(parse('continue').rejection).toContain('no pirate toll');
+  });
+
+  it.each(["don't undock", 'should I leave orbit?', 'if docked, undock'])(
+    'negated and questioned plumbing ("%s") never executes',
+    (text) => {
+      const state = buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' });
+      const proposal = parseCopilotCommand(text, state);
+      const kind = proposal?.command?.kind;
+      if (kind !== undefined) {
+        expect(['undock', 'back', 'continue', 'start']).not.toContain(kind);
+      }
+    }
+  );
+});
+
+describe('bounded waits (CBS-2)', () => {
+  function transitState(remainingSeconds = 90): GameState {
+    return buildCopilotState({
+      gamePhase: 'IN_TRANSIT',
+      activeHop: {
+        fromNodeId: 'sol',
+        toNodeId: 'kepler-186',
+        remainingSeconds,
+        totalSeconds: 90,
+        energyCost: 3,
+      },
+    });
+  }
+
+  it('waiting out a transit arrives at the destination', () => {
+    const { proposal, plan, next } = run('wait', transitState());
+    expect(proposal.command).toEqual({ kind: 'wait' });
+    expect(plan.blocked).toBeNull();
+    expect(plan.summary).toBe('Advance time by 90s to complete warp transit');
+    expect(plan.actions).toEqual([{ type: 'TICK', payload: { deltaMs: 90000, deltaSeconds: 90 } }]);
+    expect(plan.reply.text).toBe('Arrived at Kepler-186.');
+    expect(next.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(next.currentLocationId).toBe('kepler-186');
+    expect(next.activeHop).toBeNull();
+  });
+
+  it.each(['accelerate', 'fast forward', 'advance time'])(
+    '"%s" also waits out the transit',
+    (text) => {
+      const { plan, next } = run(text, transitState());
+      expect(plan.blocked).toBeNull();
+      expect(next.currentLocationId).toBe('kepler-186');
+    }
+  );
+
+  it('an explicit duration in transit stops short, and clamps at arrival', () => {
+    const short = run('wait 30 seconds', transitState());
+    expect(short.proposal.command).toEqual({ kind: 'wait', seconds: 30 });
+    expect(short.plan.summary).toContain('30s');
+    expect(short.next.gamePhase).toBe('IN_TRANSIT');
+    expect(short.next.activeHop?.remainingSeconds).toBe(60);
+
+    const long = run('wait 3 minutes', transitState());
+    expect(long.proposal.command).toEqual({ kind: 'wait', seconds: 180 });
+    expect(long.plan.summary).toBe('Advance time by 90s to complete warp transit');
+    expect(long.next.currentLocationId).toBe('kepler-186');
+  });
+
+  it('waiting cannot finish a scan (it is a minigame now), without stealing "accelerate the scan"', () => {
+    const state = buildCopilotState({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: 'sol-earth',
+    });
+    expect(parse('wait', state).rejection).toContain('minigame, not a timer');
+
+    expect(run('accelerate the scan', state).proposal.command).toEqual({ kind: 'scan' });
+    const done = buildCopilotState({ ...state, scannedBodyIds: ['sol-earth'] });
+    expect(parse('wait', done).rejection).toContain('already full');
+  });
+
+  it('waiting is refused while a landing run is flying (no timer to run down)', () => {
+    const orbiting = buildCopilotState({
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: 'sol-earth',
+      scannedBodyIds: ['sol-earth'],
+    });
+    const flying = run('land', orbiting).next;
+    expect(flying.gamePhase).toBe('MINIGAME');
+    expect(parse('wait', flying).rejection).toContain('Waiting works during a transit');
+  });
+
+  it('waiting completes the running extraction cycle', () => {
+    const cycle = miningCycleSeconds('Fe');
+    const state = buildCopilotState({
+      gamePhase: 'LANDED_MINING',
+      selectedBodyId: 'sol-earth',
+      miningElement: 'Fe',
+      miningProgressSeconds: cycle - 5,
+      cargo: {},
+    });
+    const { plan, next } = run('wait', state);
+    expect(plan.blocked).toBeNull();
+    expect(plan.summary).toContain('5s');
+    expect(next.cargo.Fe).toBe(1);
+    expect(next.miningProgressSeconds).toBeLessThan(1);
+
+    const unselected = buildCopilotState({ ...state, miningElement: null });
+    expect(parse('wait', unselected).rejection).toContain('Select an element first');
+  });
+
+  it.each(['wait', 'wait for energy', 'wait for recharge', 'recharge'])(
+    '"%s" at an empty tank recharges enough for a system scan',
+    (text) => {
+      const state = buildCopilotState({ currentEnergy: 0 });
+      const { proposal, plan, next } = run(text, state);
+      expect(proposal.command).toEqual({ kind: 'wait' });
+      expect(plan.blocked).toBeNull();
+      expect(next.currentEnergy).toBeGreaterThanOrEqual(
+        DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST
+      );
+    }
+  );
+
+  it('refuses an idle wait at full energy instead of proposing a no-op', () => {
+    const proposal = parse('wait');
+    expect(proposal.command).toEqual({ kind: 'wait' });
+    expect(proposal.rejection).toContain('already full');
+    expect(planCopilotCommand({ kind: 'wait' }, buildCopilotState()).actions).toEqual([]);
+  });
+
+  it.each(["don't wait", 'how long until we arrive?'])(
+    '"%s" never becomes a wait proposal',
+    (text) => {
+      expect(parseCopilotCommand(text, transitState())?.command?.kind).not.toBe('wait');
+    }
+  );
+
+  it('refuses waits that have no timer to run down', () => {
+    expect(parse('wait', buildCopilotState({ gamePhase: 'IN_TRANSIT' })).rejection).toContain(
+      'No warp transit is in progress'
+    );
+    const untimeable = buildCopilotState({
+      gamePhase: 'LANDED_MINING',
+      miningElement: 'Xx',
+      miningProgressSeconds: 0,
+    });
+    expect(parse('wait', untimeable).rejection).toContain("can't time an extraction cycle");
+    expect(parse('wait', buildCopilotState({ gamePhase: 'INSTALL_GATE' })).rejection).toContain(
+      'Waiting works during a transit'
+    );
+  });
+
+  it('refuses a zero-length wait however it was asked for', () => {
+    expect(parse('wait 0 seconds', transitState()).rejection).toContain('How long should I wait');
+    expect(planCopilotCommand({ kind: 'wait', seconds: 0 }, transitState()).blocked).toContain(
+      'How long should I wait'
+    );
+  });
+
+  it('an explicit mining wait keeps its full length, surplus included', () => {
+    const cycle = miningCycleSeconds('Fe');
+    const state = buildCopilotState({
+      gamePhase: 'LANDED_MINING',
+      selectedBodyId: 'sol-earth',
+      miningElement: 'Fe',
+      miningProgressSeconds: cycle - 5,
+      cargo: {},
+    });
+    const { plan, next } = run('wait 3 minutes', state);
+    expect(plan.blocked).toBeNull();
+    expect(plan.summary).toContain('180s');
+    expect(next.cargo.Fe ?? 0).toBeGreaterThan(1);
+  });
+});
+
+/** A landing run over Earth whose seeded d100 roll goes the way `succeeded` says. */
+function landerState(succeeded: boolean): GameState {
+  for (let attempt = 1; attempt <= 50; attempt += 1) {
+    const key = `copilot-test::MINING_PROBE_LANDER::sol-earth|Safe|planet::${String(attempt)}`;
+    if (MINIGAME_DEFS.MINING_PROBE_LANDER.assistRoll(key).succeeded !== succeeded) continue;
+    return buildCopilotState({
+      gamePhase: 'MINIGAME',
+      selectedBodyId: 'sol-earth',
+      minigames: {
+        attempts: {},
+        lastAssist: null,
+        active: {
+          kind: 'MINING_PROBE_LANDER',
+          key,
+          attempt,
+          context: 'sol-earth|Safe|planet',
+          subject: 'sol-earth',
+          traits: MINIGAME_DEFS.MINING_PROBE_LANDER.traits,
+        },
+      },
+    });
+  }
+  throw new Error('no landing attempt with the wanted roll');
+}
+
+/** A pirate-ambush run on the Sol lane whose seeded d100 roll goes the way `succeeded` says. */
+function jammerState(succeeded: boolean): GameState {
+  for (let attempt = 1; attempt <= 50; attempt += 1) {
+    const key = `copilot-test::SIGNAL_JAMMER::sol>kepler-186::${String(attempt)}`;
+    if (MINIGAME_DEFS.SIGNAL_JAMMER.assistRoll(key).succeeded !== succeeded) continue;
+    return buildCopilotState({
+      gamePhase: 'MINIGAME',
+      activeHop: {
+        fromNodeId: 'sol',
+        toNodeId: 'kepler-186',
+        remainingSeconds: 60,
+        totalSeconds: 60,
+        energyCost: 3,
+      },
+      minigames: {
+        attempts: {},
+        lastAssist: null,
+        active: {
+          kind: 'SIGNAL_JAMMER',
+          key,
+          attempt,
+          context: 'sol>kepler-186',
+          subject: 'sol>kepler-186',
+          traits: MINIGAME_DEFS.SIGNAL_JAMMER.traits,
+        },
+      },
+    });
+  }
+  throw new Error('no ambush attempt with the wanted roll');
+}
+
+/** An orbital-scan run over Earth whose seeded d100 roll goes the way `succeeded` says. */
+function scannerState(succeeded: boolean): GameState {
+  for (let attempt = 1; attempt <= 50; attempt += 1) {
+    const key = `copilot-test::ORBITAL_PLANET_SCANR::sol-earth::${String(attempt)}`;
+    if (MINIGAME_DEFS.ORBITAL_PLANET_SCANR.assistRoll(key).succeeded !== succeeded) continue;
+    return buildCopilotState({
+      gamePhase: 'MINIGAME',
+      selectedBodyId: 'sol-earth',
+      minigames: {
+        attempts: {},
+        lastAssist: null,
+        active: {
+          kind: 'ORBITAL_PLANET_SCANR',
+          key,
+          attempt,
+          context: 'sol-earth',
+          subject: 'sol-earth',
+          traits: MINIGAME_DEFS.ORBITAL_PLANET_SCANR.traits,
+        },
+      },
+    });
+  }
+  throw new Error('no scan attempt with the wanted roll');
+}
+
+describe('rolling the d100 for a minigame (CBS-3)', () => {
+  it.each([
+    'roll',
+    'roll d100',
+    'd100',
+    'take the d100 assist',
+    'take the d100',
+    'assist',
+    'minigame assist',
+    'auto resolve',
+  ])('"%s" resolves the probe landing through MINIGAME_ASSIST', (text) => {
+    const { proposal, plan, next } = run(text, landerState(true));
+    expect(proposal.command).toEqual({ kind: 'roll' });
+    expect(plan.blocked).toBeNull();
+    expect(plan.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(plan.summary).toContain('probe landing');
+    expect(next.gamePhase).toBe('LANDED_MINING');
+    expect(next.minigames.active).toBeNull();
+    expect(plan.reply.text).toContain('landed');
+  });
+
+  it('a failed landing roll is back in orbit, told how to retry', () => {
+    const { plan, next } = run('roll', landerState(false));
+    expect(plan.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(next.gamePhase).toBe('ORBITING_BODY');
+    expect(plan.reply.text).toContain('back in orbit');
+    expect(plan.reply.text).toContain('"land"');
+  });
+
+  it('"roll" names the ambush it evades and resumes the transit', () => {
+    const { proposal, plan, next } = run('roll', jammerState(true));
+    expect(proposal.command).toEqual({ kind: 'roll' });
+    expect(plan.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(plan.summary).toContain('pirate ambush');
+    expect(next.gamePhase).toBe('IN_TRANSIT');
+    expect(plan.reply.text).toContain('transit has resumed');
+  });
+
+  it('a failed ambush roll ends in the pirate-loss toll, told to continue', () => {
+    const { plan, next } = run('roll', jammerState(false));
+    expect(next.gamePhase).toBe('PIRATE_LOSS');
+    expect(plan.reply.text).toContain('breached the hold');
+    expect(plan.reply.text).toContain('"continue"');
+  });
+
+  it('"roll" names the orbital scan it resolves; a win scans the body', () => {
+    const { plan, next } = run('roll', scannerState(true));
+    expect(plan.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(plan.summary).toContain('orbital scan');
+    expect(next.gamePhase).toBe('ORBITING_BODY');
+    expect(next.scannedBodyIds).toContain('sol-earth');
+    expect(plan.reply.text).toContain('is scanned');
+  });
+
+  it('a failed scan roll leaves the body unscanned, told how to retry', () => {
+    const { plan, next } = run('roll', scannerState(false));
+    expect(next.gamePhase).toBe('ORBITING_BODY');
+    expect(next.scannedBodyIds).not.toContain('sol-earth');
+    expect(plan.reply.text).toContain('"scan" again');
+  });
+
+  it('"abort" during a scan run yields the minigame and keeps the body unscanned', () => {
+    const { plan, next } = run('abort', scannerState(true));
+    expect(plan.actions).toEqual([{ type: 'MINIGAME_ABORT' }]);
+    expect(next.gamePhase).toBe('ORBITING_BODY');
+    expect(next.scannedBodyIds).not.toContain('sol-earth');
+  });
+
+  it('outside a minigame the roll is blocked honestly, with no actions', () => {
+    expect(parse('roll').rejection).toContain('No minigame is on screen right now.');
+    expect(parse('roll', buildCopilotState({ gamePhase: 'MINIGAME' })).rejection).toContain(
+      'No minigame is on screen right now.'
+    );
+    expect(planCopilotCommand({ kind: 'roll' }, buildCopilotState()).actions).toEqual([]);
+    expect(planCopilotCommand({ kind: 'roll' }, buildCopilotState()).blocked).toContain(
+      'No minigame is on screen right now.'
+    );
+  });
+});
+
+describe('local inspection (CBS-4)', () => {
+  it.each([
+    "what's here",
+    'what is here',
+    'what is at this system',
+    "what's in this system",
+    'list bodies',
+    'list planets',
+  ])('"%s" lists the current system read-only, leaking no unscanned details', (text) => {
+    const { proposal, plan } = run(text);
+    expect(proposal.command).toEqual({ kind: 'local_bodies' });
+    expect(plan.actions).toEqual([]);
+    expect(plan.reply.text).toContain('Sol');
+    expect(plan.reply.text).toContain('spaceport here');
+    expect(plan.reply.text).toContain('Earth (planet) — unscanned');
+    expect(plan.reply.text).toContain('Luna (moon) — unscanned');
+    expect(plan.reply.text).not.toContain('Safety');
+    expect(plan.reply.text).not.toContain('Iron');
+    expect(plan.reply.text).not.toContain('(Fe)');
+  });
+
+  it('a scanned body shows safety and minables, undiscovered ones marked', () => {
+    const state = buildCopilotState({ scannedBodyIds: ['sol-earth'], discoveredElementIds: [26] });
+    const { plan } = run("what's here", state);
+    expect(plan.reply.text).toContain('Earth (planet) — scanned · Safety: Safe');
+    expect(plan.reply.text).toContain('Iron (Fe)');
+    expect(plan.reply.text).toContain('Carbon (C, undiscovered)');
+    expect(plan.reply.text).toContain('Luna (moon) — unscanned');
+  });
+
+  it.each(['tell me about Earth', 'inspect Luna', 'info on Earth'])(
+    '"%s" resolves to that body',
+    (text) => {
+      expect(parse(text).command?.kind).toBe('body_info');
+    }
+  );
+
+  it('an unscanned body answers with scan guidance and no leaked details', () => {
+    const { proposal, plan } = run('tell me about Earth');
+    expect(proposal.command).toEqual({ kind: 'body_info', bodyId: 'sol-earth' });
+    expect(plan.actions).toEqual([]);
+    expect(plan.reply.text).toContain('Earth is a planet in Sol');
+    expect(plan.reply.text).toContain("hasn't been scanned yet");
+    expect(plan.reply.text).toContain('Try saying: "orbit Earth"');
+    expect(plan.reply.text).not.toContain('Safety');
+    expect(plan.reply.text).not.toContain('Iron');
+  });
+
+  it('a scanned body answers with safety and marked minables', () => {
+    const state = buildCopilotState({ scannedBodyIds: ['sol-earth'], discoveredElementIds: [6] });
+    const { plan } = run('tell me about Earth', state);
+    expect(plan.reply.text).toContain('Safety: Safe');
+    expect(plan.reply.text).toContain('Carbon (C)');
+    expect(plan.reply.text).toContain('Iron (Fe, undiscovered)');
+  });
+
+  it('a body only in an unrevealed system is not on the charts and leaks nothing', () => {
+    const base = buildCopilotState();
+    const state = buildCopilotState({
+      universeBodies: {
+        ...base.universeBodies,
+        ghost: [
+          {
+            id: 'ghost-phantom',
+            systemId: 'ghost',
+            parentBodyId: null,
+            kind: 'planet',
+            name: 'Phantom',
+            safety: 'Unsafe',
+            resourceHints: ['Au'],
+            minableElements: ['Au'],
+          },
+        ],
+      },
+    });
+    const proposal = parse('tell me about Phantom', state);
+    expect(proposal.command).toBeNull();
+    expect(proposal.rejection).toContain("isn't on my known charts");
+    expect(proposal.rejection).not.toContain('Au');
+    expect(proposal.rejection).not.toContain('Unsafe');
+  });
+
+  it('system telemetry still wins for a system name', () => {
+    expect(parse('tell me about Sol').command).toEqual({ kind: 'info', systemId: 'sol' });
+    expect(parse('tell me about Tesla').command).toEqual({ kind: 'info', systemId: 'tesla' });
+  });
+
+  it.each([
+    'what can I mine here',
+    'what can i mine',
+    'what elements can I mine here',
+    'what resources are here',
+    'available elements',
+  ])('"%s" on a scanned surface lists marked minables', (text) => {
+    const state = buildCopilotState({
+      gamePhase: 'LANDED_MINING',
+      selectedBodyId: 'sol-earth',
+      scannedBodyIds: ['sol-earth'],
+      discoveredElementIds: [26],
+    });
+    const { proposal, plan } = run(text, state);
+    expect(proposal.command).toEqual({ kind: 'minables_here' });
+    expect(plan.actions).toEqual([]);
+    expect(plan.reply.text).toContain('Iron (Fe)');
+    expect(plan.reply.text).toContain('Carbon (C, undiscovered)');
+  });
+
+  it('minables while orbiting an unscanned body explains scan-first and leaks nothing', () => {
+    const state = buildCopilotState({ gamePhase: 'ORBITING_BODY', selectedBodyId: 'sol-earth' });
+    const { plan } = run('what can I mine here', state);
+    expect(plan.reply.text).toContain("hasn't been scanned yet");
+    expect(plan.reply.text).toContain('Try saying: "scan"');
+    expect(plan.reply.text).not.toContain('Iron');
+    expect(plan.reply.text).not.toContain('Carbon');
+  });
+
+  it('minables from the hub summarizes scanned bodies and points at an unscanned one', () => {
+    const scanned = buildCopilotState({ scannedBodyIds: ['sol-earth'], discoveredElementIds: [6] });
+    const { plan } = run('what can I mine here', scanned);
+    expect(plan.reply.text).toContain('Known minables in Sol:');
+    expect(plan.reply.text).toContain('Earth: Iron (Fe, undiscovered), Carbon (C)');
+    expect(plan.reply.text).toContain("Luna hasn't been scanned yet");
+
+    const blank = run('what can I mine here');
+    expect(blank.plan.reply.text).toContain('Nothing scanned to mine in Sol yet.');
+    expect(blank.plan.reply.text).toContain("Earth hasn't been scanned yet");
+    expect(blank.plan.reply.text).not.toContain('Iron');
+  });
+
+  it('minables in transit is an honest pointer, never a list', () => {
+    const state = buildCopilotState({
+      gamePhase: 'IN_TRANSIT',
+      activeHop: { fromNodeId: 'sol', toNodeId: 'kepler-186', remainingSeconds: 30, energyCost: 3 },
+      scannedBodyIds: ['sol-earth'],
+    });
+    const { plan } = run('what can I mine here', state);
+    expect(plan.actions).toEqual([]);
+    expect(plan.reply.text).toContain('surface of a scanned body');
+    expect(plan.reply.text).not.toContain('Iron');
+  });
+
+  it('mutating commands sharing these words still parse as before', () => {
+    const mining = buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });
+    expect(parse('mine Fe', mining).command).toEqual({ kind: 'mine', symbol: 'Fe' });
+    expect(parse('orbit Earth').command).toEqual({ kind: 'orbit', bodyId: 'sol-earth' });
+    expect(parse('scan', buildCopilotState({ scannedSystemIds: [] })).command).toEqual({
+      kind: 'scan',
+    });
+  });
+});
+
+describe('element symbols that look like speech-act words', () => {
+  it('parses "mine No" as Nobelium, not as a negated command', () => {
+    const state = buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });
+    expect(parse('mine No', state).command).toEqual({ kind: 'mine', symbol: 'No' });
   });
 });

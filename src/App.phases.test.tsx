@@ -7,8 +7,10 @@
  * `usePersistentGame` is mocked, so there is no IndexedDB, browser or server.
  * State inputs are deep-frozen: any mutation by the UI throws.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { jammerConfigFor } from '@/minigames/signal-jammer/config';
+import { MINIGAME_DEFS } from '@/minigames';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type {
   CelestialBody,
@@ -16,13 +18,15 @@ import type {
   GamePhase,
   GameState,
 } from '@/engine/gameStateMachine.types';
-import { createInitialGameState, gameReducer } from '@/engine/gameStateMachine';
+import { createInitialGameState } from '@/engine/gameStateMachine';
 import { deepFreeze } from '@/test/deepFreeze';
+import { stubCanvasContext } from '@/test/fakeCanvas';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
 
 import { usePersistentGame } from '@/hooks/usePersistentGame';
 import { App } from '@/App';
+import { gameReducer } from '@/game/gameReducer';
 
 const mockUsePersistentGame = vi.mocked(usePersistentGame);
 const dispatch = vi.fn<(action: GameAction) => void>();
@@ -30,9 +34,6 @@ const dispatch = vi.fn<(action: GameAction) => void>();
 const BASE = createInitialGameState('test-seed');
 const SOL_BODIES = BASE.universeBodies.sol ?? [];
 const SAFE_BODY = SOL_BODIES.find((b) => b.safety === 'Safe' && b.minableElements.length > 0);
-const UNSAFE_ENTRY = Object.entries(BASE.universeBodies).find(([, bodies]) =>
-  bodies.some((b) => b.safety === 'Unsafe')
-);
 
 function need<T>(value: T | undefined, what: string): T {
   if (value === undefined) throw new Error(`fixture missing: ${what}`);
@@ -40,6 +41,16 @@ function need<T>(value: T | undefined, what: string): T {
 }
 
 const safeBody: CelestialBody = need(SAFE_BODY, 'safe Sol body');
+
+/** A game's code loads on first use, so wait for its screen and its dock before asserting. */
+async function renderMinigame(overrides: Partial<GameState> = {}): Promise<GameState> {
+  const state = renderPhase('MINIGAME', overrides);
+  await screen.findByRole('button', { name: /Roll d100 instead/ });
+  await waitFor(() => {
+    expect(screen.queryByText('Loading game')).not.toBeInTheDocument();
+  });
+  return state;
+}
 
 function renderPhase(phase: GamePhase, overrides: Partial<GameState> = {}): GameState {
   const state = deepFreeze({
@@ -82,13 +93,12 @@ beforeEach(() => {
 });
 
 describe('INSTALL_GATE', () => {
-  it('shows only Later in the dock (How to Install Guide is WIP-gated) and dismisses', async () => {
+  it('shows the mission brief and starts the run from Begin mission', async () => {
     renderPhase('INSTALL_GATE');
-    expect(screen.getByText('Install Required')).toBeInTheDocument();
+    expect(screen.getByText('Fill the periodic table.')).toBeInTheDocument();
     expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
-    expect(screen.queryByText('How to Install Guide')).not.toBeInTheDocument();
     expectNoWip();
-    await userEvent.click(dockButton('Later'));
+    await userEvent.click(dockButton('Begin mission'));
     expect(dispatch).toHaveBeenCalledWith({
       type: 'COMPLETE_INSTALL',
       payload: { isStandalone: true, existingRun: false },
@@ -119,7 +129,7 @@ describe('STAR_SYSTEM_HUB', () => {
     // The drawer overlays the screen (content stays mounted, inert) on the Nav tab.
     expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');
     const drawer = screen.getByTestId('bottom-drawer');
-    expect(within(drawer).getByRole('tab', { name: 'Nav', selected: true })).toBeInTheDocument();
+    expect(within(drawer).getByRole('tab', { name: 'Map', selected: true })).toBeInTheDocument();
     expect(within(drawer).getByTestId('star-map-canvas')).toBeInTheDocument();
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
   });
@@ -149,9 +159,9 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(first.className).toContain('bg-secondary');
   });
 
-  it('tapping a body in the Orbit View only selects it; Scan <body> then dispatches SELECT_BODY', async () => {
+  it('tapping a body in the Orbit View only selects it; Scan <body> then starts the scan run', async () => {
     renderPhase('STAR_SYSTEM_HUB');
-    await userEvent.click(screen.getByTestId(`orbit-body-${safeBody.id}`));
+    await userEvent.click(await screen.findByTestId(`orbit-body-${safeBody.id}`));
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SELECT_BODY' }));
     const card = within(dock()).getByTestId('body-info-card');
     expect(card).toHaveTextContent(safeBody.name);
@@ -160,7 +170,7 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(dockButton('Open Star Chart').className).toContain('bg-secondary');
     await userEvent.click(go);
     expect(dispatch).toHaveBeenCalledWith({
-      type: 'SELECT_BODY',
+      type: 'START_OR_ADVANCE_SCAN',
       payload: { bodyId: safeBody.id },
     });
     expect(within(dock()).queryByTestId('body-info-card')).not.toBeInTheDocument();
@@ -175,7 +185,7 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(card).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(dockButton(`Scan ${safeBody.name}`));
     expect(dispatch).toHaveBeenCalledWith({
-      type: 'SELECT_BODY',
+      type: 'START_OR_ADVANCE_SCAN',
       payload: { bodyId: safeBody.id },
     });
   });
@@ -186,7 +196,7 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(screen.queryByText('Safe')).not.toBeInTheDocument();
     expect(screen.queryByText('Unsafe')).not.toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'Unsafe' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByTestId(`orbit-body-${safeBody.id}`));
+    await userEvent.click(await screen.findByTestId(`orbit-body-${safeBody.id}`));
     const card = within(dock()).getByTestId('body-info-card');
     expect(card).toHaveTextContent('Unscanned');
     expect(card).toHaveTextContent('Spectral hints');
@@ -194,11 +204,117 @@ describe('STAR_SYSTEM_HUB', () => {
 
   it('shows the safety tag and full resource list for a scanned body', async () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedBodyIds: [safeBody.id] });
-    await userEvent.click(screen.getByTestId(`orbit-body-${safeBody.id}`));
+    await userEvent.click(await screen.findByTestId(`orbit-body-${safeBody.id}`));
     const card = within(dock()).getByTestId('body-info-card');
     expect(card).toHaveTextContent('Safe');
     expect(card).toHaveTextContent('Resources');
     for (const symbol of safeBody.minableElements) expect(card).toHaveTextContent(symbol);
+  });
+});
+
+describe('Map tab course controls', () => {
+  const laneOut = need(
+    BASE.universeEdges.find((e) => e.sourceId === 'sol' || e.targetId === 'sol'),
+    'a lane out of Sol'
+  );
+  const nextSystem = laneOut.sourceId === 'sol' ? laneOut.targetId : laneOut.sourceId;
+  const scannedSol = { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] };
+  const plottedCourse = {
+    ...scannedSol,
+    activeRoute: [nextSystem],
+    revealedNodeIds: [...BASE.revealedNodeIds, nextSystem],
+  };
+  const beyondEdge = need(
+    BASE.universeEdges.find(
+      (e) =>
+        (e.sourceId === nextSystem && e.targetId !== 'sol') ||
+        (e.targetId === nextSystem && e.sourceId !== 'sol')
+    ),
+    'a lane beyond the first system'
+  );
+  const onward = beyondEdge.sourceId === nextSystem ? beyondEdge.targetId : beyondEdge.sourceId;
+  const destinationName = need(BASE.universeNodes[nextSystem], 'the first system').name;
+  const underway = {
+    ...scannedSol,
+    activeHop: {
+      fromNodeId: 'sol',
+      toNodeId: nextSystem,
+      remainingSeconds: 60,
+      totalSeconds: 60,
+      energyCost: 4,
+    },
+    activeRoute: [onward],
+    revealedNodeIds: [...BASE.revealedNodeIds, nextSystem, onward],
+  };
+
+  async function openMapTab() {
+    await userEvent.click(dockButton('Open Star Chart'));
+    return within(screen.getByTestId('bottom-drawer'));
+  }
+
+  it('with no course, Set course and Clear are disabled', async () => {
+    renderPhase('STAR_SYSTEM_HUB', scannedSol);
+    const drawer = await openMapTab();
+    expect(drawer.getByRole('button', { name: 'Set course' })).toBeDisabled();
+    expect(drawer.getByRole('button', { name: 'Clear' })).toBeDisabled();
+  });
+
+  it('Set course dispatches SAVE_ROUTE_SLOT for the plotted course', async () => {
+    renderPhase('STAR_SYSTEM_HUB', plottedCourse);
+    const drawer = await openMapTab();
+    await userEvent.click(drawer.getByRole('button', { name: 'Set course' }));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'SAVE_ROUTE_SLOT',
+    });
+  });
+
+  it('Clear dispatches CLEAR_ROUTE for the plotted course', async () => {
+    renderPhase('STAR_SYSTEM_HUB', plottedCourse);
+    const drawer = await openMapTab();
+    await userEvent.click(drawer.getByRole('button', { name: 'Clear' }));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'CLEAR_ROUTE' });
+  });
+
+  it('Begin Transit dispatches ENGAGE_WARP for the plotted course', async () => {
+    renderPhase('STAR_SYSTEM_HUB', plottedCourse);
+    const drawer = await openMapTab();
+    const underway = drawer.getByRole('button', { name: 'Begin Transit' });
+    expect(underway).toBeEnabled();
+    await userEvent.click(underway);
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
+  });
+
+  it('in orbit, Set course and Clear are offered but Begin Transit is not', async () => {
+    renderPhase('ORBITING_BODY', plottedCourse);
+    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    const drawer = within(screen.getByTestId('bottom-drawer'));
+    expect(drawer.getByRole('button', { name: 'Set course' })).toBeEnabled();
+    expect(drawer.getByRole('button', { name: 'Clear' })).toBeEnabled();
+    expect(drawer.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
+  });
+
+  it('underway, Set course and Clear plan onward stops from the destination and Begin Transit is absent', async () => {
+    renderPhase('IN_TRANSIT', underway);
+    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    const drawer = within(screen.getByTestId('bottom-drawer'));
+    expect(drawer.getByRole('button', { name: 'Set course' })).toBeEnabled();
+    expect(drawer.getByRole('button', { name: 'Clear' })).toBeEnabled();
+    expect(drawer.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
+    await userEvent.click(drawer.getByRole('button', { name: 'Set course' }));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'SAVE_ROUTE_SLOT',
+    });
+  });
+
+  it('underway, tapping the destination of the leg in flight explains the lock and dispatches nothing', async () => {
+    renderPhase('IN_TRANSIT', underway);
+    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    const drawer = within(screen.getByTestId('bottom-drawer'));
+    await userEvent.click(
+      drawer.getByRole('button', { name: `${destinationName} (Destination, locked)` })
+    );
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'TAP_ROUTE_NODE' }));
+    expect(drawer.getByText(/stays locked until you arrive/)).toBeInTheDocument();
   });
 });
 
@@ -215,11 +331,14 @@ describe('SPACEPORT screens', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'ENTER_JOB_BOARD' });
   });
 
-  it('SPACEPORT_WELCOME keeps its CTA stack in the action dock, not the scrolling content', () => {
+  it('SPACEPORT_WELCOME puts the hub tiles in the content and Undock in the action dock', () => {
     renderPhase('SPACEPORT_WELCOME');
     const enter = screen.getByRole('button', { name: /Enter Spaceport Market/ });
-    expect(screen.getByTestId('screen-action-dock')).toContainElement(enter);
-    expect(screen.getByTestId('screen-main')).not.toContainElement(enter);
+    expect(screen.getByTestId('screen-main')).toContainElement(enter);
+    expect(screen.getByTestId('screen-action-dock')).not.toContainElement(enter);
+    expect(screen.getByTestId('screen-action-dock')).toContainElement(
+      screen.getByRole('button', { name: /Undock to System Orbit/ })
+    );
     expect(screen.queryByText(/Port Secure/)).not.toBeInTheDocument();
   });
 
@@ -249,24 +368,21 @@ describe('IN_TRANSIT', () => {
     energyCost: 42,
   });
 
-  it('shows warp progress and wires Go Faster / confirmed Emergency drop', async () => {
+  it('shows warp progress and wires Tap to go faster', async () => {
     renderPhase('IN_TRANSIT', { activeHop: hopTo(NO_PORT_NODE.id) });
     expect(hud()).toHaveTextContent(/^Traveling .+ → .+/);
-    expect(screen.getByText('Warp progress')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Warp progress' })).toBeInTheDocument();
+    expect(screen.getByText(/^Arrives in /)).toBeInTheDocument();
     expectNoWip();
-    await userEvent.click(dockButton(/Go Faster/));
-    await userEvent.click(dockButton(/Go Faster/));
+    await userEvent.click(dockButton(/Tap to go faster/));
+    await userEvent.click(dockButton(/Tap to go faster/));
     expectTimeSkipDispatched(0, { destinationHasSpaceport: false });
     expectTimeSkipDispatched(1, { destinationHasSpaceport: false });
-    await userEvent.click(dockButton('Emergency drop…'));
-    expect(dispatch).not.toHaveBeenCalledWith({ type: 'CANCEL_HOP' });
-    await userEvent.click(screen.getByRole('button', { name: 'Drop out' }));
-    expect(dispatch).toHaveBeenCalledWith({ type: 'CANCEL_HOP' });
   });
 
   it('time-skip toward a spaceport system passes destinationHasSpaceport: true', async () => {
     renderPhase('IN_TRANSIT', { activeHop: hopTo(PORT_NODE.id) });
-    await userEvent.click(dockButton(/Go Faster/));
+    await userEvent.click(dockButton(/Tap to go faster/));
     expectTimeSkipDispatched(0, { destinationHasSpaceport: true });
   });
 
@@ -275,7 +391,7 @@ describe('IN_TRANSIT', () => {
       activeHop: { ...hopTo(PORT_NODE.id), remainingSeconds: 1 },
       activeRoute: [PORT_NODE.id],
     });
-    await userEvent.click(dockButton(/Go Faster/));
+    await userEvent.click(dockButton(/Tap to go faster/));
     // The App's rAF tick loop may dispatch a TICK before the tap on a slow machine
     // (e.g. under coverage instrumentation), so select the time-skip explicitly.
     const action = need(
@@ -291,7 +407,7 @@ describe('IN_TRANSIT', () => {
 
   it('time-skip toward an unknown node falls back to destinationHasSpaceport: false', async () => {
     renderPhase('IN_TRANSIT', { activeHop: hopTo('no-such-node') });
-    await userEvent.click(dockButton(/Go Faster/));
+    await userEvent.click(dockButton(/Tap to go faster/));
     expectTimeSkipDispatched(0, { destinationHasSpaceport: false });
   });
 });
@@ -301,12 +417,12 @@ describe('Top HUD stats', () => {
     const [first, second] = Object.values(BASE.universeNodes).filter((n) => n.id !== 'sol');
     renderPhase('IN_TRANSIT', {
       activeHop: { fromNodeId: 'sol', toNodeId: first.id, remainingSeconds: 30, energyCost: 4 },
-      activeRoute: [first.id, second.id],
+      activeRoute: [second.id],
     });
     expect(within(hud()).getByLabelText('Route leg 1 of 2')).toHaveTextContent('Leg 1/2');
   });
 
-  it('counts held contracts and distinct cargo elements', () => {
+  it('counts held contracts', () => {
     renderPhase('STAR_SYSTEM_HUB', {
       cargo: { Fe: 12, H: 3 },
       activeContracts: [
@@ -328,81 +444,117 @@ describe('Top HUD stats', () => {
       ],
     });
     expect(within(hud()).getByLabelText('1 active contracts')).toBeInTheDocument();
-    expect(within(hud()).getByLabelText('2 distinct elements in cargo')).toBeInTheDocument();
     expect(within(hud()).queryByLabelText(/Route leg/)).not.toBeInTheDocument();
   });
 
   it('names the system and the body while orbiting it', () => {
-    renderPhase('ORBITING_BODY', { selectedBodyId: safeBody.id, scanRemainingSeconds: 10 });
+    renderPhase('ORBITING_BODY', { selectedBodyId: safeBody.id });
     expect(hud()).toHaveTextContent(`Sol › ${safeBody.name}`);
   });
 });
 
 describe('ORBITING_BODY', () => {
-  const orbit = { selectedBodyId: safeBody.id, scanRemainingSeconds: 10 };
+  const orbit = { selectedBodyId: safeBody.id };
 
-  it('unscanned: shows Accelerate Scan, hides Approach, Back to System dispatches', async () => {
+  it('unscanned: offers Scan <body>, hides Land, Back to System dispatches', async () => {
     renderPhase('ORBITING_BODY', orbit);
     expect(hud()).toHaveTextContent(`Orbiting ${safeBody.name}`);
     expect(screen.getByRole('heading', { name: safeBody.name })).toBeInTheDocument();
     expect(screen.queryByText('Safe')).not.toBeInTheDocument();
-    expect(within(dock()).queryByRole('button', { name: /Approach/ })).not.toBeInTheDocument();
-    await userEvent.click(dockButton(/Accelerate Scan/));
-    expectTimeSkipDispatched();
+    expect(within(dock()).queryByRole('button', { name: 'Land' })).not.toBeInTheDocument();
+    await userEvent.click(dockButton(new RegExp(`Scan ${safeBody.name}`)));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'START_OR_ADVANCE_SCAN',
+      payload: { bodyId: safeBody.id },
+    });
     await userEvent.click(dockButton(/Back to System/));
     expect(dispatch).toHaveBeenCalledWith({ type: 'BACK_TO_SYSTEM' });
   });
 
-  it('scanned: reveals Safe badge and Land', async () => {
+  it('scanned: reveals minable elements and Land, with no Safe badge', async () => {
     renderPhase('ORBITING_BODY', {
       ...orbit,
-      scanRemainingSeconds: 0,
       scannedBodyIds: [safeBody.id],
     });
-    expect(screen.getByText('Safe')).toBeInTheDocument();
+    expect(screen.queryByText('Safe')).not.toBeInTheDocument();
     expect(
-      within(dock()).queryByRole('button', { name: /Accelerate Scan/ })
+      within(dock()).queryByRole('button', { name: new RegExp(`Scan ${safeBody.name}`) })
     ).not.toBeInTheDocument();
     await userEvent.click(dockButton('Land'));
     expect(dispatch).toHaveBeenCalledWith({ type: 'APPROACH_LANDING' });
   });
 });
 
-describe('LANDING_APPROACH', () => {
-  it('wires Land / Accelerate Descent, Abort Descent and Leave to System', async () => {
-    renderPhase('LANDING_APPROACH', {
+describe('landing entry', () => {
+  it('has no descent screen: Land starts the lander run straight away', async () => {
+    renderPhase('ORBITING_BODY', {
       selectedBodyId: safeBody.id,
       scannedBodyIds: [safeBody.id],
-      descentRemainingSeconds: 15,
     });
-    expect(hud()).toHaveTextContent('Landing Approach');
     expectNoWip();
-    // The descent readout tracks the engine timer (it used to be frozen at 0% / full duration).
-    expect(screen.getByText('Time to landing: 15s')).toBeInTheDocument();
-    await userEvent.click(dockButton(/Land \/ Accelerate Descent/));
-    await userEvent.click(dockButton('Abort Descent'));
-    await userEvent.click(dockButton('Leave to System'));
-    expectTimeSkipDispatched();
-    expect(dispatch).toHaveBeenCalledWith({ type: 'ABORT_LANDING' });
-    expect(dispatch).toHaveBeenCalledWith({ type: 'BACK_TO_SYSTEM' });
+    expect(screen.queryByText(/Time to landing/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Accelerate Descent/ })).not.toBeInTheDocument();
+    await userEvent.click(dockButton('Land'));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'APPROACH_LANDING' });
   });
 });
 
-describe('UNSAFE_RECOVERY', () => {
-  it('is a docked screen (no modal) and Accept Tow dispatches ACCEPT_TOW_RECOVERY', async () => {
-    const [systemId, bodies] = need(UNSAFE_ENTRY, 'unsafe body');
-    const body = need(
-      bodies.find((b) => b.safety === 'Unsafe'),
-      'unsafe body'
+describe('MINING_PROBE_LANDER', () => {
+  const landing = (safety: 'Safe' | 'Unsafe') => {
+    const [systemId, bodies] = need(
+      Object.entries(BASE.universeBodies).find(([, list]) => list.some((b) => b.safety === safety)),
+      `${safety} body`
     );
-    renderPhase('UNSAFE_RECOVERY', { currentLocationId: systemId, selectedBodyId: body.id });
-    expect(hud()).toHaveTextContent('Unsafe Recovery');
-    expect(screen.getByText('Ship Destroyed')).toBeInTheDocument();
-    expect(screen.getByText('Total Cargo Loss — Hold Wiped')).toBeInTheDocument();
+    const body = need(
+      bodies.find((b) => b.safety === safety),
+      `${safety} body`
+    );
+    return {
+      currentLocationId: systemId,
+      selectedBodyId: body.id,
+      scannedBodyIds: [body.id],
+      minigames: {
+        attempts: {},
+        lastAssist: null,
+        active: { kind: 'MINING_PROBE_LANDER' as const, key: 'phases::lander::1', attempt: 1 },
+      },
+    };
+  };
+  const playerActions = () => dispatch.mock.calls.map(([a]) => a).filter((a) => a.type !== 'TICK');
+  const restoreCanvas = stubCanvasContext();
+  afterAll(restoreCanvas);
+
+  it('is a docked screen (no modal): briefing, telemetry and a hidden-roll skip', async () => {
+    await renderMinigame(landing('Safe'));
+    expect(hud()).toHaveTextContent('Mining Probe Lander');
+    expect(screen.getByRole('button', { name: 'Start Landing' })).toBeInTheDocument();
+    expect(screen.getByTestId('lander-telemetry')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expectNoWip();
-    await userEvent.click(dockButton('Accept Tow to Spaceport'));
-    expect(dispatch).toHaveBeenCalledWith({ type: 'ACCEPT_TOW_RECOVERY' });
+    expect(within(dock()).getAllByRole('button')).toHaveLength(2);
+    expect(screen.queryByText(/d100 Roll:/)).not.toBeInTheDocument();
+  });
+
+  it('badges an Unsafe body', async () => {
+    await renderMinigame(landing('Unsafe'));
+    expect(screen.getByText('Unsafe')).toBeInTheDocument();
+  });
+
+  it('launching enables the thrusters and dispatches nothing', async () => {
+    await renderMinigame(landing('Safe'));
+    const main = screen.getByRole('button', { name: /Main thrust thruster/ });
+    expect(main).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Start Landing' }));
+    expect(main).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Start Landing' })).not.toBeInTheDocument();
+    expect(playerActions()).toEqual([]);
+  });
+
+  it('the dock dispatches MINIGAME_ASSIST and MINIGAME_ABORT', async () => {
+    await renderMinigame(landing('Safe'));
+    await userEvent.click(dockButton(/Roll d100 instead/));
+    await userEvent.click(dockButton('Abort Landing'));
+    expect(playerActions()).toEqual([{ type: 'MINIGAME_ASSIST' }, { type: 'MINIGAME_ABORT' }]);
   });
 });
 
@@ -414,7 +566,7 @@ describe('LANDED_MINING', () => {
       miningElement: null,
     });
     expect(hud()).toHaveTextContent(`Mining on ${safeBody.name}`);
-    expect(hud()).toHaveTextContent('0 EN/m (Mining)');
+    expect(hud()).toHaveTextContent('100/100');
     expect(screen.getByText('Element to Mine')).toBeInTheDocument();
     expectNoWip();
     const symbol = need(safeBody.minableElements[0], 'minable element');
@@ -451,40 +603,56 @@ describe('LANDED_MINING dock', () => {
   });
 });
 
-describe('PIRATE_ENCOUNTER', () => {
+describe('MINIGAME (Signal Jammer)', () => {
   const ambush = {
     activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 300, energyCost: 72 },
-    evasionProgress: 50,
+    minigames: {
+      attempts: {},
+      lastAssist: null,
+      active: {
+        kind: 'SIGNAL_JAMMER' as const,
+        key: 'phases::jammer::1',
+        attempt: 1,
+        traits: MINIGAME_DEFS.SIGNAL_JAMMER.traits,
+      },
+    },
   };
+  const carrier = jammerConfigFor('phases::jammer::1').wave;
+  const playerActions = () => dispatch.mock.calls.map(([a]) => a).filter((a) => a.type !== 'TICK');
 
-  it('is a docked ambush screen whose one CTA is Evasive Maneuvers!', () => {
-    renderPhase('PIRATE_ENCOUNTER', ambush);
+  it('is a docked ambush screen whose one CTA is the d100 skip', async () => {
+    await renderMinigame(ambush);
     expect(screen.getByText('Pirate Interception!')).toBeInTheDocument();
     expect(screen.getByTestId('pirate-ambush-overlay')).toBeInTheDocument();
     expect(hud()).toHaveTextContent('Pirate Ambush');
-    expect(hud()).toHaveTextContent('+1.0 EN/m');
+    expect(hud()).toHaveTextContent('100/100');
     expect(within(dock()).getAllByRole('button')).toHaveLength(1);
-    expect(screen.getByRole('progressbar', { name: 'Evasion progress' })).toBeInTheDocument();
-    expect(screen.getByText('50%')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Jamming window' })).toBeInTheDocument();
+    expect(screen.getByText('10.0s')).toBeInTheDocument();
   });
 
-  it('every tap dispatches EVASIVE_MANEUVERS with the cadence combo tier (never a loss)', async () => {
-    renderPhase('PIRATE_ENCOUNTER', { ...ambush, cargo: { Fe: 3 } });
-    const evade = dockButton(/Evasive Maneuvers!/);
-    await userEvent.click(evade);
-    await userEvent.click(evade);
-    await userEvent.click(evade);
-    // Ignore the app's free-running TICK clock; only player actions matter here.
-    const actions = dispatch.mock.calls.map(([a]) => a).filter((a) => a.type !== 'TICK');
-    expect(actions.map((a) => a.type)).toEqual(Array(3).fill('EVASIVE_MANEUVERS'));
-    expect(actions.map((a) => (a as { payload: { comboTier: number } }).payload)).toEqual(
-      actions.map((_, tier) => ({ comboTier: tier }))
-    );
+  it('shows the seeded carrier and a flat jammer', async () => {
+    await renderMinigame(ambush);
+    expect(
+      screen.getByText(
+        `Red: ${carrier.frequencyTenths / 10} Hz · ${carrier.amplitudePercent}% amplitude`
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('Green: flat')).toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: 'Jammer frequency' })).toHaveValue('1');
   });
 
-  it('shows the meter the engine owns (it drops under pirate pressure)', () => {
-    renderPhase('PIRATE_ENCOUNTER', { ...ambush, evasionProgress: 18 });
-    expect(screen.getByText('18%')).toBeInTheDocument();
+  it('moving a jammer slider is logged by the run, not dispatched to the reducer', async () => {
+    await renderMinigame(ambush);
+    await userEvent.click(screen.getByRole('button', { name: 'Increase Jammer frequency' }));
+    expect(screen.getByRole('slider', { name: 'Jammer frequency' })).toHaveValue('1.1');
+    expect(playerActions()).toEqual([]);
+  });
+
+  it('the d100 button dispatches MINIGAME_ASSIST', async () => {
+    await renderMinigame({ ...ambush, cargo: { Fe: 3 } });
+    await userEvent.click(dockButton(/Roll d100 instead/));
+    expect(playerActions()).toEqual([{ type: 'MINIGAME_ASSIST' }]);
   });
 });
 

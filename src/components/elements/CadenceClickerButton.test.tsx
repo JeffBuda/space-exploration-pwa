@@ -22,6 +22,11 @@ describe('CadenceClickerButton', () => {
     expect(screen.queryByText(/Combo:/)).not.toBeInTheDocument();
   });
 
+  it('tall makes the tap target at least 72px high', () => {
+    render(<CadenceClickerButton tall label="Big" />);
+    expect(screen.getByRole('button', { name: /Big/ }).className).toContain('min-h-[72px]');
+  });
+
   it('ignores taps while disabled', async () => {
     const onTap = vi.fn();
     render(<CadenceClickerButton onTap={onTap} disabled label="Locked" />);

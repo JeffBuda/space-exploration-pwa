@@ -1,22 +1,18 @@
 import { lookup } from '@/lib/records';
 import { noop } from '@/lib/noop';
 import type { GameState } from '@/engine/gameStateMachine';
-import { GAME_CONSTANTS } from '@/engine/constants';
-import { type OfflineResolution } from '@/engine/offlineProgression';
 import type { StarNode } from '@/engine/mapTypes';
 import type {
   CelestialBody as EngineCelestialBody,
-  ExpiredContractNotice,
   GameDispatch,
 } from '@/engine/gameStateMachine.types';
 import type { LogEntry as LogEntryRecord } from '@/lib/logStorage';
 import { cycleDurationForRarity, getElementBySymbol, type CelestialBody } from '@/lib/game';
 import { resolveHudTitle } from '@/lib/hudTitle';
-import { type WelcomeBackExpiredContract } from '@/components/screens/WelcomeBackModal';
+import { presentationOf } from '@/game/minigamePresentation';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { formatLogEntry, type LogEntry, type LogNames } from '@/components/layout/drawer/logFormat';
 import type { HelpBarAlert } from '@/components/elements/HelpBar';
-import { formatRoute, type SystemNameResolver } from '@/lib/contractView';
 import { type ProbesView } from '@/lib/probeView';
 import { downloadTextFile } from '@/lib/downloadFile';
 
@@ -29,19 +25,6 @@ export function buildLogEntries(entries: readonly LogEntryRecord[], names: LogNa
     );
     return row ? [row] : [];
   });
-}
-
-/** Orbital scan progress (0-100) from the engine's remaining-seconds timer. */
-export function scanProgressPercent(scanned: boolean, remainingSeconds: number): number {
-  if (scanned) return 100;
-  const total = GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS;
-  return Math.round(Math.min(1, Math.max(0, 1 - remainingSeconds / total)) * 100);
-}
-
-/** Landing descent progress (0-100) from the engine's remaining-seconds timer. */
-export function descentProgressPercent(totalSeconds: number, remainingSeconds: number): number {
-  if (totalSeconds <= 0) return 100;
-  return Math.round(Math.min(1, Math.max(0, 1 - remainingSeconds / totalSeconds)) * 100);
 }
 
 export function cargoSlots(cargo: Readonly<Record<string, number>>) {
@@ -69,7 +52,6 @@ export function toScreenBody(body: EngineCelestialBody, scanned: boolean): Celes
         extractionDuration: element ? cycleDurationForRarity(element.rarity) : 30,
       };
     }),
-    landingDuration: body.kind === 'moon' ? 10 : 20,
   };
 }
 
@@ -102,6 +84,7 @@ export function resolveShellHudTitle(
     hopFromName: hop ? (lookup(mapNodes, hop.fromNodeId)?.name ?? hop.fromNodeId) : undefined,
     hopToName: hop ? (lookup(mapNodes, hop.toNodeId)?.name ?? hop.toNodeId) : undefined,
     bodyName,
+    minigameTitle: presentationOf(state.minigames.active?.kind ?? '')?.title,
   });
 }
 
@@ -125,33 +108,4 @@ export function buildGameTabCallbacks(
     },
     onNewRun: () => dispatch({ type: 'RESET_NEW_RUN' }),
   };
-}
-
-export function resolveWelcomeBackLine1(
-  mapNodes: Record<string, StarNode>,
-  resolution: OfflineResolution
-): string {
-  const { summary } = resolution;
-  if (summary.mined) return `+${summary.mined.units} ${summary.mined.name} mined`;
-  if (summary.arrivedAt) {
-    const node = lookup(mapNodes, summary.arrivedAt);
-    return `Arrived at ${node?.name ?? summary.arrivedAt}`;
-  }
-  if (summary.transitRemainingSeconds === undefined && summary.expiredContracts?.length) {
-    return 'Contracts timed out while you were away';
-  }
-  return 'Transit progress updated';
-}
-
-export function toWelcomeBackExpired(
-  notices: readonly ExpiredContractNotice[] | undefined,
-  nameOf: SystemNameResolver
-): WelcomeBackExpiredContract[] {
-  return (notices ?? []).map((notice) => ({
-    id: `${notice.id}@${notice.expiredAtTick}`,
-    title: notice.title,
-    route: formatRoute(notice, nameOf),
-    depositCredits: notice.depositCredits,
-    bidCredits: notice.bidCredits,
-  }));
 }

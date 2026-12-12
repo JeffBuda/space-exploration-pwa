@@ -3,13 +3,18 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import { RouteTab } from '@/components/drawer/RouteTab';
 import { RouteActionDock } from '@/components/drawer/RouteActionDock';
-import { computeRouteSummary } from '@/engine/routeEngine';
+import { computeRouteSummary, routeAnchorId } from '@/engine/routeEngine';
 import { GAME_CONSTANTS } from '@/engine/constants';
-import { createInitialGameState, gameReducer } from '@/engine/gameStateMachine';
+import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import type { ActiveTransitVisual, MapInteractionMode } from '@/engine/mapTypes';
 import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
+import { piratedLaneIds } from '@/app/laneIntelView';
+import { buildMapNodeTags } from '@/app/mapNodeView';
+import { buildLaneIntelViews } from '@/app/laneRiskView';
+import type { MapLens } from '@/lib/mapLens';
+import { canEngageWarp } from '@/engine/actionRules';
 import {
   arriveOutward,
   exploreOutward,
@@ -19,6 +24,7 @@ import {
   plotPathTo,
   run,
 } from './explorationScenarios';
+import { gameReducer } from '@/game/gameReducer';
 
 /**
  * Storybook drives the REAL engine: `createInitialGameState` generates the sector
@@ -67,11 +73,20 @@ const EDGE_PLOTTED: GameState = run(
 );
 const EDGE_NEXT_ARRIVED: GameState = hopTo(EDGE_SCANNED, EDGE_TARGET);
 
+/** Sol's first lane, marked as one the player learned is pirated. */
+const KNOWN_PIRATE_LANE: GameState = {
+  ...INITIAL,
+  knownPirateEdgeIds: INITIAL.universeEdges
+    .flatMap((edge) => (edge.sourceId === 'sol' || edge.targetId === 'sol' ? [edge.id] : []))
+    .slice(0, 1),
+};
+
 interface StarMapDemoProps {
   start?: GameState;
   mode?: MapInteractionMode;
   inspectedNodeId?: string | null;
   activeTransit?: ActiveTransitVisual | null;
+  lens?: MapLens;
 }
 
 /** Engine-backed reducer for the demo: hops complete instantly when engaged. */
@@ -95,17 +110,19 @@ function StarMapDemo({
   mode: initialMode = 'edit_route',
   inspectedNodeId: initialInspected = null,
   activeTransit = null,
+  lens: initialLens = 'route',
 }: StarMapDemoProps) {
   const [state, dispatch] = useReducer(demoReducer, start);
   const [mode, setMode] = useState<MapInteractionMode>(initialMode);
   const [inspectedId, setInspectedId] = useState<string | null>(initialInspected);
+  const [lens, setLens] = useState<MapLens>(initialLens);
   const [routeError, setRouteError] = useState<string | null>(null);
 
   const { nodes, edges } = buildKnownMapView(state);
   const summary = computeRouteSummary(
     nodes,
     edges,
-    state.currentLocationId,
+    routeAnchorId(state),
     state.activeRoute,
     state.currentEnergy
   );
@@ -117,7 +134,13 @@ function StarMapDemo({
       <StarMapCanvas
         nodes={nodes}
         edges={edges}
+        piratedEdgeIds={piratedLaneIds(state, edges)}
+        nodeTags={buildMapNodeTags(state, nodes)}
+        laneIntel={buildLaneIntelViews(state, edges)}
+        lens={lens}
+        onLensChange={setLens}
         currentLocationId={state.currentLocationId}
+        routeAnchorId={routeAnchorId(state)}
         activeRoute={[...state.activeRoute]}
         mode={mode}
         inspectedNodeId={inspectedId}
@@ -126,13 +149,14 @@ function StarMapDemo({
         onEditModeNodeTap={(id) => {
           const plan = planEditModeTap(state, id);
           setRouteError(plan.error);
-          plan.actions.forEach(dispatch);
+          plan.actions.forEach((action) => dispatch(action));
         }}
         onInfoModeNodeTap={setInspectedId}
       />
       <div className="max-h-[65vh] shrink-0 overflow-y-auto rounded-t-xl border bg-card shadow-lg">
         <RouteTab
-          currentNode={nodes[state.currentLocationId]}
+          anchorNode={nodes[routeAnchorId(state)]}
+          anchorIsDestination={routeAnchorId(state) !== state.currentLocationId}
           summary={summary}
           currentEnergy={state.currentEnergy}
           mode={mode}
@@ -144,10 +168,13 @@ function StarMapDemo({
         />
         <RouteActionDock
           summary={summary}
+          hasCourse={state.activeRoute.length > 0}
+          warpAvailable={canEngageWarp(state.gamePhase)}
           currentEnergy={state.currentEnergy}
           maxEnergy={GAME_CONSTANTS.MAX_ENERGY}
           needsScan={!isScanned}
           onScanSystem={() => dispatch({ type: 'SCAN_CURRENT_SYSTEM' })}
+          onSaveCourse={() => dispatch({ type: 'SAVE_ROUTE_SLOT' })}
           onClearRoute={() => {
             setRouteError(null);
             dispatch({ type: 'CLEAR_ROUTE' });
@@ -367,6 +394,44 @@ export const _13_EdgeOfKnownUniverse_4_NextEdge: Story = {
         story: `Step 4 of 4. Arrived at ${nameOf(
           EDGE_TARGET
         )}: again only this system is revealed and a new fog frontier lies beyond it. Scan again to keep pushing the map outward.`,
+      },
+    },
+  },
+};
+
+export const _14_KnownPirateLane: Story = {
+  name: '14_KnownPirateLane',
+  args: { start: KNOWN_PIRATE_LANE },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'A lane the player has learned is pirated (an ambush, or a probe flew it) draws red and is named "Pirated lane". Every other lane stays plain, even ones that are secretly pirated.',
+      },
+    },
+  },
+};
+
+export const _15_RiskLens: Story = {
+  name: '15_RiskLens',
+  args: { start: KNOWN_PIRATE_LANE, lens: 'risk' },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The ☠ Risk lens: the known-pirated lane is red with a skull, a lane flown safely would be green, and every unknown lane shows the generator\'s published chance (for example "≈ 1 in 8"), never the seeded outcome.',
+      },
+    },
+  },
+};
+
+export const _16_CodexLens: Story = {
+  name: '16_CodexLens',
+  args: { lens: 'codex' },
+  parameters: {
+    docs: {
+      description: {
+        story: 'The ★ Codex lens fades every star that holds no new element, so targets stand out.',
       },
     },
   },

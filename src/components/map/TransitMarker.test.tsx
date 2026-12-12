@@ -78,7 +78,7 @@ describe('RouteEdgeLayer split progress edge', () => {
       <RouteEdgeLayer
         edges={EDGES}
         nodes={NODES}
-        currentLocationId="sol"
+        routeAnchorId="sol"
         activeRoute={['aaa']}
         showLabels={false}
         activeTransit={activeTransit}
@@ -108,7 +108,7 @@ describe('RouteEdgeLayer split progress edge', () => {
       <RouteEdgeLayer
         edges={EDGES}
         nodes={NODES}
-        currentLocationId="sol"
+        routeAnchorId="sol"
         activeRoute={['aaa']}
         showLabels
         activeTransit={transit(0.5)}
@@ -152,6 +152,20 @@ describe('StarNodeLayer stationary vs moving ship', () => {
     expect(screen.getAllByTestId('departed-origin-ring')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'SOL (Departed)' })).toBeInTheDocument();
   });
+
+  it('locks the destination of the leg in flight with its own ring and label', () => {
+    renderNodes(transit(0.4));
+    expect(screen.getAllByTestId('locked-destination-ring')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'AAA (Destination, locked)' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'BBB (Destination, locked)' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows no destination lock when parked', () => {
+    renderNodes(null);
+    expect(screen.queryByTestId('locked-destination-ring')).not.toBeInTheDocument();
+  });
 });
 
 describe('TransitMarker projection', () => {
@@ -173,7 +187,7 @@ describe('TransitMarker projection', () => {
         <RouteEdgeLayer
           edges={EDGES}
           nodes={NODES}
-          currentLocationId="sol"
+          routeAnchorId="sol"
           activeRoute={[]}
           showLabels
           activeTransit={transit(0.5)}

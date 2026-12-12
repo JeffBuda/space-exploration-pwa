@@ -9,6 +9,9 @@
  *   node scripts/diff-coverage.mjs coverage/lcov.info \
  *     --compare-branch=origin/main --fail-under=85
  *
+ * `--compare-branch` defaults to origin/$GITHUB_BASE_REF on a pull_request run and to
+ * origin/main otherwise, so a stacked PR is measured against the branch it targets.
+ *
  * Same CLI contract as Python's `diff-cover` (the npm package named
  * `diff-coverage` has a different, file-level CLI that cannot read lcov), with
  * no extra runtime dependency:
@@ -21,11 +24,13 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { resolveBaseRef } from './baseRef.mjs';
 
 const DEFAULT_THRESHOLD = 85;
 
 function parseArgs(argv) {
-  const options = { lcovPath: 'coverage/lcov.info', compareBranch: 'origin/main' };
+  // Without --compare-branch the base is the PR's target (GITHUB_BASE_REF), else main.
+  const options = { lcovPath: 'coverage/lcov.info', compareBranch: resolveBaseRef() };
   let threshold = DEFAULT_THRESHOLD;
   for (const arg of argv) {
     if (arg.startsWith('--compare-branch=')) options.compareBranch = arg.split('=')[1];

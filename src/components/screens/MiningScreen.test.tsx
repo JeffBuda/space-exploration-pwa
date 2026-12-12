@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
+import { cycleDurationForRarity, formatClock } from '@/lib/game';
 import { MiningScreen } from './MiningScreen';
 
 const elements = deepFreeze(ELEMENTS.filter((e) => ['H', 'Fe', 'Au'].includes(e.symbol)));
@@ -15,6 +16,7 @@ function renderMining(overrides: Partial<Parameters<typeof MiningScreen>[0]> = {
     elements,
     selectedElement: null,
     cargo: deepFreeze({ H: 3 }),
+    discoveredElementIds: [1, 26, 79],
     onSelectElement: vi.fn(),
     cycleProgressSeconds: 0,
     ...overrides,
@@ -46,10 +48,26 @@ describe('MiningScreen', () => {
   });
 
   it('shows the engine-owned extraction progress for the selected element', () => {
-    // Hydrogen is common (cycle length from cycleDurationForRarity); half-way -> 50%.
     renderMining({ selectedElement: hydrogen, cycleProgressSeconds: 0 });
-    expect(screen.getByText('Extraction Cycle')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Cycle' })).toBeInTheDocument();
+    const ring = screen.getByRole('progressbar', { name: 'Extraction cycle' });
+    expect(ring).toHaveAttribute('aria-valuenow', '0');
+    expect(ring).toHaveAttribute('aria-valuetext', expect.stringMatching(/left in this cycle$/));
+  });
+
+  it('counts the cycle down as progress accrues', () => {
+    const cycle = cycleDurationForRarity(hydrogen.rarity);
+    renderMining({ selectedElement: hydrogen, cycleProgressSeconds: cycle / 2 });
+    const ring = screen.getByRole('progressbar', { name: 'Extraction cycle' });
+    expect(ring).toHaveAttribute('aria-valuenow', '50');
+    expect(ring).toHaveAttribute('aria-valuetext', `${formatClock(cycle / 2)} left in this cycle`);
+  });
+
+  it('badges only the elements the Codex does not hold yet as New', () => {
+    renderMining({ discoveredElementIds: [26] });
+    const list = screen.getByText('Element to Mine').parentElement as HTMLElement;
+    expect(within(list).getAllByText('New')).toHaveLength(elements.length - 1);
+    const ironRow = within(list).getByText('Iron').closest('button') as HTMLElement;
+    expect(within(ironRow).queryByText('New')).not.toBeInTheDocument();
   });
 
   it('keeps Tap to accelerate out of the scrollable content (it lives in the dock)', () => {

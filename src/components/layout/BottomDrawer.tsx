@@ -3,8 +3,9 @@ import { useCallback, useState } from 'react';
 import { Tabs, TabsList, TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { type DrawerTabId } from '@/lib/featureFlags';
-import { renderDrawerPanel, resolveTabs, type BottomDrawerTabData } from './drawer/drawerPanels';
-import { DrawerTabTrigger } from './drawer/DrawerTabTrigger';
+import { renderDrawerPanel, type BottomDrawerTabData } from './drawer/drawerPanels';
+import { ShellTabTrigger } from './drawer/ShellTabTrigger';
+import { panelForShellTab, shellTabFor, visibleShellTabs, type ShellTabId } from '@/lib/shellTabs';
 import { BottomDrawerHeader } from './drawer/BottomDrawerHeader';
 
 export type BottomDrawerTab = DrawerTabId;
@@ -17,10 +18,8 @@ export type DrawerState = 'collapsed' | 'expanded' | 'fullscreen';
 export type DrawerPanelRenderer = (tab: BottomDrawerTab, onCollapse: () => void) => React.ReactNode;
 
 interface BottomDrawerProps {
-  /** Ordered tabs to render. 'debug' is always rendered last when present. */
+  /** Panels the shell offers; the tab bar shows `Here` plus each shell tab that has one. */
   tabs?: BottomDrawerTab[];
-  /** Whether the Debug tab is available. @default true */
-  debugEnabled?: boolean;
   /** Drawer content data, keyed by tab. */
   drawerData?: BottomDrawerTabData;
   /** Panel renderer injected by the shell; defaults to rendering `drawerData`. */
@@ -35,7 +34,15 @@ interface BottomDrawerProps {
   onDrawerStateChange?: (state: DrawerState) => void;
   /** Default drawer state when uncontrolled. @default 'collapsed' */
   defaultState?: DrawerState;
+  /** Soft keyboard up: hide the header and tab bar, fill the height, drop the home-indicator padding. */
+  keyboardOpen?: boolean;
   className?: string;
+}
+
+const DEFAULT_PANELS: BottomDrawerTab[] = ['nav', 'cargo', 'chat', 'log', 'achievements'];
+
+function countReadyDeliveries(data: BottomDrawerTabData): number {
+  return (data.contracts ?? []).filter((item) => item.atDestination && !item.blockReason).length;
 }
 
 /** Uncontrolled/controllable state helper used by the drawer and its consumers. */
@@ -68,16 +75,43 @@ const DRAWER_HEIGHT_CLASS: Record<DrawerState, string> = {
   fullscreen: 'h-full',
 };
 
+/**
+ * Sheet classes: while typing it fills the (keyboard-shrunk) stage height and sits
+ * directly on the keyboard — no home-indicator padding, no half-height.
+ */
+function drawerSheetClassName(
+  keyboardOpen: boolean | undefined,
+  isOpen: boolean,
+  drawerState: DrawerState
+): string {
+  return cn(
+    'pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col overflow-hidden border-t border-border bg-background',
+    keyboardOpen ? 'pb-0' : 'pb-(--sab)',
+    'transition-[height] duration-250 ease-out motion-reduce:transition-none',
+    isOpen && 'border-t-2 border-primary shadow-[0_-8px_28px_hsl(var(--primary)/0.4)]',
+    keyboardOpen && isOpen ? 'h-full' : DRAWER_HEIGHT_CLASS[drawerState]
+  );
+}
+
+function shellBadge(tab: ShellTabId, ready: number, unread: number): number {
+  if (tab === 'missions') return ready;
+  return tab === 'comms' ? unread : 0;
+}
+
 interface BottomDrawerTabsProps {
   activeTab: BottomDrawerTab;
-  tabs: BottomDrawerTab[];
+  tabs: ShellTabId[];
+  /** Deliveries ready to complete (Missions badge). */
+  readyDeliveries: number;
   unreadLogAlerts: number;
   renderPanel: DrawerPanelRenderer;
   drawerState: DrawerState;
   /** A tab was pressed: open it, switch to it, or collapse when it is already active. */
-  onTabPress: (tab: BottomDrawerTab) => void;
+  onTabPress: (tab: ShellTabId) => void;
   onCollapse: () => void;
   onToggleHeight: () => void;
+  /** Soft keyboard up: the header (gripper, title, chevron, close) and tab bar are not rendered. */
+  keyboardOpen?: boolean;
 }
 
 /**
@@ -87,45 +121,47 @@ interface BottomDrawerTabsProps {
 function BottomDrawerTabs({
   activeTab,
   tabs,
+  readyDeliveries,
   unreadLogAlerts,
   renderPanel,
   drawerState,
   onTabPress,
   onCollapse,
   onToggleHeight,
+  keyboardOpen,
 }: BottomDrawerTabsProps) {
   const isOpen = drawerState !== 'collapsed';
+  const shellTab = isOpen ? shellTabFor(activeTab) : 'here';
   return (
-    <Tabs value={activeTab} onValueChange={noop} className="flex h-full min-h-0 flex-col">
-      {isOpen ? (
+    <Tabs value={shellTab} onValueChange={noop} className="flex h-full min-h-0 flex-col">
+      {isOpen && !keyboardOpen ? (
         <BottomDrawerHeader
-          activeTab={activeTab}
+          activeTab={shellTab}
           height={drawerState === 'fullscreen' ? 'full' : 'half'}
           onCollapse={onCollapse}
           onToggleHeight={onToggleHeight}
         />
       ) : null}
-      {isOpen
-        ? tabs.map((tab) => (
-            <TabsContent
+      {isOpen ? (
+        <TabsContent
+          value={shellTab}
+          className="scrollbar-visible mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
+          {renderPanel(activeTab, onCollapse)}
+        </TabsContent>
+      ) : null}
+      {keyboardOpen ? null : (
+        <TabsList className="mt-auto flex h-14 w-full shrink-0 items-center gap-1 rounded-none border-t border-border p-1">
+          {tabs.map((tab) => (
+            <ShellTabTrigger
               key={tab}
-              value={tab}
-              className="scrollbar-visible mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain"
-            >
-              {renderPanel(tab, onCollapse)}
-            </TabsContent>
-          ))
-        : null}
-      <TabsList className="mt-auto flex h-14 w-full shrink-0 items-center gap-1 rounded-none border-t border-border p-1">
-        {tabs.map((tab) => (
-          <DrawerTabTrigger
-            key={tab}
-            tab={tab}
-            onPress={onTabPress}
-            unread={tab === 'log' ? unreadLogAlerts : 0}
-          />
-        ))}
-      </TabsList>
+              tab={tab}
+              onPress={onTabPress}
+              badge={shellBadge(tab, readyDeliveries, unreadLogAlerts)}
+            />
+          ))}
+        </TabsList>
+      )}
     </Tabs>
   );
 }
@@ -146,7 +182,6 @@ function BottomDrawerTabs({
  */
 export function BottomDrawer({
   tabs: tabsProp,
-  debugEnabled = true,
   drawerData = {},
   renderPanel,
   activeTab: activeTabProp,
@@ -155,9 +190,10 @@ export function BottomDrawer({
   drawerState: drawerStateProp,
   onDrawerStateChange,
   defaultState = 'collapsed',
+  keyboardOpen,
   className,
 }: BottomDrawerProps) {
-  const tabs = resolveTabs(tabsProp, debugEnabled);
+  const tabs = visibleShellTabs(tabsProp ?? DEFAULT_PANELS);
   const [activeTab, setActiveTab] = useControlledState(activeTabProp, onTabChange, defaultTab);
   const [drawerState, setDrawerState] = useControlledState(
     drawerStateProp,
@@ -173,13 +209,13 @@ export function BottomDrawer({
   );
 
   const handleTabPress = useCallback(
-    (next: BottomDrawerTab) => {
-      if (drawerState !== 'collapsed' && next === activeTab) {
-        // Tapping the active tab of an open drawer collapses it.
+    (next: ShellTabId) => {
+      // `Here` is the screen itself, and tapping the active tab of an open drawer also closes it.
+      if (next === 'here' || (drawerState !== 'collapsed' && next === shellTabFor(activeTab))) {
         collapse();
         return;
       }
-      setActiveTab(next);
+      setActiveTab(panelForShellTab(next, activeTab));
       // Every tab opens the drawer at full height; the chevron can still shrink it to half.
       setDrawerState('fullscreen');
     },
@@ -203,22 +239,19 @@ export function BottomDrawer({
       />
       <div
         data-testid="bottom-drawer"
-        className={cn(
-          'pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col overflow-hidden border-t border-border bg-background pb-(--sab)',
-          'transition-[height] duration-250 ease-out motion-reduce:transition-none',
-          isOpen && 'border-t-2 border-primary shadow-[0_-8px_28px_hsl(var(--primary)/0.4)]',
-          DRAWER_HEIGHT_CLASS[drawerState]
-        )}
+        className={drawerSheetClassName(keyboardOpen, isOpen, drawerState)}
       >
         <BottomDrawerTabs
           activeTab={activeTab}
           tabs={tabs}
+          readyDeliveries={countReadyDeliveries(drawerData)}
           unreadLogAlerts={drawerData.unreadLogAlerts ?? 0}
           renderPanel={
             renderPanel ??
             ((tab, collapseDrawer) => renderDrawerPanel(tab, drawerData, collapseDrawer))
           }
           drawerState={drawerState}
+          keyboardOpen={keyboardOpen}
           onTabPress={handleTabPress}
           onCollapse={collapse}
           onToggleHeight={toggleHeight}

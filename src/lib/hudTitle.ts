@@ -12,15 +12,15 @@ export interface HudTitleContext {
   readonly hopToName?: string;
   /** Display name of the planet or moon the ship is orbiting or mining. */
   readonly bodyName?: string;
+  /** The title of the game on the MINIGAME screen, from that game's UI. */
+  readonly minigameTitle?: string;
 }
 
 const STATIC_TITLES: Readonly<Record<string, string>> = {
   STAR_SYSTEM_HUB: 'Star System Hub',
-  LANDING_APPROACH: 'Landing Approach',
-  UNSAFE_RECOVERY: 'Unsafe Recovery',
   SPACEPORT_JOB_BOARD: 'Job Board',
   CODEX_VICTORY: 'Victory',
-  INSTALL_GATE: 'Install Required',
+  INSTALL_GATE: 'Mission Brief',
 };
 
 /** Active screen / game-state title shown in the Top HUD. Pure. */
@@ -38,22 +38,13 @@ export function resolveHudTitle(ctx: HudTitleContext): string {
       return `Mining on ${ctx.bodyName ?? 'Surface'}`;
     case 'IN_TRANSIT':
       return `Traveling ${ctx.hopFromName ?? ctx.locationName} → ${dest}`;
-    case 'PIRATE_ENCOUNTER':
-      return 'Pirate Ambush';
+    case 'MINIGAME':
+      return ctx.minigameTitle ?? 'Minigame';
     case 'PIRATE_LOSS':
       return 'Cargo Lost';
     default:
       return ctx.locationName;
   }
-}
-
-/** Regen label for phases where energy regenerates in the HUD. */
-export function resolveHudRegenLabel(phase: GamePhase): string | undefined {
-  if (phase === 'LANDED_MINING') return '0 EN/m (Mining)';
-  if (phase === 'IN_TRANSIT' || phase === 'PIRATE_ENCOUNTER' || phase === 'PIRATE_LOSS') {
-    return '+1.0 EN/m';
-  }
-  return undefined;
 }
 
 /**

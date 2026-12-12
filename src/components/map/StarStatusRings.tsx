@@ -6,6 +6,8 @@ export interface StarStatusRingsProps {
   isInspected: boolean;
   /** The ship has left this system and is mid-lane: shown as a subtle "Departed" ring. */
   isDeparted?: boolean;
+  /** The leg in flight ends here: shown as a locked destination ring. */
+  isDestination?: boolean;
 }
 
 /** Parked ship: pulsing emerald halo plus a docked/orbiting beacon ring. */
@@ -44,6 +46,19 @@ function DepartedOriginRing() {
   );
 }
 
+/** Destination of the leg in flight: a solid primary ring. It stays put until the ship arrives. */
+function LockedDestinationRing() {
+  return (
+    <circle
+      data-testid="locked-destination-ring"
+      r="16"
+      fill="none"
+      stroke="hsl(var(--primary))"
+      strokeWidth="1.5"
+    />
+  );
+}
+
 /**
  * Renders aura / inspection / spaceport / frontier rings around a star.
  * `node.isFrontier` means "known but neither visited nor scanned": a dashed amber
@@ -55,11 +70,13 @@ export function StarStatusRings({
   isCurrent,
   isInspected,
   isDeparted = false,
+  isDestination = false,
 }: StarStatusRingsProps) {
   return (
     <>
       {isCurrent ? <StationaryShipBeacon /> : null}
       {isDeparted ? <DepartedOriginRing /> : null}
+      {isDestination ? <LockedDestinationRing /> : null}
       {isInspected ? (
         <circle r="17" fill="none" stroke="hsl(var(--primary))" strokeWidth="1.75" />
       ) : null}

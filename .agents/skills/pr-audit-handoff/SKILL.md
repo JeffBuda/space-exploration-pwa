@@ -11,7 +11,14 @@ Execute this workflow **immediately after finishing implementation** and **befor
 
 ## Step 1 — Automated Quality, Coverage & Browser DOM Gates
 
-Run the repository's verification commands sequentially and fix any failures before proceeding:
+Run the repository's verification commands sequentially and fix any failures before proceeding. Before **every** `git push` (not just at PR creation), also run the fast pre-push gate plus the Vitest tests relevant to the change, and fix failures locally — never push a branch that fails a sub-minute static/contract gate:
+
+0. **Fast pre-push gate:**
+
+   ```bash
+   npm run check:fast   # typecheck + lint + format:check + knip + knip:prod + depcruise + minigames:check
+   npx vitest run <test files you touched>
+   ```
 
 1. **TypeScript strict check:**
 
@@ -49,13 +56,13 @@ Run the repository's verification commands sequentially and fix any failures bef
    npm run depcruise   # zero circular deps + one-way layering: types -> constants -> engine -> hooks -> components -> App.tsx
    ```
 
-6. **Slop guards (suppression ratchet, comment policy, handoff prompts, workstream ownership):**
+6. **Slop guards (suppression ratchet, comment policy, docs-path check, minigame scope):**
 
    ```bash
    npm run guards -- --base=origin/<the branch your PR targets>
    ```
 
-   Pass the branch the PR targets (`origin/main`, or the branch below you in a stacked PR). See `docs/starbot/GUARDS.md`.
+   Pass the branch the PR targets (`origin/main`, or the branch below you in a stacked PR).
 
 7. **Formatting:**
 
@@ -96,7 +103,22 @@ npm run test:mutation -- --mutate "src/engine/<changed-file>.ts"   # ~2 min for 
 
 Run it only on the changed engine files, one `--mutate` value per run or a comma-separated list. Never run the full suite locally (~3.1k mutants, hours): CI does it weekly. For the PR itself CI also runs this scoped job (`mutation.yml`, advisory, never a required check), so a local run is only needed to put the score in the bundle before the PR exists. See `docs/mutation-testing.md`.
 
-**Screenshots are not part of this audit bundle:** Do **not** commit, stage, or place screenshots in `screenshots/` or any tracked path. If the PR changes UI, follow `CLAUDE.md` PR rule 5: capture mobile (390×844) and desktop (1280×800) PNGs into the gitignored `artifacts/pr-screenshots/` folder and attach them with `gh --attach` (requires `gh` v2.99.0+). Nemotron and Baidu models skip screenshot steps entirely. Never add screenshot content or image markup to the audit bundle text.
+11. **Minigame changes only (anything under `src/minigames/` or `src/engine/minigames/`):** run the fast loop, which covers lint, layering and the minigame tests in about a minute:
+
+    ```bash
+    npm run minigames:check
+    ```
+
+    A new game comes from `npm run new:minigame` (see the `new-minigame` skill). In the PR body add a **New minigame** block: the brief, the contract result, the golden-hash decision row, and a human playtest note (who played it, on what device).
+
+**Screenshots are attached to the PR, never committed:** If the PR changes UI, screens, HUD, drawers, maps or styles, attach screenshots of the improvements with the latest `gh` CLI, which supports image attachments (v2.99.0 or newer). The audit bundle itself contains no screenshot content and no image markup.
+
+- **Tooling:** run `gh --version`. If it is older than v2.99.0, upgrade `gh` first. Run `gh auth status` to confirm write access to the repo. If the upload is not possible, say so in the handoff. Do not commit binaries as a fallback.
+- **Capture:** run `npm run build`, serve it with `npm run preview -- --port 4173` in the background, and use Playwright against `http://localhost:4173/space-exploration-pwa/`. Take a mobile view (iPhone 14 profile, 390×844) and a desktop view (1280×800) of each changed screen. Land on each screen with `seedGameRun` from `tests/e2e/helpers/seedIndexedDb.ts`. Each image must show the HUD bar screen name. Stop the preview server when you are done.
+- **Location:** write the PNGs to the session scratchpad directory, outside the repository. Do not `git add` them, do not write them anywhere in the working tree, and do not leave them in the repo.
+- **Attach:** attach at PR creation with `gh pr create` or `gh pr edit`, one `--attach '<absolute path>#<alt text>'` per image. For example: `gh pr edit <n> --attach 'C:/…/scratchpad/mobile-changed.png#Mobile: Signal Jammer' --attach 'C:/…/scratchpad/desktop-changed.png#Desktop: Signal Jammer'`. If a later push changes the rendered output, attach the new images with `gh pr comment --attach`.
+
+Nemotron and Baidu models skip screenshot steps entirely.
 
 ---
 
@@ -112,21 +134,17 @@ Check all changed and created files (`git diff --name-only origin/main...HEAD` o
 
 ---
 
-## Step 3 — Refresh `docs/CODEBASE_SNAPSHOT.md` & Collect Compact Diffs
+## Step 3 — Collect Compact Diffs
 
-1. **Refresh the codebase snapshot:**
-   ```bash
-   node scripts/generate-snapshot.mjs || true
-   npx prettier --write docs/CODEBASE_SNAPSHOT.md   # generator output is not Prettier-clean; CI checks this file
-   npm run format:check   # re-run LAST: Step 1's format check predates the regenerated snapshot
-   ```
-2. **Gather diff evidence:**
-   ```bash
-   git status -s
-   git diff --stat            # exclude package-lock.json
-   git diff docs/CODEBASE_SNAPSHOT.md
-   git diff -U3 -- src/engine/   # exclude test files and giant static data arrays
-   ```
+**Gather diff evidence:**
+
+```bash
+git status -s
+git diff --stat            # exclude package-lock.json
+git diff -U3 -- src/engine/   # exclude test files and giant static data arrays
+```
+
+`node scripts/generate-snapshot.mjs` writes `docs/CODEBASE_SNAPSHOT.md`, a list of source files and exported engine signatures. Regenerate it **only** when exported types/signatures in `src/engine/`, `src/types/`, or `src/lib/featureFlags.ts` actually changed in this PR — never regenerate it on routine PRs, to avoid no-op timestamp/formatting churn and merge conflicts across parallel PRs. The file is git-ignored: read it if it helps, and never commit it.
 
 ---
 
@@ -143,6 +161,7 @@ Format the final response as:
 
 - `tsc --noEmit`: PASS / FAIL
 - `npm run lint`: PASS / FAIL (not run if not configured)
+- `npm run check:fast` (typecheck + lint + format:check + knip + knip:prod + depcruise + minigames:check): PASS / FAIL
 - `vitest` (`test:coverage`): PASS (X/Y tests) / FAIL
 - `diff-coverage` (>= 85% of changed executable lines): PASS (N%) / FAIL
 - `knip` / `knip:prod`: PASS / FAIL (skipped if not configured)
@@ -159,9 +178,9 @@ Format the final response as:
 
 <paste `git status -s` and `git diff --stat` output, excluding lockfiles>
 
-### 3. Codebase Snapshot & Type Contract Diff
+### 3. Type Contract Diff
 
-<paste `git diff docs/CODEBASE_SNAPSHOT.md`, or list added/changed exported types, constants, and engine signatures from the refreshed snapshot>
+<list added/changed exported types, constants, and engine signatures, from `git diff -U3 -- src/engine/`>
 
 ### 4. Engine & State Logic Diff
 
@@ -177,3 +196,15 @@ Format the final response as:
 ```
 
 **Strict rule:** Never summarize engine or type changes vaguely ("updated engine logic"). Include verbatim diffs for `src/engine/` so a reviewer can audit every line against the Living Design & Architecture Bible. The Code Review Bundle must be the last substantive section of any PR description.
+
+---
+
+## Step 5 — Arm Auto-Merge, Then Stop
+
+Immediately after creating the PR, arm auto-merge so GitHub merges it once every required check passes:
+
+```bash
+gh pr merge --auto --squash
+```
+
+Never burn turns polling CI afterwards (no `gh pr checks --watch`, sleep loops, or repeated status reads) — arm auto-merge and end the turn. Do not manually merge or bypass required checks without explicit user approval; if auto-merge cannot be armed (permissions, branch protection, draft restrictions), say so in the handoff instead of polling.

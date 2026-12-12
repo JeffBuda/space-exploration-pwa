@@ -1,160 +1,45 @@
 /**
- * Star-system layout for the universe generator: seeded node coordinates and
- * the connected hyperlane graph (MST + quota fill). Pure TypeScript.
+ * Connected hyperlane graph for clustered star systems: a spanning tree plus
+ * local loops inside each cluster (see `universeClusters.ts` for placement),
+ * and sparse 1–2-lane bridges between adjacent clusters so the whole sector
+ * stays reachable from Sol. Pure TypeScript — zero array mutations.
  */
 import type { RouteEdge } from './mapTypes';
-import { createScopedRng, type SeededRng } from './codexNaming';
 import {
-  DISCOVERY_CONSTANTS,
-  enforceNonOverlappingCoordinates,
-  getSystemNeighborQuota,
-} from './starMapDiscovery';
-export interface Coord {
-  readonly x: number;
-  readonly y: number;
-}
+  buildClusterSpecs,
+  distanceBetweenCoords,
+  BASE_INTRA_SPACING_LY,
+  type ClusterSpec,
+  type RawNodeDraft,
+} from './universeClusters';
+import { createScopedRng, randomIntInclusive, type SeededRng } from './codexNaming';
+import { DISCOVERY_CONSTANTS, getSystemNeighborQuota } from './starMapDiscovery';
 
-export interface RawNodeDraft extends Coord {
-  readonly id: string;
-  readonly radialRing: number; // 0 = Sol, 1 = inner, 2 = mid, 3 = deep sector
-}
+export { buildClusterSpecs, generateNodeCoordinates } from './universeClusters';
+export type { ClusterSpec, Coord, RawNodeDraft } from './universeClusters';
 
-function roundOneDecimal(value: number): number {
-  return Math.round(value * 10) / 10;
-}
-
-function distanceBetweenCoords(a: Coord, b: Coord): number {
-  return roundOneDecimal(Math.hypot(a.x - b.x, a.y - b.y));
-}
+/** Local loop lanes reach this many baseline spacings, scaled by the cluster multiplier. */
+const LOCAL_LOOP_RADIUS_FACTOR = 3;
+const LOOP_EDGE_PROBABILITY = 0.52;
+const EXTRA_BRIDGE_PROBABILITY = 0.65;
+const MAX_BRIDGES_PER_CLUSTER_PAIR = 2;
+/** Centroids closer than this (20x baseline) may gain a second bridge lane. */
+const ADJACENT_CENTROID_GAP_LY = BASE_INTRA_SPACING_LY * 20;
+/** Intra-cluster degree soft cap for non-Sol systems, leaving headroom for a bridge. */
+const INTRA_DEGREE_SOFT_CAP = 4;
+const SOL_ID = 'sol';
 
 export function dedupeStrings(items: readonly string[]): readonly string[] {
   return Array.from(new Set(items));
 }
 
-function isFarEnough(candidate: Coord, placed: readonly Coord[], minSpacing: number): boolean {
-  return placed.every(
-    (node) => Math.hypot(candidate.x - node.x, candidate.y - node.y) >= minSpacing
-  );
-}
-
-function resolveValidCoord(
-  baseRadius: number,
-  baseAngle: number,
-  existing: readonly RawNodeDraft[],
-  minSpacing: number,
-  attempt = 0
-): Coord {
-  const radius = baseRadius + attempt * 0.85;
-  const angle = baseAngle + attempt * 0.37;
-  const candidate = {
-    x: roundOneDecimal(radius * Math.cos(angle)),
-    y: roundOneDecimal(radius * Math.sin(angle)),
-  };
-  const valid = isFarEnough(candidate, existing, minSpacing) || attempt >= 32;
-  return valid
-    ? candidate
-    : resolveValidCoord(baseRadius, baseAngle, existing, minSpacing, attempt + 1);
-}
-
-function radialRingForIndex(index: number, totalSystems: number): number {
-  const progress = index / Math.max(1, totalSystems - 1);
-  return progress < 0.25 ? 1 : progress < 0.65 ? 2 : 3;
-}
-
-function baseRadiusForRing(radialRing: number, rng: SeededRng): number {
-  if (radialRing === 1) return 3.2 + rng() * 3.2;
-  if (radialRing === 2) return 6.4 + rng() * 4.6;
-  return 11.0 + rng() * 5.0;
-}
-
-/** Hyperlane reach used while placing: leaves headroom under MAX_EDGE_DISTANCE_LY for relaxation. */
-const TETHER_GAPS_LY: readonly number[] = [6.4, 5.8, 5.2, 4.6, 4.0, 3.4, 3.0];
-
-/**
- * Keeps every system within hyperlane reach of an already-placed one: a candidate
- * that landed too far from the cluster is pulled toward its nearest neighbor
- * (first gap that still respects the minimum spacing wins).
- */
-function tetherToCluster(
-  candidate: Coord,
-  existing: readonly RawNodeDraft[],
-  minSpacing: number
-): Coord {
-  const nearest = existing.reduce<RawNodeDraft | null>(
-    (best, node) =>
-      best === null ||
-      Math.hypot(candidate.x - node.x, candidate.y - node.y) <
-        Math.hypot(candidate.x - best.x, candidate.y - best.y)
-        ? node
-        : best,
-    null
-  );
-  if (nearest === null) return candidate;
-  const dist = Math.hypot(candidate.x - nearest.x, candidate.y - nearest.y);
-  if (dist <= TETHER_GAPS_LY[0] || dist === 0) return candidate;
-  const pulledAt = (gap: number): Coord => ({
-    x: roundOneDecimal(nearest.x + ((candidate.x - nearest.x) * gap) / dist),
-    y: roundOneDecimal(nearest.y + ((candidate.y - nearest.y) * gap) / dist),
-  });
-  const gap = TETHER_GAPS_LY.find((g) => isFarEnough(pulledAt(g), existing, minSpacing));
-  return gap === undefined ? candidate : pulledAt(gap);
-}
-
-function placeNode(
-  index: number,
-  existing: readonly RawNodeDraft[],
-  totalSystems: number,
-  minSpacing: number,
-  rng: SeededRng
-): RawNodeDraft {
-  if (index === 0) return { id: 'sol', x: 0, y: 0, radialRing: 0 };
-  const radialRing = radialRingForIndex(index, totalSystems);
-  const baseRadius = baseRadiusForRing(radialRing, rng);
-  // Golden-angle spiral keeps successive systems spread around the sector.
-  const baseAngle = (index * 2.399963229728653 + rng() * 0.45) % (Math.PI * 2);
-  const coord = tetherToCluster(
-    resolveValidCoord(baseRadius, baseAngle, existing, minSpacing),
-    existing,
-    minSpacing
-  );
-  return {
-    id: `sys-${String(index).padStart(3, '0')}`,
-    x: coord.x,
-    y: coord.y,
-    radialRing,
-  };
-}
-
-/**
- * Generates deterministic, non-overlapping star system coordinates outward from
- * Sol (0, 0). Candidate placement avoids collisions up front; a final relaxation
- * pass guarantees every pair is at least `MIN_LAYOUT_SPACING_LY` apart.
- */
-export function generateNodeCoordinates(
-  originalSeed: string,
-  totalSystems: number
-): readonly RawNodeDraft[] {
-  const rng = createScopedRng(`${originalSeed}::sector-layout`);
-  const minSpacing = DISCOVERY_CONSTANTS.MIN_LAYOUT_SPACING_LY;
-  const placed = Array.from({ length: totalSystems }).reduce<readonly RawNodeDraft[]>(
-    (acc, _, idx) => [...acc, placeNode(idx, acc, totalSystems, minSpacing, rng)],
-    []
-  );
-  const spaced = enforceNonOverlappingCoordinates(
-    Object.fromEntries(placed.map((draft) => [draft.id, draft]))
-  );
-  return placed.map((draft) => spaced[draft.id]);
-}
-
-// ── Connected Hyperlane Graph (1..5 outgoing links per system) ───────────────
+// ── 3. Intra-cluster loops + sparse inter-cluster bridges (1–2 per pair) ─────
 
 interface NodePair {
   readonly from: RawNodeDraft;
   readonly to: RawNodeDraft;
   readonly dist: number;
 }
-
-const SOL_ID = 'sol';
 
 function hasEdgeBetween(edgeList: readonly RouteEdge[], aId: string, bId: string): boolean {
   return edgeList.some(
@@ -167,14 +52,21 @@ function degreeOf(edgeList: readonly RouteEdge[], nodeId: string): number {
 }
 
 /**
- * Maximum degree a node may reach. Sol is capped at its seeded 1..5 quota so its
- * starter horizon is exactly that many neighbors; every other system may link to
- * up to `MAX_OUTGOING_EDGES`.
+ * Hard degree cap: Sol is capped at its seeded 1..5 quota so its starter
+ * horizon is exactly that many neighbors; every other system may link to up
+ * to `MAX_OUTGOING_EDGES`. Non-Sol systems use a softer intra-cluster cap so
+ * a bridge lane always has headroom.
  */
 function degreeCapFor(originalSeed: string, nodeId: string): number {
   return nodeId === SOL_ID
     ? getSystemNeighborQuota(originalSeed, SOL_ID)
     : DISCOVERY_CONSTANTS.MAX_OUTGOING_EDGES;
+}
+
+function intraSoftCapFor(originalSeed: string, nodeId: string): number {
+  return nodeId === SOL_ID
+    ? degreeCapFor(originalSeed, nodeId)
+    : Math.min(INTRA_DEGREE_SOFT_CAP, degreeCapFor(originalSeed, nodeId));
 }
 
 function makeEdge(a: RawNodeDraft, b: RawNodeDraft, dist: number): RouteEdge {
@@ -210,76 +102,212 @@ function findNearestPair(
   }, null);
 }
 
-interface MstAcc {
-  readonly connectedIds: ReadonlySet<string>;
+interface ClusterTreeAcc {
+  readonly connected: readonly RawNodeDraft[];
   readonly edges: readonly RouteEdge[];
 }
 
-/**
- * Prim's Minimum Spanning Tree rooted at 'sol' — guarantees reachability while
- * respecting each node's degree cap. A freshly attached node always has spare
- * capacity, so the tree can never stall.
- */
-function buildMstEdges(
+function connectSingleCluster(
   originalSeed: string,
-  drafts: readonly RawNodeDraft[]
+  rng: SeededRng,
+  cluster: ClusterSpec,
+  members: readonly RawNodeDraft[]
 ): readonly RouteEdge[] {
-  const initial: MstAcc = { connectedIds: new Set([drafts[0].id]), edges: [] };
-  return Array.from({ length: drafts.length - 1 }).reduce<MstAcc>((acc) => {
-    const anchors = drafts.filter(
-      (d) =>
-        acc.connectedIds.has(d.id) && degreeOf(acc.edges, d.id) < degreeCapFor(originalSeed, d.id)
-    );
-    const unconnected = drafts.filter((d) => !acc.connectedIds.has(d.id));
+  if (members.length <= 1) return [];
+
+  const treeStep = (acc: ClusterTreeAcc): ClusterTreeAcc => {
+    const unconnected = members.filter((m) => !acc.connected.some((c) => c.id === m.id));
+    if (unconnected.length === 0) return acc;
+    const anchorsAtCap = (capFor: (node: RawNodeDraft) => number): readonly RawNodeDraft[] =>
+      acc.connected.filter((anchor) => degreeOf(acc.edges, anchor.id) < capFor(anchor));
+    const softAnchors = anchorsAtCap((node) => intraSoftCapFor(originalSeed, node.id));
+    const hardAnchors = anchorsAtCap((node) => degreeCapFor(originalSeed, node.id));
+    const anchors =
+      softAnchors.length > 0 ? softAnchors : hardAnchors.length > 0 ? hardAnchors : acc.connected;
     const best = findNearestPair(anchors, unconnected);
     if (best === null) return acc;
     return {
-      connectedIds: new Set([...acc.connectedIds, best.to.id]),
+      connected: [...acc.connected, best.to],
       edges: [...acc.edges, makeEdge(best.from, best.to, best.dist)],
     };
-  }, initial).edges;
-}
+  };
 
-function nearestLinkableNeighbor(
-  originalSeed: string,
-  node: RawNodeDraft,
-  drafts: readonly RawNodeDraft[],
-  edges: readonly RouteEdge[]
-): NodePair | null {
-  const candidates = drafts.filter(
-    (other) =>
-      other.id !== node.id &&
-      !hasEdgeBetween(edges, node.id, other.id) &&
-      distanceBetweenCoords(node, other) <= DISCOVERY_CONSTANTS.MAX_EDGE_DISTANCE_LY &&
-      degreeOf(edges, other.id) < degreeCapFor(originalSeed, other.id)
+  const tree = Array.from({ length: members.length - 1 }).reduce<ClusterTreeAcc>(
+    (acc) => treeStep(acc),
+    { connected: [members[0]], edges: [] }
   );
-  return nearestPairFor(node, candidates);
+
+  const maxLocalEdgeDist =
+    BASE_INTRA_SPACING_LY * LOCAL_LOOP_RADIUS_FACTOR * cluster.spacingMultiplier;
+  const loopPairs = members.flatMap((nodeA, idx) =>
+    members
+      .slice(idx + 1)
+      .filter((nodeB) => distanceBetweenCoords(nodeA, nodeB) <= maxLocalEdgeDist)
+      .map((nodeB) => ({ from: nodeA, to: nodeB }))
+  );
+
+  return loopPairs.reduce<readonly RouteEdge[]>((accEdges, pair) => {
+    if (hasEdgeBetween(accEdges, pair.from.id, pair.to.id)) return accEdges;
+    if (degreeOf(accEdges, pair.from.id) >= intraSoftCapFor(originalSeed, pair.from.id)) {
+      return accEdges;
+    }
+    if (degreeOf(accEdges, pair.to.id) >= intraSoftCapFor(originalSeed, pair.to.id)) {
+      return accEdges;
+    }
+    const dist = distanceBetweenCoords(pair.from, pair.to);
+    return rng() < LOOP_EDGE_PROBABILITY
+      ? [...accEdges, makeEdge(pair.from, pair.to, dist)]
+      : accEdges;
+  }, tree.edges);
 }
 
-/** Adds the nearest in-range links until `node` reaches its seeded neighbor quota. */
-function fillNodeToQuota(
+function findClosestPairBetweenClusters(
   originalSeed: string,
-  node: RawNodeDraft,
+  aMembers: readonly RawNodeDraft[],
+  bMembers: readonly RawNodeDraft[],
+  existingEdges: readonly RouteEdge[],
+  useDegreeCaps: boolean
+): NodePair | null {
+  const capOk = (node: RawNodeDraft): boolean =>
+    !useDegreeCaps || degreeOf(existingEdges, node.id) < degreeCapFor(originalSeed, node.id);
+  return aMembers.reduce<NodePair | null>((bestA, nodeA) => {
+    if (!capOk(nodeA)) return bestA;
+    const bestForA = bMembers.reduce<NodePair | null>((bestB, nodeB) => {
+      if (!capOk(nodeB) || hasEdgeBetween(existingEdges, nodeA.id, nodeB.id)) return bestB;
+      const dist = distanceBetweenCoords(nodeA, nodeB);
+      return bestB === null || dist < bestB.dist ? { from: nodeA, to: nodeB, dist } : bestB;
+    }, null);
+    if (bestForA === null) return bestA;
+    return bestA === null || bestForA.dist < bestA.dist ? bestForA : bestA;
+  }, null);
+}
+
+function countBridgesBetween(
+  edges: readonly RouteEdge[],
+  clusterById: ReadonlyMap<string, number>,
+  clusterAId: number,
+  clusterBId: number
+): number {
+  return edges.filter((edge) => {
+    const srcCluster = clusterById.get(edge.sourceId);
+    const dstCluster = clusterById.get(edge.targetId);
+    return (
+      (srcCluster === clusterAId && dstCluster === clusterBId) ||
+      (srcCluster === clusterBId && dstCluster === clusterAId)
+    );
+  }).length;
+}
+
+interface ClusterConnAcc {
+  readonly linkedClusterIds: ReadonlySet<number>;
+  readonly edges: readonly RouteEdge[];
+}
+
+function bridgeClusters(
+  originalSeed: string,
+  rng: SeededRng,
+  clusters: readonly ClusterSpec[],
+  drafts: readonly RawNodeDraft[],
+  intraEdges: readonly RouteEdge[]
+): readonly RouteEdge[] {
+  if (clusters.length <= 1) return intraEdges;
+  const clusterById = new Map(drafts.map((d) => [d.id, d.clusterId] as const));
+  const membersOf = (clusterId: number): readonly RawNodeDraft[] =>
+    drafts.filter((d) => d.clusterId === clusterId);
+  const closestBridge = (
+    aMembers: readonly RawNodeDraft[],
+    bMembers: readonly RawNodeDraft[],
+    edges: readonly RouteEdge[]
+  ): NodePair | null =>
+    findClosestPairBetweenClusters(originalSeed, aMembers, bMembers, edges, true) ??
+    findClosestPairBetweenClusters(originalSeed, aMembers, bMembers, edges, false);
+
+  const connectStep = (acc: ClusterConnAcc): ClusterConnAcc => {
+    const linked = clusters.filter((c) => acc.linkedClusterIds.has(c.id));
+    const unlinked = clusters.filter((c) => !acc.linkedClusterIds.has(c.id));
+    const bestBridge = unlinked.reduce<{
+      readonly targetClusterId: number;
+      readonly pair: NodePair;
+    } | null>((best, targetCluster) => {
+      const targetMembers = membersOf(targetCluster.id);
+      const candidate = linked.reduce<{
+        readonly targetClusterId: number;
+        readonly pair: NodePair;
+      } | null>((innerBest, srcCluster) => {
+        const pair = closestBridge(membersOf(srcCluster.id), targetMembers, acc.edges);
+        if (pair === null) return innerBest;
+        const wrapped = { targetClusterId: targetCluster.id, pair };
+        return innerBest === null || wrapped.pair.dist < innerBest.pair.dist ? wrapped : innerBest;
+      }, null);
+      if (candidate === null) return best;
+      return best === null || candidate.pair.dist < best.pair.dist ? candidate : best;
+    }, null);
+    if (bestBridge === null) return acc;
+    return {
+      linkedClusterIds: new Set([...acc.linkedClusterIds, bestBridge.targetClusterId]),
+      edges: [
+        ...acc.edges,
+        makeEdge(bestBridge.pair.from, bestBridge.pair.to, bestBridge.pair.dist),
+      ],
+    };
+  };
+
+  const connectedPass = Array.from({ length: clusters.length - 1 }).reduce<ClusterConnAcc>(
+    (acc) => connectStep(acc),
+    { linkedClusterIds: new Set([clusters[0].id]), edges: intraEdges }
+  );
+
+  // At most 1–2 bridge lanes between any adjacent cluster pair.
+  return clusters.reduce<readonly RouteEdge[]>((accEdges, clusterA, idxA) => {
+    const membersA = membersOf(clusterA.id);
+    return clusters.slice(idxA + 1).reduce<readonly RouteEdge[]>((innerEdges, clusterB) => {
+      if (distanceBetweenCoords(clusterA.center, clusterB.center) > ADJACENT_CENTROID_GAP_LY) {
+        return innerEdges;
+      }
+      const membersB = membersOf(clusterB.id);
+      const existingCount = countBridgesBetween(innerEdges, clusterById, clusterA.id, clusterB.id);
+      const quota = Math.min(
+        MAX_BRIDGES_PER_CLUSTER_PAIR,
+        randomIntInclusive(rng, 1, MAX_BRIDGES_PER_CLUSTER_PAIR)
+      );
+      const attempts = Math.max(0, quota - existingCount);
+      return Array.from({ length: attempts }).reduce<readonly RouteEdge[]>((edgesNow) => {
+        if (rng() >= EXTRA_BRIDGE_PROBABILITY) return edgesNow;
+        const pair = closestBridge(membersA, membersB, edgesNow);
+        return pair === null ? edgesNow : [...edgesNow, makeEdge(pair.from, pair.to, pair.dist)];
+      }, innerEdges);
+    }, accEdges);
+  }, connectedPass.edges);
+}
+
+/** Tops Sol up to its seeded neighbor quota with its nearest unlinked systems. */
+function fillSolToQuota(
+  originalSeed: string,
   drafts: readonly RawNodeDraft[],
   edges: readonly RouteEdge[]
 ): readonly RouteEdge[] {
-  const quota = Math.min(
-    getSystemNeighborQuota(originalSeed, node.id),
-    degreeCapFor(originalSeed, node.id)
-  );
-  if (degreeOf(edges, node.id) >= quota) return edges;
-  const pair = nearestLinkableNeighbor(originalSeed, node, drafts, edges);
-  if (pair === null) return edges;
-  return fillNodeToQuota(originalSeed, node, drafts, [
-    ...edges,
-    makeEdge(pair.to, pair.from, pair.dist),
-  ]);
+  const quota = getSystemNeighborQuota(originalSeed, SOL_ID);
+  const sol = drafts.find((d) => d.id === SOL_ID);
+  if (!sol) return edges;
+  return Array.from({ length: quota }).reduce<readonly RouteEdge[]>((acc) => {
+    if (degreeOf(acc, SOL_ID) >= quota) return acc;
+    const pair = nearestPairFor(
+      sol,
+      drafts.filter(
+        (other) =>
+          other.id !== SOL_ID &&
+          !hasEdgeBetween(acc, SOL_ID, other.id) &&
+          degreeOf(acc, other.id) < degreeCapFor(originalSeed, other.id)
+      )
+    );
+    return pair === null ? acc : [...acc, makeEdge(pair.from, pair.to, pair.dist)];
+  }, edges);
 }
 
 /**
- * Builds a guaranteed-connected hyperlane graph: an MST backbone plus seeded
- * local links so every system ends with 1..5 neighbors at varied distances
- * (`MIN_EDGE_DISTANCE_LY`..`MAX_EDGE_DISTANCE_LY` where geometry allows).
+ * Builds the connected hyperlane graph for clustered drafts: a spanning tree
+ * plus local loops inside each cluster, an MST of bridge lanes between
+ * clusters (1–2 per adjacent pair), and Sol topped up to its seeded quota.
  * Purely immutable.
  */
 export function generateConnectedEdges(
@@ -287,8 +315,16 @@ export function generateConnectedEdges(
   drafts: readonly RawNodeDraft[]
 ): readonly RouteEdge[] {
   if (drafts.length <= 1) return [];
-  return drafts.reduce<readonly RouteEdge[]>(
-    (edges, node) => fillNodeToQuota(originalSeed, node, drafts, edges),
-    buildMstEdges(originalSeed, drafts)
+  const rng = createScopedRng(`${originalSeed}::clustered-edges`);
+  const clusters = buildClusterSpecs(originalSeed, drafts.length);
+  const intraEdges = clusters.flatMap((cluster) =>
+    connectSingleCluster(
+      originalSeed,
+      rng,
+      cluster,
+      drafts.filter((d) => d.clusterId === cluster.id)
+    )
   );
+  const bridged = bridgeClusters(originalSeed, rng, clusters, drafts, intraEdges);
+  return fillSolToQuota(originalSeed, drafts, bridged);
 }

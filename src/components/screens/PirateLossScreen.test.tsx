@@ -23,6 +23,38 @@ describe('PirateLossScreen', () => {
     expect(screen.queryByText(/Energy now/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Hold Breached/)).not.toBeInTheDocument();
   });
+
+  it('after a lost d100 skip, shows the roll and what it needed', () => {
+    render(<PirateLossScreen skipRoll={{ roll: 31, threshold: 50, succeeded: false }} />);
+    expect(screen.getByText(/d100 roll:/)).toHaveTextContent('d100 roll: 31 (needed 50+)');
+  });
+
+  it('shows no roll when the jammer simply ran out of time', () => {
+    render(<PirateLossScreen />);
+    expect(screen.queryByText(/d100 roll/)).not.toBeInTheDocument();
+  });
+});
+
+describe('PirateLossScreen teaching', () => {
+  const nextStep = { title: 'Arriving at Kolmogorov', detail: '2m left' };
+
+  it('says the lane is now marked and names the one next step', () => {
+    render(
+      <PirateLossScreen
+        teaching={{ laneLine: 'Sol → Kolmogorov is now marked ☠ on your chart', nextStep }}
+      />
+    );
+    expect(screen.getByText('Sol → Kolmogorov is now marked ☠ on your chart')).toBeInTheDocument();
+    expect(screen.getByText(/Arriving at Kolmogorov · 2m left/)).toHaveTextContent(
+      'Next: Arriving at Kolmogorov · 2m left'
+    );
+  });
+
+  it('shows no lane line when no lane is in flight', () => {
+    render(<PirateLossScreen teaching={{ laneLine: null, nextStep }} />);
+    expect(screen.queryByText(/marked ☠/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Next:/)).toBeInTheDocument();
+  });
 });
 
 describe('PirateLossActionDock', () => {

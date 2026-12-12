@@ -40,11 +40,11 @@
         ${wait('bell', 'Notify me on arrival', 'Push alert even if the app is closed', '<span class="badge" style="width:44px;justify-content:flex-start;padding:2px;height:26px"><i style="display:block;width:20px;height:20px;border-radius:50%;background:hsl(var(--muted-fg))"></i></span>')}
       </div>
     </div>
-    <div class="dock"><div class="btn pri" style="height:60px;flex-direction:column;gap:1px">${ic('bolt2')}Tap to go faster<small>Each tap skips a few seconds · ×1</small></div><div class="btn ghost" style="color:hsl(var(--danger));height:40px">Emergency drop…</div></div>
+    <div class="dock"><div class="btn pri" style="height:60px;flex-direction:column;gap:1px">${ic('bolt2')}Tap to go faster<small>Each tap skips a few seconds · ×1</small></div></div>
     ${tabbar('here', { jobs: 1 })}
   </div>`;
       mount(
-        `${beforeCol('m-warp.png', 'Warp — a big number on an empty screen; “Cancel Hop (Emergency Drop)” is a full-width red button one tap from Go Faster, no confirm')}${afterCol(after, 'a <b>waiting state that earns its screen time</b>: ETA + clock time, lane progress, what happens on arrival, optional push alert, safer cancel')}`
+        `${beforeCol('m-warp.png', 'Warp — a big number on an empty screen')}${afterCol(after, 'a <b>waiting state that earns its screen time</b>: ETA + clock time, lane progress, what happens on arrival, optional push alert, safer cancel')}`
       );
     </script>
   </body>

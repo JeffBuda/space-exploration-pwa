@@ -93,3 +93,43 @@ export const _04_LongTask: Story = {
     },
   },
 };
+
+export const _05_Tones: Story = {
+  name: '05_Tones',
+  render: () => (
+    <div className="flex w-full flex-col gap-5 p-4">
+      <ProgressMeter value={60} label="Neutral" showValue tone="neutral" />
+      <ProgressMeter value={60} label="Action" showValue tone="action" />
+      <ProgressMeter value={60} label="Success" showValue tone="success" />
+      <ProgressMeter value={60} label="Caution" showValue tone="caution" />
+      <ProgressMeter value={60} label="Danger" showValue tone="danger" />
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '**ProgressMeter** `tone` colours the fill: neutral, action (default), success, caution, danger.',
+      },
+    },
+  },
+};
+
+export const _06_TargetZone: Story = {
+  name: '06_TargetZone',
+  render: () => (
+    <div className="flex w-full flex-col gap-5 p-4">
+      <ProgressMeter value={40} label="Below band" showValue zone={{ from: 60, to: 85 }} />
+      <ProgressMeter value={70} label="Inside band" showValue zone={{ from: 60, to: 85 }} />
+      <ProgressMeter value={92} label="Above band" showValue zone={{ from: 60, to: 85 }} />
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '**ProgressMeter** `zone` marks a target range under the bar (here 60-85%) so the value can be read as below, inside or above it. The range is announced as "Target 60-85%".',
+      },
+    },
+  },
+};

@@ -1,5 +1,6 @@
 /** Shared types for the Log tab's formatting modules. */
 import type { LogContext } from '@/lib/logStorage';
+import type { MinigameLogText } from '@/engine/minigames/outcome.types';
 
 /** What a Log line is about; the Log tab's filter dropdown chooses among these. */
 export type LogCategory =
@@ -19,6 +20,10 @@ export const LOG_CATEGORY_LABELS: Readonly<Record<LogCategory, string>> = {
 export interface LogNames {
   system: (systemId: string) => string;
   body: (bodyId: string) => string;
+  /** A lane id (`a--b`) as "A–B". */
+  lane: (edgeId: string) => string;
+  /** The Log lines of the game of `kind`, when its def declares them. */
+  minigameLog?: (kind: string) => MinigameLogText | undefined;
 }
 
 export interface RawLogEntry {

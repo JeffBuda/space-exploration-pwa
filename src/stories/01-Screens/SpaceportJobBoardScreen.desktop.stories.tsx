@@ -15,7 +15,8 @@ export default meta;
 
 export const FogOfWarEarlySolBoard = Mobile.FogOfWarEarlySolBoard;
 export const ExpandedLateGameBoard = Mobile.ExpandedLateGameBoard;
-export const DetailView = Mobile.DetailView;
+export const DecisionCards = Mobile.DecisionCards;
+export const AcceptGated = Mobile.AcceptGated;
 export const ReadyToDeliver = Mobile.ReadyToDeliver;
 export const ExpiredContractAlert = Mobile.ExpiredContractAlert;
 export const WelcomeScreenReadyCard = Mobile.WelcomeScreenReadyCard;

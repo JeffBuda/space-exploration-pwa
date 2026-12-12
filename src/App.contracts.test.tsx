@@ -9,7 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
 import type { ActiveContract, ExpiredContractNotice } from '@/engine/gameStateMachine.types';
 import { getAvailableContractsForPort } from '@/engine/contractEngine';
-import { formatDeadlineLabel } from '@/lib/contractView';
+import { dueInLabel } from '@/lib/contractDecision';
 import type { OfflineResolution } from '@/engine/offlineProgression';
 import { deepFreeze } from '@/test/deepFreeze';
 
@@ -19,7 +19,7 @@ import { usePersistentGame } from '@/hooks/usePersistentGame';
 import { App } from '@/App';
 
 const WORLD = createInitialGameState('test-seed');
-const VISIBLE = getAvailableContractsForPort({ ...WORLD, gamePhase: 'SPACEPORT_JOB_BOARD' }, 'sol');
+const VISIBLE = getAvailableContractsForPort(WORLD, 'sol');
 // A passenger order: it needs no cargo, so the delivery tests don't depend on the hold.
 const NEIGHBOR = VISIBLE.find((c) => c.kind === 'passenger') ?? VISIBLE[0];
 const NEIGHBOR_NAME = WORLD.universeNodes[NEIGHBOR.destinationSystemId].name;
@@ -86,11 +86,11 @@ describe('Spaceport welcome → Job Board', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'ENTER_JOB_BOARD' });
   });
 
-  it('labels the button with the number of deliverable contracts and shows a delivery card', async () => {
+  it('shows a delivery card for a ready contract, with a Job Board tile beside it', async () => {
     const dispatch = renderApp({
       overrides: { currentLocationId: NEIGHBOR.destinationSystemId, activeContracts: [held()] },
     });
-    expect(screen.getByRole('button', { name: 'Job Board (1 Ready)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Job Board/ })).toBeInTheDocument();
     const payout = NEIGHBOR.bidCredits + NEIGHBOR.depositCredits;
     await userEvent.click(
       screen.getByRole('button', { name: `Complete Delivery (+${payout} CR)` })
@@ -110,7 +110,7 @@ describe('Job Board screen', () => {
     board();
     expect(within(screen.getByTestId('top-hud-bar')).getByText('Job Board')).toBeInTheDocument();
     expect(screen.getAllByTestId(/^contract-listing-/)).toHaveLength(VISIBLE.length);
-    expect(screen.getByText(/unlock Mid-Range & Epic contracts/)).toBeInTheDocument();
+    expect(screen.getByText(/unlock longer trips and bigger payouts/)).toBeInTheDocument();
     expect(screen.getByText('Active Contracts (0 / 4)')).toBeInTheDocument();
   });
 
@@ -120,17 +120,14 @@ describe('Job Board screen', () => {
     expect(route).toHaveTextContent(`Sol → ${NEIGHBOR_NAME}`);
   });
 
-  it('opens a detail view with every term, and accepting dispatches ACCEPT_CONTRACT', async () => {
+  it('answers worth-it and can-I-make-it on the card, and Accept dispatches ACCEPT_CONTRACT', async () => {
     const dispatch = board();
-    await userEvent.click(screen.getByTestId(`contract-listing-${NEIGHBOR.id}`));
-    const detail = screen.getByTestId('contract-detail');
-    expect(within(detail).getByText(`+${NEIGHBOR.bidCredits} CR`)).toBeInTheDocument();
-    expect(within(detail).getByText(`-${NEIGHBOR.depositCredits} CR`)).toBeInTheDocument();
-    expect(within(detail).getByText(NEIGHBOR_NAME)).toBeInTheDocument();
+    const card = screen.getByTestId(`contract-listing-${NEIGHBOR.id}`);
+    expect(within(card).getByText(`+${NEIGHBOR.bidCredits} CR`)).toBeInTheDocument();
+    expect(within(card).getByText(/CR\/EN$/)).toBeInTheDocument();
+    expect(within(card).getByText(/ trip · /)).toBeInTheDocument();
     await userEvent.click(
-      within(detail).getByRole('button', {
-        name: `Accept Contract (-${NEIGHBOR.depositCredits} CR)`,
-      })
+      within(card).getByRole('button', { name: `Accept · deposit ${NEIGHBOR.depositCredits} CR` })
     );
     expect(dispatch).toHaveBeenCalledWith({
       type: 'ACCEPT_CONTRACT',
@@ -138,29 +135,43 @@ describe('Job Board screen', () => {
     });
   });
 
-  it('Back to Listings returns to the list; Leave Job Board dispatches LEAVE_JOB_BOARD', async () => {
+  it('Back to Spaceport dispatches LEAVE_JOB_BOARD', async () => {
     const dispatch = board();
-    await userEvent.click(screen.getByTestId(`contract-listing-${NEIGHBOR.id}`));
-    await userEvent.click(screen.getByRole('button', { name: 'Back to Listings' }));
-    expect(screen.queryByTestId('contract-detail')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Leave Job Board' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Spaceport' }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'LEAVE_JOB_BOARD' });
   });
 
-  it('disables Accept with a reason when the deposit is unaffordable', async () => {
+  it('disables Accept with a reason when the deposit is unaffordable', () => {
     board({ credits: 0 });
-    await userEvent.click(screen.getByTestId(`contract-listing-${NEIGHBOR.id}`));
-    expect(screen.getByRole('button', { name: /^Accept Contract/ })).toBeDisabled();
-    expect(screen.getByText(/more CR for the deposit/)).toBeInTheDocument();
+    const card = screen.getByTestId(`contract-listing-${NEIGHBOR.id}`);
+    expect(within(card).getByRole('button', { name: /^Accept/ })).toBeDisabled();
+    expect(within(card).getByText(/more CR for the deposit/)).toBeInTheDocument();
   });
 
-  it('words every listing with its compact deadline and bucket badge', () => {
+  it('disables Accept at four active contracts', () => {
+    const slots = [1, 2, 3, 4].map((n) => ({ ...held(), id: `held-${n}` }));
+    board({ activeContracts: slots });
+    const card = screen.getByTestId(`contract-listing-${NEIGHBOR.id}`);
+    expect(within(card).getByRole('button', { name: /^Accept/ })).toBeDisabled();
+    expect(within(card).getByText(/contract slots are in use/)).toBeInTheDocument();
+  });
+
+  it('re-sorts the cards when a sort pill is chosen', async () => {
+    board();
+    const order = () =>
+      screen.getAllByTestId(/^contract-listing-/).map((el) => el.dataset.testid ?? '');
+    const bestFirst = order();
+    await userEvent.click(screen.getByRole('radio', { name: 'Soonest' }));
+    expect(order()).toHaveLength(bestFirst.length);
+    expect(screen.getByRole('radio', { name: 'Soonest' })).toBeChecked();
+  });
+
+  it('words every listing with plain tags and its deposit', () => {
     board();
     for (const listing of VISIBLE) {
       const row = screen.getByTestId(`contract-listing-${listing.id}`);
-      const label = formatDeadlineLabel(listing.timeLimitSeconds);
-      expect(row).toHaveTextContent(label);
-      expect(row).toHaveTextContent(`Deposit ${listing.depositCredits} CR`);
+      expect(row).toHaveTextContent(dueInLabel(listing.timeLimitSeconds));
+      expect(row).toHaveTextContent(`deposit ${listing.depositCredits} CR`);
     }
   });
 
@@ -216,19 +227,29 @@ describe('Hub delivery', () => {
 });
 
 describe('Cargo tab', () => {
-  it('lists active contracts (passengers are never in the hold)', async () => {
+  it('lists active contracts under Missions, never in the hold (passengers are not cargo)', async () => {
     renderApp({ overrides: { activeContracts: [held()] } });
     const drawer = screen.getByTestId('bottom-drawer');
-    await userEvent.click(within(drawer).getByRole('tab', { name: 'Cargo' }));
-    expect(within(drawer).getByText('Active Contracts (1 / 4)')).toBeInTheDocument();
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Hold' }));
     expect(within(drawer).getByText('Hold Empty')).toBeInTheDocument();
+    expect(within(drawer).queryByText(/Active Contracts/)).not.toBeInTheDocument();
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Missions' }));
+    expect(within(drawer).getByText('Active Contracts (1 / 4)')).toBeInTheDocument();
+  });
+
+  it('leaves the contracts to the Job Board screen while it is open (Missions omits them)', async () => {
+    renderApp({ overrides: { gamePhase: 'SPACEPORT_JOB_BOARD', activeContracts: [held()] } });
+    const drawer = screen.getByTestId('bottom-drawer');
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Missions' }));
+    expect(screen.getAllByText('Active Contracts (1 / 4)')).toHaveLength(1);
+    expect(within(drawer).queryByText(/Active Contracts/)).not.toBeInTheDocument();
   });
 });
 
 describe('Contract expiry alert', () => {
   const expired = { recentExpiredContracts: [NOTICE] };
 
-  it('replaces the help text with a dismissible warning carrying every detail', async () => {
+  it('replaces the Next strip with a dismissible warning carrying every detail', async () => {
     const dispatch = renderApp({ overrides: { ...expired, gamePhase: 'STAR_SYSTEM_HUB' } });
     const alert = screen.getByRole('alert');
     expect(screen.getByTestId('help-bar')).toBe(alert);
@@ -261,11 +282,12 @@ describe('Contract expiry alert', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('logs a high-priority CONTRACT_EXPIRED entry and badges the Log tab until it is opened', async () => {
+  it('logs a high-priority CONTRACT_EXPIRED entry and badges the Comms tab until the Log is opened', async () => {
     renderApp({ overrides: expired, entries: [expiryEntry] });
     const drawer = screen.getByTestId('bottom-drawer');
-    expect(within(drawer).getByTestId('log-unread-badge')).toHaveTextContent('1');
-    await userEvent.click(within(drawer).getByRole('tab', { name: 'Log' }));
+    expect(within(drawer).getByTestId('comms-badge')).toHaveTextContent('1');
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Comms' }));
+    await userEvent.click(within(drawer).getByRole('radio', { name: 'Log' }));
     const entry = within(drawer).getByTestId('contract-alert-entry');
     expect(entry).toHaveTextContent('Contract Expired');
     expect(entry).not.toHaveTextContent('_');
@@ -273,12 +295,13 @@ describe('Contract expiry alert', () => {
     expect(entry).toHaveTextContent(`Sol → ${NEIGHBOR_NAME}`);
     expect(entry).toHaveTextContent('Deposit forfeited: -48 CR');
     expect(entry).toHaveTextContent('Contract value: 480 CR');
-    expect(within(drawer).queryByTestId('log-unread-badge')).not.toBeInTheDocument();
+    expect(within(drawer).queryByTestId('comms-badge')).not.toBeInTheDocument();
     // Leaving the tab marks the alert read, so the badge stays cleared.
-    await userEvent.click(within(drawer).getByRole('tab', { name: 'Nav' }));
-    expect(within(drawer).queryByTestId('log-unread-badge')).not.toBeInTheDocument();
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Map' }));
+    expect(within(drawer).queryByTestId('comms-badge')).not.toBeInTheDocument();
     // The Log alert can be cleared with its own dismiss button.
-    await userEvent.click(within(drawer).getByRole('tab', { name: 'Log' }));
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Comms' }));
+    await userEvent.click(within(drawer).getByRole('radio', { name: 'Log' }));
     await userEvent.click(
       within(within(drawer).getByTestId('contract-alert-entry')).getByRole('button', {
         name: 'Dismiss contract alert',
@@ -298,11 +321,11 @@ describe('WelcomeBackModal offline expiry', () => {
       summary: { energyRecharged: 0, expiredContracts: [NOTICE] },
     };
     renderApp({ welcomeBack: resolution });
-    const list = screen.getByTestId('welcome-back-expired');
+    const list = screen.getByTestId('welcome-back-lost');
     expect(list).toHaveTextContent('Amara Okafor');
     expect(list).toHaveTextContent(`Sol → ${NEIGHBOR_NAME}`);
     expect(list).toHaveTextContent('Deposit forfeited -48 CR');
     expect(list).toHaveTextContent('Payout missed 480 CR');
-    expect(screen.getByText('Contracts timed out while you were away')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Lost' })).toBeInTheDocument();
   });
 });

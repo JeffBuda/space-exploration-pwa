@@ -15,7 +15,6 @@ const KEPLER_B: CelestialBody = {
     { symbol: 'Ni', extractionDuration: 40 },
     { symbol: 'Au', extractionDuration: 90 },
   ],
-  landingDuration: 20,
 };
 
 const meta: Meta<typeof BodyInfoCard> = {

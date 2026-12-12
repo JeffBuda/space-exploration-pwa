@@ -16,7 +16,7 @@ import type { HowToTopic } from './copilotTypes';
 const NOW = Date.UTC(2026, 0, 2, 3, 4, 5);
 
 function answer(input: string, state: GameState = buildCopilotState()): string {
-  const step = submitCopilotInput(EMPTY_COPILOT_SESSION, input, state, NOW);
+  const step = submitCopilotInput(EMPTY_COPILOT_SESSION, input, state, NOW, () => 0);
   expect(step.session.pending, `"${input}" must not ask to confirm`).toBeNull();
   expect(step.actions, input).toEqual([]);
   return step.session.messages[1].text;
@@ -55,8 +55,8 @@ describe('detectOnboardingCommand', () => {
     ['how do i trade', 'trade'],
     ['how do i plot a route', 'route'],
     ['how do i route to tesla', 'route'],
-    ['what should i do', 'next'],
-    ['what now', 'next'],
+    ['what should i do to scan', 'scan'],
+    ['what should i do about mining', 'mine'],
     ['can you tell me how do i scan', 'scan'],
   ])('%s guides the %s topic', (input, topic) => {
     expect(detectOnboardingCommand(input)).toEqual({ kind: 'howto', topic });
@@ -210,16 +210,14 @@ describe('what should I do: next step by screen', () => {
 
   it('gives the next move on every other screen', () => {
     const cases: [Partial<GameState>, string][] = [
-      [{ gamePhase: 'INSTALL_GATE' }, 'Finish the install'],
+      [{ gamePhase: 'INSTALL_GATE' }, '"start"'],
       [{ gamePhase: 'SPACEPORT_WELCOME' }, '"market"'],
       [{ gamePhase: 'SPACEPORT_MARKET' }, '"buy 3 <element>"'],
       [{ gamePhase: 'SPACEPORT_JOB_BOARD' }, 'Jobs are listed'],
       [{ gamePhase: 'IN_TRANSIT' }, '"where am i"'],
       [{ gamePhase: 'ORBITING_BODY', selectedBodyId: 'sol-earth' }, 'orbiting Earth'],
-      [{ gamePhase: 'LANDING_APPROACH' }, 'Touchdown'],
       [{ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' }, '"mine <element>"'],
-      [{ gamePhase: 'UNSAFE_RECOVERY' }, 'on-screen buttons'],
-      [{ gamePhase: 'PIRATE_ENCOUNTER' }, 'Pirates are on your lane'],
+      [{ gamePhase: 'MINIGAME' }, 'A minigame is on screen'],
       [{ gamePhase: 'PIRATE_LOSS' }, 'Pirates took their toll'],
       [{ gamePhase: 'CODEX_VICTORY' }, 'Endless Mode'],
     ];

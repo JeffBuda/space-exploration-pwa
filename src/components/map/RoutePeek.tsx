@@ -1,0 +1,41 @@
+import { useState } from 'react';
+import { ActionButton } from '@/components/elements/ActionButton';
+import { RouteSheet } from '@/components/elements/RouteSheet';
+import { StatusBadge } from '@/components/elements/StatusBadge';
+import type { RouteSheetView } from '@/lib/routeSheetView';
+
+export interface RoutePeekProps {
+  view: RouteSheetView;
+  onEngageWarp: () => void;
+  onClearRoute: () => void;
+}
+
+/** A one-line route summary under the map that opens the route sheet. */
+export function RoutePeek({ view, onEngageWarp, onClearRoute }: RoutePeekProps) {
+  const [open, setOpen] = useState(false);
+  const closeThen = (action: () => void) => () => {
+    setOpen(false);
+    action();
+  };
+  return (
+    <div className="px-4 pt-2 xl:px-2 xl:pt-1">
+      <ActionButton
+        variant="outline"
+        className="w-full justify-between"
+        onClick={() => setOpen(true)}
+      >
+        <span className="truncate">{`Route to ${view.destination} · ${view.energyCost} EN`}</span>
+        <StatusBadge compact tone={view.safety.tone}>
+          {view.safety.label}
+        </StatusBadge>
+      </ActionButton>
+      <RouteSheet
+        open={open}
+        onOpenChange={setOpen}
+        view={view}
+        onEngage={closeThen(onEngageWarp)}
+        onClear={closeThen(onClearRoute)}
+      />
+    </div>
+  );
+}

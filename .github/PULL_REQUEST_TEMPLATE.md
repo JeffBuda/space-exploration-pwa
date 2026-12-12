@@ -16,7 +16,6 @@ Natural-language summary of what changed and why.
 - [ ] `npm run build` — PASS
 - [ ] `npx knip || true` — PASS (if configured)
 - [ ] Anti-slop audit — CLEAN (no forbidden frameworks/mechanics/storage/timers; no `src/engine` boundary leaks)
-- [ ] `docs/CODEBASE_SNAPSHOT.md` refreshed via `node scripts/generate-snapshot.mjs`
 
 ## Pull Request Explanation
 
@@ -25,6 +24,13 @@ Explain this PR to a reviewer who has not read the diff:
 - Walk through the new or changed logic in **pseudocode**.
 - Include at least one **Mermaid diagram** (flowchart, sequence, or state) of the flow, state transitions, or components affected.
 - **Call out risks and gaps:** untested paths, behavior changes that could affect existing saves or flows, assumptions, known limitations, and anything deliberately deferred.
+
+## New minigame (delete this section if the PR adds no minigame)
+
+- [ ] Scope guard passes: only `src/minigames/<slug>/`, its story and its registration lines changed
+- [ ] Balance report attached (oracle win rate, median steps)
+- [ ] Human playtest note: touch ergonomics and readability at 390 px
+- [ ] `npm run minigames:check` passes
 
 ## Code Review Bundle
 

@@ -10,7 +10,7 @@
  * plus the shell-level contracts the audit cannot express:
  *   - the drawer is an overlay: opening it never moves the screen's content or dock
  *   - the Top HUD clears the iOS safe-area inset and is never flush with the top edge
- *   - Nav tab Engage warp / Clear are visible without scrolling
+ *   - Nav tab Begin Transit / Clear are visible without scrolling
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
@@ -26,7 +26,13 @@ import {
   expectCleanLayout,
   expectVisibleWithoutScrolling,
 } from './helpers/layoutAudit';
-import { N1, PHASE_SCENARIOS, baseSeed, hubSeed } from './helpers/phaseScenarios';
+import {
+  N1,
+  PHASE_SCENARIOS,
+  baseSeed,
+  holdMinigameClock,
+  hubSeed,
+} from './helpers/phaseScenarios';
 
 /** Wait until an element's box is identical across consecutive frames (initial render settled). */
 async function settledBoxOf(page: Page, testId: string) {
@@ -57,9 +63,10 @@ async function boxOf(page: Page, testId: string) {
   return box;
 }
 
-/** The install gate's drawer omits the progress-only Goals tab; every game phase shows all seven. */
+/** Tabs that open a panel. The install gate has no Missions (progress-only); `Here` just closes. */
 function tabsShownIn(phase: string): readonly DrawerTabName[] {
-  return phase === 'INSTALL_GATE' ? DRAWER_TABS.filter((tab) => tab !== 'Goals') : DRAWER_TABS;
+  const panels = DRAWER_TABS.filter((tab) => tab !== 'Here');
+  return phase === 'INSTALL_GATE' ? panels.filter((tab) => tab !== 'Missions') : panels;
 }
 
 test.describe('Layout audit self-test (negative controls)', () => {
@@ -85,11 +92,35 @@ test.describe('Layout audit self-test (negative controls)', () => {
     const rules = (await auditLayout(page)).map((v) => v.rule);
     expect(rules).toContain('clipped');
   });
+
+  const cols = (n: number) =>
+    Array.from(
+      { length: n },
+      (_, i) => `<button style="flex:0 0 200px;height:60px">Col ${i}</button>`
+    ).join('');
+
+  test('a long row inside a horizontal scroller is not "clipped" past its right edge', async ({
+    page,
+  }) => {
+    await page.setContent(`<div style="display:flex;overflow-x:auto;width:300px">${cols(6)}</div>`);
+    expect(await auditLayout(page)).toEqual([]);
+  });
+
+  test('a control cut off sideways by a non-scrollable overflow:hidden box is still reported', async ({
+    page,
+  }) => {
+    await page.setContent(
+      `<div style="width:200px;overflow:hidden"><div style="display:flex">${cols(4)}</div></div>`
+    );
+    const rules = (await auditLayout(page)).map((v) => v.rule);
+    expect(rules).toContain('clipped');
+  });
 });
 
 test.describe('Every phase x every drawer tab: nothing clipped, covered or off-screen', () => {
   for (const { name, state } of PHASE_SCENARIOS) {
     test(name, async ({ page }) => {
+      await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
       await expectCleanLayout(page, `${name} / drawer collapsed`);
       for (const tab of tabsShownIn(name)) {
@@ -122,11 +153,11 @@ test.describe('Collapsed drawer', () => {
 });
 
 test.describe('Collapsed drawer tab hitboxes (390x844 portrait)', () => {
-  test('all seven tab triggers keep a 44x44 touch target and fit without wrapping', async ({
+  test('all five tab triggers keep a 44x44 touch target and fit without wrapping', async ({
     page,
   }) => {
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    expect(DRAWER_TABS).toHaveLength(7);
+    expect(DRAWER_TABS).toHaveLength(5);
     for (const tab of DRAWER_TABS) {
       const box = await page.getByRole('tab', { name: tab, exact: true }).boundingBox();
       if (!box) throw new Error(`tab ${tab} missing`);
@@ -150,10 +181,11 @@ test.describe('Drawer is an overlay: it never reflows screen content', () => {
     test(`${name} — dock and content stay put while the drawer opens over them`, async ({
       page,
     }) => {
+      await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
       const dockBefore = await settledBoxOf(page, 'screen-action-dock');
       const mainBefore = await settledBoxOf(page, 'screen-main');
-      for (const tab of ['Cargo', 'Nav'] as const) {
+      for (const tab of ['Hold', 'Map'] as const) {
         await pressDrawerTab(page, tab);
         expect((await boxOf(page, 'bottom-drawer')).height).toBeGreaterThan(
           dockBefore.height + 100
@@ -176,7 +208,7 @@ test.describe('Drawer is an overlay: it never reflows screen content', () => {
 
   test('an open drawer is painted above the screen content (z-order)', async ({ page }) => {
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Cargo');
+    await pressDrawerTab(page, 'Hold');
     const dock = await boxOf(page, 'screen-action-dock');
     const topmostInsideDrawer = await page.evaluate(
       ({ x, y }) =>
@@ -218,28 +250,36 @@ test.describe('Nav tab route actions', () => {
   // A valid single-hop chain anchored at Sol (the engine rejects non-contiguous routes).
   const routed = baseSeed({ ...hubSeed, activeRoute: [N1] });
 
-  test('Clear and Engage warp are visible without scrolling', async ({ page }) => {
+  test('Clear and Begin Transit are visible without scrolling', async ({ page }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Nav');
+    await pressDrawerTab(page, 'Map');
     await expectVisibleWithoutScrolling(
       page.getByRole('button', { name: 'Clear', exact: true }),
       'Nav tab Clear'
     );
     await expectVisibleWithoutScrolling(
-      page.getByRole('button', { name: 'Engage warp', exact: true }),
-      'Nav tab Engage warp'
+      page.getByRole('button', { name: 'Begin Transit', exact: true }),
+      'Nav tab Begin Transit'
     );
   });
 
-  test('pressing Engage warp engages warp and closes the drawer', async ({ page }) => {
+  test('Set course stores the chart and Clear empties it', async ({ page }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Nav');
-    await page.getByRole('button', { name: 'Engage warp', exact: true }).click();
+    await pressDrawerTab(page, 'Map');
+    await page.getByRole('button', { name: 'Set course', exact: true }).click();
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Clear', exact: true })).toBeDisabled();
+  });
+
+  test('pressing Begin Transit engages warp and closes the drawer', async ({ page }) => {
+    await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
+    await pressDrawerTab(page, 'Map');
+    await page.getByRole('button', { name: 'Begin Transit', exact: true }).click();
     await waitForDrawerSettled(page);
     await expect(page.getByTestId('top-hud-bar')).toContainText('Traveling');
     const drawer = await boxOf(page, 'bottom-drawer');
     const viewport = page.viewportSize();
-    expect(drawer.height, 'drawer collapsed after Engage warp').toBeLessThan(
+    expect(drawer.height, 'drawer collapsed after Begin Transit').toBeLessThan(
       (viewport?.height ?? 844) / 4
     );
   });

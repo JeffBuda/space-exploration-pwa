@@ -9,19 +9,19 @@
  *
  *  - credits are integers >= 0
  *  - 0 <= currentEnergy <= maxEnergy
- *  - activeRoute is a contiguous lane chain anchored at currentLocationId and
- *    never contains currentLocationId
+ *  - activeRoute is a contiguous lane chain anchored at routeAnchorId (the
+ *    destination while underway, else currentLocationId) and never contains its anchor
  *  - nothing throws, and every input state is `deepFreeze`d so any mutation
  *    throws (this file runs in strict-mode ESM).
  *
  * Runs are seeded (`FUZZ_SEED` overrides) so CI is reproducible; a failure
  * prints the counterexample and the fast-check seed/path to replay it.
  */
+import { assertValidDebugState } from '@/test/debugInvariants';
 import { afterAll, describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
   createInitialGameState,
-  gameReducer,
   type ContractListing,
   type GameAction,
   type GamePhase,
@@ -31,8 +31,10 @@ import { resolveOfflineProgression } from './offlineProgression';
 import { generatePortContractCatalog } from './contractEngine';
 import { getDirectNeighborIds } from './starMapDiscovery';
 import { PROBE_DIRECTIONS } from './probeEngine';
+import { routeAnchorId } from './routeEngine';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
+import { gameReducer } from '@/game/gameReducer';
 
 // ── Tunables ─────────────────────────────────────────────────────────────────
 
@@ -58,10 +60,9 @@ function hasLane(state: GameState, a: string, b: string): boolean {
 }
 
 function assertRouteContiguous(state: GameState): void {
-  expect(state.activeRoute, 'activeRoute must not contain currentLocationId').not.toContain(
-    state.currentLocationId
-  );
-  const chain = [state.currentLocationId, ...state.activeRoute];
+  const anchor = routeAnchorId(state);
+  expect(state.activeRoute, 'planned stops must not contain their anchor').not.toContain(anchor);
+  const chain = [anchor, ...state.activeRoute];
   chain.forEach((id, i) => {
     if (i === 0) return;
     expect(hasLane(state, chain[i - 1], id), `no lane ${chain[i - 1]} -> ${id} in route`).toBe(
@@ -71,6 +72,7 @@ function assertRouteContiguous(state: GameState): void {
 }
 
 function assertInvariants(state: GameState): void {
+  assertValidDebugState(state.debug);
   expect(Number.isInteger(state.credits), `credits integer (${state.credits})`).toBe(true);
   expect(state.credits, 'credits >= 0').toBeGreaterThanOrEqual(0);
   expect(Number.isFinite(state.currentEnergy), 'energy finite').toBe(true);
@@ -120,7 +122,7 @@ function transitFixture(hub: GameState): GameState {
   return {
     ...hub,
     gamePhase: 'IN_TRANSIT',
-    activeRoute: [next],
+    activeRoute: [],
     activeHop: {
       fromNodeId: hub.currentLocationId,
       toNodeId: next,
@@ -203,7 +205,7 @@ const FALLBACK_CONTRACT: ContractListing = {
   bidCredits: 100,
   depositCredits: 10,
 };
-const slotOf = ({ i }: Ctx): string => `slot-${(i.a % 3) + 1}`;
+const TUNABLE_PARAMS = ['tolerancePercent', 'gravityPercent', 'safeSpeedPercent'];
 const bare =
   <K extends ActionType>(type: K) =>
   () =>
@@ -224,6 +226,7 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   ENTER_MARKET: bare('ENTER_MARKET'),
   UNDOCK_TO_ORBIT: bare('UNDOCK_TO_ORBIT'),
   LEAVE_MARKET: bare('LEAVE_MARKET'),
+  ACK_DISCOVERY: bare('ACK_DISCOVERY'),
   ENTER_JOB_BOARD: bare('ENTER_JOB_BOARD'),
   LEAVE_JOB_BOARD: bare('LEAVE_JOB_BOARD'),
   ACCEPT_CONTRACT: ({ s, i }) => ({
@@ -273,12 +276,18 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
     type: 'TIME_SKIP_CLICK',
     payload: { comboTier: i.junk ? -i.b : i.b % 10, destinationHasSpaceport: i.flag },
   }),
-  CANCEL_HOP: bare('CANCEL_HOP'),
   TRIGGER_PIRATE_AMBUSH: bare('TRIGGER_PIRATE_AMBUSH'),
-  EVASIVE_MANEUVERS: ({ i }) => ({
-    type: 'EVASIVE_MANEUVERS',
-    payload: { comboTier: i.junk ? -i.b : i.b % 20 },
+  MINIGAME_SUBMIT: ({ i }) => ({
+    type: 'MINIGAME_SUBMIT',
+    payload: {
+      log: {
+        steps: i.junk ? -i.a : i.a % 700,
+        events: [{ step: i.junk ? -i.b : 0, input: [i.a % 80, i.b % 1400] }],
+      },
+    },
   }),
+  MINIGAME_ASSIST: bare('MINIGAME_ASSIST'),
+  MINIGAME_ABORT: bare('MINIGAME_ABORT'),
   PIRATE_BREACH: bare('PIRATE_BREACH'),
   ACKNOWLEDGE_PIRATE_LOSS: (c) => ({
     type: 'ACKNOWLEDGE_PIRATE_LOSS',
@@ -293,12 +302,7 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   }),
   APPROACH_LANDING: bare('APPROACH_LANDING'),
   BACK_TO_SYSTEM: bare('BACK_TO_SYSTEM'),
-  ADVANCE_LANDING: ({ i }) => ({
-    type: 'ADVANCE_LANDING',
-    payload: { safety: i.flag ? 'Safe' : 'Unsafe' },
-  }),
   ABORT_LANDING: bare('ABORT_LANDING'),
-  ACCEPT_TOW_RECOVERY: bare('ACCEPT_TOW_RECOVERY'),
   SELECT_MINING_ELEMENT: (c) => ({
     type: 'SELECT_MINING_ELEMENT',
     payload: { elementSymbol: symbolOf(c) },
@@ -319,8 +323,8 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   PLOT_ROUTE_NODE: (c) => ({ type: 'PLOT_ROUTE_NODE', payload: { nodeId: neighborOf(c) } }),
   TAP_ROUTE_NODE: (c) => ({ type: 'TAP_ROUTE_NODE', payload: { nodeId: nodeIdOf(c) } }),
   CLEAR_ROUTE: bare('CLEAR_ROUTE'),
-  SAVE_ROUTE_SLOT: (c) => ({ type: 'SAVE_ROUTE_SLOT', payload: { slotId: slotOf(c) } }),
-  LOAD_ROUTE_SLOT: (c) => ({ type: 'LOAD_ROUTE_SLOT', payload: { slotId: slotOf(c) } }),
+  SAVE_ROUTE_SLOT: bare('SAVE_ROUTE_SLOT'),
+  LOAD_ROUTE_SLOT: bare('LOAD_ROUTE_SLOT'),
   SCAN_CURRENT_SYSTEM: bare('SCAN_CURRENT_SYSTEM'),
   CHART_FRONTIER_EDGE: (c) => ({
     type: 'CHART_FRONTIER_EDGE',
@@ -343,6 +347,27 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
     type: 'DEBUG_SET_ENERGY',
     payload: { energy: i.junk ? -i.b : i.b % (s.maxEnergy + 1) },
   }),
+  DEBUG_SET_MINIGAME_PARAM: ({ i }) => ({
+    type: 'DEBUG_SET_MINIGAME_PARAM',
+    payload: {
+      kind: i.flag ? 'SIGNAL_JAMMER' : 'MINING_PROBE_LANDER',
+      paramId: i.junk ? 'no-such-param' : pick(TUNABLE_PARAMS, i.a, 'tolerancePercent'),
+      value: i.junk ? i.b / 7 - 100 : i.b - 500,
+    },
+  }),
+  DEBUG_RESET_MINIGAME_PARAMS: ({ i }) => ({
+    type: 'DEBUG_RESET_MINIGAME_PARAMS',
+    payload: i.junk
+      ? {}
+      : {
+          kind: i.flag ? 'SIGNAL_JAMMER' : 'MINING_PROBE_LANDER',
+          paramId: pick(TUNABLE_PARAMS, i.a, 'tolerancePercent'),
+        },
+  }),
+  DEBUG_START_MINIGAME: ({ i }) => ({
+    type: 'DEBUG_START_MINIGAME',
+    payload: { kind: i.flag ? 'SIGNAL_JAMMER' : 'MINING_PROBE_LANDER' },
+  }),
 };
 
 function materialize(state: GameState, intent: Intent): GameAction {
@@ -364,7 +389,6 @@ const WEIGHTED_KINDS: readonly ActionType[] = [
   'SELECT_BODY',
   'START_OR_ADVANCE_SCAN',
   'APPROACH_LANDING',
-  'ADVANCE_LANDING',
   'SELECT_MINING_ELEMENT',
   'ADVANCE_MINING',
 ];

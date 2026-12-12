@@ -5,8 +5,10 @@
  */
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
+import { CONFIRMATION_POLICY_TEXT } from './copilotConfirmationText';
 import { planWhere } from './copilotInfoPlanner';
-import { phaseLabel, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
+import { SPACEPORT_PHASES, phaseLabel, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
+import { contractsHowToText } from './copilotContractPlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import type { CopilotCommand, CopilotPlan, HowToTopic, OnboardingCommand } from './copilotTypes';
 
@@ -15,6 +17,7 @@ const ONBOARDING_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'win',
   'location',
   'howto',
+  'advice',
 ]);
 
 /** True for the read-only onboarding questions, which skip the confirmation step. */
@@ -22,16 +25,11 @@ export function isOnboardingCommand(command: CopilotCommand): command is Onboard
   return ONBOARDING_KINDS.has(command.kind);
 }
 
-const SPACEPORT_SCREENS: ReadonlySet<GamePhase> = new Set([
-  'SPACEPORT_WELCOME',
-  'SPACEPORT_MARKET',
-  'SPACEPORT_JOB_BOARD',
-]);
+const SPACEPORT_SCREENS = SPACEPORT_PHASES;
 const HUB_SCREENS: ReadonlySet<GamePhase> = new Set(['STAR_SYSTEM_HUB', ...SPACEPORT_SCREENS]);
 const WARP_SCREENS: ReadonlySet<GamePhase> = new Set(['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME']);
 
-const IDENTITY_TEXT =
-  "Beep. I'm StarBot, your ship's onboard computer. I'm a scripted helper, not a language model: fixed rules, no guessing. I always ask before I act.";
+const IDENTITY_TEXT = `Beep. I'm StarBot, your ship's onboard computer. I'm a scripted helper, not a language model: fixed rules, no guessing. ${CONFIRMATION_POLICY_TEXT}`;
 
 function winText(state: GameState): string {
   const found = state.discoveredElementIds.length;
@@ -69,22 +67,22 @@ function hubNextStep(state: GameState): string {
 
 /** One next-step hint per screen; the record is exhaustive, so every phase has an answer. */
 const NEXT_STEP: Record<GamePhase, (state: GameState) => string> = {
-  INSTALL_GATE: () => 'Finish the install to start your run.',
+  INSTALL_GATE: () => 'Try saying: "start" to finish the install and start your run.',
   STAR_SYSTEM_HUB: hubNextStep,
   SPACEPORT_WELCOME: () =>
-    'You are docked at a spaceport. Say "market" to trade, or "warp" to leave for the next system.',
+    'You are docked at a spaceport. Say "market" to trade, "orbit <body>" to visit a body here, or "warp" to leave for the next system.',
   SPACEPORT_MARKET: () =>
     'You are at the market. Say "buy 3 <element>" or "sell 3 <element>", then confirm.',
-  SPACEPORT_JOB_BOARD: () => 'Jobs are listed here. Say "market" to trade or "warp" to leave.',
+  SPACEPORT_JOB_BOARD: () =>
+    'Jobs are listed here. Say "list contracts", "accept contract 1", or "show my contracts".',
   IN_TRANSIT: () => 'You are in transit. Say "where am i" for the ETA.',
   ORBITING_BODY: (state) =>
     `You are orbiting ${currentBodyName(state)}. Say "scan" to speed up the orbital scan, then "land" once it is complete.`,
-  LANDING_APPROACH: () => 'Touchdown is underway. You will be on the surface shortly.',
   LANDED_MINING: () =>
     'You are on the surface. Say "mine <element>", for example "mine Fe", or "takeoff" to leave.',
-  UNSAFE_RECOVERY: () => 'Use the on-screen buttons to recover from this hazard.',
-  PIRATE_ENCOUNTER: () => 'Pirates are on your lane. Use the on-screen buttons to respond.',
-  PIRATE_LOSS: () => 'Pirates took their toll. Use the on-screen buttons to continue.',
+  MINIGAME: () => 'A minigame is on screen. Play it, or say "roll" to take the d100 instead.',
+  PIRATE_LOSS: () =>
+    'Pirates took their toll. Try saying: "continue" to accept the toll and resume.',
   CODEX_VICTORY: () =>
     'Codex complete! Continue in Endless Mode from the victory screen, or start a new run.',
 };
@@ -139,6 +137,7 @@ function warpText(state: GameState): string {
 }
 
 const TOPIC_TEXT: Record<Exclude<HowToTopic, 'next'>, (state: GameState) => string> = {
+  contracts: contractsHowToText,
   scan: scanText,
   mine: mineText,
   trade: tradeText,
@@ -146,8 +145,13 @@ const TOPIC_TEXT: Record<Exclude<HowToTopic, 'next'>, (state: GameState) => stri
   warp: warpText,
 };
 
+/** The screen-by-screen next step, for when no advisor can read the game any deeper. */
+export function screenNextStepText(state: GameState): string {
+  return `You are on the ${phaseLabel(state)} screen. ${nextStepText(state)}`;
+}
+
 function howToText(state: GameState, topic: HowToTopic): string {
-  if (topic === 'next') return `You are on the ${phaseLabel(state)} screen. ${nextStepText(state)}`;
+  if (topic === 'next') return screenNextStepText(state);
   return TOPIC_TEXT[topic](state);
 }
 
@@ -164,5 +168,7 @@ export function planOnboardingCommand(command: OnboardingCommand, state: GameSta
       return readOnlyPlan(`Guide the next step (${command.topic})`, {
         text: howToText(state, command.topic),
       });
+    case 'advice':
+      return readOnlyPlan('Suggest the next step', { text: screenNextStepText(state) });
   }
 }

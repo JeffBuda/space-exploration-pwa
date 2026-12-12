@@ -1,29 +1,30 @@
 import { formatElapsedDurationDHMS, type OfflineResolution } from '@/engine/offlineProgression';
-import {
-  WelcomeBackModal,
-  type WelcomeBackExpiredContract,
-} from '@/components/screens/WelcomeBackModal';
+import { WelcomeBackModal } from '@/components/screens/WelcomeBackModal';
+import type { ObjectiveStripProps } from '@/components/elements/ObjectiveStrip';
+import type { SystemNameResolver } from '@/lib/contractView';
+import { buildAwayReport, resolveAwayCta } from '@/app/awayReport';
 
 export interface RenderWelcomeBackPanelProps {
   welcomeBack: OfflineResolution;
   acknowledgeWelcomeBack: () => void;
-  line1: string;
-  expiredContracts: WelcomeBackExpiredContract[];
+  nameOf: SystemNameResolver;
+  /** The Next strip for the resolved state; its title and action become the primary button. */
+  strip: ObjectiveStripProps | undefined;
 }
 
 export function renderWelcomeBackPanel({
   welcomeBack,
   acknowledgeWelcomeBack,
-  line1,
-  expiredContracts,
+  nameOf,
+  strip,
 }: RenderWelcomeBackPanelProps): React.ReactNode {
   return (
     <WelcomeBackModal
       open
       onClose={acknowledgeWelcomeBack}
       offlineDurationDHMS={formatElapsedDurationDHMS(welcomeBack.elapsedSeconds)}
-      line1={line1}
-      expiredContracts={expiredContracts}
+      sections={buildAwayReport(welcomeBack, nameOf)}
+      cta={resolveAwayCta(welcomeBack, strip, acknowledgeWelcomeBack) ?? undefined}
     />
   );
 }

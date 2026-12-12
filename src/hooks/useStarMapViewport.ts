@@ -67,7 +67,7 @@ export interface StarMapViewportApi {
 const INITIAL_VIEWPORT_SIZE = { width: 390, height: 560 };
 const TAP_TOLERANCE_PX = 8;
 /** Extra auto-fit margin so star labels (half-width / below the core) are never clipped. */
-const FIT_LABEL_ALLOWANCE_PX = { x: 64, y: 40 } as const;
+const FIT_LABEL_ALLOWANCE_PX = { x: 64, y: 56 } as const;
 
 /** Simple bounds for clamping panning. */
 interface WorldBounds {

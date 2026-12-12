@@ -1,23 +1,22 @@
 import { lookup } from '@/lib/records';
-import { summarizeSystem } from '@/lib/systemSummary';
+import { buildWarpView } from '@/app/warpView';
 import { noop } from '@/lib/noop';
 import type { GameState } from '@/engine/gameStateMachine';
-import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { type CelestialBody } from '@/lib/game';
-import { InstallScreen, InstallActionDock } from '@/components/screens/InstallScreen';
+import {
+  MissionBriefScreen,
+  MissionBriefActionDock,
+} from '@/components/screens/MissionBriefScreen';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
-import { PirateScreenActionDock } from '@/components/screens/PirateScreen';
 import { PirateLossActionDock } from '@/components/screens/PirateLossScreen';
 import { VictoryActionDock } from '@/components/screens/VictoryScreen';
 import { Screen } from '@/components/layout/Screen';
 import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
 import { OrbitingActionDock } from '@/components/screens/OrbitingScreen';
-import { LandingApproachActionDock } from '@/components/screens/LandingScreen';
 import { MiningActionDock } from '@/components/screens/MiningScreen';
 import { SpaceportMarketActionDock } from '@/components/screens/SpaceportMarketScreen';
-import { UnsafeRecoveryScreenActionDock } from '@/components/screens/UnsafeRecoveryScreen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { SpaceportJobBoardActionDock } from '@/components/contracts/SpaceportJobBoardScreen';
 import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
@@ -25,7 +24,8 @@ import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
 import { type HelpBarControl, type HubView, type TransitView } from '@/app/shellTypes';
 import { buildGameTabCallbacks } from '@/app/viewModels';
 import {
-  renderPirateEncounter,
+  renderMinigame,
+  renderMinigameDock,
   renderPirateLoss,
   renderVictory,
   renderStarSystemHub,
@@ -34,15 +34,12 @@ import {
   renderSpaceportJobBoard,
   renderSpaceportMarket,
   renderOrbitingBody,
-  renderLandingApproach,
-  renderUnsafeRecovery,
   renderLandedMining,
 } from '@/app/renderPhases';
 import { renderShell } from '@/app/renderShell';
 
 export function renderInstallGate(
   dispatch: GameDispatch,
-  showWipFeatures: boolean,
   helpBar: HelpBarControl,
   chat: ChatTabProps
 ) {
@@ -60,12 +57,10 @@ export function renderInstallGate(
     <div className="relative h-full w-full overflow-hidden bg-background">
       <Screen
         showStatusBar={false}
-        helpText={helpBar.text}
         tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
         actionDock={
-          <InstallActionDock
-            showWipFeatures={showWipFeatures}
-            onDismiss={() =>
+          <MissionBriefActionDock
+            onBegin={() =>
               dispatch({
                 type: 'COMPLETE_INSTALL',
                 payload: { isStandalone: true, existingRun: false },
@@ -78,7 +73,7 @@ export function renderInstallGate(
           chat,
         }}
       >
-        <InstallScreen />
+        <MissionBriefScreen />
       </Screen>
     </div>
   );
@@ -112,6 +107,7 @@ export function renderStarTravel(
     x: 0,
     y: 0,
   };
+  const warp = buildWarpView(state, view.nowMs, hop.totalSeconds ?? hop.remainingSeconds);
   const shellView: HubView = {
     dispatch: view.dispatch,
     drawer: view.drawer,
@@ -121,19 +117,14 @@ export function renderStarTravel(
     bodies: [],
     hubBodyId: null,
     onHubBodySelect: noop,
-    summary: {
-      legs: [],
-      totalDistanceLY: 0,
-      totalEnergyCost: 0,
-      totalDurationSeconds: 0,
-      canAfford: true,
-      energyShortfall: 0,
-    },
+    summary: view.summary,
     onContinueRoute: noop,
-    onEditModeNodeTap: noop,
-    onRemoveStopAtIndex: noop,
-    onClearRoute: noop,
-    routeError: null,
+    onGoToDestination: noop,
+    onEditModeNodeTap: view.onEditModeNodeTap,
+    onRemoveStopAtIndex: view.onRemoveStopAtIndex,
+    onClearRoute: view.onClearRoute,
+    onSaveCourse: view.onSaveCourse,
+    routeError: view.routeError,
     isCurrentSystemScanned: true,
     onScanSystem: noop,
   };
@@ -142,20 +133,12 @@ export function renderStarTravel(
     <StarTravelScreen
       fromName={fromName}
       toName={toName}
-      legDurationSeconds={view.firstLegDurationSeconds}
       energyCost={hop.energyCost}
-      remainingSeconds={hop.remainingSeconds}
-      legsRemaining={Math.max(0, state.activeRoute.length - 1)}
-      fromInfo={summarizeSystem(
-        fromName,
-        state.universeBodies[hop.fromNodeId] ?? [],
-        state.scannedBodyIds
-      )}
-      toInfo={summarizeSystem(
-        toName,
-        state.universeBodies[hop.toNodeId] ?? [],
-        state.scannedBodyIds
-      )}
+      legsRemaining={state.activeRoute.length}
+      arrivesIn={warp.arrivesIn}
+      arrivalClock={warp.arrivalClock}
+      progress={warp.progress}
+      waitCards={warp.waitCards}
     />,
     gameTabCallbacks,
     shellView,
@@ -165,14 +148,12 @@ export function renderStarTravel(
     showWipFeatures,
     onToggleShowWipFeatures,
     <StarTravelActionDock
-      fromName={fromName}
       onTimeSkip={(comboTier) =>
         view.dispatch({
           type: 'TIME_SKIP_CLICK',
           payload: { comboTier, destinationHasSpaceport },
         })
       }
-      onCancelHop={() => view.dispatch({ type: 'CANCEL_HOP' })}
     />,
     view.dispatch
   );
@@ -219,7 +200,13 @@ export function renderShellScreen(
           }
           onGoToBody={(body) => {
             view.onHubBodySelect(null);
-            view.dispatch({ type: 'SELECT_BODY', payload: { bodyId: body.id } });
+            // The hub card's "Scan <body>" is the player's yes: it starts the scan
+            // minigame at once. A scanned body's "Go to" only orbits it.
+            view.dispatch(
+              state.scannedBodyIds.includes(body.id)
+                ? { type: 'SELECT_BODY', payload: { bodyId: body.id } }
+                : { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: body.id } }
+            );
           }}
           onOpenSpaceport={
             hasSpaceport
@@ -233,7 +220,7 @@ export function renderShellScreen(
       );
     }
     case 'SPACEPORT_WELCOME':
-      return shell(renderSpaceportWelcome(view), renderSpaceportWelcomeDock(view));
+      return shell(renderSpaceportWelcome(state, view), renderSpaceportWelcomeDock(view));
     case 'SPACEPORT_MARKET':
       return shell(
         renderSpaceportMarket(state, view.dispatch, view.probes),
@@ -247,59 +234,22 @@ export function renderShellScreen(
     case 'ORBITING_BODY': {
       const bodyId = state.selectedBodyId ?? '';
       const scanned = state.scannedBodyIds.includes(bodyId);
-      const scanComplete = state.scanRemainingSeconds <= 0;
       return shell(
         renderOrbitingBody(state, view.dispatch, bodyById, view.node.name),
         <OrbitingActionDock
           isScanned={scanned}
-          scanRemainingSeconds={state.scanRemainingSeconds}
-          scanComplete={scanComplete}
-          onTimeSkip={(comboTier) =>
-            view.dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })
-          }
+          bodyName={lookup(bodyById, bodyId)?.name ?? bodyId}
+          onScanBody={() => view.dispatch({ type: 'START_OR_ADVANCE_SCAN', payload: { bodyId } })}
           onApproachLanding={() => view.dispatch({ type: 'APPROACH_LANDING' })}
           onBackToSystem={() => view.dispatch({ type: 'BACK_TO_SYSTEM' })}
         />
       );
     }
-    case 'LANDING_APPROACH': {
-      const bodyId = state.selectedBodyId ?? '';
-      const body = lookup(bodyById, bodyId);
-      const safety = body?.safety ?? 'safe';
-      const bodyLandingDuration = body?.landingDuration ?? 20;
-      const descentComplete = state.descentRemainingSeconds <= 0;
+    case 'MINIGAME':
       return shell(
-        renderLandingApproach(state, view.dispatch, bodyById),
-        <LandingApproachActionDock
-          landingDurationSeconds={bodyLandingDuration}
-          descentRemainingSeconds={state.descentRemainingSeconds}
-          descentComplete={descentComplete}
-          safety={safety}
-          onTimeSkip={(comboTier) =>
-            view.dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })
-          }
-          onBackToOrbit={() => view.dispatch({ type: 'ABORT_LANDING' })}
-          onLeave={() => view.dispatch({ type: 'BACK_TO_SYSTEM' })}
-        />
+        renderMinigame(state, view.dispatch, bodyById),
+        renderMinigameDock(state, view.dispatch)
       );
-    }
-    case 'UNSAFE_RECOVERY':
-      return shell(
-        renderUnsafeRecovery(state, TOTAL_CODEX_ELEMENTS),
-        <UnsafeRecoveryScreenActionDock
-          onAccept={() => view.dispatch({ type: 'ACCEPT_TOW_RECOVERY' })}
-        />
-      );
-    case 'PIRATE_ENCOUNTER': {
-      return shell(
-        renderPirateEncounter(state),
-        <PirateScreenActionDock
-          onEvasiveManeuvers={(comboTier) =>
-            view.dispatch({ type: 'EVASIVE_MANEUVERS', payload: { comboTier } })
-          }
-        />
-      );
-    }
     case 'PIRATE_LOSS':
       return shell(
         renderPirateLoss(state),

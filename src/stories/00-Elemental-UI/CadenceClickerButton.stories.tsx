@@ -82,3 +82,16 @@ export const _04_DisabledState: Story = {
     },
   },
 };
+
+export const _05_Tall: Story = {
+  name: '05_Tall',
+  args: { label: 'Tap to accelerate', tall: true },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`tall` makes the main tap of a screen a 72px-high thumb-zone target (used by Tap to accelerate on the mining screen).',
+      },
+    },
+  },
+};

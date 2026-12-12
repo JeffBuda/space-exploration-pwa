@@ -5,14 +5,27 @@ import { formatEnergyNeeded } from '@/lib/hudFormat';
 
 export interface RouteActionDockProps {
   summary: RouteSummary;
+  /** True when the chart holds a course, even one whose legs do not resolve. */
+  hasCourse: boolean;
+  /** From the state machine: Begin Transit exists only where warp is allowed. */
+  warpAvailable: boolean;
   currentEnergy: number;
   maxEnergy: number;
   /** True when the current system still needs scanning to reveal its outgoing routes. */
   needsScan: boolean;
   onScanSystem?: () => void;
+  /** Set course stores the chart as the saved course (SAVE_ROUTE_SLOT). */
+  onSaveCourse: () => void;
   onClearRoute: () => void;
+  /** Begin Transit executes the chart's course (ENGAGE_WARP). */
   onEngageWarp: () => void;
 }
+
+// Desktop: quiet outlines so Begin Transit stays the primary CTA.
+const QUIET_SECONDARY =
+  'flex-1 xl:flex-none xl:border xl:border-border xl:bg-transparent xl:px-3 xl:text-muted-foreground';
+const SAVE_CLASS = `${QUIET_SECONDARY} xl:hover:text-foreground`;
+const CLEAR_CLASS = `${QUIET_SECONDARY} xl:hover:border-destructive/60 xl:hover:bg-destructive/10 xl:hover:text-destructive`;
 
 function ScanSystemButton({
   currentEnergy,
@@ -42,55 +55,77 @@ function DockHint({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ClearEngageRow({
+interface CourseActionRowProps extends Pick<
+  RouteActionDockProps,
+  'summary' | 'hasCourse' | 'warpAvailable' | 'onSaveCourse' | 'onClearRoute' | 'onEngageWarp'
+> {
+  isPrimaryEngage: boolean;
+}
+
+function CourseActionRow({
   summary,
+  hasCourse,
+  warpAvailable,
   isPrimaryEngage,
+  onSaveCourse,
   onClearRoute,
   onEngageWarp,
-}: Pick<RouteActionDockProps, 'summary' | 'onClearRoute' | 'onEngageWarp'> & {
-  isPrimaryEngage: boolean;
-}) {
-  const hasLegs = summary.legs.length > 0;
+}: CourseActionRowProps) {
+  const canFly = summary.legs.length > 0 && summary.canAfford;
   return (
     <div className="flex gap-2 xl:gap-1.5">
       <ActionButton
         variant="secondary"
-        disabled={!hasLegs}
+        disabled={!hasCourse}
+        onClick={onSaveCourse}
+        className={SAVE_CLASS}
+      >
+        Set course
+      </ActionButton>
+      <ActionButton
+        variant="secondary"
+        disabled={!hasCourse}
         onClick={onClearRoute}
-        // Desktop: a quiet outline that only turns danger-red on hover, so Engage warp stays the CTA.
-        className="flex-1 xl:flex-none xl:border xl:border-border xl:bg-transparent xl:px-3 xl:text-muted-foreground xl:hover:border-destructive/60 xl:hover:bg-destructive/10 xl:hover:text-destructive"
+        className={CLEAR_CLASS}
       >
         Clear
       </ActionButton>
-      <ActionButton
-        variant={isPrimaryEngage ? 'default' : 'secondary'}
-        disabled={!hasLegs || !summary.canAfford}
-        onClick={onEngageWarp}
-        className="flex-2 xl:flex-none xl:px-3"
-      >
-        Engage warp
-      </ActionButton>
+      {warpAvailable ? (
+        <ActionButton
+          variant={isPrimaryEngage ? 'default' : 'secondary'}
+          disabled={!canFly}
+          onClick={onEngageWarp}
+          className="flex-2 xl:flex-none xl:px-3"
+        >
+          Begin Transit
+        </ActionButton>
+      ) : null}
     </div>
   );
 }
 
 /**
- * RouteActionDock — the Nav tab's call-to-action stack, pinned to the bottom of
- * the drawer panel (thumb reach), mirroring each screen's action dock.
- * Exactly one primary (blue) CTA: Scan System at the edge of the known map,
- * otherwise Engage warp. Clear / Engage warp are hidden while there is nothing to clear or fly.
+ * RouteActionDock — the Map tab's call-to-action stack, pinned to the bottom of
+ * the drawer panel (thumb reach). Which buttons exist comes from the state
+ * machine (warpAvailable for Begin Transit; Set course and Clear are always
+ * offered); whether they are enabled comes from the course itself. Exactly one
+ * primary CTA: Scan System at the edge of the known map, otherwise Begin Transit.
  */
 export function RouteActionDock({
   summary,
+  hasCourse,
+  warpAvailable,
   currentEnergy,
   maxEnergy,
   needsScan,
   onScanSystem,
+  onSaveCourse,
   onClearRoute,
   onEngageWarp,
 }: RouteActionDockProps) {
   const hasLegs = summary.legs.length > 0;
   const scanCost = GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST;
+  const showCourseRow = !needsScan || hasCourse;
   return (
     <div
       data-testid="route-action-dock"
@@ -105,10 +140,13 @@ export function RouteActionDock({
         <DockHint>{`Not enough energy to scan (need ${scanCost} EN)`}</DockHint>
       ) : null}
       {needsScan ? <ScanSystemButton currentEnergy={currentEnergy} onScan={onScanSystem} /> : null}
-      {!needsScan || hasLegs ? (
-        <ClearEngageRow
+      {showCourseRow ? (
+        <CourseActionRow
           summary={summary}
+          hasCourse={hasCourse}
+          warpAvailable={warpAvailable}
           isPrimaryEngage={!needsScan}
+          onSaveCourse={onSaveCourse}
           onClearRoute={onClearRoute}
           onEngageWarp={onEngageWarp}
         />

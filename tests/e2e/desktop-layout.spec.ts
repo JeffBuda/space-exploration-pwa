@@ -136,7 +136,7 @@ test.describe('desktop command deck (1440x900)', () => {
     const hud = await box(page.getByTestId('top-hud-bar'));
     expect(hud.height).toBeLessThanOrEqual(44);
     const map = await box(page.getByTestId('deck-map-pane'));
-    for (const name of ['Clear', 'Engage warp']) {
+    for (const name of ['Set course', 'Clear', 'Begin Transit']) {
       const b = await box(page.getByRole('button', { name }));
       expect(b.height, name).toBeGreaterThanOrEqual(28);
       expect(b.height, name).toBeLessThanOrEqual(34);

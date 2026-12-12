@@ -5,6 +5,8 @@ import type { GameState, ActiveHop } from '@/engine/gameStateMachine.types';
 import type { StarNode, RouteSummary } from '@/engine/mapTypes';
 
 import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
+import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
+import { INITIAL_DEBUG } from '@/engine/gameStateMachine.minigameDebug';
 
 // Mock the dependencies
 vi.mock('@/lib/knownMap', () => ({
@@ -14,6 +16,7 @@ vi.mock('@/lib/knownMap', () => ({
 vi.mock('@/engine/routeEngine', () => ({
   buildAnchoredChain: vi.fn(),
   removeRouteStopAtIndex: vi.fn(),
+  routeAnchorId: (state: { currentLocationId: string }) => state.currentLocationId,
 }));
 
 import { planEditModeTap } from '@/lib/knownMap';
@@ -27,6 +30,8 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   revealedNodeIds: ['sol', 'alpha'],
   scannedSystemIds: ['sol'],
   probeChartedEdgeIds: [],
+  knownPirateEdgeIds: [],
+  knownClearEdgeIds: [],
   probes: { recon: 0, survey: 0 },
   activeProbes: [],
   latestRetiredProbeNotice: null,
@@ -51,9 +56,8 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   activeContracts: [],
   recentExpiredContracts: [],
   elapsedSeconds: 0,
-  descentRemainingSeconds: 0,
-  scanRemainingSeconds: 0,
-  evasionProgress: 0,
+  minigames: INITIAL_MINIGAMES,
+  debug: INITIAL_DEBUG,
   miningProgressSeconds: 0,
   milestones: INITIAL_MILESTONE_COUNTERS,
   unlockedAchievementIds: [],
@@ -423,6 +427,27 @@ describe('useRouteHandlers', () => {
 
     expect(mockSetRouteError).toHaveBeenCalledWith(null);
     expect(mockDispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('handleSaveCourse dispatches SAVE_ROUTE_SLOT for the saved course', () => {
+    const mockDispatch = vi.fn();
+
+    const { result } = renderHook(() =>
+      useRouteHandlers({
+        state: createMockState(),
+        dispatch: mockDispatch,
+        mapNodes: createMockMapNodes(),
+        _mapEdges: [],
+        setRouteError: vi.fn(),
+        summary: createMockSummary(),
+      })
+    );
+
+    act(() => {
+      result.current.handleSaveCourse();
+    });
+
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'SAVE_ROUTE_SLOT' });
   });
 
   it('destinationHasSpaceport is true when active hop destination has spaceport', () => {

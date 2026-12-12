@@ -6,11 +6,43 @@ name: CI
 #
 # Job display names are the GitHub status-check names. Renaming one means updating
 # the branch-protection required checks to match.
+#
+# A shared `changes` job runs first and classifies the PR's changed files into
+# explicit categories (application source, unit tests, E2E tests, Storybook,
+# tooling/configuration, documentation). Every required-check job depends on it
+# and gates its heavy steps on the categories that apply to that job:
+#
+#   * Typecheck, Lint & Format, Dead Code & Dep Graph, Slop Guards:
+#     any non-docs change (any_code)
+#   * Engine & Fuzz Tests / UI Component Tests / Diff Coverage:
+#     application source, unit tests or tooling/configuration changes
+#   * Production Build: application source, tooling/configuration or Storybook
+#     changes (Storybook changes must run `build-storybook`). Also uploads the
+#     built `dist/` as the `app-dist` artifact for the Browser UAT job.
+#   * Browser UAT & Geometry: application source, E2E test or tooling/config
+#     changes (playwright.config.ts is both). Needs Production Build and
+#     downloads `app-dist` instead of rebuilding; sharded 4 ways across
+#     runners (`--shard=n/4`), so its check names carry a shard suffix:
+#     `Browser UAT & Geometry (shard 1/4)` … `(shard 4/4)`.
+#
+# Docs-only PRs (`docs/**`, `screenshots/**`, `*.md`) skip every heavy step but
+# still complete all jobs with `success` in ~10–15 s, satisfying branch-protection
+# required checks. Test files, configuration files, scripts and workflow files
+# are never documentation-only.
+#
+# Fast steps (checkout, setup-node-deps) always run so every job completes on
+# docs-only PRs. .github/** workflow/guard/action edits always run code checks
+# (they classify as tooling_config).
+#
+# The classification itself lives in scripts/classify-changes.mjs and is covered
+# by scripts/classify-changes.test.mjs.
 
 on:
+  # No base-branch filter: a PR must get every check whatever it targets. Stacked PRs
+  # (mg/*, ux/*, w*/*) target the branch below them, and a filter that lists only some
+  # bases leaves the rest with no CI at all. Each job derives its comparison base from
+  # the PR event (github.base_ref), never from a hardcoded main.
   pull_request:
-    # Stacked StarBot PRs (docs/starbot/PLAN.md) target the branch below them, not main.
-    branches: [main, 'w[0-9]*/**']
   push:
     branches: [main]
 
@@ -23,10 +55,69 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # -----------------------------------------------------------------------
+  # Shared changes detection — runs first, outputs one boolean per change
+  # category: application_source, unit_tests, e2e_tests, storybook,
+  # storybook_audit, tooling_config, documentation, plus any_code (true
+  # unless docs-only). storybook_audit also gates the separate Storybook &
+  # Accessibility Audit workflow, which re-runs this classifier itself.
+  # Docs-only = only docs/**, screenshots/**, *.md files changed.
+  # .github/** workflow/guard/action edits always run code checks (tooling_config).
+  # -----------------------------------------------------------------------
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      application_source: ${{ steps.classify.outputs.application_source }}
+      unit_tests: ${{ steps.classify.outputs.unit_tests }}
+      e2e_tests: ${{ steps.classify.outputs.e2e_tests }}
+      storybook: ${{ steps.classify.outputs.storybook }}
+      storybook_audit: ${{ steps.classify.outputs.storybook_audit }}
+      engine_core: ${{ steps.classify.outputs.engine_core }}
+      tooling_config: ${{ steps.classify.outputs.tooling_config }}
+      documentation: ${{ steps.classify.outputs.documentation }}
+      any_code: ${{ steps.classify.outputs.any_code }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Classify changed files
+        id: classify
+        env:
+          PR_BASE_REF: ${{ github.base_ref }}
+        run: |
+          # PR changes = everything on HEAD not in the merge base with the target branch.
+          # Stacked PRs target the branch below them (PR_BASE_REF); push to main has
+          # no base ref, so fall back to main (an up-to-date push diffs to nothing and
+          # runs every check below). The ref arrives through env, never interpolated
+          # into the script, because branch names are attacker-controlled text.
+          BASE_REF="${PR_BASE_REF:-main}"
+          git fetch --no-tags --depth=1 origin "$BASE_REF" || true
+          changed="$(git diff --name-only "$(git merge-base HEAD FETCH_HEAD 2>/dev/null || echo FETCH_HEAD)" HEAD 2>/dev/null || true)"
+          if [ -n "$changed" ]; then
+            printf '%s\n' "$changed" | node scripts/classify-changes.mjs >> "$GITHUB_OUTPUT"
+          else
+            echo "application_source=true" >> "$GITHUB_OUTPUT"
+            echo "engine_core=true" >> "$GITHUB_OUTPUT"
+            echo "unit_tests=false" >> "$GITHUB_OUTPUT"
+            echo "e2e_tests=false" >> "$GITHUB_OUTPUT"
+            echo "storybook=false" >> "$GITHUB_OUTPUT"
+            echo "storybook_audit=true" >> "$GITHUB_OUTPUT"
+            echo "tooling_config=false" >> "$GITHUB_OUTPUT"
+            echo "documentation=false" >> "$GITHUB_OUTPUT"
+            echo "any_code=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # -----------------------------------------------------------------------
   # Secret scanning (gitleaks) with the repo's .gitleaks.toml. Runs on the full
   # history so every commit in the PR range is inspected.
+  # -----------------------------------------------------------------------
   secret-scan:
     name: Secret Scan (gitleaks)
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -36,166 +127,453 @@ jobs:
           fetch-depth: 0
 
       - name: Run gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        if: needs.changes.outputs.any_code == 'true'
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
 
+  # -----------------------------------------------------------------------
+  # Typecheck (tsc)
+  # -----------------------------------------------------------------------
   typecheck:
     name: Typecheck (tsc)
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
-      - run: npm run typecheck
+        if: needs.changes.outputs.any_code == 'true'
+      - name: Typecheck
+        if: needs.changes.outputs.any_code == 'true'
+        run: npm run typecheck
 
+  # -----------------------------------------------------------------------
+  # Lint & Format
+  # -----------------------------------------------------------------------
   lint-format:
     name: Lint & Format
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
-      - run: npm run lint
-      - run: npm run format:check
+        if: needs.changes.outputs.any_code == 'true'
+      - name: Lint
+        if: needs.changes.outputs.any_code == 'true'
+        run: npm run lint
+      - name: Format check
+        if: needs.changes.outputs.any_code == 'true'
+        run: npm run format:check
 
+  # -----------------------------------------------------------------------
+  # Dead Code & Dep Graph (knip + depcruise)
+  # -----------------------------------------------------------------------
   dead-code-deps:
     name: Dead Code & Dep Graph
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
-      # Unused files, exports, types and dependencies (knip.json).
-      - run: npm run knip
-      # Exports/files must be used by the app, stories or e2e — not merely by unit
-      # tests (knip.production.json).
-      - run: npm run knip:prod
-      # Zero circular dependencies + one-way layering (.dependency-cruiser.cjs).
-      - run: npm run depcruise
+        if: needs.changes.outputs.any_code == 'true'
+      - name: knip (unused files/exports/types/deps)
+        if: needs.changes.outputs.any_code == 'true'
+        run: npm run knip
+      - name: knip:prod (dead exports/files not used by app/stories/e2e)
+        if: needs.changes.outputs.any_code == 'true'
+        run: npm run knip:prod
+      - name: depcruise (circular deps + layering)
+        if: needs.changes.outputs.any_code == 'true'
+        run: npm run depcruise
 
+  # -----------------------------------------------------------------------
+  # Slop Guards (suppression ratchet, comment policy, docs-path check, minigame scope)
+  # -----------------------------------------------------------------------
   slop-guards:
     name: Slop Guards
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       # Full history: the ownership gate diffs the PR branch against its base branch.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup-node-deps
-      # Suppression ratchet, comment policy, handoff prompts, workstream ownership
-      # (scripts/guards, docs/starbot/GUARDS.md).
-      - run: >-
-          npm run guards --
-          --branch=${{ github.head_ref || github.ref_name }}
-          --base=origin/${{ github.base_ref || 'main' }}
+        if: needs.changes.outputs.any_code == 'true'
+      # A PR that belongs to a GitHub stack reports an empty github.base_ref, which would diff
+      # it against main and flag every lower PR's files as outside its scope. Ask the API which
+      # branch the PR really targets; push runs and API failures fall back to github.base_ref.
+      - name: Resolve PR base branch
+        if: needs.changes.outputs.any_code == 'true'
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_BASE_REF: ${{ github.base_ref }}
+        run: |
+          base="$EVENT_BASE_REF"
+          if [ -n "$PR_NUMBER" ]; then
+            base="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .base.ref)" || base="$EVENT_BASE_REF"
+          fi
+          echo "base=${base:-main}" >> "$GITHUB_OUTPUT"
+          echo "Slop Guards base branch: ${base:-main}"
+      # The scope guard that judges a game PR comes from the base branch, so the PR cannot edit
+      # the guard (or the ownership rules) that it is held to. Skipped until the base has the guard.
+      - name: Game scope, judged by the base branch's guard
+        if: needs.changes.outputs.any_code == 'true'
+        env:
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          BASE_BRANCH: ${{ steps.base.outputs.base }}
+        run: |
+          guard=scripts/guards/minigameScopeGuard.mjs
+          if git cat-file -e "origin/$BASE_BRANCH:$guard" 2>/dev/null; then
+            trusted="$RUNNER_TEMP/base-guards"
+            mkdir -p "$trusted"
+            git archive "origin/$BASE_BRANCH" scripts/guards | tar -x -C "$trusted"
+            node "$trusted/$guard" --branch="$HEAD_REF" --base="origin/$BASE_BRANCH"
+          else
+            echo "origin/$BASE_BRANCH has no scope guard yet; the PR's own copy runs below."
+          fi
+      - name: Run guards
+        if: needs.changes.outputs.any_code == 'true'
+        env:
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          BASE_BRANCH: ${{ steps.base.outputs.base }}
+        run: npm run guards -- --branch="$HEAD_REF" --base="origin/$BASE_BRANCH"
 
+  # -----------------------------------------------------------------------
+  # Minigame Contract: the fast minigame loop (lint and layering of the minigame code, the
+  # contract suite over every registered game, the golden hash, and the generated
+  # TRANSITIONS.md and REGISTRY.md; stale generated docs fail here).
+  # -----------------------------------------------------------------------
+  minigame-contract:
+    name: Minigame Contract
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-deps
+        if: needs.changes.outputs.any_code == 'true'
+      - run: npm run minigames:check
+        if: needs.changes.outputs.any_code == 'true'
+
+  # -----------------------------------------------------------------------
+  # Engine & Fuzz Tests (Vitest node project)
+  # Runs for application source, unit test and tooling/configuration changes.
+  # A unit-test-only PR must not skip these.
+  # -----------------------------------------------------------------------
   engine-tests:
     name: Engine & Fuzz Tests
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
-      # Node environment: reducer, universe, offline progression, endgame bot,
-      # property-based fuzzing, log replay, architecture contract.
-      - run: npx vitest run --project=node
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+      - name: Run engine tests
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+        env:
+          RUN_SLOW_TESTS: ${{ needs.changes.outputs.engine_core == 'true' && '1' || '' }}
+        run: npx vitest run --project=node
 
+  # -----------------------------------------------------------------------
+  # UI Component Tests (Vitest jsdom project)
+  # Runs for application source, unit test and tooling/configuration changes.
+  # A unit-test-only PR must not skip these.
+  # -----------------------------------------------------------------------
   ui-tests:
     name: UI Component Tests
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
-      # jsdom environment: React Testing Library component + App shell tests.
-      - run: npx vitest run --project=jsdom
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+      - name: Run UI tests
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+        run: npx vitest run --project=jsdom
 
+  # -----------------------------------------------------------------------
+  # Diff Coverage (>=85%)
+  # Runs for application source, unit test and tooling/configuration changes.
+  # -----------------------------------------------------------------------
   diff-coverage:
     name: Diff Coverage (>=85%)
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      # Full history: the gate diffs the PR against merge-base(origin/main, HEAD).
+      # Full history: the gate diffs the PR against merge-base(origin/<PR base>, HEAD);
+      # scripts/diff-coverage.mjs reads the base from GITHUB_BASE_REF, so a stacked PR is
+      # graded on its own lines, not on every line of the PRs below it.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup-node-deps
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
       - name: Unit test coverage (v8)
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+        env:
+          RUN_SLOW_TESTS: ${{ needs.changes.outputs.engine_core == 'true' && '1' || '' }}
         run: npm run test:coverage
       # >= 85% of the executable lines a PR adds or changes must be covered.
       # On push to main there is no PR diff to gate: coverage is still collected.
       - name: Diff coverage gate (>= 85%)
-        if: github.event_name == 'pull_request'
+        if: >
+          (
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+          ) && github.event_name == 'pull_request'
         run: npm run diff-coverage
 
+  # -----------------------------------------------------------------------
+  # Production Build
+  # Runs for application source, tooling/configuration or Storybook changes:
+  # Storybook changes must not silently skip `build-storybook`.
+  # -----------------------------------------------------------------------
   build:
     name: Production Build
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
-      - run: npm run build
-      - run: npm run check:bundle
-      - run: npm run build-storybook
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.tooling_config == 'true' ||
+          needs.changes.outputs.storybook == 'true'
+      - name: Build Vite app
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.tooling_config == 'true' ||
+          needs.changes.outputs.storybook == 'true'
+        run: npm run build
+      # Hand the built app to Browser UAT & Geometry so it downloads dist/
+      # instead of running `npm run build` a second time on every shard.
+      - name: Upload built app (dist/) for Browser UAT
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.tooling_config == 'true' ||
+          needs.changes.outputs.storybook == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-dist
+          path: dist
+          retention-days: 1
+      - name: Check bundle size
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.tooling_config == 'true' ||
+          needs.changes.outputs.storybook == 'true'
+        run: npm run check:bundle
+      - name: Build Storybook
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.tooling_config == 'true' ||
+          needs.changes.outputs.storybook == 'true'
+        run: npm run build-storybook
 
+  # -----------------------------------------------------------------------
+  # Browser UAT & Geometry (Playwright E2E)
+  # Runs for application source, E2E test or tooling/configuration changes:
+  # playwright.config.ts (and playwright.storybook.config.ts) classify as both
+  # e2e_tests and tooling_config, so E2E configuration changes run the suite.
+  # An E2E-spec-only PR must not skip this job.
+  # -----------------------------------------------------------------------
   e2e:
-    name: Browser UAT & Geometry
+    name: Browser UAT & Geometry (shard ${{ matrix.shard }}/4)
+    needs: [changes, build]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
 
-      # Skip the (slow) browser suite when only docs, screenshots, stories or
-      # unit/component tests changed. The job still reports success, so the
-      # required check is satisfied. Any doubt (odd history) => run. Changes under
-      # src/ (non-test), tests/e2e/, configs or the workflow all run the suite.
-      - name: Detect app-affecting changes
-        id: changes
-        run: |
-          if changed=$(git diff --name-only HEAD^ HEAD 2>/dev/null) && [ -n "$changed" ]; then
-            if echo "$changed" | grep -qvE '^(docs/|screenshots/|src/stories/)|\.md$|\.test\.tsx?$|storybook-audit\.yml$'; then
-              echo "run=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "run=false" >> "$GITHUB_OUTPUT"
-              echo "Only docs/stories/unit-test files changed; skipping browser e2e."
-            fi
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - if: steps.changes.outputs.run == 'true'
+      # The shared `changes` job already classified the PR. We reuse its outputs
+      # here so docs-only PRs still report success (satisfying the required
+      # check) while skipping the heavy browser suite.
+      - name: Setup Node (for build + Playwright)
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
         uses: ./.github/actions/setup-node-deps
 
-      - name: Build Vite app (needed by the preview webServer)
-        if: steps.changes.outputs.run == 'true'
-        run: npm run build
+      # Production Build already ran `npm run build` and uploaded dist/ as
+      # `app-dist`; download it instead of rebuilding on every shard. On an
+      # E2E-spec-only PR Production Build builds nothing (no app source), so
+      # the download misses and the fallback step below builds locally.
+      - name: Download built app (dist/) from Production Build
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: app-dist
+          path: dist
+
+      - name: Build Vite app (fallback when no app-dist artifact exists)
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+        run: |
+          if [ ! -f dist/index.html ]; then
+            npm run build
+          fi
 
       - name: Cache Playwright browsers
-        if: steps.changes.outputs.run == 'true'
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+        id: pw-cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
 
+      # `--with-deps` apt-installs ~190 OS packages on every run, and a stalled
+      # Ubuntu mirror there cancels the job. Keeping the downloaded .debs makes
+      # a warm run skip the network. apt is pointed at a runner-owned folder so
+      # actions/cache can restore and save it without sudo.
+      - name: Cache apt packages for Playwright
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/apt-archives
+          key: playwright-apt-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Point apt at the cached archive folder
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+        run: |
+          mkdir -p "$HOME/apt-archives/partial"
+          echo "Dir::Cache::archives \"$HOME/apt-archives\";" | sudo tee /etc/apt/apt.conf.d/99-playwright-archives
+
+      # A mirror that trickles data never trips apt's own timeout
+      # (actions/runner-images#14823), so bound each attempt and, on failure,
+      # drop the first mirror in apt-mirrors.txt so the retry uses the next one.
+      # Partial downloads survive in the cached archive folder.
       - name: Install Playwright browsers
-        if: steps.changes.outputs.run == 'true'
-        run: npx playwright install --with-deps chromium webkit
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+        run: |
+          # On an exact browser-cache hit the binaries are already on disk and
+          # only the OS libraries are missing on a fresh runner, so install
+          # deps only. A prefix restore (lockfile changed) falls through to
+          # the full install, which downloads just the missing browser build.
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+            install_cmd="npx playwright install-deps chromium webkit"
+          else
+            install_cmd="npx playwright install --with-deps chromium webkit"
+          fi
+          mirrors=/etc/apt/apt-mirrors.txt
+          for attempt in 1 2 3; do
+            if timeout -k 10 300 $install_cmd; then
+              exit 0
+            fi
+            echo "::warning::Playwright install attempt $attempt failed or stalled"
+            sudo pkill -x apt-get || true
+            if [ -f "$mirrors" ] && [ "$(wc -l < "$mirrors")" -gt 1 ]; then
+              sudo sed -i '1d' "$mirrors"
+            fi
+          done
+          exit 1
+
+      - name: Hand the apt archive folder back to the runner user
+        if: >
+          always() && (
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+          )
+        run: sudo chown -R "$USER" "$HOME/apt-archives"
 
       - name: Browser UAT & geometry contracts (Chromium + WebKit, 390x844)
-        if: steps.changes.outputs.run == 'true'
-        run: npm run test:e2e
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
 
       - name: Upload failure screenshots and traces
-        if: failure() && steps.changes.outputs.run == 'true'
+        if: >
+          failure() && (
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.e2e_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+          )
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-test-results
+          name: e2e-test-results-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # -----------------------------------------------------------------------
+  # Browser UAT & Geometry (required-check gate)
+  # The ruleset requires a check named `Browser UAT & Geometry`; the matrix above
+  # only reports `(shard n/4)`, so this job reports the combined result under the
+  # required name. Skipped shards (docs-only PRs) count as passing.
+  # -----------------------------------------------------------------------
+  e2e-gate:
+    name: Browser UAT & Geometry
+    needs: e2e
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every Browser UAT shard passed
+        env:
+          SHARDS_RESULT: ${{ needs.e2e.result }}
+        run: |
+          echo "Browser UAT shards: $SHARDS_RESULT"
+          [ "$SHARDS_RESULT" = "success" ] || [ "$SHARDS_RESULT" = "skipped" ]

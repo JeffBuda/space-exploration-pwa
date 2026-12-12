@@ -6,12 +6,14 @@
  * `CLEAR_ROUTE` / `SAVE_ROUTE_SLOT` actions, so a Co-Pilot route is always a
  * contiguous chain anchored at the ship's current system.
  */
-import { lookup } from '@/lib/records';
-import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
+import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
+import { traitsOf } from '@/engine/phaseTraits';
 import type { RouteSummary } from '@/engine/mapTypes';
-import { computeRouteSummary, findShortestPath } from '@/engine/routeEngine';
+import { computeRouteSummary, findShortestPath, routeAnchorId } from '@/engine/routeEngine';
 import { formatDuration } from '@/lib/game';
 import { buildKnownMapView } from '@/lib/knownMap';
+import { planChart, planSystems } from './copilotChartPlanner';
+import { systemOverviewRows } from './copilotInspectPlanner';
 import {
   actionPlan,
   blockedPlan,
@@ -23,18 +25,6 @@ import {
 import type { CopilotPlan, CopilotReply, RouteCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
 import { formatHudEnergy } from './hudTitle';
-
-/** Route slot the Co-Pilot's `save route` writes to. */
-const COPILOT_ROUTE_SLOT = 'copilot';
-
-/** The route cannot be edited while the ship is committed to something else. */
-const ROUTE_LOCKED_PHASES: ReadonlySet<GamePhase> = new Set([
-  'INSTALL_GATE',
-  'IN_TRANSIT',
-  'PIRATE_ENCOUNTER',
-  'PIRATE_LOSS',
-  'CODEX_VICTORY',
-]);
 
 /** Route summary over the known (fog-of-war filtered) map, as the Nav tab shows it. */
 export function routeSummaryOf(state: GameState): RouteSummary {
@@ -49,7 +39,7 @@ export function routeSummaryOf(state: GameState): RouteSummary {
 }
 
 function lockReason(state: GameState): string | null {
-  if (!ROUTE_LOCKED_PHASES.has(state.gamePhase)) return null;
+  if (!traitsOf(state).routeLocked) return null;
   return `Route planning is locked on the ${phaseLabel(state)} screen. Finish this first, then ask again.`;
 }
 
@@ -93,7 +83,7 @@ function planSelect(state: GameState, systemId: string): CopilotPlan {
   if (state.activeRoute.includes(systemId)) {
     return blockedPlan(intent, `${name} is already on your route.`);
   }
-  const tailId = state.activeRoute.at(-1) ?? state.currentLocationId;
+  const tailId = state.activeRoute.at(-1) ?? routeAnchorId(state);
   const path = findShortestPath(buildKnownMapView(state).edges, tailId, systemId);
   if (!path) {
     return blockedPlan(
@@ -148,7 +138,7 @@ function planSaveRoute(state: GameState): CopilotPlan {
   return actionPlan(
     state,
     `Save the current route (${stops})`,
-    [{ type: 'SAVE_ROUTE_SLOT', payload: { slotId: COPILOT_ROUTE_SLOT } }],
+    [{ type: 'SAVE_ROUTE_SLOT' }],
     (next) => describeRoute(next, `Route saved (${stops}).`)
   );
 }
@@ -164,8 +154,7 @@ function planClearRoute(state: GameState): CopilotPlan {
 }
 
 function planInfo(state: GameState, systemId: string): CopilotPlan {
-  const { nodes, edges } = buildKnownMapView(state);
-  const node = lookup(nodes, systemId);
+  const { edges } = buildKnownMapView(state);
   const name = systemNameOf(state, systemId);
   const path = findShortestPath(edges, state.currentLocationId, systemId);
   const away = path ? routeSummaryFor(state, path.slice(1)) : null;
@@ -175,17 +164,7 @@ function planInfo(state: GameState, systemId: string): CopilotPlan {
       : away
         ? `${routeTotals(away)} · ${away.totalDistanceLY.toFixed(1)} LY`
         : 'No charted path yet';
-  const rows = [
-    { label: 'Safety', value: node?.safety ?? 'Unknown' },
-    { label: 'Spaceport', value: node?.hasSpaceport ? 'Yes' : 'No' },
-    { label: 'Frontier', value: node?.isFrontier ? 'Yes (unscanned)' : 'No' },
-    { label: 'Bodies', value: String(node?.bodyCount ?? 0) },
-    {
-      label: 'Spectral hints',
-      value: node?.resourceHints.length ? node.resourceHints.join(', ') : 'None detected',
-    },
-    { label: 'From here', value: distance },
-  ];
+  const rows = [...systemOverviewRows(state, systemId), { label: 'From here', value: distance }];
   return readOnlyPlan(`Show telemetry for ${name}`, {
     text: `Telemetry for ${name}:`,
     card: { title: name, rows },
@@ -213,5 +192,11 @@ export function planRouteCommand(command: RouteCommand, state: GameState): Copil
       return planClearRoute(state);
     case 'info':
       return planInfo(state, command.systemId);
+    case 'route_list':
+      return readOnlyPlan('Show the current route', describeRoute(state, 'Current route:'));
+    case 'chart':
+      return planChart(state);
+    case 'systems':
+      return planSystems(state);
   }
 }

@@ -7,12 +7,7 @@ import { useReducer } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {
-  createInitialGameState,
-  gameReducer,
-  type GameAction,
-  type GameState,
-} from '@/engine/gameStateMachine';
+import { createInitialGameState, type GameAction, type GameState } from '@/engine/gameStateMachine';
 import type { RetiredProbeNotice } from '@/engine/probe.types';
 import { deepFreeze } from '@/test/deepFreeze';
 
@@ -20,6 +15,10 @@ vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
 
 import { usePersistentGame } from '@/hooks/usePersistentGame';
 import { App } from '@/App';
+import { gameReducer } from '@/game/gameReducer';
+
+// These suites render the whole App and click through it; a full parallel run is slower than the default 5 s.
+vi.setConfig({ testTimeout: 15_000 });
 
 const WORLD = createInitialGameState('test-seed');
 
@@ -110,9 +109,9 @@ beforeEach(() => {
 });
 
 describe('Spaceport Market probe rows', () => {
-  it('has no Probe Bay section on the welcome screen', () => {
+  it('keeps the Probe Bay collapsed on the welcome screen', () => {
     renderApp({ credits: 500 });
-    expect(screen.queryByRole('region', { name: 'Probe Bay' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Launch Probe' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Buy Recon Probe/ })).not.toBeInTheDocument();
   });
 
@@ -123,16 +122,21 @@ describe('Spaceport Market probe rows', () => {
       probes: { recon: 0, survey: 4 },
     });
     const survey = within(screen.getByTestId('trade-row-SVY'));
-    expect(survey.getByText('Held 4')).toBeInTheDocument();
-    await userEvent.click(survey.getByRole('button', { name: /^Buy 1 Survey Probe/ }));
+    expect(survey.getByText('Held 4 · probe')).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('trade-row-SVY'));
+    await userEvent.click(screen.getByRole('button', { name: /^Buy 1 Survey Probe/ }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'BUY_PROBE', payload: { tierId: 'survey' } });
   });
 
-  it('disables a probe the player cannot afford', () => {
+  it('blocks a probe the player cannot afford and offers one they can', async () => {
     renderApp({ gamePhase: 'SPACEPORT_MARKET', credits: 50 });
-    expect(screen.getByRole('button', { name: /^Buy 1 Survey Probe/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: /^Trade Survey Probe/ }));
+    expect(screen.getByRole('button', { name: 'Buy Survey Probe' })).toBeDisabled();
+    expect(screen.getByText('Not enough credits for one unit.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Trade Recon Probe/ }));
     expect(screen.getByRole('button', { name: /^Buy 1 Recon Probe/ })).toBeEnabled();
-  });
+  }, 15_000);
 
   it('is not offered away from a Spaceport', () => {
     renderApp({ gamePhase: 'STAR_SYSTEM_HUB' });
@@ -175,7 +179,8 @@ describe('Launch Probe', () => {
 
   it('launches from the Spaceport welcome screen', async () => {
     const dispatch = renderApp({ probes: { recon: 0, survey: 1 } });
-    const panel = screen.getAllByRole('region', { name: 'Launch Probe' })[0];
+    await userEvent.click(screen.getByRole('button', { name: /Probe Bay/ }));
+    const panel = screen.getByRole('region', { name: 'Launch Probe' });
     await openPanel(panel);
     await userEvent.click(within(panel).getByRole('radio', { name: 'Survey (1)' }));
     await launchFrom(panel);
@@ -185,13 +190,13 @@ describe('Launch Probe', () => {
     });
   });
 
-  it('is in the Nav drawer tab too', async () => {
+  it('is in the Map tab too', async () => {
     const dispatch = renderApp({
       gamePhase: 'STAR_SYSTEM_HUB',
       probes: { recon: 1, survey: 0 },
     });
     const drawer = within(screen.getByTestId('bottom-drawer'));
-    await userEvent.click(drawer.getByRole('tab', { name: 'Nav' }));
+    await userEvent.click(drawer.getByRole('tab', { name: 'Map' }));
     await launchFrom(drawer.getByRole('region', { name: 'Launch Probe' }));
     expect(dispatch).toHaveBeenCalledWith({
       type: 'LAUNCH_PROBE',
@@ -238,12 +243,12 @@ describe('probe retirement report in the help slot', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'DISMISS_PROBE_NOTICE' });
   });
 
-  it('dismissing restores the normal contextual help text', async () => {
+  it('dismissing restores the Next strip', async () => {
     renderLiveApp({ latestRetiredProbeNotice: NOTICE });
     expect(screen.getByTestId('help-bar')).toHaveTextContent(REPORT);
-    expect(screen.getByTestId('help-bar')).not.toHaveTextContent('Star system.');
+    expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss probe report' }));
-    expect(screen.getByTestId('help-bar')).toHaveTextContent('Star system.');
+    expect(screen.getByTestId('objective-strip')).toHaveTextContent('NEXT');
     expect(screen.queryByRole('button', { name: 'Dismiss probe report' })).not.toBeInTheDocument();
   });
 

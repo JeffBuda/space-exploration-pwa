@@ -11,6 +11,11 @@ import {
 const NAMES: LogNames = {
   system: (id) => ({ sol: 'Sol', kep: 'Kepler', arc: 'Arcturus' })[id] ?? id,
   body: (id) => ({ 'kep:b1': 'Kepler b', 'sol:p0': 'Earth' })[id] ?? id,
+  lane: (id) =>
+    id
+      .split('--')
+      .map((part) => NAMES.system(part))
+      .join('–'),
 };
 
 const entry = (overrides: Partial<RawLogEntry> = {}): RawLogEntry => ({
@@ -72,7 +77,6 @@ describe('formatLogEntry framing', () => {
     for (const type of [
       'TICK',
       'TIME_SKIP_CLICK',
-      'EVASIVE_MANEUVERS',
       'TOGGLE_SYSTEM_MENU',
       'PLOT_ROUTE_NODE',
       'DISMISS_EXPIRED_CONTRACT_NOTICE',
@@ -129,15 +133,12 @@ describe('action messages', () => {
     );
     expect(msg({ action: { type: 'ENTER_MARKET' } })?.message).toBe('Entered the Kepler market');
     expect(msg({ action: { type: 'LEAVE_MARKET' } })?.message).toBe('Left the market');
+    expect(msg({ action: { type: 'ACK_DISCOVERY' } })?.message).toBe('Closed the discovery card');
     expect(msg({ action: { type: 'ENTER_JOB_BOARD' } })).toMatchObject({
       message: 'Opened the Kepler job board',
       category: 'contracts',
     });
     expect(msg({ action: { type: 'LEAVE_JOB_BOARD' } })?.message).toBe('Left the job board');
-    expect(msg({ action: { type: 'CANCEL_HOP' } })).toMatchObject({
-      message: 'Emergency drop: back at Kepler',
-      category: 'travel',
-    });
   });
 
   it('accepting a passenger contract names the passenger, route and bid', () => {
@@ -215,13 +216,10 @@ describe('action messages', () => {
       msg({ action: { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'sol:p0' } } })?.message
     ).toBe('Scanning Earth');
     expect(msg({ action: { type: 'APPROACH_LANDING' } })?.message).toBe(
-      'Began descent to Kepler b'
+      'Began landing on Kepler b'
     );
-    expect(msg({ action: { type: 'ABORT_LANDING' } })?.message).toBe('Aborted descent to Kepler b');
+    expect(msg({ action: { type: 'ABORT_LANDING' } })?.message).toBe('Aborted landing on Kepler b');
     expect(msg({ action: { type: 'TAKE_OFF' } })?.message).toBe('Took off from Kepler b');
-    expect(msg({ action: { type: 'ACCEPT_TOW_RECOVERY' } })?.message).toBe(
-      'Hull towed to safety near Kepler b'
-    );
     expect(msg({ action: { type: 'TAKE_OFF' }, context: undefined })?.message).toBe(
       'Took off from the body'
     );
@@ -291,29 +289,27 @@ describe('time-driven entries read from the diff', () => {
     ).toBeNull();
   });
 
-  it('pirate ambush lines', () => {
-    const hop = { locationId: 'sol', selectedBodyId: null, hopFromId: 'sol', hopToId: 'arc' };
-    expect(
-      tick({ fromPhase: 'IN_TRANSIT', toPhase: 'PIRATE_ENCOUNTER', context: hop })
-    ).toMatchObject({
-      message: 'Pirates intercepted you on the way to Arcturus',
+  it('marks a lane a probe found pirated, but leaves ambushes to their own line', () => {
+    const diff = { knownPirateEdgeIds: { prev: ['kep--arc'], next: ['kep--arc', 'sol--kep'] } };
+    expect(tick({ stateDiff: diff })).toMatchObject({
+      message: 'Pirates marked on lane Sol–Kepler',
       category: 'pirates',
     });
     expect(
-      tick({ fromPhase: 'IN_TRANSIT', toPhase: 'PIRATE_ENCOUNTER', context: undefined })?.message
-    ).toBe('Pirates intercepted you on the way to its destination');
-    expect(tick({ fromPhase: 'PIRATE_ENCOUNTER', toPhase: 'PIRATE_LOSS' })).toMatchObject({
+      tick({ stateDiff: diff, fromPhase: 'IN_TRANSIT', toPhase: 'MINIGAME' })?.message
+    ).not.toContain('Pirates marked');
+    const unchanged = { knownPirateEdgeIds: { prev: ['kep--arc'], next: ['kep--arc'] } };
+    expect(tick({ stateDiff: unchanged })).toBeNull();
+    const first = { knownPirateEdgeIds: { prev: undefined, next: ['kep--arc'] } };
+    expect(tick({ stateDiff: first })?.message).toBe('Pirates marked on lane Kepler–Arcturus');
+    expect(tick({ stateDiff: { knownPirateEdgeIds: { prev: [], next: 'x' } } })).toBeNull();
+  });
+
+  it('the pirates overpowering you, and no line for a plain departure', () => {
+    expect(tick({ fromPhase: 'MINIGAME', toPhase: 'PIRATE_LOSS' })).toMatchObject({
       message: 'The pirates overpowered you',
       category: 'pirates',
     });
-    expect(
-      msg({
-        action: { type: 'EVASIVE_MANEUVERS', payload: { comboTier: 3 } },
-        fromPhase: 'PIRATE_ENCOUNTER',
-        toPhase: 'IN_TRANSIT',
-        context: hop,
-      })?.message
-    ).toBe('Evaded the pirates, resuming the hop to Arcturus');
     expect(tick({ fromPhase: 'SPACEPORT_WELCOME', toPhase: 'IN_TRANSIT' })).toBeNull();
   });
 
@@ -337,11 +333,8 @@ describe('time-driven entries read from the diff', () => {
   });
 
   it('landing lines name the body', () => {
-    expect(tick({ fromPhase: 'LANDING_APPROACH', toPhase: 'LANDED_MINING' })?.message).toBe(
+    expect(tick({ fromPhase: 'MINIGAME', toPhase: 'LANDED_MINING' })?.message).toBe(
       'Landed on Kepler b'
-    );
-    expect(tick({ fromPhase: 'LANDING_APPROACH', toPhase: 'UNSAFE_RECOVERY' })?.message).toBe(
-      'Crash-landed on Kepler b'
     );
   });
 

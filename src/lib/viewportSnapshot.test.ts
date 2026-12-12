@@ -1,0 +1,179 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  formatSessionHeader,
+  formatViewportSnapshot,
+  hasBottomGap,
+  mountViewportProbes,
+} from './viewportSnapshot';
+
+interface FakeVisualViewport {
+  width: number;
+  height: number;
+  offsetTop: number;
+  offsetLeft: number;
+  pageTop: number;
+  pageLeft: number;
+  scale: number;
+}
+
+function setVisualViewport(partial: Partial<FakeVisualViewport> | null): void {
+  const value =
+    partial === null
+      ? null
+      : {
+          width: 390,
+          height: 844,
+          offsetTop: 0,
+          offsetLeft: 0,
+          pageTop: 0,
+          pageLeft: 0,
+          scale: 1,
+          ...partial,
+        };
+  Object.defineProperty(window, 'visualViewport', { value, configurable: true });
+}
+
+/** `main` (and the page boxes) end at `mainBottom`; probes report the given unit heights. */
+function stubBoxes(mainBottom: number, units = { dvh: 844, svh: 760, lvh: 844, fixedBottom: 844 }) {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: Element
+  ): DOMRect {
+    const probe = this.getAttribute('data-viewport-probe');
+    const bottom =
+      probe === 'fixedBottom' ? units.fixedBottom : this.tagName === 'MAIN' ? mainBottom : 844;
+    const height = probe === 'dvh' || probe === 'svh' || probe === 'lvh' ? units[probe] : bottom;
+    return { top: 0, bottom, height } as DOMRect;
+  });
+}
+
+beforeEach(() => {
+  Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
+  Object.defineProperty(window, 'innerHeight', { value: 844, configurable: true });
+  Object.defineProperty(window, 'screen', {
+    value: { width: 390, height: 844, availHeight: 844 },
+    configurable: true,
+  });
+  setVisualViewport({});
+  document.body.innerHTML = '<div id="root"><main></main></div>';
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.documentElement.removeAttribute('data-keyboard-open');
+  document.body.innerHTML = '';
+});
+
+describe('mountViewportProbes', () => {
+  it('adds five inert probes and removes them again', () => {
+    const { probes, remove } = mountViewportProbes(document);
+    expect(Object.keys(probes).sort()).toEqual(['dvh', 'fixedBottom', 'lvh', 'safeArea', 'svh']);
+    const attached = document.querySelectorAll('[data-viewport-probe][aria-hidden="true"]');
+    expect(attached).toHaveLength(5);
+    remove();
+    expect(document.querySelectorAll('[data-viewport-probe]')).toHaveLength(0);
+  });
+});
+
+describe('formatViewportSnapshot', () => {
+  it('reports the visual viewport, layout viewport, boxes, units and a zero gap', () => {
+    stubBoxes(844);
+    const { probes } = mountViewportProbes(document);
+    const line = formatViewportSnapshot(window, document, probes);
+    expect(line).toContain('vv 390x844 t=0 l=0 pt=0 pl=0 s=1');
+    expect(line).toContain('inner 390x844');
+    expect(line).toContain('main 0..844');
+    expect(line).toContain('dvh=844 svh=760 lvh=844 fixedBottom=844');
+    expect(line).toContain('screen 390x844 avail=844');
+    expect(line).toContain('focus=BODY kb=0');
+    expect(line).toContain('gap visual=0 inner=0 screen=0');
+  });
+
+  it('shows a dead band below the shell as positive gaps, with fractions trimmed to two places', () => {
+    stubBoxes(800);
+    setVisualViewport({ height: 461.6666, offsetTop: 382.3333 });
+    const line = formatViewportSnapshot(window, document, null);
+    expect(line).toContain('vv 390x461.67 t=382.33');
+    expect(line).toContain('units -');
+    expect(line).toContain('safe -');
+    expect(line).toContain('gap visual=44 inner=44');
+  });
+
+  it('degrades without a visual viewport or a shell', () => {
+    setVisualViewport(null);
+    document.body.innerHTML = '';
+    stubBoxes(0);
+    const line = formatViewportSnapshot(window, document, null);
+    expect(line).toContain('vv -');
+    expect(line).toContain('root -');
+    expect(line).toContain('main -');
+    expect(line).toContain('gap -');
+  });
+
+  it('reads the keyboard flag, the focused field type and the safe-area padding', () => {
+    stubBoxes(844);
+    document.documentElement.setAttribute('data-keyboard-open', 'true');
+    const input = document.createElement('input');
+    input.type = 'text';
+    document.body.append(input);
+    input.focus();
+    const { probes } = mountViewportProbes(document);
+    probes.safeArea.style.paddingTop = '59px';
+    probes.safeArea.style.paddingBottom = '34px';
+    const line = formatViewportSnapshot(window, document, probes);
+    expect(line).toContain('focus=INPUT:text kb=1');
+    expect(line).toContain('safe t=59 b=34');
+  });
+});
+
+describe('hasBottomGap', () => {
+  it('is false when the shell reaches both the visual and the layout bottom', () => {
+    stubBoxes(844);
+    expect(hasBottomGap(window, document)).toBe(false);
+  });
+
+  it('is true when the shell stops short of the layout bottom', () => {
+    stubBoxes(800);
+    expect(hasBottomGap(window, document)).toBe(true);
+  });
+
+  it('is true when a pan leaves the visual bottom below the shell', () => {
+    stubBoxes(844);
+    setVisualViewport({ height: 844, offsetTop: 40 });
+    expect(hasBottomGap(window, document)).toBe(true);
+  });
+
+  it('is false with no shell on the page', () => {
+    document.body.innerHTML = '';
+    expect(hasBottomGap(window, document)).toBe(false);
+  });
+
+  it('ignores a sub-pixel difference', () => {
+    stubBoxes(843.5);
+    setVisualViewport(null);
+    expect(hasBottomGap(window, document)).toBe(false);
+  });
+});
+
+describe('formatSessionHeader', () => {
+  it('names the agent, display mode, orientation and viewport meta', () => {
+    document.head.innerHTML =
+      '<meta name="viewport" content="width=device-width, viewport-fit=cover">';
+    Object.defineProperty(window, 'matchMedia', {
+      value: () => ({ matches: true }),
+      configurable: true,
+    });
+    const header = formatSessionHeader(window, document);
+    expect(header).toContain(`ua=${window.navigator.userAgent}`);
+    expect(header).toContain('displayModeStandalone=true');
+    expect(header).toContain('viewportMeta="width=device-width, viewport-fit=cover"');
+    document.head.innerHTML = '';
+  });
+
+  it('falls back when display-mode and the viewport meta are unavailable', () => {
+    Object.defineProperty(window, 'matchMedia', { value: undefined, configurable: true });
+    const header = formatSessionHeader(window, document);
+    expect(header).toContain('displayModeStandalone=n/a');
+    expect(header).toContain('viewportMeta="-"');
+  });
+});

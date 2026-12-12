@@ -6,6 +6,12 @@
  */
 import type { RouteEdge, StarNode } from './mapTypes';
 import type { ActiveProbe, ProbeDirection, ProbeTierId, RetiredProbeNotice } from './probe.types';
+import type {
+  MinigameKind,
+  MinigameLog,
+  MinigamesState,
+  MinigameTuning,
+} from './minigames/minigame.types';
 
 /**
  * Milestone counters for achievement progression tracking.
@@ -30,11 +36,9 @@ export type GamePhase =
   | 'SPACEPORT_MARKET'
   | 'SPACEPORT_JOB_BOARD'
   | 'IN_TRANSIT'
-  | 'PIRATE_ENCOUNTER'
   | 'PIRATE_LOSS'
   | 'ORBITING_BODY'
-  | 'LANDING_APPROACH'
-  | 'UNSAFE_RECOVERY'
+  | 'MINIGAME'
   | 'LANDED_MINING'
   | 'CODEX_VICTORY';
 
@@ -63,8 +67,6 @@ export interface CelestialBody {
   readonly resourceHints: readonly string[];
   /** Empty [] on barren or Unsafe bodies. */
   readonly minableElements: readonly string[];
-  /** Seconds required to land on this body. */
-  readonly landingDuration: number;
 }
 
 // ── Spaceport contracts (Job Board) ──────────────────────────────────────────
@@ -176,15 +178,40 @@ export interface GameState {
   /** Game clock in seconds, advanced by TICK / TIME_SKIP_CLICK / offline progression. */
   elapsedSeconds: number;
 
-  // ── Timer state for centralized tick ──────────────────────────────────────
-  /** Seconds remaining on landing descent (LANDING_APPROACH phase). */
-  descentRemainingSeconds: number;
-  /** Seconds remaining on orbiting scan (ORBITING_BODY phase). */
-  scanRemainingSeconds: number;
-  /** Pirate ambush evasion meter, 0–100 (PIRATE_ENCOUNTER phase); 0 outside an ambush. */
-  evasionProgress: number;
+  // ── Arcade minigames ───────────────────────────────────────────────────────
+  /** Arcade minigames: attempt counters, the active run's seeded key, the latest assist roll. */
+  minigames: MinigamesState;
+  /** Tester overrides; a rule flag, so it is saved and a replay can be reproduced. */
+  debug: DebugState;
   /** Seconds accrued toward the current extraction cycle (LANDED_MINING phase). */
   miningProgressSeconds: number;
+  /** Lanes that ambushed the player or that a probe found pirated. */
+  knownPirateEdgeIds: readonly string[];
+  /** Lanes the player flew from a non-Sol system without an ambush, or that a probe found clear. */
+  knownClearEdgeIds: readonly string[];
+  /** The latest first-time element discovery, until acknowledged. Absent in older saves. */
+  lastDiscovery?: DiscoveryRecord | null;
+}
+
+export type DiscoverySource = 'MINING' | 'MARKET';
+
+export interface DiscoveryRecord {
+  readonly symbol: string;
+  readonly atomicNumber: number;
+  readonly source: DiscoverySource;
+}
+
+/** Tester settings: per-game parameter overrides and whether any is in force. */
+export interface DebugState {
+  readonly minigameTuning: MinigameTuning;
+  /** True while any override is set; a tuned run is labelled so it is never mistaken for a normal one. */
+  readonly tuned: boolean;
+}
+
+export interface DebugSetMinigameParam {
+  readonly kind: MinigameKind;
+  readonly paramId: string;
+  readonly value: number;
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────────
@@ -220,9 +247,10 @@ export type GameAction =
       type: 'TIME_SKIP_CLICK';
       payload: { comboTier: number; destinationHasSpaceport?: boolean };
     }
-  | { type: 'CANCEL_HOP' }
   | { type: 'TRIGGER_PIRATE_AMBUSH' }
-  | { type: 'EVASIVE_MANEUVERS'; payload: { comboTier: number } }
+  | { type: 'MINIGAME_SUBMIT'; payload: { log: MinigameLog } }
+  | { type: 'MINIGAME_ASSIST' }
+  | { type: 'MINIGAME_ABORT' }
   | { type: 'PIRATE_BREACH' }
   | {
       type: 'ACKNOWLEDGE_PIRATE_LOSS';
@@ -235,9 +263,7 @@ export type GameAction =
   | { type: 'START_OR_ADVANCE_SCAN'; payload: { bodyId: string } }
   | { type: 'APPROACH_LANDING' }
   | { type: 'BACK_TO_SYSTEM' }
-  | { type: 'ADVANCE_LANDING'; payload: { safety: 'Safe' | 'Unsafe' } }
   | { type: 'ABORT_LANDING' }
-  | { type: 'ACCEPT_TOW_RECOVERY' }
   | { type: 'SELECT_MINING_ELEMENT'; payload: { elementSymbol: string } }
   | {
       type: 'ADVANCE_MINING';
@@ -251,15 +277,19 @@ export type GameAction =
   | { type: 'PLOT_ROUTE_NODE'; payload: { nodeId: string } }
   | { type: 'TAP_ROUTE_NODE'; payload: { nodeId: string } }
   | { type: 'CLEAR_ROUTE' }
-  | { type: 'SAVE_ROUTE_SLOT'; payload: { slotId: string } }
-  | { type: 'LOAD_ROUTE_SLOT'; payload: { slotId: string } }
+  | { type: 'SAVE_ROUTE_SLOT' }
+  | { type: 'LOAD_ROUTE_SLOT' }
   | { type: 'SCAN_CURRENT_SYSTEM' }
   | { type: 'CHART_FRONTIER_EDGE'; payload: { frontierNodeId: string } }
   | { type: 'BUY_PROBE'; payload: { tierId: ProbeTierId } }
   | { type: 'LAUNCH_PROBE'; payload: { tierId: ProbeTierId; direction: ProbeDirection } }
   | { type: 'DISMISS_PROBE_NOTICE' }
+  | { type: 'ACK_DISCOVERY' }
   | { type: 'DEBUG_SET_CREDITS'; payload: { credits: number } }
-  | { type: 'DEBUG_SET_ENERGY'; payload: { energy: number } };
+  | { type: 'DEBUG_SET_ENERGY'; payload: { energy: number } }
+  | { type: 'DEBUG_SET_MINIGAME_PARAM'; payload: DebugSetMinigameParam }
+  | { type: 'DEBUG_RESET_MINIGAME_PARAMS'; payload: { kind?: MinigameKind; paramId?: string } }
+  | { type: 'DEBUG_START_MINIGAME'; payload: { kind: MinigameKind; practice?: boolean } };
 
 /** Dispatch signature shared by the hooks layer and screen components. */
 export type GameDispatch = (action: GameAction) => void;

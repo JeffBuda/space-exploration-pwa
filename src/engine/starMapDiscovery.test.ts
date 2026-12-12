@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { deepFreeze } from '@/test/deepFreeze';
 import { winAmbush } from '@/test/pirateHelpers';
-import { createInitialGameState, gameReducer } from './gameStateMachine';
+import { SAVED_COURSE_SLOT_ID } from './constants';
+import { createInitialGameState } from './gameStateMachine';
 import type { GameAction, GameState } from './gameStateMachine.types';
 import type { RouteEdge, StarNode } from './mapTypes';
 import { planEditModeTap, buildKnownMapView } from '@/lib/knownMap';
@@ -22,6 +23,7 @@ import {
   syncEdgeDistancesToCoordinates,
 } from './starMapDiscovery';
 import { generateUniverseFromSeed } from './universeGenerator';
+import { gameReducer } from '@/game/gameReducer';
 
 const SEEDS = Array.from({ length: 24 }, (_, i) => `discovery-seed-${i}`);
 const SEED = SEEDS[0];
@@ -78,7 +80,7 @@ function hopTo(state: GameState, nodeId: string): GameState {
     tick
   );
   // A pirated lane ambushes first: evade, then finish the hop.
-  return underway.gamePhase === 'PIRATE_ENCOUNTER' ? run(winAmbush(underway), tick) : underway;
+  return underway.gamePhase === 'MINIGAME' ? run(winAmbush(underway), tick) : underway;
 }
 
 /** First Sol neighbor that itself has neighbors beyond what Sol's scan revealed. */
@@ -184,7 +186,7 @@ describe('sector graph: 1..5 links, connected, varied distances', () => {
     expect(reachable.size).toBe(ids.length);
   });
 
-  it('produces varied edge lengths within 1.8..7.5 LY', () => {
+  it('produces varied edge lengths within 1.8..64 LY (local lanes plus long cluster bridges)', () => {
     const lengths = SEEDS.flatMap((seed) =>
       generateUniverseFromSeed(seed).universeEdges.map((e) => e.distanceLY)
     );
@@ -431,10 +433,8 @@ describe('strict known-node pathfinding', () => {
     const hidden = Object.keys(state.universeNodes).find(
       (id) => !state.revealedNodeIds.includes(id)
     ) as string;
-    const withSlot = { ...state, routeSlots: { s1: [hidden] } };
-    expect(gameReducer(withSlot, { type: 'LOAD_ROUTE_SLOT', payload: { slotId: 's1' } })).toBe(
-      withSlot
-    );
+    const withSlot = { ...state, routeSlots: { [SAVED_COURSE_SLOT_ID]: [hidden] } };
+    expect(gameReducer(withSlot, { type: 'LOAD_ROUTE_SLOT' })).toBe(withSlot);
   });
 });
 

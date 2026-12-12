@@ -4,7 +4,16 @@ import { ELEMENTS } from '../../src/lib/elements';
 import { cycleDurationForRarity, formatDuration, getElementBySymbol } from '../../src/lib/game';
 import { computeRouteSummary, type GameState } from '../../src/lib/universe';
 import { hudNumber } from './helpers/hud';
+import { playScanToWin } from './helpers/scanMinigame';
 import { seedGameRun } from './helpers/seedIndexedDb';
+import {
+  JAMMER_ASSIST,
+  JAMMER_CARRIER,
+  JAMMER_RUN,
+  LANDER_ASSIST,
+  LANDER_RUN,
+  landingAssistWins,
+} from './helpers/phaseScenarios';
 import {
   INITIAL_KNOWN_IDS,
   UAT_UNIVERSE,
@@ -34,6 +43,13 @@ function attachErrorTracking(page: Page): { pageErrors: string[]; consoleErrors:
 function assertQuiet(pageErrors: string[], consoleErrors: string[], where: string): void {
   expect(pageErrors, `page JS errors during ${where}: ${pageErrors.join('; ')}`).toEqual([]);
   expect(consoleErrors, `console errors during ${where}: ${consoleErrors.join('; ')}`).toEqual([]);
+}
+
+/** The first-discovery reveal covers the screen until acknowledged; close it if it is up. */
+async function dismissDiscovery(page: Page): Promise<void> {
+  const keepMining = page.getByRole('button', { name: 'Keep mining' });
+  if (await keepMining.isVisible()) await tap(page, keepMining);
+  await expect(keepMining).toHaveCount(0);
 }
 
 // ── Tap helper: fire a real click without Playwright's heavy actionability
@@ -90,7 +106,7 @@ async function tapClickerUntil(
       continue;
     }
     // Yield to the event loop so React re-renders between taps; without this the
-    // clicker goes stale once scan/descent/mining completes mid-loop.
+    // clicker goes stale once scan/mining completes mid-loop.
     await page.waitForTimeout(0);
   }
   if (!(await until.isVisible())) {
@@ -116,8 +132,8 @@ async function startFreshRun(page: Page): Promise<void> {
   await page.goto('/');
   await clearIndexedDb(page);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Later', exact: true })).toBeVisible();
-  await tap(page, page.getByRole('button', { name: 'Later', exact: true }));
+  await expect(page.getByRole('heading', { name: 'Fill the periodic table.' })).toBeVisible();
+  await tap(page, page.getByRole('button', { name: 'Begin mission', exact: true }));
   await expect.poll(() => topHudCredits(page)).toBe(100);
   expect(await topHudEnergy(page)).toBe(100);
 }
@@ -168,7 +184,7 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
   test('buys and sells at the market, then lists cargo and codex discovery', async ({ page }) => {
     await startFreshRun(page);
 
-    await tap(page, page.getByRole('button', { name: 'Enter Spaceport Market', exact: true }));
+    await tap(page, page.getByRole('button', { name: /^Enter Spaceport Market/ }));
     await expect(page.getByText(/^Bid \d+ CR$/).first()).toBeVisible();
     await expect(page.getByText(/^Ask \d+ CR$/).first()).toBeVisible();
 
@@ -188,43 +204,47 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     if (!tradeElement) {
       throw new Error('no purchasable common element in Sol market');
     }
-    const { symbol, name, atomicNumber } = tradeElement;
+    const { symbol, name } = tradeElement;
     const ask = market.prices[symbol].ask;
     const bid = market.prices[symbol].bid;
     expect(ask > bid && Number.isInteger(ask) && Number.isInteger(bid)).toBe(true);
 
-    // The element is one row of the market list: symbol, name, rarity, bid, ask, Buy, Sell.
+    // The element is one row of the market list: symbol, name, hold, ask and bid.
     const row = page.getByTestId(`trade-row-${symbol}`);
     await row.scrollIntoViewIfNeeded();
     await expect(row.getByText(`Bid ${bid} CR`, { exact: true })).toBeVisible();
     await expect(row.getByText(`Ask ${ask} CR`, { exact: true })).toBeVisible();
 
-    // Buy 1 unit twice (1 unit per tap is the default).
+    // Tapping the row opens the trade sheet; Buy 1 unit twice (the sheet closes after each trade).
     const creditsBeforeBuy = await topHudCredits(page);
     expect(creditsBeforeBuy).toBe(100);
-    const buy = row.getByRole('button', { name: `Buy 1 ${name} @ ${ask} CR`, exact: true });
+    const buy = page.getByRole('button', { name: `Buy 1 ${name} · ${ask} CR`, exact: true });
+    await tap(page, row);
     await tap(page, buy);
+    await dismissDiscovery(page);
+    await tap(page, row);
     await tap(page, buy);
     expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask);
 
     // Sell 1 unit.
-    const sell = row.getByRole('button', { name: `Sell 1 ${name} @ ${bid} CR`, exact: true });
+    await tap(page, row);
+    await tap(page, page.getByRole('radio', { name: 'Sell', exact: true }));
+    const sell = page.getByRole('button', { name: `Sell 1 ${name} · ${bid} CR`, exact: true });
     await expect(sell).toBeEnabled();
     await tap(page, sell);
     expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask + bid);
 
     // Cargo tab: purchased element listed.
-    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
+    await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
     const drawer = page.locator('[data-testid="bottom-drawer"]');
-    await page.getByRole('tab', { name: 'Cargo', exact: true }).click();
+    await page.getByRole('tab', { name: 'Hold', exact: true }).click();
     await expect(drawer.getByText(symbol, { exact: true })).toBeVisible();
     await expect(drawer.getByText('1', { exact: true })).toBeVisible();
 
     // Goals tab: element highlighted in the 118-element Periodic Table grid.
-    await page.getByRole('tab', { name: 'Goals', exact: true }).click();
-    const codexCell = page.locator(`[title="${atomicNumber}: ${name} (${symbol})"]`);
+    await page.getByRole('tab', { name: 'Missions', exact: true }).click();
+    const codexCell = page.getByLabel(`${name} (${symbol}), discovered`, { exact: true });
     await expect(codexCell).toBeVisible();
-    await expect(codexCell).toHaveClass(/bg-success-bg/);
 
     await tap(page, page.locator('button[aria-label="Collapse drawer"]'));
     await tap(page, page.getByRole('button', { name: 'Back to Spaceport', exact: true }));
@@ -250,45 +270,38 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
   test('scans a Safe body, lands, mines an element and takes off with solar regen restored', async ({
     page,
   }) => {
-    await seedSolHub(page);
-
     const body = getSafeSolBody();
+    await seedSolHub(page, { minigames: landingAssistWins(body) });
     const elementSymbol = body.minableElements[0];
     const element = getElementBySymbol(elementSymbol);
     if (!element) throw new Error(`unknown element symbol ${elementSymbol}`);
     const bodyName = body.name;
     const elementName = element.name;
 
-    // Select the Safe starter body (info card), then Scan it → ORBITING_BODY.
+    // Select the Safe starter body (info card), then accept its Scan offer: the
+    // Orbital Planet Scanr starts at once.
     await tap(page, page.getByRole('button', { name: bodyName, exact: false }).first());
     await tap(page, page.getByRole('button', { name: `Scan ${bodyName}`, exact: true }));
-    await expect(page.getByText(bodyName).first()).toBeVisible();
 
-    // Pre-scan: no Safe/Unsafe classification, Land not available.
-    await expect(page.getByText('Safe')).not.toBeVisible();
-    await expect(page.getByText('Unsafe')).not.toBeVisible();
+    // Pre-scan: Land not available.
     await expect(page.getByRole('button', { name: 'Land', exact: true })).not.toBeVisible();
 
-    // Accelerate the scan until it completes.
-    const scanClicker = page.getByRole('button', { name: /Accelerate Scan/, exact: false });
-    const scanComplete = page.getByText('Minable Elements');
-    await tapClickerUntil(page, scanClicker, scanComplete);
-    await expect(scanComplete).toBeVisible();
+    // Tap through the minigame until the planet comes into focus and the body is scanned.
+    await playScanToWin(page, bodyName);
+    await expect(page.getByText('Minable Elements')).toBeVisible();
 
-    // Post-scan: Safe badge + minable elements, Land enabled.
-    await expect(page.getByText('Safe')).toBeVisible();
+    // Post-scan: minable elements, Land enabled.
     await expect(page.getByText(elementName).first()).toBeVisible();
     const approach = page.getByRole('button', { name: 'Land', exact: true });
     await expect(approach).toBeVisible();
     await expect(approach).toBeEnabled();
     await tap(page, approach);
 
-    // Descent: accelerate until touchdown on a Safe body → LANDED_MINING.
-    const descentClicker = page.getByRole('button', {
-      name: /Land \/ Accelerate Descent/,
-      exact: false,
-    });
-    await tapClickerUntil(page, descentClicker, page.getByText('Element to Mine'));
+    // Land releases the probe at once; take the d100 route down (seeded to succeed)
+    // → LANDED_MINING.
+    const launch = page.getByRole('button', { name: 'Start Landing' });
+    await expect(launch).toBeVisible();
+    await tap(page, page.getByRole('button', { name: /Roll d100 instead/ }));
     await expect(page.getByText('Element to Mine')).toBeVisible();
     await expect(page.getByText('0 EN/m (Mining)').first()).toBeVisible();
 
@@ -302,6 +315,8 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     await expect(page.getByText('1 units held')).toBeVisible();
 
     // Take Off → back in orbit; the mining regen penalty badge is gone (solar regen restored).
+    await expect(page.getByRole('dialog', { name: 'New element discovered' })).toBeVisible();
+    await dismissDiscovery(page);
     await tap(page, page.getByRole('button', { name: /Take Off \/ Leave Surface/, exact: false }));
     await expect(page.getByText('Minable Elements')).toBeVisible();
     await expect(page.getByText('0 EN/m (Mining)')).toHaveCount(0);
@@ -310,74 +325,95 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
   });
 });
 
-// ── UAT 3 — Unsafe Planet Soft-Failure Recovery ────────────────────────────
+// ── UAT 3 — Mining Probe Lander on an Unsafe body ───────────────────────────
 
-test.describe('UAT 3 — Unsafe Planet Soft-Failure Recovery', () => {
-  let pageErrors: string[];
-  let consoleErrors: string[];
+const unsafeLanding = getUnsafeBody();
 
-  test.beforeEach(({ page }) => {
-    const tracked = attachErrorTracking(page);
-    pageErrors = tracked.pageErrors;
-    consoleErrors = tracked.consoleErrors;
+function unsafeOrbitSeed(overrides: Partial<GameState> = {}): GameState {
+  return buildSeedState({
+    gamePhase: 'ORBITING_BODY',
+    credits: 300,
+    currentEnergy: 100,
+    maxEnergy: 100,
+    cargo: { Fe: 5 },
+    discoveredElementIds: [],
+    endlessMode: false,
+    currentLocationId: unsafeLanding.systemId,
+    lastSpaceportSystemId: 'sol',
+    activeRoute: [],
+    activeHop: null,
+    selectedBodyId: unsafeLanding.body.id,
+    scannedBodyIds: [unsafeLanding.body.id],
+    miningElement: null,
+    ambushTriggeredThisLeg: false,
+    routeSlots: {},
+    systemMenuOpen: false,
+    debugConsoleOpen: false,
+    ...overrides,
   });
+}
 
-  test('unsafe landing wipes cargo and tows to the spaceport without a full reset', async ({
+test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
+  test('3A — Land starts the lander at once; a crashed flight returns to orbit, costing energy not cargo', async ({
     page,
   }) => {
-    const unsafe = getUnsafeBody();
-    const unsafeName = unsafe.body.name;
-    const unsafeSeed = buildSeedState({
-      gamePhase: 'ORBITING_BODY',
-      credits: 300,
-      currentEnergy: 100,
-      maxEnergy: 100,
-      cargo: { Fe: 5 },
-      discoveredElementIds: [],
-      endlessMode: false,
-      currentLocationId: unsafe.systemId,
-      lastSpaceportSystemId: 'sol',
-      activeRoute: [],
-      activeHop: null,
-      selectedBodyId: unsafe.body.id,
-      scannedBodyIds: [unsafe.body.id],
-      miningElement: null,
-      ambushTriggeredThisLeg: false,
-      routeSlots: {},
-      systemMenuOpen: false,
-      debugConsoleOpen: false,
-    });
-    await seedGameRun(page, { state: unsafeSeed, lastTimestampMs: Date.now() });
-
-    // Orbited, scanned Unsafe body: classification visible, Land enabled.
-    await expect(page.getByText(unsafeName).first()).toBeVisible();
-    await expect(page.getByText('Unsafe')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
+    const tracked = attachErrorTracking(page);
+    await seedGameRun(page, { state: unsafeOrbitSeed(), lastTimestampMs: Date.now() });
     await tap(page, page.getByRole('button', { name: 'Land', exact: true }));
 
-    // Complete descent → UNSAFE_RECOVERY (modal, not a game-over reset).
-    const descentClicker = page.getByRole('button', {
-      name: /Land \/ Accelerate Descent/,
-      exact: false,
-    });
-    await tapClickerUntil(page, descentClicker, page.getByText('Ship Destroyed'));
-    await expect(page.getByText('Ship Destroyed')).toBeVisible();
-    await expect(page.getByText('Total Cargo Loss — Hold Wiped')).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Accept Tow to Spaceport', exact: true })
-    ).toBeVisible();
+    const launch = page.getByRole('button', { name: 'Start Landing' });
+    await expect(launch).toBeVisible();
+    await expect(page.getByTestId('lander-telemetry')).toBeVisible();
 
-    // Accept the tow → cargo wiped, back at Sol spaceport.
-    await tap(page, page.getByRole('button', { name: 'Accept Tow to Spaceport', exact: true }));
-    await expect(page.getByText('Sol Spaceport')).toBeVisible();
+    // Launch and never touch a thruster: the probe falls and the flight is lost.
+    await tap(page, launch);
+    // The host submits the flight at the crash: no Continue tap, straight back to orbit with the notice.
+    await expect(page.getByText(/Probe lost\./)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
+    expect(Math.round(await topHudEnergy(page))).toBeLessThanOrEqual(90);
     await expect.poll(() => topHudCredits(page)).toBe(300);
+    await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
+    await page.getByRole('tab', { name: 'Hold', exact: true }).click();
+    await expect(page.locator('[data-testid="bottom-drawer"]').getByText('Hold Empty')).toHaveCount(
+      0
+    );
 
-    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
-    const drawer = page.locator('[data-testid="bottom-drawer"]');
-    await page.getByRole('tab', { name: 'Cargo', exact: true }).click();
-    await expect(drawer.getByText('Hold Empty')).toBeVisible();
+    assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 3A');
+  });
 
-    assertQuiet(pageErrors, consoleErrors, 'UAT 3');
+  test('3B — accepting the d100 roll resolves the landing exactly as the seeded roll says', async ({
+    page,
+  }) => {
+    const tracked = attachErrorTracking(page);
+    const state = unsafeOrbitSeed({ gamePhase: 'MINIGAME', minigames: LANDER_RUN });
+    const { roll, succeeded } = LANDER_ASSIST;
+    await seedGameRun(page, { state, lastTimestampMs: Date.now() });
+
+    await expect(page.getByRole('button', { name: 'Start Landing' })).toBeVisible();
+    await expect(page.getByText(/d100 Roll:/)).toHaveCount(0);
+    await tap(page, page.getByRole('button', { name: /Roll d100 instead/ }));
+    if (succeeded) {
+      await expect(page.getByText('Element to Mine')).toBeVisible();
+    } else {
+      await expect(page.getByText(`d100 roll ${String(roll)} missed the target`)).toBeVisible();
+    }
+
+    assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 3B');
+  });
+
+  test('3C — abort calls off the run: the probe is lost and the player is back in orbit', async ({
+    page,
+  }) => {
+    const tracked = attachErrorTracking(page);
+    const state = unsafeOrbitSeed({ gamePhase: 'MINIGAME', minigames: LANDER_RUN });
+    await seedGameRun(page, { state, lastTimestampMs: Date.now() });
+
+    await tap(page, page.getByRole('button', { name: 'Abort Landing' }));
+    await expect(page.getByText(/Landing called off\./)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
+
+    assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 3C');
   });
 });
 
@@ -386,11 +422,12 @@ test.describe('UAT 3 — Unsafe Planet Soft-Failure Recovery', () => {
 const MAP_SELECTOR = '[data-testid="star-map-canvas"]';
 
 async function openNavMap(page: Page): Promise<Locator> {
-  await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
+  await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
   const map = page.locator(MAP_SELECTOR);
   await expect(map).toBeVisible();
-  // Give the SVG node layer a tick to lay out (and auto-fit) the star nodes.
-  await page.waitForTimeout(500);
+  // The SVG node layer lays out (and auto-fits) asynchronously; poll until
+  // at least one star node is rendered instead of sleeping a fixed interval.
+  await expect.poll(async () => (await renderedStarNames(page)).length).toBeGreaterThan(0);
   return map;
 }
 
@@ -452,7 +489,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
 
     // Fog of war at start: only Sol + its 1..5 neighbors are on the map.
     const map = await openNavMap(page);
-    const svg = map.locator('> svg');
+    const svg = map.getByTestId('star-map-viewport').locator('> svg');
     const box = await svg.boundingBox();
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(300);
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(300);
@@ -465,24 +502,25 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     await tap(page, page.locator(`svg g[aria-label="${targetName}"]`));
     await expect(page.getByText('Anchored Itinerary (1 Hops)')).toBeVisible();
 
-    // Engage warp, accelerate through transit with the time-skip clicker, arrive at the HUB.
-    // Engage warp closes the drawer on its own (no manual collapse step).
-    await tap(page, page.getByRole('button', { name: 'Engage warp', exact: true }));
+    // Begin Transit, accelerate through transit with the time-skip clicker, arrive at the HUB.
+    // Begin Transit closes the drawer on its own (no manual collapse step).
+    await tap(page, page.getByRole('button', { name: 'Begin Transit', exact: true }));
     await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
     await tapClickerUntil(
       page,
-      page.getByRole('button', { name: /Go Faster/ }),
+      page.getByRole('button', { name: /Tap to go faster/ }),
       page.getByText('Star System Hub'),
       400
     );
 
     // Arrival exposes ONLY the arrived system: no new nodes, and Scan System is offered.
     const energyBeforeScan = await topHudEnergy(page);
-    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
+    await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
     await expect(page.getByText(/Outgoing routes from .* are uncharted/)).toBeVisible();
-    await page.waitForTimeout(500);
-    expect((await renderedStarNames(page)).sort()).toEqual([...startNames].sort());
+    await expect
+      .poll(async () => (await renderedStarNames(page)).sort())
+      .toEqual([...startNames].sort());
     for (const hidden of hiddenUntilScan) {
       await expect(page.locator(`svg g[aria-label="${hidden}"]`)).toHaveCount(0);
     }
@@ -493,15 +531,16 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     const energyAfterScan = await topHudEnergy(page);
     expect(energyBeforeScan - energyAfterScan).toBeGreaterThanOrEqual(4);
     expect(energyBeforeScan - energyAfterScan).toBeLessThanOrEqual(6);
-    await page.waitForTimeout(500);
-    expect((await renderedStarNames(page)).sort()).toEqual([...scannedNames].sort());
+    await expect
+      .poll(async () => (await renderedStarNames(page)).sort())
+      .toEqual([...scannedNames].sort());
     expect(await overlappingHitboxPairs(page)).toEqual([]);
     expect(await renderedStarNames(page)).toContain(targetName);
 
     assertQuiet(pageErrors, consoleErrors, 'UAT 4A');
   });
 
-  test('4B — plots a multi-hop route across scanned space, engages warp and cancels the hop', async ({
+  test('4B — plots a multi-hop route across scanned space, begins transit and keeps the rest of the route after arrival', async ({
     page,
   }) => {
     // Seed the player at Sol having already scanned the frontier neighbor, so its own
@@ -541,35 +580,35 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     await expect(page.getByText(n2Name).first()).toBeVisible();
     expect(await topHudEnergy(page)).toBe(100); // energy not spent until engage
 
-    // Engage warp → full-viewport StarTravelScreen, bottom drawer hidden.
-    // Engage warp closes the drawer on its own (no manual collapse step).
-    await tap(page, page.getByRole('button', { name: 'Engage warp', exact: true }));
+    // Begin Transit → full-viewport StarTravelScreen, bottom drawer hidden.
+    // Begin Transit closes the drawer on its own (no manual collapse step).
+    await tap(page, page.getByRole('button', { name: 'Begin Transit', exact: true }));
     await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
 
-    // Emergency drop → origin node, leg energy spent, route cleared.
-    await tap(page, page.getByRole('button', { name: 'Emergency drop…' }));
-    await tap(page, page.getByRole('button', { name: 'Drop out', exact: true }));
-    await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Star System Hub')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Continue Route/ })).toHaveCount(0);
-    expect(await topHudEnergy(page)).toBe(100 - firstLeg.energyCost);
+    // Arrival at the first stop: the ship is parked there and the rest of the route is still planned.
+    await tapClickerUntil(
+      page,
+      page.getByRole('button', { name: /Tap to go faster/ }),
+      page.getByRole('button', { name: /Continue Route/ }),
+      400
+    );
+    await expect(page.getByText(n1Name).first()).toBeVisible();
+    expect(await topHudEnergy(page)).toBeLessThan(100); // leg energy stays spent
 
     assertQuiet(pageErrors, consoleErrors, 'UAT 4B');
   });
 });
 
-// ── UAT 5 — Pirate Ambush Evasion ───────────────────────────────────────────
-// The empty-hold breach (meter drained to 0 → -5 EN) is covered by the engine tests in
-// gameStateMachine.test.ts and the PirateLossScreen component test.
+// ── UAT 5 — Pirate Ambush: Signal Jammer ───────────────────────────────────
+// The empty-hold breach (-5 EN) is covered by the engine tests in gameStateMachine.test.ts
+// and the PirateLossScreen component test.
 
 const pirateOriginId = getFirstNeighborId();
 const pirateDestId = getSecondNeighborId();
-const pirateOriginName = nodeName(pirateOriginId);
 
 const pirateSeed = buildSeedState({
-  gamePhase: 'PIRATE_ENCOUNTER',
-  evasionProgress: 50,
+  gamePhase: 'MINIGAME',
   credits: 100,
   currentEnergy: 50,
   maxEnergy: 100,
@@ -594,47 +633,67 @@ const pirateSeed = buildSeedState({
   debugConsoleOpen: false,
 });
 
-test.describe('UAT 5 — Pirate Ambush Evasion', () => {
-  test('5A — tapping Evasive Maneuvers beats the pirates: back in transit with energy intact', async ({
+/** Sets a range input the way a drag does, in a form React's onChange sees. */
+async function setSlider(page: Page, name: string, value: number): Promise<void> {
+  await page.getByRole('slider', { name }).evaluate((el, next) => {
+    const input = el as HTMLInputElement;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setValue?.call(input, String(next));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, value);
+}
+
+test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
+  test('5A — tuning the jammer onto the carrier beats the pirates: back in transit, energy intact', async ({
     page,
   }) => {
     const tracked = attachErrorTracking(page);
-    await seedGameRun(page, { state: pirateSeed, lastTimestampMs: Date.now() });
+    const state = { ...pirateSeed, minigames: JAMMER_RUN };
+    await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
     const panel = page.locator('[data-testid="pirate-ambush-overlay"]');
-    const clicker = page.getByRole('button', { name: 'Evasive Maneuvers!', exact: true });
-    const warp = page.getByText('Warp progress');
-    await expect(page.getByRole('progressbar', { name: 'Evasion progress' })).toBeVisible();
+    await expect(page.getByRole('img', { name: /green jammer flat/ })).toBeVisible();
+    await expect(page.getByText('Frequency unmatched')).toBeVisible();
 
-    // Tug-of-war: the pirates drain the meter, every tap pushes it back up. Tap until the
-    // meter hits 100% and the ambush resolves into the warp screen (the clicker unmounts).
-    for (let i = 0; i < 60 && (await panel.isVisible()); i++) {
-      await tap(page, clicker);
-    }
-    await expect(warp).toBeVisible();
+    await setSlider(page, 'Jammer frequency', JAMMER_CARRIER.frequencyHz);
+    await expect(page.getByText('Frequency locked')).toBeVisible();
+    await expect(panel).toBeVisible();
+    await setSlider(page, 'Jammer amplitude', JAMMER_CARRIER.amplitudePercent);
+
+    await expect(page.getByText('Warp progress')).toBeVisible();
     await expect(panel).not.toBeVisible();
 
-    // Return to the hub: energy must be intact (50 EN).
-    await tap(page, page.getByRole('button', { name: 'Emergency drop…' }));
-    await tap(page, page.getByRole('button', { name: 'Drop out', exact: true }));
-    await expect(page.getByText(pirateOriginName).first()).toBeVisible();
     expect(Math.round(await topHudEnergy(page))).toBe(50);
 
     assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5A');
   });
 
-  test('5B — doing nothing lets the pirates drain the meter to 0 and raid the hold', async ({
+  test('5B — accepting the d100 roll resolves the ambush exactly as the seeded roll says', async ({
     page,
   }) => {
     const tracked = attachErrorTracking(page);
-    await seedGameRun(page, { state: pirateSeed, lastTimestampMs: Date.now() });
+    const state = { ...pirateSeed, minigames: JAMMER_RUN };
+    const { succeeded } = JAMMER_ASSIST;
+    await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
-    await expect(page.getByText('Pirate Interception!')).toBeVisible();
-    // 50% at 5%/s: the pirates win in ~10s without a single tap.
-    await expect(page.getByText('Pirate Loss')).toBeVisible({ timeout: 15_000 });
+    await tap(page, page.getByRole('button', { name: /Roll d100 instead/ }));
+    await expect(page.getByText(succeeded ? 'Warp progress' : 'Pirate Loss')).toBeVisible();
 
     assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5B');
+  });
+
+  test('5C — doing nothing lets the 10s window run out and the pirates raid the hold', async ({
+    page,
+  }) => {
+    const tracked = attachErrorTracking(page);
+    const state = { ...pirateSeed, minigames: JAMMER_RUN };
+    await seedGameRun(page, { state, lastTimestampMs: Date.now() });
+
+    await expect(page.getByText('Pirate Interception!')).toBeVisible();
+    await expect(page.getByText('Pirate Loss')).toBeVisible({ timeout: 20_000 });
+
+    assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5C');
   });
 });
 
@@ -682,8 +741,17 @@ test.describe('UAT 6 — Offline Delta Resolution & Welcome Back Modal', () => {
     await seedGameRun(page, { state: offlineSeed, lastTimestampMs: Date.now() - 3_600_000 });
 
     await expect(page.getByText('Welcome Back!')).toBeVisible();
-    await expect(page.getByText(/^1h( \d+s)?$/)).toBeVisible();
-    await expect(page.getByText(`+${offlineUnits} ${element.name} mined`)).toBeVisible();
+    const dialog = await page.getByRole('dialog', { name: 'Welcome Back!' }).boundingBox();
+    const viewport = page.viewportSize();
+    if (!dialog || !viewport) throw new Error('Welcome Back dialog has no geometry');
+    expect(Math.abs(dialog.y + dialog.height / 2 - viewport.height / 2)).toBeLessThanOrEqual(2);
+    expect(dialog.y).toBeGreaterThanOrEqual(0);
+    expect(dialog.y + dialog.height).toBeLessThanOrEqual(viewport.height);
+    await expect(page.getByText(/^Away for 1h( \d+s)?$/)).toBeVisible();
+    await expect(
+      page.getByText(`Mined ${offlineUnits.toLocaleString()} × ${element.name}`)
+    ).toBeVisible();
+    await expect(page.getByText('★ New')).toBeVisible();
 
     await tap(page, page.getByRole('button', { name: 'Resume', exact: true }));
     await expect(page.getByText('Welcome Back!')).not.toBeVisible();
@@ -735,8 +803,8 @@ test.describe('UAT 7 — PWA Cache Invalidation Preserves IndexedDB', () => {
     await expect.poll(() => topHudCredits(page)).toBe(777);
 
     // Open the Game drawer tab and trigger Export Save (forces a save round-trip).
-    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
-    await page.getByRole('tab', { name: 'Game', exact: true }).click();
+    await page.getByRole('button', { name: 'More options', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Game', exact: true }).click();
     const downloadPromise = page.waitForEvent('download');
     await tap(page, page.getByRole('button', { name: 'Export Save', exact: true }));
     await downloadPromise;

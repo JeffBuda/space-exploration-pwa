@@ -55,26 +55,28 @@ const phaseOverrides: Record<GamePhase, Partial<GameState>> = {
     activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 60, energyCost: 42 },
   },
   ORBITING_BODY: { selectedBodyId: 'sol:p0' },
-  LANDING_APPROACH: { selectedBodyId: 'sol:p0' },
-  UNSAFE_RECOVERY: { selectedBodyId: 'sol:p0' },
   LANDED_MINING: { selectedBodyId: 'sol:p0', miningElement: 'H' },
-  PIRATE_ENCOUNTER: { evasionProgress: 50 },
+  MINIGAME: {
+    minigames: {
+      attempts: {},
+      lastAssist: null,
+      active: { kind: 'SIGNAL_JAMMER', key: 'flags::jammer::1', attempt: 1 },
+    },
+  },
   PIRATE_LOSS: {},
   CODEX_VICTORY: {},
 };
 
 const phaseMarkers: Record<GamePhase, string> = {
-  INSTALL_GATE: 'Install Required',
+  INSTALL_GATE: 'Fill the periodic table.',
   STAR_SYSTEM_HUB: 'Sol',
   SPACEPORT_WELCOME: 'Sol Spaceport',
   SPACEPORT_MARKET: 'Bid',
   SPACEPORT_JOB_BOARD: 'Available Contracts',
   IN_TRANSIT: 'Warp progress',
   ORBITING_BODY: 'Sol b',
-  LANDING_APPROACH: 'Sol b',
-  UNSAFE_RECOVERY: 'Ship Destroyed', // standard docked recovery screen (no modal)
   LANDED_MINING: 'Element to Mine',
-  PIRATE_ENCOUNTER: 'Pirate Interception!',
+  MINIGAME: 'Pirate Ambush',
   PIRATE_LOSS: 'Pirate Loss',
   CODEX_VICTORY: 'CODEX COMPLETE',
 };
@@ -98,7 +100,7 @@ const appSrc = ['App.tsx', 'app/renderScreens.tsx']
   .join('\n');
 
 describe('FEATURE_REGISTRY manifest', () => {
-  it('classifies every GamePhase, with only WELCOME_BRIEFING as wip', () => {
+  it('classifies every GamePhase as verified', () => {
     const expectedKeys = [
       'INSTALL_GATE',
       'STAR_SYSTEM_HUB',
@@ -107,13 +109,10 @@ describe('FEATURE_REGISTRY manifest', () => {
       'SPACEPORT_JOB_BOARD',
       'IN_TRANSIT',
       'ORBITING_BODY',
-      'LANDING_APPROACH',
-      'UNSAFE_RECOVERY',
       'LANDED_MINING',
-      'PIRATE_ENCOUNTER',
       'PIRATE_LOSS',
       'CODEX_VICTORY',
-      'WELCOME_BRIEFING',
+      'MINIGAME',
     ];
     expect(Object.keys(FEATURE_REGISTRY.screens).sort()).toEqual(expectedKeys.sort());
     const verifiedPhases = Object.keys(FEATURE_REGISTRY.screens).filter(
@@ -121,10 +120,7 @@ describe('FEATURE_REGISTRY manifest', () => {
         FEATURE_REGISTRY.screens[k as keyof typeof FEATURE_REGISTRY.screens].readiness ===
         'verified'
     );
-    expect(verifiedPhases.sort()).toEqual(
-      expectedKeys.filter((k) => k !== 'WELCOME_BRIEFING').sort()
-    );
-    expect(FEATURE_REGISTRY.screens.WELCOME_BRIEFING.readiness).toBe('wip');
+    expect(verifiedPhases.sort()).toEqual(expectedKeys.sort());
   });
 
   it('marks every drawer tab verified, including the log tab', () => {
@@ -203,12 +199,6 @@ describe('App.tsx route coverage for verified screens', () => {
       expect(html, `${phase} renders no WIP badges in default mode`).not.toContain('WIP');
     }
   });
-
-  it('WELCOME_BRIEFING / WelcomeScreen is not routed by App.tsx', () => {
-    expect(appSrc).not.toContain("case 'WELCOME_BRIEFING':");
-    expect(appSrc).not.toContain('import { WelcomeScreen }');
-    expect(appSrc).not.toContain("from '@/components/screens/WelcomeScreen'");
-  });
 });
 
 describe('BottomDrawer tabs', () => {
@@ -238,7 +228,7 @@ describe('BottomDrawer tabs', () => {
     const tabBar = renderToString(
       <BottomDrawer tabs={getVisibleDrawerTabs(false)} drawerData={{}} />
     );
-    expect(tabBar).toMatch(/aria-label="Log"/); // log tab trigger visible by default
+    expect(tabBar).toMatch(/aria-label="Comms"/); // StarBot and Log live behind the Comms tab
     expect(tabBar).not.toMatch(/>WIP</); // no WIP badges
   });
 
@@ -246,7 +236,7 @@ describe('BottomDrawer tabs', () => {
     const tabBar = renderToString(
       <BottomDrawer tabs={getVisibleDrawerTabs(false)} drawerData={{}} />
     );
-    expect(tabBar).toMatch(/aria-label="Log"/); // log tab trigger visible by default
+    expect(tabBar).toMatch(/aria-label="Comms"/); // StarBot and Log live behind the Comms tab
     expect(tabBar).not.toMatch(/>WIP</); // no WIP badge on the Log tab trigger
 
     const emptyLogPanel = renderToString(
@@ -270,8 +260,8 @@ describe('BottomDrawer tabs', () => {
       },
       {
         timestamp: 2_000,
-        phase: 'Orbit → Descent',
-        message: 'Approach landing',
+        phase: 'Orbit → Minigame',
+        message: 'Began landing run',
         category: 'exploration' as const,
       },
     ];
@@ -284,7 +274,7 @@ describe('BottomDrawer tabs', () => {
       />
     );
     expect(logPanel).toContain('Selected body earth');
-    expect(logPanel).toContain('Approach landing');
+    expect(logPanel).toContain('Began landing run');
     expect(logPanel).not.toContain('Log Empty');
     expect(logPanel).toContain('Copy Logs');
   });

@@ -1,0 +1,31 @@
+import type { GameState } from '@/engine/gameStateMachine.types';
+import { MINIGAME_DEFS } from '@/minigames';
+import { gameReducer } from '@/game/gameReducer';
+
+/** A log with no scans: the planet never comes into focus and the scan times out. */
+export const IDLE_SCAN_LOG = { steps: 600, events: [] } as const;
+
+/** Accept the scan of `bodyId` and win it with the oracle, leaving the body scanned in orbit. */
+export function winScan(state: GameState, bodyId: string): GameState {
+  const started = gameReducer(state, {
+    type: 'START_OR_ADVANCE_SCAN',
+    payload: { bodyId },
+  });
+  const { active } = started.minigames;
+  if (started.gamePhase !== 'MINIGAME' || active?.kind !== 'ORBITAL_PLANET_SCANR') return started;
+  const log = MINIGAME_DEFS[active.kind].solve(active.key, active);
+  return gameReducer(started, { type: 'MINIGAME_SUBMIT', payload: { log } });
+}
+
+/** Submit the oracle's winning scan for the active run; other states pass through. */
+export function winActiveScan(state: GameState): GameState {
+  const { active } = state.minigames;
+  if (state.gamePhase !== 'MINIGAME' || active?.kind !== 'ORBITAL_PLANET_SCANR') return state;
+  const log = MINIGAME_DEFS[active.kind].solve(active.key, active);
+  return gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log } });
+}
+
+/** Submit a scan that never sharpens the planet, so the run times out unscanned. */
+export function loseScan(state: GameState): GameState {
+  return gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log: IDLE_SCAN_LOG } });
+}

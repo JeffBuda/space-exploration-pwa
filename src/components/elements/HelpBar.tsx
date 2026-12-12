@@ -15,10 +15,8 @@ export interface HelpBarAlert {
 }
 
 export interface HelpBarProps {
-  /** Static help copy. Renders nothing when empty (and no alert is active). */
-  text?: string;
-  /** When set, replaces the help copy with a dismissible warning notice. */
-  alert?: HelpBarAlert;
+  /** The dismissible notice to show. */
+  alert: HelpBarAlert;
   className?: string;
 }
 
@@ -84,25 +82,9 @@ function HelpBarAlertNotice({ alert, className }: { alert: HelpBarAlert; classNa
 }
 
 /**
- * HelpBar — elemental read-only help strip: a small block of static text that
- * explains the current screen and what its call-to-action buttons do. An `alert`
- * temporarily replaces that copy with a dismissible high-priority warning, so
- * urgent news never needs a blocking popup or a HUD banner.
+ * HelpBar — elemental strip for a dismissible high-priority notice (expired contract
+ * or probe report), so urgent news never needs a blocking popup or a HUD banner.
  */
-export function HelpBar({ text, alert, className }: HelpBarProps) {
-  if (alert) return <HelpBarAlertNotice alert={alert} className={className} />;
-  if (!text) return null;
-  return (
-    <p
-      role="note"
-      aria-label="Help"
-      data-testid="help-bar"
-      className={cn(
-        'shrink-0 border-t border-border bg-muted/40 px-3 py-1.5 text-label leading-snug text-muted-foreground select-none xl:py-1',
-        className
-      )}
-    >
-      {text}
-    </p>
-  );
+export function HelpBar({ alert, className }: HelpBarProps) {
+  return <HelpBarAlertNotice alert={alert} className={className} />;
 }

@@ -7,12 +7,20 @@ import {
   rollInitialBodyElements,
 } from './universeGenerator';
 import {
+  DISCOVERY_CONSTANTS,
   getDirectNeighborIds,
   getKnownUniverseSubgraph,
+  getSystemNeighborQuota,
   revealAdjacentOnSystemScan,
   revealArrivedSystemOnly,
 } from './starMapDiscovery';
 import { createScopedRng } from './codexNaming';
+import {
+  buildClusterSpecs,
+  generateConnectedEdges,
+  generateNodeCoordinates,
+  type RawNodeDraft,
+} from './universeLayout';
 
 function deepFreeze<T>(value: T): T {
   if (value === null || typeof value !== 'object') {
@@ -374,5 +382,169 @@ describe('universeGenerator — additional invariants', () => {
         }
       }
     }
+  });
+});
+
+describe('seeded system clusters', () => {
+  const SEEDS = [
+    'star-codex-test-seed-2026',
+    'invariant-test-seed-2026',
+    'different-seed-999',
+    'probe-seed-3',
+    'probe-seed-13',
+  ];
+  const BASE_SPACING = DISCOVERY_CONSTANTS.MIN_LAYOUT_SPACING_LY;
+  const TOTAL = 54;
+
+  const distLY = (a: { x: number; y: number }, b: { x: number; y: number }): number =>
+    Math.round(Math.hypot(a.x - b.x, a.y - b.y) * 10) / 10;
+
+  const minPairDist = (members: readonly RawNodeDraft[]): number =>
+    members.reduce(
+      (min, a, i) => members.slice(i + 1).reduce((acc, b) => Math.min(acc, distLY(a, b)), min),
+      Number.POSITIVE_INFINITY
+    );
+
+  const reachableFromSol = (
+    drafts: readonly RawNodeDraft[],
+    edges: readonly RouteEdge[]
+  ): number => {
+    const visited = new Set(['sol']);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const edge of edges) {
+        if (visited.has(edge.sourceId) && !visited.has(edge.targetId)) {
+          visited.add(edge.targetId);
+          grew = true;
+        }
+        if (visited.has(edge.targetId) && !visited.has(edge.sourceId)) {
+          visited.add(edge.sourceId);
+          grew = true;
+        }
+      }
+    }
+    return drafts.filter((d) => visited.has(d.id)).length;
+  };
+
+  it.each(SEEDS)(
+    'seed %s: deterministically partitions into 5–7 clusters with Sol in cluster 0',
+    (seed) => {
+      const specs = buildClusterSpecs(seed, TOTAL);
+      expect(buildClusterSpecs(seed, TOTAL)).toEqual(specs);
+      expect(specs.length).toBeGreaterThanOrEqual(5);
+      expect(specs.length).toBeLessThanOrEqual(7);
+      expect(specs[0].center).toEqual({ x: 0, y: 0 });
+      expect(specs.reduce((sum, s) => sum + s.memberCount, 0)).toBe(TOTAL);
+      for (const spec of specs) {
+        expect(spec.spacingMultiplier).toBeGreaterThanOrEqual(1);
+        expect(spec.spacingMultiplier).toBeLessThanOrEqual(3);
+      }
+
+      const drafts = generateNodeCoordinates(seed, TOTAL);
+      expect(generateNodeCoordinates(seed, TOTAL)).toEqual(drafts);
+      expect(drafts).toHaveLength(TOTAL);
+      expect(drafts[0]).toMatchObject({ id: 'sol', x: 0, y: 0, clusterId: 0 });
+      for (const spec of specs) {
+        expect(drafts.filter((d) => d.clusterId === spec.id)).toHaveLength(spec.memberCount);
+      }
+    }
+  );
+
+  it.each(SEEDS)(
+    'seed %s: centroids sit 10–15x baseline apart and members honor 1–3x spacing',
+    (seed) => {
+      const specs = buildClusterSpecs(seed, TOTAL);
+      for (const spec of specs.slice(1)) {
+        const factor = distLY(spec.center, { x: 0, y: 0 }) / BASE_SPACING;
+        expect(factor).toBeGreaterThanOrEqual(10);
+        expect(factor).toBeLessThanOrEqual(15);
+      }
+      const minCentroidGap = specs.reduce(
+        (min, a, i) =>
+          specs.slice(i + 1).reduce((acc, b) => Math.min(acc, distLY(a.center, b.center)), min),
+        Number.POSITIVE_INFINITY
+      );
+      expect(minCentroidGap).toBeGreaterThanOrEqual(BASE_SPACING * 9);
+
+      const drafts = generateNodeCoordinates(seed, TOTAL);
+      expect(minPairDist(drafts)).toBeGreaterThanOrEqual(BASE_SPACING);
+      for (const spec of specs) {
+        const members = drafts.filter((d) => d.clusterId === spec.id);
+        const minPair = minPairDist(members);
+        expect(minPair).toBeGreaterThanOrEqual(BASE_SPACING * spec.spacingMultiplier * 0.9);
+        if (spec.spacingMultiplier > 1.5) {
+          expect(minPair).toBeGreaterThan(BASE_SPACING * 1.4);
+        }
+      }
+    }
+  );
+
+  it.each(SEEDS)(
+    'seed %s: intra-cluster loops, 1–2 bridges per pair, all reachable from Sol',
+    (seed) => {
+      const specs = buildClusterSpecs(seed, TOTAL);
+      const drafts = generateNodeCoordinates(seed, TOTAL);
+      const edges = generateConnectedEdges(seed, drafts);
+      const clusterById = new Map(drafts.map((d) => [d.id, d.clusterId] as const));
+
+      expect(reachableFromSol(drafts, edges)).toBe(TOTAL);
+
+      const bridgePairs = new Map<string, number>();
+      for (const edge of edges) {
+        const a = clusterById.get(edge.sourceId);
+        const b = clusterById.get(edge.targetId);
+        if (a !== b) {
+          const key = [a, b].sort((x, y) => Number(x) - Number(y)).join('-');
+          bridgePairs.set(key, (bridgePairs.get(key) ?? 0) + 1);
+        }
+      }
+      const bridgeTotal = [...bridgePairs.values()].reduce((sum, n) => sum + n, 0);
+      expect(bridgeTotal).toBeGreaterThanOrEqual(specs.length - 1);
+      for (const count of bridgePairs.values()) {
+        expect(count).toBeGreaterThanOrEqual(1);
+        expect(count).toBeLessThanOrEqual(2);
+      }
+
+      for (const spec of specs) {
+        const members = drafts.filter((d) => d.clusterId === spec.id);
+        const intraEdges = edges.filter(
+          (e) => clusterById.get(e.sourceId) === spec.id && clusterById.get(e.targetId) === spec.id
+        );
+        if (members.length >= 3) {
+          // More than a spanning tree's worth of lanes: real local loops exist.
+          expect(intraEdges.length).toBeGreaterThan(members.length - 1);
+        }
+      }
+
+      for (const draft of drafts) {
+        const degree = getDirectNeighborIds(draft.id, edges).length;
+        expect(degree).toBeGreaterThanOrEqual(1);
+        expect(degree).toBeLessThanOrEqual(5);
+      }
+      expect(getDirectNeighborIds('sol', edges)).toHaveLength(getSystemNeighborQuota(seed, 'sol'));
+    }
+  );
+
+  it('edge distances stay synced to node coordinates in generated universes', () => {
+    for (const seed of SEEDS) {
+      const universe = generateUniverseFromSeed(seed);
+      for (const edge of universe.universeEdges) {
+        const raw = distLY(
+          universe.universeNodes[edge.sourceId],
+          universe.universeNodes[edge.targetId]
+        );
+        expect(edge.distanceLY).toBe(Math.max(DISCOVERY_CONSTANTS.MIN_EDGE_DISTANCE_LY, raw));
+      }
+    }
+  });
+
+  it('layout generation is deterministic and never mutates its inputs', () => {
+    const seed = SEEDS[0];
+    const drafts = generateNodeCoordinates(seed, TOTAL);
+    const snapshot = JSON.stringify(drafts);
+    const frozen = deepFreeze([...drafts]);
+    expect(generateConnectedEdges(seed, frozen)).toEqual(generateConnectedEdges(seed, drafts));
+    expect(JSON.stringify(drafts)).toBe(snapshot);
   });
 });

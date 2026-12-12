@@ -25,7 +25,8 @@ export const DISCOVERY_CONSTANTS = {
   MIN_OUTGOING_EDGES: 1,
   MAX_OUTGOING_EDGES: 5,
   MIN_EDGE_DISTANCE_LY: 1.8,
-  MAX_EDGE_DISTANCE_LY: 7.5,
+  /** Longest lane: inter-cluster bridges span the 10–15x centroid gaps; local lanes stay far shorter. */
+  MAX_EDGE_DISTANCE_LY: 64,
   /** 2.8 LY * 24 px/LY = 67.2 px minimum center-to-center spacing (clears 44px hitbox + label). */
   MIN_LAYOUT_SPACING_LY: 2.8,
   /** Energy spent to scan a system (shared with the legacy frontier-chart cost). */
@@ -49,7 +50,8 @@ function dedupeIds(ids: readonly string[]): readonly string[] {
 }
 
 function roundOneDecimal(value: number): number {
-  return Math.round(value * 10) / 10;
+  const rounded = Math.round(value * 10) / 10;
+  return rounded === 0 ? 0 : rounded; // normalize -0 so coordinates survive JSON round-trips
 }
 
 /** Deterministic RNG scoped to `originalSeed` + `scope`. */

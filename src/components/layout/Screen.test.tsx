@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Screen } from './Screen';
+import { ActionButton } from '@/components/elements/ActionButton';
 
 describe('Screen shell', () => {
   it('titles the HUD from hudTitle and shows the location beside it', () => {
@@ -15,6 +16,19 @@ describe('Screen shell', () => {
     expect(hud).toHaveTextContent('Sol');
     expect(hud).toHaveTextContent('42');
     expect(screen.getByText('content')).toBeInTheDocument();
+  });
+
+  it('is one main landmark with the HUD title as the h1 and a focusable active-screen region', () => {
+    render(
+      <Screen hudTitle="Landing Approach" systemName="Sol">
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Landing Approach');
+    const region = screen.getByRole('region', { name: 'Active screen' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toContainElement(screen.getByText('content'));
   });
 
   it('falls back to the system name as the title and hides the HUD when asked', () => {
@@ -34,7 +48,7 @@ describe('Screen shell', () => {
 
   it('renders the action dock in the stage above the reserved tab-bar spacer, only when provided', () => {
     const { rerender } = render(
-      <Screen actionDock={<button type="button">Go</button>}>
+      <Screen actionDock={<ActionButton>Go</ActionButton>}>
         <p>content</p>
       </Screen>
     );
@@ -53,28 +67,31 @@ describe('Screen shell', () => {
     expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
   });
 
-  it('renders the help bar immediately above the action dock, only when helpText is given', () => {
+  it('renders the help bar immediately above the action dock, only when a next step is given', () => {
     const { rerender } = render(
-      <Screen helpText="Tap Go to continue." actionDock={<button type="button">Go</button>}>
+      <Screen
+        nextStrip={{ title: 'Tap Go', detail: 'to continue' }}
+        actionDock={<ActionButton>Go</ActionButton>}
+      >
         <p>content</p>
       </Screen>
     );
-    const help = screen.getByTestId('help-bar');
-    expect(help).toHaveTextContent('Tap Go to continue.');
+    const help = screen.getByTestId('objective-strip');
+    expect(help).toHaveTextContent('Tap Go');
     expect(help.nextElementSibling).toBe(screen.getByTestId('screen-action-dock'));
     expect(screen.getByTestId('screen-main').nextElementSibling).toBe(help);
     expect(screen.getByTestId('screen-main')).toHaveClass('scrollbar-visible');
     rerender(
-      <Screen actionDock={<button type="button">Go</button>}>
+      <Screen actionDock={<ActionButton>Go</ActionButton>}>
         <p>content</p>
       </Screen>
     );
-    expect(screen.queryByTestId('help-bar')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
   });
 
   it('keeps the screen mounted under a fullscreen drawer, but inert (overlay, not reflow)', () => {
     render(
-      <Screen drawerState="fullscreen" actionDock={<button type="button">Go</button>}>
+      <Screen drawerState="fullscreen" actionDock={<ActionButton>Go</ActionButton>}>
         <p>content</p>
       </Screen>
     );
@@ -86,7 +103,7 @@ describe('Screen shell', () => {
 
   it('leaves the screen interactive while the drawer is collapsed', () => {
     render(
-      <Screen actionDock={<button type="button">Go</button>}>
+      <Screen actionDock={<ActionButton>Go</ActionButton>}>
         <p>content</p>
       </Screen>
     );
@@ -101,7 +118,7 @@ describe('Screen shell', () => {
         <p>content</p>
       </Screen>
     );
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
     expect(onDrawerStateChange).toHaveBeenCalledTimes(1);
     expect(onDrawerStateChange).toHaveBeenCalledWith('fullscreen');
     expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');
@@ -121,6 +138,24 @@ describe('Screen desktop deck (>=1280px)', () => {
   }
   afterEach(() => vi.unstubAllGlobals());
 
+  it('hides the HUD and the drawer spacer while the soft keyboard is up (phone widths)', () => {
+    stubWide(false);
+    document.documentElement.setAttribute('data-keyboard-open', 'true');
+    try {
+      render(
+        <Screen>
+          <p>content</p>
+        </Screen>
+      );
+      expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('drawer-dock-spacer')).not.toBeInTheDocument();
+      // Drawer chrome follows the same flag: open it and neither header nor tabs show.
+      expect(screen.queryByTestId('bottom-drawer-header')).not.toBeInTheDocument();
+    } finally {
+      document.documentElement.removeAttribute('data-keyboard-open');
+    }
+  });
+
   it('keeps the mobile column and drawer below 1280px', () => {
     stubWide(false);
     render(
@@ -135,7 +170,7 @@ describe('Screen desktop deck (>=1280px)', () => {
   it('shows the map pane, screen and docked console without a drawer at >=1280px', () => {
     stubWide(true);
     render(
-      <Screen actionDock={<button type="button">Go</button>}>
+      <Screen actionDock={<ActionButton>Go</ActionButton>}>
         <p>content</p>
       </Screen>
     );

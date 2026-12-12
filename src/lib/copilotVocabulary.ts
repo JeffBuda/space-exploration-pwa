@@ -37,6 +37,8 @@ export const NOISE_TOKENS: ReadonlySet<string> = new Set([
   'the',
   'my',
   'our',
+  'actually',
+  'instead',
 ]);
 
 /** Words that may sit between a verb and its target without being part of it. */
@@ -62,6 +64,8 @@ export const ARGUMENT_NOISE: ReadonlySet<string> = new Set([
   'unit',
   'units',
   'x',
+  'some',
+  'element',
 ]);
 
 export const VERB_PHRASES: readonly (readonly [string, VerbKind])[] = [
@@ -70,6 +74,12 @@ export const VERB_PHRASES: readonly (readonly [string, VerbKind])[] = [
   ['plot route', 'select'],
   ['plot', 'select'],
   ['navigate', 'select'],
+  ['take me to', 'select'],
+  ['go to', 'select'],
+  ['head to', 'select'],
+  ['add', 'select'],
+  ['how far away is', 'info'],
+  ['how far is', 'info'],
   ['deselect', 'deselect'],
   ['unselect', 'deselect'],
   ['remove last', 'undo'],
@@ -83,6 +93,23 @@ export const VERB_PHRASES: readonly (readonly [string, VerbKind])[] = [
   ['info', 'info'],
   ['inspect', 'info'],
   ['telemetry', 'info'],
+  ['what s here', 'local_bodies'],
+  ['what is here', 'local_bodies'],
+  ['what s in this system', 'local_bodies'],
+  ['what is in this system', 'local_bodies'],
+  ['what s at this system', 'local_bodies'],
+  ['what is at this system', 'local_bodies'],
+  ['what planets are here', 'local_bodies'],
+  ['what bodies are here', 'local_bodies'],
+  ['list bodies', 'local_bodies'],
+  ['list planets', 'local_bodies'],
+  ['what can i mine here', 'minables_here'],
+  ['what can i mine', 'minables_here'],
+  ['what elements can i mine here', 'minables_here'],
+  ['what resources are here', 'minables_here'],
+  ['what elements are here', 'minables_here'],
+  ['available elements', 'minables_here'],
+  ['available resources', 'minables_here'],
   ['status', 'status'],
   ['where am i', 'where'],
   ['where', 'where'],
@@ -94,6 +121,7 @@ export const VERB_PHRASES: readonly (readonly [string, VerbKind])[] = [
   ['probe counts', 'probes'],
   ['probes', 'probes'],
   ['energy', 'energy'],
+  ['fuel', 'energy'],
   ['codex', 'codex'],
   ['goals', 'goals'],
   ['goal', 'goals'],
@@ -112,6 +140,8 @@ export const VERB_PHRASES: readonly (readonly [string, VerbKind])[] = [
   ['take off', 'takeoff'],
   ['lift off', 'takeoff'],
   ['mine', 'mine'],
+  ['mining', 'mine'],
+  ['start mining', 'mine'],
   ['extract', 'mine'],
   ['port', 'port'],
   ['spaceport', 'port'],
@@ -122,6 +152,44 @@ export const VERB_PHRASES: readonly (readonly [string, VerbKind])[] = [
   ['sell', 'sell'],
   ['launch probe', 'probe'],
   ['probe', 'probe'],
+  ['start mining', 'mine'],
+  ['finish install', 'start'],
+  ['complete install', 'start'],
+  ['start run', 'start'],
+  ['start game', 'start'],
+  ['new game', 'start'],
+  ['start', 'start'],
+  ['begin', 'start'],
+  ['leave spaceport', 'undock'],
+  ['depart spaceport', 'undock'],
+  ['exit spaceport', 'undock'],
+  ['leave port', 'undock'],
+  ['undock', 'undock'],
+  ['back to system', 'back'],
+  ['return to system', 'back'],
+  ['leave orbit', 'back'],
+  ['exit orbit', 'back'],
+  ['back', 'back'],
+  ['continue', 'continue'],
+  ['acknowledge', 'continue'],
+  ['resume', 'continue'],
+  ['okay', 'continue'],
+  ['ok', 'continue'],
+  ['wait for energy', 'wait'],
+  ['wait for recharge', 'wait'],
+  ['advance time', 'wait'],
+  ['fast forward', 'wait'],
+  ['accelerate', 'wait'],
+  ['recharge', 'wait'],
+  ['wait', 'wait'],
+  ['take d100 assist', 'roll'],
+  ['minigame assist', 'roll'],
+  ['auto resolve', 'roll'],
+  ['roll d100', 'roll'],
+  ['take d100', 'roll'],
+  ['roll', 'roll'],
+  ['d100', 'roll'],
+  ['assist', 'roll'],
   ['export', 'export'],
   ['copy', 'export'],
   ['download', 'export_file'],
@@ -135,6 +203,22 @@ export const VERBS = VERB_PHRASES.map(([phrase, kind]) => ({
 })).sort((a, b) => b.tokens.length - a.tokens.length);
 
 export const FILE_FLAGS: ReadonlySet<string> = new Set(['--file', 'file', '--save']);
+
+/** Words that may follow "save" or "download" when they mean the chat log. Any other object is refused. */
+export const FILE_SAVE_WORDS: ReadonlySet<string> = new Set([
+  ...FILE_FLAGS,
+  'transcript',
+  'log',
+  'chat',
+  'session',
+  'text',
+  'it',
+  'this',
+  'as',
+  'to',
+  'on',
+  'in',
+]);
 
 export const DIRECTION_WORDS: Readonly<Record<string, ProbeDirection>> = {
   n: 'N',
@@ -155,12 +239,50 @@ export const DIRECTION_WORDS: Readonly<Record<string, ProbeDirection>> = {
   northwest: 'NW',
 };
 
+/** Spoken number words ("buy five iron" → 5), shared by the entity extractor and compound planner. */
+export const NUMBER_WORDS: Readonly<Record<string, number>> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
+};
+
 export const PROBE_TIERS: ReadonlySet<string> = new Set<ProbeTierId>(['recon', 'survey']);
 
 /** Words that mark a purchase as unmanned probes rather than an element. */
 export const PROBE_WORDS: ReadonlySet<string> = new Set(['probe', 'probes']);
 
 export const MAX_TRADE_QUANTITY = 9999;
+
+/** Unit token after a wait duration ("wait 3 minutes") → seconds. */
+export const WAIT_UNIT_SECONDS: Readonly<Record<string, number>> = {
+  s: 1,
+  sec: 1,
+  secs: 1,
+  second: 1,
+  seconds: 1,
+  m: 60,
+  min: 60,
+  mins: 60,
+  minute: 60,
+  minutes: 60,
+};
 
 export const CONFIRM_WORDS: ReadonlySet<string> = new Set([
   'yes',

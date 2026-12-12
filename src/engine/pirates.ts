@@ -13,7 +13,11 @@ export const PIRATE_TOLL_FRACTION = 0.5;
 /** Seeded chance a lane is pirated; lanes touching an Unsafe system are riskier. */
 export const PIRATE_EDGE_RATE = { safe: 0.12, unsafe: 0.3 } as const;
 
-function findEdge(edges: readonly RouteEdge[], a: string, b: string): RouteEdge | undefined {
+export function findLaneEdge(
+  edges: readonly RouteEdge[],
+  a: string,
+  b: string
+): RouteEdge | undefined {
   return edges.find(
     (e) => (e.sourceId === a && e.targetId === b) || (e.sourceId === b && e.targetId === a)
   );
@@ -23,7 +27,7 @@ function findEdge(edges: readonly RouteEdge[], a: string, b: string): RouteEdge 
 export function isAmbushPending(state: GameState): boolean {
   const hop = state.activeHop;
   if (!hop || state.ambushTriggeredThisLeg || hop.fromNodeId === 'sol') return false;
-  return findEdge(state.universeEdges, hop.fromNodeId, hop.toNodeId)?.hasPirates === true;
+  return findLaneEdge(state.universeEdges, hop.fromNodeId, hop.toNodeId)?.hasPirates === true;
 }
 
 /**

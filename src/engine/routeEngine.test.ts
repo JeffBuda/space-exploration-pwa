@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
-  advanceRouteAfterArrival,
+  currentDestinationId,
+  legsDoneAfterArrival,
+  routeAnchorId,
   computeDistanceLY,
   sanitizeAnchoredRoute,
   buildAnchoredChain,
@@ -14,6 +16,9 @@ import {
 import { GAME_CONSTANTS, lyToCanvasPx } from './constants';
 import type { StarNode, RouteEdge } from './mapTypes';
 import type { GamePhase } from './gameStateMachine.types';
+import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
+import type { MinigamesState } from './minigames/minigame.types';
+import { MINIGAME_DEFS } from '@/minigames';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────
 
@@ -368,26 +373,24 @@ describe('removeRouteStopAtIndex', () => {
   });
 });
 
-describe('advanceRouteAfterArrival', () => {
-  it('drops the leg just flown and counts it while stops remain', () => {
-    expect(advanceRouteAfterArrival(['A', 'B', 'C'], undefined)).toEqual({
-      activeRoute: ['B', 'C'],
-      routeLegsDone: 1,
-    });
-    expect(advanceRouteAfterArrival(['B', 'C'], 1)).toEqual({
-      activeRoute: ['C'],
-      routeLegsDone: 2,
-    });
+describe('routeAnchorId and currentDestinationId', () => {
+  it('starts the course at the leg in flight destination, else at the current system', () => {
+    const hop = { fromNodeId: 'A', toNodeId: 'B', remainingSeconds: 5, energyCost: 1 };
+    expect(routeAnchorId({ currentLocationId: 'A', activeHop: hop })).toBe('B');
+    expect(routeAnchorId({ currentLocationId: 'A', activeHop: null })).toBe('A');
+    expect(currentDestinationId({ activeHop: hop })).toBe('B');
+    expect(currentDestinationId({ activeHop: null })).toBeNull();
+  });
+});
+
+describe('legsDoneAfterArrival', () => {
+  it('counts the leg just flown while planned stops remain', () => {
+    expect(legsDoneAfterArrival(['B', 'C'], undefined)).toBe(1);
+    expect(legsDoneAfterArrival(['C'], 1)).toBe(2);
   });
 
-  it('resets the counter when the final leg completes', () => {
-    expect(advanceRouteAfterArrival(['C'], 2)).toEqual({ activeRoute: [], routeLegsDone: 0 });
-  });
-
-  it('never mutates its input', () => {
-    const route = Object.freeze(['A', 'B']);
-    expect(() => advanceRouteAfterArrival(route, 0)).not.toThrow();
-    expect(route).toEqual(['A', 'B']);
+  it('restarts the counter when the final leg completes', () => {
+    expect(legsDoneAfterArrival([], 2)).toBe(0);
   });
 });
 
@@ -401,11 +404,25 @@ describe('deriveActiveTransitVisual', () => {
     totalSeconds,
     energyCost: 4,
   });
+  const ambushRun: MinigamesState = {
+    ...INITIAL_MINIGAMES,
+    active: {
+      kind: 'SIGNAL_JAMMER',
+      key: 'k',
+      attempt: 1,
+      traits: MINIGAME_DEFS.SIGNAL_JAMMER.traits,
+    },
+  };
   const visual = (
     remainingSeconds: number,
     totalSeconds?: number,
     gamePhase: GamePhase = 'IN_TRANSIT'
-  ) => deriveActiveTransitVisual({ gamePhase, activeHop: hop(remainingSeconds, totalSeconds) });
+  ) =>
+    deriveActiveTransitVisual({
+      gamePhase,
+      activeHop: hop(remainingSeconds, totalSeconds),
+      minigames: ambushRun,
+    });
 
   it.each([
     [100, 0],
@@ -434,7 +451,7 @@ describe('deriveActiveTransitVisual', () => {
   });
 
   it('also reports a pirate ambush mid-lane', () => {
-    expect(visual(50, 100, 'PIRATE_ENCOUNTER')?.progressRatio).toBe(0.5);
+    expect(visual(50, 100, 'MINIGAME')?.progressRatio).toBe(0.5);
   });
 
   it('is null in every stationary phase, even if a stale hop lingers', () => {
@@ -443,16 +460,20 @@ describe('deriveActiveTransitVisual', () => {
       'SPACEPORT_WELCOME',
       'SPACEPORT_MARKET',
       'ORBITING_BODY',
-      'LANDING_APPROACH',
       'LANDED_MINING',
-      'UNSAFE_RECOVERY',
       'CODEX_VICTORY',
     ];
     for (const gamePhase of stationary) expect(visual(50, 100, gamePhase)).toBeNull();
   });
 
   it('is null in transit phases that have no active hop', () => {
-    expect(deriveActiveTransitVisual({ gamePhase: 'IN_TRANSIT', activeHop: null })).toBeNull();
+    expect(
+      deriveActiveTransitVisual({
+        gamePhase: 'IN_TRANSIT',
+        activeHop: null,
+        minigames: INITIAL_MINIGAMES,
+      })
+    ).toBeNull();
   });
 });
 

@@ -1,0 +1,32 @@
+name: Minigame soak (nightly)
+
+# Plays every registered minigame's oracle over 1,000 seeded keys and fails if it ever loses, then
+# writes the idle, random and oracle win rates of each game to the job summary (informational).
+# Not a required check: it runs on a schedule and on demand, never on a pull request.
+
+on:
+  schedule:
+    - cron: '30 3 * * *' # nightly
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: minigame-soak
+  cancel-in-progress: false
+
+jobs:
+  soak:
+    name: Oracle solvability and balance report
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Soak
+        run: npm run minigames:soak

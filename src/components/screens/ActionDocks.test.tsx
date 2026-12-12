@@ -7,34 +7,25 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { InstallActionDock } from './InstallScreen';
-import { LandingApproachActionDock } from './LandingScreen';
+import { MissionBriefActionDock } from './MissionBriefScreen';
 import { MiningActionDock } from './MiningScreen';
 import { PirateLossActionDock } from './PirateLossScreen';
-import { PirateScreenActionDock } from './PirateScreen';
+import { SIGNAL_JAMMER_UI } from '@/minigames/signal-jammer/ui/signalJammerUi';
 import { StarTravelActionDock } from './StarTravelScreen';
-import { UnsafeRecoveryScreenActionDock } from './UnsafeRecoveryScreen';
+import { LANDER_UI } from '@/minigames/mining-probe-lander/ui/landerUi';
 import { VictoryActionDock } from './VictoryScreen';
 
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 const noWip = () => expect(screen.queryByText('WIP')).not.toBeInTheDocument();
 
-describe('InstallActionDock', () => {
-  it('default: only Later; How to Install Guide is WIP-gated', async () => {
-    const onDismiss = vi.fn();
-    render(<InstallActionDock onDismiss={onDismiss} onHowToInstall={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: /How to Install Guide/ })).not.toBeInTheDocument();
+describe('MissionBriefActionDock', () => {
+  it('Begin mission is the only action and fires once', async () => {
+    const onBegin = vi.fn();
+    render(<MissionBriefActionDock onBegin={onBegin} />);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
     noWip();
-    await click('Later');
-    expect(onDismiss).toHaveBeenCalledTimes(1);
-  });
-
-  it('WIP on: How to Install Guide appears with a WIP badge', async () => {
-    const onHowToInstall = vi.fn();
-    render(<InstallActionDock showWipFeatures onHowToInstall={onHowToInstall} />);
-    expect(screen.getByText('WIP')).toBeInTheDocument();
-    await click(/How to Install Guide/);
-    expect(onHowToInstall).toHaveBeenCalledTimes(1);
+    await click('Begin mission');
+    expect(onBegin).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -62,53 +53,15 @@ describe('VictoryActionDock', () => {
   });
 });
 
-describe('LandingApproachActionDock', () => {
-  const base = { landingDurationSeconds: 20, safety: 'safe', descentComplete: false } as const;
-
-  it('descending: Land / Accelerate Descent + Abort Descent + Leave to System', async () => {
-    const onTimeSkip = vi.fn();
-    const onBackToOrbit = vi.fn();
-    const onLeave = vi.fn();
-    render(
-      <LandingApproachActionDock
-        {...base}
-        descentRemainingSeconds={12}
-        onTimeSkip={onTimeSkip}
-        onBackToOrbit={onBackToOrbit}
-        onLeave={onLeave}
-      />
-    );
-    // Rapid taps climb the combo tier; the dock must report the TIER (not the skip).
-    await click(/Land \/ Accelerate Descent/);
-    await click(/Land \/ Accelerate Descent/);
-    await click(/Land \/ Accelerate Descent/);
-    expect(onTimeSkip.mock.calls).toEqual([[0], [1], [2]]);
-    await click('Abort Descent');
-    await click('Leave to System');
-    expect(onBackToOrbit).toHaveBeenCalledTimes(1);
-    expect(onLeave).toHaveBeenCalledTimes(1);
-  });
-
-  it('touchdown: the accelerate clicker is gone', () => {
-    render(
-      <LandingApproachActionDock
-        {...base}
-        descentComplete
-        descentRemainingSeconds={0}
-        onTimeSkip={vi.fn()}
-      />
-    );
-    expect(screen.queryByRole('button', { name: /Accelerate Descent/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Abort Descent' })).toBeInTheDocument();
-  });
-});
-
 describe('single-CTA docks', () => {
-  it('UnsafeRecoveryScreenActionDock: Accept Tow to Spaceport', async () => {
-    const onAccept = vi.fn();
-    render(<UnsafeRecoveryScreenActionDock onAccept={onAccept} />);
-    await click('Accept Tow to Spaceport');
-    expect(onAccept).toHaveBeenCalledTimes(1);
+  it('the Lander dock: Abort Landing and the d100 roll', async () => {
+    const onAbort = vi.fn();
+    const onAcceptD100Roll = vi.fn();
+    render(<LANDER_UI.Dock onAbort={onAbort} onAcceptD100Roll={onAcceptD100Roll} />);
+    await click('Abort Landing');
+    await click(/Roll d100 instead \(50\+ lands\)/);
+    expect(onAbort).toHaveBeenCalledTimes(1);
+    expect(onAcceptD100Roll).toHaveBeenCalledTimes(1);
   });
 
   it('PirateLossActionDock: Continue Transit', async () => {
@@ -145,30 +98,23 @@ describe('single-CTA docks', () => {
 });
 
 describe('StarTravelActionDock', () => {
-  it('Go Faster time-skips and a confirmed Emergency drop cancels the hop', async () => {
+  it("Tap to go faster time-skips with each tap's combo tier", async () => {
     const onTimeSkip = vi.fn();
-    const onCancelHop = vi.fn();
-    render(
-      <StarTravelActionDock fromName="Sol" onTimeSkip={onTimeSkip} onCancelHop={onCancelHop} />
-    );
-    await click(/Go Faster/);
-    await click(/Go Faster/);
-    await click('Emergency drop…');
-    expect(onCancelHop).not.toHaveBeenCalled();
-    expect(screen.getByText(/Return to Sol\?/)).toBeInTheDocument();
-    await click('Drop out');
+    render(<StarTravelActionDock onTimeSkip={onTimeSkip} />);
+    await click(/Tap to go faster/);
+    await click(/Tap to go faster/);
     expect(onTimeSkip.mock.calls).toEqual([[0], [1]]);
-    expect(onCancelHop).toHaveBeenCalledTimes(1);
   });
 });
 
-describe('PirateScreenActionDock', () => {
-  it('has Evasive Maneuvers! as its one button; every tap reports the combo TIER in order', async () => {
-    const onEvasiveManeuvers = vi.fn();
-    render(<PirateScreenActionDock onEvasiveManeuvers={onEvasiveManeuvers} />);
+describe('the Signal Jammer dock', () => {
+  it('has the d100 skip as its one button, which reports the accept', async () => {
+    const onAcceptD100Roll = vi.fn();
+    render(<SIGNAL_JAMMER_UI.Dock onAcceptD100Roll={onAcceptD100Roll} onAbort={vi.fn()} />);
     expect(screen.getAllByRole('button')).toHaveLength(1);
-    const evade = screen.getByRole('button', { name: /Evasive Maneuvers!/ });
-    for (let i = 0; i < 4; i++) await userEvent.click(evade);
-    expect(onEvasiveManeuvers.mock.calls).toEqual([[0], [1], [2], [3]]);
+    await userEvent.click(
+      screen.getByRole('button', { name: /Roll d100 instead \(50\+ evades\)/ })
+    );
+    expect(onAcceptD100Roll).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,0 +1,173 @@
+/**
+ * `bindMinigame` closes a typed sim (config, state and input types) behind a type-erased
+ * binding, so the reducer, registry and bot can use every minigame without casts.
+ */
+import { createScopedRng, randomIntInclusive } from '../codexNaming';
+import type { GamePhase, GameState } from '../gameStateMachine.types';
+import type {
+  AssistRoll,
+  Course,
+  MinigameArchetype,
+  MinigameKind,
+  MinigameLog,
+  MinigameTransition,
+  MinigameTrigger,
+  MinigameVerdict,
+  Params,
+  PhaseTraits,
+  RunSetup,
+} from './minigame.types';
+import type { InputBudget, MinigameSim, SimState } from './minigame.sim.types';
+import { applyOutcome } from './outcome';
+import type { MinigameOutcomes, MinigamePresentation } from './outcome.types';
+import { resolveParams, type ParamSpec } from './params';
+import { normalizeLog, replay, replayTo } from './replay';
+import { checkSim, type CheckOptions, type Violation } from './simChecks';
+
+const ASSIST_SALT = 907;
+
+export interface PlannedInput<I> {
+  readonly step: number;
+  readonly input: I;
+}
+
+/** Where an attempt starts: what it counts against, what it is about, and its course. */
+export interface MinigameEntry {
+  /** Counts attempts apart (each context has its own counter). */
+  readonly context: string;
+  readonly subject: string;
+  readonly course?: Course;
+}
+
+interface MinigameDefBase<C, S extends SimState, I> {
+  readonly kind: MinigameKind;
+  readonly phase: GamePhase;
+  /** An assist roll at or above this wins. */
+  readonly assistThreshold: number;
+  readonly archetype: MinigameArchetype;
+  /** Bump when a change can alter a verdict; an export carries it, so an old fixture is told from a broken one. */
+  readonly simRevision: number;
+  /** The situations this game answers; several games may share one, and the seed picks. */
+  readonly triggers: readonly MinigameTrigger[];
+  /** What the phase of this game's screen says about the world (the HUD, the route editor, the clock). */
+  readonly traits: PhaseTraits;
+  /** How an attempt starts (a body, say); absent means the current lane with no course. */
+  readonly entry?: (state: GameState) => MinigameEntry;
+  /** Whether the debug tools may start this game now; absent means they never can. */
+  readonly startable?: (state: GameState) => boolean;
+  readonly sim: MinigameSim<C, S, I>;
+  /** The tunable parameters, with their defaults and ranges. */
+  readonly params: readonly ParamSpec[];
+  /** The seeded config of the attempt identified by `key`, under resolved `params` and the `course`. */
+  readonly configFor: (key: string, params: Params, course: Course | undefined) => C;
+  /** The oracle: inputs that win the attempt (used by the bot and the tests). */
+  readonly solve: (config: C) => readonly PlannedInput<I>[];
+  /** What the player reads about the game: the HUD title and the Log lines. */
+  readonly presentation?: MinigamePresentation;
+}
+
+/**
+ * How a win and a loss end. Declare `outcomes` as data; a game whose ending cannot be said in the
+ * closed `Effect` vocabulary writes `onWin` and `onLose` by hand (the reducer has cleared the active run).
+ */
+type OutcomeRules =
+  | { readonly outcomes: MinigameOutcomes; readonly onWin?: undefined; readonly onLose?: undefined }
+  | {
+      readonly outcomes?: undefined;
+      readonly onWin: (state: GameState) => GameState;
+      readonly onLose: (state: GameState) => GameState;
+    };
+
+export type MinigameDef<C, S extends SimState, I> = MinigameDefBase<C, S, I> & OutcomeRules;
+
+export interface MinigameBinding {
+  readonly kind: MinigameKind;
+  readonly phase: GamePhase;
+  readonly assistThreshold: number;
+  readonly archetype: MinigameArchetype;
+  readonly simRevision: number;
+  readonly triggers: readonly MinigameTrigger[];
+  readonly traits: PhaseTraits;
+  readonly entry?: (state: GameState) => MinigameEntry;
+  readonly startable?: (state: GameState) => boolean;
+  readonly presentation?: MinigamePresentation;
+  readonly onWin: (state: GameState) => GameState;
+  readonly onLose: (state: GameState) => GameState;
+  readonly transitions: readonly MinigameTransition[];
+  readonly maxSteps: number;
+  readonly inputBudget: InputBudget;
+  readonly params: readonly ParamSpec[];
+  /** The default value of every parameter: what a run starts with. */
+  readonly defaultParams: Params;
+  /** Replays an untrusted log for the attempt `key` under `setup` (absent fields mean the defaults); junk is a loss. */
+  readonly judge: (key: string, log: unknown, setup?: RunSetup) => MinigameVerdict;
+  /** The run of `log` played up to (not including) step `untilStep`: its mode then, and the verdict if it had ended. */
+  readonly replayTo: (
+    key: string,
+    log: unknown,
+    setup: RunSetup | undefined,
+    untilStep: number
+  ) => MinigameVerdict;
+  /** A winning log for the attempt `key` under `setup`. */
+  readonly solve: (key: string, setup?: RunSetup) => MinigameLog;
+  /** The sim-contract violations of the attempt `key` under `setup` (none for a sound game); the oracle plays it. */
+  readonly check: (key: string, setup?: RunSetup, options?: CheckOptions) => readonly Violation[];
+  /** The deterministic, attempt-salted d100 assist roll. */
+  readonly assistRoll: (key: string) => AssistRoll;
+}
+
+export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>): MinigameBinding {
+  const { sim } = def;
+  return {
+    kind: def.kind,
+    phase: def.phase,
+    assistThreshold: def.assistThreshold,
+    archetype: def.archetype,
+    simRevision: def.simRevision,
+    triggers: def.triggers,
+    traits: def.traits,
+    entry: def.entry,
+    startable: def.startable,
+    presentation: def.presentation,
+    onWin: def.outcomes ? (state) => applyOutcome(state, def.outcomes.win) : def.onWin,
+    onLose: def.outcomes ? (state) => applyOutcome(state, def.outcomes.lose) : def.onLose,
+    transitions: sim.transitions,
+    maxSteps: sim.maxSteps,
+    inputBudget: sim.inputBudget,
+    params: def.params,
+    defaultParams: resolveParams(def.params),
+    judge: (key, log, setup) =>
+      replay(
+        sim,
+        def.configFor(key, resolveParams(def.params, setup?.params), setup?.course),
+        normalizeLog(log, sim.maxSteps, sim.inputBudget)
+      ),
+    replayTo: (key, log, setup, untilStep) => {
+      const config = def.configFor(key, resolveParams(def.params, setup?.params), setup?.course);
+      const { won, steps, finalMode, trace } = replayTo(
+        sim,
+        config,
+        normalizeLog(log, sim.maxSteps, sim.inputBudget),
+        untilStep
+      );
+      return { won, steps, finalMode, trace };
+    },
+    solve: (key, setup) => {
+      const config = def.configFor(key, resolveParams(def.params, setup?.params), setup?.course);
+      const events = def.solve(config).map(({ step, input }) => ({
+        step,
+        input: sim.encodeInput(input),
+      }));
+      const { steps } = replayTo(sim, config, { steps: sim.maxSteps, events }, sim.maxSteps);
+      return { steps, events };
+    },
+    check: (key, setup, options = { expectWin: true }) => {
+      const config = def.configFor(key, resolveParams(def.params, setup?.params), setup?.course);
+      return checkSim(sim, config, def.solve(config), options);
+    },
+    assistRoll: (key) => {
+      const roll = randomIntInclusive(createScopedRng(`${key}::assist`, ASSIST_SALT), 1, 100);
+      return { roll, threshold: def.assistThreshold, succeeded: roll >= def.assistThreshold };
+    },
+  };
+}

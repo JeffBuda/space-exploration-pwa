@@ -9,7 +9,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
 import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
-import { PIRATE_EVASION } from '@/engine/constants';
+import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { persistRun, loadSavedRun, exportSave, importSave, type PersistedRun } from './persistence';
 
 // ── Minimal fake IndexedDB ────────────────────────────────────────────────────
@@ -174,6 +174,12 @@ describe('persistRun / loadSavedRun round trip', () => {
     expect(loaded?.state.elapsedSeconds).toBe(0);
   });
 
+  it('migrates a save without lastDiscovery by defaulting it to null', async () => {
+    const legacy = { ...baseState(), lastDiscovery: undefined } as unknown as GameState;
+    await persistRun(legacy, SAVED_AT);
+    expect((await loadSavedRun())?.state.lastDiscovery).toBeNull();
+  });
+
   it('migrates contracts saved with a risk tier to a deadline bucket and keeps null timers', async () => {
     const base = {
       id: 'job-sol-1',
@@ -248,6 +254,49 @@ describe('importSave', () => {
   const validPayload = (state: GameState) =>
     JSON.stringify({ schema: 'space_idle_save_v1', state, lastTimestampMs: SAVED_AT });
 
+  it('moves the leg in flight out of a saved course from before the destination lock', () => {
+    const base = baseState();
+    const [destination, onward] = Object.keys(base.universeNodes).filter(
+      (id) => id !== base.currentLocationId
+    );
+    const legacy = {
+      ...base,
+      gamePhase: 'IN_TRANSIT',
+      activeHop: {
+        fromNodeId: base.currentLocationId,
+        toNodeId: destination,
+        remainingSeconds: 30,
+        totalSeconds: 60,
+        energyCost: 4,
+      },
+      activeRoute: [destination, onward],
+    };
+    const restored = importSave(validPayload(legacy as unknown as GameState));
+    expect(restored?.state.activeRoute).toEqual([onward]);
+    expect(restored?.state.activeHop?.toNodeId).toBe(destination);
+  });
+
+  it('leaves a saved course that does not start at the leg in flight unchanged', () => {
+    const base = baseState();
+    const [destination, onward] = Object.keys(base.universeNodes).filter(
+      (id) => id !== base.currentLocationId
+    );
+    const legacy = {
+      ...base,
+      gamePhase: 'IN_TRANSIT',
+      activeHop: {
+        fromNodeId: base.currentLocationId,
+        toNodeId: destination,
+        remainingSeconds: 30,
+        totalSeconds: 60,
+        energyCost: 4,
+      },
+      activeRoute: [onward],
+    };
+    const restored = importSave(validPayload(legacy as unknown as GameState));
+    expect(restored?.state.activeRoute).toEqual([onward]);
+  });
+
   it('migrates an export from before the Job Board (no contract fields)', () => {
     const { activeContracts, recentExpiredContracts, elapsedSeconds, ...legacy } = baseState();
     const restored = importSave(validPayload(legacy as unknown as GameState));
@@ -266,19 +315,42 @@ describe('importSave', () => {
     expect(restored?.state.probeChartedEdgeIds).toEqual([]);
   });
 
-  it('migrates an export from the ambush-countdown era (no evasion meter)', () => {
-    const { evasionProgress, ...legacy } = baseState();
-    const idle = { ...legacy, ambushRemainingSeconds: 12 } as unknown as GameState;
-    const restoredIdle = importSave(validPayload(idle));
-    expect(restoredIdle?.state.evasionProgress).toBe(0);
-    expect(restoredIdle?.state).not.toHaveProperty('ambushRemainingSeconds');
-    const mid = { ...legacy, gamePhase: 'PIRATE_ENCOUNTER' } as unknown as GameState;
-    expect(importSave(validPayload(mid))?.state.evasionProgress).toBe(PIRATE_EVASION.START);
+  it('migrates an export from before pirate lane intel (no known lanes)', () => {
+    const { knownPirateEdgeIds, knownClearEdgeIds, ...legacy } = baseState();
+    const restored = importSave(validPayload(legacy as unknown as GameState));
+    expect(restored?.state.knownPirateEdgeIds).toEqual([]);
+    expect(restored?.state.knownClearEdgeIds).toEqual([]);
   });
 
-  it('keeps an existing evasion meter as saved', () => {
-    const state = { ...baseState(), gamePhase: 'PIRATE_ENCOUNTER' as const, evasionProgress: 73 };
-    expect(importSave(validPayload(state))?.state.evasionProgress).toBe(73);
+  it('keeps known lanes through an export and import', () => {
+    const state = { ...baseState(), knownPirateEdgeIds: ['a~b'], knownClearEdgeIds: ['b~c'] };
+    const restored = importSave(validPayload(state));
+    expect(restored?.state.knownPirateEdgeIds).toEqual(['a~b']);
+    expect(restored?.state.knownClearEdgeIds).toEqual(['b~c']);
+  });
+
+  it('migrates an export from the evasion-meter era (no minigame state)', () => {
+    const { minigames, ...current } = baseState();
+    expect(minigames).toEqual(INITIAL_MINIGAMES);
+    const legacy = { ...current, evasionProgress: 40, ambushRemainingSeconds: 12 };
+    const restored = importSave(validPayload(legacy as unknown as GameState));
+    expect(restored?.state.minigames).toEqual(INITIAL_MINIGAMES);
+    expect(restored?.state).not.toHaveProperty('evasionProgress');
+    expect(restored?.state).not.toHaveProperty('ambushRemainingSeconds');
+  });
+
+  it('migrates the reducer-live jammer era: `pirates` is dropped for fresh minigame state', () => {
+    const legacy = { ...baseState(), pirates: { ambushCount: 4, jammer: null, lastRoll: null } };
+    const restored = importSave(validPayload(legacy));
+    expect(restored?.state).not.toHaveProperty('pirates');
+    expect(restored?.state.minigames).toEqual(INITIAL_MINIGAMES);
+  });
+
+  it('keeps the minigame state as saved', () => {
+    const lastAssist = { roll: 31, threshold: 50, succeeded: false };
+    const minigames = { attempts: { 'SIGNAL_JAMMER::a>b': 4 }, active: null, lastAssist };
+    const state = { ...baseState(), minigames };
+    expect(importSave(validPayload(state))?.state.minigames).toEqual(minigames);
   });
 
   it('accepts an export from before achievements (milestone fields optional)', () => {
@@ -347,6 +419,8 @@ describe('importSave', () => {
     ['an active probe of an unknown tier', { activeProbes: [{ id: 'p', tierId: 'warp' }] }],
     ['a malformed retirement notice', { latestRetiredProbeNotice: { id: 5 } }],
     ['a non-array charted-edge list', { probeChartedEdgeIds: 'sol~b' }],
+    ['a non-array known-pirated list', { knownPirateEdgeIds: 'a~b' }],
+    ['a non-string known-clear lane', { knownClearEdgeIds: [7] }],
   ])('rejects a save with %s', (_label, patch) => {
     const state = { ...baseState(), ...patch } as unknown as GameState;
     expect(importSave(validPayload(state))).toBeNull();

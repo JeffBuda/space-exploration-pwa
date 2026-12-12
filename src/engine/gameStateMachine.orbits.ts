@@ -3,84 +3,22 @@
  * phases. Each handler is pure and copy-on-write; route/map actions preserve
  * the underlying `gamePhase`.
  */
-import { lookup } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
-import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
+import { SAVED_COURSE_SLOT_ID, TOTAL_CODEX_ELEMENTS } from './constants';
 import { getElementBySymbol } from '@/lib/game';
 import {
   DISCOVERY_CONSTANTS,
-  applyArrivalDiscovery,
   getKnownUniverseSubgraph,
   revealAdjacentOnSystemScan,
 } from './starMapDiscovery';
-import { isValidAnchoredRoute, sanitizeAnchoredRoute, selectNodeInEditMode } from './routeEngine';
+import { isValidAnchoredRoute, routeAnchorId, selectNodeInEditMode } from './routeEngine';
 import { bumpMilestone } from './milestoneTracker';
+import { recordDiscovery } from './discovery';
 
 // ── Orbiting body ────────────────────────────────────────────────────────────
 
-export function handleStartOrAdvanceScan(state: GameState, action: GameAction): GameState {
-  const { bodyId } = (action as { payload: { bodyId: string } }).payload;
-  const scanned = state.scannedBodyIds.includes(bodyId)
-    ? state.scannedBodyIds
-    : [...state.scannedBodyIds, bodyId];
-  // Initialize scan timer on first scan attempt
-  const scanRemainingSeconds = state.scannedBodyIds.includes(bodyId)
-    ? state.scanRemainingSeconds
-    : GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS;
-  return {
-    ...state,
-    selectedBodyId: bodyId,
-    scannedBodyIds: scanned,
-    gamePhase: 'ORBITING_BODY',
-    scanRemainingSeconds,
-  };
-}
-
-export function handleApproachLanding(state: GameState): GameState {
-  if (!state.selectedBodyId || !state.scannedBodyIds.includes(state.selectedBodyId)) return state;
-  const body = lookup(state.universeBodies, state.currentLocationId)?.find(
-    (b) => b.id === state.selectedBodyId
-  );
-  const landingDuration = body?.landingDuration ?? 20;
-  return { ...state, gamePhase: 'LANDING_APPROACH', descentRemainingSeconds: landingDuration };
-}
-
 export function handleBackToSystem(state: GameState): GameState {
-  return { ...state, selectedBodyId: null, gamePhase: 'STAR_SYSTEM_HUB', scanRemainingSeconds: 0 };
-}
-
-// ── Landing approach ─────────────────────────────────────────────────────────
-
-export function handleAdvanceLanding(state: GameState, action: GameAction): GameState {
-  const safety = (action as { payload: { safety: 'Safe' | 'Unsafe' } }).payload.safety;
-  const nextPhase = safety === 'Safe' ? 'LANDED_MINING' : 'UNSAFE_RECOVERY';
-  const next: GameState = { ...state, gamePhase: nextPhase, descentRemainingSeconds: 0 };
-  // A Safe touchdown counts toward First Touchdown.
-  if (safety !== 'Safe') return next;
-  return { ...next, milestones: bumpMilestone(next.milestones, 'safeLandingsCount') };
-}
-
-export function handleAbortLanding(state: GameState): GameState {
-  return { ...state, gamePhase: 'ORBITING_BODY', descentRemainingSeconds: 0 };
-}
-
-// ── Unsafe recovery ──────────────────────────────────────────────────────────
-
-export function handleAcceptTowRecovery(state: GameState): GameState {
-  return {
-    ...state,
-    cargo: {},
-    currentLocationId: state.lastSpaceportSystemId,
-    ...applyArrivalDiscovery(
-      state.universeNodes,
-      state.revealedNodeIds,
-      state.lastSpaceportSystemId
-    ),
-    activeRoute: [],
-    activeHop: null,
-    ambushTriggeredThisLeg: false,
-    gamePhase: 'SPACEPORT_WELCOME',
-  };
+  return { ...state, selectedBodyId: null, gamePhase: 'STAR_SYSTEM_HUB' };
 }
 
 // ── Landed mining ────────────────────────────────────────────────────────────
@@ -110,9 +48,9 @@ export function handleAdvanceMining(state: GameState, action: GameAction): GameS
   const next: GameState = { ...state };
   const current = next.cargo[elementSymbol] ?? 0;
   next.cargo = { ...next.cargo, [elementSymbol]: current + units };
-  if (!next.discoveredElementIds.includes(atomicNumber)) {
-    next.discoveredElementIds = [...next.discoveredElementIds, atomicNumber];
-  }
+  const discovered = recordDiscovery(next, elementSymbol, atomicNumber, 'MINING');
+  next.discoveredElementIds = discovered.discoveredElementIds;
+  next.lastDiscovery = discovered.lastDiscovery;
 
   // Track mining of Rare or Exotic (epic/legendary) elements for the Exotic Prospector achievement.
   const element = getElementBySymbol(elementSymbol);
@@ -127,7 +65,7 @@ export function handleAdvanceMining(state: GameState, action: GameAction): GameS
   }
 
   if (!next.endlessMode && next.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
-    return { ...next, gamePhase: 'CODEX_VICTORY' };
+    return { ...next, lastDiscovery: null, gamePhase: 'CODEX_VICTORY' };
   }
   return next;
 }
@@ -174,7 +112,7 @@ export function handlePlotRouteNode(state: GameState, action: GameAction): GameS
   );
   if (!hasNode(knownNodes, nodeId)) return state;
   const next = [...state.activeRoute, nodeId];
-  if (!isValidAnchoredRoute(state.currentLocationId, next, knownEdges)) return state;
+  if (!isValidAnchoredRoute(routeAnchorId(state), next, knownEdges)) return state;
   return { ...state, activeRoute: next };
 }
 
@@ -192,9 +130,12 @@ export function handleTapRouteNode(state: GameState, action: GameAction): GameSt
     state.scannedSystemIds,
     state.probeChartedEdgeIds
   );
-  if (nodeId !== state.currentLocationId && !hasNode(knownNodes, nodeId)) return state;
+  // The destination of the leg in flight is fixed: no tap can alter it.
+  if (nodeId === state.activeHop?.toNodeId) return state;
+  const anchor = routeAnchorId(state);
+  if (nodeId !== anchor && !hasNode(knownNodes, nodeId)) return state;
   const result = selectNodeInEditMode({
-    currentLocationId: state.currentLocationId,
+    currentLocationId: anchor,
     activeRoute: state.activeRoute,
     tappedNodeId: nodeId,
     nodes: { ...knownNodes },
@@ -207,37 +148,12 @@ export function handleClearRoute(state: GameState): GameState {
   return { ...state, activeRoute: [] };
 }
 
-export function handleSaveRouteSlot(state: GameState, action: GameAction): GameState {
+export function handleSaveRouteSlot(state: GameState): GameState {
+  if (state.activeRoute.length === 0) return state;
   return {
     ...state,
-    routeSlots: {
-      ...state.routeSlots,
-      [(action as { payload: { slotId: string } }).payload.slotId]: state.activeRoute,
-    },
+    routeSlots: { ...state.routeSlots, [SAVED_COURSE_SLOT_ID]: state.activeRoute },
   };
-}
-
-export function handleLoadRouteSlot(state: GameState, action: GameAction): GameState {
-  const slot = lookup(state.routeSlots, (action as { payload: { slotId: string } }).payload.slotId);
-  if (!slot) return state;
-  const { knownEdges } = getKnownUniverseSubgraph(
-    state.universeNodes,
-    state.universeEdges,
-    state.revealedNodeIds,
-    state.scannedSystemIds,
-    state.probeChartedEdgeIds
-  );
-  // Auto-reverse when the ship is already at the saved route's destination so
-  // loading the slot heads back the way it came.
-  let route: readonly string[] = slot;
-  if (route.length > 0 && state.currentLocationId === route[route.length - 1]) {
-    route = route.reduceRight<string[]>((acc, id) => [...acc, id], []);
-  }
-  // Drop a leading stop equal to the current system, then require the whole
-  // chain to be contiguous over known hyperlanes (this also rejects unrevealed stops).
-  const stops = sanitizeAnchoredRoute(state.currentLocationId, route);
-  if (!isValidAnchoredRoute(state.currentLocationId, stops, knownEdges)) return state;
-  return { ...state, activeRoute: stops };
 }
 
 /**

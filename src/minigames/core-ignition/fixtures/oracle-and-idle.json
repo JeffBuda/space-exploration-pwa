@@ -1,0 +1,95 @@
+{
+  "schema": "space-exploration-pwa/minigame-log/v1",
+  "exportedAt": "2026-12-08T14:32:00.000Z",
+  "build": {
+    "goldenHash": "cf5f7283"
+  },
+  "device": {
+    "userAgent": "synthetic fixture",
+    "viewport": [390, 844],
+    "dpr": 3,
+    "standalone": false,
+    "reducedMotion": false
+  },
+  "game": {
+    "id": "CORE_IGNITION",
+    "name": "Core Ignition",
+    "simRevision": 1
+  },
+  "tuning": {
+    "defaults": {
+      "targetBurnSeconds": 5
+    },
+    "overrides": {},
+    "tuned": false
+  },
+  "attempts": [
+    {
+      "at": "2026-12-08T14:32:00.000Z",
+      "key": "fixture::CORE_IGNITION::oracle::1",
+      "mode": "LIVE",
+      "params": {
+        "targetBurnSeconds": 5
+      },
+      "log": {
+        "steps": 300,
+        "events": [
+          {
+            "step": 0,
+            "input": [2]
+          },
+          {
+            "step": 15,
+            "input": [2]
+          },
+          {
+            "step": 30,
+            "input": [1]
+          },
+          {
+            "step": 45,
+            "input": [1]
+          },
+          {
+            "step": 105,
+            "input": [2]
+          },
+          {
+            "step": 165,
+            "input": [3]
+          },
+          {
+            "step": 210,
+            "input": [3]
+          },
+          {
+            "step": 270,
+            "input": [3]
+          }
+        ]
+      },
+      "steps": 300,
+      "verdict": {
+        "won": true,
+        "finalMode": "WON"
+      }
+    },
+    {
+      "at": "2026-12-08T14:32:00.000Z",
+      "key": "fixture::CORE_IGNITION::idle::1",
+      "mode": "LIVE",
+      "params": {
+        "targetBurnSeconds": 5
+      },
+      "log": {
+        "steps": 1200,
+        "events": []
+      },
+      "steps": 1200,
+      "verdict": {
+        "won": false,
+        "finalMode": "TIMED_OUT"
+      }
+    }
+  ]
+}

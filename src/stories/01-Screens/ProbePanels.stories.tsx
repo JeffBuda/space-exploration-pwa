@@ -46,7 +46,7 @@ function ReportDemo() {
       systemName="Sol"
       credits={120}
       energy={80}
-      helpText="Star system. Tap a body to orbit and scan it. Open Star Chart to plot a route."
+      nextStrip={{ title: 'Scan Cantor b', detail: 'New: Fe, Ni' }}
       helpAlert={
         dismissed
           ? undefined

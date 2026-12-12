@@ -4,10 +4,23 @@
  * plan's actions (the reducer is pure, so previewing never touches live state).
  */
 import { lookup } from '@/lib/records';
-import { gameReducer } from '@/engine/gameStateMachine';
-import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
+import type {
+  CelestialBody,
+  GameAction,
+  GamePhase,
+  GameState,
+} from '@/engine/gameStateMachine.types';
 import { FEATURE_REGISTRY } from '@/lib/featureFlags';
+import { formatDuration } from '@/lib/game';
 import type { CopilotPlan, CopilotReply } from './copilotTypes';
+import { gameReducer } from '@/game/gameReducer';
+
+/** Screens docked at a spaceport (concourse, market, job board). */
+export const SPACEPORT_PHASES: ReadonlySet<GamePhase> = new Set([
+  'SPACEPORT_WELCOME',
+  'SPACEPORT_MARKET',
+  'SPACEPORT_JOB_BOARD',
+]);
 
 export function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -15,6 +28,17 @@ export function plural(count: number, word: string): string {
 
 export function systemNameOf(state: GameState, systemId: string): string {
   return lookup(state.universeNodes, systemId)?.name ?? systemId;
+}
+
+/** Whole seconds, rounded up so a countdown never reads 0 before it has finished. */
+export function countdownText(seconds: number): string {
+  return formatDuration(Math.ceil(seconds));
+}
+
+/** The body the ship has selected, looked up among the bodies of its current system. */
+export function selectedBodyOf(state: GameState): CelestialBody | undefined {
+  const bodies = lookup(state.universeBodies, state.currentLocationId) ?? [];
+  return bodies.find((body) => body.id === state.selectedBodyId);
 }
 
 /** Player-facing name of the screen the engine is on. */

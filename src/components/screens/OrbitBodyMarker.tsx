@@ -1,16 +1,19 @@
-import type { KeyboardEvent } from 'react';
+import { useId, type KeyboardEvent } from 'react';
 import {
   LABEL_CHAR_WIDTH,
   LABEL_ICON_WIDTH,
   LABEL_LINE_GAP,
   LABEL_NAME_OFFSET,
-  MOON_DOT_RADIUS,
-  PLANET_DOT_RADIUS,
   type OrbitPlacement,
 } from '@/engine/systemOrbitLayout';
+import type { OrbitBodyVisuals } from '@/engine/systemOrbitVisuals';
+import { BodyRings, SurfacePattern } from '@/components/screens/OrbitBodySurface';
 import type { CelestialBody } from '@/lib/game';
 
 const MAX_LABEL_ELEMENTS = 3;
+/** Drawn sphere radii, larger than the layout dot radii the label boxes reserve. */
+const PLANET_VISUAL_RADIUS = 10.5;
+const MOON_VISUAL_RADIUS = 5.5;
 
 /** Compact element line: up to three symbols, then `+N`, or `No hints`. */
 function formatElementLine(body: CelestialBody): string {
@@ -24,9 +27,9 @@ function formatElementLine(body: CelestialBody): string {
   return extra > 0 ? `${shown} +${extra}` : shown;
 }
 
-/** Dot colour: grey until scanned, then primary (safe) or destructive (unsafe). */
-function dotFill(body: CelestialBody): string {
-  if (!body.scanned) return 'hsl(var(--muted-foreground))';
+/** Rim colour: safety is only revealed once scanned; unscanned rims stay neutral. */
+function rimStroke(body: CelestialBody): string {
+  if (!body.scanned) return 'hsl(var(--border))';
   return body.safety === 'unsafe' ? 'hsl(var(--destructive))' : 'hsl(var(--primary))';
 }
 
@@ -45,8 +48,8 @@ function WarningIcon({ x, y }: { x: number; y: number }) {
   );
 }
 
-function BodyLabel({ body, dotRadius }: { body: CelestialBody; dotRadius: number }) {
-  const nameY = dotRadius + LABEL_NAME_OFFSET;
+function BodyLabel({ body, visualRadius }: { body: CelestialBody; visualRadius: number }) {
+  const nameY = visualRadius + LABEL_NAME_OFFSET;
   const nameHalfWidth = (body.name.length * LABEL_CHAR_WIDTH) / 2;
   return (
     <g pointerEvents="none">
@@ -81,12 +84,24 @@ export interface BodyMarkerProps {
   hitSize: number;
   /** Draw a highlight ring: this body's info card is open. */
   selected?: boolean;
+  /** Deterministic surface/ring spec from `getOrbitBodyVisuals`. */
+  visuals: OrbitBodyVisuals;
   onSelect?: (body: CelestialBody) => void;
 }
 
-export function BodyMarker({ body, placement, hitSize, selected, onSelect }: BodyMarkerProps) {
+export function BodyMarker({
+  body,
+  placement,
+  hitSize,
+  selected,
+  visuals,
+  onSelect,
+}: BodyMarkerProps) {
   const isMoon = placement.parentBodyId !== null;
-  const dotRadius = isMoon ? MOON_DOT_RADIUS : PLANET_DOT_RADIUS;
+  const visualRadius = isMoon ? MOON_VISUAL_RADIUS : PLANET_VISUAL_RADIUS;
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const clipId = `orbit-clip-${uid}`;
+  const shadeId = `orbit-shade-${uid}`;
   const select = () => onSelect?.(body);
   const onKeyDown = (e: KeyboardEvent<SVGGElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -114,17 +129,48 @@ export function BodyMarker({ body, placement, hitSize, selected, onSelect }: Bod
         fill="transparent"
         data-testid="orbit-hit"
       />
+      <BodyRings visuals={visuals} radius={visualRadius} front={false} />
       {selected ? (
         <circle
           data-testid="orbit-selection-ring"
-          r={dotRadius + 3.5}
+          r={visualRadius + 4}
           fill="none"
           stroke="hsl(var(--foreground))"
           strokeWidth={1.2}
         />
       ) : null}
-      <circle r={dotRadius} fill={dotFill(body)} />
-      <BodyLabel body={body} dotRadius={dotRadius} />
+      <g
+        data-testid="orbit-sphere"
+        data-scanned={body.scanned}
+        data-ring-count={visuals.ringCount}
+        style={body.scanned ? undefined : { filter: 'saturate(0.15) brightness(0.8)' }}
+      >
+        <defs>
+          <clipPath id={clipId}>
+            <circle r={visualRadius} />
+          </clipPath>
+          <radialGradient id={shadeId} cx="0.35" cy="0.35" r="0.8">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity={0.22} />
+            <stop offset="55%" stopColor="#ffffff" stopOpacity={0} />
+            <stop offset="85%" stopColor="#050814" stopOpacity={0.5} />
+            <stop offset="100%" stopColor="#03050e" stopOpacity={0.8} />
+          </radialGradient>
+        </defs>
+        <g clipPath={`url(#${clipId})`}>
+          <circle r={visualRadius} fill={visuals.palette.base} />
+          <SurfacePattern visuals={visuals} radius={visualRadius} />
+          <circle r={visualRadius} fill={`url(#${shadeId})`} />
+        </g>
+        <circle
+          data-testid="orbit-safety-rim"
+          r={visualRadius - 0.5}
+          fill="none"
+          stroke={rimStroke(body)}
+          strokeWidth={1}
+        />
+      </g>
+      <BodyRings visuals={visuals} radius={visualRadius} front={true} />
+      <BodyLabel body={body} visualRadius={visualRadius} />
     </g>
   );
 }

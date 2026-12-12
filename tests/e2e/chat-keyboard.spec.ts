@@ -8,7 +8,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { pressDrawerTab } from './helpers/drawer';
+import { openComms } from './helpers/drawer';
 import { expectCleanLayout } from './helpers/layoutAudit';
 import { hubSeed } from './helpers/phaseScenarios';
 
@@ -16,7 +16,7 @@ const INPUT_NAME = 'Message to StarBot';
 
 async function openChat(page: Page) {
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-  await pressDrawerTab(page, 'StarBot');
+  await openComms(page, 'StarBot');
   const input = page.getByRole('textbox', { name: INPUT_NAME });
   await expect(input).toBeVisible();
   return input;
@@ -44,6 +44,35 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
     const viewport = await page.locator('meta[name="viewport"]').getAttribute('content');
     expect(viewport).toContain('viewport-fit=cover');
     expect(viewport).not.toMatch(/user-scalable|maximum-scale/);
+  });
+
+  test('the shell is a plain 100dvh column: full height after a type/blur cycle, no size variables', async ({
+    page,
+  }) => {
+    const input = await openChat(page);
+    const probe = () =>
+      page.evaluate(() => ({
+        shellBottom: document.querySelector('main')?.getBoundingClientRect().bottom ?? -1,
+        innerHeight: window.innerHeight,
+        appHeight: document.documentElement.style.getPropertyValue('--app-height'),
+        appOffsetTop: document.documentElement.style.getPropertyValue('--app-offset-top'),
+      }));
+
+    await input.click();
+    await input.fill('status');
+    await input.blur();
+
+    // Dragging the page back into place is the player's fix when iOS leaves the viewport
+    // panned, so the shell must stay plain layout (`h-dvh`): nothing JS-sized to fight it.
+    await expect
+      .poll(async () => {
+        const state = await probe();
+        return Math.abs(state.shellBottom - state.innerHeight);
+      })
+      .toBeLessThanOrEqual(2);
+    const after = await probe();
+    expect(after.appHeight).toBe('');
+    expect(after.appOffsetTop).toBe('');
   });
 
   test('focus, type, blur: layout stays intact and the view returns to origin at scale 1', async ({
@@ -79,6 +108,72 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
     await expect(input).toHaveValue('status');
     await expect(page.getByTestId('chat-tab')).toBeVisible();
     await expectCleanLayout(page, 'StarBot tab after blur / keyboard dismiss');
+  });
+
+  test('keyboard-open flag hides HUD, drawer header/tab bar and the comms toggle', async ({
+    page,
+  }) => {
+    const input = await openChat(page);
+    await expect(page.getByTestId('top-hud-bar')).toBeVisible();
+    await expect(page.getByRole('tablist')).toBeVisible();
+
+    // No soft keyboard exists in Playwright: set the tracker's flag directly.
+    await page.evaluate(() => document.documentElement.setAttribute('data-keyboard-open', 'true'));
+    await expect(page.getByTestId('top-hud-bar')).toHaveCount(0);
+    await expect(page.getByTestId('bottom-drawer-header')).toHaveCount(0);
+    await expect(page.getByRole('tablist')).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: 'StarBot' })).toHaveCount(0);
+    await expect(page.getByTestId('drawer-dock-spacer')).toHaveCount(0);
+    await expect(page.getByTestId('chat-feed')).toBeVisible();
+    await expect(input).toBeVisible();
+    // iOS swallows the first tap on a button while its keyboard is up, so Send/Copy
+    // are hidden then; the keyboard's own Send key submits instead.
+    await expect(page.getByRole('button', { name: 'Send message' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Copy chat log' })).toHaveCount(0);
+    // Hints are for when there is no keyboard to type on: the strip waits until it is gone.
+    await expect(page.locator('[aria-label="Suggested commands"]')).toHaveCount(0);
+
+    await page.evaluate(() => document.documentElement.removeAttribute('data-keyboard-open'));
+    await expect(page.getByTestId('top-hud-bar')).toBeVisible();
+    await expect(page.getByRole('tablist')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible();
+    await expect(page.locator('[aria-label="Suggested commands"]')).toBeVisible();
+  });
+
+  test('suggestion strip: starters, prefix completions, tap keeps focus, 44px chips', async ({
+    page,
+  }) => {
+    const input = await openChat(page);
+    await expect(input).toHaveAttribute('placeholder', 'Type a command… try "help"');
+
+    // Empty draft: one-tap starters in the single row above the input.
+    const chip = page.getByRole('button', { name: 'status' });
+    await expect(chip).toBeVisible();
+    const box = await chip.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    await expectCleanLayout(page, 'suggestion starters');
+
+    // Typing a prefix swaps in completions for the canonical command phrases.
+    await input.click();
+    await input.fill('sel');
+    const completion = page.getByRole('button', { name: 'select <system>' });
+    await expect(completion).toBeVisible();
+    await expect(page.getByRole('button', { name: 'status' })).toHaveCount(0);
+
+    // Tapping a completion inserts it, keeps the keyboard up, selects the placeholder.
+    await completion.click();
+    await expect(input).toHaveValue('select <system>');
+    await expect(input).toBeFocused();
+    const selection = await input.evaluate((el: HTMLInputElement) => ({
+      start: el.selectionStart,
+      end: el.selectionEnd,
+    }));
+    expect(selection).toEqual({ start: 'select '.length, end: 'select <system>'.length });
+
+    // Free text (a system name) matches nothing: the strip hands its height back.
+    await input.fill('select kepler');
+    await expect(page.locator('[aria-label="Suggested commands"]')).toHaveCount(0);
+    await expectCleanLayout(page, 'suggestion strip hidden for free text');
   });
 
   test('the shell never scrolls; only the chat feed does', async ({ page }) => {

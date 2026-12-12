@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatRemainingTime } from './game';
+import { formatClock, formatRemainingTime } from './game';
 
 describe('formatRemainingTime', () => {
   it('renders all four units when none are zero', () => {
@@ -30,5 +30,20 @@ describe('formatRemainingTime', () => {
   it('renders 0 seconds for zero and negative input', () => {
     expect(formatRemainingTime(0)).toBe('0 seconds');
     expect(formatRemainingTime(-15)).toBe('0 seconds');
+  });
+});
+
+describe('formatClock', () => {
+  it.each([
+    [0, '0:00'],
+    [-5, '0:00'],
+    [0.2, '0:01'],
+    [9, '0:09'],
+    [75, '1:15'],
+    [3599, '59:59'],
+    [3600, '1:00:00'],
+    [3725, '1:02:05'],
+  ])('formats %s s as %s', (seconds, text) => {
+    expect(formatClock(seconds)).toBe(text);
   });
 });

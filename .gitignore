@@ -11,5 +11,7 @@ storybook-static/
 coverage/
 .stryker-tmp/
 reports/mutation/
-# Temporary PR screenshots for `gh pr --attach`; never committed
+# Local tool output (verify logs); never committed
 /artifacts/
+# Written by scripts/generate-snapshot.mjs for local reading; never committed
+/docs/CODEBASE_SNAPSHOT.md

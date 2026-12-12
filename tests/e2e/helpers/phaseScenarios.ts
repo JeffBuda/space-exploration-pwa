@@ -3,6 +3,10 @@
  * geometry contracts (browser-controls.spec.ts) and the layout audit
  * (layout-audit.spec.ts) walk exactly the same screens.
  */
+import type { Page } from '@playwright/test';
+import { MINIGAME_DEFS, jammerConfigFor, landerContext } from '../../../src/game/minigameFixtures';
+import { landerCourse } from '../../../src/minigames/mining-probe-lander/def';
+import { FRAME_SOURCE_OVERRIDE } from '../../../src/lib/frameSource';
 import type { GameState } from '../../../src/lib/universe';
 import {
   buildSeedState,
@@ -10,12 +14,87 @@ import {
   getSafeSolBody,
   getSecondNeighborId,
   getUnsafeBody,
+  UAT_SEED,
 } from './universe';
 
 export const N1 = getFirstNeighborId();
 export const N2 = getSecondNeighborId();
 export const UNSAFE = getUnsafeBody();
 export const SAFE = getSafeSolBody();
+
+const JAMMER_KEY = 'e2e::jammer::1';
+
+/** The carrier the seeded Signal Jammer run asks the player to match. */
+const carrierWave = jammerConfigFor(JAMMER_KEY).wave;
+export const JAMMER_CARRIER = {
+  frequencyHz: carrierWave.frequencyTenths / 10,
+  amplitudePercent: carrierWave.amplitudePercent,
+} as const;
+
+/** An active Signal Jammer run; the sim plays in the browser, the key fixes its carrier and d100. */
+export const JAMMER_RUN: GameState['minigames'] = {
+  attempts: {},
+  active: {
+    kind: 'SIGNAL_JAMMER',
+    key: JAMMER_KEY,
+    attempt: 1,
+    traits: MINIGAME_DEFS.SIGNAL_JAMMER.traits,
+  },
+  lastAssist: null,
+};
+
+/** The seeded key of the first landing attempt on the Unsafe body. */
+const LANDER_CONTEXT = landerContext(UNSAFE.body.id, UNSAFE.body);
+export const LANDER_KEY = `e2e::MINING_PROBE_LANDER::${LANDER_CONTEXT}::1`;
+
+/** An active Mining Probe Lander run on the Unsafe body; the key fixes its course and d100. */
+export const LANDER_RUN: GameState['minigames'] = {
+  attempts: {},
+  active: {
+    kind: 'MINING_PROBE_LANDER',
+    key: LANDER_KEY,
+    attempt: 1,
+    context: LANDER_CONTEXT,
+    subject: UNSAFE.body.id,
+    course: landerCourse(UNSAFE.body),
+    traits: MINIGAME_DEFS.MINING_PROBE_LANDER.traits,
+  },
+  lastAssist: null,
+};
+
+/** What the d100 assist rolls for the seeded landing. */
+export const LANDER_ASSIST = MINIGAME_DEFS.MINING_PROBE_LANDER.assistRoll(LANDER_KEY);
+
+/**
+ * Attempt counters that make the next landing on `body` a successful d100 roll, so a spec can
+ * start the lander and take the accessible route down deterministically.
+ */
+export function landingAssistWins(body: Parameters<typeof landerContext>[1] & { id: string }) {
+  const context = landerContext(body.id, body);
+  const counter = `MINING_PROBE_LANDER::${context}`;
+  for (let used = 0; used < 100; used += 1) {
+    const key = `${UAT_SEED}::${counter}::${String(used + 1)}`;
+    if (MINIGAME_DEFS.MINING_PROBE_LANDER.assistRoll(key).succeeded) {
+      return { attempts: { [counter]: used }, active: null, lastAssist: null };
+    }
+  }
+  throw new Error('no winning d100 landing in 100 attempts');
+}
+
+/**
+ * A minigame sim plays in animation-frame time, so a geometry spec that lingers on its screen
+ * would watch the run end. Injecting a frame source that never delivers a frame holds the run at
+ * step 0 while real timers, transitions and the drawer keep working.
+ */
+export async function holdMinigameClock(page: Page, phase: string): Promise<void> {
+  if (!phase.startsWith('MINIGAME')) return;
+  await page.addInitScript((key) => {
+    Reflect.set(window, key, { subscribe: () => () => undefined });
+  }, FRAME_SOURCE_OVERRIDE);
+}
+
+/** What the d100 assist rolls for the seeded run. */
+export const JAMMER_ASSIST = MINIGAME_DEFS.SIGNAL_JAMMER.assistRoll(JAMMER_KEY);
 
 export function baseSeed(overrides: Partial<GameState> = {}): GameState {
   return buildSeedState({
@@ -43,7 +122,7 @@ export function baseSeed(overrides: Partial<GameState> = {}): GameState {
 export const hubSeed = baseSeed({
   gamePhase: 'STAR_SYSTEM_HUB',
   activeRoute: [N1],
-  routeSlots: { 'slot-1': [N2, N1] },
+  routeSlots: { 'saved-course': [N2, N1] },
 });
 
 export interface PhaseScenario {
@@ -72,11 +151,11 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
     dock: true,
   },
   {
-    name: 'PIRATE_ENCOUNTER',
+    name: 'MINIGAME',
     state: {
       ...hubSeed,
-      gamePhase: 'PIRATE_ENCOUNTER',
-      evasionProgress: 90, // near-full so geometry checks outlast the pirates draining it
+      gamePhase: 'MINIGAME',
+      minigames: JAMMER_RUN,
       activeHop: hopN1toN2,
     },
     dock: true,
@@ -88,22 +167,18 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
   },
   {
     name: 'ORBITING_BODY',
-    state: baseSeed({ gamePhase: 'ORBITING_BODY', scanRemainingSeconds: 30, ...bodyFocus }),
+    state: baseSeed({ gamePhase: 'ORBITING_BODY', ...bodyFocus }),
     dock: true,
   },
   {
-    name: 'LANDING_APPROACH',
-    state: baseSeed({ gamePhase: 'LANDING_APPROACH', descentRemainingSeconds: 20, ...bodyFocus }),
-    dock: true,
-  },
-  {
-    name: 'UNSAFE_RECOVERY',
+    name: 'MINIGAME (landing)',
     state: {
       ...hubSeed,
-      gamePhase: 'UNSAFE_RECOVERY',
+      gamePhase: 'MINIGAME',
       currentLocationId: UNSAFE.systemId,
       selectedBodyId: UNSAFE.body.id,
       scannedBodyIds: [UNSAFE.body.id],
+      minigames: LANDER_RUN,
     },
     dock: true,
   },

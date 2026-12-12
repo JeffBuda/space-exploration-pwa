@@ -1,0 +1,146 @@
+/** The words, number formats and gauge copy of the reactor screen. */
+import { MINIGAME } from '@/engine/constants';
+import type { StatusTone } from '@/components/elements/StatusBadge';
+import { REACTOR } from '../constants';
+import { CORE_IGNITION_MAX_STEPS, toPermille } from '../sim';
+import type { CoreIgnitionMode, Gauges, ReactorControlId } from '../types';
+
+export const CONTROL_COPY: Readonly<
+  Record<
+    ReactorControlId,
+    {
+      readonly name: string;
+      readonly chip: string;
+      readonly chipTone: StatusTone;
+      readonly effect: string;
+    }
+  >
+> = {
+  INJECT_FUEL: {
+    name: 'Inject D-T Fuel',
+    chip: '+DENS',
+    chipTone: 'neutral',
+    effect: '+density · −temp · +beta',
+  },
+  PULSE_HEATING: {
+    name: 'Pulse RF Heater',
+    chip: '+TEMP',
+    chipTone: 'caution',
+    effect: '+temp · +beta',
+  },
+  BOOST_MAG_FIELD: {
+    name: 'Boost Mag Field',
+    chip: '+BETA',
+    chipTone: 'action',
+    effect: '−beta · +density · +coil',
+  },
+  BLEED_PLASMA: {
+    name: 'Bleed Plasma',
+    chip: 'VENT',
+    chipTone: 'danger',
+    effect: '−beta · −density · −temp',
+  },
+};
+
+export const ENDED_COPY: Readonly<
+  Record<Exclude<CoreIgnitionMode, 'PLAYING'>, { readonly title: string; readonly detail: string }>
+> = {
+  WON: {
+    title: 'Ignition Achieved — Reactor Stabilized',
+    detail: 'Reactor ignition verified. The host resolves the outcome.',
+  },
+  BREACH: {
+    title: 'Containment Breach — Wall Pressure Limit Reached',
+    detail: 'The core did not hold ignition within limits.',
+  },
+  QUENCH: {
+    title: 'Magnet Quench — Coil Heat Limit Reached',
+    detail: 'The core did not hold ignition within limits.',
+  },
+  TIMED_OUT: {
+    title: 'Window Expired — Ignition Target Not Reached',
+    detail: 'The core did not hold ignition within limits.',
+  },
+};
+
+export type GaugeRule =
+  | { readonly kind: 'band'; readonly min: number; readonly max: number }
+  | { readonly kind: 'limit'; readonly caution: number; readonly danger: number };
+
+export interface GaugeSpec {
+  readonly key: keyof Gauges;
+  readonly name: string;
+  readonly limit: string;
+  readonly rule: GaugeRule;
+}
+
+const FULL_PERCENT = REACTOR.PERMILLE_MAX / 10;
+
+/**
+ * Where a limit gauge turns caution or danger in color only. The sim owns the real limits (a
+ * breach or a quench at 100%); these thresholds just warn before them.
+ */
+const WARNING = {
+  wallPressure: { caution: REACTOR.PRESSURE_PENALTY.FROM / 10, danger: 90 },
+  coilHeat: { caution: 70, danger: 90 },
+} as const;
+
+/** A permille band as a percent range, for example 60–85. */
+export function bandLabel(range: { readonly MIN: number; readonly MAX: number }): string {
+  return `${range.MIN / 10}–${range.MAX / 10}%`;
+}
+
+export const GAUGE_SPECS: readonly GaugeSpec[] = [
+  {
+    key: 'plasmaTemp',
+    name: 'Plasma temp',
+    limit: `OPT ${bandLabel(REACTOR.TEMP_BAND)}`,
+    rule: {
+      kind: 'band',
+      min: REACTOR.TEMP_BAND.MIN / 10,
+      max: REACTOR.TEMP_BAND.MAX / 10,
+    },
+  },
+  {
+    key: 'fuelDensity',
+    name: 'Fuel density',
+    limit: `OPT ${bandLabel(REACTOR.DENSITY_BAND)}`,
+    rule: {
+      kind: 'band',
+      min: REACTOR.DENSITY_BAND.MIN / 10,
+      max: REACTOR.DENSITY_BAND.MAX / 10,
+    },
+  },
+  {
+    key: 'wallPressure',
+    name: 'Wall pressure',
+    limit: `BREACH ${FULL_PERCENT}%`,
+    rule: { kind: 'limit', ...WARNING.wallPressure },
+  },
+  {
+    key: 'coilHeat',
+    name: 'Coil thermal',
+    limit: `QUENCH ${FULL_PERCENT}%`,
+    rule: { kind: 'limit', ...WARNING.coilHeat },
+  },
+];
+
+/** Q from hundredths, for example 180 reads as Q 1.80. */
+export function formatQ(hundredths: number): string {
+  return `Q ${(hundredths / 100).toFixed(2)}`;
+}
+
+/** Steps as seconds, one decimal place, for example 300 reads as 5.0s. */
+export function formatSeconds(steps: number): string {
+  return `${(steps / MINIGAME.STEPS_PER_SECOND).toFixed(1)}s`;
+}
+
+/** The window still open, counted down from the sim's fixed length. */
+export function formatRemaining(step: number): string {
+  return formatSeconds(Math.max(0, CORE_IGNITION_MAX_STEPS - step));
+}
+
+/** A gauge's reading as a whole percent of its range. */
+export function gaugePercent(units: number): number {
+  return Math.min(100, Math.max(0, Math.round(toPermille(units) / 10)));
+}

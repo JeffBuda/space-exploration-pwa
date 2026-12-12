@@ -42,6 +42,15 @@ async function seedIndexedDbInPage(payload: {
   });
 }
 
+function isMinigameRun(state: unknown): boolean {
+  return (
+    typeof state === 'object' &&
+    state !== null &&
+    'gamePhase' in state &&
+    state.gamePhase === 'MINIGAME'
+  );
+}
+
 /** Same-origin stub page: gives us the app's IndexedDB origin without mounting the app. */
 const SEED_STUB_PATH = '/__seed-stub__';
 
@@ -65,4 +74,8 @@ export async function seedGameRun(page: Page, options: SeedGameRunOptions): Prom
   await page.unroute(`**${SEED_STUB_PATH}`);
   await page.goto('/');
   await page.waitForLoadState('domcontentloaded');
+  if (isMinigameRun(options.state)) {
+    // A game's code loads on first use, and its dock is the last piece to appear.
+    await page.getByRole('button', { name: /Roll d100 instead/ }).waitFor();
+  }
 }

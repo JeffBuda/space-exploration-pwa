@@ -53,9 +53,18 @@ describe('GameTab', () => {
     expect(screen.getByRole('button', { name: 'Import Save' })).toBeDisabled();
   });
 
+  it('Import Save disabled does not fire onTriggerClick', async () => {
+    const onTriggerClick = vi.fn();
+    render(<GameTab onTriggerClick={onTriggerClick} />);
+    expect(screen.getByRole('button', { name: 'Import Save' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Import Save' }));
+    expect(onTriggerClick).not.toHaveBeenCalled();
+  });
+
   it('Import Save opens the file chooser and passes the chosen file contents on', async () => {
     const onImportSave = vi.fn();
     const { container } = render(<GameTab onImportSave={onImportSave} />);
+    // FileInput renders a hidden input with aria-hidden="true"
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     const clickSpy = vi.spyOn(input, 'click');
     await userEvent.click(screen.getByRole('button', { name: 'Import Save' }));
@@ -79,7 +88,7 @@ describe('GameTab', () => {
     expect(await screen.findByText('Invalid save file')).toBeInTheDocument();
   });
 
-  it('renders the Show Help Bar toggle when enabled by feature flag', () => {
+  it('renders the Show Next Step toggle when enabled by feature flag', () => {
     render(
       <GameTab
         onExportSave={vi.fn()}
@@ -89,11 +98,11 @@ describe('GameTab', () => {
         onToggleShowHelpBar={vi.fn()}
       />
     );
-    const toggle = screen.getByRole('switch', { name: 'Show Help Bar' });
+    const toggle = screen.getByRole('switch', { name: 'Show Next Step' });
     expect(toggle).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('Show Help Bar toggle fires onToggleShowHelpBar', async () => {
+  it('Show Next Step toggle fires onToggleShowHelpBar', async () => {
     const onToggle = vi.fn();
     render(
       <GameTab
@@ -104,13 +113,13 @@ describe('GameTab', () => {
         onToggleShowHelpBar={onToggle}
       />
     );
-    const toggle = screen.getByRole('switch', { name: 'Show Help Bar' });
+    const toggle = screen.getByRole('switch', { name: 'Show Next Step' });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     await userEvent.click(toggle);
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
-  it('Show Help Bar toggle is hidden when feature flag is disabled', () => {
+  it('Show Next Step toggle is hidden when feature flag is disabled', () => {
     // The control ID is 'game.show-help-bar' which is verified, so it should show
     // This test documents the current behavior
     render(
@@ -122,6 +131,6 @@ describe('GameTab', () => {
         onToggleShowHelpBar={vi.fn()}
       />
     );
-    expect(screen.getByRole('switch', { name: 'Show Help Bar' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Show Next Step' })).toBeInTheDocument();
   });
 });

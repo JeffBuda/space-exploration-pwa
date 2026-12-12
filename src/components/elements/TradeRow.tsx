@@ -2,7 +2,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge, type StatusTone } from '@/components/elements/StatusBadge';
 import { lookup } from '@/lib/records';
 
-/** Badge tone per rarity (or category) label; unknown labels fall back to `inactive`. */
+/** Badge tone per rarity (or category) label; unknown labels fall back to `neutral`. */
 const RARITY_TONES: Readonly<Record<string, StatusTone>> = {
   common: 'neutral',
   uncommon: 'neutral',
@@ -19,102 +19,113 @@ export interface TradeRowProps {
   abbreviation: string;
   /** Rarity (or category) label shown as a badge. */
   rarity: string;
+  /** Units currently held on the ship. */
+  owned: number;
   /** Port bid (what the port pays you); `null` when the port does not buy this. */
   bid: number | null;
   /** Port ask (what the port charges you). */
   ask: number;
-  /** Units currently held on the ship. */
-  owned: number;
-  /** Units one Buy / Sell tap trades; shown on the buttons. */
-  buyQuantity: number;
-  sellQuantity: number;
-  canBuy: boolean;
-  canSell: boolean;
-  onBuy: () => void;
-  onSell: () => void;
+  /** Ask relative to the element's baseline, as a rounded %; omitted for probes. */
+  askVsAveragePct?: number | null;
+  /** The ask is in the cheap half of its range: tints the vs-average chip. */
+  cheap?: boolean;
+  /** Buying this would add a new element to the Codex. */
+  isNew?: boolean;
+  /** An accepted contract still needs this element. */
+  neededForContract?: boolean;
+  /** Opens the trade sheet for this row. */
+  onSelect: () => void;
 }
 
-function RowIdentity({
+function signedPercent(pct: number): string {
+  return `${pct > 0 ? '+' : ''}${pct}%`;
+}
+
+function RowTitle({
   name,
-  abbreviation,
-  rarity,
   owned,
-}: Pick<TradeRowProps, 'name' | 'abbreviation' | 'rarity' | 'owned'>) {
+  rarity,
+  isNew,
+  neededForContract,
+  askVsAveragePct,
+  cheap,
+}: Pick<
+  TradeRowProps,
+  'name' | 'owned' | 'rarity' | 'isNew' | 'neededForContract' | 'askVsAveragePct' | 'cheap'
+>) {
   return (
-    <div className="flex min-w-0 basis-full items-center gap-2 sm:flex-1 sm:basis-40">
-      <StatusBadge tone="neutral" compact className="w-10 shrink-0 justify-center">
-        {abbreviation}
-      </StatusBadge>
-      <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-foreground">{name}</p>
-        <p className="text-label text-muted-foreground">Held {owned}</p>
-      </div>
-      <StatusBadge tone={lookup(RARITY_TONES, rarity) ?? 'neutral'} compact className="capitalize">
-        {rarity}
-      </StatusBadge>
-    </div>
+    <span className="flex min-w-0 flex-col items-start gap-0.5">
+      <span className="flex flex-wrap items-center gap-1.5">
+        <span className="truncate text-sm font-semibold text-foreground">{name}</span>
+        {isNew ? (
+          <StatusBadge tone="success" compact>
+            ★ New
+          </StatusBadge>
+        ) : null}
+        {neededForContract ? (
+          <StatusBadge tone="action" compact>
+            Contract
+          </StatusBadge>
+        ) : null}
+      </span>
+      <span className="flex flex-wrap items-center gap-x-1.5 text-label text-muted-foreground">
+        <span className="capitalize">
+          Held {owned} · {rarity}
+        </span>
+        {typeof askVsAveragePct === 'number' ? (
+          <span className={cheap ? 'font-semibold text-success' : undefined}>
+            {signedPercent(askVsAveragePct)} vs avg
+          </span>
+        ) : null}
+      </span>
+    </span>
   );
 }
 
 function RowQuotes({ bid, ask }: Pick<TradeRowProps, 'bid' | 'ask'>) {
   return (
-    <div className="flex items-center gap-1">
-      <StatusBadge tone="neutral" compact>
-        Bid {bid === null ? '—' : `${bid} CR`}
-      </StatusBadge>
-      <StatusBadge tone="neutral" compact>
-        Ask {ask} CR
-      </StatusBadge>
-    </div>
-  );
-}
-
-function tradeLabel(verb: string, quantity: number): string {
-  return quantity > 0 ? `${verb} ${quantity}` : verb;
-}
-
-function RowActions(props: TradeRowProps) {
-  const { name, bid, ask, buyQuantity, sellQuantity, canBuy, canSell, onBuy, onSell } = props;
-  return (
-    <div className="flex items-center gap-1">
-      <ActionButton
-        variant="secondary"
-        size="sm"
-        disabled={!canBuy}
-        aria-label={`Buy ${buyQuantity} ${name} @ ${ask} CR`}
-        onClick={onBuy}
-      >
-        {tradeLabel('Buy', buyQuantity)}
-      </ActionButton>
-      <ActionButton
-        variant="secondary"
-        size="sm"
-        disabled={!canSell}
-        aria-label={`Sell ${sellQuantity} ${name} @ ${bid ?? 0} CR`}
-        onClick={onSell}
-      >
-        {tradeLabel('Sell', sellQuantity)}
-      </ActionButton>
-    </div>
+    <span className="flex shrink-0 flex-col items-end gap-0.5 text-label">
+      <span className="font-semibold text-foreground">Ask {ask} CR</span>
+      <span className="text-muted-foreground">Bid {bid === null ? '—' : `${bid} CR`}</span>
+    </span>
   );
 }
 
 /**
- * TradeRow — the standard buy/sell line of a market list: abbreviation, name, rarity,
- * bid, ask, then Buy and Sell, all in one row (the quotes and buttons drop under the name on
- * phones).
+ * TradeRow — one market line, a single tap target (>= 56 px tall): rarity-labelled symbol tile,
+ * name, held count, ★ New / Contract flags, and the ask, bid and price-vs-average on the right.
+ * Tapping it opens the trade sheet; the row itself never trades.
  */
 export function TradeRow(props: TradeRowProps) {
+  const { name, abbreviation, rarity, owned, bid, ask, onSelect } = props;
   return (
-    <div
-      data-testid={`trade-row-${props.abbreviation}`}
-      className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border bg-muted/30 p-2"
+    <ActionButton
+      variant="outline"
+      data-row
+      data-testid={`trade-row-${abbreviation}`}
+      aria-label={`Trade ${name}, ${rarity}, held ${owned}, ask ${ask} CR`}
+      onClick={onSelect}
+      className="h-auto min-h-14 w-full justify-between gap-3 px-3 py-2 text-left whitespace-normal lg:max-w-none"
     >
-      <RowIdentity {...props} />
-      <div className="flex w-full items-center justify-between gap-2 sm:w-auto">
-        <RowQuotes bid={props.bid} ask={props.ask} />
-        <RowActions {...props} />
-      </div>
-    </div>
+      <span className="flex min-w-0 items-center gap-2">
+        <StatusBadge
+          tone={lookup(RARITY_TONES, rarity) ?? 'neutral'}
+          compact
+          className="w-12 shrink-0 justify-center"
+        >
+          {abbreviation}
+        </StatusBadge>
+        <RowTitle
+          name={name}
+          owned={owned}
+          rarity={rarity}
+          isNew={props.isNew}
+          neededForContract={props.neededForContract}
+          askVsAveragePct={props.askVsAveragePct}
+          cheap={props.cheap}
+        />
+      </span>
+      <RowQuotes bid={bid} ask={ask} />
+    </ActionButton>
   );
 }

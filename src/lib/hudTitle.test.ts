@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatHudEnergy, resolveHudRegenLabel, resolveHudTitle } from './hudTitle';
+import { formatHudEnergy, resolveHudTitle } from './hudTitle';
 
 describe('formatHudEnergy', () => {
   it.each([
@@ -18,8 +18,8 @@ describe('formatHudEnergy', () => {
   });
 });
 
-describe('resolveHudTitle / resolveHudRegenLabel', () => {
-  it('titles a transit hop and labels regen', () => {
+describe('resolveHudTitle', () => {
+  it('titles a transit hop', () => {
     expect(
       resolveHudTitle({
         gamePhase: 'IN_TRANSIT',
@@ -28,9 +28,6 @@ describe('resolveHudTitle / resolveHudRegenLabel', () => {
         hopToName: 'Proxima',
       })
     ).toBe('Traveling Sol → Proxima');
-    expect(resolveHudRegenLabel('IN_TRANSIT')).toBe('+1.0 EN/m');
-    expect(resolveHudRegenLabel('LANDED_MINING')).toBe('0 EN/m (Mining)');
-    expect(resolveHudRegenLabel('STAR_SYSTEM_HUB')).toBeUndefined();
   });
 
   it('names the body when orbiting or mining it', () => {
@@ -49,8 +46,6 @@ describe('resolveHudTitle / resolveHudRegenLabel', () => {
 describe('HUD titles never truncate', () => {
   const PHASES = [
     'STAR_SYSTEM_HUB',
-    'LANDING_APPROACH',
-    'UNSAFE_RECOVERY',
     'SPACEPORT_JOB_BOARD',
     'CODEX_VICTORY',
     'INSTALL_GATE',
@@ -59,7 +54,7 @@ describe('HUD titles never truncate', () => {
     'ORBITING_BODY',
     'LANDED_MINING',
     'IN_TRANSIT',
-    'PIRATE_ENCOUNTER',
+    'MINIGAME',
     'PIRATE_LOSS',
   ];
 
@@ -76,7 +71,10 @@ describe('HUD titles never truncate', () => {
 
   it('keeps the destination out of the pirate titles and says Spaceport once', () => {
     const ctx = { locationName: 'Sol', hopToName: 'Proxima Centauri' };
-    expect(resolveHudTitle({ ...ctx, gamePhase: 'PIRATE_ENCOUNTER' })).toBe('Pirate Ambush');
+    expect(resolveHudTitle({ ...ctx, gamePhase: 'MINIGAME', minigameTitle: 'Pirate Ambush' })).toBe(
+      'Pirate Ambush'
+    );
+    expect(resolveHudTitle({ ...ctx, gamePhase: 'MINIGAME' })).toBe('Minigame');
     expect(resolveHudTitle({ ...ctx, gamePhase: 'PIRATE_LOSS' })).toBe('Cargo Lost');
     expect(resolveHudTitle({ ...ctx, gamePhase: 'SPACEPORT_MARKET' })).toBe('In Spaceport Sol');
   });

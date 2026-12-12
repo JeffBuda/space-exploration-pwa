@@ -1,0 +1,217 @@
+/**
+ * Whole-line commands for the Ship Co-Pilot: short, common words ("time", "route", "clear",
+ * "ls cargo") that are a command only when they are the entire line. They never reach the verb
+ * list or the intent classifier, so a word such as "time" or "route" cannot change how any other
+ * sentence is read ("advance time", "route to Kepler" and "is there a route?" stay as they were).
+ *
+ * Each entry gives its phrases as typed. A phrase is compared after lower-casing and dropping
+ * apostrophes, punctuation and the words in `DROPPED_WORDS`, so "What's the time?" and "whats
+ * time" are the same phrase.
+ *
+ * An entry either names a new command (`command`) or rewrites the line to the phrase that an
+ * existing command already answers to (`rewrite`), so "list cargo" is exactly "cargo".
+ */
+import type { IntentDefinition, SemanticIntentId } from './copilotIntentCatalogContracts';
+import type { CopilotCommand } from './copilotTypes';
+
+/** Words that never change which command a whole line names. */
+const DROPPED_WORDS: ReadonlySet<string> = new Set([
+  'the',
+  'my',
+  'our',
+  'a',
+  'an',
+  'please',
+  'pls',
+]);
+
+interface ExactEntryBase {
+  readonly inputs: readonly string[];
+}
+
+/** A command that only a whole-line phrase reaches. It is also an `exactOnly` catalog intent. */
+export interface ExactCommand extends ExactEntryBase {
+  readonly id: SemanticIntentId;
+  readonly command: CopilotCommand;
+  /** False when the command changes something, so a question or a negation must never run it. */
+  readonly readOnly: boolean;
+}
+
+/** A phrase that stands for another line, which the normal pipeline then reads. */
+export interface ExactRewrite extends ExactEntryBase {
+  readonly id: string;
+  readonly rewrite: string;
+}
+
+export type ExactMatch =
+  | { readonly kind: 'command'; readonly command: CopilotCommand }
+  | { readonly kind: 'rewrite'; readonly text: string };
+
+/** What `list` can name, in the order the bare `list` reply shows them. */
+export const LIST_TOPICS: readonly string[] = [
+  'commands',
+  'route',
+  'systems',
+  'moons',
+  'cargo',
+  'contracts',
+  'energy',
+  'credits',
+  'goals',
+  'codex',
+  'mine',
+  'probes',
+];
+
+export const EXACT_COMMANDS: readonly ExactCommand[] = [
+  {
+    id: 'clear_chat',
+    command: { kind: 'clear_chat' },
+    readOnly: false,
+    inputs: ['clear', 'clear chat', 'clear screen', 'clear history', 'cls'],
+  },
+  {
+    id: 'check_time',
+    command: { kind: 'time' },
+    readOnly: true,
+    inputs: [
+      'time',
+      'time now',
+      'clock',
+      'current time',
+      'what time is it',
+      "what's the time",
+      'what is the time',
+    ],
+  },
+  {
+    id: 'check_date',
+    command: { kind: 'date' },
+    readOnly: true,
+    inputs: [
+      'date',
+      'today',
+      'current date',
+      "today's date",
+      "what's the date",
+      'what is the date',
+      'what day is it',
+    ],
+  },
+  {
+    id: 'chart_nearby',
+    command: { kind: 'chart' },
+    readOnly: true,
+    inputs: ['chart', 'list chart', 'ls chart', 'nearby', 'nearby systems', 'list nearby'],
+  },
+  {
+    id: 'list_systems',
+    command: { kind: 'systems' },
+    readOnly: true,
+    inputs: ['systems', 'list systems', 'ls systems', 'known systems', 'all systems'],
+  },
+  {
+    id: 'list_route',
+    command: { kind: 'route_list' },
+    readOnly: true,
+    inputs: ['route', 'routes', 'list route', 'ls route', 'show route', 'current route'],
+  },
+  {
+    id: 'check_credits',
+    command: { kind: 'credits' },
+    readOnly: true,
+    inputs: [
+      'credits',
+      'list credits',
+      'ls credits',
+      'balance',
+      'how many credits',
+      'how many credits do i have',
+    ],
+  },
+  {
+    id: 'list_moons',
+    command: { kind: 'local_moons' },
+    readOnly: true,
+    inputs: ['moons', 'list moons', 'ls moons'],
+  },
+  {
+    id: 'list_menu',
+    command: { kind: 'list_menu' },
+    readOnly: true,
+    inputs: ['list', 'ls'],
+  },
+];
+
+export const EXACT_REWRITES: readonly ExactRewrite[] = [
+  {
+    id: 'list_commands',
+    rewrite: 'help',
+    inputs: ['command list', 'commands list', 'list commands', 'ls commands'],
+  },
+  {
+    id: 'list_cargo',
+    rewrite: 'cargo',
+    inputs: ['list cargo', 'ls cargo', 'list card', 'ls card'],
+  },
+  { id: 'list_energy', rewrite: 'energy', inputs: ['list energy', 'ls energy'] },
+  { id: 'list_goals', rewrite: 'goals', inputs: ['list goals', 'ls goals'] },
+  { id: 'list_codex', rewrite: 'codex', inputs: ['list codex', 'ls codex'] },
+  {
+    id: 'list_probes',
+    rewrite: 'probes',
+    inputs: ['list probes', 'list probe', 'ls probes', 'ls probe'],
+  },
+  {
+    id: 'list_mine',
+    rewrite: 'what can i mine here',
+    inputs: ['list mine', 'ls mine'],
+  },
+  {
+    id: 'list_bodies',
+    rewrite: 'list planets',
+    inputs: ['list bodies', 'ls bodies', 'ls planets'],
+  },
+  { id: 'list_contracts', rewrite: 'list contracts', inputs: ['list contracts', 'ls contracts'] },
+];
+
+/** A phrase in its comparable form: lower case, no apostrophes or punctuation, no dropped words. */
+export function exactKey(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[’'`]/g, '')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word !== '' && !DROPPED_WORDS.has(word))
+    .join(' ');
+}
+
+function indexInputs<T extends ExactEntryBase>(
+  entries: readonly T[],
+  match: (entry: T) => ExactMatch
+): ReadonlyMap<string, ExactMatch> {
+  return new Map(
+    entries.flatMap((entry) =>
+      entry.inputs.map((input): [string, ExactMatch] => [exactKey(input), match(entry)])
+    )
+  );
+}
+
+const MATCHES: ReadonlyMap<string, ExactMatch> = new Map([
+  ...indexInputs(EXACT_COMMANDS, (entry) => ({ kind: 'command', command: entry.command })),
+  ...indexInputs(EXACT_REWRITES, (entry) => ({ kind: 'rewrite', text: entry.rewrite })),
+]);
+
+/** The command or rewrite a whole clause names, or `null` when it is anything else. */
+export function matchExactCommand(clause: string): ExactMatch | null {
+  return MATCHES.get(exactKey(clause)) ?? null;
+}
+
+/** The catalog intents of the whole-line commands. `exactOnly` keeps them out of the classifier. */
+export const EXACT_INTENTS: readonly IntentDefinition[] = EXACT_COMMANDS.map((entry) => ({
+  id: entry.id,
+  examples: entry.inputs,
+  aliases: [],
+  readOnly: entry.readOnly,
+  commandKind: entry.command.kind,
+  exactOnly: true,
+}));

@@ -1,10 +1,11 @@
-import { ActionButton } from './ActionButton';
+import { ActionButton, type ActionButtonProps } from './ActionButton';
+import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
-
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
+import { useRef, type InputHTMLAttributes } from 'react';
 
 export interface ToggleSwitchProps {
   checked: boolean;
@@ -105,6 +106,11 @@ export interface SearchFieldProps {
   inputClassName?: string;
   /** Fired when the input loses focus (e.g. the iOS keyboard is dismissed). */
   onBlur?: () => void;
+  /** Extra native-input attributes (soft-keyboard hints like `enterKeyHint="send"`). */
+  inputProps?: Omit<
+    InputHTMLAttributes<HTMLInputElement>,
+    'value' | 'onChange' | 'type' | 'placeholder' | 'disabled' | 'aria-label' | 'className'
+  >;
 }
 
 /** Text/search field with optional clear button. */
@@ -119,6 +125,7 @@ export function SearchField({
   type = 'search',
   inputClassName,
   onBlur,
+  inputProps,
 }: SearchFieldProps) {
   return (
     <div className={cn('relative flex items-center gap-2', className)}>
@@ -127,6 +134,7 @@ export function SearchField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
+        {...inputProps}
         placeholder={placeholder}
         disabled={disabled}
         aria-label={ariaLabel}
@@ -143,6 +151,110 @@ export function SearchField({
           <X className="h-4 w-4" />
         </ActionButton>
       ) : null}
+    </div>
+  );
+}
+
+export interface TextAreaProps {
+  value: string;
+  /** Accessible name when there is no visible label. */
+  ariaLabel?: string;
+  readOnly?: boolean;
+  rows?: number;
+  className?: string;
+  /** Extra classes merged onto the `<textarea>` itself. */
+  textareaClassName?: string;
+}
+
+/** Multi-line text area; with `readOnly`, a selectable readout (e.g. a copy fallback). */
+export function TextArea({
+  value,
+  ariaLabel,
+  readOnly = false,
+  rows = 6,
+  className,
+  textareaClassName,
+}: TextAreaProps) {
+  return (
+    <Textarea
+      value={value}
+      readOnly={readOnly}
+      rows={rows}
+      aria-label={ariaLabel}
+      className={cn('text-base xl:text-sm', className, textareaClassName)}
+    />
+  );
+}
+
+export interface FileInputProps {
+  /** Called with the selected File when the user picks one. */
+  onChange: (file: File) => void;
+  /** Accept attribute for the file input (e.g. '.json', 'application/json'). */
+  accept?: string;
+  /** Disable the trigger button and file selection. */
+  disabled?: boolean;
+  /** Label for the trigger ActionButton. */
+  triggerLabel?: string;
+  /** Variant for the trigger ActionButton. */
+  triggerVariant?: ActionButtonProps['variant'];
+  /** Fired when the trigger button is clicked (before file dialog opens). */
+  onTriggerClick?: () => void;
+  /** Extra classes for the trigger ActionButton. */
+  triggerClassName?: string;
+}
+
+/**
+ * FileInput — elemental file picker that composes an ActionButton trigger
+ * with a hidden native file input. Clicking the button opens the file dialog;
+ * on selection, onChange receives the File and the input value is reset so
+ * re-selecting the same file again fires onChange.
+ */
+export function FileInput({
+  onChange,
+  accept,
+  disabled = false,
+  triggerLabel = 'Choose File',
+  triggerVariant = 'outline',
+  onTriggerClick,
+  triggerClassName,
+}: FileInputProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const handleTriggerClick = (): void => {
+    onTriggerClick?.();
+    if (!disabled) {
+      inputRef.current?.click();
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
+    const file = e.target.files?.[0];
+    if (file) {
+      onChange(file);
+      // Reset so selecting the same file again fires onChange
+      e.currentTarget.value = '';
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-2">
+      <ActionButton
+        variant={triggerVariant}
+        onClick={handleTriggerClick}
+        disabled={disabled}
+        className={cn('min-h-[44px]', triggerClassName)}
+      >
+        {triggerLabel}
+      </ActionButton>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        hidden
+        onChange={handleFileChange}
+        disabled={disabled}
+        aria-hidden="true"
+      />
     </div>
   );
 }

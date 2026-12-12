@@ -5,6 +5,7 @@ import { DesktopDeck } from './DesktopDeck';
 import { DockedConsoleTabs } from './DockedConsoleTabs';
 import { DEFAULT_DESKTOP_PREFS } from '@/lib/desktopPrefs';
 import type { DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
+import { ActionButton } from '@/components/elements/ActionButton';
 
 function makeDesktop(over: Partial<DesktopPrefsApi> = {}): DesktopPrefsApi {
   return {
@@ -23,8 +24,8 @@ function renderDeck() {
     <DesktopDeck
       desktop={makeDesktop()}
       mapPane={<div data-testid="map">map</div>}
-      helpText="help"
-      actionDock={<button type="button">Dock</button>}
+      nextStrip={{ title: 'Scan Cantor b', detail: 'New: Fe' }}
+      actionDock={<ActionButton>Dock</ActionButton>}
       console={<div data-testid="console">console</div>}
     >
       <p>active screen</p>
@@ -40,6 +41,14 @@ describe('DesktopDeck', () => {
     expect(pane).toHaveTextContent('active screen');
     expect(pane).toContainElement(screen.getByTestId('screen-action-dock'));
     expect(pane).toContainElement(screen.getByTestId('console'));
+  });
+
+  it('makes the active screen a keyboard-focusable named region, not a nested main', () => {
+    renderDeck();
+    const region = screen.getByRole('region', { name: 'Active screen' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(screen.queryByRole('main')).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
   });
 
   it('omits the action dock when none is given', () => {

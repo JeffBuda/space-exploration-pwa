@@ -1,8 +1,9 @@
-import { gameReducer } from '@/engine/gameStateMachine';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { computeRouteSummary, findShortestPath } from '@/engine/routeEngine';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
+import { gameReducer } from '@/game/gameReducer';
+import { winAmbush } from '@/test/pirateHelpers';
 
 /**
  * Pure scenario builders for the Star Map stories. Every state is produced by the
@@ -12,7 +13,7 @@ import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
 
 /** Apply `actions` to `state` in order. */
 export const run = (state: GameState, ...actions: readonly GameAction[]): GameState =>
-  actions.reduce(gameReducer, state);
+  actions.reduce((next, action) => gameReducer(next, action), state);
 
 /**
  * Plot a multi-hop route to `targetId` the way a player would: one tap per hop
@@ -29,7 +30,10 @@ export function plotPathTo(state: GameState, targetId: string): GameState {
 
 /** Plot `nodeId`, engage the first leg, and complete the hop instantly. */
 export function hopTo(state: GameState, nodeId: string): GameState {
-  const planned = planEditModeTap(state, nodeId).actions.reduce(gameReducer, state);
+  const planned = planEditModeTap(state, nodeId).actions.reduce(
+    (next, action) => gameReducer(next, action),
+    state
+  );
   const { nodes, edges } = buildKnownMapView(planned);
   const leg = computeRouteSummary(
     nodes,
@@ -39,14 +43,20 @@ export function hopTo(state: GameState, nodeId: string): GameState {
     planned.currentEnergy
   ).legs[0];
   if (!leg) return state;
-  return run(
+  const tick: GameAction = {
+    type: 'TICK',
+    payload: { deltaMs: 0, deltaSeconds: leg.durationSeconds + 1 },
+  };
+  const underway = run(
     planned,
     {
       type: 'ENGAGE_WARP',
       payload: { firstLegEnergyCost: leg.energyCost, firstLegSeconds: leg.durationSeconds },
     },
-    { type: 'TICK', payload: { deltaMs: 0, deltaSeconds: leg.durationSeconds + 1 } }
+    tick
   );
+  // A pirated lane ambushes first: evade, then finish the hop.
+  return underway.gamePhase === 'MINIGAME' ? run(winAmbush(underway), tick) : underway;
 }
 
 const distanceFromSol = (state: GameState, id: string): number => {

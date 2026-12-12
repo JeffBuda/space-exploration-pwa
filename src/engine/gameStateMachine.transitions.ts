@@ -2,23 +2,28 @@
  * Handler functions for install-gate, hub, market, transit, and pirate phases.
  * Each handler is pure and copy-on-write.
  */
+import { getPortMarket } from '@/lib/market';
 import { lookup, omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
-import { GAME_CONSTANTS, PIRATE_EVASION, TOTAL_CODEX_ELEMENTS } from './constants';
+import { canEngageWarp } from './actionRules';
+import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
 import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed } from './universeGenerator';
 import { getKnownUniverseSubgraph } from './starMapDiscovery';
 import { isValidAnchoredRoute } from './routeEngine';
 import { bumpMilestone, INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { advanceMiningTime } from './mining';
+import { acknowledgeDiscovery, recordDiscovery } from './discovery';
 import { countDown } from './clock';
 import { isAmbushPending } from './pirates';
+import type { EngineEnv } from './engineEnv';
+import { INITIAL_DEBUG } from './gameStateMachine.minigameDebug';
+import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
 import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import {
   applyTick,
   handleTriggerPirateAmbush,
   resolveHasSpaceport,
-  touchdown,
 } from './gameStateMachine.transit';
 import {
   advanceProbesBySeconds,
@@ -55,6 +60,8 @@ export function resetNewRun(state: GameState): GameState {
     revealedNodeIds: universe.revealedNodeIds,
     scannedSystemIds: universe.scannedSystemIds,
     probeChartedEdgeIds: [],
+    knownPirateEdgeIds: [],
+    knownClearEdgeIds: [],
     probes: DEFAULT_PROBE_INVENTORY,
     activeProbes: [],
     latestRetiredProbeNotice: null,
@@ -62,6 +69,7 @@ export function resetNewRun(state: GameState): GameState {
     currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
     cargo: {},
     discoveredElementIds: [],
+    lastDiscovery: null,
     endlessMode: false,
     activeRoute: [],
     activeHop: null,
@@ -78,9 +86,8 @@ export function resetNewRun(state: GameState): GameState {
     milestones: INITIAL_MILESTONE_COUNTERS,
     unlockedAchievementIds: [],
     gamePhase: 'SPACEPORT_WELCOME',
-    descentRemainingSeconds: 0,
-    scanRemainingSeconds: 0,
-    evasionProgress: 0,
+    minigames: INITIAL_MINIGAMES,
+    debug: INITIAL_DEBUG,
     miningProgressSeconds: 0,
   };
 }
@@ -113,6 +120,7 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
       currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
       cargo: {},
       discoveredElementIds: [],
+      lastDiscovery: null,
       endlessMode: false,
       scannedBodyIds: [],
       routeSlots: {},
@@ -134,16 +142,8 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
 
 export function handleSelectBody(state: GameState, action: GameAction): GameState {
   const { bodyId } = (action as { payload: { bodyId: string } }).payload;
-  return {
-    ...state,
-    selectedBodyId: bodyId,
-    gamePhase: 'ORBITING_BODY',
-    // Start the orbital scan timer for a body that has not been scanned yet;
-    // without it the scan never runs and the player is stuck pre-scan.
-    scanRemainingSeconds: state.scannedBodyIds.includes(bodyId)
-      ? 0
-      : GAME_CONSTANTS.BODY_SCAN_DURATION_SECONDS,
-  };
+  // Orbiting only brings the scan offer into view; START_OR_ADVANCE_SCAN accepts it.
+  return { ...state, selectedBodyId: bodyId, gamePhase: 'ORBITING_BODY' };
 }
 
 export function handleEnterSpaceport(state: GameState, action: GameAction): GameState {
@@ -157,8 +157,7 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
   const { firstLegEnergyCost, firstLegSeconds } = (
     action as { payload: { firstLegEnergyCost: number; firstLegSeconds: number } }
   ).payload;
-  if (state.gamePhase !== 'STAR_SYSTEM_HUB' && state.gamePhase !== 'SPACEPORT_WELCOME')
-    return state;
+  if (!canEngageWarp(state.gamePhase)) return state;
   if (state.activeRoute.length === 0) return state;
   if (!(firstLegEnergyCost > 0)) return state;
   if (state.currentEnergy < firstLegEnergyCost) return state;
@@ -174,9 +173,12 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
     state.probeChartedEdgeIds
   );
   if (!isValidAnchoredRoute(state.currentLocationId, state.activeRoute, knownEdges)) return state;
+  // Departure moves the first stop out of the saved course into the in-flight leg:
+  // the destination is then fixed, and the saved course is the stops after it.
   return {
     ...state,
     currentEnergy: state.currentEnergy - firstLegEnergyCost,
+    activeRoute: state.activeRoute.slice(1),
     activeHop: {
       fromNodeId: state.currentLocationId,
       toNodeId,
@@ -204,6 +206,18 @@ export function handleLeaveMarket(state: GameState): GameState {
 
 // ── Spaceport market ─────────────────────────────────────────────────────────
 
+/** The port's real price for a trade, or undefined when the port does not quote this element. */
+function quotedTradePrice(
+  state: GameState,
+  direction: 'BUY' | 'SELL',
+  symbol: string,
+  atomicNumber: number
+): number | undefined {
+  const quote = lookup(getPortMarket(state.currentLocationId).prices, symbol);
+  if (quote?.atomicNumber !== atomicNumber) return undefined;
+  return direction === 'BUY' ? quote.ask : quote.bid;
+}
+
 export function handleExecuteTrade(state: GameState, action: GameAction): GameState {
   const { direction, symbol, quantity, price, atomicNumber } = (
     action as {
@@ -217,9 +231,9 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
     }
   ).payload;
   if (!Number.isFinite(quantity) || quantity <= 0) return state;
-  // Negative or non-finite prices would mint credits on BUY / drain them below
-  // zero on SELL; reject them outright so credits stay non-negative integers.
-  if (!Number.isFinite(price) || price < 0) return state;
+  // The engine prices the trade itself: the caller's price must equal the port quote,
+  // so a tampered price (including 0, negative or NaN) can never mint or drain credits.
+  if (price !== quotedTradePrice(state, direction, symbol, atomicNumber)) return state;
 
   const total = Math.floor(price * quantity);
   let next: GameState = { ...state };
@@ -239,12 +253,10 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
   }
 
   // Log discovery on buy; promote to victory when the codex completes.
-  if (direction === 'BUY' && !next.discoveredElementIds.includes(atomicNumber)) {
-    next.discoveredElementIds = [...next.discoveredElementIds, atomicNumber];
-  }
+  if (direction === 'BUY') next = recordDiscovery(next, symbol, atomicNumber, 'MARKET');
   next = { ...next, milestones: bumpMilestone(next.milestones, 'tradesCompletedCount') };
   if (!next.endlessMode && next.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
-    return { ...next, gamePhase: 'CODEX_VICTORY' };
+    return { ...next, lastDiscovery: null, gamePhase: 'CODEX_VICTORY' };
   }
   return next;
 }
@@ -252,9 +264,6 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
 // ── Centralized tick handler ──────────────────────────────────────────────────
 // Handles all time-based progression across phases:
 // - IN_TRANSIT: warp hop countdown, ambush trigger check
-// - ORBITING_BODY: scan countdown
-// - LANDING_APPROACH: descent countdown
-// - PIRATE_ENCOUNTER: ambush evasion tug-of-war (pirate pressure drains the meter)
 // - All phases: passive solar energy regeneration
 
 function applySolarRegen(state: GameState, deltaSeconds: number): GameState {
@@ -267,54 +276,22 @@ function applySolarRegen(state: GameState, deltaSeconds: number): GameState {
   };
 }
 
-function tickTransit(state: GameState, deltaSeconds: number, explicit?: boolean): GameState {
+function tickTransit(
+  env: EngineEnv,
+  state: GameState,
+  deltaSeconds: number,
+  explicit?: boolean
+): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
   // A pirated lane ambushes before any of this tick's travel time is applied.
-  if (isAmbushPending(state)) return handleTriggerPirateAmbush(state);
+  if (isAmbushPending(state)) return handleTriggerPirateAmbush(env, state);
   const remaining = countDown(hop.remainingSeconds, deltaSeconds);
   const elapsed = Math.min(deltaSeconds, hop.remainingSeconds);
   return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit), elapsed);
 }
 
-function tickOrbitingBody(state: GameState, deltaSeconds: number): GameState {
-  if (state.scanRemainingSeconds <= 0) return state;
-  const remaining = countDown(state.scanRemainingSeconds, deltaSeconds);
-  let next = { ...state, scanRemainingSeconds: remaining };
-  if (remaining <= 0) {
-    const bodyId = next.selectedBodyId;
-    if (bodyId && !next.scannedBodyIds.includes(bodyId)) {
-      next = { ...next, scannedBodyIds: [...next.scannedBodyIds, bodyId] };
-    }
-  }
-  return next;
-}
-
-function tickLandingApproach(state: GameState, deltaSeconds: number): GameState {
-  if (state.descentRemainingSeconds <= 0) return state;
-  const remaining = countDown(state.descentRemainingSeconds, deltaSeconds);
-  let next = { ...state, descentRemainingSeconds: remaining };
-  if (remaining <= 0) {
-    const bodyId = next.selectedBodyId;
-    const safety = bodyId
-      ? (lookup(next.universeBodies, next.currentLocationId)?.find((b) => b.id === bodyId)
-          ?.safety ?? 'Safe')
-      : 'Safe';
-    next = touchdown(next, safety === 'Safe');
-  }
-  return next;
-}
-
-function tickPirateEncounter(state: GameState, deltaSeconds: number): GameState {
-  const progress = countDown(
-    state.evasionProgress,
-    PIRATE_EVASION.PRESSURE_PER_SECOND * deltaSeconds
-  );
-  if (progress > 0) return { ...state, evasionProgress: progress };
-  return { ...state, evasionProgress: 0, gamePhase: 'PIRATE_LOSS' };
-}
-
-export function handleTick(state: GameState, action: GameAction): GameState {
+export function handleTick(env: EngineEnv, state: GameState, action: GameAction): GameState {
   const { deltaSeconds, destinationHasSpaceport } = (
     action as {
       payload: { deltaMs: number; deltaSeconds: number; destinationHasSpaceport?: boolean };
@@ -327,25 +304,17 @@ export function handleTick(state: GameState, action: GameAction): GameState {
   // Phase-specific tick handling
   switch (next.gamePhase) {
     case 'IN_TRANSIT':
-      next = tickTransit(next, deltaSeconds, destinationHasSpaceport);
-      break;
-    case 'ORBITING_BODY':
-      next = tickOrbitingBody(next, deltaSeconds);
-      break;
-    case 'LANDING_APPROACH':
-      next = tickLandingApproach(next, deltaSeconds);
-      break;
-    case 'PIRATE_ENCOUNTER':
-      next = tickPirateEncounter(next, deltaSeconds);
+      next = tickTransit(env, next, deltaSeconds, destinationHasSpaceport);
       break;
     case 'LANDED_MINING':
       next = advanceMiningTime(next, deltaSeconds);
       break;
+    case 'ORBITING_BODY':
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
     case 'SPACEPORT_JOB_BOARD':
-    case 'UNSAFE_RECOVERY':
+    case 'MINIGAME':
     case 'PIRATE_LOSS':
     case 'CODEX_VICTORY':
     case 'INSTALL_GATE':
@@ -370,4 +339,8 @@ export function handleLaunchProbe(state: GameState, action: GameAction): GameSta
 
 export function handleDismissProbeNotice(state: GameState): GameState {
   return dismissProbeNotice(state);
+}
+
+export function handleAckDiscovery(state: GameState): GameState {
+  return acknowledgeDiscovery(state);
 }

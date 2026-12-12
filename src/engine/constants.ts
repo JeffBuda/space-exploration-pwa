@@ -6,6 +6,9 @@
  * dependencies so it can be used by pure logic tests as well.
  */
 
+/** The only route slot the engine keeps: Set course and StarBot save/load all use it. */
+export const SAVED_COURSE_SLOT_ID = 'saved-course';
+
 export const GAME_CONSTANTS = {
   // ── Economy / energy ──────────────────────────────────────────────────
   ENERGY_PER_LY: 1,
@@ -14,10 +17,6 @@ export const GAME_CONSTANTS = {
   INITIAL_CREDITS: 100,
   INITIAL_ENERGY: 100,
   MAX_ENERGY: 100,
-
-  // ── Orbital body scan ────────────────────────────────────────────────
-  /** Seconds to scan a celestial body from orbit (before time-skip taps). */
-  BODY_SCAN_DURATION_SECONDS: 30,
 
   // ── Frontier charting ────────────────────────────────────────────────
   FRONTIER_SCAN_ENERGY_COST: 5,
@@ -41,28 +40,21 @@ export const GAME_CONSTANTS = {
   FIT_VIEWPORT_PADDING_PX: 32,
 } as const;
 
-/**
- * Pirate ambush tug-of-war. The evasion meter runs 0–100 and starts mid-way; pirates
- * drain it every second, each Evasive Maneuvers tap refills it. Reach 0 and the pirates
- * win (cargo loss), reach 100 and the ship breaks free.
- */
-export const PIRATE_EVASION = {
-  START: 50,
-  /** Meter points the pirates take back per second. */
-  PRESSURE_PER_SECOND: 5,
-  /** Meter points one tap adds before the combo bonus. */
-  TAP_GAIN: 5,
-  /** Extra tap gain per combo tier, as a fraction of TAP_GAIN. */
-  COMBO_BONUS_PER_TIER: 0.1,
-  /** Combo tiers that still add to the bonus (so a tap is worth at most 2× TAP_GAIN). */
-  MAX_COMBO_TIER: 10,
+/** Fixed-step rate and log limits shared by every arcade minigame sim and its replay. */
+export const MINIGAME = {
+  STEPS_PER_SECOND: 60,
+  MAX_LOG_EVENTS: 2048,
+  MAX_INPUT_VALUES: 4,
+  /** A finger cannot log faster than this; the contract's worst-case stream uses it. */
+  MAX_INPUTS_PER_SECOND: 15,
+  /** Attempt counters a save keeps (one per lane or body played); the least recently played are dropped first. */
+  MAX_ATTEMPT_COUNTERS: 256,
 } as const;
 
-/** Milliseconds between `TICK` actions: idle screens, timed progress bars, the pirate reflex phase. */
+/** Milliseconds between `TICK` actions: idle screens and timed progress bars. */
 export const TICK_CADENCE_MS = {
   IDLE: 1000,
   TIMED: 250,
-  REFLEX: 100,
 } as const;
 
 /** Energy drained (clamped at 0) when pirates breach an empty cargo hold. */

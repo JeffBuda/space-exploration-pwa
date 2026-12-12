@@ -28,7 +28,6 @@ function withHiddenSystem(overrides: Partial<GameState> = {}): GameState {
     safety: 'Safe',
     resourceHints: ['Fe'],
     minableElements: ['Fe'],
-    landingDuration: 20,
   };
   return buildCopilotState({
     universeNodes: {
@@ -111,7 +110,8 @@ describe('fog of war: unrevealed names never leak', () => {
       EMPTY_COPILOT_SESSION,
       'select hawking',
       withHiddenSystem(),
-      NOW
+      NOW,
+      () => 0
     );
     expect(step.session.pending).toBeNull();
     expect(step.actions).toEqual([]);
@@ -141,15 +141,36 @@ describe('typo auto-correction on revealed names', () => {
     expect(parse('orbit luna').note).toBeNull();
   });
 
-  it('the chat shows the note under the proposal', () => {
+  it('the chat shows the note with the result', () => {
     const step = submitCopilotInput(
       EMPTY_COPILOT_SESSION,
       'select keplr-186',
       buildCopilotState(),
-      NOW
+      NOW,
+      () => 0
     );
-    expect(step.session.messages[1].text).toBe(
-      'I understood: **Plot route to Kepler-186 — 1 hop, 3 EN**. Proceed?\nI took “keplr-186” to mean Kepler-186.'
+    expect(step.session.messages[1].text).toMatch(
+      /^I took “keplr-186” to mean Kepler-186\.\nRoute plotted to Kepler-186\./
     );
+  });
+});
+
+describe('the new error paths name nothing unrevealed', () => {
+  it('a too-short prefix offers only a revealed system', () => {
+    const proposal = parse('select Ha', withHiddenSystem());
+    expect(proposal.rejection).not.toContain('Hawking');
+    expect(proposal.options.map((option) => option.id)).toEqual([]);
+  });
+
+  it('a choice between targets never names a hidden system the player did not type', () => {
+    const proposal = parse('go to Tesla or Kepler-186', withHiddenSystem());
+    expect(proposal.command).toBeNull();
+    expect(proposal.rejection).not.toContain('Hawking');
+  });
+
+  it('a refused file save names no hidden system', () => {
+    const proposal = parse('save my game', withHiddenSystem());
+    expect(proposal.command).toBeNull();
+    expect(proposal.rejection).not.toContain('Hawking');
   });
 });

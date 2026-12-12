@@ -2,30 +2,44 @@ import { useCallback, useState } from 'react';
 import { RouteTab } from '@/components/drawer/RouteTab';
 import { RouteActionDock } from '@/components/drawer/RouteActionDock';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
-import { buildRouteHops, getStarName } from '@/lib/starmap';
+import {
+  buildSummary,
+  resolveStarNode,
+  resolveNavConfig,
+  type NavTabConfig,
+  type NavTabConfigProps,
+} from './navTabModel';
 import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
+import type { MapNodeTag } from '@/lib/mapNodeTags';
+import type { LaneIntelView, MapLens } from '@/lib/mapLens';
+import type { RouteSheetView } from '@/lib/routeSheetView';
+import { RoutePeek } from '@/components/map/RoutePeek';
 import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
 import type {
   ActiveTransitVisual,
   StarNode,
-  RouteEdge,
   RouteSummary,
   MapInteractionMode,
 } from '@/engine/mapTypes';
 
-interface NavTabProps {
-  nodes?: Record<string, StarNode>;
-  edges?: RouteEdge[];
-  currentLocationId?: string;
-  activeRoute?: string[];
-  currentEnergy?: number;
-  maxEnergy?: number;
+interface NavTabProps extends NavTabConfigProps {
+  /** Lanes the player knows are pirated; drawn red-dashed on the map. */
+  piratedEdgeIds?: readonly string[];
+  /** Per-star map tags (★ Codex target, PORT, unscanned). */
+  nodeTags?: Readonly<Record<string, MapNodeTag>>;
+  /** Per-lane intel for the Risk lens, by edge id. */
+  laneIntel?: Readonly<Record<string, LaneIntelView>>;
+  /** The planned route's peek sheet content, or null when nothing is planned. */
+  routeSheet?: RouteSheetView | null;
   summary?: RouteSummary;
   routeError?: string | null;
   onEditModeNodeTap?: (nodeId: string) => void;
+  onSaveCourse?: () => void;
   onClearRoute?: () => void;
   onRemoveStopAtIndex?: (idx: number) => void;
   onEngageWarp?: () => void;
+  /** Defaults to true; false hides Begin Transit. */
+  warpAvailable?: boolean;
   /** False when the current system has not been scanned yet (shows the Scan System CTA). */
   isCurrentSystemScanned?: boolean;
   onScanSystem?: () => void;
@@ -34,52 +48,6 @@ interface NavTabProps {
   probeMarkers?: readonly ProbeMarkerView[];
   /** Ship mid-lane (IN_TRANSIT / PIRATE_ENCOUNTER), or null/omitted when parked. */
   activeTransit?: ActiveTransitVisual | null;
-}
-
-interface NavTabConfig {
-  nodes: Record<string, StarNode>;
-  edges: RouteEdge[];
-  currentLocationId: string;
-  activeRoute: string[];
-  currentEnergy: number;
-  maxEnergy: number;
-}
-
-function resolveNavConfig(props: NavTabProps): NavTabConfig {
-  const currentLocationId = props.currentLocationId ?? 'sol';
-  return {
-    nodes: props.nodes ?? {},
-    edges: props.edges ?? [],
-    currentLocationId,
-    activeRoute: props.activeRoute ?? [],
-    currentEnergy: props.currentEnergy ?? 100,
-    maxEnergy: props.maxEnergy ?? 100,
-  };
-}
-
-function buildSummary(route: string[], currentEnergy: number): RouteSummary {
-  const hops = buildRouteHops(route);
-  const legs = hops.map((h, i) => ({
-    legIndex: i,
-    fromNodeId: h.fromId,
-    toNodeId: h.toId,
-    toNodeName: getStarName(h.toId),
-    distanceLY: h.distanceLY,
-    energyCost: h.energyCost,
-    durationSeconds: h.travelSeconds,
-  }));
-  const totalEnergyCost = hops.reduce((s, h) => s + h.energyCost, 0);
-  const totalDurationSeconds = hops.reduce((s, h) => s + h.travelSeconds, 0);
-  const totalDistanceLY = hops.reduce((s, h) => s + h.distanceLY, 0);
-  const canAfford = totalEnergyCost <= currentEnergy;
-  return {
-    legs,
-    totalDistanceLY,
-    totalEnergyCost,
-    totalDurationSeconds,
-    canAfford,
-    energyShortfall: Math.max(0, totalEnergyCost - currentEnergy),
-  };
 }
 
 function RouteErrorBanner({ children }: { children: React.ReactNode }) {
@@ -93,27 +61,11 @@ function RouteErrorBanner({ children }: { children: React.ReactNode }) {
   );
 }
 
-function resolveCurrentNode(nodes: Record<string, StarNode>, currentLocationId: string): StarNode {
-  return (
-    nodes[currentLocationId] ?? {
-      id: currentLocationId,
-      name: getStarName(currentLocationId),
-      x: 0,
-      y: 0,
-      isDiscovered: true,
-      hasSpaceport: false,
-      isFrontier: false,
-      safety: 'Safe',
-      bodyCount: 0,
-      resourceHints: [],
-    }
-  );
-}
-
 interface NavScrollAreaProps {
   config: NavTabConfig;
   summary: RouteSummary;
-  currentNode: StarNode;
+  anchorNode: StarNode;
+  anchorIsDestination: boolean;
   routeError?: string | null;
   isCurrentSystemScanned?: boolean;
   onEditModeNodeTap?: (nodeId: string) => void;
@@ -121,13 +73,20 @@ interface NavScrollAreaProps {
   probeLaunch?: ProbeLaunchView;
   probeMarkers?: readonly ProbeMarkerView[];
   activeTransit?: ActiveTransitVisual | null;
+  piratedEdgeIds?: readonly string[];
+  nodeTags?: Readonly<Record<string, MapNodeTag>>;
+  laneIntel?: Readonly<Record<string, LaneIntelView>>;
+  routeSheet?: RouteSheetView | null;
+  onEngageWarp?: () => void;
+  onClearRoute?: () => void;
 }
 
 /** Scrollable upper region of the Nav tab: star map canvas, then the route planner. */
 function NavScrollArea({
   config,
   summary,
-  currentNode,
+  anchorNode,
+  anchorIsDestination,
   routeError,
   isCurrentSystemScanned,
   onEditModeNodeTap,
@@ -135,8 +94,15 @@ function NavScrollArea({
   probeLaunch,
   probeMarkers,
   activeTransit,
+  piratedEdgeIds,
+  nodeTags,
+  laneIntel,
+  routeSheet,
+  onEngageWarp,
+  onClearRoute,
 }: NavScrollAreaProps) {
   const [mode, setMode] = useState<MapInteractionMode>('edit_route');
+  const [lens, setLens] = useState<MapLens>('route');
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const handleEditTap = useCallback((id: string) => onEditModeNodeTap?.(id), [onEditModeNodeTap]);
   return (
@@ -145,11 +111,17 @@ function NavScrollArea({
       className="min-h-0 flex-1 overflow-y-auto overscroll-contain xl:flex xl:flex-col"
     >
       {/* Desktop: the map absorbs all spare height; the route strip below keeps its natural size. */}
-      <div className="h-[42vh] min-h-[300px] shrink-0 border-b border-border xl:h-auto xl:min-h-[180px] xl:flex-1">
+      <div className="h-[55dvh] min-h-[300px] shrink-0 border-b border-border xl:h-auto xl:min-h-[180px] xl:flex-1">
         <StarMapCanvas
           nodes={config.nodes}
           edges={config.edges}
+          piratedEdgeIds={piratedEdgeIds}
+          nodeTags={nodeTags}
+          lens={lens}
+          onLensChange={setLens}
+          laneIntel={laneIntel}
           currentLocationId={config.currentLocationId}
+          routeAnchorId={config.routeAnchorId}
           activeRoute={config.activeRoute}
           mode={mode}
           inspectedNodeId={inspectedId}
@@ -160,9 +132,17 @@ function NavScrollArea({
           onInfoModeNodeTap={setInspectedId}
         />
       </div>
+      {routeSheet ? (
+        <RoutePeek
+          view={routeSheet}
+          onEngageWarp={() => onEngageWarp?.()}
+          onClearRoute={() => onClearRoute?.()}
+        />
+      ) : null}
       {routeError ? <RouteErrorBanner>{routeError}</RouteErrorBanner> : null}
       <RouteTab
-        currentNode={currentNode}
+        anchorNode={anchorNode}
+        anchorIsDestination={anchorIsDestination}
         summary={summary}
         currentEnergy={config.currentEnergy}
         mode={mode}
@@ -189,10 +169,11 @@ function NavScrollArea({
  * callbacks wired to gameReducer by the shell (App.tsx).
  */
 export function NavTab(props: NavTabProps) {
-  const { summary: summaryProp, onClearRoute, onEngageWarp, onScanSystem } = props;
+  const { summary: summaryProp, onSaveCourse, onClearRoute, onEngageWarp, onScanSystem } = props;
   const config = resolveNavConfig(props);
   const summary = summaryProp ?? buildSummary(config.activeRoute, config.currentEnergy);
-  const currentNode = resolveCurrentNode(config.nodes, config.currentLocationId);
+  const anchorNode = resolveStarNode(config.nodes, config.routeAnchorId);
+  const anchorIsDestination = config.routeAnchorId !== config.currentLocationId;
   const needsScan = Boolean(onScanSystem) && props.isCurrentSystemScanned === false;
 
   return (
@@ -200,9 +181,16 @@ export function NavTab(props: NavTabProps) {
       <NavScrollArea
         config={config}
         summary={summary}
-        currentNode={currentNode}
+        anchorNode={anchorNode}
+        anchorIsDestination={anchorIsDestination}
         routeError={props.routeError}
         isCurrentSystemScanned={props.isCurrentSystemScanned}
+        piratedEdgeIds={props.piratedEdgeIds}
+        nodeTags={props.nodeTags}
+        laneIntel={props.laneIntel}
+        routeSheet={props.routeSheet}
+        onEngageWarp={onEngageWarp}
+        onClearRoute={onClearRoute}
         onEditModeNodeTap={props.onEditModeNodeTap}
         onRemoveStopAtIndex={props.onRemoveStopAtIndex}
         probeLaunch={props.probeLaunch}
@@ -213,8 +201,11 @@ export function NavTab(props: NavTabProps) {
         summary={summary}
         currentEnergy={config.currentEnergy}
         maxEnergy={config.maxEnergy}
+        hasCourse={config.activeRoute.length > 0}
+        warpAvailable={props.warpAvailable !== false}
         needsScan={needsScan}
         onScanSystem={onScanSystem}
+        onSaveCourse={() => onSaveCourse?.()}
         onClearRoute={() => onClearRoute?.()}
         onEngageWarp={() => onEngageWarp?.()}
       />

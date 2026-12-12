@@ -36,7 +36,6 @@ function body(id: string, name: string, kind: 'planet' | 'moon', extra = {}): Ce
     safety: 'Safe',
     resourceHints: ['Fe'],
     minableElements: ['Fe', 'C'],
-    landingDuration: 20,
     ...extra,
   };
 }

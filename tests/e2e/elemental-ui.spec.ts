@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { settleLayout } from './helpers/settle';
 
 const STORYBOOK_URL = `http://localhost:${process.env.STORYBOOK_PORT ?? '6006'}`;
 const ELEMENTAL_PREFIXES = ['00-elemental-ui', '00-elemental-compositions'];
@@ -28,7 +29,7 @@ async function openStory(page: Page, storyId: string): Promise<void> {
 
   await page.goto(`${STORYBOOK_URL}/iframe.html?id=${storyId}&viewMode=story`);
   await page.locator('#storybook-root').waitFor({ state: 'visible' });
-  await page.waitForTimeout(300);
+  await settleLayout(page);
 
   expect(consoleErrors, `console errors in ${storyId}`).toEqual([]);
   expect(pageErrors, `page JS errors in ${storyId}`).toEqual([]);
@@ -137,7 +138,7 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
       const incrementBtn = page.locator('text=+').first();
       await expect(incrementBtn).toBeVisible();
       await incrementBtn.click();
-      await page.waitForTimeout(300);
+      await settleLayout(page);
     });
 
     test('ProgressMeter renders value labels', async ({ page }) => {

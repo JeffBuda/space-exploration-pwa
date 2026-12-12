@@ -3,7 +3,7 @@
  * mutation in the generator or selector throws.
  */
 import { describe, expect, it } from 'vitest';
-import { createInitialGameState, gameReducer, type GameState } from './gameStateMachine';
+import { createInitialGameState, type GameState } from './gameStateMachine';
 import type { ContractListing } from './gameStateMachine.types';
 import {
   contractTitle,
@@ -18,8 +18,9 @@ import { getDirectNeighborIds } from './starMapDiscovery';
 import { findShortestPath } from './routeEngine';
 import { getElementBySymbol } from '@/lib/game';
 import { deepFreeze } from '@/test/deepFreeze';
+import { gameReducer } from '@/game/gameReducer';
 
-const SEED = 'job-board-seed';
+const SEED = '89';
 const WORLD = createInitialGameState(SEED);
 const allIds = Object.keys(WORLD.universeNodes);
 
@@ -102,14 +103,63 @@ describe('generatePortContractCatalog', () => {
     expect(new Set(sol.map((c) => c.id)).size).toBe(20);
   });
 
-  it('guarantees >= 3 local contracts aimed at 1-hop direct neighbors, at every port', () => {
+  it('guarantees >= 3 local contracts aimed at 1-hop neighbor Starports, wherever one exists', () => {
+    let portsWithNeighborPort = 0;
     for (const id of portIds(WORLD)) {
-      const neighbors = getDirectNeighborIds(id, WORLD.universeEdges);
+      const neighborPorts = getDirectNeighborIds(id, WORLD.universeEdges).filter(
+        (n) => WORLD.universeNodes[n].hasSpaceport
+      );
+      if (neighborPorts.length === 0) continue;
+      portsWithNeighborPort += 1;
       const direct = generatePortContractCatalog(WORLD, id).filter(
-        (c) => c.hopCount === 1 && neighbors.includes(c.destinationSystemId)
+        (c) => c.hopCount === 1 && neighborPorts.includes(c.destinationSystemId)
       );
       expect(direct.length, `${id} direct-neighbor contracts`).toBeGreaterThanOrEqual(3);
     }
+    expect(portsWithNeighborPort).toBeGreaterThan(0);
+  });
+
+  it('starts and ends every contract at a Starport, across many seeds', () => {
+    for (const seed of [SEED, 'job-board-seed', 'sol-prime-001', '53', '136', '2', '361']) {
+      const world = createInitialGameState(seed);
+      for (const id of portIds(world)) {
+        for (const c of generatePortContractCatalog(world, id)) {
+          expect(world.universeNodes[c.originSystemId].hasSpaceport, `${seed} ${c.id} origin`).toBe(
+            true
+          );
+          expect(
+            world.universeNodes[c.destinationSystemId].hasSpaceport,
+            `${seed} ${c.id} destination`
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('refills tiers that hold no Starport so every port with a peer still offers 20', () => {
+    for (const seed of ['53', '2', '187', '272', 'sol-prime-001']) {
+      const world = createInitialGameState(seed);
+      for (const id of portIds(world)) {
+        const catalog = generatePortContractCatalog(world, id);
+        expect(catalog, `${seed} ${id}`).toHaveLength(20);
+        expect(new Set(catalog.map((c) => c.id)).size).toBe(20);
+      }
+    }
+  });
+
+  it('offers nothing when the origin is the only Starport in the sector', () => {
+    const seeded = createInitialGameState('136');
+    const world = {
+      ...seeded,
+      universeNodes: Object.fromEntries(
+        Object.values(seeded.universeNodes).map((node) => [
+          node.id,
+          node.id === 'sol' ? node : { ...node, hasSpaceport: false },
+        ])
+      ),
+    };
+    expect(portIds(world)).toEqual(['sol']);
+    expect(generatePortContractCatalog(world, 'sol')).toEqual([]);
   });
 
   it('ties distance tier to hop count and never targets the origin', () => {

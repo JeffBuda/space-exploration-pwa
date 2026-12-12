@@ -1,12 +1,15 @@
 import { lookup } from '@/lib/records';
-import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
+import type { GameState } from '@/engine/gameStateMachine.types';
+import { traitsOf } from '@/engine/phaseTraits';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
+import { timeToFullEnergySeconds } from '@/engine/energy';
 import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 
 /** Slice of game state the HUD stat chips read. */
 export type HudStatsState = Pick<
   GameState,
   | 'gamePhase'
+  | 'minigames'
   | 'activeRoute'
   | 'routeLegsDone'
   | 'activeHop'
@@ -18,6 +21,8 @@ export type HudStatsState = Pick<
   | 'miningProgressSeconds'
   | 'discoveredElementIds'
   | 'probes'
+  | 'currentEnergy'
+  | 'maxEnergy'
 >;
 
 /** Where the plotted route ends: "Sol · 3 stops to Kepler". */
@@ -38,10 +43,12 @@ export interface HudMining {
 
 /** Read-only counters shown beside Credits / Energy in the Top HUD. */
 export interface HudStats {
+  /** Energy capacity, for the "58/100" readout. */
+  readonly maxEnergy: number;
+  /** Whole game seconds until energy is full; 0 when it already is. */
+  readonly timeToFullSeconds: number;
   /** Contracts currently held (Job Board slots in use). */
   readonly contractCount: number;
-  /** Distinct element symbols with at least one unit in the hold. */
-  readonly cargoElementCount: number;
   /** 1-based leg of the plotted route being flown / flown next; absent with no route underway. */
   readonly routeLeg?: { readonly current: number; readonly total: number };
   /** Planet or moon the ship is orbiting, landing on or mining; absent in open system space. */
@@ -56,18 +63,13 @@ export interface HudStats {
   readonly probes?: { readonly recon: number; readonly survey: number };
 }
 
-const BODY_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
-  'ORBITING_BODY',
-  'LANDING_APPROACH',
-  'LANDED_MINING',
-  'UNSAFE_RECOVERY',
-]);
-
 function resolveRouteLeg(state: HudStatsState): HudStats['routeLeg'] {
   const done = state.routeLegsDone ?? 0;
-  const underway = state.activeHop !== null || done > 0;
-  if (!underway || state.activeRoute.length === 0) return undefined;
-  return { current: done + 1, total: done + state.activeRoute.length };
+  const inFlight = state.activeHop === null ? 0 : 1;
+  const legs = inFlight + state.activeRoute.length;
+  const underway = inFlight === 1 || done > 0;
+  if (!underway || legs === 0) return undefined;
+  return { current: done + 1, total: done + legs };
 }
 
 function systemName(state: HudStatsState, systemId: string): string {
@@ -75,11 +77,12 @@ function systemName(state: HudStatsState, systemId: string): string {
 }
 
 function resolveRouteSynopsis(state: HudStatsState): HudStats['routeSynopsis'] {
-  const destinationId = state.activeRoute.at(-1);
+  const inFlightId = state.activeHop?.toNodeId;
+  const destinationId = state.activeRoute.at(-1) ?? inFlightId;
   if (destinationId === undefined) return undefined;
   return {
     fromName: systemName(state, state.currentLocationId),
-    stops: state.activeRoute.length,
+    stops: state.activeRoute.length + (inFlightId === undefined ? 0 : 1),
     destinationName: systemName(state, destinationId),
   };
 }
@@ -102,10 +105,11 @@ function resolveMining(state: HudStatsState): HudStats['mining'] {
  */
 export function resolveHudStats(state: HudStatsState, bodyName?: string): HudStats {
   return {
+    maxEnergy: state.maxEnergy,
+    timeToFullSeconds: Math.ceil(timeToFullEnergySeconds(state)),
     contractCount: state.activeContracts.length,
-    cargoElementCount: Object.values(state.cargo).filter((units) => units > 0).length,
     routeLeg: resolveRouteLeg(state),
-    bodyName: BODY_PHASES.has(state.gamePhase) ? bodyName : undefined,
+    bodyName: traitsOf(state).onBody ? bodyName : undefined,
     routeSynopsis: resolveRouteSynopsis(state),
     mining: resolveMining(state),
     codex: { discovered: state.discoveredElementIds.length, total: TOTAL_CODEX_ELEMENTS },

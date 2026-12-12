@@ -32,6 +32,30 @@ describe('countSuppressions', () => {
   });
 });
 
+const NEWLINE = String.fromCharCode(10);
+
+describe('structure counters', () => {
+  it('counts one Set<GamePhase> literal per line, including ReadonlySet', () => {
+    const source = [
+      'const a: ReadonlySet<GamePhase> = new Set([]);',
+      'const b = new Set<GamePhase>([]);',
+      'const c = new Set<string>([]);',
+    ].join(NEWLINE);
+    expect(countSuppressions(source).phaseSetLiteral).toBe(2);
+  });
+
+  it('counts minigame kind string literals outside their homes', () => {
+    const source = [
+      "begin(state, 'SIGNAL_JAMMER');",
+      'const k = `MINING_PROBE_LANDER`;',
+      "const s = 'SIGNAL_JAMMERS';",
+    ].join(NEWLINE);
+    expect(countSuppressions(source, 'src/engine/x.ts').minigameKindLiteral).toBe(2);
+    expect(countSuppressions(source, 'src/minigames/a/def.ts').minigameKindLiteral).toBe(0);
+    expect(countSuppressions(source, 'src/minigames/index.ts').minigameKindLiteral).toBe(0);
+  });
+});
+
 describe('totalSuppressions', () => {
   it('adds the counts of all files', () => {
     const files = { 'a.ts': 'x as A;', 'b.ts': 'y as B; z as C;' };
@@ -40,7 +64,14 @@ describe('totalSuppressions', () => {
 });
 
 describe('compareToBaseline', () => {
-  const baseline = { eslintDisable: 2, tsSuppression: 0, typeAssertion: 5, nonNullAssertion: 1 };
+  const baseline = {
+    eslintDisable: 2,
+    tsSuppression: 0,
+    typeAssertion: 5,
+    nonNullAssertion: 1,
+    phaseSetLiteral: 7,
+    minigameKindLiteral: 20,
+  };
 
   it('passes when nothing rose', () => {
     expect(compareToBaseline({ ...baseline, typeAssertion: 4 }, baseline)).toEqual([]);

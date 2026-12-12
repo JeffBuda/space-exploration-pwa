@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialGameState, gameReducer, type GameState } from '@/engine/gameStateMachine';
+import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
 import { miningCycleSeconds } from '@/engine/mining';
 import { computePirateToll } from '@/engine/pirates';
 import { generateUniverseFromSeed } from '@/engine/universeGenerator';
+import { landProbe } from '@/test/lander';
 import { winAmbush } from '@/test/pirateHelpers';
+import { gameReducer } from '@/game/gameReducer';
 
 const landed = (overrides: Partial<GameState> = {}): GameState => ({
   ...createInitialGameState('mining-pirates-seed'),
@@ -79,24 +81,29 @@ describe('landing auto-starts extraction', () => {
     miningElement: null,
     ...overrides,
   });
-  const descending = (remaining: number): GameState =>
-    onSurface({ gamePhase: 'LANDING_APPROACH', descentRemainingSeconds: remaining });
+  const orbiting = (): GameState => onSurface({ gamePhase: 'ORBITING_BODY', miningElement: null });
 
-  it('a TICK that completes the descent lands with the first minable element selected', () => {
-    const r = gameReducer(descending(1), tick(2));
+  it('starting the landing run lands with the first minable element selected', () => {
+    const entered = gameReducer(orbiting(), { type: 'APPROACH_LANDING' });
+    expect(entered.gamePhase).toBe('MINIGAME');
+    const r = landProbe(entered);
     expect(r.gamePhase).toBe('LANDED_MINING');
     expect(r.miningElement).toBe(first);
     expect(r.miningProgressSeconds).toBe(0);
   });
 
-  it('a TIME_SKIP_CLICK that completes the descent lands with the element selected', () => {
-    const r = gameReducer(descending(1), { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } });
+  it('time cannot be skipped during the landing run; winning it lands with the element selected', () => {
+    const entered = gameReducer(orbiting(), { type: 'APPROACH_LANDING' });
+    expect(gameReducer(entered, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } })).toBe(
+      entered
+    );
+    const r = landProbe(entered);
     expect(r.gamePhase).toBe('LANDED_MINING');
     expect(r.miningElement).toBe(first);
   });
 
   it('the extraction cycle counts up on its own after touchdown (no element tap needed)', () => {
-    const landedState = gameReducer(descending(1), tick(1));
+    const landedState = landProbe(gameReducer(orbiting(), { type: 'APPROACH_LANDING' }));
     const later = gameReducer(landedState, tick(5));
     expect(later.miningProgressSeconds).toBeCloseTo(5);
   });
@@ -117,8 +124,8 @@ describe('landing auto-starts extraction', () => {
     expect(r.miningElement).toBe(other);
   });
 
-  it('only defaults while landed: an unsafe touchdown does not start mining', () => {
-    const r = gameReducer(onSurface({ gamePhase: 'UNSAFE_RECOVERY' }), tick(3));
+  it('only defaults while landed: orbit does not start mining', () => {
+    const r = gameReducer(onSurface({ gamePhase: 'ORBITING_BODY' }), tick(3));
     expect(r.miningElement).toBeNull();
   });
 });
@@ -167,7 +174,7 @@ describe('seeded pirate lanes', () => {
 
   it('a pirated lane ambushes before any travel time elapses, once per leg', () => {
     const ambushed = gameReducer(inTransitOn(true), tick(10));
-    expect(ambushed.gamePhase).toBe('PIRATE_ENCOUNTER');
+    expect(ambushed.gamePhase).toBe('MINIGAME');
     expect(ambushed.activeHop?.remainingSeconds).toBe(60);
     const resumed = winAmbush(ambushed);
     expect(gameReducer(resumed, tick(10)).activeHop?.remainingSeconds).toBe(50);

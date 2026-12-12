@@ -53,12 +53,15 @@ function collectViolations(selector: string): LayoutViolation[] {
     );
   };
   const clipsOverflow = (value: string): boolean => value !== 'visible';
-  const isScrollable = (style: CSSStyleDeclaration, el: Element): boolean =>
+  const scrollsX = (style: CSSStyleDeclaration, el: Element): boolean =>
+    /(auto|scroll)/.test(style.overflowX) && el.scrollWidth > el.clientWidth + TOLERANCE;
+  const scrollsY = (style: CSSStyleDeclaration, el: Element): boolean =>
     /(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight + TOLERANCE;
 
   interface Clip {
     rect: { left: number; top: number; right: number; bottom: number };
-    scrollable: boolean;
+    scrollableX: boolean;
+    scrollableY: boolean;
     owner: Element;
   }
 
@@ -71,7 +74,8 @@ function collectViolations(selector: string): LayoutViolation[] {
       const r = node.getBoundingClientRect();
       clips.push({
         rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
-        scrollable: isScrollable(style, node),
+        scrollableX: scrollsX(style, node),
+        scrollableY: scrollsY(style, node),
         owner: node,
       });
     }
@@ -101,12 +105,11 @@ function collectViolations(selector: string): LayoutViolation[] {
     right: r.right,
     bottom: r.bottom,
   });
-  /** True when `inner` pokes out of `outer` by more than the tolerance. */
-  const exceeds = (inner: Box, outer: Box): boolean =>
-    inner.left < outer.left - TOLERANCE ||
-    inner.right > outer.right + TOLERANCE ||
-    inner.top < outer.top - TOLERANCE ||
-    inner.bottom > outer.bottom + TOLERANCE;
+  /** True when `inner` pokes out of `outer` by more than the tolerance, per axis. */
+  const exceedsX = (inner: Box, outer: Box): boolean =>
+    inner.left < outer.left - TOLERANCE || inner.right > outer.right + TOLERANCE;
+  const exceedsY = (inner: Box, outer: Box): boolean =>
+    inner.top < outer.top - TOLERANCE || inner.bottom > outer.bottom + TOLERANCE;
   const intersect = (a: Box, b: Box): Box => ({
     left: Math.max(a.left, b.left),
     top: Math.max(a.top, b.top),
@@ -114,6 +117,35 @@ function collectViolations(selector: string): LayoutViolation[] {
     bottom: Math.min(a.bottom, b.bottom),
   });
   const px = (n: number): number => Math.round(n);
+
+  interface ClipOutcome {
+    shown: Box;
+    scrolledX: boolean;
+    scrolledY: boolean;
+    clipped: boolean;
+  }
+
+  /**
+   * One clipping ancestor vs. the part still shown: scrollable axes clamp `shown` to the
+   * clip (scrolling can bring that part into view), a cut on a non-scrollable axis is a clip.
+   */
+  const applyClip = (shown: Box, clip: Clip): ClipOutcome => {
+    const cutX = exceedsX(shown, clip.rect);
+    const cutY = exceedsY(shown, clip.rect);
+    const clampX = cutX && clip.scrollableX;
+    const clampY = cutY && clip.scrollableY;
+    return {
+      shown: {
+        left: clampX ? Math.max(shown.left, clip.rect.left) : shown.left,
+        right: clampX ? Math.min(shown.right, clip.rect.right) : shown.right,
+        top: clampY ? Math.max(shown.top, clip.rect.top) : shown.top,
+        bottom: clampY ? Math.min(shown.bottom, clip.rect.bottom) : shown.bottom,
+      },
+      scrolledX: clampX,
+      scrolledY: clampY,
+      clipped: (cutX && !clip.scrollableX) || (cutY && !clip.scrollableY),
+    };
+  };
 
   /** Hit-test the centre of whatever part of the control is actually on screen. */
   const hitTestViolation = (el: Element, target: Element, visible: Box, scrolls: boolean) => {
@@ -138,19 +170,23 @@ function collectViolations(selector: string): LayoutViolation[] {
 
     // The visible region = element ∩ viewport ∩ every clipping ancestor.
     let visible = rect;
-    let hiddenByScroller = false;
+    let hiddenByScrollerX = false;
+    let hiddenByScrollerY = false;
     let hiddenByClip: Clip | null = null;
     const clips = clipsFor(el);
     // Tightest clip first. Scrolling can bring a cut-off part into view, so once a scroller
     // clips the control, outer ancestors only matter for the part the scroller shows: a row
     // far down a scrollable list is not "cut" by the page root just because its unscrolled
-    // position lies past the root's bottom edge.
+    // position lies past the root's bottom edge. Scrollability is per axis: a chip past the
+    // right edge of a horizontally scrolling strip is legitimate, but the same strip cutting
+    // it off vertically is still a clip (and vice versa).
     let shown = rect;
     for (const clip of clips) {
-      const cut = exceeds(shown, clip.rect);
-      if (cut && clip.scrollable) hiddenByScroller = true;
-      else if (cut) hiddenByClip ??= clip;
-      shown = cut && clip.scrollable ? intersect(shown, clip.rect) : shown;
+      const outcome = applyClip(shown, clip);
+      shown = outcome.shown;
+      hiddenByScrollerX ||= outcome.scrolledX;
+      hiddenByScrollerY ||= outcome.scrolledY;
+      if (outcome.clipped) hiddenByClip ??= clip;
       visible = intersect(visible, clip.rect);
     }
     visible = intersect(visible, viewport);
@@ -164,7 +200,10 @@ function collectViolations(selector: string): LayoutViolation[] {
           `${describe(hiddenByClip.owner)} (${px(hiddenByClip.rect.top)}→${px(hiddenByClip.rect.bottom)}px)`,
       };
     }
-    if (exceeds(rect, viewport) && !hiddenByScroller) {
+    if (
+      (exceedsX(rect, viewport) && !hiddenByScrollerX) ||
+      (exceedsY(rect, viewport) && !hiddenByScrollerY)
+    ) {
       return {
         rule: 'outside-viewport',
         element: describe(el),
@@ -175,7 +214,7 @@ function collectViolations(selector: string): LayoutViolation[] {
       el,
       target,
       visible,
-      clips.some((c) => c.scrollable)
+      clips.some((c) => c.scrollableX || c.scrollableY)
     );
   };
 

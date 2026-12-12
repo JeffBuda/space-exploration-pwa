@@ -39,6 +39,15 @@ export function formatDuration(seconds: number): string {
   const mm = m % 60;
   return mm > 0 ? `${h}h ${mm}m` : `${h}h`;
 }
+/** Countdown clock: `m:ss`, or `h:mm:ss` from one hour. Rounds up so it only reads 0:00 at the end. */
+export function formatClock(seconds: number): string {
+  const total = Math.max(0, Math.ceil(seconds - 1e-9));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const ss = String(total % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
 const REMAINING_TIME_UNITS = [
   { label: 'day', seconds: 86_400 },
   { label: 'hour', seconds: 3_600 },
@@ -102,7 +111,6 @@ export const SOL_BODIES: CelestialBody[] = [
     preScanHints: ['Fe', 'Si', 'Mg'],
     scanned: false,
     minableElements: solMinable('Fe', 'Si', 'Mg'),
-    landingDuration: 30,
   },
   {
     id: 'venus',
@@ -112,7 +120,6 @@ export const SOL_BODIES: CelestialBody[] = [
     preScanHints: ['C', 'S', 'Fe'],
     scanned: false,
     minableElements: solMinable('C', 'S', 'Fe'),
-    landingDuration: 45,
   },
   {
     id: 'earth',
@@ -122,7 +129,6 @@ export const SOL_BODIES: CelestialBody[] = [
     preScanHints: ['H', 'O', 'Fe', 'Si', 'Al'],
     scanned: false,
     minableElements: solMinable('H', 'O', 'Fe', 'Si', 'Al'),
-    landingDuration: 20,
   },
   {
     id: 'moon',
@@ -133,7 +139,6 @@ export const SOL_BODIES: CelestialBody[] = [
     preScanHints: ['Si', 'Fe', 'Al', 'Ca', 'Ti'],
     scanned: false,
     minableElements: solMinable('Si', 'Fe', 'Al', 'Ca', 'Ti'),
-    landingDuration: 10,
   },
   {
     id: 'mars',
@@ -143,7 +148,6 @@ export const SOL_BODIES: CelestialBody[] = [
     preScanHints: ['Fe', 'Si', 'Mg', 'Al', 'Ca'],
     scanned: false,
     minableElements: solMinable('Fe', 'Si', 'Mg', 'Al', 'Ca'),
-    landingDuration: 20,
   },
 ];
 
@@ -163,5 +167,4 @@ export interface CelestialBody {
   preScanHints: string[]; // element symbols likely minable here
   scanned: boolean;
   minableElements: { symbol: string; extractionDuration: number }[];
-  landingDuration: number; // seconds
 }

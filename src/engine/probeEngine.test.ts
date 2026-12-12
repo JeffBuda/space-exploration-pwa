@@ -4,7 +4,7 @@
  * engine is copy-on-write.
  */
 import { describe, expect, it } from 'vitest';
-import { createInitialGameState, gameReducer, type GameState } from './gameStateMachine';
+import { createInitialGameState, type GameState } from './gameStateMachine';
 import type { RouteEdge, StarNode } from './mapTypes';
 import type { ActiveProbe, ProbeDirection } from './probe.types';
 import {
@@ -21,6 +21,7 @@ import {
 import { resolveOfflineProgression } from './offlineProgression';
 import { getKnownUniverseSubgraph } from './starMapDiscovery';
 import { deepFreeze } from '@/test/deepFreeze';
+import { gameReducer } from '@/game/gameReducer';
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 

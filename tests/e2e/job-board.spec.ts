@@ -7,12 +7,32 @@
  * - Delivery: accept a local contract, fly to its destination, Complete Delivery.
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { getAvailableContractsForPort, type ContractListing } from '../../src/lib/universe';
+import {
+  createInitialGameState,
+  generateUniverseFromSeed,
+  getAvailableContractsForPort,
+  type ContractListing,
+  type GameState,
+} from '../../src/lib/universe';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { UAT_UNIVERSE, buildSeedState, nodeName } from './helpers/universe';
 import { waitForDrawerSettled } from './helpers/drawer';
 
 const MAP_SELECTOR = '[data-testid="star-map-canvas"]';
+
+/**
+ * Contracts only link Starports, so this board needs a sector whose Sol has Starport
+ * neighbors it already knows at the start (the shared UAT seed's Sol has none).
+ */
+const BOARD_SEED = '89';
+const BOARD_UNIVERSE = generateUniverseFromSeed(BOARD_SEED);
+
+function nodeName(id: string): string {
+  return BOARD_UNIVERSE.universeNodes[id]?.name ?? id;
+}
+
+function buildSeedState(overrides: Partial<GameState> = {}): GameState {
+  return { ...createInitialGameState(BOARD_SEED), ...overrides };
+}
 
 async function tap(page: Page, locator: Locator): Promise<void> {
   await locator.dispatchEvent('click');
@@ -64,18 +84,44 @@ test.describe('Spaceport Job Board', () => {
     expect(await rows.count()).toBeGreaterThanOrEqual(3);
     const rowTexts = await rows.allInnerTexts();
 
-    const revealed = new Set(UAT_UNIVERSE.revealedNodeIds);
-    const hidden = Object.keys(UAT_UNIVERSE.universeNodes).filter((id) => !revealed.has(id));
+    const revealed = new Set(BOARD_UNIVERSE.revealedNodeIds);
+    const hidden = Object.keys(BOARD_UNIVERSE.universeNodes).filter((id) => !revealed.has(id));
     expect(hidden.length).toBeGreaterThan(0);
     for (const id of hidden) {
       const name = nodeName(id);
       for (const text of rowTexts) {
-        expect(text, `undiscovered ${name} leaked onto the Sol board`).not.toContain(`→ ${name} ·`);
+        expect(text, `undiscovered ${name} leaked onto the Sol board`).not.toMatch(
+          new RegExp(`→ ${name}\\b`)
+        );
       }
     }
     await expect(
-      page.getByText('Explore and scan more star systems to unlock Mid-Range & Epic contracts')
+      page.getByText('Explore and scan more star systems to unlock longer trips and bigger payouts')
     ).toBeVisible();
+  });
+
+  test('each card answers worth-it, can-I-make-it and can-I-afford-it', async ({ page }) => {
+    await seedGameRun(page, { state: solSeed(), lastTimestampMs: Date.now() });
+    await tap(page, page.getByRole('button', { name: /^Job Board/ }));
+    const cards = page.locator('[data-testid^="contract-listing-"]');
+    const count = await cards.count();
+    expect(count).toBeGreaterThanOrEqual(3);
+    for (let i = 0; i < count; i++) {
+      const card = cards.nth(i);
+      await expect(card).toContainText(/CR\/EN/);
+      await expect(card).toContainText(/trip · |Route not charted yet/);
+      const accept = card.getByRole('button', { name: /^Accept · deposit \d+ CR$/ });
+      const acceptBox = await accept.boundingBox();
+      expect(acceptBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    await page.getByRole('radio', { name: 'Soonest' }).click();
+    await expect(cards).toHaveCount(count);
+    await expect(page.getByRole('radio', { name: 'Soonest' })).toBeChecked();
   });
 
   test('expiry alert, action dock and bottom drawer never overlap', async ({ page }) => {
@@ -84,7 +130,7 @@ test.describe('Spaceport Job Board', () => {
       kind: 'passenger' as const,
       title: 'Ada Voss',
       originSystemId: 'sol',
-      destinationSystemId: UAT_UNIVERSE.revealedNodeIds[1] ?? 'sol',
+      destinationSystemId: BOARD_UNIVERSE.revealedNodeIds[1] ?? 'sol',
       depositCredits: 20,
       bidCredits: 200,
       expiredAtTick: 90,
@@ -124,26 +170,29 @@ test.describe('Spaceport Job Board', () => {
     await seedGameRun(page, { state: solSeed(), lastTimestampMs: Date.now() });
 
     await tap(page, page.getByRole('button', { name: /^Job Board/ }));
-    await tap(page, page.getByTestId(`contract-listing-${listing.id}`));
-    await expect(page.getByRole('region', { name: 'Contract detail' })).toBeVisible();
+    const card = page.getByTestId(`contract-listing-${listing.id}`);
+    await expect(card).toContainText(/CR\/EN/);
+    await expect(card).toContainText(/ trip · /);
     await tap(
       page,
-      page.getByRole('button', { name: `Accept Contract (-${listing.depositCredits} CR)` })
+      card.getByRole('button', { name: `Accept · deposit ${listing.depositCredits} CR` })
     );
     await expect(page.getByTestId(`active-contract-${listing.id}`)).toBeVisible();
     await expect(page.getByText(`1 / 4`, { exact: false }).first()).toBeVisible();
 
-    await tap(page, page.getByRole('button', { name: 'Leave Job Board' }));
+    await tap(page, page.getByRole('button', { name: 'Back to Spaceport' }));
 
     // Plot the 1-hop route on the Nav map and warp.
-    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
+    await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
     await expect(page.locator(MAP_SELECTOR)).toBeVisible();
-    await page.waitForTimeout(500);
+    // Wait for the destination node itself (auto-fit lays the SVG out
+    // asynchronously) instead of sleeping a fixed interval.
+    await expect(page.locator(`svg g[aria-label="${destination}"]`)).toBeVisible();
     await tap(page, page.locator(`svg g[aria-label="${destination}"]`));
-    await tap(page, page.getByRole('button', { name: 'Engage warp', exact: true }));
+    await tap(page, page.getByRole('button', { name: 'Begin Transit', exact: true }));
     await expect(page.getByText('Warp progress')).toBeVisible();
 
-    const goFaster = page.getByRole('button', { name: /Go Faster/ });
+    const goFaster = page.getByRole('button', { name: /Tap to go faster/ });
     const complete = page.getByRole('button', { name: /^Complete Delivery/ });
     for (let i = 0; i < 400 && !(await complete.isVisible()); i++) {
       try {

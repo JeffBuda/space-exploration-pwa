@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
+import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 import { resolveHudStats, type HudStatsState } from './hudStats';
 
 function make(overrides: Partial<HudStatsState> = {}): HudStatsState {
   return {
     gamePhase: 'STAR_SYSTEM_HUB',
+    minigames: INITIAL_MINIGAMES,
     activeRoute: [],
     routeLegsDone: 0,
     activeHop: null,
@@ -21,6 +23,8 @@ function make(overrides: Partial<HudStatsState> = {}): HudStatsState {
     miningProgressSeconds: 0,
     discoveredElementIds: [],
     probes: { recon: 0, survey: 0 },
+    currentEnergy: 58,
+    maxEnergy: 100,
     ...overrides,
   };
 }
@@ -34,17 +38,17 @@ describe('resolveHudStats', () => {
     expect(resolveHudStats(make()).contractCount).toBe(0);
   });
 
-  it('counts distinct cargo elements, ignoring empty stacks', () => {
-    const stats = resolveHudStats(make({ cargo: { Fe: 10, H: 1, Au: 0 } }));
-    expect(stats.cargoElementCount).toBe(2);
+  it('reports capacity and whole seconds until energy is full', () => {
+    const stats = resolveHudStats(make({ currentEnergy: 58, maxEnergy: 100 }));
+    expect(stats.maxEnergy).toBe(100);
+    expect(stats.timeToFullSeconds).toBe(42 * 60);
+    expect(resolveHudStats(make({ currentEnergy: 100 })).timeToFullSeconds).toBe(0);
   });
 
   it('reports the leg being flown (1-based) of the total remaining + flown', () => {
-    const first = resolveHudStats(make({ activeRoute: ['b', 'c', 'd'], activeHop: HOP }));
+    const first = resolveHudStats(make({ activeRoute: ['c', 'd'], activeHop: HOP }));
     expect(first.routeLeg).toEqual({ current: 1, total: 3 });
-    const second = resolveHudStats(
-      make({ activeRoute: ['c', 'd'], routeLegsDone: 1, activeHop: HOP })
-    );
+    const second = resolveHudStats(make({ activeRoute: ['d'], routeLegsDone: 1, activeHop: HOP }));
     expect(second.routeLeg).toEqual({ current: 2, total: 3 });
   });
 
@@ -58,12 +62,12 @@ describe('resolveHudStats', () => {
   });
 
   it('tolerates saves from before routeLegsDone existed', () => {
-    const legacy = make({ activeRoute: ['b'], activeHop: HOP, routeLegsDone: undefined });
+    const legacy = make({ activeRoute: [], activeHop: HOP, routeLegsDone: undefined });
     expect(resolveHudStats(legacy).routeLeg).toEqual({ current: 1, total: 1 });
   });
 
   it('surfaces the body name only in phases where the ship is at that body', () => {
-    for (const phase of ['ORBITING_BODY', 'LANDING_APPROACH', 'LANDED_MINING', 'UNSAFE_RECOVERY']) {
+    for (const phase of ['ORBITING_BODY', 'LANDED_MINING']) {
       expect(resolveHudStats(make({ gamePhase: phase as never }), 'Kepler b').bodyName).toBe(
         'Kepler b'
       );

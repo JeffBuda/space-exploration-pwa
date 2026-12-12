@@ -2,14 +2,27 @@
  * Read-only reports (`status`, `where`, `cargo`, `energy`, `codex`, `goals`,
  * `help`) and the transcript export commands for the Ship Co-Pilot.
  */
-import type { GameState } from '@/engine/gameStateMachine.types';
+import type { ActiveHop, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
+import { miningCycleSeconds } from '@/engine/mining';
 import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
-import { formatCredits } from '@/lib/game';
-import { PROBE_SPECS, PROBE_TIER_IDS } from '@/lib/probeView';
-import { phaseLabel, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
+import { formatCredits, getElementBySymbol } from '@/lib/game';
+import { lookup } from '@/lib/records';
+import { PROBE_SPECS } from '@/lib/probeView';
+import { planClock } from './copilotClockPlanner';
+import { LIST_TOPICS } from './copilotExactCommands';
+import { planBodyInfo, planLocalBodies, planMinablesHere } from './copilotLocalInfoPlanner';
+import {
+  countdownText,
+  phaseLabel,
+  readOnlyPlan,
+  selectedBodyOf,
+  systemNameOf,
+} from './copilotPlanSupport';
+import { CONFIRMATION_POLICY_TEXT } from './copilotConfirmationText';
+import { planProbeSummary, probeLine } from './copilotProbePlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
-import type { CopilotPlan, InfoCommand } from './copilotTypes';
+import type { CopilotCardRow, CopilotPlan, InfoCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
 
 /** Example phrases shown by `help` and by the "I didn't understand" fallback. */
@@ -18,16 +31,21 @@ export const COPILOT_EXAMPLES: readonly string[] = [
   'deselect <system> / undo',
   'save route / clear route',
   'tell me about <system>',
-  'status / where / cargo / probes / energy',
+  'status / where / cargo / probes / energy / credits',
   'codex / goals',
+  'chart / systems / route',
+  'list <commands, route, systems, moons, cargo, …>',
+  'time / date / clear',
   'warp / abort',
   'scan / orbit <body> / land / takeoff',
   'mine <element>',
   'port / market',
   'buy 3 <element> / sell 3 <element>',
   'buy 2 recon probes',
+  'list contracts / show my contracts / sort contracts by payout',
+  'accept contract 1 / complete delivery',
   'probe recon NE',
-  'export / export --file',
+  'copy chat log / export --file',
   'who are you / how do I win / what should I do',
 ];
 
@@ -42,30 +60,149 @@ function cargoLine(state: GameState): string {
   return entries.map(([symbol, quantity]) => `${symbol} × ${quantity}`).join(', ');
 }
 
-/** "Recon Probe × 2, Survey Probe × 0 (1 in flight)": what is on board and what is flying. */
-function probeLine(state: GameState): string {
-  const owned = PROBE_TIER_IDS.map(
-    (tierId) => `${PROBE_SPECS[tierId].name} × ${state.probes[tierId]}`
-  );
-  const flying = state.activeProbes.length;
-  return `${owned.join(', ')} (${flying} in flight)`;
-}
-
 function routeLine(state: GameState): string {
   if (state.activeRoute.length === 0) return 'None plotted';
   const names = state.activeRoute.map((id) => systemNameOf(state, id));
   return `${systemNameOf(state, state.currentLocationId)} → ${names.join(' → ')}`;
 }
 
+/** Routes are plotted and flown from these screens, so only they show the Route row. */
+const SHOWS_ROUTE: Record<GamePhase, boolean> = {
+  INSTALL_GATE: false,
+  STAR_SYSTEM_HUB: true,
+  SPACEPORT_WELCOME: true,
+  SPACEPORT_MARKET: true,
+  SPACEPORT_JOB_BOARD: true,
+  IN_TRANSIT: true,
+  PIRATE_LOSS: false,
+  ORBITING_BODY: false,
+  MINIGAME: false,
+  LANDED_MINING: false,
+  CODEX_VICTORY: false,
+};
+
+/** Phases where the ship is at a body, so the location names it. */
+const AT_BODY: Record<GamePhase, boolean> = {
+  INSTALL_GATE: false,
+  STAR_SYSTEM_HUB: false,
+  SPACEPORT_WELCOME: false,
+  SPACEPORT_MARKET: false,
+  SPACEPORT_JOB_BOARD: false,
+  IN_TRANSIT: false,
+  PIRATE_LOSS: false,
+  ORBITING_BODY: true,
+  MINIGAME: false,
+  LANDED_MINING: true,
+  CODEX_VICTORY: false,
+};
+
+function locationValue(state: GameState): string {
+  if (state.gamePhase === 'IN_TRANSIT' && state.activeHop) return 'In transit';
+  const system = systemNameOf(state, state.currentLocationId);
+  const body = AT_BODY[state.gamePhase] ? selectedBodyOf(state) : undefined;
+  return body ? `${system} › ${body.name}` : system;
+}
+
+function miningRows(state: GameState, symbol: string): readonly CopilotCardRow[] {
+  const element = getElementBySymbol(symbol);
+  if (!element) return [{ label: 'Element', value: symbol }];
+  const cycle = miningCycleSeconds(symbol);
+  const progress = state.miningProgressSeconds;
+  const percent = Math.floor(Math.min(1, progress / cycle) * 100);
+  return [
+    { label: 'Element', value: `${element.name} (${element.symbol}), ${element.rarity}` },
+    { label: 'Next unit in', value: countdownText(Math.max(0, cycle - progress)) },
+    { label: 'Cycle progress', value: `${percent}%` },
+    { label: 'In cargo', value: `${element.symbol} × ${lookup(state.cargo, symbol) ?? 0}` },
+  ];
+}
+
+function noElementRow(state: GameState): CopilotCardRow {
+  const minable = selectedBodyOf(state)?.minableElements ?? [];
+  const listed = minable.length > 0 ? minable.join(', ') : 'none';
+  return {
+    label: 'Element',
+    value: `None selected. Say "mine <element>". Minable here: ${listed}.`,
+  };
+}
+
+function transitRows(state: GameState, hop: ActiveHop): readonly CopilotCardRow[] {
+  const rows: CopilotCardRow[] = [
+    { label: 'Destination', value: systemNameOf(state, hop.toNodeId) },
+  ];
+  if (hop.totalSeconds !== undefined && hop.totalSeconds > 0) {
+    const done = 1 - hop.remainingSeconds / hop.totalSeconds;
+    rows.push({ label: 'Progress', value: `${Math.floor(Math.min(1, Math.max(0, done)) * 100)}%` });
+  }
+  rows.push({ label: 'Time left', value: countdownText(hop.remainingSeconds) });
+  return rows;
+}
+
+function noActivity(): readonly CopilotCardRow[] {
+  return [];
+}
+
+function miningActivity(state: GameState): readonly CopilotCardRow[] {
+  return state.miningElement ? miningRows(state, state.miningElement) : [noElementRow(state)];
+}
+
+function transitActivity(state: GameState): readonly CopilotCardRow[] {
+  return state.activeHop ? transitRows(state, state.activeHop) : [];
+}
+
+function orbitActivity(state: GameState): readonly CopilotCardRow[] {
+  const body = selectedBodyOf(state);
+  if (!body) return [];
+  return [
+    {
+      label: 'Orbital scan',
+      value: state.scannedBodyIds.includes(body.id)
+        ? 'Complete. Say "land" to start the landing run.'
+        : 'Not scanned yet. Say "scan" to run the Orbital Planet Scanr.',
+    },
+  ];
+}
+
+/** The rows only this screen has: each phase names its own, so the record must cover them all. */
+const ACTIVITY: Record<GamePhase, (state: GameState) => readonly CopilotCardRow[]> = {
+  INSTALL_GATE: noActivity,
+  STAR_SYSTEM_HUB: noActivity,
+  SPACEPORT_WELCOME: noActivity,
+  SPACEPORT_MARKET: noActivity,
+  SPACEPORT_JOB_BOARD: noActivity,
+  IN_TRANSIT: transitActivity,
+  PIRATE_LOSS: noActivity,
+  ORBITING_BODY: orbitActivity,
+  MINIGAME: noActivity,
+  LANDED_MINING: miningActivity,
+  CODEX_VICTORY: noActivity,
+};
+
+function activityRows(state: GameState): readonly CopilotCardRow[] {
+  return ACTIVITY[state.gamePhase](state);
+}
+
+/** One row per launched probe: its tier, launch heading and the time to its next system. */
+function probeFlightRows(state: GameState): readonly CopilotCardRow[] {
+  if (state.activeProbes.length === 0) return [];
+  const flights = state.activeProbes.map(
+    (probe) =>
+      `${PROBE_SPECS[probe.tierId].name} ${probe.direction}, next system in ${countdownText(probe.legRemainingSeconds)}`
+  );
+  return [{ label: 'In flight', value: flights.join('; ') }];
+}
+
 function planStatus(state: GameState): CopilotPlan {
-  const rows = [
+  const rows: CopilotCardRow[] = [
     { label: 'Screen', value: phaseLabel(state) },
-    { label: 'Location', value: systemNameOf(state, state.currentLocationId) },
+    { label: 'Location', value: locationValue(state) },
+    ...activityRows(state),
     { label: 'Credits', value: `${formatCredits(state.credits)} CR` },
     { label: 'Energy', value: `${Math.floor(state.currentEnergy)} / ${state.maxEnergy} EN` },
-    { label: 'Route', value: routeLine(state) },
+    ...(SHOWS_ROUTE[state.gamePhase] ? [{ label: 'Route', value: routeLine(state) }] : []),
     { label: 'Cargo', value: cargoLine(state) },
     { label: 'Probes', value: probeLine(state) },
+    ...probeFlightRows(state),
     { label: 'Codex', value: `${state.discoveredElementIds.length} / ${TOTAL_CODEX_ELEMENTS}` },
   ];
   return readOnlyPlan('Report ship status', {
@@ -82,12 +219,6 @@ export function planWhere(state: GameState): CopilotPlan {
     ? `In transit from ${systemNameOf(state, hop.fromNodeId)} to ${systemNameOf(state, hop.toNodeId)} (${Math.ceil(hop.remainingSeconds)}s left).`
     : `You are in ${place} on the ${phaseLabel(state)} screen.`;
   return readOnlyPlan('Report current location', { text });
-}
-
-function planProbes(state: GameState): CopilotPlan {
-  return readOnlyPlan('Report probe inventory', {
-    text: `Probes: ${probeLine(state)}. Buy more in the spaceport market; launch with "probe recon NE".`,
-  });
 }
 
 function planEnergy(state: GameState): CopilotPlan {
@@ -119,8 +250,24 @@ function planGoals(state: GameState): CopilotPlan {
 function planHelp(): CopilotPlan {
   const lines = COPILOT_EXAMPLES.map((example) => `• ${example}`);
   return readOnlyPlan('Show the command list', {
-    text: ['I understand these commands:', ...lines, 'I always ask before acting.'].join('\n'),
+    text: ['I understand these commands:', ...lines, CONFIRMATION_POLICY_TEXT].join('\n'),
   });
+}
+
+function planCredits(state: GameState): CopilotPlan {
+  return readOnlyPlan('Report credits', { text: `Credits: ${formatCredits(state.credits)} CR.` });
+}
+
+function planListMenu(): CopilotPlan {
+  const topics = LIST_TOPICS.join(', ');
+  return readOnlyPlan('Show what can be listed', {
+    text: `I can list: ${topics}. For example: "list cargo".`,
+  });
+}
+
+/** The reply to "clear"; the chat session clears itself, so the plan changes nothing in the game. */
+function planClearChat(): CopilotPlan {
+  return readOnlyPlan('Clear the chat', { text: 'Chat cleared.' });
 }
 
 function planExport(state: GameState, toFile: boolean): CopilotPlan {
@@ -133,13 +280,19 @@ function planExport(state: GameState, toFile: boolean): CopilotPlan {
     actions: [],
     effect: toFile ? 'download_transcript' : 'copy_transcript',
     reply: {
-      text: toFile ? `Downloading ${file}.` : 'Session transcript copied to the clipboard.',
+      // No success claim for a copy: the host appends the outcome once the
+      // clipboard write actually resolves.
+      text: toFile ? `Downloading ${file}.` : 'Copying this conversation to the clipboard…',
     },
   };
 }
 
 /** Resolve one read-only / export command against `state`. */
-export function planInfoCommand(command: InfoCommand, state: GameState): CopilotPlan {
+export function planInfoCommand(
+  command: InfoCommand,
+  state: GameState,
+  nowMs?: number
+): CopilotPlan {
   switch (command.kind) {
     case 'status':
       return planStatus(state);
@@ -148,7 +301,7 @@ export function planInfoCommand(command: InfoCommand, state: GameState): Copilot
     case 'cargo':
       return readOnlyPlan('Report cargo', { text: `Cargo: ${cargoLine(state)}.` });
     case 'probes':
-      return planProbes(state);
+      return planProbeSummary(state);
     case 'energy':
       return planEnergy(state);
     case 'codex':
@@ -161,5 +314,22 @@ export function planInfoCommand(command: InfoCommand, state: GameState): Copilot
       return planExport(state, false);
     case 'export_file':
       return planExport(state, true);
+    case 'local_bodies':
+      return planLocalBodies(state);
+    case 'body_info':
+      return planBodyInfo(state, command.bodyId);
+    case 'minables_here':
+      return planMinablesHere(state);
+    case 'local_moons':
+      return planLocalBodies(state, 'moon');
+    case 'credits':
+      return planCredits(state);
+    case 'time':
+    case 'date':
+      return planClock(command.kind, nowMs);
+    case 'list_menu':
+      return planListMenu();
+    case 'clear_chat':
+      return planClearChat();
   }
 }

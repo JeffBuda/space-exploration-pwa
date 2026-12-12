@@ -1,10 +1,13 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useKeyboardTracker } from '@/hooks/useKeyboardTracker';
+import { useViewportDiagnostics } from '@/hooks/useViewportDiagnostics';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
+import { useWallClockMs } from '@/hooks/useWallClockMs';
 import { useRouteHandlers } from '@/hooks/useRouteHandlers';
 import { useCopilotSession } from '@/hooks/useCopilotSession';
-import { computeRouteSummary } from '@/engine/routeEngine';
+import { computeRouteSummary, routeAnchorId } from '@/engine/routeEngine';
 import { buildKnownMapView } from '@/lib/knownMap';
-import { resolveHelpText } from '@/lib/helpText';
+import { destinationHandler, resolveAwayNextStrip, resolveNextStrip } from '@/app/nextStrip';
 import { type DrawerTabId } from '@/components/layout/Screen';
 import { PwaUpdatePrompt } from '@/components/layout/PwaUpdateBanner';
 import { usePersistentGame } from '@/hooks/usePersistentGame';
@@ -16,20 +19,17 @@ import {
   type HubView,
   type TransitView,
 } from '@/app/shellTypes';
-import {
-  buildBodyMap,
-  toProbeAlert,
-  buildGameTabCallbacks,
-  resolveWelcomeBackLine1,
-  toWelcomeBackExpired,
-} from '@/app/viewModels';
+import { buildBodyMap, toProbeAlert, buildGameTabCallbacks } from '@/app/viewModels';
 import { renderInstallGate, renderStarTravel, renderShellScreen } from '@/app/renderScreens';
 import { renderWelcomeBackPanel } from '@/app/renderWelcomeBack';
+import { renderDiscoveryReveal } from '@/app/renderDiscoveryReveal';
 import { useContractsShell } from '@/app/useContractsShell';
 
 // ── Root shell router ────────────────────────────────────────────────────────
 
 export const App = () => {
+  useKeyboardTracker();
+  useViewportDiagnostics();
   const {
     state,
     dispatch,
@@ -41,6 +41,7 @@ export const App = () => {
     copyLogs,
     copyError,
   } = usePersistentGame();
+  const nowMs = useWallClockMs();
   const [showWipFeatures, setShowWipFeatures] = useState(false);
   // Help bar above the action dock (Debug tab toggle); in-memory like showWipFeatures.
   const [showHelpBar, setShowHelpBar] = useState(true);
@@ -104,20 +105,21 @@ export const App = () => {
     getLogSnapshotSync,
     drawerState === 'collapsed' ? null : drawerTab
   );
-  const nameOf = contracts.nameOf;
   const probes = buildProbesView(state, dispatch);
+  const openPanel = (panel: DrawerTabId) => {
+    markAlertsRead();
+    setDrawerTab(panel);
+    setDrawerState('fullscreen');
+  };
+  const stripHandlers = { dispatch, openPanel, selectHubBody: setHubBodyId };
   const helpBar: HelpBarControl = {
-    text: showHelpBar ? resolveHelpText(state) : undefined,
+    nextStrip: showHelpBar ? resolveNextStrip(state, stripHandlers) : undefined,
     visible: showHelpBar,
     onToggle: () => setShowHelpBar((current) => !current),
     // Contract expiry costs Credits, so it outranks the (informational) probe report.
     alert: helpAlert ?? toProbeAlert(probes),
   };
-  const openStarChart = () => {
-    markAlertsRead();
-    setDrawerTab('nav');
-    setDrawerState('fullscreen');
-  };
+  const openStarChart = () => openPanel('nav');
   const copilot = useCopilotSession(state, dispatch);
   const drawer: DrawerControl = {
     helpBar,
@@ -135,13 +137,16 @@ export const App = () => {
     contractAlerts,
     onDismissContractAlert,
     unreadLogAlerts,
-    chat: { ...copilot, onViewOnMap: openStarChart },
+    chat: {
+      ...copilot,
+      onViewOnMap: openStarChart,
+    },
   };
 
   const summary = computeRouteSummary(
     mapNodes,
     mapEdges,
-    state.currentLocationId,
+    routeAnchorId(state),
     state.activeRoute,
     state.currentEnergy
   );
@@ -151,6 +156,7 @@ export const App = () => {
     handleEngageWarp,
     handleScanSystem,
     handleClearRoute,
+    handleSaveCourse,
     destinationHasSpaceport,
     node,
   } = useRouteHandlers({
@@ -174,21 +180,16 @@ export const App = () => {
     summary,
     onContinueRoute: handleEngageWarp,
     onEditModeNodeTap: handleEditModeNodeTap,
+    onGoToDestination: destinationHandler(state, stripHandlers),
     onRemoveStopAtIndex: handleRemoveStopAtIndex,
     onClearRoute: handleClearRoute,
+    onSaveCourse: handleSaveCourse,
     routeError,
     isCurrentSystemScanned: state.scannedSystemIds.includes(state.currentLocationId),
     onScanSystem: handleScanSystem,
   };
 
-  const transitView: TransitView = {
-    dispatch,
-    drawer,
-    contracts,
-    probes,
-    destinationHasSpaceport,
-    firstLegDurationSeconds: summary.legs[0]?.durationSeconds ?? 0,
-  };
+  const transitView: TransitView = { ...view, destinationHasSpaceport, nowMs };
 
   const gameTabCallbacks = buildGameTabCallbacks(dispatch, exportSaveGame, importSave);
 
@@ -196,7 +197,7 @@ export const App = () => {
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check -- exhaustive over GamePhase union
   switch (state.gamePhase) {
     case 'INSTALL_GATE':
-      content = renderInstallGate(dispatch, showWipFeatures, helpBar, drawer.chat);
+      content = renderInstallGate(dispatch, helpBar, drawer.chat);
       break;
     case 'IN_TRANSIT':
       content = renderStarTravel(
@@ -232,10 +233,11 @@ export const App = () => {
         ? renderWelcomeBackPanel({
             welcomeBack,
             acknowledgeWelcomeBack,
-            line1: resolveWelcomeBackLine1(mapNodes, welcomeBack),
-            expiredContracts: toWelcomeBackExpired(welcomeBack.summary.expiredContracts, nameOf),
+            nameOf: contracts.nameOf,
+            strip: resolveAwayNextStrip(state, stripHandlers),
           })
         : null}
+      {welcomeBack ? null : renderDiscoveryReveal(state, dispatch, () => openPanel('achievements'))}
     </div>
   );
 };

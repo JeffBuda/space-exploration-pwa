@@ -1,12 +1,14 @@
 import { lookup } from '@/lib/records';
-import { type ReactNode } from 'react';
 import type { GameState } from '@/engine/gameStateMachine';
 import { computePirateToll } from '@/engine/pirates';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { getPortMarket } from '@/lib/market';
+import { resolvePortHubBadges } from '@/app/portHub';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
-import { PirateScreen } from '@/components/screens/PirateScreen';
+import { MINIGAME_UIS, describeLostLanding } from '@/minigames/ui.index';
+import { ambushStakes, lossTeaching } from '@/app/pirateView';
+import { MINIGAME_LOG_SINKS } from '@/game/minigameLogs';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
@@ -16,21 +18,49 @@ import {
 } from '@/components/screens/SpaceportWelcomeScreen';
 import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScreen';
 import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
-import { LandingScreen } from '@/components/screens/LandingScreen';
 import { MiningScreen } from '@/components/screens/MiningScreen';
-import { UnsafeRecoveryScreen } from '@/components/screens/UnsafeRecoveryScreen';
 import { SpaceportJobBoardScreen } from '@/components/contracts/SpaceportJobBoardScreen';
 import { type ProbesView } from '@/lib/probeView';
+import { neededContractSymbols } from '@/lib/marketRows';
 import { type HubView } from '@/app/shellTypes';
-import {
-  scanProgressPercent,
-  descentProgressPercent,
-  cargoSlots,
-  totalCargoUnits,
-} from '@/app/viewModels';
+import { cargoSlots, totalCargoUnits } from '@/app/viewModels';
 
-export function renderPirateEncounter(state: GameState) {
-  return <PirateScreen evasionProgress={state.evasionProgress} />;
+/** The game on the shared MINIGAME screen, picked by the active run's kind. */
+export function renderMinigame(
+  state: GameState,
+  dispatch: GameDispatch,
+  bodyById: Record<string, CelestialBody>
+) {
+  const { active } = state.minigames;
+  const ui = active ? lookup(MINIGAME_UIS, active.kind) : undefined;
+  if (!active || !ui) return null;
+  const body = lookup(bodyById, state.selectedBodyId ?? '');
+  return (
+    <ui.Container
+      key={active.key}
+      kind={active.kind}
+      runKey={active.key}
+      stakes={ambushStakes(state.cargo)}
+      dispatch={dispatch}
+      setup={active}
+      sink={MINIGAME_LOG_SINKS[active.practice ? 'PRACTICE' : 'LIVE']}
+      bodyName={body?.name ?? 'Unknown body'}
+      safety={body?.safety === 'unsafe' ? 'Unsafe' : 'Safe'}
+    />
+  );
+}
+
+/** The dock under the game on the MINIGAME screen: the d100 alternative. */
+export function renderMinigameDock(state: GameState, dispatch: GameDispatch) {
+  const { active } = state.minigames;
+  const ui = active ? lookup(MINIGAME_UIS, active.kind) : undefined;
+  if (!ui) return undefined;
+  return (
+    <ui.Dock
+      onAcceptD100Roll={() => dispatch({ type: 'MINIGAME_ASSIST' })}
+      onAbort={() => dispatch({ type: 'MINIGAME_ABORT' })}
+    />
+  );
 }
 
 export function renderPirateLoss(state: GameState) {
@@ -40,7 +70,14 @@ export function renderPirateLoss(state: GameState) {
     const el = getElementBySymbol(slot.symbol);
     return { symbol: slot.symbol, name: el?.name ?? slot.symbol, quantity: slot.quantity };
   });
-  return <PirateLossScreen stolenCargo={stolen} hasEmptyHold={empty} />;
+  return (
+    <PirateLossScreen
+      stolenCargo={stolen}
+      hasEmptyHold={empty}
+      skipRoll={state.minigames.lastAssist ?? undefined}
+      teaching={lossTeaching(state)}
+    />
+  );
 }
 
 export function renderVictory() {
@@ -54,7 +91,6 @@ export function renderStarSystemHub(state: GameState, view: HubView) {
       systemName={node.name}
       systemId={node.id}
       originalSeed={state.originalSeed}
-      systemSafety={view.isCurrentSystemScanned ? node.safety : undefined}
       hasSpaceport={node.hasSpaceport}
       bodies={bodies}
       routeSummary={summary}
@@ -72,42 +108,41 @@ export function renderStarSystemHub(state: GameState, view: HubView) {
   );
 }
 
-export function renderSpaceportWelcome(view: HubView) {
+export function renderSpaceportWelcome(state: GameState, view: HubView) {
+  const { dispatch } = view;
   return (
     <SpaceportWelcomeScreen
       systemName={view.node.name}
       deliveries={view.contracts.deliveries}
       nameOf={view.contracts.nameOf}
       onCompleteContract={view.contracts.onComplete}
+      badges={resolvePortHubBadges(state)}
+      probeLaunch={view.probes.launch}
+      onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
+      onOpenJobBoard={() => dispatch({ type: 'ENTER_JOB_BOARD' })}
+      onOpenStarMap={view.drawer.openStarChart}
     />
   );
 }
 
 export function renderSpaceportWelcomeDock(view: HubView) {
-  const { dispatch } = view;
   return (
     <SpaceportWelcomeActionDock
       routeSummary={view.summary}
-      deliveries={view.contracts.deliveries}
-      onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
-      onUndock={() => dispatch({ type: 'UNDOCK_TO_ORBIT' })}
+      onUndock={() => view.dispatch({ type: 'UNDOCK_TO_ORBIT' })}
       onContinueRoute={view.onContinueRoute}
-      onOpenStarMap={view.drawer.openStarChart}
-      onOpenJobBoard={() => dispatch({ type: 'ENTER_JOB_BOARD' })}
-      probeLaunch={view.probes.launch}
     />
   );
 }
 
 export function renderSpaceportJobBoard(state: GameState, view: HubView) {
-  const { listings, routes, deliveries, nameOf, onAccept, onComplete } = view.contracts;
+  const { cards, tray, nameOf, onAccept, onComplete } = view.contracts;
   return (
     <SpaceportJobBoardScreen
       systemName={view.node.name}
       credits={state.credits}
-      listings={listings}
-      routes={routes}
-      deliveries={deliveries}
+      cards={cards}
+      deliveries={tray}
       nameOf={nameOf}
       onAccept={onAccept}
       onComplete={onComplete}
@@ -126,6 +161,8 @@ export function renderSpaceportMarket(
       credits={state.credits}
       cargoHold={cargoSlots(state.cargo)}
       market={market}
+      discoveredElementIds={state.discoveredElementIds}
+      neededSymbols={neededContractSymbols(state.activeContracts)}
       onBuy={(symbol, quantity, price, atomicNumber) =>
         dispatch({
           type: 'EXECUTE_TRADE',
@@ -143,6 +180,34 @@ export function renderSpaceportMarket(
   );
 }
 
+/** Why the last scan of this body did not take, while the player is back in orbit unscanned. */
+function lostScanNotice(state: GameState, bodyId: string): string | undefined {
+  const { lastResult } = state.minigames;
+  if (
+    lastResult?.kind !== 'ORBITAL_PLANET_SCANR' ||
+    lastResult.subject !== bodyId ||
+    lastResult.won ||
+    lastResult.practice ||
+    state.scannedBodyIds.includes(bodyId)
+  ) {
+    return undefined;
+  }
+  return 'The last scan did not come into focus, so this body is still unscanned. Scan again to try another pass.';
+}
+
+/** Why the last landing on this body was lost, while the player is back in orbit. */
+function lostLandingNotice(state: GameState, bodyId: string): string | undefined {
+  const { lastResult, lastAssist } = state.minigames;
+  if (
+    lastResult?.kind !== 'MINING_PROBE_LANDER' ||
+    lastResult.subject !== bodyId ||
+    lastResult.practice
+  ) {
+    return undefined;
+  }
+  return describeLostLanding(lastResult, lastAssist) ?? undefined;
+}
+
 export function renderOrbitingBody(
   state: GameState,
   dispatch: GameDispatch,
@@ -152,12 +217,12 @@ export function renderOrbitingBody(
   const bodyId = state.selectedBodyId ?? '';
   const body = lookup(bodyById, bodyId);
   const scanned = state.scannedBodyIds.includes(bodyId);
+  const moonCount = Object.values(bodyById).filter((b) => b.parentBodyId === bodyId).length;
   return (
     <OrbitingScreen
       bodyName={body?.name ?? bodyId}
+      moonCount={moonCount}
       isScanned={scanned}
-      safety={scanned ? (body?.safety ?? 'safe') : undefined}
-      spectralHints={body?.preScanHints ?? []}
       minableElements={
         scanned
           ? (body?.minableElements ?? [])
@@ -165,43 +230,8 @@ export function renderOrbitingBody(
               .filter((element): element is PeriodicElement => element !== undefined)
           : []
       }
-      scanProgress={scanProgressPercent(scanned, state.scanRemainingSeconds)}
-      scanComplete={scanned}
-      scanRemainingSeconds={state.scanRemainingSeconds}
-    />
-  );
-}
-
-export function renderLandingApproach(
-  state: GameState,
-  dispatch: GameDispatch,
-  bodyById: Record<string, CelestialBody>
-): ReactNode {
-  const bodyId = state.selectedBodyId ?? '';
-  const body = lookup(bodyById, bodyId);
-  const safety = body?.safety ?? 'safe';
-  const bodyLandingDuration = body?.landingDuration ?? 20;
-  const remaining = state.descentRemainingSeconds;
-  return (
-    <LandingScreen
-      bodyName={body?.name ?? bodyId}
-      safety={safety}
-      landingDurationSeconds={bodyLandingDuration}
-      descentProgress={descentProgressPercent(bodyLandingDuration, remaining)}
-      descentComplete={remaining <= 0}
-      descentRemainingSeconds={remaining}
-    />
-  );
-}
-
-/** UNSAFE_RECOVERY — standard docked recovery screen (hull loss + tow CTA). */
-export function renderUnsafeRecovery(state: GameState, totalElements: number) {
-  return (
-    <UnsafeRecoveryScreen
-      credits={state.credits}
-      cargoHold={cargoSlots(state.cargo)}
-      discoveredCount={state.discoveredElementIds.length}
-      totalElements={totalElements}
+      landerNotice={lostLandingNotice(state, bodyId)}
+      scanNotice={lostScanNotice(state, bodyId)}
     />
   );
 }
@@ -224,6 +254,7 @@ export function renderLandedMining(
       elements={elements}
       selectedElement={element ?? null}
       cargo={state.cargo}
+      discoveredElementIds={state.discoveredElementIds}
       onSelectElement={(symbol) =>
         dispatch({ type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: symbol } })
       }

@@ -15,6 +15,7 @@ import type { GameState } from './gameStateMachine.types';
 import type { RouteEdge, StarNode } from './mapTypes';
 import type {
   ActiveProbe,
+  ProbeArrival,
   ProbeDirection,
   ProbeRetireReason,
   ProbeSpec,
@@ -22,7 +23,7 @@ import type {
   RetiredProbeNotice,
 } from './probe.types';
 import { createScopedRng } from './codexNaming';
-import { revealAdjacentOnSystemScan, revealArrivedSystemOnly } from './starMapDiscovery';
+import { applyArrival, type DiscoverySlice } from './probeDiscovery';
 
 // ── Tuning ───────────────────────────────────────────────────────────────────
 
@@ -302,14 +303,6 @@ export function dismissProbeNotice(state: GameState): GameState {
 
 // ── Time ─────────────────────────────────────────────────────────────────────
 
-interface ProbeArrival {
-  readonly atSeconds: number;
-  readonly probeIndex: number;
-  readonly tierId: ProbeTierId;
-  readonly nodeId: string;
-  readonly edgeId: string;
-}
-
 interface ProbeRetirement {
   readonly atSeconds: number;
   readonly probeIndex: number;
@@ -363,44 +356,6 @@ function runProbe(
   );
 }
 
-interface DiscoverySlice {
-  readonly revealedNodeIds: readonly string[];
-  readonly scannedSystemIds: readonly string[];
-  readonly universeNodes: Readonly<Record<string, StarNode>>;
-  readonly probeChartedEdgeIds: readonly string[];
-}
-
-/** Reveal what a probe learned at one reached system (Survey also scans it). */
-function applyArrival(
-  world: ProbeWorld,
-  slice: DiscoverySlice,
-  arrival: ProbeArrival
-): DiscoverySlice {
-  const probeChartedEdgeIds = slice.probeChartedEdgeIds.includes(arrival.edgeId)
-    ? slice.probeChartedEdgeIds
-    : [...slice.probeChartedEdgeIds, arrival.edgeId];
-  if (!PROBE_SPECS[arrival.tierId].scansSystems) {
-    return {
-      ...slice,
-      revealedNodeIds: revealArrivedSystemOnly(slice.revealedNodeIds, arrival.nodeId),
-      probeChartedEdgeIds,
-    };
-  }
-  const scan = revealAdjacentOnSystemScan(
-    slice.universeNodes,
-    slice.revealedNodeIds,
-    slice.scannedSystemIds,
-    arrival.nodeId,
-    world.universeEdges
-  );
-  return {
-    revealedNodeIds: scan.revealedNodeIds,
-    scannedSystemIds: scan.scannedSystemIds,
-    universeNodes: scan.universeNodes,
-    probeChartedEdgeIds,
-  };
-}
-
 function byTimeThenProbe(
   a: { readonly atSeconds: number; readonly probeIndex: number },
   b: { readonly atSeconds: number; readonly probeIndex: number }
@@ -427,11 +382,17 @@ export function advanceProbesBySeconds(state: GameState, deltaSeconds: number): 
     scannedSystemIds: state.scannedSystemIds,
     universeNodes: state.universeNodes,
     probeChartedEdgeIds: state.probeChartedEdgeIds,
+    knownPirateEdgeIds: state.knownPirateEdgeIds,
+    knownClearEdgeIds: state.knownClearEdgeIds,
   };
   const discovery = sortedBy(
     runs.flatMap((run) => run.arrivals),
     byTimeThenProbe
-  ).reduce((slice, arrival) => applyArrival(state, slice, arrival), initial);
+  ).reduce(
+    (slice, arrival) =>
+      applyArrival(state, slice, arrival, PROBE_SPECS[arrival.tierId].scansSystems),
+    initial
+  );
   const retirements = sortedBy(
     runs.flatMap((run) => (run.retirement ? [run.retirement] : [])),
     byTimeThenProbe

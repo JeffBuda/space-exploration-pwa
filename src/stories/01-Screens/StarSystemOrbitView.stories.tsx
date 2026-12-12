@@ -13,7 +13,6 @@ function body(id: string, name: string, over: Partial<CelestialBody> = {}): Cele
     preScanHints: [],
     scanned: false,
     minableElements: [],
-    landingDuration: 20,
     ...over,
   };
 }
@@ -81,6 +80,15 @@ export const ScannedBodies: Story = {
   args: {
     bodies: COMPACT.map((b) => ({ ...b, scanned: true })),
     selectedBodyId: 'c-c1',
+  },
+};
+
+export const RingedScannedWorlds: Story = {
+  args: {
+    systemId: 'alpher',
+    systemName: 'Alpher',
+    bodies: CROWDED.map((b) => ({ ...b, scanned: true })),
+    selectedBodyId: 'a-g',
   },
 };
 

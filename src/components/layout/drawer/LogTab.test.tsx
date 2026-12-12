@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { LogTab } from './LogTab';
 import * as logStorage from '@/lib/logStorage';
 import * as featureFlags from '@/lib/featureFlags';
+import { appendDebugLog, clearDebugLog } from '@/lib/debugLog';
 import type { LogEntry } from './logFormat';
 
 vi.mock('@/lib/logStorage');
@@ -37,15 +38,21 @@ const rows = () => screen.getAllByTestId('log-entry');
 describe('LogTab', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearDebugLog();
     (featureFlags.isControlEnabled as Mock).mockReturnValue(true);
   });
 
-  it('is headed "Log" and shows "Log Empty" with no entries (and no filter or copy button)', () => {
+  it('is headed "Log" and shows "Log Empty" with no entries (and no copy button)', () => {
     render(<LogTab logEntries={[]} />);
     expect(screen.getByText('Log')).toBeInTheDocument();
     expect(screen.getByText('Log Empty')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /copy logs/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('radiogroup', { name: 'Filter by type' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the filter pills, with Debug, even while the game log is empty', () => {
+    render(<LogTab logEntries={[]} />);
+    const group = screen.getByRole('radiogroup', { name: 'Filter by type' });
+    expect(within(group).getByRole('radio', { name: 'Debug' })).toBeInTheDocument();
   });
 
   it('shows each entry with a concise date and time, its type, message and pretty phase', () => {
@@ -113,7 +120,31 @@ describe('LogTab', () => {
       'Pirates',
       'Exploration',
       'System',
+      'Debug',
     ]);
+  });
+
+  it('shows the Debug trace only under its own pill, never in All types', async () => {
+    appendDebugLog('vv.resize', 'vv 390x464 t=380');
+    render(<LogTab logEntries={entries} />);
+    expect(screen.queryByTestId('debug-log')).not.toBeInTheDocument();
+    expect(rows()).toHaveLength(3);
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Debug' }));
+    expect(screen.getByTestId('debug-log')).toHaveTextContent('vv 390x464 t=380');
+    expect(screen.queryAllByTestId('log-entry')).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole('radio', { name: 'All types' }));
+    expect(screen.queryByTestId('debug-log')).not.toBeInTheDocument();
+    expect(rows()).toHaveLength(3);
+  });
+
+  it('swaps Copy Logs out while Debug is selected: it has its own copy button', async () => {
+    render(<LogTab logEntries={entries} />);
+    expect(screen.getByRole('button', { name: 'Copy Logs' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Debug' }));
+    expect(screen.queryByRole('button', { name: 'Copy Logs' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy Debug Log' })).toBeInTheDocument();
   });
 
   it('Copy Logs copies every entry (unfiltered) as dated, typed lines and confirms', async () => {

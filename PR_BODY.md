@@ -23,7 +23,7 @@ This PR implements a comprehensive set of UI tweaks to standardize the screen la
 - **LandingScreen** → `LandingApproachActionDock`: cadence clicker for "Land / Accelerate Descent", "Abort Descent", "Leave to System"
 - **OrbitingScreen** → `OrbitingActionDock`: cadence clicker for "Accelerate Scan", "Approach / Prepare Landing", "Back to System"
 - **StarSystemScreen** → `StarSystemActionDock`: "Spaceport" (if available), "Continue Route" (if route exists) — inline `StarSystemActionsContent` removed, CTA now comes via `actionDock`
-- **StarTravelScreen** → `StarTravelActionDock`: cadence clicker for "Go Faster", "Cancel Hop (Emergency Drop)"; converted from modal to regular screen
+- **StarTravelScreen** → `StarTravelActionDock`: cadence clicker for "Tap to go faster"; converted from modal to regular screen
 - **MiningScreen** → `MiningActionDock`: "Take Off / Leave Surface"
 - **PirateScreen** → `PirateScreenActionDock`: "Pulse Thrusters" cadence clicker, "Continue Transit" — inline TopHudBar/HUD metrics removed (now provided by `Screen` shell); clicker feedback text hidden to avoid duplicating the dock charge line
 

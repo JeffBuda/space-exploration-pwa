@@ -6,12 +6,23 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import type { GameDispatch, GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
-import { copyTextSyncSafe } from '@/lib/logStorage';
+import { copyTextToClipboard } from '@/lib/logStorage';
 import { downloadTextFile } from '@/lib/downloadFile';
 import { useCopilotSession } from './useCopilotSession';
 
-vi.mock('@/lib/logStorage', () => ({ copyTextSyncSafe: vi.fn() }));
+vi.mock('@/lib/logStorage', () => ({ copyTextToClipboard: vi.fn() }));
 vi.mock('@/lib/downloadFile', () => ({ downloadTextFile: vi.fn() }));
+
+const prefs = vi.hoisted(() => ({
+  readConfirmations: vi.fn<() => Promise<boolean>>(),
+  saveConfirmations: vi.fn<(enabled: boolean) => Promise<void>>(),
+}));
+vi.mock('@/lib/copilotPrefsStore', () => ({ createCopilotPrefsStore: () => prefs }));
+
+/** A plotted route: "clear route" is a change that still asks "Proceed?" (select no longer does). */
+const ROUTED = buildCopilotState({ activeRoute: ['kepler-186'] });
+
+const copyMock = vi.mocked(copyTextToClipboard);
 
 function setup(initial: GameState = buildCopilotState()) {
   const dispatch = vi.fn<GameDispatch>();
@@ -21,33 +32,57 @@ function setup(initial: GameState = buildCopilotState()) {
   return { dispatch, ...hook };
 }
 
-describe('useCopilotSession', () => {
-  beforeEach(() => vi.clearAllMocks());
+/** One finished exchange, so the chat log has something to copy. */
+function talked() {
+  const result = setup();
+  act(() => result.result.current.onSend('status'));
+  act(() => result.result.current.onConfirm());
+  return result;
+}
 
-  it('starts empty, then holds a pending proposal without dispatching', () => {
-    const { result, dispatch } = setup();
-    expect(result.current.messages).toEqual([]);
+describe('useCopilotSession', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    copyMock.mockResolvedValue(true);
+    prefs.readConfirmations.mockResolvedValue(true);
+    prefs.saveConfirmations.mockResolvedValue(undefined);
+  });
+
+  it('starts with a time-aware greeting, then holds a pending proposal without dispatching', () => {
+    const { result, dispatch } = setup(ROUTED);
     expect(result.current.pendingMessageId).toBeNull();
-    act(() => result.current.onSend('select kepler'));
-    expect(result.current.messages).toHaveLength(2);
-    expect(result.current.pendingMessageId).toBe(1);
+    expect(result.current.messages).toHaveLength(1);
+    expect(result.current.messages[0]).toMatchObject({ role: 'copilot' });
+    expect(result.current.messages[0]?.text).toMatch(
+      /^Good (?:morning|afternoon|evening|night)\. StarBot online\./
+    );
+    act(() => result.current.onSend('clear route'));
+    expect(result.current.messages).toHaveLength(3);
+    expect(result.current.pendingMessageId).toBe(2);
     expect(dispatch).not.toHaveBeenCalled();
   });
 
   it('dispatches the engine actions only after confirmation', () => {
+    const { result, dispatch } = setup(ROUTED);
+    act(() => result.current.onSend('clear route'));
+    act(() => result.current.onConfirm());
+    expect(dispatch.mock.calls.map(([action]) => action)).toEqual([{ type: 'CLEAR_ROUTE' }]);
+    expect(result.current.pendingMessageId).toBeNull();
+  });
+
+  it('dispatches a harmless order at once, with nothing to confirm', () => {
     const { result, dispatch } = setup();
     act(() => result.current.onSend('select tesla'));
-    act(() => result.current.onConfirm());
+    expect(result.current.pendingMessageId).toBeNull();
     expect(dispatch.mock.calls.map(([action]) => action)).toEqual([
       { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'kepler-186' } },
       { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'tesla' } },
     ]);
-    expect(result.current.pendingMessageId).toBeNull();
   });
 
   it('dispatches nothing when cancelled', () => {
-    const { result, dispatch } = setup();
-    act(() => result.current.onSend('select kepler'));
+    const { result, dispatch } = setup(ROUTED);
+    act(() => result.current.onSend('clear route'));
     act(() => result.current.onCancel());
     expect(dispatch).not.toHaveBeenCalled();
     expect(result.current.messages.at(-1)?.text).toBe('Cancelled.');
@@ -57,38 +92,139 @@ describe('useCopilotSession', () => {
     const { result, rerender } = setup();
     act(() => result.current.onSend('status'));
     rerender({ state: buildCopilotState({ credits: 5 }) });
-    expect(result.current.messages).toHaveLength(2);
+    expect(result.current.messages).toHaveLength(3);
   });
 
   it('clears the history and the pending proposal when the run seed changes', () => {
     const { result, rerender } = setup();
     act(() => result.current.onSend('status'));
     rerender({ state: { ...buildCopilotState(), originalSeed: 'a-new-run' } });
-    expect(result.current.messages).toEqual([]);
+    expect(result.current.messages).toHaveLength(1);
+    expect(result.current.messages[0]?.text).toMatch(
+      /^Good (?:morning|afternoon|evening|night)\. StarBot online\./
+    );
     expect(result.current.pendingMessageId).toBeNull();
   });
 
-  it('export copies the transcript synchronously on confirm', () => {
-    const { result } = setup();
-    act(() => result.current.onSend('export'));
-    expect(copyTextSyncSafe).not.toHaveBeenCalled();
-    act(() => result.current.onConfirm());
-    expect(copyTextSyncSafe).toHaveBeenCalledTimes(1);
-    const transcript = vi.mocked(copyTextSyncSafe).mock.calls[0][0];
+  it('copying the chat log writes the clipboard on send and reports success only after it resolves', async () => {
+    let resolveCopy: (copied: boolean) => void = () => {};
+    copyMock.mockReturnValue(
+      new Promise<boolean>((resolve) => {
+        resolveCopy = resolve;
+      })
+    );
+    const { result } = talked();
+    act(() => result.current.onSend('Copy the chat log.'));
+    expect(copyMock).toHaveBeenCalledTimes(1);
+    const transcript = copyMock.mock.calls[0]?.[0] ?? '';
     expect(transcript).toContain('Ship Co-Pilot session transcript');
     expect(transcript).toContain('Seed: copilot-test');
-    expect(transcript).toContain('confirmation: confirmed');
+    expect(transcript).toContain('USER\n  status');
+    expect(transcript).toContain('USER\n  Copy the chat log.');
+    expect(transcript).not.toContain('parsed:');
+    expect(transcript).not.toContain('confirmation:');
+    // No success claim while the write is still pending.
+    expect(result.current.messages.at(-1)?.text).toBe(
+      'Copying this conversation to the clipboard…'
+    );
+    await act(async () => {
+      resolveCopy(true);
+      await Promise.resolve();
+    });
+    expect(result.current.messages.at(-1)?.text).toBe('Conversation copied to the clipboard.');
+    expect(result.current.copyFallbackText).toBeNull();
     expect(downloadTextFile).not.toHaveBeenCalled();
+  });
+
+  it('a failed clipboard write reports failure and exposes the transcript as selectable fallback text', async () => {
+    copyMock.mockResolvedValue(false);
+    const { result } = talked();
+    act(() => result.current.onSend('Copy our conversation.'));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.messages.at(-1)?.text).toContain("couldn't copy the conversation");
+    expect(result.current.copyFallbackText).toContain('Ship Co-Pilot session transcript');
+    expect(result.current.copyFallbackText).toContain('USER\n  Copy our conversation.');
+    act(() => result.current.onDismissCopyFallback());
+    expect(result.current.copyFallbackText).toBeNull();
+  });
+
+  it('the Copy chat log button copies without a typed request, greeting included', async () => {
+    const fresh = setup();
+    act(() => fresh.result.current.onCopyChatLog());
+    expect(copyMock).toHaveBeenCalledTimes(1);
+    expect(copyMock.mock.calls[0]?.[0]).toContain('StarBot online. Type a command');
+
+    const { result } = talked();
+    act(() => result.current.onCopyChatLog());
+    expect(copyMock).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.messages.at(-1)?.text).toBe('Conversation copied to the clipboard.');
+  });
+
+  it('copying in chat copies the opening greeting before anything else is said', async () => {
+    const { result } = setup();
+    act(() => result.current.onSend('Copy this chat.'));
+    expect(copyMock).toHaveBeenCalledTimes(1);
+    expect(copyMock.mock.calls[0]?.[0]).toContain('StarBot online. Type a command');
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.messages.at(-1)?.text).toBe('Conversation copied to the clipboard.');
   });
 
   it('export --file downloads copilot-log-<seed>.txt', () => {
     const { result } = setup();
     act(() => result.current.onSend('export --file'));
-    act(() => result.current.onSend('yes'));
+    expect(result.current.pendingMessageId).toBeNull();
     expect(downloadTextFile).toHaveBeenCalledWith(
       'copilot-log-copilot-test.txt',
-      expect.stringContaining('USER | STAR_SYSTEM_HUB @ sol')
+      expect.stringContaining('USER\n  export --file')
     );
-    expect(copyTextSyncSafe).not.toHaveBeenCalled();
+    expect(copyMock).not.toHaveBeenCalled();
+  });
+
+  describe('the confirmation switch', () => {
+    it('is read from the chat settings on mount', async () => {
+      prefs.readConfirmations.mockResolvedValue(false);
+      const { result } = setup(ROUTED);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      act(() => result.current.onSend('clear route'));
+      expect(result.current.pendingMessageId).toBeNull();
+    });
+
+    it('is saved when the player turns it off, and again when on', async () => {
+      const { result } = setup(ROUTED);
+      act(() => result.current.onSend('disable confirmation'));
+      expect(prefs.saveConfirmations).toHaveBeenLastCalledWith(false);
+      act(() => result.current.onSend('enable confirmation'));
+      expect(prefs.saveConfirmations).toHaveBeenLastCalledWith(true);
+      await act(async () => {
+        await Promise.resolve();
+      });
+    });
+
+    it('is not saved when a line leaves it as it was', () => {
+      const { result } = setup(ROUTED);
+      act(() => result.current.onSend('status'));
+      expect(prefs.saveConfirmations).not.toHaveBeenCalled();
+    });
+
+    it('survives a new run, which clears the history', () => {
+      const { result, rerender } = setup(ROUTED);
+      act(() => result.current.onSend('disable confirmation'));
+      rerender({ state: { ...ROUTED, originalSeed: 'a-new-run' } });
+      expect(result.current.messages).toHaveLength(1);
+      expect(result.current.messages[0]?.text).toMatch(
+        /^Good (?:morning|afternoon|evening|night)\. StarBot online\./
+      );
+      act(() => result.current.onSend('clear route'));
+      expect(result.current.pendingMessageId).toBeNull();
+    });
   });
 });

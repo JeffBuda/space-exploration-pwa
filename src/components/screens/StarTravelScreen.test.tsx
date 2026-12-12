@@ -5,31 +5,56 @@ import { StarTravelScreen } from './StarTravelScreen';
 const base = {
   fromName: 'Sol',
   toName: 'Kepler',
-  legDurationSeconds: 100,
   energyCost: 5,
-  remainingSeconds: 50,
   legsRemaining: 0,
+  arrivesIn: '2:57',
+  arrivalClock: '7:42 PM',
+  progress: 40,
+  waitCards: [],
 };
 
-describe('StarTravelScreen system details', () => {
-  it('shows From and To columns with counts and minerals', () => {
+describe('StarTravelScreen', () => {
+  it('shows the time left, the arrival clock and the lane', () => {
+    render(<StarTravelScreen {...base} />);
+    expect(screen.getByText('Arrives in 2:57')).toBeInTheDocument();
+    expect(screen.getByText('Around 7:42 PM')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Warp progress' })).toBeInTheDocument();
+    expect(screen.getByText('Final leg')).toBeInTheDocument();
+  });
+
+  it('counts the legs still to fly', () => {
+    render(<StarTravelScreen {...base} legsRemaining={2} />);
+    expect(screen.getByText('2 legs remaining')).toBeInTheDocument();
+  });
+
+  it('lists the While you wait cards, and omits the section when there are none', () => {
+    const { rerender } = render(<StarTravelScreen {...base} />);
+    expect(screen.queryByRole('region', { name: 'While you wait' })).not.toBeInTheDocument();
+    rerender(
+      <StarTravelScreen
+        {...base}
+        waitCards={[
+          { id: 'c1', title: 'Deliver: Amara Okafor', detail: 'Pays 480 CR on arrival' },
+          { id: 'system', title: 'Kepler Details', detail: '2 planets · 0 moons', chips: ['Iron'] },
+        ]}
+      />
+    );
+    const list = within(screen.getByRole('region', { name: 'While you wait' }));
+    expect(list.getAllByRole('listitem')).toHaveLength(2);
+    expect(list.getByText('Pays 480 CR on arrival')).toBeInTheDocument();
+    expect(list.getByText('Kepler Details')).toBeInTheDocument();
+    expect(list.getByText('Iron')).toBeInTheDocument();
+  });
+
+  it('shows ??? for an unscanned destination without any element chips', () => {
     render(
       <StarTravelScreen
         {...base}
-        fromInfo={{ name: 'Sol', planets: 8, moons: 3, minerals: ['Iron', 'Helium'] }}
-        toInfo={{ name: 'Kepler', planets: 2, moons: 0, minerals: [] }}
+        waitCards={[{ id: 'system', title: 'Kepler Details', detail: '???' }]}
       />
     );
-    const from = within(screen.getByRole('region', { name: 'From: Sol' }));
-    expect(from.getByText('Planets: 8')).toBeInTheDocument();
-    expect(from.getByText('Moons: 3')).toBeInTheDocument();
-    expect(from.getByText('Minerals: Iron, Helium')).toBeInTheDocument();
-    const to = within(screen.getByRole('region', { name: 'To: Kepler' }));
-    expect(to.getByText(/Unknown — not scanned/)).toBeInTheDocument();
-  });
-
-  it('hides the panel without info', () => {
-    render(<StarTravelScreen {...base} />);
-    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    const list = within(screen.getByRole('region', { name: 'While you wait' }));
+    expect(list.getByText('???')).toBeInTheDocument();
+    expect(list.queryByText('Iron')).not.toBeInTheDocument();
   });
 });

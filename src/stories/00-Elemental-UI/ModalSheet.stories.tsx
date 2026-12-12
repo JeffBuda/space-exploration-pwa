@@ -115,3 +115,55 @@ export const _03_Alert: Story = {
     },
   },
 };
+
+export const _04_Takeover: Story = {
+  name: '04_Takeover',
+  render: () => (
+    <ModalSheet
+      open
+      variant="takeover"
+      title="New element discovered"
+      description="Iron joins your Codex."
+      primaryActionLabel="Keep mining"
+      onPrimaryAction={() => {}}
+      secondaryActionLabel="View Codex"
+      onSecondaryAction={() => {}}
+    >
+      <p className="text-center text-body text-muted-foreground">Reveal content goes here.</p>
+    </ModalSheet>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '**ModalSheet** `variant="takeover"`: fills the screen and centres its content, for a reveal moment such as a first discovery.',
+      },
+    },
+  },
+};
+
+export const _05_Centered: Story = {
+  name: '05_Centered',
+  render: () => (
+    <ModalSheet
+      open
+      variant="centered"
+      title="Welcome Back!"
+      description="Away for 1h 5m"
+      primaryActionLabel="Resume"
+      onPrimaryAction={() => {}}
+      secondaryActionLabel="Mine Sol b"
+      onSecondaryAction={() => {}}
+    >
+      <p className="text-body text-muted-foreground">Report content goes here.</p>
+    </ModalSheet>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '**ModalSheet** `variant="centered"`: floats mid-screen with a phone gutter, sized to the iOS dynamic viewport (`dvh`), for a report that must stay clear of the browser toolbars.',
+      },
+    },
+  },
+};

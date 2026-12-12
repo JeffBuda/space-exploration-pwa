@@ -83,13 +83,10 @@ describe('ZoomControls', () => {
   it('applies correct styling classes', () => {
     const { container } = render(<ZoomControls scale={1.0} onZoom={mockOnZoom} />);
     const root = container.firstChild as HTMLElement;
-    expect(root).toHaveClass('absolute');
-    expect(root).toHaveClass('right-3');
-    expect(root).toHaveClass('top-3');
-    expect(root).toHaveClass('z-20');
+    expect(root).not.toHaveClass('absolute');
     expect(root).toHaveClass('rounded-xl');
     expect(root).toHaveClass('border');
-    expect(root).toHaveClass('bg-card/90');
+    expect(root).toHaveClass('bg-card');
   });
 
   it('uses ActionButton with outline variant and icon size', () => {

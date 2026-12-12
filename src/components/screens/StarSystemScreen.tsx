@@ -1,8 +1,13 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { PillGroup } from '@/components/elements/InputControls';
-import { StarSystemOrbitView } from '@/components/screens/StarSystemOrbitView';
+
+// Code-split: the textured orbit renderer (and its seeded visual specs) loads
+// only when the Hub's Orbit tab is shown, keeping it out of the main bundle.
+const StarSystemOrbitView = lazy(async () => ({
+  default: (await import('@/components/screens/StarSystemOrbitView')).StarSystemOrbitView,
+}));
 import { Globe, Shield, ShieldAlert, ScanLine } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SOL_BODIES, type CelestialBody } from '@/lib/game';
@@ -17,8 +22,6 @@ interface StarSystemScreenProps {
   systemId?: string;
   /** World seed, for deterministic Orbit View visuals (star colour, orbit angles). */
   originalSeed?: string;
-  /** System safety classification; omit until the system has been scanned (badge hidden). */
-  systemSafety?: 'Safe' | 'Unsafe';
   /** Whether the current system hosts a Spaceport */
   hasSpaceport?: boolean;
   /** Celestial bodies in the current system (defaults to the Sol starter set). */
@@ -34,21 +37,6 @@ interface StarSystemScreenProps {
   deliveries?: readonly DeliveryItem[];
   nameOf?: SystemNameResolver;
   onCompleteContract?: (contractId: string) => void;
-}
-
-function SafetyBadge({ safety }: { safety: 'Safe' | 'Unsafe' }) {
-  if (safety === 'Unsafe') {
-    return (
-      <StatusBadge tone="danger" compact>
-        <ShieldAlert className="h-3 w-3" /> Unsafe
-      </StatusBadge>
-    );
-  }
-  return (
-    <StatusBadge tone="success" compact>
-      <Shield className="h-3 w-3" /> Safe
-    </StatusBadge>
-  );
 }
 
 /** Safe / Unsafe tag, shown only once the body has been scanned. */
@@ -136,8 +124,8 @@ function BodyList({
 
 /**
  * StarSystemScreen — orbital hub at a star system (STAR_SYSTEM_HUB).
- * Shows system name + safety badge (once the system is scanned) and the celestial bodies either as a zoomable
- * Orbit View (default) or the vertical List View, switched by a top-right toggle.
+ * Shows the system name and the celestial bodies either as a zoomable Orbit View (default)
+ * or the vertical List View, switched by a top-right toggle.
  * CTA buttons (Continue Route, Open Star Chart, Back to Spaceport) are rendered via the
  * Screen's actionDock prop.
  */
@@ -145,7 +133,6 @@ export function StarSystemScreen({
   systemName,
   systemId = 'sol',
   originalSeed = 'sol-prime-001',
-  systemSafety,
   bodies = SOL_BODIES,
   selectedBodyId,
   onSelectBody,
@@ -157,10 +144,7 @@ export function StarSystemScreen({
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
       <div className="flex w-full items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          {systemSafety ? <SafetyBadge safety={systemSafety} /> : null}
-          <h2 className="text-lg font-bold text-foreground">{systemName}</h2>
-        </div>
+        <h2 className="text-lg font-bold text-foreground">{systemName}</h2>
         <PillGroup
           value={view}
           onChange={(v) => v && setView(v as HubView)}
@@ -169,15 +153,25 @@ export function StarSystemScreen({
         />
       </div>
       {view === 'orbit' ? (
-        <StarSystemOrbitView
-          key={systemId}
-          originalSeed={originalSeed}
-          systemId={systemId}
-          systemName={systemName}
-          bodies={bodies}
-          selectedBodyId={selectedBodyId}
-          onSelectBody={onSelectBody}
-        />
+        <Suspense
+          fallback={
+            <div
+              data-testid="orbit-view-loading"
+              aria-busy="true"
+              className="relative aspect-[390/440] w-full overflow-hidden rounded-lg border border-border bg-background"
+            />
+          }
+        >
+          <StarSystemOrbitView
+            key={systemId}
+            originalSeed={originalSeed}
+            systemId={systemId}
+            systemName={systemName}
+            bodies={bodies}
+            selectedBodyId={selectedBodyId}
+            onSelectBody={onSelectBody}
+          />
+        </Suspense>
       ) : (
         <BodyList bodies={bodies} selectedBodyId={selectedBodyId} onSelectBody={onSelectBody} />
       )}

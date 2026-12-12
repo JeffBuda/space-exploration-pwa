@@ -1,4 +1,4 @@
-import { ProgressMeter } from '@/components/elements/ProgressMeter';
+import { CycleRing } from '@/components/elements/CycleRing';
 import { cycleDurationForRarity } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
 
@@ -17,9 +17,10 @@ export function MiningCycle({ element, progressSeconds }: MiningCycleProps) {
   const duration = element ? cycleDurationForRarity(element.rarity) : 0;
   const progress = duration > 0 ? Math.min(100, (progressSeconds / duration) * 100) : 0;
   return (
-    <div className="space-y-2">
-      <p className="text-xs font-medium text-secondary-foreground">Extraction Cycle</p>
-      <ProgressMeter label="Cycle" value={progress} showValue className="w-full" />
-    </div>
+    <CycleRing
+      label="Extraction cycle"
+      progress={progress}
+      remainingSeconds={Math.max(0, duration - progressSeconds)}
+    />
   );
 }

@@ -7,14 +7,25 @@
  * The reducer stays the single source of truth for outcomes.
  */
 import { lookup } from '@/lib/records';
-import type { CelestialBody, GamePhase, GameState } from '@/engine/gameStateMachine.types';
+import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { formatCredits, formatDuration, getElementBySymbol } from '@/lib/game';
 import { getPortMarket } from '@/lib/market';
 import { PROBE_SPECS, formatProbeLaunch, getLaunchError } from '@/lib/probeView';
-import { actionPlan, blockedPlan, phaseLabel, plural, systemNameOf } from './copilotPlanSupport';
+import {
+  SPACEPORT_PHASES,
+  actionPlan,
+  blockedPlan,
+  phaseLabel,
+  plural,
+  selectedBodyOf,
+  systemNameOf,
+} from './copilotPlanSupport';
+import { planPhaseCommand } from './copilotPhasePlanner';
+import { planMinigameAbort, planMinigameAssist } from './copilotMinigamePlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
-import type { CopilotPlan, FlightCommand } from './copilotTypes';
+import { planWait } from './copilotTimePlanner';
+import type { CopilotCommand, CopilotPlan, FlightCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
 
 type SingleKind<K extends FlightCommand['kind']> = Extract<FlightCommand, { kind: K }>;
@@ -24,17 +35,6 @@ const SYSTEM_SCAN_PHASES: ReadonlySet<GamePhase> = new Set([
   'STAR_SYSTEM_HUB',
   'SPACEPORT_WELCOME',
 ]);
-
-/** One tap of the cadence clicker: the smallest legal time skip. */
-const ONE_TAP = { type: 'TIME_SKIP_CLICK', payload: { comboTier: 0 } } as const;
-
-function bodiesHere(state: GameState): readonly CelestialBody[] {
-  return state.universeBodies[state.currentLocationId] ?? [];
-}
-
-function selectedBody(state: GameState): CelestialBody | undefined {
-  return bodiesHere(state).find((body) => body.id === state.selectedBodyId);
-}
 
 function wrongScreen(state: GameState, needs: string): string {
   return `${needs} You are on the ${phaseLabel(state)} screen.`;
@@ -51,10 +51,13 @@ function planWarp(state: GameState): CopilotPlan {
   const route = routeSummaryOf(state);
   const leg = route.legs.at(0);
   if (!leg) return blockedPlan(intent, 'No route is plotted. Say "select <system>" first.');
-  if (!route.canAfford) {
+  // Warp flies one hop at a time (the reducer gates the first leg), so only
+  // that leg must be affordable now — a long plotted route between clusters
+  // can total more energy than the tank holds yet still be flown hop by hop.
+  if (leg.energyCost > state.currentEnergy) {
     return blockedPlan(
       intent,
-      `The route needs ${route.totalEnergyCost} EN but you have ${Math.floor(state.currentEnergy)} EN (short by ${formatEnergyNeeded(route.energyShortfall)} EN). Wait for Energy to regenerate or plot a shorter route.`
+      `The next hop needs ${leg.energyCost} EN but you have ${Math.floor(state.currentEnergy)} EN (short by ${formatEnergyNeeded(leg.energyCost - state.currentEnergy)} EN). Wait for Energy to regenerate or plot a shorter route.`
     );
   }
   const summary = `Engage warp — ${plural(route.legs.length, 'hop')}, ${route.totalEnergyCost} EN, ${formatDuration(route.totalDurationSeconds)}`;
@@ -65,32 +68,6 @@ function planWarp(state: GameState): CopilotPlan {
   return actionPlan(state, summary, [action], () => ({
     text: `Warp engaged toward ${leg.toNodeName}. First hop: ${leg.energyCost} EN, ${formatDuration(leg.durationSeconds)}.`,
   }));
-}
-
-function planAbort(state: GameState): CopilotPlan {
-  if (state.gamePhase === 'IN_TRANSIT' && state.activeHop) {
-    const origin = systemNameOf(state, state.activeHop.fromNodeId);
-    return actionPlan(
-      state,
-      `Emergency drop back to ${origin} (the hop's Energy is spent and the route is cleared)`,
-      [{ type: 'CANCEL_HOP' }],
-      () => ({ text: `Dropped out of warp. Back in ${origin}.` })
-    );
-  }
-  if (state.gamePhase === 'LANDING_APPROACH') {
-    return actionPlan(
-      state,
-      'Abort the descent and return to orbit',
-      [{ type: 'ABORT_LANDING' }],
-      () => ({
-        text: 'Descent aborted. Back in orbit.',
-      })
-    );
-  }
-  return blockedPlan(
-    'Abort',
-    wrongScreen(state, 'Nothing to abort. Abort works during a warp hop or a landing descent.')
-  );
 }
 
 function planSystemScan(state: GameState): CopilotPlan {
@@ -114,11 +91,21 @@ function planSystemScan(state: GameState): CopilotPlan {
 
 function planScan(state: GameState): CopilotPlan {
   if (state.gamePhase === 'ORBITING_BODY') {
-    const done = state.selectedBodyId && state.scannedBodyIds.includes(state.selectedBodyId);
-    if (done) return blockedPlan('Accelerate the scan', 'The orbital scan is already complete.');
-    return actionPlan(state, 'Accelerate the orbital scan (one tap)', [ONE_TAP], (next) => ({
-      text: `Scan accelerated. ${Math.ceil(next.scanRemainingSeconds)}s remaining.`,
-    }));
+    const body = selectedBodyOf(state);
+    if (!body) return blockedPlan('Scan', 'No body is selected to scan.');
+    if (state.scannedBodyIds.includes(body.id))
+      return blockedPlan('Scan', `${body.name} is already scanned.`);
+    const action = {
+      type: 'START_OR_ADVANCE_SCAN',
+      payload: { bodyId: body.id },
+    } as const;
+    return actionPlan(state, `Scan ${body.name} with the Orbital Planet Scanr`, [action], (next) =>
+      next.gamePhase === 'MINIGAME'
+        ? {
+            text: `Orbital scan of ${body.name} begun. Play the scan minigame, or say "roll" to take the d100.`,
+          }
+        : { text: `${body.name} scanned. Its minable elements are revealed.` }
+    );
   }
   if (SYSTEM_SCAN_PHASES.has(state.gamePhase)) return planSystemScan(state);
   return blockedPlan(
@@ -137,27 +124,28 @@ function bodyElsewhereText(state: GameState, bodyId: string): string {
 }
 
 function planOrbit(state: GameState, bodyId: string): CopilotPlan {
-  const body = bodiesHere(state).find((candidate) => candidate.id === bodyId);
+  const here = lookup(state.universeBodies, state.currentLocationId) ?? [];
+  const body = here.find((candidate) => candidate.id === bodyId);
   const intent = `Fly to orbit ${body?.name ?? bodyId}`;
-  if (state.gamePhase !== 'STAR_SYSTEM_HUB') {
+  const docked = SPACEPORT_PHASES.has(state.gamePhase);
+  if (state.gamePhase !== 'STAR_SYSTEM_HUB' && !docked) {
     return blockedPlan(
       intent,
       wrongScreen(state, 'Pick an orbit target from the star system screen.')
     );
   }
   if (!body) return blockedPlan(intent, bodyElsewhereText(state, bodyId));
-  return actionPlan(state, intent, [{ type: 'SELECT_BODY', payload: { bodyId } }], () => ({
-    text: `Orbiting ${body.name}. The orbital scan has started — say "scan" to speed it up.`,
+  const actions = docked
+    ? [{ type: 'UNDOCK_TO_ORBIT' } as const, { type: 'SELECT_BODY', payload: { bodyId } } as const]
+    : [{ type: 'SELECT_BODY', payload: { bodyId } } as const];
+  const summary = docked ? `Undock and fly to orbit ${body.name}` : intent;
+  return actionPlan(state, summary, actions, () => ({
+    text: `Orbiting ${body.name}. Say "scan" to run the orbital scan of ${body.name}.`,
   }));
 }
 
 function planLand(state: GameState): CopilotPlan {
-  const body = selectedBody(state);
-  if (state.gamePhase === 'LANDING_APPROACH') {
-    return actionPlan(state, 'Accelerate the descent (one tap)', [ONE_TAP], (next) => ({
-      text: `Descent accelerated. ${Math.ceil(next.descentRemainingSeconds)}s remaining.`,
-    }));
-  }
+  const body = selectedBodyOf(state);
   if (state.gamePhase !== 'ORBITING_BODY' || !body) {
     return blockedPlan('Land', wrongScreen(state, 'Landing needs you to be orbiting a body.'));
   }
@@ -169,7 +157,7 @@ function planLand(state: GameState): CopilotPlan {
     state,
     `Begin landing on ${body.name}${hazard}`,
     [{ type: 'APPROACH_LANDING' }],
-    () => ({ text: `Descending to ${body.name}.${hazard}` })
+    () => ({ text: `Landing begun on ${body.name}.${hazard}` })
   );
 }
 
@@ -182,14 +170,25 @@ function planTakeoff(state: GameState): CopilotPlan {
   }));
 }
 
+/** Why mining cannot start on this screen, or null when the ship is landed and may mine. */
+export function miningBlock(state: GameState): string | null {
+  return state.gamePhase === 'LANDED_MINING'
+    ? null
+    : wrongScreen(state, 'Mining needs a landing on a safe body.');
+}
+
+/** The element symbols the selected body offers for mining. */
+export function minableElementsOf(state: GameState): readonly string[] {
+  return selectedBodyOf(state)?.minableElements ?? [];
+}
+
 function planMine(state: GameState, symbol: string): CopilotPlan {
   const element = getElementBySymbol(symbol);
   const label = element ? `${element.name} (${symbol})` : symbol;
   const intent = `Mine ${label}`;
-  if (state.gamePhase !== 'LANDED_MINING') {
-    return blockedPlan(intent, wrongScreen(state, 'Mining needs a landing on a safe body.'));
-  }
-  const minable = selectedBody(state)?.minableElements ?? [];
+  const blocked = miningBlock(state);
+  if (blocked !== null) return blockedPlan(intent, blocked);
+  const minable = minableElementsOf(state);
   if (!minable.includes(symbol)) {
     return blockedPlan(
       intent,
@@ -269,9 +268,8 @@ function planTrade(state: GameState, command: SingleKind<'buy' | 'sell'>): Copil
       `That costs ${total} CR but you have ${formatCredits(state.credits)} CR.`
     );
   }
-  const held = state.cargo[symbol] ?? 0;
-  if (!buying && held < quantity) {
-    return blockedPlan(intent, `You only hold ${held} ${label}.`);
+  if (!buying && (state.cargo[symbol] ?? 0) < quantity) {
+    return blockedPlan(intent, `You only hold ${state.cargo[symbol] ?? 0} ${label}.`);
   }
   const trade = {
     type: 'EXECUTE_TRADE',
@@ -327,13 +325,23 @@ function planProbe(state: GameState, command: SingleKind<'probe'>): CopilotPlan 
   );
 }
 
+/** Credits a purchase costs at the current port, or null when the command is not a purchase. */
+export function buyTotalCredits(command: CopilotCommand, state: GameState): number | null {
+  if (command.kind === 'buy_probe') {
+    return PROBE_SPECS[command.tierId].costCredits * command.quantity;
+  }
+  if (command.kind !== 'buy') return null;
+  const ask = getPortMarket(state.currentLocationId).prices[command.symbol].ask;
+  return Math.floor(ask * command.quantity);
+}
+
 /** Resolve one gameplay command against `state`. */
 export function planFlightCommand(command: FlightCommand, state: GameState): CopilotPlan {
   switch (command.kind) {
     case 'warp':
       return planWarp(state);
     case 'abort':
-      return planAbort(state);
+      return planMinigameAbort(state);
     case 'scan':
       return planScan(state);
     case 'orbit':
@@ -355,5 +363,14 @@ export function planFlightCommand(command: FlightCommand, state: GameState): Cop
       return planBuyProbe(state, command);
     case 'probe':
       return planProbe(state, command);
+    case 'start':
+    case 'undock':
+    case 'back':
+    case 'continue':
+      return planPhaseCommand(command.kind, state);
+    case 'wait':
+      return planWait(state, command.seconds);
+    case 'roll':
+      return planMinigameAssist(state);
   }
 }

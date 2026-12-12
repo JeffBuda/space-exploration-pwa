@@ -1,11 +1,17 @@
-import { gameReducer } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
+import { beginMinigame } from '@/engine/gameStateMachine.minigames';
+import { registryOf } from '@/engine/engineEnv';
+import { MINIGAME_DEFS } from '@/minigames';
+import { gameReducer } from '@/game/gameReducer';
 
-/** Tap Evasive Maneuvers at full combo until the ambush ends (the player wins the tug-of-war). */
+const ENV = { minigames: registryOf(MINIGAME_DEFS) };
+
+/** Submit a winning Signal Jammer log so the ambush ends in the player's favour. */
 export function winAmbush(state: GameState): GameState {
-  let next = state;
-  for (let taps = 0; taps < 50 && next.gamePhase === 'PIRATE_ENCOUNTER'; taps += 1) {
-    next = gameReducer(next, { type: 'EVASIVE_MANEUVERS', payload: { comboTier: 10 } });
-  }
-  return next;
+  if (state.gamePhase !== 'MINIGAME') return state;
+  const live = state.minigames.active ? state : beginMinigame(ENV, state, 'SIGNAL_JAMMER');
+  const { active } = live.minigames;
+  if (!active) return state;
+  const log = MINIGAME_DEFS[active.kind].solve(active.key, active);
+  return gameReducer(live, { type: 'MINIGAME_SUBMIT', payload: { log } });
 }
