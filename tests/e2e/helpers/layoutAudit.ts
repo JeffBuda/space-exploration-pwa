@@ -44,8 +44,8 @@ function collectViolations(selector: string): LayoutViolation[] {
 
   const describe = (el: Element): string => {
     const label = el.getAttribute('aria-label') ?? (el.textContent ?? '').trim().slice(0, 36);
-    const testId = el.getAttribute('data-testid');
-    return `<${el.tagName.toLowerCase()}${testId ? ` data-testid=${testId}` : ''}> "${label}"${el.hasAttribute('data-ux-critical') ? ' [ux-critical]' : ''}`;
+
+    return `<${el.tagName.toLowerCase()}${el.hasAttribute('data-testid') ? ` data-testid=${el.getAttribute('data-testid')}` : ''}> "${label}"${el.hasAttribute('data-ux-critical') ? ' [ux-critical]' : ''}`;
   };
   const isRendered = (el: Element, rect: DOMRect): boolean => {
     const style = getComputedStyle(el);
@@ -107,7 +107,6 @@ function collectViolations(selector: string): LayoutViolation[] {
     right: Math.min(a.right, b.right),
     bottom: Math.min(a.bottom, b.bottom),
   });
-  const px = (n: number): number => Math.round(n);
 
   /**
    * One clipping ancestor vs. the part still shown: scrollable axes clamp `shown` to the
@@ -118,7 +117,13 @@ function collectViolations(selector: string): LayoutViolation[] {
     const cutY = exceedsY(shown, clip.rect);
     const clampX = cutX && clip.scrollableX;
     const clampY = cutY && clip.scrollableY;
-    const next = { ...shown };
+    // Field-by-field: spreading a DOMRect yields {} (its fields are not own-enumerable).
+    const next: Box = {
+      left: shown.left,
+      right: shown.right,
+      top: shown.top,
+      bottom: shown.bottom,
+    };
     if (clampX) {
       next.left = Math.max(next.left, clip.rect.left);
       next.right = Math.min(next.right, clip.rect.right);
@@ -162,13 +167,13 @@ function collectViolations(selector: string): LayoutViolation[] {
     const points = critical
       ? textSamplePoints(el, visible)
       : [{ x: (visible.left + visible.right) / 2, y: (visible.top + visible.bottom) / 2 }];
-    let misses = 0;
-    let firstMiss = '';
+    let misses = 0,
+      firstMiss = '';
     for (const p of points) {
       const hit = document.elementFromPoint(p.x, p.y);
       if (sees(hit, target) || sees(hit, el) || (scrolls && isPinnedOverlay(hit))) continue;
       misses += 1;
-      firstMiss ||= `tap at ${px(p.x)},${px(p.y)} lands on ${hit ? describe(hit) : 'nothing'}`;
+      firstMiss ||= `tap at ${Math.round(p.x)},${Math.round(p.y)} lands on ${hit ? describe(hit) : 'nothing'}`;
     }
     if (misses === 0) return null;
     if (critical && misses < points.length) return null;
@@ -212,8 +217,7 @@ function collectViolations(selector: string): LayoutViolation[] {
     const target = el instanceof SVGGElement ? (el.querySelector('rect') ?? el) : el;
     const rect: Box = target.getBoundingClientRect();
     const blocker = criticalBlocker(el, rect);
-    if (blocker) return blocker;
-    if (!isRendered(el, target.getBoundingClientRect())) return null;
+    if (blocker || !isRendered(el, target.getBoundingClientRect())) return blocker;
 
     // The visible region = element ∩ viewport ∩ every clipping ancestor.
     let visible = rect;
@@ -238,25 +242,22 @@ function collectViolations(selector: string): LayoutViolation[] {
     }
     visible = intersect(visible, viewport);
 
-    const fail = (rule: 'clipped' | 'outside-viewport', detail: string): LayoutViolation => ({
-      rule,
-      element: describe(el),
-      detail,
-    });
     if (hiddenByClip) {
-      return fail(
-        'clipped',
-        `${px(rect.top)}→${px(rect.bottom)}px is cut by non-scrollable ${describe(hiddenByClip.owner)} (${px(hiddenByClip.rect.top)}→${px(hiddenByClip.rect.bottom)}px)`
-      );
+      return {
+        rule: 'clipped',
+        element: describe(el),
+        detail: `${Math.round(rect.top)}→${Math.round(rect.bottom)}px is cut by non-scrollable ${describe(hiddenByClip.owner)} (${Math.round(hiddenByClip.rect.top)}→${Math.round(hiddenByClip.rect.bottom)}px)`,
+      };
     }
     if (
       (exceedsX(rect, viewport) && !hiddenByScrollerX) ||
       (exceedsY(rect, viewport) && !hiddenByScrollerY)
     ) {
-      return fail(
-        'outside-viewport',
-        `box ${px(rect.left)},${px(rect.top)} → ${px(rect.right)},${px(rect.bottom)} exceeds the ${innerWidth}x${innerHeight} viewport`
-      );
+      return {
+        rule: 'outside-viewport',
+        element: describe(el),
+        detail: `box ${Math.round(rect.left)},${Math.round(rect.top)} → ${Math.round(rect.right)},${Math.round(rect.bottom)} exceeds the ${innerWidth}x${innerHeight} viewport`,
+      };
     }
     return hitTestViolation(
       el,

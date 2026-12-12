@@ -148,13 +148,13 @@ function ModalSheet({
         <DialogContent
           showClose={!explicitDismiss}
           className={cn(
-            'fixed z-50 grid w-full gap-4 overflow-y-auto overscroll-contain border bg-card p-6 shadow-lg',
+            'fixed z-50 grid w-full grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto overscroll-contain border bg-card p-6 shadow-lg',
             VARIANT_CLASSES[variant],
             className
           )}
         >
           <ModalHeader title={title} description={description} centered={variant === 'takeover'} />
-          <div className="mt-3 space-y-3">{children}</div>
+          <div className="mt-3 min-w-0 space-y-3">{children}</div>
           {footerActions ? (
             <ModalFooterActions
               primaryActionLabel={primaryActionLabel}

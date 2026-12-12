@@ -48,12 +48,7 @@ function RouteSynopsisLine({ synopsis }: { synopsis: NonNullable<HudStats['route
   const stops = synopsis.stops === 1 ? '1 stop' : `${synopsis.stops} stops`;
   return (
     <Tooltip content={HUD_TIPS.routeSynopsis}>
-      <span
-        data-testid="hud-route-synopsis"
-        data-ux-critical
-        data-ux-truncated
-        className="truncate text-label text-muted-foreground"
-      >
+      <span data-testid="hud-route-synopsis" className="truncate text-label text-muted-foreground">
         {synopsis.fromName} · {stops} to {synopsis.destinationName}
       </span>
     </Tooltip>
