@@ -56,6 +56,58 @@ describe('applyOutcome', () => {
     expect(next.gamePhase).toBe('ORBITING_BODY');
   });
 
+  it('grants cargo units onto existing and new slots, whole numbers only', () => {
+    const held = { ...base, cargo: { Fe: 3 } };
+    const next = applyOutcome(held, [
+      {
+        kind: 'CARGO_GRANT',
+        items: [
+          { symbol: 'Fe', quantity: 2.9 },
+          { symbol: 'Au', quantity: 1 },
+          { symbol: 'Cu', quantity: 0 },
+          { symbol: 'Si', quantity: -4 },
+          { symbol: 'Zn', quantity: Number.NaN },
+          { symbol: '', quantity: 5 },
+        ],
+      },
+    ]);
+    expect(next.cargo).toEqual({ Fe: 5, Au: 1 });
+    expect(held.cargo).toEqual({ Fe: 3 });
+  });
+
+  it('a grant with nothing valid in it leaves the state untouched', () => {
+    const held = { ...base, cargo: { Fe: 3 } };
+    expect(
+      applyOutcome(held, [
+        {
+          kind: 'CARGO_GRANT',
+          items: [
+            { symbol: 'Au', quantity: 0 },
+            { symbol: '', quantity: 2 },
+          ],
+        },
+      ])
+    ).toBe(held);
+  });
+
+  it('marks an unscanned body scanned once, and an already-scanned one not again', () => {
+    const atBody = { ...base, selectedBodyId: 'body-1', scannedBodyIds: [] as string[] };
+    const marked = applyOutcome(atBody, [{ kind: 'MARK_BODY_SCANNED' }]);
+    expect(marked.scannedBodyIds).toEqual(['body-1']);
+    expect(applyOutcome(marked, [{ kind: 'MARK_BODY_SCANNED' }])).toBe(marked);
+  });
+
+  it('discovers granted elements once, and ignores unknown symbols', () => {
+    const next = applyOutcome(base, [
+      { kind: 'MARK_DISCOVERED', symbols: ['Fe', 'Au', 'Fe', 'Xx'] },
+    ]);
+    expect(next.discoveredElementIds).toEqual(
+      expect.arrayContaining([...new Set([...base.discoveredElementIds, 26, 79])])
+    );
+    expect(new Set(next.discoveredElementIds).size).toBe(next.discoveredElementIds.length);
+    expect(applyOutcome(next, [{ kind: 'MARK_DISCOVERED', symbols: ['Fe'] }])).toBe(next);
+  });
+
   it('does not change the state it was given', () => {
     const frozen = Object.freeze({ ...base, milestones: Object.freeze({ ...base.milestones }) });
     expect(() =>

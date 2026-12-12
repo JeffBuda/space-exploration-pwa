@@ -22,7 +22,17 @@ export type Effect =
   | { readonly kind: 'DEFAULT_MINING_ELEMENT' }
   /** The body the ship is orbiting counts as scanned, revealing its minable elements. */
   | { readonly kind: 'MARK_BODY_SCANNED' }
-  | { readonly kind: 'CREDITS'; readonly delta: number };
+  | { readonly kind: 'CREDITS'; readonly delta: number }
+  /** Units of named elements added to the cargo hold (the hold is unlimited). */
+  | { readonly kind: 'CARGO_GRANT'; readonly items: readonly CargoGrantItem[] }
+  /** Elements by symbol become Codex-discovered, as a market buy discovers them. */
+  | { readonly kind: 'MARK_DISCOVERED'; readonly symbols: readonly string[] };
+
+/** One element's granted quantity in a `CARGO_GRANT`; non-positive quantities are ignored. */
+export interface CargoGrantItem {
+  readonly symbol: string;
+  readonly quantity: number;
+}
 
 export interface MinigameOutcomes {
   readonly win: readonly Effect[];

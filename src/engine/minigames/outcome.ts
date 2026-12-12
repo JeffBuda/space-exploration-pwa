@@ -1,9 +1,10 @@
 /** The one place an outcome changes the game: a closed list of effects, applied in order. */
+import { ELEMENTS } from '@/lib/elements';
 import { lookup } from '@/lib/records';
 import { bumpMilestone } from '../milestoneTracker';
 import { withDefaultMiningElement } from '../mining';
 import type { GameState } from '../gameStateMachine.types';
-import type { Effect } from './outcome.types';
+import type { CargoGrantItem, Effect } from './outcome.types';
 
 function bodySafety(state: GameState): 'Safe' | 'Unsafe' {
   const body = lookup(state.universeBodies, state.currentLocationId)?.find(
@@ -16,6 +17,29 @@ const changeEnergy = (state: GameState, delta: number): GameState => ({
   ...state,
   currentEnergy: Math.min(state.maxEnergy, Math.max(0, state.currentEnergy + Math.trunc(delta))),
 });
+
+/** Adds whole units per element to the hold; empty symbols and non-positive quantities grant nothing. */
+function grantCargo(state: GameState, items: readonly CargoGrantItem[]): GameState {
+  let cargo = state.cargo;
+  for (const item of items) {
+    const quantity = Math.trunc(item.quantity);
+    if (!Number.isFinite(quantity) || quantity <= 0 || item.symbol === '') continue;
+    cargo = { ...cargo, [item.symbol]: (lookup(cargo, item.symbol) ?? 0) + quantity };
+  }
+  return cargo === state.cargo ? state : { ...state, cargo };
+}
+
+/** Discovers elements by symbol, as a market buy does; unknown symbols discover nothing. */
+function markDiscovered(state: GameState, symbols: readonly string[]): GameState {
+  const discovered = new Set(state.discoveredElementIds);
+  for (const symbol of symbols) {
+    const element = ELEMENTS.find((candidate) => candidate.symbol === symbol);
+    if (element) discovered.add(element.atomicNumber);
+  }
+  return discovered.size === state.discoveredElementIds.length
+    ? state
+    : { ...state, discoveredElementIds: [...discovered] };
+}
 
 function applyEffect(state: GameState, effect: Effect): GameState {
   switch (effect.kind) {
@@ -36,6 +60,10 @@ function applyEffect(state: GameState, effect: Effect): GameState {
     }
     case 'CREDITS':
       return { ...state, credits: Math.max(0, state.credits + Math.trunc(effect.delta)) };
+    case 'CARGO_GRANT':
+      return grantCargo(state, effect.items);
+    case 'MARK_DISCOVERED':
+      return markDiscovered(state, effect.symbols);
   }
 }
 

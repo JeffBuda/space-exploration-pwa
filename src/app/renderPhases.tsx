@@ -122,6 +122,7 @@ export function renderSpaceportWelcome(state: GameState, view: HubView) {
       onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
       onOpenJobBoard={() => dispatch({ type: 'ENTER_JOB_BOARD' })}
       onOpenStarMap={view.drawer.openStarChart}
+      onPlayCargoSnag={() => dispatch({ type: 'START_MINIGAME', payload: { kind: 'CARGO_SNAG' } })}
     />
   );
 }

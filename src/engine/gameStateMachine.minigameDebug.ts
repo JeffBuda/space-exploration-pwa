@@ -7,7 +7,7 @@ import type { DebugState, GameAction, GameState } from './gameStateMachine.types
 import type { EngineEnv } from './engineEnv';
 import type { MinigameTuning, Params } from './minigames/minigame.types';
 import { clampParam } from './minigames/params';
-import { beginMinigame } from './gameStateMachine.minigames';
+import { beginLiveMinigame, beginMinigame } from './gameStateMachine.minigames';
 import { lookup } from '@/lib/records';
 
 export const INITIAL_DEBUG: DebugState = { minigameTuning: {}, tuned: false };
@@ -51,10 +51,9 @@ function resetParams(state: GameState, action: GameAction): GameState {
 function startMinigame(env: EngineEnv, state: GameState, action: GameAction): GameState {
   if (action.type !== 'DEBUG_START_MINIGAME' || state.minigames.active) return state;
   const { kind, practice = true } = action.payload;
-  const binding = env.minigames.get(kind);
-  if (!binding || state.gamePhase === 'MINIGAME') return state;
+  if (!env.minigames.get(kind) || state.gamePhase === 'MINIGAME') return state;
   if (practice) return beginMinigame(env, state, kind, undefined, true);
-  return binding.startable?.(state) ? beginMinigame(env, state, kind) : state;
+  return beginLiveMinigame(env, state, kind);
 }
 
 export function createDebugHandlers(env: EngineEnv) {

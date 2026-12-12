@@ -405,6 +405,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   },
   DEBUG_RESET_MINIGAME_PARAMS: { type: 'DEBUG_RESET_MINIGAME_PARAMS', payload: {} },
   DEBUG_START_MINIGAME: { type: 'DEBUG_START_MINIGAME', payload: { kind: 'SIGNAL_JAMMER' } },
+  START_MINIGAME: { type: 'START_MINIGAME', payload: { kind: 'CARGO_SNAG' } },
 };
 const ALL_ACTION_TYPES = Object.keys(SAMPLE_ACTIONS) as ActionType[];
 
@@ -460,9 +461,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (48 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(48);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(48);
+  it('the action table covers the whole GameAction union (49 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(49);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(49);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2388,6 +2389,17 @@ describe('debug actions', () => {
     expect(start(base, false)).toBe(base);
     expect(start(PHASE_STATES.IN_TRANSIT, false).gamePhase).toBe('MINIGAME');
     expect(start(base, true).gamePhase).toBe('MINIGAME');
+  });
+
+  it('START_MINIGAME enters a live run only where the game can start', () => {
+    const start = (state: GameState) =>
+      run(state, { type: 'START_MINIGAME', payload: { kind: 'CARGO_SNAG' } });
+    const entered = start(PHASE_STATES.SPACEPORT_WELCOME);
+    expect(entered.gamePhase).toBe('MINIGAME');
+    expect(entered.minigames.active?.kind).toBe('CARGO_SNAG');
+    expect(entered.minigames.active?.practice).toBeUndefined();
+    expect(start(base)).toBe(base);
+    expect(start(entered)).toBe(entered);
   });
 });
 

@@ -9,7 +9,7 @@ import { useCargoSnagControls, type CargoSnagControls } from './useCargoSnagCont
 
 const VIEW: MinigameView<CargoSnagConfig, CargoSnagSimState, CargoSnagInput, CargoSnagControls> = {
   sim: CARGO_SNAG_SIM,
-  configFor: (key, params) => cargoSnagConfigFor(key, params),
+  configFor: (key, params, course) => cargoSnagConfigFor(key, params, course),
   useControls: useCargoSnagControls,
   View: CargoSnagHostView,
 };
