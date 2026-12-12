@@ -121,7 +121,10 @@ interface HudWalletRowProps {
 function HudWalletRow({ credits, energy, stats }: HudWalletRowProps) {
   return (
     <div className="flex h-7 w-full items-center justify-between gap-2 xl:contents">
-      <div className="flex shrink-0 items-center gap-1 xl:order-2">
+      <div
+        data-ux-layout-group="hud-wallet-chips"
+        className="flex shrink-0 items-center gap-1 xl:order-2"
+      >
         <CreditsChip credits={credits} />
         <EnergyChip
           energy={energy}
@@ -165,7 +168,10 @@ export function TopHudBar({
         className
       )}
     >
-      <div className="flex flex-col gap-1 px-2 xl:w-full xl:min-w-0 xl:flex-row xl:items-center xl:gap-4 xl:px-0">
+      <div
+        data-ux-layout-group="hud-rows"
+        className="flex flex-col gap-1 px-2 xl:w-full xl:min-w-0 xl:flex-row xl:items-center xl:gap-4 xl:px-0"
+      >
         <HudTitleRow title={title} stats={stats} location={location} menu={menu} />
         <HudWalletRow credits={credits} energy={energy} stats={stats} />
       </div>

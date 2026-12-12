@@ -42,6 +42,7 @@ const GEOMETRY_MANIFEST: readonly GeometryStory[] = [
   { storyIdPrefix: '00-elemental-ui-revealcard--01-common-element' },
   { storyIdPrefix: '00-elemental-ui-traderow--' },
   { storyIdPrefix: '00-elemental-ui-objectivestrip--' },
+  { storyIdPrefix: '00-elemental-ui-actiondockgrid--' },
   { storyIdPrefix: '00-elemental-ui-helpbar--' },
   { storyIdPrefix: '00-elemental-ui-elementalslider--' },
   { storyIdPrefix: '00-elemental-compositions-filterablelistwithstepper--01-interactive' },

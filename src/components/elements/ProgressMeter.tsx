@@ -183,7 +183,7 @@ function ProgressMeter({
   const describedBy = resolvedZone ? zoneId : undefined;
 
   return (
-    <div className={cn('w-full space-y-1.5', className)}>
+    <div data-ux-layout-group="progress-meter" className={cn('w-full space-y-1.5', className)}>
       {label ? <ProgressHeader label={label} value={clamped} showValue={showValue} /> : null}
       <MeterTrack
         indeterminate={indeterminate}

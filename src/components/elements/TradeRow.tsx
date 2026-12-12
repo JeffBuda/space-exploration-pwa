@@ -102,6 +102,7 @@ export function TradeRow(props: TradeRowProps) {
     <ActionButton
       variant="outline"
       data-row
+      data-ux-layout-group="trade-row"
       data-testid={`trade-row-${abbreviation}`}
       aria-label={`Trade ${name}, ${rarity}, held ${owned}, ask ${ask} CR`}
       onClick={onSelect}

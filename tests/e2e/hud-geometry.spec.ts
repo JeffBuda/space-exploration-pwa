@@ -5,6 +5,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { PHASE_SCENARIOS } from './helpers/phaseScenarios';
+import { expectLayoutGroup } from './helpers/layoutGroups';
 
 const WIDTHS = [390, 360] as const;
 /** The install gate has no HUD at all. */
@@ -59,4 +60,28 @@ test('the HUD menu button is a 44px target reachable from every phase but the in
       .poll(async () => (await more.boundingBox())?.height, { message: `${scenario.name} height` })
       .toBeGreaterThanOrEqual(44);
   }
+});
+
+/**
+ * BT-8 in the real app shell (the Storybook tier covers the same groups in
+ * isolation): the two fixed HUD rows and the credits/energy chip pair keep
+ * their intentional compact `gap-1` separation — never less, never overlapping.
+ */
+test('HUD rows and wallet chips keep their gap-1 spacing in the app shell', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const scenario = PHASE_SCENARIOS.find((s) => !HUD_HIDDEN_ON_PHONE.has(s.name));
+  expect(scenario, 'a HUD-visible phase scenario').toBeDefined();
+  if (!scenario) return;
+  await seedGameRun(page, { state: scenario.state, lastTimestampMs: Date.now() });
+  await expect(page.getByTestId('hud-energy')).toBeVisible();
+  await expectLayoutGroup(
+    page.locator('[data-ux-layout-group="hud-rows"]'),
+    `${scenario.name} HUD rows`,
+    { minGap: 4 }
+  );
+  await expectLayoutGroup(
+    page.locator('[data-ux-layout-group="hud-wallet-chips"]'),
+    `${scenario.name} HUD wallet chips`,
+    { minGap: 4 }
+  );
 });

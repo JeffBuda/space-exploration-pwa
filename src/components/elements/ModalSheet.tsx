@@ -151,6 +151,7 @@ function ModalSheet({
         {/* ModalSheet owns the header close (explicitDismiss removes it); the primitive's corner close would duplicate it. */}
         <DialogContent
           hideClose
+          data-ux-layout-group="modal-sheet"
           className={cn(
             'fixed z-50 grid w-full gap-4 overflow-y-auto overscroll-contain border bg-card p-6 shadow-lg',
             VARIANT_CLASSES[variant],

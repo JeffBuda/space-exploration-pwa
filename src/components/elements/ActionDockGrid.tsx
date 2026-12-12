@@ -16,6 +16,7 @@ export function ActionDockGrid({
 }) {
   return (
     <div
+      data-ux-layout-group="action-dock"
       data-testid="action-dock-grid"
       className={cn(
         'grid w-full grid-cols-2 gap-1 [&>*:last-child:nth-child(odd)]:col-start-2',

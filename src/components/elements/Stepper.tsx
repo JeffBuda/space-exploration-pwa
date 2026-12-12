@@ -92,7 +92,7 @@ function StepperButtons({
   inputId?: string;
 }) {
   return (
-    <div className="flex items-center gap-2">
+    <div data-ux-layout-group="stepper-controls" className="flex items-center gap-2">
       <StepperButton disabled={disabled || value <= min} label="Decrement" onClick={onDecrement}>
         -
       </StepperButton>
@@ -136,7 +136,7 @@ export function Stepper({
     onChange(c);
   };
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div data-ux-layout-group="stepper" className={cn('flex flex-col gap-1.5', className)}>
       {label ? (
         <Label htmlFor={inputId} className="text-xs text-muted-foreground">
           {label}

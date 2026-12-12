@@ -44,7 +44,11 @@ function NeighbourRow({
   current: number;
 }) {
   return (
-    <ul className="flex justify-center gap-1.5" aria-label="Nearby elements">
+    <ul
+      data-ux-layout-group="reveal-neighbours"
+      className="flex justify-center gap-1.5"
+      aria-label="Nearby elements"
+    >
       {neighbours.map((n) => (
         <li key={n.atomicNumber}>
           <StatusBadge
@@ -72,7 +76,10 @@ export function RevealCard({
   hint,
 }: RevealCardProps) {
   return (
-    <div className="flex flex-col items-center gap-3 text-center">
+    <div
+      data-ux-layout-group="reveal-card"
+      className="flex flex-col items-center gap-3 text-center"
+    >
       <ElementTile element={element} />
       <div>
         <p className="text-title font-bold text-foreground">{element.name}</p>

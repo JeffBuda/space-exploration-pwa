@@ -30,6 +30,7 @@ function ElementalTabs({
   return (
     <Tabs defaultValue={defaultValue} onValueChange={onValueChange} className={className}>
       <TabsList
+        data-ux-layout-group="tabs"
         className={cn(
           'flex h-auto items-center gap-1 overflow-x-auto rounded-md bg-muted p-1',
           equalWidth ? 'w-full' : 'max-w-fit'
