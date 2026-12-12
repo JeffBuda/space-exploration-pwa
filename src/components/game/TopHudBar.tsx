@@ -44,13 +44,19 @@ function resolveHudLocation(
 }
 
 /** "Sol · 3 stops to Kepler": where the plotted route starts, how long it is and where it ends. */
-function RouteSynopsisLine({ synopsis }: { synopsis: NonNullable<HudStats['routeSynopsis']> }) {
+function RouteSynopsisLine({
+  synopsis,
+  className,
+}: {
+  synopsis: NonNullable<HudStats['routeSynopsis']>;
+  className?: string;
+}) {
   const stops = synopsis.stops === 1 ? '1 stop' : `${synopsis.stops} stops`;
   return (
     <Tooltip content={HUD_TIPS.routeSynopsis}>
       <span
         data-testid="hud-route-synopsis"
-        className="truncate text-label text-muted-foreground"
+        className={cn('truncate text-label text-muted-foreground', className)}
         data-ux-critical
         data-ux-truncation="intentional"
         title={`${synopsis.fromName} · ${stops} to ${synopsis.destinationName}`}
@@ -80,7 +86,15 @@ function HudTitleRow({ title, stats, location, menu }: HudTitleRowProps) {
       </h1>
       <div className="flex min-w-0 items-center justify-end gap-2 xl:order-3 xl:ml-auto">
         {stats?.routeLeg ? <RouteLegChip leg={stats.routeLeg} /> : null}
-        {synopsis ? <RouteSynopsisLine synopsis={synopsis} /> : null}
+        {synopsis ? (
+          <RouteSynopsisLine
+            synopsis={synopsis}
+            // Narrow phones have no room for title + leg chip + synopsis + menu: the
+            // synopsis was squeezed to 0px wide (invisible). Its destination is already
+            // in the title while the leg chip is shown, so hide it below shell width.
+            className={stats.routeLeg ? 'hidden min-[430px]:block' : undefined}
+          />
+        ) : null}
         {headline ? (
           <span
             className="truncate text-label text-muted-foreground"

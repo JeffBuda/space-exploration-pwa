@@ -146,6 +146,21 @@ describe('TopHudBar', () => {
       />
     );
     expect(screen.getByTestId('hud-route-synopsis')).toHaveTextContent('Sol · 1 stop to Kepler');
+    // While a leg chip is shown the synopsis hides below shell width instead of
+    // being squeezed to zero width by the title row.
+    rerender(
+      <TopHudBar
+        systemName="Star System Hub"
+        credits={1}
+        energy={1}
+        stats={{
+          ...stats,
+          routeSynopsis: { fromName: 'Sol', stops: 1, destinationName: 'Kepler' },
+          routeLeg: { current: 1, total: 2 },
+        }}
+      />
+    );
+    expect(screen.getByTestId('hud-route-synopsis')).toHaveClass('hidden', 'min-[430px]:block');
     rerender(<TopHudBar systemName="Star System Hub" credits={1} energy={1} stats={stats} />);
     expect(screen.queryByTestId('hud-route-synopsis')).not.toBeInTheDocument();
   });

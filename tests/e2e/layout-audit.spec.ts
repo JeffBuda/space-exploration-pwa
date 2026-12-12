@@ -260,6 +260,92 @@ test.describe('Critical content audit self-test (BT-3 negative controls)', () =>
   });
 });
 
+test.describe('Geometry audit strengthening (BT-4 fixtures)', () => {
+  const pageWith = (page: Page, body: string) =>
+    page.setContent(
+      `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">${body}`
+    );
+
+  test('a collapsed critical element is reported, with its computed display', async ({ page }) => {
+    await pageWith(page, `<p data-ux-critical style="margin:0;height:0;overflow:hidden">Gone</p>`);
+    const violations = await auditLayout(page);
+    const collapsed = violations.find((v) => v.rule === 'collapsed');
+    expect(collapsed, JSON.stringify(violations)).toBeDefined();
+    expect(collapsed?.detail).toContain('collapsed to');
+    expect(collapsed?.detail).toContain('display:block');
+  });
+
+  test('a critical element hidden by a display:none ancestor is not reported collapsed', async ({
+    page,
+  }) => {
+    await pageWith(
+      page,
+      `<div style="display:none"><p data-ux-critical>Gone but legitimately hidden</p></div>`
+    );
+    expect((await auditLayout(page)).filter((v) => v.rule === 'collapsed')).toEqual([]);
+  });
+
+  test('a large control covered on both sides of a free centre is reported obscured', async ({
+    page,
+  }) => {
+    await pageWith(
+      page,
+      `<div style="position:relative;width:300px;height:80px">` +
+        `<button style="width:300px;height:80px">Big action</button>` +
+        `<div style="position:absolute;left:0;top:0;width:40%;height:80px;background:red"></div>` +
+        `<div style="position:absolute;right:0;top:0;width:40%;height:80px;background:red"></div></div>`
+    );
+    const violations = await auditLayout(page);
+    expect(
+      violations.some((v) => v.rule === 'obscured' && v.detail.includes('sample points'))
+    ).toBe(true);
+  });
+
+  test('a large fully visible control passes', async ({ page }) => {
+    await pageWith(page, `<button style="width:300px;height:80px">Big action</button>`);
+    expect(await auditLayout(page)).toEqual([]);
+  });
+
+  test('critical text under fixed chrome is reported obscured', async ({ page }) => {
+    await pageWith(
+      page,
+      `<div style="position:relative;height:100vh">` +
+        `<p data-ux-critical style="position:absolute;left:0;bottom:8px;margin:0">Status readout under the bar</p>` +
+        `<div style="position:fixed;left:0;right:0;bottom:0;height:60px;background:red"></div></div>`
+    );
+    const violations = await auditLayout(page);
+    expect(violations.some((v) => v.rule === 'obscured')).toBe(true);
+  });
+
+  test('a control below the fold inside a scroller is not reported', async ({ page }) => {
+    await pageWith(
+      page,
+      `<div style="height:200px;overflow-y:auto"><div style="height:500px"></div><button>Below fold</button></div>`
+    );
+    expect(await auditLayout(page)).toEqual([]);
+  });
+
+  test('an inert background control under a modal backdrop is not reported', async ({ page }) => {
+    await pageWith(
+      page,
+      `<div inert><button>Background action</button></div>` +
+        `<div style="position:fixed;inset:0"><button>Dialog action</button></div>`
+    );
+    expect(await auditLayout(page)).toEqual([]);
+  });
+
+  test('clipped diagnostics name the axis and both boxes', async ({ page }) => {
+    await pageWith(
+      page,
+      `<div style="height:30px;overflow:hidden"><p data-ux-critical style="height:60px;margin:0">Important status text that does not fit</p></div>`
+    );
+    const clipped = (await auditLayout(page)).find((v) => v.rule === 'clipped');
+    expect(clipped?.detail).toContain('cut on the vertical axis');
+    expect(clipped?.detail).toContain('box');
+    expect(clipped?.detail).toContain('non-scrollable');
+  });
+});
+
 test.describe('Every phase x every drawer tab: nothing clipped, covered or off-screen', () => {
   for (const { name, state } of PHASE_SCENARIOS) {
     test(name, async ({ page }) => {

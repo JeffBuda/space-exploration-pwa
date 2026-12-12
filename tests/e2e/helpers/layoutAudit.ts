@@ -15,14 +15,39 @@
  * control?" (clip rect ∩ viewport) and "if I tap its centre, do I hit it?"
  * (`elementFromPoint`). Controls scrolled out of a genuinely scrollable container are
  * legitimate and are NOT violations; use `expectVisibleWithoutScrolling` for CTAs that
- * must never need a scroll to find.
+ * must never need a scroll to find. Marked critical content (`data-ux-critical`) also
+ * gets sampled hit-testing, truncation rules, and collapse detection (BT-3/BT-4).
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 
 export interface LayoutViolation {
-  readonly rule: 'clipped' | 'obscured' | 'outside-viewport';
+  readonly rule: 'clipped' | 'obscured' | 'outside-viewport' | 'collapsed';
   readonly element: string;
   readonly detail: string;
+}
+
+/** Page-side audit geometry types (annotations only — erased before serialization). */
+interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+interface Clip {
+  rect: Box;
+  scrollableX: boolean;
+  scrollableY: boolean;
+  owner: Element;
+}
+
+interface ClipOutcome {
+  shown: Box;
+  scrolledX: boolean;
+  scrolledY: boolean;
+  clipped: boolean;
+  cutX: boolean;
+  cutY: boolean;
 }
 
 /**
@@ -48,6 +73,8 @@ function collectViolations(arg: {
 }): LayoutViolation[] {
   const { selector, interactiveSelector } = arg;
   const TOLERANCE = 1;
+  // Index by Number(cutY) + Number(cutX) * 2; entry 0 is unreachable (a clip cuts some axis).
+  const CLIP_AXES = ['', 'the vertical axis', 'the horizontal axis', 'both axes'];
   const violations: LayoutViolation[] = [];
   const viewport = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
 
@@ -71,13 +98,6 @@ function collectViolations(arg: {
     /(auto|scroll)/.test(style.overflowX) && el.scrollWidth > el.clientWidth + TOLERANCE;
   const scrollsY = (style: CSSStyleDeclaration, el: Element): boolean =>
     /(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight + TOLERANCE;
-
-  interface Clip {
-    rect: { left: number; top: number; right: number; bottom: number };
-    scrollableX: boolean;
-    scrollableY: boolean;
-    owner: Element;
-  }
 
   /** Every ancestor that clips this element, tightest first. */
   const clipsFor = (el: Element): Clip[] => {
@@ -107,12 +127,6 @@ function collectViolations(arg: {
     return false;
   };
 
-  interface Box {
-    left: number;
-    top: number;
-    right: number;
-    bottom: number;
-  }
   const toBox = (r: DOMRect | Box): Box => ({
     left: r.left,
     top: r.top,
@@ -131,13 +145,6 @@ function collectViolations(arg: {
     bottom: Math.min(a.bottom, b.bottom),
   });
   const px = (n: number): number => Math.round(n);
-
-  interface ClipOutcome {
-    shown: Box;
-    scrolledX: boolean;
-    scrolledY: boolean;
-    clipped: boolean;
-  }
 
   /**
    * One clipping ancestor vs. the part still shown: scrollable axes clamp `shown` to the
@@ -158,52 +165,65 @@ function collectViolations(arg: {
       scrolledX: clampX,
       scrolledY: clampY,
       clipped: (cutX && !clip.scrollableX) || (cutY && !clip.scrollableY),
+      cutX,
+      cutY,
     };
   };
 
   /**
-   * Hit-test whatever part is actually on screen. Interactive controls must take a tap
-   * at their centre; marked non-interactive text is sampled on a 3x3 grid instead —
-   * a multiline/inline box has no single representative point — and fails only when
-   * most samples land on something else.
+   * Hit-test whatever part is actually on screen. Small interactive controls must take
+   * a tap at their centre. Large controls and marked non-interactive text (multiline/
+   * inline boxes have no single representative point) are sampled on a 3x3 grid:
+   * text fails only when most samples land elsewhere, while a control additionally
+   * fails when its centre sample misses — a mostly-covered button with a free centre
+   * sliver is still mostly covered.
    */
+  const countsAsHit = (
+    hit: Element | null,
+    target: Element,
+    el: Element,
+    scrolls: boolean
+  ): boolean => sees(hit, target) || sees(hit, el) || (scrolls && isPinnedOverlay(hit));
+
   const obscuredViolation = (
     el: Element,
     target: Element,
     visible: Box,
     scrolls: boolean,
-    sampled: boolean
+    sampled: boolean,
+    centreMustHit: boolean
   ): LayoutViolation | null => {
     if (visible.right <= visible.left || visible.bottom <= visible.top) return null;
+    const box = `${px(visible.left)},${px(visible.top)} → ${px(visible.right)},${px(visible.bottom)}`;
     const fractions = sampled ? [0.2, 0.5, 0.8] : [0.5];
-    let misses = 0;
-    let total = 0;
+    let misses = 0,
+      total = 0;
     let firstMiss: Element | null = null;
+    let detail: string | null = null;
     for (const fy of fractions) {
       for (const fx of fractions) {
         total += 1;
         const x = visible.left + (visible.right - visible.left) * fx;
         const y = visible.top + (visible.bottom - visible.top) * fy;
         const hit = document.elementFromPoint(x, y);
-        if (sees(hit, target) || sees(hit, el)) continue;
-        if (scrolls && isPinnedOverlay(hit)) continue;
-        if (!sampled) {
-          return {
-            rule: 'obscured',
-            element: describe(el),
-            detail: `tap at ${px(x)},${px(y)} lands on ${hit ? describe(hit) : 'nothing'}`,
-          };
+        if (countsAsHit(hit, target, el, scrolls)) continue;
+        // The centre tap: the only sample when unsampled, sample 5 of 9 when sampled.
+        if (!sampled || total === 5) {
+          detail ??= `tap at ${px(x)},${px(y)} lands on ${hit ? describe(hit) : 'nothing'} (visible box ${box})`;
         }
         misses += 1;
         firstMiss ??= hit;
       }
+    }
+    if (detail !== null && (centreMustHit || !sampled)) {
+      return { rule: 'obscured', element: describe(el), detail };
     }
     if (!sampled || misses <= total / 2) return null;
     return {
       rule: 'obscured',
       element: describe(el),
       detail:
-        `${misses}/${total} sample points over the critical text land on ` +
+        `${misses}/${total} sample points over the visible box ${box} land on ` +
         `${firstMiss ? describe(firstMiss) : 'nothing'} (mostly obscured)`,
     };
   };
@@ -219,6 +239,7 @@ function collectViolations(arg: {
     let hiddenByScrollerX = false;
     let hiddenByScrollerY = false;
     let hiddenByClip: Clip | null = null;
+    let clipAxis = '';
     const clips = clipsFor(el);
     // Tightest clip first. Scrolling can bring a cut-off part into view, so once a scroller
     // clips the control, outer ancestors only matter for the part the scroller shows: a row
@@ -232,7 +253,10 @@ function collectViolations(arg: {
       shown = outcome.shown;
       hiddenByScrollerX ||= outcome.scrolledX;
       hiddenByScrollerY ||= outcome.scrolledY;
-      if (outcome.clipped) hiddenByClip ??= clip;
+      if (outcome.clipped && hiddenByClip === null) {
+        hiddenByClip = clip;
+        clipAxis = CLIP_AXES[Number(outcome.cutY) + Number(outcome.cutX) * 2] ?? '';
+      }
       visible = intersect(visible, clip.rect);
     }
     visible = intersect(visible, viewport);
@@ -242,8 +266,9 @@ function collectViolations(arg: {
         rule: 'clipped',
         element: describe(el),
         detail:
-          `${px(rect.top)}→${px(rect.bottom)}px is cut by non-scrollable ` +
-          `${describe(hiddenByClip.owner)} (${px(hiddenByClip.rect.top)}→${px(hiddenByClip.rect.bottom)}px)`,
+          `box ${px(rect.left)},${px(rect.top)} → ${px(rect.right)},${px(rect.bottom)} is cut on ${clipAxis} ` +
+          `by non-scrollable ${describe(hiddenByClip.owner)} ` +
+          `(box ${px(hiddenByClip.rect.left)},${px(hiddenByClip.rect.top)} → ${px(hiddenByClip.rect.right)},${px(hiddenByClip.rect.bottom)})`,
       };
     }
     if (
@@ -257,9 +282,12 @@ function collectViolations(arg: {
       };
     }
     const scrolls = clips.some((c) => c.scrollableX || c.scrollableY);
-    // Marked non-interactive text (multiline, inline) is sampled, not centre-tested.
-    const sampled = el.hasAttribute('data-ux-critical') && !el.matches(interactiveSelector);
-    return obscuredViolation(el, target, visible, scrolls, sampled);
+    const interactive = el.matches(interactiveSelector);
+    // Sampling replaces the single centre tap for marked text and for large controls,
+    // whose covered majority a lucky centre hit must not hide.
+    const large = visible.right - visible.left >= 160 || visible.bottom - visible.top >= 160;
+    const sampled = interactive ? large : el.hasAttribute('data-ux-critical');
+    return obscuredViolation(el, target, visible, scrolls, sampled, interactive);
   };
 
   for (const el of Array.from(document.querySelectorAll(selector))) {
@@ -270,13 +298,15 @@ function collectViolations(arg: {
 }
 
 /**
- * Truncation rule for marked critical text (BT-3), kept as its own page-side audit so
- * `collectViolations` stays within budget. Self-contained like it. Marked text may
- * truncate only when declared intentional (`data-ux-truncation="intentional"`) and
- * the full value stays reachable via a `title`/`aria-label` on the element or a
- * close ancestor.
+ * Text-level rules for marked critical content (BT-3 truncation, BT-4 collapse), kept
+ * as their own page-side audit so `collectViolations` stays within budget.
+ * Self-contained like it. Marked text may truncate only when declared intentional
+ * (`data-ux-truncation="intentional"`) and the full value stays reachable via a
+ * `title`/`aria-label` on the element or a close ancestor. A marked element that is
+ * meant to be visible but collapsed to a zero-sized box is a defect; legitimately
+ * hidden states (a `display:none` ancestor, `aria-hidden`/`inert`) are not.
  */
-function collectTruncationViolations(selector: string): LayoutViolation[] {
+function collectCriticalTextViolations(selector: string): LayoutViolation[] {
   const TOLERANCE = 1;
   const px = (n: number): number => Math.round(n);
   const describe = (el: Element): string => {
@@ -284,9 +314,14 @@ function collectTruncationViolations(selector: string): LayoutViolation[] {
     const testId = el.getAttribute('data-testid');
     return `<${el.tagName.toLowerCase()}${testId ? ` data-testid=${testId}` : ''}> "${label}"`;
   };
-  const violations: LayoutViolation[] = [];
-  for (const el of Array.from(document.querySelectorAll(selector))) {
-    const style = getComputedStyle(el);
+  const intendedVisible = (el: Element, style: CSSStyleDeclaration): boolean => {
+    if (style.visibility === 'hidden' || el.closest('[aria-hidden="true"], [inert]')) return false;
+    for (let node: Element | null = el; node; node = node.parentElement) {
+      if (getComputedStyle(node).display === 'none') return false;
+    }
+    return true;
+  };
+  const truncationAxis = (el: Element, style: CSSStyleDeclaration): string | null => {
     const clamp = style.getPropertyValue('-webkit-line-clamp');
     const cutsX =
       /(hidden|clip)/.test(style.overflowX) &&
@@ -298,10 +333,26 @@ function collectTruncationViolations(selector: string): LayoutViolation[] {
       clamp !== 'normal' &&
       /(hidden|clip)/.test(style.overflowY) &&
       el.scrollHeight > el.clientHeight + TOLERANCE;
-    if (!cutsX && !cutsY) continue;
-    const axis = cutsX
-      ? `${px(el.scrollWidth)}px of text in a ${px(el.clientWidth)}px nowrap box`
-      : `${px(el.scrollHeight)}px of text in a ${px(el.clientHeight)}px clamped box`;
+    if (cutsX) return `${px(el.scrollWidth)}px of text in a ${px(el.clientWidth)}px nowrap box`;
+    if (cutsY) return `${px(el.scrollHeight)}px of text in a ${px(el.clientHeight)}px clamped box`;
+    return null;
+  };
+  const violations: LayoutViolation[] = [];
+  for (const el of Array.from(document.querySelectorAll(selector))) {
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    if (intendedVisible(el, style) && (rect.width < 1 || rect.height < 1)) {
+      violations.push({
+        rule: 'collapsed',
+        element: describe(el),
+        detail:
+          `critical element collapsed to ${px(rect.width)}x${px(rect.height)}px ` +
+          `(display:${style.display}, visibility:${style.visibility})`,
+      });
+      continue;
+    }
+    const axis = truncationAxis(el, style);
+    if (axis === null) continue;
     if (el.getAttribute('data-ux-truncation') !== 'intentional') {
       violations.push({
         rule: 'clipped',
@@ -324,14 +375,14 @@ function collectTruncationViolations(selector: string): LayoutViolation[] {
 
 /** Every rendered control/heading/critical text must be unclipped, on-screen (or scrollable) and tappable/visible. */
 export async function auditLayout(page: Page): Promise<LayoutViolation[]> {
-  const [controls, truncations] = await Promise.all([
+  const [controls, criticalText] = await Promise.all([
     page.evaluate(collectViolations, {
       selector: AUDIT_SELECTOR,
       interactiveSelector: INTERACTIVE_SELECTOR,
     }),
-    page.evaluate(collectTruncationViolations, '[data-ux-critical]'),
+    page.evaluate(collectCriticalTextViolations, '[data-ux-critical]'),
   ]);
-  return [...controls, ...truncations];
+  return [...controls, ...criticalText];
 }
 
 export async function expectCleanLayout(page: Page, where: string): Promise<void> {
