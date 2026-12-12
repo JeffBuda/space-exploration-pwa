@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveParams } from '@/engine/minigames/params';
+import { getPortMarket } from '@/lib/market';
 import { CARGO_SNAG } from './constants';
 import { cargoSnagConfigFor } from './config';
 import { CARGO_SNAG_PARAMS } from './params';
@@ -27,6 +28,25 @@ describe('Cargo Snag layout', () => {
     const config = cargoSnagConfigFor('params-check', { timeLimitSeconds: 30, targetTriplets: 3 });
     expect(config.windowSteps).toBe(30 * 60);
     expect(config.targetTriplets).toBe(3);
+  });
+
+  it('hides only elements the course port prices, and a courseless run hides the same pool', () => {
+    const portId = 'sol';
+    const courseless = cargoSnagConfigFor('port-pool-check');
+    const atPort = cargoSnagConfigFor('port-pool-check', undefined, { portId });
+    const priced = getPortMarket(portId).prices;
+    expect(atPort.elements.every((element) => element.symbol in priced)).toBe(true);
+    expect(atPort.elements).toHaveLength(CARGO_SNAG.ELEMENT_COUNT);
+    expect(atPort.tiles).toHaveLength(CARGO_SNAG.CARD_COUNT);
+    // Every port prices the whole pool today, so the intersection changes nothing yet.
+    expect(atPort).toEqual(courseless);
+  });
+
+  it('keeps a full layout for an unknown port id', () => {
+    const config = cargoSnagConfigFor('nowhere-port', undefined, { portId: 'no-such-port' });
+    expect(config.elements).toHaveLength(CARGO_SNAG.ELEMENT_COUNT);
+    expect(config.tiles).toHaveLength(CARGO_SNAG.CARD_COUNT);
+    expect(config).toEqual(cargoSnagConfigFor('nowhere-port'));
   });
 
   it('starts from the spec defaults when no params are given', () => {

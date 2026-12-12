@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack, DockFullWidth } from '@/components/elements/ActionDockGrid';
-import { Store, RotateCcw, ArrowRight, Map, ClipboardList, Radar } from 'lucide-react';
+import { Store, RotateCcw, ArrowRight, Map, ClipboardList, Radar, Package } from 'lucide-react';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { ReadyDeliveryList } from '@/components/contracts/ReadyDeliveryList';
 import { type DeliveryItem, type SystemNameResolver } from '@/lib/contractView';
@@ -98,15 +98,17 @@ export interface SpaceportHubTilesProps {
   onEnterMarket?: () => void;
   onOpenJobBoard?: () => void;
   onOpenStarMap?: () => void;
+  onPlayCargoSnag?: () => void;
 }
 
-/** The hub's 2×2 grid; the Probe bay tile opens the Launch Probe control in place. */
+/** The hub's tile grid; the Probe bay tile opens the Launch Probe control in place. */
 export function SpaceportHubTiles({
   badges,
   probeLaunch,
   onEnterMarket,
   onOpenJobBoard,
   onOpenStarMap,
+  onPlayCargoSnag,
 }: SpaceportHubTilesProps) {
   const [bayOpen, setBayOpen] = useState(false);
   return (
@@ -130,6 +132,13 @@ export function SpaceportHubTiles({
           label="Star Map"
           ariaLabel="Open Star Map"
           onPress={onOpenStarMap}
+        />
+        <HubTile
+          icon={<Package className="h-4 w-4" />}
+          label="Cargo Snag"
+          ariaLabel="Play Cargo Snag. Match an element triplet to win 1 unit of that cargo."
+          critical
+          onPress={onPlayCargoSnag}
         />
         {probeLaunch ? (
           <HubTile
@@ -156,7 +165,7 @@ export interface SpaceportWelcomeScreenProps extends SpaceportHubTilesProps {
 
 /**
  * SpaceportWelcomeScreen — arrival at a Spaceport (SPACEPORT_WELCOME): ready deliveries
- * first, then the four hub tiles. Leaving the port lives in SpaceportWelcomeActionDock.
+ * first, then the hub tiles. Leaving the port lives in SpaceportWelcomeActionDock.
  */
 export function SpaceportWelcomeScreen({
   systemName = 'Sol',

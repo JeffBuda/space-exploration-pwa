@@ -38,6 +38,8 @@ export interface CargoSnagSimState {
   readonly mismatch: readonly number[];
   readonly mismatchUntilStep: number;
   readonly triplets: number;
+  /** Element indices of the triplets locked so far, in lock order; a win grants these. */
+  readonly locked: readonly number[];
 }
 
 export type CargoSnagInput =

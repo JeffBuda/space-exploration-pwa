@@ -11,6 +11,10 @@ export interface HaxrBriefingProps {
 export function HaxrBriefing({ config, onStart }: HaxrBriefingProps) {
   return (
     <MinigameBriefing startLabel="Start Breach" onStart={onStart}>
+      <p className="max-w-xs text-sm text-foreground" data-ux-critical>
+        You forgot your ship&apos;s power-up password, so the launch hatch is locked. Hack your own
+        password to get going — fail, and you stay docked.
+      </p>
       <p className="max-w-xs text-sm text-foreground">
         Crack the {PASSWORD_HAXR.CODE_LENGTH}-letter cipher one slot at a time, left to right, in{' '}
         <span className="font-mono text-warning">{config.timeLimitSeconds} s</span>. A hit locks the

@@ -25,6 +25,7 @@ import { crashProbe, landProbe } from '@/test/lander';
 import { loseScan, winActiveScan, winScan } from '@/test/scanBody';
 import { winAmbush } from '@/test/pirateHelpers';
 import { gameReducer } from '@/game/gameReducer';
+import { isUndockGateTriggered } from './gameStateMachine.minigames';
 import { portQuote } from '@/test/portQuote';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -348,8 +349,32 @@ describe('SPACEPORT_WELCOME', () => {
     expect(gameReducer(state, { type: 'ENTER_MARKET' }).gamePhase).toBe('SPACEPORT_MARKET');
   });
 
-  it('UNDOCK_TO_ORBIT moves to STAR_SYSTEM_HUB', () => {
-    const state = freshState({ gamePhase: 'SPACEPORT_WELCOME' });
+  it('UNDOCK_TO_ORBIT moves to STAR_SYSTEM_HUB when the attempt is not password-gated', () => {
+    // The gate is seeded per attempt (see gameStateMachine.undockGate.test.ts); pick an
+    // ungated attempt for the plain transition this test is about.
+    const ungated = Array.from({ length: 100 }, (_, used) => used).find(
+      (used) =>
+        !isUndockGateTriggered(
+          freshState({
+            gamePhase: 'SPACEPORT_WELCOME',
+            minigames: {
+              attempts: used > 0 ? { 'PASSWORD_HAXR::sol': used } : {},
+              active: null,
+              lastAssist: null,
+            },
+          }),
+          used + 1
+        )
+    );
+    if (ungated === undefined) throw new Error('no ungated undock attempt in 100');
+    const state = freshState({
+      gamePhase: 'SPACEPORT_WELCOME',
+      minigames: {
+        attempts: ungated > 0 ? { 'PASSWORD_HAXR::sol': ungated } : {},
+        active: null,
+        lastAssist: null,
+      },
+    });
     expect(gameReducer(state, { type: 'UNDOCK_TO_ORBIT' }).gamePhase).toBe('STAR_SYSTEM_HUB');
   });
 

@@ -368,6 +368,10 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
     type: 'DEBUG_START_MINIGAME',
     payload: { kind: i.flag ? 'SIGNAL_JAMMER' : 'MINING_PROBE_LANDER' },
   }),
+  START_MINIGAME: ({ i }) => ({
+    type: 'START_MINIGAME',
+    payload: { kind: i.flag ? 'CARGO_SNAG' : 'SIGNAL_JAMMER' },
+  }),
 };
 
 function materialize(state: GameState, intent: Intent): GameAction {

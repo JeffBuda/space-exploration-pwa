@@ -23,6 +23,7 @@ export const INTENT_LEDGER: Record<GameAction['type'], LedgerEntry> = {
   DEBUG_SET_MINIGAME_PARAM: 'internal',
   DEBUG_RESET_MINIGAME_PARAMS: 'internal',
   DEBUG_START_MINIGAME: 'internal',
+  START_MINIGAME: 'internal',
   MINIGAME_ABORT: 'internal',
   ABORT_LANDING: 'internal',
 };

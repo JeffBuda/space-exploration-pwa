@@ -35,7 +35,6 @@ import {
   handleEnterSpaceport,
   handleEngageWarp,
   handleEnterMarket,
-  handleUndockToOrbit,
   handleLeaveMarket,
   handleExecuteTrade,
   handleTick,
@@ -51,7 +50,9 @@ import {
   handleApproachLanding,
   handleMinigameAssist,
   handleMinigameSubmit,
+  handleStartMinigame,
   handleStartOrAdvanceScan,
+  handleUndockToOrbit,
 } from './gameStateMachine.minigames';
 import { INITIAL_DEBUG, createDebugHandlers } from './gameStateMachine.minigameDebug';
 import type { EngineEnv } from './engineEnv';
@@ -164,10 +165,12 @@ function createHandlers(env: EngineEnv): HandlerTable {
     TICK: (state, action) => handleTick(env, state, action),
     TIME_SKIP_CLICK: (state, action) => handleTimeSkipClick(env, state, action),
     TRIGGER_PIRATE_AMBUSH: (state) => handleTriggerPirateAmbush(env, state),
+    START_MINIGAME: (state, action) => handleStartMinigame(env, state, action),
     MINIGAME_SUBMIT: (state, action) => handleMinigameSubmit(env, state, action),
     MINIGAME_ASSIST: (state) => handleMinigameAssist(env, state),
     MINIGAME_ABORT: (state) => failActiveMinigame(env, state),
     PIRATE_BREACH: (state) => handlePirateBreach(env, state),
+    UNDOCK_TO_ORBIT: (state) => handleUndockToOrbit(env, state),
     START_OR_ADVANCE_SCAN: (state, action) => handleStartOrAdvanceScan(env, state, action),
     APPROACH_LANDING: (state) => handleApproachLanding(env, state),
     ABORT_LANDING: (state) => handleAbortLanding(env, state),
@@ -181,7 +184,6 @@ const envFreeHandlers: HandlerTable = {
   ENTER_SPACEPORT: handleEnterSpaceport,
   ENGAGE_WARP: (state, action) => handleEngageWarp(state, action),
   ENTER_MARKET: handleEnterMarket,
-  UNDOCK_TO_ORBIT: handleUndockToOrbit,
   LEAVE_MARKET: handleLeaveMarket,
   ENTER_JOB_BOARD: handleEnterJobBoard,
   LEAVE_JOB_BOARD: handleLeaveJobBoard,

@@ -5,7 +5,7 @@
  */
 import type { GameAction, GameState } from './gameStateMachine.types';
 import type { EngineEnv } from './engineEnv';
-import type { MinigameBinding } from './minigames/bind';
+import type { MinigameBinding, MinigameOutcomeInfo } from './minigames/bind';
 import type {
   ActiveMinigame,
   MinigameKind,
@@ -14,7 +14,8 @@ import type {
   MinigameTrigger,
 } from './minigames/minigame.types';
 import { resolveParams } from './minigames/params';
-import { MINIGAME } from './constants';
+import { createScopedRng, randomIntInclusive } from './codexNaming';
+import { MINIGAME, UNDOCK_GATE_TRIGGER_PERCENT } from './constants';
 import { roomPhaseOfId, traitsOf } from './phaseTraits';
 import { lookup, omitKey } from '@/lib/records';
 
@@ -127,6 +128,45 @@ export function handleStartOrAdvanceScan(
   return beginForTrigger(env, orbiting, 'BODY_SCAN');
 }
 
+const UNDOCK_GATE_SALT = 1777;
+
+/**
+ * Whether undock attempt `nextAttempt` at the current port is gated by the undock run.
+ * Seeded by run seed, port and the attempt the gate itself will burn, so a failed
+ * retry re-rolls while the same save always replays the same sequence.
+ */
+export function isUndockGateTriggered(state: GameState, nextAttempt: number): boolean {
+  const roll = randomIntInclusive(
+    createScopedRng(
+      `${state.originalSeed}::SPACEPORT_UNDOCK::${state.currentLocationId}::${String(nextAttempt)}`,
+      UNDOCK_GATE_SALT
+    ),
+    1,
+    100
+  );
+  return roll <= UNDOCK_GATE_TRIGGER_PERCENT;
+}
+
+/**
+ * Leaving a spaceport for system orbit. About `UNDOCK_GATE_TRIGGER_PERCENT` of attempts
+ * (seeded, per attempt) first start the game answering `SPACEPORT_UNDOCK`: its win
+ * settles in the hub, its loss back in the port, so the transition only completes on a
+ * win (or the d100 assist it offers). A registry with no such game undocks straight away.
+ */
+export function handleUndockToOrbit(env: EngineEnv, state: GameState): GameState {
+  const hub: GameState = { ...state, gamePhase: 'STAR_SYSTEM_HUB' };
+  if (state.gamePhase !== 'SPACEPORT_WELCOME') return hub;
+  const binding = env.minigames.forTrigger(
+    'SPACEPORT_UNDOCK',
+    `${state.originalSeed}::SPACEPORT_UNDOCK::${state.currentLocationId}`
+  );
+  if (!binding) return hub;
+  const counter = `${binding.kind}::${state.currentLocationId}`;
+  const nextAttempt = (lookup(state.minigames.attempts, counter) ?? 0) + 1;
+  if (!isUndockGateTriggered(state, nextAttempt)) return hub;
+  return beginMinigame(env, state, binding.kind, state.currentLocationId);
+}
+
 /** Calling off a landing only means something while the lander is flying: the probe is lost. */
 export function handleAbortLanding(env: EngineEnv, state: GameState): GameState {
   if (state.gamePhase === 'MINIGAME' && traitsOf(state).onBody)
@@ -134,12 +174,30 @@ export function handleAbortLanding(env: EngineEnv, state: GameState): GameState 
   return state;
 }
 
+/** A live run of `kind` starts only where its game says it may, and burns its attempt on entry. */
+export function beginLiveMinigame(env: EngineEnv, state: GameState, kind: MinigameKind): GameState {
+  if (state.minigames.active || state.gamePhase === 'MINIGAME') return state;
+  const binding = env.minigames.get(kind);
+  return binding?.startable?.(state) ? beginMinigame(env, state, kind) : state;
+}
+
+/** Starts a live run from the hub UI; the debug practice path stays in `gameStateMachine.minigameDebug`. */
+export function handleStartMinigame(
+  env: EngineEnv,
+  state: GameState,
+  action: GameAction
+): GameState {
+  if (action.type !== 'START_MINIGAME') return state;
+  return beginLiveMinigame(env, state, action.payload.kind);
+}
+
 function settle(
   env: EngineEnv,
   state: GameState,
   kind: MinigameKind,
   won: boolean,
-  finalMode: string
+  finalMode: string,
+  played?: { readonly finalState?: unknown; readonly assisted?: boolean }
 ): GameState {
   const binding = env.minigames.get(kind);
   if (!binding) return state;
@@ -149,6 +207,12 @@ function settle(
     subject: state.minigames.active?.subject,
     won,
     finalMode,
+  };
+  const outcome: MinigameOutcomeInfo = {
+    key: state.minigames.active?.key,
+    setup: state.minigames.active ?? undefined,
+    finalState: played?.finalState,
+    assisted: played?.assisted ?? false,
   };
   const settled: GameState = {
     ...state,
@@ -163,7 +227,7 @@ function settle(
       minigames: { ...settled.minigames, lastResult: { ...result, practice: true } },
     };
   }
-  return won ? binding.onWin(settled) : binding.onLose(settled);
+  return won ? binding.onWin(settled, outcome) : binding.onLose(settled, outcome);
 }
 
 /** The player gives up or the pirates win without a roll: the active minigame is lost. */
@@ -184,7 +248,9 @@ export function handleMinigameSubmit(
   if (state.gamePhase !== binding?.phase) return state;
   const verdict = judgeOf(binding, active, action.payload.log);
   if (verdict === null) return settleByAssist(env, state, active, binding, 'FAULT');
-  return settle(env, state, active.kind, verdict.won, verdict.finalMode);
+  return settle(env, state, active.kind, verdict.won, verdict.finalMode, {
+    finalState: verdict.won ? finalStateOf(binding, active, action.payload.log) : undefined,
+  });
 }
 
 /** The game's verdict on a log, or null when the game's own code threw. */
@@ -193,6 +259,15 @@ function judgeOf(binding: MinigameBinding, active: ActiveMinigame, log: unknown)
     return binding.judge(active.key, log, active);
   } catch {
     return null;
+  }
+}
+
+/** How the played run ended, for a hand-written ending; undefined when the game's code threw. */
+function finalStateOf(binding: MinigameBinding, active: ActiveMinigame, log: unknown) {
+  try {
+    return binding.finalStateFor(active.key, log, active);
+  } catch {
+    return undefined;
   }
 }
 
@@ -206,7 +281,7 @@ function settleByAssist(
 ): GameState {
   const roll = binding.assistRoll(active.key);
   const rolled: GameState = { ...state, minigames: { ...state.minigames, lastAssist: roll } };
-  return settle(env, rolled, active.kind, roll.succeeded, finalMode);
+  return settle(env, rolled, active.kind, roll.succeeded, finalMode, { assisted: true });
 }
 
 /** Takes the deterministic d100 assist for the active minigame; the roll is kept for display. */

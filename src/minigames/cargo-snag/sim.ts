@@ -55,6 +55,7 @@ function flipBay(
     chain: [],
     cleared: [...state.cleared, ...chain],
     triplets,
+    locked: [...state.locked, tile.elementIndex],
     mode: triplets >= config.targetTriplets ? 'WON' : state.mode,
   };
 }
@@ -96,6 +97,7 @@ function initCargoSnag(config: CargoSnagConfig): CargoSnagSimState {
     mismatch: [],
     mismatchUntilStep: 0,
     triplets: 0,
+    locked: [],
   };
 }
 

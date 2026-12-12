@@ -97,7 +97,7 @@ same thing; the first is the canonical form.
 | --- | --- | --- | --- | --- |
 | **dock**<br>`port` | Enters the spaceport of this system. | `ENTER_SPACEPORT` | No. Runs at once. | `port` · `spaceport` · `dock` |
 | **market**<br>`market` | Opens the market of the port. | `ENTER_MARKET` | No. Runs at once. | `market` |
-| **undock**<br>`undock` | Leaves the spaceport. | `UNDOCK_TO_ORBIT` | No. Runs at once. | `undock` · `leave spaceport` · `leave port` · `depart spaceport` · `exit spaceport` |
+| **undock**<br>`undock` | Leaves the spaceport, unless the forgotten power-up password gates the hatch: then breach it or roll the d100 to undock. | `UNDOCK_TO_ORBIT` | No. Runs at once. | `undock` · `leave spaceport` · `leave port` · `depart spaceport` · `exit spaceport` |
 | **buy**<br>`buy` | Buys units at the port price. | `EXECUTE_TRADE` | Yes. Asks "Proceed?". | `buy 3 iron` · `purchase 3 iron` · `buy 3 Fe` |
 | **sell**<br>`sell` | Sells units from the hold. | `EXECUTE_TRADE` | Yes. Asks "Proceed?". | `sell 2 iron` · `sell 2 Fe` |
 | **buy probes**<br>`buy_probe` | Buys probes of a tier (recon or survey). | `BUY_PROBE` | Yes. Asks "Proceed?". | `buy 2 recon probes` · `buy 2 recon probe` |

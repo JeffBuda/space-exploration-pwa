@@ -1,4 +1,5 @@
 import type { ActiveContract, GameState } from '@/engine/gameStateMachine.types';
+import { isUndockGateTriggered } from '@/engine/gameStateMachine.minigames';
 import { launchProbe } from '@/engine/probeEngine';
 import { gameReducer } from '@/game/gameReducer';
 import { buildCopilotState } from '@/test/copilotFixture';
@@ -72,7 +73,22 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
   landed: () => buildCopilotState({ gamePhase: 'LANDED_MINING', ...SCANNED_EARTH }),
   market: () =>
     buildCopilotState({ gamePhase: 'SPACEPORT_MARKET', credits: 100_000, cargo: { Fe: 10 } }),
-  port: () => buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' }),
+  // Ungated next undock: the seeded gate opens the password run on about half of
+  // attempts, and these phrases assert the plain "Undocked from Sol" reply.
+  port: () => {
+    for (let used = 0; used < 200; used += 1) {
+      const state = buildCopilotState({
+        gamePhase: 'SPACEPORT_WELCOME',
+        minigames: {
+          attempts: used > 0 ? { 'PASSWORD_HAXR::sol': used } : {},
+          active: null,
+          lastAssist: null,
+        },
+      });
+      if (!isUndockGateTriggered(state, used + 1)) return state;
+    }
+    throw new Error('no ungated undock attempt in 200');
+  },
   install: () => buildCopilotState({ gamePhase: 'INSTALL_GATE' }),
   pirate: () => buildCopilotState({ gamePhase: 'PIRATE_LOSS' }),
   drained: () => buildCopilotState({ currentEnergy: 10 }),

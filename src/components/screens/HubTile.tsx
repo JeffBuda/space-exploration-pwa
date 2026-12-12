@@ -18,11 +18,21 @@ export interface HubTileProps {
   /** Spoken name when it should say more than the label (defaults to label plus badge). */
   ariaLabel?: string;
   expanded?: boolean;
+  /** Marks the tile's label as UX-critical content for the browser layout audit (BT-3). */
+  critical?: boolean;
   onPress?: () => void;
 }
 
 /** HubTile — one tap target in the Spaceport hub grid: icon, label and an optional count chip. */
-export function HubTile({ icon, label, badge, ariaLabel, expanded, onPress }: HubTileProps) {
+export function HubTile({
+  icon,
+  label,
+  badge,
+  ariaLabel,
+  expanded,
+  critical,
+  onPress,
+}: HubTileProps) {
   return (
     <ActionButton
       variant="secondary"
@@ -30,6 +40,7 @@ export function HubTile({ icon, label, badge, ariaLabel, expanded, onPress }: Hu
       aria-label={ariaLabel ?? (badge ? `${label}, ${badge}` : label)}
       aria-expanded={expanded}
       data-row
+      data-ux-critical={critical ? true : undefined}
       onClick={onPress}
     >
       <span className="flex items-center gap-2 font-semibold">
