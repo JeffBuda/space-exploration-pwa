@@ -530,12 +530,7 @@ export default tseslint.config(
   },
   // Allow useEffect in hooks layer and App.tsx (centralized tick loop)
   {
-    files: [
-      'src/hooks/**/*.{ts,tsx}',
-      'src/App.tsx',
-      'src/minigames/**/ui/use*.{ts,tsx}',
-      'src/components/celestial/use*.{ts,tsx}',
-    ],
+    files: ['src/hooks/**/*.{ts,tsx}', 'src/App.tsx', 'src/minigames/**/ui/use*.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': 'off',
     },

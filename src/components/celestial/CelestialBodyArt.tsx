@@ -1,7 +1,7 @@
+import { useCallback, useMemo } from 'react';
 import { describeBodyVisual, type BodyVisualSpec } from '@/engine/celestialAppearance';
 import { cn } from '@/lib/utils';
-import { PLANET_GRID_CELLS } from './planetField';
-import { useCelestialBodyPainter } from './useCelestialBodyPainter';
+import { buildPlanetField, mosaicOf, PLANET_GRID_CELLS } from './planetField';
 
 export interface CelestialBodyArtProps {
   /** The canonical appearance of the body (see `getBodyVisualSpec`). */
@@ -22,6 +22,10 @@ export interface CelestialBodyArtProps {
  * spherical terminator shading and tilted rings, painted once from the
  * body's canonical spec. Every screen and minigame uses this (or its field)
  * so the same body always looks the same.
+ *
+ * Painting rides the callback ref (no effect): React re-invokes the callback
+ * with the node whenever its identity changes, so a new spec/grid repaints
+ * during commit and nothing else is needed.
  */
 export function CelestialBodyArt({
   spec,
@@ -31,10 +35,22 @@ export function CelestialBodyArt({
   label,
   className,
 }: CelestialBodyArtProps) {
-  const { ref, grid } = useCelestialBodyPainter(spec, gridCells);
+  const grid = Math.max(1, Math.min(PLANET_GRID_CELLS.FULL, Math.round(gridCells)));
+  const field = useMemo(() => buildPlanetField(spec), [spec]);
+  const paint = useCallback(
+    (canvas: HTMLCanvasElement | null) => {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx || typeof ImageData === 'undefined') return;
+      canvas.width = grid;
+      canvas.height = grid;
+      ctx.putImageData(new ImageData(mosaicOf(field, grid), grid, grid), 0, 0);
+    },
+    [field, grid]
+  );
   return (
     <canvas
-      ref={ref}
+      ref={paint}
       data-testid="celestial-body-art"
       data-palette-id={spec.paletteId}
       data-style-name={spec.styleName}
