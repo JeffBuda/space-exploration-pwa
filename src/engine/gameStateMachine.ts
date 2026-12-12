@@ -51,6 +51,7 @@ import {
   handleApproachLanding,
   handleMinigameAssist,
   handleMinigameSubmit,
+  handleStartMinigame,
   handleStartOrAdvanceScan,
 } from './gameStateMachine.minigames';
 import { INITIAL_DEBUG, createDebugHandlers } from './gameStateMachine.minigameDebug';
@@ -164,6 +165,7 @@ function createHandlers(env: EngineEnv): HandlerTable {
     TICK: (state, action) => handleTick(env, state, action),
     TIME_SKIP_CLICK: (state, action) => handleTimeSkipClick(env, state, action),
     TRIGGER_PIRATE_AMBUSH: (state) => handleTriggerPirateAmbush(env, state),
+    START_MINIGAME: (state, action) => handleStartMinigame(env, state, action),
     MINIGAME_SUBMIT: (state, action) => handleMinigameSubmit(env, state, action),
     MINIGAME_ASSIST: (state) => handleMinigameAssist(env, state),
     MINIGAME_ABORT: (state) => failActiveMinigame(env, state),

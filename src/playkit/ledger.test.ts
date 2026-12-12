@@ -22,6 +22,7 @@ const INTERNAL = [
   'DEBUG_START_MINIGAME',
   'MINIGAME_ABORT',
   'MINIGAME_SUBMIT',
+  'START_MINIGAME',
   'TICK',
   'TOGGLE_DEBUG_CONSOLE',
   'TOGGLE_SYSTEM_MENU',
@@ -85,9 +86,9 @@ describe('INTENT_LEDGER classification', () => {
     expect(INTENT_LEDGER.ADVANCE_MINING).toBe('internal');
   });
 
-  it('classifies all 48 actions', () => {
+  it('classifies all 49 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(48);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(49);
   });
 });
 

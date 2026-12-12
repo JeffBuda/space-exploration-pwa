@@ -43,6 +43,7 @@ describe('Cargo Snag sim', () => {
       mismatch: [],
       mismatchUntilStep: 0,
       triplets: 0,
+      locked: [],
     });
   });
 
@@ -52,7 +53,15 @@ describe('Cargo Snag sim', () => {
       triplets: 1,
       cleared: [0, 1, 2],
       chain: [],
+      locked: [0],
     });
+  });
+
+  it('records only locked triplets, in lock order, never a surge or a wrong pick', () => {
+    const twoTargets: CargoSnagConfig = { ...layout, targetTriplets: 2 };
+    expect(playOut(twoTargets, [flip(4), flip(0), flip(3)])).toMatchObject({ locked: [] });
+    const state = playOut(layout, [flip(0), flip(1), flip(2)]);
+    expect(state.locked).toEqual([0]);
   });
 
   it('re-hides a wrong pick and flashes it', () => {

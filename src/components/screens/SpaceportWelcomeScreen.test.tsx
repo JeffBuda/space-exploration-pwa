@@ -60,12 +60,28 @@ describe('SpaceportWelcomeScreen', () => {
   });
 
   it('wires every tile', async () => {
-    const handlers = { onEnterMarket: vi.fn(), onOpenJobBoard: vi.fn(), onOpenStarMap: vi.fn() };
+    const handlers = {
+      onEnterMarket: vi.fn(),
+      onOpenJobBoard: vi.fn(),
+      onOpenStarMap: vi.fn(),
+      onPlayCargoSnag: vi.fn(),
+    };
     render(<SpaceportWelcomeScreen {...handlers} />);
     await userEvent.click(screen.getByRole('button', { name: /Enter Spaceport Market/ }));
     await userEvent.click(screen.getByRole('button', { name: /Job Board/ }));
     await userEvent.click(screen.getByRole('button', { name: /Open Star Map/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Play Cargo Snag/ }));
     Object.values(handlers).forEach((handler) => expect(handler).toHaveBeenCalledTimes(1));
+  });
+
+  it('marks the Cargo Snag tile as UX-critical for the layout audit', () => {
+    render(<SpaceportWelcomeScreen onPlayCargoSnag={vi.fn()} />);
+    const tile = screen.getByRole('button', { name: /Play Cargo Snag/ });
+    expect(tile).toHaveTextContent('Cargo Snag');
+    expect(tile).toHaveAttribute('data-ux-critical', 'true');
+    expect(screen.getByRole('button', { name: /Open Star Map/ })).not.toHaveAttribute(
+      'data-ux-critical'
+    );
   });
 
   it('keeps the probe bay collapsed until its tile is tapped', async () => {

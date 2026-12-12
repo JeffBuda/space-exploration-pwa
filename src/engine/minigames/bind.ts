@@ -67,15 +67,28 @@ interface MinigameDefBase<C, S extends SimState, I> {
 }
 
 /**
- * How a win and a loss end. Declare `outcomes` as data; a game whose ending cannot be said in the
- * closed `Effect` vocabulary writes `onWin` and `onLose` by hand (the reducer has cleared the active run).
+ * What a hand-written ending may read about the run it settles. `finalState` is the game's own
+ * final sim state (opaque to the engine) and is absent when the d100 assist settled the run;
+ * `setup` is the run as it started, key included.
+ */
+export interface MinigameOutcomeInfo {
+  readonly key?: string;
+  readonly setup?: RunSetup;
+  readonly finalState?: unknown;
+  readonly assisted?: boolean;
+}
+
+/**
+ * How a win and a loss end. Declare `outcomes` as data; a game whose ending depends on how the
+ * run was played writes `onWin` and `onLose` by hand (the reducer has cleared the active run,
+ * and passes what happened as `MinigameOutcomeInfo`).
  */
 type OutcomeRules =
   | { readonly outcomes: MinigameOutcomes; readonly onWin?: undefined; readonly onLose?: undefined }
   | {
       readonly outcomes?: undefined;
-      readonly onWin: (state: GameState) => GameState;
-      readonly onLose: (state: GameState) => GameState;
+      readonly onWin: (state: GameState, outcome: MinigameOutcomeInfo) => GameState;
+      readonly onLose: (state: GameState, outcome: MinigameOutcomeInfo) => GameState;
     };
 
 export type MinigameDef<C, S extends SimState, I> = MinigameDefBase<C, S, I> & OutcomeRules;
@@ -91,8 +104,8 @@ export interface MinigameBinding {
   readonly entry?: (state: GameState) => MinigameEntry;
   readonly startable?: (state: GameState) => boolean;
   readonly presentation?: MinigamePresentation;
-  readonly onWin: (state: GameState) => GameState;
-  readonly onLose: (state: GameState) => GameState;
+  readonly onWin: (state: GameState, outcome?: MinigameOutcomeInfo) => GameState;
+  readonly onLose: (state: GameState, outcome?: MinigameOutcomeInfo) => GameState;
   readonly transitions: readonly MinigameTransition[];
   readonly maxSteps: number;
   readonly inputBudget: InputBudget;
@@ -101,6 +114,8 @@ export interface MinigameBinding {
   readonly defaultParams: Params;
   /** Replays an untrusted log for the attempt `key` under `setup` (absent fields mean the defaults); junk is a loss. */
   readonly judge: (key: string, log: unknown, setup?: RunSetup) => MinigameVerdict;
+  /** The game's own final sim state for `log` under `setup`, opaque to the engine; a hand-written ending may read how the run was played. */
+  readonly finalStateFor: (key: string, log: unknown, setup?: RunSetup) => unknown;
   /** The run of `log` played up to (not including) step `untilStep`: its mode then, and the verdict if it had ended. */
   readonly replayTo: (
     key: string,
@@ -129,8 +144,12 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
     entry: def.entry,
     startable: def.startable,
     presentation: def.presentation,
-    onWin: def.outcomes ? (state) => applyOutcome(state, def.outcomes.win) : def.onWin,
-    onLose: def.outcomes ? (state) => applyOutcome(state, def.outcomes.lose) : def.onLose,
+    onWin: def.outcomes
+      ? (state) => applyOutcome(state, def.outcomes.win)
+      : (state, outcome) => def.onWin(state, outcome ?? {}),
+    onLose: def.outcomes
+      ? (state) => applyOutcome(state, def.outcomes.lose)
+      : (state, outcome) => def.onLose(state, outcome ?? {}),
     transitions: sim.transitions,
     maxSteps: sim.maxSteps,
     inputBudget: sim.inputBudget,
@@ -142,6 +161,13 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
         def.configFor(key, resolveParams(def.params, setup?.params), setup?.course),
         normalizeLog(log, sim.maxSteps, sim.inputBudget)
       ),
+    finalStateFor: (key, log, setup) =>
+      replayTo(
+        sim,
+        def.configFor(key, resolveParams(def.params, setup?.params), setup?.course),
+        normalizeLog(log, sim.maxSteps, sim.inputBudget),
+        sim.maxSteps
+      ).state,
     replayTo: (key, log, setup, untilStep) => {
       const config = def.configFor(key, resolveParams(def.params, setup?.params), setup?.course);
       const { won, steps, finalMode, trace } = replayTo(

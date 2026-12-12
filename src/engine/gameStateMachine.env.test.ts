@@ -95,6 +95,29 @@ describe('a game needs no phase of its own', () => {
     expect(entered.minigames.active?.traits).toEqual(FAKE.traits);
   });
 
+  it('settles a win even when reading its final state throws, with no final state passed', () => {
+    let seenFinalState: unknown = 'unset';
+    const fragile: MinigameBinding = {
+      ...FAKE,
+      finalStateFor: () => {
+        throw new Error('boom');
+      },
+      onWin: (state, outcome) => {
+        seenFinalState = outcome?.finalState;
+        return { ...state, gamePhase: 'LANDED_MINING', credits: state.credits + 7 };
+      },
+    };
+    const reduceFragile = createGameReducer({
+      minigames: registryOf({ MINING_PROBE_LANDER: fragile }),
+    });
+    const entered = reduceFragile(landing, { type: 'APPROACH_LANDING' });
+    const log = LANDER_BINDING.solve(entered.minigames.active?.key ?? '');
+    const won = reduceFragile(entered, { type: 'MINIGAME_SUBMIT', payload: { log } });
+    expect(won.gamePhase).toBe('LANDED_MINING');
+    expect(won.credits).toBe(landing.credits + 7);
+    expect(seenFinalState).toBeUndefined();
+  });
+
   it('is settled by the reducer, which runs the def and not a phase table', () => {
     const entered = reduce(landing, { type: 'APPROACH_LANDING' });
     const lost = reduce(entered, { type: 'MINIGAME_ABORT' });
