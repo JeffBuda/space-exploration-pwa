@@ -11,7 +11,7 @@ test.setTimeout(60_000);
 async function openDeveloperMenu(page: Page, phone: boolean): Promise<void> {
   if (phone) {
     await page.getByRole('button', { name: 'More options' }).click();
-    await page.getByRole('button', { name: 'Developer' }).click();
+    await page.getByRole('button', { name: /^Developer\./ }).click();
   } else {
     await page.getByRole('tab', { name: 'Debug', exact: true }).click();
   }

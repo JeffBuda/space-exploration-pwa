@@ -25,6 +25,8 @@ export interface ModalSheetProps {
   secondaryActionLabel?: string;
   onSecondaryAction?: () => void;
   explicitDismiss?: boolean;
+  /** Set false for sheets whose content owns its actions (no Confirm/Cancel footer). */
+  footerActions?: boolean;
   /**
    * `takeover` fills the screen (a reveal moment); `sheet` docks to the bottom edge (a report);
    * `centered` floats mid-screen with a phone gutter (a report that must stay clear of iOS toolbars).
@@ -35,8 +37,9 @@ export interface ModalSheetProps {
 
 const VARIANT_CLASSES = {
   dialog: 'top-1/2 left-1/2 max-h-[90vh] max-w-md -translate-x-1/2 -translate-y-1/2',
+  // Bottom padding clears the home indicator via --sab (BT-11 safe-area contract).
   sheet:
-    'inset-x-0 top-auto bottom-0 max-h-[85dvh] max-w-none translate-x-0 translate-y-0 rounded-t-2xl',
+    'inset-x-0 top-auto bottom-0 max-h-[85dvh] max-w-none translate-x-0 translate-y-0 rounded-t-2xl pb-[calc(1.5rem_+_var(--sab))]',
   takeover: 'inset-0 h-dvh max-h-none max-w-none translate-x-0 translate-y-0 content-center',
   centered:
     'top-1/2 left-1/2 max-h-[85dvh] w-[calc(100%_-_2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl',
@@ -141,6 +144,7 @@ function ModalSheet({
   secondaryActionLabel = 'Cancel',
   onSecondaryAction,
   explicitDismiss = false,
+  footerActions = true,
   variant = 'dialog',
   className,
 }: ModalSheetProps) {
@@ -162,14 +166,16 @@ function ModalSheet({
             centered={variant === 'takeover'}
           />
           <div className="mt-3 space-y-3">{children}</div>
-          <ModalFooterActions
-            primaryActionLabel={primaryActionLabel}
-            onPrimaryAction={onPrimaryAction}
-            primaryActionDisabled={primaryActionDisabled}
-            secondaryActionLabel={secondaryActionLabel}
-            onSecondaryAction={onSecondaryAction}
-            centered={variant === 'takeover'}
-          />
+          {footerActions ? (
+            <ModalFooterActions
+              primaryActionLabel={primaryActionLabel}
+              onPrimaryAction={onPrimaryAction}
+              primaryActionDisabled={primaryActionDisabled}
+              secondaryActionLabel={secondaryActionLabel}
+              onSecondaryAction={onSecondaryAction}
+              centered={variant === 'takeover'}
+            />
+          ) : null}
         </DialogContent>
       </DialogPortal>
     </Dialog>

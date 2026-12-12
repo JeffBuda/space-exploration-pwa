@@ -8,7 +8,9 @@ const WIP_LABELS = ['View Game Guide', 'iOS Install Guide', 'Force UI Update (Pr
 describe('GameTab', () => {
   it('default: only verified utilities render and no WIP badge leaks', () => {
     render(<GameTab onExportSave={vi.fn()} onImportSave={vi.fn()} onNewRun={vi.fn()} />);
-    expect(screen.getByText('Game Utilities')).toBeInTheDocument();
+    expect(screen.queryByText('Game Utilities')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Save data' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Danger zone' })).toBeInTheDocument();
     for (const label of WIP_LABELS) expect(screen.queryByText(label)).not.toBeInTheDocument();
     expect(screen.queryByText('WIP')).not.toBeInTheDocument();
     for (const name of ['Export Save', 'Import Save', 'New Run / Reset…']) {

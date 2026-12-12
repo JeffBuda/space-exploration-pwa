@@ -24,6 +24,10 @@ const lander = (tuned: boolean, value = 100): MinigameDebugGame => ({
 
 const prepare = vi.fn(() => Promise.resolve(new File(['{}'], 'minigame-x.json')));
 
+async function expand(title: string) {
+  await userEvent.click(screen.getByRole('button', { name: `Expand ${title} tuning` }));
+}
+
 function setup(games: readonly MinigameDebugGame[]) {
   const props: MinigameDebugProps = {
     games,
@@ -50,8 +54,16 @@ describe('MinigameDebugPanel', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('shows one stepper per parameter, at the current value, with its range and effect', () => {
+  it('starts collapsed and shows one stepper per parameter when expanded', async () => {
     setup([lander(false, 140)]);
+    expect(
+      screen.getByRole('button', { name: 'Expand Mining Probe Lander tuning' })
+    ).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByLabelText('Mining Probe Lander: Gravity (%)')).not.toBeInTheDocument();
+    await expand('Mining Probe Lander');
+    expect(
+      screen.getByRole('button', { name: 'Collapse Mining Probe Lander tuning' })
+    ).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByLabelText('Mining Probe Lander: Gravity (%)')).toHaveValue(140);
     expect(
       screen.getByText('Higher pulls the probe down harder. Range 50 to 300, default 100.')
@@ -60,6 +72,7 @@ describe('MinigameDebugPanel', () => {
 
   it('reports a changed value with the game and parameter it belongs to', async () => {
     const props = setup([lander(false)]);
+    await expand('Mining Probe Lander');
     await userEvent.click(screen.getByRole('button', { name: 'Increment' }));
     expect(props.onSetParam).toHaveBeenCalledWith('MINING_PROBE_LANDER', 'gravityPercent', 101);
   });
@@ -73,21 +86,25 @@ describe('MinigameDebugPanel', () => {
   it('badges a tuned game and resets it', async () => {
     const props = setup([lander(true, 150)]);
     expect(screen.getByText('Tuned')).toBeInTheDocument();
+    await expand('Mining Probe Lander');
     await userEvent.click(screen.getByRole('button', { name: 'Reset Mining Probe Lander' }));
     expect(props.onReset).toHaveBeenCalledWith('MINING_PROBE_LANDER');
   });
 
-  it('shows no badge and a disabled reset for a game at its defaults', () => {
+  it('shows no badge and a disabled reset for a game at its defaults', async () => {
     setup([lander(false)]);
     expect(screen.queryByText('Tuned')).not.toBeInTheDocument();
+    await expand('Mining Probe Lander');
     expect(screen.getByRole('button', { name: 'Reset Mining Probe Lander' })).toBeDisabled();
   });
 });
 
 describe('the export button of a game', () => {
-  it('appears for any game in the list, with no per-game UI', () => {
+  it('appears for any game in the list, with no per-game UI', async () => {
     const fake: MinigameDebugGame = { ...lander(false), kind: 'SIGNAL_JAMMER', title: 'Fake Game' };
     setup([lander(false), fake]);
+    await expand('Mining Probe Lander');
+    await expand('Fake Game');
     expect(
       screen.getByRole('button', { name: 'Export Minigame Fake Game logs' })
     ).toBeInTheDocument();

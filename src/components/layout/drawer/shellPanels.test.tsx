@@ -52,6 +52,6 @@ describe('renderShellPanel', () => {
 
   it('other panels render unchanged', () => {
     render(renderShellPanel('game', {}, ctx()));
-    expect(screen.getByText('Game Utilities')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Save data' })).toBeInTheDocument();
   });
 });

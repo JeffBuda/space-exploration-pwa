@@ -21,6 +21,19 @@ describe('ModalSheet', () => {
     expect(cls).not.toContain('w-full');
   });
 
+  it('sheet docks to the bottom edge with home-indicator safe-area padding', () => {
+    render(<ModalSheet open variant="sheet" title="Sheet" />);
+    const cls = screen.getByRole('dialog').className;
+    expect(cls).toContain('bottom-0');
+    expect(cls).toContain('pb-[calc(1.5rem_+_var(--sab))]');
+  });
+
+  it('footerActions=false hides the Confirm/Cancel footer', () => {
+    render(<ModalSheet open footerActions={false} title="No footer" />);
+    expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+  });
+
   it('stacks footer buttons on phones with a vertical gap so their focus rings do not touch', () => {
     render(<ModalSheet open primaryActionLabel="Resume" secondaryActionLabel="Next move" />);
     expect(screen.getByRole('button', { name: 'Resume' }).parentElement).toHaveClass('gap-y-2');
