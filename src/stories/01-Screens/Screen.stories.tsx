@@ -22,6 +22,7 @@ import {
   SpaceportJobBoardActionDock,
 } from '@/components/contracts/SpaceportJobBoardScreen';
 import { createInitialGameState } from '@/engine/gameStateMachine';
+import { getBodyVisualSpec } from '@/engine/celestialAppearance';
 import { getAvailableContractsForPort } from '@/engine/contractEngine';
 import { buildJobBoard } from '@/app/contractBoardView';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
@@ -552,6 +553,7 @@ export const OrbitingBodyAndScanning: Story = {
           bodyName="Earth"
           moonCount={1}
           isScanned={true}
+          visualSpec={getBodyVisualSpec('storybook-sector-13', { id: 'earth', kind: 'planet' })}
           minableElements={['Fe', 'O', 'Si']
             .map((symbol) => ELEMENTS.find((el) => el.symbol === symbol))
             .filter((el): el is PeriodicElement => el !== undefined)}
@@ -589,6 +591,7 @@ export const LandedMining: Story = {
         <MiningScreen
           credits={api.credits}
           bodyName="Earth"
+          visualSpec={getBodyVisualSpec('storybook-sector-13', { id: 'earth', kind: 'planet' })}
           cargo={Object.fromEntries(api.cargoHold.map((slot) => [slot.symbol, slot.quantity]))}
           discoveredElementIds={api.discoveredElementIds}
           selectedElement={ELEMENTS.find((e) => e.symbol === 'Fe') ?? null}

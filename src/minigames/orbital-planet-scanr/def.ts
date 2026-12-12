@@ -1,4 +1,5 @@
 /** Orbital Planet Scanr's binding into the minigame framework. */
+import { lookup } from '@/lib/records';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { bindMinigame, type MinigameEntry } from '@/engine/minigames/bind';
 import { orbitalPlanetScanrConfigFor } from './config';
@@ -6,10 +7,21 @@ import { ORBITAL_PLANET_SCANR } from './constants';
 import { ORBITAL_PLANET_SCANR_PARAMS } from './params';
 import { ORBITAL_PLANET_SCANR_SIM } from './sim';
 
-/** The attempt counts against the body being scanned. */
+/** The attempt counts against the body being scanned; its course facts fix the body's appearance. */
 function scannerEntry(state: GameState): MinigameEntry {
   const bodyId = state.selectedBodyId ?? state.currentLocationId;
-  return { context: bodyId, subject: bodyId };
+  const body = lookup(state.universeBodies, state.currentLocationId)?.find(
+    (candidate) => candidate.id === bodyId
+  );
+  return {
+    context: bodyId,
+    subject: bodyId,
+    course: {
+      seed: state.originalSeed,
+      bodyId,
+      kind: body?.kind ?? 'planet',
+    },
+  };
 }
 
 /** A scan needs an unscanned body in orbit; a scanned one is already known. */

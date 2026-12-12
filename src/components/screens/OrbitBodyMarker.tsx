@@ -98,7 +98,7 @@ export function BodyMarker({
   onSelect,
 }: BodyMarkerProps) {
   const isMoon = placement.parentBodyId !== null;
-  const visualRadius = isMoon ? MOON_VISUAL_RADIUS : PLANET_VISUAL_RADIUS;
+  const visualRadius = (isMoon ? MOON_VISUAL_RADIUS : PLANET_VISUAL_RADIUS) * visuals.radiusScale;
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const clipId = `orbit-clip-${uid}`;
   const shadeId = `orbit-shade-${uid}`;

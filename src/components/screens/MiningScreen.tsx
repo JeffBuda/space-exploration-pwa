@@ -4,6 +4,8 @@ import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
+import { CelestialBodyArt } from '@/components/celestial/CelestialBodyArt';
+import type { BodyVisualSpec } from '@/engine/celestialAppearance';
 import { MiningCycle } from './MiningCycle';
 
 export interface MiningScreenProps {
@@ -19,6 +21,8 @@ export interface MiningScreenProps {
   onSelectElement: (symbol: string) => void;
   /** Engine-owned seconds accrued toward the current extraction cycle. */
   cycleProgressSeconds: number;
+  /** Canonical appearance of the landed body; rendered as a decorative background layer. */
+  visualSpec?: BodyVisualSpec;
 }
 
 function MiningHead({
@@ -138,6 +142,22 @@ function MiningElementList({
  * CTA buttons (Tap to accelerate, Take Off) are rendered via the Screen's actionDock prop.
  * Element to Mine section is stacked towards the bottom of the content area.
  */
+/** The landed body's picture behind the mining content: centred, cropped, under a scrim. */
+function MiningBodyBackground({ spec }: { spec: BodyVisualSpec }) {
+  return (
+    <div
+      data-testid="mining-body-background"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      <div className="absolute top-1/2 left-1/2 aspect-square w-[150%] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-40">
+        <CelestialBodyArt spec={spec} decorative />
+      </div>
+      <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/45 to-background/75" />
+    </div>
+  );
+}
+
 export function MiningScreen({
   credits,
   bodyName,
@@ -147,20 +167,24 @@ export function MiningScreen({
   discoveredElementIds,
   onSelectElement,
   cycleProgressSeconds,
+  visualSpec,
 }: MiningScreenProps) {
   const el = selectedElement;
 
   return (
-    <div className="flex flex-col items-center justify-start gap-4 p-4">
-      <MiningHead bodyName={bodyName} el={el} credits={credits} cargo={cargo} />
-      <div className="w-full space-y-2 rounded-lg border border-border bg-card p-3">
-        <MiningCycle element={el} progressSeconds={cycleProgressSeconds} />
-        <MiningElementList
-          elements={elements}
-          selectedSymbol={el?.symbol ?? null}
-          discoveredElementIds={discoveredElementIds}
-          onSelect={onSelectElement}
-        />
+    <div className="relative flex flex-col items-center justify-start gap-4 overflow-hidden p-4">
+      {visualSpec ? <MiningBodyBackground spec={visualSpec} /> : null}
+      <div className="relative flex w-full flex-col items-center gap-4">
+        <MiningHead bodyName={bodyName} el={el} credits={credits} cargo={cargo} />
+        <div className="w-full space-y-2 rounded-lg border border-border bg-card p-3">
+          <MiningCycle element={el} progressSeconds={cycleProgressSeconds} />
+          <MiningElementList
+            elements={elements}
+            selectedSymbol={el?.symbol ?? null}
+            discoveredElementIds={discoveredElementIds}
+            onSelect={onSelectElement}
+          />
+        </div>
       </div>
     </div>
   );

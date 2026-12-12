@@ -1,6 +1,7 @@
 import { lookup } from '@/lib/records';
 import type { GameState } from '@/engine/gameStateMachine';
 import { computePirateToll } from '@/engine/pirates';
+import { getBodyVisualSpec, type BodyVisualSpec } from '@/engine/celestialAppearance';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { getPortMarket } from '@/lib/market';
 import { resolvePortHubBadges } from '@/app/portHub';
@@ -208,6 +209,19 @@ function lostLandingNotice(state: GameState, bodyId: string): string | undefined
   return describeLostLanding(lastResult, lastAssist) ?? undefined;
 }
 
+/** The canonical visual spec for the selected body, when there is one. */
+function selectedBodyVisualSpec(
+  state: GameState,
+  body: CelestialBody | undefined
+): BodyVisualSpec | undefined {
+  const bodyId = state.selectedBodyId ?? '';
+  if (!bodyId) return undefined;
+  return getBodyVisualSpec(state.originalSeed, {
+    id: bodyId,
+    kind: body?.type === 'moon' ? 'moon' : 'planet',
+  });
+}
+
 export function renderOrbitingBody(
   state: GameState,
   dispatch: GameDispatch,
@@ -220,6 +234,7 @@ export function renderOrbitingBody(
   const moonCount = Object.values(bodyById).filter((b) => b.parentBodyId === bodyId).length;
   return (
     <OrbitingScreen
+      visualSpec={selectedBodyVisualSpec(state, body)}
       bodyName={body?.name ?? bodyId}
       moonCount={moonCount}
       isScanned={scanned}
@@ -249,6 +264,7 @@ export function renderLandedMining(
     .filter((element): element is PeriodicElement => element !== undefined);
   return (
     <MiningScreen
+      visualSpec={selectedBodyVisualSpec(state, body)}
       bodyName={body?.name ?? state.selectedBodyId ?? 'Surface'}
       credits={state.credits}
       elements={elements}

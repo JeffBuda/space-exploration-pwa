@@ -150,6 +150,7 @@ export default tseslint.config(
             'src/engine/routeEngine.ts',
             'src/engine/systemOrbitLayout.ts',
             'src/engine/systemOrbitVisuals.ts',
+            'src/engine/celestialAppearance.ts',
             'src/engine/phaseTraits.ts',
           ],
         },
@@ -529,7 +530,12 @@ export default tseslint.config(
   },
   // Allow useEffect in hooks layer and App.tsx (centralized tick loop)
   {
-    files: ['src/hooks/**/*.{ts,tsx}', 'src/App.tsx', 'src/minigames/**/ui/use*.{ts,tsx}'],
+    files: [
+      'src/hooks/**/*.{ts,tsx}',
+      'src/App.tsx',
+      'src/minigames/**/ui/use*.{ts,tsx}',
+      'src/components/celestial/use*.{ts,tsx}',
+    ],
     rules: {
       'no-restricted-syntax': 'off',
     },

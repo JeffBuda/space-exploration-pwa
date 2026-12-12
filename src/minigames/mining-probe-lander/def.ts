@@ -88,7 +88,7 @@ function landerEntry(state: GameState): MinigameEntry {
   return {
     context: landerContext(bodyId, profile),
     subject: bodyId,
-    course: landerCourse(profile),
+    course: { ...landerCourse(profile), seed: state.originalSeed, bodyId },
   };
 }
 

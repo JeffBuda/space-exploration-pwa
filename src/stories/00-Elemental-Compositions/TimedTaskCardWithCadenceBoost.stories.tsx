@@ -28,7 +28,7 @@ function TimedTaskCardWithCadenceBoost() {
             </div>
           </div>
           <div className="mt-3 flex items-center gap-2">
-            <CadenceClickerButton label="Boost" disabled={false} showFeedback />
+            <CadenceClickerButton label="Boost" disabled={false} />
           </div>
         </div>
       ))}
@@ -51,7 +51,7 @@ const meta: Meta<typeof TimedTaskCardWithCadenceBoost> = {
     docs: {
       description: {
         component:
-          '**TimedTaskCardWithCadenceBoost**: Composes StatusBadge, ProgressMeter, CadenceClickerButton, and ActionButton into a reusable timed-task card showing live progress, cadence multiplier feedback, and completion/reset controls. Neutral task names (Ore Mining Cycle, Cooldown Period) and labels per Section 1. Local useState only.',
+          '**TimedTaskCardWithCadenceBoost**: Composes StatusBadge, ProgressMeter, CadenceClickerButton, and ActionButton into a reusable timed-task card showing live progress, cadence tap boosting, and completion/reset controls. Neutral task names (Ore Mining Cycle, Cooldown Period) and labels per Section 1. Local useState only.',
       },
     },
   },
@@ -71,8 +71,7 @@ export const _02_TwoTasks: Story = {
   parameters: {
     docs: {
       description: {
-        story:
-          'Shows two concurrent timed tasks with separate progress and cadence combo feedback.',
+        story: 'Shows two concurrent timed tasks with separate progress and cadence tap boosting.',
       },
     },
   },

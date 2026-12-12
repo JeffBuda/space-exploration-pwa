@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { replay } from '@/engine/minigames/replay';
+import { getBodyVisualSpec } from '@/engine/celestialAppearance';
+import { createFakeFrames } from '@/test/fakeFrames';
 import { fakeContext } from '@/test/fakeCanvas';
 import { mountMinigameUi, submittedLog } from '@/test/minigameHarness';
 import { orbitalPlanetScanrConfigFor } from '../config';
@@ -66,6 +68,35 @@ describe('Orbital Planet Scanr on the host', () => {
       submittedLog(dispatch)
     );
     expect(verdict.won).toBe(false);
+  });
+
+  it('shows the same body on every attempt, matching the canonical spec', () => {
+    const spec = getBodyVisualSpec('seed-a', { id: 'kepler-b', kind: 'planet' });
+    const seen: string[][] = [];
+    for (const attempt of [1, 7]) {
+      const { unmount } = render(
+        <ORBITAL_PLANET_SCANR_UI.Container
+          kind="ORBITAL_PLANET_SCANR"
+          runKey={`seed-a::ORBITAL_PLANET_SCANR::kepler-b::${attempt}`}
+          dispatch={vi.fn()}
+          frames={createFakeFrames()}
+          setup={{
+            course: { seed: 'seed-a', bodyId: 'kepler-b', kind: 'planet' },
+          }}
+          bodyName="Kepler b"
+          safety="Safe"
+        />
+      );
+      const canvas = screen.getByTestId('planet-canvas');
+      seen.push([
+        canvas.getAttribute('data-palette-id') ?? '',
+        canvas.getAttribute('data-ring-count') ?? '',
+        canvas.getAttribute('data-style-name') ?? '',
+      ]);
+      unmount();
+    }
+    expect(seen[0]).toEqual([String(spec.paletteId), String(spec.ringCount), spec.styleName]);
+    expect(seen[1]).toEqual(seen[0]);
   });
 
   it('offers the d100 assist in its dock', () => {

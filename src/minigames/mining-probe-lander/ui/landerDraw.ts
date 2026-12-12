@@ -23,17 +23,25 @@ const units = (milli: number): number => milli / 1000;
 const HALF_WIDTH = units(LANDER.PROBE_HALF_WIDTH);
 const FOOT = units(LANDER.PROBE_FOOT_OFFSET);
 
-/** Canvas cannot read CSS variables, so resolve the semantic HSL tokens once. */
-export function readPalette(root: HTMLElement): LanderPalette {
+/**
+ * Canvas cannot read CSS variables, so resolve the semantic HSL tokens once.
+ * When the landed body's visual spec is given, the sky and terrain take its
+ * tints so the horizon matches the body's orbital colours; probe, pad and
+ * flame stay token colours for legibility.
+ */
+export function readPalette(
+  root: HTMLElement,
+  spec?: { readonly skyHex: string; readonly terrainHex: string; readonly primaryHex: string }
+): LanderPalette {
   const style = getComputedStyle(root);
   const token = (name: string, fallback: string) => {
     const value = style.getPropertyValue(name).trim();
     return `hsl(${value || fallback})`;
   };
   return {
-    background: token('--background', '230 40% 6%'),
-    terrain: token('--muted', '230 30% 15%'),
-    terrainEdge: token('--border', '230 30% 20%'),
+    background: spec?.skyHex ?? token('--background', '230 40% 6%'),
+    terrain: spec?.terrainHex ?? token('--muted', '230 30% 15%'),
+    terrainEdge: spec?.primaryHex ?? token('--border', '230 30% 20%'),
     pad: token('--color-success', '140 70% 55%'),
     probe: token('--foreground', '190 60% 90%'),
     flame: token('--primary', '190 90% 55%'),

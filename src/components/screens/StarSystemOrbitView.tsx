@@ -3,11 +3,8 @@ import { Crosshair, Minus, Plus } from 'lucide-react';
 import { BodyMarker } from '@/components/screens/OrbitBodyMarker';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { useOrbitViewport, useRenderedScale } from '@/hooks/useOrbitViewport';
-import {
-  getStarSpectrum,
-  layoutSystemOrbits,
-  type OrbitPlacement,
-} from '@/engine/systemOrbitLayout';
+import { layoutSystemOrbits, type OrbitPlacement } from '@/engine/systemOrbitLayout';
+import { getStarVisualSpec } from '@/engine/celestialAppearance';
 import { getOrbitBodyVisuals } from '@/engine/systemOrbitVisuals';
 import { StarCore, Starfield } from '@/components/screens/OrbitViewBackdrop';
 import type { CelestialBody } from '@/lib/game';
@@ -146,7 +143,7 @@ export function StarSystemOrbitView({
     VIEW_WIDTH,
     initialZoom ?? Math.min(1, MAX_LAYOUT_RADIUS / layout.extent)
   );
-  const star = useMemo(() => getStarSpectrum(originalSeed, systemId), [originalSeed, systemId]);
+  const star = useMemo(() => getStarVisualSpec(originalSeed, systemId), [originalSeed, systemId]);
   const visualsById = useMemo(
     () =>
       new Map(
@@ -188,7 +185,7 @@ export function StarSystemOrbitView({
           data-zoom={viewport.zoom}
         >
           <OrbitRings placements={layout.placements} selectedBodyId={selectedBodyId} />
-          <StarCore color={star.color} gradientId={gradientId} />
+          <StarCore spec={star} gradientId={gradientId} />
           {ordered.map((p) => {
             const body = byId.get(p.bodyId);
             const visuals = visualsById.get(p.bodyId);

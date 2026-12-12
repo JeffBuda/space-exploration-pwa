@@ -5,6 +5,7 @@ import { LanderCanvas } from './LanderCanvas';
 import type { LanderStepSubscribe } from './useLanderPainter';
 import { LanderTelemetry } from './LanderTelemetry';
 import { LanderThrusters, type ThrusterName } from './LanderThrusters';
+import type { BodyVisualSpec } from '@/engine/celestialAppearance';
 import type { LanderConfig, LanderSimState, LanderThrust } from '../types';
 import type { LanderTelemetry as Telemetry } from './landerView';
 
@@ -17,6 +18,8 @@ export interface MiningProbeLanderScreenProps {
   stage: MinigameStage;
   /** The sim as of the last HUD update (about 10 Hz); the canvas paints every step itself. */
   state: LanderSimState;
+  /** The landed body's canonical appearance; tints the canvas sky/terrain when present. */
+  visualSpec?: BodyVisualSpec;
   telemetry: Telemetry;
   thrust: LanderThrust;
   onStep: LanderStepSubscribe;
@@ -70,6 +73,7 @@ export function MiningProbeLanderScreen(props: MiningProbeLanderScreenProps) {
           config={config}
           initial={state}
           onStep={props.onStep}
+          visualSpec={props.visualSpec}
           label={canvasLabel(telemetry)}
         />
         {stage === 'ready' ? <LanderBriefing config={config} onLaunch={props.onLaunch} /> : null}

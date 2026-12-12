@@ -8,7 +8,7 @@ import type {
   OrbitalPlanetScanrInput,
   OrbitalPlanetScanrSimState,
 } from '../types';
-import { planetFor } from './planetFor';
+import { bodyVisualSpecFromCourse } from '@/components/celestial/bodyVisualSpecFromCourse';
 import { OrbitalPlanetScanrHostView } from './OrbitalPlanetScanrHostView';
 import {
   useOrbitalPlanetScanrControls,
@@ -22,9 +22,9 @@ const VIEW: MinigameView<
   OrbitalPlanetScanrControls
 > = {
   sim: ORBITAL_PLANET_SCANR_SIM,
-  configFor: (key, params) => ({
+  configFor: (key, params, course) => ({
     ...orbitalPlanetScanrConfigFor(key, params),
-    planet: planetFor(key),
+    visualSpec: bodyVisualSpecFromCourse(course, key, 'ORBITAL_PLANET_SCANR'),
   }),
   useControls: useOrbitalPlanetScanrControls,
   View: OrbitalPlanetScanrHostView,

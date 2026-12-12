@@ -39,13 +39,12 @@ export const _02_RapidAcceleration: Story = {
   name: '02_RapidAcceleration',
   args: {
     label: 'Rapid Tap',
-    showFeedback: true,
   },
   parameters: {
     docs: {
       description: {
         story:
-          'Rapid tapping builds combo tier: tier 1 = 2x, tier 2-3 = 4x, tier 4+ = 8x+. Feedback line shows live combo and per-tap amount.',
+          'Rapid tapping builds combo tier: tier 1 = 2x, tier 2-3 = 4x, tier 4+ = 8x+. The button itself stays clean: no combo or per-tap subtext is shown.',
       },
     },
   },
@@ -55,13 +54,12 @@ export const _03_DecayBehavior: Story = {
   name: '03_DecayBehavior',
   args: {
     label: 'Decay Demo',
-    showFeedback: true,
   },
   parameters: {
     docs: {
       description: {
         story:
-          'Pause tapping for >1 second to observe decay back to base tier (1x / 1 unit). The feedback line updates in real time.',
+          'Pause tapping for >1 second to observe decay back to base tier (1x / 1 unit). Taps still accelerate silently; no subtext is shown under the button.',
       },
     },
   },
