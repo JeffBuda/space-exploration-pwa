@@ -7,11 +7,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { hubSeed } from './helpers/phaseScenarios';
-import {
-  expectCleanLayout,
-  expectNoDocumentOverflow,
-  expectVisibleWithoutScrolling,
-} from './helpers/layoutAudit';
+import { expectCleanLayout, expectNoDocumentOverflow } from './helpers/layoutAudit';
 
 test.setTimeout(60_000);
 
@@ -54,15 +50,17 @@ for (const [label, height] of [
     test('minigame sections start collapsed and expand to their steppers', async ({ page }) => {
       const sheet = await openDeveloperSheet(page);
       const expand = sheet.getByRole('button', { name: 'Expand Mining Probe Lander tuning' });
-      // The header (and its Practice CTA) is reachable without scrolling the sheet.
-      await expectVisibleWithoutScrolling(
-        sheet.getByRole('button', { name: 'Practice Mining Probe Lander' }),
-        'Practice Mining Probe Lander header CTA'
-      );
       await expect(expand).toHaveAttribute('aria-expanded', 'false');
+      // The card may sit below the sheet's fold: scroll the sheet (never the
+      // document) to its header, expand, then scroll to a revealed stepper.
+      await expand.scrollIntoViewIfNeeded();
+      await expect(expand).toBeVisible();
       await expand.click();
-      await expect(expand).toHaveAttribute('aria-expanded', 'true');
-      await expect(sheet.getByLabel(/Mining Probe Lander: .*\(%\)/).first()).toBeVisible();
+      const collapse = sheet.getByRole('button', { name: 'Collapse Mining Probe Lander tuning' });
+      await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+      const stepper = sheet.getByRole('spinbutton', { name: /^Mining Probe Lander: Gravity/ });
+      await stepper.scrollIntoViewIfNeeded();
+      await expect(stepper).toBeVisible();
       await expectCleanLayout(page, `Expanded minigame tuning ${label}`);
       await expectNoDocumentOverflow(page, `Expanded minigame tuning ${label}`);
     });

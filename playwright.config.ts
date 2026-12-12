@@ -57,6 +57,7 @@ const APP_MATCH = [
   'tests/e2e/determinism.spec.ts',
   'tests/e2e/minigame-registry.spec.ts',
   'tests/e2e/celestial-parity.spec.ts',
+  'tests/e2e/dev-menu-sheet.spec.ts',
 ];
 
 export default defineConfig({
