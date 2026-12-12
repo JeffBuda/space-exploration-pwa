@@ -150,10 +150,10 @@ function MiningBodyBackground({ spec }: { spec: BodyVisualSpec }) {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
-      <div className="absolute top-1/2 left-1/2 aspect-square w-[150%] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-40">
+      <div className="absolute top-1/2 left-1/2 aspect-square w-[150%] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-60">
         <CelestialBodyArt spec={spec} decorative />
       </div>
-      <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/45 to-background/75" />
+      <div className="absolute inset-0 bg-gradient-to-b from-background/55 via-background/35 to-background/65" />
     </div>
   );
 }
