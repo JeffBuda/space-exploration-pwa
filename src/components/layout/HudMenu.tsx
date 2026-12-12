@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronLeft, Code, Gamepad2, MoreHorizontal } from 'lucide-react';
+import { ChevronRight, MoreHorizontal, Rocket, Settings2 } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { MenuRow } from '@/components/elements/MenuRow';
 import { ModalSheet } from '@/components/elements/ModalSheet';
@@ -11,12 +11,12 @@ const MENU_ITEMS: Record<MenuPanel, { label: string; subtitle: string; icon: Rea
   game: {
     label: 'Game',
     subtitle: 'Save data, guides and a fresh start',
-    icon: <Gamepad2 />,
+    icon: <Rocket />,
   },
   debug: {
     label: 'Developer',
     subtitle: 'Session toggles, ship values and minigame tuning',
-    icon: <Code />,
+    icon: <Settings2 />,
   },
 };
 
@@ -88,7 +88,7 @@ export function HudMenu({ panels, renderPanel }: HudMenuProps) {
               className="-ml-2 self-start text-primary"
               onClick={() => setPanel(null)}
             >
-              <ChevronLeft aria-hidden="true" className="h-5 w-5" />
+              <ChevronRight aria-hidden="true" className="h-5 w-5 rotate-180" />
               More
             </ActionButton>
             {renderPanel(panel, () => {
