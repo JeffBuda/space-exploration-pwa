@@ -52,7 +52,7 @@ describe('OrbitingScreen', () => {
     expect(screen.getByText('2 moons')).toBeInTheDocument();
   });
 
-  it('shows the body full-width above the elements, muted until scanned', () => {
+  it('shows the body full-width above the elements, muted until scanned', async () => {
     const visualSpec = getBodyVisualSpec('seed-a', { id: 'mercury', kind: 'planet' });
     const { unmount } = render(
       <OrbitingScreen
@@ -62,7 +62,7 @@ describe('OrbitingScreen', () => {
       />
     );
     const wrap = screen.getByTestId('orbiting-body-art');
-    const art = screen.getByTestId('celestial-body-art');
+    const art = await screen.findByTestId('celestial-body-art');
     expect(wrap.className).toContain('w-full');
     expect(art.getAttribute('data-ring-count')).toBe(String(visualSpec.ringCount));
     expect(art.className).toContain('saturate-[0.15]');
@@ -79,7 +79,8 @@ describe('OrbitingScreen', () => {
         minableElements={deepFreeze([...minable])}
       />
     );
-    expect(screen.getByTestId('celestial-body-art').className).not.toContain('saturate-[0.15]');
+    const scannedArt = await screen.findByTestId('celestial-body-art');
+    expect(scannedArt.className).not.toContain('saturate-[0.15]');
     expect(
       screen
         .getByTestId('orbiting-body-art')

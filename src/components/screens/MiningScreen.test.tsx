@@ -71,13 +71,13 @@ describe('MiningScreen', () => {
     expect(within(ironRow).queryByText('New')).not.toBeInTheDocument();
   });
 
-  it('renders the body as a decorative, tap-transparent background layer', () => {
+  it('renders the body as a decorative, tap-transparent background layer', async () => {
     const visualSpec = getBodyVisualSpec('seed-a', { id: 'mars', kind: 'planet' });
     renderMining({ visualSpec });
     const layer = screen.getByTestId('mining-body-background');
     expect(layer.className).toContain('pointer-events-none');
     expect(layer.getAttribute('aria-hidden')).toBe('true');
-    const art = screen.getByTestId('celestial-body-art');
+    const art = await screen.findByTestId('celestial-body-art');
     expect(art.getAttribute('data-ring-count')).toBe(String(visualSpec.ringCount));
     expect(art.getAttribute('data-palette-id')).toBe(String(visualSpec.paletteId));
     expect(screen.queryByRole('img')).not.toBeInTheDocument();

@@ -1,9 +1,14 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
-import { CelestialBodyArt } from '@/components/celestial/CelestialBodyArt';
+import { lazy, Suspense } from 'react';
 import { describeBodyVisual, type BodyVisualSpec } from '@/engine/celestialAppearance';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
+
+/** Lazy so the planet painter stays out of the main bundle until a body is orbited. */
+const CelestialBodyArt = lazy(async () => ({
+  default: (await import('@/components/celestial/CelestialBodyArt')).CelestialBodyArt,
+}));
 import { type PeriodicElement } from '@/lib/elements';
 import { ArrowLeft } from 'lucide-react';
 
@@ -135,11 +140,13 @@ export function OrbitingScreen({
           data-testid="orbiting-body-art"
           className="mx-auto aspect-square w-full max-w-[min(100%,50dvh)] overflow-hidden rounded-lg border border-border bg-card"
         >
-          <CelestialBodyArt
-            spec={visualSpec}
-            muted={!isScanned}
-            label={`${bodyName}: ${describeBodyVisual(visualSpec)}${isScanned ? '' : ', unscanned'}`}
-          />
+          <Suspense fallback={null}>
+            <CelestialBodyArt
+              spec={visualSpec}
+              muted={!isScanned}
+              label={`${bodyName}: ${describeBodyVisual(visualSpec)}${isScanned ? '' : ', unscanned'}`}
+            />
+          </Suspense>
         </div>
       ) : null}
 

@@ -4,8 +4,13 @@ import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
 import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
-import { CelestialBodyArt } from '@/components/celestial/CelestialBodyArt';
+import { lazy, Suspense } from 'react';
 import type { BodyVisualSpec } from '@/engine/celestialAppearance';
+
+/** Lazy so the planet painter stays out of the main bundle until a body is landed on. */
+const CelestialBodyArt = lazy(async () => ({
+  default: (await import('@/components/celestial/CelestialBodyArt')).CelestialBodyArt,
+}));
 import { MiningCycle } from './MiningCycle';
 
 export interface MiningScreenProps {
@@ -151,7 +156,9 @@ function MiningBodyBackground({ spec }: { spec: BodyVisualSpec }) {
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
       <div className="absolute top-1/2 left-1/2 aspect-square w-[150%] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-60">
-        <CelestialBodyArt spec={spec} decorative />
+        <Suspense fallback={null}>
+          <CelestialBodyArt spec={spec} decorative />
+        </Suspense>
       </div>
       <div className="absolute inset-0 bg-gradient-to-b from-background/55 via-background/35 to-background/65" />
     </div>
