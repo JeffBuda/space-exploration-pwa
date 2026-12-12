@@ -13,15 +13,24 @@ const ENGINE_GLOBAL_BANS = [
   'Date',
   'setInterval',
 ];
+// React Native iOS portability: these device bans also keep minigame code reusable
+// in a future React Native iOS app, so this list stays a superset of the portable
+// engine globals in portableLayers.cjs.
 const DEVICE_BANS = [
   ...ENGINE_GLOBAL_BANS,
   'performance',
   'requestAnimationFrame',
+  'cancelAnimationFrame',
   'setTimeout',
+  'clearTimeout',
+  'clearInterval',
   'Intl',
   'crypto',
   'navigator',
   'fetch',
+  'indexedDB',
+  'XMLHttpRequest',
+  'WebSocket',
 ];
 const NON_PORTABLE_MATH = [
   'random',

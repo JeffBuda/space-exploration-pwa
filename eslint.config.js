@@ -15,6 +15,7 @@ import noRawHtmlControlsInScreens from './eslint-rules/no-raw-html-controls-in-s
 import announcerOwnership from './eslint-rules/announcer-ownership.cjs';
 import minigameDeterminism from './eslint-rules/minigameDeterminism.cjs';
 import minigameUiBans from './eslint-rules/minigameUiBans.cjs';
+import portability from './eslint-rules/portableLayers.cjs';
 
 /** The shell around the engine: persistence, hooks, components and their stories. */
 const SHELL_LAYERS = ['db', 'hooks', 'components', 'stories'];
@@ -590,55 +591,22 @@ export default tseslint.config(
       '@typescript-eslint/unbound-method': 'off',
     },
   },
-  // ---- Code-level restrictions & immutability for the engine layer ----
-  {
-    files: ['src/engine/**/*.ts'],
-    ignores: ['src/engine/**/*.test.ts'],
-    rules: {
-      'no-param-reassign': ['error', { props: true }],
-      'no-restricted-globals': [
-        'error',
-        {
-          name: 'localStorage',
-          message: 'Engine must not use localStorage — use IndexedDB via db layer',
-        },
-        {
-          name: 'sessionStorage',
-          message: 'Engine must not use sessionStorage — use IndexedDB via db layer',
-        },
-        {
-          name: 'window',
-          message: 'Engine must not access window — the engine layer must be pure',
-        },
-        {
-          name: 'document',
-          message: 'Engine must not access document — the engine layer must be pure',
-        },
-        {
-          name: 'Date',
-          message: 'Engine must not use Date — pass currentTime as a parameter for determinism',
-        },
-        {
-          name: 'setInterval',
-          message: 'Engine must not use setInterval — use pure timestamp deltas',
-        },
-      ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            'CallExpression[callee.property.name=/^(push|pop|splice|shift|unshift|sort|reverse)$/]',
-          message:
-            'Engine functions must be pure and immutable. Use spread copies or .toSorted() instead of mutating arrays in place.',
-        },
-      ],
-    },
-  },
+  // ---- React Native iOS portability: engine, utils and pure lib helpers ----
+  // Portable layers (with the shared elements further below) must stay reusable in a
+  // future React Native iOS app: no browser/DOM globals, no react-dom, no in-place
+  // mutation. Web APIs live in hooks, app and the lib platform adapters instead.
+  ...portability.blocks,
   // ---- Determinism of minigame code: replay must give the same verdict on every engine ----
   ...minigameDeterminism.blocks,
   // ---- A game's UI never owns a game timer ----
   ...minigameUiBans.blocks,
+  // ---- React Native iOS portability: shared element primitives ----
+  // After the minigame UI timer bans above, whose timer globals this block supersets:
+  // primitives render from props/state only, with no DOM assumptions to unwind later.
+  ...portability.elementBlocks,
   // ---- Code-level restrictions for the db layer ----
+  // React Native iOS portability: IndexedDB is the only store here, so a future
+  // React Native iOS build swaps this layer instead of rewriting call sites.
   {
     files: ['src/db/**/*.ts'],
     rules: {
@@ -677,6 +645,8 @@ export default tseslint.config(
     },
   },
   // ---- Purity of the framework-free StarBot layers ----
+  // React Native iOS portability: the same device-global bans keep this layer
+  // reusable in a future React Native iOS app.
   {
     files: ['src/playkit/**/*.ts', 'src/starbot/**/*.ts'],
     ignores: ['src/**/*.test.ts'],
