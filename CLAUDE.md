@@ -62,6 +62,10 @@ The elemental components are the design system's building blocks:
 - **Strict typed linting:** `strictTypeChecked` + `stylisticTypeChecked` run as errors with `--max-warnings 0`, so there are no warnings to ignore. Use `lookup(record, key)` from `src/lib/records.ts` for `Record<string, T>` lookups that can miss (and `omitKey` instead of `delete`), and `noop` from `src/lib/noop.ts` instead of empty callbacks.
 - **Layer boundaries (`boundaries/dependencies`):** components may import engine **types**, `constants.ts` and the pure render-math helpers (`routeEngine`, `systemOrbitLayout`) only; game logic reaches components through hooks/`src/app`. The allowlist lives in `eslint.config.js` (file categories `engine-types`, `engine-constants`, `engine-render-math`). Test files are exempt.
 
+### Protected Guardrail Files
+
+If a lint rule, architecture boundary or slop guard blocks your task on a feature/game/fix branch, **stop and report** rather than editing `eslint.config.*`, `.eslintrc*`, `eslint-rules/**`, `scripts/guards/**`, `scripts/classify-changes.mjs`, `knip.*`, `.dependency-cruiser.*` or `.github/workflows/**` — fix the underlying code/test instead. Those files may only be modified on an approved-prefix branch (`lint/`, `guards/`, `slop-guard/`); `scripts/guards/protectedConfigGuard.mjs` enforces this from the PR's target base branch in CI, so a PR cannot weaken the check against itself.
+
 ## Default Workflow for Code-Change Requests
 
 Whenever a prompt implies code changes (a feature, fix, UI tweak, refactor, test or doc-in-repo edit), **always**, without being asked:

@@ -212,6 +212,21 @@ describe('classify-changes', () => {
       expect(script.tooling_config).toBe(true);
     });
 
+    it('classifies every ESLint config spelling and custom rule as tooling config', () => {
+      for (const file of [
+        'eslint.config.js',
+        'eslint.config.ts',
+        'eslint.config.mjs',
+        '.eslintrc.json',
+        'eslint-rules/no-raw-html-controls-in-screens.cjs',
+      ]) {
+        const result = classify([file]);
+        expect(result.tooling_config).toBe(true);
+        expect(result.any_code).toBe(true);
+        expect(result.documentation).toBe(false);
+      }
+    });
+
     it('classifies package.json and its lockfile as tooling config', () => {
       expect(classify(['package.json']).tooling_config).toBe(true);
       expect(classify(['package-lock.json']).tooling_config).toBe(true);

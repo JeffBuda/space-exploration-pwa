@@ -2,6 +2,7 @@
 import { runDocPaths } from './docPaths.mjs';
 import { runCommentDensity } from './commentDensity.mjs';
 import { runMinigameScopeGuard } from './minigameScopeGuard.mjs';
+import { runProtectedConfigGuard } from './protectedConfigGuard.mjs';
 import { registryProblems } from '../minigameRegistry.mjs';
 import { resolveBaseRef } from '../baseRef.mjs';
 import { runRatchet } from './ratchet.mjs';
@@ -18,7 +19,10 @@ if (process.argv.includes('--update-ratchet')) {
   process.exit(0);
 }
 
-const branch = option('branch', git(['rev-parse', '--abbrev-ref', 'HEAD']));
+const branch = option(
+  'branch',
+  process.env.GITHUB_HEAD_REF || git(['rev-parse', '--abbrev-ref', 'HEAD'])
+);
 const base = option('base', resolveBaseRef());
 
 const results = [
@@ -26,6 +30,7 @@ const results = [
   report('comment policy (playkit and starbot)', runCommentDensity()),
   report('docs name paths that exist', runDocPaths()),
   report(`game scope (${branch} vs ${base})`, runMinigameScopeGuard({ branch, base })),
+  report(`protected config (${branch} vs ${base})`, runProtectedConfigGuard({ branch, base })),
   report(
     'minigame registry matches src/minigames (npm run minigames:sync)',
     await registryProblems()
