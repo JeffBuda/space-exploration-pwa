@@ -25,14 +25,28 @@ export interface LayoutViolation {
   readonly detail: string;
 }
 
-/** Everything a finger can hit, plus headings/readouts that must never be cut off. */
+/**
+ * Everything a finger can hit, plus headings/readouts that must never be cut off, plus
+ * opt-in critical content (`data-ux-critical`, BT-3): important non-interactive text
+ * and values a designer marks at the component boundary. Not every element is marked —
+ * only text whose clipping or covering a player would actually notice.
+ */
 const AUDIT_SELECTOR =
   'button, a[href], input:not([type="hidden"]), select, textarea, ' +
   '[role="button"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"], ' +
-  '[role="menuitem"], [role="progressbar"], h1, h2, h3';
+  '[role="menuitem"], [role="progressbar"], h1, h2, h3, [data-ux-critical]';
+
+/** The interactive subset of the audit selector (centre-tap tested, not sampled). */
+const INTERACTIVE_SELECTOR =
+  'button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], ' +
+  '[role="tab"], [role="switch"], [role="checkbox"], [role="radio"], [role="menuitem"]';
 
 /** Runs inside the page. Self-contained: `page.evaluate` serializes only this function. */
-function collectViolations(selector: string): LayoutViolation[] {
+function collectViolations(arg: {
+  readonly selector: string;
+  readonly interactiveSelector: string;
+}): LayoutViolation[] {
+  const { selector, interactiveSelector } = arg;
   const TOLERANCE = 1;
   const violations: LayoutViolation[] = [];
   const viewport = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
@@ -147,18 +161,50 @@ function collectViolations(selector: string): LayoutViolation[] {
     };
   };
 
-  /** Hit-test the centre of whatever part of the control is actually on screen. */
-  const hitTestViolation = (el: Element, target: Element, visible: Box, scrolls: boolean) => {
+  /**
+   * Hit-test whatever part is actually on screen. Interactive controls must take a tap
+   * at their centre; marked non-interactive text is sampled on a 3x3 grid instead —
+   * a multiline/inline box has no single representative point — and fails only when
+   * most samples land on something else.
+   */
+  const obscuredViolation = (
+    el: Element,
+    target: Element,
+    visible: Box,
+    scrolls: boolean,
+    sampled: boolean
+  ): LayoutViolation | null => {
     if (visible.right <= visible.left || visible.bottom <= visible.top) return null;
-    const cx = (visible.left + visible.right) / 2;
-    const cy = (visible.top + visible.bottom) / 2;
-    const hit = document.elementFromPoint(cx, cy);
-    const scrollsClear = scrolls && isPinnedOverlay(hit);
-    if (sees(hit, target) || sees(hit, el) || scrollsClear) return null;
+    const fractions = sampled ? [0.2, 0.5, 0.8] : [0.5];
+    let misses = 0;
+    let total = 0;
+    let firstMiss: Element | null = null;
+    for (const fy of fractions) {
+      for (const fx of fractions) {
+        total += 1;
+        const x = visible.left + (visible.right - visible.left) * fx;
+        const y = visible.top + (visible.bottom - visible.top) * fy;
+        const hit = document.elementFromPoint(x, y);
+        if (sees(hit, target) || sees(hit, el)) continue;
+        if (scrolls && isPinnedOverlay(hit)) continue;
+        if (!sampled) {
+          return {
+            rule: 'obscured',
+            element: describe(el),
+            detail: `tap at ${px(x)},${px(y)} lands on ${hit ? describe(hit) : 'nothing'}`,
+          };
+        }
+        misses += 1;
+        firstMiss ??= hit;
+      }
+    }
+    if (!sampled || misses <= total / 2) return null;
     return {
-      rule: 'obscured' as const,
+      rule: 'obscured',
       element: describe(el),
-      detail: `tap at ${px(cx)},${px(cy)} lands on ${hit ? describe(hit) : 'nothing'}`,
+      detail:
+        `${misses}/${total} sample points over the critical text land on ` +
+        `${firstMiss ? describe(firstMiss) : 'nothing'} (mostly obscured)`,
     };
   };
 
@@ -210,12 +256,10 @@ function collectViolations(selector: string): LayoutViolation[] {
         detail: `box ${px(rect.left)},${px(rect.top)} → ${px(rect.right)},${px(rect.bottom)} exceeds the ${innerWidth}x${innerHeight} viewport`,
       };
     }
-    return hitTestViolation(
-      el,
-      target,
-      visible,
-      clips.some((c) => c.scrollableX || c.scrollableY)
-    );
+    const scrolls = clips.some((c) => c.scrollableX || c.scrollableY);
+    // Marked non-interactive text (multiline, inline) is sampled, not centre-tested.
+    const sampled = el.hasAttribute('data-ux-critical') && !el.matches(interactiveSelector);
+    return obscuredViolation(el, target, visible, scrolls, sampled);
   };
 
   for (const el of Array.from(document.querySelectorAll(selector))) {
@@ -225,9 +269,69 @@ function collectViolations(selector: string): LayoutViolation[] {
   return violations;
 }
 
-/** Every rendered control/heading must be unclipped, on-screen (or scrollable) and tappable. */
+/**
+ * Truncation rule for marked critical text (BT-3), kept as its own page-side audit so
+ * `collectViolations` stays within budget. Self-contained like it. Marked text may
+ * truncate only when declared intentional (`data-ux-truncation="intentional"`) and
+ * the full value stays reachable via a `title`/`aria-label` on the element or a
+ * close ancestor.
+ */
+function collectTruncationViolations(selector: string): LayoutViolation[] {
+  const TOLERANCE = 1;
+  const px = (n: number): number => Math.round(n);
+  const describe = (el: Element): string => {
+    const label = el.getAttribute('aria-label') ?? (el.textContent ?? '').trim().slice(0, 36);
+    const testId = el.getAttribute('data-testid');
+    return `<${el.tagName.toLowerCase()}${testId ? ` data-testid=${testId}` : ''}> "${label}"`;
+  };
+  const violations: LayoutViolation[] = [];
+  for (const el of Array.from(document.querySelectorAll(selector))) {
+    const style = getComputedStyle(el);
+    const clamp = style.getPropertyValue('-webkit-line-clamp');
+    const cutsX =
+      /(hidden|clip)/.test(style.overflowX) &&
+      style.whiteSpace === 'nowrap' &&
+      el.scrollWidth > el.clientWidth + TOLERANCE;
+    const cutsY =
+      clamp !== '' &&
+      clamp !== 'none' &&
+      clamp !== 'normal' &&
+      /(hidden|clip)/.test(style.overflowY) &&
+      el.scrollHeight > el.clientHeight + TOLERANCE;
+    if (!cutsX && !cutsY) continue;
+    const axis = cutsX
+      ? `${px(el.scrollWidth)}px of text in a ${px(el.clientWidth)}px nowrap box`
+      : `${px(el.scrollHeight)}px of text in a ${px(el.clientHeight)}px clamped box`;
+    if (el.getAttribute('data-ux-truncation') !== 'intentional') {
+      violations.push({
+        rule: 'clipped',
+        element: describe(el),
+        detail: `critical text is truncated (${axis}) without data-ux-truncation="intentional"`,
+      });
+      continue;
+    }
+    const named = el.closest('[title], [aria-label]');
+    if (!named?.getAttribute('title') && !named?.getAttribute('aria-label')) {
+      violations.push({
+        rule: 'clipped',
+        element: describe(el),
+        detail: `critical text is intentionally truncated (${axis}) but no title/aria-label carries the full value`,
+      });
+    }
+  }
+  return violations;
+}
+
+/** Every rendered control/heading/critical text must be unclipped, on-screen (or scrollable) and tappable/visible. */
 export async function auditLayout(page: Page): Promise<LayoutViolation[]> {
-  return page.evaluate(collectViolations, AUDIT_SELECTOR);
+  const [controls, truncations] = await Promise.all([
+    page.evaluate(collectViolations, {
+      selector: AUDIT_SELECTOR,
+      interactiveSelector: INTERACTIVE_SELECTOR,
+    }),
+    page.evaluate(collectTruncationViolations, '[data-ux-critical]'),
+  ]);
+  return [...controls, ...truncations];
 }
 
 export async function expectCleanLayout(page: Page, where: string): Promise<void> {
@@ -235,128 +339,6 @@ export async function expectCleanLayout(page: Page, where: string): Promise<void
   expect(
     violations.map((v) => `[${v.rule}] ${v.element} — ${v.detail}`),
     `${where}: clipped / obscured / off-screen controls`
-  ).toEqual([]);
-}
-
-/**
- * Document-level invariants (BT-2): on supported phone layouts the shell is
- * viewport-contained (`h-dvh`, `overflow-hidden`), so the *document* must never
- * overflow or scroll — only explicitly designated descendants may scroll internally.
- * `auditLayout` cannot express this: every control can be unclipped inside its
- * scroller while the page itself grows past the viewport.
- */
-export interface ShellBox {
-  readonly left: number;
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-}
-
-export interface DocumentGeometry {
-  readonly innerWidth: number;
-  readonly innerHeight: number;
-  readonly scrollX: number;
-  readonly scrollY: number;
-  readonly docScrollWidth: number;
-  readonly docScrollHeight: number;
-  readonly docClientWidth: number;
-  readonly docClientHeight: number;
-  readonly bodyScrollWidth: number;
-  readonly bodyScrollHeight: number;
-  readonly shell: ShellBox | null;
-}
-
-/** Same 1px subpixel-rounding allowance the control audit uses; anything larger is real overflow. */
-const DOCUMENT_TOLERANCE = 1;
-
-const roundPx = (n: number): number => Math.round(n);
-
-/** Pure: dimensions in, human-readable violations out. `requireShell` asserts the app shell was found. */
-export function documentGeometryViolations(g: DocumentGeometry, requireShell = false): string[] {
-  const violations: string[] = [];
-  const scrollWidth = Math.max(g.docScrollWidth, g.bodyScrollWidth);
-  const scrollHeight = Math.max(g.docScrollHeight, g.bodyScrollHeight);
-  if (scrollWidth > g.docClientWidth + DOCUMENT_TOLERANCE) {
-    violations.push(
-      `horizontal document overflow: scrollWidth ${roundPx(scrollWidth)} exceeds ` +
-        `clientWidth ${roundPx(g.docClientWidth)} by ${roundPx(scrollWidth - g.docClientWidth)}px`
-    );
-  }
-  if (scrollHeight > g.docClientHeight + DOCUMENT_TOLERANCE) {
-    violations.push(
-      `vertical document overflow: scrollHeight ${roundPx(scrollHeight)} exceeds ` +
-        `clientHeight ${roundPx(g.docClientHeight)} by ${roundPx(scrollHeight - g.docClientHeight)}px`
-    );
-  }
-  if (Math.abs(g.scrollX) > DOCUMENT_TOLERANCE) {
-    violations.push(`document scrolled horizontally: scrollX=${roundPx(g.scrollX)}`);
-  }
-  if (Math.abs(g.scrollY) > DOCUMENT_TOLERANCE) {
-    violations.push(`document scrolled vertically: scrollY=${roundPx(g.scrollY)}`);
-  }
-  if (g.shell === null) {
-    if (requireShell) violations.push('app shell not found (no element with the shell test id)');
-  } else if (
-    g.shell.left < -DOCUMENT_TOLERANCE ||
-    g.shell.top < -DOCUMENT_TOLERANCE ||
-    g.shell.right > g.innerWidth + DOCUMENT_TOLERANCE ||
-    g.shell.bottom > g.innerHeight + DOCUMENT_TOLERANCE
-  ) {
-    violations.push(
-      `app shell exceeds the viewport: box ${roundPx(g.shell.left)},${roundPx(g.shell.top)} → ` +
-        `${roundPx(g.shell.right)},${roundPx(g.shell.bottom)} vs inner ${roundPx(g.innerWidth)}x${roundPx(g.innerHeight)}`
-    );
-  }
-  return violations;
-}
-
-/** Runs inside the page. Self-contained: `page.evaluate` serializes only this function. */
-function measureInPage(shellTestId: string): DocumentGeometry {
-  const de = document.documentElement;
-  const r = document.querySelector(`[data-testid="${shellTestId}"]`)?.getBoundingClientRect();
-  return {
-    innerWidth,
-    innerHeight,
-    scrollX: window.scrollX,
-    scrollY: window.scrollY,
-    docScrollWidth: de.scrollWidth,
-    docScrollHeight: de.scrollHeight,
-    docClientWidth: de.clientWidth,
-    docClientHeight: de.clientHeight,
-    bodyScrollWidth: document.body?.scrollWidth ?? 0,
-    bodyScrollHeight: document.body?.scrollHeight ?? 0,
-    shell: r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null,
-  };
-}
-
-export async function measureDocumentGeometry(
-  page: Page,
-  shellTestId = 'app-shell'
-): Promise<DocumentGeometry> {
-  return page.evaluate(measureInPage, shellTestId);
-}
-
-/**
- * Asserts the document itself neither overflows nor scrolled, and the app shell fits
- * the viewport. Descendant scrollers are deliberately not looked at: internal
- * scrolling is legitimate, document scrolling is not.
- */
-export async function expectNoDocumentOverflow(
-  page: Page,
-  where: string,
-  options?: { readonly shellTestId?: string; readonly requireShell?: boolean }
-): Promise<void> {
-  const shellTestId = options?.shellTestId ?? 'app-shell';
-  const g = await measureDocumentGeometry(page, shellTestId);
-  const diagnostics =
-    `inner ${roundPx(g.innerWidth)}x${roundPx(g.innerHeight)}, ` +
-    `scroll offsets ${roundPx(g.scrollX)},${roundPx(g.scrollY)}, ` +
-    `document scroll ${roundPx(g.docScrollWidth)}x${roundPx(g.docScrollHeight)} vs ` +
-    `client ${roundPx(g.docClientWidth)}x${roundPx(g.docClientHeight)}, ` +
-    `shell ${g.shell ? `${roundPx(g.shell.right - g.shell.left)}x${roundPx(g.shell.bottom - g.shell.top)}` : 'missing'}`;
-  expect(
-    documentGeometryViolations(g, options?.requireShell ?? true),
-    `${where}: document-level overflow — ${diagnostics}`
   ).toEqual([]);
 }
 

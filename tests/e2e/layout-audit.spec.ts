@@ -25,12 +25,14 @@ import {
 } from './helpers/drawer';
 import {
   auditLayout,
-  documentGeometryViolations,
   expectCleanLayout,
-  expectNoDocumentOverflow,
   expectVisibleWithoutScrolling,
-  measureDocumentGeometry,
 } from './helpers/layoutAudit';
+import {
+  documentGeometryViolations,
+  expectNoDocumentOverflow,
+  measureDocumentGeometry,
+} from './helpers/documentGeometry';
 import {
   N1,
   PHASE_SCENARIOS,
@@ -178,6 +180,83 @@ test.describe('Document-level invariants self-test (BT-2 negative controls)', ()
     await pageWith(page, `<p>no shell here</p>`);
     const violations = documentGeometryViolations(await measureDocumentGeometry(page), true);
     expect(violations).toContain('app shell not found (no element with the shell test id)');
+  });
+});
+
+test.describe('Critical content audit self-test (BT-3 negative controls)', () => {
+  // Same viewport-meta caveat as the BT-2 fixtures: phone width must be opted into.
+  const pageWith = (page: Page, body: string) =>
+    page.setContent(
+      `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">${body}`
+    );
+
+  test('visible marked text passes', async ({ page }) => {
+    await pageWith(page, `<p data-ux-critical style="width:200px;margin:0">Credits are low</p>`);
+    expect(await auditLayout(page)).toEqual([]);
+  });
+
+  test('marked text cut by a non-scrollable ancestor is reported as clipped', async ({ page }) => {
+    await pageWith(
+      page,
+      `<div style="height:30px;overflow:hidden"><p data-ux-critical style="height:60px;margin:0">Important status text that does not fit</p></div>`
+    );
+    const rules = (await auditLayout(page)).map((v) => v.rule);
+    expect(rules).toContain('clipped');
+  });
+
+  test('marked text covered by an overlay is reported as obscured', async ({ page }) => {
+    await pageWith(
+      page,
+      `<div style="position:relative;width:200px;height:80px"><p data-ux-critical style="margin:0">Critical notice text here</p><div style="position:absolute;inset:0;background:red"></div></div>`
+    );
+    const violations = await auditLayout(page);
+    expect(violations.some((v) => v.rule === 'obscured')).toBe(true);
+  });
+
+  test('marked multiline text with only its top slice covered is not reported obscured', async ({
+    page,
+  }) => {
+    await pageWith(
+      page,
+      `<div style="position:relative;width:200px"><p data-ux-critical style="margin:0;line-height:20px">one two three four five six seven eight nine ten eleven twelve</p><div style="position:absolute;left:0;top:0;width:200px;height:25%;background:red"></div></div>`
+    );
+    expect((await auditLayout(page)).filter((v) => v.rule === 'obscured')).toEqual([]);
+  });
+
+  test('truncated marked text without the intentional marker is reported', async ({ page }) => {
+    await pageWith(
+      page,
+      `<p data-ux-critical style="width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0">A very long status message that cannot fit</p>`
+    );
+    const violations = await auditLayout(page);
+    expect(
+      violations.some(
+        (v) => v.rule === 'clipped' && v.detail.includes('without data-ux-truncation')
+      )
+    ).toBe(true);
+  });
+
+  test('intentionally truncated marked text with a title carrying the full value passes', async ({
+    page,
+  }) => {
+    await pageWith(
+      page,
+      `<p data-ux-critical data-ux-truncation="intentional" title="A very long status message that cannot fit" style="width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0">A very long status message that cannot fit</p>`
+    );
+    expect(await auditLayout(page)).toEqual([]);
+  });
+
+  test('intentionally truncated marked text without a full-value title is reported', async ({
+    page,
+  }) => {
+    await pageWith(
+      page,
+      `<p data-ux-critical data-ux-truncation="intentional" style="width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0">A very long status message that cannot fit</p>`
+    );
+    const violations = await auditLayout(page);
+    expect(
+      violations.some((v) => v.rule === 'clipped' && v.detail.includes('no title/aria-label'))
+    ).toBe(true);
   });
 });
 

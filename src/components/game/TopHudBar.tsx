@@ -48,7 +48,13 @@ function RouteSynopsisLine({ synopsis }: { synopsis: NonNullable<HudStats['route
   const stops = synopsis.stops === 1 ? '1 stop' : `${synopsis.stops} stops`;
   return (
     <Tooltip content={HUD_TIPS.routeSynopsis}>
-      <span data-testid="hud-route-synopsis" className="truncate text-label text-muted-foreground">
+      <span
+        data-testid="hud-route-synopsis"
+        className="truncate text-label text-muted-foreground"
+        data-ux-critical
+        data-ux-truncation="intentional"
+        title={`${synopsis.fromName} · ${stops} to ${synopsis.destinationName}`}
+      >
         {synopsis.fromName} · {stops} to {synopsis.destinationName}
       </span>
     </Tooltip>
@@ -76,7 +82,14 @@ function HudTitleRow({ title, stats, location, menu }: HudTitleRowProps) {
         {stats?.routeLeg ? <RouteLegChip leg={stats.routeLeg} /> : null}
         {synopsis ? <RouteSynopsisLine synopsis={synopsis} /> : null}
         {headline ? (
-          <span className="truncate text-label text-muted-foreground">{headline}</span>
+          <span
+            className="truncate text-label text-muted-foreground"
+            data-ux-critical
+            data-ux-truncation="intentional"
+            title={headline}
+          >
+            {headline}
+          </span>
         ) : null}
         {menu}
       </div>

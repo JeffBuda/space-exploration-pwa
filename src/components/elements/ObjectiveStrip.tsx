@@ -20,7 +20,12 @@ const ROW_CLASSES =
 
 function StripText({ title, detail }: Pick<ObjectiveStripProps, 'title' | 'detail'>) {
   return (
-    <span className="min-w-0 flex-1 truncate text-left" title={`${title} · ${detail}`}>
+    <span
+      className="min-w-0 flex-1 truncate text-left"
+      title={`${title} · ${detail}`}
+      data-ux-critical
+      data-ux-truncation="intentional"
+    >
       <span className="font-semibold text-foreground">{title}</span>
       <span className="text-muted-foreground"> · {detail}</span>
     </span>

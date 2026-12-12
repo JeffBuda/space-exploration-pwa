@@ -21,7 +21,7 @@ export function PwaUpdateBanner({ onReload, onDismiss }: PwaUpdateBannerProps) {
       style={{ top: 'calc(var(--sat) + 0.5rem)' }}
     >
       <StatusBadge tone="success">Update</StatusBadge>
-      <p className="min-w-0 flex-1 text-xs text-foreground">
+      <p className="min-w-0 flex-1 text-xs text-foreground" data-ux-critical>
         A new version is ready. Reloading keeps your saved run.
       </p>
       <ActionButton size="sm" onClick={onReload}>

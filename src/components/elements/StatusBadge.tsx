@@ -46,7 +46,14 @@ const StatusBadge = React.forwardRef<HTMLSpanElement, StatusBadgeProps>(
           {icon}
         </span>
       ) : null}
-      <span className="truncate">{children}</span>
+      <span
+        className="truncate"
+        data-ux-critical
+        data-ux-truncation="intentional"
+        title={typeof children === 'string' ? children : undefined}
+      >
+        {children}
+      </span>
     </Badge>
   )
 );

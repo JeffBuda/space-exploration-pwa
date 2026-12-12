@@ -32,7 +32,9 @@ function ProbeReportNotice({ alert, className }: { alert: HelpBarAlert; classNam
         className
       )}
     >
-      <p className="min-w-0 flex-1">{alert.message}</p>
+      <p className="min-w-0 flex-1" data-ux-critical>
+        {alert.message}
+      </p>
       <ActionButton
         variant="outline"
         iconOnly
@@ -63,7 +65,7 @@ function HelpBarAlertNotice({ alert, className }: { alert: HelpBarAlert; classNa
         <StatusBadge tone="caution" compact className="h-5 text-label font-bold">
           {CONTRACT_EXPIRED_LABEL}
         </StatusBadge>
-        <p>
+        <p data-ux-critical>
           {alert.message}
           {alert.moreCount ? ` (+${alert.moreCount} more)` : ''}
         </p>

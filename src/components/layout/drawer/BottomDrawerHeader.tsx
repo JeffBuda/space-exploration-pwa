@@ -78,7 +78,14 @@ export function BottomDrawerHeader({
       />
       <span className="flex min-w-0 items-center gap-2 text-base font-bold text-primary">
         <Icon className="h-5 w-5 shrink-0" />
-        <span className="truncate">{SHELL_TAB_LABELS[activeTab]}</span>
+        <span
+          className="truncate"
+          data-ux-critical
+          data-ux-truncation="intentional"
+          title={SHELL_TAB_LABELS[activeTab]}
+        >
+          {SHELL_TAB_LABELS[activeTab]}
+        </span>
       </span>
       <span className="flex shrink-0 items-center gap-1">
         <DrawerHeightToggle height={height} onToggle={onToggleHeight} />
