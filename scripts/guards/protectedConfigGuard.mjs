@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { git, report } from './shared.mjs';
 
 // Guardrail and build-configuration files may only change on a branch whose name
@@ -59,7 +58,7 @@ export function protectedConfigProblems({ branch, files }) {
 
 function tryGit(args) {
   try {
-    return execFileSync('git', args, { encoding: 'utf8' }).trim();
+    return git(args);
   } catch {
     return null;
   }
