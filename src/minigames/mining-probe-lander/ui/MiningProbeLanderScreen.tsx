@@ -50,22 +50,14 @@ function LanderHeader({
 /**
  * MiningProbeLanderScreen (MINING_PROBE_LANDER): fly the probe onto a flat pad, or take the
  * d100 from the action dock. It renders the run the host plays; the reducer judges it.
- *
- * The thruster pad is what you fly with, so it must never scroll out of reach. The header,
- * readouts and pad keep their size; the canvas starts at 44dvh and shrinks, down to a floor
- * that still holds the briefing, when the shell is shorter. A shell too short even for that
- * scrolls, with the pad pinned to its bottom edge.
  */
 export function MiningProbeLanderScreen(props: MiningProbeLanderScreenProps) {
   const { config, stage, state, telemetry, thrust } = props;
   return (
-    <div className="flex h-full flex-col gap-3 px-3 pt-3">
+    <div className="flex flex-col gap-3 p-3">
       <LanderHeader bodyName={props.bodyName} safety={props.safety} />
       <LanderTelemetry telemetry={telemetry} config={config} />
-      <div
-        data-testid="lander-stage"
-        className="relative min-h-[12rem] w-full flex-[0_1_44dvh] overflow-hidden rounded-lg border border-border"
-      >
+      <div className="relative mx-auto aspect-[4/5] max-h-[44dvh] w-full overflow-hidden rounded-lg border border-border">
         <LanderCanvas
           config={config}
           initial={state}
@@ -74,9 +66,7 @@ export function MiningProbeLanderScreen(props: MiningProbeLanderScreenProps) {
         />
         {stage === 'ready' ? <LanderBriefing config={config} onLaunch={props.onLaunch} /> : null}
       </div>
-      <div className="sticky bottom-0 z-10 -mx-3 shrink-0 bg-background px-3 pt-1 pb-3">
-        <LanderThrusters thrust={thrust} disabled={stage !== 'playing'} onHold={props.onHold} />
-      </div>
+      <LanderThrusters thrust={thrust} disabled={stage !== 'playing'} onHold={props.onHold} />
     </div>
   );
 }
