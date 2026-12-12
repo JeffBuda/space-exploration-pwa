@@ -51,10 +51,13 @@ function planWarp(state: GameState): CopilotPlan {
   const route = routeSummaryOf(state);
   const leg = route.legs.at(0);
   if (!leg) return blockedPlan(intent, 'No route is plotted. Say "select <system>" first.');
-  if (!route.canAfford) {
+  // Warp flies one hop at a time (the reducer gates the first leg), so only
+  // that leg must be affordable now — a long plotted route between clusters
+  // can total more energy than the tank holds yet still be flown hop by hop.
+  if (leg.energyCost > state.currentEnergy) {
     return blockedPlan(
       intent,
-      `The route needs ${route.totalEnergyCost} EN but you have ${Math.floor(state.currentEnergy)} EN (short by ${formatEnergyNeeded(route.energyShortfall)} EN). Wait for Energy to regenerate or plot a shorter route.`
+      `The next hop needs ${leg.energyCost} EN but you have ${Math.floor(state.currentEnergy)} EN (short by ${formatEnergyNeeded(leg.energyCost - state.currentEnergy)} EN). Wait for Energy to regenerate or plot a shorter route.`
     );
   }
   const summary = `Engage warp — ${plural(route.legs.length, 'hop')}, ${route.totalEnergyCost} EN, ${formatDuration(route.totalDurationSeconds)}`;

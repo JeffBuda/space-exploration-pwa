@@ -284,16 +284,20 @@ interface UniverseBuildAcc {
 function buildSystemEntry(
   acc: UniverseBuildAcc,
   draft: RawNodeDraft,
-  originalSeed: string
+  originalSeed: string,
+  forceStarterPort: boolean
 ): UniverseBuildAcc {
   const isSol = draft.id === 'sol';
   const systemRng = createScopedRng(`${originalSeed}::system-meta::${draft.id}`);
   const nameAlloc = isSol
     ? { name: 'Sol', usedNames: acc.usedNames }
     : generateCodexSystemName(originalSeed, draft.id, acc.usedNames);
-  const safety: 'Safe' | 'Unsafe' = isSol ? 'Safe' : systemRng() < 0.32 ? 'Unsafe' : 'Safe';
-  // Starter Sol always has a Spaceport; ~12% of other Safe systems have one.
-  const hasSpaceport = isSol || (safety === 'Safe' && systemRng() < 0.12);
+  const safety: 'Safe' | 'Unsafe' =
+    isSol || forceStarterPort ? 'Safe' : systemRng() < 0.32 ? 'Unsafe' : 'Safe';
+  // Starter Sol and its nearest neighbor always have a Spaceport, so Sol's job
+  // board has a reachable destination from the first scan; ~12% of other Safe
+  // systems have one.
+  const hasSpaceport = isSol || forceStarterPort || (safety === 'Safe' && systemRng() < 0.12);
   const bodyResult = generateSystemBodies(
     originalSeed,
     draft,
@@ -374,8 +378,23 @@ export function generateUniverseFromSeed(
   const drafts = generateNodeCoordinates(normalizedSeed, clampedSystemCount);
   const rawEdges = generateConnectedEdges(normalizedSeed, drafts);
 
+  const draftById = new Map(drafts.map((d) => [d.id, d] as const));
+  const starterPortNeighborId = rawEdges.reduce<string | null>((nearestId, edge) => {
+    const otherId =
+      edge.sourceId === 'sol' ? edge.targetId : edge.targetId === 'sol' ? edge.sourceId : null;
+    if (otherId === null) return nearestId;
+    const candidate = draftById.get(otherId);
+    const nearest = nearestId === null ? null : draftById.get(nearestId);
+    if (!candidate) return nearestId;
+    if (!nearest) return otherId;
+    return Math.hypot(candidate.x, candidate.y) < Math.hypot(nearest.x, nearest.y)
+      ? otherId
+      : nearestId;
+  }, null);
+
   const built = drafts.reduce<UniverseBuildAcc>(
-    (acc, draft) => buildSystemEntry(acc, draft, normalizedSeed),
+    (acc, draft) =>
+      buildSystemEntry(acc, draft, normalizedSeed, draft.id === starterPortNeighborId),
     { nodes: {}, bodies: {}, usedNames: new Set(['Sol']) }
   );
 
