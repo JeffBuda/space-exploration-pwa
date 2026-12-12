@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
+import { getBodyVisualSpec } from '@/engine/celestialAppearance';
 import { landerConfigFor } from '../config';
 import { LANDER_SIM } from '../sim';
 import { drawLander, readPalette, type LanderPalette } from './landerDraw';
@@ -67,5 +68,15 @@ describe('readPalette', () => {
     const palette = readPalette(root);
     expect(palette.flame).toBe('hsl(1 2% 3%)');
     expect(palette.background).toBe('hsl(230 40% 6%)');
+  });
+
+  it('tints sky and terrain from the body spec, keeping token probe colours', () => {
+    const root = document.createElement('div');
+    const spec = getBodyVisualSpec('seed-a', { id: 'lander-body', kind: 'moon' });
+    const palette = readPalette(root, spec);
+    expect(palette.background).toBe(spec.skyHex);
+    expect(palette.terrain).toBe(spec.terrainHex);
+    expect(palette.terrainEdge).toBe(spec.primaryHex);
+    expect(palette.pad).toBe('hsl(140 70% 55%)');
   });
 });

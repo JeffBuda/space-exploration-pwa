@@ -150,6 +150,7 @@ export default tseslint.config(
             'src/engine/routeEngine.ts',
             'src/engine/systemOrbitLayout.ts',
             'src/engine/systemOrbitVisuals.ts',
+            'src/engine/celestialAppearance.ts',
             'src/engine/phaseTraits.ts',
           ],
         },

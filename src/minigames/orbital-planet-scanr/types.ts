@@ -1,32 +1,5 @@
 /** Leaf types for Orbital Planet Scanr. */
-
-/** A tilted ring system, in permille of the picture's half-width. */
-export interface PlanetRing {
-  /** Whole degrees from -34 to +34. */
-  readonly tiltDegrees: number;
-  readonly innerRadius: number;
-  readonly outerRadius: number;
-  /** Minor axis as a whole percent of the major axis. */
-  readonly flatnessPercent: number;
-  readonly seed: number;
-}
-
-/** A cyclone that twists the cloud bands around its centre (permille of the planet's radius). */
-export interface PlanetEddy {
-  readonly x: number;
-  readonly y: number;
-  readonly radius: number;
-  /** Whole degrees of twist at the centre; negative turns the other way. */
-  readonly twistDegrees: number;
-}
-
-export interface PlanetAppearance {
-  readonly paletteId: number;
-  readonly bandCount: number;
-  readonly noiseSeed: number;
-  readonly rings: readonly PlanetRing[];
-  readonly eddies: readonly PlanetEddy[];
-}
+import type { BodyVisualSpec } from '@/engine/celestialAppearance';
 
 export interface OrbitalPlanetScanrConfig {
   /** Scans that reach full resolution. */
@@ -35,9 +8,9 @@ export interface OrbitalPlanetScanrConfig {
   readonly scanGapSteps: number;
 }
 
-/** The config as the screen sees it: the sim's config and the planet to bring into focus. */
+/** The config as the screen sees it: the sim's config and the body to bring into focus. */
 export interface OrbitalPlanetScanrViewConfig extends OrbitalPlanetScanrConfig {
-  readonly planet: PlanetAppearance;
+  readonly visualSpec: BodyVisualSpec;
 }
 
 export type OrbitalPlanetScanrMode = 'SCANNING' | 'WON' | 'LOST';

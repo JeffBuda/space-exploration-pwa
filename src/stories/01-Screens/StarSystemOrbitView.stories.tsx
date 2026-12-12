@@ -39,7 +39,7 @@ const CROWDED: CelestialBody[] = [
   body('a-g', 'Alpher g'),
 ];
 
-const SEED = 'storybook-sector-2026';
+const SEED = 'storybook-sector-13';
 
 const meta: Meta<typeof StarSystemOrbitView> = {
   title: 'Screens/StarSystemOrbitView',

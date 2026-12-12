@@ -1,4 +1,5 @@
 import { createScopedRng } from './codexNaming';
+import { getBodyVisualSpec, rgbToHex, type RgbTuple } from './celestialAppearance';
 
 /**
  * Cosmetic surface spec for one body sprite: palette, cloud bands or marbled
@@ -45,42 +46,17 @@ export interface OrbitSurfaceMarking {
 
 export interface OrbitBodyVisuals {
   readonly palette: OrbitBodyPalette;
-  /** Tilted rings around planets (0–2); moons never have rings. */
+  /** Tilted rings around planets (0–3); moons never have rings. Matches the canonical body spec. */
   readonly ringCount: number;
   readonly ringTiltRad: number;
+  /** Relative display radius from the canonical spec (1 = nominal marker size). */
+  readonly radiusScale: number;
   /** Slow spin of the surface pattern, radians. */
   readonly rotationRad: number;
   readonly bands: readonly OrbitSurfaceBand[];
   readonly markings: readonly OrbitSurfaceMarking[];
 }
 
-/** Palette rows: [style, base, accent, wash, swirl, ringA, ringB]. */
-type PaletteRow = readonly [OrbitSurfaceStyle, string, string, string, string, string, string];
-
-const PLANET_PALETTES: readonly PaletteRow[] = [
-  ['bands', '#d99b43', '#8c5327', '#f5d594', '#fde68a', '#e6c280', '#9e7642'],
-  ['terran', '#1d4ed8', '#15803d', '#38bdf8', '#f8fafc', '#93c5fd', '#3b82f6'],
-  ['bands', '#0284c7', '#1e3a8a', '#67e8f9', '#e0f2fe', '#67e8f9', '#0284c7'],
-  ['bands', '#dc2626', '#7f1d1d', '#fb923c', '#fde047', '#fca5a5', '#b91c1c'],
-  ['bands', '#7c3aed', '#3b0764', '#c084fc', '#f5d0fe', '#d8b4fe', '#6d28d9'],
-  ['bands', '#0d9488', '#115e59', '#5eead4', '#ccfbf1', '#99f6e4', '#0f766e'],
-  ['terran', '#b45309', '#78350f', '#f59e0b', '#fef3c7', '#fcd34d', '#92400e'],
-];
-
-/** Moon rows omit ring colours (moons never render rings): ringA = wash, ringB = accent. */
-const MOON_PALETTES: readonly PaletteRow[] = [
-  ['marble', '#cbd5e1', '#64748b', '#f8fafc', '#f8fafc', '#f8fafc', '#64748b'],
-  ['terran', '#2563eb', '#16a34a', '#38bdf8', '#f8fafc', '#93c5fd', '#3b82f6'],
-  ['marble', '#eab308', '#a16207', '#fef08a', '#fef08a', '#fde68a', '#a16207'],
-  ['marble', '#38bdf8', '#1e40af', '#e0f2fe', '#e0f2fe', '#67e8f9', '#1e40af'],
-  ['crater', '#991b1b', '#450a0a', '#fca5a5', '#fca5a5', '#fca5a5', '#450a0a'],
-  ['marble', '#a855f7', '#581c87', '#f3e8ff', '#f3e8ff', '#d8b4fe', '#581c87'],
-  ['bands', '#d97706', '#78350f', '#fde68a', '#fde68a', '#fcd34d', '#78350f'],
-];
-
-function toPalette([style, base, accent, wash, swirl, ringA, ringB]: PaletteRow): OrbitBodyPalette {
-  return { style, base, accent, wash, swirl, ringA, ringB };
-}
 type Rng = () => number;
 
 const randRange = (rng: Rng, min: number, max: number): number => min + rng() * (max - min);
@@ -168,20 +144,30 @@ function marbleSurface(rng: Rng, cratered: boolean): Pick<OrbitBodyVisuals, 'ban
   return { bands: [], markings: [...veins, ...craters] };
 }
 
-/** Deterministic surface/ring spec for one body; same seed + id always yields the same look. */
+/**
+ * Deterministic surface/ring spec for one body; same seed + id always yields
+ * the same look. Palette, ring count/tilt and rotation come from the
+ * canonical body spec (`celestialAppearance`) so orbit markers agree with
+ * every other screen; only the band/marking pattern is drawn here.
+ */
 export function getOrbitBodyVisuals(
   originalSeed: string,
   bodyId: string,
   isMoon: boolean
 ): OrbitBodyVisuals {
-  const rng = createScopedRng(
-    `${originalSeed}::orbit-visual::${bodyId}::${isMoon ? 'moon' : 'planet'}`
-  );
-  const palettes = isMoon ? MOON_PALETTES : PLANET_PALETTES;
-  const palette = toPalette(palettes[Math.floor(rng() * palettes.length)]);
-  const ringCount = isMoon || rng() >= 0.4 ? 0 : 1 + Math.floor(rng() * 2);
-  const ringTiltRad = ringCount > 0 ? randRange(rng, -0.56, 0.56) : 0;
-  const rotationRad = randRange(rng, -0.45, 0.45);
+  const kind = isMoon ? 'moon' : 'planet';
+  const spec = getBodyVisualSpec(originalSeed, { id: bodyId, kind });
+  const washBand: RgbTuple = spec.bandsRgb[0] ?? [0, 0, 0];
+  const palette: OrbitBodyPalette = {
+    style: spec.surfaceStyle,
+    base: spec.primaryHex,
+    accent: spec.secondaryHex,
+    wash: rgbToHex(washBand),
+    swirl: spec.swirlHex,
+    ringA: spec.ringHex,
+    ringB: spec.ringSecondaryHex,
+  };
+  const rng = createScopedRng(`${originalSeed}::orbit-surface::${bodyId}::${kind}`);
   const surface =
     palette.style === 'bands'
       ? bandSurface(rng)
@@ -190,9 +176,10 @@ export function getOrbitBodyVisuals(
         : marbleSurface(rng, palette.style === 'crater');
   return {
     palette,
-    ringCount,
-    ringTiltRad,
-    rotationRad,
+    ringCount: spec.ringCount,
+    ringTiltRad: spec.ringTiltRad,
+    radiusScale: spec.radiusScale,
+    rotationRad: spec.rotationRad,
     bands: surface.bands,
     markings: surface.markings,
   };

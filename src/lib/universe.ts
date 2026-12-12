@@ -14,5 +14,12 @@ export {
 } from '../engine/starMapDiscovery';
 export { createInitialGameState } from '../engine/gameStateMachine';
 export type { ContractListing, GameState } from '../engine/gameStateMachine.types';
+export {
+  describeBodyVisual,
+  getBodyVisualSpec,
+  getStarVisualSpec,
+  type BodyVisualSpec,
+  type StarVisualSpec,
+} from '../engine/celestialAppearance';
 export { computeRouteSummary } from '../engine/routeEngine';
 export { getAvailableContractsForPort } from '../engine/contractEngine';

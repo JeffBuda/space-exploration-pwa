@@ -1,7 +1,14 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
+import { lazy, Suspense } from 'react';
+import { describeBodyVisual, type BodyVisualSpec } from '@/engine/celestialAppearance';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
+
+/** Lazy so the planet painter stays out of the main bundle until a body is orbited. */
+const CelestialBodyArt = lazy(async () => ({
+  default: (await import('@/components/celestial/CelestialBodyArt')).CelestialBodyArt,
+}));
 import { type PeriodicElement } from '@/lib/elements';
 import { ArrowLeft } from 'lucide-react';
 
@@ -17,6 +24,8 @@ export interface OrbitingScreenProps {
   landerNotice?: string;
   /** Why the last scan of this body did not take, shown while it is still unscanned. */
   scanNotice?: string;
+  /** Canonical appearance of this body; rendered full-width above the elements/hints. */
+  visualSpec?: BodyVisualSpec;
 }
 
 function MoonCountBadge({ moonCount }: { moonCount: number }) {
@@ -114,6 +123,7 @@ export function OrbitingScreen({
   minableElements,
   landerNotice,
   scanNotice,
+  visualSpec,
 }: OrbitingScreenProps) {
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
@@ -124,6 +134,21 @@ export function OrbitingScreen({
 
       {landerNotice ? <LanderNotice text={landerNotice} /> : null}
       {scanNotice ? <ScanNotice text={scanNotice} /> : null}
+
+      {visualSpec ? (
+        <div
+          data-testid="orbiting-body-art"
+          className="mx-auto aspect-square w-full max-w-[min(100%,50dvh)] overflow-hidden rounded-lg border border-border bg-card"
+        >
+          <Suspense fallback={null}>
+            <CelestialBodyArt
+              spec={visualSpec}
+              muted={!isScanned}
+              label={`${bodyName}: ${describeBodyVisual(visualSpec)}${isScanned ? '' : ', unscanned'}`}
+            />
+          </Suspense>
+        </div>
+      ) : null}
 
       {!isScanned ? (
         <PreScanPanel bodyName={bodyName} />

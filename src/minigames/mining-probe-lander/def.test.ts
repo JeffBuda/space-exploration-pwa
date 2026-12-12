@@ -117,7 +117,7 @@ describe('a run judges on the course it carries', () => {
     expect(entry).toEqual({
       context: 'no-such-body|Safe|planet',
       subject: 'no-such-body',
-      course: { kind: 'planet', safety: 'Safe' },
+      course: { kind: 'planet', safety: 'Safe', seed: 'lander-entry', bodyId: 'no-such-body' },
     });
   });
 });

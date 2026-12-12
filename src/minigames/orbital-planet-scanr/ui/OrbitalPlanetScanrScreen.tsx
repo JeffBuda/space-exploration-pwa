@@ -5,8 +5,9 @@ import { MINIGAME } from '@/engine/constants';
 import type { MinigameStage } from '@/minigames/host/hostTypes';
 import { ORBITAL_PLANET_SCANR_MAX_STEPS } from '../sim';
 import type { OrbitalPlanetScanrViewConfig, OrbitalPlanetScanrSimState } from '../types';
+import { describeBodyVisual } from '@/engine/celestialAppearance';
+import { clarityPercent } from '@/components/celestial/planetField';
 import { PlanetPixelCanvas } from './PlanetPixelCanvas';
-import { clarityPercent, describePlanet } from './planetView';
 import type { ScanStepSubscribe } from './usePlanetPainter';
 import type { OrbitalPlanetScanrControls } from './useOrbitalPlanetScanrControls';
 
@@ -75,10 +76,10 @@ export function OrbitalPlanetScanrScreen({
       </div>
       <div className="mx-auto aspect-square max-h-[56dvh] w-full overflow-hidden rounded-lg border border-border bg-card">
         <PlanetPixelCanvas
-          planet={config.planet}
+          spec={config.visualSpec}
           targetResolutionSteps={target}
           onStep={onStep}
-          label={`${describePlanet(config.planet)}, ${String(clarity)} percent clear`}
+          label={`${describeBodyVisual(config.visualSpec)}, ${String(clarity)} percent clear`}
         />
       </div>
       <p role="status" className="sr-only">

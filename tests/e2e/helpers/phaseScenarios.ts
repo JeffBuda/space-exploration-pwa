@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 import { MINIGAME_DEFS, jammerConfigFor, landerContext } from '../../../src/game/minigameFixtures';
 import { landerCourse } from '../../../src/minigames/mining-probe-lander/def';
 import { FRAME_SOURCE_OVERRIDE } from '../../../src/lib/frameSource';
-import type { GameState } from '../../../src/lib/universe';
+import { getBodyVisualSpec, getStarVisualSpec, type GameState } from '../../../src/lib/universe';
 import {
   buildSeedState,
   getFirstNeighborId,
@@ -95,6 +95,29 @@ export async function holdMinigameClock(page: Page, phase: string): Promise<void
 
 /** What the d100 assist rolls for the seeded run. */
 export const JAMMER_ASSIST = MINIGAME_DEFS.SIGNAL_JAMMER.assistRoll(JAMMER_KEY);
+
+/** The canonical appearance of the Safe Sol body every parity spec checks against. */
+export const SAFE_BODY_SPEC = getBodyVisualSpec(UAT_SEED, { id: SAFE.id, kind: SAFE.kind });
+/** The canonical appearance of Sol, the host star of the seeded hub. */
+export const SOL_STAR_SPEC = getStarVisualSpec(UAT_SEED, 'sol');
+
+/** The seeded key of the first scan attempt on the Safe body. */
+export const SCAN_KEY = `${UAT_SEED}::ORBITAL_PLANET_SCANR::${SAFE.id}::1`;
+
+/** An active scan run on the Safe body, with the course facts that fix its appearance. */
+export const SCAN_RUN: GameState['minigames'] = {
+  attempts: {},
+  active: {
+    kind: 'ORBITAL_PLANET_SCANR',
+    key: SCAN_KEY,
+    attempt: 1,
+    context: SAFE.id,
+    subject: SAFE.id,
+    course: { seed: UAT_SEED, bodyId: SAFE.id, kind: SAFE.kind },
+    traits: MINIGAME_DEFS.ORBITAL_PLANET_SCANR.traits,
+  },
+  lastAssist: null,
+};
 
 export function baseSeed(overrides: Partial<GameState> = {}): GameState {
   return buildSeedState({

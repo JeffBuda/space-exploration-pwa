@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
+import { getBodyVisualSpec } from '@/engine/celestialAppearance';
 import { OrbitingActionDock, OrbitingScreen, type OrbitingScreenProps } from './OrbitingScreen';
 
 const minable = ELEMENTS.filter((e) => ['H', 'Fe'].includes(e.symbol));
@@ -49,6 +50,47 @@ describe('OrbitingScreen', () => {
     render(<OrbitingScreen {...preScan} moonCount={2} />);
     expect(screen.getByRole('heading', { name: 'Mercury' })).toBeInTheDocument();
     expect(screen.getByText('2 moons')).toBeInTheDocument();
+  });
+
+  it('shows the body full-width above the elements, muted until scanned', async () => {
+    const visualSpec = getBodyVisualSpec('seed-a', { id: 'mercury', kind: 'planet' });
+    const { unmount } = render(
+      <OrbitingScreen
+        {...preScan}
+        visualSpec={visualSpec}
+        minableElements={deepFreeze([...minable])}
+      />
+    );
+    const wrap = screen.getByTestId('orbiting-body-art');
+    const art = await screen.findByTestId('celestial-body-art');
+    expect(wrap.className).toContain('w-full');
+    expect(art.getAttribute('data-ring-count')).toBe(String(visualSpec.ringCount));
+    expect(art.className).toContain('saturate-[0.15]');
+    // The picture sits above the unscanned panel in reading order.
+    expect(wrap.compareDocumentPosition(screen.getByText('Unscanned'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    unmount();
+    render(
+      <OrbitingScreen
+        {...preScan}
+        isScanned
+        visualSpec={visualSpec}
+        minableElements={deepFreeze([...minable])}
+      />
+    );
+    const scannedArt = await screen.findByTestId('celestial-body-art');
+    expect(scannedArt.className).not.toContain('saturate-[0.15]');
+    expect(
+      screen
+        .getByTestId('orbiting-body-art')
+        .compareDocumentPosition(screen.getByText('Minable Elements'))
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('renders no picture at all without a visual spec', () => {
+    render(<OrbitingScreen {...preScan} />);
+    expect(screen.queryByTestId('orbiting-body-art')).not.toBeInTheDocument();
   });
 
   it('uses the singular for a single moon and hides the count when there are none', () => {

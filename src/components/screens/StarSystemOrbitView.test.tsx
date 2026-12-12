@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { CelestialBody } from '@/lib/game';
+import { getStarVisualSpec } from '@/engine/celestialAppearance';
 import { getStarSpectrum } from '@/engine/systemOrbitLayout';
 import { getOrbitBodyVisuals } from '@/engine/systemOrbitVisuals';
 import { MAX_ZOOM, MIN_ZOOM } from '@/hooks/useOrbitViewport';
@@ -71,6 +72,14 @@ describe('StarSystemOrbitView', () => {
     renderView();
     const { color } = getStarSpectrum('seed-a', 'alpher');
     expect(screen.getByTestId('orbit-star')).toHaveAttribute('data-star-color', color);
+  });
+
+  it('renders the host star with its canonical corona and spectral class', () => {
+    renderView();
+    const spec = getStarVisualSpec('seed-a', 'alpher');
+    const star = screen.getByTestId('orbit-star');
+    expect(star).toHaveAttribute('data-spectral-class', spec.spectralClass);
+    expect(star).toHaveAttribute('data-corona-color', spec.coronaColor);
   });
 
   it('renders a marker and compact label for every planet and moon', () => {

@@ -9,16 +9,16 @@ describe('getOrbitBodyVisuals', () => {
     expect(getOrbitBodyVisuals('seed-a', 'p1', true).palette).not.toBeUndefined();
   });
 
-  it('gives moons no rings and planets at most two tilted rings', () => {
+  it('gives moons no rings and planets at most three tilted rings', () => {
     for (let i = 0; i < 200; i++) {
       const moon = getOrbitBodyVisuals('seed-a', `m-${i}`, true);
       expect(moon.ringCount).toBe(0);
       expect(moon.ringTiltRad).toBe(0);
       const planet = getOrbitBodyVisuals('seed-a', `p-${i}`, false);
       expect(planet.ringCount).toBeGreaterThanOrEqual(0);
-      expect(planet.ringCount).toBeLessThanOrEqual(2);
+      expect(planet.ringCount).toBeLessThanOrEqual(3);
       if (planet.ringCount > 0) {
-        expect(Math.abs(planet.ringTiltRad)).toBeLessThanOrEqual(0.56);
+        expect(Math.abs(planet.ringTiltRad)).toBeLessThanOrEqual((34 * Math.PI) / 180 + 1e-9);
       }
       expect(Math.abs(planet.rotationRad)).toBeLessThanOrEqual(0.45);
     }

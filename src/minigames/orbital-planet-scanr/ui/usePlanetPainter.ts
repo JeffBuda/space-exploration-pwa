@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import type { OrbitalPlanetScanrSimState, PlanetAppearance } from '../types';
-import { buildPlanetField, gridSizeFor, mosaicOf } from './planetView';
+import type { BodyVisualSpec } from '@/engine/celestialAppearance';
+import { buildPlanetField, gridSizeFor, mosaicOf } from '@/components/celestial/planetField';
+import type { OrbitalPlanetScanrSimState } from '../types';
 
 /** Subscribes to the run's fixed steps; returns the unsubscribe. */
 export type ScanStepSubscribe = (
@@ -8,19 +9,19 @@ export type ScanStepSubscribe = (
 ) => () => void;
 
 export interface PlanetPainterOptions {
-  readonly planet: PlanetAppearance;
+  readonly spec: BodyVisualSpec;
   readonly targetResolutionSteps: number;
   readonly onStep: ScanStepSubscribe;
 }
 
-/** Repaints the mosaic when a scan changes its size; the picture itself is built once per planet. */
-export function usePlanetPainter({ planet, targetResolutionSteps, onStep }: PlanetPainterOptions) {
+/** Repaints the mosaic when a scan changes its size; the picture itself is built once per body. */
+export function usePlanetPainter({ spec, targetResolutionSteps, onStep }: PlanetPainterOptions) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return undefined;
-    const field = buildPlanetField(planet);
+    const field = buildPlanetField(spec);
     let shown = 0;
     const paint = (scanProgress: number) => {
       const grid = gridSizeFor(scanProgress, targetResolutionSteps);
@@ -34,6 +35,6 @@ export function usePlanetPainter({ planet, targetResolutionSteps, onStep }: Plan
     return onStep((state) => {
       paint(state.scanProgress);
     });
-  }, [planet, targetResolutionSteps, onStep]);
+  }, [spec, targetResolutionSteps, onStep]);
   return ref;
 }

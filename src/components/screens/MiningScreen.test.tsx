@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { cycleDurationForRarity, formatClock } from '@/lib/game';
-import { MiningScreen } from './MiningScreen';
+import { getBodyVisualSpec } from '@/engine/celestialAppearance';
+import { MiningActionDock, MiningScreen } from './MiningScreen';
 
 const elements = deepFreeze(ELEMENTS.filter((e) => ['H', 'Fe', 'Au'].includes(e.symbol)));
 const [hydrogen, iron] = elements;
@@ -70,8 +71,42 @@ describe('MiningScreen', () => {
     expect(within(ironRow).queryByText('New')).not.toBeInTheDocument();
   });
 
+  it('renders the body as a decorative, tap-transparent background layer', async () => {
+    const visualSpec = getBodyVisualSpec('seed-a', { id: 'mars', kind: 'planet' });
+    renderMining({ visualSpec });
+    const layer = screen.getByTestId('mining-body-background');
+    expect(layer.className).toContain('pointer-events-none');
+    expect(layer.getAttribute('aria-hidden')).toBe('true');
+    const art = await screen.findByTestId('celestial-body-art');
+    expect(art.getAttribute('data-ring-count')).toBe(String(visualSpec.ringCount));
+    expect(art.getAttribute('data-palette-id')).toBe(String(visualSpec.paletteId));
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    // The HUD stays on top of (after) the background in reading order.
+    expect(layer.compareDocumentPosition(screen.getByRole('heading', { name: 'Mars' }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
+  it('shows no body background without a visual spec', () => {
+    renderMining();
+    expect(screen.queryByTestId('mining-body-background')).not.toBeInTheDocument();
+  });
+
   it('keeps Tap to accelerate out of the scrollable content (it lives in the dock)', () => {
     renderMining({ selectedElement: hydrogen });
     expect(screen.queryByRole('button', { name: /Tap to accelerate/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('MiningActionDock', () => {
+  it('forwards tap tiers with no combo subtext under the button', async () => {
+    const onAccelerate = vi.fn();
+    render(<MiningActionDock canAccelerate onAccelerate={onAccelerate} onTakeOff={vi.fn()} />);
+    const button = screen.getByRole('button', { name: /Tap to accelerate/ });
+    await userEvent.click(button);
+    await userEvent.click(button);
+    expect(onAccelerate.mock.calls).toEqual([[0], [1]]);
+    expect(screen.queryByText(/Combo:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Per tap:/)).not.toBeInTheDocument();
   });
 });
