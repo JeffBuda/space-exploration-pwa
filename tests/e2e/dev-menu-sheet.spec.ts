@@ -40,6 +40,13 @@ for (const [label, height] of [
       // Docked sheet: its bottom edge sits on the viewport's bottom edge.
       expect(box.y + box.height).toBeGreaterThan(height - 2);
       expect(box.x).toBeLessThanOrEqual(1);
+      // The dismiss ✕ stays a 44px square in the top-right corner — it must not
+      // stretch into a full-width row under the title on mobile.
+      const closeBox = await chooser.getByRole('button', { name: 'Close' }).boundingBox();
+      if (closeBox === null) throw new Error('sheet Close button has no bounding box');
+      expect(closeBox.width).toBeLessThanOrEqual(60);
+      expect(closeBox.height).toBeLessThanOrEqual(60);
+      expect(closeBox.x + closeBox.width).toBeGreaterThan(390 - 80);
       await chooser.getByRole('button', { name: /^Developer\./ }).click();
       const sheet = page.getByRole('dialog', { name: 'Developer' });
       await expect(sheet.getByRole('button', { name: 'Back' })).toBeVisible();
