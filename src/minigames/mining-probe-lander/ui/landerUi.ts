@@ -4,7 +4,6 @@ import { bodyVisualSpecFromCourse } from '@/components/celestial/bodyVisualSpecF
 import { LANDER } from '../constants';
 import { landerConfigFor } from '../config';
 import { LANDER_SIM } from '../sim';
-import { LANDER_BINDING } from '../def';
 import type { LanderInput, LanderSimState } from '../types';
 import { LanderHostView, type LanderViewConfig } from './LanderHostView';
 import { useLanderControls, type LanderControls } from './useLanderControls';
@@ -14,7 +13,7 @@ const VIEW: MinigameView<LanderViewConfig, LanderSimState, LanderInput, LanderCo
   briefed: true,
   configFor: (key, params, course) => ({
     ...landerConfigFor(key, params, course),
-    visualSpec: bodyVisualSpecFromCourse(course, key, LANDER_BINDING.kind),
+    visualSpec: bodyVisualSpecFromCourse(course, key),
   }),
   useControls: useLanderControls,
   View: LanderHostView,
