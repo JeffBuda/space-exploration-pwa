@@ -21,6 +21,13 @@ describe('ModalSheet', () => {
     expect(cls).not.toContain('w-full');
   });
 
+  it('renders exactly one Close button (the built-in), none when explicitDismiss', () => {
+    const { rerender } = render(<ModalSheet open title="One close" />);
+    expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1);
+    rerender(<ModalSheet open explicitDismiss title="No close" />);
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+  });
+
   it('sheet docks to the bottom edge with home-indicator safe-area padding', () => {
     render(<ModalSheet open variant="sheet" title="Sheet" />);
     const cls = screen.getByRole('dialog').className;
@@ -120,12 +127,10 @@ describe('ModalSheet', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('does not render header close button when explicitDismiss=true', () => {
+  it('does not render any close button when explicitDismiss=true', () => {
     render(<ModalSheet open={true} explicitDismiss={true} />);
-    // The DialogPrimitive.Close in content is always rendered, but header close should not be
-    const closeButtons = screen.getAllByRole('button', { name: /close/i });
-    // Should only have the DialogPrimitive.Close button (1), not the header close button (would be 2)
-    expect(closeButtons).toHaveLength(1);
+    // The single built-in Close is suppressed too: explicit-dismiss sheets own their exit.
+    expect(screen.queryAllByRole('button', { name: /close/i })).toHaveLength(0);
   });
 
   it('applies custom className to DialogOverlay', () => {

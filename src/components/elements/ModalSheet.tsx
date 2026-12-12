@@ -8,10 +8,8 @@ import {
   DialogFooter,
   DialogTitle,
   DialogDescription,
-  DialogClose,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { X } from 'lucide-react';
 
 export interface ModalSheetProps {
   open?: boolean;
@@ -48,12 +46,10 @@ const VARIANT_CLASSES = {
 function ModalHeader({
   title,
   description,
-  explicitDismiss,
   centered,
 }: {
   title?: string;
   description?: string;
-  explicitDismiss: boolean;
   centered: boolean;
 }) {
   return (
@@ -75,12 +71,6 @@ function ModalHeader({
           </DialogDescription>
         ) : null}
       </div>
-      {!explicitDismiss && (
-        <DialogClose className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
-          <X className="h-4 w-4" />
-          <span className="sr-only">Close</span>
-        </DialogClose>
-      )}
     </DialogHeader>
   );
 }
@@ -153,18 +143,14 @@ function ModalSheet({
       <DialogPortal>
         <DialogOverlay className={cn('fixed inset-0 z-50 bg-black/80', className)} />
         <DialogContent
+          showClose={!explicitDismiss}
           className={cn(
             'fixed z-50 grid w-full gap-4 overflow-y-auto overscroll-contain border bg-card p-6 shadow-lg',
             VARIANT_CLASSES[variant],
             className
           )}
         >
-          <ModalHeader
-            title={title}
-            description={description}
-            explicitDismiss={explicitDismiss}
-            centered={variant === 'takeover'}
-          />
+          <ModalHeader title={title} description={description} centered={variant === 'takeover'} />
           <div className="mt-3 space-y-3">{children}</div>
           {footerActions ? (
             <ModalFooterActions
