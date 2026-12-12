@@ -208,10 +208,10 @@ describe('BottomDrawer tabs', () => {
       cargo: 'Cargo Hold',
       chat: 'StarBot online',
       log: 'Log Empty',
-      game: 'Game Utilities',
+      game: 'Save data',
       // The Goals tab also hosts the 118-element grid ('118 elements' is SSR-split, so not asserted).
       achievements: 'Discovery Codex',
-      debug: 'Debug',
+      debug: 'Show WIP Features',
     };
     for (const [tab, marker] of Object.entries(verifiedTabMarkers)) {
       const html = renderToString(
