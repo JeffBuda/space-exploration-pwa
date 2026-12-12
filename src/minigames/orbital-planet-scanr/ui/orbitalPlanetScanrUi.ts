@@ -1,6 +1,7 @@
 import { createMinigameUi } from '@/minigames/host/createMinigameUi';
 import type { MinigameView } from '@/minigames/host/hostTypes';
 import { orbitalPlanetScanrConfigFor } from '../config';
+import { ORBITAL_PLANET_SCANR_BINDING } from '../def';
 import { ORBITAL_PLANET_SCANR } from '../constants';
 import { ORBITAL_PLANET_SCANR_SIM } from '../sim';
 import type {
@@ -24,7 +25,7 @@ const VIEW: MinigameView<
   sim: ORBITAL_PLANET_SCANR_SIM,
   configFor: (key, params, course) => ({
     ...orbitalPlanetScanrConfigFor(key, params),
-    visualSpec: bodyVisualSpecFromCourse(course, key, 'ORBITAL_PLANET_SCANR'),
+    visualSpec: bodyVisualSpecFromCourse(course, key, ORBITAL_PLANET_SCANR_BINDING.kind),
   }),
   useControls: useOrbitalPlanetScanrControls,
   View: OrbitalPlanetScanrHostView,

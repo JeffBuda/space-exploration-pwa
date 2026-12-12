@@ -291,7 +291,9 @@ export function getBodyVisualSpec(originalSeed: string, body: AppearanceBody): B
     paletteName: palette.name,
     styleName: palette.styleName,
     surfaceStyle: palette.surfaceStyle,
-    bandsRgb: Object.freeze(bands.map((band) => Object.freeze([...band] as RgbTuple))),
+    bandsRgb: Object.freeze(
+      bands.map((band): RgbTuple => Object.freeze([band[0], band[1], band[2]]))
+    ),
     primaryHex: rgbToHex(bands[1]),
     secondaryHex: rgbToHex(bands[2]),
     swirlHex: rgbToHex(bands[3]),

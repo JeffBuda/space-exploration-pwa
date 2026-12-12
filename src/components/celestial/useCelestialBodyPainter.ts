@@ -14,7 +14,7 @@ export function useCelestialBodyPainter(spec: BodyVisualSpec, gridCells: number)
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
+    if (!canvas || !ctx || typeof ImageData === 'undefined') return;
     canvas.width = grid;
     canvas.height = grid;
     ctx.putImageData(new ImageData(mosaicOf(field, grid), grid, grid), 0, 0);
