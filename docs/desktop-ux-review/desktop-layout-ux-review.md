@@ -1,514 +1,446 @@
-# Desktop Layout UX Review — Prioritized Suggestions
+# Desktop Layout UX Review — Prioritized Suggestions (v2)
 
-Status: **Proposal for review.** No screen code changes are made by this document.
-Decisions marked ✅ were confirmed with the product owner on 2026-12-11 (see
-[Confirmed decisions](#confirmed-decisions)). Everything else is a recommendation, and
-[Open questions](#open-questions-q1) lists what still needs an answer before implementation.
-“After” images are wireframe concepts rendered for this review, **not** implemented screens.
+Status: **Proposal for review, all questions answered.** No screen code changes are made by
+this document. Version 2 folds in the owner’s answers to all 14 open questions from v1
+(see [Resolved decisions](#resolved-decisions-q1q14)), reformats every main story as
+**side-by-side before/after**, and adds ten original ideas (S13–S22) beyond the original
+complaints.
 
 ## How to read this document
 
-- **Before** screenshots are real: Storybook desktop stories captured at 1440×900
-  (`01-Screens/Screen (Desktop)`), plus the owner-supplied live-game screenshot at ~1920px.
-  Assets live in [`assets/before/`](assets/before/) — a deliberate, owner-approved exception
-  to the repo rule that PR screenshots are never committed (this document _is_ the deliverable).
-- **After** screenshots are annotated wireframes in [`assets/after/`](assets/after/).
-  Orange numbered badges (①②③…) are explained in the story text under each image.
-- Every suggestion is written as a **user story** with acceptance criteria, the existing React
-  files it touches, and an explicit **Mobile (iOS) guard**: the proof that the change cannot
-  regress the phone layout, which is a hard requirement.
-- Priorities: **P0** = do first (directly fixes the reported pain), **P1** = next,
-  **P2** = valuable polish, **P3** = only if the open questions resolve that way.
+- **Before** = real captures: Storybook desktop stories at 1440×900
+  (`01-Screens/Screen (Desktop)`) plus the owner-supplied live screenshot at ~1920px.
+  Assets: [`assets/before/`](assets/before/) (owner-approved exception to the repo’s
+  never-commit-screenshots rule, because the images are the deliverable).
+- **After** = annotated wireframe concepts rendered for this review, **not** implemented
+  screens. Assets: [`assets/after/`](assets/after/). Orange badges ①②③… are explained
+  in the story text.
+- Every story follows the same shape: user story → **side-by-side before/after** →
+  implementation against existing files → **Mobile (iOS) guard** → acceptance criteria.
+- Priorities: **P0** do first, **P1** next, **P2** valuable, **P3** defer/reject noted.
 
-## Evidence: what testers reported, measured
+## The problem in one comparison
 
-The deck today (`src/components/layout/Screen.tsx`, `DesktopDeck.tsx`,
-`DockedConsoleTabs.tsx`) at ≥1280px is: TopHudBar → map pane (default 58%, draggable split,
-`MIN 35% / MAX 75%`) + command pane (active screen, help bar, action dock) → docked console
-that is **always open** (min 120px, default 280px, max 640px, gripper-drag only, no
-click-to-collapse). The route planner sits permanently under the map inside the Nav tab.
+<table>
+<tr><th>Before — live game, mining at ~1920px (real screenshot)</th><th>After — mining focus stage (concept, S3)</th></tr>
+<tr>
+<td><img src="assets/before/user-supplied-mining-1920.png" width="780" alt="Before: mining ring small, route planner and console dominate"></td>
+<td><img src="assets/after/mining-focus-stage.png" width="780" alt="After: extraction ring fills the stage, panels collapsed to rails"></td>
+</tr>
+</table>
 
-| #   | Reported problem                                                        | Measured in captures                                                                                                                                                                                                                                                                                       |
-| --- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Elements overly large, spread out at desktop widths                     | At ~1920px the live screenshot’s cargo rows, itinerary rows and map-mode tabs are 44–56px tall slabs with wide internal gaps; content stretches edge-to-edge with no max-width, so a “row” meant for a 430px phone column spans ~700px in the console column.                                              |
-| 2   | Slider panels do not support click-to-collapse                          | `DockedConsoleTabs` (min 120px / default 280px) and the route planner have drag splitters (`DrawerGripper`, `SplitDivider`) but **no collapse toggle**. The console therefore taxes ≥31% of a 900px-high window forever; the route planner taxes the map forever.                                          |
-| 3   | Nav route list eats screen real estate, rarely used                     | Live screenshot: `Plan/Info` + `Route/Codex/Risk/Ports` tabs + `ORIGIN / ROUTE ENERGY / TOTAL TRANSIT` + itinerary rows + `Launch Probe` + `Clear / Set course` ≈ **380px (~35%) of the 1080px-high map pane**. In Storybook it is ~136px at 900px high and still pure overhead when the player is mining. |
-| 4   | Minigames are not the primary focus when active                         | Mining/transit/scan/pirate cards render inside the right-hand command column (~42% width) stacked over help bar + action dock + console. In the live screenshot the extraction ring is ~180px in a ~620px column while the irrelevant map+route list occupy the majority of the screen.                    |
-| 5   | (Found during this review) Storybook desktop stories don’t show the map | All ten 1440×900 captures below show an **empty black map pane**: the stories pass sparse `drawerData`, so the canvas has no nodes to draw. Desktop review in Storybook is currently judging a layout whose main pane is blank.                                                                            |
+The ring — the actual game — goes from ~180px in a side column to the centrepiece;
+the route planner (~380px tall) and always-open console shrink to one-line summaries.
 
-### Before — live game, mining at ~1920px (owner-supplied)
+## Evidence: complaints, measured
 
-![Before: live mining screen at desktop width](assets/before/user-supplied-mining-1920.png)
+Deck today ([Screen.tsx](/home/jeff/space-exploration-pwa/src/components/layout/Screen.tsx),
+[DesktopDeck.tsx](/home/jeff/space-exploration-pwa/src/components/layout/DesktopDeck.tsx),
+[DockedConsoleTabs.tsx](/home/jeff/space-exploration-pwa/src/components/layout/DockedConsoleTabs.tsx)):
+≥1280px two-column deck, map default 58% (draggable 35–75%), command pane right, console
+**always open** (min 120px / default 280px / max 640px, gripper-drag only, no collapse),
+route planner permanently under the map in the Nav tab.
 
-What to notice: the extraction ring (the actual game) is small and top-right; the route
-planner (bottom-left, ~35% of height) and the always-open Cargo console (bottom-right)
-consume the screen; every row is a tall slab.
+| #   | Problem                                                          | Measured                                                                                                                                           |
+| --- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Elements overly large / spread out                               | At ~1920px, cargo/itinerary rows are 44–56px slabs; phone-column rows stretch ~700px wide; stage is uncapped (`xl:max-w-none`)                     |
+| 2   | Slider panels don’t collapse by click                            | Splitters exist (`SplitDivider`, `DrawerGripper`) but no collapse toggle on console or route planner; console taxes ≥31% of a 900px window forever |
+| 3   | Nav route list eats real estate, rarely used                     | Live: tabs + origin/energy block + itinerary + probe panel + buttons ≈ **380px ≈ 35% of map-pane height**                                          |
+| 4   | Minigames sidelined when active                                  | Mining/transit/scan/pirate render as cards in the ~42% right column                                                                                |
+| 5   | Storybook desktop stories hide the map (found in review)         | All 1440×900 captures show an **empty black map pane** (sparse `drawerData`)                                                                       |
+| 6   | Stats duplicated between HUD and screen badges (found in review) | Live screenshot repeats CR/EN in HUD, mining header and console                                                                                    |
 
-### Before — Storybook desktop captures (1440×900)
+### Before gallery — Storybook desktop, 1440×900 (map pane blank in stories, see S11)
 
-![Before: LandedMining story, empty map pane](assets/before/landed-mining-1440.png)
-![Before: StarSystemHub story, empty map pane](assets/before/star-system-hub-1440.png)
-![Before: SpaceportMarket story](assets/before/spaceport-market-1440.png)
-![Before: InTransit story](assets/before/in-transit-1440.png)
+<table>
+<tr><td><img src="assets/before/landed-mining-1440.png" width="780" alt="LandedMining story"></td><td><img src="assets/before/star-system-hub-1440.png" width="780" alt="StarSystemHub story"></td></tr>
+<tr><td><img src="assets/before/spaceport-market-1440.png" width="780" alt="SpaceportMarket story"></td><td><img src="assets/before/in-transit-1440.png" width="780" alt="InTransit story"></td></tr>
+<tr><td><img src="assets/before/spaceport-job-board-1440.png" width="780" alt="SpaceportJobBoard story"></td><td><img src="assets/before/pirate-encounter-1440.png" width="780" alt="PirateEncounter story"></td></tr>
+<tr><td><img src="assets/before/orbiting-scanning-1440.png" width="780" alt="OrbitingBodyAndScanning story"></td><td><img src="assets/before/desktop-deck-1440.png" width="780" alt="DesktopDeck story"></td></tr>
+</table>
 
-![Before: SpaceportJobBoard story](assets/before/spaceport-job-board-1440.png)
-![Before: OrbitingBodyAndScanning story](assets/before/orbiting-scanning-1440.png)
-![Before: PirateEncounter story](assets/before/pirate-encounter-1440.png)
-![Before: DesktopDeck story](assets/before/desktop-deck-1440.png)
+## Resolved decisions (Q1–Q14)
 
-## Confirmed decisions
+All fourteen v1 questions were put to the owner with a recommendation; answers:
 
-| #   | Decision                                                                                                                                                     |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| ✅1 | **Active minigames get a full-stage focus mode**: map + console collapse to slim rails, the minigame takes the centre stage, Esc/button restores the deck.   |
-| ✅2 | **1920×1080 / ultrawide is the primary design target** (1280×800 remains the deck breakpoint and must not break — see risk R1).                              |
-| ✅3 | **Route planner becomes a collapsed strip** under the map (“Route to Sol · 20 EN · 4 hops · Engage warp”); clicking it expands the itinerary in place.       |
-| ✅4 | **StarBot becomes a closable overlay** summoned on demand (right-side sheet over the map), instead of a permanently-open console tab.                        |
-| ✅5 | **Beyond ~1920px the stage is capped and centred**; side gutters are ambient, rows never stretch past readable length.                                       |
-| ✅6 | **Keyboard shortcuts are in scope** (Space = primary tap, Esc = exit focus/close overlay, list arrows, `[`/`]` console tabs), with StarBot-input guardrails. |
-| ✅7 | **Before/after PNGs are committed** under `docs/desktop-ux-review/assets/` for this document.                                                                |
-| ✅8 | **The ≥1280px deck breakpoint stays.** The <1280px iOS column, its 44px targets and the iOS keyboard-gap work are untouched.                                 |
+| Q   | Question (short)                 | Decision                                                                                                                                                        |
+| --- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q1  | Stage cap value                  | **Cap 1920px, centred.** Gutters beyond; rows capped inside.                                                                                                    |
+| Q2  | Behaviour at 1280–1439px         | **StarBot must always be reachable at every width** (minimized/tab/drawer is fine). Below 1440px StarBot degrades to a console tab; rails shrink. Never absent. |
+| Q3  | Focus-stage entry                | **Auto-enter** on minigame phases; Esc/phase-exit restores the exact prior layout.                                                                              |
+| Q4  | Focus phases + loss screens      | Mining/transit/scanning/pirate-encounter focus; **PirateLoss/UnsafeRecovery/LandingHazard are stage-filling sheets**.                                           |
+| Q5  | StarBot presentation             | **Docked panel replaces the console chat tab** on desktop (collapsible; see S6 for the <1440px and focus-stage cases).                                          |
+| Q6  | Icon rail vs collapsed tab strip | **Collapsed tab strip; skip the permanent rail** (S12 rejected/deferred).                                                                                       |
+| Q7  | Density default                  | **Dense suggested at ≥1920px** (opt-out to compact, remembered); compact default below.                                                                         |
+| Q8  | Desktop target floor             | **26px dense / 30px compact** (existing tiers). 44px stays mobile-only.                                                                                         |
+| Q9  | Keyboard set                     | **Core set + `1–4` map modes + `M` full-screen map + `?` help.** (Power additions went to originals S13/S15.)                                                   |
+| Q10 | Hover preview depth              | **One-liner on hover, click/focus pins the full card.**                                                                                                         |
+| Q11 | Panel memory                     | **One global layout**; focus stage temporarily overrides and restores it.                                                                                       |
+| Q12 | Market/board extras              | **Search + held-only filter now; sorting deferred.**                                                                                                            |
+| Q13 | Storybook fixtures               | **Late-game fixtures only** (route in flight, Boltzmann mining, full cargo). Early-game coverage trade-off noted in S11.                                        |
+| Q14 | Hero screen                      | **The minigame stage wins.** Map/panels yield to it.                                                                                                            |
 
-## Design principles (desktop 4X patterns adopted)
+Plus the v1 confirmations: breakpoint stays ≥1280px; committed screenshot assets;
+keyboard story in scope (now fully specified in S7).
 
-Borrowed from _Endless Sky_ (single-glance map, minimal chrome, keyboard-first) and
-_Stellaris_ (top resource bar, collapsible bottom panel, detail panels as overlays,
-outliner-style slim rails, paused-map thinking):
+## Design principles (Endless Sky / Stellaris patterns)
 
-1. **The map is the game’s home screen; everything else is summoned.** Panels overlay or
-   collapse — they never permanently tax the map or the active minigame.
-2. **One primary action per state, at stage scale.** When a cadence minigame is active its
-   timer/meter and its CTA are the largest things on screen; context (route, cargo) shrinks
-   to one-line summaries.
-3. **Nothing stretches past reading length.** Stage capped (`--stage-max-width`), list/table
-   content capped (~1100px), centred. Width beyond the cap becomes gutter, not longer rows.
-4. **Density is a platform property, not a per-screen accident.** Desktop controls already
-   shrink to 30px/26px via `[data-desktop-density]` in `src/index.css`; extend that token
-   system to rows/cards instead of inventing sizes per screen. Mobile keeps 44px targets.
-5. **Every panel collapses by click _and_ keyboard; every splitter double-click resets**
-   (the existing `SplitDivider`/`DrawerGripper` convention). Collapse state is layout-only
-   preference (`useDesktopPrefs` → localStorage), never engine/game state.
-6. **Hover is free information on desktop.** Node/system hover previews and tooltips answer
-   “what is that?” without a click or a screen change (Endless Sky map behaviour).
-7. **Engine-first is preserved.** All of this is shell/layout state derived from the existing
-   `gamePhase`. No timers, randomness or outcomes move into components; the headless endgame
-   bot is unaffected. The star map stays **mounted once** (`Screen.tsx` renders
-   `renderPanel('nav', …)` into the deck) — collapsing panels must change height/visibility,
-   never unmount the map.
+1. **Minigame is the hero when active** (Q14); the map is home otherwise; everything else is summoned.
+2. **Every panel collapses by click and keyboard**; splitters double-click-reset (existing convention).
+3. **Nothing stretches past reading length** — stage capped at Q1’s 1920px, tables ~1100px.
+4. **Density is a platform token system** ([index.css](/home/jeff/space-exploration-pwa/src/index.css) `[data-desktop-density]`), extended to rows/cards — never per-screen sizes.
+5. **Hover is free information**; shortcuts make the whole loop mouse-free.
+6. **Engine-first preserved**: layout state derives from existing `gamePhase`; timers/logic stay in `src/engine/`; the map canvas stays **mounted once** — collapse changes size/visibility, never unmounts.
+7. **StarBot is never more than one action away** at any width (Q2) — docked ≥1440px, console tab below, summonable strip inside the focus stage.
 
-## Screen-by-screen audit (every desktop Storybook screen)
+## Screen-by-screen audit
 
-Storybook desktop coverage today: `01-Screens/Screen (Desktop)` re-exports the 14 mobile
-stories at `desktop1440`, `01-Screens/Desktop Deck` (1280/1440/dense variants),
-`01-Screens/Spaceport Job Board (Desktop)` (6 variants). Drawer tabs
-(`02-Bottom-Drawer/*`), `StarMapCanvas/Zoom/Transit`, `TopHudBar` and the elemental stories
-are component-level (phone-framed by default) and have no deck-level desktop variant — itself
-a finding (story **S11**).
-
-| Screen (desktop story)                   | Verdict                                            | Primary desktop defect → story                                                                      |
-| ---------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Desktop Deck 1440×900 / 1280×800 / dense | Structure sound, chrome heavy                      | No stage cap; console + route always tax height → S1, S2, S4                                        |
-| StarSystemHub                            | Map pane wasted (blank in stories)                 | Route planner permanent; orbit list rows full-width slabs → S2, S5                                  |
-| SpaceportWelcome                         | Acceptable skeleton                                | Same permanent taxes; welcome card stretches → S1, S4                                               |
-| SpaceportJobBoard (+6 desktop variants)  | List reads well, wastes width                      | Contract cards are phone-column cards stretched to column width; no table density, sort/filter → S9 |
-| SpaceportMarket                          | TradeRow is the right primitive, wrong container   | Rows stretch edge-to-edge; bid/ask/buy/sell float apart at 1920px → S4, S9                          |
-| InTransit                                | Minigame sidelined                                 | Warp progress + countdown small in right column; map irrelevant mid-warp → S3                       |
-| OrbitingBodyAndScanning                  | Minigame sidelined                                 | Scan CTA competes with static body list → S3                                                        |
-| LandingApproachAndHazard                 | Modal-like content in a column                     | Hazard warning deserves stage focus + modal behaviour → S3 (focus)                                  |
-| LandedMining                             | Worst offender (live screenshot)                   | Ring ~180px; element list full-width slabs; route+console dominate → S3, S5                         |
-| PirateEncounter                          | Time-critical UI in a small card                   | Evasion meter + CTA at column scale during a timed event → S3                                       |
-| PirateLoss / UnsafeRecovery              | Full-screen consequences, column presentation      | Should be stage-filling sheets, not cards → S3                                                      |
-| InstallGate / WelcomeBriefing            | Pre-game gates in deck chrome                      | Map/console chrome on a gate screen is noise; centre the gate → S4                                  |
-| CodexVictory                             | Modal over deck                                    | Fine as overlay; ensure deck behind is dimmed/collapsed → S6 pattern                                |
-| BottomDrawer tabs as docked console      | Always-open, drag-only                             | No click-collapse; min 120px even when unused → S1                                                  |
-| StarMapCanvas / Zoom / Transit (stories) | Canvas itself is desktop-capable                   | Map chrome (Plan/Info, Route/Codex/Risk/Ports, zoom) is phone-stacked slabs → S8                    |
-| TopHudBar                                | Duplicated stats (HUD badges repeat screen badges) | Two rows of chips at 1920px; wraps instead of prioritising → S5                                     |
+| Screen (desktop story)                   | Primary desktop defect → story                                              |
+| ---------------------------------------- | --------------------------------------------------------------------------- |
+| Desktop Deck (1440 / 1280 / dense)       | No stage cap, permanent console+route → S1, S2, S4                          |
+| StarSystemHub                            | Route planner permanent; orbit rows are phone slabs → S2, S5, S10           |
+| SpaceportWelcome                         | Permanent taxes; welcome card stretches → S1, S4                            |
+| SpaceportJobBoard (+ desktop variants)   | Phone cards stretched to column width; no search → S9, S18                  |
+| SpaceportMarket                          | `TradeRow` cells float apart at 1920px → S4, S5, S9, S22                    |
+| InTransit                                | Warp timer small, map irrelevant mid-warp → S3, S15                         |
+| OrbitingBodyAndScanning                  | Scan CTA competes with static list → S3                                     |
+| LandingApproachAndHazard                 | Hazard deserves a stage sheet → S3 (Q4)                                     |
+| LandedMining                             | Worst offender in live screenshot → S3, S5, S19, S20                        |
+| PirateEncounter                          | Timed meter at card scale → S3, S19                                         |
+| PirateLoss / UnsafeRecovery              | Consequences presented as small cards → S3 stage sheets                     |
+| InstallGate / WelcomeBriefing            | Deck chrome around a gate screen → S4 (centre the gate in the capped stage) |
+| CodexVictory                             | Overlay over busy deck → stage-sheet pattern (S3/Q4)                        |
+| Docked console tabs (Cargo/StarBot/Log…) | Always-open, drag-only → S1; StarBot → S6                                   |
+| StarMapCanvas / Zoom / Transit stories   | Map chrome is phone-stacked slabs → S8, S17                                 |
+| TopHudBar                                | Duplicated stats, wraps instead of prioritising → S5, S16                   |
 
 ---
 
-## Prioritized user stories
+## Prioritized stories (v1 backlog, updated with Q-answers)
 
 ### S1 (P0) — Click-to-collapse docked console
 
-> **As a** desktop captain mid-route, **I want** to collapse the bottom console to its tab
-> bar with one click (or `[`/`]` + Esc), **so that** the active screen and map get the full
-> window height back and the panel only exists when I summon it.
+> **As a** desktop captain, **I want** one click (or `[`/`]`) to collapse the console to its
+> tab bar, **so that** the screen and map reclaim the height.
 
-- **Before:** console is pinned open at ≥120px (default 280px ≈ 31% of a 900px window);
-  only recovery is dragging the gripper down to 120px. Live screenshot: Cargo console shows
-  two rows and empty space.
-- **After:** clicking the active tab (or a chevron on the tab bar) collapses the console to
-  its ~32px tab strip; clicking any tab reopens it at the last height. Badges (unread log,
-  contract alerts) stay visible on the strip while collapsed.
-- **Implementation (existing architecture):** extend `DockedConsoleTabs`
-  (`src/components/layout/DockedConsoleTabs.tsx`) with a collapsed state owned by
-  `useDesktopPrefs` (`src/lib/desktopPrefs.ts` + `src/hooks/useDesktopPrefs.ts`, same
-  localStorage pattern as `drawerHeightPx`); render `height: collapsed ? 32px : heightPx`
-  **without unmounting panels** (`hidden`/`invisible` + `aria-hidden` handling per panel, or
-  keep Radix TabsContent mounted with `display:none` so StarBot/log scroll state survives).
-  Gripper double-click already resets height — keep it. New component stays ≤60 lines aim;
-  logic-free (pure prefs + props), per engine-first rules.
-- **Mobile guard:** component is only mounted inside `DesktopDeck` (≥1280px); the mobile
-  `BottomDrawer` path in `Screen.tsx` is untouched. Density CSS stays scoped to
-  `[data-desktop-density]`.
-- **Acceptance:** console collapses to ≤36px by click and keyboard; state persists across
-  reload and across screens; map canvas never remounts (assert via e2e geometry test);
-  StarBot draft/scroll survives collapse; `tests/e2e/desktop-layout.spec.ts` extended.
+<table>
+<tr><th>Before — console pinned open (280px, 2 cargo rows + emptiness)</th><th>After — collapsed to tab bar, map extended</th></tr>
+<tr><td><img src="assets/before/landed-mining-1440.png" width="780" alt="Before: console always open"></td><td><img src="assets/after/hub-split-collapsed-route.png" width="780" alt="After: console collapsed strip"></td></tr>
+</table>
 
-### S2 (P0) — Route planner as a collapsed strip under the map
+- **Implementation:** collapsed flag in `useDesktopPrefs`/`desktopPrefs.ts` beside `drawerHeightPx`; `DockedConsoleTabs` renders 32px strip when collapsed, panels stay mounted (`display:none`, so StarBot/log scroll survives); badges remain on strip; gripper double-click still resets height.
+- **Mobile guard:** component exists only inside `DesktopDeck` (≥1280px); mobile `BottomDrawer` untouched.
+- **Acceptance:** collapse/reopen by click + keyboard, persisted, canvas never remounts (e2e geometry), state survives screen changes.
 
-> **As a** captain who plots once and flies trading/mining loops, **I want** the itinerary
-> reduced to one line — “Route to Sol · 20 EN · 4 hops · 4 unexplored · **Engage warp**” —
-> **so that** the map keeps 100% of its height until I explicitly expand the planner.
+### S2 (P0) — Route planner becomes a collapsed strip
 
-- **Before:** `NavTab` (`src/components/layout/drawer/NavTab.tsx`, fed to the deck via
-  `renderPanel('nav', …)` in `drawerPanels.tsx`) permanently renders the mode tabs, the
-  origin/energy/transit block, every itinerary hop row, probe panel and Clear/Set-course.
-  ≈35% of map-pane height at 1080p (live screenshot).
-- **After (wireframe ②, annotation ①③):**
+> **As a** captain who plots once then trades/mines, **I want** a one-line route strip
+> (“Route to Sol · 20 EN · 4 hops · **Engage warp**”), **so that** the map keeps its height
+> and the itinerary appears only on demand.
 
-![After: hub split with collapsed route strip](assets/after/hub-split-collapsed-route.png)
+<table>
+<tr><th>Before — planner ≈35% of map pane (live screenshot)</th><th>After — ① strip, ③ Engage stays visible</th></tr>
+<tr><td><img src="assets/before/user-supplied-mining-1920.png" width="780" alt="Before: permanent route planner"></td><td><img src="assets/after/hub-split-collapsed-route.png" width="780" alt="After: collapsed route strip"></td></tr>
+</table>
 
-① one-line route strip replaces the planner block; ③ **Engage warp** stays visible without
-expanding (plotting already happened on the map). Expanding opens the existing itinerary
-list in place (max ~40vh, internally scrollable, same rows/elements), then collapses back.
+- **Implementation:** split [NavTab.tsx](/home/jeff/space-exploration-pwa/src/components/layout/drawer/NavTab.tsx) into `RouteStrip` (summary from existing `computeRouteSummary` via shell props) + existing itinerary body when expanded (max ~40vh, scrollable; probe panel moves inside). Deck-only variant prop from `ScreenBody`; mobile Nav tab renders as today. `Esc` collapses.
+- **Acceptance:** strip ≤52px; map gains ≥300px height at 1080p; node-tap plotting + Engage/Clear work collapsed and expanded; strip updates live while plotting.
 
-- **Implementation:** split `NavTab` into `RouteStrip` (collapsed summary, built from the
-  existing `computeRouteSummary` in `src/engine/routeEngine.ts` via the shell’s `summary`
-  prop — no new engine reads in the component) + the existing itinerary body shown when
-  expanded. Expanded/collapsed is desktop-prefs layout state; on mobile the Nav drawer tab
-  keeps today’s full rendering (gate the strip behind the deck, e.g. a `variant="deck-strip"`
-  prop from `ScreenBody` in `Screen.tsx`). Probe launch row moves inside the expanded body.
-- **Mobile guard:** `BottomDrawer` Nav tab unchanged; deck-only branch is unreachable <1280px.
-- **Acceptance:** collapsed strip ≤52px tall at all widths; map canvas gains ≥300px height
-  at 1920×1080 vs today; Engage/Clear reachable in both states; itinerary expand/collapse is
-  click + keyboard (`Enter` on strip, `Esc` collapses); route editing by tapping map nodes
-  still works while collapsed (strip updates live).
+### S3 (P0) — Minigame focus stage (auto-enter, Q3/Q4/Q14)
 
-### S3 (P0) — Minigame focus stage (full-stage when a minigame is active)
+> **As a** player mid-extraction, **I want** ring, timer, element choice and the tap target
+> to fill the stage with map/console collapsed, **so that** the minigame is unmistakably primary.
 
-> **As a** player tapping “Tap to accelerate” against a 45-minute Lawrencium cycle,
-> **I want** the extraction ring, remaining time, element choice and the tap target to fill
-> the centre stage with the map and console collapsed to rails, **so that** the active
-> minigame is unmistakably the primary focus.
+<table>
+<tr><th>Before — transit card in right column</th><th>After — transit theatre: timer, timeline, follow-cam PiP (S15)</th></tr>
+<tr><td><img src="assets/before/in-transit-1440.png" width="780" alt="Before: transit in side column"></td><td><img src="assets/after/transit-theatre.png" width="780" alt="After: transit focus stage"></td></tr>
+</table>
 
-- **Before:** mining/transit/scan/pirate content is a card in the ~42% command column
-  (Storybook captures; live screenshot ring ≈180px). The map — irrelevant while landed —
-  holds 58% of the width.
-- **After (wireframe ①):**
+<table>
+<tr><th>Before — pirate meter at card scale</th><th>After — mining focus stage (same pattern for pirate/scanning)</th></tr>
+<tr><td><img src="assets/before/pirate-encounter-1440.png" width="780" alt="Before: pirate encounter card"></td><td><img src="assets/after/mining-focus-stage.png" width="780" alt="After: focus stage"></td></tr>
+</table>
 
-![After: mining focus stage](assets/after/mining-focus-stage.png)
+- **Implementation (layout-only):** `focusStage` in desktop prefs, auto-entered when `gamePhase` ∈ cadence set (Q4), remembered prior layout restored on Esc/button/phase-exit (Q11 global memory). Loss/hazard phases render stage-filling sheets reusing existing screens. Map collapses by size/visibility — canvas stays mounted once. Pirate CTA receives focus on entry so acting never requires Esc first.
+- **Acceptance:** stage ≥60% window width in cadence phases; `Space` taps (S7 rules); exact layout restoration; no engine files touched; works at 1280px with rails shrunk (Q2), StarBot still summonable inside the stage.
 
-① slim icon rail replaces map+console (map stays mounted, just not visible);
-② extraction ring becomes the stage centrepiece (~300px+, tabular `mm:ss` remaining);
-③ element choice becomes horizontal chips (active element stays one click away);
-④ route/console survive as collapsed summaries, summonable as overlays;
-⑤ primary CTA + `Space` hint + combo readout directly under the ring.
+### S4 (P0) — Cap and centre the stage at 1920px (Q1)
 
-- **Implementation:** layout-only shell state in `Screen.tsx`/`DesktopDeck.tsx`: a
-  `focusStage` boolean in `useDesktopPrefs`, _suggested_ automatically when `gamePhase`
-  ∈ {`LANDED_MINING`, `IN_TRANSIT`, scanning-orbit, `PIRATE_*`} (phases already exist in the
-  engine union consumed by `App.tsx`) and dismissible via Esc, a “Split view” button
-  (reusing the existing `mapFull` toggle pattern/intent in `DesktopDeck`), or leaving the
-  phase. The stage reuses existing screen components (`MiningScreen`/`MiningCycle`,
-  transit and pirate panels) at larger size — no new game logic, no duplicated timers.
-  Map pane collapses via width/visibility, **never unmount** (canvas + viewport state are
-  preserved; see principle 7). Auto-suggest vs auto-enter is **Q3** below.
-- **Mobile guard:** deck-only; phone layout keeps today’s column + action dock verbatim.
-  Causal tap targets stay via `CadenceClickerButton` elemental component (44px rule is a
-  mobile rule; desktop stage CTA is larger, which is fine).
-- **Acceptance:** entering `LANDED_MINING` on desktop shows the stage ≥60% of window width;
-  `Space` fires the cadence tap only when no input/button has focus (S7); Esc restores the
-  exact prior split/console state; pirate encounter never _requires_ Esc to act (CTA is the
-  focused element on entry); no engine files touched.
+> **As a** player on a wide monitor, **I want** the deck centred at ≤1920px with quiet
+> gutters, **so that** rows stop stretching across the glass.
 
-### S4 (P0) — Cap and centre the stage at ultrawide widths
+<table>
+<tr><th>Before — uncapped fluid deck (`xl:max-w-none`)</th><th>After — capped stage, gutters, table content ≤1100px</th></tr>
+<tr><td><img src="assets/before/star-system-hub-1440.png" width="780" alt="Before: fluid edge-to-edge deck"></td><td><img src="assets/after/market-wide-capped.png" width="780" alt="After: capped content column"></td></tr>
+</table>
 
-> **As a** player on a 2560px monitor, **I want** the deck centred at a readable maximum
-> width with quiet gutters, **so that** cards and rows stop stretching into phone-columns
-> stretched across half a metre of glass.
+- **Implementation:** `--stage-max-width: 1920px` scoped to `[data-desktop-density]`/≥1280px in `index.css` + `Screen` root; percentage split maths unaffected; gutters use app background. Geometry tests at 1280/1440/1920/2560.
+- **Acceptance:** no text row exceeds its cap at 2560px; 1920 fills; 1280 never clips (360px command-pane min intact).
 
-- **Before:** `Screen.tsx` root is `xl:max-w-none` — the deck is fluid edge-to-edge; at
-  1920px+ every list row, card and badge strip becomes “overly large and spread out”.
-- **After:** `--stage-max-width: 1920px` (confirm value, Q7) on the deck root at ≥1280px;
-  gutters show the app background/ambient starfield. Inside the stage, prose/list content
-  caps at ~1100px (`max-w-prose`-style token) while the map canvas may bleed to the stage
-  edge (it is a canvas, not text).
-- **Implementation:** single CSS change scoped under `[data-desktop-density]` /
-  `@media (min-width:1280px)` in `src/index.css` + the `Screen` root class; split-percent
-  maths in `desktopPrefs.ts` is percentage-based and unaffected. Geometry tests gain a
-  2560px case asserting the cap and centred gutters.
-- **Mobile guard:** <1280px root classes (`max-w-[430px]`, safe-area insets) untouched.
-- **Acceptance:** at 2560×1080 no text row exceeds its cap; at 1920×1080 the stage fills
-  the window; at 1280×800 nothing clips (command pane min-width 360px still honoured).
+### S5 (P1) — Density tokens for rows, cards, HUD (Q7/Q8)
 
-### S5 (P1) — Desktop density tokens for rows, cards and the HUD (not just buttons)
+> **As a** desktop player, **I want** true desktop density everywhere (not just buttons),
+> one-line HUD with stats shown once, and dense suggested at ≥1920px, **so that** I see
+> 2–3× more state per screen.
 
-> **As a** desktop player, **I want** cargo rows, contract cards, badges and the HUD at true
-> desktop density (compact rows, one-line HUD, no repeated stats), **so that** I see two to
-> three times as much game state per screen without squinting.
+<table>
+<tr><th>Before — phone slabs stretched (market rows)</th><th>After — dense table rows, 26px/30px tiers honoured</th></tr>
+<tr><td><img src="assets/before/spaceport-market-1440.png" width="780" alt="Before: stretched trade rows"></td><td><img src="assets/after/market-wide-capped.png" width="780" alt="After: dense wide table"></td></tr>
+</table>
 
-- **Before:** density tokens shrink _buttons_ to 30/26px, but cards/rows still use phone
-  padding/gaps (Storybook: element rows, `TradeRow`s, cargo list); the live screenshot shows
-  ~52px cargo rows and duplicated stats (HUD “100/100” + screen badges repeating CR/EN).
-- **After:** extend the existing token block (`--density-row-h`, `--density-card-pad`,
-  `--density-gap`) and apply: cargo/element rows ~32px (dense) / 36px (compact), HUD as a
-  single prioritised line (credits, energy+regen, leg, alerts; overflow into the existing
-  `DesktopSettings` popover or a “…” menu), screen-level stat badges removed where the HUD
-  already shows the value. `dense` becomes the _suggested_ default at ≥1920px (Q8).
-- **Implementation:** pure CSS token + class changes inside existing components
-  (`CargoHoldList`, `TopHudBar`, `MiningElementRow`, `TradeRow` desktop variant);
-  components remain elemental compositions (`StatusBadge compact`, `ActionButton`).
-  No `any`, no new deps; ESLint budgets unchanged.
-- **Mobile guard:** every rule scoped to `[data-desktop-density]` (set only while the deck
-  is mounted) — the <1280px stylesheet path is byte-identical.
-- **Acceptance:** at 1440×900 compact, ≥8 cargo rows visible without scroll (vs ~3 today);
-  HUD fits one line at 1280/1440/1920; mobile screenshots/geometry tests unchanged.
+- **Implementation:** extend existing token block (`--density-row-h`, `--density-card-pad`) in `index.css`; apply in cargo list, `MiningElementRow`, `TradeRow`, contract cards; HUD prioritisation in `TopHudBar` (overflow → `DesktopSettings` “…”); remove screen badges that duplicate HUD values. Default-density rule (Q7) in `parseDesktopPrefs`: ≥1920px first-run defaults to dense, stored choice wins after.
+- **Mobile guard:** all selectors scoped to `[data-desktop-density]` (deck-only attribute).
+- **Acceptance:** ≥8 cargo rows visible at 1440×900 compact; HUD one line at 1280/1440/1920; mobile geometry unchanged.
 
-### S6 (P1) — StarBot as a closable overlay sheet
+### S6 (P1) — StarBot as a docked panel (Q5, redesigned from v1’s overlay)
 
-> **As a** VoiceOver/desktop player using StarBot as my co-pilot, **I want** StarBot to open
-> as a focused overlay I can dismiss with Esc (returning focus to where I was), **so that**
-> agent-like help is instant when summoned and costs zero screen when it isn’t.
+> **As a** VoiceOver/desktop player using StarBot as co-pilot, **I want** StarBot docked as a
+> persistent right panel I can collapse but never lose, **so that** agent help is always
+> present on desktop and one action away at every width (Q2).
 
-- **Before:** StarBot is a tab inside the always-open console (S1’s 280px tax), competing
-  with the minigame it is supposed to assist.
-- **After (wireframe ②, annotation ④):** right-side sheet (~340–380px) over the map pane,
-  reusing `ChatTab`/`ModalSheet` elemental patterns; “View on map” collapses the sheet and
-  pans the map (existing `onViewOnMap` → `openStarChart` wiring in `App.tsx`); pending
-  confirmations badge the rail/tab while closed. Sheet is non-modal-by-default on desktop
-  (map remains clickable behind it where safe — Q5) but Esc always closes and restores focus.
-- **Implementation:** new `StarBotSheet` layout component (≤60 lines) composing existing
-  `ChatTab`; mounted in `DesktopDeck`’s command side, kept mounted-but-hidden while closed
-  so the copilot session/scroll/draft survive (same keep-mounted rule as the map; manage
-  `inert`/`aria-hidden` + Radix focus handling carefully — this is the accessibility-critical
-  piece, test with VoiceOver per the StarBot accessibility goal). Opening from the console
-  tab (S1) and from the HUD/rail both route to the same sheet state in desktop prefs/shell.
-- **Mobile guard:** phone keeps the drawer Chat tab exactly as today; sheet is deck-only.
-- **Acceptance:** Esc closes and focus returns to the invoking control; session state intact
-  after 10 open/close cycles; axe checks pass; StarBot never steals `Space` while typing
-  (S7 guardrail).
+<table>
+<tr><th>Before — StarBot buried as a console tab under an always-open console</th><th>After — ④ StarBot docked right column; console strip below command pane</th></tr>
+<tr><td><img src="assets/before/landed-mining-1440.png" width="780" alt="Before: StarBot as console tab"></td><td><img src="assets/after/hub-split-collapsed-route.png" width="780" alt="After: StarBot docked panel"></td></tr>
+</table>
 
-### S7 (P1) — Keyboard model for the deck
+- **Design per Q5+Q2:** at ≥1440px StarBot is a ~340–380px docked column beside the command pane (console loses its chat tab **on desktop only**); it collapses to a slim summon strip (click/`Ctrl+K` ask box, S13) and auto-collapses inside the focus stage while staying summonable. At 1280–1439px it falls back to a console tab (reachable, Q2) rather than a squeezed column. “View on map” keeps the existing `onViewOnMap → openStarChart` wiring. Keep-mounted while collapsed so session/scroll/draft survive; manage `inert`/focus-return carefully — gate on VoiceOver device checks (StarBot accessibility goal), not axe alone.
+- **Mobile guard:** phone drawer Chat tab byte-identical.
+- **Acceptance:** dock/collapse/summon at both width tiers; focus returns to invoker on collapse; pending-confirmation badge visible while collapsed; typing in StarBot never triggers deck shortcuts (S7).
 
-> **As a** keyboard-first desktop captain, **I want** `Space` to tap the active cadence CTA,
-> `[`/`]` to switch console tabs, arrows to move in lists, and `Esc` to unwind
-> overlay → focus stage → expanded panels, **so that** I can fly the whole loop without the
-> mouse — like Endless Sky.
+### S7 (P1) — Keyboard model (Q9)
 
-- **Rules (the guardrails _are_ the feature):** shortcuts are inactive while focus is in an
-  input/textarea/contentEditable or while StarBot chat has focus (typing a message must never
-  fire “Tap to accelerate”); `Space` is ignored when a button/link has focus (native activation
-  wins) except on the focus stage where the CTA receives focus on entry; `Esc` unwinds one
-  layer at a time. A `?` shortcuts sheet lives in the existing `DesktopSettings` popover.
-- **Implementation:** one small hook (`src/hooks/useDeckShortcuts.ts`, layout-only, no engine
-  imports beyond types) wired in `Screen.tsx`; list arrow-key support added to the elemental
-  `ScrollableList`/`TradeRow` containers, not per-screen handlers. Document the table in the
-  sheet + this doc.
-- **Mobile guard:** hook mounts only when `isDeck` (≥1280px media query already in `Screen`).
-- **Acceptance:** full loop (plot → engage → tap → mine → check cargo → undock) completable
-  keyboard-only in e2e; no shortcut fires while typing in StarBot (regression test modelled
-  on `tests/e2e/chat-keyboard.spec.ts`); visible focus ring on every shortcut target.
+> **As a** keyboard-first captain, **I want** the full loop mouse-free: `Space` tap,
+> `Esc` unwind (sheet → focus → expanded panels), `[`/`]` console tabs, `1–4` map modes,
+> `M` full-screen map, arrows in lists and on the map cursor, `?` help sheet.
 
-### S8 (P1) — One slim map toolbar (merge MapHeader + map mode tabs + zoom)
+<table>
+<tr><th>Before — mouse-only deck, no shortcuts documented</th><th>After — shortcuts surfaced in-context (Space hint, kbd chips)</th></tr>
+<tr><td><img src="assets/before/in-transit-1440.png" width="780" alt="Before: no keyboard affordances"></td><td><img src="assets/after/transit-theatre.png" width="780" alt="After: keyboard hints in stage"></td></tr>
+</table>
 
-> **As a** captain reading the galaxy, **I want** a single 36px toolbar — map modes as a
-> compact segmented control, fit/zoom grouped right, full-screen toggle last — **so that**
-> the star lanes start at the top of the pane instead of after two stacked tab slabs.
+- **Guardrails (the feature):** inactive in input/textarea/contentEditable and while StarBot has focus; native button activation wins over `Space` except on the focus stage (CTA focused on entry); `Esc` unwinds one layer. One hook `useDeckShortcuts.ts` (layout-only) + arrow support in elemental `ScrollableList`; `?` sheet inside existing `DesktopSettings`.
+- **Acceptance:** plot→engage→tap→mine→cargo→undock completable keyboard-only (e2e); zero shortcuts fire while typing in StarBot (test modelled on `chat-keyboard.spec.ts`).
 
-- **Before (live screenshot):** `STAR MAP` header row, then `Plan | Info` pills, then a
-  full-width `Route ★Codex ⚔Risk Ports` tab bar (~110px of chrome before the first lane),
-  with zoom floating top-right inside the canvas.
-- **After:** modes (`Route/Codex/Risk/Ports` + `Plan/Info`) become one segmented control in
-  the existing `MapHeader` row of `DesktopDeck.tsx`; zoom controls dock into the same row’s
-  right cluster. Map canvas gains the reclaimed height (stacks with S2’s gain).
-- **Implementation:** move/`MapModeSwitcher` restyle; desktop-only via existing density tokens;
-  canvas zoom state unchanged (`useStarMapViewport`). Mobile Nav tab keeps its stacked tabs.
-- **Acceptance:** map chrome ≤40px total at desktop; all modes reachable in one click;
-  `MAP_LABEL_MIN_ZOOM` label fading unaffected; zoom story (`StarMapZoom`) gains a toolbar
-  variant.
+### S8 (P1) — One slim map toolbar
 
-### S9 (P2) — Wide tables for Market, Job Board and Cargo (inside the capped stage)
+> **As a** captain reading the galaxy, **I want** a single ≤40px toolbar — modes segmented,
+> zoom/fit grouped, full-screen last (`M`) — **so that** lanes start at the top of the pane.
 
-> **As a** trader comparing twelve contracts at once, **I want** market/contract/cargo lists
-> as dense desktop tables (sticky header, aligned Bid/Ask/Held columns, search + “held only”
-> filter), **so that** the 1920px stage works like a spreadsheet, not five phone cards.
+<table>
+<tr><th>Before — stacked header + Plan/Info + Route/Codex/Risk/Ports slabs</th><th>After — one toolbar row in the map header</th></tr>
+<tr><td><img src="assets/before/user-supplied-mining-1920.png" width="780" alt="Before: stacked map chrome"></td><td><img src="assets/after/hub-split-collapsed-route.png" width="780" alt="After: slim map toolbar"></td></tr>
+</table>
 
-- **Before:** `TradeRow` and contract cards stretch to column width (Storybook market/board
-  captures); scanning Bid→Ask→Buy down a column means reading across ~600px per row.
-- **After (wireframe ③):**
+- **Implementation:** restyle/move `MapModeSwitcher` into `DesktopDeck`’s `MapHeader`; zoom cluster docked right; canvas state (`useStarMapViewport`) unchanged; mobile Nav keeps stacked tabs. Label-fade (`MAP_LABEL_MIN_ZOOM`) unaffected.
+- **Acceptance:** total map chrome ≤40px desktop; all modes one click / one key (`1–4`).
 
-![After: capped wide market table](assets/after/market-wide-capped.png)
+### S9 (P2) — Wide tables for market, job board, cargo (Q12)
 
-① search/filter row; ② aligned table reusing `TradeRow`’s cells as grid columns;
-③ keyboard row movement (`↑`/`↓`, `B`/`S` per S7) with a persistent action footer.
+> **As a** trader, **I want** dense tables (sticky header, aligned columns, search +
+> held-only) inside the capped stage, **so that** the wide screen works like a spreadsheet.
 
-- **Implementation:** desktop variant of existing elemental `TradeRow` (grid template token),
-  sticky header via existing `ScrollableList`; content capped per S4. No new primitives
-  needed unless a `DataTable` header cell is extracted to `src/components/elements/` with a
-  Storybook story first (repo rule for new primitives).
-- **Mobile guard:** tables are deck-only render branches; phone keeps stacked rows.
-- **Acceptance:** ≥10 market rows visible at 1440×900 without scroll; buy/sell targets ≥24px
-  tall at desktop density (pointer fine, not touch); identical prices/actions to today
-  (engine untouched) verified by existing market tests.
+<table>
+<tr><th>Before — contract cards stretched to column width</th><th>After — search/filter row + aligned table + keyboard row movement</th></tr>
+<tr><td><img src="assets/before/spaceport-job-board-1440.png" width="780" alt="Before: stretched contract cards"></td><td><img src="assets/after/market-wide-capped.png" width="780" alt="After: wide table concept"></td></tr>
+</table>
 
-### S10 (P2) — Hover previews on the star map
+- **Implementation:** desktop grid variant of elemental `TradeRow`/contract cards; search + held-only now (Q12), sorting deferred to a future elemental sorter primitive (story first, per repo rule).
+- **Acceptance:** ≥10 market rows at 1440×900; identical prices/actions (engine untouched, existing market tests green).
 
-> **As a** captain deciding between Hertz and Kepler, **I want** hovering a star/lane to
-> preview its system (bodies, safety, lane LY/EN, unexplored?) in a small card, **so that**
-> route decisions stop requiring a click-and-back-out cycle.
+### S10 (P2) — Hover one-liner + pinned system card (Q10)
 
-- **Implementation:** pointer + keyboard-focus preview card anchored to the map pane,
-  consuming data the canvas already has (`buildKnownMapView` in `src/lib/knownMap.ts`);
-  click still selects/plans exactly as today. Desktop-only affordance (hover doesn’t exist
-  on the iOS column; focus-preview parity comes free with S7).
-- **Acceptance:** preview appears ≤100ms, never obscures the hovered node, dismisses on
-  leave/Esc; no canvas remounts; fog-of-war respected (unrevealed systems preview as today’s
-  unknown state).
+> **As a** captain choosing between Hertz and Kepler, **I want** a hover one-liner
+> (LY/EN/safety/unexplored) and a click-pinned full card, **so that** decisions stop
+> requiring click-and-back-out.
 
-### S11 (P2) — Make Storybook’s desktop stories tell the truth
+<table>
+<tr><th>Before — no preview; click to commit</th><th>After — hover one-liner bottom-left of map</th></tr>
+<tr><td><img src="assets/before/star-system-hub-1440.png" width="780" alt="Before: no hover preview"></td><td><img src="assets/after/hub-split-collapsed-route.png" width="780" alt="After: hover preview card"></td></tr>
+</table>
 
-> **As a** reviewer, **I want** every desktop story to render the real deck — seeded map,
-> each console tab, focus stage, collapsed states — **so that** desktop UX can be reviewed
-> and regression-tested in Storybook instead of from blank panes.
+- **Implementation:** preview/pin card in map pane consuming existing `buildKnownMapView` data; fog-of-war respected; keyboard-focus parity via S7 map cursor.
+- **Acceptance:** ≤100ms appearance, never covers the hovered node, `Esc` unpins, no canvas remount.
 
-- **Before:** 1440×900 captures show an empty map pane (sparse `drawerData`); console tabs
-  and the focus/collapsed states have no desktop stories at all.
-- **Implementation:** seed `Screen.desktop.stories.tsx` with a realistic known-map fixture
-  (reuse `explorationScenarios.ts` data); add deck variants per docked-console tab
-  (Cargo/StarBot/Log/Game/Goals/Debug) and for S1/S2/S3 states, following the
-  `DesktopDeck.stories.tsx` prefs-seeding pattern. Extend `tests/e2e/desktop-layout.spec.ts`
-  geometry assertions (stage cap, collapse heights, focus-stage width).
-- **Acceptance:** no desktop story renders a blank map; each P0 story above has a story +
-  geometry test before its code lands (repo test-first expectation for layout contracts).
+### S11 (P2) — Truthful Storybook desktop fixtures (Q13: late-game only)
 
-### S12 (P3) — Slim left icon rail (outliner-lite) — _only if Q6 says yes_
+> **As a** reviewer, **I want** desktop stories seeded with late-game states (route in
+> flight, Boltzmann mining, full cargo) rendering the real map, **so that** desktop UX is
+> reviewable and regression-tested where players actually live.
 
-> **As a** player juggling map/cargo/log/contracts, **I want** a permanent 56px icon rail
-> (map ▸ route strip, cargo, StarBot, log alerts, goals, settings) as the single summon
-> surface, **so that** nothing else needs to stay open.
+<table>
+<tr><th>Before — seeded with sparse data: blank map pane</th><th>After — late-game fixture: live lanes, route, docked StarBot</th></tr>
+<tr><td><img src="assets/before/desktop-deck-1440.png" width="780" alt="Before: blank map in stories"></td><td><img src="assets/after/hub-split-collapsed-route.png" width="780" alt="After: seeded late-game deck concept"></td></tr>
+</table>
 
-- This is the rail sketched in wireframe ①. It only earns its width if the console tab bar
-  (S1 collapsed state) feels undiscoverable in testing; otherwise the collapsed tab strip
-  already does this job. Prototype behind S11 stories; do not build on spec.
+- **Trade-off recorded:** Q13 chooses late-game only; early-game/onboarding desktop coverage is knowingly dropped (mobile stories still cover those screens at phone size). Seed via existing `explorationScenarios.ts` patterns; add deck variants per console tab + S1/S2/S3 states; extend `desktop-layout.spec.ts` geometry assertions.
+- **Acceptance:** no blank map panes; every P0 story has a story + geometry test before its code lands.
+
+### S12 (P3, rejected for now) — Permanent left icon rail
+
+Rejected per Q6: the collapsed console strip (S1) plus docked-StarBot summon strip (S6)
+cover summoning without a permanent 56px tax. Revisit only with usability evidence.
 
 ---
 
-## Target desktop composition (all P0/P1 landed)
+## Original ideas (S13–S22) — beyond the original brief
+
+These were **not** in the tester complaints or v1. Each is sized to the existing architecture
+or flags its one new primitive. Priorities are reviewer suggestions; none are confirmed.
+
+### S13 (P1) — Command palette: `Ctrl+K` jump-to-anything
+
+> **As a** desktop captain amid 118 elements and dozens of systems, **I want** one palette
+> that jumps to a system, element, contract or cargo lot — or asks StarBot — **so that**
+> navigation stops being scroll-and-hunt.
+
+<table>
+<tr><th>Before — hunt through market/board/cargo lists</th><th>After — ① fuzzy palette ② typed results with live numbers</th></tr>
+<tr><td><img src="assets/before/spaceport-market-1440.png" width="780" alt="Before: list hunting"></td><td><img src="assets/after/command-palette.png" width="780" alt="After: command palette"></td></tr>
+</table>
+
+- **Why original:** Stellaris/endless-sky players live in search; nothing in the brief asked for it, but wide screens + 118 elements make list-scrolling the top hidden time tax.
+- **Implementation:** new elemental `CommandPalette` (Radix dialog base already in `ui/`), data from existing view models (`knownMap`, cargo, contracts — fog-respecting), actions are existing dispatches/navigation only. Deck-only mount; `Ctrl+K` in S7’s hook, inactive while typing elsewhere (and toggles closed from StarBot).
+- **Acceptance:** jump to Kepler/cargo/contract in ≤3 keystrokes; never reveals unrevealed systems/elements; `Esc` returns focus to invoker.
+
+### S14 (P1) — One-click layout presets (Wide Map / Balanced / Focus / Trading)
+
+> **As a** player switching between plotting, mining and trading, **I want** named presets
+> in `DesktopSettings` that set split + console + route strip + StarBot dock atomically,
+> **so that** arranging the deck stops being three draggers and a settings hunt.
+
+- **Implementation:** presets are just named `DesktopPrefs` bundles applied through existing setters (`setSplitPercent`, `setDrawerHeight`, new collapse flags from S1/S2/S6) — zero new state machinery. “Focus” preset = S3 stage without a phase trigger.
+- **Mobile guard:** settings popover is deck-only (`DesktopSettings`).
+- **Acceptance:** each preset one click, remembered as current layout (Q11 global memory), double-click resets still available.
+
+### S15 (P1) — Transit theatre: follow-cam PiP + route timeline + time cluster
+
+> **As a** player in warp, **I want** the ship centred on a live map picture-in-picture, a
+> timeline showing arrivals and contract deadlines ahead, and a 1×/2×/4× time cluster, **so
+> that** transit becomes a watched journey with consequences visible — not a countdown number.
+
+<table>
+<tr><th>Before — “45 seconds” text in a column</th><th>After — ① stage timer ② time cluster ③ deadline timeline + follow-cam PiP</th></tr>
+<tr><td><img src="assets/before/in-transit-1440.png" width="780" alt="Before: transit countdown"></td><td><img src="assets/after/transit-theatre.png" width="780" alt="After: transit theatre"></td></tr>
+</table>
+
+- **Implementation:** PiP reuses the single mounted canvas (second viewport same component is **not** allowed — render the existing `StarMapCanvas` with `followShip` centred once, shrunk in theatre; canvas identity preserved). Timeline markers from existing route/contract expiry data. Time cluster wires the already-existing-but-frozen `tickSpeedMultiplier` state in `App.tsx` (currently `useState(1)` with no setter exposed) — display/speed only, engine `TICK` semantics unchanged; cadence phases ignore speed (taps are the input).
+- **Acceptance:** deadlines visible before they bite; speed switch never alters tap outcomes; theatre exits cleanly to S3/S2 layout.
+
+### S16 (P2) — “Next event” chip + calm notification stack (replaces HelpBar takeovers)
+
+> **As a** captain, **I want** one HUD chip cycling the next timed thing (probe arrival,
+> contract expiry, cycle complete) and alerts as dismissible toasts, **so that** the help
+> bar stops hijacking the action dock area during minigames.
+
+- **Implementation:** derives from existing probe/contract alert view models already feeding `HelpBar` alerts; toasts are elemental `StatusBadge`-family, stacked top-right of map pane, auto-expire non-critical, never during `PIRATE_*` (queue them).
+- **Acceptance:** zero layout shift of action dock when alerts fire; pirate flow uninterrupted.
+
+### S17 (P2) — Map camera bookmarks + keyboard map cursor
+
+> **As a** keyboard captain, **I want** `Ctrl+1/2/3` to save/recall map cameras and arrows to
+> move a visible system cursor (`Enter` = plan stop), **so that** route-plotting is fully
+> keyboard-capable and multi-leg routes don’t need re-panning to each hop.
+
+- **Implementation:** camera = existing `useStarMapViewport` state serialized into desktop prefs (layout-only); cursor rendering in `StarMapCanvas` layer; fog rules unchanged.
+- **Acceptance:** plot a 3-hop route keyboard-only in e2e; bookmarks survive reload; cursor visible/focusable for VoiceOver order.
+
+### S18 (P2) — Drag-reorder itinerary legs in the expanded route strip
+
+> **As a** route planner, **I want** to drag itinerary rows to reorder hops (with live
+> EN/LY recompute), **so that** fixing an itinerary isn’t remove-and-retap-everything.
+
+- **Implementation:** drag handles on existing itinerary rows in S2’s expanded body; reorder dispatches existing route actions only (engine recomputes summary — UI shows, engine decides). Keyboard alternative: `Alt+↑/↓` on a focused row (S7).
+- **Acceptance:** reorder updates totals instantly; illegal hops (unconnected) rejected by existing engine rules with existing error surface.
+
+### S19 (P2) — Press-and-hold cadence + completion micro-feedback
+
+> **As a** mining player on desktop, **I want** to hold mouse/`Space` for repeated taps and
+> see/hear-free visual payoff when a unit completes (ring pulse, `+1 Lr` floater), **so that**
+> 45-minute legendary cycles feel active instead of watched.
+
+- **Implementation:** hold-to-repeat at the elemental `CadenceClickerButton` dispatching the **same** `TIME_SKIP_CLICK` actions (engine cadence rules untouched — combo tiers still engine/UI-shared exactly as today); floaters are CSS-only, `prefers-reduced-motion` disables both pulse mechanisms. No audio assets added.
+- **Acceptance:** hold rate never exceeds today’s per-tap engine effect; reduced-motion respected; mobile tap behaviour unchanged (hold is additive).
+
+### S20 (P2) — Cargo hold pane: grouped by rarity/value with “sell junk” (at spaceport)
+
+> **As a** miner with 300 units across 20 elements, **I want** the hold grouped by rarity and
+> total value, with one-click sell-all-common **while docked**, **so that** the console tab
+> answers “what’s my hold worth?” at a glance.
+
+- **Implementation:** grouping is presentation over existing cargo record; sell-junk composes existing sell dispatches for the grouped symbols **only** when a market is open (button absent elsewhere — no new economy rules).
+- **Acceptance:** totals match market math exactly (existing tests); mobile Cargo tab unchanged.
+
+### S21 (P2) — Text scaling + height-adaptive density (accessibility originals)
+
+> **As a** desktop player on a short window or with ageing eyes, **I want** text scale
+> (100/112/125%) in DesktopSettings and auto-dense below ~700px window height, **so that**
+> legibility is my choice, not a breakpoint accident.
+
+- **Implementation:** one CSS variable `--desktop-text-scale` on the deck root scaling the density token rem base; height rule inside existing density media block. Pure CSS, deck-scoped.
+- **Acceptance:** 125% at 1280×800 still fits HUD one-line or wraps gracefully; e2e geometry at both scales; mobile root font untouched.
+
+### S22 (P2) — Profit-heat lanes: scanned-market price deltas tinted on the map
+
+> **As a** trader, **I want** lanes tinted by best known profit-per-LY between scanned
+> systems, **so that** the map itself shows where the money is (Endless Sky trading view).
+
+- **Implementation:** tints read only already-known market data (scanned systems — fog of war preserved, unknown = neutral); computed in `lib/` from existing market view models, rendered as a `StarMapCanvas` layer toggle beside Risk/Codex modes (S8 toolbar).
+- **Acceptance:** unscanned systems leak no prices (test); tint toggle off restores today’s lanes exactly; no engine change.
+
+### Also considered, parked
+
+- **Pop-out/undock StarBot to a second window** — PWA window APIs are inconsistent (especially iOS-adjacent); parked until desktop-only demand exists.
+- **Edge-hover peek** for console — undiscoverable and fights Q11 predictability; parked.
+- **Moons-over-map “picture-in-picture system view”** beyond S15’s follow-cam — too much canvas machinery for the gain.
+
+---
+
+## Target composition
 
 ```mermaid
 flowchart LR
-  HUD["TopHudBar — one line: title · CR · EN · leg · alerts"]
-  HUD --> DECK["DesktopDeck ≥1280px · stage capped 1920px, centred"]
-  DECK --> MAP["Map pane — slim toolbar S8<br/>canvas mounted once"]
+  HUD["TopHudBar — one line + Next-event chip (S16)"]
+  HUD --> DECK["DesktopDeck ≥1280 · capped 1920 centred (S4)"]
+  DECK --> MAP["Map pane — slim toolbar (S8), canvas mounted once"]
   DECK --> CMD["Command pane — active screen"]
-  MAP --> STRIP["RouteStrip collapsed S2<br/>click expands itinerary"]
-  CMD --> DOCK["Action dock — primary CTA"]
-  CMD --> CON["Docked console —<br/>collapsible to tab bar S1"]
-  DECK -.-> SB["StarBot overlay sheet S6<br/>Esc closes, focus restored"]
-  DECK -.-> FOCUS["Focus stage S3<br/>minigame ≥60% width<br/>map/console → rails"]
+  DECK --> SB["StarBot DOCKED panel (S6)<br/>≥1440 column · <1440 console tab · collapsible"]
+  MAP --> STRIP["RouteStrip ≤52px (S2)"]
+  CMD --> CON["Console — collapsible strip (S1)"]
+  DECK -.-> FOCUS["Focus stage (S3) auto-entered<br/>minigame ≥60% · panels → summaries"]
+  DECK -.-> PAL["Ctrl+K palette (S13)"]
   FOCUS -->|Esc / phase exit| DECK
-  SB -->|View on map| MAP
 ```
 
-State flow for the focus stage (layout-only; engine phases unchanged):
+## Measurement targets
 
-```mermaid
-stateDiagram-v2
-  [*] --> SplitDeck
-  SplitDeck --> FocusStage: gamePhase in {LANDED_MINING, IN_TRANSIT, scanning, PIRATE_*}<br/>(auto-suggested, Q3)
-  FocusStage --> SplitDeck: Esc / Split-view button / phase exit
-  SplitDeck --> StarBotSheet: summon (rail/tab/HUD)
-  StarBotSheet --> SplitDeck: Esc (focus restored)
-  FocusStage --> StarBotSheet: summon (sheet over stage rail)
-  StarBotSheet --> FocusStage: Esc
-```
+| Metric                           | Today                    | Target                                                 |
+| -------------------------------- | ------------------------ | ------------------------------------------------------ |
+| Console when unused              | 280px default, min 120px | ≤36px collapsed, persisted                             |
+| Route planner when not plotting  | ~380px at 1080p          | ≤52px strip                                            |
+| Map chrome above first lane      | ~110px stacked           | ≤40px single toolbar                                   |
+| Minigame stage width at 1440×900 | ~600px column card       | ≥60% of window (~860px)                                |
+| Longest text row at 2560px       | stretched, uncapped      | stage ≤1920px; tables ≤1100px                          |
+| HUD                              | stats duplicated below   | one line, stats once, + next-event chip                |
+| Cargo rows visible at 1440×900   | ~3                       | ≥8 compact, more dense                                 |
+| StarBot reach                    | buried console tab       | docked ≥1440px / 1-click tab <1440px / in-stage summon |
+| Keyboard-only route plot         | impossible               | full loop (S7+S17+S18)                                 |
 
-## Measurement targets (verify before/after)
+## Rollout (one draft PR per step, checklist green each time)
 
-| Metric                                                 | Today (measured)                   | Target                                                              |
-| ------------------------------------------------------ | ---------------------------------- | ------------------------------------------------------------------- |
-| Console height when “unused”                           | 120px min / 280px default          | ≤36px collapsed (persisted)                                         |
-| Route planner height when not plotting                 | ~136px (900p) / ~380px (1080p)     | ≤52px strip                                                         |
-| Map-pane chrome above first lane                       | ~110px stacked tabs                | ≤40px single toolbar                                                |
-| Minigame (“Tap to accelerate”) stage width at 1440×900 | ~600px column card                 | ≥60% of window (~860px), CTA ≥48px tall                             |
-| Longest text row at 2560px wide                        | ~700px+ stretched rows             | ≤1100px table cap; stage ≤1920px centred                            |
-| HUD height                                             | 1 line, but stats duplicated below | 1 line, stats shown once                                            |
-| Cargo rows visible at 1440×900 (compact)               | ~3                                 | ≥8                                                                  |
-| Desktop pointer targets                                | 30px buttons, 44px+ rows mixed     | 26–36px controls (density) / ≥24px min — **desktop only**           |
-| Clicks to check route / cargo mid-minigame             | Switch to map pane / read console  | 0 (strip summary + focus-stage rail summaries) / 1 (summon overlay) |
-
-## Suggested rollout (each step = one draft PR, checklist green)
-
-1. **PR-1 (S1+S2):** collapsible console + route strip. Pure `DesktopDeck`/`NavTab`/
-   `desktopPrefs` work; highest height-reclaim per line changed. Includes S11 seed stories.
-2. **PR-2 (S4+S5):** stage cap + density tokens for rows/HUD. CSS-scoped; geometry tests at
-   1280/1440/1920/2560.
-3. **PR-3 (S3+S7):** focus stage + keyboard model (S7 guardrails before S3 ships, so `Space`
-   is safe on day one).
-4. **PR-4 (S6+S8):** StarBot overlay + single map toolbar (both consume the S1 collapsed
-   console; StarBot a11y review gate).
-5. **PR-5 (S9+S10, optional S12 behind stories):** wide tables, hover previews.
+1. **PR-1:** S11 fixtures (late-game) + S1 console collapse + S2 route strip.
+2. **PR-2:** S4 stage cap + S5 density/HUD + S21 text scale.
+3. **PR-3:** S7 keyboard + S3 focus stage (+ Q4 stage sheets).
+4. **PR-4:** S6 docked StarBot (VoiceOver gate) + S8 map toolbar + S14 presets.
+5. **PR-5:** S9 wide tables (search/held-only) + S10 hover/pin.
+6. **PR-6 (originals):** S13 palette, S15 theatre, S16 next-event, S17 bookmarks/cursor, S18 drag-reorder, S19 hold-cadence, S20 cargo pane, S22 profit lanes — individually scoped, each behind its S11 story.
 
 ## Risks and gaps
 
-- **R1 — Ultrawide-first vs 1280×800 laptops.** ✅2 optimises for ≥1920px, but the deck still
-  triggers at 1280px where S3’s rails + S6’s sheet could crowd the 360px-minimum command
-  pane. Mitigation: every PR tests 1280×800 geometry; if 1280 must degrade, collapse rails
-  _disable_ (not shrink) below 1440px. Needs owner confirmation (Q2).
-- **R2 — Canvas remount.** Collapsing panes by conditional rendering would remount
-  `StarMapCanvas` (viewport/zoom loss, against the “mounted once” invariant in `Screen.tsx`).
-  All proposals use height/visibility; e2e must assert canvas identity across toggles.
-- **R3 — StarBot overlay accessibility.** A keep-mounted hidden chat + focus restore is the
-  hardest a11y surface here (VoiceOver, `inert`, Radix). Gate PR-4 on the StarBot
-  accessibility program’s device checks, not just axe.
-- **R4 — `Space` conflicts.** Cadence tapping on `Space` collides with focused buttons and
-  with StarBot typing; S7’s guardrails (ignore in inputs, native activation wins) are
-  mandatory, and pirate/mining CTAs must define their focused state explicitly.
-- **R5 — In-progress saves.** All state here is layout prefs in localStorage
-  (`space-exploration:desktop-prefs`); no save-game schema change, no engine change, so
-  existing saves and the headless endgame bot are unaffected. New pref fields must parse
-  tolerantly (existing `parseDesktopPrefs` pattern).
-- **Gap — no usage telemetry exists** in-repo to confirm “route list rarely used” beyond
-  tester reports; S12 (icon rail) in particular should not be built without either
-  telemetry or the Q6 answer.
-
-## Open questions
-
-Confirmed decisions are above; these remain genuinely open and block the noted stories:
-
-- **Q1.** Stage cap value: is 1920px the right `--stage-max-width`, or should 1080p fill
-  edge-to-edge with only ≥2560px capped? (S4)
-- **Q2.** At 1280–1439px, may focus-stage rails and the StarBot sheet disable themselves
-  (falling back to S1/S2 behaviour) to protect the 360px command pane? (R1, S3, S6)
-- **Q3.** Focus stage: auto-_enter_ on entering a minigame phase, or auto-_suggest_ (one-click
-  / `F` key) with the deck remembered? Auto-enter is assumed in wireframe ①. (S3)
-- **Q4.** Which phases trigger the focus stage — mining + transit + scanning + pirate
-  encounter as sketched, or also `LandingApproachAndHazard`? Should `PIRATE_LOSS` /
-  `UNSAFE_RECOVERY` be stage-filling sheets or modals over the deck? (S3)
-- **Q5.** StarBot sheet: modal (map inert behind it) or non-modal overlay (map stays
-  clickable)? Non-modal is sketched; modal is safer for VoiceOver. (S6)
-- **Q6.** Is a permanent left icon rail (S12) wanted, or is the collapsed console tab strip
-  (S1) discovery enough? Any usage data (even anecdotal counts) behind “route list rarely
-  used” that should reprioritise S2 vs S9?
-- **Q7.** Density default: should `dense` become the default at ≥1920px (with `compact`
-  opt-in), or stay opt-in everywhere? (S5)
-- **Q8.** Are 26px (dense) targets acceptable as the desktop floor, or is 30px the minimum
-  you want for mouse users with motor impairments? (S5, S9)
-- **Q9.** Keyboard scope creep check: is `[`/`]` for console tabs + `?` help sheet the right
-  set, or do you also want number-key map modes (1–4) and `M` for full-screen map? (S7, S8)
-- **Q10.** Hover previews (S10): full system card on hover, or only lane/system one-liners?
-  Should hover _pin_ on click for touchpad users?
-- **Q11.** Should collapsed-panel state be remembered **per phase** (e.g. console closed
-  while mining, open while docked) or one global layout? Per-phase is nicer; global is
-  simpler and more predictable. (S1, S3)
-- **Q12.** Market/job-board wide tables (S9): is a search field + rarity filter wanted now,
-  or is density alone enough until the element count grows? Does the board need sort
-  (reward/deadline/distance)?
-- **Q13.** Storybook fidelity (S11): may desktop stories seed a mid-game known-map fixture
-  (late-game route in flight, as in your screenshot), or keep early-game Sol defaults?
-- **Q14.** Anything in this document that must explicitly _not_ ship (e.g. you may love the
-  always-visible Cargo console as a glanceable “hold status”)? Which single screen, if any,
-  should the deck optimise for above all others?
-
----
+- **R1 — Docked StarBot tax (Q5 trade-off):** a permanent ~360px column at ≥1440px competes with K14’s “minigame wins”. Mitigation is in S6: it collapses, auto-collapses in the focus stage, and demotes to a tab below 1440px (Q2). If testing shows the tax hurts, the fallback is v1’s overlay — recorded here so the decision is reversible with eyes open.
+- **R2 — Canvas remount:** all collapse/focus changes must resize/hide, never unmount `StarMapCanvas` (existing “mounted once” invariant); e2e asserts canvas identity across toggles.
+- **R3 — StarBot a11y:** keep-mounted collapsed chat + focus return is the hardest surface; gate PR-4 on real VoiceOver checks per the StarBot accessibility goal.
+- **R4 — Shortcut collisions:** `Space`/`Ctrl+K` guardrails in S7/S13 are mandatory; pirate CTA focused on entry.
+- **R5 — Late-game-only fixtures (Q13):** early-game desktop regressions become invisible in Storybook; mitigated partially by phone-size stories, accepted per owner decision.
+- **R6 — Speed cluster (S15):** must not alter cadence outcomes; tread carefully around the existing frozen `tickSpeedMultiplier`.
+- **Saves:** all new state is layout prefs in localStorage with tolerant parsing (`parseDesktopPrefs` pattern) — no save schema or engine change, headless bot unaffected.
+- **No telemetry in-repo** backs “route rarely used”; S18/S22/S20 should be validated by playtest after PR-6 slices, not assumed.
