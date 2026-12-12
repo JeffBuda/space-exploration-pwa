@@ -131,7 +131,8 @@ describe('LogTab', () => {
     expect(rows()).toHaveLength(3);
 
     await userEvent.click(screen.getByRole('radio', { name: 'Debug' }));
-    expect(screen.getByTestId('debug-log')).toHaveTextContent('vv 390x464 t=380');
+    expect(screen.getByText('Loading Debug log…')).toBeInTheDocument();
+    expect(await screen.findByTestId('debug-log')).toHaveTextContent('vv 390x464 t=380');
     expect(screen.queryAllByTestId('log-entry')).toHaveLength(0);
 
     await userEvent.click(screen.getByRole('radio', { name: 'All types' }));
@@ -144,7 +145,7 @@ describe('LogTab', () => {
     expect(screen.getByRole('button', { name: 'Copy Logs' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'Debug' }));
     expect(screen.queryByRole('button', { name: 'Copy Logs' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Copy Debug Log' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Copy Debug Log' })).toBeInTheDocument();
   });
 
   it('Copy Logs copies every entry (unfiltered) as dated, typed lines and confirms', async () => {

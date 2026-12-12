@@ -119,12 +119,17 @@ function formatGaps(gaps: BottomGaps | null): string {
   return `gap visual=${num(gaps.visual)} inner=${num(gaps.inner)} screen=${num(gaps.screen)}`;
 }
 
-/** Whether the shell leaves more than a pixel of dead space below it, by either layout measure. */
+/**
+ * Whether the shell leaves more than a pixel of dead space below it. The visual viewport and
+ * `innerHeight` both shrink with the bug, so only the screen measure sees it; it is trusted
+ * in a standalone app, where the shell is meant to fill the screen.
+ */
 export function hasBottomGap(win: Window, doc: Document): boolean {
   const mainBottom = doc.querySelector('main')?.getBoundingClientRect().bottom;
   if (mainBottom === undefined) return false;
   const gaps = measureBottomGaps(win, mainBottom);
-  return Math.abs(gaps.visual ?? 0) > 1 || Math.abs(gaps.inner) > 1;
+  const screenGap = isStandalone(win) ? Math.abs(gaps.screen) : 0;
+  return [Math.abs(gaps.visual ?? 0), Math.abs(gaps.inner), screenGap].some((gap) => gap > 1);
 }
 
 function readScroll(win: Window, doc: Document): string {
@@ -183,9 +188,18 @@ function describeStandalone(win: Window): string {
   return 'standalone' in win.navigator ? String(win.navigator.standalone) : 'n/a';
 }
 
+function displayModeStandalone(win: Window): boolean | null {
+  if (typeof win.matchMedia !== 'function') return null;
+  return win.matchMedia('(display-mode: standalone)').matches;
+}
+
 function describeDisplayMode(win: Window): string {
-  if (typeof win.matchMedia !== 'function') return 'n/a';
-  return String(win.matchMedia('(display-mode: standalone)').matches);
+  return String(displayModeStandalone(win) ?? 'n/a');
+}
+
+/** Running as an installed app (home-screen launch), not as a browser tab. */
+function isStandalone(win: Window): boolean {
+  return describeStandalone(win) === 'true' || displayModeStandalone(win) === true;
 }
 
 function describeOrientation(win: Window): string {
