@@ -15,6 +15,7 @@ import { PROBE_SPECS, formatProbeLaunch, getLaunchError } from '@/lib/probeView'
 import {
   SPACEPORT_PHASES,
   actionPlan,
+  applyActions,
   blockedPlan,
   phaseLabel,
   plural,
@@ -135,6 +136,11 @@ function planOrbit(state: GameState, bodyId: string): CopilotPlan {
     );
   }
   if (!body) return blockedPlan(intent, bodyElsewhereText(state, bodyId));
+  // A gated undock opens the password run instead of the hub: undock alone now, and
+  // orbit after it — a SELECT_BODY here would abandon the run mid-hatch.
+  if (docked && applyActions(state, [{ type: 'UNDOCK_TO_ORBIT' }]).gamePhase === 'MINIGAME') {
+    return planPhaseCommand('undock', state);
+  }
   const actions = docked
     ? [{ type: 'UNDOCK_TO_ORBIT' } as const, { type: 'SELECT_BODY', payload: { bodyId } } as const]
     : [{ type: 'SELECT_BODY', payload: { bodyId } } as const];

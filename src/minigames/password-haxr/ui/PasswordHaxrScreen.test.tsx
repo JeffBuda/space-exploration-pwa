@@ -70,6 +70,10 @@ describe('PasswordHaxrScreen', () => {
     expect(screen.getByRole('button', { name: 'Guess A' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Start Breach' }));
     expect(onStart).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/forgot your ship's power-up password/)).toHaveAttribute(
+      'data-ux-critical',
+      'true'
+    );
     expect(screen.getByText(/Crack the 6-letter cipher/)).toBeInTheDocument();
   });
 

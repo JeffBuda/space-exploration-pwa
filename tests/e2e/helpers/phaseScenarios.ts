@@ -4,7 +4,12 @@
  * (layout-audit.spec.ts) walk exactly the same screens.
  */
 import type { Page } from '@playwright/test';
-import { MINIGAME_DEFS, jammerConfigFor, landerContext } from '../../../src/game/minigameFixtures';
+import {
+  MINIGAME_DEFS,
+  isUndockGateTriggered,
+  jammerConfigFor,
+  landerContext,
+} from '../../../src/game/minigameFixtures';
 import { landerCourse } from '../../../src/minigames/mining-probe-lander/def';
 import { FRAME_SOURCE_OVERRIDE } from '../../../src/lib/frameSource';
 import { getBodyVisualSpec, getStarVisualSpec, type GameState } from '../../../src/lib/universe';
@@ -79,6 +84,26 @@ export function landingAssistWins(body: Parameters<typeof landerContext>[1] & { 
     }
   }
   throw new Error('no winning d100 landing in 100 attempts');
+}
+
+/**
+ * The given state with attempt counters set so its next undock from the current port is
+ * not password-gated, for journeys that undock expecting the plain hub transition.
+ * (Gated journeys pick their attempt the same way in undock-password-gate.spec.ts.)
+ */
+export function withUngatedUndock(state: GameState): GameState {
+  for (let used = 0; used < 500; used += 1) {
+    const candidate: GameState = {
+      ...state,
+      minigames: {
+        attempts: used > 0 ? { [`PASSWORD_HAXR::${state.currentLocationId}`]: used } : {},
+        active: null,
+        lastAssist: null,
+      },
+    };
+    if (!isUndockGateTriggered(candidate, used + 1)) return candidate;
+  }
+  throw new Error('no ungated undock attempt in 500');
 }
 
 /**

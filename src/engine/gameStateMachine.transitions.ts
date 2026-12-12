@@ -196,10 +196,6 @@ export function handleEnterMarket(state: GameState): GameState {
   return { ...state, gamePhase: 'SPACEPORT_MARKET' };
 }
 
-export function handleUndockToOrbit(state: GameState): GameState {
-  return { ...state, gamePhase: 'STAR_SYSTEM_HUB' };
-}
-
 export function handleLeaveMarket(state: GameState): GameState {
   return { ...state, gamePhase: 'SPACEPORT_WELCOME' };
 }

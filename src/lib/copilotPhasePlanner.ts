@@ -44,9 +44,17 @@ export function planUndock(state: GameState): CopilotPlan {
     );
   }
   const name = systemNameOf(state, state.currentLocationId);
-  return actionPlan(state, `Undock from ${name} spaceport`, [{ type: 'UNDOCK_TO_ORBIT' }], () => ({
-    text: `Undocked from ${name}. You are in the star system now.`,
-  }));
+  return actionPlan(
+    state,
+    `Undock from ${name} spaceport`,
+    [{ type: 'UNDOCK_TO_ORBIT' }],
+    (next) => ({
+      text:
+        next.gamePhase === 'MINIGAME'
+          ? 'The hatch stays shut: you forgot your ship power-up password, so its run has begun. Breach it, or take the d100 roll, to undock.'
+          : `Undocked from ${name}. You are in the star system now.`,
+    })
+  );
 }
 
 export function planBack(state: GameState): CopilotPlan {

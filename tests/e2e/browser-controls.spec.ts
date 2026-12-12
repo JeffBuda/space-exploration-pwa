@@ -32,6 +32,7 @@ import {
   bodyFocus,
   baseSeed,
   hubSeed,
+  withUngatedUndock,
 } from './helpers/phaseScenarios';
 
 function attachErrorTracking(page: Page): { pageErrors: string[]; consoleErrors: string[] } {
@@ -269,7 +270,9 @@ test.describe('Semantic accessibility & runtime cleanliness', () => {
     page,
   }) => {
     const errors = attachErrorTracking(page);
-    await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
+    // Ungated undock: this journey asserts the plain hub transition (the gated
+    // password run has its own spec, undock-password-gate.spec.ts).
+    await seedGameRun(page, { state: withUngatedUndock(hubSeed), lastTimestampMs: Date.now() });
     await expectLayoutContracts(page, 'hub', true);
 
     await page
