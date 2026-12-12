@@ -242,6 +242,24 @@ jobs:
           else
             echo "origin/$BASE_BRANCH has no scope guard yet; the PR's own copy runs below."
           fi
+      # Same anchoring for the protected-config guard: ESLint configs/rules, the slop guards
+      # and the workflows may only change on lint/, guards/ or slop-guard/ branches, and the
+      # copy that judges the PR comes from the base branch so the PR cannot edit it to pass.
+      - name: Protected config, judged by the base branch's guard
+        if: needs.changes.outputs.any_code == 'true'
+        env:
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          BASE_BRANCH: ${{ steps.base.outputs.base }}
+        run: |
+          guard=scripts/guards/protectedConfigGuard.mjs
+          if git cat-file -e "origin/$BASE_BRANCH:$guard" 2>/dev/null; then
+            trusted="$RUNNER_TEMP/base-guards"
+            mkdir -p "$trusted"
+            git archive "origin/$BASE_BRANCH" scripts/guards | tar -x -C "$trusted"
+            node "$trusted/$guard" --branch="$HEAD_REF" --base="origin/$BASE_BRANCH"
+          else
+            echo "origin/$BASE_BRANCH has no protected-config guard yet; the PR's own copy runs below."
+          fi
       - name: Run guards
         if: needs.changes.outputs.any_code == 'true'
         env:

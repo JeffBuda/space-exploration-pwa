@@ -9,6 +9,10 @@ Full project instructions live in `CLAUDE.md` (engine-first architecture, code q
 - **CI layout:** `.github/workflows/ci.yml` runs 8 parallel jobs, one GitHub check per concern (typecheck, lint & format, dead code & dep graph, engine & fuzz tests, UI component tests, diff coverage, production build, browser UAT & geometry).
 - **Mutation testing (advisory):** `.github/workflows/mutation.yml` (PR, changed engine files) and `mutation-weekly.yml` (full sharded run) report Stryker scores in the job summary and never block; see `docs/mutation-testing.md`.
 
+## Protected Guardrail Files
+
+- **Stop and report, never weaken the guard:** if a lint rule, architecture boundary or slop guard blocks your task on a feature/game/fix branch, do **not** edit `eslint.config.*`, `.eslintrc*`, `eslint-rules/**`, `scripts/guards/**`, `scripts/classify-changes.mjs`, `knip.*`, `.dependency-cruiser.*` or `.github/workflows/**` to make it pass — fix the underlying code/test instead. Those files may only change on a `lint/`, `guards/` or `slop-guard/` branch; `scripts/guards/protectedConfigGuard.mjs` enforces this in CI, judged from the base branch.
+
 ## Fast Pre-Push Gate & Shared-File Hygiene
 
 - **Before every `git push`:** run `npm run check:fast` (typecheck, lint, format:check, `knip`, `knip:prod`, `depcruise`, `minigames:check`) plus the Vitest tests relevant to the change, and fix every failure locally. Never push a branch that fails a sub-minute static/contract gate and leave CI to find it. `check:fast` does not replace the once-per-PR `npm run verify` (see `CLAUDE.md`).
