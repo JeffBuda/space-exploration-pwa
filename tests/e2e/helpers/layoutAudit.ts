@@ -70,11 +70,18 @@ const INTERACTIVE_SELECTOR =
 function collectViolations(arg: {
   readonly selector: string;
   readonly interactiveSelector: string;
+  readonly documentScrolls?: boolean;
 }): LayoutViolation[] {
   const { selector, interactiveSelector } = arg;
   const TOLERANCE = 1;
   // Index by Number(cutY) + Number(cutX) * 2; entry 0 is unreachable (a clip cuts some axis).
   const CLIP_AXES = ['', 'the vertical axis', 'the horizontal axis', 'both axes'];
+  // Storybook's preview canvas scrolls legitimately (BT-6): below-fold story
+  // controls are reachable by scrolling it, unlike the app shell document.
+  const docScrollsX =
+    arg.documentScrolls === true && document.documentElement.scrollWidth > innerWidth + TOLERANCE;
+  const docScrollsY =
+    arg.documentScrolls === true && document.documentElement.scrollHeight > innerHeight + TOLERANCE;
   const violations: LayoutViolation[] = [];
   const viewport = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
 
@@ -272,8 +279,8 @@ function collectViolations(arg: {
       };
     }
     if (
-      (exceedsX(rect, viewport) && !hiddenByScrollerX) ||
-      (exceedsY(rect, viewport) && !hiddenByScrollerY)
+      (exceedsX(rect, viewport) && !hiddenByScrollerX && !docScrollsX) ||
+      (exceedsY(rect, viewport) && !hiddenByScrollerY && !docScrollsY)
     ) {
       return {
         rule: 'outside-viewport',
@@ -373,20 +380,33 @@ function collectCriticalTextViolations(selector: string): LayoutViolation[] {
   return violations;
 }
 
+export interface AuditLayoutOptions {
+  /** Treat document scrolling as permitted (Storybook preview canvas, BT-6). Default false: the app document must not scroll. */
+  readonly documentScrolls?: boolean;
+}
+
 /** Every rendered control/heading/critical text must be unclipped, on-screen (or scrollable) and tappable/visible. */
-export async function auditLayout(page: Page): Promise<LayoutViolation[]> {
+export async function auditLayout(
+  page: Page,
+  options?: AuditLayoutOptions
+): Promise<LayoutViolation[]> {
   const [controls, criticalText] = await Promise.all([
     page.evaluate(collectViolations, {
       selector: AUDIT_SELECTOR,
       interactiveSelector: INTERACTIVE_SELECTOR,
+      documentScrolls: options?.documentScrolls,
     }),
     page.evaluate(collectCriticalTextViolations, '[data-ux-critical]'),
   ]);
   return [...controls, ...criticalText];
 }
 
-export async function expectCleanLayout(page: Page, where: string): Promise<void> {
-  const violations = await auditLayout(page);
+export async function expectCleanLayout(
+  page: Page,
+  where: string,
+  options?: AuditLayoutOptions
+): Promise<void> {
+  const violations = await auditLayout(page, options);
   expect(
     violations.map((v) => `[${v.rule}] ${v.element} — ${v.detail}`),
     `${where}: clipped / obscured / off-screen controls`

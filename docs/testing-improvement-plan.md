@@ -499,3 +499,16 @@ The testing improvement program is complete when:
 - Remaining unautomated iOS-specific risks are explicitly documented rather than assumed to be covered.
 
 **Quality objective:** zero known, covered regressions deployed—not an unsupported promise that any automated test suite can guarantee zero defects.
+
+## Future work
+
+Out-of-scope items noticed while implementing BT-1…BT-6, recorded for consideration (none are required by those BT items):
+
+- **Stale-server hijack in local Playwright runs.** `reuseExistingServer: !CI` happily reuses a preview/Storybook server from another worktree squatting on 4173/6006, silently testing a foreign build (observed: a UAT failure caused by another checkout's server; the `E2E_PORT`/`STORYBOOK_PORT` knobs are the workaround). Consider failing fast when the port is already bound by a foreign server, or verifying a served-build marker before running.
+- **Local `npm run verify` test-gate flakes.** On the dev machine the full Vitest run intermittently times out (`App.wipToggle` at 5s, engine property tests at 30s under parallel load); the same files pass narrowly every time and CI is unaffected. Consider longer per-file timeouts for the heavy App jsdom tests, local sharding, or fewer workers locally.
+- **HUD title-row crowding at 390px.** BT-4 hid the route synopsis while a leg chip shows because title + chip + menu squeezed it to 0px. Longest-realistic system names under the same row (title “Traveling X → Y”, leg chip, menu) deserve adversarial fixtures (see BT-9) and possibly a designed degradation (truncate title vs hide synopsis).
+- **`getByText(...).first()` brittleness.** Assertions that grab the first text match can silently bind to an intentionally hidden element (UAT 4B hit this via the BT-4-hidden synopsis). Audit remaining `.first()` text assertions for hidden-element matches (e.g. `hidden sm:` chips).
+- **Diff coverage only counts `src/**`.** Changes under `scripts/guards/**` and `tests/e2e/**` report 0/0 changed executable lines (the guard suite is unit-tested, but nothing enforces it). Consider extending diff-coverage accounting or explicitly accepting the exemption.
+- **Duplicated page-side helper.** `describe()` exists in both `collectViolations` and `collectCriticalTextViolations` because `page.evaluate` serializes only the passed function. If lint budgets tighten further, compose the page functions from shared source strings rather than duplicating logic.
+- **Broken doc reference.** ESLint messages point at `docs/e2e-testing-guide.md`, which does not exist; the port knobs (`E2E_PORT`, `STORYBOOK_PORT`) are documented only in config comments. Consider creating that guide or fixing the references.
+- **BT-12 vs. current policy.** BT-12 proposes screenshot baselines, but `CLAUDE.md` currently mandates “No pixel-snapshot tests (`toHaveScreenshot()`)”. Reconcile explicitly when BT-12 is picked up (bounded canonical set vs. blanket ban).

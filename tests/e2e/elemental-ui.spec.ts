@@ -1,39 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { settleLayout } from './helpers/settle';
-
-const STORYBOOK_URL = `http://localhost:${process.env.STORYBOOK_PORT ?? '6006'}`;
-const ELEMENTAL_PREFIXES = ['00-elemental-ui', '00-elemental-compositions'];
-
-async function fetchStoryIds(): Promise<string[]> {
-  const res = await fetch(`${STORYBOOK_URL}/index.json`);
-  if (!res.ok) throw new Error(`index.json ${res.status}`);
-  const data = (await res.json()) as { entries: Record<string, { id: string; type: string }> };
-  return Object.values(data.entries)
-    .filter((e) => e.type === 'story')
-    .map((e) => e.id)
-    .filter((id) => ELEMENTAL_PREFIXES.some((p) => id.startsWith(p)));
-}
-
-async function openStory(page: Page, storyId: string): Promise<void> {
-  const consoleErrors: string[] = [];
-  const pageErrors: string[] = [];
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') {
-      const text = msg.text();
-      if (!text.includes('validateDOMNesting')) {
-        consoleErrors.push(text);
-      }
-    }
-  });
-  page.on('pageerror', (err) => pageErrors.push(err.message || String(err)));
-
-  await page.goto(`${STORYBOOK_URL}/iframe.html?id=${storyId}&viewMode=story`);
-  await page.locator('#storybook-root').waitFor({ state: 'visible' });
-  await settleLayout(page);
-
-  expect(consoleErrors, `console errors in ${storyId}`).toEqual([]);
-  expect(pageErrors, `page JS errors in ${storyId}`).toEqual([]);
-}
+import {
+  fetchElementalStoryIds as fetchStoryIds,
+  openStory,
+  requireStoryId,
+} from './helpers/storybook';
 
 async function getVisibleButtonBox(page: Page, locator: ReturnType<Page['locator']>, index = 0) {
   const el = locator.nth(index);
@@ -55,13 +26,6 @@ async function findVisibleButtons(page: Page) {
     }
   }
   return visible;
-}
-
-/** The first story id starting with `prefix`; fails the test when none exists. */
-function requireStoryId(ids: string[], prefix: string): string {
-  const id = ids.find((candidate) => candidate.startsWith(prefix));
-  expect(id, `a story starting with ${prefix} exists`).toBeTruthy();
-  return id as string;
 }
 
 test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () => {
