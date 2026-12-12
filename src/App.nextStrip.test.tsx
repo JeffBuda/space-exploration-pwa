@@ -44,7 +44,7 @@ describe('Next strip', () => {
   it('Game menu: hides and re-shows the strip', async () => {
     renderPhase('STAR_SYSTEM_HUB');
     const sheet = await openHudMenuPanel('Game');
-    const toggle = within(sheet).getByRole('switch', { name: 'Show Next Step' });
+    const toggle = await within(sheet).findByRole('switch', { name: 'Show Next Step' });
     await userEvent.click(toggle);
     expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
     await userEvent.click(toggle);

@@ -7,8 +7,10 @@
  * construction.
  */
 import { describe, expect, it, beforeEach, vi } from 'vitest';
-import { renderToString } from 'react-dom/server';
+import { renderToPipeableStream, renderToString } from 'react-dom/server';
+import type { ReactNode } from 'react';
 import { readFileSync } from 'fs';
+import { Writable } from 'node:stream';
 import * as path from 'path';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { createInitialGameState } from '@/engine/gameStateMachine';
@@ -98,6 +100,24 @@ function stripSsrComments(html: string): string {
 const appSrc = ['App.tsx', 'app/renderScreens.tsx']
   .map((file) => readFileSync(path.join(cwd, 'src', file), 'utf8'))
   .join('\n');
+
+/** SSR that awaits Suspense boundaries (lazy Game/Developer panels) before resolving. */
+async function renderAsync(node: ReactNode): Promise<string> {
+  const chunks: Buffer[] = [];
+  const sink = new Writable({
+    write(chunk: Buffer, _encoding: BufferEncoding, callback: (error?: Error | null) => void) {
+      chunks.push(chunk);
+      callback();
+    },
+  });
+  const done = new Promise<void>((resolve, reject) => {
+    sink.on('finish', resolve);
+    sink.on('error', reject);
+  });
+  renderToPipeableStream(node).pipe(sink);
+  await done;
+  return Buffer.concat(chunks).toString();
+}
 
 describe('FEATURE_REGISTRY manifest', () => {
   it('classifies every GamePhase as verified', () => {
@@ -202,7 +222,7 @@ describe('App.tsx route coverage for verified screens', () => {
 });
 
 describe('BottomDrawer tabs', () => {
-  it('renders only verified tabs in default mode, each with a non-empty panel', () => {
+  it('renders only verified tabs in default mode, each with a non-empty panel', async () => {
     const verifiedTabMarkers: Record<DrawerTabId, string> = {
       nav: 'Anchored Itinerary',
       cargo: 'Cargo Hold',
@@ -214,7 +234,8 @@ describe('BottomDrawer tabs', () => {
       debug: 'Show WIP Features',
     };
     for (const [tab, marker] of Object.entries(verifiedTabMarkers)) {
-      const html = renderToString(
+      // Pipeable stream (not renderToString) so lazy Game/Developer panels resolve.
+      const html = await renderAsync(
         <BottomDrawer
           tabs={getVisibleDrawerTabs(false)}
           activeTab={tab as DrawerTabId}
