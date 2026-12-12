@@ -186,7 +186,7 @@ describe('sector graph: 1..5 links, connected, varied distances', () => {
     expect(reachable.size).toBe(ids.length);
   });
 
-  it('produces varied edge lengths within 1.8..7.5 LY', () => {
+  it('produces varied edge lengths within 1.8..64 LY (local lanes plus long cluster bridges)', () => {
     const lengths = SEEDS.flatMap((seed) =>
       generateUniverseFromSeed(seed).universeEdges.map((e) => e.distanceLY)
     );

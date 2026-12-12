@@ -148,7 +148,16 @@ describe('generatePortContractCatalog', () => {
   });
 
   it('offers nothing when the origin is the only Starport in the sector', () => {
-    const world = createInitialGameState('136');
+    const seeded = createInitialGameState('136');
+    const world = {
+      ...seeded,
+      universeNodes: Object.fromEntries(
+        Object.values(seeded.universeNodes).map((node) => [
+          node.id,
+          node.id === 'sol' ? node : { ...node, hasSpaceport: false },
+        ])
+      ),
+    };
     expect(portIds(world)).toEqual(['sol']);
     expect(generatePortContractCatalog(world, 'sol')).toEqual([]);
   });

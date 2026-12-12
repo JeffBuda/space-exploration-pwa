@@ -3,6 +3,7 @@ import { computeRouteSummary, findShortestPath } from '@/engine/routeEngine';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
 import { gameReducer } from '@/game/gameReducer';
+import { winAmbush } from '@/test/pirateHelpers';
 
 /**
  * Pure scenario builders for the Star Map stories. Every state is produced by the
@@ -42,14 +43,20 @@ export function hopTo(state: GameState, nodeId: string): GameState {
     planned.currentEnergy
   ).legs[0];
   if (!leg) return state;
-  return run(
+  const tick: GameAction = {
+    type: 'TICK',
+    payload: { deltaMs: 0, deltaSeconds: leg.durationSeconds + 1 },
+  };
+  const underway = run(
     planned,
     {
       type: 'ENGAGE_WARP',
       payload: { firstLegEnergyCost: leg.energyCost, firstLegSeconds: leg.durationSeconds },
     },
-    { type: 'TICK', payload: { deltaMs: 0, deltaSeconds: leg.durationSeconds + 1 } }
+    tick
   );
+  // A pirated lane ambushes first: evade, then finish the hop.
+  return underway.gamePhase === 'MINIGAME' ? run(winAmbush(underway), tick) : underway;
 }
 
 const distanceFromSol = (state: GameState, id: string): number => {
