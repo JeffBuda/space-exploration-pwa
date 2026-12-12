@@ -700,8 +700,17 @@ describe('QA-003 endgame playthrough bot', () => {
 });
 
 describe('QA-003 contract mechanics through the harness', () => {
-  // Sol must have a Starport neighbor at the start, or its job board is empty until charted.
-  const entry = BASKET.find((b) => b.seed === '89') ?? BASKET[0];
+  // Sol must have a timed contract on its job board at the start, or there is
+  // nothing to abandon; pick the first candidate seed that offers one.
+  const entrySeed =
+    [...BASKET.map((b) => b.seed), 'cluster-seed-a', 'cluster-seed-b', 'cluster-seed-c'].find(
+      (seed) => {
+        const s = createInitialGameState(seed);
+        return getAvailableContractsForPort(s, 'sol').some(
+          (offer) => offer.timeLimitSeconds !== null && offer.depositCredits <= s.credits
+        );
+      }
+    ) ?? 'cluster-seed-a';
 
   test('an abandoned contract expires: deposit forfeited, slot freed, notice recorded', () => {
     const bot = createBot();
@@ -720,7 +729,7 @@ describe('QA-003 contract mechanics through the harness', () => {
       return decide({ type: 'ACCEPT_CONTRACT', payload: { contract } }, 'take the cheapest order');
     };
     const outcome = runSimulation({
-      seed: entry.seed,
+      seed: entrySeed,
       adversity: CALM,
       maxActions: 5,
       solver: idle,
@@ -737,7 +746,7 @@ describe('QA-003 contract mechanics through the harness', () => {
   });
 
   test('the ledger audit flags an engine that mis-pays a delivery', () => {
-    const state = createInitialGameState(entry.seed);
+    const state = createInitialGameState(entrySeed);
     const held: ActiveContract = {
       ...getAvailableContractsForPort(state, 'sol')[0],
       acceptedAtElapsedSeconds: 0,

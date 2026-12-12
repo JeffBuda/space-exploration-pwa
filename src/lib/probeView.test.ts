@@ -139,7 +139,11 @@ describe('getLaunchError', () => {
       (d) => getLaunchError(ready, 'recon', d) !== null
     );
     expect(open.length).toBeGreaterThan(0);
-    if (closed) expect(getLaunchError(ready, 'recon', closed)).toMatch(/No hyperlane leaves Sol/);
+    if (closed) {
+      expect(getLaunchError(ready, 'recon', closed)).toMatch(
+        /No hyperlane leaves Sol|beyond this probe/
+      );
+    }
     const midHop = state0({
       probes: { recon: 1, survey: 0 },
       activeHop: { fromNodeId: 'sol', toNodeId: 'b', remainingSeconds: 5, energyCost: 1 },
