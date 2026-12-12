@@ -12,6 +12,7 @@ import { buildCopilotState } from '@/test/copilotFixture';
 import { deepFreeze } from '@/test/deepFreeze';
 import { MINIGAME_DEFS } from '@/minigames';
 import { getPortMarket } from '@/lib/market';
+import { isUndockGateTriggered } from '@/engine/gameStateMachine.minigames';
 import { applyActions } from './copilotPlanSupport';
 import { copilotLogFileName } from './copilotInfoPlanner';
 import { planCopilotCommand } from './copilotPlanner';
@@ -36,6 +37,22 @@ function run(input: string, state: GameState = buildCopilotState()) {
 }
 
 const HUB_AT_KEPLER = { currentLocationId: 'kepler-186' } as const;
+
+/** A docked state whose next undock attempt is not password-gated (the gate is seeded per attempt). */
+function ungatedDocked(): GameState {
+  for (let used = 0; used < 200; used += 1) {
+    const state = buildCopilotState({
+      gamePhase: 'SPACEPORT_WELCOME',
+      minigames: {
+        attempts: used > 0 ? { 'PASSWORD_HAXR::sol': used } : {},
+        active: null,
+        lastAssist: null,
+      },
+    });
+    if (!isUndockGateTriggered(state, used + 1)) return state;
+  }
+  throw new Error('no ungated undock attempt in 200');
+}
 
 describe('noise stripping', () => {
   it('drops greetings, polite filler and articles around a command', () => {
@@ -760,7 +777,7 @@ describe('phase plumbing commands (CBS-1)', () => {
   it.each(['undock', 'leave spaceport', 'leave port', 'depart spaceport', 'exit spaceport'])(
     '"%s" undocks from the spaceport welcome screen',
     (text) => {
-      const state = buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' });
+      const state = ungatedDocked();
       const { plan, next } = run(text, state);
       expect(plan.blocked).toBeNull();
       expect(next.gamePhase).toBe('STAR_SYSTEM_HUB');
@@ -773,7 +790,7 @@ describe('phase plumbing commands (CBS-1)', () => {
   });
 
   it('plans undock together with orbit while docked', () => {
-    const state = buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' });
+    const state = ungatedDocked();
     const { plan, next } = run('orbit Earth', state);
     expect(plan.blocked).toBeNull();
     expect(plan.actions.map((a) => a.type)).toEqual(['UNDOCK_TO_ORBIT', 'SELECT_BODY']);

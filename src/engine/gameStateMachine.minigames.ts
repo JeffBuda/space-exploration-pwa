@@ -14,7 +14,8 @@ import type {
   MinigameTrigger,
 } from './minigames/minigame.types';
 import { resolveParams } from './minigames/params';
-import { MINIGAME } from './constants';
+import { createScopedRng, randomIntInclusive } from './codexNaming';
+import { MINIGAME, UNDOCK_GATE_TRIGGER_PERCENT } from './constants';
 import { roomPhaseOfId, traitsOf } from './phaseTraits';
 import { lookup, omitKey } from '@/lib/records';
 
@@ -125,6 +126,45 @@ export function handleStartOrAdvanceScan(
   const orbiting: GameState = { ...state, selectedBodyId: bodyId, gamePhase: 'ORBITING_BODY' };
   if (state.scannedBodyIds.includes(bodyId)) return orbiting;
   return beginForTrigger(env, orbiting, 'BODY_SCAN');
+}
+
+const UNDOCK_GATE_SALT = 1777;
+
+/**
+ * Whether undock attempt `nextAttempt` at the current port is gated by the undock run.
+ * Seeded by run seed, port and the attempt the gate itself will burn, so a failed
+ * retry re-rolls while the same save always replays the same sequence.
+ */
+export function isUndockGateTriggered(state: GameState, nextAttempt: number): boolean {
+  const roll = randomIntInclusive(
+    createScopedRng(
+      `${state.originalSeed}::SPACEPORT_UNDOCK::${state.currentLocationId}::${String(nextAttempt)}`,
+      UNDOCK_GATE_SALT
+    ),
+    1,
+    100
+  );
+  return roll <= UNDOCK_GATE_TRIGGER_PERCENT;
+}
+
+/**
+ * Leaving a spaceport for system orbit. About `UNDOCK_GATE_TRIGGER_PERCENT` of attempts
+ * (seeded, per attempt) first start the game answering `SPACEPORT_UNDOCK`: its win
+ * settles in the hub, its loss back in the port, so the transition only completes on a
+ * win (or the d100 assist it offers). A registry with no such game undocks straight away.
+ */
+export function handleUndockToOrbit(env: EngineEnv, state: GameState): GameState {
+  const hub: GameState = { ...state, gamePhase: 'STAR_SYSTEM_HUB' };
+  if (state.gamePhase !== 'SPACEPORT_WELCOME') return hub;
+  const binding = env.minigames.forTrigger(
+    'SPACEPORT_UNDOCK',
+    `${state.originalSeed}::SPACEPORT_UNDOCK::${state.currentLocationId}`
+  );
+  if (!binding) return hub;
+  const counter = `${binding.kind}::${state.currentLocationId}`;
+  const nextAttempt = (lookup(state.minigames.attempts, counter) ?? 0) + 1;
+  if (!isUndockGateTriggered(state, nextAttempt)) return hub;
+  return beginMinigame(env, state, binding.kind, state.currentLocationId);
 }
 
 /** Calling off a landing only means something while the lander is flying: the probe is lost. */

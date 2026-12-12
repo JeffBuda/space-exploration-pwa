@@ -57,6 +57,9 @@ export const TICK_CADENCE_MS = {
   TIMED: 250,
 } as const;
 
+/** Percent (1–100 roll) of undock attempts from a spaceport that are gated by the undock password run. */
+export const UNDOCK_GATE_TRIGGER_PERCENT = 50;
+
 /** Energy drained (clamped at 0) when pirates breach an empty cargo hold. */
 export const PIRATE_EMPTY_HOLD_ENERGY_PENALTY = 5;
 
