@@ -5,6 +5,7 @@ import { NewRunConfirm } from '@/components/game/NewRunConfirm';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { isControlEnabled } from '@/lib/featureFlags';
+import { DANGER_SECTION_CAPTION, SECTION_CAPTION } from './sectionCaption';
 
 export interface GameTabProps {
   onViewGuide?: () => void;
@@ -105,10 +106,7 @@ export function GameTab(props: GameTabProps) {
         </div>
       ) : null}
       <section aria-label="Save data" className="space-y-1.5">
-        <h3
-          data-ux-critical
-          className="px-1 text-label font-semibold tracking-wide text-muted-foreground uppercase"
-        >
+        <h3 data-ux-critical className={SECTION_CAPTION}>
           Save data
         </h3>
         <div className="flex flex-col gap-2 lg:items-end">
@@ -133,10 +131,7 @@ export function GameTab(props: GameTabProps) {
       </section>
       <div className="border-t border-border pt-2 lg:self-stretch" />
       <section aria-label="Danger zone" className="space-y-1.5">
-        <h3
-          data-ux-critical
-          className="px-1 text-label font-semibold tracking-wide text-destructive uppercase"
-        >
+        <h3 data-ux-critical className={DANGER_SECTION_CAPTION}>
           Danger zone
         </h3>
         <div className="flex flex-col gap-2 lg:items-end">

@@ -2,9 +2,10 @@ import { noop } from '@/lib/noop';
 import { NavTab } from './NavTab';
 import { CargoTab } from './CargoTab';
 import { ChatTab, type ChatTabProps } from './ChatTab';
-import { GameTab, type GameTabProps } from './GameTab';
+import type { GameTabProps } from './GameTab';
+import { LazyGameTab } from './LazyHudMenuPanels';
 import { LogTab } from './LogTab';
-import { DebugTab } from './DebugTab';
+import { LazyDebugTab } from './LazyHudMenuPanels';
 import type { MinigameDebugProps } from '@/lib/minigameDebug.types';
 import { AchievementsTab } from './AchievementsTab';
 import type { DrawerTabId } from '@/lib/featureFlags';
@@ -158,7 +159,7 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
 }
 
 function renderGamePanel(data: BottomDrawerTabData) {
-  return <GameTab {...(data.game ?? {})} showWipFeatures={data.showWipFeatures ?? false} />;
+  return <LazyGameTab {...(data.game ?? {})} showWipFeatures={data.showWipFeatures ?? false} />;
 }
 
 /** A practice run leaves the menu, so the game it starts is not hidden behind the Developer panel. */
@@ -178,7 +179,7 @@ function minigameDebugLeavingMenu(
 
 function renderDebugPanel(data: BottomDrawerTabData, onCollapse: () => void) {
   return (
-    <DebugTab
+    <LazyDebugTab
       showWipFeatures={data.showWipFeatures ?? false}
       onToggleShowWipFeatures={data.onToggleShowWipFeatures ?? noop}
       credits={data.credits ?? 0}

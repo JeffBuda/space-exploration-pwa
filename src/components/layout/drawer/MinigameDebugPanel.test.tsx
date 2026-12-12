@@ -104,12 +104,16 @@ describe('the export button of a game', () => {
     const fake: MinigameDebugGame = { ...lander(false), kind: 'SIGNAL_JAMMER', title: 'Fake Game' };
     setup([lander(false), fake]);
     await expand('Mining Probe Lander');
-    await expand('Fake Game');
-    expect(
-      screen.getByRole('button', { name: 'Export Minigame Fake Game logs' })
-    ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Export Minigame Mining Probe Lander logs' })
+    ).toBeInTheDocument();
+    // Accordion: opening another game closes the previous one.
+    await expand('Fake Game');
+    expect(
+      screen.queryByRole('button', { name: 'Export Minigame Mining Probe Lander logs' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Export Minigame Fake Game logs' })
     ).toBeInTheDocument();
   });
 });

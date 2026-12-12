@@ -4,6 +4,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { MenuRow } from '@/components/elements/MenuRow';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { MinigameExportButton } from './MinigameExportButton';
+import { SECTION_CAPTION } from './sectionCaption';
 import type {
   MinigameDebugGame,
   MinigameDebugParam,
@@ -121,25 +122,15 @@ export function MinigameDebugPanel({
   onReset,
   prepareExport,
 }: MinigameDebugProps) {
-  const [openKinds, setOpenKinds] = useState<ReadonlySet<string>>(new Set());
+  // Accordion: at most one game expanded at a time keeps the sheet short.
+  const [openKind, setOpenKind] = useState<string | null>(null);
   if (games.length === 0) return null;
   const toggle = (kind: string) => {
-    setOpenKinds((prev) => {
-      const next = new Set(prev);
-      if (next.has(kind)) {
-        next.delete(kind);
-      } else {
-        next.add(kind);
-      }
-      return next;
-    });
+    setOpenKind((prev) => (prev === kind ? null : kind));
   };
   return (
     <section aria-label="Minigame tuning" className="space-y-1.5">
-      <h3
-        data-ux-critical
-        className="px-1 text-label font-semibold tracking-wide text-muted-foreground uppercase"
-      >
+      <h3 data-ux-critical className={SECTION_CAPTION}>
         Minigames
       </h3>
       <div className="space-y-2">
@@ -147,7 +138,7 @@ export function MinigameDebugPanel({
           <GameSection
             key={game.kind}
             game={game}
-            expanded={openKinds.has(game.kind)}
+            expanded={openKind === game.kind}
             onToggle={() => toggle(game.kind)}
             onSetParam={onSetParam}
             onStart={onStart}

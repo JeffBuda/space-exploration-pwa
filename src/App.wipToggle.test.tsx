@@ -57,7 +57,7 @@ describe('Show WIP Features toggle', () => {
   it('Developer menu: toggle starts off, flips on/off, never hides verified log controls', async () => {
     renderHub([LOG_ENTRY]);
     const sheet = await openHudMenuPanel('Developer');
-    const toggle = within(sheet).getByRole('switch', { name: 'Show WIP Features' });
+    const toggle = await within(sheet).findByRole('switch', { name: 'Show WIP Features' });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     expect(
       within(sheet).getByText('Default: Verified features only (in-memory session toggle)')
@@ -90,16 +90,17 @@ describe('Show WIP Features toggle', () => {
     for (const label of wipLabels) {
       expect(within(game).queryByText(label)).not.toBeInTheDocument();
     }
-    expect(within(game).getByText('Export Save')).toBeInTheDocument();
+    await within(game).findByText('Export Save');
     expect(within(game).getByText('Import Save')).toBeInTheDocument();
     expect(wipBadges()).toHaveLength(0);
 
     const flip = async () => {
       const dev = await switchHudMenuPanel('Developer');
-      await userEvent.click(within(dev).getByRole('switch', { name: 'Show WIP Features' }));
+      await userEvent.click(await within(dev).findByRole('switch', { name: 'Show WIP Features' }));
       return switchHudMenuPanel('Game');
     };
     const shown = await flip();
+    await within(shown).findByText('View Game Guide');
     for (const label of wipLabels) {
       expect(within(shown).getByText(label)).toBeInTheDocument();
     }

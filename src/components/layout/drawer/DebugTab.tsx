@@ -4,6 +4,7 @@ import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { isControlEnabled } from '@/lib/featureFlags';
 import type { MinigameDebugProps } from '@/lib/minigameDebug.types';
 import { MinigameDebugPanel } from './MinigameDebugPanel';
+import { SECTION_CAPTION } from './sectionCaption';
 
 export interface DebugTabProps {
   /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
@@ -24,8 +25,6 @@ export interface DebugTabProps {
   minigameDebug?: MinigameDebugProps;
 }
 
-const SECTION_CAPTION =
-  'px-1 text-label font-semibold tracking-wide text-muted-foreground uppercase';
 const GROUP_CARD = 'space-y-3 rounded-xl border border-border bg-muted/30 p-3';
 
 /** One labelled iOS-Settings-style group: caption heading above a bordered card. */

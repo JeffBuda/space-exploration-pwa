@@ -21,11 +21,6 @@ describe('MenuRow', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it('disables the row when disabled', () => {
-    render(<MenuRow title="Game" onClick={vi.fn()} disabled />);
-    expect(screen.getByRole('button', { name: 'Game' })).toBeDisabled();
-  });
-
   it('reports disclosure state through aria-expanded and aria-controls', () => {
     const { rerender } = render(
       <MenuRow

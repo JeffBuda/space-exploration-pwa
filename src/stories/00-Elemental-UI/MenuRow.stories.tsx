@@ -73,7 +73,7 @@ export const _02_LongContentStress: Story = {
         />
       </div>
       <div className="overflow-hidden rounded-xl border border-border bg-muted/30">
-        <MenuRow title="Game" onClick={() => {}} disabled />
+        <MenuRow title="Game" onClick={() => {}} />
       </div>
     </div>
   ),
