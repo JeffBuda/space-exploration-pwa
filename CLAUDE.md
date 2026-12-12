@@ -53,6 +53,19 @@ The elemental components are the design system's building blocks:
 - Use semantic CSS variables (`hsl(var(--primary))`, `var(--sat)`, etc.) and the Tailwind tokens defined in the `@theme` block of `src/index.css` — never hardcode colors or inject `<style>` tags.
 - When a new UI primitive is needed, add it to `src/components/elements/` (or `src/components/ui/` as its shadcn base) and write a Storybook story before using it in screens.
 
+### Visual UX and Layout Contract
+
+This app is a phone-first iOS-style PWA, not a scrolling web page. These rules are enforceable: `npm run guards` checks that this section stays present (`scripts/guards/visualContract.mjs`), and the browser geometry tests below are the gate for UI changes. The full testing program is `docs/testing-improvement-plan.md` (BT-1…BT-17, one BT per PR).
+
+- **Viewport-contained shell.** On supported phone layouts the app shell (`Screen`, `h-dvh` in `src/components/layout/Screen.tsx`) fits the available viewport, and the **document/body must not scroll** vertically or horizontally. The reference phone viewport is iPhone 14, 390×844 (`playwright.config.ts`).
+- **Fixed chrome + safe areas.** Top status/HUD chrome and bottom dock/drawer chrome stay in their designated positions and respect safe-area insets via `--sat`/`--sab`/`--sal`/`--sar` (`env(safe-area-inset-*, …)` in `src/index.css`). Content must never slide under that chrome or the screen edges.
+- **Internal scrolling is opt-in.** Only explicitly designated content regions may scroll internally — today the main column, drawer/docked panels, and chat feed (`min-h-0 flex-1 overflow-y-auto overscroll-contain`, e.g. `ScreenParts.tsx`, `BottomDrawer.tsx`). A new scroll region must be deliberate and shrinkable (`min-h-0`/`min-w-0`); accidental nested scrollbars are defects.
+- **No clipped, obscured, or off-screen "visible" UI.** Accidental clipping (including by an `overflow:hidden` ancestor), overlap, obscured controls, and off-screen CTAs are defects even when the element exists in the DOM. Important headings, labels, values, status/error messages, and CTAs must remain fully visible and readable.
+- **Tokens govern layout.** Spacing, padding, sizing, and touch targets come from the design tokens in `src/index.css` (`@theme`, `--type-*` floors, semantic variables) through the elemental components above — no hardcoded sizes/colors or ad-hoc one-off spacing.
+- **Stress cases are part of the design.** Long text, large numbers, multiline errors/status, empty and full states, and short-height/constrained viewports must be handled intentionally: wrap, shrink, or scroll inside a designated region. Truncate only deliberately, keeping the full value available via an accessible name or interaction where it matters.
+
+**For UI-changing work:** identify the affected stories/screens; add or update real-browser geometry assertions (the app layout audit in `tests/e2e/helpers/layoutAudit.ts` / `layout-audit.spec.ts`, and Storybook browser checks where they exist) covering the relevant edge cases above; use real Playwright locator actions and keyboard input (`getByRole(...).click()`, …) — not synthetic `dispatchEvent('click')` — for hit-testing-sensitive controls; and update any visual baseline only for an intentional, reviewed change (the repo currently has no pixel-snapshot tests — see Mandatory Pre-Completion Checklist). **Compiling, rendering, or passing RTL/jsdom tests alone does not establish visual correctness** — jsdom has no layout, so only a real browser can expose clipping, overlap, and scroll defects.
+
 ### Enforced Budgets (ESLint)
 
 - Components (`src/components/**`): ≤ 150 lines / complexity ≤ 10 / depth ≤ 4 per function (aim for ≤ 60 lines — see Small Single-Purpose Components).
