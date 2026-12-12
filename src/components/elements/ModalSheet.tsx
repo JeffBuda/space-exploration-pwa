@@ -61,7 +61,10 @@ function ModalHeader({
     >
       <div>
         {title ? (
-          <DialogTitle className="text-lg leading-none font-semibold tracking-tight">
+          <DialogTitle
+            data-ux-critical
+            className="text-lg leading-none font-semibold tracking-tight"
+          >
             {title}
           </DialogTitle>
         ) : null}

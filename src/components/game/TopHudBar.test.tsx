@@ -9,7 +9,10 @@ describe('TopHudBar', () => {
     const bar = screen.getByTestId('top-hud-bar');
     expect(bar).toHaveTextContent('Star System Hub');
     expect(screen.getByTestId('hud-credits')).toHaveTextContent('250 CR');
+    expect(screen.getByTestId('hud-credits')).toHaveAttribute('data-ux-critical');
     expect(screen.getByTestId('hud-energy')).toHaveTextContent('80 EN');
+    expect(screen.getByTestId('hud-energy')).toHaveAttribute('data-ux-critical');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('data-ux-critical');
   });
 
   it('formats credits and energy with locale thousands separators', () => {

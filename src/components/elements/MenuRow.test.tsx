@@ -47,8 +47,9 @@ describe('MenuRow', () => {
     );
   });
 
-  it('marks the title as UX-critical content for the layout audit', () => {
+  it('marks the title as UX-critical, intentionally truncated content', () => {
     render(<MenuRow title="Game" subtitle="Save data" onClick={vi.fn()} />);
     expect(screen.getByText('Game')).toHaveAttribute('data-ux-critical');
+    expect(screen.getByText('Game')).toHaveAttribute('data-ux-truncated');
   });
 });
