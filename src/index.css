@@ -174,20 +174,8 @@
     @apply border-border;
   }
 
-  /* The app never scrolls the page (internal regions do): a full-height root
-     with no page-level overflow/scroll chaining, and `--app-height` /
-     `--app-offset-top` (set from the live visual viewport) sizing and panning
-     the shell so it always covers exactly the displayed slice. */
-  html,
-  body,
-  #root {
-    height: 100%;
-  }
-
   body {
     @apply bg-background text-foreground;
-    overflow: hidden;
-    overscroll-behavior: none;
   }
 
   /* ── Scrollbar styling for scrollable lists (ScrollableList) ── */
@@ -208,6 +196,35 @@
   }
   .scrollbar-visible::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground));
+  }
+
+  /* Viewport diagnostics probes (useViewportDiagnostics): invisible, inert, zero width, so they
+     measure CSS viewport units and the fixed-box bottom without affecting layout or scroll. */
+  [data-viewport-probe] {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  [data-viewport-probe='dvh'] {
+    height: 100dvh;
+  }
+  [data-viewport-probe='svh'] {
+    height: 100svh;
+  }
+  [data-viewport-probe='lvh'] {
+    height: 100lvh;
+  }
+  [data-viewport-probe='fixedBottom'] {
+    top: auto;
+    bottom: 0;
+  }
+  [data-viewport-probe='safeArea'] {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
 

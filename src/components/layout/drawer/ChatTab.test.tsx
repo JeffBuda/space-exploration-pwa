@@ -191,7 +191,7 @@ describe('input bar', () => {
     expect(input).toHaveValue('');
   });
 
-  it('hides Send and Copy while the iOS keyboard is up; its Send key sends once and clears', async () => {
+  it('hides Send, Copy and the suggestion strip while the iOS keyboard is up; its Send key sends once and clears', async () => {
     document.documentElement.setAttribute('data-keyboard-open', 'true');
     try {
       const { onSend } = setup({ messages: PENDING });
@@ -199,6 +199,8 @@ describe('input bar', () => {
       // click, so the buttons are not offered at all in that state.
       expect(screen.queryByRole('button', { name: 'Send message' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Copy chat log' })).not.toBeInTheDocument();
+      // Typing on the keyboard replaces one-tap hints: a pending yes/no stays unoffered too.
+      expect(screen.queryByLabelText('Suggested commands')).not.toBeInTheDocument();
       const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
       await userEvent.type(input, 'status{Enter}');
       expect(onSend).toHaveBeenCalledTimes(1);

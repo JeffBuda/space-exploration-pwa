@@ -17,7 +17,8 @@ const UI_FILES = [
 ];
 
 /** UI timers that never touch game outcomes. Add a file here only with a reason. */
-const NON_GAME_TIMERS = ['src/components/layout/drawer/LogTab.tsx'];
+/** The "Copied!" confirmation of the Log tab's copy buttons: a label reset, not game time. */
+const NON_GAME_TIMERS = ['src/components/layout/drawer/CopyTextButton.tsx'];
 
 const blocks = [
   {

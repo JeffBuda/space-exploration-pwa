@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { KEYBOARD_OPEN_DATA_ATTR } from './useAppViewportHeight';
+import { KEYBOARD_OPEN_DATA_ATTR } from './useKeyboardTracker';
 import { useKeyboardOpen } from './useKeyboardOpen';
 
 const root = (): HTMLElement => document.documentElement;

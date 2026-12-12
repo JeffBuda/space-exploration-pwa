@@ -40,12 +40,12 @@ const EMPTY_CHAT: ChatTabProps = {
  * the keyboard's return key for what it does. Commands are lowercase, so autocapitalize /
  * autocorrect are off instead of turning "help" into "Help".
  *
- * The suggestion strip is the part of that dead space we *can* use: a single 44px row pinned
- * between the feed and this bar, merging visually with the accessory strip below the input.
- * It shows one-tap starters (`yes`/`no` while a proposal is pending) and, as the player
- * types, completions for the canonical command phrases. When nothing matches — a complete
- * command, or a free argument like a system name — it unmounts and the feed reclaims the row.
- * Chips swallow `mousedown` so tapping one never blurs the input or drops the keyboard.
+ * The suggestion strip is a single 44px row pinned between the feed and this bar. It shows
+ * one-tap starters (`yes`/`no` while a proposal is pending) and, as the player types,
+ * completions for the canonical command phrases. When nothing matches — a complete command,
+ * or a free argument like a system name — it unmounts and the feed reclaims the row. It is
+ * also unmounted while the keyboard is up: with a keyboard to type on, the row only costs the
+ * feed height. Chips swallow `mousedown` so tapping one never blurs the input.
  *
  * While the iOS keyboard is up the Send and Copy buttons are not rendered: iOS spends the
  * first tap while its keyboard is visible on focus/keyboard handling and never delivers
@@ -95,7 +95,7 @@ function ChatInputBar({
     if (open >= 0 && close > open) queuePlaceholderSelection(open, close + 1);
   };
   const keepFocus = (event: MouseEvent) => event.preventDefault();
-  const suggestions = copilotSuggestions(draft, { pending });
+  const suggestions = keyboardOpen ? [] : copilotSuggestions(draft, { pending });
   return (
     <div className="shrink-0">
       {suggestions.length > 0 ? (

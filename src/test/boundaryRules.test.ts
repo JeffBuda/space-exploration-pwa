@@ -194,7 +194,7 @@ describe('UI timer bans', () => {
     expect(ruleIds(code, 'src/components/lander/Probe.test.tsx')).toEqual([]);
     expect(ruleIds(code, 'src/hooks/useCentralizedTick.ts')).toEqual([]);
     expect(ruleIds(code, 'src/lib/frameSource.ts')).toEqual([]);
-    expect(ruleIds(code, 'src/components/layout/drawer/LogTab.tsx')).toEqual([]);
+    expect(ruleIds(code, 'src/components/layout/drawer/CopyTextButton.tsx')).toEqual([]);
   });
 });
 

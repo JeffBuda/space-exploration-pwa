@@ -1,0 +1,88 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as logStorage from '@/lib/logStorage';
+import { appendDebugLog, clearDebugLog, getDebugLog, type DebugLogEntry } from '@/lib/debugLog';
+import * as diagnostics from '@/hooks/useViewportDiagnostics';
+import { DebugLogPanel, DebugLogSection } from './DebugLogPanel';
+
+const at = new Date(2026, 11, 11, 9, 5, 7, 42).getTime();
+
+const ENTRIES: DebugLogEntry[] = [
+  { id: 1, timestampMs: at, label: 'focusin INPUT', text: 'vv 390x844' },
+  { id: 2, timestampMs: at + 120, label: 'vv.resize', text: 'vv 390x464' },
+];
+
+beforeEach(() => {
+  clearDebugLog();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('DebugLogPanel', () => {
+  it('lists lines newest first with millisecond times, labels and the line count', () => {
+    render(<DebugLogPanel entries={ENTRIES} onMark={vi.fn()} onClear={vi.fn()} />);
+    const rows = screen.getAllByTestId('debug-log-entry');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('09:05:07.162');
+    expect(within(rows[0]).getByText('vv.resize')).toBeInTheDocument();
+    expect(rows[1]).toHaveTextContent('focusin INPUT');
+    expect(screen.getByText('2 lines')).toBeInTheDocument();
+  });
+
+  it('says so when there are no lines, and disables copying', () => {
+    render(<DebugLogPanel entries={[]} onMark={vi.fn()} onClear={vi.fn()} />);
+    expect(screen.getByText('No debug lines yet')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy Debug Log' })).toBeDisabled();
+  });
+
+  it('copies the whole trace oldest first and confirms', async () => {
+    const copy = vi.spyOn(logStorage, 'copyTextSyncSafe').mockImplementation(() => undefined);
+    render(<DebugLogPanel entries={ENTRIES} onMark={vi.fn()} onClear={vi.fn()} />);
+    const button = screen.getByRole('button', { name: 'Copy Debug Log' });
+    await userEvent.click(button);
+    expect(copy).toHaveBeenCalledWith(
+      '09:05:07.042 [focusin INPUT] vv 390x844\n09:05:07.162 [vv.resize] vv 390x464'
+    );
+    expect(button).toHaveTextContent('Copied!');
+  });
+
+  it('hands Mark now and Clear to its callbacks', async () => {
+    const onMark = vi.fn();
+    const onClear = vi.fn();
+    render(<DebugLogPanel entries={ENTRIES} onMark={onMark} onClear={onClear} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Mark now' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(onMark).toHaveBeenCalledTimes(1);
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DebugLogSection', () => {
+  it('follows the live log as lines are appended', () => {
+    render(<DebugLogSection />);
+    expect(screen.getByText('No debug lines yet')).toBeInTheDocument();
+    act(() => {
+      appendDebugLog('tick', 'vv 390x844');
+    });
+    expect(screen.getByTestId('debug-log-entry')).toHaveTextContent('vv 390x844');
+  });
+
+  it('Mark now asks the viewport trace for a snapshot', async () => {
+    const mark = vi.spyOn(diagnostics, 'markViewportTrace').mockImplementation(() => undefined);
+    render(<DebugLogSection />);
+    await userEvent.click(screen.getByRole('button', { name: 'Mark now' }));
+    expect(mark).toHaveBeenCalledWith('mark');
+  });
+
+  it('Clear empties the log, then marks so the next trace starts with a snapshot', async () => {
+    const mark = vi.spyOn(diagnostics, 'markViewportTrace').mockImplementation(() => undefined);
+    appendDebugLog('tick', 'old');
+    render(<DebugLogSection />);
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(getDebugLog()).toEqual([]);
+    expect(mark).toHaveBeenCalledWith('cleared');
+  });
+});

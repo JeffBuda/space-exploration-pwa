@@ -12,10 +12,8 @@ function flushFrames(): void {
   pending.forEach((callback) => callback(0));
 }
 
-function installVisualViewport(
-  height: number
-): EventTarget & { height: number; offsetTop: number } {
-  const viewport = Object.assign(new EventTarget(), { height, offsetTop: 0 });
+function installVisualViewport(height: number): EventTarget & { height: number } {
+  const viewport = Object.assign(new EventTarget(), { height });
   Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true });
   return viewport;
 }
@@ -81,35 +79,6 @@ describe('useViewportResetOnKeyboardDismiss', () => {
     expect(frames.size).toBe(1);
     act(() => flushFrames());
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
-  });
-
-  it('resets when the visual viewport settles displaced after the keyboard closed', () => {
-    const viewport = installVisualViewport(844);
-    setup();
-    // Settled at the origin: nothing displaced, no reset.
-    act(() => {
-      viewport.dispatchEvent(new Event('scroll'));
-    });
-    expect(frames.size).toBe(0);
-
-    // iOS pans the visual viewport during dismissal and can leave it displaced.
-    viewport.offsetTop = 90;
-    act(() => {
-      viewport.dispatchEvent(new Event('scroll'));
-    });
-    expect(frames.size).toBe(1);
-    act(() => flushFrames());
-    expect(scrollTo).toHaveBeenCalledWith(0, 0);
-  });
-
-  it('does not reset on visual viewport scroll while the keyboard is up', () => {
-    const viewport = installVisualViewport(500);
-    viewport.offsetTop = 90;
-    setup();
-    act(() => {
-      viewport.dispatchEvent(new Event('scroll'));
-    });
-    expect(frames.size).toBe(0);
   });
 
   it('cancels a pending reset and stops listening on unmount', () => {

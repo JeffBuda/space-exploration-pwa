@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { KEYBOARD_OPEN_DATA_ATTR } from './useAppViewportHeight';
+import { KEYBOARD_OPEN_DATA_ATTR } from './useKeyboardTracker';
 
 function readKeyboardOpen(): boolean {
   // Screen also server-renders in tests (node env, no document).
@@ -8,7 +8,7 @@ function readKeyboardOpen(): boolean {
 }
 
 /**
- * Whether the soft keyboard is currently up, as tracked by `useAppViewportHeight`
+ * Whether the soft keyboard is currently up, as tracked by `useKeyboardTracker`
  * (mounted by `App`) from the visual viewport: it shrank well below the full
  * height while a text field is focused. Layouts use this to hide their chrome
  * (HUD, drawer header/tab bar, comms toggle) and give the text output the space.
