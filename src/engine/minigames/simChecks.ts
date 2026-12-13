@@ -18,6 +18,7 @@ export type ViolationCode =
   | 'impure-step'
   | 'nondeterministic'
   | 'non-terminating'
+  | 'idle-win'
   | 'terminal-not-absorbing'
   | 'prefix-mismatch'
   | 'codec-round-trip'
@@ -31,7 +32,11 @@ export interface Violation {
 }
 
 export interface CheckOptions {
-  /** Whether the oracle must end the run as a win (a corner of the parameter range may not). */
+  /**
+   * Whether the oracle must end the run as a win (a corner of the parameter range may not).
+   * Also gates the idle-must-lose check: a real config may never be won by doing nothing,
+   * while a tuned corner that forgives, say, a fast unpowered descent may.
+   */
   readonly expectWin: boolean;
 }
 
@@ -133,12 +138,17 @@ function purityViolations<C, S extends SimState, I>(
 
 function terminationViolations<C, S extends SimState, I>(
   sim: MinigameSim<C, S, I>,
-  config: C
+  config: C,
+  expectWin: boolean
 ): readonly Violation[] {
   const idle = run(sim, config, []);
-  return sim.isTerminal(idle[idle.length - 1])
-    ? []
-    : [violation('non-terminating', `no terminal mode in ${String(sim.maxSteps)} steps`)];
+  const last = idle[idle.length - 1];
+  if (!sim.isTerminal(last))
+    return [violation('non-terminating', `no terminal mode in ${String(sim.maxSteps)} steps`)];
+  // Playing has no mid-game exit, so doing nothing must still end the run — losing.
+  return expectWin && sim.isWin(last)
+    ? [violation('idle-win', 'an idle run won without input')]
+    : [];
 }
 
 function absorbingViolations<C, S extends SimState, I>(
@@ -224,7 +234,7 @@ export function checkSim<C, S extends SimState, I>(
     ...(same(states, run(sim, config, events))
       ? []
       : [violation('nondeterministic', 'two runs of one log differ')]),
-    ...terminationViolations(sim, config),
+    ...terminationViolations(sim, config, expectWin),
     ...absorbingViolations(sim, config, last),
     ...prefixViolations(sim, config, states, events),
     ...codecViolations(sim, plan),

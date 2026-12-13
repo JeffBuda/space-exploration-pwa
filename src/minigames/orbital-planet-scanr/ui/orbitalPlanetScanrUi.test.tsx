@@ -26,6 +26,7 @@ describe('Orbital Planet Scanr on the host', () => {
     play(1);
     expect(screen.getByRole('img', { name: /planet with .* 0 percent clear/ })).toBeInTheDocument();
     expect(screen.getByText(/^Scans 0 of 18$/)).toBeInTheDocument();
+    expect(screen.getByText(/^\d+\.\d s left$/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Scan' })).toBeEnabled();
   });
 
