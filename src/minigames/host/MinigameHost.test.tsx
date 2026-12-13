@@ -45,6 +45,7 @@ function ToyScreen({ config, state }: MinigameViewProps<ToyConfig, ToyState, nul
 const toyView: MinigameView<ToyConfig, ToyState, number, null> = {
   sim: toySim,
   instructions: { title: 'Toy', body: ['Play the toy.'] },
+  summarizeResult: () => [],
   configFor: (key, params, course) => ({
     key,
     stop: params.stop ?? 3,

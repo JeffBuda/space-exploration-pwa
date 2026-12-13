@@ -2,7 +2,14 @@
 
 Status: **report only**. This document is the review and the sequenced set of change
 tickets. No game code changes in the ticket that produced it; each ticket below is
-executed as its own PR. The `new-minigame` skill (`.claude/skills/new-minigame/SKILL.md`,
+executed as its own PR.
+
+Progress: T1–T7 merged (#247–#255). T8 (contract, e2e journey, docs lock-in) is
+implemented on `shell/minigame-standardization-t8`: `summarizeResult` is a required
+`MinigameView` member, `registry.standard.test.tsx` asserts the three-stage standard
+per game, the e2e registry spec walks the Flip journey for every game plus one Play
+journey per archetype at phone and desktop widths, and the scaffold emits a compliant
+instruction descriptor and `summarizeResult`. The `new-minigame` skill (`.claude/skills/new-minigame/SKILL.md`,
 mirrored at `.agents/skills/new-minigame/SKILL.md`) has been updated to describe the
 target pattern as the standard new games must follow.
 
