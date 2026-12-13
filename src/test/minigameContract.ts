@@ -12,7 +12,32 @@ const keyOf = (index: number, attempt = 1): string =>
 const CORNER_KEYS = 8;
 const KEYS = Array.from({ length: 60 }, (_, index) => keyOf(index));
 
+/** Modes no declared transition leaves: the modes a finished run can end in. */
+const terminalModesOf = (binding: MinigameBinding): ReadonlySet<string> => {
+  const froms = new Set(binding.transitions.map(({ from }) => from));
+  return new Set(binding.transitions.map(({ to }) => to).filter((mode) => !froms.has(mode)));
+};
+
+/**
+ * With no mid-game exit, doing nothing must still end the run: in a terminal mode at or
+ * before the countdown the log is played to (`maxSteps`). At the game's real params it must
+ * also lose; a tuned corner may forgive an unpowered run, so corners assert termination only.
+ */
+function expectIdleEnds(
+  binding: MinigameBinding,
+  terminalModes: ReadonlySet<string>,
+  key: string,
+  mustLose: boolean,
+  setup?: Parameters<MinigameBinding['judge']>[2]
+): void {
+  const verdict = binding.judge(key, { steps: binding.maxSteps, events: [] }, setup);
+  if (mustLose) expect(verdict.won, key).toBe(false);
+  expect(terminalModes.has(verdict.finalMode), `${key} ended in ${verdict.finalMode}`).toBe(true);
+  expect(verdict.steps, key).toBeLessThanOrEqual(binding.maxSteps);
+}
+
 export function describeMinigameContract(binding: MinigameBinding): void {
+  const terminalModes = terminalModesOf(binding);
   describe(`minigame contract: ${binding.kind}`, () => {
     it('the oracle always wins, so the bot can play it', () => {
       for (const key of KEYS) expect(binding.judge(key, binding.solve(key)).won, key).toBe(true);
@@ -45,6 +70,10 @@ export function describeMinigameContract(binding: MinigameBinding): void {
       for (const key of KEYS) expect(binding.judge(key, { steps: 0, events: [] }).won).toBe(false);
     });
 
+    it('an idle run ends losing inside the countdown', () => {
+      for (const key of KEYS) expectIdleEnds(binding, terminalModes, key, true);
+    });
+
     it('is total on junk: never throws, never wins without playing', () => {
       fc.assert(
         fc.property(fc.anything(), fc.nat(50), (junk, index) => {
@@ -65,8 +94,10 @@ export function describeMinigameContract(binding: MinigameBinding): void {
       );
       for (const { id, value } of corners) {
         for (const key of keys) {
-          const found = binding.check(key, { params: { [id]: value } }, { expectWin: false });
+          const setup = { params: { [id]: value } };
+          const found = binding.check(key, setup, { expectWin: false });
           expect(found, `${id}=${String(value)} ${key}`).toEqual([]);
+          expectIdleEnds(binding, terminalModes, key, false, setup);
         }
       }
     });

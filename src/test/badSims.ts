@@ -88,6 +88,12 @@ export const BAD_SIMS: Readonly<Record<string, BadSim>> = {
     false
   ),
   'never terminates': bad({ isTerminal: () => false }, ['non-terminating', 'oracle-loses']),
+  'wins by doing nothing': bad(
+    {
+      step: (_c, state, input) => (state.mode === 'RUN' ? advance(state, input, 1) : state),
+    },
+    ['idle-win']
+  ),
   'keeps stepping a finished run': bad(
     {
       step: (_c, state, input) =>
