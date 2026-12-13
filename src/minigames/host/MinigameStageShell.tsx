@@ -2,7 +2,7 @@ import { Suspense, useState, type ReactNode } from 'react';
 import { Dices } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import type { AssistRoll, PendingMinigameResult } from '@/engine/minigames/minigame.types';
-import { FaultBoundary } from './FaultBoundary';
+import { FaultBoundary } from '@/components/ui/FaultBoundary';
 import { GameFault } from './GameFault';
 import { LoadingGame } from './LoadingGame';
 import { MinigameInstructions } from './MinigameInstructions';

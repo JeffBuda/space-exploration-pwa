@@ -89,6 +89,7 @@ test.describe('Action dock layout (iOS portrait 390x844)', () => {
       // Instructions stage: Play is the docked primary CTA.
       cta: 'Play',
     },
+    // The un-migrated Jammer case returns with T5: its Playing stage is chromeless, no dock.
   ];
 
   for (const { name, state, cta } of cases) {

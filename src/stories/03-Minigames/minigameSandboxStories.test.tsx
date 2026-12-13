@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MINIGAME_DEFS } from '@/minigames';
 import { sandboxStories } from './minigameSandboxStories';
@@ -68,7 +68,11 @@ describe('SandboxHarness', () => {
         options={{}}
       />
     );
-    expect(await screen.findAllByText(/Red: [\d.]+ Hz/, {}, SLOW)).toHaveLength(2);
+    // Both harnesses load the game's chunk independently; wait for the second
+    // rather than asserting on whichever rendered first.
+    await waitFor(() => {
+      expect(screen.getAllByText(/Red: [\d.]+ Hz/)).toHaveLength(2);
+    }, SLOW);
   });
 
   it('falls back to the default seed when the seed arg is not text', async () => {

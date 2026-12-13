@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useKeyboardTracker } from '@/hooks/useKeyboardTracker';
 import { useViewportDiagnostics } from '@/hooks/useViewportDiagnostics';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
@@ -24,11 +24,15 @@ import { renderInstallGate, renderStarTravel, renderShellScreen } from '@/app/re
 import { renderWelcomeBackPanel } from '@/app/renderWelcomeBack';
 import { renderDiscoveryReveal } from '@/app/renderDiscoveryReveal';
 import { useContractsShell } from '@/app/useContractsShell';
+import { scheduleDemoChunkPreload } from '@/app/preloadDemoChunks';
 
 // ── Root shell router ────────────────────────────────────────────────────────
 
 export const App = () => {
   useKeyboardTracker();
+  // Warm the Developer menu and minigame chunks at idle so a fresh device can
+  // demo a minigame straight from the intro without waiting on fetches.
+  useEffect(() => scheduleDemoChunkPreload(), []);
   useViewportDiagnostics();
   const {
     state,
@@ -197,7 +201,7 @@ export const App = () => {
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check -- exhaustive over GamePhase union
   switch (state.gamePhase) {
     case 'INSTALL_GATE':
-      content = renderInstallGate(dispatch, helpBar, drawer.chat);
+      content = renderInstallGate(state, dispatch, helpBar, drawer.chat);
       break;
     case 'IN_TRANSIT':
       content = renderStarTravel(
