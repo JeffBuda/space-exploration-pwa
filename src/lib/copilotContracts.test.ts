@@ -12,6 +12,7 @@ import { getElementBySymbol } from '@/lib/game';
 import { lookup } from '@/lib/records';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { displayedContractIds } from './copilotContractPlanner';
+import { resolveContractSelector } from './copilotContractSelector';
 import { planCopilotCommand } from './copilotPlanner';
 import { parseCopilotCommand, type ParsedCopilotProposal } from './shipCopilotParser';
 import { EMPTY_COPILOT_SESSION, submitCopilotInput, type CopilotSession } from './copilotSession';
@@ -512,5 +513,15 @@ describe('questions, negation and conditionals never mutate', () => {
     const plan = planCopilotCommand(proposal.command, state);
     expect(plan.actions).toEqual([]);
     expect(plan.blocked).toBeNull();
+  });
+});
+
+describe('spoken contract index (US-CP-01)', () => {
+  it('reads "contract two" as the second listing', () => {
+    const state = portState();
+    const board = boardOf(state);
+    expect(board.length).toBeGreaterThanOrEqual(2);
+    const result = resolveContractSelector(['contract', 'two'], board, board, state);
+    expect(result).toMatchObject({ status: 'match', contract: board[1] });
   });
 });

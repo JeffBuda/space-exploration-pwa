@@ -108,3 +108,40 @@ describe('matchTarget', () => {
     });
   });
 });
+
+describe('spoken-number queries (US-CP-01)', () => {
+  const BODIES: MatchCandidate<string>[] = [
+    { value: 'hawking:p1', keys: ['hawking:p1', 'Hawking c'] },
+    { value: 'hawking:p1:m0', keys: ['hawking:p1:m0', 'Hawking c-1'] },
+  ];
+
+  it.each(['hawking c one', 'Hawking C – one', 'hawking c-1', 'hawking c 1', 'hawking c first'])(
+    'reads "%s" as the moon Hawking c-1',
+    (query) => {
+      expect(matchTarget(query, BODIES)).toMatchObject({
+        status: 'match',
+        value: 'hawking:p1:m0',
+        via: 'exact',
+      });
+    }
+  );
+
+  it('reads a spoken contract index as its digit', () => {
+    const contracts: MatchCandidate<string>[] = [{ value: 'c2', keys: ['contract-2'] }];
+    expect(matchTarget('contract two', contracts)).toMatchObject({
+      status: 'match',
+      value: 'c2',
+    });
+  });
+
+  it('never guesses when a spoken designator ties between bodies', () => {
+    const tied: MatchCandidate<string>[] = [
+      { value: 'a', keys: ['Hawking c-1'] },
+      { value: 'b', keys: ['Hawking C1'] },
+    ];
+    expect(matchTarget('hawking c one', tied)).toMatchObject({
+      status: 'ambiguous',
+      values: ['a', 'b'],
+    });
+  });
+});

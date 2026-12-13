@@ -180,6 +180,24 @@ describe('polite requests and embedded questions', () => {
   });
 });
 
+describe('dictation punctuation (US-CP-01)', () => {
+  it.each([
+    ['orbit, Hawking C – one', 'orbit hawking c-one'],
+    ['scan hawking c—one', 'scan hawking c-one'],
+    ['orbit, hawking c - 1', 'orbit hawking c-1'],
+    ['mine, iron', 'mine iron'],
+  ])('"%s" normalizes to "%s"', (input, expected) => {
+    expect(normalize(input).normalized).toBe(expected);
+  });
+
+  it('keeps a dictated command a command', () => {
+    expect(normalize('orbit, Hawking C – one')).toMatchObject({
+      speechAct: 'COMMAND',
+      negated: false,
+    });
+  });
+});
+
 describe('questionSubject', () => {
   it.each([
     ['can i mine iron', 'mine iron'],
