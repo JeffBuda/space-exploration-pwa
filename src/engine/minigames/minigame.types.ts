@@ -125,6 +125,23 @@ export interface MinigameResult {
   readonly practice?: true;
 }
 
+/**
+ * A finished run held for the player's acknowledgement. Carries the verdict and everything
+ * the binding's ending needs to apply later, exactly once. Plain JSON only, so a held result
+ * survives a save: `outcome.finalState` is the played sim's final state, checked by the binding.
+ */
+export interface PendingMinigameResult {
+  readonly result: MinigameResult;
+  readonly outcome: {
+    readonly key?: string;
+    readonly setup?: RunSetup;
+    readonly finalState?: unknown;
+    readonly assisted?: boolean;
+  };
+  /** Present on a practice run: acknowledging returns to this origin and applies nothing. */
+  readonly practice?: PracticeRun;
+}
+
 /** Everything the engine keeps about minigames; the sims themselves live only in the UI and replay. */
 export interface MinigamesState {
   /** Attempts per `kind::lane`; bounded by the number of lanes. */
@@ -134,4 +151,10 @@ export interface MinigamesState {
   readonly lastAssist: AssistRoll | null;
   /** How the latest minigame ended; cleared when the next one starts. Absent in older saves. */
   readonly lastResult?: MinigameResult | null;
+  /**
+   * The finished run waiting for acknowledgement; no outcome has been applied yet. The active
+   * run is retained while held, so the phase traits and screen identity stay. Absent in older
+   * saves (= null): a save from before this field existed holds no result.
+   */
+  readonly pendingResult?: PendingMinigameResult | null;
 }

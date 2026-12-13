@@ -5,6 +5,7 @@
  * keep the document itself overflow-free at a short phone height (BT-2/BT-10).
  */
 import { test, expect } from '@playwright/test';
+import { acknowledgeHeldResult } from './helpers/acknowledgeResult';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { PHASE_SCENARIOS } from './helpers/phaseScenarios';
 import { expectCleanLayout } from './helpers/layoutAudit';
@@ -46,6 +47,7 @@ test('the Cargo Snag tile launches the game with a real tap and settling returns
   await tile.click();
   await expect(page.getByRole('button', { name: 'Hidden bay 01', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Roll d100 instead/ }).click();
+  await acknowledgeHeldResult(page);
   await expect(page.getByRole('heading', { name: /Spaceport$/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Play Cargo Snag/ })).toBeVisible();
 });

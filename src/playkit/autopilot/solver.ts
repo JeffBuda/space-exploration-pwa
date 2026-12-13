@@ -245,12 +245,24 @@ function submitOracleLog(
   return decide({ type: 'MINIGAME_SUBMIT', payload: { log } }, reason);
 }
 
-/** A minigame screen: play the active run with its oracle. */
+/**
+ * A minigame screen: play the active run with its oracle. A held result is acknowledged
+ * only after this solver has read it — the headless equivalent of pressing OK — so the
+ * bot never parks forever on a pending result; no other path acknowledges for the player.
+ */
 function decideMinigame(
   state: GameState,
   _memory: AutopilotMemory,
   oracles: MinigameOracles
 ): Decision {
+  const pending = state.minigames.pendingResult;
+  if (pending) {
+    const verdict = pending.result.won ? 'won' : 'lost';
+    return decide(
+      { type: 'MINIGAME_ACKNOWLEDGE_RESULT' },
+      `read the held ${pending.result.kind} result (${verdict}, ${pending.result.finalMode}): acknowledge it`
+    );
+  }
   const noRun = decide({ type: 'MINIGAME_ABORT' }, 'no minigame is active: yield');
   return submitOracleLog(state, oracles, noRun, 'play the minigame with its oracle');
 }

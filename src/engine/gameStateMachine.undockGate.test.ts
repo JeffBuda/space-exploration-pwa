@@ -40,6 +40,9 @@ function findUsed(want: { triggered: boolean; assist?: boolean }): number {
 const undock = (state: GameState): GameState =>
   gameReducer(deepFreeze(state), { type: 'UNDOCK_TO_ORBIT' });
 
+const ack = (state: GameState): GameState =>
+  gameReducer(state, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
+
 describe('undock password gate', () => {
   it('triggers on about half of attempts, deterministically', () => {
     const attempts = Array.from({ length: 200 }, (_, i) => i + 1);
@@ -74,7 +77,7 @@ describe('undock password gate', () => {
     const active = gated.minigames.active;
     if (!active) throw new Error('expected an active password run');
     const log = BINDING.solve(active.key, active);
-    const won = gameReducer(deepFreeze(gated), { type: 'MINIGAME_SUBMIT', payload: { log } });
+    const won = ack(gameReducer(deepFreeze(gated), { type: 'MINIGAME_SUBMIT', payload: { log } }));
     expect(won.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(won.minigames.active).toBeNull();
     expect(won.minigames.lastResult?.won).toBe(true);
@@ -82,10 +85,12 @@ describe('undock password gate', () => {
 
   it('a played loss (idle log expires) blocks the undock and returns to the port', () => {
     const gated = undock(docked(findUsed({ triggered: true })));
-    const lost = gameReducer(deepFreeze(gated), {
-      type: 'MINIGAME_SUBMIT',
-      payload: { log: { steps: BINDING.maxSteps, events: [] } },
-    });
+    const lost = ack(
+      gameReducer(deepFreeze(gated), {
+        type: 'MINIGAME_SUBMIT',
+        payload: { log: { steps: BINDING.maxSteps, events: [] } },
+      })
+    );
     expect(lost.gamePhase).toBe('SPACEPORT_WELCOME');
     expect(lost.minigames.active).toBeNull();
     expect(lost.minigames.lastResult?.won).toBe(false);
@@ -97,26 +102,26 @@ describe('undock password gate', () => {
 
   it('a winning d100 assist completes the undock; a losing one stays docked', () => {
     const assistWins = undock(docked(findUsed({ triggered: true, assist: true })));
-    const won = gameReducer(deepFreeze(assistWins), { type: 'MINIGAME_ASSIST' });
+    const won = ack(gameReducer(deepFreeze(assistWins), { type: 'MINIGAME_ASSIST' }));
     expect(won.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(won.minigames.lastAssist?.succeeded).toBe(true);
 
     const assistLoses = undock(docked(findUsed({ triggered: true, assist: false })));
-    const lost = gameReducer(deepFreeze(assistLoses), { type: 'MINIGAME_ASSIST' });
+    const lost = ack(gameReducer(deepFreeze(assistLoses), { type: 'MINIGAME_ASSIST' }));
     expect(lost.gamePhase).toBe('SPACEPORT_WELCOME');
     expect(lost.minigames.lastAssist?.succeeded).toBe(false);
   });
 
   it('aborting the run also leaves the ship docked', () => {
     const gated = undock(docked(findUsed({ triggered: true })));
-    const aborted = gameReducer(deepFreeze(gated), { type: 'MINIGAME_ABORT' });
+    const aborted = ack(gameReducer(deepFreeze(gated), { type: 'MINIGAME_ABORT' }));
     expect(aborted.gamePhase).toBe('SPACEPORT_WELCOME');
   });
 
   it('a failed retry burns the attempt, so the next undock re-rolls as a new attempt', () => {
     const used = findUsed({ triggered: true });
     const gated = undock(docked(used));
-    const back = gameReducer(deepFreeze(gated), { type: 'MINIGAME_ABORT' });
+    const back = ack(gameReducer(deepFreeze(gated), { type: 'MINIGAME_ABORT' }));
     expect(back.minigames.attempts).toEqual({ [COUNTER]: used + 1 });
     const retry = undock(back);
     const expectGate = isUndockGateTriggered(back, used + 2);

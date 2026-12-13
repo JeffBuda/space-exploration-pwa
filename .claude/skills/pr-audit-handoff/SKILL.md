@@ -95,13 +95,7 @@ Run the repository's verification commands sequentially and fix any failures bef
 
    Locally it also passes without `CI=1` (4 workers, ~2.5 min); the per-test budget is 300s so CPU contention no longer causes false timeouts.
 
-10. **Mutation testing (engine changes only, non-blocking):** report the score; do not lower `stryker.config.mjs` thresholds.
-
-```bash
-npm run test:mutation -- --mutate "src/engine/<changed-file>.ts"   # ~2 min for a small file, 15-20+ min for widely-imported ones
-```
-
-Run it only on the changed engine files, one `--mutate` value per run or a comma-separated list. Never run the full suite locally (~3.1k mutants, hours): CI does it weekly. For the PR itself CI also runs this scoped job (`mutation.yml`, advisory, never a required check), so a local run is only needed to put the score in the bundle before the PR exists. See `docs/mutation-testing.md`.
+10. **Mutation testing: CI-only, never local.** Do not run `npm run test:mutation` during PR development, not even scoped to changed engine files — it is expensive (~3.1k mutants full-suite) and runs only in CI to save local compute: `mutation.yml` on PRs (changed engine files, advisory, never a required check) and `mutation-weekly.yml` (full run). In the bundle, report `test:mutation` as CI-only instead of a local score. See `docs/mutation-testing.md`.
 
 11. **Minigame changes only (anything under `src/minigames/` or `src/engine/minigames/`):** run the fast loop, which covers lint, layering and the minigame tests in about a minute:
 
@@ -171,7 +165,7 @@ Format the final response as:
 - `npm run build` / `check:bundle` / `build-storybook`: PASS / FAIL
 - `test:e2e`: PASS / FAIL / skipped (no UI changes)
 - `test:e2e:storybook` (`CI=1`): PASS / FAIL / skipped (no component/story/CSS changes)
-- `test:mutation` (scoped to changed engine files): mutation score N% / skipped (no engine changes)
+- `test:mutation`: CI-only (advisory workflows); never run locally during PR development
 - **Anti-Slop Audit:** CLEAN — 0 forbidden mechanics/frameworks, 0 storage/timer violations, 0 engine boundary leaks
 
 ### 2. Changed & Created Files

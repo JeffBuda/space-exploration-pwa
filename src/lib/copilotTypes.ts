@@ -75,7 +75,8 @@ export type FlightCommand =
         | 'undock'
         | 'back'
         | 'continue'
-        | 'roll';
+        | 'roll'
+        | 'acknowledge_result';
     }
   | { readonly kind: 'orbit'; readonly bodyId: string }
   | { readonly kind: 'wait'; readonly seconds?: number }

@@ -5,7 +5,9 @@ excluded) and re-runs the Vitest suite against every mutant. The score is
 `(killed + timeout) / (killed + timeout + survived + no-coverage)`. It is **advisory**: thresholds
 in `stryker.config.mjs` are `high 80 / low 65 / break null`, so a score never fails anything.
 `stryker.config.mjs` is the single source of truth for what gets mutated; CI scripts read its
-`mutate` patterns instead of repeating them.
+`mutate` patterns instead of repeating them. Mutation runs are CI-only during PR development:
+agents must not run `test:mutation` locally for a PR (in the audit bundle, report it as CI-only);
+the scoped local runs below are for deliberate manual investigation only.
 
 ## Local, scoped runs
 

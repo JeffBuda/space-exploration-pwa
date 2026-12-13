@@ -8,6 +8,9 @@ import { jammerConfigFor } from '@/minigames/signal-jammer/config';
 import { deepFreeze } from '@/test/deepFreeze';
 import { gameReducer } from '@/game/gameReducer';
 
+const ack = (state: GameState): GameState =>
+  gameReducer(state, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
+
 const hop = (from: string, to: string) => ({
   fromNodeId: from,
   toNodeId: to,
@@ -50,7 +53,7 @@ describe('minigame session', () => {
       const state = active
         ? { ...live, minigames: { ...live.minigames, active: { ...active, params } } }
         : live;
-      return gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log: nearMiss } });
+      return ack(gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log: nearMiss } }));
     };
     expect(submit({ tolerancePercent: 50 }).gamePhase).toBe('IN_TRANSIT');
     expect(submit({ tolerancePercent: 1 }).gamePhase).toBe('PIRATE_LOSS');
@@ -59,7 +62,7 @@ describe('minigame session', () => {
 
   it('a retry of the same lane is a new attempt with a new key and carrier', () => {
     const first = ambushed('s1');
-    const lost = gameReducer(first, { type: 'PIRATE_BREACH' });
+    const lost = ack(gameReducer(first, { type: 'PIRATE_BREACH' }));
     const again = gameReducer(
       { ...lost, gamePhase: 'IN_TRANSIT', ambushTriggeredThisLeg: false },
       { type: 'TRIGGER_PIRATE_AMBUSH' }
@@ -85,16 +88,20 @@ describe('minigame session', () => {
     const state = ambushed('s2');
     const { active } = state.minigames;
     if (!active) throw new Error('no active run');
-    const won = gameReducer(state, {
+    const held = gameReducer(state, {
       type: 'MINIGAME_SUBMIT',
       payload: { log: MINIGAME_DEFS.SIGNAL_JAMMER.solve(active.key) },
     });
+    expect(held.gamePhase).toBe('MINIGAME');
+    const won = ack(held);
     expect(won.gamePhase).toBe('IN_TRANSIT');
     expect(won.minigames.active).toBeNull();
-    const forged = gameReducer(state, {
-      type: 'MINIGAME_SUBMIT',
-      payload: { log: { steps: 5, events: [{ step: 0, input: [10, 200] }] } },
-    });
+    const forged = ack(
+      gameReducer(state, {
+        type: 'MINIGAME_SUBMIT',
+        payload: { log: { steps: 5, events: [{ step: 0, input: [10, 200] }] } },
+      })
+    );
     expect(forged.gamePhase).toBe('PIRATE_LOSS');
   });
 
@@ -103,7 +110,7 @@ describe('minigame session', () => {
     const { active } = state.minigames;
     if (!active) throw new Error('no active run');
     const log = MINIGAME_DEFS.SIGNAL_JAMMER.solve(active.key);
-    const won = gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log } });
+    const won = ack(gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log } }));
     expect(gameReducer(won, { type: 'MINIGAME_SUBMIT', payload: { log } })).toBe(won);
     expect(gameReducer(won, { type: 'MINIGAME_ASSIST' })).toBe(won);
   });
@@ -113,19 +120,27 @@ describe('minigame session', () => {
     const { active } = state.minigames;
     if (!active) throw new Error('no active run');
     const roll = MINIGAME_DEFS.SIGNAL_JAMMER.assistRoll(active.key);
-    const after = gameReducer(state, { type: 'MINIGAME_ASSIST' });
+    const held = gameReducer(state, { type: 'MINIGAME_ASSIST' });
+    expect(held.gamePhase).toBe('MINIGAME');
+    expect(held.minigames.lastAssist).toEqual(roll);
+    const after = ack(held);
     expect(after.minigames.lastAssist).toEqual(roll);
     expect(after.gamePhase).toBe(roll.succeeded ? 'IN_TRANSIT' : 'PIRATE_LOSS');
   });
 
   it('entering the next minigame clears the previous assist roll', () => {
     const state = ambushed('s5');
-    const lost = gameReducer(
-      {
-        ...state,
-        minigames: { ...state.minigames, lastAssist: { roll: 3, threshold: 50, succeeded: false } },
-      },
-      { type: 'PIRATE_BREACH' }
+    const lost = ack(
+      gameReducer(
+        {
+          ...state,
+          minigames: {
+            ...state.minigames,
+            lastAssist: { roll: 3, threshold: 50, succeeded: false },
+          },
+        },
+        { type: 'PIRATE_BREACH' }
+      )
     );
     const again = gameReducer(
       { ...lost, gamePhase: 'IN_TRANSIT', ambushTriggeredThisLeg: false },

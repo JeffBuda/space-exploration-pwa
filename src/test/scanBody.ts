@@ -14,7 +14,8 @@ export function winScan(state: GameState, bodyId: string): GameState {
   const { active } = started.minigames;
   if (started.gamePhase !== 'MINIGAME' || active?.kind !== 'ORBITAL_PLANET_SCANR') return started;
   const log = MINIGAME_DEFS[active.kind].solve(active.key, active);
-  return gameReducer(started, { type: 'MINIGAME_SUBMIT', payload: { log } });
+  const held = gameReducer(started, { type: 'MINIGAME_SUBMIT', payload: { log } });
+  return gameReducer(held, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
 }
 
 /** Submit the oracle's winning scan for the active run; other states pass through. */
@@ -22,10 +23,12 @@ export function winActiveScan(state: GameState): GameState {
   const { active } = state.minigames;
   if (state.gamePhase !== 'MINIGAME' || active?.kind !== 'ORBITAL_PLANET_SCANR') return state;
   const log = MINIGAME_DEFS[active.kind].solve(active.key, active);
-  return gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log } });
+  const held = gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log } });
+  return gameReducer(held, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
 }
 
 /** Submit a scan that never sharpens the planet, so the run times out unscanned. */
 export function loseScan(state: GameState): GameState {
-  return gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log: IDLE_SCAN_LOG } });
+  const held = gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log: IDLE_SCAN_LOG } });
+  return gameReducer(held, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
 }

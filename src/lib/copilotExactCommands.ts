@@ -141,6 +141,14 @@ export const EXACT_COMMANDS: readonly ExactCommand[] = [
     readOnly: true,
     inputs: ['list', 'ls'],
   },
+  {
+    // The player's own acknowledgement of a held minigame result (their OK press, in words).
+    // Bare "ok"/"acknowledge" stay with the pirate-loss "continue" command, so they are not here.
+    id: 'acknowledge_result',
+    command: { kind: 'acknowledge_result' },
+    readOnly: false,
+    inputs: ['acknowledge result', 'apply result', 'accept result'],
+  },
 ];
 
 export const EXACT_REWRITES: readonly ExactRewrite[] = [

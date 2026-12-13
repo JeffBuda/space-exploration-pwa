@@ -15,6 +15,7 @@ export const INTENT_LEDGER: Record<GameAction['type'], LedgerEntry> = {
   TICK: 'internal',
   TRIGGER_PIRATE_AMBUSH: 'internal',
   MINIGAME_SUBMIT: 'internal',
+  MINIGAME_ACKNOWLEDGE_RESULT: 'internal',
   ADVANCE_MINING: 'internal',
   TOGGLE_SYSTEM_MENU: 'internal',
   TOGGLE_DEBUG_CONSOLE: 'internal',

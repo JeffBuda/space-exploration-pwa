@@ -28,6 +28,7 @@ const DIRECT_CHANGE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'orbit',
   'wait',
   'roll',
+  'acknowledge_result',
   'port',
   'market',
   'undock',

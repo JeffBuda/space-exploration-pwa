@@ -46,6 +46,11 @@ export function phaseLabel(state: GameState): string {
   return FEATURE_REGISTRY.screens[state.gamePhase].label;
 }
 
+/** A refusal naming the screen the ship is on instead of the one the command needs. */
+export function wrongScreen(state: GameState, needs: string): string {
+  return `${needs} You are on the ${phaseLabel(state)} screen.`;
+}
+
 /** A command that cannot run right now: `message` is the guidance shown instead. */
 export function blockedPlan(summary: string, message: string): CopilotPlan {
   return { summary, blocked: message, actions: [], effect: null, reply: { text: message } };

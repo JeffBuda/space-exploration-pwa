@@ -30,6 +30,10 @@ import { portQuote } from '@/test/portQuote';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
+/** Acknowledge a held minigame result, applying its outcome. */
+const ackResult = (state: GameState): GameState =>
+  gameReducer(state, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
+
 /** Deep-freeze a value so any reducer mutation throws in strict mode. */
 function deepFreeze<T>(value: T): T {
   Object.freeze(value);
@@ -577,11 +581,12 @@ describe('MINIGAME (Signal Jammer)', () => {
 
   it('MINIGAME_SUBMIT: a losing log keeps nothing; a winning log resumes IN_TRANSIT', () => {
     const state = encounter();
-    const lost = gameReducer(state, {
+    const held = gameReducer(state, {
       type: 'MINIGAME_SUBMIT',
       payload: { log: { steps: 0, events: [] } },
     });
-    expect(lost.gamePhase).toBe('PIRATE_LOSS');
+    expect(held.gamePhase).toBe('MINIGAME');
+    expect(ackResult(held).gamePhase).toBe('PIRATE_LOSS');
     expect(winAmbush(state).gamePhase).toBe('IN_TRANSIT');
   });
 
@@ -603,7 +608,9 @@ describe('MINIGAME (Signal Jammer)', () => {
 
   it('PIRATE_BREACH → PIRATE_LOSS', () => {
     const state = encounter();
-    expect(gameReducer(state, { type: 'PIRATE_BREACH' }).gamePhase).toBe('PIRATE_LOSS');
+    const held = gameReducer(state, { type: 'PIRATE_BREACH' });
+    expect(held.gamePhase).toBe('MINIGAME');
+    expect(ackResult(held).gamePhase).toBe('PIRATE_LOSS');
   });
 
   it('TICK never resolves the ambush: the minigame runs in the UI', () => {
@@ -627,12 +634,15 @@ describe('MINIGAME (Signal Jammer)', () => {
 
   it('a failed jam on an empty hold, then acknowledging, costs exactly 5 EN and resumes transit', () => {
     const state = deepFreeze(encounter({ currentEnergy: 50, cargo: {} }));
-    const lost = gameReducer(state, {
+    const held = gameReducer(state, {
       type: 'MINIGAME_SUBMIT',
       payload: { log: { steps: 600, events: [] } },
     });
+    expect(held.gamePhase).toBe('MINIGAME');
+    expect(held.currentEnergy).toBe(50);
+    const lost = ackResult(held);
     expect(lost.gamePhase).toBe('PIRATE_LOSS');
-    // The penalty applies on acknowledge only.
+    // The penalty applies on the pirate-loss acknowledgement only.
     expect(lost.currentEnergy).toBe(50);
 
     const resumed = gameReducer(lost, {
@@ -818,7 +828,9 @@ describe('APPROACH_LANDING entry', () => {
     const orbitingState = orbitingScanned();
     expect(gameReducer(orbitingState, { type: 'ABORT_LANDING' })).toBe(orbitingState);
     const flying = gameReducer(orbitingState, { type: 'APPROACH_LANDING' });
-    expect(gameReducer(flying, { type: 'ABORT_LANDING' }).gamePhase).toBe('ORBITING_BODY');
+    const held = gameReducer(flying, { type: 'ABORT_LANDING' });
+    expect(held.gamePhase).toBe('MINIGAME');
+    expect(ackResult(held).gamePhase).toBe('ORBITING_BODY');
   });
 });
 
@@ -1006,10 +1018,11 @@ describe('Slice 3 planetary flow variations', () => {
       selectedBodyId: 'earth',
       scannedBodyIds: ['earth'],
     });
-    const result = gameReducer(gameReducer(orbitingState, { type: 'APPROACH_LANDING' }), {
+    const held = gameReducer(gameReducer(orbitingState, { type: 'APPROACH_LANDING' }), {
       type: 'ABORT_LANDING',
     });
-    expect(result.gamePhase).toBe('ORBITING_BODY');
+    expect(held.gamePhase).toBe('MINIGAME');
+    expect(ackResult(held).gamePhase).toBe('ORBITING_BODY');
   });
 
   it('APPROACH_LANDING is rejected when body not scanned', () => {

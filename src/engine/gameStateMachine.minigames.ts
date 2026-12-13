@@ -12,6 +12,7 @@ import type {
   MinigameResult,
   MinigamesState,
   MinigameTrigger,
+  PendingMinigameResult,
 } from './minigames/minigame.types';
 import { resolveParams } from './minigames/params';
 import { createScopedRng, randomIntInclusive } from './codexNaming';
@@ -78,6 +79,7 @@ export function beginMinigame(
       },
       lastAssist: null,
       lastResult: null,
+      pendingResult: null,
     },
   };
 }
@@ -191,7 +193,15 @@ export function handleStartMinigame(
   return beginLiveMinigame(env, state, action.payload.kind);
 }
 
-function settle(
+/**
+ * Holds a finished run for acknowledgement: the phase and the active run stay exactly as
+ * they are, so the screen keeps its traits and identity, and nothing is applied yet — no
+ * `onWin`/`onLose`, no phase move, no `lastResult`. Design note: `active` is retained while
+ * held (rather than cleared) so `traitsOf` still describes the screen; the held value
+ * snapshots everything the finishing applied, and further finishing actions are inert
+ * while a result is held, so the outcome still applies exactly once.
+ */
+function parkResult(
   env: EngineEnv,
   state: GameState,
   kind: MinigameKind,
@@ -199,6 +209,7 @@ function settle(
   finalMode: string,
   played?: { readonly finalState?: unknown; readonly assisted?: boolean }
 ): GameState {
+  if (state.minigames.pendingResult) return state;
   const binding = env.minigames.get(kind);
   if (!binding) return state;
   const result: MinigameResult = {
@@ -214,26 +225,48 @@ function settle(
     finalState: played?.finalState,
     assisted: played?.assisted ?? false,
   };
-  const settled: GameState = {
-    ...state,
-    minigames: { ...state.minigames, active: null, lastResult: result },
-  };
   const practice = state.minigames.active?.practice;
-  if (practice) {
-    const back = roomPhaseOfId(practice.origin) ?? 'STAR_SYSTEM_HUB';
-    return {
-      ...settled,
-      gamePhase: back,
-      minigames: { ...settled.minigames, lastResult: { ...result, practice: true } },
-    };
-  }
-  return won ? binding.onWin(settled, outcome) : binding.onLose(settled, outcome);
+  const pending: PendingMinigameResult = {
+    result,
+    outcome,
+    ...(practice ? { practice } : {}),
+  };
+  return { ...state, minigames: { ...state.minigames, pendingResult: pending } };
 }
 
-/** The player gives up or the pirates win without a roll: the active minigame is lost. */
+/**
+ * Applies the held result exactly once: the binding's ending runs with the held outcome
+ * info, the ship moves to the destination phase, and `lastResult` is written now (not at
+ * submit). A practice run applies nothing and returns to its origin phase. Without a held
+ * result — including a second acknowledgement — the state is returned unchanged.
+ */
+export function handleMinigameAcknowledgeResult(env: EngineEnv, state: GameState): GameState {
+  const pending = state.minigames.pendingResult;
+  if (!pending) return state;
+  const { result, outcome, practice } = pending;
+  const binding = env.minigames.get(result.kind);
+  if (!binding && !practice) return state;
+  const settled: GameState = {
+    ...state,
+    minigames: {
+      ...state.minigames,
+      active: null,
+      pendingResult: null,
+      lastResult: practice ? { ...result, practice: true } : result,
+    },
+  };
+  if (practice) {
+    return { ...settled, gamePhase: roomPhaseOfId(practice.origin) ?? 'STAR_SYSTEM_HUB' };
+  }
+  if (!binding) return state;
+  return result.won ? binding.onWin(settled, outcome) : binding.onLose(settled, outcome);
+}
+
+/** The player gives up or the pirates win without a roll: the active minigame is lost (held, like every finish). */
 export function failActiveMinigame(env: EngineEnv, state: GameState): GameState {
+  if (state.minigames.pendingResult) return state;
   const kind = state.minigames.active?.kind;
-  return kind === undefined ? state : settle(env, state, kind, false, 'ABANDONED');
+  return kind === undefined ? state : parkResult(env, state, kind, false, 'ABANDONED');
 }
 
 /** Replays the submitted log; ignored unless a minigame of this phase is active. */
@@ -243,12 +276,12 @@ export function handleMinigameSubmit(
   action: GameAction
 ): GameState {
   const { active } = state.minigames;
-  if (action.type !== 'MINIGAME_SUBMIT' || !active) return state;
+  if (action.type !== 'MINIGAME_SUBMIT' || !active || state.minigames.pendingResult) return state;
   const binding = env.minigames.get(active.kind);
   if (state.gamePhase !== binding?.phase) return state;
   const verdict = judgeOf(binding, active, action.payload.log);
-  if (verdict === null) return settleByAssist(env, state, active, binding, 'FAULT');
-  return settle(env, state, active.kind, verdict.won, verdict.finalMode, {
+  if (verdict === null) return parkByAssist(env, state, active, binding, 'FAULT');
+  return parkResult(env, state, active.kind, verdict.won, verdict.finalMode, {
     finalState: verdict.won ? finalStateOf(binding, active, action.payload.log) : undefined,
   });
 }
@@ -271,8 +304,8 @@ function finalStateOf(binding: MinigameBinding, active: ActiveMinigame, log: unk
   }
 }
 
-/** Settles the run by its deterministic d100 roll: the player's alternative, and the fair way out when the game itself failed. */
-function settleByAssist(
+/** Holds the run by its deterministic d100 roll: the player's alternative, and the fair way out when the game itself failed. */
+function parkByAssist(
   env: EngineEnv,
   state: GameState,
   active: ActiveMinigame,
@@ -281,14 +314,14 @@ function settleByAssist(
 ): GameState {
   const roll = binding.assistRoll(active.key);
   const rolled: GameState = { ...state, minigames: { ...state.minigames, lastAssist: roll } };
-  return settle(env, rolled, active.kind, roll.succeeded, finalMode, { assisted: true });
+  return parkResult(env, rolled, active.kind, roll.succeeded, finalMode, { assisted: true });
 }
 
-/** Takes the deterministic d100 assist for the active minigame; the roll is kept for display. */
+/** Takes the deterministic d100 assist for the active minigame; the roll is kept for display while the result is held. */
 export function handleMinigameAssist(env: EngineEnv, state: GameState): GameState {
   const { active } = state.minigames;
-  if (!active) return state;
+  if (!active || state.minigames.pendingResult) return state;
   const binding = env.minigames.get(active.kind);
   if (state.gamePhase !== binding?.phase) return state;
-  return settleByAssist(env, state, active, binding, 'ASSIST');
+  return parkByAssist(env, state, active, binding, 'ASSIST');
 }
