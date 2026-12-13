@@ -25,6 +25,8 @@ const EMPTY_CHAT: ChatTabProps = {
   onCopyChatLog: noop,
   copyFallbackText: null,
   onDismissCopyFallback: noop,
+  draft: '',
+  onDraftChange: noop,
   onViewOnMap: noop,
 };
 
@@ -58,13 +60,23 @@ function ChatInputBar({
   onCopyChatLog,
   copyDisabled,
   pending,
+  controlledDraft,
+  onDraftChange,
 }: {
   onSend: (text: string) => void;
   onCopyChatLog: () => void;
   copyDisabled: boolean;
   pending: boolean;
+  /** Shell-owned draft (from `useCopilotSession`); absent in standalone stories/tests, which keep a local one. */
+  controlledDraft?: string;
+  onDraftChange?: (draft: string) => void;
 }) {
-  const [draft, setDraft] = useState('');
+  const [localDraft, setLocalDraft] = useState('');
+  const draft = controlledDraft ?? localDraft;
+  const setDraft = (next: string): void => {
+    if (onDraftChange) onDraftChange(next);
+    else setLocalDraft(next);
+  };
   const formRef = useRef<HTMLFormElement>(null);
   const keyboardOpen = useKeyboardOpen();
   const submitDraft = (): void => {
@@ -214,7 +226,9 @@ function CopyFallback({ text, onDismiss }: { text: string; onDismiss: () => void
 /**
  * ChatTab — the Ship StarBot: a scroll-isolated history of alternating bubbles and a
  * free-text bar pinned to the bottom. Presentational only: the session (history,
- * pending proposal) lives in the shell and is passed in.
+ * pending proposal, half-typed draft) lives in the shell and is passed in, so the
+ * draft survives the drawer unmounting for chromeless play. Standalone renders
+ * without a supplied draft keep a local one.
  */
 export function ChatTab(props: Partial<ChatTabProps> = {}) {
   const chat: ChatTabProps = { ...EMPTY_CHAT, ...props };
@@ -229,6 +243,8 @@ export function ChatTab(props: Partial<ChatTabProps> = {}) {
         onCopyChatLog={chat.onCopyChatLog}
         copyDisabled={chat.messages.length === 0}
         pending={chat.pendingMessageId !== null}
+        controlledDraft={props.draft}
+        onDraftChange={props.onDraftChange}
       />
     </div>
   );

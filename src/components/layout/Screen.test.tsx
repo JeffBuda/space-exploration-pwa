@@ -1,8 +1,39 @@
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Screen } from './Screen';
+import { noop } from '@/lib/noop';
+import { Screen, type ScreenChrome } from './Screen';
 import { ActionButton } from '@/components/elements/ActionButton';
+
+/** A shell-owned StarBot draft, as `App` wires it from `useCopilotSession` above `Screen`. */
+function ChatDraftScreen({ chrome }: { chrome?: ScreenChrome }) {
+  const [draft, setDraft] = useState('');
+  return (
+    <Screen
+      chrome={chrome}
+      drawerState="fullscreen"
+      activeTab="chat"
+      drawerData={{
+        chat: {
+          messages: [],
+          pendingMessageId: null,
+          onSend: noop,
+          onConfirm: noop,
+          onCancel: noop,
+          onCopyChatLog: noop,
+          copyFallbackText: null,
+          onDismissCopyFallback: noop,
+          draft,
+          onDraftChange: setDraft,
+          onViewOnMap: noop,
+        },
+      }}
+    >
+      <p>content</p>
+    </Screen>
+  );
+}
 
 describe('Screen shell', () => {
   it('titles the HUD from hudTitle and shows the location beside it', () => {
@@ -120,6 +151,20 @@ describe('Screen shell', () => {
     expect(screen.getByTestId('top-hud-bar')).toBeInTheDocument();
     expect(screen.getByTestId('bottom-drawer')).toBeInTheDocument();
     expect(screen.getByTestId('screen-action-dock')).toBeInTheDocument();
+  });
+
+  it('keeps a shell-owned StarBot draft across a chromeless round-trip (drawer unmounts)', async () => {
+    const { rerender } = render(<ChatDraftScreen />);
+    const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
+    await userEvent.type(input, 'status');
+    expect(input).toHaveValue('status');
+
+    rerender(<ChatDraftScreen chrome="none" />);
+    expect(screen.queryByTestId('bottom-drawer')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Message to StarBot' })).not.toBeInTheDocument();
+
+    rerender(<ChatDraftScreen />);
+    expect(screen.getByRole('textbox', { name: 'Message to StarBot' })).toHaveValue('status');
   });
 
   it('renders the action dock in the stage above the reserved tab-bar spacer, only when provided', () => {

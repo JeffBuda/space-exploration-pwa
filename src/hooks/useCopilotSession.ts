@@ -42,6 +42,12 @@ export interface CopilotChatView {
    */
   readonly copyFallbackText: string | null;
   readonly onDismissCopyFallback: () => void;
+  /**
+   * The half-typed command. Owned here, above `Screen`, so chromeless play
+   * (which unmounts the drawer) cannot silently destroy it.
+   */
+  readonly draft: string;
+  readonly onDraftChange: (draft: string) => void;
 }
 
 /** A new chat, opened with StarBot's time-aware greeting from the player's local clock. */
@@ -54,13 +60,15 @@ function newInitialSession(state: GameState): CopilotSession {
  * Binds the pure Co-Pilot session to React: the history lives in ephemeral state (it
  * survives tab switches, never a reload), opens with a time-aware greeting, and is
  * cleared — greeting included — when the run's seed changes (`RESET_NEW_RUN`, importing
- * a save). Confirmed commands are dispatched as engine actions. The "disable
+ * a save); the half-typed draft is cleared with it. Confirmed commands are dispatched
+ * as engine actions. The "disable
  * confirmation" switch is the one setting that outlives both: it is read from the chat's
  * own IndexedDB on mount, kept across a new run, and saved when the player flips it.
  */
 export function useCopilotSession(state: GameState, dispatch: GameDispatch): CopilotChatView {
   const [session, setSession] = useState<CopilotSession>(() => newInitialSession(state));
   const [copyFallbackText, setCopyFallbackText] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
   const [seed, setSeed] = useState(state.originalSeed);
   if (seed !== state.originalSeed) {
     setSeed(state.originalSeed);
@@ -69,6 +77,7 @@ export function useCopilotSession(state: GameState, dispatch: GameDispatch): Cop
       confirmations: current.confirmations,
     }));
     setCopyFallbackText(null);
+    setDraft('');
   }
 
   useEffect(() => {
@@ -143,5 +152,7 @@ export function useCopilotSession(state: GameState, dispatch: GameDispatch): Cop
     },
     copyFallbackText,
     onDismissCopyFallback: () => setCopyFallbackText(null),
+    draft,
+    onDraftChange: setDraft,
   };
 }

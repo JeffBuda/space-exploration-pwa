@@ -193,8 +193,9 @@ interface PhoneDrawerProps {
 
 /**
  * The phone drawer — not created at all while chromeless or on the deck: it unmounts
- * (with its panels' ephemeral state, e.g. a StarBot chat draft) instead of staying
- * alive hidden behind the fullscreen child.
+ * instead of staying alive hidden behind the fullscreen child. Panel-local ephemeral
+ * state is lost with it, except what the shell owns above `Screen` — the StarBot
+ * chat draft (`useCopilotSession`) survives the switch.
  */
 export function PhoneDrawer(props: PhoneDrawerProps) {
   if (props.chromeless || props.isDeck) return null;
