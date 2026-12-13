@@ -9,6 +9,7 @@ import { matchTarget, type MatchVia } from './copilotMatch';
 import { systemNameOf } from './copilotPlanSupport';
 import { contractOrderLabel } from './contractView';
 import { availableContracts } from './copilotContractBoard';
+import { spokenWordValue } from './copilotSpokenNumbers';
 import { elementCandidates } from './copilotTargetScope';
 
 export type SelectorResult =
@@ -87,9 +88,18 @@ export function resolveContractSelector(
 ): SelectorResult {
   const idHit = live.find((contract) => words.includes(contract.id));
   if (idHit) return { status: 'match', contract: idHit };
-  const indexToken = words.find((word) => /^\d+$/.test(word));
-  if (indexToken !== undefined && words.some((w) => w.startsWith('contract') || w === 'delivery')) {
-    const contract = displayOrder.at(Number.parseInt(indexToken, 10) - 1);
+  const digitToken = words.find((word) => /^\d+$/.test(word));
+  const spokenIndex = words
+    .map((word) => spokenWordValue(word))
+    .find((value) => value !== undefined);
+  const namesContract = words.some((w) => w.startsWith('contract') || w === 'delivery');
+  const index = namesContract
+    ? digitToken !== undefined
+      ? Number.parseInt(digitToken, 10)
+      : spokenIndex
+    : undefined;
+  if (index !== undefined) {
+    const contract = displayOrder.at(index - 1);
     return contract === undefined ? { status: 'none' } : { status: 'match', contract };
   }
   const dest = bySpan(words, destinationNames(state, live), (destId) =>

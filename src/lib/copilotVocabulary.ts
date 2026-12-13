@@ -241,6 +241,7 @@ export const DIRECTION_WORDS: Readonly<Record<string, ProbeDirection>> = {
 
 /** Spoken number words ("buy five iron" → 5), shared by the entity extractor and compound planner. */
 export const NUMBER_WORDS: Readonly<Record<string, number>> = {
+  zero: 0,
   one: 1,
   two: 2,
   three: 3,

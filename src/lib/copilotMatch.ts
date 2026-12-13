@@ -5,7 +5,12 @@
  * caller-supplied candidate list in four stages — exact key, unique prefix, then
  * a bounded edit distance — so a command can only ever resolve to a system, body
  * or element the caller put in scope. Every entity type goes through this one scorer.
+ *
+ * A dictated query also gets one retry with its number words folded to digits
+ * ("hawking c one" → "hawkingc1") at the exact and prefix stages only, so a
+ * spoken identifier reads as the name typed, never as a typo of something else.
  */
+import { spokenDigitKey } from './copilotSpokenNumbers';
 
 export interface MatchCandidate<T> {
   readonly value: T;
@@ -124,9 +129,19 @@ export function matchTarget<T>(
   if (normalized.length === 0) return { status: 'none' };
   const exact = matchingValues(candidates, (key) => key === normalized);
   if (exact.length > 0) return toResult(exact, 'exact');
+  const spoken = spokenDigitKey(query);
+  const spokenRetry = spoken !== normalized && spoken.length > 0;
+  if (spokenRetry) {
+    const spokenExact = matchingValues(candidates, (key) => key === spoken);
+    if (spokenExact.length > 0) return toResult(spokenExact, 'exact');
+  }
   if (normalized.length >= 2) {
     const prefix = matchingValues(candidates, (key) => key.startsWith(normalized));
     if (prefix.length > 0) return prefixResult(prefix, normalized);
+  }
+  if (spokenRetry && spoken.length >= 2) {
+    const prefix = matchingValues(candidates, (key) => key.startsWith(spoken));
+    if (prefix.length > 0) return prefixResult(prefix, spoken);
   }
   return toResult(bestFuzzy(normalized, candidates), 'typo');
 }

@@ -275,6 +275,83 @@ describe('body scope', () => {
   });
 });
 
+describe('spoken-number body designators (US-CP-01)', () => {
+  function hawkingState(extra: { readonly revealed?: boolean } = {}) {
+    const base = buildCopilotState();
+    const planet = { ...base.universeBodies.sol[0], id: 'hawking:p1', name: 'Hawking c' };
+    const moon = { ...planet, id: 'hawking:p1:m0', name: 'Hawking c-1', kind: 'moon' as const };
+    return buildCopilotState({
+      universeNodes: {
+        ...base.universeNodes,
+        hawking: { ...base.universeNodes.tesla, id: 'hawking', name: 'Hawking' },
+      },
+      revealedNodeIds:
+        extra.revealed === false ? base.revealedNodeIds : [...base.revealedNodeIds, 'hawking'],
+      universeBodies: { ...base.universeBodies, hawking: [planet, moon] },
+    });
+  }
+
+  it.each([
+    'Hawking C – one',
+    'scan hawking c one',
+    'orbit hawking c 1',
+    'orbit Hawking c-1',
+    'orbit hawking c1',
+    'orbit hawking c first',
+  ])('reads "%s" as the single body Hawking c-1', (text) => {
+    const result = extract(text, hawkingState());
+    expect(summaries(result)).toEqual([resolved('body', 'hawking:p1:m0', 'exact')]);
+    expect(result.ambiguities).toEqual([]);
+    expect(result.unresolvedMentions).toEqual([]);
+  });
+
+  it('reads "<system> <letter>" as the planet body', () => {
+    const result = extract('orbit hawking c', hawkingState());
+    expect(summaries(result)).toEqual([resolved('body', 'hawking:p1', 'exact')]);
+  });
+
+  it('keeps a spoken quantity beside an element a quantity', () => {
+    expect(summaries(extract('buy one iron', hawkingState()))).toEqual([
+      quantity(1),
+      resolved('element', 'Fe', 'exact'),
+    ]);
+  });
+
+  it('reports a spoken designator naming two bodies as ambiguous, never guessing', () => {
+    const base = hawkingState();
+    const twin = {
+      ...base.universeBodies.hawking[0],
+      id: 'twin:p1',
+      name: 'Hawking c',
+      systemId: 'twin',
+    };
+    const twinMoon = { ...twin, id: 'twin:p1:m0', name: 'Hawking c-1', kind: 'moon' as const };
+    const state = buildCopilotState({
+      universeNodes: {
+        ...base.universeNodes,
+        twin: { ...base.universeNodes.tesla, id: 'twin', name: 'Twin' },
+      },
+      revealedNodeIds: [...base.revealedNodeIds, 'twin'],
+      universeBodies: { ...base.universeBodies, twin: [twin, twinMoon] },
+    });
+    const result = extract('hawking c one', state);
+    expect(result.entities).toEqual([]);
+    expect(result.ambiguities).toEqual([
+      {
+        type: 'body',
+        rawText: 'hawking c one',
+        candidateIds: ['hawking:p1:m0', 'twin:p1:m0'],
+      },
+    ]);
+  });
+
+  it('never resolves a spoken designator in an unrevealed system', () => {
+    const result = extract('Hawking c one', hawkingState({ revealed: false }));
+    expect(result.entities).toEqual([]);
+    expect(result.ambiguities).toEqual([]);
+  });
+});
+
 describe('empty input', () => {
   it('returns empty results', () => {
     expect(extract('')).toEqual({

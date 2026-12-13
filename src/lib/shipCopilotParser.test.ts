@@ -38,6 +38,21 @@ function run(input: string, state: GameState = buildCopilotState()) {
 
 const HUB_AT_KEPLER = { currentLocationId: 'kepler-186' } as const;
 
+/** Hawking revealed with a planet "Hawking c" and its moon "Hawking c-1". */
+function hawkingState(): GameState {
+  const base = buildCopilotState();
+  const planet = { ...base.universeBodies.sol[0], id: 'hawking:p1', name: 'Hawking c' };
+  const moon = { ...planet, id: 'hawking:p1:m0', name: 'Hawking c-1', kind: 'moon' as const };
+  return buildCopilotState({
+    universeNodes: {
+      ...base.universeNodes,
+      hawking: { ...base.universeNodes.tesla, id: 'hawking', name: 'Hawking' },
+    },
+    revealedNodeIds: [...base.revealedNodeIds, 'hawking'],
+    universeBodies: { ...base.universeBodies, hawking: [planet, moon] },
+  });
+}
+
 /** A docked state whose next undock attempt is not password-gated (the gate is seeded per attempt). */
 function ungatedDocked(): GameState {
   for (let used = 0; used < 200; used += 1) {
@@ -145,6 +160,27 @@ describe('fuzzy matching is scoped to what the player may know', () => {
 
   it('asks for a system when none is named', () => {
     expect(parse('select').rejection).toContain('Which system?');
+  });
+
+  it.each(['orbit, Hawking C – one', 'orbit hawking c one', 'orbit hawking c 1'])(
+    'resolves the dictated target "%s" to Hawking c-1',
+    (input) => {
+      expect(parse(input, hawkingState()).command).toEqual({
+        kind: 'orbit',
+        bodyId: 'hawking:p1:m0',
+      });
+    }
+  );
+
+  it('reads spoken quantities in trade and wait commands (US-CP-01)', () => {
+    expect(parse('buy one iron').command).toEqual({ kind: 'buy', symbol: 'Fe', quantity: 1 });
+    expect(parse('buy one nitrogen').command).toEqual({
+      kind: 'buy',
+      symbol: 'N',
+      quantity: 1,
+    });
+    expect(parse('wait two hundred seconds').command).toEqual({ kind: 'wait', seconds: 200 });
+    expect(parse('wait two minutes').command).toEqual({ kind: 'wait', seconds: 120 });
   });
 
   it('matches only bodies of the current system', () => {

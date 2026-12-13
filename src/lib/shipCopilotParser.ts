@@ -35,7 +35,12 @@ import {
   isHesitantSpeechAct,
   REFUSING_REASONS,
 } from './copilotIntentClassifier';
-import { normalizeCopilotInput, stripPossessives } from './copilotNormalization';
+import {
+  normalizeCopilotInput,
+  normalizeUnicodeDashes,
+  stripPossessives,
+} from './copilotNormalization';
+import { parseSpokenNumber, quantityFromTokens } from './copilotSpokenNumbers';
 import { optionsForMention, type ConversationOption } from './copilotConversation';
 import {
   bodyCandidates,
@@ -90,10 +95,13 @@ function stripPhrases(text: string): string {
 
 /** Lower-case word tokens with filler, greetings and articles removed (hyphens are kept). */
 function tokenize(clause: string): string[] {
-  const text = stripPossessives(clause.toLowerCase()).replace(/[“”"'`,:()]/g, ' ');
+  const text = stripPossessives(normalizeUnicodeDashes(clause).toLowerCase()).replace(
+    /[“”"'`,:()]/g,
+    ' '
+  );
   return stripPhrases(text)
     .split(/\s+/)
-    .filter((token) => token.length > 0 && !NOISE_TOKENS.has(token));
+    .filter((token) => token.length > 0 && token !== '-' && !NOISE_TOKENS.has(token));
 }
 
 // ── Argument resolution ──────────────────────────────────────────────────────
@@ -171,12 +179,10 @@ function resolveProbePurchase(
 }
 
 function resolveTrade(kind: 'buy' | 'sell', args: readonly string[]): Resolved {
-  const quantityToken = args.find((token) => /^\d+$/.test(token));
-  const quantity = quantityToken === undefined ? 1 : Number.parseInt(quantityToken, 10);
+  const { quantity, rest: words } = quantityFromTokens(args);
   if (quantity < 1 || quantity > MAX_TRADE_QUANTITY) {
     return { error: `Quantity must be between 1 and ${MAX_TRADE_QUANTITY}.` };
   }
-  const words = args.filter((token) => token !== quantityToken);
   const tierId = words.find((token) => PROBE_TIERS.has(token)) as ProbeTierId | undefined;
   if (tierId || words.some((token) => PROBE_WORDS.has(token))) {
     return resolveProbePurchase(kind, tierId, quantity);
@@ -204,12 +210,24 @@ function resolveProbe(args: readonly string[]): Resolved {
 /** "wait 3 minutes": a bare number is seconds; a unit token (or `30s`/`3m`) scales it. */
 function resolveWait(args: readonly string[]): Resolved {
   const at = args.findIndex((token) => /^\d+[sm]?$/.test(token));
-  if (at < 0) return { command: { kind: 'wait' }, note: null };
-  const unit = lookup(WAIT_UNIT_SECONDS, args[at + 1] ?? '') ?? (args[at].endsWith('m') ? 60 : 1);
-  const seconds = Number.parseInt(args[at], 10) * unit;
-  return seconds > 0
-    ? { command: { kind: 'wait', seconds }, note: null }
-    : { error: 'How long should I wait? For example: "wait 30 seconds".' };
+  if (at >= 0) {
+    const unit = lookup(WAIT_UNIT_SECONDS, args[at + 1] ?? '') ?? (args[at].endsWith('m') ? 60 : 1);
+    const seconds = Number.parseInt(args[at], 10) * unit;
+    return seconds > 0
+      ? { command: { kind: 'wait', seconds }, note: null }
+      : { error: 'How long should I wait? For example: "wait 30 seconds".' };
+  }
+  // Dictated duration: "wait two hundred seconds" reads as 200 seconds.
+  for (let i = 0; i < args.length; i++) {
+    const spoken = parseSpokenNumber(args, i);
+    if (spoken === undefined) continue;
+    const unit = lookup(WAIT_UNIT_SECONDS, args[i + spoken.length] ?? '') ?? 1;
+    const seconds = spoken.value * unit;
+    return seconds > 0
+      ? { command: { kind: 'wait', seconds }, note: null }
+      : { error: 'How long should I wait? For example: "wait 30 seconds".' };
+  }
+  return { command: { kind: 'wait' }, note: null };
 }
 
 function resolveCommand(

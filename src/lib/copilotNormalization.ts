@@ -213,6 +213,15 @@ function expandContractions(text: string): string {
   return result;
 }
 
+/**
+ * iOS dictation dashes (`–`, `—`, …) mark the joins inside an identifier
+ * ("Hawking C – one"), so every Unicode dash becomes a plain hyphen before
+ * tokenizing. Shared with the parser's tokenizer, which reads raw clauses.
+ */
+export function normalizeUnicodeDashes(text: string): string {
+  return text.replace(/[\u2010-\u2015]/g, '-');
+}
+
 function normalizeText(text: string): string {
   let result = expandContractions(text);
 
@@ -235,6 +244,12 @@ function normalizeText(text: string): string {
     padded = padded.split(` ${frame} `).join(' ');
   }
   result = padded.trim();
+
+  // iOS dictation separates verb and target with a comma ("orbit, Hawking …"):
+  // a comma is a delimiter inside one command, never a clause break here.
+  result = result.replace(/,/g, ' ').replace(/\s+/g, ' ');
+  // A spaced hyphen between two words joins an identifier ("c - one" → "c-one").
+  result = result.replace(/(\w)\s+-\s+(\w)/g, '$1-$2');
 
   // Drop trailing sentence punctuation the parser would otherwise treat as part of the last word.
   return result.replace(/[.!?]+$/, '').trim();
@@ -272,7 +287,7 @@ export function questionSubject(normalized: string): string {
  */
 export function normalizeCopilotInput(input: string): NormalizedInput {
   const original = input;
-  const text = original
+  const text = normalizeUnicodeDashes(original)
     .trim()
     .replace(/[’‘]/g, "'")
     .replace(/[“”]/g, '"')
