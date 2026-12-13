@@ -9,6 +9,9 @@ import type { MinigameUi } from './hostTypes';
 const REAL: MinigameUi = {
   Container: () => <p>the game</p>,
   Dock: () => <ActionButton>the dock</ActionButton>,
+  rollText: 'Flip a Quark (50+ wins)',
+  useInstructionsFor: () => undefined,
+  summarizeHeld: () => [],
 };
 
 const containerProps = {

@@ -1,5 +1,13 @@
 # Minigame host
 
-The generic shell that runs any game. `MinigameHost` plays a game's sim at a fixed step, hands every finished log to a `MinigameLogSink` and submits it to the reducer at the finish (decision 6), which replays it and is the only judge. A game that sets `briefed` opens on `MinigameBriefing` and holds its clock until the player starts it. `AssistDock` is the dock under every game: the seeded d100 alternative, plus an abort where the game allows one. `createMinigameUi(view, dockText)` turns a game's `MinigameView` (sim, seeded config, controls, screen) into the `{ Container, Dock }` pair the shell mounts through `src/minigames/ui.index.ts`.
+The generic shell that runs any game. `MinigameHost` plays a game's sim at a fixed step, hands every finished log to a `MinigameLogSink` and submits it to the reducer at the finish (decision 6), which replays it and is the only judge.
 
-There is no outcome screen in the host: the reducer settles the run at the finish, so the outcome shows on the screen the ship returns to (the lost-landing notice in orbit, the Log row, the mining screen). The host imports the engine port, `components/elements`, `hooks` and its own types, never a specific game slice.
+Every run follows the standard three stages, owned by `MinigameStageShell` around the shared `Screen`:
+
+- **Instructions** — normal chrome; the game's instruction descriptor rendered by `MinigameInstructions`; the CTA stack is Play then Flip a Quark (the seeded d100 assist).
+- **Playing** — the only chromeless stage (`chrome='none'`: no HUD, drawer, help bar or desktop deck, on phone and desktop), no dock and no exit; the sim's countdown always ends the run.
+- **Results** — normal chrome again; `MinigameResults` reads the engine-held `pendingResult` (won/lost, humanized final mode, steps/time, the flip roll vs threshold) plus up to three lines from the game's `summarizeResult`; the single OK button dispatches `MINIGAME_ACKNOWLEDGE_RESULT`, and the engine applies the outcome exactly once.
+
+Mounting `MinigameHost` starts the clock, so the stage shell keeps it unmounted through Instructions; the sandbox (`MinigameSandbox`) mounts it straight into play and keeps its own verdict UI. `AssistDock` remains the sandbox's dock only. `createMinigameUi(view, dockText)` turns a game's `MinigameView` (sim, seeded config, controls, screen, instructions descriptor, `summarizeResult`) into the `MinigameUi` the shell mounts through `src/minigames/ui.index.ts`; `lazyMinigameUi` loads a game's chunk on first use and suspends instruction resolution until it arrives.
+
+Temporary adapter (deleted by T5): a game with no instruction descriptor yet starts straight in Playing. The host imports the engine port, `components/elements`, `hooks` and its own types, never a specific game slice.

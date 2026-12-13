@@ -1,11 +1,10 @@
 import { expect, type Page } from '@playwright/test';
-import { collapseDrawer, openComms } from './drawer';
 
 /**
  * Whether the persisted run holds a finished minigame result awaiting acknowledgement.
- * The engine parks the verdict in `minigames.pendingResult` instead of applying it, and
- * until the results UI lands the player's acknowledgement is the StarBot command below —
- * so a spec that finishes a run reads the held flag from IndexedDB, then says the words.
+ * The engine parks the verdict in `minigames.pendingResult` instead of applying it; the
+ * Results screen's OK button acknowledges it. A spec that finishes a run reads the held flag
+ * from IndexedDB, then presses OK.
  */
 export async function pendingResultHeld(page: Page): Promise<boolean> {
   return page
@@ -34,18 +33,20 @@ export async function pendingResultHeld(page: Page): Promise<boolean> {
     .catch(() => false);
 }
 
+/** Whether the Results screen is showing (the in-memory held result, ahead of the persisted one). */
+export async function resultsShowing(page: Page): Promise<boolean> {
+  return page
+    .getByTestId('minigame-results')
+    .isVisible()
+    .catch(() => false);
+}
+
 /**
- * Wait for the active minigame to finish (its result held), acknowledge it through the
- * StarBot chat — the player's own words, the only acknowledgement path until the Results
- * screen exists — and collapse the drawer back over the destination screen.
+ * Wait for the active minigame to finish (its result held on the Results screen), then press
+ * its OK button — the player's own acknowledgement — and confirm the screen cleared.
  */
 export async function acknowledgeHeldResult(page: Page, timeoutMs = 10_000): Promise<void> {
-  await expect.poll(() => pendingResultHeld(page), { timeout: timeoutMs }).toBe(true);
-  await openComms(page, 'StarBot');
-  const input = page.getByRole('textbox', { name: 'Message to StarBot' });
-  await input.fill('acknowledge result');
-  await input.press('Enter');
-  // `.last()`: a journey may acknowledge more than once, and the feed keeps every reply.
-  await expect(page.getByText(/Result acknowledged/).last()).toBeVisible();
-  await collapseDrawer(page);
+  await expect.poll(() => resultsShowing(page), { timeout: timeoutMs }).toBe(true);
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
+  await expect(page.getByTestId('minigame-results')).toHaveCount(0);
 }

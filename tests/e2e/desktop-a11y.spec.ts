@@ -29,6 +29,8 @@ async function undersizedTargets(page: Page): Promise<string[]> {
 
 for (const scenario of PHASE_SCENARIOS) {
   test(`${scenario.name} fits 1280x720 and is accessible`, async ({ page }) => {
+    // Chromeless play has no desktop deck by design.
+    test.skip(scenario.chrome === 'none', 'chromeless minigame play');
     await seedGameRun(page, { state: scenario.state, lastTimestampMs: Date.now() });
     await expect(page.getByTestId('docked-console')).toBeVisible();
     await settleLayout(page);

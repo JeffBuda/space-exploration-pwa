@@ -22,11 +22,8 @@ import { seedGameRun } from './helpers/seedIndexedDb';
 import { openHudMenuPanel, pressDrawerTab } from './helpers/drawer';
 import type { GameState } from '../../src/lib/universe';
 import {
-  JAMMER_RUN,
   LANDER_RUN,
   holdMinigameClock,
-  N1,
-  N2,
   PHASE_SCENARIOS,
   UNSAFE,
   bodyFocus,
@@ -89,18 +86,10 @@ test.describe('Action dock layout (iOS portrait 390x844)', () => {
         scannedBodyIds: [UNSAFE.body.id],
         minigames: LANDER_RUN,
       },
-      cta: /Roll d100 instead/,
+      // Instructions stage: Play is the docked primary CTA.
+      cta: 'Play',
     },
-    {
-      name: 'MINIGAME',
-      state: {
-        ...hubSeed,
-        gamePhase: 'MINIGAME',
-        minigames: JAMMER_RUN,
-        activeHop: { fromNodeId: N1, toNodeId: N2, remainingSeconds: 300, energyCost: 72 },
-      },
-      cta: /Roll d100 instead/,
-    },
+    // The un-migrated Jammer case returns with T5: its Playing stage is chromeless, no dock.
   ];
 
   for (const { name, state, cta } of cases) {
@@ -199,9 +188,22 @@ async function expectDockButtonsTall(page: Page, where: string) {
 }
 
 /** All layout/touch contracts for whatever screen is currently shown. */
-async function expectLayoutContracts(page: Page, where: string, hasDock: boolean) {
+async function expectLayoutContracts(
+  page: Page,
+  where: string,
+  hasDock: boolean,
+  chromeless = false
+) {
   await expectNoHorizontalOverflow(page, where);
-  await expect(page.getByTestId('bottom-drawer'), `${where}: drawer`).toBeVisible();
+  if (chromeless) {
+    await expect(page.getByTestId('app-shell'), `${where}: chromeless shell`).toHaveAttribute(
+      'data-screen-chrome',
+      'none'
+    );
+    await expect(page.getByTestId('bottom-drawer'), `${where}: no drawer`).toHaveCount(0);
+  } else {
+    await expect(page.getByTestId('bottom-drawer'), `${where}: drawer`).toBeVisible();
+  }
   if (hasDock) {
     await expectDockAboveDrawer(page, where);
     await expectDockButtonsTall(page, where);
@@ -211,12 +213,12 @@ async function expectLayoutContracts(page: Page, where: string, hasDock: boolean
 }
 
 test.describe('Layout & touch geometry contracts (iOS portrait 390x844)', () => {
-  for (const { name, state, dock } of PHASE_SCENARIOS) {
+  for (const { name, state, dock, chrome } of PHASE_SCENARIOS) {
     test(`${name} — no overflow, dock above drawer, every control >= 44x44`, async ({ page }) => {
       const errors = attachErrorTracking(page);
       await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
-      await expectLayoutContracts(page, name, dock);
+      await expectLayoutContracts(page, name, dock, chrome === 'none');
       expectQuiet(errors, name);
     });
   }
@@ -299,16 +301,14 @@ test.describe('Semantic accessibility & runtime cleanliness', () => {
 // ── Regressions for manually-reported gameplay bugs (real engine + real rAF clock) ──
 
 test.describe('Regression: landing, mining and hub navigation', () => {
-  test('Landing: Land starts the probe lander at once, with no descent countdown', async ({
-    page,
-  }) => {
+  test('Landing: Land opens the lander instructions at once', async ({ page }) => {
     await seedGameRun(page, {
       state: baseSeed({ gamePhase: 'ORBITING_BODY', ...bodyFocus }),
       lastTimestampMs: Date.now(),
     });
     await expect(page.getByText(/Time to landing/)).toHaveCount(0);
     await page.getByRole('button', { name: 'Land', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Start Landing' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   });
 
   test('Mining: touchdown with no element chosen still extracts; Accelerate is the live primary CTA', async ({

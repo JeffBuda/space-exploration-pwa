@@ -298,11 +298,11 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     await expect(approach).toBeEnabled();
     await tap(page, approach);
 
-    // Land releases the probe at once; take the d100 route down (seeded to succeed)
+    // Land opens the instructions; take the Flip a Quark route down (seeded to succeed)
     // → LANDED_MINING.
-    const launch = page.getByRole('button', { name: 'Start Landing' });
+    const launch = page.getByRole('button', { name: 'Play', exact: true });
     await expect(launch).toBeVisible();
-    await tap(page, page.getByRole('button', { name: /Roll d100 instead/ }));
+    await tap(page, page.getByRole('button', { name: /Flip a Quark/ }));
     await acknowledgeHeldResult(page);
     await expect(page.getByText('Element to Mine')).toBeVisible();
     await expect(page.getByText('0 EN/m (Mining)').first()).toBeVisible();
@@ -356,19 +356,20 @@ function unsafeOrbitSeed(overrides: Partial<GameState> = {}): GameState {
 }
 
 test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
-  test('3A — Land starts the lander at once; a crashed flight returns to orbit, costing energy not cargo', async ({
+  test('3A — Land opens the instructions; a crashed flight returns to orbit, costing energy not cargo', async ({
     page,
   }) => {
     const tracked = attachErrorTracking(page);
     await seedGameRun(page, { state: unsafeOrbitSeed(), lastTimestampMs: Date.now() });
     await tap(page, page.getByRole('button', { name: 'Land', exact: true }));
 
-    const launch = page.getByRole('button', { name: 'Start Landing' });
+    const launch = page.getByRole('button', { name: 'Play', exact: true });
     await expect(launch).toBeVisible();
+    await expect(page.getByTestId('lander-telemetry')).toHaveCount(0);
+    await tap(page, launch);
     await expect(page.getByTestId('lander-telemetry')).toBeVisible();
 
-    // Launch and never touch a thruster: the probe falls and the flight is lost.
-    await tap(page, launch);
+    // (launched above; never touch a thruster: the probe falls and the flight is lost.)
     // The host submits the flight at the crash and the engine holds the loss;
     // acknowledging it (no Continue tap) puts the ship straight back to orbit with the notice.
     await acknowledgeHeldResult(page, 30_000);
@@ -394,9 +395,9 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     const { roll, succeeded } = LANDER_ASSIST;
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
-    await expect(page.getByRole('button', { name: 'Start Landing' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
     await expect(page.getByText(/d100 Roll:/)).toHaveCount(0);
-    await tap(page, page.getByRole('button', { name: /Roll d100 instead/ }));
+    await tap(page, page.getByRole('button', { name: /Flip a Quark/ }));
     await acknowledgeHeldResult(page);
     if (succeeded) {
       await expect(page.getByText('Element to Mine')).toBeVisible();
@@ -407,17 +408,19 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 3B');
   });
 
-  test('3C — abort calls off the run: the probe is lost and the player is back in orbit', async ({
+  test('3C — no mid-game exit: Instructions offers only Play and Flip a Quark, never an abort', async ({
     page,
   }) => {
     const tracked = attachErrorTracking(page);
     const state = unsafeOrbitSeed({ gamePhase: 'MINIGAME', minigames: LANDER_RUN });
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
-    await tap(page, page.getByRole('button', { name: 'Abort Landing' }));
-    await acknowledgeHeldResult(page);
-    await expect(page.getByText(/Landing called off\./)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Flip a Quark/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Abort Landing' })).toHaveCount(0);
+    await tap(page, page.getByRole('button', { name: 'Play', exact: true }));
+    await expect(page.getByTestId('lander-telemetry')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Abort Landing' })).toHaveCount(0);
 
     assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 3C');
   });
@@ -676,17 +679,17 @@ test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
     assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5A');
   });
 
-  test('5B — accepting the d100 roll resolves the ambush exactly as the seeded roll says', async ({
+  test('5B — the un-migrated Jammer offers no flip during play (T5 adds its Instructions)', async ({
     page,
   }) => {
     const tracked = attachErrorTracking(page);
     const state = { ...pirateSeed, minigames: JAMMER_RUN };
-    const { succeeded } = JAMMER_ASSIST;
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
-    await tap(page, page.getByRole('button', { name: /Roll d100 instead/ }));
-    await acknowledgeHeldResult(page);
-    await expect(page.getByText(succeeded ? 'Warp progress' : 'Pirate Loss')).toBeVisible();
+    await expect(page.getByText('Pirate Interception!')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Roll d100 instead/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Flip a Quark/ })).toHaveCount(0);
+    expect(JAMMER_ASSIST.succeeded).toBeDefined();
 
     assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5B');
   });

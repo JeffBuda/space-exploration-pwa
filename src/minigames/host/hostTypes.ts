@@ -2,7 +2,14 @@
 import type { ComponentType } from 'react';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import type { MinigameSim, SimState } from '@/engine/minigames/minigame.sim.types';
-import type { Course, MinigameLog, Params, RunSetup } from '@/engine/minigames/minigame.types';
+import type {
+  Course,
+  MinigameLog,
+  MinigameResult,
+  Params,
+  PendingMinigameResult,
+  RunSetup,
+} from '@/engine/minigames/minigame.types';
 import type { FrameSource } from '@/lib/frameSource';
 
 /** One finished attempt, as the log sink sees it. */
@@ -25,10 +32,37 @@ export const NO_SINK: MinigameLogSink = {
 };
 
 /**
- * Where a run is: 'ready' shows the briefing and holds the clock, 'playing' runs the sim, and 'done' is
- * the instant after the finish, when the log has been submitted and the reducer moves the ship on.
+ * Where a run is: 'ready' is the legacy in-view briefing held state, 'playing' runs the sim, and
+ * 'done' is the instant after the finish, when the log has been submitted and the result is held
+ * by the engine. The three-stage shell (Instructions → Playing → Results) owns the player-facing
+ * stages; a game's view only ever plays.
  */
 export type MinigameStage = 'ready' | 'playing' | 'done';
+
+/** The Instructions screen's copy for one game, rendered by the shared host component. */
+export interface MinigameInstructionsDescriptor {
+  readonly title: string;
+  /** What losing costs, worded up front; shown emphasized when present. */
+  readonly stakes?: string;
+  /** Short paragraphs: the goal and how the run ends. */
+  readonly body: readonly string[];
+  /** One line naming the controls (keyboard and touch). */
+  readonly controls?: string;
+}
+
+/** The run facts an instruction descriptor may be resolved from. */
+export interface MinigameInstructionsContext {
+  readonly bodyName: string;
+  readonly safety: 'Safe' | 'Unsafe';
+  /** What losing costs in the current situation (shell-computed); empty when the game has no stakes line. */
+  readonly stakes: string;
+}
+
+/** What resolving a game's instructions needs of the run. */
+export interface MinigameInstructionsInput extends MinigameInstructionsContext {
+  readonly runKey: string;
+  readonly setup?: RunSetup;
+}
 
 /** What a game's pure view is given on every render. */
 export interface MinigameViewProps<C, S extends SimState, K> {
@@ -50,8 +84,23 @@ export interface MinigameViewProps<C, S extends SimState, K> {
 /** A game's side of the host: the sim, how its config is seeded, its controls and its view. */
 export interface MinigameView<C, S extends SimState, I, K> {
   readonly sim: MinigameSim<C, S, I>;
-  /** True when the run opens on a briefing and waits for the player to start it. */
-  readonly briefed?: boolean;
+  /**
+   * The Instructions-screen copy, static or resolved from the seeded config and the run facts.
+   * Absent means the game has not migrated yet: the stage shell's temporary adapter (deleted by
+   * T5) starts such a run straight in Playing.
+   */
+  readonly instructions?:
+    | MinigameInstructionsDescriptor
+    | ((config: C, ctx: MinigameInstructionsContext) => MinigameInstructionsDescriptor);
+  /**
+   * Up to three plain summary lines for the Results screen, from the held result and the played
+   * run's final state (present on a win; a loss carries none). Pure readings only — no sim logic.
+   */
+  readonly summarizeResult?: (
+    result: MinigameResult,
+    finalState: unknown,
+    config: C
+  ) => readonly string[];
   /** The seeded config of an attempt, under the run's params and course. */
   readonly configFor: (key: string, params: Params, course: Course | undefined) => C;
   /** Turns the player's gestures into logged input; `input` logs a short list of integers, and `playing` is false while the clock is held or the run is over. */
@@ -92,5 +141,17 @@ export interface MinigameDockProps {
 /** What the shell needs to show a game on the shared MINIGAME screen. */
 export interface MinigameUi {
   readonly Container: ComponentType<MinigameContainerProps>;
+  /** The sandbox's assist dock; the live shell's CTA stacks are the stage shell's, not this dock's. */
   readonly Dock: ComponentType<MinigameDockProps>;
+  /** The Flip-a-Quark label (with its threshold), for the Instructions CTA stack. */
+  readonly rollText: string;
+  /**
+   * Resolves the game's instruction descriptor for a run, or undefined while the game has not
+   * migrated (the temporary T5 adapter). A hook on lazy Uis: suspends until the game's chunk loads.
+   */
+  readonly useInstructionsFor: (
+    input: MinigameInstructionsInput
+  ) => MinigameInstructionsDescriptor | undefined;
+  /** The Results lines for a held result; empty until the game's chunk has loaded. */
+  readonly summarizeHeld: (held: PendingMinigameResult) => readonly string[];
 }

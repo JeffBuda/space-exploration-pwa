@@ -11,7 +11,7 @@ const MID: HaxrSimState = [7, 0, 25, 24].reduce(
   START
 );
 
-function show(state: HaxrSimState, stage: 'ready' | 'playing' | 'done', reduced = false) {
+function show(state: HaxrSimState, stage: 'playing' | 'done', reduced = false) {
   vi.stubGlobal(
     'matchMedia',
     (query: string) =>
@@ -22,17 +22,8 @@ function show(state: HaxrSimState, stage: 'ready' | 'playing' | 'done', reduced 
       }) as unknown as MediaQueryList
   );
   const onGuess = vi.fn();
-  const onStart = vi.fn();
-  render(
-    <PasswordHaxrScreen
-      config={CONFIG}
-      state={state}
-      stage={stage}
-      onStart={onStart}
-      onGuess={onGuess}
-    />
-  );
-  return { onGuess, onStart };
+  render(<PasswordHaxrScreen config={CONFIG} state={state} stage={stage} onGuess={onGuess} />);
+  return { onGuess };
 }
 
 afterEach(() => {
@@ -65,16 +56,11 @@ describe('PasswordHaxrScreen', () => {
     expect(slots.getByText('Slot 1 of 6: H locked')).toBeInTheDocument();
   });
 
-  it('shows the briefing and holds the keypad before the clock starts', () => {
-    const { onStart } = show(START, 'ready');
-    expect(screen.getByRole('button', { name: 'Guess A' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Start Breach' }));
-    expect(onStart).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/forgot your ship's power-up password/)).toHaveAttribute(
-      'data-ux-critical',
-      'true'
-    );
-    expect(screen.getByText(/Crack the 6-letter cipher/)).toBeInTheDocument();
+  it('shows no briefing overlay in play: the keypad is live and the TTL countdown reads', () => {
+    show(START, 'playing');
+    expect(screen.queryByRole('button', { name: 'Start Breach' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guess A' })).toBeEnabled();
+    expect(screen.getByText('TTL 40.0s')).toBeInTheDocument();
   });
 
   it('turns the keypad off once the run is over', () => {

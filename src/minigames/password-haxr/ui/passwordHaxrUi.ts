@@ -5,17 +5,31 @@ import { PASSWORD_HAXR } from '../constants';
 import { PASSWORD_HAXR_SIM } from '../sim';
 import type { HaxrConfig, HaxrInput, HaxrSimState } from '../types';
 import { HaxrHostView } from './HaxrHostView';
+import { slotsCracked } from './haxrView';
 import { usePasswordHaxrControls, type HaxrControls } from './usePasswordHaxrControls';
 
 const VIEW: MinigameView<HaxrConfig, HaxrSimState, HaxrInput, HaxrControls> = {
   sim: PASSWORD_HAXR_SIM,
-  briefed: true,
+  instructions: (config) => ({
+    title: 'Password Haxr',
+    stakes: 'Fail, and you stay docked.',
+    body: [
+      "You forgot your ship's power-up password, so the launch hatch is locked. Hack your own password to get going.",
+      `Crack the ${String(PASSWORD_HAXR.CODE_LENGTH)}-letter cipher one slot at a time, left to right, in ${String(config.timeLimitSeconds)} s. A hit locks the slot. A miss rules that letter out for the slot.`,
+    ],
+    controls: 'Keyboard: type A to Z. Touch: tap a key.',
+  }),
+  summarizeResult: (_result, finalState, config) => {
+    const cracked = slotsCracked(finalState);
+    if (cracked === undefined) return [];
+    return [`Slots cracked: ${String(cracked)} of ${String(config.code.length)}.`];
+  },
   configFor: (key, params) => haxrConfigFor(key, params),
   useControls: usePasswordHaxrControls,
   View: HaxrHostView,
 };
 
-/** Password Haxr on the host: a briefing, the keypad, and the d100 skip in the dock. */
+/** Password Haxr on the host: the keypad; Play and Flip a Quark live in the stage shell. */
 export const PASSWORD_HAXR_UI = createMinigameUi(VIEW, {
-  roll: `Roll d100 instead (${PASSWORD_HAXR.D100_SUCCESS_THRESHOLD}+ breaches)`,
+  roll: `Flip a Quark (${PASSWORD_HAXR.D100_SUCCESS_THRESHOLD}+ breaches)`,
 });

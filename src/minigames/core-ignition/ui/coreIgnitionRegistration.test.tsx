@@ -4,7 +4,7 @@ import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { MINIGAME_UIS } from '@/minigames/ui.index';
 
 describe('Core Ignition in the shell registry', () => {
-  it('loads its screen from MINIGAME_UIS and opens on the briefing', async () => {
+  it('loads its screen from MINIGAME_UIS and plays at mount', async () => {
     const ui = MINIGAME_UIS.CORE_IGNITION;
     expect(ui).toBeDefined();
     const Container = ui?.Container;
@@ -18,6 +18,7 @@ describe('Core Ignition in the shell registry', () => {
         safety="Safe"
       />
     );
-    expect(await screen.findByRole('button', { name: 'Start Ignition' })).toBeInTheDocument();
+    expect(await screen.findByText('MK-IV Tokamak')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start Ignition' })).not.toBeInTheDocument();
   });
 });

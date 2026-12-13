@@ -178,6 +178,8 @@ export interface PhaseScenario {
   readonly state: GameState;
   /** Whether the phase renders an action dock. */
   readonly dock: boolean;
+  /** Chromeless fullscreen play (minigame Playing): no HUD, drawer, dock or deck. */
+  readonly chrome?: 'none';
 }
 
 export const hopN1toN2 = { fromNodeId: N1, toNodeId: N2, remainingSeconds: 300, energyCost: 72 };
@@ -206,7 +208,9 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
       minigames: JAMMER_RUN,
       activeHop: hopN1toN2,
     },
-    dock: true,
+    // The un-migrated Jammer plays chromeless (T5 adapter): no chrome, no dock.
+    dock: false,
+    chrome: 'none',
   },
   {
     name: 'PIRATE_LOSS',

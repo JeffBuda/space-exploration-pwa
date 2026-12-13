@@ -24,8 +24,7 @@ import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
 import { type HelpBarControl, type HubView, type TransitView } from '@/app/shellTypes';
 import { buildGameTabCallbacks } from '@/app/viewModels';
 import {
-  renderMinigame,
-  renderMinigameDock,
+  renderMinigameStageShell,
   renderPirateLoss,
   renderVictory,
   renderStarSystemHub,
@@ -246,9 +245,14 @@ export function renderShellScreen(
       );
     }
     case 'MINIGAME':
-      return shell(
-        renderMinigame(state, view.dispatch, bodyById),
-        renderMinigameDock(state, view.dispatch)
+      return renderMinigameStageShell(state, view.dispatch, bodyById, (chrome, content, dock) =>
+        chrome === 'none' ? (
+          <div className="relative h-full w-full overflow-hidden bg-background">
+            <Screen chrome="none">{content}</Screen>
+          </div>
+        ) : (
+          shell(content, dock)
+        )
       );
     case 'PIRATE_LOSS':
       return shell(
