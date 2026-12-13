@@ -79,71 +79,138 @@ function fuzzyExcluded(token: string, excluded: ReadonlySet<string>): boolean {
 
 interface FuzzyCandidate {
   readonly kind: VerbKind;
+  /** The canonical verb phrase, words joined. */
   readonly phrase: string;
+  readonly length: number;
+  /** Total edit distance over the phrase's mistyped words. */
   readonly distance: number;
 }
 
-function fuzzyCandidates(token: string): FuzzyCandidate[] {
-  const limit = typoLimit(token.length);
-  // A typo keeps the first letter and stays within one letter of length, so a longer word
-  // that merely contains a verb ("export" for "port") never fuzzy-matches it.
-  return VERBS.filter(
-    (verb) =>
-      verb.tokens.length === 1 &&
-      token.startsWith(verb.tokens[0].charAt(0)) &&
-      Math.abs(verb.tokens[0].length - token.length) <= 1
-  )
-    .map((verb) => ({
-      kind: verb.kind,
-      phrase: verb.tokens[0],
-      distance: editDistance(token, verb.tokens[0]),
-    }))
-    .filter((candidate) => candidate.distance >= 1 && candidate.distance <= limit);
+/**
+ * One typed word against its canonical partner inside a verb phrase: exact, or one bounded
+ * typo (same guards as single-word verbs: first letter kept, within one letter of length,
+ * distance inside `typoLimit`). `null` when the typed word cannot stand for the canonical one.
+ */
+function fuzzyWordDistance(
+  typed: string,
+  canonical: string,
+  excluded: ReadonlySet<string>
+): number | null {
+  if (typed === canonical) return 0;
+  if (fuzzyExcluded(typed, excluded)) return null;
+  if (!typed.startsWith(canonical.charAt(0))) return null;
+  if (Math.abs(typed.length - canonical.length) > 1) return null;
+  const distance = editDistance(typed, canonical);
+  return distance >= 1 && distance <= typoLimit(typed.length) ? distance : null;
 }
 
-/** The best fuzzy reading of one token, or the reason it cannot be read. */
+/**
+ * Every verb phrase starting at `index` that a typo could mean: each word exact or within
+ * the typo budget, with at least one word mistyped. Single-word verbs are phrases of one.
+ */
+function fuzzyCandidatesAt(
+  tokens: readonly string[],
+  index: number,
+  excluded: ReadonlySet<string>
+): FuzzyCandidate[] {
+  const candidates: FuzzyCandidate[] = [];
+  for (const verb of VERBS) {
+    if (index + verb.tokens.length > tokens.length) continue;
+    let distance = 0;
+    let mistyped = false;
+    for (let offset = 0; offset < verb.tokens.length; offset++) {
+      const wordDistance = fuzzyWordDistance(tokens[index + offset], verb.tokens[offset], excluded);
+      if (wordDistance === null) {
+        distance = -1;
+        break;
+      }
+      distance += wordDistance;
+      mistyped ||= wordDistance > 0;
+    }
+    if (distance >= 0 && mistyped) {
+      candidates.push({
+        kind: verb.kind,
+        phrase: verb.tokens.join(' '),
+        length: verb.tokens.length,
+        distance,
+      });
+    }
+  }
+  return candidates;
+}
+
+/** The best fuzzy reading at one position, or the reason it cannot be read. */
 type FuzzyReading =
   { readonly hit: Omit<VerbHit, 'preferBody'> } | { readonly ambiguity: VerbAmbiguity } | null;
 
-function fuzzyReading(token: string, index: number): FuzzyReading {
-  const candidates = fuzzyCandidates(token);
+function fuzzyReadingAt(
+  tokens: readonly string[],
+  index: number,
+  excluded: ReadonlySet<string>
+): FuzzyReading {
+  const candidates = fuzzyCandidatesAt(tokens, index, excluded);
   if (candidates.length === 0) return null;
   const best = Math.min(...candidates.map((candidate) => candidate.distance));
   const winners = candidates.filter((candidate) => candidate.distance === best);
-  const byKind = new Map<VerbKind, string>();
+  const byKind = new Map<VerbKind, FuzzyCandidate>();
   for (const winner of winners) {
-    if (!byKind.has(winner.kind)) byKind.set(winner.kind, winner.phrase);
+    if (!byKind.has(winner.kind)) byKind.set(winner.kind, winner);
   }
   if (byKind.size > 1) {
-    return { ambiguity: { typed: token, candidates: [...byKind.values()] } };
+    return {
+      ambiguity: {
+        typed: tokens[index],
+        candidates: [...byKind.values()].map((winner) => winner.phrase),
+      },
+    };
   }
-  const [kind, phrase] = [...byKind.entries()][0];
+  const winner = [...byKind.values()][0];
   return {
-    hit: { kind, index, length: 1, via: 'typo', typedVerb: token, correctedVerb: phrase },
+    hit: {
+      kind: winner.kind,
+      index,
+      length: winner.length,
+      via: 'typo',
+      typedVerb: tokens.slice(index, index + winner.length).join(' '),
+      correctedVerb: winner.phrase,
+    },
   };
 }
 
 /**
  * Scan a clause for verbs: exact phrases first; only when there are none, a bounded-typo
- * fallback over single-word verbs. `excluded` holds words known to name an entity in this
- * clause, which are never re-read as mistyped verbs.
+ * fallback over verb phrases (any word mistyped, the rest exact). `excluded` holds words
+ * known to name an entity in this clause, which are never re-read as mistyped verbs.
  */
+function fuzzyScan(tokens: readonly string[], excluded: ReadonlySet<string>): VerbScan {
+  const hits: VerbHit[] = [];
+  let index = 0;
+  while (index < tokens.length) {
+    const reading = fuzzyReadingAt(tokens, index, excluded);
+    if (reading === null) {
+      index += 1;
+      continue;
+    }
+    if ('ambiguity' in reading) return { hits: [], ambiguity: reading.ambiguity };
+    hits.push({ ...reading.hit, preferBody: false });
+    index += reading.hit.length;
+  }
+  return { hits, ambiguity: null };
+}
+
 export function scanVerbs(
   tokens: readonly string[],
   excluded: ReadonlySet<string> = new Set()
 ): VerbScan {
   const exact = exactHits(tokens);
-  if (exact.length > 0) return { hits: exact, ambiguity: null };
-  const hits: VerbHit[] = [];
-  for (let index = 0; index < tokens.length; index++) {
-    const token = tokens[index];
-    if (fuzzyExcluded(token, excluded)) continue;
-    const reading = fuzzyReading(token, index);
-    if (reading === null) continue;
-    if ('ambiguity' in reading) return { hits: [], ambiguity: reading.ambiguity };
-    hits.push({ ...reading.hit, preferBody: false });
+  if (exact.length === 0) return fuzzyScan(tokens, excluded);
+  // An exact verb wins — unless a typo'd phrase starts before it and spans it ("claer route",
+  // where the exact "route" would otherwise be misread as a select verb).
+  const firstExact = exact[0].index;
+  for (let index = 0; index < firstExact; index++) {
+    if (fuzzyReadingAt(tokens, index, excluded) !== null) return fuzzyScan(tokens, excluded);
   }
-  return { hits, ambiguity: null };
+  return { hits: exact, ambiguity: null };
 }
 
 /** Every non-overlapping verb phrase in the clause, left to right (exact, else typo-tolerant). */

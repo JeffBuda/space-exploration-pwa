@@ -20,7 +20,8 @@ export type ReferenceScenario =
   | 'unscanned'
   | 'landing'
   | 'held_result'
-  | 'flying';
+  | 'flying'
+  | 'hawking';
 
 const SCANNED_EARTH = { selectedBodyId: 'sol-earth', scannedBodyIds: ['sol-earth'] } as const;
 
@@ -98,6 +99,20 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
   // A landing run already finished and held for acknowledgement: aborting it parks the loss.
   held_result: () => gameReducer(landingRun(), { type: 'MINIGAME_ABORT' }),
   flying: () => launchProbe(buildCopilotState({ probes: { recon: 1, survey: 0 } }), 'recon', 'E'),
+  // Hawking revealed with a planet "Hawking c" and its moon "Hawking c-1", for dictated designators.
+  hawking: () => {
+    const base = buildCopilotState();
+    const planet = { ...base.universeBodies.sol[0], id: 'hawking:p1', name: 'Hawking c' };
+    const moon = { ...planet, id: 'hawking:p1:m0', name: 'Hawking c-1', kind: 'moon' as const };
+    return buildCopilotState({
+      universeNodes: {
+        ...base.universeNodes,
+        hawking: { ...base.universeNodes.tesla, id: 'hawking', name: 'Hawking' },
+      },
+      revealedNodeIds: [...base.revealedNodeIds, 'hawking'],
+      universeBodies: { ...base.universeBodies, hawking: [planet, moon] },
+    });
+  },
   board: () => withPorts({ gamePhase: 'SPACEPORT_JOB_BOARD' }),
   delivery: () =>
     withPorts({
