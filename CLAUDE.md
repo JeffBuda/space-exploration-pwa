@@ -118,6 +118,15 @@ For a stacked PR, pass the base branch: `npm run verify -- --base=<branch>`.
 
 `knip` counts unit tests as usage; `knip:prod` (`knip.production.json`) does not, so a function that only its own test calls is flagged as dead. Delete dead code (and its tests) instead of leaving it around.
 
+### Docs-Only Changes (Documentation Only)
+
+One shared definition (`scripts/classify-changes.mjs`, the same classifier CI uses): a change is documentation-only when at least one file changed and no file falls in a code category — in practice Markdown (`.md`), `docs/**`, `screenshots/**` and agent-skill trees (`.claude/**`, `.agents/**`). Test, script, config and workflow files are never documentation-only.
+
+- `npm run verify` detects this case against `--base` (default `origin/main`) and runs only the very minimum gates: `format` (`format:check`) and `guards`. Skip lint, typecheck, knip, depcruise, tests/coverage and builds: documentation cannot affect them. `npm run verify -- --full` forces every gate.
+- In CI the classifier gates the heavy steps the same way: documentation-only PRs skip them but every required-check job still reports success. (CI's fast path also skips format/guards/secret-scan; the local minimum above is deliberately stricter.)
+- Any doubt runs the full suite: an empty diff, an unresolvable base, or one code-category file means NOT documentation-only. Detection fails safe towards more checks, never fewer.
+- Note it is `npm run verify`, not `npx verify` (that would fetch an unrelated public package).
+
 - Fix all lint errors and formatting issues before finishing.
 - **Before pushing:** `npm run check:fast` passes (typecheck, lint, format:check, `knip`, `knip:prod`, `depcruise`, `minigames:check`), plus the Vitest tests relevant to the change.
 - **Snapshot:** regenerate `docs/CODEBASE_SNAPSHOT.md` only when exported types/signatures in `src/engine/`, `src/types/`, or `src/lib/featureFlags.ts` actually changed; never churn it on routine PRs.
