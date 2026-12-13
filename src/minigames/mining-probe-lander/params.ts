@@ -1,4 +1,4 @@
-import type { ParamSpec } from '@/engine/minigames/params';
+import { paramSpec, type ParamSpec } from '@/engine/minigames/params';
 
 export const LANDER_PARAMS: readonly ParamSpec[] = [
   {
@@ -19,49 +19,49 @@ export const LANDER_PARAMS: readonly ParamSpec[] = [
     default: 100,
     effect: 'A higher value forgives a faster touchdown.',
   },
-  {
-    id: 'flightSeconds',
-    label: 'Flight ceiling',
-    unit: 's',
-    min: 60,
-    max: 135,
-    default: 120,
-    effect: 'A higher value gives the probe more time to line up before the flight window closes.',
-  },
-  {
-    id: 'fuelPercent',
-    label: 'Thruster fuel',
-    unit: '% of full',
-    min: 50,
-    max: 200,
-    default: 100,
-    effect: 'A higher value gives the probe more thrust reserve for corrections.',
-  },
-  {
-    id: 'thrusterPercent',
-    label: 'Thruster strength',
-    unit: '% of the probe',
-    min: 50,
-    max: 200,
-    default: 100,
-    effect: 'A higher value makes every thruster push (and burn fuel) harder.',
-  },
-  {
-    id: 'padTolerancePercent',
-    label: 'Pad edge tolerance',
-    unit: '% of the pad edge',
-    min: 50,
-    max: 200,
-    default: 100,
-    effect: 'A higher value forgives feet that overhang a pad edge slightly.',
-  },
-  {
-    id: 'startSpeedPercent',
-    label: 'Start drift',
-    unit: '% of the approach',
-    min: 50,
-    max: 150,
-    default: 100,
-    effect: 'A higher value releases the probe with more sideways drift to cancel.',
-  },
+  paramSpec(
+    'flightSeconds',
+    'Flight ceiling',
+    's',
+    60,
+    135,
+    120,
+    'A higher value gives the probe more time to line up before the flight window closes.'
+  ),
+  paramSpec(
+    'fuelPercent',
+    'Thruster fuel',
+    '% of full',
+    50,
+    200,
+    100,
+    'A higher value gives the probe more thrust reserve for corrections.'
+  ),
+  paramSpec(
+    'thrusterPercent',
+    'Thruster strength',
+    '% of the probe',
+    50,
+    200,
+    100,
+    'A higher value makes every thruster push (and burn fuel) harder.'
+  ),
+  paramSpec(
+    'padTolerancePercent',
+    'Pad edge tolerance',
+    '% of the pad edge',
+    50,
+    200,
+    100,
+    'A higher value forgives feet that overhang a pad edge slightly.'
+  ),
+  paramSpec(
+    'startSpeedPercent',
+    'Start drift',
+    '% of the approach',
+    50,
+    150,
+    100,
+    'A higher value releases the probe with more sideways drift to cancel.'
+  ),
 ];
