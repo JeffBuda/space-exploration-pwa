@@ -25,7 +25,6 @@ export function createMinigameUi<C, S extends SimState, I, K>(
       : view.instructions;
   };
   const summarizeHeld: MinigameUi['summarizeHeld'] = (held, stakes = '') => {
-    if (!view.summarizeResult) return [];
     const config = view.configFor(
       held.outcome.key ?? '',
       held.outcome.setup?.params ?? {},

@@ -94,9 +94,10 @@ export interface MinigameView<C, S extends SimState, I, K> {
   /**
    * Up to three plain summary lines for the Results screen, from the held result and the played
    * run's final state (present on a win; a loss carries none), plus the shell-computed stakes
-   * line for the current situation (empty when the game has none). Pure readings only.
+   * line for the current situation (empty when the game has none). Pure readings only. Required:
+   * the registry contract checks a won and a lost held result for every game.
    */
-  readonly summarizeResult?: (
+  readonly summarizeResult: (
     result: MinigameResult,
     finalState: unknown,
     config: C,

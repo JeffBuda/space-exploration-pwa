@@ -280,6 +280,18 @@ import { use__P__Controls, type __P__Controls } from './use__P__Controls';
 
 const VIEW: MinigameView<__P__Config, __P__SimState, __P__Input, __P__Controls> = {
   sim: __ID___SIM,
+  instructions: {
+    title: '__TITLE__',
+    body: ['Tap the beacon the required number of times inside the window.'],
+    controls: 'Tap the beacon button.',
+  },
+  summarizeResult: (_result, finalState, config) =>
+    typeof finalState === 'object' &&
+    finalState !== null &&
+    'taps' in finalState &&
+    typeof finalState.taps === 'number'
+      ? ['Taps counted: ' + String(finalState.taps) + ' of ' + String(config.tapsNeeded) + '.']
+      : [],
   configFor: (key, params) => __c__ConfigFor(key, params),
   useControls: use__P__Controls,
   View: __P__HostView,
