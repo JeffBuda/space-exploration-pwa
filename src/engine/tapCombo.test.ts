@@ -1,11 +1,19 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { GAME_CONSTANTS } from './constants';
+import { GAME_CONSTANTS, TIME_SKIP_CONFIG } from './constants';
 import { createInitialGameState, type GameState } from './gameStateMachine';
 import { clampComboTier, NO_COMBO, registerTap, skipSecondsForTier } from './tapCombo';
 import { gameReducer } from '@/game/gameReducer';
 
 const { CLICKER_DECAY_MS, CLICKER_MAX_TIER } = GAME_CONSTANTS;
+
+describe('TIME_SKIP_CONFIG', () => {
+  it('is the single source the GAME_CONSTANTS aliases mirror', () => {
+    expect(GAME_CONSTANTS.CLICKER_COMBO_BASE).toBe(TIME_SKIP_CONFIG.comboBase);
+    expect(GAME_CONSTANTS.CLICKER_DECAY_MS).toBe(TIME_SKIP_CONFIG.decayMs);
+    expect(GAME_CONSTANTS.CLICKER_MAX_TIER).toBe(TIME_SKIP_CONFIG.maxTier);
+  });
+});
 
 describe('clampComboTier', () => {
   it.each([

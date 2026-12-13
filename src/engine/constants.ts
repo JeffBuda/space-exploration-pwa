@@ -9,6 +9,18 @@
 /** The only route slot the engine keeps: Set course and StarBot save/load all use it. */
 export const SAVED_COURSE_SLOT_ID = 'saved-course';
 
+/**
+ * The one place to balance the tap-to-speed-up mechanic (`SpeedUpButton`,
+ * `useTapCombo`, engine `tapCombo`, and the `TIME_SKIP_CLICK` skip size):
+ * rapid taps raise the combo tier, each tap skips `floor(comboBase ** tier)`
+ * seconds, the tier decays after `decayMs` without a tap, and `maxTier` caps it.
+ */
+export const TIME_SKIP_CONFIG = {
+  comboBase: 1.35,
+  decayMs: 800,
+  maxTier: 20,
+} as const;
+
 export const GAME_CONSTANTS = {
   // ── Economy / energy ──────────────────────────────────────────────────
   ENERGY_PER_LY: 1,
@@ -21,10 +33,10 @@ export const GAME_CONSTANTS = {
   // ── Frontier charting ────────────────────────────────────────────────
   FRONTIER_SCAN_ENERGY_COST: 5,
 
-  // ── Exponential time-skip clicker ────────────────────────────────────
-  CLICKER_COMBO_BASE: 1.35,
-  CLICKER_DECAY_MS: 800,
-  CLICKER_MAX_TIER: 20,
+  // ── Exponential time-skip clicker (see TIME_SKIP_CONFIG above) ─────────
+  CLICKER_COMBO_BASE: TIME_SKIP_CONFIG.comboBase,
+  CLICKER_DECAY_MS: TIME_SKIP_CONFIG.decayMs,
+  CLICKER_MAX_TIER: TIME_SKIP_CONFIG.maxTier,
 
   // ── Map viewport ─────────────────────────────────────────────────────
   MIN_MAP_ZOOM: 0.1,

@@ -44,6 +44,7 @@ The elemental components are the design system's building blocks:
 - `ProgressMeter` — every progress/meter bar.
 - `ModalSheet` — modals, dialogs, and confirmation sheets.
 - `CadenceClickerButton` — cadence-scaling tap interactions.
+- `SpeedUpButton` — the shared tap-to-go-faster / time-skip button (⚡ label ×N); tuning lives in `TIME_SKIP_CONFIG` (`src/engine/constants.ts`).
 
 **Rules:**
 

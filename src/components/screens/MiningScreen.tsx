@@ -1,7 +1,7 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
-import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
+import { SpeedUpButton } from '@/components/elements/SpeedUpButton';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
 import { lazy, Suspense } from 'react';
@@ -226,12 +226,10 @@ export function MiningActionDock({
           Take Off / Leave Surface
         </ActionButton>
       </DockBack>
-      <CadenceClickerButton
+      <SpeedUpButton
         label="Tap to accelerate"
         onTap={(_skip, tier) => onAccelerate(tier)}
         disabled={!canAccelerate}
-        tall
-        className="w-full items-stretch"
       />
     </ActionDockGrid>
   );
