@@ -301,6 +301,56 @@ export interface TargetChoice {
   readonly second: string;
 }
 
+/** How a proposal's intent was picked: the classifier, the verb scan alone, or a pre-parser. */
+export type ProposalSelectionPath = 'classifier' | 'verb_fallback' | 'pre_parser';
+
+/**
+ * Audit telemetry recorded on a proposal for the StarBot Debug log and chat-export
+ * diagnostics. Never shown in a chat bubble.
+ */
+export interface ProposalAudit {
+  readonly selectedIntentId: string | null;
+  readonly selectionPath: ProposalSelectionPath;
+  readonly score: number | null;
+  /** How the target was resolved: an exact name, a corrected prefix/typo, or a corrected verb typo. */
+  readonly resolvedVia: 'exact' | 'prefix' | 'typo' | null;
+}
+
+/**
+ * The single analysis of one clause, shared by the parser, the read-only gate and
+ * proposal building, so a clause is normalized and entity-extracted exactly once.
+ */
+export interface ClauseAnalysis {
+  /** The clause as typed, trimmed. */
+  readonly clause: string;
+  /** Whitespace tokens of the clause with their original case kept (for unresolved mentions). */
+  readonly rawTokens: readonly string[];
+  /** Lower-cased tokens with filler and articles removed, as the verb scan reads them. */
+  readonly tokens: readonly string[];
+  /** The normalized text the classifier reads. */
+  readonly normalizedText: string;
+  readonly extracted: EntityExtractionResult;
+  /** The classifier's selected intent, or null when it selected none. */
+  readonly selectedIntentId: string | null;
+  readonly score: number | null;
+}
+
+/** One clause's mapping result, carried on a session step for the StarBot Debug log. */
+export interface StarbotAuditEntry {
+  /** The clause text exactly as the player typed it. */
+  readonly inputText: string;
+  readonly commandKind: string | null;
+  /** The engine actions the clause's plan would dispatch (empty for reads and errors). */
+  readonly engineActions: readonly GameAction[];
+  /** Why the clause did not run, or null when it mapped cleanly. */
+  readonly error: string | null;
+  readonly readOnly: boolean;
+  readonly selectedIntentId: string | null;
+  readonly selectionPath: ProposalSelectionPath | null;
+  readonly score: number | null;
+  readonly resolvedVia: ProposalAudit['resolvedVia'];
+}
+
 /** A recognized command (or a recognized verb whose argument failed) awaiting confirmation. */
 export interface ParsedCopilotProposal {
   /** The resolved command; null when the verb was found but its target could not be resolved. */
@@ -325,6 +375,10 @@ export interface ParsedCopilotProposal {
 
   /** A contract pick still outstanding ("which contract?"), answered by a bare reply. */
   readonly contractClarification?: ContractClarificationDraft;
+  /** The one analysis of this clause, when the parser built it. */
+  readonly clauseAnalysis?: ClauseAnalysis;
+  /** Why this intent was selected, for the Debug log / export diagnostics only. */
+  readonly audit?: ProposalAudit;
 }
 
 export type ConfirmationStatus =
@@ -367,6 +421,17 @@ export interface CopilotSession {
   readonly context: ConversationContext;
   /** False once the player says "disable confirmation": no order asks "Proceed?". */
   readonly confirmations: boolean;
+}
+
+/**
+ * The next session plus what the host must now do. `auditEntries` feed the StarBot Debug log.
+ * Lives here (not in `copilotChatMessages`) so the audit helpers can use it without a cycle.
+ */
+export interface CopilotStep {
+  readonly session: CopilotSession;
+  readonly actions: readonly GameAction[];
+  readonly effect: CopilotEffect | null;
+  readonly auditEntries?: readonly StarbotAuditEntry[];
 }
 
 /** Entity kinds a follow-up can point at. Quantities, directions and probe tiers never are. */

@@ -35,7 +35,7 @@ export function compoundStep(
     (current, entry) => writeEntry(current, entry, text, state, nowMs),
     asked
   );
-  return idle(written);
+  return { ...idle(written), auditEntries: plan.audit };
 }
 
 function writeEntry(

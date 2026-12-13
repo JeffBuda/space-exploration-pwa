@@ -7,8 +7,7 @@ import { isOnboardingCommand } from './copilotOnboardingPlanner';
 import { planCopilotCommand } from './copilotPlanner';
 import { intentsForCommand } from './copilotIntentCatalog';
 import { isReferableType, type LastTurn } from './copilotConversation';
-import type { ParsedCopilotProposal } from './shipCopilotParser';
-import type { CopilotCommand } from './copilotTypes';
+import type { CopilotCommand, ParsedCopilotProposal } from './copilotTypes';
 
 export function isReadOnlyCommand(command: CopilotCommand): boolean {
   if (isOnboardingCommand(command)) return true;
@@ -24,7 +23,8 @@ export function isAnswerableNow(proposal: ParsedCopilotProposal, state: GameStat
   const { command } = proposal;
   if (command === null || proposal.rejection !== null || !isReadOnlyCommand(command)) return false;
   if (isOnboardingCommand(command)) return true;
-  const namesTarget = proposal.entities.some((entity) => isReferableType(entity.type));
+  const entities = proposal.clauseAnalysis?.extracted.entities ?? proposal.entities;
+  const namesTarget = entities.some((entity) => isReferableType(entity.type));
   if (namesTarget && !takesNamedTarget(command) && !takesProbeReference(command)) return false;
   const plan = planCopilotCommand(command, state);
   return plan.blocked === null && plan.actions.length === 0 && plan.effect === null;

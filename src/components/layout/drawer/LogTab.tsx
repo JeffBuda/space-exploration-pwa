@@ -1,11 +1,12 @@
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { PillGroup } from '@/components/elements/InputControls';
+import { SelectField } from '@/components/elements/InputControls';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 import { isControlEnabled } from '@/lib/featureFlags';
 import { CopyTextButton } from './CopyTextButton';
 import { LazyDebugLogSection } from './LazyDebugLogSection';
+import { StarbotLogSection } from './StarbotLogPanel';
 import { CONTRACT_EXPIRED_LABEL } from '@/lib/contractView';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import {
@@ -32,13 +33,14 @@ interface LogTabProps {
   onDismissFinancialAlert?: (alertId: string) => void;
 }
 
-/** `debug` is not a game event: the diagnostic trace has its own view and never joins 'All types'. */
-type LogFilter = LogCategory | 'all' | 'debug' | 'financial';
+/** `debug` and `starbot` are not game events: each has its own view and never joins 'All types'. */
+type LogFilter = LogCategory | 'all' | 'debug' | 'financial' | 'starbot';
 
 const FILTER_OPTIONS = [
   { value: 'all', label: 'All types' },
   ...Object.entries(LOG_CATEGORY_LABELS).map(([value, label]) => ({ value, label })),
   { value: 'financial', label: 'Financial' },
+  { value: 'starbot', label: 'StarBot' },
   { value: 'debug', label: 'Debug' },
 ];
 
@@ -129,7 +131,7 @@ function GameLog({
   filter,
 }: {
   entries: readonly LogEntry[];
-  filter: Exclude<LogFilter, 'debug' | 'financial'>;
+  filter: Exclude<LogFilter, 'debug' | 'financial' | 'starbot'>;
 }) {
   const visible = filter === 'all' ? entries : entries.filter((e) => e.category === filter);
   if (entries.length === 0) return <p className="text-sm text-muted-foreground">Log Empty</p>;
@@ -151,9 +153,10 @@ interface LogBodyProps {
   financialLedger: readonly FinancialLedgerEntry[];
 }
 
-/** The list under the pills: debug trace, financial ledger, or the filtered game log. */
+/** The list under the filter: debug trace, StarBot lines, financial ledger, or the game log. */
 function LogBody({ filter, logEntries, financialLedger }: LogBodyProps) {
   if (filter === 'debug') return <LazyDebugLogSection />;
+  if (filter === 'starbot') return <StarbotLogSection />;
   if (filter === 'financial') return <FinancialLog entries={financialLedger} />;
   return <GameLog entries={logEntries} filter={filter} />;
 }
@@ -170,6 +173,7 @@ export function LogTab({
   const showCopy =
     filter !== 'debug' &&
     filter !== 'financial' &&
+    filter !== 'starbot' &&
     logEntries.length > 0 &&
     isControlEnabled('log.copy-logs', true);
 
@@ -183,12 +187,11 @@ export function LogTab({
           <CopyTextButton label="Copy Logs" getText={() => toClipboardText(logEntries)} />
         ) : null}
       </div>
-      <PillGroup
+      <SelectField
         ariaLabel="Filter by type"
         value={filter}
-        onChange={(next) => next && setFilter(next as LogFilter)}
+        onChange={(next) => setFilter(next as LogFilter)}
         options={FILTER_OPTIONS}
-        className="gap-1"
       />
       <LogBody filter={filter} logEntries={logEntries} financialLedger={financialLedger} />
     </div>

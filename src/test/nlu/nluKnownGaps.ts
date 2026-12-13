@@ -109,7 +109,6 @@ const GAPS: readonly (readonly [reason: string, ids: readonly string[]])[] = [
       'fog_hidden_target-022',
     ],
   ],
-  ['"where is X" answers with the current location', ['fog_hidden_target-004']],
 ];
 
 export const NLU_KNOWN_GAPS: ReadonlyMap<string, string> = new Map(

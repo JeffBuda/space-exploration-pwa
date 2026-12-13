@@ -20,6 +20,7 @@ import { PHASE_INTENTS } from './copilotPhaseIntents';
 import type { CopilotCommand } from './copilotTypes';
 import {
   CONTRACT_INTENTS,
+  SLOT_ENTITY_TYPE,
   type IntentDefinition,
   type SemanticIntentId,
 } from './copilotIntentCatalogContracts';
@@ -299,6 +300,23 @@ const CORE: readonly IntentDefinition[] = [
   },
 ];
 
+/**
+ * Every `requiredSlot` (and `optionalSlot`) must map to an entity type in `SLOT_ENTITY_TYPE`.
+ * Throws on the first offender, so a catalog typo fails at startup instead of being waived.
+ */
+export function validateIntentSlots(intents: readonly IntentDefinition[]): void {
+  for (const intent of intents) {
+    const slots = [...(intent.requiredSlots ?? []), ...(intent.optionalSlots ?? [])];
+    for (const slot of slots) {
+      if (!SLOT_ENTITY_TYPE.has(slot)) {
+        throw new Error(
+          `Intent "${intent.id}" declares slot "${slot}" with no entity type mapping`
+        );
+      }
+    }
+  }
+}
+
 /** Every intent: the core catalog plus the phase-plumbing, local and read-only inspection intents. */
 export const INTENTS: readonly IntentDefinition[] = [
   ...CORE,
@@ -308,6 +326,8 @@ export const INTENTS: readonly IntentDefinition[] = [
   ...PROBE_INTENTS,
   ...EXACT_INTENTS,
 ];
+
+validateIntentSlots(INTENTS);
 
 /** All intents keyed by id. */
 export const INTENT_BY_ID: ReadonlyMap<string, IntentDefinition> = new Map(

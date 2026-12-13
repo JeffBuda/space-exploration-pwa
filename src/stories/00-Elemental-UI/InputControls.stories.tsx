@@ -265,6 +265,45 @@ function FileInputDemo() {
   );
 }
 
+function SelectFieldDemo() {
+  const [value, setValue] = useState('option-b');
+  return (
+    <div className="flex flex-col gap-4">
+      <InputControls.SelectField
+        ariaLabel="Demo select"
+        value={value}
+        onChange={setValue}
+        options={[
+          { value: 'option-a', label: 'Option A' },
+          { value: 'option-b', label: 'Option B' },
+          { value: 'option-c', label: 'Option C' },
+        ]}
+      />
+      <p className="text-sm text-muted-foreground">Selected: {value}</p>
+      <InputControls.SelectField
+        ariaLabel="Disabled demo select"
+        value="option-a"
+        onChange={() => {}}
+        options={[{ value: 'option-a', label: 'Option A' }]}
+        disabled
+      />
+    </div>
+  );
+}
+
+export const _06_SelectField: Story = {
+  name: '06_SelectField',
+  render: () => <SelectFieldDemo />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'SelectField (themed native select) for one-of-many choices such as a log-type filter. 44px touch target, chevron affordance, keyboard and iOS picker support from the native control. Disabled state shown.',
+      },
+    },
+  },
+};
+
 export const _05_FileInput: Story = {
   name: '05_FileInput',
   render: () => <FileInputDemo />,
