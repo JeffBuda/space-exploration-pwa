@@ -21,6 +21,10 @@ const economy = (state: GameState) => ({
 const started = (kind: MinigameKind): GameState =>
   gameReducer(START, { type: 'DEBUG_START_MINIGAME', payload: { kind } });
 
+/** Finish a run and acknowledge its held result, as the results screen's OK does. */
+const finish = (state: GameState, action: Parameters<typeof gameReducer>[1]): GameState =>
+  gameReducer(gameReducer(state, action), { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
+
 describe.each(kinds)('the reducer session of %s', (kind) => {
   const binding = MINIGAME_DEFS[kind];
 
@@ -35,7 +39,7 @@ describe.each(kinds)('the reducer session of %s', (kind) => {
     const run = started(kind);
     const active = run.minigames.active;
     if (!active) throw new Error('no run');
-    const done = gameReducer(run, {
+    const done = finish(run, {
       type: 'MINIGAME_SUBMIT',
       payload: { log: binding.solve(active.key, active) },
     });
@@ -45,7 +49,7 @@ describe.each(kinds)('the reducer session of %s', (kind) => {
   });
 
   it('settles a forged log as a loss', () => {
-    const done = gameReducer(started(kind), {
+    const done = finish(started(kind), {
       type: 'MINIGAME_SUBMIT',
       payload: { log: { steps: 1, events: [] } },
     });
@@ -56,13 +60,13 @@ describe.each(kinds)('the reducer session of %s', (kind) => {
   it('settles the d100 assist as the seeded roll says', () => {
     const run = started(kind);
     const roll = binding.assistRoll(run.minigames.active?.key ?? '');
-    const done = gameReducer(run, { type: 'MINIGAME_ASSIST' });
+    const done = finish(run, { type: 'MINIGAME_ASSIST' });
     expect(done.minigames.lastAssist).toEqual(roll);
     expect(done.minigames.lastResult).toMatchObject({ kind, won: roll.succeeded });
   });
 
   it('settles an abort as a loss', () => {
-    const done = gameReducer(started(kind), { type: 'MINIGAME_ABORT' });
+    const done = finish(started(kind), { type: 'MINIGAME_ABORT' });
     expect(done.minigames.lastResult).toMatchObject({ kind, won: false, finalMode: 'ABANDONED' });
     expect(done.minigames.active).toBeNull();
   });
@@ -71,7 +75,7 @@ describe.each(kinds)('the reducer session of %s', (kind) => {
     const run = started(kind);
     expect(gameReducer(run, { type: 'DEBUG_START_MINIGAME', payload: { kind } })).toBe(run);
     const log = { steps: 1, events: [] };
-    const done = gameReducer(run, { type: 'MINIGAME_SUBMIT', payload: { log } });
+    const done = finish(run, { type: 'MINIGAME_SUBMIT', payload: { log } });
     expect(gameReducer(done, { type: 'MINIGAME_SUBMIT', payload: { log } })).toBe(done);
   });
 });

@@ -9,37 +9,36 @@
 import { lookup } from '@/lib/records';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
-import { formatCredits, formatDuration, getElementBySymbol } from '@/lib/game';
+import { formatDuration, getElementBySymbol } from '@/lib/game';
 import { getPortMarket } from '@/lib/market';
-import { PROBE_SPECS, formatProbeLaunch, getLaunchError } from '@/lib/probeView';
+import { PROBE_SPECS } from '@/lib/probeView';
 import {
   SPACEPORT_PHASES,
   actionPlan,
   applyActions,
   blockedPlan,
-  phaseLabel,
   plural,
   selectedBodyOf,
   systemNameOf,
+  wrongScreen,
 } from './copilotPlanSupport';
 import { planPhaseCommand } from './copilotPhasePlanner';
-import { planMinigameAbort, planMinigameAssist } from './copilotMinigamePlanner';
+import {
+  planMinigameAcknowledge,
+  planMinigameAbort,
+  planMinigameAssist,
+} from './copilotMinigamePlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
+import { isTradeCommand, planTradeCommand } from './copilotTradePlanner';
 import { planWait } from './copilotTimePlanner';
 import type { CopilotCommand, CopilotPlan, FlightCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
-
-type SingleKind<K extends FlightCommand['kind']> = Extract<FlightCommand, { kind: K }>;
 
 const WARP_PHASES: ReadonlySet<GamePhase> = new Set(['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME']);
 const SYSTEM_SCAN_PHASES: ReadonlySet<GamePhase> = new Set([
   'STAR_SYSTEM_HUB',
   'SPACEPORT_WELCOME',
 ]);
-
-function wrongScreen(state: GameState, needs: string): string {
-  return `${needs} You are on the ${phaseLabel(state)} screen.`;
-}
 
 function planWarp(state: GameState): CopilotPlan {
   const intent = 'Engage warp';
@@ -253,84 +252,6 @@ function planMarket(state: GameState): CopilotPlan {
   return blockedPlan(intent, wrongScreen(state, 'Dock first — say "port" — then open the market.'));
 }
 
-function planTrade(state: GameState, command: SingleKind<'buy' | 'sell'>): CopilotPlan {
-  const { symbol, quantity } = command;
-  const buying = command.kind === 'buy';
-  const element = getElementBySymbol(symbol);
-  const price = getPortMarket(state.currentLocationId).prices[symbol];
-  const label = `${element?.name ?? symbol} (${symbol})`;
-  const unit = buying ? price.ask : price.bid;
-  const total = Math.floor(unit * quantity);
-  const intent = `${buying ? 'Buy' : 'Sell'} ${quantity} ${label} @ ${unit} CR = ${total} CR`;
-  if (state.gamePhase !== 'SPACEPORT_MARKET') {
-    return blockedPlan(
-      intent,
-      wrongScreen(state, 'Trading needs the spaceport market — say "port", then "market".')
-    );
-  }
-  if (buying && state.credits < total) {
-    return blockedPlan(
-      intent,
-      `That costs ${total} CR but you have ${formatCredits(state.credits)} CR.`
-    );
-  }
-  if (!buying && (state.cargo[symbol] ?? 0) < quantity) {
-    return blockedPlan(intent, `You only hold ${state.cargo[symbol] ?? 0} ${label}.`);
-  }
-  const trade = {
-    type: 'EXECUTE_TRADE',
-    payload: {
-      direction: buying ? 'BUY' : 'SELL',
-      symbol,
-      quantity,
-      price: unit,
-      atomicNumber: price.atomicNumber,
-    },
-  } as const;
-  return actionPlan(state, intent, [trade], (next) => ({
-    text: `${buying ? 'Bought' : 'Sold'} ${quantity} ${label} for ${total} CR. Credits: ${formatCredits(next.credits)} CR.`,
-  }));
-}
-
-function planBuyProbe(state: GameState, command: SingleKind<'buy_probe'>): CopilotPlan {
-  const { tierId, quantity } = command;
-  const { name, costCredits } = PROBE_SPECS[tierId];
-  const total = costCredits * quantity;
-  const intent = `Buy ${quantity} ${name}${quantity === 1 ? '' : 's'} @ ${costCredits} CR = ${total} CR`;
-  if (state.gamePhase !== 'SPACEPORT_MARKET') {
-    return blockedPlan(
-      intent,
-      wrongScreen(state, 'Probes are sold in the spaceport market — say "port", then "market".')
-    );
-  }
-  if (state.credits < total) {
-    return blockedPlan(
-      intent,
-      `That costs ${total} CR but you have ${formatCredits(state.credits)} CR.`
-    );
-  }
-  const buys = Array.from({ length: quantity }, () => ({
-    type: 'BUY_PROBE' as const,
-    payload: { tierId },
-  }));
-  return actionPlan(state, intent, buys, (next) => ({
-    text: `Bought ${quantity} ${name}${quantity === 1 ? '' : 's'} for ${total} CR. You now hold ${next.probes[tierId]}.`,
-  }));
-}
-
-function planProbe(state: GameState, command: SingleKind<'probe'>): CopilotPlan {
-  const { tierId, direction } = command;
-  const intent = formatProbeLaunch(tierId, direction);
-  const blocked = getLaunchError(state, tierId, direction);
-  if (blocked) return blockedPlan(intent, blocked);
-  return actionPlan(
-    state,
-    intent,
-    [{ type: 'LAUNCH_PROBE', payload: { tierId, direction } }],
-    () => ({ text: `${intent}. Watch the Nav map for its reports.`, viewOnMap: true })
-  );
-}
-
 /** Credits a purchase costs at the current port, or null when the command is not a purchase. */
 export function buyTotalCredits(command: CopilotCommand, state: GameState): number | null {
   if (command.kind === 'buy_probe') {
@@ -343,6 +264,7 @@ export function buyTotalCredits(command: CopilotCommand, state: GameState): numb
 
 /** Resolve one gameplay command against `state`. */
 export function planFlightCommand(command: FlightCommand, state: GameState): CopilotPlan {
+  if (isTradeCommand(command)) return planTradeCommand(command, state);
   switch (command.kind) {
     case 'warp':
       return planWarp(state);
@@ -362,13 +284,6 @@ export function planFlightCommand(command: FlightCommand, state: GameState): Cop
       return planPort(state);
     case 'market':
       return planMarket(state);
-    case 'buy':
-    case 'sell':
-      return planTrade(state, command);
-    case 'buy_probe':
-      return planBuyProbe(state, command);
-    case 'probe':
-      return planProbe(state, command);
     case 'start':
     case 'undock':
     case 'back':
@@ -378,5 +293,7 @@ export function planFlightCommand(command: FlightCommand, state: GameState): Cop
       return planWait(state, command.seconds);
     case 'roll':
       return planMinigameAssist(state);
+    case 'acknowledge_result':
+      return planMinigameAcknowledge(state);
   }
 }

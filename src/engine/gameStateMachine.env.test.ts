@@ -48,7 +48,9 @@ describe('the reducer is built from its registry', () => {
     });
     const action = { type: 'MINIGAME_SUBMIT', payload: { log } } as const;
     expect(only(live, action)).toEqual(gameReducer(live, action));
-    expect(only(live, action).minigames.active).toBeNull();
+    expect(only(live, action).minigames.active).not.toBeNull();
+    const settled = only(only(live, action), { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
+    expect(settled.minigames.active).toBeNull();
   });
 
   it('takes the Lander context from its binding, not from the reducer', () => {
@@ -112,7 +114,9 @@ describe('a game needs no phase of its own', () => {
     });
     const entered = reduceFragile(landing, { type: 'APPROACH_LANDING' });
     const log = LANDER_BINDING.solve(entered.minigames.active?.key ?? '');
-    const won = reduceFragile(entered, { type: 'MINIGAME_SUBMIT', payload: { log } });
+    const held = reduceFragile(entered, { type: 'MINIGAME_SUBMIT', payload: { log } });
+    expect(held.credits).toBe(landing.credits);
+    const won = reduceFragile(held, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
     expect(won.gamePhase).toBe('LANDED_MINING');
     expect(won.credits).toBe(landing.credits + 7);
     expect(seenFinalState).toBeUndefined();
@@ -120,9 +124,13 @@ describe('a game needs no phase of its own', () => {
 
   it('is settled by the reducer, which runs the def and not a phase table', () => {
     const entered = reduce(landing, { type: 'APPROACH_LANDING' });
-    const lost = reduce(entered, { type: 'MINIGAME_ABORT' });
+    const lost = reduce(reduce(entered, { type: 'MINIGAME_ABORT' }), {
+      type: 'MINIGAME_ACKNOWLEDGE_RESULT',
+    });
     expect(lost.gamePhase).toBe('ORBITING_BODY');
-    const won = reduce(entered, { type: 'MINIGAME_ASSIST' });
+    const won = reduce(reduce(entered, { type: 'MINIGAME_ASSIST' }), {
+      type: 'MINIGAME_ACKNOWLEDGE_RESULT',
+    });
     expect(['LANDED_MINING', 'ORBITING_BODY']).toContain(won.gamePhase);
   });
 });

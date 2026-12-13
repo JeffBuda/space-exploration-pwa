@@ -82,6 +82,15 @@ function assertInvariants(state: GameState): void {
     expect(Number.isFinite(qty) && qty >= 0, `cargo ${symbol} finite and >= 0`).toBe(true);
   }
   expect(state.universeNodes[state.currentLocationId], 'currentLocationId exists').toBeDefined();
+  const { pendingResult, active } = state.minigames;
+  if (pendingResult) {
+    // A held result keeps its run retained and has written no lastResult yet. (Its phase is
+    // the binding's at park time; unrelated junk actions may still move the phase, as before.)
+    expect(active?.kind, 'held result retains its active run').toBe(pendingResult.result.kind);
+    expect(state.minigames.lastResult, 'held result writes no lastResult').not.toEqual(
+      pendingResult.result
+    );
+  }
   assertRouteContiguous(state);
 }
 
@@ -286,6 +295,7 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
       },
     },
   }),
+  MINIGAME_ACKNOWLEDGE_RESULT: bare('MINIGAME_ACKNOWLEDGE_RESULT'),
   MINIGAME_ASSIST: bare('MINIGAME_ASSIST'),
   MINIGAME_ABORT: bare('MINIGAME_ABORT'),
   PIRATE_BREACH: bare('PIRATE_BREACH'),

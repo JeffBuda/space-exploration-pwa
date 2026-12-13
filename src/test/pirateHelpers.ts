@@ -13,5 +13,6 @@ export function winAmbush(state: GameState): GameState {
   const { active } = live.minigames;
   if (!active) return state;
   const log = MINIGAME_DEFS[active.kind].solve(active.key, active);
-  return gameReducer(live, { type: 'MINIGAME_SUBMIT', payload: { log } });
+  const held = gameReducer(live, { type: 'MINIGAME_SUBMIT', payload: { log } });
+  return gameReducer(held, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
 }

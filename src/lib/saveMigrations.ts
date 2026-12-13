@@ -120,12 +120,28 @@ function repairMinigames(kinds: KnownKinds, minigames: unknown): RepairedMinigam
       ...(minigames.lastResult === undefined
         ? {}
         : { lastResult: result ? minigames.lastResult : null }),
+      ...(minigames.pendingResult === undefined
+        ? {}
+        : {
+            pendingResult: isUsablePending(kinds, minigames.pendingResult, active)
+              ? minigames.pendingResult
+              : null,
+          }),
     },
   };
 }
 
 const activeKindOf = (minigames: UnknownRecord): unknown =>
   isRecord(minigames.active) ? minigames.active.kind : undefined;
+
+/** A held result whose game is gone can never be applied, so it is dropped like an unknown `lastResult`. */
+const isUsablePending = (kinds: KnownKinds, value: unknown, activeUsable: boolean): boolean =>
+  activeUsable &&
+  isRecord(value) &&
+  isRecord(value.result) &&
+  isKnownKind(kinds, value.result.kind) &&
+  typeof value.result.won === 'boolean' &&
+  typeof value.result.finalMode === 'string';
 
 /** The phase of a ship whose game is gone: still on its hop, at its body, or in the system. */
 function phaseWithoutGame(state: UnknownRecord): string {
@@ -154,7 +170,14 @@ function movedToMinigamePhase(
   const stranded = legacy !== undefined || (phase === 'MINIGAME' && runKind === undefined);
   if (stranded) {
     const home = PHASE_AFTER_LOST_GAME[phase] ?? phaseWithoutGame(state);
-    return { minigames: { ...minigames, active: null }, gamePhase: home };
+    return {
+      minigames: {
+        ...minigames,
+        active: null,
+        ...(minigames.pendingResult === undefined ? {} : { pendingResult: null }),
+      },
+      gamePhase: home,
+    };
   }
   const lostPhase = lostActiveGame ? PHASE_AFTER_LOST_GAME[phase] : undefined;
   return { minigames, gamePhase: lostPhase ?? state.gamePhase };
@@ -186,6 +209,9 @@ export function withPirateDefaults(
 /** Runs after `withPirateDefaults` repaired the block, so `active` is null or a known kind. */
 export function isValidMinigamesState(value: unknown, kinds: KnownKinds): boolean {
   if (!isRecord(value) || !isRecord(value.attempts)) return false;
+  if (value.pendingResult !== undefined && value.pendingResult !== null) {
+    if (!isUsablePending(kinds, value.pendingResult, isRecord(value.active))) return false;
+  }
   const { active } = value;
   if (active === null) return true;
   return (

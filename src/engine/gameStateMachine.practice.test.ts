@@ -26,6 +26,9 @@ const orbiting = withEconomy({
   selectedBodyId: SOL_BODY?.id ?? null,
 });
 
+const ack = (state: GameState): GameState =>
+  gameReducer(state, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
+
 type Kind = 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER';
 const start = (state: GameState, kind: Kind, practice?: boolean) =>
   gameReducer(state, { type: 'DEBUG_START_MINIGAME', payload: { kind, practice } });
@@ -85,7 +88,9 @@ describe('a practice run', () => {
       [orbiting, 'MINING_PROBE_LANDER'],
     ] as const) {
       const live = start(from, kind);
-      const ended = gameReducer(live, endWith(live));
+      const held = gameReducer(live, endWith(live));
+      expect(held.gamePhase).toBe('MINIGAME');
+      const ended = ack(held);
       expect(economyOf(ended)).toEqual(economyOf(from));
       expect(ended.minigames.active).toBeNull();
       expect(ended.minigames.lastResult?.practice).toBe(true);
@@ -101,8 +106,8 @@ describe('a practice run', () => {
       const live = start(from, kind, false);
       expect(practice.minigames.active?.key).toBe(live.minigames.active?.key);
       const log = winningLog(practice);
-      const a = gameReducer(practice, { type: 'MINIGAME_SUBMIT', payload: { log } });
-      const b = gameReducer(live, { type: 'MINIGAME_SUBMIT', payload: { log } });
+      const a = ack(gameReducer(practice, { type: 'MINIGAME_SUBMIT', payload: { log } }));
+      const b = ack(gameReducer(live, { type: 'MINIGAME_SUBMIT', payload: { log } }));
       expect(a.minigames.lastResult?.won).toBe(true);
       expect(a.minigames.lastResult?.won).toBe(b.minigames.lastResult?.won);
       expect(a.minigames.lastResult?.finalMode).toBe(b.minigames.lastResult?.finalMode);
@@ -111,7 +116,7 @@ describe('a practice run', () => {
 
   it('leaves the live game as it was: a live run after a practice run gets the same key', () => {
     const practice = start(orbiting, 'MINING_PROBE_LANDER');
-    const back = gameReducer(practice, { type: 'MINIGAME_ABORT' });
+    const back = ack(gameReducer(practice, { type: 'MINIGAME_ABORT' }));
     const live = start(back, 'MINING_PROBE_LANDER', false);
     expect(live.minigames.active?.key).toBe(practice.minigames.active?.key);
     expect(live.minigames.attempts).not.toEqual({});
@@ -129,7 +134,7 @@ describe('a practice run', () => {
         },
       },
     };
-    expect(gameReducer(odd, { type: 'MINIGAME_ABORT' }).gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(ack(gameReducer(odd, { type: 'MINIGAME_ABORT' })).gamePhase).toBe('STAR_SYSTEM_HUB');
   });
 
   it('does not start while a run is active or the ship is on a minigame screen', () => {

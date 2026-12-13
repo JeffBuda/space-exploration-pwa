@@ -31,11 +31,15 @@ describe('a game whose own code throws inside the reducer', () => {
   it('settles the run by the d100 roll when the judge throws, and marks it FAULT', () => {
     const live = ambushed();
     const log = { steps: 0, events: [] };
-    const faulted = reducerWith({ judge: explode })(live, {
-      type: 'MINIGAME_SUBMIT',
-      payload: { log },
+    const fragile = reducerWith({ judge: explode });
+    const held = fragile(live, { type: 'MINIGAME_SUBMIT', payload: { log } });
+    expect(held.gamePhase).toBe('MINIGAME');
+    expect(held.minigames.pendingResult?.result.finalMode).toBe('FAULT');
+    expect(held.minigames.lastResult ?? null).toBeNull();
+    const faulted = fragile(held, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
+    const assisted = gameReducer(gameReducer(live, { type: 'MINIGAME_ASSIST' }), {
+      type: 'MINIGAME_ACKNOWLEDGE_RESULT',
     });
-    const assisted = gameReducer(live, { type: 'MINIGAME_ASSIST' });
     expect(faulted.minigames.active).toBeNull();
     expect(faulted.minigames.lastResult).toEqual({
       ...assisted.minigames.lastResult,
@@ -57,7 +61,9 @@ describe('a game whose own code throws inside the reducer', () => {
     const live = ambushed();
     const key = live.minigames.active?.key ?? '';
     const log = MINIGAME_DEFS.SIGNAL_JAMMER.solve(key, live.minigames.active ?? undefined);
-    const settled = gameReducer(live, { type: 'MINIGAME_SUBMIT', payload: { log } });
+    const settled = gameReducer(gameReducer(live, { type: 'MINIGAME_SUBMIT', payload: { log } }), {
+      type: 'MINIGAME_ACKNOWLEDGE_RESULT',
+    });
     expect(settled.minigames.lastResult).toMatchObject({ won: true, finalMode: 'JAMMED' });
   });
 });

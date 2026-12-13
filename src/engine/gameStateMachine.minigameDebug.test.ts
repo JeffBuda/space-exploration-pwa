@@ -148,7 +148,9 @@ describe('DEBUG_START_MINIGAME (live)', () => {
     const log = MINIGAME_DEFS[active.kind].solve(active.key, active);
     const verdict = MINIGAME_DEFS[active.kind].judge(active.key, log, active);
     expect(verdict.won).toBe(true);
-    const done = gameReducer(later, { type: 'MINIGAME_SUBMIT', payload: { log } });
+    const held = gameReducer(later, { type: 'MINIGAME_SUBMIT', payload: { log } });
+    expect(held.minigames.lastResult ?? null).toBeNull();
+    const done = gameReducer(held, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
     expect(done.minigames.lastResult?.won).toBe(true);
   });
 

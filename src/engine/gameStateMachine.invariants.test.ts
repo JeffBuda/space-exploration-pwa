@@ -365,6 +365,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   TIME_SKIP_CLICK: { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } },
   TRIGGER_PIRATE_AMBUSH: { type: 'TRIGGER_PIRATE_AMBUSH' },
   MINIGAME_SUBMIT: { type: 'MINIGAME_SUBMIT', payload: { log: { steps: 0, events: [] } } },
+  MINIGAME_ACKNOWLEDGE_RESULT: { type: 'MINIGAME_ACKNOWLEDGE_RESULT' },
   MINIGAME_ASSIST: { type: 'MINIGAME_ASSIST' },
   MINIGAME_ABORT: { type: 'MINIGAME_ABORT' },
   PIRATE_BREACH: { type: 'PIRATE_BREACH' },
@@ -461,9 +462,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (49 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(49);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(49);
+  it('the action table covers the whole GameAction union (50 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(50);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(50);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -541,6 +542,8 @@ describe('GamePhase reachability (all 13 phases)', () => {
     s = go(s, { type: 'TRIGGER_PIRATE_AMBUSH' });
     expect(s.gamePhase).toBe('MINIGAME');
     s = go(s, { type: 'PIRATE_BREACH' });
+    expect(s.gamePhase).toBe('MINIGAME');
+    s = go(s, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
     expect(s.gamePhase).toBe('PIRATE_LOSS');
     s = go(s, {
       type: 'ACKNOWLEDGE_PIRATE_LOSS',
@@ -1147,15 +1150,22 @@ describe('pirates', () => {
       type: 'MINIGAME_SUBMIT',
       payload: { log: log as { steps: number; events: [] } },
     });
+    const ack = (s: GameState): GameState => run(s, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
     it('a winning log breaks free: IN_TRANSIT, minigame cleared, evasion counted', () => {
-      const r = run(encounter, submit(MINIGAME_DEFS.SIGNAL_JAMMER.solve(active.key)));
+      const held = run(encounter, submit(MINIGAME_DEFS.SIGNAL_JAMMER.solve(active.key)));
+      expect(held.gamePhase).toBe('MINIGAME');
+      expect(held.minigames.pendingResult?.result.won).toBe(true);
+      const r = ack(held);
       expect(r.gamePhase).toBe('IN_TRANSIT');
       expect(r.minigames.active).toBeNull();
+      expect(r.minigames.pendingResult).toBeNull();
       expect(r.milestones.piratesEvadedCount).toBe(encounter.milestones.piratesEvadedCount + 1);
     });
     it('an empty log (AFK) or junk is a loss', () => {
       for (const log of [{ steps: 0, events: [] }, 'junk', null, { steps: -1, events: 5 }]) {
-        const r = run(encounter, submit(log));
+        const held = run(encounter, submit(log));
+        expect(held.gamePhase).toBe('MINIGAME');
+        const r = ack(held);
         expect(r.gamePhase).toBe('PIRATE_LOSS');
         expect(r.minigames.active).toBeNull();
       }
@@ -1165,15 +1175,21 @@ describe('pirates', () => {
       expect(run(state, submit(MINIGAME_DEFS.SIGNAL_JAMMER.solve(active.key)))).toBe(state);
     });
     it('MINIGAME_ASSIST resolves the ambush by the seeded roll and records it', () => {
-      const r = run(encounter, { type: 'MINIGAME_ASSIST' });
+      const held = run(encounter, { type: 'MINIGAME_ASSIST' });
       const roll = MINIGAME_DEFS.SIGNAL_JAMMER.assistRoll(active.key);
-      expect(r.minigames.lastAssist).toEqual(roll);
+      expect(held.minigames.lastAssist).toEqual(roll);
+      expect(held.gamePhase).toBe('MINIGAME');
+      expect(held.minigames.lastResult ?? null).toBeNull();
+      const r = ack(held);
       expect(r.gamePhase).toBe(roll.succeeded ? 'IN_TRANSIT' : 'PIRATE_LOSS');
       expect(r.minigames.active).toBeNull();
     });
     it('MINIGAME_ABORT and its alias PIRATE_BREACH lose the run on screen, and only then', () => {
       for (const type of ['MINIGAME_ABORT', 'PIRATE_BREACH'] as const) {
-        const r = run(encounter, { type });
+        const held = run(encounter, { type });
+        expect(held.gamePhase).toBe('MINIGAME');
+        expect(held.minigames.pendingResult?.result.won).toBe(false);
+        const r = ack(held);
         expect(r.gamePhase).toBe('PIRATE_LOSS');
         expect(r.minigames.active).toBeNull();
         const calm = PHASE_STATES.STAR_SYSTEM_HUB;
@@ -1185,9 +1201,14 @@ describe('pirates', () => {
       expect(run(state, { type: 'MINIGAME_ASSIST' })).toBe(state);
     });
     it('PIRATE_BREACH → PIRATE_LOSS and clears the minigame', () => {
-      const r = run(encounter, { type: 'PIRATE_BREACH' });
+      const r = ack(run(encounter, { type: 'PIRATE_BREACH' }));
       expect(r.gamePhase).toBe('PIRATE_LOSS');
       expect(r.minigames.active).toBeNull();
+    });
+    it('acknowledging with nothing held is a no-op, and a second acknowledge is too', () => {
+      expect(ack(encounter)).toBe(encounter);
+      const settled = ack(run(encounter, { type: 'PIRATE_BREACH' }));
+      expect(ack(settled)).toBe(settled);
     });
   });
 
@@ -1348,7 +1369,10 @@ describe('BACK_TO_SYSTEM / ABORT_LANDING / TAKE_OFF', () => {
   });
 
   it('ABORT_LANDING while the lander flies loses the probe → ORBITING_BODY', () => {
-    const r = run(LANDER_STATE, { type: 'ABORT_LANDING' });
+    const held = run(LANDER_STATE, { type: 'ABORT_LANDING' });
+    expect(held.gamePhase).toBe('MINIGAME');
+    expect(held.minigames.pendingResult?.result.won).toBe(false);
+    const r = run(held, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
     expect(r.gamePhase).toBe('ORBITING_BODY');
     expect(r.minigames.active).toBeNull();
   });

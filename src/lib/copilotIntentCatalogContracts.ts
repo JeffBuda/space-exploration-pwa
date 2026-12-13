@@ -68,6 +68,7 @@ export type SemanticIntentId =
   | 'list_moons'
   | 'list_menu'
   | 'minigame_assist'
+  | 'acknowledge_result'
   | 'start_run'
   | 'undock_spaceport';
 

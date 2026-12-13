@@ -81,6 +81,7 @@ same thing; the first is the canonical form.
 | **start the run**<br>`start` | Finishes the install screen and starts the run. | `COMPLETE_INSTALL` | Yes. Asks "Proceed?". | `start run` · `start game` · `new game` · `finish install` · `complete install` · `start` · `begin` |
 | **accept a pirate toll**<br>`continue` | Closes the pirate-loss screen. | `ACKNOWLEDGE_PIRATE_LOSS` | Yes. Asks "Proceed?". | `continue` · `acknowledge` · `resume` · `okay` · `ok` |
 | **take the d100 assist**<br>`roll` | Rolls the d100 assist in a minigame instead of playing it. With none on screen it says so. | — | No. Runs at once. | `roll` · `roll d100` · `d100` · `take d100 assist` · `take d100` · `assist` · `minigame assist` · `auto resolve` |
+| **acknowledge a held result**<br>`acknowledge_result` | Applies the held minigame result when the player acknowledges it. With none held it says so. | `MINIGAME_ACKNOWLEDGE_RESULT` | No. Runs at once. | `acknowledge result` · `apply result` · `accept result` |
 
 ## Surface and mining
 

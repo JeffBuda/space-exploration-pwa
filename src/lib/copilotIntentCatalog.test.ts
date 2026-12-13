@@ -96,6 +96,7 @@ const MUTATING_IDS = [
   'buy_probes',
   'launch_probe',
   'clear_chat',
+  'acknowledge_result',
 ] as const;
 
 /** Look up an intent, failing the test if the catalog is missing it. */

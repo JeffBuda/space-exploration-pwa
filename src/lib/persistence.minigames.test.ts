@@ -224,7 +224,9 @@ describe('a save made while the Jammer had its own phase moves onto MINIGAME', (
     const active = state?.minigames.active;
     if (!state || !active) throw new Error('no migrated run');
     const log = jammer.solve(active.key, active);
-    const next = gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log } });
+    const held = gameReducer(state, { type: 'MINIGAME_SUBMIT', payload: { log } });
+    expect(held.gamePhase).toBe('MINIGAME');
+    const next = gameReducer(held, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
     expect(next.gamePhase).toBe('IN_TRANSIT');
     expect(next.minigames.active).toBeNull();
   });
@@ -282,7 +284,9 @@ describe('a save made while the Lander had its own phase moves onto MINIGAME', (
     const state = legacy({ minigames: { ...base.minigames, active: landing } });
     const active = state?.minigames.active;
     if (!state || !active) throw new Error('no migrated run');
-    const next = gameReducer(state, { type: 'MINIGAME_ABORT' });
+    const held = gameReducer(state, { type: 'MINIGAME_ABORT' });
+    expect(held.gamePhase).toBe('MINIGAME');
+    const next = gameReducer(held, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
     expect(next.gamePhase).toBe('ORBITING_BODY');
     expect(next.minigames.active).toBeNull();
   });

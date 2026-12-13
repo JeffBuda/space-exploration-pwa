@@ -29,10 +29,11 @@ function activeOf(state: GameState) {
 
 const submitWin = (state: GameState): GameState => {
   const active = activeOf(state);
-  return gameReducer(state, {
+  const held = gameReducer(state, {
     type: 'MINIGAME_SUBMIT',
     payload: { log: CARGO_SNAG_BINDING.solve(active.key, active) },
   });
+  return gameReducer(held, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
 };
 
 const atomicOf = (symbol: string): number =>
@@ -93,7 +94,9 @@ describe('Cargo Snag endings', () => {
       steps: 600,
       events: bays.map((bay, index) => ({ step: index * spacing, input: [bay] })),
     };
-    const won = gameReducer(started, { type: 'MINIGAME_SUBMIT', payload: { log } });
+    const won = gameReducer(gameReducer(started, { type: 'MINIGAME_SUBMIT', payload: { log } }), {
+      type: 'MINIGAME_ACKNOWLEDGE_RESULT',
+    });
     expect(won.gamePhase).toBe('SPACEPORT_WELCOME');
     expect(won.cargo[target.symbol]).toBe((port.cargo[target.symbol] ?? 0) + 1);
     expect(won.discoveredElementIds).toContain(atomicOf(target.symbol));
@@ -137,7 +140,9 @@ describe('Cargo Snag endings', () => {
       activeOf(started).course
     );
     const symbol = config.elements[0]?.symbol ?? '';
-    const settled = gameReducer(started, { type: 'MINIGAME_ASSIST' });
+    const settled = gameReducer(gameReducer(started, { type: 'MINIGAME_ASSIST' }), {
+      type: 'MINIGAME_ACKNOWLEDGE_RESULT',
+    });
     expect(settled.gamePhase).toBe('SPACEPORT_WELCOME');
     expect(settled.cargo[symbol]).toBe((port.cargo[symbol] ?? 0) + 1);
     expect(settled.discoveredElementIds).toContain(atomicOf(symbol));
@@ -146,10 +151,13 @@ describe('Cargo Snag endings', () => {
   it('a timeout grants nothing, pays no credits, and returns to the port', () => {
     const port = atPort();
     const started = startLive(port);
-    const lost = gameReducer(started, {
-      type: 'MINIGAME_SUBMIT',
-      payload: { log: { steps: CARGO_SNAG_MAX_STEPS, events: [] } },
-    });
+    const lost = gameReducer(
+      gameReducer(started, {
+        type: 'MINIGAME_SUBMIT',
+        payload: { log: { steps: CARGO_SNAG_MAX_STEPS, events: [] } },
+      }),
+      { type: 'MINIGAME_ACKNOWLEDGE_RESULT' }
+    );
     expect(lost.gamePhase).toBe('SPACEPORT_WELCOME');
     expect(lost.cargo).toEqual(port.cargo);
     expect(lost.credits).toBe(port.credits);
