@@ -8,6 +8,8 @@ export const HUD_TIPS = {
   mining: 'Mining progress: element being extracted and how much of the cycle is done.',
   codex: 'Elements discovered out of all elements in the periodic table.',
   contracts: 'Contracts you have accepted and not yet delivered.',
+  maintenance:
+    'Pending maintenance: ship upkeep accrued since the last hourly bill. Billed in full every hour, even while you are away.',
   cargo: 'Different elements currently in your cargo hold.',
   reconProbes:
     'Recon Probes on board: cheap unmanned scouts that map the hyperlanes ahead. Launch one from the Star System or Spaceport screen.',

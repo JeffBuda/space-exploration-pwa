@@ -85,6 +85,7 @@ export function resolveShellHudTitle(
     hopToName: hop ? (lookup(mapNodes, hop.toNodeId)?.name ?? hop.toNodeId) : undefined,
     bodyName,
     minigameTitle: presentationOf(state.minigames.active?.kind ?? '')?.title,
+    endGameOutcome: state.endGameOutcome?.outcome ?? null,
   });
 }
 

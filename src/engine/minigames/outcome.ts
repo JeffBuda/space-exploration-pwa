@@ -3,6 +3,7 @@ import { ELEMENTS } from '@/lib/elements';
 import { lookup } from '@/lib/records';
 import { bumpMilestone } from '../milestoneTracker';
 import { withDefaultMiningElement } from '../mining';
+import { applyCreditDelta } from '../financials';
 import type { GameState } from '../gameStateMachine.types';
 import type { CargoGrantItem, Effect } from './outcome.types';
 
@@ -58,8 +59,14 @@ function applyEffect(state: GameState, effect: Effect): GameState {
       if (bodyId === null || state.scannedBodyIds.includes(bodyId)) return state;
       return { ...state, scannedBodyIds: [...state.scannedBodyIds, bodyId] };
     }
-    case 'CREDITS':
-      return { ...state, credits: Math.max(0, state.credits + Math.trunc(effect.delta)) };
+    case 'CREDITS': {
+      const target = Math.max(0, state.credits + Math.trunc(effect.delta));
+      return applyCreditDelta(state, {
+        kind: 'OTHER',
+        deltaCredits: target - state.credits,
+        description: 'Minigame outcome',
+      });
+    }
     case 'CARGO_GRANT':
       return grantCargo(state, effect.items);
     case 'MARK_DISCOVERED':

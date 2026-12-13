@@ -88,7 +88,7 @@ describe('detectOnboardingCommand', () => {
 
 describe('identity', () => {
   it('answers as StarBot, honestly and playfully, in every phase', () => {
-    const phases: GamePhase[] = ['INSTALL_GATE', 'STAR_SYSTEM_HUB', 'IN_TRANSIT', 'CODEX_VICTORY'];
+    const phases: GamePhase[] = ['INSTALL_GATE', 'STAR_SYSTEM_HUB', 'IN_TRANSIT', 'END_GAME'];
     for (const gamePhase of phases) {
       const text = answer('who are you', buildCopilotState({ gamePhase }));
       expect(text).toContain('StarBot');
@@ -219,7 +219,7 @@ describe('what should I do: next step by screen', () => {
       [{ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' }, '"mine <element>"'],
       [{ gamePhase: 'MINIGAME' }, 'A minigame is on screen'],
       [{ gamePhase: 'PIRATE_LOSS' }, 'Pirates took their toll'],
-      [{ gamePhase: 'CODEX_VICTORY' }, 'Endless Mode'],
+      [{ gamePhase: 'END_GAME' }, 'Endless Mode'],
     ];
     for (const [overrides, expected] of cases) {
       const text = next(buildCopilotState(overrides));

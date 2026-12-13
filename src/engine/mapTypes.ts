@@ -15,6 +15,8 @@ export interface StarNode {
   y: number;
   isDiscovered: boolean;
   hasSpaceport: boolean;
+  /** Whole credits charged on every entry to this spaceport; 0 for Sol. Absent on pre-fee saves. */
+  dockingFeeCredits?: number;
   isFrontier: boolean;
   safety: 'Safe' | 'Unsafe';
   bodyCount: number;

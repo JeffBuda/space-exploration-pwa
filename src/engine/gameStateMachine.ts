@@ -21,6 +21,12 @@ import {
   type ContractListing,
   type ActiveContract,
   type ExpiredContractNotice,
+  type EndGameOutcome,
+  type EndGameOutcomeKind,
+  type FinancialAlertKind,
+  type FinancialAlertNotice,
+  type FinancialLedgerEntry,
+  type FinancialLedgerKind,
 } from './gameStateMachine.types';
 import { INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { GAME_CONSTANTS } from './constants';
@@ -77,6 +83,7 @@ import {
   handleScanCurrentSystem,
 } from './gameStateMachine.orbits';
 import { loadSavedCourse } from './savedCourse';
+import { INITIAL_FINANCIALS, dismissFinancialAlert } from './financials';
 import {
   handleEnterJobBoard,
   handleLeaveJobBoard,
@@ -85,6 +92,7 @@ import {
   handleDismissExpiredContractNotice,
   handleDebugSetCredits,
   handleDebugSetEnergy,
+  handleDebugSetBankruptcyLimit,
 } from './gameStateMachine.contracts';
 
 // Re-export the public API from a single module.
@@ -96,6 +104,12 @@ export type {
   ContractListing,
   ActiveContract,
   ExpiredContractNotice,
+  EndGameOutcome,
+  EndGameOutcomeKind,
+  FinancialAlertKind,
+  FinancialAlertNotice,
+  FinancialLedgerEntry,
+  FinancialLedgerKind,
 };
 
 // ── Initial state ────────────────────────────────────────────────────────────
@@ -145,6 +159,13 @@ export function createInitialGameState(seed: string): GameState {
     activeContracts: [],
     recentExpiredContracts: [],
     elapsedSeconds: 0,
+    ...INITIAL_FINANCIALS,
+    financialLedger: [],
+    triggeredFinancialAlertIds: [],
+    financialAlerts: [],
+    visitedSystemIds: ['sol'],
+    landedBodyIds: [],
+    endGameOutcome: null,
     minigames: INITIAL_MINIGAMES,
     debug: INITIAL_DEBUG,
     miningProgressSeconds: 0,
@@ -216,6 +237,12 @@ const envFreeHandlers: HandlerTable = {
   ACK_DISCOVERY: handleAckDiscovery,
   DEBUG_SET_CREDITS: (state, action) => handleDebugSetCredits(state, action),
   DEBUG_SET_ENERGY: (state, action) => handleDebugSetEnergy(state, action),
+  DEBUG_SET_BANKRUPTCY_LIMIT: (state, action) => handleDebugSetBankruptcyLimit(state, action),
+  DISMISS_FINANCIAL_ALERT: (state, action) =>
+    dismissFinancialAlert(
+      state,
+      action.type === 'DISMISS_FINANCIAL_ALERT' ? action.payload?.alertId : undefined
+    ),
 };
 
 // ── Reducer ──────────────────────────────────────────────────────────────────
@@ -224,11 +251,35 @@ const envFreeHandlers: HandlerTable = {
  * Pure finite-state reducer. Returns a new `GameState` for every action;
  * never mutates the input. Unknown action types return state unchanged.
  */
+/** Actions that may still run after bankruptcy: reset, passive clock/overlays, and dev overrides. */
+const BANKRUPT_ALLOWED_ACTIONS: ReadonlySet<GameAction['type']> = new Set([
+  'RESET_NEW_RUN',
+  'TICK',
+  'TIME_SKIP_CLICK',
+  'TOGGLE_SYSTEM_MENU',
+  'TOGGLE_DEBUG_CONSOLE',
+  'DEBUG_SET_CREDITS',
+  'DEBUG_SET_ENERGY',
+  'DEBUG_SET_BANKRUPTCY_LIMIT',
+  'DEBUG_SET_MINIGAME_PARAM',
+  'DEBUG_RESET_MINIGAME_PARAMS',
+  'DISMISS_FINANCIAL_ALERT',
+  'ACK_DISCOVERY',
+]);
+
 export function createGameReducer(env: EngineEnv) {
   const handlers = createHandlers(env);
   return function gameReducer(state: GameState, action: GameAction): GameState {
     const handler = lookup(handlers, action.type);
     if (!handler) return state;
+    // Bankruptcy is terminal: no gameplay action may resurrect the run below the limit.
+    if (
+      state.gamePhase === 'END_GAME' &&
+      state.endGameOutcome?.outcome === 'BANKRUPTCY' &&
+      !BANKRUPT_ALLOWED_ACTIONS.has(action.type)
+    ) {
+      return state;
+    }
     return resetFlownLegsWhenRouteEmpty(handler(state, action));
   };
 }

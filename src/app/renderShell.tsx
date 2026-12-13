@@ -92,6 +92,10 @@ export function renderShell(
           contractAlerts: view.drawer.contractAlerts,
           onDismissContractAlert: view.drawer.onDismissContractAlert,
           unreadLogAlerts: view.drawer.unreadLogAlerts,
+          financialLedger: state.financialLedger,
+          financialAlerts: state.financialAlerts,
+          onDismissFinancialAlert: (alertId) =>
+            dispatch?.({ type: 'DISMISS_FINANCIAL_ALERT', payload: { alertId } }),
           discoveredElementIds,
           hintedElementIds: hintedElementIds(state),
           hintSources: buildHintSources(state),
@@ -132,6 +136,9 @@ export function renderShell(
           onSetCredits: handleSetCredits,
           energy: currentEnergy,
           onSetEnergy: handleSetEnergy,
+          bankruptcyCreditLimit: state.bankruptcyCreditLimit,
+          onSetBankruptcyCreditLimit: (limitCredits) =>
+            dispatch?.({ type: 'DEBUG_SET_BANKRUPTCY_LIMIT', payload: { limitCredits } }),
           minigameDebug: minigameDebugProps(state, dispatch),
         }}
       >

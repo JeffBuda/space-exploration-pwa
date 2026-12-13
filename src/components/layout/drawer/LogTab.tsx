@@ -15,6 +15,8 @@ import {
   LOG_CATEGORY_LABELS,
   formatLogTimestamp,
 } from './logFormat';
+import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
+import { FinancialAlerts, FinancialLog } from './FinancialLog';
 
 interface LogTabProps {
   logEntries?: LogEntry[];
@@ -22,14 +24,21 @@ interface LogTabProps {
   contractAlerts?: ContractAlertEntry[];
   /** Hides one alert from the Log view (UI-only; the game state is untouched). */
   onDismissContractAlert?: (alertId: string) => void;
+  /** The unified financial ledger: every credit movement, oldest first. */
+  financialLedger?: readonly FinancialLedgerEntry[];
+  /** Unacknowledged financial risk notices. */
+  financialAlerts?: readonly FinancialAlertNotice[];
+  /** Dismisses one financial alert in the engine (it may re-fire after recovery). */
+  onDismissFinancialAlert?: (alertId: string) => void;
 }
 
 /** `debug` is not a game event: the diagnostic trace has its own view and never joins 'All types'. */
-type LogFilter = LogCategory | 'all' | 'debug';
+type LogFilter = LogCategory | 'all' | 'debug' | 'financial';
 
 const FILTER_OPTIONS = [
   { value: 'all', label: 'All types' },
   ...Object.entries(LOG_CATEGORY_LABELS).map(([value, label]) => ({ value, label })),
+  { value: 'financial', label: 'Financial' },
   { value: 'debug', label: 'Debug' },
 ];
 
@@ -120,7 +129,7 @@ function GameLog({
   filter,
 }: {
   entries: readonly LogEntry[];
-  filter: Exclude<LogFilter, 'debug'>;
+  filter: Exclude<LogFilter, 'debug' | 'financial'>;
 }) {
   const visible = filter === 'all' ? entries : entries.filter((e) => e.category === filter);
   if (entries.length === 0) return <p className="text-sm text-muted-foreground">Log Empty</p>;
@@ -136,18 +145,38 @@ function GameLog({
   );
 }
 
+interface LogBodyProps {
+  filter: LogFilter;
+  logEntries: readonly LogEntry[];
+  financialLedger: readonly FinancialLedgerEntry[];
+}
+
+/** The list under the pills: debug trace, financial ledger, or the filtered game log. */
+function LogBody({ filter, logEntries, financialLedger }: LogBodyProps) {
+  if (filter === 'debug') return <LazyDebugLogSection />;
+  if (filter === 'financial') return <FinancialLog entries={financialLedger} />;
+  return <GameLog entries={logEntries} filter={filter} />;
+}
+
 export function LogTab({
   logEntries = [],
   contractAlerts = [],
   onDismissContractAlert,
+  financialLedger = [],
+  financialAlerts = [],
+  onDismissFinancialAlert,
 }: LogTabProps) {
   const [filter, setFilter] = useState<LogFilter>('all');
   const showCopy =
-    filter !== 'debug' && logEntries.length > 0 && isControlEnabled('log.copy-logs', true);
+    filter !== 'debug' &&
+    filter !== 'financial' &&
+    logEntries.length > 0 &&
+    isControlEnabled('log.copy-logs', true);
 
   return (
     <div className="space-y-2">
       <ContractAlerts alerts={contractAlerts} onDismiss={onDismissContractAlert} />
+      <FinancialAlerts alerts={financialAlerts} onDismiss={onDismissFinancialAlert} />
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-secondary-foreground">Log</p>
         {showCopy ? (
@@ -161,11 +190,7 @@ export function LogTab({
         options={FILTER_OPTIONS}
         className="gap-1"
       />
-      {filter === 'debug' ? (
-        <LazyDebugLogSection />
-      ) : (
-        <GameLog entries={logEntries} filter={filter} />
-      )}
+      <LogBody filter={filter} logEntries={logEntries} financialLedger={financialLedger} />
     </div>
   );
 }

@@ -63,7 +63,7 @@ describe('discovery reveal', () => {
   });
 
   it('does not cover the victory screen', () => {
-    renderApp({ gamePhase: 'CODEX_VICTORY', lastDiscovery: FOUND });
+    renderApp({ gamePhase: 'END_GAME', lastDiscovery: FOUND });
     expect(screen.queryByRole('dialog', { name: 'New element discovered' })).toBeNull();
   });
 

@@ -243,9 +243,9 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
     dock: true,
   },
   {
-    name: 'CODEX_VICTORY',
+    name: 'END_GAME',
     state: baseSeed({
-      gamePhase: 'CODEX_VICTORY',
+      gamePhase: 'END_GAME',
       discoveredElementIds: Array.from({ length: 118 }, (_, i) => i + 1),
     }),
     dock: true,

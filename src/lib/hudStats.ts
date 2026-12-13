@@ -1,7 +1,7 @@
 import { lookup } from '@/lib/records';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { traitsOf } from '@/engine/phaseTraits';
-import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
+import { MAINTENANCE_INTERVAL_SECONDS, TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { timeToFullEnergySeconds } from '@/engine/energy';
 import { cycleDurationForRarity, getElementBySymbol } from '@/lib/game';
 
@@ -23,6 +23,8 @@ export type HudStatsState = Pick<
   | 'probes'
   | 'currentEnergy'
   | 'maxEnergy'
+  | 'pendingMaintenanceCredits'
+  | 'maintenanceElapsedSeconds'
 >;
 
 /** Where the plotted route ends: "Sol · 3 stops to Kepler". */
@@ -61,6 +63,8 @@ export interface HudStats {
   readonly codex?: { readonly discovered: number; readonly total: number };
   /** Unmanned probes on board (bought, not yet launched), per tier. */
   readonly probes?: { readonly recon: number; readonly survey: number };
+  /** Maintenance accrued since the last hourly bill, with time left until it is due. */
+  readonly maintenance?: { readonly pendingCredits: number; readonly secondsUntilBill: number };
 }
 
 function resolveRouteLeg(state: HudStatsState): HudStats['routeLeg'] {
@@ -114,5 +118,11 @@ export function resolveHudStats(state: HudStatsState, bodyName?: string): HudSta
     mining: resolveMining(state),
     codex: { discovered: state.discoveredElementIds.length, total: TOTAL_CODEX_ELEMENTS },
     probes: { recon: state.probes.recon, survey: state.probes.survey },
+    maintenance: {
+      pendingCredits: state.pendingMaintenanceCredits,
+      secondsUntilBill:
+        MAINTENANCE_INTERVAL_SECONDS -
+        (state.maintenanceElapsedSeconds % MAINTENANCE_INTERVAL_SECONDS),
+    },
   };
 }

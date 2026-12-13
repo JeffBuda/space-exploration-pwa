@@ -11,7 +11,7 @@ import {
 } from '@/components/screens/MissionBriefScreen';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
 import { PirateLossActionDock } from '@/components/screens/PirateLossScreen';
-import { VictoryActionDock } from '@/components/screens/VictoryScreen';
+import { EndGameActionDock } from '@/components/screens/EndGameScreen';
 import { Screen } from '@/components/layout/Screen';
 import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
 import { OrbitingActionDock } from '@/components/screens/OrbitingScreen';
@@ -26,7 +26,7 @@ import { buildGameTabCallbacks } from '@/app/viewModels';
 import {
   renderMinigameStageShell,
   renderPirateLoss,
-  renderVictory,
+  renderEndGame,
   renderStarSystemHub,
   renderSpaceportWelcome,
   renderSpaceportWelcomeDock,
@@ -271,10 +271,14 @@ export function renderShellScreen(
           onContinueTransit={() => view.dispatch({ type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: {} })}
         />
       );
-    case 'CODEX_VICTORY':
+    case 'END_GAME':
       return shell(
-        renderVictory(),
-        <VictoryActionDock
+        renderEndGame(state),
+        <EndGameActionDock
+          outcome={
+            state.endGameOutcome?.outcome ??
+            (state.credits < state.bankruptcyCreditLimit ? 'BANKRUPTCY' : 'CODEX_VICTORY')
+          }
           showWipFeatures={showWipFeatures}
           onEndlessMode={() => view.dispatch({ type: 'CONTINUE_ENDLESS_MODE' })}
           onInspectCodex={noop}

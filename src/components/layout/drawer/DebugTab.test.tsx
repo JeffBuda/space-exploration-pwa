@@ -54,6 +54,20 @@ describe('DebugTab', () => {
     expect(onSetEnergy).toHaveBeenCalledWith(51);
   });
 
+  it('fires onSetBankruptcyCreditLimit when the bankruptcy stepper changes', async () => {
+    const onSetBankruptcyCreditLimit = vi.fn();
+    render(
+      <DebugTab
+        bankruptcyCreditLimit={-100}
+        onSetBankruptcyCreditLimit={onSetBankruptcyCreditLimit}
+      />
+    );
+    expect(screen.getByLabelText('Bankruptcy limit (CR)')).toHaveValue(-100);
+    const incrementBtn = screen.getAllByLabelText('Increment')[2];
+    await userEvent.click(incrementBtn);
+    expect(onSetBankruptcyCreditLimit).toHaveBeenCalledWith(-99);
+  });
+
   it('documents the default and hosts no log controls or WIP badges', () => {
     render(<DebugTab />);
     expect(

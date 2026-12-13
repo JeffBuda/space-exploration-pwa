@@ -24,6 +24,7 @@ import type {
 } from './probe.types';
 import { createScopedRng } from './codexNaming';
 import { applyArrival, type DiscoverySlice } from './probeDiscovery';
+import { applyCreditDelta, evaluateFinancialAlerts } from './financials';
 
 // ── Tuning ───────────────────────────────────────────────────────────────────
 
@@ -238,11 +239,15 @@ export function buyProbe(state: GameState, tierId: ProbeTierId): GameState {
   if (!SPACEPORT_PHASES.has(state.gamePhase)) return state;
   const cost = PROBE_SPECS[tierId].costCredits;
   if (state.credits < cost) return state;
-  return {
-    ...state,
-    credits: Math.max(0, Math.floor(state.credits - cost)),
+  const paid = applyCreditDelta(state, {
+    kind: 'PROBE_BUY',
+    deltaCredits: -cost,
+    description: `Bought ${PROBE_SPECS[tierId].name} (-${cost} CR)`,
+  });
+  return evaluateFinancialAlerts({
+    ...paid,
     probes: { ...state.probes, [tierId]: state.probes[tierId] + 1 },
-  };
+  });
 }
 
 export type ProbeLaunchBlocker = 'no_probe' | 'wrong_phase' | 'no_lane' | 'out_of_range';

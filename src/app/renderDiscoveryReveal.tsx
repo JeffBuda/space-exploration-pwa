@@ -8,7 +8,7 @@ export function renderDiscoveryReveal(
   dispatch: GameDispatch,
   openCodex: () => void
 ): React.ReactNode {
-  const card = state.gamePhase === 'CODEX_VICTORY' ? null : buildRevealView(state);
+  const card = state.gamePhase === 'END_GAME' ? null : buildRevealView(state);
   if (!card) return null;
   const acknowledge = () => dispatch({ type: 'ACK_DISCOVERY' });
   return (

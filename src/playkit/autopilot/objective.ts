@@ -118,7 +118,7 @@ function inFlightObjective(state: GameState): Objective | null {
   if (flying && hop) {
     return { kind: 'ARRIVING', nodeId: hop.toNodeId, secondsLeft: hop.remainingSeconds };
   }
-  return state.gamePhase === 'CODEX_VICTORY' || state.gamePhase === 'INSTALL_GATE'
+  return state.gamePhase === 'END_GAME' || state.gamePhase === 'INSTALL_GATE'
     ? EXPLORE_FREELY
     : null;
 }

@@ -35,7 +35,12 @@ import {
 } from './gameStateMachine';
 import { gameReducer } from '@/game/gameReducer';
 import { computePirateToll } from './pirates';
-import { MAX_ACTIVE_CONTRACTS, PIRATE_EMPTY_HOLD_ENERGY_PENALTY } from './constants';
+import {
+  HOURLY_MAINTENANCE_COST_CR,
+  MAINTENANCE_INTERVAL_SECONDS,
+  MAX_ACTIVE_CONTRACTS,
+  PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
+} from './constants';
 import { getDeliveryBlocker } from './gameStateMachine.contracts';
 import { resolveOfflineProgression } from './offlineProgression';
 import { generatePortContractCatalog, getAvailableContractsForPort } from './contractEngine';
@@ -450,7 +455,15 @@ describe('offline elapsed formula', { timeout: 120_000 }, () => {
         const expectedMs = lastSavedMs > 0 ? Math.max(0, nowMs - lastSavedMs) : 0;
         expect(resolved.elapsedMs).toBe(expectedMs);
         expect(resolved.elapsedSeconds).toBe(expectedMs / 1000);
-        expect(resolved.state.credits).toBe(pre.credits);
+        const dueHours = Math.floor(expectedMs / 1000 / MAINTENANCE_INTERVAL_SECONDS);
+        // Billing stops at the bill that breaches the bankruptcy limit; the run is over.
+        const billsToBankruptcy =
+          Math.floor((pre.credits - pre.bankruptcyCreditLimit) / HOURLY_MAINTENANCE_COST_CR) + 1;
+        const hoursBilled =
+          pre.credits - dueHours * HOURLY_MAINTENANCE_COST_CR < pre.bankruptcyCreditLimit
+            ? Math.min(dueHours, billsToBankruptcy)
+            : dueHours;
+        expect(resolved.state.credits).toBe(pre.credits - hoursBilled * HOURLY_MAINTENANCE_COST_CR);
         expect(resolved.state.currentEnergy).toBeGreaterThanOrEqual(0);
         expect(resolved.state.currentEnergy).toBeLessThanOrEqual(resolved.state.maxEnergy);
       }),

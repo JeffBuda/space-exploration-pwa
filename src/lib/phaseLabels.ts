@@ -13,7 +13,7 @@ const PHASE_LABELS: Readonly<Record<string, string>> = {
   ORBITING_BODY: 'Orbit',
   MINIGAME: 'Minigame',
   LANDED_MINING: 'Mining',
-  CODEX_VICTORY: 'Victory',
+  END_GAME: 'Victory',
 };
 
 /** "STAR_SYSTEM_HUB" → "Star System"; unknown ids are title-cased rather than shown raw. */

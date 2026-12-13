@@ -14,6 +14,7 @@ import {
 import { isValidAnchoredRoute, routeAnchorId, selectNodeInEditMode } from './routeEngine';
 import { bumpMilestone } from './milestoneTracker';
 import { recordDiscovery } from './discovery';
+import { codexVictoryOutcome, enterEndGame, recordLanding } from './financials';
 
 // ── Orbiting body ────────────────────────────────────────────────────────────
 
@@ -51,6 +52,8 @@ export function handleAdvanceMining(state: GameState, action: GameAction): GameS
   const discovered = recordDiscovery(next, elementSymbol, atomicNumber, 'MINING');
   next.discoveredElementIds = discovered.discoveredElementIds;
   next.lastDiscovery = discovered.lastDiscovery;
+  const landed = recordLanding(next, next.selectedBodyId);
+  next.landedBodyIds = landed.landedBodyIds;
 
   // Track mining of Rare or Exotic (epic/legendary) elements for the Exotic Prospector achievement.
   const element = getElementBySymbol(elementSymbol);
@@ -65,7 +68,7 @@ export function handleAdvanceMining(state: GameState, action: GameAction): GameS
   }
 
   if (!next.endlessMode && next.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
-    return { ...next, lastDiscovery: null, gamePhase: 'CODEX_VICTORY' };
+    return enterEndGame(next, codexVictoryOutcome());
   }
   return next;
 }
@@ -77,14 +80,19 @@ export function handleTakeOff(state: GameState): GameState {
 // ── Codex victory ────────────────────────────────────────────────────────────
 
 export function handleContinueEndlessMode(state: GameState): GameState {
+  if (state.endGameOutcome?.outcome === 'BANKRUPTCY') return state;
   return {
     ...state,
     endlessMode: true,
+    endGameOutcome: null,
     activeRoute: [],
     currentLocationId: 'sol',
     activeHop: null,
     ambushTriggeredThisLeg: false,
     gamePhase: 'STAR_SYSTEM_HUB',
+    visitedSystemIds: state.visitedSystemIds.includes('sol')
+      ? state.visitedSystemIds
+      : [...state.visitedSystemIds, 'sol'],
   };
 }
 

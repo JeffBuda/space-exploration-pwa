@@ -83,7 +83,7 @@ const NEXT_STEP: Record<GamePhase, (state: GameState) => string> = {
   MINIGAME: () => 'A minigame is on screen. Play it, or say "roll" to take the d100 instead.',
   PIRATE_LOSS: () =>
     'Pirates took their toll. Try saying: "continue" to accept the toll and resume.',
-  CODEX_VICTORY: () =>
+  END_GAME: () =>
     'Codex complete! Continue in Endless Mode from the victory screen, or start a new run.',
 };
 

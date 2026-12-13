@@ -24,6 +24,7 @@ import type { MapNodeTag } from '@/lib/mapNodeTags';
 import type { LaneIntelView } from '@/lib/mapLens';
 import type { CodexHint, WhereNextView } from '@/lib/codexView';
 import type { RouteSheetView } from '@/lib/routeSheetView';
+import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
 
 export interface BottomDrawerTabData {
   /** Nav tab: map nodes/edges for RouteTab */
@@ -54,17 +55,16 @@ export interface BottomDrawerTabData {
   /** Goals tab: the advisor's picks and the shell's Go handler. */
   whereNext?: readonly WhereNextView[];
   onGoToDestination?: (nodeId: string) => void;
-  /** StarBot tab: session history, pending proposal and handlers (lifted to the shell). */
   chat?: ChatTabProps;
-  /** Log tab - formatted entries for display */
   logEntries?: LogEntry[];
-  /** Log tab - high-priority contract alerts (newest last). */
   contractAlerts?: ContractAlertEntry[];
-  /** Log tab - dismiss one contract alert from the Log (UI-only). */
   onDismissContractAlert?: (alertId: string) => void;
-  /** Unread contract alerts: badge on the Log tab trigger until the tab is opened. */
   unreadLogAlerts?: number;
-  /** Game tab: Export / Import Save, New Run, guides. */
+  financialLedger?: readonly FinancialLedgerEntry[];
+  financialAlerts?: readonly FinancialAlertNotice[];
+  onDismissFinancialAlert?: (alertId: string) => void;
+  bankruptcyCreditLimit?: number;
+  onSetBankruptcyCreditLimit?: (limitCredits: number) => void;
   game?: GameTabProps;
   /** Debug tab: synchronous log snapshot + Copy Logs / Copy Error api. */
   debug?: {
@@ -186,6 +186,8 @@ function renderDebugPanel(data: BottomDrawerTabData, onCollapse: () => void) {
       energy={data.energy ?? 0}
       maxEnergy={data.maxEnergy ?? 100}
       onSetEnergy={data.onSetEnergy ?? noop}
+      bankruptcyCreditLimit={data.bankruptcyCreditLimit}
+      onSetBankruptcyCreditLimit={data.onSetBankruptcyCreditLimit ?? noop}
       minigameDebug={minigameDebugLeavingMenu(data.minigameDebug, onCollapse)}
     />
   );
@@ -215,6 +217,9 @@ export function renderDrawerPanel(
           logEntries={data.logEntries}
           contractAlerts={data.contractAlerts}
           onDismissContractAlert={data.onDismissContractAlert}
+          financialLedger={data.financialLedger}
+          financialAlerts={data.financialAlerts}
+          onDismissFinancialAlert={data.onDismissFinancialAlert}
         />
       );
     case 'game':
@@ -243,18 +248,4 @@ export function renderAchievementsPanel(data: BottomDrawerTabData) {
       onGoToDestination={data.onGoToDestination}
     />
   );
-}
-
-const DEFAULT_TABS: DrawerTabId[] = ['nav', 'cargo', 'chat', 'log', 'debug'];
-
-/** Return the ordered tab list, keeping 'debug' last when it is enabled. */
-export function resolveTabs(tabs: DrawerTabId[] | undefined, debugEnabled: boolean): DrawerTabId[] {
-  const list = (tabs?.length ? tabs : DEFAULT_TABS).filter(
-    (tab) => tab !== 'debug' || debugEnabled
-  );
-  if (debugEnabled && list.includes('debug') && list[list.length - 1] !== 'debug') {
-    list.splice(list.indexOf('debug'), 1);
-    list.push('debug');
-  }
-  return list;
 }

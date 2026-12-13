@@ -25,6 +25,8 @@ function make(overrides: Partial<HudStatsState> = {}): HudStatsState {
     probes: { recon: 0, survey: 0 },
     currentEnergy: 58,
     maxEnergy: 100,
+    pendingMaintenanceCredits: 0,
+    maintenanceElapsedSeconds: 0,
     ...overrides,
   };
 }

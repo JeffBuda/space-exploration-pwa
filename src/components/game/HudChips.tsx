@@ -6,6 +6,7 @@ import {
   Radar,
   Route,
   Satellite,
+  Wrench,
   Zap,
 } from 'lucide-react';
 import { StatusBadge, type StatusBadgeProps } from '@/components/elements/StatusBadge';
@@ -153,6 +154,23 @@ function ProbeChips({ probes }: { probes: NonNullable<HudStats['probes']> }) {
   );
 }
 
+/** Pending (not yet billed) hourly maintenance; hidden until at least a minute has accrued. */
+function MaintenanceChip({ maintenance }: { maintenance: NonNullable<HudStats['maintenance']> }) {
+  const whole = Math.floor(maintenance.pendingCredits);
+  if (whole <= 0) return null;
+  return (
+    <HudChip
+      tone={maintenance.secondsUntilBill < 600 ? 'caution' : 'neutral'}
+      tip={HUD_TIPS.maintenance}
+      icon={<Wrench />}
+      data-testid="hud-pending-maintenance"
+      aria-label={`${whole} credits of pending maintenance, next bill in ${maintenance.secondsUntilBill} seconds`}
+    >
+      Maint {whole} CR
+    </HudChip>
+  );
+}
+
 /** Mining, codex, contracts held and probes on board; empty counters stay hidden. */
 export function HudStatChips({ stats }: { stats: HudStats }) {
   const { contractCount } = stats;
@@ -170,6 +188,7 @@ export function HudStatChips({ stats }: { stats: HudStats }) {
         </HudChip>
       ) : null}
       {stats.probes ? <ProbeChips probes={stats.probes} /> : null}
+      {stats.maintenance ? <MaintenanceChip maintenance={stats.maintenance} /> : null}
     </div>
   );
 }

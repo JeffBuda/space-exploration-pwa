@@ -31,7 +31,7 @@ import { MiningScreen, MiningActionDock } from '@/components/screens/MiningScree
 import { SignalJammerScreen } from '@/minigames/signal-jammer/ui/SignalJammerScreen';
 import { SIGNAL_JAMMER_UI } from '@/minigames/signal-jammer/ui/signalJammerUi';
 import { PirateLossScreen, PirateLossActionDock } from '@/components/screens/PirateLossScreen';
-import { VictoryScreen, VictoryActionDock } from '@/components/screens/VictoryScreen';
+import { EndGameScreen, EndGameActionDock } from '@/components/screens/EndGameScreen';
 import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
 import { getPortMarket } from '@/lib/market';
 import type { CargoSlot } from '@/engine/mapTypes';
@@ -102,7 +102,7 @@ function buildLogEntries(phase: string): LogEntry[] {
       push(2000, 'descent_complete', 'Descent completed, probe released');
       push(1000, 'landing_resolved', 'Probe anchored on a flat pad');
       break;
-    case 'CODEX_VICTORY':
+    case 'END_GAME':
       push(500, 'victory_screen', 'Codex complete — all 118 elements discovered');
       break;
     default:
@@ -175,7 +175,7 @@ function phaseInitialState(phase: string): {
       };
     case 'MINING_PROBE_LANDER':
       return { ...base, logEntries: buildLogEntries(phase) };
-    case 'CODEX_VICTORY':
+    case 'END_GAME':
       return {
         ...base,
         cargoHold: [{ symbol: 'Au', quantity: 15 }],
@@ -670,9 +670,10 @@ export const CodexVictory: Story = {
   },
   render: () => (
     <DemoShell
-      phase="CODEX_VICTORY"
+      phase="END_GAME"
       actionDock={() => (
-        <VictoryActionDock
+        <EndGameActionDock
+          outcome="CODEX_VICTORY"
           showWipFeatures
           onEndlessMode={() => {}}
           onInspectCodex={() => {}}
@@ -681,11 +682,53 @@ export const CodexVictory: Story = {
       )}
     >
       {() => (
-        <VictoryScreen
-          prestige={{
-            systemsDiscovered: 12,
-            planetsDiscovered: 42,
-            totalResourcesMined: 314,
+        <EndGameScreen
+          outcome="CODEX_VICTORY"
+          headline="Codex Complete"
+          narrative="All 118 elements logged. The Star Codex is yours, Captain."
+          summary={{
+            seed: 'sol-prime-001',
+            discoveredCount: 118,
+            systemsVisited: 42,
+            bodiesLanded: 17,
+            contractsCompleted: 9,
+            totalCreditsEarned: 12345,
+            durationLabel: '2d 4h 12m 30s',
+          }}
+        />
+      )}
+    </DemoShell>
+  ),
+};
+
+export const Bankruptcy: Story = {
+  name: '12b Bankruptcy',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Unified End Game screen for bankruptcy: crew abandonment and repossession narrative, run summary card, and Start New Run only (no Endless Mode).',
+      },
+    },
+  },
+  render: () => (
+    <DemoShell
+      phase="END_GAME"
+      actionDock={() => <EndGameActionDock outcome="BANKRUPTCY" onNewRun={() => {}} />}
+    >
+      {() => (
+        <EndGameScreen
+          outcome="BANKRUPTCY"
+          headline="Bankrupt"
+          narrative="The ship is repossessed, the crew has abandoned ship, and the cargo is seized against the debt."
+          summary={{
+            seed: 'sol-prime-001',
+            discoveredCount: 37,
+            systemsVisited: 8,
+            bodiesLanded: 3,
+            contractsCompleted: 1,
+            totalCreditsEarned: 640,
+            durationLabel: '1d 2h 0m 5s',
           }}
         />
       )}

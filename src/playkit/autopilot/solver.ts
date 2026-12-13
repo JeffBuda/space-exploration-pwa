@@ -268,7 +268,7 @@ function decideMinigame(
 }
 
 function victory(): never {
-  throw new Error('SOLVER_ERROR: asked for an action after CODEX_VICTORY');
+  throw new Error('SOLVER_ERROR: asked for an action after END_GAME');
 }
 
 const PHASE_DECIDERS: Readonly<Record<GamePhase, Decider>> = {
@@ -286,7 +286,7 @@ const PHASE_DECIDERS: Readonly<Record<GamePhase, Decider>> = {
   ORBITING_BODY: decideOrbit,
   MINIGAME: decideMinigame,
   LANDED_MINING: decideMining,
-  CODEX_VICTORY: victory,
+  END_GAME: victory,
 };
 
 function memoryAfter(memory: AutopilotMemory, action: GameAction): AutopilotMemory {

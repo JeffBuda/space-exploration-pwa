@@ -40,7 +40,50 @@ export type GamePhase =
   | 'ORBITING_BODY'
   | 'MINIGAME'
   | 'LANDED_MINING'
-  | 'CODEX_VICTORY';
+  | 'END_GAME';
+
+/** Why a run ended: the Codex was completed, or the balance fell past the bankruptcy limit. */
+export type EndGameOutcomeKind = 'CODEX_VICTORY' | 'BANKRUPTCY';
+
+export interface EndGameOutcome {
+  readonly outcome: EndGameOutcomeKind;
+  readonly reason: EndGameOutcomeKind;
+  readonly headline: string;
+  readonly narrative: string;
+}
+
+/** One signed credit movement; `deltaCredits` is negative for expenses, positive for income. */
+export type FinancialLedgerKind =
+  | 'MAINTENANCE_BILL'
+  | 'DOCKING_FEE'
+  | 'MARKET_BUY'
+  | 'MARKET_SELL'
+  | 'CONTRACT_DEPOSIT'
+  | 'CONTRACT_PAYOUT'
+  | 'PROBE_BUY'
+  | 'OTHER';
+
+export interface FinancialLedgerEntry {
+  readonly id: string;
+  readonly timestampElapsedSeconds: number;
+  readonly kind: FinancialLedgerKind;
+  readonly deltaCredits: number;
+  readonly balanceAfter: number;
+  readonly systemId: string;
+  readonly description: string;
+}
+
+export type FinancialAlertKind = 'LOW_BALANCE' | 'NEGATIVE_BALANCE' | 'FINAL_BILL_WARNING';
+
+/** An unacknowledged risk notice, surfaced in the help slot, the Log tab and the away report. */
+export interface FinancialAlertNotice {
+  readonly id: string;
+  readonly kind: FinancialAlertKind;
+  readonly message: string;
+  readonly triggeredAtElapsedSeconds: number;
+  /** Seconds until the bill that would breach the bankruptcy limit; only on `FINAL_BILL_WARNING`. */
+  readonly secondsUntilFinalBill?: number;
+}
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -178,6 +221,32 @@ export interface GameState {
   /** Game clock in seconds, advanced by TICK / TIME_SKIP_CLICK / offline progression. */
   elapsedSeconds: number;
 
+  // ── Ship finances ──────────────────────────────────────────────────────────
+  /** Seconds accrued since the last hourly maintenance bill (always < 3600 after a bill). */
+  maintenanceElapsedSeconds: number;
+  /** Maintenance accrued since the last bill, in credits (may be fractional until billed). */
+  pendingMaintenanceCredits: number;
+  /** Every signed credit movement this run, newest last (capped; see `totalCreditsEarned`). */
+  financialLedger: readonly FinancialLedgerEntry[];
+  /** Alert kinds already fired for the current crossing; cleared when the balance recovers. */
+  triggeredFinancialAlertIds: readonly string[];
+  /** Unacknowledged risk notices, oldest first. */
+  financialAlerts: readonly FinancialAlertNotice[];
+  /** Negative balance that ends the run in bankruptcy. */
+  bankruptcyCreditLimit: number;
+  /** Cumulative positive credit income this run (never capped, unlike the ledger). */
+  totalCreditsEarned: number;
+  /** Cumulative game seconds this run; mirrors `elapsedSeconds` on a fresh run. */
+  totalElapsedSeconds: number;
+  /** Systems arrived at this run, Sol first. */
+  visitedSystemIds: readonly string[];
+  /** Bodies landed on (mined at) this run. */
+  landedBodyIds: readonly string[];
+  /** Contracts turned in this run. */
+  contractsCompletedCount: number;
+  /** Set exactly while `gamePhase === 'END_GAME'`; null otherwise. */
+  endGameOutcome: EndGameOutcome | null;
+
   // ── Arcade minigames ───────────────────────────────────────────────────────
   /** Arcade minigames: attempt counters, the active run's seeded key, the latest assist roll. */
   minigames: MinigamesState;
@@ -286,6 +355,8 @@ export type GameAction =
   | { type: 'LAUNCH_PROBE'; payload: { tierId: ProbeTierId; direction: ProbeDirection } }
   | { type: 'DISMISS_PROBE_NOTICE' }
   | { type: 'ACK_DISCOVERY' }
+  | { type: 'DISMISS_FINANCIAL_ALERT'; payload?: { alertId?: string } }
+  | { type: 'DEBUG_SET_BANKRUPTCY_LIMIT'; payload: { limitCredits: number } }
   | { type: 'DEBUG_SET_CREDITS'; payload: { credits: number } }
   | { type: 'DEBUG_SET_ENERGY'; payload: { energy: number } }
   | { type: 'DEBUG_SET_MINIGAME_PARAM'; payload: DebugSetMinigameParam }

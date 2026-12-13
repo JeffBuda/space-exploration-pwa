@@ -13,7 +13,7 @@ const PHASES: readonly GamePhase[] = [
   'ORBITING_BODY',
   'MINIGAME',
   'LANDED_MINING',
-  'CODEX_VICTORY',
+  'END_GAME',
 ];
 
 describe('actionRules', () => {

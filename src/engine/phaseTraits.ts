@@ -23,7 +23,7 @@ const PHASE_TRAITS: Readonly<Record<Exclude<GamePhase, 'MINIGAME'>, PhaseTraits>
   // Orbiting has no running timer (the scan is a minigame), so its cadence is idle.
   ORBITING_BODY: { ...ROOM, onBody: true },
   LANDED_MINING: AT_BODY,
-  CODEX_VICTORY: LOCKED,
+  END_GAME: LOCKED,
 };
 
 /** A minigame screen with no run behind it (a bad save): nothing about the world around it. */

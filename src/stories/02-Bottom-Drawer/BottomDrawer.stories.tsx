@@ -172,6 +172,50 @@ export const ExpandedLog: Story = {
   ),
 };
 
+export const ExpandedLogFinancial: Story = {
+  name: 'Expanded: Log (Financial)',
+  args: {
+    defaultState: 'expanded',
+    defaultTab: 'log',
+    drawerData: {
+      logEntries: MOCK_LOG_ENTRIES,
+      financialLedger: [
+        {
+          id: 'MAINTENANCE_BILL-0-3600',
+          timestampElapsedSeconds: 3600,
+          kind: 'MAINTENANCE_BILL',
+          deltaCredits: -5,
+          balanceAfter: 95,
+          systemId: 'sol',
+          description: 'Hourly maintenance at Sol (-5 CR)',
+        },
+        {
+          id: 'MARKET_SELL-1-3700',
+          timestampElapsedSeconds: 3700,
+          kind: 'MARKET_SELL',
+          deltaCredits: 42,
+          balanceAfter: 137,
+          systemId: 'sol',
+          description: 'Sold 2 × Fe (+42 CR)',
+        },
+      ],
+      financialAlerts: [
+        {
+          id: 'LOW_BALANCE-3800',
+          kind: 'LOW_BALANCE',
+          message: 'Low balance: 8 CR — less than two hourly maintenance bills in hand.',
+          triggeredAtElapsedSeconds: 3800,
+        },
+      ],
+    },
+  },
+  render: (args) => (
+    <DrawerStory drawerState="expanded">
+      <BottomDrawer {...args} />
+    </DrawerStory>
+  ),
+};
+
 export const ExpandedDebug: Story = {
   name: 'Expanded: Debug',
   args: {

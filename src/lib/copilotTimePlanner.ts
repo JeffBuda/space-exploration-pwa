@@ -61,7 +61,7 @@ function waitTarget(state: GameState, requested: number | undefined): WaitTarget
     case 'MINIGAME':
     case 'PIRATE_LOSS':
     case 'SPACEPORT_JOB_BOARD':
-    case 'CODEX_VICTORY':
+    case 'END_GAME':
       return wrongScreen(state);
   }
 }

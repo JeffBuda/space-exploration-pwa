@@ -51,6 +51,7 @@ export const DenseStats: Story = {
       bodyName: 'Kepler b-1',
       routeSynopsis: { fromName: 'Kepler', stops: 2, destinationName: 'Arcturus' },
       mining: { symbol: 'Fe', name: 'Iron', percent: 42 },
+      maintenance: { pendingCredits: 3, secondsUntilBill: 900 },
       codex: { discovered: 12, total: 118 },
     },
   },

@@ -34,3 +34,17 @@ export function panelForShellTab(
 export function visibleShellTabs(panels: readonly DrawerTabId[]): ShellTabId[] {
   return SHELL_TABS.filter((tab) => tab === 'here' || panels.some((p) => shellTabFor(p) === tab));
 }
+
+const DEFAULT_TABS: DrawerTabId[] = ['nav', 'cargo', 'chat', 'log', 'debug'];
+
+/** Return the ordered tab list, keeping 'debug' last when it is enabled. */
+export function resolveTabs(tabs: DrawerTabId[] | undefined, debugEnabled: boolean): DrawerTabId[] {
+  const list = (tabs?.length ? tabs : DEFAULT_TABS).filter(
+    (tab) => tab !== 'debug' || debugEnabled
+  );
+  if (debugEnabled && list.includes('debug') && list[list.length - 1] !== 'debug') {
+    list.splice(list.indexOf('debug'), 1);
+    list.push('debug');
+  }
+  return list;
+}

@@ -14,17 +14,22 @@ export interface HudTitleContext {
   readonly bodyName?: string;
   /** The title of the game on the MINIGAME screen, from that game's UI. */
   readonly minigameTitle?: string;
+  /** Why the run ended, when the phase is END_GAME. */
+  readonly endGameOutcome?: string | null;
 }
 
 const STATIC_TITLES: Readonly<Record<string, string>> = {
   STAR_SYSTEM_HUB: 'Star System Hub',
   SPACEPORT_JOB_BOARD: 'Job Board',
-  CODEX_VICTORY: 'Victory',
+  END_GAME: 'Victory',
   INSTALL_GATE: 'Mission Brief',
 };
 
 /** Active screen / game-state title shown in the Top HUD. Pure. */
 export function resolveHudTitle(ctx: HudTitleContext): string {
+  if (ctx.gamePhase === 'END_GAME') {
+    return ctx.endGameOutcome === 'BANKRUPTCY' ? 'Bankrupt' : 'Victory';
+  }
   const fixed = STATIC_TITLES[ctx.gamePhase];
   if (fixed) return fixed;
   const dest = ctx.hopToName ?? ctx.locationName;

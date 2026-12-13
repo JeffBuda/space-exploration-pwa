@@ -224,4 +224,50 @@ describe('credits and list', () => {
       lastReply(send(EMPTY_COPILOT_SESSION, 'cargo'))
     );
   });
+
+  it('lists recent expenses and income from the financial ledger', () => {
+    const state = buildCopilotState({
+      financialLedger: [
+        {
+          id: 'a',
+          timestampElapsedSeconds: 3600,
+          kind: 'MAINTENANCE_BILL',
+          deltaCredits: -5,
+          balanceAfter: 995,
+          systemId: 'sol',
+          description: 'Hourly maintenance at Sol (-5 CR)',
+        },
+        {
+          id: 'b',
+          timestampElapsedSeconds: 3700,
+          kind: 'MARKET_SELL',
+          deltaCredits: 42,
+          balanceAfter: 1037,
+          systemId: 'sol',
+          description: 'Sold 2 × Fe (+42 CR)',
+        },
+      ],
+    });
+    const expenses = lastReply(send(EMPTY_COPILOT_SESSION, 'ls expenses', state));
+    expect(expenses).toContain('MAINTENANCE_BILL');
+    expect(expenses).toContain('Pending unbilled');
+    expect(lastReply(send(EMPTY_COPILOT_SESSION, 'expenses', state))).toBe(expenses);
+    const income = lastReply(send(EMPTY_COPILOT_SESSION, 'list income', state));
+    expect(income).toContain('MARKET_SELL');
+    expect(income).not.toContain('MAINTENANCE_BILL');
+  });
+
+  it('reports finances: limit, hourly rate, pending bill and runway', () => {
+    const reply = lastReply(send(EMPTY_COPILOT_SESSION, 'finances'));
+    expect(reply).toContain('bankruptcy below -100 CR');
+    expect(reply).toContain('CR/hr');
+    expect(reply).toContain('Runway:');
+    expect(lastReply(send(EMPTY_COPILOT_SESSION, 'maintenance'))).toBe(reply);
+    expect(lastReply(send(EMPTY_COPILOT_SESSION, 'runway'))).toBe(reply);
+  });
+
+  it('a question about expenses is answered, never runs a command', () => {
+    const reply = lastReply(send(EMPTY_COPILOT_SESSION, 'what are my expenses?'));
+    expect(reply).not.toContain('Recent expenses:');
+  });
 });

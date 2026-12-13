@@ -33,6 +33,9 @@ same thing; the first is the canonical form.
 | **energy**<br>`energy` | Energy now, and what the plotted route needs. | — | No. Answers at once. | `energy` · `fuel` · `check energy` · `list energy` · `ls energy` |
 | **credits**<br>`credits` | Your credit balance. | — | No. Answers at once. | `credits` · `balance` · `how many credits` · `how many credits do i have` · `list credits` · `ls credits` |
 | **codex**<br>`codex` | How many elements you have discovered. | — | No. Answers at once. | `codex` · `check codex` · `list codex` · `ls codex` |
+| **expenses**<br>`expenses` | Recent money out from the financial ledger, plus the pending maintenance bill. | — | No. Answers at once. | `expenses` · `ls expenses` · `list expenses` · `show expenses` · `recent expenses` |
+| **income**<br>`income` | Recent money in from the financial ledger. | — | No. Answers at once. | `income` · `ls income` · `list income` · `show income` · `recent income` |
+| **finances**<br>`finances` | Balance, bankruptcy limit, hourly maintenance rate, pending bill and runway. | — | No. Answers at once. | `finances` · `financials` · `maintenance` · `runway` · `show finances` · `ls finances` · `list finances` · `show maintenance` · `list maintenance` · `ls maintenance` |
 | **goals**<br>`goals` | Milestones unlocked and the next goal. | — | No. Answers at once. | `goals` · `achievements` · `check goal` · `check goals` · `list goals` · `ls goals` |
 | **help**<br>`help` | The list of commands StarBot understands. | — | No. Answers at once. | `help` · `commands` · `command list` · `commands list` · `list commands` · `ls commands` |
 | **time**<br>`time` | Your local time and time zone, from the clock of the device. | — | No. Answers at once. | `time` · `time now` · `clock` · `current time` · `what time is it` · `what's the time` · `what is the time` |

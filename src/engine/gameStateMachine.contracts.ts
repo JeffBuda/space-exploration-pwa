@@ -15,6 +15,7 @@ import type {
 import { MAX_ACTIVE_CONTRACTS, MAX_RECENT_EXPIRED_CONTRACTS } from './constants';
 import { countDown } from './clock';
 import { contractTitle, getAvailableContractsForPort } from './contractEngine';
+import { applyCreditDelta, evaluateFinancialAlerts, normalizeBankruptcyLimit } from './financials';
 
 // ── Phase transitions ────────────────────────────────────────────────────────
 
@@ -48,11 +49,16 @@ export function handleAcceptContract(state: GameState, action: GameAction): Game
     acceptedAtElapsedSeconds: state.elapsedSeconds,
     remainingSeconds: listing.timeLimitSeconds,
   };
-  return {
-    ...state,
-    credits: Math.max(0, Math.floor(state.credits - listing.depositCredits)),
+  const paid = applyCreditDelta(state, {
+    kind: 'CONTRACT_DEPOSIT',
+    deltaCredits: -listing.depositCredits,
+    description: `Contract deposit (${contractTitle(listing)})`,
+    systemId: listing.originSystemId,
+  });
+  return evaluateFinancialAlerts({
+    ...paid,
     activeContracts: [...state.activeContracts, accepted],
-  };
+  });
 }
 
 // ── Complete ─────────────────────────────────────────────────────────────────
@@ -98,12 +104,19 @@ export function handleCompleteContract(state: GameState, action: GameAction): Ga
     contract.kind === 'element_supply'
       ? withoutUnits(state.cargo, contract.elementSymbol ?? '', contract.elementQuantity ?? 0)
       : state.cargo;
-  return {
-    ...state,
+  const payout = contract.bidCredits + contract.depositCredits;
+  const paid = applyCreditDelta(state, {
+    kind: 'CONTRACT_PAYOUT',
+    deltaCredits: payout,
+    description: `Contract payout (${contractTitle(contract)})`,
+    systemId: contract.destinationSystemId,
+  });
+  return evaluateFinancialAlerts({
+    ...paid,
     cargo,
-    credits: Math.floor(state.credits + contract.bidCredits + contract.depositCredits),
+    contractsCompletedCount: state.contractsCompletedCount + 1,
     activeContracts: state.activeContracts.filter((active) => active.id !== contractId),
-  };
+  });
 }
 
 // ── Expiry notices ───────────────────────────────────────────────────────────
@@ -158,12 +171,15 @@ export function advanceContractsBySeconds(state: GameState, deltaSeconds: number
   const hasExpired = (contract: ActiveContract) =>
     contract.remainingSeconds !== null && contract.remainingSeconds <= 0;
   const expired = aged.filter(hasExpired);
-  if (expired.length === 0) return { ...state, elapsedSeconds, activeContracts: aged };
+  const totalElapsedSeconds = state.totalElapsedSeconds + deltaSeconds;
+  if (expired.length === 0)
+    return { ...state, elapsedSeconds, totalElapsedSeconds, activeContracts: aged };
 
   const notices = expired.map((contract) => toExpiredNotice(contract, Math.floor(elapsedSeconds)));
   return {
     ...state,
     elapsedSeconds,
+    totalElapsedSeconds,
     activeContracts: aged.filter((contract) => !hasExpired(contract)),
     recentExpiredContracts: [...state.recentExpiredContracts, ...notices].slice(
       -MAX_RECENT_EXPIRED_CONTRACTS
@@ -191,7 +207,21 @@ function toWholeNumber(value: unknown): number {
 export function handleDebugSetCredits(state: GameState, action: GameAction): GameState {
   const { credits } = (action as Extract<GameAction, { type: 'DEBUG_SET_CREDITS' }>).payload;
   const validated = Math.max(0, toWholeNumber(credits));
-  return { ...state, credits: validated };
+  const adjusted = applyCreditDelta(state, {
+    kind: 'OTHER',
+    deltaCredits: validated - state.credits,
+    description: 'Debug credit adjustment',
+  });
+  return evaluateFinancialAlerts(adjusted);
+}
+
+export function handleDebugSetBankruptcyLimit(state: GameState, action: GameAction): GameState {
+  const limitCredits =
+    action.type === 'DEBUG_SET_BANKRUPTCY_LIMIT' ? action.payload.limitCredits : 0;
+  return evaluateFinancialAlerts({
+    ...state,
+    bankruptcyCreditLimit: normalizeBankruptcyLimit(limitCredits),
+  });
 }
 
 export function handleDebugSetEnergy(state: GameState, action: GameAction): GameState {

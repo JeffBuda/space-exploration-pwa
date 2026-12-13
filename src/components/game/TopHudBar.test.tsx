@@ -153,6 +153,37 @@ describe('TopHudBar', () => {
     expect(screen.queryByTestId('hud-route-synopsis')).not.toBeInTheDocument();
   });
 
+  it('shows pending maintenance once a whole credit has accrued', () => {
+    const { rerender } = render(
+      <TopHudBar
+        systemName="Sol"
+        credits={100}
+        energy={50}
+        stats={{
+          contractCount: 0,
+          maxEnergy: 100,
+          timeToFullSeconds: 0,
+          maintenance: { pendingCredits: 3.25, secondsUntilBill: 900 },
+        }}
+      />
+    );
+    expect(screen.getByTestId('hud-pending-maintenance')).toHaveTextContent('Maint 3 CR');
+    rerender(
+      <TopHudBar
+        systemName="Sol"
+        credits={100}
+        energy={50}
+        stats={{
+          contractCount: 0,
+          maxEnergy: 100,
+          timeToFullSeconds: 0,
+          maintenance: { pendingCredits: 0.4, secondsUntilBill: 3500 },
+        }}
+      />
+    );
+    expect(screen.queryByTestId('hud-pending-maintenance')).not.toBeInTheDocument();
+  });
+
   it('shows what is being mined with its percent done, and discovered/total elements', () => {
     render(
       <TopHudBar

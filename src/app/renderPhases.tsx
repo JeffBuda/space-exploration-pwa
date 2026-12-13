@@ -12,7 +12,9 @@ import { MinigameStageShell, type StageChromeRenderer } from '@/minigames/host/M
 import { ambushStakes, lossTeaching } from '@/app/pirateView';
 import { MINIGAME_LOG_SINKS } from '@/game/minigameLogs';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
-import { VictoryScreen } from '@/components/screens/VictoryScreen';
+import { EndGameScreen } from '@/components/screens/EndGameScreen';
+import { buildEndGameSummary } from '@/lib/endGameSummary';
+import { bankruptcyOutcome, codexVictoryOutcome } from '@/engine/financials';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
 import {
   SpaceportWelcomeScreen,
@@ -80,8 +82,18 @@ export function renderPirateLoss(state: GameState) {
   );
 }
 
-export function renderVictory() {
-  return <VictoryScreen />;
+export function renderEndGame(state: GameState) {
+  const outcome =
+    state.endGameOutcome ??
+    (state.credits < state.bankruptcyCreditLimit ? bankruptcyOutcome() : codexVictoryOutcome());
+  return (
+    <EndGameScreen
+      outcome={outcome.outcome}
+      headline={outcome.headline}
+      narrative={outcome.narrative}
+      summary={buildEndGameSummary(state)}
+    />
+  );
 }
 
 export function renderStarSystemHub(state: GameState, view: HubView) {

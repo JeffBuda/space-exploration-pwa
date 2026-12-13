@@ -13,7 +13,7 @@ import { PirateLossActionDock } from './PirateLossScreen';
 import { SIGNAL_JAMMER_UI } from '@/minigames/signal-jammer/ui/signalJammerUi';
 import { StarTravelActionDock } from './StarTravelScreen';
 import { LANDER_UI } from '@/minigames/mining-probe-lander/ui/landerUi';
-import { VictoryActionDock } from './VictoryScreen';
+import { EndGameActionDock } from './EndGameScreen';
 
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 const noWip = () => expect(screen.queryByText('WIP')).not.toBeInTheDocument();
@@ -29,11 +29,17 @@ describe('MissionBriefActionDock', () => {
   });
 });
 
-describe('VictoryActionDock', () => {
+describe('EndGameActionDock', () => {
   it('default: Endless Mode + New Run; Inspect Full Codex is WIP-gated', async () => {
     const onEndlessMode = vi.fn();
     const onNewRun = vi.fn();
-    render(<VictoryActionDock onEndlessMode={onEndlessMode} onNewRun={onNewRun} />);
+    render(
+      <EndGameActionDock
+        outcome="CODEX_VICTORY"
+        onEndlessMode={onEndlessMode}
+        onNewRun={onNewRun}
+      />
+    );
     expect(screen.queryByText(/Inspect Full Codex/)).not.toBeInTheDocument();
     noWip();
     await click('Continue in Endless Play Mode');
@@ -46,7 +52,9 @@ describe('VictoryActionDock', () => {
 
   it('WIP on: Inspect Full Codex appears with a WIP badge', async () => {
     const onInspectCodex = vi.fn();
-    render(<VictoryActionDock showWipFeatures onInspectCodex={onInspectCodex} />);
+    render(
+      <EndGameActionDock outcome="CODEX_VICTORY" showWipFeatures onInspectCodex={onInspectCodex} />
+    );
     expect(screen.getByText('WIP')).toBeInTheDocument();
     await click(/Inspect Full Codex/);
     expect(onInspectCodex).toHaveBeenCalledTimes(1);
