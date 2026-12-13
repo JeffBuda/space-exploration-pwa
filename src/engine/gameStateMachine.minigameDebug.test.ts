@@ -141,10 +141,23 @@ describe('DEBUG_START_MINIGAME (live)', () => {
     const tuned = setParam(inTransit, 'SIGNAL_JAMMER', 'tolerancePercent', 40);
     const live = start(tuned, 'SIGNAL_JAMMER');
     const { active } = live.minigames;
-    expect(active?.params).toEqual({ tolerancePercent: 40, assistThresholdPercent: 50 });
+    expect(active?.params).toEqual({
+      tolerancePercent: 40,
+      durationSeconds: 10,
+      frequencyStepTenths: 1,
+      amplitudeStepPercent: 2,
+      frequencyTargetMaxTenths: 65,
+      amplitudeTargetMaxPercent: 90,
+      assistThresholdPercent: 50,
+    });
     const later = setParam(live, 'SIGNAL_JAMMER', 'tolerancePercent', 1);
     expect(later.minigames.active?.params).toEqual({
       tolerancePercent: 40,
+      durationSeconds: 10,
+      frequencyStepTenths: 1,
+      amplitudeStepPercent: 2,
+      frequencyTargetMaxTenths: 65,
+      amplitudeTargetMaxPercent: 90,
       assistThresholdPercent: 50,
     });
     if (!active) throw new Error('no active run');

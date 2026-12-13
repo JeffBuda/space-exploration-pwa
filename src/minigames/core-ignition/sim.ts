@@ -42,8 +42,12 @@ function clampGauge(units: number): number {
   return Math.min(GAUGE_MAX, Math.max(0, units));
 }
 
-export function applyControl(gauges: Gauges, control: ReactorControlId): Gauges {
-  const effect = CONTROL_EFFECTS[control];
+export function applyControl(
+  gauges: Gauges,
+  control: ReactorControlId,
+  config?: CoreIgnitionConfig
+): Gauges {
+  const effect = (config?.controlEffects ?? CONTROL_EFFECTS)[control];
   return {
     plasmaTemp: clampGauge(gauges.plasmaTemp + effect.plasmaTemp * UNITS),
     fuelDensity: clampGauge(gauges.fuelDensity + effect.fuelDensity * UNITS),
@@ -52,12 +56,12 @@ export function applyControl(gauges: Gauges, control: ReactorControlId): Gauges 
   };
 }
 
-export function drift(gauges: Gauges): Gauges {
+export function drift(gauges: Gauges, config?: CoreIgnitionConfig): Gauges {
   const coupledLoad = Math.round(
     (toPermille(gauges.plasmaTemp) * toPermille(gauges.fuelDensity)) / REACTOR.PERMILLE_MAX
   );
   const pressureRate = (coupledLoad - REACTOR.PRESSURE_LOAD.NEUTRAL) * REACTOR.PRESSURE_LOAD.RATE;
-  const perSecond = REACTOR.DRIFT_PER_SECOND;
+  const perSecond = config?.driftPerSecond ?? REACTOR.DRIFT_PER_SECOND;
   return {
     plasmaTemp: clampGauge(gauges.plasmaTemp + perSecond.plasmaTemp),
     fuelDensity: clampGauge(gauges.fuelDensity + perSecond.fuelDensity),
@@ -72,10 +76,10 @@ export function hazard(gauges: Gauges): HazardMode | null {
   return null;
 }
 
-function bandScore(value: number, min: number, max: number): number {
+function bandScore(value: number, min: number, max: number, falloff: number): number {
   if (value >= min && value <= max) return REACTOR.PERMILLE_MAX;
   const distance = value < min ? min - value : value - max;
-  const penalty = Math.round((distance * REACTOR.PERMILLE_MAX) / REACTOR.BAND_FALLOFF);
+  const penalty = Math.round((distance * REACTOR.PERMILLE_MAX) / falloff);
   return Math.max(0, REACTOR.PERMILLE_MAX - penalty);
 }
 
@@ -85,17 +89,25 @@ function pressurePenalty(pressure: number): number {
 }
 
 /** Q in hundredths: the temperature and density bands multiply, then wall pressure takes a cut. */
-export function qFactorHundredths(gauges: Gauges): number {
+export function qFactorHundredths(gauges: Gauges, config?: CoreIgnitionConfig): number {
   const temp = toPermille(gauges.plasmaTemp);
   const density = toPermille(gauges.fuelDensity);
-  const tScore = bandScore(temp, REACTOR.TEMP_BAND.MIN, REACTOR.TEMP_BAND.MAX);
-  const dScore = bandScore(density, REACTOR.DENSITY_BAND.MIN, REACTOR.DENSITY_BAND.MAX);
+  const tempBand = config?.tempBand ?? { min: REACTOR.TEMP_BAND.MIN, max: REACTOR.TEMP_BAND.MAX };
+  const densityBand = config?.densityBand ?? {
+    min: REACTOR.DENSITY_BAND.MIN,
+    max: REACTOR.DENSITY_BAND.MAX,
+  };
+  const falloff = config?.bandFalloff ?? REACTOR.BAND_FALLOFF;
+  const tScore = bandScore(temp, tempBand.min, tempBand.max, falloff);
+  const dScore = bandScore(density, densityBand.min, densityBand.max, falloff);
   const synergy = Math.round((tScore * dScore) / REACTOR.PERMILLE_MAX);
   const net = Math.max(0, synergy - pressurePenalty(toPermille(gauges.wallPressure)));
   return Math.round((net * REACTOR.Q_PEAK) / REACTOR.PERMILLE_MAX);
 }
 
-export const CORE_IGNITION_MAX_STEPS = CORE_IGNITION.DURATION_SECONDS * MINIGAME.STEPS_PER_SECOND;
+/** The static ceiling: the longest window a run can be tuned to. A run's own window is in its config. */
+export const CORE_IGNITION_MAX_STEPS =
+  CORE_IGNITION.DURATION_SECONDS.MAX * MINIGAME.STEPS_PER_SECOND;
 
 function endedMode(
   state: CoreIgnitionSimState,
@@ -106,7 +118,7 @@ function endedMode(
   const tripped = hazard(state.gauges);
   if (tripped !== null) return tripped;
   if (burnSteps >= config.targetBurnSteps) return 'WON';
-  if (step >= CORE_IGNITION_MAX_STEPS) return 'TIMED_OUT';
+  if (step >= config.windowSteps) return 'TIMED_OUT';
   return 'PLAYING';
 }
 
@@ -116,14 +128,14 @@ function stepPlaying(
   input: CoreIgnitionInput | null
 ): CoreIgnitionSimState {
   const step = state.step + 1;
-  const controlled = input === null ? state.gauges : applyControl(state.gauges, input);
+  const controlled = input === null ? state.gauges : applyControl(state.gauges, input, config);
   const tripped = hazard(controlled);
   if (tripped !== null)
     return { mode: tripped, step, burnSteps: state.burnSteps, gauges: controlled };
 
-  const earned = qFactorHundredths(controlled) >= REACTOR.IGNITION_Q ? 1 : 0;
+  const earned = qFactorHundredths(controlled, config) >= REACTOR.IGNITION_Q ? 1 : 0;
   const burnSteps = Math.min(config.targetBurnSteps, state.burnSteps + earned);
-  const next = { ...state, step, burnSteps, gauges: drift(controlled) };
+  const next = { ...state, step, burnSteps, gauges: drift(controlled, config) };
   return { ...next, mode: endedMode(next, config, burnSteps, step) };
 }
 

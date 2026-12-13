@@ -20,9 +20,9 @@ export function CoreIgnitionHostView({ config, stage, state, controls }: CoreIgn
       aria-label="Core Ignition Reactor Trim"
       className="relative flex min-h-[44dvh] flex-col gap-3 p-3"
     >
-      <ReactorHeader state={state} />
+      <ReactorHeader state={state} config={config} />
       <ReactorCoreVisual config={config} state={state} />
-      <ReactorGauges gauges={state.gauges} />
+      <ReactorGauges gauges={state.gauges} config={config} />
       <OutcomeBanner config={config} state={state} />
       <ReactorControls disabled={stage !== 'playing'} onControl={controls.onControl} />
     </section>

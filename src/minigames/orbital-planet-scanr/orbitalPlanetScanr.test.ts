@@ -7,6 +7,7 @@ import { ORBITAL_PLANET_SCANR_MAX_STEPS, ORBITAL_PLANET_SCANR_SIM as sim } from 
 import type { OrbitalPlanetScanrConfig, OrbitalPlanetScanrSimState } from './types';
 
 const config: OrbitalPlanetScanrConfig = {
+  windowSteps: 600,
   targetResolutionSteps: 2,
   scanGapSteps: 10,
 };
@@ -19,8 +20,9 @@ function run(scans: readonly number[], steps: number): OrbitalPlanetScanrSimStat
 }
 
 describe('Orbital Planet Scanr sim', () => {
-  it('runs for ten seconds at 60 Hz', () => {
-    expect(ORBITAL_PLANET_SCANR_MAX_STEPS).toBe(600);
+  it('caps runs at the longest tunable window', () => {
+    expect(ORBITAL_PLANET_SCANR_MAX_STEPS).toBe(1200);
+    expect(config.windowSteps).toBe(600);
   });
 
   it('starts scanning with no progress', () => {
@@ -36,21 +38,21 @@ describe('Orbital Planet Scanr sim', () => {
   });
 
   it('loses on the timeout when the planet is still blurry', () => {
-    expect(run([0], ORBITAL_PLANET_SCANR_MAX_STEPS)).toMatchObject({
+    expect(run([0], config.windowSteps)).toMatchObject({
       mode: 'LOST',
       scanProgress: 1,
     });
   });
 
   it('still wins with a scan on the very last step', () => {
-    const last = ORBITAL_PLANET_SCANR_MAX_STEPS - 1;
-    expect(run([0, last], ORBITAL_PLANET_SCANR_MAX_STEPS)).toMatchObject({ mode: 'WON' });
+    const last = config.windowSteps - 1;
+    expect(run([0, last], config.windowSteps)).toMatchObject({ mode: 'WON' });
   });
 
   it('stays put once it has ended', () => {
     const won = run([0, 10], 11);
     expect(sim.step(config, won, 'SCAN')).toBe(won);
-    const lost = run([], ORBITAL_PLANET_SCANR_MAX_STEPS);
+    const lost = run([], config.windowSteps);
     expect(sim.step(config, lost, 'SCAN')).toBe(lost);
   });
 
@@ -77,6 +79,17 @@ describe('Orbital Planet Scanr config', () => {
     expect(
       orbitalPlanetScanrConfigFor('a', { targetResolutionSteps: 999 }).targetResolutionSteps
     ).toBe(40);
+  });
+
+  it('takes the window and the gap range from the params', () => {
+    const tuned = orbitalPlanetScanrConfigFor('a', {
+      durationSeconds: 7,
+      scanGapMinSteps: 3,
+      scanGapMaxSteps: 3,
+    });
+    expect(tuned.windowSteps).toBe(420);
+    expect(tuned.scanGapSteps).toBe(3);
+    expect(orbitalPlanetScanrConfigFor('a', { durationSeconds: 999 }).windowSteps).toBe(1200);
   });
 
   it('keeps the scan gap inside its limits across many keys', () => {

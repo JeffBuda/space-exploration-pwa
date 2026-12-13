@@ -13,6 +13,8 @@ const idle = (steps: number): null[] => Array.from({ length: steps }, () => null
 /** Bays 0-2 hold gold, bay 3 hydrogen, bay 4 the Scanner Surge. */
 const layout: CargoSnagConfig = {
   windowSteps: 100,
+  surgeBonusSteps: 150,
+  mismatchHighlightSteps: 18,
   targetTriplets: 1,
   elements: [
     { symbol: 'Au', name: 'Gold', rarity: 'RARE' },
@@ -69,12 +71,12 @@ describe('Cargo Snag sim', () => {
       mode: 'PLAYING',
       chain: [],
       mismatch: [0, 3],
-      mismatchUntilStep: 1 + CARGO_SNAG.MISMATCH_HIGHLIGHT_STEPS,
+      mismatchUntilStep: 1 + layout.mismatchHighlightSteps,
     });
   });
 
   it('clears the flash once its highlight has run', () => {
-    const inputs = [flip(0), flip(3), ...idle(CARGO_SNAG.MISMATCH_HIGHLIGHT_STEPS + 2)];
+    const inputs = [flip(0), flip(3), ...idle(layout.mismatchHighlightSteps + 2)];
     expect(playOut(layout, inputs).mismatch).toEqual([]);
   });
 
@@ -96,7 +98,7 @@ describe('Cargo Snag sim', () => {
   it('a Scanner Surge clears its bay and pushes the window out', () => {
     expect(playOut(layout, [flip(4)])).toMatchObject({
       cleared: [4],
-      closesAtStep: 100 + CARGO_SNAG.SURGE_BONUS_STEPS,
+      closesAtStep: 100 + layout.surgeBonusSteps,
     });
   });
 
@@ -113,9 +115,7 @@ describe('Cargo Snag sim', () => {
     const longest = cargoSnagConfigFor('longest', {
       timeLimitSeconds: CARGO_SNAG.TIME_LIMIT_SECONDS.MAX,
     });
-    expect(longest.windowSteps + CARGO_SNAG.SURGE_BONUS_STEPS).toBeLessThanOrEqual(
-      CARGO_SNAG_MAX_STEPS
-    );
+    expect(longest.windowSteps + longest.surgeBonusSteps).toBeLessThanOrEqual(CARGO_SNAG_MAX_STEPS);
   });
 
   it('decodes a bay or the reset, and nothing else', () => {

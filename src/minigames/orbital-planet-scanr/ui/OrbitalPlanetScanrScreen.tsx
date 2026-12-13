@@ -3,7 +3,6 @@ import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { MINIGAME } from '@/engine/constants';
 import type { MinigameStage } from '@/minigames/host/hostTypes';
-import { ORBITAL_PLANET_SCANR_MAX_STEPS } from '../sim';
 import type { OrbitalPlanetScanrViewConfig, OrbitalPlanetScanrSimState } from '../types';
 import { describeBodyVisual } from '@/engine/celestialAppearance';
 import { clarityPercent } from '@/components/celestial/planetField';
@@ -21,11 +20,11 @@ export interface OrbitalPlanetScanrScreenProps {
 
 const QUARTER = 25;
 
-const remainingSteps = (state: OrbitalPlanetScanrSimState): number =>
-  Math.max(0, ORBITAL_PLANET_SCANR_MAX_STEPS - state.step);
+const remainingSteps = (state: OrbitalPlanetScanrSimState, windowSteps: number): number =>
+  Math.max(0, windowSteps - state.step);
 
-function secondsLeft(state: OrbitalPlanetScanrSimState): string {
-  const tenths = Math.floor((remainingSteps(state) * 10) / MINIGAME.STEPS_PER_SECOND);
+function secondsLeft(state: OrbitalPlanetScanrSimState, windowSteps: number): string {
+  const tenths = Math.floor((remainingSteps(state, windowSteps) * 10) / MINIGAME.STEPS_PER_SECOND);
   return `${String(Math.floor(tenths / 10))}.${String(tenths % 10)}`;
 }
 
@@ -39,11 +38,17 @@ function announcement(clarity: number): string {
   return `Scan ${String(Math.floor(clarity / QUARTER) * QUARTER)} percent clear`;
 }
 
-function ScanTimer({ state }: { readonly state: OrbitalPlanetScanrSimState }) {
-  const percentLeft = (remainingSteps(state) * 100) / ORBITAL_PLANET_SCANR_MAX_STEPS;
+function ScanTimer({
+  state,
+  windowSteps,
+}: {
+  readonly state: OrbitalPlanetScanrSimState;
+  readonly windowSteps: number;
+}) {
+  const percentLeft = (remainingSteps(state, windowSteps) * 100) / windowSteps;
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-label text-muted-foreground tabular-nums">{`${secondsLeft(state)} s left`}</p>
+      <p className="text-label text-muted-foreground tabular-nums">{`${secondsLeft(state, windowSteps)} s left`}</p>
       <ProgressMeter
         value={percentLeft}
         tone={timeTone(percentLeft)}
@@ -88,7 +93,7 @@ export function OrbitalPlanetScanrScreen({
       <p className="text-sm font-bold tabular-nums">
         {`Scans ${String(state.scanProgress)} of ${String(target)}`}
       </p>
-      <ScanTimer state={state} />
+      <ScanTimer state={state} windowSteps={config.windowSteps} />
       <ActionButton
         className="w-full"
         disabled={stage !== 'playing'}

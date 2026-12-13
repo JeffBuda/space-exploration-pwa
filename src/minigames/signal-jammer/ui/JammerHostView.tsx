@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { MINIGAME } from '@/engine/constants';
 import type { MinigameViewProps } from '@/minigames/host/hostTypes';
-import { JAMMER_MAX_STEPS, jammerLocks } from '../sim';
+import { jammerLocks } from '../sim';
 import type { JammerConfig, JammerSimState } from '../types';
 import { waveToHz } from './jammerView';
 import { SignalJammerScreen } from './SignalJammerScreen';
@@ -27,7 +27,11 @@ export function JammerHostView({
         wave={waveToHz(config.wave)}
         tuning={controls.tuning}
         locks={jammerLocks(config.wave, state, config.tolerancePercent)}
-        remainingSeconds={(JAMMER_MAX_STEPS - state.step) / MINIGAME.STEPS_PER_SECOND}
+        remainingSeconds={(config.windowSteps - state.step) / MINIGAME.STEPS_PER_SECOND}
+        durationSeconds={config.windowSteps / MINIGAME.STEPS_PER_SECOND}
+        frequencyStepHz={config.frequencyStepTenths / 10}
+        amplitudeStepPercent={config.amplitudeStepPercent}
+        tolerancePercent={config.tolerancePercent}
         onTune={controls.onTune}
         onStep={onSimStep}
       />

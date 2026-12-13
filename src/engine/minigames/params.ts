@@ -14,6 +14,19 @@ export interface ParamSpec {
   readonly effect: string;
 }
 
+/** One whole-number tuning spec; lets a game's spec list read as one line per knob. */
+export function paramSpec(
+  id: string,
+  label: string,
+  unit: string,
+  min: number,
+  max: number,
+  defaultValue: number,
+  effect: string
+): ParamSpec {
+  return { id, label, unit, min, max, default: defaultValue, effect };
+}
+
 /** `value` rounded to a whole number and clamped to the spec's range. */
 export const clampParam = (spec: ParamSpec, value: number): number =>
   Math.min(spec.max, Math.max(spec.min, Math.round(value)));

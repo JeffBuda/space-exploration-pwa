@@ -40,7 +40,7 @@ function stepBreaching(
 ): HaxrSimState {
   const guessed = input ? guess(config, state, input.letter) : state;
   const step = state.step + 1;
-  if (guessed.cursor >= PASSWORD_HAXR.CODE_LENGTH) return { ...guessed, step, mode: 'BREACHED' };
+  if (guessed.cursor >= config.code.length) return { ...guessed, step, mode: 'BREACHED' };
   if (step >= haxrLimitSteps(config)) return { ...guessed, step, mode: 'EXPIRED' };
   return { ...guessed, step };
 }

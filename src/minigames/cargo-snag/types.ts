@@ -15,6 +15,10 @@ export type CargoSnagTile =
 export interface CargoSnagConfig {
   /** The scan window in fixed steps, before any Scanner Surge. */
   readonly windowSteps: number;
+  /** Fixed steps a Scanner Surge adds to the window. */
+  readonly surgeBonusSteps: number;
+  /** Fixed steps a wrong pick stays lit. */
+  readonly mismatchHighlightSteps: number;
   readonly targetTriplets: number;
   /** The elements this layout hides, three bays each. */
   readonly elements: readonly CargoSnagElement[];

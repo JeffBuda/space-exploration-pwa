@@ -11,6 +11,12 @@ export interface JammerConfig {
   readonly wave: JammerWave;
   /** Each axis must land within this percentage of the carrier. */
   readonly tolerancePercent: number;
+  /** Fixed steps the jamming window stays open. */
+  readonly windowSteps: number;
+  /** Frequency dial step in tenths of Hz; the sim snaps tuning to this grid. */
+  readonly frequencyStepTenths: number;
+  /** Amplitude dial step in percent; the sim snaps tuning to this grid. */
+  readonly amplitudeStepPercent: number;
 }
 
 export type JammerMode = 'TUNING' | 'JAMMED' | 'TIMED_OUT';

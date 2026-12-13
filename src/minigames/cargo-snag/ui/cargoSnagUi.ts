@@ -15,7 +15,7 @@ const VIEW: MinigameView<CargoSnagConfig, CargoSnagSimState, CargoSnagInput, Car
     title: 'Cargo Snag',
     body: [
       `Open bays to find ${String(CARGO_SNAG.MATCH_REQUIRED)} showing the same element and lock that element in. Lock ${String(config.targetTriplets)} ${config.targetTriplets === 1 ? 'element' : 'elements'} before the ${String(config.windowSteps / MINIGAME.STEPS_PER_SECOND)} s scan window closes.`,
-      `A Scanner Surge bay adds ${String(CARGO_SNAG.SURGE_BONUS_STEPS / MINIGAME.STEPS_PER_SECOND)} s to the window. Opening a bay of a different element breaks the chain you are building.`,
+      `A Scanner Surge bay adds ${String(config.surgeBonusSteps / MINIGAME.STEPS_PER_SECOND)} s to the window. Opening a bay of a different element breaks the chain you are building.`,
     ],
     controls: 'Tap a bay to open it. Reset chain clears the bays you have open.',
   }),

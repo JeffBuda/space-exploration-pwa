@@ -13,10 +13,18 @@ const config: LanderConfig = {
   terrain: Array.from({ length: LANDER.SEGMENTS + 1 }, () => FLAT),
   pads: [{ x1: 120_000, x2: 280_000, y: FLAT }],
   gravityStep: 47,
+  flightSteps: 7200,
+  fuelFull: LANDER.FUEL_FULL,
+  mainAccelStep: LANDER.MAIN_ACCEL_STEP,
+  sideAccelStep: LANDER.SIDE_ACCEL_STEP,
+  mainBurnStep: LANDER.MAIN_BURN_STEP,
+  sideBurnStep: LANDER.SIDE_BURN_STEP,
+  padEdgeTolerance: LANDER.PAD_EDGE_TOLERANCE,
   safeMaxVy: 18_000,
   safeMaxVx: 10_000,
   startX: 200_000,
   startVx: 0,
+  startVy: LANDER.START_VY,
   stars: [],
 };
 
@@ -144,7 +152,7 @@ describe('Lander sim: touchdown', () => {
   });
 
   it('times out when the window closes without a touchdown', () => {
-    const high = hovering({ y: LANDER.CEILING_Y, vy: 0, step: LANDER_MAX_STEPS - 1, up: 1 });
+    const high = hovering({ y: LANDER.CEILING_Y, vy: 0, step: config.flightSteps - 1, up: 1 });
     const out = sim.step({ ...config, gravityStep: 0 }, { ...high, up: 0 }, null);
     expect(out.mode).toBe('TIMED_OUT');
     expect(sim.isWin(out)).toBe(false);

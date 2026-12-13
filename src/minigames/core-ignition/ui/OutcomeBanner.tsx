@@ -23,7 +23,7 @@ export interface OutcomeBannerProps {
 export function OutcomeBanner({ config, state }: OutcomeBannerProps) {
   if (state.mode === 'PLAYING') return null;
   const copy = ENDED_COPY[state.mode];
-  const status = reactorStatus(state.mode, state.gauges);
+  const status = reactorStatus(state.mode, state.gauges, config);
   const won = state.mode === 'WON';
   return (
     <div
@@ -39,7 +39,7 @@ export function OutcomeBanner({ config, state }: OutcomeBannerProps) {
         <p className="mt-1 text-xs text-muted-foreground">{copy.detail}</p>
       </div>
       <dl className="grid grid-cols-2 gap-2">
-        <OutcomeStat label="Final Q" value={formatQ(qFactorHundredths(state.gauges))} />
+        <OutcomeStat label="Final Q" value={formatQ(qFactorHundredths(state.gauges, config))} />
         <OutcomeStat
           label="Burn banked"
           value={`${formatSeconds(state.burnSteps)} / ${formatSeconds(config.targetBurnSteps)}`}

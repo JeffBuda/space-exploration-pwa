@@ -20,4 +20,32 @@ export const CARGO_SNAG_PARAMS: readonly ParamSpec[] = [
     default: CARGO_SNAG.TRIPLETS.DEFAULT,
     effect: 'A higher value asks for more matched sets before the window closes.',
   },
+  {
+    id: 'elementCount',
+    label: 'Elements hidden',
+    unit: 'elements',
+    min: 4,
+    max: CARGO_SNAG.ELEMENT_COUNT,
+    default: CARGO_SNAG.ELEMENT_COUNT,
+    effect:
+      'A higher value hides more different elements among the bays, so matches are harder to track.',
+  },
+  {
+    id: 'surgeBonusTenths',
+    label: 'Scanner Surge bonus',
+    unit: 'tenths of s',
+    min: CARGO_SNAG.SURGE_BONUS_TENTHS.MIN,
+    max: CARGO_SNAG.SURGE_BONUS_TENTHS.MAX,
+    default: CARGO_SNAG.SURGE_BONUS_TENTHS.DEFAULT,
+    effect: 'A higher value makes a Scanner Surge add more time to the window.',
+  },
+  {
+    id: 'mismatchHighlightTenths',
+    label: 'Mismatch highlight',
+    unit: 'tenths of s',
+    min: CARGO_SNAG.MISMATCH_HIGHLIGHT_TENTHS.MIN,
+    max: CARGO_SNAG.MISMATCH_HIGHLIGHT_TENTHS.MAX,
+    default: CARGO_SNAG.MISMATCH_HIGHLIGHT_TENTHS.DEFAULT,
+    effect: 'A higher value keeps a wrong pick lit longer, so a broken chain is easier to read.',
+  },
 ];

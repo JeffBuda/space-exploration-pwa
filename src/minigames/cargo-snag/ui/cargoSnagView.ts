@@ -14,8 +14,6 @@ export interface CargoSnagBayView {
   readonly disabled: boolean;
 }
 
-const SURGE_SECONDS = CARGO_SNAG.SURGE_BONUS_STEPS / MINIGAME.STEPS_PER_SECOND;
-
 const RARITY_TONE: Record<CargoSnagRarity, StatusTone> = {
   COMMON: 'neutral',
   UNCOMMON: 'success',
@@ -48,11 +46,12 @@ export function bayView(
     return { bay, tone, face: number, ariaLabel: `Hidden bay ${number}`, disabled };
   }
   if (tile.kind === 'SURGE') {
+    const surgeSeconds = config.surgeBonusSteps / MINIGAME.STEPS_PER_SECOND;
     return {
       bay,
       tone,
-      face: `+${String(SURGE_SECONDS)}s`,
-      ariaLabel: `Scanner Surge, adds ${String(SURGE_SECONDS)} seconds`,
+      face: `+${String(surgeSeconds)}s`,
+      ariaLabel: `Scanner Surge, adds ${String(surgeSeconds)} seconds`,
       disabled,
     };
   }

@@ -1,3 +1,4 @@
+import { MINIGAME } from '@/engine/constants';
 import { createMinigameUi } from '@/minigames/host/createMinigameUi';
 import type { MinigameView } from '@/minigames/host/hostTypes';
 import { SIGNAL_JAMMER } from '../constants';
@@ -14,7 +15,7 @@ const VIEW: MinigameView<JammerConfig, JammerSimState, JammerInput, JammerContro
     title: 'Pirate Interception!',
     ...(ctx.stakes !== '' ? { stakes: ctx.stakes } : {}),
     body: [
-      `Pirates have grabbed you mid-hop. Match the red carrier's frequency and amplitude within ±${String(config.tolerancePercent)}% inside ${String(SIGNAL_JAMMER.DURATION_SECONDS)} seconds to jam them and break away.`,
+      `Pirates have grabbed you mid-hop. Match the red carrier's frequency and amplitude within ±${String(config.tolerancePercent)}% inside ${String(config.windowSteps / MINIGAME.STEPS_PER_SECOND)} seconds to jam them and break away.`,
     ],
     controls: 'Move each slider until both axes lock. The countdown runs either way.',
   }),

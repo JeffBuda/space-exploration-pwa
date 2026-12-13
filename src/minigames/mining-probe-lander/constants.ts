@@ -4,7 +4,8 @@
  * are the m/s figures divided by the engine `MINIGAME.STEPS_PER_SECOND` and rounded once, here.
  */
 export const LANDER = {
-  MAX_STEPS: 7200,
+  /** The flight ceiling in seconds; a run ends when it closes without a touchdown. */
+  FLIGHT_SECONDS: { MIN: 60, MAX: 135, DEFAULT: 120 },
   SEGMENTS: 20,
   WORLD_WIDTH: 400_000,
   WORLD_HEIGHT: 500_000,

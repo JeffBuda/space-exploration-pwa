@@ -25,12 +25,12 @@ function SlotPanel({ config, state }: Pick<PasswordHaxrScreenProps, 'config' | '
   return (
     <div className="space-y-2 rounded-xl border border-border bg-card p-3">
       <div className="flex items-center justify-between text-label text-muted-foreground">
-        <span>{slotHeading(state)}</span>
+        <span>{slotHeading(config, state)}</span>
         <span className="font-mono tabular-nums">Misses {state.misses}</span>
       </div>
       <CipherSlots slots={slotViews(config, state, reduceMotion)} />
       <p role="status" className="min-h-5 text-center text-xs font-medium text-muted-foreground">
-        {announcement(state)}
+        {announcement(config, state)}
       </p>
     </div>
   );
@@ -47,7 +47,8 @@ export function PasswordHaxrScreen({ config, state, stage, onGuess }: PasswordHa
         badge={clockBadge(config, state)}
         timePercent={timeLeftPercent(config, state)}
         cracked={state.cursor}
-        crackedPercent={crackedPercent(state)}
+        crackedPercent={crackedPercent(config, state)}
+        codeLength={config.code.length}
       />
       <SlotPanel config={config} state={state} />
       <HaxrKeypad tried={state.tried} disabled={stage !== 'playing'} onGuess={onGuess} />

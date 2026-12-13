@@ -6,7 +6,7 @@ import { MINIGAME } from '@/engine/constants';
 import type { GateId } from './types';
 
 export const SOLDIERING_CIRCUIT = {
-  DURATION_SECONDS: 18,
+  DURATION_SECONDS: { MIN: 10, MAX: 30, DEFAULT: 18 },
   /** A d100 skip roll at or above this wins. */
   D100_SUCCESS_THRESHOLD: 50,
   MIN_GATES: 3,
@@ -14,8 +14,9 @@ export const SOLDIERING_CIRCUIT = {
   DEFAULT_GATES: 4,
 } as const;
 
+/** The static ceiling: the longest window a run can be tuned to. A run's own window is in its config. */
 export const SOLDIERING_CIRCUIT_WINDOW_STEPS =
-  SOLDIERING_CIRCUIT.DURATION_SECONDS * MINIGAME.STEPS_PER_SECOND;
+  SOLDIERING_CIRCUIT.DURATION_SECONDS.MAX * MINIGAME.STEPS_PER_SECOND;
 
 export const SOURCE_NODE = 'SRC';
 export const SINK_NODE = 'SINK';

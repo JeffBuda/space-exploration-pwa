@@ -38,8 +38,8 @@ function initLander(config: LanderConfig): LanderSimState {
     x: config.startX,
     y: LANDER.START_Y,
     vx: config.startVx,
-    vy: LANDER.START_VY,
-    fuel: LANDER.FUEL_FULL,
+    vy: config.startVy,
+    fuel: config.fuelFull,
     left: 0,
     right: 0,
     up: 0,
@@ -60,9 +60,9 @@ function burnOf(state: LanderSimState): Burn {
 
 function fly(config: LanderConfig, state: LanderSimState): LanderSimState {
   const { side, main } = burnOf(state);
-  const burn = (main ? LANDER.MAIN_BURN_STEP : 0) + (side === 0 ? 0 : LANDER.SIDE_BURN_STEP);
-  const vx = state.vx + side * LANDER.SIDE_ACCEL_STEP;
-  const vy = state.vy + config.gravityStep - (main ? LANDER.MAIN_ACCEL_STEP : 0);
+  const burn = (main ? config.mainBurnStep : 0) + (side === 0 ? 0 : config.sideBurnStep);
+  const vx = state.vx + side * config.sideAccelStep;
+  const vy = state.vy + config.gravityStep - (main ? config.mainAccelStep : 0);
   const moved = {
     ...state,
     step: state.step + 1,
@@ -96,8 +96,7 @@ function touchDown(config: LanderConfig, state: LanderSimState): LanderSimState 
   );
   if (state.y + LANDER.PROBE_FOOT_OFFSET < ground) return state;
   const onPad = config.pads.some(
-    (pad) =>
-      left >= pad.x1 - LANDER.PAD_EDGE_TOLERANCE && right <= pad.x2 + LANDER.PAD_EDGE_TOLERANCE
+    (pad) => left >= pad.x1 - config.padEdgeTolerance && right <= pad.x2 + config.padEdgeTolerance
   );
   return {
     ...state,
@@ -116,13 +115,14 @@ function stepFlying(
     moved.x < LANDER.PROBE_HALF_WIDTH || moved.x > LANDER.WORLD_WIDTH - LANDER.PROBE_HALF_WIDTH;
   if (outOfRange) return { ...moved, mode: 'CRASHED_OUT_OF_RANGE' };
   const landed = touchDown(config, moved);
-  if (landed.mode === 'FLYING' && landed.step >= LANDER_MAX_STEPS) {
+  if (landed.mode === 'FLYING' && landed.step >= config.flightSteps) {
     return { ...landed, mode: 'TIMED_OUT' };
   }
   return landed;
 }
 
-export const LANDER_MAX_STEPS = LANDER.MAX_STEPS;
+/** The static ceiling: the longest flight a run can be tuned to. A run's own ceiling is in its config. */
+export const LANDER_MAX_STEPS = LANDER.FLIGHT_SECONDS.MAX * MINIGAME.STEPS_PER_SECOND;
 
 const TRANSITIONS: readonly MinigameTransition[] = [
   { from: 'FLYING', to: 'FLYING', on: 'step' },

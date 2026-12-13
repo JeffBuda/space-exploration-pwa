@@ -11,4 +11,13 @@ export const PASSWORD_HAXR_PARAMS: readonly ParamSpec[] = [
     default: PASSWORD_HAXR.TIME_LIMIT_SECONDS.DEFAULT,
     effect: 'A higher value gives more time to find each letter before the cipher expires.',
   },
+  {
+    id: 'codeLength',
+    label: 'Cipher slots',
+    unit: 'slots',
+    min: 4,
+    max: 8,
+    default: PASSWORD_HAXR.CODE_LENGTH,
+    effect: 'A higher value asks for more slots to crack inside the same time to live.',
+  },
 ];

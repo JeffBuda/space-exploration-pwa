@@ -1,6 +1,5 @@
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import { PASSWORD_HAXR } from '../constants';
 import type { ClockBadge } from './haxrView';
 
 export interface HaxrTelemetryProps {
@@ -8,10 +7,17 @@ export interface HaxrTelemetryProps {
   readonly timePercent: number;
   readonly cracked: number;
   readonly crackedPercent: number;
+  readonly codeLength: number;
 }
 
 /** The title, the time to live and the two meters: time left and slots cracked. */
-export function HaxrTelemetry({ badge, timePercent, cracked, crackedPercent }: HaxrTelemetryProps) {
+export function HaxrTelemetry({
+  badge,
+  timePercent,
+  cracked,
+  crackedPercent,
+  codeLength,
+}: HaxrTelemetryProps) {
   return (
     <header className="space-y-2.5 rounded-xl border border-border bg-card p-3">
       <div className="flex items-center justify-between gap-2">
@@ -27,7 +33,7 @@ export function HaxrTelemetry({ badge, timePercent, cracked, crackedPercent }: H
       </div>
       <ProgressMeter label="Cipher time left" value={timePercent} showValue />
       <ProgressMeter
-        label={`Slots cracked (${cracked}/${PASSWORD_HAXR.CODE_LENGTH})`}
+        label={`Slots cracked (${cracked}/${codeLength})`}
         value={crackedPercent}
         showValue
       />
