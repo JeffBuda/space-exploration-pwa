@@ -75,8 +75,7 @@ function ResultsDock({ onOk }: { readonly onOk: () => void }) {
  * MinigameStageShell — owns the three stages of a run (Instructions → Playing → Results) around
  * the shared Screen. Instructions and Results wear normal chrome with their CTA stack; Playing is
  * chromeless fullscreen with no dock and no exit. Results appears only from the engine-held
- * `pendingResult`; the verdict is read, never recomputed here. A game with no instruction
- * descriptor yet (the temporary adapter deleted by T5) starts straight in Playing.
+ * `pendingResult`; the verdict is read, never recomputed here.
  */
 export function MinigameStageShell(props: MinigameStageShellProps) {
   const { container, renderChrome } = props;
@@ -115,8 +114,7 @@ function StageInner({
     safety: container.safety,
     stakes: container.stakes ?? '',
   });
-  // Un-migrated games (no descriptor) skip Instructions via the temporary adapter: start playing.
-  const [started, setStarted] = useState(descriptor === undefined);
+  const [started, setStarted] = useState(false);
   const { dispatch } = container;
   if (pendingResult) {
     return renderChrome(
@@ -124,13 +122,13 @@ function StageInner({
       <MinigameResults
         result={pendingResult.result}
         lastAssist={lastAssist}
-        lines={ui.summarizeHeld(pendingResult)}
+        lines={ui.summarizeHeld(pendingResult, container.stakes ?? '')}
         steps={heldSteps(pendingResult)}
       />,
       <ResultsDock onOk={() => dispatch({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' })} />
     );
   }
-  if (!started && descriptor) {
+  if (!started) {
     return renderChrome(
       'full',
       <MinigameInstructions descriptor={descriptor} />,

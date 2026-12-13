@@ -99,9 +99,35 @@ describe('Orbital Planet Scanr on the host', () => {
     expect(seen[1]).toEqual(seen[0]);
   });
 
+  it('supplies the shared stage shell its instructions and result summary', () => {
+    const descriptor = ORBITAL_PLANET_SCANR_UI.useInstructionsFor({
+      runKey: KEY,
+      bodyName: 'Kepler b',
+      safety: 'Safe',
+      stakes: '',
+    });
+    expect(descriptor.title).toBe('Scan Kepler b');
+    expect(descriptor.body.join(' ')).toMatch(/18 counted scans inside 10 seconds/);
+    expect(descriptor.controls).toMatch(/Space or Enter/);
+    expect(
+      ORBITAL_PLANET_SCANR_UI.summarizeHeld({
+        result: { kind: 'ORBITAL_PLANET_SCANR', context: '', won: false, finalMode: 'LOST' },
+        outcome: { finalState: { scanProgress: 9 } },
+      })
+    ).toEqual(['Resolution reached: 50% (9 of 18 scans).']);
+    expect(
+      ORBITAL_PLANET_SCANR_UI.summarizeHeld({
+        result: { kind: 'ORBITAL_PLANET_SCANR', context: '', won: true, finalMode: 'ASSIST' },
+        outcome: { assisted: true },
+      })
+    ).toEqual([]);
+  });
+
   it('offers the d100 assist in its dock', () => {
     render(<ORBITAL_PLANET_SCANR_UI.Dock onAcceptD100Roll={vi.fn()} onAbort={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /Roll d100 instead/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Flip a Quark \(50\+ in focus\)/ })
+    ).toBeInTheDocument();
   });
 });
 

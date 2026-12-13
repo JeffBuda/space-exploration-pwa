@@ -73,6 +73,7 @@ test('the same body keeps its palette and rings across hub, orbiting, scan and m
     }),
     lastTimestampMs: Date.now(),
   });
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   const canvas = page.getByTestId('planet-canvas');
   await expect(canvas).toHaveAttribute('data-palette-id', String(SPEC.paletteId));
   await expect(canvas).toHaveAttribute('data-ring-count', String(SPEC.ringCount));

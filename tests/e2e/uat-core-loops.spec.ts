@@ -661,33 +661,31 @@ test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
-    const panel = page.locator('[data-testid="pirate-ambush-overlay"]');
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(page.getByRole('img', { name: /green jammer flat/ })).toBeVisible();
     await expect(page.getByText('Frequency unmatched')).toBeVisible();
 
     await setSlider(page, 'Jammer frequency', JAMMER_CARRIER.frequencyHz);
     await expect(page.getByText('Frequency locked')).toBeVisible();
-    await expect(panel).toBeVisible();
     await setSlider(page, 'Jammer amplitude', JAMMER_CARRIER.amplitudePercent);
 
     await acknowledgeHeldResult(page, 15_000);
     await expect(page.getByText('Warp progress')).toBeVisible();
-    await expect(panel).not.toBeVisible();
 
     expect(Math.round(await topHudEnergy(page))).toBe(50);
 
     assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5A');
   });
 
-  test('5B — the un-migrated Jammer offers no flip during play (T5 adds its Instructions)', async ({
-    page,
-  }) => {
+  test('5B — Flip a Quark is offered on Instructions only, never during play', async ({ page }) => {
     const tracked = attachErrorTracking(page);
     const state = { ...pirateSeed, minigames: JAMMER_RUN };
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Roll d100 instead/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Flip a Quark/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(page.getByRole('img', { name: /green jammer flat/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Flip a Quark/ })).toHaveCount(0);
     expect(JAMMER_ASSIST.succeeded).toBeDefined();
 
@@ -702,6 +700,7 @@ test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
     // The 10s window runs out, the host submits the loss, and the engine holds it.
     await acknowledgeHeldResult(page, 25_000);
     await expect(page.getByText('Pirate Loss')).toBeVisible({ timeout: 20_000 });

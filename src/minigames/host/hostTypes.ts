@@ -86,20 +86,21 @@ export interface MinigameView<C, S extends SimState, I, K> {
   readonly sim: MinigameSim<C, S, I>;
   /**
    * The Instructions-screen copy, static or resolved from the seeded config and the run facts.
-   * Absent means the game has not migrated yet: the stage shell's temporary adapter (deleted by
-   * T5) starts such a run straight in Playing.
+   * Required: every run opens on Instructions.
    */
-  readonly instructions?:
+  readonly instructions:
     | MinigameInstructionsDescriptor
     | ((config: C, ctx: MinigameInstructionsContext) => MinigameInstructionsDescriptor);
   /**
    * Up to three plain summary lines for the Results screen, from the held result and the played
-   * run's final state (present on a win; a loss carries none). Pure readings only — no sim logic.
+   * run's final state (present on a win; a loss carries none), plus the shell-computed stakes
+   * line for the current situation (empty when the game has none). Pure readings only.
    */
   readonly summarizeResult?: (
     result: MinigameResult,
     finalState: unknown,
-    config: C
+    config: C,
+    stakes: string
   ) => readonly string[];
   /** The seeded config of an attempt, under the run's params and course. */
   readonly configFor: (key: string, params: Params, course: Course | undefined) => C;
@@ -146,12 +147,10 @@ export interface MinigameUi {
   /** The Flip-a-Quark label (with its threshold), for the Instructions CTA stack. */
   readonly rollText: string;
   /**
-   * Resolves the game's instruction descriptor for a run, or undefined while the game has not
-   * migrated (the temporary T5 adapter). A hook on lazy Uis: suspends until the game's chunk loads.
+   * Resolves the game's instruction descriptor for a run. A hook on lazy Uis: suspends until
+   * the game's chunk loads.
    */
-  readonly useInstructionsFor: (
-    input: MinigameInstructionsInput
-  ) => MinigameInstructionsDescriptor | undefined;
-  /** The Results lines for a held result; empty until the game's chunk has loaded. */
-  readonly summarizeHeld: (held: PendingMinigameResult) => readonly string[];
+  readonly useInstructionsFor: (input: MinigameInstructionsInput) => MinigameInstructionsDescriptor;
+  /** The Results lines for a held result and the current stakes line; empty until the game's chunk has loaded. */
+  readonly summarizeHeld: (held: PendingMinigameResult, stakes?: string) => readonly string[];
 }

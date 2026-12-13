@@ -80,13 +80,47 @@ describe('Cargo Snag on the host', () => {
 
   it('offers the d100 skip in its dock', () => {
     render(<CARGO_SNAG_UI.Dock onAcceptD100Roll={vi.fn()} onAbort={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /Roll d100 instead/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Flip a Quark \(50\+ locks cargo\)/ })
+    ).toBeInTheDocument();
+  });
+
+  it('supplies the shared stage shell its instructions and result summary', () => {
+    const descriptor = CARGO_SNAG_UI.useInstructionsFor({
+      runKey: RUN_KEY,
+      bodyName: '',
+      safety: 'Safe',
+      stakes: '',
+    });
+    expect(descriptor.title).toBe('Cargo Snag');
+    expect(descriptor.body.join(' ')).toMatch(/find 3 showing the same element/);
+    expect(descriptor.body.join(' ')).toMatch(/Scanner Surge/);
+    const config = cargoSnagConfigFor(RUN_KEY);
+    const lines = CARGO_SNAG_UI.summarizeHeld({
+      result: { kind: 'CARGO_SNAG', context: '', won: true, finalMode: 'WON' },
+      outcome: { key: RUN_KEY, finalState: { locked: [0, 2] } },
+    });
+    expect(lines).toEqual([
+      `Elements locked: ${config.elements[0]?.name}, ${config.elements[2]?.name}.`,
+    ]);
+    expect(
+      CARGO_SNAG_UI.summarizeHeld({
+        result: { kind: 'CARGO_SNAG', context: '', won: false, finalMode: 'TIMED_OUT' },
+        outcome: { key: RUN_KEY, finalState: { locked: [] } },
+      })
+    ).toEqual(['Elements locked: none.']);
+    expect(
+      CARGO_SNAG_UI.summarizeHeld({
+        result: { kind: 'CARGO_SNAG', context: '', won: true, finalMode: 'ASSIST' },
+        outcome: { assisted: true },
+      })
+    ).toEqual([]);
   });
 
   it('is the screen the shell loads for its kind', async () => {
     const ui = MINIGAME_UIS.CARGO_SNAG;
     if (!ui) throw new Error('CARGO_SNAG has no screen in the registry');
     render(<ui.Dock onAcceptD100Roll={vi.fn()} onAbort={vi.fn()} />);
-    expect(await screen.findByRole('button', { name: /Roll d100 instead/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Flip a Quark/ })).toBeInTheDocument();
   });
 });

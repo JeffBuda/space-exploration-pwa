@@ -20,9 +20,10 @@ test.describe('Ambush stakes (iOS portrait 390x844)', () => {
       state: { ...scenario('MINIGAME'), cargo: { Au: 4, Fe: 10 } },
       lastTimestampMs: Date.now(),
     });
-    await expect(page.getByText('At stake')).toBeVisible();
+    // The stakes line opens the run, on Instructions, before Play starts the clock.
+    await expect(page.getByText('Pirate Interception!')).toBeVisible();
     await expect(page.getByText('Lose 2 × Gold — half of your most valuable stack')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Signal Jammer' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   });
 
   test('an empty hold states the energy penalty up front', async ({ page }) => {

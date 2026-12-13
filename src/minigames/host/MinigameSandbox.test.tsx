@@ -44,7 +44,7 @@ function toyUi(seen: MinigameContainerProps[]): MinigameUi {
       </>
     ),
     rollText: 'Flip a Quark (50+ wins)',
-    useInstructionsFor: () => undefined,
+    useInstructionsFor: () => ({ title: 'Toy', body: ['Play the toy.'] }),
     summarizeHeld: () => [],
   };
 }

@@ -15,7 +15,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'Cargo Snag: open three bays of one element before the scan window closes. A Scanner Surge bay adds time. The d100 roll in the action dock is the text alternative. These stories run it on the real clock or autoplay the oracle.',
+          'Cargo Snag: open three bays of one element before the scan window closes. A Scanner Surge bay adds time. Play starts the run and Flip a Quark on the Instructions screen is the d100 alternative. These stories run it on the real clock or autoplay the oracle.',
       },
     },
   },

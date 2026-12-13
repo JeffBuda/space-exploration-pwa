@@ -3,8 +3,8 @@ import { MINIGAME } from '@/engine/constants';
 import type { MinigameViewProps } from '@/minigames/host/hostTypes';
 import { JAMMER_MAX_STEPS, jammerLocks } from '../sim';
 import type { JammerConfig, JammerSimState } from '../types';
-import { PirateScreen } from './PirateScreen';
 import { waveToHz } from './jammerView';
+import { SignalJammerScreen } from './SignalJammerScreen';
 import type { JammerControls } from './useJammerControls';
 
 /** The Signal Jammer screen over the host's run: the scope, the sliders and the clock. */
@@ -12,7 +12,6 @@ export function JammerHostView({
   config,
   state,
   controls,
-  stakes,
   onStep,
 }: MinigameViewProps<JammerConfig, JammerSimState, JammerControls>) {
   const onSimStep = useCallback(
@@ -23,14 +22,15 @@ export function JammerHostView({
     [onStep]
   );
   return (
-    <PirateScreen
-      stakes={stakes}
-      wave={waveToHz(config.wave)}
-      tuning={controls.tuning}
-      locks={jammerLocks(config.wave, state, config.tolerancePercent)}
-      remainingSeconds={(JAMMER_MAX_STEPS - state.step) / MINIGAME.STEPS_PER_SECOND}
-      onTune={controls.onTune}
-      onStep={onSimStep}
-    />
+    <div className="flex flex-col items-center justify-start gap-4 p-4">
+      <SignalJammerScreen
+        wave={waveToHz(config.wave)}
+        tuning={controls.tuning}
+        locks={jammerLocks(config.wave, state, config.tolerancePercent)}
+        remainingSeconds={(JAMMER_MAX_STEPS - state.step) / MINIGAME.STEPS_PER_SECOND}
+        onTune={controls.onTune}
+        onStep={onSimStep}
+      />
+    </div>
   );
 }
