@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { MINIGAME_DEFS } from '../../src/game/minigameFixtures';
 import type { GameState } from '../../src/lib/universe';
+import { acknowledgeHeldResult } from './helpers/acknowledgeResult';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { hubSeed, holdMinigameClock, hopN1toN2 } from './helpers/phaseScenarios';
 import { UAT_SEED } from './helpers/universe';
@@ -46,6 +47,8 @@ test.describe('Every registered minigame plays through the shared MINIGAME scree
       const roll = page.getByRole('button', { name: /Roll d100 instead/ });
       await expect(roll).toBeVisible();
       await roll.click();
+      // The roll parks its verdict as a held result; acknowledging it returns the ship.
+      await acknowledgeHeldResult(page);
 
       await expect(roll).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Open Star Chart' })).toBeVisible();

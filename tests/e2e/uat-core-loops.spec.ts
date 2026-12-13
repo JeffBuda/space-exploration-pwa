@@ -3,6 +3,7 @@ import { getPortMarket } from '../../src/lib/market';
 import { ELEMENTS } from '../../src/lib/elements';
 import { cycleDurationForRarity, formatDuration, getElementBySymbol } from '../../src/lib/game';
 import { computeRouteSummary, type GameState } from '../../src/lib/universe';
+import { acknowledgeHeldResult } from './helpers/acknowledgeResult';
 import { hudNumber } from './helpers/hud';
 import { playScanToWin } from './helpers/scanMinigame';
 import { seedGameRun } from './helpers/seedIndexedDb';
@@ -302,6 +303,7 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     const launch = page.getByRole('button', { name: 'Start Landing' });
     await expect(launch).toBeVisible();
     await tap(page, page.getByRole('button', { name: /Roll d100 instead/ }));
+    await acknowledgeHeldResult(page);
     await expect(page.getByText('Element to Mine')).toBeVisible();
     await expect(page.getByText('0 EN/m (Mining)').first()).toBeVisible();
 
@@ -367,7 +369,9 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
 
     // Launch and never touch a thruster: the probe falls and the flight is lost.
     await tap(page, launch);
-    // The host submits the flight at the crash: no Continue tap, straight back to orbit with the notice.
+    // The host submits the flight at the crash and the engine holds the loss;
+    // acknowledging it (no Continue tap) puts the ship straight back to orbit with the notice.
+    await acknowledgeHeldResult(page, 30_000);
     await expect(page.getByText(/Probe lost\./)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('button', { name: 'Continue', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
@@ -393,6 +397,7 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     await expect(page.getByRole('button', { name: 'Start Landing' })).toBeVisible();
     await expect(page.getByText(/d100 Roll:/)).toHaveCount(0);
     await tap(page, page.getByRole('button', { name: /Roll d100 instead/ }));
+    await acknowledgeHeldResult(page);
     if (succeeded) {
       await expect(page.getByText('Element to Mine')).toBeVisible();
     } else {
@@ -410,6 +415,7 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await tap(page, page.getByRole('button', { name: 'Abort Landing' }));
+    await acknowledgeHeldResult(page);
     await expect(page.getByText(/Landing called off\./)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
 
@@ -661,6 +667,7 @@ test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
     await expect(panel).toBeVisible();
     await setSlider(page, 'Jammer amplitude', JAMMER_CARRIER.amplitudePercent);
 
+    await acknowledgeHeldResult(page, 15_000);
     await expect(page.getByText('Warp progress')).toBeVisible();
     await expect(panel).not.toBeVisible();
 
@@ -678,6 +685,7 @@ test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await tap(page, page.getByRole('button', { name: /Roll d100 instead/ }));
+    await acknowledgeHeldResult(page);
     await expect(page.getByText(succeeded ? 'Warp progress' : 'Pirate Loss')).toBeVisible();
 
     assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5B');
@@ -691,6 +699,8 @@ test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
+    // The 10s window runs out, the host submits the loss, and the engine holds it.
+    await acknowledgeHeldResult(page, 25_000);
     await expect(page.getByText('Pirate Loss')).toBeVisible({ timeout: 20_000 });
 
     assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 5C');

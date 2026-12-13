@@ -8,6 +8,7 @@
  * lost) using the engine's own rolls, the same pattern as `landingAssistWins`.
  */
 import { test, expect } from '@playwright/test';
+import { acknowledgeHeldResult } from './helpers/acknowledgeResult';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { PHASE_SCENARIOS } from './helpers/phaseScenarios';
 import { expectCleanLayout, expectVisibleWithoutScrolling } from './helpers/layoutAudit';
@@ -99,6 +100,7 @@ test('a winning d100 assist completes the undock to the system hub', async ({ pa
   await seedDocked(page, dockedWithOutcome({ triggered: true, assist: true }));
   await page.getByRole('button', { name: /Undock to System Orbit/ }).click();
   await page.getByRole('button', { name: /Roll d100 instead/ }).click();
+  await acknowledgeHeldResult(page);
   await expect(page.getByRole('button', { name: 'Open Star Chart' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Undock to System Orbit/ })).toHaveCount(0);
 });
@@ -109,6 +111,7 @@ test('a losing d100 assist blocks the undock and puts the ship back in the space
   await seedDocked(page, dockedWithOutcome({ triggered: true, assist: false }));
   await page.getByRole('button', { name: /Undock to System Orbit/ }).click();
   await page.getByRole('button', { name: /Roll d100 instead/ }).click();
+  await acknowledgeHeldResult(page);
   await expect(page.getByRole('button', { name: /Undock to System Orbit/ })).toBeVisible();
   await expect(page.getByTestId('spaceport-hub-tiles')).toBeVisible();
 });
