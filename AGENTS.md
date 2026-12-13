@@ -2,6 +2,10 @@
 
 Full project instructions live in `CLAUDE.md` (engine-first architecture, code quality principles, component budgets, TypeScript standards, pre-completion checklist incl. `npm run knip:prod` and `npm run depcruise`).
 
+## Docs-Only Changes (Documentation Only)
+
+- **Minimum checks:** when every changed file is documentation under the shared classifier (`scripts/classify-changes.mjs` — Markdown, `docs/**`, `screenshots/**`, `.claude/**`, `.agents/**`), `npm run verify` runs only `format:check` + `guards`; `--full` forces every gate. CI gates its heavy steps the same way and still reports every required check. Any doubt (empty diff, unknown base, one code file) means the full checklist. Full rules: `CLAUDE.md` § Docs-Only Changes.
+
 ## Coverage & Architecture Gates
 
 - **Diff coverage >= 85%:** at least 85% of the executable lines a change adds or modifies under `src/` must be covered by unit tests. Run `npm run test:coverage && npm run diff-coverage`; CI enforces it as the `Diff Coverage (>=85%)` check.

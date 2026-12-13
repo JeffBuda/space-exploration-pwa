@@ -3,7 +3,12 @@
 //
 //   npm run verify                      compare against origin/main
 //   npm run verify -- --base=<branch>   stacked PR: compare against its base branch
+//   npm run verify -- --full            run every gate even for a docs-only change
 //
+// A documentation-only change (the classifier in scripts/classify-changes.mjs
+// reports no code category: Markdown, docs/ and agent-skill files only) runs
+// just the minimum gates — format check and guards. Any doubt (empty diff,
+// unknown base) runs the full suite.
 // Every gate runs even when another one fails, so one run reports every failure.
 // The console prints one line per gate and the failing lines of each failed gate;
 // the full output of each gate is kept in artifacts/verify/<gate>.log.
@@ -43,6 +48,28 @@ export const COVERAGE_GATE = {
 export function baseFromArgs(argv) {
   const flag = argv.find((arg) => arg.startsWith('--base='));
   return flag ? flag.slice('--base='.length) : DEFAULT_BASE;
+}
+
+export function fullFromArgs(argv) {
+  return argv.includes('--full');
+}
+
+/** Gate names in the documentation-only minimum suite (CLAUDE.md § Docs-Only Changes). */
+export const DOCS_ONLY_GATES = ['format', 'guards'];
+
+/**
+ * True when at least one file changed and every changed file is documentation
+ * under the shared CI classifier. An empty list is not docs-only: nothing was
+ * verified yet, so the full suite runs.
+ */
+export function isDocsOnly(files) {
+  return files.length > 0 && !classify(files).any_code;
+}
+
+/** Gates to run: the minimum for a documentation-only change unless `--full` forces every gate. */
+export function selectGates(files, { full = false } = {}) {
+  if (full || !isDocsOnly(files)) return GATES;
+  return GATES.filter((gate) => DOCS_ONLY_GATES.includes(gate.name));
 }
 
 /** npm arguments for a gate. The `--` hands the extra options to the script, not to npm. */
@@ -151,21 +178,27 @@ export async function runPool(tasks, limit) {
   await Promise.all(Array.from({ length: Math.min(limit, queue.length) }, worker));
 }
 
-async function slowTestsFor(base) {
-  try {
-    return slowTestEnv(await changedFiles(base));
-  } catch {
-    console.log(`could not list the changed files against ${base}: running the slow tests`);
-    return { RUN_SLOW_TESTS: '1' };
-  }
-}
-
 async function main(argv) {
   const base = baseFromArgs(argv);
+  const full = fullFromArgs(argv);
   const started = Date.now();
-  const options = { base, logDir: LOG_DIR, env: await slowTestsFor(base) };
+  let files = [];
+  try {
+    files = await changedFiles(base);
+  } catch {
+    console.log(`could not list the changed files against ${base}: running the full suite`);
+  }
+  const docsOnly = !full && isDocsOnly(files);
+  const options = {
+    base,
+    logDir: LOG_DIR,
+    env: files.length ? slowTestEnv(files) : { RUN_SLOW_TESTS: '1' },
+  };
   mkdirSync(LOG_DIR, { recursive: true });
   console.log(`verify against ${base}; full logs in ${LOG_DIR}/`);
+  if (docsOnly) {
+    console.log('documentation-only change: running minimum gates (format, guards)');
+  }
 
   const results = [];
   const record = (result) => {
@@ -173,16 +206,18 @@ async function main(argv) {
     console.log(formatLine(result));
   };
   await runPool(
-    GATES.map((gate) => async () => record(await runGate(gate, options))),
+    selectGates(files, { full }).map((gate) => async () => record(await runGate(gate, options))),
     CONCURRENCY
   );
 
   const testPassed = results.some((result) => result.name === 'test' && result.status === 'pass');
-  record(
-    testPassed
-      ? await runGate(COVERAGE_GATE, options)
-      : skipped(COVERAGE_GATE, 'needs a passing test gate')
-  );
+  if (docsOnly) {
+    record(skipped(COVERAGE_GATE, 'documentation-only change'));
+  } else if (testPassed) {
+    record(await runGate(COVERAGE_GATE, options));
+  } else {
+    record(skipped(COVERAGE_GATE, 'needs a passing test gate'));
+  }
 
   for (const result of results.filter((item) => item.status === 'fail')) {
     console.log(`\n--- ${result.name} (${result.logPath})`);

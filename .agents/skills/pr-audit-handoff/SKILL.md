@@ -13,6 +13,8 @@ Execute this workflow **immediately after finishing implementation** and **befor
 
 Run the repository's verification commands sequentially and fix any failures before proceeding. Before **every** `git push` (not just at PR creation), also run the fast pre-push gate plus the Vitest tests relevant to the change, and fix failures locally — never push a branch that fails a sub-minute static/contract gate:
 
+**Docs-only shortcut (check first):** if the change is documentation-only under the shared classifier (`scripts/classify-changes.mjs` reports no code category — Markdown, `docs/**`, `screenshots/**`, agent-skill trees only; `npm run verify` auto-detects it against `--base`), run ONLY the minimum suite and say so in the bundle: `npm run format:check` and `npm run guards -- --base=origin/<base>`. Skip steps 0-5 and 7-10 below and do not refresh the snapshot (it tracks engine/type signatures only, which docs cannot change). Still do the Step 2 slop audit. Any doubt (empty diff, unknown base, one code-category file) means NOT docs-only: run everything (`--full` forces it in `verify`). Full rules: `CLAUDE.md` § Docs-Only Changes.
+
 0. **Fast pre-push gate:**
 
    ```bash

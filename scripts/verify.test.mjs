@@ -5,12 +5,16 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   baseFromArgs,
   COVERAGE_GATE,
+  DOCS_ONLY_GATES,
   excerptOf,
   formatLine,
+  fullFromArgs,
   GATES,
   gateArgs,
+  isDocsOnly,
   runLogged,
   runPool,
+  selectGates,
   skipped,
   slowTestEnv,
   summarize,
@@ -166,6 +170,35 @@ describe('runLogged', () => {
   it('treats a command that cannot start as a failed gate', async () => {
     const logPath = path.join(dir, 'missing.log');
     expect(await runLogged('verify-no-such-command', [], logPath)).toBe(1);
+  });
+});
+
+describe('documentation-only minimum suite', () => {
+  it('is true when every changed file is documentation', () => {
+    expect(isDocsOnly(['docs/starbot/PLAN.md'])).toBe(true);
+    expect(isDocsOnly(['README.md', 'docs/a/b.md', '.claude/skills/x/SKILL.md'])).toBe(true);
+  });
+
+  it('is false for a code, test, script or workflow change', () => {
+    expect(isDocsOnly(['docs/a.md', 'src/App.tsx'])).toBe(false);
+    expect(isDocsOnly(['scripts/verify.mjs'])).toBe(false);
+    expect(isDocsOnly(['.github/workflows/ci.yml'])).toBe(false);
+  });
+
+  it('is false for an empty change (nothing verified yet)', () => {
+    expect(isDocsOnly([])).toBe(false);
+  });
+
+  it('selects only the format and guards gates for a documentation-only change', () => {
+    expect(DOCS_ONLY_GATES).toEqual(['format', 'guards']);
+    expect(selectGates(['docs/a.md']).map((gate) => gate.name)).toEqual(['format', 'guards']);
+  });
+
+  it('runs every gate for a code change, and when --full forces it', () => {
+    expect(selectGates(['src/App.tsx'])).toBe(GATES);
+    expect(selectGates(['docs/a.md'], { full: true })).toBe(GATES);
+    expect(fullFromArgs(['--full'])).toBe(true);
+    expect(fullFromArgs(['--base=origin/main'])).toBe(false);
   });
 });
 
