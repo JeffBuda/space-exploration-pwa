@@ -8,11 +8,11 @@ export interface AssistDockProps extends MinigameDockProps {
 }
 
 /** The dock under every game: the seeded d100 alternative to playing, and an abort where the game allows one. */
-export function AssistDock({ text, onAcceptD100Roll, onAbort }: AssistDockProps) {
+export function AssistDock({ text, onAcceptD100Roll, onAbort, assistThreshold }: AssistDockProps) {
   const roll = (
     <ActionButton variant="secondary" className="w-full" onClick={onAcceptD100Roll}>
       <Dices className="mr-2 h-4 w-4 shrink-0" />
-      {text.roll}
+      {text.roll(assistThreshold)}
     </ActionButton>
   );
   if (text.abort === undefined) return <div className="flex w-full flex-col gap-2">{roll}</div>;

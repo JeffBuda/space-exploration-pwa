@@ -36,5 +36,6 @@ const VIEW: MinigameView<
 
 /** Core Ignition on the host: the reactor screen; Play and Flip a Quark live in the stage shell. */
 export const CORE_IGNITION_UI = createMinigameUi(VIEW, {
-  roll: `Flip a Quark (${CORE_IGNITION.D100_SUCCESS_THRESHOLD}+ ignites)`,
+  roll: (threshold = CORE_IGNITION.D100_SUCCESS_THRESHOLD) =>
+    `Flip a Quark (${threshold}+ ignites)`,
 });

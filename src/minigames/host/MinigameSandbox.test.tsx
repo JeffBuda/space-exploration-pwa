@@ -19,7 +19,11 @@ function bindingOf(won: boolean): SandboxBinding {
       trace: [],
     })),
     solve: vi.fn(() => WIN),
-    assistRoll: vi.fn(() => ({ roll: 61, threshold: 50, succeeded: true })),
+    assistRoll: vi.fn((_key: string, _setup?: RunSetup) => ({
+      roll: 61,
+      threshold: 50,
+      succeeded: true,
+    })),
   };
 }
 
@@ -43,7 +47,7 @@ function toyUi(seen: MinigameContainerProps[]): MinigameUi {
         <ActionButton onClick={onAbort}>toy abort</ActionButton>
       </>
     ),
-    rollText: 'Flip a Quark (50+ wins)',
+    rollText: (threshold = 50) => `Flip a Quark (${threshold}+ wins)`,
     useInstructionsFor: () => ({ title: 'Toy', body: ['Play the toy.'] }),
     summarizeHeld: () => [],
   };
@@ -90,8 +94,12 @@ describe('MinigameSandbox', () => {
   });
 
   it('the d100 roll shows the seeded roll, and abort shows the run called off', async () => {
-    setup();
+    const { binding } = setup();
     await userEvent.click(screen.getByRole('button', { name: 'toy roll' }));
+    expect(binding.assistRoll).toHaveBeenCalledWith('sandbox::TOY::s1::1', {
+      params: { power: 3 },
+      course: { kind: 'moon' },
+    });
     expect(screen.getByTestId('sandbox-verdict')).toHaveTextContent(
       'd100 roll 61 against a target of 50'
     );

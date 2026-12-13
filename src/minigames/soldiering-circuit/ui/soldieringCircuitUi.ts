@@ -40,5 +40,6 @@ const VIEW: MinigameView<
 
 /** Soldiering on the host: the gate switches; Play and Flip a Quark live in the stage shell. */
 export const SOLDIERING_CIRCUIT_UI = createMinigameUi(VIEW, {
-  roll: `Flip a Quark (${String(SOLDIERING_CIRCUIT.D100_SUCCESS_THRESHOLD)}+ locks the circuit)`,
+  roll: (threshold = SOLDIERING_CIRCUIT.D100_SUCCESS_THRESHOLD) =>
+    `Flip a Quark (${threshold}+ locks the circuit)`,
 });

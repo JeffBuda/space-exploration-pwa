@@ -71,6 +71,14 @@ export interface MinigameTransition {
 /** Parameter values by `ParamSpec.id`. */
 export type Params = Readonly<Record<string, number>>;
 
+/**
+ * The reserved parameter id of the Flip-a-Quark d100 threshold. The engine owns it: `bindMinigame`
+ * appends its spec to every game's params (defaulting to the game's `assistThreshold`), so games
+ * must not declare it themselves. A run's resolved params carry the tuned value; old saves without
+ * it resolve to the default, like every other parameter.
+ */
+export const ASSIST_THRESHOLD_PARAM_ID = 'assistThresholdPercent';
+
 /** Tester overrides by game, each a partial set of parameter values (validated against the game's specs). */
 export type MinigameTuning = Readonly<Partial<Record<MinigameKind, Params>>>;
 

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
-import type { PendingMinigameResult } from '@/engine/minigames/minigame.types';
+import type { Params, PendingMinigameResult } from '@/engine/minigames/minigame.types';
 import { createMinigameUi } from './createMinigameUi';
 import { MinigameStageShell, type StageChromeRenderer } from './MinigameStageShell';
 import type { MinigameContainerProps, MinigameView, MinigameViewProps } from './hostTypes';
@@ -46,7 +46,9 @@ const toyView: MinigameView<ToyConfig, ToyState, number, null> = {
   View: ToyPlayView,
 };
 
-const ui = createMinigameUi(toyView, { roll: 'Flip a Quark (50+ wins)' });
+const ui = createMinigameUi(toyView, {
+  roll: (threshold = 50) => `Flip a Quark (${threshold}+ wins)`,
+});
 
 const renderChrome: StageChromeRenderer = (chrome, content, dock) => (
   <div data-chrome={chrome}>
@@ -57,12 +59,14 @@ const renderChrome: StageChromeRenderer = (chrome, content, dock) => (
 
 function setup(
   pendingResult: PendingMinigameResult | null = null,
-  dispatch: ReturnType<typeof vi.fn<GameDispatch>> = vi.fn<GameDispatch>()
+  dispatch: ReturnType<typeof vi.fn<GameDispatch>> = vi.fn<GameDispatch>(),
+  params?: Params
 ) {
   const container: MinigameContainerProps = {
     kind: 'TOY',
     runKey: 'toy::1',
     dispatch,
+    ...(params ? { setup: { params } } : {}),
     bodyName: 'Toyland',
     safety: 'Safe',
   };
@@ -87,6 +91,11 @@ describe('MinigameStageShell', () => {
     expect(screen.getByRole('button', { name: /Flip a Quark/ })).toBeInTheDocument();
     expect(document.querySelector('[data-chrome="full"]')).not.toBeNull();
     expect(screen.queryByText(/the toy run is/)).not.toBeInTheDocument();
+  });
+
+  it('the Flip label promises the threshold the run will roll against', () => {
+    setup(null, vi.fn<GameDispatch>(), { assistThresholdPercent: 75 });
+    expect(screen.getByRole('button', { name: 'Flip a Quark (75+ wins)' })).toBeInTheDocument();
   });
 
   it('Flip dispatches MINIGAME_ASSIST without mounting the sim', async () => {

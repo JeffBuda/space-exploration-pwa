@@ -27,5 +27,5 @@ const VIEW: MinigameView<JammerConfig, JammerSimState, JammerInput, JammerContro
 
 /** The Signal Jammer on the host: the scope and sliders; Play and Flip a Quark live in the stage shell. */
 export const SIGNAL_JAMMER_UI = createMinigameUi(VIEW, {
-  roll: `Flip a Quark (${SIGNAL_JAMMER.D100_SUCCESS_THRESHOLD}+ evades)`,
+  roll: (threshold = SIGNAL_JAMMER.D100_SUCCESS_THRESHOLD) => `Flip a Quark (${threshold}+ evades)`,
 });

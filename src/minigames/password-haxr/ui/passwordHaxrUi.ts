@@ -31,5 +31,6 @@ const VIEW: MinigameView<HaxrConfig, HaxrSimState, HaxrInput, HaxrControls> = {
 
 /** Password Haxr on the host: the keypad; Play and Flip a Quark live in the stage shell. */
 export const PASSWORD_HAXR_UI = createMinigameUi(VIEW, {
-  roll: `Flip a Quark (${PASSWORD_HAXR.D100_SUCCESS_THRESHOLD}+ breaches)`,
+  roll: (threshold = PASSWORD_HAXR.D100_SUCCESS_THRESHOLD) =>
+    `Flip a Quark (${threshold}+ breaches)`,
 });

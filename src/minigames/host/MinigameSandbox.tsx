@@ -1,15 +1,17 @@
 import { useCallback, useMemo, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import type { GameAction } from '@/engine/gameStateMachine.types';
-import type {
-  AssistRoll,
-  Course,
-  MinigameLog,
-  MinigameVerdict,
-  Params,
-  RunSetup,
+import {
+  ASSIST_THRESHOLD_PARAM_ID,
+  type AssistRoll,
+  type Course,
+  type MinigameLog,
+  type MinigameVerdict,
+  type Params,
+  type RunSetup,
 } from '@/engine/minigames/minigame.types';
 import type { FrameSource } from '@/lib/frameSource';
+import { lookup } from '@/lib/records';
 import type { MinigameLogSink, MinigameUi } from './hostTypes';
 import { SandboxVerdict, type SandboxOutcome } from './SandboxVerdict';
 
@@ -18,7 +20,7 @@ export interface SandboxBinding {
   readonly kind: string;
   readonly judge: (key: string, log: unknown, setup?: RunSetup) => MinigameVerdict;
   readonly solve: (key: string, setup?: RunSetup) => MinigameLog;
-  readonly assistRoll: (key: string) => AssistRoll;
+  readonly assistRoll: (key: string, setup?: RunSetup) => AssistRoll;
 }
 
 /** What the sandbox needs of a game: its judge and oracle, and the screen that plays it. */
@@ -53,7 +55,7 @@ function useSandboxRun({ game, seed, params }: MinigameSandboxProps) {
         const verdict = binding.judge(key, action.payload.log, setup);
         setOutcome({ kind: 'judged', verdict, oracle: false });
       } else if (action.type === 'MINIGAME_ASSIST') {
-        setOutcome({ kind: 'assist', roll: binding.assistRoll(key) });
+        setOutcome({ kind: 'assist', roll: binding.assistRoll(key, setup) });
       } else if (action.type === 'MINIGAME_ABORT') {
         setOutcome({ kind: 'abandoned' });
       }
@@ -76,7 +78,7 @@ function useSandboxRun({ game, seed, params }: MinigameSandboxProps) {
  * container runs it, and its finished log goes to the game's own judge, the one the reducer calls.
  */
 export function MinigameSandbox(props: MinigameSandboxProps) {
-  const { game, frames, sink } = props;
+  const { game, frames, sink, params } = props;
   const run = useSandboxRun(props);
   const { Container, Dock } = game.ui;
   return (
@@ -95,6 +97,7 @@ export function MinigameSandbox(props: MinigameSandboxProps) {
       {run.outcome ? <SandboxVerdict outcome={run.outcome} /> : null}
       <div className="flex flex-col gap-2 p-3">
         <Dock
+          assistThreshold={lookup(params, ASSIST_THRESHOLD_PARAM_ID)}
           onAcceptD100Roll={() => {
             run.dispatch({ type: 'MINIGAME_ASSIST' });
           }}

@@ -2,7 +2,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { AssistDock } from './AssistDock';
 import type { MinigameDockProps, MinigameDockText } from './hostTypes';
 
-const FAULT_DOCK_TEXT: MinigameDockText = { roll: 'Take the d100 assist' };
+const FAULT_DOCK_TEXT: MinigameDockText = { roll: () => 'Take the d100 assist' };
 
 /** What the shell shows in place of a game whose screen failed or could not load. */
 export function GameFault({ onRetry }: { readonly onRetry?: () => void }) {

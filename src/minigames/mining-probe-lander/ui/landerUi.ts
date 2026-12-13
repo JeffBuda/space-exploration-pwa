@@ -30,5 +30,5 @@ const VIEW: MinigameView<LanderViewConfig, LanderSimState, LanderInput, LanderCo
 
 /** The Mining Probe Lander on the host: the flight; Play and Flip a Quark live in the stage shell. */
 export const LANDER_UI = createMinigameUi(VIEW, {
-  roll: `Flip a Quark (${LANDER.D100_SUCCESS_THRESHOLD}+ lands)`,
+  roll: (threshold = LANDER.D100_SUCCESS_THRESHOLD) => `Flip a Quark (${threshold}+ lands)`,
 });

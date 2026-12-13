@@ -13,6 +13,7 @@ import type {
 const containerOf = (ui: MinigameUi) => ui.Container;
 const dockOf = (ui: MinigameUi) => ui.Dock;
 const noopResolve = (): void => undefined;
+const emptyRollText = (): string => '';
 
 /**
  * A game's screen that loads on first use: its code is a separate chunk, fetched when the game
@@ -78,7 +79,7 @@ export function lazyMinigameUi(load: () => Promise<MinigameUi>): MinigameUi {
     Container,
     Dock,
     get rollText() {
-      return cached?.rollText ?? '';
+      return cached?.rollText ?? emptyRollText;
     },
     useInstructionsFor,
     summarizeHeld: (held, stakes) => cached?.summarizeHeld(held, stakes) ?? [],

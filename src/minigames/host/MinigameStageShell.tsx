@@ -1,7 +1,12 @@
 import { Suspense, useState, type ReactNode } from 'react';
 import { Dices } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
-import type { AssistRoll, PendingMinigameResult } from '@/engine/minigames/minigame.types';
+import {
+  ASSIST_THRESHOLD_PARAM_ID,
+  type AssistRoll,
+  type PendingMinigameResult,
+} from '@/engine/minigames/minigame.types';
+import { lookup } from '@/lib/records';
 import { FaultBoundary } from '@/components/ui/FaultBoundary';
 import { GameFault } from './GameFault';
 import { LoadingGame } from './LoadingGame';
@@ -133,7 +138,11 @@ function StageInner({
       'full',
       <MinigameInstructions descriptor={descriptor} />,
       <InstructionsDock
-        rollText={ui.rollText}
+        rollText={ui.rollText(
+          container.setup?.params
+            ? lookup(container.setup.params, ASSIST_THRESHOLD_PARAM_ID)
+            : undefined
+        )}
         onPlay={() => {
           setStarted(true);
         }}
