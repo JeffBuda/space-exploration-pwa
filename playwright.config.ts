@@ -32,6 +32,7 @@ const APP_MATCH = [
   'tests/e2e/browser-controls.spec.ts',
   'tests/e2e/drawer-height-toggle.spec.ts',
   'tests/e2e/layout-audit.spec.ts',
+  'tests/e2e/app-shell.spec.ts',
   'tests/e2e/job-board.spec.ts',
   'tests/e2e/chat-keyboard.spec.ts',
   'tests/e2e/debug-log.spec.ts',

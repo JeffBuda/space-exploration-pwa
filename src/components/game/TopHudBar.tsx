@@ -161,6 +161,7 @@ export function TopHudBar({
   return (
     <header
       data-testid="top-hud-bar"
+      data-app-chrome="top"
       className={cn(
         'w-full shrink-0 border-b border-border bg-background px-4 pt-[calc(max(var(--sat),0.75rem)+0.75rem)] pb-3 shadow-xs',
         // Desktop: one ~40px strip. There is no notch, so the safe-area top padding is dropped.

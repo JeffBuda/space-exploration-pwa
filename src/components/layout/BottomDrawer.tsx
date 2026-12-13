@@ -145,6 +145,7 @@ function BottomDrawerTabs({
       {isOpen ? (
         <TabsContent
           value={shellTab}
+          data-ux-scroll-region="drawer-panel"
           className="scrollbar-visible mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
           {renderPanel(activeTab, onCollapse)}
@@ -239,6 +240,7 @@ export function BottomDrawer({
       />
       <div
         data-testid="bottom-drawer"
+        data-app-chrome="bottom"
         className={drawerSheetClassName(keyboardOpen, isOpen, drawerState)}
       >
         <BottomDrawerTabs

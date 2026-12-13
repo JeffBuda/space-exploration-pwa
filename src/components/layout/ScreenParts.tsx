@@ -33,7 +33,10 @@ export function ScreenStatusBarSlot({
   if (!showStatusBar) {
     // No HUD (pre-game gate): the `⋯` menu keeps its own slim row so Game stays reachable.
     return menu ? (
-      <div className="flex shrink-0 justify-end px-2 pt-[max(var(--sat),0.5rem)] xl:hidden">
+      <div
+        data-app-chrome="top"
+        className="flex shrink-0 justify-end px-2 pt-[max(var(--sat),0.5rem)] xl:hidden"
+      >
         {menu}
       </div>
     ) : null;
@@ -64,8 +67,9 @@ function ScreenMain({ children, covered }: ScreenMainProps) {
   return (
     <ScrollRegion
       data-testid="screen-main"
+      data-ux-scroll-region="main"
       aria-label="Active screen"
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain"
       inert={covered}
     >
       {children}
@@ -97,7 +101,7 @@ export function ScreenColumn({
   drawer,
 }: ScreenColumnProps) {
   return (
-    <div data-testid="screen-stage" className="relative flex min-h-0 flex-1 flex-col">
+    <div data-testid="screen-stage" className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       <ScreenMain covered={covered}>{children}</ScreenMain>
       <HelpSlot nextStrip={nextStrip} helpAlert={helpAlert} covered={covered} />
       {actionDock ? (

@@ -61,8 +61,9 @@ function CommandPane({ children, nextStrip, helpAlert, actionDock, console }: Co
     >
       <ScrollRegion
         data-testid="screen-main"
+        data-ux-scroll-region="main"
         aria-label="Active screen"
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain"
       >
         {children}
       </ScrollRegion>

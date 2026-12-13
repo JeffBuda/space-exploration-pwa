@@ -41,6 +41,33 @@ describe('Screen shell', () => {
     expect(screen.getByTestId('app-shell')).toHaveClass('h-dvh', 'overflow-hidden');
   });
 
+  it('marks the three shell regions: top/bottom chrome and the designated main scroller (BT-11)', () => {
+    render(
+      <Screen drawerState="fullscreen" actionDock={<ActionButton>Go</ActionButton>}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('top-hud-bar')).toHaveAttribute('data-app-chrome', 'top');
+    expect(screen.getByTestId('bottom-drawer')).toHaveAttribute('data-app-chrome', 'bottom');
+    const main = screen.getByTestId('screen-main');
+    expect(main).toHaveAttribute('data-ux-scroll-region', 'main');
+    expect(main).toHaveClass('min-h-0', 'min-w-0', 'overflow-y-auto', 'overscroll-contain');
+    expect(screen.getByTestId('screen-stage')).toHaveClass('min-h-0', 'min-w-0', 'flex-1');
+    const panel = document.querySelector('[data-ux-scroll-region="drawer-panel"]');
+    expect(panel).not.toBeNull();
+    expect(panel).toHaveClass('min-h-0', 'overflow-y-auto', 'overscroll-contain');
+  });
+
+  it('marks the slim menu row as top chrome when the HUD is hidden (BT-11)', () => {
+    const { container } = render(
+      <Screen showStatusBar={false}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
+    expect(container.querySelector('[data-app-chrome="top"]')).not.toBeNull();
+  });
+
   it('falls back to the system name as the title and hides the HUD when asked', () => {
     const { rerender } = render(
       <Screen systemName="Sol">

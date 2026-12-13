@@ -133,6 +133,18 @@ function densityAttr(isDeck: boolean, desktop: DesktopPrefsApi): string | undefi
  *    slides over (never reflows) the screen; the stage reserves only its tab-bar height
  * 5. At ≥1280px the drawer is replaced by a persistent map pane + docked console. The
  *    same `renderPanel` feeds both, so the star map is only ever mounted once.
+ *
+ * App-shell contract (BT-11, enforced by tests/e2e/app-shell.spec.ts): on phone widths
+ * the shell is a three-region column filling the dynamic viewport (`h-dvh`,
+ * `overflow-hidden` — the document itself never scrolls; it is not swapped for `100vh`
+ * because the shell must track the mobile visual viewport). Top chrome
+ * (`[data-app-chrome="top"]`, safe-area padded by `--sat`) and the stage
+ * (`screen-stage`, the remaining `flex-1 min-h-0 min-w-0` space) stack with no gap or
+ * overlap below it; the main region (`screen-main`) is the stage's designated scroller
+ * (`data-ux-scroll-region="main/panel"`, `overflow-y-auto`, shrinkable via
+ * `min-h-0`/`min-w-0`); bottom chrome (`[data-app-chrome="bottom"]` drawer sheet,
+ * `--sab` padded) sits flush with the shell's bottom edge, over a spacer reserving
+ * only its collapsed height. Resizing the viewport only resizes the main region.
  */
 export function Screen(props: ScreenProps) {
   const { hudTitle, systemName = 'Sol', credits = 0, energy = 100, className } = props;

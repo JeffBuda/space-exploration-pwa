@@ -77,6 +77,7 @@ export function DockedConsoleTabs({
         <TabsContent
           key={tab}
           value={tab}
+          data-ux-scroll-region="console-panel"
           // StarBot manages its own insets (feed, command bar); the other panels have none.
           className={cn(
             'scrollbar-visible mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain',
