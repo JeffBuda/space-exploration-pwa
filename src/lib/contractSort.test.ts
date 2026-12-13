@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ContractListing } from '@/engine/gameStateMachine.types';
-import { parseContractSort, sortContractCards, type ContractCardView } from './contractSort';
+import {
+  filterContractCards,
+  parseContractSort,
+  sortContractCards,
+  type ContractCardView,
+} from './contractSort';
 
 function card(
   id: string,
@@ -58,6 +63,27 @@ describe('sortContractCards', () => {
     const tied = [card('z', { bidCredits: 50 }), card('y', { bidCredits: 50 })];
     expect(ids(sortContractCards(tied, 'cr_en'))).toEqual(['y', 'z']);
     expect(ids(tied)).toEqual(['z', 'y']);
+  });
+
+  it('On the way filters to route stops only, best CR/EN first within the filter', () => {
+    const visible = filterContractCards(cards, 'on_the_way');
+    expect(ids(visible)).toEqual(['c']);
+    expect(ids(sortContractCards(visible, 'on_the_way'))).toEqual(['c']);
+    const twoStops = [
+      card('low', { bidCredits: 10, crPerEnergy: 1, onTheWay: true }),
+      card('high', { bidCredits: 10, crPerEnergy: 8, onTheWay: true }),
+      card('best-but-off-route', { bidCredits: 999, crPerEnergy: 99 }),
+    ];
+    expect(
+      ids(sortContractCards(filterContractCards(twoStops, 'on_the_way'), 'on_the_way'))
+    ).toEqual(['high', 'low']);
+  });
+
+  it('the other sort keys never filter, and an empty board stays empty', () => {
+    expect(ids(filterContractCards(cards, 'cr_en'))).toEqual(ids(cards));
+    expect(ids(filterContractCards(cards, 'soonest'))).toEqual(ids(cards));
+    expect(filterContractCards([], 'on_the_way')).toEqual([]);
+    expect(filterContractCards([card('x', { bidCredits: 1 })], 'on_the_way')).toEqual([]);
   });
 
   it('parses a pill value, defaulting to Best CR/EN', () => {

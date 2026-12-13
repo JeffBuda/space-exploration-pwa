@@ -8,7 +8,7 @@ import {
   formatHopPath,
   type SystemNameResolver,
 } from '@/lib/contractView';
-import { ContractStatusChip, ContractTags, FeasibilityText } from './ContractChips';
+import { ContractStatusChip, ContractTags, FeasibilityText, OnTheWayBadge } from './ContractChips';
 
 export interface ContractCardProps {
   card: ContractCardView;
@@ -82,7 +82,10 @@ export function ContractCard(props: ContractCardProps) {
       className="space-y-1.5 rounded-lg border border-border bg-muted/30 p-3 xl:space-y-1 xl:p-2.5"
     >
       <CardHeader card={card} />
-      <ContractTags tags={plainTags(card.listing, card.trip)} />
+      <div className="flex flex-wrap items-center gap-1">
+        <ContractTags tags={plainTags(card.listing, card.trip)} />
+        {card.onTheWay ? <OnTheWayBadge /> : null}
+      </div>
       <CardRoute card={card} nameOf={nameOf} />
       <CardMetrics card={card} />
       <AcceptFooter card={card} {...rest} />

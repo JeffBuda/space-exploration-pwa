@@ -64,6 +64,11 @@ describe('ContractCard', () => {
     );
   });
 
+  it('badges a contract whose destination is on the plotted route or saved course', () => {
+    renderCard({ ...CARD, onTheWay: true });
+    expect(screen.getByText('★ On the way')).toBeInTheDocument();
+  });
+
   it('accepts through the deposit-labelled button', async () => {
     const onAccept = renderCard(CARD);
     await userEvent.click(screen.getByRole('button', { name: 'Accept · deposit 40 CR' }));

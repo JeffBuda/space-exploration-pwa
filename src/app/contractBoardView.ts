@@ -1,4 +1,5 @@
 import type { GameState, ContractListing } from '@/engine/gameStateMachine.types';
+import { loadSavedCourse } from '@/engine/savedCourse';
 import {
   activeDecision,
   assessFeasibility,
@@ -24,6 +25,17 @@ export function boardDestinations(
   return [...new Set(ids)].sort((a, b) => a.localeCompare(b));
 }
 
+/**
+ * Stops a contract can be "on the way" to: the plotted route, the saved course
+ * (only when it still loads from here over known lanes), and the leg in flight.
+ */
+function contractRouteStops(state: GameState): ReadonlySet<string> {
+  const savedStops = loadSavedCourse({ ...state, activeRoute: [] }).activeRoute;
+  const stops = new Set([...state.activeRoute, ...savedStops]);
+  if (state.activeHop) stops.add(state.activeHop.toNodeId);
+  return stops;
+}
+
 /** Offered contracts as decision cards: CR/EN, feasibility, hold status. */
 export function buildContractCards(
   state: GameState,
@@ -31,6 +43,7 @@ export function buildContractCards(
   trips: TripTable
 ): readonly ContractCardView[] {
   const prices = getPortMarket(state.currentLocationId).prices;
+  const stops = contractRouteStops(state);
   return listings.map((listing) => {
     const trip = lookup(trips, listing.destinationSystemId) ?? null;
     const symbol = listing.elementSymbol;
@@ -44,9 +57,7 @@ export function buildContractCards(
         unitsHeld(state, symbol),
         symbol !== undefined && symbol in prices
       ),
-      onTheWay:
-        state.activeRoute.includes(listing.destinationSystemId) ||
-        state.activeHop?.toNodeId === listing.destinationSystemId,
+      onTheWay: stops.has(listing.destinationSystemId),
     };
   });
 }
