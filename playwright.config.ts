@@ -50,6 +50,7 @@ const APP_MATCH = [
   'tests/e2e/desktop-a11y.spec.ts',
   'tests/e2e/hud-geometry.spec.ts',
   'tests/e2e/next-strip.spec.ts',
+  'tests/e2e/endgame.spec.ts',
   'tests/e2e/spaceport-hub.spec.ts',
   'tests/e2e/undock-password-gate.spec.ts',
   'tests/e2e/star-map-zoom.spec.ts',

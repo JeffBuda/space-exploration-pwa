@@ -65,6 +65,7 @@ export function resolveStripTap(state: GameState, objective: Objective): StripTa
     case 'ARRIVING':
     case 'ACKNOWLEDGE_PIRATE_LOSS':
     case 'EVADE_PIRATES':
+    case 'END_GAME':
     case 'EXPLORE_FREELY':
     case 'MINE':
     case 'WAIT_FOR_ENERGY':

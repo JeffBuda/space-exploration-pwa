@@ -58,6 +58,7 @@ describe('advice while orbiting an unscanned body', () => {
 describe('advice copy', () => {
   it('has no advice when there is nothing left to chase', () => {
     expect(draftFor({ kind: 'EXPLORE_FREELY' }, SCENE)).toBeNull();
+    expect(draftFor({ kind: 'END_GAME' }, SCENE)).toBeNull();
   });
 
   it('points at a system, naming the elements it may hold, and offers to plot it', () => {

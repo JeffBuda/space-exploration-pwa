@@ -63,6 +63,11 @@ export function describeObjective(objective: Objective, names: ObjectiveNames): 
       };
     case 'ACKNOWLEDGE_PIRATE_LOSS':
       return { title: 'Accept the pirate toll', detail: 'Continue your transit.' };
+    case 'END_GAME':
+      return {
+        title: 'Screenshot your run',
+        detail: 'for later, then Start New Run…',
+      };
     case 'EXPLORE_FREELY':
       return { title: 'Explore freely', detail: 'Nothing left to chase.' };
   }

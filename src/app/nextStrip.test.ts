@@ -176,6 +176,7 @@ describe('Next strip taps', () => {
     const passive: Objective[] = [
       { kind: 'EVADE_PIRATES' },
       { kind: 'ARRIVING', nodeId: 'n', secondsLeft: 3 },
+      { kind: 'END_GAME' },
       { kind: 'EXPLORE_FREELY' },
       { kind: 'MINE', bodyId: 'b', newSymbols: [] },
     ];

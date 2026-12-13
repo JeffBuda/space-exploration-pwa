@@ -91,9 +91,9 @@ describe('nextObjective phases and rules', () => {
     });
   });
 
-  it('explores freely once the Codex is complete and there is nothing to chase', () => {
+  it('ends the run in END_GAME, and explores freely only at the install gate', () => {
     expect(nextObjective({ ...hub, gamePhase: 'END_GAME' })).toEqual({
-      kind: 'EXPLORE_FREELY',
+      kind: 'END_GAME',
     });
     expect(nextObjective({ ...hub, gamePhase: 'INSTALL_GATE' })).toEqual({
       kind: 'EXPLORE_FREELY',

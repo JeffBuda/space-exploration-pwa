@@ -223,16 +223,18 @@ function energyDraft(objective: Extract<Objective, { kind: 'WAIT_FOR_ENERGY' }>)
   };
 }
 
+/** Objective kinds a minigame does not pause: the jammer roll and the on-body steps it interrupts. */
+const MINIGAME_UNPAUSED_KINDS: readonly Objective['kind'][] = [
+  'EVADE_PIRATES',
+  'MINE',
+  'SCAN_BODY',
+];
+
 /** The draft advice for an objective, or null when there is nothing to chase. */
 export function draftFor(objective: Objective, scene: AdviceScene): Draft | null {
   // While a minigame is on screen every world objective is paused behind it; the
   // roll is the one move the chat can still make there.
-  if (
-    scene.gamePhase === 'MINIGAME' &&
-    objective.kind !== 'EVADE_PIRATES' &&
-    objective.kind !== 'MINE' &&
-    objective.kind !== 'SCAN_BODY'
-  ) {
+  if (scene.gamePhase === 'MINIGAME' && !MINIGAME_UNPAUSED_KINDS.includes(objective.kind)) {
     return minigameDraft(
       'minigame-roll',
       'A minigame is under way.',
@@ -306,6 +308,7 @@ export function draftFor(objective: Objective, scene: AdviceScene): Draft | null
         utterance: 'roll',
       };
     case 'EXPLORE_FREELY':
+    case 'END_GAME':
       return null;
   }
 }
