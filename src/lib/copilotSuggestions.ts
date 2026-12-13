@@ -68,6 +68,12 @@ const COMPLETIONS: readonly string[] = [
   'undock',
   'wait for energy',
   'help',
+  'help navigation',
+  'help mining',
+  'help market',
+  'help probes',
+  'help contracts',
+  'help all',
 ];
 
 const MAX_SUGGESTIONS = 8;

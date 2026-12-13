@@ -197,6 +197,7 @@ function ChatFeed({ chat }: { chat: ChatTabProps }) {
           onConfirm={chat.onConfirm}
           onCancel={chat.onCancel}
           onViewOnMap={chat.onViewOnMap}
+          onQuickPrompt={chat.onSend}
         />
       ))}
     </div>

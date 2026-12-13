@@ -37,7 +37,13 @@ same thing; the first is the canonical form.
 | **income**<br>`income` | Recent money in from the financial ledger. | — | No. Answers at once. | `income` · `ls income` · `list income` · `show income` · `recent income` |
 | **finances**<br>`finances` | Balance, bankruptcy limit, hourly maintenance rate, pending bill and runway. | — | No. Answers at once. | `finances` · `financials` · `maintenance` · `runway` · `show finances` · `ls finances` · `list finances` · `show maintenance` · `list maintenance` · `ls maintenance` |
 | **goals**<br>`goals` | Milestones unlocked and the next goal. | — | No. Answers at once. | `goals` · `achievements` · `check goal` · `check goals` · `list goals` · `ls goals` |
-| **help**<br>`help` | The list of commands StarBot understands. | — | No. Answers at once. | `help` · `commands` · `command list` · `commands list` · `list commands` · `ls commands` |
+| **help**<br>`help` | Phase-scoped help: what fits the current screen, plus the help topics. | — | No. Answers at once. | `help` · `help me` · `commands` · `command list` · `commands list` · `list commands` · `ls commands` |
+| **help navigation**<br>`help` | Navigation commands from the catalog: plotting, warp, chart and telemetry. | — | No. Answers at once. | `help navigation` · `help nav` · `help system` |
+| **help scanning & mining**<br>`help` | Scanning and mining commands: scan, orbit, land, takeoff and mine. | — | No. Answers at once. | `help mining` · `help scan` |
+| **help market**<br>`help` | Market commands: port, market, buy, sell and undock. | — | No. Answers at once. | `help market` · `help trade` |
+| **help probes**<br>`help` | Probe commands: buy and launch probes, and asking about flying ones. | — | No. Answers at once. | `help probes` · `help probe` |
+| **help contracts**<br>`help` | Contract commands: listing, inspecting, accepting and turning in jobs. | — | No. Answers at once. | `help contracts` · `help jobs` |
+| **help all**<br>`help` | Every command category StarBot understands, from the catalog. | — | No. Answers at once. | `help all` · `list all commands` |
 | **time**<br>`time` | Your local time and time zone, from the clock of the device. | — | No. Answers at once. | `time` · `time now` · `clock` · `current time` · `what time is it` · `what's the time` · `what is the time` |
 | **date**<br>`date` | Your local date and time zone, from the clock of the device. | — | No. Answers at once. | `date` · `today` · `current date` · `today's date` · `what's the date` · `what is the date` · `what day is it` |
 | **clear**<br>`clear_chat` | Empties the chat and forgets what "it" and "that one" meant. The game is untouched. | — | No. Runs at once. | `clear` · `clear chat` · `clear screen` · `clear history` · `cls` |

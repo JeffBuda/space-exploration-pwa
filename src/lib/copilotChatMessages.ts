@@ -35,7 +35,9 @@ export interface CopilotStep {
 }
 
 type MessageDraft = Pick<CopilotMessage, 'role' | 'text'> &
-  Partial<Pick<CopilotMessage, 'interpretation' | 'confirmation' | 'card' | 'viewOnMap'>>;
+  Partial<
+    Pick<CopilotMessage, 'interpretation' | 'confirmation' | 'card' | 'viewOnMap' | 'quickPrompts'>
+  >;
 
 /** A change the player may confirm: what it does, the note on it, and any spending limit. */
 export interface Offer {
@@ -133,7 +135,13 @@ export function replyWith(
 ): CopilotSession {
   const posted = append(
     session,
-    { role: 'copilot', text: reply.text, card: reply.card, viewOnMap: reply.viewOnMap },
+    {
+      role: 'copilot',
+      text: reply.text,
+      card: reply.card,
+      viewOnMap: reply.viewOnMap,
+      ...(reply.quickPrompts === undefined ? {} : { quickPrompts: reply.quickPrompts }),
+    },
     state,
     nowMs
   );

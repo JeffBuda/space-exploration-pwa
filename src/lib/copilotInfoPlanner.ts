@@ -11,6 +11,7 @@ import { lookup } from '@/lib/records';
 import { PROBE_SPECS } from '@/lib/probeView';
 import { planClock } from './copilotClockPlanner';
 import { LIST_TOPICS } from './copilotExactCommands';
+import { helpQuickPrompts, helpText } from './copilotHelp';
 import { planBodyInfo, planLocalBodies, planMinablesHere } from './copilotLocalInfoPlanner';
 import {
   countdownText,
@@ -19,35 +20,10 @@ import {
   selectedBodyOf,
   systemNameOf,
 } from './copilotPlanSupport';
-import { CONFIRMATION_POLICY_TEXT } from './copilotConfirmationText';
 import { planProbeSummary, probeLine } from './copilotProbePlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import type { CopilotCardRow, CopilotPlan, FinanceCommand, InfoCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
-
-/** Example phrases shown by `help` and by the "I didn't understand" fallback. */
-export const COPILOT_EXAMPLES: readonly string[] = [
-  'select <system>',
-  'deselect <system> / undo',
-  'save route / clear route',
-  'tell me about <system>',
-  'status / where / cargo / probes / energy / credits',
-  'codex / goals',
-  'chart / systems / route',
-  'list <commands, route, systems, moons, cargo, …>',
-  'time / date / clear',
-  'warp / abort',
-  'scan / orbit <body> / land / takeoff',
-  'mine <element>',
-  'port / market',
-  'buy 3 <element> / sell 3 <element>',
-  'buy 2 recon probes',
-  'list contracts / show my contracts / sort contracts by payout',
-  'accept contract 1 / complete delivery',
-  'probe recon NE',
-  'copy chat log / export --file',
-  'who are you / how do I win / what should I do',
-];
 
 /** File name of the downloadable transcript for a run seed. */
 export function copilotLogFileName(seed: string): string {
@@ -247,10 +223,14 @@ function planGoals(state: GameState): CopilotPlan {
   return readOnlyPlan('Report goals', { text: `${progress}\n${next}` });
 }
 
-function planHelp(): CopilotPlan {
-  const lines = COPILOT_EXAMPLES.map((example) => `• ${example}`);
-  return readOnlyPlan('Show the command list', {
-    text: ['I understand these commands:', ...lines, CONFIRMATION_POLICY_TEXT].join('\n'),
+function planHelp(
+  state: GameState,
+  topic: Extract<InfoCommand, { kind: 'help' }>['topic'],
+  unknownTopic: string | undefined
+): CopilotPlan {
+  return readOnlyPlan('Show help', {
+    text: helpText(state, topic, unknownTopic),
+    quickPrompts: helpQuickPrompts(state, topic),
   });
 }
 
@@ -309,7 +289,7 @@ export function planInfoCommand(
     case 'goals':
       return planGoals(state);
     case 'help':
-      return planHelp();
+      return planHelp(state, command.topic, command.unknownTopic);
     case 'export':
       return planExport(state, false);
     case 'export_file':

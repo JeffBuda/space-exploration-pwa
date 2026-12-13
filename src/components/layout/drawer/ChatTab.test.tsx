@@ -67,6 +67,20 @@ describe('ChatTab layout', () => {
     render(<ChatTab />);
     expect(screen.getByRole('textbox', { name: 'Message to StarBot' })).toBeInTheDocument();
   });
+
+  it('renders tappable quick-prompt chips under a help reply and sends on tap', async () => {
+    const { onSend } = setup({
+      messages: [
+        msg(0, 'copilot', 'Help text', {
+          quickPrompts: ['scan', 'help navigation'],
+        }),
+      ],
+    });
+    const chip = screen.getByRole('button', { name: 'help navigation' });
+    expect(chip).toHaveClass('min-h-[44px]');
+    await userEvent.click(chip);
+    expect(onSend).toHaveBeenCalledWith('help navigation');
+  });
 });
 
 describe('iOS keyboard handling', () => {

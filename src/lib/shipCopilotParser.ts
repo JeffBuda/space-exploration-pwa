@@ -22,6 +22,7 @@ import {
   protectContractTitles,
   type ContractListOrder,
 } from './copilotContractIntents';
+import { helpCommandForTokens } from './copilotHelp';
 import { miningPrompt } from './copilotMiningPrompt';
 import { planCopilotCommand } from './copilotPlanner';
 import type { CopilotCommand, OnboardingCommand, ParsedCopilotProposal } from './copilotTypes';
@@ -355,6 +356,15 @@ function parseClause(
   if (REFUSING_REASONS.has(classification.reason)) {
     return refusalProposal(clause.trim(), classification.clarification ?? '', state);
   }
+  // A help ask names its topic after the verb ("help mining"); a negation on it is refused.
+  const help = helpCommandForTokens(tokens);
+  if (help !== null) {
+    const act = normalized.speechAct;
+    if (act === 'NEGATED_COMMAND' || act === 'SUGGESTION' || act === 'CONDITIONAL') {
+      return refusalProposal(clause.trim(), 'Say "help" or "help <topic>" directly.', state);
+    }
+    return proposalFromResolution(clause.trim(), { command: help, note: null }, state);
+  }
   const verb = chooseVerb(
     hits,
     selectedKindOf(classification),
@@ -386,6 +396,11 @@ export function parseCopilotCommand(
     if (probeQuestion) return proposalFromResolution(clause.trim(), probeQuestion, state);
     const inspection = resolveInspectionQuestion(clause, state);
     if (inspection) return proposalFromResolution(clause.trim(), inspection, state);
+    const helpCommand = helpCommandForTokens(tokenize(clause));
+    const helpAct = normalizeCopilotInput(clause).speechAct;
+    if (helpCommand !== null && (helpAct === 'COMMAND' || helpAct === 'QUESTION')) {
+      return proposalFromResolution(clause.trim(), { command: helpCommand, note: null }, state);
+    }
     const contract = contractProposalFor(clause, state, contractOrder);
     if (contract) return contract;
     const proposal = parseClause(clause, state, contractOrder);
