@@ -79,6 +79,30 @@ describe('getCopilotActionPolicy', () => {
     expect(policyOf('status', buildCopilotState(), false)).toBe('read-only');
   });
 
+  it.each([
+    ['mien iron', LANDED],
+    ['orbti earth', buildCopilotState()],
+    [
+      'landd',
+      buildCopilotState({
+        gamePhase: 'ORBITING_BODY',
+        selectedBodyId: 'sol-earth',
+        scannedBodyIds: ['sol-earth'],
+      }),
+    ],
+  ])('"%s" was typo-read, so even a direct change asks first (US-CP-04)', (text, state) => {
+    expect(policyOf(text, state)).toBe('requires-confirmation');
+  });
+
+  it('a typo-read order still runs at once when confirmations are off', () => {
+    expect(policyOf('mien iron', LANDED, false)).toBe('execute-without-confirmation');
+  });
+
+  it('a typo-read read stays a read (US-CP-04)', () => {
+    expect(policyOf('stauts')).toBe('read-only');
+    expect(policyOf('crago')).toBe('read-only');
+  });
+
   it('a mining command the planner refuses is not executable', () => {
     expect(policyOf('mine iron', buildCopilotState())).toBe('not-executable');
   });

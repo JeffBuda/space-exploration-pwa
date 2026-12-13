@@ -38,7 +38,9 @@ const DIRECT_CHANGE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
 
 /**
  * How a parsed line runs. A read never asks, even when it saves a file. With `confirmations`
- * off, no change asks either: the player turned the prompt off for every order.
+ * off, no change asks either: the player turned the prompt off for every order. A change whose
+ * verb was read through a typo correction always asks (while confirmations are on), so the
+ * player sees the corrected verb before anything runs.
  */
 export function getCopilotActionPolicy(
   proposal: ParsedCopilotProposal,
@@ -48,6 +50,7 @@ export function getCopilotActionPolicy(
   if (command === null) return 'clarification-required';
   if (proposal.rejection !== null) return 'not-executable';
   if (isReadOnlyCommand(command)) return 'read-only';
+  if (proposal.verbCorrection && confirmations) return 'requires-confirmation';
   return DIRECT_CHANGE_KINDS.has(command.kind) || !confirmations
     ? 'execute-without-confirmation'
     : 'requires-confirmation';

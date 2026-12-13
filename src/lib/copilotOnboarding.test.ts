@@ -75,6 +75,26 @@ describe('detectOnboardingCommand', () => {
     }
   });
 
+  it.each([
+    'what should i di next',
+    'What should I di next?',
+    'what should i di now',
+    'whats next',
+  ])('reads the typo\'d advice ask "%s" as the next move', (input) => {
+    expect(detectOnboardingCommand(input)).toEqual({ kind: 'advice', ask: 'next' });
+  });
+
+  it("keeps the topic of a typo'd advice ask", () => {
+    expect(detectOnboardingCommand('what should i di to mine')).toEqual({
+      kind: 'howto',
+      topic: 'mine',
+    });
+  });
+
+  it("does not let a typo'd advice ask swallow a command earlier in the clause", () => {
+    expect(detectOnboardingCommand('select tesla, what should i di next')).toBeNull();
+  });
+
   it('only opens a question when it starts the clause, so a command later in the sentence wins', () => {
     expect(detectOnboardingCommand('select tesla, how do i warp')).toBeNull();
     expect(

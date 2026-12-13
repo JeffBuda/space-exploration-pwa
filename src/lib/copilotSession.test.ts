@@ -56,6 +56,22 @@ describe('proposing', () => {
     expect(step.session.pending).toMatchObject({ messageId: 1, command: { kind: 'clear_route' } });
   });
 
+  it('holds a typo-read mining order for confirmation, showing the corrected verb (US-CP-04)', () => {
+    const landed = buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });
+    const step = send(EMPTY_COPILOT_SESSION, 'mien iron', landed);
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toMatchObject({ command: { kind: 'mine', symbol: 'Fe' } });
+    expect(step.session.messages[1].text).toContain('Did you mean “mine”?');
+    expect(step.session.messages[1].text).toContain('Proceed?');
+  });
+
+  it("answers a typo'd advice ask at once, with no proposal (US-CP-04)", () => {
+    const step = send(EMPTY_COPILOT_SESSION, 'what should i di next');
+    expect(step.session.pending).toBeNull();
+    expect(step.actions).toEqual([]);
+    expect(step.session.messages[1].text.length).toBeGreaterThan(0);
+  });
+
   it('ignores blank input', () => {
     const step = send(EMPTY_COPILOT_SESSION, '   ');
     expect(step.session).toBe(EMPTY_COPILOT_SESSION);

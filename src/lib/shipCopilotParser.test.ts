@@ -1385,6 +1385,60 @@ describe('local inspection (CBS-4)', () => {
   });
 });
 
+describe('typo-tolerant verbs (US-CP-04)', () => {
+  const ORBITING = buildCopilotState({
+    gamePhase: 'ORBITING_BODY',
+    selectedBodyId: 'sol-earth',
+    scannedBodyIds: ['sol-earth'],
+  });
+  const LANDED = buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });
+
+  it.each([
+    ['stauts', { kind: 'status' }],
+    ['crago', { kind: 'cargo' }],
+  ])('reads "%s" as the read-only command it typo\'s', (typed, command) => {
+    expect(parse(typed).command).toEqual(command);
+  });
+
+  it("reads a typo'd mutating verb and names the correction", () => {
+    const proposal = parse('landd', ORBITING);
+    expect(proposal.command).toEqual({ kind: 'land' });
+    expect(proposal.verbCorrection).toEqual({ typed: 'landd', corrected: 'land' });
+    expect(proposal.note).toContain('Did you mean “land”?');
+  });
+
+  it("reads a typo'd verb in front of its argument", () => {
+    expect(parse('orbti earth').command).toEqual({ kind: 'orbit', bodyId: 'sol-earth' });
+    expect(parse('mien iron', LANDED).command).toEqual({ kind: 'mine', symbol: 'Fe' });
+  });
+
+  it('asks which command a tied typo means instead of guessing', () => {
+    const proposal = parse('undok');
+    expect(proposal.command).toBeNull();
+    expect(proposal.rejection).toContain('“undo” or “undock”');
+    expect(proposal.rejection).toContain("won't guess");
+  });
+
+  it("never lets a typo'd verb override a negation or a question", () => {
+    for (const typed of ["don't landd", 'should i landd?']) {
+      const proposal = parse(typed, ORBITING);
+      expect(proposal.command, typed).toBeNull();
+      expect(proposal.rejection, typed).toContain("won't act on a question");
+    }
+  });
+
+  it('leaves exact verbs exactly as they were', () => {
+    const proposal = parse('status');
+    expect(proposal.command).toEqual({ kind: 'status' });
+    expect(proposal.verbCorrection).toBeUndefined();
+    expect(proposal.note).toBeNull();
+  });
+
+  it('still finds nothing in a line with no verb, typo or not', () => {
+    expect(parseCopilotCommand('hello there, nice weather', buildCopilotState())).toBeNull();
+  });
+});
+
 describe('element symbols that look like speech-act words', () => {
   it('parses "mine No" as Nobelium, not as a negated command', () => {
     const state = buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });

@@ -168,6 +168,31 @@ describe('phase compatibility', () => {
   });
 });
 
+describe('typo-tolerant phrase matching (US-CP-04)', () => {
+  it("ranks a typo'd status as a fuzzy candidate below the exact word's score", () => {
+    const fuzzy = classify('stauts');
+    const candidate = fuzzy.candidates.find((c) => c.intentId === 'check_status');
+    expect(candidate?.reasons).toContain('known_alias_fuzzy');
+    expect(candidate?.reasons).toContain('example_pattern_fuzzy');
+    expect(candidate?.score).toBeLessThan(classify('status').selected?.score ?? Infinity);
+    // Below the selection bar on its own; the parser's verb fallback still reads it.
+    expect(fuzzy.selected).toBeNull();
+  });
+
+  it("selects a mutating intent through a typo'd verb in its phase", () => {
+    const result = classify('landd', buildCopilotState({ gamePhase: 'ORBITING_BODY' }));
+    expect(result.reason).toBe('matched');
+    expect(result.selected?.intentId).toBe('land_on_body');
+    expect(result.selected?.reasons).toContain('known_alias_fuzzy');
+  });
+
+  it("never lets a typo'd verb override a negation", () => {
+    const result = classify("don't landd", buildCopilotState({ gamePhase: 'ORBITING_BODY' }));
+    expect(result.reason).toBe('unsafe_speech_act');
+    expect(result.selected).toBeNull();
+  });
+});
+
 describe('classification is deterministic', () => {
   it('returns the same classification for the same input', () => {
     expect(classify('status')).toEqual(classify('status'));

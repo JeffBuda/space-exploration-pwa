@@ -4,6 +4,7 @@
  * only counts when it opens the clause (after greetings or "can you / tell me"), so a
  * command later in the same sentence is never swallowed by a question.
  */
+import { matchesWordsFuzzy } from './copilotMatch';
 import type { HowToTopic, OnboardingCommand } from './copilotTypes';
 
 /** Optional greetings, polite lead-ins and question wrappers before the real question. */
@@ -40,6 +41,23 @@ const TOPIC_WORDS: readonly (readonly [HowToTopic, RegExp])[] = [
   ['warp', /\b(?:warp|jump|travel|fly|hop|get to|go to)\b/],
 ];
 
+/**
+ * The advice templates, word by word. A typo'd short word ("di" for "do") counts only when
+ * the rest of the template matches exactly — the anchor rule in `matchesWordsFuzzy`.
+ */
+const ADVICE_TEMPLATES: readonly (readonly string[])[] = [
+  ['what', 'should', 'i', 'do', 'next'],
+  ['what', 'should', 'i', 'do', 'now'],
+  ['what', 'should', 'we', 'do', 'next'],
+  ['what', 'do', 'i', 'do', 'next'],
+  ['what', 'can', 'i', 'do', 'next'],
+  ['what', 'could', 'i', 'do', 'next'],
+  ['what', 'should', 'i', 'do'],
+  ['what', 'do', 'i', 'do'],
+  ['what', 'now'],
+  ['what', 'next'],
+];
+
 /** Normalize apostrophes and case so one set of patterns covers `What's` and `what’s`. */
 function normalize(clause: string): string {
   return clause.toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
@@ -47,6 +65,22 @@ function normalize(clause: string): string {
 
 function howToTopic(text: string): HowToTopic {
   return TOPIC_WORDS.find(([, pattern]) => pattern.test(text))?.[0] ?? 'next';
+}
+
+/**
+ * A typo-tolerant advice ask ("what should i di next"), anchored where the exact patterns
+ * anchor: after the same lead-ins, never later in the clause. `null` when no template fits.
+ */
+function fuzzyAdviceCommand(text: string): OnboardingCommand | null {
+  const leadIn = LEAD_IN.exec(text)?.[0] ?? '';
+  const rest = text.slice(leadIn.length);
+  const words = rest
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .split(/\s+/)
+    .filter((word) => word.length > 0);
+  if (!ADVICE_TEMPLATES.some((template) => matchesWordsFuzzy(template, words, true))) return null;
+  const topic = howToTopic(rest);
+  return topic === 'next' ? { kind: 'advice', ask: 'next' } : { kind: 'howto', topic };
 }
 
 function anchored(pattern: RegExp, text: string): boolean {
@@ -67,5 +101,5 @@ export function detectOnboardingCommand(clause: string): OnboardingCommand | nul
     return { kind: 'advice', ask: 'next' };
   }
   if (anchored(HOWTO_QUESTION, text)) return { kind: 'howto', topic: howToTopic(text) };
-  return null;
+  return fuzzyAdviceCommand(text);
 }

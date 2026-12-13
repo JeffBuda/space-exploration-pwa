@@ -313,6 +313,11 @@ export interface ParsedCopilotProposal {
   readonly rejection: string | null;
   /** Lightweight auto-correction note when a typo was matched to a known name, else null. */
   readonly note: string | null;
+  /**
+   * The command verb was read through a bounded typo correction ("landd" → "land"). A
+   * mutating command carrying one must be confirmed, never run on the correction alone.
+   */
+  readonly verbCorrection?: { readonly typed: string; readonly corrected: string };
   /** Entities extracted from the clause, independent of where the verb sits. */
   readonly entities: readonly ExtractedEntity[];
   /** The choices of a name that matched several targets, each one re-running this clause. */
