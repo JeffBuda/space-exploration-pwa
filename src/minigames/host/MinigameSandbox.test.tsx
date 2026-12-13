@@ -43,6 +43,9 @@ function toyUi(seen: MinigameContainerProps[]): MinigameUi {
         <ActionButton onClick={onAbort}>toy abort</ActionButton>
       </>
     ),
+    rollText: 'Flip a Quark (50+ wins)',
+    useInstructionsFor: () => undefined,
+    summarizeHeld: () => [],
   };
 }
 

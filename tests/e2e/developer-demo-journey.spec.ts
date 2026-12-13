@@ -3,14 +3,14 @@
  * on a phone that has never downloaded the PWA: no seeded save, no shortcuts.
  *
  *   GitHub Pages URL → accept the intro → ⋯ → Developer → the Minigames section
- *   is there promptly → Practice a game → finish it → Continue returns to the
- *   main game → ⋯ → Developer again → Practice a different game → finish →
- *   Continue returns again.
+ *   is there promptly → Practice a game → Flip a Quark from its Instructions
+ *   stage → Results → OK returns to the main game → ⋯ → Developer again →
+ *   Practice a different game → finish → OK returns again.
  *
- * Two regressions lived here: on a fresh device the lazy Developer panel and
- * game chunks were fetched cold (and a failed fetch was cached for the
- * session), and a finished run held its result with no on-screen way back —
- * acknowledgement existed only as a StarBot chat command.
+ * The games are migrated ones (Mining Probe Lander, Core Ignition): their
+ * Instructions stage carries the Flip-a-Quark CTA that finishes a run
+ * deterministically. (Un-migrated games start straight in chromeless play —
+ * see MinigameStageShell's temporary T5 adapter.)
  */
 import { test, expect, type Page } from '@playwright/test';
 
@@ -30,35 +30,36 @@ async function openDeveloperMinigames(page: Page) {
   return sheet;
 }
 
-async function practiceAndReturn(page: Page, gameTitle: string) {
+async function practiceViaFlipAndReturn(page: Page, gameTitle: string) {
   const sheet = await openDeveloperMinigames(page);
   const practice = sheet.getByRole('button', { name: `Practice ${gameTitle}` });
   await practice.scrollIntoViewIfNeeded();
   await practice.click();
-  // The menu closes over the game; its dock is the last piece to appear.
-  await expect(page.getByRole('button', { name: /Roll d100 instead/ })).toBeVisible();
+  // The menu closes; the Instructions stage's Flip-a-Quark CTA finishes the run.
+  const flip = page.getByRole('button', { name: /Flip a Quark/ });
+  await expect(flip).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  // Finish the run the deterministic way, then acknowledge with the dock tap.
-  await page.getByRole('button', { name: /Roll d100 instead/ }).click();
-  await expect(page.getByRole('button', { name: `Continue from ${gameTitle}` })).toBeVisible();
-  await page.getByRole('button', { name: `Continue from ${gameTitle}` }).click();
+  await flip.click();
+  // The held result shows on the Results stage; OK acknowledges it.
+  await expect(page.getByTestId('minigame-results')).toBeVisible();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
   // Back on the main game (the spaceport welcome screen the run started from),
   // with the menu closed and the held result settled.
   await expect(page.getByRole('heading', { name: /Spaceport$/ })).toBeVisible();
-  await expect(page.getByTestId('minigame-result-dock')).toHaveCount(0);
+  await expect(page.getByTestId('minigame-results')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'More options', exact: true })).toBeVisible();
 }
 
-test('fresh device: intro → Developer minigames → practice → Continue → a second game', async ({
+test('fresh device: intro → Developer minigames → practice → OK → a second game', async ({
   page,
 }) => {
   await page.goto('/space-exploration-pwa/');
   await page.getByRole('button', { name: 'Begin mission', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Spaceport$/ })).toBeVisible();
 
-  await practiceAndReturn(page, 'Soldiering');
+  await practiceViaFlipAndReturn(page, 'Mining Probe Lander');
   // The whole point of the demo loop: straight back into Developer for another.
-  await practiceAndReturn(page, 'Pirate Ambush');
+  await practiceViaFlipAndReturn(page, 'Core Ignition');
 });
 
 test('fresh device: a practice run from the intro screen returns to the intro', async ({
@@ -68,15 +69,16 @@ test('fresh device: a practice run from the intro screen returns to the intro', 
   await expect(page.getByRole('button', { name: 'Begin mission', exact: true })).toBeVisible();
 
   const sheet = await openDeveloperMinigames(page);
-  const practice = sheet.getByRole('button', { name: 'Practice Soldiering' });
+  const practice = sheet.getByRole('button', { name: 'Practice Core Ignition' });
   await practice.scrollIntoViewIfNeeded();
   await practice.click();
-  await expect(page.getByRole('button', { name: /Roll d100 instead/ })).toBeVisible();
-  await page.getByRole('button', { name: /Roll d100 instead/ }).click();
-  await expect(page.getByRole('button', { name: 'Continue from Soldiering' })).toBeVisible();
-  await page.getByRole('button', { name: 'Continue from Soldiering' }).click();
+  const flip = page.getByRole('button', { name: /Flip a Quark/ });
+  await expect(flip).toBeVisible();
+  await flip.click();
+  await expect(page.getByTestId('minigame-results')).toBeVisible();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
 
   // Nothing was applied and the intro is still waiting to be begun.
   await expect(page.getByRole('button', { name: 'Begin mission', exact: true })).toBeVisible();
-  await expect(page.getByTestId('minigame-result-dock')).toHaveCount(0);
+  await expect(page.getByTestId('minigame-results')).toHaveCount(0);
 });

@@ -1,9 +1,7 @@
-import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockFullWidth } from '@/components/elements/ActionDockGrid';
 import { LaneProgress } from '@/components/elements/LaneProgress';
+import { SpeedUpButton } from '@/components/elements/SpeedUpButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import { Zap } from 'lucide-react';
-import { useTapCombo } from '@/hooks/useTapCombo';
 
 /** One line in the "While you wait" list; `chips` lists names such as minerals. */
 export interface WaitCard {
@@ -109,16 +107,12 @@ export interface StarTravelActionDockProps {
   onTimeSkip: (comboTier: number) => void;
 }
 
-/** StarTravelActionDock — the in-transit action bar: one Tap to go faster cadence clicker. */
+/** StarTravelActionDock — the in-transit action bar: one shared SpeedUpButton. */
 export function StarTravelActionDock({ onTimeSkip }: StarTravelActionDockProps) {
-  const { secondsPerTap, tap } = useTapCombo((_skipSeconds, tier) => onTimeSkip(tier));
-
   return (
     <ActionDockGrid>
       <DockFullWidth>
-        <ActionButton variant="default" onClick={tap} className="min-h-[72px] w-full min-w-[44px]">
-          <Zap className="mr-2 h-4 w-4" /> Tap to go faster ×{secondsPerTap}
-        </ActionButton>
+        <SpeedUpButton onTap={(_skipSeconds, tier) => onTimeSkip(tier)} />
       </DockFullWidth>
     </ActionDockGrid>
   );

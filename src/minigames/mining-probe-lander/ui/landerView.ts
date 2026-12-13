@@ -1,4 +1,6 @@
 /** Display units and copy for the Mining Probe Lander: the sim counts milli-units and mm/s. */
+import { MINIGAME } from '@/engine/constants';
+import { LANDER_MAX_STEPS } from '../sim';
 import type { LanderMode, LanderSimState } from '../types';
 import type { AssistRoll, MinigameResult } from '@/engine/minigames/minigame.types';
 
@@ -8,6 +10,8 @@ export interface LanderTelemetry {
   readonly vx: number;
   readonly vy: number;
   readonly fuel: number;
+  /** Seconds until the flight ceiling ends the run, from the sim's step count. */
+  readonly secondsLeft: number;
 }
 
 export const toMetersPerSecond = (milli: number): number => milli / 1000;
@@ -18,6 +22,7 @@ export function toTelemetry(state: LanderSimState, altitude: number): LanderTele
     vx: toMetersPerSecond(state.vx),
     vy: toMetersPerSecond(state.vy),
     fuel: state.fuel / 1000,
+    secondsLeft: Math.max(0, LANDER_MAX_STEPS - state.step) / MINIGAME.STEPS_PER_SECOND,
   };
 }
 
@@ -36,6 +41,29 @@ export const isCrash = (mode: LanderMode): boolean => mode !== 'FLYING' && mode 
 
 export function landerModeText(mode: LanderMode): string {
   return CRASH_TEXT[mode];
+}
+
+/** Touchdown speeds from a held final state (mm/s), when it carries them. */
+function touchdownSpeeds(
+  finalState: unknown
+): { readonly vx: number; readonly vy: number } | undefined {
+  if (typeof finalState !== 'object' || finalState === null) return undefined;
+  if (!('vx' in finalState) || !('vy' in finalState)) return undefined;
+  const { vx, vy } = finalState;
+  return typeof vx === 'number' && typeof vy === 'number' ? { vx, vy } : undefined;
+}
+
+/** The Results lines for a played landing: touchdown speeds on a win, the crash cause on a loss. */
+export function landerSummaryLines(result: MinigameResult, finalState: unknown): readonly string[] {
+  if (result.won) {
+    const speeds = touchdownSpeeds(finalState);
+    if (!speeds) return [];
+    return [
+      `Touchdown at ${toMetersPerSecond(speeds.vy).toFixed(1)} m/s down, ${toMetersPerSecond(speeds.vx).toFixed(1)} m/s drift.`,
+    ];
+  }
+  const cause = Object.entries(CRASH_TEXT).find(([mode]) => mode === result.finalMode)?.[1];
+  return cause ? [cause] : [];
 }
 
 /** One sentence for why the last landing was lost, shown back in orbit; null when it was not lost. */

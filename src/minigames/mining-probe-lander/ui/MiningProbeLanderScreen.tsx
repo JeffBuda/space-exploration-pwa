@@ -1,6 +1,5 @@
 import { Shield, ShieldAlert } from 'lucide-react';
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import { LanderBriefing } from './LanderBriefing';
 import { LanderCanvas } from './LanderCanvas';
 import type { LanderStepSubscribe } from './useLanderPainter';
 import { LanderTelemetry } from './LanderTelemetry';
@@ -23,7 +22,6 @@ export interface MiningProbeLanderScreenProps {
   telemetry: Telemetry;
   thrust: LanderThrust;
   onStep: LanderStepSubscribe;
-  onLaunch: () => void;
   onHold: (thruster: ThrusterName, held: boolean) => void;
 }
 
@@ -51,13 +49,13 @@ function LanderHeader({
 }
 
 /**
- * MiningProbeLanderScreen (MINING_PROBE_LANDER): fly the probe onto a flat pad, or take the
- * d100 from the action dock. It renders the run the host plays; the reducer judges it.
+ * MiningProbeLanderScreen (MINING_PROBE_LANDER): fly the probe onto a flat pad. It renders the
+ * run the host plays, chromeless; the reducer judges it. The body header stays: which body and
+ * how safe it is are gameplay facts, not shell chrome (the telemetry readouts are gameplay too).
  *
  * The thruster pad is what you fly with, so it must never scroll out of reach. The header,
- * readouts and pad keep their size; the canvas starts at 44dvh and shrinks, down to a floor
- * that still holds the briefing, when the shell is shorter. A shell too short even for that
- * scrolls, with the pad pinned to its bottom edge.
+ * readouts and pad keep their size; the canvas starts at 44dvh and shrinks when the shell is
+ * shorter. A shell too short even for that scrolls, with the pad pinned to its bottom edge.
  */
 export function MiningProbeLanderScreen(props: MiningProbeLanderScreenProps) {
   const { config, stage, state, telemetry, thrust } = props;
@@ -76,7 +74,6 @@ export function MiningProbeLanderScreen(props: MiningProbeLanderScreenProps) {
           visualSpec={props.visualSpec}
           label={canvasLabel(telemetry)}
         />
-        {stage === 'ready' ? <LanderBriefing config={config} onLaunch={props.onLaunch} /> : null}
       </div>
       <div className="sticky bottom-0 z-10 -mx-3 shrink-0 bg-background px-3 pt-1 pb-3">
         <LanderThrusters thrust={thrust} disabled={stage !== 'playing'} onHold={props.onHold} />

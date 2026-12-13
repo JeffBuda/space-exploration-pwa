@@ -1,12 +1,18 @@
-import { Suspense, useState } from 'react';
+import { Suspense, use, useState } from 'react';
 import { chunkLoader, lazyFromLoader } from '@/lib/lazyChunk';
 import { FaultBoundary } from '@/components/ui/FaultBoundary';
 import { FaultDock, GameFault } from './GameFault';
 import { LoadingGame } from './LoadingGame';
-import type { MinigameContainerProps, MinigameDockProps, MinigameUi } from './hostTypes';
+import type {
+  MinigameContainerProps,
+  MinigameDockProps,
+  MinigameInstructionsInput,
+  MinigameUi,
+} from './hostTypes';
 
 const containerOf = (ui: MinigameUi) => ui.Container;
 const dockOf = (ui: MinigameUi) => ui.Dock;
+const noopResolve = (): void => undefined;
 
 /**
  * A game's screen that loads on first use: its code is a separate chunk, fetched when the game
@@ -14,15 +20,31 @@ const dockOf = (ui: MinigameUi) => ui.Dock;
  * A chunk that fails to load is retried with backoff, then shown with a Retry button — a fresh
  * device whose first fetch raced the service-worker precache is never stuck for the session.
  * A screen that throws after loading shows the same notice; the d100 assist dock stays usable.
+ * Resolving instructions suspends until the chunk arrives, so the stage shell shows LoadingGame.
  */
 export function lazyMinigameUi(load: () => Promise<MinigameUi>): MinigameUi {
   const loader = chunkLoader(load);
-
+  let cached: MinigameUi | undefined;
+  let promise: Promise<MinigameUi> | undefined;
+  const ensure = (): Promise<MinigameUi> => {
+    promise ??= loader
+      .load()
+      .then((ui) => {
+        cached = ui;
+        return ui;
+      })
+      .catch((error: unknown) => {
+        promise = undefined;
+        throw error;
+      });
+    return promise;
+  };
   const Container = (props: MinigameContainerProps) => {
     const [attempt, setAttempt] = useState(0);
     const [Game, setGame] = useState(() => lazyFromLoader(loader, containerOf));
     const onRetry = () => {
       loader.reset();
+      promise = undefined;
       setAttempt((value) => value + 1);
       setGame(lazyFromLoader(loader, containerOf));
     };
@@ -34,7 +56,6 @@ export function lazyMinigameUi(load: () => Promise<MinigameUi>): MinigameUi {
       </FaultBoundary>
     );
   };
-
   const Dock = (props: MinigameDockProps) => {
     const [GameDock] = useState(() => lazyFromLoader(loader, dockOf));
     return (
@@ -45,6 +66,17 @@ export function lazyMinigameUi(load: () => Promise<MinigameUi>): MinigameUi {
       </FaultBoundary>
     );
   };
-
-  return { Container, Dock, preload: () => loader.preload() };
+  function useInstructionsFor(input: MinigameInstructionsInput) {
+    return use(ensure()).useInstructionsFor(input);
+  }
+  return {
+    Container,
+    Dock,
+    get rollText() {
+      return cached?.rollText ?? '';
+    },
+    useInstructionsFor,
+    summarizeHeld: (held) => cached?.summarizeHeld(held) ?? [],
+    preload: () => ensure().then(noopResolve, noopResolve),
+  };
 }

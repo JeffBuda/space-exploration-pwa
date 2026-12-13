@@ -75,7 +75,11 @@ export async function seedGameRun(page: Page, options: SeedGameRunOptions): Prom
   await page.goto('/');
   await page.waitForLoadState('domcontentloaded');
   if (isMinigameRun(options.state)) {
-    // A game's code loads on first use, and its dock is the last piece to appear.
-    await page.getByRole('button', { name: /Roll d100 instead/ }).waitFor();
+    // A game's code loads on first use; wait until the stage shell settles (no Loading game).
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-testid="app-shell"]') !== null &&
+        !document.body.innerText.includes('Loading game')
+    );
   }
 }

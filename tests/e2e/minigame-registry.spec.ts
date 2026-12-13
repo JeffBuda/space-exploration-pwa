@@ -8,8 +8,9 @@ import { UAT_SEED } from './helpers/universe';
 
 /**
  * One journey for every game in the registry, so a new game is covered with no spec edit: a
- * practice run opens on its screen with the d100 alternative in the dock, and taking the roll
- * settles the run and puts the ship back where it started, with nothing spent.
+ * migrated game's practice run opens on Instructions, where Flip a Quark settles the run and
+ * puts the ship back where it started, with nothing spent; an un-migrated game (the temporary
+ * T5 adapter) plays chromeless with no dock at all.
  */
 const kinds = Object.keys(MINIGAME_DEFS);
 
@@ -35,8 +36,9 @@ function practiceRun(kind: string): GameState {
 }
 
 test.describe('Every registered minigame plays through the shared MINIGAME screen', () => {
+  const MIGRATED = new Set(['CORE_IGNITION', 'MINING_PROBE_LANDER', 'PASSWORD_HAXR']);
   for (const kind of kinds) {
-    test(`${kind}: a practice run shows the d100 alternative, and the roll returns the ship`, async ({
+    test(`${kind}: a practice run shows Flip a Quark or plays chromeless, and returns the ship`, async ({
       page,
     }) => {
       const errors: string[] = [];
@@ -44,13 +46,23 @@ test.describe('Every registered minigame plays through the shared MINIGAME scree
       await holdMinigameClock(page, 'MINIGAME');
       await seedGameRun(page, { state: practiceRun(kind), lastTimestampMs: Date.now() });
 
-      const roll = page.getByRole('button', { name: /Roll d100 instead/ });
-      await expect(roll).toBeVisible();
-      await roll.click();
-      // The roll parks its verdict as a held result; acknowledging it returns the ship.
-      await acknowledgeHeldResult(page);
-
-      await expect(roll).toHaveCount(0);
+      if (MIGRATED.has(kind)) {
+        const flip = page.getByRole('button', { name: /Flip a Quark/ });
+        await expect(flip).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+        await flip.click();
+        // The roll parks its verdict as a held result; OK returns the ship.
+        await acknowledgeHeldResult(page);
+        await expect(flip).toHaveCount(0);
+      } else {
+        // Clock held: the run stays in chromeless play (its flip journey returns with T5).
+        await expect(page.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'none');
+        await expect(
+          page.getByRole('button', { name: /Flip a Quark|Roll d100 instead/ })
+        ).toHaveCount(0);
+        expect(errors).toEqual([]);
+        return;
+      }
       await expect(page.getByRole('button', { name: 'Open Star Chart' })).toBeVisible();
       await expect(page.getByText(/Probe lost\./)).toHaveCount(0);
       expect(errors).toEqual([]);

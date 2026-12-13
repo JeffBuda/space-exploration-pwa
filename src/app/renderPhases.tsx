@@ -8,10 +8,9 @@ import { resolvePortHubBadges } from '@/app/portHub';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
 import { MINIGAME_UIS, describeLostLanding } from '@/minigames/ui.index';
+import { MinigameStageShell, type StageChromeRenderer } from '@/minigames/host/MinigameStageShell';
 import { ambushStakes, lossTeaching } from '@/app/pirateView';
 import { MINIGAME_LOG_SINKS } from '@/game/minigameLogs';
-import { minigameResultView } from '@/app/minigameResultView';
-import { MinigameResultDock } from '@/components/game/MinigameResultDock';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
@@ -28,53 +27,38 @@ import { neededContractSymbols } from '@/lib/marketRows';
 import { type HubView } from '@/app/shellTypes';
 import { cargoSlots, totalCargoUnits } from '@/app/viewModels';
 
-/** The game on the shared MINIGAME screen, picked by the active run's kind. */
-export function renderMinigame(
+/**
+ * The MINIGAME phase as its three-stage shell: Instructions / Playing / Results around the
+ * shared Screen, picked by the active run's kind. `renderChrome` is the shell's own chrome
+ * wiring (full chrome through renderShell, chromeless as a bare Screen).
+ */
+export function renderMinigameStageShell(
   state: GameState,
   dispatch: GameDispatch,
-  bodyById: Record<string, CelestialBody>
+  bodyById: Record<string, CelestialBody>,
+  renderChrome: StageChromeRenderer
 ) {
   const { active } = state.minigames;
   const ui = active ? lookup(MINIGAME_UIS, active.kind) : undefined;
   if (!active || !ui) return null;
   const body = lookup(bodyById, state.selectedBodyId ?? '');
   return (
-    <ui.Container
+    <MinigameStageShell
       key={active.key}
-      kind={active.kind}
-      runKey={active.key}
-      stakes={ambushStakes(state.cargo)}
-      dispatch={dispatch}
-      setup={active}
-      sink={MINIGAME_LOG_SINKS[active.practice ? 'PRACTICE' : 'LIVE']}
-      bodyName={body?.name ?? 'Unknown body'}
-      safety={body?.safety === 'unsafe' ? 'Unsafe' : 'Safe'}
-    />
-  );
-}
-
-/**
- * The dock under the game on the MINIGAME screen: while a result is held, the
- * acknowledgement dock (the engine applies the result on Continue); otherwise
- * the game's own dock with the d100 alternative.
- */
-export function renderMinigameDock(state: GameState, dispatch: GameDispatch) {
-  const { pendingResult } = state.minigames;
-  if (pendingResult) {
-    return (
-      <MinigameResultDock
-        view={minigameResultView(pendingResult)}
-        onContinue={() => dispatch({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' })}
-      />
-    );
-  }
-  const { active } = state.minigames;
-  const ui = active ? lookup(MINIGAME_UIS, active.kind) : undefined;
-  if (!ui) return undefined;
-  return (
-    <ui.Dock
-      onAcceptD100Roll={() => dispatch({ type: 'MINIGAME_ASSIST' })}
-      onAbort={() => dispatch({ type: 'MINIGAME_ABORT' })}
+      ui={ui}
+      container={{
+        kind: active.kind,
+        runKey: active.key,
+        stakes: ambushStakes(state.cargo),
+        dispatch,
+        setup: active,
+        sink: MINIGAME_LOG_SINKS[active.practice ? 'PRACTICE' : 'LIVE'],
+        bodyName: body?.name ?? 'Unknown body',
+        safety: body?.safety === 'unsafe' ? 'Unsafe' : 'Safe',
+      }}
+      pendingResult={state.minigames.pendingResult ?? null}
+      lastAssist={state.minigames.lastAssist}
+      renderChrome={renderChrome}
     />
   );
 }

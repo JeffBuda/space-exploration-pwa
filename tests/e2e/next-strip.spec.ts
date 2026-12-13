@@ -14,6 +14,8 @@ for (const width of WIDTHS) {
     let checked = 0;
     for (const scenario of PHASE_SCENARIOS) {
       await seedGameRun(page, { state: scenario.state, lastTimestampMs: Date.now() });
+      // Chromeless play has no help bar or strip by design.
+      if (scenario.chrome === 'none') continue;
       const strip = page.getByTestId('objective-strip');
       if (scenario.name === 'INSTALL_GATE') {
         await expect(strip).toHaveCount(0);
@@ -31,6 +33,7 @@ for (const width of WIDTHS) {
       expect(overflow, `${scenario.name} overflow`).toBeLessThanOrEqual(1);
       checked += 1;
     }
-    expect(checked).toBeGreaterThan(10);
+    // 12 scenarios minus the install gate and the chromeless Jammer.
+    expect(checked).toBeGreaterThanOrEqual(10);
   });
 }

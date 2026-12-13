@@ -25,7 +25,8 @@ function stageOf(started: boolean, finished: boolean): MinigameStage {
 /**
  * MinigameHost — plays a game's sim locally at a fixed step, hands every finished log to the
  * sink, and submits it to the reducer at the finish (decision 6), which replays it and is the
- * only judge. A briefed game holds its clock until the player starts it.
+ * only judge. Mounting the host starts the clock: the stage shell holds it unmounted through
+ * Instructions, and the sandbox mounts it straight into play.
  */
 export function MinigameHost<C, S extends SimState, I, K>({
   view,
@@ -39,7 +40,7 @@ export function MinigameHost<C, S extends SimState, I, K>({
   bodyName,
   safety,
 }: MinigameHostProps<C, S, I, K>) {
-  const [started, setStarted] = useState(view.briefed !== true);
+  const [started, setStarted] = useState(true);
   const [finished, setFinished] = useState(false);
   const params = useMemo(() => setup?.params ?? {}, [setup]);
   const config = useMemo(

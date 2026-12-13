@@ -2,7 +2,7 @@
  * Undock password gate journey, in a real browser at the phone reference viewport.
  *
  * Real locator clicks throughout (no synthetic dispatch): the questions here are
- * "can the player reach Undock / the d100 roll / Start Breach, and where does the
+ * "can the player reach Undock / Flip a Quark / Play, and where does the
  * ship end up?" — hit-testing and layout are the point, so jsdom would prove little.
  * The seeded fixtures pick attempts by outcome (gate triggered or not, assist won or
  * lost) using the engine's own rolls, the same pattern as `landingAssistWins`.
@@ -54,7 +54,7 @@ async function expectNoDocumentOverflow(page: Parameters<typeof seedGameRun>[0])
   expect(overflow.vertical, 'document vertical overflow').toBeLessThanOrEqual(1);
 }
 
-test('a gated undock opens the password briefing with its reason front and centre', async ({
+test('a gated undock opens the password instructions with its reason front and centre', async ({
   page,
 }) => {
   await seedDocked(page, dockedWithOutcome({ triggered: true }));
@@ -68,19 +68,18 @@ test('a gated undock opens the password briefing with its reason front and centr
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(844);
 
   await expectVisibleWithoutScrolling(
-    page.getByRole('button', { name: 'Start Breach' }),
-    'undock password briefing'
+    page.getByRole('button', { name: 'Play', exact: true }),
+    'undock password instructions'
   );
   await expectNoDocumentOverflow(page);
 
-  // The briefing is an intentional overlay over the held keypad, so the full layout
-  // audit applies to the playing screen it reveals — start the breach and audit that.
-  await page.getByRole('button', { name: 'Start Breach' }).click();
+  // The full layout audit applies to the chromeless playing screen Play reveals.
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Guess A' })).toBeEnabled();
   await expectCleanLayout(page, 'undock password playing screen');
 });
 
-test('the briefing stays usable at a constrained short height', async ({ page }) => {
+test('the instructions stay usable at a constrained short height', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 667 });
   await seedGameRun(page, {
     state: dockedWithOutcome({ triggered: true }),
@@ -89,17 +88,16 @@ test('the briefing stays usable at a constrained short height', async ({ page })
   await page.getByRole('button', { name: /Undock to System Orbit/ }).click();
   await expect(page.locator('[data-ux-critical]', { hasText: 'power-up password' })).toBeVisible();
   await expectVisibleWithoutScrolling(
-    page.getByRole('button', { name: /Roll d100 instead/ }),
-    'short-height d100 roll'
+    page.getByRole('button', { name: /Flip a Quark/ }),
+    'short-height Flip a Quark'
   );
-  // No full layout audit here: with the briefing held, its overlay intentionally
-  // covers the disabled keypad (see the briefing test above for the playing audit).
+  // No full layout audit here (see the instructions test above for the playing audit).
 });
 
 test('a winning d100 assist completes the undock to the system hub', async ({ page }) => {
   await seedDocked(page, dockedWithOutcome({ triggered: true, assist: true }));
   await page.getByRole('button', { name: /Undock to System Orbit/ }).click();
-  await page.getByRole('button', { name: /Roll d100 instead/ }).click();
+  await page.getByRole('button', { name: /Flip a Quark/ }).click();
   await acknowledgeHeldResult(page);
   await expect(page.getByRole('button', { name: 'Open Star Chart' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Undock to System Orbit/ })).toHaveCount(0);
@@ -110,7 +108,7 @@ test('a losing d100 assist blocks the undock and puts the ship back in the space
 }) => {
   await seedDocked(page, dockedWithOutcome({ triggered: true, assist: false }));
   await page.getByRole('button', { name: /Undock to System Orbit/ }).click();
-  await page.getByRole('button', { name: /Roll d100 instead/ }).click();
+  await page.getByRole('button', { name: /Flip a Quark/ }).click();
   await acknowledgeHeldResult(page);
   await expect(page.getByRole('button', { name: /Undock to System Orbit/ })).toBeVisible();
   await expect(page.getByTestId('spaceport-hub-tiles')).toBeVisible();
@@ -120,5 +118,5 @@ test('an ungated undock goes straight to the system hub, no briefing', async ({ 
   await seedDocked(page, dockedWithOutcome({ triggered: false }));
   await page.getByRole('button', { name: /Undock to System Orbit/ }).click();
   await expect(page.getByRole('button', { name: 'Open Star Chart' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Start Breach' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toHaveCount(0);
 });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GAME_CONSTANTS } from '@/engine/constants';
+import { TIME_SKIP_CONFIG } from '@/engine/constants';
 import { NO_COMBO, registerTap, skipSecondsForTier, type TapCombo } from '@/engine/tapCombo';
 
 export interface TapComboView {
@@ -30,7 +30,7 @@ export function useTapCombo(onTap?: (skipSeconds: number, tier: number) => void)
     resetTimer.current = setTimeout(() => {
       setTier(0);
       resetTimer.current = null;
-    }, GAME_CONSTANTS.CLICKER_DECAY_MS);
+    }, TIME_SKIP_CONFIG.decayMs);
     onTap?.(skipSecondsForTier(next), next);
   }, [onTap]);
 

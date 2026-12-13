@@ -1,12 +1,10 @@
 import { expect, type Page } from '@playwright/test';
-import { collapseDrawer, openComms } from './drawer';
 
 /**
  * Whether the persisted run holds a finished minigame result awaiting acknowledgement.
  * The engine parks the verdict in `minigames.pendingResult` instead of applying it; the
- * player acknowledges it with the result dock's Continue button, and a spec that finishes
- * a run reads the held flag from IndexedDB, then taps Continue (the StarBot words remain
- * a fallback path).
+ * Results screen's OK button acknowledges it. A spec that finishes a run reads the held flag
+ * from IndexedDB, then presses OK.
  */
 export async function pendingResultHeld(page: Page): Promise<boolean> {
   return page
@@ -35,27 +33,20 @@ export async function pendingResultHeld(page: Page): Promise<boolean> {
     .catch(() => false);
 }
 
+/** Whether the Results screen is showing (the in-memory held result, ahead of the persisted one). */
+export async function resultsShowing(page: Page): Promise<boolean> {
+  return page
+    .getByTestId('minigame-results')
+    .isVisible()
+    .catch(() => false);
+}
+
 /**
- * Wait for the active minigame to finish (its result held), acknowledge it with the
- * result dock's Continue button — the player's own tap — and collapse the drawer
- * back over the destination screen. Falls back to the StarBot words if the dock
- * button never appears.
+ * Wait for the active minigame to finish (its result held on the Results screen), then press
+ * its OK button — the player's own acknowledgement — and confirm the screen cleared.
  */
 export async function acknowledgeHeldResult(page: Page, timeoutMs = 10_000): Promise<void> {
-  await expect.poll(() => pendingResultHeld(page), { timeout: timeoutMs }).toBe(true);
-  const continueButton = page.getByRole('button', { name: /^Continue from / });
-  try {
-    await continueButton.click({ timeout: 3_000 });
-    await expect.poll(() => pendingResultHeld(page), { timeout: timeoutMs }).toBe(false);
-    return;
-  } catch {
-    // No dock button (older build): fall through to the StarBot acknowledgement.
-  }
-  await openComms(page, 'StarBot');
-  const input = page.getByRole('textbox', { name: 'Message to StarBot' });
-  await input.fill('acknowledge result');
-  await input.press('Enter');
-  // `.last()`: a journey may acknowledge more than once, and the feed keeps every reply.
-  await expect(page.getByText(/Result acknowledged/).last()).toBeVisible();
-  await collapseDrawer(page);
+  await expect.poll(() => resultsShowing(page), { timeout: timeoutMs }).toBe(true);
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
+  await expect(page.getByTestId('minigame-results')).toHaveCount(0);
 }

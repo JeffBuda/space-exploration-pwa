@@ -5,6 +5,7 @@ import {
   describeLostLanding,
   isCrash,
   landerModeText,
+  landerSummaryLines,
   toMetersPerSecond,
   toTelemetry,
 } from './landerView';
@@ -32,7 +33,9 @@ const lost = (finalMode: string): MinigameResult => ({
 describe('lander display helpers', () => {
   it('converts sim units to the units the player reads', () => {
     expect(toMetersPerSecond(1500)).toBe(1.5);
-    expect(toTelemetry(STATE, 120)).toEqual({ altitude: 120, vx: -2.5, vy: 4, fuel: 75.5 });
+    const telemetry = toTelemetry(STATE, 120);
+    expect(telemetry).toMatchObject({ altitude: 120, vx: -2.5, vy: 4, fuel: 75.5 });
+    expect(telemetry.secondsLeft).toBeCloseTo(119.833, 2);
   });
 
   it('classifies crashes', () => {
@@ -46,6 +49,29 @@ describe('lander display helpers', () => {
     modes.forEach((mode) => {
       expect(landerModeText(mode).length).toBeGreaterThan(0);
     });
+  });
+
+  it('summarizes a landing by its touchdown speeds', () => {
+    const won: MinigameResult = { ...lost('LANDED'), won: true };
+    expect(landerSummaryLines(won, { vx: 2500, vy: 4000 })).toEqual([
+      'Touchdown at 4.0 m/s down, 2.5 m/s drift.',
+    ]);
+    // A held state without readable speeds summarizes to no lines, however it is malformed.
+    expect(landerSummaryLines(won, null)).toEqual([]);
+    expect(landerSummaryLines(won, 'LANDED')).toEqual([]);
+    expect(landerSummaryLines(won, 42)).toEqual([]);
+    expect(landerSummaryLines(won, {})).toEqual([]);
+    expect(landerSummaryLines(won, { vx: 2500 })).toEqual([]);
+    expect(landerSummaryLines(won, { vy: 4000 })).toEqual([]);
+    expect(landerSummaryLines(won, { vx: '2500', vy: 4000 })).toEqual([]);
+    expect(landerSummaryLines(won, { vx: 2500, vy: '4000' })).toEqual([]);
+  });
+
+  it('summarizes a lost landing by its crash cause', () => {
+    expect(landerSummaryLines(lost('CRASHED_DRIFT'), STATE)).toEqual([
+      'Horizontal drift sheared the landing struts on contact.',
+    ]);
+    expect(landerSummaryLines(lost('SOMETHING_ELSE'), STATE)).toEqual([]);
   });
 
   it('explains a lost landing by how it was lost', () => {

@@ -3,21 +3,14 @@ import type { HaxrConfig, HaxrSimState } from '../types';
 import { PasswordHaxrScreen } from './PasswordHaxrScreen';
 import type { HaxrControls } from './usePasswordHaxrControls';
 
-/** Password Haxr over the host's run. */
+/** Password Haxr over the host's run, in play. */
 export function HaxrHostView({
   config,
   stage,
   state,
   controls,
-  onStart,
 }: MinigameViewProps<HaxrConfig, HaxrSimState, HaxrControls>) {
   return (
-    <PasswordHaxrScreen
-      config={config}
-      state={state}
-      stage={stage}
-      onStart={onStart}
-      onGuess={controls.onGuess}
-    />
+    <PasswordHaxrScreen config={config} state={state} stage={stage} onGuess={controls.onGuess} />
   );
 }

@@ -144,3 +144,12 @@ export function formatRemaining(step: number): string {
 export function gaugePercent(units: number): number {
   return Math.min(100, Math.max(0, Math.round(toPermille(units) / 10)));
 }
+
+/** The banked burn reading of a played run, when the held final state carries it. */
+export function burnBanked(finalState: unknown): number | undefined {
+  if (typeof finalState !== 'object' || finalState === null || !('burnSteps' in finalState)) {
+    return undefined;
+  }
+  const { burnSteps } = finalState;
+  return typeof burnSteps === 'number' ? burnSteps : undefined;
+}

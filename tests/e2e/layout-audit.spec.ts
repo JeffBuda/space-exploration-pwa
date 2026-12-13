@@ -118,11 +118,13 @@ test.describe('Layout audit self-test (negative controls)', () => {
 });
 
 test.describe('Every phase x every drawer tab: nothing clipped, covered or off-screen', () => {
-  for (const { name, state } of PHASE_SCENARIOS) {
+  for (const { name, state, chrome } of PHASE_SCENARIOS) {
     test(name, async ({ page }) => {
       await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
       await expectCleanLayout(page, `${name} / drawer collapsed`);
+      // Chromeless play has no drawer to open.
+      if (chrome === 'none') return;
       for (const tab of tabsShownIn(name)) {
         await pressDrawerTab(page, tab);
         await expectCleanLayout(page, `${name} / ${tab} tab open`);
