@@ -143,6 +143,8 @@ export interface MinigameUi {
   readonly Container: ComponentType<MinigameContainerProps>;
   /** The sandbox's assist dock; the live shell's CTA stacks are the stage shell's, not this dock's. */
   readonly Dock: ComponentType<MinigameDockProps>;
+  /** Warms the game's chunk so the first open is prompt; absent on test doubles. */
+  readonly preload?: () => Promise<void>;
   /** The Flip-a-Quark label (with its threshold), for the Instructions CTA stack. */
   readonly rollText: string;
   /**

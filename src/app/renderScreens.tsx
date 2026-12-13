@@ -36,8 +36,10 @@ import {
   renderLandedMining,
 } from '@/app/renderPhases';
 import { renderShell } from '@/app/renderShell';
+import { minigameDebugProps } from '@/app/minigameDebug';
 
 export function renderInstallGate(
+  state: GameState,
   dispatch: GameDispatch,
   helpBar: HelpBarControl,
   chat: ChatTabProps
@@ -70,6 +72,14 @@ export function renderInstallGate(
         drawerData={{
           game: gameTabProps,
           chat,
+          // A fresh device can demo a minigame straight from the brief: a practice
+          // run from here returns to the brief on acknowledgement, applying nothing.
+          minigameDebug: minigameDebugProps(state, dispatch),
+          credits: state.credits,
+          onSetCredits: (credits) => dispatch({ type: 'DEBUG_SET_CREDITS', payload: { credits } }),
+          energy: state.currentEnergy,
+          maxEnergy: state.maxEnergy,
+          onSetEnergy: (energy) => dispatch({ type: 'DEBUG_SET_ENERGY', payload: { energy } }),
         }}
       >
         <MissionBriefScreen />

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { preloadHudMenuPanels } from '@/components/layout/drawer/hudMenuPanelLoaders';
 import { ChevronRight, MoreHorizontal, Rocket, Settings2 } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { MenuRow } from '@/components/elements/MenuRow';
@@ -60,6 +61,12 @@ export function HudMenu({ panels, renderPanel }: HudMenuProps) {
     setOpen(next);
     if (!next) setPanel(null);
   };
+  // Opening the sheet warms the lazy panels, so Developer is prompt even if the
+  // idle warm-up has not run (or raced the service-worker precache) yet.
+  const openSheet = () => {
+    void preloadHudMenuPanels();
+    setOpen(true);
+  };
   return (
     <>
       <ActionButton
@@ -67,7 +74,7 @@ export function HudMenu({ panels, renderPanel }: HudMenuProps) {
         iconOnly
         aria-label="More options"
         className="-my-2 shrink-0 xl:hidden"
-        onClick={() => setOpen(true)}
+        onClick={openSheet}
       >
         <MoreHorizontal className="h-5 w-5" />
       </ActionButton>

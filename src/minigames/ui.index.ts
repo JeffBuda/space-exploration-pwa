@@ -34,3 +34,10 @@ export const MINIGAME_UIS: Readonly<Partial<Record<MinigameKind, MinigameUi>>> =
   ),
   // END GENERATED: MINIGAME_UIS
 };
+
+/** Fetches every game's chunk in the background, so a first practice launch never waits on the network. */
+export function preloadMinigameUis(): Promise<void> {
+  return Promise.all(
+    Object.values(MINIGAME_UIS).map((ui) => ui.preload?.() ?? Promise.resolve())
+  ).then(() => undefined);
+}

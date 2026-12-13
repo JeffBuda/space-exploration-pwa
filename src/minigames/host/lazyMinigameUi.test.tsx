@@ -44,6 +44,30 @@ describe('lazyMinigameUi', () => {
     expect(load).not.toHaveBeenCalled();
   });
 
+  it('preload fetches the chunk once, so the first render is already warm', async () => {
+    const load = vi.fn(() => Promise.resolve(REAL));
+    const { Container, preload } = lazyMinigameUi(load);
+    await preload?.();
+    render(<Container {...containerProps} />);
+    expect(await screen.findByText('the game')).toBeInTheDocument();
+    expect(load).toHaveBeenCalledOnce();
+  });
+
+  it('retries a failed chunk load from its notice instead of staying broken', async () => {
+    const load = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('precache race'))
+      .mockRejectedValueOnce(new Error('precache race'))
+      .mockRejectedValueOnce(new Error('precache race'))
+      .mockResolvedValueOnce(REAL);
+    const { Container } = lazyMinigameUi(load);
+    render(<Container {...containerProps} />);
+    const retry = await screen.findByRole('button', { name: 'Retry loading the game' });
+    await userEvent.click(retry);
+    expect(await screen.findByText('the game')).toBeInTheDocument();
+    expect(load).toHaveBeenCalledTimes(4);
+  });
+
   describe('when the game fails', () => {
     beforeEach(() => {
       vi.spyOn(console, 'error').mockImplementation(noop);
