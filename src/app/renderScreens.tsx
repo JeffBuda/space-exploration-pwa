@@ -56,7 +56,7 @@ export function renderInstallGate(
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
       <Screen
-        showStatusBar={false}
+        chrome="hud-hidden"
         tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
         actionDock={
           <MissionBriefActionDock

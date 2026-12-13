@@ -24,3 +24,5 @@ export const LandedMining = Mobile.LandedMining;
 export const PirateEncounter = Mobile.PirateEncounter;
 export const PirateLoss = Mobile.PirateLoss;
 export const CodexVictory = Mobile.CodexVictory;
+export const FullChrome = Mobile.FullChrome;
+export const ChromelessPlay = Mobile.ChromelessPlay;

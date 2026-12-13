@@ -3,7 +3,15 @@ import { cn } from '@/lib/utils';
 import { TopHudBar } from '@/components/game/TopHudBar';
 import { HelpSlot, type HelpSlotProps } from '@/components/layout/HelpSlot';
 import type { HudStats } from '@/lib/hudStats';
-import { DRAWER_BAR_HEIGHT_CLASS } from './BottomDrawer';
+import {
+  BottomDrawer,
+  DRAWER_BAR_HEIGHT_CLASS,
+  type BottomDrawerTab,
+  type BottomDrawerTabData,
+  type DrawerPanelRenderer,
+  type DrawerState,
+} from './BottomDrawer';
+import { HudMenu } from './HudMenu';
 import { ScrollRegion } from '@/components/ui/ScrollRegion';
 
 interface ScreenStatusBarSlotProps {
@@ -76,6 +84,8 @@ function ScreenMain({ children, covered }: ScreenMainProps) {
 interface ScreenColumnProps extends HelpSlotProps {
   children: ReactNode;
   covered: boolean;
+  /** Chromeless fullscreen: content only — no help bar, dock, spacer or drawer. */
+  chromeless?: boolean;
   /** Soft keyboard up: the reserved tab-bar spacer collapses with the tab bar. */
   keyboardOpen?: boolean;
   actionDock?: ReactNode;
@@ -86,10 +96,12 @@ interface ScreenColumnProps extends HelpSlotProps {
 /**
  * ScreenColumn — the single-column stage below the HUD: scrollable content, help bar,
  * action dock, and the drawer's reserved tab-bar height. This is the mobile layout.
+ * Chromeless (`chrome='none'`) it is the content alone, filling the stage, never inert.
  */
 export function ScreenColumn({
   children,
   covered,
+  chromeless,
   keyboardOpen,
   nextStrip,
   helpAlert,
@@ -98,26 +110,105 @@ export function ScreenColumn({
 }: ScreenColumnProps) {
   return (
     <div data-testid="screen-stage" className="relative flex min-h-0 flex-1 flex-col">
-      <ScreenMain covered={covered}>{children}</ScreenMain>
-      <HelpSlot nextStrip={nextStrip} helpAlert={helpAlert} covered={covered} />
-      {actionDock ? (
-        <div
-          data-testid="screen-action-dock"
-          className="flex shrink-0 flex-col gap-1 border-t border-border bg-card/95 p-2 pt-1 [&_button]:min-h-[48px]"
-          inert={covered}
-        >
-          {actionDock}
-        </div>
-      ) : null}
-      {/* Reserves the collapsed tab bar so the overlay drawer never covers the dock at rest. */}
-      {keyboardOpen ? null : (
-        <div
-          aria-hidden="true"
-          data-testid="drawer-dock-spacer"
-          className={cn('shrink-0', DRAWER_BAR_HEIGHT_CLASS)}
-        />
+      <ScreenMain covered={chromeless ? false : covered}>{children}</ScreenMain>
+      {chromeless ? null : (
+        <>
+          <HelpSlot nextStrip={nextStrip} helpAlert={helpAlert} covered={covered} />
+          {actionDock ? (
+            <div
+              data-testid="screen-action-dock"
+              className="flex shrink-0 flex-col gap-1 border-t border-border bg-card/95 p-2 pt-1 [&_button]:min-h-[48px]"
+              inert={covered}
+            >
+              {actionDock}
+            </div>
+          ) : null}
+          {/* Reserves the collapsed tab bar so the overlay drawer never covers the dock at rest. */}
+          {keyboardOpen ? null : (
+            <div
+              aria-hidden="true"
+              data-testid="drawer-dock-spacer"
+              className={cn('shrink-0', DRAWER_BAR_HEIGHT_CLASS)}
+            />
+          )}
+          {drawer}
+        </>
       )}
-      {drawer}
     </div>
+  );
+}
+
+type MenuPanel = Extract<BottomDrawerTab, 'game' | 'debug'>;
+
+interface StatusSlotProps {
+  chromeless: boolean;
+  keyboardOpen: boolean;
+  chrome: 'full' | 'hud-hidden' | 'none';
+  displaySystemName: string;
+  credits: number;
+  energy: number;
+  hudTitle?: string;
+  hudStats?: HudStats;
+  isDeck: boolean;
+  menuPanels: MenuPanel[];
+  renderPanel: DrawerPanelRenderer;
+}
+
+/** The HUD status slot — not mounted at all while chromeless, not even its slim menu row. */
+export function StatusSlot(props: StatusSlotProps) {
+  if (props.chromeless) return null;
+  const menu = props.isDeck ? undefined : (
+    <HudMenu
+      panels={props.menuPanels}
+      renderPanel={(p, dismiss) => props.renderPanel(p, dismiss)}
+    />
+  );
+  return (
+    <ScreenStatusBarSlot
+      keyboardOpen={props.keyboardOpen}
+      showStatusBar={props.chrome === 'full'}
+      displaySystemName={props.displaySystemName}
+      credits={props.credits}
+      energy={props.energy}
+      hudTitle={props.hudTitle}
+      hudStats={props.hudStats}
+      menu={menu}
+    />
+  );
+}
+
+interface PhoneDrawerProps {
+  chromeless: boolean;
+  isDeck: boolean;
+  keyboardOpen: boolean;
+  drawerState: DrawerState;
+  activeTab: BottomDrawerTab;
+  onDrawerStateChange: (state: DrawerState) => void;
+  onTabChange: (tab: BottomDrawerTab) => void;
+  tabs?: BottomDrawerTab[];
+  defaultState?: DrawerState;
+  drawerData: BottomDrawerTabData;
+  renderPanel: DrawerPanelRenderer;
+}
+
+/**
+ * The phone drawer — not created at all while chromeless or on the deck: it unmounts
+ * (with its panels' ephemeral state, e.g. a StarBot chat draft) instead of staying
+ * alive hidden behind the fullscreen child.
+ */
+export function PhoneDrawer(props: PhoneDrawerProps) {
+  if (props.chromeless || props.isDeck) return null;
+  return (
+    <BottomDrawer
+      keyboardOpen={props.keyboardOpen}
+      drawerState={props.drawerState}
+      onDrawerStateChange={props.onDrawerStateChange}
+      activeTab={props.activeTab}
+      onTabChange={props.onTabChange}
+      tabs={props.tabs}
+      defaultState={props.defaultState}
+      drawerData={props.drawerData}
+      renderPanel={props.renderPanel}
+    />
   );
 }

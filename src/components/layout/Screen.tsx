@@ -5,16 +5,14 @@ import { type HelpSlotProps } from '@/components/layout/HelpSlot';
 import type { HudStats } from '@/lib/hudStats';
 import { renderDrawerPanel, resolveTabs } from './drawer/drawerPanels';
 import { renderShellPanel } from './drawer/shellPanels';
-import { HudMenu } from './HudMenu';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useKeyboardOpen } from '@/hooks/useKeyboardOpen';
 import { useDesktopPrefs, type DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
 import { DesktopDeck } from './DesktopDeck';
 import { resolveDisplaySystemName } from '@/lib/displaySystemName';
 import { DockedConsoleTabs } from './DockedConsoleTabs';
-import { ScreenColumn, ScreenStatusBarSlot } from './ScreenParts';
+import { PhoneDrawer, ScreenColumn, StatusSlot } from './ScreenParts';
 import {
-  BottomDrawer,
   type DrawerPanelRenderer,
   type BottomDrawerTab,
   type BottomDrawerTabData,
@@ -23,8 +21,23 @@ import {
 
 export type DrawerTabId = BottomDrawerTab;
 
+/**
+ * How much shell chrome surrounds the active screen:
+ * - `'full'` — Top HUD, help bar, action dock, drawer (phone) or deck (≥1280px).
+ * - `'hud-hidden'` — no Top HUD, but the slim `⋯` menu row, help bar and drawer/deck stay
+ *   (pre-game gates, where Game must remain reachable).
+ * - `'none'` — chromeless fullscreen play: no HUD or menu row, no help bar, no action
+ *   dock, no drawer and no desktop deck; the child alone fills the viewport.
+ */
+export type ScreenChrome = 'full' | 'hud-hidden' | 'none';
+
 export interface ScreenProps extends HelpSlotProps {
-  /** Render the status bar (hidden on pre-game gates) */
+  /** Shell chrome around the child (default `'full'`). See `ScreenChrome`. */
+  chrome?: ScreenChrome;
+  /**
+   * Legacy alias, deprecated in favour of `chrome`: `false` maps to `'hud-hidden'`,
+   * `true` to `'full'`. When both are given, `chrome` wins — one resolved variant.
+   */
   showStatusBar?: boolean;
   /** Active screen / game-state title shown in the Top HUD (defaults to the location). */
   hudTitle?: string;
@@ -65,6 +78,8 @@ const DESKTOP_DECK_QUERY = '(min-width: 1280px)';
 
 interface ScreenBodyProps extends HelpSlotProps {
   isDeck: boolean;
+  /** Chromeless fullscreen: the mobile column without any chrome, even at deck widths. */
+  chromeless?: boolean;
   /** Soft keyboard up (phone layout): chrome stays hidden so text gets the height. */
   keyboardOpen: boolean;
   desktop: DesktopPrefsApi;
@@ -81,9 +96,9 @@ interface ScreenBodyProps extends HelpSlotProps {
 
 /** Chooses the layout: the mobile column (drawer holds the map) or the desktop deck (map pane). */
 function ScreenBody(props: ScreenBodyProps) {
-  const { isDeck, desktop, children, nextStrip, helpAlert, actionDock } = props;
+  const { isDeck, chromeless, desktop, children, nextStrip, helpAlert, actionDock } = props;
   const { drawerData, renderPanel } = props;
-  if (!isDeck) return <ScreenColumn {...props}>{children}</ScreenColumn>;
+  if (!isDeck || chromeless) return <ScreenColumn {...props}>{children}</ScreenColumn>;
   return (
     <DesktopDeck
       desktop={desktop}
@@ -113,14 +128,26 @@ function isMenuPanel(tab: DrawerTabId): tab is 'game' | 'debug' {
   return tab === 'game' || tab === 'debug';
 }
 
-/** The HUD shows unless it is hidden outright. */
-function resolveStatusBarVisible(showStatusBar: boolean | undefined): boolean {
-  return showStatusBar ?? true;
+/**
+ * The single chrome resolution: an explicit `chrome` wins; the deprecated
+ * `showStatusBar` only fills in when `chrome` is absent (`false` → `'hud-hidden'`).
+ */
+function resolveChrome(
+  chrome: ScreenChrome | undefined,
+  showStatusBar: boolean | undefined
+): ScreenChrome {
+  if (chrome) return chrome;
+  return showStatusBar === false ? 'hud-hidden' : 'full';
 }
 
 /** Density scopes the compact desktop CSS; it is only set while the deck is mounted. */
 function densityAttr(isDeck: boolean, desktop: DesktopPrefsApi): string | undefined {
   return isDeck ? desktop.prefs.density : undefined;
+}
+
+/** The stage is covered only by an open drawer — chromeless has none, so never covered. */
+function isCovered(chromeless: boolean, drawerState: DrawerState): boolean {
+  return !chromeless && drawerState !== 'collapsed';
 }
 
 /**
@@ -133,6 +160,9 @@ function densityAttr(isDeck: boolean, desktop: DesktopPrefsApi): string | undefi
  *    slides over (never reflows) the screen; the stage reserves only its tab-bar height
  * 5. At ≥1280px the drawer is replaced by a persistent map pane + docked console. The
  *    same `renderPanel` feeds both, so the star map is only ever mounted once.
+ * 6. `chrome='none'` (chromeless fullscreen play) drops 1, 3, 4 and 5 entirely — no HUD
+ *    or menu row, no help bar, no action dock, no drawer, no deck. The child fills the
+ *    `h-dvh` shell at every width, and nothing mounts the chrome hidden behind it.
  */
 export function Screen(props: ScreenProps) {
   const { hudTitle, systemName = 'Sol', credits = 0, energy = 100, className } = props;
@@ -146,7 +176,10 @@ export function Screen(props: ScreenProps) {
   // Phone only: while typing, the HUD (and below, the drawer chrome) gives its
   // height to the text. The desktop deck has no soft keyboard to reclaim space from.
   const keyboardOpen = useKeyboardOpen() && !isDeck;
-  const showStatusBar = resolveStatusBarVisible(props.showStatusBar);
+  const chrome = resolveChrome(props.chrome, props.showStatusBar);
+  const chromeless = chrome === 'none';
+  // No deck is mounted chromeless, so the desktop density scope must not apply either.
+  const deckShown = isDeck && !chromeless;
   const drawerState = props.drawerState ?? internalDrawerState;
   const activeTab = props.activeTab ?? internalTab;
   const displaySystemName = resolveDisplaySystemName(
@@ -176,31 +209,32 @@ export function Screen(props: ScreenProps) {
   return (
     <main
       data-testid="app-shell"
-      data-desktop-density={densityAttr(isDeck, desktop)}
+      data-screen-chrome={chrome}
+      data-desktop-density={densityAttr(deckShown, desktop)}
       className={cn(
         'relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background lg:max-w-2xl xl:max-w-none',
         className
       )}
     >
-      <ScreenStatusBarSlot
+      <StatusSlot
+        chromeless={chromeless}
         keyboardOpen={keyboardOpen}
-        showStatusBar={showStatusBar}
+        chrome={chrome}
         displaySystemName={displaySystemName}
         credits={credits}
         energy={energy}
         hudTitle={hudTitle}
         hudStats={props.hudStats}
-        menu={
-          isDeck ? undefined : (
-            <HudMenu panels={menuPanels} renderPanel={(p, dismiss) => renderPanel(p, dismiss)} />
-          )
-        }
+        isDeck={isDeck}
+        menuPanels={menuPanels}
+        renderPanel={renderPanel}
       />
       <ScreenBody
-        isDeck={isDeck}
+        isDeck={deckShown}
+        chromeless={chromeless}
         keyboardOpen={keyboardOpen}
         desktop={desktop}
-        covered={drawerState !== 'collapsed'}
+        covered={isCovered(chromeless, drawerState)}
         nextStrip={props.nextStrip}
         helpAlert={props.helpAlert}
         actionDock={props.actionDock}
@@ -210,11 +244,13 @@ export function Screen(props: ScreenProps) {
         activeTab={activeTab}
         onTabChange={handleTabChange}
         drawer={
-          <BottomDrawer
+          <PhoneDrawer
+            chromeless={chromeless}
+            isDeck={isDeck}
             keyboardOpen={keyboardOpen}
             drawerState={drawerState}
-            onDrawerStateChange={handleDrawerStateChange}
             activeTab={activeTab}
+            onDrawerStateChange={handleDrawerStateChange}
             onTabChange={handleTabChange}
             tabs={props.tabs}
             defaultState={props.defaultDrawerState}
