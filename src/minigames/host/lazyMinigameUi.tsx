@@ -39,9 +39,13 @@ export function lazyMinigameUi(load: () => Promise<MinigameUi>): MinigameUi {
       });
     return promise;
   };
+  // One lazy component per game, created here: once the chunk resolves it renders
+  // synchronously on every later mount. Only a Retry (after a failed load) swaps in
+  // a fresh lazy component, since React.lazy caches a rejected load for its lifetime.
+  const initialContainer = lazyFromLoader(loader, containerOf);
   const Container = (props: MinigameContainerProps) => {
     const [attempt, setAttempt] = useState(0);
-    const [Game, setGame] = useState(() => lazyFromLoader(loader, containerOf));
+    const [Game, setGame] = useState(() => initialContainer);
     const onRetry = () => {
       loader.reset();
       promise = undefined;
@@ -56,8 +60,9 @@ export function lazyMinigameUi(load: () => Promise<MinigameUi>): MinigameUi {
       </FaultBoundary>
     );
   };
+  const initialDock = lazyFromLoader(loader, dockOf);
   const Dock = (props: MinigameDockProps) => {
-    const [GameDock] = useState(() => lazyFromLoader(loader, dockOf));
+    const [GameDock] = useState(() => initialDock);
     return (
       <FaultBoundary fallback={<FaultDock {...props} />}>
         <Suspense fallback={null}>
