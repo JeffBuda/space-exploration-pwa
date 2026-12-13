@@ -9,6 +9,9 @@ import type { JammerConfig, JammerSimState } from '@/minigames/signal-jammer/typ
 const config: JammerConfig = {
   wave: { frequencyTenths: 30, amplitudePercent: 60 },
   tolerancePercent: 10,
+  windowSteps: 600,
+  frequencyStepTenths: 1,
+  amplitudeStepPercent: 2,
 };
 const WIN = [30, 60];
 

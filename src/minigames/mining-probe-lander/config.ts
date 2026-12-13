@@ -1,5 +1,6 @@
 /** Mining Probe Lander's seeded course: terrain, pads and limits for a body profile. */
 import { createScopedRng, type SeededRng } from '@/engine/codexNaming';
+import { MINIGAME } from '@/engine/constants';
 import { resolveParams } from '@/engine/minigames/params';
 import type { Course, Params } from '@/engine/minigames/minigame.types';
 import { LANDER } from './constants';
@@ -120,10 +121,18 @@ export function landerConfigFor(
     terrain,
     pads,
     gravityStep: scaled(difficulty.gravityStep, tuning.gravityPercent),
+    flightSteps: tuning.flightSeconds * MINIGAME.STEPS_PER_SECOND,
+    fuelFull: scaled(LANDER.FUEL_FULL, tuning.fuelPercent),
+    mainAccelStep: scaled(LANDER.MAIN_ACCEL_STEP, tuning.thrusterPercent),
+    sideAccelStep: scaled(LANDER.SIDE_ACCEL_STEP, tuning.thrusterPercent),
+    mainBurnStep: scaled(LANDER.MAIN_BURN_STEP, tuning.thrusterPercent),
+    sideBurnStep: scaled(LANDER.SIDE_BURN_STEP, tuning.thrusterPercent),
+    padEdgeTolerance: scaled(LANDER.PAD_EDGE_TOLERANCE, tuning.padTolerancePercent),
     safeMaxVy: scaled(difficulty.safeMaxVy, tuning.safeSpeedPercent),
     safeMaxVx: scaled(difficulty.safeMaxVx, tuning.safeSpeedPercent),
     startX: LANDER.WORLD_WIDTH * (fromLeft ? 0.22 : 0.78),
-    startVx: fromLeft ? LANDER.START_VX : -LANDER.START_VX,
+    startVx: scaled(fromLeft ? LANDER.START_VX : -LANDER.START_VX, tuning.startSpeedPercent),
+    startVy: scaled(LANDER.START_VY, tuning.startSpeedPercent),
     stars: makeStars(rng),
   };
 }

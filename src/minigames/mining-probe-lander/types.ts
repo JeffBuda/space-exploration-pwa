@@ -22,10 +22,25 @@ export interface LanderConfig {
   readonly pads: readonly LanderPad[];
   /** Speed gained downward each step. */
   readonly gravityStep: number;
+  /** Fixed steps the flight window stays open. */
+  readonly flightSteps: number;
+  /** Thrust reserve at release, in thousandths of a percent. */
+  readonly fuelFull: number;
+  /** Main thruster speed gained per step. */
+  readonly mainAccelStep: number;
+  /** Side thruster speed gained per step. */
+  readonly sideAccelStep: number;
+  /** Fuel burned per step with the main thruster firing. */
+  readonly mainBurnStep: number;
+  /** Fuel burned per step with a side thruster firing. */
+  readonly sideBurnStep: number;
+  /** How far the feet may overhang a pad edge and still count as on it. */
+  readonly padEdgeTolerance: number;
   readonly safeMaxVy: number;
   readonly safeMaxVx: number;
   readonly startX: number;
   readonly startVx: number;
+  readonly startVy: number;
   readonly stars: readonly LanderStar[];
 }
 

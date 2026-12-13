@@ -2,7 +2,7 @@ import type { Gauges, ReactorControlId } from './types';
 
 /** Core Ignition: keep the reactor in its ignition band long enough to bank the burn target before the window closes. */
 export const CORE_IGNITION = {
-  DURATION_SECONDS: 20,
+  DURATION_SECONDS: { MIN: 10, MAX: 30, DEFAULT: 20 },
   TARGET_BURN_SECONDS: { DEFAULT: 5, MIN: 3, MAX: 8 },
   /** A d100 skip roll at or above this wins. */
   D100_SUCCESS_THRESHOLD: 50,

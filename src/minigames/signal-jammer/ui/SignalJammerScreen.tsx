@@ -14,19 +14,29 @@ export interface SignalJammerScreenProps {
   /** Moves one or both jammer axes (the runner logs it as a minigame input). */
   onTune: (change: Partial<WaveHz>) => void;
   onStep: StepSubscribe;
+  /** The run's tuned window and dial steps; the defaults are the untuned game. */
+  durationSeconds?: number;
+  frequencyStepHz?: number;
+  amplitudeStepPercent?: number;
+  tolerancePercent?: number;
 }
 
 const URGENT_SECONDS = 3;
 
-function JammerHeader({ remainingSeconds }: { remainingSeconds: number }) {
+function JammerHeader({
+  remainingSeconds,
+  tolerancePercent,
+}: {
+  remainingSeconds: number;
+  tolerancePercent: number;
+}) {
   const urgent = remainingSeconds <= URGENT_SECONDS;
   return (
     <div className="flex items-center justify-between gap-2">
       <div>
         <h2 className="text-base font-semibold text-foreground">Signal Jammer</h2>
         <p className="text-label text-muted-foreground">
-          Match the red carrier&apos;s frequency and amplitude within ±
-          {SIGNAL_JAMMER.TOLERANCE_PERCENT}%.
+          Match the red carrier&apos;s frequency and amplitude within ±{tolerancePercent}%.
         </p>
       </div>
       <StatusBadge tone={urgent ? 'danger' : 'caution'} aria-label="Time left">
@@ -71,7 +81,15 @@ function JammerReadout({
   );
 }
 
-function JammerControls({ tuning, onTune }: Pick<SignalJammerScreenProps, 'tuning' | 'onTune'>) {
+function JammerControls({
+  tuning,
+  onTune,
+  frequencyStepHz,
+  amplitudeStepPercent,
+}: Pick<
+  SignalJammerScreenProps,
+  'tuning' | 'onTune' | 'frequencyStepHz' | 'amplitudeStepPercent'
+>) {
   const { FREQUENCY_HZ: freq, AMPLITUDE_PERCENT: amp } = SIGNAL_JAMMER;
   return (
     <>
@@ -83,7 +101,7 @@ function JammerControls({ tuning, onTune }: Pick<SignalJammerScreenProps, 'tunin
         value={tuning.frequencyHz}
         min={freq.MIN}
         max={freq.MAX}
-        step={freq.STEP}
+        step={frequencyStepHz ?? freq.STEP}
         onChange={(frequencyHz) => {
           onTune({ frequencyHz });
         }}
@@ -96,7 +114,7 @@ function JammerControls({ tuning, onTune }: Pick<SignalJammerScreenProps, 'tunin
         value={tuning.amplitudePercent}
         min={amp.MIN}
         max={amp.MAX}
-        step={amp.STEP}
+        step={amplitudeStepPercent ?? amp.STEP}
         onChange={(amplitudePercent) => {
           onTune({ amplitudePercent });
         }}
@@ -112,14 +130,23 @@ function JammerControls({ tuning, onTune }: Pick<SignalJammerScreenProps, 'tunin
  */
 export function SignalJammerScreen(props: SignalJammerScreenProps) {
   const { wave, tuning, locks, remainingSeconds, onTune, onStep } = props;
-  const percentLeft = (remainingSeconds / SIGNAL_JAMMER.DURATION_SECONDS) * 100;
+  const durationSeconds = props.durationSeconds ?? SIGNAL_JAMMER.DURATION_SECONDS.DEFAULT;
+  const percentLeft = (remainingSeconds / durationSeconds) * 100;
   return (
     <section aria-label="Signal Jammer" className="w-full max-w-[360px] space-y-3">
-      <JammerHeader remainingSeconds={remainingSeconds} />
+      <JammerHeader
+        remainingSeconds={remainingSeconds}
+        tolerancePercent={props.tolerancePercent ?? SIGNAL_JAMMER.TOLERANCE_PERCENT}
+      />
       <ProgressMeter value={percentLeft} ariaLabel="Jamming window" />
       <SignalOscilloscope wave={wave} tuning={tuning} onStep={onStep} />
       <JammerReadout wave={wave} tuning={tuning} locks={locks} />
-      <JammerControls tuning={tuning} onTune={onTune} />
+      <JammerControls
+        tuning={tuning}
+        onTune={onTune}
+        frequencyStepHz={props.frequencyStepHz}
+        amplitudeStepPercent={props.amplitudeStepPercent}
+      />
     </section>
   );
 }

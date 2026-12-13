@@ -14,6 +14,9 @@ import type { JammerConfig, JammerSimState } from './types';
 const config: JammerConfig = {
   wave: { frequencyTenths: 30, amplitudePercent: 60 },
   tolerancePercent: 10,
+  windowSteps: 600,
+  frequencyStepTenths: 1,
+  amplitudeStepPercent: 2,
 };
 
 function run(inputs: Readonly<Record<number, readonly number[]>>, steps: number): JammerSimState {
@@ -46,9 +49,9 @@ describe('Signal Jammer sim', () => {
   });
 
   it('runs out of window into TIMED_OUT after exactly the window length', () => {
-    expect(run({}, JAMMER_MAX_STEPS - 1).mode).toBe('TUNING');
-    const out = run({}, JAMMER_MAX_STEPS);
-    expect(out).toMatchObject({ mode: 'TIMED_OUT', step: JAMMER_MAX_STEPS });
+    expect(run({}, config.windowSteps - 1).mode).toBe('TUNING');
+    const out = run({}, config.windowSteps);
+    expect(out).toMatchObject({ mode: 'TIMED_OUT', step: config.windowSteps });
     expect(sim.isTerminal(out)).toBe(true);
     expect(sim.isWin(out)).toBe(false);
   });
@@ -156,7 +159,10 @@ describe('Signal Jammer sim', () => {
     expect(jammerLocks(wave, off, 1)).toEqual({ frequency: false, amplitude: false });
   });
 
-  it('keeps the window at the configured duration', () => {
-    expect(JAMMER_MAX_STEPS).toBe(SIGNAL_JAMMER.DURATION_SECONDS * 60);
+  it('caps the window at the longest tunable duration', () => {
+    expect(JAMMER_MAX_STEPS).toBe(SIGNAL_JAMMER.DURATION_SECONDS.MAX * 60);
+    expect(jammerConfigFor('k', { durationSeconds: 7 }).windowSteps).toBe(420);
+    expect(jammerConfigFor('k', { frequencyStepTenths: 3 }).frequencyStepTenths).toBe(3);
+    expect(jammerConfigFor('k', { amplitudeStepPercent: 5 }).amplitudeStepPercent).toBe(5);
   });
 });

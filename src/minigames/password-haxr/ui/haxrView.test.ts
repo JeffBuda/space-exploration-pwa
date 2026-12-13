@@ -126,32 +126,34 @@ describe('clock and meters', () => {
   });
 
   it('reports the share of slots cracked', () => {
-    expect([START, TWO_LOCKED, WON].map(crackedPercent)).toEqual([0, 33, 100]);
+    expect([START, TWO_LOCKED, WON].map((s) => crackedPercent(CONFIG, s))).toEqual([0, 33, 100]);
   });
 
   it('heads the panel with the active slot, or says all are locked', () => {
-    expect(slotHeading(START)).toBe('Active slot 1 of 6');
-    expect(slotHeading(TWO_LOCKED)).toBe('Active slot 3 of 6');
-    expect(slotHeading(WON)).toBe('All 6 slots locked');
-    expect(slotHeading(EXPIRED)).toBe('Cipher expired');
+    expect(slotHeading(CONFIG, START)).toBe('Active slot 1 of 6');
+    expect(slotHeading(CONFIG, TWO_LOCKED)).toBe('Active slot 3 of 6');
+    expect(slotHeading(CONFIG, WON)).toBe('All 6 slots locked');
+    expect(slotHeading(CONFIG, EXPIRED)).toBe('Cipher expired');
   });
 });
 
 describe('announcement', () => {
   it('invites a first guess', () => {
-    expect(announcement(START)).toBe('Tap or type a letter to try it in the active slot.');
+    expect(announcement(CONFIG, START)).toBe('Tap or type a letter to try it in the active slot.');
   });
 
   it('names a hit and what is left', () => {
-    expect(announcement(TWO_LOCKED)).toBe('Locked A in slot 2. 4 to go.');
+    expect(announcement(CONFIG, TWO_LOCKED)).toBe('Locked A in slot 2. 4 to go.');
   });
 
   it('names a miss against the active slot', () => {
-    expect(announcement(advance(TWO_LOCKED, [25]))).toBe('Z is not in slot 3. Try another letter.');
+    expect(announcement(CONFIG, advance(TWO_LOCKED, [25]))).toBe(
+      'Z is not in slot 3. Try another letter.'
+    );
   });
 
   it('says how the run ended', () => {
-    expect(announcement(WON)).toBe('Access granted. The whole cipher is cracked.');
-    expect(announcement(EXPIRED)).toBe('The cipher expired and the terminal locked.');
+    expect(announcement(CONFIG, WON)).toBe('Access granted. The whole cipher is cracked.');
+    expect(announcement(CONFIG, EXPIRED)).toBe('The cipher expired and the terminal locked.');
   });
 });

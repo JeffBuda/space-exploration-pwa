@@ -27,7 +27,8 @@ export const JAMMER_AXES = {
   },
 } as const;
 
-export const JAMMER_MAX_STEPS = SIGNAL_JAMMER.DURATION_SECONDS * MINIGAME.STEPS_PER_SECOND;
+/** The static ceiling: the longest window a run can be tuned to. A run's own window is in its config. */
+export const JAMMER_MAX_STEPS = SIGNAL_JAMMER.DURATION_SECONDS.MAX * MINIGAME.STEPS_PER_SECOND;
 
 interface Axis {
   readonly min: number;
@@ -73,12 +74,18 @@ function initJammer(): JammerSimState {
   };
 }
 
-function retune(state: JammerSimState, input: JammerInput): JammerSimState {
+function retune(state: JammerSimState, input: JammerInput, config: JammerConfig): JammerSimState {
   return {
     ...state,
     engaged: true,
-    frequencyTenths: snapAxis(input.frequencyTenths, JAMMER_AXES.frequency),
-    amplitudePercent: snapAxis(input.amplitudePercent, JAMMER_AXES.amplitude),
+    frequencyTenths: snapAxis(input.frequencyTenths, {
+      ...JAMMER_AXES.frequency,
+      step: config.frequencyStepTenths,
+    }),
+    amplitudePercent: snapAxis(input.amplitudePercent, {
+      ...JAMMER_AXES.amplitude,
+      step: config.amplitudeStepPercent,
+    }),
   };
 }
 
@@ -87,11 +94,11 @@ function stepTuning(
   state: JammerSimState,
   input: JammerInput | null
 ): JammerSimState {
-  const tuned = input ? retune(state, input) : state;
+  const tuned = input ? retune(state, input, config) : state;
   const step = state.step + 1;
   const locks = jammerLocks(config.wave, tuned, config.tolerancePercent);
   if (locks.frequency && locks.amplitude) return { ...tuned, step, mode: 'JAMMED' };
-  if (step >= JAMMER_MAX_STEPS) return { ...tuned, step, mode: 'TIMED_OUT' };
+  if (step >= config.windowSteps) return { ...tuned, step, mode: 'TIMED_OUT' };
   return { ...tuned, step };
 }
 

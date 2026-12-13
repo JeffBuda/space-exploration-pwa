@@ -1,7 +1,13 @@
 import { ProgressMeter, type ProgressZone } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import type { Gauges } from '../types';
-import { GAUGE_SPECS, gaugePercent, type GaugeRule, type GaugeSpec } from './reactorView';
+import type { CoreIgnitionConfig, Gauges } from '../types';
+import {
+  GAUGE_SPECS,
+  gaugePercent,
+  gaugeSpecsFor,
+  type GaugeRule,
+  type GaugeSpec,
+} from './reactorView';
 import { gaugeTone } from './reactorTone';
 
 /** A band gauge is a target the player must hold; a limit gauge is only a line to stay under. */
@@ -44,13 +50,20 @@ function GaugeRow({ index, spec, percent }: GaugeRowProps) {
 }
 
 /** The four competing reactor gauges, each with its target band or limit and its status color. */
-export function ReactorGauges({ gauges }: { readonly gauges: Gauges }) {
+export function ReactorGauges({
+  gauges,
+  config,
+}: {
+  readonly gauges: Gauges;
+  readonly config?: CoreIgnitionConfig;
+}) {
+  const specs = config ? gaugeSpecsFor(config.tempBand, config.densityBand) : GAUGE_SPECS;
   return (
     <section
       aria-label="Reactor gauges"
       className="flex flex-col gap-2 rounded-xl border border-border bg-card p-2.5"
     >
-      {GAUGE_SPECS.map((spec, position) => (
+      {specs.map((spec, position) => (
         <GaugeRow
           key={spec.key}
           index={position + 1}

@@ -17,7 +17,7 @@ import {
 } from './sim';
 import type { CoreIgnitionConfig, CoreIgnitionInput, CoreIgnitionSimState, Gauges } from './types';
 
-const config: CoreIgnitionConfig = { targetBurnSteps: 300 };
+const config: CoreIgnitionConfig = coreIgnitionConfigFor('sim-test');
 
 function runPlan(
   cfg: CoreIgnitionConfig,

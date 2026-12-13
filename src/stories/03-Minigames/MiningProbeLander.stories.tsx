@@ -41,7 +41,7 @@ function props(key: string, safety: 'Safe' | 'Unsafe', patch: Partial<LanderSimS
     safety,
     config,
     state,
-    telemetry: toTelemetry(state, landerAltitudeMeters(config, state)),
+    telemetry: toTelemetry(state, landerAltitudeMeters(config, state), config.flightSteps),
     thrust: { left: 0, right: 0, up: 0 },
     onStep: () => noop,
     onLaunch: noop,

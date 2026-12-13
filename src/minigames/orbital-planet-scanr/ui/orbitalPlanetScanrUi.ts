@@ -1,3 +1,4 @@
+import { MINIGAME } from '@/engine/constants';
 import { createMinigameUi } from '@/minigames/host/createMinigameUi';
 import type { MinigameView } from '@/minigames/host/hostTypes';
 import { orbitalPlanetScanrConfigFor } from '../config';
@@ -26,7 +27,7 @@ const VIEW: MinigameView<
   instructions: (config, ctx) => ({
     title: `Scan ${ctx.bodyName}`,
     body: [
-      `Tap Scan to sharpen ${ctx.bodyName} to full resolution: ${String(config.targetResolutionSteps)} counted scans inside ${String(ORBITAL_PLANET_SCANR.DURATION_SECONDS)} seconds.`,
+      `Tap Scan to sharpen ${ctx.bodyName} to full resolution: ${String(config.targetResolutionSteps)} counted scans inside ${String(config.windowSteps / MINIGAME.STEPS_PER_SECOND)} seconds.`,
       'A scan made too soon after the previous counted one does not register, so pace your taps.',
     ],
     controls: 'Tap Scan, or press Space or Enter.',

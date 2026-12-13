@@ -15,7 +15,7 @@ const VIEW: MinigameView<HaxrConfig, HaxrSimState, HaxrInput, HaxrControls> = {
     stakes: 'Fail, and you stay docked.',
     body: [
       "You forgot your ship's power-up password, so the launch hatch is locked. Hack your own password to get going.",
-      `Crack the ${String(PASSWORD_HAXR.CODE_LENGTH)}-letter cipher one slot at a time, left to right, in ${String(config.timeLimitSeconds)} s. A hit locks the slot. A miss rules that letter out for the slot.`,
+      `Crack the ${String(config.code.length)}-letter cipher one slot at a time, left to right, in ${String(config.timeLimitSeconds)} s. A hit locks the slot. A miss rules that letter out for the slot.`,
     ],
     controls: 'Keyboard: type A to Z. Touch: tap a key.',
   }),

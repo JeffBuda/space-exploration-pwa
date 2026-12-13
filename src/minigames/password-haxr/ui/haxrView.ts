@@ -38,7 +38,7 @@ function slotView(
   index: number,
   reduceMotion: boolean
 ): SlotView {
-  const where = `Slot ${index + 1} of ${PASSWORD_HAXR.CODE_LENGTH}`;
+  const where = `Slot ${index + 1} of ${String(config.code.length)}`;
   const letter = letterOf(config.code[index]);
   if (index < state.cursor) {
     return { index, status: 'locked', glyph: letter, label: `${where}: ${letter} locked` };
@@ -69,8 +69,8 @@ export function timeLeftPercent(config: HaxrConfig, state: HaxrSimState): number
   return Math.max(0, Math.round(((limit - state.step) * 100) / limit));
 }
 
-export function crackedPercent(state: HaxrSimState): number {
-  return Math.round((state.cursor * 100) / PASSWORD_HAXR.CODE_LENGTH);
+export function crackedPercent(config: HaxrConfig, state: HaxrSimState): number {
+  return Math.round((state.cursor * 100) / config.code.length);
 }
 
 /** Seconds left to a tenth, in whole-number math. */
@@ -87,11 +87,10 @@ export function clockBadge(config: HaxrConfig, state: HaxrSimState): ClockBadge 
   return { tone: urgent ? 'danger' : 'caution', text: `TTL ${formatSecondsLeft(config, state)}` };
 }
 
-export function slotHeading(state: HaxrSimState): string {
+export function slotHeading(config: HaxrConfig, state: HaxrSimState): string {
   if (state.mode === 'EXPIRED') return 'Cipher expired';
-  if (state.cursor >= PASSWORD_HAXR.CODE_LENGTH)
-    return `All ${PASSWORD_HAXR.CODE_LENGTH} slots locked`;
-  return `Active slot ${state.cursor + 1} of ${PASSWORD_HAXR.CODE_LENGTH}`;
+  if (state.cursor >= config.code.length) return `All ${String(config.code.length)} slots locked`;
+  return `Active slot ${state.cursor + 1} of ${String(config.code.length)}`;
 }
 
 /** Slots cracked from a held final state, when it carries them (a win only). */
@@ -104,11 +103,11 @@ export function slotsCracked(finalState: unknown): number | undefined {
 }
 
 /** The polite live-region sentence: it changes only on a guess or at the end, never on every step. */
-export function announcement(state: HaxrSimState): string {
+export function announcement(config: HaxrConfig, state: HaxrSimState): string {
   if (state.mode === 'BREACHED') return 'Access granted. The whole cipher is cracked.';
   if (state.mode === 'EXPIRED') return 'The cipher expired and the terminal locked.';
   if (state.lastResult === 'HIT') {
-    const left = PASSWORD_HAXR.CODE_LENGTH - state.cursor;
+    const left = config.code.length - state.cursor;
     return `Locked ${letterOf(state.lastLetter)} in slot ${state.cursor}. ${left} to go.`;
   }
   if (state.lastResult === 'MISS') {

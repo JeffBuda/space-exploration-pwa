@@ -1,6 +1,5 @@
 /** Display units and copy for the Mining Probe Lander: the sim counts milli-units and mm/s. */
 import { MINIGAME } from '@/engine/constants';
-import { LANDER_MAX_STEPS } from '../sim';
 import type { LanderMode, LanderSimState } from '../types';
 import type { AssistRoll, MinigameResult } from '@/engine/minigames/minigame.types';
 
@@ -16,13 +15,17 @@ export interface LanderTelemetry {
 
 export const toMetersPerSecond = (milli: number): number => milli / 1000;
 
-export function toTelemetry(state: LanderSimState, altitude: number): LanderTelemetry {
+export function toTelemetry(
+  state: LanderSimState,
+  altitude: number,
+  flightSteps: number
+): LanderTelemetry {
   return {
     altitude,
     vx: toMetersPerSecond(state.vx),
     vy: toMetersPerSecond(state.vy),
     fuel: state.fuel / 1000,
-    secondsLeft: Math.max(0, LANDER_MAX_STEPS - state.step) / MINIGAME.STEPS_PER_SECOND,
+    secondsLeft: Math.max(0, flightSteps - state.step) / MINIGAME.STEPS_PER_SECOND,
   };
 }
 

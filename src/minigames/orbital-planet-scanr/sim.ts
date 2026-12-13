@@ -1,6 +1,6 @@
 /**
  * Orbital Planet Scanr as an extended state machine. Modes: SCANNING, then WON (full resolution
- * reached) or LOST (the 10 s clock ran out first). Integer-only, so every engine agrees.
+ * reached) or LOST (the window clock ran out first). Integer-only, so every engine agrees.
  */
 import { MINIGAME } from '@/engine/constants';
 import type { MinigameTransition } from '@/engine/minigames/minigame.types';
@@ -12,8 +12,9 @@ import type {
   OrbitalPlanetScanrSimState,
 } from './types';
 
+/** The static ceiling: the longest window a run can be tuned to. A run's own window is in its config. */
 export const ORBITAL_PLANET_SCANR_MAX_STEPS =
-  ORBITAL_PLANET_SCANR.DURATION_SECONDS * MINIGAME.STEPS_PER_SECOND;
+  ORBITAL_PLANET_SCANR.DURATION_SECONDS.MAX * MINIGAME.STEPS_PER_SECOND;
 
 function stepScanning(
   config: OrbitalPlanetScanrConfig,
@@ -27,7 +28,7 @@ function stepScanning(
   if (scanProgress >= config.targetResolutionSteps) {
     return { mode: 'WON', step, scanProgress, readyAt };
   }
-  if (step >= ORBITAL_PLANET_SCANR_MAX_STEPS) return { mode: 'LOST', step, scanProgress, readyAt };
+  if (step >= config.windowSteps) return { mode: 'LOST', step, scanProgress, readyAt };
   return { mode: 'SCANNING', step, scanProgress, readyAt };
 }
 

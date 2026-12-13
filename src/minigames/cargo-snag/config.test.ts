@@ -30,6 +30,18 @@ describe('Cargo Snag layout', () => {
     expect(config.targetTriplets).toBe(3);
   });
 
+  it('turns the element count and the surge and highlight tenths into the layout from the params', () => {
+    const config = cargoSnagConfigFor('params-check', {
+      elementCount: 5,
+      surgeBonusTenths: 40,
+      mismatchHighlightTenths: 5,
+    });
+    expect(config.elements).toHaveLength(5);
+    expect(config.tiles).toHaveLength(5 * CARGO_SNAG.MATCH_REQUIRED + 1);
+    expect(config.surgeBonusSteps).toBe(240);
+    expect(config.mismatchHighlightSteps).toBe(30);
+  });
+
   it('hides only elements the course port prices, and a courseless run hides the same pool', () => {
     const portId = 'sol';
     const courseless = cargoSnagConfigFor('port-pool-check');

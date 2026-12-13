@@ -10,6 +10,9 @@ import { useMinigameRunner } from './useMinigameRunner';
 const config: JammerConfig = {
   wave: { frequencyTenths: 30, amplitudePercent: 60 },
   tolerancePercent: 10,
+  windowSteps: 600,
+  frequencyStepTenths: 1,
+  amplitudeStepPercent: 2,
 };
 /** Slightly over one 60 Hz step, so float rounding never costs a step. */
 const FRAME_MS = 17;

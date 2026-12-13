@@ -5,10 +5,10 @@ export const CARGO_SNAG = {
   CARD_COUNT: 25,
   ELEMENT_COUNT: 8,
   MATCH_REQUIRED: 3,
-  /** 0.3 s at 60 steps per second. */
-  MISMATCH_HIGHLIGHT_STEPS: 18,
-  /** 2.5 s at 60 steps per second. */
-  SURGE_BONUS_STEPS: 150,
+  /** How long a wrong pick stays lit, in tenths of a second (3 is 0.3 s at 60 steps per second). */
+  MISMATCH_HIGHLIGHT_TENTHS: { MIN: 1, MAX: 10, DEFAULT: 3 },
+  /** Seconds a Scanner Surge adds, in tenths (25 is 2.5 s at 60 steps per second). */
+  SURGE_BONUS_TENTHS: { MIN: 10, MAX: 50, DEFAULT: 25 },
   TIME_LIMIT_SECONDS: { MIN: 8, MAX: 30, DEFAULT: 15 },
   TRIPLETS: { MIN: 1, MAX: 3, DEFAULT: 1 },
   D100_SUCCESS_THRESHOLD: 50,

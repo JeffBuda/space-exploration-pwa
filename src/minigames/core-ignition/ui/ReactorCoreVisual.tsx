@@ -62,8 +62,8 @@ export interface ReactorCoreVisualProps {
 
 /** The Q yield, the animated reactor core and the sustain lock that banks the burn. */
 export function ReactorCoreVisual({ config, state }: ReactorCoreVisualProps) {
-  const qHundredths = qFactorHundredths(state.gauges);
-  const status = reactorStatus(state.mode, state.gauges);
+  const qHundredths = qFactorHundredths(state.gauges, config);
+  const status = reactorStatus(state.mode, state.gauges, config);
   const ignited = qHundredths >= REACTOR.IGNITION_Q;
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">

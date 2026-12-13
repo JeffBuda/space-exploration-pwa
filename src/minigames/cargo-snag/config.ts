@@ -53,9 +53,12 @@ export function cargoSnagConfigFor(
 ): CargoSnagConfig {
   const resolved = resolveParams(CARGO_SNAG_PARAMS, params);
   const rng = createScopedRng(key, LAYOUT_SALT);
-  const elements = shuffled(rng, marketPool(course)).slice(0, CARGO_SNAG.ELEMENT_COUNT);
+  const elements = shuffled(rng, marketPool(course)).slice(0, resolved.elementCount);
+  const stepsPerTenth = MINIGAME.STEPS_PER_SECOND / 10;
   return {
     windowSteps: resolved.timeLimitSeconds * MINIGAME.STEPS_PER_SECOND,
+    surgeBonusSteps: resolved.surgeBonusTenths * stepsPerTenth,
+    mismatchHighlightSteps: resolved.mismatchHighlightTenths * stepsPerTenth,
     targetTriplets: resolved.targetTriplets,
     elements,
     tiles: shuffled(rng, tilesFor(elements.length)),

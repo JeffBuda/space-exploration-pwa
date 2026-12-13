@@ -2,7 +2,7 @@
 import { createScopedRng, randomIntInclusive } from '@/engine/codexNaming';
 import { resolveParams } from '@/engine/minigames/params';
 import type { Params } from '@/engine/minigames/minigame.types';
-import { LETTER_COUNT, PASSWORD_HAXR } from './constants';
+import { LETTER_COUNT } from './constants';
 import { PASSWORD_HAXR_PARAMS } from './params';
 import type { HaxrConfig } from './types';
 
@@ -13,8 +13,9 @@ const DEFAULT_PARAMS = resolveParams(PASSWORD_HAXR_PARAMS);
 export function haxrConfigFor(key: string, params: Params = DEFAULT_PARAMS): HaxrConfig {
   const rng = createScopedRng(key, CODE_SALT);
   return {
-    code: Array.from({ length: PASSWORD_HAXR.CODE_LENGTH }, () =>
-      randomIntInclusive(rng, 0, LETTER_COUNT - 1)
+    code: Array.from(
+      { length: resolveParams(PASSWORD_HAXR_PARAMS, params).codeLength },
+      (): number => randomIntInclusive(rng, 0, LETTER_COUNT - 1)
     ),
     timeLimitSeconds: resolveParams(PASSWORD_HAXR_PARAMS, params).timeLimitSeconds,
   };

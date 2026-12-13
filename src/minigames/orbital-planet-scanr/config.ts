@@ -1,8 +1,8 @@
-/** Orbital Planet Scanr's seeded config: the scan pacing. */
+/** Orbital Planet Scanr's seeded config: the scan pacing and the window. */
 import { createScopedRng, randomIntInclusive } from '@/engine/codexNaming';
+import { MINIGAME } from '@/engine/constants';
 import { resolveParams } from '@/engine/minigames/params';
 import type { Params } from '@/engine/minigames/minigame.types';
-import { ORBITAL_PLANET_SCANR } from './constants';
 import { ORBITAL_PLANET_SCANR_PARAMS } from './params';
 import type { OrbitalPlanetScanrConfig } from './types';
 
@@ -13,13 +13,11 @@ export function orbitalPlanetScanrConfigFor(
   key: string,
   params: Params = DEFAULT_PARAMS
 ): OrbitalPlanetScanrConfig {
+  const resolved = resolveParams(ORBITAL_PLANET_SCANR_PARAMS, params);
   const gap = createScopedRng(key, SCAN_SALT);
   return {
-    targetResolutionSteps: resolveParams(ORBITAL_PLANET_SCANR_PARAMS, params).targetResolutionSteps,
-    scanGapSteps: randomIntInclusive(
-      gap,
-      ORBITAL_PLANET_SCANR.SCAN_GAP_STEPS.MIN,
-      ORBITAL_PLANET_SCANR.SCAN_GAP_STEPS.MAX
-    ),
+    windowSteps: resolved.durationSeconds * MINIGAME.STEPS_PER_SECOND,
+    targetResolutionSteps: resolved.targetResolutionSteps,
+    scanGapSteps: randomIntInclusive(gap, resolved.scanGapMinSteps, resolved.scanGapMaxSteps),
   };
 }

@@ -2,6 +2,8 @@
 import type { BodyVisualSpec } from '@/engine/celestialAppearance';
 
 export interface OrbitalPlanetScanrConfig {
+  /** Fixed steps the scan window stays open. */
+  readonly windowSteps: number;
   /** Scans that reach full resolution. */
   readonly targetResolutionSteps: number;
   /** A scan sooner than this after the last counted one is ignored. */

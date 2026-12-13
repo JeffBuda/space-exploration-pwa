@@ -8,9 +8,10 @@ import type { MinigameTransition } from '@/engine/minigames/minigame.types';
 import { CARGO_SNAG } from './constants';
 import type { CargoSnagConfig, CargoSnagInput, CargoSnagSimState } from './types';
 
-/** The longest any run can take: the longest window plus the one Scanner Surge a layout hides. */
+/** The longest any run can take: the longest window plus the largest Scanner Surge a layout can hide. */
 export const CARGO_SNAG_MAX_STEPS =
-  CARGO_SNAG.TIME_LIMIT_SECONDS.MAX * MINIGAME.STEPS_PER_SECOND + CARGO_SNAG.SURGE_BONUS_STEPS;
+  CARGO_SNAG.TIME_LIMIT_SECONDS.MAX * MINIGAME.STEPS_PER_SECOND +
+  CARGO_SNAG.SURGE_BONUS_TENTHS.MAX * (MINIGAME.STEPS_PER_SECOND / 10);
 
 /** Encodes the chain reset as the one value past the last bay. */
 const RESET_CODE = CARGO_SNAG.CARD_COUNT;
@@ -35,7 +36,7 @@ function flipBay(
     return {
       ...state,
       cleared: [...state.cleared, bay],
-      closesAtStep: state.closesAtStep + CARGO_SNAG.SURGE_BONUS_STEPS,
+      closesAtStep: state.closesAtStep + config.surgeBonusSteps,
     };
   }
   if (state.chain.length === 0) return { ...state, chain: [bay] };
@@ -44,7 +45,7 @@ function flipBay(
       ...state,
       chain: [],
       mismatch: [...state.chain, bay],
-      mismatchUntilStep: state.step + CARGO_SNAG.MISMATCH_HIGHLIGHT_STEPS,
+      mismatchUntilStep: state.step + config.mismatchHighlightSteps,
     };
   }
   const chain = [...state.chain, bay];

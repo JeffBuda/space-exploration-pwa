@@ -3,7 +3,7 @@ import type { StatusTone } from '@/components/elements/StatusBadge';
 import { MINIGAME } from '@/engine/constants';
 import { REACTOR } from '../constants';
 import { CORE_IGNITION_MAX_STEPS, qFactorHundredths } from '../sim';
-import type { CoreIgnitionMode, Gauges } from '../types';
+import type { CoreIgnitionConfig, CoreIgnitionMode, Gauges } from '../types';
 import { GAUGE_SPECS, gaugePercent, type GaugeRule } from './reactorView';
 
 const WINDOW_LOW_SECONDS = 5;
@@ -52,15 +52,19 @@ function strainStatus(gauges: Gauges): ReactorStatus | null {
 }
 
 /** The headline status: ended runs name their outcome; a live run reads its strain. */
-export function reactorStatus(mode: CoreIgnitionMode, gauges: Gauges): ReactorStatus {
+export function reactorStatus(
+  mode: CoreIgnitionMode,
+  gauges: Gauges,
+  config?: CoreIgnitionConfig
+): ReactorStatus {
   if (mode !== 'PLAYING') return ENDED_STATUS[mode];
-  if (qFactorHundredths(gauges) >= REACTOR.IGNITION_Q)
+  if (qFactorHundredths(gauges, config) >= REACTOR.IGNITION_Q)
     return { label: 'NET-POSITIVE', tone: 'success' };
   return strainStatus(gauges) ?? { label: 'SUB-CRITICAL', tone: 'neutral' };
 }
 
-export function isWindowLow(step: number): boolean {
-  return CORE_IGNITION_MAX_STEPS - step <= WINDOW_LOW_SECONDS * MINIGAME.STEPS_PER_SECOND;
+export function isWindowLow(step: number, windowSteps: number = CORE_IGNITION_MAX_STEPS): boolean {
+  return windowSteps - step <= WINDOW_LOW_SECONDS * MINIGAME.STEPS_PER_SECOND;
 }
 
 /** The plasma follows the status; the corona glows violet until the reactor is locked or failed. */

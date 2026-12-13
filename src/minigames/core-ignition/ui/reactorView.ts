@@ -90,40 +90,43 @@ export function bandLabel(range: { readonly MIN: number; readonly MAX: number })
   return `${range.MIN / 10}–${range.MAX / 10}%`;
 }
 
-export const GAUGE_SPECS: readonly GaugeSpec[] = [
-  {
-    key: 'plasmaTemp',
-    name: 'Plasma temp',
-    limit: `OPT ${bandLabel(REACTOR.TEMP_BAND)}`,
-    rule: {
-      kind: 'band',
-      min: REACTOR.TEMP_BAND.MIN / 10,
-      max: REACTOR.TEMP_BAND.MAX / 10,
+/** The gauge specs for a run's ignition bands; the untuned bands are the default. */
+export function gaugeSpecsFor(
+  tempBand: { readonly min: number; readonly max: number },
+  densityBand: { readonly min: number; readonly max: number }
+): readonly GaugeSpec[] {
+  return [
+    {
+      key: 'plasmaTemp',
+      name: 'Plasma temp',
+      limit: `OPT ${bandLabel({ MIN: tempBand.min, MAX: tempBand.max })}`,
+      rule: { kind: 'band', min: tempBand.min / 10, max: tempBand.max / 10 },
     },
-  },
-  {
-    key: 'fuelDensity',
-    name: 'Fuel density',
-    limit: `OPT ${bandLabel(REACTOR.DENSITY_BAND)}`,
-    rule: {
-      kind: 'band',
-      min: REACTOR.DENSITY_BAND.MIN / 10,
-      max: REACTOR.DENSITY_BAND.MAX / 10,
+    {
+      key: 'fuelDensity',
+      name: 'Fuel density',
+      limit: `OPT ${bandLabel({ MIN: densityBand.min, MAX: densityBand.max })}`,
+      rule: { kind: 'band', min: densityBand.min / 10, max: densityBand.max / 10 },
     },
-  },
-  {
-    key: 'wallPressure',
-    name: 'Wall pressure',
-    limit: `BREACH ${FULL_PERCENT}%`,
-    rule: { kind: 'limit', ...WARNING.wallPressure },
-  },
-  {
-    key: 'coilHeat',
-    name: 'Coil thermal',
-    limit: `QUENCH ${FULL_PERCENT}%`,
-    rule: { kind: 'limit', ...WARNING.coilHeat },
-  },
-];
+    {
+      key: 'wallPressure',
+      name: 'Wall pressure',
+      limit: `BREACH ${FULL_PERCENT}%`,
+      rule: { kind: 'limit', ...WARNING.wallPressure },
+    },
+    {
+      key: 'coilHeat',
+      name: 'Coil thermal',
+      limit: `QUENCH ${FULL_PERCENT}%`,
+      rule: { kind: 'limit', ...WARNING.coilHeat },
+    },
+  ];
+}
+
+export const GAUGE_SPECS: readonly GaugeSpec[] = gaugeSpecsFor(
+  { min: REACTOR.TEMP_BAND.MIN, max: REACTOR.TEMP_BAND.MAX },
+  { min: REACTOR.DENSITY_BAND.MIN, max: REACTOR.DENSITY_BAND.MAX }
+);
 
 /** Q from hundredths, for example 180 reads as Q 1.80. */
 export function formatQ(hundredths: number): string {
@@ -135,9 +138,12 @@ export function formatSeconds(steps: number): string {
   return `${(steps / MINIGAME.STEPS_PER_SECOND).toFixed(1)}s`;
 }
 
-/** The window still open, counted down from the sim's fixed length. */
-export function formatRemaining(step: number): string {
-  return formatSeconds(Math.max(0, CORE_IGNITION_MAX_STEPS - step));
+/** The window still open, counted down from the run's window (the static ceiling by default). */
+export function formatRemaining(
+  step: number,
+  windowSteps: number = CORE_IGNITION_MAX_STEPS
+): string {
+  return formatSeconds(Math.max(0, windowSteps - step));
 }
 
 /** A gauge's reading as a whole percent of its range. */

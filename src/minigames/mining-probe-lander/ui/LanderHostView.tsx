@@ -29,7 +29,7 @@ export function LanderHostView({
       config={config}
       stage={stage}
       state={state}
-      telemetry={toTelemetry(state, landerAltitudeMeters(config, state))}
+      telemetry={toTelemetry(state, landerAltitudeMeters(config, state), config.flightSteps)}
       thrust={controls.thrust}
       onStep={onStep}
       onHold={controls.hold}

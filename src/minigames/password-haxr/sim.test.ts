@@ -118,6 +118,12 @@ describe('Password Haxr config', () => {
     );
   });
 
+  it('draws as many slots as the codeLength param asks for, clamped', () => {
+    expect(haxrConfigFor('a', { codeLength: 8 }).code).toHaveLength(8);
+    expect(haxrConfigFor('a', { codeLength: 99 }).code).toHaveLength(8);
+    expect(haxrConfigFor('a', { codeLength: 1 }).code).toHaveLength(4);
+  });
+
   it('takes the time limit from the params and clamps it to the range', () => {
     const [spec] = PASSWORD_HAXR_PARAMS;
     expect(haxrConfigFor('a').timeLimitSeconds).toBe(spec.default);
