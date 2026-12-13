@@ -1,10 +1,12 @@
-import { useCallback, useState } from 'react';
-import { RouteTab } from '@/components/drawer/RouteTab';
+import { useState } from 'react';
+import { RouteTab, UnscannedSystemNote } from '@/components/drawer/RouteTab';
 import { RouteActionDock } from '@/components/drawer/RouteActionDock';
-import { StarMapCanvas } from '@/components/map/StarMapCanvas';
+import { NavChartPanel } from './NavChartPanel';
+import type { RouteNodeAnnotation, RouteTotalsAnnotation } from '@/components/map/StarNodeLayer';
+import { PillGroup } from '@/components/elements/InputControls';
 import { buildRouteHops, getStarName } from '@/lib/starmap';
-import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
-import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
+import { formatDuration } from '@/lib/game';
+import type { ProbeMarkerView } from '@/lib/probeView';
 import type {
   ActiveTransitVisual,
   StarNode,
@@ -12,6 +14,9 @@ import type {
   RouteSummary,
   MapInteractionMode,
 } from '@/engine/mapTypes';
+
+/** Nav sub-tabs: the full-height star chart, or the anchored hop list. */
+export type NavSubTab = 'chart' | 'route';
 
 interface NavTabProps {
   nodes?: Record<string, StarNode>;
@@ -29,11 +34,13 @@ interface NavTabProps {
   /** False when the current system has not been scanned yet (shows the Scan System CTA). */
   isCurrentSystemScanned?: boolean;
   onScanSystem?: () => void;
-  /** Launch Probe control (hidden when omitted) and the in-flight probe markers. */
-  probeLaunch?: ProbeLaunchView;
-  probeMarkers?: readonly ProbeMarkerView[];
+  /** Controlled sub-tab (the shell keeps the choice across drawer reopen). */
+  subTab?: NavSubTab;
+  onSubTabChange?: (subTab: NavSubTab) => void;
   /** Ship mid-lane (IN_TRANSIT / PIRATE_ENCOUNTER), or null/omitted when parked. */
   activeTransit?: ActiveTransitVisual | null;
+  /** In-flight probe markers drawn on the chart. */
+  probeMarkers?: readonly ProbeMarkerView[];
 }
 
 interface NavTabConfig {
@@ -82,11 +89,38 @@ function buildSummary(route: string[], currentEnergy: number): RouteSummary {
   };
 }
 
+/** Cumulative energy per route node (red once past what the ship can currently pay). */
+function buildRouteAnnotations(
+  summary: RouteSummary,
+  currentEnergy: number
+): {
+  annotations: Record<string, RouteNodeAnnotation>;
+  totals: RouteTotalsAnnotation | null;
+} {
+  const annotations: Record<string, RouteNodeAnnotation> = {};
+  let cumulative = 0;
+  for (const leg of summary.legs) {
+    cumulative += leg.energyCost;
+    annotations[leg.toNodeId] = {
+      cumulativeEnergy: cumulative,
+      unaffordable: cumulative > currentEnergy,
+    };
+  }
+  const totals =
+    summary.legs.length === 0
+      ? null
+      : {
+          nodeId: summary.legs[summary.legs.length - 1].toNodeId,
+          label: `${summary.totalEnergyCost} EN · ${formatDuration(summary.totalDurationSeconds)}`,
+        };
+  return { annotations, totals };
+}
+
 function RouteErrorBanner({ children }: { children: React.ReactNode }) {
   return (
     <div
       role="status"
-      className="mx-4 mt-2 rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-3 py-2 text-xs text-[hsl(var(--color-danger))] xl:mx-2 xl:mt-1 xl:shrink-0 xl:py-1"
+      className="rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-3 py-2 text-xs text-[hsl(var(--color-danger))]"
     >
       {children}
     </div>
@@ -110,87 +144,16 @@ function resolveCurrentNode(nodes: Record<string, StarNode>, currentLocationId: 
   );
 }
 
-interface NavScrollAreaProps {
-  config: NavTabConfig;
-  summary: RouteSummary;
-  currentNode: StarNode;
-  routeError?: string | null;
-  isCurrentSystemScanned?: boolean;
-  onEditModeNodeTap?: (nodeId: string) => void;
-  onRemoveStopAtIndex?: (idx: number) => void;
-  probeLaunch?: ProbeLaunchView;
-  probeMarkers?: readonly ProbeMarkerView[];
-  activeTransit?: ActiveTransitVisual | null;
-}
-
-/** Upper region of the Nav tab: flexible star map canvas above the scrolling route planner. */
-function NavScrollArea({
-  config,
-  summary,
-  currentNode,
-  routeError,
-  isCurrentSystemScanned,
-  onEditModeNodeTap,
-  onRemoveStopAtIndex,
-  probeLaunch,
-  probeMarkers,
-  activeTransit,
-}: NavScrollAreaProps) {
-  const [mode, setMode] = useState<MapInteractionMode>('edit_route');
-  const [inspectedId, setInspectedId] = useState<string | null>(null);
-  const handleEditTap = useCallback((id: string) => onEditModeNodeTap?.(id), [onEditModeNodeTap]);
-  return (
-    <div
-      data-testid="nav-scroll-area"
-      className="scrollbar-visible min-h-0 flex-1 overflow-y-auto overscroll-contain"
-    >
-      {/* min-h-full flex column: the map absorbs spare height in tall panels, but
-          keeps a usable floor and lets the panel scroll in short ones (half-height
-          drawer, small phones) instead of crushing the summary under the dock. */}
-      <div className="flex min-h-full flex-col">
-        <div className="min-h-[240px] flex-1 basis-0 border-b border-border xl:min-h-[180px]">
-          <StarMapCanvas
-            nodes={config.nodes}
-            edges={config.edges}
-            currentLocationId={config.currentLocationId}
-            activeRoute={config.activeRoute}
-            mode={mode}
-            inspectedNodeId={inspectedId}
-            probeMarkers={probeMarkers}
-            activeTransit={activeTransit}
-            onModeChange={setMode}
-            onEditModeNodeTap={handleEditTap}
-            onInfoModeNodeTap={setInspectedId}
-          />
-        </div>
-        {routeError ? <RouteErrorBanner>{routeError}</RouteErrorBanner> : null}
-        <RouteTab
-          currentNode={currentNode}
-          summary={summary}
-          currentEnergy={config.currentEnergy}
-          mode={mode}
-          inspectedNode={inspectedId ? (config.nodes[inspectedId] ?? null) : null}
-          routeError={null}
-          onRemoveStopAtIndex={(idx) => {
-            onRemoveStopAtIndex?.(idx);
-            setInspectedId(null);
-          }}
-          onCloseInspectedNode={() => setInspectedId(null)}
-          isCurrentSystemScanned={isCurrentSystemScanned}
-        />
-        <div className="px-4 pb-4 xl:px-2 xl:pb-1.5">
-          {probeLaunch ? <ProbeLaunchPanel {...probeLaunch} /> : null}
-        </div>
-      </div>
-    </div>
-  );
-}
+const SUB_TAB_OPTIONS: readonly { value: NavSubTab; label: string }[] = [
+  { value: 'chart', label: 'Chart' },
+  { value: 'route', label: 'Route' },
+];
 
 /**
- * NavTab — a flexible star map above a scrollable route summary, above a
- * RouteActionDock pinned to the bottom of the Nav panel, so every CTA stays in
- * thumb reach like the screens' action docks. All route mutations flow through
- * callbacks wired to gameReducer by the shell (App.tsx).
+ * NavTab — Chart / Route sub-tabs above a RouteActionDock pinned to the bottom
+ * of the Nav panel, so every CTA stays in thumb reach like the screens' action
+ * docks. All route mutations flow through callbacks wired to gameReducer by
+ * the shell (App.tsx).
  */
 export function NavTab(props: NavTabProps) {
   const { summary: summaryProp, onClearRoute, onEngageWarp, onScanSystem } = props;
@@ -198,21 +161,70 @@ export function NavTab(props: NavTabProps) {
   const summary = summaryProp ?? buildSummary(config.activeRoute, config.currentEnergy);
   const currentNode = resolveCurrentNode(config.nodes, config.currentLocationId);
   const needsScan = Boolean(onScanSystem) && props.isCurrentSystemScanned === false;
+  const { annotations, totals } = buildRouteAnnotations(summary, config.currentEnergy);
+
+  const [internalSubTab, setInternalSubTab] = useState<NavSubTab>('chart');
+  const subTab = props.subTab ?? internalSubTab;
+  const setSubTab = props.onSubTabChange ?? setInternalSubTab;
+  const [mode, setMode] = useState<MapInteractionMode>('edit_route');
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
+  const inspectedNode = inspectedId ? (config.nodes[inspectedId] ?? null) : null;
+
+  const handleEditModeNodeTap = (id: string) => {
+    props.onEditModeNodeTap?.(id);
+    setInspectedId(null);
+  };
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <NavScrollArea
-        config={config}
-        summary={summary}
-        currentNode={currentNode}
-        routeError={props.routeError}
-        isCurrentSystemScanned={props.isCurrentSystemScanned}
-        onEditModeNodeTap={props.onEditModeNodeTap}
-        onRemoveStopAtIndex={props.onRemoveStopAtIndex}
-        probeLaunch={props.probeLaunch}
-        probeMarkers={props.probeMarkers}
-        activeTransit={props.activeTransit}
-      />
+      <div className="flex shrink-0 flex-col gap-2 px-4 pt-3 xl:px-2 xl:pt-2">
+        {props.routeError ? <RouteErrorBanner>{props.routeError}</RouteErrorBanner> : null}
+        {props.isCurrentSystemScanned === false ? (
+          <UnscannedSystemNote systemName={currentNode.name} />
+        ) : null}
+        <PillGroup
+          ariaLabel="Nav panel"
+          value={subTab}
+          onChange={(v) => {
+            if (v === 'chart' || v === 'route') setSubTab(v);
+          }}
+          options={[...SUB_TAB_OPTIONS]}
+          className="flex w-full gap-1"
+          itemClassName="flex-1"
+        />
+      </div>
+      {subTab === 'chart' ? (
+        <NavChartPanel
+          nodes={config.nodes}
+          edges={config.edges}
+          currentLocationId={config.currentLocationId}
+          activeRoute={config.activeRoute}
+          annotations={annotations}
+          totals={totals}
+          mode={mode}
+          onModeChange={setMode}
+          inspectedNode={inspectedNode}
+          onCloseInspectedNode={() => setInspectedId(null)}
+          onEditModeNodeTap={handleEditModeNodeTap}
+          onInfoModeNodeTap={setInspectedId}
+          probeMarkers={props.probeMarkers}
+          activeTransit={props.activeTransit}
+        />
+      ) : (
+        <div
+          data-testid="nav-scroll-area"
+          className="scrollbar-visible min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
+          <RouteTab
+            currentNode={currentNode}
+            summary={summary}
+            onRemoveStopAtIndex={(idx) => {
+              props.onRemoveStopAtIndex?.(idx);
+              setInspectedId(null);
+            }}
+          />
+        </div>
+      )}
       <RouteActionDock
         summary={summary}
         currentEnergy={config.currentEnergy}

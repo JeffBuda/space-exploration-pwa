@@ -214,8 +214,9 @@ describe('App.tsx route coverage for verified screens', () => {
 describe('BottomDrawer tabs', () => {
   it('renders only verified tabs in default mode, each with a non-empty panel', () => {
     const verifiedTabMarkers: Record<DrawerTabId, string> = {
-      nav: 'Anchored Itinerary',
-      cargo: 'Cargo Hold',
+      // Nav opens on the Chart sub-tab; the itinerary lives on the Route sub-tab.
+      nav: 'Edit Route',
+      cargo: 'Hold Empty',
       chat: 'StarBot online',
       log: 'Log Empty',
       game: 'Game Utilities',

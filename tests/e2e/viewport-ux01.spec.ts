@@ -5,10 +5,11 @@
  * safe-area HUD → flexible content → help + phase dock → bottom nav — proven at
  * 320×568, 375×667, 390×844 and 430×932. The shell itself never page-scrolls;
  * overflow lives only in deliberate inner scrollers (screen main, drawer panels,
- * the Nav panel). The route cost summary must stay reachable above the pinned
- * Nav dock (scrolling the Nav panel if needed), never cut off behind it.
+ * the Nav panel). Nav is split into Chart (full-height map with route costs
+ * drawn on the canvas) and Route (hop list) sub-tabs above the pinned dock;
+ * Launch Probe lives in Cargo > Probes.
  */
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { DRAWER_TABS, collapseDrawer, pressDrawerTab } from './helpers/drawer';
 import { expectCleanLayout, expectVisibleWithoutScrolling } from './helpers/layoutAudit';
@@ -22,40 +23,6 @@ const VIEWPORTS = [
 ] as const;
 
 const routedSeed = baseSeed({ ...hubSeed, activeRoute: [N1] });
-
-/** The route telemetry header is fully on screen and tappable at its centre. */
-async function expectTelemetryReachable(page: Page): Promise<void> {
-  const header = page.getByTestId('route-telemetry-header');
-  await expect(header, 'route telemetry header missing').toBeVisible();
-  // Scroll the Nav panel itself until the header sits at the top of the panel area.
-  await page.getByTestId('nav-scroll-area').evaluate((scroller) => {
-    const el = scroller.querySelector('[data-testid="route-telemetry-header"]');
-    if (!el) return;
-    const delta = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-    scroller.scrollTop += delta;
-  });
-  await expect(
-    header,
-    'telemetry header not fully in viewport after scrolling the Nav panel'
-  ).toBeInViewport({
-    ratio: 1,
-  });
-  const clear = await header.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    const dock = document
-      .querySelector('[data-testid="route-action-dock"]')
-      ?.getBoundingClientRect();
-    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return {
-      aboveDock: !dock || r.bottom <= dock.top + 1,
-      tappable: hit !== null && (el.contains(hit) || hit.contains(el)),
-    };
-  });
-  expect(clear.aboveDock, 'telemetry header bottom must sit above the pinned route dock').toBe(
-    true
-  );
-  expect(clear.tappable, 'telemetry header centre is covered by another element').toBe(true);
-}
 
 for (const vp of VIEWPORTS) {
   test.describe(`UX-01 at ${vp.width}x${vp.height}`, () => {
@@ -91,24 +58,56 @@ for (const vp of VIEWPORTS) {
       }
     });
 
-    test('Nav: clean layout and route telemetry reachable above the pinned dock', async ({
+    test('Nav: full-height Chart with canvas route costs, Route sub-tab list, pinned dock', async ({
       page,
     }) => {
       await seedGameRun(page, { state: routedSeed, lastTimestampMs: Date.now() });
       await pressDrawerTab(page, 'Nav');
-      await expectCleanLayout(page, `Nav open ${vp.width}x${vp.height}`);
+      await expectCleanLayout(page, `Nav Chart ${vp.width}x${vp.height}`);
       await expectVisibleWithoutScrolling(
         page.getByRole('button', { name: 'Engage warp', exact: true }),
         'Engage warp'
       );
-      // At taller viewports the cost header must not even need the panel scroll.
-      if (vp.height >= 667) {
-        await expect(
-          page.getByTestId('route-telemetry-header'),
-          'telemetry fully visible unscrolled'
-        ).toBeInViewport({ ratio: 1 });
-      }
-      await expectTelemetryReachable(page);
+
+      // Chart owns the panel height; the old telemetry row is gone — costs are on the canvas.
+      const canvas = await page.getByTestId('star-map-canvas').boundingBox();
+      if (!canvas) throw new Error('star map canvas has no box');
+      expect(canvas.height, 'chart canvas height').toBeGreaterThanOrEqual(240);
+      await expect(page.getByTestId('route-telemetry-header')).toHaveCount(0);
+      await expect(page.getByText('4 EN · 4m'), 'route totals under the final node').toBeVisible();
+      await expect(
+        page.getByText('4 EN', { exact: true }),
+        'cumulative cost at hop 1'
+      ).toBeVisible();
+
+      // Route sub-tab swaps the canvas for the hop list; the dock stays pinned.
+      await page.getByRole('radio', { name: 'Route' }).click();
+      await expectCleanLayout(page, `Nav Route ${vp.width}x${vp.height}`);
+      await expect(page.getByText('Anchored Itinerary (1 Hops)')).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Remove / })).toBeVisible();
+      await expectVisibleWithoutScrolling(
+        page.getByRole('button', { name: 'Engage warp', exact: true }),
+        'Engage warp on Route sub-tab'
+      );
+
+      // Back to Chart; the choice is remembered by the shell across drawer reopen.
+      await page.getByRole('radio', { name: 'Chart' }).click();
+      await collapseDrawer(page);
+      await pressDrawerTab(page, 'Nav');
+      await expect(
+        page.getByTestId('star-map-canvas'),
+        'Chart remembered after reopen'
+      ).toBeVisible();
+      await collapseDrawer(page);
+
+      // Launch Probe now lives in Cargo > Probes.
+      await pressDrawerTab(page, 'Cargo');
+      await page.getByRole('radio', { name: 'Probes' }).click();
+      await expectCleanLayout(page, `Cargo Probes ${vp.width}x${vp.height}`);
+      await expect(
+        page.getByTestId('bottom-drawer').getByRole('button', { name: /^Launch Probe/ }),
+        'Launch Probe in Cargo > Probes'
+      ).toBeVisible();
     });
 
     test('collapsed tab bar: every tab inside the viewport at 44px+', async ({ page }) => {

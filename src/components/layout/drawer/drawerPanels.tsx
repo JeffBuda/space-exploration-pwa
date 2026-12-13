@@ -1,5 +1,5 @@
 import { noop } from '@/lib/noop';
-import { NavTab } from './NavTab';
+import { NavTab, type NavSubTab } from './NavTab';
 import { CargoTab } from './CargoTab';
 import { ChatTab, type ChatTabProps } from './ChatTab';
 import { GameTab, type GameTabProps } from './GameTab';
@@ -88,14 +88,25 @@ export interface BottomDrawerTabData {
   /** False until the current system is scanned (drives the Scan System CTA). */
   isCurrentSystemScanned?: boolean;
   onScanSystem?: () => void;
-  /** Nav tab: Launch Probe control and in-flight probe markers. */
+  /** Cargo tab (Probes sub-tab): Launch Probe control. */
   probeLaunch?: ProbeLaunchView;
+  /** Nav tab: in-flight probe markers drawn on the chart. */
   probeMarkers?: readonly ProbeMarkerView[];
   /** Nav tab: the ship's live position on its active lane, or null when parked. */
   activeTransit?: ActiveTransitVisual | null;
 }
 
-function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
+/** Session-only panel UI state the shell keeps across drawer reopen (sub-tab choice). */
+export interface DrawerPanelUiState {
+  navSubTab?: NavSubTab;
+  onNavSubTabChange?: (subTab: NavSubTab) => void;
+}
+
+function renderNavPanel(
+  data: BottomDrawerTabData,
+  onCollapse: () => void,
+  ui?: DrawerPanelUiState
+) {
   return (
     <NavTab
       nodes={data.nodes}
@@ -116,7 +127,8 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
       }}
       isCurrentSystemScanned={data.isCurrentSystemScanned}
       onScanSystem={data.onScanSystem}
-      probeLaunch={data.probeLaunch}
+      subTab={ui?.navSubTab}
+      onSubTabChange={ui?.onNavSubTabChange}
       probeMarkers={data.probeMarkers}
       activeTransit={data.activeTransit}
     />
@@ -144,17 +156,19 @@ function renderDebugPanel(data: BottomDrawerTabData) {
 export function renderDrawerPanel(
   tab: DrawerTabId,
   data: BottomDrawerTabData,
-  onCollapse: () => void
+  onCollapse: () => void,
+  ui?: DrawerPanelUiState
 ) {
   switch (tab) {
     case 'nav':
-      return renderNavPanel(data, onCollapse);
+      return renderNavPanel(data, onCollapse, ui);
     case 'cargo':
       return (
         <CargoTab
           cargoHold={data.cargoHold}
           contracts={data.contracts}
           nameOf={data.systemNameOf}
+          probeLaunch={data.probeLaunch}
         />
       );
     case 'chat':

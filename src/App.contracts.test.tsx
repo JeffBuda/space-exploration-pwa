@@ -220,8 +220,9 @@ describe('Cargo tab', () => {
     renderApp({ overrides: { activeContracts: [held()] } });
     const drawer = screen.getByTestId('bottom-drawer');
     await userEvent.click(within(drawer).getByRole('tab', { name: 'Cargo' }));
-    expect(within(drawer).getByText('Active Contracts (1 / 4)')).toBeInTheDocument();
     expect(within(drawer).getByText('Hold Empty')).toBeInTheDocument();
+    await userEvent.click(within(drawer).getByRole('radio', { name: 'Contracts' }));
+    expect(within(drawer).getByText('Active Contracts (1 / 4)')).toBeInTheDocument();
   });
 });
 

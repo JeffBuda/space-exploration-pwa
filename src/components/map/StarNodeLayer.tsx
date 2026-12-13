@@ -1,12 +1,21 @@
 import { lyToCanvasPx } from '@/engine/constants';
+import { lookup } from '@/lib/records';
 import { cn } from '@/lib/utils';
 import { IDENTITY_PROJECTION, type MapProjection } from '@/lib/mapProjection';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { ActiveTransitVisual, StarNode } from '@/engine/mapTypes';
 import { MapGlyph } from './MapGlyph';
 import { StarCoreCircle } from './StarCoreCircle';
-import { StarNodeLabel } from './StarNodeLabel';
+import { StarNodeLabel, type RouteNodeAnnotation } from './StarNodeLabel';
 import { StarStatusRings } from './StarStatusRings';
+
+export type { RouteNodeAnnotation };
+
+/** Route totals caption drawn under the final route node. */
+export interface RouteTotalsAnnotation {
+  nodeId: string;
+  label: string;
+}
 
 export interface StarNodeLayerProps {
   nodes: readonly StarNode[];
@@ -21,6 +30,12 @@ export interface StarNodeLayerProps {
   activeTransit: ActiveTransitVisual | null;
   /** Zoom-aware screen projection; defaults to the 1:1 identity. */
   projection?: MapProjection;
+  /** Cumulative route energy per route node id, when a route is plotted. */
+  routeAnnotations?: Readonly<Record<string, RouteNodeAnnotation>>;
+  /** Route totals caption for the final route node, when a route is plotted. */
+  routeTotals?: RouteTotalsAnnotation | null;
+  /** Show cumulative labels (hidden by the canvas at low zoom). */
+  showCumulativeAnnotations?: boolean;
 }
 
 interface StarNodeMarkerProps {
@@ -33,6 +48,9 @@ interface StarNodeMarkerProps {
   hitSlopSize: number;
   projection: MapProjection;
   onNodeTap: (nodeId: string) => void;
+  annotation?: RouteNodeAnnotation;
+  showCumulative?: boolean;
+  totalsLabel?: string;
 }
 
 /** One star: an unscaled touch target at the projected position, glyphs at a clamped size. */
@@ -71,7 +89,14 @@ function StarNodeMarker(props: StarNodeMarkerProps) {
         />
         <StarCoreCircle node={node} isCurrent={isCurrent} isSelected={isSelected} />
         {props.showLabels ? (
-          <StarNodeLabel node={node} isCurrent={isCurrent} isSelected={isSelected} />
+          <StarNodeLabel
+            node={node}
+            isCurrent={isCurrent}
+            isSelected={isSelected}
+            annotation={props.annotation}
+            showCumulative={props.showCumulative}
+            totalsLabel={props.totalsLabel}
+          />
         ) : null}
       </MapGlyph>
     </g>
@@ -88,6 +113,9 @@ export function StarNodeLayer({
   onNodeTap,
   activeTransit,
   projection = IDENTITY_PROJECTION,
+  routeAnnotations,
+  routeTotals,
+  showCumulativeAnnotations = true,
 }: StarNodeLayerProps) {
   return (
     <>
@@ -104,6 +132,9 @@ export function StarNodeLayer({
           hitSlopSize={hitSlopSize}
           projection={projection}
           onNodeTap={onNodeTap}
+          annotation={routeAnnotations ? lookup(routeAnnotations, node.id) : undefined}
+          showCumulative={showCumulativeAnnotations}
+          totalsLabel={routeTotals?.nodeId === node.id ? routeTotals.label : undefined}
         />
       ))}
     </>
