@@ -429,9 +429,11 @@ Draft PR per the PR workflow. UI tickets include screenshots per PR rule 5.
   captured during the held-results window both reload and finish correctly. A run saved
   while results are held must reload into Results, not strand the player in `MINIGAME`.
 - **Drawer state loss on chrome switch:** unmounting the drawer for Playing (T2) drops
-  ephemeral drawer UI state. Acceptable per decision 3, but T2 must verify no
-  half-typed StarBot draft is silently destroyed in normal play — if it is, the ticket
-  should keep the drawer _mounted but hidden/inert_ instead and say why.
+  panel-local ephemeral drawer UI state. Acceptable per decision 3. The half-typed
+  StarBot draft is **not** panel-local: it is owned by `useCopilotSession` above
+  `Screen` and threaded into `ChatTab` as a controlled draft, so a chromeless
+  round-trip (Instructions → Playing → Results) preserves it — verified by the
+  `Screen.test.tsx` chrome-switch test. Other panel-local state still resets.
 - **Autopilot/endgame bot:** anything that plays headlessly must acknowledge results
   (T1.4) or the endgame simulation hangs at the first minigame.
 - **Lander 120 s ceiling** vs a designed landing duration is an owner balance call

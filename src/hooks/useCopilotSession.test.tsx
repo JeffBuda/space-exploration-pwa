@@ -95,6 +95,16 @@ describe('useCopilotSession', () => {
     expect(result.current.messages).toHaveLength(3);
   });
 
+  it('owns the half-typed draft above the drawer, and clears it with a new run', () => {
+    const { result, rerender } = setup();
+    expect(result.current.draft).toBe('');
+    act(() => result.current.onDraftChange('select kep'));
+    rerender({ state: buildCopilotState({ credits: 5 }) });
+    expect(result.current.draft).toBe('select kep');
+    rerender({ state: { ...buildCopilotState(), originalSeed: 'a-new-run' } });
+    expect(result.current.draft).toBe('');
+  });
+
   it('clears the history and the pending proposal when the run seed changes', () => {
     const { result, rerender } = setup();
     act(() => result.current.onSend('status'));
