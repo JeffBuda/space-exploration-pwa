@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { matchTarget, normalizeKey, type MatchCandidate } from './copilotMatch';
+import {
+  matchTarget,
+  matchesWordsFuzzy,
+  normalizeKey,
+  typoLimit,
+  type MatchCandidate,
+} from './copilotMatch';
 
 const SYSTEMS: MatchCandidate<string>[] = [
   { value: 'sol', keys: ['sol', 'Sol'] },
@@ -106,6 +112,45 @@ describe('matchTarget', () => {
       status: 'ambiguous',
       values: ['second', 'first'],
     });
+  });
+});
+
+describe('typo-tolerant phrase matching (US-CP-04)', () => {
+  it('budgets typos by typed length: none under 4, one up to 5, two from 6', () => {
+    expect(typoLimit(2)).toBe(0);
+    expect(typoLimit(3)).toBe(0);
+    expect(typoLimit(4)).toBe(1);
+    expect(typoLimit(5)).toBe(1);
+    expect(typoLimit(6)).toBe(2);
+    expect(typoLimit(9)).toBe(2);
+  });
+
+  it('matches a transposed word and a doubled letter', () => {
+    expect(matchesWordsFuzzy(['status'], ['stauts'])).toBe(true);
+    expect(matchesWordsFuzzy(['land'], ['landd'])).toBe(true);
+    expect(matchesWordsFuzzy(['cargo'], ['crago'])).toBe(true);
+  });
+
+  it('let a short template word be one edit off when three other words anchor it', () => {
+    expect(
+      matchesWordsFuzzy(
+        ['what', 'should', 'i', 'do', 'next'],
+        ['what', 'should', 'i', 'di', 'next']
+      )
+    ).toBe(true);
+    expect(matchesWordsFuzzy(['do'], ['di'])).toBe(false);
+    expect(matchesWordsFuzzy(['what', 'do', 'next'], ['what', 'di', 'next'])).toBe(false);
+  });
+
+  it('never matches a word that merely contains the phrase word, or one with a new first letter', () => {
+    expect(matchesWordsFuzzy(['port'], ['export'])).toBe(false);
+    expect(matchesWordsFuzzy(['where', 'am', 'i'], ['there', 'am', 'i'])).toBe(false);
+  });
+
+  it('can require the phrase to start the utterance', () => {
+    const words = ['select', 'what', 'should', 'i', 'di', 'next'];
+    expect(matchesWordsFuzzy(['what', 'should', 'i', 'do', 'next'], words)).toBe(true);
+    expect(matchesWordsFuzzy(['what', 'should', 'i', 'do', 'next'], words, true)).toBe(false);
   });
 });
 

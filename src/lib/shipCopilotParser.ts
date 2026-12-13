@@ -36,11 +36,8 @@ import {
   isHesitantSpeechAct,
   REFUSING_REASONS,
 } from './copilotIntentClassifier';
-import {
-  normalizeCopilotInput,
-  normalizeUnicodeDashes,
-  stripPossessives,
-} from './copilotNormalization';
+import { normalizeCopilotInput } from './copilotNormalization';
+import { tokenize } from './copilotTokenize';
 import { parseSpokenNumber, quantityFromTokens } from './copilotSpokenNumbers';
 import { optionsForMention, type ConversationOption } from './copilotConversation';
 import {
@@ -60,8 +57,12 @@ import {
 } from './copilotTargetReply';
 import {
   chooseVerb,
+  correctionNote,
+  correctionOf,
+  entityTokens,
+  scanVerbs,
   selectedKindOf,
-  verbHits,
+  verbAmbiguityReply,
   type VerbHit,
   type VerbKind,
 } from './copilotVerbSelection';
@@ -71,9 +72,7 @@ import {
   DIRECTION_WORDS,
   FILE_FLAGS,
   FILE_SAVE_WORDS,
-  FILLER_PHRASES,
   MAX_TRADE_QUANTITY,
-  NOISE_TOKENS,
   PROBE_TIERS,
   PROBE_WORDS,
   WAIT_UNIT_SECONDS,
@@ -84,26 +83,6 @@ export type { ParsedCopilotProposal };
 const SENTENCE_SPLIT = /[.!?;\n]+/;
 
 const FILE_SAVE_REFUSAL = 'I can only save the chat log as a file. Say "save" to download it.';
-
-// ── Tokenizing ───────────────────────────────────────────────────────────────
-
-function stripPhrases(text: string): string {
-  return FILLER_PHRASES.reduce(
-    (current, phrase) => current.split(` ${phrase} `).join(' '),
-    ` ${text} `
-  );
-}
-
-/** Lower-case word tokens with filler, greetings and articles removed (hyphens are kept). */
-function tokenize(clause: string): string[] {
-  const text = stripPossessives(normalizeUnicodeDashes(clause).toLowerCase()).replace(
-    /[“”"'`,:()]/g,
-    ' '
-  );
-  return stripPhrases(text)
-    .split(/\s+/)
-    .filter((token) => token.length > 0 && token !== '-' && !NOISE_TOKENS.has(token));
-}
 
 // ── Argument resolution ──────────────────────────────────────────────────────
 
@@ -272,7 +251,8 @@ function failureOptions(clause: string, failure: Failure): readonly Conversation
 function proposalFromResolution(
   clause: string,
   resolved: Resolved,
-  state: GameState
+  state: GameState,
+  verbCorrection?: ParsedCopilotProposal['verbCorrection']
 ): ParsedCopilotProposal {
   if ('error' in resolved) {
     return {
@@ -291,7 +271,8 @@ function proposalFromResolution(
     clause,
     summary: plan.summary,
     rejection: plan.blocked,
-    note: resolved.note,
+    note: correctionNote(verbCorrection, resolved.note),
+    ...(verbCorrection ? { verbCorrection } : {}),
     entities: extractCopilotEntities(clause, state).entities,
     options: [],
   };
@@ -305,7 +286,7 @@ function buildProposal(
 ): ParsedCopilotProposal {
   const args = tokens.slice(verb.index + verb.length);
   const resolved = resolveCommand(verb.kind, args, tokens, state, verb.preferBody);
-  return proposalFromResolution(clause, resolved, state);
+  return proposalFromResolution(clause, resolved, state, correctionOf(verb));
 }
 
 /** An onboarding question: read-only, so its plan is shown now and needs no confirmation. */
@@ -348,13 +329,16 @@ function parseClause(
   const contract = contractProposalFor(clause, state, order);
   if (contract) return contract;
   const tokens = tokenize(clause);
-  const hits = verbHits(tokens);
-  if (hits.length === 0) return null;
   const normalized = normalizeCopilotInput(clause);
   const extracted = extractCopilotEntities(normalized.normalized, state);
+  const scan = scanVerbs(tokens, entityTokens(extracted));
+  if (scan.hits.length === 0 && scan.ambiguity === null) return null;
   const classification = classifyCopilotIntent(normalized, extracted, state);
   if (REFUSING_REASONS.has(classification.reason)) {
     return refusalProposal(clause.trim(), classification.clarification ?? '', state);
+  }
+  if (scan.ambiguity !== null) {
+    return refusalProposal(clause.trim(), verbAmbiguityReply(scan.ambiguity), state);
   }
   // A help ask names its topic after the verb ("help mining"); a negation on it is refused.
   const help = helpCommandForTokens(tokens);
@@ -366,7 +350,7 @@ function parseClause(
     return proposalFromResolution(clause.trim(), { command: help, note: null }, state);
   }
   const verb = chooseVerb(
-    hits,
+    [...scan.hits],
     selectedKindOf(classification),
     isHesitantSpeechAct(normalized.speechAct)
   );

@@ -24,6 +24,7 @@ import {
   type SemanticIntentId,
 } from './copilotIntentCatalog';
 import type { EntityExtractionResult, EntityType, TargetChoice } from './copilotEntityExtractor';
+import { matchesWordsFuzzy } from './copilotMatch';
 
 export interface IntentCandidate {
   readonly intentId: SemanticIntentId;
@@ -54,12 +55,19 @@ export interface IntentClassification {
 const SCORE = {
   examplePattern: 20,
   knownAlias: 25,
+  /** A typo-tolerant phrase match scores below the exact phrase it stands in for. */
+  fuzzyPhrase: 15,
   resolvedRequiredEntity: 20,
   compatiblePhase: 15,
 } as const;
 
 /** Signals that come from the words themselves. */
-const LEXICAL_REASONS: ReadonlySet<string> = new Set(['example_pattern', 'known_alias']);
+const LEXICAL_REASONS: ReadonlySet<string> = new Set([
+  'example_pattern',
+  'known_alias',
+  'example_pattern_fuzzy',
+  'known_alias_fuzzy',
+]);
 
 /** A candidate needs at least this score before it may be selected. */
 const MIN_SCORE = 40;
@@ -117,6 +125,17 @@ function matchesPhrase(phrase: readonly string[], words: readonly string[]): boo
   return phrase.length > 0 && isSubsequence(phrase, words);
 }
 
+/** Exact phrase first; the bounded-typo reading (`matchesWordsFuzzy`) only when exact fails. */
+function matchesPhraseFuzzy(phrase: readonly string[], words: readonly string[]): boolean {
+  return !matchesPhrase(phrase, words) && matchesWordsFuzzy(phrase, words);
+}
+
+/** Whether an example names the utterance, exactly or through a bounded typo correction. */
+function exampleMatches(example: string, words: readonly string[]): boolean {
+  const pattern = examplePatternWords(example);
+  return matchesPhrase(pattern, words) || matchesWordsFuzzy(pattern, words);
+}
+
 function examplePatternWords(example: string): readonly string[] {
   return wordsOf(example.replace(SLOT, ''));
 }
@@ -150,9 +169,15 @@ function signalsFor(
   const signals: Signal[] = [];
   if (intent.examples.some((example) => matchesPhrase(examplePatternWords(example), words))) {
     signals.push({ reason: 'example_pattern', points: SCORE.examplePattern });
+  } else if (
+    intent.examples.some((example) => matchesPhraseFuzzy(examplePatternWords(example), words))
+  ) {
+    signals.push({ reason: 'example_pattern_fuzzy', points: SCORE.fuzzyPhrase });
   }
   if (intent.aliases.some((alias) => matchesPhrase(wordsOf(alias), words))) {
     signals.push({ reason: 'known_alias', points: SCORE.knownAlias });
+  } else if (intent.aliases.some((alias) => matchesPhraseFuzzy(wordsOf(alias), words))) {
+    signals.push({ reason: 'known_alias_fuzzy', points: SCORE.fuzzyPhrase });
   }
   if ((intent.requiredSlots ?? []).length > 0 && requiredEntitiesPresent(intent, extracted)) {
     signals.push({ reason: 'resolved_required_entity', points: SCORE.resolvedRequiredEntity });
@@ -173,9 +198,7 @@ function candidateFor(
   return {
     intentId: intent.id,
     score: signals.reduce((total, signal) => total + signal.points, 0),
-    matchedExamples: intent.examples.filter((example) =>
-      matchesPhrase(examplePatternWords(example), words)
-    ),
+    matchedExamples: intent.examples.filter((example) => exampleMatches(example, words)),
     reasons: signals.map((signal) => signal.reason),
   };
 }
