@@ -10,6 +10,8 @@ import type { PeriodicElement } from '@/lib/elements';
 import { MINIGAME_UIS, describeLostLanding } from '@/minigames/ui.index';
 import { ambushStakes, lossTeaching } from '@/app/pirateView';
 import { MINIGAME_LOG_SINKS } from '@/game/minigameLogs';
+import { minigameResultView } from '@/app/minigameResultView';
+import { MinigameResultDock } from '@/components/game/MinigameResultDock';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen } from '@/components/screens/VictoryScreen';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
@@ -51,8 +53,21 @@ export function renderMinigame(
   );
 }
 
-/** The dock under the game on the MINIGAME screen: the d100 alternative. */
+/**
+ * The dock under the game on the MINIGAME screen: while a result is held, the
+ * acknowledgement dock (the engine applies the result on Continue); otherwise
+ * the game's own dock with the d100 alternative.
+ */
 export function renderMinigameDock(state: GameState, dispatch: GameDispatch) {
+  const { pendingResult } = state.minigames;
+  if (pendingResult) {
+    return (
+      <MinigameResultDock
+        view={minigameResultView(pendingResult)}
+        onContinue={() => dispatch({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' })}
+      />
+    );
+  }
   const { active } = state.minigames;
   const ui = active ? lookup(MINIGAME_UIS, active.kind) : undefined;
   if (!ui) return undefined;

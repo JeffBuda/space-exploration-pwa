@@ -38,6 +38,7 @@ const APP_MATCH = [
   'tests/e2e/lander-layout.spec.ts',
   'tests/e2e/probes.spec.ts',
   'tests/e2e/developer-practice-launch.spec.ts',
+  'tests/e2e/developer-demo-journey.spec.ts',
   'tests/e2e/market.spec.ts',
   'tests/e2e/lane-intel.spec.ts',
   'tests/e2e/map-layout.spec.ts',

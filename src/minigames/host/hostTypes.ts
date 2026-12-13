@@ -93,4 +93,6 @@ export interface MinigameDockProps {
 export interface MinigameUi {
   readonly Container: ComponentType<MinigameContainerProps>;
   readonly Dock: ComponentType<MinigameDockProps>;
+  /** Warms the game's chunk so the first open is prompt; absent on test doubles. */
+  readonly preload?: () => Promise<void>;
 }

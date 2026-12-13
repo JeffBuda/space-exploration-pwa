@@ -3,9 +3,10 @@ import { collapseDrawer, openComms } from './drawer';
 
 /**
  * Whether the persisted run holds a finished minigame result awaiting acknowledgement.
- * The engine parks the verdict in `minigames.pendingResult` instead of applying it, and
- * until the results UI lands the player's acknowledgement is the StarBot command below —
- * so a spec that finishes a run reads the held flag from IndexedDB, then says the words.
+ * The engine parks the verdict in `minigames.pendingResult` instead of applying it; the
+ * player acknowledges it with the result dock's Continue button, and a spec that finishes
+ * a run reads the held flag from IndexedDB, then taps Continue (the StarBot words remain
+ * a fallback path).
  */
 export async function pendingResultHeld(page: Page): Promise<boolean> {
   return page
@@ -35,12 +36,21 @@ export async function pendingResultHeld(page: Page): Promise<boolean> {
 }
 
 /**
- * Wait for the active minigame to finish (its result held), acknowledge it through the
- * StarBot chat — the player's own words, the only acknowledgement path until the Results
- * screen exists — and collapse the drawer back over the destination screen.
+ * Wait for the active minigame to finish (its result held), acknowledge it with the
+ * result dock's Continue button — the player's own tap — and collapse the drawer
+ * back over the destination screen. Falls back to the StarBot words if the dock
+ * button never appears.
  */
 export async function acknowledgeHeldResult(page: Page, timeoutMs = 10_000): Promise<void> {
   await expect.poll(() => pendingResultHeld(page), { timeout: timeoutMs }).toBe(true);
+  const continueButton = page.getByRole('button', { name: /^Continue from / });
+  try {
+    await continueButton.click({ timeout: 3_000 });
+    await expect.poll(() => pendingResultHeld(page), { timeout: timeoutMs }).toBe(false);
+    return;
+  } catch {
+    // No dock button (older build): fall through to the StarBot acknowledgement.
+  }
   await openComms(page, 'StarBot');
   const input = page.getByRole('textbox', { name: 'Message to StarBot' });
   await input.fill('acknowledge result');
