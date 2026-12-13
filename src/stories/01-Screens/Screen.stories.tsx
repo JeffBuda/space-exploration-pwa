@@ -258,11 +258,9 @@ function DemoShell({
     reset,
   };
 
-  const showStatusBar = phase !== 'INSTALL_GATE';
-
   return (
     <Screen
-      showStatusBar={showStatusBar}
+      chrome={phase === 'INSTALL_GATE' ? 'hud-hidden' : 'full'}
       hudTitle={resolveDemoHudTitle(phase)}
       systemName="Sol"
       credits={credits}
@@ -693,5 +691,65 @@ export const CodexVictory: Story = {
         />
       )}
     </DemoShell>
+  ),
+};
+
+// ── Chrome variants ────────────────────────────────────────────────────
+
+/** A fullscreen play surface: the only content a chromeless screen shows. */
+function PlaySurface() {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-2 bg-card p-6 text-center text-card-foreground">
+      <h1 className="text-title font-bold">Fullscreen play surface</h1>
+      <p className="text-muted-foreground">
+        Under chrome="none" the child alone fills the viewport — no HUD, menu row, help bar, action
+        dock, drawer or desktop deck is mounted around it.
+      </p>
+    </div>
+  );
+}
+
+export const FullChrome: Story = {
+  name: '13 Full Chrome',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The default chrome="full" shell: Top HUD, help strip, action dock and bottom drawer around the same content the chromeless story shows bare. Compare the two to see exactly what fullscreen play drops.',
+      },
+    },
+  },
+  render: () => (
+    <DemoShell
+      phase="STAR_SYSTEM_HUB"
+      actionDock={() => <MissionBriefActionDock onBegin={() => {}} />}
+    >
+      {() => <PlaySurface />}
+    </DemoShell>
+  ),
+};
+
+export const ChromelessPlay: Story = {
+  name: '14 Chromeless Play',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'chrome="none": the chromeless variant for fullscreen minigame play. nextStrip and actionDock are passed deliberately to show they are suppressed — the child fills the whole viewport on phone and on the ≥1280px desktop deck alike, with no way out but the minigame itself.',
+      },
+    },
+  },
+  render: () => (
+    <Screen
+      chrome="none"
+      hudTitle="Signal Jammer"
+      systemName="Sol"
+      credits={100}
+      energy={100}
+      nextStrip={{ title: 'Tap Go', detail: 'to continue' }}
+      actionDock={<MissionBriefActionDock onBegin={() => {}} />}
+    >
+      <PlaySurface />
+    </Screen>
   ),
 };

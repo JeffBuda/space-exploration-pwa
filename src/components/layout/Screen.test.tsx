@@ -46,6 +46,82 @@ describe('Screen shell', () => {
     expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
   });
 
+  it('keeps the drawer and slim menu under the deprecated showStatusBar={false} (hud-hidden)', () => {
+    render(
+      <Screen showStatusBar={false}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
+    expect(screen.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'hud-hidden');
+    // Hud-hidden is not chromeless: the ⋯ menu row and the drawer stay reachable.
+    expect(screen.getByRole('button', { name: 'More options' })).toBeInTheDocument();
+    expect(screen.getByTestId('bottom-drawer')).toBeInTheDocument();
+    expect(screen.getByTestId('drawer-dock-spacer')).toBeInTheDocument();
+  });
+
+  it('resolves one chrome variant: an explicit chrome wins over showStatusBar', () => {
+    const { rerender } = render(
+      <Screen chrome="full" showStatusBar={false}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('top-hud-bar')).toBeInTheDocument();
+    rerender(
+      <Screen chrome="none" showStatusBar>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument();
+  });
+
+  it('renders chromeless under chrome="none": no HUD, menu, help, dock, spacer or drawer', () => {
+    render(
+      <Screen
+        chrome="none"
+        drawerState="fullscreen"
+        nextStrip={{ title: 'Tap Go', detail: 'to continue' }}
+        actionDock={<ActionButton>Go</ActionButton>}
+      >
+        <p>content</p>
+      </Screen>
+    );
+    const shell = screen.getByTestId('app-shell');
+    expect(shell).toHaveAttribute('data-screen-chrome', 'none');
+    expect(shell).toHaveClass('h-dvh');
+    expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('help-bar')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('drawer-dock-spacer')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('bottom-drawer')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Go' })).not.toBeInTheDocument();
+    // The child alone fills the stage and is never inert: no drawer covers it.
+    const main = screen.getByTestId('screen-main');
+    expect(main).toContainElement(screen.getByText('content'));
+    expect(main).not.toHaveAttribute('inert');
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+  });
+
+  it('restores the full chrome when chrome switches back from none to full', () => {
+    const { rerender } = render(
+      <Screen chrome="none" actionDock={<ActionButton>Go</ActionButton>}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.queryByTestId('bottom-drawer')).not.toBeInTheDocument();
+    rerender(
+      <Screen actionDock={<ActionButton>Go</ActionButton>}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('top-hud-bar')).toBeInTheDocument();
+    expect(screen.getByTestId('bottom-drawer')).toBeInTheDocument();
+    expect(screen.getByTestId('screen-action-dock')).toBeInTheDocument();
+  });
+
   it('renders the action dock in the stage above the reserved tab-bar spacer, only when provided', () => {
     const { rerender } = render(
       <Screen actionDock={<ActionButton>Go</ActionButton>}>
@@ -180,6 +256,36 @@ describe('Screen desktop deck (>=1280px)', () => {
     expect(screen.getByTestId('docked-console')).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Nav' })).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Cargo' })).toBeInTheDocument();
+  });
+
+  it('renders chromeless without the deck at >=1280px: no map pane, console or HUD', () => {
+    stubWide(true);
+    render(
+      <Screen
+        chrome="none"
+        nextStrip={{ title: 'Tap Go', detail: 'to continue' }}
+        actionDock={<ActionButton>Go</ActionButton>}
+      >
+        <p>content</p>
+      </Screen>
+    );
+    const shell = screen.getByTestId('app-shell');
+    expect(shell).toHaveAttribute('data-screen-chrome', 'none');
+    expect(shell).toHaveClass('h-dvh');
+    // The deck is not mounted, so its density scope must not be applied either.
+    expect(shell).not.toHaveAttribute('data-desktop-density');
+    expect(screen.queryByTestId('desktop-deck')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('deck-map-pane')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('deck-command-pane')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('docked-console')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('bottom-drawer')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Cargo' })).not.toBeInTheDocument();
+    const main = screen.getByTestId('screen-main');
+    expect(main).toContainElement(screen.getByText('content'));
+    expect(main).not.toHaveAttribute('inert');
   });
 
   it('switches console tabs and reports them to the shell', async () => {
