@@ -9,15 +9,17 @@
  *   suggested ("Try saying: …"), otherwise ask "What should I do next?".
  * - The host (this file's `runChatOnlyGame`) owns the state, applies the actions a
  *   confirmed chat step returns — exactly what `useCopilotSession` dispatches in the app —
- *   and is the only side allowed to inspect the terminal `END_GAME` assertion.
+ *   and is the only side allowed to inspect the terminal outcome assertion.
  * - The solver is reachable only through the public chat-facing advice path
  *   (`COPILOT_ADVISOR`), as PR 10 intended. Contracts are out of scope: StarBot has no
  *   contract commands and this player never asks for one.
  *
- * Status: PASSING. All ten seeds reach `END_GAME` through chat alone; the former
- * `test.fails` marker was removed when the CBS-1…CBS-4 gaps (phase plumbing, bounded
- * waits, minigame assist, local inspection) were closed. The gap inventory that got
- * the game here is kept in `docs/starbot/chat-only-win-gaps-handoff.md`.
+ * Status: EXPECTED FAIL. Judging by outcome instead of phase exposed that all ten seeds
+ * actually end in `BANKRUPTCY`: the advisor pursues discovery only and never sells cargo, so
+ * hourly maintenance outruns the run's starting headroom before the codex completes. The two
+ * victory games below are `test.fails` until the advisor gains a finance-aware earning path;
+ * remove the markers when they pass. The gap inventory that got chat this far is kept in
+ * `docs/starbot/chat-only-win-gaps-handoff.md`.
  */
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
@@ -88,11 +90,13 @@ export type ChatFailureCategory =
   | 'INVALID_ACTION'
   | 'ADVISOR_LIMITATION'
   | 'LOOP'
-  | 'BUDGET_EXHAUSTED';
+  | 'BUDGET_EXHAUSTED'
+  | 'BANKRUPT';
 
 export interface ChatOnlyOutcome {
   readonly seed: string;
   readonly won: boolean;
+  readonly outcome: 'CODEX_VICTORY' | 'BANKRUPTCY' | null;
   readonly turns: number;
   readonly category: ChatFailureCategory | null;
   readonly lastCopilotText: string;
@@ -127,13 +131,31 @@ function extendView(view: ChatViewMessage[], session: CopilotSession): readonly 
   return view;
 }
 
+/**
+ * The bankrupt-the-ship strategy, also chat-text only: read the finance commands,
+ * then alternate long waits with a finance read (so identical wait replies never
+ * trip the loop detector) until the maintenance bills end the run.
+ */
+export function decideBankruptUtterance(view: readonly ChatViewMessage[]): string {
+  const asked = view.filter((m) => m.role === 'user').length;
+  if (asked === 0) return 'finances';
+  if (asked === 1) return 'expenses';
+  if (asked === 2) return 'income';
+  return asked % 2 === 1 ? 'wait 60 minutes' : 'finances';
+}
+
 /** One fresh run, played only through `submitCopilotInput` + confirmed-step dispatch. */
 export function runChatOnlyGame(
   seed: string,
-  options?: { readonly maxTurns?: number }
+  options?: {
+    readonly maxTurns?: number;
+    readonly initialState?: GameState;
+    readonly strategy?: (view: readonly ChatViewMessage[]) => string;
+  }
 ): ChatOnlyOutcome {
   const maxTurns = options?.maxTurns ?? MAX_CHAT_TURNS;
-  let state = createInitialGameState(seed);
+  const strategy = options?.strategy ?? decideUtterance;
+  let state = options?.initialState ?? createInitialGameState(seed);
   let session = EMPTY_COPILOT_SESSION;
   let turns = 0;
   let repeats = 0;
@@ -142,11 +164,14 @@ export function runChatOnlyGame(
 
   const finish = (stop: 'loop' | 'budget'): ChatOnlyOutcome => {
     const last = lastCopilotText(extendView(view, session)) ?? '';
+    const outcome = state.endGameOutcome?.outcome ?? null;
+    const won = outcome === 'CODEX_VICTORY';
     return {
       seed,
-      won: state.gamePhase === 'END_GAME',
+      won,
+      outcome,
       turns,
-      category: state.gamePhase === 'END_GAME' ? null : classifyFailure(last, stop),
+      category: outcome === 'BANKRUPTCY' ? 'BANKRUPT' : won ? null : classifyFailure(last, stop),
       lastCopilotText: last,
       finalPhase: state.gamePhase,
       transcript: formatCopilotTranscript(session, { seed, exportedAtMs: 0 }),
@@ -155,7 +180,7 @@ export function runChatOnlyGame(
 
   while (state.gamePhase !== 'END_GAME') {
     if (turns >= maxTurns) return finish('budget');
-    const utterance = decideUtterance(extendView(view, session));
+    const utterance = strategy(extendView(view, session));
     const step = submitCopilotInput(
       session,
       utterance,
@@ -179,11 +204,24 @@ export function runChatOnlyGame(
 export function formatChatLoss(outcome: ChatOnlyOutcome): string {
   return [
     `CHAT-ONLY LOSS seed=${outcome.seed} category=${outcome.category ?? 'NONE'} ` +
-      `phase=${outcome.finalPhase} turns=${outcome.turns}`,
+      `outcome=${outcome.outcome ?? 'NONE'} phase=${outcome.finalPhase} turns=${outcome.turns}`,
     `last StarBot response: ${outcome.lastCopilotText.split('\n')[0] ?? ''}`,
     '--- transcript ---',
     outcome.transcript,
   ].join('\n');
+}
+
+/** A mining run one hourly bill from bankruptcy — the host seeds it, chat plays it. */
+function bankruptReadyState(): GameState {
+  const fresh = createInitialGameState('53');
+  const body = fresh.universeBodies.sol?.[0];
+  return {
+    ...fresh,
+    gamePhase: 'LANDED_MINING',
+    credits: -99,
+    selectedBodyId: body?.id ?? null,
+    miningElement: 'Fe',
+  };
 }
 
 describe('chat-only strategy agent (text in, utterance out)', () => {
@@ -212,11 +250,42 @@ describe('chat-only strategy agent (text in, utterance out)', () => {
     expect(classifyFailure('anything', 'budget')).toBe('BUDGET_EXHAUSTED');
   });
 
-  it('runs deterministically to victory, transcript retained', { timeout: 300_000 }, () => {
+  it('the bankrupt strategy reads finances first, then alternates waits and finance reads', () => {
+    const user = (count: number): ChatViewMessage[] =>
+      Array.from({ length: count }, () => ({ role: 'user' as const, text: 'x' }));
+    expect(decideBankruptUtterance([])).toBe('finances');
+    expect(decideBankruptUtterance(user(1))).toBe('expenses');
+    expect(decideBankruptUtterance(user(2))).toBe('income');
+    expect(decideBankruptUtterance(user(3))).toBe('wait 60 minutes');
+    expect(decideBankruptUtterance(user(4))).toBe('finances');
+    expect(decideBankruptUtterance(user(5))).toBe('wait 60 minutes');
+  });
+
+  it('a chat-only player idling into bankruptcy is a loss, not a win', { timeout: 60_000 }, () => {
+    const outcome = runChatOnlyGame('53', {
+      initialState: bankruptReadyState(),
+      strategy: decideBankruptUtterance,
+    });
+    expect(outcome.finalPhase).toBe('END_GAME');
+    expect(outcome.outcome).toBe('BANKRUPTCY');
+    expect(outcome.won).toBe(false);
+    expect(outcome.category).toBe('BANKRUPT');
+    // The finance commands really ran through chat along the way.
+    expect(outcome.transcript).toContain('Runway:');
+    expect(outcome.transcript).toContain('Recent expenses:');
+    expect(outcome.transcript).toContain('Recent income:');
+    expect(outcome.transcript).toContain('wait 60 minutes');
+    expect(formatChatLoss(outcome)).toContain('category=BANKRUPT');
+    expect(formatChatLoss(outcome)).toContain('outcome=BANKRUPTCY');
+  });
+
+  // Expected fail: seed 53 currently ends BANKRUPT, not CODEX_VICTORY (see header).
+  it.fails('runs deterministically to victory, transcript retained', { timeout: 300_000 }, () => {
     const first = runChatOnlyGame('53');
     const second = runChatOnlyGame('53');
     expect(second.transcript).toBe(first.transcript);
     expect(first.won).toBe(true);
+    expect(first.outcome).toBe('CODEX_VICTORY');
     expect(first.turns).toBeLessThan(MAX_CHAT_TURNS);
     expect(first.category).toBeNull();
     expect(formatChatLoss(first)).toContain('CHAT-ONLY LOSS seed=53');
@@ -225,10 +294,12 @@ describe('chat-only strategy agent (text in, utterance out)', () => {
 });
 
 // The release gate: ten fresh seeds, every action a confirmed chat step, ending in
-// END_GAME. The wall-clock allowance is generous because ten full games of
+// a CODEX_VICTORY outcome. The wall-clock allowance is generous because ten full games of
 // chat turns are slow; the 20,000-turn budget above is the real constraint.
+// Expected fail: all ten seeds currently end BANKRUPT (see header) — the gate goes green
+// only when the advisor learns to earn credits, not just chase elements.
 describe('PR 13 — a complete game won through chat alone', { timeout: 900_000 }, () => {
-  it('wins all ten seeds using only StarBot chat', () => {
+  it.fails('wins all ten seeds using only StarBot chat', () => {
     const outcomes = SEEDS.map((seed) => runChatOnlyGame(seed));
     for (const outcome of outcomes) {
       if (outcome.won) {
