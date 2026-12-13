@@ -9,7 +9,7 @@ export interface ContractCardView {
   readonly crPerEnergy: number | null;
   readonly feasibility: Feasibility;
   readonly status: StatusChip;
-  /** True when the destination is already a stop on the plotted route. */
+  /** True when the destination is a stop on the plotted route, the saved course, or the leg in flight. */
   readonly onTheWay: boolean;
 }
 
@@ -56,4 +56,16 @@ export function sortContractCards(
   key: ContractSortKey
 ): readonly ContractCardView[] {
   return [...cards].sort(COMPARATORS[key]);
+}
+
+/**
+ * The cards a sort key leaves visible. `on_the_way` is a filter as well as a sort:
+ * only contracts whose destination is on the plotted route or saved course stay,
+ * so picking ★ On the way answers "what can I deliver on this trip?".
+ */
+export function filterContractCards(
+  cards: readonly ContractCardView[],
+  key: ContractSortKey
+): readonly ContractCardView[] {
+  return key === 'on_the_way' ? cards.filter((card) => card.onTheWay) : cards;
 }

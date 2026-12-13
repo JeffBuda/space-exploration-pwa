@@ -10,6 +10,8 @@ import { createInitialGameState, type GameState } from '@/engine/gameStateMachin
 import type { ActiveContract, ExpiredContractNotice } from '@/engine/gameStateMachine.types';
 import { generatePortContractCatalog, getAvailableContractsForPort } from '@/engine/contractEngine';
 import { buildJobBoard } from '@/app/contractBoardView';
+import { SAVED_COURSE_SLOT_ID } from '@/engine/constants';
+import type { ContractSortKey } from '@/lib/contractSort';
 import { buildDeliveryItems, formatExpiredContractMessage } from '@/lib/contractView';
 
 const SEED = 'sol-prime-001';
@@ -34,9 +36,11 @@ interface BoardProps {
   /** Where the ship is for the active tray (defaults to the board's own state). */
   shipAt?: GameState;
   expired?: ExpiredContractNotice;
+  /** Pill selected on first render, so a story can land on the filtered board. */
+  initialSort?: ContractSortKey;
 }
 
-function Board({ state, shipAt, expired }: BoardProps) {
+function Board({ state, shipAt, expired, initialSort }: BoardProps) {
   const [credits] = useState(state.credits);
   const listings = getAvailableContractsForPort(asBoard(state), 'sol');
   const { cards } = buildJobBoard(asBoard(state), listings);
@@ -67,6 +71,7 @@ function Board({ state, shipAt, expired }: BoardProps) {
         nameOf={nameOf}
         onAccept={() => {}}
         onComplete={() => {}}
+        initialSort={initialSort}
       />
     </Screen>
   );
@@ -132,6 +137,77 @@ export const DecisionCards: Story = {
     },
   },
   args: { state: { ...LATE, credits: 5000 } },
+};
+
+const FILTER_DEST = getAvailableContractsForPort(asBoard(LATE), 'sol')[0].destinationSystemId;
+const OFF_COURSE_STOP = EARLY.universeEdges
+  .map((edge) =>
+    edge.sourceId === 'sol' ? edge.targetId : edge.targetId === 'sol' ? edge.sourceId : ''
+  )
+  .find(
+    (id) =>
+      id !== '' &&
+      EARLY.revealedNodeIds.includes(id) &&
+      !getAvailableContractsForPort(asBoard(LATE), 'sol').some((l) => l.destinationSystemId === id)
+  );
+
+export const OnTheWayFilterPlottedRoute: Story = {
+  name: '★ On the Way Filter (Plotted Route)',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The ★ On the way pill filters (not just sorts): only contracts whose destination is a stop on the plotted route stay, each badged ★ On the way. Best CR/EN and Soonest still show every offer.',
+      },
+    },
+  },
+  render: () => (
+    <Board
+      state={{ ...LATE, credits: 5000, activeRoute: [FILTER_DEST] }}
+      initialSort="on_the_way"
+    />
+  ),
+};
+
+export const OnTheWayFilterSavedCourseOnly: Story = {
+  name: '★ On the Way Filter (Saved Course, Nothing Plotted)',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Same filter with an empty plotted route: the saved course on the star map supplies the stops, so contracts to those systems stay badged and visible.',
+      },
+    },
+  },
+  render: () => (
+    <Board
+      state={{
+        ...LATE,
+        credits: 5000,
+        activeRoute: [],
+        routeSlots: { [SAVED_COURSE_SLOT_ID]: [FILTER_DEST] },
+      }}
+      initialSort="on_the_way"
+    />
+  ),
+};
+
+export const OnTheWayFilterNoMatches: Story = {
+  name: '★ On the Way Filter (No Matches on Course)',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The plotted route stops somewhere no contract goes: the board explains the empty filter instead of silently showing an empty list. Switching to Best CR/EN brings every offer back.',
+      },
+    },
+  },
+  render: () => (
+    <Board
+      state={{ ...LATE, credits: 5000, activeRoute: OFF_COURSE_STOP ? [OFF_COURSE_STOP] : [] }}
+      initialSort="on_the_way"
+    />
+  ),
 };
 
 export const AcceptGated: Story = {

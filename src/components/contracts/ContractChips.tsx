@@ -15,6 +15,15 @@ export function ContractStatusChip({ chip }: { chip: StatusChip }) {
   );
 }
 
+/** Marks a contract whose destination is a stop on the plotted route or saved course. */
+export function OnTheWayBadge() {
+  return (
+    <StatusBadge tone="action" compact className={DENSE_BADGE}>
+      ★ On the way
+    </StatusBadge>
+  );
+}
+
 /** Plain-language facts about a contract: how far, how long, what to carry. */
 export function ContractTags({ tags }: { tags: readonly string[] }) {
   return (

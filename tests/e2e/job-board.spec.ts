@@ -68,6 +68,30 @@ function pickLocalPassenger(): ContractListing {
   return listing;
 }
 
+/** A fully charted Sol board: contracts to several destinations, so a route filter visibly shrinks the list. */
+function chartedSolBoard(): GameState {
+  const all = Object.keys(createInitialGameState(BOARD_SEED).universeNodes);
+  return { ...solSeed(), revealedNodeIds: all, scannedSystemIds: all };
+}
+
+function pickFilterDest(): {
+  destination: string;
+  listing: ContractListing;
+  matches: number;
+  total: number;
+} {
+  const seed = chartedSolBoard();
+  const jobs = getAvailableContractsForPort(seed, 'sol');
+  const counts = new Map<string, number>();
+  for (const job of jobs)
+    counts.set(job.destinationSystemId, (counts.get(job.destinationSystemId) ?? 0) + 1);
+  const partial = [...counts.entries()].find(([, n]) => n >= 1 && n < jobs.length);
+  if (!partial) throw new Error('charted Sol board has no partially-matching destination');
+  const listing = jobs.find((job) => job.destinationSystemId === partial[0]);
+  if (!listing) throw new Error('no listing for filter destination');
+  return { destination: partial[0], listing, matches: partial[1], total: jobs.length };
+}
+
 async function box(page: Page, testId: string) {
   const b = await page.getByTestId(testId).boundingBox();
   if (!b) throw new Error(`${testId} has no bounding box`);
@@ -122,6 +146,47 @@ test.describe('Spaceport Job Board', () => {
     await page.getByRole('radio', { name: 'Soonest' }).click();
     await expect(cards).toHaveCount(count);
     await expect(page.getByRole('radio', { name: 'Soonest' })).toBeChecked();
+  });
+
+  test('★ On the way filters to plotted-route stops, then restores the full board', async ({
+    page,
+  }) => {
+    const { destination, listing, matches, total } = pickFilterDest();
+    const state = { ...chartedSolBoard(), activeRoute: [destination] };
+
+    await seedGameRun(page, { state, lastTimestampMs: Date.now() });
+    await tap(page, page.getByRole('button', { name: /^Job Board/ }));
+    const cards = page.locator('[data-testid^="contract-listing-"]');
+    await expect(cards).toHaveCount(total);
+
+    await page.getByRole('radio', { name: '★ On the way' }).click();
+    await expect(page.getByRole('radio', { name: '★ On the way' })).toBeChecked();
+    await expect(cards).toHaveCount(matches);
+    await expect(page.getByTestId(`contract-listing-${listing.id}`)).toContainText('★ On the way');
+    await expect(
+      page.getByText(`${matches} of ${total} contracts on your plotted route or saved course`)
+    ).toBeVisible();
+
+    await page.getByRole('radio', { name: 'Best CR/EN' }).click();
+    await expect(cards).toHaveCount(total);
+  });
+
+  test('★ On the way also honours the saved course when nothing is plotted', async ({ page }) => {
+    const { destination, listing, matches } = pickFilterDest();
+    const state: GameState = {
+      ...chartedSolBoard(),
+      activeRoute: [],
+      routeSlots: { 'saved-course': [destination] },
+    };
+
+    await seedGameRun(page, { state, lastTimestampMs: Date.now() });
+    await tap(page, page.getByRole('button', { name: /^Job Board/ }));
+    await page.getByRole('radio', { name: '★ On the way' }).click();
+
+    const cards = page.locator('[data-testid^="contract-listing-"]');
+    await expect(cards).toHaveCount(matches);
+    await expect(page.getByTestId(`contract-listing-${listing.id}`)).toBeVisible();
+    await expect(page.getByTestId(`contract-listing-${listing.id}`)).toContainText('★ On the way');
   });
 
   test('expiry alert, action dock and bottom drawer never overlap', async ({ page }) => {
