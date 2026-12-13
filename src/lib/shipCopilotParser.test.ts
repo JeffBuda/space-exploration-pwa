@@ -427,7 +427,7 @@ describe('read-only commands', () => {
     expect(goals).toContain('0 / 13 milestones unlocked.');
     expect(goals).toContain('Next goal:');
     const help = run('help').plan.reply.text;
-    expect(help).toContain('• select <system>');
+    expect(help).toContain('• go to <system>');
     expect(help).toContain('I ask "Proceed?" before bigger orders');
   });
 
@@ -728,8 +728,8 @@ describe('probe inventory and purchases', () => {
     );
   });
 
-  it('teaches the probe commands in help', () => {
-    expect(run('help').plan.reply.text).toContain('buy 2 recon probes');
+  it('teaches the probe commands in the probes help topic', () => {
+    expect(run('help probes').plan.reply.text).toContain('buy recon probes');
   });
 });
 

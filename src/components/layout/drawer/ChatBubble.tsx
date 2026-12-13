@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, type MouseEvent } from 'react';
 import { Map } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge, type StatusTone } from '@/components/elements/StatusBadge';
@@ -63,6 +63,35 @@ function ProposalActions({ onConfirm, onCancel }: { onConfirm: () => void; onCan
   );
 }
 
+/** Swallow `mousedown` so tapping a chip never blurs the chat input (see ChatTab). */
+const keepFocus = (event: MouseEvent) => event.preventDefault();
+
+/** Tappable phrases under a help reply: sending one runs it like typed text. */
+function QuickPrompts({
+  prompts,
+  onQuickPrompt,
+}: {
+  prompts: readonly string[];
+  onQuickPrompt: (text: string) => void;
+}) {
+  return (
+    <div aria-label="Quick prompts" className="mt-2 flex flex-wrap gap-2">
+      {prompts.map((prompt) => (
+        <ActionButton
+          key={prompt}
+          size="sm"
+          variant="outline"
+          className="min-h-[44px] shrink-0"
+          onMouseDown={keepFocus}
+          onClick={() => onQuickPrompt(prompt)}
+        >
+          {prompt}
+        </ActionButton>
+      ))}
+    </div>
+  );
+}
+
 interface ChatBubbleProps {
   message: CopilotMessage;
   /** True while this message's proposal awaits Confirm / Cancel. */
@@ -70,6 +99,8 @@ interface ChatBubbleProps {
   onConfirm: () => void;
   onCancel: () => void;
   onViewOnMap: () => void;
+  /** Sends a quick-prompt chip as if typed. Absent in standalone renders. */
+  onQuickPrompt?: (text: string) => void;
 }
 
 /** One chat bubble: the player's text, or a StarBot reply with its card, buttons and chips. */
@@ -79,6 +110,7 @@ export function ChatBubble({
   onConfirm,
   onCancel,
   onViewOnMap,
+  onQuickPrompt,
 }: ChatBubbleProps) {
   const isUser = message.role === 'user';
   const badge = STATUS_BADGES[message.confirmation];
@@ -94,6 +126,9 @@ export function ChatBubble({
     >
       <Emphasis text={message.text} />
       {message.card ? <TelemetryCard card={message.card} /> : null}
+      {message.quickPrompts !== undefined && onQuickPrompt !== undefined ? (
+        <QuickPrompts prompts={message.quickPrompts} onQuickPrompt={onQuickPrompt} />
+      ) : null}
       {pending ? <ProposalActions onConfirm={onConfirm} onCancel={onCancel} /> : null}
       {message.viewOnMap ? (
         <ActionButton

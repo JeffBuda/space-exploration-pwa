@@ -224,3 +224,17 @@ export const Live: Story = {
   name: 'Live (real engine)',
   render: () => <LiveCoPilot />,
 };
+
+/** Live: `help` answers phase-scoped with tappable chips; one tap drills down. */
+export const HelpQuickPrompts: Story = {
+  name: 'Help quick prompts (live)',
+  render: () => <LiveCoPilot />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('textbox', { name: 'Message to StarBot' });
+    await userEvent.type(input, 'help{Enter}');
+    await expect(canvas.getByRole('button', { name: 'help navigation' })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'help navigation' }));
+    await expect(canvas.getByText(/Navigation:/)).toBeInTheDocument();
+  },
+};

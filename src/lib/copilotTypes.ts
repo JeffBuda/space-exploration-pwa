@@ -11,8 +11,13 @@ export type RouteCommand =
   | { readonly kind: 'save_route' | 'clear_route' | 'undo' | 'route_list' | 'chart' | 'systems' }
   | { readonly kind: 'select' | 'deselect' | 'info'; readonly systemId: string };
 
+/** A `help` drill-down topic. `overview` (the default) shows only what fits the current screen. */
+export type HelpTopic =
+  'overview' | 'navigation' | 'scan-mine' | 'market' | 'probes' | 'contracts' | 'ship' | 'all';
+
 /** Read-only reports plus the transcript export and local-inspection commands. */
 export type InfoCommand =
+  | { readonly kind: 'help'; readonly topic?: HelpTopic; readonly unknownTopic?: string }
   | {
       readonly kind:
         | 'status'
@@ -22,7 +27,6 @@ export type InfoCommand =
         | 'energy'
         | 'codex'
         | 'goals'
-        | 'help'
         | 'export'
         | 'export_file'
         | 'local_bodies'
@@ -236,6 +240,8 @@ export interface CopilotReply {
   readonly card?: CopilotCard;
   /** Attach a `[View on Map]` chip that opens the Nav tab. */
   readonly viewOnMap?: boolean;
+  /** Complete phrases offered as tappable chips under the reply. */
+  readonly quickPrompts?: readonly string[];
 }
 
 /** Side effects that only the chat session (not the engine) can perform. */
@@ -334,6 +340,8 @@ export interface CopilotMessage {
   readonly card?: CopilotCard;
   /** Show a `[View on Map]` chip on this reply. */
   readonly viewOnMap?: boolean;
+  /** Tappable phrases under this reply (the help drill-downs). */
+  readonly quickPrompts?: readonly string[];
 }
 
 /**
