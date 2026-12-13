@@ -80,8 +80,32 @@ describe('Soldiering on the host', () => {
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'MINIGAME_SUBMIT' }));
   });
 
+  it('supplies the shared stage shell its instructions and result summary', () => {
+    const descriptor = SOLDIERING_CIRCUIT_UI.useInstructionsFor({
+      runKey: RUN_KEY,
+      bodyName: '',
+      safety: 'Safe',
+      stakes: '',
+    });
+    expect(descriptor.title).toBe('Soldiering Circuit');
+    expect(descriptor.body.join(' ')).toMatch(/from SRC to SINK/);
+    expect(descriptor.body.join(' ')).toMatch(/FAULT_GND/);
+    expect(
+      SOLDIERING_CIRCUIT_UI.summarizeHeld({
+        result: { kind: 'SOLDIERING_CIRCUIT', context: '', won: true, finalMode: 'LOCKED' },
+        outcome: { finalState: { gateThrows: CONFIG.initialThrows } },
+      })
+    ).toHaveLength(1);
+    expect(
+      SOLDIERING_CIRCUIT_UI.summarizeHeld({
+        result: { kind: 'SOLDIERING_CIRCUIT', context: '', won: true, finalMode: 'ASSIST' },
+        outcome: { assisted: true },
+      })
+    ).toEqual([]);
+  });
+
   it('offers the d100 skip in its dock', () => {
     render(<SOLDIERING_CIRCUIT_UI.Dock onAcceptD100Roll={vi.fn()} onAbort={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /Roll d100 instead/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Flip a Quark/ })).toBeInTheDocument();
   });
 });

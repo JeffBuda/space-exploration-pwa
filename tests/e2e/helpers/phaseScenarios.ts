@@ -208,9 +208,8 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
       minigames: JAMMER_RUN,
       activeHop: hopN1toN2,
     },
-    // The un-migrated Jammer plays chromeless (T5 adapter): no chrome, no dock.
-    dock: false,
-    chrome: 'none',
+    // The Jammer opens on Instructions (full chrome, CTA dock); Play goes chromeless.
+    dock: true,
   },
   {
     name: 'PIRATE_LOSS',

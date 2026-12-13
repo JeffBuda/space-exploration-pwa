@@ -81,7 +81,7 @@ export function lazyMinigameUi(load: () => Promise<MinigameUi>): MinigameUi {
       return cached?.rollText ?? '';
     },
     useInstructionsFor,
-    summarizeHeld: (held) => cached?.summarizeHeld(held) ?? [],
+    summarizeHeld: (held, stakes) => cached?.summarizeHeld(held, stakes) ?? [],
     preload: () => ensure().then(noopResolve, noopResolve),
   };
 }

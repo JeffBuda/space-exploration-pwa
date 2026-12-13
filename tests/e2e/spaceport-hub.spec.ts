@@ -45,8 +45,9 @@ test('the Cargo Snag tile launches the game with a real tap and settling returns
   // BT-3: the tile's label is opted into the critical-content geometry audit.
   await expect(tile).toHaveAttribute('data-ux-critical', 'true');
   await tile.click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Hidden bay 01', exact: true })).toBeVisible();
-  // Un-migrated (T5 adapter): no flip in play; let the window close, then OK the result.
+  // No flip in play; let the window close, then OK the held result.
   await acknowledgeHeldResult(page, 60_000);
   await expect(page.getByRole('heading', { name: /Spaceport$/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Play Cargo Snag/ })).toBeVisible();

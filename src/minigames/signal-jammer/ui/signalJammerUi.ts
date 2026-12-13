@@ -5,16 +5,27 @@ import { jammerConfigFor } from '../config';
 import { SIGNAL_JAMMER_SIM } from '../sim';
 import type { JammerConfig, JammerInput, JammerSimState } from '../types';
 import { JammerHostView } from './JammerHostView';
+import { jammerSummaryLines } from './jammerView';
 import { useJammerControls, type JammerControls } from './useJammerControls';
 
 const VIEW: MinigameView<JammerConfig, JammerSimState, JammerInput, JammerControls> = {
   sim: SIGNAL_JAMMER_SIM,
+  instructions: (config, ctx) => ({
+    title: 'Pirate Interception!',
+    ...(ctx.stakes !== '' ? { stakes: ctx.stakes } : {}),
+    body: [
+      `Pirates have grabbed you mid-hop. Match the red carrier's frequency and amplitude within ±${String(config.tolerancePercent)}% inside ${String(SIGNAL_JAMMER.DURATION_SECONDS)} seconds to jam them and break away.`,
+    ],
+    controls: 'Move each slider until both axes lock. The countdown runs either way.',
+  }),
+  summarizeResult: (result, finalState, config, stakes) =>
+    jammerSummaryLines(result, finalState, config, stakes),
   configFor: (key, params) => jammerConfigFor(key, params),
   useControls: useJammerControls,
   View: JammerHostView,
 };
 
-/** The Signal Jammer on the host: the sliders and scope, and the d100 skip in the dock. */
+/** The Signal Jammer on the host: the scope and sliders; Play and Flip a Quark live in the stage shell. */
 export const SIGNAL_JAMMER_UI = createMinigameUi(VIEW, {
-  roll: `Roll d100 instead (${SIGNAL_JAMMER.D100_SUCCESS_THRESHOLD}+ evades)`,
+  roll: `Flip a Quark (${SIGNAL_JAMMER.D100_SUCCESS_THRESHOLD}+ evades)`,
 });

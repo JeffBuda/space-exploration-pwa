@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { cargoSnagConfigFor } from '../config';
 import { CARGO_SNAG_SIM } from '../sim';
 import type { CargoSnagConfig, CargoSnagSimState } from '../types';
-import { bayView, chainSummary, secondsLeft } from './cargoSnagView';
+import {
+  bayView,
+  cargoSnagSummaryLines,
+  chainSummary,
+  lockedElementNames,
+  secondsLeft,
+} from './cargoSnagView';
 
 const config: CargoSnagConfig = cargoSnagConfigFor('view-check');
 const bayOf = (kind: 'ELEMENT' | 'SURGE'): number =>
@@ -67,6 +73,16 @@ describe('Cargo Snag status', () => {
     expect(chainSummary(config, { ...start, chain: [elementBay] })?.label).toBe(
       `${element.symbol} · 1 of 3 · ${rarityWord}`
     );
+  });
+
+  it('names the locked elements of a held final state, and nothing without one', () => {
+    expect(lockedElementNames({ locked: [0, 99] }, config)).toEqual([config.elements[0]?.name]);
+    expect(lockedElementNames({ locked: 'x' }, config)).toBeUndefined();
+    expect(lockedElementNames({ locked: [1.5] }, config)).toBeUndefined();
+    expect(lockedElementNames(null, config)).toBeUndefined();
+    expect(lockedElementNames({}, config)).toBeUndefined();
+    expect(cargoSnagSummaryLines(undefined, config)).toEqual([]);
+    expect(cargoSnagSummaryLines({ locked: [] }, config)).toEqual(['Elements locked: none.']);
   });
 
   it('rounds the time left up to whole seconds and never goes below zero', () => {

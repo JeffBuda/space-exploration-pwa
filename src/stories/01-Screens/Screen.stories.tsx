@@ -28,7 +28,7 @@ import { buildJobBoard } from '@/app/contractBoardView';
 import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
 import { OrbitingScreen, OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { MiningScreen, MiningActionDock } from '@/components/screens/MiningScreen';
-import { PirateScreen } from '@/minigames/signal-jammer/ui/PirateScreen';
+import { SignalJammerScreen } from '@/minigames/signal-jammer/ui/SignalJammerScreen';
 import { SIGNAL_JAMMER_UI } from '@/minigames/signal-jammer/ui/signalJammerUi';
 import { PirateLossScreen, PirateLossActionDock } from '@/components/screens/PirateLossScreen';
 import { VictoryScreen, VictoryActionDock } from '@/components/screens/VictoryScreen';
@@ -607,7 +607,7 @@ export const PirateEncounter: Story = {
   parameters: {
     docs: {
       story:
-        'Standard docked mid-hop pirate ambush: TopHudBar, the Signal Jammer in the scrollable middle (match the red carrier frequency and amplitude within ±10% in 10s), and the d100 skip in the bottom action dock above the drawer tab bar.',
+        'Standard docked mid-hop pirate ambush: TopHudBar, the Signal Jammer in the scrollable middle (match the red carrier frequency and amplitude within ±10% in 10s), and the d100 skip in the bottom action dock above the drawer tab bar. In the live game this play stage is chromeless; the Pirate Interception! headline and at-stake cargo line live on the Instructions stage before it.',
     },
   },
   render: () => (
@@ -616,8 +616,7 @@ export const PirateEncounter: Story = {
       actionDock={() => <SIGNAL_JAMMER_UI.Dock onAcceptD100Roll={() => {}} onAbort={() => {}} />}
     >
       {() => (
-        <PirateScreen
-          stakes="Lose 1 × Gold — half of your most valuable stack"
+        <SignalJammerScreen
           wave={{ frequencyHz: 3.2, amplitudePercent: 60 }}
           tuning={{ frequencyHz: 2.9, amplitudePercent: 40, engaged: true }}
           locks={{ frequency: true, amplitude: false }}

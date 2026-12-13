@@ -36,13 +36,9 @@ for (const [label, width, height, phone] of [
         const practice = page.getByRole('button', { name: `Practice ${game}` });
         await practice.scrollIntoViewIfNeeded();
         await practice.click();
-        if (game === 'Mining Probe Lander') {
-          // Migrated: Instructions with Play + Flip a Quark.
-          await expect(page.getByRole('button', { name: /Flip a Quark/ })).toBeVisible();
-        } else {
-          // Un-migrated (T5 adapter): chromeless play, no dock.
-          await expect(page.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'none');
-        }
+        // Every game opens on Instructions with Play + Flip a Quark.
+        await expect(page.getByRole('button', { name: /Flip a Quark/ })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
         await expect(page.getByRole('dialog')).toHaveCount(0);
       });
     }
@@ -55,5 +51,7 @@ test('the Soldiering practice run on a phone is the game, not the menu', async (
   await page.goto('/space-exploration-pwa/');
   await openDeveloperMenu(page, true);
   await page.getByRole('button', { name: 'Practice Soldiering' }).click();
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByRole('button', { name: /^Gate G1:/ })).toBeVisible();
 });

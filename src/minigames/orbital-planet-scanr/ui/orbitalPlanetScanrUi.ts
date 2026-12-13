@@ -10,6 +10,7 @@ import type {
 } from '../types';
 import { bodyVisualSpecFromCourse } from '@/components/celestial/bodyVisualSpecFromCourse';
 import { OrbitalPlanetScanrHostView } from './OrbitalPlanetScanrHostView';
+import { scanrSummaryLines } from './orbitalPlanetScanrView';
 import {
   useOrbitalPlanetScanrControls,
   type OrbitalPlanetScanrControls,
@@ -22,6 +23,15 @@ const VIEW: MinigameView<
   OrbitalPlanetScanrControls
 > = {
   sim: ORBITAL_PLANET_SCANR_SIM,
+  instructions: (config, ctx) => ({
+    title: `Scan ${ctx.bodyName}`,
+    body: [
+      `Tap Scan to sharpen ${ctx.bodyName} to full resolution: ${String(config.targetResolutionSteps)} counted scans inside ${String(ORBITAL_PLANET_SCANR.DURATION_SECONDS)} seconds.`,
+      'A scan made too soon after the previous counted one does not register, so pace your taps.',
+    ],
+    controls: 'Tap Scan, or press Space or Enter.',
+  }),
+  summarizeResult: (_result, finalState, config) => scanrSummaryLines(finalState, config),
   configFor: (key, params, course) => ({
     ...orbitalPlanetScanrConfigFor(key, params),
     visualSpec: bodyVisualSpecFromCourse(course, key),
@@ -30,7 +40,7 @@ const VIEW: MinigameView<
   View: OrbitalPlanetScanrHostView,
 };
 
-/** Orbital Planet Scanr on the host: the tap button, and the d100 skip in the dock. */
+/** Orbital Planet Scanr on the host: the planet and the Scan button; Play and Flip a Quark live in the stage shell. */
 export const ORBITAL_PLANET_SCANR_UI = createMinigameUi(VIEW, {
-  roll: `Roll d100 instead (${ORBITAL_PLANET_SCANR.D100_SUCCESS_THRESHOLD}+ wins)`,
+  roll: `Flip a Quark (${ORBITAL_PLANET_SCANR.D100_SUCCESS_THRESHOLD}+ in focus)`,
 });

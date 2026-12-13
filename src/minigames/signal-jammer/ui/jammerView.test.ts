@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { scopeShapeOf, waveToHz } from './jammerView';
+import { jammerConfigFor } from '../config';
+import { jammerSummaryLines, scopeShapeOf, waveToHz } from './jammerView';
 
 describe('waveToHz', () => {
   it('shows the frequency in Hz and keeps the amplitude as a percent', () => {
@@ -7,6 +8,68 @@ describe('waveToHz', () => {
       frequencyHz: 3.2,
       amplitudePercent: 60,
     });
+  });
+});
+
+describe('jammerSummaryLines', () => {
+  const config = jammerConfigFor('summary-check');
+  const won = { kind: 'SIGNAL_JAMMER' as const, context: '', won: true, finalMode: 'JAMMED' };
+  const lost = { kind: 'SIGNAL_JAMMER' as const, context: '', won: false, finalMode: 'TIMED_OUT' };
+
+  it('reports each axis lock of the played tuning', () => {
+    const lines = jammerSummaryLines(
+      won,
+      { ...config.wave, engaged: true },
+      config,
+      'Lose 1 × Gold'
+    );
+    expect(lines).toEqual(['Carrier locks: frequency locked, amplitude locked.']);
+  });
+
+  it('adds the toll only on a real loss with a stakes line', () => {
+    const finalState = { frequencyTenths: 10, amplitudePercent: 10, engaged: true };
+    expect(jammerSummaryLines(lost, finalState, config, 'Lose 1 × Gold')).toEqual([
+      expect.stringMatching(/Carrier locks:/),
+      'Toll taken: Lose 1 × Gold.',
+    ]);
+    expect(jammerSummaryLines(lost, finalState, config, '')).toHaveLength(1);
+    expect(
+      jammerSummaryLines({ ...lost, practice: true }, finalState, config, 'Lose 1 × Gold')
+    ).toHaveLength(1);
+    expect(jammerSummaryLines(lost, undefined, config, 'Lose 1 × Gold')).toEqual([
+      'Toll taken: Lose 1 × Gold.',
+    ]);
+    expect(jammerSummaryLines(won, { frequencyTenths: 'x' }, config, '')).toEqual([]);
+    expect(jammerSummaryLines(won, null, config, '')).toEqual([]);
+    expect(jammerSummaryLines(won, {}, config, '')).toEqual([]);
+    expect(jammerSummaryLines(won, { frequencyTenths: 10 }, config, '')).toEqual([]);
+    expect(
+      jammerSummaryLines(won, { frequencyTenths: 10, amplitudePercent: 50 }, config, '')
+    ).toEqual([]);
+    expect(
+      jammerSummaryLines(
+        won,
+        { frequencyTenths: 'x', amplitudePercent: 50, engaged: true },
+        config,
+        ''
+      )
+    ).toEqual([]);
+    expect(
+      jammerSummaryLines(
+        won,
+        { frequencyTenths: 10, amplitudePercent: 'x', engaged: true },
+        config,
+        ''
+      )
+    ).toEqual([]);
+    expect(
+      jammerSummaryLines(
+        won,
+        { frequencyTenths: 10, amplitudePercent: 50, engaged: 'yes' },
+        config,
+        ''
+      )
+    ).toEqual([]);
   });
 });
 

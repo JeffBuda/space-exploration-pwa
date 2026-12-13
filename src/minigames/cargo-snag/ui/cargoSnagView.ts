@@ -84,3 +84,32 @@ export function chainSummary(
 export function secondsLeft(state: CargoSnagSimState): number {
   return Math.max(0, Math.ceil((state.closesAtStep - state.step) / MINIGAME.STEPS_PER_SECOND));
 }
+
+const isIntegerIndex = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value);
+
+/** Element names locked in a held final state, when it carries them (a played run only). */
+export function lockedElementNames(
+  finalState: unknown,
+  config: CargoSnagConfig
+): readonly string[] | undefined {
+  if (typeof finalState !== 'object' || finalState === null || !('locked' in finalState)) {
+    return undefined;
+  }
+  const { locked } = finalState;
+  if (!Array.isArray(locked) || !locked.every(isIntegerIndex)) return undefined;
+  return locked.flatMap((index) => {
+    const element = config.elements.at(index);
+    return element ? [element.name] : [];
+  });
+}
+
+/** The Results line for a played Cargo Snag run: the elements it locked. */
+export function cargoSnagSummaryLines(
+  finalState: unknown,
+  config: CargoSnagConfig
+): readonly string[] {
+  const names = lockedElementNames(finalState, config);
+  if (names === undefined) return [];
+  return [`Elements locked: ${names.length > 0 ? names.join(', ') : 'none'}.`];
+}

@@ -629,19 +629,24 @@ describe('MINIGAME (Signal Jammer)', () => {
   const carrier = jammerConfigFor('phases::jammer::1').wave;
   const playerActions = () => dispatch.mock.calls.map(([a]) => a).filter((a) => a.type !== 'TICK');
 
-  it('plays chromeless with no dock while un-migrated (the T5 adapter)', async () => {
-    await renderMinigame(ambush);
+  it('opens on Instructions with the stakes, then plays chromeless with no dock', async () => {
+    await renderMinigame({ ...ambush, cargo: { Fe: 3 } });
+    expect(screen.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'full');
+    expect(screen.getByTestId('minigame-instructions')).toHaveTextContent('Pirate Interception!');
+    expect(screen.getByText(/half of your most valuable stack/)).toBeInTheDocument();
+    expect(screen.queryByRole('slider', { name: 'Jammer frequency' })).not.toBeInTheDocument();
+    await userEvent.click(dockButton('Play'));
     expect(screen.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'none');
     expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
     expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
-    expect(screen.getByText('Pirate Interception!')).toBeInTheDocument();
-    expect(screen.getByTestId('pirate-ambush-overlay')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Jamming window' })).toBeInTheDocument();
-    expect(screen.getByText('10.0s')).toBeInTheDocument();
+    expect(screen.queryByText('Pirate Interception!')).not.toBeInTheDocument();
+    expect(await screen.findByRole('progressbar', { name: 'Jamming window' })).toBeInTheDocument();
+    expect(await screen.findByText('10.0s')).toBeInTheDocument();
   });
 
   it('shows the seeded carrier and a flat jammer', async () => {
     await renderMinigame(ambush);
+    await userEvent.click(dockButton('Play'));
     expect(
       screen.getByText(
         `Red: ${carrier.frequencyTenths / 10} Hz · ${carrier.amplitudePercent}% amplitude`
@@ -653,6 +658,7 @@ describe('MINIGAME (Signal Jammer)', () => {
 
   it('moving a jammer slider is logged by the run, not dispatched to the reducer', async () => {
     await renderMinigame(ambush);
+    await userEvent.click(dockButton('Play'));
     await userEvent.click(screen.getByRole('button', { name: 'Increase Jammer frequency' }));
     expect(screen.getByRole('slider', { name: 'Jammer frequency' })).toHaveValue('1.1');
     expect(playerActions()).toEqual([]);
@@ -660,7 +666,7 @@ describe('MINIGAME (Signal Jammer)', () => {
 
   it('offers no flip and no exit during play (the engine still accepts MINIGAME_ASSIST)', async () => {
     await renderMinigame({ ...ambush, cargo: { Fe: 3 } });
-    expect(screen.queryByRole('button', { name: /Roll d100 instead/ })).not.toBeInTheDocument();
+    await userEvent.click(dockButton('Play'));
     expect(screen.queryByRole('button', { name: /Flip a Quark/ })).not.toBeInTheDocument();
     expect(playerActions()).toEqual([]);
   });

@@ -10,7 +10,7 @@ const REAL: MinigameUi = {
   Container: () => <p>the game</p>,
   Dock: () => <ActionButton>the dock</ActionButton>,
   rollText: 'Flip a Quark (50+ wins)',
-  useInstructionsFor: () => undefined,
+  useInstructionsFor: () => ({ title: 'Toy', body: ['Play the toy.'] }),
   summarizeHeld: () => [],
 };
 
