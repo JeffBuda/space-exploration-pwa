@@ -9,7 +9,7 @@ describe('AssistDock', () => {
     const onAbort = vi.fn();
     render(
       <AssistDock
-        text={{ roll: 'Roll it' }}
+        text={{ roll: () => 'Roll it' }}
         onAcceptD100Roll={onAcceptD100Roll}
         onAbort={onAbort}
       />
@@ -20,12 +20,24 @@ describe('AssistDock', () => {
     expect(onAbort).not.toHaveBeenCalled();
   });
 
+  it('labels the roll at the tuned threshold it is given', () => {
+    render(
+      <AssistDock
+        text={{ roll: (threshold = 50) => `Roll ${threshold}+` }}
+        onAcceptD100Roll={vi.fn()}
+        onAbort={vi.fn()}
+        assistThreshold={75}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Roll 75+' })).toBeInTheDocument();
+  });
+
   it('adds an abort button when the game can be called off', async () => {
     const onAcceptD100Roll = vi.fn();
     const onAbort = vi.fn();
     render(
       <AssistDock
-        text={{ roll: 'Roll it', abort: 'Back off' }}
+        text={{ roll: () => 'Roll it', abort: 'Back off' }}
         onAcceptD100Roll={onAcceptD100Roll}
         onAbort={onAbort}
       />

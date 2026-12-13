@@ -312,7 +312,7 @@ function parkByAssist(
   binding: MinigameBinding,
   finalMode: 'ASSIST' | 'FAULT'
 ): GameState {
-  const roll = binding.assistRoll(active.key);
+  const roll = binding.assistRoll(active.key, active);
   const rolled: GameState = { ...state, minigames: { ...state.minigames, lastAssist: roll } };
   return parkResult(env, rolled, active.kind, roll.succeeded, finalMode, { assisted: true });
 }

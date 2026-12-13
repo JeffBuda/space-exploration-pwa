@@ -25,6 +25,21 @@ function ambushed(seed: string): GameState {
   });
 }
 
+/** An ambush whose run starts under Debug tuning of the Flip-a-Quark threshold. */
+function ambushedTuned(seed: string, assistThresholdPercent: number): GameState {
+  const base = createInitialGameState(seed);
+  const tuned: GameState = {
+    ...base,
+    gamePhase: 'IN_TRANSIT',
+    activeHop: hop,
+    debug: {
+      minigameTuning: { SIGNAL_JAMMER: { assistThresholdPercent } },
+      tuned: true,
+    },
+  };
+  return gameReducer(deepFreeze(tuned), { type: 'TRIGGER_PIRATE_AMBUSH' });
+}
+
 function ambushedWithRoll(want: boolean): GameState {
   for (let i = 0; i < 200; i += 1) {
     const state = ambushed(`hold-assist-${String(i)}`);
@@ -100,6 +115,37 @@ describe('a held minigame result', () => {
     const settled = gameReducer(held, ACK);
     expect(settled.gamePhase).toBe(want ? 'IN_TRANSIT' : 'PIRATE_LOSS');
     expect(settled.minigames.lastAssist).toEqual(roll);
+  });
+
+  it('a tuned Flip-a-Quark threshold is the one the run rolls against', () => {
+    const state = ambushedTuned('hold-assist-tuned', 1);
+    const active = state.minigames.active;
+    if (!active) throw new Error('test setup: no active run');
+    expect(active.params?.assistThresholdPercent).toBe(1);
+    const held = gameReducer(state, { type: 'MINIGAME_ASSIST' });
+    expectHeld(held, state);
+    expect(held.minigames.lastAssist).toEqual({
+      roll: MINIGAME_DEFS.SIGNAL_JAMMER.assistRoll(active.key).roll,
+      threshold: 1,
+      succeeded: true,
+    });
+    expect(held.minigames.pendingResult?.result).toMatchObject({ won: true, finalMode: 'ASSIST' });
+  });
+
+  it('an old save whose run carries no threshold param rolls at the default', () => {
+    const state = ambushedWithRoll(true);
+    const active = state.minigames.active;
+    if (!active) throw new Error('test setup: no active run');
+    const legacy: GameState = {
+      ...state,
+      minigames: {
+        ...state.minigames,
+        active: { ...active, params: { tolerancePercent: 25 } },
+      },
+    };
+    const held = gameReducer(legacy, { type: 'MINIGAME_ASSIST' });
+    expect(held.minigames.lastAssist).toEqual(MINIGAME_DEFS.SIGNAL_JAMMER.assistRoll(active.key));
+    expect(held.minigames.pendingResult?.result.won).toBe(true);
   });
 
   it.each(['MINIGAME_ABORT', 'PIRATE_BREACH'] as const)(

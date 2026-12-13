@@ -26,6 +26,24 @@ describe('minigameDebugGames', () => {
     expect(games.find((game) => game.kind === 'SIGNAL_JAMMER')?.tuned).toBe(false);
   });
 
+  it('lists the Flip-a-Quark threshold stepper for every game, tunable like any param', () => {
+    for (const game of minigameDebugGames({})) {
+      const spec = game.params.find((param) => param.id === 'assistThresholdPercent');
+      expect(spec, game.kind).toEqual(
+        expect.objectContaining({
+          min: 1,
+          max: 100,
+          default: MINIGAME_DEFS[game.kind].assistThreshold,
+          value: MINIGAME_DEFS[game.kind].assistThreshold,
+        })
+      );
+    }
+    const tuned = minigameDebugGames({ SIGNAL_JAMMER: { assistThresholdPercent: 80 } });
+    const jammer = tuned.find((game) => game.kind === 'SIGNAL_JAMMER');
+    expect(jammer?.tuned).toBe(true);
+    expect(jammer?.params.find((param) => param.id === 'assistThresholdPercent')?.value).toBe(80);
+  });
+
   it('ignores an empty override record', () => {
     expect(minigameDebugGames({ SIGNAL_JAMMER: {} }).every((game) => !game.tuned)).toBe(true);
   });

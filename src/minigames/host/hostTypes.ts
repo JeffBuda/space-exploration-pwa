@@ -128,15 +128,21 @@ export interface MinigameContainerProps {
   readonly safety: 'Safe' | 'Unsafe';
 }
 
-/** The text of a game's action dock: the d100 alternative, and an abort when the game can be called off. */
+/**
+ * The text of a game's action dock: the d100 alternative, and an abort when the game can be called off.
+ * `roll` takes the run's Flip-a-Quark threshold (absent: the game's default), so the label never
+ * promises a different target than the engine rolls against.
+ */
 export interface MinigameDockText {
-  readonly roll: string;
+  readonly roll: (threshold?: number) => string;
   readonly abort?: string;
 }
 
 export interface MinigameDockProps {
   readonly onAcceptD100Roll: () => void;
   readonly onAbort: () => void;
+  /** The run's tuned Flip-a-Quark threshold, for the roll label; absent means the game's default. */
+  readonly assistThreshold?: number;
 }
 
 /** What the shell needs to show a game on the shared MINIGAME screen. */
@@ -146,8 +152,8 @@ export interface MinigameUi {
   readonly Dock: ComponentType<MinigameDockProps>;
   /** Warms the game's chunk so the first open is prompt; absent on test doubles. */
   readonly preload?: () => Promise<void>;
-  /** The Flip-a-Quark label (with its threshold), for the Instructions CTA stack. */
-  readonly rollText: string;
+  /** The Flip-a-Quark label at a threshold (absent: the game's default), for the Instructions CTA stack. */
+  readonly rollText: (threshold?: number) => string;
   /**
    * Resolves the game's instruction descriptor for a run. A hook on lazy Uis: suspends until
    * the game's chunk loads.

@@ -42,5 +42,6 @@ const VIEW: MinigameView<
 
 /** Orbital Planet Scanr on the host: the planet and the Scan button; Play and Flip a Quark live in the stage shell. */
 export const ORBITAL_PLANET_SCANR_UI = createMinigameUi(VIEW, {
-  roll: `Flip a Quark (${ORBITAL_PLANET_SCANR.D100_SUCCESS_THRESHOLD}+ in focus)`,
+  roll: (threshold = ORBITAL_PLANET_SCANR.D100_SUCCESS_THRESHOLD) =>
+    `Flip a Quark (${threshold}+ in focus)`,
 });

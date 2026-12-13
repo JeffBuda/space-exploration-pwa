@@ -4,23 +4,24 @@
  */
 import { createScopedRng, randomIntInclusive } from '../codexNaming';
 import type { GamePhase, GameState } from '../gameStateMachine.types';
-import type {
-  AssistRoll,
-  Course,
-  MinigameArchetype,
-  MinigameKind,
-  MinigameLog,
-  MinigameTransition,
-  MinigameTrigger,
-  MinigameVerdict,
-  Params,
-  PhaseTraits,
-  RunSetup,
+import {
+  ASSIST_THRESHOLD_PARAM_ID,
+  type AssistRoll,
+  type Course,
+  type MinigameArchetype,
+  type MinigameKind,
+  type MinigameLog,
+  type MinigameTransition,
+  type MinigameTrigger,
+  type MinigameVerdict,
+  type Params,
+  type PhaseTraits,
+  type RunSetup,
 } from './minigame.types';
 import type { InputBudget, MinigameSim, SimState } from './minigame.sim.types';
 import { applyOutcome } from './outcome';
 import type { MinigameOutcomes, MinigamePresentation } from './outcome.types';
-import { resolveParams, type ParamSpec } from './params';
+import { assistThresholdOf, assistThresholdSpec, resolveParams, type ParamSpec } from './params';
 import { normalizeLog, replay, replayTo } from './replay';
 import { checkSim, type CheckOptions, type Violation } from './simChecks';
 
@@ -42,7 +43,7 @@ export interface MinigameEntry {
 interface MinigameDefBase<C, S extends SimState, I> {
   readonly kind: MinigameKind;
   readonly phase: GamePhase;
-  /** An assist roll at or above this wins. */
+  /** The default Flip-a-Quark threshold: a roll at or above it wins. Tunable per run as the reserved `assistThresholdPercent` param (see `assistThresholdSpec`). */
   readonly assistThreshold: number;
   readonly archetype: MinigameArchetype;
   /** Bump when a change can alter a verdict; an export carries it, so an old fixture is told from a broken one. */
@@ -96,6 +97,7 @@ export type MinigameDef<C, S extends SimState, I> = MinigameDefBase<C, S, I> & O
 export interface MinigameBinding {
   readonly kind: MinigameKind;
   readonly phase: GamePhase;
+  /** The default Flip-a-Quark threshold; a run's tuned params may roll against a different one. */
   readonly assistThreshold: number;
   readonly archetype: MinigameArchetype;
   readonly simRevision: number;
@@ -109,6 +111,7 @@ export interface MinigameBinding {
   readonly transitions: readonly MinigameTransition[];
   readonly maxSteps: number;
   readonly inputBudget: InputBudget;
+  /** The game's parameters plus the reserved assist-threshold spec the binding appends. */
   readonly params: readonly ParamSpec[];
   /** The default value of every parameter: what a run starts with. */
   readonly defaultParams: Params;
@@ -127,16 +130,22 @@ export interface MinigameBinding {
   readonly solve: (key: string, setup?: RunSetup) => MinigameLog;
   /** The sim-contract violations of the attempt `key` under `setup` (none for a sound game); the oracle plays it. */
   readonly check: (key: string, setup?: RunSetup, options?: CheckOptions) => readonly Violation[];
-  /** The deterministic, attempt-salted d100 assist roll. */
-  readonly assistRoll: (key: string) => AssistRoll;
+  /** The deterministic, attempt-salted d100 assist roll, against the threshold in `setup`'s params (absent: the default). The roll itself depends only on `key`. */
+  readonly assistRoll: (key: string, setup?: RunSetup) => AssistRoll;
 }
 
 export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>): MinigameBinding {
   const { sim } = def;
+  // The assist threshold is a reserved param every binding owns; a game declaring the id itself
+  // has its spec replaced by the engine's, defaulting to the game's `assistThreshold`.
+  const params = [
+    ...def.params.filter((spec) => spec.id !== ASSIST_THRESHOLD_PARAM_ID),
+    assistThresholdSpec(def.assistThreshold),
+  ];
   return {
     kind: def.kind,
     phase: def.phase,
-    assistThreshold: def.assistThreshold,
+    assistThreshold: assistThresholdOf(params),
     archetype: def.archetype,
     simRevision: def.simRevision,
     triggers: def.triggers,
@@ -153,8 +162,8 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
     transitions: sim.transitions,
     maxSteps: sim.maxSteps,
     inputBudget: sim.inputBudget,
-    params: def.params,
-    defaultParams: resolveParams(def.params),
+    params,
+    defaultParams: resolveParams(params),
     judge: (key, log, setup) =>
       replay(
         sim,
@@ -191,9 +200,10 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
       const config = def.configFor(key, resolveParams(def.params, setup?.params), setup?.course);
       return checkSim(sim, config, def.solve(config), options);
     },
-    assistRoll: (key) => {
+    assistRoll: (key, setup) => {
       const roll = randomIntInclusive(createScopedRng(`${key}::assist`, ASSIST_SALT), 1, 100);
-      return { roll, threshold: def.assistThreshold, succeeded: roll >= def.assistThreshold };
+      const threshold = assistThresholdOf(params, setup?.params);
+      return { roll, threshold, succeeded: roll >= threshold };
     },
   };
 }

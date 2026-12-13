@@ -34,7 +34,7 @@ describe('minigame session', () => {
       attempt: 1,
       context: 'a>b',
       subject: 'a>b',
-      params: { tolerancePercent: 10 },
+      params: { tolerancePercent: 10, assistThresholdPercent: 50 },
       traits: MINIGAME_DEFS.SIGNAL_JAMMER.traits,
     });
     expect(first.minigames.attempts).toEqual({ 'SIGNAL_JAMMER::a>b': 1 });

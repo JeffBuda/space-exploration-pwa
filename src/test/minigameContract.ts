@@ -6,6 +6,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { MINIGAME } from '@/engine/constants';
 import type { MinigameBinding } from '@/engine/minigames/bind';
+import { ASSIST_THRESHOLD_PARAM_ID } from '@/engine/minigames/minigame.types';
 
 const keyOf = (index: number, attempt = 1): string =>
   `contract::${String(index)}::${String(attempt)}`;
@@ -157,6 +158,40 @@ export function describeMinigameContract(binding: MinigameBinding): void {
     it('assist is a fair-ish coin: both outcomes occur over many keys', () => {
       const outcomes = new Set(KEYS.map((key) => binding.assistRoll(key).succeeded));
       expect(outcomes.size).toBe(2);
+    });
+
+    it('the Flip-a-Quark threshold is a param defaulting to the def threshold', () => {
+      const spec = binding.params.find((candidate) => candidate.id === ASSIST_THRESHOLD_PARAM_ID);
+      expect(spec, ASSIST_THRESHOLD_PARAM_ID).toEqual(
+        expect.objectContaining({ min: 1, max: 100, default: binding.assistThreshold })
+      );
+      expect(binding.defaultParams[ASSIST_THRESHOLD_PARAM_ID]).toBe(binding.assistThreshold);
+      expect(
+        binding.params.filter((candidate) => candidate.id === ASSIST_THRESHOLD_PARAM_ID)
+      ).toHaveLength(1);
+    });
+
+    it('a tuned threshold changes who wins without changing the roll', () => {
+      for (const key of KEYS) {
+        const bare = binding.assistRoll(key);
+        const always = binding.assistRoll(key, {
+          params: { [ASSIST_THRESHOLD_PARAM_ID]: 1 },
+        });
+        const hardest = binding.assistRoll(key, {
+          params: { [ASSIST_THRESHOLD_PARAM_ID]: 100 },
+        });
+        expect(always).toEqual({ roll: bare.roll, threshold: 1, succeeded: true });
+        expect(hardest).toEqual({
+          roll: bare.roll,
+          threshold: 100,
+          succeeded: bare.roll >= 100,
+        });
+        // Absent or junk params roll at the default, as an old save's run would.
+        expect(binding.assistRoll(key, { params: {} }).threshold).toBe(binding.assistThreshold);
+        expect(binding.assistRoll(key, { params: { nope: 1 } }).threshold).toBe(
+          binding.assistThreshold
+        );
+      }
     });
   });
 }

@@ -214,6 +214,35 @@ describe('a game that writes its ending by hand', () => {
     expect(bound.onLose(base).credits).toBe(0);
   });
 
+  it('owns the reserved assist threshold param, replacing a game-declared one', () => {
+    const bound = bindMinigame({
+      ...common,
+      outcomes: { win: [], lose: [] },
+      params: [
+        {
+          id: 'assistThresholdPercent',
+          label: 'Impostor',
+          unit: '%',
+          min: 1,
+          max: 100,
+          default: 10,
+          effect: 'e',
+        },
+      ],
+    });
+    const specs = bound.params.filter((spec) => spec.id === 'assistThresholdPercent');
+    expect(specs).toHaveLength(1);
+    expect(specs[0].label).toBe('Flip a Quark threshold');
+    expect(bound.assistThreshold).toBe(50);
+    expect(bound.defaultParams.assistThresholdPercent).toBe(50);
+    const roll = bound.assistRoll('k');
+    expect(bound.assistRoll('k', { params: { assistThresholdPercent: 100 } })).toEqual({
+      roll: roll.roll,
+      threshold: 100,
+      succeeded: roll.roll >= 100,
+    });
+  });
+
   it('runs the effects it declared, and a presentation passes through', () => {
     const bound = bindMinigame({
       ...common,

@@ -27,5 +27,6 @@ const VIEW: MinigameView<CargoSnagConfig, CargoSnagSimState, CargoSnagInput, Car
 
 /** Cargo Snag on the host: the bay board; Play and Flip a Quark live in the stage shell. */
 export const CARGO_SNAG_UI = createMinigameUi(VIEW, {
-  roll: `Flip a Quark (${CARGO_SNAG.D100_SUCCESS_THRESHOLD}+ locks cargo)`,
+  roll: (threshold = CARGO_SNAG.D100_SUCCESS_THRESHOLD) =>
+    `Flip a Quark (${threshold}+ locks cargo)`,
 });
