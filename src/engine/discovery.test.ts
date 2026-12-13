@@ -88,7 +88,7 @@ describe('lastDiscovery', () => {
       discoveredElementIds: Array.from({ length: TOTAL_CODEX_ELEMENTS - 1 }, (_, i) => i + 1),
     });
     const won = gameReducer(almost, mine(118, 'Og'));
-    expect(won.gamePhase).toBe('CODEX_VICTORY');
+    expect(won.gamePhase).toBe('END_GAME');
     expect(won.lastDiscovery).toBeNull();
   });
 

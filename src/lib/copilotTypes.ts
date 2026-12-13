@@ -34,7 +34,12 @@ export type InfoCommand =
         | 'list_menu'
         | 'clear_chat';
     }
-  | { readonly kind: 'body_info'; readonly bodyId: string };
+  | { readonly kind: 'body_info'; readonly bodyId: string }
+  | FinanceCommand;
+
+/** The finance reads, planned apart from the core info switch (complexity budget). */
+export type FinanceCommand =
+  { readonly kind: 'expenses' } | { readonly kind: 'income' } | { readonly kind: 'finances' };
 
 /** The part of a system the player asks about: its planets, its space base, its jobs or its market. */
 export type InspectAspect = 'planets' | 'base' | 'contracts' | 'market';

@@ -46,7 +46,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     MINIGAME: { readiness: 'verified', label: 'Minigame' },
     LANDED_MINING: { readiness: 'verified', label: 'Landed Mining' },
     PIRATE_LOSS: { readiness: 'verified', label: 'Pirate Loss' },
-    CODEX_VICTORY: { readiness: 'verified', label: 'Codex Victory' },
+    END_GAME: { readiness: 'verified', label: 'Codex Victory' },
   } as const,
   drawerTabs: {
     nav: { readiness: 'verified', label: 'Map' },

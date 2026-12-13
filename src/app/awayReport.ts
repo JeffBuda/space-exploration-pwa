@@ -50,11 +50,31 @@ function waitingRows(resolution: OfflineResolution, nameOf: SystemNameResolver):
 }
 
 function lostRows(resolution: OfflineResolution, nameOf: SystemNameResolver): AwayRow[] {
-  return (resolution.summary.expiredContracts ?? []).map((notice) => ({
+  const { summary, state } = resolution;
+  const expired = (summary.expiredContracts ?? []).map((notice) => ({
     id: `${notice.id}@${notice.expiredAtTick}`,
     text: `Contract expired: ${notice.title}`,
     detail: `${formatRoute(notice, nameOf)} · Deposit forfeited -${notice.depositCredits} CR · Payout missed ${notice.bidCredits} CR`,
   }));
+  const maintenance =
+    summary.maintenanceBilledCredits && summary.maintenanceBilledCredits > 0
+      ? [
+          {
+            id: 'maintenance',
+            text: `Maintenance billed: -${summary.maintenanceBilledCredits} CR`,
+            detail: `${summary.hoursBilled ?? 0} hourly bill(s) while away`,
+          },
+        ]
+      : [];
+  const alerts = state.financialAlerts.map((alert) => ({
+    id: alert.id,
+    text: alert.kind.replace(/_/g, ' '),
+    detail: alert.message,
+  }));
+  const bankruptcy = summary.bankruptcy
+    ? [{ id: 'bankruptcy', text: 'Bankruptcy: the ship was repossessed while away' }]
+    : [];
+  return [...expired, ...maintenance, ...alerts, ...bankruptcy];
 }
 
 /** The four away-report sections, each present only when it has something to say. */

@@ -1037,12 +1037,12 @@ describe('Slice 3 planetary flow variations', () => {
   });
 });
 
-// ── CODEX_VICTORY ────────────────────────────────────────────────────────────
+// ── END_GAME ────────────────────────────────────────────────────────────
 
-describe('CODEX_VICTORY', () => {
+describe('END_GAME', () => {
   const victory = (overrides: Partial<GameState> = {}) =>
     freshState({
-      gamePhase: 'CODEX_VICTORY' as const,
+      gamePhase: 'END_GAME' as const,
       discoveredElementIds: Array.from({ length: TOTAL_CODEX_ELEMENTS }, (_, i) => i + 1),
       ...overrides,
     });
@@ -1106,7 +1106,7 @@ describe('orthogonal overlays', () => {
 
   it('RESET_NEW_RUN from any phase resets to SPACEPORT_WELCOME at sol', () => {
     const state = freshState({
-      gamePhase: 'CODEX_VICTORY' as const,
+      gamePhase: 'END_GAME' as const,
       credits: 5000,
       currentEnergy: 1,
       cargo: { Fe: 50 },
@@ -1577,7 +1577,7 @@ describe('deterministic universe & fog of war', () => {
   });
 
   it('RESET_NEW_RUN replaces the seed and rebuilds a fresh universe', () => {
-    const state = freshState({ gamePhase: 'CODEX_VICTORY' });
+    const state = freshState({ gamePhase: 'END_GAME' });
     const result = gameReducer(state, { type: 'RESET_NEW_RUN' });
     expect(result.originalSeed).not.toBe(state.originalSeed);
     expect(result.universeNodes).not.toBe(state.universeNodes);
@@ -1639,7 +1639,7 @@ describe('deterministic universe & fog of war', () => {
 
   it('CONTINUE_ENDLESS_MODE preserves the universe and fog of war', () => {
     const state = freshState({
-      gamePhase: 'CODEX_VICTORY' as const,
+      gamePhase: 'END_GAME' as const,
       currentLocationId: 'far-system',
       activeRoute: ['a'],
     });
@@ -1706,7 +1706,7 @@ describe('deterministic universe & fog of war — additional invariants', () => 
     // Modify some state to simulate progress
     const progressedState = {
       ...state,
-      gamePhase: 'CODEX_VICTORY' as const,
+      gamePhase: 'END_GAME' as const,
       credits: 9999,
       currentEnergy: 10,
       cargo: { Fe: 100 },
@@ -1760,7 +1760,7 @@ describe('deterministic universe & fog of war — additional invariants', () => 
     // Modify to victory state
     const victoryState = {
       ...state,
-      gamePhase: 'CODEX_VICTORY' as const,
+      gamePhase: 'END_GAME' as const,
       discoveredElementIds: Array.from({ length: TOTAL_CODEX_ELEMENTS }, (_, i) => i + 1),
       currentLocationId: 'far-system',
       activeRoute: ['a', 'b', 'c'],
@@ -1829,7 +1829,7 @@ describe('deterministic universe & fog of war — additional invariants', () => 
 
     const victoryState = {
       ...state,
-      gamePhase: 'CODEX_VICTORY' as const,
+      gamePhase: 'END_GAME' as const,
       discoveredElementIds: Array.from({ length: TOTAL_CODEX_ELEMENTS }, (_, i) => i + 1),
     };
 
@@ -2258,11 +2258,13 @@ describe('Job Board contracts', () => {
       const state = charted({
         gamePhase: 'STAR_SYSTEM_HUB',
         activeContracts: [held(listing, { remainingSeconds: null })],
+        bankruptcyCreditLimit: -10_000_000,
       });
       const next = gameReducer(state, tickBy(30 * 86400));
       expect(next.activeContracts).toEqual(state.activeContracts);
       expect(next.recentExpiredContracts).toEqual([]);
-      expect(next.credits).toBe(state.credits);
+      expect(next.financialLedger.some((e) => e.kind === 'MAINTENANCE_BILL')).toBe(true);
+      expect(next.credits).toBeLessThan(state.credits);
     });
 
     it('expires only the timed contract when both are held', () => {

@@ -13,7 +13,7 @@ export function walk(
 ): GameState {
   let state = createInitialGameState(seed);
   let memory = createAutopilotMemory();
-  for (let step = 0; step < maxSteps && state.gamePhase !== 'CODEX_VICTORY'; step += 1) {
+  for (let step = 0; step < maxSteps && state.gamePhase !== 'END_GAME'; step += 1) {
     const next = solveNextAction(state, memory, ORACLES);
     onState(state, next.decision);
     memory = next.memory;

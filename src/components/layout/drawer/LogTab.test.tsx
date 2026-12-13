@@ -120,8 +120,55 @@ describe('LogTab', () => {
       'Pirates',
       'Exploration',
       'System',
+      'Financial',
       'Debug',
     ]);
+  });
+
+  it('shows the financial ledger under the Financial pill', async () => {
+    const onDismissFinancialAlert = vi.fn();
+    render(
+      <LogTab
+        logEntries={entries}
+        financialLedger={[
+          {
+            id: 'e1',
+            timestampElapsedSeconds: 3600,
+            kind: 'MAINTENANCE_BILL',
+            deltaCredits: -5,
+            balanceAfter: 95,
+            systemId: 'sol',
+            description: 'Hourly maintenance at Sol (-5 CR)',
+          },
+          {
+            id: 'e2',
+            timestampElapsedSeconds: 3700,
+            kind: 'MARKET_SELL',
+            deltaCredits: 42,
+            balanceAfter: 137,
+            systemId: 'sol',
+            description: 'Sold 2 × Fe (+42 CR)',
+          },
+        ]}
+        financialAlerts={[
+          {
+            id: 'LOW_BALANCE-3800',
+            kind: 'LOW_BALANCE',
+            message: 'Low balance warning',
+            triggeredAtElapsedSeconds: 3800,
+          },
+        ]}
+        onDismissFinancialAlert={onDismissFinancialAlert}
+      />
+    );
+    expect(screen.getByText('Low balance warning')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Financial' }));
+    const rows = screen.getAllByTestId('financial-entry');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('+42 CR');
+    expect(rows[0]).toHaveTextContent('Balance 137 CR');
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss financial alert' }));
+    expect(onDismissFinancialAlert).toHaveBeenCalledWith('LOW_BALANCE-3800');
   });
 
   it('shows the Debug trace only under its own pill, never in All types', async () => {

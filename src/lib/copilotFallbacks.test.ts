@@ -22,7 +22,7 @@ const GAME_PHASES: readonly GamePhase[] = [
   'ORBITING_BODY',
   'MINIGAME',
   'LANDED_MINING',
-  'CODEX_VICTORY',
+  'END_GAME',
 ];
 
 const YOU_CAN_SAY = 'You can say: ';

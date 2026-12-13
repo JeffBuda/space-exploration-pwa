@@ -41,6 +41,7 @@ import {
   type SeededRng,
 } from './codexNaming';
 import { createInitialDiscoveryState, syncEdgeDistancesToCoordinates } from './starMapDiscovery';
+import { dockingFeeForNode } from './financials';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -313,6 +314,12 @@ function buildSystemEntry(
     y: draft.y,
     isDiscovered: isSol,
     hasSpaceport,
+    dockingFeeCredits: dockingFeeForNode(originalSeed, {
+      id: draft.id,
+      x: draft.x,
+      y: draft.y,
+      hasSpaceport,
+    }),
     isFrontier: !isSol,
     safety,
     bodyCount: bodyResult.bodies.length,

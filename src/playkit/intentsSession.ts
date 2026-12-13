@@ -75,7 +75,7 @@ export const SESSION_INTENTS: Readonly<Record<SessionKey, LedgerEntry>> = {
     risk: 'navigate',
     examples: ['continue endless', 'keep playing'],
     speechTemplate: () => speak('Keep playing in endless mode.'),
-    legal: (obs) => inPhase(obs, 'CODEX_VICTORY'),
+    legal: (obs) => inPhase(obs, 'END_GAME'),
     plan: () => [{ type: 'CONTINUE_ENDLESS_MODE' }],
   },
   RESET_NEW_RUN: {
@@ -83,7 +83,7 @@ export const SESSION_INTENTS: Readonly<Record<SessionKey, LedgerEntry>> = {
     risk: 'risky',
     examples: ['new run', 'start over'],
     speechTemplate: () => speak('Erase this run and start a new one.'),
-    legal: (obs) => inPhase(obs, 'CODEX_VICTORY'),
+    legal: (obs) => inPhase(obs, 'END_GAME'),
     plan: () => [{ type: 'RESET_NEW_RUN' }],
   },
 };

@@ -9,12 +9,12 @@
  *   suggested ("Try saying: …"), otherwise ask "What should I do next?".
  * - The host (this file's `runChatOnlyGame`) owns the state, applies the actions a
  *   confirmed chat step returns — exactly what `useCopilotSession` dispatches in the app —
- *   and is the only side allowed to inspect the terminal `CODEX_VICTORY` assertion.
+ *   and is the only side allowed to inspect the terminal `END_GAME` assertion.
  * - The solver is reachable only through the public chat-facing advice path
  *   (`COPILOT_ADVISOR`), as PR 10 intended. Contracts are out of scope: StarBot has no
  *   contract commands and this player never asks for one.
  *
- * Status: PASSING. All ten seeds reach `CODEX_VICTORY` through chat alone; the former
+ * Status: PASSING. All ten seeds reach `END_GAME` through chat alone; the former
  * `test.fails` marker was removed when the CBS-1…CBS-4 gaps (phase plumbing, bounded
  * waits, minigame assist, local inspection) were closed. The gap inventory that got
  * the game here is kept in `docs/starbot/chat-only-win-gaps-handoff.md`.
@@ -144,16 +144,16 @@ export function runChatOnlyGame(
     const last = lastCopilotText(extendView(view, session)) ?? '';
     return {
       seed,
-      won: state.gamePhase === 'CODEX_VICTORY',
+      won: state.gamePhase === 'END_GAME',
       turns,
-      category: state.gamePhase === 'CODEX_VICTORY' ? null : classifyFailure(last, stop),
+      category: state.gamePhase === 'END_GAME' ? null : classifyFailure(last, stop),
       lastCopilotText: last,
       finalPhase: state.gamePhase,
       transcript: formatCopilotTranscript(session, { seed, exportedAtMs: 0 }),
     };
   };
 
-  while (state.gamePhase !== 'CODEX_VICTORY') {
+  while (state.gamePhase !== 'END_GAME') {
     if (turns >= maxTurns) return finish('budget');
     const utterance = decideUtterance(extendView(view, session));
     const step = submitCopilotInput(
@@ -225,7 +225,7 @@ describe('chat-only strategy agent (text in, utterance out)', () => {
 });
 
 // The release gate: ten fresh seeds, every action a confirmed chat step, ending in
-// CODEX_VICTORY. The wall-clock allowance is generous because ten full games of
+// END_GAME. The wall-clock allowance is generous because ten full games of
 // chat turns are slow; the 20,000-turn budget above is the real constraint.
 describe('PR 13 — a complete game won through chat alone', { timeout: 900_000 }, () => {
   it('wins all ten seeds using only StarBot chat', () => {

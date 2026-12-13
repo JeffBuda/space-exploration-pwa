@@ -74,7 +74,13 @@ function assertRouteContiguous(state: GameState): void {
 function assertInvariants(state: GameState): void {
   assertValidDebugState(state.debug);
   expect(Number.isInteger(state.credits), `credits integer (${state.credits})`).toBe(true);
-  expect(state.credits, 'credits >= 0').toBeGreaterThanOrEqual(0);
+  // Credits may go negative (maintenance bills), but only a bankrupt END_GAME may sit below the limit.
+  const bankrupt = state.gamePhase === 'END_GAME' && state.endGameOutcome?.outcome === 'BANKRUPTCY';
+  if (!bankrupt) {
+    expect(state.credits, 'credits >= bankruptcy limit unless bankrupt').toBeGreaterThanOrEqual(
+      state.bankruptcyCreditLimit
+    );
+  }
   expect(Number.isFinite(state.currentEnergy), 'energy finite').toBe(true);
   expect(state.currentEnergy, 'energy >= 0').toBeGreaterThanOrEqual(0);
   expect(state.currentEnergy, 'energy <= max').toBeLessThanOrEqual(state.maxEnergy);
@@ -236,6 +242,11 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   UNDOCK_TO_ORBIT: bare('UNDOCK_TO_ORBIT'),
   LEAVE_MARKET: bare('LEAVE_MARKET'),
   ACK_DISCOVERY: bare('ACK_DISCOVERY'),
+  DISMISS_FINANCIAL_ALERT: bare('DISMISS_FINANCIAL_ALERT'),
+  DEBUG_SET_BANKRUPTCY_LIMIT: ({ i }) => ({
+    type: 'DEBUG_SET_BANKRUPTCY_LIMIT' as const,
+    payload: { limitCredits: i.junk ? -i.b : -(i.b % 1000) - 1 },
+  }),
   ENTER_JOB_BOARD: bare('ENTER_JOB_BOARD'),
   LEAVE_JOB_BOARD: bare('LEAVE_JOB_BOARD'),
   ACCEPT_CONTRACT: ({ s, i }) => ({

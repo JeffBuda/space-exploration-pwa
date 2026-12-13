@@ -17,6 +17,7 @@ import { computePirateToll, isAmbushPending } from './pirates';
 import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import { advanceProbesBySeconds } from './probeEngine';
 import { learnAmbush, learnHopCompleted } from './laneIntel';
+import { advanceFinancialClock, applyDockingFee, recordSystemVisit } from './financials';
 
 // ── In transit ───────────────────────────────────────────────────────────────
 
@@ -40,9 +41,10 @@ export function applyTick(
   if (remaining > 0) {
     return { ...state, activeHop: { ...hop, remainingSeconds: remaining }, milestones };
   }
+  const visited = recordSystemVisit(state, hop.toNodeId);
   const arrived = learnHopCompleted(
     {
-      ...state,
+      ...visited,
       currentLocationId: hop.toNodeId,
       lastSpaceportSystemId: hasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
       ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
@@ -58,7 +60,10 @@ export function applyTick(
     },
     hop
   );
-  return autoLoadSavedCourse(arrived);
+  const docked = hasSpaceport
+    ? applyDockingFee(arrived, hop.toNodeId, state.elapsedSeconds + elapsedSeconds)
+    : arrived;
+  return autoLoadSavedCourse(docked);
 }
 
 /**
@@ -114,15 +119,15 @@ export function handleTimeSkipClick(
     case 'SPACEPORT_MARKET':
     case 'SPACEPORT_JOB_BOARD':
     case 'PIRATE_LOSS':
-    case 'CODEX_VICTORY':
+    case 'END_GAME':
     case 'INSTALL_GATE':
       break;
   }
 
-  // Contracts and probes only age when the skip actually moved a phase timer.
-  return next === state
-    ? state
-    : advanceContractsBySeconds(advanceProbesBySeconds(next, skip), skip);
+  // Contracts, probes and maintenance only age when the skip actually moved a phase timer.
+  if (next === state) return state;
+  const billed = advanceFinancialClock(advanceProbesBySeconds(next, skip), skip);
+  return advanceContractsBySeconds(billed.state, skip);
 }
 
 export function handleTriggerPirateAmbush(env: EngineEnv, state: GameState): GameState {
@@ -175,7 +180,7 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
   const hop = state.activeHop;
   if (!hop) {
     // No leg to resume: never strand the player in IN_TRANSIT without a hop.
-    return {
+    const recovered: GameState = {
       ...next,
       ambushTriggeredThisLeg: false,
       lastSpaceportSystemId: destinationHasSpaceport
@@ -183,18 +188,27 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
         : state.lastSpaceportSystemId,
       gamePhase: destinationHasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
     };
+    return destinationHasSpaceport
+      ? applyDockingFee(recovered, state.currentLocationId)
+      : recovered;
   }
   if (hop.remainingSeconds <= 0) {
-    return autoLoadSavedCourse({
-      ...next,
-      currentLocationId: hop.toNodeId,
-      lastSpaceportSystemId: destinationHasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
-      ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
-      routeLegsDone: legsDoneAfterArrival(state.activeRoute, state.routeLegsDone),
-      activeHop: null,
-      ambushTriggeredThisLeg: false,
-      gamePhase: destinationHasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
-    });
+    const arrived = recordSystemVisit(
+      {
+        ...next,
+        currentLocationId: hop.toNodeId,
+        lastSpaceportSystemId: destinationHasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
+        ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
+        routeLegsDone: legsDoneAfterArrival(state.activeRoute, state.routeLegsDone),
+        activeHop: null,
+        ambushTriggeredThisLeg: false,
+        gamePhase: destinationHasSpaceport ? 'SPACEPORT_WELCOME' : 'STAR_SYSTEM_HUB',
+      },
+      hop.toNodeId
+    );
+    return autoLoadSavedCourse(
+      destinationHasSpaceport ? applyDockingFee(arrived, hop.toNodeId) : arrived
+    );
   }
   return { ...next, gamePhase: 'IN_TRANSIT' };
 }

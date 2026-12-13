@@ -16,7 +16,7 @@ const EVERY_PHASE: Readonly<Record<GamePhase, true>> = {
   ORBITING_BODY: true,
   MINIGAME: true,
   LANDED_MINING: true,
-  CODEX_VICTORY: true,
+  END_GAME: true,
 };
 
 const SAVED_AT = 1_700_000_000_000;

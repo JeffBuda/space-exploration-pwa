@@ -88,3 +88,15 @@ export const MAX_ACTIVE_CONTRACTS = 4;
 
 /** Maximum expired-contract notices retained in `GameState.recentExpiredContracts`. */
 export const MAX_RECENT_EXPIRED_CONTRACTS = 10;
+
+/** Seconds between hourly ship-maintenance bills. */
+export const MAINTENANCE_INTERVAL_SECONDS = 3600;
+
+/** Whole credits billed for one hour of ship maintenance (see `financials.ts`). */
+export const HOURLY_MAINTENANCE_COST_CR = 5;
+
+/** Default negative balance that ends a run in bankruptcy. */
+export const DEFAULT_BANKRUPTCY_CREDIT_LIMIT = -100;
+
+/** Financial ledger entries kept in a save; older ones fall away but `totalCreditsEarned` never does. */
+export const MAX_FINANCIAL_LEDGER_ENTRIES = 500;

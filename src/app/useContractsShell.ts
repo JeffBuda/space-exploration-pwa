@@ -49,6 +49,7 @@ export function useContractsShell(
   };
 
   const latest = state.recentExpiredContracts.at(-1);
+  const latestFinancial = state.financialAlerts.at(-1);
   const helpAlert: HelpBarAlert | undefined = latest
     ? {
         message: formatExpiredContractMessage(latest, nameOf, activeCount),
@@ -56,7 +57,14 @@ export function useContractsShell(
         onDismiss: () =>
           dispatch({ type: 'DISMISS_EXPIRED_CONTRACT_NOTICE', payload: { contractId: latest.id } }),
       }
-    : undefined;
+    : latestFinancial
+      ? {
+          message: latestFinancial.message,
+          moreCount: state.financialAlerts.length - 1,
+          onDismiss: () =>
+            dispatch({ type: 'DISMISS_FINANCIAL_ALERT', payload: { alertId: latestFinancial.id } }),
+        }
+      : undefined;
 
   // Both memos read only these slices of state (`state` itself changes every tick), so they
   // depend on the slices and pass just those to the engine/lib functions.

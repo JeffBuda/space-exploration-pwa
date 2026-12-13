@@ -328,7 +328,7 @@ describe('LANDED_MINING offline resolution', () => {
     expect(result.summary.mined).toBeUndefined();
   });
 
-  it('triggers CODEX_VICTORY when the 118th element is mined offline', () => {
+  it('triggers END_GAME when the 118th element is mined offline', () => {
     const almostComplete = freshState({
       gamePhase: 'LANDED_MINING',
       miningElement: 'Og', // atomic 118, not yet discovered
@@ -337,13 +337,13 @@ describe('LANDED_MINING offline resolution', () => {
       currentEnergy: 100,
     });
     const result = resolve(almostComplete, NOW_MS - EIGHT_HOURS_MS);
-    expect(result.state.gamePhase).toBe('CODEX_VICTORY');
+    expect(result.state.gamePhase).toBe('END_GAME');
     expect(result.summary.codexVictory).toBe(true);
     expect(result.state.discoveredElementIds).toHaveLength(118);
     expect(result.state.discoveredElementIds).toContain(118);
   });
 
-  it('does not trigger CODEX_VICTORY in endless mode', () => {
+  it('does not trigger END_GAME in endless mode', () => {
     const endless = freshState({
       gamePhase: 'LANDED_MINING',
       miningElement: 'Og',

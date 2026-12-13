@@ -19,6 +19,7 @@ import { advanceMiningTime } from './mining';
 import { advanceContractsBySeconds, newlyExpiredNotices } from './gameStateMachine.contracts';
 import { advanceProbesBySeconds } from './probeEngine';
 import { isMultiHopRouteCompletion, recordArrivalMilestones } from './milestoneTracker';
+import { advanceFinancialClock, applyDockingFee, recordSystemVisit } from './financials';
 
 // ── Thresholds ────────────────────────────────────────────────────────────────
 
@@ -52,6 +53,12 @@ export interface OfflineSummary {
   codexVictory?: boolean;
   /** Contracts whose timer ran out while the app was closed (deposits forfeited). */
   expiredContracts?: readonly ExpiredContractNotice[];
+  /** Whole credits of hourly maintenance billed while away. */
+  maintenanceBilledCredits?: number;
+  /** Hours of maintenance billed while away. */
+  hoursBilled?: number;
+  /** Whether the run ended in bankruptcy while away. */
+  bankruptcy?: boolean;
 }
 
 export interface OfflineResolution {
@@ -146,7 +153,10 @@ function applyOfflineMining(
     units,
     newlyDiscovered: !state.discoveredElementIds.includes(element.atomicNumber),
   };
-  const codexVictory = next.gamePhase === 'CODEX_VICTORY' && state.gamePhase !== 'CODEX_VICTORY';
+  const codexVictory =
+    next.gamePhase === 'END_GAME' &&
+    state.gamePhase !== 'END_GAME' &&
+    next.endGameOutcome?.outcome === 'CODEX_VICTORY';
   return { state: next, mined, codexVictory };
 }
 
@@ -204,7 +214,10 @@ export function resolveOfflineProgression(
             isMultiHopRouteCompletion(state.activeRoute, state.routeLegsDone)
           ),
         };
+        next = recordSystemVisit(next, hop.toNodeId);
         next = autoLoadSavedCourse(learnHopCompleted(next, hop));
+        if (destinationHasSpaceport)
+          next = applyDockingFee(next, hop.toNodeId, state.elapsedSeconds + hop.remainingSeconds);
         summary.arrivedAt = hop.toNodeId;
         // Passive solar regen for any idle time left after arrival.
         const idleAfterArrival = elapsedSeconds - hop.remainingSeconds;
@@ -243,6 +256,17 @@ export function resolveOfflineProgression(
 
   // Probes fly on through the whole offline stretch too, however many legs that is.
   next = advanceProbesBySeconds(next, elapsedSeconds);
+
+  // Maintenance bills by the hour through the whole stretch, exactly like live play.
+  const billed = advanceFinancialClock(next, elapsedSeconds);
+  next = billed.state;
+  if (billed.hoursBilled > 0) {
+    summary.hoursBilled = billed.hoursBilled;
+    summary.maintenanceBilledCredits = billed.maintenanceBilledCredits;
+  }
+  if (next.gamePhase === 'END_GAME' && next.endGameOutcome?.outcome === 'BANKRUPTCY') {
+    summary.bankruptcy = true;
+  }
 
   // Contract timers run through the whole offline stretch, whatever the phase.
   const aged = advanceContractsBySeconds(next, elapsedSeconds);

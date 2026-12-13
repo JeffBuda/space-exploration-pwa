@@ -21,6 +21,10 @@ export interface DebugTabProps {
   maxEnergy?: number;
   /** Fired when the energy input is committed. */
   onSetEnergy?: (energy: number) => void;
+  /** Negative credit balance that ends a run in bankruptcy. */
+  bankruptcyCreditLimit?: number;
+  /** Fired when the bankruptcy limit input is committed. */
+  onSetBankruptcyCreditLimit?: (limitCredits: number) => void;
   /** The Minigames section: every game's parameters and the writes; absent hides it. */
   minigameDebug?: MinigameDebugProps;
 }
@@ -106,19 +110,66 @@ function EnergyInput({
   );
 }
 
+/** Negative bankruptcy limit stepper with its rule note. */
+function BankruptcyLimitInput({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <InputControls.Stepper
+        value={value}
+        min={-999999}
+        max={-1}
+        onChange={onChange}
+        label="Bankruptcy limit (CR)"
+      />
+      <p data-ux-critical className="text-label text-muted-foreground">
+        Run ends in bankruptcy when an hourly bill takes Credits below this limit.
+      </p>
+    </div>
+  );
+}
+
 /**
  * DebugTab — grouped developer controls: the session-only 'Show WIP Features' toggle
  * (reveals genuinely WIP controls elsewhere in the shell), debug value inputs for
  * Credits and Energy, and per-minigame tuning. The debug log viewer lives in the Log tab.
  */
-export function DebugTab({
-  showWipFeatures = false,
-  onToggleShowWipFeatures = noop,
+/** The Ship group: credits, energy and the bankruptcy limit, with their defaults. */
+function ShipDebugGroup({
   credits = 0,
   onSetCredits = noop,
   energy = 0,
   maxEnergy = 100,
   onSetEnergy = noop,
+  bankruptcyCreditLimit = -100,
+  onSetBankruptcyCreditLimit = noop,
+}: DebugTabProps) {
+  return (
+    <DebugGroup label="Ship">
+      <div className={GROUP_CARD}>
+        <CreditsInput value={credits} onChange={onSetCredits} />
+        <EnergyInput value={energy} maxEnergy={maxEnergy} onChange={onSetEnergy} />
+        <BankruptcyLimitInput value={bankruptcyCreditLimit} onChange={onSetBankruptcyCreditLimit} />
+      </div>
+    </DebugGroup>
+  );
+}
+
+export function DebugTab({
+  showWipFeatures = false,
+  onToggleShowWipFeatures = noop,
+  credits,
+  onSetCredits,
+  energy,
+  maxEnergy,
+  onSetEnergy,
+  bankruptcyCreditLimit,
+  onSetBankruptcyCreditLimit,
   minigameDebug,
 }: DebugTabProps = {}) {
   return (
@@ -127,12 +178,15 @@ export function DebugTab({
         showWipFeatures={showWipFeatures}
         onToggleShowWipFeatures={onToggleShowWipFeatures}
       />
-      <DebugGroup label="Ship">
-        <div className={GROUP_CARD}>
-          <CreditsInput value={credits} onChange={onSetCredits} />
-          <EnergyInput value={energy} maxEnergy={maxEnergy} onChange={onSetEnergy} />
-        </div>
-      </DebugGroup>
+      <ShipDebugGroup
+        credits={credits}
+        onSetCredits={onSetCredits}
+        energy={energy}
+        maxEnergy={maxEnergy}
+        onSetEnergy={onSetEnergy}
+        bankruptcyCreditLimit={bankruptcyCreditLimit}
+        onSetBankruptcyCreditLimit={onSetBankruptcyCreditLimit}
+      />
       {minigameDebug ? <MinigameDebugPanel {...minigameDebug} /> : null}
     </div>
   );

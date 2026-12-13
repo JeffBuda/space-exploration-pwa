@@ -64,7 +64,7 @@ const PHASE_TABLE: Record<GamePhase, true> = {
   ORBITING_BODY: true,
   MINIGAME: true,
   LANDED_MINING: true,
-  CODEX_VICTORY: true,
+  END_GAME: true,
 };
 const ALL_PHASES = Object.keys(PHASE_TABLE) as GamePhase[];
 
@@ -294,8 +294,8 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
   }),
   ORBITING_BODY: orbiting({ cargo: { Fe: 4 }, credits: 50 }),
   LANDED_MINING: mining({ cargo: { Fe: 4 }, credits: 50 }),
-  CODEX_VICTORY: make({
-    gamePhase: 'CODEX_VICTORY',
+  END_GAME: make({
+    gamePhase: 'END_GAME',
     discoveredElementIds: range(1, TOTAL_CODEX_ELEMENTS),
     cargo: { Fe: 4 },
     credits: 50,
@@ -398,6 +398,11 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   LAUNCH_PROBE: { type: 'LAUNCH_PROBE', payload: { tierId: 'recon', direction: 'N' } },
   DISMISS_PROBE_NOTICE: { type: 'DISMISS_PROBE_NOTICE' },
   ACK_DISCOVERY: { type: 'ACK_DISCOVERY' },
+  DISMISS_FINANCIAL_ALERT: { type: 'DISMISS_FINANCIAL_ALERT' },
+  DEBUG_SET_BANKRUPTCY_LIMIT: {
+    type: 'DEBUG_SET_BANKRUPTCY_LIMIT',
+    payload: { limitCredits: -250 },
+  },
   DEBUG_SET_CREDITS: { type: 'DEBUG_SET_CREDITS', payload: { credits: 12345 } },
   DEBUG_SET_ENERGY: { type: 'DEBUG_SET_ENERGY', payload: { energy: 50 } },
   DEBUG_SET_MINIGAME_PARAM: {
@@ -462,9 +467,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (50 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(50);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(50);
+  it('the action table covers the whole GameAction union (52 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(52);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(52);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -555,7 +560,7 @@ describe('GamePhase reachability (all 13 phases)', () => {
     s = go(s, tick(60));
     s = { ...s, gamePhase: 'LANDED_MINING', discoveredElementIds: range(1, 117) };
     s = go(s, mine(1, 118, 'Og'));
-    expect(s.gamePhase).toBe('CODEX_VICTORY');
+    expect(s.gamePhase).toBe('END_GAME');
 
     expect([...visited].sort()).toEqual([...ALL_PHASES].sort());
   });
@@ -875,9 +880,9 @@ describe('EXECUTE_TRADE', () => {
     expect(r.discoveredElementIds).toEqual([]);
   });
 
-  it('BUY of the 118th element → CODEX_VICTORY when !endlessMode', () => {
+  it('BUY of the 118th element → END_GAME when !endlessMode', () => {
     const r = buy(rich({ discoveredElementIds: range(1, 117) }), 1, 'Og', 118);
-    expect(r.gamePhase).toBe('CODEX_VICTORY');
+    expect(r.gamePhase).toBe('END_GAME');
     expect(r.discoveredElementIds).toHaveLength(TOTAL_CODEX_ELEMENTS);
   });
 
@@ -953,11 +958,22 @@ describe('TICK', () => {
     ALL_PHASES.filter(
       (p) => !['IN_TRANSIT', 'ORBITING_BODY', 'MINIGAME', 'LANDED_MINING'].includes(p)
     )
-  )('in %s only regenerates energy', (phase) => {
+  )('in %s only regenerates energy (plus maintenance accrual)', (phase) => {
     const state = { ...PHASE_STATES[phase], currentEnergy: 50 };
     const r = run(state, tick(30));
-    expect({ ...r, currentEnergy: 50, elapsedSeconds: state.elapsedSeconds }).toEqual(state);
+    expect({
+      ...r,
+      currentEnergy: 50,
+      elapsedSeconds: state.elapsedSeconds,
+      totalElapsedSeconds: state.totalElapsedSeconds,
+      maintenanceElapsedSeconds: state.maintenanceElapsedSeconds,
+      pendingMaintenanceCredits: state.pendingMaintenanceCredits,
+    }).toEqual(state);
     expect(r.elapsedSeconds).toBe(30);
+    // A finished run no longer accrues maintenance.
+    expect(r.maintenanceElapsedSeconds).toBe(
+      phase === 'END_GAME' ? state.maintenanceElapsedSeconds : state.maintenanceElapsedSeconds + 30
+    );
   });
 
   describe('IN_TRANSIT', () => {
@@ -1413,9 +1429,9 @@ describe('ADVANCE_MINING', () => {
     expect(r.gamePhase).toBe('LANDED_MINING');
   });
 
-  it('the 118th discovery → CODEX_VICTORY when !endlessMode', () => {
+  it('the 118th discovery → END_GAME when !endlessMode', () => {
     const r = run(mining({ discoveredElementIds: range(1, 117) }), mine(1, 118, 'Og'));
-    expect(r.gamePhase).toBe('CODEX_VICTORY');
+    expect(r.gamePhase).toBe('END_GAME');
     expect(r.cargo).toEqual({ Og: 1 });
   });
 
@@ -1440,7 +1456,7 @@ describe('ADVANCE_MINING', () => {
 // ═════════════════════════════════════════════════════════════════════════════
 
 describe('CONTINUE_ENDLESS_MODE', () => {
-  const won = PHASE_STATES.CODEX_VICTORY;
+  const won = PHASE_STATES.END_GAME;
 
   it('re-enters at Sol in endless mode, preserving seed, universe, codex, cargo, credits', () => {
     const state = {
@@ -1476,7 +1492,7 @@ describe('CONTINUE_ENDLESS_MODE', () => {
 
 describe('RESET_NEW_RUN', () => {
   const dirty = make({
-    gamePhase: 'CODEX_VICTORY',
+    gamePhase: 'END_GAME',
     credits: 9999,
     currentEnergy: 3,
     cargo: { Fe: 9 },
@@ -1989,7 +2005,13 @@ describe('regression: TIME_SKIP_CLICK arrival parity with TICK', () => {
     const viaTick = run(state, tick(1));
     const viaSkip = run(state, skipTo(true));
     expect(viaSkip.gamePhase).toBe('SPACEPORT_WELCOME');
-    const ignoreRegenAndClock = { currentEnergy: 0, elapsedSeconds: 0 };
+    const ignoreRegenAndClock = {
+      currentEnergy: 0,
+      elapsedSeconds: 0,
+      totalElapsedSeconds: 0,
+      maintenanceElapsedSeconds: 0,
+      pendingMaintenanceCredits: 0,
+    };
     expect({ ...viaSkip, ...ignoreRegenAndClock }).toEqual({ ...viaTick, ...ignoreRegenAndClock });
   });
 
@@ -2424,6 +2446,18 @@ describe('debug actions', () => {
     expect(entered.minigames.active?.practice).toBeUndefined();
     expect(start(base)).toBe(base);
     expect(start(entered)).toBe(entered);
+  });
+});
+
+describe('financial actions', () => {
+  it('DEBUG_SET_BANKRUPTCY_LIMIT stores a negative limit and DISMISS_FINANCIAL_ALERT clears notices', () => {
+    const limited = run(make({ gamePhase: 'STAR_SYSTEM_HUB' }), {
+      type: 'DEBUG_SET_BANKRUPTCY_LIMIT',
+      payload: { limitCredits: -250 },
+    });
+    expect(limited.bankruptcyCreditLimit).toBe(-250);
+    const cleared = run(limited, { type: 'DISMISS_FINANCIAL_ALERT' });
+    expect(cleared.financialAlerts).toEqual([]);
   });
 });
 

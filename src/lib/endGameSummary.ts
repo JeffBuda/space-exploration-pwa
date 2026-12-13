@@ -1,0 +1,28 @@
+/**
+ * The End Game run-summary card as plain props, built in the lib layer so the
+ * screen component only renders (components may not import engine logic).
+ */
+import { formatElapsedDurationDHMS } from '@/engine/offlineProgression';
+import type { GameState } from '@/engine/gameStateMachine.types';
+
+export interface EndGameSummary {
+  readonly seed: string;
+  readonly discoveredCount: number;
+  readonly systemsVisited: number;
+  readonly bodiesLanded: number;
+  readonly contractsCompleted: number;
+  readonly totalCreditsEarned: number;
+  readonly durationLabel: string;
+}
+
+export function buildEndGameSummary(state: GameState): EndGameSummary {
+  return {
+    seed: state.originalSeed,
+    discoveredCount: state.discoveredElementIds.length,
+    systemsVisited: state.visitedSystemIds.length,
+    bodiesLanded: state.landedBodyIds.length,
+    contractsCompleted: state.contractsCompletedCount,
+    totalCreditsEarned: Math.floor(state.totalCreditsEarned),
+    durationLabel: formatElapsedDurationDHMS(state.totalElapsedSeconds || state.elapsedSeconds),
+  };
+}

@@ -32,6 +32,15 @@ import {
   dismissProbeNotice,
   launchProbe,
 } from './probeEngine';
+import {
+  INITIAL_FINANCIALS,
+  advanceFinancialClock,
+  applyCreditDelta,
+  applyDockingFee,
+  codexVictoryOutcome,
+  enterEndGame,
+  evaluateFinancialAlerts,
+} from './financials';
 
 // ── Phase-independent overlays ───────────────────────────────────────────────
 
@@ -83,6 +92,7 @@ export function resetNewRun(state: GameState): GameState {
     activeContracts: [],
     recentExpiredContracts: [],
     elapsedSeconds: 0,
+    ...INITIAL_FINANCIALS,
     milestones: INITIAL_MILESTONE_COUNTERS,
     unlockedAchievementIds: [],
     gamePhase: 'SPACEPORT_WELCOME',
@@ -130,6 +140,7 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
       activeContracts: [],
       recentExpiredContracts: [],
       elapsedSeconds: 0,
+      ...INITIAL_FINANCIALS,
       milestones: INITIAL_MILESTONE_COUNTERS,
       unlockedAchievementIds: [],
     };
@@ -150,7 +161,7 @@ export function handleEnterSpaceport(state: GameState, action: GameAction): Game
   const { hasSpaceport } = (action as { payload: { hasSpaceport: boolean } }).payload;
   if (!hasSpaceport) return state;
   if (state.gamePhase !== 'STAR_SYSTEM_HUB') return state;
-  return { ...state, gamePhase: 'SPACEPORT_WELCOME' };
+  return applyDockingFee({ ...state, gamePhase: 'SPACEPORT_WELCOME' }, state.currentLocationId);
 }
 
 export function handleEngageWarp(state: GameState, action: GameAction): GameState {
@@ -236,13 +247,21 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
 
   if (direction === 'BUY') {
     if (state.credits < total) return state;
-    next = { ...state, credits: Math.max(0, Math.floor(state.credits - total)) };
+    next = applyCreditDelta(state, {
+      kind: 'MARKET_BUY',
+      deltaCredits: -total,
+      description: `Bought ${quantity} × ${symbol} (-${total} CR)`,
+    });
     const current = next.cargo[symbol] ?? 0;
     next.cargo = { ...next.cargo, [symbol]: current + quantity };
   } else {
     const current = state.cargo[symbol] ?? 0;
     if (current < quantity) return state;
-    next = { ...state, credits: Math.max(0, Math.floor(state.credits + total)) };
+    next = applyCreditDelta(state, {
+      kind: 'MARKET_SELL',
+      deltaCredits: total,
+      description: `Sold ${quantity} × ${symbol} (+${total} CR)`,
+    });
     const remaining = current - quantity;
     next.cargo =
       remaining === 0 ? omitKey(next.cargo, symbol) : { ...next.cargo, [symbol]: remaining };
@@ -250,9 +269,12 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
 
   // Log discovery on buy; promote to victory when the codex completes.
   if (direction === 'BUY') next = recordDiscovery(next, symbol, atomicNumber, 'MARKET');
-  next = { ...next, milestones: bumpMilestone(next.milestones, 'tradesCompletedCount') };
+  next = evaluateFinancialAlerts({
+    ...next,
+    milestones: bumpMilestone(next.milestones, 'tradesCompletedCount'),
+  });
   if (!next.endlessMode && next.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
-    return { ...next, lastDiscovery: null, gamePhase: 'CODEX_VICTORY' };
+    return enterEndGame(next, codexVictoryOutcome());
   }
   return next;
 }
@@ -312,13 +334,16 @@ export function handleTick(env: EngineEnv, state: GameState, action: GameAction)
     case 'SPACEPORT_JOB_BOARD':
     case 'MINIGAME':
     case 'PIRATE_LOSS':
-    case 'CODEX_VICTORY':
+    case 'END_GAME':
     case 'INSTALL_GATE':
       // No phase-specific tick logic needed
       break;
   }
 
-  return advanceContractsBySeconds(advanceProbesBySeconds(next, deltaSeconds), deltaSeconds);
+  // Maintenance bills on the shared clock before the contract clock advances elapsedSeconds,
+  // so ledger timestamps mark the moment inside this tick each hour completed.
+  const billed = advanceFinancialClock(advanceProbesBySeconds(next, deltaSeconds), deltaSeconds);
+  return advanceContractsBySeconds(billed.state, deltaSeconds);
 }
 
 // ── Unmanned probes ──────────────────────────────────────────────────────────

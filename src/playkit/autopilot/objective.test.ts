@@ -92,7 +92,7 @@ describe('nextObjective phases and rules', () => {
   });
 
   it('explores freely once the Codex is complete and there is nothing to chase', () => {
-    expect(nextObjective({ ...hub, gamePhase: 'CODEX_VICTORY' })).toEqual({
+    expect(nextObjective({ ...hub, gamePhase: 'END_GAME' })).toEqual({
       kind: 'EXPLORE_FREELY',
     });
     expect(nextObjective({ ...hub, gamePhase: 'INSTALL_GATE' })).toEqual({

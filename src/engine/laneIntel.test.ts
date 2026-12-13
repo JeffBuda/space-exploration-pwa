@@ -184,7 +184,7 @@ describe('new runs', () => {
     });
     const reset = gameReducer(
       world({
-        gamePhase: 'CODEX_VICTORY',
+        gamePhase: 'END_GAME',
         knownPirateEdgeIds: ['a--b'],
         knownClearEdgeIds: ['b--c'],
       }),
@@ -197,7 +197,7 @@ describe('new runs', () => {
   it('keep lane intel when continuing in endless mode', () => {
     const continued = gameReducer(
       world({
-        gamePhase: 'CODEX_VICTORY',
+        gamePhase: 'END_GAME',
         knownPirateEdgeIds: ['a--b'],
         knownClearEdgeIds: ['b--c'],
       }),

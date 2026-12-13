@@ -1,7 +1,7 @@
 /**
  * QA-003 — Deterministic Headless Endgame Playthrough Bot.
  *
- * Drives the pure `gameReducer` from `INSTALL_GATE` → Sol → … → `CODEX_VICTORY`
+ * Drives the pure `gameReducer` from `INSTALL_GATE` → Sol → … → `END_GAME`
  * (all 118 Periodic Table elements discovered) across a basket of procedural
  * seeds, entirely in memory: no browser, no DOM, no React, no wall-clock reads
  * inside the game logic. Everything is deterministic: the same seed + adversity
@@ -45,7 +45,13 @@ import {
 import type { ActiveContract } from '@/engine/gameStateMachine.types';
 import { getAvailableContractsForPort } from '@/engine/contractEngine';
 import { createScopedRng } from '@/engine/codexNaming';
-import { MAX_ACTIVE_CONTRACTS, TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
+import {
+  HOURLY_MAINTENANCE_COST_CR,
+  MAINTENANCE_INTERVAL_SECONDS,
+  MAX_ACTIVE_CONTRACTS,
+  TOTAL_CODEX_ELEMENTS,
+} from '@/engine/constants';
+import { lookup } from '@/lib/records';
 import { withStateTransitionLogging, type StateTransitionLogEntry } from '@/engine/stateLogger';
 import { createAutopilotMemory } from '@/playkit/autopilot/memory';
 import { missingElements } from '@/playkit/autopilot/scoring';
@@ -287,7 +293,21 @@ function clockProblem(before: GameState, after: GameState, deltaSeconds: number)
     return Math.abs(old.remainingSeconds - deltaSeconds - c.remainingSeconds) > 1e-6;
   });
   if (kept) return `contract ${kept.id} clock drifted`;
-  return after.credits === before.credits ? null : 'a clock tick changed credits';
+  // A tick may bill hourly maintenance, and charge the docking fee when it arrives at a port.
+  const hoursBilled = Math.floor(
+    (before.maintenanceElapsedSeconds + deltaSeconds) / MAINTENANCE_INTERVAL_SECONDS
+  );
+  const arrivedAtPort =
+    before.gamePhase === 'IN_TRANSIT' &&
+    after.gamePhase === 'SPACEPORT_WELCOME' &&
+    after.currentLocationId === before.activeHop?.toNodeId;
+  const dockingFee = arrivedAtPort
+    ? (lookup(after.universeNodes, after.currentLocationId)?.dockingFeeCredits ?? 0)
+    : 0;
+  const expectedDelta = -(hoursBilled * HOURLY_MAINTENANCE_COST_CR + dockingFee);
+  return after.credits - before.credits === expectedDelta
+    ? null
+    : `a clock tick changed credits by ${after.credits - before.credits}, expected ${expectedDelta}`;
 }
 
 /** Per-step audit of every contract mutation; returns the first violated rule, if any. */
@@ -351,7 +371,10 @@ function checkInvariants(state: GameState): string | null {
   if (!Number.isFinite(currentEnergy) || currentEnergy < 0 || currentEnergy > maxEnergy + 1e-9) {
     return `energy out of range: ${currentEnergy}/${maxEnergy}`;
   }
-  if (!Number.isInteger(credits) || credits < 0) return `credits invalid: ${credits}`;
+  if (!Number.isInteger(credits)) return `credits invalid: ${credits}`;
+  const bankrupt = state.gamePhase === 'END_GAME' && state.endGameOutcome?.outcome === 'BANKRUPTCY';
+  if (!bankrupt && credits < state.bankruptcyCreditLimit)
+    return `credits below bankruptcy limit: ${credits}`;
   if (state.gamePhase === 'IN_TRANSIT' && state.activeHop === null) return 'IN_TRANSIT without hop';
   const badStack = Object.entries(state.cargo).find(([, qty]) => !(qty > 0));
   return badStack ? `non-positive cargo stack ${badStack[0]}=${badStack[1]}` : null;
@@ -360,7 +383,7 @@ function checkInvariants(state: GameState): string | null {
 function isCompleteCodex(state: GameState): boolean {
   const ids = new Set(state.discoveredElementIds);
   const covered = ELEMENTS.every((e) => ids.has(e.atomicNumber));
-  return state.gamePhase === 'CODEX_VICTORY' && covered && ids.size === TOTAL_CODEX_ELEMENTS;
+  return state.gamePhase === 'END_GAME' && covered && ids.size === TOTAL_CODEX_ELEMENTS;
 }
 
 const isAmbushEntry = (r: TrailRecord): boolean =>
@@ -419,7 +442,7 @@ export function runSimulation(options: SimOptions): SimOutcome {
   let stalls = 0;
   let contracts = NO_CONTRACT_STATS;
 
-  while (state.gamePhase !== 'CODEX_VICTORY' && failure === null) {
+  while (state.gamePhase !== 'END_GAME' && failure === null) {
     if (steps >= maxActions) {
       failure = { kind: 'STEP_CAP', detail: `exceeded ${maxActions} actions without victory` };
       break;
@@ -633,12 +656,12 @@ describe('QA-003 endgame playthrough bot', () => {
     expect(new Set(BASKET.map((b) => b.seed)).size).toBe(BASKET.length);
   });
 
-  test.each(BASKET)('seed $seed — $label — reaches CODEX_VICTORY', (entry) => {
+  test.each(BASKET)('seed $seed — $label — reaches END_GAME', (entry) => {
     const outcome = runSimulation({ seed: entry.seed, adversity: entry.adversity });
     completed.push(outcome);
     assertOk(outcome);
 
-    expect(outcome.finalState.gamePhase).toBe('CODEX_VICTORY');
+    expect(outcome.finalState.gamePhase).toBe('END_GAME');
     expect(outcome.finalState.discoveredElementIds).toHaveLength(TOTAL_CODEX_ELEMENTS);
     expect(outcome.steps).toBeLessThanOrEqual(MAX_ACTIONS);
     expect(outcome.elapsedMs).toBeLessThan(SLA_MS);
@@ -741,7 +764,10 @@ describe('QA-003 contract mechanics through the harness', () => {
     const { finalState } = outcome;
     const notice = finalState.recentExpiredContracts[0];
     expect(finalState.activeContracts).toEqual([]);
-    expect(finalState.credits).toBe(100 - notice.depositCredits);
+    const maintenanceBilled = -finalState.financialLedger
+      .filter((e) => e.kind === 'MAINTENANCE_BILL')
+      .reduce((sum, e) => sum + e.deltaCredits, 0);
+    expect(finalState.credits).toBe(100 - notice.depositCredits - maintenanceBilled);
     expect(outcome.stats.contracts.netCredits).toBe(-notice.depositCredits);
   });
 

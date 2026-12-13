@@ -7,6 +7,7 @@ import type { StarNode, RouteSummary } from '@/engine/mapTypes';
 import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
 import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { INITIAL_DEBUG } from '@/engine/gameStateMachine.minigameDebug';
+import { INITIAL_FINANCIALS } from '@/engine/financials';
 
 // Mock the dependencies
 vi.mock('@/lib/knownMap', () => ({
@@ -56,6 +57,7 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   activeContracts: [],
   recentExpiredContracts: [],
   elapsedSeconds: 0,
+  ...INITIAL_FINANCIALS,
   minigames: INITIAL_MINIGAMES,
   debug: INITIAL_DEBUG,
   miningProgressSeconds: 0,

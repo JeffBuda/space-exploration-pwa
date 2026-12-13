@@ -2,6 +2,9 @@ import { deadlineBucketForSeconds } from '@/engine/contractEngine';
 import { INITIAL_DEBUG } from '@/engine/gameStateMachine.minigameDebug';
 import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import type { PhaseTraits } from '@/engine/minigames/minigame.types';
+import type { GameState } from '@/engine/gameStateMachine.types';
+import { dockingFeeForNode } from '@/engine/financials';
+import { DEFAULT_BANKRUPTCY_CREDIT_LIMIT } from '@/engine/constants';
 import { lookup, omitKey } from '@/lib/records';
 
 type UnknownRecord = Record<string, unknown>;
@@ -318,6 +321,95 @@ export function withDepartedDestination(state: unknown): unknown {
   const route = state.activeRoute;
   if (!Array.isArray(route) || route[0] !== state.activeHop.toNodeId) return state;
   return { ...state, activeRoute: route.slice(1) };
+}
+
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+
+const finiteOr = (value: unknown, fallback: number): number =>
+  isFiniteNumber(value) ? value : fallback;
+
+const arrayOrEmpty = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
+
+const LEGACY_VICTORY_OUTCOME = {
+  outcome: 'CODEX_VICTORY',
+  reason: 'CODEX_VICTORY',
+  headline: 'Codex Complete',
+  narrative:
+    'All 118 elements logged. The Star Codex is yours, Captain — chart on in Endless Mode, or begin a new galaxy.',
+} as const;
+
+/** Backfill deterministic docking fees on nodes from before fees existed. */
+function withDockingFees(state: UnknownRecord): UnknownRecord['universeNodes'] {
+  if (!isRecord(state.universeNodes)) return state.universeNodes;
+  const seed = typeof state.originalSeed === 'string' ? state.originalSeed : '';
+  return Object.fromEntries(
+    Object.entries(state.universeNodes).map(([id, node]) => {
+      if (!isRecord(node) || typeof node.dockingFeeCredits === 'number') return [id, node];
+      const fee = dockingFeeForNode(seed, {
+        id: typeof node.id === 'string' ? node.id : id,
+        x: finiteOr(node.x, 0),
+        y: finiteOr(node.y, 0),
+        hasSpaceport: node.hasSpaceport === true,
+      });
+      return [id, { ...node, dockingFeeCredits: fee }];
+    })
+  );
+}
+
+/**
+ * Save migration: runs saved before ship finances shipped have no ledger, alerts,
+ * bankruptcy limit or run stats. Also maps the retired CODEX_VICTORY phase onto
+ * END_GAME and backfills deterministic docking fees onto spaceport nodes.
+ */
+export function withFinancialDefaults(state: unknown): unknown {
+  if (!isRecord(state)) return state;
+  const wasVictory = state.gamePhase === 'END_GAME' || state.gamePhase === 'CODEX_VICTORY';
+  const visited = arrayOrEmpty(state.visitedSystemIds);
+  return {
+    ...state,
+    universeNodes: withDockingFees(state),
+    gamePhase: wasVictory ? 'END_GAME' : state.gamePhase,
+    endGameOutcome: state.endGameOutcome ?? (wasVictory ? LEGACY_VICTORY_OUTCOME : null),
+    maintenanceElapsedSeconds: finiteOr(state.maintenanceElapsedSeconds, 0),
+    pendingMaintenanceCredits: finiteOr(state.pendingMaintenanceCredits, 0),
+    financialLedger: arrayOrEmpty(state.financialLedger),
+    triggeredFinancialAlertIds: arrayOrEmpty(state.triggeredFinancialAlertIds),
+    financialAlerts: arrayOrEmpty(state.financialAlerts),
+    bankruptcyCreditLimit: finiteOr(state.bankruptcyCreditLimit, DEFAULT_BANKRUPTCY_CREDIT_LIMIT),
+    totalCreditsEarned: finiteOr(state.totalCreditsEarned, 0),
+    totalElapsedSeconds: finiteOr(state.totalElapsedSeconds, finiteOr(state.elapsedSeconds, 0)),
+    visitedSystemIds:
+      visited.length > 0
+        ? visited
+        : [typeof state.currentLocationId === 'string' ? state.currentLocationId : 'sol'],
+    landedBodyIds: arrayOrEmpty(state.landedBodyIds),
+    contractsCompletedCount: finiteOr(state.contractsCompletedCount, 0),
+  };
+}
+
+/** Shape check for the financial block, run after `withFinancialDefaults` filled the gaps. */
+export function isValidFinancialState(state: Partial<GameState>): boolean {
+  if (
+    !isFiniteNumber(state.maintenanceElapsedSeconds) ||
+    !isFiniteNumber(state.pendingMaintenanceCredits) ||
+    !isFiniteNumber(state.bankruptcyCreditLimit) ||
+    !isFiniteNumber(state.totalCreditsEarned) ||
+    !isFiniteNumber(state.totalElapsedSeconds) ||
+    !isFiniteNumber(state.contractsCompletedCount)
+  )
+    return false;
+  if (!Array.isArray(state.financialLedger) || !Array.isArray(state.financialAlerts)) return false;
+  if (!Array.isArray(state.triggeredFinancialAlertIds)) return false;
+  if (!Array.isArray(state.visitedSystemIds) || !Array.isArray(state.landedBodyIds)) return false;
+  const ledgerOk = state.financialLedger.every(
+    (entry) =>
+      isRecord(entry) &&
+      typeof entry.kind === 'string' &&
+      isFiniteNumber(entry.deltaCredits) &&
+      isFiniteNumber(entry.balanceAfter)
+  );
+  return ledgerOk;
 }
 
 /** Runs after `withPirateDefaults` repaired the block, so every override is a whole number of a known game. */

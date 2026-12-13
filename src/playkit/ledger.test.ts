@@ -16,10 +16,12 @@ const INTERNAL = [
   'ABORT_LANDING',
   'ADVANCE_MINING',
   'DEBUG_RESET_MINIGAME_PARAMS',
+  'DEBUG_SET_BANKRUPTCY_LIMIT',
   'DEBUG_SET_CREDITS',
   'DEBUG_SET_ENERGY',
   'DEBUG_SET_MINIGAME_PARAM',
   'DEBUG_START_MINIGAME',
+  'DISMISS_FINANCIAL_ALERT',
   'MINIGAME_ABORT',
   'MINIGAME_ACKNOWLEDGE_RESULT',
   'MINIGAME_SUBMIT',
@@ -41,7 +43,7 @@ const ALL_PHASES: readonly GamePhase[] = [
   'PIRATE_LOSS',
   'ORBITING_BODY',
   'LANDED_MINING',
-  'CODEX_VICTORY',
+  'END_GAME',
 ];
 
 const KEPLER: ObservedBody = {
@@ -87,9 +89,9 @@ describe('INTENT_LEDGER classification', () => {
     expect(INTENT_LEDGER.ADVANCE_MINING).toBe('internal');
   });
 
-  it('classifies all 50 actions', () => {
+  it('classifies all 52 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(50);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(52);
   });
 });
 
@@ -140,8 +142,8 @@ describe('phase guards', () => {
     TAKE_OFF: ['LANDED_MINING'],
     COMPLETE_INSTALL: ['INSTALL_GATE'],
     ACKNOWLEDGE_PIRATE_LOSS: ['PIRATE_LOSS'],
-    CONTINUE_ENDLESS_MODE: ['CODEX_VICTORY'],
-    RESET_NEW_RUN: ['CODEX_VICTORY'],
+    CONTINUE_ENDLESS_MODE: ['END_GAME'],
+    RESET_NEW_RUN: ['END_GAME'],
   };
 
   it('allows each phase-gated intent in exactly its phases', () => {
@@ -497,9 +499,7 @@ describe('session intents', () => {
   });
 
   it('lists the intents legal now', () => {
-    const keys = legalIntents(baseObservation({ gamePhase: 'CODEX_VICTORY' })).map(
-      ({ key }) => key
-    );
+    const keys = legalIntents(baseObservation({ gamePhase: 'END_GAME' })).map(({ key }) => key);
     expect(keys).toEqual(['CONTINUE_ENDLESS_MODE', 'RESET_NEW_RUN']);
   });
 });

@@ -18,7 +18,7 @@ describe('tickCadenceMs', () => {
     ['SPACEPORT_JOB_BOARD', TICK_CADENCE_MS.IDLE],
     ['MINIGAME', TICK_CADENCE_MS.IDLE],
     ['PIRATE_LOSS', TICK_CADENCE_MS.IDLE],
-    ['CODEX_VICTORY', TICK_CADENCE_MS.IDLE],
+    ['END_GAME', TICK_CADENCE_MS.IDLE],
     ['IN_TRANSIT', TICK_CADENCE_MS.TIMED],
     ['LANDED_MINING', TICK_CADENCE_MS.TIMED],
   ])('%s ticks every %i ms', (phase, expected) => {

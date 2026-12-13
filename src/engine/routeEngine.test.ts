@@ -461,7 +461,7 @@ describe('deriveActiveTransitVisual', () => {
       'SPACEPORT_MARKET',
       'ORBITING_BODY',
       'LANDED_MINING',
-      'CODEX_VICTORY',
+      'END_GAME',
     ];
     for (const gamePhase of stationary) expect(visual(50, 100, gamePhase)).toBeNull();
   });

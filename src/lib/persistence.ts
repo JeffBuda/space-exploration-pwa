@@ -23,6 +23,8 @@ import {
   withPirateDefaults,
   withDepartedDestination,
   withProbeDefaults,
+  withFinancialDefaults,
+  isValidFinancialState,
 } from '@/lib/saveMigrations';
 
 const DB_NAME = 'space_idle_db';
@@ -42,7 +44,7 @@ const PHASE_SET: Readonly<Record<GamePhase, true>> = {
   ORBITING_BODY: true,
   MINIGAME: true,
   LANDED_MINING: true,
-  CODEX_VICTORY: true,
+  END_GAME: true,
 };
 const VALID_PHASES: ReadonlySet<string> = new Set(Object.keys(PHASE_SET));
 
@@ -111,10 +113,12 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
 /** Bring a save from any earlier shape up to the current one. */
 function migrateSave(state: unknown): unknown {
   const earlier = withDepartedDestination(withProbeDefaults(withContractDefaults(state)));
-  return withScanTimerRemoved(
-    withDescentRemoved(
-      withLaneIntelDefaults(
-        withDiscoveryDefaults(withPirateDefaults(earlier, MINIGAME_KINDS, LEGACY_PHASES))
+  return withFinancialDefaults(
+    withScanTimerRemoved(
+      withDescentRemoved(
+        withLaneIntelDefaults(
+          withDiscoveryDefaults(withPirateDefaults(earlier, MINIGAME_KINDS, LEGACY_PHASES))
+        )
       )
     )
   );
@@ -196,7 +200,8 @@ function isValidUniverseState(state: Partial<GameState>): boolean {
 
 function isValidRunState(state: Partial<GameState>): boolean {
   return (
-    isValidCredits(state.credits) &&
+    isFiniteNumber(state.credits) &&
+    isValidFinancialState(state) &&
     isValidEnergyPair(state.currentEnergy, state.maxEnergy) &&
     isCargoRecord(state.cargo) &&
     isValidIdArray(state.discoveredElementIds) &&
@@ -337,6 +342,10 @@ function isValidTimestamp(value: unknown): boolean {
 
 function isValidCredits(value: unknown): boolean {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function isFiniteNumber(value: unknown): boolean {
+  return typeof value === 'number' && Number.isFinite(value);
 }
 
 function isValidEnergyPair(current: unknown, max: unknown): boolean {

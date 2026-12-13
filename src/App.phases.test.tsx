@@ -693,9 +693,9 @@ describe('PIRATE_LOSS', () => {
   });
 });
 
-describe('CODEX_VICTORY', () => {
+describe('END_GAME', () => {
   it('offers Endless Mode / New Run and omits WIP Inspect Full Codex', async () => {
-    renderPhase('CODEX_VICTORY', {
+    renderPhase('END_GAME', {
       discoveredElementIds: Array.from({ length: 118 }, (_, i) => i + 1),
     });
     expect(screen.getByText('CODEX COMPLETE')).toBeInTheDocument();

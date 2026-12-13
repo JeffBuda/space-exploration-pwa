@@ -28,7 +28,7 @@ const PHASE_FIXTURES: Readonly<Record<GamePhase, Partial<Observation>>> = {
   PIRATE_LOSS: {},
   ORBITING_BODY: {},
   LANDED_MINING: {},
-  CODEX_VICTORY: {},
+  END_GAME: {},
 };
 
 const SEEDS = ['sol-prime-001', '53', '136'];

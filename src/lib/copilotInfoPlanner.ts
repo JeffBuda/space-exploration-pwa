@@ -22,7 +22,7 @@ import {
 import { CONFIRMATION_POLICY_TEXT } from './copilotConfirmationText';
 import { planProbeSummary, probeLine } from './copilotProbePlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
-import type { CopilotCardRow, CopilotPlan, InfoCommand } from './copilotTypes';
+import type { CopilotCardRow, CopilotPlan, FinanceCommand, InfoCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
 
 /** Example phrases shown by `help` and by the "I didn't understand" fallback. */
@@ -78,7 +78,7 @@ const SHOWS_ROUTE: Record<GamePhase, boolean> = {
   ORBITING_BODY: false,
   MINIGAME: false,
   LANDED_MINING: false,
-  CODEX_VICTORY: false,
+  END_GAME: false,
 };
 
 /** Phases where the ship is at a body, so the location names it. */
@@ -93,7 +93,7 @@ const AT_BODY: Record<GamePhase, boolean> = {
   ORBITING_BODY: true,
   MINIGAME: false,
   LANDED_MINING: true,
-  CODEX_VICTORY: false,
+  END_GAME: false,
 };
 
 function locationValue(state: GameState): string {
@@ -175,7 +175,7 @@ const ACTIVITY: Record<GamePhase, (state: GameState) => readonly CopilotCardRow[
   ORBITING_BODY: orbitActivity,
   MINIGAME: noActivity,
   LANDED_MINING: miningActivity,
-  CODEX_VICTORY: noActivity,
+  END_GAME: noActivity,
 };
 
 function activityRows(state: GameState): readonly CopilotCardRow[] {
@@ -287,9 +287,9 @@ function planExport(state: GameState, toFile: boolean): CopilotPlan {
   };
 }
 
-/** Resolve one read-only / export command against `state`. */
+/** Resolve one core read-only / export command against `state` (finance reads live in the planner). */
 export function planInfoCommand(
-  command: InfoCommand,
+  command: Exclude<InfoCommand, FinanceCommand>,
   state: GameState,
   nowMs?: number
 ): CopilotPlan {

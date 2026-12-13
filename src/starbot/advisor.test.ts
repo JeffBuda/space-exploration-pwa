@@ -54,7 +54,7 @@ describe('getNextHint', () => {
   });
 
   it('has nothing to say once the Codex is complete', () => {
-    const state = { ...createInitialGameState('done'), gamePhase: 'CODEX_VICTORY' as const };
+    const state = { ...createInitialGameState('done'), gamePhase: 'END_GAME' as const };
     expect(getNextHint(state, 'gentle')).toBeNull();
   });
 

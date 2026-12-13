@@ -66,7 +66,7 @@ const phaseOverrides: Record<GamePhase, Partial<GameState>> = {
     },
   },
   PIRATE_LOSS: {},
-  CODEX_VICTORY: {},
+  END_GAME: {},
 };
 
 const phaseMarkers: Record<GamePhase, string> = {
@@ -80,7 +80,7 @@ const phaseMarkers: Record<GamePhase, string> = {
   LANDED_MINING: 'Element to Mine',
   MINIGAME: 'Pirate Ambush',
   PIRATE_LOSS: 'Pirate Loss',
-  CODEX_VICTORY: 'CODEX COMPLETE',
+  END_GAME: 'CODEX COMPLETE',
 };
 
 function renderAppForPhase(phase: GamePhase): string {
@@ -131,7 +131,7 @@ describe('FEATURE_REGISTRY manifest', () => {
       'ORBITING_BODY',
       'LANDED_MINING',
       'PIRATE_LOSS',
-      'CODEX_VICTORY',
+      'END_GAME',
       'MINIGAME',
     ];
     expect(Object.keys(FEATURE_REGISTRY.screens).sort()).toEqual(expectedKeys.sort());
