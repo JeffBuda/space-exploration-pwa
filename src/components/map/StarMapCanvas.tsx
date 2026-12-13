@@ -98,7 +98,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
       ref={viewport.containerRef}
       data-testid="star-map-canvas"
       data-low-zoom={viewport.transform.scale < MAP_LABEL_MIN_ZOOM}
-      className="relative h-full min-h-[300px] w-full flex-1 touch-none overflow-hidden bg-background font-sans text-foreground select-none xl:min-h-0"
+      className="relative h-full min-h-0 w-full flex-1 touch-none overflow-hidden bg-background font-sans text-foreground select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

@@ -152,6 +152,22 @@ describe('NavTab', () => {
     expect(screen.queryByRole('button', { name: /Scan System/ })).not.toBeInTheDocument();
   });
 
+  it('forwards itinerary removals to the shell callback', async () => {
+    const onRemoveStopAtIndex = vi.fn();
+    renderNav({ onRemoveStopAtIndex });
+    await userEvent.click(screen.getByRole('button', { name: 'Remove BBB' }));
+    expect(onRemoveStopAtIndex).toHaveBeenCalledWith(1);
+  });
+
+  it('Close dismisses the inspected-system telemetry peek', async () => {
+    renderNav({ activeRoute: [] });
+    await userEvent.click(screen.getByRole('button', { name: 'System Info' }));
+    await userEvent.click(screen.getByLabelText('BBB'));
+    expect(screen.getByText('System Telemetry', { exact: false })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByText('System Telemetry', { exact: false })).not.toBeInTheDocument();
+  });
+
   it('shows the Scan System CTA only for an unscanned current system and dispatches the scan', async () => {
     const props = renderNav({ activeRoute: [], isCurrentSystemScanned: false });
     await userEvent.click(screen.getByRole('button', { name: 'Scan System (5 EN)' }));

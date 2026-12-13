@@ -85,7 +85,8 @@ describe('ZoomControls', () => {
     const root = container.firstChild as HTMLElement;
     expect(root).toHaveClass('absolute');
     expect(root).toHaveClass('right-3');
-    expect(root).toHaveClass('top-3');
+    // Docked below the mode switcher on narrow screens; beside it from 360px up.
+    expect(root).toHaveClass('top-[4.5rem]', 'min-[360px]:top-3');
     expect(root).toHaveClass('z-20');
     expect(root).toHaveClass('rounded-xl');
     expect(root).toHaveClass('border');

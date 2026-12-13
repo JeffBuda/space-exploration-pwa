@@ -123,7 +123,7 @@ interface NavScrollAreaProps {
   activeTransit?: ActiveTransitVisual | null;
 }
 
-/** Scrollable upper region of the Nav tab: star map canvas, then the route planner. */
+/** Upper region of the Nav tab: flexible star map canvas above the scrolling route planner. */
 function NavScrollArea({
   config,
   summary,
@@ -142,48 +142,52 @@ function NavScrollArea({
   return (
     <div
       data-testid="nav-scroll-area"
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain xl:flex xl:flex-col"
+      className="scrollbar-visible min-h-0 flex-1 overflow-y-auto overscroll-contain"
     >
-      {/* Desktop: the map absorbs all spare height; the route strip below keeps its natural size. */}
-      <div className="h-[42vh] min-h-[300px] shrink-0 border-b border-border xl:h-auto xl:min-h-[180px] xl:flex-1">
-        <StarMapCanvas
-          nodes={config.nodes}
-          edges={config.edges}
-          currentLocationId={config.currentLocationId}
-          activeRoute={config.activeRoute}
+      {/* min-h-full flex column: the map absorbs spare height in tall panels, but
+          keeps a usable floor and lets the panel scroll in short ones (half-height
+          drawer, small phones) instead of crushing the summary under the dock. */}
+      <div className="flex min-h-full flex-col">
+        <div className="min-h-[240px] flex-1 basis-0 border-b border-border xl:min-h-[180px]">
+          <StarMapCanvas
+            nodes={config.nodes}
+            edges={config.edges}
+            currentLocationId={config.currentLocationId}
+            activeRoute={config.activeRoute}
+            mode={mode}
+            inspectedNodeId={inspectedId}
+            probeMarkers={probeMarkers}
+            activeTransit={activeTransit}
+            onModeChange={setMode}
+            onEditModeNodeTap={handleEditTap}
+            onInfoModeNodeTap={setInspectedId}
+          />
+        </div>
+        {routeError ? <RouteErrorBanner>{routeError}</RouteErrorBanner> : null}
+        <RouteTab
+          currentNode={currentNode}
+          summary={summary}
+          currentEnergy={config.currentEnergy}
           mode={mode}
-          inspectedNodeId={inspectedId}
-          probeMarkers={probeMarkers}
-          activeTransit={activeTransit}
-          onModeChange={setMode}
-          onEditModeNodeTap={handleEditTap}
-          onInfoModeNodeTap={setInspectedId}
+          inspectedNode={inspectedId ? (config.nodes[inspectedId] ?? null) : null}
+          routeError={null}
+          onRemoveStopAtIndex={(idx) => {
+            onRemoveStopAtIndex?.(idx);
+            setInspectedId(null);
+          }}
+          onCloseInspectedNode={() => setInspectedId(null)}
+          isCurrentSystemScanned={isCurrentSystemScanned}
         />
-      </div>
-      {routeError ? <RouteErrorBanner>{routeError}</RouteErrorBanner> : null}
-      <RouteTab
-        currentNode={currentNode}
-        summary={summary}
-        currentEnergy={config.currentEnergy}
-        mode={mode}
-        inspectedNode={inspectedId ? (config.nodes[inspectedId] ?? null) : null}
-        routeError={null}
-        onRemoveStopAtIndex={(idx) => {
-          onRemoveStopAtIndex?.(idx);
-          setInspectedId(null);
-        }}
-        onCloseInspectedNode={() => setInspectedId(null)}
-        isCurrentSystemScanned={isCurrentSystemScanned}
-      />
-      <div className="px-4 pb-4 xl:shrink-0 xl:px-2 xl:pb-1.5">
-        {probeLaunch ? <ProbeLaunchPanel {...probeLaunch} /> : null}
+        <div className="px-4 pb-4 xl:px-2 xl:pb-1.5">
+          {probeLaunch ? <ProbeLaunchPanel {...probeLaunch} /> : null}
+        </div>
       </div>
     </div>
   );
 }
 
 /**
- * NavTab — a scrollable area (star map, then the anchored hop list) above a
+ * NavTab — a flexible star map above a scrollable route summary, above a
  * RouteActionDock pinned to the bottom of the Nav panel, so every CTA stays in
  * thumb reach like the screens' action docks. All route mutations flow through
  * callbacks wired to gameReducer by the shell (App.tsx).

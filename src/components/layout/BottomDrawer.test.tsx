@@ -57,10 +57,11 @@ describe('BottomDrawer tab set', () => {
     expect(names).not.toContain('Codex');
   });
 
-  it('every tab trigger is at least 44x44', () => {
+  it('every tab trigger is at least 44px topped and 44px wide from 360px up', () => {
+    // Below 360px seven 44px floors plus gaps overflow the row, so triggers share it equally (min-w-0); the 44px floor returns at 360px.
     render(<BottomDrawer tabs={[...ALL_TABS]} />);
     for (const tab of screen.getAllByRole('tab')) {
-      expect(tab).toHaveClass('min-h-[44px]', 'min-w-[44px]');
+      expect(tab).toHaveClass('min-h-[44px]', 'min-w-0', 'min-[360px]:min-w-[44px]');
     }
   });
 

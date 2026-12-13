@@ -191,7 +191,10 @@ export function useStarMapViewport({
     })
   );
 
-  const hasInitializedCenter = useRef(false);
+  // The auto-fit owns the transform until the user pans, zooms, or recentres; a
+  // container still animating to its final size (e.g. a drawer sliding open) must
+  // not latch a fit computed for a transient near-zero height.
+  const userHasMoved = useRef(false);
   // Read inside the (rarely re-armed) ResizeObserver effect without re-subscribing every tick.
   const shipFocusRef = useRef(shipFocus);
   useEffect(() => {
@@ -215,11 +218,13 @@ export function useStarMapViewport({
     const focus =
       shipFocus ?? (shipNode ? { x: lyToCanvasPx(shipNode.x), y: lyToCanvasPx(shipNode.y) } : null);
     if (!focus) return;
+    userHasMoved.current = true;
     setTransform(clampTransform(centerOnPoint(focus, transform.scale, viewportSize)));
   }, [nodes, currentLocationId, shipFocus, viewportSize, transform, clampTransform]);
 
   const zoomBy = useCallback(
     (delta: number, anchor?: MapPoint) => {
+      userHasMoved.current = true;
       const center = { x: viewportSize.width / 2, y: (viewportSize.height - insetBottom) / 2 };
       setTransform((t) => clampTransform(zoomAround(t, t.scale + delta, anchor ?? center)));
     },
@@ -239,10 +244,10 @@ export function useStarMapViewport({
   useEffect(() => {
     if (lastNodeCount.current === nodeCount) return;
     lastNodeCount.current = nodeCount;
-    hasInitializedCenter.current = false;
+    userHasMoved.current = false;
   }, [nodeCount]);
 
-  // ── ResizeObserver: measure container + initial centering ───────────────
+  // ── ResizeObserver: measure container + auto-fit until the user moves ───
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -254,21 +259,17 @@ export function useStarMapViewport({
           height: entry.contentRect.height,
         });
       }
-      if (!hasInitializedCenter.current) {
-        hasInitializedCenter.current = true;
-        const size = {
-          width: entry.contentRect.width,
-          height: entry.contentRect.height - insetBottom,
-        };
-        const fit = computeFitTransform(worldBounds, size);
-        const focus = shipFocusRef.current;
-        // Mid-lane: open framed on the moving ship rather than the whole cluster.
-        setTransform(
-          focus
-            ? clampToPanBounds(centerOnPoint(focus, fit.scale, size), size, 0, worldBounds)
-            : fit
-        );
-      }
+      if (userHasMoved.current || entry.contentRect.height <= 0) return;
+      const size = {
+        width: entry.contentRect.width,
+        height: entry.contentRect.height - insetBottom,
+      };
+      const fit = computeFitTransform(worldBounds, size);
+      const focus = shipFocusRef.current;
+      // Mid-lane: open framed on the moving ship rather than the whole cluster.
+      setTransform(
+        focus ? clampToPanBounds(centerOnPoint(focus, fit.scale, size), size, 0, worldBounds) : fit
+      );
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -304,6 +305,7 @@ export function useStarMapViewport({
         pointerMovedDistance.current > TAP_TOLERANCE_PX &&
         !capturedPointers.current.has(e.pointerId)
       ) {
+        userHasMoved.current = true;
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
         capturedPointers.current.add(e.pointerId);
       }

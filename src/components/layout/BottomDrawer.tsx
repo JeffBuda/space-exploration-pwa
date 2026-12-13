@@ -116,7 +116,7 @@ function BottomDrawerTabs({
             </TabsContent>
           ))
         : null}
-      <TabsList className="mt-auto flex h-14 w-full shrink-0 items-center gap-1 rounded-none border-t border-border p-1">
+      <TabsList className="mt-auto flex h-14 w-full shrink-0 items-center gap-0 rounded-none border-t border-border px-1 py-1 min-[360px]:gap-1">
         {tabs.map((tab) => (
           <DrawerTabTrigger
             key={tab}

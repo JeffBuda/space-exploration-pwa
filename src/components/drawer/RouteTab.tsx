@@ -95,7 +95,10 @@ function RouteTelemetryHeader({
   currentEnergy: number;
 }) {
   return (
-    <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-muted/50 p-3 xl:rounded-md xl:px-2.5 xl:py-1.5">
+    <div
+      data-testid="route-telemetry-header"
+      className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-muted/50 p-3 xl:rounded-md xl:px-2.5 xl:py-1.5"
+    >
       <div>
         <div className="text-label font-bold text-muted-foreground uppercase">Origin Anchor</div>
         <div className="truncate text-sm font-bold text-[hsl(var(--color-success))] xl:text-xs">
