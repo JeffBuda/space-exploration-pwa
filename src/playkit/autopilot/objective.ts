@@ -29,6 +29,7 @@ export type Objective =
   | { readonly kind: 'ARRIVING'; readonly nodeId: string; readonly secondsLeft: number }
   | { readonly kind: 'WAIT_FOR_ENERGY'; readonly needed: number; readonly seconds: number }
   | { readonly kind: 'ACKNOWLEDGE_PIRATE_LOSS' }
+  | { readonly kind: 'END_GAME' }
   | { readonly kind: 'EXPLORE_FREELY' };
 
 const EXPLORE_FREELY: Objective = { kind: 'EXPLORE_FREELY' };
@@ -118,9 +119,8 @@ function inFlightObjective(state: GameState): Objective | null {
   if (flying && hop) {
     return { kind: 'ARRIVING', nodeId: hop.toNodeId, secondsLeft: hop.remainingSeconds };
   }
-  return state.gamePhase === 'END_GAME' || state.gamePhase === 'INSTALL_GATE'
-    ? EXPLORE_FREELY
-    : null;
+  if (state.gamePhase === 'END_GAME') return { kind: 'END_GAME' };
+  return state.gamePhase === 'INSTALL_GATE' ? EXPLORE_FREELY : null;
 }
 
 /**

@@ -47,6 +47,7 @@ const CASES: readonly (readonly [Objective, string, string])[] = [
     'Wait for energy',
     'Need 5 EN · about 2m',
   ],
+  [{ kind: 'END_GAME' }, 'Screenshot your run', 'for later, then Start New Run…'],
   [{ kind: 'EXPLORE_FREELY' }, 'Explore freely', 'Nothing left to chase.'],
 ];
 
