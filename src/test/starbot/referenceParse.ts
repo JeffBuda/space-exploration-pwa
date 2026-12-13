@@ -48,6 +48,7 @@ const SCENARIOS: readonly ReferenceScenario[] = [
   'landing',
   'held_result',
   'flying',
+  'hawking',
 ];
 
 function oneOf<T extends string>(
