@@ -54,14 +54,14 @@ describe('VictoryActionDock', () => {
 });
 
 describe('single-CTA docks', () => {
-  it('the Lander dock: Abort Landing and the d100 roll', async () => {
+  it('the Lander dock: Flip a Quark only, no abort', async () => {
     const onAbort = vi.fn();
     const onAcceptD100Roll = vi.fn();
     render(<LANDER_UI.Dock onAbort={onAbort} onAcceptD100Roll={onAcceptD100Roll} />);
-    await click('Abort Landing');
-    await click(/Roll d100 instead \(50\+ lands\)/);
-    expect(onAbort).toHaveBeenCalledTimes(1);
+    await click(/Flip a Quark \(50\+ lands\)/);
+    expect(onAbort).not.toHaveBeenCalled();
     expect(onAcceptD100Roll).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Abort Landing' })).not.toBeInTheDocument();
   });
 
   it('PirateLossActionDock: Continue Transit', async () => {

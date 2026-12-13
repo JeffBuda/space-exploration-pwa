@@ -6,7 +6,7 @@ import { MINIGAME_UIS } from '../../ui.index';
 describe('Password Haxr in the game list', () => {
   const ui = MINIGAME_UIS.PASSWORD_HAXR;
 
-  it('loads its screen on first open, on the briefing', async () => {
+  it('loads its screen on first open and plays at mount', async () => {
     if (!ui) throw new Error('PASSWORD_HAXR has no entry in MINIGAME_UIS');
     render(
       <ui.Container
@@ -18,12 +18,13 @@ describe('Password Haxr in the game list', () => {
         safety="Safe"
       />
     );
-    expect(await screen.findByRole('button', { name: 'Start Breach' })).toBeInTheDocument();
+    expect(await screen.findByText('TTL 40.0s')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start Breach' })).not.toBeInTheDocument();
   });
 
-  it('loads its dock with the d100 alternative', async () => {
+  it('loads its dock with Flip a Quark', async () => {
     if (!ui) throw new Error('PASSWORD_HAXR has no entry in MINIGAME_UIS');
     render(<ui.Dock onAcceptD100Roll={vi.fn()} onAbort={vi.fn()} />);
-    expect(await screen.findByRole('button', { name: /Roll d100 instead/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Flip a Quark/ })).toBeInTheDocument();
   });
 });

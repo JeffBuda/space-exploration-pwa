@@ -46,8 +46,8 @@ test('the Cargo Snag tile launches the game with a real tap and settling returns
   await expect(tile).toHaveAttribute('data-ux-critical', 'true');
   await tile.click();
   await expect(page.getByRole('button', { name: 'Hidden bay 01', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /Roll d100 instead/ }).click();
-  await acknowledgeHeldResult(page);
+  // Un-migrated (T5 adapter): no flip in play; let the window close, then OK the result.
+  await acknowledgeHeldResult(page, 60_000);
   await expect(page.getByRole('heading', { name: /Spaceport$/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Play Cargo Snag/ })).toBeVisible();
 });

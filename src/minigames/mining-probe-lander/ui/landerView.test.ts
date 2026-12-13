@@ -32,7 +32,9 @@ const lost = (finalMode: string): MinigameResult => ({
 describe('lander display helpers', () => {
   it('converts sim units to the units the player reads', () => {
     expect(toMetersPerSecond(1500)).toBe(1.5);
-    expect(toTelemetry(STATE, 120)).toEqual({ altitude: 120, vx: -2.5, vy: 4, fuel: 75.5 });
+    const telemetry = toTelemetry(STATE, 120);
+    expect(telemetry).toMatchObject({ altitude: 120, vx: -2.5, vy: 4, fuel: 75.5 });
+    expect(telemetry.secondsLeft).toBeCloseTo(119.833, 2);
   });
 
   it('classifies crashes', () => {

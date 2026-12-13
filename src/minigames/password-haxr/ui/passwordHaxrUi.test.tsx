@@ -34,9 +34,6 @@ function setup() {
   return { dispatch, play };
 }
 
-const start = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Start Breach' }));
-};
 const guess = (char: string) => {
   fireEvent.click(screen.getByRole('button', { name: `Guess ${char}` }));
 };
@@ -48,25 +45,16 @@ function submittedLog(dispatch: ReturnType<typeof vi.fn<GameDispatch>>): Minigam
 }
 
 describe('Password Haxr on the host', () => {
-  it('opens on the briefing with the clock held and the keypad off', () => {
+  it('plays at mount with no briefing overlay; the TTL countdown runs', () => {
     const { play } = setup();
-    expect(screen.getByRole('button', { name: 'Start Breach' })).toBeInTheDocument();
-    play(120);
-    expect(screen.getByText('TTL 40.0s')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Guess A' })).toBeDisabled();
-  });
-
-  it('runs the clock once the briefing is dismissed', () => {
-    const { play } = setup();
-    start();
+    expect(screen.queryByRole('button', { name: 'Start Breach' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guess A' })).toBeEnabled();
     play(60);
     expect(screen.getByText('TTL 39.0s')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Start Breach' })).not.toBeInTheDocument();
   });
 
   it('locks a keypad hit into the active slot and says so', () => {
     const { play } = setup();
-    start();
     play(1);
     guess(letterOf(CODE[0]));
     play(8);
@@ -76,7 +64,6 @@ describe('Password Haxr on the host', () => {
 
   it('rules out a miss, keeps the slot, and disables its key', () => {
     const { play } = setup();
-    start();
     const miss = letterOf((CODE[0] + 1) % 26);
     play(1);
     guess(miss);
@@ -88,7 +75,6 @@ describe('Password Haxr on the host', () => {
 
   it('takes typed letters too', () => {
     const { play } = setup();
-    start();
     play(1);
     fireEvent.keyDown(window, { key: letterOf(CODE[0]).toLowerCase() });
     play(8);
@@ -97,7 +83,6 @@ describe('Password Haxr on the host', () => {
 
   it('submits a log the reducer judges as a win when the whole code is cracked', () => {
     const { dispatch, play } = setup();
-    start();
     play(1);
     CODE.forEach((letter, slot) => {
       guess(letterOf(letter));
@@ -110,7 +95,6 @@ describe('Password Haxr on the host', () => {
 
   it('submits a losing log when the cipher expires, and reveals the code', () => {
     const { dispatch, play } = setup();
-    start();
     play(2500);
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'MINIGAME_SUBMIT' }));
     expect(replay(PASSWORD_HAXR_SIM, haxrConfigFor(KEY), submittedLog(dispatch)).won).toBe(false);
@@ -118,8 +102,25 @@ describe('Password Haxr on the host', () => {
     expect(screen.getByText(`Slot 1 of 6: it was ${letterOf(CODE[0])}`)).toBeInTheDocument();
   });
 
-  it('offers the d100 skip in its dock', () => {
+  it('offers Flip a Quark in its dock', () => {
     render(<PASSWORD_HAXR_UI.Dock onAcceptD100Roll={vi.fn()} onAbort={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /Roll d100 instead/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Flip a Quark/ })).toBeInTheDocument();
+  });
+
+  it('supplies the shared stage shell its instructions and result summary', () => {
+    const descriptor = PASSWORD_HAXR_UI.useInstructionsFor({
+      runKey: KEY,
+      bodyName: '',
+      safety: 'Safe',
+      stakes: '',
+    });
+    expect(descriptor?.title).toBe('Password Haxr');
+    expect(descriptor?.stakes).toBe('Fail, and you stay docked.');
+    expect(descriptor?.body.join(' ')).toContain('40 s');
+    const lines = PASSWORD_HAXR_UI.summarizeHeld({
+      result: { kind: 'PASSWORD_HAXR', context: '', won: true, finalMode: 'BREACHED' },
+      outcome: { finalState: { cursor: 6 } },
+    });
+    expect(lines).toEqual(['Slots cracked: 6 of 6.']);
   });
 });

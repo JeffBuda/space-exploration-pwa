@@ -18,7 +18,6 @@ export function LanderHostView({
   state,
   controls,
   onStep,
-  onStart,
   bodyName,
   safety,
 }: MinigameViewProps<LanderViewConfig, LanderSimState, LanderControls>) {
@@ -33,7 +32,6 @@ export function LanderHostView({
       telemetry={toTelemetry(state, landerAltitudeMeters(config, state))}
       thrust={controls.thrust}
       onStep={onStep}
-      onLaunch={onStart}
       onHold={controls.hold}
     />
   );

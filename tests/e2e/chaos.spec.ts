@@ -116,7 +116,7 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY)', () =>
     await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
 
     const landButton = page.getByRole('button', { name: 'Land', exact: true });
-    const landerScreen = page.getByRole('button', { name: 'Start Landing' });
+    const landerScreen = page.getByRole('button', { name: 'Play', exact: true });
 
     await expect(landButton).toBeVisible({ timeout: 10000 });
 

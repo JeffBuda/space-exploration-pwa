@@ -1,0 +1,147 @@
+import { Suspense, useState, type ReactNode } from 'react';
+import { Dices } from 'lucide-react';
+import { ActionButton } from '@/components/elements/ActionButton';
+import type { AssistRoll, PendingMinigameResult } from '@/engine/minigames/minigame.types';
+import { FaultBoundary } from './FaultBoundary';
+import { GameFault } from './GameFault';
+import { LoadingGame } from './LoadingGame';
+import { MinigameInstructions } from './MinigameInstructions';
+import { MinigameResults } from './MinigameResults';
+import type { MinigameContainerProps, MinigameUi } from './hostTypes';
+
+/** How much shell chrome surrounds the stage content: normal chrome, or chromeless fullscreen play. */
+export type StageChrome = 'full' | 'none';
+
+/** Renders one stage inside the shared Screen: 'full' with the stage's CTA dock, 'none' bare. */
+export type StageChromeRenderer = (
+  chrome: StageChrome,
+  content: ReactNode,
+  dock?: ReactNode
+) => ReactNode;
+
+export interface MinigameStageShellProps {
+  readonly ui: MinigameUi;
+  /** Everything the game's Container needs; the shell mounts it only while Playing. */
+  readonly container: MinigameContainerProps;
+  /** The engine-held result; while present the stage is Results. */
+  readonly pendingResult: PendingMinigameResult | null;
+  readonly lastAssist: AssistRoll | null;
+  readonly renderChrome: StageChromeRenderer;
+}
+
+/** The played run's step count from a held final state, when it carries one. */
+function heldSteps(held: PendingMinigameResult): number | undefined {
+  const { finalState } = held.outcome;
+  if (typeof finalState !== 'object' || finalState === null || !('step' in finalState)) {
+    return undefined;
+  }
+  const { step } = finalState;
+  return typeof step === 'number' ? step : undefined;
+}
+
+function InstructionsDock({
+  rollText,
+  onPlay,
+  onFlip,
+}: {
+  readonly rollText: string;
+  readonly onPlay: () => void;
+  readonly onFlip: () => void;
+}) {
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <ActionButton className="w-full" onClick={onPlay}>
+        Play
+      </ActionButton>
+      <ActionButton variant="secondary" className="w-full" onClick={onFlip}>
+        <Dices className="mr-2 h-4 w-4 shrink-0" />
+        {rollText}
+      </ActionButton>
+    </div>
+  );
+}
+
+function ResultsDock({ onOk }: { readonly onOk: () => void }) {
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <ActionButton className="w-full" onClick={onOk}>
+        OK
+      </ActionButton>
+    </div>
+  );
+}
+
+/**
+ * MinigameStageShell — owns the three stages of a run (Instructions → Playing → Results) around
+ * the shared Screen. Instructions and Results wear normal chrome with their CTA stack; Playing is
+ * chromeless fullscreen with no dock and no exit. Results appears only from the engine-held
+ * `pendingResult`; the verdict is read, never recomputed here. A game with no instruction
+ * descriptor yet (the temporary adapter deleted by T5) starts straight in Playing.
+ */
+export function MinigameStageShell(props: MinigameStageShellProps) {
+  const { container, renderChrome } = props;
+  const faultDock = (
+    <div className="flex w-full flex-col gap-2">
+      <ActionButton
+        variant="secondary"
+        className="w-full"
+        onClick={() => container.dispatch({ type: 'MINIGAME_ASSIST' })}
+      >
+        <Dices className="mr-2 h-4 w-4 shrink-0" />
+        Flip a Quark
+      </ActionButton>
+    </div>
+  );
+  return (
+    <FaultBoundary fallback={renderChrome('full', <GameFault />, faultDock)}>
+      <Suspense fallback={renderChrome('full', <LoadingGame />)}>
+        <StageInner {...props} />
+      </Suspense>
+    </FaultBoundary>
+  );
+}
+
+function StageInner({
+  ui,
+  container,
+  pendingResult,
+  lastAssist,
+  renderChrome,
+}: MinigameStageShellProps) {
+  const descriptor = ui.useInstructionsFor({
+    runKey: container.runKey,
+    setup: container.setup,
+    bodyName: container.bodyName,
+    safety: container.safety,
+    stakes: container.stakes ?? '',
+  });
+  // Un-migrated games (no descriptor) skip Instructions via the temporary adapter: start playing.
+  const [started, setStarted] = useState(descriptor === undefined);
+  const { dispatch } = container;
+  if (pendingResult) {
+    return renderChrome(
+      'full',
+      <MinigameResults
+        result={pendingResult.result}
+        lastAssist={lastAssist}
+        lines={ui.summarizeHeld(pendingResult)}
+        steps={heldSteps(pendingResult)}
+      />,
+      <ResultsDock onOk={() => dispatch({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' })} />
+    );
+  }
+  if (!started && descriptor) {
+    return renderChrome(
+      'full',
+      <MinigameInstructions descriptor={descriptor} />,
+      <InstructionsDock
+        rollText={ui.rollText}
+        onPlay={() => {
+          setStarted(true);
+        }}
+        onFlip={() => dispatch({ type: 'MINIGAME_ASSIST' })}
+      />
+    );
+  }
+  return renderChrome('none', <ui.Container {...container} />);
+}

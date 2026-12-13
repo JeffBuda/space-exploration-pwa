@@ -5,6 +5,7 @@ import { CORE_IGNITION } from '../constants';
 import { CORE_IGNITION_SIM } from '../sim';
 import type { CoreIgnitionConfig, CoreIgnitionInput, CoreIgnitionSimState } from '../types';
 import { CoreIgnitionHostView } from './CoreIgnitionHostView';
+import { burnBanked, formatSeconds } from './reactorView';
 import { useCoreIgnitionControls, type CoreIgnitionControls } from './useCoreIgnitionControls';
 
 const VIEW: MinigameView<
@@ -14,13 +15,26 @@ const VIEW: MinigameView<
   CoreIgnitionControls
 > = {
   sim: CORE_IGNITION_SIM,
-  briefed: true,
+  instructions: {
+    title: 'Core Ignition',
+    body: [
+      'Hold the reactor in its ignition band until it has banked the burn target inside the window. A breach or a quench ends the run early.',
+    ],
+    controls: 'Tap an actuator to nudge the gauges. The window keeps counting down either way.',
+  },
+  summarizeResult: (result, finalState, config) => {
+    const banked = burnBanked(finalState);
+    if (banked === undefined) return [];
+    return [
+      `Burn banked: ${formatSeconds(banked)} of ${formatSeconds(config.targetBurnSteps)} target.`,
+    ];
+  },
   configFor: coreIgnitionConfigFor,
   useControls: useCoreIgnitionControls,
   View: CoreIgnitionHostView,
 };
 
-/** Core Ignition on the host: the reactor screen and the d100 skip in the dock. */
+/** Core Ignition on the host: the reactor screen; Play and Flip a Quark live in the stage shell. */
 export const CORE_IGNITION_UI = createMinigameUi(VIEW, {
-  roll: `Roll d100 instead (${CORE_IGNITION.D100_SUCCESS_THRESHOLD}+ wins)`,
+  roll: `Flip a Quark (${CORE_IGNITION.D100_SUCCESS_THRESHOLD}+ ignites)`,
 });

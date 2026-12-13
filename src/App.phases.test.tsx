@@ -42,13 +42,16 @@ function need<T>(value: T | undefined, what: string): T {
 
 const safeBody: CelestialBody = need(SAFE_BODY, 'safe Sol body');
 
-/** A game's code loads on first use, so wait for its screen and its dock before asserting. */
+/** A game's code loads on first use, so wait until the stage shell has settled before asserting. */
 async function renderMinigame(overrides: Partial<GameState> = {}): Promise<GameState> {
   const state = renderPhase('MINIGAME', overrides);
-  await screen.findByRole('button', { name: /Roll d100 instead/ });
-  await waitFor(() => {
-    expect(screen.queryByText('Loading game')).not.toBeInTheDocument();
-  });
+  await waitFor(
+    () => {
+      expect(screen.queryByText('Loading game')).not.toBeInTheDocument();
+      expect(screen.getByTestId('app-shell')).toBeInTheDocument();
+    },
+    { timeout: 5000 }
+  );
   return state;
 }
 
@@ -524,37 +527,43 @@ describe('MINING_PROBE_LANDER', () => {
   const restoreCanvas = stubCanvasContext();
   afterAll(restoreCanvas);
 
-  it('is a docked screen (no modal): briefing, telemetry and a hidden-roll skip', async () => {
+  it('opens on Instructions with chrome and Play + Flip a Quark, then plays chromeless', async () => {
     await renderMinigame(landing('Safe'));
     expect(hud()).toHaveTextContent('Mining Probe Lander');
-    expect(screen.getByRole('button', { name: 'Start Landing' })).toBeInTheDocument();
-    expect(screen.getByTestId('lander-telemetry')).toBeInTheDocument();
+    expect(screen.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'full');
+    expect(screen.getByTestId('minigame-instructions')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start Landing' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('lander-telemetry')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expectNoWip();
     expect(within(dock()).getAllByRole('button')).toHaveLength(2);
+    await userEvent.click(dockButton('Play'));
+    expect(screen.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'none');
+    expect(await screen.findByTestId('lander-telemetry')).toBeInTheDocument();
+    expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
     expect(screen.queryByText(/d100 Roll:/)).not.toBeInTheDocument();
   });
 
-  it('badges an Unsafe body', async () => {
+  it('badges an Unsafe body once playing', async () => {
     await renderMinigame(landing('Unsafe'));
+    await userEvent.click(dockButton('Play'));
     expect(screen.getByText('Unsafe')).toBeInTheDocument();
   });
 
-  it('launching enables the thrusters and dispatches nothing', async () => {
+  it('Play enables the thrusters and dispatches nothing', async () => {
     await renderMinigame(landing('Safe'));
-    const main = screen.getByRole('button', { name: /Main thrust thruster/ });
-    expect(main).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Start Landing' }));
-    expect(main).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /Main thrust thruster/ })).not.toBeInTheDocument();
+    await userEvent.click(dockButton('Play'));
+    expect(screen.getByRole('button', { name: /Main thrust thruster/ })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Start Landing' })).not.toBeInTheDocument();
     expect(playerActions()).toEqual([]);
   });
 
-  it('the dock dispatches MINIGAME_ASSIST and MINIGAME_ABORT', async () => {
+  it('Flip a Quark on Instructions dispatches MINIGAME_ASSIST; no abort is offered', async () => {
     await renderMinigame(landing('Safe'));
-    await userEvent.click(dockButton(/Roll d100 instead/));
-    await userEvent.click(dockButton('Abort Landing'));
-    expect(playerActions()).toEqual([{ type: 'MINIGAME_ASSIST' }, { type: 'MINIGAME_ABORT' }]);
+    expect(screen.queryByRole('button', { name: 'Abort Landing' })).not.toBeInTheDocument();
+    await userEvent.click(dockButton(/Flip a Quark/));
+    expect(playerActions()).toEqual([{ type: 'MINIGAME_ASSIST' }]);
   });
 });
 
@@ -620,13 +629,13 @@ describe('MINIGAME (Signal Jammer)', () => {
   const carrier = jammerConfigFor('phases::jammer::1').wave;
   const playerActions = () => dispatch.mock.calls.map(([a]) => a).filter((a) => a.type !== 'TICK');
 
-  it('is a docked ambush screen whose one CTA is the d100 skip', async () => {
+  it('plays chromeless with no dock while un-migrated (the T5 adapter)', async () => {
     await renderMinigame(ambush);
+    expect(screen.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'none');
+    expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
     expect(screen.getByText('Pirate Interception!')).toBeInTheDocument();
     expect(screen.getByTestId('pirate-ambush-overlay')).toBeInTheDocument();
-    expect(hud()).toHaveTextContent('Pirate Ambush');
-    expect(hud()).toHaveTextContent('100/100');
-    expect(within(dock()).getAllByRole('button')).toHaveLength(1);
     expect(screen.getByRole('progressbar', { name: 'Jamming window' })).toBeInTheDocument();
     expect(screen.getByText('10.0s')).toBeInTheDocument();
   });
@@ -649,10 +658,11 @@ describe('MINIGAME (Signal Jammer)', () => {
     expect(playerActions()).toEqual([]);
   });
 
-  it('the d100 button dispatches MINIGAME_ASSIST', async () => {
+  it('offers no flip and no exit during play (the engine still accepts MINIGAME_ASSIST)', async () => {
     await renderMinigame({ ...ambush, cargo: { Fe: 3 } });
-    await userEvent.click(dockButton(/Roll d100 instead/));
-    expect(playerActions()).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(screen.queryByRole('button', { name: /Roll d100 instead/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Flip a Quark/ })).not.toBeInTheDocument();
+    expect(playerActions()).toEqual([]);
   });
 });
 

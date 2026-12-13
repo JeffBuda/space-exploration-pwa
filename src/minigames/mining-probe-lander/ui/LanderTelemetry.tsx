@@ -39,22 +39,30 @@ export interface LanderTelemetryProps {
   config: LanderConfig;
 }
 
-/** Live flight readouts: altitude, vertical and horizontal speed, and thrust reserve. */
+/** Live flight readouts: altitude, vertical and horizontal speed, thrust reserve and time left. */
 export function LanderTelemetry({ telemetry, config }: LanderTelemetryProps) {
   const driftTone: Tone =
     Math.abs(telemetry.vx) > toMetersPerSecond(config.safeMaxVx) ? 'caution' : 'plain';
   return (
-    <div className="grid w-full grid-cols-4 gap-1.5" data-testid="lander-telemetry">
-      <Readout label="Altitude" value={`${String(telemetry.altitude)} m`} tone="plain" />
-      <Readout
-        label="V-Speed"
-        value={`${telemetry.vy.toFixed(1)} m/s`}
-        tone={verticalTone(telemetry.vy, config)}
-      />
-      <Readout label="H-Speed" value={`${telemetry.vx.toFixed(1)} m/s`} tone={driftTone} />
-      <div className="rounded-lg border border-border bg-background px-2 py-1">
-        <ProgressMeter label="Fuel" value={telemetry.fuel} showValue ariaLabel="Thrust reserve" />
+    <div className="flex w-full flex-col gap-1.5" data-testid="lander-telemetry">
+      <div className="grid w-full grid-cols-4 gap-1.5">
+        <Readout label="Altitude" value={`${String(telemetry.altitude)} m`} tone="plain" />
+        <Readout
+          label="V-Speed"
+          value={`${telemetry.vy.toFixed(1)} m/s`}
+          tone={verticalTone(telemetry.vy, config)}
+        />
+        <Readout label="H-Speed" value={`${telemetry.vx.toFixed(1)} m/s`} tone={driftTone} />
+        <div className="rounded-lg border border-border bg-background px-2 py-1">
+          <ProgressMeter label="Fuel" value={telemetry.fuel} showValue ariaLabel="Thrust reserve" />
+        </div>
       </div>
+      <p className="flex items-baseline justify-between text-xs text-muted-foreground">
+        <span>Flight time left</span>
+        <span className="font-mono font-bold text-foreground tabular-nums">
+          {telemetry.secondsLeft.toFixed(1)}s
+        </span>
+      </p>
     </div>
   );
 }

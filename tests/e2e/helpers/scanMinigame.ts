@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { acknowledgeHeldResult, pendingResultHeld } from './acknowledgeResult';
+import { acknowledgeHeldResult, pendingResultHeld, resultsShowing } from './acknowledgeResult';
 
 /**
  * Play the Orbital Planet Scanr until the body is scanned ("Minable Elements" shows).
@@ -31,7 +31,7 @@ export async function playScanToWin(page: Page, bodyName: string): Promise<void>
     }
     for (let i = 0; i < 60; i++) {
       if (await visible(scanComplete)) return;
-      if (await pendingResultHeld(page)) {
+      if ((await pendingResultHeld(page)) || (await resultsShowing(page))) {
         await acknowledgeHeldResult(page);
         break;
       }

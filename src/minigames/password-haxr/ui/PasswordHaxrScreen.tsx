@@ -2,7 +2,6 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import type { MinigameStage } from '@/minigames/host/hostTypes';
 import type { HaxrConfig, HaxrSimState } from '../types';
 import { CipherSlots } from './CipherSlots';
-import { HaxrBriefing } from './HaxrBriefing';
 import { HaxrKeypad } from './HaxrKeypad';
 import { HaxrTelemetry } from './HaxrTelemetry';
 import {
@@ -18,7 +17,6 @@ export interface PasswordHaxrScreenProps {
   readonly config: HaxrConfig;
   readonly state: HaxrSimState;
   readonly stage: MinigameStage;
-  readonly onStart: () => void;
   readonly onGuess: (letter: number) => void;
 }
 
@@ -38,14 +36,8 @@ function SlotPanel({ config, state }: Pick<PasswordHaxrScreenProps, 'config' | '
   );
 }
 
-/** The Password Haxr screen: telemetry, the cipher slots, the keypad and, before the clock starts, the briefing. */
-export function PasswordHaxrScreen({
-  config,
-  state,
-  stage,
-  onStart,
-  onGuess,
-}: PasswordHaxrScreenProps) {
+/** The Password Haxr screen in play: telemetry (with the TTL countdown), the cipher slots and the keypad. */
+export function PasswordHaxrScreen({ config, state, stage, onGuess }: PasswordHaxrScreenProps) {
   return (
     <section
       aria-label="Password Haxr cipher breach"
@@ -59,7 +51,6 @@ export function PasswordHaxrScreen({
       />
       <SlotPanel config={config} state={state} />
       <HaxrKeypad tried={state.tried} disabled={stage !== 'playing'} onGuess={onGuess} />
-      {stage === 'ready' ? <HaxrBriefing config={config} onStart={onStart} /> : null}
     </section>
   );
 }

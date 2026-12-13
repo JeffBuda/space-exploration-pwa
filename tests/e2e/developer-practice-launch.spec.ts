@@ -36,7 +36,13 @@ for (const [label, width, height, phone] of [
         const practice = page.getByRole('button', { name: `Practice ${game}` });
         await practice.scrollIntoViewIfNeeded();
         await practice.click();
-        await expect(page.getByRole('button', { name: /Roll d100 instead/ })).toBeVisible();
+        if (game === 'Mining Probe Lander') {
+          // Migrated: Instructions with Play + Flip a Quark.
+          await expect(page.getByRole('button', { name: /Flip a Quark/ })).toBeVisible();
+        } else {
+          // Un-migrated (T5 adapter): chromeless play, no dock.
+          await expect(page.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'none');
+        }
         await expect(page.getByRole('dialog')).toHaveCount(0);
       });
     }

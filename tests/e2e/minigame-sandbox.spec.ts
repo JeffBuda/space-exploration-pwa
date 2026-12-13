@@ -46,11 +46,10 @@ test.describe('Minigame sandbox stories play to a win', () => {
     expect(second).not.toBe(first);
   });
 
-  test('Lander Playable: Start Landing runs the clock and the flight ends with a verdict', async ({
+  test('Lander Playable: the sandbox starts the clock itself and the flight ends with a verdict', async ({
     page,
   }) => {
     await openStory(page, '03-minigames-mining-probe-lander--playable');
-    await page.getByRole('button', { name: 'Start Landing' }).click();
     await expect(page.getByRole('button', { name: 'Start Landing' })).toHaveCount(0);
     await expect(verdict(page)).toContainText(/Won|Lost/, { timeout: 90_000 });
   });

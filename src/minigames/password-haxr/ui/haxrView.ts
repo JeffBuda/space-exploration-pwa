@@ -94,6 +94,15 @@ export function slotHeading(state: HaxrSimState): string {
   return `Active slot ${state.cursor + 1} of ${PASSWORD_HAXR.CODE_LENGTH}`;
 }
 
+/** Slots cracked from a held final state, when it carries them (a win only). */
+export function slotsCracked(finalState: unknown): number | undefined {
+  if (typeof finalState !== 'object' || finalState === null || !('cursor' in finalState)) {
+    return undefined;
+  }
+  const { cursor } = finalState;
+  return typeof cursor === 'number' ? cursor : undefined;
+}
+
 /** The polite live-region sentence: it changes only on a guess or at the end, never on every step. */
 export function announcement(state: HaxrSimState): string {
   if (state.mode === 'BREACHED') return 'Access granted. The whole cipher is cracked.';
