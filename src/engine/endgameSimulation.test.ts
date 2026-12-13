@@ -153,6 +153,7 @@ type FailureKind =
   | 'STALLED'
   | 'INVARIANT'
   | 'INCOMPLETE_CODEX'
+  | 'WRONG_OUTCOME'
   | 'SLA_EXCEEDED';
 
 interface TrailRecord {
@@ -188,12 +189,16 @@ interface SimOutcome {
   readonly stats: SimStats;
 }
 
+type ExpectedOutcome = 'CODEX_VICTORY' | 'BANKRUPTCY';
+
 interface SimOptions {
   readonly seed: string;
   readonly adversity: AdversityProfile;
   readonly maxActions?: number;
   readonly slaMs?: number;
   readonly solver?: (state: GameState) => Decision;
+  /** The terminal outcome a "successful" run must reach. Defaults to the codex win. */
+  readonly expectedOutcome?: ExpectedOutcome;
 }
 
 // ── Contract ledger (engine verification) ────────────────────────────────────
@@ -383,7 +388,16 @@ function checkInvariants(state: GameState): string | null {
 function isCompleteCodex(state: GameState): boolean {
   const ids = new Set(state.discoveredElementIds);
   const covered = ELEMENTS.every((e) => ids.has(e.atomicNumber));
-  return state.gamePhase === 'END_GAME' && covered && ids.size === TOTAL_CODEX_ELEMENTS;
+  return (
+    state.gamePhase === 'END_GAME' &&
+    state.endGameOutcome?.outcome === 'CODEX_VICTORY' &&
+    covered &&
+    ids.size === TOTAL_CODEX_ELEMENTS
+  );
+}
+
+function isBankruptEndGame(state: GameState): boolean {
+  return state.gamePhase === 'END_GAME' && state.endGameOutcome?.outcome === 'BANKRUPTCY';
 }
 
 const isAmbushEntry = (r: TrailRecord): boolean =>
@@ -478,7 +492,7 @@ export function runSimulation(options: SimOptions): SimOutcome {
 
   const elapsedMs = performance.now() - startedAt;
   console.timeEnd(label);
-  failure ??= finalVerdict(state, elapsedMs, slaMs);
+  failure ??= finalVerdict(state, elapsedMs, slaMs, options.expectedOutcome);
   return {
     seed,
     ok: failure === null,
@@ -522,8 +536,22 @@ function invariantFailure(state: GameState): Failure | null {
   return problem ? { kind: 'INVARIANT', detail: problem } : null;
 }
 
-function finalVerdict(state: GameState, elapsedMs: number, slaMs: number): Failure | null {
-  if (!isCompleteCodex(state)) {
+function finalVerdict(
+  state: GameState,
+  elapsedMs: number,
+  slaMs: number,
+  expectedOutcome: ExpectedOutcome = 'CODEX_VICTORY'
+): Failure | null {
+  const met = expectedOutcome === 'BANKRUPTCY' ? isBankruptEndGame(state) : isCompleteCodex(state);
+  if (!met) {
+    if (state.gamePhase === 'END_GAME' || expectedOutcome === 'BANKRUPTCY') {
+      return {
+        kind: 'WRONG_OUTCOME',
+        detail:
+          `expected ${expectedOutcome}, got ${state.endGameOutcome?.outcome ?? 'none'} ` +
+          `at phase ${state.gamePhase} with ${state.discoveredElementIds.length} elements`,
+      };
+    }
     const missing = missingElements(state).map((e) => e.symbol);
     return {
       kind: 'INCOMPLETE_CODEX',
@@ -662,6 +690,7 @@ describe('QA-003 endgame playthrough bot', () => {
     assertOk(outcome);
 
     expect(outcome.finalState.gamePhase).toBe('END_GAME');
+    expect(outcome.finalState.endGameOutcome?.outcome).toBe('CODEX_VICTORY');
     expect(outcome.finalState.discoveredElementIds).toHaveLength(TOTAL_CODEX_ELEMENTS);
     expect(outcome.steps).toBeLessThanOrEqual(MAX_ACTIONS);
     expect(outcome.elapsedMs).toBeLessThan(SLA_MS);
@@ -783,6 +812,59 @@ describe('QA-003 contract mechanics through the harness', () => {
     const action: GameAction = { type: 'COMPLETE_CONTRACT', payload: { contractId: held.id } };
     expect(contractLedgerFailure(before, delivered, action)?.detail).toMatch(/payout mismatch/);
     expect(contractLedgerFailure(before, before, action)?.detail).toMatch(/rejected a delivery/);
+  });
+});
+
+describe('QA-003 financial endgame', () => {
+  test('an idle bot is billed into bankruptcy and the ledger reconciles to the cent', () => {
+    const bot = createBot();
+    const idle = (s: GameState): Decision =>
+      s.gamePhase === 'INSTALL_GATE'
+        ? bot(s)
+        : wait(MAINTENANCE_INTERVAL_SECONDS, 'idle: let the hourly maintenance bills accrue');
+    const outcome = runSimulation({
+      seed: '53',
+      adversity: CALM,
+      expectedOutcome: 'BANKRUPTCY',
+      solver: idle,
+    });
+    assertOk(outcome);
+
+    const { finalState } = outcome;
+    expect(finalState.gamePhase).toBe('END_GAME');
+    expect(finalState.endGameOutcome?.outcome).toBe('BANKRUPTCY');
+    expect(finalState.credits).toBeLessThan(finalState.bankruptcyCreditLimit);
+    expect(finalState.discoveredElementIds).toEqual([]);
+
+    // Every hour billed one maintenance entry, and the entries alone explain the balance.
+    const bills = finalState.financialLedger.filter((e) => e.kind === 'MAINTENANCE_BILL');
+    expect(bills.length).toBeGreaterThan(0);
+    expect(finalState.financialLedger).toHaveLength(bills.length);
+    const startingCredits = createInitialGameState('53').credits;
+    const ledgerSum = finalState.financialLedger.reduce((sum, e) => sum + e.deltaCredits, 0);
+    expect(startingCredits + ledgerSum).toBe(finalState.credits);
+    expect(bills.every((e) => e.deltaCredits === -HOURLY_MAINTENANCE_COST_CR)).toBe(true);
+    expect(bills.at(-1)?.balanceAfter).toBe(finalState.credits);
+
+    // The risk alerts fired on the way down.
+    const alertKinds = finalState.financialAlerts.map((a) => a.kind);
+    expect(alertKinds).toContain('FINAL_BILL_WARNING');
+  });
+
+  test('expecting bankruptcy rejects a codex victory as WRONG_OUTCOME', () => {
+    const won: GameState = {
+      ...createInitialGameState('53'),
+      gamePhase: 'END_GAME',
+      discoveredElementIds: ELEMENTS.map((e) => e.atomicNumber),
+      endGameOutcome: {
+        outcome: 'CODEX_VICTORY',
+        reason: 'CODEX_VICTORY',
+        headline: 'Codex Complete',
+        narrative: 'won',
+      },
+    };
+    expect(finalVerdict(won, 1, SLA_MS, 'BANKRUPTCY')?.kind).toBe('WRONG_OUTCOME');
+    expect(finalVerdict(won, 1, SLA_MS)).toBeNull();
   });
 });
 

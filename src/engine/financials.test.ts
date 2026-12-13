@@ -11,7 +11,9 @@ import {
 } from './financials';
 import { resolveOfflineProgression } from './offlineProgression';
 import { generateUniverseFromSeed } from './universeGenerator';
+import { getAvailableContractsForPort } from './contractEngine';
 import { gameReducer } from '@/game/gameReducer';
+import { portQuote } from '@/test/portQuote';
 
 function base(overrides: Partial<GameState> = {}): GameState {
   return {
@@ -287,12 +289,111 @@ describe('financial risk alerts', () => {
   });
 });
 
+/** The ledger must explain the balance: each entry chains off the previous `balanceAfter`. */
+function expectLedgerReconciles(state: GameState, baselineCredits: number): void {
+  let running = baselineCredits;
+  for (const entry of state.financialLedger) {
+    running += entry.deltaCredits;
+    expect(entry.balanceAfter).toBe(running);
+  }
+  expect(state.credits).toBe(running);
+}
+
 describe('ledger coverage of credit movements', () => {
-  it('records market sells as income and grows totalCreditsEarned', () => {
+  const market = (o: Partial<GameState> = {}): GameState =>
+    base({ gamePhase: 'SPACEPORT_MARKET', credits: 1000, cargo: { Fe: 5 }, ...o });
+  const trade = (state: GameState, direction: 'BUY' | 'SELL', quantity: number) =>
+    gameReducer(state, {
+      type: 'EXECUTE_TRADE',
+      payload: {
+        direction,
+        symbol: 'Fe',
+        quantity,
+        price: portQuote(state, 'Fe', direction),
+        atomicNumber: 26,
+      },
+    });
+
+  it('records a market sell as MARKET_SELL income and grows totalCreditsEarned', () => {
+    const state = market({ totalCreditsEarned: 7 });
+    const next = trade(state, 'SELL', 2);
+    const proceeds = 2 * portQuote(state, 'Fe', 'SELL');
+    expect(next.financialLedger.at(-1)).toMatchObject({
+      kind: 'MARKET_SELL',
+      deltaCredits: proceeds,
+      balanceAfter: 1000 + proceeds,
+    });
+    expect(next.totalCreditsEarned).toBe(7 + proceeds);
+    expectLedgerReconciles(next, 1000);
+  });
+
+  it('records a market buy as a MARKET_BUY expense', () => {
+    const state = market({ cargo: {} });
+    const next = trade(state, 'BUY', 3);
+    const spent = 3 * portQuote(state, 'Fe', 'BUY');
+    expect(next.financialLedger.at(-1)).toMatchObject({
+      kind: 'MARKET_BUY',
+      deltaCredits: -spent,
+      balanceAfter: 1000 - spent,
+    });
+    expect(next.totalCreditsEarned).toBe(0);
+    expectLedgerReconciles(next, 1000);
+  });
+
+  it('records a probe purchase as PROBE_BUY', () => {
+    const state = base({ gamePhase: 'SPACEPORT_WELCOME', credits: 100 });
+    const next = gameReducer(state, { type: 'BUY_PROBE', payload: { tierId: 'recon' } });
+    expect(next.financialLedger.at(-1)).toMatchObject({
+      kind: 'PROBE_BUY',
+      deltaCredits: -45,
+      balanceAfter: 55,
+    });
+    expectLedgerReconciles(next, 100);
+  });
+
+  it('records contract deposit and payout as CONTRACT_DEPOSIT / CONTRACT_PAYOUT', () => {
+    const charted = Object.keys(base().universeNodes);
+    const start = base({
+      gamePhase: 'SPACEPORT_JOB_BOARD',
+      credits: 500,
+      revealedNodeIds: charted,
+      scannedSystemIds: charted,
+    });
+    const listing = getAvailableContractsForPort(start, 'sol')[0];
+    expect(listing).toBeDefined();
+    if (!listing) return;
+    const accepted = gameReducer(start, {
+      type: 'ACCEPT_CONTRACT',
+      payload: { contract: listing },
+    });
+    expect(accepted.financialLedger.at(-1)).toMatchObject({
+      kind: 'CONTRACT_DEPOSIT',
+      deltaCredits: -listing.depositCredits,
+      balanceAfter: 500 - listing.depositCredits,
+    });
+
+    const there: GameState = {
+      ...accepted,
+      currentLocationId: listing.destinationSystemId,
+      cargo: { [listing.elementSymbol ?? 'Fe']: listing.elementQuantity ?? 0 },
+    };
+    const done = gameReducer(there, {
+      type: 'COMPLETE_CONTRACT',
+      payload: { contractId: listing.id },
+    });
+    expect(done.financialLedger.at(-1)).toMatchObject({
+      kind: 'CONTRACT_PAYOUT',
+      deltaCredits: listing.bidCredits + listing.depositCredits,
+      balanceAfter: 500 + listing.bidCredits,
+    });
+    expect(done.totalCreditsEarned).toBe(listing.bidCredits + listing.depositCredits);
+    expectLedgerReconciles(done, 500);
+  });
+
+  it('maintenance bills never grow totalCreditsEarned', () => {
     const billed = advanceFinancialClock(base({ credits: 100, totalCreditsEarned: 7 }), 3600);
     expect(billed.state.totalCreditsEarned).toBe(7);
-    const entry = billed.state.financialLedger.at(-1);
-    expect(entry?.balanceAfter).toBeLessThan(100);
+    expectLedgerReconciles(billed.state, 100);
   });
 
   it('never mutates a frozen input state', () => {

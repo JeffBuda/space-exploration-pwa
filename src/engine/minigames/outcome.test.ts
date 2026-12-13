@@ -39,6 +39,15 @@ describe('applyOutcome', () => {
     expect(next.credits).toBe(62);
   });
 
+  it('ledgers credit effects as OTHER entries that chain to the new balance', () => {
+    const next = apply({ kind: 'CREDITS', delta: 12 }, { kind: 'CREDITS', delta: -5 });
+    expect(next.financialLedger.map((e) => [e.kind, e.deltaCredits, e.balanceAfter])).toEqual([
+      ['OTHER', 12, 62],
+      ['OTHER', -5, 57],
+    ]);
+    expect(next.totalCreditsEarned).toBe(base.totalCreditsEarned + 12);
+  });
+
   it('keeps energy between 0 and the maximum and credits at or above 0', () => {
     expect(apply({ kind: 'ENERGY', delta: -500 }).currentEnergy).toBe(0);
     expect(apply({ kind: 'ENERGY', delta: 500 }).currentEnergy).toBe(base.maxEnergy);
