@@ -32,6 +32,8 @@ import type {
 } from './copilotTypes';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { resolveInspectionQuestion } from './copilotInspectionParser';
+import { resolveLocatorQuestion } from './copilotLocatorParser';
+import { resolvePriceQuestion } from './copilotPriceParser';
 import { resolveProbeQuestion } from './copilotProbeParser';
 import { extractCopilotEntities } from './copilotEntityExtractor';
 import { matchExactCommand } from './copilotExactCommands';
@@ -280,6 +282,10 @@ export function parseCopilotCommand(
     if (probeQuestion) return proposalFromResolution(clause.trim(), probeQuestion, state);
     const inspection = resolveInspectionQuestion(clause, state);
     if (inspection) return proposalFromResolution(clause.trim(), inspection, state);
+    const located = resolveLocatorQuestion(clause, state);
+    if (located) return proposalFromResolution(clause.trim(), located, state);
+    const price = resolvePriceQuestion(clause, state);
+    if (price) return proposalFromResolution(clause.trim(), price, state);
     const helpCommand = helpCommandForTokens(tokenize(clause));
     const helpAct = normalizeCopilotInput(clause).speechAct;
     if (helpCommand !== null && (helpAct === 'COMMAND' || helpAct === 'QUESTION')) {

@@ -8,7 +8,7 @@ const meta: Meta<typeof HubTile> = {
   component: HubTile,
   tags: ['autodocs'],
   parameters: {
-    viewport: { defaultViewport: 'iphone14' },
+    viewport: { defaultViewport: 'iphone15' },
     docs: {
       description: {
         component:

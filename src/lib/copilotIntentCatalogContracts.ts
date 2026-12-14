@@ -49,6 +49,7 @@ export type SemanticIntentId =
   | 'check_minables_here'
   | 'continue_after_pirate_loss'
   | 'inspect_body'
+  | 'element_price'
   | 'inspect_planets'
   | 'inspect_base'
   | 'inspect_contracts'

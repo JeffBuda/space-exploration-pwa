@@ -16,6 +16,7 @@
 
 import { EXACT_INTENTS } from './copilotExactCommands';
 import { LOCAL_INTENTS } from './copilotLocalIntents';
+import { PRICE_INTENTS } from './copilotPriceIntents';
 import { PHASE_INTENTS } from './copilotPhaseIntents';
 import type { CopilotCommand } from './copilotTypes';
 import {
@@ -322,6 +323,7 @@ export const INTENTS: readonly IntentDefinition[] = [
   ...CORE,
   ...PHASE_INTENTS,
   ...LOCAL_INTENTS,
+  ...PRICE_INTENTS,
   ...INSPECTION_INTENTS,
   ...PROBE_INTENTS,
   ...EXACT_INTENTS,

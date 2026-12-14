@@ -102,7 +102,7 @@ const meta: Meta<typeof TransitDemo> = {
   title: '02-Core-Shell-And-Map/StarMapTransit',
   component: TransitDemo,
   tags: ['autodocs'],
-  parameters: { layout: 'fullscreen', viewport: { defaultViewport: 'iphone14' } },
+  parameters: { layout: 'fullscreen', viewport: { defaultViewport: 'iphone15' } },
 };
 
 export default meta;

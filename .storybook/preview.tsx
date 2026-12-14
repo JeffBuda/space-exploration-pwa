@@ -7,7 +7,7 @@ import '../src/index.css';
  * shape (`{ value, isRotated }` globals, numeric width/height) is silently ignored here,
  * which is why the viewport select used to have no effect.
  */
-const MOBILE_VIEWPORT = 'iphone14';
+const MOBILE_VIEWPORT = 'iphone15';
 
 /** Phone frame: only the iPhone viewport gets the 430px column + iOS safe-area insets. */
 const withPhoneFrame: Decorator = (Story, context) => {
@@ -36,8 +36,8 @@ const preview: Preview = {
     viewport: {
       viewports: {
         [MOBILE_VIEWPORT]: {
-          name: 'iPhone 14',
-          styles: { width: '390px', height: '844px' },
+          name: 'iPhone 15',
+          styles: { width: '393px', height: '852px' },
           type: 'mobile',
         },
         desktop1440: {

@@ -9,6 +9,7 @@ import { planFlightCommand } from './copilotFlightPlanner';
 import { planInfoCommand } from './copilotInfoPlanner';
 import { planFinanceCommand } from './copilotFinancePlanner';
 import { planInspectCommand } from './copilotInspectPlanner';
+import { planElementPrice } from './copilotPricePlanner';
 import { planProbeDetail } from './copilotProbePlanner';
 import { isOnboardingCommand, planOnboardingCommand } from './copilotOnboardingPlanner';
 import { planRouteCommand } from './copilotRoutePlanner';
@@ -49,6 +50,7 @@ const INFO_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'local_bodies',
   'local_moons',
   'body_info',
+  'element_price',
   'minables_here',
   'credits',
   'expenses',
@@ -108,6 +110,7 @@ export function planCopilotCommand(
   if (isRouteCommand(command)) return planRouteCommand(command, state);
   if (isInfoCommand(command) && isFinanceCommand(command))
     return planFinanceCommand(command, state);
+  if (command.kind === 'element_price') return planElementPrice(command, state);
   if (isInfoCommand(command)) return planInfoCommand(command, state, nowMs);
   if (isInspectCommand(command)) return planInspectCommand(command, state);
   if (isProbeDetailCommand(command)) return planProbeDetail(command, state);

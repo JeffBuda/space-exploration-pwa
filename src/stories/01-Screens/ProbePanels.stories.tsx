@@ -68,7 +68,7 @@ const meta: Meta = {
   title: '01-Screens/Unmanned Probes',
   parameters: {
     layout: 'fullscreen',
-    viewport: { defaultViewport: 'iphone14' },
+    viewport: { defaultViewport: 'iphone15' },
     docs: {
       description: {
         component:

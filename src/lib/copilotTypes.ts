@@ -39,6 +39,7 @@ export type InfoCommand =
         | 'clear_chat';
     }
   | { readonly kind: 'body_info'; readonly bodyId: string }
+  | { readonly kind: 'element_price'; readonly symbol: string; readonly systemId?: string }
   | FinanceCommand;
 
 /** The finance reads, planned apart from the core info switch (complexity budget). */
@@ -174,6 +175,18 @@ export interface CopilotHint {
 export interface CopilotAdvisor {
   readonly getNextHint: (state: Readonly<GameState>, level: HintLevel) => CopilotHint | null;
 }
+
+export type ReferenceOutcome =
+  | { readonly kind: 'literal' }
+  | {
+      readonly kind: 'rewritten';
+      readonly text: string;
+      /** What the Co-Pilot says it took the reference to mean, shown before the reply. */
+      readonly echo: string;
+      /** True when the rewrite picks from the option list, which then stays current. */
+      readonly keepsOptions: boolean;
+    }
+  | { readonly kind: 'clarify'; readonly question: string };
 
 export interface ExtractedEntity {
   readonly type: EntityType;

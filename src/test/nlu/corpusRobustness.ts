@@ -76,6 +76,19 @@ export const ROBUSTNESS_CORPUS = [
     bare('Go to the closest body.', null, CLARIFY),
     bare('Take me to Ke.', null, CLARIFY),
     bare('Mine iron or carbon.', null, { ...CLARIFY, scenario: 'landed' }),
+    command('orbit Luna in Sol', 'orbit_body', {
+      entities: [entity.body('sol-luna'), entity.system('sol')],
+    }),
+    bare('tell me about Luna in Sol', null, {
+      commandKind: 'body_info',
+      entities: [entity.body('sol-luna'), entity.system('sol')],
+    }),
+    bare('orbit Luna in Ghost', 'orbit_body', { outcome: 'none' }),
+    bare('orbit that body', null, {
+      needsClarification: true,
+      outcome: 'none',
+      replyIncludes: 'Earth',
+    }),
   ]),
   ...group('ambiguous_intent', 'hub-sol', [
     bare('Mine or sell iron.', null, CLARIFY),
@@ -151,6 +164,10 @@ export const ROBUSTNESS_CORPUS = [
     bare('Go back to that one.', null, { after: 'take me to Tesla', outcome: 'proposed' }),
     bare('Take it back.', null, { needsClarification: true, outcome: 'none' }),
     bare('Do that again.', null, { after: 'take me to Tesla', outcome: 'proposed' }),
+    bare('Scan the unscanned one.', 'scan_current_area', {
+      outcome: 'none',
+      replyIncludes: 'Earth',
+    }),
   ]),
   ...group('multi_clause', 'hub-sol', [
     effect('Take me to Tesla and scan the system.', { outcome: 'none' }),
