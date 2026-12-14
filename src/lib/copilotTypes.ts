@@ -83,7 +83,6 @@ export type FlightCommand =
   | {
       readonly kind:
         | 'warp'
-        | 'abort'
         | 'scan'
         | 'leave'
         | 'land'
@@ -93,10 +92,11 @@ export type FlightCommand =
         | 'start'
         | 'undock'
         | 'back'
-        | 'continue'
-        | 'roll'
-        | 'acknowledge_result';
+        | 'continue';
     }
+  | { readonly kind: 'abort' }
+  | { readonly kind: 'roll' }
+  | { readonly kind: 'acknowledge_result' }
   | { readonly kind: 'continue_endless' | 'new_run' | 'play_cargo_snag' }
   | { readonly kind: 'orbit'; readonly bodyId: string }
   /** Chart one unscanned frontier system (revealing its neighbours); no id means "the frontier". */

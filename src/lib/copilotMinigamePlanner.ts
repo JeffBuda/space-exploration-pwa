@@ -18,7 +18,7 @@ import {
 } from '@/engine/minigames/minigame.types';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { actionPlan, applyActions, blockedPlan, phaseLabel } from './copilotPlanSupport';
-import type { CopilotPlan, CopilotReply } from './copilotTypes';
+import type { CopilotPlan, CopilotReply, FlightCommand } from './copilotTypes';
 
 /** The body a landing run is about, named for the summary and the reply. */
 function landingBodyName(state: GameState): string | null {
@@ -183,4 +183,30 @@ export function planMinigameAcknowledge(state: GameState): CopilotPlan {
       }. You are on the ${phaseLabel(next)} screen.`,
     })
   );
+}
+
+type MinigameFlightCommand = Extract<
+  FlightCommand,
+  { readonly kind: 'abort' | 'roll' | 'acknowledge_result' }
+>;
+
+export function isMinigameFlightCommand(command: FlightCommand): command is MinigameFlightCommand {
+  return (
+    command.kind === 'abort' || command.kind === 'roll' || command.kind === 'acknowledge_result'
+  );
+}
+
+/** Routes the minigame flight commands (abort, the d100 roll, acknowledgement) to their planners. */
+export function planMinigameFlightCommand(
+  command: MinigameFlightCommand,
+  state: GameState
+): CopilotPlan {
+  switch (command.kind) {
+    case 'abort':
+      return planMinigameAbort(state);
+    case 'roll':
+      return planMinigameAssist(state);
+    case 'acknowledge_result':
+      return planMinigameAcknowledge(state);
+  }
 }

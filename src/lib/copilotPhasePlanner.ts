@@ -14,7 +14,7 @@ import {
   selectedBodyOf,
   systemNameOf,
 } from './copilotPlanSupport';
-import type { CopilotPlan } from './copilotTypes';
+import type { CopilotPlan, FlightCommand } from './copilotTypes';
 
 function wrongScreen(state: GameState, needs: string): string {
   return `${needs} You are on the ${phaseLabel(state)} screen.`;
@@ -126,6 +126,44 @@ export function planNewRun(state: GameState): CopilotPlan {
     [{ type: 'RESET_NEW_RUN' }],
     () => ({ text: 'New run started at Sol spaceport in a new sector.' })
   );
+}
+
+export function planPlayCargoSnag(state: GameState): CopilotPlan {
+  if (state.gamePhase !== 'SPACEPORT_WELCOME') {
+    return blockedPlan(
+      'Play Cargo Snag',
+      wrongScreen(
+        state,
+        'Cargo Snag starts from the spaceport concourse — say "port" to dock first.'
+      )
+    );
+  }
+  return actionPlan(
+    state,
+    'Play Cargo Snag',
+    [{ type: 'START_MINIGAME', payload: { kind: 'CARGO_SNAG' } }],
+    () => ({
+      text: 'Cargo Snag started. Match an element triplet to win a unit of cargo, or say "roll" for the d100.',
+    })
+  );
+}
+
+type EndgameFlightCommand = Extract<
+  FlightCommand,
+  { readonly kind: 'continue_endless' | 'new_run' | 'play_cargo_snag' }
+>;
+
+export function isEndgameFlight(command: FlightCommand): command is EndgameFlightCommand {
+  return (
+    command.kind === 'continue_endless' ||
+    command.kind === 'new_run' ||
+    command.kind === 'play_cargo_snag'
+  );
+}
+
+export function planEndgameFlight(command: EndgameFlightCommand, state: GameState): CopilotPlan {
+  if (command.kind === 'play_cargo_snag') return planPlayCargoSnag(state);
+  return planPhaseCommand(command.kind, state);
 }
 
 /** A `leave` with nowhere to step back to: say so, and offer what does fit this screen. */

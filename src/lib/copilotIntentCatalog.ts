@@ -27,6 +27,7 @@ import {
 } from './copilotIntentCatalogContracts';
 import { INSPECTION_INTENTS } from './copilotInspectionIntents';
 import { PROBE_INTENTS } from './copilotProbeIntents';
+import { ROUTE_INTENTS } from './copilotRouteIntents';
 
 export type { IntentDefinition, SemanticIntentId };
 
@@ -302,22 +303,7 @@ const CORE: readonly IntentDefinition[] = [
     phaseHints: ['STAR_SYSTEM_HUB'],
   },
   ...CONTRACT_INTENTS,
-  {
-    id: 'route_save',
-    examples: ['save route', 'store route', 'save the current route'],
-    aliases: ['save route', 'store route'],
-    readOnly: false,
-    commandKind: 'save_route',
-    phaseHints: ['STAR_SYSTEM_HUB'],
-  },
-  {
-    id: 'route_load',
-    examples: ['load route', 'load saved course'],
-    aliases: ['load route', 'load saved course'],
-    readOnly: false,
-    commandKind: 'load_route',
-    phaseHints: ['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME'],
-  },
+  ...ROUTE_INTENTS,
 ];
 
 /**
