@@ -1,10 +1,13 @@
-import { appendDebugLog } from './debugLog';
+import { appendDebugLog, type DebugLogCategory } from './debugLog';
 import {
   formatSessionHeader,
   formatViewportSnapshot,
   hasBottomGap,
   mountViewportProbes,
 } from './viewportSnapshot';
+
+/** Every viewport-trace line is the `render` subcategory of the Debug log. */
+const RENDER_CATEGORY: DebugLogCategory = 'render';
 
 /** After a viewport event the trace stays hot this long: it samples once a second even if silent. */
 export const TRACE_HOT_MS = 10_000;
@@ -39,7 +42,12 @@ export function createViewportTrace(win: Window, doc: Document): ViewportTrace {
   let ticker: ReturnType<typeof setInterval> | null = null;
 
   const sample = (label: string): void => {
-    appendDebugLog(label, formatViewportSnapshot(win, doc, mounted.probes));
+    appendDebugLog(
+      label,
+      formatViewportSnapshot(win, doc, mounted.probes),
+      Date.now(),
+      RENDER_CATEGORY
+    );
   };
 
   const cancelSettle = (): void => {
@@ -81,7 +89,7 @@ export function createViewportTrace(win: Window, doc: Document): ViewportTrace {
     queueSettle();
   };
 
-  appendDebugLog('session', formatSessionHeader(win, doc));
+  appendDebugLog('session', formatSessionHeader(win, doc), Date.now(), RENDER_CATEGORY);
   observe('start');
 
   return {

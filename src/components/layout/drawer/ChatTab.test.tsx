@@ -268,10 +268,11 @@ describe('input bar', () => {
   });
 
   it('switches the placeholder to the pending confirmation while a proposal awaits', () => {
+    // No Web Speech stub here: the typed hint is the graceful-degradation wording.
     setup({ messages: PENDING, pendingMessageId: 1 });
     expect(screen.getByRole('textbox', { name: 'Message to StarBot' })).toHaveAttribute(
       'placeholder',
-      'Say "yes" to confirm…'
+      'Type "yes" to confirm…'
     );
   });
 
@@ -434,5 +435,28 @@ describe('voice-first composer', () => {
     expect(screen.getByRole('textbox', { name: 'Message to StarBot' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(/Voice isn’t available in this browser/);
     expect(screen.queryByRole('button', { name: 'Use voice instead' })).not.toBeInTheDocument();
+  });
+
+  it('hides every voice affordance and copy when the browser has no Web Speech', () => {
+    vi.stubGlobal('SpeechRecognition', undefined);
+    vi.stubGlobal('webkitSpeechRecognition', undefined);
+    setup({ messages: [] });
+    // No mic/speak/stop button of any label, and no spoken-command copy anywhere.
+    expect(
+      screen.queryByRole('button', { name: /speak|voice|listening/i })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Tap to Speak|say a command/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/StarBot online\. Type a command/)).toBeInTheDocument();
+    const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
+    expect(input).toBeInTheDocument();
+  });
+
+  it('keeps the spoken pending placeholder when voice is supported', async () => {
+    setup({ messages: PENDING, pendingMessageId: 1 });
+    await userEvent.click(screen.getByRole('button', { name: 'Type instead' }));
+    expect(screen.getByRole('textbox', { name: 'Message to StarBot' })).toHaveAttribute(
+      'placeholder',
+      'Say "yes" to confirm…'
+    );
   });
 });

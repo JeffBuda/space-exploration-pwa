@@ -71,6 +71,10 @@ export class MockSpeechRecognition {
     this.onerror?.({ error: code });
     this.onend?.();
   }
+  /** Error with no following `onend` — the stuck-session shape some mobile browsers produce. */
+  emitErrorOnly(code: string): void {
+    this.onerror?.({ error: code });
+  }
 }
 
 export function resetMockSpeechRecognition(): void {

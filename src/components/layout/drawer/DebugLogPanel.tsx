@@ -1,14 +1,19 @@
+import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { SelectField } from '@/components/elements/InputControls';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 import { useDebugLog } from '@/hooks/useDebugLog';
 import { markViewportTrace } from '@/hooks/useViewportDiagnostics';
 import { useViewportExperiments } from '@/hooks/useViewportExperiments';
 import {
+  DEBUG_LOG_FILTER_OPTIONS,
   clearDebugLog,
   debugLogToText,
+  filterDebugLog,
   formatDebugTimestamp,
   type DebugLogEntry,
+  type DebugLogFilter,
 } from '@/lib/debugLog';
 import { CopyTextButton } from './CopyTextButton';
 import { ExperimentButtons } from './ExperimentButtons';
@@ -42,21 +47,53 @@ function DebugRow({ entry }: { entry: DebugLogEntry }) {
   );
 }
 
-/** Diagnostic lines, newest first, with the controls a device test run needs. */
+/** The category select: All, Render (viewport/keyboard), Voice API, or StarBot lines only. */
+function DebugFilterSelect({
+  filter,
+  onChange,
+}: {
+  filter: DebugLogFilter;
+  onChange: (filter: DebugLogFilter) => void;
+}) {
+  const handleChange = (next: string): void => {
+    const option = DEBUG_LOG_FILTER_OPTIONS.find((candidate) => candidate.value === next);
+    if (option) onChange(option.value);
+  };
+  return (
+    <SelectField
+      ariaLabel="Filter debug logs by category"
+      value={filter}
+      onChange={handleChange}
+      options={DEBUG_LOG_FILTER_OPTIONS}
+    />
+  );
+}
+
+/**
+ * Diagnostic lines, newest first, with the controls a device test run needs.
+ * The category select narrows the list AND the copied text (Copy Debug Log copies
+ * only the lines matching the selected category), so a pasted report can carry
+ * just the Voice API or just the Render trace. Clear empties the whole log.
+ */
 export function DebugLogPanel({ entries, onMark, onClear }: DebugLogPanelProps) {
+  const [filter, setFilter] = useState<DebugLogFilter>('all');
+  const visible = filterDebugLog(entries, filter);
+  const filterLabel =
+    DEBUG_LOG_FILTER_OPTIONS.find((option) => option.value === filter)?.label ?? 'All logs';
   return (
     <div className="space-y-2" data-testid="debug-log">
+      <DebugFilterSelect filter={filter} onChange={setFilter} />
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge tone="neutral" compact>
-          {`${String(entries.length)} lines`}
+          {`${String(visible.length)} lines`}
         </StatusBadge>
         <ActionButton variant="outline" size="sm" onClick={onMark}>
           Mark now
         </ActionButton>
         <CopyTextButton
           label="Copy Debug Log"
-          getText={() => debugLogToText(entries)}
-          disabled={entries.length === 0}
+          getText={() => debugLogToText(visible)}
+          disabled={visible.length === 0}
         />
         <ActionButton variant="ghost" size="sm" onClick={onClear}>
           Clear
@@ -64,18 +101,20 @@ export function DebugLogPanel({ entries, onMark, onClear }: DebugLogPanelProps) 
       </div>
       <p className="text-label text-muted-foreground">
         To trace a keyboard cycle: Clear, open StarBot, type, dismiss the keyboard, drag the app
-        into place if it floats, tap Mark now, then Copy Debug Log. Copy always includes every line;
-        the list below shows the newest {MAX_RENDERED_DEBUG_ROWS}.
+        into place if it floats, tap Mark now, then Copy Debug Log. Copy includes only the lines
+        matching the filter above; the list shows the newest {MAX_RENDERED_DEBUG_ROWS} of them.
       </p>
       {entries.length === 0 ? (
         <p className="text-sm text-muted-foreground">No debug lines yet</p>
+      ) : visible.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No {filterLabel} lines yet</p>
       ) : (
         <ScrollableList
           aria-label="Debug log lines"
           maxHeight="max-h-[300px]"
           className="space-y-1 pr-1"
         >
-          {entries
+          {visible
             .slice(-MAX_RENDERED_DEBUG_ROWS)
             .reverse()
             .map((entry) => (

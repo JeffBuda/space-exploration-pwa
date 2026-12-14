@@ -33,11 +33,19 @@ const EMPTY_CHAT: ChatTabProps = {
  * last speech error. This file is on the announcer-ownership allow list (the
  * feed's `role="log"` alike), so the composer bars receive this as a node.
  */
+/** Status copy with no interim transcript to show: the phase word for the current wait. */
+function voicePhaseText(speech: SpeechRecognitionControl): string {
+  if (speech.isStopping) return 'Stopping…';
+  if (speech.isStarting) return 'Starting…';
+  return 'Listening…';
+}
+
 function VoiceStatus({ speech }: { speech: SpeechRecognitionControl }) {
-  const { error, interimTranscript, isListening } = speech;
-  if (!isListening && interimTranscript === '' && error === null) return null;
+  const { error, interimTranscript, isListening, isStopping } = speech;
+  if (!isListening && !isStopping && interimTranscript === '' && error === null) return null;
   const text =
-    error ?? (interimTranscript === '' ? 'Listening…' : `Listening… “${interimTranscript}”`);
+    error ??
+    (interimTranscript === '' ? voicePhaseText(speech) : `Listening… “${interimTranscript}”`);
   return (
     <p role="status" aria-live="polite" className="pb-2 text-sm text-muted-foreground xl:text-xs">
       {isListening && error === null ? (
@@ -65,7 +73,7 @@ function KeyboardNote({ text }: { text: string | null }) {
   );
 }
 
-function ChatFeed({ chat }: { chat: ChatTabProps }) {
+function ChatFeed({ chat, voiceSupported }: { chat: ChatTabProps; voiceSupported: boolean }) {
   const feedRef = useRef<HTMLDivElement>(null);
   useScrollToBottom(feedRef, chat.messages.length);
   return (
@@ -78,7 +86,9 @@ function ChatFeed({ chat }: { chat: ChatTabProps }) {
     >
       {chat.messages.length === 0 ? (
         <p className="text-sm text-muted-foreground xl:text-xs">
-          StarBot online. Tap “Tap to Speak” and say a command — “help” lists what I understand.{' '}
+          {voiceSupported
+            ? 'StarBot online. Tap “Tap to Speak” and say a command — “help” lists what I understand.'
+            : 'StarBot online. Type a command — “help” lists what I understand.'}{' '}
           {CONFIRMATION_POLICY_TEXT}
         </p>
       ) : null}
@@ -132,7 +142,7 @@ export function ChatTab(props: Partial<ChatTabProps> = {}) {
   const keyboardNote = !speech.isSupported ? VOICE_UNAVAILABLE_NOTE : speech.error;
   return (
     <div data-testid="chat-tab" className="flex h-full min-h-0 flex-col overflow-hidden">
-      <ChatFeed chat={chat} />
+      <ChatFeed chat={chat} voiceSupported={speech.isSupported} />
       {chat.copyFallbackText !== null ? (
         <CopyFallback text={chat.copyFallbackText} onDismiss={chat.onDismissCopyFallback} />
       ) : null}

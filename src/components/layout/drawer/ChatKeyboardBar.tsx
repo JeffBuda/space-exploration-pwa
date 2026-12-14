@@ -56,6 +56,8 @@ export function KeyboardBar({
   // Opening this bar on request (the Type toggle, or a blocking speech error) focuses
   // the field; being the initial mode on an unsupported browser does not pop the keyboard.
   useFocusWhenSignalled(formRef, focusSignal);
+  // No Voice toggle (unsupported browser): every hint speaks about typing, never saying.
+  const confirmPlaceholder = onOpenVoice ? 'Say "yes" to confirm…' : 'Type "yes" to confirm…';
   return (
     <div className="shrink-0">
       {noteNode}
@@ -70,7 +72,7 @@ export function KeyboardBar({
           type="text"
           clearable={false}
           ariaLabel="Message to StarBot"
-          placeholder={pending ? 'Say "yes" to confirm…' : 'Type a command… try "help"'}
+          placeholder={pending ? confirmPlaceholder : 'Type a command… try "help"'}
           inputProps={{
             autoCapitalize: 'none',
             autoCorrect: 'off',

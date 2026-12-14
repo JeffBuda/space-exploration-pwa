@@ -24,7 +24,15 @@ export function VoiceBar({
   onCopyChatLog: () => void;
   onOpenKeyboard: () => void;
 }) {
-  const { isListening, toggleListening } = speech;
+  const { isListening, isStarting, isStopping, toggleListening } = speech;
+  const active = isListening || isStopping;
+  const label = isStopping
+    ? 'Stopping… Tap to Force Stop'
+    : isStarting
+      ? 'Starting… Tap to Stop'
+      : isListening
+        ? 'Listening… Tap to Stop'
+        : 'Tap to Speak';
   return (
     <div className="shrink-0 border-t border-border p-2 xl:px-2 xl:py-1.5">
       {statusNode}
@@ -32,15 +40,15 @@ export function VoiceBar({
         <ActionButton
           variant="default"
           className="min-h-[48px] flex-1 xl:min-h-[44px]"
-          aria-label={isListening ? 'Stop listening' : 'Tap to speak to StarBot'}
-          aria-pressed={isListening}
+          aria-label={active ? 'Stop listening' : 'Tap to speak to StarBot'}
+          aria-pressed={active}
           onClick={toggleListening}
         >
           <Mic
-            className={`mr-2 h-5 w-5 xl:h-4 xl:w-4 ${isListening ? 'animate-pulse' : ''}`}
+            className={`mr-2 h-5 w-5 xl:h-4 xl:w-4 ${active ? 'animate-pulse' : ''}`}
             aria-hidden="true"
           />
-          {isListening ? 'Listening… Tap to Stop' : 'Tap to Speak'}
+          {label}
         </ActionButton>
         <ActionButton
           variant="secondary"
