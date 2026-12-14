@@ -19,7 +19,11 @@ export function AssistDock({ text, onAcceptD100Roll, onAbort, assistThreshold }:
   return (
     <ActionDockGrid>
       <DockBack>
-        <ActionButton variant="outline" className="w-full" onClick={onAbort}>
+        <ActionButton
+          variant="outline"
+          className="w-full border-danger-border text-danger hover:bg-danger-bg hover:text-danger"
+          onClick={onAbort}
+        >
           {text.abort}
         </ActionButton>
       </DockBack>

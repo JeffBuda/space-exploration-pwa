@@ -75,7 +75,7 @@ function GameSection({
           className="min-w-0 flex-1"
         />
         <ActionButton
-          variant="default"
+          variant="secondary"
           size="sm"
           className="mr-2 shrink-0"
           onClick={() => {

@@ -34,7 +34,7 @@ function TimedTaskCardWithCadenceBoost() {
       ))}
 
       <div className="flex gap-3 pt-4">
-        <ActionButton variant="default">Reset All</ActionButton>
+        <ActionButton variant="secondary">Reset All</ActionButton>
         <ActionButton variant="secondary">Cancel</ActionButton>
       </div>
     </div>

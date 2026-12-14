@@ -101,7 +101,7 @@ function LaunchControls({
       />
       <LaunchHint owned={owned[tierId]} error={error} />
       <ActionButton
-        variant="default"
+        variant="secondary"
         className="w-full"
         disabled={error !== null}
         onClick={onLaunch}
