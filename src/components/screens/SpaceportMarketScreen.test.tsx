@@ -187,12 +187,11 @@ describe('SpaceportMarketScreen', () => {
 });
 
 describe('SpaceportMarketActionDock', () => {
-  it('Back to Spaceport is a secondary exit (not solid primary) and calls onLeaveMarket', async () => {
+  it('Back to Spaceport is the one primary CTA and calls onLeaveMarket', async () => {
     const onLeaveMarket = vi.fn();
     render(<SpaceportMarketActionDock onLeaveMarket={onLeaveMarket} />);
     const back = screen.getByRole('button', { name: 'Back to Spaceport' });
-    expect(back.className.split(' ')).not.toContain('bg-primary');
-    expect(back.className.split(' ')).toContain('bg-secondary');
+    expect(back.className.split(' ')).toContain('bg-primary');
     await userEvent.click(back);
     expect(onLeaveMarket).toHaveBeenCalledTimes(1);
   });

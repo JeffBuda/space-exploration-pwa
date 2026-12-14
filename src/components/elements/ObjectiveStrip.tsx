@@ -34,7 +34,7 @@ function StripText({ title, detail }: Pick<ObjectiveStripProps, 'title' | 'detai
 export function ObjectiveStrip({ title, detail, onPress, inert, className }: ObjectiveStripProps) {
   const label = (
     <>
-      <StatusBadge tone="action" compact className="h-5 shrink-0 font-bold tracking-wide">
+      <StatusBadge tone="neutral" compact className="h-5 shrink-0 font-bold tracking-wide">
         NEXT
       </StatusBadge>
       <StripText title={title} detail={detail} />

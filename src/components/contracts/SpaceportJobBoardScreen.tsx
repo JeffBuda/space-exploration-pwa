@@ -102,7 +102,7 @@ export function SpaceportJobBoardActionDock({ onLeave }: { onLeave: () => void }
   return (
     <ActionDockGrid>
       <DockBack>
-        <ActionButton variant="secondary" className="w-full" onClick={onLeave}>
+        <ActionButton variant="default" className="w-full" onClick={onLeave}>
           Back to Spaceport
         </ActionButton>
       </DockBack>
