@@ -169,6 +169,24 @@ function resolveProbe(args: readonly string[]): Resolved {
   return { command: { kind: 'probe', tierId, direction }, note: null };
 }
 
+/**
+ * "scan frontier [system]": chart an unscanned frontier system instead of scanning the
+ * current area. With no name the planner picks the frontier; a named one must already be
+ * on the chart (the resolver only sees revealed systems).
+ */
+function resolveScanFrontier(args: readonly string[], state: GameState): Resolved {
+  const query = targetText(args.filter((token) => token !== 'frontier'));
+  if (query === '') return { command: { kind: 'scan_frontier' }, note: null };
+  const target = resolveTarget(query, systemCandidates(state), SYSTEM_LABELS);
+  return 'error' in target
+    ? target
+    : {
+        command: { kind: 'scan_frontier', systemId: target.value },
+        note: target.note,
+        resolvedVia: target.via,
+      };
+}
+
 /** "wait 3 minutes": a bare number is seconds; a unit token (or `30s`/`3m`) scales it. */
 function resolveWait(args: readonly string[]): Resolved {
   const at = args.findIndex((token) => /^\d+[sm]?$/.test(token));
@@ -192,6 +210,19 @@ function resolveWait(args: readonly string[]): Resolved {
   return { command: { kind: 'wait' }, note: null };
 }
 
+/** The two verbs whose resolution needs the whole clause or a keyword among its args. */
+function resolveProbeOrFrontierScan(
+  kind: VerbKind,
+  args: readonly string[],
+  clauseTokens: readonly string[],
+  state: GameState
+): Resolved | null {
+  // "launch a recon probe east": the tier may come before the verb word `probe`.
+  if (kind === 'probe') return resolveProbe(clauseTokens);
+  if (kind === 'scan' && args.includes('frontier')) return resolveScanFrontier(args, state);
+  return null;
+}
+
 export function resolveCommand(
   kind: VerbKind,
   args: readonly string[],
@@ -208,8 +239,8 @@ export function resolveCommand(
   if (kind === 'mine') return resolveMine(args, state);
   if (kind === 'wait') return resolveWait(args);
   if (kind === 'buy' || kind === 'sell') return resolveTrade(kind, args);
-  // "launch a recon probe east": the tier may come before the verb word `probe`.
-  if (kind === 'probe') return resolveProbe(clauseTokens);
+  const special = resolveProbeOrFrontierScan(kind, args, clauseTokens, state);
+  if (special !== null) return special;
   if (kind === 'export') {
     const command = args.some((a) => FILE_FLAGS.has(a)) ? 'export_file' : 'export';
     return { command: { kind: command }, note: null };

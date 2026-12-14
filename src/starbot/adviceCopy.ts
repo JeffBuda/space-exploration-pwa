@@ -21,6 +21,10 @@ export interface AdviceScene {
   readonly miningSymbol: string | null;
   /** Whether this system's hyperlanes are charted (a route can be plotted only then). */
   readonly systemScanned: boolean;
+  /** Name of the nearest unscanned frontier system on the chart, or null when there is none. */
+  readonly frontierName: string | null;
+  /** Whether the ship can afford a system/frontier scan (the scan's Energy cost). */
+  readonly scanAffordable: boolean;
   /** Seconds left in the current extraction cycle while mining, else null. */
   readonly extractionSeconds: number | null;
 }
@@ -230,8 +234,51 @@ const MINIGAME_UNPAUSED_KINDS: readonly Objective['kind'][] = [
   'SCAN_BODY',
 ];
 
-/** The draft advice for an objective, or null when there is nothing to chase. */
-export function draftFor(objective: Objective, scene: AdviceScene): Draft | null {
+/** Objectives a frontier scan never outranks: deliver, flee, accept, arrive, recharge, end. */
+const SCAN_YIELDING_KINDS: ReadonlySet<Objective['kind']> = new Set([
+  'COMPLETE_CONTRACT',
+  'EVADE_PIRATES',
+  'ACKNOWLEDGE_PIRATE_LOSS',
+  'ARRIVING',
+  'WAIT_FOR_ENERGY',
+  'END_GAME',
+]);
+
+/**
+ * The scan-first draft: on an unscanned system, scan it; beside an unscanned frontier
+ * on the chart, scan that. Only from screens a scan can run on, and only when the ship
+ * can pay its Energy cost — there is no reason to travel first.
+ */
+function frontierScanDraft(scene: AdviceScene): Draft | null {
+  const scannable =
+    scene.gamePhase === 'STAR_SYSTEM_HUB' || scene.gamePhase === 'SPACEPORT_WELCOME';
+  if (!scannable || !scene.scanAffordable) return null;
+  if (!scene.systemScanned) {
+    return {
+      topic: 'scan-system',
+      gentle: 'The lanes out of this system are still uncharted.',
+      specific: 'Scanning this system will show where you can go next.',
+      explicit: 'Scan this system.',
+      rationale: 'Scanning reveals the lanes out of here.',
+      utterance: 'scan',
+    };
+  }
+  if (scene.frontierName !== null) {
+    const name = scene.frontierName;
+    return {
+      topic: `scan-frontier:${name}`,
+      gentle: 'An unscanned frontier system is on your chart.',
+      specific: `${name} is unscanned — scanning it charts the systems beyond it.`,
+      explicit: `Scan frontier ${name} to reveal the systems past it.`,
+      rationale: 'Scanning a frontier reveals its neighbouring systems.',
+      utterance: `scan frontier ${name}`,
+    };
+  }
+  return null;
+}
+
+/** Advice that outranks the objective's own draft: a minigame roll, or a frontier scan. */
+function preemptiveDraft(objective: Objective, scene: AdviceScene): Draft | null {
   // While a minigame is on screen every world objective is paused behind it; the
   // roll is the one move the chat can still make there.
   if (scene.gamePhase === 'MINIGAME' && !MINIGAME_UNPAUSED_KINDS.includes(objective.kind)) {
@@ -242,6 +289,13 @@ export function draftFor(objective: Objective, scene: AdviceScene): Draft | null
       'The d100 always resolves the minigame one way or the other.'
     );
   }
+  return SCAN_YIELDING_KINDS.has(objective.kind) ? null : frontierScanDraft(scene);
+}
+
+/** The draft advice for an objective, or null when there is nothing to chase. */
+export function draftFor(objective: Objective, scene: AdviceScene): Draft | null {
+  const preemptive = preemptiveDraft(objective, scene);
+  if (preemptive !== null) return preemptive;
   switch (objective.kind) {
     case 'TRAVEL_TO':
       return travelDraft(objective, scene);

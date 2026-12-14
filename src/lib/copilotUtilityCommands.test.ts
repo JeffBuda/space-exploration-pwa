@@ -271,3 +271,195 @@ describe('credits and list', () => {
     expect(reply).not.toContain('Recent expenses:');
   });
 });
+
+describe('list credits: the five most recent movements', () => {
+  const ledger = Array.from({ length: 7 }, (_, index) => ({
+    id: `m${index}`,
+    timestampElapsedSeconds: 3600 + index * 60,
+    kind: 'OTHER' as const,
+    deltaCredits: -(index + 1),
+    balanceAfter: 1000 - (index + 1),
+    systemId: 'sol',
+    description: `Movement ${index}`,
+  }));
+
+  it('lists the newest five under the balance', () => {
+    const reply = lastReply(
+      send(EMPTY_COPILOT_SESSION, 'list credits', buildCopilotState({ financialLedger: ledger }))
+    );
+    expect(reply).toContain('Credits: 1,000 CR. Recent movements:');
+    expect(reply).toContain('Movement 6');
+    expect(reply).toContain('Movement 2');
+    expect(reply).not.toContain('Movement 1');
+    expect(reply).not.toContain('Movement 0');
+  });
+
+  it('leaves bare "credits" as the balance alone, and says so when the ledger is empty', () => {
+    const state = buildCopilotState({ financialLedger: ledger });
+    expect(lastReply(send(EMPTY_COPILOT_SESSION, 'credits', state))).toBe('Credits: 1,000 CR.');
+    expect(lastReply(send(EMPTY_COPILOT_SESSION, 'ls credits'))).toContain(
+      'No credit movements recorded yet.'
+    );
+  });
+});
+
+describe('list energy: recent travel that spent Energy', () => {
+  it('lists flown hops newest first, at the lane cost', () => {
+    const state = buildCopilotState({ visitedSystemIds: ['sol', 'kepler-186', 'tesla'] });
+    const reply = lastReply(send(EMPTY_COPILOT_SESSION, 'ls energy', state));
+    expect(reply).toContain('Energy: 100 / 100 EN.');
+    expect(reply).toContain('• Warp Kepler-186 → Tesla: -4 EN');
+    expect(reply).toContain('• Warp Sol → Kepler-186: -3 EN');
+    expect(reply.indexOf('Kepler-186 → Tesla')).toBeLessThan(reply.indexOf('Sol → Kepler-186'));
+    expect(lastReply(send(EMPTY_COPILOT_SESSION, 'energy', state))).not.toContain('Warp');
+  });
+
+  it('leads with the hop in flight and caps the list at five', () => {
+    const flying = buildCopilotState({
+      gamePhase: 'IN_TRANSIT',
+      activeHop: { fromNodeId: 'sol', toNodeId: 'kepler-186', remainingSeconds: 60, energyCost: 9 },
+      visitedSystemIds: ['sol', 'kepler-186', 'tesla', 'sol', 'kepler-186', 'tesla'],
+    });
+    const reply = lastReply(send(EMPTY_COPILOT_SESSION, 'list energy', flying));
+    expect(reply).toContain('• Warp Sol → Kepler-186: -9 EN (in transit)');
+    expect(reply.split('\n').filter((line) => line.startsWith('•')).length).toBe(5);
+  });
+
+  it('says so when no travel is recorded yet', () => {
+    expect(lastReply(send(EMPTY_COPILOT_SESSION, 'list energy'))).toContain(
+      'No warp travel recorded yet.'
+    );
+  });
+});
+
+describe('leave: one step back, whatever that is here', () => {
+  const landed = buildCopilotState({
+    gamePhase: 'LANDED_MINING',
+    selectedBodyId: 'sol-earth',
+    scannedBodyIds: ['sol-earth'],
+  });
+  const orbiting = buildCopilotState({
+    gamePhase: 'ORBITING_BODY',
+    selectedBodyId: 'sol-earth',
+    scannedBodyIds: ['sol-earth'],
+  });
+
+  it('takes off when landed, asks first, and runs nothing yet', () => {
+    const plan = planCopilotCommand({ kind: 'leave' }, landed);
+    expect(plan.actions.map((action) => action.type)).toEqual(['TAKE_OFF']);
+    const step = send(EMPTY_COPILOT_SESSION, 'leave', landed);
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending?.command.kind).toBe('leave');
+  });
+
+  it('returns to the system hub from orbit', () => {
+    const plan = planCopilotCommand({ kind: 'leave' }, orbiting);
+    expect(plan.actions.map((action) => action.type)).toEqual(['BACK_TO_SYSTEM']);
+  });
+
+  it('undocks from a spaceport', () => {
+    const docked = buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' });
+    const plan = planCopilotCommand({ kind: 'leave' }, docked);
+    expect(plan.actions.map((action) => action.type)).toEqual(['UNDOCK_TO_ORBIT']);
+  });
+
+  it('says there is nowhere to step back to at the hub, and offers what fits', () => {
+    const step = send(EMPTY_COPILOT_SESSION, 'leave', BASE);
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toBeNull();
+    const reply = lastReply(step);
+    expect(reply).toContain('no step back');
+    expect(reply).toContain('"warp"');
+    expect(reply).toContain('"chart"');
+    expect(reply).toContain('"port"');
+  });
+
+  it('refuses mid-hop, and a negation or question never runs it', () => {
+    const flying = buildCopilotState({
+      gamePhase: 'IN_TRANSIT',
+      activeHop: { fromNodeId: 'sol', toNodeId: 'kepler-186', remainingSeconds: 60, energyCost: 3 },
+    });
+    expect(lastReply(send(EMPTY_COPILOT_SESSION, 'leave', flying))).toContain('mid-hop');
+    for (const line of ["don't leave", 'can i leave?']) {
+      const step = send(EMPTY_COPILOT_SESSION, line, landed);
+      expect(step.actions, line).toEqual([]);
+      expect(step.session.pending, line).toBeNull();
+    }
+  });
+
+  it('names the way out on screens with no step back', () => {
+    const cases: readonly (readonly [string, GameState])[] = [
+      ['MINIGAME', buildCopilotState({ gamePhase: 'MINIGAME' })],
+      ['PIRATE_LOSS', buildCopilotState({ gamePhase: 'PIRATE_LOSS' })],
+      ['INSTALL_GATE', buildCopilotState({ gamePhase: 'INSTALL_GATE' })],
+      ['END_GAME', buildCopilotState({ gamePhase: 'END_GAME' })],
+    ];
+    for (const [phase, state] of cases) {
+      const plan = planCopilotCommand({ kind: 'leave' }, state);
+      expect(plan.actions, phase).toEqual([]);
+      expect(plan.blocked, phase).toContain('Try:');
+    }
+  });
+
+  it('keeps the specific phrases meaning what they meant', () => {
+    expect(kindOf('leave orbit', orbiting)).toBe('back');
+    expect(kindOf('leave spaceport', buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' }))).toBe(
+      'undock'
+    );
+  });
+});
+
+describe('scan frontier: chart a frontier system, not the one you are in', () => {
+  it('scans the only frontier on the chart, named or not', () => {
+    for (const line of ['scan frontier', 'scan frontier Tesla']) {
+      const plan = planCopilotCommand(
+        parseCopilotCommand(line, BASE)?.command ?? { kind: 'scan_frontier' },
+        BASE
+      );
+      expect(plan.actions).toEqual([
+        { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: 'tesla' } },
+      ]);
+      expect(plan.reply.text).toContain('Tesla scanned.');
+    }
+    const step = send(EMPTY_COPILOT_SESSION, 'scan frontier Tesla', BASE);
+    expect(step.actions.map((action) => action.type)).toEqual(['CHART_FRONTIER_EDGE']);
+  });
+
+  it('is distinct from scanning the current system', () => {
+    expect(kindOf('scan', BASE)).toBe('scan');
+    expect(kindOf('scan frontier')).toBe('scan_frontier');
+    expect(kindOf('scan frontier Tesla')).toBe('scan_frontier');
+  });
+
+  it('lists several frontiers for the player to name, and suggests scanning here when there are none', () => {
+    const two = buildCopilotState({ scannedSystemIds: ['sol'] });
+    const listed = planCopilotCommand({ kind: 'scan_frontier' }, two);
+    expect(listed.actions).toEqual([]);
+    expect(listed.blocked).toContain('Kepler-186');
+    expect(listed.blocked).toContain('Tesla');
+    const none = buildCopilotState({ revealedNodeIds: ['sol'], scannedSystemIds: [] });
+    const empty = planCopilotCommand({ kind: 'scan_frontier' }, none);
+    expect(empty.blocked).toContain('Say "scan"');
+  });
+
+  it('refuses a scanned or unrevealed target, and cannot afford with too little Energy', () => {
+    const scanned = planCopilotCommand({ kind: 'scan_frontier', systemId: 'kepler-186' }, BASE);
+    expect(scanned.blocked).toContain('not an unscanned frontier');
+    expect(parseCopilotCommand('scan frontier Ghost', BASE)?.command).toBeNull();
+    const poor = planCopilotCommand(
+      { kind: 'scan_frontier' },
+      buildCopilotState({ currentEnergy: 3 })
+    );
+    expect(poor.blocked).toContain('costs 5 EN');
+    const orbiting = buildCopilotState({ gamePhase: 'ORBITING_BODY', selectedBodyId: 'sol-earth' });
+    expect(planCopilotCommand({ kind: 'scan_frontier' }, orbiting).blocked).toContain(
+      'star system or a spaceport'
+    );
+  });
+
+  it('a question about it runs nothing', () => {
+    const step = send(EMPTY_COPILOT_SESSION, 'can you scan frontier?', BASE);
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toBeNull();
+  });
+});

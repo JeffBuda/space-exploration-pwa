@@ -43,6 +43,8 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   'element_price',
   // `probe_detail` comes from the probe questions, which no verb lists.
   'probe_detail',
+  // `scan_frontier` is built by the scan resolver when the args name the frontier.
+  'scan_frontier',
   // The whole-line commands (`time`, `route`, `clear`…) are matched by their own table, not a verb.
   ...EXACT_COMMANDS.map((entry) => entry.command.kind),
 ]);
@@ -73,6 +75,8 @@ const READ_ONLY_IDS = [
   'check_time',
   'check_date',
   'check_credits',
+  'list_credits_log',
+  'list_energy_log',
   'list_expenses',
   'list_income',
   'check_finances',
@@ -93,6 +97,8 @@ const MUTATING_IDS = [
   'engage_warp',
   'abort_current_action',
   'scan_current_area',
+  'scan_frontier',
+  'leave_here',
   'orbit_body',
   'land_on_body',
   'take_off',

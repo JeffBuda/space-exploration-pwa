@@ -38,13 +38,17 @@ export type InfoCommand =
         | 'list_menu'
         | 'clear_chat';
     }
+  | { readonly kind: 'energy_log' }
   | { readonly kind: 'body_info'; readonly bodyId: string }
   | { readonly kind: 'element_price'; readonly symbol: string; readonly systemId?: string }
   | FinanceCommand;
 
 /** The finance reads, planned apart from the core info switch (complexity budget). */
 export type FinanceCommand =
-  { readonly kind: 'expenses' } | { readonly kind: 'income' } | { readonly kind: 'finances' };
+  | { readonly kind: 'expenses' }
+  | { readonly kind: 'income' }
+  | { readonly kind: 'finances' }
+  | { readonly kind: 'credits_log' };
 
 /** The part of a system the player asks about: its planets, its space base, its jobs or its market. */
 export type InspectAspect = 'planets' | 'base' | 'contracts' | 'market';
@@ -77,6 +81,7 @@ export type FlightCommand =
         | 'warp'
         | 'abort'
         | 'scan'
+        | 'leave'
         | 'land'
         | 'takeoff'
         | 'port'
@@ -89,6 +94,8 @@ export type FlightCommand =
         | 'acknowledge_result';
     }
   | { readonly kind: 'orbit'; readonly bodyId: string }
+  /** Chart one unscanned frontier system (revealing its neighbours); no id means "the frontier". */
+  | { readonly kind: 'scan_frontier'; readonly systemId?: string }
   | { readonly kind: 'wait'; readonly seconds?: number }
   | { readonly kind: 'mine'; readonly symbol: string }
   | { readonly kind: 'buy' | 'sell'; readonly symbol: string; readonly quantity: number }

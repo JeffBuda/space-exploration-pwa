@@ -123,14 +123,26 @@ export const EXACT_COMMANDS: readonly ExactCommand[] = [
     id: 'check_credits',
     command: { kind: 'credits' },
     readOnly: true,
-    inputs: [
-      'credits',
-      'list credits',
-      'ls credits',
-      'balance',
-      'how many credits',
-      'how many credits do i have',
-    ],
+    inputs: ['credits', 'balance', 'how many credits', 'how many credits do i have'],
+  },
+  {
+    id: 'list_credits_log',
+    command: { kind: 'credits_log' },
+    readOnly: true,
+    inputs: ['list credits', 'ls credits', 'recent credits', 'show credits'],
+  },
+  {
+    id: 'list_energy_log',
+    command: { kind: 'energy_log' },
+    readOnly: true,
+    inputs: ['list energy', 'ls energy', 'recent energy'],
+  },
+  {
+    // Bare "leave" steps one level back, whatever that is here; the planner decides.
+    id: 'leave_here',
+    command: { kind: 'leave' },
+    readOnly: false,
+    inputs: ['leave', 'leave here'],
   },
   {
     id: 'list_expenses',
@@ -194,7 +206,6 @@ export const EXACT_REWRITES: readonly ExactRewrite[] = [
     rewrite: 'cargo',
     inputs: ['list cargo', 'ls cargo', 'list card', 'ls card'],
   },
-  { id: 'list_energy', rewrite: 'energy', inputs: ['list energy', 'ls energy'] },
   { id: 'list_goals', rewrite: 'goals', inputs: ['list goals', 'ls goals'] },
   { id: 'list_codex', rewrite: 'codex', inputs: ['list codex', 'ls codex'] },
   {

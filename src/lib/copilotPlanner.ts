@@ -6,7 +6,7 @@
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { planContractCommand } from './copilotContractPlanner';
 import { planFlightCommand } from './copilotFlightPlanner';
-import { planInfoCommand } from './copilotInfoPlanner';
+import { planEnergyLog, planInfoCommand } from './copilotInfoPlanner';
 import { planFinanceCommand } from './copilotFinancePlanner';
 import { planInspectCommand } from './copilotInspectPlanner';
 import { planElementPrice } from './copilotPricePlanner';
@@ -42,6 +42,7 @@ const INFO_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'cargo',
   'probes',
   'energy',
+  'energy_log',
   'codex',
   'goals',
   'help',
@@ -53,6 +54,7 @@ const INFO_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'element_price',
   'minables_here',
   'credits',
+  'credits_log',
   'expenses',
   'income',
   'finances',
@@ -71,7 +73,12 @@ function isInfoCommand(command: CopilotCommand): command is InfoCommand {
 }
 
 function isFinanceCommand(command: InfoCommand): command is FinanceCommand {
-  return command.kind === 'expenses' || command.kind === 'income' || command.kind === 'finances';
+  return (
+    command.kind === 'expenses' ||
+    command.kind === 'income' ||
+    command.kind === 'finances' ||
+    command.kind === 'credits_log'
+  );
 }
 
 const INSPECT_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set(['inspect']);
@@ -111,6 +118,7 @@ export function planCopilotCommand(
   if (isInfoCommand(command) && isFinanceCommand(command))
     return planFinanceCommand(command, state);
   if (command.kind === 'element_price') return planElementPrice(command, state);
+  if (command.kind === 'energy_log') return planEnergyLog(state);
   if (isInfoCommand(command)) return planInfoCommand(command, state, nowMs);
   if (isInspectCommand(command)) return planInspectCommand(command, state);
   if (isProbeDetailCommand(command)) return planProbeDetail(command, state);
