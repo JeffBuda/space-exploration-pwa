@@ -124,6 +124,25 @@ export const PHRASING_CORPUS = [
       scenario: 'probes-flying',
       replyIncludes: 'There is no probe 9 in flight',
     }),
+    question('What does iron cost?', {
+      scenario: 'market',
+      commandKind: 'element_price',
+      entities: [entity.element('Fe')],
+      outcome: 'none',
+      replyIncludes: 'Bid',
+    }),
+    question('What does iron cost?', {
+      scenario: 'hub-sol',
+      commandKind: 'element_price',
+      entities: [entity.element('Fe')],
+      outcome: 'none',
+      replyIncludes: 'Spaceport Market',
+    }),
+    question('How much is iron worth?', {
+      scenario: 'market',
+      commandKind: 'element_price',
+      outcome: 'none',
+    }),
   ]),
   ...group('suggestion_advisory', 'hub-sol', [
     suggestion('Maybe we should scan.', { outcome: 'none', scenario: 'hub-unscanned' }),

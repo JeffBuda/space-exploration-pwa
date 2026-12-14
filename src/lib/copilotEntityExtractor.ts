@@ -21,7 +21,7 @@
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { lookup } from '@/lib/records';
 import { matchTarget, normalizeKey, type MatchCandidate, type MatchVia } from './copilotMatch';
-import { spokenDigitKey, spokenWordValue } from './copilotSpokenNumbers';
+import { claimCompositeMention } from './copilotBodyMention';
 import {
   bodyCandidates,
   elementCandidates,
@@ -255,37 +255,6 @@ function targetChoicesIn(tokens: readonly Token[], mentions: MentionIndex): Targ
   return choices;
 }
 
-function isSingleLetterToken(token: Token): boolean {
-  return /^[A-Za-z]$/.test(token.text);
-}
-
-/** A digit token or a spoken number word (cardinal or ordinal). */
-function isNumberToken(token: Token): boolean {
-  const lower = token.text.toLowerCase();
-  return /^\d+$/.test(lower) || spokenWordValue(lower) !== undefined;
-}
-
-/** A letter-number designator token: "c1", "c-1" or a dictated "c-one". */
-function isLetterNumberToken(token: Token): boolean {
-  const match = /^([a-z])(?:-?(\d+|[a-z]+))$/.exec(token.text.toLowerCase());
-  if (match?.[2] === undefined) return false;
-  return /^\d+$/.test(match[2]) || spokenWordValue(match[2]) !== undefined;
-}
-
-/**
- * The last token of a split body designator starting at `i`, or null when the
- * next tokens cannot be one: "<system> <letter> <number>" ("hawking c one"),
- * "<system> <letter-number>" ("hawking c-1") or "<system> <letter>" (the
- * planet "hawking c"). The caller still verifies the joined text names a body.
- */
-function compositeEnd(tokens: readonly Token[], i: number): number | null {
-  if (i + 1 >= tokens.length) return null;
-  const next = tokens[i + 1];
-  if (isLetterNumberToken(next)) return i + 1;
-  if (!isSingleLetterToken(next)) return null;
-  return i + 2 < tokens.length && isNumberToken(tokens[i + 2]) ? i + 2 : i + 1;
-}
-
 /** Extract every game entity mentioned in `text`, independently of verb position. */
 export function extractCopilotEntities(text: string, state: GameState): EntityExtractionResult {
   const tokens = scanTokens(text);
@@ -302,45 +271,16 @@ export function extractCopilotEntities(text: string, state: GameState): EntityEx
     const lower = token.text.toLowerCase();
     if (numericValue(lower) !== undefined || SKIP_WORDS.has(lower)) continue;
 
-    // A split body designator ("hawking c one") is one body, not a system plus
-    // a quantity. It counts only when the joined tokens name a body in scope;
-    // a tie stays an ambiguity and a miss falls through to the per-word rules.
-    const end = compositeEnd(tokens, i);
-    if (end !== null) {
-      const query = tokens
-        .slice(i, end + 1)
-        .map((part) => part.text)
-        .join(' ');
-      const resolution = resolveTarget(query, scope.bodies);
-      if (resolution.status !== 'none') {
-        const last = tokens[end];
-        const rawText = text.slice(token.start, last.end);
-        for (let k = i; k <= end; k++) {
-          compositeTokenIndices.add(k);
-          targetTokenIndices.add(k);
-        }
-        if (resolution.status === 'match') {
-          entityTokenIndices.add(i);
-          entities.push({
-            type: 'body',
-            rawText,
-            normalizedText: spokenDigitKey(rawText),
-            value: resolution.value,
-            canonicalId: resolution.value,
-            start: token.start,
-            end: last.end,
-            matchedBy: resolution.via === 'typo' ? 'fuzzy' : resolution.via,
-          });
-        } else {
-          ambiguities.push({
-            type: 'body',
-            rawText,
-            candidateIds: resolution.candidateIds,
-          });
-        }
-        i = end;
-        continue;
-      }
+    const claimedEnd = claimCompositeMention(tokens, i, text, scope, state, {
+      entities,
+      ambiguities,
+      entityTokenIndices,
+      targetTokenIndices,
+      compositeTokenIndices,
+    });
+    if (claimedEnd !== null) {
+      i = claimedEnd;
+      continue;
     }
 
     const alias = aliasEntity(token, lower);
