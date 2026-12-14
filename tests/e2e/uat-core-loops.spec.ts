@@ -525,7 +525,11 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
       400
     );
 
-    // Arrival exposes ONLY the arrived system: no new nodes, and Scan System is offered.
+    // Arrival exposes ONLY the arrived system: no new nodes, and Scan System is offered
+    // both on the hub screen's dock and in the Nav tab.
+    await expect(
+      page.getByRole('button', { name: 'Scan System (5 EN)', exact: true })
+    ).toBeVisible();
     const energyBeforeScan = await topHudEnergy(page);
     await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
     await expect(page.getByText(/Outgoing routes from .* are uncharted/)).toBeVisible();
@@ -536,8 +540,14 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
       await expect(page.locator(`svg g[aria-label="${hidden}"]`)).toHaveCount(0);
     }
 
-    // Scan System: -5 EN, the prompt disappears and 1..5 new neighbors appear on the map.
-    await tap(page, page.getByRole('button', { name: 'Scan System (5 EN)', exact: true }));
+    // Scan System (the Nav tab's own button, scoped: the hub dock behind the drawer has one too):
+    // -5 EN, the prompt disappears and 1..5 new neighbors appear on the map.
+    await tap(
+      page,
+      page
+        .getByTestId('route-action-dock')
+        .getByRole('button', { name: 'Scan System (5 EN)', exact: true })
+    );
     await expect(page.getByRole('button', { name: /Scan System/ })).toHaveCount(0);
     const energyAfterScan = await topHudEnergy(page);
     expect(energyBeforeScan - energyAfterScan).toBeGreaterThanOrEqual(4);

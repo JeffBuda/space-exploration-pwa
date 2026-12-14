@@ -223,6 +223,9 @@ export function renderShellScreen(
               : undefined
           }
           onContinueRoute={view.onContinueRoute}
+          needsScan={!view.isCurrentSystemScanned}
+          onScanSystem={view.onScanSystem}
+          currentEnergy={state.currentEnergy}
           onOpenStarChart={view.drawer.openStarChart}
           probeLaunch={view.probes.launch}
         />
