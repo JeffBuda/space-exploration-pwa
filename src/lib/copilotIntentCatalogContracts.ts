@@ -74,7 +74,12 @@ export type SemanticIntentId =
   | 'minigame_assist'
   | 'acknowledge_result'
   | 'start_run'
-  | 'undock_spaceport';
+  | 'undock_spaceport'
+  | 'check_exits'
+  | 'continue_endless'
+  | 'new_run'
+  | 'play_cargo_snag'
+  | 'route_load';
 
 export interface IntentDefinition {
   /** Stable intent id, separate from any raw command verb. */

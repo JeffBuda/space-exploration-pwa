@@ -262,9 +262,48 @@ export function buyTotalCredits(command: CopilotCommand, state: GameState): numb
   return Math.floor(ask * command.quantity);
 }
 
+function planPlayCargoSnag(state: GameState): CopilotPlan {
+  if (state.gamePhase !== 'SPACEPORT_WELCOME') {
+    return blockedPlan(
+      'Play Cargo Snag',
+      wrongScreen(
+        state,
+        'Cargo Snag starts from the spaceport concourse — say "port" to dock first.'
+      )
+    );
+  }
+  return actionPlan(
+    state,
+    'Play Cargo Snag',
+    [{ type: 'START_MINIGAME', payload: { kind: 'CARGO_SNAG' } }],
+    () => ({
+      text: 'Cargo Snag started. Match an element triplet to win a unit of cargo, or say "roll" for the d100.',
+    })
+  );
+}
+
+type EndgameFlightCommand = Extract<
+  FlightCommand,
+  { readonly kind: 'continue_endless' | 'new_run' | 'play_cargo_snag' }
+>;
+
+function isEndgameFlight(command: FlightCommand): command is EndgameFlightCommand {
+  return (
+    command.kind === 'continue_endless' ||
+    command.kind === 'new_run' ||
+    command.kind === 'play_cargo_snag'
+  );
+}
+
+function planEndgameFlight(command: EndgameFlightCommand, state: GameState): CopilotPlan {
+  if (command.kind === 'play_cargo_snag') return planPlayCargoSnag(state);
+  return planPhaseCommand(command.kind, state);
+}
+
 /** Resolve one gameplay command against `state`. */
 export function planFlightCommand(command: FlightCommand, state: GameState): CopilotPlan {
   if (isTradeCommand(command)) return planTradeCommand(command, state);
+  if (isEndgameFlight(command)) return planEndgameFlight(command, state);
   switch (command.kind) {
     case 'warp':
       return planWarp(state);

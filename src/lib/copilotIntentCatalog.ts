@@ -268,8 +268,8 @@ const CORE: readonly IntentDefinition[] = [
   },
   {
     id: 'abort_current_action',
-    examples: ['abort', 'abort landing'],
-    aliases: ['abort'],
+    examples: ['abort', 'abort landing', 'give up', 'abandon run'],
+    aliases: ['abort', 'give up', 'abandon run'],
     readOnly: false,
     commandKind: 'abort',
     phaseHints: ['IN_TRANSIT', 'MINIGAME'],
@@ -298,6 +298,14 @@ const CORE: readonly IntentDefinition[] = [
     readOnly: false,
     commandKind: 'save_route',
     phaseHints: ['STAR_SYSTEM_HUB'],
+  },
+  {
+    id: 'route_load',
+    examples: ['load route', 'load saved course'],
+    aliases: ['load route', 'load saved course'],
+    readOnly: false,
+    commandKind: 'load_route',
+    phaseHints: ['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME'],
   },
 ];
 

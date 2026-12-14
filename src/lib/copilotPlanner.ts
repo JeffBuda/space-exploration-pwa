@@ -5,6 +5,7 @@
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { planContractCommand } from './copilotContractPlanner';
+import { planExits } from './copilotExits';
 import { planFlightCommand } from './copilotFlightPlanner';
 import { planInfoCommand } from './copilotInfoPlanner';
 import { planFinanceCommand } from './copilotFinancePlanner';
@@ -30,6 +31,7 @@ const ROUTE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'info',
   'undo',
   'save_route',
+  'load_route',
   'clear_route',
   'route_list',
   'chart',
@@ -59,6 +61,7 @@ const INFO_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'time',
   'date',
   'list_menu',
+  'exits',
   'clear_chat',
 ]);
 
@@ -111,6 +114,7 @@ export function planCopilotCommand(
   if (isInfoCommand(command) && isFinanceCommand(command))
     return planFinanceCommand(command, state);
   if (command.kind === 'element_price') return planElementPrice(command, state);
+  if (command.kind === 'exits') return planExits(state);
   if (isInfoCommand(command)) return planInfoCommand(command, state, nowMs);
   if (isInspectCommand(command)) return planInspectCommand(command, state);
   if (isProbeDetailCommand(command)) return planProbeDetail(command, state);

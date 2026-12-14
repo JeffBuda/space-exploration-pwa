@@ -56,11 +56,11 @@ function waitTarget(state: GameState, requested: number | undefined): WaitTarget
     case 'STAR_SYSTEM_HUB':
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
+    case 'SPACEPORT_JOB_BOARD':
       return rechargeTarget(state, requested);
     case 'INSTALL_GATE':
     case 'MINIGAME':
     case 'PIRATE_LOSS':
-    case 'SPACEPORT_JOB_BOARD':
     case 'END_GAME':
       return wrongScreen(state);
   }

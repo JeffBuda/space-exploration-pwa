@@ -79,8 +79,10 @@ export function planContinueAfterPirateLoss(state: GameState): CopilotPlan {
       )
     );
   }
-  const destinationHasSpaceport =
-    lookup(state.universeNodes, state.currentLocationId)?.hasSpaceport ?? false;
+  // The toll settles the leg in flight: its destination, not the system the ship
+  // departed from (currentLocationId only changes on arrival), decides docking.
+  const destinationId = state.activeHop?.toNodeId ?? state.currentLocationId;
+  const destinationHasSpaceport = lookup(state.universeNodes, destinationId)?.hasSpaceport ?? false;
   return actionPlan(
     state,
     'Accept the pirate toll and continue',
@@ -89,9 +91,45 @@ export function planContinueAfterPirateLoss(state: GameState): CopilotPlan {
   );
 }
 
-/** Routes the four phase-plumbing flight commands to their planners. */
+export function planContinueEndless(state: GameState): CopilotPlan {
+  if (state.gamePhase !== 'END_GAME') {
+    return blockedPlan(
+      'Continue endless',
+      wrongScreen(state, 'Endless Mode opens only after the Codex victory.')
+    );
+  }
+  if (state.endGameOutcome?.outcome === 'BANKRUPTCY') {
+    return blockedPlan(
+      'Continue endless',
+      'This run ended in bankruptcy, so it cannot continue. Say "new run" to start again.'
+    );
+  }
+  return actionPlan(
+    state,
+    'Keep playing this sector in Endless Mode',
+    [{ type: 'CONTINUE_ENDLESS_MODE' }],
+    () => ({ text: 'Endless Mode — same sector, fresh chart at Sol. Keep exploring!' })
+  );
+}
+
+export function planNewRun(state: GameState): CopilotPlan {
+  if (state.gamePhase !== 'END_GAME') {
+    return blockedPlan(
+      'New run',
+      wrongScreen(state, 'A new run can only be started once this run has ended.')
+    );
+  }
+  return actionPlan(
+    state,
+    'Erase this run and start a new one',
+    [{ type: 'RESET_NEW_RUN' }],
+    () => ({ text: 'New run started at Sol spaceport in a new sector.' })
+  );
+}
+
+/** Routes the phase-plumbing flight commands to their planners. */
 export function planPhaseCommand(
-  kind: 'start' | 'undock' | 'back' | 'continue',
+  kind: 'start' | 'undock' | 'back' | 'continue' | 'continue_endless' | 'new_run',
   state: GameState
 ): CopilotPlan {
   switch (kind) {
@@ -103,5 +141,9 @@ export function planPhaseCommand(
       return planBack(state);
     case 'continue':
       return planContinueAfterPirateLoss(state);
+    case 'continue_endless':
+      return planContinueEndless(state);
+    case 'new_run':
+      return planNewRun(state);
   }
 }

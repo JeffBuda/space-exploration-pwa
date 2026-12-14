@@ -105,7 +105,7 @@ function assistReply(state: GameState, next: GameState): CopilotReply {
   return { text: `${lead}The d100 resolved the minigame.${HELD_SUFFIX}` };
 }
 
-/** Plan calling off the run on screen: the scan is yielded unscanned, the landing probe is lost. */
+/** Plan calling off the run on screen: any run can be given up, and the loss is held like any finish. */
 export function planMinigameAbort(state: GameState): CopilotPlan {
   if (state.minigames.pendingResult) {
     return blockedPlan(
@@ -113,7 +113,13 @@ export function planMinigameAbort(state: GameState): CopilotPlan {
       `The minigame already finished and its result is held.${HELD_SUFFIX}`
     );
   }
-  if (state.gamePhase === 'MINIGAME' && state.minigames.active?.kind === SCAN_MINIGAME) {
+  if (state.gamePhase !== 'MINIGAME' || state.minigames.active === null) {
+    return blockedPlan(
+      'Abort',
+      `Nothing to abort. Abort works while a minigame is on screen. You are on the ${phaseLabel(state)} screen.`
+    );
+  }
+  if (state.minigames.active.kind === SCAN_MINIGAME) {
     return actionPlan(
       state,
       'Abort the orbital scan and return to orbit',
@@ -123,7 +129,7 @@ export function planMinigameAbort(state: GameState): CopilotPlan {
       })
     );
   }
-  if (state.gamePhase === 'MINIGAME' && traitsOf(state).onBody) {
+  if (traitsOf(state).onBody) {
     return actionPlan(
       state,
       'Abort the landing and return to orbit',
@@ -131,9 +137,13 @@ export function planMinigameAbort(state: GameState): CopilotPlan {
       () => ({ text: `Landing aborted. Back in orbit.${HELD_SUFFIX}` })
     );
   }
-  return blockedPlan(
-    'Abort',
-    `Nothing to abort. Abort works during a landing run. You are on the ${phaseLabel(state)} screen.`
+  return actionPlan(
+    state,
+    'Give up this run and take the loss',
+    [{ type: 'MINIGAME_ABORT' }],
+    () => ({
+      text: `Run given up — the loss is held like any finish.${HELD_SUFFIX}`,
+    })
   );
 }
 

@@ -80,11 +80,16 @@ const NEXT_STEP: Record<GamePhase, (state: GameState) => string> = {
     `You are orbiting ${currentBodyName(state)}. Say "scan" to speed up the orbital scan, then "land" once it is complete.`,
   LANDED_MINING: () =>
     'You are on the surface. Say "mine <element>", for example "mine Fe", or "takeoff" to leave.',
-  MINIGAME: () => 'A minigame is on screen. Play it, or say "roll" to take the d100 instead.',
+  MINIGAME: (state) =>
+    state.minigames.pendingResult
+      ? 'The minigame finished and its result is held. Say "acknowledge result" to settle it.'
+      : 'A minigame is on screen. Play it, say "roll" to take the d100 instead, or "abort" to give it up.',
   PIRATE_LOSS: () =>
     'Pirates took their toll. Try saying: "continue" to accept the toll and resume.',
-  END_GAME: () =>
-    'Codex complete! Continue in Endless Mode from the victory screen, or start a new run.',
+  END_GAME: (state) =>
+    state.endGameOutcome?.outcome === 'BANKRUPTCY'
+      ? 'This run ended in bankruptcy. Say "new run" to erase it and start again.'
+      : 'Codex complete! Say "continue endless" to keep playing this sector in Endless Mode, or "new run" for a fresh one.',
 };
 
 function nextStepText(state: GameState): string {
