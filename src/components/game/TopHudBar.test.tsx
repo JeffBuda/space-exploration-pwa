@@ -267,6 +267,58 @@ describe('TopHudBar', () => {
     expect(screen.getByTestId('hud-energy')).toHaveTextContent('99/100 · 1m to full');
   });
 
+  it('every pill is tappable and opens a popover explaining the value', async () => {
+    render(
+      <TopHudBar
+        systemName="Hub"
+        credits={250}
+        energy={58}
+        stats={{
+          contractCount: 2,
+          maxEnergy: 100,
+          timeToFullSeconds: 2520,
+          routeLeg: { current: 2, total: 4 },
+          routeSynopsis: { fromName: 'Sol', stops: 3, destinationName: 'Kepler' },
+          mining: { symbol: 'Fe', name: 'Iron', percent: 42 },
+          codex: { discovered: 12, total: 118 },
+          probes: { recon: 2, survey: 1 },
+          maintenance: { pendingCredits: 3.25, secondsUntilBill: 900 },
+        }}
+      />
+    );
+    const bar = within(screen.getByTestId('top-hud-bar'));
+    const cases: [HTMLElement, string, RegExp][] = [
+      [bar.getByTestId('hud-credits'), 'Credits (CR)', /250 CR/],
+      [bar.getByTestId('hud-energy'), 'Energy (EN)', /58\/100 EN/],
+      [bar.getByLabelText('Route leg 2 of 4'), 'Route leg', /Leg 2\/4/],
+      [bar.getByTestId('hud-route-synopsis'), 'Plotted route', /3 stops to Kepler/],
+      [bar.getByLabelText('Mining Iron, 42% done'), 'Mining progress', /42% of cycle/],
+      [bar.getByLabelText('12 of 118 elements discovered'), 'Codex progress', /106 remaining/],
+      [bar.getByLabelText('2 active contracts'), 'Active contracts', /2 active jobs/],
+      [bar.getByTestId('hud-recon-probes'), 'Recon Probes', /2 Recon Probes on board/],
+      [bar.getByTestId('hud-survey-probes'), 'Survey Probes', /1 Survey Probes on board/],
+      [bar.getByTestId('hud-pending-maintenance'), 'Pending maintenance', /Maint 3 CR pending/],
+    ];
+    for (const [pill, title, value] of cases) {
+      await userEvent.click(pill);
+      const popover = await screen.findByTestId('hud-info-popover');
+      expect(within(popover).getByText(value)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+      expect(within(popover).getByText('What this is')).toBeInTheDocument();
+      expect(within(popover).getByText('Why it matters')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Got it' }));
+      expect(screen.queryByTestId('hud-info-popover')).not.toBeInTheDocument();
+    }
+  });
+
+  it('opens a pill popover from the keyboard', async () => {
+    render(<TopHudBar systemName="Hub" credits={5} energy={9} />);
+    const credits = screen.getByTestId('hud-credits');
+    credits.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(await screen.findByText('Credits (CR)')).toBeInTheDocument();
+  });
+
   it('labels one contract as a job', () => {
     render(
       <TopHudBar

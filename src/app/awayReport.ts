@@ -10,6 +10,7 @@ import {
   type SystemNameResolver,
 } from '@/lib/contractView';
 import { formatClock } from '@/lib/game';
+import { ELEMENTS } from '@/lib/elements';
 
 function finishedRows(resolution: OfflineResolution, nameOf: SystemNameResolver): AwayRow[] {
   const { arrivedAt, mined, codexVictory } = resolution.summary;
@@ -77,22 +78,61 @@ function lostRows(resolution: OfflineResolution, nameOf: SystemNameResolver): Aw
   return [...expired, ...maintenance, ...alerts, ...bankruptcy];
 }
 
-/** The four away-report sections, each present only when it has something to say. */
+/**
+ * The always-present delta summary at the top of the away report: every
+ * headline number that moved while away, even when a delta is zero, so the
+ * player never has to guess whether a charge or an expiry was simply omitted.
+ */
+function summaryRows(resolution: OfflineResolution): AwayRow[] {
+  const { state, summary } = resolution;
+  const expired = summary.expiredContracts ?? [];
+  const depositsForfeited = expired.reduce((sum, notice) => sum + notice.depositCredits, 0);
+  const maintenance = summary.maintenanceBilledCredits ?? 0;
+  const totalExpense = maintenance + depositsForfeited;
+  const discovered = state.discoveredElementIds.length;
+  const total = ELEMENTS.length;
+  const expenseDetail = [
+    `Maintenance -${maintenance.toLocaleString()} CR`,
+    ...(depositsForfeited > 0
+      ? [`Deposits forfeited -${depositsForfeited.toLocaleString()} CR`]
+      : []),
+    `Balance ${state.credits.toLocaleString()} CR`,
+  ].join(' · ');
+  return [
+    {
+      id: 'summary-energy',
+      text: `Energy +${summary.energyRecharged.toLocaleString()} EN`,
+      detail: `Now ${Math.floor(state.currentEnergy).toLocaleString()} / ${state.maxEnergy.toLocaleString()} EN`,
+    },
+    {
+      id: 'summary-credits',
+      text: totalExpense > 0 ? `Expenses -${totalExpense.toLocaleString()} CR` : 'Expenses 0 CR',
+      detail: expenseDetail,
+    },
+    {
+      id: 'summary-codex',
+      text: `Codex ${discovered.toLocaleString()} / ${total.toLocaleString()} discovered`,
+      detail: `${(total - discovered).toLocaleString()} elements remaining to find`,
+    },
+    {
+      id: 'summary-contracts',
+      text:
+        expired.length > 0
+          ? `${expired.length} ${expired.length === 1 ? 'contract' : 'contracts'} expired`
+          : 'No contracts expired',
+      detail: `${state.activeContracts.length} active ${state.activeContracts.length === 1 ? 'contract' : 'contracts'} held`,
+    },
+  ];
+}
+
+/** The away-report sections: the always-present delta summary, then detail only when relevant. */
 export function buildAwayReport(
   resolution: OfflineResolution,
   nameOf: SystemNameResolver
 ): AwaySection[] {
-  const { energyRecharged } = resolution.summary;
   const sections: AwaySection[] = [
+    { id: 'summary', title: 'While you were away', rows: summaryRows(resolution) },
     { id: 'finished', title: 'Finished', rows: finishedRows(resolution, nameOf) },
-    {
-      id: 'gained',
-      title: 'Gained',
-      rows:
-        energyRecharged > 0
-          ? [{ id: 'energy', text: `+${energyRecharged.toLocaleString()} EN` }]
-          : [],
-    },
     { id: 'waiting', title: 'Waiting', rows: waitingRows(resolution, nameOf) },
     { id: 'lost', title: 'Lost', rows: lostRows(resolution, nameOf) },
   ];
