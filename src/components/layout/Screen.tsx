@@ -8,6 +8,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useDesktopPrefs, type DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
 import { DesktopDeck } from './DesktopDeck';
 import { resolveDisplaySystemName } from '@/lib/displaySystemName';
+import type { NavSubTab } from './drawer/NavTab';
 import { DockedConsoleTabs } from './DockedConsoleTabs';
 import { ScreenColumn, ScreenStatusBarSlot } from './ScreenParts';
 import {
@@ -135,6 +136,8 @@ export function Screen(props: ScreenProps) {
     props.defaultDrawerState ?? 'collapsed'
   );
   const [internalTab, setInternalTab] = useState<DrawerTabId>('nav');
+  // Nav sub-tab choice lives in the shell so it survives the drawer unmounting its panels.
+  const [navSubTab, setNavSubTab] = useState<NavSubTab>('chart');
   const isDeck = useMediaQuery(DESKTOP_DECK_QUERY);
   const desktop = useDesktopPrefs();
   const drawerState = props.drawerState ?? internalDrawerState;
@@ -154,7 +157,10 @@ export function Screen(props: ScreenProps) {
     props.onActiveTabChange?.(next);
   };
   const renderPanel: DrawerPanelRenderer = (tab, collapse) =>
-    renderDrawerPanel(tab, drawerData, collapse);
+    renderDrawerPanel(tab, drawerData, collapse, {
+      navSubTab,
+      onNavSubTabChange: setNavSubTab,
+    });
 
   return (
     <div

@@ -185,13 +185,14 @@ describe('Launch Probe', () => {
     });
   });
 
-  it('is in the Nav drawer tab too', async () => {
+  it('is in Cargo > Probes too', async () => {
     const dispatch = renderApp({
       gamePhase: 'STAR_SYSTEM_HUB',
       probes: { recon: 1, survey: 0 },
     });
     const drawer = within(screen.getByTestId('bottom-drawer'));
-    await userEvent.click(drawer.getByRole('tab', { name: 'Nav' }));
+    await userEvent.click(drawer.getByRole('tab', { name: 'Cargo' }));
+    await userEvent.click(drawer.getByRole('radio', { name: 'Probes' }));
     await launchFrom(drawer.getByRole('region', { name: 'Launch Probe' }));
     expect(dispatch).toHaveBeenCalledWith({
       type: 'LAUNCH_PROBE',

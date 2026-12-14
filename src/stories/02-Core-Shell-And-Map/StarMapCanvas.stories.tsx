@@ -1,8 +1,9 @@
 import { useReducer, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
-import { RouteTab } from '@/components/drawer/RouteTab';
+import { RouteTab, SystemInfoPeekCard } from '@/components/drawer/RouteTab';
 import { RouteActionDock } from '@/components/drawer/RouteActionDock';
+import { formatDuration } from '@/lib/game';
 import { computeRouteSummary } from '@/engine/routeEngine';
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { createInitialGameState, gameReducer } from '@/engine/gameStateMachine';
@@ -111,6 +112,23 @@ function StarMapDemo({
   );
   const firstLeg = summary.legs[0];
   const isScanned = state.scannedSystemIds.includes(state.currentLocationId);
+  const inspectedNode = inspectedId ? (nodes[inspectedId] ?? null) : null;
+  const routeAnnotations = Object.fromEntries(
+    summary.legs.map((leg, i) => {
+      const cumulative = summary.legs.slice(0, i + 1).reduce((sum, l) => sum + l.energyCost, 0);
+      return [
+        leg.toNodeId,
+        { cumulativeEnergy: cumulative, unaffordable: cumulative > state.currentEnergy },
+      ];
+    })
+  );
+  const lastLeg = summary.legs[summary.legs.length - 1];
+  const routeTotals = lastLeg
+    ? {
+        nodeId: lastLeg.toNodeId,
+        label: `${summary.totalEnergyCost} EN · ${formatDuration(summary.totalDurationSeconds)}`,
+      }
+    : null;
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-background">
@@ -122,6 +140,8 @@ function StarMapDemo({
         mode={mode}
         inspectedNodeId={inspectedId}
         activeTransit={activeTransit}
+        routeAnnotations={routeAnnotations}
+        routeTotals={routeTotals}
         onModeChange={setMode}
         onEditModeNodeTap={(id) => {
           const plan = planEditModeTap(state, id);
@@ -131,16 +151,24 @@ function StarMapDemo({
         onInfoModeNodeTap={setInspectedId}
       />
       <div className="max-h-[65vh] shrink-0 overflow-y-auto rounded-t-xl border bg-card shadow-lg">
+        {routeError ? (
+          <div className="m-4 mb-0 rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-3 py-2 text-xs text-[hsl(var(--color-danger))]">
+            {routeError}
+          </div>
+        ) : null}
+        {inspectedNode ? (
+          <div className="p-4 pb-0">
+            <SystemInfoPeekCard
+              node={inspectedNode}
+              mode={mode}
+              onClose={() => setInspectedId(null)}
+            />
+          </div>
+        ) : null}
         <RouteTab
           currentNode={nodes[state.currentLocationId]}
           summary={summary}
-          currentEnergy={state.currentEnergy}
-          mode={mode}
-          inspectedNode={inspectedId ? (nodes[inspectedId] ?? null) : null}
-          routeError={routeError}
-          isCurrentSystemScanned={isScanned}
           onRemoveStopAtIndex={() => dispatch({ type: 'CLEAR_ROUTE' })}
-          onCloseInspectedNode={() => setInspectedId(null)}
         />
         <RouteActionDock
           summary={summary}

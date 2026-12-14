@@ -11,7 +11,11 @@ import type {
 import { MapModeSwitcher } from './MapModeSwitcher';
 import { ZoomControls } from './ZoomControls';
 import { RouteEdgeLayer } from './RouteEdgeLayer';
-import { StarNodeLayer } from './StarNodeLayer';
+import {
+  StarNodeLayer,
+  type RouteNodeAnnotation,
+  type RouteTotalsAnnotation,
+} from './StarNodeLayer';
 import { TransitMarker } from './TransitMarker';
 import { ProbeMarkerLayer } from './ProbeMarkerLayer';
 import type { ProbeMarkerView } from '@/lib/probeView';
@@ -34,7 +38,13 @@ export interface StarMapCanvasProps {
   /** Bottom region (CSS px) occluded by an overlay such as a bottom drawer.
    *  Auto-fit centers content in the visible area above the inset. Default 0. */
   insetBottomPx?: number;
+  /** Cumulative route energy per route node id, drawn under each route node's name. */
+  routeAnnotations?: Readonly<Record<string, RouteNodeAnnotation>>;
+  /** Route totals caption drawn under the final route node. */
+  routeTotals?: RouteTotalsAnnotation | null;
 }
+
+export type { RouteNodeAnnotation, RouteTotalsAnnotation };
 
 /** Interactive Star Map: pan/pinch, wheel-zoom, auto-center, mode switcher, re-center button. */
 export function StarMapCanvas(props: StarMapCanvasProps) {
@@ -51,6 +61,8 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     onEditModeNodeTap,
     onInfoModeNodeTap,
     insetBottomPx = 0,
+    routeAnnotations,
+    routeTotals = null,
   } = props;
 
   // Mid-lane the ship is the interpolated point on the edge, not the origin star.
@@ -98,7 +110,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
       ref={viewport.containerRef}
       data-testid="star-map-canvas"
       data-low-zoom={viewport.transform.scale < MAP_LABEL_MIN_ZOOM}
-      className="relative h-full min-h-[300px] w-full flex-1 touch-none overflow-hidden bg-background font-sans text-foreground select-none xl:min-h-0"
+      className="relative h-full min-h-0 w-full flex-1 touch-none overflow-hidden bg-background font-sans text-foreground select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -129,6 +141,9 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
             onNodeTap={handleNodeTap}
             activeTransit={activeTransit}
             projection={viewport.projection}
+            routeAnnotations={routeAnnotations}
+            routeTotals={routeTotals}
+            showCumulativeAnnotations={viewport.transform.scale >= MAP_LABEL_MIN_ZOOM}
           />
           {activeTransit ? (
             <TransitMarker transit={activeTransit} nodes={nodes} projection={viewport.projection} />

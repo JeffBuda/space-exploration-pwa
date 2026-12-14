@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { GAME_CONSTANTS } from '@/engine/constants';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { scaleOf, stubPointerEvents, translateOf } from '@/test/mapDom';
@@ -244,5 +244,70 @@ describe.each([
     // Sol is the outermost star, so the pan clamp can hold it short of dead centre.
     const target = Math.min(viewport.width / 2, GAME_CONSTANTS.PAN_PADDING_PX);
     expect(starX('SOL')).toBeCloseTo(target, 0);
+  });
+});
+
+describe('auto-fit latch', () => {
+  let resizeCallback: ResizeObserverCallback | null = null;
+  let measured: Viewport = { width: 390, height: 844 };
+
+  beforeEach(() => {
+    resizeCallback = null;
+    measured = { width: 390, height: 844 };
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          resizeCallback = cb;
+        }
+        observe() {
+          resizeCallback?.([{ contentRect: measured } as ResizeObserverEntry], this);
+        }
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+    stubPointerEvents();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  function canvasElement(nodes: Record<string, StarNode>, edges: RouteEdge[]) {
+    return (
+      <StarMapCanvas
+        nodes={nodes}
+        edges={edges}
+        currentLocationId="sol"
+        activeRoute={['far']}
+        mode="edit_route"
+        inspectedNodeId={null}
+        onModeChange={() => {}}
+        onEditModeNodeTap={() => {}}
+        onInfoModeNodeTap={() => {}}
+      />
+    );
+  }
+
+  it('keeps the user zoom across resizes until the node count grows', () => {
+    const { nodes, edges } = clusterFor(390); // opens auto-fit at 1.0x
+    const view = render(canvasElement(nodes, edges));
+    expect(zoomNow()).toBeCloseTo(1, 1);
+
+    zoomOut(); // the player takes over the view
+    expect(zoomNow()).toBeCloseTo(0.75, 1);
+
+    // A resize (drawer slide, rotation) must not yank the view back to fit.
+    act(() => {
+      resizeCallback?.(
+        [{ contentRect: { width: 1280, height: 800 } } as ResizeObserverEntry],
+        {} as ResizeObserver
+      );
+    });
+    expect(zoomNow()).toBeCloseTo(0.75, 1);
+
+    // A newly revealed system re-arms the auto-fit at the current size.
+    measured = { width: 1280, height: 800 };
+    view.rerender(canvasElement({ ...nodes, beyond: node('beyond', 40) }, edges));
+    expect(zoomNow()).not.toBeCloseTo(0.75, 1);
+    expect(zoomNow()).toBeGreaterThan(0.75);
   });
 });

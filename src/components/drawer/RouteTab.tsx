@@ -1,31 +1,16 @@
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { formatDuration } from '@/lib/game';
-import { formatHudEnergy } from '@/lib/hudTitle';
 import type { MapInteractionMode, RouteSummary, StarNode } from '@/engine/mapTypes';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 
-export interface RouteTabProps {
-  currentNode: StarNode;
-  summary: RouteSummary;
-  currentEnergy: number;
-  mode: MapInteractionMode;
-  inspectedNode: StarNode | null;
-  routeError: string | null;
-  /** True once the current system's outgoing hyperlanes have been revealed. */
-  isCurrentSystemScanned?: boolean;
-  onRemoveStopAtIndex: (legIndex: number) => void;
-  onCloseInspectedNode: () => void;
-}
-
-function SystemInfoPeekCard({
-  node,
-  mode,
-  onClose,
-}: {
+export interface SystemInfoPeekCardProps {
   node: StarNode;
   mode: MapInteractionMode;
   onClose: () => void;
-}) {
+}
+
+/** Read-only telemetry card for a node tapped in System Info mode (Chart sub-tab). */
+export function SystemInfoPeekCard({ node, mode, onClose }: SystemInfoPeekCardProps) {
   return (
     <div className="space-y-2 rounded-xl border border-[hsl(var(--color-warning-border))] bg-popover p-3.5 text-popover-foreground shadow-md xl:space-y-1 xl:rounded-md xl:p-2">
       <div className="flex items-start justify-between gap-2">
@@ -77,7 +62,8 @@ function SystemInfoPeekCard({
   );
 }
 
-function UnscannedSystemNote({ systemName }: { systemName: string }) {
+/** Pinned above the Nav sub-tabs while the current system still needs scanning. */
+export function UnscannedSystemNote({ systemName }: { systemName: string }) {
   return (
     <div className="rounded-xl border border-[hsl(var(--color-warning-border))] bg-popover p-3 text-xs text-muted-foreground">
       Outgoing routes from {systemName} are uncharted. Scan the system to reveal its neighbors.
@@ -85,39 +71,10 @@ function UnscannedSystemNote({ systemName }: { systemName: string }) {
   );
 }
 
-function RouteTelemetryHeader({
-  currentNode,
-  summary,
-  currentEnergy,
-}: {
+export interface RouteTabProps {
   currentNode: StarNode;
   summary: RouteSummary;
-  currentEnergy: number;
-}) {
-  return (
-    <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-muted/50 p-3 xl:rounded-md xl:px-2.5 xl:py-1.5">
-      <div>
-        <div className="text-label font-bold text-muted-foreground uppercase">Origin Anchor</div>
-        <div className="truncate text-sm font-bold text-[hsl(var(--color-success))] xl:text-xs">
-          {currentNode.name}
-        </div>
-      </div>
-      <div className="text-center">
-        <div className="text-label font-bold text-muted-foreground uppercase">Route Energy</div>
-        <div
-          className={`font-mono text-sm font-bold xl:text-xs ${summary.canAfford ? 'text-[hsl(var(--color-warning))]' : 'text-[hsl(var(--color-danger))]'}`}
-        >
-          {summary.totalEnergyCost} / {formatHudEnergy(currentEnergy)} EN
-        </div>
-      </div>
-      <div className="text-right">
-        <div className="text-label font-bold text-muted-foreground uppercase">Total Transit</div>
-        <div className="font-mono text-sm font-bold text-primary xl:text-xs">
-          {summary.legs.length > 0 ? formatDuration(summary.totalDurationSeconds) : '0m'}
-        </div>
-      </div>
-    </div>
-  );
+  onRemoveStopAtIndex: (legIndex: number) => void;
 }
 
 function RouteItinerary({
@@ -176,39 +133,10 @@ function RouteItinerary({
   );
 }
 
-export function RouteTab(props: RouteTabProps) {
-  const {
-    currentNode,
-    summary,
-    currentEnergy,
-    mode,
-    inspectedNode,
-    routeError,
-    isCurrentSystemScanned = true,
-    onRemoveStopAtIndex,
-    onCloseInspectedNode,
-  } = props;
-
+/** Route sub-tab content: the anchored hop list. Cost totals live on the Chart canvas. */
+export function RouteTab({ currentNode, summary, onRemoveStopAtIndex }: RouteTabProps) {
   return (
-    <div className="space-y-3.5 bg-card p-4 font-sans text-card-foreground select-none xl:shrink-0 xl:space-y-1.5 xl:p-2">
-      {inspectedNode ? (
-        <SystemInfoPeekCard node={inspectedNode} mode={mode} onClose={onCloseInspectedNode} />
-      ) : null}
-
-      {!isCurrentSystemScanned && <UnscannedSystemNote systemName={currentNode.name} />}
-
-      {routeError ? (
-        <div className="rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-3 py-2 text-xs text-[hsl(var(--color-danger))]">
-          {routeError}
-        </div>
-      ) : null}
-
-      <RouteTelemetryHeader
-        currentNode={currentNode}
-        summary={summary}
-        currentEnergy={currentEnergy}
-      />
-
+    <div className="space-y-3.5 bg-card p-4 font-sans text-card-foreground select-none xl:space-y-1.5 xl:p-2">
       <div className="space-y-1.5 xl:space-y-1">
         <div className="flex items-center justify-between text-label font-bold text-muted-foreground uppercase">
           <span>Anchored Itinerary ({summary.legs.length} Hops)</span>

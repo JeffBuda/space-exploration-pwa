@@ -88,21 +88,36 @@ describe('NavTab', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders the engine-supplied itinerary summary (hops, cost) instead of a legacy fallback', () => {
+  it('puts the hop list in the Route sub-tab and draws route costs on the Chart canvas', async () => {
     renderNav();
+    // Chart is the default sub-tab: no telemetry row, costs are canvas annotations.
+    expect(screen.queryByTestId('route-telemetry-header')).not.toBeInTheDocument();
+    expect(screen.getByText('4 EN')).toBeInTheDocument(); // cumulative at AAA
+    expect(screen.getByText('8 EN')).toBeInTheDocument(); // cumulative at BBB
+    expect(screen.getByText('8 EN · 6m')).toBeInTheDocument(); // totals under the final node
+    expect(screen.queryByText('Anchored Itinerary (2 Hops)')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Route' }));
     expect(screen.getByText('Anchored Itinerary (2 Hops)')).toBeInTheDocument();
-    expect(screen.getByText('8 / 91 EN')).toBeInTheDocument(); // energy floored like the HUD
   });
 
-  it('shows the Launch Probe control and draws in-flight probes on the star map', async () => {
-    const onLaunch = vi.fn();
+  it('supports a controlled sub-tab owned by the shell', async () => {
+    const onSubTabChange = vi.fn();
+    renderNav({ subTab: 'route', onSubTabChange });
+    expect(screen.getByText('Anchored Itinerary (2 Hops)')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Chart' }));
+    expect(onSubTabChange).toHaveBeenCalledWith('chart');
+  });
+
+  it('marks cumulative costs past the current energy as unaffordable', () => {
+    renderNav({ currentEnergy: 5 });
+    expect(screen.getByText('4 EN')).toBeInTheDocument();
+    const over = screen.getByText('8 EN');
+    expect(over.getAttribute('fill')).toContain('--color-danger');
+  });
+
+  it('draws in-flight probes on the star map (launching lives in Cargo > Probes)', () => {
     renderNav({
-      probeLaunch: {
-        owned: { recon: 1, survey: 0 },
-        activeCount: 1,
-        getLaunchError: () => null,
-        onLaunch,
-      },
       probeMarkers: [
         {
           id: 'p1',
@@ -116,9 +131,7 @@ describe('NavTab', () => {
     });
     expect(screen.getByTestId('probe-marker-recon')).toBeInTheDocument();
     expect(screen.getByTestId('probe-marker-readout')).toHaveTextContent('8.5 LY');
-    await userEvent.click(screen.getByRole('button', { name: /^Launch Probe/ }));
-    await userEvent.click(screen.getByRole('button', { name: /Launch N/ }));
-    expect(onLaunch).toHaveBeenCalledWith('recon', 'N');
+    expect(screen.queryByRole('button', { name: /^Launch Probe/ })).not.toBeInTheDocument();
   });
 
   it('draws the moving ship on the active lane while in transit, and a docked ship when parked', () => {
@@ -152,6 +165,23 @@ describe('NavTab', () => {
     expect(screen.queryByRole('button', { name: /Scan System/ })).not.toBeInTheDocument();
   });
 
+  it('forwards itinerary removals to the shell callback', async () => {
+    const onRemoveStopAtIndex = vi.fn();
+    renderNav({ onRemoveStopAtIndex });
+    await userEvent.click(screen.getByRole('radio', { name: 'Route' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove BBB' }));
+    expect(onRemoveStopAtIndex).toHaveBeenCalledWith(1);
+  });
+
+  it('Close dismisses the inspected-system telemetry peek', async () => {
+    renderNav({ activeRoute: [] });
+    await userEvent.click(screen.getByRole('button', { name: 'System Info' }));
+    await userEvent.click(screen.getByLabelText('BBB'));
+    expect(screen.getByText('System Telemetry', { exact: false })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByText('System Telemetry', { exact: false })).not.toBeInTheDocument();
+  });
+
   it('shows the Scan System CTA only for an unscanned current system and dispatches the scan', async () => {
     const props = renderNav({ activeRoute: [], isCurrentSystemScanned: false });
     await userEvent.click(screen.getByRole('button', { name: 'Scan System (5 EN)' }));
@@ -175,15 +205,13 @@ describe('NavTab', () => {
     expect(onEditModeNodeTap).toHaveBeenCalledWith('aaa');
   });
 
-  it('lays out the star map first, then the hop list, inline in the tab', () => {
+  it('shows the star map on Chart and the hop list on Route, inline in the tab', async () => {
     renderNav();
-    const canvas = screen.getByTestId('star-map-canvas');
-    const itinerary = screen.getByText('Anchored Itinerary (2 Hops)');
-    expect(
-      canvas.compareDocumentPosition(itinerary) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+    expect(screen.getByTestId('star-map-canvas')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Route' }));
+    expect(screen.queryByTestId('star-map-canvas')).not.toBeInTheDocument();
+    expect(screen.getByText('Anchored Itinerary (2 Hops)')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Open Star Map' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
   });
 
   it('has no Save Route / Load Route buttons', () => {

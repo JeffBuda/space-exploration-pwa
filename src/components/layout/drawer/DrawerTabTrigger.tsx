@@ -42,8 +42,9 @@ export function DrawerTabTrigger({
       aria-label={TAB_LABELS[tab]}
       onClick={() => onPress(tab)}
       className={cn(
-        'relative flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center gap-1 rounded-sm px-1 py-1.5 text-label font-medium data-[state=active]:text-primary',
-        compact && COMPACT_TAB_CLASS
+        'relative flex min-h-[44px] flex-1 flex-col items-center gap-1 rounded-sm px-1 py-1.5 text-label font-medium data-[state=active]:text-primary',
+        // Seven 44px floors + gaps exceed a 320px viewport; below 360px the triggers share the row equally instead.
+        compact ? COMPACT_TAB_CLASS : 'min-w-0 min-[360px]:min-w-[44px]'
       )}
     >
       <Icon className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
