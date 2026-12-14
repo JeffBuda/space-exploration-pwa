@@ -11,7 +11,7 @@ import { expectCleanLayout } from './helpers/layoutAudit';
 import { hubSeed } from './helpers/phaseScenarios';
 
 async function showDebugPill(page: Page) {
-  await page.getByRole('radio', { name: 'Debug', exact: true }).click();
+  await page.getByLabel('Filter by type').selectOption('debug');
   return page.getByTestId('debug-log');
 }
 
@@ -25,7 +25,7 @@ test.describe('Debug log (390x844)', () => {
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
   });
 
-  test('is a visible pill on the Log channel and starts with the session header', async ({
+  test('is a visible filter option on the Log channel and starts with the session header', async ({
     page,
   }) => {
     const debug = await openDebugLog(page);

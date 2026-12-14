@@ -12,6 +12,7 @@
  * destination (revealed systems only), passenger name, element, or contract id.
  */
 import type { ContractListing, GameState } from '@/engine/gameStateMachine.types';
+import { contractAuditFor } from './copilotAudit';
 import { getDeliveryBlocker } from '@/engine/gameStateMachine.contracts';
 import { contractOrderLabel } from './contractView';
 import { availableContracts } from './copilotContractBoard';
@@ -375,6 +376,7 @@ export function contractProposalFor(
       entities,
       options: [],
       contractClarification: detection.clarification,
+      audit: contractAuditFor(null),
     };
   }
   const plan = planCopilotCommand(detection.command, state);
@@ -386,5 +388,6 @@ export function contractProposalFor(
     note: detection.note,
     entities,
     options: [],
+    audit: contractAuditFor(detection.command.kind),
   };
 }

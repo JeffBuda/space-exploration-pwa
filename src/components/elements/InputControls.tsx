@@ -5,6 +5,8 @@ import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
+
+export { SelectField, type SelectFieldProps } from './SelectField';
 import { useRef, type InputHTMLAttributes } from 'react';
 
 export interface ToggleSwitchProps {

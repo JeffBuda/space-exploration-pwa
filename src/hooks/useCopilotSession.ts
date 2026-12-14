@@ -16,6 +16,7 @@ import { copilotLogFileName } from '@/lib/copilotInfoPlanner';
 import { createCopilotPrefsStore } from '@/lib/copilotPrefsStore';
 import { downloadTextFile } from '@/lib/downloadFile';
 import { copyTextToClipboard } from '@/lib/logStorage';
+import { appendStarbotAuditEntries } from '@/lib/starbotDebugLog';
 import { noop } from '@/lib/noop';
 import { secureRandomUnit } from '@/lib/secureRandom';
 import { COPILOT_ADVISOR } from '@/starbot';
@@ -142,6 +143,7 @@ export function useCopilotSession(state: GameState, dispatch: GameDispatch): Cop
 
   // Effects run inside the tap handler so the clipboard write keeps its user gesture (iOS).
   const run = (step: CopilotStep): void => {
+    appendStarbotAuditEntries(step.auditEntries);
     setSession(step.session);
     if (step.session.confirmations !== session.confirmations) {
       void prefsStore.saveConfirmations(step.session.confirmations).catch(noop);

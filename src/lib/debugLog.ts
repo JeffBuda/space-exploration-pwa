@@ -40,6 +40,12 @@ export function clearDebugLog(): void {
   notify();
 }
 
+/** Drop every line with `label` (e.g. the StarBot subtype), keeping all other lines. */
+export function clearDebugLogLabel(label: string): void {
+  entries = entries.filter((entry) => entry.label !== label);
+  notify();
+}
+
 export function subscribeDebugLog(listener: () => void): () => void {
   listeners.add(listener);
   return (): void => {

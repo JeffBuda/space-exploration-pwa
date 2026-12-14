@@ -49,7 +49,7 @@ export function compoundStep(
     }
   }
   flush();
-  return idle(written);
+  return { ...idle(written), auditEntries: plan.audit };
 }
 
 function entryText(entry: AnswerEntry): string {

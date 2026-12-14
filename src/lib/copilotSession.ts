@@ -27,6 +27,7 @@ import type { LocalTimeContext } from './localTime';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { isLocalInfoCommand } from './copilotLocalInfoPlanner';
 import { isAnswerableNow, isImmediatelyAnsweredContract } from './copilotReadOnly';
+import { describeProposal, entryForLine, speechActEntry, withAudit } from './copilotAudit';
 import { getCopilotActionPolicy } from './copilotActionPolicy';
 import { greetingReplyFor, matchGreeting, sessionHasTimeGreeting } from './copilotGreeting';
 import { matchExactCommand } from './copilotExactCommands';
@@ -121,14 +122,6 @@ export function confirmPending(
     nowMs
   );
   return { session: reply, actions: plan.actions, effect: plan.effect };
-}
-
-/** The parse as the transcript records it: the interpretation, plus why it was refused. */
-function describeProposal(proposal: ParsedCopilotProposal): string {
-  if (proposal.rejection === null) return proposal.summary;
-  return proposal.summary
-    ? `${proposal.summary} (blocked: ${proposal.rejection})`
-    : proposal.rejection;
 }
 
 /** Handle one typed line; `drawUnit` and the local-time clock are injected for determinism. */
@@ -273,11 +266,9 @@ function runText(
   if (!onboarding && normalized.speechAct !== 'COMMAND' && normalized.speechAct !== 'UNKNOWN') {
     return speechActStep(session, input, text, normalized, state, nowMs, advisor);
   }
-  const proposal = parseCopilotCommand(
-    normalized.normalized,
-    state,
-    contractOrderOf(session, state)
-  );
+  // Parse the text as typed (the analysis normalizes internally) so replies and the
+  // StarBot log can quote the player's words in their original case.
+  const proposal = parseCopilotCommand(text, state, contractOrderOf(session, state));
   return parsedStep(session, input, text, proposal, false, state, nowMs, advisor);
 }
 
@@ -309,7 +300,8 @@ function speechActStep(
     nowMs
   );
   const reply = speechActReply(normalized, text, proposal, state);
-  return idle(say(asked, reply + reminder(asked), state, nowMs));
+  const entry = speechActEntry(proposal, input, normalized.speechAct, state, nowMs);
+  return withAudit(idle(say(asked, reply + reminder(asked), state, nowMs)), entry);
 }
 
 /**
@@ -357,23 +349,30 @@ function parsedStep(
   });
   const interpretation = proposal ? describeProposal(proposal) : undefined;
   const asked = append(learned, { role: 'user', text: input, interpretation }, state, nowMs);
+  const entry = entryForLine(proposal, input, state, nowMs);
   if (!proposal) {
-    return idle(say(asked, unparsedReply(text, state) + reminder(asked), state, nowMs));
+    return withAudit(
+      idle(say(asked, unparsedReply(text, state) + reminder(asked), state, nowMs)),
+      entry
+    );
   }
   const { command } = proposal;
   if (command === null) {
-    return idle(say(asked, (proposal.rejection ?? '') + reminder(asked), state, nowMs));
+    return withAudit(
+      idle(say(asked, (proposal.rejection ?? '') + reminder(asked), state, nowMs)),
+      entry
+    );
   }
   const policy = getCopilotActionPolicy(proposal, session.confirmations);
   if (policy === 'not-executable') {
     const blocked = failureText('blocked_by_game_state', proposal.rejection ?? '', state);
-    return idle(say(asked, blocked + reminder(asked), state, nowMs));
+    return withAudit(idle(say(asked, blocked + reminder(asked), state, nowMs)), entry);
   }
   if (command.kind === 'export') {
-    return copyStep(session, asked, text, command, state, nowMs);
+    return withAudit(copyStep(session, asked, text, command, state, nowMs), entry);
   }
   if (command.kind === 'advice') {
-    return adviceStep(asked, text, command, state, nowMs, advisor);
+    return withAudit(adviceStep(asked, text, command, state, nowMs, advisor), entry);
   }
   if (
     answersQuestion ||
@@ -381,13 +380,13 @@ function parsedStep(
     isLocalInfoCommand(command) ||
     isImmediatelyAnsweredContract(command)
   ) {
-    return answerNow(asked, text, command, state, nowMs);
+    return withAudit(answerNow(asked, text, command, state, nowMs), entry);
   }
   if (policy === 'execute-without-confirmation') {
-    return orderStep(session, asked, text, proposal, state, nowMs);
+    return withAudit(orderStep(session, asked, text, proposal, state, nowMs), entry);
   }
   const offer = { command, summary: proposal.summary, note: proposal.note };
-  return idle(propose(asked, text, offer, state, nowMs));
+  return withAudit(idle(propose(asked, text, offer, state, nowMs)), entry);
 }
 
 /** Append a host-reported outcome (e.g. a clipboard result) as a StarBot message. */

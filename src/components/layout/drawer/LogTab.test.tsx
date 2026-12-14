@@ -35,6 +35,12 @@ const entries: LogEntry[] = [
 
 const rows = () => screen.getAllByTestId('log-entry');
 
+const filterSelect = () => screen.getByRole('combobox', { name: 'Filter by type' });
+
+async function pickFilter(value: string): Promise<void> {
+  await userEvent.selectOptions(filterSelect(), value);
+}
+
 describe('LogTab', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -49,10 +55,10 @@ describe('LogTab', () => {
     expect(screen.queryByRole('button', { name: /copy logs/i })).not.toBeInTheDocument();
   });
 
-  it('keeps the filter pills, with Debug, even while the game log is empty', () => {
+  it('keeps the filter select, with Debug, even while the game log is empty', () => {
     render(<LogTab logEntries={[]} />);
-    const group = screen.getByRole('radiogroup', { name: 'Filter by type' });
-    expect(within(group).getByRole('radio', { name: 'Debug' })).toBeInTheDocument();
+    const select = filterSelect();
+    expect(within(select).getByRole('option', { name: 'Debug' })).toBeInTheDocument();
   });
 
   it('shows each entry with a concise date and time, its type, message and pretty phase', () => {
@@ -89,27 +95,26 @@ describe('LogTab', () => {
     ]);
   });
 
-  it('filters by log type from the pills and says so when a type has no entries', async () => {
+  it('filters by log type from the select and says so when a type has no entries', async () => {
     render(<LogTab logEntries={entries} />);
     expect(rows()).toHaveLength(3);
-    await userEvent.click(screen.getByRole('radio', { name: 'Mining' }));
+    await pickFilter('mining');
     expect(rows()).toHaveLength(1);
     expect(rows()[0]).toHaveTextContent('Mined 1 Iron');
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Pirates' }));
+    await pickFilter('pirates');
     expect(screen.queryAllByTestId('log-entry')).toHaveLength(0);
     expect(screen.getByText('No entries of this type')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('radio', { name: 'All types' }));
+    await pickFilter('all');
     expect(rows()).toHaveLength(3);
   });
 
-  it('offers every log type as a pill in the "Filter by type" group', () => {
+  it('offers every log type as an option in the "Filter by type" select', () => {
     render(<LogTab logEntries={entries} />);
-    const group = screen.getByRole('radiogroup', { name: 'Filter by type' });
     expect(
-      within(group)
-        .getAllByRole('radio')
+      within(filterSelect())
+        .getAllByRole('option')
         .map((o) => o.textContent)
     ).toEqual([
       'All types',
@@ -121,11 +126,12 @@ describe('LogTab', () => {
       'Exploration',
       'System',
       'Financial',
+      'StarBot',
       'Debug',
     ]);
   });
 
-  it('shows the financial ledger under the Financial pill', async () => {
+  it('shows the financial ledger under the Financial filter', async () => {
     const onDismissFinancialAlert = vi.fn();
     render(
       <LogTab
@@ -162,7 +168,7 @@ describe('LogTab', () => {
       />
     );
     expect(screen.getByText('Low balance warning')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('radio', { name: 'Financial' }));
+    await pickFilter('financial');
     const rows = screen.getAllByTestId('financial-entry');
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent('+42 CR');
@@ -171,26 +177,47 @@ describe('LogTab', () => {
     expect(onDismissFinancialAlert).toHaveBeenCalledWith('LOW_BALANCE-3800');
   });
 
-  it('shows the Debug trace only under its own pill, never in All types', async () => {
+  it('shows the Debug trace only under its own filter, never in All types', async () => {
     appendDebugLog('vv.resize', 'vv 390x464 t=380');
     render(<LogTab logEntries={entries} />);
     expect(screen.queryByTestId('debug-log')).not.toBeInTheDocument();
     expect(rows()).toHaveLength(3);
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Debug' }));
+    await pickFilter('debug');
     expect(screen.getByText('Loading Debug log…')).toBeInTheDocument();
     expect(await screen.findByTestId('debug-log')).toHaveTextContent('vv 390x464 t=380');
     expect(screen.queryAllByTestId('log-entry')).toHaveLength(0);
 
-    await userEvent.click(screen.getByRole('radio', { name: 'All types' }));
+    await pickFilter('all');
     expect(screen.queryByTestId('debug-log')).not.toBeInTheDocument();
     expect(rows()).toHaveLength(3);
+  });
+
+  it('shows only StarBot lines under the StarBot filter and clears just those', async () => {
+    appendDebugLog('StarBot', '"scan Ghost" -> ERROR Unknown or unrevealed target "Ghost".');
+    appendDebugLog('vv.resize', 'vv 390x464 t=380');
+    render(<LogTab logEntries={entries} />);
+    expect(screen.queryByTestId('starbot-log')).not.toBeInTheDocument();
+    expect(rows()).toHaveLength(3);
+
+    await pickFilter('starbot');
+    const panel = await screen.findByTestId('starbot-log');
+    expect(panel).toHaveTextContent('"scan Ghost" -> ERROR Unknown or unrevealed target "Ghost".');
+    expect(panel).not.toHaveTextContent('vv 390x464');
+    expect(screen.queryAllByTestId('log-entry')).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Copy Logs' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByText('No StarBot lines yet')).toBeInTheDocument();
+
+    await pickFilter('debug');
+    expect(await screen.findByTestId('debug-log')).toHaveTextContent('vv 390x464 t=380');
   });
 
   it('swaps Copy Logs out while Debug is selected: it has its own copy button', async () => {
     render(<LogTab logEntries={entries} />);
     expect(screen.getByRole('button', { name: 'Copy Logs' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('radio', { name: 'Debug' }));
+    await pickFilter('debug');
     expect(screen.queryByRole('button', { name: 'Copy Logs' })).not.toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Copy Debug Log' })).toBeInTheDocument();
   });
