@@ -79,7 +79,8 @@ test('the same body keeps its palette and rings across hub, orbiting, scan and m
   await expect(canvas).toHaveAttribute('data-ring-count', String(SPEC.ringCount));
   await expect(canvas).toHaveAttribute('data-style-name', SPEC.styleName);
 
-  // Mining screen: the same picture as a tap-transparent background layer.
+  // Mining screen: the same picture as a tap-transparent in-flow figure
+  // above the countdown (whole disc in frame, never a cropped backdrop).
   await seedGameRun(page, {
     state: baseSeed({
       gamePhase: 'LANDED_MINING',
@@ -88,7 +89,7 @@ test('the same body keeps its palette and rings across hub, orbiting, scan and m
     }),
     lastTimestampMs: Date.now(),
   });
-  const layer = page.getByTestId('mining-body-background');
+  const layer = page.getByTestId('mining-planet');
   await expect(layer).toBeVisible();
   await expect(layer).toHaveCSS('pointer-events', 'none');
   const miningArt = page.getByTestId('celestial-body-art');

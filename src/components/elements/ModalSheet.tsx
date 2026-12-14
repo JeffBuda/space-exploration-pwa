@@ -39,7 +39,8 @@ const VARIANT_CLASSES = {
   // Bottom padding clears the home indicator via --sab (BT-11 safe-area contract).
   sheet:
     'inset-x-0 top-auto bottom-0 max-h-[85dvh] max-w-none translate-x-0 translate-y-0 rounded-t-2xl pb-[calc(1.5rem_+_var(--sab))]',
-  takeover: 'inset-0 h-dvh max-h-none max-w-none translate-x-0 translate-y-0 content-center',
+  takeover:
+    'inset-0 flex h-dvh max-h-none max-w-none flex-col translate-x-0 translate-y-0 px-6 py-[max(2rem,var(--sat))] pb-[calc(2rem_+_var(--sab))]',
   centered:
     'top-1/2 left-1/2 max-h-[85dvh] w-[calc(100%_-_2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl',
 } as const;
@@ -98,7 +99,9 @@ function ModalFooterActions({
     <DialogFooter
       className={cn(
         'flex flex-col-reverse gap-y-2 sm:flex-row sm:justify-end sm:space-x-2',
-        centered && 'sm:justify-center'
+        // Takeover CTAs pin to the bottom of the screen.
+        centered && 'mt-auto w-full flex-col pt-4 sm:justify-center [&>*]:w-full sm:[&>*]:w-auto',
+        centered && 'max-sm:[&>*]:min-h-[52px]'
       )}
     >
       {primaryActionLabel ? (
@@ -151,13 +154,25 @@ function ModalSheet({
         <DialogContent
           showClose={!explicitDismiss}
           className={cn(
-            'fixed z-50 grid w-full grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto overscroll-contain border bg-card p-6 shadow-lg',
+            'fixed z-50 w-full gap-4 overflow-y-auto overscroll-contain border bg-card shadow-lg',
+            // Takeover is a flex column so its footer pins to the bottom; other
+            // variants keep the single-column grid. Padding differs per variant below.
+            variant === 'takeover' ? 'flex flex-col' : 'grid grid-cols-[minmax(0,1fr)] p-6',
             VARIANT_CLASSES[variant],
             className
           )}
         >
           <ModalHeader title={title} description={description} centered={variant === 'takeover'} />
-          <div className="mt-3 min-w-0 space-y-3">{children}</div>
+          {/* Takeover content breathes with generous vertical padding and
+              centres in the space above the bottom-pinned footer. */}
+          <div
+            className={cn(
+              'min-w-0 space-y-3',
+              variant === 'takeover' ? 'flex flex-1 flex-col justify-center py-10' : 'mt-3'
+            )}
+          >
+            {children}
+          </div>
           {footerActions ? (
             <ModalFooterActions
               primaryActionLabel={primaryActionLabel}

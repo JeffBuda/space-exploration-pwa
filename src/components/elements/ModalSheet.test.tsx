@@ -11,6 +11,25 @@ describe('ModalSheet', () => {
     expect(cls).not.toContain('max-w-md');
   });
 
+  it('takeover pins its footer CTA to the bottom with generous vertical padding', () => {
+    render(
+      <ModalSheet
+        open
+        variant="takeover"
+        title="New element discovered"
+        primaryActionLabel="Keep mining"
+        secondaryActionLabel="View Codex"
+      >
+        <p>Reward</p>
+      </ModalSheet>
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.className).toContain('flex-col');
+    const keepMining = screen.getByRole('button', { name: 'Keep mining' });
+    expect(keepMining.parentElement?.className).toContain('mt-auto');
+    expect(dialog.textContent).toContain('Reward');
+  });
+
   it('centered floats mid-screen with a gutter and a dynamic-viewport height cap', () => {
     render(<ModalSheet open variant="centered" title="Report" />);
     const cls = screen.getByRole('dialog').className;

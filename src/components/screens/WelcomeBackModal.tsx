@@ -11,7 +11,7 @@ export interface AwayRow {
 }
 
 export interface AwaySection {
-  readonly id: 'finished' | 'gained' | 'waiting' | 'lost';
+  readonly id: 'summary' | 'finished' | 'gained' | 'waiting' | 'lost';
   readonly title: string;
   readonly rows: readonly AwayRow[];
 }

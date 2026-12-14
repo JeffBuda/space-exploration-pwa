@@ -71,25 +71,33 @@ describe('MiningScreen', () => {
     expect(within(ironRow).queryByText('New')).not.toBeInTheDocument();
   });
 
-  it('renders the body as a decorative, tap-transparent background layer', async () => {
+  it('renders the whole planet above the countdown as a decorative figure', async () => {
     const visualSpec = getBodyVisualSpec('seed-a', { id: 'mars', kind: 'planet' });
     renderMining({ visualSpec });
-    const layer = screen.getByTestId('mining-body-background');
-    expect(layer.className).toContain('pointer-events-none');
-    expect(layer.getAttribute('aria-hidden')).toBe('true');
+    const planet = screen.getByTestId('mining-planet');
+    expect(planet.className).toContain('pointer-events-none');
+    expect(planet.className).toContain('aspect-square');
+    expect(planet.getAttribute('aria-hidden')).toBe('true');
     const art = await screen.findByTestId('celestial-body-art');
     expect(art.getAttribute('data-ring-count')).toBe(String(visualSpec.ringCount));
     expect(art.getAttribute('data-palette-id')).toBe(String(visualSpec.paletteId));
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
-    // The HUD stays on top of (after) the background in reading order.
-    expect(layer.compareDocumentPosition(screen.getByRole('heading', { name: 'Mars' }))).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    );
+    // Reading order: heading, then planet, then the extraction countdown below it.
+    const ring = screen.getByRole('progressbar', { name: 'Extraction cycle' });
+    expect(planet.compareDocumentPosition(ring)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it('shows no body background without a visual spec', () => {
+  it('shows no planet figure without a visual spec', () => {
     renderMining();
-    expect(screen.queryByTestId('mining-body-background')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('mining-planet')).not.toBeInTheDocument();
+  });
+
+  it('lays each element row out as abbrev, name, rarity, held count last', () => {
+    renderMining();
+    const list = screen.getByText('Element to Mine').parentElement as HTMLElement;
+    const hydrogenRow = within(list).getByText('Hydrogen').closest('button') as HTMLElement;
+    expect(within(hydrogenRow).getByText('3')).toBeInTheDocument();
+    expect(hydrogenRow.lastElementChild?.textContent).toContain('3');
   });
 
   it('keeps Tap to accelerate out of the scrollable content (it lives in the dock)', () => {

@@ -19,9 +19,6 @@ function resolution(summary: Partial<OfflineSummary>, state: GameState = base): 
 }
 
 const iron = { symbol: 'Fe', name: 'Iron', atomicNumber: 26, units: 1234, newlyDiscovered: false };
-const sectionIds = (r: OfflineResolution) =>
-  buildAwayReport(r, systemNameResolver(r)).map((s) => s.id);
-
 const ready: ActiveContract = {
   id: 'job-1',
   kind: 'passenger',
@@ -39,26 +36,63 @@ const ready: ActiveContract = {
 };
 
 describe('buildAwayReport', () => {
-  it('omits every section when nothing happened', () => {
-    expect(sectionIds(resolution({}))).toEqual([]);
+  it('always reports the headline deltas, even when nothing moved', () => {
+    const sections = buildAwayReport(resolution({}), () => 'x');
+    expect(sections.map((s) => s.id)).toEqual(['summary']);
+    const rows = sections[0].rows;
+    expect(rows[0]).toMatchObject({ text: 'Energy +0 EN' });
+    expect(rows[1]).toMatchObject({ text: 'Expenses 0 CR' });
+    expect(rows[2].text).toMatch(/Codex \d+ \/ 118 discovered/);
+    expect(rows[2].detail).toMatch(/elements remaining to find/);
+    expect(rows[3]).toMatchObject({ text: 'No contracts expired' });
+  });
+
+  it('folds maintenance and forfeited deposits into the expense delta', () => {
+    const sections = buildAwayReport(
+      resolution({
+        maintenanceBilledCredits: 120,
+        expiredContracts: [
+          {
+            id: 'job-9',
+            kind: 'passenger',
+            title: 'Amara Okafor',
+            originSystemId: 'sol',
+            destinationSystemId: neighbour.id,
+            depositCredits: 48,
+            bidCredits: 480,
+            expiredAtTick: 77,
+          },
+        ],
+      }),
+      () => 'x'
+    );
+    const summary = sections.find((s) => s.id === 'summary');
+    const credits = summary?.rows.find((r) => r.id === 'summary-credits');
+    expect(credits?.text).toBe('Expenses -168 CR');
+    expect(credits?.detail).toContain('Maintenance -120 CR');
+    expect(credits?.detail).toContain('Deposits forfeited -48 CR');
+    expect(summary?.rows.find((r) => r.id === 'summary-contracts')?.text).toBe(
+      '1 contract expired'
+    );
   });
 
   it('reports mining with a formatted count and a New star only for a first find', () => {
     const plain = buildAwayReport(resolution({ mined: iron }), () => 'x');
-    expect(plain[0].rows[0]).toMatchObject({ text: 'Mined 1,234 × Iron', badge: undefined });
+    const finished = plain.find((s) => s.id === 'finished');
+    expect(finished?.rows[0]).toMatchObject({ text: 'Mined 1,234 × Iron', badge: undefined });
     const fresh = buildAwayReport(
       resolution({ mined: { ...iron, newlyDiscovered: true } }),
       () => 'x'
     );
-    expect(fresh[0].rows[0].badge).toBe('★ New');
+    expect(fresh.find((s) => s.id === 'finished')?.rows[0].badge).toBe('★ New');
   });
 
-  it('reports an arrival by system name and energy as Gained', () => {
+  it('reports an arrival by system name and energy in the summary', () => {
     const r = resolution({ arrivedAt: neighbour.id, energyRecharged: 37 });
     const sections = buildAwayReport(r, systemNameResolver(r));
-    expect(sections.map((s) => s.id)).toEqual(['finished', 'gained']);
-    expect(sections[0].rows[0].text).toBe(`Arrived at ${neighbour.name}`);
-    expect(sections[1].rows[0].text).toBe('+37 EN');
+    expect(sections.map((s) => s.id)).toEqual(['summary', 'finished']);
+    expect(sections[1].rows[0].text).toBe(`Arrived at ${neighbour.name}`);
+    expect(sections[0].rows[0].text).toBe('Energy +37 EN');
   });
 
   it('lists deliveries that are ready here, with the payout', () => {
@@ -122,7 +156,9 @@ describe('buildAwayReport', () => {
 
   it('flags a Codex completed while away', () => {
     expect(
-      buildAwayReport(resolution({ codexVictory: true }), () => 'x')[0].rows[0].text
+      buildAwayReport(resolution({ codexVictory: true }), () => 'x').find(
+        (s) => s.id === 'finished'
+      )?.rows[0].text
     ).toContain('Codex complete');
   });
 });

@@ -2,7 +2,7 @@ import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
 import { SpeedUpButton } from '@/components/elements/SpeedUpButton';
-import { cycleDurationForRarity, formatDuration } from '@/lib/game';
+import { lookup } from '@/lib/records';
 import { type PeriodicElement } from '@/lib/elements';
 import { lazy, Suspense } from 'react';
 import { cn } from '@/lib/utils';
@@ -67,47 +67,50 @@ function MiningHeader({ name, credits, held }: { name: string; credits: number; 
   );
 }
 
+/**
+ * One minable element, left to right: abbreviation, full name, rarity, then
+ * the count held right-justified. `New` stays beside the name for Codex finds.
+ */
 function MiningElementRow({
   element,
   active,
   isNew,
+  heldCount,
   onSelect,
 }: {
   element: PeriodicElement;
   active: boolean;
   isNew: boolean;
+  heldCount: number;
   onSelect: (symbol: string) => void;
 }) {
-  const cycleSeconds = cycleDurationForRarity(element.rarity);
   return (
     <ActionButton
       variant={active ? 'secondary' : 'outline'}
       aria-pressed={active}
       onClick={() => onSelect(element.symbol)}
       className={cn(
-        'flex w-full items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-xs transition-colors',
+        'flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-xs transition-colors',
         active && 'ring-1 ring-primary/70'
       )}
     >
-      <div className="flex items-center gap-2">
-        <StatusBadge tone="neutral" compact className="font-mono font-bold">
-          {element.symbol}
+      <StatusBadge tone="neutral" compact className="font-mono font-bold">
+        {element.symbol}
+      </StatusBadge>
+      <span className="text-label">{element.name}</span>
+      {isNew ? (
+        <StatusBadge tone={active ? 'neutral' : 'success'} compact>
+          New
         </StatusBadge>
-        <span className="text-label">{element.name}</span>
-      </div>
-      <div className="flex items-center gap-1">
-        {isNew ? (
-          <StatusBadge tone={active ? 'neutral' : 'success'} compact>
-            New
-          </StatusBadge>
-        ) : null}
+      ) : null}
+      <span className="ml-auto flex items-center gap-2">
         <StatusBadge tone="neutral" compact>
           {element.rarity}
         </StatusBadge>
-        <StatusBadge tone="neutral" compact className="font-mono text-label">
-          {formatDuration(cycleSeconds)}
-        </StatusBadge>
-      </div>
+        <span className="min-w-8 text-right font-mono text-label font-bold tabular-nums">
+          {heldCount.toLocaleString()}
+        </span>
+      </span>
     </ActionButton>
   );
 }
@@ -116,11 +119,13 @@ function MiningElementList({
   elements,
   selectedSymbol,
   discoveredElementIds,
+  cargo,
   onSelect,
 }: {
   elements: PeriodicElement[];
   selectedSymbol: string | null;
   discoveredElementIds: readonly number[];
+  cargo: Readonly<Record<string, number>>;
   onSelect: (symbol: string) => void;
 }) {
   return (
@@ -133,6 +138,7 @@ function MiningElementList({
             element={element}
             active={selectedSymbol === element.symbol}
             isNew={!discoveredElementIds.includes(element.atomicNumber)}
+            heldCount={lookup(cargo, element.symbol) ?? 0}
             onSelect={onSelect}
           />
         ))}
@@ -152,20 +158,21 @@ function MiningElementList({
  * CTA buttons (Tap to accelerate, Take Off) are rendered via the Screen's actionDock prop.
  * Element to Mine section is stacked towards the bottom of the content area.
  */
-/** The landed body's picture behind the mining content: centred, cropped, under a scrim. */
-function MiningBodyBackground({ spec }: { spec: BodyVisualSpec }) {
+/**
+ * The landed body as an in-flow figure above the countdown: sized so the
+ * whole planet disc sits inside the frame (never cropped by the card or
+ * the screen edge), decorative and tap-transparent.
+ */
+function MiningPlanetFigure({ spec }: { spec: BodyVisualSpec }) {
   return (
     <div
-      data-testid="mining-body-background"
+      data-testid="mining-planet"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden"
+      className="pointer-events-none mx-auto aspect-square w-[min(58vw,220px)] shrink-0"
     >
-      <div className="absolute top-1/2 left-1/2 aspect-square w-[150%] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-60">
-        <Suspense fallback={null}>
-          <CelestialBodyArt spec={spec} decorative />
-        </Suspense>
-      </div>
-      <div className="absolute inset-0 bg-gradient-to-b from-background/55 via-background/35 to-background/65" />
+      <Suspense fallback={null}>
+        <CelestialBodyArt spec={spec} decorative />
+      </Suspense>
     </div>
   );
 }
@@ -184,19 +191,19 @@ export function MiningScreen({
   const el = selectedElement;
 
   return (
-    <div className="relative flex flex-col items-center justify-start gap-4 overflow-hidden p-4">
-      {visualSpec ? <MiningBodyBackground spec={visualSpec} /> : null}
-      <div className="relative flex w-full flex-col items-center gap-4">
-        <MiningHead bodyName={bodyName} el={el} credits={credits} cargo={cargo} />
-        <div className="w-full space-y-2 rounded-lg border border-border bg-card p-3">
-          <MiningCycle element={el} progressSeconds={cycleProgressSeconds} />
-          <MiningElementList
-            elements={elements}
-            selectedSymbol={el?.symbol ?? null}
-            discoveredElementIds={discoveredElementIds}
-            onSelect={onSelectElement}
-          />
-        </div>
+    <div className="flex min-h-full flex-col items-center gap-4 p-4">
+      <MiningHead bodyName={bodyName} el={el} credits={credits} cargo={cargo} />
+      {visualSpec ? <MiningPlanetFigure spec={visualSpec} /> : null}
+      {/* Countdown card pinned low in the main content, below the planet. */}
+      <div className="mt-auto w-full space-y-2 rounded-lg border border-border bg-card p-3">
+        <MiningCycle element={el} progressSeconds={cycleProgressSeconds} />
+        <MiningElementList
+          elements={elements}
+          selectedSymbol={el?.symbol ?? null}
+          discoveredElementIds={discoveredElementIds}
+          cargo={cargo}
+          onSelect={onSelectElement}
+        />
       </div>
     </div>
   );

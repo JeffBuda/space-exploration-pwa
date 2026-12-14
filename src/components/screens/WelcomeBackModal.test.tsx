@@ -5,6 +5,24 @@ import { WelcomeBackModal, type AwaySection } from './WelcomeBackModal';
 
 const sections: AwaySection[] = [
   {
+    id: 'summary',
+    title: 'While you were away',
+    rows: [
+      { id: 'summary-energy', text: 'Energy +37 EN', detail: 'Now 80 / 100 EN' },
+      {
+        id: 'summary-credits',
+        text: 'Expenses -48 CR',
+        detail: 'Maintenance -48 CR · Balance 200 CR',
+      },
+      {
+        id: 'summary-codex',
+        text: 'Codex 12 / 118 discovered',
+        detail: '106 elements remaining to find',
+      },
+      { id: 'summary-contracts', text: '1 contract expired', detail: '0 active contracts held' },
+    ],
+  },
+  {
     id: 'finished',
     title: 'Finished',
     rows: [{ id: 'mined', text: 'Mined 960 × Iron', badge: '★ New' }],
@@ -34,7 +52,7 @@ describe('WelcomeBackModal', () => {
     render(<WelcomeBackModal {...base} />);
     expect(screen.getByText('Welcome Back!')).toBeInTheDocument();
     expect(screen.getByText('Away for 1h 5m')).toBeInTheDocument();
-    for (const title of ['Finished', 'Gained', 'Waiting', 'Lost']) {
+    for (const title of ['While you were away', 'Finished', 'Gained', 'Waiting', 'Lost']) {
       expect(screen.getByRole('region', { name: title })).toBeInTheDocument();
     }
     const finished = within(screen.getByRole('region', { name: 'Finished' }));
