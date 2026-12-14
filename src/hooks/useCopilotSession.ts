@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { GameDispatch, GameState } from '@/engine/gameStateMachine.types';
 import {
   appendCopilotReply,
@@ -24,6 +24,8 @@ import { COPILOT_ADVISOR } from '@/starbot';
 const prefsStore = createCopilotPrefsStore();
 
 const COPY_SUCCESS = 'Conversation copied to the clipboard.';
+/** A second copy of the same conversation inside this window is a double-fire, not a new copy. */
+const COPY_DEDUPE_MS = 2_000;
 const COPY_FAILURE =
   "I couldn't copy the conversation — clipboard access didn't work. The transcript is shown below so you can select it and copy it manually.";
 
@@ -70,6 +72,8 @@ export function useCopilotSession(state: GameState, dispatch: GameDispatch): Cop
   const [session, setSession] = useState<CopilotSession>(() => newInitialSession(state));
   const [copyFallbackText, setCopyFallbackText] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  const copyInFlight = useRef(false);
+  const lastCopy = useRef<{ readonly key: string; readonly atMs: number } | null>(null);
   const [seed, setSeed] = useState(state.originalSeed);
   if (seed !== state.originalSeed) {
     setSeed(state.originalSeed);
@@ -91,20 +95,38 @@ export function useCopilotSession(state: GameState, dispatch: GameDispatch): Cop
   }, []);
 
   const reportCopyOutcome = (transcript: string, copied: boolean): void => {
-    setSession((current) =>
-      appendCopilotReply(current, copied ? COPY_SUCCESS : COPY_FAILURE, state, Date.now())
-    );
+    const nowMs = Date.now();
+    setSession((current) => {
+      // A rapid second fire of the same copy must not post a second confirmation.
+      const last = [...current.messages].reverse().find((m) => m.role === 'copilot');
+      if (copied && last?.text === COPY_SUCCESS && nowMs - last.timestampMs < COPY_DEDUPE_MS) {
+        return current;
+      }
+      return appendCopilotReply(current, copied ? COPY_SUCCESS : COPY_FAILURE, state, nowMs);
+    });
     if (!copied) setCopyFallbackText(transcript);
   };
 
   // The clipboard write is issued synchronously in the caller's tap handler
   // (iOS transient activation); only its outcome is awaited, then reported in chat.
   const copyTranscript = (snapshot: CopilotSession): void => {
+    if (copyInFlight.current) return;
+    const lastMessage = snapshot.messages.at(-1);
+    const key = `${snapshot.messages.length}:${lastMessage?.id ?? -1}:${lastMessage?.text ?? ''}`;
+    const nowMs = Date.now();
+    const last = lastCopy.current;
+    if (last !== null && last.key === key && nowMs - last.atMs < COPY_DEDUPE_MS) return;
+    lastCopy.current = { key, atMs: nowMs };
     const transcript = formatCopilotTranscript(snapshot, {
       seed: state.originalSeed,
-      exportedAtMs: Date.now(),
+      exportedAtMs: nowMs,
     });
-    void copyTextToClipboard(transcript).then((copied) => reportCopyOutcome(transcript, copied));
+    copyInFlight.current = true;
+    void copyTextToClipboard(transcript)
+      .then((copied) => reportCopyOutcome(transcript, copied))
+      .finally(() => {
+        copyInFlight.current = false;
+      });
   };
 
   const runEffect = (step: CopilotStep): void => {

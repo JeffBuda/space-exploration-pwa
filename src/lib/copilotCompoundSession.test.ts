@@ -28,7 +28,7 @@ function copilotTexts(session: CopilotSession): string[] {
 const market = () => buildCopilotState({ gamePhase: 'SPACEPORT_MARKET', credits: 1000 });
 
 describe('compound requests in the chat', () => {
-  it('answers each read-only request in its own message, and proposes nothing', () => {
+  it('answers read-only requests together in one message, and proposes nothing', () => {
     const step = send(
       EMPTY_COPILOT_SESSION,
       'What is my energy and where am I?',
@@ -36,8 +36,9 @@ describe('compound requests in the chat', () => {
     );
     expect(step.session.pending).toBeNull();
     expect(step.actions).toEqual([]);
-    expect(copilotTexts(step.session)).toHaveLength(2);
+    expect(copilotTexts(step.session)).toHaveLength(1);
     expect(copilotTexts(step.session)[0]).toContain('Energy');
+    expect(copilotTexts(step.session)[0]).toContain('Sol');
   });
 
   it('records the reading of the line in the transcript', () => {

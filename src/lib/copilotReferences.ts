@@ -21,7 +21,7 @@ import { type ContractClarificationDraft } from './copilotContractIntents';
 import { contractClarificationText, pickContractsByName } from './copilotContractSelector';
 import { availableContracts } from './copilotContractBoard';
 import { contractOrderLabel } from './contractView';
-import { systemNameOf } from './copilotPlanSupport';
+import { countdownText, systemNameOf } from './copilotPlanSupport';
 
 export type ReferenceOutcome =
   | { readonly kind: 'literal' }
@@ -54,6 +54,63 @@ const ORDINAL_INDEX: Readonly<Record<string, number>> = {
   fourth: 3,
 };
 const WORD = /[a-z'’]+/gi;
+/** Phrases that name the active trip's destination rather than a system by name. */
+const DESTINATION_PHRASE =
+  /\b(?:our destination|the destination|where we['’]?re going|where we are going|where are we going)\b/gi;
+
+/** The system the ship is flying to (or will fly to first), when the player may know it. */
+export function activeDestinationEntity(state: GameState): ConversationEntity | null {
+  const id = state.activeHop?.toNodeId ?? state.activeRoute[0];
+  if (!state.revealedNodeIds.includes(id)) return null;
+  const node = lookup(state.universeNodes, id);
+  return node === undefined ? null : { id, type: 'system', label: node.name };
+}
+
+const ETA_PHRASE = /\bhow (?:long|much longer|far)|time until|how long until|eta\b/i;
+const THERE_OR_DESTINATION =
+  /\bthere\b|our destination|the destination|we['’]?re going|we are going|get to|arrive/i;
+/** True when a line asks where the active trip ends or how long it has left. */
+export function isDestinationQuestion(input: string): boolean {
+  const phrase = phraseOf(input);
+  if (
+    /^(?:i mean|mean|yes)?\s*(?:our|the)?\s*destination$/.test(phrase) ||
+    /^(?:i mean|mean|yes)?\s*(?:our|the)?\s*(?:trip|route|destination)$/.test(phrase)
+  ) {
+    return true;
+  }
+  if (ETA_PHRASE.test(phrase) && THERE_OR_DESTINATION.test(input)) return true;
+  if (/\bwhere (?:we'?re|we are|are we) going\b/i.test(input)) return true;
+  if (
+    /\b(?:our|the) destination\b/i.test(input) &&
+    /^(?:i mean\s+)?(?:where|what|how)\b/i.test(phrase)
+  ) {
+    return true;
+  }
+  return /\bi mean (?:our|the) (?:destination|trip|route)\b/i.test(input);
+}
+
+/** Where the active trip is headed, and — mid-hop — how long it has left. Null with no trip. */
+export function destinationReplyText(state: GameState): string | null {
+  const destination = activeDestinationEntity(state);
+  if (destination === null) return null;
+  const hop = state.activeHop;
+  if (hop !== null) {
+    return `We're headed to ${destination.label}. In transit from ${systemNameOf(state, hop.fromNodeId)} — about ${countdownText(hop.remainingSeconds)} left (${Math.ceil(hop.remainingSeconds)}s).`;
+  }
+  const route = state.activeRoute.map((id) => systemNameOf(state, id)).join(' → ');
+  return `Our destination is ${destination.label}.Plotted route: ${systemNameOf(state, state.currentLocationId)} → ${route}. Say "warp" to fly the first hop.`;
+}
+
+/** Every "our destination" / "where we're going" mention in a line, as replaceable spans. */
+export function destinationHits(
+  input: string
+): readonly { start: number; end: number; text: string }[] {
+  return [...input.matchAll(DESTINATION_PHRASE)].map((match) => ({
+    start: match.index,
+    end: match.index + match[0].length,
+    text: match[0],
+  }));
+}
 /** A "there" that opens an existence question ("is there a spaceport") is not a place. */
 const EXISTENTIAL_FOLLOWERS: ReadonlySet<string> = new Set([
   'a',
@@ -288,12 +345,34 @@ function pronounReference(
   context: ConversationContext,
   state: GameState
 ): ReferenceOutcome {
-  const hits = pronounHits(input);
+  const destination = activeDestinationEntity(state);
+  const destHits: PronounHit[] = destinationHits(input).map((hit) => ({
+    pronoun: 'there',
+    start: hit.start,
+    end: hit.end,
+  }));
+  const hits = [...pronounHits(input), ...destHits].sort((a, b) => a.start - b.start);
   if (hits.length === 0 || namesTarget(input, state)) return { kind: 'literal' };
   const spans: { hit: PronounHit; label: string }[] = [];
   for (const hit of hits) {
-    const antecedents = antecedentsFor(hit.pronoun, context, state);
-    if (antecedents.length === 0) return clarify(missingAntecedent(hit.pronoun));
+    const isDestinationPhrase = destHits.some(
+      (dest) => dest.start === hit.start && dest.end === hit.end
+    );
+    let antecedents = antecedentsFor(hit.pronoun, context, state);
+    // In transit (or with a plotted route) "there" and destination phrases have one
+    // live meaning: the system being flown to. It outranks remembered places.
+    if (isDestinationPhrase || (hit.pronoun === 'there' && antecedents.length === 0)) {
+      if (destination !== null) antecedents = [destination];
+    } else if (hit.pronoun === 'there' && state.activeHop !== null && destination !== null) {
+      antecedents = [destination];
+    }
+    if (antecedents.length === 0) {
+      return clarify(
+        isDestinationPhrase
+          ? 'Which destination do you mean? Name the system, or plot a route first.'
+          : missingAntecedent(hit.pronoun)
+      );
+    }
     if (antecedents.length > 1) {
       return clarify(`Do you mean ${listOr(antecedents.map((entity) => entity.label))}?`);
     }

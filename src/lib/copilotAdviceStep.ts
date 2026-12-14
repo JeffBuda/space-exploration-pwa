@@ -55,11 +55,17 @@ function isRunnable(utterance: string, state: GameState): boolean {
   return planCopilotCommand(proposal.command, state).blocked === null;
 }
 
-function adviceText(command: AdviceCommand, hint: CopilotHint, state: GameState): string {
+/** The hint's suggested phrase, kept only when the parser and planner would run it now. */
+function runnablePhrase(hint: CopilotHint, state: GameState): string | undefined {
   const { suggestedUtterance: phrase } = hint;
+  return phrase !== undefined && isRunnable(phrase, state) ? phrase : undefined;
+}
+
+function adviceText(command: AdviceCommand, hint: CopilotHint, state: GameState): string {
+  const phrase = runnablePhrase(hint, state);
   const lines = [hint.text];
   if (hint.rationale) lines.push(`Why: ${hint.rationale}`);
-  if (phrase !== undefined && isRunnable(phrase, state)) lines.push(`Try saying: "${phrase}"`);
+  if (phrase !== undefined) lines.push(`Try saying: "${phrase}"`);
   if (command.ask === 'hint' && hint.level !== 'explicit') {
     lines.push('Ask again for a more specific hint.');
   }
@@ -84,8 +90,14 @@ export function adviceStep(
   const hint = hintFor(command, session.context.lastAdvice, state, advisor);
   const reply = { text: hint ? adviceText(command, hint, state) : noAdviceText(state) };
   const posted = replyWith(session, reply, command, text, state, nowMs);
+  const phrase = hint ? runnablePhrase(hint, state) : undefined;
   const context = hint
-    ? rememberAdvice(posted.context, { topic: hint.topic, level: hint.level })
+    ? rememberAdvice(posted.context, {
+        topic: hint.topic,
+        level: hint.level,
+        text: hint.text,
+        ...(phrase === undefined ? {} : { suggestedUtterance: phrase }),
+      })
     : posted.context;
   return { session: { ...posted, context }, actions: [], effect: null };
 }
