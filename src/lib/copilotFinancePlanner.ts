@@ -60,6 +60,19 @@ export function planFinances(state: GameState): CopilotPlan {
   });
 }
 
+/** The five most recent credit movements, either way, under the current balance. */
+export function planCreditsLog(state: GameState): CopilotPlan {
+  const entries = recentEntries(state, () => true);
+  const lines =
+    entries.length === 0 ? ['No credit movements recorded yet.'] : entries.map(ledgerLine);
+  return readOnlyPlan('List recent credits', {
+    text: [
+      `Credits: ${formatCredits(state.credits)} CR. Recent movements:`,
+      ...lines.map((line) => `• ${line}`),
+    ].join('\n'),
+  });
+}
+
 /** Resolve one finance read against `state`. */
 export function planFinanceCommand(command: FinanceCommand, state: GameState): CopilotPlan {
   switch (command.kind) {
@@ -69,5 +82,7 @@ export function planFinanceCommand(command: FinanceCommand, state: GameState): C
       return planIncome(state);
     case 'finances':
       return planFinances(state);
+    case 'credits_log':
+      return planCreditsLog(state);
   }
 }

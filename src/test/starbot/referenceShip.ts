@@ -7,8 +7,10 @@ export const SHIP_ENTRIES: readonly ReferenceEntry[] = parseReferenceTable(`
 Ship and chat | status | read-only |  | check_status |  | {"kind":"status"} |  | Ship status | Ship status card: screen, location, the running activity, credits, energy, cargo, probes. | status;ship status;check status
 Ship and chat | where | read-only |  | check_location |  | {"kind":"where"} |  | You are in | The system and screen you are on, or the transit leg. | where;location;check location
 Ship and chat | cargo | read-only |  | check_cargo |  | {"kind":"cargo"} |  | Cargo: | What is in the hold. | cargo;inventory;check cargo;show inventory;list cargo;ls cargo;list card;ls card
-Ship and chat | energy | read-only |  | check_energy |  | {"kind":"energy"} |  | Energy: | Energy now, and what the plotted route needs. | energy;fuel;check energy;list energy;ls energy
-Ship and chat | credits | read-only |  | check_credits |  | {"kind":"credits"} |  | Credits: | Your credit balance. | credits;balance;how many credits;how many credits do i have;list credits;ls credits
+Ship and chat | energy | read-only |  | check_energy |  | {"kind":"energy"} |  | Energy: | Energy now, and what the plotted route needs. | energy;fuel;check energy
+Ship and chat | list energy | read-only | travelled | list_energy_log |  | {"kind":"energy_log"} |  | Recent travel energy use: | Energy now, and the five most recent warp hops that spent Energy, newest first. | list energy;ls energy;recent energy
+Ship and chat | credits | read-only |  | check_credits |  | {"kind":"credits"} |  | Credits: | Your credit balance. | credits;balance;how many credits;how many credits do i have
+Ship and chat | list credits | read-only | travelled | list_credits_log |  | {"kind":"credits_log"} |  | Recent movements: | The five most recent credit movements from the financial ledger, under your balance. | list credits;ls credits;recent credits;show credits
 Ship and chat | codex | read-only |  | check_codex |  | {"kind":"codex"} |  | Codex: | How many elements you have discovered. | codex;check codex;list codex;ls codex
 Ship and chat | expenses | read-only |  | list_expenses |  | {"kind":"expenses"} |  | Recent expenses: | Recent money out from the financial ledger, plus the pending maintenance bill. | expenses;ls expenses;list expenses;show expenses;recent expenses
 Ship and chat | income | read-only |  | list_income |  | {"kind":"income"} |  | Recent income: | Recent money in from the financial ledger. | income;ls income;list income;show income;recent income

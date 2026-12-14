@@ -3,6 +3,7 @@
  * `help`) and the transcript export commands for the Ship Co-Pilot.
  */
 import type { ActiveHop, GamePhase, GameState } from '@/engine/gameStateMachine.types';
+import { getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { miningCycleSeconds } from '@/engine/mining';
 import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
@@ -207,6 +208,53 @@ function planEnergy(state: GameState): CopilotPlan {
   return readOnlyPlan('Report Energy', { text: `${energy} ${route}` });
 }
 
+const ENERGY_LOG_LIMIT = 5;
+
+/** Energy a flown hop between two visited systems cost, from the lane they flew. */
+function hopEnergyOf(state: GameState, fromId: string, toId: string): number | null {
+  const edge = state.universeEdges.find(
+    (candidate) =>
+      (candidate.sourceId === fromId && candidate.targetId === toId) ||
+      (candidate.sourceId === toId && candidate.targetId === fromId)
+  );
+  return edge ? getEdgeTravelMetrics(edge.distanceLY).energyCost : null;
+}
+
+/**
+ * The most recent warp travel that spent Energy, newest first: the hop in flight (its
+ * Energy was spent at departure), then hops between visited systems in arrival order.
+ */
+function energyTravelLines(state: GameState): readonly string[] {
+  const lines: string[] = [];
+  if (state.activeHop) {
+    const { activeHop } = state;
+    lines.push(
+      `Warp ${systemNameOf(state, activeHop.fromNodeId)} → ${systemNameOf(state, activeHop.toNodeId)}: -${activeHop.energyCost} EN (in transit)`
+    );
+  }
+  const visited = state.visitedSystemIds;
+  for (let index = visited.length - 1; index >= 1 && lines.length < ENERGY_LOG_LIMIT; index--) {
+    const fromId = visited[index - 1] ?? '';
+    const toId = visited[index] ?? '';
+    const cost = hopEnergyOf(state, fromId, toId);
+    if (cost !== null)
+      lines.push(`Warp ${systemNameOf(state, fromId)} → ${systemNameOf(state, toId)}: -${cost} EN`);
+  }
+  return lines;
+}
+
+/** Recent travel energy use (`list energy`), routed before the info switch. */
+export function planEnergyLog(state: GameState): CopilotPlan {
+  const lines = energyTravelLines(state);
+  const body =
+    lines.length === 0
+      ? 'No warp travel recorded yet. Warp spends Energy at departure.'
+      : ['Recent travel energy use:', ...lines.map((line) => `• ${line}`)].join('\n');
+  return readOnlyPlan('List recent travel energy use', {
+    text: `Energy: ${Math.floor(state.currentEnergy)} / ${state.maxEnergy} EN.\n${body}`,
+  });
+}
+
 function planCodex(state: GameState): CopilotPlan {
   const found = state.discoveredElementIds.length;
   return readOnlyPlan('Report Codex progress', {
@@ -271,7 +319,10 @@ function planExport(state: GameState, toFile: boolean): CopilotPlan {
 export function planInfoCommand(
   command: Exclude<
     InfoCommand,
-    FinanceCommand | { readonly kind: 'element_price' } | { readonly kind: 'exits' }
+    | FinanceCommand
+    | { readonly kind: 'element_price' }
+    | { readonly kind: 'exits' }
+    | { readonly kind: 'energy_log' }
   >,
   state: GameState,
   nowMs?: number

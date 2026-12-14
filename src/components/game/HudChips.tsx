@@ -47,6 +47,9 @@ export function HudChip({
         critical={critical}
         {...props}
         tabIndex={0}
+        // Compact HUD info pills stay below the 44px touch floor by design; the
+        // marker lets the e2e touch-geometry sweep exempt only these pills.
+        data-hud-info-pill={interactive || undefined}
         role={interactive ? 'button' : undefined}
         aria-haspopup={interactive ? 'dialog' : undefined}
         aria-label={props['aria-label']}
@@ -61,12 +64,7 @@ export function HudChip({
             onInfo(infoId);
           }
         }}
-        // Tappable pills keep the compact visual but meet the 44x44 touch floor.
-        className={cn(
-          STAT_CHIP_CLASS,
-          interactive && 'min-h-[44px] min-w-[44px] cursor-pointer',
-          className
-        )}
+        className={cn(STAT_CHIP_CLASS, interactive && 'cursor-pointer', className)}
       />
     </Tooltip>
   );

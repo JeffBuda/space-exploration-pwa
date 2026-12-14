@@ -151,6 +151,17 @@ describe('help quick prompts', () => {
     expect(transit.join(' ')).not.toContain('buy');
   });
 
+  it('leads with the scan when the player is on or beside an unscanned frontier', () => {
+    // Fixture hub: Sol scanned, Tesla an unscanned frontier on the chart.
+    expect(helpQuickPrompts(stateAt('STAR_SYSTEM_HUB'), undefined)?.at(0)).toBe(
+      'scan frontier Tesla'
+    );
+    const onFrontier = buildCopilotState({ scannedSystemIds: [] });
+    expect(helpQuickPrompts(onFrontier, undefined)?.at(0)).toBe('scan');
+    const charted = buildCopilotState({ scannedSystemIds: ['sol', 'kepler-186', 'tesla'] });
+    expect(helpQuickPrompts(charted, undefined).join(' ')).not.toContain('scan frontier');
+  });
+
   it('rides on the help reply so the chat can render chips under it', () => {
     const plan = planCopilotCommand({ kind: 'help' }, buildCopilotState());
     expect(plan.reply.quickPrompts?.length).toBeGreaterThanOrEqual(2);

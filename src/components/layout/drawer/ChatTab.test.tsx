@@ -2,10 +2,15 @@
  * ChatTab (StarBot drawer tab): scroll-isolated feed, alternating bubbles, inline
  * Confirm / Cancel on the pending proposal, [View on Map] chip, and the bottom input bar.
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { CopilotMessage } from '@/lib/copilotSession';
+import {
+  latestMockSpeechRecognition,
+  resetMockSpeechRecognition,
+  MockSpeechRecognition,
+} from '@/test/mockSpeechRecognition';
 import { ChatTab, type ChatTabProps } from './ChatTab';
 
 function msg(id: number, role: CopilotMessage['role'], text: string, extra = {}): CopilotMessage {
@@ -321,5 +326,113 @@ describe('copy chat log', () => {
   it('shows no fallback readout when there is no failed copy', () => {
     setup({ messages: PENDING });
     expect(screen.queryByRole('textbox', { name: /chat transcript/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('voice-first composer', () => {
+  beforeEach(() => {
+    resetMockSpeechRecognition();
+    vi.stubGlobal('SpeechRecognition', MockSpeechRecognition);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('renders the primary mic button and keeps the text input collapsed', () => {
+    setup();
+    const speak = screen.getByRole('button', { name: 'Tap to speak to StarBot' });
+    expect(speak).toBeInTheDocument();
+    expect(speak).toHaveClass('min-h-[48px]');
+    expect(speak).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('textbox', { name: 'Message to StarBot' })).not.toBeInTheDocument();
+    const typeInstead = screen.getByRole('button', { name: 'Type instead' });
+    expect(typeInstead).toHaveClass('min-h-[44px]');
+    expect(screen.queryByText(/Voice isn’t available/)).not.toBeInTheDocument();
+  });
+
+  it('starts listening on tap, shows the interim transcript live, and stops on a second tap', async () => {
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to speak to StarBot' }));
+    const recognition = latestMockSpeechRecognition();
+    expect(recognition.started).toBe(true);
+    expect(recognition.lang).toBe('en-US');
+    expect(recognition.interimResults).toBe(true);
+    expect(recognition.continuous).toBe(false);
+    const stop = screen.getByRole('button', { name: 'Stop listening' });
+    expect(stop).toHaveAttribute('aria-pressed', 'true');
+    act(() => recognition.emitInterim('what should I do'));
+    const status = screen.getByRole('status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(status).toHaveTextContent('Listening… “what should I do”');
+    await userEvent.click(stop);
+    expect(recognition.stopped).toBe(true);
+    expect(screen.getByRole('button', { name: 'Tap to speak to StarBot' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
+  });
+
+  it('submits the final transcript through the same onSend as typed input', async () => {
+    const { onSend } = setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to speak to StarBot' }));
+    act(() => latestMockSpeechRecognition().emitFinal('select kepler'));
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend).toHaveBeenCalledWith('select kepler');
+    // The text field stays unmounted: voice never pops the soft keyboard.
+    expect(screen.queryByRole('textbox', { name: 'Message to StarBot' })).not.toBeInTheDocument();
+  });
+
+  it('sends a spoken “yes” through onSend while a proposal is pending, keeping the gate in the session', async () => {
+    const { onSend } = setup({ messages: PENDING, pendingMessageId: 1 });
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to speak to StarBot' }));
+    act(() => latestMockSpeechRecognition().emitFinal('yes'));
+    expect(onSend).toHaveBeenCalledWith('yes');
+  });
+
+  it('reveals and focuses the text input from “Type instead”, and returns via the Voice toggle', async () => {
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Type instead' }));
+    const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
+    expect(input).toBeInTheDocument();
+    expect(input).toHaveFocus();
+    expect(
+      screen.queryByRole('button', { name: 'Tap to speak to StarBot' })
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Use voice instead' }));
+    expect(screen.getByRole('button', { name: 'Tap to speak to StarBot' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Message to StarBot' })).not.toBeInTheDocument();
+  });
+
+  it('expands and focuses the text fallback when microphone permission is denied', async () => {
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to speak to StarBot' }));
+    act(() => latestMockSpeechRecognition().emitError('not-allowed'));
+    expect(
+      screen.queryByRole('button', { name: 'Tap to speak to StarBot' })
+    ).not.toBeInTheDocument();
+    const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
+    expect(screen.getByRole('status')).toHaveTextContent(/Microphone access was denied/);
+    expect(input).toHaveFocus();
+  });
+
+  it('keeps voice primary after a no-speech error, showing a retry note', async () => {
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to speak to StarBot' }));
+    act(() => latestMockSpeechRecognition().emitError('no-speech'));
+    expect(screen.getByRole('button', { name: 'Tap to speak to StarBot' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Message to StarBot' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/didn’t hear anything/);
+  });
+
+  it('offers the text input with an explanatory note when the browser has no Web Speech', () => {
+    vi.stubGlobal('SpeechRecognition', undefined);
+    vi.stubGlobal('webkitSpeechRecognition', undefined);
+    setup();
+    expect(
+      screen.queryByRole('button', { name: 'Tap to speak to StarBot' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Message to StarBot' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/Voice isn’t available in this browser/);
+    expect(screen.queryByRole('button', { name: 'Use voice instead' })).not.toBeInTheDocument();
   });
 });

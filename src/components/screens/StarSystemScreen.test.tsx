@@ -210,6 +210,65 @@ describe('StarSystemActionDock', () => {
     expect(onGoToBody).toHaveBeenCalledWith(unscanned);
   });
 
+  it('Scan System is the primary CTA at an unscanned system and fires its callback', async () => {
+    const onScanSystem = vi.fn();
+    render(
+      <StarSystemActionDock
+        hasSpaceport={false}
+        needsScan
+        onScanSystem={onScanSystem}
+        currentEnergy={100}
+        onOpenStarChart={vi.fn()}
+      />
+    );
+    const cta = screen.getByRole('button', { name: 'Scan System (5 EN)' });
+    expect(cta.className).toContain('bg-primary');
+    expect(screen.getByRole('button', { name: 'Open Star Chart' }).className).toContain(
+      'bg-secondary'
+    );
+    await userEvent.click(cta);
+    expect(onScanSystem).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides Scan System once the system is scanned, and disables it when energy is short', () => {
+    render(
+      <StarSystemActionDock hasSpaceport={false} onScanSystem={vi.fn()} onOpenStarChart={vi.fn()} />
+    );
+    expect(screen.queryByRole('button', { name: /Scan System/ })).not.toBeInTheDocument();
+    render(
+      <StarSystemActionDock
+        hasSpaceport={false}
+        needsScan
+        onScanSystem={vi.fn()}
+        currentEnergy={4}
+        onOpenStarChart={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Scan System (5 EN)' })).toBeDisabled();
+  });
+
+  it('a selected body keeps Scan <body> primary, with Scan System demoted to secondary', () => {
+    render(
+      <StarSystemActionDock
+        hasSpaceport={false}
+        needsScan
+        onScanSystem={vi.fn()}
+        currentEnergy={100}
+        selectedBody={scannedBodies[0]}
+        onGoToBody={vi.fn()}
+        onOpenStarChart={vi.fn()}
+      />
+    );
+    const primaries = screen
+      .getAllByRole('button')
+      .filter((b) => b.className.includes('bg-primary'));
+    expect(primaries).toHaveLength(1);
+    expect(primaries[0].textContent).toContain(`Go to ${scannedBodies[0].name}`);
+    expect(screen.getByRole('button', { name: 'Scan System (5 EN)' }).className).toContain(
+      'bg-secondary'
+    );
+  });
+
   it('renders no buttons without a spaceport, a route or a star chart handler', () => {
     render(<StarSystemActionDock hasSpaceport={false} />);
     expect(screen.queryAllByRole('button')).toHaveLength(0);

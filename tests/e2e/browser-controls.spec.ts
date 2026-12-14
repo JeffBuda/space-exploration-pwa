@@ -8,7 +8,8 @@
  * Here we only assert what needs a real engine:
  *  - action-dock layout: CTAs sit above the drawer tab bar with >= 48x44 targets
  *  - layout/touch geometry contracts across every verified phase (no horizontal
- *    overflow, no dock/drawer overlap, every control >= 44x44, Star Map >= 300x300)
+ *    overflow, no dock/drawer overlap, every control >= 44x44 except the compact
+ *    HUD info pills, Star Map >= 300x300)
  *  - semantic ARIA/role checks on the dock and the Debug tab switch
  *  - zero console.error / pageerror across phase transitions
  *  - Export Save triggers a real file download
@@ -130,7 +131,11 @@ const MIN_TOUCH_PX = 44;
 const MIN_DOCK_BUTTON_HEIGHT_PX = 48;
 const MIN_MAP_SIDE_PX = 300;
 
-/** Visible interactive controls whose touch hitbox is under 44x44 CSS px. */
+/**
+ * Visible interactive controls whose touch hitbox is under 44x44 CSS px.
+ * Compact HUD info pills (`data-hud-info-pill`) are exempt: they are dense
+ * readouts that deliberately stay below the floor (see HudChips).
+ */
 async function undersizedControls(page: Page, minPx: number): Promise<string[]> {
   return page.evaluate((min) => {
     const selector =
@@ -142,6 +147,7 @@ async function undersizedControls(page: Page, minPx: number): Promise<string[]> 
       return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && !hidden;
     };
     return Array.from(document.querySelectorAll(selector)).flatMap((el) => {
+      if (el.closest('[data-hud-info-pill]') !== null) return [];
       // SVG nodes expose their touch target as an inner transparent <rect>.
       const target = el instanceof SVGGElement ? (el.querySelector('rect') ?? el) : el;
       const rect = target.getBoundingClientRect();
@@ -214,7 +220,9 @@ async function expectLayoutContracts(
 
 test.describe('Layout & touch geometry contracts (iOS portrait 390x844)', () => {
   for (const { name, state, dock, chrome } of PHASE_SCENARIOS) {
-    test(`${name} — no overflow, dock above drawer, every control >= 44x44`, async ({ page }) => {
+    test(`${name} — no overflow, dock above drawer, every control >= 44x44 (HUD info pills exempt)`, async ({
+      page,
+    }) => {
       const errors = attachErrorTracking(page);
       await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });

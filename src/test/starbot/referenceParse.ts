@@ -51,6 +51,7 @@ const SCENARIOS: readonly ReferenceScenario[] = [
   'landing',
   'held_result',
   'flying',
+  'travelled',
   'hawking',
 ];
 

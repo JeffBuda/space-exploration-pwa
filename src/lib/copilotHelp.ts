@@ -9,7 +9,7 @@
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { CONFIRMATION_POLICY_TEXT } from './copilotConfirmationText';
 import { INTENTS, type IntentDefinition } from './copilotIntentCatalog';
-import { phaseLabel, systemNameOf } from './copilotPlanSupport';
+import { frontierCandidateIds, phaseLabel, systemNameOf } from './copilotPlanSupport';
 import type { CopilotCommand, HelpTopic } from './copilotTypes';
 
 type HelpCategory = Exclude<HelpTopic, 'overview' | 'all'>;
@@ -110,6 +110,7 @@ const KIND_CATEGORY: Readonly<Partial<Record<CopilotCommand['kind'], HelpCategor
   warp: 'navigation',
   wait: 'navigation',
   scan: 'scan-mine',
+  scan_frontier: 'scan-mine',
   orbit: 'scan-mine',
   land: 'scan-mine',
   takeoff: 'scan-mine',
@@ -309,6 +310,23 @@ function drilldownPrompt(category: HelpCategory): string {
   return `help ${def?.words[0] ?? category}`;
 }
 
+/** Screens a system or frontier scan can run from (mirrors the scan planner's phases). */
+const SCAN_PHASES: ReadonlySet<GameState['gamePhase']> = new Set([
+  'STAR_SYSTEM_HUB',
+  'SPACEPORT_WELCOME',
+]);
+
+/**
+ * The scan phrase worth suggesting first, when one applies: scan the unscanned system
+ * you are on, else the frontier system on your chart. Null where neither applies.
+ */
+function scanSuggestion(state: GameState): string | null {
+  if (!SCAN_PHASES.has(state.gamePhase)) return null;
+  if (!state.scannedSystemIds.includes(state.currentLocationId)) return 'scan';
+  const frontier = frontierCandidateIds(state).at(0);
+  return frontier === undefined ? null : `scan frontier ${systemNameOf(state, frontier)}`;
+}
+
 /**
  * Tappable phrases under a help reply: the top complete (placeholder-free)
  * actions for this screen plus a category drill-down, always three at most.
@@ -329,8 +347,10 @@ export function helpQuickPrompts(
     .filter((example) => !example.includes('<'))
     .slice(0, 2);
   const first = entries.at(0);
+  const scan = scanSuggestion(state);
   const prompts = [
-    ...concrete,
+    ...(scan === null ? [] : [scan]),
+    ...concrete.filter((example) => example !== scan).slice(0, scan === null ? 2 : 1),
     ...(first === undefined ? [] : [drilldownPrompt(categoryOf(first.intent))]),
   ];
   for (const filler of ['status', 'where', 'help all']) {

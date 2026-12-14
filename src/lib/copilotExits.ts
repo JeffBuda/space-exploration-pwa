@@ -211,7 +211,7 @@ export function exitsFor(state: GameState): readonly ExitOption[] {
                 say: 'complete delivery',
                 does: 'turn in a contract due here',
                 to: 'stays here, paid',
-              } as ExitOption,
+              },
             ]
           : []),
       ];

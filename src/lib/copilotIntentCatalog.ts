@@ -170,6 +170,17 @@ const CORE: readonly IntentDefinition[] = [
     phaseHints: ['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME', 'ORBITING_BODY'],
   },
   {
+    id: 'scan_frontier',
+    examples: ['scan frontier', 'scan frontier {destination}'],
+    aliases: ['scan frontier'],
+    // Required (not optional) so the resolved system entity outranks the bare
+    // "scan" intent; the bare "scan frontier" still resolves through the verb.
+    requiredSlots: ['destination'],
+    readOnly: false,
+    commandKind: 'scan_frontier',
+    phaseHints: ['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME'],
+  },
+  {
     id: 'orbit_body',
     examples: ['orbit {body}', 'orbit earth', 'select body {body}', 'fly to orbit {body}'],
     aliases: ['orbit'],

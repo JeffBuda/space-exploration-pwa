@@ -25,6 +25,7 @@ const DIRECT_CHANGE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'deselect',
   'undo',
   'scan',
+  'scan_frontier',
   'orbit',
   'wait',
   'roll',

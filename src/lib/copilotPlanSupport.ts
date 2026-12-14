@@ -41,6 +41,16 @@ export function selectedBodyOf(state: GameState): CelestialBody | undefined {
   return bodies.find((body) => body.id === state.selectedBodyId);
 }
 
+/** The revealed systems that are neither visited nor scanned: the frontier on the chart. */
+export function frontierCandidateIds(state: GameState): readonly string[] {
+  return state.revealedNodeIds.filter(
+    (id) =>
+      id !== state.currentLocationId &&
+      !state.scannedSystemIds.includes(id) &&
+      !state.visitedSystemIds.includes(id)
+  );
+}
+
 /** Player-facing name of the screen the engine is on. */
 export function phaseLabel(state: GameState): string {
   return FEATURE_REGISTRY.screens[state.gamePhase].label;

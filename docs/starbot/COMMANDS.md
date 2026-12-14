@@ -30,8 +30,10 @@ same thing; the first is the canonical form.
 | **status**<br>`status` | Ship status card: screen, location, the running activity, credits, energy, cargo, probes. | — | No. Answers at once. | `status` · `ship status` · `check status` |
 | **where**<br>`where` | The system and screen you are on, or the transit leg. | — | No. Answers at once. | `where` · `location` · `check location` |
 | **cargo**<br>`cargo` | What is in the hold. | — | No. Answers at once. | `cargo` · `inventory` · `check cargo` · `show inventory` · `list cargo` · `ls cargo` · `list card` · `ls card` |
-| **energy**<br>`energy` | Energy now, and what the plotted route needs. | — | No. Answers at once. | `energy` · `fuel` · `check energy` · `list energy` · `ls energy` |
-| **credits**<br>`credits` | Your credit balance. | — | No. Answers at once. | `credits` · `balance` · `how many credits` · `how many credits do i have` · `list credits` · `ls credits` |
+| **energy**<br>`energy` | Energy now, and what the plotted route needs. | — | No. Answers at once. | `energy` · `fuel` · `check energy` |
+| **list energy**<br>`energy_log` | Energy now, and the five most recent warp hops that spent Energy, newest first. | — | No. Answers at once. | `list energy` · `ls energy` · `recent energy` |
+| **credits**<br>`credits` | Your credit balance. | — | No. Answers at once. | `credits` · `balance` · `how many credits` · `how many credits do i have` |
+| **list credits**<br>`credits_log` | The five most recent credit movements from the financial ledger, under your balance. | — | No. Answers at once. | `list credits` · `ls credits` · `recent credits` · `show credits` |
 | **codex**<br>`codex` | How many elements you have discovered. | — | No. Answers at once. | `codex` · `check codex` · `list codex` · `ls codex` |
 | **expenses**<br>`expenses` | Recent money out from the financial ledger, plus the pending maintenance bill. | — | No. Answers at once. | `expenses` · `ls expenses` · `list expenses` · `show expenses` · `recent expenses` |
 | **income**<br>`income` | Recent money in from the financial ledger. | — | No. Answers at once. | `income` · `ls income` · `list income` · `show income` · `recent income` |
@@ -86,6 +88,7 @@ same thing; the first is the canonical form.
 | **abort**<br>`abort` | Aborts the landing run and returns to orbit, losing the probe. | `ABORT_LANDING` | Yes. Asks "Proceed?". | `abort` · `abort landing` · `abandon run` |
 | **give up a minigame**<br>`abort` | Gives up any other minigame run and holds the loss for acknowledgement. | `MINIGAME_ABORT` | Yes. Asks "Proceed?". | `give up` |
 | **scan**<br>`scan` | Scans the system, or speeds up the scan of the body you are orbiting. | `SCAN_CURRENT_SYSTEM` | No. Runs at once. | `scan` · `scan the system` · `scan this system` |
+| **scan frontier**<br>`scan_frontier` | Scans an unscanned frontier system on your chart (a named one, or the only one), revealing its adjacent systems. "scan" alone scans where you are. | `CHART_FRONTIER_EDGE` | No. Runs at once. | `scan frontier` · `scan frontier Tesla` |
 | **orbit a body**<br>`orbit` | Flies to orbit a planet or moon of this system. | `SELECT_BODY` | No. Runs at once. | `orbit Earth` · `fly to orbit Earth` |
 | **orbit a located body**<br>`orbit` | A body named with its system ("in Hawking") resolves inside that system; from elsewhere the flight planner explains where it is. | — | No. Runs at once. | `orbit Hawking c-1 in Hawking` |
 | **wait**<br>`wait` | Lets the running timer finish, or recharges to full when nothing is running. | `TICK` | No. Runs at once. | `wait` · `wait for energy` · `wait for recharge` · `recharge` · `advance time` · `fast forward` · `accelerate` |
@@ -105,6 +108,7 @@ same thing; the first is the canonical form.
 | **land**<br>`land` | Starts the probe lander for the body you orbit. | `APPROACH_LANDING` | Yes. Asks "Proceed?". | `land` · `descend` |
 | **take off**<br>`takeoff` | Returns to orbit. | `TAKE_OFF` | Yes. Asks "Proceed?". | `takeoff` · `take off` · `lift off` |
 | **back to the system**<br>`back` | Leaves orbit and returns to the system screen. | `BACK_TO_SYSTEM` | Yes. Asks "Proceed?". | `back to system` · `return to system` · `leave orbit` · `exit orbit` · `back` |
+| **leave**<br>`leave` | Steps one level back: take off when landed, back to the system hub from orbit, undock at a spaceport. With nowhere to step back to, it says so and offers what fits here. | `TAKE_OFF` | Yes. Asks "Proceed?". | `leave` · `leave here` |
 | **mine an element**<br>`mine` | Starts mining it at once. With no element, StarBot asks which one. | `SELECT_MINING_ELEMENT` | No. Runs at once. | `mine iron` · `mine Fe` · `mining iron` · `start mining iron` · `extract iron` |
 
 ## Port and trading

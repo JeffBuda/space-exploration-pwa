@@ -8,6 +8,8 @@ const SCENE: AdviceScene = {
   bodyScanned: true,
   miningSymbol: null,
   systemScanned: true,
+  frontierName: null,
+  scanAffordable: true,
   extractionSeconds: null,
   names: { node: (id) => `System ${id}`, body: (id) => `Body ${id}` },
 };
@@ -52,6 +54,43 @@ describe('advice while orbiting an unscanned body', () => {
     expect(explicit(arriving)).toMatchObject({ suggestedUtterance: 'wait 62 seconds' });
     const energy: Objective = { kind: 'WAIT_FOR_ENERGY', needed: 4, seconds: 1 };
     expect(explicit(energy)).toMatchObject({ suggestedUtterance: 'wait 1 second' });
+  });
+});
+
+describe('advice beside a frontier', () => {
+  const travel: Objective = {
+    kind: 'TRAVEL_TO',
+    nodeId: 't',
+    reason: 'FRONTIER',
+    newSymbols: [],
+    energyCost: 4,
+  };
+
+  it('suggests scanning the frontier instead of travelling to it', () => {
+    expect(explicit(travel, { frontierName: 'Tesla' })).toMatchObject({
+      suggestedUtterance: 'scan frontier Tesla',
+    });
+    expect(explicit({ kind: 'EXPLORE_FREELY' }, { frontierName: 'Tesla' })).toMatchObject({
+      suggestedUtterance: 'scan frontier Tesla',
+    });
+  });
+
+  it('suggests scanning this system while standing on an unscanned frontier', () => {
+    const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe'] };
+    expect(explicit(mine, { systemScanned: false })).toMatchObject({
+      suggestedUtterance: 'scan',
+    });
+  });
+
+  it('does not suggest a scan it cannot pay for, off the scannable screens, or over a delivery', () => {
+    expect(explicit(travel, { frontierName: 'Tesla', scanAffordable: false })).toMatchObject({
+      suggestedUtterance: 'select System t',
+    });
+    expect(
+      explicit(travel, { frontierName: 'Tesla', gamePhase: 'ORBITING_BODY', bodyScanned: true })
+    ).toMatchObject({ suggestedUtterance: 'back' });
+    const deliver: Objective = { kind: 'COMPLETE_CONTRACT', contractId: 'c' };
+    expect(explicit(deliver, { frontierName: 'Tesla' })?.suggestedUtterance).toBeUndefined();
   });
 });
 

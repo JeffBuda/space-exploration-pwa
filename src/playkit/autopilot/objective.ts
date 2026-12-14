@@ -34,6 +34,9 @@ export type Objective =
 
 const EXPLORE_FREELY: Objective = { kind: 'EXPLORE_FREELY' };
 
+/** Energy a system/frontier scan costs, re-exported so StarBot need not import the engine. */
+export const SCAN_SYSTEM_ENERGY_COST = DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST;
+
 function selectedBody(state: GameState): CelestialBody | undefined {
   return (state.universeBodies[state.currentLocationId] ?? []).find(
     (b) => b.id === state.selectedBodyId
