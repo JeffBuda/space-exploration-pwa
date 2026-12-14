@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Map, Navigation, ScanSearch, Store } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Map, Navigation, Radar, ScanSearch, Store } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack, DockFullWidth } from '@/components/elements/ActionDockGrid';
 import { BodyInfoCard } from '@/components/screens/BodyInfoCard';
@@ -7,6 +7,7 @@ import type { CelestialBody } from '@/lib/game';
 import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
 import type { ProbeLaunchView } from '@/lib/probeView';
 import { formatEnergyNeeded } from '@/lib/hudFormat';
+import { GAME_CONSTANTS } from '@/engine/constants';
 
 export interface StarSystemActionDockProps {
   /** Whether the current system hosts a Spaceport. */
@@ -19,6 +20,12 @@ export interface StarSystemActionDockProps {
   selectedBodyParentName?: string;
   /** Fired when the player taps Scan <body> (Go to <body> once scanned). */
   onGoToBody?: (body: CelestialBody) => void;
+  /** True while the current system is unscanned: its outgoing lanes stay hidden until scanned. */
+  needsScan?: boolean;
+  /** Fired when the player taps Scan System on the hub (same CTA as the Nav tab's). */
+  onScanSystem?: () => void;
+  /** Ship energy, to disable Scan System when the scan cost is unaffordable. */
+  currentEnergy?: number;
   /** Fired when the player taps Back to Spaceport. */
   onOpenSpaceport?: () => void;
   /** Fired when the player taps Continue Route. */
@@ -65,6 +72,29 @@ function StarChartButton({ primary, onClick }: { primary: boolean; onClick: () =
       onClick={onClick}
     >
       <Map className="mr-2 h-4 w-4" /> Open Star Chart
+    </ActionButton>
+  );
+}
+
+/** Scan System: reveals this system's outgoing lanes (mirrors the Nav tab CTA and its cost). */
+function ScanSystemButton({
+  primary,
+  onScan,
+  currentEnergy,
+}: {
+  primary: boolean;
+  onScan: () => void;
+  currentEnergy?: number;
+}) {
+  const cost = GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST;
+  return (
+    <ActionButton
+      variant={primary ? 'default' : 'secondary'}
+      className={DOCK_BUTTON_CLASS}
+      disabled={currentEnergy !== undefined && currentEnergy < cost}
+      onClick={onScan}
+    >
+      <Radar className="mr-2 h-4 w-4" /> {`Scan System (${cost} EN)`}
     </ActionButton>
   );
 }
@@ -117,19 +147,36 @@ function routeButton(props: StarSystemActionDockProps, primary: boolean) {
   );
 }
 
-/** Picks the one primary CTA (Go > Continue Route > Star Chart) and leaves the rest secondary. */
+function scanButton(props: StarSystemActionDockProps, primary: boolean) {
+  if (!props.needsScan || !props.onScanSystem) return null;
+  return (
+    <ScanSystemButton
+      key="scan"
+      primary={primary}
+      onScan={props.onScanSystem}
+      currentEnergy={props.currentEnergy}
+    />
+  );
+}
+
+/**
+ * Picks the one primary CTA (Go > Scan System > Continue Route > Star Chart) and
+ * leaves the rest secondary. Scan System outranks route/chart: at an unscanned
+ * system revealing the lanes out of it is the forward step.
+ */
 function pickDockButtons(props: StarSystemActionDockProps): DockButtons {
   const { selectedBody, onGoToBody, onOpenStarChart } = props;
   const go =
     selectedBody && onGoToBody ? (
       <GoToBodyButton key="go" body={selectedBody} onGo={onGoToBody} />
     ) : null;
-  const route = routeButton(props, !go);
+  const scan = scanButton(props, !go);
+  const route = routeButton(props, !go && !scan);
   const chart = onOpenStarChart ? (
-    <StarChartButton key="chart" primary={!route && !go} onClick={onOpenStarChart} />
+    <StarChartButton key="chart" primary={!route && !go && !scan} onClick={onOpenStarChart} />
   ) : null;
-  const primary = go ?? route ?? chart;
-  return { secondary: [route, chart].filter((b) => b && b !== primary), primary };
+  const primary = go ?? scan ?? route ?? chart;
+  return { secondary: [scan, route, chart].filter((b) => b && b !== primary), primary };
 }
 
 /**
@@ -137,6 +184,7 @@ function pickDockButtons(props: StarSystemActionDockProps): DockButtons {
  * player is never stuck here. Exactly one primary CTA, always last (bottom-right), in
  * this order of priority:
  *  - Scan <body> (when a planet or moon is selected; its info card sits above)
+ *  - Scan System (while the system is unscanned, mirroring the Nav tab CTA)
  *  - Continue Route (when a route is plotted), else Open Star Chart (plan one)
  * The rest are secondary; Back to Spaceport (bottom-left) only appears at systems that have one.
  */

@@ -137,6 +137,38 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
   });
 
+  it('at an unscanned system the hub dock offers Scan System as primary and dispatches the scan', async () => {
+    const neighbor = need(
+      BASE.universeEdges.find((e) => e.sourceId === 'sol' && e.targetId !== 'sol'),
+      'lane out of Sol'
+    );
+    renderPhase('STAR_SYSTEM_HUB', {
+      currentLocationId: neighbor.targetId,
+      scannedSystemIds: ['sol'],
+      revealedNodeIds: ['sol', neighbor.targetId],
+    });
+    const scan = dockButton('Scan System (5 EN)');
+    expect(scan.className).toContain('bg-primary');
+    await userEvent.click(scan);
+    expect(dispatch).toHaveBeenCalledWith({ type: 'SCAN_CURRENT_SYSTEM' });
+  });
+
+  it('at an unscanned system the Nav tab in the bottom drawer offers Scan System and dispatches the scan', async () => {
+    const neighbor = need(
+      BASE.universeEdges.find((e) => e.sourceId === 'sol' && e.targetId !== 'sol'),
+      'lane out of Sol'
+    );
+    renderPhase('STAR_SYSTEM_HUB', {
+      currentLocationId: neighbor.targetId,
+      scannedSystemIds: ['sol'],
+      revealedNodeIds: ['sol', neighbor.targetId],
+    });
+    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    const drawer = within(screen.getByTestId('bottom-drawer'));
+    await userEvent.click(drawer.getByRole('button', { name: 'Scan System (5 EN)' }));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'SCAN_CURRENT_SYSTEM' });
+  });
+
   it('Back to Spaceport is the secondary CTA to the left of the primary Open Star Chart', () => {
     renderPhase('STAR_SYSTEM_HUB');
     const labels = within(dock())
