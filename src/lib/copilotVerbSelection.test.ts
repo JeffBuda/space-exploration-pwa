@@ -71,6 +71,16 @@ describe('scanVerbs', () => {
     expect(scanVerbs(['landd']).hits).toHaveLength(1);
   });
 
+  it.each([
+    [['taek', 'off'], 'takeoff', 'taek off', 'take off'],
+    [['claer', 'route'], 'clear_route', 'claer route', 'clear route'],
+    [['tkae', 'me', 'to', 'tesla'], 'select', 'tkae me to', 'take me to'],
+  ])('reads a typo inside a multi-word verb: "%s"', (tokens, kind, typedVerb, correctedVerb) => {
+    const scan = scanVerbs(tokens);
+    expect(scan.ambiguity).toBeNull();
+    expect(scan.hits[0]).toMatchObject({ kind, via: 'typo', typedVerb, correctedVerb });
+  });
+
   it('keeps verbHits as the hits of the same scan', () => {
     expect(verbHits(['landd'])).toEqual(scanVerbs(['landd']).hits);
     expect(verbHits(['undok'])).toEqual([]);
