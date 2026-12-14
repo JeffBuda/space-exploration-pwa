@@ -128,6 +128,20 @@ describe('useKeyboardTracker', () => {
     expect(keyboardLines().at(-1)).toContain('open=true baseline=844 vvh=520');
   });
 
+  it('logs the trigger, before/after flag and the true->false flip on dismissal', () => {
+    const viewport = installVisualViewport(520);
+    focusTextInput();
+    renderHook(useKeyboardTracker);
+    resizeViewport(viewport, 844);
+    const last = keyboardLines().at(-1) ?? '';
+    expect(last).toContain('trigger=vv.resize');
+    expect(last).toContain('beforeOpen=true');
+    expect(last).toContain('flip=true->false');
+    expect(last).toContain('afterOpen=false');
+    expect(last).toContain('dataKb=closed');
+    expect(last).toContain('focus=INPUT:text');
+  });
+
   it('removes the flag and stops listening on unmount', () => {
     const viewport = installVisualViewport(520);
     focusTextInput();

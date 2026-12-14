@@ -156,6 +156,39 @@ describe('createViewportTrace', () => {
     expect(count('mark')).toBe(2);
   });
 
+  it('tags lines with their canonical trigger and before/after phase', () => {
+    const t = start();
+    t.event('vv.resize');
+    const resizeLine = getDebugLog().find((e) => e.label === 'vv.resize');
+    expect(resizeLine?.text).toContain('trigger=vv.resize before');
+    vi.advanceTimersByTime(400);
+    const settleLine = getDebugLog().find((e) => e.label === '+350ms');
+    expect(settleLine?.text).toContain('trigger=settle-350ms after');
+    const frameLine = getDebugLog().find((e) => e.label === '+frame');
+    expect(frameLine?.text).toContain('trigger=frame after');
+    expect(getDebugLog().find((e) => e.label === 'start')?.text).toContain('trigger=mount before');
+  });
+
+  it('surfaces keyboard-flag flips and top-chrome mounts as mutation triggers', async () => {
+    start();
+    document.documentElement.setAttribute('data-keyboard-open', 'true');
+    await Promise.resolve();
+    expect(labels()).toContain('mutation-keyboard-flag');
+    document.documentElement.removeAttribute('data-keyboard-open');
+    await Promise.resolve();
+    expect(count('mutation-keyboard-flag')).toBe(2);
+    expect(
+      getDebugLog()
+        .filter((e) => e.label === 'mutation-keyboard-flag')
+        .at(-1)?.text
+    ).toContain('dataKb=closed');
+    const hud = document.createElement('div');
+    hud.setAttribute('data-testid', 'top-hud-bar');
+    document.body.append(hud);
+    await Promise.resolve();
+    expect(labels()).toContain('chrome-mutation');
+  });
+
   it('removes its probes and stops sampling on stop', () => {
     const t = start();
     expect(document.querySelectorAll('[data-viewport-probe]')).toHaveLength(5);

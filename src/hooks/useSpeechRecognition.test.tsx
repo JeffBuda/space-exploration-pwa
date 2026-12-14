@@ -349,4 +349,51 @@ describe('useSpeechRecognition observability and stuck-session recovery', () => 
     act(() => result.current.stopListening());
     expect(voiceLogText()).toMatch(/stop requested but no active voice session/);
   });
+
+  it('traces per-instance ids, the audio/speech lifecycle, confidence and error messages', () => {
+    const { result } = renderHook(() => useSpeechRecognition());
+    act(() => result.current.startListening());
+    const first = active();
+    act(() => {
+      first.emitAudioStart();
+      first.emitSpeechStart();
+      first.emitInterim('select kep', 0.42);
+      first.emitSpeechEnd();
+      first.emitAudioEnd();
+      first.emitNoMatch();
+    });
+    act(() => first.emitErrorOnly('network', 'connection lost'));
+    act(() => first.onend?.());
+    act(() => result.current.startListening());
+    const log = voiceLogText();
+    expect(log).toMatch(
+      /s1 start requested ctor=SpeechRecognition .*inst=inst1 new-instance reused=false/
+    );
+    expect(log).toMatch(/s1 constructor inst=inst1 created=true reused=false/);
+    expect(log).toMatch(/s1 onaudiostart inst=inst1 t\+\d+ms phase=listening/);
+    expect(log).toMatch(/s1 onspeechstart inst=inst1/);
+    expect(log).toMatch(/s1 onspeechend inst=inst1/);
+    expect(log).toMatch(/s1 onaudioend inst=inst1/);
+    expect(log).toMatch(/s1 onnomatch inst=inst1/);
+    expect(log).toMatch(
+      /s1 onresult resultIndex=0 results=1 activeFinal=false confidence=0\.42 transcriptLen=10/
+    );
+    expect(log).toMatch(/s1 onerror code=network message="connection lost"/);
+    expect(log).toMatch(
+      /s1 onend .*durationMs=\d+ .*resultsCount=1 submitted=false finalPhase=idle/
+    );
+    expect(log).toMatch(/s2 start requested ctor=SpeechRecognition .*inst=inst2 new-instance/);
+  });
+
+  it('logs hook wrapper calls and unmount cleanup with the hook state snapshot', () => {
+    const { result, unmount } = renderHook(() => useSpeechRecognition());
+    act(() => result.current.toggleListening());
+    act(() => result.current.toggleListening());
+    unmount();
+    const log = voiceLogText();
+    expect(log).toMatch(/hook\d+ hook mounted support=SpeechRecognition/);
+    expect(log).toMatch(/toggleListening invoked/);
+    expect(log).toMatch(/isSupported=true isListening=(true|false) phase=(idle|listening)/);
+    expect(log).toMatch(/hook unmount\/effect-cleanup activeSession=/);
+  });
 });

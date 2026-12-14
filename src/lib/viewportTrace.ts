@@ -28,10 +28,22 @@ export interface ViewportTrace {
   stop: () => void;
 }
 
+/** Canonical trigger name for a trace label: the settle/frame/mount spellings the device logs use. */
+function triggerOf(label: string): string {
+  if (label === 'start') return 'mount';
+  if (label === '+frame') return 'frame';
+  if (label.startsWith('+')) return `settle-${label.slice(1)}`;
+  if (label === 'tick') return 'tick';
+  return label;
+}
+
 /**
  * Records the viewport state to the Debug log: one line per event (an event that changed
  * nothing is still evidence of what fires), samples after the last event of a burst, and a
  * tick each second while hot, so a value that stays wrong is logged rather than silent.
+ * Every line carries `trigger=<cause> before|after …` with the full snapshot, and a
+ * MutationObserver surfaces `data-keyboard-open` flips (incl. true→false) plus top-HUD /
+ * drawer / shell mount-unmount as their own trigger lines.
  * It only reads: it never changes layout, scroll or focus.
  */
 export function createViewportTrace(win: Window, doc: Document): ViewportTrace {
@@ -41,10 +53,12 @@ export function createViewportTrace(win: Window, doc: Document): ViewportTrace {
   let frame: number | null = null;
   let ticker: ReturnType<typeof setInterval> | null = null;
 
-  const sample = (label: string): void => {
+  const snapshot = (): string => formatViewportSnapshot(win, doc, mounted.probes);
+
+  const sample = (label: string, phase: 'before' | 'after' = 'after'): void => {
     appendDebugLog(
       label,
-      formatViewportSnapshot(win, doc, mounted.probes),
+      `trigger=${triggerOf(label)} ${phase} ${snapshot()}`,
       Date.now(),
       RENDER_CATEGORY
     );
@@ -85,9 +99,39 @@ export function createViewportTrace(win: Window, doc: Document): ViewportTrace {
 
   const observe = (label: string): void => {
     heat();
-    sample(label);
+    sample(label, 'before');
     queueSettle();
   };
+
+  // `data-keyboard-open` flips (incl. true→false) and shell-chrome mount/unmount, as
+  // first-class trigger lines: a stuck container shows up here even if no viewport
+  // event fires alongside it. Chrome detection matches the probe testids only.
+  const CHROME_IDS = ['top-hud-bar', 'bottom-drawer', 'app-shell', 'chat-composer'] as const;
+  const touchesChrome = (node: Node): boolean =>
+    node instanceof Element &&
+    (CHROME_IDS.some((id) => node.getAttribute('data-testid') === id) ||
+      CHROME_IDS.some((id) => node.querySelector(`[data-testid="${id}"]`) !== null));
+  const mutationObserver =
+    typeof MutationObserver === 'undefined'
+      ? null
+      : new MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type === 'attributes') {
+              observe('mutation-keyboard-flag');
+              return;
+            }
+            const nodes = [...record.addedNodes, ...record.removedNodes];
+            if (nodes.some(touchesChrome)) {
+              observe('chrome-mutation');
+              return;
+            }
+          }
+        });
+  mutationObserver?.observe(doc.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-keyboard-open'],
+  });
+  mutationObserver?.observe(doc.body, { childList: true, subtree: true });
 
   appendDebugLog('session', formatSessionHeader(win, doc), Date.now(), RENDER_CATEGORY);
   observe('start');
@@ -99,6 +143,7 @@ export function createViewportTrace(win: Window, doc: Document): ViewportTrace {
     },
     mark: observe,
     stop: () => {
+      mutationObserver?.disconnect();
       cancelSettle();
       stopTicker();
       mounted.remove();

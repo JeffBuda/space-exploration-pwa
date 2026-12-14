@@ -110,18 +110,38 @@ describe('formatViewportSnapshot', () => {
     expect(line).toContain('gap -');
   });
 
+  it('reports shell/HUD/drawer/composer boxes, app height and literal shell gaps', () => {
+    stubBoxes(800);
+    document.body.innerHTML =
+      '<div id="root"><main data-testid="app-shell"><div data-testid="top-hud-bar"></div>' +
+      '<div data-testid="bottom-drawer"></div><div data-testid="chat-composer"></div></main></div>';
+    document.documentElement.style.setProperty('--app-height', '844px');
+    const line = formatViewportSnapshot(window, document, null);
+    expect(line).toContain('shell 0..800h=800');
+    expect(line).toContain('hud 0..844h=844');
+    expect(line).toContain('drawer 0..844h=844');
+    expect(line).toContain('composer 0..844h=844');
+    expect(line).toContain('padB shell=');
+    expect(line).toContain('appH=844px');
+    expect(line).toContain('fullH=');
+    expect(line).toContain('shellGap vv=44 inner=44');
+    expect(line).toContain('dataKb=closed');
+  });
+
   it('reads the keyboard flag, the focused field type and the safe-area padding', () => {
     stubBoxes(844);
     document.documentElement.setAttribute('data-keyboard-open', 'true');
     const input = document.createElement('input');
     input.type = 'text';
+    input.id = 'chat-input';
     document.body.append(input);
     input.focus();
     const { probes } = mountViewportProbes(document);
     probes.safeArea.style.paddingTop = '59px';
     probes.safeArea.style.paddingBottom = '34px';
     const line = formatViewportSnapshot(window, document, probes);
-    expect(line).toContain('focus=INPUT:text kb=1');
+    expect(line).toContain('focus=INPUT:text#chat-input kb=1');
+    expect(line).toContain('dataKb=open');
     expect(line).toContain('safe t=59 b=34');
   });
 });

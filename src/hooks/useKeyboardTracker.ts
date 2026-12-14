@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { appendDebugLog } from '@/lib/debugLog';
+import { describeActiveElement } from '@/lib/viewportSnapshot';
 import {
   isEditableFocused,
   nextBaselineHeight,
@@ -30,7 +31,19 @@ export function useKeyboardTracker(): void {
     let loggedState = '';
     let settleTimer: ReturnType<typeof setTimeout> | null = null;
 
+    const triggerOf = (reason: string): string => {
+      if (reason === 'mount') return 'mount';
+      if (reason === 'window resize') return 'window.resize';
+      if (reason === 'orientationchange') return 'orientationchange';
+      if (reason === 'orientationchange frame') return 'frame';
+      if (reason === 'focusout settle') return 'settle-350ms';
+      if (reason === 'focusin') return 'focusin';
+      return reason;
+    };
+
     const apply = (reason: string): void => {
+      const beforeOpen = root.hasAttribute(KEYBOARD_OPEN_DATA_ATTR);
+      const beforeBaseline = baselineHeight;
       const visualHeight = viewport?.height ?? null;
       const editableFocused = isEditableFocused(document.activeElement);
       baselineHeight = nextBaselineHeight({
@@ -49,9 +62,12 @@ export function useKeyboardTracker(): void {
       if (state === loggedState) return;
       loggedState = state;
       const seen = `vvh=${String(visualHeight)} inner=${String(window.innerHeight)}`;
+      const flip =
+        beforeOpen !== keyboardOpen ? ` flip=${String(beforeOpen)}->${String(keyboardOpen)}` : '';
+      const focus = describeActiveElement(document.activeElement);
       appendDebugLog(
         'keyboard',
-        `${state} ${seen} focused=${String(editableFocused)} via ${reason}`,
+        `${state} ${seen} focused=${String(editableFocused)} via ${reason} trigger=${triggerOf(reason)} beforeOpen=${String(beforeOpen)} beforeBaseline=${String(beforeBaseline)}${flip} afterOpen=${String(keyboardOpen)} dataKb=${keyboardOpen ? 'open' : 'closed'} focus=${focus} vvW=${String(viewport?.width ?? '-')} vvOffsetTop=${String(viewport?.offsetTop ?? '-')} scrollY=${String(window.scrollY)}`,
         Date.now(),
         'render'
       );
@@ -82,8 +98,11 @@ export function useKeyboardTracker(): void {
     const handleFocusIn = (): void => {
       apply('focusin');
     };
-    const handleViewportChange = (): void => {
-      apply('visualViewport');
+    const handleViewportResize = (): void => {
+      apply('vv.resize');
+    };
+    const handleViewportScroll = (): void => {
+      apply('vv.scroll');
     };
 
     // Timer only, deliberately: applying immediately on every focusout would let
@@ -101,15 +120,15 @@ export function useKeyboardTracker(): void {
     window.addEventListener('orientationchange', handleOrientationChange);
     document.addEventListener('focusin', handleFocusIn);
     document.addEventListener('focusout', scheduleSettle);
-    viewport?.addEventListener('resize', handleViewportChange);
-    viewport?.addEventListener('scroll', handleViewportChange);
+    viewport?.addEventListener('resize', handleViewportResize);
+    viewport?.addEventListener('scroll', handleViewportScroll);
     return (): void => {
       window.removeEventListener('resize', handleWindowResize);
       window.removeEventListener('orientationchange', handleOrientationChange);
       document.removeEventListener('focusin', handleFocusIn);
       document.removeEventListener('focusout', scheduleSettle);
-      viewport?.removeEventListener('resize', handleViewportChange);
-      viewport?.removeEventListener('scroll', handleViewportChange);
+      viewport?.removeEventListener('resize', handleViewportResize);
+      viewport?.removeEventListener('scroll', handleViewportScroll);
       if (settleTimer !== null) clearTimeout(settleTimer);
       root.removeAttribute(KEYBOARD_OPEN_DATA_ATTR);
     };

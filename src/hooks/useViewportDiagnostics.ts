@@ -16,7 +16,11 @@ interface Binding {
 }
 
 function tagOf(target: EventTarget | null): string {
-  return target instanceof Element ? target.tagName : 'window';
+  if (!(target instanceof Element)) return 'window';
+  const type = target instanceof HTMLInputElement ? `:${target.type}` : '';
+  const id = target.id ? `#${target.id}` : '';
+  const role = target.getAttribute('role');
+  return `${target.tagName}${type}${id}${role ? `[${role}]` : ''}`;
 }
 
 function buildBindings(trace: ViewportTrace): Binding[] {

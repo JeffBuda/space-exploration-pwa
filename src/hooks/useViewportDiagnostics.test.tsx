@@ -67,11 +67,11 @@ describe('useViewportDiagnostics', () => {
     act(() => {
       input.focus();
     });
-    expect(labels()).toContain('focusin INPUT');
+    expect(labels().some((label) => label.startsWith('focusin INPUT'))).toBe(true);
     act(() => {
       input.blur();
     });
-    expect(labels()).toContain('focusout INPUT');
+    expect(labels().some((label) => label.startsWith('focusout INPUT'))).toBe(true);
   });
 
   it('logs window, orientation, page and visibility events', () => {

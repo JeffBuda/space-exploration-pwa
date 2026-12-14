@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { SelectField } from '@/components/elements/InputControls';
 import { StatusBadge } from '@/components/elements/StatusBadge';
@@ -26,6 +26,8 @@ export interface DebugLogPanelProps {
   /** Log a labelled snapshot now (e.g. right after dragging the app into place). */
   readonly onMark: () => void;
   readonly onClear: () => void;
+  /** Controls rendered immediately below the subtype select (the viewport experiments in the app). */
+  readonly belowFilters?: ReactNode;
 }
 
 function DebugRow({ entry }: { entry: DebugLogEntry }) {
@@ -75,7 +77,7 @@ function DebugFilterSelect({
  * only the lines matching the selected category), so a pasted report can carry
  * just the Voice API or just the Render trace. Clear empties the whole log.
  */
-export function DebugLogPanel({ entries, onMark, onClear }: DebugLogPanelProps) {
+export function DebugLogPanel({ entries, onMark, onClear, belowFilters }: DebugLogPanelProps) {
   const [filter, setFilter] = useState<DebugLogFilter>('all');
   const visible = filterDebugLog(entries, filter);
   const filterLabel =
@@ -83,6 +85,7 @@ export function DebugLogPanel({ entries, onMark, onClear }: DebugLogPanelProps) 
   return (
     <div className="space-y-2" data-testid="debug-log">
       <DebugFilterSelect filter={filter} onChange={setFilter} />
+      {belowFilters}
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge tone="neutral" compact>
           {`${String(visible.length)} lines`}
@@ -126,23 +129,25 @@ export function DebugLogPanel({ entries, onMark, onClear }: DebugLogPanelProps) 
   );
 }
 
-/** The Debug log wired to the live store and the viewport trace, with the gap experiments. */
+/**
+ * The Debug log wired to the live store and the viewport trace, with the gap experiments.
+ * Stack order under the Log tab's type select (which picks Debug first): this section's
+ * subtype select, then immediately below it the temporary viewport experiment buttons.
+ */
 export function DebugLogSection() {
   const entries = useDebugLog();
   const experiments = useViewportExperiments();
   return (
-    <div className="space-y-3">
-      <ExperimentButtons options={experiments.options} onRun={experiments.run} />
-      <DebugLogPanel
-        entries={entries}
-        onMark={() => {
-          markViewportTrace('mark');
-        }}
-        onClear={() => {
-          clearDebugLog();
-          markViewportTrace('cleared');
-        }}
-      />
-    </div>
+    <DebugLogPanel
+      entries={entries}
+      belowFilters={<ExperimentButtons options={experiments.options} onRun={experiments.run} />}
+      onMark={() => {
+        markViewportTrace('mark');
+      }}
+      onClear={() => {
+        clearDebugLog();
+        markViewportTrace('cleared');
+      }}
+    />
   );
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Copy, Keyboard, Mic } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { appendVoiceDebugLog, quoteVoiceTranscript } from '@/lib/voiceDebugLog';
 import type { SpeechRecognitionControl } from '@/hooks/useSpeechRecognition';
 
 /**
@@ -26,6 +27,12 @@ export function VoiceBar({
 }) {
   const { isListening, isStarting, isStopping, toggleListening } = speech;
   const active = isListening || isStopping;
+  // Every mic tap (pointerdown fires before click) with the hook state it landed in.
+  const logMicTap = (eventName: string): void => {
+    appendVoiceDebugLog(
+      `ui mic-tap ${eventName} isSupported=${String(speech.isSupported)} isListening=${String(speech.isListening)} phase=${speech.speechState} interimLen=${String(speech.interimTranscript.length)} interim=${quoteVoiceTranscript(speech.interimTranscript)} errorCode=${speech.errorCode ?? 'null'} action=toggleListening guard=${speech.isSupported ? 'none' : 'unsupported'}`
+    );
+  };
   const label = isStopping
     ? 'Stopping… Tap to Force Stop'
     : isStarting
@@ -42,7 +49,11 @@ export function VoiceBar({
           className="min-h-[48px] flex-1 xl:min-h-[44px]"
           aria-label={active ? 'Stop listening' : 'Tap to speak to StarBot'}
           aria-pressed={active}
-          onClick={toggleListening}
+          onPointerDown={() => logMicTap('pointerdown')}
+          onClick={() => {
+            logMicTap('click');
+            toggleListening();
+          }}
         >
           <Mic
             className={`mr-2 h-5 w-5 xl:h-4 xl:w-4 ${active ? 'animate-pulse' : ''}`}

@@ -48,18 +48,26 @@ export function mountViewportProbes(doc: Document): { probes: ViewportProbes; re
 interface Box {
   readonly top: number;
   readonly bottom: number;
+  readonly height: number;
 }
 
 function boxOf(element: Element | null): Box | null {
   if (!element) return null;
-  const { top, bottom } = element.getBoundingClientRect();
-  return { top, bottom };
+  const { top, bottom, height } = element.getBoundingClientRect();
+  return { top, bottom, height };
+}
+
+/** `TAG:type#id[role]` for the focused element (id/role only when present), so a trace names the field. */
+export function describeActiveElement(element: Element | null): string {
+  if (!element) return 'none';
+  const type = element instanceof HTMLInputElement ? `:${element.type}` : '';
+  const id = element.id ? `#${element.id}` : '';
+  const role = element.getAttribute('role');
+  return `${element.tagName}${type}${id}${role ? `[${role}]` : ''}`;
 }
 
 function describeFocus(element: Element | null): string {
-  if (!element) return 'none';
-  const type = element instanceof HTMLInputElement ? `:${element.type}` : '';
-  return `${element.tagName}${type}`;
+  return describeActiveElement(element);
 }
 
 /** Plain numbers (two decimals at most) keep a log line short enough to paste. */
@@ -69,7 +77,7 @@ function num(value: number | null | undefined): string {
 }
 
 function span(box: Box | null): string {
-  return box ? `${num(box.top)}..${num(box.bottom)}` : '-';
+  return box ? `${num(box.top)}..${num(box.bottom)}h=${num(box.height)}` : '-';
 }
 
 function readVisual(viewport: VisualViewport | null): string {
@@ -119,6 +127,13 @@ function formatGaps(gaps: BottomGaps | null): string {
   return `gap visual=${num(gaps.visual)} inner=${num(gaps.inner)} screen=${num(gaps.screen)}`;
 }
 
+/** Literal bottom-edge gaps: `visualViewport.height - shell.bottom` and `innerHeight - shell.bottom`. */
+function formatShellGap(win: Window, shellBottom: number | null): string {
+  if (shellBottom === null) return 'shellGap -';
+  const vv = win.visualViewport ? num(win.visualViewport.height - shellBottom) : '-';
+  return `shellGap vv=${vv} inner=${num(win.innerHeight - shellBottom)}`;
+}
+
 /**
  * Whether the shell leaves more than a pixel of dead space below it. The visual viewport and
  * `innerHeight` both shrink with the bug, so only the screen measure sees it; it is trusted
@@ -140,16 +155,40 @@ function readScroll(win: Window, doc: Document): string {
 function readLayout(win: Window, doc: Document): string {
   const root = doc.documentElement;
   const client = `${num(root.clientWidth)}x${num(root.clientHeight)}`;
-  return `inner ${num(win.innerWidth)}x${num(win.innerHeight)} outerH=${num(win.outerHeight)} client ${client}`;
+  const fullHeight = doc.scrollingElement?.scrollHeight ?? root.scrollHeight;
+  const appHeight = getComputedStyle(root).getPropertyValue('--app-height').trim();
+  return `inner ${num(win.innerWidth)}x${num(win.innerHeight)} outerH=${num(win.outerHeight)} client ${client} fullH=${num(fullHeight)} appH=${appHeight === '' ? '-' : appHeight} scrollY=${num(win.scrollY)}`;
 }
 
+function byTestId(doc: Document, id: string): Element | null {
+  return doc.querySelector(`[data-testid="${id}"]`);
+}
+
+function padBottomOf(element: Element | null): string {
+  if (!element) return '-';
+  return num(parseFloat(getComputedStyle(element).paddingBottom));
+}
+
+/**
+ * Every layout container that can lag a viewport change: page boxes, the app shell
+ * (`main`), the top HUD chrome, the bottom drawer and the chat composer. A `-` box is
+ * an unmounted container (e.g. HUD hidden while the keyboard is up) — its absence in a
+ * trace line is the mount/unmount evidence.
+ */
 function readBoxes(doc: Document): { text: string; mainBottom: number | null } {
-  const main = boxOf(doc.querySelector('main'));
+  const shell = byTestId(doc, 'app-shell') ?? doc.querySelector('main');
+  const main = boxOf(shell);
+  const drawer = byTestId(doc, 'bottom-drawer');
   const boxes = [
     `html ${span(boxOf(doc.documentElement))}`,
     `body ${span(boxOf(doc.body))}`,
     `root ${span(boxOf(doc.getElementById('root')))}`,
     `main ${span(main)}`,
+    `shell ${span(main)}`,
+    `hud ${span(boxOf(byTestId(doc, 'top-hud-bar')))}`,
+    `drawer ${span(boxOf(drawer))}`,
+    `composer ${span(boxOf(byTestId(doc, 'chat-composer')))}`,
+    `padB shell=${padBottomOf(shell)} drawer=${padBottomOf(drawer)}`,
   ];
   return { text: boxes.join(' '), mainBottom: main?.bottom ?? null };
 }
@@ -179,8 +218,9 @@ export function formatViewportSnapshot(
     readDevice(win),
     readUnits(probes),
     readSafeArea(probes),
-    `focus=${describeFocus(doc.activeElement)} kb=${keyboard ? '1' : '0'}`,
+    `focus=${describeFocus(doc.activeElement)} kb=${keyboard ? '1' : '0'} dataKb=${keyboard ? 'open' : 'closed'}`,
     formatGaps(boxes.mainBottom === null ? null : measureBottomGaps(win, boxes.mainBottom)),
+    formatShellGap(win, boxes.mainBottom),
   ].join(' | ');
 }
 
