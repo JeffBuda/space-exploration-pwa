@@ -66,11 +66,7 @@ function RouteSynopsisLine({
         tabIndex={onInfo ? 0 : undefined}
         aria-haspopup={onInfo ? 'dialog' : undefined}
         aria-label={onInfo ? `Plotted route: ${label}` : undefined}
-        // Tappable synopsis meets the 44x44 touch floor; the text still truncates.
-        className={cn(
-          'text-label text-muted-foreground',
-          onInfo ? 'inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center' : 'truncate'
-        )}
+        className="cursor-pointer truncate text-label text-muted-foreground"
         onClick={() => onInfo?.('routeSynopsis')}
         onKeyDown={(event) => {
           if (onInfo && (event.key === 'Enter' || event.key === ' ')) {
@@ -79,7 +75,7 @@ function RouteSynopsisLine({
           }
         }}
       >
-        <span className={onInfo ? 'min-w-0 truncate' : undefined}>{label}</span>
+        {label}
       </span>
     </Tooltip>
   );
@@ -99,7 +95,7 @@ function HudTitleRow({ title, stats, location, menu, onInfo }: HudTitleRowProps)
   // The synopsis already starts at the current system, so it replaces the bare system name.
   const headline = synopsis && !stats.bodyName ? undefined : location;
   return (
-    <div className="flex min-h-11 w-full items-center justify-between gap-2 xl:contents">
+    <div className="flex h-7 w-full items-center justify-between gap-2 xl:contents">
       <h1
         data-ux-critical
         data-ux-truncated
@@ -132,10 +128,10 @@ interface HudWalletRowProps {
   onInfo?: HudInfoHandler;
 }
 
-/** Row 2 (one line of at least 44px for the tappable pills, never wraps): Credits, Energy with refill time, then counters. */
+/** Row 2 (one fixed-height line, never wraps): Credits, Energy with refill time, then counters. */
 function HudWalletRow({ credits, energy, stats, onInfo }: HudWalletRowProps) {
   return (
-    <div className="flex min-h-11 w-full items-center justify-between gap-2 xl:contents">
+    <div className="flex h-7 w-full items-center justify-between gap-2 xl:contents">
       <div className="flex shrink-0 items-center gap-1 xl:order-2">
         <CreditsChip credits={credits} onInfo={onInfo} />
         <EnergyChip
@@ -184,8 +180,8 @@ export function TopHudBar({
         data-testid="top-hud-bar"
         className={cn(
           'w-full shrink-0 border-b border-border bg-background px-4 pt-[calc(max(var(--sat),0.75rem)+0.75rem)] pb-3 shadow-xs',
-          // Desktop: one 44px strip. There is no notch, so the safe-area top padding is dropped.
-          'xl:flex xl:h-11 xl:items-center xl:px-3 xl:py-0',
+          // Desktop: one ~40px strip. There is no notch, so the safe-area top padding is dropped.
+          'xl:flex xl:h-10 xl:items-center xl:px-3 xl:py-0',
           className
         )}
       >

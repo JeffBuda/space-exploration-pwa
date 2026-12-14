@@ -311,7 +311,7 @@ describe('TopHudBar', () => {
     }
   });
 
-  it('gives every tappable pill and the route synopsis a 44px touch target', () => {
+  it('keeps every tappable pill at the compact HUD size, not a 44px touch target', () => {
     render(
       <TopHudBar
         systemName="Hub"
@@ -336,9 +336,19 @@ describe('TopHudBar', () => {
       bar.getByLabelText('2 active contracts'),
       bar.getByTestId('hud-route-synopsis'),
     ]) {
-      expect(pill.className).toContain('min-h-[44px]');
-      expect(pill.className).toContain('min-w-[44px]');
+      expect(pill.className).not.toContain('min-h-[44px]');
+      expect(pill.className).not.toContain('min-w-[44px]');
     }
+    for (const pill of [
+      bar.getByTestId('hud-credits'),
+      bar.getByTestId('hud-energy'),
+      bar.getByLabelText('Route leg 2 of 4'),
+      bar.getByLabelText('12 of 118 elements discovered'),
+      bar.getByLabelText('2 active contracts'),
+    ]) {
+      expect(pill.className).toContain('h-6');
+    }
+    expect(bar.getByTestId('hud-route-synopsis').className).not.toContain('min-h-[44px]');
   });
 
   it('opens a pill popover from the keyboard', async () => {
