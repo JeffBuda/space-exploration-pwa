@@ -61,7 +61,12 @@ export function HudChip({
             onInfo(infoId);
           }
         }}
-        className={cn(STAT_CHIP_CLASS, interactive && 'cursor-pointer', className)}
+        // Tappable pills keep the compact visual but meet the 44x44 touch floor.
+        className={cn(
+          STAT_CHIP_CLASS,
+          interactive && 'min-h-[44px] min-w-[44px] cursor-pointer',
+          className
+        )}
       />
     </Tooltip>
   );

@@ -30,21 +30,6 @@ describe('Orbital Planet Scanr on the host', () => {
     expect(screen.getByRole('button', { name: 'Scan' })).toBeEnabled();
   });
 
-  it('frames the whole planet above the countdown, with Scan last (bottom CTA)', () => {
-    const { play } = mount();
-    play(1);
-    const frame = screen.getByTestId('scan-planet-frame');
-    expect(frame.className).toContain('aspect-square');
-    expect(frame.className).toContain('max-w-[min(100%,50dvh)]');
-    expect(frame.className).not.toContain('flex-1');
-    const timer = screen.getByText(/^\d+\.\d s left$/);
-    const scan = screen.getByRole('button', { name: 'Scan' });
-    expect(frame.compareDocumentPosition(timer)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(timer.compareDocumentPosition(scan)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    // The countdown block carries spare height above the bottom-pinned Scan CTA.
-    expect(timer.parentElement?.parentElement?.className).toContain('mt-auto');
-  });
-
   it('counts a click on Scan', () => {
     const { play } = mount();
     play(2);

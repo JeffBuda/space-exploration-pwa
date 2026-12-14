@@ -311,6 +311,36 @@ describe('TopHudBar', () => {
     }
   });
 
+  it('gives every tappable pill and the route synopsis a 44px touch target', () => {
+    render(
+      <TopHudBar
+        systemName="Hub"
+        credits={250}
+        energy={58}
+        stats={{
+          contractCount: 2,
+          maxEnergy: 100,
+          timeToFullSeconds: 0,
+          routeLeg: { current: 2, total: 4 },
+          routeSynopsis: { fromName: 'Sol', stops: 3, destinationName: 'Kepler' },
+          codex: { discovered: 12, total: 118 },
+        }}
+      />
+    );
+    const bar = within(screen.getByTestId('top-hud-bar'));
+    for (const pill of [
+      bar.getByTestId('hud-credits'),
+      bar.getByTestId('hud-energy'),
+      bar.getByLabelText('Route leg 2 of 4'),
+      bar.getByLabelText('12 of 118 elements discovered'),
+      bar.getByLabelText('2 active contracts'),
+      bar.getByTestId('hud-route-synopsis'),
+    ]) {
+      expect(pill.className).toContain('min-h-[44px]');
+      expect(pill.className).toContain('min-w-[44px]');
+    }
+  });
+
   it('opens a pill popover from the keyboard', async () => {
     render(<TopHudBar systemName="Hub" credits={5} energy={9} />);
     const credits = screen.getByTestId('hud-credits');
