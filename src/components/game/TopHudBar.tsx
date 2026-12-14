@@ -102,7 +102,8 @@ function HudTitleRow({ title, stats, location, menu, onInfo }: HudTitleRowProps)
     <div className="flex min-h-11 w-full items-center justify-between gap-2 xl:contents">
       <h1
         data-ux-critical
-        className="shrink-0 text-body font-semibold whitespace-nowrap text-foreground xl:order-1"
+        data-ux-truncated
+        className="min-w-0 truncate text-body font-semibold text-foreground xl:order-1"
       >
         {title}
       </h1>
@@ -113,7 +114,7 @@ function HudTitleRow({ title, stats, location, menu, onInfo }: HudTitleRowProps)
           <span
             data-ux-critical
             data-ux-truncated
-            className="truncate text-label text-muted-foreground"
+            className="min-w-8 truncate text-label text-muted-foreground"
           >
             {headline}
           </span>
