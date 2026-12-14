@@ -175,6 +175,21 @@ describe('useCopilotSession', () => {
     expect(result.current.messages.at(-1)?.text).toBe('Conversation copied to the clipboard.');
   });
 
+  it('a rapid double copy posts only one clipboard confirmation', async () => {
+    const { result } = talked();
+    const before = copyMock.mock.calls.length;
+    act(() => result.current.onCopyChatLog());
+    act(() => result.current.onCopyChatLog());
+    expect(copyMock.mock.calls.length).toBe(before + 1);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const successes = result.current.messages.filter(
+      (m) => m.text === 'Conversation copied to the clipboard.'
+    );
+    expect(successes).toHaveLength(1);
+  });
+
   it('copying in chat copies the opening greeting before anything else is said', async () => {
     const { result } = setup();
     act(() => result.current.onSend('Copy this chat.'));

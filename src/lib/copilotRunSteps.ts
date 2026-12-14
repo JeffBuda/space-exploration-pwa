@@ -4,14 +4,69 @@
  * engine actions and effect the host performs.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
-import { idle, mark, replyWith, reminder, say, type CopilotStep } from './copilotChatMessages';
+import {
+  append,
+  idle,
+  mark,
+  replyWith,
+  reminder,
+  say,
+  type CopilotStep,
+} from './copilotChatMessages';
 import { failureText } from './copilotFallbacks';
 import { planCopilotCommand } from './copilotPlanner';
-import { EMPTY_CONVERSATION_CONTEXT } from './copilotConversation';
+import { EMPTY_CONVERSATION_CONTEXT, forgetOptions } from './copilotConversation';
+import { howFollowUpText, isHowFollowUp } from './copilotHowFollowUp';
+import { destinationReplyText, isDestinationQuestion } from './copilotReferences';
 import { isAbilityQuestion } from './copilotNormalization';
 import { questionReply } from './copilotSpeechReplies';
 import type { ParsedCopilotProposal } from './shipCopilotParser';
 import type { CopilotCommand, CopilotPlan, CopilotSession } from './copilotTypes';
+
+function withoutOptions(session: CopilotSession): CopilotSession {
+  return { ...session, context: forgetOptions(session.context) };
+}
+
+/** A bare "how" after advice explains that recommendation; it is never a fresh question. */
+export function howFollowUpStep(
+  session: CopilotSession,
+  input: string,
+  state: GameState,
+  nowMs: number
+): CopilotStep | null {
+  if (!isHowFollowUp(input)) return null;
+  const asked = append(withoutOptions(session), { role: 'user', text: input }, state, nowMs);
+  const lastCopilot =
+    [...asked.messages].reverse().find((message) => message.role === 'copilot')?.text ?? null;
+  const reply = howFollowUpText(session.context.lastAdvice, lastCopilot, state);
+  return idle(say(asked, reply + reminder(asked), state, nowMs));
+}
+
+/** Either contextual follow-up: a bare "how", or a destination/ETA question about the live trip. */
+export function contextualStep(
+  session: CopilotSession,
+  input: string,
+  state: GameState,
+  nowMs: number
+): CopilotStep | null {
+  return (
+    howFollowUpStep(session, input, state, nowMs) ?? destinationStep(session, input, state, nowMs)
+  );
+}
+
+/** "How long until we get there?" / "I mean our destination" answer with the live trip. */
+function destinationStep(
+  session: CopilotSession,
+  input: string,
+  state: GameState,
+  nowMs: number
+): CopilotStep | null {
+  if (!isDestinationQuestion(input)) return null;
+  const text = destinationReplyText(state);
+  if (text === null) return null;
+  const asked = append(withoutOptions(session), { role: 'user', text: input }, state, nowMs);
+  return idle(say(asked, text + reminder(asked), state, nowMs));
+}
 
 /** Read-only answers are given straight away: nothing to confirm. */
 export function answerNow(

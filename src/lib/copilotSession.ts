@@ -43,7 +43,7 @@ import { openElementAnswer } from './copilotElementAnswer';
 import { planCompoundRequest } from './copilotCompound';
 import { compoundStep } from './copilotCompoundStep';
 import { adviceStep, NO_ADVISOR } from './copilotAdviceStep';
-import { answerNow, copyStep, orderStep } from './copilotRunSteps';
+import { answerNow, contextualStep, copyStep, orderStep } from './copilotRunSteps';
 import { spendLimitBreach } from './copilotConstraints';
 import { resolveConversationReferences, type ReferenceOutcome } from './copilotReferences';
 import {
@@ -131,10 +131,7 @@ function describeProposal(proposal: ParsedCopilotProposal): string {
     : proposal.rejection;
 }
 
-/**
- * Handle one line typed by the player. `drawUnit` returns a uniform number in [0, 1); the
- * host injects it and the local-time clock, so flourish and greetings stay deterministic.
- */
+/** Handle one typed line; `drawUnit` and the local-time clock are injected for determinism. */
 export function submitCopilotInput(
   session: CopilotSession,
   rawInput: string,
@@ -203,10 +200,7 @@ function isCancelOfOpenChoice(input: string, session: CopilotSession, state: Gam
   return parseConfirmation(input) === 'cancel' && liveOptions(session.context, state).length > 0;
 }
 
-/**
- * Resolve follow-up references first, then run the line through the same gates as before. A
- * one-word element answers an open element question before any other reading.
- */
+/** Resolve references first, then run the line; a one-word element answers an open question. */
 function referenceStep(
   session: CopilotSession,
   input: string,
@@ -221,6 +215,8 @@ function referenceStep(
   if (element !== null) {
     return runText(withoutOptions(session), input, element, state, nowMs, advisor);
   }
+  const contextual = contextualStep(session, input, state, nowMs);
+  if (contextual !== null) return contextual;
   const outcome: ReferenceOutcome = resolveConversationReferences(
     input,
     session.context,
@@ -257,10 +253,7 @@ function withEcho(step: CopilotStep, echo: string): CopilotStep {
   return { ...step, session: { ...step.session, messages: [...messages.slice(0, -1), edited] } };
 }
 
-/**
- * Run one line, which may be a rewritten follow-up. `input` is what the player typed, and
- * `text` is what the parser reads.
- */
+/** Run one line, which may be a rewritten follow-up (`input` typed, `text` parsed). */
 function runText(
   session: CopilotSession,
   input: string,

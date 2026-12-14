@@ -390,6 +390,10 @@ export type LastTurn =
 export interface LastAdvice {
   readonly topic: string;
   readonly level: HintLevel;
+  /** The validated phrase the advice suggested saying, for a follow-up "how". */
+  readonly suggestedUtterance?: string;
+  /** The hint text itself, so "how" can explain the recommendation it followed. */
+  readonly text?: string;
 }
 
 export interface ConversationScope {
