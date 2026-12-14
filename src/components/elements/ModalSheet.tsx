@@ -10,6 +10,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { ActionButton } from './ActionButton';
 
 export interface ModalSheetProps {
   open?: boolean;
@@ -101,21 +102,23 @@ function ModalFooterActions({
       )}
     >
       {primaryActionLabel ? (
-        <button
+        <ActionButton
+          variant="default"
           onClick={onPrimaryAction}
           disabled={primaryActionDisabled}
-          className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+          className="flex min-h-[44px] min-w-[44px] justify-center gap-2"
         >
           <span>{primaryActionLabel}</span>
-        </button>
+        </ActionButton>
       ) : null}
       {secondaryActionLabel ? (
-        <button
+        <ActionButton
+          variant="outline"
           onClick={onSecondaryAction}
-          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-secondary-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+          className="flex min-h-[44px] min-w-[44px] justify-center"
         >
           <span>{secondaryActionLabel}</span>
-        </button>
+        </ActionButton>
       ) : null}
     </DialogFooter>
   );

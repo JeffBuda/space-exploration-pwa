@@ -152,7 +152,7 @@ function ChatInputBar({
         />
         {keyboardOpen ? null : (
           <>
-            <ActionButton type="submit" iconOnly aria-label="Send message">
+            <ActionButton variant="default" type="submit" iconOnly aria-label="Send message">
               <Send className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
             </ActionButton>
             <ActionButton

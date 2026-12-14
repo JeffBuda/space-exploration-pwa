@@ -28,6 +28,7 @@ function CadenceClickerButton({
   return (
     <div className={cn('flex flex-col items-start gap-1.5', className)}>
       <ActionButton
+        variant="default"
         onClick={tap}
         disabled={disabled}
         className={cn(

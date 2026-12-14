@@ -55,7 +55,7 @@ function InstructionsDock({
 }) {
   return (
     <div className="flex w-full flex-col gap-2">
-      <ActionButton className="w-full" onClick={onPlay}>
+      <ActionButton variant="default" className="w-full" onClick={onPlay}>
         Play
       </ActionButton>
       <ActionButton variant="secondary" className="w-full" onClick={onFlip}>
@@ -69,7 +69,7 @@ function InstructionsDock({
 function ResultsDock({ onOk }: { readonly onOk: () => void }) {
   return (
     <div className="flex w-full flex-col gap-2">
-      <ActionButton className="w-full" onClick={onOk}>
+      <ActionButton variant="default" className="w-full" onClick={onOk}>
         OK
       </ActionButton>
     </div>

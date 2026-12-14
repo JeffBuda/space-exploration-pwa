@@ -48,7 +48,12 @@ const STATUS_BADGES: Readonly<
 function ProposalActions({ onConfirm, onCancel }: { onConfirm: () => void; onCancel: () => void }) {
   return (
     <div className="mt-2 flex gap-2">
-      <ActionButton size="sm" className="min-h-[44px] min-w-[88px]" onClick={onConfirm}>
+      <ActionButton
+        variant="default"
+        size="sm"
+        className="min-h-[44px] min-w-[88px]"
+        onClick={onConfirm}
+      >
         Confirm
       </ActionButton>
       <ActionButton

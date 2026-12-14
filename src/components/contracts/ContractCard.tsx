@@ -64,7 +64,11 @@ function AcceptFooter(props: Omit<ContractCardProps, 'nameOf'>) {
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2">
         <ContractStatusChip chip={card.status} />
-        <ActionButton disabled={blockReason !== undefined} onClick={() => onAccept(listing)}>
+        <ActionButton
+          variant="secondary"
+          disabled={blockReason !== undefined}
+          onClick={() => onAccept(listing)}
+        >
           Accept · deposit {listing.depositCredits} CR
         </ActionButton>
       </div>
