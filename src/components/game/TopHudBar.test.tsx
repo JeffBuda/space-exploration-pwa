@@ -338,6 +338,8 @@ describe('TopHudBar', () => {
     ]) {
       expect(pill.className).not.toContain('min-h-[44px]');
       expect(pill.className).not.toContain('min-w-[44px]');
+      // Marked exempt from the e2e 44px touch-geometry sweep.
+      expect(pill).toHaveAttribute('data-hud-info-pill', 'true');
     }
     for (const pill of [
       bar.getByTestId('hud-credits'),

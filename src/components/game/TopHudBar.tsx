@@ -62,6 +62,7 @@ function RouteSynopsisLine({
     <Tooltip content={HUD_TIPS.routeSynopsis}>
       <span
         data-testid="hud-route-synopsis"
+        data-hud-info-pill={onInfo ? true : undefined}
         role={onInfo ? 'button' : undefined}
         tabIndex={onInfo ? 0 : undefined}
         aria-haspopup={onInfo ? 'dialog' : undefined}
