@@ -191,7 +191,6 @@ Polite frames, case and noise | Please scan. | unscanned | {"kind":"scan"} | | |
 Polite frames, case and noise | just scan | unscanned | {"kind":"scan"} | | | | | | "just" is filler and dropped.
 Polite frames, case and noise | I want to mine iron | landed | {"kind":"mine","symbol":"Fe"} | | | | | | "I want to" frame stripped.
 Polite frames, case and noise | "Hey there! Could you please select the Kepler-186 system for me? Thanks!" | | {"kind":"select","systemId":"kepler-186"} | | | | | | Greeting, polite frame, article and sign-off around one command.
-Polite frames, case and noise | status lol | | {"kind":"status"} | | | | | | Trailing chatter does not block the command.
 Polite frames, case and noise | thanks, cargo | | {"kind":"cargo"} | | | | | | Sign-off before the command.
 Questions and advice | what should i di next | | {"kind":"advice","ask":"next"} | read-only | | | | | One-letter typo in "do", anchored by four exact template words.
 Questions and advice | What should I di next? | | {"kind":"advice","ask":"next"} | | | | | | Same typo with case and a question mark.
@@ -218,6 +217,7 @@ Refusals and clarifications | prt | | | | | | | | Three-letter typo of port: no 
 Refusals and clarifications | there | | | | | | | | "there" never fuzzy-reads for "where".
 Refusals and clarifications | xyzzy frobnicate | | | | | | | | Gibberish produces no command.
 Refusals and clarifications | hello there, nice weather | | | | | | | | Small talk with no verb produces no command.
+Refusals and clarifications | status lol | | | | Unknown or unrevealed target "lol" | | | | Trailing unknown word on a subjectless command is a wrong-target attempt (US-CP-05), not chatter: refused instead of silently dropped.
 Confirmation answers | yes | routed | | | | warp | confirmed | | Confirms the pending warp.
 Confirmation answers | no | routed | | | | warp | cancelled | | Drops the pending warp without running it.
 Confirmation answers | yep | landed | | | | mien iron | confirmed | | Confirms a typo-read mining order held for confirmation.

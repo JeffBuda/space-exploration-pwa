@@ -4,7 +4,7 @@
  * session and returns the next one, so the session machine and the compound steps share
  * one way of writing the transcript.
  */
-import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
+import type { GameState } from '@/engine/gameStateMachine.types';
 import {
   liveContractList,
   rememberContractClarification,
@@ -21,18 +21,13 @@ import { turnFor } from './copilotReadOnly';
 import type {
   ConfirmationStatus,
   CopilotCommand,
-  CopilotEffect,
   CopilotMessage,
   CopilotReply,
   CopilotSession,
+  CopilotStep,
 } from './copilotTypes';
 
-/** The next session plus what the host must now do. */
-export interface CopilotStep {
-  readonly session: CopilotSession;
-  readonly actions: readonly GameAction[];
-  readonly effect: CopilotEffect | null;
-}
+export type { CopilotStep };
 
 type MessageDraft = Pick<CopilotMessage, 'role' | 'text'> &
   Partial<

@@ -14,47 +14,33 @@
  * anything runs; a routine one (see `copilotActionPolicy`) runs at once. Onboarding questions
  * are read-only and reply at once.
  */
-import { lookup } from '@/lib/records';
 import type { GameState } from '@/engine/gameStateMachine.types';
-import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import {
   contractProposalFor,
   protectContractTitles,
   type ContractListOrder,
 } from './copilotContractIntents';
 import { helpCommandForTokens } from './copilotHelp';
-import { miningPrompt } from './copilotMiningPrompt';
 import { planCopilotCommand } from './copilotPlanner';
-import type { CopilotCommand, OnboardingCommand, ParsedCopilotProposal } from './copilotTypes';
+import { resolveCommand, type Resolved } from './copilotResolution';
+import { analyzeClause, type ClauseAnalysisResult } from './copilotClauseAnalysis';
+import type {
+  ClauseAnalysis,
+  OnboardingCommand,
+  ParsedCopilotProposal,
+  ProposalAudit,
+} from './copilotTypes';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { resolveInspectionQuestion } from './copilotInspectionParser';
 import { resolveProbeQuestion } from './copilotProbeParser';
 import { extractCopilotEntities } from './copilotEntityExtractor';
 import { matchExactCommand } from './copilotExactCommands';
-import {
-  classifyCopilotIntent,
-  isHesitantSpeechAct,
-  REFUSING_REASONS,
-} from './copilotIntentClassifier';
+import { isHesitantSpeechAct, REFUSING_REASONS } from './copilotIntentClassifier';
+import { intentsForCommand } from './copilotIntentCatalog';
 import { normalizeCopilotInput } from './copilotNormalization';
 import { tokenize } from './copilotTokenize';
-import { parseSpokenNumber, quantityFromTokens } from './copilotSpokenNumbers';
 import { optionsForMention, type ConversationOption } from './copilotConversation';
-import {
-  bodyCandidates,
-  elementCandidates,
-  listNames,
-  systemCandidates,
-  targetText,
-} from './copilotTargetScope';
-import { resolveBodyInfo, resolveNamedBody } from './copilotBodyResolution';
-import {
-  ELEMENT_LABELS,
-  resolveTarget,
-  SYSTEM_LABELS,
-  type Failure,
-  type Target,
-} from './copilotTargetReply';
+import type { Failure } from './copilotTargetReply';
 import {
   chooseVerb,
   correctionNote,
@@ -64,179 +50,14 @@ import {
   selectedKindOf,
   verbAmbiguityReply,
   type VerbHit,
-  type VerbKind,
 } from './copilotVerbSelection';
-import {
-  CANCEL_WORDS,
-  CONFIRM_WORDS,
-  DIRECTION_WORDS,
-  FILE_FLAGS,
-  FILE_SAVE_WORDS,
-  MAX_TRADE_QUANTITY,
-  PROBE_TIERS,
-  PROBE_WORDS,
-  WAIT_UNIT_SECONDS,
-} from './copilotVocabulary';
+import { CANCEL_WORDS, CONFIRM_WORDS } from './copilotVocabulary';
 
 export type { ParsedCopilotProposal };
+export { SELF_LOCATION_ALIASES } from './copilotSubjectless';
 
-const SENTENCE_SPLIT = /[.!?;\n]+/;
-
-const FILE_SAVE_REFUSAL = 'I can only save the chat log as a file. Say "save" to download it.';
-
-// ── Argument resolution ──────────────────────────────────────────────────────
-
-/** A resolved command, plus the auto-correction note when a typo was matched. */
-interface Resolution {
-  readonly command: CopilotCommand;
-  readonly note: string | null;
-}
-
-type Resolved = Resolution | Failure;
-
-function resolveSystemCommand(
-  kind: 'select' | 'deselect' | 'info',
-  args: readonly string[],
-  state: GameState,
-  preferBody = false
-): Resolved {
-  const query = targetText(args);
-  if (query === '') {
-    if (kind === 'deselect') return { command: { kind: 'undo' }, note: null };
-    if (kind === 'info')
-      return { command: { kind, systemId: state.currentLocationId }, note: null };
-    return { error: 'Which system? For example: "select <system>".' };
-  }
-  const body = kind === 'info' ? resolveBodyInfo(query, state) : null;
-  if (body && preferBody) return body;
-  const target = resolveTarget(query, systemCandidates(state), SYSTEM_LABELS);
-  if (!('error' in target)) return { command: { kind, systemId: target.value }, note: target.note };
-  return body ?? target;
-}
-
-/**
- * `orbit <body>`: the ship's own system is searched first, then the other revealed systems,
- * so an unrevealed body can never be matched. A body elsewhere is resolved and the flight
- * planner explains where it is.
- */
-function resolveOrbit(args: readonly string[], state: GameState): Resolved {
-  const query = targetText(args);
-  if (query === '') {
-    const names = bodyCandidates([state.currentLocationId], state).map((c) => c.keys[1]);
-    return { error: `Which body? Bodies here: ${listNames(names)}.` };
-  }
-  const named = resolveNamedBody(query, state);
-  if (named.status === 'match')
-    return { command: { kind: 'orbit', bodyId: named.bodyId }, note: named.note };
-  if (named.status === 'ambiguous')
-    return { error: named.error, ambiguity: { query: named.query, choices: named.choices } };
-  return { error: named.missing };
-}
-
-function resolveElement(query: string): Target {
-  if (query === '') return { error: 'Which element? Use a name or symbol, e.g. "iron" or "Fe".' };
-  return resolveTarget(query, elementCandidates(), ELEMENT_LABELS);
-}
-
-function resolveMine(args: readonly string[], state: GameState): Resolved {
-  const query = targetText(args, true);
-  if (query === '') return miningPrompt(state);
-  const target = resolveElement(query);
-  return 'error' in target
-    ? target
-    : { command: { kind: 'mine', symbol: target.value }, note: target.note };
-}
-
-/** "buy 2 recon probes": probes are bought like elements but resolve to a tier, not a symbol. */
-function resolveProbePurchase(
-  kind: 'buy' | 'sell',
-  tierId: ProbeTierId | undefined,
-  quantity: number
-): Resolved {
-  if (kind === 'sell') return { error: 'Probes cannot be sold back to the port.' };
-  if (!tierId) return { error: 'Which probe? Recon or Survey, e.g. "buy 2 recon probes".' };
-  return { command: { kind: 'buy_probe', tierId, quantity }, note: null };
-}
-
-function resolveTrade(kind: 'buy' | 'sell', args: readonly string[]): Resolved {
-  const { quantity, rest: words } = quantityFromTokens(args);
-  if (quantity < 1 || quantity > MAX_TRADE_QUANTITY) {
-    return { error: `Quantity must be between 1 and ${MAX_TRADE_QUANTITY}.` };
-  }
-  const tierId = words.find((token) => PROBE_TIERS.has(token)) as ProbeTierId | undefined;
-  if (tierId || words.some((token) => PROBE_WORDS.has(token))) {
-    return resolveProbePurchase(kind, tierId, quantity);
-  }
-  const target = resolveElement(targetText(words, true));
-  return 'error' in target
-    ? target
-    : { command: { kind, symbol: target.value, quantity }, note: target.note };
-}
-
-function resolveProbe(args: readonly string[]): Resolved {
-  const tierId = args.find((token) => PROBE_TIERS.has(token)) as ProbeTierId | undefined;
-  const direction = args
-    .map((token) => lookup(DIRECTION_WORDS, token))
-    .find((value): value is ProbeDirection => value !== undefined);
-  if (!tierId || !direction) {
-    return {
-      error:
-        'Say which probe and heading, e.g. "probe recon NE". Probes: recon, survey. Headings: N, NE, E, SE, S, SW, W, NW.',
-    };
-  }
-  return { command: { kind: 'probe', tierId, direction }, note: null };
-}
-
-/** "wait 3 minutes": a bare number is seconds; a unit token (or `30s`/`3m`) scales it. */
-function resolveWait(args: readonly string[]): Resolved {
-  const at = args.findIndex((token) => /^\d+[sm]?$/.test(token));
-  if (at >= 0) {
-    const unit = lookup(WAIT_UNIT_SECONDS, args[at + 1] ?? '') ?? (args[at].endsWith('m') ? 60 : 1);
-    const seconds = Number.parseInt(args[at], 10) * unit;
-    return seconds > 0
-      ? { command: { kind: 'wait', seconds }, note: null }
-      : { error: 'How long should I wait? For example: "wait 30 seconds".' };
-  }
-  // Dictated duration: "wait two hundred seconds" reads as 200 seconds.
-  for (let i = 0; i < args.length; i++) {
-    const spoken = parseSpokenNumber(args, i);
-    if (spoken === undefined) continue;
-    const unit = lookup(WAIT_UNIT_SECONDS, args[i + spoken.length] ?? '') ?? 1;
-    const seconds = spoken.value * unit;
-    return seconds > 0
-      ? { command: { kind: 'wait', seconds }, note: null }
-      : { error: 'How long should I wait? For example: "wait 30 seconds".' };
-  }
-  return { command: { kind: 'wait' }, note: null };
-}
-
-function resolveCommand(
-  kind: VerbKind,
-  args: readonly string[],
-  clauseTokens: readonly string[],
-  state: GameState,
-  preferBody = false
-): Resolved {
-  if (kind === 'select' || kind === 'deselect' || kind === 'info') {
-    return resolveSystemCommand(kind, args, state, preferBody);
-  }
-  if (kind === 'orbit') return resolveOrbit(args, state);
-  if (kind === 'mine') return resolveMine(args, state);
-  if (kind === 'wait') return resolveWait(args);
-  if (kind === 'buy' || kind === 'sell') return resolveTrade(kind, args);
-  // "launch a recon probe east": the tier may come before the verb word `probe`.
-  if (kind === 'probe') return resolveProbe(clauseTokens);
-  if (kind === 'export') {
-    const command = args.some((a) => FILE_FLAGS.has(a)) ? 'export_file' : 'export';
-    return { command: { kind: command }, note: null };
-  }
-  if (kind === 'export_file') {
-    return args.every((word) => FILE_SAVE_WORDS.has(word))
-      ? { command: { kind }, note: null }
-      : { error: FILE_SAVE_REFUSAL };
-  }
-  return { command: { kind } as CopilotCommand, note: null };
-}
+/** Same sentence break as `segmentRequest`: a decimal point (`2.5`) never splits a clause. */
+const SENTENCE_SPLIT = /[;\n]+|[.!?]+(?=\s|$)/;
 
 // ── Public API ───────────────────────────────────────────────────────────────
 
@@ -247,13 +68,28 @@ function failureOptions(clause: string, failure: Failure): readonly Conversation
   return failure.options ?? [];
 }
 
+/** Audit defaults for a clause a pre-parser claimed before the verb scan ran. */
+function preParserAudit(
+  selectedIntentId: string | null,
+  score: number | null = null
+): ProposalAudit {
+  return { selectedIntentId, selectionPath: 'pre_parser', score, resolvedVia: 'exact' };
+}
+
 /** The proposal for one resolved command, or for the reason it could not be resolved. */
 function proposalFromResolution(
   clause: string,
   resolved: Resolved,
   state: GameState,
-  verbCorrection?: ParsedCopilotProposal['verbCorrection']
+  verbCorrection?: ParsedCopilotProposal['verbCorrection'],
+  analysis?: ClauseAnalysis,
+  audit?: ProposalAudit
 ): ParsedCopilotProposal {
+  const shared = {
+    ...(analysis ? { clauseAnalysis: analysis } : {}),
+    audit: audit ?? preParserAudit(analysis?.selectedIntentId ?? null, analysis?.score ?? null),
+    entities: analysis?.extracted.entities ?? extractCopilotEntities(clause, state).entities,
+  };
   if ('error' in resolved) {
     return {
       command: null,
@@ -261,11 +97,16 @@ function proposalFromResolution(
       summary: '',
       rejection: resolved.error,
       note: null,
-      entities: [],
       options: failureOptions(clause, resolved),
+      ...shared,
     };
   }
   const plan = planCopilotCommand(resolved.command, state);
+  const resolvedVia = verbCorrection
+    ? 'typo'
+    : resolved.note !== null
+      ? 'prefix'
+      : (shared.audit.resolvedVia ?? 'exact');
   return {
     command: resolved.command,
     clause,
@@ -273,8 +114,9 @@ function proposalFromResolution(
     rejection: plan.blocked,
     note: correctionNote(verbCorrection, resolved.note),
     ...(verbCorrection ? { verbCorrection } : {}),
-    entities: extractCopilotEntities(clause, state).entities,
     options: [],
+    ...shared,
+    audit: { ...shared.audit, resolvedVia },
   };
 }
 
@@ -282,11 +124,22 @@ function buildProposal(
   clause: string,
   verb: VerbHit,
   tokens: readonly string[],
-  state: GameState
+  state: GameState,
+  analysis: ClauseAnalysis,
+  audit: ProposalAudit
 ): ParsedCopilotProposal {
   const args = tokens.slice(verb.index + verb.length);
-  const resolved = resolveCommand(verb.kind, args, tokens, state, verb.preferBody);
-  return proposalFromResolution(clause, resolved, state, correctionOf(verb));
+  const verbTokens = tokens.slice(verb.index, verb.index + verb.length);
+  const resolved = resolveCommand(
+    verb.kind,
+    args,
+    tokens,
+    state,
+    verb.preferBody,
+    analysis.rawTokens,
+    verbTokens
+  );
+  return proposalFromResolution(clause, resolved, state, correctionOf(verb), analysis, audit);
 }
 
 /** An onboarding question: read-only, so its plan is shown now and needs no confirmation. */
@@ -304,57 +157,98 @@ function onboardingProposal(
     note: null,
     entities: extractCopilotEntities(clause, state).entities,
     options: [],
+    audit: preParserAudit(null),
   };
 }
 
 /** A non-executable reply: the clause is named, nothing is proposed. */
-function refusalProposal(clause: string, reply: string, state: GameState): ParsedCopilotProposal {
+function refusalProposal(
+  clause: string,
+  reply: string,
+  state: GameState,
+  analysis?: ClauseAnalysis,
+  audit?: ProposalAudit
+): ParsedCopilotProposal {
   return {
     command: null,
     clause,
     summary: '',
     rejection: reply,
     note: null,
-    entities: extractCopilotEntities(clause, state).entities,
+    entities: analysis?.extracted.entities ?? extractCopilotEntities(clause, state).entities,
     options: [],
+    ...(analysis ? { clauseAnalysis: analysis } : {}),
+    audit: audit ?? preParserAudit(analysis?.selectedIntentId ?? null, analysis?.score ?? null),
   };
 }
 
-/** Classify one clause and build its proposal. `null` when the clause holds no usable verb. */
-function parseClause(
-  clause: string,
-  state: GameState,
-  order: ContractListOrder | null
-): ParsedCopilotProposal | null {
-  const contract = contractProposalFor(clause, state, order);
-  if (contract) return contract;
-  const tokens = tokenize(clause);
-  const normalized = normalizeCopilotInput(clause);
-  const extracted = extractCopilotEntities(normalized.normalized, state);
-  const scan = scanVerbs(tokens, entityTokens(extracted));
+/** Classify one clause (one shared analysis) and build its proposal. `null` when no usable verb. */
+function parseClause(clause: string, state: GameState): ParsedCopilotProposal | null {
+  const { analysis, normalized, classification }: ClauseAnalysisResult = analyzeClause(
+    clause,
+    state
+  );
+  const tokens = analysis.tokens;
+  const scan = scanVerbs(tokens, entityTokens(analysis.extracted));
   if (scan.hits.length === 0 && scan.ambiguity === null) return null;
-  const classification = classifyCopilotIntent(normalized, extracted, state);
+  const topCandidate = classification.candidates.at(0);
+  const auditFor = (selectionPath: ProposalAudit['selectionPath']): ProposalAudit => ({
+    selectedIntentId: classification.selected?.intentId ?? topCandidate?.intentId ?? null,
+    selectionPath,
+    score: classification.selected?.score ?? topCandidate?.score ?? null,
+    resolvedVia: null,
+  });
   if (REFUSING_REASONS.has(classification.reason)) {
-    return refusalProposal(clause.trim(), classification.clarification ?? '', state);
+    return refusalProposal(
+      clause.trim(),
+      classification.clarification ?? '',
+      state,
+      analysis,
+      auditFor('classifier')
+    );
   }
   if (scan.ambiguity !== null) {
-    return refusalProposal(clause.trim(), verbAmbiguityReply(scan.ambiguity), state);
+    return refusalProposal(
+      clause.trim(),
+      verbAmbiguityReply(scan.ambiguity),
+      state,
+      analysis,
+      auditFor('verb_fallback')
+    );
   }
   // A help ask names its topic after the verb ("help mining"); a negation on it is refused.
   const help = helpCommandForTokens(tokens);
   if (help !== null) {
     const act = normalized.speechAct;
+    const helpAudit = preParserAudit('check_help', analysis.score);
     if (act === 'NEGATED_COMMAND' || act === 'SUGGESTION' || act === 'CONDITIONAL') {
-      return refusalProposal(clause.trim(), 'Say "help" or "help <topic>" directly.', state);
+      return refusalProposal(
+        clause.trim(),
+        'Say "help" or "help <topic>" directly.',
+        state,
+        analysis,
+        helpAudit
+      );
     }
-    return proposalFromResolution(clause.trim(), { command: help, note: null }, state);
+    return proposalFromResolution(
+      clause.trim(),
+      { command: help, note: null },
+      state,
+      undefined,
+      analysis,
+      helpAudit
+    );
   }
-  const verb = chooseVerb(
-    [...scan.hits],
-    selectedKindOf(classification),
-    isHesitantSpeechAct(normalized.speechAct)
-  );
-  return verb ? buildProposal(clause.trim(), verb, tokens, state) : null;
+  const selectedKind = selectedKindOf(classification);
+  const verb = chooseVerb([...scan.hits], selectedKind, isHesitantSpeechAct(normalized.speechAct));
+  if (!verb) return null;
+  const audit: ProposalAudit = {
+    ...auditFor(
+      classification.selected && verb.kind === selectedKind ? 'classifier' : 'verb_fallback'
+    ),
+    resolvedVia: verb.via === 'typo' ? 'typo' : null,
+  };
+  return buildProposal(clause.trim(), verb, tokens, state, analysis, audit);
 }
 
 /**
@@ -371,7 +265,15 @@ export function parseCopilotCommand(
   for (const typed of titled.split(SENTENCE_SPLIT)) {
     const exact = matchExactCommand(typed);
     if (exact?.kind === 'command') {
-      return proposalFromResolution(typed.trim(), { command: exact.command, note: null }, state);
+      const intentId = intentsForCommand(exact.command.kind).at(0)?.id ?? null;
+      return proposalFromResolution(
+        typed.trim(),
+        { command: exact.command, note: null },
+        state,
+        undefined,
+        undefined,
+        preParserAudit(intentId)
+      );
     }
     const clause = exact?.text ?? typed;
     const onboarding = detectOnboardingCommand(clause);
@@ -387,7 +289,7 @@ export function parseCopilotCommand(
     }
     const contract = contractProposalFor(clause, state, contractOrder);
     if (contract) return contract;
-    const proposal = parseClause(clause, state, contractOrder);
+    const proposal = parseClause(clause, state);
     if (proposal) return proposal;
   }
   return null;

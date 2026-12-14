@@ -1,0 +1,197 @@
+/**
+ * Argument resolution for the Ship Co-Pilot parser: a verb and its argument tokens become a
+ * canonical command, or the reason they cannot. Split out of `shipCopilotParser` so the
+ * pipeline file stays within its size budget. Pure: no state change.
+ */
+import { lookup } from '@/lib/records';
+import type { GameState } from '@/engine/gameStateMachine.types';
+import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
+import { miningPrompt } from './copilotMiningPrompt';
+import { parseSpokenNumber, quantityFromTokens } from './copilotSpokenNumbers';
+import { SUBJECTLESS_KINDS, subjectlessTargetError } from './copilotSubjectless';
+import {
+  bodyCandidates,
+  elementCandidates,
+  listNames,
+  systemCandidates,
+  targetText,
+} from './copilotTargetScope';
+import { resolveBodyInfo, resolveNamedBody } from './copilotBodyResolution';
+import {
+  ELEMENT_LABELS,
+  resolveTarget,
+  SYSTEM_LABELS,
+  type Failure,
+  type Target,
+} from './copilotTargetReply';
+import type { VerbKind } from './copilotVerbSelection';
+import {
+  DIRECTION_WORDS,
+  FILE_FLAGS,
+  FILE_SAVE_WORDS,
+  MAX_TRADE_QUANTITY,
+  PROBE_TIERS,
+  PROBE_WORDS,
+  WAIT_UNIT_SECONDS,
+} from './copilotVocabulary';
+import type { CopilotCommand } from './copilotTypes';
+
+const FILE_SAVE_REFUSAL = 'I can only save the chat log as a file. Say "save" to download it.';
+
+/** A resolved command, plus the auto-correction note when a typo was matched. */
+export interface Resolution {
+  readonly command: CopilotCommand;
+  readonly note: string | null;
+}
+
+export type Resolved = Resolution | Failure;
+
+function resolveSystemCommand(
+  kind: 'select' | 'deselect' | 'info',
+  args: readonly string[],
+  state: GameState,
+  preferBody = false
+): Resolved {
+  const query = targetText(args);
+  if (query === '') {
+    if (kind === 'deselect') return { command: { kind: 'undo' }, note: null };
+    if (kind === 'info')
+      return { command: { kind, systemId: state.currentLocationId }, note: null };
+    return { error: 'Which system? For example: "select <system>".' };
+  }
+  const body = kind === 'info' ? resolveBodyInfo(query, state) : null;
+  if (body && preferBody) return body;
+  const target = resolveTarget(query, systemCandidates(state), SYSTEM_LABELS);
+  if (!('error' in target)) return { command: { kind, systemId: target.value }, note: target.note };
+  return body ?? target;
+}
+
+/**
+ * `orbit <body>`: the ship's own system is searched first, then the other revealed systems,
+ * so an unrevealed body can never be matched. A body elsewhere is resolved and the flight
+ * planner explains where it is.
+ */
+function resolveOrbit(args: readonly string[], state: GameState): Resolved {
+  const query = targetText(args);
+  if (query === '') {
+    const names = bodyCandidates([state.currentLocationId], state).map((c) => c.keys[1]);
+    return { error: `Which body? Bodies here: ${listNames(names)}.` };
+  }
+  const named = resolveNamedBody(query, state);
+  if (named.status === 'match')
+    return { command: { kind: 'orbit', bodyId: named.bodyId }, note: named.note };
+  if (named.status === 'ambiguous')
+    return { error: named.error, ambiguity: { query: named.query, choices: named.choices } };
+  return { error: named.missing };
+}
+
+function resolveElement(query: string): Target {
+  if (query === '') return { error: 'Which element? Use a name or symbol, e.g. "iron" or "Fe".' };
+  return resolveTarget(query, elementCandidates(), ELEMENT_LABELS);
+}
+
+function resolveMine(args: readonly string[], state: GameState): Resolved {
+  const query = targetText(args, true);
+  if (query === '') return miningPrompt(state);
+  const target = resolveElement(query);
+  return 'error' in target
+    ? target
+    : { command: { kind: 'mine', symbol: target.value }, note: target.note };
+}
+
+/** "buy 2 recon probes": probes are bought like elements but resolve to a tier, not a symbol. */
+function resolveProbePurchase(
+  kind: 'buy' | 'sell',
+  tierId: ProbeTierId | undefined,
+  quantity: number
+): Resolved {
+  if (kind === 'sell') return { error: 'Probes cannot be sold back to the port.' };
+  if (!tierId) return { error: 'Which probe? Recon or Survey, e.g. "buy 2 recon probes".' };
+  return { command: { kind: 'buy_probe', tierId, quantity }, note: null };
+}
+
+function resolveTrade(kind: 'buy' | 'sell', args: readonly string[]): Resolved {
+  const { quantity, rest: words } = quantityFromTokens(args);
+  if (quantity < 1 || quantity > MAX_TRADE_QUANTITY) {
+    return { error: `Quantity must be between 1 and ${MAX_TRADE_QUANTITY}.` };
+  }
+  const tierId = words.find((token) => PROBE_TIERS.has(token)) as ProbeTierId | undefined;
+  if (tierId || words.some((token) => PROBE_WORDS.has(token))) {
+    return resolveProbePurchase(kind, tierId, quantity);
+  }
+  const target = resolveElement(targetText(words, true));
+  return 'error' in target
+    ? target
+    : { command: { kind, symbol: target.value, quantity }, note: target.note };
+}
+
+function resolveProbe(args: readonly string[]): Resolved {
+  const tierId = args.find((token) => PROBE_TIERS.has(token)) as ProbeTierId | undefined;
+  const direction = args
+    .map((token) => lookup(DIRECTION_WORDS, token))
+    .find((value): value is ProbeDirection => value !== undefined);
+  if (!tierId || !direction) {
+    return {
+      error:
+        'Say which probe and heading, e.g. "probe recon NE". Probes: recon, survey. Headings: N, NE, E, SE, S, SW, W, NW.',
+    };
+  }
+  return { command: { kind: 'probe', tierId, direction }, note: null };
+}
+
+/** "wait 3 minutes": a bare number is seconds; a unit token (or `30s`/`3m`) scales it. */
+function resolveWait(args: readonly string[]): Resolved {
+  const at = args.findIndex((token) => /^\d+[sm]?$/.test(token));
+  if (at >= 0) {
+    const unit = lookup(WAIT_UNIT_SECONDS, args[at + 1] ?? '') ?? (args[at].endsWith('m') ? 60 : 1);
+    const seconds = Number.parseInt(args[at], 10) * unit;
+    return seconds > 0
+      ? { command: { kind: 'wait', seconds }, note: null }
+      : { error: 'How long should I wait? For example: "wait 30 seconds".' };
+  }
+  // Dictated duration: "wait two hundred seconds" reads as 200 seconds.
+  for (let i = 0; i < args.length; i++) {
+    const spoken = parseSpokenNumber(args, i);
+    if (spoken === undefined) continue;
+    const unit = lookup(WAIT_UNIT_SECONDS, args[i + spoken.length] ?? '') ?? 1;
+    const seconds = spoken.value * unit;
+    return seconds > 0
+      ? { command: { kind: 'wait', seconds }, note: null }
+      : { error: 'How long should I wait? For example: "wait 30 seconds".' };
+  }
+  return { command: { kind: 'wait' }, note: null };
+}
+
+export function resolveCommand(
+  kind: VerbKind,
+  args: readonly string[],
+  clauseTokens: readonly string[],
+  state: GameState,
+  preferBody = false,
+  rawTokens: readonly string[] = [],
+  verbTokens: readonly string[] = []
+): Resolved {
+  if (kind === 'select' || kind === 'deselect' || kind === 'info') {
+    return resolveSystemCommand(kind, args, state, preferBody);
+  }
+  if (kind === 'orbit') return resolveOrbit(args, state);
+  if (kind === 'mine') return resolveMine(args, state);
+  if (kind === 'wait') return resolveWait(args);
+  if (kind === 'buy' || kind === 'sell') return resolveTrade(kind, args);
+  // "launch a recon probe east": the tier may come before the verb word `probe`.
+  if (kind === 'probe') return resolveProbe(clauseTokens);
+  if (kind === 'export') {
+    const command = args.some((a) => FILE_FLAGS.has(a)) ? 'export_file' : 'export';
+    return { command: { kind: command }, note: null };
+  }
+  if (kind === 'export_file') {
+    return args.every((word) => FILE_SAVE_WORDS.has(word))
+      ? { command: { kind }, note: null }
+      : { error: FILE_SAVE_REFUSAL };
+  }
+  if (SUBJECTLESS_KINDS.has(kind)) {
+    const error = subjectlessTargetError(kind, args, rawTokens, verbTokens, state);
+    if (error !== null) return { error };
+  }
+  return { command: { kind } as CopilotCommand, note: null };
+}

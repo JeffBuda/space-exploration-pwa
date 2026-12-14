@@ -80,9 +80,14 @@ describe('noise stripping', () => {
   });
 
   it('ignores sentences and words that hold no command verb', () => {
-    const proposal = parse('blah blah blorp. Yo, what a day! status lol');
+    const proposal = parse('blah blah blorp. Yo, what a day! status');
     expect(proposal.command).toEqual({ kind: 'status' });
-    expect(proposal.clause).toBe('status lol');
+    expect(proposal.clause).toBe('status');
+    // A trailing unknown word on a subjectless command is a target attempt, not noise.
+    const stray = parse('blah blah blorp. Yo, what a day! status lol');
+    expect(stray.command).toBeNull();
+    expect(stray.rejection).toBe('Unknown or unrevealed target "lol".');
+    expect(stray.clause).toBe('status lol');
   });
 
   it('uses the first clause that holds a command verb', () => {

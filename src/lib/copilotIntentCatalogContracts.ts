@@ -5,7 +5,7 @@
  * `copilotIntentCatalog`; this module is data only. The catalog's shared
  * intent types also live here, so the catalog can splice these in one-way.
  */
-import type { CopilotCommand } from './copilotTypes';
+import type { CopilotCommand, EntityType } from './copilotTypes';
 import type { GamePhase } from '@/engine/gameStateMachine.types';
 export type SemanticIntentId =
   | 'navigate_to'
@@ -98,6 +98,20 @@ export interface IntentDefinition {
    */
   readonly exactOnly?: boolean;
 }
+
+/** Slot name → the entity type that can satisfy it. Every catalog slot must appear here. */
+export const SLOT_ENTITY_TYPE: ReadonlyMap<string, EntityType> = new Map([
+  ['destination', 'system'],
+  ['location', 'system'],
+  ['body', 'body'],
+  ['element', 'element'],
+  ['quantity', 'quantity'],
+  ['seconds', 'quantity'],
+  ['minutes', 'quantity'],
+  ['direction', 'direction'],
+  ['tier', 'probe_tier'],
+  ['probe', 'probe_tier'],
+]);
 
 export const CONTRACT_INTENTS: readonly IntentDefinition[] = [
   {

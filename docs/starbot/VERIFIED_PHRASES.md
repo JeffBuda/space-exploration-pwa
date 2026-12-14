@@ -93,7 +93,6 @@ situations from `src/test/starbot/referenceStates.ts` (`base` is the hub of the 
 | `just scan` | unscanned | `scan` | — | "just" is filler and dropped. |
 | `I want to mine iron` | landed | `mine` | — | "I want to" frame stripped. |
 | `Hey there! Could you please select the Kepler-186 system for me? Thanks!` | base | `select` | — | Greeting, polite frame, article and sign-off around one command. |
-| `status lol` | base | `status` | — | Trailing chatter does not block the command. |
 | `thanks, cargo` | base | `cargo` | — | Sign-off before the command. |
 
 ## Questions and advice
@@ -130,6 +129,7 @@ situations from `src/test/starbot/referenceStates.ts` (`base` is the hub of the 
 | `there` | base | no command | — | "there" never fuzzy-reads for "where". |
 | `xyzzy frobnicate` | base | no command | — | Gibberish produces no command. |
 | `hello there, nice weather` | base | no command | — | Small talk with no verb produces no command. |
+| `status lol` | base | no command | — | Trailing unknown word on a subjectless command is a wrong-target attempt (US-CP-05), not chatter: refused instead of silently dropped. |
 
 ## Confirmation answers
 

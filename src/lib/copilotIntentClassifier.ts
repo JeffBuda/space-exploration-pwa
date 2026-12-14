@@ -23,7 +23,8 @@ import {
   type IntentDefinition,
   type SemanticIntentId,
 } from './copilotIntentCatalog';
-import type { EntityExtractionResult, EntityType, TargetChoice } from './copilotEntityExtractor';
+import type { EntityExtractionResult, TargetChoice } from './copilotEntityExtractor';
+import { SLOT_ENTITY_TYPE } from './copilotIntentCatalogContracts';
 import { matchesWordsFuzzy } from './copilotMatch';
 
 export interface IntentCandidate {
@@ -75,17 +76,6 @@ const MIN_SCORE = 40;
 const MIN_LEAD_OVER_SECOND = 10;
 
 const SLOT = /\{(\w+)\}/g;
-
-/** Slot name → the entity type that can satisfy it. */
-const SLOT_ENTITY_TYPE: ReadonlyMap<string, EntityType> = new Map([
-  ['destination', 'system'],
-  ['location', 'system'],
-  ['body', 'body'],
-  ['element', 'element'],
-  ['quantity', 'quantity'],
-  ['direction', 'direction'],
-  ['tier', 'probe_tier'],
-]);
 
 /** Speech acts that may select only a read-only intent. */
 const HESITANT_SPEECH_ACTS: ReadonlySet<SpeechAct> = new Set([
@@ -151,7 +141,7 @@ function requiredEntitiesPresent(
   const present = new Set(extracted.entities.map((entity) => entity.type));
   return (intent.requiredSlots ?? []).every((slot) => {
     const type = SLOT_ENTITY_TYPE.get(slot);
-    return type === undefined || present.has(type);
+    return type !== undefined && present.has(type);
   });
 }
 

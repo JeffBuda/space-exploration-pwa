@@ -15,9 +15,11 @@ import {
   mutatingIntents,
   catalogCommandKinds,
   exampleSlots,
+  validateIntentSlots,
   type IntentDefinition,
   type SemanticIntentId,
 } from './copilotIntentCatalog';
+import { SLOT_ENTITY_TYPE } from './copilotIntentCatalogContracts';
 
 /** Every command kind the parser can produce: verb-phrase kinds plus `buy_probe`, which the
  * trade resolver constructs for "buy N <tier> probes" rather than listing as a verb. */
@@ -155,6 +157,20 @@ describe('catalog shape', () => {
       }
     }
     expect(problems).toEqual([]);
+  });
+
+  it('maps every required slot to an entity type, and fails loudly otherwise', () => {
+    for (const intent of INTENTS) {
+      for (const slot of intent.requiredSlots ?? []) {
+        expect(SLOT_ENTITY_TYPE.has(slot), `${intent.id} slot "${slot}"`).toBe(true);
+      }
+    }
+    expect(() => validateIntentSlots(INTENTS)).not.toThrow();
+    const bogus: IntentDefinition = {
+      ...requiredIntent('check_status'),
+      requiredSlots: ['bogus_slot'],
+    };
+    expect(() => validateIntentSlots([bogus])).toThrow(/bogus_slot/);
   });
 
   it('declares at least one slot for every parameterized intent', () => {

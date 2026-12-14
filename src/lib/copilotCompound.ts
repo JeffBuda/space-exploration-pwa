@@ -20,7 +20,8 @@ import { buyTotalCredits } from './copilotFlightPlanner';
 import { normalizeCopilotInput } from './copilotNormalization';
 import { planCopilotCommand } from './copilotPlanner';
 import { isAnswerableNow, isReadOnlyCommand } from './copilotReadOnly';
-import type { CopilotCommand, CopilotReply } from './copilotTypes';
+import { auditEntryOf, type Action, type Item } from './copilotAudit';
+import type { CopilotCommand, CopilotReply, StarbotAuditEntry } from './copilotTypes';
 import { NOISE_TOKENS, NUMBER_WORDS } from './copilotVocabulary';
 import { parseCopilotCommand, type ParsedCopilotProposal } from './shipCopilotParser';
 
@@ -42,35 +43,14 @@ export interface CompoundPlan {
   readonly entries: readonly CompoundEntry[];
   /** The choices of a name that matched several targets, for "the second one". */
   readonly options: readonly ConversationOption[];
+  /** One StarBot Debug log entry per clause that carried (or failed) a command. */
+  readonly audit: readonly StarbotAuditEntry[];
 }
 
 interface Excluded {
   readonly id: string;
   readonly label: string;
 }
-
-/** A clause the parser turned into a command, with the condition that gates it. */
-interface Action {
-  readonly text: string;
-  readonly condition: string | null;
-  readonly command: CopilotCommand;
-  readonly readOnly: boolean;
-  readonly options: readonly ConversationOption[];
-}
-
-/** One clause after reading. Only `action`, `failed` and `refused` came from a command verb. */
-type Item =
-  | { readonly kind: 'noise' }
-  | { readonly kind: 'unknown'; readonly text: string }
-  | { readonly kind: 'refused'; readonly note: string }
-  | {
-      readonly kind: 'failed';
-      readonly note: string;
-      readonly options: readonly ConversationOption[];
-    }
-  | { readonly kind: 'limit'; readonly amount: number }
-  | { readonly kind: 'exclusion'; readonly text: string; readonly targets: readonly Excluded[] }
-  | { readonly kind: 'action'; readonly action: Action };
 
 /** An action plus the targets the player asked to leave out of it. */
 interface Pending {
@@ -125,22 +105,31 @@ function readCommand(clause: Clause, text: string, state: GameState): Item {
   const proposal = parseCopilotCommand(text, state);
   if (proposal === null) return isNoise(text) ? { kind: 'noise' } : { kind: 'unknown', text };
   const refusal = refusalFor(text, proposal, state);
-  if (refusal !== null) return { kind: 'refused', note: refusal };
+  if (refusal !== null) return { kind: 'refused', text, note: refusal, audit: proposal.audit };
   if (clause.condition !== null && !isEnoughEnergyCondition(clause.condition)) {
-    return { kind: 'refused', note: unsupportedConditionNote(clause.condition) };
+    return {
+      kind: 'refused',
+      text,
+      note: unsupportedConditionNote(clause.condition),
+      audit: proposal.audit,
+    };
   }
   if (proposal.command === null) {
     return {
       kind: 'failed',
+      text,
       note: proposal.rejection ?? 'I could not read that.',
       options: proposal.options,
+      audit: proposal.audit,
     };
   }
   const readOnly = isReadOnlyCommand(proposal.command);
   if (clause.condition !== null && readOnly) {
     return {
       kind: 'refused',
+      text,
       note: `A condition only gates a change. Ask for “${text}” on its own.`,
+      audit: proposal.audit,
     };
   }
   return {
@@ -151,6 +140,7 @@ function readCommand(clause: Clause, text: string, state: GameState): Item {
       command: proposal.command,
       readOnly,
       options: proposal.options,
+      audit: proposal.audit,
     },
   };
 }
@@ -339,10 +329,14 @@ export function planCompoundRequest(
   const items = segmentation.clauses.map((clause) => readClause(clause, state));
   if (!items.some(isCommandItem)) return null;
   const interpretation = clauseSummary(segmentation.clauses);
+  const audit = items.flatMap((item) => {
+    const entry = auditEntryOf(item, state, nowMs);
+    return entry === null ? [] : [entry];
+  });
   if (segmentation.unsupported !== null) {
     const reason = `I can't handle “${segmentation.unsupported}” yet. Ask for one thing at a time.`;
-    return { interpretation, entries: [note(reason)], options: [] };
+    return { interpretation, entries: [note(reason)], options: [], audit };
   }
   if (!needsCompoundReading(items, segmentation.clauses)) return null;
-  return { interpretation, ...decide(items, state, nowMs) };
+  return { interpretation, ...decide(items, state, nowMs), audit };
 }
