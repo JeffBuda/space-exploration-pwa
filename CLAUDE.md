@@ -78,6 +78,17 @@ Whenever a prompt implies code changes (a feature, fix, UI tweak, refactor, test
 
 Pure questions, explanations and read-only investigations do not trigger this.
 
+## Dev Server & Port Rules (Multi-Agent Safe)
+
+Multiple agents may run concurrently on one machine; a hardcoded port such as Vite's default `5173` will collide.
+
+1. **Background/agent-managed dev servers:** start with `npm run dev:free` (`vite --port 0`, an OS-assigned ephemeral port) instead of `npm run dev` or a hardcoded `--port`. Keep `npm run dev` for single-server/manual use.
+2. **Read the printed URL:** parse the actual `http://localhost:<PORT>/` Vite prints to stdout and use that; never guess `5173` (or `4173`/`6006`) is yours.
+3. **Clean up:** stop any dev server spawned during a task before concluding the turn, unless explicitly instructed to leave a preview server running.
+4. **Separate worktrees:** pair concurrent multi-agent runs with separate git worktrees/branches so agents do not overwrite each other's working-tree changes.
+
+Playwright already follows the same idea: `playwright.config.ts` honours `E2E_PORT` (default `4173`, preview under `/space-exploration-pwa/`) and `playwright.storybook.config.ts` honours `STORYBOOK_PORT` (default `6006`) — set a unique value per agent when running them concurrently.
+
 ## StarBot Program
 
 StarBot (the Ship Co-Pilot chat), `src/playkit/`, and the tick and save code follow a documented plan. Before you change them, read `docs/starbot/starbot-second-phase-implementation-plan.md`.
