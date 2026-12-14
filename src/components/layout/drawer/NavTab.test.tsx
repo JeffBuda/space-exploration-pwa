@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
 import { deepFreeze } from '@/test/deepFreeze';
@@ -240,6 +240,41 @@ describe('NavTab', () => {
   it('shows the non-blocking route error hint from a rejected tap', () => {
     renderNav({ routeError: 'No direct charted hyperlane from SOL to BBB.' });
     expect(screen.getByText('No direct charted hyperlane from SOL to BBB.')).toBeInTheDocument();
+  });
+
+  it('pins the route summary and error outside the scrolling map area (UX-01)', async () => {
+    const onEngageWarp = vi.fn();
+    const onClearRoute = vi.fn();
+    renderNav({
+      routeError: 'No direct charted hyperlane from SOL to BBB.',
+      routeSheet: {
+        destination: 'BBB',
+        hops: 2,
+        energyCost: 8,
+        duration: '6m',
+        arriveWith: 92,
+        safety: { tone: 'success', label: 'Safe lane' },
+        stakes: null,
+        warpAvailable: true,
+        blockedReason: null,
+      },
+      onEngageWarp,
+      onClearRoute,
+    });
+    const scroll = screen.getByTestId('nav-scroll-area');
+    const peek = screen.getByRole('button', { name: /Route to BBB/ });
+    expect(scroll.contains(peek)).toBe(false);
+    expect(scroll.contains(screen.getByText(/No direct charted hyperlane/))).toBe(false);
+    expect(scroll.contains(screen.getByTestId('route-action-dock'))).toBe(false);
+    // The pinned peek still drives the route sheet's actions.
+    await userEvent.click(peek);
+    const sheet = await screen.findByRole('dialog');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Begin Transit' }));
+    expect(onEngageWarp).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: /Route to BBB/ }));
+    const sheetAgain = await screen.findByRole('dialog');
+    await userEvent.click(within(sheetAgain).getByRole('button', { name: 'Clear' }));
+    expect(onClearRoute).toHaveBeenCalledTimes(1);
   });
 
   it('pins every CTA in a dock outside the scrolling area, with Scan as the sole primary at the edge', () => {

@@ -247,6 +247,62 @@ export const FullscreenNav: Story = {
   ),
 };
 
+const MOCK_ROUTED_NAV_DATA: BottomDrawerTabData = {
+  ...MOCK_NAV_DATA,
+  nodes: {
+    ...MOCK_NAV_DATA.nodes,
+    aaa: {
+      id: 'aaa',
+      name: 'Alpha',
+      x: 110,
+      y: 300,
+      isDiscovered: true,
+      hasSpaceport: true,
+      isFrontier: false,
+      safety: 'Safe',
+      bodyCount: 3,
+      resourceHints: ['He', 'C'],
+    },
+  },
+  edges: [{ id: 'sol-aaa', sourceId: 'sol', targetId: 'aaa', distanceLY: 4, hasPirates: false }],
+  activeRoute: ['aaa'],
+  currentEnergy: 92,
+  routeSheet: {
+    destination: 'Alpha',
+    hops: 1,
+    energyCost: 8,
+    duration: '4m',
+    arriveWith: 84,
+    safety: { tone: 'success', label: 'Safe lane' },
+    stakes: null,
+    warpAvailable: true,
+    blockedReason: null,
+  },
+};
+
+/** Fixed-height Nav shell (UX-01): route summary pinned above the dock at any phone height. */
+function NavViewportStory({ width, height }: { width: number; height: number }) {
+  return (
+    <div
+      className="mx-auto flex w-full flex-col border border-border bg-background pb-(--sab)"
+      style={{ width, height, maxWidth: width }}
+    >
+      {header()}
+      <BottomDrawer defaultState="fullscreen" defaultTab="nav" drawerData={MOCK_ROUTED_NAV_DATA} />
+    </div>
+  );
+}
+
+export const FullscreenNavShort: Story = {
+  name: 'Fullscreen: Nav (320x568 short)',
+  render: () => <NavViewportStory width={320} height={568} />,
+};
+
+export const FullscreenNavTall: Story = {
+  name: 'Fullscreen: Nav (430x932 tall)',
+  render: () => <NavViewportStory width={430} height={932} />,
+};
+
 // ── 04 Interactive (controlled: tab switching & collapse toggle) ─────────
 
 /**

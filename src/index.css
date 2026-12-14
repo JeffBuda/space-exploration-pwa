@@ -174,8 +174,19 @@
     @apply border-border;
   }
 
+  /* Vertical layout contract: the shell (Screen's h-dvh <main>) owns the dynamic
+     viewport height; html/body/#root match it exactly so h-full fills the shell,
+     never a taller auto-height parent. The document itself never scrolls —
+     only designated inner regions (screen main, drawer panels, sheets) do. */
+  html,
+  body,
+  #root {
+    height: 100dvh;
+  }
+
   body {
     @apply bg-background text-foreground;
+    overflow: hidden;
   }
 
   /* ── Scrollbar styling for scrollable lists (ScrollableList) ── */

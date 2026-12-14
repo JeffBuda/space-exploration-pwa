@@ -66,7 +66,6 @@ interface NavScrollAreaProps {
   summary: RouteSummary;
   anchorNode: StarNode;
   anchorIsDestination: boolean;
-  routeError?: string | null;
   isCurrentSystemScanned?: boolean;
   onEditModeNodeTap?: (nodeId: string) => void;
   onRemoveStopAtIndex?: (idx: number) => void;
@@ -76,18 +75,14 @@ interface NavScrollAreaProps {
   piratedEdgeIds?: readonly string[];
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
   laneIntel?: Readonly<Record<string, LaneIntelView>>;
-  routeSheet?: RouteSheetView | null;
-  onEngageWarp?: () => void;
-  onClearRoute?: () => void;
 }
 
-/** Scrollable upper region of the Nav tab: star map canvas, then the route planner. */
+/** Scrollable region of the Nav tab: star map canvas, then the route planner. */
 function NavScrollArea({
   config,
   summary,
   anchorNode,
   anchorIsDestination,
-  routeError,
   isCurrentSystemScanned,
   onEditModeNodeTap,
   onRemoveStopAtIndex,
@@ -97,9 +92,6 @@ function NavScrollArea({
   piratedEdgeIds,
   nodeTags,
   laneIntel,
-  routeSheet,
-  onEngageWarp,
-  onClearRoute,
 }: NavScrollAreaProps) {
   const [mode, setMode] = useState<MapInteractionMode>('edit_route');
   const [lens, setLens] = useState<MapLens>('route');
@@ -108,10 +100,11 @@ function NavScrollArea({
   return (
     <div
       data-testid="nav-scroll-area"
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain xl:flex xl:flex-col"
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
     >
-      {/* Desktop: the map absorbs all spare height; the route strip below keeps its natural size. */}
-      <div className="h-[55dvh] min-h-[300px] shrink-0 border-b border-border xl:h-auto xl:min-h-[180px] xl:flex-1">
+      {/* The map takes 55dvh of the scroll area; the summary and dock below stay
+          pinned outside it, so short screens scroll the map area, never clip them. */}
+      <div className="h-[55dvh] min-h-[180px] shrink-0 border-b border-border xl:h-auto xl:flex-1">
         <StarMapCanvas
           nodes={config.nodes}
           edges={config.edges}
@@ -132,14 +125,6 @@ function NavScrollArea({
           onInfoModeNodeTap={setInspectedId}
         />
       </div>
-      {routeSheet ? (
-        <RoutePeek
-          view={routeSheet}
-          onEngageWarp={() => onEngageWarp?.()}
-          onClearRoute={() => onClearRoute?.()}
-        />
-      ) : null}
-      {routeError ? <RouteErrorBanner>{routeError}</RouteErrorBanner> : null}
       <RouteTab
         anchorNode={anchorNode}
         anchorIsDestination={anchorIsDestination}
@@ -163,10 +148,11 @@ function NavScrollArea({
 }
 
 /**
- * NavTab — a scrollable area (star map, then the anchored hop list) above a
- * RouteActionDock pinned to the bottom of the Nav panel, so every CTA stays in
- * thumb reach like the screens' action docks. All route mutations flow through
- * callbacks wired to gameReducer by the shell (App.tsx).
+ * NavTab — a scrollable area (star map, then the anchored hop list) between two
+ * pinned strips: the route summary (RoutePeek) and any route error above, and the
+ * RouteActionDock below, so the decision-critical summary and every CTA stay fully
+ * visible at any viewport height instead of being cut off at the scroll edge.
+ * All route mutations flow through callbacks wired to the reducer by the shell.
  */
 export function NavTab(props: NavTabProps) {
   const { summary: summaryProp, onSaveCourse, onClearRoute, onEngageWarp, onScanSystem } = props;
@@ -183,20 +169,30 @@ export function NavTab(props: NavTabProps) {
         summary={summary}
         anchorNode={anchorNode}
         anchorIsDestination={anchorIsDestination}
-        routeError={props.routeError}
         isCurrentSystemScanned={props.isCurrentSystemScanned}
         piratedEdgeIds={props.piratedEdgeIds}
         nodeTags={props.nodeTags}
         laneIntel={props.laneIntel}
-        routeSheet={props.routeSheet}
-        onEngageWarp={onEngageWarp}
-        onClearRoute={onClearRoute}
         onEditModeNodeTap={props.onEditModeNodeTap}
         onRemoveStopAtIndex={props.onRemoveStopAtIndex}
         probeLaunch={props.probeLaunch}
         probeMarkers={props.probeMarkers}
         activeTransit={props.activeTransit}
       />
+      {props.routeError ? (
+        <div className="shrink-0">
+          <RouteErrorBanner>{props.routeError}</RouteErrorBanner>
+        </div>
+      ) : null}
+      {props.routeSheet ? (
+        <div className="shrink-0">
+          <RoutePeek
+            view={props.routeSheet}
+            onEngageWarp={() => onEngageWarp?.()}
+            onClearRoute={() => onClearRoute?.()}
+          />
+        </div>
+      ) : null}
       <RouteActionDock
         summary={summary}
         currentEnergy={config.currentEnergy}
