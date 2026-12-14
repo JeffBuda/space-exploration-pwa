@@ -15,7 +15,7 @@ const meta: Meta<typeof PasswordHaxrScreen> = {
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
-    viewport: { defaultViewport: 'iphone14' },
+    viewport: { defaultViewport: 'iphone15' },
     docs: {
       description: {
         component:

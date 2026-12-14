@@ -9,7 +9,7 @@ const meta: Meta<typeof AchievementsTab> = {
   title: '02-Bottom-Drawer/AchievementsTab (Goals)',
   component: AchievementsTab,
   tags: ['autodocs'],
-  parameters: { layout: 'fullscreen', viewport: { defaultViewport: 'iphone14' } },
+  parameters: { layout: 'fullscreen', viewport: { defaultViewport: 'iphone15' } },
 };
 
 export default meta;

@@ -8,7 +8,7 @@ const meta: Meta<typeof InputControlsDemo> = {
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
-    viewport: { defaultViewport: 'iphone14' },
+    viewport: { defaultViewport: 'iphone15' },
     docs: {
       description: {
         component:

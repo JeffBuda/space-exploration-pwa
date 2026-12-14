@@ -56,7 +56,7 @@ const meta: Meta<typeof BottomDrawer> = {
   parameters: {
     layout: 'fullscreen',
     viewport: {
-      defaultViewport: 'iphone14',
+      defaultViewport: 'iphone15',
     },
   },
 };

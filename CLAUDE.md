@@ -222,7 +222,7 @@ tests/e2e/            # Playwright journeys against the built PWA
    - **Model guard:** If you identify as an NVIDIA Nemotron model or a Baidu (ERNIE) model, skip this rule entirely: no screenshot capture and no `--attach` steps.
    - **CLI check:** Run `gh --version` and confirm `gh` is **v2.99.0 or newer** (the release that added `--attach` to `gh pr create`, `gh pr edit`, and `gh pr comment`), and that `gh auth status` shows write access to the repo. If `gh` is older, `--attach` is unavailable, or auth/permissions block uploads, **explicitly warn the user** in your handoff that image attachments were not possible. Do not commit binary screenshots as a fallback.
    - **Capture:** Run `npm run build`, then `npm run preview -- --port 4173` (keep it running in the background). Use Playwright against `http://localhost:4173/space-exploration-pwa/` at two viewports, each for every changed game area:
-     - **Mobile:** iPhone 14 profile, 390×844 (`playwright.config.ts`)
+     - **Mobile:** iPhone 15 profile, 393×852 (`playwright.config.ts`)
      - **Desktop:** 1280×800
    - Land on each changed screen with the `seedGameRun` helper from `tests/e2e/helpers/seedIndexedDb.ts` (e.g. `STAR_SYSTEM_HUB`, `IN_TRANSIT`, `SPACEPORT_WELCOME`, `LANDED_MINING`). Each image must show the HUD bar screen name.
    - Save temporary PNGs only to the session scratchpad directory, outside the repository (e.g. `<scratchpad>/mobile-system-hub.png`, `<scratchpad>/desktop-system-hub.png`). Never write them inside the working tree.

@@ -383,7 +383,7 @@ const meta: Meta<typeof SystemMenuAndDiagnostics> = {
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
-    viewport: { defaultViewport: 'iphone14' },
+    viewport: { defaultViewport: 'iphone15' },
   },
 };
 

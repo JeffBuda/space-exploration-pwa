@@ -1,5 +1,11 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { KEYBOARD_GAP_PX, nextBaselineHeight, resolveKeyboardOpen } from './keyboardDetection';
+import {
+  KEYBOARD_GAP_PX,
+  isEditableFocused,
+  nextBaselineHeight,
+  resolveKeyboardOpen,
+} from './keyboardDetection';
 
 describe('resolveKeyboardOpen', () => {
   it('is open only when a focused field loses more than the gap threshold', () => {
@@ -67,5 +73,27 @@ describe('nextBaselineHeight', () => {
 
   it('credits the visual height when it exceeds the layout height', () => {
     expect(nextBaselineHeight({ innerHeight: 700, visualHeight: 844 })).toBe(844);
+  });
+});
+
+describe('isEditableFocused', () => {
+  it('is false with no element', () => {
+    expect(isEditableFocused(null)).toBe(false);
+  });
+
+  it('accepts textareas and text-like inputs, rejects other inputs', () => {
+    const textarea = document.createElement('textarea');
+    const text = document.createElement('input');
+    const plain = document.createElement('input');
+    plain.type = 'text';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    const div = document.createElement('div');
+    expect(isEditableFocused(textarea)).toBe(true);
+    expect(isEditableFocused(text)).toBe(true);
+    expect(isEditableFocused(plain)).toBe(true);
+    expect(isEditableFocused(checkbox)).toBe(false);
+    // jsdom leaves isContentEditable undefined on plain elements; either way it is not editable.
+    expect(isEditableFocused(div)).toBeFalsy();
   });
 });

@@ -8,7 +8,7 @@ const meta: Meta<typeof ExperimentButtons> = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    viewport: { defaultViewport: 'iphone14' },
+    viewport: { defaultViewport: 'iphone15' },
     docs: {
       description: {
         component:

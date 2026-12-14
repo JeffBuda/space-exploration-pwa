@@ -8,7 +8,7 @@ const meta: Meta<typeof SpeedUpButton> = {
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
-    viewport: { defaultViewport: 'iphone14' },
+    viewport: { defaultViewport: 'iphone15' },
     docs: {
       description: {
         component: `**SpeedUpButton**: The shared tap-to-go-faster button (⚡ label ×N). Rapid taps raise the combo tier and each tap skips more game seconds; the streak decays after ${TIME_SKIP_CONFIG.decayMs} ms without a tap and caps at tier ${TIME_SKIP_CONFIG.maxTier}. All tuning comes from \`TIME_SKIP_CONFIG\` in \`src/engine/constants.ts\` — balance the mechanic there only. Used by the warp (Tap to go faster) and mining (Tap to accelerate) action docks; taps dispatch \`TIME_SKIP_CLICK\` via their \`onTap\` callback.`,

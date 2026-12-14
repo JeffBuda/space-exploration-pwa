@@ -20,6 +20,18 @@ export function nextBaselineHeight({
   return Math.max(currentBaselineHeight, innerHeight, visualHeight ?? 0);
 }
 
+const EDITABLE_INPUT_TYPES = new Set(['', 'text', 'search', 'url', 'tel', 'email', 'password']);
+
+/** Whether the focused element is a text field the soft keyboard belongs to. */
+export function isEditableFocused(element: Element | null): boolean {
+  if (!element) return false;
+  if (element.tagName === 'TEXTAREA') return true;
+  if (element.tagName === 'INPUT') {
+    return EDITABLE_INPUT_TYPES.has((element as HTMLInputElement).type.toLowerCase());
+  }
+  return (element as HTMLElement).isContentEditable;
+}
+
 /** The soft keyboard is up: a text field is focused and the visual viewport lost > the gap. */
 export function resolveKeyboardOpen({
   visualHeight,
