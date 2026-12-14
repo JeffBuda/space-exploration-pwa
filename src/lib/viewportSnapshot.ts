@@ -98,7 +98,7 @@ function readUnits(probes: ViewportProbes | null): string {
 function readSafeArea(probes: ViewportProbes | null): string {
   if (!probes) return 'safe -';
   const style = getComputedStyle(probes.safeArea);
-  return `safe t=${num(parseFloat(style.paddingTop))} b=${num(parseFloat(style.paddingBottom))}`;
+  return `safe t=${num(parseFloat(style.paddingTop))} b=${num(parseFloat(style.paddingBottom))} l=${num(parseFloat(style.paddingLeft))} r=${num(parseFloat(style.paddingRight))}`;
 }
 
 interface BottomGaps {
@@ -149,7 +149,16 @@ export function hasBottomGap(win: Window, doc: Document): boolean {
 
 function readScroll(win: Window, doc: Document): string {
   const scrolling = doc.scrollingElement?.scrollTop;
-  return `scroll y=${num(win.scrollY)} x=${num(win.scrollX)} se=${num(scrolling)} body=${num(doc.body.scrollTop)}`;
+  const feedTop = doc.querySelector('[data-testid="chat-feed"]')?.scrollTop;
+  return `scroll y=${num(win.scrollY)} x=${num(win.scrollX)} se=${num(scrolling)} body=${num(doc.body.scrollTop)} feed=${num(feedTop)}`;
+}
+
+/** The focused element's class list (capped), so a trace can tell two same-tag fields apart. */
+function readFocusClass(doc: Document): string {
+  const element = doc.activeElement;
+  if (!element) return '-';
+  const classes = (element.getAttribute('class') ?? '').split(/\s+/).filter(Boolean).slice(0, 4);
+  return classes.length === 0 ? '-' : classes.join('.').slice(0, 60);
 }
 
 function readLayout(win: Window, doc: Document): string {
@@ -218,7 +227,7 @@ export function formatViewportSnapshot(
     readDevice(win),
     readUnits(probes),
     readSafeArea(probes),
-    `focus=${describeFocus(doc.activeElement)} kb=${keyboard ? '1' : '0'} dataKb=${keyboard ? 'open' : 'closed'}`,
+    `focus=${describeFocus(doc.activeElement)} kb=${keyboard ? '1' : '0'} dataKb=${keyboard ? 'open' : 'closed'} elClass=${readFocusClass(doc)}`,
     formatGaps(boxes.mainBottom === null ? null : measureBottomGaps(win, boxes.mainBottom)),
     formatShellGap(win, boxes.mainBottom),
   ].join(' | ');

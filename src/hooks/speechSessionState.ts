@@ -25,6 +25,13 @@ export type SpeechRecognitionPhase = 'idle' | 'starting' | 'listening' | 'stoppi
  * deadline, after which the session is aborted and the UI reset (see the controller).
  */
 export const SPEECH_START_TIMEOUT_MS = 10_000;
+/**
+ * After `onstart`/`onaudiostart`, speech itself must begin within this long: the
+ * second-time-around stall (both fired, then silence until the player taps stop and
+ * gets `aborted`/`no-speech`) is aborted and reset here instead of hanging to the
+ * 60s max-listen bound. The next tap starts a fresh instance.
+ */
+export const SPEECH_STALL_TIMEOUT_MS = 12_000;
 export const SPEECH_STOP_ESCALATION_MS = 2_500;
 export const SPEECH_END_GRACE_MS = 2_000;
 export const SPEECH_MAX_LISTEN_MS = 60_000;
@@ -63,13 +70,22 @@ export function createActiveSpeechSession(
     submitted: false,
     lastInterim: '',
     resultCount: 0,
-    timers: { startWatchdog: null, stopEscalation: null, endGrace: null, maxListen: null },
+    sawSpeechActivity: false,
+    errorCode: null,
+    timers: {
+      startWatchdog: null,
+      stallWatchdog: null,
+      stopEscalation: null,
+      endGrace: null,
+      maxListen: null,
+    },
   };
 }
 
 /** Every watchdog timer key on a session, for cancel-all without a cast. */
 export const SPEECH_TIMER_KEYS = [
   'startWatchdog',
+  'stallWatchdog',
   'stopEscalation',
   'endGrace',
   'maxListen',
@@ -85,8 +101,13 @@ export interface ActiveSpeechSession {
   submitted: boolean;
   lastInterim: string;
   resultCount: number;
+  /** Set by the first `onspeechstart`/`onresult`: the stall watchdog watches for exactly this. */
+  sawSpeechActivity: boolean;
+  /** Last raw Web Speech error code for this session, for stamp lines; null until `onerror`. */
+  errorCode: string | null;
   timers: {
     startWatchdog: ReturnType<typeof setTimeout> | null;
+    stallWatchdog: ReturnType<typeof setTimeout> | null;
     stopEscalation: ReturnType<typeof setTimeout> | null;
     endGrace: ReturnType<typeof setTimeout> | null;
     maxListen: ReturnType<typeof setTimeout> | null;

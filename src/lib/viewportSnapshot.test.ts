@@ -136,13 +136,22 @@ describe('formatViewportSnapshot', () => {
     input.id = 'chat-input';
     document.body.append(input);
     input.focus();
+    input.className = 'chat-field px-2';
+    const feed = document.createElement('div');
+    feed.setAttribute('data-testid', 'chat-feed');
+    feed.scrollTop = 42;
+    document.body.append(feed);
     const { probes } = mountViewportProbes(document);
     probes.safeArea.style.paddingTop = '59px';
     probes.safeArea.style.paddingBottom = '34px';
+    probes.safeArea.style.paddingLeft = '12px';
+    probes.safeArea.style.paddingRight = '7px';
     const line = formatViewportSnapshot(window, document, probes);
     expect(line).toContain('focus=INPUT:text#chat-input kb=1');
+    expect(line).toContain('elClass=chat-field.px-2');
+    expect(line).toContain('feed=42');
     expect(line).toContain('dataKb=open');
-    expect(line).toContain('safe t=59 b=34');
+    expect(line).toContain('safe t=59 b=34 l=12 r=7');
   });
 });
 

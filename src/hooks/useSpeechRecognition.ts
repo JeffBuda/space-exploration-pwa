@@ -72,17 +72,25 @@ export function useSpeechRecognition(
   const hookTag = `hook${String(hookInstanceId)}`;
   const controllerRef = useRef<SpeechSessionController | null>(null);
   const getController = (): SpeechSessionController => {
-    controllerRef.current ??= new SpeechSessionController({
-      onPhase: setSpeechState,
-      onInterim: setInterimTranscript,
-      onError: (code, message) => {
-        setErrorCode(code);
-        setError(message);
+    controllerRef.current ??= new SpeechSessionController(
+      {
+        onPhase: setSpeechState,
+        onInterim: setInterimTranscript,
+        onError: (code, message) => {
+          setErrorCode(code);
+          setError(message);
+        },
+        onFinal: (text) => {
+          const handler = onFinalLatestRef.current;
+          const accepted = handler !== undefined && text.trim() !== '';
+          appendVoiceDebugLog(
+            `${hookTag} submit handoff accepted=${String(accepted)} handler=${handler ? 'onFinalTranscript' : 'none'} textLen=${String(text.length)} ${quoteVoiceTranscript(text)}`
+          );
+          handler?.(text);
+        },
       },
-      onFinal: (text) => {
-        onFinalLatestRef.current?.(text);
-      },
-    });
+      hookTag
+    );
     return controllerRef.current;
   };
 

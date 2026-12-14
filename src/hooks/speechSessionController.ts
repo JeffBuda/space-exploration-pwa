@@ -9,17 +9,21 @@ import {
 
 import {
   createActiveSpeechSession,
-  SPEECH_END_GRACE_MS,
   SPEECH_ERROR_MESSAGES,
   SPEECH_FALLBACK_ERROR,
   SPEECH_LIFECYCLE_NAMES,
-  SPEECH_MAX_LISTEN_MS,
-  SPEECH_START_TIMEOUT_MS,
-  SPEECH_STOP_ESCALATION_MS,
   SPEECH_TIMER_KEYS,
   type ActiveSpeechSession,
   type SpeechSessionCallbacks,
 } from './speechSessionState';
+import {
+  armEndGrace,
+  armMaxListen,
+  armStallWatchdog,
+  armStartWatchdog,
+  armStopEscalation,
+  type SpeechWatchdogHost,
+} from './speechWatchdogs';
 
 export type { SpeechRecognitionPhase } from './speechSessionState';
 
@@ -39,7 +43,10 @@ export class SpeechSessionController {
   private nextId = 1;
   private nextInstanceId = 1;
 
-  constructor(private readonly callbacks: SessionCallbacks) {}
+  constructor(
+    private readonly callbacks: SessionCallbacks,
+    private readonly hookTag = 'hook?'
+  ) {}
 
   /** Log without ever letting the logger break a recognition callback. */
   private log(sessionId: number | null, text: string): void {
@@ -54,10 +61,14 @@ export class SpeechSessionController {
     return this.session === session;
   }
 
-  /** `instN t+Xms phase=Y` suffix tying a line to its constructor instance and start clock. */
+  /**
+   * `hookN instN t+Xms phase=Y listening=Z interim="…" error=…` suffix tying a line to
+   * its hook mount, constructor instance, start clock and the session's visible state.
+   */
   private stamp(session: ActiveSession): string {
     const elapsed = Date.now() - session.startedAtMs;
-    return `inst=inst${String(session.instanceId)} t+${String(elapsed)}ms phase=${session.phase}`;
+    const listening = session.phase === 'starting' || session.phase === 'listening';
+    return `inst=inst${String(session.instanceId)} t+${String(elapsed)}ms phase=${session.phase} listening=${String(listening)} interim=${quoteVoiceTranscript(session.lastInterim)} error=${session.errorCode ?? 'null'} hook=${this.hookTag}`;
   }
 
   /** Whether a session is active (the hook logs this on unmount cleanup). */
@@ -96,52 +107,24 @@ export class SpeechSessionController {
     }
   }
 
-  private armStartWatchdog(session: ActiveSession): void {
-    session.timers.startWatchdog = setTimeout(() => {
-      if (!this.isCurrent(session) || session.phase !== 'starting') return;
-      this.log(session.id, `start watchdog: onstart not fired within ${SPEECH_START_TIMEOUT_MS}ms`);
-      this.callbacks.onError(
-        'start-timeout',
-        SPEECH_ERROR_MESSAGES['start-timeout'] ?? SPEECH_FALLBACK_ERROR
-      );
-      this.abortSession(session, 'start watchdog');
-    }, SPEECH_START_TIMEOUT_MS);
-  }
-
-  private armMaxListen(session: ActiveSession): void {
-    session.timers.maxListen = setTimeout(() => {
-      if (!this.isCurrent(session) || session.phase !== 'listening') return;
-      this.log(session.id, `max-listen watchdog: still listening after ${SPEECH_MAX_LISTEN_MS}ms`);
-      this.callbacks.onError(
-        'listen-timeout',
-        SPEECH_ERROR_MESSAGES['listen-timeout'] ?? SPEECH_FALLBACK_ERROR
-      );
-      this.abortSession(session, 'max-listen watchdog');
-    }, SPEECH_MAX_LISTEN_MS);
-  }
-
-  private armStopEscalation(session: ActiveSession): void {
-    session.timers.stopEscalation = setTimeout(() => {
-      if (!this.isCurrent(session) || session.phase !== 'stopping') return;
-      this.log(
-        session.id,
-        `stop escalation: onend not fired within ${SPEECH_STOP_ESCALATION_MS}ms`
-      );
-      this.abortSession(session, 'stop escalation');
-    }, SPEECH_STOP_ESCALATION_MS);
-  }
-
-  /** After `onerror`/a final result the spec promises `onend`; bound the wait for it. */
-  private armEndGrace(session: ActiveSession, afterWhat: string): void {
-    this.clearTimer(session, 'endGrace');
-    session.timers.endGrace = setTimeout(() => {
-      if (!this.isCurrent(session)) return;
-      this.log(
-        session.id,
-        `end grace: onend never followed ${afterWhat} within ${String(SPEECH_END_GRACE_MS)}ms; aborting`
-      );
-      this.abortSession(session, 'end grace');
-    }, SPEECH_END_GRACE_MS);
+  /** The watchdog arming surface (`speechWatchdogs.ts`), bound to this controller. */
+  private watchdogHost(): SpeechWatchdogHost {
+    return {
+      log: (sessionId, logText) => {
+        this.log(sessionId, logText);
+      },
+      isCurrent: (candidate) => this.isCurrent(candidate),
+      stamp: (candidate) => this.stamp(candidate),
+      onError: (code, message) => {
+        this.callbacks.onError(code, message);
+      },
+      abortSession: (candidate, reason) => {
+        this.abortSession(candidate, reason);
+      },
+      clearTimer: (candidate, key) => {
+        this.clearTimer(candidate, key);
+      },
+    };
   }
 
   private handleStart(session: ActiveSession): void {
@@ -151,6 +134,7 @@ export class SpeechSessionController {
     }
     this.clearTimer(session, 'startWatchdog');
     session.phase = 'listening';
+    armStallWatchdog(this.watchdogHost(), session);
     this.callbacks.onPhase('listening');
     this.log(
       session.id,
@@ -160,9 +144,15 @@ export class SpeechSessionController {
 
   /** Audio/speech pipeline callbacks: their presence/absence vs `onstart` is the second-time-around clue. */
   private handleLifecycle(session: ActiveSession, name: string): void {
-    if (!this.isCurrent(session))
+    if (!this.isCurrent(session)) {
       this.log(session.id, `stale ${name} ignored (superseded) ${this.stamp(session)}`);
-    else this.log(session.id, `${name} ${this.stamp(session)}`);
+      return;
+    }
+    if (name === 'onspeechstart') {
+      session.sawSpeechActivity = true;
+      this.clearTimer(session, 'stallWatchdog');
+    }
+    this.log(session.id, `${name} ${this.stamp(session)}`);
   }
 
   private handleResult(session: ActiveSession, event: RecognitionResultEventLike): void {
@@ -184,6 +174,8 @@ export class SpeechSessionController {
       return;
     }
     session.resultCount += event.results.length;
+    session.sawSpeechActivity = true;
+    this.clearTimer(session, 'stallWatchdog');
     // Active-result detail (the result at resultIndex): finality, confidence, size — read defensively.
     let activeDetail = 'active=-';
     try {
@@ -218,7 +210,7 @@ export class SpeechSessionController {
     } catch (caught) {
       this.log(session.id, `onFinal callback threw ${formatUnknownError(caught)}`);
     }
-    this.armEndGrace(session, 'a final result');
+    armEndGrace(this.watchdogHost(), session, 'a final result');
   }
 
   private handleError(session: ActiveSession, event: RecognitionErrorEventLike): void {
@@ -231,7 +223,9 @@ export class SpeechSessionController {
       `onerror code=${event.error}${event.message ? ` message="${event.message}"` : ''} ${this.stamp(session)}`
     );
     this.clearTimer(session, 'startWatchdog');
+    this.clearTimer(session, 'stallWatchdog');
     this.clearTimer(session, 'maxListen');
+    session.errorCode = event.error;
     session.phase = 'error';
     this.callbacks.onPhase('idle');
     if (event.error !== 'aborted') {
@@ -240,7 +234,7 @@ export class SpeechSessionController {
         SPEECH_ERROR_MESSAGES[event.error] ?? SPEECH_FALLBACK_ERROR
       );
     }
-    this.armEndGrace(session, 'onerror');
+    armEndGrace(this.watchdogHost(), session, 'onerror');
   }
 
   private handleEnd(session: ActiveSession): void {
@@ -320,8 +314,8 @@ export class SpeechSessionController {
     }
     this.session = session;
     this.callbacks.onPhase('starting');
-    this.armStartWatchdog(session);
-    this.armMaxListen(session);
+    armStartWatchdog(this.watchdogHost(), session);
+    armMaxListen(this.watchdogHost(), session);
     this.log(id, `calling start() inst=inst${String(instanceId)}`);
     try {
       recognition.start();
@@ -361,7 +355,7 @@ export class SpeechSessionController {
       return;
     }
     if (this.isCurrent(session)) {
-      this.armStopEscalation(session);
+      armStopEscalation(this.watchdogHost(), session);
     }
   }
 

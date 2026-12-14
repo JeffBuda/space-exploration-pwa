@@ -385,6 +385,58 @@ describe('useSpeechRecognition observability and stuck-session recovery', () => 
     expect(log).toMatch(/s2 start requested ctor=SpeechRecognition .*inst=inst2 new-instance/);
   });
 
+  it('aborts a second-session stall (onstart fired, no speech ever arrives) and re-inits fresh', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useSpeechRecognition());
+    // Session 1 completes normally.
+    act(() => result.current.startListening());
+    act(() => active().emitFinal('status'));
+    act(() => active().onend?.());
+    // Session 2: onstart + onaudiostart fire (mock start), then silence — the s2 shape.
+    act(() => result.current.startListening());
+    const second = active();
+    act(() => {
+      second.emitAudioStart();
+    });
+    expect(result.current.speechState).toBe('listening');
+    act(() => {
+      vi.advanceTimersByTime(12_000);
+    });
+    expect(second.aborted).toBe(true);
+    expect(result.current.isListening).toBe(false);
+    expect(result.current.errorCode).toBe('no-speech');
+    expect(voiceLogText()).toMatch(/s2 stall watchdog: onstart fired but no speechstart\/result/);
+    // Clean re-init: the next tap is a brand-new instance.
+    act(() => result.current.startListening());
+    expect(MockRecognition.instances).toHaveLength(3);
+    expect(active()).not.toBe(second);
+  });
+
+  it('does not stall-abort a session where speech did start', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useSpeechRecognition());
+    act(() => result.current.startListening());
+    act(() => {
+      active().emitSpeechStart();
+    });
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+    expect(active().aborted).toBe(false);
+    expect(result.current.speechState).toBe('listening');
+  });
+
+  it('logs seq numbers and the submit handoff acceptance', () => {
+    const onFinal = vi.fn();
+    const { result } = renderHook(() => useSpeechRecognition({ onFinalTranscript: onFinal }));
+    act(() => result.current.startListening());
+    act(() => active().emitFinal('select kepler'));
+    const log = voiceLogText();
+    expect(log).toMatch(/seq=\d+ .*hook\d+ submit handoff accepted=true handler=onFinalTranscript/);
+    expect(log).toMatch(/seq=\d+ .*inst=inst1 t\+\d+ms phase=listening listening=true/);
+    expect(log).toMatch(/ hook=hook\d+$/m);
+  });
+
   it('logs hook wrapper calls and unmount cleanup with the hook state snapshot', () => {
     const { result, unmount } = renderHook(() => useSpeechRecognition());
     act(() => result.current.toggleListening());

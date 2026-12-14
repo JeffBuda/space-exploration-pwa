@@ -16,6 +16,16 @@ describe('voice debug log', () => {
     expect(log[0] && debugEntryCategory(log[0])).toBe('voice');
   });
 
+  it('prefixes a monotonic seq so interleaved voice lines can be re-ordered', () => {
+    appendVoiceDebugLog('first');
+    appendVoiceDebugLog('second');
+    const texts = getDebugLog().map((entry) => entry.text);
+    expect(texts[0]).toMatch(/^seq=\d+ first$/);
+    expect(texts[1]).toMatch(/^seq=\d+ second$/);
+    const seqOf = (text: string): number => Number(/seq=(\d+)/.exec(text)?.[1]);
+    expect(seqOf(texts[1] ?? '')).toBe(seqOf(texts[0] ?? '') + 1);
+  });
+
   it('quotes a transcript on one line, trimmed and length-capped', () => {
     expect(quoteVoiceTranscript('  select\n  kepler  ')).toBe('"select kepler"');
     const long = quoteVoiceTranscript('x'.repeat(200));

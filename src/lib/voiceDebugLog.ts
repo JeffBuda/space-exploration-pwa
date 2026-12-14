@@ -19,7 +19,14 @@ export function quoteVoiceTranscript(text: string): string {
   return `"${shown}"`;
 }
 
-/** Append one Voice API line to the Debug log under the `voice-api` label. */
+let nextVoiceSeq = 1;
+
+/**
+ * Append one Voice API line under the `voice-api` label, prefixed with a monotonic
+ * `seq=N` so interleaved hook/UI/controller lines can be re-ordered after the fact
+ * (timestamps alone tie within a millisecond on device).
+ */
 export function appendVoiceDebugLog(text: string): void {
-  appendDebugLog(VOICE_DEBUG_LABEL, text, undefined, 'voice');
+  appendDebugLog(VOICE_DEBUG_LABEL, `seq=${String(nextVoiceSeq)} ${text}`, undefined, 'voice');
+  nextVoiceSeq += 1;
 }
