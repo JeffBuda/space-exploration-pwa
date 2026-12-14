@@ -12,11 +12,38 @@ const SNAPSHOT =
   'focus=INPUT:text kb=1 | gap visual=-8.33 inner=0 screen=382.33';
 
 const ENTRIES: readonly DebugLogEntry[] = [
-  { id: 1, timestampMs: T0, label: 'session', text: 'ua=iPhone standalone=true' },
-  { id: 2, timestampMs: T0 + 3100, label: 'focusin INPUT', text: SNAPSHOT },
-  { id: 3, timestampMs: T0 + 3290, label: 'vv.resize', text: SNAPSHOT },
-  { id: 4, timestampMs: T0 + 3310, label: 'vv.scroll', text: SNAPSHOT },
-  { id: 5, timestampMs: T0 + 9000, label: '+350ms', text: SNAPSHOT },
+  {
+    id: 1,
+    timestampMs: T0,
+    label: 'session',
+    text: 'ua=iPhone standalone=true',
+    category: 'render',
+  },
+  { id: 2, timestampMs: T0 + 3100, label: 'focusin INPUT', text: SNAPSHOT, category: 'render' },
+  { id: 3, timestampMs: T0 + 3290, label: 'vv.resize', text: SNAPSHOT, category: 'render' },
+  { id: 4, timestampMs: T0 + 3310, label: 'vv.scroll', text: SNAPSHOT, category: 'render' },
+  { id: 5, timestampMs: T0 + 9000, label: '+350ms', text: SNAPSHOT, category: 'render' },
+  {
+    id: 6,
+    timestampMs: T0 + 9500,
+    label: 'voice-api',
+    text: 's1 start requested ctor=webkitSpeechRecognition lang=en-US',
+    category: 'voice',
+  },
+  {
+    id: 7,
+    timestampMs: T0 + 9800,
+    label: 'voice-api',
+    text: 's1 final transcript "select kepler"; submitting to chat',
+    category: 'voice',
+  },
+  {
+    id: 8,
+    timestampMs: T0 + 9900,
+    label: 'StarBot',
+    text: '"select kepler" -> SELECT_SYSTEM actions=[{"type":"SELECT_SYSTEM"}]',
+    category: 'starbot',
+  },
 ];
 
 const meta: Meta<typeof DebugLogPanel> = {
@@ -29,7 +56,7 @@ const meta: Meta<typeof DebugLogPanel> = {
     docs: {
       description: {
         component:
-          'The Debug filter of Comms > Log: viewport trace lines (visual and layout viewport, shell boxes, bottom gap) newest first, with Mark now, Copy Debug Log and Clear. Presentational; the app wires it to the live log.',
+          'The Debug filter of Comms > Log: lines newest first under a category select (All logs, Render viewport trace, Voice API Web Speech trace, StarBot audit), with Mark now, Copy Debug Log (copies only the selected category) and Clear. Presentational; the app wires it to the live log.',
       },
     },
   },

@@ -61,6 +61,13 @@ describe('createViewportTrace', () => {
     expect(labels()).toEqual(['session', 'start']);
   });
 
+  it('stamps every trace line with the render category', () => {
+    const t = start();
+    t.event('vv.resize');
+    expect(getDebugLog().length).toBeGreaterThan(0);
+    expect(getDebugLog().every((entry) => entry.category === 'render')).toBe(true);
+  });
+
   it('queues a frame sample and the settle samples after an observed event', () => {
     start();
     vi.advanceTimersByTime(20);

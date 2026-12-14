@@ -51,7 +51,9 @@ export function useKeyboardTracker(): void {
       const seen = `vvh=${String(visualHeight)} inner=${String(window.innerHeight)}`;
       appendDebugLog(
         'keyboard',
-        `${state} ${seen} focused=${String(editableFocused)} via ${reason}`
+        `${state} ${seen} focused=${String(editableFocused)} via ${reason}`,
+        Date.now(),
+        'render'
       );
     };
 

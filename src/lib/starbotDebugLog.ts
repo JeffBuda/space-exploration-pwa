@@ -38,6 +38,6 @@ export function formatStarbotAuditEntry(entry: StarbotAuditEntry): string {
 /** Append audit entries from a session step to the Debug log under the StarBot label. */
 export function appendStarbotAuditEntries(entries: readonly StarbotAuditEntry[] | undefined): void {
   for (const entry of entries ?? []) {
-    appendDebugLog(STARBOT_DEBUG_LABEL, formatStarbotAuditEntry(entry));
+    appendDebugLog(STARBOT_DEBUG_LABEL, formatStarbotAuditEntry(entry), undefined, 'starbot');
   }
 }

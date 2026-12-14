@@ -1,72 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { appendVoiceDebugLog } from '@/lib/voiceDebugLog';
+import { SpeechSessionController, type SpeechRecognitionPhase } from './speechSessionController';
+import { getRecognitionConstructor } from './speechRecognitionApi';
 
-/**
- * Minimal structural view of the Web Speech API (`SpeechRecognition` /
- * `webkitSpeechRecognition`), which TypeScript's DOM lib does not declare a
- * constructor for. Only the members this hook configures and observes.
- */
-interface RecognitionAlternativeLike {
-  readonly transcript: string;
-}
-interface RecognitionResultLike {
-  readonly isFinal: boolean;
-  readonly length: number;
-  item(index: number): RecognitionAlternativeLike;
-  [index: number]: RecognitionAlternativeLike;
-}
-interface RecognitionResultListLike {
-  readonly length: number;
-  item(index: number): RecognitionResultLike;
-  [index: number]: RecognitionResultLike;
-}
-interface RecognitionResultEventLike {
-  readonly resultIndex: number;
-  readonly results: RecognitionResultListLike;
-}
-interface RecognitionErrorEventLike {
-  readonly error: string;
-}
-interface RecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  maxAlternatives: number;
-  onstart: (() => void) | null;
-  onresult: ((event: RecognitionResultEventLike) => void) | null;
-  onerror: ((event: RecognitionErrorEventLike) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-}
-type RecognitionConstructor = new () => RecognitionLike;
-
-declare global {
-  interface Window {
-    /** Standard Web Speech constructor (absent from TS's DOM lib); guarded by feature detection. */
-    SpeechRecognition?: RecognitionConstructor;
-    /** Safari/Chrome prefixed twin of `SpeechRecognition`. */
-    webkitSpeechRecognition?: RecognitionConstructor;
-  }
-}
-
-function getRecognitionConstructor(): RecognitionConstructor | null {
-  if (typeof window === 'undefined') return null;
-  const ctor = window.SpeechRecognition ?? window.webkitSpeechRecognition;
-  return typeof ctor === 'function' ? ctor : null;
-}
-
-/** Player-friendly copy per Web Speech error code; `aborted` is a user stop, never an error. */
-const ERROR_MESSAGES: Readonly<Record<string, string>> = {
-  'not-allowed':
-    'Microphone access was denied. Allow the microphone, or type your command instead.',
-  'service-not-allowed': 'Voice recognition is unavailable right now — type your command instead.',
-  'audio-capture': 'No microphone was found. Type your command instead.',
-  'no-speech': 'I didn’t hear anything — tap the microphone and try again.',
-  network: 'Voice recognition needs a connection right now. Type your command instead.',
-  'language-not-supported': 'That language isn’t supported for voice commands. Type it instead.',
-};
-const FALLBACK_ERROR = 'Voice input hit a problem. Type your command instead.';
+export type { SpeechRecognitionPhase };
 
 export interface UseSpeechRecognitionOptions {
   /** Called once with the final transcript of an utterance, ready for the normal chat pipeline. */
@@ -79,6 +16,10 @@ export interface SpeechRecognitionControl {
   /** True when the browser exposes `SpeechRecognition` / `webkitSpeechRecognition`. */
   readonly isSupported: boolean;
   readonly isListening: boolean;
+  /** Starting (start requested, `onstart` pending), listening, stopping, or idle. */
+  readonly speechState: SpeechRecognitionPhase;
+  readonly isStarting: boolean;
+  readonly isStopping: boolean;
   /** Live interim (not yet final) transcript of the current utterance. */
   readonly interimTranscript: string;
   /** Player-friendly message for the last speech error, or null. */
@@ -99,120 +40,79 @@ export interface SpeechRecognitionControl {
  * transcript is handed to `onFinalTranscript` exactly once. The transcript is
  * plain text for the caller — it goes through the same chat pipeline as typed
  * input, so confirmation gates and fog-of-war rules apply unchanged.
+ *
+ * Reliability: mobile Safari may never fire `onstart`/`onend` for a session, and
+ * a `stop()` during start-up may be ignored; the session controller
+ * (`speechSessionController.ts`) bounds every such wait with a watchdog and
+ * aborts, so the composer can never wedge in a phantom "listening" state.
+ * Every Web Speech operation is traced to the Debug log's Voice API filter.
  */
 export function useSpeechRecognition(
   options: UseSpeechRecognitionOptions = {}
 ): SpeechRecognitionControl {
   const { lang = 'en-US' } = options;
+  const [mountedLang] = useState(() => lang);
   const [isSupported] = useState<boolean>(() => getRecognitionConstructor() !== null);
-  const [isListening, setIsListening] = useState(false);
+  const [speechState, setSpeechState] = useState<SpeechRecognitionPhase>('idle');
   const [interimTranscript, setInterimTranscript] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
-  const recognitionRef = useRef<RecognitionLike | null>(null);
-  const submittedRef = useRef(false);
-  const onFinalRef = useRef(options.onFinalTranscript);
+  const onFinalLatestRef = useRef(options.onFinalTranscript);
   useEffect(() => {
-    onFinalRef.current = options.onFinalTranscript;
+    onFinalLatestRef.current = options.onFinalTranscript;
   });
-
-  const stopListening = (): void => {
-    const recognition = recognitionRef.current;
-    if (!recognition) return;
-    try {
-      recognition.stop();
-    } catch {
-      // Already stopped by the browser; `onend` resets state either way.
-    }
-    setIsListening(false);
+  const controllerRef = useRef<SpeechSessionController | null>(null);
+  const getController = (): SpeechSessionController => {
+    controllerRef.current ??= new SpeechSessionController({
+      onPhase: setSpeechState,
+      onInterim: setInterimTranscript,
+      onError: (code, message) => {
+        setErrorCode(code);
+        setError(message);
+      },
+      onFinal: (text) => {
+        onFinalLatestRef.current?.(text);
+      },
+    });
+    return controllerRef.current;
   };
 
-  const startListening = (): void => {
-    if (recognitionRef.current) return;
-    const Ctor = getRecognitionConstructor();
-    if (!Ctor) return;
-    setError(null);
-    setErrorCode(null);
-    setInterimTranscript('');
-    submittedRef.current = false;
-    const recognition = new Ctor();
-    recognition.lang = lang;
-    recognition.interimResults = true;
-    recognition.continuous = false;
-    recognition.maxAlternatives = 1;
-    recognition.onstart = () => setIsListening(true);
-    recognition.onresult = (event) => {
-      let interim = '';
-      let finalText = '';
-      for (let i = event.resultIndex; i < event.results.length; i += 1) {
-        const result = event.results.item(i);
-        const transcript = result.item(0).transcript;
-        if (result.isFinal) finalText += transcript;
-        else interim += transcript;
-      }
-      setInterimTranscript(interim);
-      const text = finalText.trim();
-      if (text !== '' && !submittedRef.current) {
-        submittedRef.current = true;
-        onFinalRef.current?.(text);
-      }
+  useEffect(() => {
+    const found = getRecognitionConstructor();
+    appendVoiceDebugLog(
+      `hook mounted support=${found ? found.kind : 'none'} lang=${mountedLang} userAgent=${navigator.userAgent}`
+    );
+    return () => {
+      controllerRef.current?.dispose();
     };
-    recognition.onerror = (event) => {
-      setIsListening(false);
-      if (event.error !== 'aborted') {
-        setErrorCode(event.error);
-        setError(ERROR_MESSAGES[event.error] ?? FALLBACK_ERROR);
-      }
-    };
-    recognition.onend = () => {
-      if (recognitionRef.current === recognition) recognitionRef.current = null;
-      setIsListening(false);
-      setInterimTranscript('');
-    };
-    recognitionRef.current = recognition;
-    try {
-      recognition.start();
-      setIsListening(true);
-    } catch {
-      recognitionRef.current = null;
-      setIsListening(false);
-      setErrorCode('start-failed');
-      setError(FALLBACK_ERROR);
-    }
-  };
+  }, [mountedLang]);
 
   const clearError = (): void => {
+    if (errorCode !== null) {
+      appendVoiceDebugLog(`clearError (was code=${errorCode})`);
+    }
     setError(null);
     setErrorCode(null);
   };
-
-  useEffect(
-    () => () => {
-      const recognition = recognitionRef.current;
-      recognitionRef.current = null;
-      if (!recognition) return;
-      recognition.onresult = null;
-      recognition.onerror = null;
-      recognition.onend = null;
-      recognition.onstart = null;
-      try {
-        recognition.abort();
-      } catch {
-        // The session is already gone; nothing to clean up.
-      }
-    },
-    []
-  );
 
   return {
     isSupported,
-    isListening,
+    isListening: speechState === 'starting' || speechState === 'listening',
+    speechState,
+    isStarting: speechState === 'starting',
+    isStopping: speechState === 'stopping',
     interimTranscript,
     error,
     errorCode,
-    startListening,
-    stopListening,
-    toggleListening: () => (isListening ? stopListening() : startListening()),
+    startListening: () => {
+      getController().start(lang);
+    },
+    stopListening: () => {
+      getController().stop();
+    },
+    toggleListening: () => {
+      getController().toggle(lang);
+    },
     clearError,
   };
 }

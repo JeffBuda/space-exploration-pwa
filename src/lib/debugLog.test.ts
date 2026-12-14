@@ -3,9 +3,12 @@ import {
   MAX_DEBUG_ENTRIES,
   appendDebugLog,
   clearDebugLog,
+  debugEntryCategory,
   debugLogToText,
+  filterDebugLog,
   formatDebugLine,
   formatDebugTimestamp,
+  formatUnknownError,
   getDebugLog,
   subscribeDebugLog,
 } from './debugLog';
@@ -57,6 +60,40 @@ describe('debug log store', () => {
     appendDebugLog('a', 'x');
     clearDebugLog();
     expect(getDebugLog()).toEqual([]);
+  });
+});
+
+describe('debug log categories', () => {
+  it('keeps an explicit category and derives one from the label when absent', () => {
+    appendDebugLog('voice-api', 's1 start', 1000, 'voice');
+    appendDebugLog('vv.resize', 'vv 390x464', 2000);
+    appendDebugLog('StarBot', '"help" -> help', 3000);
+    appendDebugLog('voice-api', 'derived voice', 4000);
+    appendDebugLog('mystery', 'unclassified', 5000);
+    expect(getDebugLog().map(debugEntryCategory)).toEqual([
+      'voice',
+      'render',
+      'starbot',
+      'voice',
+      'other',
+    ]);
+  });
+
+  it('filters to one subcategory and keeps everything under all', () => {
+    appendDebugLog('voice-api', 's1 start', 1000, 'voice');
+    appendDebugLog('keyboard', 'open=true', 2000, 'render');
+    appendDebugLog('StarBot', '"help" -> help', 3000, 'starbot');
+    expect(filterDebugLog(getDebugLog(), 'all')).toHaveLength(3);
+    expect(filterDebugLog(getDebugLog(), 'voice').map((e) => e.text)).toEqual(['s1 start']);
+    expect(filterDebugLog(getDebugLog(), 'render').map((e) => e.text)).toEqual(['open=true']);
+    expect(filterDebugLog(getDebugLog(), 'starbot').map((e) => e.text)).toEqual(['"help" -> help']);
+    expect(filterDebugLog(getDebugLog(), 'other')).toEqual([]);
+  });
+
+  it('formats caught values of any type for exception log lines', () => {
+    expect(formatUnknownError(new TypeError('boom'))).toBe('TypeError: boom');
+    expect(formatUnknownError('plain')).toBe('plain');
+    expect(formatUnknownError(42)).toBe('42');
   });
 });
 

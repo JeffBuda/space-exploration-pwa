@@ -58,7 +58,9 @@ export function useViewportGapRecovery(): void {
       if (!recoverNow) return;
       appendDebugLog(
         'gap-recovery',
-        `viewport stuck at ${String(viewport.height)} of baseline ${String(baselineHeight)} after keyboard close; nudging scroll`
+        `viewport stuck at ${String(viewport.height)} of baseline ${String(baselineHeight)} after keyboard close; nudging scroll`,
+        Date.now(),
+        'render'
       );
       VIEWPORT_EXPERIMENTS.find((experiment) => experiment.id === 'nudge-scroll')?.run({
         win: window,
