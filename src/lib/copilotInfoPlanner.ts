@@ -269,7 +269,7 @@ function planExport(state: GameState, toFile: boolean): CopilotPlan {
 
 /** Resolve one core read-only / export command against `state` (finance reads live in the planner). */
 export function planInfoCommand(
-  command: Exclude<InfoCommand, FinanceCommand>,
+  command: Exclude<InfoCommand, FinanceCommand | { readonly kind: 'element_price' }>,
   state: GameState,
   nowMs?: number
 ): CopilotPlan {

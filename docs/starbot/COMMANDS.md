@@ -84,6 +84,7 @@ same thing; the first is the canonical form.
 | **abort**<br>`abort` | Aborts the landing run and returns to orbit, losing the probe. | `ABORT_LANDING` | Yes. Asks "Proceed?". | `abort` |
 | **scan**<br>`scan` | Scans the system, or speeds up the scan of the body you are orbiting. | `SCAN_CURRENT_SYSTEM` | No. Runs at once. | `scan` · `scan the system` · `scan this system` |
 | **orbit a body**<br>`orbit` | Flies to orbit a planet or moon of this system. | `SELECT_BODY` | No. Runs at once. | `orbit Earth` · `fly to orbit Earth` |
+| **orbit a located body**<br>`orbit` | A body named with its system ("in Hawking") resolves inside that system; from elsewhere the flight planner explains where it is. | — | No. Runs at once. | `orbit Hawking c-1 in Hawking` |
 | **wait**<br>`wait` | Lets the running timer finish, or recharges to full when nothing is running. | `TICK` | No. Runs at once. | `wait` · `wait for energy` · `wait for recharge` · `recharge` · `advance time` · `fast forward` · `accelerate` |
 | **wait a number of seconds**<br>`wait` | Waits that long, never past the end of the running timer. | `TICK` | No. Runs at once. | `wait 90 seconds` · `wait 90s` · `wait 90` |
 | **wait a number of minutes**<br>`wait` | Waits that many minutes, never past the end of the running timer. | `TICK` | No. Runs at once. | `wait 2 minutes` · `wait 2m` · `wait 2 mins` |
@@ -111,6 +112,8 @@ same thing; the first is the canonical form.
 | **buy**<br>`buy` | Buys units at the port price. | `EXECUTE_TRADE` | Yes. Asks "Proceed?". | `buy 3 iron` · `purchase 3 iron` · `buy 3 Fe` |
 | **sell**<br>`sell` | Sells units from the hold. | `EXECUTE_TRADE` | Yes. Asks "Proceed?". | `sell 2 iron` · `sell 2 Fe` |
 | **buy probes**<br>`buy_probe` | Buys probes of a tier (recon or survey). | `BUY_PROBE` | Yes. Asks "Proceed?". | `buy 2 recon probes` · `buy 2 recon probe` |
+| **element price at the market**<br>`element_price` | Live Bid/Ask for one element at the docked Spaceport Market. | — | No. Answers at once. | `what does iron cost` · `price of iron` · `how much is iron worth` |
+| **element price away from the market**<br>`element_price` | Away from the market no live Bid/Ask is quoted; StarBot says docking at a Spaceport Market is required. | — | No. Answers at once. | `what does iron cost at Sol` · `price of iron at Sol` |
 
 ## Probes
 
@@ -143,6 +146,7 @@ same thing; the first is the canonical form.
 | **contracts of a system**<br>`inspect` | How many jobs a visited system has posted. | — | No. Answers at once. | `what contracts are available at Kepler-186` |
 | **market of a system**<br>`inspect` | How many elements the port of a visited system quotes. | — | No. Answers at once. | `what elements are for sale` · `what elements are for sale here` · `what elements are for sale at Sol` |
 | **inspect a body**<br>`body_info` | A planet or moon: its kind and, once scanned, its safety and minables. | — | No. Answers at once. | `inspect Earth` · `info on Earth` · `tell me about Earth` |
+| **inspect a located body**<br>`body_info` | A body named with its system ("Hawking c-1 in Hawking") resolves inside that revealed system. | — | No. Answers at once. | `tell me about Hawking c-1 in Hawking` |
 
 ## Questions and advice
 

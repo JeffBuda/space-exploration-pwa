@@ -8,9 +8,7 @@
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { lookup } from '@/lib/records';
-import { extractCopilotEntities } from './copilotEntityExtractor';
 import {
-  isReferableType,
   liveContractClarification,
   liveEntities,
   liveOptions,
@@ -18,22 +16,22 @@ import {
   type ConversationEntity,
 } from './copilotConversation';
 import { type ContractClarificationDraft } from './copilotContractIntents';
+import type { ReferenceOutcome } from './copilotTypes';
+import {
+  clarify,
+  contextualReference,
+  distinctById,
+  listOr,
+  namesTarget,
+  replaceSpans,
+  rewritten,
+} from './copilotContextualReferences';
+
+export type { ReferenceOutcome };
 import { contractClarificationText, pickContractsByName } from './copilotContractSelector';
 import { availableContracts } from './copilotContractBoard';
 import { contractOrderLabel } from './contractView';
 import { countdownText, systemNameOf } from './copilotPlanSupport';
-
-export type ReferenceOutcome =
-  | { readonly kind: 'literal' }
-  | {
-      readonly kind: 'rewritten';
-      readonly text: string;
-      /** What the Co-Pilot says it took the reference to mean, shown before the reply. */
-      readonly echo: string;
-      /** True when the rewrite picks from the option list, which then stays current. */
-      readonly keepsOptions: boolean;
-    }
-  | { readonly kind: 'clarify'; readonly question: string };
 
 type Pronoun = 'it' | 'there';
 
@@ -129,19 +127,6 @@ const EXISTENTIAL_FOLLOWERS: ReadonlySet<string> = new Set([
 ]);
 const GREETING_LEADS: ReadonlySet<string> = new Set(['hi', 'hello', 'hey', 'greetings']);
 
-function clarify(question: string): ReferenceOutcome {
-  return { kind: 'clarify', question };
-}
-
-function rewritten(text: string, echo: string, keepsOptions = false): ReferenceOutcome {
-  return { kind: 'rewritten', text, echo, keepsOptions };
-}
-
-function listOr(labels: readonly string[]): string {
-  if (labels.length <= 1) return labels.join('');
-  return `${labels.slice(0, -1).join(', ')} or ${labels[labels.length - 1]}`;
-}
-
 function phraseOf(input: string): string {
   return input
     .toLowerCase()
@@ -166,6 +151,8 @@ export function resolveConversationReferences(
   if (OTHER_PHRASE.test(phrase)) return otherReference(context, state);
   const contractPick = contractPickReference(input, phrase, context, state);
   if (contractPick) return contractPick;
+  const contextual = contextualReference(input, context, state);
+  if (contextual) return contextual;
   return pronounReference(input, context, state);
 }
 
@@ -303,21 +290,6 @@ function pronounHits(input: string): PronounHit[] {
   });
 }
 
-/** A line that names a target outright needs no antecedent: the new target wins. */
-function namesTarget(input: string, state: GameState): boolean {
-  return extractCopilotEntities(input, state).entities.some((entity) =>
-    isReferableType(entity.type)
-  );
-}
-
-function distinctById(entities: readonly ConversationEntity[]): ConversationEntity[] {
-  const byId = new Map<string, ConversationEntity>();
-  for (const entity of entities) {
-    if (!byId.has(entity.id)) byId.set(entity.id, entity);
-  }
-  return [...byId.values()];
-}
-
 function antecedentsFor(
   pronoun: Pronoun,
   context: ConversationContext,
@@ -330,14 +302,6 @@ function antecedentsFor(
 function missingAntecedent(pronoun: Pronoun): string {
   if (pronoun === 'it') return 'What does “it” refer to? Name the system or body.';
   return 'Which place do you mean by “there”? Name the system or body.';
-}
-
-function replaceSpans(input: string, spans: readonly { hit: PronounHit; label: string }[]): string {
-  let text = input;
-  for (const { hit, label } of [...spans].reverse()) {
-    text = text.slice(0, hit.start) + label + text.slice(hit.end);
-  }
-  return text;
 }
 
 function pronounReference(
@@ -353,7 +317,7 @@ function pronounReference(
   }));
   const hits = [...pronounHits(input), ...destHits].sort((a, b) => a.start - b.start);
   if (hits.length === 0 || namesTarget(input, state)) return { kind: 'literal' };
-  const spans: { hit: PronounHit; label: string }[] = [];
+  const spans: { hit: { start: number; end: number }; label: string }[] = [];
   for (const hit of hits) {
     const isDestinationPhrase = destHits.some(
       (dest) => dest.start === hit.start && dest.end === hit.end

@@ -6,7 +6,7 @@
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { ELEMENTS } from '@/lib/elements';
 import { lookup } from '@/lib/records';
-import { matchTarget, type MatchCandidate, type MatchResult } from './copilotMatch';
+import { matchTarget, type MatchCandidate, type MatchResult, type MatchVia } from './copilotMatch';
 import { ARGUMENT_NOISE } from './copilotVocabulary';
 
 /**
@@ -83,4 +83,55 @@ export function matchInScopes(
     if (result.status !== 'none') return result;
   }
   return { status: 'none' };
+}
+
+export interface BodyLocatorHit {
+  readonly end: number;
+  readonly systemStart: number;
+  readonly body: MatchResult<string>;
+  readonly systemId: string;
+  readonly systemVia: MatchVia;
+}
+
+const LOCATOR_PREPOSITIONS: ReadonlySet<string> = new Set(['in', 'at']);
+
+/**
+ * A "<body> in <system>" locator starting at token `i`: the part after `in`/`at`
+ * must match a revealed system and the part before it a body of that system only,
+ * so the locator disambiguates same-named bodies and never reaches an unrevealed
+ * system. The longest system reading wins ("Kepler 186" over "Kepler").
+ */
+export function bodyLocatorAt(
+  texts: readonly { readonly text: string }[],
+  i: number,
+  systems: readonly MatchCandidate<string>[],
+  state: GameState
+): BodyLocatorHit | null {
+  for (let p = i + 1; p <= Math.min(i + 3, texts.length - 2); p++) {
+    if (!LOCATOR_PREPOSITIONS.has(texts[p].text.toLowerCase())) continue;
+    const bodyText = texts
+      .slice(i, p)
+      .map((part) => part.text)
+      .join(' ');
+    for (let sysLength = 3; sysLength >= 1; sysLength--) {
+      const end = p + sysLength;
+      if (end > texts.length) continue;
+      const systemText = texts
+        .slice(p + 1, end)
+        .map((part) => part.text)
+        .join(' ');
+      const system = matchTarget(systemText, systems);
+      if (system.status !== 'match') continue;
+      const body = matchTarget(bodyText, bodyCandidates([system.value], state));
+      if (body.status === 'none') continue;
+      return {
+        end: end - 1,
+        systemStart: p + 1,
+        body,
+        systemId: system.value,
+        systemVia: system.via,
+      };
+    }
+  }
+  return null;
 }
