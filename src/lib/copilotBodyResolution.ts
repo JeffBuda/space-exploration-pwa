@@ -5,12 +5,18 @@
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { MentionChoice } from './copilotConversation';
+import type { MatchVia } from './copilotMatch';
 import { BODY_LABELS, interpretMatch } from './copilotTargetReply';
 import { bodyCandidates, matchInScopes } from './copilotTargetScope';
 
 /** How a body name resolved: one body, several bodies, or none (with the reply for none). */
 export type NamedBody =
-  | { readonly status: 'match'; readonly bodyId: string; readonly note: string | null }
+  | {
+      readonly status: 'match';
+      readonly bodyId: string;
+      readonly note: string | null;
+      readonly via: MatchVia;
+    }
   | {
       readonly status: 'ambiguous';
       readonly error: string;
@@ -35,7 +41,8 @@ export function resolveNamedBody(query: string, state: GameState): NamedBody {
     here.map((c) => nameOf(c.value)),
     nameOf
   );
-  if (!('error' in target)) return { status: 'match', bodyId: target.value, note: target.note };
+  if (!('error' in target))
+    return { status: 'match', bodyId: target.value, note: target.note, via: target.via };
   if (target.ambiguity) {
     return {
       status: 'ambiguous',
@@ -52,6 +59,7 @@ export type BodyInfoResolved =
   | {
       readonly command: { readonly kind: 'body_info'; readonly bodyId: string };
       readonly note: string | null;
+      readonly via: MatchVia;
     }
   | {
       readonly error: string;
@@ -62,7 +70,11 @@ export type BodyInfoResolved =
 export function resolveBodyInfo(query: string, state: GameState): BodyInfoResolved | null {
   const named = resolveNamedBody(query, state);
   if (named.status === 'match')
-    return { command: { kind: 'body_info', bodyId: named.bodyId }, note: named.note };
+    return {
+      command: { kind: 'body_info', bodyId: named.bodyId },
+      note: named.note,
+      via: named.via,
+    };
   if (named.status === 'ambiguous')
     return { error: named.error, ambiguity: { query: named.query, choices: named.choices } };
   return null;

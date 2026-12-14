@@ -12,6 +12,9 @@
  * layer (`submitCopilotInput`) decides what each speech act does next.
  */
 
+import { matchesWordsFuzzy } from './copilotMatch';
+import { VERBS } from './copilotVocabulary';
+
 export type SpeechAct =
   'COMMAND' | 'QUESTION' | 'SUGGESTION' | 'NEGATED_COMMAND' | 'CONDITIONAL' | 'UNKNOWN';
 
@@ -138,6 +141,23 @@ const NEGATION_WORDS: readonly string[] = [
   'did not',
 ];
 
+/**
+ * Cessation and avoidance lead-ins ("stop mining iron", "avoid landing"): the player is
+ * refusing the action, not ordering it, so the utterance is negated. Standalone `abort`
+ * and `cancel` are not listed — they stay explicit commands.
+ */
+const CESSATION_LEAD_INS: ReadonlySet<string> = new Set([
+  'stop',
+  'quit',
+  'cease',
+  'halt',
+  'avoid',
+  'skip',
+]);
+
+/** Phrases anywhere in the line that refuse the action ("don't bother mining"). */
+const AVOIDANCE_PHRASES: readonly string[] = ['do not bother', 'never mind', 'nevermind'];
+
 /** Conditional words. An utterance built on one is never executed. */
 const CONDITIONAL_WORDS: readonly string[] = [
   'if',
@@ -197,12 +217,27 @@ function classifySpeechAct(
   text: string,
   conditional: boolean,
   negated: boolean,
-  interrogative: boolean
+  interrogative: boolean,
+  explicitCommand: boolean
 ): SpeechAct {
   if (conditional) return 'CONDITIONAL';
   if (negated) return 'NEGATED_COMMAND';
   if (interrogative) return 'QUESTION';
-  return containsAnyWord(text, SUGGESTION_WORDS) ? 'SUGGESTION' : 'COMMAND';
+  if (containsAnyWord(text, SUGGESTION_WORDS)) return 'SUGGESTION';
+  // Fail closed: only a line that opens with a known command verb is a COMMAND.
+  // Anything else is UNKNOWN — the parser may still act on a clear verb hit found
+  // later in the line, but unrecognized phrasing never defaults to a mutation.
+  return explicitCommand ? 'COMMAND' : 'UNKNOWN';
+}
+
+/**
+ * True when the normalized line carries a known command verb phrase, exactly or through
+ * the bounded typo budget — wherever it sits ("check my cargo", "stauts"). A line with
+ * no verb phrase at all ("iron", "banana hammock") has no explicit command pattern.
+ */
+function hasExplicitCommandVerb(normalized: string): boolean {
+  const tokens = normalized.split(' ').filter((token) => token !== '');
+  return VERBS.some((verb) => matchesWordsFuzzy(verb.tokens, tokens));
 }
 
 function expandContractions(text: string): string {
@@ -299,18 +334,30 @@ export function normalizeCopilotInput(input: string): NormalizedInput {
   const negationText = text.replace(/\bno[-\s](?:deadline|time limit)\b/g, 'untimed');
   // "mine No" names the element Nobelium: there, "no" is the verb's object, not a negation.
   const noAsObject = /\b(?:mine|buy|sell|extract|purchase)(?:\s+\d+)?\s+no\b/.test(negationText);
+  const normalized = normalizeText(text);
+  const firstToken = normalized.split(' ')[0] ?? '';
   const negated =
     containsAnyWord(
       negationText,
       NEGATION_WORDS.filter((word) => word !== 'no')
     ) ||
-    (containsAnyWord(negationText, ['no']) && !noAsObject);
+    (containsAnyWord(negationText, ['no']) && !noAsObject) ||
+    // A cessation/avoidance lead-in on the normalized line ("stop mining iron")
+    // refuses the action even though no negation word is present.
+    CESSATION_LEAD_INS.has(firstToken) ||
+    AVOIDANCE_PHRASES.some((phrase) => containsAnyWord(normalized, [phrase]));
   const interrogative = isInterrogative(text) || containsAnyWord(text, EMBEDDED_QUESTION_WORDS);
 
   return {
     original,
-    normalized: normalizeText(text),
-    speechAct: classifySpeechAct(text, conditional, negated, interrogative),
+    normalized,
+    speechAct: classifySpeechAct(
+      text,
+      conditional,
+      negated,
+      interrogative,
+      hasExplicitCommandVerb(normalized)
+    ),
     negated,
     conditional,
     interrogative,

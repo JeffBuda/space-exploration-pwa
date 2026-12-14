@@ -104,9 +104,7 @@ function proposalFromResolution(
   const plan = planCopilotCommand(resolved.command, state);
   const resolvedVia = verbCorrection
     ? 'typo'
-    : resolved.note !== null
-      ? 'prefix'
-      : (shared.audit.resolvedVia ?? 'exact');
+    : (resolved.resolvedVia ?? shared.audit.resolvedVia ?? 'exact');
   return {
     command: resolved.command,
     clause,

@@ -205,6 +205,9 @@ Refusals and clarifications | don't scan | unscanned | | | won't act on a questi
 Refusals and clarifications | don't landd | orbiting | | | won't act on a question | | | | A typo'd verb cannot bypass a negation.
 Refusals and clarifications | should i landd? | orbiting | | | won't act on a question | | | | A typo'd verb cannot turn a question into an order.
 Refusals and clarifications | Can I scan? | | | | won't act on a question | | | | Ability question about a mutating command is refused, not run.
+Mistyped verbs | orbit erath | | {"kind":"orbit","bodyId":"sol-earth"} | requires-confirmation | | | | | Typo in the target names a direct change: shown with its correction and confirmed first (US-CP-02).
+Refusals and clarifications | stop mining iron | landed | | | | | | | A cessation lead-in refuses the mining order instead of starting it (US-CP-02): no command at all, and the session answers with its negation refusal.
+Refusals and clarifications | avoid landing | orbiting | | | | | | | An avoidance lead-in refuses the landing order (US-CP-02).
 Refusals and clarifications | never mine iron | landed | | | won't act on a question | | | | "never" negates the order.
 Refusals and clarifications | Maybe we should scan | unscanned | | | won't act on a question | | | | A suggestion never runs an order.
 Refusals and clarifications | If we scan, what happens? | | | | won't act on a question | | | | A conditional never runs.
