@@ -5,6 +5,7 @@
  */
 interface MockAlternative {
   readonly transcript: string;
+  readonly confidence?: number;
 }
 interface MockResult {
   readonly isFinal: boolean;
@@ -22,13 +23,17 @@ interface MockResultEvent {
   readonly results: MockResultList;
 }
 
-function mockResult(transcript: string, isFinal: boolean): MockResult {
-  const alternative = { transcript };
+function mockResult(transcript: string, isFinal: boolean, confidence?: number): MockResult {
+  const alternative: MockAlternative = { transcript, confidence };
   return { isFinal, length: 1, item: () => alternative, 0: alternative };
 }
 
-function mockResultEvent(transcript: string, isFinal: boolean): MockResultEvent {
-  const result = mockResult(transcript, isFinal);
+function mockResultEvent(
+  transcript: string,
+  isFinal: boolean,
+  confidence?: number
+): MockResultEvent {
+  const result = mockResult(transcript, isFinal, confidence);
   return { resultIndex: 0, results: { length: 1, item: () => result, 0: result } };
 }
 
@@ -40,6 +45,10 @@ export class MockSpeechRecognition {
   continuous = true;
   maxAlternatives = 0;
   onstart: (() => void) | null = null;
+  onaudiostart: (() => void) | null = null;
+  onaudioend: (() => void) | null = null;
+  onspeechstart: (() => void) | null = null;
+  onspeechend: (() => void) | null = null;
   onresult: ((event: MockResultEvent) => void) | null = null;
   onerror: ((event: { error: string }) => void) | null = null;
   onend: (() => void) | null = null;
@@ -61,11 +70,23 @@ export class MockSpeechRecognition {
   abort(): void {
     this.aborted = true;
   }
-  emitInterim(transcript: string): void {
-    this.onresult?.(mockResultEvent(transcript, false));
+  emitAudioStart(): void {
+    this.onaudiostart?.();
   }
-  emitFinal(transcript: string): void {
-    this.onresult?.(mockResultEvent(transcript, true));
+  emitAudioEnd(): void {
+    this.onaudioend?.();
+  }
+  emitSpeechStart(): void {
+    this.onspeechstart?.();
+  }
+  emitSpeechEnd(): void {
+    this.onspeechend?.();
+  }
+  emitInterim(transcript: string, confidence?: number): void {
+    this.onresult?.(mockResultEvent(transcript, false, confidence));
+  }
+  emitFinal(transcript: string, confidence?: number): void {
+    this.onresult?.(mockResultEvent(transcript, true, confidence));
   }
   emitError(code: string): void {
     this.onerror?.({ error: code });

@@ -196,7 +196,7 @@ describe('useSpeechRecognition observability and stuck-session recovery', () => 
     expect(log).toMatch(/s1 calling start\(\)/);
     expect(log).toMatch(/s1 onstart after/);
     expect(log).toMatch(/s1 interim .*select kep/);
-    expect(log).toMatch(/s1 final transcript "select kepler"; submitting to chat/);
+    expect(log).toMatch(/s1 final transcript "select kepler" confidence=-; submitting to chat/);
     expect(log).toMatch(/s1 stop requested \(phase=listening\); calling stop\(\)/);
     expect(log).toMatch(/s1 onend duration=/);
     const voiceEntries = getDebugLog().filter((e) => e.label === 'voice-api');
@@ -342,6 +342,69 @@ describe('useSpeechRecognition observability and stuck-session recovery', () => 
     expect(voiceLogText()).toMatch(/stale onresult ignored/);
     act(() => second.emitFinal('fresh words'));
     expect(onFinal).toHaveBeenCalledWith('fresh words');
+  });
+
+  it('traces audio/speech stage events and reports them on end', () => {
+    const { result } = renderHook(() => useSpeechRecognition());
+    act(() => result.current.startListening());
+    const recognition = active();
+    act(() => recognition.emitAudioStart());
+    act(() => recognition.emitSpeechStart());
+    act(() => recognition.emitSpeechEnd());
+    act(() => recognition.emitAudioEnd());
+    act(() => recognition.emitFinal('status', 0.975));
+    act(() => recognition.onend?.());
+    const log = voiceLogText();
+    expect(log).toMatch(/s1 onaudiostart after/);
+    expect(log).toMatch(/s1 onspeechstart after/);
+    expect(log).toMatch(/s1 onspeechend after/);
+    expect(log).toMatch(/s1 onaudioend after/);
+    expect(log).toMatch(/final transcript "status" confidence=0\.975;/);
+    expect(log).toMatch(/s1 onend duration=.* audio=true speech=true/);
+  });
+
+  it('aborts a session whose speech pipeline never engages (audio open, no speech, no results)', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useSpeechRecognition());
+    act(() => result.current.startListening());
+    act(() => active().emitAudioStart());
+    expect(result.current.speechState).toBe('listening');
+    act(() => {
+      vi.advanceTimersByTime(8_000);
+    });
+    expect(active().aborted).toBe(true);
+    expect(result.current.speechState).toBe('idle');
+    expect(result.current.errorCode).toBe('no-speech');
+    expect(voiceLogText()).toMatch(
+      /speech-start watchdog: audio open but no speech\/result in 8000ms audio=true/
+    );
+    // Fresh-instance retry is available immediately.
+    act(() => result.current.startListening());
+    expect(MockRecognition.instances).toHaveLength(2);
+  });
+
+  it('disarms the speech-start watchdog on onspeechstart', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useSpeechRecognition());
+    act(() => result.current.startListening());
+    act(() => active().emitSpeechStart());
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+    expect(active().aborted).toBe(false);
+    expect(result.current.speechState).toBe('listening');
+  });
+
+  it('disarms the speech-start watchdog on the first result even without onspeechstart', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useSpeechRecognition());
+    act(() => result.current.startListening());
+    act(() => active().emitInterim('hel'));
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+    expect(active().aborted).toBe(false);
+    expect(result.current.interimTranscript).toBe('hel');
   });
 
   it('logs stop requested with no active session instead of failing silently', () => {

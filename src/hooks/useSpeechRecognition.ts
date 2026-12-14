@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { appendVoiceDebugLog } from '@/lib/voiceDebugLog';
-import { SpeechSessionController, type SpeechRecognitionPhase } from './speechSessionController';
-import { getRecognitionConstructor } from './speechRecognitionApi';
+import { SpeechSessionController } from './speechSessionController';
+import { getRecognitionConstructor, type SpeechRecognitionPhase } from './speechRecognitionApi';
 
 export type { SpeechRecognitionPhase };
 
