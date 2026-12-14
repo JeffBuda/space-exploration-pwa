@@ -59,8 +59,9 @@ function ScanTimer({
 }
 
 /**
- * OrbitalPlanetScanrScreen: the planet in the upper part, a mosaic that sharpens with each scan,
- * and the clock and the Scan button below it.
+ * OrbitalPlanetScanrScreen: the planet (whole disc in frame) in the upper part, a mosaic that
+ * sharpens with each scan, then the scan count and countdown timer low in the content, and
+ * the Scan CTA pinned to the bottom.
  */
 export function OrbitalPlanetScanrScreen({
   config,
@@ -72,14 +73,20 @@ export function OrbitalPlanetScanrScreen({
   const target = config.targetResolutionSteps;
   const clarity = clarityPercent(state.scanProgress, target);
   return (
-    <div className="flex flex-col gap-3 p-3 pt-[max(0.75rem,var(--sat))] pb-[max(0.75rem,var(--sab))]">
+    <div className="flex h-full flex-col gap-3 p-3 pt-[max(0.75rem,var(--sat))] pb-[max(0.75rem,var(--sab))]">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-bold text-foreground">Orbital Planet Scanr</h2>
         <StatusBadge tone={clarity === 100 ? 'success' : 'action'} compact>
           <span className="tabular-nums">{`${String(clarity)}% clear`}</span>
         </StatusBadge>
       </div>
-      <div className="mx-auto aspect-square max-h-[56dvh] w-full overflow-hidden rounded-lg border border-border bg-card">
+      {/* Width is capped by viewport height too, so the square frame (and the
+          whole planet disc inside it) always fits above the countdown. The
+          frame never stretches: the spacer below absorbs spare height. */}
+      <div
+        data-testid="scan-planet-frame"
+        className="mx-auto aspect-square w-full max-w-[min(100%,50dvh)] shrink-0 overflow-hidden rounded-lg border border-border bg-card"
+      >
         <PlanetPixelCanvas
           spec={config.visualSpec}
           targetResolutionSteps={target}
@@ -90,10 +97,12 @@ export function OrbitalPlanetScanrScreen({
       <p role="status" className="sr-only">
         {announcement(clarity)}
       </p>
-      <p className="text-sm font-bold tabular-nums">
-        {`Scans ${String(state.scanProgress)} of ${String(target)}`}
-      </p>
-      <ScanTimer state={state} windowSteps={config.windowSteps} />
+      <div className="mt-auto flex flex-col gap-2">
+        <p className="text-sm font-bold tabular-nums">
+          {`Scans ${String(state.scanProgress)} of ${String(target)}`}
+        </p>
+        <ScanTimer state={state} windowSteps={config.windowSteps} />
+      </div>
       <ActionButton
         variant="default"
         className="w-full"
