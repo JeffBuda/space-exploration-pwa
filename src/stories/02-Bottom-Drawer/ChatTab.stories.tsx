@@ -27,6 +27,58 @@ function Panel({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Opens the de-emphasized text fallback when the browser supports Web Speech (voice-first default). */
+async function openKeyboardFallback(canvasElement: HTMLElement): Promise<void> {
+  const toggle = within(canvasElement).queryByRole('button', { name: 'Type instead' });
+  if (toggle) await userEvent.click(toggle);
+}
+
+interface FakeResult {
+  readonly isFinal: boolean;
+  readonly length: number;
+  item(index: number): { transcript: string };
+  readonly 0: { transcript: string };
+}
+
+/** Fake Web Speech recognition: emits one interim result as soon as it starts. */
+class FakeSpeechRecognition {
+  lang = '';
+  interimResults = false;
+  continuous = true;
+  maxAlternatives = 0;
+  onstart: (() => void) | null = null;
+  onresult:
+    | ((event: {
+        resultIndex: number;
+        results: { length: number; item(index: number): FakeResult; 0: FakeResult };
+      }) => void)
+    | null = null;
+  onerror: ((event: { error: string }) => void) | null = null;
+  onend: (() => void) | null = null;
+
+  start(): void {
+    this.onstart?.();
+    const alternative = { transcript: 'what should I do' };
+    const result: FakeResult = {
+      isFinal: false,
+      length: 1,
+      item: () => alternative,
+      0: alternative,
+    };
+    this.onresult?.({ resultIndex: 0, results: { length: 1, item: () => result, 0: result } });
+  }
+  stop(): void {
+    this.onend?.();
+  }
+  abort(): void {}
+}
+
+// Storybook-only: deterministically offer the fake recognition so every ChatTab
+// story renders the voice-first composer, whatever the storybook browser supports.
+if (typeof window !== 'undefined') {
+  (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition = FakeSpeechRecognition;
+}
+
 function message(
   id: number,
   role: CopilotMessage['role'],
@@ -51,9 +103,13 @@ export const Empty: Story = {
     docs: {
       description: {
         story:
-          'Empty draft: the placeholder (`Type a command… try "help"`) is the zero-height hint, ' +
-          'and the strip above the input offers one-tap starters (`status`, `where`, `cargo`, ' +
-          '`what should I do next`, `help`).',
+          'Voice-first composer: where the browser supports Web Speech the big primary ' +
+          'button is `Tap to Speak` and the text field stays unmounted behind `Type`, so ' +
+          'voice use never pops the soft keyboard. The strip above the composer offers ' +
+          'one-tap starters (`status`, `where`, `cargo`, `what should I do next`, `help`). ' +
+          'In a browser without Web Speech the text bar shows directly, with a note saying ' +
+          'voice is unavailable. Expanding `Type` shows the 16px field whose placeholder ' +
+          '(`Type a command… try "help"`) is the zero-height hint.',
       },
     },
   },
@@ -64,14 +120,65 @@ export const Empty: Story = {
   ),
 };
 
+export const VoiceListening: Story = {
+  name: 'Voice: listening with live interim transcript',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'A fake `SpeechRecognition` emits an interim result on start: the button flips to ' +
+          '`Listening… Tap to Stop` (pressed state announced), and the polite live region ' +
+          'above the bar shows the interim words as they are heard. The final transcript ' +
+          'would submit through the same `onSend` as typed text, confirmation gates included.',
+      },
+    },
+  },
+  render: () => (
+    <Panel>
+      <ChatTab messages={[message(0, 'copilot', 'Ship status: …')]} />
+    </Panel>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Tap to speak to StarBot' }));
+    await expect(canvas.getByRole('button', { name: 'Stop listening' })).toBeInTheDocument();
+    await expect(canvas.getByRole('status')).toHaveTextContent('Listening… “what should I do”');
+  },
+};
+
+export const KeyboardFallbackExpanded: Story = {
+  name: 'Voice: keyboard fallback expanded',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Tapping `Type instead` expands the de-emphasized text composer and focuses the ' +
+          'field; the `Voice` toggle switches back to the mic bar. Unsupported browsers and ' +
+          'denied microphone permission land here automatically, with an explanatory note.',
+      },
+    },
+  },
+  render: () => (
+    <Panel>
+      <ChatTab messages={[message(0, 'copilot', 'Ship status: …')]} />
+    </Panel>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await openKeyboardFallback(canvasElement);
+    await expect(canvas.getByRole('textbox', { name: 'Message to StarBot' })).toBeInTheDocument();
+  },
+};
+
 export const PendingConfirmation: Story = {
   name: 'Pending confirmation',
   parameters: {
     docs: {
       description: {
         story:
-          'While a proposal awaits confirmation the strip collapses to `yes` / `no` and the ' +
-          'placeholder switches to `Say "yes" to confirm…`.',
+          'While a proposal awaits confirmation the strip collapses to `yes` / `no` (above ' +
+          'either composer) and, in the expanded text bar, the placeholder switches to ' +
+          '`Say "yes" to confirm…`. Speaking “yes” submits through the same gate.',
       },
     },
   },
@@ -114,6 +221,7 @@ export const TypingCompletion: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await openKeyboardFallback(canvasElement);
     await userEvent.type(canvas.getByRole('textbox', { name: 'Message to StarBot' }), 'sel');
     await expect(canvas.getByRole('button', { name: 'select <system>' })).toBeInTheDocument();
   },
@@ -139,6 +247,7 @@ export const InsertedCompletion: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await openKeyboardFallback(canvasElement);
     const input = canvas.getByRole('textbox', { name: 'Message to StarBot' });
     await userEvent.type(input, 'sel');
     await userEvent.click(canvas.getByRole('button', { name: 'select <system>' }));
@@ -231,6 +340,7 @@ export const HelpQuickPrompts: Story = {
   render: () => <LiveCoPilot />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await openKeyboardFallback(canvasElement);
     const input = canvas.getByRole('textbox', { name: 'Message to StarBot' });
     await userEvent.type(input, 'help{Enter}');
     await expect(canvas.getByRole('button', { name: 'help navigation' })).toBeInTheDocument();

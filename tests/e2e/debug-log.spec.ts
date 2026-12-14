@@ -38,6 +38,12 @@ test.describe('Debug log (390x844)', () => {
   test('a focus cycle in the StarBot input is traced, with measured heights', async ({ page }) => {
     await openComms(page, 'StarBot');
     const input = page.getByRole('textbox', { name: 'Message to StarBot' });
+    // Voice-first composer: expand the text fallback when the engine has Web Speech.
+    const typeInstead = page.getByRole('button', { name: 'Type instead' });
+    await expect
+      .poll(async () => (await typeInstead.isVisible()) || (await input.isVisible()))
+      .toBe(true);
+    if (await typeInstead.isVisible()) await typeInstead.click();
     await input.click();
     await input.blur();
     // Comms is already open on StarBot: switch channel, not tab.

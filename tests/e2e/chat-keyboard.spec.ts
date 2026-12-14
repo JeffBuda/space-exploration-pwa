@@ -18,6 +18,13 @@ async function openChat(page: Page) {
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
   await openComms(page, 'StarBot');
   const input = page.getByRole('textbox', { name: INPUT_NAME });
+  // Voice-first composer: engines with Web Speech show "Tap to Speak" and keep
+  // the text field collapsed behind "Type instead" until the player asks for it.
+  const typeInstead = page.getByRole('button', { name: 'Type instead' });
+  await expect
+    .poll(async () => (await typeInstead.isVisible()) || (await input.isVisible()))
+    .toBe(true);
+  if (await typeInstead.isVisible()) await typeInstead.click();
   await expect(input).toBeVisible();
   return input;
 }
@@ -31,6 +38,29 @@ async function viewportState(page: Page) {
 }
 
 test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', () => {
+  test('voice-first: a Web Speech browser shows the 48px mic button and no text field until "Type instead"', async ({
+    page,
+  }) => {
+    const supported = await page.evaluate(() => {
+      const speechWindow = window as unknown as {
+        SpeechRecognition?: unknown;
+        webkitSpeechRecognition?: unknown;
+      };
+      return Boolean(speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition);
+    });
+    test.skip(!supported, 'Web Speech is not available in this engine');
+    await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
+    await openComms(page, 'StarBot');
+    const speak = page.getByRole('button', { name: 'Tap to speak to StarBot' });
+    await expect(speak).toBeVisible();
+    const box = await speak.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(48);
+    // Not mounted at all: voice use cannot focus a field or pop the soft keyboard.
+    await expect(page.getByRole('textbox', { name: INPUT_NAME })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Type instead' }).click();
+    await expect(page.getByRole('textbox', { name: INPUT_NAME })).toBeVisible();
+  });
+
   test('input is >= 16px and >= 44px tall; pinch zoom is never locked', async ({ page }) => {
     const input = await openChat(page);
     const metrics = await input.evaluate((el) => ({

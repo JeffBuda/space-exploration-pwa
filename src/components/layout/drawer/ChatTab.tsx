@@ -1,15 +1,13 @@
 import { CONFIRMATION_POLICY_TEXT } from '@/lib/copilotConfirmationText';
 import { noop } from '@/lib/noop';
-import { copilotSuggestions, type CopilotSuggestion } from '@/lib/copilotSuggestions';
-import { useRef, useState, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from 'react';
-import { Copy, Send } from 'lucide-react';
+import { useRef } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import type { CopilotChatView } from '@/hooks/useCopilotSession';
-import { useKeyboardOpen } from '@/hooks/useKeyboardOpen';
-import { usePlaceholderSelection } from '@/hooks/usePlaceholderSelection';
 import { useScrollToBottom } from '@/hooks/useScrollToBottom';
+import { useSpeechRecognition, type SpeechRecognitionControl } from '@/hooks/useSpeechRecognition';
 import { ChatBubble } from './ChatBubble';
+import { ChatInputBar, VOICE_UNAVAILABLE_NOTE } from './ChatInputBar';
 
 export interface ChatTabProps extends CopilotChatView {
   /** `[View on Map]` chip: slide the Nav tab (star chart) open. */
@@ -31,144 +29,39 @@ const EMPTY_CHAT: ChatTabProps = {
 };
 
 /**
- * Free-text input: Enter (or Send) submits the line and clears the field. The text is 16px
- * (`text-base`): iOS Safari auto-zooms any smaller focused input and can stay zoomed after the
- * keyboard closes.
- *
- * iOS draws its own accessory bar (previous/next field chevrons + Done ✓) above the keyboard
- * for every text field; web content cannot add to or remove it. Keeping this the only editable
- * field while the drawer is open leaves its chevrons disabled, and `enterKeyHint="send"` labels
- * the keyboard's return key for what it does. Commands are lowercase, so autocapitalize /
- * autocorrect are off instead of turning "help" into "Help".
- *
- * The suggestion strip is a single 44px row pinned between the feed and this bar. It shows
- * one-tap starters (`yes`/`no` while a proposal is pending) and, as the player types,
- * completions for the canonical command phrases. When nothing matches — a complete command,
- * or a free argument like a system name — it unmounts and the feed reclaims the row. It is
- * also unmounted while the keyboard is up: with a keyboard to type on, the row only costs the
- * feed height. Chips swallow `mousedown` so tapping one never blurs the input.
- *
- * While the iOS keyboard is up the Send and Copy buttons are not rendered: iOS spends the
- * first tap while its keyboard is visible on focus/keyboard handling and never delivers
- * the click, so the blue Send appears dead and the draft stays in the field. The keyboard's
- * own Send key is the way to send then — Enter is handled explicitly on the input (not via
- * implicit form submission, which cannot be relied on once no submit button is shown), so
- * one press sends once and clears the draft.
+ * Live region for the voice bar: listening state, interim transcript, or the
+ * last speech error. This file is on the announcer-ownership allow list (the
+ * feed's `role="log"` alike), so the composer bars receive this as a node.
  */
-function ChatInputBar({
-  onSend,
-  onCopyChatLog,
-  copyDisabled,
-  pending,
-  controlledDraft,
-  onDraftChange,
-}: {
-  onSend: (text: string) => void;
-  onCopyChatLog: () => void;
-  copyDisabled: boolean;
-  pending: boolean;
-  /** Shell-owned draft (from `useCopilotSession`); absent in standalone stories/tests, which keep a local one. */
-  controlledDraft?: string;
-  onDraftChange?: (draft: string) => void;
-}) {
-  const [localDraft, setLocalDraft] = useState('');
-  const draft = controlledDraft ?? localDraft;
-  const setDraft = (next: string): void => {
-    if (onDraftChange) onDraftChange(next);
-    else setLocalDraft(next);
-  };
-  const formRef = useRef<HTMLFormElement>(null);
-  const keyboardOpen = useKeyboardOpen();
-  const submitDraft = (): void => {
-    if (draft.trim() === '') return;
-    onSend(draft);
-    setDraft('');
-  };
-  const submit = (event: SyntheticEvent) => {
-    event.preventDefault();
-    submitDraft();
-  };
-  const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    submitDraft();
-  };
-  const queuePlaceholderSelection = usePlaceholderSelection(formRef, draft);
-  const applySuggestion = (suggestion: CopilotSuggestion) => {
-    if (!suggestion.completion) {
-      onSend(suggestion.text);
-      return;
-    }
-    setDraft(suggestion.text);
-    const open = suggestion.text.indexOf('<');
-    const close = suggestion.text.indexOf('>');
-    if (open >= 0 && close > open) queuePlaceholderSelection(open, close + 1);
-  };
-  const keepFocus = (event: MouseEvent) => event.preventDefault();
-  const suggestions = keyboardOpen ? [] : copilotSuggestions(draft, { pending });
+function VoiceStatus({ speech }: { speech: SpeechRecognitionControl }) {
+  const { error, interimTranscript, isListening } = speech;
+  if (!isListening && interimTranscript === '' && error === null) return null;
+  const text =
+    error ?? (interimTranscript === '' ? 'Listening…' : `Listening… “${interimTranscript}”`);
   return (
-    <div className="shrink-0">
-      {suggestions.length > 0 ? (
-        <div
-          aria-label="Suggested commands"
-          className="flex gap-2 overflow-x-auto border-t border-border px-2 xl:gap-1.5"
-        >
-          {suggestions.map((suggestion) => (
-            <ActionButton
-              key={suggestion.text}
-              size="sm"
-              variant="outline"
-              className="min-h-[44px] shrink-0"
-              onMouseDown={keepFocus}
-              onClick={() => applySuggestion(suggestion)}
-            >
-              {suggestion.text}
-            </ActionButton>
-          ))}
-        </div>
-      ) : null}
-      <form
-        ref={formRef}
-        onSubmit={submit}
-        className="flex items-center gap-2 border-t border-border p-2 xl:min-w-0 xl:flex-1 xl:gap-1.5 xl:px-2 xl:py-1.5"
-      >
-        <InputControls.SearchField
-          value={draft}
-          onChange={setDraft}
-          type="text"
-          clearable={false}
-          ariaLabel="Message to StarBot"
-          placeholder={pending ? 'Say "yes" to confirm…' : 'Type a command… try "help"'}
-          inputProps={{
-            autoCapitalize: 'none',
-            autoCorrect: 'off',
-            autoComplete: 'off',
-            spellCheck: false,
-            enterKeyHint: 'send',
-            onKeyDown: handleInputKeyDown,
-          }}
-          className="flex-1"
-          inputClassName="min-h-[44px] text-base xl:h-[30px] xl:min-h-0 xl:py-0 xl:text-[13px]"
+    <p role="status" aria-live="polite" className="pb-2 text-sm text-muted-foreground xl:text-xs">
+      {isListening && error === null ? (
+        <span
+          aria-hidden="true"
+          className="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-primary align-middle"
         />
-        {keyboardOpen ? null : (
-          <>
-            <ActionButton variant="default" type="submit" iconOnly aria-label="Send message">
-              <Send className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
-            </ActionButton>
-            <ActionButton
-              type="button"
-              variant="outline"
-              iconOnly
-              aria-label="Copy chat log"
-              disabled={copyDisabled}
-              onClick={onCopyChatLog}
-            >
-              <Copy className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
-            </ActionButton>
-          </>
-        )}
-      </form>
-    </div>
+      ) : null}
+      {text}
+    </p>
+  );
+}
+
+/** Live region note above the text field (unsupported browser / blocking speech error). */
+function KeyboardNote({ text }: { text: string | null }) {
+  if (text === null) return null;
+  return (
+    <p
+      role="status"
+      aria-live="polite"
+      className="border-t border-border px-2 pt-2 text-sm text-muted-foreground xl:text-xs"
+    >
+      {text}
+    </p>
   );
 }
 
@@ -185,7 +78,7 @@ function ChatFeed({ chat }: { chat: ChatTabProps }) {
     >
       {chat.messages.length === 0 ? (
         <p className="text-sm text-muted-foreground xl:text-xs">
-          StarBot online. Type a command — “help” lists what I understand.{' '}
+          StarBot online. Tap “Tap to Speak” and say a command — “help” lists what I understand.{' '}
           {CONFIRMATION_POLICY_TEXT}
         </p>
       ) : null}
@@ -226,13 +119,17 @@ function CopyFallback({ text, onDismiss }: { text: string; onDismiss: () => void
 
 /**
  * ChatTab — the Ship StarBot: a scroll-isolated history of alternating bubbles and a
- * free-text bar pinned to the bottom. Presentational only: the session (history,
- * pending proposal, half-typed draft) lives in the shell and is passed in, so the
- * draft survives the drawer unmounting for chromeless play. Standalone renders
- * without a supplied draft keep a local one.
+ * voice-first composer pinned to the bottom (see `ChatInputBar`). Presentational only:
+ * the session (history, pending proposal, half-typed draft) lives in the shell and is
+ * passed in, so the draft survives the drawer unmounting for chromeless play. Standalone
+ * renders without a supplied draft keep a local one.
  */
 export function ChatTab(props: Partial<ChatTabProps> = {}) {
   const chat: ChatTabProps = { ...EMPTY_CHAT, ...props };
+  // Voice lives here (with the live regions) so a spoken final transcript enters
+  // through the exact same `onSend` as typed input — confirmation gates included.
+  const speech = useSpeechRecognition({ onFinalTranscript: chat.onSend });
+  const keyboardNote = !speech.isSupported ? VOICE_UNAVAILABLE_NOTE : speech.error;
   return (
     <div data-testid="chat-tab" className="flex h-full min-h-0 flex-col overflow-hidden">
       <ChatFeed chat={chat} />
@@ -240,6 +137,9 @@ export function ChatTab(props: Partial<ChatTabProps> = {}) {
         <CopyFallback text={chat.copyFallbackText} onDismiss={chat.onDismissCopyFallback} />
       ) : null}
       <ChatInputBar
+        speech={speech}
+        voiceStatusNode={<VoiceStatus speech={speech} />}
+        keyboardNoteNode={<KeyboardNote text={keyboardNote} />}
         onSend={chat.onSend}
         onCopyChatLog={chat.onCopyChatLog}
         copyDisabled={chat.messages.length === 0}
