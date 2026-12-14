@@ -56,6 +56,7 @@ export interface EndGameOutcome {
 export type FinancialLedgerKind =
   | 'MAINTENANCE_BILL'
   | 'DOCKING_FEE'
+  | 'TRANSIT_EXPENSE'
   | 'MARKET_BUY'
   | 'MARKET_SELL'
   | 'CONTRACT_DEPOSIT'
@@ -363,6 +364,45 @@ export type GameAction =
   | { type: 'DEBUG_RESET_MINIGAME_PARAMS'; payload: { kind?: MinigameKind; paramId?: string } }
   | { type: 'START_MINIGAME'; payload: { kind: MinigameKind } }
   | { type: 'DEBUG_START_MINIGAME'; payload: { kind: MinigameKind; practice?: boolean } };
+
+/** One leg about to be flown: its destination, energy cost and warp duration. */
+export interface TransitLegInput {
+  readonly fromNodeId?: string;
+  readonly toNodeId: string;
+  readonly energyCost: number;
+  readonly durationSeconds: number;
+}
+
+/** Which departure flavor the confirmation modal shows, worst first. */
+export type TransitConfirmationVariant =
+  'insufficient_energy' | 'debt_warning' | 'both_low' | 'low_energy' | 'low_credits' | 'standard';
+
+/** Everything the transit confirmation modal prints, already computed by the pure engine helper. */
+export interface TransitConfirmationView {
+  readonly currentSystemName: string;
+  readonly destinationSystemName: string;
+  readonly travelDurationSeconds: number;
+  readonly travelDuration: string;
+  readonly energyCost: number;
+  readonly currentEnergy: number;
+  readonly projectedEnergyAfterLaunch: number;
+  readonly upfrontExpenseCredits: number;
+  readonly currentCredits: number;
+  readonly projectedCreditsAfterDeparture: number;
+  readonly energyShortfall: number;
+  readonly variant: TransitConfirmationVariant;
+  /** False when energy is short or the upfront burn would breach the bankruptcy limit. */
+  readonly canDepart: boolean;
+  readonly isLowEnergy: boolean;
+  readonly isCreditStrained: boolean;
+  readonly isDebtWarning: boolean;
+  /** Seconds to the nearest timed-contract deadline, or null when none is timed. */
+  readonly nearestContractRemainingSeconds: number | null;
+  /** True when the leg is not known-clear (known pirated, or an unknown non-Sol lane). */
+  readonly hasPirateRisk: boolean;
+  /** True only when the lane is known pirated (never the seeded truth). */
+  readonly pirateLaneKnown: boolean;
+}
 
 /** Dispatch signature shared by the hooks layer and screen components. */
 export type GameDispatch = (action: GameAction) => void;

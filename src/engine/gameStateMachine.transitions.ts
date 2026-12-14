@@ -37,10 +37,12 @@ import {
   advanceFinancialClock,
   applyCreditDelta,
   applyDockingFee,
+  checkBankruptcy,
   codexVictoryOutcome,
   enterEndGame,
   evaluateFinancialAlerts,
 } from './financials';
+import { calculateTransitExpenseCredits } from './transitConfirmation';
 
 // ── Phase-independent overlays ───────────────────────────────────────────────
 
@@ -184,9 +186,13 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
     state.probeChartedEdgeIds
   );
   if (!isValidAnchoredRoute(state.currentLocationId, state.activeRoute, knownEdges)) return state;
+  // The upfront transit burn settles at departure (never refunded mid-hop); a hop
+  // whose burn would breach the bankruptcy limit does not launch at all.
+  const expenseCredits = calculateTransitExpenseCredits(firstLegSeconds);
+  if (state.credits - expenseCredits < state.bankruptcyCreditLimit) return state;
   // Departure moves the first stop out of the saved course into the in-flight leg:
   // the destination is then fixed, and the saved course is the stops after it.
-  return {
+  const departed: GameState = {
     ...state,
     currentEnergy: state.currentEnergy - firstLegEnergyCost,
     activeRoute: state.activeRoute.slice(1),
@@ -199,6 +205,14 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
     },
     gamePhase: 'IN_TRANSIT',
   };
+  const destinationName = lookup(state.universeNodes, toNodeId)?.name ?? toNodeId;
+  const charged = applyCreditDelta(departed, {
+    kind: 'TRANSIT_EXPENSE',
+    deltaCredits: -expenseCredits,
+    description: `Transit expense to ${destinationName} (-${expenseCredits} CR)`,
+    systemId: state.currentLocationId,
+  });
+  return checkBankruptcy(evaluateFinancialAlerts(charged));
 }
 
 // ── Spaceport welcome ────────────────────────────────────────────────────────

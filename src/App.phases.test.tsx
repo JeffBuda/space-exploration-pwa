@@ -278,13 +278,23 @@ describe('Map tab course controls', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'CLEAR_ROUTE' });
   });
 
-  it('Begin Transit dispatches ENGAGE_WARP for the plotted course', async () => {
+  it('Begin Transit opens the confirmation, which then dispatches ENGAGE_WARP', async () => {
     renderPhase('STAR_SYSTEM_HUB', plottedCourse);
     const drawer = await openMapTab();
     const underway = drawer.getByRole('button', { name: 'Begin Transit' });
     expect(underway).toBeEnabled();
     await userEvent.click(underway);
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Begin Transit' }));
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
+  });
+
+  it('Aborting the transit confirmation dispatches no ENGAGE_WARP', async () => {
+    renderPhase('STAR_SYSTEM_HUB', plottedCourse);
+    const drawer = await openMapTab();
+    await userEvent.click(drawer.getByRole('button', { name: 'Begin Transit' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Abort' }));
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
   });
 
   it('in orbit, Set course and Clear are offered but Begin Transit is not', async () => {

@@ -51,6 +51,14 @@ export async function openHudMenuPanel(page: Page, panel: 'Game' | 'Developer'):
   await page.getByRole('dialog').getByRole('button', { name: rowName }).click();
 }
 
+/** Confirm the pre-departure transit modal (shown after Begin Transit / Continue Route). */
+export async function confirmTransit(page: Page): Promise<void> {
+  await page
+    .getByRole('dialog', { name: /^Transit to / })
+    .getByRole('button', { name: 'Begin Transit', exact: true })
+    .click();
+}
+
 /** Open the Comms tab on its StarBot or Log channel. */
 export async function openComms(page: Page, channel: 'StarBot' | 'Log'): Promise<void> {
   await pressDrawerTab(page, 'Comms');

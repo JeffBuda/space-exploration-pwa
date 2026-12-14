@@ -6,6 +6,7 @@ import { useWallClockMs } from '@/hooks/useWallClockMs';
 import { useRouteHandlers } from '@/hooks/useRouteHandlers';
 import { useCopilotSession } from '@/hooks/useCopilotSession';
 import { computeRouteSummary, routeAnchorId } from '@/engine/routeEngine';
+import { useTransitConfirm as useConfirm } from '@/app/useTransitConfirm';
 import { buildKnownMapView } from '@/lib/knownMap';
 import { destinationHandler, resolveAwayNextStrip, resolveNextStrip } from '@/app/nextStrip';
 import { type DrawerTabId } from '@/components/layout/Screen';
@@ -172,6 +173,8 @@ export const App = () => {
     summary,
   });
 
+  const { requestEngageWarp, transitConfirmModal } = useConfirm(state, summary, handleEngageWarp);
+
   const view: HubView = {
     dispatch,
     drawer,
@@ -182,7 +185,7 @@ export const App = () => {
     hubBodyId,
     onHubBodySelect: setHubBodyId,
     summary,
-    onContinueRoute: handleEngageWarp,
+    onContinueRoute: requestEngageWarp,
     onEditModeNodeTap: handleEditModeNodeTap,
     onGoToDestination: destinationHandler(state, stripHandlers),
     onRemoveStopAtIndex: handleRemoveStopAtIndex,
@@ -242,6 +245,7 @@ export const App = () => {
           })
         : null}
       {welcomeBack ? null : renderDiscoveryReveal(state, dispatch, () => openPanel('achievements'))}
+      {transitConfirmModal}
     </div>
   );
 };

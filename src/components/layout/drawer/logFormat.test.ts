@@ -122,6 +122,15 @@ describe('action messages', () => {
     expect(
       msg({ action: { type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 3 } } })?.message
     ).toBe('Engaged warp: route under way (3 EN)');
+    expect(
+      msg({
+        action: { type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 12, firstLegSeconds: 3600 } },
+        stateDiff: {
+          activeHop: { prev: null, next: { fromNodeId: 'sol', toNodeId: 'kep' } },
+          credits: { prev: 100, next: 80 },
+        },
+      })?.message
+    ).toBe('Engaged warp: Sol → Kepler (12 EN, -20 CR transit expense)');
   });
 
   it('docking, market and job board lines name the system', () => {

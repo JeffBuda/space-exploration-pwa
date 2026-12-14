@@ -1,0 +1,144 @@
+import { AlertTriangle, Clock, ShieldAlert } from 'lucide-react';
+import { ModalSheet } from '@/components/elements/ModalSheet';
+import { StatusBadge, type StatusTone } from '@/components/elements/StatusBadge';
+import { GAME_CONSTANTS } from '@/engine/constants';
+import type {
+  TransitConfirmationVariant,
+  TransitConfirmationView,
+} from '@/engine/gameStateMachine.types';
+import { formatDuration } from '@/lib/game';
+import { cn } from '@/lib/utils';
+
+export interface TransitConfirmModalProps {
+  open: boolean;
+  view: TransitConfirmationView;
+  onConfirm: () => void;
+  onAbort: () => void;
+}
+
+const VARIANT_BADGE: Record<TransitConfirmationVariant, { tone: StatusTone; label: string }> = {
+  standard: { tone: 'success', label: 'Standard departure' },
+  low_energy: { tone: 'caution', label: 'Low energy reserve' },
+  low_credits: { tone: 'caution', label: 'Low credits' },
+  both_low: { tone: 'caution', label: 'Low reserves' },
+  insufficient_energy: { tone: 'danger', label: 'Insufficient energy' },
+  debt_warning: { tone: 'danger', label: 'Credit strain — bankruptcy limit' },
+};
+
+const whole = (value: number): number => Math.floor(value);
+
+/** Projected balances after launch, tinted when either reserve is strained. */
+function ProjectionLine({ view }: { view: TransitConfirmationView }) {
+  const strained = view.isLowEnergy || view.isCreditStrained || view.energyShortfall > 0;
+  return (
+    <p
+      data-testid="transit-projection"
+      className={cn(
+        'font-mono text-sm',
+        strained ? 'font-semibold text-[hsl(var(--color-warning))]' : 'text-muted-foreground'
+      )}
+    >
+      After departure: {whole(view.projectedEnergyAfterLaunch)} EN ·{' '}
+      {view.projectedCreditsAfterDeparture} CR
+    </p>
+  );
+}
+
+function ReserveWarnings({ view }: { view: TransitConfirmationView }) {
+  const recharge = `Solar arrays recharge at +${GAME_CONSTANTS.PASSIVE_SOLAR_REGEN_PER_MIN.toFixed(1)} EN/min — Abort to wait and recharge.`;
+  return (
+    <>
+      {view.energyShortfall > 0 ? (
+        <p className="text-sm font-medium text-[hsl(var(--color-danger))]">
+          Need {view.energyShortfall} more EN to depart. {recharge}
+        </p>
+      ) : null}
+      {view.isLowEnergy ? (
+        <p className="text-sm text-[hsl(var(--color-warning))]">
+          Thin energy reserves on arrival ({whole(view.projectedEnergyAfterLaunch)} EN left).{' '}
+          {recharge}
+        </p>
+      ) : null}
+      {view.isDebtWarning ? (
+        <p className="text-sm font-medium text-[hsl(var(--color-danger))]">
+          Upfront transit burn of {view.upfrontExpenseCredits} CR would take the balance to{' '}
+          {view.projectedCreditsAfterDeparture} CR, below the bankruptcy limit. Departure is blocked
+          — earn credits before departing; the destination needs to pay off.
+        </p>
+      ) : view.isCreditStrained ? (
+        <p className="text-sm text-[hsl(var(--color-warning))]">
+          Upfront transit burn of {view.upfrontExpenseCredits} CR leaves{' '}
+          {view.projectedCreditsAfterDeparture} CR
+          {view.projectedCreditsAfterDeparture < 0 ? ' — a negative balance' : ''}; the destination
+          needs to pay off.
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function ContextCallouts({ view }: { view: TransitConfirmationView }) {
+  return (
+    <>
+      {view.nearestContractRemainingSeconds !== null ? (
+        <p className="flex items-center gap-2 text-sm text-foreground">
+          <Clock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          Active contract deadline: {formatDuration(view.nearestContractRemainingSeconds)} remaining
+        </p>
+      ) : null}
+      {view.hasPirateRisk ? (
+        <p className="flex items-center gap-2 text-sm text-[hsl(var(--color-warning))]">
+          <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {view.pirateLaneKnown
+            ? 'Known pirated lane: pirate interdiction likely on this leg.'
+            : 'Uncharted / non-Sol sector: pirate interdiction possible.'}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * TransitConfirmModal — pre-departure confirmation for one hop. Shows the travel
+ * time, energy and upfront credit burn, current and projected balances, and any
+ * reserve, contract or pirate warnings. Abort changes nothing; Begin Transit is
+ * disabled when the hop cannot launch.
+ */
+export function TransitConfirmModal({ open, view, onConfirm, onAbort }: TransitConfirmModalProps) {
+  const badge = VARIANT_BADGE[view.variant];
+  return (
+    <ModalSheet
+      variant="centered"
+      explicitDismiss
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onAbort();
+      }}
+      title={`Transit to ${view.destinationSystemName}`}
+      primaryActionLabel="Begin Transit"
+      onPrimaryAction={onConfirm}
+      primaryActionDisabled={!view.canDepart}
+      secondaryActionLabel="Abort"
+      onSecondaryAction={onAbort}
+    >
+      <StatusBadge tone={badge.tone}>
+        <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+        {badge.label}
+      </StatusBadge>
+      <p className="text-sm text-foreground">
+        Traveling from {view.currentSystemName} to {view.destinationSystemName} will take{' '}
+        {view.travelDuration} and expend {view.energyCost} EN.
+      </p>
+      <p className="text-sm text-foreground">
+        While traveling you&apos;ll incur {view.upfrontExpenseCredits} CR based on travel duration.
+      </p>
+      <p className="text-sm text-foreground">
+        You currently have {whole(view.currentEnergy)} EN and {view.currentCredits} CR.
+      </p>
+      <ProjectionLine view={view} />
+      <ReserveWarnings view={view} />
+      <ContextCallouts view={view} />
+      <p className="text-sm font-medium text-foreground">Are you sure?</p>
+    </ModalSheet>
+  );
+}
