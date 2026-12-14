@@ -18,6 +18,7 @@ import {
   DRAWER_TABS,
   type DrawerTabName,
   collapseDrawer,
+  confirmTransit,
   pressDrawerTab,
   waitForDrawerSettled,
 } from './helpers/drawer';
@@ -277,6 +278,7 @@ test.describe('Nav tab route actions', () => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
     await pressDrawerTab(page, 'Map');
     await page.getByRole('button', { name: 'Begin Transit', exact: true }).click();
+    await confirmTransit(page);
     await waitForDrawerSettled(page);
     await expect(page.getByTestId('top-hud-bar')).toContainText('Traveling');
     const drawer = await boxOf(page, 'bottom-drawer');

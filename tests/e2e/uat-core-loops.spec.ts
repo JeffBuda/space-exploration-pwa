@@ -4,6 +4,7 @@ import { ELEMENTS } from '../../src/lib/elements';
 import { cycleDurationForRarity, formatDuration, getElementBySymbol } from '../../src/lib/game';
 import { computeRouteSummary, type GameState } from '../../src/lib/universe';
 import { acknowledgeHeldResult } from './helpers/acknowledgeResult';
+import { confirmTransit } from './helpers/drawer';
 import { hudNumber } from './helpers/hud';
 import { playScanToWin } from './helpers/scanMinigame';
 import { seedGameRun } from './helpers/seedIndexedDb';
@@ -514,6 +515,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     // Begin Transit, accelerate through transit with the time-skip clicker, arrive at the HUB.
     // Begin Transit closes the drawer on its own (no manual collapse step).
     await tap(page, page.getByRole('button', { name: 'Begin Transit', exact: true }));
+    await confirmTransit(page);
     await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
     await tapClickerUntil(
@@ -592,6 +594,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     // Begin Transit → full-viewport StarTravelScreen, bottom drawer hidden.
     // Begin Transit closes the drawer on its own (no manual collapse step).
     await tap(page, page.getByRole('button', { name: 'Begin Transit', exact: true }));
+    await confirmTransit(page);
     await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
 

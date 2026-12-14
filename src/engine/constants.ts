@@ -95,6 +95,12 @@ export const MAINTENANCE_INTERVAL_SECONDS = 3600;
 /** Whole credits billed for one hour of ship maintenance (see `financials.ts`). */
 export const HOURLY_MAINTENANCE_COST_CR = 5;
 
+/** Whole credits charged upfront per hour of warp transit (4× the moored maintenance rate). */
+export const TRANSIT_EXPENSE_CR_PER_HOUR = HOURLY_MAINTENANCE_COST_CR * 4;
+
+/** Fraction of `maxEnergy` below which post-launch reserves count as low in the transit confirmation. */
+export const TRANSIT_LOW_ENERGY_RESERVE_FRACTION = 0.25;
+
 /** Default negative balance that ends a run in bankruptcy. */
 export const DEFAULT_BANKRUPTCY_CREDIT_LIMIT = -100;
 

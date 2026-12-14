@@ -15,7 +15,7 @@ import {
   type GameState,
 } from '../../src/lib/universe';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { waitForDrawerSettled } from './helpers/drawer';
+import { confirmTransit, waitForDrawerSettled } from './helpers/drawer';
 
 const MAP_SELECTOR = '[data-testid="star-map-canvas"]';
 
@@ -255,6 +255,7 @@ test.describe('Spaceport Job Board', () => {
     await expect(page.locator(`svg g[aria-label="${destination}"]`)).toBeVisible();
     await tap(page, page.locator(`svg g[aria-label="${destination}"]`));
     await tap(page, page.getByRole('button', { name: 'Begin Transit', exact: true }));
+    await confirmTransit(page);
     await expect(page.getByText('Warp progress')).toBeVisible();
 
     const goFaster = page.getByRole('button', { name: /Tap to go faster/ });

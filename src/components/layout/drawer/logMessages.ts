@@ -58,7 +58,9 @@ function describeWarp(entry: RawLogEntry, p: Payload, names: LogNames): Describe
   const route = hop?.fromNodeId
     ? `${names.system(hop.fromNodeId)} → ${names.system(str(hop.toNodeId))}`
     : 'route under way';
-  return made('travel', `Engaged warp: ${route} (${num(p.firstLegEnergyCost)} EN)`);
+  const expense = Math.abs(numberChange(entry, 'credits'));
+  const charge = expense > 0 ? `, -${expense} CR transit expense` : '';
+  return made('travel', `Engaged warp: ${route} (${num(p.firstLegEnergyCost)} EN${charge})`);
 }
 
 function describeAcceptContract(_entry: RawLogEntry, p: Payload, names: LogNames): DescribedEntry {
