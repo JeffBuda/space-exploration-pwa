@@ -11,6 +11,7 @@ import {
   actionPlan,
   blockedPlan,
   phaseLabel,
+  selectedBodyOf,
   systemNameOf,
 } from './copilotPlanSupport';
 import type { CopilotPlan } from './copilotTypes';
@@ -89,9 +90,74 @@ export function planContinueAfterPirateLoss(state: GameState): CopilotPlan {
   );
 }
 
-/** Routes the four phase-plumbing flight commands to their planners. */
+/** A `leave` with nowhere to step back to: say so, and offer what does fit this screen. */
+function leaveBlocked(message: string, ideas: readonly string[]): CopilotPlan {
+  return blockedPlan('Leave', `${message} Try: ${ideas.join('; ')}.`);
+}
+
+/**
+ * Step one level back, whatever that means here: take off from a landed surface,
+ * return to the system hub from orbit, or undock from a spaceport. Everywhere else
+ * there is no step back, so the reply names what fits instead.
+ */
+export function planLeave(state: GameState): CopilotPlan {
+  if (state.gamePhase === 'LANDED_MINING') {
+    const body = selectedBodyOf(state);
+    const where = body ? ` from ${body.name}` : ' from the surface';
+    return actionPlan(
+      state,
+      `Leave the surface${where} and take off`,
+      [{ type: 'TAKE_OFF' }],
+      () => ({
+        text: 'Lifted off. Back in orbit — say "leave" again to return to the system hub.',
+      })
+    );
+  }
+  if (state.gamePhase === 'ORBITING_BODY') {
+    return actionPlan(
+      state,
+      'Leave orbit and return to the star system hub',
+      [{ type: 'BACK_TO_SYSTEM' }],
+      () => ({
+        text: 'Back at the star system hub. Say "chart" for nearby systems or "select <system>" to plot a warp.',
+      })
+    );
+  }
+  if (SPACEPORT_PHASES.has(state.gamePhase)) return planUndock(state);
+  if (state.gamePhase === 'STAR_SYSTEM_HUB') {
+    const name = systemNameOf(state, state.currentLocationId);
+    const ideas: string[] = ['"chart"'];
+    if (!state.scannedSystemIds.includes(state.currentLocationId)) ideas.push('"scan"');
+    if (lookup(state.universeNodes, state.currentLocationId)?.hasSpaceport) ideas.push('"port"');
+    ideas.push('"orbit <body>"', '"select <system>" then "warp" to leave the system', '"status"');
+    return leaveBlocked(
+      `You are already at the ${name} star system hub — there is no step back from here. To leave the system, plot a route and warp.`,
+      ideas
+    );
+  }
+  if (state.gamePhase === 'IN_TRANSIT') {
+    return leaveBlocked('You are mid-hop and cannot leave transit.', ['"status"', '"wait"']);
+  }
+  if (state.gamePhase === 'MINIGAME') {
+    return leaveBlocked('A run is in progress, so there is nowhere to step back to yet.', [
+      '"roll" for the d100 assist',
+      '"abort" to abandon a landing run',
+    ]);
+  }
+  if (state.gamePhase === 'PIRATE_LOSS') {
+    return leaveBlocked('The pirate toll is still open.', ['"continue" to accept it']);
+  }
+  if (state.gamePhase === 'INSTALL_GATE') {
+    return leaveBlocked('The install has not finished, so there is nowhere to go yet.', [
+      '"start"',
+    ]);
+  }
+  return leaveBlocked('The run is over, so there is nowhere to leave to.', ['"status"', '"goals"']);
+}
+
+/** Routes the phase-plumbing flight commands to their planners. */
 export function planPhaseCommand(
-  kind: 'start' | 'undock' | 'back' | 'continue',
+  kind: 'start' | 'undock' | 'back' | 'leave' | 'continue',
   state: GameState
 ): CopilotPlan {
   switch (kind) {
@@ -101,6 +167,8 @@ export function planPhaseCommand(
       return planUndock(state);
     case 'back':
       return planBack(state);
+    case 'leave':
+      return planLeave(state);
     case 'continue':
       return planContinueAfterPirateLoss(state);
   }

@@ -21,6 +21,7 @@ export type ReferenceScenario =
   | 'landing'
   | 'held_result'
   | 'flying'
+  | 'travelled'
   | 'hawking';
 
 const SCANNED_EARTH = { selectedBodyId: 'sol-earth', scannedBodyIds: ['sol-earth'] } as const;
@@ -99,6 +100,31 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
   // A landing run already finished and held for acknowledgement: aborting it parks the loss.
   held_result: () => gameReducer(landingRun(), { type: 'MINIGAME_ABORT' }),
   flying: () => launchProbe(buildCopilotState({ probes: { recon: 1, survey: 0 } }), 'recon', 'E'),
+  // Flown Sol → Kepler-186 → Tesla, with two ledger movements to list.
+  travelled: () =>
+    buildCopilotState({
+      visitedSystemIds: ['sol', 'kepler-186', 'tesla'],
+      financialLedger: [
+        {
+          id: 'travel-1',
+          timestampElapsedSeconds: 3600,
+          kind: 'TRANSIT_EXPENSE',
+          deltaCredits: -30,
+          balanceAfter: 970,
+          systemId: 'sol',
+          description: 'Transit expense to Kepler-186 (-30 CR)',
+        },
+        {
+          id: 'travel-2',
+          timestampElapsedSeconds: 7200,
+          kind: 'MARKET_SELL',
+          deltaCredits: 42,
+          balanceAfter: 1012,
+          systemId: 'kepler-186',
+          description: 'Sold 2 × Fe (+42 CR)',
+        },
+      ],
+    }),
   // Hawking revealed with a planet "Hawking c" and its moon "Hawking c-1", for dictated designators.
   hawking: () => {
     const base = buildCopilotState();
