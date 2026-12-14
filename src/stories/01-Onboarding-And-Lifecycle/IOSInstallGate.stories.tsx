@@ -91,7 +91,7 @@ const meta: Meta<typeof IOSInstallGate> = {
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
-    viewport: { defaultViewport: 'iphone14' },
+    viewport: { defaultViewport: 'iphone15' },
   },
 };
 

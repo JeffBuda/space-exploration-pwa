@@ -1,24 +1,16 @@
 import { useEffect } from 'react';
 import { appendDebugLog } from '@/lib/debugLog';
-import { nextBaselineHeight, resolveKeyboardOpen } from '@/lib/keyboardDetection';
+import {
+  isEditableFocused,
+  nextBaselineHeight,
+  resolveKeyboardOpen,
+} from '@/lib/keyboardDetection';
 
 /** Root dataset flag (`data-keyboard-open`) `useKeyboardOpen` mirrors into React state. */
 export const KEYBOARD_OPEN_DATA_ATTR = 'data-keyboard-open';
 
 /** Delay after focus leaves a field before re-checking the settled viewport geometry. */
 const KEYBOARD_SETTLE_MS = 350;
-
-const EDITABLE_INPUT_TYPES = new Set(['', 'text', 'search', 'url', 'tel', 'email', 'password']);
-
-/** Whether the focused element is a text field the soft keyboard belongs to. */
-function isEditableFocused(element: Element | null): boolean {
-  if (!element) return false;
-  if (element.tagName === 'TEXTAREA') return true;
-  if (element.tagName === 'INPUT') {
-    return EDITABLE_INPUT_TYPES.has((element as HTMLInputElement).type.toLowerCase());
-  }
-  return (element as HTMLElement).isContentEditable;
-}
 
 /**
  * Mirrors "the soft keyboard is up" into `data-keyboard-open` on the root element for

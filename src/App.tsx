@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useKeyboardTracker } from '@/hooks/useKeyboardTracker';
+import { useViewportGapRecovery } from '@/hooks/useViewportGapRecovery';
 import { useViewportDiagnostics } from '@/hooks/useViewportDiagnostics';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
 import { useWallClockMs } from '@/hooks/useWallClockMs';
@@ -31,6 +32,7 @@ import { scheduleDemoChunkPreload } from '@/app/preloadDemoChunks';
 
 export const App = () => {
   useKeyboardTracker();
+  useViewportGapRecovery();
   // Warm the Developer menu and minigame chunks at idle so a fresh device can
   // demo a minigame straight from the intro without waiting on fetches.
   useEffect(() => scheduleDemoChunkPreload(), []);

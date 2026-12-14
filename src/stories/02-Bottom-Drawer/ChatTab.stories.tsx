@@ -12,7 +12,7 @@ const meta: Meta<typeof ChatTab> = {
   title: '02-Bottom-Drawer/ChatTab',
   component: ChatTab,
   tags: ['autodocs'],
-  parameters: { layout: 'fullscreen', viewport: { defaultViewport: 'iphone14' } },
+  parameters: { layout: 'fullscreen', viewport: { defaultViewport: 'iphone15' } },
 };
 
 export default meta;

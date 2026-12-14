@@ -294,7 +294,7 @@ const meta: Meta<typeof Screen> = {
   parameters: {
     layout: 'fullscreen',
     viewport: {
-      defaultViewport: 'iphone14',
+      defaultViewport: 'iphone15',
     },
   },
 };

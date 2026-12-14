@@ -842,6 +842,25 @@ Playwright cannot drive a soft keyboard, so a green run is necessary but not evi
 - [ ] No dead band under the drawer and no drag needed after each route.
 - [ ] Repeat after rotating the device.
 
+### Attempt #6: automatic nudge when the keyboard closes short (2026-12-14)
+
+The gap came back after keyboard use, so the manual _Nudge scroll_ experiment is now
+automatic, once per dismissal: `useViewportGapRecovery` (mounted beside the keyboard
+tracker in `App`) learns the pre-keyboard baseline height while nothing is focused,
+and 600 ms after the keyboard closes — once iOS's resize animation has settled — it
+checks the live visual viewport against that baseline (`viewportGapRecovery`). Still
+short means the stale state, and the hook runs the experiment's scripted pan (root at
+`100lvh`, scroll 20 px, back two frames later), logging a `gap-recovery` line plus the
+usual experiment snapshots. No gap, no scroll: desktops, Android and Safari-toolbar
+viewports all read back at their own baseline. Unlike attempts #2–#4 nothing is sized
+from the stale viewport; unlike #1 the scroll happens after dismissal, with room to
+scroll. Emulation cannot reproduce the stuck state, so the regression net is the
+pixel-perfect iPhone 15 full-height spec (`tests/e2e/iphone15-full-height.spec.ts`,
+393×852 on hub/welcome/market/transit/orbiting/mining/end-game/install/minigame and
+the open StarBot drawer) plus unit tests for the decision and the hook; the device
+checklist above still applies — a healed dismissal reads `gap screen=0` in the lines
+that follow the `gap-recovery` entry.
+
 ## 10. References
 
 - PR #75 — PWA manifest/SW + zoom-stick fix (attempt #1): https://github.com/JeffBuda/space-exploration-pwa/pull/75

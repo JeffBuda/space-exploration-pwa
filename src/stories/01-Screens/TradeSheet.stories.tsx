@@ -41,7 +41,7 @@ const meta: Meta<typeof TradeSheet> = {
   component: TradeSheet,
   tags: ['autodocs'],
   parameters: {
-    viewport: { defaultViewport: 'iphone14' },
+    viewport: { defaultViewport: 'iphone15' },
     docs: {
       description: {
         component:

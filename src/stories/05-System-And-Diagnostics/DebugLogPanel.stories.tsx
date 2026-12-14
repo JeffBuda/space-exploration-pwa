@@ -25,7 +25,7 @@ const meta: Meta<typeof DebugLogPanel> = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    viewport: { defaultViewport: 'iphone14' },
+    viewport: { defaultViewport: 'iphone15' },
     docs: {
       description: {
         component:

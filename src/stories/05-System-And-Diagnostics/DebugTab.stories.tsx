@@ -54,7 +54,7 @@ const meta: Meta<typeof DebugTab> = {
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
-    viewport: { defaultViewport: 'iphone14' },
+    viewport: { defaultViewport: 'iphone15' },
   },
 };
 
