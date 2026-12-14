@@ -13,18 +13,21 @@ export function MapModeSwitcher({ mode, onModeChange }: MapModeSwitcherProps) {
     <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
       <ActionButton
         aria-label="Edit Route"
-        variant={mode === 'edit_route' ? 'default' : 'ghost'}
+        aria-pressed={mode === 'edit_route'}
+        variant={mode === 'edit_route' ? 'secondary' : 'ghost'}
         size="sm"
         onClick={() => onModeChange('edit_route')}
+        className={cn(mode === 'edit_route' && 'ring-1 ring-primary/70')}
       >
         Plan
       </ActionButton>
       <ActionButton
         aria-label="System Info"
-        variant={mode === 'info' ? 'default' : 'ghost'}
+        aria-pressed={mode === 'info'}
+        variant={mode === 'info' ? 'secondary' : 'ghost'}
         size="sm"
         onClick={() => onModeChange('info')}
-        className={cn(mode === 'info' && 'bg-[hsl(var(--color-warning))] text-primary-foreground')}
+        className={cn(mode === 'info' && 'ring-1 ring-primary/70')}
       >
         Info
       </ActionButton>

@@ -151,7 +151,7 @@ export function SpaceportMarketScreen({
 /** Action dock: Back to Spaceport (right-aligned on desktop by the deck's dock rules). */
 export function SpaceportMarketActionDock({ onLeaveMarket }: { onLeaveMarket?: () => void }) {
   return (
-    <ActionButton variant="default" className="w-full" onClick={onLeaveMarket}>
+    <ActionButton variant="secondary" className="w-full" onClick={onLeaveMarket}>
       Back to Spaceport
     </ActionButton>
   );

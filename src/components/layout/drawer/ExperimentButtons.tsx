@@ -18,7 +18,7 @@ export function ExperimentButtons({ options, onRun }: ExperimentButtonsProps) {
         {options.map(({ id, label, toggle, active }) => (
           <ActionButton
             key={id}
-            variant={active ? 'default' : 'outline'}
+            variant={active ? 'secondary' : 'outline'}
             size="sm"
             aria-pressed={toggle ? active : undefined}
             onClick={() => {

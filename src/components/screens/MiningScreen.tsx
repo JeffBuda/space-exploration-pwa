@@ -5,6 +5,7 @@ import { SpeedUpButton } from '@/components/elements/SpeedUpButton';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
 import { lazy, Suspense } from 'react';
+import { cn } from '@/lib/utils';
 import type { BodyVisualSpec } from '@/engine/celestialAppearance';
 
 /** Lazy so the planet painter stays out of the main bundle until a body is landed on. */
@@ -80,9 +81,13 @@ function MiningElementRow({
   const cycleSeconds = cycleDurationForRarity(element.rarity);
   return (
     <ActionButton
-      variant={active ? 'default' : 'outline'}
+      variant={active ? 'secondary' : 'outline'}
+      aria-pressed={active}
       onClick={() => onSelect(element.symbol)}
-      className="flex w-full items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-xs transition-colors"
+      className={cn(
+        'flex w-full items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-xs transition-colors',
+        active && 'ring-1 ring-primary/70'
+      )}
     >
       <div className="flex items-center gap-2">
         <StatusBadge tone="neutral" compact className="font-mono font-bold">

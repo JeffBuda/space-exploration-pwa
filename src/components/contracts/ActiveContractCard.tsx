@@ -53,6 +53,7 @@ export function ActiveContractCard({ item, nameOf, onComplete }: ActiveContractC
       {atDestination && onComplete ? (
         <>
           <ActionButton
+            variant="secondary"
             className="w-full"
             disabled={blockReason !== undefined}
             onClick={() => onComplete(contract.id)}

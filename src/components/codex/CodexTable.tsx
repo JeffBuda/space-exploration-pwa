@@ -16,7 +16,7 @@ const TONE: Record<CodexEntry['status'], StatusTone> = {
   unknown: 'neutral',
 };
 
-const VARIANT = { discovered: 'default', hinted: 'secondary', unknown: 'outline' } as const;
+const VARIANT = { discovered: 'secondary', hinted: 'outline', unknown: 'ghost' } as const;
 
 function cellLabel(entry: CodexEntry): string {
   return `${entry.element.name} (${entry.element.symbol}), ${entry.status}`;

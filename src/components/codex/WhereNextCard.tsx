@@ -22,7 +22,11 @@ function PickRow({ pick, onGo }: { pick: WhereNextView; onGo: (nodeId: string) =
           {pick.safety.label}
         </StatusBadge>
       </div>
-      <ActionButton aria-label={`Go to ${pick.name}`} onClick={() => onGo(pick.nodeId)}>
+      <ActionButton
+        variant="default"
+        aria-label={`Go to ${pick.name}`}
+        onClick={() => onGo(pick.nodeId)}
+      >
         Go
       </ActionButton>
     </li>

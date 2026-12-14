@@ -24,7 +24,7 @@ export function PwaUpdateBanner({ onReload, onDismiss }: PwaUpdateBannerProps) {
       <p className="min-w-0 flex-1 text-xs text-foreground">
         A new version is ready. Reloading keeps your saved run.
       </p>
-      <ActionButton size="sm" onClick={onReload}>
+      <ActionButton variant="default" size="sm" onClick={onReload}>
         Reload
       </ActionButton>
       <ActionButton size="sm" variant="ghost" onClick={onDismiss}>

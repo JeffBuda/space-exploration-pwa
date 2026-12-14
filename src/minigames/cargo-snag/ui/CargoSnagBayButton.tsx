@@ -4,7 +4,7 @@ import type { CargoSnagBayTone, CargoSnagBayView } from './cargoSnagView';
 const TONE_VARIANT: Record<CargoSnagBayTone, ActionButtonProps['variant']> = {
   HIDDEN: 'outline',
   CHAIN: 'secondary',
-  CLEARED: 'default',
+  CLEARED: 'ghost',
   MISMATCH: 'destructive',
 };
 

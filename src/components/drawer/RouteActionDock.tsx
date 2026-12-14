@@ -25,7 +25,7 @@ export interface RouteActionDockProps {
 const QUIET_SECONDARY =
   'flex-1 xl:flex-none xl:border xl:border-border xl:bg-transparent xl:px-3 xl:text-muted-foreground';
 const SAVE_CLASS = `${QUIET_SECONDARY} xl:hover:text-foreground`;
-const CLEAR_CLASS = `${QUIET_SECONDARY} xl:hover:border-destructive/60 xl:hover:bg-destructive/10 xl:hover:text-destructive`;
+const CLEAR_CLASS = `${QUIET_SECONDARY} border-danger-border/60 text-danger hover:border-danger-border hover:bg-danger-bg hover:text-danger xl:border-danger-border/40 xl:hover:border-danger-border xl:hover:bg-danger-bg xl:hover:text-danger`;
 
 function ScanSystemButton({
   currentEnergy,
@@ -83,7 +83,7 @@ function CourseActionRow({
         Set course
       </ActionButton>
       <ActionButton
-        variant="secondary"
+        variant="outline"
         disabled={!hasCourse}
         onClick={onClearRoute}
         className={CLEAR_CLASS}

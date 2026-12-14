@@ -95,6 +95,7 @@ export function OrbitalPlanetScanrScreen({
       </p>
       <ScanTimer state={state} windowSteps={config.windowSteps} />
       <ActionButton
+        variant="default"
         className="w-full"
         disabled={stage !== 'playing'}
         onClick={controls.onScan}
