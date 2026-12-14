@@ -141,7 +141,7 @@ describe('typo auto-correction on revealed names', () => {
     expect(parse('orbit luna').note).toBeNull();
   });
 
-  it('the chat shows the note with the result', () => {
+  it('the chat shows the note and holds the typo-matched change for confirmation (US-CP-02)', () => {
     const step = submitCopilotInput(
       EMPTY_COPILOT_SESSION,
       'select keplr-186',
@@ -149,9 +149,10 @@ describe('typo auto-correction on revealed names', () => {
       NOW,
       () => 0
     );
-    expect(step.session.messages[1].text).toMatch(
-      /^I took “keplr-186” to mean Kepler-186\.\nRoute plotted to Kepler-186\./
-    );
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).not.toBeNull();
+    expect(step.session.messages[1].text).toContain('I took “keplr-186” to mean Kepler-186.');
+    expect(step.session.messages[1].text).toContain('Proceed?');
   });
 });
 

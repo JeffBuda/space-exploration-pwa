@@ -46,6 +46,7 @@ situations from `src/test/starbot/referenceStates.ts` (`base` is the hub of the 
 | `claer route` | routed | `clear_route` | — | Transposition in clear, inside "clear route". |
 | `selct kepler-186` | base | `select` | — | Dropped vowel in select. |
 | `sleect tesla` | base | `select` | — | Transposition in select. |
+| `orbit erath` | base | `orbit` | Asks first. | Typo in the target names a direct change: shown with its correction and confirmed first (US-CP-02). |
 
 ## Mistyped names and shorthand
 
@@ -117,6 +118,8 @@ situations from `src/test/starbot/referenceStates.ts` (`base` is the hub of the 
 | `don't landd` | orbiting | no command | — | A typo'd verb cannot bypass a negation. |
 | `should i landd?` | orbiting | no command | — | A typo'd verb cannot turn a question into an order. |
 | `Can I scan?` | base | no command | — | Ability question about a mutating command is refused, not run. |
+| `stop mining iron` | landed | no command | — | A cessation lead-in refuses the mining order instead of starting it (US-CP-02): no command at all, and the session answers with its negation refusal. |
+| `avoid landing` | orbiting | no command | — | An avoidance lead-in refuses the landing order (US-CP-02). |
 | `never mine iron` | landed | no command | — | "never" negates the order. |
 | `Maybe we should scan` | unscanned | no command | — | A suggestion never runs an order. |
 | `If we scan, what happens?` | base | no command | — | A conditional never runs. |

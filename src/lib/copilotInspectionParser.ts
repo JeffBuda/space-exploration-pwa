@@ -96,7 +96,7 @@ function overviewFor(subject: string | null, state: GameState): InspectionOutcom
 
 /** A system the question names, or the ship's own system for a place word. */
 function systemFor(subject: string | null, state: GameState): Target {
-  if (isHere(subject)) return { value: state.currentLocationId, note: null };
+  if (isHere(subject)) return { value: state.currentLocationId, note: null, via: 'exact' };
   return resolveTarget(subject, systemCandidates(state), SYSTEM_LABELS);
 }
 

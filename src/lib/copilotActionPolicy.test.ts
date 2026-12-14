@@ -103,6 +103,35 @@ describe('getCopilotActionPolicy', () => {
     expect(policyOf('crago')).toBe('read-only');
   });
 
+  it.each([
+    ['orbit erath', buildCopilotState()],
+    ['select keplerr-186', buildCopilotState()],
+    ['mine iorn', LANDED],
+  ])(
+    '"%s" names its target through a typo, so even a direct change asks first (US-CP-02)',
+    (text, state) => {
+      const proposal = parseCopilotCommand(text, state);
+      expect(proposal?.audit?.resolvedVia).toBe('typo');
+      expect(policyOf(text, state)).toBe('requires-confirmation');
+    }
+  );
+
+  it('a typo target still runs at once when confirmations are off (US-CP-02)', () => {
+    expect(policyOf('orbit erath', buildCopilotState(), false)).toBe(
+      'execute-without-confirmation'
+    );
+  });
+
+  it('a uniquely prefixed target is not a typo and runs without asking (US-CP-02)', () => {
+    const proposal = parseCopilotCommand('orbit ear', buildCopilotState());
+    expect(proposal?.audit?.resolvedVia).toBe('prefix');
+    expect(policyOf('orbit ear')).toBe('execute-without-confirmation');
+  });
+
+  it('a typo-read target on a read stays a read (US-CP-02)', () => {
+    expect(policyOf('tell me about erath')).toBe('read-only');
+  });
+
   it('a mining command the planner refuses is not executable', () => {
     expect(policyOf('mine iron', buildCopilotState())).toBe('not-executable');
   });

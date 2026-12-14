@@ -224,6 +224,18 @@ describe('unsafe speech acts never become commands', () => {
     }
   );
 
+  it('"stop mining iron" never dispatches a mining action, even landed (US-CP-02)', () => {
+    const landed = buildCopilotState({
+      gamePhase: 'LANDED_MINING',
+      selectedBodyId: 'sol-earth',
+    });
+    const step = send(EMPTY_COPILOT_SESSION, 'stop mining iron', landed);
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toBeNull();
+    expect(lastMessage(step.session).text).toContain("won't do that");
+    expect(step.session.messages[0].interpretation).toMatch(/^negated_command:/);
+  });
+
   it.each(['Can I scan?', 'Should I scan?', 'scan?'])(
     '%s is a question: it is answered, and never proposed',
     (text) => {

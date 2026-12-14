@@ -227,6 +227,18 @@ describe('fuzzy matching is scoped to what the player may know', () => {
     });
   });
 
+  it('never resolves a cessation lead-in to mining, even through the bare parser (US-CP-02)', () => {
+    const proposal = parseCopilotCommand('stop mining iron', LANDED_SOL);
+    expect(proposal?.command?.kind).not.toBe('mine');
+  });
+
+  it('records a typo-matched target as resolvedVia typo (US-CP-02)', () => {
+    const proposal = parse('orbit erath');
+    expect(proposal.command).toEqual({ kind: 'orbit', bodyId: 'sol-earth' });
+    expect(proposal.audit?.resolvedVia).toBe('typo');
+    expect(proposal.note).toContain('I took “erath” to mean Earth.');
+  });
+
   it('offers the local minable elements when a landed ship says "mine" alone', () => {
     const asked = parse('mine', LANDED_SOL);
     expect(asked.command).toBeNull();

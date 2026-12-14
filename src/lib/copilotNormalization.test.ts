@@ -198,6 +198,35 @@ describe('dictation punctuation (US-CP-01)', () => {
   });
 });
 
+describe('cessation and avoidance lead-ins (US-CP-02)', () => {
+  it.each([
+    'stop mining iron',
+    'quit scanning',
+    'cease mining iron',
+    'halt the scan',
+    'avoid landing',
+    'skip orbiting Earth',
+    'please stop mining iron',
+    "don't bother mining iron",
+    'never mind',
+  ])('"%s" is a refusal, never a command', (input) => {
+    const n = normalize(input);
+    expect(n.speechAct).toBe('NEGATED_COMMAND');
+    expect(n.negated).toBe(true);
+  });
+
+  it('keeps standalone "abort" an explicit command', () => {
+    expect(normalize('abort')).toMatchObject({ speechAct: 'COMMAND', negated: false });
+  });
+
+  it.each(['banana hammock', 'iron', 'hello there nice weather'])(
+    '"%s" has no known command verb, so it is UNKNOWN, not a silent COMMAND',
+    (input) => {
+      expect(normalize(input).speechAct).toBe('UNKNOWN');
+    }
+  );
+});
+
 describe('questionSubject', () => {
   it.each([
     ['can i mine iron', 'mine iron'],

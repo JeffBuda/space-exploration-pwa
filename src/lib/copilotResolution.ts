@@ -35,6 +35,7 @@ import {
   WAIT_UNIT_SECONDS,
 } from './copilotVocabulary';
 import type { CopilotCommand } from './copilotTypes';
+import type { MatchVia } from './copilotMatch';
 
 const FILE_SAVE_REFUSAL = 'I can only save the chat log as a file. Say "save" to download it.';
 
@@ -42,6 +43,17 @@ const FILE_SAVE_REFUSAL = 'I can only save the chat log as a file. Say "save" to
 export interface Resolution {
   readonly command: CopilotCommand;
   readonly note: string | null;
+  /** How the target matched, when the command named one: a typo match asks first. */
+  readonly resolvedVia?: MatchVia;
+}
+
+/** A resolved body answer as a command resolution, carrying how the body matched. */
+function resolutionFromBody(body: {
+  readonly command: { readonly kind: 'body_info'; readonly bodyId: string };
+  readonly note: string | null;
+  readonly via: MatchVia;
+}): Resolution {
+  return { command: body.command, note: body.note, resolvedVia: body.via };
 }
 
 export type Resolved = Resolution | Failure;
@@ -60,9 +72,15 @@ function resolveSystemCommand(
     return { error: 'Which system? For example: "select <system>".' };
   }
   const body = kind === 'info' ? resolveBodyInfo(query, state) : null;
-  if (body && preferBody) return body;
+  if (body && preferBody) return 'command' in body ? resolutionFromBody(body) : body;
   const target = resolveTarget(query, systemCandidates(state), SYSTEM_LABELS);
-  if (!('error' in target)) return { command: { kind, systemId: target.value }, note: target.note };
+  if (!('error' in target))
+    return {
+      command: { kind, systemId: target.value },
+      note: target.note,
+      resolvedVia: target.via,
+    };
+  if (body && 'command' in body) return resolutionFromBody(body);
   return body ?? target;
 }
 
@@ -79,7 +97,11 @@ function resolveOrbit(args: readonly string[], state: GameState): Resolved {
   }
   const named = resolveNamedBody(query, state);
   if (named.status === 'match')
-    return { command: { kind: 'orbit', bodyId: named.bodyId }, note: named.note };
+    return {
+      command: { kind: 'orbit', bodyId: named.bodyId },
+      note: named.note,
+      resolvedVia: named.via,
+    };
   if (named.status === 'ambiguous')
     return { error: named.error, ambiguity: { query: named.query, choices: named.choices } };
   return { error: named.missing };
@@ -96,7 +118,11 @@ function resolveMine(args: readonly string[], state: GameState): Resolved {
   const target = resolveElement(query);
   return 'error' in target
     ? target
-    : { command: { kind: 'mine', symbol: target.value }, note: target.note };
+    : {
+        command: { kind: 'mine', symbol: target.value },
+        note: target.note,
+        resolvedVia: target.via,
+      };
 }
 
 /** "buy 2 recon probes": probes are bought like elements but resolve to a tier, not a symbol. */
@@ -122,7 +148,11 @@ function resolveTrade(kind: 'buy' | 'sell', args: readonly string[]): Resolved {
   const target = resolveElement(targetText(words, true));
   return 'error' in target
     ? target
-    : { command: { kind, symbol: target.value, quantity }, note: target.note };
+    : {
+        command: { kind, symbol: target.value, quantity },
+        note: target.note,
+        resolvedVia: target.via,
+      };
 }
 
 function resolveProbe(args: readonly string[]): Resolved {

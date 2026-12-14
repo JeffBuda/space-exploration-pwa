@@ -4,7 +4,7 @@
  */
 import type { ConversationOption, MentionChoice, ReferableType } from './copilotConversation';
 import { isReferencePhrase, UNCLEAR_REFERENCE_TEXT } from './copilotFallbacks';
-import { matchTarget, type MatchCandidate, type MatchResult } from './copilotMatch';
+import { matchTarget, type MatchCandidate, type MatchResult, type MatchVia } from './copilotMatch';
 import { listNames } from './copilotTargetScope';
 
 /** A name that matched several targets: the query, and the targets it could mean. */
@@ -23,8 +23,9 @@ export interface Failure {
   readonly options?: readonly ConversationOption[];
 }
 
-/** A matched target id, plus its auto-correction note. */
-export type Target = { readonly value: string; readonly note: string | null } | Failure;
+/** A matched target id, plus its auto-correction note and how it matched. */
+export type Target =
+  { readonly value: string; readonly note: string | null; readonly via: MatchVia } | Failure;
 
 /** Wording of one kind of target: the list heading, the ambiguity and the "not found" reply. */
 export interface TargetLabels {
@@ -63,7 +64,7 @@ export function interpretMatch(
   if (result.status === 'match') {
     const note =
       result.via === 'typo' ? `I took “${query}” to mean ${nameOf(result.value)}.` : null;
-    return { value: result.value, note };
+    return { value: result.value, note, via: result.via };
   }
   if (result.status === 'ambiguous') {
     const names = result.values.map(nameOf);
