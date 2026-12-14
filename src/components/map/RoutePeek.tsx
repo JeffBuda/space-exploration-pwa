@@ -18,7 +18,7 @@ export function RoutePeek({ view, onEngageWarp, onClearRoute }: RoutePeekProps) 
     action();
   };
   return (
-    <div className="px-4 pt-2 xl:px-2 xl:pt-1">
+    <div className="px-4 py-2 xl:px-2 xl:py-1">
       <ActionButton
         variant="outline"
         className="w-full justify-between"
