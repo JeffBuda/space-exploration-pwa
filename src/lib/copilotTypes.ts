@@ -8,7 +8,10 @@ import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 
 /** Nav-map route and telemetry commands. `route_list`, `chart` and `systems` only read the map. */
 export type RouteCommand =
-  | { readonly kind: 'save_route' | 'clear_route' | 'undo' | 'route_list' | 'chart' | 'systems' }
+  | {
+      readonly kind:
+        'save_route' | 'load_route' | 'clear_route' | 'undo' | 'route_list' | 'chart' | 'systems';
+    }
   | { readonly kind: 'select' | 'deselect' | 'info'; readonly systemId: string };
 
 /** A `help` drill-down topic. `overview` (the default) shows only what fits the current screen. */
@@ -38,6 +41,7 @@ export type InfoCommand =
         | 'list_menu'
         | 'clear_chat';
     }
+  | { readonly kind: 'exits' }
   | { readonly kind: 'energy_log' }
   | { readonly kind: 'body_info'; readonly bodyId: string }
   | { readonly kind: 'element_price'; readonly symbol: string; readonly systemId?: string }
@@ -79,7 +83,6 @@ export type FlightCommand =
   | {
       readonly kind:
         | 'warp'
-        | 'abort'
         | 'scan'
         | 'leave'
         | 'land'
@@ -89,10 +92,12 @@ export type FlightCommand =
         | 'start'
         | 'undock'
         | 'back'
-        | 'continue'
-        | 'roll'
-        | 'acknowledge_result';
+        | 'continue';
     }
+  | { readonly kind: 'abort' }
+  | { readonly kind: 'roll' }
+  | { readonly kind: 'acknowledge_result' }
+  | { readonly kind: 'continue_endless' | 'new_run' | 'play_cargo_snag' }
   | { readonly kind: 'orbit'; readonly bodyId: string }
   /** Chart one unscanned frontier system (revealing its neighbours); no id means "the frontier". */
   | { readonly kind: 'scan_frontier'; readonly systemId?: string }

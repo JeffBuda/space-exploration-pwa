@@ -23,12 +23,8 @@ import {
   systemNameOf,
   wrongScreen,
 } from './copilotPlanSupport';
-import { planPhaseCommand } from './copilotPhasePlanner';
-import {
-  planMinigameAcknowledge,
-  planMinigameAbort,
-  planMinigameAssist,
-} from './copilotMinigamePlanner';
+import { isEndgameFlight, planEndgameFlight, planPhaseCommand } from './copilotPhasePlanner';
+import { isMinigameFlightCommand, planMinigameFlightCommand } from './copilotMinigamePlanner';
 import { routeSummaryOf } from './copilotRoutePlanner';
 import { isTradeCommand, planTradeCommand } from './copilotTradePlanner';
 import { planWait } from './copilotTimePlanner';
@@ -335,11 +331,11 @@ export function buyTotalCredits(command: CopilotCommand, state: GameState): numb
 /** Resolve one gameplay command against `state`. */
 export function planFlightCommand(command: FlightCommand, state: GameState): CopilotPlan {
   if (isTradeCommand(command)) return planTradeCommand(command, state);
+  if (isMinigameFlightCommand(command)) return planMinigameFlightCommand(command, state);
+  if (isEndgameFlight(command)) return planEndgameFlight(command, state);
   switch (command.kind) {
     case 'warp':
       return planWarp(state);
-    case 'abort':
-      return planMinigameAbort(state);
     case 'scan':
       return planScan(state);
     case 'scan_frontier':
@@ -364,9 +360,5 @@ export function planFlightCommand(command: FlightCommand, state: GameState): Cop
       return planPhaseCommand(command.kind, state);
     case 'wait':
       return planWait(state, command.seconds);
-    case 'roll':
-      return planMinigameAssist(state);
-    case 'acknowledge_result':
-      return planMinigameAcknowledge(state);
   }
 }

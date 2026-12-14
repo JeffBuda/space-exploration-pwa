@@ -14,7 +14,7 @@ import {
   selectedBodyOf,
   systemNameOf,
 } from './copilotPlanSupport';
-import type { CopilotPlan } from './copilotTypes';
+import type { CopilotPlan, FlightCommand } from './copilotTypes';
 
 function wrongScreen(state: GameState, needs: string): string {
   return `${needs} You are on the ${phaseLabel(state)} screen.`;
@@ -80,14 +80,90 @@ export function planContinueAfterPirateLoss(state: GameState): CopilotPlan {
       )
     );
   }
-  const destinationHasSpaceport =
-    lookup(state.universeNodes, state.currentLocationId)?.hasSpaceport ?? false;
+  // The toll settles the leg in flight: its destination, not the system the ship
+  // departed from (currentLocationId only changes on arrival), decides docking.
+  const destinationId = state.activeHop?.toNodeId ?? state.currentLocationId;
+  const destinationHasSpaceport = lookup(state.universeNodes, destinationId)?.hasSpaceport ?? false;
   return actionPlan(
     state,
     'Accept the pirate toll and continue',
     [{ type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { destinationHasSpaceport } }],
     () => ({ text: 'Toll accepted. Continuing your transit.' })
   );
+}
+
+export function planContinueEndless(state: GameState): CopilotPlan {
+  if (state.gamePhase !== 'END_GAME') {
+    return blockedPlan(
+      'Continue endless',
+      wrongScreen(state, 'Endless Mode opens only after the Codex victory.')
+    );
+  }
+  if (state.endGameOutcome?.outcome === 'BANKRUPTCY') {
+    return blockedPlan(
+      'Continue endless',
+      'This run ended in bankruptcy, so it cannot continue. Say "new run" to start again.'
+    );
+  }
+  return actionPlan(
+    state,
+    'Keep playing this sector in Endless Mode',
+    [{ type: 'CONTINUE_ENDLESS_MODE' }],
+    () => ({ text: 'Endless Mode — same sector, fresh chart at Sol. Keep exploring!' })
+  );
+}
+
+export function planNewRun(state: GameState): CopilotPlan {
+  if (state.gamePhase !== 'END_GAME') {
+    return blockedPlan(
+      'New run',
+      wrongScreen(state, 'A new run can only be started once this run has ended.')
+    );
+  }
+  return actionPlan(
+    state,
+    'Erase this run and start a new one',
+    [{ type: 'RESET_NEW_RUN' }],
+    () => ({ text: 'New run started at Sol spaceport in a new sector.' })
+  );
+}
+
+export function planPlayCargoSnag(state: GameState): CopilotPlan {
+  if (state.gamePhase !== 'SPACEPORT_WELCOME') {
+    return blockedPlan(
+      'Play Cargo Snag',
+      wrongScreen(
+        state,
+        'Cargo Snag starts from the spaceport concourse — say "port" to dock first.'
+      )
+    );
+  }
+  return actionPlan(
+    state,
+    'Play Cargo Snag',
+    [{ type: 'START_MINIGAME', payload: { kind: 'CARGO_SNAG' } }],
+    () => ({
+      text: 'Cargo Snag started. Match an element triplet to win a unit of cargo, or say "roll" for the d100.',
+    })
+  );
+}
+
+type EndgameFlightCommand = Extract<
+  FlightCommand,
+  { readonly kind: 'continue_endless' | 'new_run' | 'play_cargo_snag' }
+>;
+
+export function isEndgameFlight(command: FlightCommand): command is EndgameFlightCommand {
+  return (
+    command.kind === 'continue_endless' ||
+    command.kind === 'new_run' ||
+    command.kind === 'play_cargo_snag'
+  );
+}
+
+export function planEndgameFlight(command: EndgameFlightCommand, state: GameState): CopilotPlan {
+  if (command.kind === 'play_cargo_snag') return planPlayCargoSnag(state);
+  return planPhaseCommand(command.kind, state);
 }
 
 /** A `leave` with nowhere to step back to: say so, and offer what does fit this screen. */
@@ -157,7 +233,7 @@ export function planLeave(state: GameState): CopilotPlan {
 
 /** Routes the phase-plumbing flight commands to their planners. */
 export function planPhaseCommand(
-  kind: 'start' | 'undock' | 'back' | 'leave' | 'continue',
+  kind: 'start' | 'undock' | 'back' | 'leave' | 'continue' | 'continue_endless' | 'new_run',
   state: GameState
 ): CopilotPlan {
   switch (kind) {
@@ -171,5 +247,9 @@ export function planPhaseCommand(
       return planLeave(state);
     case 'continue':
       return planContinueAfterPirateLoss(state);
+    case 'continue_endless':
+      return planContinueEndless(state);
+    case 'new_run':
+      return planNewRun(state);
   }
 }

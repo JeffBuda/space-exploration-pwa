@@ -101,6 +101,8 @@ const KIND_CATEGORY: Readonly<Partial<Record<CopilotCommand['kind'], HelpCategor
   inspect: 'navigation',
   undo: 'navigation',
   save_route: 'navigation',
+  load_route: 'navigation',
+  play_cargo_snag: 'market',
   clear_route: 'navigation',
   route_list: 'navigation',
   chart: 'navigation',

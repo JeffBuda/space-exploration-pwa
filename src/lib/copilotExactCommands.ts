@@ -186,6 +186,30 @@ export const EXACT_COMMANDS: readonly ExactCommand[] = [
     inputs: ['list', 'ls'],
   },
   {
+    id: 'check_exits',
+    command: { kind: 'exits' },
+    readOnly: true,
+    inputs: ['exits', 'where can i go', 'what are my options', 'options'],
+  },
+  {
+    id: 'continue_endless',
+    command: { kind: 'continue_endless' },
+    readOnly: false,
+    inputs: ['continue endless', 'keep playing', 'continue in endless mode', 'endless mode'],
+  },
+  {
+    id: 'new_run',
+    command: { kind: 'new_run' },
+    readOnly: false,
+    inputs: ['new run', 'start over', 'restart run'],
+  },
+  {
+    id: 'play_cargo_snag',
+    command: { kind: 'play_cargo_snag' },
+    readOnly: false,
+    inputs: ['play cargo snag', 'cargo snag'],
+  },
+  {
     // The player's own acknowledgement of a held minigame result (their OK press, in words).
     // Bare "ok"/"acknowledge" stay with the pirate-loss "continue" command, so they are not here.
     id: 'acknowledge_result',

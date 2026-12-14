@@ -86,6 +86,7 @@ const READ_ONLY_IDS = [
   'list_moons',
   'list_menu',
   'element_price',
+  'check_exits',
 ] as const;
 
 const MUTATING_IDS = [
@@ -111,6 +112,10 @@ const MUTATING_IDS = [
   'launch_probe',
   'clear_chat',
   'acknowledge_result',
+  'continue_endless',
+  'new_run',
+  'play_cargo_snag',
+  'route_load',
 ] as const;
 
 /** Look up an intent, failing the test if the catalog is missing it. */

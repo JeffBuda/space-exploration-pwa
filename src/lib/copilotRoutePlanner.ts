@@ -10,7 +10,9 @@ import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { traitsOf } from '@/engine/phaseTraits';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { computeRouteSummary, findShortestPath, routeAnchorId } from '@/engine/routeEngine';
+import { SAVED_COURSE_SLOT_ID } from '@/engine/constants';
 import { formatDuration } from '@/lib/game';
+import { lookup } from '@/lib/records';
 import { buildKnownMapView } from '@/lib/knownMap';
 import { planChart, planSystems } from './copilotChartPlanner';
 import { systemOverviewRows } from './copilotInspectPlanner';
@@ -177,6 +179,17 @@ function routeSummaryFor(state: GameState, stops: readonly string[]): RouteSumma
   return computeRouteSummary(nodes, edges, state.currentLocationId, stops, state.currentEnergy);
 }
 
+function planLoadRoute(state: GameState): CopilotPlan {
+  const intent = 'Load the saved route';
+  const locked = lockReason(state);
+  if (locked) return blockedPlan(intent, locked);
+  if ((lookup(state.routeSlots, SAVED_COURSE_SLOT_ID) ?? []).length === 0)
+    return blockedPlan(intent, 'No saved course to load. Say "save route" first.');
+  return actionPlan(state, intent, [{ type: 'LOAD_ROUTE_SLOT' }], (next) =>
+    describeRoute(next, 'Saved course loaded.')
+  );
+}
+
 /** Resolve one route / telemetry command against `state`. */
 export function planRouteCommand(command: RouteCommand, state: GameState): CopilotPlan {
   switch (command.kind) {
@@ -188,6 +201,8 @@ export function planRouteCommand(command: RouteCommand, state: GameState): Copil
       return planRemoveStop(state, null);
     case 'save_route':
       return planSaveRoute(state);
+    case 'load_route':
+      return planLoadRoute(state);
     case 'clear_route':
       return planClearRoute(state);
     case 'info':

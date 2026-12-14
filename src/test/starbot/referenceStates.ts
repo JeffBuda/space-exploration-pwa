@@ -21,8 +21,11 @@ export type ReferenceScenario =
   | 'landing'
   | 'held_result'
   | 'flying'
-  | 'travelled'
-  | 'hawking';
+  | 'hawking'
+  | 'endgame_victory'
+  | 'saved_route'
+  | 'ambush_run'
+  | 'travelled';
 
 const SCANNED_EARTH = { selectedBodyId: 'sol-earth', scannedBodyIds: ['sol-earth'] } as const;
 
@@ -54,6 +57,28 @@ const PASSENGER: ActiveContract = {
   acceptedAtElapsedSeconds: 0,
   remainingSeconds: 7200,
 };
+
+const VICTORY = {
+  outcome: 'CODEX_VICTORY',
+  reason: 'CODEX_VICTORY',
+  headline: 'Codex Complete',
+  narrative: 'All elements logged.',
+} as const;
+
+/** A pirate ambush minigame in flight: a non-Sol hop whose ambush has fired. */
+function ambushRun(): GameState {
+  const hop = {
+    fromNodeId: 'kepler-186',
+    toNodeId: 'tesla',
+    remainingSeconds: 60,
+    totalSeconds: 60,
+    energyCost: 10,
+  };
+  return gameReducer(
+    buildCopilotState({ gamePhase: 'IN_TRANSIT', currentLocationId: 'kepler-186', activeHop: hop }),
+    { type: 'TRIGGER_PIRATE_AMBUSH' }
+  );
+}
 
 /** A landing run in flight: the probe lander started from the scanned orbiting state. */
 function landingRun(): GameState {
@@ -147,4 +172,11 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
       activeContracts: [PASSENGER],
       credits: 1000,
     }),
+  endgame_victory: () => buildCopilotState({ gamePhase: 'END_GAME', endGameOutcome: VICTORY }),
+  saved_route: () =>
+    buildCopilotState({
+      activeRoute: ['kepler-186'],
+      routeSlots: { 'saved-course': ['kepler-186'] },
+    }),
+  ambush_run: () => ambushRun(),
 };

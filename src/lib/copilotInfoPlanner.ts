@@ -319,7 +319,10 @@ function planExport(state: GameState, toFile: boolean): CopilotPlan {
 export function planInfoCommand(
   command: Exclude<
     InfoCommand,
-    FinanceCommand | { readonly kind: 'element_price' } | { readonly kind: 'energy_log' }
+    | FinanceCommand
+    | { readonly kind: 'element_price' }
+    | { readonly kind: 'exits' }
+    | { readonly kind: 'energy_log' }
   >,
   state: GameState,
   nowMs?: number

@@ -51,6 +51,7 @@ same thing; the first is the canonical form.
 | **clear**<br>`clear_chat` | Empties the chat and forgets what "it" and "that one" meant. The game is untouched. | — | No. Runs at once. | `clear` · `clear chat` · `clear screen` · `clear history` · `cls` |
 | **copy the chat**<br>`export` | Copies the conversation to the clipboard. The chat reports whether it worked. (after `status`) | — | No. Answers at once. | `export` · `copy` · `copy this chat` · `copy the chat log` · `copy our conversation` |
 | **download the chat**<br>`export_file` | Downloads the conversation to a text file. | — | No. Answers at once. | `download` · `save` · `download transcript` · `save transcript to file` · `export --file` |
+| **exits**<br>`exits` | Names the current screen and sub-state, then every phrase that moves the ship out of this phase, with its destination. | — | No. Answers at once. | `exits` · `where can i go` · `what are my options` · `options` |
 
 ## Lists
 
@@ -75,6 +76,7 @@ same thing; the first is the canonical form.
 | **remove a stop**<br>`deselect` | Removes the system and every later stop from the route. | `CLEAR_ROUTE` | No. Runs at once. | `deselect Kepler-186` · `unselect Kepler-186` · `remove Kepler-186` |
 | **undo**<br>`undo` | Removes the last stop of the route. | `CLEAR_ROUTE` | No. Runs at once. | `undo` · `deselect` · `remove last` |
 | **save route**<br>`save_route` | Saves the route to the slot. | `SAVE_ROUTE_SLOT` | Yes. Asks "Proceed?". | `save route` · `store route` |
+| **load route**<br>`load_route` | Loads the saved course into the chart. | `LOAD_ROUTE_SLOT` | Yes. Asks "Proceed?". | `load route` · `load saved course` |
 | **clear route**<br>`clear_route` | Empties the route. | `CLEAR_ROUTE` | Yes. Asks "Proceed?". | `clear route` · `reset route` |
 | **system telemetry**<br>`info` | A card for the system: bodies, stars, distance from here. Unvisited details say so. | — | No. Answers at once. | `tell me about Kepler-186` · `info Kepler-186` · `inspect Kepler-186` · `telemetry Kepler-186` · `what's at Kepler-186` · `how far is Kepler-186` · `how far away is Kepler-186` |
 
@@ -83,7 +85,8 @@ same thing; the first is the canonical form.
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
 | --- | --- | --- | --- | --- |
 | **warp**<br>`warp` | Starts the jump along the route. | `ENGAGE_WARP` | Yes. Asks "Proceed?". | `warp` · `engage` · `depart` |
-| **abort**<br>`abort` | Aborts the landing run and returns to orbit, losing the probe. | `ABORT_LANDING` | Yes. Asks "Proceed?". | `abort` |
+| **abort**<br>`abort` | Aborts the landing run and returns to orbit, losing the probe. | `ABORT_LANDING` | Yes. Asks "Proceed?". | `abort` · `abort landing` · `abandon run` |
+| **give up a minigame**<br>`abort` | Gives up any other minigame run and holds the loss for acknowledgement. | `MINIGAME_ABORT` | Yes. Asks "Proceed?". | `give up` |
 | **scan**<br>`scan` | Scans the system, or speeds up the scan of the body you are orbiting. | `SCAN_CURRENT_SYSTEM` | No. Runs at once. | `scan` · `scan the system` · `scan this system` |
 | **scan frontier**<br>`scan_frontier` | Scans an unscanned frontier system on your chart (a named one, or the only one), revealing its adjacent systems. "scan" alone scans where you are. | `CHART_FRONTIER_EDGE` | No. Runs at once. | `scan frontier` · `scan frontier Tesla` |
 | **orbit a body**<br>`orbit` | Flies to orbit a planet or moon of this system. | `SELECT_BODY` | No. Runs at once. | `orbit Earth` · `fly to orbit Earth` |
@@ -95,6 +98,8 @@ same thing; the first is the canonical form.
 | **accept a pirate toll**<br>`continue` | Closes the pirate-loss screen. | `ACKNOWLEDGE_PIRATE_LOSS` | Yes. Asks "Proceed?". | `continue` · `acknowledge` · `resume` · `okay` · `ok` |
 | **take the d100 assist**<br>`roll` | Rolls the d100 assist in a minigame instead of playing it. With none on screen it says so. | — | No. Runs at once. | `roll` · `roll d100` · `d100` · `take d100 assist` · `take d100` · `assist` · `minigame assist` · `auto resolve` |
 | **acknowledge a held result**<br>`acknowledge_result` | Applies the held minigame result when the player acknowledges it. With none held it says so. | `MINIGAME_ACKNOWLEDGE_RESULT` | No. Runs at once. | `acknowledge result` · `apply result` · `accept result` |
+| **continue endless**<br>`continue_endless` | Keeps playing the victorious sector in Endless Mode. | `CONTINUE_ENDLESS_MODE` | Yes. Asks "Proceed?". | `continue endless` · `keep playing` · `continue in endless mode` · `endless mode` |
+| **new run**<br>`new_run` | Erases the finished run and starts a new sector. | `RESET_NEW_RUN` | Yes. Asks "Proceed?". | `new run` · `start over` · `restart run` |
 
 ## Surface and mining
 
@@ -110,6 +115,7 @@ same thing; the first is the canonical form.
 
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
 | --- | --- | --- | --- | --- |
+| **play cargo snag**<br>`play_cargo_snag` | Starts the Cargo Snag minigame from the spaceport concourse. | `START_MINIGAME` | Yes. Asks "Proceed?". | `play cargo snag` · `cargo snag` |
 | **dock**<br>`port` | Enters the spaceport of this system. | `ENTER_SPACEPORT` | No. Runs at once. | `port` · `spaceport` · `dock` |
 | **market**<br>`market` | Opens the market of the port. | `ENTER_MARKET` | No. Runs at once. | `market` |
 | **undock**<br>`undock` | Leaves the spaceport, unless the forgotten power-up password gates the hatch: then breach it or roll the d100 to undock. | `UNDOCK_TO_ORBIT` | No. Runs at once. | `undock` · `leave spaceport` · `leave port` · `depart spaceport` · `exit spaceport` |
