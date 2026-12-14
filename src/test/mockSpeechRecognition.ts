@@ -5,6 +5,7 @@
  */
 interface MockAlternative {
   readonly transcript: string;
+  readonly confidence: number;
 }
 interface MockResult {
   readonly isFinal: boolean;
@@ -22,13 +23,17 @@ interface MockResultEvent {
   readonly results: MockResultList;
 }
 
-function mockResult(transcript: string, isFinal: boolean): MockResult {
-  const alternative = { transcript };
+function mockResult(transcript: string, isFinal: boolean, confidence = 0.9): MockResult {
+  const alternative = { transcript, confidence };
   return { isFinal, length: 1, item: () => alternative, 0: alternative };
 }
 
-function mockResultEvent(transcript: string, isFinal: boolean): MockResultEvent {
-  const result = mockResult(transcript, isFinal);
+function mockResultEvent(
+  transcript: string,
+  isFinal: boolean,
+  confidence?: number
+): MockResultEvent {
+  const result = mockResult(transcript, isFinal, confidence);
   return { resultIndex: 0, results: { length: 1, item: () => result, 0: result } };
 }
 
@@ -41,8 +46,13 @@ export class MockSpeechRecognition {
   maxAlternatives = 0;
   onstart: (() => void) | null = null;
   onresult: ((event: MockResultEvent) => void) | null = null;
-  onerror: ((event: { error: string }) => void) | null = null;
+  onerror: ((event: { error: string; message?: string }) => void) | null = null;
   onend: (() => void) | null = null;
+  onaudiostart: (() => void) | null = null;
+  onspeechstart: (() => void) | null = null;
+  onspeechend: (() => void) | null = null;
+  onaudioend: (() => void) | null = null;
+  onnomatch: (() => void) | null = null;
   started = false;
   stopped = false;
   aborted = false;
@@ -61,19 +71,34 @@ export class MockSpeechRecognition {
   abort(): void {
     this.aborted = true;
   }
-  emitInterim(transcript: string): void {
-    this.onresult?.(mockResultEvent(transcript, false));
+  emitInterim(transcript: string, confidence?: number): void {
+    this.onresult?.(mockResultEvent(transcript, false, confidence));
   }
-  emitFinal(transcript: string): void {
-    this.onresult?.(mockResultEvent(transcript, true));
+  emitFinal(transcript: string, confidence?: number): void {
+    this.onresult?.(mockResultEvent(transcript, true, confidence));
   }
-  emitError(code: string): void {
-    this.onerror?.({ error: code });
+  emitError(code: string, message?: string): void {
+    this.onerror?.(message === undefined ? { error: code } : { error: code, message });
     this.onend?.();
   }
   /** Error with no following `onend` — the stuck-session shape some mobile browsers produce. */
-  emitErrorOnly(code: string): void {
-    this.onerror?.({ error: code });
+  emitErrorOnly(code: string, message?: string): void {
+    this.onerror?.(message === undefined ? { error: code } : { error: code, message });
+  }
+  emitAudioStart(): void {
+    this.onaudiostart?.();
+  }
+  emitSpeechStart(): void {
+    this.onspeechstart?.();
+  }
+  emitSpeechEnd(): void {
+    this.onspeechend?.();
+  }
+  emitAudioEnd(): void {
+    this.onaudioend?.();
+  }
+  emitNoMatch(): void {
+    this.onnomatch?.();
   }
 }
 

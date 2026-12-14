@@ -11,6 +11,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { useKeyboardOpen } from '@/hooks/useKeyboardOpen';
 import { usePlaceholderSelection } from '@/hooks/usePlaceholderSelection';
 import { useRisingEdgeSignal } from '@/hooks/useRisingEdgeSignal';
+import { appendVoiceDebugLog } from '@/lib/voiceDebugLog';
 import type { SpeechRecognitionControl } from '@/hooks/useSpeechRecognition';
 import { KeyboardBar } from './ChatKeyboardBar';
 import { VoiceBar } from './ChatVoiceBar';
@@ -113,12 +114,18 @@ export function ChatInputBar({
   const keyboardForced = !speech.isSupported || BLOCKING_SPEECH_ERRORS.has(speech.errorCode ?? '');
   const mode = keyboardForced ? 'keyboard' : (modeOverride ?? 'voice');
   const openKeyboard = (): void => {
+    appendVoiceDebugLog(
+      `ui openKeyboard tap isSupported=${String(speech.isSupported)} isListening=${String(speech.isListening)} phase=${speech.speechState} errorCode=${speech.errorCode ?? 'null'} action=stopListening+clearError`
+    );
     speech.stopListening();
     speech.clearError();
     setModeOverride('keyboard');
     setManualFocusSignal((signal) => signal + 1);
   };
   const openVoice = (): void => {
+    appendVoiceDebugLog(
+      `ui openVoice tap isSupported=${String(speech.isSupported)} isListening=${String(speech.isListening)} phase=${speech.speechState} errorCode=${speech.errorCode ?? 'null'} action=clearError`
+    );
     speech.clearError();
     setModeOverride('voice');
   };
@@ -151,7 +158,7 @@ export function ChatInputBar({
   const blockingError = BLOCKING_SPEECH_ERRORS.has(speech.errorCode ?? '');
   const focusSignal = manualFocusSignal + useRisingEdgeSignal(blockingError);
   return (
-    <div className="shrink-0">
+    <div data-testid="chat-composer" className="shrink-0">
       <SuggestionStrip
         draft={draft}
         pending={pending}

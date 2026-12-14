@@ -49,8 +49,9 @@ test.describe('Debug log (390x844)', () => {
     // Comms is already open on StarBot: switch channel, not tab.
     await page.getByRole('radio', { name: 'Log', exact: true }).click();
     const debug = await showDebugPill(page);
-    await expect(debug.getByText('focusin INPUT', { exact: true })).toBeVisible();
-    await expect(debug.getByText('focusout INPUT', { exact: true })).toBeVisible();
+    // Labels carry the field type (and id/role when present): `focusin INPUT:text…`.
+    await expect(debug.getByText(/^focusin INPUT/)).toBeVisible();
+    await expect(debug.getByText(/^focusout INPUT/)).toBeVisible();
     const line = debug.getByTestId('debug-log-entry').filter({ hasText: 'vv ' }).first();
     await expect(line).toContainText('inner 390x844');
     await expect(line).toContainText('dvh=');

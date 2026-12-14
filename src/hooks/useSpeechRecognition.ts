@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { appendVoiceDebugLog } from '@/lib/voiceDebugLog';
+import { appendVoiceDebugLog, quoteVoiceTranscript } from '@/lib/voiceDebugLog';
 import { SpeechSessionController, type SpeechRecognitionPhase } from './speechSessionController';
 import { getRecognitionConstructor } from './speechRecognitionApi';
 
@@ -11,6 +11,9 @@ export interface UseSpeechRecognitionOptions {
   /** BCP-47 language tag for recognition. Defaults to `en-US` (StarBot commands are English). */
   readonly lang?: string;
 }
+
+/** Monotonic hook-instance counter: a remounted composer is a new `hookN`, never a stealth reuse. */
+let nextHookInstanceId = 1;
 
 export interface SpeechRecognitionControl {
   /** True when the browser exposes `SpeechRecognition` / `webkitSpeechRecognition`. */
@@ -61,6 +64,12 @@ export function useSpeechRecognition(
   useEffect(() => {
     onFinalLatestRef.current = options.onFinalTranscript;
   });
+  const [hookInstanceId] = useState(() => {
+    const id = nextHookInstanceId;
+    nextHookInstanceId += 1;
+    return id;
+  });
+  const hookTag = `hook${String(hookInstanceId)}`;
   const controllerRef = useRef<SpeechSessionController | null>(null);
   const getController = (): SpeechSessionController => {
     controllerRef.current ??= new SpeechSessionController({
@@ -80,17 +89,25 @@ export function useSpeechRecognition(
   useEffect(() => {
     const found = getRecognitionConstructor();
     appendVoiceDebugLog(
-      `hook mounted support=${found ? found.kind : 'none'} lang=${mountedLang} userAgent=${navigator.userAgent}`
+      `${hookTag} hook mounted support=${found ? found.kind : 'none'} lang=${mountedLang} userAgent=${navigator.userAgent}`
     );
     return () => {
+      const active = controllerRef.current?.hasActiveSession() ?? false;
+      appendVoiceDebugLog(
+        `${hookTag} hook unmount/effect-cleanup activeSession=${String(active)} stopCalled=${String(active)} abortCalled=${String(active)} (dispose)`
+      );
       controllerRef.current?.dispose();
     };
-  }, [mountedLang]);
+  }, [hookTag, mountedLang]);
+
+  /** Snapshot logged on every control call, so a tap can be matched to the phase it arrived in. */
+  const stateSnapshot = (): string =>
+    `${hookTag} isSupported=${String(isSupported)} isListening=${String(speechState === 'starting' || speechState === 'listening')} phase=${speechState} interimLen=${String(interimTranscript.length)} interim=${quoteVoiceTranscript(interimTranscript)} errorCode=${errorCode ?? 'null'} error=${error ?? 'null'}`;
 
   const clearError = (): void => {
-    if (errorCode !== null) {
-      appendVoiceDebugLog(`clearError (was code=${errorCode})`);
-    }
+    appendVoiceDebugLog(
+      `${stateSnapshot()} clearError invoked${errorCode !== null ? ` (was code=${errorCode})` : ''}`
+    );
     setError(null);
     setErrorCode(null);
   };
@@ -105,12 +122,16 @@ export function useSpeechRecognition(
     error,
     errorCode,
     startListening: () => {
+      appendVoiceDebugLog(`${stateSnapshot()} startListening invoked`);
+      if (!isSupported) appendVoiceDebugLog(`${hookTag} startListening guard=unsupported`);
       getController().start(lang);
     },
     stopListening: () => {
+      appendVoiceDebugLog(`${stateSnapshot()} stopListening invoked`);
       getController().stop();
     },
     toggleListening: () => {
+      appendVoiceDebugLog(`${stateSnapshot()} toggleListening invoked`);
       getController().toggle(lang);
     },
     clearError,

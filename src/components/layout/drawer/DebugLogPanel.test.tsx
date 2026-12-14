@@ -133,10 +133,16 @@ describe('DebugLogSection', () => {
     expect(screen.getByTestId('debug-log-entry')).toHaveTextContent('vv 390x844');
   });
 
-  it('offers the gap experiments above the log, and a tap runs one', async () => {
+  it('stacks the subtype select immediately above the gap experiments, and a tap runs one', async () => {
     const mark = vi.spyOn(diagnostics, 'markViewportTrace').mockImplementation(() => undefined);
     render(<DebugLogSection />);
-    const experiments = within(screen.getByTestId('viewport-experiments'));
+    const subtypeSelect = screen.getByLabelText('Filter debug logs by category');
+    const experimentsEl = screen.getByTestId('viewport-experiments');
+    // DOM order: subtype select first, experiments immediately below it (nothing between).
+    expect(
+      subtypeSelect.compareDocumentPosition(experimentsEl) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    const experiments = within(experimentsEl);
     expect(experiments.getAllByRole('button')).toHaveLength(3);
     await userEvent.click(experiments.getByRole('button', { name: 'lvh shell + red strip' }));
     expect(mark).toHaveBeenCalledWith('exp lvh-strip: on');

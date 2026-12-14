@@ -193,6 +193,21 @@ describe('LogTab', () => {
     expect(rows()).toHaveLength(3);
   });
 
+  // After the lazy-load test above: picking Debug here must not warm the chunk for it.
+  it('stacks the Debug subtype select directly under the type select, experiments below it', async () => {
+    render(<LogTab logEntries={entries} />);
+    await pickFilter('debug');
+    const typeSelect = filterSelect();
+    const subtypeSelect = await screen.findByLabelText('Filter debug logs by category');
+    const experiments = await screen.findByTestId('viewport-experiments');
+    expect(
+      typeSelect.compareDocumentPosition(subtypeSelect) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      subtypeSelect.compareDocumentPosition(experiments) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('shows only StarBot lines under the StarBot filter and clears just those', async () => {
     appendDebugLog('StarBot', '"scan Ghost" -> ERROR Unknown or unrevealed target "Ghost".');
     appendDebugLog('vv.resize', 'vv 390x464 t=380');

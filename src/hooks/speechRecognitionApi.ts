@@ -11,6 +11,8 @@
  */
 export interface RecognitionAlternativeLike {
   readonly transcript: string;
+  /** 0..1 speech confidence when the browser reports one (often absent on mobile Safari). */
+  readonly confidence?: number;
 }
 export interface RecognitionResultLike {
   readonly isFinal: boolean;
@@ -29,6 +31,7 @@ export interface RecognitionResultEventLike {
 }
 export interface RecognitionErrorEventLike {
   readonly error: string;
+  readonly message?: string;
 }
 export interface RecognitionLike {
   lang: string;
@@ -39,6 +42,12 @@ export interface RecognitionLike {
   onresult: ((event: RecognitionResultEventLike) => void) | null;
   onerror: ((event: RecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
+  /** Audio pipeline lifecycle (optional: absent in some engines/tests). */
+  onaudiostart?: (() => void) | null;
+  onspeechstart?: (() => void) | null;
+  onspeechend?: (() => void) | null;
+  onaudioend?: (() => void) | null;
+  onnomatch?: (() => void) | null;
   start: () => void;
   stop: () => void;
   abort: () => void;
