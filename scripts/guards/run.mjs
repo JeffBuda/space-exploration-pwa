@@ -6,6 +6,7 @@ import { runProtectedConfigGuard } from './protectedConfigGuard.mjs';
 import { registryProblems } from '../minigameRegistry.mjs';
 import { resolveBaseRef } from '../baseRef.mjs';
 import { runRatchet } from './ratchet.mjs';
+import { runEffectBudget } from './effectBudget.mjs';
 import { git, report } from './shared.mjs';
 
 function option(name, fallback) {
@@ -19,6 +20,13 @@ if (process.argv.includes('--update-ratchet')) {
   process.exit(0);
 }
 
+if (process.argv.includes('--update-effect-budget')) {
+  const { flagged } = runEffectBudget({ update: true });
+  for (const line of flagged) process.stdout.write(`Flagged ${line}\n`);
+  process.stdout.write('Effect baseline rewritten.\n');
+  process.exit(0);
+}
+
 const branch = option(
   'branch',
   process.env.GITHUB_HEAD_REF || git(['rev-parse', '--abbrev-ref', 'HEAD'])
@@ -27,6 +35,7 @@ const base = option('base', resolveBaseRef());
 
 const results = [
   report('ratchet (suppressions and assertions never rise)', runRatchet()),
+  report('effect budget (useEffect calls never rise per file)', runEffectBudget().problems),
   report('comment policy (playkit and starbot)', runCommentDensity()),
   report('docs name paths that exist', runDocPaths()),
   report(`game scope (${branch} vs ${base})`, runMinigameScopeGuard({ branch, base })),
