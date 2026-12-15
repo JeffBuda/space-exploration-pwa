@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { GamePhase } from '@/engine/gameStateMachine.types';
-import { SCREEN_HELP_CONTENT, resolveScreenHelp, type ScreenHelpId } from './screenHelpContent';
+import {
+  SCREEN_HELP_CONTENT,
+  TAB_HELP_CONTENT,
+  resolveScreenHelp,
+  resolveTabHelp,
+  type ScreenHelpId,
+} from './screenHelpContent';
+import { SHELL_TABS, type ShellTabId } from './shellTabs';
 
 const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
@@ -74,5 +81,44 @@ describe('resolveScreenHelp', () => {
     expect(resolveScreenHelp({ phase: 'END_GAME', endGameOutcome: 'CODEX_VICTORY' }).id).toBe(
       'codex-victory'
     );
+  });
+
+  it('falls back to the screen guidance when the drawer is collapsed', () => {
+    expect(resolveScreenHelp({ phase: 'STAR_SYSTEM_HUB', expandedTab: null }).id).toBe(
+      'star-system-hub'
+    );
+    expect(resolveScreenHelp({ phase: 'STAR_SYSTEM_HUB' }).id).toBe('star-system-hub');
+  });
+});
+
+describe('drawer tab help', () => {
+  const tabCases: readonly (readonly [ShellTabId, ScreenHelpId])[] = [
+    ['map', 'tab-map'],
+    ['hold', 'tab-hold'],
+    ['missions', 'tab-missions'],
+    ['comms', 'tab-comms'],
+    ['game', 'tab-game'],
+  ];
+
+  it.each(tabCases)('resolves the %s tab to %s', (tab, id) => {
+    expect(TAB_HELP_CONTENT[tab].id).toBe(id);
+    expect(resolveTabHelp(tab).id).toBe(id);
+    expect(SCREEN_HELP_CONTENT[id]).toBe(TAB_HELP_CONTENT[tab]);
+  });
+
+  it.each(tabCases)('an expanded %s tab overrides the screen guidance', (tab, id) => {
+    expect(resolveScreenHelp({ phase: 'STAR_SYSTEM_HUB', expandedTab: tab }).id).toBe(id);
+    expect(
+      resolveScreenHelp({ phase: 'MINIGAME', minigameKind: 'SIGNAL_JAMMER', expandedTab: tab }).id
+    ).toBe(id);
+  });
+
+  it('covers every shell tab player-facing copy', () => {
+    for (const tab of SHELL_TABS) {
+      const entry = TAB_HELP_CONTENT[tab];
+      expect(entry.title.length).toBeGreaterThan(0);
+      expect(entry.summary.length).toBeGreaterThan(0);
+      expect(entry.nextSteps.length).toBeGreaterThan(0);
+    }
   });
 });

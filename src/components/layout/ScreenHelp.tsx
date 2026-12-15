@@ -9,6 +9,12 @@ export interface ScreenHelpButtonProps {
   content: ScreenHelpContent;
   /** Modal header: the screen title the player already sees in the HUD. */
   title?: string;
+  /**
+   * Guidance for the bottom-drawer tab expanded when the pill is tapped.
+   * When given it overrides `content` (and its title) for that showing;
+   * omitted when the drawer is collapsed, so the screen guidance shows.
+   */
+  tabHelp?: ScreenHelpContent;
 }
 
 /** One "Where you can go next" line, with its leading label emphasised. */
@@ -23,6 +29,11 @@ function NextStepLine({ step }: { step: string }) {
   );
 }
 
+interface ShownHelp {
+  content: ScreenHelpContent;
+  title: string;
+}
+
 /**
  * ScreenHelpButton — the HUD `Help` pill. The pill itself matches the sibling
  * HUD chips (compact muted pill with an icon); the button around it keeps a
@@ -30,9 +41,30 @@ function NextStepLine({ step }: { step: string }) {
  * registered for the current screen (the copy is short enough to fit above
  * the fold, so a centered dialog beats a bottom sheet here); it dismisses via its close
  * button, its Close action, the backdrop, or Escape.
+ *
+ * When a drawer tab is expanded (`tabHelp` given), the tab's guidance overrides
+ * the screen's. The entry is snapshotted on tap, so the open dialog never
+ * swaps copy underneath the player, and closing only closes the dialog —
+ * the drawer behind it keeps its tab, scroll, and inputs untouched.
  */
-export function ScreenHelpButton({ content, title }: ScreenHelpButtonProps) {
+export function ScreenHelpButton({ content, title, tabHelp }: ScreenHelpButtonProps) {
   const [open, setOpen] = useState(false);
+  const [shown, setShown] = useState<ShownHelp | null>(null);
+
+  const openHelp = () => {
+    setShown(
+      tabHelp
+        ? { content: tabHelp, title: tabHelp.title }
+        : { content, title: title ?? content.title }
+    );
+    setOpen(true);
+  };
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) setShown(null);
+  };
+
+  const shownContent = shown?.content ?? content;
   return (
     <>
       <ActionButton
@@ -42,7 +74,7 @@ export function ScreenHelpButton({ content, title }: ScreenHelpButtonProps) {
         aria-label="Help"
         aria-haspopup="dialog"
         className="-my-2 min-w-[44px] shrink-0 px-1"
-        onClick={() => setOpen(true)}
+        onClick={openHelp}
       >
         <span className="flex h-6 items-center gap-1 rounded-full bg-muted px-2 text-label font-medium whitespace-nowrap text-foreground">
           <CircleHelp aria-hidden="true" className="h-3.5 w-3.5" />
@@ -51,19 +83,19 @@ export function ScreenHelpButton({ content, title }: ScreenHelpButtonProps) {
       </ActionButton>
       <ModalSheet
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={handleOpenChange}
         variant="centered"
         footerActions={false}
-        title={title ?? content.title}
+        title={shown?.title ?? title ?? content.title}
       >
         <div className="flex flex-col space-y-3">
-          <p className="text-sm text-foreground">{content.summary}</p>
+          <p className="text-sm text-foreground">{shownContent.summary}</p>
           <section aria-label="Where you can go next" className="space-y-1.5">
             <h3 className="text-xs font-semibold text-secondary-foreground">
               Where you can go next
             </h3>
             <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-              {content.nextSteps.map((step) => (
+              {shownContent.nextSteps.map((step) => (
                 <NextStepLine key={step} step={step} />
               ))}
             </ul>
@@ -71,7 +103,7 @@ export function ScreenHelpButton({ content, title }: ScreenHelpButtonProps) {
           <ActionButton
             variant="outline"
             className="min-w-[120px] self-center px-6"
-            onClick={() => setOpen(false)}
+            onClick={() => handleOpenChange(false)}
             aria-label="Close help"
           >
             Close
