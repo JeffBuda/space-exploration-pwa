@@ -56,7 +56,7 @@ const meta: Meta<typeof DebugLogPanel> = {
     docs: {
       description: {
         component:
-          'The Debug filter of Comms > Log: lines newest first under a category select (All logs, Render viewport trace, Voice API Web Speech trace, StarBot audit), with Mark now, Copy Debug Log (copies only the selected category) and Clear. Presentational; the app wires it to the live log.',
+          'The Debug filter of Comms > Log: lines newest first under a category select (All logs, Render viewport trace, Voice API Web Speech trace, StarBot audit), with Mark now and Clear. In the app the category select sits beside the Log type select and the Copy Logs icon copies only the selected category. Presentational; the app wires it to the live log.',
       },
     },
   },

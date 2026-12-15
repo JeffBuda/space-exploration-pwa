@@ -3,17 +3,21 @@ import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { SelectField } from '@/components/elements/InputControls';
 import { ScrollableList } from '@/components/ui/ScrollableList';
+import { useDebugLog } from '@/hooks/useDebugLog';
+import type { DebugLogFilter } from '@/lib/debugLog';
 import { isControlEnabled } from '@/lib/featureFlags';
 import { CopyTextButton } from './CopyTextButton';
+import { DebugFilterSelect } from './DebugFilterSelect';
 import { LazyDebugLogSection } from './LazyDebugLogSection';
 import { StarbotLogSection } from './StarbotLogPanel';
 import { CONTRACT_EXPIRED_LABEL } from '@/lib/contractView';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import {
   type ContractAlertEntry,
-  type LogCategory,
   type LogEntry,
+  type LogFilter,
   LOG_CATEGORY_LABELS,
+  filteredLogCopyText,
   formatLogTimestamp,
 } from './logFormat';
 import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
@@ -32,9 +36,6 @@ interface LogTabProps {
   /** Dismisses one financial alert in the engine (it may re-fire after recovery). */
   onDismissFinancialAlert?: (alertId: string) => void;
 }
-
-/** `debug` and `starbot` are not game events: each has its own view and never joins 'All types'. */
-type LogFilter = LogCategory | 'all' | 'debug' | 'financial' | 'starbot';
 
 const FILTER_OPTIONS = [
   { value: 'all', label: 'All types' },
@@ -117,15 +118,6 @@ function LogRow({ entry }: { entry: LogEntry }) {
   );
 }
 
-function toClipboardText(entries: readonly LogEntry[]): string {
-  return entries
-    .map(
-      (e) =>
-        `${formatLogTimestamp(e.timestamp)} [${LOG_CATEGORY_LABELS[e.category]}] ${e.message} (${e.phase})`
-    )
-    .join('\n');
-}
-
 function GameLog({
   entries,
   filter,
@@ -149,13 +141,22 @@ function GameLog({
 
 interface LogBodyProps {
   filter: LogFilter;
+  debugFilter: DebugLogFilter;
+  onDebugFilterChange: (filter: DebugLogFilter) => void;
   logEntries: readonly LogEntry[];
   financialLedger: readonly FinancialLedgerEntry[];
 }
 
 /** The list under the filter: debug trace, StarBot lines, financial ledger, or the game log. */
-function LogBody({ filter, logEntries, financialLedger }: LogBodyProps) {
-  if (filter === 'debug') return <LazyDebugLogSection />;
+function LogBody({
+  filter,
+  debugFilter,
+  onDebugFilterChange,
+  logEntries,
+  financialLedger,
+}: LogBodyProps) {
+  if (filter === 'debug')
+    return <LazyDebugLogSection filter={debugFilter} onFilterChange={onDebugFilterChange} />;
   if (filter === 'starbot') return <StarbotLogSection />;
   if (filter === 'financial') return <FinancialLog entries={financialLedger} />;
   return <GameLog entries={logEntries} filter={filter} />;
@@ -170,30 +171,53 @@ export function LogTab({
   onDismissFinancialAlert,
 }: LogTabProps) {
   const [filter, setFilter] = useState<LogFilter>('all');
-  const showCopy =
-    filter !== 'debug' &&
-    filter !== 'financial' &&
-    filter !== 'starbot' &&
-    logEntries.length > 0 &&
-    isControlEnabled('log.copy-logs', true);
+  const [debugFilter, setDebugFilter] = useState<DebugLogFilter>('all');
+  const debugEntries = useDebugLog();
+  const showCopy = isControlEnabled('log.copy-logs', true);
+  const copyText = filteredLogCopyText({
+    filter,
+    debugFilter,
+    logEntries,
+    financialLedger,
+    debugEntries,
+  });
 
   return (
     <div className="space-y-2">
       <ContractAlerts alerts={contractAlerts} onDismiss={onDismissContractAlert} />
       <FinancialAlerts alerts={financialAlerts} onDismiss={onDismissFinancialAlert} />
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-secondary-foreground">Log</p>
+      <p className="text-xs font-medium text-secondary-foreground">Log</p>
+      <div className="flex items-center gap-2">
+        <SelectField
+          ariaLabel="Filter by type"
+          value={filter}
+          onChange={(next) => setFilter(next as LogFilter)}
+          options={FILTER_OPTIONS}
+          className="min-w-0 flex-1"
+        />
+        {filter === 'debug' ? (
+          <DebugFilterSelect
+            filter={debugFilter}
+            onChange={setDebugFilter}
+            className="min-w-0 flex-1"
+          />
+        ) : null}
         {showCopy ? (
-          <CopyTextButton label="Copy Logs" getText={() => toClipboardText(logEntries)} />
+          <CopyTextButton
+            iconOnly
+            label="Copy Logs"
+            getText={() => copyText}
+            disabled={copyText === ''}
+          />
         ) : null}
       </div>
-      <SelectField
-        ariaLabel="Filter by type"
-        value={filter}
-        onChange={(next) => setFilter(next as LogFilter)}
-        options={FILTER_OPTIONS}
+      <LogBody
+        filter={filter}
+        debugFilter={debugFilter}
+        onDebugFilterChange={setDebugFilter}
+        logEntries={logEntries}
+        financialLedger={financialLedger}
       />
-      <LogBody filter={filter} logEntries={logEntries} financialLedger={financialLedger} />
     </div>
   );
 }

@@ -15,6 +15,15 @@ export interface UseSpeechRecognitionOptions {
 /** Monotonic hook-instance counter: a remounted composer is a new `hookN`, never a stealth reuse. */
 let nextHookInstanceId = 1;
 
+/** Voice logging must never break a tap handler or recognition callback. */
+function logVoice(text: string): void {
+  try {
+    appendVoiceDebugLog(text);
+  } catch {
+    // Diagnostic only; losing a line beats losing the session.
+  }
+}
+
 export interface SpeechRecognitionControl {
   /** True when the browser exposes `SpeechRecognition` / `webkitSpeechRecognition`. */
   readonly isSupported: boolean;
@@ -83,7 +92,7 @@ export function useSpeechRecognition(
         onFinal: (text) => {
           const handler = onFinalLatestRef.current;
           const accepted = handler !== undefined && text.trim() !== '';
-          appendVoiceDebugLog(
+          logVoice(
             `${hookTag} submit handoff accepted=${String(accepted)} handler=${handler ? 'onFinalTranscript' : 'none'} textLen=${String(text.length)} ${quoteVoiceTranscript(text)}`
           );
           handler?.(text);
@@ -96,13 +105,13 @@ export function useSpeechRecognition(
 
   useEffect(() => {
     const found = getRecognitionConstructor();
-    appendVoiceDebugLog(
+    logVoice(
       `${hookTag} hook mounted support=${found ? found.kind : 'none'} lang=${mountedLang} userAgent=${navigator.userAgent}`
     );
     return () => {
       const active = controllerRef.current?.hasActiveSession() ?? false;
-      appendVoiceDebugLog(
-        `${hookTag} hook unmount/effect-cleanup activeSession=${String(active)} stopCalled=${String(active)} abortCalled=${String(active)} (dispose)`
+      logVoice(
+        `${hookTag} hook unmount/effect-cleanup activeSession=${String(active)} (dispose; controller logs sessionId/instanceId/phase and stopCalled/abortCalled)`
       );
       controllerRef.current?.dispose();
     };
@@ -112,8 +121,14 @@ export function useSpeechRecognition(
   const stateSnapshot = (): string =>
     `${hookTag} isSupported=${String(isSupported)} isListening=${String(speechState === 'starting' || speechState === 'listening')} phase=${speechState} interimLen=${String(interimTranscript.length)} interim=${quoteVoiceTranscript(interimTranscript)} errorCode=${errorCode ?? 'null'} error=${error ?? 'null'}`;
 
+  /** Tap entry line: lang + constructor presence + that the call is synchronous on the gesture. */
+  const tapSnapshot = (): string => {
+    const found = getRecognitionConstructor();
+    return `${stateSnapshot()} lang=${lang} ctor=${found ? found.kind : 'none'} syncOnGesture=true`;
+  };
+
   const clearError = (): void => {
-    appendVoiceDebugLog(
+    logVoice(
       `${stateSnapshot()} clearError invoked${errorCode !== null ? ` (was code=${errorCode})` : ''}`
     );
     setError(null);
@@ -130,16 +145,16 @@ export function useSpeechRecognition(
     error,
     errorCode,
     startListening: () => {
-      appendVoiceDebugLog(`${stateSnapshot()} startListening invoked`);
-      if (!isSupported) appendVoiceDebugLog(`${hookTag} startListening guard=unsupported`);
+      logVoice(`${tapSnapshot()} startListening invoked`);
+      if (!isSupported) logVoice(`${hookTag} startListening guard=unsupported`);
       getController().start(lang);
     },
     stopListening: () => {
-      appendVoiceDebugLog(`${stateSnapshot()} stopListening invoked`);
+      logVoice(`${tapSnapshot()} stopListening invoked (syncOnGesture=true)`);
       getController().stop();
     },
     toggleListening: () => {
-      appendVoiceDebugLog(`${stateSnapshot()} toggleListening invoked`);
+      logVoice(`${tapSnapshot()} toggleListening invoked`);
       getController().toggle(lang);
     },
     clearError,
