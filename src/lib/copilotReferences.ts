@@ -67,13 +67,25 @@ export function activeDestinationEntity(state: GameState): ConversationEntity | 
 const ETA_PHRASE = /\bhow (?:long|much longer|far)|time until|how long until|eta\b/i;
 const THERE_OR_DESTINATION =
   /\bthere\b|our destination|the destination|we['’]?re going|we are going|get to|arrive/i;
+/**
+ * True for a bare destination phrase with its optional lead-ins removed:
+ * "destination", "the trip", "i mean our route", "yes destination".
+ */
+function isBareDestinationPhrase(phrase: string): boolean {
+  const words = phrase.split(' ').filter((word) => word !== '');
+  if (words.at(0) === 'i' && words.at(1) === 'mean') words.splice(0, 2);
+  else if (words.at(0) === 'mean' || words.at(0) === 'yes') words.shift();
+  if (words.at(0) === 'our' || words.at(0) === 'the') words.shift();
+  return (
+    words.length === 1 &&
+    (words.at(0) === 'destination' || words.at(0) === 'trip' || words.at(0) === 'route')
+  );
+}
+
 /** True when a line asks where the active trip ends or how long it has left. */
 export function isDestinationQuestion(input: string): boolean {
   const phrase = phraseOf(input);
-  if (
-    /^(?:i mean|mean|yes)?\s*(?:our|the)?\s*destination$/.test(phrase) ||
-    /^(?:i mean|mean|yes)?\s*(?:our|the)?\s*(?:trip|route|destination)$/.test(phrase)
-  ) {
+  if (isBareDestinationPhrase(phrase)) {
     return true;
   }
   if (ETA_PHRASE.test(phrase) && THERE_OR_DESTINATION.test(input)) return true;

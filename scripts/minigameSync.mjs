@@ -12,7 +12,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { discoverGames, REGISTRY_FILES, writeRegistry } from './minigameRegistry.mjs';
-import { readText } from './guards/shared.mjs';
+import { GIT_EXECUTABLE, readText } from './guards/shared.mjs';
 
 export const MAIN_REF = 'origin/main';
 export const sliceGoldenOf = (slug) => `src/minigames/${slug}/golden.ts`;
@@ -30,7 +30,7 @@ export function runNode(script, args, env = {}) {
 
 export function fetchMain() {
   const [remote, branch] = MAIN_REF.split('/');
-  execFileSync('git', ['fetch', '--quiet', remote, branch], { stdio: 'inherit' });
+  execFileSync(GIT_EXECUTABLE, ['fetch', '--quiet', remote, branch], { stdio: 'inherit' });
 }
 
 /** Every file this sync may change, as it stands now. */
