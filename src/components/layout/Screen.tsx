@@ -13,6 +13,7 @@ import { DesktopDeck } from './DesktopDeck';
 import { resolveDisplaySystemName } from '@/lib/displaySystemName';
 import { DockedConsoleTabs } from './DockedConsoleTabs';
 import { PhoneDrawer, ScreenColumn, StatusSlot } from './ScreenParts';
+import type { ScreenHelpContent } from '@/lib/screenHelpContent';
 import {
   type DrawerPanelRenderer,
   type BottomDrawerTab,
@@ -25,9 +26,9 @@ export type DrawerTabId = BottomDrawerTab;
 /**
  * How much shell chrome surrounds the active screen:
  * - `'full'` — Top HUD, help bar, action dock, drawer (phone) or deck (≥1280px).
- * - `'hud-hidden'` — no Top HUD, but the slim `⋯` menu row, help bar and drawer/deck stay
- *   (pre-game gates, where Game must remain reachable).
- * - `'none'` — chromeless fullscreen play: no HUD or menu row, no help bar, no action
+ * - `'hud-hidden'` — no Top HUD, but the slim `Help` pill row, help bar and drawer/deck stay
+ *   (pre-game gates, where guidance and the Game tab must remain reachable).
+ * - `'none'` — chromeless fullscreen play: no HUD or help row, no help bar, no action
  *   dock, no drawer and no desktop deck; the child alone fills the viewport.
  */
 export type ScreenChrome = 'full' | 'hud-hidden' | 'none';
@@ -42,6 +43,8 @@ export interface ScreenProps extends HelpSlotProps {
   showStatusBar?: boolean;
   /** Active screen / game-state title shown in the Top HUD (defaults to the location). */
   hudTitle?: string;
+  /** Registry guidance for the HUD `Help` pill; falls back to generic guidance when omitted. */
+  screenHelp?: ScreenHelpContent;
   /** Current location / system name for the Top HUD */
   systemName?: string;
   /** Integer credits */
@@ -162,7 +165,7 @@ function isCovered(chromeless: boolean, drawerState: DrawerState): boolean {
  * 5. At ≥1280px the drawer is replaced by a persistent map pane + docked console. The
  *    same `renderPanel` feeds both, so the star map is only ever mounted once.
  * 6. `chrome='none'` (chromeless fullscreen play) drops 1, 3, 4 and 5 entirely — no HUD
- *    or menu row, no help bar, no action dock, no drawer, no deck. The child fills the
+ *    or help row, no help bar, no action dock, no drawer, no deck. The child fills the
  *    `h-dvh` shell at every width, and nothing mounts the chrome hidden behind it.
  */
 export function Screen(props: ScreenProps) {
@@ -204,6 +207,7 @@ export function Screen(props: ScreenProps) {
       onPanelChange: handleTabChange,
       onCollapse: collapse,
       keyboardOpen,
+      showDeveloper: menuPanels.includes('debug'),
     });
   const menuPanels = resolveTabs(props.tabs, true).filter(isMenuPanel);
 
@@ -226,9 +230,7 @@ export function Screen(props: ScreenProps) {
         energy={energy}
         hudTitle={hudTitle}
         hudStats={props.hudStats}
-        isDeck={isDeck}
-        menuPanels={menuPanels}
-        renderPanel={renderPanel}
+        screenHelp={props.screenHelp}
       />
       <ScreenBody
         isDeck={deckShown}

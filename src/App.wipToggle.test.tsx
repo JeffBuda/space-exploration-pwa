@@ -10,7 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { LogEntry } from '@/lib/logStorage';
 import { deepFreeze } from '@/test/deepFreeze';
-import { openHudMenuPanel, switchHudMenuPanel } from '@/test/hudMenu';
+import { openGameTabPanel, switchGameTabPanel } from '@/test/gameTab';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
 
@@ -54,9 +54,9 @@ async function openComms(channel: 'StarBot' | 'Log') {
 const wipBadges = () => screen.queryAllByText('WIP', { exact: true });
 
 describe('Show WIP Features toggle', () => {
-  it('Developer menu: toggle starts off, flips on/off, never hides verified log controls', async () => {
+  it('Game tab Developer channel: toggle starts off, flips on/off, never hides verified log controls', async () => {
     renderHub([LOG_ENTRY]);
-    const sheet = await openHudMenuPanel('Developer');
+    const sheet = await openGameTabPanel('Developer');
     const toggle = await within(sheet).findByRole('switch', { name: 'Show WIP Features' });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     expect(
@@ -69,7 +69,6 @@ describe('Show WIP Features toggle', () => {
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-checked', 'false');
 
-    await userEvent.keyboard('{Escape}');
     const drawer = await openComms('Log');
     expect(within(drawer).getByText('Copy Logs')).toBeInTheDocument();
     expect(within(drawer).getByRole('tab', { name: 'Comms' })).not.toHaveTextContent('WIP');
@@ -83,9 +82,9 @@ describe('Show WIP Features toggle', () => {
     expect(wipBadges()).toHaveLength(0);
   });
 
-  it('Game menu: WIP controls are hidden by default and follow the toggle', async () => {
+  it('Game tab: WIP controls are hidden by default and follow the toggle', async () => {
     renderHub();
-    const game = await openHudMenuPanel('Game');
+    const game = await openGameTabPanel('Game');
     const wipLabels = ['View Game Guide', 'iOS Install Guide', 'Force UI Update (Preserve Save)'];
     for (const label of wipLabels) {
       expect(within(game).queryByText(label)).not.toBeInTheDocument();
@@ -95,9 +94,9 @@ describe('Show WIP Features toggle', () => {
     expect(wipBadges()).toHaveLength(0);
 
     const flip = async () => {
-      const dev = await switchHudMenuPanel('Developer');
+      const dev = await switchGameTabPanel('Developer');
       await userEvent.click(await within(dev).findByRole('switch', { name: 'Show WIP Features' }));
-      return switchHudMenuPanel('Game');
+      return switchGameTabPanel('Game');
     };
     const shown = await flip();
     await within(shown).findByText('View Game Guide');

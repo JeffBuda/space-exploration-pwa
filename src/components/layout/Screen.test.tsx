@@ -85,8 +85,9 @@ describe('Screen shell', () => {
     );
     expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
     expect(screen.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'hud-hidden');
-    // Hud-hidden is not chromeless: the ⋯ menu row and the drawer stay reachable.
-    expect(screen.getByRole('button', { name: 'More options' })).toBeInTheDocument();
+    // Hud-hidden is not chromeless: the Help pill row and the drawer stay reachable.
+    expect(screen.getByRole('button', { name: 'Help' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Game' })).toBeInTheDocument();
     expect(screen.getByTestId('bottom-drawer')).toBeInTheDocument();
     expect(screen.getByTestId('drawer-dock-spacer')).toBeInTheDocument();
   });
@@ -104,10 +105,10 @@ describe('Screen shell', () => {
       </Screen>
     );
     expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Help' })).not.toBeInTheDocument();
   });
 
-  it('renders chromeless under chrome="none": no HUD, menu, help, dock, spacer or drawer', () => {
+  it('renders chromeless under chrome="none": no HUD, help pill, strip, dock, spacer or drawer', () => {
     render(
       <Screen
         chrome="none"
@@ -122,7 +123,7 @@ describe('Screen shell', () => {
     expect(shell).toHaveAttribute('data-screen-chrome', 'none');
     expect(shell).toHaveClass('h-dvh');
     expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Help' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
     expect(screen.queryByTestId('help-bar')).not.toBeInTheDocument();
     expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();

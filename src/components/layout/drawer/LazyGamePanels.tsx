@@ -4,7 +4,7 @@ import { lazyFromLoader, type ChunkLoader } from '@/lib/lazyChunk';
 import { FaultBoundary } from '@/components/ui/FaultBoundary';
 import type { DebugTabProps } from './DebugTab';
 import type { GameTabProps } from './GameTab';
-import { debugPanelLoader, gamePanelLoader } from './hudMenuPanelLoaders';
+import { debugPanelLoader, gamePanelLoader } from './gamePanelLoaders';
 
 const identity = <P,>(component: ComponentType<P>): ComponentType<P> => component;
 
@@ -44,7 +44,7 @@ function LazyPanel<P>({
 }
 
 /**
- * The HUD-menu panels load on first use: most sessions never open Game/Developer,
+ * The Game-tab panels load on first use: most sessions never open Game/Developer,
  * so their code (and the minigame tuning UI) stays out of the entry bundle. The
  * PWA precache holds the chunks, so they also load offline. A failed first fetch
  * (a fresh device still precaching) retries and offers a Retry tap instead of

@@ -1,14 +1,5 @@
 import type { ElementType } from 'react';
-import {
-  Bug,
-  FileText,
-  LocateFixed,
-  Map,
-  MessageSquare,
-  Package,
-  Save,
-  Trophy,
-} from 'lucide-react';
+import { Bug, FileText, Map, MessageSquare, Package, Rocket, Save, Trophy } from 'lucide-react';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import type { ShellTabId } from '@/lib/shellTabs';
 
@@ -35,17 +26,17 @@ export const TAB_LABELS: Record<DrawerTabId, string> = {
 
 /** Icon and label for each phone tab-bar tab (the desktop console keeps the drawer-tab labels). */
 export const SHELL_TAB_ICONS: Record<ShellTabId, ElementType> = {
-  here: LocateFixed,
   map: Map,
   hold: Package,
   missions: Trophy,
   comms: MessageSquare,
+  game: Rocket,
 };
 
 export const SHELL_TAB_LABELS: Record<ShellTabId, string> = {
-  here: 'Here',
   map: 'Map',
   hold: 'Hold',
   missions: 'Missions',
   comms: 'Comms',
+  game: 'Game',
 };

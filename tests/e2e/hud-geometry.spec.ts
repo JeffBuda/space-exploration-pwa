@@ -7,7 +7,7 @@ import { seedGameRun } from './helpers/seedIndexedDb';
 import { PHASE_SCENARIOS } from './helpers/phaseScenarios';
 
 const WIDTHS = [390, 360] as const;
-/** The install gate has no HUD at all. */
+/** The install gate has no Top HUD, but keeps the slim Help pill row. */
 const HUD_HIDDEN_ON_PHONE = new Set(['INSTALL_GATE']);
 
 async function hudMetrics(page: Page) {
@@ -46,20 +46,24 @@ for (const width of WIDTHS) {
   });
 }
 
-test('the HUD menu button is a 44px target reachable from every phase but the install gate', async ({
+test('the HUD Help pill is a 44px target reachable from every phase but chromeless play', async ({
   page,
 }) => {
   for (const scenario of PHASE_SCENARIOS) {
-    // Chromeless play has no HUD and no menu button by design.
+    // Chromeless play has no HUD and no Help pill by design.
     if (scenario.chrome === 'none') continue;
     await seedGameRun(page, { state: scenario.state, lastTimestampMs: Date.now() });
-    const more = page.getByRole('button', { name: 'More options', exact: true });
-    await expect(more).toBeVisible();
+    const help = page.getByRole('button', { name: 'Help', exact: true });
+    await expect(help).toBeVisible();
     await expect
-      .poll(async () => (await more.boundingBox())?.width, { message: `${scenario.name} width` })
+      .poll(async () => (await help.boundingBox())?.width, { message: `${scenario.name} width` })
       .toBeGreaterThanOrEqual(44);
     await expect
-      .poll(async () => (await more.boundingBox())?.height, { message: `${scenario.name} height` })
+      .poll(async () => (await help.boundingBox())?.height, { message: `${scenario.name} height` })
       .toBeGreaterThanOrEqual(44);
+    await help.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   }
 });

@@ -4,10 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { deliveryItem } from '@/test/deliveryItem';
 import { renderShellPanel } from './shellPanels';
 
-const ctx = (keyboardOpen = false) => ({
+const ctx = (keyboardOpen = false, showDeveloper = false) => ({
   onPanelChange: vi.fn(),
   onCollapse: vi.fn(),
   keyboardOpen,
+  showDeveloper,
 });
 const ITEM = deliveryItem();
 
@@ -54,5 +55,30 @@ describe('renderShellPanel', () => {
     render(renderShellPanel('game', {}, ctx()));
     // Game panel is lazy-loaded; wait for its chunk.
     expect(await screen.findByRole('heading', { name: 'Save data' })).toBeInTheDocument();
+  });
+
+  it('Game toggles between Game and Developer when the build offers Developer', async () => {
+    const context = ctx(false, true);
+    render(renderShellPanel('game', {}, context));
+    expect(screen.getByRole('radio', { name: 'Game' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Developer' }));
+    expect(context.onPanelChange).toHaveBeenCalledWith('debug');
+  });
+
+  it('the Developer panel renders without a toggle when the build does not offer it', () => {
+    render(
+      renderShellPanel(
+        'debug',
+        {
+          debug: {
+            getLogSnapshotSync: () => ({ entries: [], errors: [], initialSnapshot: null }),
+            copyLogs: vi.fn(),
+            copyError: vi.fn(),
+          },
+        },
+        ctx()
+      )
+    );
+    expect(screen.queryByRole('radio', { name: 'Developer' })).not.toBeInTheDocument();
   });
 });

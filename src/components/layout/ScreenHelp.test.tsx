@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { SCREEN_HELP_CONTENT } from '@/lib/screenHelpContent';
+import { ScreenHelpButton } from './ScreenHelp';
+
+describe('ScreenHelpButton', () => {
+  it('shows a Help pill with at least a 44px touch target', () => {
+    render(<ScreenHelpButton content={SCREEN_HELP_CONTENT['spaceport-welcome']} />);
+    const pill = screen.getByRole('button', { name: 'Help' });
+    expect(pill).toHaveTextContent('Help');
+    expect(pill.className).toContain('min-h-[44px]');
+    expect(pill.className).toContain('min-w-[44px]');
+  });
+
+  it('opens contextual guidance titled by the current screen and closes on Close', async () => {
+    render(
+      <ScreenHelpButton
+        content={SCREEN_HELP_CONTENT['spaceport-welcome']}
+        title="Spaceport Arrival"
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    const dialog = screen.getByRole('dialog', { name: 'Spaceport Arrival' });
+    expect(within(dialog).getByText(/You're docked at a bustling spaceport/)).toBeInTheDocument();
+    expect(within(dialog).getByText('Where you can go next')).toBeInTheDocument();
+    expect(within(dialog).getByText('Visit the Market:')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close help' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('closes on Escape and on the dialog close button', async () => {
+    render(<ScreenHelpButton content={SCREEN_HELP_CONTENT.fallback} title="Somewhere" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('falls back to the entry title and generic copy when no screen title is given', async () => {
+    render(<ScreenHelpButton content={SCREEN_HELP_CONTENT['in-transit']} />);
+    // The pill does not open anything until tapped.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    const dialog = screen.getByRole('dialog', { name: 'Star Travel' });
+    expect(within(dialog).getByText(/warp transit between star systems/)).toBeInTheDocument();
+  });
+});

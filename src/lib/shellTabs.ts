@@ -1,41 +1,54 @@
 import type { DrawerTabId } from '@/lib/featureFlags';
 
-/** The five tabs on the phone's tab bar. `here` is the collapsed drawer: the phase screen itself. */
-export type ShellTabId = 'here' | 'map' | 'hold' | 'missions' | 'comms';
+/** The five tabs on the phone's tab bar, in display order. */
+export type ShellTabId = 'map' | 'hold' | 'missions' | 'comms' | 'game';
 
-export const SHELL_TABS: readonly ShellTabId[] = ['here', 'map', 'hold', 'missions', 'comms'];
+export const SHELL_TABS: readonly ShellTabId[] = ['map', 'hold', 'missions', 'comms', 'game'];
 
 /** Which panels (drawer tab ids) each shell tab can show; the first is its default. */
-const SHELL_PANELS: Readonly<Record<Exclude<ShellTabId, 'here'>, readonly DrawerTabId[]>> = {
+const SHELL_PANELS: Readonly<Record<ShellTabId, readonly DrawerTabId[]>> = {
   map: ['nav'],
   hold: ['cargo'],
   missions: ['achievements'],
   comms: ['chat', 'log'],
+  game: ['game', 'debug'],
 };
 
-const PANEL_TABS = ['map', 'hold', 'missions', 'comms'] as const;
+const PANEL_TO_TAB: Readonly<Record<DrawerTabId, ShellTabId>> = {
+  nav: 'map',
+  cargo: 'hold',
+  chat: 'comms',
+  log: 'comms',
+  game: 'game',
+  debug: 'game',
+  achievements: 'missions',
+};
 
-/** Game and Debug live in the HUD's `⋯` menu, not on the tab bar. */
+/** The phone tab a panel belongs to. */
 export function shellTabFor(panel: DrawerTabId): ShellTabId {
-  const found = PANEL_TABS.find((tab) => SHELL_PANELS[tab].includes(panel));
-  return found ?? 'here';
+  return PANEL_TO_TAB[panel];
 }
 
 /** The panel a shell tab opens: the current one when it already belongs to the tab. */
-export function panelForShellTab(
-  tab: Exclude<ShellTabId, 'here'>,
-  current: DrawerTabId
-): DrawerTabId {
+export function panelForShellTab(tab: ShellTabId, current: DrawerTabId): DrawerTabId {
   const panels = SHELL_PANELS[tab];
   return panels.includes(current) ? current : panels[0];
 }
 
-/** Shell tabs worth showing given the panels the shell offers (`here` always shows). */
+/** Shell tabs worth showing given the panels the shell offers, in tab-bar order. */
 export function visibleShellTabs(panels: readonly DrawerTabId[]): ShellTabId[] {
-  return SHELL_TABS.filter((tab) => tab === 'here' || panels.some((p) => shellTabFor(p) === tab));
+  return SHELL_TABS.filter((tab) => panels.some((p) => shellTabFor(p) === tab));
 }
 
-const DEFAULT_TABS: DrawerTabId[] = ['nav', 'cargo', 'chat', 'log', 'debug'];
+const DEFAULT_TABS: DrawerTabId[] = [
+  'nav',
+  'cargo',
+  'chat',
+  'log',
+  'game',
+  'achievements',
+  'debug',
+];
 
 /** Return the ordered tab list, keeping 'debug' last when it is enabled. */
 export function resolveTabs(tabs: DrawerTabId[] | undefined, debugEnabled: boolean): DrawerTabId[] {

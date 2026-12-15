@@ -8,11 +8,13 @@ import {
 } from './drawerPanels';
 
 export interface ShellPanelContext {
-  /** Switches the panel inside a shell tab (StarBot ↔ Log on Comms). */
+  /** Switches the panel inside a shell tab (StarBot ↔ Log on Comms, Game ↔ Developer). */
   onPanelChange: (panel: DrawerTabId) => void;
   onCollapse: () => void;
   /** Soft keyboard up: the StarBot/Log toggle is not rendered, chat takes the height. */
   keyboardOpen?: boolean;
+  /** Whether this build offers the Developer panel inside the Game tab. */
+  showDeveloper?: boolean;
 }
 
 const COMMS_OPTIONS = [
@@ -42,6 +44,41 @@ export function CommsPanel({
           className="shrink-0 border-b border-border p-2"
         />
       )}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {renderDrawerPanel(panel, data, ctx.onCollapse)}
+      </div>
+    </div>
+  );
+}
+
+const GAME_OPTIONS = [
+  { value: 'game', label: 'Game' },
+  { value: 'debug', label: 'Developer' },
+];
+
+/** The Game tab: save tools, with the Developer panel behind a pill toggle when offered. */
+export function GamePanel({
+  panel,
+  data,
+  ctx,
+}: {
+  panel: DrawerTabId;
+  data: BottomDrawerTabData;
+  ctx: ShellPanelContext;
+}) {
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {ctx.showDeveloper ? (
+        <InputControls.PillGroup
+          ariaLabel="Game tools"
+          value={panel}
+          options={GAME_OPTIONS}
+          onChange={(next) => {
+            if (next === 'game' || next === 'debug') ctx.onPanelChange(next);
+          }}
+          className="shrink-0 border-b border-border p-2"
+        />
+      ) : null}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {renderDrawerPanel(panel, data, ctx.onCollapse)}
       </div>

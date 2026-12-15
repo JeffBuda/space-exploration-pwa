@@ -24,8 +24,8 @@ export interface TopHudBarProps {
   transitTargetName?: string;
   /** Contracts held, cargo variety, route leg and current body; omitted chips stay hidden. */
   stats?: HudStats;
-  /** Phone-only overflow control (the `⋯` menu), shown at the end of the title row. */
-  menu?: React.ReactNode;
+  /** The `Help` pill, shown at the end of the title row. */
+  help?: React.ReactNode;
   className?: string;
 }
 
@@ -84,14 +84,14 @@ function RouteSynopsisLine({
 
 interface HudTitleRowProps {
   title: string;
-  menu?: React.ReactNode;
+  help?: React.ReactNode;
   stats?: HudStats;
   location?: string;
   onInfo?: HudInfoHandler;
 }
 
 /** Row 1: title, then route leg, route synopsis (or bare location) and body. */
-function HudTitleRow({ title, stats, location, menu, onInfo }: HudTitleRowProps) {
+function HudTitleRow({ title, stats, location, help, onInfo }: HudTitleRowProps) {
   const synopsis = stats?.routeSynopsis;
   // The synopsis already starts at the current system, so it replaces the bare system name.
   const headline = synopsis && !stats.bodyName ? undefined : location;
@@ -116,7 +116,7 @@ function HudTitleRow({ title, stats, location, menu, onInfo }: HudTitleRowProps)
             {headline}
           </span>
         ) : null}
-        {menu}
+        {help}
       </div>
     </div>
   );
@@ -165,7 +165,7 @@ export function TopHudBar({
   inTransit,
   transitTargetName,
   stats,
-  menu,
+  help,
   className,
 }: TopHudBarProps) {
   const title = resolveHudSystemName(inTransit, transitTargetName, systemName);
@@ -191,7 +191,7 @@ export function TopHudBar({
             title={title}
             stats={stats}
             location={location}
-            menu={menu}
+            help={help}
             onInfo={openInfo}
           />
           <HudWalletRow credits={credits} energy={energy} stats={stats} onInfo={openInfo} />
