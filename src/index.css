@@ -184,8 +184,8 @@
 
   /* Installed phone app: after a keyboard or picker closes, iOS can leave 100dvh, innerHeight and
      a fixed bottom:0 box short by the status-bar height (793 of 852 on an iPhone 15) until a
-     finger pan refreshes them, while 100lvh stays right (docs/ios-keyboard-bottom-gap-synopsis.md
-     §9). With no browser toolbars to hide behind, the large viewport is the real one. Never
+     finger pan refreshes them, while 100lvh stays right (Appendix A of
+     docs/implementation-punchlist.md). With no browser toolbars to hide behind, the large viewport is the real one. Never
      applied in a tab (toolbars make lvh taller than what is visible) or on the desktop deck. */
   @media (display-mode: standalone) and (max-width: 1279.98px) {
     @supports (height: 100lvh) {

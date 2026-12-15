@@ -8,6 +8,7 @@ import {
   type DeliveryItem,
   type SystemNameResolver,
 } from '@/lib/contractView';
+import { formatCredits } from '@/lib/game';
 import { ContractStatusChip, FeasibilityText } from './ContractChips';
 
 export interface ActiveContractCardProps {
@@ -47,7 +48,8 @@ export function ActiveContractCard({ item, nameOf, onComplete }: ActiveContractC
       </div>
       <p className="text-xs text-muted-foreground">{formatRoute(contract, nameOf)}</p>
       <p className="font-mono text-xs">
-        +{contract.bidCredits} CR · Deposit {contract.depositCredits} CR
+        +{formatCredits(contract.bidCredits)} CR · Deposit {formatCredits(contract.depositCredits)}{' '}
+        CR
       </p>
       {decision ? <DecisionRow decision={decision} /> : null}
       {atDestination && onComplete ? (
@@ -58,7 +60,7 @@ export function ActiveContractCard({ item, nameOf, onComplete }: ActiveContractC
             disabled={blockReason !== undefined}
             onClick={() => onComplete(contract.id)}
           >
-            Complete Delivery (+{payout} CR)
+            Complete Delivery (+{formatCredits(payout)} CR)
           </ActionButton>
           {blockReason ? <p className="text-xs text-warning">{blockReason}</p> : null}
         </>

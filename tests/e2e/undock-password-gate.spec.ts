@@ -68,13 +68,13 @@ test('a gated undock opens the password instructions with its reason front and c
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(844);
 
   await expectVisibleWithoutScrolling(
-    page.getByRole('button', { name: 'Play', exact: true }),
+    page.getByRole('button', { name: 'Start Breach', exact: true }),
     'undock password instructions'
   );
   await expectNoDocumentOverflow(page);
 
   // The full layout audit applies to the chromeless playing screen Play reveals.
-  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await page.getByRole('button', { name: 'Start Breach', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Guess A' })).toBeEnabled();
   await expectCleanLayout(page, 'undock password playing screen');
 });
@@ -118,5 +118,5 @@ test('an ungated undock goes straight to the system hub, no briefing', async ({ 
   await seedDocked(page, dockedWithOutcome({ triggered: false }));
   await page.getByRole('button', { name: /Undock to System Orbit/ }).click();
   await expect(page.getByRole('button', { name: 'Open Star Chart' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Play', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Start Breach', exact: true })).toHaveCount(0);
 });

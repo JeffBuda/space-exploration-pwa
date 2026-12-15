@@ -4,9 +4,9 @@ The generic shell that runs any game. `MinigameHost` plays a game's sim at a fix
 
 Every run follows the standard three stages, owned by `MinigameStageShell` around the shared `Screen`:
 
-- **Instructions** — normal chrome; the game's instruction descriptor rendered by `MinigameInstructions`; the CTA stack is Play then Flip a Quark (the seeded d100 assist).
+- **Instructions** — normal chrome; the game's instruction descriptor rendered by `MinigameInstructions`; the CTA stack is the descriptor's own start verb (`startLabel`, e.g. Scanr's `Scan`; `Play` when absent) then Flip a Quark (the seeded d100 assist).
 - **Playing** — the only chromeless stage (`chrome='none'`: no HUD, drawer, help bar or desktop deck, on phone and desktop), no dock and no exit; the sim's countdown always ends the run.
-- **Results** — normal chrome again; `MinigameResults` reads the engine-held `pendingResult` (won/lost, humanized final mode, steps/time, the flip roll vs threshold) plus up to three lines from the game's `summarizeResult`; the single OK button dispatches `MINIGAME_ACKNOWLEDGE_RESULT`, and the engine applies the outcome exactly once.
+- **Results** — normal chrome again; `MinigameResults` reads the engine-held `pendingResult` and headlines the game's first `summarizeResult` line (win/lose styling kept; the humanized final mode when the game summarized nothing), then steps/time, the flip roll vs threshold, and the remaining summary lines; the single button — `Claim and continue` for a live win, `Continue` otherwise — dispatches `MINIGAME_ACKNOWLEDGE_RESULT`, and the engine applies the outcome exactly once.
 
 Mounting `MinigameHost` starts the clock, so the stage shell keeps it unmounted through Instructions; the sandbox (`MinigameSandbox`) mounts it straight into play and keeps its own verdict UI. `AssistDock` remains the sandbox's dock only. `createMinigameUi(view, dockText)` turns a game's `MinigameView` (sim, seeded config, controls, screen, instructions descriptor, `summarizeResult`) into the `MinigameUi` the shell mounts through `src/minigames/ui.index.ts`; `lazyMinigameUi` loads a game's chunk on first use and suspends instruction resolution until it arrives.
 

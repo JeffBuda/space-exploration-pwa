@@ -1,4 +1,5 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import { cn } from '@/lib/utils';
 
 export interface StatusBarProps {
@@ -10,7 +11,7 @@ export interface StatusBarProps {
   energy: number;
   /** Max energy */
   maxEnergy: number;
-  /** Solar regen label (e.g., "+1.0 EN/m" or "0 EN/m (Mining)") */
+  /** Solar regen label (e.g., "+1.0 Energy/min" or "0 Energy/min while mining") */
   regenLabel?: string;
 }
 
@@ -24,7 +25,7 @@ export function StatusBar({
   credits,
   energy,
   maxEnergy,
-  regenLabel = '+1.0 EN/m',
+  regenLabel = '+1.0 Energy/min',
 }: StatusBarProps) {
   return (
     <div
@@ -39,13 +40,13 @@ export function StatusBar({
       <div className="flex w-full items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <StatusBadge tone="neutral" compact>
-            {credits.toLocaleString()}
+            {formatWholeNumber(credits)}
           </StatusBadge>
           <span className="text-label text-muted-foreground">CR</span>
         </div>
         <div className="flex items-center gap-1">
           <StatusBadge tone="neutral" compact>
-            {energy} / {maxEnergy}
+            {formatWholeNumber(energy)} / {formatWholeNumber(maxEnergy)}
           </StatusBadge>
           <span className="text-label text-muted-foreground">EN</span>
         </div>

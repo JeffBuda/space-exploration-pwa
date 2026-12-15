@@ -33,6 +33,7 @@ import {
 } from './copilotPlanSupport';
 import type { ContractCommand, CopilotPlan } from './copilotTypes';
 import { formatCredits } from './game';
+import { formatWholeNumber, formatWholeNumberCeil } from './formatNumber';
 
 function kindLabel(contract: ContractListing): string {
   return contract.kind === 'passenger' ? 'Passenger' : 'Element Supply';
@@ -49,7 +50,7 @@ function lineFor(contract: ContractListing, index: number, state: GameState): st
   return (
     `#${index + 1} ${contractOrderLabel(contract)} (${kindLabel(contract)}) — ` +
     `${systemNameOf(state, contract.originSystemId)} → ${dest}, ${contract.hopCount} hop${contract.hopCount === 1 ? '' : 's'}, ` +
-    `pays +${contract.bidCredits} CR, deposit -${contract.depositCredits} CR, ${timeLabel(contract)}`
+    `pays +${formatWholeNumber(contract.bidCredits)} CR, deposit -${formatWholeNumber(contract.depositCredits)} CR, ${timeLabel(contract)}`
   );
 }
 
@@ -100,7 +101,7 @@ function activeLine(contract: ActiveContract, index: number, state: GameState): 
   return (
     `#${index + 1} ${contractOrderLabel(contract)} (${kindLabel(contract)}) — ` +
     `${systemNameOf(state, contract.destinationSystemId)}, ${contract.hopCount} hops, ` +
-    `pays +${contract.bidCredits} CR, ${left}. ${deliveryStatusOf(state, contract)}.`
+    `pays +${formatWholeNumber(contract.bidCredits)} CR, ${left}. ${deliveryStatusOf(state, contract)}.`
   );
 }
 
@@ -151,7 +152,7 @@ function acceptBlocker(state: GameState, contract: ContractListing): string | nu
     return `All ${MAX_ACTIVE_CONTRACTS} contract slots are in use (${formatSlotUsage(state.activeContracts.length)}). Turn one in before taking another.`;
   }
   if (state.credits < contract.depositCredits) {
-    return `The deposit is ${contract.depositCredits} CR but you have ${formatCredits(state.credits)} CR (short by ${contract.depositCredits - state.credits} CR).`;
+    return `The deposit is ${contract.depositCredits} CR but you have ${formatCredits(state.credits)} CR (short by ${formatWholeNumberCeil(contract.depositCredits - state.credits)} CR).`;
   }
   return null;
 }
@@ -172,7 +173,7 @@ function planAcceptCheck(contractId: string, state: GameState): CopilotPlan {
   const blocker = acceptBlocker(state, contract);
   const text = blocker
     ? `You can't accept ${contractOrderLabel(contract)} right now: ${blocker} You have ${formatCredits(state.credits)} CR and ${formatSlotUsage(state.activeContracts.length)} contract slots used.`
-    : `Yes — you can accept ${contractOrderLabel(contract)}: you're at the job board, the -${contract.depositCredits} CR deposit fits your ${formatCredits(state.credits)} CR, and you use ${formatSlotUsage(state.activeContracts.length)} of ${MAX_ACTIVE_CONTRACTS} slots. It pays +${contract.bidCredits} CR on delivery.`;
+    : `Yes — you can accept ${contractOrderLabel(contract)}: you're at the job board, the -${contract.depositCredits} CR deposit fits your ${formatCredits(state.credits)} CR, and you use ${formatSlotUsage(state.activeContracts.length)} of ${MAX_ACTIVE_CONTRACTS} slots. It pays +${formatWholeNumber(contract.bidCredits)} CR on delivery.`;
   return readOnlyPlan('Check contract acceptance', { text });
 }
 
@@ -187,7 +188,7 @@ function planAccept(contractId: string, state: GameState): CopilotPlan {
   const title = contractOrderLabel(contract);
   const summary =
     `Accept ${title} — ${systemNameOf(state, contract.originSystemId)} → ${systemNameOf(state, contract.destinationSystemId)}, ` +
-    `${timeLabel(contract)}, pays +${contract.bidCredits} CR, upfront deposit -${contract.depositCredits} CR`;
+    `${timeLabel(contract)}, pays +${formatWholeNumber(contract.bidCredits)} CR, upfront deposit -${formatWholeNumber(contract.depositCredits)} CR`;
   const blocker = acceptBlocker(state, contract);
   if (blocker) return blockedPlan(summary, blocker);
   const actions =
@@ -223,7 +224,7 @@ function planCompleteCheck(contractId: string, state: GameState): CopilotPlan {
   const blocker = completeBlockerText(state, contract);
   const text = blocker
     ? `Not yet: ${contractOrderLabel(contract)} can't be turned in here. ${blocker}`
-    : `Yes — ${contractOrderLabel(contract)} is ready to turn in here for +${contract.bidCredits + contract.depositCredits} CR (${contract.bidCredits} payout + ${contract.depositCredits} deposit back). Say "complete delivery" and confirm.`;
+    : `Yes — ${contractOrderLabel(contract)} is ready to turn in here for +${formatWholeNumber(contract.bidCredits + contract.depositCredits)} CR (${formatWholeNumber(contract.bidCredits)} payout + ${formatWholeNumber(contract.depositCredits)} deposit back). Say "complete delivery" and confirm.`;
   return readOnlyPlan('Check contract delivery', { text });
 }
 
@@ -235,7 +236,7 @@ function planComplete(contractId: string, state: GameState): CopilotPlan {
     contract.kind === 'element_supply'
       ? ` — deduct ${contract.elementQuantity ?? 0} ${contract.elementSymbol ?? ''} from cargo`
       : '';
-  const summary = `Turn in ${title}${cargoPart} for +${contract.bidCredits + contract.depositCredits} CR`;
+  const summary = `Turn in ${title}${cargoPart} for +${formatWholeNumber(contract.bidCredits + contract.depositCredits)} CR`;
   const blocker = completeBlockerText(state, contract);
   if (blocker) return blockedPlan(summary, blocker);
   return actionPlan(

@@ -54,6 +54,8 @@ export function resolveStripTap(state: GameState, objective: Objective): StripTa
   switch (objective.kind) {
     case 'COMPLETE_CONTRACT':
       return { kind: 'OPEN_PANEL', panel: 'achievements' };
+    case 'SELL_CARGO':
+      return null;
     case 'SCAN_BODY':
       return state.gamePhase === 'STAR_SYSTEM_HUB' && state.selectedBodyId !== objective.bodyId
         ? { kind: 'SELECT_BODY', bodyId: objective.bodyId }
@@ -115,12 +117,15 @@ export function resolveNextStrip(
 
 /**
  * The Next strip as the Welcome Back sheet's button. A trip stays on the HUD strip only: the
- * sheet offers the other next steps, not a route to plot from it.
+ * sheet offers the other next steps, not a route to plot from it. The end-game step is also
+ * excluded — its "Screenshot your run" title must never become a sheet button; Resume alone
+ * dismisses onto the end-game screen.
  */
 export function resolveAwayNextStrip(
   state: GameState,
   handlers: StripHandlers
 ): ObjectiveStripProps | undefined {
-  if (nextObjective(state).kind === 'TRAVEL_TO') return undefined;
+  const kind = nextObjective(state).kind;
+  if (kind === 'TRAVEL_TO' || kind === 'END_GAME') return undefined;
   return resolveNextStrip(state, handlers);
 }

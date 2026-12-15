@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { EndGameScreen } from './EndGameScreen';
+import type { EndGameSummary } from '@/lib/endGameSummary';
+
+const summary: EndGameSummary = {
+  seed: 'sol-prime-001',
+  discoveredCount: 2,
+  discoveredElementIds: [1, 26],
+  systemsVisited: 8,
+  bodiesLanded: 3,
+  contractsCompleted: 1,
+  totalCreditsEarned: 1234.9,
+  durationLabel: '1d 2h 0m 5s',
+};
+
+describe('EndGameScreen', () => {
+  it('renders the periodic table with discovered cells filled and the rest dimmed', () => {
+    render(
+      <EndGameScreen
+        outcome="BANKRUPTCY"
+        headline="Bankrupt"
+        narrative="The ship is repossessed."
+        summary={summary}
+      />
+    );
+    const table = screen.getByTestId('endgame-periodic-table');
+    expect(screen.getByRole('region', { name: /Periodic table: 2 of 118/ })).toBe(table);
+    expect(within(table).getByLabelText('Hydrogen (H), discovered')).toBeInTheDocument();
+    expect(within(table).getByLabelText('Iron (Fe), discovered')).toBeInTheDocument();
+    expect(within(table).getByLabelText('Oxygen (O), not discovered')).toHaveClass('opacity-40');
+    // All 118 elements are drawn, f-block included on its own rows.
+    expect(table.querySelectorAll('[aria-label$="discovered"]')).toHaveLength(118);
+    expect(within(table).getByLabelText('Lanthanum (La), not discovered')).toHaveStyle({
+      gridRow: '9',
+    });
+    expect(within(table).getByText('2 / 118 discovered')).toBeInTheDocument();
+  });
+
+  it('puts the seed last in the summary and floors fractional credits', () => {
+    render(
+      <EndGameScreen
+        outcome="BANKRUPTCY"
+        headline="Bankrupt"
+        narrative="The ship is repossessed."
+        summary={summary}
+      />
+    );
+    const labels = screen
+      .getAllByText(/^(Seed|Time Played|Total Credits Earned|Elements Discovered)$/)
+      .map((el) => el.textContent);
+    expect(labels.at(-1)).toBe('Seed');
+    expect(screen.getByText('sol-prime-001')).toBeInTheDocument();
+    const credits = screen.getByText(/CR$/);
+    expect(credits.textContent?.replace(/[^\d]/g, '')).toBe('1234');
+    expect(credits.textContent).not.toMatch(/\.\d/);
+  });
+
+  it('makes the skull emblem big', () => {
+    const { container } = render(
+      <EndGameScreen
+        outcome="BANKRUPTCY"
+        headline="Bankrupt"
+        narrative="The ship is repossessed."
+        summary={summary}
+      />
+    );
+    const emblem = container.querySelector('svg.lucide-skull')?.closest('div');
+    expect(emblem).toHaveClass('h-24', 'w-24');
+    expect(container.querySelector('svg.lucide-skull')).toHaveClass('h-14', 'w-14');
+  });
+});

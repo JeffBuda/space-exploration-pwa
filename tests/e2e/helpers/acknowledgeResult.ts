@@ -3,8 +3,8 @@ import { expect, type Page } from '@playwright/test';
 /**
  * Whether the persisted run holds a finished minigame result awaiting acknowledgement.
  * The engine parks the verdict in `minigames.pendingResult` instead of applying it; the
- * Results screen's OK button acknowledges it. A spec that finishes a run reads the held flag
- * from IndexedDB, then presses OK.
+ * Results screen's claim/continue button acknowledges it. A spec that finishes a run reads
+ * the held flag from IndexedDB, then presses that button.
  */
 export async function pendingResultHeld(page: Page): Promise<boolean> {
   return page
@@ -43,10 +43,10 @@ export async function resultsShowing(page: Page): Promise<boolean> {
 
 /**
  * Wait for the active minigame to finish (its result held on the Results screen), then press
- * its OK button — the player's own acknowledgement — and confirm the screen cleared.
+ * its claim/continue button — the player's own acknowledgement — and confirm the screen cleared.
  */
 export async function acknowledgeHeldResult(page: Page, timeoutMs = 10_000): Promise<void> {
   await expect.poll(() => resultsShowing(page), { timeout: timeoutMs }).toBe(true);
-  await page.getByRole('button', { name: 'OK', exact: true }).click();
+  await page.getByRole('button', { name: /^(Claim and continue|Continue)$/ }).click();
   await expect(page.getByTestId('minigame-results')).toHaveCount(0);
 }

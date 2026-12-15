@@ -13,6 +13,7 @@ import { STARBOT_DEBUG_LABEL } from '@/lib/starbotDebugLog';
 import { lookup } from '@/lib/records';
 import type { CelestialBody, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
 import type { StarNode } from '@/engine/mapTypes';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import { describePhaseChange } from '@/lib/phaseLabels';
 import { describeEntry } from './logMessages';
 import {
@@ -124,9 +125,12 @@ export function filteredLogCopyText(args: {
 
 /** One financial ledger line as pasteable text, mirroring the rendered Financial row. */
 export function financialEntryToText(entry: FinancialLedgerEntry): string {
-  const signed = entry.deltaCredits > 0 ? `+${entry.deltaCredits}` : `${entry.deltaCredits}`;
+  const signed =
+    entry.deltaCredits > 0
+      ? `+${formatWholeNumber(entry.deltaCredits)}`
+      : formatWholeNumber(entry.deltaCredits);
   const kind = entry.kind.replace(/_/g, ' ');
-  return `${formatLogTimestamp(entry.timestampElapsedSeconds)} [${kind}] ${signed} CR · ${entry.description} (Balance ${entry.balanceAfter} CR)`;
+  return `${formatLogTimestamp(entry.timestampElapsedSeconds)} [${kind}] ${signed} CR · ${entry.description} (Balance ${formatWholeNumber(entry.balanceAfter)} CR)`;
 }
 
 /** A high-priority `CONTRACT_EXPIRED` Log entry (rendered above the log). */

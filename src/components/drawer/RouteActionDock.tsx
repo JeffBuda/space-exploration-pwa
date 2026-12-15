@@ -1,6 +1,7 @@
 import { GAME_CONSTANTS } from '@/engine/constants';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import { formatEnergyNeeded } from '@/lib/hudFormat';
 
 export interface RouteActionDockProps {
@@ -44,7 +45,7 @@ function ScanSystemButton({
       disabled={!onScan || currentEnergy < cost}
       onClick={onScan}
     >
-      {`Scan System (${cost} EN)`}
+      {`Scan System (${formatWholeNumber(cost)} EN)`}
     </ActionButton>
   );
 }
@@ -135,11 +136,11 @@ export function RouteActionDock({
     >
       {hasLegs && !summary.canAfford ? (
         <DockHint>
-          {`Insufficient Energy (Need ${formatEnergyNeeded(summary.energyShortfall)} EN · Max ${maxEnergy})`}
+          {`Insufficient Energy (Need ${formatEnergyNeeded(summary.energyShortfall)} EN · Max ${formatWholeNumber(maxEnergy)})`}
         </DockHint>
       ) : null}
       {needsScan && currentEnergy < scanCost ? (
-        <DockHint>{`Not enough energy to scan (need ${scanCost} EN)`}</DockHint>
+        <DockHint>{`Not enough energy to scan (need ${formatWholeNumber(scanCost)} EN)`}</DockHint>
       ) : null}
       {needsScan ? <ScanSystemButton currentEnergy={currentEnergy} onScan={onScanSystem} /> : null}
       {showCourseRow ? (

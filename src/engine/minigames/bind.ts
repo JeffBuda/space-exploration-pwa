@@ -196,9 +196,9 @@ export function bindMinigame<C, S extends SimState, I>(def: MinigameDef<C, S, I>
       const { steps } = replayTo(sim, config, { steps: sim.maxSteps, events }, sim.maxSteps);
       return { steps, events };
     },
-    check: (key, setup, options = { expectWin: true }) => {
+    check: (key, setup, options?: CheckOptions) => {
       const config = def.configFor(key, resolveParams(def.params, setup?.params), setup?.course);
-      return checkSim(sim, config, def.solve(config), options);
+      return checkSim(sim, config, def.solve(config), options ?? { expectWin: true });
     },
     assistRoll: (key, setup) => {
       const roll = randomIntInclusive(createScopedRng(`${key}::assist`, ASSIST_SALT), 1, 100);

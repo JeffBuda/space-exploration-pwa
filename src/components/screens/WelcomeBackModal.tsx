@@ -77,7 +77,6 @@ export function WelcomeBackModal({
       variant="centered"
       explicitDismiss
       title="Welcome Back!"
-      description={`Away for ${offlineDurationDHMS}`}
       primaryActionLabel="Resume"
       onPrimaryAction={onClose}
       secondaryActionLabel={cta ? cta.label : ''}
@@ -86,6 +85,9 @@ export function WelcomeBackModal({
         if (!next) onClose();
       }}
     >
+      <p className="text-center text-2xl font-bold text-foreground tabular-nums">
+        {`Away for ${offlineDurationDHMS}`}
+      </p>
       {sections.length === 0 ? (
         <p className="text-body text-secondary-foreground">Nothing changed while you were away.</p>
       ) : (

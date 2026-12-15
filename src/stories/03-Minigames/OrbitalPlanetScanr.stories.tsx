@@ -15,7 +15,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'Orbital Planet Scanr: tap Scan to sharpen a pixelated planet to full resolution inside 10 seconds. Space and Enter also scan. Play starts the run and Flip a Quark on the Instructions screen is the d100 alternative. These stories run it on the real clock or autoplay the oracle.',
+          'Orbital Planet Scanr: tap Scan to sharpen a pixelated planet to full resolution inside 10 seconds. Space and Enter also scan. Scan starts the run and Flip a Quark on the Instructions screen is the d100 alternative. These stories run it on the real clock or autoplay the oracle.',
       },
     },
   },

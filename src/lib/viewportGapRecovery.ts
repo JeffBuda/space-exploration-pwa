@@ -1,7 +1,7 @@
 /**
  * Whether iOS left the visual viewport stuck short in an installed app.
  *
- * Device traces (docs/ios-keyboard-bottom-gap-synopsis.md §9) show it: after a keyboard cycle
+ * Device traces (Appendix A of docs/implementation-punchlist.md) show it: after a keyboard cycle
  * `100dvh`, `innerHeight`, `visualViewport.height` and a fixed `bottom: 0` box all read 793 on an
  * iPhone 15 while `100lvh` and `screen.height` keep the true 852, until a finger pan refreshes
  * WebKit. `100lvh` is therefore the reference: it needs no learned baseline, so it also catches a

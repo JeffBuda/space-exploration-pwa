@@ -8,6 +8,8 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 export interface EndGameSummary {
   readonly seed: string;
   readonly discoveredCount: number;
+  /** Atomic numbers discovered, for the screenshot periodic table. */
+  readonly discoveredElementIds: readonly number[];
   readonly systemsVisited: number;
   readonly bodiesLanded: number;
   readonly contractsCompleted: number;
@@ -19,6 +21,7 @@ export function buildEndGameSummary(state: GameState): EndGameSummary {
   return {
     seed: state.originalSeed,
     discoveredCount: state.discoveredElementIds.length,
+    discoveredElementIds: [...state.discoveredElementIds],
     systemsVisited: state.visitedSystemIds.length,
     bodiesLanded: state.landedBodyIds.length,
     contractsCompleted: state.contractsCompletedCount,

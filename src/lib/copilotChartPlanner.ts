@@ -5,6 +5,7 @@
  */
 import { computeRouteSummary } from '@/engine/routeEngine';
 import type { GameState } from '@/engine/gameStateMachine.types';
+import { formatDisplayNumber, formatWholeNumber } from './formatNumber';
 import { formatDuration } from '@/lib/game';
 import { buildKnownMapView } from '@/lib/knownMap';
 import { plural, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
@@ -29,7 +30,7 @@ function nearbySystems(state: GameState): readonly NearbySystem[] {
       const leg = computeRouteSummary(nodes, edges, here, [id], state.currentEnergy).legs.at(0);
       const name = systemNameOf(state, id);
       const cost = leg
-        ? `${leg.distanceLY} LY · ${leg.energyCost} EN · ${formatDuration(leg.durationSeconds)}`
+        ? `${formatDisplayNumber(leg.distanceLY, { maximumFractionDigits: 1, minimumFractionDigits: 0 })} LY · ${formatWholeNumber(leg.energyCost)} EN · ${formatDuration(leg.durationSeconds)}`
         : 'no charted path';
       return { name, distanceLY: leg?.distanceLY ?? Infinity, line: `${name} · ${cost}` };
     })

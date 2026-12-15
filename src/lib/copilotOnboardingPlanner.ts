@@ -6,6 +6,7 @@
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { CONFIRMATION_POLICY_TEXT } from './copilotConfirmationText';
+import { formatWholeNumber } from './formatNumber';
 import { planWhere } from './copilotInfoPlanner';
 import { SPACEPORT_PHASES, phaseLabel, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
 import { contractsHowToText } from './copilotContractPlanner';
@@ -54,7 +55,7 @@ function currentBodyName(state: GameState): string {
 function hubNextStep(state: GameState): string {
   if (state.activeRoute.length > 0) {
     const first = routeSummaryOf(state).legs.at(0);
-    return `Your route is plotted: say "warp" to fly the first hop (${first?.energyCost ?? 0} EN).`;
+    return `Your route is plotted: say "warp" to fly the first hop (${formatWholeNumber(first?.energyCost ?? 0)} EN).`;
   }
   const others = state.revealedNodeIds
     .filter((id) => id !== state.currentLocationId)
@@ -126,7 +127,7 @@ function tradeText(state: GameState): string {
 
 function routeText(state: GameState): string {
   if (HUB_SCREENS.has(state.gamePhase)) {
-    return `Say "select <system>" to plot a route. "undo" removes the last stop and "save route" stores it. You have ${Math.floor(state.currentEnergy)} EN.`;
+    return `Say "select <system>" to plot a route. "undo" removes the last stop and "save route" stores it. You have ${formatWholeNumber(state.currentEnergy)} EN.`;
   }
   return `Route planning is locked on the ${phaseLabel(state)} screen.`;
 }
@@ -138,7 +139,7 @@ function warpText(state: GameState): string {
   if (state.activeRoute.length === 0) {
     return 'No route yet. Say "select <system>" first, then "warp" to fly the first hop.';
   }
-  return `Say "warp" to fly the first hop of your route (${routeSummaryOf(state).legs[0]?.energyCost ?? 0} EN).`;
+  return `Say "warp" to fly the first hop of your route (${formatWholeNumber(routeSummaryOf(state).legs[0]?.energyCost ?? 0)} EN).`;
 }
 
 const TOPIC_TEXT: Record<Exclude<HowToTopic, 'next'>, (state: GameState) => string> = {

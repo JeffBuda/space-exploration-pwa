@@ -11,6 +11,7 @@ import {
 } from '@/lib/contractView';
 import { formatClock } from '@/lib/game';
 import { ELEMENTS } from '@/lib/elements';
+import { formatWholeNumber } from '@/lib/formatNumber';
 
 function finishedRows(resolution: OfflineResolution, nameOf: SystemNameResolver): AwayRow[] {
   const { arrivedAt, mined, codexVictory } = resolution.summary;
@@ -20,7 +21,7 @@ function finishedRows(resolution: OfflineResolution, nameOf: SystemNameResolver)
       ? [
           {
             id: 'mined',
-            text: `Mined ${mined.units.toLocaleString()} × ${mined.name}`,
+            text: `Mined ${formatWholeNumber(mined.units)} × ${mined.name}`,
             badge: mined.newlyDiscovered ? '★ New' : undefined,
           },
         ]
@@ -34,7 +35,7 @@ function waitingRows(resolution: OfflineResolution, nameOf: SystemNameResolver):
   const ready = readyDeliveries(buildDeliveryItems(state)).map(({ contract }): AwayRow => ({
     id: contract.id,
     text: `Deliver ${contractOrderLabel(contract)}`,
-    detail: `Ready here · +${contract.bidCredits.toLocaleString()} CR`,
+    detail: `Ready here · +${formatWholeNumber(contract.bidCredits)} CR`,
   }));
   const hop = state.activeHop;
   const warping: AwayRow[] =
@@ -55,15 +56,15 @@ function lostRows(resolution: OfflineResolution, nameOf: SystemNameResolver): Aw
   const expired = (summary.expiredContracts ?? []).map((notice) => ({
     id: `${notice.id}@${notice.expiredAtTick}`,
     text: `Contract expired: ${notice.title}`,
-    detail: `${formatRoute(notice, nameOf)} · Deposit forfeited -${notice.depositCredits} CR · Payout missed ${notice.bidCredits} CR`,
+    detail: `${formatRoute(notice, nameOf)} · Deposit forfeited -${formatWholeNumber(notice.depositCredits)} CR · Payout missed ${formatWholeNumber(notice.bidCredits)} CR`,
   }));
   const maintenance =
     summary.maintenanceBilledCredits && summary.maintenanceBilledCredits > 0
       ? [
           {
             id: 'maintenance',
-            text: `Maintenance billed: -${summary.maintenanceBilledCredits} CR`,
-            detail: `${summary.hoursBilled ?? 0} hourly bill(s) while away`,
+            text: `Maintenance billed: -${formatWholeNumber(summary.maintenanceBilledCredits)} CR`,
+            detail: `${formatWholeNumber(summary.hoursBilled ?? 0)} hourly bill(s) while away`,
           },
         ]
       : [];
@@ -92,35 +93,35 @@ function summaryRows(resolution: OfflineResolution): AwayRow[] {
   const discovered = state.discoveredElementIds.length;
   const total = ELEMENTS.length;
   const expenseDetail = [
-    `Maintenance -${maintenance.toLocaleString()} CR`,
+    `Maintenance -${formatWholeNumber(maintenance)} CR`,
     ...(depositsForfeited > 0
-      ? [`Deposits forfeited -${depositsForfeited.toLocaleString()} CR`]
+      ? [`Deposits forfeited -${formatWholeNumber(depositsForfeited)} CR`]
       : []),
-    `Balance ${state.credits.toLocaleString()} CR`,
+    `Balance ${formatWholeNumber(state.credits)} CR`,
   ].join(' · ');
   return [
     {
       id: 'summary-energy',
-      text: `Energy +${summary.energyRecharged.toLocaleString()} EN`,
-      detail: `Now ${Math.floor(state.currentEnergy).toLocaleString()} / ${state.maxEnergy.toLocaleString()} EN`,
+      text: `Energy +${formatWholeNumber(summary.energyRecharged)} EN`,
+      detail: `Now ${formatWholeNumber(state.currentEnergy)} / ${formatWholeNumber(state.maxEnergy)} EN`,
     },
     {
       id: 'summary-credits',
-      text: totalExpense > 0 ? `Expenses -${totalExpense.toLocaleString()} CR` : 'Expenses 0 CR',
+      text: totalExpense > 0 ? `Expenses -${formatWholeNumber(totalExpense)} CR` : 'Expenses 0 CR',
       detail: expenseDetail,
     },
     {
       id: 'summary-codex',
-      text: `Codex ${discovered.toLocaleString()} / ${total.toLocaleString()} discovered`,
-      detail: `${(total - discovered).toLocaleString()} elements remaining to find`,
+      text: `Codex ${formatWholeNumber(discovered)} / ${formatWholeNumber(total)} discovered`,
+      detail: `${formatWholeNumber(total - discovered)} elements remaining to find`,
     },
     {
       id: 'summary-contracts',
       text:
         expired.length > 0
-          ? `${expired.length} ${expired.length === 1 ? 'contract' : 'contracts'} expired`
+          ? `${formatWholeNumber(expired.length)} ${expired.length === 1 ? 'contract' : 'contracts'} expired`
           : 'No contracts expired',
-      detail: `${state.activeContracts.length} active ${state.activeContracts.length === 1 ? 'contract' : 'contracts'} held`,
+      detail: `${formatWholeNumber(state.activeContracts.length)} active ${state.activeContracts.length === 1 ? 'contract' : 'contracts'} held`,
     },
   ];
 }

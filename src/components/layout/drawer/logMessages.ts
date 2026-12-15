@@ -4,6 +4,7 @@
  * TIME_SKIP_CLICK) are read from the state diff and the entry's context snapshot.
  */
 import { lookup } from '@/lib/records';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import { formatProbeLaunch, formatProbePurchase } from '@/lib/probeView';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import { describeFromDiff } from './logDiffMessages';
@@ -48,7 +49,7 @@ function describeTrade(entry: RawLogEntry, p: Payload, names: LogNames): Describ
   const where = entry.context ? ` at ${place(entry, names)}` : '';
   return made(
     'trade',
-    `${verb} ${num(p.quantity)} ${elementLabel(str(p.symbol))} for ${total} CR${where}`
+    `${verb} ${formatWholeNumber(num(p.quantity))} ${elementLabel(str(p.symbol))} for ${formatWholeNumber(total)} CR${where}`
   );
 }
 
@@ -59,8 +60,11 @@ function describeWarp(entry: RawLogEntry, p: Payload, names: LogNames): Describe
     ? `${names.system(hop.fromNodeId)} → ${names.system(str(hop.toNodeId))}`
     : 'route under way';
   const expense = Math.abs(numberChange(entry, 'credits'));
-  const charge = expense > 0 ? `, -${expense} CR transit expense` : '';
-  return made('travel', `Engaged warp: ${route} (${num(p.firstLegEnergyCost)} EN${charge})`);
+  const charge = expense > 0 ? `, -${formatWholeNumber(expense)} CR transit expense` : '';
+  return made(
+    'travel',
+    `Engaged warp: ${route} (${formatWholeNumber(num(p.firstLegEnergyCost))} EN${charge})`
+  );
 }
 
 function describeAcceptContract(_entry: RawLogEntry, p: Payload, names: LogNames): DescribedEntry {
@@ -68,7 +72,7 @@ function describeAcceptContract(_entry: RawLogEntry, p: Payload, names: LogNames
   const route = `${names.system(str(contract.originSystemId))} → ${names.system(str(contract.destinationSystemId))}`;
   return made(
     'contracts',
-    `Accepted ${contractSubject(contract)}, ${route} (${num(contract.bidCredits)} CR)`
+    `Accepted ${contractSubject(contract)}, ${route} (${formatWholeNumber(num(contract.bidCredits))} CR)`
   );
 }
 
@@ -79,7 +83,7 @@ function describeCompleteContract(entry: RawLogEntry, p: Payload, names: LogName
   );
   if (!contract) return made('contracts', 'Delivered a contract');
   const reward = numberChange(entry, 'credits');
-  const paid = reward > 0 ? ` (+${reward} CR)` : '';
+  const paid = reward > 0 ? ` (+${formatWholeNumber(reward)} CR)` : '';
   return made(
     'contracts',
     `Delivered ${contractSubject(contract)} to ${names.system(str(contract.destinationSystemId))}${paid}`
@@ -90,7 +94,7 @@ function describePirateLoss(entry: RawLogEntry): DescribedEntry {
   const stolen = describeUnits(cargoDeltas(entry.stateDiff), -1);
   if (stolen) return made('pirates', `Pirates stole ${stolen}`);
   const energy = Math.abs(numberChange(entry, 'currentEnergy'));
-  return made('pirates', `Pirates damaged the thrusters (−${energy} EN)`);
+  return made('pirates', `Pirates damaged the thrusters (−${formatWholeNumber(energy)} EN)`);
 }
 
 function describeGameResultEntry(entry: RawLogEntry, _p: unknown, names: LogNames): DescribedEntry {
@@ -128,7 +132,10 @@ const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
   SELECT_MINING_ELEMENT: (_e, p) =>
     made('mining', `Switched mining to ${elementLabel(str(p.elementSymbol))}`),
   ADVANCE_MINING: (_e, p) =>
-    made('mining', `Mined ${num(p.units)} ${elementLabel(str(p.elementSymbol))}`),
+    made(
+      'mining',
+      `Mined ${formatWholeNumber(num(p.units))} ${elementLabel(str(p.elementSymbol))}`
+    ),
   SCAN_CURRENT_SYSTEM: (e, _p, n) => made('exploration', `Scanned System ${place(e, n)}`),
   CHART_FRONTIER_EDGE: (_e, p, n) =>
     made('exploration', `Charted the lane to ${n.system(str(p.frontierNodeId))}`),

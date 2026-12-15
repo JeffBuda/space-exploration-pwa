@@ -11,6 +11,7 @@ import { traitsOf } from '@/engine/phaseTraits';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { computeRouteSummary, findShortestPath, routeAnchorId } from '@/engine/routeEngine';
 import { SAVED_COURSE_SLOT_ID } from '@/engine/constants';
+import { formatDisplayNumber, formatWholeNumber } from './formatNumber';
 import { formatDuration } from '@/lib/game';
 import { lookup } from '@/lib/records';
 import { buildKnownMapView } from '@/lib/knownMap';
@@ -46,7 +47,7 @@ function lockReason(state: GameState): string | null {
 }
 
 function routeTotals(summary: RouteSummary): string {
-  return `${plural(summary.legs.length, 'hop')}, ${summary.totalEnergyCost} EN`;
+  return `${plural(summary.legs.length, 'hop')}, ${formatWholeNumber(summary.totalEnergyCost)} EN`;
 }
 
 /** Leg-by-leg reply for the route as it stands in `state`. */
@@ -57,12 +58,12 @@ function describeRoute(state: GameState, headline: string): CopilotReply {
   }
   const legs = summary.legs.map(
     (leg, i) =>
-      `${i + 1}. ${systemNameOf(state, leg.fromNodeId)} → ${leg.toNodeName} · ${leg.distanceLY} LY · ${leg.energyCost} EN · ${formatDuration(leg.durationSeconds)}`
+      `${formatWholeNumber(i + 1)}. ${systemNameOf(state, leg.fromNodeId)} → ${leg.toNodeName} · ${formatDisplayNumber(leg.distanceLY, { maximumFractionDigits: 1, minimumFractionDigits: 0 })} LY · ${formatWholeNumber(leg.energyCost)} EN · ${formatDuration(leg.durationSeconds)}`
   );
   const afford = summary.canAfford
-    ? `You have ${formatHudEnergy(state.currentEnergy)} EN — enough.`
-    : `You have ${formatHudEnergy(state.currentEnergy)} EN — short by ${formatEnergyNeeded(summary.energyShortfall)} EN.`;
-  const total = `Total: ${plural(summary.legs.length, 'hop')} · ${summary.totalDistanceLY.toFixed(1)} LY · ${summary.totalEnergyCost} EN · ${formatDuration(summary.totalDurationSeconds)}`;
+    ? `You have ${formatWholeNumber(formatHudEnergy(state.currentEnergy))} EN — enough.`
+    : `You have ${formatWholeNumber(formatHudEnergy(state.currentEnergy))} EN — short by ${formatEnergyNeeded(summary.energyShortfall)} EN.`;
+  const total = `Total: ${plural(summary.legs.length, 'hop')} · ${formatDisplayNumber(summary.totalDistanceLY, { maximumFractionDigits: 1 })} LY · ${formatWholeNumber(summary.totalEnergyCost)} EN · ${formatDuration(summary.totalDurationSeconds)}`;
   return { text: [headline, ...legs, total, afford].join('\n'), viewOnMap: true };
 }
 
@@ -164,7 +165,7 @@ function planInfo(state: GameState, systemId: string): CopilotPlan {
     systemId === state.currentLocationId
       ? 'Current system'
       : away
-        ? `${routeTotals(away)} · ${away.totalDistanceLY.toFixed(1)} LY`
+        ? `${routeTotals(away)} · ${formatDisplayNumber(away.totalDistanceLY, { maximumFractionDigits: 1 })} LY`
         : 'No charted path yet';
   const rows = [...systemOverviewRows(state, systemId), { label: 'From here', value: distance }];
   return readOnlyPlan(`Show telemetry for ${name}`, {

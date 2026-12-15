@@ -266,10 +266,14 @@ export function extractCopilotEntities(text: string, state: GameState): EntityEx
   const targetTokenIndices = new Set<number>();
   const compositeTokenIndices = new Set<number>();
 
-  for (let i = 0; i < tokens.length; i++) {
+  let i = 0;
+  while (i < tokens.length) {
     const token = tokens[i];
     const lower = token.text.toLowerCase();
-    if (numericValue(lower) !== undefined || SKIP_WORDS.has(lower)) continue;
+    if (numericValue(lower) !== undefined || SKIP_WORDS.has(lower)) {
+      i++;
+      continue;
+    }
 
     const claimedEnd = claimCompositeMention(tokens, i, text, scope, state, {
       entities,
@@ -279,7 +283,7 @@ export function extractCopilotEntities(text: string, state: GameState): EntityEx
       compositeTokenIndices,
     });
     if (claimedEnd !== null) {
-      i = claimedEnd;
+      i = claimedEnd + 1;
       continue;
     }
 
@@ -287,6 +291,7 @@ export function extractCopilotEntities(text: string, state: GameState): EntityEx
     if (alias !== undefined) {
       entities.push(alias);
       entityTokenIndices.add(i);
+      i++;
       continue;
     }
 
@@ -314,6 +319,7 @@ export function extractCopilotEntities(text: string, state: GameState): EntityEx
         });
       }
     }
+    i++;
   }
 
   // A number is a quantity only when it sits near another entity (an element, direction,

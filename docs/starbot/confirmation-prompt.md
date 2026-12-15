@@ -7,15 +7,15 @@ StarBot asks "Proceed?" only before a bigger order. Everything else runs at once
 - Every read: status, where, cargo, energy, codex, goals, help, probes, "tell me about X", "what's here" and the rest. A read that saves a file (`download transcript`) also runs at once.
 - `mine <element>`.
 - Route planning: `select <system>`, `deselect` and `undo` (they undo each other).
-- Flight steps that cost nothing and can be repeated: `scan`, `orbit <body>`, `wait`, `roll`.
+- Flight steps that cost nothing and can be repeated: `scan`, `scan frontier`, `orbit <body>`, `wait`, `roll`.
 - Docking: `port`, `market`, `undock`.
-- `complete contract`.
+- `complete contract`, acknowledging a minigame result, and `clear chat`.
 
 The list lives in `DIRECT_CHANGE_KINDS` in `src/lib/copilotActionPolicy.ts`. Every one of these still passes the planner first, so a blocked order is refused with its reason, never forced.
 
 ## Still asks "Proceed?"
 
-`warp`, `abort`, `land`, `takeoff`, `back` (leave orbit), `start`, `continue`, `buy`, `sell`, `buy probes`, `launch probe`, `accept contract`, `clear route`, `save route`, and a compound line that holds one of these ("scan, then warp").
+`warp`, `abort`, `land`, `takeoff`, `back` (leave orbit), `leave`, `start`, `continue`, `buy`, `sell`, `buy probes`, `launch probe`, `play cargo snag`, `accept contract`, `clear route`, `save route`, `load route`, `new run`, and a compound line that holds one of these ("scan, then warp").
 
 ## The switch: "disable confirmation" / "enable confirmation"
 

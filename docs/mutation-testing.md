@@ -1,7 +1,7 @@
 # Mutation testing
 
-Stryker mutates `src/engine/**` (game logic only; tests, `*.types.ts` and `*.contracts.ts` are
-excluded) and re-runs the Vitest suite against every mutant. The score is
+Stryker mutates `src/engine/**` and `src/minigames/**` (game logic only; tests, `*.types.ts` and
+`*.contracts.ts` are excluded) and re-runs the Vitest suite against every mutant. The score is
 `(killed + timeout) / (killed + timeout + survived + no-coverage)`. It is **advisory**: thresholds
 in `stryker.config.mjs` are `high 80 / low 65 / break null`, so a score never fails anything.
 `stryker.config.mjs` is the single source of truth for what gets mutated; CI scripts read its
@@ -60,26 +60,15 @@ runtime-error mutants, which are excluded from the score. Survived and no-covera
 work list: each shard summary lists them as `file:line  Mutator  ->  replacement`, and the HTML
 artifact shows them in context. A shard marked "no report" crashed or hit its timeout.
 
-### Measured runtimes
+### Measured runtimes (historical)
 
-Laptop (8 cores, Windows, Stryker `--concurrency 3`, cold cache, CI reporters). Hosted runners have
-4 vCPUs, so budget about 1.5x. Only these were measured; the rest are extrapolations.
-
-| Shard                       | Mutants | Wall time                                        | Score                 |
-| --------------------------- | ------: | ------------------------------------------------ | --------------------- |
-| `mining` (alone)            |      40 | ~1 m 36 s                                        | 82.50%                |
-| `mining` + `pirates`        |     114 | 2 m 54 s cold, 56 s incremental (all reused)     | 71.05% (82.50, 64.86) |
-| `routeEngine`               |     210 | 18 m 23 s (dry run 3 m 21 s)                     | 87.62%                |
-| `universeGenerator` (whole) |    809* | dry run 5 m 52 s, then ~3 mutants/min: ~2 h 40 m | not finished          |
-
-\* 528 mutants are actually tested (the rest are static and ignored). The whole-file run was
-interrupted at 171/528 after 51 minutes, which is why files over 600 lines are now split in two.
-
-Mutant counts per file: `universeGenerator` 809, `gameStateMachine.transitions` 478,
-`probeEngine` 278, `routeEngine` 210, `contractEngine` 208, `systemOrbitLayout` 190,
-`stateLogger` 182, `gameStateMachine.orbits` 180, `starMapDiscovery` 172, `pirates` 74,
-`gameStateMachine` 55, `codexNaming` 54, `milestoneTracker` 41, `mining` 40, `constants` 2,
-`mapTypes` 0 (types only).
+Early local measurements (8-core laptop, Windows, Stryker `--concurrency 3`, cold cache) put a
+small shard (`mining`, 40 mutants) at ~1.5 minutes cold and lightly-covered large files at
+roughly 3–10 mutants per minute after a 45 s–6 min dry run; hosted runners have 4 vCPUs, so
+budget about 1.5×. The per-file mutant-count table that used to live here predated the
+`src/minigames/**` scope addition and several engine splits, so it was removed rather than
+kept stale — read current counts and scores from the weekly job's `mutation-full-report`
+artifact or a scoped local run instead of this page.
 
 Every shard pays a dry run first (45 s to 6 min; all 2.2k tests are instrumented), then roughly
 3 to 10 mutants per minute depending on how many tests cover the file. Wall time scales with the

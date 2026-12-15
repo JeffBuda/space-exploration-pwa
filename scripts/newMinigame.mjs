@@ -282,6 +282,7 @@ const VIEW: MinigameView<__P__Config, __P__SimState, __P__Input, __P__Controls> 
   sim: __ID___SIM,
   instructions: {
     title: '__TITLE__',
+    startLabel: 'Start Tapping',
     body: ['Tap the beacon the required number of times inside the window.'],
     controls: 'Tap the beacon button.',
   },

@@ -3,6 +3,7 @@
  * Strictly models the finalized game specification.
  */
 import { ELEMENTS, type PeriodicElement, type ElementRarity } from './elements';
+import { formatWholeNumber } from './formatNumber';
 
 export type { ElementRarity, PeriodicElement };
 
@@ -23,11 +24,9 @@ export const RARITY_BG: Record<ElementRarity, string> = {
   legendary: 'bg-rarity-legendary/30 border-rarity-legendary/50',
 };
 
+/** Whole credits, grouped per locale; a fractional balance floors (never rounds up to spendable). */
 export function formatCredits(credits: number): string {
-  return Math.floor(credits).toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
+  return formatWholeNumber(credits);
 }
 
 export function formatDuration(seconds: number): string {

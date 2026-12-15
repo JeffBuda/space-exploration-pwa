@@ -118,13 +118,13 @@ test.describe('Layout audit self-test (negative controls)', () => {
 });
 
 test.describe('Every phase x every drawer tab: nothing clipped, covered or off-screen', () => {
-  for (const { name, state, chrome } of PHASE_SCENARIOS) {
+  for (const { name, state, chrome, hideDrawer } of PHASE_SCENARIOS) {
     test(name, async ({ page }) => {
       await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
       await expectCleanLayout(page, `${name} / drawer collapsed`);
-      // Chromeless play has no drawer to open.
-      if (chrome === 'none') return;
+      // Chromeless play and the end-game screen have no drawer to open.
+      if (chrome === 'none' || hideDrawer) return;
       for (const tab of tabsShownIn(name)) {
         await pressDrawerTab(page, tab);
         await expectCleanLayout(page, `${name} / ${tab} tab open`);
@@ -178,7 +178,9 @@ test.describe('Collapsed drawer tab hitboxes (390x844 portrait)', () => {
 });
 
 test.describe('Drawer is an overlay: it never reflows screen content', () => {
-  const docked = PHASE_SCENARIOS.filter((p) => p.dock && p.name !== 'INSTALL_GATE');
+  const docked = PHASE_SCENARIOS.filter(
+    (p) => p.dock && p.name !== 'INSTALL_GATE' && !p.hideDrawer
+  );
   for (const { name, state } of docked) {
     test(`${name} — dock and content stay put while the drawer opens over them`, async ({
       page,

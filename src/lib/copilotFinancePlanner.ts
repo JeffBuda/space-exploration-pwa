@@ -7,6 +7,7 @@ import { HOURLY_MAINTENANCE_COST_CR } from '@/engine/constants';
 import { runwayHours, secondsUntilNextBill } from '@/engine/financials';
 import type { FinancialLedgerEntry, GameState } from '@/engine/gameStateMachine.types';
 import { formatCredits } from '@/lib/game';
+import { formatWholeNumber } from './formatNumber';
 import { readOnlyPlan } from './copilotPlanSupport';
 import type { CopilotPlan, FinanceCommand } from './copilotTypes';
 
@@ -26,7 +27,7 @@ function recentEntries(state: GameState, predicate: (entry: FinancialLedgerEntry
 
 function billLine(state: GameState): string {
   const pending = state.pendingMaintenanceCredits;
-  const pendingText = Number.isInteger(pending) ? `${pending} CR` : `${pending.toFixed(2)} CR`;
+  const pendingText = `${formatWholeNumber(pending)} CR`;
   return `Maintenance ${HOURLY_MAINTENANCE_COST_CR} CR/hr. Pending unbilled: ${pendingText}. Next bill in ${secondsUntilNextBill(state)}s.`;
 }
 

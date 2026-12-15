@@ -14,12 +14,9 @@
  *   (`COPILOT_ADVISOR`), as PR 10 intended. Contracts are out of scope: StarBot has no
  *   contract commands and this player never asks for one.
  *
- * Status: EXPECTED FAIL. Judging by outcome instead of phase exposed that all ten seeds
- * actually end in `BANKRUPTCY`: the advisor pursues discovery only and never sells cargo, so
- * hourly maintenance outruns the run's starting headroom before the codex completes. The two
- * victory games below are `test.fails` until the advisor gains a finance-aware earning path;
- * remove the markers when they pass. The gap inventory that got chat this far is kept in
- * `docs/starbot/chat-only-win-gaps-handoff.md`.
+ * Status: PASSING (P-02). The advisor now has a finance leg: when credits are the binding
+ * constraint it travels to the nearest known port and sells the hold (contract reservations
+ * kept back), then resumes discovery — so all ten seeds end in `CODEX_VICTORY`.
  */
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
@@ -279,8 +276,7 @@ describe('chat-only strategy agent (text in, utterance out)', () => {
     expect(formatChatLoss(outcome)).toContain('outcome=BANKRUPTCY');
   });
 
-  // Expected fail: seed 53 currently ends BANKRUPT, not CODEX_VICTORY (see header).
-  it.fails('runs deterministically to victory, transcript retained', { timeout: 300_000 }, () => {
+  it('runs deterministically to victory, transcript retained', { timeout: 300_000 }, () => {
     const first = runChatOnlyGame('53');
     const second = runChatOnlyGame('53');
     expect(second.transcript).toBe(first.transcript);
@@ -296,10 +292,8 @@ describe('chat-only strategy agent (text in, utterance out)', () => {
 // The release gate: ten fresh seeds, every action a confirmed chat step, ending in
 // a CODEX_VICTORY outcome. The wall-clock allowance is generous because ten full games of
 // chat turns are slow; the 20,000-turn budget above is the real constraint.
-// Expected fail: all ten seeds currently end BANKRUPT (see header) — the gate goes green
-// only when the advisor learns to earn credits, not just chase elements.
 describe('PR 13 — a complete game won through chat alone', { timeout: 900_000 }, () => {
-  it.fails('wins all ten seeds using only StarBot chat', () => {
+  it('wins all ten seeds using only StarBot chat', () => {
     const outcomes = SEEDS.map((seed) => runChatOnlyGame(seed));
     for (const outcome of outcomes) {
       if (outcome.won) {

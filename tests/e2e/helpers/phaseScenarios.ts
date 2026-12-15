@@ -180,6 +180,8 @@ export interface PhaseScenario {
   readonly dock: boolean;
   /** Chromeless fullscreen play (minigame Playing): no HUD, drawer, dock or deck. */
   readonly chrome?: 'none';
+  /** No bottom drawer/deck by design (end game): HUD and dock stay, tab controls do not. */
+  readonly hideDrawer?: boolean;
 }
 
 export const hopN1toN2 = { fromNodeId: N1, toNodeId: N2, remainingSeconds: 300, energyCost: 72 };
@@ -249,5 +251,6 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
       discoveredElementIds: Array.from({ length: 118 }, (_, i) => i + 1),
     }),
     dock: true,
+    hideDrawer: true,
   },
 ];

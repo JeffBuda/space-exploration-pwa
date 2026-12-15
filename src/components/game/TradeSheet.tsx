@@ -3,6 +3,7 @@ import { ModalSheet } from '@/components/elements/ModalSheet';
 import { PillGroup } from '@/components/elements/InputControls';
 import { Stepper } from '@/components/elements/Stepper';
 import { formatCredits } from '@/lib/game';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import { quoteTrade, type MarketRow, type TradeMode, type TradeQuote } from '@/lib/marketRows';
 
 const MODE_OPTIONS = [
@@ -18,14 +19,14 @@ export interface TradeSheetProps {
 }
 
 function describeRow(row: MarketRow): string {
-  const bid = row.bid === null ? 'not bought here' : `Bid ${row.bid} CR`;
-  return `Ask ${row.ask} CR · ${bid} · Held ${row.owned}`;
+  const bid = row.bid === null ? 'not bought here' : `Bid ${formatCredits(row.bid)} CR`;
+  return `Ask ${formatCredits(row.ask)} CR · ${bid} · Held ${formatWholeNumber(row.owned)}`;
 }
 
 function ctaLabel(row: MarketRow, mode: TradeMode, quote: TradeQuote): string {
   const verb = mode === 'buy' ? 'Buy' : 'Sell';
   if (quote.blockedReason) return `${verb} ${row.name}`;
-  return `${verb} ${quote.quantity} ${row.name} · ${formatCredits(quote.total)} CR`;
+  return `${verb} ${formatWholeNumber(quote.quantity)} ${row.name} · ${formatCredits(quote.total)} CR`;
 }
 
 function TradeSummary({
@@ -46,7 +47,7 @@ function TradeSummary({
         You&apos;ll have {formatCredits(quote.creditsAfter)} CR{mode === 'buy' ? ' left' : ''}
       </p>
       <p className="text-muted-foreground">
-        Hold: {row.owned} → {quote.holdAfter}
+        Hold: {formatWholeNumber(row.owned)} → {formatWholeNumber(quote.holdAfter)}
       </p>
       {quote.blockedReason ? <p className="text-warning">{quote.blockedReason}</p> : null}
     </div>

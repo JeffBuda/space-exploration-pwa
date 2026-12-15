@@ -51,7 +51,10 @@ describe('WelcomeBackModal', () => {
   it('shows the duration and the four sections with their rows', () => {
     render(<WelcomeBackModal {...base} />);
     expect(screen.getByText('Welcome Back!')).toBeInTheDocument();
-    expect(screen.getByText('Away for 1h 5m')).toBeInTheDocument();
+    const away = screen.getByText('Away for 1h 5m');
+    expect(away).toBeInTheDocument();
+    // The time away is the headline: big tabular numbers, not the small description line.
+    expect(away).toHaveClass('text-2xl', 'font-bold', 'tabular-nums');
     for (const title of ['While you were away', 'Finished', 'Gained', 'Waiting', 'Lost']) {
       expect(screen.getByRole('region', { name: title })).toBeInTheDocument();
     }

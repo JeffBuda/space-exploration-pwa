@@ -32,12 +32,20 @@ for (const scenario of PHASE_SCENARIOS) {
     // Chromeless play has no desktop deck by design.
     test.skip(scenario.chrome === 'none', 'chromeless minigame play');
     await seedGameRun(page, { state: scenario.state, lastTimestampMs: Date.now() });
-    await expect(page.getByTestId('docked-console')).toBeVisible();
-    await settleLayout(page);
+    if (scenario.hideDrawer) {
+      // End game has no desktop deck by design: no console tabs, dock visible instead.
+      await expect(page.getByTestId('docked-console')).toHaveCount(0);
+      await expect(page.getByTestId('bottom-drawer')).toHaveCount(0);
+      await expect(page.getByTestId('screen-action-dock')).toBeVisible();
+    } else {
+      await expect(page.getByTestId('docked-console')).toBeVisible();
+      await settleLayout(page);
 
-    const consoleBox = await page.getByTestId('docked-console').boundingBox();
-    expect(consoleBox).not.toBeNull();
-    expect((consoleBox?.y ?? 0) + (consoleBox?.height ?? 0)).toBeLessThanOrEqual(VIEWPORT.height);
+      const consoleBox = await page.getByTestId('docked-console').boundingBox();
+      expect(consoleBox).not.toBeNull();
+      expect((consoleBox?.y ?? 0) + (consoleBox?.height ?? 0)).toBeLessThanOrEqual(VIEWPORT.height);
+    }
+    await settleLayout(page);
 
     await expect(page.getByRole('main')).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);

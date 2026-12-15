@@ -4,8 +4,8 @@
  *
  *   GitHub Pages URL → accept the intro → Game tab → Developer → the Minigames section
  *   is there promptly → Practice a game → Flip a Quark from its Instructions
- *   stage → Results → OK returns to the main game → Game tab → Developer again →
- *   Practice a different game → finish → OK returns again.
+ *   stage → Results → Continue returns to the main game → Game tab → Developer again →
+ *   Practice a different game → finish → Continue returns again.
  *
  * The games are migrated ones (Mining Probe Lander, Core Ignition): their
  * Instructions stage carries the Flip-a-Quark CTA that finishes a run
@@ -37,9 +37,9 @@ async function practiceViaFlipAndReturn(page: Page, gameTitle: string) {
   await expect(flip).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await flip.click();
-  // The held result shows on the Results stage; OK acknowledges it.
+  // The held result shows on the Results stage; Continue acknowledges it.
   await expect(page.getByTestId('minigame-results')).toBeVisible();
-  await page.getByRole('button', { name: 'OK', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   // Back on the main game (the spaceport welcome screen the run started from),
   // with the drawer closed and the held result settled.
   await expect(page.getByRole('heading', { name: /Spaceport$/ })).toBeVisible();
@@ -47,7 +47,7 @@ async function practiceViaFlipAndReturn(page: Page, gameTitle: string) {
   await expect(page.getByRole('tab', { name: 'Game', exact: true })).toBeVisible();
 }
 
-test('fresh device: intro → Developer minigames → practice → OK → a second game', async ({
+test('fresh device: intro → Developer minigames → practice → Continue → a second game', async ({
   page,
 }) => {
   await page.goto('/space-exploration-pwa/');
@@ -73,7 +73,7 @@ test('fresh device: a practice run from the intro screen returns to the intro', 
   await expect(flip).toBeVisible();
   await flip.click();
   await expect(page.getByTestId('minigame-results')).toBeVisible();
-  await page.getByRole('button', { name: 'OK', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
   // Nothing was applied and the intro is still waiting to be begun.
   await expect(page.getByRole('button', { name: 'Begin mission', exact: true })).toBeVisible();

@@ -91,7 +91,7 @@ Playwright already follows the same idea: `playwright.config.ts` honours `E2E_PO
 
 ## StarBot Program
 
-StarBot (the Ship Co-Pilot chat), `src/playkit/`, and the tick and save code follow a documented plan. Before you change them, read `docs/starbot/starbot-second-phase-implementation-plan.md`.
+StarBot (the Ship Co-Pilot chat), `src/playkit/`, and the tick and save code follow a documented plan. Before you change them, read the StarBot items (P-02, P-11, P-16, P-17) in `docs/implementation-punchlist.md`.
 
 To add or change a chat command, follow the `new-starbot-command` skill (`.claude/skills/new-starbot-command/SKILL.md`). Every phrase StarBot understands is listed in `docs/starbot/COMMANDS.md`, which `src/test/starbot/commandReference.test.ts` generates and checks, so a new command needs an entry there.
 
@@ -124,7 +124,7 @@ Before declaring work complete, **every agent MUST run `npm run verify` and get 
 
 - `lint`, `format` (`format:check`), `typecheck`, `knip`, `knip:prod`, `depcruise`
 - `test` (`test:coverage`, writes `coverage/lcov.info`), then `diff-coverage` (>= 85% of the executable lines you add or modify under `src/`, against `origin/main`)
-- `guards` (`--base=origin/main`: suppression ratchet, comment policy, docs-path check, minigame scope)
+- `guards` (`--base=origin/main`: suppression ratchet, effect budget, comment policy, docs-path check, minigame scope)
 
 For a stacked PR, pass the base branch: `npm run verify -- --base=<branch>`.
 
@@ -203,7 +203,7 @@ tests/e2e/            # Playwright journeys against the built PWA
 2. **Always create PRs as Draft** — never open a PR as "ready for review" by default. Use `gh pr create --draft` or the equivalent API call.
    - **On successful completion of any work, always create a Draft PR** (after the pre-completion checklist passes and `pr-audit-handoff` has run), then arm auto-merge per rule 3. Do not stop at a local commit or ask whether to open one; if a PR for the branch already exists, push to it instead.
 
-3. **Arm auto-merge immediately; never poll CI** — right after creating the PR, arm `gh pr merge --auto --squash` (or the equivalent API call) so GitHub merges it once every required check passes, then end the turn. Never burn turns polling CI (`gh pr checks --watch`, sleep loops, repeated status reads). Do not manually merge, bypass required checks, or merge a red PR without explicit user approval; if auto-merge cannot be armed (permissions, branch protection, draft restrictions), say so in the handoff instead of polling.
+3. **Arm auto-merge immediately; never poll CI** — right after creating the PR, arm `gh pr merge --auto --squash` (or the equivalent API call) so GitHub merges it once every required check passes, then end the turn. **Before arming:** if `origin/main` moved since the branch forked, update the branch first and re-run `npm run check:fast` plus the relevant tests — green checks on a stale head prove nothing about the combined tree (this is how `main` went red on 2026-12-15; see punchlist P-00 in `docs/implementation-punchlist.md`). Never burn turns polling CI (`gh pr checks --watch`, sleep loops, repeated status reads). Do not manually merge, bypass required checks, or merge a red PR without explicit user approval; if auto-merge cannot be armed (permissions, branch protection, draft restrictions), say so in the handoff instead of polling.
 
 4. **Structure every PR description as: natural-language summary → Pull Request Explanation → Code Review Bundle (last).** After completing implementation work:
    - Open with a natural-language summary of what changed in the PR.

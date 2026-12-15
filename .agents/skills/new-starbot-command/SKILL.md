@@ -7,7 +7,7 @@ description: Add, rename or extend a text command of StarBot (the Ship Co-Pilot 
 
 StarBot is a deterministic, zero-model parser. A new word can change how _other_ sentences are read, because the verb finder, the intent classifier and the conversation memory all see every line. This skill is the safe path: pick the lane with the smallest blast radius, prove nothing else moved, and record the command in the reference.
 
-Read first: `docs/starbot/starbot-second-phase-implementation-plan.md` (the rules every change keeps) and `docs/starbot/COMMANDS.md` (everything StarBot understands today).
+Read first: the StarBot items (P-02, P-11, P-16, P-17) in `docs/implementation-punchlist.md` (the rules every change keeps) and `docs/starbot/COMMANDS.md` (everything StarBot understands today).
 
 ## How a line travels
 

@@ -4,6 +4,7 @@
  * shell, the Captain's Log and the Storybook demos so every surface words a
  * probe event identically.
  */
+import { formatWholeNumber } from './formatNumber';
 import { lookup } from '@/lib/records';
 import type { GameDispatch, GameState } from '@/engine/gameStateMachine.types';
 import {
@@ -61,7 +62,7 @@ export function probeName(tierId: ProbeTierId): string {
 }
 
 function systemCount(count: number): string {
-  return count === 1 ? '1 system' : `${count} systems`;
+  return count === 1 ? '1 system' : `${formatWholeNumber(count)} systems`;
 }
 
 /** The help-slot report and the Captain's Log line for a probe that lost contact. */
@@ -79,7 +80,7 @@ export function formatProbeDiscovery(newSystemCount: number): string {
 
 export function formatProbePurchase(tierId: ProbeTierId): string {
   const { name, costCredits } = PROBE_SPECS[tierId];
-  return `Bought ${name} (${costCredits} CR)`;
+  return `Bought ${name} (${formatWholeNumber(costCredits)} CR)`;
 }
 
 export function formatProbeLaunch(tierId: ProbeTierId, direction: ProbeDirection): string {

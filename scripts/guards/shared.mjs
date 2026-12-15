@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 
 export const toLf = (text) => text.replace(/\r\n/g, '\n');
@@ -12,7 +13,36 @@ export function writeKeepingEol(file, text) {
   writeFileSync(file, crlf ? text.replace(/\n/g, '\r\n') : text);
 }
 
-export const git = (args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+const GIT_CANDIDATES = [
+  '/usr/bin/git',
+  '/bin/git',
+  '/usr/local/bin/git',
+  '/opt/homebrew/bin/git',
+  '/opt/local/bin/git',
+  'C:\\Program Files\\Git\\cmd\\git.exe',
+  'C:\\Program Files (x86)\\Git\\cmd\\git.exe',
+  path.join(homedir(), 'AppData', 'Local', 'Programs', 'Git', 'cmd', 'git.exe'),
+  path.join(homedir(), 'scoop', 'apps', 'git', 'current', 'cmd', 'git.exe'),
+  '/c/ProgramData/chocolatey/bin/git.exe',
+];
+
+/**
+ * Git by absolute path, never PATH resolution: these scripts run with the
+ * developer's credentials, so a writable PATH entry must not be able to
+ * substitute the executable (Sonar S4036).
+ */
+export const GIT_EXECUTABLE = (() => {
+  const found = GIT_CANDIDATES.find((candidate) => existsSync(candidate));
+  if (!found) {
+    throw new Error(
+      'git was not found in a known install location; install Git from https://git-scm.com ' +
+        'or add its path to GIT_CANDIDATES in scripts/guards/shared.mjs'
+    );
+  }
+  return found;
+})();
+
+export const git = (args) => execFileSync(GIT_EXECUTABLE, args, { encoding: 'utf8' }).trim();
 
 export function listFiles(dir, accept) {
   const found = [];

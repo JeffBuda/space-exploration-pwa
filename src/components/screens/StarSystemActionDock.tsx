@@ -6,6 +6,7 @@ import type { RouteSummary } from '@/engine/mapTypes';
 import type { CelestialBody } from '@/lib/game';
 import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
 import type { ProbeLaunchView } from '@/lib/probeView';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import { formatEnergyNeeded } from '@/lib/hudFormat';
 import { GAME_CONSTANTS } from '@/engine/constants';
 
@@ -58,7 +59,7 @@ function ContinueRouteButton({
     >
       <ArrowRight className="mr-2 h-4 w-4" />
       {summary.canAfford
-        ? `Continue Route → ${firstLeg.toNodeName} (${firstLeg.energyCost} EN)`
+        ? `Continue Route → ${firstLeg.toNodeName} (${formatWholeNumber(firstLeg.energyCost)} EN)`
         : `Insufficient Energy (Need ${formatEnergyNeeded(summary.energyShortfall)} EN)`}
     </ActionButton>
   );
@@ -94,7 +95,7 @@ function ScanSystemButton({
       disabled={currentEnergy !== undefined && currentEnergy < cost}
       onClick={onScan}
     >
-      <Radar className="mr-2 h-4 w-4" /> {`Scan System (${cost} EN)`}
+      <Radar className="mr-2 h-4 w-4" /> {`Scan System (${formatWholeNumber(cost)} EN)`}
     </ActionButton>
   );
 }
