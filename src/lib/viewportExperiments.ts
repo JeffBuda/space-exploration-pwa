@@ -53,7 +53,16 @@ function nudgeScroll({ win, doc, log }: ExperimentEnv): void {
   });
 }
 
-const FIT_COVER = /,?\s*viewport-fit=cover/;
+/** `content` without its `viewport-fit=cover` directive (and the comma/space before it). */
+function withoutViewportFit(content: string): string {
+  const marker = 'viewport-fit=cover';
+  const at = content.indexOf(marker);
+  if (at === -1) return content;
+  let start = at;
+  while (start > 0 && /\s/.test(content.charAt(start - 1))) start--;
+  if (start > 0 && content.charAt(start - 1) === ',') start--;
+  return content.slice(0, start) + content.slice(at + marker.length);
+}
 
 /** Drops `viewport-fit=cover` for two frames, then restores it, to make WebKit re-read the meta. */
 function reapplyViewportMeta({ win, doc, log }: ExperimentEnv): void {
@@ -64,7 +73,7 @@ function reapplyViewportMeta({ win, doc, log }: ExperimentEnv): void {
   }
   const original = meta.getAttribute('content') ?? '';
   log('exp meta: before');
-  meta.setAttribute('content', original.replace(FIT_COVER, ''));
+  meta.setAttribute('content', withoutViewportFit(original));
   log('exp meta: viewport-fit removed');
   afterFrames(win, 2, () => {
     meta.setAttribute('content', original);

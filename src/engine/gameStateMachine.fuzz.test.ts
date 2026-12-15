@@ -458,6 +458,7 @@ const startArb = fc.constantFrom(...START_VARIANTS);
 // ── Runner ───────────────────────────────────────────────────────────────────
 
 const visitedPhases = new Set<GamePhase>();
+let playCount = 0;
 
 function applyStep(state: GameState, step: Step): GameState {
   const frozen = deepFreeze(state);
@@ -471,6 +472,7 @@ function applyStep(state: GameState, step: Step): GameState {
 }
 
 function play(seed: string, variant: StartVariant, steps: readonly Step[]): void {
+  playCount += 1;
   let state = startState(seed, variant);
   assertInvariants(state);
   steps.forEach((step, index) => {
@@ -502,10 +504,12 @@ describe('gameReducer fuzz', { timeout: FUZZ_TIMEOUT_MS }, () => {
   });
 
   it(`keeps every invariant across ${NUM_RUNS} random action sequences`, () => {
+    const before = playCount;
     fc.assert(
       fc.property(seedArb, startArb, fc.array(intentArb, { maxLength: MAX_STEPS }), play),
       fcOptions
     );
+    expect(playCount - before, 'every generated sequence actually played').toBe(NUM_RUNS);
   });
 
   it(`keeps every invariant when sequences interleave offline jumps (${NUM_RUNS} runs)`, () => {
@@ -513,10 +517,12 @@ describe('gameReducer fuzz', { timeout: FUZZ_TIMEOUT_MS }, () => {
       { weight: 4, arbitrary: intentArb },
       { weight: 1, arbitrary: offlineArb }
     );
+    const before = playCount;
     fc.assert(
       fc.property(seedArb, startArb, fc.array(stepArb, { maxLength: MAX_STEPS }), play),
       fcOptions
     );
+    expect(playCount - before, 'every generated sequence actually played').toBe(NUM_RUNS);
   });
 });
 

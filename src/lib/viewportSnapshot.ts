@@ -110,7 +110,7 @@ function readUnits(probes: ViewportProbes | null): string {
 function readSafeArea(probes: ViewportProbes | null): string {
   if (!probes) return 'safe -';
   const style = getComputedStyle(probes.safeArea);
-  return `safe t=${num(parseFloat(style.paddingTop))} b=${num(parseFloat(style.paddingBottom))} l=${num(parseFloat(style.paddingLeft))} r=${num(parseFloat(style.paddingRight))}`;
+  return `safe t=${num(Number.parseFloat(style.paddingTop))} b=${num(Number.parseFloat(style.paddingBottom))} l=${num(Number.parseFloat(style.paddingLeft))} r=${num(Number.parseFloat(style.paddingRight))}`;
 }
 
 interface BottomGaps {
@@ -187,7 +187,7 @@ function byTestId(doc: Document, id: string): Element | null {
 
 function padBottomOf(element: Element | null): string {
   if (!element) return '-';
-  return num(parseFloat(getComputedStyle(element).paddingBottom));
+  return num(Number.parseFloat(getComputedStyle(element).paddingBottom));
 }
 
 /**

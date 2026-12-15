@@ -25,6 +25,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { resolveBaseRef } from './baseRef.mjs';
+import { GIT_EXECUTABLE } from './guards/shared.mjs';
 
 const DEFAULT_THRESHOLD = 85;
 
@@ -108,7 +109,7 @@ function measure(lcov, changed) {
 }
 
 const git = (args, cwd) =>
-  execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  execFileSync(GIT_EXECUTABLE, args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
 function main() {
   const { lcovPath, compareBranch, threshold } = parseArgs(process.argv.slice(2));

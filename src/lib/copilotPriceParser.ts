@@ -7,7 +7,7 @@
  * suggestion or condition is not a price question. Pure.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
-import { normalizeCopilotInput } from './copilotNormalization';
+import { lastScopedSubject, normalizeCopilotInput } from './copilotNormalization';
 import { questionText } from './copilotQuestionText';
 import { elementCandidates, systemCandidates } from './copilotTargetScope';
 import { ELEMENT_LABELS, resolveTarget, SYSTEM_LABELS, type Failure } from './copilotTargetReply';
@@ -51,8 +51,8 @@ interface PriceSubject {
 
 /** Split a trailing "at|in <system>" off the remainder, when one is present. */
 function subjectOf(remainder: string): PriceSubject {
-  const scoped = /^(.*)\s+(?:at|in)\s+(.+)$/.exec(remainder);
-  if (scoped) return { elementText: scoped[1], systemText: scoped[2] };
+  const scoped = lastScopedSubject(remainder);
+  if (scoped) return { elementText: scoped.head, systemText: scoped.tail };
   return { elementText: remainder, systemText: null };
 }
 

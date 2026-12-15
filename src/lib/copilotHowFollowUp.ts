@@ -5,6 +5,7 @@
  * next step. Pure: it reads only the recorded advice, the last Co-Pilot text and state.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
+import { stripTrailingPunctuation } from './copilotNormalization';
 import { screenNextStepText } from './copilotOnboardingPlanner';
 import type { LastAdvice } from './copilotTypes';
 
@@ -25,12 +26,8 @@ const HOW_FOLLOW_UPS: ReadonlySet<string> = new Set([
 ]);
 
 function phraseOf(input: string): string {
-  return input
-    .toLowerCase()
-    .replace(/[’‘]/g, "'")
-    .replace(/[.!?,]+$/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const straightened = input.toLowerCase().replace(/[’‘]/g, "'");
+  return stripTrailingPunctuation(straightened, '.!?,').replace(/\s+/g, ' ').trim();
 }
 
 /** True for a bare "how" / "how do I do that?" with no action named in the line itself. */
