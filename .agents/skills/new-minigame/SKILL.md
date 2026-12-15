@@ -19,7 +19,7 @@ The code is the documentation. This file says where to look, which commands to r
 
 ## The standard screen pattern: Instructions → Playing → Results
 
-Every run uses the one shared `Screen` shell (`src/components/layout/Screen.tsx`) in three stages, owned by the host stage shell (T3 in `docs/minigames/minigame-standardization-tickets.md`). This is the required pattern for new games; existing games migrate to it per game under the same document — do not copy a pre-standard game's ad-hoc briefing or dock.
+Every run uses the one shared `Screen` shell (`src/components/layout/Screen.tsx`) in three stages, owned by the host stage shell (the three-stage standard in `src/minigames/host/README.md`, locked in by `src/minigames/host/registry.standard.test.tsx`). This is the required pattern for new games; existing games migrate to it per game under that standard — do not copy a pre-standard game's ad-hoc briefing or dock.
 
 - **Instructions** (opening screen): normal chrome — Top HUD and bottom drawer visible. The game's instruction descriptor (title, stakes line, body, controls) is the middle dynamic section, rendered by the shared host component. The bottom CTA stack has exactly two buttons: **Play** (starts the sim clock) and **Flip a Quark** (the d100; shows its threshold). No Back button.
 - **Playing**: the only chromeless stage — no Top HUD, no bottom drawer, no hint/help bar, on phone and on the desktop deck — and no CTA dock and **no exit**. The player cannot quit mid-game, so the sim must always end by its visible countdown if the player does nothing (`maxSteps` ceiling at the duration param's maximum; the view shows the remaining countdown, including any extensions the sim grants).

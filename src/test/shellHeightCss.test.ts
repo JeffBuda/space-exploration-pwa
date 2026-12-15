@@ -1,6 +1,6 @@
 /**
  * Playwright cannot match `display-mode: standalone`, so nothing else would notice the
- * installed-app rule in index.css being dropped (docs/ios-keyboard-bottom-gap-synopsis.md §9).
+ * installed-app rule in index.css being dropped (Appendix A of docs/implementation-punchlist.md).
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

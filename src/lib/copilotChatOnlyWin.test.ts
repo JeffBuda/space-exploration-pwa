@@ -18,8 +18,8 @@
  * actually end in `BANKRUPTCY`: the advisor pursues discovery only and never sells cargo, so
  * hourly maintenance outruns the run's starting headroom before the codex completes. The two
  * victory games below are `test.fails` until the advisor gains a finance-aware earning path;
- * remove the markers when they pass. The gap inventory that got chat this far is kept in
- * `docs/starbot/chat-only-win-gaps-handoff.md`.
+ * remove the markers when they pass. The remaining finance gap is tracked as P-02 in
+ * `docs/implementation-punchlist.md`.
  */
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
