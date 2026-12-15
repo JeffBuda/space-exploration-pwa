@@ -32,7 +32,7 @@ for (const shell of SHELLS) {
     await holdMinigameClock(page, 'MINIGAME');
     await seedGameRun(page, { state: LANDING, lastTimestampMs: Date.now() });
 
-    const play = page.getByRole('button', { name: 'Play', exact: true });
+    const play = page.getByRole('button', { name: 'Start Landing', exact: true });
     await expect(play).toBeVisible();
     await play.click();
 

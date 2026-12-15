@@ -28,9 +28,43 @@ interface Segmentation {
   readonly unsupported: string | null;
 }
 
-const SENTENCE_BREAK = /[;\n]+|[.!?]+(?=\s|$)/;
 const QUOTE = /["“”]/g;
-const LINK = /\s*(?:,\s*)?\b(?:and then|then|but not|and|but)\b\s+|\s*,\s*not\s+/gi;
+const LINK = /(?:\s*,\s*|\s+)?\b(?:and(?: then)?|but(?: not)?|then)\b\s+|\s*,\s*not\s+/gi;
+
+/**
+ * Pieces of `text` split on sentence breaks: runs of `;`/newlines, or runs of
+ * `.`/`!`/`?` followed by whitespace or the end (so `2.5` stays whole). Mirrors
+ * `String.split` on that pattern, including empty pieces.
+ */
+export function splitOnSentenceBreaks(text: string): string[] {
+  const pieces: string[] = [];
+  let start = 0;
+  let i = 0;
+  while (i < text.length) {
+    const ch = text.charAt(i);
+    if (ch === ';' || ch === '\n') {
+      pieces.push(text.slice(start, i));
+      while (i < text.length && (text.charAt(i) === ';' || text.charAt(i) === '\n')) i++;
+      start = i;
+      continue;
+    }
+    if (ch === '.' || ch === '!' || ch === '?') {
+      let end = i;
+      while (end < text.length && '.!?'.includes(text.charAt(end))) end++;
+      if (end === text.length || /\s/.test(text.charAt(end))) {
+        pieces.push(text.slice(start, i));
+        i = end;
+        start = end;
+        continue;
+      }
+      i = end;
+      continue;
+    }
+    i++;
+  }
+  pieces.push(text.slice(start));
+  return pieces;
+}
 const IF = /\bif\b/gi;
 const UNLESS = /\bunless\b/i;
 
@@ -42,8 +76,7 @@ function linkOf(separator: string): ClauseLink {
 
 function splitSentences(line: string): string[] {
   if ((line.match(QUOTE) ?? []).length % 2 === 1) return [line.trim()];
-  return line
-    .split(SENTENCE_BREAK)
+  return splitOnSentenceBreaks(line)
     .map((sentence) => sentence.trim())
     .filter((sentence) => sentence !== '');
 }
@@ -90,13 +123,23 @@ function splitSentence(sentence: string): Segmentation {
   return { clauses: conditionalClauses(sentence, ifs[0].index), unsupported: null };
 }
 
+/** Drops a trailing "and" (with any spaces/commas before it) from a clause head. */
+function withoutTrailingAnd(text: string): string {
+  if (text.length < 3 || text.slice(-3).toLowerCase() !== 'and') return text;
+  const beforeAnd = text.slice(0, -3);
+  if (beforeAnd !== '' && /\w/.test(beforeAnd.charAt(beforeAnd.length - 1))) return text;
+  let end = beforeAnd.length;
+  while (end > 0 && /[\s,]/.test(beforeAnd.charAt(end - 1))) end--;
+  return beforeAnd.slice(0, end);
+}
+
 /** `Y if X` gates the last clause before the `if`. `if X, Y` opens with the condition. */
 function conditionalClauses(sentence: string, ifIndex: number): Clause[] {
   const before = sentence.slice(0, ifIndex).trim();
   const after = sentence.slice(ifIndex + 'if'.length).trim();
   const comma = after.indexOf(',');
   if (comma === -1) return gate(splitLinks(before, 'start'), after, 'last');
-  const prefix = before.replace(/[\s,]*\band$/i, '');
+  const prefix = withoutTrailingAnd(before);
   const condition = after.slice(0, comma).trim();
   const dependent = splitLinks(after.slice(comma + 1).trim(), 'and');
   return [...splitLinks(prefix, 'start'), ...gate(dependent, condition, 'all')];

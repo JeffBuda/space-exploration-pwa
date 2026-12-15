@@ -59,10 +59,10 @@ function MiningHeader({ name, credits, held }: { name: string; credits: number; 
           {formatCredits(credits)} CR
         </StatusBadge>
         <StatusBadge tone="neutral" compact>
-          {formatWholeNumber(held)} units held
+          {formatWholeNumber(held)} in cargo
         </StatusBadge>
         <StatusBadge tone="neutral" compact>
-          0 EN/m (Mining)
+          0 Energy/min while mining
         </StatusBadge>
       </div>
     </div>

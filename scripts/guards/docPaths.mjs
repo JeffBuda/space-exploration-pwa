@@ -7,7 +7,12 @@ export const DOCS_WITH_PATHS = ['.claude/skills/new-minigame/SKILL.md'];
 export const PLANNED_PATHS = ['src/starbot'];
 
 const PATH_IN_CODE = /`((?:src|docs|scripts|tests)\/[^`\s]+)`/g;
-const trimTail = (path) => path.replace(/[.,;:)]+$/, '').replace(/\/+$/, '');
+const trimTail = (path) => {
+  let end = path.length;
+  while (end > 0 && '.,;:)'.includes(path.charAt(end - 1))) end--;
+  while (end > 0 && path.charAt(end - 1) === '/') end--;
+  return path.slice(0, end);
+};
 const isConcrete = (path) => !/[<>*{}()|]/.test(path);
 
 export function namedPaths(text) {

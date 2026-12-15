@@ -25,6 +25,7 @@ const VIEW: MinigameView<
   sim: SOLDIERING_CIRCUIT_SIM,
   instructions: (config) => ({
     title: 'Soldiering Circuit',
+    startLabel: 'Start Routing',
     body: [
       `Swing the junctions so the signal runs from ${SOURCE_NODE} to ${SINK_NODE} before the ${String(config.windowSteps / MINIGAME.STEPS_PER_SECOND)} s window closes.`,
       `Routing the signal onto ${FAULT_NODE} trips a ground fault and ends the run.`,
@@ -38,7 +39,7 @@ const VIEW: MinigameView<
   View: SoldieringCircuitHostView,
 };
 
-/** Soldiering on the host: the gate switches; Play and Flip a Quark live in the stage shell. */
+/** Soldiering on the host: the gate switches; start verb and Flip a Quark live in the stage shell. */
 export const SOLDIERING_CIRCUIT_UI = createMinigameUi(VIEW, {
   roll: (threshold = SOLDIERING_CIRCUIT.D100_SUCCESS_THRESHOLD) =>
     `Flip a Quark (${threshold}+ locks the circuit)`,

@@ -569,17 +569,17 @@ describe('MINING_PROBE_LANDER', () => {
   const restoreCanvas = stubCanvasContext();
   afterAll(restoreCanvas);
 
-  it('opens on Instructions with chrome and Play + Flip a Quark, then plays chromeless', async () => {
+  it('opens on Instructions with chrome and Start Landing + Flip a Quark, then plays chromeless', async () => {
     await renderMinigame(landing('Safe'));
     expect(hud()).toHaveTextContent('Mining Probe Lander');
     expect(screen.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'full');
     expect(screen.getByTestId('minigame-instructions')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Start Landing' })).not.toBeInTheDocument();
+    expect(dockButton('Start Landing')).toBeInTheDocument();
     expect(screen.queryByTestId('lander-telemetry')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expectNoWip();
     expect(within(dock()).getAllByRole('button')).toHaveLength(2);
-    await userEvent.click(dockButton('Play'));
+    await userEvent.click(dockButton('Start Landing'));
     expect(screen.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'none');
     expect(await screen.findByTestId('lander-telemetry')).toBeInTheDocument();
     expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
@@ -588,14 +588,14 @@ describe('MINING_PROBE_LANDER', () => {
 
   it('badges an Unsafe body once playing', async () => {
     await renderMinigame(landing('Unsafe'));
-    await userEvent.click(dockButton('Play'));
+    await userEvent.click(dockButton('Start Landing'));
     expect(screen.getByText('Unsafe')).toBeInTheDocument();
   });
 
-  it('Play enables the thrusters and dispatches nothing', async () => {
+  it('Start Landing enables the thrusters and dispatches nothing', async () => {
     await renderMinigame(landing('Safe'));
     expect(screen.queryByRole('button', { name: /Main thrust thruster/ })).not.toBeInTheDocument();
-    await userEvent.click(dockButton('Play'));
+    await userEvent.click(dockButton('Start Landing'));
     expect(screen.getByRole('button', { name: /Main thrust thruster/ })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Start Landing' })).not.toBeInTheDocument();
     expect(playerActions()).toEqual([]);
@@ -677,7 +677,7 @@ describe('MINIGAME (Signal Jammer)', () => {
     expect(screen.getByTestId('minigame-instructions')).toHaveTextContent('Pirate Interception!');
     expect(screen.getByText(/half of your most valuable stack/)).toBeInTheDocument();
     expect(screen.queryByRole('slider', { name: 'Jammer frequency' })).not.toBeInTheDocument();
-    await userEvent.click(dockButton('Play'));
+    await userEvent.click(dockButton('Start Jamming'));
     expect(screen.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'none');
     expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
     expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
@@ -688,7 +688,7 @@ describe('MINIGAME (Signal Jammer)', () => {
 
   it('shows the seeded carrier and a flat jammer', async () => {
     await renderMinigame(ambush);
-    await userEvent.click(dockButton('Play'));
+    await userEvent.click(dockButton('Start Jamming'));
     expect(
       screen.getByText(
         `Red: ${carrier.frequencyTenths / 10} Hz · ${carrier.amplitudePercent}% amplitude`
@@ -700,7 +700,7 @@ describe('MINIGAME (Signal Jammer)', () => {
 
   it('moving a jammer slider is logged by the run, not dispatched to the reducer', async () => {
     await renderMinigame(ambush);
-    await userEvent.click(dockButton('Play'));
+    await userEvent.click(dockButton('Start Jamming'));
     await userEvent.click(screen.getByRole('button', { name: 'Increase Jammer frequency' }));
     expect(screen.getByRole('slider', { name: 'Jammer frequency' })).toHaveValue('1.1');
     expect(playerActions()).toEqual([]);
@@ -708,7 +708,7 @@ describe('MINIGAME (Signal Jammer)', () => {
 
   it('offers no flip and no exit during play (the engine still accepts MINIGAME_ASSIST)', async () => {
     await renderMinigame({ ...ambush, cargo: { Fe: 3 } });
-    await userEvent.click(dockButton('Play'));
+    await userEvent.click(dockButton('Start Jamming'));
     expect(screen.queryByRole('button', { name: /Flip a Quark/ })).not.toBeInTheDocument();
     expect(playerActions()).toEqual([]);
   });

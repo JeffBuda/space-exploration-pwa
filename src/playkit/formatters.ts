@@ -16,6 +16,10 @@ export function formatDuration(seconds: number): string {
 export function formatCount(value: number): string {
   const whole = Number.isFinite(value) ? Math.trunc(value) : 0;
   const digits = BigInt(Math.abs(whole)).toString();
-  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  let grouped = '';
+  for (let end = digits.length; end > 0; end -= 3) {
+    const chunk = digits.slice(Math.max(0, end - 3), end);
+    grouped = grouped === '' ? chunk : `${chunk},${grouped}`;
+  }
   return whole < 0 ? `-${grouped}` : grouped;
 }

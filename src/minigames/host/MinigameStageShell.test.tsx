@@ -33,6 +33,7 @@ const toyView: MinigameView<ToyConfig, ToyState, number, null> = {
   },
   instructions: {
     title: 'Toy Run',
+    startLabel: 'Run toy',
     stakes: 'Losing costs a toy.',
     body: ['Steer the toy to the finish inside the window.'],
     controls: 'Tap the toy.',
@@ -60,7 +61,8 @@ const renderChrome: StageChromeRenderer = (chrome, content, dock) => (
 function setup(
   pendingResult: PendingMinigameResult | null = null,
   dispatch: ReturnType<typeof vi.fn<GameDispatch>> = vi.fn<GameDispatch>(),
-  params?: Params
+  params?: Params,
+  viewUi = ui
 ) {
   const container: MinigameContainerProps = {
     kind: 'TOY',
@@ -72,7 +74,7 @@ function setup(
   };
   const view = render(
     <MinigameStageShell
-      ui={ui}
+      ui={viewUi}
       container={container}
       pendingResult={pendingResult}
       lastAssist={null}
@@ -83,11 +85,11 @@ function setup(
 }
 
 describe('MinigameStageShell', () => {
-  it('opens on Instructions with full chrome and exactly Play + Flip a Quark', () => {
+  it("opens on Instructions with full chrome and exactly the game's start verb + Flip a Quark", () => {
     setup();
     expect(screen.getByTestId('minigame-instructions')).toHaveTextContent('Toy Run');
     expect(screen.getByText('Losing costs a toy.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run toy' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Flip a Quark/ })).toBeInTheDocument();
     expect(document.querySelector('[data-chrome="full"]')).not.toBeNull();
     expect(screen.queryByText(/the toy run is/)).not.toBeInTheDocument();
@@ -105,15 +107,27 @@ describe('MinigameStageShell', () => {
     expect(screen.queryByText(/the toy run is/)).not.toBeInTheDocument();
   });
 
-  it('Play mounts the run chromeless with no dock and no exit', async () => {
+  it('falls back to Play when the descriptor carries no start verb', () => {
+    const fallbackUi = createMinigameUi(
+      {
+        ...toyView,
+        instructions: { title: 'Toy Run', body: ['Steer the toy.'] },
+      },
+      { roll: (threshold = 50) => `Flip a Quark (${threshold}+ wins)` }
+    );
+    setup(null, vi.fn<GameDispatch>(), undefined, fallbackUi);
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+  });
+
+  it('the start verb mounts the run chromeless with no dock and no exit', async () => {
     setup();
-    await userEvent.click(screen.getByRole('button', { name: 'Play' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Run toy' }));
     expect(screen.getByText('the toy run is RUN')).toBeInTheDocument();
     expect(document.querySelector('[data-chrome="none"]')).not.toBeNull();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('Results reads the held result, shows the flip line and per-game lines, OK acknowledges', async () => {
+  it("Results headlines the game's summary line; a loss continues", async () => {
     const dispatch = vi.fn<GameDispatch>();
     setup(
       {
@@ -123,12 +137,27 @@ describe('MinigameStageShell', () => {
       dispatch
     );
     const results = screen.getByTestId('minigame-results');
-    expect(results).toHaveTextContent('You lost');
+    expect(screen.getByRole('status')).toHaveTextContent('Toy steps recorded: 42.');
+    expect(results).not.toHaveTextContent('You lost');
     expect(results).toHaveTextContent('Outcome: Failed');
-    expect(results).toHaveTextContent('Toy steps recorded: 42.');
-    expect(screen.getByRole('button', { name: 'OK' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'OK' }));
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
+  });
+
+  it('a live win claims and continues; a practice win only continues', async () => {
+    const heldWin: PendingMinigameResult = {
+      result: { kind: 'CORE_IGNITION', context: '', won: true, finalMode: 'DONE' },
+      outcome: { finalState: { mode: 'DONE', step: 42 } },
+    };
+    const live = setup(heldWin);
+    expect(screen.getByRole('button', { name: 'Claim and continue' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Claim and continue' }));
+    expect(live.dispatch).toHaveBeenCalledWith({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
+    live.unmount();
+    setup({ ...heldWin, practice: { origin: 'STAR_SYSTEM_HUB' } });
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Claim and continue' })).not.toBeInTheDocument();
   });
 
   it('shows the Quark flip roll against its threshold for a flipped run', () => {

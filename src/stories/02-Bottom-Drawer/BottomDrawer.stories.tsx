@@ -66,7 +66,13 @@ type Story = StoryObj<typeof BottomDrawer>;
 
 function header() {
   return (
-    <StatusBar systemName="Sol" credits={100} energy={100} maxEnergy={100} regenLabel="+1.0 EN/m" />
+    <StatusBar
+      systemName="Sol"
+      credits={100}
+      energy={100}
+      maxEnergy={100}
+      regenLabel="+1.0 Energy/min"
+    />
   );
 }
 

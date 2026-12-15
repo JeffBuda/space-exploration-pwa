@@ -5,7 +5,7 @@ import type { GameAction } from '@/engine/gameStateMachine';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import type { PeriodicElement } from '@/lib/elements';
 import type { PortMarket } from '@/lib/market';
-import { reservedUnits } from './contractRules';
+import { financeSellDue, sellableCargo } from './finance';
 import { marketFor, type AutopilotMemory } from './memory';
 import { elementOf, HIGH_TIER, missingElements } from './scoring';
 
@@ -32,12 +32,10 @@ function tradeAction(
 }
 
 function planSells(state: GameState, market: PortMarket): TradeAction[] {
-  const held = Object.entries(state.cargo)
-    .map(([symbol, qty]) => ({
-      element: elementOf(symbol),
-      qty: qty - reservedUnits(state, symbol),
-    }))
-    .filter(({ qty }) => qty > 0);
+  const held = sellableCargo(state).map(({ symbol, quantity }) => ({
+    element: elementOf(symbol),
+    qty: quantity,
+  }));
   return sortedBy(
     held,
     (a, b) => market.prices[b.element.symbol].bid - market.prices[a.element.symbol].bid
@@ -63,7 +61,8 @@ function planBuys(state: GameState, market: PortMarket, credits: number): TradeA
 /**
  * Arbitrage plan for a port: sell the whole hold (highest bid first), then buy every affordable
  * missing high-tier element, cheapest ask first. Common elements are mined instead. The plan is
- * only worth running when it buys something, or when the hold is full and must be cleared.
+ * only worth running when it buys something, when the hold is full and must be cleared, or when
+ * credits are the binding constraint and the hold must be turned into runway.
  */
 export function planTrades(
   state: GameState,
@@ -78,7 +77,7 @@ export function planTrades(
   );
   const buys = planBuys(state, market, state.credits + proceeds);
   const holdFull = cargoUnits(state) >= HOLD_LIMIT_UNITS;
-  return buys.length > 0 || holdFull ? [...sells, ...buys] : [];
+  return buys.length > 0 || holdFull || financeSellDue(state) ? [...sells, ...buys] : [];
 }
 
 export function canTradeHere(state: GameState, memory: AutopilotMemory): boolean {

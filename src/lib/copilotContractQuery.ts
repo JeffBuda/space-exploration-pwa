@@ -64,11 +64,13 @@ function numberNear(words: readonly string[], wanted: readonly string[]): number
 }
 
 function maxHopsIn(text: string): number | undefined {
-  const within = /within (\d+) hops?/.exec(text) ?? /(\d+) hops? or (?:less|fewer)/.exec(text);
+  const within =
+    /within (\d{1,9}) hops?/.exec(text) ?? /(\d{1,9}) hops? or (?:less|fewer)/.exec(text);
   if (within) return Number.parseInt(within[1], 10);
-  const lessThan = /less than (\d+) hops?/.exec(text);
+  const lessThan = /less than (\d{1,9}) hops?/.exec(text);
   if (lessThan) return Number.parseInt(lessThan[1], 10) - 1;
-  const atMost = /at most (\d+) hops?/.exec(text) ?? /(\d+) hops? or (?:under|below)/.exec(text);
+  const atMost =
+    /at most (\d{1,9}) hops?/.exec(text) ?? /(\d{1,9}) hops? or (?:under|below)/.exec(text);
   if (atMost) return Number.parseInt(atMost[1], 10);
   return undefined;
 }

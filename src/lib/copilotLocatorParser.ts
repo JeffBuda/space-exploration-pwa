@@ -9,7 +9,7 @@
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { resolveNamedBody } from './copilotBodyResolution';
-import { normalizeCopilotInput } from './copilotNormalization';
+import { firstScopedSubject, normalizeCopilotInput } from './copilotNormalization';
 import { questionText } from './copilotQuestionText';
 import type { Failure } from './copilotTargetReply';
 import type { CopilotCommand } from './copilotTypes';
@@ -30,9 +30,6 @@ const UNSAFE_SPEECH_ACTS: ReadonlySet<string> = new Set([
 const INFO_PATTERN =
   /^(?:tell me about|inspect|info on|info|what do we know about|show me information about) (.+)$/;
 
-/** A "<body> in|at <system>" locator subject: a preposition between two named parts. */
-const LOCATOR_SUBJECT = /^(.+?)\s+(?:in|at)\s+(.+)$/;
-
 function subjectOf(clause: string): string | null {
   const match = INFO_PATTERN.exec(questionText(clause));
   return match?.[1] ?? null;
@@ -50,11 +47,11 @@ export function resolveLocatorQuestion(
 ): LocatorResolution | LocatorFailure | null {
   if (UNSAFE_SPEECH_ACTS.has(normalizeCopilotInput(clause).speechAct)) return null;
   const subject = subjectOf(clause);
-  const locator = subject === null ? null : LOCATOR_SUBJECT.exec(subject);
+  const locator = subject === null ? null : firstScopedSubject(subject);
   if (locator === null) return null;
   // The resolver reads "body system" (its splits are on word boundaries); the
   // preposition itself only marks the split.
-  const named = resolveNamedBody(`${locator[1]} ${locator[2]}`, state);
+  const named = resolveNamedBody(`${locator.head} ${locator.tail}`, state);
   if (named.status === 'match') {
     return {
       command: { kind: 'body_info', bodyId: named.bodyId },

@@ -31,8 +31,8 @@ describe('MiningScreen', () => {
     renderMining({ selectedElement: hydrogen });
     expect(screen.getByRole('heading', { name: 'Mars' })).toBeInTheDocument();
     expect(screen.getByText('1,250 CR')).toBeInTheDocument();
-    expect(screen.getByText('3 units held')).toBeInTheDocument();
-    expect(screen.getByText('0 EN/m (Mining)')).toBeInTheDocument();
+    expect(screen.getByText('3 in cargo')).toBeInTheDocument();
+    expect(screen.getByText('0 Energy/min while mining')).toBeInTheDocument();
   });
 
   it('lists every minable element under "Element to Mine"', () => {

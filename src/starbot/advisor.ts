@@ -20,6 +20,7 @@ function sceneOf(state: GameState): AdviceScene {
     gamePhase: state.gamePhase,
     route: state.activeRoute,
     bodyScanned: selected !== null && state.scannedBodyIds.includes(selected),
+    selectedBodyId: selected,
     miningSymbol: state.gamePhase === 'LANDED_MINING' ? state.miningElement : null,
     systemScanned: state.scannedSystemIds.includes(state.currentLocationId),
     frontierName: frontierId === null ? null : nameOf(frontierId),
