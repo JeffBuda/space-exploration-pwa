@@ -35,7 +35,7 @@ function buildSeedState(overrides: Partial<GameState> = {}): GameState {
 }
 
 async function tap(page: Page, locator: Locator): Promise<void> {
-  await locator.dispatchEvent('click');
+  await locator.click();
 }
 
 function solSeed(overrides: Parameters<typeof buildSeedState>[0] = {}) {
@@ -262,7 +262,7 @@ test.describe('Spaceport Job Board', () => {
     const complete = page.getByRole('button', { name: /^Complete Delivery/ });
     for (let i = 0; i < 400 && !(await complete.isVisible()); i++) {
       try {
-        await goFaster.dispatchEvent('click', undefined, { timeout: 1_000 });
+        await goFaster.click({ timeout: 1_000 });
       } catch {
         // The clicker unmounts the instant the hop completes.
       }

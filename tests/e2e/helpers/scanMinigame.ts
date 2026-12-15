@@ -49,7 +49,7 @@ export async function playScanToWin(page: Page, bodyName: string): Promise<void>
         break;
       }
       if (!(await visible(scanButton))) break;
-      await scanButton.dispatchEvent('click', undefined, { timeout: 2000 }).catch(() => {});
+      await scanButton.click({ timeout: 2000 }).catch(() => {});
       await page.waitForTimeout(100);
     }
   }
