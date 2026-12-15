@@ -1,38 +1,54 @@
 /**
- * Whether iOS left a dead band below the shell after the soft keyboard closed.
+ * Whether iOS left the visual viewport stuck short in an installed app.
  *
- * Device traces (docs/ios-keyboard-bottom-gap-synopsis.md §9) show the visual
- * viewport stuck short of its pre-keyboard height — `100dvh`/`innerHeight`
- * read 793 while the screen is 852 — until a finger pan refreshes it. The
- * baseline is the tallest height seen while no field was focused
- * (`keyboardDetection.nextBaselineHeight`), so browser chrome that legitimately
- * shortens the viewport (Safari toolbars) never counts as a gap: the height
- * after dismissal simply returns to that baseline.
+ * Device traces (docs/ios-keyboard-bottom-gap-synopsis.md §9) show it: after a keyboard cycle
+ * `100dvh`, `innerHeight`, `visualViewport.height` and a fixed `bottom: 0` box all read 793 on an
+ * iPhone 15 while `100lvh` and `screen.height` keep the true 852, until a finger pan refreshes
+ * WebKit. `100lvh` is therefore the reference: it needs no learned baseline, so it also catches a
+ * viewport that was already stuck at launch, and it is never short because of browser toolbars
+ * (the check is limited to installed apps, where there are none).
  */
 export const BOTTOM_GAP_TOLERANCE_PX = 1;
 
-/** How long after the keyboard closes to wait for iOS's resize animation to settle. */
+/** How long to wait after the last viewport event for iOS's resize animation to settle. */
 export const GAP_RECOVERY_SETTLE_MS = 600;
 
+/** Nudges per stuck episode; the count resets once the viewport is full again. */
+export const MAX_RECOVERY_ATTEMPTS = 2;
+
+/** A pinch zoom shrinks the visual viewport legitimately; scales within this of 1 are not zoom. */
+const SCALE_TOLERANCE = 0.01;
+
 export interface BottomGapRecoveryInput {
-  /** The soft keyboard was up at some point since the last check. */
-  readonly keyboardWasOpen: boolean;
-  /** The soft keyboard is up now. */
+  /** Running as an installed app, where nothing but an input view shortens the viewport. */
+  readonly standalone: boolean;
+  /** A keyboard or native picker is up for the focused element. */
+  readonly inputFocused: boolean;
+  /** The keyboard tracker's `data-keyboard-open` flag. */
   readonly keyboardOpen: boolean;
+  /** The page is on screen (a hidden page measures nothing worth healing). */
+  readonly visible: boolean;
   /** Current visual viewport height, or `null` where there is none. */
   readonly visualHeight: number | null;
-  /** Tallest height seen while no field was focused (pre-keyboard height). */
-  readonly baselineHeight: number;
+  readonly visualScale: number;
+  /** `100lvh`: the tallest viewport the app can have right now. */
+  readonly largeHeight: number;
 }
 
-/** True when the keyboard has closed but the viewport is still short of its baseline. */
-export function shouldRecoverBottomGap({
-  keyboardWasOpen,
-  keyboardOpen,
+/** Pixels the visual viewport is short of the large viewport; 0 when full or when it cannot be judged. */
+export function viewportShortfallPx({
   visualHeight,
-  baselineHeight,
-}: BottomGapRecoveryInput): boolean {
-  if (!keyboardWasOpen || keyboardOpen) return false;
-  if (visualHeight === null || visualHeight <= 0 || baselineHeight <= 0) return false;
-  return baselineHeight - visualHeight > BOTTOM_GAP_TOLERANCE_PX;
+  visualScale,
+  largeHeight,
+}: Pick<BottomGapRecoveryInput, 'visualHeight' | 'visualScale' | 'largeHeight'>): number {
+  if (visualHeight === null || visualHeight <= 0 || largeHeight <= 0) return 0;
+  if (Math.abs(visualScale - 1) > SCALE_TOLERANCE) return 0;
+  return Math.max(0, largeHeight - visualHeight);
+}
+
+/** True when nothing explains a short viewport: no input view, no zoom, installed and visible. */
+export function shouldRecoverBottomGap(input: BottomGapRecoveryInput): boolean {
+  const { standalone, inputFocused, keyboardOpen, visible } = input;
+  if (!standalone || inputFocused || keyboardOpen || !visible) return false;
+  return viewportShortfallPx(input) > BOTTOM_GAP_TOLERANCE_PX;
 }

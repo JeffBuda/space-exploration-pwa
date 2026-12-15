@@ -19,6 +19,18 @@ function makeProbe(doc: Document, key: keyof ViewportProbes): HTMLElement {
   return element;
 }
 
+/**
+ * `100lvh` in CSS px right now, read from a probe that exists only for the read (0 where the
+ * unit is unsupported or nothing is laid out). It stays right while `100dvh`, `innerHeight` and
+ * `visualViewport.height` are stale after a keyboard cycle.
+ */
+export function measureLargeViewportHeight(doc: Document): number {
+  const probe = makeProbe(doc, 'lvh');
+  const height = probe.getBoundingClientRect().height;
+  probe.remove();
+  return height;
+}
+
 /** Appends the probes to `doc.body`; they are invisible, inert and take no layout space. */
 export function mountViewportProbes(doc: Document): { probes: ViewportProbes; remove: () => void } {
   const probes: ViewportProbes = {
@@ -247,7 +259,7 @@ function describeDisplayMode(win: Window): string {
 }
 
 /** Running as an installed app (home-screen launch), not as a browser tab. */
-function isStandalone(win: Window): boolean {
+export function isStandalone(win: Window): boolean {
   return describeStandalone(win) === 'true' || displayModeStandalone(win) === true;
 }
 

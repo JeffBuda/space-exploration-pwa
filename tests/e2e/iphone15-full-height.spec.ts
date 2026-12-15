@@ -6,8 +6,9 @@
  * precision, `top == 0` — on every screen, so a dead band below the app cannot
  * regress unnoticed (docs/ios-keyboard-bottom-gap-synopsis.md). Playwright
  * emulation keeps 100dvh/100lvh/innerHeight in agreement, so this pins the
- * layout chain; the iOS stale-dvh state itself is covered by the standalone
- * `100lvh` sizing in index.css plus the device checklist in the synopsis.
+ * layout chain; the iOS stale-dvh state itself is handled by the installed-app
+ * `--shell-height: 100lvh` rule in index.css (which a tab never matches) plus
+ * the device checklist in the synopsis.
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
@@ -144,5 +145,37 @@ test.describe('iPhone 15 (393x852): every screen renders the full height', () =>
       })
       .toBeCloseTo(IPHONE15.height, 0);
     await expectFullHeight(page, 'hub after resize round-trip');
+  });
+
+  test('a browser tab keeps the dvh shell height; only the installed app uses lvh', async ({
+    page,
+  }) => {
+    const scenario = PHASE_SCENARIOS.find((s) => s.name === 'STAR_SYSTEM_HUB');
+    if (!scenario) throw new Error('no STAR_SYSTEM_HUB phase scenario');
+    await seedGameRun(page, { state: scenario.state, lastTimestampMs: Date.now() });
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    const shellHeight = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--shell-height').trim()
+    );
+    expect(shellHeight).toBe('100dvh');
+  });
+
+  test('html, body, #root and the shell all follow --shell-height', async ({ page }) => {
+    const scenario = PHASE_SCENARIOS.find((s) => s.name === 'STAR_SYSTEM_HUB');
+    if (!scenario) throw new Error('no STAR_SYSTEM_HUB phase scenario');
+    await seedGameRun(page, { state: scenario.state, lastTimestampMs: Date.now() });
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    // A tab never matches `display-mode: standalone`, so set the variable by hand: the
+    // installed-app rule in index.css only has to change it for the whole chain to follow.
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--shell-height', '800px');
+    });
+    await expect
+      .poll(async () => (await page.evaluate(measureFullHeight)).shell?.bottom ?? -1)
+      .toBeCloseTo(800, 0);
+    const m = await page.evaluate(measureFullHeight);
+    expect(m.html.bottom, '<html> bottom').toBeCloseTo(800, 0);
+    expect(m.body.bottom, '<body> bottom').toBeCloseTo(800, 0);
+    expect(m.root.bottom, '#root bottom').toBeCloseTo(800, 0);
   });
 });

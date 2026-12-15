@@ -23,6 +23,18 @@ function tagOf(target: EventTarget | null): string {
   return `${target.tagName}${type}${id}${role ? `[${role}]` : ''}`;
 }
 
+function isTouchEvent(event: Event): event is TouchEvent {
+  return 'changedTouches' in event;
+}
+
+/** `touchstart y=830 BUTTON`: where the finger landed and what it hit, to see taps below a stale viewport. */
+function describeTouch(label: string, event: Event): string {
+  if (!isTouchEvent(event)) return label;
+  const point = event.changedTouches.item(0);
+  if (!point) return label;
+  return `${label} y=${String(Math.round(point.clientY))} ${tagOf(event.target)}`;
+}
+
 function buildBindings(trace: ViewportTrace): Binding[] {
   const viewport = window.visualViewport;
   const event =
@@ -32,8 +44,8 @@ function buildBindings(trace: ViewportTrace): Binding[] {
     };
   const touch =
     (label: string): EventListener =>
-    () => {
-      trace.touch(label);
+    (e) => {
+      trace.touch(describeTouch(label, e));
     };
   const focus =
     (label: string): EventListener =>

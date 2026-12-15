@@ -124,7 +124,7 @@ describe('Screen shell', () => {
     );
     const shell = screen.getByTestId('app-shell');
     expect(shell).toHaveAttribute('data-screen-chrome', 'none');
-    expect(shell).toHaveClass('h-dvh');
+    expect(shell).toHaveClass('h-(--shell-height)');
     expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Help' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
@@ -399,7 +399,7 @@ describe('Screen desktop deck (>=1280px)', () => {
     );
     const shell = screen.getByTestId('app-shell');
     expect(shell).toHaveAttribute('data-screen-chrome', 'none');
-    expect(shell).toHaveClass('h-dvh');
+    expect(shell).toHaveClass('h-(--shell-height)');
     // The deck is not mounted, so its density scope must not be applied either.
     expect(shell).not.toHaveAttribute('data-desktop-density');
     expect(screen.queryByTestId('desktop-deck')).not.toBeInTheDocument();

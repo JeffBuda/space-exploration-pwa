@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   KEYBOARD_GAP_PX,
   isEditableFocused,
+  isInputViewFocused,
   nextBaselineHeight,
   resolveKeyboardOpen,
 } from './keyboardDetection';
@@ -95,5 +96,39 @@ describe('isEditableFocused', () => {
     expect(isEditableFocused(checkbox)).toBe(false);
     // jsdom leaves isContentEditable undefined on plain elements; either way it is not editable.
     expect(isEditableFocused(div)).toBeFalsy();
+  });
+});
+
+describe('isInputViewFocused', () => {
+  function input(type: string): HTMLInputElement {
+    const element = document.createElement('input');
+    element.type = type;
+    return element;
+  }
+
+  it('is false with no element or a plain element', () => {
+    expect(isInputViewFocused(null)).toBe(false);
+    expect(isInputViewFocused(document.createElement('div'))).toBe(false);
+    expect(isInputViewFocused(document.createElement('button'))).toBe(false);
+  });
+
+  it('accepts everything that raises a keyboard or a native picker', () => {
+    expect(isInputViewFocused(document.createElement('textarea'))).toBe(true);
+    expect(isInputViewFocused(document.createElement('select'))).toBe(true);
+    ['text', 'search', 'email', 'number', 'date', 'time', 'password'].forEach((type) => {
+      expect(isInputViewFocused(input(type)), type).toBe(true);
+    });
+  });
+
+  it('rejects inputs that raise nothing', () => {
+    ['checkbox', 'radio', 'range', 'button', 'submit', 'color', 'file'].forEach((type) => {
+      expect(isInputViewFocused(input(type)), type).toBe(false);
+    });
+  });
+
+  it('accepts a contenteditable element', () => {
+    const editable = document.createElement('div');
+    Object.defineProperty(editable, 'isContentEditable', { value: true });
+    expect(isInputViewFocused(editable)).toBe(true);
   });
 });

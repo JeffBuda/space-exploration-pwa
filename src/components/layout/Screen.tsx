@@ -180,7 +180,7 @@ function isCovered(chromeless: boolean, drawerState: DrawerState): boolean {
  *    same `renderPanel` feeds both, so the star map is only ever mounted once.
  * 6. `chrome='none'` (chromeless fullscreen play) drops 1, 3, 4 and 5 entirely — no HUD
  *    or help row, no help bar, no action dock, no drawer, no deck. The child fills the
- *    `h-dvh` shell at every width, and nothing mounts the chrome hidden behind it.
+ *    shell (`h-(--shell-height)`) at every width, and nothing mounts the chrome hidden behind it.
  */
 export function Screen(props: ScreenProps) {
   const { hudTitle, systemName = 'Sol', credits = 0, energy = 100, className } = props;
@@ -232,7 +232,7 @@ export function Screen(props: ScreenProps) {
       data-screen-chrome={chrome}
       data-desktop-density={densityAttr(deckShown, desktop)}
       className={cn(
-        'relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background lg:max-w-2xl xl:max-w-none',
+        'relative mx-auto flex h-(--shell-height) w-full max-w-[430px] flex-col overflow-hidden bg-background lg:max-w-2xl xl:max-w-none',
         className
       )}
     >
