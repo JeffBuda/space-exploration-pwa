@@ -69,7 +69,7 @@ test.describe('drawer height toggle', () => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-    await openTab(page, 'Map');
+    await openTab(page, 'Nav');
     await expectFull(page);
     await expectHitboxes(page);
     const fullHeight = (await boxes(page)).drawer.height;

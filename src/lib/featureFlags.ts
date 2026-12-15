@@ -49,7 +49,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     END_GAME: { readiness: 'verified', label: 'Codex Victory' },
   } as const,
   drawerTabs: {
-    nav: { readiness: 'verified', label: 'Map' },
+    nav: { readiness: 'verified', label: 'Nav' },
     cargo: { readiness: 'verified', label: 'Hold' },
     chat: { readiness: 'verified', label: 'StarBot' },
     log: { readiness: 'verified', label: 'Log' },

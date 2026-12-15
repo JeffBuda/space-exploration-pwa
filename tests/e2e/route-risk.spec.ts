@@ -14,7 +14,7 @@ const SOL_LANE = UAT_UNIVERSE.universeEdges.find(
 
 async function openMap(page: Page, state = hubSeed) {
   await seedGameRun(page, { state, lastTimestampMs: Date.now() });
-  await pressDrawerTab(page, 'Map');
+  await pressDrawerTab(page, 'Nav');
   await expect(page.getByTestId('star-map-canvas')).toBeVisible();
 }
 

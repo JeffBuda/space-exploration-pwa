@@ -237,7 +237,7 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask + bid);
 
     // Cargo tab: purchased element listed.
-    await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
+    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
     const drawer = page.locator('[data-testid="bottom-drawer"]');
     await page.getByRole('tab', { name: 'Hold', exact: true }).click();
     await expect(drawer.getByText(symbol, { exact: true })).toBeVisible();
@@ -379,7 +379,7 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
     expect(Math.round(await topHudEnergy(page))).toBeLessThanOrEqual(90);
     await expect.poll(() => topHudCredits(page)).toBe(300);
-    await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
+    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
     await page.getByRole('tab', { name: 'Hold', exact: true }).click();
     await expect(page.locator('[data-testid="bottom-drawer"]').getByText('Hold Empty')).toHaveCount(
       0
@@ -432,7 +432,7 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
 const MAP_SELECTOR = '[data-testid="star-map-canvas"]';
 
 async function openNavMap(page: Page): Promise<Locator> {
-  await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
+  await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
   const map = page.locator(MAP_SELECTOR);
   await expect(map).toBeVisible();
   // The SVG node layer lays out (and auto-fits) asynchronously; poll until
@@ -531,7 +531,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
       page.getByRole('button', { name: 'Scan System (5 EN)', exact: true })
     ).toBeVisible();
     const energyBeforeScan = await topHudEnergy(page);
-    await tap(page, page.getByRole('tab', { name: 'Map', exact: true }));
+    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
     await expect(page.getByText(/Outgoing routes from .* are uncharted/)).toBeVisible();
     await expect
       .poll(async () => (await renderedStarNames(page)).sort())

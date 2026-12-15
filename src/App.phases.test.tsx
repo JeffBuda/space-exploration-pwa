@@ -132,7 +132,7 @@ describe('STAR_SYSTEM_HUB', () => {
     // The drawer overlays the screen (content stays mounted, inert) on the Nav tab.
     expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');
     const drawer = screen.getByTestId('bottom-drawer');
-    expect(within(drawer).getByRole('tab', { name: 'Map', selected: true })).toBeInTheDocument();
+    expect(within(drawer).getByRole('tab', { name: 'Nav', selected: true })).toBeInTheDocument();
     expect(within(drawer).getByTestId('star-map-canvas')).toBeInTheDocument();
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
   });
@@ -163,7 +163,7 @@ describe('STAR_SYSTEM_HUB', () => {
       scannedSystemIds: ['sol'],
       revealedNodeIds: ['sol', neighbor.targetId],
     });
-    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
     const drawer = within(screen.getByTestId('bottom-drawer'));
     await userEvent.click(drawer.getByRole('button', { name: 'Scan System (5 EN)' }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'SCAN_CURRENT_SYSTEM' });
@@ -247,7 +247,7 @@ describe('STAR_SYSTEM_HUB', () => {
   });
 });
 
-describe('Map tab course controls', () => {
+describe('Nav tab course controls', () => {
   const laneOut = need(
     BASE.universeEdges.find((e) => e.sourceId === 'sol' || e.targetId === 'sol'),
     'a lane out of Sol'
@@ -331,7 +331,7 @@ describe('Map tab course controls', () => {
 
   it('in orbit, Set course and Clear are offered but Begin Transit is not', async () => {
     renderPhase('ORBITING_BODY', plottedCourse);
-    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
     const drawer = within(screen.getByTestId('bottom-drawer'));
     expect(drawer.getByRole('button', { name: 'Set course' })).toBeEnabled();
     expect(drawer.getByRole('button', { name: 'Clear' })).toBeEnabled();
@@ -340,7 +340,7 @@ describe('Map tab course controls', () => {
 
   it('underway, Set course and Clear plan onward stops from the destination and Begin Transit is absent', async () => {
     renderPhase('IN_TRANSIT', underway);
-    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
     const drawer = within(screen.getByTestId('bottom-drawer'));
     expect(drawer.getByRole('button', { name: 'Set course' })).toBeEnabled();
     expect(drawer.getByRole('button', { name: 'Clear' })).toBeEnabled();
@@ -353,7 +353,7 @@ describe('Map tab course controls', () => {
 
   it('underway, tapping the destination of the leg in flight explains the lock and dispatches nothing', async () => {
     renderPhase('IN_TRANSIT', underway);
-    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
     const drawer = within(screen.getByTestId('bottom-drawer'));
     await userEvent.click(
       drawer.getByRole('button', { name: `${destinationName} (Destination, locked)` })

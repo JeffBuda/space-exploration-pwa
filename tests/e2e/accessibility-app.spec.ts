@@ -48,7 +48,7 @@ test.describe('Real-Screen Accessibility (axe-core) — STAR_SYSTEM_HUB', () => 
     await seedSolHub(page);
 
     // Wait for HUD and drawer to be fully rendered
-    await expect(page.getByRole('tab', { name: 'Map', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Nav', exact: true })).toBeVisible();
     await settleLayout(page);
 
     // Disable aria-valid-attr-value: Radix UI tabs generate dynamic IDs with colons

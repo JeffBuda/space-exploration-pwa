@@ -26,17 +26,17 @@ export const TAB_LABELS: Record<DrawerTabId, string> = {
 
 /** Icon and label for each phone tab-bar tab (the desktop console keeps the drawer-tab labels). */
 export const SHELL_TAB_ICONS: Record<ShellTabId, ElementType> = {
-  map: Map,
-  hold: Package,
-  missions: Trophy,
-  comms: MessageSquare,
   game: Rocket,
+  missions: Trophy,
+  hold: Package,
+  comms: MessageSquare,
+  nav: Map,
 };
 
 export const SHELL_TAB_LABELS: Record<ShellTabId, string> = {
-  map: 'Map',
-  hold: 'Hold',
-  missions: 'Missions',
-  comms: 'Comms',
   game: 'Game',
+  missions: 'Missions',
+  hold: 'Hold',
+  comms: 'Comms',
+  nav: 'Nav',
 };

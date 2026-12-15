@@ -49,12 +49,12 @@ const pointer = (el: Element, type: 'pointerdown' | 'pointerup', clientY: number
 describe('BottomDrawer tab set', () => {
   const ALL_TABS = ['nav', 'cargo', 'chat', 'log', 'game', 'achievements', 'debug'] as const;
 
-  it('shows five phone tabs: Map, Hold, Missions, Comms, Game', () => {
+  it('shows five phone tabs: Game, Missions, Hold, Comms, Nav', () => {
     render(<BottomDrawer tabs={[...ALL_TABS]} />);
     const names = within(screen.getByTestId('bottom-drawer'))
       .getAllByRole('tab')
       .map((tab) => tab.getAttribute('aria-label'));
-    expect(names).toEqual(['Map', 'Hold', 'Missions', 'Comms', 'Game']);
+    expect(names).toEqual(['Game', 'Missions', 'Hold', 'Comms', 'Nav']);
   });
 
   it('opens the Game tab with the save tools', async () => {
@@ -115,7 +115,7 @@ describe('BottomDrawer overlay', () => {
 
   it('every tab opens fullscreen; pressing the active tab again collapses', async () => {
     render(<Harness />);
-    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
     expect(drawerState()).toBe('fullscreen');
     expect(screen.getByTestId('bottom-drawer').className).toContain('h-full');
 
@@ -139,19 +139,19 @@ describe('BottomDrawer overlay', () => {
     render(<Harness />);
     const drawer = screen.getByTestId('bottom-drawer');
     expect(drawer.className).not.toContain('border-primary');
-    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
     expect(drawerState()).toBe('fullscreen');
     expect(drawer.className).toContain('border-primary');
     expect(drawer.className).toContain('shadow-');
     expect(screen.getByTestId('bottom-drawer-grabber')).toBeInTheDocument();
     const header = screen.getByTestId('bottom-drawer-header');
     expect(header.className).toContain('bg-primary/10');
-    expect(within(header).getByText('Map')).toBeInTheDocument();
+    expect(within(header).getByText('Nav')).toBeInTheDocument();
   });
 
   it('the close button is large (48px) and outlined in the primary colour', async () => {
     render(<Harness />);
-    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
     const close = screen.getByRole('button', { name: 'Collapse drawer' });
     expect(close.className).toContain('h-12');
     expect(close.className).toContain('w-12');
@@ -180,7 +180,7 @@ describe('BottomDrawer overlay', () => {
 
   it('Nav opens full with a down chevron left of X; toggling flips half/full; X closes', async () => {
     render(<Harness />);
-    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
     const toggle = screen.getByTestId('drawer-height-toggle');
     const close = screen.getByRole('button', { name: 'Collapse drawer' });
     expect(toggle).toHaveAccessibleName('Collapse drawer to half height');
@@ -215,10 +215,10 @@ describe('BottomDrawer overlay', () => {
     expect(drawerState()).toBe('collapsed');
   });
 
-  it('Begin Transit in the Map tab engages warp and closes the drawer', async () => {
+  it('Begin Transit in the Nav tab engages warp and closes the drawer', async () => {
     const onGo = vi.fn();
     render(<Harness onGo={onGo} />);
-    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
     expect(drawerState()).toBe('fullscreen');
     await userEvent.click(screen.getByRole('button', { name: 'Begin Transit' }));
     expect(onGo).toHaveBeenCalledTimes(1);
@@ -266,10 +266,10 @@ describe('BottomDrawer phone tabs', () => {
     for (const tab of screen.getAllByRole('tab')) {
       expect(tab).toHaveAttribute('data-state', 'inactive');
     }
-    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
     expect(drawerState()).toBe('fullscreen');
-    expect(screen.getByRole('tab', { name: 'Map' })).toHaveAttribute('data-state', 'active');
-    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    expect(screen.getByRole('tab', { name: 'Nav' })).toHaveAttribute('data-state', 'active');
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
     expect(drawerState()).toBe('collapsed');
   });
 
@@ -297,6 +297,6 @@ describe('BottomDrawer phone tabs', () => {
   it('only offers tabs whose panels the shell provides', () => {
     render(<BottomDrawer tabs={['nav']} />);
     const names = screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'));
-    expect(names).toEqual(['Map']);
+    expect(names).toEqual(['Nav']);
   });
 });
