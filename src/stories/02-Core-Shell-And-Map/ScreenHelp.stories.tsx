@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { ScreenHelpButton } from '@/components/layout/ScreenHelp';
+import { Screen } from '@/components/layout/Screen';
 import { SCREEN_HELP_CONTENT } from '@/lib/screenHelpContent';
 
 const meta: Meta<typeof ScreenHelpButton> = {
@@ -12,7 +13,7 @@ const meta: Meta<typeof ScreenHelpButton> = {
     docs: {
       description: {
         component:
-          '**ScreenHelpButton**: the HUD `Help` pill. Tapping it opens a bottom sheet with the guidance registered for the current screen in `src/lib/screenHelpContent.ts` (`resolveScreenHelp`), titled by the screen name already shown in the HUD. The copy stays under 90 words so the sheet fits a small phone without scrolling.',
+          '**ScreenHelpButton**: the HUD `Help` pill. Tapping it opens a dialog with the guidance registered for the current screen in `src/lib/screenHelpContent.ts` (`resolveScreenHelp`), titled by the screen name already shown in the HUD. While a bottom-drawer tab is expanded, the tab guidance (`TAB_HELP_CONTENT`) overrides the screen guidance instead; closing the dialog leaves the expanded drawer untouched. The copy stays under 90 words so the dialog fits a small phone without scrolling.',
       },
     },
   },
@@ -48,5 +49,23 @@ export const _03_Fallback: Story = {
     <div className="flex justify-end p-4">
       <ScreenHelpButton {...args} />
     </div>
+  ),
+};
+
+export const _04_ExpandedDrawerHold: Story = {
+  name: '04_ExpandedDrawerHold',
+  render: () => (
+    <Screen
+      hudTitle="Star System"
+      systemName="Sol"
+      credits={120}
+      energy={80}
+      screenHelp={SCREEN_HELP_CONTENT['star-system-hub']}
+      drawerState="fullscreen"
+      activeTab="cargo"
+      drawerData={{ cargoHold: [] }}
+    >
+      <p className="p-4">The Hold tab is expanded over this screen.</p>
+    </Screen>
   ),
 };

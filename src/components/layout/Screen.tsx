@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { type HelpSlotProps } from '@/components/layout/HelpSlot';
 import type { HudStats } from '@/lib/hudStats';
 import { renderDrawerPanel } from './drawer/drawerPanels';
-import { resolveTabs } from '@/lib/shellTabs';
+import { resolveTabs, shellTabFor } from '@/lib/shellTabs';
 import { renderShellPanel } from './drawer/shellPanels';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useKeyboardOpen } from '@/hooks/useKeyboardOpen';
@@ -13,7 +13,7 @@ import { DesktopDeck } from './DesktopDeck';
 import { resolveDisplaySystemName } from '@/lib/displaySystemName';
 import { DockedConsoleTabs } from './DockedConsoleTabs';
 import { PhoneDrawer, ScreenColumn, StatusSlot } from './ScreenParts';
-import type { ScreenHelpContent } from '@/lib/screenHelpContent';
+import { resolveTabHelp, type ScreenHelpContent } from '@/lib/screenHelpContent';
 import {
   type DrawerPanelRenderer,
   type BottomDrawerTab,
@@ -144,6 +144,20 @@ function resolveChrome(
   return showStatusBar === false ? 'hud-hidden' : 'full';
 }
 
+/**
+ * Help for the expanded phone-drawer tab, or `undefined` when the drawer is
+ * collapsed. The desktop deck is always-on chrome rather than an expanded
+ * drawer, so it never overrides the screen guidance.
+ */
+function drawerTabHelp(
+  deckShown: boolean,
+  drawerState: DrawerState,
+  activeTab: DrawerTabId
+): ScreenHelpContent | undefined {
+  if (deckShown || drawerState === 'collapsed') return undefined;
+  return resolveTabHelp(shellTabFor(activeTab));
+}
+
 /** Density scopes the compact desktop CSS; it is only set while the deck is mounted. */
 function densityAttr(isDeck: boolean, desktop: DesktopPrefsApi): string | undefined {
   return isDeck ? desktop.prefs.density : undefined;
@@ -210,6 +224,7 @@ export function Screen(props: ScreenProps) {
       showDeveloper: menuPanels.includes('debug'),
     });
   const menuPanels = resolveTabs(props.tabs, true).filter(isMenuPanel);
+  const tabHelp = drawerTabHelp(deckShown, drawerState, activeTab);
 
   return (
     <main
@@ -231,6 +246,7 @@ export function Screen(props: ScreenProps) {
         hudTitle={hudTitle}
         hudStats={props.hudStats}
         screenHelp={props.screenHelp}
+        tabHelp={tabHelp}
       />
       <ScreenBody
         isDeck={deckShown}

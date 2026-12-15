@@ -147,6 +147,8 @@ interface StatusSlotProps {
   hudTitle?: string;
   hudStats?: HudStats;
   screenHelp?: ScreenHelpContent;
+  /** Expanded drawer tab guidance overriding `screenHelp`; omitted when collapsed. */
+  tabHelp?: ScreenHelpContent;
 }
 
 /** The HUD status slot — not mounted at all while chromeless, not even its slim help row. */
@@ -156,6 +158,7 @@ export function StatusSlot(props: StatusSlotProps) {
     <ScreenHelpButton
       content={props.screenHelp ?? SCREEN_HELP_CONTENT.fallback}
       title={props.hudTitle ?? props.displaySystemName}
+      tabHelp={props.tabHelp}
     />
   );
   return (

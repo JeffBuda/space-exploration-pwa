@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SCREEN_HELP_CONTENT } from '@/lib/screenHelpContent';
+import { SCREEN_HELP_CONTENT, TAB_HELP_CONTENT } from '@/lib/screenHelpContent';
 import { ScreenHelpButton } from './ScreenHelp';
 
 describe('ScreenHelpButton', () => {
@@ -38,6 +38,46 @@ describe('ScreenHelpButton', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows the expanded drawer tab guidance instead of the screen guidance', async () => {
+    render(
+      <ScreenHelpButton
+        content={SCREEN_HELP_CONTENT['spaceport-welcome']}
+        title="Spaceport Arrival"
+        tabHelp={TAB_HELP_CONTENT.map}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    const dialog = screen.getByRole('dialog', { name: 'Map' });
+    expect(within(dialog).getByText(/interactive chart of known star systems/)).toBeInTheDocument();
+    expect(within(dialog).getByText('Build & Set Course:')).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText(/You're docked at a bustling spaceport/)
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps the guidance resolved at tap time while the dialog is open', async () => {
+    const { rerender } = render(
+      <ScreenHelpButton
+        content={SCREEN_HELP_CONTENT.fallback}
+        title="Somewhere"
+        tabHelp={TAB_HELP_CONTENT.map}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    rerender(
+      <ScreenHelpButton
+        content={SCREEN_HELP_CONTENT.fallback}
+        title="Somewhere"
+        tabHelp={TAB_HELP_CONTENT.hold}
+      />
+    );
+    expect(screen.getByRole('dialog', { name: 'Map' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close help' }));
+    // The next tap resolves fresh against the now-expanded Hold tab.
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    expect(screen.getByRole('dialog', { name: 'Hold' })).toBeInTheDocument();
   });
 
   it('falls back to the entry title and generic copy when no screen title is given', async () => {

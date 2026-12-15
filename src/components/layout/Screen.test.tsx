@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { noop } from '@/lib/noop';
+import { SCREEN_HELP_CONTENT, TAB_HELP_CONTENT } from '@/lib/screenHelpContent';
+import type { ShellTabId } from '@/lib/shellTabs';
+import type { DrawerTabId } from '@/lib/featureFlags';
 import { Screen, type ScreenChrome } from './Screen';
 import { ActionButton } from '@/components/elements/ActionButton';
 
@@ -231,6 +234,85 @@ describe('Screen shell', () => {
     );
     expect(screen.getByTestId('screen-main')).not.toHaveAttribute('inert');
     expect(screen.getByTestId('screen-action-dock')).not.toHaveAttribute('inert');
+  });
+
+  it('shows the screen guidance from Help while the drawer is collapsed', async () => {
+    render(
+      <Screen
+        hudTitle="Spaceport Arrival"
+        screenHelp={SCREEN_HELP_CONTENT['spaceport-welcome']}
+        drawerState="collapsed"
+        activeTab="nav"
+      >
+        <p>content</p>
+      </Screen>
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    const dialog = screen.getByRole('dialog', { name: 'Spaceport Arrival' });
+    expect(within(dialog).getByText(/You're docked at a bustling spaceport/)).toBeInTheDocument();
+  });
+
+  const expandedTabCases: readonly (readonly [DrawerTabId, ShellTabId])[] = [
+    ['nav', 'map'],
+    ['cargo', 'hold'],
+    ['achievements', 'missions'],
+    ['chat', 'comms'],
+    ['log', 'comms'],
+    ['game', 'game'],
+  ];
+
+  it.each(expandedTabCases)(
+    'overrides Help with the expanded %s tab guidance (%s)',
+    async (panel, shellTab) => {
+      render(
+        <Screen
+          hudTitle="Spaceport Arrival"
+          screenHelp={SCREEN_HELP_CONTENT['spaceport-welcome']}
+          drawerState="fullscreen"
+          activeTab={panel}
+          onDrawerStateChange={noop}
+          onActiveTabChange={noop}
+        >
+          <p>content</p>
+        </Screen>
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+      const dialog = screen.getByRole('dialog', { name: TAB_HELP_CONTENT[shellTab].title });
+      expect(within(dialog).getByText(TAB_HELP_CONTENT[shellTab].summary)).toBeInTheDocument();
+      expect(
+        within(dialog).queryByText(/You're docked at a bustling spaceport/)
+      ).not.toBeInTheDocument();
+    }
+  );
+
+  it('keeps the expanded drawer untouched when Help opens and closes', async () => {
+    const onDrawerStateChange = vi.fn();
+    const onActiveTabChange = vi.fn();
+    render(
+      <Screen
+        hudTitle="Spaceport Arrival"
+        screenHelp={SCREEN_HELP_CONTENT['spaceport-welcome']}
+        drawerState="fullscreen"
+        activeTab="cargo"
+        onDrawerStateChange={onDrawerStateChange}
+        onActiveTabChange={onActiveTabChange}
+      >
+        <p>content</p>
+      </Screen>
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // Reopen and close via the dialog's own Close action.
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Close help' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // The drawer never moved: still fullscreen on Hold, screen still covered.
+    expect(onDrawerStateChange).not.toHaveBeenCalled();
+    expect(onActiveTabChange).not.toHaveBeenCalled();
+    expect(screen.getByTestId('bottom-drawer')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Hold' })).toHaveAttribute('data-state', 'active');
+    expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');
   });
 
   it('pressing a tab opens the drawer and hands the viewport to it', async () => {
