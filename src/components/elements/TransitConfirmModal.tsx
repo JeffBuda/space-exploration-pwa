@@ -7,6 +7,7 @@ import type {
   TransitConfirmationView,
 } from '@/engine/gameStateMachine.types';
 import { formatDuration } from '@/lib/game';
+import { formatDisplayNumber, formatWholeNumber } from '@/lib/formatNumber';
 import { cn } from '@/lib/utils';
 
 export interface TransitConfirmModalProps {
@@ -25,7 +26,10 @@ const VARIANT_BADGE: Record<TransitConfirmationVariant, { tone: StatusTone; labe
   debt_warning: { tone: 'danger', label: 'Credit strain — bankruptcy limit' },
 };
 
-const whole = (value: number): number => Math.floor(value);
+const whole = formatWholeNumber;
+const PASSIVE_SOLAR_REGEN_LABEL = formatDisplayNumber(GAME_CONSTANTS.PASSIVE_SOLAR_REGEN_PER_MIN, {
+  maximumFractionDigits: 1,
+});
 
 /** Projected balances after launch, tinted when either reserve is strained. */
 function ProjectionLine({ view }: { view: TransitConfirmationView }) {
@@ -39,18 +43,18 @@ function ProjectionLine({ view }: { view: TransitConfirmationView }) {
       )}
     >
       After departure: {whole(view.projectedEnergyAfterLaunch)} EN ·{' '}
-      {view.projectedCreditsAfterDeparture} CR
+      {whole(view.projectedCreditsAfterDeparture)} CR
     </p>
   );
 }
 
 function ReserveWarnings({ view }: { view: TransitConfirmationView }) {
-  const recharge = `Solar arrays recharge at +${GAME_CONSTANTS.PASSIVE_SOLAR_REGEN_PER_MIN.toFixed(1)} EN/min — Abort to wait and recharge.`;
+  const recharge = `Solar arrays recharge at +${PASSIVE_SOLAR_REGEN_LABEL} EN/min — Abort to wait and recharge.`;
   return (
     <>
       {view.energyShortfall > 0 ? (
         <p className="text-sm font-medium text-[hsl(var(--color-danger))]">
-          Need {view.energyShortfall} more EN to depart. {recharge}
+          Need {whole(view.energyShortfall)} more EN to depart. {recharge}
         </p>
       ) : null}
       {view.isLowEnergy ? (
@@ -61,14 +65,14 @@ function ReserveWarnings({ view }: { view: TransitConfirmationView }) {
       ) : null}
       {view.isDebtWarning ? (
         <p className="text-sm font-medium text-[hsl(var(--color-danger))]">
-          Upfront transit burn of {view.upfrontExpenseCredits} CR would take the balance to{' '}
-          {view.projectedCreditsAfterDeparture} CR, below the bankruptcy limit. Departure is blocked
-          — earn credits before departing; the destination needs to pay off.
+          Upfront transit burn of {whole(view.upfrontExpenseCredits)} CR would take the balance to{' '}
+          {whole(view.projectedCreditsAfterDeparture)} CR, below the bankruptcy limit. Departure is
+          blocked — earn credits before departing; the destination needs to pay off.
         </p>
       ) : view.isCreditStrained ? (
         <p className="text-sm text-[hsl(var(--color-warning))]">
-          Upfront transit burn of {view.upfrontExpenseCredits} CR leaves{' '}
-          {view.projectedCreditsAfterDeparture} CR
+          Upfront transit burn of {whole(view.upfrontExpenseCredits)} CR leaves{' '}
+          {whole(view.projectedCreditsAfterDeparture)} CR
           {view.projectedCreditsAfterDeparture < 0 ? ' — a negative balance' : ''}; the destination
           needs to pay off.
         </p>
@@ -127,13 +131,14 @@ export function TransitConfirmModal({ open, view, onConfirm, onAbort }: TransitC
       </StatusBadge>
       <p className="text-sm text-foreground">
         Traveling from {view.currentSystemName} to {view.destinationSystemName} will take{' '}
-        {view.travelDuration} and expend {view.energyCost} EN.
+        {view.travelDuration} and expend {whole(view.energyCost)} EN.
       </p>
       <p className="text-sm text-foreground">
-        While traveling you&apos;ll incur {view.upfrontExpenseCredits} CR based on travel duration.
+        While traveling you&apos;ll incur {whole(view.upfrontExpenseCredits)} CR based on travel
+        duration.
       </p>
       <p className="text-sm text-foreground">
-        You currently have {whole(view.currentEnergy)} EN and {view.currentCredits} CR.
+        You currently have {whole(view.currentEnergy)} EN and {whole(view.currentCredits)} CR.
       </p>
       <ProjectionLine view={view} />
       <ReserveWarnings view={view} />

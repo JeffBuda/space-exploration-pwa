@@ -1,6 +1,7 @@
 import type { HudInfoId } from '@/lib/hudInfo';
 import type { HudStats } from '@/lib/hudStats';
 import { formatDuration } from '@/lib/game';
+import { formatWholeNumber } from './formatNumber';
 import { formatHudNumber } from '@/lib/hudFormat';
 import { formatHudEnergy } from '@/lib/hudTitle';
 
@@ -31,8 +32,8 @@ function synopsisValue({ stats }: HudInfoValueArgs): string {
 
 function maintenanceValue({ stats }: HudInfoValueArgs): string {
   const m = stats?.maintenance;
-  if (!m || Math.floor(m.pendingCredits) <= 0) return 'No pending maintenance';
-  return `Maint ${Math.floor(m.pendingCredits)} CR pending · next bill in ${formatDuration(m.secondsUntilBill)}`;
+  if (!m || m.pendingCredits < 1) return 'No pending maintenance';
+  return `Maint ${formatWholeNumber(m.pendingCredits)} CR pending · next bill in ${formatDuration(m.secondsUntilBill)}`;
 }
 
 const BUILDERS: Readonly<Record<HudInfoId, HudInfoValueBuilder>> = {
@@ -47,7 +48,7 @@ const BUILDERS: Readonly<Record<HudInfoId, HudInfoValueBuilder>> = {
       : '',
   codex: ({ stats }) =>
     stats?.codex
-      ? `${stats.codex.discovered}/${stats.codex.total} discovered · ${stats.codex.total - stats.codex.discovered} remaining`
+      ? `${formatWholeNumber(stats.codex.discovered)}/${formatWholeNumber(stats.codex.total)} discovered · ${formatWholeNumber(stats.codex.total - stats.codex.discovered)} remaining`
       : '',
   contracts: ({ stats }) => {
     const count = stats?.contractCount ?? 0;

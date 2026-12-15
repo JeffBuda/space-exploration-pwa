@@ -87,6 +87,12 @@ describe('resolveAwayNextStrip (Welcome Back button)', () => {
     expect(resolveAwayNextStrip(state, spyHandlers())).toBeUndefined();
     expect(resolveNextStrip(state, spyHandlers())?.title).toBeDefined();
   });
+
+  it('never offers the end-game step (Screenshot your run) to the sheet', () => {
+    const state = { ...findState('53', () => true), gamePhase: 'END_GAME' as const };
+    expect(resolveNextStrip(state, spyHandlers())?.title).toBe('Screenshot your run');
+    expect(resolveAwayNextStrip(state, spyHandlers())).toBeUndefined();
+  });
 });
 
 describe('destinationHandler (Where next? Go)', () => {

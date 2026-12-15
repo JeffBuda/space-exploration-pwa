@@ -1,4 +1,5 @@
 import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
+import { formatWholeNumberCeil } from './formatNumber';
 import type { RouteSafetyTone } from '@/lib/routeSheetView';
 
 export type CodexEntryStatus = 'discovered' | 'hinted' | 'unknown';
@@ -45,6 +46,7 @@ export function codexStatusLine(entry: CodexEntry): string {
   if (entry.status === 'discovered') return 'Discovered';
   if (entry.status === 'unknown') return 'Not hinted by any system you have found yet';
   if (!entry.hint) return 'Hinted nearby';
-  const cost = entry.hint.energyCost === null ? '' : ` · ${entry.hint.energyCost} EN`;
+  const cost =
+    entry.hint.energyCost === null ? '' : ` · ${formatWholeNumberCeil(entry.hint.energyCost)} EN`;
   return `Hinted in ${entry.hint.systemName}${cost}`;
 }

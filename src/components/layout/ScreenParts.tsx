@@ -85,6 +85,8 @@ interface ScreenColumnProps extends HelpSlotProps {
   covered: boolean;
   /** Chromeless fullscreen: content only — no help bar, dock, spacer or drawer. */
   chromeless?: boolean;
+  /** No bottom tab drawer (end-game screen): HUD, help strip and dock stay, tabs do not. */
+  hideDrawer?: boolean;
   /** Soft keyboard up: the reserved tab-bar spacer collapses with the tab bar. */
   keyboardOpen?: boolean;
   actionDock?: ReactNode;
@@ -101,6 +103,7 @@ export function ScreenColumn({
   children,
   covered,
   chromeless,
+  hideDrawer,
   keyboardOpen,
   nextStrip,
   helpAlert,
@@ -123,14 +126,14 @@ export function ScreenColumn({
             </div>
           ) : null}
           {/* Reserves the collapsed tab bar so the overlay drawer never covers the dock at rest. */}
-          {keyboardOpen ? null : (
+          {hideDrawer || keyboardOpen ? null : (
             <div
               aria-hidden="true"
               data-testid="drawer-dock-spacer"
               className={cn('shrink-0', DRAWER_BAR_HEIGHT_CLASS)}
             />
           )}
-          {drawer}
+          {hideDrawer ? null : drawer}
         </>
       )}
     </div>

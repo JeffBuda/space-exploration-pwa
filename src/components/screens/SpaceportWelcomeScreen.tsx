@@ -7,6 +7,7 @@ import { ReadyDeliveryList } from '@/components/contracts/ReadyDeliveryList';
 import { type DeliveryItem, type SystemNameResolver } from '@/lib/contractView';
 import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
 import type { ProbeLaunchView } from '@/lib/probeView';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import { formatEnergyNeeded } from '@/lib/hudFormat';
 import { HubTile, type PortHubBadges } from '@/components/screens/HubTile';
 
@@ -44,7 +45,7 @@ function ContinueRouteButton({
     >
       <ArrowRight className="mr-2 h-4 w-4" />
       {canAfford
-        ? `Continue Route → ${firstLeg?.toNodeName ?? 'Next'} (${firstLeg?.energyCost ?? 0} EN)`
+        ? `Continue Route → ${firstLeg?.toNodeName ?? 'Next'} (${formatWholeNumber(firstLeg?.energyCost ?? 0)} EN)`
         : `Insufficient Energy (Need ${formatEnergyNeeded(energyShortfall)} EN)`}
     </ActionButton>
   );

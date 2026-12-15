@@ -1,4 +1,5 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import { cn } from '@/lib/utils';
 
 export interface StatusBarProps {
@@ -39,13 +40,13 @@ export function StatusBar({
       <div className="flex w-full items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <StatusBadge tone="neutral" compact>
-            {credits.toLocaleString()}
+            {formatWholeNumber(credits)}
           </StatusBadge>
           <span className="text-label text-muted-foreground">CR</span>
         </div>
         <div className="flex items-center gap-1">
           <StatusBadge tone="neutral" compact>
-            {energy} / {maxEnergy}
+            {formatWholeNumber(energy)} / {formatWholeNumber(maxEnergy)}
           </StatusBadge>
           <span className="text-label text-muted-foreground">EN</span>
         </div>

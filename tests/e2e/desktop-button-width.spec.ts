@@ -46,14 +46,15 @@ for (const width of [1440, 1100]) {
       deviceScaleFactor: 1,
     });
 
-    for (const { name, state } of PHASE_SCENARIOS) {
+    for (const { name, state, hideDrawer } of PHASE_SCENARIOS) {
       test(name, async ({ page }) => {
         await seedGameRun(page, { state, lastTimestampMs: Date.now() });
         await expect(
           page.getByTestId('screen-stage').or(page.getByTestId('desktop-deck'))
         ).toBeVisible();
         expect(await wideButtons(page), `${name} default`).toEqual([]);
-        if (width < 1280) return;
+        // No console/deck tabs to walk when the drawer is hidden by design.
+        if (width < 1280 || hideDrawer) return;
         for (const tab of CONSOLE_TABS) {
           const trigger = page.getByRole('tab', { name: tab, exact: true });
           if ((await trigger.count()) === 0) continue;

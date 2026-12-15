@@ -13,6 +13,7 @@ import type {
   ExpiredContractNotice,
   GameState,
 } from '@/engine/gameStateMachine.types';
+import { formatWholeNumber, formatWholeNumberCeil } from './formatNumber';
 import { getElementBySymbol } from '@/lib/game';
 import type { TripEstimate } from '@/lib/contractTrip';
 
@@ -31,7 +32,7 @@ export function contractOrderLabel(contract: OrderFields): string {
   if (contract.kind === 'passenger') return contract.passengerName ?? 'Passenger';
   const symbol = contract.elementSymbol ?? '';
   const name = getElementBySymbol(symbol)?.name;
-  const base = `${contract.elementQuantity ?? 0} ${symbol}`;
+  const base = `${formatWholeNumber(contract.elementQuantity ?? 0)} ${symbol}`;
   return name ? `${base} (${name})` : base;
 }
 
@@ -52,7 +53,7 @@ export function formatDeadlineLabel(timeLimitSeconds: number | null): string {
 }
 
 export function formatSlotUsage(activeCount: number): string {
-  return `${activeCount} / ${MAX_ACTIVE_CONTRACTS}`;
+  return `${formatWholeNumber(activeCount)} / ${formatWholeNumber(MAX_ACTIVE_CONTRACTS)}`;
 }
 
 export function formatRoute(
@@ -88,7 +89,7 @@ export function acceptBlockReason(
     return `All ${MAX_ACTIVE_CONTRACTS} contract slots are in use`;
   }
   if (credits < contract.depositCredits) {
-    return `Need ${contract.depositCredits - credits} more CR for the deposit`;
+    return `Need ${formatWholeNumberCeil(contract.depositCredits - credits)} more CR for the deposit`;
   }
   return undefined;
 }
@@ -105,9 +106,9 @@ export function formatExpiredContractMessage(
   const route = formatRoute(notice, nameOf);
   return (
     `${notice.title} (${route}). ` +
-    `Deposit forfeited: -${notice.depositCredits} CR. ` +
-    `Contract value: ${notice.bidCredits} CR. ` +
-    `${activeCount}/${MAX_ACTIVE_CONTRACTS} active.`
+    `Deposit forfeited: -${formatWholeNumber(notice.depositCredits)} CR. ` +
+    `Contract value: ${formatWholeNumber(notice.bidCredits)} CR. ` +
+    `${formatWholeNumber(activeCount)}/${formatWholeNumber(MAX_ACTIVE_CONTRACTS)} active.`
   );
 }
 

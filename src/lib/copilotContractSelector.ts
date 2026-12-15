@@ -8,6 +8,7 @@ import type { ContractListing, GameState } from '@/engine/gameStateMachine.types
 import { matchTarget, type MatchVia } from './copilotMatch';
 import { systemNameOf } from './copilotPlanSupport';
 import { contractOrderLabel } from './contractView';
+import { formatWholeNumber } from './formatNumber';
 import { availableContracts } from './copilotContractBoard';
 import { spokenWordValue } from './copilotSpokenNumbers';
 import { elementCandidates } from './copilotTargetScope';
@@ -130,7 +131,7 @@ export function pickContractsByName(
 export type ClarificationAction = 'accept' | 'complete' | 'info';
 
 function contractShortLine(contract: ContractListing, index: number, state: GameState): string {
-  return `#${index + 1} ${contractOrderLabel(contract)} → ${systemNameOf(state, contract.destinationSystemId)} (+${contract.bidCredits} CR, -${contract.depositCredits} CR)`;
+  return `#${formatWholeNumber(index + 1)} ${contractOrderLabel(contract)} → ${systemNameOf(state, contract.destinationSystemId)} (+${formatWholeNumber(contract.bidCredits)} CR, -${formatWholeNumber(contract.depositCredits)} CR)`;
 }
 
 export function missingContractText(

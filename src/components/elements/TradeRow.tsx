@@ -1,5 +1,7 @@
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge, type StatusTone } from '@/components/elements/StatusBadge';
+import { formatCredits } from '@/lib/game';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import { lookup } from '@/lib/records';
 
 /** Badge tone per rarity (or category) label; unknown labels fall back to `neutral`. */
@@ -38,7 +40,7 @@ export interface TradeRowProps {
 }
 
 function signedPercent(pct: number): string {
-  return `${pct > 0 ? '+' : ''}${pct}%`;
+  return `${pct > 0 ? '+' : ''}${formatWholeNumber(pct)}%`;
 }
 
 function RowTitle({
@@ -70,7 +72,7 @@ function RowTitle({
       </span>
       <span className="flex flex-wrap items-center gap-x-1.5 text-label text-muted-foreground">
         <span className="capitalize">
-          Held {owned} · {rarity}
+          Held {formatWholeNumber(owned)} · {rarity}
         </span>
         {typeof askVsAveragePct === 'number' ? (
           <span className={cheap ? 'font-semibold text-success' : undefined}>
@@ -85,8 +87,10 @@ function RowTitle({
 function RowQuotes({ bid, ask }: Pick<TradeRowProps, 'bid' | 'ask'>) {
   return (
     <span className="flex shrink-0 flex-col items-end gap-0.5 text-label">
-      <span className="font-semibold text-foreground">Ask {ask} CR</span>
-      <span className="text-muted-foreground">Bid {bid === null ? '—' : `${bid} CR`}</span>
+      <span className="font-semibold text-foreground">Ask {formatCredits(ask)} CR</span>
+      <span className="text-muted-foreground">
+        Bid {bid === null ? '—' : `${formatCredits(bid)} CR`}
+      </span>
     </span>
   );
 }
@@ -103,7 +107,7 @@ export function TradeRow(props: TradeRowProps) {
       variant="outline"
       data-row
       data-testid={`trade-row-${abbreviation}`}
-      aria-label={`Trade ${name}, ${rarity}, held ${owned}, ask ${ask} CR`}
+      aria-label={`Trade ${name}, ${rarity}, held ${formatWholeNumber(owned)}, ask ${formatCredits(ask)} CR`}
       onClick={onSelect}
       className="h-auto min-h-14 w-full justify-between gap-3 px-3 py-2 text-left whitespace-normal lg:max-w-none"
     >

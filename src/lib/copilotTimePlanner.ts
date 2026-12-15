@@ -12,6 +12,7 @@
 import { timeToFullEnergySeconds } from '@/engine/energy';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { miningCycleSeconds } from '@/engine/mining';
+import { formatWholeNumber } from './formatNumber';
 import { actionPlan, blockedPlan, phaseLabel, systemNameOf } from './copilotPlanSupport';
 import type { CopilotPlan } from './copilotTypes';
 
@@ -120,7 +121,7 @@ function waitReply(state: GameState, next: GameState, target: WaitTarget, second
       return gained > 0 ? `Extracted ${gained} ${symbol}.` : `Mining advanced ${seconds}s.`;
     }
     case 'recharge':
-      return `Energy recharged to ${Math.floor(next.currentEnergy)} EN.`;
+      return `Energy recharged to ${formatWholeNumber(next.currentEnergy)} EN.`;
   }
 }
 

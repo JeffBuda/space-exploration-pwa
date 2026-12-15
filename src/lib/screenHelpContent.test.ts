@@ -93,7 +93,7 @@ describe('resolveScreenHelp', () => {
 
 describe('drawer tab help', () => {
   const tabCases: readonly (readonly [ShellTabId, ScreenHelpId])[] = [
-    ['map', 'tab-map'],
+    ['nav', 'tab-map'],
     ['hold', 'tab-hold'],
     ['missions', 'tab-missions'],
     ['comms', 'tab-comms'],

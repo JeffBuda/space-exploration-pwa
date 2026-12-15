@@ -1,6 +1,8 @@
 import { ActionButton } from '@/components/elements/ActionButton';
 import type { ContractListing } from '@/engine/gameStateMachine.types';
 import { crPerEnergyLabel, plainTags } from '@/lib/contractDecision';
+import { formatCredits } from '@/lib/game';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import type { ContractCardView } from '@/lib/contractSort';
 import {
   acceptBlockReason,
@@ -24,7 +26,7 @@ function CardHeader({ card }: { card: ContractCardView }) {
     <div className="flex items-start justify-between gap-2">
       <h4 className="min-w-0 text-sm font-semibold">{contractOrderLabel(listing)}</h4>
       <span className="shrink-0 font-mono text-sm font-bold tabular-nums">
-        +{listing.bidCredits} CR
+        +{formatCredits(listing.bidCredits)} CR
       </span>
     </div>
   );
@@ -48,7 +50,7 @@ function CardMetrics({ card }: { card: ContractCardView }) {
       </span>
       {card.trip ? (
         <span className="font-mono text-label text-muted-foreground tabular-nums">
-          {card.trip.energy} EN
+          {formatWholeNumber(card.trip.energy)} EN
         </span>
       ) : null}
       <FeasibilityText feasibility={card.feasibility} trip={card.trip} />
@@ -69,7 +71,7 @@ function AcceptFooter(props: Omit<ContractCardProps, 'nameOf'>) {
           disabled={blockReason !== undefined}
           onClick={() => onAccept(listing)}
         >
-          Accept · deposit {listing.depositCredits} CR
+          Accept · deposit {formatCredits(listing.depositCredits)} CR
         </ActionButton>
       </div>
       {blockReason ? <p className="text-xs text-warning">{blockReason}</p> : null}

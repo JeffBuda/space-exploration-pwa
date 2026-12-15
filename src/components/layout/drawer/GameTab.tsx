@@ -15,6 +15,8 @@ export interface GameTabProps {
   onExportSave?: () => void;
   onImportSave?: (saveJson: string) => void;
   onNewRun?: () => void;
+  /** Current run seed, offered as Copy in the New Run confirmation. */
+  seed?: string;
   /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
   showWipFeatures?: boolean;
   /** Whether the screen help bar is visible. Default: true. */
@@ -59,6 +61,7 @@ export function GameTab(props: GameTabProps) {
     onExportSave,
     onImportSave,
     onNewRun,
+    seed,
     onTriggerClick,
     showWipFeatures = false,
     showHelpBar = true,
@@ -140,6 +143,7 @@ export function GameTab(props: GameTabProps) {
             variant="destructive"
             className="w-full"
             onConfirm={onNewRun}
+            seed={seed}
           />
         </div>
       </section>

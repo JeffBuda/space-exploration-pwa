@@ -5,7 +5,10 @@ import { ActionDockGrid } from '@/components/elements/ActionDockGrid';
 import { Sparkles, ArrowLeft, Skull } from 'lucide-react';
 import type { EndGameOutcomeKind } from '@/engine/gameStateMachine.types';
 
+import { formatCredits } from '@/lib/game';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import type { EndGameSummary } from '@/lib/endGameSummary';
+import { EndGamePeriodicTable } from './EndGamePeriodicTable';
 
 export interface EndGameScreenProps {
   readonly outcome: EndGameOutcomeKind;
@@ -23,40 +26,55 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+function OutcomeEmblem({ victory }: { victory: boolean }) {
+  return (
+    <div
+      className={`flex h-24 w-24 items-center justify-center rounded-full p-2 ${victory ? 'bg-success-bg' : 'bg-destructive/10'}`}
+    >
+      {victory ? (
+        <Sparkles className="h-14 w-14 text-success" />
+      ) : (
+        <Skull className="h-14 w-14 text-destructive" />
+      )}
+    </div>
+  );
+}
+
 /**
  * EndGameScreen — the unified run-over summary (Codex victory or bankruptcy),
- * styled as one self-contained card that reads cleanly in a screenshot.
+ * styled as one self-contained card that reads cleanly in a screenshot,
+ * periodic-table discovery map included. The seed sits last so the headline
+ * numbers lead.
  */
 export function EndGameScreen({ outcome, headline, narrative, summary }: EndGameScreenProps) {
   const victory = outcome === 'CODEX_VICTORY';
   return (
-    <div className="flex flex-col items-center justify-center gap-4 p-4 text-center">
-      <div
-        className={`flex h-16 w-16 items-center justify-center rounded-full p-2 ${victory ? 'bg-success-bg' : 'bg-destructive/10'}`}
-      >
-        {victory ? (
-          <Sparkles className="h-8 w-8 text-success" />
-        ) : (
-          <Skull className="h-8 w-8 text-destructive" />
-        )}
-      </div>
-      <h2 className="text-xl font-bold text-foreground">{headline.toUpperCase()}</h2>
+    <div className="flex flex-col items-center justify-center gap-5 p-6 text-center">
+      <OutcomeEmblem victory={victory} />
+      <h2 className="text-2xl font-bold text-foreground">{headline.toUpperCase()}</h2>
       <StatusBadge tone={victory ? 'success' : 'danger'} compact>
         {victory ? 'ALL 118 ELEMENTS DISCOVERED' : 'SHIP REPOSSESSED'}
       </StatusBadge>
       <p className="max-w-sm text-sm text-muted-foreground">{narrative}</p>
-      <div className="grid w-full max-w-sm gap-2 rounded-lg border border-border bg-muted/30 p-3">
-        <SummaryRow label="Seed" value={summary.seed} />
-        <SummaryRow label="Elements Discovered" value={`${summary.discoveredCount} / 118`} />
-        <SummaryRow label="Systems Visited" value={String(summary.systemsVisited)} />
-        <SummaryRow label="Bodies Landed On" value={String(summary.bodiesLanded)} />
-        <SummaryRow label="Contracts Fulfilled" value={String(summary.contractsCompleted)} />
+      <div className="grid w-full max-w-md gap-2.5 rounded-lg border border-border bg-muted/30 p-4 text-left">
+        <SummaryRow
+          label="Elements Discovered"
+          value={`${formatWholeNumber(summary.discoveredCount)} / 118`}
+        />
+        <SummaryRow label="Systems Visited" value={formatWholeNumber(summary.systemsVisited)} />
+        <SummaryRow label="Bodies Landed On" value={formatWholeNumber(summary.bodiesLanded)} />
+        <SummaryRow
+          label="Contracts Fulfilled"
+          value={formatWholeNumber(summary.contractsCompleted)}
+        />
         <SummaryRow
           label="Total Credits Earned"
-          value={`${summary.totalCreditsEarned.toLocaleString()} CR`}
+          value={`${formatCredits(summary.totalCreditsEarned)} CR`}
         />
         <SummaryRow label="Time Played" value={summary.durationLabel} />
+        <SummaryRow label="Seed" value={summary.seed} />
       </div>
+      <EndGamePeriodicTable discoveredElementIds={summary.discoveredElementIds} />
     </div>
   );
 }
@@ -67,6 +85,8 @@ export interface EndGameActionDockProps {
   readonly onInspectCodex?: () => void;
   readonly onNewRun?: () => void;
   readonly showWipFeatures?: boolean;
+  /** Current run seed, offered as Copy in the Start New Run confirmation. */
+  readonly seed?: string;
 }
 
 /** EndGameActionDock — Endless Mode (victory only) / Inspect Codex / New Run CTAs. */
@@ -76,11 +96,17 @@ export function EndGameActionDock({
   onInspectCodex,
   onNewRun,
   showWipFeatures = false,
+  seed,
 }: EndGameActionDockProps) {
   const victory = outcome === 'CODEX_VICTORY';
   return (
     <ActionDockGrid>
-      <NewRunConfirm variant="destructive" className="min-h-[48px] w-full" onConfirm={onNewRun} />
+      <NewRunConfirm
+        variant="destructive"
+        className="min-h-[48px] w-full"
+        onConfirm={onNewRun}
+        seed={seed}
+      />
       {victory && showWipFeatures ? (
         <ActionButton variant="secondary" className="min-h-[48px] w-full" onClick={onInspectCodex}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Inspect Full Codex

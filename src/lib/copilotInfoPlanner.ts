@@ -8,6 +8,7 @@ import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { miningCycleSeconds } from '@/engine/mining';
 import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
 import { formatCredits, getElementBySymbol } from '@/lib/game';
+import { formatWholeNumber } from './formatNumber';
 import { lookup } from '@/lib/records';
 import { PROBE_SPECS } from '@/lib/probeView';
 import { planClock } from './copilotClockPlanner';
@@ -175,7 +176,10 @@ function planStatus(state: GameState): CopilotPlan {
     { label: 'Location', value: locationValue(state) },
     ...activityRows(state),
     { label: 'Credits', value: `${formatCredits(state.credits)} CR` },
-    { label: 'Energy', value: `${Math.floor(state.currentEnergy)} / ${state.maxEnergy} EN` },
+    {
+      label: 'Energy',
+      value: `${formatWholeNumber(state.currentEnergy)} / ${formatWholeNumber(state.maxEnergy)} EN`,
+    },
     ...(SHOWS_ROUTE[state.gamePhase] ? [{ label: 'Route', value: routeLine(state) }] : []),
     { label: 'Cargo', value: cargoLine(state) },
     { label: 'Probes', value: probeLine(state) },
@@ -200,11 +204,11 @@ export function planWhere(state: GameState): CopilotPlan {
 
 function planEnergy(state: GameState): CopilotPlan {
   const summary = routeSummaryOf(state);
-  const energy = `Energy: ${Math.floor(state.currentEnergy)} / ${state.maxEnergy} EN.`;
+  const energy = `Energy: ${formatWholeNumber(state.currentEnergy)} / ${formatWholeNumber(state.maxEnergy)} EN.`;
   const route =
     summary.legs.length === 0
       ? 'No route plotted.'
-      : `Route needs ${summary.totalEnergyCost} EN (${summary.canAfford ? 'affordable' : `short by ${formatEnergyNeeded(summary.energyShortfall)} EN`}).`;
+      : `Route needs ${formatWholeNumber(summary.totalEnergyCost)} EN (${summary.canAfford ? 'affordable' : `short by ${formatEnergyNeeded(summary.energyShortfall)} EN`}).`;
   return readOnlyPlan('Report Energy', { text: `${energy} ${route}` });
 }
 
@@ -229,7 +233,7 @@ function energyTravelLines(state: GameState): readonly string[] {
   if (state.activeHop) {
     const { activeHop } = state;
     lines.push(
-      `Warp ${systemNameOf(state, activeHop.fromNodeId)} → ${systemNameOf(state, activeHop.toNodeId)}: -${activeHop.energyCost} EN (in transit)`
+      `Warp ${systemNameOf(state, activeHop.fromNodeId)} → ${systemNameOf(state, activeHop.toNodeId)}: -${formatWholeNumber(activeHop.energyCost)} EN (in transit)`
     );
   }
   const visited = state.visitedSystemIds;
@@ -238,7 +242,9 @@ function energyTravelLines(state: GameState): readonly string[] {
     const toId = visited[index] ?? '';
     const cost = hopEnergyOf(state, fromId, toId);
     if (cost !== null)
-      lines.push(`Warp ${systemNameOf(state, fromId)} → ${systemNameOf(state, toId)}: -${cost} EN`);
+      lines.push(
+        `Warp ${systemNameOf(state, fromId)} → ${systemNameOf(state, toId)}: -${formatWholeNumber(cost)} EN`
+      );
   }
   return lines;
 }
@@ -251,7 +257,7 @@ export function planEnergyLog(state: GameState): CopilotPlan {
       ? 'No warp travel recorded yet. Warp spends Energy at departure.'
       : ['Recent travel energy use:', ...lines.map((line) => `• ${line}`)].join('\n');
   return readOnlyPlan('List recent travel energy use', {
-    text: `Energy: ${Math.floor(state.currentEnergy)} / ${state.maxEnergy} EN.\n${body}`,
+    text: `Energy: ${formatWholeNumber(state.currentEnergy)} / ${formatWholeNumber(state.maxEnergy)} EN.\n${body}`,
   });
 }
 

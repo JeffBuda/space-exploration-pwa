@@ -5,6 +5,7 @@
  */
 import type { ActiveContract, ContractListing } from '@/engine/gameStateMachine.types';
 import type { TripEstimate } from '@/lib/contractTrip';
+import { formatDisplayNumber, formatWholeNumber } from './formatNumber';
 import {
   formatContractTime,
   type ContractDecision,
@@ -24,7 +25,9 @@ export function crPerEnergy(reward: number, trip: TripEstimate | null): number |
 }
 
 export function crPerEnergyLabel(value: number | null): string {
-  return value === null ? '— CR/EN' : `${value} CR/EN`;
+  return value === null
+    ? '— CR/EN'
+    : `${formatDisplayNumber(value, { maximumFractionDigits: 1, minimumFractionDigits: 0 })} CR/EN`;
 }
 
 /** The known trip against the time allowed; no deadline always fits. */
@@ -56,7 +59,12 @@ function unitsOf(contract: Pick<ContractListing, 'kind' | 'elementQuantity'>): n
 }
 
 function needChip(need: number, canBuyHere: boolean): StatusChip {
-  return { label: canBuyHere ? `Need ${need} · buy here` : `Need ${need}`, tone: 'caution' };
+  return {
+    label: canBuyHere
+      ? `Need ${formatWholeNumber(need)} · buy here`
+      : `Need ${formatWholeNumber(need)}`,
+    tone: 'caution',
+  };
 }
 
 /** What an offered contract asks of the hold right now. */
@@ -90,11 +98,13 @@ const DISTANCE_WORDS = { local: 'Short hop', mid_range: 'Long trip', epic: 'Far 
 
 /** Plain-language tags that replace the tier and bucket jargon. */
 export function plainTags(listing: ContractListing, trip: TripEstimate | null): string[] {
-  const distance = trip ? `${trip.lightYears} LY` : `${listing.hopCount} hops`;
+  const distance = trip
+    ? `${formatDisplayNumber(trip.lightYears, { maximumFractionDigits: 1, minimumFractionDigits: 0 })} LY`
+    : `${formatWholeNumber(listing.hopCount)} hops`;
   const order =
     listing.kind === 'passenger'
       ? 'Passenger'
-      : `Deliver ${unitsOf(listing)} ${listing.elementSymbol ?? ''}`.trim();
+      : `Deliver ${formatWholeNumber(unitsOf(listing))} ${listing.elementSymbol ?? ''}`.trim();
   return [
     `${DISTANCE_WORDS[listing.distanceTier]} · ${distance}`,
     dueInLabel(listing.timeLimitSeconds),

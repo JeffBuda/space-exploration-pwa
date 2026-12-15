@@ -56,6 +56,7 @@ export function renderShell(
   // Game tab gets the help bar toggle
   const gameTabProps: GameTabProps = {
     ...gameTabCallbacks,
+    seed: state.originalSeed,
     showHelpBar: view.drawer.helpBar.visible,
     onToggleShowHelpBar: view.drawer.helpBar.onToggle,
   };
@@ -63,6 +64,7 @@ export function renderShell(
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
       <Screen
+        hideDrawer={state.gamePhase === 'END_GAME'}
         hudTitle={resolveShellHudTitle(state, view.node.name, mapNodes, selectedBodyName)}
         screenHelp={resolveScreenHelp({
           phase: state.gamePhase,

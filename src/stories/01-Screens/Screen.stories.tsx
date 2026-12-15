@@ -260,6 +260,7 @@ function DemoShell({
 
   return (
     <Screen
+      hideDrawer={phase === 'END_GAME'}
       chrome={phase === 'INSTALL_GATE' ? 'hud-hidden' : 'full'}
       hudTitle={resolveDemoHudTitle(phase)}
       systemName="Sol"
@@ -674,6 +675,7 @@ export const CodexVictory: Story = {
       actionDock={() => (
         <EndGameActionDock
           outcome="CODEX_VICTORY"
+          seed="sol-prime-001"
           showWipFeatures
           onEndlessMode={() => {}}
           onInspectCodex={() => {}}
@@ -689,6 +691,7 @@ export const CodexVictory: Story = {
           summary={{
             seed: 'sol-prime-001',
             discoveredCount: 118,
+            discoveredElementIds: Array.from({ length: 118 }, (_, i) => i + 1),
             systemsVisited: 42,
             bodiesLanded: 17,
             contractsCompleted: 9,
@@ -714,7 +717,9 @@ export const Bankruptcy: Story = {
   render: () => (
     <DemoShell
       phase="END_GAME"
-      actionDock={() => <EndGameActionDock outcome="BANKRUPTCY" onNewRun={() => {}} />}
+      actionDock={() => (
+        <EndGameActionDock outcome="BANKRUPTCY" seed="sol-prime-001" onNewRun={() => {}} />
+      )}
     >
       {() => (
         <EndGameScreen
@@ -724,6 +729,7 @@ export const Bankruptcy: Story = {
           summary={{
             seed: 'sol-prime-001',
             discoveredCount: 37,
+            discoveredElementIds: Array.from({ length: 37 }, (_, i) => i + 1),
             systemsVisited: 8,
             bodiesLanded: 3,
             contractsCompleted: 1,

@@ -10,6 +10,7 @@ import { lookup } from '@/lib/records';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { formatDuration, getElementBySymbol } from '@/lib/game';
+import { formatWholeNumber } from './formatNumber';
 import { getPortMarket } from '@/lib/market';
 import { PROBE_SPECS } from '@/lib/probeView';
 import {
@@ -54,30 +55,30 @@ function planWarp(state: GameState): CopilotPlan {
   if (leg.energyCost > state.currentEnergy) {
     return blockedPlan(
       intent,
-      `The next hop needs ${leg.energyCost} EN but you have ${Math.floor(state.currentEnergy)} EN (short by ${formatEnergyNeeded(leg.energyCost - state.currentEnergy)} EN). Wait for Energy to regenerate or plot a shorter route.`
+      `The next hop needs ${formatWholeNumber(leg.energyCost)} EN but you have ${formatWholeNumber(state.currentEnergy)} EN (short by ${formatEnergyNeeded(leg.energyCost - state.currentEnergy)} EN). Wait for Energy to regenerate or plot a shorter route.`
     );
   }
-  const summary = `Engage warp — ${plural(route.legs.length, 'hop')}, ${route.totalEnergyCost} EN, ${formatDuration(route.totalDurationSeconds)}`;
+  const summary = `Engage warp — ${plural(route.legs.length, 'hop')}, ${formatWholeNumber(route.totalEnergyCost)} EN, ${formatDuration(route.totalDurationSeconds)}`;
   const action = {
     type: 'ENGAGE_WARP',
     payload: { firstLegEnergyCost: leg.energyCost, firstLegSeconds: leg.durationSeconds },
   } as const;
   return actionPlan(state, summary, [action], () => ({
-    text: `Warp engaged toward ${leg.toNodeName}. First hop: ${leg.energyCost} EN, ${formatDuration(leg.durationSeconds)}.`,
+    text: `Warp engaged toward ${leg.toNodeName}. First hop: ${formatWholeNumber(leg.energyCost)} EN, ${formatDuration(leg.durationSeconds)}.`,
   }));
 }
 
 function planSystemScan(state: GameState): CopilotPlan {
   const name = systemNameOf(state, state.currentLocationId);
   const cost = DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST;
-  const intent = `Scan ${name} (${cost} EN) to chart nearby hyperlanes`;
+  const intent = `Scan ${name} (${formatWholeNumber(cost)} EN) to chart nearby hyperlanes`;
   if (state.scannedSystemIds.includes(state.currentLocationId)) {
     return blockedPlan(intent, `${name} is already scanned.`);
   }
   if (state.currentEnergy < cost) {
     return blockedPlan(
       intent,
-      `A system scan costs ${cost} EN but you have ${Math.floor(state.currentEnergy)} EN.`
+      `A system scan costs ${formatWholeNumber(cost)} EN but you have ${formatWholeNumber(state.currentEnergy)} EN.`
     );
   }
   return actionPlan(state, intent, [{ type: 'SCAN_CURRENT_SYSTEM' }], () => ({
@@ -161,10 +162,10 @@ function planScanFrontier(state: GameState, systemId: string | undefined): Copil
   if (state.currentEnergy < cost) {
     return blockedPlan(
       intent,
-      `Scanning frontier ${name} costs ${cost} EN but you have ${Math.floor(state.currentEnergy)} EN.`
+      `Scanning frontier ${name} costs ${formatWholeNumber(cost)} EN but you have ${formatWholeNumber(state.currentEnergy)} EN.`
     );
   }
-  const summary = `Scan frontier ${name} (${cost} EN) to chart its lanes`;
+  const summary = `Scan frontier ${name} (${formatWholeNumber(cost)} EN) to chart its lanes`;
   return actionPlan(
     state,
     summary,

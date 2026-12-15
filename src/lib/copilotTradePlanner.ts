@@ -6,6 +6,7 @@
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { formatCredits, getElementBySymbol } from '@/lib/game';
+import { formatWholeNumber } from './formatNumber';
 import { getPortMarket } from '@/lib/market';
 import { PROBE_SPECS, formatProbeLaunch, getLaunchError } from '@/lib/probeView';
 import { actionPlan, blockedPlan, wrongScreen } from './copilotPlanSupport';
@@ -30,7 +31,7 @@ function planTrade(state: GameState, command: SingleKind<'buy' | 'sell'>): Copil
   const label = `${element?.name ?? symbol} (${symbol})`;
   const unit = buying ? price.ask : price.bid;
   const total = Math.floor(unit * quantity);
-  const intent = `${buying ? 'Buy' : 'Sell'} ${quantity} ${label} @ ${unit} CR = ${total} CR`;
+  const intent = `${buying ? 'Buy' : 'Sell'} ${formatWholeNumber(quantity)} ${label} @ ${formatCredits(unit)} CR = ${formatCredits(total)} CR`;
   if (state.gamePhase !== 'SPACEPORT_MARKET') {
     return blockedPlan(
       intent,
@@ -40,11 +41,14 @@ function planTrade(state: GameState, command: SingleKind<'buy' | 'sell'>): Copil
   if (buying && state.credits < total) {
     return blockedPlan(
       intent,
-      `That costs ${total} CR but you have ${formatCredits(state.credits)} CR.`
+      `That costs ${formatCredits(total)} CR but you have ${formatCredits(state.credits)} CR.`
     );
   }
   if (!buying && (state.cargo[symbol] ?? 0) < quantity) {
-    return blockedPlan(intent, `You only hold ${state.cargo[symbol] ?? 0} ${label}.`);
+    return blockedPlan(
+      intent,
+      `You only hold ${formatWholeNumber(state.cargo[symbol] ?? 0)} ${label}.`
+    );
   }
   const trade = {
     type: 'EXECUTE_TRADE',
@@ -57,7 +61,7 @@ function planTrade(state: GameState, command: SingleKind<'buy' | 'sell'>): Copil
     },
   } as const;
   return actionPlan(state, intent, [trade], (next) => ({
-    text: `${buying ? 'Bought' : 'Sold'} ${quantity} ${label} for ${total} CR. Credits: ${formatCredits(next.credits)} CR.`,
+    text: `${buying ? 'Bought' : 'Sold'} ${formatWholeNumber(quantity)} ${label} for ${formatCredits(total)} CR. Credits: ${formatCredits(next.credits)} CR.`,
   }));
 }
 
@@ -65,7 +69,7 @@ function planBuyProbe(state: GameState, command: SingleKind<'buy_probe'>): Copil
   const { tierId, quantity } = command;
   const { name, costCredits } = PROBE_SPECS[tierId];
   const total = costCredits * quantity;
-  const intent = `Buy ${quantity} ${name}${quantity === 1 ? '' : 's'} @ ${costCredits} CR = ${total} CR`;
+  const intent = `Buy ${formatWholeNumber(quantity)} ${name}${quantity === 1 ? '' : 's'} @ ${formatWholeNumber(costCredits)} CR = ${formatWholeNumber(total)} CR`;
   if (state.gamePhase !== 'SPACEPORT_MARKET') {
     return blockedPlan(
       intent,
@@ -75,7 +79,7 @@ function planBuyProbe(state: GameState, command: SingleKind<'buy_probe'>): Copil
   if (state.credits < total) {
     return blockedPlan(
       intent,
-      `That costs ${total} CR but you have ${formatCredits(state.credits)} CR.`
+      `That costs ${formatCredits(total)} CR but you have ${formatCredits(state.credits)} CR.`
     );
   }
   const buys = Array.from({ length: quantity }, () => ({
@@ -83,7 +87,7 @@ function planBuyProbe(state: GameState, command: SingleKind<'buy_probe'>): Copil
     payload: { tierId },
   }));
   return actionPlan(state, intent, buys, (next) => ({
-    text: `Bought ${quantity} ${name}${quantity === 1 ? '' : 's'} for ${total} CR. You now hold ${next.probes[tierId]}.`,
+    text: `Bought ${formatWholeNumber(quantity)} ${name}${quantity === 1 ? '' : 's'} for ${formatWholeNumber(total)} CR. You now hold ${formatWholeNumber(next.probes[tierId])}.`,
   }));
 }
 

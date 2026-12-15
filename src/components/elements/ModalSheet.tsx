@@ -98,9 +98,9 @@ function ModalFooterActions({
   return (
     <DialogFooter
       className={cn(
-        'flex flex-col-reverse gap-y-2 sm:flex-row sm:justify-end sm:space-x-2',
+        'flex flex-col-reverse gap-y-4 sm:flex-row sm:justify-end sm:space-x-4',
         // Takeover CTAs pin to the bottom of the screen.
-        centered && 'mt-auto w-full flex-col pt-4 sm:justify-center [&>*]:w-full sm:[&>*]:w-auto',
+        centered && 'mt-auto w-full flex-col pt-6 sm:justify-center [&>*]:w-full sm:[&>*]:w-auto',
         centered && 'max-sm:[&>*]:min-h-[52px]'
       )}
     >

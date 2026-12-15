@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { type HelpSlotProps } from '@/components/layout/HelpSlot';
 import type { HudStats } from '@/lib/hudStats';
 import { renderDrawerPanel } from './drawer/drawerPanels';
-import { resolveTabs, shellTabFor } from '@/lib/shellTabs';
+import { resolveTabs } from '@/lib/shellTabs';
 import { renderShellPanel } from './drawer/shellPanels';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useKeyboardOpen } from '@/hooks/useKeyboardOpen';
@@ -12,8 +12,9 @@ import { useDesktopPrefs, type DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
 import { DesktopDeck } from './DesktopDeck';
 import { resolveDisplaySystemName } from '@/lib/displaySystemName';
 import { DockedConsoleTabs } from './DockedConsoleTabs';
+import { resolveDrawerChrome } from './drawerChrome';
 import { PhoneDrawer, ScreenColumn, StatusSlot } from './ScreenParts';
-import { resolveTabHelp, type ScreenHelpContent } from '@/lib/screenHelpContent';
+import { type ScreenHelpContent } from '@/lib/screenHelpContent';
 import {
   type DrawerPanelRenderer,
   type BottomDrawerTab,
@@ -75,6 +76,12 @@ export interface ScreenProps extends HelpSlotProps {
   className?: string;
   /** State-change action bar rendered between the scrollable middle content and the bottom drawer. */
   actionDock?: React.ReactNode;
+  /**
+   * Drops the bottom tab drawer (phone tab bar and, at deck widths, the desktop deck):
+   * HUD, help strip and action dock stay. Used by the end-game screen, whose card is the
+   * whole point and must screenshot clean.
+   */
+  hideDrawer?: boolean;
 }
 
 /** Viewports at or above this width show the two-column desktop command deck (Tailwind `xl`). */
@@ -84,6 +91,8 @@ interface ScreenBodyProps extends HelpSlotProps {
   isDeck: boolean;
   /** Chromeless fullscreen: the mobile column without any chrome, even at deck widths. */
   chromeless?: boolean;
+  /** No bottom drawer/deck: the mobile column (minus the drawer) at every width. */
+  hideDrawer?: boolean;
   /** Soft keyboard up (phone layout): chrome stays hidden so text gets the height. */
   keyboardOpen: boolean;
   desktop: DesktopPrefsApi;
@@ -102,7 +111,8 @@ interface ScreenBodyProps extends HelpSlotProps {
 function ScreenBody(props: ScreenBodyProps) {
   const { isDeck, chromeless, desktop, children, nextStrip, helpAlert, actionDock } = props;
   const { drawerData, renderPanel } = props;
-  if (!isDeck || chromeless) return <ScreenColumn {...props}>{children}</ScreenColumn>;
+  if (!isDeck || chromeless || props.hideDrawer)
+    return <ScreenColumn {...props}>{children}</ScreenColumn>;
   return (
     <DesktopDeck
       desktop={desktop}
@@ -144,28 +154,9 @@ function resolveChrome(
   return showStatusBar === false ? 'hud-hidden' : 'full';
 }
 
-/**
- * Help for the expanded phone-drawer tab, or `undefined` when the drawer is
- * collapsed. The desktop deck is always-on chrome rather than an expanded
- * drawer, so it never overrides the screen guidance.
- */
-function drawerTabHelp(
-  deckShown: boolean,
-  drawerState: DrawerState,
-  activeTab: DrawerTabId
-): ScreenHelpContent | undefined {
-  if (deckShown || drawerState === 'collapsed') return undefined;
-  return resolveTabHelp(shellTabFor(activeTab));
-}
-
 /** Density scopes the compact desktop CSS; it is only set while the deck is mounted. */
 function densityAttr(isDeck: boolean, desktop: DesktopPrefsApi): string | undefined {
   return isDeck ? desktop.prefs.density : undefined;
-}
-
-/** The stage is covered only by an open drawer — chromeless has none, so never covered. */
-function isCovered(chromeless: boolean, drawerState: DrawerState): boolean {
-  return !chromeless && drawerState !== 'collapsed';
 }
 
 /**
@@ -196,8 +187,7 @@ export function Screen(props: ScreenProps) {
   const keyboardOpen = useKeyboardOpen() && !isDeck;
   const chrome = resolveChrome(props.chrome, props.showStatusBar);
   const chromeless = chrome === 'none';
-  // No deck is mounted chromeless, so the desktop density scope must not apply either.
-  const deckShown = isDeck && !chromeless;
+  const hideDrawer = props.hideDrawer ?? false;
   const drawerState = props.drawerState ?? internalDrawerState;
   const activeTab = props.activeTab ?? internalTab;
   const displaySystemName = resolveDisplaySystemName(
@@ -224,7 +214,13 @@ export function Screen(props: ScreenProps) {
       showDeveloper: menuPanels.includes('debug'),
     });
   const menuPanels = resolveTabs(props.tabs, true).filter(isMenuPanel);
-  const tabHelp = drawerTabHelp(deckShown, drawerState, activeTab);
+  const { deckShown, covered, tabHelp } = resolveDrawerChrome({
+    isDeck,
+    chromeless,
+    hideDrawer,
+    drawerState,
+    activeTab,
+  });
 
   return (
     <main
@@ -253,7 +249,8 @@ export function Screen(props: ScreenProps) {
         chromeless={chromeless}
         keyboardOpen={keyboardOpen}
         desktop={desktop}
-        covered={isCovered(chromeless, drawerState)}
+        hideDrawer={hideDrawer}
+        covered={covered}
         nextStrip={props.nextStrip}
         helpAlert={props.helpAlert}
         actionDock={props.actionDock}

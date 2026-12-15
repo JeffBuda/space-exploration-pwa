@@ -10,6 +10,7 @@ import type {
 } from '@/engine/gameStateMachine.types';
 import { contractTitle, getAvailableContractsForPort } from '@/engine/contractEngine';
 import { getPortMarket } from '@/lib/market';
+import { formatWholeNumber } from './formatNumber';
 import { lookup } from '@/lib/records';
 import { plural, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
 import { isVisitedSystem } from './copilotTargetScope';
@@ -128,7 +129,7 @@ function jobRows(state: GameState, systemId: string): CopilotCardRow[] {
   const jobs = getAvailableContractsForPort(state, systemId);
   const shown = jobs.slice(0, MAX_JOB_ROWS).map((job) => ({
     label: contractTitle(job),
-    value: `to ${systemNameOf(state, job.destinationSystemId)} · ${plural(job.hopCount, 'hop')} · ${job.bidCredits} CR · ${DEADLINE_LABELS[job.deadlineBucket]}`,
+    value: `to ${systemNameOf(state, job.destinationSystemId)} · ${plural(job.hopCount, 'hop')} · ${formatWholeNumber(job.bidCredits)} CR · ${DEADLINE_LABELS[job.deadlineBucket]}`,
   }));
   const more = jobs.length - shown.length;
   return more > 0 ? [...shown, { label: 'More', value: `${more} more on the job board` }] : shown;

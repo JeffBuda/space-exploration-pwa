@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { RouteSheet } from '@/components/elements/RouteSheet';
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import type { RouteSheetView } from '@/lib/routeSheetView';
 
 export interface RoutePeekProps {
@@ -24,7 +25,7 @@ export function RoutePeek({ view, onEngageWarp, onClearRoute }: RoutePeekProps) 
         className="w-full justify-between"
         onClick={() => setOpen(true)}
       >
-        <span className="truncate">{`Route to ${view.destination} · ${view.energyCost} EN`}</span>
+        <span className="truncate">{`Route to ${view.destination} · ${formatWholeNumber(view.energyCost)} EN`}</span>
         <StatusBadge compact tone={view.safety.tone}>
           {view.safety.label}
         </StatusBadge>
