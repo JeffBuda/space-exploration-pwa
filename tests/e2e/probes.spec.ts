@@ -13,7 +13,7 @@ import { UAT_UNIVERSE, buildSeedState, nodeName } from './helpers/universe';
 import { waitForDrawerSettled } from './helpers/drawer';
 
 async function tap(locator: Locator): Promise<void> {
-  await locator.dispatchEvent('click');
+  await locator.click();
 }
 
 async function box(page: Page, testId: string) {

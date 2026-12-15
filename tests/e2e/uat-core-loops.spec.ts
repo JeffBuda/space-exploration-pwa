@@ -54,10 +54,9 @@ async function dismissDiscovery(page: Page): Promise<void> {
   await expect(keepMining).toHaveCount(0);
 }
 
-// ── Tap helper: fire a real click without Playwright's heavy actionability
-// retry loop (matches the project's existing elemental-ui e2e convention). ──
+// ── Tap helper: a real locator click, so hit-testing is exercised. ──
 async function tap(page: Page, locator: Locator): Promise<void> {
-  await locator.dispatchEvent('click');
+  await locator.click();
 }
 
 // ── TopHudBar helpers (reads the live status bar, works on every screen) ──
@@ -102,7 +101,7 @@ async function tapClickerUntil(
     // between the checks and the tap: use short timeouts and treat that as done.
     try {
       if (!(await clicker.isEnabled({ timeout: 1_000 }))) return;
-      await clicker.dispatchEvent('click', undefined, { timeout: 1_000 });
+      await clicker.click({ timeout: 1_000 });
     } catch {
       if (await until.isVisible()) return;
       continue;
