@@ -51,6 +51,8 @@ export interface CopilotChatView {
    */
   readonly draft: string;
   readonly onDraftChange: (draft: string) => void;
+  /** Live ship state, so the suggestion strip can offer only commands valid right now. */
+  readonly state?: GameState;
 }
 
 /** A new chat, opened with StarBot's time-aware greeting from the player's local clock. */
@@ -178,5 +180,6 @@ export function useCopilotSession(state: GameState, dispatch: GameDispatch): Cop
     onDismissCopyFallback: () => setCopyFallbackText(null),
     draft,
     onDraftChange: setDraft,
+    state,
   };
 }

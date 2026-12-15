@@ -226,6 +226,11 @@ export const EXACT_REWRITES: readonly ExactRewrite[] = [
     inputs: ['command list', 'commands list', 'list commands', 'ls commands'],
   },
   {
+    id: 'help_aliases',
+    rewrite: 'help',
+    inputs: ['what can i say', 'show examples', 'how do i use starbot'],
+  },
+  {
     id: 'list_cargo',
     rewrite: 'cargo',
     inputs: ['list cargo', 'ls cargo', 'list card', 'ls card'],
