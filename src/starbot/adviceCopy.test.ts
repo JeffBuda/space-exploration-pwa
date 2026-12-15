@@ -6,6 +6,7 @@ const SCENE: AdviceScene = {
   gamePhase: 'STAR_SYSTEM_HUB',
   route: [],
   bodyScanned: true,
+  selectedBodyId: 'b',
   miningSymbol: null,
   systemScanned: true,
   frontierName: null,
@@ -274,6 +275,49 @@ describe('advice copy', () => {
       energyCost: 1,
     };
     expect(explicit(travel, minigame)?.suggestedUtterance).toBe('roll');
+  });
+
+  it('sells cargo from every port screen with the runnable first move', () => {
+    const sell: Objective = { kind: 'SELL_CARGO', symbol: 'Fe', quantity: 5 };
+    expect(explicit(sell, { gamePhase: 'SPACEPORT_MARKET' })).toMatchObject({
+      text: 'Sell your 5 Iron (Fe) at this market.',
+      suggestedUtterance: 'sell 5 Fe',
+    });
+    expect(explicit(sell, { gamePhase: 'SPACEPORT_WELCOME' })?.suggestedUtterance).toBe('market');
+    expect(explicit(sell, { gamePhase: 'SPACEPORT_JOB_BOARD' })?.suggestedUtterance).toBe('port');
+    expect(explicit(sell, { gamePhase: 'STAR_SYSTEM_HUB' })?.suggestedUtterance).toBe('port');
+    expect(explicit(sell, { gamePhase: 'LANDED_MINING' })?.suggestedUtterance).toBe('takeoff');
+    expect(explicit(sell, { gamePhase: 'ORBITING_BODY' })?.suggestedUtterance).toBe('back');
+  });
+
+  it('a finance trip is not preempted by a frontier scan', () => {
+    const finance: Objective = {
+      kind: 'TRAVEL_TO',
+      nodeId: 'sol',
+      reason: 'FINANCE',
+      newSymbols: [],
+      energyCost: 3,
+    };
+    expect(explicit(finance, { frontierName: 'Tesla' })).toMatchObject({
+      text: 'Chart a course to System sol to sell your cargo, about 3 EN away.',
+      suggestedUtterance: 'select System sol',
+    });
+  });
+
+  it('heads back toward the hub when the hinted body is not the one underfoot', () => {
+    const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'sol-luna', newSymbols: ['Sn'] };
+    expect(
+      explicit(scan, { gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' })
+    ).toMatchObject({
+      text: 'Take off first — then scan Body sol-luna.',
+      suggestedUtterance: 'takeoff',
+    });
+    expect(
+      explicit(scan, { gamePhase: 'ORBITING_BODY', selectedBodyId: 'sol-earth' })
+    ).toMatchObject({
+      text: 'Return to the system hub first — then scan Body sol-luna.',
+      suggestedUtterance: 'back',
+    });
   });
 
   it('outside a minigame the land and scan moves are unchanged', () => {

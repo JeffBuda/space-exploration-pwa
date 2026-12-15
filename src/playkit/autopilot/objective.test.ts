@@ -4,6 +4,7 @@ import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { walk } from '@/test/autopilotWalk';
+import { buildCopilotState } from '@/test/copilotFixture';
 import { rankDestinations, knownMapOf } from './advisor';
 import { pursuableStops } from './contractRules';
 import { deliverableHere } from './contracts';
@@ -188,6 +189,80 @@ describe('nextObjective phases and rules', () => {
         expect.objectContaining({ kind: 'WAIT_FOR_ENERGY' }),
       ])
     );
+  });
+});
+
+describe('nextObjective finance leg (P-02)', () => {
+  const BROKE = -90; // two hours of runway against the -100 bankruptcy limit
+
+  it('sells the biggest free stack at a port market when the runway is short', () => {
+    const state = buildCopilotState({
+      gamePhase: 'SPACEPORT_MARKET',
+      credits: BROKE,
+      cargo: { Fe: 5, Au: 2 },
+    });
+    expect(nextObjective(state)).toEqual({ kind: 'SELL_CARGO', symbol: 'Au', quantity: 2 });
+  });
+
+  it('travels to the nearest known port to sell when away from one and broke', () => {
+    const state = buildCopilotState({
+      currentLocationId: 'kepler-186',
+      credits: BROKE,
+      cargo: { Au: 2 },
+    });
+    expect(nextObjective(state)).toMatchObject({
+      kind: 'TRAVEL_TO',
+      nodeId: 'sol',
+      reason: 'FINANCE',
+    });
+  });
+
+  it('does not divert from discovery on a healthy runway away from a port', () => {
+    const state = buildCopilotState({
+      currentLocationId: 'kepler-186',
+      cargo: { Au: 2 },
+    });
+    const objective = nextObjective(state);
+    expect(objective.kind).not.toBe('SELL_CARGO');
+    expect(objective.kind === 'TRAVEL_TO' && objective.reason === 'FINANCE').toBe(false);
+  });
+
+  it('moves to the next hinted body when the surface underfoot is exhausted', () => {
+    const state = buildCopilotState({
+      gamePhase: 'LANDED_MINING',
+      selectedBodyId: 'sol-earth',
+      scannedBodyIds: ['sol', 'kepler-186', 'sol-earth'],
+      discoveredElementIds: [26, 6], // Fe and C: everything Earth offered
+      universeBodies: {
+        sol: [
+          {
+            id: 'sol-earth',
+            systemId: 'sol',
+            parentBodyId: null,
+            kind: 'planet',
+            name: 'Earth',
+            safety: 'Safe',
+            resourceHints: ['Fe'],
+            minableElements: ['Fe', 'C'],
+          },
+          {
+            id: 'sol-luna',
+            systemId: 'sol',
+            parentBodyId: 'sol-earth',
+            kind: 'moon',
+            name: 'Luna',
+            safety: 'Safe',
+            resourceHints: ['Sn'],
+            minableElements: ['Sn'],
+          },
+        ],
+      },
+    });
+    expect(nextObjective(state)).toEqual({
+      kind: 'SCAN_BODY',
+      bodyId: 'sol-luna',
+      newSymbols: ['Sn'],
+    });
   });
 });
 
