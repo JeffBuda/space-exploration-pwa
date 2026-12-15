@@ -48,11 +48,11 @@ describe('LogTab', () => {
     (featureFlags.isControlEnabled as Mock).mockReturnValue(true);
   });
 
-  it('is headed "Log" and shows "Log Empty" with no entries (and no copy button)', () => {
+  it('is headed "Log" and shows "Log Empty" with no entries (copy icon disabled)', () => {
     render(<LogTab logEntries={[]} />);
     expect(screen.getByText('Log')).toBeInTheDocument();
     expect(screen.getByText('Log Empty')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /copy logs/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /copy logs/i })).toBeDisabled();
   });
 
   it('keeps the filter select, with Debug, even while the game log is empty', () => {
@@ -194,15 +194,17 @@ describe('LogTab', () => {
   });
 
   // After the lazy-load test above: picking Debug here must not warm the chunk for it.
-  it('stacks the Debug subtype select directly under the type select, experiments below it', async () => {
+  it('puts the Debug subtype select beside the type select, with experiments below it', async () => {
     render(<LogTab logEntries={entries} />);
     await pickFilter('debug');
     const typeSelect = filterSelect();
     const subtypeSelect = await screen.findByLabelText('Filter debug logs by category');
     const experiments = await screen.findByTestId('viewport-experiments');
-    expect(
-      typeSelect.compareDocumentPosition(subtypeSelect) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+    // Both selects share the same filter row (side by side, not stacked):
+    // select -> SelectField wrapper div -> the row.
+    expect(typeSelect.parentElement?.parentElement).toBe(
+      subtypeSelect.parentElement?.parentElement
+    );
     expect(
       subtypeSelect.compareDocumentPosition(experiments) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
@@ -220,7 +222,8 @@ describe('LogTab', () => {
     expect(panel).toHaveTextContent('"scan Ghost" -> ERROR Unknown or unrevealed target "Ghost".');
     expect(panel).not.toHaveTextContent('vv 390x464');
     expect(screen.queryAllByTestId('log-entry')).toHaveLength(0);
-    expect(screen.queryByRole('button', { name: 'Copy Logs' })).not.toBeInTheDocument();
+    // The row's Copy Logs icon stays and copies just the StarBot lines.
+    expect(screen.getByRole('button', { name: 'Copy Logs' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(screen.getByText('No StarBot lines yet')).toBeInTheDocument();
@@ -229,24 +232,56 @@ describe('LogTab', () => {
     expect(await screen.findByTestId('debug-log')).toHaveTextContent('vv 390x464 t=380');
   });
 
-  it('swaps Copy Logs out while Debug is selected: it has its own copy button', async () => {
-    render(<LogTab logEntries={entries} />);
-    expect(screen.getByRole('button', { name: 'Copy Logs' })).toBeInTheDocument();
-    await pickFilter('debug');
-    expect(screen.queryByRole('button', { name: 'Copy Logs' })).not.toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Copy Debug Log' })).toBeInTheDocument();
-  });
-
-  it('Copy Logs copies every entry (unfiltered) as dated, typed lines and confirms', async () => {
-    const copy = vi.spyOn(logStorage, 'copyTextSyncSafe').mockImplementation(() => {});
+  it('keeps the icon-only Copy Logs on the filter row while Debug is selected (no Copy Debug Log)', async () => {
     render(<LogTab logEntries={entries} />);
     const button = screen.getByRole('button', { name: 'Copy Logs' });
-    await userEvent.click(button);
+    expect(button).toBeInTheDocument();
+    expect(button).not.toHaveTextContent('Copy Logs');
+    await pickFilter('debug');
+    const typeSelect = filterSelect();
+    const subtypeSelect = await screen.findByLabelText('Filter debug logs by category');
+    const copyButton = await screen.findByRole('button', { name: 'Copy Logs' });
+    // One row: type select, subtype select, copy icon.
+    expect(typeSelect.parentElement?.parentElement).toBe(
+      subtypeSelect.parentElement?.parentElement
+    );
+    expect(copyButton.parentElement).toBe(typeSelect.parentElement?.parentElement);
+    expect(screen.queryByRole('button', { name: 'Copy Debug Log' })).not.toBeInTheDocument();
+  });
+
+  it('Copy Logs copies only the currently filtered game entries (icon button)', async () => {
+    const copy = vi.spyOn(logStorage, 'copyTextSyncSafe').mockImplementation(() => {});
+    render(<LogTab logEntries={entries} />);
+    await pickFilter('mining');
+    await userEvent.click(screen.getByRole('button', { name: 'Copy Logs' }));
     expect(copy).toHaveBeenCalledTimes(1);
-    const text = copy.mock.calls[0][0];
-    expect(text.split('\n')).toHaveLength(3);
-    expect(text).toContain('Dec 6 14:32:07 [Travel] Arrived at System Kepler (Warp → Star System)');
-    expect(button).toHaveTextContent('Copied!');
+    const filtered = copy.mock.calls[0][0];
+    expect(filtered.split('\n')).toHaveLength(1);
+    expect(filtered).toContain('Mined 1 Iron (Fe) on Kepler b');
+    expect(filtered).not.toContain('Arrived at System Kepler');
+
+    await pickFilter('all');
+    await userEvent.click(screen.getByRole('button', { name: 'Copy Logs' }));
+    const all = copy.mock.calls[1][0];
+    expect(all.split('\n')).toHaveLength(3);
+    expect(all).toContain('Dec 6 14:32:07 [Travel] Arrived at System Kepler (Warp → Star System)');
+    copy.mockRestore();
+  });
+
+  it('Copy Logs in the Debug view copies only the subtype-filtered debug lines', async () => {
+    const copy = vi.spyOn(logStorage, 'copyTextSyncSafe').mockImplementation(() => {});
+    appendDebugLog('vv.resize', 'vv 390x464 t=380', undefined, 'render');
+    appendDebugLog('voice-api', 's1 start requested', undefined, 'voice');
+    appendDebugLog('voice-api', 's1 onend', undefined, 'voice');
+    render(<LogTab logEntries={entries} />);
+    await pickFilter('debug');
+    await screen.findByTestId('debug-log');
+    await userEvent.selectOptions(screen.getByLabelText('Filter debug logs by category'), 'voice');
+    await userEvent.click(screen.getByRole('button', { name: 'Copy Logs' }));
+    const text = copy.mock.calls[0]?.[0] ?? '';
+    expect(text.split('\n')).toHaveLength(2);
+    expect(text).toContain('[voice-api] s1 start requested');
+    expect(text).not.toContain('vv 390x464');
     copy.mockRestore();
   });
 

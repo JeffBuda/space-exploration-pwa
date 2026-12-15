@@ -3,15 +3,28 @@
  * tab. Kept in a separate module so LogTab.tsx remains a component-only file
  * (React Fast Refresh rule).
  */
+import {
+  debugLogToText,
+  filterDebugLog,
+  type DebugLogEntry,
+  type DebugLogFilter,
+} from '@/lib/debugLog';
+import { STARBOT_DEBUG_LABEL } from '@/lib/starbotDebugLog';
 import { lookup } from '@/lib/records';
-import type { CelestialBody } from '@/engine/gameStateMachine.types';
+import type { CelestialBody, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
 import type { StarNode } from '@/engine/mapTypes';
 import { describePhaseChange } from '@/lib/phaseLabels';
 import { describeEntry } from './logMessages';
-import { type LogEntry, type LogNames, type RawLogEntry } from './logTypes';
+import {
+  LOG_CATEGORY_LABELS,
+  type LogCategory,
+  type LogEntry,
+  type LogNames,
+  type RawLogEntry,
+} from './logTypes';
 
-export type { LogCategory, LogEntry, LogNames, RawLogEntry } from './logTypes';
-export { LOG_CATEGORY_LABELS } from './logTypes';
+export { LOG_CATEGORY_LABELS };
+export type { LogCategory, LogEntry, LogNames, RawLogEntry };
 
 /** Fallback names for entries whose ids can no longer be resolved. */
 export const PLAIN_LOG_NAMES: LogNames = {
@@ -67,6 +80,53 @@ export function formatLogEntry(
     message: described.message,
     category: described.category,
   };
+}
+
+/** `debug`, `financial`, and `starbot` are not game categories: each has its own view. */
+export type LogFilter = LogCategory | 'all' | 'debug' | 'financial' | 'starbot';
+
+/** Game log entries as pasteable dated, typed lines. */
+export function gameLogToText(entries: readonly LogEntry[]): string {
+  return entries
+    .map(
+      (e) =>
+        `${formatLogTimestamp(e.timestamp)} [${LOG_CATEGORY_LABELS[e.category]}] ${e.message} (${e.phase})`
+    )
+    .join('\n');
+}
+
+/**
+ * The text the Log filter row's Copy Logs icon copies: exactly the lines the current
+ * filters show — never the unfiltered whole.
+ */
+export function filteredLogCopyText(args: {
+  filter: LogFilter;
+  debugFilter: DebugLogFilter;
+  logEntries: readonly LogEntry[];
+  financialLedger: readonly FinancialLedgerEntry[];
+  debugEntries: readonly DebugLogEntry[];
+}): string {
+  if (args.filter === 'debug') {
+    return debugLogToText(filterDebugLog(args.debugEntries, args.debugFilter));
+  }
+  if (args.filter === 'starbot') {
+    return debugLogToText(args.debugEntries.filter((e) => e.label === STARBOT_DEBUG_LABEL));
+  }
+  if (args.filter === 'financial') {
+    return args.financialLedger.map(financialEntryToText).join('\n');
+  }
+  const visible =
+    args.filter === 'all'
+      ? args.logEntries
+      : args.logEntries.filter((entry) => entry.category === args.filter);
+  return gameLogToText(visible);
+}
+
+/** One financial ledger line as pasteable text, mirroring the rendered Financial row. */
+export function financialEntryToText(entry: FinancialLedgerEntry): string {
+  const signed = entry.deltaCredits > 0 ? `+${entry.deltaCredits}` : `${entry.deltaCredits}`;
+  const kind = entry.kind.replace(/_/g, ' ');
+  return `${formatLogTimestamp(entry.timestampElapsedSeconds)} [${kind}] ${signed} CR · ${entry.description} (Balance ${entry.balanceAfter} CR)`;
 }
 
 /** A high-priority `CONTRACT_EXPIRED` Log entry (rendered above the log). */

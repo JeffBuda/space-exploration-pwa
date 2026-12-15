@@ -71,7 +71,7 @@ describe('Show WIP Features toggle', () => {
 
     await userEvent.keyboard('{Escape}');
     const drawer = await openComms('Log');
-    expect(within(drawer).getByText('Copy Logs')).toBeInTheDocument();
+    expect(within(drawer).getByRole('button', { name: 'Copy Logs' })).toBeInTheDocument();
     expect(within(drawer).getByRole('tab', { name: 'Comms' })).not.toHaveTextContent('WIP');
     expect(wipBadges()).toHaveLength(0);
   });

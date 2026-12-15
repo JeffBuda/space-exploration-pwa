@@ -1,7 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import * as logStorage from '@/lib/logStorage';
 import { appendDebugLog, clearDebugLog, getDebugLog, type DebugLogEntry } from '@/lib/debugLog';
 import * as diagnostics from '@/hooks/useViewportDiagnostics';
 import { DebugLogPanel, DebugLogSection, MAX_RENDERED_DEBUG_ROWS } from './DebugLogPanel';
@@ -45,8 +44,7 @@ describe('DebugLogPanel', () => {
     expect(screen.getByText('2 lines')).toBeInTheDocument();
   });
 
-  it('lists only the newest lines of a long log, yet copies every one', async () => {
-    const copy = vi.spyOn(logStorage, 'copyTextSyncSafe').mockImplementation(() => undefined);
+  it('lists only the newest lines of a long log', () => {
     const total = MAX_RENDERED_DEBUG_ROWS + 50;
     const long = Array.from({ length: total }, (_, i) => ({
       id: i + 1,
@@ -60,29 +58,20 @@ describe('DebugLogPanel', () => {
     expect(rows[0]).toHaveTextContent(`line ${String(total)}`);
     expect(rows[rows.length - 1]).toHaveTextContent('line 51');
     expect(screen.getByText(`${String(total)} lines`)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Copy Debug Log' }));
-    expect(copy.mock.calls[0]?.[0].split('\n')).toHaveLength(total);
   });
 
-  it('says so when there are no lines, and disables copying', () => {
+  it('says so when there are no lines', () => {
     render(<DebugLogPanel entries={[]} onMark={vi.fn()} onClear={vi.fn()} />);
     expect(screen.getByText('No debug lines yet')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Copy Debug Log' })).toBeDisabled();
   });
 
-  it('copies the whole trace oldest first and confirms', async () => {
-    const copy = vi.spyOn(logStorage, 'copyTextSyncSafe').mockImplementation(() => undefined);
+  it('has no copy button of its own: the Log tab filter row owns Copy Logs', () => {
     render(<DebugLogPanel entries={ENTRIES} onMark={vi.fn()} onClear={vi.fn()} />);
-    const button = screen.getByRole('button', { name: 'Copy Debug Log' });
-    await userEvent.click(button);
-    expect(copy).toHaveBeenCalledWith(
-      '09:05:07.042 [focusin INPUT] vv 390x844\n09:05:07.162 [vv.resize] vv 390x464'
-    );
-    expect(button).toHaveTextContent('Copied!');
+    expect(screen.queryByRole('button', { name: 'Copy Debug Log' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy Logs' })).not.toBeInTheDocument();
   });
 
-  it('filters rows and the copied text to the selected category', async () => {
-    const copy = vi.spyOn(logStorage, 'copyTextSyncSafe').mockImplementation(() => undefined);
+  it('filters rows to the selected category', async () => {
     render(<DebugLogPanel entries={MIXED_ENTRIES} onMark={vi.fn()} onClear={vi.fn()} />);
     expect(screen.getAllByTestId('debug-log-entry')).toHaveLength(5);
     await userEvent.selectOptions(screen.getByLabelText('Filter debug logs by category'), 'voice');
@@ -91,11 +80,6 @@ describe('DebugLogPanel', () => {
     expect(rows[0]).toHaveTextContent('s1 onend duration=900ms');
     expect(screen.getByText('2 lines')).toBeInTheDocument();
     expect(screen.queryByText('vv 390x464')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Copy Debug Log' }));
-    const copied = copy.mock.calls[0]?.[0] ?? '';
-    expect(copied.split('\n')).toHaveLength(2);
-    expect(copied).toContain('[voice-api] s1 start requested');
-    expect(copied).not.toContain('vv 390x464');
   });
 
   it('shows only render lines under Render and says so for an empty category', async () => {
@@ -105,11 +89,10 @@ describe('DebugLogPanel', () => {
     expect(screen.queryByText('s1 start requested')).not.toBeInTheDocument();
   });
 
-  it('says so when the selected category has no lines, and disables copying', async () => {
+  it('says so when the selected category has no lines', async () => {
     render(<DebugLogPanel entries={ENTRIES} onMark={vi.fn()} onClear={vi.fn()} />);
     await userEvent.selectOptions(screen.getByLabelText('Filter debug logs by category'), 'voice');
     expect(screen.getByText('No Voice API lines yet')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Copy Debug Log' })).toBeDisabled();
   });
 
   it('hands Mark now and Clear to its callbacks', async () => {

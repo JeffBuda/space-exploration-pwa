@@ -189,16 +189,21 @@ describe('useSpeechRecognition observability and stuck-session recovery', () => 
     const recognition = active();
     act(() => recognition.emitInterim('select kep'));
     act(() => recognition.emitFinal('select kepler'));
-    act(() => result.current.stopListening());
     const log = voiceLogText();
     expect(log).toMatch(/hook mounted support=SpeechRecognition/);
     expect(log).toMatch(/s1 start requested ctor=SpeechRecognition lang=en-US/);
     expect(log).toMatch(/s1 calling start\(\)/);
+    expect(log).toMatch(/s1 start\(\) returned/);
     expect(log).toMatch(/s1 onstart after/);
     expect(log).toMatch(/s1 interim .*select kep/);
     expect(log).toMatch(/s1 final transcript "select kepler"; submitting to chat/);
-    expect(log).toMatch(/s1 stop requested \(phase=listening\); calling stop\(\)/);
+    // The accepted final stops the session itself; the mock's stop() fires onend sync.
+    expect(log).toMatch(
+      /s1 stop requested source=final-result \(phase=listening\); calling stop\(\)/
+    );
+    expect(log).toMatch(/s1 calling stop\(\) source=final-result/);
     expect(log).toMatch(/s1 onend duration=/);
+    expect(result.current.isListening).toBe(false);
     const voiceEntries = getDebugLog().filter((e) => e.label === 'voice-api');
     expect(voiceEntries.every((e) => e.category === 'voice')).toBe(true);
   });
@@ -222,7 +227,7 @@ describe('useSpeechRecognition observability and stuck-session recovery', () => 
     expect(result.current.isListening).toBe(false);
     expect(result.current.speechState).toBe('idle');
     expect(result.current.errorCode).toBe('start-timeout');
-    expect(voiceLogText()).toMatch(/start watchdog: onstart not fired within 10000ms/);
+    expect(voiceLogText()).toMatch(/start watchdog fired: onstart not fired within 10000ms/);
     act(() => result.current.startListening());
     expect(MockRecognition.instances).toHaveLength(2);
   });
@@ -245,7 +250,7 @@ describe('useSpeechRecognition observability and stuck-session recovery', () => 
     });
     expect(active().aborted).toBe(true);
     expect(result.current.speechState).toBe('idle');
-    expect(voiceLogText()).toMatch(/stop escalation: onend not fired within 2500ms/);
+    expect(voiceLogText()).toMatch(/stop escalation fired: onend not fired within 2500ms/);
     act(() => result.current.startListening());
     expect(MockRecognition.instances).toHaveLength(2);
     expect(result.current.isListening).toBe(true);
@@ -269,7 +274,7 @@ describe('useSpeechRecognition observability and stuck-session recovery', () => 
     expect(voiceLogText()).toMatch(/second stop while stopping; aborting now/);
   });
 
-  it('recovers from an error whose onend never follows: next start aborts the zombie', () => {
+  it('recovers from an error whose onend never follows: next start cleans up without abort()', () => {
     const { result } = renderHook(() => useSpeechRecognition());
     act(() => result.current.startListening());
     const first = active();
@@ -277,10 +282,38 @@ describe('useSpeechRecognition observability and stuck-session recovery', () => 
     expect(result.current.isListening).toBe(false);
     expect(result.current.errorCode).toBe('no-speech');
     act(() => result.current.startListening());
-    expect(first.aborted).toBe(true);
+    // Errored instance is dropped (timers cleared, handlers detached) without abort().
+    expect(first.aborted).toBe(false);
+    expect(first.onresult).toBeNull();
+    expect(first.onerror).toBeNull();
     expect(MockRecognition.instances).toHaveLength(2);
     expect(result.current.errorCode).toBeNull();
-    expect(voiceLogText()).toMatch(/previous session is error; aborting it first/);
+    expect(result.current.isListening).toBe(true);
+    expect(voiceLogText()).toMatch(
+      /previous session is error; cleaning up without abort\(\) first/
+    );
+    expect(voiceLogText()).toMatch(/cleanup without abort \(superseded by new start\)/);
+  });
+
+  it('second start after onerror does not wedge when abort() on the errored instance would throw', () => {
+    class AbortThrows extends MockRecognition {
+      abort(): void {
+        this.aborted = true;
+        throw new Error('InvalidStateError: already errored');
+      }
+    }
+    vi.stubGlobal('SpeechRecognition', AbortThrows);
+    const { result } = renderHook(() => useSpeechRecognition());
+    act(() => result.current.startListening());
+    const first = active();
+    act(() => first.emitErrorOnly('network'));
+    expect(result.current.errorCode).toBe('network');
+    expect(() => {
+      act(() => result.current.startListening());
+    }).not.toThrow();
+    expect(first.aborted).toBe(false);
+    expect(MockRecognition.instances).toHaveLength(2);
+    expect(result.current.isListening).toBe(true);
   });
 
   it('aborts and resets when stop() throws instead of wedging in stopping', () => {
@@ -296,7 +329,7 @@ describe('useSpeechRecognition observability and stuck-session recovery', () => 
     expect(active().aborted).toBe(true);
     expect(result.current.isListening).toBe(false);
     expect(result.current.speechState).toBe('idle');
-    expect(voiceLogText()).toMatch(/stop\(\) threw Error: InvalidStateError/);
+    expect(voiceLogText()).toMatch(/stop\(\) threw source=user-tap Error: InvalidStateError/);
   });
 
   it('logs a throwing constructor and reports start-failed', () => {
@@ -339,9 +372,22 @@ describe('useSpeechRecognition observability and stuck-session recovery', () => 
     expect(second).not.toBe(first);
     act(() => first.emitFinal('stale words'));
     expect(onFinal).not.toHaveBeenCalled();
-    expect(voiceLogText()).toMatch(/stale onresult ignored/);
+    // finish() detached the superseded instance's handlers: nothing left to fire.
+    expect(first.onresult).toBeNull();
     act(() => second.emitFinal('fresh words'));
     expect(onFinal).toHaveBeenCalledWith('fresh words');
+  });
+
+  it('detaches handlers at finish, so a superseded instance can no longer deliver results', () => {
+    const onFinal = vi.fn();
+    const { result } = renderHook(() => useSpeechRecognition({ onFinalTranscript: onFinal }));
+    act(() => result.current.startListening());
+    const first = active();
+    act(() => result.current.stopListening());
+    expect(first.onresult).toBeNull();
+    act(() => result.current.startListening());
+    act(() => first.emitFinal('stale words'));
+    expect(onFinal).not.toHaveBeenCalled();
   });
 
   it('logs stop requested with no active session instead of failing silently', () => {
@@ -370,7 +416,7 @@ describe('useSpeechRecognition observability and stuck-session recovery', () => 
       /s1 start requested ctor=SpeechRecognition .*inst=inst1 new-instance reused=false/
     );
     expect(log).toMatch(/s1 constructor inst=inst1 created=true reused=false/);
-    expect(log).toMatch(/s1 onaudiostart inst=inst1 t\+\d+ms phase=listening/);
+    expect(log).toMatch(/s1 onaudiostart inst=inst1 t\+\d+ms sinceOnstart=\d+ms phase=listening/);
     expect(log).toMatch(/s1 onspeechstart inst=inst1/);
     expect(log).toMatch(/s1 onspeechend inst=inst1/);
     expect(log).toMatch(/s1 onaudioend inst=inst1/);
@@ -405,7 +451,9 @@ describe('useSpeechRecognition observability and stuck-session recovery', () => 
     expect(second.aborted).toBe(true);
     expect(result.current.isListening).toBe(false);
     expect(result.current.errorCode).toBe('no-speech');
-    expect(voiceLogText()).toMatch(/s2 stall watchdog: onstart fired but no speechstart\/result/);
+    expect(voiceLogText()).toMatch(
+      /s2 stall watchdog fired: onstart fired but no speechstart\/result/
+    );
     // Clean re-init: the next tap is a brand-new instance.
     act(() => result.current.startListening());
     expect(MockRecognition.instances).toHaveLength(3);
@@ -433,7 +481,9 @@ describe('useSpeechRecognition observability and stuck-session recovery', () => 
     act(() => active().emitFinal('select kepler'));
     const log = voiceLogText();
     expect(log).toMatch(/seq=\d+ .*hook\d+ submit handoff accepted=true handler=onFinalTranscript/);
-    expect(log).toMatch(/seq=\d+ .*inst=inst1 t\+\d+ms phase=listening listening=true/);
+    expect(log).toMatch(
+      /seq=\d+ .*inst=inst1 t\+\d+ms sinceOnstart=\d+ms phase=listening listening=true sawSpeech=(true|false)/
+    );
     expect(log).toMatch(/ hook=hook\d+$/m);
   });
 
@@ -447,5 +497,105 @@ describe('useSpeechRecognition observability and stuck-session recovery', () => 
     expect(log).toMatch(/toggleListening invoked/);
     expect(log).toMatch(/isSupported=true isListening=(true|false) phase=(idle|listening)/);
     expect(log).toMatch(/hook unmount\/effect-cleanup activeSession=/);
+    expect(log).toMatch(/lang=en-US ctor=SpeechRecognition syncOnGesture=true/);
+  });
+
+  it('stops cleanly after an accepted final: stopping phase, stop() called, escalation armed', () => {
+    vi.useFakeTimers();
+    class HangingStop extends MockRecognition {
+      stop(): void {
+        this.stopped = true;
+      }
+    }
+    vi.stubGlobal('SpeechRecognition', HangingStop);
+    const onFinal = vi.fn();
+    const { result } = renderHook(() => useSpeechRecognition({ onFinalTranscript: onFinal }));
+    act(() => result.current.startListening());
+    const recognition = active();
+    act(() => recognition.emitFinal('status'));
+    expect(onFinal).toHaveBeenCalledWith('status');
+    expect(recognition.stopped).toBe(true);
+    expect(result.current.speechState).toBe('stopping');
+    expect(result.current.isStopping).toBe(true);
+    const logAfterFinal = voiceLogText();
+    expect(logAfterFinal).toMatch(/stop requested source=final-result/);
+    expect(logAfterFinal).toMatch(/calling stop\(\) source=final-result/);
+    expect(logAfterFinal).toMatch(/stop\(\) returned source=final-result; stopEscalation armed/);
+    expect(logAfterFinal).toMatch(/watchdog maxListen cleared early/);
+    // A hung stop escalates to abort() after the bound, then the state resets.
+    act(() => {
+      vi.advanceTimersByTime(2_500);
+    });
+    expect(recognition.aborted).toBe(true);
+    expect(result.current.speechState).toBe('idle');
+    expect(voiceLogText()).toMatch(/stop escalation fired: onend not fired within 2500ms/);
+  });
+
+  it('a final followed by onend resets to idle and the next tap starts fresh', () => {
+    vi.useFakeTimers();
+    class HangingStop extends MockRecognition {
+      stop(): void {
+        this.stopped = true;
+      }
+    }
+    vi.stubGlobal('SpeechRecognition', HangingStop);
+    const { result } = renderHook(() => useSpeechRecognition());
+    act(() => result.current.startListening());
+    const first = active();
+    act(() => first.emitFinal('go'));
+    expect(result.current.speechState).toBe('stopping');
+    act(() => first.onend?.());
+    expect(result.current.speechState).toBe('idle');
+    expect(result.current.isListening).toBe(false);
+    expect(voiceLogText()).toMatch(/finish: session cleared to null, onPhase\('idle'\) emitted/);
+    act(() => result.current.startListening());
+    expect(MockRecognition.instances).toHaveLength(2);
+    expect(result.current.isListening).toBe(true);
+  });
+
+  it('logs watchdog arm/clear, lifecycle elapsed since onstart, and error phase before/after', () => {
+    const { result } = renderHook(() => useSpeechRecognition());
+    act(() => result.current.startListening());
+    const recognition = active();
+    act(() => {
+      recognition.emitAudioStart();
+      recognition.emitSpeechStart();
+    });
+    act(() => recognition.emitErrorOnly('network', 'connection lost'));
+    const log = voiceLogText();
+    expect(log).toMatch(/watchdog startWatchdog armed timeout=10000ms/);
+    expect(log).toMatch(/watchdog maxListen armed timeout=60000ms/);
+    expect(log).toMatch(/watchdog stallWatchdog armed timeout=12000ms/);
+    expect(log).toMatch(/watchdog startWatchdog cleared early/);
+    expect(log).toMatch(/s1 onaudiostart .*sinceOnstart=\d+ms/);
+    expect(log).toMatch(/s1 onerror code=network message="connection lost" phaseBefore=listening/);
+    expect(log).toMatch(/onerror handled phaseBefore=listening phaseAfter=error endGrace=armed/);
+    expect(log).toMatch(/watchdog endGrace armed after=onerror/);
+    expect(log).toMatch(/watchdog stallWatchdog cleared early .*sawSpeech=true/);
+  });
+
+  it('dispose logs sessionId/instanceId/phase and aborts only an active session', () => {
+    const { result, unmount } = renderHook(() => useSpeechRecognition());
+    act(() => result.current.startListening());
+    const recognition = active();
+    unmount();
+    expect(recognition.aborted).toBe(true);
+    expect(voiceLogText()).toMatch(
+      /dispose \(unmount\) sessionId=1 inst=inst1 phase=listening stopCalled=false abortCalled=true/
+    );
+  });
+
+  it('dispose after onerror cleans up without abort()', () => {
+    const { result, unmount } = renderHook(() => useSpeechRecognition());
+    act(() => result.current.startListening());
+    const recognition = active();
+    act(() => recognition.emitErrorOnly('no-speech'));
+    unmount();
+    expect(recognition.aborted).toBe(false);
+    expect(recognition.onresult).toBeNull();
+    expect(voiceLogText()).toMatch(
+      /dispose \(unmount\) sessionId=1 inst=inst1 phase=error stopCalled=false abortCalled=false/
+    );
+    expect(voiceLogText()).toMatch(/cleanup without abort \(dispose\)/);
   });
 });

@@ -1,3 +1,4 @@
+import { quoteVoiceTranscript } from '@/lib/voiceDebugLog';
 import type { RecognitionLike } from './speechRecognitionApi';
 
 /** Player-friendly copy per Web Speech error code; `aborted` is a user stop, never an error. */
@@ -67,6 +68,7 @@ export function createActiveSpeechSession(
     recognition,
     phase: 'starting',
     startedAtMs: Date.now(),
+    onstartAtMs: null,
     submitted: false,
     lastInterim: '',
     resultCount: 0,
@@ -80,6 +82,15 @@ export function createActiveSpeechSession(
       maxListen: null,
     },
   };
+}
+
+/** Detach every handler so a finished instance can never fire into a newer session. */
+export function detachSpeechHandlers(recognition: RecognitionLike): void {
+  recognition.onstart = null;
+  recognition.onresult = null;
+  recognition.onerror = null;
+  recognition.onend = null;
+  for (const name of SPEECH_LIFECYCLE_NAMES) recognition[name] = null;
 }
 
 /** Every watchdog timer key on a session, for cancel-all without a cast. */
@@ -98,6 +109,8 @@ export interface ActiveSpeechSession {
   readonly recognition: RecognitionLike;
   phase: SpeechSessionPhase;
   readonly startedAtMs: number;
+  /** Wall-clock of `onstart`, or null until it fires: lets a tap-#2 trace show the stall point. */
+  onstartAtMs: number | null;
   submitted: boolean;
   lastInterim: string;
   resultCount: number;
@@ -112,4 +125,15 @@ export interface ActiveSpeechSession {
     endGrace: ReturnType<typeof setTimeout> | null;
     maxListen: ReturnType<typeof setTimeout> | null;
   };
+}
+
+/**
+ * `instN t+Xms sinceOnstart=Y phase=Z … hook=hookN` suffix tying a log line to its hook
+ * mount, constructor instance, start clock and the session's visible state.
+ */
+export function formatSpeechStamp(session: ActiveSpeechSession, hookTag: string): string {
+  const since =
+    session.onstartAtMs === null ? 'null' : `${String(Date.now() - session.onstartAtMs)}ms`;
+  const listening = session.phase === 'starting' || session.phase === 'listening';
+  return `inst=inst${String(session.instanceId)} t+${String(Date.now() - session.startedAtMs)}ms sinceOnstart=${since} phase=${session.phase} listening=${String(listening)} sawSpeech=${String(session.sawSpeechActivity)} interim=${quoteVoiceTranscript(session.lastInterim)} error=${session.errorCode ?? 'null'} hook=${hookTag}`;
 }

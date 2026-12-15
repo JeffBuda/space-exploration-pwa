@@ -25,9 +25,16 @@ function errorMessage(code: string): string {
 
 /** Bound the wait for `onstart`: a browser that never fires it must not wedge in `starting`. */
 export function armStartWatchdog(host: SpeechWatchdogHost, session: ActiveSpeechSession): void {
+  host.log(
+    session.id,
+    `watchdog startWatchdog armed timeout=${SPEECH_START_TIMEOUT_MS}ms ${host.stamp(session)}`
+  );
   session.timers.startWatchdog = setTimeout(() => {
     if (!host.isCurrent(session) || session.phase !== 'starting') return;
-    host.log(session.id, `start watchdog: onstart not fired within ${SPEECH_START_TIMEOUT_MS}ms`);
+    host.log(
+      session.id,
+      `start watchdog fired: onstart not fired within ${SPEECH_START_TIMEOUT_MS}ms ${host.stamp(session)}`
+    );
     host.onError('start-timeout', errorMessage('start-timeout'));
     host.abortSession(session, 'start watchdog');
   }, SPEECH_START_TIMEOUT_MS);
@@ -40,12 +47,16 @@ export function armStartWatchdog(host: SpeechWatchdogHost, session: ActiveSpeech
  * the tap that follows starts a fresh instance, which is the re-init iOS needs.
  */
 export function armStallWatchdog(host: SpeechWatchdogHost, session: ActiveSpeechSession): void {
+  host.log(
+    session.id,
+    `watchdog stallWatchdog armed timeout=${SPEECH_STALL_TIMEOUT_MS}ms ${host.stamp(session)}`
+  );
   session.timers.stallWatchdog = setTimeout(() => {
     if (!host.isCurrent(session) || session.phase !== 'listening' || session.sawSpeechActivity)
       return;
     host.log(
       session.id,
-      `stall watchdog: onstart fired but no speechstart/result within ${SPEECH_STALL_TIMEOUT_MS}ms; aborting for clean re-init (next tap = fresh instance) ${host.stamp(session)}`
+      `stall watchdog fired: onstart fired but no speechstart/result within ${SPEECH_STALL_TIMEOUT_MS}ms; aborting for clean re-init (next tap = fresh instance) ${host.stamp(session)}`
     );
     host.onError('no-speech', errorMessage('no-speech'));
     host.abortSession(session, 'stall watchdog');
@@ -54,9 +65,16 @@ export function armStallWatchdog(host: SpeechWatchdogHost, session: ActiveSpeech
 
 /** Bound one utterance: still listening after the max is a hung audio session, not a slow talker. */
 export function armMaxListen(host: SpeechWatchdogHost, session: ActiveSpeechSession): void {
+  host.log(
+    session.id,
+    `watchdog maxListen armed timeout=${SPEECH_MAX_LISTEN_MS}ms ${host.stamp(session)}`
+  );
   session.timers.maxListen = setTimeout(() => {
     if (!host.isCurrent(session) || session.phase !== 'listening') return;
-    host.log(session.id, `max-listen watchdog: still listening after ${SPEECH_MAX_LISTEN_MS}ms`);
+    host.log(
+      session.id,
+      `max-listen watchdog fired: still listening after ${SPEECH_MAX_LISTEN_MS}ms ${host.stamp(session)}`
+    );
     host.onError('listen-timeout', errorMessage('listen-timeout'));
     host.abortSession(session, 'max-listen watchdog');
   }, SPEECH_MAX_LISTEN_MS);
@@ -64,9 +82,16 @@ export function armMaxListen(host: SpeechWatchdogHost, session: ActiveSpeechSess
 
 /** Bound the wait for `onend` after `stop()`: escalate to `abort()` when it never lands. */
 export function armStopEscalation(host: SpeechWatchdogHost, session: ActiveSpeechSession): void {
+  host.log(
+    session.id,
+    `watchdog stopEscalation armed timeout=${SPEECH_STOP_ESCALATION_MS}ms ${host.stamp(session)}`
+  );
   session.timers.stopEscalation = setTimeout(() => {
     if (!host.isCurrent(session) || session.phase !== 'stopping') return;
-    host.log(session.id, `stop escalation: onend not fired within ${SPEECH_STOP_ESCALATION_MS}ms`);
+    host.log(
+      session.id,
+      `stop escalation fired: onend not fired within ${SPEECH_STOP_ESCALATION_MS}ms ${host.stamp(session)}`
+    );
     host.abortSession(session, 'stop escalation');
   }, SPEECH_STOP_ESCALATION_MS);
 }
@@ -78,11 +103,15 @@ export function armEndGrace(
   afterWhat: string
 ): void {
   host.clearTimer(session, 'endGrace');
+  host.log(
+    session.id,
+    `watchdog endGrace armed after=${afterWhat} timeout=${SPEECH_END_GRACE_MS}ms ${host.stamp(session)}`
+  );
   session.timers.endGrace = setTimeout(() => {
     if (!host.isCurrent(session)) return;
     host.log(
       session.id,
-      `end grace: onend never followed ${afterWhat} within ${String(SPEECH_END_GRACE_MS)}ms; aborting`
+      `end grace fired: onend never followed ${afterWhat} within ${String(SPEECH_END_GRACE_MS)}ms; aborting ${host.stamp(session)}`
     );
     host.abortSession(session, 'end grace');
   }, SPEECH_END_GRACE_MS);

@@ -1,5 +1,5 @@
 import { formatUnknownError } from '@/lib/debugLog';
-import { appendVoiceDebugLog, quoteVoiceTranscript } from '@/lib/voiceDebugLog';
+import { appendVoiceDebugLog } from '@/lib/voiceDebugLog';
 import {
   getRecognitionConstructor,
   type RecognitionErrorEventLike,
@@ -9,6 +9,8 @@ import {
 
 import {
   createActiveSpeechSession,
+  detachSpeechHandlers,
+  formatSpeechStamp,
   SPEECH_ERROR_MESSAGES,
   SPEECH_FALLBACK_ERROR,
   SPEECH_LIFECYCLE_NAMES,
@@ -16,14 +18,13 @@ import {
   type ActiveSpeechSession,
   type SpeechSessionCallbacks,
 } from './speechSessionState';
+import { handleSpeechResult } from './speechResultHandler';
 import {
-  armEndGrace,
-  armMaxListen,
-  armStallWatchdog,
-  armStartWatchdog,
-  armStopEscalation,
-  type SpeechWatchdogHost,
-} from './speechWatchdogs';
+  cleanupSpeechSessionWithoutAbort,
+  requestSpeechStop,
+  type SpeechSessionHost,
+} from './speechSessionTeardown';
+import { armEndGrace, armMaxListen, armStallWatchdog, armStartWatchdog } from './speechWatchdogs';
 
 export type { SpeechRecognitionPhase } from './speechSessionState';
 
@@ -61,14 +62,8 @@ export class SpeechSessionController {
     return this.session === session;
   }
 
-  /**
-   * `hookN instN t+Xms phase=Y listening=Z interim="…" error=…` suffix tying a line to
-   * its hook mount, constructor instance, start clock and the session's visible state.
-   */
   private stamp(session: ActiveSession): string {
-    const elapsed = Date.now() - session.startedAtMs;
-    const listening = session.phase === 'starting' || session.phase === 'listening';
-    return `inst=inst${String(session.instanceId)} t+${String(elapsed)}ms phase=${session.phase} listening=${String(listening)} interim=${quoteVoiceTranscript(session.lastInterim)} error=${session.errorCode ?? 'null'} hook=${this.hookTag}`;
+    return formatSpeechStamp(session, this.hookTag);
   }
 
   /** Whether a session is active (the hook logs this on unmount cleanup). */
@@ -78,7 +73,10 @@ export class SpeechSessionController {
 
   private clearTimer(session: ActiveSession, key: keyof ActiveSession['timers']): void {
     const timer = session.timers[key];
-    if (timer !== null) clearTimeout(timer);
+    if (timer !== null) {
+      clearTimeout(timer);
+      this.log(session.id, `watchdog ${key} cleared early ${this.stamp(session)}`);
+    }
     session.timers[key] = null;
   }
 
@@ -89,9 +87,15 @@ export class SpeechSessionController {
   /** End the session: drop the instance, cancel watchdogs, and reset the UI to idle. */
   private finish(session: ActiveSession): void {
     if (!this.isCurrent(session)) return;
+    const stampText = this.stamp(session);
     this.clearAllTimers(session);
+    detachSpeechHandlers(session.recognition);
     this.session = null;
     session.phase = 'idle';
+    this.log(
+      session.id,
+      `finish: session cleared to null, onPhase('idle') emitted sessionId=${String(session.id)} ${stampText}`
+    );
     this.callbacks.onPhase('idle');
     this.callbacks.onInterim('');
   }
@@ -107,22 +111,21 @@ export class SpeechSessionController {
     }
   }
 
-  /** The watchdog arming surface (`speechWatchdogs.ts`), bound to this controller. */
-  private watchdogHost(): SpeechWatchdogHost {
+  /** The watchdog/teardown/result surface, bound to this controller. */
+  private watchdogHost(): SpeechSessionHost {
     return {
-      log: (sessionId, logText) => {
-        this.log(sessionId, logText);
-      },
+      log: (sessionId, logText) => this.log(sessionId, logText),
       isCurrent: (candidate) => this.isCurrent(candidate),
       stamp: (candidate) => this.stamp(candidate),
-      onError: (code, message) => {
-        this.callbacks.onError(code, message);
-      },
-      abortSession: (candidate, reason) => {
-        this.abortSession(candidate, reason);
-      },
-      clearTimer: (candidate, key) => {
-        this.clearTimer(candidate, key);
+      onError: (code, message) => this.callbacks.onError(code, message),
+      onPhase: (phase) => this.callbacks.onPhase(phase),
+      onInterim: (text) => this.callbacks.onInterim(text),
+      onFinal: (text) => this.callbacks.onFinal(text),
+      abortSession: (candidate, reason) => this.abortSession(candidate, reason),
+      clearTimer: (candidate, key) => this.clearTimer(candidate, key),
+      clearAllTimers: (candidate) => this.clearAllTimers(candidate),
+      clearCurrent: (candidate) => {
+        if (this.isCurrent(candidate)) this.session = null;
       },
     };
   }
@@ -133,6 +136,7 @@ export class SpeechSessionController {
       return;
     }
     this.clearTimer(session, 'startWatchdog');
+    session.onstartAtMs = Date.now();
     session.phase = 'listening';
     armStallWatchdog(this.watchdogHost(), session);
     this.callbacks.onPhase('listening');
@@ -156,61 +160,7 @@ export class SpeechSessionController {
   }
 
   private handleResult(session: ActiveSession, event: RecognitionResultEventLike): void {
-    if (!this.isCurrent(session)) {
-      this.log(session.id, 'stale onresult ignored (session already superseded)');
-      return;
-    }
-    let interim = '';
-    let finalText = '';
-    try {
-      for (let i = event.resultIndex; i < event.results.length; i += 1) {
-        const result = event.results.item(i);
-        const transcript = result.item(0).transcript;
-        if (result.isFinal) finalText += transcript;
-        else interim += transcript;
-      }
-    } catch (caught) {
-      this.log(session.id, `onresult extraction threw ${formatUnknownError(caught)}`);
-      return;
-    }
-    session.resultCount += event.results.length;
-    session.sawSpeechActivity = true;
-    this.clearTimer(session, 'stallWatchdog');
-    // Active-result detail (the result at resultIndex): finality, confidence, size — read defensively.
-    let activeDetail = 'active=-';
-    try {
-      const active = event.results.item(event.resultIndex);
-      const alt = active.item(0);
-      activeDetail = `activeFinal=${String(active.isFinal)}${alt.confidence === undefined ? '' : ` confidence=${String(alt.confidence)}`} transcriptLen=${String(alt.transcript.length)}`;
-    } catch {
-      // Detail is diagnostic only; the transcript extraction above already reported a real fault.
-    }
-    this.log(
-      session.id,
-      `onresult resultIndex=${String(event.resultIndex)} results=${String(event.results.length)} ${activeDetail} preview=${quoteVoiceTranscript(`${interim}${finalText}`)} ${this.stamp(session)}`
-    );
-    if (interim !== session.lastInterim) {
-      session.lastInterim = interim;
-      this.log(
-        session.id,
-        `interim resultIndex=${String(event.resultIndex)} results=${String(event.results.length)} ${quoteVoiceTranscript(interim)}`
-      );
-    }
-    this.callbacks.onInterim(interim);
-    const text = finalText.trim();
-    if (text === '') return;
-    if (session.submitted) {
-      this.log(session.id, `duplicate final suppressed ${quoteVoiceTranscript(text)}`);
-      return;
-    }
-    session.submitted = true;
-    this.log(session.id, `final transcript ${quoteVoiceTranscript(text)}; submitting to chat`);
-    try {
-      this.callbacks.onFinal(text);
-    } catch (caught) {
-      this.log(session.id, `onFinal callback threw ${formatUnknownError(caught)}`);
-    }
-    armEndGrace(this.watchdogHost(), session, 'a final result');
+    handleSpeechResult(this.watchdogHost(), session, event);
   }
 
   private handleError(session: ActiveSession, event: RecognitionErrorEventLike): void {
@@ -218,9 +168,10 @@ export class SpeechSessionController {
       this.log(session.id, `stale onerror (${event.error}) ignored (session already superseded)`);
       return;
     }
+    const phaseBefore = session.phase;
     this.log(
       session.id,
-      `onerror code=${event.error}${event.message ? ` message="${event.message}"` : ''} ${this.stamp(session)}`
+      `onerror code=${event.error}${event.message ? ` message="${event.message}"` : ''} phaseBefore=${phaseBefore} ${this.stamp(session)}`
     );
     this.clearTimer(session, 'startWatchdog');
     this.clearTimer(session, 'stallWatchdog');
@@ -235,6 +186,10 @@ export class SpeechSessionController {
       );
     }
     armEndGrace(this.watchdogHost(), session, 'onerror');
+    this.log(
+      session.id,
+      `onerror handled phaseBefore=${phaseBefore} phaseAfter=${session.phase} endGrace=armed error=${event.error} ${this.stamp(session)}`
+    );
   }
 
   private handleEnd(session: ActiveSession): void {
@@ -258,7 +213,13 @@ export class SpeechSessionController {
       );
       return;
     }
-    if (existing) {
+    if (existing?.phase === 'error') {
+      this.log(
+        existing.id,
+        `start requested while previous session is error; cleaning up without abort() first ${this.stamp(existing)}`
+      );
+      cleanupSpeechSessionWithoutAbort(this.watchdogHost(), existing, 'superseded by new start');
+    } else if (existing) {
       this.log(
         existing.id,
         `start requested while previous session is ${existing.phase}; aborting it first`
@@ -316,14 +277,22 @@ export class SpeechSessionController {
     this.callbacks.onPhase('starting');
     armStartWatchdog(this.watchdogHost(), session);
     armMaxListen(this.watchdogHost(), session);
-    this.log(id, `calling start() inst=inst${String(instanceId)}`);
+    this.log(
+      id,
+      `calling start() inst=inst${String(instanceId)} phase=${session.phase} lang=${lang} continuous=false interimResults=true ${this.stamp(session)}`
+    );
     try {
       recognition.start();
     } catch (caught) {
-      this.log(id, `start() threw ${formatUnknownError(caught)}`);
+      this.log(id, `start() threw ${formatUnknownError(caught)} ${this.stamp(session)}`);
       this.finish(session);
       this.callbacks.onError('start-failed', SPEECH_FALLBACK_ERROR);
+      return;
     }
+    this.log(
+      id,
+      `start() returned inst=inst${String(instanceId)} phase=${session.phase} ${this.stamp(session)}`
+    );
   }
 
   stop(): void {
@@ -338,25 +307,14 @@ export class SpeechSessionController {
       return;
     }
     if (session.phase === 'error') {
-      this.log(session.id, `stop requested after onerror; aborting ${this.stamp(session)}`);
-      this.abortSession(session, 'stop after error');
+      this.log(
+        session.id,
+        `stop requested after onerror; cleaning up without abort() ${this.stamp(session)}`
+      );
+      cleanupSpeechSessionWithoutAbort(this.watchdogHost(), session, 'stop after error');
       return;
     }
-    this.log(session.id, `stop requested (phase=${session.phase}); calling stop()`);
-    session.phase = 'stopping';
-    this.callbacks.onPhase('stopping');
-    this.clearTimer(session, 'startWatchdog');
-    this.clearTimer(session, 'maxListen');
-    try {
-      session.recognition.stop();
-    } catch (caught) {
-      this.log(session.id, `stop() threw ${formatUnknownError(caught)}; aborting`);
-      this.abortSession(session, 'stop() threw');
-      return;
-    }
-    if (this.isCurrent(session)) {
-      armStopEscalation(this.watchdogHost(), session);
-    }
+    requestSpeechStop(this.watchdogHost(), session, 'user-tap');
   }
 
   toggle(lang: string): void {
@@ -373,16 +331,23 @@ export class SpeechSessionController {
   dispose(): void {
     const session = this.session;
     if (!session) {
-      this.log(null, 'dispose (unmount) with no active session: no stop()/abort() needed');
+      this.log(
+        null,
+        'dispose (unmount) with no active session: no stop()/abort() needed stopCalled=false abortCalled=false'
+      );
       return;
     }
+    const active =
+      session.phase === 'starting' || session.phase === 'listening' || session.phase === 'stopping';
     this.log(
       session.id,
-      `dispose (unmount); aborting active session (stop/abort cleanup) ${this.stamp(session)}`
+      `dispose (unmount) sessionId=${String(session.id)} inst=inst${String(session.instanceId)} phase=${session.phase} stopCalled=false abortCalled=${String(active)} ${this.stamp(session)}`
     );
-    for (const key of ['onresult', 'onerror', 'onend', 'onstart'] as const)
-      session.recognition[key] = null;
-    for (const name of SPEECH_LIFECYCLE_NAMES) session.recognition[name] = null;
-    this.abortSession(session, 'dispose');
+    if (active) {
+      detachSpeechHandlers(session.recognition);
+      this.abortSession(session, 'dispose');
+      return;
+    }
+    cleanupSpeechSessionWithoutAbort(this.watchdogHost(), session, 'dispose');
   }
 }

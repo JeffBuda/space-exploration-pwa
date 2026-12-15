@@ -28,10 +28,15 @@ export function VoiceBar({
   const { isListening, isStarting, isStopping, toggleListening } = speech;
   const active = isListening || isStopping;
   // Every mic tap (pointerdown fires before click) with the hook state it landed in.
+  // The click handler below calls toggleListening() synchronously in the same tick.
   const logMicTap = (eventName: string): void => {
-    appendVoiceDebugLog(
-      `ui mic-tap ${eventName} isSupported=${String(speech.isSupported)} isListening=${String(speech.isListening)} phase=${speech.speechState} interimLen=${String(speech.interimTranscript.length)} interim=${quoteVoiceTranscript(speech.interimTranscript)} errorCode=${speech.errorCode ?? 'null'} action=toggleListening guard=${speech.isSupported ? 'none' : 'unsupported'}`
-    );
+    try {
+      appendVoiceDebugLog(
+        `ui mic-tap ${eventName} isSupported=${String(speech.isSupported)} isListening=${String(speech.isListening)} phase=${speech.speechState} interimLen=${String(speech.interimTranscript.length)} interim=${quoteVoiceTranscript(speech.interimTranscript)} errorCode=${speech.errorCode ?? 'null'} action=toggleListening syncOnGesture=true guard=${speech.isSupported ? 'none' : 'unsupported'}`
+      );
+    } catch {
+      // Diagnostic only; losing a line beats losing the tap.
+    }
   };
   const label = isStopping
     ? 'Stopping… Tap to Force Stop'

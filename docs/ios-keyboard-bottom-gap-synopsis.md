@@ -767,7 +767,7 @@ resolve to, and the safe-area insets.
    swipe-down without blurring, Send).
 3. If the app floats above the bottom edge, drag it into place, then tap **Mark now** in
    Comms > Log > Debug (the trace also samples every touch while a gap shows).
-4. **Copy Debug Log** and paste it into the investigation. Also note the device and iOS version
+4. Tap the **Copy Logs** icon in the filter row and paste it into the investigation. Also note the device and iOS version
    (the `session` line has the user agent and display mode).
 
 ### Reading it
