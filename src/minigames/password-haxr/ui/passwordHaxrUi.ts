@@ -12,6 +12,7 @@ const VIEW: MinigameView<HaxrConfig, HaxrSimState, HaxrInput, HaxrControls> = {
   sim: PASSWORD_HAXR_SIM,
   instructions: (config) => ({
     title: 'Password Haxr',
+    startLabel: 'Start Breach',
     stakes: 'Fail, and you stay docked.',
     body: [
       "You forgot your ship's power-up password, so the launch hatch is locked. Hack your own password to get going.",
@@ -29,7 +30,7 @@ const VIEW: MinigameView<HaxrConfig, HaxrSimState, HaxrInput, HaxrControls> = {
   View: HaxrHostView,
 };
 
-/** Password Haxr on the host: the keypad; Play and Flip a Quark live in the stage shell. */
+/** Password Haxr on the host: the keypad; start verb and Flip a Quark live in the stage shell. */
 export const PASSWORD_HAXR_UI = createMinigameUi(VIEW, {
   roll: (threshold = PASSWORD_HAXR.D100_SUCCESS_THRESHOLD) =>
     `Flip a Quark (${threshold}+ breaches)`,

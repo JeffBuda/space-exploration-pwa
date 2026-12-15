@@ -87,8 +87,8 @@ test.describe('Action dock layout (iOS portrait 390x844)', () => {
         scannedBodyIds: [UNSAFE.body.id],
         minigames: LANDER_RUN,
       },
-      // Instructions stage: Play is the docked primary CTA.
-      cta: 'Play',
+      // Instructions stage: Start Landing is the docked primary CTA.
+      cta: 'Start Landing',
     },
     // The un-migrated Jammer case returns with T5: its Playing stage is chromeless, no dock.
   ];
@@ -327,7 +327,7 @@ test.describe('Regression: landing, mining and hub navigation', () => {
     });
     await expect(page.getByText(/Time to landing/)).toHaveCount(0);
     await page.getByRole('button', { name: 'Land', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start Landing', exact: true })).toBeVisible();
   });
 
   test('Mining: touchdown with no element chosen still extracts; Accelerate is the live primary CTA', async ({

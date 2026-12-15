@@ -13,6 +13,7 @@ const VIEW: MinigameView<JammerConfig, JammerSimState, JammerInput, JammerContro
   sim: SIGNAL_JAMMER_SIM,
   instructions: (config, ctx) => ({
     title: 'Pirate Interception!',
+    startLabel: 'Start Jamming',
     ...(ctx.stakes !== '' ? { stakes: ctx.stakes } : {}),
     body: [
       `Pirates have grabbed you mid-hop. Match the red carrier's frequency and amplitude within ±${String(config.tolerancePercent)}% inside ${String(config.windowSteps / MINIGAME.STEPS_PER_SECOND)} seconds to jam them and break away.`,
@@ -26,7 +27,7 @@ const VIEW: MinigameView<JammerConfig, JammerSimState, JammerInput, JammerContro
   View: JammerHostView,
 };
 
-/** The Signal Jammer on the host: the scope and sliders; Play and Flip a Quark live in the stage shell. */
+/** The Signal Jammer on the host: the scope and sliders; start verb and Flip a Quark live in the stage shell. */
 export const SIGNAL_JAMMER_UI = createMinigameUi(VIEW, {
   roll: (threshold = SIGNAL_JAMMER.D100_SUCCESS_THRESHOLD) => `Flip a Quark (${threshold}+ evades)`,
 });
