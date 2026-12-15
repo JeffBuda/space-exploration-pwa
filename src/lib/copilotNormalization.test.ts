@@ -8,8 +8,11 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { parseCopilotCommand } from './shipCopilotParser';
 import {
+  firstScopedSubject,
+  lastScopedSubject,
   normalizeCopilotInput,
   questionSubject,
+  stripTrailingPunctuation,
   type NormalizedInput,
   type SpeechAct,
 } from './copilotNormalization';
@@ -242,5 +245,43 @@ describe('questionSubject', () => {
 
   it('keeps a question about a warp as the warp, so the answer names the same target', () => {
     expect(questionSubject('is it possible to warp')).toBe('is it possible to warp');
+  });
+});
+
+describe('stripTrailingPunctuation', () => {
+  it.each([
+    ['hello!?', 'hello'],
+    ['hello', 'hello'],
+    ['!?', ''],
+    ['hello? ', 'hello? '],
+  ])('strips %j to %j', (input, expected) => {
+    expect(stripTrailingPunctuation(input, '.!?')).toBe(expected);
+  });
+});
+
+describe('scoped subject splits', () => {
+  it.each([
+    ['luna in sol', { head: 'luna', tail: 'sol' }],
+    ['luna at sol in kepler', { head: 'luna', tail: 'sol in kepler' }],
+    ['luna in  ', { head: 'luna', tail: ' ' }],
+    ['luna in ', null],
+    ['luna in', null],
+    ['luna inorm', null],
+    ['in sol', null],
+  ])('first split of %j is %j', (input, expected) => {
+    expect(firstScopedSubject(input)).toEqual(expected);
+  });
+
+  it.each([
+    ['iron at sol', { head: 'iron', tail: 'sol' }],
+    ['iron at sol in kepler', { head: 'iron at sol', tail: 'kepler' }],
+    ['iron  at  sol', { head: 'iron ', tail: 'sol' }],
+    ['iron at  ', { head: 'iron', tail: ' ' }],
+    ['iron at ', null],
+    ['iron at', null],
+    [' at sol', { head: '', tail: 'sol' }],
+    ['at sol', null],
+  ])('last split of %j is %j', (input, expected) => {
+    expect(lastScopedSubject(input)).toEqual(expected);
   });
 });

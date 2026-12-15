@@ -21,6 +21,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { GIT_EXECUTABLE } from './guards/shared.mjs';
 
 const ENGINE_DIR = 'src/engine';
 const TEST_FILE = /\.test\.tsx?$/;
@@ -129,7 +130,7 @@ function walk(root, dir, accept, found = []) {
 
 /** Every file below `dir` (repo-relative, posix) accepted by `accept`. */
 export function listFiles(root, dir, accept = () => true) {
-  return walk(root, dir, accept).sort();
+  return walk(root, dir, accept).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
 /** Module specifiers (`from '…'` / `import('…')` / `vi.mock('…')`-style strings) in a source text. */
@@ -168,10 +169,14 @@ export function hashTarget(root, target) {
 
 /** Files changed (added/copied/modified/renamed) on HEAD since its merge base with `base`. */
 export function changedFiles(root, base) {
-  const out = execFileSync('git', ['diff', '--name-only', '--diff-filter=ACMR', `${base}...HEAD`], {
-    cwd: root,
-    encoding: 'utf8',
-  });
+  const out = execFileSync(
+    GIT_EXECUTABLE,
+    ['diff', '--name-only', '--diff-filter=ACMR', `${base}...HEAD`],
+    {
+      cwd: root,
+      encoding: 'utf8',
+    }
+  );
   return out.split(/\r?\n/).filter(Boolean);
 }
 

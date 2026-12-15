@@ -24,6 +24,7 @@ import { helpCommandForTokens } from './copilotHelp';
 import { planCopilotCommand } from './copilotPlanner';
 import { resolveCommand, type Resolved } from './copilotResolution';
 import { analyzeClause, type ClauseAnalysisResult } from './copilotClauseAnalysis';
+import { splitOnSentenceBreaks } from './copilotClauses';
 import type {
   ClauseAnalysis,
   OnboardingCommand,
@@ -57,9 +58,6 @@ import { CANCEL_WORDS, CONFIRM_WORDS } from './copilotVocabulary';
 
 export type { ParsedCopilotProposal };
 export { SELF_LOCATION_ALIASES } from './copilotSubjectless';
-
-/** Same sentence break as `segmentRequest`: a decimal point (`2.5`) never splits a clause. */
-const SENTENCE_SPLIT = /[;\n]+|[.!?]+(?=\s|$)/;
 
 // ── Public API ───────────────────────────────────────────────────────────────
 
@@ -262,7 +260,7 @@ export function parseCopilotCommand(
   contractOrder: ContractListOrder | null = null
 ): ParsedCopilotProposal | null {
   const titled = protectContractTitles(input);
-  for (const typed of titled.split(SENTENCE_SPLIT)) {
+  for (const typed of splitOnSentenceBreaks(titled)) {
     const exact = matchExactCommand(typed);
     if (exact?.kind === 'command') {
       const intentId = intentsForCommand(exact.command.kind).at(0)?.id ?? null;

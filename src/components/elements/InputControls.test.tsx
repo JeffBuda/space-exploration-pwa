@@ -364,7 +364,10 @@ describe('FileInput', () => {
     const input = getHiddenInput();
     expect(input).toBeInTheDocument();
     expect(input).toHaveAttribute('accept', '.json');
-    expect(input).toHaveAttribute('aria-hidden', 'true');
+    // `hidden` already keeps the input out of the accessibility tree;
+    // `aria-hidden` on a focusable element would be an ARIA violation.
+    expect(input).toHaveAttribute('hidden');
+    expect(input).not.toHaveAttribute('aria-hidden');
   });
 
   it('calls onChange with the selected file', () => {

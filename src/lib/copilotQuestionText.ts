@@ -2,16 +2,13 @@
  * Reading of a question clause, shared by the inspection and probe question parsers: lower case,
  * straight apostrophes, no trailing punctuation and no greeting or polite lead-in. Pure.
  */
+import { stripTrailingPunctuation } from './copilotNormalization';
 const LEAD_IN = /^(?:(?:hi|hey|hello|ok|okay|so|um|uh|please)[\s,]+)*/;
 
 /** Lower-case, curly apostrophes straightened, trailing punctuation dropped, spaces collapsed. */
 function normalizeQuestion(clause: string): string {
-  return clause
-    .toLowerCase()
-    .replace(/[’`]/g, "'")
-    .replace(/[?!.]+\s*$/, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const straightened = clause.toLowerCase().replace(/[’`]/g, "'");
+  return stripTrailingPunctuation(straightened.trimEnd(), '?!.').replace(/\s+/g, ' ').trim();
 }
 
 /** The normalized clause with any greeting or polite lead-in removed. */
