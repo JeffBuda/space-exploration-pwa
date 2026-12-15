@@ -30,7 +30,7 @@ export function runNode(script, args, env = {}) {
 
 export function fetchMain() {
   const [remote, branch] = MAIN_REF.split('/');
-  execFileSync(GIT_EXECUTABLE, ['fetch', '--quiet', remote, branch], { stdio: 'inherit' });
+  execFileSync(GIT_EXECUTABLE, ['fetch', '--quiet', remote, branch], { stdio: 'inherit' }); // NOSONAR: absolute-path GIT_EXECUTABLE from guards/shared.mjs
 }
 
 /** Every file this sync may change, as it stands now. */
