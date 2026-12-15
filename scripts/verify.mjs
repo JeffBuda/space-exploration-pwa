@@ -129,10 +129,15 @@ export function slowTestEnv(files) {
 
 function gitLines(args) {
   return new Promise((resolve, reject) => {
-    execFile(GIT_EXECUTABLE, args, { maxBuffer: MAX_LOG_BYTES }, (error, stdout) => {
-      if (error) reject(error);
-      else resolve(stdout.split('\n').filter((line) => line !== ''));
-    });
+    execFile(
+      GIT_EXECUTABLE, // NOSONAR: absolute-path executable from guards/shared.mjs, never PATH-resolved
+      args,
+      { maxBuffer: MAX_LOG_BYTES },
+      (error, stdout) => {
+        if (error) reject(error);
+        else resolve(stdout.split('\n').filter((line) => line !== ''));
+      }
+    );
   });
 }
 
