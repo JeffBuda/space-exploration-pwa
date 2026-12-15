@@ -35,8 +35,11 @@
   reports during/after dismissal, and why none of the four models of that reporting
   changes the on-device result.**
 
-> **Update.** §3, §4.4 and §5 describe `main` as of #224. Attempt #5 (§9) reverts the shell to
-> plain `h-dvh` and adds the in-app Debug log; read §9 for the code that is live now.
+> **Status (2026-12-15).** §3, §4.4 and §5 describe `main` as of attempt #4 (#224) and are
+> **history**: `useAppViewportHeight`, `viewportHeight.ts`, `--app-height` and the scroll-reset
+> hook no longer exist. What is live is §9: attempt #5 (plain shell + Debug log), #6 (nudge when
+> the keyboard closes short) and #7 (large-viewport shell + level-triggered recovery). Read §9
+> first; a description of "the current state" taken from §3–§5 is stale.
 
 ## 1. Symptom in detail
 
@@ -861,6 +864,55 @@ the open StarBot drawer) plus unit tests for the decision and the hook; the devi
 checklist above still applies — a healed dismissal reads `gap screen=0` in the lines
 that follow the `gap-recovery` entry.
 
+### Attempt #7: large-viewport shell and a level-triggered recovery (2026-12-15)
+
+A review of a handoff that described the bug as `useAppViewportHeight` + `--app-height` (attempt
+#3's code, deleted in #229) checked its four hypotheses against the §9 traces and the code:
+
+| Hypothesis                                         | Verdict                                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vaul caches a keyboard-shrunk `innerHeight`        | Refuted. There is no Vaul in the repo; the drawer is `absolute bottom-0` inside `<main>`, so only the shell's height places it. `html`, `body`, `#root`, `main` and a fixed `bottom: 0` probe all read the same stale 793, so the cause sits below the DOM.                                                                                                                                               |
+| Anchor the shell to `100svh` or `fixed; inset: 0`  | Refuted as stated. `svh` is 793 even in the good state (it would make the gap permanent) and a fixed `bottom: 0` box reads 793 when stuck. The one unit that stays 852 in every trace state is `100lvh`.                                                                                                                                                                                                  |
+| `fullHeight` baseline captured wrong at cold start | The remembered-height code is gone, but the point survives: the handoff's own trace starts at `vv=793`, `gap screen=59` while only a BUTTON, a SELECT and a DIV take focus. A stuck state needs no text keyboard (a native `select` picker is an input view too, and a launch can begin stuck). #278's recovery needed the keyboard flag and a baseline learned while healthy, so it could not see these. |
+| Toggling `pb-0` / 34 px padding leaves the band    | Refuted. The 34 px padding is inside the shell (drawer 703..793). The band is the 59 px outside it, the status-bar height.                                                                                                                                                                                                                                                                                |
+
+**Shell sized from `100lvh` in the installed app.** `index.css` defines `--shell-height`
+(`100dvh`, and `100lvh` under `@media (display-mode: standalone) and (max-width: 1279.98px)`);
+`html`, `body`, `#root` and `Screen`'s `<main>` read it. No JS and no stale input: in the good
+state `lvh` equals `dvh`, so nothing moves; when WebKit leaves `dvh`/`innerHeight` at 793 the
+shell is still 852 tall. A browser tab and the desktop deck keep `100dvh` (Safari's toolbars make
+`lvh` taller than what is visible there). This is the first time the shell is sized from the unit
+the traces show staying right; attempts #2–#4 sized it from the stale viewport.
+
+**Recovery measured against `100lvh`.** `shouldRecoverBottomGap` no longer needs the keyboard
+flag or a learned baseline: an installed, visible page whose visual viewport is more than 1 px
+short of `100lvh`, with no input view focused (text field, `select`, date or number input), no
+pinch zoom and no keyboard flag, is stuck. `useViewportGapRecovery` checks after the viewport
+events settle (`visualViewport` resize, window resize, orientation, `pageshow`, visibility, focus
+leaving, the keyboard flag clearing, and once at mount), so a launch that starts stuck is caught.
+It runs the _Nudge scroll_ at most twice per stuck episode and then logs `healed: viewport 852 of
+852 after N nudge(s)` or `still stuck`, so a trace says whether a programmatic scroll reaches the
+native refresh at all (a finger pan does; that is the only thing proven).
+
+**Touch coordinates in the trace.** `touchstart`/`touchend` lines now carry `y=<clientY>` and the
+tag hit, to show whether taps below the stale viewport (y above 793) reach the page.
+
+### Reading the next device trace
+
+1. Stuck at launch? The `start` line has `vv 393x793`/`gap` values before any keyboard use.
+2. With `vv` stuck at 793, `main 0..852` and `gap screen=0` plus a tab bar on the bottom edge
+   mean the large-viewport shell paints into the band. A blank band with `screen=0` means WebKit
+   clips painting to the stale rect; say so and send the log.
+3. Tap the tab bar's lower half (below y=793) while stuck: a `touchstart y=8xx BUTTON` line and a
+   tab change mean the band is hit-testable.
+4. `gap-recovery` lines: `nudging scroll 1/2`, then `healed` or `still stuck`.
+
+Known limits: `position: fixed` content (`ModalSheet`, the update banner) still anchors to the
+stale layout viewport, 59 px above the bottom, until a heal or a pan. Emulation cannot reproduce
+the stuck state, so the regression net is `tests/e2e/iphone15-full-height.spec.ts` (the chain
+follows `--shell-height`; a tab keeps `100dvh`), `src/test/shellHeightCss.test.ts` (the
+installed-app rule exists) and unit tests; the device checklist above still applies.
+
 ## 10. References
 
 - PR #75 — PWA manifest/SW + zoom-stick fix (attempt #1): https://github.com/JeffBuda/space-exploration-pwa/pull/75
@@ -869,7 +921,13 @@ that follow the `gap-recovery` entry.
 - PR #224 — live visual-viewport rect + pan; Send/Copy fix (attempt #4, current): https://github.com/JeffBuda/space-exploration-pwa/pull/224
 - PR #223 — suggestion strip (adjacent, merged after #224): https://github.com/JeffBuda/space-exploration-pwa/pull/223
 - Key commits: `c71f99e` (#75), `8d1496b` (#210), `f4e2f72` (#222), `55df312`/`806b38a` (#224)
-- Key files today: `src/lib/viewportHeight.ts`, `src/lib/viewportReset.ts`,
-  `src/hooks/useAppViewportHeight.ts`, `src/hooks/useKeyboardOpen.ts`,
-  `src/hooks/useViewportResetOnKeyboardDismiss.ts`, `src/components/layout/Screen.tsx`,
-  `src/components/layout/drawer/ChatTab.tsx`, `src/index.css`, `tests/e2e/chat-keyboard.spec.ts`
+- Key files for attempts #1–#4 (deleted since #229): `src/lib/viewportHeight.ts`,
+  `src/lib/viewportReset.ts`, `src/hooks/useAppViewportHeight.ts`,
+  `src/hooks/useViewportResetOnKeyboardDismiss.ts`.
+- Key files today: `src/index.css` (`--shell-height`), `src/components/layout/Screen.tsx`,
+  `src/hooks/useKeyboardTracker.ts`, `src/hooks/useKeyboardOpen.ts`,
+  `src/hooks/useViewportGapRecovery.ts`, `src/lib/viewportGapRecovery.ts`,
+  `src/lib/keyboardDetection.ts`, `src/lib/viewportExperiments.ts`,
+  `src/hooks/useViewportDiagnostics.ts`, `src/lib/viewportTrace.ts`,
+  `src/lib/viewportSnapshot.ts`, `tests/e2e/iphone15-full-height.spec.ts`,
+  `tests/e2e/chat-keyboard.spec.ts`

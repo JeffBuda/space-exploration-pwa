@@ -4,6 +4,8 @@ import {
   formatSessionHeader,
   formatViewportSnapshot,
   hasBottomGap,
+  isStandalone,
+  measureLargeViewportHeight,
   mountViewportProbes,
 } from './viewportSnapshot';
 
@@ -238,5 +240,33 @@ describe('formatSessionHeader', () => {
     const header = formatSessionHeader(window, document);
     expect(header).toContain('displayModeStandalone=n/a');
     expect(header).toContain('viewportMeta="-"');
+  });
+});
+
+describe('measureLargeViewportHeight', () => {
+  it('reads 100lvh from a probe that is gone again afterwards', () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element
+    ) {
+      const height = this.getAttribute('data-viewport-probe') === 'lvh' ? 852 : 0;
+      return { height, top: 0, bottom: height, left: 0, right: 0, width: 0 } as DOMRect;
+    });
+    expect(measureLargeViewportHeight(document)).toBe(852);
+    expect(document.querySelector('[data-viewport-probe]')).toBeNull();
+  });
+});
+
+describe('isStandalone', () => {
+  it('is true for the iOS flag and for the standalone display mode, false in a tab', () => {
+    Object.defineProperty(window, 'matchMedia', { value: undefined, configurable: true });
+    expect(isStandalone(window)).toBe(false);
+    Object.defineProperty(window.navigator, 'standalone', { value: true, configurable: true });
+    expect(isStandalone(window)).toBe(true);
+    Reflect.deleteProperty(window.navigator, 'standalone');
+    Object.defineProperty(window, 'matchMedia', {
+      value: () => ({ matches: true }),
+      configurable: true,
+    });
+    expect(isStandalone(window)).toBe(true);
   });
 });

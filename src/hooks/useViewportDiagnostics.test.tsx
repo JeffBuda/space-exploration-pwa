@@ -95,6 +95,23 @@ describe('useViewportDiagnostics', () => {
     expect(labels()).toEqual(expect.arrayContaining(['touchstart', 'touchend']));
   });
 
+  it('names where a touch landed and what it hit, to see taps below a stale viewport', () => {
+    renderHook(useViewportDiagnostics);
+    const button = document.createElement('button');
+    document.body.append(button);
+    act(() => {
+      const touch = Object.assign(new Event('touchstart', { bubbles: true }), {
+        changedTouches: { item: () => ({ clientY: 829.6 }) },
+      });
+      button.dispatchEvent(touch);
+      const empty = Object.assign(new Event('touchend', { bubbles: true }), {
+        changedTouches: { item: () => null },
+      });
+      button.dispatchEvent(empty);
+    });
+    expect(labels()).toEqual(expect.arrayContaining(['touchstart y=830 BUTTON', 'touchend']));
+  });
+
   it('marks on demand, and is a no-op once unmounted', () => {
     const { unmount } = renderHook(useViewportDiagnostics);
     act(() => {
