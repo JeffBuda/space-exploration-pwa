@@ -212,6 +212,14 @@ workflows/**`) that runs on `main` push/schedule and opens or
 > Acceptance: `npm run guards` passes and fails on a deliberately seeded
 > extra effect in a scratch copy; no production source changes.
 
+**Done (2026-12-15):** `scripts/guards/effectBudget.mjs` +
+`effect-baseline.json` (38 call sites in 26 production files, matching the
+audit) wired into `scripts/guards/run.mjs`; decreases pass, rises and
+unbaselined new files fail, and `--update-effect-budget` rewrites the
+baseline while flagging new/raised entries. Landed on the approved-prefix
+branch `guards/p04-effect-budget` (the `scripts/guards/**` protected-config
+rule requires it) with no production source changes.
+
 ### P-05 — React P2-6: shell-level error boundary
 
 > Prompt: Contain render crashes at the shell. `FaultBoundary`

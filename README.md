@@ -128,7 +128,7 @@ That only works if the repo can say "no" on its own. So the project is set up so
 
 - **The rules are in the repo, not in a prompt.** [`CLAUDE.md`](CLAUDE.md) and [`AGENTS.md`](AGENTS.md) give every agent the same instructions: engine-first architecture, the elemental-UI rule, function-size and complexity budgets, a comment policy, and a mandatory pre-completion checklist.
 - **Every PR ends with a review bundle.** The `pr-audit-handoff` [skill](.claude/skills/pr-audit-handoff/SKILL.md) runs all the gates, audits the diff for AI slop, and writes a Code Review Bundle (verification results, file list, engine and type diffs, UI summary) that is the last section of the PR description. Each PR also gets pseudocode, a Mermaid diagram, and a list of risks and gaps.
-- **Guards catch low-quality output.** `npm run guards` enforces a suppression ratchet (`eslint-disable`, `as` casts and `!` never go up), a comment-density check, a docs-path check, and the minigame scope and registry checks.
+- **Guards catch low-quality output.** `npm run guards` enforces a suppression ratchet (`eslint-disable`, `as` casts and `!` never go up), a per-file `useEffect` effect budget (call sites never rise above `scripts/guards/effect-baseline.json`), a comment-density check, a docs-path check, and the minigame scope and registry checks.
 - **PRs are always drafts.** Agents never merge. A human says "merge".
 
 ### T3 Code and T3 Code Connect
@@ -146,7 +146,7 @@ Nothing reaches `main` on trust. A pull request starts these checks in parallel,
 | **Typecheck (tsc)**                      | Strict TypeScript compiles.                                                                                      |
 | **Lint & Format**                        | ESLint with `--max-warnings 0` (strict typed rules, layer boundaries, a11y) and Prettier.                        |
 | **Dead Code & Dep Graph**                | `knip` and `knip:prod` find unused code, and `dependency-cruiser` allows zero cycles and one-way layers.         |
-| **Slop Guards**                          | Suppression ratchet, comment policy, docs-path check, and minigame scope.                                        |
+| **Slop Guards**                          | Suppression ratchet, effect budget, comment policy, docs-path check, and minigame scope.                         |
 | **Engine & Fuzz Tests**                  | Reducer, universe, offline catch-up, the headless endgame bot, property-based fuzzing, and log replay.           |
 | **UI Component Tests**                   | React Testing Library tests of every component and the app shell.                                                |
 | **Diff Coverage (≥85%)**                 | At least 85% of the lines a PR adds or changes must be covered by tests.                                         |
