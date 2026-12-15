@@ -45,10 +45,12 @@ function heldSteps(held: PendingMinigameResult): number | undefined {
 }
 
 function InstructionsDock({
+  startLabel,
   rollText,
   onPlay,
   onFlip,
 }: {
+  readonly startLabel: string;
   readonly rollText: string;
   readonly onPlay: () => void;
   readonly onFlip: () => void;
@@ -56,7 +58,7 @@ function InstructionsDock({
   return (
     <div className="flex w-full flex-col gap-2">
       <ActionButton variant="default" className="w-full" onClick={onPlay}>
-        Play
+        {startLabel}
       </ActionButton>
       <ActionButton variant="secondary" className="w-full" onClick={onFlip}>
         <Dices className="mr-2 h-4 w-4 shrink-0" />
@@ -66,11 +68,20 @@ function InstructionsDock({
   );
 }
 
-function ResultsDock({ onOk }: { readonly onOk: () => void }) {
+/**
+ * What acknowledging the held result does next, from its semantics alone: a live win
+ * applies its outcome (claimed on acknowledgement), while a loss or a practice run has
+ * nothing to claim — the ship simply continues (a practice run back to its origin).
+ */
+function resultsAckLabel(pending: PendingMinigameResult): string {
+  return pending.result.won && pending.practice === undefined ? 'Claim and continue' : 'Continue';
+}
+
+function ResultsDock({ label, onOk }: { readonly label: string; readonly onOk: () => void }) {
   return (
     <div className="flex w-full flex-col gap-2">
       <ActionButton variant="default" className="w-full" onClick={onOk}>
-        OK
+        {label}
       </ActionButton>
     </div>
   );
@@ -130,7 +141,10 @@ function StageInner({
         lines={ui.summarizeHeld(pendingResult, container.stakes ?? '')}
         steps={heldSteps(pendingResult)}
       />,
-      <ResultsDock onOk={() => dispatch({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' })} />
+      <ResultsDock
+        label={resultsAckLabel(pendingResult)}
+        onOk={() => dispatch({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' })}
+      />
     );
   }
   if (!started) {
@@ -138,6 +152,7 @@ function StageInner({
       'full',
       <MinigameInstructions descriptor={descriptor} />,
       <InstructionsDock
+        startLabel={descriptor.startLabel ?? 'Play'}
         rollText={ui.rollText(
           container.setup?.params
             ? lookup(container.setup.params, ASSIST_THRESHOLD_PARAM_ID)

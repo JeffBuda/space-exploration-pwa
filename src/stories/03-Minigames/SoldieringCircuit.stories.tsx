@@ -15,7 +15,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'Soldiering: swing the junctions so the signal reaches SINK before the window closes, and keep it off FAULT_GND. Each seed is a different circuit, and the Junctions slider sets how many gates it has. Play starts the run and Flip a Quark on the Instructions screen is the d100 alternative. These stories run it on the real clock or autoplay the oracle.',
+          'Soldiering: swing the junctions so the signal reaches SINK before the window closes, and keep it off FAULT_GND. Each seed is a different circuit, and the Junctions slider sets how many gates it has. Start Routing starts the run and Flip a Quark on the Instructions screen is the d100 alternative. These stories run it on the real clock or autoplay the oracle.',
       },
     },
   },

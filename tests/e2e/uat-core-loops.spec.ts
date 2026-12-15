@@ -300,12 +300,12 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
 
     // Land opens the instructions; take the Flip a Quark route down (seeded to succeed)
     // → LANDED_MINING.
-    const launch = page.getByRole('button', { name: 'Play', exact: true });
+    const launch = page.getByRole('button', { name: 'Start Landing', exact: true });
     await expect(launch).toBeVisible();
     await tap(page, page.getByRole('button', { name: /Flip a Quark/ }));
     await acknowledgeHeldResult(page);
     await expect(page.getByText('Element to Mine')).toBeVisible();
-    await expect(page.getByText('0 EN/m (Mining)').first()).toBeVisible();
+    await expect(page.getByText('0 Energy/min while mining').first()).toBeVisible();
 
     // Select the element and accelerate extraction until ≥ 1 unit.
     await tap(page, page.getByRole('button', { name: elementName, exact: false }).first());
@@ -313,15 +313,15 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
       name: /Tap to accelerate/,
       exact: false,
     });
-    await tapClickerUntil(page, extractClicker, page.getByText('1 units held'));
-    await expect(page.getByText('1 units held')).toBeVisible();
+    await tapClickerUntil(page, extractClicker, page.getByText('1 in cargo'));
+    await expect(page.getByText('1 in cargo')).toBeVisible();
 
     // Take Off → back in orbit; the mining regen penalty badge is gone (solar regen restored).
     await expect(page.getByRole('dialog', { name: 'New element discovered' })).toBeVisible();
     await dismissDiscovery(page);
     await tap(page, page.getByRole('button', { name: /Take Off \/ Leave Surface/, exact: false }));
     await expect(page.getByText('Minable Elements')).toBeVisible();
-    await expect(page.getByText('0 EN/m (Mining)')).toHaveCount(0);
+    await expect(page.getByText('0 Energy/min while mining')).toHaveCount(0);
 
     assertQuiet(pageErrors, consoleErrors, 'UAT 2');
   });
@@ -363,7 +363,7 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     await seedGameRun(page, { state: unsafeOrbitSeed(), lastTimestampMs: Date.now() });
     await tap(page, page.getByRole('button', { name: 'Land', exact: true }));
 
-    const launch = page.getByRole('button', { name: 'Play', exact: true });
+    const launch = page.getByRole('button', { name: 'Start Landing', exact: true });
     await expect(launch).toBeVisible();
     await expect(page.getByTestId('lander-telemetry')).toHaveCount(0);
     await tap(page, launch);
@@ -395,7 +395,7 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     const { roll, succeeded } = LANDER_ASSIST;
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
-    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start Landing', exact: true })).toBeVisible();
     await expect(page.getByText(/d100 Roll:/)).toHaveCount(0);
     await tap(page, page.getByRole('button', { name: /Flip a Quark/ }));
     await acknowledgeHeldResult(page);
@@ -408,17 +408,17 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     assertQuiet(tracked.pageErrors, tracked.consoleErrors, 'UAT 3B');
   });
 
-  test('3C — no mid-game exit: Instructions offers only Play and Flip a Quark, never an abort', async ({
+  test('3C — no mid-game exit: Instructions offers only Start Landing and Flip a Quark, never an abort', async ({
     page,
   }) => {
     const tracked = attachErrorTracking(page);
     const state = unsafeOrbitSeed({ gamePhase: 'MINIGAME', minigames: LANDER_RUN });
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
-    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start Landing', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /Flip a Quark/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Abort Landing' })).toHaveCount(0);
-    await tap(page, page.getByRole('button', { name: 'Play', exact: true }));
+    await tap(page, page.getByRole('button', { name: 'Start Landing', exact: true }));
     await expect(page.getByTestId('lander-telemetry')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Abort Landing' })).toHaveCount(0);
 
@@ -673,7 +673,7 @@ test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
-    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await page.getByRole('button', { name: 'Start Jamming', exact: true }).click();
     await expect(page.getByRole('img', { name: /green jammer flat/ })).toBeVisible();
     await expect(page.getByText('Frequency unmatched')).toBeVisible();
 
@@ -696,7 +696,7 @@ test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
 
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
     await expect(page.getByRole('button', { name: /Flip a Quark/ })).toBeVisible();
-    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await page.getByRole('button', { name: 'Start Jamming', exact: true }).click();
     await expect(page.getByRole('img', { name: /green jammer flat/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Flip a Quark/ })).toHaveCount(0);
     expect(JAMMER_ASSIST.succeeded).toBeDefined();
@@ -712,7 +712,7 @@ test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Pirate Interception!')).toBeVisible();
-    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await page.getByRole('button', { name: 'Start Jamming', exact: true }).click();
     // The 10s window runs out, the host submits the loss, and the engine holds it.
     await acknowledgeHeldResult(page, 25_000);
     await expect(page.getByText('Pirate Loss')).toBeVisible({ timeout: 20_000 });
@@ -779,7 +779,7 @@ test.describe('UAT 6 — Offline Delta Resolution & Welcome Back Modal', () => {
 
     await tap(page, page.getByRole('button', { name: 'Resume', exact: true }));
     await expect(page.getByText('Welcome Back!')).not.toBeVisible();
-    await expect(page.getByText(`${offlineUnits} units held`)).toBeVisible();
+    await expect(page.getByText(`${offlineUnits} in cargo`)).toBeVisible();
     // HUD energy is a live float (solar regen ticks): compare to the nearest EN.
     expect(Math.round(await topHudEnergy(page))).toBe(80);
 
