@@ -1,4 +1,5 @@
 /** Small shared helpers for the Log's message builders (kept pure, no React). */
+import { formatWholeNumber } from '@/lib/formatNumber';
 import { getElementBySymbol } from '@/lib/game';
 import type { LogCategory, LogNames, RawLogEntry } from './logTypes';
 
@@ -49,7 +50,7 @@ export function cargoDeltas(diff: StateDiff | undefined): Record<string, number>
 export function describeUnits(deltas: Record<string, number>, sign: 1 | -1): string {
   return Object.entries(deltas)
     .filter(([, delta]) => Math.sign(delta) === sign)
-    .map(([symbol, delta]) => `${Math.abs(delta)} ${elementLabel(symbol)}`)
+    .map(([symbol, delta]) => `${formatWholeNumber(Math.abs(delta))} ${elementLabel(symbol)}`)
     .join(', ');
 }
 

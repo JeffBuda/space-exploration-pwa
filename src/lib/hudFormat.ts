@@ -1,6 +1,8 @@
+import { formatWholeNumber, formatWholeNumberCeil } from './formatNumber';
+
 /** Thousands-grouped display of a whole HUD number, in the player's locale (e.g. `12,500`). */
 export function formatHudNumber(value: number): string {
-  return Math.round(value).toLocaleString();
+  return formatWholeNumber(value);
 }
 
 /**
@@ -9,5 +11,5 @@ export function formatHudNumber(value: number): string {
  * The engine keeps the exact fraction; only the display rounds.
  */
 export function formatEnergyNeeded(value: number): string {
-  return Math.max(0, Math.ceil(value - 1e-9)).toLocaleString();
+  return formatWholeNumberCeil(value);
 }

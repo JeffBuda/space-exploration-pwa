@@ -17,6 +17,10 @@ test('endgame strip says to screenshot the run, and Start New Run reaches the we
   await seedGameRun(page, { state: endGame.state, lastTimestampMs: Date.now() });
 
   await expect(page.getByText('CODEX COMPLETE')).toBeVisible();
+  // The screenshot card: periodic table of the run's discoveries, seed last, no tab drawer.
+  await expect(page.getByTestId('endgame-periodic-table')).toBeVisible();
+  await expect(page.getByText('118 / 118 discovered')).toBeVisible();
+  await expect(page.getByTestId('bottom-drawer')).toHaveCount(0);
   const strip = page.getByTestId('objective-strip');
   await expect(strip).toContainText('Screenshot your run');
   await expect(strip).toContainText('Start New Run');
@@ -36,6 +40,9 @@ test('endgame strip says to screenshot the run, and Start New Run reaches the we
 
   const dock = page.getByTestId('screen-action-dock');
   await dock.getByRole('button', { name: 'Start New Run…' }).click();
+  // The confirmation offers to copy the run seed before the erase.
+  await expect(page.getByRole('dialog').getByText('uat-seed-2026')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy seed' })).toBeVisible();
   await page.getByRole('button', { name: 'Erase & start new run' }).click();
 
   await expect(page.getByTestId('spaceport-hub-tiles')).toBeVisible();

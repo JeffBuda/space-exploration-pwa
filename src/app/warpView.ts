@@ -2,6 +2,7 @@ import { lookup } from '@/lib/records';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import { contractOrderLabel } from '@/lib/contractView';
 import { formatClock, getElementBySymbol } from '@/lib/game';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import type { WaitCard } from '@/components/screens/StarTravelScreen';
 
 export interface WarpView {
@@ -19,12 +20,12 @@ function contractCards(state: GameState, toNodeId: string): WaitCard[] {
     .map((contract) => ({
       id: contract.id,
       title: `Deliver: ${contractOrderLabel(contract)}`,
-      detail: `Pays ${contract.bidCredits.toLocaleString()} CR on arrival`,
+      detail: `Pays ${formatWholeNumber(contract.bidCredits)} CR on arrival`,
     }));
 }
 
 function countLabel(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+  return `${formatWholeNumber(count)} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 /** Element names found on the destination's scanned bodies; unscanned bodies stay hidden. */

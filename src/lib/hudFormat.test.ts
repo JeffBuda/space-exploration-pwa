@@ -15,7 +15,7 @@ describe('formatEnergyNeeded', () => {
 });
 
 describe('formatHudNumber', () => {
-  it('rounds and groups thousands', () => {
-    expect(formatHudNumber(12499.6)).toBe('12,500');
+  it('floors fractions and groups thousands, so credits never round up', () => {
+    expect(formatHudNumber(12499.6)).toBe('12,499');
   });
 });

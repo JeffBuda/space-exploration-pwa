@@ -1,6 +1,7 @@
 import { ClipboardList, LayoutGrid, Pickaxe, Radar, Satellite, Wrench } from 'lucide-react';
 import { HudChip, type HudInfoHandler } from './HudChips';
 import { HUD_TIPS } from '@/lib/hudTooltips';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import type { HudStats } from '@/lib/hudStats';
 
 function MiningChip({
@@ -91,8 +92,8 @@ function MaintenanceChip({
   maintenance: NonNullable<HudStats['maintenance']>;
   onInfo?: HudInfoHandler;
 }) {
-  const whole = Math.floor(maintenance.pendingCredits);
-  if (whole <= 0) return null;
+  const whole = formatWholeNumber(maintenance.pendingCredits);
+  if (maintenance.pendingCredits < 1) return null;
   return (
     <HudChip
       tone={maintenance.secondsUntilBill < 600 ? 'caution' : 'neutral'}

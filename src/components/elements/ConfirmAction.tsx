@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ModalSheet } from '@/components/elements/ModalSheet';
 
@@ -17,6 +17,8 @@ export interface ConfirmActionProps {
   confirmLabel: string;
   /** `danger` flags the sheet as irreversible; `default` is a plain confirmation. */
   tone?: 'danger' | 'default';
+  /** Extra sheet content under the warning (e.g. a copyable seed row). */
+  children?: ReactNode;
   onConfirm: () => void;
 }
 
@@ -33,6 +35,7 @@ export function ConfirmAction({
   description,
   confirmLabel,
   tone = 'default',
+  children,
   onConfirm,
 }: ConfirmActionProps) {
   const [open, setOpen] = useState(false);
@@ -68,6 +71,7 @@ export function ConfirmAction({
           {tone === 'danger' ? (
             <p className="text-xs text-destructive">This cannot be undone.</p>
           ) : null}
+          {children}
         </ModalSheet>
       ) : null}
     </>

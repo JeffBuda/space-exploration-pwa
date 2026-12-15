@@ -52,6 +52,7 @@ export function renderInstallGate(
   );
   const gameTabProps: GameTabProps = {
     ...gameTabCallbacks,
+    seed: state.originalSeed,
     showHelpBar: helpBar.visible,
     onToggleShowHelpBar: helpBar.onToggle,
   };
@@ -286,6 +287,7 @@ export function renderShellScreen(
             (state.credits < state.bankruptcyCreditLimit ? 'BANKRUPTCY' : 'CODEX_VICTORY')
           }
           showWipFeatures={showWipFeatures}
+          seed={state.originalSeed}
           onEndlessMode={() => view.dispatch({ type: 'CONTINUE_ENDLESS_MODE' })}
           onInspectCodex={noop}
           onNewRun={() => view.dispatch({ type: 'RESET_NEW_RUN' })}

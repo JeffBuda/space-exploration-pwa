@@ -140,6 +140,21 @@ describe('Screen shell', () => {
     expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 
+  it('hideDrawer keeps HUD and dock but renders no bottom tab drawer or spacer', () => {
+    render(
+      <Screen hideDrawer drawerState="fullscreen" actionDock={<ActionButton>Go</ActionButton>}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('top-hud-bar')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go' })).toBeInTheDocument();
+    expect(screen.queryByTestId('bottom-drawer')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('drawer-dock-spacer')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Game' })).not.toBeInTheDocument();
+    // A leftover open-drawer state must not inert the stage.
+    expect(screen.getByTestId('screen-main')).not.toHaveAttribute('inert');
+  });
+
   it('restores the full chrome when chrome switches back from none to full', () => {
     const { rerender } = render(
       <Screen chrome="none" actionDock={<ActionButton>Go</ActionButton>}>
@@ -253,7 +268,7 @@ describe('Screen shell', () => {
   });
 
   const expandedTabCases: readonly (readonly [DrawerTabId, ShellTabId])[] = [
-    ['nav', 'map'],
+    ['nav', 'nav'],
     ['cargo', 'hold'],
     ['achievements', 'missions'],
     ['chat', 'comms'],

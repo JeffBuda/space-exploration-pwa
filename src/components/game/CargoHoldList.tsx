@@ -2,6 +2,7 @@ import { cn } from '@/lib/utils';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ELEMENTS } from '@/lib/elements';
 import { RARITY_COLORS, RARITY_BG } from '@/lib/game';
+import { formatWholeNumber } from '@/lib/formatNumber';
 
 interface CargoSlot {
   symbol: string;
@@ -25,7 +26,7 @@ function CargoHoldRow({ symbol, quantity }: CargoSlot) {
         {element.rarity}
       </StatusBadge>
       <span className="ml-auto min-w-8 text-right font-mono text-body font-bold text-foreground tabular-nums">
-        {quantity.toLocaleString()}
+        {formatWholeNumber(quantity)}
       </span>
     </div>
   );

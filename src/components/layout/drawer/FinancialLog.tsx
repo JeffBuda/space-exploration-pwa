@@ -3,10 +3,14 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import { formatLogTimestamp } from './logFormat';
 
 function FinancialRow({ entry }: { entry: FinancialLedgerEntry }) {
-  const signed = entry.deltaCredits > 0 ? `+${entry.deltaCredits}` : `${entry.deltaCredits}`;
+  const signed =
+    entry.deltaCredits > 0
+      ? `+${formatWholeNumber(entry.deltaCredits)}`
+      : formatWholeNumber(entry.deltaCredits);
   return (
     <div
       data-testid="financial-entry"
@@ -27,7 +31,9 @@ function FinancialRow({ entry }: { entry: FinancialLedgerEntry }) {
       <p className="mt-1 font-medium text-foreground">
         {signed} CR · {entry.description}
       </p>
-      <p className="text-label text-muted-foreground">Balance {entry.balanceAfter} CR</p>
+      <p className="text-label text-muted-foreground">
+        Balance {formatWholeNumber(entry.balanceAfter)} CR
+      </p>
     </div>
   );
 }

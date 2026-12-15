@@ -60,9 +60,9 @@ describe('ModalSheet', () => {
     expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
   });
 
-  it('stacks footer buttons on phones with a vertical gap so their focus rings do not touch', () => {
+  it('stacks footer buttons on phones with a generous vertical gap so their focus rings do not touch', () => {
     render(<ModalSheet open primaryActionLabel="Resume" secondaryActionLabel="Next move" />);
-    expect(screen.getByRole('button', { name: 'Resume' }).parentElement).toHaveClass('gap-y-2');
+    expect(screen.getByRole('button', { name: 'Resume' }).parentElement).toHaveClass('gap-y-4');
   });
 
   it('renders title and description when provided', () => {

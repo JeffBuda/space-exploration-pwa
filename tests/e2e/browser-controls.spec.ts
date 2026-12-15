@@ -198,19 +198,30 @@ async function expectLayoutContracts(
   page: Page,
   where: string,
   hasDock: boolean,
-  chromeless = false
+  chromeless = false,
+  hideDrawer = false
 ) {
   await expectNoHorizontalOverflow(page, where);
-  if (chromeless) {
+  if (hideDrawer) {
+    // End game: no bottom tab drawer by design — the dock sits at the bottom instead.
+    await expect(page.getByTestId('bottom-drawer'), `${where}: no drawer`).toHaveCount(0);
+    await expect(page.getByTestId('drawer-dock-spacer'), `${where}: no drawer spacer`).toHaveCount(
+      0
+    );
+    if (hasDock) {
+      await expect(page.getByTestId('screen-action-dock'), `${where}: action dock`).toBeVisible();
+      await expectDockButtonsTall(page, where);
+    }
+  } else if (chromeless) {
     await expect(page.getByTestId('app-shell'), `${where}: chromeless shell`).toHaveAttribute(
       'data-screen-chrome',
       'none'
     );
     await expect(page.getByTestId('bottom-drawer'), `${where}: no drawer`).toHaveCount(0);
-  } else {
+  } else if (!hideDrawer) {
     await expect(page.getByTestId('bottom-drawer'), `${where}: drawer`).toBeVisible();
   }
-  if (hasDock) {
+  if (hasDock && !hideDrawer) {
     await expectDockAboveDrawer(page, where);
     await expectDockButtonsTall(page, where);
   }
@@ -219,14 +230,14 @@ async function expectLayoutContracts(
 }
 
 test.describe('Layout & touch geometry contracts (iOS portrait 390x844)', () => {
-  for (const { name, state, dock, chrome } of PHASE_SCENARIOS) {
-    test(`${name} — no overflow, dock above drawer, every control >= 44x44 (HUD info pills exempt)`, async ({
+  for (const { name, state, dock, chrome, hideDrawer } of PHASE_SCENARIOS) {
+    test(`${name} — no overflow, dock geometry, every control >= 44x44 (HUD info pills exempt)`, async ({
       page,
     }) => {
       const errors = attachErrorTracking(page);
       await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
-      await expectLayoutContracts(page, name, dock, chrome === 'none');
+      await expectLayoutContracts(page, name, dock, chrome === 'none', hideDrawer ?? false);
       expectQuiet(errors, name);
     });
   }

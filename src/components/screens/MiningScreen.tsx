@@ -2,6 +2,8 @@ import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
 import { SpeedUpButton } from '@/components/elements/SpeedUpButton';
+import { formatCredits } from '@/lib/game';
+import { formatWholeNumber } from '@/lib/formatNumber';
 import { lookup } from '@/lib/records';
 import { type PeriodicElement } from '@/lib/elements';
 import { lazy, Suspense } from 'react';
@@ -54,10 +56,10 @@ function MiningHeader({ name, credits, held }: { name: string; credits: number; 
       <h2 className="text-lg font-bold text-foreground">{name}</h2>
       <div className="flex items-center gap-2">
         <StatusBadge tone="neutral" compact>
-          {credits.toLocaleString()} CR
+          {formatCredits(credits)} CR
         </StatusBadge>
         <StatusBadge tone="neutral" compact>
-          {held} units held
+          {formatWholeNumber(held)} units held
         </StatusBadge>
         <StatusBadge tone="neutral" compact>
           0 EN/m (Mining)
@@ -108,7 +110,7 @@ function MiningElementRow({
           {element.rarity}
         </StatusBadge>
         <span className="min-w-8 text-right font-mono text-label font-bold tabular-nums">
-          {heldCount.toLocaleString()}
+          {formatWholeNumber(heldCount)}
         </span>
       </span>
     </ActionButton>
