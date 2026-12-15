@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 
 /** Phone tab-bar labels as exposed by the aria-label on the tab triggers. */
-export type DrawerTabName = 'Map' | 'Hold' | 'Missions' | 'Comms' | 'Game';
+export type DrawerTabName = 'Game' | 'Missions' | 'Hold' | 'Comms' | 'Nav';
 
-export const DRAWER_TABS: readonly DrawerTabName[] = ['Map', 'Hold', 'Missions', 'Comms', 'Game'];
+export const DRAWER_TABS: readonly DrawerTabName[] = ['Game', 'Missions', 'Hold', 'Comms', 'Nav'];
 
 /**
  * Wait for the drawer's open/close height animation to finish: the sheet's box must be

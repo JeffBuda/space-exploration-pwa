@@ -297,7 +297,7 @@ describe('Contract expiry alert', () => {
     expect(entry).toHaveTextContent('Contract value: 480 CR');
     expect(within(drawer).queryByTestId('comms-badge')).not.toBeInTheDocument();
     // Leaving the tab marks the alert read, so the badge stays cleared.
-    await userEvent.click(within(drawer).getByRole('tab', { name: 'Map' }));
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Nav' }));
     expect(within(drawer).queryByTestId('comms-badge')).not.toBeInTheDocument();
     // The Log alert can be cleared with its own dismiss button.
     await userEvent.click(within(drawer).getByRole('tab', { name: 'Comms' }));

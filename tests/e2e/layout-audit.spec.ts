@@ -187,7 +187,7 @@ test.describe('Drawer is an overlay: it never reflows screen content', () => {
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
       const dockBefore = await settledBoxOf(page, 'screen-action-dock');
       const mainBefore = await settledBoxOf(page, 'screen-main');
-      for (const tab of ['Hold', 'Map'] as const) {
+      for (const tab of ['Hold', 'Nav'] as const) {
         await pressDrawerTab(page, tab);
         expect((await boxOf(page, 'bottom-drawer')).height).toBeGreaterThan(
           dockBefore.height + 100
@@ -254,7 +254,7 @@ test.describe('Nav tab route actions', () => {
 
   test('Clear and Begin Transit are visible without scrolling', async ({ page }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Map');
+    await pressDrawerTab(page, 'Nav');
     await expectVisibleWithoutScrolling(
       page.getByRole('button', { name: 'Clear', exact: true }),
       'Nav tab Clear'
@@ -267,7 +267,7 @@ test.describe('Nav tab route actions', () => {
 
   test('Set course stores the chart and Clear empties it', async ({ page }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Map');
+    await pressDrawerTab(page, 'Nav');
     await page.getByRole('button', { name: 'Set course', exact: true }).click();
     await page.getByRole('button', { name: 'Clear', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Clear', exact: true })).toBeDisabled();
@@ -275,7 +275,7 @@ test.describe('Nav tab route actions', () => {
 
   test('pressing Begin Transit engages warp and closes the drawer', async ({ page }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Map');
+    await pressDrawerTab(page, 'Nav');
     await page.getByRole('button', { name: 'Begin Transit', exact: true }).click();
     await confirmTransit(page);
     await waitForDrawerSettled(page);

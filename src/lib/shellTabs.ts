@@ -1,21 +1,21 @@
 import type { DrawerTabId } from '@/lib/featureFlags';
 
 /** The five tabs on the phone's tab bar, in display order. */
-export type ShellTabId = 'map' | 'hold' | 'missions' | 'comms' | 'game';
+export type ShellTabId = 'game' | 'missions' | 'hold' | 'comms' | 'nav';
 
-export const SHELL_TABS: readonly ShellTabId[] = ['map', 'hold', 'missions', 'comms', 'game'];
+export const SHELL_TABS: readonly ShellTabId[] = ['game', 'missions', 'hold', 'comms', 'nav'];
 
 /** Which panels (drawer tab ids) each shell tab can show; the first is its default. */
 const SHELL_PANELS: Readonly<Record<ShellTabId, readonly DrawerTabId[]>> = {
-  map: ['nav'],
-  hold: ['cargo'],
-  missions: ['achievements'],
-  comms: ['chat', 'log'],
   game: ['game', 'debug'],
+  missions: ['achievements'],
+  hold: ['cargo'],
+  comms: ['chat', 'log'],
+  nav: ['nav'],
 };
 
 const PANEL_TO_TAB: Readonly<Record<DrawerTabId, ShellTabId>> = {
-  nav: 'map',
+  nav: 'nav',
   cargo: 'hold',
   chat: 'comms',
   log: 'comms',

@@ -4,7 +4,7 @@ import type { RouteSummary } from '@/engine/mapTypes';
 import { noop } from '@/lib/noop';
 
 /**
- * The Map tab's call-to-action stack. The state machine decides which buttons exist:
+ * The Nav tab's call-to-action stack. The state machine decides which buttons exist:
  * Set course and Clear are always offered, and Begin Transit exists only where warp is
  * allowed (a star system hub or spaceport). The course decides whether
  * they are enabled: Set course and Clear need a course on the chart, Begin Transit needs a
@@ -157,7 +157,7 @@ const meta: Meta<typeof RouteActionDock> = {
     docs: {
       description: {
         component:
-          'The Map tab action stack. Presence comes from the state machine (`canEngageWarp`; Set course and Clear are always offered); enablement comes from the course. Set course stores the chart as the saved course; Begin Transit executes the chart.',
+          'The Nav tab action stack. Presence comes from the state machine (`canEngageWarp`; Set course and Clear are always offered); enablement comes from the course. Set course stores the chart as the saved course; Begin Transit executes the chart.',
       },
     },
   },

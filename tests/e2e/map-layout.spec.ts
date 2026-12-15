@@ -13,7 +13,7 @@ const MIN_MAP_SHARE = 0.55;
 
 async function openMap(page: Page) {
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-  await pressDrawerTab(page, 'Map');
+  await pressDrawerTab(page, 'Nav');
   await expect(page.getByTestId('star-map-canvas')).toBeVisible();
 }
 

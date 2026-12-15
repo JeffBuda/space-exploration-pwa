@@ -39,7 +39,7 @@ async function boxOf(page: Page, testId: string) {
 async function openRoutedMap(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
   await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
-  await pressDrawerTab(page, 'Map');
+  await pressDrawerTab(page, 'Nav');
   await expect(page.getByTestId('star-map-canvas')).toBeVisible();
 }
 

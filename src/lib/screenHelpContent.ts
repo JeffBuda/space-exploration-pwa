@@ -98,7 +98,7 @@ const STAR_SYSTEM_HUB_HELP = screenHelpEntry(
     'Orbit a Body: Tap a planet or moon to move closer and run a surface scan.',
     'Dock at the Spaceport: Trade elements or take contracts, if this system has a port.',
     'Continue Your Route: Launch onward if hops are plotted and Energy allows.',
-    'Plot a Course: Open the Map tab below to chart new lanes or plan your next jump.',
+    'Plot a Course: Open the Nav tab below to chart new lanes or plan your next jump.',
   ]
 );
 

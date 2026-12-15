@@ -234,7 +234,7 @@ test.describe('Layout & touch geometry contracts (iOS portrait 390x844)', () => 
   test('Star Map renders a >= 300x300 SVG in the expanded Nav drawer', async ({ page }) => {
     const errors = attachErrorTracking(page);
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Map');
+    await pressDrawerTab(page, 'Nav');
     const svg = page.getByTestId('star-map-viewport').locator('svg').first();
     await expect(svg).toBeVisible();
     const box = await svg.boundingBox();
@@ -344,13 +344,13 @@ test.describe('Regression: landing, mining and hub navigation', () => {
       .toBeGreaterThan(0);
   });
 
-  test('Star System Hub: Open Star Chart slides the Map tab over the screen', async ({ page }) => {
+  test('Star System Hub: Open Star Chart slides the Nav tab over the screen', async ({ page }) => {
     await seedGameRun(page, {
       state: baseSeed({ gamePhase: 'STAR_SYSTEM_HUB' }),
       lastTimestampMs: Date.now(),
     });
     await page.getByRole('button', { name: 'Open Star Chart' }).click();
     await expect(page.getByTestId('star-map-canvas')).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Map', selected: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Nav', selected: true })).toBeVisible();
   });
 });

@@ -107,7 +107,7 @@ function CourseActionRow({
 }
 
 /**
- * RouteActionDock — the Map tab's call-to-action stack, pinned to the bottom of
+ * RouteActionDock — the Nav tab's call-to-action stack, pinned to the bottom of
  * the drawer panel (thumb reach). Which buttons exist comes from the state
  * machine (warpAvailable for Begin Transit; Set course and Clear are always
  * offered); whether they are enabled comes from the course itself. Exactly one
