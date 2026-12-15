@@ -158,7 +158,7 @@ test.describe('Real-Screen Accessibility (axe-core) — LANDED_MINING', () => {
     await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
 
     await expect(page.getByText('Element to Mine')).toBeVisible();
-    await expect(page.getByText('0 EN/m (Mining)').first()).toBeVisible();
+    await expect(page.getByText('0 Energy/min while mining').first()).toBeVisible();
     await expect(
       page.getByRole('button', { name: element.name, exact: false }).first()
     ).toBeVisible();

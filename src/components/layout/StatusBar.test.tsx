@@ -22,7 +22,7 @@ describe('StatusBar', () => {
 
   it('renders default regen label when not provided', () => {
     render(<StatusBar systemName="Sol" credits={100} energy={50} maxEnergy={100} />);
-    expect(screen.getByText('+1.0 EN/m')).toBeInTheDocument();
+    expect(screen.getByText('+1.0 Energy/min')).toBeInTheDocument();
   });
 
   it('renders custom regen label when provided', () => {
@@ -32,15 +32,15 @@ describe('StatusBar', () => {
         credits={100}
         energy={50}
         maxEnergy={100}
-        regenLabel="+2.5 EN/m (Mining)"
+        regenLabel="+2.5 Energy/min (Mining)"
       />
     );
-    expect(screen.getByText('+2.5 EN/m (Mining)')).toBeInTheDocument();
+    expect(screen.getByText('+2.5 Energy/min (Mining)')).toBeInTheDocument();
   });
 
   it('does not render regen label when empty string provided', () => {
     render(<StatusBar systemName="Sol" credits={100} energy={50} maxEnergy={100} regenLabel="" />);
-    expect(screen.queryByText('EN/m')).not.toBeInTheDocument();
+    expect(screen.queryByText('Energy/min')).not.toBeInTheDocument();
   });
 
   it('renders system name with truncation class', () => {
@@ -71,7 +71,7 @@ describe('StatusBar', () => {
 
   it('uses StatusBadge with neutral tone classes for regen', () => {
     render(<StatusBar systemName="Sol" credits={100} energy={50} maxEnergy={100} />);
-    const regenBadge = screen.getByText('+1.0 EN/m').closest('.bg-muted');
+    const regenBadge = screen.getByText('+1.0 Energy/min').closest('.bg-muted');
     expect(regenBadge).toBeInTheDocument();
   });
 

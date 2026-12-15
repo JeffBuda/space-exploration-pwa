@@ -194,6 +194,14 @@ workflows/**`) that runs on `main` push/schedule and opens or
 > user-facing output (grep), minigame contract suite green, one
 > Storybook story per changed element updated.
 
+> **Done (2026-12-15):** `MinigameResults` headlines the game's first summary line
+> (humanized outcome when a game summarized nothing) with win/lose styling kept; the
+> results dock reads `Claim and continue` for a live win and `Continue` otherwise
+> (losses and practice runs); the instructions descriptor gained `startLabel`, set by
+> every game (Scanr: `Scan`), falling back to `Play`; mining badges read `{n} in
+cargo` and `0 Energy/min while mining` (the `StatusBar` default matches). Pinning
+> unit tests and the e2e specs/helpers updated; engine/sim untouched.
+
 ### P-04 — React P0-2: effect-budget guard
 
 > Prompt: Add the ratchet that stops `useEffect` growth. Baseline at

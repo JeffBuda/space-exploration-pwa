@@ -9,11 +9,29 @@ import { UAT_SEED } from './helpers/universe';
 /**
  * The three-stage standard over the registry (T8), geometry/ARIA only:
  * - every game: a practice run opens on Instructions with chrome, Flip a Quark parks the roll
- *   on Results (roll vs threshold, chrome back), and OK returns the ship with nothing spent;
- * - one representative per archetype: Play drops the chrome (phone and desktop deck), shows
- *   the countdown, and the idle run ends losing into Results, whose OK resumes the engine flow.
+ *   on Results (roll vs threshold, chrome back), and Continue returns the ship with nothing spent;
+ * - one representative per archetype: the game's start verb drops the chrome (phone and desktop
+ *   deck), shows the countdown, and the idle run ends losing into Results, whose Continue
+ *   resumes the engine flow.
  */
 const kinds = Object.keys(MINIGAME_DEFS);
+
+/** Each game's own start verb from its instructions descriptor (Scanr reads `Scan`). */
+const START_LABELS: Readonly<Record<string, string>> = {
+  CARGO_SNAG: 'Snag cargo',
+  CORE_IGNITION: 'Start Ignition',
+  MINING_PROBE_LANDER: 'Start Landing',
+  ORBITAL_PLANET_SCANR: 'Scan',
+  PASSWORD_HAXR: 'Start Breach',
+  SIGNAL_JAMMER: 'Start Jamming',
+  SOLDIERING_CIRCUIT: 'Start Routing',
+};
+
+function startLabelFor(kind: string): string {
+  const label = START_LABELS[kind];
+  if (!label) throw new Error(`no start label for ${kind}`);
+  return label;
+}
 
 function practiceRun(kind: string, durationSeconds?: number): GameState {
   const binding = Object.values(MINIGAME_DEFS).find((candidate) => candidate.kind === kind);
@@ -53,15 +71,15 @@ async function expectChromePresent(page: Page): Promise<void> {
   }
 }
 
-async function expectChromeless(page: Page): Promise<void> {
+async function expectChromeless(page: Page, startLabel: string): Promise<void> {
   await expect(page.getByTestId('top-hud-bar')).toHaveCount(0);
   await expect(page.getByTestId('bottom-drawer')).toHaveCount(0);
   await expect(page.getByTestId('desktop-deck')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Play', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: startLabel, exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Flip a Quark/ })).toHaveCount(0);
 }
 
-/** Instructions (chrome) → Play (chromeless, countdown) → idle loss → Results (chrome) → OK home. */
+/** Instructions (chrome) → start verb (chromeless, countdown) → idle loss → Results → Continue home. */
 async function playJourney(page: Page, kind: string): Promise<void> {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
@@ -74,13 +92,16 @@ async function playJourney(page: Page, kind: string): Promise<void> {
   await expect(page.getByTestId('minigame-instructions')).toBeVisible();
   await expectChromePresent(page);
   if (wide) await expect(page.getByTestId('desktop-deck')).toBeVisible();
-  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  const startLabel = startLabelFor(kind);
+  await page.getByRole('button', { name: startLabel, exact: true }).click();
 
-  await expectChromeless(page);
+  await expectChromeless(page, startLabel);
   await expect(page.getByText(/^\d+(?:\.\d+)?\s*s(?:\s+left)?$/).first()).toBeVisible();
 
   await expect.poll(() => resultsShowing(page), { timeout: 30_000 }).toBe(true);
-  await expect(page.getByTestId('minigame-results')).toContainText('You lost');
+  const results = page.getByTestId('minigame-results');
+  await expect(results).not.toContainText('You lost');
+  await expect(results).toContainText('Outcome:');
   await expectChromePresent(page);
   if (wide) await expect(page.getByTestId('desktop-deck')).toBeVisible();
 
@@ -101,10 +122,12 @@ test.describe('Every registered minigame plays through the shared MINIGAME scree
       await expect(page.getByTestId('minigame-instructions')).toBeVisible();
       await expectChromePresent(page);
       await expect(flip).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: startLabelFor(kind), exact: true })
+      ).toBeVisible();
       await flip.click();
       // The roll parks its verdict as a held result; Results shows roll vs threshold under
-      // normal chrome, and OK returns the ship.
+      // normal chrome, and Continue returns the ship.
       await expect.poll(() => resultsShowing(page)).toBe(true);
       await expect(page.getByTestId('minigame-results')).toContainText(
         /Quark flip: rolled \d+, needed \d+\+/
