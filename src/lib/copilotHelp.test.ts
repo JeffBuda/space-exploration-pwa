@@ -74,6 +74,16 @@ describe('phase-scoped help overview', () => {
     expect(helpReply('help me', state)).toBe(text);
   });
 
+  it('routes the help aliases to the same phase overview', () => {
+    const state = buildCopilotState();
+    const overview = helpReply('help', state);
+    for (const line of ['What can I say?', 'Show examples', 'How do I use StarBot?']) {
+      expect(parseCopilotCommand(line, state)?.command, line).toEqual({ kind: 'help' });
+      expect(helpReply(line, state), line).toBe(overview);
+      expect(helpReply(line, state).split('\n').length, line).toBeLessThanOrEqual(8);
+    }
+  });
+
   it('keeps an unknown topic honest instead of guessing', () => {
     const text = helpReply('help banana', buildCopilotState());
     expect(text).toContain('I don\'t have a "banana" topic');

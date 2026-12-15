@@ -11,7 +11,11 @@ import {
   resetMockSpeechRecognition,
   MockSpeechRecognition,
 } from '@/test/mockSpeechRecognition';
+import { buildCopilotState } from '@/test/copilotFixture';
 import { ChatTab, type ChatTabProps } from './ChatTab';
+
+/** A market state where both `select <system>` and `sell 3 <element>` really plan. */
+const MARKET_STATE = buildCopilotState({ gamePhase: 'SPACEPORT_MARKET', cargo: { Fe: 5 } });
 
 function msg(id: number, role: CopilotMessage['role'], text: string, extra = {}): CopilotMessage {
   return {
@@ -236,7 +240,7 @@ describe('input bar', () => {
   });
 
   it('offers completions as the draft grows, and hides the strip for free text', async () => {
-    setup();
+    setup({ state: MARKET_STATE });
     const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
     await userEvent.type(input, 'sel');
     expect(screen.getByRole('button', { name: 'select <system>' })).toBeInTheDocument();
@@ -247,7 +251,7 @@ describe('input bar', () => {
   });
 
   it('inserts a completion and pre-selects its placeholder instead of sending', async () => {
-    setup();
+    setup({ state: MARKET_STATE });
     const input = screen.getByRole('textbox', { name: 'Message to StarBot' });
     await userEvent.type(input, 'sel');
     await userEvent.click(screen.getByRole('button', { name: 'select <system>' }));
