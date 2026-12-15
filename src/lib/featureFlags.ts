@@ -92,7 +92,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'victory.endless-mode': { readiness: 'verified', label: 'Continue in Endless Play Mode' },
     'victory.new-run': { readiness: 'verified', label: 'Start New Run…' },
     'install.begin-mission': { readiness: 'verified', label: 'Begin mission' },
-    'hud.more-menu': { readiness: 'verified', label: 'More options (Game, Developer)' },
+    'hud.help-pill': { readiness: 'verified', label: 'Help pill (contextual screen guidance)' },
     'game.export-save': { readiness: 'verified', label: 'Export Save' },
     'game.import-save': { readiness: 'verified', label: 'Import Save' },
     'game.new-run': { readiness: 'verified', label: 'New Run / Reset…' },

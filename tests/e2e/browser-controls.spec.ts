@@ -20,7 +20,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { openHudMenuPanel, pressDrawerTab } from './helpers/drawer';
+import { openGameTabPanel, pressDrawerTab } from './helpers/drawer';
 import type { GameState } from '../../src/lib/universe';
 import {
   LANDER_RUN,
@@ -110,7 +110,7 @@ test.describe('Browser-only Game/Nav controls', () => {
   }) => {
     const errors = attachErrorTracking(page);
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await openHudMenuPanel(page, 'Game');
+    await openGameTabPanel(page, 'Game');
 
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export Save', exact: true }).click();
@@ -263,7 +263,7 @@ test.describe('Semantic accessibility & runtime cleanliness', () => {
   }) => {
     const errors = attachErrorTracking(page);
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await openHudMenuPanel(page, 'Developer');
+    await openGameTabPanel(page, 'Developer');
 
     const wip = page.getByRole('switch', { name: 'Show WIP Features' });
     await expect(wip).not.toBeChecked();

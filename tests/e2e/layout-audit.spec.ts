@@ -64,10 +64,9 @@ async function boxOf(page: Page, testId: string) {
   return box;
 }
 
-/** Tabs that open a panel. The install gate has no Missions (progress-only); `Here` just closes. */
+/** Tabs that open a panel. The install gate has no Missions (progress-only). */
 function tabsShownIn(phase: string): readonly DrawerTabName[] {
-  const panels = DRAWER_TABS.filter((tab) => tab !== 'Here');
-  return phase === 'INSTALL_GATE' ? panels.filter((tab) => tab !== 'Missions') : panels;
+  return phase === 'INSTALL_GATE' ? DRAWER_TABS.filter((tab) => tab !== 'Missions') : DRAWER_TABS;
 }
 
 test.describe('Layout audit self-test (negative controls)', () => {

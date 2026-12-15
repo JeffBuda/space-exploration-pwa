@@ -1,12 +1,12 @@
 /**
  * Next strip end to end through the App shell (jsdom): shown above the action dock by
  * default, driven by game state, hidden on the install gate, and hidden/shown by the
- * Game menu's 'Show Next Step' toggle.
+ * Game tab's 'Show Next Step' toggle.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { openHudMenuPanel } from '@/test/hudMenu';
+import { openGameTabPanel } from '@/test/gameTab';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GamePhase } from '@/engine/gameStateMachine.types';
 import { deepFreeze } from '@/test/deepFreeze';
@@ -41,9 +41,9 @@ describe('Next strip', () => {
     expect(strip.nextElementSibling).toBe(screen.getByTestId('screen-action-dock'));
   });
 
-  it('Game menu: hides and re-shows the strip', async () => {
+  it('Game tab: hides and re-shows the strip', async () => {
     renderPhase('STAR_SYSTEM_HUB');
-    const sheet = await openHudMenuPanel('Game');
+    const sheet = await openGameTabPanel('Game');
     const toggle = await within(sheet).findByRole('switch', { name: 'Show Next Step' });
     await userEvent.click(toggle);
     expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();

@@ -11,20 +11,21 @@ import {
   type DrawerPanelRenderer,
   type DrawerState,
 } from './BottomDrawer';
-import { HudMenu } from './HudMenu';
+import { ScreenHelpButton } from './ScreenHelp';
+import { SCREEN_HELP_CONTENT, type ScreenHelpContent } from '@/lib/screenHelpContent';
 import { ScrollRegion } from '@/components/ui/ScrollRegion';
 
 interface ScreenStatusBarSlotProps {
   showStatusBar: boolean;
-  /** Soft keyboard up: no HUD row at all (not even the menu-only slim row). */
+  /** Soft keyboard up: no HUD row at all (not even the slim help row). */
   keyboardOpen?: boolean;
   displaySystemName: string;
   credits: number;
   energy: number;
   hudTitle?: string;
   hudStats?: HudStats;
-  /** Phone `⋯` menu for the HUD's title row. */
-  menu?: ReactNode;
+  /** The HUD `Help` pill: in the title row, or alone on the slim hud-hidden row. */
+  help?: ReactNode;
 }
 
 export function ScreenStatusBarSlot({
@@ -35,15 +36,13 @@ export function ScreenStatusBarSlot({
   energy,
   hudTitle,
   hudStats,
-  menu,
+  help,
 }: ScreenStatusBarSlotProps) {
   if (keyboardOpen) return null;
   if (!showStatusBar) {
-    // No HUD (pre-game gate): the `⋯` menu keeps its own slim row so Game stays reachable.
-    return menu ? (
-      <div className="flex shrink-0 justify-end px-2 pt-[max(var(--sat),0.5rem)] xl:hidden">
-        {menu}
-      </div>
+    // No HUD (pre-game gate): the `Help` pill keeps its own slim row so guidance stays reachable.
+    return help ? (
+      <div className="flex shrink-0 justify-end px-2 pt-[max(var(--sat),0.5rem)]">{help}</div>
     ) : null;
   }
   return (
@@ -53,7 +52,7 @@ export function ScreenStatusBarSlot({
       credits={credits}
       energy={energy}
       stats={hudStats}
-      menu={menu}
+      help={help}
     />
   );
 }
@@ -138,8 +137,6 @@ export function ScreenColumn({
   );
 }
 
-type MenuPanel = Extract<BottomDrawerTab, 'game' | 'debug'>;
-
 interface StatusSlotProps {
   chromeless: boolean;
   keyboardOpen: boolean;
@@ -149,18 +146,16 @@ interface StatusSlotProps {
   energy: number;
   hudTitle?: string;
   hudStats?: HudStats;
-  isDeck: boolean;
-  menuPanels: MenuPanel[];
-  renderPanel: DrawerPanelRenderer;
+  screenHelp?: ScreenHelpContent;
 }
 
-/** The HUD status slot — not mounted at all while chromeless, not even its slim menu row. */
+/** The HUD status slot — not mounted at all while chromeless, not even its slim help row. */
 export function StatusSlot(props: StatusSlotProps) {
   if (props.chromeless) return null;
-  const menu = props.isDeck ? undefined : (
-    <HudMenu
-      panels={props.menuPanels}
-      renderPanel={(p, dismiss) => props.renderPanel(p, dismiss)}
+  const help = (
+    <ScreenHelpButton
+      content={props.screenHelp ?? SCREEN_HELP_CONTENT.fallback}
+      title={props.hudTitle ?? props.displaySystemName}
     />
   );
   return (
@@ -172,7 +167,7 @@ export function StatusSlot(props: StatusSlotProps) {
       energy={props.energy}
       hudTitle={props.hudTitle}
       hudStats={props.hudStats}
-      menu={menu}
+      help={help}
     />
   );
 }

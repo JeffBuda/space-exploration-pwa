@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  preloadHudMenuPanels: vi.fn(() => Promise.resolve()),
+  preloadGamePanels: vi.fn(() => Promise.resolve()),
   preloadMinigameUis: vi.fn(() => Promise.resolve()),
 }));
 
-vi.mock('@/components/layout/drawer/hudMenuPanelLoaders', () => ({
-  preloadHudMenuPanels: mocks.preloadHudMenuPanels,
+vi.mock('@/components/layout/drawer/gamePanelLoaders', () => ({
+  preloadGamePanels: mocks.preloadGamePanels,
 }));
 vi.mock('@/minigames/ui.index', () => ({
   preloadMinigameUis: mocks.preloadMinigameUis,
@@ -19,7 +19,7 @@ type IdleCallback = (deadline: { didTimeout: boolean }) => void;
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  mocks.preloadHudMenuPanels.mockClear();
+  mocks.preloadGamePanels.mockClear();
   mocks.preloadMinigameUis.mockClear();
 });
 
@@ -32,9 +32,9 @@ describe('scheduleDemoChunkPreload', () => {
     });
     vi.stubGlobal('cancelIdleCallback', vi.fn());
     const cancel = scheduleDemoChunkPreload();
-    expect(mocks.preloadHudMenuPanels).not.toHaveBeenCalled();
+    expect(mocks.preloadGamePanels).not.toHaveBeenCalled();
     idleCallback?.({ didTimeout: false });
-    expect(mocks.preloadHudMenuPanels).toHaveBeenCalledOnce();
+    expect(mocks.preloadGamePanels).toHaveBeenCalledOnce();
     expect(mocks.preloadMinigameUis).toHaveBeenCalledOnce();
     cancel();
     expect(globalThis.cancelIdleCallback).toHaveBeenCalledWith(7);
@@ -50,6 +50,6 @@ describe('scheduleDemoChunkPreload', () => {
     const cancel = scheduleDemoChunkPreload();
     cancel();
     idleCallback?.({ didTimeout: false });
-    expect(mocks.preloadHudMenuPanels).not.toHaveBeenCalled();
+    expect(mocks.preloadGamePanels).not.toHaveBeenCalled();
   });
 });

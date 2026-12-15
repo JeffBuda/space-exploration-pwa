@@ -18,6 +18,7 @@ import { buildHintSources, buildWhereNext, hintedElementIds } from '@/app/codexV
 import { minigameLogOf } from '@/game/minigamePresentation';
 import { minigameDebugProps } from '@/app/minigameDebug';
 import { buildLogEntries, cargoSlots, resolveShellHudTitle } from '@/app/viewModels';
+import { resolveScreenHelp } from '@/lib/screenHelpContent';
 
 export function renderShell(
   state: GameState,
@@ -63,6 +64,11 @@ export function renderShell(
     <div className="relative h-full w-full overflow-hidden bg-background">
       <Screen
         hudTitle={resolveShellHudTitle(state, view.node.name, mapNodes, selectedBodyName)}
+        screenHelp={resolveScreenHelp({
+          phase: state.gamePhase,
+          endGameOutcome: state.endGameOutcome?.outcome ?? null,
+          minigameKind: state.minigames.active?.kind ?? null,
+        })}
         systemName={view.node.name}
         credits={credits}
         energy={currentEnergy}

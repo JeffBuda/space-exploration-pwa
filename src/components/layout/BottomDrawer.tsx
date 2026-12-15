@@ -18,7 +18,7 @@ export type DrawerState = 'collapsed' | 'expanded' | 'fullscreen';
 export type DrawerPanelRenderer = (tab: BottomDrawerTab, onCollapse: () => void) => React.ReactNode;
 
 interface BottomDrawerProps {
-  /** Panels the shell offers; the tab bar shows `Here` plus each shell tab that has one. */
+  /** Panels the shell offers; the tab bar shows each shell tab that has one. */
   tabs?: BottomDrawerTab[];
   /** Drawer content data, keyed by tab. */
   drawerData?: BottomDrawerTabData;
@@ -39,7 +39,7 @@ interface BottomDrawerProps {
   className?: string;
 }
 
-const DEFAULT_PANELS: BottomDrawerTab[] = ['nav', 'cargo', 'chat', 'log', 'achievements'];
+const DEFAULT_PANELS: BottomDrawerTab[] = ['nav', 'cargo', 'chat', 'log', 'game', 'achievements'];
 
 function countReadyDeliveries(data: BottomDrawerTabData): number {
   return (data.contracts ?? []).filter((item) => item.atDestination && !item.blockReason).length;
@@ -131,12 +131,13 @@ function BottomDrawerTabs({
   keyboardOpen,
 }: BottomDrawerTabsProps) {
   const isOpen = drawerState !== 'collapsed';
-  const shellTab = isOpen ? shellTabFor(activeTab) : 'here';
+  // Collapsed, no tab is active: the screen in the viewport is where the player is.
+  const shellTab = isOpen ? shellTabFor(activeTab) : 'closed';
   return (
     <Tabs value={shellTab} onValueChange={noop} className="flex h-full min-h-0 flex-col">
       {isOpen && !keyboardOpen ? (
         <BottomDrawerHeader
-          activeTab={shellTab}
+          activeTab={shellTabFor(activeTab)}
           height={drawerState === 'fullscreen' ? 'full' : 'half'}
           onCollapse={onCollapse}
           onToggleHeight={onToggleHeight}
@@ -210,8 +211,8 @@ export function BottomDrawer({
 
   const handleTabPress = useCallback(
     (next: ShellTabId) => {
-      // `Here` is the screen itself, and tapping the active tab of an open drawer also closes it.
-      if (next === 'here' || (drawerState !== 'collapsed' && next === shellTabFor(activeTab))) {
+      // Tapping the active tab of an open drawer closes it back to the screen.
+      if (drawerState !== 'collapsed' && next === shellTabFor(activeTab)) {
         collapse();
         return;
       }

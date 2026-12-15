@@ -3,7 +3,7 @@ import { NavTab } from './NavTab';
 import { CargoTab } from './CargoTab';
 import { ChatTab, type ChatTabProps } from './ChatTab';
 import type { GameTabProps } from './GameTab';
-import { LazyDebugTab, LazyGameTab } from './LazyHudMenuPanels';
+import { LazyDebugTab, LazyGameTab } from './LazyGamePanels';
 import { LogTab } from './LogTab';
 import type { MinigameDebugProps } from '@/lib/minigameDebug.types';
 import { AchievementsTab } from './AchievementsTab';
@@ -161,7 +161,7 @@ function renderGamePanel(data: BottomDrawerTabData) {
   return <LazyGameTab {...(data.game ?? {})} showWipFeatures={data.showWipFeatures ?? false} />;
 }
 
-/** A practice run leaves the menu, so the game it starts is not hidden behind the Developer panel. */
+/** A practice run leaves the Game tab, so the game it starts is not hidden behind the Developer panel. */
 function minigameDebugLeavingMenu(
   debug: BottomDrawerTabData['minigameDebug'],
   onCollapse: () => void

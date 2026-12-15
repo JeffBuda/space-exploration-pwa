@@ -49,12 +49,19 @@ const pointer = (el: Element, type: 'pointerdown' | 'pointerup', clientY: number
 describe('BottomDrawer tab set', () => {
   const ALL_TABS = ['nav', 'cargo', 'chat', 'log', 'game', 'achievements', 'debug'] as const;
 
-  it('shows five phone tabs: Here, Map, Hold, Missions, Comms', () => {
+  it('shows five phone tabs: Map, Hold, Missions, Comms, Game', () => {
     render(<BottomDrawer tabs={[...ALL_TABS]} />);
     const names = within(screen.getByTestId('bottom-drawer'))
       .getAllByRole('tab')
       .map((tab) => tab.getAttribute('aria-label'));
-    expect(names).toEqual(['Here', 'Map', 'Hold', 'Missions', 'Comms']);
+    expect(names).toEqual(['Map', 'Hold', 'Missions', 'Comms', 'Game']);
+  });
+
+  it('opens the Game tab with the save tools', async () => {
+    render(<BottomDrawer tabs={[...ALL_TABS]} />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Game' }));
+    expect(await screen.findByRole('heading', { name: 'Save data' })).toBeInTheDocument();
+    expect(screen.getByText('Export Save')).toBeInTheDocument();
   });
 
   it('every tab trigger is at least 44x44', () => {
@@ -90,7 +97,7 @@ describe('BottomDrawer overlay', () => {
   it('collapsed: only the tab bar is rendered — no handle bar, header or panel', () => {
     render(<Harness />);
     const drawer = screen.getByTestId('bottom-drawer');
-    expect(within(drawer).getAllByRole('tab')).toHaveLength(3);
+    expect(within(drawer).getAllByRole('tab')).toHaveLength(2);
     expect(screen.queryByTestId('bottom-drawer-header')).not.toBeInTheDocument();
     expect(screen.queryByRole('tabpanel')).not.toBeInTheDocument();
     // No decorative grab handle (the grey pill that used to sit at the left).
@@ -254,13 +261,15 @@ describe('BottomDrawer phone tabs', () => {
   const READY = deliveryItem({ atDestination: true });
   const BLOCKED = deliveryItem({ atDestination: true, blockReason: 'No cargo' });
 
-  it('Here collapses an open drawer and is the active tab while it is closed', async () => {
+  it('has no active tab while collapsed, and pressing the active tab again collapses', async () => {
     render(<Harness />);
-    expect(screen.getByRole('tab', { name: 'Here' })).toHaveAttribute('data-state', 'active');
+    for (const tab of screen.getAllByRole('tab')) {
+      expect(tab).toHaveAttribute('data-state', 'inactive');
+    }
     await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
     expect(drawerState()).toBe('fullscreen');
-    expect(screen.getByRole('tab', { name: 'Here' })).toHaveAttribute('data-state', 'inactive');
-    await userEvent.click(screen.getByRole('tab', { name: 'Here' }));
+    expect(screen.getByRole('tab', { name: 'Map' })).toHaveAttribute('data-state', 'active');
+    await userEvent.click(screen.getByRole('tab', { name: 'Map' }));
     expect(drawerState()).toBe('collapsed');
   });
 
@@ -288,6 +297,6 @@ describe('BottomDrawer phone tabs', () => {
   it('only offers tabs whose panels the shell provides', () => {
     render(<BottomDrawer tabs={['nav']} />);
     const names = screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'));
-    expect(names).toEqual(['Here', 'Map']);
+    expect(names).toEqual(['Map']);
   });
 });

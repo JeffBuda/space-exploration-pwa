@@ -23,6 +23,7 @@ import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
 import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
 import { type HelpBarControl, type HubView, type TransitView } from '@/app/shellTypes';
 import { buildGameTabCallbacks } from '@/app/viewModels';
+import { resolveScreenHelp } from '@/lib/screenHelpContent';
 import {
   renderMinigameStageShell,
   renderPirateLoss,
@@ -58,6 +59,8 @@ export function renderInstallGate(
     <div className="relative h-full w-full overflow-hidden bg-background">
       <Screen
         chrome="hud-hidden"
+        hudTitle="Home Screen Setup"
+        screenHelp={resolveScreenHelp({ phase: state.gamePhase })}
         tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
         actionDock={
           <MissionBriefActionDock

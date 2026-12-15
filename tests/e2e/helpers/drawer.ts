@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 
 /** Phone tab-bar labels as exposed by the aria-label on the tab triggers. */
-export type DrawerTabName = 'Here' | 'Map' | 'Hold' | 'Missions' | 'Comms';
+export type DrawerTabName = 'Map' | 'Hold' | 'Missions' | 'Comms' | 'Game';
 
-export const DRAWER_TABS: readonly DrawerTabName[] = ['Here', 'Map', 'Hold', 'Missions', 'Comms'];
+export const DRAWER_TABS: readonly DrawerTabName[] = ['Map', 'Hold', 'Missions', 'Comms', 'Game'];
 
 /**
  * Wait for the drawer's open/close height animation to finish: the sheet's box must be
@@ -43,12 +43,12 @@ export async function collapseDrawer(page: Page): Promise<void> {
   await waitForDrawerSettled(page);
 }
 
-/** Open the HUD `⋯` menu and pick Game or Developer; the panel shows in a sheet.
- *  Rows are named "Title. Subtitle", so match the title prefix. */
-export async function openHudMenuPanel(page: Page, panel: 'Game' | 'Developer'): Promise<void> {
-  await page.getByRole('button', { name: 'More options', exact: true }).click();
-  const rowName = panel === 'Game' ? /^Game\./ : /^Developer\./;
-  await page.getByRole('dialog').getByRole('button', { name: rowName }).click();
+/** Open the Game tab, switching to its Developer channel when asked. */
+export async function openGameTabPanel(page: Page, panel: 'Game' | 'Developer'): Promise<void> {
+  await pressDrawerTab(page, 'Game');
+  if (panel === 'Developer') {
+    await page.getByRole('radio', { name: 'Developer', exact: true }).click();
+  }
 }
 
 /** Confirm the pre-departure transit modal (shown after Begin Transit / Continue Route). */

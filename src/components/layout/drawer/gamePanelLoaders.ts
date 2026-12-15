@@ -15,7 +15,7 @@ export const gamePanelLoader = chunkLoader<GameTabComponent>(async () => {
   return Panel;
 });
 
-/** Warms both panel chunks in the background; a failed warm-up stays retryable on open. */
-export function preloadHudMenuPanels(): Promise<void> {
+/** Warms both Game-tab panel chunks in the background; a failed warm-up stays retryable on open. */
+export function preloadGamePanels(): Promise<void> {
   return Promise.all([debugPanelLoader.preload(), gamePanelLoader.preload()]).then(() => undefined);
 }
