@@ -39,7 +39,7 @@ same thing; the first is the canonical form.
 | **income**<br>`income` | Recent money in from the financial ledger. | — | No. Answers at once. | `income` · `ls income` · `list income` · `show income` · `recent income` |
 | **finances**<br>`finances` | Balance, bankruptcy limit, hourly maintenance rate, pending bill and runway. | — | No. Answers at once. | `finances` · `financials` · `maintenance` · `runway` · `show finances` · `ls finances` · `list finances` · `show maintenance` · `list maintenance` · `ls maintenance` |
 | **goals**<br>`goals` | Milestones unlocked and the next goal. | — | No. Answers at once. | `goals` · `achievements` · `check goal` · `check goals` · `list goals` · `ls goals` |
-| **help**<br>`help` | Phase-scoped help: what fits the current screen, plus the help topics. | — | No. Answers at once. | `help` · `help me` · `commands` · `command list` · `commands list` · `list commands` · `ls commands` |
+| **help**<br>`help` | Phase-scoped help: what fits the current screen, plus the help topics. | — | No. Answers at once. | `help` · `help me` · `commands` · `command list` · `commands list` · `list commands` · `ls commands` · `what can i say` · `show examples` · `how do i use starbot` |
 | **help navigation**<br>`help` | Navigation commands from the catalog: plotting, warp, chart and telemetry. | — | No. Answers at once. | `help navigation` · `help nav` · `help system` |
 | **help scanning & mining**<br>`help` | Scanning and mining commands: scan, orbit, land, takeoff and mine. | — | No. Answers at once. | `help mining` · `help scan` |
 | **help market**<br>`help` | Market commands: port, market, buy, sell and undock. | — | No. Answers at once. | `help market` · `help trade` |
