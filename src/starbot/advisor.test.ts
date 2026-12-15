@@ -131,6 +131,48 @@ describe('advice through the chat', () => {
   });
 });
 
+describe('finance advice (P-02)', () => {
+  const BROKE = -90; // two hours of runway against the -100 bankruptcy limit
+
+  it('in the market, offers to sell the biggest free stack and the chat path accepts it', () => {
+    const state = buildCopilotState({
+      gamePhase: 'SPACEPORT_MARKET',
+      credits: BROKE,
+      cargo: { Fe: 5 },
+    });
+    expect(getNextHint(state, 'explicit')).toMatchObject({
+      topic: 'sell-cargo:Fe',
+      suggestedUtterance: 'sell 5 Fe',
+    });
+    const step = chat(state, 'sell 5 Fe');
+    expect(step.session.pending).not.toBeNull();
+    expect(step.session.messages[1].text).not.toMatch(/not sure|can't do that/i);
+  });
+
+  it('at a port short of credits, sequences dock then market before selling', () => {
+    const hub = buildCopilotState({ credits: BROKE, cargo: { Fe: 5 } });
+    expect(getNextHint(hub, 'explicit')?.suggestedUtterance).toBe('port');
+    const welcome = buildCopilotState({
+      gamePhase: 'SPACEPORT_WELCOME',
+      credits: BROKE,
+      cargo: { Fe: 5 },
+    });
+    expect(getNextHint(welcome, 'explicit')?.suggestedUtterance).toBe('market');
+  });
+
+  it('away from a port short of credits, points at the nearest known port', () => {
+    const state = buildCopilotState({
+      currentLocationId: 'kepler-186',
+      credits: BROKE,
+      cargo: { Au: 2 },
+    });
+    const hint = getNextHint(state, 'explicit');
+    expect(hint?.topic).toBe('travel:sol');
+    expect(hint?.suggestedUtterance).toBe('select Sol');
+    expect(hint?.text).toContain('sell your cargo');
+  });
+});
+
 describe('advice during a minigame (CBS-3)', () => {
   it('offers "roll" for the probe landing, never "land" or "scan"', () => {
     const state = buildCopilotState({

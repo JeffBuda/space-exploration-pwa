@@ -54,6 +54,8 @@ export function resolveStripTap(state: GameState, objective: Objective): StripTa
   switch (objective.kind) {
     case 'COMPLETE_CONTRACT':
       return { kind: 'OPEN_PANEL', panel: 'achievements' };
+    case 'SELL_CARGO':
+      return null;
     case 'SCAN_BODY':
       return state.gamePhase === 'STAR_SYSTEM_HUB' && state.selectedBodyId !== objective.bodyId
         ? { kind: 'SELECT_BODY', bodyId: objective.bodyId }
