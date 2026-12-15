@@ -11,7 +11,40 @@ import {
 /** True for `vitest run --coverage`: v8 instrumentation slows hot loops, so wall-clock SLAs relax. */
 const coverageRun = process.argv.includes('--coverage');
 
+/**
+ * True for one Vitest project's slice of a CI coverage run (the Engine and UI jobs). The slice
+ * covers only part of the code, so the floors are checked once, on the merged report.
+ */
+const partialCoverageRun = process.env.VITEST_PARTIAL_COVERAGE === '1';
+
 const base = process.env.NODE_ENV === 'production' ? PWA_BASE_PATH : '/';
+
+/** Per-glob coverage floors, checked on a whole-suite coverage report. */
+const COVERAGE_FLOORS = {
+  // The framework-free StarBot layers carry their own floor (TST-005).
+  'src/playkit/**': { lines: 90, branches: 85 },
+  'src/starbot/**': { lines: 90, branches: 85 },
+  // Minigame floors sit at the values measured when PR A6 landed (PR A6); raise them, never lower them.
+  'src/engine/minigames/**': { lines: 100, branches: 99 },
+  'src/minigames/index.ts': { lines: 100, branches: 99 },
+  'src/minigames/*/{sim,def,types,constants}.ts': { lines: 100, branches: 99 },
+  'src/engine/gameStateMachine.minigames.ts': { lines: 100, branches: 90 },
+  'src/engine/gameStateMachine.lander.ts': { lines: 100, branches: 100 },
+  'src/hooks/useMinigame*.ts': { lines: 100, branches: 100 },
+  'src/minigames/mining-probe-lander/ui/useLander*.ts': { lines: 98, branches: 91 },
+  'src/minigames/mining-probe-lander/ui/Lander{Briefing,Canvas,Outcome,Telemetry,Thrusters}.tsx': {
+    lines: 100,
+    branches: 75,
+  },
+  'src/minigames/signal-jammer/ui/jammerView.ts': { lines: 100, branches: 100 },
+  'src/minigames/mining-probe-lander/ui/landerView.ts': { lines: 100, branches: 100 },
+  'src/minigames/mining-probe-lander/ui/landerDraw.ts': { lines: 100, branches: 100 },
+  'src/minigames/mining-probe-lander/ui/LanderContainer.tsx': { lines: 91, branches: 66 },
+  'src/minigames/signal-jammer/ui/PirateEncounterContainer.tsx': {
+    lines: 100,
+    branches: 100,
+  },
+};
 
 /** Slow suites run only when a change touches engine code (scripts/classify-changes.mjs). */
 const SLOW_TEST_EXCLUDE = process.env.RUN_SLOW_TESTS === '1' ? [] : ['src/**/*.slow.test.ts'];
@@ -60,29 +93,7 @@ export default defineConfig({
         'src/vite-env.d.ts',
         'src/test/**',
       ],
-      // The framework-free StarBot layers carry their own floor (TST-005).
-      thresholds: {
-        'src/playkit/**': { lines: 90, branches: 85 },
-        'src/starbot/**': { lines: 90, branches: 85 },
-        // Minigame floors sit at the values measured when PR A6 landed (PR A6); raise them, never lower them.
-        'src/engine/minigames/**': { lines: 100, branches: 99 },
-        'src/minigames/index.ts': { lines: 100, branches: 99 },
-        'src/minigames/*/{sim,def,types,constants}.ts': { lines: 100, branches: 99 },
-        'src/engine/gameStateMachine.minigames.ts': { lines: 100, branches: 90 },
-        'src/engine/gameStateMachine.lander.ts': { lines: 100, branches: 100 },
-        'src/hooks/useMinigame*.ts': { lines: 100, branches: 100 },
-        'src/minigames/mining-probe-lander/ui/useLander*.ts': { lines: 98, branches: 91 },
-        'src/minigames/mining-probe-lander/ui/Lander{Briefing,Canvas,Outcome,Telemetry,Thrusters}.tsx':
-          { lines: 100, branches: 75 },
-        'src/minigames/signal-jammer/ui/jammerView.ts': { lines: 100, branches: 100 },
-        'src/minigames/mining-probe-lander/ui/landerView.ts': { lines: 100, branches: 100 },
-        'src/minigames/mining-probe-lander/ui/landerDraw.ts': { lines: 100, branches: 100 },
-        'src/minigames/mining-probe-lander/ui/LanderContainer.tsx': { lines: 91, branches: 66 },
-        'src/minigames/signal-jammer/ui/PirateEncounterContainer.tsx': {
-          lines: 100,
-          branches: 100,
-        },
-      },
+      thresholds: partialCoverageRun ? undefined : COVERAGE_FLOORS,
     },
     projects: [
       {
