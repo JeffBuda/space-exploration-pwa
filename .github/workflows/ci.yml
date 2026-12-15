@@ -15,7 +15,8 @@ name: CI
 #   * Typecheck, Lint & Format, Dead Code & Dep Graph, Slop Guards:
 #     any non-docs change (any_code)
 #   * Engine & Fuzz Tests / UI Component Tests / Diff Coverage:
-#     application source, unit tests or tooling/configuration changes
+#     application source, unit tests or tooling/configuration changes. Each
+#     Vitest project runs once; Diff Coverage merges their coverage blobs.
 #   * Production Build: application source, tooling/configuration or Storybook
 #     changes (Storybook changes must run `build-storybook`). Also uploads the
 #     built `dist/` as the `app-dist` artifact for the Browser UAT job.
@@ -288,6 +289,9 @@ jobs:
   # Engine & Fuzz Tests (Vitest node project)
   # Runs for application source, unit test and tooling/configuration changes.
   # A unit-test-only PR must not skip these.
+  # Each Vitest project runs once per PR, with coverage: this job and UI Component
+  # Tests each upload a blob report that Diff Coverage merges (P-10). The coverage
+  # floors are checked on the merged report only (VITEST_PARTIAL_COVERAGE).
   # -----------------------------------------------------------------------
   engine-tests:
     name: Engine & Fuzz Tests
@@ -308,7 +312,22 @@ jobs:
           needs.changes.outputs.tooling_config == 'true'
         env:
           RUN_SLOW_TESTS: ${{ needs.changes.outputs.engine_core == 'true' && '1' || '' }}
-        run: npx vitest run --project=node
+          VITEST_PARTIAL_COVERAGE: '1'
+        run: >
+          npx vitest run --project=node --coverage
+          --reporter=default --reporter=blob --outputFile.blob=.vitest-reports/blob-node.json
+      - name: Upload node coverage blob
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-blob-node
+          path: .vitest-reports/
+          retention-days: 1
+          if-no-files-found: error
+          include-hidden-files: true
 
   # -----------------------------------------------------------------------
   # UI Component Tests (Vitest jsdom project)
@@ -332,15 +351,34 @@ jobs:
           needs.changes.outputs.application_source == 'true' ||
           needs.changes.outputs.unit_tests == 'true' ||
           needs.changes.outputs.tooling_config == 'true'
-        run: npx vitest run --project=jsdom
+        env:
+          VITEST_PARTIAL_COVERAGE: '1'
+        run: >
+          npx vitest run --project=jsdom --coverage
+          --reporter=default --reporter=blob --outputFile.blob=.vitest-reports/blob-jsdom.json
+      - name: Upload jsdom coverage blob
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-blob-jsdom
+          path: .vitest-reports/
+          retention-days: 1
+          if-no-files-found: error
+          include-hidden-files: true
 
   # -----------------------------------------------------------------------
   # Diff Coverage (>=85%)
   # Runs for application source, unit test and tooling/configuration changes.
+  # Runs no tests: it merges the coverage blobs of the Engine and UI jobs into one
+  # coverage/lcov.info and checks the coverage floors on it. If either test job
+  # fails this job is skipped, and that job's own red check blocks the merge.
   # -----------------------------------------------------------------------
   diff-coverage:
     name: Diff Coverage (>=85%)
-    needs: changes
+    needs: [changes, engine-tests, ui-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -355,14 +393,24 @@ jobs:
           needs.changes.outputs.application_source == 'true' ||
           needs.changes.outputs.unit_tests == 'true' ||
           needs.changes.outputs.tooling_config == 'true'
-      - name: Unit test coverage (v8)
+      - name: Download coverage blobs
+        if: >
+          needs.changes.outputs.application_source == 'true' ||
+          needs.changes.outputs.unit_tests == 'true' ||
+          needs.changes.outputs.tooling_config == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: vitest-blob-*
+          path: .vitest-reports/
+          merge-multiple: true
+      - name: Merge unit test coverage (v8)
         if: >
           needs.changes.outputs.application_source == 'true' ||
           needs.changes.outputs.unit_tests == 'true' ||
           needs.changes.outputs.tooling_config == 'true'
         env:
           RUN_SLOW_TESTS: ${{ needs.changes.outputs.engine_core == 'true' && '1' || '' }}
-        run: npm run test:coverage
+        run: npx vitest run --merge-reports=.vitest-reports --coverage --reporter=dot
       # >= 85% of the executable lines a PR adds or changes must be covered.
       # On push to main there is no PR diff to gate: coverage is still collected.
       - name: Diff coverage gate (>= 85%)
