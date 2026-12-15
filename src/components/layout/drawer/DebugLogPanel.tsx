@@ -15,6 +15,7 @@ import {
   type DebugLogEntry,
   type DebugLogFilter,
 } from '@/lib/debugLog';
+import { ConsoleBufferSection } from './ConsoleBufferPanel';
 import { CopyTextButton } from './CopyTextButton';
 import { ExperimentButtons } from './ExperimentButtons';
 
@@ -138,16 +139,19 @@ export function DebugLogSection() {
   const entries = useDebugLog();
   const experiments = useViewportExperiments();
   return (
-    <DebugLogPanel
-      entries={entries}
-      belowFilters={<ExperimentButtons options={experiments.options} onRun={experiments.run} />}
-      onMark={() => {
-        markViewportTrace('mark');
-      }}
-      onClear={() => {
-        clearDebugLog();
-        markViewportTrace('cleared');
-      }}
-    />
+    <div className="space-y-3">
+      <DebugLogPanel
+        entries={entries}
+        belowFilters={<ExperimentButtons options={experiments.options} onRun={experiments.run} />}
+        onMark={() => {
+          markViewportTrace('mark');
+        }}
+        onClear={() => {
+          clearDebugLog();
+          markViewportTrace('cleared');
+        }}
+      />
+      <ConsoleBufferSection />
+    </div>
   );
 }

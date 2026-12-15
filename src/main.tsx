@@ -4,9 +4,14 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './App';
+import { installConsoleBuffer } from './lib/consoleBuffer';
 import { pwaUpdateStore } from './lib/pwaUpdateStore';
 import { startServiceWorker } from './lib/registerServiceWorker';
 import './index.css';
+
+// Capture the browser console and uncaught errors into the in-app Debug buffer
+// before anything renders, so an early startup failure is still pasteable later.
+installConsoleBuffer({ errorTarget: window, now: () => Date.now() });
 
 const rootEl = document.getElementById('root');
 if (!rootEl) {
