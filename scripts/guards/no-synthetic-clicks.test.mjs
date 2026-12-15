@@ -12,70 +12,45 @@ const tester = new RuleTester({
   languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
 });
 
+// Real locator clicks are the required pattern; non-click synthetic events
+// and dynamic event types have no real-gesture equivalent to ban, and
+// reads/writes inside evaluate are fine — only clicks are banned.
+const valid = [
+  'await locator.click();',
+  "await page.getByRole('button', { name: 'Play' }).click();",
+  'await locator.click({ timeout: 500 });',
+  "document.dispatchEvent(new Event('visibilitychange'));",
+  "input.dispatchEvent(new Event('input', { bubbles: true }));",
+  "await locator.dispatchEvent('keydown', { key: 'Enter' });",
+  'await locator.dispatchEvent(eventName);',
+  'await page.evaluate(() => document.title);',
+  'const boxes = await page.evaluate(() => el.getBoundingClientRect());',
+];
+
+const syntheticDispatch = [
+  "await locator.dispatchEvent('click');",
+  "await locator.dispatchEvent('click', undefined, { timeout: 1000 });",
+  'await locator.dispatchEvent("click");',
+  'await locator.dispatchEvent(`click`);',
+  "el.dispatchEvent(new MouseEvent('click', { bubbles: true }));",
+  "el.dispatchEvent(new PointerEvent('click'));",
+  "el.dispatchEvent(new Event('click'));",
+];
+
+const domClick = [
+  "await page.evaluate(() => document.querySelector('button').click());",
+  'await page.evaluate((el) => el.click());',
+  'await locator.evaluate((el) => el.click());',
+  "document.querySelector('button').click();",
+  "document.getElementById('play').click();",
+];
+
+const invalidFor = (messageId) => (code) => ({ code, errors: [{ messageId }] });
+
 tester.run('no-synthetic-clicks', rule, {
-  valid: [
-    // Real locator clicks are the required pattern.
-    { code: 'await locator.click();' },
-    { code: "await page.getByRole('button', { name: 'Play' }).click();" },
-    { code: 'await locator.click({ timeout: 500 });' },
-    // Non-click synthetic events have no real-gesture equivalent.
-    { code: "document.dispatchEvent(new Event('visibilitychange'));" },
-    { code: "input.dispatchEvent(new Event('input', { bubbles: true }));" },
-    { code: "await locator.dispatchEvent('keydown', { key: 'Enter' });" },
-    // Dynamic event types are not provably clicks.
-    { code: 'await locator.dispatchEvent(eventName);' },
-    // Reads/writes inside evaluate are fine; only clicks are banned.
-    { code: 'await page.evaluate(() => document.title);' },
-    { code: 'const boxes = await page.evaluate(() => el.getBoundingClientRect());' },
-  ],
+  valid: valid.map((code) => ({ code })),
   invalid: [
-    {
-      code: "await locator.dispatchEvent('click');",
-      errors: [{ messageId: 'syntheticDispatch' }],
-    },
-    {
-      code: "await locator.dispatchEvent('click', undefined, { timeout: 1000 });",
-      errors: [{ messageId: 'syntheticDispatch' }],
-    },
-    {
-      code: 'await locator.dispatchEvent("click");',
-      errors: [{ messageId: 'syntheticDispatch' }],
-    },
-    {
-      code: 'await locator.dispatchEvent(`click`);',
-      errors: [{ messageId: 'syntheticDispatch' }],
-    },
-    {
-      code: "el.dispatchEvent(new MouseEvent('click', { bubbles: true }));",
-      errors: [{ messageId: 'syntheticDispatch' }],
-    },
-    {
-      code: "el.dispatchEvent(new PointerEvent('click'));",
-      errors: [{ messageId: 'syntheticDispatch' }],
-    },
-    {
-      code: "el.dispatchEvent(new Event('click'));",
-      errors: [{ messageId: 'syntheticDispatch' }],
-    },
-    {
-      code: "await page.evaluate(() => document.querySelector('button').click());",
-      errors: [{ messageId: 'domClick' }],
-    },
-    {
-      code: 'await page.evaluate((el) => el.click());',
-      errors: [{ messageId: 'domClick' }],
-    },
-    {
-      code: 'await locator.evaluate((el) => el.click());',
-      errors: [{ messageId: 'domClick' }],
-    },
-    {
-      code: "document.querySelector('button').click();",
-      errors: [{ messageId: 'domClick' }],
-    },
-    {
-      code: "document.getElementById('play').click();",
-      errors: [{ messageId: 'domClick' }],
-    },
+    ...syntheticDispatch.map(invalidFor('syntheticDispatch')),
+    ...domClick.map(invalidFor('domClick')),
   ],
 });
