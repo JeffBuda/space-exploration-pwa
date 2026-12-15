@@ -253,7 +253,7 @@ describe('Screen shell', () => {
   });
 
   const expandedTabCases: readonly (readonly [DrawerTabId, ShellTabId])[] = [
-    ['nav', 'map'],
+    ['nav', 'nav'],
     ['cargo', 'hold'],
     ['achievements', 'missions'],
     ['chat', 'comms'],

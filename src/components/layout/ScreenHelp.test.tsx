@@ -45,7 +45,7 @@ describe('ScreenHelpButton', () => {
       <ScreenHelpButton
         content={SCREEN_HELP_CONTENT['spaceport-welcome']}
         title="Spaceport Arrival"
-        tabHelp={TAB_HELP_CONTENT.map}
+        tabHelp={TAB_HELP_CONTENT.nav}
       />
     );
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
@@ -62,7 +62,7 @@ describe('ScreenHelpButton', () => {
       <ScreenHelpButton
         content={SCREEN_HELP_CONTENT.fallback}
         title="Somewhere"
-        tabHelp={TAB_HELP_CONTENT.map}
+        tabHelp={TAB_HELP_CONTENT.nav}
       />
     );
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));

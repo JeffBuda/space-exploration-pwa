@@ -293,7 +293,7 @@ export const SCREEN_HELP_CONTENT: Readonly<Record<ScreenHelpId, ScreenHelpConten
 
 /** Help for each bottom-drawer phone tab, shown while that tab is expanded. */
 export const TAB_HELP_CONTENT: Readonly<Record<ShellTabId, ScreenHelpContent>> = {
-  map: TAB_MAP_HELP,
+  nav: TAB_MAP_HELP,
   hold: TAB_HOLD_HELP,
   missions: TAB_MISSIONS_HELP,
   comms: TAB_COMMS_HELP,
