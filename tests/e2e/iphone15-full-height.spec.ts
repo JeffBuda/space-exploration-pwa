@@ -4,11 +4,11 @@
  * The app shell, the html/body/#root height chain and the drawer must all reach
  * the very bottom of the iPhone 15 viewport — `bottom == 852` to subpixel
  * precision, `top == 0` — on every screen, so a dead band below the app cannot
- * regress unnoticed (docs/ios-keyboard-bottom-gap-synopsis.md). Playwright
+ * regress unnoticed (Appendix A of docs/implementation-punchlist.md). Playwright
  * emulation keeps 100dvh/100lvh/innerHeight in agreement, so this pins the
  * layout chain; the iOS stale-dvh state itself is handled by the installed-app
  * `--shell-height: 100lvh` rule in index.css (which a tab never matches) plus
- * the device checklist in the synopsis.
+ * the device checklist in the punchlist (P-01).
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';

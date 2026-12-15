@@ -54,7 +54,7 @@ Source files only. `storybook-static/`, `dist/`, `node_modules/`, `.git/`, `play
 │   ├── main.ts                       Storybook config (stories glob, addons, framework)
 │   └── preview.tsx                   viewport/decorator/globals config
 ├── docs/
-│   └── storybook-requirements.md
+│   └── implementation-punchlist.md
 ├── eslint-rules/
 │   └── no-duplicate-component-names.js  custom ESLint rule (3 fns)
 ├── .github/
