@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { INITIAL_AUTOBOT_CHARTER } from '@/engine/autobotCharter';
 import type { AutoBotCharter, GameState } from '@/engine/gameStateMachine.types';
 import { gameReducer } from '@/game/gameReducer';
-import { buildCopilotState } from '@/test/copilotFixture';
+import { buildCopilotState, withMinigameD100 } from '@/test/copilotFixture';
 import { getCopilotActionPolicy } from './copilotActionPolicy';
 import { isAutobotLine } from './copilotAutobotParser';
 import { planCopilotCommand } from './copilotPlanner';
@@ -504,12 +504,7 @@ describe('the d100 minigame rule', () => {
       label: 'Minigame d100',
       value: 'Off: AutoBot waits for you to play its minigames',
     });
-    const on = stateWith(null, {
-      autobot: {
-        ...INITIAL_AUTOBOT_CHARTER,
-        orders: { ...INITIAL_AUTOBOT_CHARTER.orders, allowMinigameD100: true },
-      },
-    });
+    const on = withMinigameD100(stateWith(null));
     const running = say('autobot status', on).session.messages.at(-1);
     expect(running?.card?.rows).toContainEqual({
       label: 'Minigame d100',

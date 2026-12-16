@@ -66,6 +66,16 @@ function canvas(props: Partial<StarMapCanvasProps> = {}): StarMapCanvasProps {
   };
 }
 
+/** Renders a fresh map, then re-centers AutoBot on Far: the shared arrival step of the follow tests. */
+function advanceToFar(
+  rerender: ReturnType<typeof render>['rerender'],
+  extras: Partial<StarMapCanvasProps> = {}
+): void {
+  rerender(
+    <StarMapCanvas {...canvas({ currentLocationId: 'far', routeAnchorId: 'far', ...extras })} />
+  );
+}
+
 const starButton = (pattern: RegExp) => screen.getByRole('button', { name: pattern });
 const starX = (pattern: RegExp) => translateOf(starButton(pattern)).x;
 
@@ -119,17 +129,7 @@ describe('the Star Map while AutoBot runs', () => {
       <StarMapCanvas {...canvas({ autobot: pill(), onAutobotAction: () => {} })} />
     );
     const solBefore = starX(/^SOL/);
-
-    rerender(
-      <StarMapCanvas
-        {...canvas({
-          currentLocationId: 'far',
-          routeAnchorId: 'far',
-          autobot: pill(),
-          onAutobotAction: () => {},
-        })}
-      />
-    );
+    advanceToFar(rerender, { autobot: pill(), onAutobotAction: () => {} });
     expect(starX(/^SOL/)).not.toBe(solBefore);
     expect(starX(/^FAR \(Current Location\)/)).toBeGreaterThan(0);
     expect(starX(/^FAR \(Current Location\)/)).toBeLessThan(400);
@@ -138,8 +138,7 @@ describe('the Star Map while AutoBot runs', () => {
   it('leaves the view where the player put it when AutoBot is not following', () => {
     const { rerender } = render(<StarMapCanvas {...canvas()} />);
     const solBefore = starX(/^SOL/);
-
-    rerender(<StarMapCanvas {...canvas({ currentLocationId: 'far', routeAnchorId: 'far' })} />);
+    advanceToFar(rerender);
     expect(starX(/^SOL/)).toBe(solBefore);
   });
 });

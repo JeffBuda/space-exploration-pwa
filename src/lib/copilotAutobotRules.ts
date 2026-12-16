@@ -117,6 +117,9 @@ function toggleRule(match: RegExpExecArray): Resolved {
   return orders(group(match, 1) === 'systems' ? { scanSystems: on } : { scanBodies: on });
 }
 
+/** Both d100 rules match the same phrase head; only the optional "on|off" tail differs. */
+const D100_PHRASE = /^(?:(?:assist|rule|minigame) )?d100(?: (?:assist|rule))?/;
+
 function d100Rule(match: RegExpExecArray): Resolved {
   return orders({ allowMinigameD100: group(match, 1) === 'on' });
 }
@@ -180,11 +183,11 @@ const ORDER_RULES: readonly Rule[] = [
   { pattern: /^(?:all bodies|every body)$/, build: () => orders({ bodyFilter: 'ALL' }) },
   { pattern: /^scan (systems|bodies) (on|off)$/, build: toggleRule },
   {
-    pattern: /^(?:(?:assist|rule|minigame) )?d100(?: (?:assist|rule))? (on|off)$/,
+    pattern: new RegExp(`${D100_PHRASE.source} (on|off)$`),
     build: d100Rule,
   },
   {
-    pattern: /^(?:(?:assist|rule|minigame) )?d100(?: (?:assist|rule))?$/,
+    pattern: new RegExp(`${D100_PHRASE.source}$`),
     build: D100_STATUS_RULE,
   },
   {

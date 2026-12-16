@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { INITIAL_AUTOBOT_CHARTER } from '@/engine/autobotCharter';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
-import { buildCopilotState } from '@/test/copilotFixture';
+import { buildCopilotState, withMinigameD100 } from '@/test/copilotFixture';
 import { autobotActivityLabel, autobotPillView, autobotStatusRows } from './autobotView';
 
 const stateAt = (gamePhase: GamePhase, overrides: Partial<GameState> = {}): GameState =>
@@ -47,12 +47,7 @@ describe('the d100 rule on the status card', () => {
     expect(rowValue(stateAt('STAR_SYSTEM_HUB'))).toBe(
       'Off: AutoBot waits for you to play its minigames'
     );
-    const on = stateAt('STAR_SYSTEM_HUB', {
-      autobot: {
-        ...INITIAL_AUTOBOT_CHARTER,
-        orders: { ...INITIAL_AUTOBOT_CHARTER.orders, allowMinigameD100: true },
-      },
-    });
+    const on = withMinigameD100(stateAt('STAR_SYSTEM_HUB'));
     expect(rowValue(on)).toBe('On: AutoBot rolls the d100 for its minigames');
   });
 });

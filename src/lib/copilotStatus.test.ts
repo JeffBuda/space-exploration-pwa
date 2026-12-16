@@ -116,6 +116,14 @@ describe('status by phase', () => {
     discoveredCount: 0,
   };
 
+  const baseScanningMinigame = {
+    gamePhase: 'MINIGAME',
+    minigames: {
+      ...INITIAL_MINIGAMES,
+      active: { kind: 'ORBITAL_PLANET_SCANR', key: 'k', attempt: 1 },
+    },
+  } as const;
+
   it.each<{
     name: string;
     state: Partial<GameState>;
@@ -175,13 +183,7 @@ describe('status by phase', () => {
     },
     {
       name: 'a minigame on screen names the game and says the d100 assist is available',
-      state: {
-        gamePhase: 'MINIGAME',
-        minigames: {
-          ...INITIAL_MINIGAMES,
-          active: { kind: 'ORBITAL_PLANET_SCANR', key: 'k', attempt: 1 },
-        },
-      },
+      state: baseScanningMinigame,
       expects: {
         Minigame: 'Orbital Planet Scanr (ORBITAL_PLANET_SCANR)',
         'd100 assist': 'Available. Say "roll" to take it instead of playing.',
@@ -191,10 +193,9 @@ describe('status by phase', () => {
     {
       name: 'a held minigame result says how to settle it, with no d100 assist left to take',
       state: {
-        gamePhase: 'MINIGAME',
+        ...baseScanningMinigame,
         minigames: {
-          ...INITIAL_MINIGAMES,
-          active: { kind: 'ORBITAL_PLANET_SCANR', key: 'k', attempt: 1 },
+          ...baseScanningMinigame.minigames,
           pendingResult: {
             result: { kind: 'ORBITAL_PLANET_SCANR', context: '', won: true, finalMode: 'ASSIST' },
             outcome: { assisted: true },
