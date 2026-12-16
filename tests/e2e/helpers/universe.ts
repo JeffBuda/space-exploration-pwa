@@ -10,9 +10,11 @@ import {
   generateUniverseFromSeed,
   getDirectNeighborIds,
   getKnownUniverseSubgraph,
+  marketAt,
   revealAdjacentOnSystemScan,
   type CelestialBody,
   type GameState,
+  type PortPrice,
 } from '../../../src/lib/universe';
 
 /** The seed every seeded UAT run is built from. */
@@ -24,6 +26,18 @@ export const UAT_UNIVERSE = generateUniverseFromSeed(UAT_SEED);
 /** Build a complete, valid run state (universe included) with test overrides. */
 export function buildSeedState(overrides: Partial<GameState> = {}): GameState {
   return { ...createInitialGameState(UAT_SEED), ...overrides };
+}
+
+/** The elements Sol lists in `state`, in atomic-number order. A Spaceport lists only a seeded subset. */
+export function listedAtSol(state: Pick<GameState, 'portMarkets'>): PortPrice[] {
+  return Object.values(marketAt(state.portMarkets, 'sol').prices);
+}
+
+/** An element Sol lists, for tests that need one market row and do not care which. */
+export function firstListedAtSol(state: Pick<GameState, 'portMarkets'>): PortPrice {
+  const [first] = listedAtSol(state);
+  if (!first) throw new Error('generated Sol lists no elements');
+  return first;
 }
 
 /** Display name for a generated system id (falls back to the id). */

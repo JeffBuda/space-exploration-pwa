@@ -31,7 +31,6 @@ function tradeAction(
   return { type: 'EXECUTE_TRADE', payload: { ...payload, atomicNumber: element.atomicNumber } };
 }
 
-/** Sells only what the port lists; anything else must be carried to another Spaceport. */
 function planSells(state: GameState, market: PortMarket): TradeAction[] {
   const held = sellableCargo(state)
     .filter(({ symbol }) => symbol in market.prices)
@@ -42,7 +41,6 @@ function planSells(state: GameState, market: PortMarket): TradeAction[] {
   ).map(({ element, qty }) => tradeAction('SELL', element, qty, market.prices[element.symbol].bid));
 }
 
-/** Buys only the missing high-tier elements this port lists. */
 function planBuys(state: GameState, market: PortMarket, credits: number): TradeAction[] {
   const wanted = sortedBy(
     missingElements(state).filter((e) => HIGH_TIER.has(e.rarity) && e.symbol in market.prices),
